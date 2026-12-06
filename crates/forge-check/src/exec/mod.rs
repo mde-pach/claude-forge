@@ -360,3 +360,26 @@ pub(crate) fn candidates(findings: Vec<Finding>, origin: impl Fn(&Finding) -> Or
         })
         .collect()
 }
+
+/// Drops each candidate whose key one of `before` matches, one for one (never by line), and gives `kept` each other
+/// one with its key: the base comparison of both a phase's run (08.43) and a keyed reader (06.83).
+pub(crate) fn drop_seen<C>(
+    cands: &mut Vec<C>,
+    before: impl IntoIterator<Item = String>,
+    mut key: impl FnMut(&C) -> Option<String>,
+    mut kept: impl FnMut(&mut C, Option<&String>),
+) {
+    let mut was: BTreeMap<String, usize> = BTreeMap::new();
+    for k in before {
+        *was.entry(k).or_default() += 1;
+    }
+    cands.retain_mut(|c| {
+        let k = key(c);
+        if let Some(n) = k.as_ref().and_then(|k| was.get_mut(k)).filter(|n| **n > 0) {
+            *n -= 1;
+            return false;
+        }
+        kept(c, k.as_ref());
+        true
+    });
+}

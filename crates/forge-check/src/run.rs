@@ -419,7 +419,7 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
         job: &Job<'c>,
         done: &mut Done,
     ) {
-        let Work::Run { check, mode, voice } = job.work else {
+        let Work::Run { check, .. } = job.work else {
             return;
         };
         if done.rerun.is_some() {
@@ -442,42 +442,17 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
         };
         let about = NoteSubject::Rule(job.rule.id.clone());
         let base = change.base.label();
-        let built = self.base_tree(exec, tree, change);
-        let rerun = match built {
-            Ok(tree) if !tree.env.is_empty() && matches!(mode.action(check), Action::Tool { .. }) => Err(format!(
-                "its environment needs {} set, which a tool operation cannot be given",
-                tree.env.iter().map(|(n, _)| n.as_str()).collect::<Vec<_>>().join(", ")
-            )),
-            Ok(tree) => {
-                let at_base = Exec { root: &tree.dir, env: &tree.env, ..exec.clone() };
-                let mut base_job = job.clone();
-                base_job.files.retain(|f| keeps_absent(check, mode) || tree.dir.join(f).exists());
-                match exec::action::run_check(&at_base, &base_job, check, mode, voice).run {
-                    RuleRun::Ran(Ran::Found(b)) => Ok(b),
-                    RuleRun::Ran(_) => Ok(Vec::new()),
-                    RuleRun::Skipped(skip) => {
-                        Err(skip.note(&job.rule.id).map_or_else(|| "it did not run there".to_owned(), |n| n.text))
-                    }
-                    RuleRun::NotDue | RuleRun::NotApplicable => Ok(Vec::new()),
-                }
+        let rerun = self.rerun_at_base(exec, tree, change, job).and_then(|d| match d.run {
+            RuleRun::Ran(Ran::Found(b)) => Ok(b),
+            RuleRun::Skipped(skip) => {
+                Err(skip.note(&job.rule.id).map_or_else(|| "it did not run there".to_owned(), |n| n.text))
             }
-            Err(why) => Err(why.clone()),
-        };
+            RuleRun::Ran(_) | RuleRun::NotDue | RuleRun::NotApplicable => Ok(Vec::new()),
+        });
         match rerun {
             Ok(before) => {
-                let key = |c: &Candidate| compared(comparison, &c.finding);
-                let mut was: BTreeMap<String, usize> = BTreeMap::new();
-                for c in &before {
-                    *was.entry(key(c)).or_default() += 1;
-                }
-                cands.retain_mut(|c| {
-                    if let Some(n) = was.get_mut(&key(c)).filter(|n| **n > 0) {
-                        *n -= 1;
-                        return false;
-                    }
-                    c.origin = Origin::CausedElsewhere;
-                    true
-                });
+                let key = |c: &Candidate| Some(compared(comparison, &c.finding));
+                exec::drop_seen(cands, before.iter().filter_map(key), key, |c, _| c.origin = Origin::CausedElsewhere);
                 if cands.is_empty() {
                     done.notes.push(
                         Note::new(
@@ -495,10 +470,7 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
                 } else {
                     "all of it counts"
                 };
-                done.notes.push(
-                    Note::new(NoteKind::ForgeFailure, format!("could not be compared with {base}: {why}; {counts}"))
-                        .about(about),
-                );
+                done.notes.push(not_compared(change, job, &why, counts));
                 if comparison == BaseComparison::Diagnostics {
                     done.run = RuleRun::Ran(Ran::Clean);
                 } else {
@@ -543,9 +515,6 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
         job: &Job<'c>,
         done: &mut Done,
     ) {
-        let Work::Run { check, mode, voice } = job.work else {
-            return;
-        };
         let Some(change) = exec.coverage.change() else {
             return;
         };
@@ -554,25 +523,37 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
             exec::action::attribute_by_key(done, None, change);
             return;
         }
-        match self.base_tree(exec, tree, change) {
-            Ok(tree) => {
-                let at_base = Exec { root: &tree.dir, env: &tree.env, ..exec.clone() };
-                let mut base_job = job.clone();
-                base_job.files.retain(|f| keeps_absent(check, mode) || tree.dir.join(f).exists());
-                let before = exec::action::run_check(&at_base, &base_job, check, mode, voice);
-                exec::action::attribute_by_key(done, Some(&before), change);
-            }
+        match self.rerun_at_base(exec, tree, change, job) {
+            Ok(before) => exec::action::attribute_by_key(done, Some(&before), change),
             Err(why) => {
-                done.notes.push(
-                    Note::new(
-                        NoteKind::ForgeFailure,
-                        format!("could not be compared with {}: {why}; all of it counts", change.base.label()),
-                    )
-                    .about(NoteSubject::Rule(job.rule.id.clone())),
-                );
+                done.notes.push(not_compared(change, job, &why, "all of it counts"));
                 exec::action::attribute_by_key(done, None, change);
             }
         }
+    }
+
+    /// The job run again on the run's copy of the base tree (08.44), or why it could not be.
+    fn rerun_at_base(
+        &self,
+        exec: &Exec<'_>,
+        tree: &std::cell::OnceCell<Result<crate::base_tree::BaseTree, String>>,
+        change: &crate::change::Change,
+        job: &Job<'c>,
+    ) -> Result<Done, String> {
+        let Work::Run { check, mode, voice } = job.work else {
+            return Err("it is not a run".to_owned());
+        };
+        let tree = self.base_tree(exec, tree, change).as_ref().map_err(Clone::clone)?;
+        if !tree.env.is_empty() && matches!(mode.action(check), Action::Tool { .. }) {
+            return Err(format!(
+                "its environment needs {} set, which a tool operation cannot be given",
+                tree.env.iter().map(|(n, _)| n.as_str()).collect::<Vec<_>>().join(", ")
+            ));
+        }
+        let at_base = Exec { root: &tree.dir, env: &tree.env, ..exec.clone() };
+        let mut base_job = job.clone();
+        base_job.files.retain(|f| keeps_absent(check, mode) || tree.dir.join(f).exists());
+        Ok(exec::action::run_check(&at_base, &base_job, check, mode, voice))
     }
 
     /// 08.13: each changed file with a base copy, where a `run` in its scope has `format_stdin`, counts as added
@@ -1300,6 +1281,12 @@ fn hint_text(hint: &forge_packs::model::items::Hint) -> Option<&str> {
 
 /// What a candidate is compared by with a base run's (08.43): its text with digits removed (`format`, `lint`), or
 /// its diagnostic's text without location (`typecheck`).
+/// The note of a run that could not be compared with the change's base, and what counts instead.
+fn not_compared(change: &crate::change::Change, job: &Job<'_>, why: &str, counts: &str) -> Note {
+    Note::new(NoteKind::ForgeFailure, format!("could not be compared with {}: {why}; {counts}", change.base.label()))
+        .about(NoteSubject::Rule(job.rule.id.clone()))
+}
+
 fn compared(comparison: BaseComparison, f: &forge_core::output::Finding) -> String {
     match comparison {
         BaseComparison::Lines => f.agent_text().chars().filter(|c| !c.is_ascii_digit()).collect(),

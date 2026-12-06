@@ -943,17 +943,9 @@ pub(crate) fn attribute_by_key(done: &mut Done, before: Option<&Done>, change: &
     let RuleRun::Ran(Ran::Found(cands)) = &mut done.run else {
         return;
     };
-    let mut was: BTreeMap<String, usize> = BTreeMap::new();
-    for k in before.and_then(|b| b.rerun.as_ref()).into_iter().flat_map(|r| r.keys.iter().flatten()) {
-        *was.entry(k.clone()).or_default() += 1;
-    }
+    let was = before.and_then(|b| b.rerun.as_ref()).into_iter().flat_map(|r| r.keys.iter().flatten().cloned());
     let mut keys = rerun.keys.into_iter();
-    cands.retain_mut(|c| {
-        let key = keys.next().flatten();
-        if let Some(n) = key.as_ref().and_then(|k| was.get_mut(k)).filter(|n| **n > 0) {
-            *n -= 1;
-            return false;
-        }
+    super::drop_seen(cands, was, |_| keys.next().flatten(), |c, key| {
         let no_base = c.finding.location.as_ref().is_some_and(|l| !change.in_base.contains(&l.path));
         if key.is_some() && no_base && rerun.no_base == forge_tools::read::NoBase::Advice {
             c.finding.severity = Severity::Advice;
@@ -962,7 +954,6 @@ pub(crate) fn attribute_by_key(done: &mut Done, before: Option<&Done>, change: &
         if before.is_some_and(|b| matches!(b.run, RuleRun::Ran(_))) && c.origin == Origin::InUnchangedFile {
             c.origin = Origin::CausedElsewhere;
         }
-        true
     });
     if cands.is_empty() {
         done.run = RuleRun::Ran(Ran::Clean);
