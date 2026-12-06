@@ -425,10 +425,6 @@ impl TypeServer for Python {
         Ok(out)
     }
 
-    fn check(&mut self, _: &[DiagFile]) -> Result<Vec<Diagnostic>, ServerError> {
-        Err(ServerError::Declined("checks Python through ty, not the server".to_owned()))
-    }
-
     fn module_separator(&self) -> char {
         '.'
     }

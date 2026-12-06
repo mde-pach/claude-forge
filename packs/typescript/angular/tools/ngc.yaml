@@ -38,4 +38,4 @@ operations:
 usage: {exit: [1], pattern: "error.* TS(5023|5025): .*Unknown compiler option .--|error.* TS6044: "}
 diagnostics:
   lines:
-    - {pattern: '^(?P<path>[^\s:(]+)\((?P<line>[0-9]+),(?P<column>[0-9]+)\)', location: true}
+    - {pattern: '^(?P<path>[^\s:(]+)\((?P<line>[0-9]+),(?P<column>[0-9]+)\)'}

@@ -23,7 +23,6 @@ config:
   locations:
     - {file: ty.toml}
     - {file: pyproject.toml, table: tool.ty, ends_search: true}
-  unprefixed: true
   dialect: toml
   table: tool.ty
   layering:

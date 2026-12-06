@@ -276,10 +276,6 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   - `base` says whether the operation takes the change's base copy (`{base}`).
   - `files` (`none`, `one`, `many`) says whether it takes `{file}` or `{files}`.
 
-  - `selects_files: true` says the tool finds the change's files itself (Jest `--onlyChanged`, Vitest `--changed`):
-    the operation takes no files, and only a `run` enforcement with `files_via: tool` calls it as its `files` action
-    (04.129).
-
   The operation's reader (`read.<op>`) declares the template's other placeholders: the names in its `writes`,
   `{report}` when it has a `report`, and `{scratch}`, `{cache}` and `{dir}`. A `{{`…`}}` span is literal text (a
   Go template's action), never a placeholder. A template that uses a placeholder its operation does not declare, or
@@ -441,7 +437,7 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 - **06.82** `diagnostics.unresolved` turns an unresolved-import line into the module name and the ecosystem whose declared
   dependencies may provide it (chapter 04 uses it to tell a missing dependency from an error).
 - **06.83** A whole-project reader's `attribute` decides which of its findings belong to the change (chapter 08). A finding in a
-  touched file, or about one (`about`: a list of field names whose values are repository paths), counts. With
+  touched file counts. With
   `rerun`, the same run on the base copy removes findings that it also had, matched by `key` and never by line.
   `key` (required) is a text template: `{<field>}` is replaced by the finding's field of that name (a `json.fields`
   name, a `lines` pattern's named group, or `path`, `code`, `message`), an absent field by the empty text; `line`
@@ -608,19 +604,13 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   server is the first entry of `serve.types.servers` whose `version` range holds for the project's package major
   version.
 - **06.126** `forge check` and the Stop hook start a unit's type service when no service answers and an active rule asks a code
-  question (chapter 04). SessionStart starts it, detached, when an active rule asks a code question or calls an operation that
-  the type service settles. After an edit, the type service is only queried, never started.
+  question (chapter 04). SessionStart starts it, detached, when an active rule asks a code question. After an edit, the type service is only queried, never started.
 - **06.127** The type service answers one JSON object per line on each connection, and a connection may carry several
   requests. An unreadable request gets `{"error": "unreadable request: …"}`. Requests are listed in the Formats
   section.
 - **06.128** A changed file of a role marked `type_environment` (03.51) restarts the type service's servers. A changed source file
   is only re-sent to them.
 - **06.129** SessionEnd unregisters its session. The last session to leave a type service stops it.
-- **06.130** An operation declared with `settled_by: types` is answered by the running type service, without starting the
-  tool, when all of the following hold: the run checks a change (not the full report), the change deleted no file, no
-  changed file matches `settle.whole`, and the service accepts the request. Otherwise the tool runs.
-- **06.131** A settled operation's answer is printed one diagnostic per line in the format `settle.line`, and it is marked
-  as attributed: no base-tree run follows (chapter 08).
 - **06.132** A type service question that times out while its language is loading is `loading`. After an edit this is
   silent. At Stop and in `forge check` it is a note.
 - **06.143** `serve.types.code` names the `type-service` code entry (chapter 02) that serves the language: one declared
@@ -725,10 +715,7 @@ packages: {pypi: ruff}
 | `rest` | `false` | Takes `{args}` or trailing arguments. |
 | `files` | `none` | `one` (`{file}`) or `many` (`{files}`). |
 | `stdin` | `false` | Reads its input on stdin. Never read as a usage error. |
-| `base` | `false` | Takes `{base}`. Runs only on a change. |
-| `selects_files` | `false` | The tool finds the change's files itself; takes no files (06.38, 04.129). |
-| `settled_by` | — | `types`: the type service may answer it (06.130). Requires `settle`. |
-| `settle` | — | `{files: [globs], whole: [globs], line: <template>}`. `line` uses `{path}`, `{line}`, `{column}`, `{code}`, `{message}`. |
+| `base` | `false` | Takes `{base}`. |
 
 Reader placeholders (`{config}` and the other names in `writes`, `{report}`, `{scratch}`, `{cache}`, `{dir}`) are
 declared by the operation's reader and validated against it (06.38).
@@ -750,7 +737,6 @@ declared by the operation's reader and validated against it (06.38).
 | Field | Meaning |
 |---|---|
 | `locations` | List of `{file, table?, section?, always?, ends_search?}` in the tool's search order. |
-| `unprefixed` | The tool's own files name its tables without the shared file's prefix, so snippets shown for those files drop it. |
 | `dialect` | `toml`, `json`, `yaml`, `eslint-flat`. Default: the first location's extension (`.toml`; `.json`, `.jsonc`; `.yaml`, `.yml`). |
 | `table` | Dialect path that holds the tool's settings in a shared file and in snippets (`tool.ruff`). |
 | `layering` | `{include: {file, key?, list?, dot?}}` or `{owned_keys: {table, level}}`. `include.key`: the key that includes (none for `eslint-flat`, whose include is an import); `list: true`: the key holds a list of paths; `dot: true`: the path is written with a leading `./` (`./.forge/tools/<file>`), for tools that read a bare path as a package name. `owned_keys.level` is written in the file's own types (06.147). |
@@ -758,7 +744,6 @@ declared by the operation's reader and validated against it (06.38).
 | `create` | File created where the tool is called and not configured. |
 | `replaces` | `{<key path>: <additive key path>}` (06.65). |
 | `personal` | `{arg?, env?}` (06.45, 06.69). |
-| `off` | How a pack's setup turns one of the tool's codes off: `{form: <regex>, files: [templates], path: <key path with {1}… or groups>, value}`. |
 | `options_at` | Where a code's options go (06.146): a JSON pointer with `{code}` and the groups of the `audit.effective.at` pattern that places the code. |
 
 **`audit`.**
@@ -776,21 +761,19 @@ declared by the operation's reader and validated against it (06.38).
 
 | Group | Fields |
 |---|---|
-| Inputs | `args` (`files` \| `codes`), `files` (`given` \| `scope` \| `change` \| `none` \| `top`), `role`, `names`, `unformatted`, `when` (condition, 03), `all` (words used in place of the files in the full report) |
-| Runs | `each` (`run` \| `file` \| `dir`), `writes: {<name>: {file, text \| data \| blocks}}` (`data` is `<data>.<key>`: an entry of `data/<data>.yaml`, which must exist), `copies: {neutralise}`, `base` (`{files}` or `{tree: true}`), `report`, `cannot: [{names, says}]`, `shared`, `first: {op, says}` |
+| Inputs | `args` (`files` \| `codes`), `files` (`given` \| `scope` \| `change` \| `none` \| `top`), `role`, `names`, `when` (condition, 03) |
+| Runs | `each` (`run` \| `file` \| `dir`), `writes: {<name>: {file, text \| data \| blocks}}` (`data` is `<data>.<key>`: an entry of `data/<data>.yaml`, which must exist), `copies: {neutralise}`, `base` (`{files}` or `{tree: true}`), `report`, `cannot: [{names, says}]`, `shared` |
 | Exit | `exit: {ok, found}`, `fails`, `fails_on: machine`, `skips: [{pattern, says}]` |
 | Lines | `format` (`lines` \| `json` \| `annotations`), `json: {items, fields}`, `lines: [{on?, pattern, says?, start?, adds?, end?, once?, sets?, output?}]`, `unmatched`, `on_file`, `zero_based` |
-| Severity | `severity: {field, error, advice}`, `keep` (`<data>.<key>`: the codes whose findings are kept; the entry must exist), `own_files`, `hint` |
-| Attribution | `attribute: {key, about, rerun, touched, no_base, all, swap}` (chapter 08) |
+| Severity | `severity: {field, error, advice}`, `keep` (`<data>.<key>`: the codes whose findings are kept; the entry must exist) |
+| Attribution | `attribute: {key, rerun, no_base}` (06.83, chapter 08) |
 
 **`diagnostics`.**
 
 | Field | Meaning |
 |---|---|
-| `lines` | `[{pattern, message?, error?, location?, header?, test?}]`: forms of a line that names a file (`path` group). |
-| `messages` | `[{heading, text, info?}]`: diagnostics whose message sits below their own line. |
+| `lines` | `[{pattern, message?, header?}]`: forms of a line that names a file (`path` group). |
 | `summary` | Patterns of summary lines (06.78). |
-| `excerpt` | `{summary, failures: [{pattern, section?, block?: {until, skip, lines, keep, frame, frame_not}, most?}]}`. |
 | `unresolved` | `{pattern, ecosystem, relative}` (06.82). |
 | `fixes` | `{start, file, code}` (06.81). |
 
@@ -838,7 +821,6 @@ is refused at load (06.38).
 | | `{runtime}` | the installer's runtime version |
 | `provision.installs.launch` | `{installer}` | the installer's executable |
 | | `{bin}` | the installed package's executable |
-| `operations.<op>.settle.line` | `{path}`, `{line}`, `{column}`, `{code}`, `{message}` | a type service diagnostic (06.131) |
 | `audit.effective.at[].pointers` | the `at` pattern's named groups | the code's parts (06.145) |
 | `config.options_at` | `{code}`, the `at` pattern's named groups | the code and its parts (06.146) |
 | `audit.example.config` | `{stem}`, `{file}` | the test file's stem and name (06.109) |
@@ -852,7 +834,6 @@ is refused at load (06.38).
 | `changed` | `paths` | nothing (06.128) |
 | `types` | `lang`, `matches` | `verdicts`: `holds` \| `fails` \| `unchecked`, with `why` |
 | `diagnostics` | `lang`, `files` (path, base copy), `warnings` | `diagnostics` that the change added |
-| `check` | `lang`, `files` | `diagnostics`, or `declined` with its reason (06.130) |
 | `restart` | | servers stop; the next question starts them |
 | `stop` | | answered once the servers have exited |
 

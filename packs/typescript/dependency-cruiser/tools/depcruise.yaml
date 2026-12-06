@@ -54,7 +54,6 @@ read:
     base: {tree: true}
     attribute:
       key: "{rule}\t{type}\t{to}\t{through}"
-      about: [to, through]
       rerun: true
     lines:
       - {on: "{comment}", pattern: '^\s*(?P<c>\S.*?)\.?\s*$', adds: true, sets: {why: " ({c})"}}

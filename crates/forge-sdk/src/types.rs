@@ -292,9 +292,6 @@ pub enum ServerError {
     /// The server is still loading the project (06.132).
     #[error("still loading")]
     Loading,
-    /// The server declines a change's check; the tool runs instead (06.130).
-    #[error("declined: {0}")]
-    Declined(String),
     /// The server failed.
     #[error("{0}")]
     Failed(String),
@@ -314,8 +311,6 @@ pub trait TypeServer: Send {
     fn find(&mut self, matches: &[Match]) -> Result<Findings, ServerError>;
     /// Each file's diagnostics now and with its base text: the `diagnostics` request.
     fn diagnose(&mut self, files: &[DiagFile]) -> Result<Vec<FileDiagnostics>, ServerError>;
-    /// A change's typecheck: the `check` request (06.130).
-    fn check(&mut self, files: &[DiagFile]) -> Result<Vec<Diagnostic>, ServerError>;
     /// The separator of module paths in its language (`.`, `/`).
     fn module_separator(&self) -> char;
     /// Files to load in the background once started (the section's `preload`).

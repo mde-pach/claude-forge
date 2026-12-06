@@ -909,33 +909,6 @@
             "boolean",
             "null"
           ]
-        },
-        "settled_by": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/SettledBy"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "settle": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Settle"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "selects_files": {
-          "enum": [
-            true,
-            null
-          ],
-          "description": "The tool selects its own files (`files_via: tool`, resolution 68)."
         }
       }
     },
@@ -945,38 +918,6 @@
         "none",
         "one",
         "many"
-      ]
-    },
-    "SettledBy": {
-      "type": "string",
-      "enum": [
-        "types"
-      ]
-    },
-    "Settle": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "files": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "whole": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "line": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "files",
-        "whole",
-        "line"
       ]
     },
     "Usage": {
@@ -1089,12 +1030,6 @@
             "$ref": "#/$defs/Location"
           }
         },
-        "unprefixed": {
-          "enum": [
-            true,
-            null
-          ]
-        },
         "dialect": {
           "anyOf": [
             {
@@ -1146,16 +1081,6 @@
           "anyOf": [
             {
               "$ref": "#/$defs/Personal"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "off": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Off"
             },
             {
               "type": "null"
@@ -1305,32 +1230,6 @@
           ]
         }
       }
-    },
-    "Off": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "form": {
-          "type": "string"
-        },
-        "files": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "minItems": 1
-        },
-        "path": {
-          "$ref": "#/$defs/OneOrMany2"
-        },
-        "value": true
-      },
-      "required": [
-        "form",
-        "files",
-        "path",
-        "value"
-      ]
     },
     "Audit": {
       "type": "object",
@@ -1922,12 +1821,6 @@
             "type": "string"
           }
         },
-        "unformatted": {
-          "enum": [
-            true,
-            null
-          ]
-        },
         "when": {
           "anyOf": [
             {
@@ -1937,15 +1830,6 @@
               "type": "null"
             }
           ]
-        },
-        "all": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": {
-            "type": "string"
-          }
         },
         "each": {
           "anyOf": [
@@ -2009,16 +1893,6 @@
           "enum": [
             true,
             null
-          ]
-        },
-        "first": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/First"
-            },
-            {
-              "type": "null"
-            }
           ]
         },
         "exit": {
@@ -2114,18 +1988,6 @@
           ]
         },
         "keep": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "own_files": {
-          "enum": [
-            true,
-            null
-          ]
-        },
-        "hint": {
           "type": [
             "string",
             "null"
@@ -2291,22 +2153,6 @@
         "says"
       ]
     },
-    "First": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "op": {
-          "type": "string"
-        },
-        "says": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "op",
-        "says"
-      ]
-    },
     "FailsOn": {
       "type": "string",
       "enum": [
@@ -2336,22 +2182,7 @@
         "key": {
           "type": "string"
         },
-        "about": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": {
-            "type": "string"
-          }
-        },
         "rerun": {
-          "enum": [
-            true,
-            null
-          ]
-        },
-        "touched": {
           "enum": [
             true,
             null
@@ -2366,21 +2197,6 @@
               "type": "null"
             }
           ]
-        },
-        "all": {
-          "enum": [
-            true,
-            null
-          ]
-        },
-        "swap": {
-          "type": [
-            "object",
-            "null"
-          ],
-          "additionalProperties": {
-            "type": "string"
-          }
         }
       },
       "required": [
@@ -2406,15 +2222,6 @@
             "$ref": "#/$defs/DiagLine"
           }
         },
-        "messages": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": {
-            "$ref": "#/$defs/MessageForm"
-          }
-        },
         "summary": {
           "type": [
             "array",
@@ -2423,16 +2230,6 @@
           "items": {
             "type": "string"
           }
-        },
-        "excerpt": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Excerpt"
-            },
-            {
-              "type": "null"
-            }
-          ]
         },
         "unresolved": {
           "anyOf": [
@@ -2469,157 +2266,15 @@
             "null"
           ]
         },
-        "error": {
-          "enum": [
-            true,
-            null
-          ]
-        },
-        "location": {
-          "enum": [
-            true,
-            null
-          ]
-        },
         "header": {
           "type": [
             "string",
             "null"
           ]
-        },
-        "test": {
-          "enum": [
-            true,
-            null
-          ]
         }
       },
       "required": [
         "pattern"
-      ]
-    },
-    "MessageForm": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "heading": {
-          "type": "string"
-        },
-        "text": {
-          "type": "string"
-        },
-        "info": {
-          "type": [
-            "string",
-            "null"
-          ]
-        }
-      },
-      "required": [
-        "heading",
-        "text"
-      ]
-    },
-    "Excerpt": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "summary": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": {
-            "type": "string"
-          }
-        },
-        "failures": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": {
-            "$ref": "#/$defs/FailureLine"
-          }
-        }
-      }
-    },
-    "FailureLine": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "pattern": {
-          "type": "string"
-        },
-        "section": {
-          "enum": [
-            true,
-            null
-          ]
-        },
-        "block": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/ExcerptBlock"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "most": {
-          "type": [
-            "integer",
-            "null"
-          ],
-          "format": "uint32",
-          "minimum": 0
-        }
-      },
-      "required": [
-        "pattern"
-      ]
-    },
-    "ExcerptBlock": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "until": {
-          "type": "string"
-        },
-        "skip": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "lines": {
-          "type": "integer",
-          "format": "uint32",
-          "minimum": 0
-        },
-        "keep": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "frame": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "frame_not": {
-          "type": [
-            "string",
-            "null"
-          ]
-        }
-      },
-      "required": [
-        "until",
-        "lines"
       ]
     },
     "Unresolved": {

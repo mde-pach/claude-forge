@@ -220,8 +220,7 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
   whatever the base had (`unlocated`).
 - **08.47** An unattributed failure's output becomes candidates: for `format`, `lint`, `typecheck`, one per line naming
   a file; for other phases, one per location when the excerpt starts with one; else one candidate holding the phase's
-  header and an excerpt of at most the phase's excerpt lines (failures first, as the tool's reader's `excerpt` says,
-  chapter 06); an empty output reads `(it printed nothing)`.
+  header and an excerpt of at most the phase's excerpt lines; an empty output reads `(it printed nothing)`.
 - **08.48** An action response marked `self-attributed`, and the findings of `keys`, `pair`, `immutable` and `related`
   enforcements, are taken as they are (`self-attributed`); a reader that attributes itself (chapter 06) likewise.
 - **08.49** In the full report every candidate is `whole-project`.

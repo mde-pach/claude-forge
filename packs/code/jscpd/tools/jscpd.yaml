@@ -53,8 +53,6 @@ read:
     severity: {field: status, error: ["1"], advice: ["0"]}
     attribute:
       key: "{other} {lines}"
-      about: [other]
-      swap: {path: other, line: other_line, end: other_end}
     lines:
       - on: "{other}"
         pattern: '^$'

@@ -147,7 +147,7 @@ pub struct Operation {
     pub rest: Rest,
     /// The files it takes.
     pub files: OpFiles,
-    /// The rest (`stdin`, `base`, `settled_by`, `settle`), as validated.
+    /// The rest (`stdin`, `base`), as validated.
     pub options: Section,
 }
 

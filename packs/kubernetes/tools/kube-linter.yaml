@@ -34,7 +34,6 @@ read:
     lines:
       - pattern: '^(?P<path>.*?): \(object: (?P<object>[^)]*)\) (?P<message>.*?) \(check: (?P<code>[^,)]*)'
         says: "{code}: {message} ({object})"
-    own_files: true
 
 # Forge's pinned copy (§17): where it is downloaded from and what it is checked against.
 provision:

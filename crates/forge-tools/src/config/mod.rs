@@ -24,7 +24,6 @@ pub const PERSONAL_LAYERS: &str = ".forge/personal/tools";
 #[derive(Deserialize)]
 struct ConfigWire {
     locations: Option<Vec<LocationWire>>,
-    unprefixed: Option<bool>,
     dialect: Option<DialectKind>,
     table: Option<String>,
     layering: Option<LayeringWire>,
@@ -32,7 +31,6 @@ struct ConfigWire {
     create: Option<String>,
     replaces: Option<std::collections::BTreeMap<String, String>>,
     personal: Option<PersonalWire>,
-    off: Option<Value>,
     options_at: Option<String>,
 }
 
@@ -172,22 +170,11 @@ pub struct Personal {
     pub env: Option<String>,
 }
 
-/// Whether snippets shown for the tool's own files drop the shared file's table prefix.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Prefix {
-    /// They keep it.
-    Shared,
-    /// They drop it (`unprefixed: true`).
-    Unprefixed,
-}
-
 /// The `config` section.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ConfigSpec {
     /// The locations, in the tool's search order.
     pub locations: Vec<Location>,
-    /// How snippets name tables in the tool's own files.
-    pub prefix: Prefix,
     /// The format.
     pub dialect: Option<DialectKind>,
     /// The table holding the tool's settings in a shared file and in snippets (`tool.ruff`).
@@ -202,8 +189,6 @@ pub struct ConfigSpec {
     pub replaces: Vec<(String, String)>,
     /// The personal layer.
     pub personal: Personal,
-    /// How a setup turns a code off, as validated (the setup's to read).
-    pub off: Option<Value>,
     /// Where a code's options go: a JSON pointer with `{code}` and the groups of the `audit.effective.at`
     /// pattern that places the code (06.146).
     pub options_at: Option<String>,
@@ -240,7 +225,6 @@ impl ConfigSpec {
         });
         Ok(Some(ConfigSpec {
             locations,
-            prefix: if w.unprefixed == Some(true) { Prefix::Unprefixed } else { Prefix::Shared },
             dialect: w.dialect,
             table: w.table,
             layering,
@@ -248,7 +232,6 @@ impl ConfigSpec {
             create: w.create,
             replaces: w.replaces.unwrap_or_default().into_iter().collect(),
             personal: w.personal.map(|p| Personal { arg: p.arg, env: p.env }).unwrap_or_default(),
-            off: w.off,
             options_at: w.options_at,
         }))
     }

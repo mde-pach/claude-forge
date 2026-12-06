@@ -33,8 +33,6 @@ struct ReaderWire {
     files: Option<String>,
     role: Option<String>,
     names: Option<Vec<String>>,
-    unformatted: Option<bool>,
-    all: Option<Vec<String>>,
     each: Option<String>,
     writes: Option<BTreeMap<String, WrittenWire>>,
     copies: Option<CopiesWire>,
@@ -42,7 +40,6 @@ struct ReaderWire {
     report: Option<serde_json::Value>,
     cannot: Option<Vec<CannotWire>>,
     shared: Option<bool>,
-    first: Option<FirstWire>,
     exit: Option<ExitWire>,
     fails: Option<String>,
     fails_on: Option<String>,
@@ -55,8 +52,6 @@ struct ReaderWire {
     zero_based: Option<bool>,
     severity: Option<SeverityWire>,
     keep: Option<String>,
-    own_files: Option<bool>,
-    hint: Option<String>,
     attribute: Option<AttributeWire>,
     // `when` is the Catalog's compiled condition.
     #[serde(rename = "when")]
@@ -91,12 +86,6 @@ struct BaseWire {
 #[derive(Deserialize)]
 struct CannotWire {
     names: Vec<String>,
-    says: String,
-}
-
-#[derive(Deserialize)]
-struct FirstWire {
-    op: String,
     says: String,
 }
 
@@ -136,12 +125,8 @@ struct SeverityWire {
 #[derive(Deserialize)]
 struct AttributeWire {
     key: String,
-    about: Option<Vec<String>>,
     rerun: Option<bool>,
-    touched: Option<bool>,
     no_base: Option<String>,
-    all: Option<bool>,
-    swap: Option<BTreeMap<String, String>>,
 }
 
 /// What the reader appends to the operation's arguments (`args`).
@@ -352,18 +337,10 @@ impl SeverityMap {
 pub struct Attribute {
     /// The template that identifies a finding across the base and the change (never its line).
     pub key: String,
-    /// Fields naming other files a finding is about.
-    pub about: Vec<String>,
     /// Whether the same run on the base removes findings it also had.
     pub rerun: Rerun,
-    /// Raw keys the run interprets (`touched`, `no_base`, `all`).
-    pub touched: Touched,
     /// What a finding becomes without a base (`no_base: advice`).
     pub no_base: NoBase,
-    /// Whether every finding counts in the full report (`all`).
-    pub all: AllFindings,
-    /// Fields swapped when the finding's own file is not touched and the other is.
-    pub swap: BTreeMap<String, String>,
 }
 
 /// `attribute.rerun`.
@@ -375,15 +352,6 @@ pub enum Rerun {
     OnBase,
 }
 
-/// `attribute.touched`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Touched {
-    /// Any finding.
-    Any,
-    /// Only findings in touched files.
-    Only,
-}
-
 /// `attribute.no_base`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum NoBase {
@@ -391,15 +359,6 @@ pub enum NoBase {
     Keep,
     /// Advice.
     Advice,
-}
-
-/// `attribute.all`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum AllFindings {
-    /// Attributed.
-    Attributed,
-    /// Every finding.
-    Every,
 }
 
 /// A reader (`read.<op>`), typed.
@@ -417,10 +376,6 @@ pub struct ReaderSpec {
     pub role: Option<String>,
     /// File names (`top`, `cannot`).
     pub names: Vec<String>,
-    /// Whether it gets only files the formatter would change.
-    pub unformatted: Option<()>,
-    /// Words used in place of the files in the full report.
-    pub all: Option<Vec<String>>,
     /// How often it runs.
     pub each: Each,
     /// The files it writes, by placeholder.
@@ -438,8 +393,6 @@ pub struct ReaderSpec {
     pub cannot: Vec<(Vec<String>, String)>,
     /// Whether one run serves every enforcement.
     pub sharing: Sharing,
-    /// An operation run first, with the note when it fails.
-    pub first: Option<(String, String)>,
     /// Exit statuses meaning it ran.
     pub ok: Vec<i32>,
     /// Exit statuses meaning it found something.
@@ -466,10 +419,6 @@ pub struct ReaderSpec {
     pub severity: Option<SeverityMap>,
     /// A data key of codes kept.
     pub keep: Option<String>,
-    /// Whether only findings in the files it got count.
-    pub own_files: OwnFiles,
-    /// A hint appended to the findings' rule.
-    pub hint: Option<String>,
     /// Attribution.
     pub attribute: Option<Attribute>,
 }
@@ -499,15 +448,6 @@ pub enum Numbering {
     OneBased,
     /// From 0.
     ZeroBased,
-}
-
-/// `own_files`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum OwnFiles {
-    /// Any file.
-    Any,
-    /// Only the files it got.
-    Only,
 }
 
 fn re(tool: &ToolId, p: &str) -> Result<Regex, SpecError> {
@@ -633,8 +573,6 @@ impl ReaderSpec {
             },
             role: w.role,
             names: w.names.unwrap_or_default(),
-            unformatted: flag(w.unformatted).then_some(()),
-            all: w.all,
             each: match w.each.as_deref() {
                 Some("file") => Each::File,
                 Some("dir") => Each::Dir,
@@ -651,7 +589,6 @@ impl ReaderSpec {
             report,
             cannot: w.cannot.unwrap_or_default().into_iter().map(|c| (c.names, c.says)).collect(),
             sharing: if flag(w.shared) { Sharing::Shared } else { Sharing::PerEnforcement },
-            first: w.first.map(|f| (f.op, f.says)),
             ok,
             found,
             fails: w.fails,
@@ -665,16 +602,10 @@ impl ReaderSpec {
             numbering: if flag(w.zero_based) { Numbering::ZeroBased } else { Numbering::OneBased },
             severity: severity_of(w.severity.map(SeverityWireExt)),
             keep: w.keep,
-            own_files: if flag(w.own_files) { OwnFiles::Only } else { OwnFiles::Any },
-            hint: w.hint,
             attribute: w.attribute.map(|a| Attribute {
                 key: a.key,
-                about: a.about.unwrap_or_default(),
                 rerun: if flag(a.rerun) { Rerun::OnBase } else { Rerun::No },
-                touched: if flag(a.touched) { Touched::Only } else { Touched::Any },
                 no_base: if a.no_base.is_some() { NoBase::Advice } else { NoBase::Keep },
-                all: if flag(a.all) { AllFindings::Every } else { AllFindings::Attributed },
-                swap: a.swap.unwrap_or_default(),
             }),
         })
     }
@@ -779,7 +710,7 @@ pub struct Hit {
     pub message: String,
     /// Whether it blocks.
     pub severity: Severity,
-    /// Every field read (for attribution keys, `about`, `swap`).
+    /// Every field read (for attribution keys).
     pub fields: BTreeMap<String, String>,
     /// The values of list fields.
     pub lists: BTreeMap<String, Vec<String>>,

@@ -309,8 +309,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   malformed one, is rejected at load. A file takes the first rule of the entry whose `named` matches its name, and is replaced by the files its
   `related` templates name that exist (a template with a wildcard: the project's files it matches); a file no rule
   names is dropped. `files_via: tool` gives the `files` action no file: the tool finds the change's files itself; it
-  is accepted only when the `files` action is a tool operation declared `selects_files: true` (chapter 06), and that
-  operation is accepted in a `files` action only with it. A run whose mapping leaves no file runs nothing.
+  is accepted only when the `files` action is a tool operation. A run whose mapping leaves no file runs nothing.
 - **04.130** A shell command's exit status: 0 is a pass (04.74), 1 reports its findings (04.74; none read: its output
   is one finding), 77 skips the enforcement for this run with the note `skipped: <the first non-empty line of its
   stdout>` (a `not-enforced` note, chapter 11); any other status is the `forge-failure` note `<rule>: the shell

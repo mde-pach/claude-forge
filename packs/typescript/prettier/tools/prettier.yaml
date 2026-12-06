@@ -40,5 +40,5 @@ diagnostics:
     - '^\[warn\] Code style issues (found|were found) in'
     - '^Checking formatting\.\.\.$'
   lines:
-    - {pattern: '^\[warn\] (?P<path>\S+)$', error: true, message: "This file is not formatted as Prettier writes it."}
+    - {pattern: '^\[warn\] (?P<path>\S+)$', message: "This file is not formatted as Prettier writes it."}
     - pattern: '^\[error\] (?P<path>\S+): '

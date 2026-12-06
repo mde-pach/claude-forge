@@ -26,7 +26,7 @@ Steps: 0 CI green · 1 delete what nothing uses · 2 one typed model · 3 one ow
 | D.15 | 2 | Built-ins (engine functions, deciders, engine data) registered like pack code kinds | open |
 | D.16 | 3 | Every concept of the owners table has exactly one implementation | open |
 | B.1 | 4 | Bug: the hook denies the agent `pack dump`, which the CLI allows (4.6) | open |
-| B.2 | 1 | Bug: packs rely on tool-file options Forge never reads (3.1) | open |
+| B.2 | 1 | Bug: packs rely on tool-file options Forge never reads (3.1) | done |
 | B.3 | 3 | Bug: the after-edit type check never runs (EditPart::Deferred never sent) (2.12) | open |
 | B.4 | 3 | Bug: kv-lines/text mean different things in conditions and enforcements (7.1, 2.3) | open |
 | B.5 | 4 | Bug: pack test and sessions judge `is_executable` differently (4.14) | open |
@@ -59,7 +59,7 @@ Steps: 0 CI green · 1 delete what nothing uses · 2 one typed model · 3 one ow
 | 1.14 | 1 | Layout special cases ([report](review/1-packs.md)) | done (recordings skip went with D.1; one setup placement for packs and the layer; `PackDir::new`; graft flag folded) |
 | 1.17 | 1 | Dead or stale code ([report](review/1-packs.md)) | done |
 | 2.12 | 1 | Dead or vestigial code ([report](review/2-check.md)) | done |
-| 3.1 | 1 | Dead tool-file vocabulary: options are typed but never read, so pack behaviour is silently skipped ([report](review/3-tools-capabilities-launcher.md)) | open |
+| 3.1 | 1 | Dead tool-file vocabulary: options are typed but never read, so pack behaviour is silently skipped ([report](review/3-tools-capabilities-launcher.md)) | done |
 | 3.15 | 1 | Capabilities: dead and stale pieces ([report](review/3-tools-capabilities-launcher.md)) | done |
 | 3.18 | 1 | examples/resolve.rs: 200 lines that mostly duplicate other code ([report](review/3-tools-capabilities-launcher.md)) | open |
 | 3.19 | 1 | Dead functions (verified: no caller) ([report](review/3-tools-capabilities-launcher.md)) | done |

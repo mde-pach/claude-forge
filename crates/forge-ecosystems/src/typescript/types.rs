@@ -6,7 +6,7 @@
 //! (`node_modules`, `@types`, TypeScript's lib files), the deprecated diagnostics, and a change's importers
 //! (tsserver's `fileReferences`).
 
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 use forge_sdk::Ports;
@@ -250,19 +250,6 @@ impl Server {
         Ok(text.starts_with("*@deprecated*") || text.contains("\n*@deprecated*"))
     }
 
-    /// The files that reference `file` (import it), as tsserver's `fileReferences` gives them; none for a server
-    /// without it (TypeScript 7's).
-    fn file_references(&self, file: &Path) -> Option<Result<Vec<PathBuf>, ServerError>> {
-        if !self.tsserver {
-            return None;
-        }
-        Some(
-            self.request("fileReferences", json!({"file": file}))
-                .wait()
-                .map(|r| as_array(&r["refs"]).iter().filter_map(|x| x["file"].as_str().map(PathBuf::from)).collect()),
-        )
-    }
-
     /// The errors and warnings of what the server has for `file`.
     fn diagnostics(&self, file: &Path, rel: &str) -> Result<Vec<Diagnostic>, ServerError> {
         if !self.tsserver {
@@ -296,16 +283,8 @@ impl Server {
     }
 }
 
-/// Most importers [`TypeServer::check`] follows; beyond, `tsc` checks the project.
-const IMPORTERS_MAX: usize = 300;
-
 /// Most files [`TypeServer::preload`] walks the repository for before it stops looking.
 const PRELOAD_WALK_MAX: usize = 20_000;
-
-/// A diagnostic without its position: the same error in an importer whose lines did not move.
-fn key(d: &Diagnostic) -> (String, Option<String>, String) {
-    (d.path.clone(), d.code.clone(), d.message.clone())
-}
 
 type Item = (usize, String, usize, usize);
 
@@ -737,90 +716,6 @@ impl TypeServer for TypeScript {
             self.texts.insert(path.clone(), now);
             out.push(FileDiagnostics { path: f.path.clone(), now: self.server.diagnostics(&path, &f.path)?, base });
         }
-        Ok(out)
-    }
-
-    /// A change's typecheck through the running server (06.130): the errors of the changed `files`, and those the
-    /// change caused in the files that import them, followed transitively (at most [`IMPORTERS_MAX`]): an
-    /// importer's errors with the changed files as they are, less those it has with them as they were (`base`; a
-    /// file the change created is empty then). Declined when the server cannot settle it, and `tsc` decides:
-    /// TypeScript 7's server (no file references), a global declaration in a changed file (it reaches files that
-    /// do not import it), too many importers.
-    fn check(&mut self, files: &[DiagFile]) -> Result<Vec<Diagnostic>, ServerError> {
-        let global = |t: &str| t.contains("declare global") || t.contains("declare module");
-        let mut changed: Vec<(PathBuf, String, String)> = Vec::new();
-        for f in files {
-            let path = self.root.join(&f.path);
-            let now = read_text(&path).ok_or_else(|| failed(format!("cannot read {}", f.path)))?;
-            let base = f.base.as_ref().and_then(|b| read_text(b)).unwrap_or_default();
-            if f.path.ends_with(".d.ts") || global(&now) || global(&base) {
-                return Err(ServerError::Declined(format!("skips the change: {} declares globals", f.path)));
-            }
-            changed.push((path, f.path.clone(), base));
-        }
-        for (path, _, _) in &changed {
-            self.sync(path)?;
-        }
-        // the importers, transitively, inside the repository and outside its dependencies
-        let mut seen: BTreeSet<PathBuf> = changed.iter().map(|(p, _, _)| p.clone()).collect();
-        let mut queue: Vec<PathBuf> = seen.iter().cloned().collect();
-        let mut importers: Vec<(PathBuf, String)> = Vec::new();
-        while let Some(p) = queue.pop() {
-            let refs = self
-                .server
-                .file_references(&p)
-                .ok_or_else(|| ServerError::Declined("gives no file references".to_owned()))??;
-            for r in refs {
-                let Ok(rel) = r.strip_prefix(&self.root) else {
-                    continue;
-                };
-                let rel = rel.to_string_lossy().into_owned();
-                if rel.split('/').any(|c| c == "node_modules") || !seen.insert(r.clone()) {
-                    continue;
-                }
-                if importers.len() == IMPORTERS_MAX {
-                    return Err(ServerError::Declined(format!(
-                        "skips the change: more than {IMPORTERS_MAX} importers"
-                    )));
-                }
-                importers.push((r.clone(), rel));
-                queue.push(r);
-            }
-        }
-        let errors = |d: Vec<Diagnostic>| d.into_iter().filter(|d| d.severity == DiagSeverity::Error);
-        let mut out = Vec::new();
-        for (path, rel, _) in &changed {
-            out.extend(errors(self.server.diagnostics(path, rel)?));
-        }
-        let mut now_importers = Vec::new();
-        for (path, rel) in &importers {
-            self.sync(path)?;
-            now_importers.extend(errors(self.server.diagnostics(path, rel)?));
-        }
-        if now_importers.is_empty() {
-            return Ok(out);
-        }
-        // the importers with the changed files as they were, then as they are again
-        for (path, _, base) in &changed {
-            self.server.show(path, base);
-        }
-        let mut before = BTreeSet::new();
-        let mut result = Ok(());
-        for (path, rel) in &importers {
-            match self.server.diagnostics(path, rel) {
-                Ok(d) => before.extend(errors(d).map(|d| key(&d))),
-                Err(e) => {
-                    result = Err(e);
-                    break;
-                }
-            }
-        }
-        for (path, _, _) in &changed {
-            let now = self.texts.get(path).cloned().unwrap_or_default();
-            self.server.show(path, &now);
-        }
-        result?;
-        out.extend(now_importers.into_iter().filter(|d| !before.contains(&key(d))));
         Ok(out)
     }
 

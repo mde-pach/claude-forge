@@ -34,8 +34,8 @@ versions:
         "test-changed": [--onlyChanged]
 operations:
   "test": {rest: true}
-  "test-changed": {rest: true, selects_files: true}
+  "test-changed": {rest: true}
 usage: {exit: [1], pattern: "Unrecognized CLI Parameter"}
 diagnostics:
   lines:
-    - {pattern: '^\s*FAIL +(?P<path>[^\s]+\.[A-Za-z]+)( |::|$)', test: true}
+    - {pattern: '^\s*FAIL +(?P<path>[^\s]+\.[A-Za-z]+)( |::|$)'}

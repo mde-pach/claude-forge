@@ -132,51 +132,9 @@ pub enum InputMode {
     Stdin,
 }
 
-/// Whether an operation takes the change's base copy (`{base}`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum BaseUse {
-    /// It does not.
-    Without,
-    /// It does, and runs only on a change.
-    Takes,
-}
-
-/// Who chooses the files an operation checks.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum FileChoice {
-    /// Forge gives them (`{file}`, `{files}`), or none.
-    Forge,
-    /// The tool selects the change's files itself (`selects_files: true`, 04.129).
-    Tool,
-}
-
-/// What the type service answers for an operation (`settle`, 06.130).
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
-pub struct Settle {
-    /// The files it settles.
-    pub files: Vec<String>,
-    /// Changed files that make the tool run whole instead.
-    pub whole: Vec<String>,
-    /// How each diagnostic is printed (`{path}`, `{line}`, `{column}`, `{code}`, `{message}`).
-    pub line: String,
-}
-
-/// Who answers an operation.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Settler {
-    /// The tool, always.
-    Tool,
-    /// The running type service when it can (06.130), else the tool.
-    TypeService(Settle),
-}
-
 #[derive(Deserialize)]
 struct OpOptions {
     stdin: Option<bool>,
-    base: Option<bool>,
-    settled_by: Option<String>,
-    settle: Option<Settle>,
-    selects_files: Option<bool>,
 }
 
 /// An operation declaration (06.38): its parameters, given once for every range.
@@ -190,36 +148,16 @@ pub struct OpSpec {
     pub files: OpFiles,
     /// Where it reads its input.
     pub input: InputMode,
-    /// Whether it takes `{base}`.
-    pub base: BaseUse,
-    /// Who chooses its files.
-    pub choice: FileChoice,
-    /// Who answers it.
-    pub settler: Settler,
 }
 
 // ---------------------------------------------------------------------------------------------------------------
 // Launch
 
+/// `direct` is the loader's (04.75).
 #[derive(Deserialize, Default)]
 struct LaunchWire {
-    direct: Option<DirectWire>,
     env: Option<BTreeMap<String, String>>,
     unset: Option<Vec<String>>,
-}
-
-#[derive(Deserialize)]
-struct DirectWire {
-    subcommands: Vec<String>,
-}
-
-/// Which uses of the command count as running the driven tool (`direct`, 04.75).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Direct {
-    /// Every use.
-    Every,
-    /// Only these subcommands.
-    Subcommands(Vec<String>),
 }
 
 /// How every invocation of the tool is launched (06.44).
@@ -229,8 +167,6 @@ pub struct Launch {
     pub env: Vec<(String, String)>,
     /// Variables removed.
     pub unset: Vec<String>,
-    /// Which uses count as running it.
-    pub direct: Direct,
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -271,13 +207,6 @@ impl ToolSpec {
         for (name, op) in &tool.operations {
             let o: OpOptions = serde_json::from_value(op.options.value().clone())
                 .map_err(|e| err("operations", format!("{name}: {e}")))?;
-            let settler = match (o.settled_by.as_deref(), o.settle) {
-                (Some(_), Some(s)) => Settler::TypeService(s),
-                (Some(_), None) => {
-                    return Err(err("operations", format!("{name}: settled_by needs settle")));
-                }
-                (None, _) => Settler::Tool,
-            };
             ops.insert(
                 name.clone(),
                 OpSpec {
@@ -285,9 +214,6 @@ impl ToolSpec {
                     rest: op.rest,
                     files: op.files,
                     input: if o.stdin == Some(true) { InputMode::Stdin } else { InputMode::Args },
-                    base: if o.base == Some(true) { BaseUse::Takes } else { BaseUse::Without },
-                    choice: if o.selects_files == Some(true) { FileChoice::Tool } else { FileChoice::Forge },
-                    settler,
                 },
             );
         }
@@ -295,14 +221,8 @@ impl ToolSpec {
             check_ranges(id, &v.spans, &ops)?;
         }
         let lw: LaunchWire = section(id, "launch", &tool.launch)?.unwrap_or_default();
-        let launch = Launch {
-            env: lw.env.unwrap_or_default().into_iter().collect(),
-            unset: lw.unset.unwrap_or_default(),
-            direct: match lw.direct {
-                Some(d) => Direct::Subcommands(d.subcommands),
-                None => Direct::Every,
-            },
-        };
+        let launch =
+            Launch { env: lw.env.unwrap_or_default().into_iter().collect(), unset: lw.unset.unwrap_or_default() };
         let config = ConfigSpec::parse(id, &tool.config)?;
         let audit = match &tool.audit {
             Some(s) => AuditSpec::parse(id, s)?,

@@ -146,12 +146,6 @@ pub(crate) enum OpFiles {
     Many,
 }
 
-#[derive(Debug, Clone, Copy, Deserialize, JsonSchema)]
-#[serde(rename_all = "lowercase")]
-pub(crate) enum SettledBy {
-    Types,
-}
-
 #[derive(Debug, Clone, Default, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct OperationDecl {
@@ -160,18 +154,6 @@ pub(crate) struct OperationDecl {
     pub(crate) files: Option<OpFiles>,
     pub(crate) stdin: Option<bool>,
     pub(crate) base: Option<bool>,
-    pub(crate) settled_by: Option<SettledBy>,
-    pub(crate) settle: Option<Settle>,
-    /// The tool selects its own files (`files_via: tool`, resolution 68).
-    pub(crate) selects_files: Option<True>,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct Settle {
-    pub(crate) files: Vec<String>,
-    pub(crate) whole: Vec<String>,
-    pub(crate) line: String,
 }
 
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
@@ -226,7 +208,6 @@ pub(crate) enum Dialect {
 #[serde(deny_unknown_fields)]
 pub(crate) struct Config {
     pub(crate) locations: Option<Vec<Location>>,
-    pub(crate) unprefixed: Option<True>,
     pub(crate) dialect: Option<Dialect>,
     pub(crate) table: Option<String>,
     pub(crate) layering: Option<Layering>,
@@ -234,7 +215,6 @@ pub(crate) struct Config {
     pub(crate) create: Option<String>,
     pub(crate) replaces: Option<IndexMap<String, String>>,
     pub(crate) personal: Option<Personal>,
-    pub(crate) off: Option<Off>,
     /// Where a code's options go: a JSON pointer with `{code}` and the groups of the `audit.effective.at` pattern
     /// that places the code (resolution 99).
     pub(crate) options_at: Option<String>,
@@ -278,16 +258,6 @@ pub(crate) struct OwnedKeys {
 pub(crate) struct Personal {
     pub(crate) arg: Option<String>,
     pub(crate) env: Option<String>,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct Off {
-    pub(crate) form: String,
-    #[schemars(length(min = 1))]
-    pub(crate) files: Vec<String>,
-    pub(crate) path: OneOrMany<String>,
-    pub(crate) value: Value,
 }
 
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
@@ -440,9 +410,7 @@ pub(crate) struct Reader {
     pub(crate) files: Option<ReaderFiles>,
     pub(crate) role: Option<String>,
     pub(crate) names: Option<Vec<String>>,
-    pub(crate) unformatted: Option<True>,
     pub(crate) when: Option<Condition>,
-    pub(crate) all: Option<Vec<String>>,
     // runs
     pub(crate) each: Option<ReaderEach>,
     pub(crate) writes: Option<IndexMap<String, Written>>,
@@ -451,7 +419,6 @@ pub(crate) struct Reader {
     pub(crate) report: Option<ReportFile>,
     pub(crate) cannot: Option<Vec<Cannot>>,
     pub(crate) shared: Option<True>,
-    pub(crate) first: Option<First>,
     // exit
     pub(crate) exit: Option<Exit>,
     pub(crate) fails: Option<String>,
@@ -467,8 +434,6 @@ pub(crate) struct Reader {
     // severity
     pub(crate) severity: Option<SeverityMap>,
     pub(crate) keep: Option<String>,
-    pub(crate) own_files: Option<True>,
-    pub(crate) hint: Option<String>,
     // attribution
     pub(crate) attribute: Option<Attribute>,
 }
@@ -514,13 +479,6 @@ pub(crate) enum ReportFile {
 #[serde(deny_unknown_fields)]
 pub(crate) struct Cannot {
     pub(crate) names: Vec<String>,
-    pub(crate) says: String,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct First {
-    pub(crate) op: String,
     pub(crate) says: String,
 }
 
@@ -604,21 +562,15 @@ pub(crate) enum NoBase {
 #[serde(deny_unknown_fields)]
 pub(crate) struct Attribute {
     pub(crate) key: String,
-    pub(crate) about: Option<Vec<String>>,
     pub(crate) rerun: Option<True>,
-    pub(crate) touched: Option<True>,
     pub(crate) no_base: Option<NoBase>,
-    pub(crate) all: Option<True>,
-    pub(crate) swap: Option<IndexMap<String, String>>,
 }
 
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct Diagnostics {
     pub(crate) lines: Option<Vec<DiagLine>>,
-    pub(crate) messages: Option<Vec<MessageForm>>,
     pub(crate) summary: Option<Vec<String>>,
-    pub(crate) excerpt: Option<Excerpt>,
     pub(crate) unresolved: Option<Unresolved>,
     pub(crate) fixes: Option<Fixes>,
 }
@@ -628,45 +580,7 @@ pub(crate) struct Diagnostics {
 pub(crate) struct DiagLine {
     pub(crate) pattern: String,
     pub(crate) message: Option<String>,
-    pub(crate) error: Option<True>,
-    pub(crate) location: Option<True>,
     pub(crate) header: Option<String>,
-    pub(crate) test: Option<True>,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct MessageForm {
-    pub(crate) heading: String,
-    pub(crate) text: String,
-    pub(crate) info: Option<String>,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct Excerpt {
-    pub(crate) summary: Option<Vec<String>>,
-    pub(crate) failures: Option<Vec<FailureLine>>,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct FailureLine {
-    pub(crate) pattern: String,
-    pub(crate) section: Option<True>,
-    pub(crate) block: Option<ExcerptBlock>,
-    pub(crate) most: Option<u32>,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct ExcerptBlock {
-    pub(crate) until: String,
-    pub(crate) skip: Option<String>,
-    pub(crate) lines: u32,
-    pub(crate) keep: Option<String>,
-    pub(crate) frame: Option<String>,
-    pub(crate) frame_not: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize, JsonSchema)]

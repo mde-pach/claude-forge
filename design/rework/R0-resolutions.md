@@ -479,3 +479,6 @@ consistency pass and for the code. `NN.M` refer to the first draft's numbering.
      the file it just wrote until that child execs.
 237. CI installs the package managers the packs find on PATH (uv, bun) at the versions the packs verified; the pack
      cases run on Linux, where Docker is, and the behaviour tests on Linux and macOS.
+238. Tool-file options no consumer read are removed with their spec text (06.130, 06.131, the type service's `check`
+     request; `selects_files`: `files_via: tool` needs only a tool operation); a pack that relied on one says it in
+     its rule (typeorm's runs the migrations first, oasdiff's has `accept_hint`).

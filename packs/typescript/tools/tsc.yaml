@@ -38,7 +38,7 @@ versions:
         "typecheck-incremental": [--noEmit, -p, tsconfig.json, --pretty, 'false', --incremental, --tsBuildInfoFile, '{args}']
 operations:
   "typecheck": {rest: true}
-  "typecheck-incremental": {rest: true, settled_by: types, settle: {files: ["*.ts", "*.tsx", "*.mts", "*.cts"], whole: ["*.d.ts", "*.d.mts", "*.d.cts", "tsconfig*.json", "package.json"], line: "{path}({line},{column}): error TS{code}: {message}"}}
+  "typecheck-incremental": {rest: true}
 usage: {exit: [1], pattern: "^error TS(5023|5025|6044|6046): "}
 config:
   locations:
@@ -68,7 +68,7 @@ diagnostics:
     - '^Found [0-9]+ errors? in \S+:[0-9]+$'
     - '^Errors +Files$'
   lines:
-    - {pattern: '^(?P<path>[^\s:(]+)\((?P<line>[0-9]+),(?P<column>[0-9]+)\)', location: true}
+    - {pattern: '^(?P<path>[^\s:(]+)\((?P<line>[0-9]+),(?P<column>[0-9]+)\)'}
 serve:
   types:
     code: typescript

@@ -1,5 +1,6 @@
-# TypeORM's CLI, the project's own (§16). What Forge asks of it (typescript/typeorm/migration-present,
-# `forge_do <tool> migrations-check <data source>`): `migration:run -d <data source>` then `migration:generate -d <data source> --check <path>` on the local database,
+# TypeORM's CLI, the project's own (§16). What Forge asks of it (typescript/typeorm/migration-present runs
+# `migrate` then `migrations-check`, appending `-d <data source>` and `-d <data source> <path> --check`):
+# `migration:run` then `migration:generate --check` on the local database,
 # through `typeorm` (a JavaScript data source), `typeorm-ts-node-esm` or
 # `typeorm-ts-node-commonjs` (a TypeScript one).
 #
@@ -33,21 +34,9 @@ versions:
     - from: "0.3.2"
       source: "npm typeorm@0.3.2 package.json bin (first with typeorm-ts-node-*); CHANGELOG.md 0.3.0 (-d)"
       ops:
-        "migrate": [migration:run, -d, '{1}']
-        "migrations-check": [migration:generate, -d, '{1}', '{scratch}/typeorm-check', --check]
+        "migrate": [migration:run]
+        "migrations-check": [migration:generate]
 operations:
-  "migrate": {params: 1, rest: true}
-  "migrations-check": {params: 1, rest: true}
+  "migrate": {rest: true}
+  "migrations-check": {rest: true}
 usage: {exit: [1], pattern: "^(Unknown arguments?|Missing required arguments?): "}
-read:
-  migrations-check:
-    files: none
-    first: {op: migrate, says: "not checked: {tool} migration:run -d {1} failed ({why})"}
-    exit: {ok: [0], found: [1]}
-    fails: "not checked: {tool} migration:generate --check failed ({why})"
-    lines:
-      - pattern: 'Unexpected changes in database schema were found'
-        says: "The entities changed, but no migration has the change: generate one ({tool} migration:generate -d {1} <path>), review it and commit it."
-        output: true
-
-# The command line, for the guard (§9.7): the options that take a value.

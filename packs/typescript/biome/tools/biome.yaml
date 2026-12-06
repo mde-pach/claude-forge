@@ -95,11 +95,6 @@ config:
     include: {file: biome.settings.json, key: extends, list: true, dot: true}
   create: biome.json
   personal: {arg: "--config-path", env: BIOME_CONFIG_PATH}
-  off:
-    form: '^lint/[a-zA-Z]+/[a-zA-Z]+$'
-    files: [biome.json, biome.jsonc]
-    path: [linter, rules, "{2}", "{3}"]
-    value: "off"
   options_at: /linter/rules/{group}/{name}/options
 audit:
   op: lint-json
@@ -129,8 +124,3 @@ diagnostics:
     - '^The number of diagnostics exceeds'
   lines:
     - pattern: '^(?P<path>[^\s:(]+) format( |:|$)'
-  messages:
-    - heading: '\s+(FIXABLE\s+)?━+\s*$'
-      text: '^\s+[×!] (?P<text>\S.*)$'
-      # an info block (`  i The configuration schema version does not match…`): not a finding
-      info: '^\s+i \S'

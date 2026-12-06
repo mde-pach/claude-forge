@@ -455,14 +455,6 @@ impl Service<'_> {
                     Err(e) => server_failure(e),
                 },
             },
-            Request::Check { lang, files } => match self.server(&lang) {
-                Err(e) => self.unavailable(&lang, e),
-                Ok(s) => match s.check(&files) {
-                    Ok(d) => Response { diagnostics: Some(d), ..Response::default() },
-                    Err(ServerError::Declined(why)) => Response { declined: Some(why), ..Response::default() },
-                    Err(e) => server_failure(e),
-                },
-            },
             Request::Ping | Request::Register { .. } | Request::Unregister { .. } | Request::Stop => {
                 Response::default()
             }
@@ -511,6 +503,6 @@ impl Service<'_> {
 fn server_failure(e: ServerError) -> Response {
     match e {
         ServerError::Loading => Response::failed(Failure::Loading, e.to_string()),
-        ServerError::Declined(_) | ServerError::Failed(_) => Response::failed(Failure::Failed, e.to_string()),
+        ServerError::Failed(_) => Response::failed(Failure::Failed, e.to_string()),
     }
 }

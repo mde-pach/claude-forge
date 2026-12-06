@@ -61,13 +61,6 @@ pub enum Request {
         #[serde(default)]
         warnings: bool,
     },
-    /// A settled operation's answer (06.130): the change's diagnostics, or `declined`.
-    Check {
-        /// The language.
-        lang: String,
-        /// The files.
-        files: Vec<DiagFile>,
-    },
     /// The servers stop; the next question starts them.
     Restart,
     /// The service stops; answered once its servers have exited.
@@ -129,12 +122,9 @@ pub struct Response {
     /// The verdicts of a `types` request, in the matches' order.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub verdicts: Option<Vec<Verdict>>,
-    /// The diagnostics of a `diagnostics` or `check` request.
+    /// The diagnostics of a `diagnostics` request.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub diagnostics: Option<Vec<Diagnostic>>,
-    /// Why a `check` was declined: the tool runs instead (06.130).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub declined: Option<String>,
     /// The service is stopping (a `stop`, or the last session left).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub stopping: bool,

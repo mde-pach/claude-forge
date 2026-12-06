@@ -8,7 +8,6 @@ use fancy_regex::Regex;
 use forge_core::ids::ToolId;
 use forge_packs::model::Section;
 use serde::Deserialize;
-use serde_json::Value;
 
 use super::Hit;
 use crate::spec::SpecError;
@@ -16,9 +15,7 @@ use crate::spec::SpecError;
 #[derive(Deserialize, Default)]
 struct DiagnosticsWire {
     lines: Option<Vec<DiagLineWire>>,
-    messages: Option<Vec<MessageWire>>,
     summary: Option<Vec<String>>,
-    excerpt: Option<Value>,
     unresolved: Option<UnresolvedWire>,
     fixes: Option<FixesWire>,
 }
@@ -27,17 +24,7 @@ struct DiagnosticsWire {
 struct DiagLineWire {
     pattern: String,
     message: Option<String>,
-    error: Option<bool>,
-    location: Option<bool>,
     header: Option<String>,
-    test: Option<bool>,
-}
-
-#[derive(Deserialize)]
-struct MessageWire {
-    heading: String,
-    text: String,
-    info: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -54,21 +41,6 @@ struct FixesWire {
     code: String,
 }
 
-/// What a diagnostics line names.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum LineKind {
-    /// A finding in a file (the default).
-    Finding,
-    /// An error, whatever its own level says (`error: true`).
-    Error,
-    /// Only a location, attached to the message around it (`location: true`).
-    Location,
-    /// A header naming the file of the lines below it (`header: <group>`).
-    Header(String),
-    /// A failing test (`test: true`).
-    Test,
-}
-
 /// One form of a line that names a file (its `path` group).
 #[derive(Debug, Clone)]
 pub struct DiagLine {
@@ -76,21 +48,8 @@ pub struct DiagLine {
     pub pattern: Regex,
     /// The message template; the rest of the line when absent.
     pub message: Option<String>,
-    /// What it names.
-    pub kind: LineKind,
     /// With `header`: the header line's form, its `path` the file of the `pattern` lines below it.
     pub header: Option<Regex>,
-}
-
-/// A diagnostic whose message sits below its own line.
-#[derive(Debug, Clone)]
-pub struct MessageForm {
-    /// The heading line.
-    pub heading: Regex,
-    /// The text lines.
-    pub text: Regex,
-    /// An info line, when the form has one.
-    pub info: Option<Regex>,
 }
 
 /// An unresolved-import line (06.82).
@@ -120,12 +79,8 @@ pub struct Fixes {
 pub struct DiagnosticsSpec {
     /// Line forms.
     pub lines: Vec<DiagLine>,
-    /// Message forms.
-    pub messages: Vec<MessageForm>,
     /// Summary lines (06.78).
     pub summary: Vec<Regex>,
-    /// How a phase's failure output is excerpted (chapter 08's to apply), as validated.
-    pub excerpt: Option<Value>,
     /// Unresolved imports.
     pub unresolved: Option<Unresolved>,
     /// Fix summaries.
@@ -142,22 +97,7 @@ impl DiagnosticsSpec {
         let mut lines = Vec::new();
         for l in w.lines.unwrap_or_default() {
             let header = l.header.as_deref().map(|h| compile(tool, h)).transpose()?;
-            let kind = match (l.header, l.error, l.location, l.test) {
-                (Some(h), ..) => LineKind::Header(h),
-                (None, Some(true), ..) => LineKind::Error,
-                (None, _, Some(true), _) => LineKind::Location,
-                (None, _, _, Some(true)) => LineKind::Test,
-                _ => LineKind::Finding,
-            };
-            lines.push(DiagLine { pattern: compile(tool, &l.pattern)?, message: l.message, kind, header });
-        }
-        let mut messages = Vec::new();
-        for m in w.messages.unwrap_or_default() {
-            messages.push(MessageForm {
-                heading: compile(tool, &m.heading)?,
-                text: compile(tool, &m.text)?,
-                info: m.info.map(|i| compile(tool, &i)).transpose()?,
-            });
+            lines.push(DiagLine { pattern: compile(tool, &l.pattern)?, message: l.message, header });
         }
         let summary = w.summary.unwrap_or_default().iter().map(|p| compile(tool, p)).collect::<Result<_, _>>()?;
         let unresolved = match w.unresolved {
@@ -176,7 +116,7 @@ impl DiagnosticsSpec {
             }),
             None => None,
         };
-        Ok(DiagnosticsSpec { lines, messages, summary, excerpt: w.excerpt, unresolved, fixes })
+        Ok(DiagnosticsSpec { lines, summary, unresolved, fixes })
     }
 
     /// Whether `line` is a summary line of this tool (06.78).
@@ -294,9 +234,7 @@ pub fn read_plain(forms: &[&DiagnosticsSpec], text: &str) -> Vec<Hit> {
         }
         let own = forms.iter().flat_map(|f| f.lines.iter()).filter(|l| l.header.is_none()).find_map(|l| {
             let c = l.pattern.captures(raw).ok()??;
-            matches!(l.kind, LineKind::Finding | LineKind::Error | LineKind::Test)
-                .then(|| hit_of(&c, l.message.as_deref(), raw))
-                .flatten()
+            hit_of(&c, l.message.as_deref(), raw)
         });
         let hit = own.or_else(|| {
             let c = location_form()?.captures(raw).ok()??;

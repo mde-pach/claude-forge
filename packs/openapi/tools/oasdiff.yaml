@@ -27,7 +27,6 @@ read:
     fails: "oasdiff could not compare {file} ({why})"
     lines:
       - pattern: '^(?P<message>error at .*)$'
-    hint: "Restore what clients rely on, or ask the user to accept the break."
 
 # Forge's pinned copy (§17): where it is downloaded from and what it is checked against.
 provision:

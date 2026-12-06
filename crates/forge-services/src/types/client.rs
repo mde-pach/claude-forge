@@ -27,9 +27,6 @@ pub enum TypesError {
     /// The language's server failed or did not start.
     #[error("{0}")]
     Failed(String),
-    /// The service declines to settle the change; the tool runs instead (06.130).
-    #[error("declined: {0}")]
-    Declined(String),
     /// The service is not configured for the language.
     #[error("{0}")]
     UnknownLanguage(String),
@@ -48,10 +45,9 @@ impl TypesError {
             TypesError::NotRunning(_) | TypesError::Timeout | TypesError::Loading | TypesError::Stopping => {
                 NoteKind::Machine
             }
-            TypesError::Failed(_)
-            | TypesError::Declined(_)
-            | TypesError::UnknownLanguage(_)
-            | TypesError::Unreadable(_) => NoteKind::ForgeFailure,
+            TypesError::Failed(_) | TypesError::UnknownLanguage(_) | TypesError::Unreadable(_) => {
+                NoteKind::ForgeFailure
+            }
         };
         Note::new(kind, self.to_string())
     }
@@ -97,7 +93,7 @@ impl TypesClient {
             Request::Ping | Request::Register { .. } | Request::Unregister { .. } | Request::Changed { .. } => {
                 self.waits.ping
             }
-            Request::Types { .. } | Request::Diagnostics { .. } | Request::Check { .. } => self.waits.question,
+            Request::Types { .. } | Request::Diagnostics { .. } => self.waits.question,
             Request::Restart | Request::Stop => self.waits.question,
         };
         Ok(socket::call(&self.socket, req, wait)?)
@@ -157,16 +153,6 @@ impl TypesClient {
             warnings: weigh == Weigh::ErrorsAndWarnings,
         };
         Ok(self.loading_aware(lang, &req)?.diagnostics.unwrap_or_default())
-    }
-
-    /// A settled operation's answer (06.130); [`TypesError::Declined`] when the tool must run instead.
-    pub fn check(&self, lang: &str, files: &[DiagFile]) -> Result<Vec<Diagnostic>, TypesError> {
-        let req = Request::Check { lang: lang.to_owned(), files: files.to_vec() };
-        let r = self.loading_aware(lang, &req)?;
-        match r.declined {
-            Some(why) => Err(TypesError::Declined(why)),
-            None => Ok(r.diagnostics.unwrap_or_default()),
-        }
     }
 
     /// The servers stop; the next question starts them.

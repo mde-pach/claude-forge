@@ -53,7 +53,6 @@ read:
         - files: [.sqlfluff]
         - content: {files: [pyproject.toml], pattern: '^\[tool\.sqlfluff(\]|\.)'}
         - content: {files: [setup.cfg, tox.ini], pattern: '^\[sqlfluff(\]|:)'}
-    all: ["."]
     exit: {ok: [0], found: [1]}
     format: annotations
     lines:

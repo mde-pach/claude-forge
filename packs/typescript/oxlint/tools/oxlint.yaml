@@ -69,11 +69,6 @@ config:
     include: {file: oxlintrc.json, key: extends, list: true, dot: true}
   create: .oxlintrc.json
   personal: {arg: "-c"}
-  off:
-    form: '^(eslint|typescript|unicorn|oxc|import|react|node)\(([a-z0-9-]+)\)$'
-    files: [.oxlintrc.json]
-    path: [rules, "{1}/{2}"]
-    value: "off"
   options_at: /rules/{plugin}~1{name}/1
 audit:
   op: lint-json

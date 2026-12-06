@@ -20,7 +20,6 @@ usage: {exit: [2], pattern: "^(flag provided but not defined: |invalid (boolean 
 read:
   lint:
     files: scope
-    unformatted: true
     when:
       files: [.editorconfig]
     writes:

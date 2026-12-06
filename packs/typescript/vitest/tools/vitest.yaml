@@ -33,20 +33,9 @@ versions:
         "test-files": [run]
 operations:
   "test": {rest: true}
-  "test-changed": {rest: true, selects_files: true}
+  "test-changed": {rest: true}
   "test-files": {rest: true}
 usage: {exit: [1], pattern: "^CACError: Unknown option "}
 diagnostics:
   lines:
-    - {pattern: '^\s*FAIL +(\|[^|]*\| )?(?P<path>[^\s]+\.[A-Za-z]+)( |::|$)', test: true}
-  excerpt:
-    summary: ['^ *Test Files .*failed', '^ *Tests .*failed']
-    failures:
-      - pattern: '^ *FAIL  '
-        block:
-          until: '⎯'
-          skip: '^ *[0-9]*\||^ *$'
-          lines: 5
-          keep: 'Error|Caused by|[Ee]xpected|Received|^ *[-+] |→'
-          frame: '❯'
-          frame_not: 'node_modules'
+    - {pattern: '^\s*FAIL +(\|[^|]*\| )?(?P<path>[^\s]+\.[A-Za-z]+)( |::|$)'}
