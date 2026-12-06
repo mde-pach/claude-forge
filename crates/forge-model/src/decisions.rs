@@ -176,9 +176,13 @@ impl<'a> Accepts<'a> {
     }
 }
 
-/// A `file:` glob is judged on the finding's location; a text on its message, alone or after its `path:line` prefix.
+/// A `file:` glob holds a finding whose every path (its location's and its related locations') it matches, and never
+/// one with no path (07.31); a text holds the finding whose message it equals, alone or after its `path:line` prefix.
 fn holds(a: &Accept, finding: &Finding) -> bool {
-    let file = |g: &forge_packs::model::values::Globs| finding.location.as_ref().is_some_and(|l| g.is_match(&l.path));
+    let file = |g: &forge_packs::model::values::Globs| {
+        let mut paths = finding.paths().peekable();
+        paths.peek().is_some() && paths.all(|p| g.is_match(p))
+    };
     let text = |t: &str| {
         let t = t.trim();
         let message = finding.message.trim();

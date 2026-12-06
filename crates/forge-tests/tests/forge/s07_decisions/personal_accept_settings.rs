@@ -245,6 +245,39 @@ fn s07_31_a_finding_about_no_file_is_never_held_by_a_file_entry() {
     run.exit(1).has_finding(RULE);
 }
 
+/// A project whose `t/no-todo` is a `no-increase` TODO count over the text files, both files gaining one in the
+/// staged change: one finding about both paths, with this `accept` list.
+fn counted(accept: Value) -> Project {
+    let p = Project::new();
+    p.pack(&Pack::new("t").rule(
+        "no-todo",
+        json!({
+            "description": "No TODO is added.",
+            "scope": {"files": ["**/*.txt"]},
+            "enforce": [{"grep": {"pattern": "TODO", "mode": "no-increase"}}],
+            "tests": {
+                "match": [{"head": {"a.txt": "TODO\n"}, "files": {"a.txt": "TODO\nTODO\n"}}],
+                "no_match": [{"head": {"a.txt": "TODO\n"}, "files": {"a.txt": "TODO\nfine\n"}}]
+            }
+        }),
+    ));
+    p.file("app.txt", "x\n").file("notes/b.txt", "x\n").commit("init");
+    p.file("app.txt", "x\nTODO\n").file("notes/b.txt", "x\nTODO\n").stage(&["app.txt", "notes/b.txt"]);
+    p.forge_yaml(forge_tests::Doc::from(json!({"accept": accept})));
+    p
+}
+
+#[test]
+fn s07_31_b_a_count_is_held_only_when_every_one_of_its_paths_matches() {
+    let one = counted(json!([{"rule": RULE, "file": "app.txt", "reason": "kept"}]));
+    let both = counted(json!([{"rule": RULE, "file": "**/*.txt", "reason": "kept"}]));
+
+    let (one, both) = (check_changed(&one), check_changed(&both));
+
+    one.exit(1).has_finding(RULE);
+    both.success().no_finding(RULE);
+}
+
 #[test]
 fn s07_32_a_held_finding_is_dropped_and_later_phases_run() {
     let p = Project::new();
