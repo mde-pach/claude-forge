@@ -140,12 +140,12 @@ Steps: 0 CI green · 1 delete what nothing uses · 2 one typed model · 3 one ow
 | 4.23 | 3 | Two path normalisers in the hooks ([report](review/4-app-hooks.md)) | open |
 | 5.1 | 3 | Dependency manifests are re-read in three extensions, duplicating ecosystem data and code (≈ 200 lines saved) ([report](review/5-extensions-ecosystems-sdk-cli.md)) | open |
 | 5.2 | 3 | Extensions walk the repository even though the request already lists the unit's files (≈ 90 lines saved, and one exclusion policy fewer) ([report](review/5-extensions-ecosystems-sdk-cli.md)) | open |
-| 5.3 | 3 | The two type services duplicate one LSP type-server skeleton (≈ 250-300 lines saved) ([report](review/5-extensions-ecosystems-sdk-cli.md)) | open |
-| 5.4 | 3 | `Server.tsserver: bool` switches every method of the TypeScript server ([report](review/5-extensions-ecosystems-sdk-cli.md)) | open |
+| 5.3 | 3 | The two type services duplicate one LSP type-server skeleton (≈ 250-300 lines saved) ([report](review/5-extensions-ecosystems-sdk-cli.md)) | done |
+| 5.4 | 3 | `Server.tsserver: bool` switches every method of the TypeScript server ([report](review/5-extensions-ecosystems-sdk-cli.md)) | done |
 | 5.9 | 3 | "The lines the change added" is computed three ways (≈ 30 lines saved) ([report](review/5-extensions-ecosystems-sdk-cli.md)) | open |
 | 5.14 | 3 | "The nearest X at or above a directory" is written four times (≈ 25 lines saved) ([report](review/5-extensions-ecosystems-sdk-cli.md)) | open |
 | 5.15 | 3 | Path normalisation is copied three times next to forge-core's (≈ 35 lines saved) ([report](review/5-extensions-ecosystems-sdk-cli.md)) | open |
-| 5.16 | 3 | A third repository walk inside the TypeScript type service ([report](review/5-extensions-ecosystems-sdk-cli.md)) | open |
+| 5.16 | 3 | A third repository walk inside the TypeScript type service ([report](review/5-extensions-ecosystems-sdk-cli.md)) | done |
 | 5.17 | 3 | Two YAML stacks, two TOML readers, and two add-only TOML editors (≈ 40 lines saved) ([report](review/5-extensions-ecosystems-sdk-cli.md)) | open |
 | 5.18 | 3 | Registration boilerplate (≈ 120 lines saved) ([report](review/5-extensions-ecosystems-sdk-cli.md)) | open |
 | 5.20 | 3 | Small asymmetries between the two write-deps functions ([report](review/5-extensions-ecosystems-sdk-cli.md)) | open |
@@ -154,8 +154,8 @@ Steps: 0 CI green · 1 delete what nothing uses · 2 one typed model · 3 one ow
 | 6.5 | 3 | forge-apply: five artifact kinds, each with its own parallel copy of every concept ([report](review/6-guard-apply-services.md)) | open |
 | 6.6 | 3 | record.rs: TOML written by hand, beside wire structs that re-implement `deny_unknown_fields` ([report](review/6-guard-apply-services.md)) | open |
 | 6.7 | 3 | Setup file edits are written per format, two to three times, and YAML is edited by hand in four places ([report](review/6-guard-apply-services.md)) | open |
-| 6.8 | 3 | forge-services: one lifecycle, driven four different ways ([report](review/6-guard-apply-services.md)) | open |
-| 6.9 | 3 | forge-services: the supervised child relay is written three times ([report](review/6-guard-apply-services.md)) | open |
+| 6.8 | 3 | forge-services: one lifecycle, driven four different ways ([report](review/6-guard-apply-services.md)) | done |
+| 6.9 | 3 | forge-services: the supervised child relay is written three times ([report](review/6-guard-apply-services.md)) | done |
 | 6.14 | 3 | Paths are resolved four ways, with two normalizers ([report](review/6-guard-apply-services.md)) | open |
 | 6.19 | 3 | forge-apply: small duplications and pass-throughs ([report](review/6-guard-apply-services.md)) | open |
 | 6.21 | 3 | forge-guard: small duplications ([report](review/6-guard-apply-services.md)) | open |
@@ -200,7 +200,7 @@ Steps: 0 CI green · 1 delete what nothing uses · 2 one typed model · 3 one ow
 | 5.10 | 5 | Each extension decides its own mode for the whole project and for triggers (≈ 25 lines saved; and the facts become visible in pack data) ([report](review/5-extensions-ecosystems-sdk-cli.md)) | open |
 | 5.13 | 5 | Language- and tool-specific helpers live in the language-neutral SDK ([report](review/5-extensions-ecosystems-sdk-cli.md)) | open |
 | 6.3 | 5 | Package-ecosystem knowledge is written in Rust in the engine deciders ([report](review/6-guard-apply-services.md)) | open |
-| 6.10 | 5 | The tsserver protocol is hardcoded in forge-services ([report](review/6-guard-apply-services.md)) | open |
+| 6.10 | 5 | The tsserver protocol is hardcoded in forge-services ([report](review/6-guard-apply-services.md)) | done |
 | 6.15 | 5 | Git's own pre-commit hook is the special case beside the data-driven hook managers ([report](review/6-guard-apply-services.md)) | open |
 | 6.18 | 5 | `PermissionCall::Other`'s argument is always `None` ([report](review/6-guard-apply-services.md)) | open |
 | 6.22 | 5 | An `unless` exception and a dependency for one call ([report](review/6-guard-apply-services.md)) | open |

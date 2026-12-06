@@ -486,3 +486,7 @@ consistency pass and for the code. `NN.M` refer to the first draft's numbering.
      can give (a `project` source), not only the ecosystems of tools that have no other source: such a tool is looked
      for in every environment, so a case of a rule running `python` gets its packages (django) on a machine whose own
      Python lacks them.
+240. Resolution 116's `LanguageClients::start` takes the code's `Wire` (how messages are written and read): forge-services
+     knows no server protocol. LSP's JSON-RPC (`JsonRpc`, in forge-sdk) answers a server's own requests as the hub
+     does (06.135) for every LSP server; tsserver's wire and document sync are the typescript pack's code. The type
+     service's code gets the unit's file listing in `ServerLaunch` instead of walking the repository.
