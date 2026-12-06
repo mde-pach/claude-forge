@@ -44,4 +44,4 @@ tests:
         app/models/user.py: "class User(Base):\n    __tablename__ = \"users\"\n"
       files:
         app/models/mixins.py: "class TimestampMixin:\n    created_at: Mapped[datetime] = mapped_column(server_default=func.now())\n"
-  deps: [{ecosystem: pypi, name: sqlalchemy, version: 2.0.0}]
+  deps: [{ecosystem: pypi, name: sqlalchemy, version: 2.0.59}]

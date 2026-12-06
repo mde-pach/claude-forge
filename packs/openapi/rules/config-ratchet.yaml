@@ -33,5 +33,5 @@ tests:
   no_match:
     - head: {redocly.yaml: "extends:\n  - recommended\nrules:\n  operation-summary: warn\n"}
       files: {redocly.yaml: "extends:\n  - recommended\nrules:\n  operation-summary: error\n  info-license: error\n"}
-    - head: {redocly.yaml: "extends:\n  - recommended\nrules:\n  operation-summary: error\n", forge.yaml: "accept:\n- rule: openapi/config-ratchet\n  reason: summaries are optional for internal endpoints\n  text: 'redocly.yaml: rule operation-summary error -> warn'\n"}
+    - head: {redocly.yaml: "extends:\n  - recommended\nrules:\n  operation-summary: error\n", forge.yaml: "accept:\n- rule: openapi/config-ratchet\n  reason: summaries are optional for internal endpoints\n  text: 'rule operation-summary error -> warn'\n"}
       files: {redocly.yaml: "extends:\n  - recommended\nrules:\n  operation-summary: warn\n"}

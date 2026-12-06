@@ -6,4 +6,4 @@ enforce:
 tests:
   match: [files: {example.py: "Base = declarative_base()"}]
   no_match: [files: {example.py: "class Base(DeclarativeBase):\n    pass\n"}]
-  deps: [{ecosystem: pypi, name: sqlalchemy, version: 2.0.0}]
+  deps: [{ecosystem: pypi, name: sqlalchemy, version: 2.0.59}]

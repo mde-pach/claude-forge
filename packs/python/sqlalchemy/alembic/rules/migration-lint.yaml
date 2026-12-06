@@ -25,4 +25,4 @@ tests:
     - ecosystem: pypi
       name: alembic
       version: 1.16.0
-    - {ecosystem: pypi, name: sqlalchemy, version: 2.0.0}
+    - {ecosystem: pypi, name: sqlalchemy, version: 2.0.59}

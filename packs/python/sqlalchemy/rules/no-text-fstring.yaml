@@ -18,4 +18,4 @@ enforce:
 tests:
   match: [files: {example.py: "text(f\"SELECT * FROM u WHERE id={uid}\")\n"}, files: {example.py: "text(\"SELECT * FROM u WHERE id={}\".format(uid))\n"}, files: {example.py: "sa.text(\"SELECT * FROM u WHERE id=%s\" % uid)\n"}]
   no_match: [files: {example.py: "text(\"SELECT * FROM u WHERE id=:id\").bindparams(id=uid)\n"}, files: {example.py: "select(User).where(User.id == uid)\n"}, files: {example.py: "text(\"SELECT 1\")\n"}]
-  deps: [{ecosystem: pypi, name: sqlalchemy, version: 2.0.0}]
+  deps: [{ecosystem: pypi, name: sqlalchemy, version: 2.0.59}]

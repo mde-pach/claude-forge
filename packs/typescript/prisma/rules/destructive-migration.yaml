@@ -27,7 +27,7 @@ tests:
   no_match:
     - files: {prisma/migrations/20261020000000_post/migration.sql: "-- CreateTable\nCREATE TABLE \"Post\" (\n    \"id\" SERIAL NOT NULL,\n    CONSTRAINT \"Post_pkey\" PRIMARY KEY (\"id\")\n);\n\n-- DropIndex\nDROP INDEX \"User_email_key\";\n"}
     - files: {prisma/migrations/20261020000000_user_name/migration.sql: "-- RedefineTables\nPRAGMA foreign_keys=OFF;\nCREATE TABLE \"new_User\" (\"id\" INTEGER NOT NULL PRIMARY KEY, \"name\" TEXT);\nINSERT INTO \"new_User\" (\"id\") SELECT \"id\" FROM \"User\";\nDROP TABLE \"User\";\nALTER TABLE \"new_User\" RENAME TO \"User\";\nPRAGMA foreign_keys=ON;\n"}
-    - head: {forge.yaml: "accept:\n- rule: typescript/prisma/destructive-migration\n  reason: legacyId unread since release 4.2\n  text: 'prisma/migrations/20261020000000_drop_legacy/migration.sql:2: ALTER TABLE \"User\" DROP COLUMN \"legacyId\";'\n"}
+    - head: {forge.yaml: "accept:\n- rule: typescript/prisma/destructive-migration\n  reason: legacyId unread since release 4.2\n  text: 'ALTER TABLE \"User\" DROP COLUMN \"legacyId\";'\n"}
       files: {prisma/migrations/20261020000000_drop_legacy/migration.sql: "-- AlterTable\nALTER TABLE \"User\" DROP COLUMN \"legacyId\";\n"}
     - head:
         prisma/migrations/20261001000000_init/migration.sql: "-- CreateTable\nCREATE TABLE \"User\" (\n    \"id\" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,\n    \"name\" TEXT,\n    \"legacyId\" TEXT\n);\n"

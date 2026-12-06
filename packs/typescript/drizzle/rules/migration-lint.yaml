@@ -1,5 +1,5 @@
 description: With the postgresql dialect, new migrations in the out folder do not break the running app during a deploy (no column or table renames, type changes, new required columns or DROP DATABASE); Squawk lints the SQL.
-scope: {files: ["**/*.sql"]}
+scope: {files: ['@drizzle-migrations', '!**/*.json']}
 # Squawk lints Postgres only
 when:
   facts: {sql.dialect: postgresql}
@@ -10,11 +10,7 @@ enforce:
         shell: |
           sql=$(printf '%s\n' {role:drizzle-migrations} | grep '\.sql$' | LC_ALL=C sort | tail -n 1)
           [ -z "$sql" ] || {op:squawk/lint} "$sql"
-      files:
-        shell: |
-          roles={role:drizzle-migrations}
-          sql=$(for f in {files}; do printf '%s\n' "$roles" | grep -Fqx -- "$f" && printf '%s\n' "$f"; done)
-          [ -z "$sql" ] || {op:squawk/lint} $sql
+      files: {tool: squawk, op: lint}
       when_changed: ["**/*.sql"]
 tests:
   match:

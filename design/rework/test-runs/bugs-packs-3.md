@@ -79,3 +79,43 @@ Remaining, with owners:
   typescript/bun/test, typecheck, npm/no-exotic-deps, and no_match errors in github-actions/no-removed-jobs 2,
   openapi/config-ratchet 1, python/config-ratchet 6, python+typescript library/deprecation-shim, prisma
   destructive-migration 2, nestjs/same-major 0, drizzle/migration-lint 0.
+
+## Round 6, pack-data agent (kubernetes, release, terraform, alembic, accept cases, TS typecheck/migrations)
+
+Fixed in migrate.py `apply_round6_fixes` / `DEP_VERSION_FIXES` / `DROP_CASES` (re-run, passing): accept texts in
+no_match cases as the finding's message (07.30: python/openapi config-ratchet, no-removed-jobs, prisma
+destructive-migration; deprecation-shim x2 by `file`); nestjs/same-major deps at @nestjs/core 11.1.6 (write-deps
+had made the case mixed-major); sqlalchemy 2.0.0 -> 2.0.59 (2.0.0 does not import on Python 3.13+: alembic
+migration-lint, single-head); terraform/misconfig match 2 dropped (head's misconfiguration; reader reruns the base,
+06.83); kube-linter run without `--with-color=false` (that flag *forces* colour in 0.8.3); ngc `version: {from:
+manifest}` (`ngc --version` prints `unknown`); drizzle/migration-lint change run through `{tool: squawk, op: lint}`.
+
+Remaining, engine (evidence):
+
+- **terraform/validate match 0, 1 — `read.validate.each: dir` runs at the repository root.** A wrapper on PATH logs
+  `validate -no-color (cwd <repo>)` for `infra/main.tf`, once per directory, both at the root ("Success!"); with the
+  same file at the root it reports `main.tf:3 Error: Unsupported argument`. forge-tools reader `each: dir` cwd.
+- **kubernetes/helm/lint match 0 — kubeconform is never run.** `check --all --rules kubernetes/helm/lint`: helm
+  `lint` and `template` run (wrapper log), then no kubeconform call (wrapped through FORGE_TOOL_CACHE) and no note;
+  by hand `kubeconform -strict ...` on the same render gives `statusInvalid ... 'canary' not allowed`. Cases 1, 2
+  pass only through helm lint's own warnings. forge-extensions kubernetes/helm/lint.rs (Downloads, or `read_tool`).
+- **typescript/angular/typecheck — ngc still "0.0.0" with `version: {from: manifest}`.** The manifest walk from
+  `node_modules/.bin/ngc` (-> `@angular/compiler-cli/bundles/src/bin/ngc.js`) reaches
+  `@angular/compiler-cli/package.json` 20.3.0 by hand; resolve.rs `version_of` / `manifest_version` for a project tool.
+- **kubernetes/kube-linter, rbac-advice match — still no finding** after the colour fix (by hand, plain output now
+  matches the reader's line form). Suspect the `args: codes` rendering of `include: - {code}` (one entry holding all
+  codes gives `check "a b" not found`, exit 1, no line) or `own_files` path matching. Not confirmed.
+- **release/changeset-present match 0, 1 — no finding, no note.** Not `base: branch` or `severity: advice` (removing
+  either changes nothing). The `pair` with `needs: [{files: [@changesets], added: true}]` returns early when the
+  need's role "holds no files" (forms.rs `holds_any`: an empty role pattern list); the roles
+  (`from: [exists: .changeset/config.json]`; towncrier `[tool.towncrier] directory`) are present in the cases, so
+  either the role resolves empty in pack test or the pair stops earlier. Case 1 also needs the pack active: its
+  `when` (towncrier.toml, changelog.d/*, dep towncrier) has none of them (pyproject's [tool.towncrier] only) — a
+  data question once the engine side is settled.
+- **typescript/drizzle/migration-lint no_match 0** (and sql/migration-lint's `whole`): `{op:squawk/lint}` in a shell
+  expands `-c {config}` with no file written (06.51: no reader there) -> "Configuration error: No such file or
+  directory"; the `whole` shell runs in change runs (`when_changed`). Needs an owner call: a squawk operation without
+  `-c` (then no `keep: squawk.blocking`: warnings fail the no_match), or the whole run through the operation itself.
+- **typescript/vue/typecheck match 0** — still "already there at the start of the turn" with the head holding a valid
+  component and the change bringing the error (vue 3.5.47): the head run reports something equal; not examined.
+- **typescript/better-auth/schema-check, code/use-serena** — not reached (time).

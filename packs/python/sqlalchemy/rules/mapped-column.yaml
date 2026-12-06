@@ -10,4 +10,4 @@ enforce:
 tests:
   match: [files: {example.py: "class User(Base):\n    id = Column(Integer, primary_key=True)\n"}]
   no_match: [files: {example.py: "class User(Base):\n    id: Mapped[int] = mapped_column(primary_key=True)\n"}, files: {example.py: "users = Table(\"users\", metadata, Column(\"id\", Integer))\n"}]
-  deps: [{ecosystem: pypi, name: sqlalchemy, version: 2.0.0}]
+  deps: [{ecosystem: pypi, name: sqlalchemy, version: 2.0.59}]

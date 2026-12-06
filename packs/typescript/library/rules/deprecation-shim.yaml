@@ -58,5 +58,5 @@ tests:
         src/index.ts: "export * from \"./parse.js\";\n"
         src/parse.ts: "export function parseJson(text: string): unknown {\n  return JSON.parse(text);\n}\n"
       files:
-        forge.yaml: "accept:\n- rule: typescript/library/deprecation-shim\n  reason: removed in 2.0\n  text: 'src/parse.ts:0 parseJson was exported by the package entry src/index.ts and is gone: keep it exported as a /** @deprecated Use <new name> */ alias; a removal intended for a major version is accepted in forge.yaml (accept)'\n"
+        forge.yaml: "accept:\n- rule: typescript/library/deprecation-shim\n  reason: removed in 2.0\n  file: src/parse.ts\n"
         src/parse.ts: "export function parse(text: string): unknown {\n  return JSON.parse(text);\n}\n"

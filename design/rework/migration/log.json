@@ -76,6 +76,13 @@
   "round-5 alembic sqlite cases given an alembic.ini": 1,
   "round-5 scopes naming hidden paths": 2,
   "round-5 test-file role globs": 3,
+  "round-6 accept entries by file": 2,
+  "round-6 accept texts as the finding's message (07.30)": 4,
+  "round-6 case deps matching the cases' majors": 1,
+  "round-6 drizzle migration-lint through squawk's lint": 1,
+  "round-6 kube-linter run without --with-color": 1,
+  "round-6 ngc version read from its manifest": 1,
+  "round-6 vue typecheck cases: the change brings the error": 1,
   "rule when -> Condition": 65,
   "rules": 729,
   "rules calling a renamed format operation (R118)": 4,
@@ -103,12 +110,12 @@
   "stand_in (ast-grep beside tool)": 8,
   "switch_off -> config.off": 2,
   "table rules: rows `-` -> {present} and {id} -> {key} (R67)": 2,
-  "test cases dropped (no turn-end run passes them)": 8,
+  "test cases dropped (no turn-end run passes them)": 9,
   "test fixtures: forge.yaml updated": 8,
   "test-blocks.yaml -> data/test-blocks.yaml": 2,
-  "tests.deps added (rule and pack conditions, project tools; R190)": 319,
+  "tests.deps added (rule and pack conditions, project tools; R190)": 317,
   "tests.deps from when.dep": 35,
-  "tests.deps versions no release has, replaced": 5,
+  "tests.deps versions no release has, replaced": 22,
   "text case -> fixture at a path in scope (R157)": 2687,
   "text case -> fixture at its format's file": 3,
   "tflint rulesets sourced from their pin (R191)": 3,
@@ -684,6 +691,10 @@
    {
     "file": "packs/sql/rules/sqlfluff.yaml",
     "what": "tests.no_match[1] dropped: no sqlfluff configuration fails the reader's `when`: the run is skipped, and a skipped case fails"
+   },
+   {
+    "file": "packs/terraform/rules/misconfig.yaml",
+    "what": "tests.match[2] dropped: a misconfiguration already at the head: the rule and its reader (06.83 rerun) judge only new ones"
    },
    {
     "file": "packs/typescript/drizzle/rules/migration-lint.yaml",

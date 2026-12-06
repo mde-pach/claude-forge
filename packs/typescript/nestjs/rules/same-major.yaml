@@ -14,4 +14,4 @@ tests:
   no_match:
     - files: {package.json: "{\"name\": \"api\", \"dependencies\": {\"@nestjs/common\": \"^11.1.6\", \"@nestjs/core\": \"^11.1.6\", \"@nestjs/platform-express\": \"^11.1.6\", \"@nestjs/config\": \"^4.0.2\", \"@nestjs/swagger\": \"^11.2.0\"}, \"devDependencies\": {\"@nestjs/testing\": \"^11.1.6\"}}\n"}
     - files: {package.json: "{\"name\": \"api\", \"dependencies\": {\"@nestjs/common\": \"workspace:*\", \"@nestjs/core\": \"^11.1.6\"}}\n"}
-  deps: [{ecosystem: npm, name: '@nestjs/core', version: 12.6.3}]
+  deps: [{ecosystem: npm, name: '@nestjs/core', version: 11.1.6}]

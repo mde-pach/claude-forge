@@ -104,4 +104,4 @@ tests:
           def upgrade() -> None:
               op.add_column("users", sa.Column("ref", GUID(), nullable=True))
               op.add_column("users", sa.Column("nick", sqlmodel.sql.sqltypes.AutoString(), nullable=True))
-  deps: [{ecosystem: pypi, name: sqlalchemy, version: 2.0.0}]
+  deps: [{ecosystem: pypi, name: sqlalchemy, version: 2.0.59}]

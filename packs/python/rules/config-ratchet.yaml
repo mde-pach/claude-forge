@@ -135,4 +135,4 @@ tests:
     - head: {pyproject.toml: "[tool.ruff.lint]\nselect = [\"E\", \"F\"]\nignore = [\"F401\"]\n"}
       files:
         pyproject.toml: "[tool.ruff.lint]\nselect = [\"E\", \"F\"]\nignore = [\"F401\", \"E501\"]\n"
-        forge.yaml: "accept:\n- rule: python/config-ratchet\n  reason: line length is the formatter's job\n  text: 'pyproject.toml: tool.ruff.lint.ignore adds E501'\n"
+        forge.yaml: "accept:\n- rule: python/config-ratchet\n  reason: line length is the formatter's job\n  text: 'tool.ruff.lint.ignore adds E501'\n"

@@ -2697,6 +2697,7 @@ def migrate() -> None:
     apply_text_case_paths()
     apply_round5_tool_fixes()
     apply_round5_finding_fixes()
+    apply_round6_fixes()
     apply_case_deps()
     write_log()
 
@@ -3032,6 +3033,10 @@ DROP_CASES = [
      "no .editorconfig fails the reader's `when`: the run is skipped, and a skipped case fails"),
     ("sql/sqlfluff", "no_match", 1,
      "no sqlfluff configuration fails the reader's `when`: the run is skipped, and a skipped case fails"),
+    # round 6: the rule is "introduces no new misconfiguration"; trivy's reader reruns the base and drops the
+    # findings it also had (`attribute: {rerun: true}`, 06.83), so a misconfiguration the head held is not the change's
+    ("terraform/misconfig", "match", 2,
+     "a misconfiguration already at the head: the rule and its reader (06.83 rerun) judge only new ones"),
 ]
 
 
@@ -3243,6 +3248,9 @@ DEP_VERSION_FIXES = {
     ("npm", "drizzle-orm", "1.0.0-beta.0"): "1.0.0-beta.22",
     # sqlfluff 2.0.0 does not start with today's click (`Expected deprecated value for disable_progress_bar`)
     ("pypi", "sqlfluff", "2"): "3.5.0",
+    # SQLAlchemy 2.0.0 does not import on Python 3.13+ ("directly inherits TypingOnly but has additional attributes
+    # {'__firstlineno__', '__static_attributes__'}"): alembic upgrade --sql and alembic heads failed (round 6)
+    ("pypi", "sqlalchemy", "2.0.0"): "2.0.59",
 }
 
 # A package a condition names without a lower bound (`*`, or no version): the release a case declares (each
@@ -3859,6 +3867,102 @@ def apply_text_case_paths() -> None:
                 changed = True
         if changed:
             dump(d, p)
+
+
+# Round 6: accept entries in no_match cases that held no finding. 07.30: `text` equals the finding's message, with
+# or without its `path:line ` prefix; v1's texts kept a `path:` or `path:0` prefix (no line, or a colon after it)
+# or a message the engine has since reworded. The engine-worded messages (public_api.rs) are accepted by `file`.
+ROUND6_TEXT_FIXES = {
+    "python/rules/config-ratchet.yaml": [
+        ("text: 'pyproject.toml: tool.ruff.lint.ignore adds E501'", "text: 'tool.ruff.lint.ignore adds E501'")],
+    "openapi/rules/config-ratchet.yaml": [
+        ("text: 'redocly.yaml: rule operation-summary error -> warn'", "text: 'rule operation-summary error -> warn'")],
+    "github-actions/rules/no-removed-jobs.yaml": [
+        ("text: .github/workflows/ci.yml:0 job lint was removed", "text: job lint was removed")],
+    "typescript/prisma/rules/destructive-migration.yaml": [
+        ("text: 'prisma/migrations/20261020000000_drop_legacy/migration.sql:2: ALTER TABLE", "text: 'ALTER TABLE")],
+}
+ROUND6_ACCEPT_BY_FILE = {
+    "python/library/rules/deprecation-shim.yaml": ("src/acme/client.py:0 connect left __all__", "src/acme/client.py"),
+    "typescript/library/rules/deprecation-shim.yaml": ("src/parse.ts:0 parseJson was exported", "src/parse.ts"),
+}
+
+
+def apply_round6_fixes() -> None:
+    """Pack data the round-6 pack cases found wrong (see ROUND6_* above and the notes inline)."""
+    for rel, pairs in ROUND6_TEXT_FIXES.items():
+        p = NEW / rel
+        t = p.read_text()
+        for a, b in pairs:
+            assert a in t, (rel, a)
+            t = t.replace(a, b)
+        p.write_text(t)
+        COUNT["round-6 accept texts as the finding's message (07.30)"] += 1
+    for rel, (start, file) in ROUND6_ACCEPT_BY_FILE.items():
+        p = NEW / rel
+        t = p.read_text()
+        t2 = re.sub(r"text: '" + re.escape(start) + r"[^']*'", "file: " + file, t)
+        assert t2 != t, rel
+        p.write_text(t2)
+        COUNT["round-6 accept entries by file"] += 1
+    # write-deps writes a case's deps into its package.json at their exact version (R156): the pack-condition
+    # default (@nestjs/core 12) made the same-major no_match cases mixed-major; the cases are on NestJS 11.
+    p = NEW / "typescript" / "nestjs" / "rules" / "same-major.yaml"
+    d = load(p)
+    deps = d["tests"].get("deps")
+    if deps is None:
+        deps = d["tests"]["deps"] = flow(CS([]))
+    deps[:] = [x for x in deps if x["name"] != "@nestjs/core"]
+    deps.append(flow(cm(("ecosystem", "npm"), ("name", "@nestjs/core"), ("version", "11.1.6"))))
+    dump(d, p)
+    COUNT["round-6 case deps matching the cases' majors"] += 1
+    # kube-linter 0.8.3's `--with-color` is "Force color output": `--with-color=false` still colours its plain
+    # output (ANSI codes around the path, object and check), so the reader's line form matched nothing (verified by
+    # hand: no flag, no colour when stdout is not a terminal).
+    p = NEW / "kubernetes" / "tools" / "kube-linter.yaml"
+    d = load(p)
+    for r in d["versions"]["ranges"]:
+        ops = r["ops"]["lint"]
+        if "--with-color=false" in ops:
+            ops.remove("--with-color=false")
+    dump(d, p)
+    COUNT["round-6 kube-linter run without --with-color"] += 1
+    # `ngc --version` prints `unknown` (compiler-cli 20.3.0, by hand): its version is its package's (06.15)
+    p = NEW / "typescript" / "angular" / "tools" / "ngc.yaml"
+    d = load(p)
+    if "version" not in d:
+        d.insert(list(d).index("packages") + 1, "version", flow(cm(("from", "manifest"))))
+    dump(d, p)
+    COUNT["round-6 ngc version read from its manifest"] += 1
+    # drizzle/migration-lint's change run was a shell `{op:squawk/lint}`: no reader there (06.51), so neither the
+    # `-c {config}` file squawk's reader writes ("Configuration error: No such file or directory") nor its
+    # `keep: squawk.blocking`. The change's migrations run through the operation itself (as sql/migration-lint), the
+    # scope being drizzle-kit's out folder without its meta JSON (journal, snapshots).
+    p = NEW / "typescript" / "drizzle" / "rules" / "migration-lint.yaml"
+    d = load(p)
+    d["scope"]["files"] = flow(CS(["@drizzle-migrations", "!**/*.json"]))
+    d["enforce"][0]["run"]["files"] = flow(cm(("tool", "squawk"), ("op", "lint")))
+    dump(d, p)
+    COUNT["round-6 drizzle migration-lint through squawk's lint"] += 1
+    # vue/typecheck match 0 held its error at the turn start too ("what it reports was already there"): with no
+    # .vue file the head's vue-tsc fails as well. The head holds the valid component and the change brings the
+    # error; vue is a release vue-tsc 3 supports (3.0.0 is the condition's lower bound).
+    p = NEW / "typescript" / "vue" / "rules" / "typecheck.yaml"
+    d = load(p)
+    good = "<script setup lang=\"ts\">\nconst count: number = 1;\n</script>\n\n<template>\n  <p>{{ count }}</p>\n</template>\n"
+    for kind in ("match", "no_match"):
+        for c in d["tests"][kind]:
+            if "src/Counter.vue" not in c["head"]:
+                c["head"]["src/Counter.vue"] = DQ(good)
+    if kind == "no_match":
+        d["tests"]["no_match"][0]["files"]["src/Counter.vue"] = DQ(good.replace("= 1;", "= 2;"))
+    deps = d["tests"].get("deps")
+    if deps is None:
+        deps = d["tests"]["deps"] = flow(CS([]))
+    deps[:] = [x for x in deps if x["name"] != "vue"]
+    deps.insert(0, flow(cm(("ecosystem", "npm"), ("name", "vue"), ("version", "3.5.47"))))
+    dump(d, p)
+    COUNT["round-6 vue typecheck cases: the change brings the error"] += 1
 
 
 if __name__ == "__main__":

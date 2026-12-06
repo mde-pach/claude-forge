@@ -25,6 +25,7 @@ description: ngc, the Angular compiler of the project's `@angular/compiler-cli`
 source:
   - project
 packages: {npm: "@angular/compiler-cli"}
+version: {from: manifest}
 versions:
   verified: "22.2.3"
   ranges:
