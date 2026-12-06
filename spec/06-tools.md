@@ -422,7 +422,9 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   element of the list itself; `*` each value of an object. `""` is the document itself, as one item. A document has
   the shape when its first segment holds: `[]` a top-level list, `<key>[]` a list at `<key>`, `*` an object, `<key>`
   any value at `<key>` (`results[].messages[]`: an object whose `results` is a list). Each item's fields are taken
-  by `json.fields`: field name → a path inside the item (same segments), a list of paths (the first giving a value),
+  by `json.fields`: field name → a path inside the item (same segments; `^<path>` a path inside the value that holds
+  the item, the one the last segment of `json.items` was taken from: ESLint's `^filePath` for `[].messages[]`), a list
+  of paths (the first giving a value),
   or `{at, join, except, quoted, lookup}`; a number or a boolean is read as its text. Then `lines` patterns match
   each item's `on` text. No document of that shape: `could not read <tool>'s output: <why>` (06.110's form).
 - **06.77** Paths in findings are made relative to the repository: Forge's copy, base and scratch directories are removed,

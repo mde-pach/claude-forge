@@ -222,12 +222,16 @@ pub fn items(
 ) -> Vec<Item> {
     let ctx = Reading { doc, clean, line_of };
     let mut out = Vec::new();
-    for v in values(doc, &spec.items) {
-        let mut item = Item::default();
-        for (name, f) in &spec.fields {
-            ctx.field(v, name, f, &mut item);
+    // each item with the value holding it (its path's last segment taken from there): `^<path>` fields read it
+    let (outer_path, last) = spec.items.rsplit_once('.').unwrap_or(("", spec.items.as_str()));
+    for outer in values(doc, outer_path) {
+        for v in values(outer, last) {
+            let mut item = Item::default();
+            for (name, f) in &spec.fields {
+                ctx.field((v, outer), name, f, &mut item);
+            }
+            out.push(item);
         }
-        out.push(item);
     }
     out
 }
@@ -240,7 +244,7 @@ struct Reading<'a> {
 }
 
 impl Reading<'_> {
-fn field(&self, v: &Value, name: &str, s: &FieldSpec, item: &mut Item) {
+fn field(&self, (v, outer): (&Value, &Value), name: &str, s: &FieldSpec, item: &mut Item) {
     let (doc, clean, line_of) = (self.doc, self.clean, self.line_of);
     let mut vals: Vec<String> = Vec::new();
     match &s.source {
@@ -262,7 +266,11 @@ fn field(&self, v: &Value, name: &str, s: &FieldSpec, item: &mut Item) {
         }
         Source::At(paths) => {
             for p in paths {
-                vals = values(v, p).into_iter().filter_map(text).map(|t| clean(&t)).collect();
+                let (from, p) = match p.strip_prefix('^') {
+                    Some(rest) => (outer, rest),
+                    None => (v, p.as_str()),
+                };
+                vals = values(from, p).into_iter().filter_map(text).map(|t| clean(&t)).collect();
                 if !vals.is_empty() {
                     break;
                 }

@@ -188,3 +188,18 @@ Remaining (6 cases):
 - Seen, not fixed: ESLint 10 lints `.forge/tools/eslint.config.mjs` as a config of its own directory when run on `.`
   (eslint/lint `whole` with `args: [.]`): with plugin rules in the layer it crashes. Forge's layer could ignore
   `.forge/**`, or the include could live elsewhere.
+
+Round 7, last six (5 fixed):
+
+- **eslint/lint no_match 1** — fixed by 06.83's rerun, no new rule: `lint-files` is read from ESLint's JSON with
+  `attribute: {key: "{code}\t{message}", rerun: true}` and `base: {tree: true}`, so a warning the base's run also
+  gave is not the change's. JSON fields gain `^<path>` (the value holding the item: `^filePath`, 06.76).
+- **testing-library match 1** — the react-native case is the same call from `@testing-library/vue` (the plugin
+  judges it).
+- **vue/typecheck** — vue-tsc's peer installed TypeScript 7 (no `lib/tsc`: crash, in the base too): cases pin
+  typescript 5.9.3; the shell maps tsc's exit 2 (errors, outputs generated) to 1.
+- **better-auth ×2** — Drizzle-adapter cases (no generated client needed): a schema without the auth tables
+  (match), with them (no_match); better-auth 1.7.14 (1.7.6's adapter has no schema check); the shell shows the CLI's
+  report, not its timestamped logger lines (read as a path `2026-…T01`).
+- **Remaining: python/no-dead-code match 0** — as above: `left_to` needs to know whether python/lint runs; the
+  action request has no field for the run's rules. Owner call (a request field, 08).

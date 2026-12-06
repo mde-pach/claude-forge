@@ -3975,6 +3975,23 @@ def apply_round6_fixes() -> None:
     COUNT["round-6 vue typecheck cases: the change brings the error"] += 1
 
 
+ESLINT_LINT_FILES_READER = """read:
+  lint-files:
+    exit: {ok: [0], found: [1]}
+    format: json
+    json:
+      items: "[].messages[]"
+      fields: {path: "^filePath", line: line, column: column, code: ruleId, level: severity, message: message}
+    severity: {error: ["2", "1"]}
+    base: {tree: true}
+    attribute:
+      key: "{code}\\t{message}"
+      rerun: true
+    lines:
+      - {on: "{code}", pattern: '.', says: "{message} ({code})"}
+      - {on: "", pattern: '', says: "{message}"}
+"""
+
 ROUND7_TEXT_FIXES = {
     # jscpd takes --output as a directory and writes jscpd-report.json in it: the reader's scratch directory, where
     # `report: jscpd-report.json` is read (`{report}` is that file's path, which jscpd made a directory of)
@@ -3987,6 +4004,11 @@ ROUND7_TEXT_FIXES = {
         # reads as that directory's own config (no plugins there: "could not find plugin")
         ('"lint-json": [--format, json, --no-warn-ignored]', '"lint-json": [--format, json, --no-warn-ignored, \'{files}\']'),
         ('"lint-json": {rest: true}', '"lint-json": {rest: true, files: many}'),
+        # the change's files are read from ESLint's JSON, keyed: a message the base's run also gave (an old
+        # warning on a line the change kept) is not the change's (06.83 rerun)
+        ("\"lint-files\": [--max-warnings=0, --no-warn-ignored, --no-error-on-unmatched-pattern, '{files}']",
+         "\"lint-files\": [--format, json, --no-warn-ignored, --no-error-on-unmatched-pattern, '{files}']"),
+        ("\naudit:\n", "\n" + ESLINT_LINT_FILES_READER + "audit:\n"),
         ("pattern: '^\\s+[0-9]+:[0-9]+\\s+(error|warning)\\s'",
          "pattern: '^\\s+(?P<line>[0-9]+):(?P<column>[0-9]+)\\s+(error|warning)\\s+(?P<message>.*)$'")],
     # `status` is the reader's field for the run's exit status (06.73): kubeconform's own `status` was overwritten,
@@ -4048,6 +4070,13 @@ def apply_round7_fixes() -> None:
         for c in d["tests"][kind]:
             if "head" not in c:
                 c.insert(0, "head", cm(("eslint.config.mjs", DQ(config))))
+    # the plugin's rule judges @testing-library/{preact,react,svelte,vue} (and @marko's), not react-native: the
+    # second match case is the same call from Vue Testing Library
+    for c in d["tests"]["match"]:
+        f = c["files"]
+        for k in f:
+            if "@testing-library/react-native" in str(f[k]):
+                f[k] = DQ(str(f[k]).replace("@testing-library/react-native", "@testing-library/vue"))
     deps = d["tests"].get("deps")
     if deps is None:
         deps = d["tests"]["deps"] = flow(CS([]))
@@ -4055,6 +4084,62 @@ def apply_round7_fixes() -> None:
         deps.append(flow(cm(("ecosystem", "npm"), ("name", "eslint-plugin-testing-library"), ("version", "7.16.3"))))
     dump(d, p)
     COUNT["round-7 testing-library cases: the project's ESLint config"] += 1
+    # vue/typecheck: vue-tsc's peer `typescript >=5.0.0` installs TypeScript 7, whose package exports no
+    # `./lib/tsc` (vue-tsc fails to start, in the base too): the cases pin the TypeScript vue-tsc runs on
+    p = NEW / "typescript" / "vue" / "rules" / "typecheck.yaml"
+    d = load(p)
+    deps = d["tests"]["deps"]
+    if not any(x["name"] == "typescript" for x in deps):
+        deps.append(flow(cm(("ecosystem", "npm"), ("name", "typescript"), ("version", "5.9.3"))))
+    # tsc (and vue-tsc) exits 2 when it reports errors and still writes (DiagnosticsPresent_OutputsGenerated), 1
+    # when it skips the output: both are findings (04.130's 1)
+    sh = d["enforce"][0]["run"]["whole"]["shell"]
+    if "exit 2" not in sh:
+        d["enforce"][0]["run"]["whole"]["shell"] = type(sh)(
+            sh.rstrip("\n") + "\ns=$?; if [ $s -eq 2 ]; then exit 1; fi; exit $s\n")
+    dump(d, p)
+    COUNT["round-7 case deps the cases' imports need"] += 1
+    # better-auth/schema-check: the case's config must load. With the Prisma adapter it imports @prisma/client,
+    # which is never generated in a case ("could not load the configuration"); the Drizzle adapter reads the
+    # project's Drizzle schema module, so the cases are a Drizzle config with a schema missing the auth tables
+    # (match) and with them (no_match, the columns `auth generate` writes); better-auth as recent as the CLI (its
+    # Drizzle adapter gives the check its schema: an older one has "no schema validation for adapter drizzle").
+    p = NEW / "typescript" / "better-auth" / "rules" / "schema-check.yaml"
+    d = load(p)
+    auth = ('import { betterAuth } from "better-auth";\nimport { drizzleAdapter } from "better-auth/adapters/drizzle";\n'
+            'import * as schema from "../db/schema";\n\n'
+            'export const auth = betterAuth({ database: drizzleAdapter({}, { provider: "sqlite", schema }) });\n')
+    imp = 'import { integer, sqliteTable, text } from "drizzle-orm/sqlite-core";\n\n'
+    ts = 'const ts = (n: string) => integer(n, { mode: "timestamp_ms" });\n'
+    user_min = 'export const user = sqliteTable("user", { id: text("id").primaryKey() });\n'
+    full = imp + ts + (
+        'export const user = sqliteTable("user", { id: text("id").primaryKey(), name: text("name").notNull(), '
+        'email: text("email").notNull(), emailVerified: integer("email_verified", { mode: "boolean" }).notNull(), '
+        'image: text("image"), createdAt: ts("created_at").notNull(), updatedAt: ts("updated_at").notNull() });\n'
+        'export const session = sqliteTable("session", { id: text("id").primaryKey(), expiresAt: ts("expires_at").notNull(), '
+        'token: text("token").notNull(), createdAt: ts("created_at").notNull(), updatedAt: ts("updated_at").notNull(), '
+        'ipAddress: text("ip_address"), userAgent: text("user_agent"), userId: text("user_id").notNull() });\n'
+        'export const account = sqliteTable("account", { id: text("id").primaryKey(), accountId: text("account_id").notNull(), '
+        'providerId: text("provider_id").notNull(), userId: text("user_id").notNull(), accessToken: text("access_token"), '
+        'refreshToken: text("refresh_token"), idToken: text("id_token"), accessTokenExpiresAt: ts("access_token_expires_at"), '
+        'refreshTokenExpiresAt: ts("refresh_token_expires_at"), scope: text("scope"), password: text("password"), '
+        'createdAt: ts("created_at").notNull(), updatedAt: ts("updated_at").notNull() });\n'
+        'export const verification = sqliteTable("verification", { id: text("id").primaryKey(), '
+        'identifier: text("identifier").notNull(), value: text("value").notNull(), expiresAt: ts("expires_at").notNull(), '
+        'createdAt: ts("created_at").notNull(), updatedAt: ts("updated_at").notNull() });\n')
+    d["tests"]["match"] = CS([cm(("files", cm(("src/lib/auth.ts", DQ(auth)), ("src/db/schema.ts", DQ(imp + user_min)))))])
+    d["tests"]["no_match"] = CS([cm(("files", cm(("src/lib/auth.ts", DQ(auth)), ("src/db/schema.ts", DQ(full)))))])
+    d["tests"]["deps"] = CS([flow(cm(("ecosystem", "npm"), ("name", n), ("version", v)))
+                             for n, v in (("better-auth", "1.7.14"), ("drizzle-orm", "0.45.4"), ("auth", "1.7.14"))])
+    # the CLI writes its logger's lines (`<timestamp> ERROR [Better Auth]: …`, read as a path `2026-…T01` and a
+    # line) before the report itself (`Drizzle schema mismatch` and its list): the report is what is shown
+    sh = d["enforce"][0]["run"]["whole"]["shell"]
+    old = "1) cat {tmp}/better-auth.out;"
+    assert old in sh
+    d["enforce"][0]["run"]["whole"]["shell"] = type(sh)(sh.replace(
+        old, "1) sed -n '/^[A-Za-z]* schema mismatch/,$p' {tmp}/better-auth.out | grep . || cat {tmp}/better-auth.out;"))
+    dump(d, p)
+    COUNT["round-7 better-auth cases: a Drizzle config that loads"] += 1
 
 
 if __name__ == "__main__":
