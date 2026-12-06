@@ -8,7 +8,10 @@ use forge_core::hash::Sha256Hex;
 use forge_packs::model::items::Level;
 
 use crate::actual::{Actual, ReadError};
-use crate::artifact::{Audience, Block, Consent, Desired, Entry, EntryForm, FileMode, Include, IncludeText, OwnedFile, Ownership, Proposal};
+use crate::artifact::{
+    Audience, Block, Consent, Desired, Entry, EntryForm, FileMode, Include, IncludeText, OwnedFile,
+    Ownership, Proposal,
+};
 use crate::change::{After, BlockState, Change, ChangeSet, Drift, Edit, Notice, RecordOp};
 use crate::edit::block;
 use forge_tools::config::{JsonDoc, JsonEditError, Removal};
@@ -56,7 +59,12 @@ struct Differ<'a> {
 /// Computes the change set of `desired` against the files on disk and the record. The shared JSON it writes and
 /// the include lines (a setup's edit) are written as `format` leaves them (10.13): `forge remove` and the user level
 /// pass [`forge_tools::format::Unformatted`].
-pub fn diff(desired: &Desired, actual: &Actual, record: &Record, format: &dyn Format) -> Result<ChangeSet, DiffError> {
+pub fn diff(
+    desired: &Desired,
+    actual: &Actual,
+    record: &Record,
+    format: &dyn Format,
+) -> Result<ChangeSet, DiffError> {
     let mut d = Differ {
         actual,
         format,
@@ -95,7 +103,8 @@ impl Differ<'_> {
 
     /// Whether a file of `audience` at `path` is shared JSON (10.13).
     fn shared_json(path: &ArtifactPath, audience: Audience) -> bool {
-        audience == Audience::Shared && matches!(path.name().rsplit_once('.'), Some((_, "json" | "jsonc")))
+        audience == Audience::Shared
+            && matches!(path.name().rsplit_once('.'), Some((_, "json" | "jsonc")))
     }
 
     fn recorded(&self) -> impl Iterator<Item = (Audience, &Recorded)> {
@@ -121,25 +130,38 @@ impl Differ<'_> {
                 f.content.clone()
             };
             let rec = self.recorded().find_map(|(a, r)| match r {
-                Recorded::File { path, hash } if *path == f.path => Some((a, r.clone(), hash.clone())),
+                Recorded::File { path, hash } if *path == f.path => {
+                    Some((a, r.clone(), hash.clone()))
+                }
                 _ => None,
             });
             let text = self.actual.text(&f.path)?;
-            let new = Recorded::File { path: f.path.clone(), hash: sha(&content) };
+            let new = Recorded::File {
+                path: f.path.clone(),
+                hash: sha(&content),
+            };
             let mut ops = Vec::new();
             if let Some((a, r, _)) = &rec {
                 ops.push(RecordOp::Remove(*a, r.clone()));
             }
             ops.push(RecordOp::Add(f.audience, new.clone()));
-            let unchanged_record = rec.as_ref().is_some_and(|(a, r, _)| *a == f.audience && *r == new);
-            let write = |stuck: bool, consent: Consent, before: Option<String>, ops: Vec<RecordOp>| Change {
+            let unchanged_record = rec
+                .as_ref()
+                .is_some_and(|(a, r, _)| *a == f.audience && *r == new);
+            let write = |stuck: bool,
+                         consent: Consent,
+                         before: Option<String>,
+                         ops: Vec<RecordOp>| Change {
                 path: f.path.clone(),
                 ownership: Ownership::Owned,
                 audience: f.audience,
                 consent,
                 edits: vec![Edit::WriteFile],
                 before,
-                after: After::Text { text: content.clone(), mode: f.mode },
+                after: After::Text {
+                    text: content.clone(),
+                    mode: f.mode,
+                },
                 stuck,
                 record: ops,
             };
@@ -158,10 +180,13 @@ impl Differ<'_> {
                             self.settle.extend(ops);
                         }
                     } else {
-                        self.changes.push(write(modified, Consent::None, Some(t), ops));
+                        self.changes
+                            .push(write(modified, Consent::None, Some(t), ops));
                     }
                 }
-                (None, None) => self.changes.push(write(false, f.consent.clone(), None, ops)),
+                (None, None) => self
+                    .changes
+                    .push(write(false, f.consent.clone(), None, ops)),
                 (None, Some(t)) if t == content => self.settle.extend(ops),
                 (None, Some(_)) if f.consent == Consent::Proposal(Proposal::GitHook) => {
                     // Git's hook is created only when absent (10.41): someone else's hook stays, unproposed.
@@ -178,7 +203,9 @@ impl Differ<'_> {
             .map(|(a, r)| (a, r.clone()))
             .collect();
         for (a, r) in stale {
-            let Recorded::File { path, hash } = &r else { continue };
+            let Recorded::File { path, hash } = &r else {
+                continue;
+            };
             match self.actual.text(path)? {
                 None => self.settle.push(RecordOp::Remove(a, r.clone())),
                 Some(t) => {
@@ -225,12 +252,28 @@ impl Differ<'_> {
             .map(|(a, r)| (a, r.clone()))
             .collect();
         let text = self.actual.text(file)?;
-        let err = |source| DiffError::Settings { file: file.clone(), source };
+        let err = |source| DiffError::Settings {
+            file: file.clone(),
+            source,
+        };
         let mut doc = JsonDoc::parse(text.as_deref()).map_err(err)?;
-        let created = text.is_none() || recs.iter().any(|(_, r)| matches!(r, Recorded::Entry { file_created: true, .. }));
+        let created = text.is_none()
+            || recs.iter().any(|(_, r)| {
+                matches!(
+                    r,
+                    Recorded::Entry {
+                        file_created: true,
+                        ..
+                    }
+                )
+            });
         let mut edits = Vec::new();
         let mut ops = Vec::new();
-        let audience = want.first().map(|e| e.audience).or_else(|| recs.first().map(|(a, _)| *a)).unwrap_or(Audience::Shared);
+        let audience = want
+            .first()
+            .map(|e| e.audience)
+            .or_else(|| recs.first().map(|(a, _)| *a))
+            .unwrap_or(Audience::Shared);
         let rec_of = |key: &KeyPath, value: &RecValue| {
             recs.iter().find(|(_, r)| matches!(r, Recorded::Entry { key: k, value: v, .. } if k == key && v == value))
         };
@@ -265,22 +308,41 @@ impl Differ<'_> {
                 continue;
             }
             if let Some((a, r)) = rec {
-                self.drift.push(Drift::EntryMissing { file: file.clone(), key: e.key.clone(), value: e.value.clone() });
+                self.drift.push(Drift::EntryMissing {
+                    file: file.clone(),
+                    key: e.key.clone(),
+                    value: e.value.clone(),
+                });
                 ops.push(RecordOp::Remove(*a, r.clone()));
             }
             match e.form {
                 EntryForm::Append => doc.append(e.key.segments(), &e.value).map_err(err)?,
-                EntryForm::SetIfAbsent => doc.set_absent(e.key.segments(), &e.value).map_err(err)?,
+                EntryForm::SetIfAbsent => {
+                    doc.set_absent(e.key.segments(), &e.value).map_err(err)?
+                }
             }
-            edits.push(Edit::AddEntry { key: e.key.clone(), value: e.value.clone() });
+            edits.push(Edit::AddEntry {
+                key: e.key.clone(),
+                value: e.value.clone(),
+            });
             ops.push(RecordOp::Add(
                 e.audience,
-                Recorded::Entry { file: file.clone(), key: e.key.clone(), value, file_created: created },
+                Recorded::Entry {
+                    file: file.clone(),
+                    key: e.key.clone(),
+                    value,
+                    file_created: created,
+                },
             ));
         }
         for (a, r) in &recs {
-            let Recorded::Entry { key, value, .. } = r else { continue };
-            if want.iter().any(|e| e.key == *key && RecValue::of(&e.value) == *value) {
+            let Recorded::Entry { key, value, .. } = r else {
+                continue;
+            };
+            if want
+                .iter()
+                .any(|e| e.key == *key && RecValue::of(&e.value) == *value)
+            {
                 continue;
             }
             let v = value.value();
@@ -290,7 +352,10 @@ impl Differ<'_> {
                 doc.remove_value(key.segments(), &v).map_err(err)?
             };
             if removed {
-                edits.push(Edit::RemoveEntry { key: key.clone(), value: v });
+                edits.push(Edit::RemoveEntry {
+                    key: key.clone(),
+                    value: v,
+                });
                 ops.push(RecordOp::Remove(*a, r.clone()));
             } else {
                 self.settle.push(RecordOp::Remove(*a, r.clone()));
@@ -307,8 +372,15 @@ impl Differ<'_> {
             After::Deleted
         } else {
             let text = doc.text().to_owned();
-            let text = if Self::shared_json(file, audience) { self.formatted(file, text) } else { text };
-            After::Text { text, mode: FileMode::Plain }
+            let text = if Self::shared_json(file, audience) {
+                self.formatted(file, text)
+            } else {
+                text
+            };
+            After::Text {
+                text,
+                mode: FileMode::Plain,
+            }
         };
         self.changes.push(Change {
             path: file.clone(),
@@ -329,61 +401,89 @@ impl Differ<'_> {
     fn blocks(&mut self, want: &[Block]) -> Result<(), DiffError> {
         for b in want {
             let rec = self.recorded().find_map(|(a, r)| match r {
-                Recorded::Block { file, hash, created, .. } if *file == b.file => {
-                    Some((a, r.clone(), hash.clone(), *created))
-                }
+                Recorded::Block {
+                    file,
+                    hash,
+                    created,
+                    ..
+                } if *file == b.file => Some((a, r.clone(), hash.clone(), *created)),
                 _ => None,
             });
             let text = self.actual.text(&b.file)?;
             let found = text.as_deref().and_then(block::find);
             let want_hash = block::written_hash(&b.form, &b.lines);
             let created = rec.as_ref().map_or(text.is_none(), |r| r.3);
-            let new = Recorded::Block { file: b.file.clone(), manager: b.manager.clone(), created, hash: want_hash.clone() };
+            let new = Recorded::Block {
+                file: b.file.clone(),
+                manager: b.manager.clone(),
+                created,
+                hash: want_hash.clone(),
+            };
             let mut ops = Vec::new();
             if let Some((a, r, _, _)) = &rec {
                 ops.push(RecordOp::Remove(*a, r.clone()));
             }
             ops.push(RecordOp::Add(Audience::Shared, new));
-            let change = |stuck: bool, consent: Consent, after: String, ops: Vec<RecordOp>| Change {
-                path: b.file.clone(),
-                ownership: Ownership::Block,
-                audience: Audience::Shared,
-                consent,
-                edits: vec![Edit::AddBlock { manager: b.manager.clone() }],
-                before: text.clone(),
-                after: After::Text { text: after, mode: FileMode::Plain },
-                stuck,
-                record: ops,
-            };
+            let change =
+                |stuck: bool, consent: Consent, after: String, ops: Vec<RecordOp>| Change {
+                    path: b.file.clone(),
+                    ownership: Ownership::Block,
+                    audience: Audience::Shared,
+                    consent,
+                    edits: vec![Edit::AddBlock {
+                        manager: b.manager.clone(),
+                    }],
+                    before: text.clone(),
+                    after: After::Text {
+                        text: after,
+                        mode: FileMode::Plain,
+                    },
+                    stuck,
+                    record: ops,
+                };
             match (&rec, &found) {
                 (Some((_, _, hash, _)), Some(f)) => {
                     let modified = f.hash != *hash;
                     if modified {
-                        self.drift.push(Drift::BlockModified { file: b.file.clone(), state: BlockState::Changed });
+                        self.drift.push(Drift::BlockModified {
+                            file: b.file.clone(),
+                            state: BlockState::Changed,
+                        });
                     }
                     if f.hash == want_hash {
                         if *hash != want_hash {
                             self.settle.extend(ops);
                         }
                     } else {
-                        let t = block::replace(text.as_deref().unwrap_or_default(), f, &b.form, &b.lines);
+                        let t = block::replace(
+                            text.as_deref().unwrap_or_default(),
+                            f,
+                            &b.form,
+                            &b.lines,
+                        );
                         self.changes.push(change(modified, Consent::None, t, ops));
                     }
                 }
                 (Some(_), None) => {
-                    self.drift.push(Drift::BlockModified { file: b.file.clone(), state: BlockState::MarkersGone });
+                    self.drift.push(Drift::BlockModified {
+                        file: b.file.clone(),
+                        state: BlockState::MarkersGone,
+                    });
                 }
                 (None, Some(f)) if f.hash == want_hash => self.settle.extend(ops),
                 (None, Some(f)) => {
-                    let t = block::replace(text.as_deref().unwrap_or_default(), f, &b.form, &b.lines);
-                    self.changes.push(change(false, Consent::Proposal(Proposal::Block), t, ops));
+                    let t =
+                        block::replace(text.as_deref().unwrap_or_default(), f, &b.form, &b.lines);
+                    self.changes
+                        .push(change(false, Consent::Proposal(Proposal::Block), t, ops));
                 }
                 (None, None) => {
                     if text.as_deref().is_some_and(|t| t.contains(CHECK_COMMAND)) {
                         continue;
                     }
                     let t = block::insert(text.as_deref(), &b.form, &b.lines);
-                    self.changes.push(change(false, Consent::Proposal(Proposal::Block), t, ops));
+                    self.changes
+                        .push(change(false, Consent::Proposal(Proposal::Block), t, ops));
                 }
             }
         }
@@ -393,20 +493,37 @@ impl Differ<'_> {
             .map(|(a, r)| (a, r.clone()))
             .collect();
         for (a, r) in stale {
-            let Recorded::Block { file, manager, created, hash } = &r else { continue };
+            let Recorded::Block {
+                file,
+                manager,
+                created,
+                hash,
+            } = &r
+            else {
+                continue;
+            };
             let text = self.actual.text(file)?;
             let Some(found) = text.as_deref().and_then(block::find) else {
-                self.drift.push(Drift::BlockModified { file: file.clone(), state: BlockState::MarkersGone });
+                self.drift.push(Drift::BlockModified {
+                    file: file.clone(),
+                    state: BlockState::MarkersGone,
+                });
                 self.notices.push(Notice::BlockLeft(file.clone()));
                 self.settle.push(RecordOp::Remove(a, r.clone()));
                 continue;
             };
             let modified = found.hash != *hash;
             if modified {
-                self.drift.push(Drift::BlockModified { file: file.clone(), state: BlockState::Changed });
+                self.drift.push(Drift::BlockModified {
+                    file: file.clone(),
+                    state: BlockState::Changed,
+                });
             }
             let after = match block::remove(text.as_deref().unwrap_or_default(), &found, *created) {
-                Some(t) => After::Text { text: t, mode: FileMode::Plain },
+                Some(t) => After::Text {
+                    text: t,
+                    mode: FileMode::Plain,
+                },
                 None => After::Deleted,
             };
             self.changes.push(Change {
@@ -414,7 +531,9 @@ impl Differ<'_> {
                 ownership: Ownership::Block,
                 audience: a,
                 consent: Consent::Confirm,
-                edits: vec![Edit::RemoveBlock { manager: manager.clone() }],
+                edits: vec![Edit::RemoveBlock {
+                    manager: manager.clone(),
+                }],
                 before: text,
                 after,
                 stuck: modified,
@@ -454,11 +573,15 @@ impl Differ<'_> {
         let mut deleted = false;
         let mut wanted_keys: Vec<(String, KeyPath)> = Vec::new();
         for inc in want {
-            let created_before = recs.iter().any(|(_, r)| matches!(r, Recorded::Include { created: true, .. }));
+            let created_before = recs
+                .iter()
+                .any(|(_, r)| matches!(r, Recorded::Include { created: true, .. }));
             let mut missing = false;
             for (key, value) in &inc.keys {
                 wanted_keys.push((inc.tool.to_string(), key.clone()));
-                let found = text.as_deref().and_then(|t| config::value_at(&name, t, key));
+                let found = text
+                    .as_deref()
+                    .and_then(|t| config::value_at(&name, t, key));
                 let holds = config::holds(found.as_ref(), value);
                 let rec = recs.iter().find(
                     |(_, r)| matches!(r, Recorded::Include { tool, key: k, .. } if *tool == inc.tool.as_str() && k == key),
@@ -483,7 +606,11 @@ impl Differ<'_> {
                 IncludeText::Already => continue,
                 IncludeText::Edited(t) | IncludeText::Created(t) => t.clone(),
                 IncludeText::Manual(line) => {
-                    self.notices.push(Notice::ManualInclude { file: file.clone(), tool: inc.tool.clone(), line: line.clone() });
+                    self.notices.push(Notice::ManualInclude {
+                        file: file.clone(),
+                        tool: inc.tool.clone(),
+                        line: line.clone(),
+                    });
                     continue;
                 }
             };
@@ -505,13 +632,25 @@ impl Differ<'_> {
                     },
                 ));
             }
-            edits.push(Edit::AddInclude { tool: inc.tool.clone(), keys: inc.keys.clone() });
+            edits.push(Edit::AddInclude {
+                tool: inc.tool.clone(),
+                keys: inc.keys.clone(),
+            });
             consent = Consent::Proposal(Proposal::Include(inc.setup.clone()));
             // an include line is a setup's edit (10.13)
             working = Some(self.formatted(file, new_text));
         }
         for (a, r) in &recs {
-            let Recorded::Include { tool, key, value, created, .. } = r else { continue };
+            let Recorded::Include {
+                tool,
+                key,
+                value,
+                created,
+                ..
+            } = r
+            else {
+                continue;
+            };
             if wanted_keys.iter().any(|(t, k)| t == tool && k == key) {
                 continue;
             }
@@ -522,17 +661,26 @@ impl Differ<'_> {
             match config::take_out(&name, current, key, &value.value(), *created) {
                 Removal::Text(t) => {
                     working = Some(t);
-                    edits.push(Edit::RemoveInclude { tool: tool.clone(), key: key.clone() });
+                    edits.push(Edit::RemoveInclude {
+                        tool: tool.clone(),
+                        key: key.clone(),
+                    });
                     ops.push(RecordOp::Remove(*a, r.clone()));
                 }
                 Removal::Delete => {
                     deleted = true;
-                    edits.push(Edit::RemoveInclude { tool: tool.clone(), key: key.clone() });
+                    edits.push(Edit::RemoveInclude {
+                        tool: tool.clone(),
+                        key: key.clone(),
+                    });
                     ops.push(RecordOp::Remove(*a, r.clone()));
                 }
                 Removal::Absent => self.settle.push(RecordOp::Remove(*a, r.clone())),
                 Removal::Manual(line) => {
-                    self.notices.push(Notice::ManualRemoval { file: file.clone(), line });
+                    self.notices.push(Notice::ManualRemoval {
+                        file: file.clone(),
+                        line,
+                    });
                     self.settle.push(RecordOp::Remove(*a, r.clone()));
                 }
             }
@@ -543,7 +691,10 @@ impl Differ<'_> {
         let after = match (deleted, working) {
             (true, _) | (false, None) => After::Deleted,
             (false, Some(t)) if Some(&t) == text.as_ref() => return Ok(()),
-            (false, Some(t)) => After::Text { text: t, mode: FileMode::Plain },
+            (false, Some(t)) => After::Text {
+                text: t,
+                mode: FileMode::Plain,
+            },
         };
         self.changes.push(Change {
             path: file.clone(),
@@ -571,7 +722,12 @@ impl Differ<'_> {
             .collect();
         for w in want {
             if !recorded.contains_key(&w.path) {
-                self.settle.push(RecordOp::Add(Audience::Machine, Recorded::Runtime { path: w.path.clone() }));
+                self.settle.push(RecordOp::Add(
+                    Audience::Machine,
+                    Recorded::Runtime {
+                        path: w.path.clone(),
+                    },
+                ));
             }
         }
         for (path, a) in recorded {

@@ -21,8 +21,8 @@
 #![warn(missing_docs)]
 
 mod analysis;
-mod audit;
 pub mod apply;
+mod audit;
 pub mod capability;
 pub mod check;
 pub mod context;

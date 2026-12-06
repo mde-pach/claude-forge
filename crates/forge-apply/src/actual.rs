@@ -27,7 +27,10 @@ pub struct Actual {
 impl Actual {
     /// The actual state under `bases`; nothing is read yet.
     pub fn new(bases: Bases) -> Actual {
-        Actual { bases, texts: RefCell::new(BTreeMap::new()) }
+        Actual {
+            bases,
+            texts: RefCell::new(BTreeMap::new()),
+        }
     }
 
     /// The places.
@@ -46,8 +49,20 @@ impl Actual {
                 path: abs.clone(),
                 source: std::io::Error::new(std::io::ErrorKind::InvalidData, e),
             })?),
-            Err(e) if matches!(e.kind(), std::io::ErrorKind::NotFound | std::io::ErrorKind::IsADirectory) => None,
-            Err(e) => return Err(ReadError { path: abs, source: e }),
+            Err(e)
+                if matches!(
+                    e.kind(),
+                    std::io::ErrorKind::NotFound | std::io::ErrorKind::IsADirectory
+                ) =>
+            {
+                None
+            }
+            Err(e) => {
+                return Err(ReadError {
+                    path: abs,
+                    source: e,
+                });
+            }
         };
         self.texts.borrow_mut().insert(p.clone(), text.clone());
         Ok(text)
@@ -65,6 +80,8 @@ impl Actual {
 
     /// A repository file's text by repository-relative path, for forge-tools' renderers; unreadable reads as absent.
     pub fn read_rel(&self, rel: &str) -> Option<String> {
-        ArtifactPath::base(rel).ok().and_then(|p| self.text(&p).ok().flatten())
+        ArtifactPath::base(rel)
+            .ok()
+            .and_then(|p| self.text(&p).ok().flatten())
     }
 }

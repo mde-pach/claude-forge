@@ -5,8 +5,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
 use forge_check::{
-    AdviceLedger, ApprovedTests, Check, Disposition, Engine, Request, RuleRun, RunResult, RunStatus, Step,
-    ToolBench,
+    AdviceLedger, ApprovedTests, Check, Disposition, Engine, Request, RuleRun, RunResult,
+    RunStatus, Step, ToolBench,
 };
 use forge_core::ids::RuleId;
 use forge_core::output::{Finding, Location, NoteKind, Severity};
@@ -18,8 +18,8 @@ use serde_json::{Value, json};
 use crate::context::Context;
 use crate::exit::{AppError, Exit};
 use crate::project::{Loaded, PROJECT_FILE, Target};
-use crate::status::pretty;
 use crate::servers::ProjectServers;
+use crate::status::pretty;
 use crate::wiring::{FactsUnits, ToolBase, machine};
 
 /// What `forge check` runs on (`--changed`, `--since`, `--all` exclude each other).
@@ -56,7 +56,10 @@ pub fn refuse_agent(ctx: &Context<'_>) -> Result<(), AppError> {
 /// `forge check`: exit 0 on `pass` (advice only included), 1 on a blocking finding, 2 on `not-run` (08.62).
 pub fn check(ctx: &Context<'_>, flags: &CheckFlags) -> Result<Exit, AppError> {
     let world = ctx.world;
-    let loaded = Loaded::load(ctx, Target::Project(forge_apply::desired::SettingsTarget::Shared))?;
+    let loaded = Loaded::load(
+        ctx,
+        Target::Project(forge_apply::desired::SettingsTarget::Shared),
+    )?;
     loaded.refuse_unknown_ids()?;
     let root = loaded.root.clone().ok_or(AppError::NotInRepository)?;
     let only: Option<BTreeSet<RuleId>> = match &flags.rules {
@@ -74,7 +77,9 @@ pub fn check(ctx: &Context<'_>, flags: &CheckFlags) -> Result<Exit, AppError> {
     };
     let request = match &flags.scope {
         Scope::Changed => Request::Commit,
-        Scope::Since(reference) => Request::PullRequest { reference: reference.clone() },
+        Scope::Since(reference) => Request::PullRequest {
+            reference: reference.clone(),
+        },
         Scope::All => Request::FullReport,
     };
     let facts = loaded.facts(world)?;
@@ -85,8 +90,11 @@ pub fn check(ctx: &Context<'_>, flags: &CheckFlags) -> Result<Exit, AppError> {
     let here = machine(world, &root);
     let units = FactsUnits::of(&plan, &root, &here);
     let bench = ToolBench::new(&resolver, &units, &root);
-    let active: BTreeSet<RuleId> =
-        plan.rules().filter(|r| r.placement.at().is_some()).map(|r| r.rule.id.clone()).collect();
+    let active: BTreeSet<RuleId> = plan
+        .rules()
+        .filter(|r| r.placement.at().is_some())
+        .map(|r| r.rule.id.clone())
+        .collect();
     let approved = ApprovedTests::new();
     let functions = Engine::new(&loaded.catalog, loaded.code, &active, &approved);
     let git = world.git.repo(&root);
@@ -117,8 +125,11 @@ pub fn check(ctx: &Context<'_>, flags: &CheckFlags) -> Result<Exit, AppError> {
         units: &units,
         forge: ctx.exe,
     };
-    let started = servers.ensure_types(&servers.type_units(|id| only.as_ref().is_none_or(|o| o.contains(id))));
-    let mut result = check.run(&request).unwrap_or_else(|e| RunResult::not_run(request.trigger(), &e));
+    let started = servers
+        .ensure_types(&servers.type_units(|id| only.as_ref().is_none_or(|o| o.contains(id))));
+    let mut result = check
+        .run(&request)
+        .unwrap_or_else(|e| RunResult::not_run(request.trigger(), &e));
     // 06.12: the versions read in this run are kept for the next.
     resolver.finish();
     result.output.notes.extend(started);
@@ -131,7 +142,10 @@ pub fn check(ctx: &Context<'_>, flags: &CheckFlags) -> Result<Exit, AppError> {
             Scope::Changed | Scope::Since(_) => person_report(&result),
         };
         if flags.scope == Scope::Changed && result.status == RunStatus::Fail {
-            t.push_str(&accept_suggestion(&result, !loaded.config_exists || loaded.config.accept.is_empty()));
+            t.push_str(&accept_suggestion(
+                &result,
+                !loaded.config_exists || loaded.config.accept.is_empty(),
+            ));
         }
         t
     };
@@ -144,16 +158,28 @@ pub fn check(ctx: &Context<'_>, flags: &CheckFlags) -> Result<Exit, AppError> {
 }
 
 fn blocking(r: &RunResult) -> impl Iterator<Item = &Finding> {
-    r.settlement.settled.iter().filter(|s| s.disposition == Disposition::Blocks).map(|s| &s.finding)
+    r.settlement
+        .settled
+        .iter()
+        .filter(|s| s.disposition == Disposition::Blocks)
+        .map(|s| &s.finding)
 }
 
 fn advice(r: &RunResult) -> impl Iterator<Item = &Finding> {
-    r.settlement.settled.iter().filter(|s| s.disposition == Disposition::Advice).map(|s| &s.finding)
+    r.settlement
+        .settled
+        .iter()
+        .filter(|s| s.disposition == Disposition::Advice)
+        .map(|s| &s.finding)
 }
 
 /// The rules whose enforcements ran (11.27).
 fn ran(r: &RunResult) -> BTreeSet<&RuleId> {
-    r.rule_runs.iter().filter(|x| matches!(x.run, RuleRun::Ran(_))).map(|x| &x.rule).collect()
+    r.rule_runs
+        .iter()
+        .filter(|x| matches!(x.run, RuleRun::Ran(_)))
+        .map(|x| &x.rule)
+        .collect()
 }
 
 fn notes_text(out: &mut String, notes: impl IntoIterator<Item = String>) {
@@ -182,9 +208,15 @@ type Tally<'r> = (usize, usize, BTreeSet<&'r str>, Vec<&'r Finding>);
 /// 11.28: the full report's text.
 fn full_report(r: &RunResult) -> String {
     let mut out = String::new();
-    let shown: Vec<(&Finding, bool)> = blocking(r).map(|f| (f, true)).chain(advice(r).map(|f| (f, false))).collect();
+    let shown: Vec<(&Finding, bool)> = blocking(r)
+        .map(|f| (f, true))
+        .chain(advice(r).map(|f| (f, false)))
+        .collect();
     let errors = shown.iter().filter(|(_, b)| *b).count();
-    let files: BTreeSet<&str> = shown.iter().filter_map(|(f, _)| f.location.as_ref().map(|l| l.path.as_str())).collect();
+    let files: BTreeSet<&str> = shown
+        .iter()
+        .filter_map(|(f, _)| f.location.as_ref().map(|l| l.path.as_str()))
+        .collect();
     let rules: BTreeSet<&RuleId> = shown.iter().map(|(f, _)| &f.rule).collect();
     let _ = writeln!(
         out,
@@ -194,10 +226,28 @@ fn full_report(r: &RunResult) -> String {
         files.len()
     );
     let ran = ran(r);
-    let passed: Vec<&str> = ran.iter().filter(|id| !rules.contains(*id)).map(|id| id.as_str()).collect();
-    let _ = writeln!(out, "Ran: {} rules, {} passed: {}", ran.len(), passed.len(), passed.join(", "));
-    let uncovered = [NoteKind::MissingTool, NoteKind::NotEnforced, NoteKind::ForgeFailure];
-    let (not_covered, other): (Vec<_>, Vec<_>) = r.output.notes.iter().partition(|n| uncovered.contains(&n.kind));
+    let passed: Vec<&str> = ran
+        .iter()
+        .filter(|id| !rules.contains(*id))
+        .map(|id| id.as_str())
+        .collect();
+    let _ = writeln!(
+        out,
+        "Ran: {} rules, {} passed: {}",
+        ran.len(),
+        passed.len(),
+        passed.join(", ")
+    );
+    let uncovered = [
+        NoteKind::MissingTool,
+        NoteKind::NotEnforced,
+        NoteKind::ForgeFailure,
+    ];
+    let (not_covered, other): (Vec<_>, Vec<_>) = r
+        .output
+        .notes
+        .iter()
+        .partition(|n| uncovered.contains(&n.kind));
     if !not_covered.is_empty() {
         out.push_str("Not covered (install what is missing, then run it again):\n");
         for n in &not_covered {
@@ -211,7 +261,11 @@ fn full_report(r: &RunResult) -> String {
     let mut by_rule: BTreeMap<&RuleId, Tally<'_>> = BTreeMap::new();
     for (f, b) in &shown {
         let e = by_rule.entry(&f.rule).or_default();
-        if *b { e.0 += 1 } else { e.1 += 1 }
+        if *b {
+            e.0 += 1
+        } else {
+            e.1 += 1
+        }
         if let Some(l) = &f.location {
             e.2.insert(&l.path);
         }
@@ -253,8 +307,16 @@ fn accept_suggestion(r: &RunResult, with_heading: bool) -> String {
     }
     for f in blocking(r) {
         let entry = match &f.location {
-            Some(l) => format!("{{rule: {}, file: {}, reason: \"<why>\"}}", f.rule, quoted(&l.path)),
-            None => format!("{{rule: {}, text: {}, reason: \"<why>\"}}", f.rule, quoted(&f.message)),
+            Some(l) => format!(
+                "{{rule: {}, file: {}, reason: \"<why>\"}}",
+                f.rule,
+                quoted(&l.path)
+            ),
+            None => format!(
+                "{{rule: {}, text: {}, reason: \"<why>\"}}",
+                f.rule,
+                quoted(&f.message)
+            ),
         };
         let _ = writeln!(out, "  - {entry}");
     }
@@ -317,7 +379,10 @@ fn json_report(r: &RunResult) -> Value {
     let ms = |steps: &mut dyn Iterator<Item = &(Step, std::time::Duration)>| -> u128 {
         steps.map(|(_, d)| d.as_millis()).sum()
     };
-    let tools = ms(&mut r.timings.iter().filter(|(s, _)| matches!(s, Step::Phase(_))));
+    let tools = ms(&mut r
+        .timings
+        .iter()
+        .filter(|(s, _)| matches!(s, Step::Phase(_))));
     let all = ms(&mut r.timings.iter());
     json!({
         "status": status,

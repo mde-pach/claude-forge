@@ -16,7 +16,10 @@ use crate::writing::{Outcome, confirm, diffs, notice_lines, write_changes};
 
 /// What `forge remove` was asked.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[allow(clippy::struct_excessive_bools, reason = "one field per command-line flag (11 Formats)")]
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "one field per command-line flag (11 Formats)"
+)]
 pub struct RemoveFlags {
     /// The level.
     pub target: Target,
@@ -30,12 +33,17 @@ pub struct RemoveFlags {
 
 /// Whether `record` lists the reviewer file at `path`.
 fn lists(record: &Record, path: &Path, bases: &Bases) -> bool {
-    record.items.iter().any(|(_, r)| matches!(r, Recorded::File { .. }) && bases.abs(r.path()) == path)
+    record
+        .items
+        .iter()
+        .any(|(_, r)| matches!(r, Recorded::File { .. }) && bases.abs(r.path()) == path)
 }
 
 /// The records of this machine other than `bases`' own: the user record, and every repository's machine record.
 fn other_records(world: &World, bases: &Bases) -> Vec<(Record, Bases)> {
-    let Ok(claude) = claude_dir(world) else { return Vec::new() };
+    let Ok(claude) = claude_dir(world) else {
+        return Vec::new();
+    };
     let mut out = Vec::new();
     let mut candidates: Vec<Bases> = Vec::new();
     candidates.push(Bases::user(claude.clone()));
@@ -48,7 +56,8 @@ fn other_records(world: &World, bases: &Bases) -> Vec<(Record, Bases)> {
         }
     }
     for b in candidates {
-        let same = b.shared_record() == bases.shared_record() && b.machine_record() == bases.machine_record();
+        let same = b.shared_record() == bases.shared_record()
+            && b.machine_record() == bases.machine_record();
         let own_machine = b.level() == forge_packs::model::items::Level::Project
             && b.machine_record().is_some()
             && b.machine_record() == bases.machine_record();
@@ -65,9 +74,13 @@ fn other_records(world: &World, bases: &Bases) -> Vec<(Record, Bases)> {
 /// Keeps the reviewer (`~/.claude/agents/quality-reviewer.md`) when another record lists it (121), released from
 /// this record (152).
 fn keep_shared_reviewer(world: &World, bases: &Bases, cs: ChangeSet) -> ChangeSet {
-    let Ok(reviewer) = bases.claude_path(REVIEWER_FILE) else { return cs };
+    let Ok(reviewer) = bases.claude_path(REVIEWER_FILE) else {
+        return cs;
+    };
     let path = bases.abs(&reviewer);
-    let listed_elsewhere = other_records(world, bases).iter().any(|(r, b)| lists(r, &path, b));
+    let listed_elsewhere = other_records(world, bases)
+        .iter()
+        .any(|(r, b)| lists(r, &path, b));
     if !listed_elsewhere {
         return cs;
     }
@@ -81,7 +94,10 @@ pub fn remove(ctx: &Context<'_>, flags: RemoveFlags) -> Result<Exit, AppError> {
     let (bases, _repo) = places(world, flags.target)?;
     let (record, stores) = Record::read(&bases)?;
     if matches!(stores, Stores::None | Stores::Machine) {
-        ctx.out.tell(&format!("no {}; nothing to remove", bases.shared_record().display()));
+        ctx.out.tell(&format!(
+            "no {}; nothing to remove",
+            bases.shared_record().display()
+        ));
         return Ok(Exit::No);
     }
     let level = bases.level();
@@ -111,6 +127,7 @@ pub fn remove(ctx: &Context<'_>, flags: RemoveFlags) -> Result<Exit, AppError> {
     for line in notice_lines(&cs) {
         ctx.out.tell(&line);
     }
-    ctx.out.tell(&format!("removed {} change(s)", written.changes));
+    ctx.out
+        .tell(&format!("removed {} change(s)", written.changes));
     Ok(Exit::no_when(cs.leaves_blocks()))
 }

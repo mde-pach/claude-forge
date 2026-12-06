@@ -18,12 +18,12 @@ use forge_packs::model::items::{
 use forge_packs::model::values::{Anchor, FilePattern, Polarity};
 
 use crate::activation::Activation;
+use crate::decisions::Audience;
 use crate::decisions::{Binding, Decisions};
 use crate::eval::{Judge, Moment, PerUnit, PlanState, Truth, Verdict};
 use crate::facts::ProjectFacts;
 use crate::inputs::ConditionInputs;
 use crate::ports::{EveryToolConfigured, Machine, ToolConfigs};
-use crate::decisions::Audience;
 use crate::units::{UnitId, Where};
 
 /// How an item's own condition placed it.
@@ -262,7 +262,9 @@ impl<'c> UnitScope<'c> {
     pub fn contains(&self, facts: &ProjectFacts<'c>, path: ScopePath<'_>) -> bool {
         let (path, outside) = match path {
             ScopePath::Repository(p) => {
-                if facts.units().of_path(p) != self.unit || crate::files::RepoFiles::is_forges_own(p) {
+                if facts.units().of_path(p) != self.unit
+                    || crate::files::RepoFiles::is_forges_own(p)
+                {
                     return false;
                 }
                 (p, false)
@@ -273,7 +275,10 @@ impl<'c> UnitScope<'c> {
         // R205: a language's globs say which names are its files; a hidden name (`.gitlab-ci.yml`) is judged as the
         // name without its dot. Reaching the file is the scope's job (03.15/03.16).
         let of_language = |l: &Language| {
-            l.files.is_match(name) || name.strip_prefix('.').is_some_and(|n| !n.is_empty() && l.files.is_match(n))
+            l.files.is_match(name)
+                || name
+                    .strip_prefix('.')
+                    .is_some_and(|n| !n.is_empty() && l.files.is_match(n))
         };
         if self.language.is_some_and(|l| !of_language(l)) {
             return false;
@@ -412,7 +417,9 @@ impl RuleInUnit<'_> {
             .filter(|e| !matches!(e.effect, Effect::NotInEffect(_)))
             .any(|e| match e.enforcement {
                 Enforcement::AstGrep(a) => !a.where_.is_empty(),
-                Enforcement::Run(r) => served && r.phase == forge_packs::model::items::Phase::Typecheck,
+                Enforcement::Run(r) => {
+                    served && r.phase == forge_packs::model::items::Phase::Typecheck
+                }
                 Enforcement::Grep(_)
                 | Enforcement::Tool(_)
                 | Enforcement::Keys(_)
@@ -927,7 +934,9 @@ impl<'c> Placer<'_, 'c> {
                 .collect();
             // 04.42: a stand-in applies only where none of the rule's `tool` enforcements is in effect.
             let tool_in_effect = enforcements.iter().find_map(|h| match h.enforcement {
-                Enforcement::Tool(t) if !matches!(h.effect, Effect::NotInEffect(_)) => Some(&t.tool),
+                Enforcement::Tool(t) if !matches!(h.effect, Effect::NotInEffect(_)) => {
+                    Some(&t.tool)
+                }
                 _ => None,
             });
             if let Some(tool) = tool_in_effect {

@@ -26,7 +26,9 @@ impl ConditionInputs {
         let mut add = |atoms: Vec<&Atom>| {
             for atom in atoms {
                 match atom {
-                    Atom::Files { globs, .. } | Atom::Sources(globs) | Atom::Content { files: globs, .. } => {
+                    Atom::Files { globs, .. }
+                    | Atom::Sources(globs)
+                    | Atom::Content { files: globs, .. } => {
                         written.extend(
                             globs
                                 .entries()
@@ -100,11 +102,13 @@ impl ConditionInputs {
     pub fn matching<'p>(&self, paths: impl Iterator<Item = &'p str>) -> BTreeSet<String> {
         paths
             .filter(|path| {
-                let tails = std::iter::once(*path).chain(path.match_indices('/').map(|(i, _)| &path[i + 1..]));
+                let tails = std::iter::once(*path)
+                    .chain(path.match_indices('/').map(|(i, _)| &path[i + 1..]));
                 tails.into_iter().any(|tail| {
                     self.globs.iter().any(|g| {
                         if g.as_str().ends_with('/') {
-                            tail.match_indices('/').any(|(i, _)| g.is_match(&tail[..=i]))
+                            tail.match_indices('/')
+                                .any(|(i, _)| g.is_match(&tail[..=i]))
                         } else {
                             g.is_match(tail)
                         }

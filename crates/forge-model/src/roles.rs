@@ -84,21 +84,34 @@ impl EffectiveRole {
     pub fn matches(&self, files: &RepoFiles, units: &Units, path: &str) -> bool {
         let unit = units.get(units.of_path(path));
         let dir = unit.dir();
-        let within = if dir.is_empty() { path } else { &path[dir.len() + 1..] };
+        let within = if dir.is_empty() {
+            path
+        } else {
+            &path[dir.len() + 1..]
+        };
         let root_dir = units.get(unit.project_root()).dir();
-        let within_root = if root_dir.is_empty() { path } else { &path[root_dir.len() + 1..] };
+        let within_root = if root_dir.is_empty() {
+            path
+        } else {
+            &path[root_dir.len() + 1..]
+        };
         let hit = |p: Polarity| {
             self.patterns.iter().any(|r| {
                 r.polarity == p
                     && r.compiled.as_ref().is_some_and(|g| match r.anchor {
                         RoleAnchor::Repository => g.is_match(path) && files.reaches(&r.glob, path),
-                        RoleAnchor::Unit if dir.is_empty() => g.is_match(path) && files.reaches(&r.glob, path),
-                        RoleAnchor::Unit => g.is_match(within) && files.reaches(&format!("{dir}/{}", r.glob), path),
+                        RoleAnchor::Unit if dir.is_empty() => {
+                            g.is_match(path) && files.reaches(&r.glob, path)
+                        }
+                        RoleAnchor::Unit => {
+                            g.is_match(within) && files.reaches(&format!("{dir}/{}", r.glob), path)
+                        }
                         RoleAnchor::ProjectRoot if root_dir.is_empty() => {
                             g.is_match(path) && files.reaches(&r.glob, path)
                         }
                         RoleAnchor::ProjectRoot => {
-                            g.is_match(within_root) && files.reaches(&format!("{root_dir}/{}", r.glob), path)
+                            g.is_match(within_root)
+                                && files.reaches(&format!("{root_dir}/{}", r.glob), path)
                         }
                     })
             })
@@ -138,7 +151,13 @@ impl Roles {
     }
 
     /// Whether a repository path is a file of some role carrying `marker`.
-    pub fn is_marked(&self, files: &RepoFiles, units: &Units, marker: RoleMarker, path: &str) -> bool {
+    pub fn is_marked(
+        &self,
+        files: &RepoFiles,
+        units: &Units,
+        marker: RoleMarker,
+        path: &str,
+    ) -> bool {
         self.marked(marker).any(|r| r.matches(files, units, path))
     }
 
@@ -629,7 +648,12 @@ fn read_value(
         (Some(Value::String(s)), _) if !s.is_empty() => Some(vec![s.clone()]),
         (Some(v @ (Value::Bool(_) | Value::Number(_))), _) => Some(vec![v.to_string()]),
         // A list value gives each of its items (03.46), each checked on its own (03.47).
-        (Some(Value::Array(a)), _) => Some(a.iter().filter_map(Value::as_str).map(str::to_owned).collect()),
+        (Some(Value::Array(a)), _) => Some(
+            a.iter()
+                .filter_map(Value::as_str)
+                .map(str::to_owned)
+                .collect(),
+        ),
         _ => None,
     };
     if let (Some(list), Some(doc)) = (items.as_mut(), doc) {

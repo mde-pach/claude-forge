@@ -29,7 +29,10 @@ impl Entry {
         match self {
             Entry::Project(id) => format!("{id}: project"),
             Entry::Personal(id) => format!("{id}: personal"),
-            Entry::Off(id, reason) => format!("{id}: {{off: {}}}", serde_json::to_string(reason).unwrap_or_default()),
+            Entry::Off(id, reason) => format!(
+                "{id}: {{off: {}}}",
+                serde_json::to_string(reason).unwrap_or_default()
+            ),
         }
     }
 }
@@ -47,7 +50,10 @@ pub(crate) enum Recorded {
 fn edit(text: Option<&str>, entries: &[Entry]) -> Result<String, Vec<String>> {
     let lines: Vec<String> = entries.iter().map(Entry::line).collect();
     let Some(text) = text else {
-        return Ok(format!("{DECISIONS}:\n{}", lines.iter().map(|l| format!("  {l}\n")).collect::<String>()));
+        return Ok(format!(
+            "{DECISIONS}:\n{}",
+            lines.iter().map(|l| format!("  {l}\n")).collect::<String>()
+        ));
     };
     let all: Vec<&str> = text.lines().collect();
     let head = format!("{DECISIONS}:");

@@ -8,7 +8,12 @@ use forge_core::world::proc::{ExitStatus, ProcOutput};
 pub fn strip_ansi(text: &str) -> String {
     static RE: OnceLock<Option<regex::Regex>> = OnceLock::new();
     let Some(re) = RE
-        .get_or_init(|| regex::Regex::new(r"\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[@-Z\\-_]").ok())
+        .get_or_init(|| {
+            regex::Regex::new(
+                r"\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[@-Z\\-_]",
+            )
+            .ok()
+        })
         .as_ref()
     else {
         return text.to_owned();
@@ -30,7 +35,11 @@ pub struct ToolOutput {
 impl ToolOutput {
     /// Cleans a process's output.
     pub fn of(out: &ProcOutput) -> ToolOutput {
-        ToolOutput { status: out.status, stdout: strip_ansi(&out.stdout_text()), stderr: strip_ansi(&out.stderr_text()) }
+        ToolOutput {
+            status: out.status,
+            stdout: strip_ansi(&out.stdout_text()),
+            stderr: strip_ansi(&out.stderr_text()),
+        }
     }
 
     /// Standard output then standard error, as lines are matched (06.75).
@@ -39,7 +48,11 @@ impl ToolOutput {
             (_, true) => self.stdout.clone(),
             (true, false) => self.stderr.clone(),
             (false, false) => {
-                let sep = if self.stdout.ends_with('\n') { "" } else { "\n" };
+                let sep = if self.stdout.ends_with('\n') {
+                    ""
+                } else {
+                    "\n"
+                };
                 format!("{}{sep}{}", self.stdout, self.stderr)
             }
         }

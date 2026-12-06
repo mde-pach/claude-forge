@@ -71,7 +71,14 @@ pub enum WriteError {
 fn current(path: &Path) -> io::Result<Option<String>> {
     match std::fs::read(path) {
         Ok(b) => Ok(Some(String::from_utf8_lossy(&b).into_owned())),
-        Err(e) if matches!(e.kind(), io::ErrorKind::NotFound | io::ErrorKind::IsADirectory) => Ok(None),
+        Err(e)
+            if matches!(
+                e.kind(),
+                io::ErrorKind::NotFound | io::ErrorKind::IsADirectory
+            ) =>
+        {
+            Ok(None)
+        }
         Err(e) => Err(e),
     }
 }
@@ -79,10 +86,14 @@ fn current(path: &Path) -> io::Result<Option<String>> {
 fn perform(c: &Change, abs: &Path) -> io::Result<()> {
     let into = |e: forge_core::fs::WriteError| e.source;
     match &c.after {
-        After::Text { text, mode: FileMode::Plain } => write_atomic(abs, text.as_bytes()).map_err(into),
-        After::Text { text, mode: FileMode::Executable } => {
-            write_atomic_mode(abs, text.as_bytes(), Mode::Set(0o755)).map_err(into)
-        }
+        After::Text {
+            text,
+            mode: FileMode::Plain,
+        } => write_atomic(abs, text.as_bytes()).map_err(into),
+        After::Text {
+            text,
+            mode: FileMode::Executable,
+        } => write_atomic_mode(abs, text.as_bytes(), Mode::Set(0o755)).map_err(into),
         After::Deleted => match std::fs::remove_file(abs) {
             Err(e) if e.kind() != io::ErrorKind::NotFound => Err(e),
             _ => Ok(()),
@@ -128,25 +139,55 @@ fn write_record(cs: &ChangeSet, bases: &Bases, record: &Record) -> Result<(), Wr
                 _ => Ok(()),
             },
         };
-        res.map_err(|source| WriteError::Record { path: path.clone(), source })?;
+        res.map_err(|source| WriteError::Record {
+            path: path.clone(),
+            source,
+        })?;
     }
     Ok(())
 }
 
 /// Performs changes in order, each checked against the file as the diff read it; stops at the first failure.
-pub(crate) fn perform_all<'c>(changes: impl Iterator<Item = &'c Change>, bases: &Bases) -> (Vec<&'c Change>, Option<WriteError>) {
+pub(crate) fn perform_all<'c>(
+    changes: impl Iterator<Item = &'c Change>,
+    bases: &Bases,
+) -> (Vec<&'c Change>, Option<WriteError>) {
     let mut done: Vec<&Change> = Vec::new();
     for c in changes {
         let abs = bases.abs(&c.path);
         if !matches!(c.after, After::DirDeleted) {
             match current(&abs) {
                 Ok(now) if now == c.before => {}
-                Ok(_) => return (done.clone(), Some(WriteError::Changed { path: c.path.clone(), written: done.len() })),
-                Err(source) => return (done.clone(), Some(WriteError::Failed { path: abs, source, written: done.len() })),
+                Ok(_) => {
+                    return (
+                        done.clone(),
+                        Some(WriteError::Changed {
+                            path: c.path.clone(),
+                            written: done.len(),
+                        }),
+                    );
+                }
+                Err(source) => {
+                    return (
+                        done.clone(),
+                        Some(WriteError::Failed {
+                            path: abs,
+                            source,
+                            written: done.len(),
+                        }),
+                    );
+                }
             }
         }
         if let Err(source) = perform(c, &abs) {
-            return (done.clone(), Some(WriteError::Failed { path: abs, source, written: done.len() }));
+            return (
+                done.clone(),
+                Some(WriteError::Failed {
+                    path: abs,
+                    source,
+                    written: done.len(),
+                }),
+            );
         }
         if matches!(c.after, After::Deleted | After::DirDeleted) {
             prune_forge_dirs(bases, &c.path);
@@ -171,6 +212,9 @@ pub fn write(cs: &ChangeSet, bases: &Bases, force: Force) -> Result<Written, Wri
     write_record(cs, bases, &record)?;
     match failure {
         Some(e) => Err(e),
-        None => Ok(Written { changes: done.len(), record }),
+        None => Ok(Written {
+            changes: done.len(),
+            record,
+        }),
     }
 }

@@ -53,9 +53,15 @@ impl Target {
 /// The repository the working directory is in (11.36); git must be installed (12.7).
 pub fn repository(world: &World) -> Result<PathBuf, AppError> {
     world.git.executable().map_err(|_| AppError::NoGit)?;
-    let cwd = world.env.claude_project_dir().or_else(|| world.env.cwd().map(Path::to_path_buf));
+    let cwd = world
+        .env
+        .claude_project_dir()
+        .or_else(|| world.env.cwd().map(Path::to_path_buf));
     let cwd = cwd.ok_or(AppError::NoWorkingDirectory)?;
-    world.git.toplevel(&cwd).map_err(|_| AppError::NotInRepository)
+    world
+        .git
+        .toplevel(&cwd)
+        .map_err(|_| AppError::NotInRepository)
 }
 
 /// Claude Code's configuration directory: `$CLAUDE_CONFIG_DIR`, else `~/.claude` (10 "Level").
@@ -71,11 +77,17 @@ pub fn claude_dir(world: &World) -> Result<PathBuf, AppError> {
 pub(crate) fn places(world: &World, target: Target) -> Result<(Bases, RepoId), AppError> {
     let claude = claude_dir(world)?;
     match target {
-        Target::User => Ok((Bases::user(claude.clone()), RepoId::of_physical_path(&claude))),
+        Target::User => Ok((
+            Bases::user(claude.clone()),
+            RepoId::of_physical_path(&claude),
+        )),
         Target::Project(_) => {
             let root = repository(world)?;
             let repo = RepoId::of_root(&root).map_err(|e| AppError::io(&root, e))?;
-            Ok((Bases::project(root, claude, world.home.machine_record(&repo)), repo))
+            Ok((
+                Bases::project(root, claude, world.home.machine_record(&repo)),
+                repo,
+            ))
         }
     }
 }
@@ -120,7 +132,10 @@ pub(crate) fn catalog(ctx: &Context<'_>, root: Option<&Path>) -> Result<Catalog,
 pub(crate) fn inputs_with_dir(dir: &Path) -> Result<Inputs, AppError> {
     let shown = dir.to_string_lossy().into_owned();
     let project = FileTree::packs_dir(dir, &shown).map_err(|e| AppError::io(dir, e))?;
-    Ok(Inputs { bundled: FileTree::bundled(), project })
+    Ok(Inputs {
+        bundled: FileTree::bundled(),
+        project,
+    })
 }
 
 impl<'r> Loaded<'r> {
@@ -151,13 +166,16 @@ impl<'r> Loaded<'r> {
                 let bases = Bases::project(root.clone(), claude, world.home.machine_record(&repo));
                 let catalog = catalog(ctx, Some(&root))?;
                 let (config, config_exists) = match read_optional(&root.join(PROJECT_FILE))? {
-                    Some(bytes) => {
-                        (ProjectConfig::parse(&catalog, PROJECT_FILE, &bytes).map_err(|i| refused(&i))?, true)
-                    }
+                    Some(bytes) => (
+                        ProjectConfig::parse(&catalog, PROJECT_FILE, &bytes)
+                            .map_err(|i| refused(&i))?,
+                        true,
+                    ),
                     None => (ProjectConfig::default(), false),
                 };
                 let personal = match read_optional(&root.join(PERSONAL_FILE))? {
-                    Some(bytes) => PersonalConfig::parse(&catalog, PERSONAL_FILE, &bytes).map_err(|i| refused(&i))?,
+                    Some(bytes) => PersonalConfig::parse(&catalog, PERSONAL_FILE, &bytes)
+                        .map_err(|i| refused(&i))?,
                     None => PersonalConfig::default(),
                 };
                 Ok(Loaded {
@@ -177,24 +195,35 @@ impl<'r> Loaded<'r> {
 
     /// The ids of `forge.yaml` and the personal file that name nothing loaded (07.13), as lines.
     pub(crate) fn unknown_ids(&self) -> Vec<String> {
-        let project = self.config.notes.iter().map(|n| format!("{PROJECT_FILE}: {}: {}", n.pointer, n.message));
-        let personal = self.personal.notes.iter().map(|n| format!("{PERSONAL_FILE}: {}: {}", n.pointer, n.message));
+        let project = self
+            .config
+            .notes
+            .iter()
+            .map(|n| format!("{PROJECT_FILE}: {}: {}", n.pointer, n.message));
+        let personal = self
+            .personal
+            .notes
+            .iter()
+            .map(|n| format!("{PERSONAL_FILE}: {}: {}", n.pointer, n.message));
         project.chain(personal).collect()
     }
 
     /// Stops on ids that name nothing (07.13: apply, diff and check exit 2 before anything else).
     pub(crate) fn refuse_unknown_ids(&self) -> Result<(), AppError> {
         let unknown = self.unknown_ids();
-        if unknown.is_empty() { Ok(()) } else { Err(AppError::UnknownIds(unknown)) }
+        if unknown.is_empty() {
+            Ok(())
+        } else {
+            Err(AppError::UnknownIds(unknown))
+        }
     }
 
     /// The decisions (none at user level, 07.5).
     pub(crate) fn decisions(&self) -> Result<Decisions<'_>, AppError> {
         match self.target {
             Target::User => Ok(Decisions::none()),
-            Target::Project(_) => {
-                Decisions::new(&self.config, &self.personal).map_err(|e| AppError::Config(vec![e.to_string()]))
-            }
+            Target::Project(_) => Decisions::new(&self.config, &self.personal)
+                .map_err(|e| AppError::Config(vec![e.to_string()])),
         }
     }
 
@@ -216,14 +245,22 @@ impl<'r> Loaded<'r> {
     }
 
     /// The plan over `facts`.
-    pub(crate) fn plan<'f>(&'f self, facts: &'f ProjectFacts<'f>) -> Result<Plan<'f, 'f>, AppError> {
+    pub(crate) fn plan<'f>(
+        &'f self,
+        facts: &'f ProjectFacts<'f>,
+    ) -> Result<Plan<'f, 'f>, AppError> {
         let decisions = self.decisions()?;
         let level = self.target.level();
         match &self.root {
             None => Ok(Plan::build(facts, &decisions, level)),
             Some(root) => {
                 let specs = crate::wiring::accepted_specs(&self.catalog);
-                Ok(Plan::build_with(facts, &decisions, level, &crate::wiring::ToolsConfigured::new(&specs, root)))
+                Ok(Plan::build_with(
+                    facts,
+                    &decisions,
+                    level,
+                    &crate::wiring::ToolsConfigured::new(&specs, root),
+                ))
             }
         }
     }

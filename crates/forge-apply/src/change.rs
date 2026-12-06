@@ -169,7 +169,10 @@ pub enum Drift {
 impl Drift {
     /// Whether a change over it is stuck (spec 10 "Stuck change").
     pub fn is_stuck(&self) -> bool {
-        matches!(self, Drift::Modified(_) | Drift::NotForges(_) | Drift::BlockModified { .. })
+        matches!(
+            self,
+            Drift::Modified(_) | Drift::NotForges(_) | Drift::BlockModified { .. }
+        )
     }
 }
 
@@ -179,15 +182,37 @@ impl fmt::Display for Drift {
             Drift::Modified(p) => write!(f, "{p}: modified since forge wrote it"),
             Drift::Missing(p) => write!(f, "{p}: missing"),
             Drift::NotForges(p) => write!(f, "{p}: not forge's (forge would create it)"),
-            Drift::EntryMissing { file, key, value } => write!(f, "{file}: {key} {value} is missing"),
-            Drift::EntryOverridden { file, key, recorded, actual } => {
+            Drift::EntryMissing { file, key, value } => {
+                write!(f, "{file}: {key} {value} is missing")
+            }
+            Drift::EntryOverridden {
+                file,
+                key,
+                recorded,
+                actual,
+            } => {
                 write!(f, "{file}: {key} is {actual} (forge wrote {recorded})")
             }
-            Drift::BlockModified { file, state: BlockState::Changed } => write!(f, "{file}: forge's block was modified"),
-            Drift::BlockModified { file, state: BlockState::MarkersGone } => {
-                write!(f, "{file}: forge's block markers are gone; remove its lines by hand")
+            Drift::BlockModified {
+                file,
+                state: BlockState::Changed,
+            } => write!(f, "{file}: forge's block was modified"),
+            Drift::BlockModified {
+                file,
+                state: BlockState::MarkersGone,
+            } => {
+                write!(
+                    f,
+                    "{file}: forge's block markers are gone; remove its lines by hand"
+                )
             }
-            Drift::IncludeMissing { file, key, recorded, actual, .. } => match actual {
+            Drift::IncludeMissing {
+                file,
+                key,
+                recorded,
+                actual,
+                ..
+            } => match actual {
                 Some(a) => write!(f, "{file}: {key} is {a} (forge wrote {recorded})"),
                 None => write!(f, "{file}: {key} is absent (forge wrote {recorded})"),
             },
@@ -231,7 +256,10 @@ pub struct ChangeSet {
     pub(crate) settle: Vec<RecordOp>,
 }
 
-pub(crate) fn apply_ops<'a>(items: &mut BTreeSet<(Audience, Recorded)>, ops: impl IntoIterator<Item = &'a RecordOp>) {
+pub(crate) fn apply_ops<'a>(
+    items: &mut BTreeSet<(Audience, Recorded)>,
+    ops: impl IntoIterator<Item = &'a RecordOp>,
+) {
     for op in ops {
         match op {
             RecordOp::Add(a, r) => {
@@ -281,7 +309,14 @@ impl ChangeSet {
         for c in done {
             apply_ops(&mut items, &c.record);
         }
-        Record { meta: if items.is_empty() { None } else { self.meta.clone() }, items }
+        Record {
+            meta: if items.is_empty() {
+                None
+            } else {
+                self.meta.clone()
+            },
+            items,
+        }
     }
 
     /// Whether the record's bytes change.
@@ -308,14 +343,18 @@ impl ChangeSet {
     /// The changes `release` picks are not made, but their record entries go (resolution 152): what another record
     /// keeps (the shared reviewer) stays on disk and leaves this record; a record left empty is deleted.
     pub fn release(mut self, release: impl Fn(&Change) -> bool) -> ChangeSet {
-        let (released, kept): (Vec<Change>, Vec<Change>) = self.changes.into_iter().partition(|c| release(c));
+        let (released, kept): (Vec<Change>, Vec<Change>) =
+            self.changes.into_iter().partition(|c| release(c));
         self.changes = kept;
-        self.settle.extend(released.into_iter().flat_map(|c| c.record));
+        self.settle
+            .extend(released.into_iter().flat_map(|c| c.record));
         self
     }
 
     /// Whether `forge remove` must exit 1 for what it leaves in place (10.64).
     pub fn leaves_blocks(&self) -> bool {
-        self.notices.iter().any(|n| matches!(n, Notice::BlockLeft(_)))
+        self.notices
+            .iter()
+            .any(|n| matches!(n, Notice::BlockLeft(_)))
     }
 }

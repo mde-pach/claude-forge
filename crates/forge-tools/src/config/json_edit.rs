@@ -62,7 +62,10 @@ fn value_text(v: &Value, unit: &str, indent: &str) -> String {
 /// The spans of a container's children: (start, end).
 fn children(node: &Node) -> Vec<(usize, usize)> {
     match node {
-        Node::Object { members, .. } => members.iter().map(|m| (m.key_start, m.value.end())).collect(),
+        Node::Object { members, .. } => members
+            .iter()
+            .map(|m| (m.key_start, m.value.end()))
+            .collect(),
         Node::Array { items, .. } => items.iter().map(|i| (i.start(), i.end())).collect(),
         Node::Scalar { .. } => Vec::new(),
     }
@@ -74,7 +77,9 @@ impl JsonDoc {
         let text = text.unwrap_or("{}\n");
         let text = if text.trim().is_empty() { "{}\n" } else { text };
         match parse(text)? {
-            Node::Object { .. } => Ok(JsonDoc { text: text.to_owned() }),
+            Node::Object { .. } => Ok(JsonDoc {
+                text: text.to_owned(),
+            }),
             _ => Err(JsonEditError::Shape("it is not a JSON object".to_owned())),
         }
     }
@@ -153,7 +158,10 @@ impl JsonDoc {
             return Ok(());
         }
         if !matches!(at, Node::Object { .. }) {
-            return Err(JsonEditError::Shape(format!("{} is not an object", segs[..depth].join("."))));
+            return Err(JsonEditError::Shape(format!(
+                "{} is not an object",
+                segs[..depth].join(".")
+            )));
         }
         let mut v = value;
         for k in segs[depth + 1..].iter().rev() {
@@ -162,7 +170,9 @@ impl JsonDoc {
             v = Value::Object(m);
         }
         let key = Value::String(segs[depth].clone()).to_string();
-        self.insert_child(&at, |unit, indent| format!("{key}: {}", value_text(&v, unit, indent)));
+        self.insert_child(&at, |unit, indent| {
+            format!("{key}: {}", value_text(&v, unit, indent))
+        });
         Ok(())
     }
 
@@ -180,7 +190,10 @@ impl JsonDoc {
                 self.insert_child(&n, |unit, indent| value_text(item, unit, indent));
                 Ok(())
             }
-            Some(_) => Err(JsonEditError::Shape(format!("{} is not an array", key.join(".")))),
+            Some(_) => Err(JsonEditError::Shape(format!(
+                "{} is not an array",
+                key.join(".")
+            ))),
         }
     }
 
@@ -192,9 +205,13 @@ impl JsonDoc {
     /// Removes the child at `index` of the container at `segs`.
     fn remove_child(&mut self, segs: &[String], index: usize) -> Result<(), JsonEditError> {
         let tree = self.tree()?;
-        let Some(at) = node_at(&tree, segs) else { return Ok(()) };
+        let Some(at) = node_at(&tree, segs) else {
+            return Ok(());
+        };
         let kids = children(at);
-        let Some(&(start, end)) = kids.get(index) else { return Ok(()) };
+        let Some(&(start, end)) = kids.get(index) else {
+            return Ok(());
+        };
         if kids.len() == 1 {
             self.text.replace_range(at.start() + 1..at.end() - 1, "");
             return Ok(());
@@ -229,7 +246,9 @@ impl JsonDoc {
             }
             let parent = &segs[..depth - 1];
             let index = match node_at(&tree, parent) {
-                Some(Node::Object { members, .. }) => members.iter().rposition(|m| m.key == segs[depth - 1]),
+                Some(Node::Object { members, .. }) => {
+                    members.iter().rposition(|m| m.key == segs[depth - 1])
+                }
                 _ => None,
             };
             match index {
@@ -256,12 +275,14 @@ impl JsonDoc {
     /// Removes the member at `key` when it holds `value`, and the containers it leaves empty; whether it was there.
     pub fn remove_value(&mut self, key: &[String], value: &Value) -> Result<bool, JsonEditError> {
         let segs = key;
-        let Some((last, parent)) = segs.split_last() else { return Ok(false) };
+        let Some((last, parent)) = segs.split_last() else {
+            return Ok(false);
+        };
         let tree = self.tree()?;
         let index = match node_at(&tree, parent) {
-            Some(Node::Object { members, .. }) => {
-                members.iter().rposition(|m| m.key == *last && m.value.to_value() == *value)
-            }
+            Some(Node::Object { members, .. }) => members
+                .iter()
+                .rposition(|m| m.key == *last && m.value.to_value() == *value),
             _ => None,
         };
         let Some(i) = index else { return Ok(false) };
@@ -273,8 +294,18 @@ impl JsonDoc {
     /// Makes a one-string list at `key` that string, in place; whether it did.
     pub fn collapse(&mut self, key: &[String]) -> bool {
         let Ok(tree) = self.tree() else { return false };
-        let Some(Node::Array { start, end, items }) = node_at(&tree, key) else { return false };
-        let [Node::Scalar { value: Value::String(s), .. }] = items.as_slice() else { return false };
+        let Some(Node::Array { start, end, items }) = node_at(&tree, key) else {
+            return false;
+        };
+        let [
+            Node::Scalar {
+                value: Value::String(s),
+                ..
+            },
+        ] = items.as_slice()
+        else {
+            return false;
+        };
         let text = Value::String(s.clone()).to_string();
         self.text.replace_range(*start..*end, &text);
         true

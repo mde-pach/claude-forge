@@ -11,7 +11,8 @@ use crate::context::Context;
 use crate::exit::{AppError, Exit};
 
 /// The `cargo install` line of 12.4.
-const CARGO_INSTALL: &str = "cargo install --git https://github.com/mde-pach/claude-forge forge-cli";
+const CARGO_INSTALL: &str =
+    "cargo install --git https://github.com/mde-pach/claude-forge forge-cli";
 /// The largest `latest` file read.
 const LATEST_LIMIT: u64 = 1024;
 
@@ -49,7 +50,11 @@ fn latest(ctx: &Context<'_>) -> Result<String, AppError> {
         .map(str::trim)
         .find(|l| !l.is_empty())
         .map(str::to_owned)
-        .ok_or_else(|| AppError::Other(format!("cannot find the latest release: {url} names no version")))
+        .ok_or_else(|| {
+            AppError::Other(format!(
+                "cannot find the latest release: {url} names no version"
+            ))
+        })
 }
 
 /// `forge self update`: exit 0 when replaced or already at the version (12.37); exit 1 when it refuses (an npm,
@@ -67,12 +72,15 @@ pub fn self_update(ctx: &Context<'_>, version: Option<&str>) -> Result<Exit, App
             return Ok(Exit::No);
         }
         Some(Method::Cargo) | None => {
-            ctx.out.tell(&format!("built from source; update it with: {CARGO_INSTALL}"));
+            ctx.out.tell(&format!(
+                "built from source; update it with: {CARGO_INSTALL}"
+            ));
             return Ok(Exit::No);
         }
     }
     if world.env.downloads() != Downloads::Allowed {
-        ctx.out.tell("The download did not happen: downloads are turned off.");
+        ctx.out
+            .tell("The download did not happen: downloads are turned off.");
         return Ok(Exit::No);
     }
     let version = match version {
@@ -80,17 +88,23 @@ pub fn self_update(ctx: &Context<'_>, version: Option<&str>) -> Result<Exit, App
         None => latest(ctx)?,
     };
     if version == FORGE_VERSION {
-        ctx.out.tell(&format!("claude-forge {version} is up to date"));
+        ctx.out
+            .tell(&format!("claude-forge {version} is up to date"));
         return Ok(Exit::Done);
     }
-    let fetched = background_download(world, &version).map_err(|e| AppError::Other(e.to_string()))?;
+    let fetched =
+        background_download(world, &version).map_err(|e| AppError::Other(e.to_string()))?;
     let Fetched::Installed(binary) = fetched else {
-        return Err(AppError::Other(format!("another download of Forge {version} is running; try again")));
+        return Err(AppError::Other(format!(
+            "another download of Forge {version} is running; try again"
+        )));
     };
     let installed = std::fs::canonicalize(ctx.exe).map_err(|e| AppError::io(ctx.exe, e))?;
     let temp = installed.with_extension("update");
     std::fs::copy(&binary, &temp).map_err(|e| AppError::io(&temp, e))?;
     std::fs::rename(&temp, &installed).map_err(|e| AppError::io(&installed, e))?;
-    ctx.out.tell(&format!("updated claude-forge {FORGE_VERSION} to {version}"));
+    ctx.out.tell(&format!(
+        "updated claude-forge {FORGE_VERSION} to {version}"
+    ));
     Ok(Exit::Done)
 }

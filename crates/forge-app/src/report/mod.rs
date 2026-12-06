@@ -455,16 +455,19 @@ impl Report {
     /// Whether `key` has nothing to say (what `forge explain` leaves out).
     pub fn is_empty(&self, key: SectionKey) -> bool {
         match key {
-            SectionKey::Forge | SectionKey::Counts | SectionKey::CommitCheck | SectionKey::Ci => false,
+            SectionKey::Forge | SectionKey::Counts | SectionKey::CommitCheck | SectionKey::Ci => {
+                false
+            }
             SectionKey::Packs => self.packs.is_empty(),
             SectionKey::Rules => self.rules.is_empty(),
             SectionKey::Undecided => self.undecided.is_empty(),
             SectionKey::Personal => self.personal.is_empty(),
             SectionKey::Off => self.off.is_empty(),
             SectionKey::NotApplicable => self.not_applicable.is_empty(),
-            SectionKey::Capabilities => {
-                self.capabilities.as_ref().is_none_or(|c| c.active.is_empty() && c.inactive.is_empty())
-            }
+            SectionKey::Capabilities => self
+                .capabilities
+                .as_ref()
+                .is_none_or(|c| c.active.is_empty() && c.inactive.is_empty()),
             SectionKey::Setups => self.setups.open.is_empty() && self.setups.notes.is_empty(),
             SectionKey::Roles => self.roles.is_empty(),
             SectionKey::Audits => self.audits.is_empty(),
@@ -572,13 +575,25 @@ impl Report {
             SectionKey::Personal => heading_list(
                 out,
                 "Personal",
-                self.personal.iter().map(|p| if p.taken { format!("{} (taken)", p.id) } else { p.id.clone() }),
+                self.personal.iter().map(|p| {
+                    if p.taken {
+                        format!("{} (taken)", p.id)
+                    } else {
+                        p.id.clone()
+                    }
+                }),
             ),
-            SectionKey::Off => heading_list(out, "Off", self.off.iter().map(|o| format!("{}: {}", o.id, o.why))),
+            SectionKey::Off => heading_list(
+                out,
+                "Off",
+                self.off.iter().map(|o| format!("{}: {}", o.id, o.why)),
+            ),
             SectionKey::NotApplicable => heading_list(
                 out,
                 "Not applicable here",
-                self.not_applicable.iter().map(|o| format!("{}: {}", o.id, o.why)),
+                self.not_applicable
+                    .iter()
+                    .map(|o| format!("{}: {}", o.id, o.why)),
             ),
             SectionKey::Capabilities => {
                 if let Some(c) = &self.capabilities {
@@ -591,7 +606,11 @@ impl Report {
                                 a.id, a.delivery, a.available, a.selected, a.decided, a.loaded
                             )
                         })
-                        .chain(c.inactive.iter().map(|i| format!("{}: not active ({})", i.id, i.why)));
+                        .chain(
+                            c.inactive
+                                .iter()
+                                .map(|i| format!("{}: not active ({})", i.id, i.why)),
+                        );
                     heading_list(out, &format!("Capabilities ({})", c.selector), lines);
                 }
             }
@@ -614,8 +633,16 @@ impl Report {
                 out,
                 "Roles",
                 self.roles.iter().map(|r| {
-                    let pats: Vec<String> = r.patterns.iter().map(|p| format!("{} ({})", p.pattern, p.from)).collect();
-                    let empty = if r.empty { "; matches no file here" } else { "" };
+                    let pats: Vec<String> = r
+                        .patterns
+                        .iter()
+                        .map(|p| format!("{} ({})", p.pattern, p.from))
+                        .collect();
+                    let empty = if r.empty {
+                        "; matches no file here"
+                    } else {
+                        ""
+                    };
                     let mut line = format!("{}: {}{empty}", r.role, pats.join(", "));
                     for n in &r.notes {
                         line.push_str(&format!("\n{n}"));
@@ -637,31 +664,37 @@ impl Report {
                     out,
                     "Missing tools",
                     t.missing.iter().map(|m| {
-                        if m.unit.is_empty() { format!("{}: {}", m.tool, m.why) } else { format!("{} in {}: {}", m.tool, m.unit, m.why) }
+                        if m.unit.is_empty() {
+                            format!("{}: {}", m.tool, m.why)
+                        } else {
+                            format!("{} in {}: {}", m.tool, m.unit, m.why)
+                        }
                     }),
                 );
                 heading_list(out, "Tool versions", t.versions.iter().cloned());
                 if t.pins.is_empty() {
                     out.push_str("Tool pins: as this Forge pins them\n");
                 } else {
-                heading_list(
-                    out,
-                    "Tool pins",
-                    t.pins.iter().map(|p| {
-                        format!(
-                            "{}: locked {}, this forge {}",
-                            p.tool,
-                            p.locked.as_deref().unwrap_or("none"),
-                            p.forge.as_deref().unwrap_or("none")
-                        )
-                    }),
-                );
+                    heading_list(
+                        out,
+                        "Tool pins",
+                        t.pins.iter().map(|p| {
+                            format!(
+                                "{}: locked {}, this forge {}",
+                                p.tool,
+                                p.locked.as_deref().unwrap_or("none"),
+                                p.forge.as_deref().unwrap_or("none")
+                            )
+                        }),
+                    );
                 }
                 if !t.replaced_tools.is_empty() {
                     heading_list(
                         out,
                         "Replaced tools",
-                        t.replaced_tools.iter().map(|r| format!("{}: replaced by {}", r.tool, r.file)),
+                        t.replaced_tools
+                            .iter()
+                            .map(|r| format!("{}: replaced by {}", r.tool, r.file)),
                     );
                 }
             }
@@ -685,10 +718,15 @@ impl Report {
             SectionKey::Ci => heading_list(out, "CI", self.ci.iter().cloned()),
             SectionKey::Changes => {
                 let n = self.changes.len();
-                let _ = writeln!(out, "{n} file(s) differ from what apply would write (forge diff)");
+                let _ = writeln!(
+                    out,
+                    "{n} file(s) differ from what apply would write (forge diff)"
+                );
             }
             SectionKey::Drift => out.push_str(&drift_text(&self.drift)),
-            SectionKey::Notes => heading_list(out, "Notes", self.notes.iter().map(ToString::to_string)),
+            SectionKey::Notes => {
+                heading_list(out, "Notes", self.notes.iter().map(ToString::to_string))
+            }
         }
     }
 
@@ -722,7 +760,15 @@ impl Report {
 
     /// The whole report as `forge status` shows it: inactive bundled root packs left out (168).
     pub fn for_status(mut self) -> Report {
-        self.packs.retain(|p| !matches!(p, PackLine::Inactive { explain_only: true, .. }));
+        self.packs.retain(|p| {
+            !matches!(
+                p,
+                PackLine::Inactive {
+                    explain_only: true,
+                    ..
+                }
+            )
+        });
         self
     }
 
@@ -732,7 +778,8 @@ impl Report {
         let pack_prefix = format!("{item}/");
         let is = |id: &str| id == item || id.starts_with(&pack_prefix);
         let mut r = self.clone();
-        r.packs.retain(|p| is(p.id()) || item.starts_with(&format!("{}/", p.id())));
+        r.packs
+            .retain(|p| is(p.id()) || item.starts_with(&format!("{}/", p.id())));
         r.rules.retain(|x| is(&x.id));
         r.undecided.retain(|x| is(x));
         r.personal.retain(|x| is(&x.id));
@@ -750,7 +797,8 @@ impl Report {
         r.servers.clear();
         r.changes.clear();
         r.drift.clear();
-        r.notes.retain(|n| n.subject.as_ref().is_some_and(|s| is(s.as_str())));
+        r.notes
+            .retain(|n| n.subject.as_ref().is_some_and(|s| is(s.as_str())));
         r
     }
 }

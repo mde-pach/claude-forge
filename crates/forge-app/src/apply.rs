@@ -4,16 +4,16 @@
 use std::cmp::Ordering;
 use std::collections::BTreeMap;
 
+use forge_apply::desired::CLAUDE_CODE_MIN;
 use forge_apply::setup::{Command, accept};
 use forge_apply::{Audience, ChangeSet, Consent, Proposal};
 use forge_capabilities::{SelectorConfig, SelectorKey, SelectorStore};
-use forge_apply::desired::CLAUDE_CODE_MIN;
 use forge_core::FORGE_VERSION;
-use forge_core::version::Version;
-use forge_core::world::proc::Invocation;
 use forge_core::ids::{RuleId, SetupId};
 use forge_core::output::{Note, NoteKind};
+use forge_core::version::Version;
 use forge_core::world::env::Downloads;
+use forge_core::world::proc::Invocation;
 use forge_launcher::{LockState, Pin, read_lock_state};
 use forge_model::{Plan, ProjectSays};
 use forge_tools::provision::NetPolicy;
@@ -32,7 +32,10 @@ const ROUNDS: usize = 3;
 
 /// What `forge apply` was asked (11's setup-command flags).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[allow(clippy::struct_excessive_bools, reason = "one field per command-line flag (11 Formats)")]
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "one field per command-line flag (11 Formats)"
+)]
 pub struct ApplyFlags {
     /// The level.
     pub target: Target,
@@ -129,7 +132,10 @@ enum Round {
     /// The person decided: record and plan again (07.26).
     Decided(Vec<DecidedEntry>),
     /// Done; with the setups declined.
-    Ended { exit: Exit, declined: Vec<DecidedEntry> },
+    Ended {
+        exit: Exit,
+        declined: Vec<DecidedEntry>,
+    },
     /// A setup was accepted: plan again (05.80).
     Again { declined: Vec<DecidedEntry> },
 }
@@ -141,18 +147,32 @@ struct DecidedEntry {
     personal_too: bool,
 }
 
-fn record_decisions(ctx: &Context<'_>, loaded: &Loaded<'_>, entries: &[DecidedEntry]) -> Result<(), AppError> {
-    let Some(root) = &loaded.root else { return Ok(()) };
+fn record_decisions(
+    ctx: &Context<'_>,
+    loaded: &Loaded<'_>,
+    entries: &[DecidedEntry],
+) -> Result<(), AppError> {
+    let Some(root) = &loaded.root else {
+        return Ok(());
+    };
     let project: Vec<Entry> = entries.iter().map(|e| e.entry.clone()).collect();
     if let Recorded::ByHand(lines) = record(&root.join(PROJECT_FILE), &project)? {
-        ctx.out.tell(&format!("{PROJECT_FILE}'s decisions are a flow mapping; add these entries to it:"));
+        ctx.out.tell(&format!(
+            "{PROJECT_FILE}'s decisions are a flow mapping; add these entries to it:"
+        ));
         for l in lines {
             ctx.out.tell(&format!("  {l}"));
         }
     }
-    let personal: Vec<Entry> = entries.iter().filter(|e| e.personal_too).map(|e| e.entry.clone()).collect();
+    let personal: Vec<Entry> = entries
+        .iter()
+        .filter(|e| e.personal_too)
+        .map(|e| e.entry.clone())
+        .collect();
     if let Recorded::ByHand(lines) = record(&root.join(PERSONAL_FILE), &personal)? {
-        ctx.out.tell(&format!("{PERSONAL_FILE}'s decisions are a flow mapping; add these entries to it:"));
+        ctx.out.tell(&format!(
+            "{PERSONAL_FILE}'s decisions are a flow mapping; add these entries to it:"
+        ));
         for l in lines {
             ctx.out.tell(&format!("  {l}"));
         }
@@ -175,8 +195,16 @@ fn first_version(text: &str) -> Option<Version> {
 /// 12.6: a Claude Code older than this Forge needs is refused before anything is planned or written.
 fn claude_code_refusal(ctx: &Context<'_>) -> Result<(), AppError> {
     let world = ctx.world;
-    let Ok(minimum) = Version::parse(CLAUDE_CODE_MIN) else { return Ok(()) };
-    let Some(claude) = world.env.path_dirs().into_iter().map(|d| d.join("claude")).find(|p| p.is_file()) else {
+    let Ok(minimum) = Version::parse(CLAUDE_CODE_MIN) else {
+        return Ok(());
+    };
+    let Some(claude) = world
+        .env
+        .path_dirs()
+        .into_iter()
+        .map(|d| d.join("claude"))
+        .find(|p| p.is_file())
+    else {
         // No `claude` on the search path: 12.6 refuses it, but nothing to compare here yet; see the crate README.
         return Ok(());
     };
@@ -191,7 +219,9 @@ fn claude_code_refusal(ctx: &Context<'_>) -> Result<(), AppError> {
             "Claude Code {v} is too old; forge needs claude >= {CLAUDE_CODE_MIN}"
         ))),
         Some(_) => Ok(()),
-        None => Err(AppError::Other(format!("Claude Code not found; forge needs claude >= {CLAUDE_CODE_MIN}"))),
+        None => Err(AppError::Other(format!(
+            "Claude Code not found; forge needs claude >= {CLAUDE_CODE_MIN}"
+        ))),
     }
 }
 
@@ -201,7 +231,9 @@ fn upgrade_refusal(ctx: &Context<'_>, flags: ApplyFlags) -> Result<Option<Exit>,
         return Ok(None);
     }
     let root = crate::project::repository(ctx.world)?;
-    let (LockState::Pins(pinned), Ok(installed)) = (read_lock_state(&root), Pin::parse(FORGE_VERSION)) else {
+    let (LockState::Pins(pinned), Ok(installed)) =
+        (read_lock_state(&root), Pin::parse(FORGE_VERSION))
+    else {
         return Ok(None);
     };
     if pinned.cmp_version(&installed) == Ordering::Greater {
@@ -226,19 +258,38 @@ fn selector_consent(ctx: &Context<'_>, flags: ApplyFlags) -> Result<(), AppError
         ctx.out.print(&format!("{disclosure}\n"))?;
         let yes = flags.capability_selector
             || (ctx.prompt.terminal() == Terminal::Attended
-                && ctx.prompt.ask(&Question::YesNo("Use the capability selector on this machine?")) == Reply::Yes);
+                && ctx.prompt.ask(&Question::YesNo(
+                    "Use the capability selector on this machine?",
+                )) == Reply::Yes);
         if !yes {
-            ctx.out.note(&Note::new(NoteKind::Config, "capabilities stay off on this machine (no consent)"));
+            ctx.out.note(&Note::new(
+                NoteKind::Config,
+                "capabilities stay off on this machine (no consent)",
+            ));
             return Ok(());
         }
-        store.consent(&disclosure, world.clock.since_epoch()).map_err(other)?;
+        store
+            .consent(&disclosure, world.clock.since_epoch())
+            .map_err(other)?;
     }
-    let from_env = world.env.get(&config.key_variable).and_then(SelectorKey::new);
+    let from_env = world
+        .env
+        .get(&config.key_variable)
+        .and_then(SelectorKey::new);
     let key = match from_env {
         Some(k) => Some(k),
-        None if matches!(store.state(&disclosure), Ok(forge_capabilities::SelectorState::On(_))) => None,
+        None if matches!(
+            store.state(&disclosure),
+            Ok(forge_capabilities::SelectorState::On(_))
+        ) =>
+        {
+            None
+        }
         None if ctx.prompt.terminal() == Terminal::Attended => {
-            match ctx.prompt.ask(&Question::Secret(&format!("The selector's key ({}):", config.key_variable))) {
+            match ctx.prompt.ask(&Question::Secret(&format!(
+                "The selector's key ({}):",
+                config.key_variable
+            ))) {
                 Reply::Text(t) => SelectorKey::new(&t),
                 _ => None,
             }
@@ -267,7 +318,12 @@ fn ask_decisions(ctx: &Context<'_>, plan: &Plan<'_, '_>) -> Vec<DecidedEntry> {
         by_pack.entry(pack).or_default().push(id.clone());
     }
     let mut packs: Vec<(String, Vec<RuleId>)> = by_pack.into_iter().collect();
-    packs.sort_by(|(a, _), (b, _)| b.matches('/').count().cmp(&a.matches('/').count()).then(a.cmp(b)));
+    packs.sort_by(|(a, _), (b, _)| {
+        b.matches('/')
+            .count()
+            .cmp(&a.matches('/').count())
+            .then(a.cmp(b))
+    });
     let mut out = Vec::new();
     for (pack, ids) in packs {
         let question = format!(
@@ -307,16 +363,30 @@ fn answer(ctx: &Context<'_>, key: char, ids: &[RuleId]) -> Vec<DecidedEntry> {
         .map(|id| {
             let id = id.to_string();
             match key {
-                'p' => DecidedEntry { entry: Entry::Project(id), personal_too: false },
-                'e' => DecidedEntry { entry: Entry::Personal(id), personal_too: true },
-                _ => DecidedEntry { entry: Entry::Off(id, reason.clone().unwrap_or_default()), personal_too: false },
+                'p' => DecidedEntry {
+                    entry: Entry::Project(id),
+                    personal_too: false,
+                },
+                'e' => DecidedEntry {
+                    entry: Entry::Personal(id),
+                    personal_too: true,
+                },
+                _ => DecidedEntry {
+                    entry: Entry::Off(id, reason.clone().unwrap_or_default()),
+                    personal_too: false,
+                },
             }
         })
         .collect()
 }
 
 /// Asks to accept a proposal; `None`: not asked (no terminal, no `--yes`).
-fn propose(ctx: &Context<'_>, flags: ApplyFlags, yes_accepts: bool, question: &str) -> Option<bool> {
+fn propose(
+    ctx: &Context<'_>,
+    flags: ApplyFlags,
+    yes_accepts: bool,
+    question: &str,
+) -> Option<bool> {
     if flags.dry_run {
         return Some(false);
     }
@@ -331,7 +401,9 @@ fn propose(ctx: &Context<'_>, flags: ApplyFlags, yes_accepts: bool, question: &s
 
 /// The reason a declined setup is turned off with (05.77).
 fn declined_reason(ctx: &Context<'_>) -> String {
-    match ctx.prompt.ask(&Question::Line("Why decline it? (empty: declined at forge apply)")) {
+    match ctx.prompt.ask(&Question::Line(
+        "Why decline it? (empty: declined at forge apply)",
+    )) {
         Reply::Text(t) if !t.trim().is_empty() => t.trim().to_owned(),
         _ => DECLINED.to_owned(),
     }
@@ -340,8 +412,15 @@ fn declined_reason(ctx: &Context<'_>) -> String {
 fn command_line(c: &Command) -> String {
     match c {
         Command::AddPackages { unit, packages } => {
-            let names: Vec<String> = packages.iter().map(|p| format!("{}{}", p.name, p.version)).collect();
-            let at = if unit.is_empty() { String::new() } else { format!(" (in {unit})") };
+            let names: Vec<String> = packages
+                .iter()
+                .map(|p| format!("{}{}", p.name, p.version))
+                .collect();
+            let at = if unit.is_empty() {
+                String::new()
+            } else {
+                format!(" (in {unit})")
+            };
             format!("add development packages {}{at}", names.join(" "))
         }
         other => format!("{other:?}"),
@@ -360,7 +439,10 @@ fn round(
     if flags.dry_run {
         // 10.58: what `forge diff` prints.
         ctx.out.print(&diff_text(cs))?;
-        return Ok(Round::Ended { exit: Exit::Done, declined: Vec::new() });
+        return Ok(Round::Ended {
+            exit: Exit::Done,
+            declined: Vec::new(),
+        });
     }
     let mut declined = Vec::new();
     // A confirmation was needed without a terminal (11.31): the round ends with 1.
@@ -368,23 +450,43 @@ fn round(
     // The change set's own proposals: the commit check and include setups.
     let mut keep: BTreeMap<Proposal, bool> = BTreeMap::new();
     for c in cs.changes() {
-        let Consent::Proposal(p) = &c.consent else { continue };
+        let Consent::Proposal(p) = &c.consent else {
+            continue;
+        };
         if keep.contains_key(p) {
             continue;
         }
         let accepted = match p {
             Proposal::GitHook => {
                 flags.pre_commit
-                    || propose(ctx, flags, true, "Check commits with claude-forge check --changed (git's pre-commit hook)?")
-                        .unwrap_or(false)
+                    || propose(
+                        ctx,
+                        flags,
+                        true,
+                        "Check commits with claude-forge check --changed (git's pre-commit hook)?",
+                    )
+                    .unwrap_or(false)
             }
             Proposal::Block => {
                 flags.pre_commit
-                    || propose(ctx, flags, false, &format!("Check commits with claude-forge check --changed in {}?", c.path))
-                        .unwrap_or(false)
+                    || propose(
+                        ctx,
+                        flags,
+                        false,
+                        &format!(
+                            "Check commits with claude-forge check --changed in {}?",
+                            c.path
+                        ),
+                    )
+                    .unwrap_or(false)
             }
             Proposal::Include(setup) | Proposal::Setup(setup) => {
-                match propose(ctx, flags, true, &format!("Add forge's include to {}?", c.path)) {
+                match propose(
+                    ctx,
+                    flags,
+                    true,
+                    &format!("Add forge's include to {}?", c.path),
+                ) {
                     Some(true) => true,
                     Some(false) => {
                         declined.push(off(setup, declined_reason(ctx)));
@@ -412,10 +514,16 @@ fn round(
         provision(ctx, &a);
         print_notes(ctx, &a, true);
         if unanswered {
-            return Ok(Round::Ended { exit: Exit::No, declined });
+            return Ok(Round::Ended {
+                exit: Exit::No,
+                declined,
+            });
         }
         ctx.out.tell("up to date");
-        return Ok(Round::Ended { exit: Exit::Done, declined });
+        return Ok(Round::Ended {
+            exit: Exit::Done,
+            declined,
+        });
     }
     // A record-only change (its version keys, 12.40) is written too.
     if !cs.is_up_to_date() {
@@ -432,7 +540,10 @@ fn round(
         ctx.out.tell(&line);
     }
     totals.to_commit.extend(
-        cs.changes().iter().filter(|c| c.audience == Audience::Shared).map(|c| c.path.to_string()),
+        cs.changes()
+            .iter()
+            .filter(|c| c.audience == Audience::Shared)
+            .map(|c| c.path.to_string()),
     );
     // Setups (05.66–05.80): project level only, proposed in the round that wrote Forge's files; an accepted one
     // plans again (05.80).
@@ -440,7 +551,9 @@ fn round(
     // A setup proposed on the files as they were before this round's write (a config the include just created) is
     // proposed again from the new state.
     let stale = a.setups.iter().any(|p| {
-        p.changes.iter().any(|c| std::fs::read_to_string(a.loaded.bases.abs(&c.path)).ok() != c.before)
+        p.changes
+            .iter()
+            .any(|c| std::fs::read_to_string(a.loaded.bases.abs(&c.path)).ok() != c.before)
     });
     if stale && !cs.is_up_to_date() {
         return Ok(Round::Again { declined });
@@ -469,7 +582,9 @@ fn round(
                 Some(true) => match accept(p, &a.loaded.bases, a.runner) {
                     Ok(files) => {
                         accepted_any = true;
-                        totals.to_commit.extend(files.iter().map(ToString::to_string));
+                        totals
+                            .to_commit
+                            .extend(files.iter().map(ToString::to_string));
                     }
                     Err(f) => ctx.out.tell(f.to_string().trim_start_matches("forge: ")),
                 },
@@ -482,7 +597,11 @@ fn round(
             }
         }
     }
-    let exit = if unanswered { Exit::No } else { Exit::no_when(cs.leaves_blocks()) };
+    let exit = if unanswered {
+        Exit::No
+    } else {
+        Exit::no_when(cs.leaves_blocks())
+    };
     if accepted_any && exit == Exit::Done {
         return Ok(Round::Again { declined });
     }
@@ -500,7 +619,10 @@ fn say_drift(ctx: &Context<'_>, cs: &ChangeSet) {
 }
 
 fn off(setup: &SetupId, reason: String) -> DecidedEntry {
-    DecidedEntry { entry: Entry::Off(setup.to_string(), reason), personal_too: false }
+    DecidedEntry {
+        entry: Entry::Off(setup.to_string(), reason),
+        personal_too: false,
+    }
 }
 
 /// 06.98, 06.99: installs the pins of every tool an active rule calls.
@@ -523,7 +645,8 @@ fn provision(ctx: &Context<'_>, a: &Analysis<'_, '_, '_>) {
         ctx.out.tell(line.trim_start_matches("forge: "));
     }
     for (tool, e) in &report.failures {
-        ctx.out.note(&Note::new(NoteKind::Machine, format!("{tool}: {e}")));
+        ctx.out
+            .note(&Note::new(NoteKind::Machine, format!("{tool}: {e}")));
     }
 }
 
@@ -534,7 +657,14 @@ fn print_notes(ctx: &Context<'_>, a: &Analysis<'_, '_, '_>, take: bool) {
             ctx.out.note(&n);
         }
     }
-    for w in a.prepared.built.warnings.iter().chain(&a.setup_notes).chain(&a.tools.refused) {
+    for w in a
+        .prepared
+        .built
+        .warnings
+        .iter()
+        .chain(&a.setup_notes)
+        .chain(&a.tools.refused)
+    {
         ctx.out.note(&Note::new(NoteKind::Config, w.clone()));
     }
     for n in crate::pipeline::os_notes(a.plan) {

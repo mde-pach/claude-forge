@@ -97,42 +97,149 @@ struct Row {
     extra: Extra,
 }
 
-const fn row(event: &'static str, matcher: Matcher, hook: &'static str, levels: Levels, timeout: u32) -> Row {
-    Row { event, matcher, hook, levels, timeout, extra: Extra::None }
+const fn row(
+    event: &'static str,
+    matcher: Matcher,
+    hook: &'static str,
+    levels: Levels,
+    timeout: u32,
+) -> Row {
+    Row {
+        event,
+        matcher,
+        hook,
+        levels,
+        timeout,
+        extra: Extra::None,
+    }
 }
 
 use ToolKind as K;
 
 /// Spec 09's table, in its order.
 const ROWS: &[Row] = &[
-    row("SessionStart", Matcher::Fixed("startup|resume|clear|compact"), "session-start", Levels::Project, 10),
-    row("UserPromptSubmit", Matcher::None, "prompt", Levels::Project, 10),
-    Row { extra: Extra::FailClosed, ..row("PreToolUse", Matcher::Kinds(&[K::Shell]), "pre-tool", Levels::Both, 180) },
+    row(
+        "SessionStart",
+        Matcher::Fixed("startup|resume|clear|compact"),
+        "session-start",
+        Levels::Project,
+        10,
+    ),
+    row(
+        "UserPromptSubmit",
+        Matcher::None,
+        "prompt",
+        Levels::Project,
+        10,
+    ),
+    Row {
+        extra: Extra::FailClosed,
+        ..row(
+            "PreToolUse",
+            Matcher::Kinds(&[K::Shell]),
+            "pre-tool",
+            Levels::Both,
+            180,
+        )
+    },
     row(
         "PreToolUse",
-        Matcher::Kinds(&[K::Read, K::Edit, K::ServerOther, K::Agent, K::Handback, K::Message]),
+        Matcher::Kinds(&[
+            K::Read,
+            K::Edit,
+            K::ServerOther,
+            K::Agent,
+            K::Handback,
+            K::Message,
+        ]),
         "pre-tool",
         Levels::Both,
         180,
     ),
-    row("PostToolUse", Matcher::Kinds(&[K::Edit, K::Shell, K::ServerOther, K::Agent]), "post-tool", Levels::Project, 60),
-    row("PostToolUse", Matcher::Kinds(&[K::Agent]), "post-tool", Levels::User, 30),
+    row(
+        "PostToolUse",
+        Matcher::Kinds(&[K::Edit, K::Shell, K::ServerOther, K::Agent]),
+        "post-tool",
+        Levels::Project,
+        60,
+    ),
+    row(
+        "PostToolUse",
+        Matcher::Kinds(&[K::Agent]),
+        "post-tool",
+        Levels::User,
+        30,
+    ),
     Row {
         extra: Extra::AsyncRewake,
-        ..row("PostToolUse", Matcher::Kinds(&[K::Edit, K::Shell, K::ServerOther]), "post-tool-types", Levels::Project, 300)
+        ..row(
+            "PostToolUse",
+            Matcher::Kinds(&[K::Edit, K::Shell, K::ServerOther]),
+            "post-tool-types",
+            Levels::Project,
+            300,
+        )
     },
-    row("PostToolUseFailure", Matcher::Kinds(&[K::Shell]), "post-tool", Levels::Project, 60),
+    row(
+        "PostToolUseFailure",
+        Matcher::Kinds(&[K::Shell]),
+        "post-tool",
+        Levels::Project,
+        60,
+    ),
     Row {
         extra: Extra::AsyncRewake,
-        ..row("PostToolUseFailure", Matcher::Kinds(&[K::Shell]), "post-tool-types", Levels::Project, 300)
+        ..row(
+            "PostToolUseFailure",
+            Matcher::Kinds(&[K::Shell]),
+            "post-tool-types",
+            Levels::Project,
+            300,
+        )
     },
-    row("PostToolBatch", Matcher::None, "batch-end", Levels::Project, 30),
+    row(
+        "PostToolBatch",
+        Matcher::None,
+        "batch-end",
+        Levels::Project,
+        30,
+    ),
     row("Stop", Matcher::None, "stop", Levels::Project, 600),
-    row("PermissionRequest", Matcher::None, "permission", Levels::Both, 180),
-    row("SubagentStart", Matcher::Fixed(REVIEWER), "subagent-start", Levels::Both, 30),
-    row("SubagentStop", Matcher::Fixed(REVIEWER), "subagent-stop", Levels::Both, 30),
-    row("Notification", Matcher::Fixed("permission_prompt|idle_prompt"), "notification", Levels::User, 5),
-    row("SessionEnd", Matcher::None, "session-end", Levels::Project, 10),
+    row(
+        "PermissionRequest",
+        Matcher::None,
+        "permission",
+        Levels::Both,
+        180,
+    ),
+    row(
+        "SubagentStart",
+        Matcher::Fixed(REVIEWER),
+        "subagent-start",
+        Levels::Both,
+        30,
+    ),
+    row(
+        "SubagentStop",
+        Matcher::Fixed(REVIEWER),
+        "subagent-stop",
+        Levels::Both,
+        30,
+    ),
+    row(
+        "Notification",
+        Matcher::Fixed("permission_prompt|idle_prompt"),
+        "notification",
+        Levels::User,
+        5,
+    ),
+    row(
+        "SessionEnd",
+        Matcher::None,
+        "session-end",
+        Levels::Project,
+        10,
+    ),
 ];
 
 /// The hook event of a trigger entry.
@@ -141,8 +248,11 @@ const TRIGGER_HOOK: &str = "trigger";
 const TRIGGER_TIMEOUT: u32 = 10;
 
 fn names(kind: ToolKind, servers: &[ServerTools]) -> Vec<String> {
-    let mut out: Vec<String> =
-        CLAUDE_TOOLS.iter().filter(|(_, k)| *k == kind).map(|(n, _)| (*n).to_owned()).collect();
+    let mut out: Vec<String> = CLAUDE_TOOLS
+        .iter()
+        .filter(|(_, k)| *k == kind)
+        .map(|(n, _)| (*n).to_owned())
+        .collect();
     for s in servers {
         let tools: Vec<String> = match kind {
             ToolKind::Read => s.read.clone(),
@@ -174,7 +284,8 @@ fn expand(m: Matcher, servers: &[ServerTools]) -> Option<String> {
 }
 
 /// The installer line the not-installed message gives.
-const INSTALL: &str = "curl -LsSf https://github.com/mde-pach/claude-forge/releases/latest/download/install.sh | sh";
+const INSTALL: &str =
+    "curl -LsSf https://github.com/mde-pach/claude-forge/releases/latest/download/install.sh | sh";
 
 /// The hook wrapper's command for a hook event (spec 10 Formats "Hook wrapper").
 pub fn wrapper(level: Level, hook: &str) -> String {
@@ -192,10 +303,18 @@ pub fn wrapper(level: Level, hook: &str) -> String {
     } else {
         "exit 0".to_owned()
     };
-    format!("sh -c 'command -v claude-forge >/dev/null 2>&1 || {missing}; exec claude-forge {call}'")
+    format!(
+        "sh -c 'command -v claude-forge >/dev/null 2>&1 || {missing}; exec claude-forge {call}'"
+    )
 }
 
-fn group(level: Level, event_matcher: Option<String>, hook: &str, timeout: u32, extra: Extra) -> Value {
+fn group(
+    level: Level,
+    event_matcher: Option<String>,
+    hook: &str,
+    timeout: u32,
+    extra: Extra,
+) -> Value {
     let mut h = Map::new();
     h.insert("type".into(), json!("command"));
     h.insert("command".into(), json!(wrapper(level, hook)));
@@ -219,7 +338,11 @@ fn group(level: Level, event_matcher: Option<String>, hook: &str, timeout: u32, 
 
 /// A level's matcher groups, each `(Claude Code event, group)`: spec 09's rows for the level, then (project level)
 /// one `trigger` entry per trigger event and tools no row answers.
-pub fn groups(level: Level, servers: &[ServerTools], triggers: &[TriggerEvent]) -> Vec<(String, Value)> {
+pub fn groups(
+    level: Level,
+    servers: &[ServerTools],
+    triggers: &[TriggerEvent],
+) -> Vec<(String, Value)> {
     let mine = |r: &&Row| match (r.levels, level) {
         (Levels::Both, _) | (Levels::Project, Level::Project) | (Levels::User, Level::User) => true,
         (Levels::Project, Level::User) | (Levels::User, Level::Project) => false,
@@ -227,7 +350,18 @@ pub fn groups(level: Level, servers: &[ServerTools], triggers: &[TriggerEvent]) 
     let rows: Vec<&Row> = ROWS.iter().filter(mine).collect();
     let mut out: Vec<(String, Value)> = rows
         .iter()
-        .map(|r| (r.event.to_owned(), group(level, expand(r.matcher, servers), r.hook, r.timeout, r.extra)))
+        .map(|r| {
+            (
+                r.event.to_owned(),
+                group(
+                    level,
+                    expand(r.matcher, servers),
+                    r.hook,
+                    r.timeout,
+                    r.extra,
+                ),
+            )
+        })
         .collect();
     if level == Level::User {
         return out;
@@ -249,7 +383,10 @@ pub fn groups(level: Level, servers: &[ServerTools], triggers: &[TriggerEvent]) 
         }
         seen.push(t);
         let matcher = (!t.tools.is_empty()).then(|| t.tools.join("|"));
-        out.push((t.event.clone(), group(level, matcher, TRIGGER_HOOK, TRIGGER_TIMEOUT, Extra::None)));
+        out.push((
+            t.event.clone(),
+            group(level, matcher, TRIGGER_HOOK, TRIGGER_TIMEOUT, Extra::None),
+        ));
     }
     out
 }

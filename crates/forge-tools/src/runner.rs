@@ -22,7 +22,11 @@ pub struct SearchPath {
 impl SearchPath {
     /// `exposed` before `inherited`, with empty entries dropped.
     pub fn new(exposed: Vec<PathBuf>, inherited: Vec<PathBuf>) -> SearchPath {
-        let dirs = exposed.into_iter().chain(inherited).filter(|d| !d.as_os_str().is_empty()).collect();
+        let dirs = exposed
+            .into_iter()
+            .chain(inherited)
+            .filter(|d| !d.as_os_str().is_empty())
+            .collect();
         SearchPath { dirs }
     }
 
@@ -36,12 +40,19 @@ impl SearchPath {
         if name.contains('/') {
             return None;
         }
-        self.dirs.iter().map(|d| d.join(name)).find(|p| forge_core::fs::is_executable(p))
+        self.dirs
+            .iter()
+            .map(|d| d.join(name))
+            .find(|p| forge_core::fs::is_executable(p))
     }
 
     /// The value of `PATH` for a child.
     pub fn value(&self) -> String {
-        self.dirs.iter().map(|d| d.to_string_lossy().into_owned()).collect::<Vec<_>>().join(":")
+        self.dirs
+            .iter()
+            .map(|d| d.to_string_lossy().into_owned())
+            .collect::<Vec<_>>()
+            .join(":")
     }
 }
 
@@ -79,7 +90,9 @@ impl RunFailure {
     pub fn note(&self) -> Note {
         let (kind, tool) = match self {
             RunFailure::CouldNotStart { tool, .. } => (NoteKind::MissingTool, tool),
-            RunFailure::Killed { tool, .. } | RunFailure::TimedOut { tool, .. } => (NoteKind::ForgeFailure, tool),
+            RunFailure::Killed { tool, .. } | RunFailure::TimedOut { tool, .. } => {
+                (NoteKind::ForgeFailure, tool)
+            }
         };
         Note::new(kind, self.to_string()).about(NoteSubject::Tool(tool.clone()))
     }
@@ -106,8 +119,12 @@ impl<'w> ToolRunner<'w> {
     /// The invocation of `argv` (program, then words) for `spec`'s tool: colour off (`NO_COLOR=1`), the tool's
     /// `env` set and `unset` removed, the search path as `PATH`, nothing else changed (06.44).
     pub fn invocation(&self, spec: &ToolSpec, argv: &[String]) -> Invocation {
-        let (program, words) = argv.split_first().map_or(("", &[][..]), |(p, w)| (p.as_str(), w));
-        let mut inv = Invocation::new(program).args(words).env("PATH", self.search.value());
+        let (program, words) = argv
+            .split_first()
+            .map_or(("", &[][..]), |(p, w)| (p.as_str(), w));
+        let mut inv = Invocation::new(program)
+            .args(words)
+            .env("PATH", self.search.value());
         for (k, v) in &spec.launch.env {
             inv = inv.env(k, v);
         }
@@ -119,13 +136,19 @@ impl<'w> ToolRunner<'w> {
 
     /// Runs `inv` for `tool`: its cleaned output, or why it gave none.
     pub fn run(&self, tool: &ToolId, inv: &Invocation) -> Result<ToolOutput, RunFailure> {
-        let out = self
-            .proc
-            .run(inv)
-            .map_err(|e| RunFailure::CouldNotStart { tool: tool.clone(), error: e.to_string() })?;
+        let out = self.proc.run(inv).map_err(|e| RunFailure::CouldNotStart {
+            tool: tool.clone(),
+            error: e.to_string(),
+        })?;
         match out.status {
-            ExitStatus::Signalled(signal) => Err(RunFailure::Killed { tool: tool.clone(), signal }),
-            ExitStatus::TimedOut => Err(RunFailure::TimedOut { tool: tool.clone(), after: out.took }),
+            ExitStatus::Signalled(signal) => Err(RunFailure::Killed {
+                tool: tool.clone(),
+                signal,
+            }),
+            ExitStatus::TimedOut => Err(RunFailure::TimedOut {
+                tool: tool.clone(),
+                after: out.took,
+            }),
             ExitStatus::Exited(_) => Ok(ToolOutput::of(&out)),
         }
     }

@@ -119,7 +119,9 @@ impl Recorded {
     pub fn path(&self) -> &ArtifactPath {
         match self {
             Recorded::File { path, .. } | Recorded::Runtime { path } => path,
-            Recorded::Entry { file, .. } | Recorded::Block { file, .. } | Recorded::Include { file, .. } => file,
+            Recorded::Entry { file, .. }
+            | Recorded::Block { file, .. }
+            | Recorded::Include { file, .. } => file,
         }
     }
 }
@@ -239,7 +241,9 @@ struct WireRuntime {
 const COMMIT_HOOK: &str = "pre-commit";
 
 fn is_hash(s: &str) -> bool {
-    s.len() == 64 && s.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+    s.len() == 64
+        && s.bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
 
 /// One store's parse, checked against what Forge writes at this level and audience.
@@ -253,7 +257,9 @@ impl Reader<'_> {
     fn path(&mut self, s: &str) -> Option<ArtifactPath> {
         match ArtifactPath::parse_recorded(s, self.bases.level()) {
             Ok(p) => Some(p),
-            Err(e @ (PathError::NotRelative(_) | PathError::Segment(_) | PathError::Backslash(_))) => {
+            Err(
+                e @ (PathError::NotRelative(_) | PathError::Segment(_) | PathError::Backslash(_)),
+            ) => {
                 self.problems.push(e.to_string());
                 None
             }
@@ -271,7 +277,8 @@ impl Reader<'_> {
                 }
             },
             _ => {
-                self.problems.push(format!("{at}: exactly one of value and json"));
+                self.problems
+                    .push(format!("{at}: exactly one of value and json"));
                 None
             }
         }
@@ -282,7 +289,10 @@ impl Reader<'_> {
         match (self.bases.level(), self.audience) {
             (Level::User, _) => vec![self.bases.settings(SettingsFile::Settings)],
             (Level::Project, Audience::Shared) => {
-                vec![self.bases.settings(SettingsFile::Settings), self.bases.settings(SettingsFile::Mcp)]
+                vec![
+                    self.bases.settings(SettingsFile::Settings),
+                    self.bases.settings(SettingsFile::Mcp),
+                ]
             }
             (Level::Project, Audience::Machine) => vec![self.bases.settings(SettingsFile::Local)],
         }
@@ -300,8 +310,13 @@ impl Reader<'_> {
     fn owned_place(&mut self, path: &ArtifactPath) {
         let rel = path.rel();
         let in_dot_dir = rel.starts_with('.') && rel.contains('/');
-        if self.bases.level() == Level::Project && path.root() == Root::Base && !in_dot_dir && path.name() != COMMIT_HOOK {
-            self.problems.push(format!("{rel}: Forge writes no owned file there"));
+        if self.bases.level() == Level::Project
+            && path.root() == Root::Base
+            && !in_dot_dir
+            && path.name() != COMMIT_HOOK
+        {
+            self.problems
+                .push(format!("{rel}: Forge writes no owned file there"));
         }
     }
 
@@ -311,10 +326,14 @@ impl Reader<'_> {
         for f in w.files {
             self.unknown(&format!("files {}: ", f.path), &f.other);
             if !is_hash(&f.hash) {
-                self.problems.push(format!("{}: hash is not a lowercase sha256", f.path));
+                self.problems
+                    .push(format!("{}: hash is not a lowercase sha256", f.path));
             }
             if f.path == crate::place::SHARED_RECORD || f.path == crate::place::USER_RECORD {
-                self.problems.push(format!("{}: Forge never writes a record as an owned file", f.path));
+                self.problems.push(format!(
+                    "{}: Forge never writes a record as an owned file",
+                    f.path
+                ));
             }
             if let Some(path) = self.path(&f.path) {
                 self.owned_place(&path);
@@ -328,19 +347,31 @@ impl Reader<'_> {
             let value = self.value(&at, e.value, e.json);
             if let (Some(file), Some(value)) = (self.path(&e.file), value) {
                 if allowed.contains(&file) {
-                    out.push(Recorded::Entry { file, key: KeyPath::new(e.path), value, file_created: e.file_created });
+                    out.push(Recorded::Entry {
+                        file,
+                        key: KeyPath::new(e.path),
+                        value,
+                        file_created: e.file_created,
+                    });
                 } else {
-                    self.problems.push(format!("{}: Forge writes no settings entry there", e.file));
+                    self.problems
+                        .push(format!("{}: Forge writes no settings entry there", e.file));
                 }
             }
         }
         for b in w.blocks {
             self.unknown(&format!("blocks {}: ", b.file), &b.other);
             if !is_hash(&b.hash) {
-                self.problems.push(format!("{}: hash is not a lowercase sha256", b.file));
+                self.problems
+                    .push(format!("{}: hash is not a lowercase sha256", b.file));
             }
             if let Some(file) = self.path(&b.file) {
-                out.push(Recorded::Block { file, manager: b.manager, created: b.created, hash: b.hash });
+                out.push(Recorded::Block {
+                    file,
+                    manager: b.manager,
+                    created: b.created,
+                    hash: b.hash,
+                });
             }
         }
         for i in w.includes {
@@ -348,7 +379,13 @@ impl Reader<'_> {
             self.unknown(&format!("includes {at}: "), &i.other);
             let value = self.value(&at, i.value, i.json);
             if let (Some(file), Some(value)) = (self.path(&i.file), value) {
-                out.push(Recorded::Include { file, tool: i.tool, key: KeyPath::new(i.path), value, created: i.created });
+                out.push(Recorded::Include {
+                    file,
+                    tool: i.tool,
+                    key: KeyPath::new(i.path),
+                    value,
+                    created: i.created,
+                });
             }
         }
         for r in w.runtime {
@@ -358,9 +395,12 @@ impl Reader<'_> {
             }
         }
         if self.bases.level() == Level::User
-            && out.iter().any(|r| matches!(r, Recorded::Include { .. } | Recorded::Block { .. }))
+            && out
+                .iter()
+                .any(|r| matches!(r, Recorded::Include { .. } | Recorded::Block { .. }))
         {
-            self.problems.push("the user level writes no include or block".to_owned());
+            self.problems
+                .push("the user level writes no include or block".to_owned());
         }
         if !self.problems.is_empty() {
             return Err(self.problems);
@@ -381,19 +421,37 @@ impl Reader<'_> {
 /// One store as read: its version keys and tables, and its artifacts.
 type Store = (Option<Meta>, Vec<Recorded>);
 
-fn read_store(path: &Path, bases: &Bases, audience: Audience) -> Result<Option<Store>, RecordError> {
+fn read_store(
+    path: &Path,
+    bases: &Bases,
+    audience: Audience,
+) -> Result<Option<Store>, RecordError> {
     let text = match std::fs::read_to_string(path) {
         Ok(t) => t,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
-        Err(e) => return Err(RecordError::Unreadable { path: path.to_owned(), message: e.to_string() }),
+        Err(e) => {
+            return Err(RecordError::Unreadable {
+                path: path.to_owned(),
+                message: e.to_string(),
+            });
+        }
     };
-    let wire: Wire = toml::from_str(&text)
-        .map_err(|e| RecordError::Unreadable { path: path.to_owned(), message: e.message().to_owned() })?;
-    let reader = Reader { bases, audience, problems: Vec::new() };
+    let wire: Wire = toml::from_str(&text).map_err(|e| RecordError::Unreadable {
+        path: path.to_owned(),
+        message: e.message().to_owned(),
+    })?;
+    let reader = Reader {
+        bases,
+        audience,
+        problems: Vec::new(),
+    };
     reader
         .read(wire)
         .map(Some)
-        .map_err(|problems| RecordError::Refused { path: path.to_owned(), problems })
+        .map_err(|problems| RecordError::Refused {
+            path: path.to_owned(),
+            problems,
+        })
 }
 
 /// Which records exist on disk.
@@ -431,10 +489,14 @@ impl Record {
         };
         if let Some((meta, items)) = shared {
             record.meta = meta;
-            record.items.extend(items.into_iter().map(|i| (shared_audience, i)));
+            record
+                .items
+                .extend(items.into_iter().map(|i| (shared_audience, i)));
         }
         if let Some((_, items)) = machine {
-            record.items.extend(items.into_iter().map(|i| (Audience::Machine, i)));
+            record
+                .items
+                .extend(items.into_iter().map(|i| (Audience::Machine, i)));
         }
         Ok((record, stores))
     }
@@ -459,9 +521,16 @@ impl Record {
             }
             Level::Project => {
                 let of = |a: Audience| -> Vec<&Recorded> {
-                    self.items.iter().filter(|(x, _)| *x == a).map(|(_, r)| r).collect()
+                    self.items
+                        .iter()
+                        .filter(|(x, _)| *x == a)
+                        .map(|(_, r)| r)
+                        .collect()
                 };
-                (render_store(self.meta.as_ref(), &of(Audience::Shared)), render_store(None, &of(Audience::Machine)))
+                (
+                    render_store(self.meta.as_ref(), &of(Audience::Shared)),
+                    render_store(None, &of(Audience::Machine)),
+                )
             }
         }
     }
@@ -522,14 +591,34 @@ fn render_store(meta: Option<&Meta>, items: &[&Recorded]) -> Option<String> {
         out.push('\n');
         match r {
             Recorded::File { path, hash } => {
-                let _ = writeln!(out, "[[files]]\npath = {}\nhash = {}", q(&path.recorded()), q(hash));
+                let _ = writeln!(
+                    out,
+                    "[[files]]\npath = {}\nhash = {}",
+                    q(&path.recorded()),
+                    q(hash)
+                );
             }
-            Recorded::Entry { file, key, value, file_created } => {
-                let _ = writeln!(out, "[[entries]]\nfile = {}\npath = {}", q(&file.recorded()), key_list(key));
+            Recorded::Entry {
+                file,
+                key,
+                value,
+                file_created,
+            } => {
+                let _ = writeln!(
+                    out,
+                    "[[entries]]\nfile = {}\npath = {}",
+                    q(&file.recorded()),
+                    key_list(key)
+                );
                 value_line(&mut out, value);
                 let _ = writeln!(out, "file_created = {file_created}");
             }
-            Recorded::Block { file, manager, created, hash } => {
+            Recorded::Block {
+                file,
+                manager,
+                created,
+                hash,
+            } => {
                 let _ = writeln!(
                     out,
                     "[[blocks]]\nfile = {}\nmanager = {}\ncreated = {created}\nhash = {}",
@@ -538,7 +627,13 @@ fn render_store(meta: Option<&Meta>, items: &[&Recorded]) -> Option<String> {
                     q(hash)
                 );
             }
-            Recorded::Include { file, tool, key, value, created } => {
+            Recorded::Include {
+                file,
+                tool,
+                key,
+                value,
+                created,
+            } => {
                 let _ = writeln!(
                     out,
                     "[[includes]]\nfile = {}\ntool = {}\npath = {}",

@@ -133,7 +133,11 @@ pub struct DiagnosticsSpec {
 }
 
 fn compile(tool: &ToolId, p: &str) -> Result<Regex, SpecError> {
-    Regex::new(p).map_err(|e| SpecError { tool: tool.clone(), section: "diagnostics", why: e.to_string() })
+    Regex::new(p).map_err(|e| SpecError {
+        tool: tool.clone(),
+        section: "diagnostics",
+        why: e.to_string(),
+    })
 }
 
 impl DiagnosticsSpec {
@@ -149,7 +153,12 @@ impl DiagnosticsSpec {
                 (None, _, _, Some(true)) => LineKind::Test,
                 _ => LineKind::Finding,
             };
-            lines.push(DiagLine { pattern: compile(tool, &l.pattern)?, message: l.message, kind, header });
+            lines.push(DiagLine {
+                pattern: compile(tool, &l.pattern)?,
+                message: l.message,
+                kind,
+                header,
+            });
         }
         let mut messages = Vec::new();
         for m in w.messages.unwrap_or_default() {
@@ -159,7 +168,12 @@ impl DiagnosticsSpec {
                 info: m.info.map(|i| compile(tool, &i)).transpose()?,
             });
         }
-        let summary = w.summary.unwrap_or_default().iter().map(|p| compile(tool, p)).collect::<Result<_, _>>()?;
+        let summary = w
+            .summary
+            .unwrap_or_default()
+            .iter()
+            .map(|p| compile(tool, p))
+            .collect::<Result<_, _>>()?;
         let unresolved = match w.unresolved {
             Some(u) => Some(Unresolved {
                 pattern: compile(tool, &u.pattern)?,
@@ -169,20 +183,35 @@ impl DiagnosticsSpec {
             None => None,
         };
         let fixes = match w.fixes {
-            Some(f) => Some(Fixes { start: compile(tool, &f.start)?, file: compile(tool, &f.file)?, code: compile(tool, &f.code)? }),
+            Some(f) => Some(Fixes {
+                start: compile(tool, &f.start)?,
+                file: compile(tool, &f.file)?,
+                code: compile(tool, &f.code)?,
+            }),
             None => None,
         };
-        Ok(DiagnosticsSpec { lines, messages, summary, excerpt: w.excerpt, unresolved, fixes })
+        Ok(DiagnosticsSpec {
+            lines,
+            messages,
+            summary,
+            excerpt: w.excerpt,
+            unresolved,
+            fixes,
+        })
     }
 
     /// Whether `line` is a summary line of this tool (06.78).
     pub fn is_summary(&self, line: &str) -> bool {
-        self.summary.iter().any(|r| r.is_match(line).unwrap_or(false))
+        self.summary
+            .iter()
+            .any(|r| r.is_match(line).unwrap_or(false))
     }
 
     /// The files a fix run changed and the codes it fixed in each (06.81).
     pub fn fixed(&self, output: &str) -> Vec<(String, Vec<String>)> {
-        let Some(f) = &self.fixes else { return Vec::new() };
+        let Some(f) = &self.fixes else {
+            return Vec::new();
+        };
         let mut out: Vec<(String, Vec<String>)> = Vec::new();
         let mut started = false;
         for line in output.lines() {
@@ -209,7 +238,10 @@ impl DiagnosticsSpec {
         let u = self.unresolved.as_ref()?;
         let c = u.pattern.captures(line).ok()??;
         let module = c.name("module")?.as_str().to_owned();
-        if u.relative.as_ref().is_some_and(|r| r.is_match(&module).unwrap_or(false)) {
+        if u.relative
+            .as_ref()
+            .is_some_and(|r| r.is_match(&module).unwrap_or(false))
+        {
             return None;
         }
         Some((module, u.ecosystem.as_str()))
@@ -232,7 +264,9 @@ fn hit_of(c: &fancy_regex::Captures<'_, str>, message: Option<&str>, raw: &str) 
     let code = c.name("code").map(|m| m.as_str().to_owned());
     let text = match message {
         Some(t) => t.to_owned(),
-        None => c.name("message").map_or_else(|| raw.trim().to_owned(), |m| m.as_str().trim().to_owned()),
+        None => c
+            .name("message")
+            .map_or_else(|| raw.trim().to_owned(), |m| m.as_str().trim().to_owned()),
     };
     Some(Hit::located(path, line, column, code, text))
 }
@@ -256,7 +290,10 @@ pub fn read_plain(forms: &[&DiagnosticsSpec], text: &str) -> Vec<Hit> {
             continue;
         }
         other = true;
-        let grouped = forms.iter().flat_map(|f| f.lines.iter()).filter_map(|l| l.header.as_ref().map(|h| (h, l)));
+        let grouped = forms
+            .iter()
+            .flat_map(|f| f.lines.iter())
+            .filter_map(|l| l.header.as_ref().map(|h| (h, l)));
         let mut header_line = false;
         let mut in_group = None;
         for (h, l) in grouped {
@@ -273,7 +310,9 @@ pub fn read_plain(forms: &[&DiagnosticsSpec], text: &str) -> Vec<Hit> {
                 let code = c.name("code").map(|m| m.as_str().to_owned());
                 let text = match &l.message {
                     Some(t) => t.clone(),
-                    None => c.name("message").map_or_else(|| raw.trim().to_owned(), |m| m.as_str().trim().to_owned()),
+                    None => c
+                        .name("message")
+                        .map_or_else(|| raw.trim().to_owned(), |m| m.as_str().trim().to_owned()),
                 };
                 in_group = Some(Hit::located(path.clone(), line, column, code, text));
                 break;
@@ -286,12 +325,16 @@ pub fn read_plain(forms: &[&DiagnosticsSpec], text: &str) -> Vec<Hit> {
             hits.push(hit);
             continue;
         }
-        let own = forms.iter().flat_map(|f| f.lines.iter()).filter(|l| l.header.is_none()).find_map(|l| {
-            let c = l.pattern.captures(raw).ok()??;
-            matches!(l.kind, LineKind::Finding | LineKind::Error | LineKind::Test)
-                .then(|| hit_of(&c, l.message.as_deref(), raw))
-                .flatten()
-        });
+        let own = forms
+            .iter()
+            .flat_map(|f| f.lines.iter())
+            .filter(|l| l.header.is_none())
+            .find_map(|l| {
+                let c = l.pattern.captures(raw).ok()??;
+                matches!(l.kind, LineKind::Finding | LineKind::Error | LineKind::Test)
+                    .then(|| hit_of(&c, l.message.as_deref(), raw))
+                    .flatten()
+            });
         let hit = own.or_else(|| {
             let c = location_form()?.captures(raw).ok()??;
             hit_of(&c, None, raw)

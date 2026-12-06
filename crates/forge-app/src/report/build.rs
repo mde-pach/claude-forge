@@ -3,18 +3,19 @@
 
 use std::collections::BTreeSet;
 
+use forge_apply::record::Recorded;
 use forge_apply::setup::SetupProposal;
 use forge_apply::{Audience as ApplyAudience, ChangeSet, Edit, Ownership, Record};
-use forge_apply::record::Recorded;
 use forge_capabilities::{
-    Availability, Capabilities, CapabilityLog, OffReason, SelectorConfig, SelectorState, SelectorStore,
+    Availability, Capabilities, CapabilityLog, OffReason, SelectorConfig, SelectorState,
+    SelectorStore,
 };
 use forge_core::FORGE_VERSION;
 use forge_core::output::Note;
 use forge_core::world::env::Switch;
 use forge_model::{
-    Audience, Binding, Cause, Effect, Inactive, Inactivity, NotInEffect, PackState, PatternSource, PersonSays, Placement,
-    Plan, ProjectSays, Reason, Truth, Verdict,
+    Audience, Binding, Cause, Effect, Inactive, Inactivity, NotInEffect, PackState, PatternSource,
+    PersonSays, Placement, Plan, ProjectSays, Reason, Truth, Verdict,
 };
 use forge_packs::Origin;
 use forge_packs::ids::Decidable;
@@ -29,9 +30,9 @@ use forge_tools::{ToolSpecs, ToolTable, Unavailable};
 
 use super::unified::unified;
 use super::{
-    AuditLine, CapabilitiesSection, CapabilityLine, ChangeLine, CommitCheck, Counts, EnforcementLine, ForgeLine,
-    MissingTool, PackLine, PersonalLine, PinLine, ReplacedTool, Report, RoleLine, RolePatternLine, RuleLine, ServerLine,
-    SetupsSection, ToolsSection, WhyLine,
+    AuditLine, CapabilitiesSection, CapabilityLine, ChangeLine, CommitCheck, Counts,
+    EnforcementLine, ForgeLine, MissingTool, PackLine, PersonalLine, PinLine, ReplacedTool, Report,
+    RoleLine, RolePatternLine, RuleLine, ServerLine, SetupsSection, ToolsSection, WhyLine,
 };
 use crate::context::Context;
 use crate::pipeline::{Prepared, TableHere, enforcement_tools};
@@ -62,7 +63,11 @@ pub(crate) fn because(v: &Verdict<'_>) -> String {
             _ => None,
         })
         .collect();
-    if parts.is_empty() { "its condition".to_owned() } else { parts.join("; ") }
+    if parts.is_empty() {
+        "its condition".to_owned()
+    } else {
+        parts.join("; ")
+    }
 }
 
 /// An atom with its argument, as written in a condition (03.11): `files [never.flag]`, `env ACME_X`.
@@ -71,13 +76,22 @@ fn seen_atoms(v: &Verdict<'_>, out: &mut Vec<(*const Atom, String)>) {
     match &v.reason {
         Reason::Atom { atom, seen, .. } => out.push((std::ptr::from_ref(*atom), seen.to_string())),
         Reason::Not(child) => seen_atoms(child, out),
-        Reason::All(children) | Reason::Any(children) => children.iter().for_each(|c| seen_atoms(c, out)),
+        Reason::All(children) | Reason::Any(children) => {
+            children.iter().for_each(|c| seen_atoms(c, out))
+        }
     }
 }
 
 pub(crate) fn atom_text(atom: &Atom) -> String {
     fn list<T: std::fmt::Display>(items: impl IntoIterator<Item = T>) -> String {
-        format!("[{}]", items.into_iter().map(|i| i.to_string()).collect::<Vec<_>>().join(", "))
+        format!(
+            "[{}]",
+            items
+                .into_iter()
+                .map(|i| i.to_string())
+                .collect::<Vec<_>>()
+                .join(", ")
+        )
     }
     fn range(r: Option<&forge_core::version::VersionRange>) -> String {
         r.map(|r| format!(" {r}")).unwrap_or_default()
@@ -87,10 +101,18 @@ pub(crate) fn atom_text(atom: &Atom) -> String {
         Atom::Content { files, pattern, .. } => format!("{} /{pattern}/", list(files.patterns())),
         Atom::Key(k) => {
             let at = k.at.as_str();
-            if at.is_empty() { k.file.clone() } else { format!("{} {at}", k.file) }
+            if at.is_empty() {
+                k.file.clone()
+            } else {
+                format!("{} {at}", k.file)
+            }
         }
-        Atom::Dep { names, range: r, .. } => format!("{}{}", names.join(" | "), range(r.as_ref())),
-        Atom::Pin { manager, range: r, .. } => format!("{manager}{}", range(r.as_ref())),
+        Atom::Dep {
+            names, range: r, ..
+        } => format!("{}{}", names.join(" | "), range(r.as_ref())),
+        Atom::Pin {
+            manager, range: r, ..
+        } => format!("{manager}{}", range(r.as_ref())),
         Atom::Declares(s) => s.to_string(),
         Atom::Library(e) | Atom::Published(e) => e.to_string(),
         Atom::Fact { fact, values, .. } => format!("{fact} = {}", values.join(" | ")),
@@ -144,7 +166,10 @@ fn not_in_effect(n: &NotInEffect<'_>) -> String {
             format!("the roles {} hold no file here", r.join(", "))
         }
         NotInEffect::CodesOff(off) => {
-            let r: Vec<String> = off.iter().map(|o| format!("{} off by {} ({})", o.code, o.pack, o.reason)).collect();
+            let r: Vec<String> = off
+                .iter()
+                .map(|o| format!("{} off by {} ({})", o.code, o.pack, o.reason))
+                .collect();
             format!("every code is switched off: {}", r.join(", "))
         }
         NotInEffect::ExtensionInactive(p) => format!("the pack {p} is not active here"),
@@ -155,7 +180,8 @@ fn not_in_effect(n: &NotInEffect<'_>) -> String {
 
 fn replaced_by(p: &Placement<'_>) -> Vec<String> {
     match p {
-        Placement::Active { replaced, .. } | Placement::Inactive(Inactivity::Replaced(replaced)) => {
+        Placement::Active { replaced, .. }
+        | Placement::Inactive(Inactivity::Replaced(replaced)) => {
             replaced.iter().map(|r| r.by.to_string()).collect()
         }
         Placement::Inactive(_) => Vec::new(),
@@ -180,16 +206,23 @@ impl<'c> Sources<'_, '_, 'c> {
                     let reasons = match cause {
                         Cause::UserLevel => vec!["user level".to_owned()],
                         Cause::Added => vec!["added in forge.yaml".to_owned()],
-                        Cause::AncestorOfAdded(child) => vec![format!("{child} is added in forge.yaml")],
+                        Cause::AncestorOfAdded(child) => {
+                            vec![format!("{child} is added in forge.yaml")]
+                        }
                         Cause::Unconditional => vec!["no condition".to_owned()],
                         Cause::Condition(per_unit) => per_unit
                             .verdicts()
                             .iter()
                             .filter(|(_, v)| v.truth == Truth::True)
-                            .map(|(u, v)| format!("when holds in {}: {}", units.get(*u), because(v)))
+                            .map(|(u, v)| {
+                                format!("when holds in {}: {}", units.get(*u), because(v))
+                            })
                             .collect(),
                     };
-                    out.push(PackLine::Active { id: id.to_string(), reasons });
+                    out.push(PackLine::Active {
+                        id: id.to_string(),
+                        reasons,
+                    });
                 }
                 PackState::Inactive(why) => {
                     // 168: status lists inactive project packs and inactive children of active packs; an inactive
@@ -200,21 +233,27 @@ impl<'c> Sources<'_, '_, 'c> {
                         .catalog()
                         .pack(id)
                         .is_some_and(|p| p.provenance.file.origin() == Origin::Project);
-                    let parent_active = id.parent().is_some_and(|p| self.plan.activation().at(&p).is_some());
+                    let parent_active = id
+                        .parent()
+                        .is_some_and(|p| self.plan.activation().at(&p).is_some());
                     let why = match why {
                         Inactive::OtherLevel => continue,
                         Inactive::Removed => "removed in forge.yaml".to_owned(),
                         Inactive::UnderRemoved(p) => format!("{p} is removed in forge.yaml"),
                         Inactive::ParentInactive(p) => format!("{p} is not active"),
-                        Inactive::Condition(per_unit) => {
-                            per_unit.first().map_or_else(|| "its condition does not hold".to_owned(), because)
-                        }
+                        Inactive::Condition(per_unit) => per_unit
+                            .first()
+                            .map_or_else(|| "its condition does not hold".to_owned(), because),
                     };
                     let explain_only = !project && !parent_active && id.parent().is_none();
                     if !project && !parent_active && !explain_only {
                         continue;
                     }
-                    out.push(PackLine::Inactive { id: id.to_string(), why, explain_only });
+                    out.push(PackLine::Inactive {
+                        id: id.to_string(),
+                        why,
+                        explain_only,
+                    });
                 }
             }
         }
@@ -238,11 +277,16 @@ impl<'c> Sources<'_, '_, 'c> {
                 let mut enforced = false;
                 for ru in &r.units {
                     let dir = facts.units().get(ru.unit).dir();
-                    let Some(here) = ru.enforcements.get(i) else { continue };
+                    let Some(here) = ru.enforcements.get(i) else {
+                        continue;
+                    };
                     match &here.effect {
                         Effect::NotInEffect(n) => why = Some(not_in_effect(n)),
                         Effect::InEffect | Effect::SomeCodes { .. } => {
-                            let missing = enforcement_tools(e).into_iter().find_map(|t| match self.table.get(t, dir) {
+                            let missing = enforcement_tools(e).into_iter().find_map(|t| match self
+                                .table
+                                .get(t, dir)
+                            {
                                 Some(Err(u)) => Some(u.to_string()),
                                 _ => None,
                             });
@@ -262,14 +306,27 @@ impl<'c> Sources<'_, '_, 'c> {
                     )
                 {
                     enforced = false;
-                    why = self.specs.get(&t.tool).and_then(|s| s.audit.as_ref()).map(|a| a.unsatisfied.clone());
+                    why = self
+                        .specs
+                        .get(&t.tool)
+                        .and_then(|s| s.audit.as_ref())
+                        .map(|a| a.unsatisfied.clone());
                 }
-                let why = if enforced { None } else { Some(why.unwrap_or_else(|| "not active here".to_owned())) };
+                let why = if enforced {
+                    None
+                } else {
+                    Some(why.unwrap_or_else(|| "not active here".to_owned()))
+                };
                 let audit = match e {
                     Enforcement::Tool(t) => Some(self.audit(&r.rule.id, &t.tool).0.to_owned()),
                     _ => None,
                 };
-                enforcements.push(EnforcementLine { kind: kind_of(e), enforced: why.is_none(), why, audit });
+                enforcements.push(EnforcementLine {
+                    kind: kind_of(e),
+                    enforced: why.is_none(),
+                    why,
+                    audit,
+                });
             }
             if active {
                 counts.active += 1;
@@ -285,7 +342,11 @@ impl<'c> Sources<'_, '_, 'c> {
                 kind: "rule",
                 origin: origin(&r.rule.provenance),
                 decision: decision(&r.binding, self.level()),
-                units: r.units.iter().map(|u| facts.units().get(u.unit).dir().to_owned()).collect(),
+                units: r
+                    .units
+                    .iter()
+                    .map(|u| facts.units().get(u.unit).dir().to_owned())
+                    .collect(),
                 enforcements,
                 replaces: r.rule.replaces.iter().map(ToString::to_string).collect(),
                 replaced_by: replaced,
@@ -316,13 +377,21 @@ impl<'c> Sources<'_, '_, 'c> {
     /// A rule's condition left to the run (03.13): its deferred atoms. A run atom reads nothing at plan time (03.5),
     /// so the line is the same on every machine; a machine fact's value is the facts section's (03.34).
     fn deferred(&self, r: &forge_model::PlannedRule<'c>) -> Option<String> {
-        let ru = r.units.iter().find(|u| matches!(u.gate, forge_model::Gate::Deferred(_)))?;
-        let forge_model::Gate::Deferred(v) = &ru.gate else { return None };
+        let ru = r
+            .units
+            .iter()
+            .find(|u| matches!(u.gate, forge_model::Gate::Deferred(_)))?;
+        let forge_model::Gate::Deferred(v) = &ru.gate else {
+            return None;
+        };
         // A machine fact is judged on this machine, as `not_applicable` does, and shows what it saw there.
         let at_run = self.loaded.root.as_ref().map(|root| {
             let machine = machine(self.ctx.world, root);
             let mut seen: Vec<(*const Atom, String)> = Vec::new();
-            seen_atoms(&self.plan.judge_at_run(&machine).eval(&r.rule.when, ru.unit), &mut seen);
+            seen_atoms(
+                &self.plan.judge_at_run(&machine).eval(&r.rule.when, ru.unit),
+                &mut seen,
+            );
             seen
         });
         let atoms: Vec<String> = v
@@ -331,7 +400,13 @@ impl<'c> Sources<'_, '_, 'c> {
             .filter_map(|d| match &d.reason {
                 Reason::Atom { atom, .. } => {
                     let seen = matches!(atom, Atom::Fact { .. })
-                        .then(|| at_run.iter().flatten().find(|(a, _)| std::ptr::eq(*a, *atom)).map(|(_, s)| s))
+                        .then(|| {
+                            at_run
+                                .iter()
+                                .flatten()
+                                .find(|(a, _)| std::ptr::eq(*a, *atom))
+                                .map(|(_, s)| s)
+                        })
                         .flatten();
                     Some(match seen {
                         Some(s) => format!("{}: {s}", atom_text(atom)),
@@ -345,7 +420,11 @@ impl<'c> Sources<'_, '_, 'c> {
     }
 
     /// A rule's tool enforcement's audit status (06.111), as the audits ran.
-    fn audit(&self, rule: &forge_core::ids::RuleId, tool: &forge_core::ids::ToolId) -> (&'static str, Option<String>) {
+    fn audit(
+        &self,
+        rule: &forge_core::ids::RuleId,
+        tool: &forge_core::ids::ToolId,
+    ) -> (&'static str, Option<String>) {
         match self.audits.get(&(rule.clone(), tool.clone())) {
             Some(forge_tools::audit::AuditStatus::Satisfied) => ("satisfied", None),
             Some(
@@ -353,7 +432,10 @@ impl<'c> Sources<'_, '_, 'c> {
                 | forge_tools::audit::AuditStatus::Skipped(why)
                 | forge_tools::audit::AuditStatus::Unavailable(why)),
             ) => (s.word(), Some(why.clone())),
-            None => ("skipped", Some("audits run at project level only".to_owned())),
+            None => (
+                "skipped",
+                Some("audits run at project level only".to_owned()),
+            ),
         }
     }
 
@@ -362,10 +444,17 @@ impl<'c> Sources<'_, '_, 'c> {
         for r in self.plan.rules().filter(|r| r.placement.at().is_some()) {
             for e in &r.rule.enforce {
                 if let Enforcement::Tool(t) = e
-                    && self.audits.contains_key(&(r.rule.id.clone(), t.tool.clone()))
+                    && self
+                        .audits
+                        .contains_key(&(r.rule.id.clone(), t.tool.clone()))
                 {
                     let (status, why) = self.audit(&r.rule.id, &t.tool);
-                    out.push(AuditLine { rule: r.rule.id.to_string(), tool: t.tool.to_string(), status, why });
+                    out.push(AuditLine {
+                        rule: r.rule.id.to_string(),
+                        tool: t.tool.to_string(),
+                        status,
+                        why,
+                    });
                 }
             }
         }
@@ -403,7 +492,9 @@ impl<'c> Sources<'_, '_, 'c> {
     }
 
     fn not_applicable(&self) -> Vec<WhyLine> {
-        let Some(root) = &self.loaded.root else { return Vec::new() };
+        let Some(root) = &self.loaded.root else {
+            return Vec::new();
+        };
         let machine = machine(self.ctx.world, root);
         let judge = self.plan.judge_at_run(&machine);
         let mut out = Vec::new();
@@ -421,11 +512,16 @@ impl<'c> Sources<'_, '_, 'c> {
         for (id, placement) in project_rules.chain(project_policies) {
             match placement {
                 Placement::Inactive(Inactivity::PackInactive(pack)) => {
-                    out.push(WhyLine { id, why: format!("pack {pack} is not active") });
+                    out.push(WhyLine {
+                        id,
+                        why: format!("pack {pack} is not active"),
+                    });
                 }
                 // 03.11: its condition's failing branch, in one line.
                 Placement::Inactive(Inactivity::Condition(per_unit)) => {
-                    let why = per_unit.first().map_or_else(|| "its condition does not hold".to_owned(), because);
+                    let why = per_unit
+                        .first()
+                        .map_or_else(|| "its condition does not hold".to_owned(), because);
                     out.push(WhyLine { id, why });
                 }
                 Placement::Inactive(Inactivity::Replaced(_)) | Placement::Active { .. } => {}
@@ -436,7 +532,10 @@ impl<'c> Sources<'_, '_, 'c> {
                 if let forge_model::Gate::Deferred(_) = ru.gate {
                     let v = judge.eval(&r.rule.when, ru.unit);
                     if !v.holds() {
-                        out.push(WhyLine { id: r.rule.id.to_string(), why: because(&v) });
+                        out.push(WhyLine {
+                            id: r.rule.id.to_string(),
+                            why: because(&v),
+                        });
                         break;
                     }
                 }
@@ -446,7 +545,13 @@ impl<'c> Sources<'_, '_, 'c> {
     }
 
     fn capabilities(&self) -> Option<CapabilitiesSection> {
-        let caps = Capabilities::gather(self.plan, &TableHere { table: self.table, plan: self.plan });
+        let caps = Capabilities::gather(
+            self.plan,
+            &TableHere {
+                table: self.table,
+                plan: self.plan,
+            },
+        );
         if caps.active().is_empty() {
             return None;
         }
@@ -463,7 +568,9 @@ impl<'c> Sources<'_, '_, 'c> {
                 },
             }
         };
-        let counts = CapabilityLog::new(&world.home, &self.loaded.repo).counts().unwrap_or_default();
+        let counts = CapabilityLog::new(&world.home, &self.loaded.repo)
+            .counts()
+            .unwrap_or_default();
         let active = caps
             .active()
             .iter()
@@ -477,9 +584,11 @@ impl<'c> Sources<'_, '_, 'c> {
                     },
                     available: match &a.availability {
                         Availability::Available => "available".to_owned(),
-                        Availability::Unavailable(m) => {
-                            m.iter().map(ToString::to_string).collect::<Vec<_>>().join("; ")
-                        }
+                        Availability::Unavailable(m) => m
+                            .iter()
+                            .map(ToString::to_string)
+                            .collect::<Vec<_>>()
+                            .join("; "),
                     },
                     selected: c.selected,
                     decided: c.decided,
@@ -495,29 +604,52 @@ impl<'c> Sources<'_, '_, 'c> {
                 let why = match (&c.placement, &c.binding.project) {
                     (_, ProjectSays::Off { reason, .. }) => format!("off: {reason}"),
                     (Placement::Active { .. }, _) => "personal, not taken".to_owned(),
-                    (Placement::Inactive(Inactivity::Condition(per_unit)), _) => {
-                        per_unit.first().map_or_else(|| "its condition does not hold".to_owned(), because)
-                    }
+                    (Placement::Inactive(Inactivity::Condition(per_unit)), _) => per_unit
+                        .first()
+                        .map_or_else(|| "its condition does not hold".to_owned(), because),
                     (Placement::Inactive(Inactivity::Replaced(r)), _) => {
-                        format!("replaced by {}", r.iter().map(|x| x.by.to_string()).collect::<Vec<_>>().join(", "))
+                        format!(
+                            "replaced by {}",
+                            r.iter()
+                                .map(|x| x.by.to_string())
+                                .collect::<Vec<_>>()
+                                .join(", ")
+                        )
                     }
                     (Placement::Inactive(Inactivity::PackInactive(_)), _) => return None,
                 };
-                Some(WhyLine { id: c.capability.id.to_string(), why })
+                Some(WhyLine {
+                    id: c.capability.id.to_string(),
+                    why,
+                })
             })
             .collect();
-        Some(CapabilitiesSection { selector, active, inactive })
+        Some(CapabilitiesSection {
+            selector,
+            active,
+            inactive,
+        })
     }
 
     fn setups(&self) -> SetupsSection {
-        let mut open: Vec<WhyLine> =
-            self.setups.iter().map(|p| WhyLine { id: p.setup.to_string(), why: p.question() }).collect();
+        let mut open: Vec<WhyLine> = self
+            .setups
+            .iter()
+            .map(|p| WhyLine {
+                id: p.setup.to_string(),
+                why: p.question(),
+            })
+            .collect();
         // 05.73: an include the change set proposes is an open setup too.
         for c in self.prepared.changes.changes() {
-            if let forge_apply::Consent::Proposal(forge_apply::Proposal::Include(setup)) = &c.consent
+            if let forge_apply::Consent::Proposal(forge_apply::Proposal::Include(setup)) =
+                &c.consent
                 && !open.iter().any(|o| o.id == setup.to_string())
             {
-                open.push(WhyLine { id: setup.to_string(), why: format!("add forge's include to {}", c.path) });
+                open.push(WhyLine {
+                    id: setup.to_string(),
+                    why: format!("add forge's include to {}", c.path),
+                });
             }
         }
         let notes = self
@@ -558,7 +690,11 @@ impl<'c> Sources<'_, '_, 'c> {
             .filter(|r| used.contains(r.name().as_str()))
             .map(|r| RoleLine {
                 role: r.name().to_string(),
-                empty: !facts.files().paths().iter().any(|f| r.matches(facts.files(), facts.units(), f)),
+                empty: !facts
+                    .files()
+                    .paths()
+                    .iter()
+                    .any(|f| r.matches(facts.files(), facts.units(), f)),
                 notes: r.notes().to_vec(),
                 patterns: r
                     .patterns()
@@ -586,16 +722,31 @@ impl<'c> Sources<'_, '_, 'c> {
             .iter()
             .filter_map(|(tool, unit, r)| match r {
                 Err(Unavailable::NoTool { .. }) | Ok(_) => None,
-                Err(u) => Some(MissingTool { tool: tool.to_string(), unit: unit.to_owned(), why: u.to_string() }),
+                Err(u) => Some(MissingTool {
+                    tool: tool.to_string(),
+                    unit: unit.to_owned(),
+                    why: u.to_string(),
+                }),
             })
             .collect();
-        let locked = self.prepared.changes.record_before().meta.as_ref().map(|m| m.tools.clone()).unwrap_or_default();
+        let locked = self
+            .prepared
+            .changes
+            .record_before()
+            .meta
+            .as_ref()
+            .map(|m| m.tools.clone())
+            .unwrap_or_default();
         let mut pins = Vec::new();
         for spec in self.specs.iter() {
             let forge = spec.pin.as_ref().map(|p| p.version.to_string());
             let lock = locked.get(spec.id().as_str()).cloned();
             if lock.is_some() && lock != forge {
-                pins.push(PinLine { tool: spec.id().to_string(), locked: lock, forge });
+                pins.push(PinLine {
+                    tool: spec.id().to_string(),
+                    locked: lock,
+                    forge,
+                });
             }
         }
         let replaced_tools = self
@@ -604,11 +755,19 @@ impl<'c> Sources<'_, '_, 'c> {
             .catalog()
             .tools()
             .filter(|t| t.provenance.overrides.is_some())
-            .map(|t| ReplacedTool { tool: t.id.to_string(), file: t.provenance.file.shown().to_owned() })
+            .map(|t| ReplacedTool {
+                tool: t.id.to_string(),
+                file: t.provenance.file.shown().to_owned(),
+            })
             .collect();
         let mut versions = self.table.version_lines(self.specs);
         versions.extend(self.unenforced_by_version());
-        ToolsSection { missing, versions, pins, replaced_tools }
+        ToolsSection {
+            missing,
+            versions,
+            pins,
+            replaced_tools,
+        }
     }
 
     /// 06.42: each installed release that no tool file covers, or that cannot do an operation an active rule
@@ -616,45 +775,79 @@ impl<'c> Sources<'_, '_, 'c> {
     fn unenforced_by_version(&self) -> Vec<String> {
         use forge_tools::ops::{OpCall, Refusal, bind_resolved};
         let facts = self.plan.facts();
-        let mut by_line: std::collections::BTreeMap<String, BTreeSet<String>> = std::collections::BTreeMap::new();
+        let mut by_line: std::collections::BTreeMap<String, BTreeSet<String>> =
+            std::collections::BTreeMap::new();
         for r in self.plan.rules().filter(|r| r.placement.at().is_some()) {
             for e in &r.rule.enforce {
                 let Enforcement::Run(run) = e else { continue };
-                let actions = [Some(&run.whole), run.files.as_ref(), run.format_stdin.as_ref()];
+                let actions = [
+                    Some(&run.whole),
+                    run.files.as_ref(),
+                    run.format_stdin.as_ref(),
+                ];
                 for a in actions.into_iter().flatten() {
-                    let forge_packs::model::items::Action::Tool { tool, op, args } = a else { continue };
+                    let forge_packs::model::items::Action::Tool { tool, op, args } = a else {
+                        continue;
+                    };
                     for ru in &r.units {
                         let dir = facts.units().get(ru.unit).dir();
                         let head = match self.table.get(tool, dir) {
                             Some(Ok(resolved)) => {
-                                let call = OpCall { tool: tool.clone(), op: op.clone(), args: args.clone() };
+                                let call = OpCall {
+                                    tool: tool.clone(),
+                                    op: op.clone(),
+                                    args: args.clone(),
+                                };
                                 match bind_resolved(self.specs, resolved.clone(), &call) {
-                                    Err(Refusal::NotCovered { tool, version, oldest }) => covered_line(&tool, &version, oldest.as_ref()),
-                                    Err(Refusal::Cannot { tool, version, op, need }) => {
-                                        let need = need.map(|n| format!(" (it needs {tool} {n} or later)")).unwrap_or_default();
+                                    Err(Refusal::NotCovered {
+                                        tool,
+                                        version,
+                                        oldest,
+                                    }) => covered_line(&tool, &version, oldest.as_ref()),
+                                    Err(Refusal::Cannot {
+                                        tool,
+                                        version,
+                                        op,
+                                        need,
+                                    }) => {
+                                        let need = need
+                                            .map(|n| format!(" (it needs {tool} {n} or later)"))
+                                            .unwrap_or_default();
                                         format!("{tool} {version} cannot {op}{need}")
                                     }
                                     _ => continue,
                                 }
                             }
-                            Some(Err(Unavailable::NotCovered { tool, version, oldest })) => {
-                                covered_line(tool, version, oldest.as_ref())
-                            }
+                            Some(Err(Unavailable::NotCovered {
+                                tool,
+                                version,
+                                oldest,
+                            })) => covered_line(tool, version, oldest.as_ref()),
                             _ => continue,
                         };
-                        by_line.entry(head).or_default().insert(r.rule.id.to_string());
+                        by_line
+                            .entry(head)
+                            .or_default()
+                            .insert(r.rule.id.to_string());
                     }
                 }
             }
         }
         by_line
             .into_iter()
-            .map(|(head, rules)| format!("{head}: {} not enforced", rules.into_iter().collect::<Vec<_>>().join(", ")))
+            .map(|(head, rules)| {
+                format!(
+                    "{head}: {} not enforced",
+                    rules.into_iter().collect::<Vec<_>>().join(", ")
+                )
+            })
             .collect()
     }
 
     fn servers(&self) -> Vec<ServerLine> {
-        let Some(root) = &self.loaded.root else { return Vec::new() };
+        let Some(root) = &self.loaded.root else {
+            return Vec::new();
+        };
         let world = self.ctx.world;
         let facts = self.plan.facts();
         let starter = Starter {
@@ -668,35 +861,57 @@ impl<'c> Sources<'_, '_, 'c> {
         let mut names: Vec<(ServerName, String)> = Vec::new();
         let mut seen = BTreeSet::new();
         for lang in facts.catalog().ecosystems().languages.values() {
-            let Some((tool, _)) = &lang.types else { continue };
+            let Some((tool, _)) = &lang.types else {
+                continue;
+            };
             if self.specs.get(tool).is_none() {
                 continue;
             }
-            let Some(at) = self.plan.activation().at(&lang.pack) else { continue };
+            let Some(at) = self.plan.activation().at(&lang.pack) else {
+                continue;
+            };
             for unit in at.units(facts.units()) {
                 let dir = facts.units().get(unit).dir().to_owned();
                 if seen.insert(dir.clone()) {
-                    names.push((ServerName::Types { unit: dir.clone() }, forge_services::types::client::label(&dir)));
+                    names.push((
+                        ServerName::Types { unit: dir.clone() },
+                        forge_services::types::client::label(&dir),
+                    ));
                 }
             }
         }
         // The LSP hubs and MCP servers of the tools the plan resolves (06.119, R134).
-        let used: BTreeSet<&forge_core::ids::ToolId> = self.table.iter().map(|(t, _, _)| t).collect();
+        let used: BTreeSet<&forge_core::ids::ToolId> =
+            self.table.iter().map(|(t, _, _)| t).collect();
         let mut lsp = BTreeSet::new();
         let mut mcp = BTreeSet::new();
         for tool in facts.catalog().tools().filter(|t| used.contains(&t.id)) {
-            let Some(serve) = tool.serve.as_ref().map(|s| s.value()) else { continue };
-            let langs = serve.pointer("/lsp/languages").and_then(serde_json::Value::as_array);
-            for l in langs.into_iter().flatten().filter_map(serde_json::Value::as_str) {
+            let Some(serve) = tool.serve.as_ref().map(|s| s.value()) else {
+                continue;
+            };
+            let langs = serve
+                .pointer("/lsp/languages")
+                .and_then(serde_json::Value::as_array);
+            for l in langs
+                .into_iter()
+                .flatten()
+                .filter_map(serde_json::Value::as_str)
+            {
                 lsp.insert(l.to_owned());
             }
-            if let Some(server) = serve.pointer("/mcp/server").and_then(serde_json::Value::as_str) {
+            if let Some(server) = serve
+                .pointer("/mcp/server")
+                .and_then(serde_json::Value::as_str)
+            {
                 mcp.insert(server.to_owned());
             }
         }
         for l in lsp {
             if let Ok(language) = forge_core::ids::PathComponent::parse(&l) {
-                names.push((ServerName::Lsp { language }, format!("the {l} language server")));
+                names.push((
+                    ServerName::Lsp { language },
+                    format!("the {l} language server"),
+                ));
             }
         }
         for m in mcp {
@@ -706,7 +921,9 @@ impl<'c> Sources<'_, '_, 'c> {
         }
         let mut out = Vec::new();
         for (name, label) in names {
-            let Ok(place) = Place::of(&world.home, root, &name, &world.env.tmpdir()) else { continue };
+            let Ok(place) = Place::of(&world.home, root, &name, &world.env.tmpdir()) else {
+                continue;
+            };
             let status = starter.status(&place, &label);
             let state = status.state;
             let why = match &state {
@@ -714,8 +931,15 @@ impl<'c> Sources<'_, '_, 'c> {
                 | forge_services::lifecycle::State::GaveUp { why } => Some(why.clone()),
                 _ => None,
             };
-            out.push(ServerLine { name: name.to_string(), state: state.name(), why,
-                notes: status.notes.into_iter().map(|t| Note::new(forge_core::output::NoteKind::Machine, t)).collect(),
+            out.push(ServerLine {
+                name: name.to_string(),
+                state: state.name(),
+                why,
+                notes: status
+                    .notes
+                    .into_iter()
+                    .map(|t| Note::new(forge_core::output::NoteKind::Machine, t))
+                    .collect(),
             });
         }
         out
@@ -727,16 +951,24 @@ impl<'c> Sources<'_, '_, 'c> {
         let installed = record.items.iter().find_map(|(_, r)| match r {
             Recorded::Block { file, manager, .. } => Some(format!("installed ({manager}: {file})")),
             Recorded::File { path, .. }
-                if desired.files.iter().any(|f| &f.path == path && f.mode == forge_apply::artifact::FileMode::Executable) =>
+                if desired.files.iter().any(|f| {
+                    &f.path == path && f.mode == forge_apply::artifact::FileMode::Executable
+                }) =>
             {
                 Some(format!("installed ({path})"))
             }
             _ => None,
         });
         let proposed = !desired.blocks.is_empty()
-            || desired.files.iter().any(|f| f.mode == forge_apply::artifact::FileMode::Executable);
+            || desired
+                .files
+                .iter()
+                .any(|f| f.mode == forge_apply::artifact::FileMode::Executable);
         match installed {
-            Some(state) => CommitCheck { installed: true, state },
+            Some(state) => CommitCheck {
+                installed: true,
+                state,
+            },
             None if proposed => CommitCheck {
                 installed: false,
                 state: "not installed (forge apply --pre-commit installs it)".to_owned(),
@@ -749,16 +981,35 @@ impl<'c> Sources<'_, '_, 'c> {
     }
 
     fn ci(&self) -> Vec<String> {
-        let Some(root) = &self.loaded.root else { return Vec::new() };
-        let branch = self.ctx.world.git.repo(root).default_branch().ok().flatten().unwrap_or_else(|| "main".to_owned());
+        let Some(root) = &self.loaded.root else {
+            return Vec::new();
+        };
+        let branch = self
+            .ctx
+            .world
+            .git
+            .repo(root)
+            .default_branch()
+            .ok()
+            .flatten()
+            .unwrap_or_else(|| "main".to_owned());
         let branch = branch.strip_prefix("origin/").unwrap_or(&branch).to_owned();
-        vec![format!("claude-forge check --since origin/{branch}"), "claude-forge check --all".to_owned()]
+        vec![
+            format!("claude-forge check --since origin/{branch}"),
+            "claude-forge check --all".to_owned(),
+        ]
     }
 }
 
-fn covered_line(tool: &forge_core::ids::ToolId, version: &impl std::fmt::Display, oldest: Option<&impl std::fmt::Display>) -> String {
+fn covered_line(
+    tool: &forge_core::ids::ToolId,
+    version: &impl std::fmt::Display,
+    oldest: Option<&impl std::fmt::Display>,
+) -> String {
     match oldest {
-        Some(o) => format!("{tool} {version}: no Forge tool file covers it (Forge drives {tool} {o} and later)"),
+        Some(o) => format!(
+            "{tool} {version}: no Forge tool file covers it (Forge drives {tool} {o} and later)"
+        ),
         None => format!("{tool} {version}: no Forge tool file covers it"),
     }
 }
@@ -825,19 +1076,36 @@ pub(crate) fn build(s: Sources<'_, '_, '_>) -> Report {
             match (&b.project, &b.person) {
                 (ProjectSays::Undecided, _) => undecided.push(id.to_string()),
                 (ProjectSays::Personal(_), p) => {
-                    personal.push(PersonalLine { id: id.to_string(), taken: matches!(p, PersonSays::Takes(_)) });
+                    personal.push(PersonalLine {
+                        id: id.to_string(),
+                        taken: matches!(p, PersonSays::Takes(_)),
+                    });
                 }
-                (ProjectSays::Off { reason, .. }, _) => off.push(WhyLine { id: id.to_string(), why: reason.clone() }),
+                (ProjectSays::Off { reason, .. }, _) => off.push(WhyLine {
+                    id: id.to_string(),
+                    why: reason.clone(),
+                }),
                 (ProjectSays::Project(_), _) => {}
             }
         }
     }
     let record: &Record = s.prepared.changes.record_before();
     let mut notes = s.notes.clone();
-    notes.extend(s.prepared.built.warnings.iter().map(|w| Note::new(forge_core::output::NoteKind::Config, w.clone())));
+    notes.extend(
+        s.prepared
+            .built
+            .warnings
+            .iter()
+            .map(|w| Note::new(forge_core::output::NoteKind::Config, w.clone())),
+    );
     let setups = s.setups();
     // 05.90: a declined include setup's line is a `config` note too.
-    notes.extend(setups.notes.iter().map(|t| Note::new(forge_core::output::NoteKind::Config, t.clone())));
+    notes.extend(
+        setups
+            .notes
+            .iter()
+            .map(|t| Note::new(forge_core::output::NoteKind::Config, t.clone())),
+    );
     // 11.10: one note per kind, `about` and text, whichever source said it.
     let mut said = forge_core::output::Output::default();
     notes.into_iter().for_each(|n| said.note(n));
@@ -865,11 +1133,20 @@ pub(crate) fn build(s: Sources<'_, '_, '_>) -> Report {
         commit_check: if project {
             s.commit_check()
         } else {
-            CommitCheck { installed: false, state: "not at user level".to_owned() }
+            CommitCheck {
+                installed: false,
+                state: "not at user level".to_owned(),
+            }
         },
         ci: s.ci(),
         changes: change_lines(&s.prepared.changes),
-        drift: s.prepared.changes.drift().iter().map(ToString::to_string).collect(),
+        drift: s
+            .prepared
+            .changes
+            .drift()
+            .iter()
+            .map(ToString::to_string)
+            .collect(),
         notes,
     }
 }

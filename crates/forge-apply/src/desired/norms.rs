@@ -23,7 +23,9 @@ pub(crate) fn files(plan: &Plan<'_, '_>) -> Vec<(String, String)> {
     let mut seen: BTreeSet<String> = BTreeSet::new();
     let mut out: BTreeMap<String, NormsFile> = BTreeMap::new();
     for pack in plan.facts().catalog().packs() {
-        let Some(pack_at) = plan.activation().at(&pack.id) else { continue };
+        let Some(pack_at) = plan.activation().at(&pack.id) else {
+            continue;
+        };
         let pack_dirs = pack_at.dirs(units);
         let stem = format!("forge-{}", pack.id.as_str().replace('/', "-"));
         for n in plan.norms().iter().filter(|n| n.pack.id == pack.id) {
@@ -40,7 +42,13 @@ pub(crate) fn files(plan: &Plan<'_, '_>) -> Vec<(String, String)> {
                 let hash = Sha256Hex::of_bytes(lines.as_bytes()).to_string();
                 format!("{RULES_DIR}/{stem}-{}.md", &hash[..8])
             };
-            out.entry(name).or_insert_with(|| NormsFile { dirs, texts: Vec::new() }).texts.push(text);
+            out.entry(name)
+                .or_insert_with(|| NormsFile {
+                    dirs,
+                    texts: Vec::new(),
+                })
+                .texts
+                .push(text);
         }
     }
     let scoped = |f: &NormsFile| !f.dirs.iter().any(String::is_empty);

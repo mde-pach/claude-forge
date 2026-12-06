@@ -178,7 +178,11 @@ pub struct Pin {
 
 impl Pin {
     pub(crate) fn parse(tool: &ToolId, p: &Provision) -> Result<Pin, SpecError> {
-        let err = |why: String| SpecError { tool: tool.clone(), section: "provision", why };
+        let err = |why: String| SpecError {
+            tool: tool.clone(),
+            section: "provision",
+            why,
+        };
         let w: ProvisionWire = crate::spec::section(tool, "provision", &p.spec)?
             .ok_or_else(|| err("the section is empty".to_owned()))?;
         let release = ReleaseVersion::parse(&w.version).map_err(|e| err(e.to_string()))?;
@@ -190,7 +194,13 @@ impl Pin {
                 }
                 let mut assets = BTreeMap::new();
                 for (k, a) in r.assets {
-                    assets.insert(k, Asset { file: a.file, sha256: sha(&a.sha256)? });
+                    assets.insert(
+                        k,
+                        Asset {
+                            file: a.file,
+                            sha256: sha(&a.sha256)?,
+                        },
+                    );
                 }
                 PinSource::Release(Release {
                     url: r.url,
@@ -242,7 +252,11 @@ impl Pin {
                 PinSource::Release(r) => r.url.replace("{version}", self.release.as_str()),
                 PinSource::Package(p) => format!("{}:{}", p.ecosystem, p.name),
             },
-            runtime: self.installs.as_ref().and_then(|i| i.runtime.as_ref()).map(|(n, v)| format!("{n} {v}")),
+            runtime: self
+                .installs
+                .as_ref()
+                .and_then(|i| i.runtime.as_ref())
+                .map(|(n, v)| format!("{n} {v}")),
         }
     }
 }
@@ -278,7 +292,11 @@ pub(crate) fn fill(text: &str, vars: &[(&str, &str)]) -> String {
         let after = &rest[start + 1..];
         match after.find('}').map(|end| (&after[..end], end)) {
             Some((name, end)) if vars.iter().any(|(n, _)| *n == name) => {
-                let v = vars.iter().find(|(n, _)| *n == name).map(|(_, v)| *v).unwrap_or_default();
+                let v = vars
+                    .iter()
+                    .find(|(n, _)| *n == name)
+                    .map(|(_, v)| *v)
+                    .unwrap_or_default();
                 out.push_str(v);
                 rest = &after[end + 1..];
             }
@@ -337,7 +355,10 @@ pub struct ProvisionPolicy {
 
 impl Default for ProvisionPolicy {
     fn default() -> Self {
-        ProvisionPolicy { max_download: 512 * 1024 * 1024, install_timeout: Duration::from_secs(15 * 60) }
+        ProvisionPolicy {
+            max_download: 512 * 1024 * 1024,
+            install_timeout: Duration::from_secs(15 * 60),
+        }
     }
 }
 
@@ -426,7 +447,9 @@ pub enum ProvisionError {
         source: HttpError,
     },
     /// The asset's sha256 is not the pin's (06.87).
-    #[error("The downloaded {tool} {version} ({url}) does not match its pinned sha256 {want} (got {got}), so it was not installed")]
+    #[error(
+        "The downloaded {tool} {version} ({url}) does not match its pinned sha256 {want} (got {got}), so it was not installed"
+    )]
     Checksum {
         /// The tool.
         tool: ToolId,
@@ -485,7 +508,9 @@ pub enum ProvisionError {
         binary: String,
     },
     /// A repackaged binary is not the upstream one (06.90).
-    #[error("The {tool} {version} binary {by} installed does not match the upstream sha256 {want} (got {got}), so it was removed")]
+    #[error(
+        "The {tool} {version} binary {by} installed does not match the upstream sha256 {want} (got {got}), so it was removed"
+    )]
     Repackaged {
         /// The installer.
         by: ToolId,
@@ -520,13 +545,17 @@ impl ProvisionError {
     /// Its note kind (06.93).
     pub fn note_kind(&self) -> NoteKind {
         match self {
-            ProvisionError::NoPlatform { .. } | ProvisionError::Offline { .. } => NoteKind::MissingTool,
+            ProvisionError::NoPlatform { .. } | ProvisionError::Offline { .. } => {
+                NoteKind::MissingTool
+            }
             ProvisionError::Download { .. } | ProvisionError::Installer { .. } => NoteKind::Machine,
             ProvisionError::Checksum { .. }
             | ProvisionError::Extract { .. }
             | ProvisionError::NoExecutable { .. }
             | ProvisionError::Repackaged { .. } => NoteKind::Config,
-            ProvisionError::NoInstaller { .. } | ProvisionError::Cache { .. } => NoteKind::ForgeFailure,
+            ProvisionError::NoInstaller { .. } | ProvisionError::Cache { .. } => {
+                NoteKind::ForgeFailure
+            }
             ProvisionError::Remembered(f) => f.note_kind(),
         }
     }
@@ -541,7 +570,10 @@ impl ProvisionError {
     fn remembered(&self) -> Option<InstallFailure> {
         match self {
             ProvisionError::Offline { .. } | ProvisionError::Remembered(_) => None,
-            e => Some(InstallFailure { kind: e.note_kind().as_str().to_owned(), text: e.to_string() }),
+            e => Some(InstallFailure {
+                kind: e.note_kind().as_str().to_owned(),
+                text: e.to_string(),
+            }),
         }
     }
 }
@@ -551,7 +583,11 @@ impl ProvisionError {
 static INSTALLED: Mutex<Vec<(ToolId, ReleaseVersion)>> = Mutex::new(Vec::new());
 
 fn installed_here(pin: &Pin) -> bool {
-    INSTALLED.lock().unwrap_or_else(std::sync::PoisonError::into_inner).iter().any(|(t, v)| *t == pin.tool && *v == pin.release)
+    INSTALLED
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .iter()
+        .any(|(t, v)| *t == pin.tool && *v == pin.release)
 }
 
 /// What [`Provisioner::ensure_all`] did (06.99).
@@ -567,7 +603,11 @@ impl ProvisionReport {
     /// `forge: installed <tool> <version>, …`, when anything was installed.
     pub fn installed_line(&self) -> Option<String> {
         (!self.installed.is_empty()).then(|| {
-            let list: Vec<String> = self.installed.iter().map(|(t, v)| format!("{t} {v}")).collect();
+            let list: Vec<String> = self
+                .installed
+                .iter()
+                .map(|(t, v)| format!("{t} {v}"))
+                .collect();
             format!("forge: installed {}", list.join(", "))
         })
     }
@@ -608,7 +648,11 @@ pub struct ProvisionWorld<'w> {
 
 impl<'w> Provisioner<'w> {
     /// A provisioner under `net`.
-    pub fn new(world: ProvisionWorld<'w>, net: NetPolicy, policy: ProvisionPolicy) -> Provisioner<'w> {
+    pub fn new(
+        world: ProvisionWorld<'w>,
+        net: NetPolicy,
+        policy: ProvisionPolicy,
+    ) -> Provisioner<'w> {
         Provisioner {
             home: world.home,
             repo: world.repo,
@@ -631,7 +675,10 @@ impl<'w> Provisioner<'w> {
         self.home
     }
 
-    fn cache_err(pin: &Pin, what: impl Into<String>) -> impl FnOnce(io::Error) -> ProvisionError + '_ {
+    fn cache_err(
+        pin: &Pin,
+        what: impl Into<String>,
+    ) -> impl FnOnce(io::Error) -> ProvisionError + '_ {
         let what = what.into();
         move |source| ProvisionError::Cache {
             tool: pin.tool.clone(),
@@ -641,7 +688,11 @@ impl<'w> Provisioner<'w> {
         }
     }
 
-    fn installer_of(&self, pin: &Pin, p: &Package) -> Result<(&'w Pin, &'w Installs), ProvisionError> {
+    fn installer_of(
+        &self,
+        pin: &Pin,
+        p: &Package,
+    ) -> Result<(&'w Pin, &'w Installs), ProvisionError> {
         self.specs
             .installer(&p.ecosystem)
             .and_then(|s| s.pin.as_ref())
@@ -661,7 +712,9 @@ impl<'w> Provisioner<'w> {
     /// The executable of `pin` installed in `dir`.
     fn exe_in(&self, pin: &Pin, dir: &Path) -> Result<PathBuf, ProvisionError> {
         match &pin.source {
-            PinSource::Release(r) => Ok(dir.join(r.files.first().map_or(pin.tool.as_str(), String::as_str))),
+            PinSource::Release(r) => {
+                Ok(dir.join(r.files.first().map_or(pin.tool.as_str(), String::as_str)))
+            }
             PinSource::Package(p) => {
                 let (installer, i) = self.installer_of(pin, p)?;
                 if i.launch.is_some() {
@@ -686,12 +739,18 @@ impl<'w> Provisioner<'w> {
 
     /// The repository's failure memory, `<state>/<repo-id>/tools/failures.json` (06.94, chapter 12).
     fn failures_path(&self) -> PathBuf {
-        self.home.repo_state_dir(self.repo).join("tools").join("failures.json")
+        self.home
+            .repo_state_dir(self.repo)
+            .join("tools")
+            .join("failures.json")
     }
 
     /// The remembered failures, by `<tool>@<version>`; an absent or unreadable file remembers none.
     fn failures(&self) -> BTreeMap<String, InstallFailure> {
-        fs::read(self.failures_path()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
+        fs::read(self.failures_path())
+            .ok()
+            .and_then(|b| serde_json::from_slice(&b).ok())
+            .unwrap_or_default()
     }
 
     /// Remembers `failure` for `pin`, or forgets the pin's failure (`None`), under the memory's own lock.
@@ -701,7 +760,9 @@ impl<'w> Provisioner<'w> {
         if fs::create_dir_all(dir).is_err() {
             return;
         }
-        let Ok(lock) = File::create(dir.join(".failures.lock")) else { return };
+        let Ok(lock) = File::create(dir.join(".failures.lock")) else {
+            return;
+        };
         if lock.lock().is_err() {
             return;
         }
@@ -722,13 +783,21 @@ impl<'w> Provisioner<'w> {
         for layer in self.home.tool_cache_layers() {
             let dir = layer.tool_dir(&pin.tool, &pin.release);
             if let Some(exe) = self.complete(pin, &dir) {
-                return InstallState::Installed { exe, layer: layer.access() };
+                return InstallState::Installed {
+                    exe,
+                    layer: layer.access(),
+                };
             }
         }
         if let Some(f) = self.failures().remove(&failure_key(pin)) {
             return InstallState::Failed(f);
         }
-        if self.home.writable_tool_cache().tool_dir(&pin.tool, &pin.release).exists() {
+        if self
+            .home
+            .writable_tool_cache()
+            .tool_dir(&pin.tool, &pin.release)
+            .exists()
+        {
             return InstallState::Incomplete;
         }
         InstallState::Absent
@@ -738,19 +807,30 @@ impl<'w> Provisioner<'w> {
     pub fn ensure(&self, pin: &Pin) -> Result<PathBuf, ProvisionError> {
         match (self.state(pin), self.net) {
             (InstallState::Installed { exe, .. }, _) => return Ok(exe),
-            (InstallState::Failed(f), NetPolicy::CacheOnly(_)) => return Err(ProvisionError::Remembered(f)),
+            (InstallState::Failed(f), NetPolicy::CacheOnly(_)) => {
+                return Err(ProvisionError::Remembered(f));
+            }
             (_, NetPolicy::CacheOnly(why)) => {
-                return Err(ProvisionError::Offline { tool: pin.tool.clone(), version: pin.release.clone(), why });
+                return Err(ProvisionError::Offline {
+                    tool: pin.tool.clone(),
+                    version: pin.release.clone(),
+                    why,
+                });
             }
             (_, NetPolicy::Allowed) => {}
         }
         let layer = self.home.writable_tool_cache();
         let dir = layer.tool_dir(&pin.tool, &pin.release);
         let lock_path = layer.tool_lock(&pin.tool, &pin.release);
-        let parent = lock_path.parent().map(Path::to_path_buf).unwrap_or_default();
+        let parent = lock_path
+            .parent()
+            .map(Path::to_path_buf)
+            .unwrap_or_default();
         fs::create_dir_all(&parent).map_err(Self::cache_err(pin, "cannot create its directory"))?;
-        let lock = File::create(&lock_path).map_err(Self::cache_err(pin, "cannot create its lock"))?;
-        lock.lock().map_err(Self::cache_err(pin, "cannot lock its directory"))?;
+        let lock =
+            File::create(&lock_path).map_err(Self::cache_err(pin, "cannot create its lock"))?;
+        lock.lock()
+            .map_err(Self::cache_err(pin, "cannot lock its directory"))?;
         // Another process may have installed it while this one waited for the lock.
         if let Some(exe) = self.complete(pin, &dir) {
             return Ok(exe);
@@ -781,20 +861,34 @@ impl<'w> Provisioner<'w> {
         }
     }
 
-    fn install_release(&self, pin: &Pin, r: &Release, dir: &Path) -> Result<PathBuf, ProvisionError> {
+    fn install_release(
+        &self,
+        pin: &Pin,
+        r: &Release,
+        dir: &Path,
+    ) -> Result<PathBuf, ProvisionError> {
         let no_platform = || ProvisionError::NoPlatform {
             tool: pin.tool.clone(),
             version: pin.release.clone(),
             platform: self.platform,
         };
         let platform = self.platform.ok_or_else(no_platform)?;
-        let asset = platform_keys(platform).iter().find_map(|k| r.assets.get(k)).ok_or_else(no_platform)?;
+        let asset = platform_keys(platform)
+            .iter()
+            .find_map(|k| r.assets.get(k))
+            .ok_or_else(no_platform)?;
         let v = [("version", pin.release.as_str())];
         let file = fill(&asset.file, &v);
         let url = format!("{}{file}", fill(&r.url, &v));
         let download = TempPath::sibling_of(dir);
-        self.http.download_verified(&url, download.path(), self.policy.max_download, &asset.sha256).map_err(
-            |e| match e {
+        self.http
+            .download_verified(
+                &url,
+                download.path(),
+                self.policy.max_download,
+                &asset.sha256,
+            )
+            .map_err(|e| match e {
                 HttpError::Checksum { expected, actual } => ProvisionError::Checksum {
                     tool: pin.tool.clone(),
                     version: pin.release.clone(),
@@ -811,29 +905,46 @@ impl<'w> Provisioner<'w> {
                     url: url.clone(),
                     source: other,
                 },
-            },
-        )?;
+            })?;
         let stage = TempPath::sibling_of(dir);
-        fs::create_dir(stage.path()).map_err(Self::cache_err(pin, "cannot create its directory"))?;
+        fs::create_dir(stage.path())
+            .map_err(Self::cache_err(pin, "cannot create its directory"))?;
         let names: Vec<&str> = r.files.iter().map(String::as_str).collect();
-        archive::extract(download.path(), ArchiveKind::of(&file), &names, stage.path()).map_err(|source| {
-            ProvisionError::Extract { tool: pin.tool.clone(), version: pin.release.clone(), source }
+        archive::extract(
+            download.path(),
+            ArchiveKind::of(&file),
+            &names,
+            stage.path(),
+        )
+        .map_err(|source| ProvisionError::Extract {
+            tool: pin.tool.clone(),
+            version: pin.release.clone(),
+            source,
         })?;
         if dir.exists() {
-            fs::remove_dir_all(dir).map_err(Self::cache_err(pin, "cannot remove an incomplete install"))?;
+            fs::remove_dir_all(dir)
+                .map_err(Self::cache_err(pin, "cannot remove an incomplete install"))?;
         }
         fs::rename(stage.path(), dir).map_err(Self::cache_err(pin, "cannot move it into place"))?;
         stage.keep();
         self.complete(pin, dir).ok_or_else(|| {
-            Self::cache_err(pin, "it is incomplete after its install")(io::Error::other("missing executable"))
+            Self::cache_err(pin, "it is incomplete after its install")(io::Error::other(
+                "missing executable",
+            ))
         })
     }
 
-    fn install_package(&self, pin: &Pin, p: &Package, dir: &Path) -> Result<PathBuf, ProvisionError> {
+    fn install_package(
+        &self,
+        pin: &Pin,
+        p: &Package,
+        dir: &Path,
+    ) -> Result<PathBuf, ProvisionError> {
         let (installer, i) = self.installer_of(pin, p)?;
         let installer_exe = self.ensure(installer)?;
         if dir.exists() {
-            fs::remove_dir_all(dir).map_err(Self::cache_err(pin, "cannot remove an incomplete install"))?;
+            fs::remove_dir_all(dir)
+                .map_err(Self::cache_err(pin, "cannot remove an incomplete install"))?;
         }
         fs::create_dir_all(dir).map_err(Self::cache_err(pin, "cannot create its directory"))?;
         let d = dir.to_string_lossy().into_owned();
@@ -841,7 +952,8 @@ impl<'w> Provisioner<'w> {
         let tools = tools_dir.to_string_lossy().into_owned();
         let mut vars = package_vars(pin, p, i, &d, &tools);
         if let Some((file, text)) = &i.manifest {
-            fs::write(dir.join(file), fill(text, &vars)).map_err(Self::cache_err(pin, format!("cannot write {file}")))?;
+            fs::write(dir.join(file), fill(text, &vars))
+                .map_err(Self::cache_err(pin, format!("cannot write {file}")))?;
         }
         // From the tool's directory, so no project's or person's config of the installer applies (06.89).
         let mut inv = Invocation::new(&installer_exe)
@@ -863,7 +975,12 @@ impl<'w> Provisioner<'w> {
         let out = self.proc.run(&inv).map_err(|e| failed(e.to_string()))?;
         if !out.status.success() {
             let stderr = out.stderr_text();
-            let why = stderr.lines().rev().map(str::trim).find(|l| !l.is_empty()).unwrap_or("no error message");
+            let why = stderr
+                .lines()
+                .rev()
+                .map(str::trim)
+                .find(|l| !l.is_empty())
+                .unwrap_or("no error message");
             return Err(failed(why.to_owned()));
         }
         let built = dir.join(fill(&i.bin, &vars));
@@ -891,7 +1008,10 @@ impl<'w> Provisioner<'w> {
                 let bin = built.to_string_lossy().into_owned();
                 vars.push(("installer", &inst));
                 vars.push(("bin", &bin));
-                let line: Vec<String> = words.iter().map(|w| forge_core::shell::quote(&fill(w, &vars))).collect();
+                let line: Vec<String> = words
+                    .iter()
+                    .map(|w| forge_core::shell::quote(&fill(w, &vars)))
+                    .collect();
                 let exe = dir.join("bin").join(&p.binary);
                 let script = format!("#!/bin/sh\nexec {} \"$@\"\n", line.join(" "));
                 fs::create_dir_all(dir.join("bin"))
@@ -904,11 +1024,19 @@ impl<'w> Provisioner<'w> {
         if !p.sha256.is_empty() {
             let no_platform = || {
                 let _ = fs::remove_dir_all(dir);
-                ProvisionError::NoPlatform { tool: pin.tool.clone(), version: pin.release.clone(), platform: self.platform }
+                ProvisionError::NoPlatform {
+                    tool: pin.tool.clone(),
+                    version: pin.release.clone(),
+                    platform: self.platform,
+                }
             };
             let platform = self.platform.ok_or_else(no_platform)?;
-            let want = platform_keys(platform).iter().find_map(|k| p.sha256.get(k)).ok_or_else(no_platform)?;
-            let got = Sha256Hex::of_file(&built).map_err(Self::cache_err(pin, "cannot read the installed binary"))?;
+            let want = platform_keys(platform)
+                .iter()
+                .find_map(|k| p.sha256.get(k))
+                .ok_or_else(no_platform)?;
+            let got = Sha256Hex::of_file(&built)
+                .map_err(Self::cache_err(pin, "cannot read the installed binary"))?;
             if &got != want {
                 let _ = fs::remove_dir_all(dir);
                 return Err(ProvisionError::Repackaged {
@@ -932,11 +1060,15 @@ impl<'w> Provisioner<'w> {
         let mut failed_installers: BTreeSet<ToolId> = BTreeSet::new();
         let wanted: BTreeSet<&ToolId> = tools.into_iter().collect();
         for id in wanted {
-            let Some(pin) = self.specs.get(id).and_then(|s| s.pin.as_ref()) else { continue };
+            let Some(pin) = self.specs.get(id).and_then(|s| s.pin.as_ref()) else {
+                continue;
+            };
             match self.ensure(pin) {
                 Ok(_) => {
                     if installed_here(pin) {
-                        report.installed.push((pin.tool.clone(), pin.release.clone()));
+                        report
+                            .installed
+                            .push((pin.tool.clone(), pin.release.clone()));
                     }
                 }
                 Err(e) => {
@@ -963,10 +1095,19 @@ impl<'w> Provisioner<'w> {
         let root = self.home.path_root();
         let mut keep: BTreeMap<String, Vec<String>> = BTreeMap::new();
         for spec in self.specs.iter() {
-            let Some(pin) = spec.pin.as_ref().filter(|p| !p.path.is_empty()) else { continue };
-            let InstallState::Installed { exe, .. } = self.state(pin) else { continue };
+            let Some(pin) = spec.pin.as_ref().filter(|p| !p.path.is_empty()) else {
+                continue;
+            };
+            let InstallState::Installed { exe, .. } = self.state(pin) else {
+                continue;
+            };
             let dir = self.home.path_dir(&pin.tool);
-            let fail = |e: io::Error| Box::new((pin.tool.clone(), Self::cache_err(pin, "cannot link its PATH directory")(e)));
+            let fail = |e: io::Error| {
+                Box::new((
+                    pin.tool.clone(),
+                    Self::cache_err(pin, "cannot link its PATH directory")(e),
+                ))
+            };
             fs::create_dir_all(&dir).map_err(fail)?;
             for name in &pin.path {
                 let target = exe.with_file_name(name);
@@ -981,14 +1122,19 @@ impl<'w> Provisioner<'w> {
             }
             keep.insert(pin.tool.to_string(), pin.path.clone());
         }
-        let Ok(entries) = fs::read_dir(&root) else { return Ok(()) };
+        let Ok(entries) = fs::read_dir(&root) else {
+            return Ok(());
+        };
         for entry in entries.flatten() {
             let p = entry.path();
             let name = entry.file_name().to_string_lossy().into_owned();
             match keep.get(&name) {
                 Some(names) if p.is_dir() && !p.is_symlink() => {
                     for e in fs::read_dir(&p).into_iter().flatten().flatten() {
-                        if !names.iter().any(|n| e.file_name().to_string_lossy() == n.as_str()) {
+                        if !names
+                            .iter()
+                            .any(|n| e.file_name().to_string_lossy() == n.as_str())
+                        {
                             let _ = fs::remove_file(e.path());
                         }
                     }
@@ -1009,7 +1155,9 @@ impl<'w> Provisioner<'w> {
             .filter(|id| {
                 self.specs.get(id).is_some_and(|s| {
                     s.pin.is_some()
-                        && s.tool.sources.iter().any(|src| matches!(src, forge_packs::model::support::SourceSpec::Pinned))
+                        && s.tool.sources.iter().any(|src| {
+                            matches!(src, forge_packs::model::support::SourceSpec::Pinned)
+                        })
                 })
             })
             .map(|id| self.home.path_dir(id))
@@ -1034,7 +1182,13 @@ fn failure_key(pin: &Pin) -> String {
     format!("{}@{}", pin.tool, pin.release)
 }
 
-fn package_vars<'a>(pin: &'a Pin, p: &'a Package, i: &'a Installs, dir: &'a str, tools: &'a str) -> Vec<(&'a str, &'a str)> {
+fn package_vars<'a>(
+    pin: &'a Pin,
+    p: &'a Package,
+    i: &'a Installs,
+    dir: &'a str,
+    tools: &'a str,
+) -> Vec<(&'a str, &'a str)> {
     vec![
         ("dir", dir),
         ("tools", tools),
@@ -1042,7 +1196,10 @@ fn package_vars<'a>(pin: &'a Pin, p: &'a Package, i: &'a Installs, dir: &'a str,
         ("package", p.name.as_str()),
         ("version", pin.release.as_str()),
         ("binary", p.binary.as_str()),
-        ("runtime", i.runtime.as_ref().map_or("", |(_, v)| v.as_str())),
+        (
+            "runtime",
+            i.runtime.as_ref().map_or("", |(_, v)| v.as_str()),
+        ),
     ]
 }
 

@@ -3,11 +3,11 @@
 
 use std::sync::Mutex;
 
-use forge_apply::setup::{SetupProposal, propose};
 use forge_apply::Actual;
 use forge_apply::desired::formatters;
-use forge_tools::format::Formatters;
+use forge_apply::setup::{SetupProposal, propose};
 use forge_model::Plan;
+use forge_tools::format::Formatters;
 use forge_tools::provision::NetPolicy;
 use forge_tools::{ToolResolver, ToolTable};
 
@@ -75,7 +75,11 @@ pub(crate) fn analyse<R>(
     }
     .mcp_servers(&tools.specs);
     let side = MachineSide::read(ctx, loaded, &plan, servers)?;
-    let sandbox = RegistrySandbox { registry: ctx.registry, catalog: &loaded.catalog, world };
+    let sandbox = RegistrySandbox {
+        registry: ctx.registry,
+        catalog: &loaded.catalog,
+        world,
+    };
     // 06.54: the release each tool resolves to at the root, so codes are written under the names it uses.
     let versions = table
         .iter()
@@ -93,7 +97,13 @@ pub(crate) fn analyse<R>(
         registry: ctx.registry,
         table: Mutex::new(ToolTable::new()),
     };
-    let (setups, setup_notes) = propose(&plan, &Actual::new(loaded.bases.clone()), &tools.specs, &runner, &format);
+    let (setups, setup_notes) = propose(
+        &plan,
+        &Actual::new(loaded.bases.clone()),
+        &tools.specs,
+        &runner,
+        &format,
+    );
     let ended = f(Analysis {
         ctx,
         loaded,

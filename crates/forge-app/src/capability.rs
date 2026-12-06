@@ -14,10 +14,15 @@ use crate::wiring::{FactsUnits, ToolBase, machine};
 /// exit 1, outside a project included (05.59).
 pub fn use_named(ctx: &Context<'_>, name: &str) -> Result<Exit, AppError> {
     let not_here = || {
-        ctx.out.tell(&format!("No capability named \"{name}\" is available here."));
+        ctx.out.tell(&format!(
+            "No capability named \"{name}\" is available here."
+        ));
         Ok(Exit::No)
     };
-    let loaded = match Loaded::load(ctx, Target::Project(forge_apply::desired::SettingsTarget::Shared)) {
+    let loaded = match Loaded::load(
+        ctx,
+        Target::Project(forge_apply::desired::SettingsTarget::Shared),
+    ) {
         Ok(l) => l,
         Err(AppError::NotInRepository) => return not_here(),
         Err(e) => return Err(e),
@@ -31,7 +36,13 @@ pub fn use_named(ctx: &Context<'_>, name: &str) -> Result<Exit, AppError> {
     let here = machine(world, &base);
     let units = FactsUnits::of(&plan, &base, &here);
     let table = tool_table(&plan, &resolver, &units);
-    let caps = Capabilities::gather(&plan, &TableHere { table: &table, plan: &plan });
+    let caps = Capabilities::gather(
+        &plan,
+        &TableHere {
+            table: &table,
+            plan: &plan,
+        },
+    );
     match use_capability(&caps, name) {
         Ok(text) => {
             ctx.out.print(&text)?;

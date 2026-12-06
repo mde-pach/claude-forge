@@ -16,10 +16,22 @@ use crate::unit::UnitView;
 #[derive(Deserialize)]
 #[serde(untagged)]
 enum CandidateWire {
-    Tool { tool: String, file: Option<String> },
-    Project { project: String, version: Option<PackageVersion> },
-    Native { native: String, platforms: Option<Value>, arches: Option<Value> },
-    Script { script: String },
+    Tool {
+        tool: String,
+        file: Option<String>,
+    },
+    Project {
+        project: String,
+        version: Option<PackageVersion>,
+    },
+    Native {
+        native: String,
+        platforms: Option<Value>,
+        arches: Option<Value>,
+    },
+    Script {
+        script: String,
+    },
 }
 
 /// A version condition on a project's installed package.
@@ -59,18 +71,25 @@ impl Names {
     fn parse(v: Option<Value>) -> Option<Names> {
         match v? {
             Value::Array(a) => Some(Names(
-                a.into_iter().filter_map(|x| x.as_str().map(|s| (s.to_owned(), s.to_owned()))).collect(),
+                a.into_iter()
+                    .filter_map(|x| x.as_str().map(|s| (s.to_owned(), s.to_owned())))
+                    .collect(),
             )),
-            Value::Object(m) => {
-                Some(Names(m.into_iter().filter_map(|(k, x)| x.as_str().map(|s| (k, s.to_owned()))).collect()))
-            }
+            Value::Object(m) => Some(Names(
+                m.into_iter()
+                    .filter_map(|(k, x)| x.as_str().map(|s| (k, s.to_owned())))
+                    .collect(),
+            )),
             _ => None,
         }
     }
 
     /// The release's name for Forge's `name`, if supported.
     pub fn release_name(&self, name: &str) -> Option<&str> {
-        self.0.iter().find(|(k, _)| k == name).map(|(_, v)| v.as_str())
+        self.0
+            .iter()
+            .find(|(k, _)| k == name)
+            .map(|(_, v)| v.as_str())
     }
 }
 
@@ -110,17 +129,30 @@ pub enum Candidate {
 impl Candidate {
     /// Typed candidates from a validated list (`run`, `paths.<name>.candidates`).
     pub fn parse_list(tool: &ToolId, v: &Value) -> Result<Vec<Candidate>, SpecError> {
-        let err = |why: String| SpecError { tool: tool.clone(), section: "serve", why };
-        let wires: Vec<CandidateWire> = serde_json::from_value(v.clone()).map_err(|e| err(e.to_string()))?;
+        let err = |why: String| SpecError {
+            tool: tool.clone(),
+            section: "serve",
+            why,
+        };
+        let wires: Vec<CandidateWire> =
+            serde_json::from_value(v.clone()).map_err(|e| err(e.to_string()))?;
         wires
             .into_iter()
             .map(|w| {
                 Ok(match w {
-                    CandidateWire::Tool { tool: t, file } => {
-                        Candidate::Tool { tool: ToolId::parse(&t).map_err(|e| err(e.to_string()))?, file }
-                    }
-                    CandidateWire::Project { project, version } => Candidate::Project { path: project, version },
-                    CandidateWire::Native { native, platforms, arches } => Candidate::Native {
+                    CandidateWire::Tool { tool: t, file } => Candidate::Tool {
+                        tool: ToolId::parse(&t).map_err(|e| err(e.to_string()))?,
+                        file,
+                    },
+                    CandidateWire::Project { project, version } => Candidate::Project {
+                        path: project,
+                        version,
+                    },
+                    CandidateWire::Native {
+                        native,
+                        platforms,
+                        arches,
+                    } => Candidate::Native {
                         native,
                         platforms: Names::parse(platforms),
                         arches: Names::parse(arches),
@@ -185,13 +217,20 @@ fn install_dir(resolved: &ResolvedTool) -> Option<PathBuf> {
     let real = std::fs::canonicalize(&exe).unwrap_or(exe);
     // `<install>/bin/<exe>` or `<install>/<exe>`.
     let parent = real.parent()?;
-    Some(if parent.file_name().is_some_and(|n| n == "bin") { parent.parent()?.to_path_buf() } else { parent.to_path_buf() })
+    Some(if parent.file_name().is_some_and(|n| n == "bin") {
+        parent.parent()?.to_path_buf()
+    } else {
+        parent.to_path_buf()
+    })
 }
 
 /// The first existing file under `base` matching `pattern`, a relative path whose segments may hold `*` (any run of
 /// characters within one name). Matches are tried in name order, so the choice is the same on every machine.
 fn first_match(base: &Path, pattern: &str) -> Option<PathBuf> {
-    let segments: Vec<&str> = pattern.split('/').filter(|s| !s.is_empty() && *s != ".").collect();
+    let segments: Vec<&str> = pattern
+        .split('/')
+        .filter(|s| !s.is_empty() && *s != ".")
+        .collect();
     let mut found = vec![base.to_path_buf()];
     for seg in segments {
         let mut next = Vec::new();
@@ -200,9 +239,13 @@ fn first_match(base: &Path, pattern: &str) -> Option<PathBuf> {
                 next.push(dir.join(seg));
                 continue;
             }
-            let Ok(entries) = std::fs::read_dir(dir) else { continue };
-            let mut names: Vec<String> =
-                entries.filter_map(|e| e.ok()?.file_name().into_string().ok()).filter(|n| wildcard(seg, n)).collect();
+            let Ok(entries) = std::fs::read_dir(dir) else {
+                continue;
+            };
+            let mut names: Vec<String> = entries
+                .filter_map(|e| e.ok()?.file_name().into_string().ok())
+                .filter(|n| wildcard(seg, n))
+                .collect();
             names.sort();
             next.extend(names.into_iter().map(|n| dir.join(n)));
         }
@@ -215,9 +258,13 @@ fn first_match(base: &Path, pattern: &str) -> Option<PathBuf> {
 fn wildcard(pattern: &str, name: &str) -> bool {
     let mut parts = pattern.split('*');
     let first = parts.next().unwrap_or_default();
-    let Some(mut rest) = name.strip_prefix(first) else { return false };
+    let Some(mut rest) = name.strip_prefix(first) else {
+        return false;
+    };
     let mut parts: Vec<&str> = parts.collect();
-    let Some(last) = parts.pop() else { return rest.is_empty() };
+    let Some(last) = parts.pop() else {
+        return rest.is_empty();
+    };
     for part in parts {
         match rest.find(part) {
             Some(i) => rest = &rest[i + part.len()..],
@@ -230,16 +277,27 @@ fn wildcard(pattern: &str, name: &str) -> bool {
 /// The first available candidate, in order (06.123). A candidate's file may hold `*` globs (expanded under its base,
 /// first match in name order). A tool candidate's unavailability is kept, so the server
 /// fails with that reason's note when nothing else is available.
-pub fn choose(candidates: &[Candidate], cx: &mut LaunchContext<'_, '_>) -> Result<Launchable, NoLaunch> {
+pub fn choose(
+    candidates: &[Candidate],
+    cx: &mut LaunchContext<'_, '_>,
+) -> Result<Launchable, NoLaunch> {
     let mut unavailable: Option<Unavailable> = None;
     for c in candidates {
         match c {
             Candidate::Tool { tool, file } => {
                 match cx.table.resolve(cx.resolver, cx.unit, tool).clone() {
                     Ok(resolved) => {
-                        let Some(f) = file else { return Ok(Launchable::Tool { resolved, file: None }) };
+                        let Some(f) = file else {
+                            return Ok(Launchable::Tool {
+                                resolved,
+                                file: None,
+                            });
+                        };
                         if let Some(p) = install_dir(&resolved).and_then(|d| first_match(&d, f)) {
-                            return Ok(Launchable::Tool { resolved, file: Some(p) });
+                            return Ok(Launchable::Tool {
+                                resolved,
+                                file: Some(p),
+                            });
                         }
                     }
                     Err(u) => {
@@ -255,12 +313,18 @@ pub fn choose(candidates: &[Candidate], cx: &mut LaunchContext<'_, '_>) -> Resul
                     return Ok(Launchable::File(p));
                 }
             }
-            Candidate::Native { native, platforms, arches } => {
+            Candidate::Native {
+                native,
+                platforms,
+                arches,
+            } => {
                 let os = cx.platform.os_name();
                 let arch = cx.platform.arch_name();
                 let pos = platforms.as_ref().map_or(Some(os), |n| n.release_name(os));
                 let arc = arches.as_ref().map_or(Some(arch), |n| n.release_name(arch));
-                let (Some(pos), Some(arc), Some(dir)) = (pos, arc, cx.package_dir) else { continue };
+                let (Some(pos), Some(arc), Some(dir)) = (pos, arc, cx.package_dir) else {
+                    continue;
+                };
                 let file = crate::provision::fill(native, &[("platform", pos), ("arch", arc)]);
                 if let Some(p) = first_match(dir, &file) {
                     return Ok(Launchable::File(p));
@@ -268,7 +332,9 @@ pub fn choose(candidates: &[Candidate], cx: &mut LaunchContext<'_, '_>) -> Resul
             }
             Candidate::Script { script } => {
                 let Some(dir) = cx.package_dir else { continue };
-                let Some(p) = first_match(dir, script) else { continue };
+                let Some(p) = first_match(dir, script) else {
+                    continue;
+                };
                 for rt in cx.runtimes {
                     if let Ok(runtime) = cx.table.resolve(cx.resolver, cx.unit, rt).clone() {
                         return Ok(Launchable::Script { runtime, script: p });
