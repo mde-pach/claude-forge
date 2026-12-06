@@ -56,7 +56,7 @@ std::process::exit(result.exit_code());
 | fix | `exec/action.rs` | applied, not applied, or the `needed` finding naming the command; `when_changed`, `requires`, `unless_new_dependency` |
 | `keys` | `exec/keys.rs`, `exec/keys/` | key paths, every op and `present`, formats, `config: <tool>` places; 04.54's setup edit is not written (only its value is read) |
 | `files` | `exec/files.rs`, `exec/files/` | `pair`, `immutable`, `forbidden`, `related`, file sets and `compare` |
-| `format_stdin` | `exec/filter.rs` | a tool's `format` operation through forge-tools' `Formatters`, or a shell filter; base copies' added lines (08.13; not cached with the turn snapshot, 08.14) |
+| `format_stdin` | `exec/filter.rs` | a tool's formatting operation (`formats: true`) through forge-tools' `Formatters`, or a shell filter; base copies' added lines (08.13; not cached with the turn snapshot, 08.14) |
 
 `types.rs` (`RunTypes`) is the one owner of "does this run have types": it looks each unit's type service up once
 per run on its socket (forge-services' `TypesClient`; it never starts one, 06.126) and asks each `where` question

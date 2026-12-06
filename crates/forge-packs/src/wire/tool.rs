@@ -12,6 +12,7 @@ use crate::model::tool_config::Config;
 use crate::model::tool_diagnostics::Diagnostics;
 use crate::model::tool_provision::ProvisionFile;
 use crate::model::tool_reader::Reader;
+use crate::model::tool_serve::{Candidate, PackageVersion};
 use crate::model::tool_version::VersionRead;
 
 /// An external program Forge finds or supplies, drives, reads, audits and may serve. Its id is the file stem.
@@ -237,62 +238,6 @@ pub(crate) struct TypesTests {
     pub(crate) requirement: Option<String>,
     pub(crate) defaults: Option<IndexMap<String, String>>,
     pub(crate) types: Option<String>,
-}
-
-/// One way to obtain a file or command a server needs.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(untagged)]
-pub(crate) enum Candidate {
-    Tool(ToolCandidate),
-    Project(ProjectCandidate),
-    Native(NativeCandidate),
-    Script(ScriptCandidate),
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct ToolCandidate {
-    pub(crate) tool: String,
-    pub(crate) file: Option<String>,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct ProjectCandidate {
-    pub(crate) project: String,
-    pub(crate) version: Option<PackageVersion>,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct PackageVersion {
-    pub(crate) ecosystem: String,
-    pub(crate) package: String,
-    pub(crate) min: Option<u64>,
-    pub(crate) max: Option<u64>,
-    pub(crate) absent: Option<True>,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct NativeCandidate {
-    pub(crate) native: String,
-    pub(crate) platforms: Option<Names>,
-    pub(crate) arches: Option<Names>,
-}
-
-/// Platform or architecture names: as Forge names them, or mapped to the release's names.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(untagged)]
-pub(crate) enum Names {
-    List(Vec<String>),
-    Map(IndexMap<String, String>),
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct ScriptCandidate {
-    pub(crate) script: String,
 }
 
 #[derive(Debug, Clone, Deserialize, JsonSchema)]

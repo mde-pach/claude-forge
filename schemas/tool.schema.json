@@ -870,6 +870,13 @@
             "boolean",
             "null"
           ]
+        },
+        "formats": {
+          "enum": [
+            true,
+            null
+          ],
+          "description": "It formats bytes: reads them on standard input, prints them formatted, `{file}` naming their path (06.148)."
         }
       }
     },
@@ -1044,13 +1051,6 @@
         "personal": {
           "$ref": "#/$defs/Personal",
           "description": "The personal layer."
-        },
-        "options_at": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "Where a code's options go: a JSON pointer with `{code}` and the groups of the `audit.effective.at` pattern\nthat places the code (resolution 99, 06.146)."
         }
       },
       "description": "The `config` section."
@@ -1642,6 +1642,13 @@
             "type": "string"
           },
           "description": "The pointers, tried in order."
+        },
+        "options": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Where a code it places has its options (06.146): a pointer with `{code}` and the pattern's named groups."
         }
       },
       "required": [
@@ -1852,7 +1859,7 @@
         },
         "unmatched": {
           "const": true,
-          "description": "Whether unmatched lines are findings without a location.",
+          "description": "Whether lines no pattern matches are findings without a location.",
           "default": false
         },
         "on_file": {
@@ -2763,7 +2770,7 @@
           "$ref": "#/$defs/ScriptCandidate"
         }
       ],
-      "description": "One way to obtain a file or command a server needs."
+      "description": "One way to obtain a file or command a server needs (06.123)."
     },
     "ToolCandidate": {
       "type": "object",
@@ -2810,10 +2817,12 @@
       "additionalProperties": false,
       "properties": {
         "ecosystem": {
-          "type": "string"
+          "type": "string",
+          "description": "The ecosystem."
         },
         "package": {
-          "type": "string"
+          "type": "string",
+          "description": "The package."
         },
         "min": {
           "type": [
@@ -2821,7 +2830,8 @@
             "null"
           ],
           "format": "uint64",
-          "minimum": 0
+          "minimum": 0,
+          "description": "The lowest major."
         },
         "max": {
           "type": [
@@ -2829,19 +2839,20 @@
             "null"
           ],
           "format": "uint64",
-          "minimum": 0
+          "minimum": 0,
+          "description": "The highest major."
         },
         "absent": {
-          "enum": [
-            true,
-            null
-          ]
+          "const": true,
+          "description": "Whether the condition also holds when the package is not installed.",
+          "default": false
         }
       },
       "required": [
         "ecosystem",
         "package"
-      ]
+      ],
+      "description": "A version condition on a project's installed package: its major in `min`..=`max`, or `absent` when it is not\ninstalled."
     },
     "NativeCandidate": {
       "type": "object",
@@ -2890,7 +2901,7 @@
           }
         }
       ],
-      "description": "Platform or architecture names: as Forge names them, or mapped to the release's names."
+      "description": "Platform or architecture names a native candidate supports, as Forge names them, each with the release's name."
     },
     "ScriptCandidate": {
       "type": "object",

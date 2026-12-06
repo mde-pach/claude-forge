@@ -127,7 +127,7 @@ The core concepts. Every other term is in the [Glossary](#glossary).
                           code refs)   EvalTime)                    decisions) rule)         one order)
                                                                         │
  World (ports, built once in forge-cli): Proc · Git · Http · Fs · Env (read once, with the current executable) · Clock · Home
- Tools: ToolSpec ─► ToolResolver ─► ToolTable (ResolvedTool with provenance | Unavailable)
+ Tools: Tool ───► ToolResolver ─► ToolTable (ResolvedTool with provenance | Unavailable)
  Session: HookEvent (parsed at the edge) ─► decide(event, scope, state, plan) ─► (Response, Vec<Effect>) ─► JSON at the edge
  Apply: Desired (from Plan + Decisions) × Actual × Record ─► ChangeSet of Change{Ownership} ─► one writer ─► Record (lock)
         remove = diff(Desired::empty);  drift = Actual vs Record

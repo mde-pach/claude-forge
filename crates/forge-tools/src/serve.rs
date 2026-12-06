@@ -1,5 +1,6 @@
-//! What forge-services needs to start a tool's server: the `serve` section's launch candidates, typed, and which
-//! one is available (06.120, 06.123). Supervision, fingerprints and logs are forge-services' own.
+//! What forge-services needs to start a tool's server: which of the `serve` section's launch candidates (typed in
+//! forge-packs, checked at load) is available (06.120, 06.123). Supervision, fingerprints and logs are
+//! forge-services' own.
 
 use std::path::{Path, PathBuf};
 
@@ -7,128 +8,10 @@ use forge_core::glob::{Dialect, Glob, Hidden};
 use forge_core::ids::ToolId;
 use forge_core::platform::Platform;
 use forge_core::version::Version;
-use serde::Deserialize;
-use serde_json::Value;
+pub use forge_packs::model::tool_serve::{Candidate, Names, PackageVersion};
 
 use crate::resolve::{ResolvedTool, ToolResolver, ToolTable, Unavailable};
 use crate::unit::UnitView;
-
-#[derive(Deserialize)]
-#[serde(untagged)]
-enum CandidateWire {
-    Tool { tool: String, file: Option<String> },
-    Project { project: String, version: Option<PackageVersion> },
-    Native { native: String, platforms: Option<Value>, arches: Option<Value> },
-    Script { script: String },
-}
-
-/// A version condition on a project's installed package.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
-pub struct PackageVersion {
-    /// The ecosystem.
-    pub ecosystem: String,
-    /// The package.
-    pub package: String,
-    /// The lowest major.
-    pub min: Option<u64>,
-    /// The highest major.
-    pub max: Option<u64>,
-    /// Whether the condition also holds when the package is not installed.
-    #[serde(default)]
-    pub absent: bool,
-}
-
-impl PackageVersion {
-    /// Whether the condition holds on the installed version.
-    pub fn holds(&self, installed: Option<&Version>) -> bool {
-        match installed {
-            None => self.absent,
-            Some(v) => {
-                let major = v.major();
-                self.min.is_none_or(|m| major >= m) && self.max.is_none_or(|m| major <= m)
-            }
-        }
-    }
-}
-
-/// Platform or architecture names a native candidate supports, as Forge names them, each with the release's name.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Names(pub Vec<(String, String)>);
-
-impl Names {
-    fn parse(v: Option<Value>) -> Option<Names> {
-        match v? {
-            Value::Array(a) => {
-                Some(Names(a.into_iter().filter_map(|x| x.as_str().map(|s| (s.to_owned(), s.to_owned()))).collect()))
-            }
-            Value::Object(m) => {
-                Some(Names(m.into_iter().filter_map(|(k, x)| x.as_str().map(|s| (k, s.to_owned()))).collect()))
-            }
-            _ => None,
-        }
-    }
-
-    /// The release's name for Forge's `name`, if supported.
-    pub fn release_name(&self, name: &str) -> Option<&str> {
-        self.0.iter().find(|(k, _)| k == name).map(|(_, v)| v.as_str())
-    }
-}
-
-/// One way to obtain a file or command a server needs (06.123).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Candidate {
-    /// A tool Forge resolves, and optionally a file of its install.
-    Tool {
-        /// The tool.
-        tool: ToolId,
-        /// A file relative to the install directory.
-        file: Option<String>,
-    },
-    /// A file of the project (repository-relative, under the unit), with a condition on an installed package.
-    Project {
-        /// The file.
-        path: String,
-        /// The condition.
-        version: Option<PackageVersion>,
-    },
-    /// A native binary of a package, on the platforms it supports.
-    Native {
-        /// The file template (`{platform}`, `{arch}`).
-        native: String,
-        /// Supported platforms.
-        platforms: Option<Names>,
-        /// Supported architectures.
-        arches: Option<Names>,
-    },
-    /// A package's script, run by a runtime tool.
-    Script {
-        /// The script file.
-        script: String,
-    },
-}
-
-impl Candidate {
-    /// Typed candidates from a validated list (`run`, `paths.<name>.candidates`).
-    pub fn parse_list(tool: &ToolId, v: &Value) -> Result<Vec<Candidate>, String> {
-        let err = |why: String| format!("invalid tool: {tool}: serve: {why}");
-        let wires: Vec<CandidateWire> = serde_json::from_value(v.clone()).map_err(|e| err(e.to_string()))?;
-        wires
-            .into_iter()
-            .map(|w| {
-                Ok(match w {
-                    CandidateWire::Tool { tool: t, file } => {
-                        Candidate::Tool { tool: ToolId::parse(&t).map_err(|e| err(e.to_string()))?, file }
-                    }
-                    CandidateWire::Project { project, version } => Candidate::Project { path: project, version },
-                    CandidateWire::Native { native, platforms, arches } => {
-                        Candidate::Native { native, platforms: Names::parse(platforms), arches: Names::parse(arches) }
-                    }
-                    CandidateWire::Script { script } => Candidate::Script { script },
-                })
-            })
-            .collect()
-    }
-}
 
 /// How an available candidate is started.
 #[derive(Debug, Clone, PartialEq, Eq)]

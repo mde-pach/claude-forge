@@ -52,7 +52,6 @@ config:
     include: {file: eslint.config.mjs, dot: true}
   create: eslint.config.mjs
   personal: {arg: "-c"}
-  options_at: /rules/{rule}/1
 read:
   lint-files:
     exit: {ok: [0], found: [1]}
@@ -80,7 +79,7 @@ audit:
   unsatisfied: "ESLint rules not at error"
   effective:
     op: settings
-    at: [{code: '^(?P<rule>.+)$', pointers: ["/rules/{rule}"]}]
+    at: [{code: '^(?P<rule>.+)$', pointers: ["/rules/{rule}"], options: "/rules/{rule}/1"}]
     on: [2, 1, "error", "warn"]
   applies:
     files: [eslint.config.js, eslint.config.mjs, eslint.config.cjs, eslint.config.ts, eslint.config.mts, eslint.config.cts]

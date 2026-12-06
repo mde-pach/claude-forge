@@ -68,14 +68,14 @@ versions:
         "format": [format, --stdin-filename, '{file}', '-']
 operations:
   "lint": {rest: true, files: many}
-  "format": {files: one, stdin: true}
+  "format": {files: one, stdin: true, formats: true}
 usage: {exit: [2], pattern: "^For more information, try .--help."}
 ```
 
 A range `[from, to)` gives each operation's argument words for the releases it covers; `null` means that range cannot
 do it, and a call is refused with the first release that can. `source` says where the difference was read (a
 changelog entry). `verified` is the newest release the file has been proven on. Releases older than the first range
-are not covered. An operation named `format` that reads stdin makes the tool a **formatter**, which Forge also uses to
+are not covered. An operation declared with `formats: true` (it reads stdin and takes one file) makes the tool a **formatter**, which Forge also uses to
 format the files it writes in the project.
 
 Output that matches `usage` means the tool file does not fit the installed release; it is a note, never a finding.

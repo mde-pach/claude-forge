@@ -19,6 +19,7 @@ pub mod tool_config;
 pub mod tool_diagnostics;
 pub mod tool_provision;
 pub mod tool_reader;
+pub mod tool_serve;
 pub mod tool_version;
 pub mod values;
 pub mod workspace;

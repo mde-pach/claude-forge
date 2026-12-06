@@ -9,6 +9,7 @@ use forge_core::platform::Platform;
 use forge_core::version::Version;
 use forge_tools::serve::{Candidate, LaunchContext, Launchable, NoLaunch, choose};
 use forge_tools::{ToolResolver, ToolTable, UnitView};
+use serde::Deserialize;
 use serde_json::{Value, json};
 
 /// How tools and the project's packages are found while a server's configuration is prepared.
@@ -56,9 +57,10 @@ impl Resolution<'_, '_> {
         choose(candidates, &mut cx)
     }
 
-    /// The candidates of a validated list, typed.
+    /// The candidates of a list the tool file's load checked, typed.
     pub fn candidates(tool: &ToolId, list: Option<&Value>) -> Result<Vec<Candidate>, String> {
-        Candidate::parse_list(tool, list.unwrap_or(&Value::Null)).map_err(|e| e.to_string())
+        Vec::<Candidate>::deserialize(list.unwrap_or(&Value::Null))
+            .map_err(|e| format!("invalid tool: {tool}: serve: {e}"))
     }
 }
 

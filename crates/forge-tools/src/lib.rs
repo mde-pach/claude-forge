@@ -1,6 +1,6 @@
 //! Layer 4 of Forge: every external program runs through it.
 //!
-//! - [`spec`]: each tool's sections typed once ([`spec::ToolSpecs`] from the Catalog).
+//! - [`spec`]: the Catalog's tools by id ([`spec::ToolSpecs`]); their sections are typed in forge-packs `model`.
 //! - [`resolve`]: a tool resolved once per process and unit into a [`resolve::ToolTable`] (project, pinned cache,
 //!   path; substitutes), with typed [`resolve::Unavailable`] reasons.
 //! - [`provision`]: Forge's pins, checksum-verified downloads and installer packages under a lock, PATH
@@ -9,7 +9,7 @@
 //!   [`runner::ToolRunner`].
 //! - [`read`]: readers turning a run's output into findings; diagnostics forms.
 //! - [`config`]: config locations, dialects, and the layers apply writes, rendered as values.
-//! - [`audit`]: the audit section typed, and its judging.
+//! - [`audit`]: judging a tool's audit.
 //! - [`format`]: bytes formatted by the active formatter covering their path (a tool declaring `format`).
 //! - [`serve`]: launch candidates for forge-services.
 //! - [`sdk`]: the SDK's tool port ([`sdk::PackTools`]): pack code's operation calls, run and read here.

@@ -119,6 +119,8 @@ pub struct CodeAt {
     pub code: Pattern,
     /// The pointers, tried in order.
     pub pointers: Vec<String>,
+    /// Where a code it places has its options (06.146): a pointer with `{code}` and the pattern's named groups.
+    pub options: Option<String>,
 }
 
 /// Codes on, read from an operation's text: the lines after the line `after`, until the line `until` (both

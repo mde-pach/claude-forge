@@ -476,7 +476,7 @@ fn rule(
                         ctx.issues.error(
                             file,
                             ptr(&p, "options"),
-                            format!("the tool {tool} declares no place for a code's options (config.options_at) (06.146)"),
+                            format!("the tool {tool} declares no place for a code's options (audit.effective.at options) (06.146)"),
                         );
                     }
                     Some(Enforcement::Tool(ToolCheck {

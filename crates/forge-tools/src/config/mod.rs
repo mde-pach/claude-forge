@@ -191,7 +191,7 @@ pub enum RenderError {
         /// The code.
         code: String,
     },
-    /// A code has options, and the tool file says no place for them (no `config.options_at`, 06.146).
+    /// A code has options, and the tool file says no place for them (no `options` on the `audit.effective.at` entry placing it, 06.146).
     #[error("{tool}: the tool file says no place for {code}'s options")]
     NoOptionsPlace {
         /// The tool.
@@ -310,8 +310,8 @@ struct CodePlace {
     pointer: String,
     /// What is written there: the first level of `effective.on`, or the code itself for a list.
     value: Value,
-    /// The named groups of the `at` pattern that placed it, for `config.options_at` (06.146).
-    groups: Vec<(String, String)>,
+    /// Where its options go, filled (06.146).
+    options: Option<String>,
 }
 
 /// Where `code` goes (06.145): the first pointer of the first `audit.effective.at` pattern matching it.
@@ -330,7 +330,8 @@ fn code_place(spec: &Tool, code: &str) -> Option<CodePlace> {
             .collect();
         let pointer = fill_pointer(at.pointers.first()?, code, &groups);
         let value = if pointer.ends_with("/-") { Value::String(code.to_owned()) } else { eff.on.first()?.clone() };
-        return Some(CodePlace { pointer, value, groups });
+        let options = at.options.as_deref().map(|o| fill_pointer(o, code, &groups));
+        return Some(CodePlace { pointer, value, options });
     }
     None
 }
@@ -349,16 +350,14 @@ pub fn render_forge_layer(spec: &Tool, entries: &[LayerEntry]) -> Result<String,
     let unplaceable = |pointer: &str| RenderError::Unplaceable { tool: spec.id.clone(), pointer: pointer.to_owned() };
     for e in entries {
         for code in &e.codes {
-            let CodePlace { pointer, value, groups } = code_place(spec, code)
+            let CodePlace { pointer, value, options: options_at } = code_place(spec, code)
                 .ok_or_else(|| RenderError::NoCodePlace { tool: spec.id.clone(), code: code.clone() })?;
             put(&mut doc, &pointer, value).ok_or_else(|| unplaceable(&pointer))?;
             if let Some((_, options)) = e.options.iter().find(|(c, _)| c == code) {
-                let at = cfg
-                    .options_at
+                let pointer = options_at
                     .as_deref()
                     .ok_or_else(|| RenderError::NoOptionsPlace { tool: spec.id.clone(), code: code.clone() })?;
-                let pointer = fill_pointer(at, code, &groups);
-                put(&mut doc, &pointer, options.clone()).ok_or_else(|| unplaceable(&pointer))?;
+                put(&mut doc, pointer, options.clone()).ok_or_else(|| unplaceable(pointer))?;
             }
         }
         merge(&mut doc, &e.settings);

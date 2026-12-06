@@ -238,7 +238,7 @@ fn s06_145_b_codes_for_a_tool_without_effective_at_are_refused() {
 }
 
 #[test]
-fn s06_146_options_for_a_tool_without_options_at_are_refused() {
+fn s06_146_options_for_a_tool_placing_no_options_are_refused() {
     let p = Project::new();
     p.pack(&Pack::new("t").rule("eval", ruff_rule(&["S307"], json!({"options": {"S307": {"strict": true}}}))));
 

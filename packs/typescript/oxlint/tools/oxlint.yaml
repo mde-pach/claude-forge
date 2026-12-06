@@ -69,7 +69,6 @@ config:
     include: {file: oxlintrc.json, key: extends, list: true, dot: true}
   create: .oxlintrc.json
   personal: {arg: "-c"}
-  options_at: /rules/{plugin}~1{name}/1
 audit:
   op: lint-json
   example: files
@@ -83,8 +82,8 @@ audit:
   effective:
     op: settings
     at:
-      - {code: '^next\((?P<name>[^)]+)\)$', pointers: ['/rules/nextjs~1{name}', '/rules/{name}']}
-      - {code: '^(?P<plugin>[^(]+)\((?P<name>[^)]+)\)$', pointers: ['/rules/{plugin}~1{name}', '/rules/{name}']}
+      - {code: '^next\((?P<name>[^)]+)\)$', pointers: ['/rules/nextjs~1{name}', '/rules/{name}'], options: '/rules/nextjs~1{name}/1'}
+      - {code: '^(?P<plugin>[^(]+)\((?P<name>[^)]+)\)$', pointers: ['/rules/{plugin}~1{name}', '/rules/{name}'], options: '/rules/{plugin}~1{name}/1'}
     on: ["deny", "error", "warn"]
   applies:
     files: [.oxlintrc.json, oxlint.config.ts]

@@ -274,7 +274,11 @@ pub(crate) fn compile_tools(found: Vec<Found>, ctx: &mut Ctx<'_>) -> BTreeMap<To
         let code_keys = code_keys(&w);
         let code_places = CodePlaces {
             codes: w.audit.as_ref().and_then(|a| a.effective.as_ref()).is_some_and(|e| !e.at.is_empty()),
-            options: w.config.as_ref().is_some_and(|c| c.options_at.is_some()),
+            options: w
+                .audit
+                .as_ref()
+                .and_then(|a| a.effective.as_ref())
+                .is_some_and(|e| e.at.iter().any(|c| c.options.is_some())),
         };
         let mut readers = BTreeMap::new();
         for (name, mut r) in w.read.take().into_iter().flatten() {
@@ -506,9 +510,8 @@ fn code_keys(w: &wt::ToolFile) -> Vec<Vec<String>> {
     let dotted = |k: &str| cut(k.split('.').map(str::to_owned));
     let mut out: Vec<Vec<String>> = Vec::new();
     let at = w.audit.as_ref().and_then(|a| a.effective.as_ref()).map(|e| e.at.as_slice()).unwrap_or_default();
-    out.extend(at.iter().flat_map(|c| c.pointers.iter()).map(|p| pointer(p)));
+    out.extend(at.iter().flat_map(|c| c.pointers.iter().chain(&c.options)).map(|p| pointer(p)));
     if let Some(c) = &w.config {
-        out.extend(c.options_at.as_deref().map(pointer));
         out.extend(c.replaces.iter().flat_map(|(k, v)| [dotted(k), dotted(v)]));
     }
     out.retain(|k| !k.is_empty());

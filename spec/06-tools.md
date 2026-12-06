@@ -62,8 +62,8 @@ missing number counts as 0.
 been proven on.
 
 **Operation.** A named thing a tool can do (`lint`, `format-check`, `typecheck`). An **operation declaration** gives
-its parameters once, for every range. One name has a meaning of its own: `format` reads bytes on stdin and prints
-them formatted, `{file}` naming the path they are written at; a tool that declares it is a **formatter** (06.148). A **template** is the list of argument words that one range gives for an
+its parameters once, for every range. An operation declared with `formats: true` reads bytes on stdin and prints
+them formatted, `{file}` naming the path they are written at; a tool that declares one is a **formatter** (06.148). A **template** is the list of argument words that one range gives for an
 operation, or `null` when that range cannot do it. An **operation call** is a reference from an enforcement (chapter 04) to
 a tool's operation together with its arguments: `{tool, op, args}`.
 
@@ -280,9 +280,9 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   `{report}` when it has a `report`, and `{scratch}`, `{cache}` and `{dir}`. A `{{`…`}}` span is literal text (a
   Go template's action), never a placeholder. A template that uses a placeholder its operation does not declare, or
   that leaves out a declared parameter, file or base, is refused when the file loads, naming the placeholder.
-- **06.148** An operation named `format` declares `stdin: true` and `files: one`; otherwise the tool file is refused
-  when it loads. Run with bytes on stdin and the path they are written at as `{file}`, from the directory of the unit
-  it was resolved in, it prints the bytes as the tool formats them. Exit 0 with output is the formatted bytes; any
+- **06.148** An operation declared with `formats: true` also declares `stdin: true` and `files: one`, and a tool
+  declares at most one; otherwise the tool file is refused when it loads. Run with bytes on stdin and the path they
+  are written at as `{file}`, from the directory of the unit it was resolved in, it prints the bytes as the tool formats them. Exit 0 with output is the formatted bytes; any
   other outcome leaves the bytes as they were (10.13).
 - **06.39** The caller's first `N` arguments fill `{1}`…`{N}`. The rest fill `{args}`. When the operation has `rest` and
   the template has no `{args}`, the rest are appended after the template's words.
@@ -377,11 +377,11 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   of `effective.on` there, or, for a pointer ending in `/-` (a list, ruff's `extend-select`), the code itself
   appended once. A rule whose `tool` enforcement switches on codes of a tool without `audit.effective.at` is refused
   when it loads.
-- **06.146** A code's options (04.127) go where the tool file's `config.options_at` says: a pointer filled with
-  `{code}` and the named groups of the `at` pattern that placed the code (ESLint `/rules/{rule}/1`, Biome
+- **06.146** A code's options (04.127) go where the `options` of the `audit.effective.at` entry that placed the
+  code says: a pointer filled with `{code}` and that entry's named groups (ESLint `/rules/{rule}/1`, Biome
   `/linter/rules/{group}/{name}/options`). Apply writes the options there as the rule gives them, after the code's
   level; a list index under the level makes the level the list's first item (`[<level>, <options>]`). A rule that
-  gives options for a tool without `config.options_at` is refused when it loads.
+  gives options for a tool none of whose `at` entries has `options` is refused when it loads.
 - **06.147** Values Forge writes into a config (owned keys' `level`, levels, options, settings) keep their own types
   in the file's dialect: a YAML number or boolean is a TOML or JSON number or boolean, never a quoted string.
 - **06.66** A person's personal layer for directory D is the file `.forge/personal/tools/<dir>/<file>` of D's nearest
@@ -717,6 +717,7 @@ packages: {pypi: ruff}
 | `files` | `none` | `one` (`{file}`) or `many` (`{files}`). |
 | `stdin` | `false` | Reads its input on stdin. Never read as a usage error. |
 | `base` | `false` | Takes `{base}`. |
+| `formats` | `false` | Formats bytes: the tool is a formatter (06.148). |
 
 Reader placeholders (`{config}` and the other names in `writes`, `{report}`, `{scratch}`, `{cache}`, `{dir}`) are
 declared by the operation's reader and validated against it (06.38).
@@ -745,7 +746,6 @@ declared by the operation's reader and validated against it (06.38).
 | `create` | File created where the tool is called and not configured. |
 | `replaces` | `{<key path>: <additive key path>}` (06.65). |
 | `personal` | `{arg?, env?}` (06.45, 06.69). |
-| `options_at` | Where a code's options go (06.146): a JSON pointer with `{code}` and the groups of the `audit.effective.at` pattern that places the code. |
 
 **`audit`.**
 
@@ -754,7 +754,7 @@ declared by the operation's reader and validated against it (06.38).
 | `op` | Operation run on each test. |
 | `example` | `stdin`, `file`, `files`, or `{config: {file, text}}` (`{stem}`, `{file}`). |
 | `report` | A reader's `format`, `json`, `lines` and `severity` (Formats below), reading the operation's output. `skips: [{on, pattern, says}]`. |
-| `effective` | `{op?, text?: {after, until, code}, at: [{code, pointers}], on: [levels]}`. `at` also says where apply writes a rule's codes (06.145): its first pointer; a pointer ending in `/-` is a list of codes. |
+| `effective` | `{op?, text?: {after, until, code}, at: [{code, pointers, options?}], on: [levels]}`. `at` also says where apply writes a rule's codes (06.145): its first pointer; a pointer ending in `/-` is a list of codes. Its `options` says where a code's options go (06.146). |
 | `applies` | `{files: [names], sources: {files, without}, deps: {<ecosystem>: <package>}}`. |
 | `unsatisfied` | Reason counted in the status summary. |
 
@@ -823,7 +823,7 @@ is refused at load (06.38).
 | `provision.installs.launch` | `{installer}` | the installer's executable |
 | | `{bin}` | the installed package's executable |
 | `audit.effective.at[].pointers` | the `at` pattern's named groups | the code's parts (06.145) |
-| `config.options_at` | `{code}`, the `at` pattern's named groups | the code and its parts (06.146) |
+| `audit.effective.at[].options` | `{code}`, the `at` pattern's named groups | the code and its parts (06.146) |
 | `audit.example.config` | `{stem}`, `{file}` | the test file's stem and name (06.109) |
 
 ### Type service requests

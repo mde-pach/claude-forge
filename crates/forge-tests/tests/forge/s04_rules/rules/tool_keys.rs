@@ -114,7 +114,7 @@ fn s04_127_options_go_with_codes_of_tools_that_place_them() {
     ));
     assert_rejected(&p, "acme/rules/no-console.yaml", "/enforce/0/tool/options");
 
-    // Options for a tool without `config.options_at`.
+    // Options for a tool that places no options (no `options` in `audit.effective.at`).
     let p = Project::new();
     p.pack(
         &Pack::new("acme")

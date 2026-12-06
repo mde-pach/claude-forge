@@ -182,9 +182,6 @@ pub struct Config {
     /// The personal layer.
     #[serde(default)]
     pub personal: Personal,
-    /// Where a code's options go: a JSON pointer with `{code}` and the groups of the `audit.effective.at` pattern
-    /// that places the code (resolution 99, 06.146).
-    pub options_at: Option<String>,
 }
 
 impl Config {

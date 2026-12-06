@@ -1,4 +1,4 @@
-//! 06.1–06.10: tool files and command models.
+//! 06.1–06.10 and 06.148: tool files, command models and formatters.
 
 use forge_tests::{Pack, Project, json};
 
@@ -146,5 +146,18 @@ fn s06_9_a_command_model_naming_an_unknown_fact_is_refused() {
         issues.iter().any(|i| i["file"].as_str().is_some_and(|f| f.ends_with("commands/mytool.yaml"))
             && i["pointer"] == "/managed_by"),
         "{issues:#?}"
+    );
+}
+
+#[test]
+fn s06_148_a_formatting_operation_not_reading_stdin_is_refused() {
+    let p = Project::new();
+    let mut tool = gg();
+    tool["operations"]["lint"]["formats"] = json!(true);
+    p.pack(&Pack::new("t").tool("gg", tool));
+
+    p.assert_refused(
+        "tools/gg.yaml",
+        "an operation that formats reads standard input and takes one file (`stdin: true`, `files: one`)",
     );
 }

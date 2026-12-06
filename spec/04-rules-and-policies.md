@@ -180,8 +180,9 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   rule whose `run` runs the tool (chapter 08), and on scratch files only codes of scratch rules count.
 - **04.127** `options: {<code>: <value>}` gives the options of codes that take some (ESLint, oxlint, Biome rules):
   apply writes the code switched on at a blocking level and its value, as given, where the tool file's
-  `config.options_at` says (06.146; ESLint and oxlint `[<level>, <value>]`, Biome `{level, options: <value>}`).
-  A code in `options` that is not in `codes`, or options for a tool without `config.options_at`, are refused at load;
+  `audit.effective.at` entry placing the code says (06.146; ESLint and oxlint `[<level>, <value>]`, Biome
+  `{level, options: <value>}`). A code in `options` that is not in `codes`, or options for a tool that places no
+  options, are refused at load;
   a code's options never go in `settings`.
 
 #### Key enforcements: `keys`

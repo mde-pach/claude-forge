@@ -213,7 +213,8 @@ pub fn template_placeholders(word: &str) -> Vec<&str> {
 pub struct CodePlaces {
     /// Whether it declares where codes are switched on: `audit.effective.at`; else a rule cannot write them.
     pub codes: bool,
-    /// Whether it declares where a code's options go: `config.options_at`; else a rule cannot write them.
+    /// Whether it declares where a code's options go (an `audit.effective.at` entry's `options`); else a rule
+    /// cannot write them.
     pub options: bool,
 }
 
@@ -302,9 +303,9 @@ pub struct Tool {
     pub audit: Option<Audit>,
     /// Where a rule's codes and their options go in its config.
     pub code_places: CodePlaces,
-    /// The key paths, relative to the tool's table, where codes are switched on or given options (`audit.effective.at`,
-    /// `config.options_at`, both sides of `config.replaces`), each cut before its first placeholder or `-`: `settings`
-    /// never writes under one (04.46).
+    /// The key paths, relative to the tool's table, where codes are switched on or given options (the pointers and
+    /// `options` of `audit.effective.at`, both sides of `config.replaces`), each cut before its first placeholder or
+    /// `-`: `settings` never writes under one (04.46).
     pub code_keys: Vec<Vec<String>>,
     /// Its readers, by operation.
     pub readers: BTreeMap<OpName, Reader>,
