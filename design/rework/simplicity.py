@@ -20,7 +20,7 @@ os.chdir(ROOT)
 
 def rust_files(include_tests=False):
     for path in glob.glob("crates/**/*.rs", recursive=True):
-        if not include_tests and path.startswith("crates/forge-tests/"):
+        if not include_tests and (path.startswith("crates/forge-tests/") or "/tests/" in path):
             continue
         yield path
 
