@@ -28,7 +28,7 @@ pub(crate) struct SetupFile {
 #[serde(deny_unknown_fields)]
 #[schemars(extend("oneOf" = [
     {"required": ["toml"]}, {"required": ["json"]}, {"required": ["yaml"]}, {"required": ["ini"]},
-    {"required": ["ignore"]}, {"required": ["tool-config"]}, {"required": ["add"]}, {"required": ["template"]},
+    {"required": ["ignore"]}, {"required": ["add"]}, {"required": ["template"]},
     {"required": ["operation"]}, {"required": ["delete"]}, {"required": ["extension"]}
 ]))]
 pub(crate) struct Action {
@@ -47,8 +47,6 @@ pub(crate) struct Action {
     pub(crate) yaml: Option<YamlEdit>,
     pub(crate) ini: Option<IniEdit>,
     pub(crate) ignore: Option<IgnoreEdit>,
-    #[serde(rename = "tool-config")]
-    pub(crate) tool_config: Option<ToolConfigEdit>,
     pub(crate) add: Option<Add>,
     pub(crate) template: Option<TemplateFile>,
     pub(crate) operation: Option<Operation>,
@@ -118,37 +116,10 @@ pub(crate) struct IgnorePlaced {
     pub(crate) file: OneOrMany<String>,
 }
 
+/// A tool to add as a development dependency.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-pub(crate) struct ToolConfigEdit {
-    pub(crate) tool: String,
-    pub(crate) settings: Map<String, Value>,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(untagged)]
-pub(crate) enum Add {
-    Packages(AddPackages),
-    Tool(AddTool),
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct AddPackages {
-    #[schemars(length(min = 1))]
-    pub(crate) packages: Vec<Package>,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct Package {
-    pub(crate) name: String,
-    pub(crate) version: Option<String>,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct AddTool {
+pub(crate) struct Add {
     pub(crate) tool: String,
 }
 

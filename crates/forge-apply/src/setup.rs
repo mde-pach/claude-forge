@@ -13,8 +13,7 @@ use forge_packs::ids::{ActionId, OpName};
 use forge_packs::model::code::kind;
 use forge_packs::model::items::{Setup, SetupStep};
 use forge_sdk::setup::{DevPackage, FileEdit, SetupResponse};
-use forge_tools::ToolSpecs;
-use forge_tools::config::{self, DialectKind, JsonDoc, Within};
+use forge_tools::config::JsonDoc;
 use forge_tools::format::Format;
 use serde::Serialize as _;
 use serde_json::{Map, Value};
@@ -189,19 +188,6 @@ fn toml_edit_text(text: Option<&str>, table: &[String], keys: &Map<String, Value
     Some(doc.to_string())
 }
 
-/// Adds to a JSON document the keys it lacks under `at`, deeply (05.81).
-fn json_add(doc: &mut JsonDoc, at: &KeyPath, keys: &Map<String, Value>) -> Option<()> {
-    for (k, v) in keys {
-        let key = at.child(k);
-        match (doc.get(key.segments()), v) {
-            (Some(Value::Object(_)), Value::Object(m)) => json_add(doc, &key, m)?,
-            (Some(_), _) => {}
-            (None, v) => doc.set_absent(key.segments(), v).ok()?,
-        }
-    }
-    Some(())
-}
-
 fn pointer_path(pointer: &str) -> KeyPath {
     KeyPath::new(pointer.split('/').skip(1).map(|p| p.replace("~1", "/").replace("~0", "~")))
 }
@@ -214,7 +200,6 @@ fn yaml_scalar(v: &Value) -> String {
 struct Doing<'a, 'o> {
     overlay: &'o mut Overlay<'a>,
     unit: &'o str,
-    specs: &'o ToolSpecs,
     runner: &'o dyn SetupRunner,
     unit_files: &'o dyn Fn(&str) -> Vec<String>,
     changed: Vec<String>,
@@ -230,7 +215,7 @@ impl Doing<'_, '_> {
 
     fn step(&mut self, setup: &Setup, step: &SetupStep) -> Result<(), String> {
         let unit = self.unit.to_owned();
-        let (specs, runner, unit_files) = (self.specs, self.runner, self.unit_files);
+        let (runner, unit_files) = (self.runner, self.unit_files);
         match step {
             SetupStep::Toml(sec) => {
                 let v = sec.value();
@@ -329,47 +314,6 @@ impl Doing<'_, '_> {
                         new.push('\n');
                     }
                     self.put(file, Some(new));
-                }
-            }
-            SetupStep::ToolConfig { tool, settings } => {
-                let spec = specs.get(tool).ok_or(format!("{tool}: no tool file"))?;
-                let cfg = spec.config.as_ref().ok_or(format!("{tool} has no config"))?;
-                let root = self.overlay.actual.bases().base().to_path_buf();
-                let (file, table) = match config::location(spec, &root, &unit) {
-                    Some(found) => {
-                        let table = match found.within {
-                            Within::Table(t) => t,
-                            Within::File | Within::Section(_) => Vec::new(),
-                        };
-                        (found.file, table)
-                    }
-                    None => {
-                        (join(&unit, cfg.create.as_deref().ok_or(format!("{tool}: no config to add to"))?), Vec::new())
-                    }
-                };
-                let text = self.overlay.get(&file);
-                let new = match cfg.dialect_kind() {
-                    Some(DialectKind::Toml) => toml_edit_text(text.as_deref(), &table, settings),
-                    Some(DialectKind::Json) => {
-                        let mut doc = JsonDoc::parse(text.as_deref()).map_err(|e| e.to_string())?;
-                        json_add(&mut doc, &KeyPath::new(table), settings).map(|()| doc.text().to_owned())
-                    }
-                    _ => None,
-                }
-                .ok_or(format!("{file}: Forge cannot add {tool}'s settings to it; add them by hand"))?;
-                self.put(file, Some(new));
-            }
-            SetupStep::AddPackages(pkgs) => {
-                let wanted: Vec<DevPackage> = pkgs
-                    .iter()
-                    .map(|p| DevPackage {
-                        name: p.name.clone(),
-                        version: p.version.as_ref().map(ToString::to_string).unwrap_or_default(),
-                    })
-                    .collect();
-                let missing = runner.missing_packages(&unit, &wanted);
-                if !missing.is_empty() {
-                    self.commands.push(Command::AddPackages { unit, packages: missing });
                 }
             }
             SetupStep::AddTool(tool) => {
@@ -516,7 +460,6 @@ fn ini_add(text: Option<&str>, section: &str, keys: &Map<String, Value>) -> Stri
 pub fn propose(
     plan: &Plan<'_, '_>,
     actual: &Actual,
-    specs: &ToolSpecs,
     runner: &dyn SetupRunner,
     format: &dyn Format,
 ) -> (Vec<SetupProposal>, Vec<String>) {
@@ -559,7 +502,6 @@ pub fn propose(
                 let mut doing = Doing {
                     overlay: &mut overlay,
                     unit: &dir,
-                    specs,
                     runner,
                     unit_files: &unit_files,
                     changed: Vec::new(),
@@ -838,7 +780,6 @@ pub fn write_action(
     let mut doing = Doing {
         overlay: &mut overlay,
         unit,
-        specs: &ToolSpecs::default(),
         runner: &NoRunner,
         unit_files: &|_| Vec::new(),
         changed: Vec::new(),

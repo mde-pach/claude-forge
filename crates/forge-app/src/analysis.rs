@@ -93,7 +93,7 @@ pub(crate) fn analyse<R>(
         registry: ctx.registry,
         table: Mutex::new(ToolTable::new()),
     };
-    let (setups, setup_notes) = propose(&plan, &Actual::new(loaded.bases.clone()), &tools.specs, &runner, &format);
+    let (setups, setup_notes) = propose(&plan, &Actual::new(loaded.bases.clone()), &runner, &format);
     let ended = f(Analysis {
         ctx,
         loaded,

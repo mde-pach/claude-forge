@@ -277,9 +277,9 @@ setup is decided `off` in `forge.yaml` with the person's reason.
   in one apply.
 - **05.81** An edit action adds only what the file lacks: a key, value or item the project set is never
   changed, and the file's formatting and comments outside the edit are kept.
-- **05.82** `add` adds each package not declared in the unit with the unit's package manager's `add-dev`
+- **05.82** `add` adds its package when the unit does not declare it, with the unit's package manager's `add-dev`
   operation (chapter 06); a declared package is left as it is.
-- **05.83** `add` with `tool:` adds that tool's package at the oldest release its tool file drives
+- **05.83** `add: {tool}` adds that tool's package at the oldest release its tool file drives
   (`<package>>=<first>` in the ecosystem's syntax).
 - **05.84** In a unit whose package manager is unknown or has no `add-dev` operation, `add` has nothing
   to do.
@@ -436,8 +436,7 @@ Action keys:
 | `yaml` | `{file, list?, key, value}` | Adds the key to each item of the list that lacks it; without `list`, the top-level key (05.92). |
 | `ini` | `{file, section, keys}` | Adds the keys the section lacks; `section: ''` is the keys before the first section header (`.npmrc`'s `key=value` lines). |
 | `ignore` | `{file \| per: {role, file: [template]}, header, patterns, unless?: [regex]}` | Appends the ignore patterns the file lacks under the header; `per`: one file per file of a role (05.93); nothing to do in a file whose text matches one of `unless`. |
-| `tool-config` | `{tool, settings}` | Adds the settings to the config the tool reads, in its config location and dialect (chapter 06). |
-| `add` | `{packages: [{name, version}]}` or `{tool}` | Development dependencies, with the unit's package manager. |
+| `add` | `{tool}` | The tool's package as a development dependency, with the unit's package manager. |
 | `template` | `{file, template}` | Creates the file from the template beside `setup.yaml`. |
 | `operation` | `{tool, op, creates?}` | Runs a tool operation. |
 | `delete` | path | Deletes the file. |

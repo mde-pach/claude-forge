@@ -3,7 +3,6 @@
 use std::collections::BTreeMap;
 use std::time::Duration;
 
-use forge_core::version::VersionRange;
 use serde_json::{Map, Value};
 
 use crate::ids::{ActionId, CapabilityId, DataName, EcosystemId, LanguageId, OpName, PackId, RuleId, SetupId, ToolId};
@@ -809,15 +808,6 @@ pub struct Capability {
 // ---------------------------------------------------------------------------------------------------------------
 // Setups
 
-/// A package a setup action adds.
-#[derive(Debug, Clone)]
-pub struct PackageSpec {
-    /// The name.
-    pub name: String,
-    /// The range; `None`: the latest.
-    pub version: Option<VersionRange>,
-}
-
 /// What one setup action does (spec 05): exactly one kind.
 #[derive(Debug, Clone)]
 pub enum SetupStep {
@@ -831,15 +821,6 @@ pub enum SetupStep {
     Ini(Section),
     /// Adds ignore patterns.
     Ignore(Section),
-    /// Sets a tool's settings in its configuration.
-    ToolConfig {
-        /// The tool.
-        tool: ToolId,
-        /// The settings.
-        settings: Map<String, Value>,
-    },
-    /// Adds packages through the unit's package manager.
-    AddPackages(Vec<PackageSpec>),
     /// Adds a tool as a project dependency.
     AddTool(ToolId),
     /// Writes a template of the setup.

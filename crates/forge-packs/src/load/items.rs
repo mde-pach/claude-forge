@@ -16,7 +16,7 @@ use crate::model::condition::{AtomKind, Site};
 use crate::model::items::{
     Action, AstGrep, BaseRef, Behaviour, Capability, Decider, DeciderRef, Decision, Deliver, Enforcement,
     EngineFunction, FilesCheck, FilesForm, FilesVia, Fix, Grep, Guard, GuardMatch, Hint, KeyAssert, KeyCheck, KeyOp,
-    Keys, Level, Need, Os, OsNote, Pack, PackageSpec, PatternMode, Permission, Phase, Policy, PolicyBody, PolicyCase,
+    Keys, Level, Need, Os, OsNote, Pack, PatternMode, Permission, Phase, Policy, PolicyBody, PolicyCase,
     PolicyTests, Presence, Rule, RuleCase, RuleTests, RunCheck, SandboxEntry, SandboxValue, Scope, ScopeFiles, Scratch,
     Setup, SetupAction, SetupStep, Severity, StandIn, TestDep, ToolCheck, TypeTest, Via,
 };
@@ -1138,34 +1138,8 @@ fn setup(
                 }
             }
             Some(SetupStep::Ignore(section(raw, &ptr(&p, "ignore"))))
-        } else if let Some(t) = &a.tool_config {
-            ctx.tool(&t.tool, file, format!("{p}/tool-config/tool"))
-                .map(|tool| SetupStep::ToolConfig { tool, settings: t.settings.clone() })
         } else if let Some(add) = &a.add {
-            match add {
-                ws::Add::Packages(pk) => {
-                    let mut list = Vec::new();
-                    for (j, pkg) in pk.packages.iter().enumerate() {
-                        let version = match &pkg.version {
-                            Some(v) => match VersionRange::parse(v) {
-                                Ok(r) => Some(r),
-                                Err(e) => {
-                                    ctx.issues.error(
-                                        file,
-                                        format!("{p}/add/packages/{j}/version"),
-                                        format!("the version range {v:?} does not parse: {e}"),
-                                    );
-                                    continue;
-                                }
-                            },
-                            None => None,
-                        };
-                        list.push(PackageSpec { name: pkg.name.clone(), version });
-                    }
-                    Some(SetupStep::AddPackages(list))
-                }
-                ws::Add::Tool(t) => ctx.tool(&t.tool, file, format!("{p}/add/tool")).map(SetupStep::AddTool),
-            }
+            ctx.tool(&add.tool, file, format!("{p}/add/tool")).map(SetupStep::AddTool)
         } else if let Some(t) = &a.template {
             if !f.templates.contains_key(&t.template) {
                 ctx.issues.error(

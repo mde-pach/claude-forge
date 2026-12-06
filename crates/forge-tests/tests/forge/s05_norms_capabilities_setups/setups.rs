@@ -342,19 +342,17 @@ fn s05_81_an_edit_adds_only_what_the_file_lacks_and_keeps_its_formatting() {
 }
 
 #[test]
-fn s05_82_add_adds_undeclared_packages_with_the_package_manager() {
-    let p = uv_project("\n[dependency-groups]\ndev = [\"pluggy>=1.0\"]\n");
-    p.pack(&Pack::new("acme").setup(
-        "dev-deps",
-        json!({"title": "Dev deps", "actions": [{"add": {"packages": [
-            {"name": "iniconfig", "version": ">=2"}, {"name": "pluggy", "version": ">=1.5"}]}, "what": "add the dev dependencies"}]}),
-    ));
+fn s05_82_add_leaves_a_declared_package_as_it_is() {
+    let p = uv_project("\n[dependency-groups]\ndev = [\"ruff>=0.1\"]\n");
+    p.pack(
+        &Pack::new("acme")
+            .setup("add-ruff", json!({"title": "ruff", "actions": [{"add": {"tool": "ruff"}, "what": "add ruff"}]})),
+    );
 
     apply(&p);
 
-    p.assert_file_has("pyproject.toml", "iniconfig")
-        .assert_file_has("pyproject.toml", "\"pluggy>=1.0\"")
-        .assert_file_lacks("pyproject.toml", "pluggy>=1.5");
+    p.assert_file_has("pyproject.toml", "\"ruff>=0.1\"");
+    assert_eq!(p.read("pyproject.toml").matches("ruff>=").count(), 1, "{}", p.read("pyproject.toml"));
 }
 
 #[test]
@@ -373,13 +371,13 @@ fn s05_83_add_a_tool_adds_its_package_at_the_oldest_driven_release() {
 #[test]
 fn s05_84_add_has_nothing_to_do_without_a_known_package_manager() {
     let p = Project::new();
-    p.pack(&Pack::new("acme").setup(
-        "dev-deps",
-        json!({"title": "Dev deps", "actions": [{"add": {"packages": [{"name": "iniconfig", "version": ">=2"}]}, "what": "add iniconfig"}]}),
-    ));
+    p.pack(
+        &Pack::new("acme")
+            .setup("add-ruff", json!({"title": "ruff", "actions": [{"add": {"tool": "ruff"}, "what": "add ruff"}]})),
+    );
     p.file("app.txt", "x\n").commit("init");
 
-    assert!(!setups_json(&p).contains("acme/dev-deps"));
+    assert!(!setups_json(&p).contains("acme/add-ruff"));
 }
 
 #[test]
