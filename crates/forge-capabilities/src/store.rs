@@ -46,28 +46,19 @@ impl fmt::Debug for SelectorKey {
 }
 
 /// Why the selector is not asked on this machine (05.36).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, strum::Display)]
 pub enum OffReason {
     /// Nobody consented to the disclosure here.
+    #[strum(to_string = "nobody consented to the capability selector on this machine (forge apply --user asks)")]
     NoConsent,
     /// The consent was given to another disclosure text (05.38).
+    #[strum(
+        to_string = "what the capability selector is sent changed since consent was given (forge apply --user asks again)"
+    )]
     DisclosureChanged,
     /// Consent, but no key stored.
+    #[strum(to_string = "the capability selector has no key on this machine (forge apply --user asks for it)")]
     NoKey,
-}
-
-impl fmt::Display for OffReason {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(match self {
-            OffReason::NoConsent => {
-                "nobody consented to the capability selector on this machine (forge apply --user asks)"
-            }
-            OffReason::DisclosureChanged => {
-                "what the capability selector is sent changed since consent was given (forge apply --user asks again)"
-            }
-            OffReason::NoKey => "the capability selector has no key on this machine (forge apply --user asks for it)",
-        })
-    }
 }
 
 /// Whether the selector is asked on this machine.

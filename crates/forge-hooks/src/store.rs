@@ -90,7 +90,8 @@ pub(crate) struct SessionState {
 }
 
 /// One item of the store and its file.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, strum::Display)]
+#[strum(serialize_all = "snake_case", suffix = ".json")]
 enum Item {
     Turn,
     Reviews,
@@ -100,23 +101,8 @@ enum Item {
     Behaviour,
     Held,
     Mirror,
+    #[strum(serialize = "norms")]
     NormsTold,
-}
-
-impl Item {
-    fn file(self) -> &'static str {
-        match self {
-            Item::Turn => "turn.json",
-            Item::Reviews => "reviews.json",
-            Item::Verdicts => "verdicts.json",
-            Item::Reviewers => "reviewers.json",
-            Item::Told => "told.json",
-            Item::Behaviour => "behaviour.json",
-            Item::Held => "held.json",
-            Item::Mirror => "mirror.json",
-            Item::NormsTold => "norms.json",
-        }
-    }
 }
 
 /// The exclusive lock on a session's store, released when dropped.
@@ -204,7 +190,7 @@ impl SessionStore {
     }
 
     fn path(&self, item: Item) -> PathBuf {
-        self.dir.join(item.file())
+        self.dir.join(item.to_string())
     }
 
     fn read<T: DeserializeOwned + Default>(&self, item: Item) -> Result<T, HookError> {

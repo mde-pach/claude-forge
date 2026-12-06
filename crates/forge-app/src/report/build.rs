@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 
 use forge_apply::record::Recorded;
 use forge_apply::setup::SetupProposal;
-use forge_apply::{Audience as ApplyAudience, ChangeSet, Edit, Ownership, Record};
+use forge_apply::{Audience as ApplyAudience, ChangeSet, Edit, Record};
 use forge_capabilities::{Availability, Capabilities, CapabilityLog, SelectorConfig, SelectorState, SelectorStore};
 use forge_core::FORGE_VERSION;
 use forge_core::output::Note;
@@ -356,7 +356,7 @@ impl<'c> Sources<'_, '_, 'c> {
                 s @ (forge_tools::audit::AuditStatus::Unsatisfied(why)
                 | forge_tools::audit::AuditStatus::Skipped(why)
                 | forge_tools::audit::AuditStatus::Unavailable(why)),
-            ) => (s.word(), Some(why.clone())),
+            ) => (s.into(), Some(why.clone())),
             None => ("skipped", Some("audits run at project level only".to_owned())),
         }
     }
@@ -732,7 +732,7 @@ impl<'c> Sources<'_, '_, 'c> {
             };
             out.push(ServerLine {
                 name: name.to_string(),
-                state: state.name(),
+                state: (&state).into(),
                 why,
                 notes: status.notes.into_iter().map(|t| Note::new(forge_core::output::NoteKind::Machine, t)).collect(),
             });
@@ -809,22 +809,11 @@ pub(crate) fn change_lines(cs: &ChangeSet) -> Vec<ChangeLine> {
             ChangeLine {
                 diff: unified(&path, c.before.as_deref(), after),
                 path,
-                ownership: ownership(c.ownership),
+                ownership: c.ownership.into(),
                 kind: kind.join(", "),
             }
         })
         .collect()
-}
-
-fn ownership(o: Ownership) -> &'static str {
-    match o {
-        Ownership::Owned => "owned",
-        Ownership::Entry => "entry",
-        Ownership::Block => "block",
-        Ownership::Included => "included",
-        Ownership::Runtime => "runtime",
-        Ownership::SetupWritten => "setup-written",
-    }
 }
 
 fn edit_kind(e: &Edit) -> String {

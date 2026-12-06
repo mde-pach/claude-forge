@@ -770,11 +770,7 @@ impl RuleCases<'_> {
         // The longest first, so that no worker starts a long one last.
         shards.sort_by_key(|s| std::cmp::Reverse(s.len()));
         let numbered: Vec<(usize, Vec<Prepared<'_>>)> = shards.into_iter().enumerate().collect();
-        pool(
-            numbered,
-            &|(n, shard), send| self.run_group(&self.scratch.join(format!("repo-{n}")), shard, send),
-            emit,
-        );
+        pool(numbered, &|(n, shard), send| self.run_group(&self.scratch.join(format!("repo-{n}")), shard, send), emit);
     }
 
     /// One case's head, change and installs (04.83), and the repository it may share.
@@ -1642,7 +1638,7 @@ fn policy_cases(ctx: &Context<'_>, rc: &RuleCases<'_>, models: &CommandModels, p
                 for call in &calls {
                     now = now.after(call.after);
                     let line = call.text.as_ref().map(|t| guard.parse(t, &dir, home.as_deref()));
-                    let act = match (&line, &call.path, FileTool::from_name(&call.tool)) {
+                    let act = match (&line, &call.path, call.tool.parse::<FileTool>().ok()) {
                         (Some(l), _, _) => Act::Command(l),
                         (None, Some(p), Some(ft)) => Act::Files(ft, vec![p.as_str()]),
                         _ => Act::Other,

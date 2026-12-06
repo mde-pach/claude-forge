@@ -48,7 +48,7 @@ impl LogEntry {
                 at.as_secs(),
                 decision.id,
                 decision.values_text(),
-                decision.verdict.as_str()
+                decision.verdict
             ),
             LogEntry::Load { at, session, capability } => format!("{}\t{session}\tload\t{capability}", at.as_secs()),
         }
@@ -112,7 +112,7 @@ impl CapabilityLog {
                     };
                     let c = out.entry(id).or_default();
                     c.decided += 1;
-                    c.selected += u64::from(*verdict == Verdict::Selected.as_str());
+                    c.selected += u64::from(*verdict == <&str>::from(Verdict::Selected));
                 }
                 [_, _, "load", id] => {
                     let Ok(id) = CapabilityId::parse(id) else {

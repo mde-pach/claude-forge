@@ -32,6 +32,7 @@ serde_json.workspace = true
 # INT, HUP and TERM during a commit run (08.38): forge-core has no signal port yet.
 signal-hook.workspace = true
 thiserror.workspace = true
+strum.workspace = true
 
 [dev-dependencies]
 forge-extensions.workspace = true

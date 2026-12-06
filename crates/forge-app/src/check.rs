@@ -316,7 +316,7 @@ fn json_report(r: &RunResult) -> Value {
         .output
         .notes
         .iter()
-        .map(|n| json!({"kind": n.kind.as_str(), "rule": n.subject.as_ref().map(|s| s.as_str()), "text": n.text}))
+        .map(|n| json!({"kind": n.kind, "rule": n.subject.as_ref().map(|s| s.as_str()), "text": n.text}))
         .collect();
     let ms = |steps: &mut dyn Iterator<Item = &(Step, std::time::Duration)>| -> u128 {
         steps.map(|(_, d)| d.as_millis()).sum()

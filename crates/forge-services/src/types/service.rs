@@ -332,7 +332,7 @@ impl Service<'_> {
                 State::Failed { why, .. } | State::GaveUp { why } => {
                     format!("{label} did not start: {why}")
                 }
-                other => format!("{label} is {}", other.name()),
+                other => format!("{label} is {other}"),
             }),
             None => Err(format!("{label} has no slot")),
         }

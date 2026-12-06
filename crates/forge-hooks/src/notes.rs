@@ -17,16 +17,6 @@ const FILE: &str = "hooks.json";
 /// The user level's notes directory under its state directory.
 const USER_NOTES: &str = "notes";
 
-/// Every note kind, to read a stored kind back.
-const KINDS: [NoteKind; 6] = [
-    NoteKind::MissingTool,
-    NoteKind::NotEnforced,
-    NoteKind::NotApplicable,
-    NoteKind::Machine,
-    NoteKind::Config,
-    NoteKind::ForgeFailure,
-];
-
 /// A note as the file holds it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 struct StoredNote {
@@ -88,7 +78,7 @@ impl NoteStore {
             .stored()?
             .into_iter()
             .filter_map(|s| {
-                let kind = KINDS.into_iter().find(|k| k.as_str() == s.kind)?;
+                let kind = s.kind.parse().ok()?;
                 Some(RecordedNote { at: s.at, kind, about: s.about, text: s.text })
             })
             .collect())
@@ -114,7 +104,7 @@ impl NoteStore {
         for n in notes {
             let new = StoredNote {
                 at,
-                kind: n.kind.as_str().to_owned(),
+                kind: n.kind.to_string(),
                 about: n.subject.as_ref().map(|s| s.as_str().to_owned()),
                 text: n.text.clone(),
             };

@@ -20,9 +20,7 @@ use serde_json::{Value, json};
 use super::tsscan::{
     alias_members, bindings, heritage, in_import, key_position, name_at, skip_trivia, top_level_names,
 };
-use crate::lsp::{
-    Loc, Pos, as_array, diagnostic, index_of, last_word, position, read_text, same_file, utf16_index,
-};
+use crate::lsp::{Loc, Pos, as_array, diagnostic, index_of, last_word, position, read_text, same_file, utf16_index};
 
 /// The `type-service` code `typescript`.
 pub(crate) const TYPESCRIPT: TypeServiceCode = TypeServiceCode { start, configure };

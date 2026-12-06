@@ -338,7 +338,7 @@ pub fn run(config: &McpConfig, world: McpWorld<'_>) -> Result<(), ServiceError> 
                 if !respawn {
                     return Err(match &sup.state {
                         State::GaveUp { why } => ServiceError::GaveUp { label: config.label.clone(), why: why.clone() },
-                        other => ServiceError::Failed { label: config.label.clone(), why: other.name().to_owned() },
+                        other => ServiceError::Failed { label: config.label.clone(), why: other.to_string() },
                     });
                 }
                 server = spawn(config, &world, g + 1, &tx)

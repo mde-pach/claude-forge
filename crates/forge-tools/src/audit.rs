@@ -318,7 +318,9 @@ impl AuditSpec {
 // Judging
 
 /// An audit's outcome in one unit (06.111).
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// Its word is its lowercase name.
+#[derive(Debug, Clone, PartialEq, Eq, strum::IntoStaticStr)]
+#[strum(serialize_all = "lowercase")]
 pub enum AuditStatus {
     /// The tool reports what the rule expects.
     Satisfied,
@@ -331,22 +333,12 @@ pub enum AuditStatus {
 }
 
 impl AuditStatus {
-    /// The status word.
-    pub fn word(&self) -> &'static str {
-        match self {
-            AuditStatus::Satisfied => "satisfied",
-            AuditStatus::Unsatisfied(_) => "unsatisfied",
-            AuditStatus::Skipped(_) => "skipped",
-            AuditStatus::Unavailable(_) => "unavailable",
-        }
-    }
-
     /// The status line (`unsatisfied: …`).
     pub fn line(&self) -> String {
         match self {
             AuditStatus::Satisfied => "satisfied".to_owned(),
             AuditStatus::Unsatisfied(t) | AuditStatus::Skipped(t) | AuditStatus::Unavailable(t) => {
-                format!("{}: {t}", self.word())
+                format!("{}: {t}", <&str>::from(self))
             }
         }
     }

@@ -16,7 +16,8 @@ const CARGO_INSTALL: &str = "cargo install --git https://github.com/mde-pach/cla
 const LATEST_LIMIT: u64 = 1024;
 
 /// How the install was made (`<state>/install.toml`'s `method`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, strum::EnumString)]
+#[strum(serialize_all = "lowercase")]
 enum Method {
     Script,
     Npm,
@@ -27,13 +28,7 @@ enum Method {
 fn method(marker: &Path) -> Option<Method> {
     let text = std::fs::read_to_string(marker).ok()?;
     let value: toml::Value = toml::from_str(&text).ok()?;
-    match value.get("method")?.as_str()? {
-        "script" => Some(Method::Script),
-        "npm" => Some(Method::Npm),
-        "pypi" => Some(Method::Pypi),
-        "cargo" => Some(Method::Cargo),
-        _ => None,
-    }
+    value.get("method")?.as_str()?.parse().ok()
 }
 
 /// The latest release's version: the one line of the text file `<download base>/latest` (12.36, resolution 159).

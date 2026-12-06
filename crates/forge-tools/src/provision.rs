@@ -318,31 +318,10 @@ impl Default for ProvisionPolicy {
 /// A failed install, as remembered (06.94) and reported.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct InstallFailure {
-    /// The note kind (06.93), as written.
-    pub kind: String,
+    /// The note kind (06.93).
+    pub kind: NoteKind,
     /// The note's text.
     pub text: String,
-}
-
-impl InstallFailure {
-    /// The note kind.
-    pub fn note_kind(&self) -> NoteKind {
-        note_kind_of(&self.kind)
-    }
-}
-
-pub(crate) fn note_kind_of(s: &str) -> NoteKind {
-    [
-        NoteKind::MissingTool,
-        NoteKind::NotEnforced,
-        NoteKind::NotApplicable,
-        NoteKind::Machine,
-        NoteKind::Config,
-        NoteKind::ForgeFailure,
-    ]
-    .into_iter()
-    .find(|k| k.as_str() == s)
-    .unwrap_or(NoteKind::ForgeFailure)
 }
 
 /// The state of one pin in the tool cache (spec 06 "Install state").
@@ -505,7 +484,7 @@ impl ProvisionError {
             | ProvisionError::NoExecutable { .. }
             | ProvisionError::Repackaged { .. } => NoteKind::Config,
             ProvisionError::NoInstaller { .. } | ProvisionError::Cache { .. } => NoteKind::ForgeFailure,
-            ProvisionError::Remembered(f) => f.note_kind(),
+            ProvisionError::Remembered(f) => f.kind,
         }
     }
 
@@ -519,7 +498,7 @@ impl ProvisionError {
     fn remembered(&self) -> Option<InstallFailure> {
         match self {
             ProvisionError::Offline { .. } | ProvisionError::Remembered(_) => None,
-            e => Some(InstallFailure { kind: e.note_kind().as_str().to_owned(), text: e.to_string() }),
+            e => Some(InstallFailure { kind: e.note_kind(), text: e.to_string() }),
         }
     }
 }
@@ -777,24 +756,22 @@ impl<'w> Provisioner<'w> {
         let download = tempfile::NamedTempFile::new_in(parent)
             .map_err(Self::cache_err(pin, "cannot write the download"))?
             .into_temp_path();
-        self.http.download_verified(&url, &download, self.policy.max_download, &asset.sha256).map_err(
-            |e| match e {
-                HttpError::Checksum { expected, actual } => ProvisionError::Checksum {
-                    tool: pin.tool.clone(),
-                    version: pin.release.clone(),
-                    url: url.clone(),
-                    want: expected,
-                    got: actual,
-                },
-                HttpError::Write { source, .. } => Self::cache_err(pin, "cannot write the download")(source),
-                other => ProvisionError::Download {
-                    tool: pin.tool.clone(),
-                    version: pin.release.clone(),
-                    url: url.clone(),
-                    source: other,
-                },
+        self.http.download_verified(&url, &download, self.policy.max_download, &asset.sha256).map_err(|e| match e {
+            HttpError::Checksum { expected, actual } => ProvisionError::Checksum {
+                tool: pin.tool.clone(),
+                version: pin.release.clone(),
+                url: url.clone(),
+                want: expected,
+                got: actual,
             },
-        )?;
+            HttpError::Write { source, .. } => Self::cache_err(pin, "cannot write the download")(source),
+            other => ProvisionError::Download {
+                tool: pin.tool.clone(),
+                version: pin.release.clone(),
+                url: url.clone(),
+                source: other,
+            },
+        })?;
         // `0777` less the umask, as `create_dir` gives: the directory becomes the install.
         let stage = tempfile::Builder::new()
             .permissions(fs::Permissions::from_mode(0o777))
@@ -970,7 +947,8 @@ impl<'w> Provisioner<'w> {
                 if fs::read_link(&link).is_ok_and(|t| t == target) {
                     continue;
                 }
-                let tmp = tempfile::Builder::new().make_in(&dir, |p| std::os::unix::fs::symlink(&target, p)).map_err(fail)?;
+                let tmp =
+                    tempfile::Builder::new().make_in(&dir, |p| std::os::unix::fs::symlink(&target, p)).map_err(fail)?;
                 tmp.persist(&link).map_err(|e| fail(e.error))?;
             }
             keep.insert(pin.tool.to_string(), pin.path.clone());

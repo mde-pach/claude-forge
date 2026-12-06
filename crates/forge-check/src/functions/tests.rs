@@ -48,21 +48,13 @@ impl ApprovedTests {
 }
 
 /// What became of a test or support block.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, strum::Display)]
+#[strum(serialize_all = "lowercase")]
 pub enum TestEditKind {
     /// Its text changed beyond formatting.
     Changed,
     /// It is gone.
     Removed,
-}
-
-impl TestEditKind {
-    fn as_str(self) -> &'static str {
-        match self {
-            TestEditKind::Changed => "changed",
-            TestEditKind::Removed => "removed",
-        }
-    }
 }
 
 /// One edited block of a test file.
@@ -298,7 +290,7 @@ pub(super) fn test_edits(engine: &Engine<'_>, request: &ActionRequest) -> Action
         }
         let now = m.now(f);
         for e in blocks.edits(f, &before, now.as_deref()) {
-            let how = e.kind.as_str();
+            let how = e.kind;
             if e.support {
                 support.push(at_file(f, format!("test support `{}` was {how}", e.key), Severity::Advice));
             } else if !engine.approved.holds(&repo_path(f), &e.key) {

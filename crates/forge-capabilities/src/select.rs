@@ -30,22 +30,14 @@ pub fn call_for(digest: Digest, candidates: &[&Capability]) -> SelectorCall {
 }
 
 /// Whether the selector selected a capability.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// Its word is as the capability log writes it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, strum::Display, strum::IntoStaticStr)]
+#[strum(serialize_all = "kebab-case")]
 pub enum Verdict {
     /// One statement's value is at or above the threshold.
     Selected,
     /// None is.
     NotSelected,
-}
-
-impl Verdict {
-    /// As the capability log writes it.
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Verdict::Selected => "selected",
-            Verdict::NotSelected => "not-selected",
-        }
-    }
 }
 
 /// The selector's decision on one capability.

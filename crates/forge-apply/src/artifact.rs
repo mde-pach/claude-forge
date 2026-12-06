@@ -19,7 +19,8 @@ pub enum Audience {
 }
 
 /// What Forge may do to an artifact (spec 10 Formats, "Ownership"). Every change apply makes carries one.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, strum::IntoStaticStr)]
+#[strum(serialize_all = "kebab-case")]
 pub enum Ownership {
     /// A whole file: written whole, deleted on remove.
     Owned,

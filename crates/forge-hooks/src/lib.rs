@@ -95,7 +95,7 @@ pub struct HookInput<'a> {
 pub fn run(world: &World, engine: Engine<'_>, input: HookInput<'_>) -> Emitted {
     let HookInput { level, event, stdin, launcher } = input;
     let none = |claude_event: &str| wire::render(&Response::NoOpinion, claude_event);
-    let Some(name) = EventName::parse(event) else {
+    let Ok(name) = event.parse::<EventName>() else {
         return none("");
     };
     let Some(envelope) = wire::parse(name, stdin) else {

@@ -357,7 +357,6 @@ impl Proc {
         })
     }
 
-
     /// Starts `inv` detached (spec 12): its own process group, stdio on `/dev/null`, not waited for by the caller.
     /// Returns its process id.
     pub fn spawn_detached(&self, inv: &Invocation) -> Result<u32, ProcError> {

@@ -7,6 +7,7 @@ use forge_packs::ids::Decidable;
 use forge_packs::model::Provenance;
 use forge_packs::{Catalog, FileTree};
 use forge_tools::provision::{NetPolicy, Offline};
+use strum::VariantArray as _;
 
 use crate::analysis::{Analysis, analyse};
 use crate::context::Context;
@@ -73,7 +74,7 @@ pub(crate) fn pretty(v: &serde_json::Value) -> String {
 pub fn status(ctx: &Context<'_>, target: Target, render: Render) -> Result<Exit, AppError> {
     let loaded = Loaded::load(ctx, target)?;
     let report = analyse(ctx, &loaded, READ_ONLY, |a| Ok(report_of(&a, true, &crate::audit::run(&a))))?.for_status();
-    print_report(ctx, &report, &SectionKey::ALL, render)?;
+    print_report(ctx, &report, SectionKey::VARIANTS, render)?;
     Ok(Exit::Done)
 }
 
@@ -139,8 +140,9 @@ fn print_file(
     report: Option<&Report>,
     render: Render,
 ) -> Result<(), AppError> {
-    let keys: Vec<SectionKey> = SectionKey::ALL
-        .into_iter()
+    let keys: Vec<SectionKey> = SectionKey::VARIANTS
+        .iter()
+        .copied()
         .filter(|k| !matches!(k, SectionKey::Forge | SectionKey::Counts | SectionKey::CommitCheck | SectionKey::Ci))
         .filter(|k| report.is_some_and(|r| !r.is_empty(*k)))
         .collect();

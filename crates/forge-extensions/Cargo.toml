@@ -24,6 +24,7 @@ serde_json.workspace = true
 thiserror.workspace = true
 toml.workspace = true
 toml_edit.workspace = true
+strum.workspace = true
 
 [dev-dependencies]
 forge-ecosystems.workspace = true

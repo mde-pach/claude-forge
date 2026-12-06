@@ -77,20 +77,12 @@ struct RegistryData {
 }
 
 /// The ecosystem whose registry this action asks.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, strum::IntoStaticStr)]
 #[serde(rename_all = "lowercase")]
+#[strum(serialize_all = "lowercase")]
 enum Ecosystem {
     Pypi,
     Npm,
-}
-
-impl Ecosystem {
-    fn id(self) -> &'static str {
-        match self {
-            Ecosystem::Pypi => "pypi",
-            Ecosystem::Npm => "npm",
-        }
-    }
 }
 
 /// The action's `with`.
@@ -147,7 +139,7 @@ fn check(call: &Call<'_>) -> Answer {
     };
     let with: With = call.with()?;
     let data: Data = call.data(DATA)?;
-    let eco = with.ecosystem.id();
+    let eco: &str = with.ecosystem.into();
     let reg = data.registries.get(eco).ok_or_else(|| ExtError::Unusable {
         what: format!("the data {DATA}"),
         why: format!("it gives no registry for {eco}"),

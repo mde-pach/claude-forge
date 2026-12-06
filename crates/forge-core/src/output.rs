@@ -7,7 +7,7 @@
 use std::fmt;
 
 use serde::ser::SerializeStruct;
-use serde::{Serialize, Serializer};
+use serde::{Deserialize, Serialize, Serializer};
 
 use crate::ids::{CapabilityId, RuleId, SetupId, ToolId};
 
@@ -183,8 +183,11 @@ impl Serialize for Finding {
 }
 
 /// The closed list of note kinds (spec 11). Code branches on the kind, never on a note's text.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, strum::Display, strum::EnumString,
+)]
 #[serde(rename_all = "kebab-case")]
+#[strum(serialize_all = "kebab-case")]
 pub enum NoteKind {
     /// A tool a rule or capability needs is not on this machine; what needs it is skipped here.
     MissingTool,
@@ -198,26 +201,6 @@ pub enum NoteKind {
     Config,
     /// Forge itself failed.
     ForgeFailure,
-}
-
-impl NoteKind {
-    /// The kind as written in JSON and on disk.
-    pub fn as_str(self) -> &'static str {
-        match self {
-            NoteKind::MissingTool => "missing-tool",
-            NoteKind::NotEnforced => "not-enforced",
-            NoteKind::NotApplicable => "not-applicable",
-            NoteKind::Machine => "machine",
-            NoteKind::Config => "config",
-            NoteKind::ForgeFailure => "forge-failure",
-        }
-    }
-}
-
-impl fmt::Display for NoteKind {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(self.as_str())
-    }
 }
 
 /// What a note is about, when it is about one item.

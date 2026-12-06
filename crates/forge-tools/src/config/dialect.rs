@@ -81,7 +81,9 @@ pub struct IncludeAt<'a> {
 }
 
 /// What a dialect did for one config location (06.62).
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// Its status word (06.62) is its kebab-case name.
+#[derive(Debug, Clone, PartialEq, Eq, strum::IntoStaticStr)]
+#[strum(serialize_all = "kebab-case")]
 pub enum IncludeEdit {
     /// The config already includes it.
     AlreadyIncluded,
@@ -91,18 +93,6 @@ pub enum IncludeEdit {
     Created(String),
     /// Forge cannot edit it structurally: the line to add, and why (a `config` note).
     Manual(String),
-}
-
-impl IncludeEdit {
-    /// The status word (06.62).
-    pub fn status(&self) -> &'static str {
-        match self {
-            IncludeEdit::AlreadyIncluded => "already-included",
-            IncludeEdit::Edited(_) => "edited",
-            IncludeEdit::Created(_) => "created",
-            IncludeEdit::Manual(_) => "manual",
-        }
-    }
 }
 
 /// What taking an include (or an owned key) out of a document gives (10.61).

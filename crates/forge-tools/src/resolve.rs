@@ -25,8 +25,9 @@ use crate::unit::UnitView;
 use crate::versions::{Identity, VersionCache, version_in};
 
 /// Where a resolved executable came from; recorded with it, never worked out again from its path.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, strum::Display)]
 #[serde(rename_all = "kebab-case")]
+#[strum(serialize_all = "kebab-case")]
 pub enum Provenance {
     /// Inside the repository, in an ecosystem environment of the unit or a unit above it.
     Repo,
@@ -38,25 +39,6 @@ pub enum Provenance {
     Pin,
     /// A copy on the search path that reports exactly the pinned version.
     PinOnPath,
-}
-
-impl Provenance {
-    /// The name as notes write it.
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Provenance::Repo => "repo",
-            Provenance::Launcher => "launcher",
-            Provenance::Machine => "machine",
-            Provenance::Pin => "pin",
-            Provenance::PinOnPath => "pin-on-path",
-        }
-    }
-}
-
-impl fmt::Display for Provenance {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(self.as_str())
-    }
 }
 
 mod version_text {
@@ -189,7 +171,7 @@ impl Unavailable {
             | Unavailable::VersionUnreadable { .. }
             | Unavailable::NoPlatform { .. } => NoteKind::MissingTool,
             Unavailable::NotCovered { .. } => NoteKind::NotEnforced,
-            Unavailable::InstallFailed { failure, .. } => failure.note_kind(),
+            Unavailable::InstallFailed { failure, .. } => failure.kind,
         }
     }
 
@@ -207,7 +189,7 @@ impl Unavailable {
             },
             other => Unavailable::InstallFailed {
                 tool: pin.tool.clone(),
-                failure: InstallFailure { kind: other.note_kind().as_str().to_owned(), text: other.to_string() },
+                failure: InstallFailure { kind: other.note_kind(), text: other.to_string() },
             },
         }
     }
@@ -218,7 +200,7 @@ impl fmt::Display for Unavailable {
         match self {
             Unavailable::NoTool { tool } => write!(f, "Forge has no tool {tool}"),
             Unavailable::NotInstalled { label, looked } => {
-                let looked: Vec<&str> = looked.iter().map(|p| p.as_str()).collect();
+                let looked: Vec<String> = looked.iter().map(ToString::to_string).collect();
                 write!(f, "skipped: {label} is not installed (looked in {})", looked.join(", "))
             }
             Unavailable::PinMissing { tool, pin, on_path } => {

@@ -1,75 +1,62 @@
 //! A hook call as Forge's types (spec 09 Definitions): the event, the tool call and its kind, who made it, and the
 //! prompt. Built once by [`crate::wire`] from Claude Code's JSON; nothing downstream reads that JSON again.
 
-use std::fmt;
 use std::path::PathBuf;
 
 use forge_core::ids::SessionId;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use strum::EnumProperty as _;
 
 /// The name `forge hook` is called with (spec 09 "Hook event"). One hook process answers one call.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+/// Its word is its kebab-case name; `claude` is the Claude Code event it answers when the input names none.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, strum::Display, strum::EnumString, strum::EnumProperty)]
+#[strum(serialize_all = "kebab-case")]
 pub enum EventName {
     /// `session-start`.
+    #[strum(props(claude = "SessionStart"))]
     SessionStart,
     /// `prompt`.
+    #[strum(props(claude = "UserPromptSubmit"))]
     Prompt,
     /// `pre-tool`.
+    #[strum(props(claude = "PreToolUse"))]
     PreTool,
     /// `post-tool`.
+    #[strum(props(claude = "PostToolUse"))]
     PostTool,
     /// `post-tool-types`.
+    #[strum(props(claude = "PostToolUse"))]
     PostToolTypes,
     /// `batch-end`.
+    #[strum(props(claude = "PostToolBatch"))]
     BatchEnd,
     /// `stop`.
+    #[strum(props(claude = "Stop"))]
     Stop,
     /// `permission`.
+    #[strum(props(claude = "PermissionRequest"))]
     Permission,
     /// `subagent-start`.
+    #[strum(props(claude = "SubagentStart"))]
     SubagentStart,
     /// `subagent-stop`.
+    #[strum(props(claude = "SubagentStop"))]
     SubagentStop,
     /// `trigger`.
     Trigger,
     /// `notification`.
+    #[strum(props(claude = "Notification"))]
     Notification,
     /// `session-end`.
+    #[strum(props(claude = "SessionEnd"))]
     SessionEnd,
 }
 
-/// Every event name with its word and the Claude Code event it answers when the input names none.
-const NAMES: &[(EventName, &str, &str)] = &[
-    (EventName::SessionStart, "session-start", "SessionStart"),
-    (EventName::Prompt, "prompt", "UserPromptSubmit"),
-    (EventName::PreTool, "pre-tool", "PreToolUse"),
-    (EventName::PostTool, "post-tool", "PostToolUse"),
-    (EventName::PostToolTypes, "post-tool-types", "PostToolUse"),
-    (EventName::BatchEnd, "batch-end", "PostToolBatch"),
-    (EventName::Stop, "stop", "Stop"),
-    (EventName::Permission, "permission", "PermissionRequest"),
-    (EventName::SubagentStart, "subagent-start", "SubagentStart"),
-    (EventName::SubagentStop, "subagent-stop", "SubagentStop"),
-    (EventName::Trigger, "trigger", ""),
-    (EventName::Notification, "notification", "Notification"),
-    (EventName::SessionEnd, "session-end", "SessionEnd"),
-];
-
 impl EventName {
-    /// The event named `word`; `None` for a word `forge hook` does not know (answered with no opinion, 09.6).
-    pub fn parse(word: &str) -> Option<EventName> {
-        NAMES.iter().find(|(_, w, _)| *w == word).map(|(e, _, _)| *e)
-    }
-
-    /// Its word.
-    pub fn as_str(self) -> &'static str {
-        NAMES.iter().find(|(e, _, _)| *e == self).map_or("", |(_, w, _)| w)
-    }
-
     /// The Claude Code event it answers when the input does not say.
     pub(crate) fn default_claude_event(self) -> &'static str {
-        NAMES.iter().find(|(e, _, _)| *e == self).map_or("", |(_, _, c)| c)
+        self.get_str("claude").unwrap_or_default()
     }
 
     /// Whether the session store stays locked while the event is decided (09.107): every event whose decision
@@ -77,12 +64,6 @@ impl EventName {
     /// effects as updates under the lock.
     pub(crate) fn locks_while_deciding(self) -> bool {
         !matches!(self, EventName::PostTool | EventName::PostToolTypes | EventName::Stop | EventName::SessionStart)
-    }
-}
-
-impl fmt::Display for EventName {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(self.as_str())
     }
 }
 

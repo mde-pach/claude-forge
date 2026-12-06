@@ -12,51 +12,38 @@ use std::sync::Arc;
 use serde::{Deserialize, Serialize, Serializer};
 
 /// What kind of identifier failed to parse; named in the error so the person knows which field is wrong.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, strum::Display)]
 pub enum IdKind {
     /// A pack id.
+    #[strum(to_string = "pack id")]
     Pack,
     /// A rule or policy id (one namespace, spec 02).
+    #[strum(to_string = "rule id")]
     Rule,
     /// A capability id.
+    #[strum(to_string = "capability id")]
     Capability,
     /// A setup id.
+    #[strum(to_string = "setup id")]
     Setup,
     /// A tool id.
+    #[strum(to_string = "tool id")]
     Tool,
     /// A file role's name.
+    #[strum(to_string = "role name")]
     Role,
     /// A command model's id.
+    #[strum(to_string = "command id")]
     Command,
     /// A session id.
+    #[strum(to_string = "session id")]
     Session,
     /// A release version used as a path component.
+    #[strum(to_string = "version")]
     ReleaseVersion,
     /// Any other name used as a path component.
+    #[strum(to_string = "name")]
     PathComponent,
-}
-
-impl IdKind {
-    fn label(self) -> &'static str {
-        match self {
-            IdKind::Pack => "pack id",
-            IdKind::Rule => "rule id",
-            IdKind::Capability => "capability id",
-            IdKind::Setup => "setup id",
-            IdKind::Tool => "tool id",
-            IdKind::Role => "role name",
-            IdKind::Command => "command id",
-            IdKind::Session => "session id",
-            IdKind::ReleaseVersion => "version",
-            IdKind::PathComponent => "name",
-        }
-    }
-}
-
-impl fmt::Display for IdKind {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(self.label())
-    }
 }
 
 /// Why a string is not a valid identifier of its kind.

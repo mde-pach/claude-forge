@@ -5,7 +5,6 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use forge_capabilities::deliver::{ON_DEMAND_HEADING, is_forge};
-use forge_check::TestEditKind;
 use forge_core::ids::{RuleId, ToolId};
 use forge_core::relpath::normalize_lexically;
 use forge_guard::{
@@ -151,7 +150,7 @@ fn command_line(ctx: &Ctx<'_>, line: &Line) -> Option<String> {
 
 /// What the guard reads a call as.
 fn act<'a>(ctx: &Ctx<'_>, call: &'a Call, line: Option<&'a Line>) -> Act<'a> {
-    let file_tool = FileTool::from_name(&call.name);
+    let file_tool = call.name.parse::<FileTool>().ok();
     match (&call.tool, line, file_tool) {
         (Tool::Shell { .. }, Some(l), _) => Act::Command(l),
         (Tool::Read { paths }, _, Some(t)) => Act::Files(t, paths.iter().map(String::as_str).collect()),
@@ -225,13 +224,7 @@ fn test_edit_ask(ctx: &Ctx<'_>, call: &Call) -> Result<Option<Verdict>, HookErro
         .tests
         .iter()
         .filter(|t| !approved.holds(&path, &t.key))
-        .map(|t| {
-            let how = match t.kind {
-                TestEditKind::Changed => "changed",
-                TestEditKind::Removed => "removed",
-            };
-            format!("\"{}\" {how}", t.key)
-        })
+        .map(|t| format!("\"{}\" {}", t.key, t.kind))
         .collect();
     if named.is_empty() {
         return Ok(None);

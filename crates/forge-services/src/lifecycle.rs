@@ -11,8 +11,9 @@ use crate::policy::Supervision;
 use crate::server::Fingerprint;
 
 /// Where a server is in its lifecycle (spec 06, "Supervision").
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, strum::Display, strum::IntoStaticStr)]
 #[serde(tag = "state", rename_all = "kebab-case")]
+#[strum(serialize_all = "kebab-case")]
 pub enum State {
     /// Not running.
     Absent,
@@ -37,20 +38,6 @@ pub enum State {
     },
     /// Servers are switched off (`FORGE_SERVERS=off`, 06.119).
     Disabled,
-}
-
-impl State {
-    /// The state's name as `forge status` writes it.
-    pub fn name(&self) -> &'static str {
-        match self {
-            State::Absent => "absent",
-            State::Starting => "starting",
-            State::Ready { .. } => "ready",
-            State::Failed { .. } => "failed",
-            State::GaveUp { .. } => "gave-up",
-            State::Disabled => "disabled",
-        }
-    }
 }
 
 /// What happened to a server.

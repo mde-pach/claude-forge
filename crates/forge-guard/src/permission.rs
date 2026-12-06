@@ -20,7 +20,8 @@ use crate::error::Problem;
 use crate::line::Line;
 
 /// A file tool: one that reads or edits files, or searches them (spec 04.95).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+/// Parsed from its Claude Code name (`Read`, `MultiEdit`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, strum::EnumString)]
 pub enum FileTool {
     /// `Read`.
     Read,
@@ -41,35 +42,6 @@ pub enum FileTool {
 }
 
 impl FileTool {
-    /// The file tool of a Claude Code tool name.
-    pub fn from_name(name: &str) -> Option<FileTool> {
-        Some(match name {
-            "Read" => FileTool::Read,
-            "NotebookRead" => FileTool::NotebookRead,
-            "Edit" => FileTool::Edit,
-            "MultiEdit" => FileTool::MultiEdit,
-            "Write" => FileTool::Write,
-            "NotebookEdit" => FileTool::NotebookEdit,
-            "Grep" => FileTool::Grep,
-            "Glob" => FileTool::Glob,
-            _ => return None,
-        })
-    }
-
-    /// Its Claude Code name.
-    pub fn name(self) -> &'static str {
-        match self {
-            FileTool::Read => "Read",
-            FileTool::NotebookRead => "NotebookRead",
-            FileTool::Edit => "Edit",
-            FileTool::MultiEdit => "MultiEdit",
-            FileTool::Write => "Write",
-            FileTool::NotebookEdit => "NotebookEdit",
-            FileTool::Grep => "Grep",
-            FileTool::Glob => "Glob",
-        }
-    }
-
     /// The tools a rule naming this tool covers (04.96).
     fn covers(self, tool: FileTool) -> bool {
         match self {
@@ -151,7 +123,7 @@ impl PermissionRule {
         if tool.is_empty() || !tool.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '*')) {
             return Err(bad());
         }
-        let tool = FileTool::from_name(tool).map_or_else(|| RuleTool::Named(tool.to_owned()), RuleTool::File);
+        let tool = tool.parse::<FileTool>().ok().map_or_else(|| RuleTool::Named(tool.to_owned()), RuleTool::File);
         let spec = match spec.filter(|s| !s.is_empty()) {
             None => Spec::Any,
             Some(s) => match &tool {
@@ -204,7 +176,7 @@ impl PermissionRule {
             }
             // a file tool called with no path (a search of the working directory): only a rule without one
             (RuleTool::File(rt), PermissionCall::Other(tool, _)) => {
-                FileTool::from_name(tool).is_some_and(|t| rt.covers(t)) && matches!(self.spec, Spec::Any)
+                tool.parse::<FileTool>().ok().is_some_and(|t| rt.covers(t)) && matches!(self.spec, Spec::Any)
             }
             (RuleTool::Named(rt), PermissionCall::Other(tool, arg)) => {
                 let tool_ok = rt == tool || tool.strip_prefix(rt.as_str()).is_some_and(|r| r.starts_with("__"));

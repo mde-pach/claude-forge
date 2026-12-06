@@ -13,7 +13,8 @@ use serde_json::{Map, Value};
 
 /// The report's sections, in the order of 11's section table: the text heading and the JSON key of each come from
 /// here alone.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, strum::Display, strum::VariantArray)]
+#[strum(serialize_all = "snake_case")]
 pub enum SectionKey {
     /// `forge`.
     Forge,
@@ -56,56 +57,8 @@ pub enum SectionKey {
 }
 
 impl SectionKey {
-    /// Every section, in report order (11.19).
-    pub const ALL: [SectionKey; 19] = [
-        SectionKey::Forge,
-        SectionKey::Counts,
-        SectionKey::Packs,
-        SectionKey::Rules,
-        SectionKey::Undecided,
-        SectionKey::Personal,
-        SectionKey::Off,
-        SectionKey::NotApplicable,
-        SectionKey::Capabilities,
-        SectionKey::Setups,
-        SectionKey::Roles,
-        SectionKey::Audits,
-        SectionKey::Tools,
-        SectionKey::Servers,
-        SectionKey::CommitCheck,
-        SectionKey::Ci,
-        SectionKey::Changes,
-        SectionKey::Drift,
-        SectionKey::Notes,
-    ];
-
     /// The sections `forge diff` renders (11.23).
     pub const DIFF: [SectionKey; 2] = [SectionKey::Changes, SectionKey::Drift];
-
-    /// Its JSON key.
-    pub fn key(self) -> &'static str {
-        match self {
-            SectionKey::Forge => "forge",
-            SectionKey::Counts => "counts",
-            SectionKey::Packs => "packs",
-            SectionKey::Rules => "rules",
-            SectionKey::Undecided => "undecided",
-            SectionKey::Personal => "personal",
-            SectionKey::Off => "off",
-            SectionKey::NotApplicable => "not_applicable",
-            SectionKey::Capabilities => "capabilities",
-            SectionKey::Setups => "setups",
-            SectionKey::Roles => "roles",
-            SectionKey::Audits => "audits",
-            SectionKey::Tools => "tools",
-            SectionKey::Servers => "servers",
-            SectionKey::CommitCheck => "commit_check",
-            SectionKey::Ci => "ci",
-            SectionKey::Changes => "changes",
-            SectionKey::Drift => "drift",
-            SectionKey::Notes => "notes",
-        }
-    }
 }
 
 /// `forge`: the version, the level, its base, and the Forge that applied it.
@@ -709,7 +662,7 @@ impl Report {
     pub fn json(&self, keys: &[SectionKey]) -> Value {
         let mut map = Map::new();
         for k in keys.iter().copied().filter(|k| self.holds(*k)) {
-            map.insert(k.key().to_owned(), self.json_of(k));
+            map.insert(k.to_string(), self.json_of(k));
         }
         Value::Object(map)
     }

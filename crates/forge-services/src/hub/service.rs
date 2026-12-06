@@ -119,7 +119,7 @@ pub fn serve(config: HubConfig, place: &Place, world: HubWorld<'_>) -> Result<()
     let status = Arc::new(Mutex::new(HubStatus {
         health: Health { pid: std::process::id(), fingerprint: config.fingerprint.clone(), notes: Vec::new() },
         clients: 0,
-        server: State::Absent.name(),
+        server: State::Absent.into(),
     }));
     let (tx, rx) = channel();
     {
@@ -234,7 +234,7 @@ impl Hub<'_> {
     fn publish(&self) {
         if let Ok(mut s) = self.status.lock() {
             s.clients = self.clients.len();
-            s.server = self.supervisor.state.name();
+            s.server = (&self.supervisor.state).into();
         }
     }
 
