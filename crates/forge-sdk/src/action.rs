@@ -240,6 +240,41 @@ pub struct ResolvedTool {
     pub version: Option<String>,
 }
 
+/// A place a tool reads its settings from: one of its tool file's `config.locations` (06.56).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct ConfigPlace {
+    /// The file name, relative to the directory searched.
+    pub file: String,
+    /// The table of a shared TOML or JSON file (a dotted key path).
+    pub table: Option<String>,
+    /// The INI section of a shared file.
+    pub section: Option<String>,
+    /// Whether the file is the tool's even without its table or section.
+    pub always: bool,
+}
+
+impl ConfigPlace {
+    /// The settings `text`, this place's file, holds here: the table's value, the section's keys (forge-core's
+    /// INI reader), the whole file's text as a string; `None` when the part is not there or the file does not
+    /// parse.
+    pub fn read(&self, text: &str) -> Option<Value> {
+        if let Some(section) = &self.section {
+            let ini = forge_core::ini::Ini::parse(text).ok()?;
+            ini.has_section(section)
+                .then(|| Value::Object(ini.items(section).into_iter().map(|(k, v)| (k, Value::String(v))).collect()))
+        } else if let Some(table) = &self.table {
+            let doc = if self.file.ends_with(".toml") {
+                forge_core::toml_doc::parse(text).ok()?
+            } else {
+                serde_json::from_str(text).ok()?
+            };
+            table.split('.').try_fold(&doc, |v, k| v.get(k)).filter(|v| v.is_object()).cloned()
+        } else {
+            Some(Value::String(text.to_owned()))
+        }
+    }
+}
+
 /// Whether the call may download.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
@@ -271,6 +306,9 @@ pub struct UnitRequest {
     pub data: DataSet,
     /// The declared tools.
     pub tools: BTreeMap<String, ToolSlot>,
+    /// Every declared tool's config places, in its search order (its tool file's `config.locations`, 06.56).
+    #[serde(default)]
+    pub config: BTreeMap<String, Vec<ConfigPlace>>,
     /// The ids of the rules active for the unit, sorted.
     #[schemars(with = "Vec<String>")]
     pub active_rules: Vec<RuleId>,
@@ -304,6 +342,14 @@ impl UnitRequest {
             .get(name)
             .map(String::as_str)
             .ok_or_else(|| SdkError::Undeclared { slot: Slot::Fact, name: name.to_owned() })
+    }
+
+    /// The config places of the declared tool `id`, in its search order (none when its tool file has none).
+    pub fn config(&self, id: &str) -> Result<&[ConfigPlace], SdkError> {
+        self.config
+            .get(id)
+            .map(Vec::as_slice)
+            .ok_or_else(|| SdkError::Undeclared { slot: Slot::Tool, name: id.to_owned() })
     }
 
     /// The declared tool `id`, resolved; an unavailable one is [`SdkError::ToolUnavailable`].

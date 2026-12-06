@@ -155,7 +155,7 @@ fn check(call: &Call<'_>) -> Answer {
         Some(change) if !now.iter().all(|h| call.is_changed(&h.path)) => {
             let dest = call.req.tmp.join("condor-base");
             let files = call.listed_where(&skip, is_source);
-            base_tree(call, &dest, &files, is_source)?;
+            base_tree(call, &dest, &files, &is_source)?;
             let base = scan(call, &data, &[], &RunDir::Own(dest.clone()), &dest)?;
             let gone = |p: &str| change.deleted().any(|d| d == p);
             counted(&now, &base, &|p| call.is_changed(p), &gone)

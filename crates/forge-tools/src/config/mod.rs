@@ -86,6 +86,23 @@ pub fn location(spec: &Tool, root: &Path, dir: &str) -> Option<FoundConfig> {
     None
 }
 
+/// The tool's config places as pack code reads them (an action or setup request's `config`), in its search order.
+pub fn places(spec: &Tool) -> Vec<forge_sdk::action::ConfigPlace> {
+    let locations = spec.config.as_ref().map(|c| c.locations.as_slice()).unwrap_or_default();
+    locations
+        .iter()
+        .map(|l| forge_sdk::action::ConfigPlace {
+            file: l.file.clone(),
+            table: (!l.within.table().is_empty()).then(|| l.within.table().join(".")),
+            section: match &l.within {
+                Within::Section(s) => Some(s.clone()),
+                Within::File | Within::Table(_) => None,
+            },
+            always: l.always,
+        })
+        .collect()
+}
+
 /// Whether the tool counts as configured for `dir`: a location is found, or the tool has no `config` (06.58).
 pub fn configured(spec: &Tool, root: &Path, dir: &str) -> bool {
     spec.config.as_ref().is_none_or(|c| c.locations.is_empty()) || location(spec, root, dir).is_some()

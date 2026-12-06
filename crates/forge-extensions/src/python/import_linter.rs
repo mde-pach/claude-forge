@@ -10,7 +10,7 @@
 //! changed, for the whole project, and otherwise when import-linter run on the tree as it was at the base did not
 //! report it. Every chain that counts fails the check: the contracts are the project's declared architecture.
 
-use forge_sdk::action::{ActionResponse, Attribution, Candidate, Location, NoteKind, Nowhere};
+use forge_sdk::action::{ActionResponse, Attribution, Candidate, ConfigPlace, Location, NoteKind, Nowhere};
 use forge_sdk::tools::{Passed, RunDir, ToolCall};
 use forge_sdk::{Registry, kind};
 
@@ -27,61 +27,26 @@ const TOOL_CACHES: &str = "tool-caches";
 const EXIT_KEPT: i32 = 0;
 const EXIT_BROKEN: i32 = 1;
 
-/// Where the contracts are (lint-imports' config locations).
-const PLACES: &[Place] = &[
-    Place { file: ".importlinter", within: Within::Whole },
-    Place { file: "setup.cfg", within: Within::Section("importlinter") },
-    Place { file: "pyproject.toml", within: Within::Table("tool.importlinter") },
-];
-
 /// Registers `import-linter`.
 pub(super) fn register(r: &mut Registry) {
     r.add::<kind::Check>("import-linter", |req, ports| respond(req, ports, check));
 }
 
-/// A file the contracts may be in, and where in it.
-struct Place {
-    file: &'static str,
-    within: Within,
-}
-
-/// Where in a file the contracts are.
-enum Within {
-    /// The whole file.
-    Whole,
-    /// An INI section and its `section:…` subsections.
-    Section(&'static str),
-    /// A TOML table (dotted).
-    Table(&'static str),
-}
-
-impl Place {
-    /// The contracts in this place's text, as they compare between two versions.
-    fn contracts(&self, text: &str) -> String {
-        match self.within {
-            Within::Whole => text.to_owned(),
-            Within::Table(t) => forge_core::toml_doc::parse(text)
-                .ok()
-                .and_then(|doc| t.split('.').try_fold(doc, |v, k| v.get(k).cloned()))
-                .map(|v| v.to_string())
-                .unwrap_or_default(),
-            Within::Section(section) => {
-                let (whole, sub) = (format!("[{section}]"), format!("[{section}:"));
-                let mut keep = false;
-                let mut out = String::new();
-                for l in text.lines() {
-                    if l.starts_with('[') {
-                        keep = l.starts_with(&whole) || l.starts_with(&sub);
-                    }
-                    if keep {
-                        out.push_str(l);
-                        out.push('\n');
-                    }
-                }
-                out
-            }
-        }
+/// The contracts in `text`, a file of one of lint-imports' config places, as they compare between two versions:
+/// an INI section with its `section:…` subsections (forge-core's INI reader), a table, or the whole file.
+fn contracts(place: &ConfigPlace, text: &str) -> String {
+    let Some(section) = &place.section else {
+        return place.read(text).map(|v| v.to_string()).unwrap_or_default();
+    };
+    let Ok(ini) = forge_core::ini::Ini::parse(text) else {
+        return text.to_owned();
+    };
+    let sub = format!("{section}:");
+    let mut out = String::new();
+    for s in ini.sections().filter(|s| s == section || s.starts_with(&sub)) {
+        out.push_str(&format!("[{s}]{:?}\n", ini.items(s)));
     }
+    out
 }
 
 /// One import of a chain.
@@ -159,11 +124,6 @@ impl Located for PlacedChain {
     }
 }
 
-/// A Python source, or a file the contracts may be in.
-fn is_input(f: &str) -> bool {
-    f.ends_with(".py") || PLACES.iter().any(|p| p.file == f)
-}
-
 fn check(call: &Call<'_>) -> Answer {
     let out = lint(call, RunDir::Unit(String::new()))?;
     if out.exited_with(&[EXIT_KEPT]) {
@@ -177,6 +137,9 @@ fn check(call: &Call<'_>) -> Answer {
     };
     let every = call.change().is_none() || contracts_changed(call)?;
     let skip = role_dirs(call, &[TOOL_CACHES.to_owned()])?;
+    let places = call.req.config(TOOL)?;
+    // the Python sources, and the files the contracts may be in
+    let is_input = |f: &str| f.ends_with(".py") || places.iter().any(|p| p.file == f);
     let sources = call.listed_where(&skip, is_input);
     let py: Vec<String> = sources.iter().filter(|f| f.ends_with(".py")).cloned().collect();
     let placed = broken.chains.iter().cloned().map(|chain| place(call, &py, chain));
@@ -186,7 +149,7 @@ fn check(call: &Call<'_>) -> Answer {
     let mut notes = Vec::new();
     // the entries the base run reported too, by contract and dependency (not its import count)
     let before: Result<Vec<(String, String)>, String> =
-        if every || broken.other.is_empty() { Ok(Vec::new()) } else { base_entries(call, &sources)? };
+        if every || broken.other.is_empty() { Ok(Vec::new()) } else { base_entries(call, &sources, &is_input)? };
     for (contract, text) in &broken.other {
         let new = before.as_ref().is_ok_and(|base| !base.contains(&(contract.clone(), dependency(text))));
         let nowhere = |message: String| candidate(Location::Nowhere(Nowhere::Nowhere), message, call.severity());
@@ -225,7 +188,11 @@ fn report(out: &Passed) -> Option<Broken> {
 }
 
 /// The entries naming no import that the tree as it was at the base reports; `Err`: why the base could not tell.
-fn base_entries(call: &Call<'_>, sources: &[String]) -> Result<Result<Vec<(String, String)>, String>, ExtError> {
+fn base_entries(
+    call: &Call<'_>,
+    sources: &[String],
+    is_input: &dyn Fn(&str) -> bool,
+) -> Result<Result<Vec<(String, String)>, String>, ExtError> {
     let dest = call.req.tmp.join("import-linter-base");
     base_tree(call, &dest, sources, is_input)?;
     let out = lint(call, RunDir::Own(dest))?;
@@ -260,10 +227,10 @@ fn place(call: &Call<'_>, py: &[String], chain: Chain) -> PlacedChain {
 
 /// Whether the change edited the contracts.
 fn contracts_changed(call: &Call<'_>) -> Result<bool, ExtError> {
-    for p in PLACES.iter().filter(|p| call.is_changed(p.file)) {
-        let now = call.read(p.file)?.unwrap_or_default();
-        let before = call.before(p.file)?.unwrap_or_default();
-        if p.contracts(&now) != p.contracts(&before) {
+    for p in call.req.config(TOOL)?.iter().filter(|p| call.is_changed(&p.file)) {
+        let now = call.read(&p.file)?.unwrap_or_default();
+        let before = call.before(&p.file)?.unwrap_or_default();
+        if contracts(p, &now) != contracts(p, &before) {
             return Ok(true);
         }
     }

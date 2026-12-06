@@ -108,7 +108,7 @@ pub(super) fn base_tree(
     call: &Call<'_>,
     dest: &Path,
     files: &[String],
-    keep: fn(&str) -> bool,
+    keep: &dyn Fn(&str) -> bool,
 ) -> Result<(), ExtError> {
     let deleted: Vec<String> = call.change().map(|c| c.deleted().cloned().collect()).unwrap_or_default();
     for f in files.iter().chain(deleted.iter().filter(|f| keep(f))) {

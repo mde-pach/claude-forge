@@ -730,6 +730,13 @@ fn request(
             dependencies: unit.dependencies.clone(),
             data: DataSet::new(data),
             tools,
+            config: declared
+                .tools
+                .iter()
+                .map(|t| {
+                    (t.as_str().to_owned(), exec.tools.spec(t).map(forge_tools::config::places).unwrap_or_default())
+                })
+                .collect(),
             active_rules: unit.active_rules.clone(),
             settings: unit.settings.clone().unwrap_or(serde_json::Value::Null),
         },

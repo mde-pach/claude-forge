@@ -374,6 +374,15 @@ impl SetupRunner for AppSetupRunner<'_, '_, '_> {
                 dependencies,
                 data: declared_data(catalog, code.kind(), code.name()),
                 tools: BTreeMap::new(),
+                config: entry
+                    .map(|e| e.tools.as_slice())
+                    .unwrap_or_default()
+                    .iter()
+                    .map(|t| {
+                        let spec = self.resolver.specs().get(t);
+                        (t.as_str().to_owned(), spec.map(|s| forge_tools::config::places(s)).unwrap_or_default())
+                    })
+                    .collect(),
                 active_rules,
                 settings,
             },

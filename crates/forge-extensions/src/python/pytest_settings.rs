@@ -3,8 +3,8 @@
 //! package manager's `add-dev` operation adds them, spec 05.82). Each edit only adds: a value the project set is
 //! never changed, and a file whose shape these edits do not understand is left alone.
 //!
-//! What the request does not give, and how this code does without it:
-//! - the tool's config places (its tool file's `config.locations`): pytest's, below ([`PLACES`]);
+//! The tool's config places are the request's (its tool file's `config.locations`). What the request does not
+//! give, and how this code does without it:
 //! - which rules are active: the `entries` a rule expects are not added;
 //! - the Compose services the tests connect to: only the `local` dependencies make the local options.
 
@@ -20,38 +20,17 @@ use crate::support::{ExtError, Setup, propose, regex};
 /// The ecosystem pytest and its plugins are packages of.
 const ECOSYSTEM: &str = "pypi";
 
-/// Where pytest reads its settings, in the order it picks them (its tool file's `config.locations`).
-const PLACES: &[Place] = &[
-    Place { file: "pytest.ini", at: At::Section { name: "pytest", even_without: true } },
-    Place { file: ".pytest.ini", at: At::Section { name: "pytest", even_without: true } },
-    Place { file: "pyproject.toml", at: At::Table("tool.pytest") },
-    Place { file: "tox.ini", at: At::Section { name: "pytest", even_without: false } },
-    Place { file: "setup.cfg", at: At::Section { name: "tool:pytest", even_without: false } },
-];
-
 /// Registers `settings`.
 pub(super) fn register(r: &mut Registry) {
     r.add::<kind::SetupAction>("settings", |req, _| propose(req, code));
-}
-
-/// A config place: a file, and where in it the settings are.
-struct Place {
-    file: &'static str,
-    at: At,
-}
-
-/// Where in a config file the settings are.
-enum At {
-    /// An INI section; `even_without`: the file is the tool's even when it has no such section.
-    Section { name: &'static str, even_without: bool },
-    /// A TOML table (a dotted path).
-    Table(&'static str),
 }
 
 /// The action's value. Its `with` (the package managers' commands) is not read: the unit's package manager adds
 /// the plugins.
 #[derive(Debug, Clone, Deserialize)]
 struct SettingsValue {
+    /// The tool (declared by the code entry) whose config places hold the settings.
+    tool: String,
     /// How the tool keeps its settings.
     layout: Layout,
     /// The plugins offered.
@@ -247,7 +226,7 @@ enum Brings {
 fn code(setup: &Setup<'_>) -> Result<SetupResponse, ExtError> {
     let value: SettingsValue = setup.value()?;
     let layout = &value.layout;
-    let Some(cfg) = read_settings(setup, layout)? else {
+    let Some(cfg) = read_settings(setup, &value.tool, layout)? else {
         return Ok(SetupResponse::NothingToDo);
     };
     // The request's names are normalised, as the data's are written (PEP 503).
@@ -318,50 +297,51 @@ fn code(setup: &Setup<'_>) -> Result<SetupResponse, ExtError> {
     })
 }
 
-/// The tool's settings from the file it reads (the first place that holds); else the first TOML place's file, where
-/// they are added in a new table; `None` when there is none of those files.
-fn read_settings(setup: &Setup<'_>, layout: &Layout) -> Result<Option<Settings>, ExtError> {
-    for p in PLACES {
-        let Some(text) = setup.read(p.file)? else {
+/// The tool's settings from the file it reads (the first of its config places that holds); else the first TOML
+/// place's file, where they are added in a new table; `None` when there is none of those files.
+fn read_settings(setup: &Setup<'_>, tool: &str, layout: &Layout) -> Result<Option<Settings>, ExtError> {
+    let places = setup.req.config(tool)?;
+    for p in places {
+        let Some(text) = setup.read(&p.file)? else {
             continue;
         };
-        match &p.at {
-            At::Section { name, even_without } => {
-                let section = ini_section(&text, name);
-                if section.is_some() || *even_without {
-                    return Ok(Some(ini_settings(&text, p.file, name, section, layout)));
-                }
+        let read = p.read(&text);
+        if let Some(section) = &p.section {
+            if read.is_some() || p.always {
+                let file = SettingsFile::Ini { file: p.file.clone(), section: section.clone() };
+                let empty = serde_json::Map::new();
+                let opts = read.as_ref().and_then(serde_json::Value::as_object).unwrap_or(&empty);
+                return Ok(Some(settings(opts, file, layout)));
             }
-            At::Table(table) => {
-                let Ok(doc) = forge_core::toml_doc::parse(&text) else {
-                    return Ok(None);
+        } else if let Some(table) = &p.table {
+            if forge_core::toml_doc::parse(&text).is_err() {
+                return Ok(None);
+            }
+            if let Some(tool) = read.as_ref().and_then(serde_json::Value::as_object) {
+                let legacy = layout.legacy.as_deref().and_then(|l| tool.get(l)).and_then(serde_json::Value::as_object);
+                let (form, opts) = match legacy {
+                    Some(o) => (TomlForm::Legacy, o),
+                    None => (TomlForm::Native, tool),
                 };
-                let v = table.split('.').try_fold(&doc, |x, k| x.get(k));
-                if let Some(tool) = v.and_then(serde_json::Value::as_object) {
-                    let legacy =
-                        layout.legacy.as_deref().and_then(|l| tool.get(l)).and_then(serde_json::Value::as_object);
-                    let (form, opts) = match legacy {
-                        Some(o) => (TomlForm::Legacy, o),
-                        None => (TomlForm::Native, tool),
-                    };
-                    let file = SettingsFile::Toml { file: p.file.to_owned(), table: (*table).to_owned(), form };
-                    return Ok(Some(toml_settings(opts, file, layout)));
-                }
+                let file = SettingsFile::Toml { file: p.file.clone(), table: table.clone(), form };
+                return Ok(Some(settings(opts, file, layout)));
             }
         }
     }
-    for p in PLACES {
-        if let At::Table(table) = p.at
-            && setup.read(p.file)?.is_some()
+    for p in places {
+        if let Some(table) = &p.table
+            && setup.read(&p.file)?.is_some()
         {
-            let file = SettingsFile::NewToml { file: p.file.to_owned(), table: table.to_owned() };
+            let file = SettingsFile::NewToml { file: p.file.clone(), table: table.clone() };
             return Ok(Some(Settings { file, options: Vec::new(), keys: BTreeMap::new() }));
         }
     }
     Ok(None)
 }
 
-fn toml_settings(opts: &serde_json::Map<String, serde_json::Value>, file: SettingsFile, layout: &Layout) -> Settings {
+/// The settings of a TOML table or an INI section, as read: the options setting split into tokens, the other
+/// scalar settings as text.
+fn settings(opts: &serde_json::Map<String, serde_json::Value>, file: SettingsFile, layout: &Layout) -> Settings {
     use serde_json::Value as J;
     let options = match opts.get(&layout.options) {
         // a list's items are single arguments, but one may hold several ("-p no:x")
@@ -385,25 +365,6 @@ fn toml_settings(opts: &serde_json::Map<String, serde_json::Value>, file: Settin
         })
         .collect();
     Settings { file, options, keys }
-}
-
-fn ini_settings(text: &str, file: &str, section: &str, at: Option<(usize, usize)>, layout: &Layout) -> Settings {
-    let mut c = Settings {
-        file: SettingsFile::Ini { file: file.to_owned(), section: section.to_owned() },
-        options: Vec::new(),
-        keys: BTreeMap::new(),
-    };
-    let Some((head, end)) = at else { return c };
-    let lines: Vec<&str> = text.lines().collect();
-    for (k, first, last) in ini_keys(&lines, head, end) {
-        let v = ini_value(&lines, first, last);
-        if k == layout.options {
-            c.options = v.split_whitespace().map(str::to_owned).collect();
-        } else if k != layout.list {
-            c.keys.insert(k, v);
-        }
-    }
-    c
 }
 
 /// An INI section's header line and the line after its last.
@@ -431,16 +392,6 @@ fn ini_keys(lines: &[&str], head: usize, end: usize) -> Vec<(String, usize, usiz
         }
     }
     out
-}
-
-/// The value of an INI key whose lines are `first..=last`: the text after `=` or `:`, then its continuation
-/// lines, trimmed, one per line.
-fn ini_value(lines: &[&str], first: usize, last: usize) -> String {
-    let head = lines[first].split_once(['=', ':']).map_or("", |(_, v)| v).trim();
-    let mut parts = vec![head.to_owned()];
-    parts.extend(lines[first + 1..=last].iter().map(|l| l.trim().to_owned()));
-    parts.retain(|p| !p.is_empty());
-    parts.join("\n")
 }
 
 /// The text of the settings file with `want` added; `None` when it cannot be edited as such.
