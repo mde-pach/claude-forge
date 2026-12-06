@@ -28,7 +28,7 @@ const title = (name: string) => TITLE[name] ?? (name.startsWith("data/") ? `${na
   <p>
     One JSON Schema per file kind, generated from the types the loader reads (<code>crates/forge-packs</code>, spec <a href={url("reference/spec/02-packs/")}>02.50</a>), then one per data
     name the engine reads (<code>data/&lt;name&gt;.yaml</code>). A field a schema does not define is rejected at load. They are committed in <a href={`https://github.com/mde-pach/claude-forge/tree/main/schemas`}><code>schemas/</code></a>; regenerate them with
-    <code>cargo run -p forge-packs --example schemas -- schemas</code> (a behaviour test fails while they differ). Point your editor's YAML language server at them for completion.
+    forge-packs' test <code>s02_50</code>, which writes them and fails while they differ. Point your editor's YAML language server at them for completion.
   </p>
   {
     all.map((s) => (

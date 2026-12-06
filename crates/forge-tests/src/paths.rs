@@ -65,11 +65,6 @@ pub fn forge_bin_path() -> PathBuf {
     }
 }
 
-/// The schema generator `cargo t` builds with the binary (`forge-packs`' `schemas` example).
-pub fn schemas_example() -> PathBuf {
-    target_dir().join(BUILD_PROFILE).join("examples").join("schemas")
-}
-
 /// The binary under test, or the reason it cannot be run.
 pub fn forge_bin() -> Result<PathBuf, String> {
     let bin = forge_bin_path();

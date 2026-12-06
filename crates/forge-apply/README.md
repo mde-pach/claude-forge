@@ -44,10 +44,3 @@ Record (forge.lock …) ───┘
 - Key paths are segment lists (`KeyPath`), in the record too (`path = ["permissions", "ask"]`).
 - Include lines and owned keys are taken out by the config's dialect (forge-tools' `Dialect::remove_include`, every dialect, YAML included). When the include reshaped the file (a string made into a list, a reflowed ESLint export), the dialect gives back the text its include reproduces exactly, so `remove` gives back the file byte for byte.
 
-## Example
-
-```
-cargo run -p forge-apply --example roundtrip -- [fixture-dir] [--show]
-```
-
-This applies the bundled packs to a temp copy of a fixture, applies a second time (expecting nothing to change), then removes everything and checks that every file is byte-identical to the original. All six `fixtures/samples` pass.

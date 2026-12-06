@@ -86,13 +86,3 @@ A commit run sets unstaged edits aside in `.git/forge-unstaged.patch` and puts t
 (08.38, `interrupt.rs`): forge-core has no signal port, so forge-check takes the signals itself (signal-hook), once
 per process; outside a commit run they end the process as by default. The run's scratch directory is `<state>/<repo-id>/runs/<id>/`, and it is removed when the run ends.
 
-## Example
-
-```sh
-cargo run -p forge-check --example check -- [<work dir>]
-```
-
-The example writes a small Python project and commits it as the base, then edits it (a coverage threshold lowered, a
-versioned copy of a module, an existing test weakened). It then runs an after-edit check, a turn-end check, a commit
-check (two files staged) and the full report. All three use this repository's packs, with tools resolved for
-real.

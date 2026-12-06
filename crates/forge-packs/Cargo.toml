@@ -9,7 +9,6 @@ publish = false
 build = "build.rs"
 
 [lib]
-test = false
 doctest = false
 
 [dependencies]

@@ -1,6 +1,6 @@
 //! `cargo t [nextest args…]`: the one way to run Forge's tests. Builds the binary under test (`forge-cli`, with the
-//! optimised `forge-test` profile) and the schema generator, then
-//! runs the test binaries of `forge-tests` with nextest, passing the arguments on. A cargo alias cannot chain two
+//! optimised `forge-test` profile), then
+//! runs the workspace's tests with nextest, passing the arguments on. A cargo alias cannot chain two
 //! commands, so this does.
 //!
 //! With no filter, both test binaries run: `forge` (the behaviours) and `packs` (every pack case, from one full
@@ -134,23 +134,10 @@ fn main() -> ExitCode {
             }
         }
     };
-    // The binary under test and the schema generator s02_50 runs, both optimised (the `forge-test` profile).
-    let build: Vec<String> = [
-        "build",
-        "--profile",
-        "forge-test",
-        "-p",
-        "forge-cli",
-        "-p",
-        "forge-packs",
-        "--bin",
-        "claude-forge",
-        "--example",
-        "schemas",
-    ]
-    .map(String::from)
-    .to_vec();
-    let mut run: Vec<String> = ["nextest", "run", "-p", "forge-tests"].map(String::from).to_vec();
+    // The binary under test, optimised (the `forge-test` profile).
+    let build: Vec<String> =
+        ["build", "--profile", "forge-test", "-p", "forge-cli", "--bin", "claude-forge"].map(String::from).to_vec();
+    let mut run: Vec<String> = ["nextest", "run", "--workspace"].map(String::from).to_vec();
     run.extend(nextest_args(std::env::args().skip(1).collect()));
     match step(&build).and_then(|()| step(&run)) {
         Ok(()) => ExitCode::SUCCESS,

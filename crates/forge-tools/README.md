@@ -19,12 +19,3 @@ names: everything about a tool comes from its pack's tool file, through the Cata
 Caches are values, never globals: `ToolTable`, `VersionCache` (`<state>/facts/tool-versions.json`, LRU) and
 `Provisioner`.
 
-## Example
-
-```sh
-cargo run -p forge-tools --example resolve -- /tmp/forge-home ruff gitleaks biome
-```
-
-This loads the bundled packs and resolves the named tools into a fresh Forge home, installing pinned tools for
-real (release download plus sha256 check, or the installer package). Tool files the spec refuses are listed and
-left out.

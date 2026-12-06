@@ -60,16 +60,6 @@
         "type": "string"
       }
     },
-    "tests": {
-      "anyOf": [
-        {
-          "$ref": "#/$defs/CapabilityTests"
-        },
-        {
-          "type": "null"
-        }
-      ]
-    },
     "replaces": {
       "type": [
         "array",
@@ -566,30 +556,6 @@
       "additionalProperties": false,
       "properties": {
         "tools": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": {
-            "type": "string"
-          }
-        }
-      }
-    },
-    "CapabilityTests": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "selected": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": {
-            "type": "string"
-          }
-        },
-        "not_selected": {
           "type": [
             "array",
             "null"

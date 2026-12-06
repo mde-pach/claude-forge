@@ -32,9 +32,6 @@ everything; each module registers its own extension and the schema of each data 
 Not here: the ecosystems' code and the `docker-socket` sandbox value (forge-ecosystems), the `type-service` code
 `ty` and `typescript` (resolution 83).
 
-`cargo run -p forge-extensions --example load_catalog` loads the bundled packs with both registries and prints
-the registry's issues and the loader's errors.
-
 ## Invariants
 
 - An extension reads only its request: the run's files, the change and its base copies, the roles, data and

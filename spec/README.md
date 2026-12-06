@@ -2,8 +2,9 @@
 
 This specification is normative: it states, in the present tense, what Forge does, and Forge is correct when it does
 exactly this. Each chapter gives its **Definitions**, then numbered **behaviours** `NN.M`, each one observable fact,
-then the **Formats** of the files it defines. Every behaviour becomes one test, `sNN_M_<slug>`, in the behaviour
-suite (`crates/forge-tests`), run through the `forge` binary and the hook protocol. Terms mean what chapter 01's
+then the **Formats** of the files it defines. Every behaviour becomes one test, `sNN_M_<slug>`: in the behaviour
+suite (`crates/forge-tests`), run through the `forge` binary and the hook protocol, or, for a fact of the repository
+itself (02.50), in the tests of the crate that owns it. Terms mean what chapter 01's
 glossary says; rationale lives in `design/adr/`, never here.
 
 | Chapter | Summary |

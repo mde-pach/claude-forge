@@ -47,13 +47,3 @@ The crate does no I/O of its own. The caller builds these at the edge, with the 
 Whether a tool is configured in a unit, whether the type service has an enforcement's `needs`, and which stand-in
 runs are the tool table's to decide (forge-tools), not this crate's.
 
-## Example
-
-`examples/plan.rs` loads the bundled packs and prints a directory's units, facts, active packs and rules:
-
-```sh
-cargo run -p forge-model --example plan -- <repo> [--all]
-```
-
-It accepts every code entry the packs declare and uses a naive stand-in for the ecosystem code (no lock reading),
-so versions are the lowest each declaration allows.
