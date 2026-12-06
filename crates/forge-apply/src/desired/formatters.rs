@@ -3,7 +3,7 @@
 //! forge-tools' [`forge_tools::format::Formatters`] the coverings; the diff formats through them.
 
 use forge_core::ids::ToolId;
-use forge_model::{Audience as Binds, Effect, Plan, ProjectFacts, ScopePath, UnitId, UnitScope};
+use forge_model::{Audience as Binds, Plan, ProjectFacts, ScopePath, UnitId, UnitScope};
 use forge_packs::ids::OpName;
 use forge_packs::model::items::{Action, Enforcement};
 use forge_tools::ToolSpecs;
@@ -28,21 +28,12 @@ impl ActiveFormatter<'_, '_> {
 
 /// The tool operations an enforcement's `run` actions call. A `tool` enforcement (codes switched on) calls none.
 fn called(e: &Enforcement) -> Vec<(&ToolId, &OpName)> {
-    match e {
-        Enforcement::Run(run) => std::iter::once(&run.whole)
-            .chain(run.files.iter())
-            .chain(run.format_stdin.iter())
-            .filter_map(|a| match a {
-                Action::Tool { tool, op, .. } => Some((tool, op)),
-                Action::Shell { .. } | Action::Function { .. } | Action::Extension { .. } => None,
-            })
-            .collect(),
-        Enforcement::Tool(_)
-        | Enforcement::AstGrep(_)
-        | Enforcement::Grep(_)
-        | Enforcement::Keys(_)
-        | Enforcement::Files(_) => Vec::new(),
-    }
+    e.actions()
+        .filter_map(|a| match a {
+            Action::Tool { tool, op, .. } => Some((tool, op)),
+            Action::Shell { .. } | Action::Function { .. } | Action::Extension { .. } => None,
+        })
+        .collect()
 }
 
 /// The plan's active formatters, in rule order: shared bytes are formatted only by what binds everyone.
@@ -50,7 +41,7 @@ pub fn formatters<'p, 'c>(plan: &'p Plan<'_, 'c>, specs: &ToolSpecs) -> Vec<Acti
     let mut out = Vec::new();
     for r in plan.rules().filter(|r| r.binding.audience() == Binds::Everyone) {
         for u in &r.units {
-            for e in u.enforcements.iter().filter(|e| !matches!(e.effect, Effect::NotInEffect(_))) {
+            for e in u.enforcements.iter().filter(|e| e.in_effect()) {
                 for (tool, op) in called(e.enforcement) {
                     if specs.get(tool).and_then(|s| format_op(s)) == Some(op) {
                         out.push(ActiveFormatter {

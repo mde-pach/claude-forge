@@ -10,9 +10,9 @@ use std::time::Duration;
 use forge_core::output::{Note, NoteKind};
 use forge_core::world::env::Switch;
 use forge_core::world::proc::Invocation;
-use forge_model::{Audience, Effect as InEffect, ScopePath};
+use forge_model::{Audience, ScopePath};
 use forge_packs::Catalog;
-use forge_packs::model::items::{Enforcement, Phase};
+use forge_packs::model::items::Phase;
 use forge_sdk::types::{DiagFile, Diagnostic};
 use forge_services::lock::StartLock;
 use forge_services::policy::{WAITS, Waits};
@@ -173,10 +173,7 @@ fn asked(live: &Live<'_>, files: &[String]) -> Result<BTreeMap<(String, String),
             .filter_map(|r| r.at_path(facts, f))
             .filter(|u| {
                 u.scope.contains(facts, at)
-                    && u.enforcements.iter().any(|e| {
-                        !matches!(e.effect, InEffect::NotInEffect(_))
-                            && matches!(e.enforcement, Enforcement::Run(r) if r.phase == Phase::Typecheck)
-                    })
+                    && u.enforcements.iter().any(|e| e.in_effect() && e.enforcement.runs_phase(Phase::Typecheck))
             })
             .filter_map(|u| {
                 let (tool, _) = u.scope.language()?.types.as_ref()?;

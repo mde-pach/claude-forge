@@ -152,6 +152,23 @@ pub struct EnforcementHere<'c> {
     pub effect: Effect<'c>,
 }
 
+impl<'c> EnforcementHere<'c> {
+    /// Whether it is in effect here, wholly or with some codes.
+    pub fn in_effect(&self) -> bool {
+        !matches!(self.effect, Effect::NotInEffect(_))
+    }
+
+    /// A `tool` enforcement's codes switched on here; `None` when it is not one, or not in effect.
+    pub fn codes_on(&self) -> Option<Vec<String>> {
+        let t = self.enforcement.tool_check()?;
+        match &self.effect {
+            Effect::InEffect => Some(t.codes.clone()),
+            Effect::SomeCodes { on, .. } => Some(on.iter().map(|c| (*c).to_owned()).collect()),
+            Effect::NotInEffect(_) => None,
+        }
+    }
+}
+
 /// A path a scope is asked about.
 #[derive(Debug, Clone, Copy)]
 pub enum ScopePath<'a> {
@@ -335,11 +352,7 @@ impl RuleInUnit<'_> {
     /// question (an `ast-grep` `where`), or a `typecheck` run of a language a type-service tool serves.
     pub fn asks_types(&self) -> bool {
         let served = self.scope.language().is_some_and(|l| l.types.is_some());
-        self.enforcements.iter().filter(|e| !matches!(e.effect, Effect::NotInEffect(_))).any(|e| match e.enforcement {
-            Enforcement::AstGrep(a) => !a.where_.is_empty(),
-            Enforcement::Run(r) => served && r.phase == forge_packs::model::items::Phase::Typecheck,
-            Enforcement::Grep(_) | Enforcement::Tool(_) | Enforcement::Keys(_) | Enforcement::Files(_) => false,
-        })
+        self.enforcements.iter().any(|e| e.in_effect() && e.enforcement.asks_types(served))
     }
 }
 
@@ -358,6 +371,11 @@ pub struct PlannedRule<'c> {
 }
 
 impl<'c> PlannedRule<'c> {
+    /// Whether it is active somewhere (its placement holds in a unit), whomever it binds.
+    pub fn is_active(&self) -> bool {
+        self.placement.at().is_some()
+    }
+
     /// The rule in the unit holding a repository path, if it is active there.
     pub fn at_path(&self, facts: &ProjectFacts<'c>, path: &str) -> Option<&RuleInUnit<'c>> {
         let unit = facts.units().of_path(path);
@@ -374,6 +392,13 @@ pub struct PlannedPolicy<'c> {
     pub binding: Binding,
     /// Where it is active.
     pub placement: Placement<'c>,
+}
+
+impl PlannedPolicy<'_> {
+    /// Whether it is active somewhere (its placement holds in a unit), whomever it binds.
+    pub fn is_active(&self) -> bool {
+        self.placement.at().is_some()
+    }
 }
 
 /// A norm in the plan.
@@ -564,7 +589,22 @@ impl<'f, 'c> Plan<'f, 'c> {
         self.rules.values()
     }
 
-    /// A rule.
+    /// The directories of the units where a rule `only` keeps ask their type service (06.126), sorted: what a check
+    /// or a session starts.
+    pub fn type_units(&self, only: impl Fn(&RuleId) -> bool) -> Vec<String> {
+        let mut out: Vec<String> = self
+            .rules()
+            .filter(|r| only(&r.rule.id))
+            .flat_map(|r| r.units.iter())
+            .filter(|u| u.asks_types())
+            .map(|u| self.facts.units().get(u.unit).dir().to_owned())
+            .collect();
+        out.sort();
+        out.dedup();
+        out
+    }
+
+    /// The rule `id`, if planned.
     pub fn rule(&self, id: &RuleId) -> Option<&PlannedRule<'c>> {
         self.rules.get(id)
     }
@@ -748,19 +788,11 @@ impl<'c> Placer<'_, 'c> {
                 .map(|e| EnforcementHere { enforcement: e, effect: self.effect(e, &dir, unit, empty.as_ref()) })
                 .collect();
             // 04.42: a stand-in applies only where none of the rule's `tool` enforcements is in effect.
-            let tool_in_effect = enforcements.iter().find_map(|h| match h.enforcement {
-                Enforcement::Tool(t) if !matches!(h.effect, Effect::NotInEffect(_)) => Some(&t.tool),
-                _ => None,
-            });
+            let tool_in_effect =
+                enforcements.iter().filter(|h| h.in_effect()).find_map(|h| h.enforcement.tool_check()).map(|t| &t.tool);
             if let Some(tool) = tool_in_effect {
-                for h in &mut enforcements {
-                    let stand_in = match h.enforcement {
-                        Enforcement::AstGrep(a) => a.stand_in,
-                        _ => continue,
-                    };
-                    if stand_in && !matches!(h.effect, Effect::NotInEffect(_)) {
-                        h.effect = Effect::NotInEffect(NotInEffect::StandIn(tool));
-                    }
+                for h in enforcements.iter_mut().filter(|h| h.enforcement.stand_in() && h.in_effect()) {
+                    h.effect = Effect::NotInEffect(NotInEffect::StandIn(tool));
                 }
             }
             out.push(RuleInUnit { unit, gate, scope, enforcements });
@@ -773,43 +805,29 @@ impl<'c> Placer<'_, 'c> {
         if let Some(roles) = empty {
             return Effect::NotInEffect(NotInEffect::EmptyRoles(roles.clone()));
         }
-        match e {
-            Enforcement::Tool(t) if !self.tools.configured(&t.tool, dir) => {
-                Effect::NotInEffect(NotInEffect::NotConfigured(&t.tool))
+        if let Some(t) = e.tool_check() {
+            if !self.tools.configured(&t.tool, dir) {
+                return Effect::NotInEffect(NotInEffect::NotConfigured(&t.tool));
             }
-            Enforcement::Tool(t) => {
-                let catalog = self.facts.catalog();
-                let off: Vec<SwitchedOff<'c>> = catalog
-                    .packs()
-                    .filter(|p| self.activation.is_active(&p.id, unit))
-                    .flat_map(|p| p.tool_off.iter().map(move |o| (p, o)))
-                    .filter(|(_, o)| o.tool == t.tool && t.codes.contains(&o.code))
-                    .map(|(p, o)| SwitchedOff { code: &o.code, pack: &p.id, reason: &o.reason })
-                    .collect();
-                let on: Vec<&'c str> =
-                    t.codes.iter().map(String::as_str).filter(|c| !off.iter().any(|o| o.code == *c)).collect();
-                match (on.is_empty(), off.is_empty()) {
-                    (_, true) => Effect::InEffect,
-                    (true, false) => Effect::NotInEffect(NotInEffect::CodesOff(off)),
-                    (false, false) => Effect::SomeCodes { on, off },
-                }
-            }
-            Enforcement::Run(r) => {
-                let actions = std::iter::once(&r.whole).chain(r.files.iter()).chain(r.format_stdin.iter());
-                let inactive = actions
-                    .filter_map(|a| match a {
-                        Action::Extension { code, .. } => Some(code.pack()),
-                        Action::Tool { .. } | Action::Function { .. } | Action::Shell { .. } => None,
-                    })
-                    .find(|p| !self.activation.is_active(p, unit));
-                match inactive {
-                    Some(pack) => Effect::NotInEffect(NotInEffect::ExtensionInactive(pack)),
-                    None => Effect::InEffect,
-                }
-            }
-            Enforcement::AstGrep(_) | Enforcement::Grep(_) | Enforcement::Keys(_) | Enforcement::Files(_) => {
-                Effect::InEffect
-            }
+            let catalog = self.facts.catalog();
+            let off: Vec<SwitchedOff<'c>> = catalog
+                .packs()
+                .filter(|p| self.activation.is_active(&p.id, unit))
+                .flat_map(|p| p.tool_off.iter().map(move |o| (p, o)))
+                .filter(|(_, o)| o.tool == t.tool && t.codes.contains(&o.code))
+                .map(|(p, o)| SwitchedOff { code: &o.code, pack: &p.id, reason: &o.reason })
+                .collect();
+            let on: Vec<&'c str> =
+                t.codes.iter().map(String::as_str).filter(|c| !off.iter().any(|o| o.code == *c)).collect();
+            return match (on.is_empty(), off.is_empty()) {
+                (_, true) => Effect::InEffect,
+                (true, false) => Effect::NotInEffect(NotInEffect::CodesOff(off)),
+                (false, false) => Effect::SomeCodes { on, off },
+            };
+        }
+        match e.actions().filter_map(Action::extension_pack).find(|p| !self.activation.is_active(p, unit)) {
+            Some(pack) => Effect::NotInEffect(NotInEffect::ExtensionInactive(pack)),
+            None => Effect::InEffect,
         }
     }
 }

@@ -9,7 +9,6 @@ use std::path::{Path, PathBuf};
 use forge_apply::place::SHARED_RECORD;
 use forge_core::hash::Sha256Hex;
 use forge_core::ids::ToolId;
-use forge_model::Effect as InEffect;
 use forge_model::{ConditionInputs, FactValue, Plan, UnitId, Where};
 use forge_packs::Catalog;
 use forge_packs::model::code::Builtin;
@@ -185,15 +184,7 @@ impl SessionPlan {
             })
             .collect();
         let binding = |r: &&forge_model::PlannedRule<'_>| r.binding.audience() != forge_model::Audience::Nobody;
-        let mut type_units: Vec<String> = plan
-            .rules()
-            .filter(binding)
-            .flat_map(|r| r.units.iter())
-            .filter(|u| u.asks_types())
-            .map(|u| facts.units().get(u.unit).dir().to_owned())
-            .collect();
-        type_units.sort();
-        type_units.dedup();
+        let type_units = plan.type_units(|_| true);
         let test_edits = plan
             .rules()
             .filter(binding)
@@ -208,8 +199,8 @@ impl SessionPlan {
             .filter(binding)
             .flat_map(|r| r.units.iter())
             .flat_map(|u| u.enforcements.iter())
-            .filter(|e| !matches!(e.effect, InEffect::NotInEffect(_)))
-            .flat_map(|e| called_tools(e.enforcement))
+            .filter(|e| e.in_effect())
+            .flat_map(|e| e.enforcement.tools())
             .collect();
         // 06.101: a pinned tool an active rule calls, or whose `expose.when` holds at the root; a project tool
         // never (06.102). The catalog lists tools in id order.
@@ -267,35 +258,11 @@ fn pack_norms(plan: &Plan<'_, '_>, catalog: &Catalog) -> Vec<PackNorms> {
         .collect()
 }
 
-/// The tools an enforcement calls an operation of (06.101): a `tool` enforcement's tool, a `run` action's tool and a
-/// shell action's tools.
-fn called_tools(e: &Enforcement) -> Vec<&ToolId> {
-    match e {
-        Enforcement::Tool(t) => vec![&t.tool],
-        Enforcement::Run(run) => std::iter::once(&run.whole)
-            .chain(run.files.iter())
-            .chain(run.format_stdin.iter())
-            .flat_map(|a| match a {
-                Action::Tool { tool, .. } => vec![tool],
-                Action::Shell { tools, .. } => tools.iter().collect(),
-                Action::Function { .. } | Action::Extension { .. } => Vec::new(),
-            })
-            .collect(),
-        Enforcement::AstGrep(_) | Enforcement::Grep(_) | Enforcement::Keys(_) | Enforcement::Files(_) => Vec::new(),
-    }
-}
-
 /// Whether an enforcement runs an engine function a rule's `review` rests on (`test-edits`, 04.20).
 pub(crate) fn runs_test_edits(e: &Enforcement) -> bool {
-    let is = |a: &Action| matches!(a, Action::Function { function, .. } if function.builtin() == Builtin::Function { review: true });
-    match e {
-        Enforcement::Run(r) => is(&r.whole) || r.files.as_ref().is_some_and(is),
-        Enforcement::AstGrep(_)
-        | Enforcement::Grep(_)
-        | Enforcement::Tool(_)
-        | Enforcement::Keys(_)
-        | Enforcement::Files(_) => false,
-    }
+    e.actions().any(
+        |a| matches!(a, Action::Function { function, .. } if function.builtin() == Builtin::Function { review: true }),
+    )
 }
 
 fn strings(v: Option<&Value>) -> Vec<String> {

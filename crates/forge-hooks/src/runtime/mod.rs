@@ -142,14 +142,8 @@ impl<'a> Live<'a> {
         for rule in plan.rules() {
             for here in &rule.units {
                 let dir = facts.units().get(here.unit).dir().to_owned();
-                for e in &here.enforcements {
-                    let forge_packs::model::items::Enforcement::Keys(keys) = e.enforcement else {
-                        continue;
-                    };
-                    if matches!(e.effect, forge_model::Effect::NotInEffect(_)) {
-                        continue;
-                    }
-                    let Some((setup, action)) = &keys.setup else {
+                for e in here.enforcements.iter().filter(|e| e.in_effect()) {
+                    let Some((setup, action)) = e.enforcement.keys().and_then(|k| k.setup.as_ref()) else {
                         continue;
                     };
                     let Some(setup) = catalog.setup(setup) else {

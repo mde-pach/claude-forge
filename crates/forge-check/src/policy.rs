@@ -5,6 +5,7 @@
 use std::time::Duration;
 
 use forge_packs::model::items::Phase;
+pub use forge_packs::model::items::Step;
 pub use forge_sdk::action::{Area, Downloads, Trigger};
 
 /// Whether the phases run as after an edit (their [`PhaseTraits::in_edit`]) or as in any other run.
@@ -23,31 +24,6 @@ pub enum RuleSet {
     AllActive,
     /// Only rules that judge scratch files (`scope.scratch: true`).
     ScratchRules,
-}
-
-/// What a step of the run is.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub enum Step {
-    /// Every ratchet-mode pattern.
-    Ratchets,
-    /// Every `forbid`-mode pattern.
-    Patterns,
-    /// One phase.
-    Phase(Phase),
-}
-
-impl Step {
-    /// Every step, in run order (08.19).
-    pub const ORDER: [Step; 8] = [
-        Step::Ratchets,
-        Step::Patterns,
-        Step::Phase(Phase::Format),
-        Step::Phase(Phase::Lint),
-        Step::Phase(Phase::Codegen),
-        Step::Phase(Phase::Typecheck),
-        Step::Phase(Phase::Migration),
-        Step::Phase(Phase::Test),
-    ];
 }
 
 /// When a step runs in a run.

@@ -271,10 +271,7 @@ fn earlier_places(exec: &Exec<'_>, job: &Job<'_>) -> Vec<Place> {
     };
     job.rule.enforce[..own.min(job.rule.enforce.len())]
         .iter()
-        .filter_map(|e| match e {
-            forge_packs::model::items::Enforcement::Keys(k) => Some(places_of(exec, k)),
-            _ => None,
-        })
+        .filter_map(|e| e.keys().map(|k| places_of(exec, k)))
         .flatten()
         .collect()
 }

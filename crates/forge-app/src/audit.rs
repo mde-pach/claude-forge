@@ -8,9 +8,9 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use forge_core::ids::{RuleId, ToolId};
-use forge_model::{Effect, ProjectFacts, UnitId};
+use forge_model::{ProjectFacts, UnitId};
 use forge_packs::ids::OpName;
-use forge_packs::model::items::{Enforcement, Rule, RuleCase, ToolCheck};
+use forge_packs::model::items::{Rule, RuleCase, ToolCheck};
 use forge_tools::audit::{Audit, AuditStatus, Example, Expect, Expected, TestRun, codes_in_text, judge, not_on};
 use forge_tools::ops::{BoundOp, OpCall, OpInputs, OpOutcome, bind, code_on_release};
 use forge_tools::read::{Locating, ReadContext, read_items};
@@ -41,13 +41,13 @@ pub(crate) fn run(a: &Analysis<'_, '_, '_>) -> Audits {
         names: AtomicUsize::new(0),
     };
     let mut audited = Vec::new();
-    for r in a.plan.rules().filter(|r| r.placement.at().is_some()) {
+    for r in a.plan.rules().filter(|r| r.is_active()) {
         for (i, e) in r.rule.enforce.iter().enumerate() {
-            let Enforcement::Tool(t) = e else { continue };
+            let Some(t) = e.tool_check() else { continue };
             let units: Vec<UnitId> = r
                 .units
                 .iter()
-                .filter(|u| u.enforcements.get(i).is_some_and(|h| !matches!(h.effect, Effect::NotInEffect(_))))
+                .filter(|u| u.enforcements.get(i).is_some_and(forge_model::EnforcementHere::in_effect))
                 .map(|u| u.unit)
                 .collect();
             audited.push((r.rule, t, units));

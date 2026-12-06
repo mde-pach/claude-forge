@@ -18,14 +18,12 @@ use forge_guard::{
     Permissions, Surroundings, ToolCall, TurnChanges,
 };
 use forge_model::ports::WorkTree;
-use forge_model::{
-    Decisions, Effect, EveryToolConfigured, FactValue, Inactivity, Placement, Plan, ProjectFacts, RepoFiles,
-};
+use forge_model::{Decisions, EveryToolConfigured, FactValue, Inactivity, Placement, Plan, ProjectFacts, RepoFiles};
 use forge_packs::ids::EcosystemId;
 use forge_packs::ids::{FactName, RoleName};
 use forge_packs::model::condition::Atom;
 use forge_packs::model::ecosystem::Ecosystem;
-use forge_packs::model::items::{Enforcement, Level, Phase, Policy, PolicyCase, Rule, RuleCase, ScopeFiles};
+use forge_packs::model::items::{Level, Policy, PolicyCase, Rule, RuleCase, ScopeFiles};
 use forge_packs::model::values::{FilePattern, Polarity};
 use forge_packs::{Catalog, Inputs, Issue, IssueLevel, PersonalConfig, ProjectConfig};
 use forge_sdk::Registry;
@@ -439,7 +437,7 @@ fn case_config(rule: &Rule, own: Option<&str>) -> Result<String, String> {
     };
     let obj = config.as_object_mut().ok_or_else(|| format!("{PROJECT_FILE}: not a mapping"))?;
     let mut packs: Vec<String> = rule.id.pack().map(|p| p.to_string()).into_iter().collect();
-    let conditions = std::iter::once(&rule.when).chain(rule.enforce.iter().filter_map(enforcement_when));
+    let conditions = std::iter::once(&rule.when).chain(rule.enforce.iter().filter_map(|e| e.when()));
     for when in conditions {
         for atom in when.atoms() {
             if let Atom::Packs(named) = atom {
@@ -460,16 +458,6 @@ fn case_config(rule: &Rule, own: Option<&str>) -> Result<String, String> {
     let decisions = decisions.as_object_mut().ok_or_else(|| format!("{PROJECT_FILE}: decisions is not a mapping"))?;
     decisions.entry(rule.id.to_string()).or_insert_with(|| json!("project"));
     Ok(format!("{config}\n"))
-}
-
-/// An enforcement's own run-time condition.
-fn enforcement_when(
-    e: &forge_packs::model::items::Enforcement,
-) -> Option<&forge_packs::model::condition::Condition<forge_packs::model::condition::Run>> {
-    match e {
-        forge_packs::model::items::Enforcement::Run(r) => Some(&r.when),
-        _ => None,
-    }
 }
 
 /// Why the rule `id` is active nowhere in `plan`; `None` when it is active.
@@ -808,33 +796,26 @@ impl RuleCases<'_> {
         let mut tools: Vec<&ToolId> = Vec::new();
         let mut named: Vec<ToolId> = Vec::new();
         for e in &rule.enforce {
-            match e {
-                Enforcement::Tool(t) => tools.push(&t.tool),
-                Enforcement::Run(r) => {
-                    for a in std::iter::once(&r.whole).chain(&r.files).chain(&r.format_stdin) {
-                        match a {
-                            forge_packs::model::items::Action::Tool { tool, .. } => tools.push(tool),
-                            // an extension runs the tools its code entry declares
-                            forge_packs::model::items::Action::Extension { code, .. } => {
-                                if let Some(entry) = self.catalog.code_entry(code.kind(), code.name()) {
-                                    tools.extend(&entry.tools);
-                                }
-                            }
-                            // a shell command runs its declared tools and those its `{op:<tool>/<op>}` name
-                            forge_packs::model::items::Action::Shell { script, tools: t, .. } => {
-                                tools.extend(t);
-                                named.extend(
-                                    script
-                                        .split("{op:")
-                                        .skip(1)
-                                        .filter_map(|s| s.split_once('/').and_then(|(t, _)| ToolId::parse(t).ok())),
-                                );
-                            }
-                            forge_packs::model::items::Action::Function { .. } => {}
+            tools.extend(e.tool_check().map(|t| &t.tool));
+            for a in e.actions() {
+                tools.extend(a.tools());
+                match a {
+                    // an extension runs the tools its code entry declares
+                    forge_packs::model::items::Action::Extension { code, .. } => {
+                        if let Some(entry) = self.catalog.code_entry(code.kind(), code.name()) {
+                            tools.extend(&entry.tools);
                         }
                     }
+                    // a shell command runs those its `{op:<tool>/<op>}` name too
+                    forge_packs::model::items::Action::Shell { script, .. } => named.extend(
+                        script
+                            .split("{op:")
+                            .skip(1)
+                            .filter_map(|s| s.split_once('/').and_then(|(t, _)| ToolId::parse(t).ok())),
+                    ),
+                    forge_packs::model::items::Action::Tool { .. }
+                    | forge_packs::model::items::Action::Function { .. } => {}
                 }
-                _ => {}
             }
         }
         for id in tools.into_iter().chain(&named) {
@@ -917,11 +898,7 @@ impl RuleCases<'_> {
         head: &mut BTreeMap<String, String>,
         files: &BTreeMap<String, String>,
     ) -> Result<Option<EcosystemId>, String> {
-        let asks = rule.enforce.iter().any(|e| match e {
-            Enforcement::AstGrep(a) => !a.where_.is_empty(),
-            Enforcement::Run(r) => r.phase == Phase::Typecheck,
-            _ => false,
-        });
+        let asks = rule.enforce.iter().any(|e| e.asks_types(true));
         let language = rule.scope.language.as_ref().and_then(|l| self.catalog.ecosystems().languages.get(l));
         let Some((tool, _)) = language.and_then(|l| l.types.as_ref()).filter(|_| asks) else {
             return Ok(None);
@@ -1197,9 +1174,8 @@ impl RuleCases<'_> {
         // case is handed to the tool as the audit hands a test (06.109). So is one whose other enforcements
         // are stand-ins: its tools are configured here, so the stand-ins are not in effect (04.42, R207).
         let tools: Vec<&forge_packs::model::items::ToolCheck> =
-            rule.enforce.iter().filter_map(|e| if let Enforcement::Tool(t) = e { Some(t) } else { None }).collect();
-        let stand_in = |e: &Enforcement| matches!(e, Enforcement::AstGrep(a) if a.stand_in);
-        if !tools.is_empty() && tools.len() + rule.enforce.iter().filter(|e| stand_in(e)).count() == rule.enforce.len()
+            rule.enforce.iter().filter_map(|e| e.tool_check()).collect();
+        if !tools.is_empty() && tools.len() + rule.enforce.iter().filter(|e| e.stand_in()).count() == rule.enforce.len()
         {
             let at =
                 crate::audit::CaseRepository { facts: plan.facts(), root: dir, resolver: &resolver, units: &units };
@@ -1251,7 +1227,7 @@ impl RuleCases<'_> {
             units: &units,
             forge: self.exe,
         };
-        let typed = servers.type_units(|id| *id == rule.id);
+        let typed = plan.type_units(|id| *id == rule.id);
         shared.typed.extend(typed.iter().cloned());
         // Known before it starts: an interrupt while it starts waits for it, then stops it.
         let sockets: Vec<PathBuf> = typed.iter().filter_map(|unit| self.types_socket(dir, unit)).collect();
@@ -1398,13 +1374,8 @@ fn tool_layers(
     for r in plan.rules().filter(|r| &r.rule.id == rule) {
         for here in &r.units {
             for e in &here.enforcements {
-                let Enforcement::Tool(t) = e.enforcement else {
+                let (Some(t), Some(codes)) = (e.enforcement.tool_check(), e.codes_on()) else {
                     continue;
-                };
-                let codes: Vec<String> = match &e.effect {
-                    Effect::InEffect => t.codes.clone(),
-                    Effect::SomeCodes { on, .. } => on.iter().map(|c| (*c).to_owned()).collect(),
-                    Effect::NotInEffect(_) => continue,
                 };
                 let entry = LayerEntry {
                     codes,

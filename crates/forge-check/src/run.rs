@@ -10,7 +10,7 @@ use forge_core::ids::RuleId;
 use forge_core::output::{Note, NoteKind, NoteSubject, Output};
 use forge_core::world::World;
 use forge_core::world::git::GitRepo;
-use forge_model::{Decisions, Effect, FactValue, Gate, Machine, Plan, ProjectFacts, RuleInUnit, ScopePath, UnitId};
+use forge_model::{Decisions, FactValue, Gate, Machine, Plan, ProjectFacts, RuleInUnit, ScopePath, UnitId};
 use forge_packs::Catalog;
 use forge_packs::ids::PackId;
 use forge_packs::model::Owner;
@@ -130,25 +130,6 @@ impl RunResult {
 const NOT_APPLICABLE: &str =
     "not applicable to the whole project: it holds what a change does, against what was there before";
 
-/// The step an enforcement's rule runs belong to (08.19).
-fn step_of(e: &Enforcement) -> Option<Step> {
-    match e {
-        Enforcement::Grep(g) => Some(pattern_step(g.mode)),
-        Enforcement::AstGrep(a) => Some(pattern_step(a.mode)),
-        Enforcement::Run(r) => Some(Step::Phase(r.phase)),
-        Enforcement::Files(f) => Some(Step::Phase(f.phase)),
-        Enforcement::Keys(_) => Some(Step::Ratchets),
-        Enforcement::Tool(_) => None,
-    }
-}
-
-fn pattern_step(mode: PatternMode) -> Step {
-    match mode {
-        PatternMode::Forbid => Step::Patterns,
-        PatternMode::NoIncrease | PatternMode::NoDecrease => Step::Ratchets,
-    }
-}
-
 /// Whether `path` (repository-relative) matches a `when_changed` or `config_files` list in `unit`.
 fn matches_patterns(facts: &ProjectFacts<'_>, patterns: &FilePatterns, unit_dir: &str, path: &str) -> bool {
     let rel = if unit_dir.is_empty() { path } else { path.strip_prefix(&format!("{unit_dir}/")).unwrap_or(path) };
@@ -188,12 +169,7 @@ fn shell_roles(script: &str) -> impl Iterator<Item = &str> {
 
 /// Whether the rule's actions, `keys` or `files` enforcements read the unit's roles, facts and listing.
 fn needs_unit_data(rule: &Rule) -> bool {
-    rule.actions().any(|a| !matches!(a, Action::Tool { .. }))
-        || rule.enforce.iter().any(|e| match e {
-            Enforcement::Run(r) => matches!(r.files_via, FilesVia::Data(..)),
-            Enforcement::Keys(_) | Enforcement::Files(_) => true,
-            _ => false,
-        })
+    rule.actions().any(|a| !matches!(a, Action::Tool { .. })) || rule.enforce.iter().any(Enforcement::reads_unit_data)
 }
 
 /// Where a run's jobs execute: the same for every step.
@@ -404,7 +380,7 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
                 .plan
                 .rules()
                 .filter(|r| !r.units.is_empty())
-                .any(|r| r.rule.enforce.iter().any(|e| enforcement_base(e) == Some(BaseRef::Branch)));
+                .any(|r| r.rule.enforce.iter().any(|e| e.base() == Some(BaseRef::Branch)));
         if !wanted {
             return Ok(None);
         }
@@ -579,7 +555,7 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
             for pr in self.plan.rules() {
                 for ru in pr.units.iter().filter(|u| u.scope.contains(facts, ScopePath::Repository(path))) {
                     for e in &pr.rule.enforce {
-                        let Enforcement::Run(r) = e else { continue };
+                        let Some(r) = e.run() else { continue };
                         let Some(action) = &r.format_stdin else {
                             continue;
                         };
@@ -782,7 +758,7 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
                 let fix_step = rule
                     .enforce
                     .iter()
-                    .filter_map(step_of)
+                    .filter_map(Enforcement::step)
                     .min_by_key(|st| Step::ORDER.iter().position(|o| o == st))
                     .unwrap_or(Step::Phase(Phase::Lint));
                 let on_branch_next = std::cell::Cell::new(false);
@@ -823,10 +799,8 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
                 }
                 for (i, here) in ru.enforcements.iter().enumerate() {
                     let e = here.enforcement;
-                    let Some(step) = step_of(e) else { continue };
-                    if matches!(here.effect, Effect::NotInEffect(_))
-                        || (lint_only && !matches!(e, Enforcement::Run(r) if r.phase == Phase::Lint))
-                    {
+                    let Some(step) = e.step() else { continue };
+                    if !here.in_effect() || (lint_only && !e.runs_phase(Phase::Lint)) {
                         continue;
                     }
                     let part = Part::Enforcement(i);
@@ -940,7 +914,7 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
         }
         for pr in self.plan.rules().filter(|r| !r.units.is_empty() && r.rule.scope.scratch == ScopeScratch::Included) {
             for e in &pr.rule.enforce {
-                if let Enforcement::Tool(t) = e {
+                if let Some(t) = e.tool_check() {
                     out.entry(t.tool.clone()).or_default().extend(t.codes.iter().cloned());
                 }
             }
@@ -1055,7 +1029,7 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
             Action::Tool { .. } => {}
         };
         rule.actions().for_each(&mut add);
-        let every_role = rule.enforce.iter().any(|e| matches!(e, Enforcement::Keys(_) | Enforcement::Files(_)));
+        let every_role = rule.enforce.iter().any(Enforcement::reads_roles);
         if every_role {
             names.extend(facts.roles().all().map(|r| r.name().as_str().to_owned()));
         }
@@ -1216,22 +1190,10 @@ impl Check<'_, '_, '_> {
     }
 }
 
-/// What an enforcement compares against, when it says (`files`).
-fn enforcement_base(e: &Enforcement) -> Option<BaseRef> {
-    match e {
-        Enforcement::Files(f) => Some(f.base),
-        Enforcement::Run(_)
-        | Enforcement::Grep(_)
-        | Enforcement::AstGrep(_)
-        | Enforcement::Keys(_)
-        | Enforcement::Tool(_) => None,
-    }
-}
-
 /// Whether a job is of a `base: branch` enforcement.
 fn branch_based(job: &Job<'_>) -> bool {
     match job.part {
-        Part::Enforcement(i) => job.rule.enforce.get(i).and_then(enforcement_base) == Some(BaseRef::Branch),
+        Part::Enforcement(i) => job.rule.enforce.get(i).and_then(Enforcement::base) == Some(BaseRef::Branch),
         Part::Fix => false,
     }
 }
@@ -1307,12 +1269,11 @@ fn keeps_absent(check: &RunCheck, mode: ActionMode) -> bool {
 
 /// The tool a rule's `lint` run enforcement runs, if it has one (08.26).
 fn scratch_lint_tool(rule: &Rule) -> Option<&forge_core::ids::ToolId> {
-    rule.enforce.iter().find_map(|e| match e {
-        Enforcement::Run(r) if r.phase == Phase::Lint => match r.files_action() {
+    rule.enforce.iter().filter_map(Enforcement::run).filter(|r| r.phase == Phase::Lint).find_map(|r| {
+        match r.files_action() {
             Action::Tool { tool, .. } => Some(tool),
             Action::Shell { .. } | Action::Function { .. } | Action::Extension { .. } => None,
-        },
-        _ => None,
+        }
     })
 }
 

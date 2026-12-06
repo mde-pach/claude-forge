@@ -22,7 +22,6 @@ use crate::analysis::{Analysis, analyse};
 use crate::context::Context;
 use crate::exit::{AppError, Exit};
 use crate::forge_yaml::{DECLINED, Entry, Recorded, record};
-use crate::pipeline::enforcement_tools;
 use crate::port::{Question, Reply, Terminal};
 use crate::project::{Loaded, PERSONAL_FILE, PROJECT_FILE, Target};
 use crate::writing::{Outcome, confirm, diff_text, notice_lines, write_changes};
@@ -260,14 +259,10 @@ fn selector_consent(ctx: &Context<'_>, flags: ApplyFlags) -> Result<(), AppError
 /// 07.25: the undecided rules, a pack at a time, a child pack before its parent.
 fn ask_decisions(ctx: &Context<'_>, plan: &Plan<'_, '_>) -> Vec<DecidedEntry> {
     let mut by_pack: BTreeMap<String, Vec<RuleId>> = BTreeMap::new();
-    let rules = plan
-        .rules()
-        .filter(|r| r.placement.at().is_some() && r.binding.project == ProjectSays::Undecided)
-        .map(|r| &r.rule.id);
-    let policies = plan
-        .policies()
-        .filter(|p| p.placement.at().is_some() && p.binding.project == ProjectSays::Undecided)
-        .map(|p| &p.policy.id);
+    let rules =
+        plan.rules().filter(|r| r.is_active() && r.binding.project == ProjectSays::Undecided).map(|r| &r.rule.id);
+    let policies =
+        plan.policies().filter(|p| p.is_active() && p.binding.project == ProjectSays::Undecided).map(|p| &p.policy.id);
     for id in rules.chain(policies) {
         let pack = id.pack().map(|p| p.to_string()).unwrap_or_default();
         by_pack.entry(pack).or_default().push(id.clone());
@@ -529,12 +524,8 @@ fn provision(ctx: &Context<'_>, a: &Analysis<'_, '_, '_>) {
         ));
         return;
     }
-    let tools: Vec<_> = a
-        .plan
-        .rules()
-        .filter(|r| r.placement.at().is_some())
-        .flat_map(|r| r.rule.enforce.iter().flat_map(enforcement_tools))
-        .collect();
+    let tools: Vec<_> =
+        a.plan.rules().filter(|r| r.is_active()).flat_map(|r| r.rule.enforce.iter().flat_map(|e| e.tools())).collect();
     let report = a.resolver.provisioner().ensure_all(tools);
     if let Some(line) = report.installed_line() {
         ctx.out.tell(line.trim_start_matches("forge: "));

@@ -564,10 +564,7 @@ fn rule_codes(job: &Job<'_>, tool: &ToolId) -> Vec<String> {
     job.rule
         .enforce
         .iter()
-        .filter_map(|e| match e {
-            forge_packs::model::items::Enforcement::Tool(t) if &t.tool == tool => Some(t.codes.clone()),
-            _ => None,
-        })
+        .filter_map(|e| e.tool_check().filter(|t| &t.tool == tool).map(|t| t.codes.clone()))
         .flatten()
         .collect()
 }

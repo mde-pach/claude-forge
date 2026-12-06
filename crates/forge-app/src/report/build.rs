@@ -32,7 +32,7 @@ use super::{
     ServerLine, SetupsSection, ToolsSection, WhyLine,
 };
 use crate::context::Context;
-use crate::pipeline::{Prepared, enforcement_tools};
+use crate::pipeline::Prepared;
 use crate::project::Loaded;
 use crate::wiring::machine;
 
@@ -125,13 +125,9 @@ fn origin(p: &Provenance) -> &'static str {
 }
 
 fn kind_of(e: &Enforcement) -> String {
-    match e {
-        Enforcement::AstGrep(_) => "ast-grep".to_owned(),
-        Enforcement::Grep(_) => "grep".to_owned(),
-        Enforcement::Tool(t) => format!("tool {}", t.tool),
-        Enforcement::Keys(_) => "keys".to_owned(),
-        Enforcement::Files(_) => "files".to_owned(),
-        Enforcement::Run(_) => "run".to_owned(),
+    match e.tool_check() {
+        Some(t) => format!("tool {}", t.tool),
+        None => e.kind().to_owned(),
     }
 }
 
@@ -227,7 +223,7 @@ impl<'c> Sources<'_, '_, 'c> {
         let mut lines = Vec::new();
         let mut counts = Counts::default();
         for r in self.plan.rules() {
-            let active = r.placement.at().is_some() && r.binding.audience() != Audience::Nobody;
+            let active = r.is_active() && r.binding.audience() != Audience::Nobody;
             let replaced = replaced_by(&r.placement);
             if !active && replaced.is_empty() {
                 continue;
@@ -244,7 +240,7 @@ impl<'c> Sources<'_, '_, 'c> {
                     match &here.effect {
                         Effect::NotInEffect(n) => why = Some(not_in_effect(n)),
                         Effect::InEffect | Effect::SomeCodes { .. } => {
-                            let missing = enforcement_tools(e).into_iter().find_map(|t| match self.table.get(t, dir) {
+                            let missing = e.tools().into_iter().find_map(|t| match self.table.get(t, dir) {
                                 Some(Err(u)) => Some(u.to_string()),
                                 _ => None,
                             });
@@ -256,7 +252,7 @@ impl<'c> Sources<'_, '_, 'c> {
                     }
                 }
                 // 06.113: an unsatisfied audit leaves the rule not enforced by its tool, under the tool's reason.
-                if let Enforcement::Tool(t) = e
+                if let Some(t) = e.tool_check()
                     && enforced
                     && matches!(
                         self.audits.get(&(r.rule.id.clone(), t.tool.clone())),
@@ -267,10 +263,7 @@ impl<'c> Sources<'_, '_, 'c> {
                     why = self.specs.get(&t.tool).and_then(|s| s.audit.as_ref()).map(|a| a.unsatisfied.clone());
                 }
                 let why = if enforced { None } else { Some(why.unwrap_or_else(|| "not active here".to_owned())) };
-                let audit = match e {
-                    Enforcement::Tool(t) => Some(self.audit(&r.rule.id, &t.tool).0.to_owned()),
-                    _ => None,
-                };
+                let audit = e.tool_check().map(|t| self.audit(&r.rule.id, &t.tool).0.to_owned());
                 enforcements.push(EnforcementLine { kind: kind_of(e), enforced: why.is_none(), why, audit });
             }
             if active {
@@ -363,9 +356,9 @@ impl<'c> Sources<'_, '_, 'c> {
 
     fn audits(&self) -> Vec<AuditLine> {
         let mut out = Vec::new();
-        for r in self.plan.rules().filter(|r| r.placement.at().is_some()) {
+        for r in self.plan.rules().filter(|r| r.is_active()) {
             for e in &r.rule.enforce {
-                if let Enforcement::Tool(t) = e
+                if let Some(t) = e.tool_check()
                     && self.audits.contains_key(&(r.rule.id.clone(), t.tool.clone()))
                 {
                     let (status, why) = self.audit(&r.rule.id, &t.tool);
@@ -380,16 +373,10 @@ impl<'c> Sources<'_, '_, 'c> {
     fn decided(&self) -> Vec<(Decidable, &Binding)> {
         let mut items: Vec<(Decidable, &Binding)> = Vec::new();
         items.extend(
-            self.plan
-                .rules()
-                .filter(|r| r.placement.at().is_some())
-                .map(|r| (Decidable::Rule(r.rule.id.clone()), &r.binding)),
+            self.plan.rules().filter(|r| r.is_active()).map(|r| (Decidable::Rule(r.rule.id.clone()), &r.binding)),
         );
         items.extend(
-            self.plan
-                .policies()
-                .filter(|p| p.placement.at().is_some())
-                .map(|p| (Decidable::Rule(p.policy.id.clone()), &p.binding)),
+            self.plan.policies().filter(|p| p.is_active()).map(|p| (Decidable::Rule(p.policy.id.clone()), &p.binding)),
         );
         items.extend(
             self.plan
@@ -437,7 +424,7 @@ impl<'c> Sources<'_, '_, 'c> {
                 Placement::Inactive(Inactivity::Replaced(_)) | Placement::Active { .. } => {}
             }
         }
-        for r in self.plan.rules().filter(|r| r.placement.at().is_some()) {
+        for r in self.plan.rules().filter(|r| r.is_active()) {
             for ru in &r.units {
                 if let forge_model::Gate::Deferred(_) = ru.gate {
                     let v = judge.eval(&r.rule.when, ru.unit);
@@ -611,11 +598,9 @@ impl<'c> Sources<'_, '_, 'c> {
         use forge_tools::ops::{OpCall, Refusal, bind_resolved};
         let facts = self.plan.facts();
         let mut by_line: std::collections::BTreeMap<String, BTreeSet<String>> = std::collections::BTreeMap::new();
-        for r in self.plan.rules().filter(|r| r.placement.at().is_some()) {
+        for r in self.plan.rules().filter(|r| r.is_active()) {
             for e in &r.rule.enforce {
-                let Enforcement::Run(run) = e else { continue };
-                let actions = [Some(&run.whole), run.files.as_ref(), run.format_stdin.as_ref()];
-                for a in actions.into_iter().flatten() {
+                for a in e.actions() {
                     let forge_packs::model::items::Action::Tool { tool, op, args } = a else {
                         continue;
                     };

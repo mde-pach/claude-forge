@@ -83,8 +83,7 @@ pub fn check(ctx: &Context<'_>, flags: &CheckFlags) -> Result<Exit, AppError> {
     let here = machine(world, &root);
     let units = FactsUnits::of(&plan, &root, &here);
     let bench = ToolBench::new(&resolver, &units, &root);
-    let active: BTreeSet<RuleId> =
-        plan.rules().filter(|r| r.placement.at().is_some()).map(|r| r.rule.id.clone()).collect();
+    let active: BTreeSet<RuleId> = plan.rules().filter(|r| r.is_active()).map(|r| r.rule.id.clone()).collect();
     let approved = ApprovedTests::new();
     let functions = Engine::new(&loaded.catalog, loaded.code, &active, &approved);
     let git = world.git.repo(&root);
@@ -115,7 +114,7 @@ pub fn check(ctx: &Context<'_>, flags: &CheckFlags) -> Result<Exit, AppError> {
         units: &units,
         forge: ctx.exe,
     };
-    let started = servers.ensure_types(&servers.type_units(|id| only.as_ref().is_none_or(|o| o.contains(id))));
+    let started = servers.ensure_types(&plan.type_units(|id| only.as_ref().is_none_or(|o| o.contains(id))));
     let mut result = check.run(&request).unwrap_or_else(|e| RunResult::not_run(request.trigger(), &e));
     // 06.12: the versions read in this run are kept for the next.
     resolver.finish();

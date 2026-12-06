@@ -309,6 +309,30 @@ pub enum Action {
     },
 }
 
+impl Action {
+    /// The tools it calls: a tool operation's tool, a shell command's tools.
+    pub fn tools(&self) -> &[ToolId] {
+        match self {
+            Action::Tool { tool, .. } => std::slice::from_ref(tool),
+            Action::Shell { tools, .. } => tools,
+            Action::Function { .. } | Action::Extension { .. } => &[],
+        }
+    }
+
+    /// The pack of the extension it runs.
+    pub fn extension_pack(&self) -> Option<&PackId> {
+        match self {
+            Action::Extension { code, .. } => Some(code.pack()),
+            Action::Tool { .. } | Action::Function { .. } | Action::Shell { .. } => None,
+        }
+    }
+
+    /// Whether it runs this engine function.
+    pub fn is_function(&self, f: EngineFunction) -> bool {
+        matches!(self, Action::Function { function, .. } if *function == f)
+    }
+}
+
 /// A `run` enforcement.
 #[derive(Debug, Clone)]
 pub struct RunCheck {
@@ -376,6 +400,145 @@ impl Enforcement {
             Enforcement::Run(_) | Enforcement::Tool(_) => false,
         }
     }
+
+    /// Its name as written (`ast-grep`, `grep`, `tool`, `keys`, `files`, `run`).
+    pub fn kind(&self) -> &'static str {
+        match self {
+            Enforcement::AstGrep(_) => "ast-grep",
+            Enforcement::Grep(_) => "grep",
+            Enforcement::Tool(_) => "tool",
+            Enforcement::Keys(_) => "keys",
+            Enforcement::Files(_) => "files",
+            Enforcement::Run(_) => "run",
+        }
+    }
+
+    /// The step of a check run its jobs belong to (08.19); `None` for a `tool` enforcement, which runs nothing by
+    /// itself.
+    pub fn step(&self) -> Option<Step> {
+        let pattern = |mode| match mode {
+            PatternMode::Forbid => Step::Patterns,
+            PatternMode::NoIncrease | PatternMode::NoDecrease => Step::Ratchets,
+        };
+        match self {
+            Enforcement::Grep(g) => Some(pattern(g.mode)),
+            Enforcement::AstGrep(a) => Some(pattern(a.mode)),
+            Enforcement::Run(r) => Some(Step::Phase(r.phase)),
+            Enforcement::Files(f) => Some(Step::Phase(f.phase)),
+            Enforcement::Keys(_) => Some(Step::Ratchets),
+            Enforcement::Tool(_) => None,
+        }
+    }
+
+    /// A `tool` enforcement's tool and codes.
+    pub fn tool_check(&self) -> Option<&ToolCheck> {
+        match self {
+            Enforcement::Tool(t) => Some(t),
+            _ => None,
+        }
+    }
+
+    /// A `run` enforcement.
+    pub fn run(&self) -> Option<&RunCheck> {
+        match self {
+            Enforcement::Run(r) => Some(r),
+            _ => None,
+        }
+    }
+
+    /// A `keys` enforcement.
+    pub fn keys(&self) -> Option<&Keys> {
+        match self {
+            Enforcement::Keys(k) => Some(k),
+            _ => None,
+        }
+    }
+
+    /// Whether it is a `run` of this phase.
+    pub fn runs_phase(&self, phase: Phase) -> bool {
+        self.run().is_some_and(|r| r.phase == phase)
+    }
+
+    /// The actions it runs: a `run`'s (`whole`, `files`, `format_stdin`); none for the others.
+    pub fn actions(&self) -> impl Iterator<Item = &Action> {
+        self.run().into_iter().flat_map(RunCheck::actions)
+    }
+
+    /// The tools it calls an operation of (06.101): a `tool` enforcement's tool, its actions' tools.
+    pub fn tools(&self) -> Vec<&ToolId> {
+        self.tool_check().map(|t| &t.tool).into_iter().chain(self.actions().flat_map(Action::tools)).collect()
+    }
+
+    /// Whether it asks its unit's type service (06.126): an `ast-grep` `where`, or a `typecheck` run when its
+    /// language has a type service (`served`).
+    pub fn asks_types(&self, served: bool) -> bool {
+        match self {
+            Enforcement::AstGrep(a) => !a.where_.is_empty(),
+            Enforcement::Run(r) => served && r.phase == Phase::Typecheck,
+            Enforcement::Grep(_) | Enforcement::Tool(_) | Enforcement::Keys(_) | Enforcement::Files(_) => false,
+        }
+    }
+
+    /// Whether it judges only as a stand-in for a `tool` enforcement in effect (`stand_in: true`, 04.42).
+    pub fn stand_in(&self) -> bool {
+        matches!(self, Enforcement::AstGrep(a) if a.stand_in)
+    }
+
+    /// The dependencies it needs installed to judge (`needs`).
+    pub fn needs(&self) -> &[Need] {
+        match self {
+            Enforcement::AstGrep(a) => &a.needs,
+            _ => &[],
+        }
+    }
+
+    /// Its own run-time condition (a `run`'s `when`).
+    pub fn when(&self) -> Option<&Condition<Run>> {
+        self.run().map(|r| &r.when)
+    }
+
+    /// What it compares against, when it says (`files`).
+    pub fn base(&self) -> Option<BaseRef> {
+        match self {
+            Enforcement::Files(f) => Some(f.base),
+            _ => None,
+        }
+    }
+
+    /// Whether it reads every role of its unit (`keys`, `files`).
+    pub fn reads_roles(&self) -> bool {
+        matches!(self, Enforcement::Keys(_) | Enforcement::Files(_))
+    }
+
+    /// Whether it reads its unit's data: `keys`, `files`, or a run whose `files` action maps through data.
+    pub fn reads_unit_data(&self) -> bool {
+        self.reads_roles() || self.run().is_some_and(|r| matches!(r.files_via, FilesVia::Data(..)))
+    }
+}
+
+/// A step of a check run (08.19): ratchets, patterns, then each phase.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum Step {
+    /// Every ratchet-mode pattern.
+    Ratchets,
+    /// Every `forbid`-mode pattern.
+    Patterns,
+    /// One phase.
+    Phase(Phase),
+}
+
+impl Step {
+    /// Every step, in run order (08.19).
+    pub const ORDER: [Step; 8] = [
+        Step::Ratchets,
+        Step::Patterns,
+        Step::Phase(Phase::Format),
+        Step::Phase(Phase::Lint),
+        Step::Phase(Phase::Codegen),
+        Step::Phase(Phase::Typecheck),
+        Step::Phase(Phase::Migration),
+        Step::Phase(Phase::Test),
+    ];
 }
 
 /// A rule's fix.
@@ -492,11 +655,7 @@ pub struct Rule {
 impl Rule {
     /// Every action it runs: its `run` enforcements' and its fix's.
     pub fn actions(&self) -> impl Iterator<Item = &Action> {
-        let runs = self.enforce.iter().filter_map(|e| match e {
-            Enforcement::Run(r) => Some(r.actions()),
-            _ => None,
-        });
-        runs.flatten().chain(self.fix.iter().flat_map(Fix::actions))
+        self.enforce.iter().flat_map(Enforcement::actions).chain(self.fix.iter().flat_map(Fix::actions))
     }
 }
 

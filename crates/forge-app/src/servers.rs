@@ -108,22 +108,6 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
         units.of_dir(dir).unwrap_or_else(|| units.root().id())
     }
 
-    /// The units whose active rules ask their type service (06.126): what `forge check` starts.
-    pub(crate) fn type_units(&self, only: impl Fn(&forge_core::ids::RuleId) -> bool) -> Vec<String> {
-        let facts = self.facts();
-        let mut out: Vec<String> = self
-            .plan
-            .rules()
-            .filter(|r| r.binding.audience() != forge_model::Audience::Nobody && only(&r.rule.id))
-            .flat_map(|r| r.units.iter())
-            .filter(|u| u.asks_types())
-            .map(|u| facts.units().get(u.unit).dir().to_owned())
-            .collect();
-        out.sort();
-        out.dedup();
-        out
-    }
-
     /// Starts the type service of each of `units` when none answers (06.126), as `forge check` does; what starting
     /// said, for the person.
     pub(crate) fn ensure_types(&self, units: &[String]) -> Vec<Note> {
@@ -163,18 +147,14 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
         let id = self.unit_id(unit);
         let mut tools: Vec<&Tool> = Vec::new();
         let mut asked = BTreeSet::new();
-        for rule in self.plan.rules().filter(|r| r.binding.audience() != forge_model::Audience::Nobody) {
+        for rule in self.plan.rules() {
             for u in rule.units.iter().filter(|u| u.unit == id && u.asks_types()) {
                 if let Some(tool) = u.scope.language().and_then(|l| l.types.as_ref()).and_then(|(t, _)| catalog.tool(t))
                     && !tools.iter().any(|t| t.id == tool.id)
                 {
                     tools.push(tool);
                 }
-                for e in &u.enforcements {
-                    if let forge_packs::model::items::Enforcement::AstGrep(a) = e.enforcement {
-                        asked.extend(a.needs.iter().map(|n| n.name.clone()));
-                    }
-                }
+                asked.extend(u.enforcements.iter().flat_map(|e| e.enforcement.needs()).map(|n| n.name.clone()));
             }
         }
         let dir = facts.units().get(id).dir().to_owned();

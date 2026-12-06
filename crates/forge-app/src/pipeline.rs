@@ -19,7 +19,7 @@ use forge_model::{FactValue, Plan, UnitId};
 use forge_packs::CodeRef;
 use forge_packs::ids::OpName;
 use forge_packs::model::code::kind;
-use forge_packs::model::items::{Action, Enforcement, Level, Os};
+use forge_packs::model::items::{Level, Os};
 use forge_sdk::setup::{DevPackage, SetupRequest, SetupResponse};
 use forge_sdk::tools::NoTools;
 use forge_sdk::{Ports, Registry};
@@ -123,7 +123,7 @@ fn this_os() -> Os {
 pub(crate) fn os_notes(plan: &Plan<'_, '_>) -> Vec<Note> {
     let os = this_os();
     plan.policies()
-        .filter(|p| p.placement.at().is_some())
+        .filter(|p| p.is_active())
         .flat_map(|p| {
             p.policy
                 .os_notes
@@ -194,27 +194,6 @@ pub(crate) fn prepare(
 // ---------------------------------------------------------------------------------------------------------------
 // Tools of the plan
 
-/// The tools an enforcement runs.
-pub(crate) fn enforcement_tools(e: &Enforcement) -> Vec<&ToolId> {
-    match e {
-        Enforcement::Tool(t) => vec![&t.tool],
-        Enforcement::Run(r) => [Some(&r.whole), r.files.as_ref(), r.format_stdin.as_ref()]
-            .into_iter()
-            .flatten()
-            .flat_map(action_tools)
-            .collect(),
-        _ => Vec::new(),
-    }
-}
-
-fn action_tools(a: &Action) -> Vec<&ToolId> {
-    match a {
-        Action::Tool { tool, .. } => vec![tool],
-        Action::Shell { tools, .. } => tools.iter().collect(),
-        Action::Function { .. } | Action::Extension { .. } => Vec::new(),
-    }
-}
-
 /// The project's active formatters (10.13), each resolved in its unit; none at user level.
 pub(crate) fn coverings<'a>(
     plan: &'a Plan<'_, '_>,
@@ -250,7 +229,7 @@ pub(crate) fn tool_table(plan: &Plan<'_, '_>, resolver: &ToolResolver<'_>, units
         for ru in &rule.units {
             let dir = facts.units().get(ru.unit).dir();
             for e in &ru.enforcements {
-                for tool in enforcement_tools(e.enforcement) {
+                for tool in e.enforcement.tools() {
                     table.resolve(resolver, units.at(dir), tool);
                 }
             }

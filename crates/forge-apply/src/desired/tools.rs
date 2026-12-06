@@ -7,7 +7,6 @@ use std::collections::{BTreeMap, BTreeSet};
 use forge_core::ids::{SetupId, ToolId};
 use forge_model::{Audience as Binds, Effect, NotInEffect, Plan, UnitId};
 use forge_packs::model::Owner;
-use forge_packs::model::items::Enforcement;
 use forge_packs::model::support::Tool;
 use forge_tools::config::{self, ConfigWrite, IncludeEdit, LayerEntry, Layering, RenderError, Within};
 use serde_json::Value;
@@ -51,7 +50,7 @@ fn uses<'c>(plan: &Plan<'_, 'c>, tool: &ToolId, creates: &dyn Fn(UnitId) -> bool
         }
         for here in &r.units {
             for e in &here.enforcements {
-                let Enforcement::Tool(t) = e.enforcement else {
+                let Some(t) = e.enforcement.tool_check() else {
                     continue;
                 };
                 if t.tool != *tool {

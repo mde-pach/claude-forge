@@ -18,7 +18,7 @@ use forge_core::ids::ToolId;
 use forge_model::{Audience as Binds, Plan};
 use forge_packs::CodeRef;
 use forge_packs::model::code::kind;
-use forge_packs::model::items::{Action, Decision, Enforcement, Level, Os, PolicyBody, SandboxValue, ScopeFiles, Via};
+use forge_packs::model::items::{Decision, Level, Os, PolicyBody, SandboxValue, ScopeFiles, Via};
 use forge_packs::model::values::{FilePattern, Polarity};
 use forge_tools::ToolSpecs;
 use serde_json::Value;
@@ -413,28 +413,10 @@ impl Builder<'_, '_, '_, '_> {
                     }
                 }
             }
-            for e in &r.rule.enforce {
-                match e {
-                    Enforcement::Tool(t) => {
-                        called.insert(t.tool.clone());
-                    }
-                    Enforcement::Run(run) => {
-                        for a in std::iter::once(&run.whole).chain(run.files.iter()).chain(run.format_stdin.iter()) {
-                            match a {
-                                Action::Tool { tool, .. } => {
-                                    called.insert(tool.clone());
-                                }
-                                Action::Shell { tools, .. } => called.extend(tools.iter().cloned()),
-                                Action::Function { .. } | Action::Extension { .. } => {}
-                            }
-                        }
-                    }
-                    Enforcement::AstGrep(_) | Enforcement::Grep(_) | Enforcement::Keys(_) | Enforcement::Files(_) => {}
-                }
-            }
+            called.extend(r.rule.enforce.iter().flat_map(|e| e.tools()).cloned());
         }
         for p in plan.policies() {
-            if p.placement.at().is_some() && p.binding.audience() == Binds::Everyone {
+            if p.is_active() && p.binding.audience() == Binds::Everyone {
                 rules.insert(p.policy.id.to_string(), p.policy.provenance.hash.to_string());
             }
         }
