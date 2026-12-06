@@ -384,6 +384,7 @@ ATTRIBUTE = re.compile(r"#!?\s*\[")
 ALLOW = re.compile(r"\b(allow|expect)\s*\(([^()]*)\)")
 USE_DECL = re.compile(r"\buse\s+([^;]*);")
 WORD = re.compile(r"[A-Za-z_]\w*")
+SPACES = re.compile(r"[ \t\n]*")
 
 
 def balanced(code: str, i: int, open_c: str, close_c: str) -> int:
@@ -787,6 +788,69 @@ def snapshot(repo: str, rev: str | None) -> dict:
     }
 
 
+def candidates(caller: Fn, name: str, segs: list[str], dot: bool, cands: list[Fn], imp: dict,
+               crate_of_ident: dict) -> tuple[str, list[Fn]]:
+    """The functions a call site may call, among the visible ones named `name`: by the receiver for a method call
+    (`x.name()`), by the last path segment for a path call (`a::Type::name()`), else by scope (`name()`). Returns the
+    site's kind (a `calls` statistic) and the candidates."""
+    if dot:
+        return "method_sites", [f for f in cands if f.has_self]
+    if segs:
+        return "path_sites", path_candidates(caller, segs[-1], cands, imp, crate_of_ident)
+    cands = [f for f in cands if f.parent == "module" or (f.parent == "fn" and f.file == caller.file)]
+    same_file = [f for f in cands if f.file == caller.file]
+    if same_file:
+        return "bare_sites", same_file
+    src = imp.get(name, "?")
+    if src is None:
+        return "bare_sites", []
+    if src != "?":
+        return "bare_sites", [f for f in cands if f.crate == src]
+    return "bare_sites", [f for f in cands if f.crate == caller.crate] or cands
+
+
+def path_candidates(caller: Fn, q: str, cands: list[Fn], imp: dict, crate_of_ident: dict) -> list[Fn]:
+    """The candidates of a path call whose last segment before the name is `q`: `Self`, a type, or a module."""
+    if q == "Self":
+        own = caller.impl_type
+        return [f for f in cands if own and (f.impl_type == own or f.trait == own)]
+    if q[0].isupper():
+        typed = [f for f in cands if f.impl_type == q or f.trait == q]
+        src = imp.get(q)
+        if src and len(typed) > 1:
+            typed = [f for f in typed if f.crate == src] or typed
+        return typed
+    if q in ("crate", "self", "super"):
+        return [f for f in cands if f.crate == caller.crate and f.parent == "module"]
+    if q in crate_of_ident:
+        return [f for f in cands if f.crate == crate_of_ident[q] and f.parent == "module"]
+    src = imp.get(q, "?")
+    if src is None:
+        return []  # a module of an external crate (std, serde, ...)
+    cands = [f for f in cands if f.parent == "module" and q in f.module]
+    return [f for f in cands if f.crate == src] or cands if src != "?" else cands
+
+
+def value_references(file_codes: dict, rust_files: dict, attr_words: set) -> tuple[Counter, dict]:
+    """Identifiers used other than as a call or a definition (a function passed as a value, imported, ...), and the
+    crates mentioning each identifier."""
+    value_refs = Counter()
+    crates_mentioning = defaultdict(set)
+    for path, code in file_codes.items():
+        crate = rust_files[path][0]
+        for m in WORD.finditer(code):
+            w = m.group()
+            crates_mentioning[w].add(crate)
+            e = SPACES.match(code, m.end()).end()
+            nxt = code[e:e + 1]
+            if nxt in ("(", "!") or code[max(0, m.start() - 3):m.start()].rstrip().endswith("fn"):
+                continue
+            value_refs[w] += 1
+    for w in attr_words:
+        value_refs[w] += 1
+    return value_refs, crates_mentioning
+
+
 def analyse_rust(rust_files, deps, closure):
     all_fns: list[Fn] = []
     per_crate = defaultdict(lambda: Counter())
@@ -911,52 +975,9 @@ def analyse_rust(rust_files, deps, closure):
                 stats["sites"] += 1
                 call_names[name] += 1
                 fan_out_sites[caller.id] += 1
-                cands = [f for f in by_name.get(name, ()) if visible(caller, f)]
-                if dot:
-                    stats["method_sites"] += 1
-                    cands = [f for f in cands if f.has_self]
-                elif segs:
-                    stats["path_sites"] += 1
-                    q = segs[-1]
-                    if q == "Self":
-                        own_type = caller.impl_type
-                        cands = [f for f in cands if own_type and (f.impl_type == own_type or f.trait == own_type)]
-                    elif q[0].isupper():
-                        tq = [f for f in cands if f.impl_type == q or f.trait == q]
-                        src = imp.get(q)
-                        if src and len(tq) > 1:
-                            tq = [f for f in tq if f.crate == src] or tq
-                        cands = tq
-                    else:
-                        if q in ("crate", "self", "super"):
-                            cands = [f for f in cands if f.crate == caller.crate and f.parent == "module"]
-                        elif q in crate_of_ident:
-                            target = crate_of_ident[q]
-                            cands = [f for f in cands if f.crate == target and f.parent == "module"]
-                        else:
-                            src = imp.get(q, "?")
-                            if src is None:
-                                cands = []  # a module of an external crate (std, serde, ...)
-                            else:
-                                cands = [f for f in cands if f.parent == "module" and q in f.module]
-                                if src != "?":
-                                    cands = [f for f in cands if f.crate == src] or cands
-                else:
-                    stats["bare_sites"] += 1
-                    cands = [f for f in cands if f.parent == "module" or
-                             (f.parent == "fn" and f.file == caller.file)]
-                    same_file = [f for f in cands if f.file == caller.file]
-                    if same_file:
-                        cands = same_file
-                    else:
-                        src = imp.get(name, "?")
-                        if src is None:
-                            cands = []
-                        elif src != "?":
-                            cands = [f for f in cands if f.crate == src]
-                        else:
-                            same_crate = [f for f in cands if f.crate == caller.crate]
-                            cands = same_crate or cands
+                kind, cands = candidates(caller, name, segs, dot, [f for f in by_name.get(name, ()) if
+                                                                     visible(caller, f)], imp, crate_of_ident)
+                stats[kind] += 1
                 side = "product" if caller.role == "product" else "tests"
                 if dot and cands and name in STD_METHODS:
                     stats["ambiguous_sites"] += 1
@@ -991,25 +1012,7 @@ def analyse_rust(rust_files, deps, closure):
                         stats["ambiguous_cross_crate_sites"] += 1
         caller.match_arms = arms
 
-    # identifier references that are not calls nor definitions (a function passed as a value, imported, ...)
-    value_refs = Counter()
-    crates_mentioning = defaultdict(set)
-    for path, code in file_codes.items():
-        crate = rust_files[path][0]
-        for m in WORD.finditer(code):
-            w = m.group()
-            crates_mentioning[w].add(crate)
-            e = m.end()
-            while e < len(code) and code[e] in " \t\n":
-                e += 1
-            nxt = code[e] if e < len(code) else ""
-            if nxt == "(" or nxt == "!":
-                continue
-            if code[max(0, m.start() - 3):m.start()].rstrip().endswith("fn"):
-                continue
-            value_refs[w] += 1
-    for w in attr_words:
-        value_refs[w] += 1
+    value_refs, crates_mentioning = value_references(file_codes, rust_files, attr_words)
 
     def label(f: Fn) -> str:
         return f"{f.impl_type}::{f.name}" if f.impl_type else f.name

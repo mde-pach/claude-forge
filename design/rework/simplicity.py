@@ -80,6 +80,97 @@ def kept_fields():
     return {m.group(1) for m in re.finditer(r"^- ([A-Za-z_]+\.[A-Za-z_-]+):", text(path), re.M)}
 
 
+def resolve(s, root, owner):
+    """The schema `s` stands for, and the name of the definition it is (or `owner` when inline)."""
+    while isinstance(s, dict) and "$ref" in s:
+        owner = s["$ref"].split("/")[-1]
+        s = root.get("$defs", root.get("definitions", {})).get(owner, {})
+    return s, owner
+
+
+def declare(s, root, owner, declared, depth=0, seen=()):
+    """Adds to `declared` every field `<definition>.<field>` below schema `s` (`tests` aside)."""
+    if isinstance(s, dict) and "$ref" in s:
+        if s["$ref"] in seen:
+            return
+        seen = seen + (s["$ref"],)
+    s, owner = resolve(s, root, owner)
+    if depth > 10 or not isinstance(s, dict):
+        return
+    for k, v in s.get("properties", {}).items():
+        if k != "tests":
+            declared.add(f"{owner}.{k}")
+        declare(v, root, f"{owner}.{k}", declared, depth + 1, seen)
+    subs = [s[k] for k in ("items", "additionalProperties") if isinstance(s.get(k), dict)]
+    subs += [x for k in ("oneOf", "anyOf", "allOf") for x in s.get(k, [])]
+    for x in subs:
+        declare(x, root, owner, declared, depth + 1, seen)
+
+
+def alternatives(s, root, owner):
+    """Every alternative of `s`, through nested oneOf/anyOf/allOf (`Option<OneOrMany<T>>` nests two)."""
+    alts, todo = [], [(s, owner)]
+    while todo:
+        a, o = todo.pop(0)
+        if isinstance(a, dict) and len(alts) < 64:
+            alts.append((a, o))
+            todo += [resolve(x, root, o) for k in ("oneOf", "anyOf", "allOf") for x in a.get(k, [])]
+    return alts
+
+
+def walk(v, s, root, owner, f, used, depth=0):
+    """Adds file `f` to `used[field]` for every field value `v` sets, against schema `s`."""
+    s, owner = resolve(s, root, owner)
+    if depth > 16 or not isinstance(s, dict):
+        return
+    alts = alternatives(s, root, owner)
+    if isinstance(v, dict):
+        # an untagged enum takes the first alternative whose fields hold every key and that has its required ones
+        fits = [(a, o) for a, o in alts if a.get("properties") and set(v) <= set(a["properties"])
+                and set(a.get("required", ())) <= set(v)]
+        alts = fits[:1] + alts
+        for k, x in v.items():
+            named = next(((a, o) for a, o in alts if k in a.get("properties", {})), None)
+            if named:
+                used[f"{named[1]}.{k}"].add(f)
+                walk(x, named[0]["properties"][k], root, f"{named[1]}.{k}", f, used, depth + 1)
+                continue
+            extra = next(((a, o) for a, o in alts if isinstance(a.get("additionalProperties"), dict)), None)
+            if extra:
+                walk(x, extra[0]["additionalProperties"], root, extra[1], f, used, depth + 1)
+    elif isinstance(v, list):
+        listed = next(((a, o) for a, o in alts if isinstance(a.get("items"), dict)), None)
+        for x in v if listed else ():
+            walk(x, listed[0]["items"], root, listed[1], f, used, depth + 1)
+
+
+KINDS = {"rules": "rule", "policies": "policy", "capabilities": "capability", "setups": "setup", "tools": "tool",
+         "roles": "role", "commands": "command"}
+
+
+def pack_file_kind(path):
+    """The schema name of a bundled pack file, or None for data, extensions and other files."""
+    parts = os.path.relpath(path, "packs").split("/")
+    if "data" in parts[:-1] or "extensions" in parts[:-1]:
+        return None
+    if parts[-1] in ("pack.yaml", "ecosystem.yaml"):
+        return parts[-1][: -len(".yaml")]
+    return next((KINDS[p] for p in parts[:-1] if p in KINDS), None)
+
+
+def yaml_loader(yaml):
+    """A YAML loader with YAML 1.2 booleans, as the packs' reader: `on`, `yes`, `off` stay strings."""
+
+    class Loader(yaml.SafeLoader):
+        pass
+
+    Loader.yaml_implicit_resolvers = {k: [r for r in v if r[0] != "tag:yaml.org,2002:bool"]
+                                      for k, v in yaml.SafeLoader.yaml_implicit_resolvers.items()}
+    Loader.add_implicit_resolver("tag:yaml.org,2002:bool", re.compile(r"^(?:true|True|TRUE|false|False|FALSE)$"),
+                                 list("tTfF"))
+    return Loader
+
+
 def schema_fields(schemas_dir):
     """(declared, used by no bundled pack file and not kept by `schema-kept.md`, used by one) over the generated
     schemas, condition fields counted once."""
@@ -87,104 +178,26 @@ def schema_fields(schemas_dir):
         import yaml  # noqa: PLC0415
     except ImportError:
         return None
-
-    class Loader(yaml.SafeLoader):
-        """YAML 1.2 booleans, as the packs' reader: `on`, `yes`, `off` stay strings."""
-
-    Loader.yaml_implicit_resolvers = {k: [r for r in v if r[0] != "tag:yaml.org,2002:bool"]
-                                      for k, v in yaml.SafeLoader.yaml_implicit_resolvers.items()}
-    Loader.add_implicit_resolver("tag:yaml.org,2002:bool", re.compile(r"^(?:true|True|TRUE|false|False|FALSE)$"),
-                                 list("tTfF"))
+    loader = yaml_loader(yaml)
     schemas = {}
     for name in os.listdir(schemas_dir):
         if name.endswith(".schema.json"):
             with open(os.path.join(schemas_dir, name), encoding="utf-8") as f:
                 schemas[name[: -len(".schema.json")]] = json.load(f)
-
-    def resolve(s, root, owner):
-        """The schema `s` stands for, and the name of the definition it is (or `owner` when inline)."""
-        while isinstance(s, dict) and "$ref" in s:
-            owner = s["$ref"].split("/")[-1]
-            s = root.get("$defs", root.get("definitions", {})).get(owner, {})
-        return s, owner
-
     declared, used = set(), collections.defaultdict(set)
-
-    def declare(s, root, owner, depth=0, seen=()):
-        if isinstance(s, dict) and "$ref" in s:
-            if s["$ref"] in seen:
-                return
-            seen = seen + (s["$ref"],)
-        s, owner = resolve(s, root, owner)
-        if depth > 10 or not isinstance(s, dict):
-            return
-        for k, v in s.get("properties", {}).items():
-            if k != "tests":
-                declared.add(f"{owner}.{k}")
-            declare(v, root, f"{owner}.{k}", depth + 1, seen)
-        for key in ("items", "additionalProperties"):
-            if isinstance(s.get(key), dict):
-                declare(s[key], root, owner, depth + 1, seen)
-        for key in ("oneOf", "anyOf", "allOf"):
-            for x in s.get(key, []):
-                declare(x, root, owner, depth + 1, seen)
-
-    def walk(v, s, root, owner, f, depth=0):
-        s, owner = resolve(s, root, owner)
-        if depth > 16 or not isinstance(s, dict):
-            return
-        alts, todo = [], [(s, owner)]
-        while todo:  # every alternative, through nested oneOf/anyOf/allOf (`Option<OneOrMany<T>>` nests two)
-            a, o = todo.pop(0)
-            if isinstance(a, dict) and len(alts) < 64:
-                alts.append((a, o))
-                todo += [resolve(x, root, o) for k in ("oneOf", "anyOf", "allOf") for x in a.get(k, [])]
-        if isinstance(v, dict):
-            # an untagged enum takes the first alternative whose fields hold every key and that has its required ones
-            fits = [(a, o) for a, o in alts if a.get("properties") and set(v) <= set(a["properties"])
-                    and set(a.get("required", ())) <= set(v)]
-            alts = fits[:1] + alts
-            for k, x in v.items():
-                for a, o in alts:
-                    if isinstance(a, dict) and k in a.get("properties", {}):
-                        used[f"{o}.{k}"].add(f)
-                        walk(x, a["properties"][k], root, f"{o}.{k}", f, depth + 1)
-                        break
-                else:
-                    for a, o in alts:
-                        if isinstance(a, dict) and isinstance(a.get("additionalProperties"), dict):
-                            walk(x, a["additionalProperties"], root, o, f, depth + 1)
-                            break
-        elif isinstance(v, list):
-            for a, o in alts:
-                if isinstance(a, dict) and isinstance(a.get("items"), dict):
-                    for x in v:
-                        walk(x, a["items"], root, o, f, depth + 1)
-                    break
-
     for name, root in schemas.items():
-        if name in ("forge", "personal"):
-            continue
-        declare(root, root, name)
-    kinds = {"rules": "rule", "policies": "policy", "capabilities": "capability", "setups": "setup",
-             "tools": "tool", "roles": "role", "commands": "command"}
+        if name not in ("forge", "personal"):
+            declare(root, root, name, declared)
     for path in glob.glob("packs/**/*.yaml", recursive=True):
-        parts = os.path.relpath(path, "packs").split("/")
-        if "data" in parts[:-1] or "extensions" in parts[:-1]:
-            continue
-        kind = next((kinds[p] for p in parts[:-1] if p in kinds), None)
-        if parts[-1] == "pack.yaml":
-            kind = "pack"
-        elif parts[-1] == "ecosystem.yaml":
-            kind = "ecosystem"
+        kind = pack_file_kind(path)
         if kind not in schemas:
             continue
         try:
             with open(path, encoding="utf-8") as f:
-                value = yaml.load(f, Loader=Loader)  # noqa: S506
+                value = yaml.load(f, Loader=loader)  # noqa: S506
         except yaml.YAMLError:
             continue  # a pack case's deliberately broken file
-        walk(value, schemas[kind], schemas[kind], kind, path)
+        walk(value, schemas[kind], schemas[kind], kind, path, used)
     kept = kept_fields()
     unused = sorted(p for p in declared if not used.get(p) and p not in kept)
     once = sorted(p for p in declared if len(used.get(p, ())) == 1)
