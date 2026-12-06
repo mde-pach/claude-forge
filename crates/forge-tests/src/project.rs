@@ -145,8 +145,10 @@ impl Project {
         &self.base
     }
 
+    /// `$XDG_CACHE_HOME`: one set with [`Project::env`], else this test's own or the shared one.
     fn xdg_cache(&self) -> PathBuf {
-        if self.private_cache.get() { self.base.join("cache") } else { paths::shared_cache() }
+        let set = self.env.borrow().iter().rev().find(|(k, _)| k == "XDG_CACHE_HOME").map(|(_, v)| PathBuf::from(v));
+        set.unwrap_or_else(|| if self.private_cache.get() { self.base.join("cache") } else { paths::shared_cache() })
     }
 
     // ----- environment -----

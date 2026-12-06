@@ -298,18 +298,16 @@ fn s10_28_without_forge_the_wrapper_is_silent_but_at_session_start() {
     }
 }
 
-/// The absolute path of a program, from the usual system directories.
+/// The absolute path of a program, from the machine's `PATH`.
 fn which(name: &str) -> String {
     if name.starts_with('/') {
         return name.to_string();
     }
-    for dir in ["/bin", "/usr/bin", "/usr/local/bin", "/opt/homebrew/bin"] {
-        let path = format!("{dir}/{name}");
-        if std::path::Path::new(&path).exists() {
-            return path;
-        }
-    }
-    panic!("{name} is not installed: the wrapper must be checked under it");
+    forge_tests::paths::machine_path()
+        .split(':')
+        .map(|dir| format!("{dir}/{name}"))
+        .find(|path| std::path::Path::new(path).is_file())
+        .unwrap_or_else(|| panic!("{name} is not installed: the wrapper must be checked under it"))
 }
 
 #[test]

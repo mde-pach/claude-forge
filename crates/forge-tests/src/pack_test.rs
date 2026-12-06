@@ -4,10 +4,11 @@
 //! cases to run, or every behaviour test would wait for them too: the trial names come from `pack dump` (each
 //! item's `tests`, [`names`]), and the listing starts `pack test` in the background ([`start`]), beside the behaviour
 //! tests. (Not at a lower priority: the cases' type service, starved, then answers too late.) Each trial then reads
-//! its case from that one run's result ([`outcome`]): `<shared cache>/pack-test/<key>/`, keyed by the binary's path,
-//! size and modification time, with one small file per item. The first process to find no result takes the lock
+//! its case from that one run's result ([`outcome`]): `<shared cache>/pack-test/<key>/`, keyed by what a result
+//! depends on: the binary under test (which embeds the bundled packs and their cases) and this test binary (the
+//! harness: sandbox, mirror), each by path, size and modification time; one small file per item. The first process to find no result takes the lock
 //! and runs the cases (the background one, or a trial when it is gone); the others wait on the lock, then read. A
-//! new build of the binary runs the cases again.
+//! new build of either runs the cases again.
 
 use std::collections::hash_map::DefaultHasher;
 use std::fs;
@@ -98,9 +99,9 @@ pub fn outcome(name: &str) -> Result<(), String> {
     let line = read(&item_file(item))
         .lines()
         .filter_map(|l| serde_json::from_str::<Value>(l).ok())
-        .find(|line| line_name(line) == name);
+        .find(|line| line_name(line).as_deref() == Some(name));
     match line {
-        Some(line) if matches!(line["outcome"].as_str(), Some("pass" | "passed" | "ok")) => Ok(()),
+        Some(line) if line["outcome"] == "pass" => Ok(()),
         Some(line) => Err(match line["detail"].as_str() {
             Some(d) => format!("{d}\n{line}"),
             None => line.to_string(),
@@ -120,10 +121,10 @@ pub fn ensure_run() {
     }
 }
 
-fn line_name(line: &Value) -> String {
-    let text = |key: &str, none: &str| line[key].as_str().unwrap_or(none).to_owned();
-    let case = if line["case"].is_null() { json!("?") } else { line["case"].clone() };
-    trial_name(&text("item", "<no item>"), &text("expect", "case"), &case)
+/// The trial name of a line of `pack test --json`; `None` when the line lacks its item, expect or case.
+fn line_name(line: &Value) -> Option<String> {
+    let (item, expect) = (line["item"].as_str()?, line["expect"].as_str()?);
+    (!line["case"].is_null()).then(|| trial_name(item, expect, &line["case"]))
 }
 
 /// An item's file in a result: its id with `/` written `%2F` (and `%` as `%25`).
@@ -173,6 +174,11 @@ fn ensure(dir: &Path) {
         stderr = format!("`claude-forge pack test --json` printed something else than JSON ({e})\n{stderr}");
         Vec::new()
     });
+    // A line that names no case is reported with every trial that finds no line.
+    for line in lines.iter().filter(|l| line_name(l).is_none()) {
+        stderr =
+            format!("`claude-forge pack test --json` printed a line without item, expect or case: {line}\n{stderr}");
+    }
     // Written in a directory of its own, then renamed into place whole.
     let tmp = dir.with_extension(format!("{}.tmp", std::process::id()));
     let _ = fs::remove_dir_all(&tmp);
@@ -200,11 +206,11 @@ fn ensure(dir: &Path) {
 
 fn result_dir(bin: &Path) -> PathBuf {
     let mut hasher = DefaultHasher::new();
-    bin.hash(&mut hasher);
-    if let Ok(meta) = fs::metadata(bin) {
-        meta.len().hash(&mut hasher);
-        if let Ok(modified) = meta.modified() {
-            modified.hash(&mut hasher);
+    for file in [Some(bin.to_path_buf()), std::env::current_exe().ok()].into_iter().flatten() {
+        file.hash(&mut hasher);
+        if let Ok(meta) = fs::metadata(&file) {
+            meta.len().hash(&mut hasher);
+            meta.modified().ok().hash(&mut hasher);
         }
     }
     paths::shared_cache().join("pack-test").join(format!("{:016x}", hasher.finish()))

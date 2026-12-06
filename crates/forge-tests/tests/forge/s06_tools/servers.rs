@@ -62,24 +62,35 @@ fn s06_122_a_server_logs_under_the_state_root_and_writes_nothing_in_the_reposito
     assert_eq!(p.git(["status", "--porcelain", "--ignored"]), "");
 }
 
+/// The socket `forge serve types` listens on with `$XDG_CACHE_HOME` at `cache` (the tools still come from the shared
+/// cache, read-only).
+fn socket_with_cache(p: &Project, cache: &std::path::Path) -> PathBuf {
+    fs::create_dir_all(cache).expect("test setup");
+    p.private_cache().env("XDG_CACHE_HOME", &cache.display().to_string());
+    p.serve(["types"]).types_socket()
+}
+
 #[test]
-fn s06_124_the_type_service_listens_on_its_units_socket() {
+fn s06_124_a_the_socket_is_below_the_cache_when_its_path_fits() {
     let p = typed_project();
-    let mut serve = p.serve(["types"]);
-
-    let sock = serve.types_socket();
-
-    let in_cache = p.cache_root().join("types");
+    let short = tempfile::Builder::new().prefix("fx").tempdir_in("/tmp").expect("test setup");
+    let cache = short.path().canonicalize().expect("test setup");
+    let sock = socket_with_cache(&p, &cache);
     let name = sock.file_name().expect("test setup").to_string_lossy().into_owned();
-    if sock.starts_with(&in_cache) {
-        let re = regex::Regex::new(&format!(r"^{}-[0-9a-f]{{8}}\.sock$", p.repo_id())).expect("test setup");
-        assert!(re.is_match(&name), "{name}");
-        assert!(sock.display().to_string().len() <= 103, "{}", sock.display());
-    } else {
-        let long = format!("{}/{}-00000000.sock", in_cache.display(), p.repo_id());
-        assert!(long.len() > 103, "the cache path fits, yet the socket is {}", sock.display());
-        assert!(sock.starts_with(p.tmp()), "{}", sock.display());
-    }
+    let re = regex::Regex::new(&format!(r"^{}-[0-9a-f]{{8}}\.sock$", p.repo_id())).expect("test setup");
+    assert!(sock.starts_with(cache.join("forge/types")), "{}", sock.display());
+    assert!(re.is_match(&name), "{name}");
+    assert!(sock.display().to_string().len() <= 103, "{}", sock.display());
+}
+
+#[test]
+fn s06_124_b_the_socket_is_in_tmpdir_when_the_cache_path_is_too_long() {
+    let p = typed_project();
+    let cache = p.sandbox().join("c".repeat(110));
+    let sock = socket_with_cache(&p, &cache);
+    let name = sock.file_name().expect("test setup").to_string_lossy().into_owned();
+    assert!(regex::Regex::new(r"^forge-[0-9a-f]{16}\.sock$").expect("test setup").is_match(&name), "{name}");
+    assert!(sock.starts_with(p.tmp()), "{}", sock.display());
 }
 
 #[test]

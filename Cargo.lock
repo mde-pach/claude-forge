@@ -838,6 +838,8 @@ dependencies = [
  "libtest-mimic",
  "portable-pty",
  "regex",
+ "rstest",
+ "rustix",
  "serde_json",
  "sha2",
  "tempfile",

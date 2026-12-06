@@ -28,7 +28,7 @@ pub enum Signal {
 }
 
 impl Signal {
-    /// The signal's name, as `kill -s` takes it.
+    /// The signal's name, without `SIG`.
     pub fn name(self) -> &'static str {
         match self {
             Signal::Int => "INT",
@@ -39,26 +39,25 @@ impl Signal {
     }
 }
 
-/// Sends `signal` to process `pid` with the system's `kill`. Whether it was delivered.
+/// Sends `signal` to process `pid`. Whether it was delivered.
 pub fn send_signal(pid: u32, signal: Signal) -> bool {
-    Command::new("kill")
-        .args(["-s", signal.name()])
-        .arg(pid.to_string())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .status()
-        .is_ok_and(|s| s.success())
+    use rustix::process::Signal as Sig;
+    let sig = match signal {
+        Signal::Int => Sig::INT,
+        Signal::Term => Sig::TERM,
+        Signal::Hup => Sig::HUP,
+        Signal::Kill => Sig::KILL,
+    };
+    pid_of(pid).is_some_and(|pid| rustix::process::kill_process(pid, sig).is_ok())
 }
 
-/// Whether a process `pid` exists (`kill -0`).
+/// Whether a process `pid` exists (signal 0).
 pub fn process_alive(pid: u32) -> bool {
-    Command::new("kill")
-        .arg("-0")
-        .arg(pid.to_string())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .status()
-        .is_ok_and(|s| s.success())
+    pid_of(pid).is_some_and(|pid| rustix::process::test_kill_process(pid).is_ok())
+}
+
+fn pid_of(pid: u32) -> Option<rustix::process::Pid> {
+    rustix::process::Pid::from_raw(i32::try_from(pid).ok()?)
 }
 
 /// Checks `f` every 20 ms for at most `wait`; whether it ever held. The one wait of the harness.

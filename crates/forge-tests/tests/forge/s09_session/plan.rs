@@ -40,10 +40,11 @@ fn s09_20_the_plan_is_rebuilt_only_when_an_input_changed() {
     let s = p.session();
     s.pre_tool(&s.bash("shipit now")).denies(SHIPIT_REASON);
     let cache = p.repo_state().join("plan");
+    // Aged, so a rewrite shows in the modification times whatever their resolution.
+    forge_tests::files::files_below(&cache).iter().for_each(|f| forge_tests::files::age(f));
     let first = mtimes(&cache, &[]);
     assert!(!first.is_empty(), "no session plan cache under {}", cache.display());
 
-    std::thread::sleep(std::time::Duration::from_millis(1100));
     p.file("notes.txt", "an unrelated file\n");
     s.pre_tool(&s.bash("shipit now")).denies(SHIPIT_REASON);
     assert_eq!(mtimes(&cache, &[]), first, "the plan was rebuilt with no input changed");

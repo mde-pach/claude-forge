@@ -62,35 +62,26 @@ fn s12_37_an_install_at_that_version_is_up_to_date() {
     run.success().stderr_has(&format!("forge: claude-forge {v} is up to date"));
 }
 
-#[test]
-fn s12_38_self_update_leaves_package_manager_installs_to_them() {
-    for (method, want) in [
-        (Some("npm"), "npm install -g @maximedepachtere/claude-forge@latest"),
-        (Some("pypi"), "claude-forge"),
-        (Some("cargo"), "cargo install --git https://github.com/mde-pach/claude-forge forge-cli"),
-        (None, "cargo install --git https://github.com/mde-pach/claude-forge forge-cli"),
-    ] {
-        let p = Project::without_git();
-        let dir = installed(&p, method);
-        let before = fs::read(dir.join("claude-forge")).expect("installed");
-        let (server, _) = release_999(&p);
-        let run = run_program(
-            &p,
-            &dir.join("claude-forge"),
-            &["self", "update", "--version", "9.9.9"],
-            &[("FORGE_DOWNLOAD_URL", &server.url)],
-            p.root(),
-        );
-        run.exit(1);
-        assert!(said(&run).contains(want), "{method:?}: {run:?}");
-        if method == Some("pypi") {
-            assert!(
-                said(&run).contains("uv tool upgrade claude-forge") || said(&run).contains("pipx upgrade claude-forge"),
-                "{run:?}"
-            );
-        }
-        assert_eq!(fs::read(dir.join("claude-forge")).expect("installed"), before, "{method:?} install was replaced");
-    }
+#[rstest::rstest]
+#[case::npm(Some("npm"), "npm install -g @maximedepachtere/claude-forge@latest")]
+#[case::pypi(Some("pypi"), "uv tool upgrade claude-forge (or pipx upgrade claude-forge)")]
+#[case::cargo(Some("cargo"), "cargo install --git https://github.com/mde-pach/claude-forge forge-cli")]
+#[case::unknown(None, "cargo install --git https://github.com/mde-pach/claude-forge forge-cli")]
+fn s12_38_self_update_leaves_package_manager_installs_to_them(#[case] method: Option<&str>, #[case] want: &str) {
+    let p = Project::without_git();
+    let dir = installed(&p, method);
+    let before = fs::read(dir.join("claude-forge")).expect("installed");
+    let (server, _) = release_999(&p);
+    let run = run_program(
+        &p,
+        &dir.join("claude-forge"),
+        &["self", "update", "--version", "9.9.9"],
+        &[("FORGE_DOWNLOAD_URL", &server.url)],
+        p.root(),
+    );
+    run.exit(1);
+    assert!(said(&run).contains(want), "{run:?}");
+    assert_eq!(fs::read(dir.join("claude-forge")).expect("installed"), before, "the install was replaced");
 }
 
 #[test]

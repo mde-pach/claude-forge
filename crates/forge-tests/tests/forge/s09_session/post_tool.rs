@@ -258,11 +258,8 @@ fn s09_67_the_type_check_never_starts_the_service() {
     p.file("shop.py", "x: int = \"one\"\n");
     let call = s.write("shop.py", "x: int = \"one\"\n");
     s.post_tool_types(&call, json!({"type": "update"})).no_opinion();
-    std::thread::sleep(std::time::Duration::from_secs(2));
-    let id = p.repo_id();
-    let started = fs::read_dir(p.cache_root().join("types"))
-        .map(|d| d.flatten().any(|e| e.file_name().to_string_lossy().starts_with(&id)))
-        .unwrap_or(false);
+    // A service started in the background shows its socket within the wait.
+    let started = forge_tests::files::wait_until(2, || p.types_socket().is_some());
     assert!(!started, "the type check started a type service");
 }
 

@@ -130,30 +130,12 @@ fn s09_28_without_an_env_file_the_variables_go_in_the_context() {
 #[test]
 fn s09_29_the_type_service_is_started_once_and_never_with_servers_off() {
     let p = python_project();
-    let types = p.cache_root().join("types");
-    let id = p.repo_id();
-    // The socket is `<cache>/types/<repo-id>-<unit>.sock`, or `$TMPDIR/forge-<16 hex>.sock` when that path is longer
-    // than 103 bytes (06.124), as it is under a deep shared test cache.
-    let tmp = p.tmp();
-    let socket_exists = || {
-        let in_cache = fs::read_dir(&types)
-            .map(|d| d.flatten().any(|e| e.file_name().to_string_lossy().starts_with(&id)))
-            .unwrap_or(false);
-        let in_tmp = fs::read_dir(&tmp)
-            .map(|d| {
-                d.flatten().any(|e| {
-                    let name = e.file_name().to_string_lossy().into_owned();
-                    name.starts_with("forge-") && name.ends_with(".sock")
-                })
-            })
-            .unwrap_or(false);
-        in_cache || in_tmp
-    };
+    // The socket is where 06.124 puts it: under the cache, or `$TMPDIR` when that path is too long.
+    let socket_exists = || p.types_socket().is_some();
 
     let off = p.session().env("FORGE_SERVERS", "off");
     off.session_start("startup");
-    std::thread::sleep(std::time::Duration::from_secs(3));
-    assert!(!socket_exists(), "a type service started with FORGE_SERVERS=off");
+    assert!(!wait_until(3, socket_exists), "a type service started with FORGE_SERVERS=off");
 
     let s = p.session();
     s.session_start("startup");

@@ -71,12 +71,10 @@ fn s10_4_two_clones_get_byte_identical_shared_artifacts() {
     apply(&a);
     apply(&b);
     let mut shared = recorded_files(&a.path("forge.lock"));
-    shared.extend(["forge.lock".to_string(), ".claude/settings.json".to_string()]);
-    if a.exists(".mcp.json") {
-        shared.push(".mcp.json".into());
-    }
+    shared.extend(["forge.lock", ".claude/settings.json", ".mcp.json"].map(String::from));
+    let read = |p: &Project, rel: &str| p.exists(rel).then(|| p.read(rel));
     for rel in shared {
-        assert_eq!(a.read(&rel), b.read(&rel), "{rel} differs between the clones");
+        assert_eq!(read(&a, &rel), read(&b, &rel), "{rel} differs between the clones");
     }
 }
 
@@ -191,9 +189,8 @@ fn s10_12_a_failed_write_is_recorded_so_remove_undoes_it() {
     fs::set_permissions(p.path(".claude"), fs::Permissions::from_mode(0o755)).expect("chmod");
     run.exit(1);
     assert!(run.stderr.contains(".claude"), "the failure is not reported: {run:?}");
-    if p.exists("forge.lock") || p.machine_record().exists() {
-        p.forge(["remove", "--yes"]);
-    }
+    assert!(p.exists("forge.lock") || p.machine_record().exists(), "the failed apply wrote no record");
+    p.forge(["remove", "--yes"]);
     assert_eq!(
         tree(p.root(), &[".git", ".claude"]),
         before.into_iter().filter(|(k, _)| !k.starts_with(".claude")).collect()

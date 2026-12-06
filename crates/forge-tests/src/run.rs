@@ -291,7 +291,7 @@ impl Run {
         serde_json::from_str(&self.stdout).unwrap_or_else(|e| self.fail(&format!("stdout is not JSON: {e}")))
     }
 
-    /// stdout parsed as JSON lines (blank lines skipped); a stdout holding one JSON array gives its elements.
+    /// stdout parsed as JSON lines (blank lines skipped).
     #[track_caller]
     pub fn json_lines(&self) -> Vec<Value> {
         parse_json_lines(&self.stdout).unwrap_or_else(|e| self.fail(&e))
@@ -368,12 +368,6 @@ pub fn array_at(value: &Value, key: &str) -> Vec<Value> {
 
 /// JSON lines, or one JSON array, as values.
 pub fn parse_json_lines(text: &str) -> Result<Vec<Value>, String> {
-    let trimmed = text.trim_start();
-    if trimmed.starts_with('[')
-        && let Ok(Value::Array(items)) = serde_json::from_str(trimmed)
-    {
-        return Ok(items);
-    }
     text.lines()
         .filter(|l| !l.trim().is_empty())
         .map(|l| serde_json::from_str(l).map_err(|e| format!("not a JSON line ({e}): {l}")))
