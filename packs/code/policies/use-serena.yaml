@@ -2,13 +2,17 @@ description: "Several searches and reads of code in a row: use Serena's code too
 # A run of searches and reads of code with no Serena call, per agent: refused once, then left
 # alone for two minutes. Code is the files of the languages Serena serves here (the role
 # serena-code, empty where forge apply did not set Serena up: the policy then counts nothing).
+# A search is a grep that recurses or names code, or rg/ag (which search the tree by default); a
+# grep fed by a pipe (`python3 fit.py | grep -v Warning`) filters a command's output and is not one.
 behaviour:
   count:
     - kind: search
       limit: 3
       calls:
         - tool: Grep
-        - command: {name: [grep, rg, ugrep, ag, egrep, fgrep]}
+        - command: {name: [grep, egrep, fgrep, ugrep], flags_any: [-r, -R, --recursive, --dereference-recursive]}
+        - {command: {name: [grep, egrep, fgrep, ugrep]}, files: ["@serena-code"]}
+        - command: {name: [rg, ag]}
         - command: {name: git, sub: [grep]}
     - kind: read
       limit: 3
@@ -32,5 +36,14 @@ tests:
         - tool: Grep
           input:
             pattern: def total
+    -   - command: grep -rn "def total" .
+        - command: grep -R total src
+        - command: git grep -n total
   no_match:
     -   - command: ls
+    -   - command: cd /tmp/claude-0/analysis && python3 -I eht_scan.py 2>&1 | grep -v "^\[[0-9]" | head -40
+        - command: cd /tmp/claude-0/analysis && python3 -I pair_similarity.py 2>&1 | grep -v -e "^\[[0-9]"
+        - command: cd /tmp/claude-0/analysis && python3 -I eht_scan.py 2>&1 | grep -v -e "!!! Warning" -e "^\[[0-9]"
+    -   - command: cd /tmp/claude-0/analysis && python3 -I ridge_cv.py 2>&1 | grep -v -e "^\[[0-9]" -e Warning
+        - command: cd /tmp/claude-0/analysis && python3 -I highangle_loo.py 2>&1 | grep -v -e "^\[[0-9]" -e Warning
+        - command: cd /tmp/claude-0/analysis && python3 -I final_answers.py /app/data /tmp/claude-0/analysis/TB3_Conf_Answers.scratch.csv 2>&1 | grep -v -e "^\[[0-9]" -e Warning; echo "--- scratch CSV (cat -A) ---"; cat -A /tmp/claude-0/analysis/TB3_Conf_Answers.scratch.csv

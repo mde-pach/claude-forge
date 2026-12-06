@@ -468,6 +468,10 @@ fn run_once(
     if let (Some(r), Some(m)) = (reader, &mirror) {
         let at = m.join(sub.unwrap_or_default());
         let _ = std::fs::remove_dir_all(&at);
+        // the tool runs from it even when no file is copied: a missing directory fails its start as "No such file"
+        if let Err(e) = std::fs::create_dir_all(&at) {
+            return (Ended::Skipped(Skip::CouldNotStart(format!("{}: {e}", at.display()))), String::new());
+        }
         if let Err(why) = neutralised(&given, &cwd, &at, &r.neutralise) {
             return (Ended::Skipped(Skip::CouldNotStart(why)), String::new());
         }
