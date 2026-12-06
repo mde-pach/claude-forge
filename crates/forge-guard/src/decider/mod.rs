@@ -52,8 +52,5 @@ pub(crate) fn run(decider: Decider, fact: Option<&FactName>, inputs: &Inputs<'_>
 /// Every install a line runs, at every command position (spec 04.40, 04.113): what a rule reading install
 /// commands (`installs`) needs.
 pub fn installs<'a>(line: &'a Line, models: &'a CommandModels, ctx: &'a Context<'a>) -> Vec<Install<'a>> {
-    line.commands
-        .iter()
-        .flat_map(|c| c.positions.iter().filter_map(move |&p| package::install_at(models, c, p, ctx)))
-        .collect()
+    package::installs(&line.commands, models, ctx).collect()
 }

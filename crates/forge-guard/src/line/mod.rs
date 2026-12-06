@@ -4,10 +4,10 @@
 //! quoting removed, redirections, the heredoc or here-string fed to the command, the directory it runs in, and its
 //! **command positions** (the command, then the command each wrapper or runner runs, as the command models say).
 //! What runs is followed: lists, pipelines, subshells, substitutions, compound bodies, and what the command models
-//! say runs: wrappers, the commands nested in arguments (`nested`), the text a command interprets (`shell`,
-//! `interprets`), [`MAX_DEPTH`] levels deep. A tree with a
-//! syntax error is not trusted: [`lex`] splits the text again, and the same reading applies. Nothing here fails or
-//! panics on any input.
+//! say runs: wrappers and runners (command positions), and the command lines a model's `runs` name (script options,
+//! input, arguments, nested words), [`MAX_DEPTH`] levels deep. A command's arguments are read by one tokenizer
+//! ([`args`]) over its model's option vocabulary. A tree with a syntax error is not trusted: [`lex`] splits the
+//! text again, and the same reading applies. Nothing here fails or panics on any input.
 //!
 //! The only command names known here are the shell's own builtins ([`builtins`]); everything else comes from the
 //! command models.
@@ -21,7 +21,6 @@ use std::path::{Component, Path, PathBuf};
 
 use crate::model::CommandModels;
 
-pub use args::Args;
 pub use call::Call;
 
 /// Scripts inside scripts (`sh -c "eval '…'"`) are followed this deep (spec 04.99).

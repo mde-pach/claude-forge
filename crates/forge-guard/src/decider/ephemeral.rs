@@ -13,8 +13,9 @@
 use std::path::Path;
 
 use super::Inputs;
-use crate::line::{Call, Dir, SimpleCommand, Word, basename, is_option};
-use crate::model::{Does, Exec, ExecTrait, Installed, OptionClass, Options, Presence, named};
+use crate::line::args::{self, Arg};
+use crate::line::{Call, Dir, SimpleCommand, Word, basename};
+use crate::model::{Does, Exec, ExecTrait, Installed, OptionClass, Options, Presence};
 
 enum Seen {
     /// Fetched: the detail.
@@ -151,60 +152,46 @@ fn bare_name(s: &str) -> bool {
     !s.is_empty() && s.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'))
 }
 
-impl Launch<'_, '_> {
-    fn t(&self, i: usize) -> &str {
-        self.w.get(i).map_or("", |x| x.text.as_str())
-    }
-
-    fn launcher(&mut self, mut j: usize, name: &str, exec: &Exec, opts: &Options) {
-        let n = self.w.len();
-        let package = opts.of(OptionClass::Package);
-        let mut pkg: Option<String> = None;
-        let mut after_dashes = false;
-        while j < n {
-            let o = self.t(j).to_owned();
-            if o == "--" {
-                after_dashes = true;
-                j += 1;
-                break;
-            }
-            if !is_option(&o) {
-                break;
-            }
-            if package.contains(&o) {
-                pkg = Some(o);
-                j += 1;
-            } else if named(package, &o) {
-                pkg = Some(o);
-            } else if opts.takes_value(&o) {
-                j += 1;
-            }
-            j += 1;
-        }
-        let cmd = self.t(j).to_owned();
-        if exec.has(ExecTrait::LateOptions) && !after_dashes {
-            for o in self.w.iter().skip(j + 1).map(|x| x.text.as_str()) {
-                if o == "--" {
+impl<'a> Launch<'a, '_> {
+    /// The word its options lead to from `from` (the one after a `--` too), and the last `package` option before
+    /// it, or after it up to a `--` with `late_options`.
+    fn operand(&self, from: usize, exec: &Exec, opts: &'a Options) -> (&'a str, Option<&'a str>) {
+        let mut package = None;
+        let mut operand = None;
+        for arg in args::tokens(self.w, from, opts) {
+            match arg {
+                Arg::Opt(o) if opts.is(OptionClass::Package, o.name) => package = Some(o.name),
+                Arg::Opt(_) => {}
+                Arg::End(i) if operand.is_none() => {
+                    operand = Some(i + 1);
                     break;
                 }
-                let head = o.split('=').next().unwrap_or(o);
-                if package.iter().any(|p| p == head) {
-                    pkg = Some(o.to_owned());
+                Arg::End(_) => break,
+                Arg::Positional(i) if operand.is_none() => {
+                    operand = Some(i);
+                    if !exec.has(ExecTrait::LateOptions) {
+                        break;
+                    }
                 }
+                Arg::Positional(_) => {}
             }
         }
+        (operand.and_then(|i| self.w.get(i)).map_or("", |w| w.text.as_str()), package)
+    }
+
+    fn launcher(&mut self, from: usize, name: &str, exec: &Exec, opts: &'a Options) {
+        let (cmd, pkg) = self.operand(from, exec, opts);
         if exec.has(ExecTrait::Always) || (exec.installed.is_empty() && !cmd.is_empty() && pkg.is_none()) {
-            let what = if cmd.is_empty() { "a package" } else { &cmd };
+            let what = if cmd.is_empty() { "a package" } else { cmd };
             self.out.push(Seen::Remote(format!("{name} fetches {what} from a registry and runs it")));
             return;
         }
         if let Some(p) = pkg {
-            let p = p.split('=').next().unwrap_or(&p).to_owned();
             self.out.push(Seen::Remote(format!("{name} {p} fetches a package from a registry and runs it")));
             return;
         }
         if !cmd.is_empty() {
-            self.classify(&cmd, name, exec);
+            self.classify(cmd, name, exec);
         }
     }
 
@@ -227,27 +214,9 @@ impl Launch<'_, '_> {
         }
     }
 
-    fn initializer(&mut self, mut j: usize, name: &str, exec: &Exec, opts: &Options) {
-        let n = self.w.len();
-        while j < n {
-            let o = self.t(j);
-            if o == "--" {
-                j += 1;
-                break;
-            }
-            if !is_option(o) {
-                break;
-            }
-            if opts.takes_value(o) {
-                j += 1;
-            }
-            j += 1;
-        }
-        if j >= n {
-            return;
-        }
-        let mut x = self.t(j).to_owned();
-        if exec.templates.is_some() && x.starts_with(['.', '/', '~']) {
+    fn initializer(&mut self, from: usize, name: &str, exec: &Exec, opts: &'a Options) {
+        let (x, _) = self.operand(from, exec, opts);
+        if x.is_empty() || (exec.templates.is_some() && x.starts_with(['.', '/', '~'])) {
             return;
         }
         if let Some(host) = &exec.templates
@@ -259,18 +228,17 @@ impl Launch<'_, '_> {
         let Some(init) = &exec.initializer else {
             return;
         };
-        let mut version = String::new();
-        if let Some(i) = x.get(1..).and_then(|r| r.find('@')).map(|i| i + 1) {
-            version = x[i..].to_owned();
-            x.truncate(i);
-        }
+        let (x, version) = match x.get(1..).and_then(|r| r.find('@')) {
+            Some(i) => x.split_at(i + 1),
+            None => (x, ""),
+        };
         let pkg = if let Some(scope) = x.strip_prefix('@') {
             match scope.split_once('/') {
                 None => init.scope.replace("{scope}", scope),
                 Some((s, rest)) => init.scoped.replace("{scope}", s).replace("{name}", rest),
             }
         } else {
-            init.name.replace("{name}", &x)
+            init.name.replace("{name}", x)
         };
         if exec.has(ExecTrait::Always) {
             self.out.push(Seen::Remote(format!("{name} fetches {pkg} from a registry and runs it")));
@@ -280,24 +248,9 @@ impl Launch<'_, '_> {
     }
 
     /// A module launcher: a module named with one of its prefixes is fetched.
-    fn module(&mut self, mut j: usize, name: &str, exec: &Exec, opts: &Options) {
-        let n = self.w.len();
-        while j < n {
-            let o = self.t(j);
-            if o == "--" {
-                j += 1;
-                break;
-            }
-            if !is_option(o) {
-                break;
-            }
-            if opts.takes_value(o) && !self.t(j + 1).starts_with('-') {
-                j += 1;
-            }
-            j += 1;
-        }
-        let m = self.t(j);
-        if j < n && exec.fetches.iter().any(|p| m.starts_with(p.as_str())) {
+    fn module(&mut self, from: usize, name: &str, exec: &Exec, opts: &'a Options) {
+        let (m, _) = self.operand(from, exec, opts);
+        if !m.is_empty() && exec.fetches.iter().any(|p| m.starts_with(p.as_str())) {
             self.out.push(Seen::Remote(format!("{name} {m} fetches the module from a registry and runs it")));
         }
     }

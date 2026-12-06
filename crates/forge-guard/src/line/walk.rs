@@ -5,12 +5,13 @@ use std::path::PathBuf;
 
 use tree_sitter::{Node, Parser};
 
+use super::args::{self, Arg};
 use super::call;
 use super::{
     Dir, Line, MAX_DEPTH, Reading, Redirect, SimpleCommand, Stage, Start, Word, basename, builtins, chdir,
     is_assignment, is_option, lex, normalize,
 };
-use crate::model::{CommandModels, Interprets, Operand, ScriptFiles, joined};
+use crate::model::{CommandModels, OptionClass, Options, Runs};
 
 thread_local! {
     static PARSER: RefCell<Option<Parser>> = const { RefCell::new(None) };
@@ -172,20 +173,26 @@ impl Walker<'_> {
         id
     }
 
+    /// Walks `k` as `stage` of its pipeline (with the redirections pending, if any); `subshell`: its directory changes stay
+    /// inside (each stage of a pipeline of several runs in a subshell).
+    fn stage(&mut self, k: Node, src: &[u8], stage: Stage, subshell: bool) {
+        let dir = self.dir.clone();
+        self.stage = Some(stage);
+        self.stmt(k, src);
+        self.pending = None;
+        self.stage = None;
+        if subshell {
+            self.dir = dir;
+        }
+    }
+
     fn pipeline(&mut self, n: Node, src: &[u8]) {
         let id = self.new_pipeline();
         let mut c = n.walk();
         let stages: Vec<Node> = n.named_children(&mut c).filter(|k| k.kind() != "comment").collect();
         let several = stages.len() > 1;
         for (i, k) in stages.into_iter().enumerate() {
-            let dir = self.dir.clone();
-            self.stage = Some(Stage { pipeline: id, index: index(i) });
-            self.stmt(k, src);
-            self.stage = None;
-            // each stage of a pipeline runs in a subshell
-            if several {
-                self.dir = dir;
-            }
+            self.stage(k, src, Stage { pipeline: id, index: index(i) }, several);
         }
     }
 
@@ -220,11 +227,7 @@ impl Walker<'_> {
         self.body_with(body, src, pending, pipe);
         if let Some(id) = pipe {
             for (i, k) in continuation.into_iter().enumerate() {
-                let dir = self.dir.clone();
-                self.stage = Some(Stage { pipeline: id, index: index(i) + 1 });
-                self.stmt(k, src);
-                self.stage = None;
-                self.dir = dir;
+                self.stage(k, src, Stage { pipeline: id, index: index(i) + 1 }, true);
             }
         }
         for k in right {
@@ -252,15 +255,10 @@ impl Walker<'_> {
                 let last = stages.len().saturating_sub(1);
                 let mut pending = Some(pending);
                 for (i, k) in stages.into_iter().enumerate() {
-                    let dir = self.dir.clone();
-                    self.stage = Some(Stage { pipeline: id, index: index(i) });
                     if i == last && k.kind() == "command" {
                         self.pending = pending.take();
                     }
-                    self.stmt(k, src);
-                    self.pending = None;
-                    self.stage = None;
-                    self.dir = dir;
+                    self.stage(k, src, Stage { pipeline: id, index: index(i) }, true);
                 }
             }
             "list" => {
@@ -507,7 +505,7 @@ impl Walker<'_> {
         }
     }
 
-    /// Reads a command's wrappers and runners, follows what it runs, and records it.
+    /// Reads a command's wrappers and runners, records it, and walks the command lines it runs.
     fn emit(&mut self, raw: Raw) {
         let Raw { mut assigns, words, redirects, input, stage } = raw;
         let n = words.len();
@@ -520,59 +518,44 @@ impl Walker<'_> {
             assigns.push((a.to_owned(), b.to_owned()));
             k += 1;
         }
-        let mut nested_script: Option<(String, Scope)> = None;
-        let mut nested_words: Vec<Vec<Word>> = Vec::new();
-        'wrappers: while k < n {
+        // wrappers: a command that runs the one after its options
+        while k < n {
             positions.push(k);
-            // a command that runs the one after its options (its model's `wrapper`)
-            let Some(wrap) = self.models.get(basename(&words[k].text)).and_then(|m| m.wrapper.as_ref()) else {
+            let Some((options, wrap)) =
+                self.models.get(basename(&words[k].text)).and_then(|m| Some((&m.options, m.wrapper?)))
+            else {
                 break;
             };
-            // `command -v x` only looks a name up
-            if words.get(k + 1).is_some_and(|w| wrap.lookup.contains(&w.text)) {
+            let mut next = k + 1;
+            let mut runs_none = false;
+            for arg in args::tokens(&words, k + 1, options) {
+                match arg {
+                    // `command -v x` only looks a name up; `env -S '…'` runs a command line (its `runs`)
+                    Arg::Opt(o) if (o.at == k + 1 && options.is(OptionClass::Lookup, o.name)) => runs_none = true,
+                    Arg::Opt(o) if options.is(OptionClass::Split, o.name) => runs_none = true,
+                    Arg::Opt(o) => {
+                        if options.is(OptionClass::Dir, o.name) {
+                            dir = o.value.map_or(Dir::Unknown, |v| chdir(&dir, &Word::plain(v), self.home.as_deref()));
+                        }
+                        next = o.next;
+                        continue;
+                    }
+                    Arg::End(i) => next = i + 1,
+                    Arg::Positional(i) => next = i,
+                }
                 break;
             }
-            k += 1;
-            while k < n && is_option(&words[k].text) {
-                let o = words[k].text.as_str();
-                if o == "--" {
-                    k += 1;
-                    break;
-                }
-                if wrap.split.iter().any(|x| x == o) {
-                    nested_script = Some((join_texts(&words[k + 1..]), Scope::Own));
-                    break 'wrappers;
-                }
-                if let Some(first) = joined(&wrap.split, o) {
-                    let mut s = first.to_owned();
-                    for w in &words[k + 1..] {
-                        s.push(' ');
-                        s.push_str(&w.text);
-                    }
-                    nested_script = Some((s, Scope::Own));
-                    break 'wrappers;
-                }
-                let is_chdir = wrap.chdir.iter().any(|x| x == o);
-                if is_chdir {
-                    dir = match words.get(k + 1) {
-                        Some(w) => chdir(&dir, w, self.home.as_deref()),
-                        None => Dir::Unknown,
-                    };
-                } else if let Some(t) = joined(&wrap.chdir, o) {
-                    dir = chdir(&dir, &Word::plain(t), self.home.as_deref());
-                }
-                if is_chdir || wrap.value.iter().any(|x| x == o) {
-                    k += 1;
-                }
-                k += 1;
+            if runs_none {
+                break;
             }
+            k = next;
             // env NAME=value cmd
             while k < n && is_assignment(&words[k].text) {
                 let (a, v) = words[k].text.split_once('=').unwrap_or_default();
                 assigns.push((a.to_owned(), v.to_owned()));
                 k += 1;
             }
-            if wrap.operand == Operand::One && k < n {
+            if wrap.operand && k < n {
                 k += 1;
             }
         }
@@ -591,10 +574,8 @@ impl Walker<'_> {
             }
         }
         let mut cd_to: Option<Dir> = None;
-        let mut shell_input = false;
-        if nested_script.is_none()
-            && let Some(e) = effective
-        {
+        let mut runs = Vec::new();
+        if let Some(e) = effective {
             let b = basename(&words[e].text);
             if builtins::CHDIR.contains(&b) {
                 let target = words[e + 1..].iter().find(|w| !is_option(&w.text));
@@ -605,45 +586,10 @@ impl Walker<'_> {
             } else if b == builtins::POPD {
                 cd_to = Some(Dir::Unknown);
             } else {
-                match self.shell_reading(&words, e) {
-                    ShellReads::Script(s, scope) => nested_script = Some((s, scope)),
-                    ShellReads::Input => shell_input = true,
-                    ShellReads::Nothing => {}
-                }
-            }
-            // a model's `nested` forms: the words after one of `after` up to one of `until` run
-            // (`find . -exec rm {} \;`)
-            if let Some(nested) = self.models.get(b).and_then(|m| m.nested.as_ref()) {
-                let mut j = e + 1;
-                while j < n {
-                    if nested.after.contains(&words[j].text)
-                        && let Some(end) = (j + 1..n).find(|&o| nested.until.contains(&words[o].text))
-                    {
-                        if end > j + 1 {
-                            nested_words.push(words[j + 1..end].to_vec());
-                        }
-                        j = end;
-                    }
-                    j += 1;
-                }
+                runs = self.runs(&words, e, input.as_deref(), stage);
             }
         }
-        // what a shell reads on its input: a heredoc, a here-string, or text piped in
-        if shell_input {
-            if let Some(text) = &input {
-                nested_script = Some((text.clone(), Scope::Own));
-            } else if let Some(s) = stage.filter(|s| s.index > 0)
-                && let Some(prev) = self
-                    .out
-                    .commands
-                    .iter()
-                    .rev()
-                    .find(|c| c.stage == Some(Stage { pipeline: s.pipeline, index: s.index - 1 }))
-            {
-                nested_script = piped_text(prev).map(|t| (t, Scope::Own));
-            }
-        }
-        let cmd = SimpleCommand {
+        self.out.commands.push(SimpleCommand {
             assigns,
             words,
             redirects,
@@ -653,106 +599,115 @@ impl Walker<'_> {
             stage,
             depth: self.depth,
             effective,
-        };
-        self.out.commands.push(cmd);
-        if let Some((script, scope)) = nested_script {
+        });
+        for (nested, scope) in runs {
             let saved = std::mem::replace(&mut self.dir, dir.clone());
-            self.nested(scope, |w| w.script(&script));
+            self.nested(scope, |w| match nested {
+                Nested::Text(text) => w.script(&text),
+                Nested::Words(words) => w.emit(Raw::words(words)),
+            });
             if scope == Scope::Own {
                 self.dir = saved;
             }
-        }
-        for ws in nested_words {
-            let saved = std::mem::replace(&mut self.dir, dir.clone());
-            self.nested(Scope::Own, |w| w.emit(Raw::words(ws)));
-            self.dir = saved;
         }
         if let Some(d) = cd_to {
             self.dir = d;
         }
     }
 
-    /// What the command at `e` runs as a nested command line, as its model's `shell` and `interprets` say (04.106).
-    fn shell_reading(&self, words: &[Word], e: usize) -> ShellReads {
+    /// The command lines the command at `e` runs besides its positions, as its model's `runs` say (04.99, 04.106).
+    fn runs(&self, words: &[Word], e: usize, input: Option<&str>, stage: Option<Stage>) -> Vec<(Nested, Scope)> {
         let Some(model) = self.models.get(basename(&words[e].text)) else {
-            return ShellReads::Nothing;
+            return Vec::new();
         };
-        let input = match model.interprets {
-            Some(Interprets::Argument) => {
-                return ShellReads::Script(join_texts(&words[e + 1..]), Scope::Same);
-            }
-            Some(Interprets::Stdin) => ShellReads::Input,
-            None => ShellReads::Nothing,
-        };
-        let Some(sh) = &model.shell else {
-            return input;
-        };
-        let from = if sh.applets.is_empty() {
-            e + 1
-        } else if words.get(e + 1).is_some_and(|w| sh.applets.contains(&w.text)) {
-            e + 2
-        } else {
-            return ShellReads::Nothing;
-        };
-        let value_options = model.stdin.as_ref().map_or(&[][..], |s| s.value.as_slice());
-        let shorts: Vec<char> = sh
-            .script
-            .iter()
-            .filter(|o| !o.starts_with("--"))
-            .filter_map(|o| o.strip_prefix('-').and_then(|l| l.chars().next()))
-            .collect();
-        let mut j = from;
-        while j < words.len() {
-            let o = words[j].text.as_str();
-            if o == "--" {
-                j += 1;
-                continue;
-            }
-            if let Some(long) = o.strip_prefix("--") {
-                if sh.script.iter().any(|s| s == o) {
-                    return words
-                        .get(j + 1)
-                        .map_or(ShellReads::Nothing, |s| ShellReads::Script(s.text.clone(), Scope::Own));
+        let mut out = Vec::new();
+        let mut reads_input = true;
+        for runs in &model.runs {
+            match runs {
+                Runs::Script { files, applets } => {
+                    let from = match words.get(e + 1) {
+                        _ if applets.is_empty() => e + 1,
+                        Some(w) if applets.contains(&w.text) => e + 2,
+                        _ => return Vec::new(),
+                    };
+                    match given(words, from, &model.options) {
+                        Given::Text(text) => {
+                            out.push((Nested::Text(text), Scope::Own));
+                            reads_input = false;
+                        }
+                        Given::File if *files => reads_input = false,
+                        Given::File | Given::Nothing => {}
+                    }
                 }
-                if let Some((name, v)) = long.split_once('=')
-                    && sh.script.iter().any(|s| s.strip_prefix("--") == Some(name))
-                {
-                    return ShellReads::Script(v.to_owned(), Scope::Own);
+                Runs::Input if reads_input => {
+                    let text = input.map(str::to_owned).or_else(|| self.piped_into(stage?));
+                    out.extend(text.map(|t| (Nested::Text(t), Scope::Own)));
                 }
-                j += if value_options.iter().any(|x| x == o) { 2 } else { 1 };
-                continue;
-            }
-            if (o.starts_with('-') || o.starts_with('+')) && o.len() > 1 {
-                let letters = &o[1..];
-                if o.starts_with('-')
-                    && letters.chars().all(|c| c.is_ascii_alphabetic())
-                    && letters.chars().any(|c| shorts.contains(&c))
-                {
-                    return words
-                        .get(j + 1)
-                        .map_or(ShellReads::Nothing, |s| ShellReads::Script(s.text.clone(), Scope::Own));
+                Runs::Input => {}
+                Runs::Arguments => out.push((Nested::Text(join_texts(&words[e + 1..])), Scope::Same)),
+                Runs::Between { after, until } => {
+                    let mut j = e + 1;
+                    while j < words.len() {
+                        if after.contains(&words[j].text)
+                            && let Some(end) = (j + 1..words.len()).find(|&o| until.contains(&words[o].text))
+                        {
+                            if end > j + 1 {
+                                out.push((Nested::Words(words[j + 1..end].to_vec()), Scope::Own));
+                            }
+                            j = end;
+                        }
+                        j += 1;
+                    }
                 }
-                j += if value_options.iter().any(|x| x == o) { 2 } else { 1 };
-                continue;
             }
-            // a positional word: a script file, or the shell's arguments
-            return match sh.files {
-                ScriptFiles::Run => ShellReads::Nothing,
-                ScriptFiles::None => input,
-            };
         }
-        input
+        out
+    }
+
+    /// The text the stage before `stage` pipes in, when the line holds it.
+    fn piped_into(&self, stage: Stage) -> Option<String> {
+        let index = stage.index.checked_sub(1)?;
+        let prev = self.out.commands.iter().rev().find(|c| c.stage == Some(Stage { index, ..stage }))?;
+        piped_text(prev)
     }
 }
 
-/// What a shell command runs.
-enum ShellReads {
-    /// This text (a script option's value, or the arguments of a command that interprets them), run in this scope.
-    Script(String, Scope),
-    /// What it reads on its input (`interprets: stdin`).
-    Input,
-    /// Nothing the line holds (a script file, or not a shell).
+/// A command line a command runs.
+enum Nested {
+    /// Text, parsed as a script.
+    Text(String),
+    /// Words, read as one simple command.
+    Words(Vec<Word>),
+}
+
+/// What a command that runs scripts is given: a script option's command line, a script file, or neither.
+enum Given {
+    Text(String),
+    File,
     Nothing,
+}
+
+/// What the words from `from` give a command: the value of its first `script` option (a `split` option's with the
+/// words after it), or a positional word (a script file).
+fn given(words: &[Word], from: usize, options: &Options) -> Given {
+    for arg in args::tokens(words, from, options) {
+        match arg {
+            Arg::Opt(o) if options.is(OptionClass::Split, o.name) => {
+                let mut text = o.value.unwrap_or_default().to_owned();
+                for w in &words[o.next.min(words.len())..] {
+                    text.push(' ');
+                    text.push_str(&w.text);
+                }
+                return Given::Text(text);
+            }
+            Arg::Opt(o) if options.has(OptionClass::Script, &o) => {
+                return o.value.map_or(Given::Nothing, |v| Given::Text(v.to_owned()));
+            }
+            Arg::Opt(_) | Arg::End(_) => {}
+            Arg::Positional(_) => return Given::File,
+        }
+    }
+    Given::Nothing
 }
 
 /// The text a pipeline stage writes, when the line holds it: a command fed a heredoc or here-string and given no

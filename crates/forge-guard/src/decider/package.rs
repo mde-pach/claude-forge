@@ -14,7 +14,8 @@ use forge_packs::ids::FactName;
 
 use super::Inputs;
 use crate::context::Context;
-use crate::line::{Args, Call, Dir, SimpleCommand, normalize};
+use crate::line::args::{Args, Opt};
+use crate::line::{Call, Dir, SimpleCommand, normalize};
 use crate::model::{CommandModel, CommandModels, Declared, Does, Manager, ModelTrait, OptionClass, Target};
 
 /// One install a command line runs (spec 04.113).
@@ -71,7 +72,7 @@ fn other_environment(models: &CommandModels, cmd: &SimpleCommand, p: usize, ctx:
 }
 
 /// The install at command position `p`, if there is one.
-pub(super) fn install_at<'a>(
+fn install_at<'a>(
     models: &'a CommandModels,
     cmd: &'a SimpleCommand,
     p: usize,
@@ -82,7 +83,7 @@ pub(super) fn install_at<'a>(
     let w = &cmd.words;
     let opts = call.options();
     let model_opts = &call.model.options;
-    let args = Args::read(&w[call.rest.min(w.len())..], |o| opts.takes_value(o));
+    let args = Args::read(&w[call.rest.min(w.len())..], opts);
     let pre: Vec<&'a str> = call.pre.iter().map(|&i| w[i].text.as_str()).collect();
     let mut target = match call.subcommand().map(|s| s.target) {
         Some(Target::Elsewhere) => Target::Elsewhere,
@@ -91,14 +92,14 @@ pub(super) fn install_at<'a>(
         }
         _ => Target::Project,
     };
-    let mut source = if args.options.iter().any(|(o, _)| opts.is(OptionClass::DryRun, o)) {
+    let mut source = if args.options.iter().any(|o| opts.is(OptionClass::DryRun, o.name)) {
         Source::DryRun
     } else {
         Source::Registry
     };
     let mut packages = Vec::new();
     let mut requirements = Vec::new();
-    for &(o, v) in &args.options {
+    for &Opt { name: o, value: v, .. } in &args.options {
         if let Some(v) = v.filter(|_| opts.is(OptionClass::Requirements, o)) {
             requirements.push(v);
         } else if opts.is(OptionClass::Editable, o) {
@@ -139,7 +140,7 @@ pub(super) fn install_at<'a>(
         target = Target::Elsewhere;
     }
     let mut options = pre;
-    options.extend(args.options.iter().map(|(o, _)| *o));
+    options.extend(args.options.iter().map(|o| o.name));
     Some(Install { call, does, packages, requirements, options, source, target })
 }
 
@@ -163,11 +164,13 @@ fn inside(ctx: &Context<'_>, dir: &Dir, path: &str) -> bool {
     normalize(Path::new(&p)).starts_with(ctx.root)
 }
 
-fn installs<'a>(inputs: &'a Inputs<'a>) -> impl Iterator<Item = Install<'a>> + 'a {
-    inputs
-        .commands
-        .iter()
-        .flat_map(move |c| c.positions.iter().filter_map(move |&p| install_at(inputs.models, c, p, inputs.ctx)))
+/// Every install `commands` run, at every command position.
+pub(super) fn installs<'a>(
+    commands: impl IntoIterator<Item = &'a SimpleCommand> + 'a,
+    models: &'a CommandModels,
+    ctx: &'a Context<'a>,
+) -> impl Iterator<Item = Install<'a>> + 'a {
+    commands.into_iter().flat_map(move |c| c.positions.iter().filter_map(move |&p| install_at(models, c, p, ctx)))
 }
 
 fn list(names: &[&str]) -> String {
@@ -180,7 +183,7 @@ fn list(names: &[&str]) -> String {
 
 /// `package-add`: the first install that adds a named package.
 pub(super) fn package_add(inputs: &Inputs<'_>) -> Option<String> {
-    installs(inputs)
+    installs(inputs.commands.iter().copied(), inputs.models, inputs.ctx)
         .find(|i| i.does != Does::Change && i.source != Source::DryRun && !i.packages.is_empty())
         .map(|i| format!("it adds {}", list(&i.packages)))
 }
@@ -311,7 +314,7 @@ pub(super) fn package_manager(inputs: &Inputs<'_>, fact: &FactName) -> Option<(S
         .managing(fact)
         .flat_map(|c| c.declared.iter())
         .find(|d| &d.fact == fact && d.values.contains(&value))?;
-    let i = installs(inputs).find(|i| {
+    let i = installs(inputs.commands.iter().copied(), inputs.models, inputs.ctx).find(|i| {
         i.does == Does::Install
             && i.call.model.managed_by.as_ref() == Some(fact)
             && i.source != Source::DryRun

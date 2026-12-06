@@ -86,6 +86,14 @@ pub enum OptionClass {
     Writes,
     /// Takes the lock as it is.
     Locked,
+    /// Takes a command line to run (a `shell`'s `script`: `sh -c`).
+    Script,
+    /// Takes a command line to run, with the words after it (a `wrapper`'s `split`: `env -S`).
+    Split,
+    /// Makes a wrapper only look a name up (a `wrapper`'s `lookup`: `command -v`).
+    Lookup,
+    /// Makes an interpreter read its program from stdin (`stdin`'s `reads`: `sh -s`).
+    Reads,
 }
 
 impl OptionClass {
@@ -101,14 +109,27 @@ impl OptionClass {
                 | OptionClass::Package
                 | OptionClass::Module
                 | OptionClass::FilesFrom
+                | OptionClass::Script
+                | OptionClass::Split
         )
     }
 }
 
-/// Options by class.
-#[derive(Debug, Clone, Default)]
+/// A command's option vocabulary: its options by class (its model's `options`, and those its `wrapper`, `shell`
+/// and `stdin` name), and how its short options are written. [`crate::line::args`] reads words through it.
+#[derive(Debug, Clone)]
 pub struct Options {
     classes: BTreeMap<OptionClass, Vec<String>>,
+    /// Several letters after one dash are several options (`-lc`); off where `stdin` says so.
+    clusters: bool,
+    /// Options may start with `+` (one listed does).
+    plus: bool,
+}
+
+impl Default for Options {
+    fn default() -> Options {
+        Options { classes: BTreeMap::new(), clusters: true, plus: false }
+    }
 }
 
 impl Options {
@@ -117,22 +138,32 @@ impl Options {
         self.classes.get(&class).map_or(&[], Vec::as_slice)
     }
 
-    /// Whether `word` is an option of `class`: written as listed, or a listed long option with `=value`.
-    pub fn is(&self, class: OptionClass, word: &str) -> bool {
-        named(self.of(class), word)
+    /// Whether the option named `name` (as [`crate::line::args`] names it: no `=value`) is of `class`.
+    pub fn is(&self, class: OptionClass, name: &str) -> bool {
+        self.of(class).iter().any(|x| x == name)
     }
 
-    /// Whether the option `word` (as written, without `=value`) takes the next word (spec 04.104).
-    pub fn takes_value(&self, word: &str) -> bool {
-        self.classes.iter().any(|(c, list)| c.takes_value() && list.iter().any(|x| x == word))
+    /// Whether the option `name` takes the next word (spec 04.104).
+    pub fn takes_value(&self, name: &str) -> bool {
+        self.classes.iter().any(|(c, list)| c.takes_value() && list.iter().any(|x| x == name))
     }
-}
 
-/// Whether `word` is one of `list`, or `--x=…` for a listed `--x`.
-pub(crate) fn named(list: &[String], word: &str) -> bool {
-    list.iter().any(|x| {
-        x == word || (x.starts_with("--") && word.strip_prefix(x.as_str()).is_some_and(|r| r.starts_with('=')))
-    })
+    /// Whether several letters after one dash are several options.
+    pub fn clusters(&self) -> bool {
+        self.clusters
+    }
+
+    /// Whether options may start with `+`.
+    pub fn plus(&self) -> bool {
+        self.plus
+    }
+
+    fn add(&mut self, class: OptionClass, list: Vec<String>) {
+        if !list.is_empty() {
+            self.plus |= list.iter().any(|o| o.starts_with('+'));
+            self.classes.entry(class).or_default().extend(list);
+        }
+    }
 }
 
 /// How a launcher tells that a binary is installed.
@@ -243,40 +274,12 @@ pub struct Alone {
     pub options: Vec<String>,
 }
 
-/// A wrapper: the command runs another command after its own options (spec 06, `wrapper`).
-#[derive(Debug, Clone, Default)]
+/// A wrapper: the command runs another command after its own options (spec 06, `wrapper`). Its options are in the
+/// model's vocabulary: `value`, `chdir` as `dir`, `split` and `lookup`.
+#[derive(Debug, Clone, Copy)]
 pub struct Wrapper {
-    /// Options that take the next word.
-    pub value: Vec<String>,
-    /// Options that take the directory the wrapped command runs in.
-    pub chdir: Vec<String>,
-    /// Options whose value is a command line to split (`env -S`).
-    pub split: Vec<String>,
     /// Whether one operand comes before the wrapped command (`timeout 5 cmd`).
-    pub operand: Operand,
-    /// Options that make it only look a name up (`command -v x`).
-    pub lookup: Vec<String>,
-}
-
-/// Whether a wrapper takes one operand before the wrapped command.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum Operand {
-    /// The wrapped command follows the options.
-    #[default]
-    None,
-    /// One operand comes first.
-    One,
-}
-
-/// Whether `option` is one of `options` with its value attached (`-Cdir`, `--chdir=dir`): the value.
-pub(crate) fn joined<'a>(options: &[String], option: &'a str) -> Option<&'a str> {
-    options.iter().find_map(|x| {
-        if x.starts_with("--") {
-            option.strip_prefix(x.as_str())?.strip_prefix('=')
-        } else {
-            option.strip_prefix(x.as_str()).filter(|v| !v.is_empty())
-        }
-    })
+    pub operand: bool,
 }
 
 /// The manager that owns what the commands `managed_by` its fact install (spec 06, `manager`).
@@ -313,68 +316,38 @@ pub struct Declared {
     pub spec: Option<regex::Regex>,
 }
 
-/// Whether a shell given a script file runs it (spec 06, `shell.files`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ScriptFiles {
-    /// A positional word is a script file: its input is then not a script.
-    Run,
-    /// Positional words are arguments: the input is still read.
-    None,
-}
-
-/// A command that runs text as a nested command line (spec 06, `shell`; 04.106).
+/// A command line a command runs besides its command positions (spec 06 `shell`, `interprets`, `nested`,
+/// `wrapper.split`; 04.99, 04.106). Each is a text the walk parses as a nested script.
 #[derive(Debug, Clone)]
-pub struct Shell {
-    /// The options whose value is the script (`-c`).
-    pub script: Vec<String>,
-    /// Whether a positional word is a script file.
-    pub files: ScriptFiles,
-    /// Applets that are shells (`busybox sh`); empty: the command itself is the shell.
-    pub applets: Vec<String>,
+pub enum Runs {
+    /// The value of a `script` option, or of a `split` option with the words after it, read up to the first
+    /// positional word. With `applets`, only after one of them (`busybox sh`); a positional word is a script file
+    /// when `files`, and the command then reads no input.
+    Script {
+        /// Whether a positional word is a script file.
+        files: bool,
+        /// Applets that are shells; empty: the command itself is.
+        applets: Vec<String>,
+    },
+    /// What it reads on its input when it is given no script: a heredoc, a here-string, text piped in.
+    Input,
+    /// Its arguments, joined, run in the shell that runs it (`eval`).
+    Arguments,
+    /// The words after one of `after`, up to one of `until` (`find . -exec rm {} ;`).
+    Between {
+        /// The arguments that start a nested command.
+        after: Vec<String>,
+        /// The arguments that end it.
+        until: Vec<String>,
+    },
 }
 
-/// What a command runs as a nested command line besides a `shell` script option (spec 06, `interprets`; 04.106).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Interprets {
-    /// What it reads on its input when it is given no script (a heredoc, a here-string, text piped in).
-    Stdin,
-    /// Its arguments, joined, in the shell that runs it (`eval`).
-    Argument,
-}
-
-/// Commands nested in a command's arguments (spec 06, `nested`; 04.99): the words after one of `after`, up to one
-/// of `until`, run as a command (`find . -exec rm {} ;`).
-#[derive(Debug, Clone)]
-pub struct Nested {
-    /// The arguments that start a nested command.
-    pub after: Vec<String>,
-    /// The arguments that end it.
-    pub until: Vec<String>,
-}
-
-/// How a command reads its program from stdin (spec 06, `stdin`; 04.107).
+/// How a command reads its program from stdin (spec 06, `stdin`; 04.107). Its options are in the model's
+/// vocabulary: `value`, `program`, `reads`.
 #[derive(Debug, Clone, Default)]
 pub struct Stdin {
-    /// Options that take the next word.
-    pub value: Vec<String>,
-    /// Options that give the program inline.
-    pub program: Vec<String>,
-    /// Options that make it read the program from stdin.
-    pub reads: Vec<String>,
-    /// A word that may come once before the script (`bun run -`).
+    /// Words that may come once before the script (`bun run -`).
     pub before: Vec<String>,
-    /// How short options are written.
-    pub short: ShortOptions,
-}
-
-/// How a command's short options are written.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub struct ShortOptions {
-    /// Several letters after one dash are several options.
-    pub clusters: bool,
-    /// Options may start with `+`.
-    pub plus: bool,
 }
 
 /// One command model.
@@ -386,7 +359,8 @@ pub struct CommandModel {
     pub aliases: Vec<String>,
     /// Its traits.
     pub traits: BTreeSet<ModelTrait>,
-    /// Options before the subcommand (all options for a command without subcommands).
+    /// Options before the subcommand (all options for a command without subcommands), with its wrapper's, shell's
+    /// and stdin's.
     pub options: Options,
     /// What it does, without subcommands.
     pub does: Option<Does>,
@@ -408,12 +382,8 @@ pub struct CommandModel {
     pub declared: Vec<Declared>,
     /// Argument prefixes naming a local package.
     pub local: Vec<String>,
-    /// The text it runs as a script.
-    pub shell: Option<Shell>,
-    /// What else it runs as a nested command line.
-    pub interprets: Option<Interprets>,
-    /// The commands nested in its arguments.
-    pub nested: Option<Nested>,
+    /// The command lines it runs besides its command positions.
+    pub runs: Vec<Runs>,
     /// How it reads its program from stdin.
     pub stdin: Option<Stdin>,
 }
@@ -561,18 +531,25 @@ impl CommandModels {
 
 /// The JSON shape of `commands/<cmd>.yaml`, read once into [`CommandModel`].
 mod wire {
-    use std::collections::{BTreeMap, BTreeSet};
+    use std::collections::BTreeSet;
 
     use forge_core::ids::CommandId;
     use forge_packs::ids::FactName;
     use serde::Deserialize;
 
     use super::{
-        Alone, CommandModel, Declared, Does, Exec, ExecTrait, Initializer, Installed, Interprets, Manager, ModelTrait,
-        Nested, Operand, OptionClass, Options, Presence, ScriptFiles, Shell, ShortOptions, Stdin, Subcommand, Target,
-        Wrapper,
+        Alone, CommandModel, Declared, Does, Exec, ExecTrait, Initializer, Installed, Manager, ModelTrait, OptionClass,
+        Options, Presence, Runs, Stdin, Subcommand, Target, Wrapper,
     };
     use crate::error::GuardError;
+
+    /// What a command runs as a nested command line besides a `shell` script option.
+    #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+    #[serde(rename_all = "lowercase")]
+    enum Interprets {
+        Stdin,
+        Argument,
+    }
 
     /// A marker: present means `true`.
     #[derive(Debug, Clone, Copy, Default, Deserialize)]
@@ -656,7 +633,11 @@ mod wire {
                 (OptionClass::Writes, self.writes),
                 (OptionClass::Locked, self.locked),
             ];
-            Options { classes: pairs.into_iter().filter(|(_, v)| !v.is_empty()).collect::<BTreeMap<_, _>>() }
+            let mut options = Options::default();
+            for (class, list) in pairs {
+                options.add(class, list);
+            }
+            options
         }
     }
 
@@ -833,11 +814,40 @@ mod wire {
                     spec,
                 });
             }
+            // One vocabulary: the options the wrapper, the shell and stdin name are classes of the command's own.
+            let mut options = self.options.into_options();
+            let mut runs = Vec::new();
+            let wrapper = self.wrapper.map(|w| {
+                options.add(OptionClass::Value, w.value);
+                options.add(OptionClass::Dir, w.chdir);
+                options.add(OptionClass::Lookup, w.lookup);
+                if !w.split.is_empty() {
+                    options.add(OptionClass::Split, w.split);
+                    runs.push(Runs::Script { files: false, applets: Vec::new() });
+                }
+                Wrapper { operand: w.operand.0 }
+            });
+            if let Some(s) = self.shell {
+                options.add(OptionClass::Script, s.script.into_vec());
+                runs.push(Runs::Script { files: s.files.unwrap_or(true), applets: s.applets });
+            }
+            runs.extend(self.interprets.map(|i| match i {
+                Interprets::Stdin => Runs::Input,
+                Interprets::Argument => Runs::Arguments,
+            }));
+            runs.extend(self.nested.map(|n| Runs::Between { after: n.after.into_vec(), until: n.until }));
+            let stdin = self.stdin.map(|s| {
+                options.add(OptionClass::Value, s.value);
+                options.add(OptionClass::Program, s.program);
+                options.add(OptionClass::Reads, s.reads);
+                options.clusters = s.clusters.0;
+                Stdin { before: s.before }
+            });
             Ok(CommandModel {
                 name: id.clone(),
                 aliases: self.aliases,
                 traits,
-                options: self.options.into_options(),
+                options,
                 does: self.does,
                 exec: self.exec.map(ExecW::into_exec),
                 subcommands: self
@@ -853,35 +863,14 @@ mod wire {
                     })
                     .collect(),
                 alone: self.alone.map(|a| Alone { does: a.does, options: a.options }),
-                wrapper: self.wrapper.map(|w| Wrapper {
-                    value: w.value,
-                    chdir: w.chdir,
-                    split: w.split,
-                    operand: if w.operand.0 { Operand::One } else { Operand::None },
-                    lookup: w.lookup,
-                }),
+                wrapper,
                 environment_var: self.environment_var,
                 managed_by: self.managed_by.as_deref().map(fact).transpose()?,
                 manager,
                 declared,
                 local: self.local,
-                shell: self.shell.map(|s| Shell {
-                    script: s.script.into_vec(),
-                    files: if s.files.unwrap_or(true) { ScriptFiles::Run } else { ScriptFiles::None },
-                    applets: s.applets,
-                }),
-                interprets: self.interprets,
-                nested: self.nested.map(|n| Nested { after: n.after.into_vec(), until: n.until }),
-                stdin: self.stdin.map(|s| {
-                    let plus = s.value.iter().chain(&s.program).chain(&s.reads).any(|o| o.starts_with('+'));
-                    Stdin {
-                        value: s.value,
-                        program: s.program,
-                        reads: s.reads,
-                        before: s.before,
-                        short: ShortOptions { clusters: s.clusters.0, plus },
-                    }
-                }),
+                runs,
+                stdin,
             })
         }
     }

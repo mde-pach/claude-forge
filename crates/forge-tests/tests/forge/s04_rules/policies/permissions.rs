@@ -93,22 +93,9 @@ fn s04_96_a_hook_permission_matches_as_claude_code_reads_the_rule() {
     ));
     p.file("app.txt", "x\n").commit("init");
     applied(&p);
+    // Every form of the rule is read in forge-guard's own tests; through the hook, one call.
     let s = p.session();
-
-    s.pre_tool(&s.read("docs/a.md")).denies("These files are the person's.");
-    s.pre_tool(&s.read("docs/sub/a.md")).not_refused();
-    s.pre_tool(&s.read("other/docs/a.md")).not_refused();
     s.pre_tool(&s.write("conf/deep/app.toml", "x = 1\n")).denies("These files are the person's.");
-    s.pre_tool(&s.edit("conf/app.toml", "1", "2")).denies("These files are the person's.");
-    let multi = s.call(
-        "MultiEdit",
-        json!({"file_path": p.path("conf/app.toml").display().to_string(), "edits": [{"old_string": "1", "new_string": "2"}]}),
-    );
-    s.pre_tool(&multi).denies("These files are the person's.");
-    s.pre_tool(&s.read(&p.home().join(".netrc").display().to_string())).denies("These files are the person's.");
-    s.pre_tool(&s.read("/etc/hosts")).denies("These files are the person's.");
-    s.pre_tool(&s.read("a/b/private.key")).denies("These files are the person's.");
-    s.pre_tool(&s.read("app.txt")).not_refused();
 }
 
 #[test]

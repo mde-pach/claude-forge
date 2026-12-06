@@ -3,7 +3,8 @@
 
 use super::Inputs;
 use crate::context::TurnChanges;
-use crate::line::{Args, Call, SimpleCommand, normalize};
+use crate::line::args::Args;
+use crate::line::{Call, SimpleCommand, normalize};
 use crate::model::OptionClass;
 
 /// What a command discards: the repository-relative paths its pathspecs name ("" is the whole repository). The
@@ -19,8 +20,8 @@ fn discarded(cmd: &SimpleCommand, inputs: &Inputs<'_>) -> Option<Vec<String>> {
     let sub = call.subcommand()?;
     let dir = call.dir.known()?.to_path_buf();
     let words = &cmd.words[call.rest.min(cmd.words.len())..];
-    let args = Args::read(words, |o| sub.options.takes_value(o));
-    if args.options.iter().any(|(o, _)| sub.options.is(OptionClass::FilesFrom, o)) {
+    let args = Args::read(words, &sub.options);
+    if args.options.iter().any(|o| sub.options.is(OptionClass::FilesFrom, o.name)) {
         return None;
     }
     let specs: Vec<&str> = match words.iter().position(|w| w.text == "--") {

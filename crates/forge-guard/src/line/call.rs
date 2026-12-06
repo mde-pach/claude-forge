@@ -3,6 +3,7 @@
 
 use std::path::Path;
 
+use super::args::{self, Arg};
 use super::{Dir, Word, basename, chdir, is_option};
 use crate::model::{CommandModel, CommandModels, Does, Exec, ModelTrait, OptionClass, Options, Subcommand};
 
@@ -63,26 +64,15 @@ impl<'m> Call<'m> {
         if model.subcommands.is_empty() && model.alone.is_none() {
             return Some(call);
         }
-        let dirs = model.options.of(OptionClass::Dir);
-        let mut j = at + 1;
-        while let Some(o) = words.get(j).map(|w| w.text.as_str()) {
-            if !is_option(o) {
-                break;
+        for arg in args::tokens(words, at + 1, &model.options) {
+            let Arg::Opt(o) = arg else { break };
+            call.pre.push(o.at);
+            if model.options.is(OptionClass::Dir, o.name) {
+                call.dir = o.value.map_or(Dir::Unknown, |v| chdir(&call.dir, &Word::plain(v), home));
             }
-            call.pre.push(j);
-            if dirs.iter().any(|d| d == o) {
-                call.dir = match words.get(j + 1) {
-                    Some(x) => chdir(&call.dir, x, home),
-                    None => Dir::Unknown,
-                };
-            } else if let Some(v) =
-                dirs.iter().filter(|d| d.starts_with("--")).find_map(|d| o.strip_prefix(d.as_str())?.strip_prefix('='))
-            {
-                call.dir = chdir(&call.dir, &Word::plain(v), home);
-            }
-            j += if model.options.takes_value(o) { 2 } else { 1 };
+            call.rest = o.next;
         }
-        call.rest = j;
+        let j = call.rest;
         let rest: Vec<&str> = words[j.min(words.len())..].iter().map(|w| w.text.as_str()).collect();
         if let Some((i, n)) = model.subcommand(&rest) {
             call.sub = Some(i);
@@ -162,27 +152,17 @@ pub(crate) fn runs_at(models: &CommandModels, words: &[Word], at: usize) -> Opti
     }
 }
 
-/// The first command after `j` that a runner runs: past its options, the next word; after `--`, the word after
-/// it; a `module` option's value. `None` when the program is inline (a `program` option).
-fn command_after(words: &[Word], mut j: usize, options: &Options) -> Option<usize> {
-    let program = options.of(OptionClass::Program);
-    while let Some(o) = words.get(j).map(|w| w.text.as_str()) {
-        if o == "--" {
-            return words.get(j + 1).map(|_| j + 1);
+/// The first command after `from` that a runner runs: past its options, the next word; after `--`, the word after
+/// it; a `module` option's value. `None` when the program is inline (a `program` option, or `-` listed as one).
+fn command_after(words: &[Word], from: usize, options: &Options) -> Option<usize> {
+    for arg in args::tokens(words, from, options) {
+        match arg {
+            Arg::End(i) => return words.get(i + 1).map(|_| i + 1),
+            Arg::Positional(i) => return (!options.is(OptionClass::Program, &words[i].text)).then_some(i),
+            Arg::Opt(o) if options.is(OptionClass::Module, o.name) => return o.value.map(|_| o.next - 1),
+            Arg::Opt(o) if options.has(OptionClass::Program, &o) => return None,
+            Arg::Opt(_) => {}
         }
-        if program
-            .iter()
-            .any(|p| p == o || (p.len() == 2 && is_option(p) && !p.starts_with("--") && o.starts_with(p.as_str())))
-        {
-            return None;
-        }
-        if !is_option(o) {
-            return Some(j);
-        }
-        if options.of(OptionClass::Module).iter().any(|m| m == o) {
-            return words.get(j + 1).map(|_| j + 1);
-        }
-        j += if options.takes_value(o) { 2 } else { 1 };
     }
     None
 }
@@ -194,61 +174,24 @@ pub(crate) fn runs_stdin(models: &CommandModels, words: &[Word], at: usize) -> b
     let Some(model) = words.get(at).and_then(|w| models.get(basename(&w.text))) else {
         return true;
     };
-    let Some(s) = &model.stdin else {
+    let Some(stdin) = &model.stdin else {
         return false;
     };
-    let has = |list: &[String], o: &str| list.iter().any(|x| x == o);
-    let mut rest = words[at + 1..].iter().map(|w| w.text.as_str()).peekable();
+    let options = &model.options;
     let mut before = false;
-    while let Some(w) = rest.next() {
-        if w == "-" {
-            return true;
+    for arg in args::tokens(words, at + 1, options) {
+        match arg {
+            // after `--`, the first word is the script
+            Arg::End(i) => return i + 1 >= words.len(),
+            Arg::Positional(i) if words[i].text == "-" => return true,
+            // a word that may come before the script, once (`bun run -`)
+            Arg::Positional(i) if !before && stdin.before.contains(&words[i].text) => before = true,
+            // a script file (or a subcommand)
+            Arg::Positional(_) => return false,
+            Arg::Opt(o) if options.has(OptionClass::Program, &o) => return false,
+            Arg::Opt(o) if options.has(OptionClass::Reads, &o) => return true,
+            Arg::Opt(_) => {}
         }
-        // after `--`, the first word is the script
-        if w == "--" {
-            return rest.peek().is_none();
-        }
-        if w.starts_with("--") {
-            let o = w.split_once('=').map_or(w, |(o, _)| o);
-            if has(&s.program, o) {
-                return false;
-            }
-            if has(&s.reads, o) {
-                return true;
-            }
-            if has(&s.value, w) {
-                rest.next();
-            }
-            continue;
-        }
-        let short =
-            w.strip_prefix('-').or_else(|| w.strip_prefix('+').filter(|_| s.short.plus)).filter(|l| !l.is_empty());
-        if let Some(letters) = short {
-            if has(&s.value, w) {
-                rest.next();
-                continue;
-            }
-            let sign = &w[..1];
-            let opts: Vec<String> = if s.short.clusters {
-                letters.chars().map(|c| format!("{sign}{c}")).collect()
-            } else {
-                letters.chars().next().map(|c| format!("{sign}{c}")).into_iter().collect()
-            };
-            if opts.iter().any(|o| has(&s.program, o)) {
-                return false;
-            }
-            if opts.iter().any(|o| has(&s.reads, o)) {
-                return true;
-            }
-            continue;
-        }
-        // a word that may come before the script, once (`bun run -`)
-        if !before && has(&s.before, w) {
-            before = true;
-            continue;
-        }
-        // a script file (or a subcommand)
-        return false;
     }
     true
 }

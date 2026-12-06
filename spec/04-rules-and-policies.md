@@ -424,7 +424,10 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   `package`, `module`, `files_from`: 06 Formats, "Option classes") takes the next word; `--x=v` is read as `--x`
   with the value `v` whatever its class. An option of the other classes (`editable`, `elsewhere`, `dry_run`,
   `program`, `writes`, `locked`) takes no word, unless it is also listed in a class that takes one. An option no
-  class lists takes no word.
+  class lists takes no word. The options a model's `wrapper`, `shell` and `stdin` list are read the same way, as
+  the command's own. A single-dash word that is not listed is a two-letter option with its value attached (`-Cdir`)
+  when that option takes a word; else its letters are one-letter options (`-rf`), unless the model has `stdin`
+  without `clusters`, the first that takes a word taking the rest of the word or the next word (`sh -lc 'cmd'`).
 - **04.105** A subcommand or command whose `does` is `run` makes the word after its options a command position; one
   whose `does` is `exec` runs a package's binary, and fetches it unless it is installed in one of `exec.installed`.
 - **04.106** A command with `shell` parses the value of its `script` option as a nested command line; one that

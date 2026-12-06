@@ -6,8 +6,9 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use crate::error::Problem;
-use crate::line::{Args, Line, SimpleCommand, basename, builtins, call};
-use crate::model::CommandModels;
+use crate::line::args::{Args, Vocabulary};
+use crate::line::{Line, SimpleCommand, basename, builtins, call};
+use crate::model::{CommandModels, Options};
 
 /// A name or value with `*` wildcards, matched whole.
 #[derive(Debug, Clone)]
@@ -293,10 +294,8 @@ impl CommandMatcher {
     fn holds_at(&self, cmd: &SimpleCommand, p: usize, models: &CommandModels) -> bool {
         let rest = &cmd.words[p + 1..];
         if self.needs_args() {
-            let model = models.get(basename(&cmd.words[p].text));
-            let args = Args::read(rest, |o| {
-                model.is_some_and(|m| m.options.takes_value(o)) || self.value_flags.iter().any(|x| x == o)
-            });
+            let vocab = Read { model: models.get(basename(&cmd.words[p].text)).map(|m| &m.options), matcher: self };
+            let args = Args::read(rest, &vocab);
             for (i, alts) in self.sub.iter().enumerate() {
                 match args.positionals.get(i) {
                     Some(a) if alts.matches(a) => {}
@@ -320,7 +319,9 @@ impl CommandMatcher {
             }
             if !self.option_values.is_empty()
                 && !self.option_values.iter().any(|(names, re)| {
-                    args.options.iter().any(|(o, v)| names.iter().any(|n| n == o) && v.is_some_and(|v| re.is_match(v)))
+                    args.options
+                        .iter()
+                        .any(|o| names.iter().any(|n| n == o.name) && o.value.is_some_and(|v| re.is_match(v)))
                 })
             {
                 return false;
@@ -336,6 +337,26 @@ impl CommandMatcher {
             return false;
         }
         true
+    }
+}
+
+/// How a matcher reads a command's words: its model's vocabulary, and the options whose value it matches take one.
+struct Read<'a> {
+    model: Option<&'a Options>,
+    matcher: &'a CommandMatcher,
+}
+
+impl Vocabulary for Read<'_> {
+    fn takes_value(&self, name: &str) -> bool {
+        self.model.is_some_and(|m| m.takes_value(name)) || self.matcher.value_flags.iter().any(|x| x == name)
+    }
+
+    fn plus(&self) -> bool {
+        self.model.is_some_and(Options::plus)
+    }
+
+    fn clusters(&self) -> bool {
+        self.model.is_none_or(Options::clusters)
     }
 }
 
