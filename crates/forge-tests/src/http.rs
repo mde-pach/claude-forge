@@ -164,15 +164,14 @@ fn read_request(stream: &TcpStream) -> Option<Request> {
 /// The release mirror of this test process: `http://127.0.0.1:<port>`.
 pub fn mirror_url() -> &'static str {
     static MIRROR: OnceLock<HttpServer> = OnceLock::new();
-    &MIRROR.get_or_init(|| HttpServer::serve(|r| mirrored("", r).unwrap_or_else(|| Reply::status(502)))).url
+    &MIRROR.get_or_init(|| HttpServer::serve(|r| mirrored("", r))).url
 }
 
 /// The npm registry's own face of the mirror: Bun asks a registry for `/<package>` at its root, whatever path its
 /// URL has, so the registry gets a server of its own, answering for `registry.npmjs.org`.
 fn npm_mirror_url() -> &'static str {
     static NPM: OnceLock<HttpServer> = OnceLock::new();
-    &NPM.get_or_init(|| HttpServer::serve(|r| mirrored("registry.npmjs.org/", r).unwrap_or_else(|| Reply::status(502))))
-        .url
+    &NPM.get_or_init(|| HttpServer::serve(|r| mirrored("registry.npmjs.org/", r))).url
 }
 
 /// The variables that send uv's and Bun's own downloads through the mirror: the managed Pythons, the PyPI index and
@@ -202,38 +201,53 @@ pub fn write_mirror_config(config_root: &Path, mirror: &str) {
 /// The upstream file `https://<rest>` from the shared cache, fetched once (`curl`, made whole by a rename so
 /// concurrent tests agree): its path. Each URL is a directory `<shared cache>/mirror/<rest>/` holding `body` and its
 /// content `type`, so `…/typescript` and `…/typescript/-/typescript-5.9.2.tgz` both have a place. `accept` is the
-/// request's `Accept` header, passed to the index servers that answer by it.
-pub fn upstream(rest: &str, accept: Option<&str>) -> Option<PathBuf> {
+/// request's `Accept` header, passed to the index servers that answer by it. Upstream's refusal is `Err(status)`:
+/// a 4xx (a package that does not exist) is kept as `status` like a file, so it is asked once too; no answer or a
+/// 5xx is `Err(502)` and asked again next time.
+pub fn upstream(rest: &str, accept: Option<&str>) -> Result<PathBuf, u16> {
     if rest.split('/').any(|s| s == "..") {
-        return None;
+        return Err(404);
     }
     let dir = paths::shared_cache().join("mirror").join(rest);
     let body = dir.join("body");
     if body.is_file() {
-        return Some(body);
+        return Ok(body);
     }
-    fs::create_dir_all(&dir).ok()?;
+    if let Some(status) = fs::read_to_string(dir.join("status")).ok().and_then(|s| s.trim().parse().ok()) {
+        return Err(status);
+    }
+    fs::create_dir_all(&dir).map_err(|_| 502u16)?;
     let tmp = dir.join(format!(".tmp-{}", std::process::id()));
     let mut curl = Command::new("curl");
-    curl.args(["-fsSL", "-o"]).arg(&tmp).args(["-w", "%{content_type}"]);
+    curl.args(["-sSL", "-o"]).arg(&tmp).args(["-w", "%{http_code} %{content_type}"]);
     if let Some(accept) = accept {
         curl.args(["-H", &format!("Accept: {accept}")]);
     }
-    let out = curl.arg(format!("https://{rest}")).output().ok()?;
-    if !out.status.success() {
+    let out = curl.arg(format!("https://{rest}")).output().map_err(|_| 502u16)?;
+    let written = String::from_utf8_lossy(&out.stdout).into_owned();
+    let (code, content_type) = written.split_once(' ').unwrap_or((written.as_str(), ""));
+    let code: u16 = code.trim().parse().unwrap_or(0);
+    if !out.status.success() || !(200..300).contains(&code) {
         let _ = fs::remove_file(&tmp);
-        return None;
+        if (400..500).contains(&code) {
+            let _ = fs::write(dir.join("status"), code.to_string());
+            return Err(code);
+        }
+        return Err(502);
     }
-    fs::write(dir.join("type"), &out.stdout).ok()?;
-    fs::rename(&tmp, &body).ok()?;
-    Some(body)
+    fs::write(dir.join("type"), content_type.trim()).map_err(|_| 502u16)?;
+    fs::rename(&tmp, &body).map_err(|_| 502u16)?;
+    Ok(body)
 }
 
 /// The mirror's answer to `r`: the upstream file, an index's links pointing back at the mirror.
-fn mirrored(host: &str, r: &Request) -> Option<Reply> {
+fn mirrored(host: &str, r: &Request) -> Reply {
     let rest = format!("{host}{}", r.path.trim_start_matches('/'));
-    let file = upstream(&rest, r.header("accept"))?;
-    let body = fs::read(&file).ok()?;
+    let file = match upstream(&rest, r.header("accept")) {
+        Ok(file) => file,
+        Err(status) => return Reply::status(status),
+    };
+    let Ok(body) = fs::read(&file) else { return Reply::status(502) };
     let content_type = fs::read_to_string(file.with_file_name("type")).ok().filter(|t| !t.is_empty());
     let is_index = content_type.as_deref().is_some_and(|t| t.contains("json") || t.contains("html"));
     let body = if is_index {
@@ -241,5 +255,5 @@ fn mirrored(host: &str, r: &Request) -> Option<Reply> {
     } else {
         body
     };
-    Some(Reply { status: 200, content_type, body })
+    Reply { status: 200, content_type, body }
 }

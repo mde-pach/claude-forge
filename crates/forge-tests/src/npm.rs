@@ -85,7 +85,7 @@ fn download(pin: &Pin, dir: &Path) {
     fs::create_dir_all(&tmp).unwrap_or_else(|e| panic!("cannot create {}: {e}", tmp.display()));
     let url = format!("{}{}", pin.url, pin.file);
     let zip = crate::http::upstream(url.trim_start_matches("https://"), None)
-        .unwrap_or_else(|| panic!("cannot download {url}"));
+        .unwrap_or_else(|status| panic!("cannot download {url}: HTTP {status}"));
     let bytes = fs::read(&zip).unwrap_or_else(|e| panic!("cannot read {}: {e}", zip.display()));
     assert_eq!(sha256_hex(&bytes), pin.sha256, "the sha256 of {}", pin.file);
     run(Command::new("unzip").args(["-q", "-o"]).arg(&zip).arg("-d").arg(&tmp));
