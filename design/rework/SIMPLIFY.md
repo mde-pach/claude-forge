@@ -42,6 +42,8 @@ Steps: 0 CI green · 1 delete what nothing uses · 2 one typed model · 3 one ow
 | B.15 | 5 | The type-server `protocol:` key is read only by the TypeScript code; `ty.yaml`'s `protocol: lsp` is read by nothing (spec 06 table). Drop it from Python's tool, or make it the typescript pack's own setting | done: `protocol` is optional, read only by the type-service code (typescript: `tsserver`, absent: LSP); ty.yaml and tsc --lsp drop it; spec 06 table |
 | B.16 | 6 | Pack-test results are keyed by the Forge binary only, so a change to the harness (the mirror) reuses stale outcomes; key them by the harness too | open |
 | B.17 | 2 | Policy test cases (`PolicyCase(Section)`, read from raw JSON in forge-packs load/items.rs) are the last `Section`: type them like every other section | open |
+| B.18 | 2 | Spec 06.21 describes a tool run `runtime` the schema lacks: no entry can name a runtime, so a tool whose `project` source names one never gets a launch. Add the field or drop the sentence | open |
+| B.19 | 2 | Role config parts' regexes are compiled at use, not at load (with 1.5) | open |
 | L.1 | 3 | jsonc-parser (cst) replaces forge-core jsonc.rs and tools json_edit.rs (~500 lines), after a spike proving insert-then-remove is byte-exact on the s05_81/s10 fixtures ([report](review/10-libraries-product.md)) | open |
 | L.2 | 5 | TypeScript tree-sitter grammar (already built via ast-grep-language) replaces the hand scanner tsscan.rs (~350 lines), after a spike ([report](review/10-libraries-product.md)) | open |
 | L.3 | 3 | One key-path language for the three walkers (check keys/path.rs, model doc.rs, tools read/json.rs): JSONPath or one owner of ours; decide with 7.1/2.3 ([report](review/10-libraries-product.md)) | open |
