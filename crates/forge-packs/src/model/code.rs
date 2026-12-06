@@ -251,7 +251,7 @@ pub struct CodeEntry {
 
 /// What the running Forge is built with, as the loader needs to know it (02.40, 02.47, 03.41, 04.22). The
 /// composition root implements it from the pack-code registries; forge-packs never names an extension.
-pub trait Inventory {
+pub trait Inventory: Sync {
     /// Every pack extension compiled into this Forge, by kind and name.
     fn code(&self) -> Vec<(CodeKind, String)>;
 

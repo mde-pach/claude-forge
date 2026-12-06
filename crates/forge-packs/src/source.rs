@@ -45,6 +45,8 @@ impl Content {
 pub(crate) struct TreeFile {
     pub(crate) file: FileRef,
     pub(crate) content: Content,
+    /// A bundled YAML file's JSON, made by the build with the same reader.
+    pub(crate) json: Option<&'static [u8]>,
 }
 
 /// One tree of pack files, by path relative to its root: `packs/` for the bundled tree (`python/pack.yaml`),
@@ -56,14 +58,22 @@ pub struct FileTree {
 }
 
 impl FileTree {
+    /// Every YAML file (`.yaml`, `.yml`): its bytes, and its JSON when the build made it.
+    pub(crate) fn yaml_texts(&self) -> impl Iterator<Item = (&[u8], Option<&'static [u8]>)> {
+        self.files
+            .iter()
+            .filter(|(path, _)| path.ends_with(".yaml") || path.ends_with(".yml"))
+            .map(|(_, f)| (f.content.as_bytes(), f.json))
+    }
+
     /// The bundled packs: the repository's `packs/` directory as it was when this binary was built. Each file is
     /// shown as `packs/<path>`.
     pub fn bundled() -> FileTree {
         let files = embedded::BUNDLED
             .iter()
-            .map(|(rel, bytes)| {
+            .map(|(rel, bytes, json)| {
                 let file = FileRef::new(Origin::Bundled, format!("packs/{rel}"));
-                ((*rel).to_owned(), TreeFile { file, content: Content::Static(bytes) })
+                ((*rel).to_owned(), TreeFile { file, content: Content::Static(bytes), json: *json })
             })
             .collect();
         FileTree { origin: Origin::Bundled, files }
@@ -84,7 +94,7 @@ impl FileTree {
             if base.is_dir() {
                 read_dir(&base, dir, &mut |rel, bytes| {
                     let file = FileRef::new(Origin::Project, format!(".forge/{rel}"));
-                    files.insert(rel, TreeFile { file, content: Content::Shared(bytes.into()) });
+                    files.insert(rel, TreeFile { file, content: Content::Shared(bytes.into()), json: None });
                 })?;
             }
         }
@@ -98,7 +108,7 @@ impl FileTree {
         let shown = shown.trim_end_matches('/');
         read_dir(dir, "", &mut |rel, bytes| {
             let file = FileRef::new(Origin::Project, format!("{shown}/{rel}"));
-            files.insert(format!("packs/{rel}"), TreeFile { file, content: Content::Shared(bytes.into()) });
+            files.insert(format!("packs/{rel}"), TreeFile { file, content: Content::Shared(bytes.into()), json: None });
         })?;
         Ok(FileTree { origin: Origin::Project, files })
     }
@@ -110,7 +120,7 @@ impl FileTree {
             .into_iter()
             .map(|(rel, bytes)| {
                 let file = FileRef::new(Origin::Project, format!(".forge/{rel}"));
-                (rel, TreeFile { file, content: Content::Shared(bytes.into()) })
+                (rel, TreeFile { file, content: Content::Shared(bytes.into()), json: None })
             })
             .collect();
         FileTree { origin: Origin::Project, files }
@@ -143,17 +153,39 @@ pub struct Inputs {
     pub bundled: FileTree,
     /// The project layer ([`FileTree::empty`] outside a repository and at user level).
     pub project: FileTree,
+    /// Whether the bundled files get the checks that only find load issues.
+    pub bundled_checks: BundledChecks,
+}
+
+/// Whether a load checks the bundled files for what can only be a load issue: each file against its kind's schema,
+/// and each ast-grep rule compiling (04.22).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BundledChecks {
+    /// Checked like the project's files (`forge pack validate`, `pack test`, `pack dump`).
+    Full,
+    /// Not checked: the bundled set is the binary's own and loads with no issue (02.57, which `pack validate`
+    /// shows), so the commands and hooks that only use the packs skip work whose answer is known.
+    Trusted,
 }
 
 impl Inputs {
     /// The bundled packs alone.
     pub fn bundled_only() -> Inputs {
-        Inputs { bundled: FileTree::bundled(), project: FileTree::empty() }
+        Inputs { bundled: FileTree::bundled(), project: FileTree::empty(), bundled_checks: BundledChecks::Full }
     }
 
     /// The bundled packs and a repository's `.forge/`.
     pub fn with_project(repo_root: &Path) -> io::Result<Inputs> {
-        Ok(Inputs { bundled: FileTree::bundled(), project: FileTree::project(repo_root)? })
+        Ok(Inputs {
+            bundled: FileTree::bundled(),
+            project: FileTree::project(repo_root)?,
+            bundled_checks: BundledChecks::Full,
+        })
+    }
+
+    /// The same inputs, the bundled files [`BundledChecks::Trusted`].
+    pub fn trusting_bundled(self) -> Inputs {
+        Inputs { bundled_checks: BundledChecks::Trusted, ..self }
     }
 }
 

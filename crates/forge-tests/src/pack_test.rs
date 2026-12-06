@@ -1,20 +1,30 @@
 //! The cases of `claude-forge pack test --json` (spec 02.64–02.69), run once per build of the binary.
 //!
-//! nextest starts the `packs` test binary once to list its trials and once per trial; running every pack's cases in
-//! each of those processes would multiply the suite's time by the number of cases. So the first process runs
-//! `pack test --json` and keeps its output in `<shared cache>/pack-test/<key>.json`, keyed by the binary's path, size
-//! and modification time; the others read it. A new build of the binary runs the cases again.
+//! nextest starts the `packs` test binary to list its trials, then once per trial. Listing must not wait for the
+//! cases to run, or every behaviour test would wait for them too: the trial names come from `pack dump` (each
+//! item's `tests`), and the listing starts `pack test` in the background ([`start`]), beside the behaviour tests.
+//! (Not at a lower priority: the cases' type service, starved, then answers too late.) Each trial then waits for that one run's result, kept in
+//! `<shared cache>/pack-test/<key>.json` and keyed by the binary's path, size and modification time: the first
+//! process to take the lock runs the cases (the background one, or a trial when it is gone), the others read its
+//! result. A new build of the binary runs the cases again.
 
 use std::collections::hash_map::DefaultHasher;
 use std::fs;
 use std::hash::{Hash, Hasher};
 use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
 
 use serde_json::{Value, json};
 
 use crate::paths;
 use crate::project::Project;
 use crate::run::parse_json_lines;
+
+/// The variable that makes the `packs` test binary run the cases and exit (the background run of [`start`]).
+pub const RUNNER: &str = "FORGE_TESTS_PACK_RUNNER";
+
+/// The `expect` keys of an item's `tests` that hold cases (02.64); `deps` holds what the cases install.
+const CASE_KEYS: &[&str] = &["match", "no_match", "selected", "not_selected"];
 
 /// One test case's outcome, as one trial.
 #[derive(Debug, Clone)]
@@ -37,6 +47,46 @@ pub fn cases() -> Result<Vec<Case>, String> {
         return Err(format!("`claude-forge pack test --json` exited {code} with no case\n--- stderr\n{stderr}"));
     }
     Ok(lines.iter().map(case).collect())
+}
+
+/// The trial name of every case `pack test` runs, from `pack dump`: `<item>::<expect>[<index>]`, in dump order.
+pub fn names() -> Result<Vec<String>, String> {
+    paths::forge_bin()?;
+    let project = Project::new();
+    let run = project.forge(["pack", "dump"]);
+    if run.code != 0 {
+        return Err(format!("`claude-forge pack dump` exited {}\n--- stderr\n{}", run.code, run.stderr));
+    }
+    let dump: Value =
+        serde_json::from_str(&run.stdout).map_err(|e| format!("`claude-forge pack dump` printed no JSON ({e})"))?;
+    let mut names = Vec::new();
+    for pack in dump["packs"].as_object().into_iter().flat_map(|packs| packs.values()) {
+        for kind in ["rules", "policies", "capabilities"] {
+            for (id, item) in pack[kind].as_object().into_iter().flatten() {
+                for key in CASE_KEYS {
+                    let count = item["value"]["tests"][*key].as_array().map_or(0, Vec::len);
+                    names.extend((0..count).map(|i| format!("{id}::{key}[{i}]")));
+                }
+            }
+        }
+    }
+    Ok(names)
+}
+
+/// Starts the cases' one run in the background, unless this build's result is already kept: this test binary
+/// again, with [`RUNNER`] set, detached from the listing.
+pub fn start() {
+    let Ok(bin) = paths::forge_bin() else { return };
+    if cache_file(&bin).is_file() {
+        return;
+    }
+    let Ok(me) = std::env::current_exe() else { return };
+    let mut cmd = Command::new(me);
+    cmd.env(RUNNER, "1");
+    cmd.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
+    #[cfg(unix)]
+    std::os::unix::process::CommandExt::process_group(&mut cmd, 0);
+    let _ = cmd.spawn();
 }
 
 fn case(line: &Value) -> Case {
@@ -90,10 +140,9 @@ fn cached_run(bin: &Path) -> (i32, String, String) {
         let _ = fs::create_dir_all(dir);
         // Earlier builds' results are stale: keep only this one.
         for old in fs::read_dir(dir).into_iter().flatten().flatten() {
-            if old.file_name() == ".lock" {
-                continue;
+            if old.file_name() != ".lock" {
+                let _ = fs::remove_file(old.path());
             }
-            let _ = fs::remove_file(old.path());
         }
         let tmp = dir.join(format!(".{}.tmp", std::process::id()));
         if fs::write(&tmp, record.to_string()).is_ok() {

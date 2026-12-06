@@ -72,7 +72,8 @@ impl<'a> Planning<'a> {
             let inputs = match self.project_root() {
                 Some(root) => Inputs::with_project(root).map_err(|e| HookError::state(root.join(".forge"), e))?,
                 None => Inputs::bundled_only(),
-            };
+            }
+            .trusting_bundled();
             Catalog::load(&inputs, self.engine.inventory).map_err(|issues| {
                 HookError::Packs(issues.errors().take(3).map(ToString::to_string).collect::<Vec<_>>().join("; "))
             })

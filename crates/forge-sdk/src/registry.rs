@@ -310,7 +310,7 @@ pub enum CallError {
 
 /// What the binary parses sources with, besides its pack code: the grammars and the ast-grep rule check. The
 /// composition root gives them from the code-search crate.
-pub trait Grammars {
+pub trait Grammars: Sync {
     /// The grammars this Forge parses sources with.
     fn grammars(&self) -> Vec<String>;
     /// Whether an `ast-grep` rule object compiles for `grammar` (spec 04.22); the error says why not.

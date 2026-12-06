@@ -108,7 +108,8 @@ pub(crate) fn catalog(ctx: &Context<'_>, root: Option<&Path>) -> Result<Catalog,
     let inputs = match root {
         Some(r) => Inputs::with_project(r).map_err(|e| AppError::io(r.join(".forge"), e))?,
         None => Inputs::bundled_only(),
-    };
+    }
+    .trusting_bundled();
     Catalog::load(&inputs, &ctx.inventory()).map_err(|issues| AppError::Packs(issues.into_vec()))
 }
 
@@ -116,7 +117,7 @@ pub(crate) fn catalog(ctx: &Context<'_>, root: Option<&Path>) -> Result<Catalog,
 pub(crate) fn inputs_with_dir(dir: &Path) -> Result<Inputs, AppError> {
     let shown = dir.to_string_lossy().into_owned();
     let project = FileTree::packs_dir(dir, &shown).map_err(|e| AppError::io(dir, e))?;
-    Ok(Inputs { bundled: FileTree::bundled(), project })
+    Ok(Inputs { project, ..Inputs::bundled_only() })
 }
 
 impl<'r> Loaded<'r> {

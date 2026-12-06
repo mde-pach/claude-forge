@@ -10,17 +10,20 @@
 //!
 //! A glob that fails to compile is an error at construction: it never silently matches nothing (or the empty path).
 
+use std::collections::HashMap;
+use std::sync::{Mutex, OnceLock};
+
 use fancy_regex::Regex;
 
 /// What `*` matches: a run of characters within one path segment (`*.py` does not match `a/b.py`), at every site.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Star {
     /// Within one segment.
     Segment,
 }
 
 /// Whether wildcards match into hidden segments.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Hidden {
     /// A wildcard never matches a segment starting with `.`; such a segment must be written literally.
     Skipped,
@@ -29,7 +32,7 @@ pub enum Hidden {
 }
 
 /// How a glob is read.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Dialect {
     /// What `*` matches.
     pub star: Star,
@@ -68,8 +71,23 @@ pub struct Glob {
 }
 
 impl Glob {
-    /// Compiles `pattern` in `dialect`.
+    /// Compiles `pattern` in `dialect`. A process compiles each (pattern, dialect) once: packs repeat the same
+    /// globs across many items, and a compiled glob is cheap to clone.
     pub fn new(pattern: &str, dialect: Dialect) -> Result<Glob, GlobError> {
+        static COMPILED: OnceLock<Mutex<HashMap<(String, Dialect), Glob>>> = OnceLock::new();
+        let compiled = COMPILED.get_or_init(Mutex::default);
+        let key = (pattern.to_owned(), dialect);
+        if let Some(glob) = compiled.lock().ok().and_then(|map| map.get(&key).cloned()) {
+            return Ok(glob);
+        }
+        let glob = Glob::compile(pattern, dialect)?;
+        if let Ok(mut map) = compiled.lock() {
+            map.insert(key, glob.clone());
+        }
+        Ok(glob)
+    }
+
+    fn compile(pattern: &str, dialect: Dialect) -> Result<Glob, GlobError> {
         let matcher = if pattern.contains(['*', '?', '[', '{']) {
             let source = format!("^{}$", Compiler { dialect }.source(&pattern.chars().collect::<Vec<_>>(), true));
             Matcher::Regex(

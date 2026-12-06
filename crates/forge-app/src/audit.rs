@@ -2,9 +2,10 @@
 //! tool, as the project configures it, reports what the rule expects. The tests are written inside the unit, next
 //! to its config, under names unique to this audit, and removed afterwards; forge-tools' `audit::judge` decides.
 
-use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use forge_core::ids::{RuleId, ToolId};
 use forge_model::{Effect, ProjectFacts, UnitId};
@@ -35,8 +36,10 @@ pub(crate) fn run(a: &Analysis<'_, '_, '_>) -> Audits {
         root: a.loaded.base(),
         resolver: a.resolver,
         units: a.runner.units,
-        table: RefCell::new(ToolTable::new()),
+        table: Mutex::new(ToolTable::new()),
+        names: AtomicUsize::new(0),
     };
+    let mut audited = Vec::new();
     for r in a.plan.rules().filter(|r| r.placement.at().is_some()) {
         for (i, e) in r.rule.enforce.iter().enumerate() {
             let Enforcement::Tool(t) = e else { continue };
@@ -46,9 +49,14 @@ pub(crate) fn run(a: &Analysis<'_, '_, '_>) -> Audits {
                 .filter(|u| u.enforcements.get(i).is_some_and(|h| !matches!(h.effect, Effect::NotInEffect(_))))
                 .map(|u| u.unit)
                 .collect();
-            if let Some(status) = auditor.rule(r.rule, t, &units) {
-                out.insert((r.rule.id.clone(), t.tool.clone()), status);
-            }
+            audited.push((r.rule, t, units));
+        }
+    }
+    // Each audit runs its tool on its own files: they all run at once.
+    let statuses = forge_core::parallel::map(&audited, |(rule, t, units)| auditor.rule(rule, t, units));
+    for ((rule, t, _), status) in audited.iter().zip(statuses) {
+        if let Some(status) = status {
+            out.insert((rule.id.clone(), t.tool.clone()), status);
         }
     }
     out
@@ -59,7 +67,9 @@ struct Auditor<'a, 'c> {
     root: &'a Path,
     resolver: &'a ToolResolver<'a>,
     units: &'a FactsUnits,
-    table: RefCell<ToolTable>,
+    table: Mutex<ToolTable>,
+    /// The next free number of the files audits write (audits run at once, in the same directories).
+    names: AtomicUsize,
 }
 
 /// One rule's tool enforcement under audit.
@@ -112,7 +122,7 @@ impl Auditor<'_, '_> {
         op: OpName,
         args: Vec<String>,
     ) -> Result<BoundOp, AuditStatus> {
-        let mut table = self.table.borrow_mut();
+        let mut table = self.table.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         bind(&mut table, self.resolver, view, &OpCall { tool: tool.clone(), op, args })
             .map_err(|r| AuditStatus::of_refusal(&r))
     }
@@ -161,18 +171,19 @@ impl Auditor<'_, '_> {
             .extension()
             .map(|e| format!(".{}", e.to_string_lossy()))
             .unwrap_or_default();
-        let name = |i: usize| format!("forge_audit_{}_{i}{ext}", std::process::id());
+        let first = self.names.fetch_add(cases.len() + 1, Ordering::Relaxed);
+        let name = |i: usize| format!("forge_audit_{}_{}{ext}", std::process::id(), first + i);
         let effective = if effective { self.effective(s, view, &cwd, &name(0)) } else { None };
-        let mut runs = Vec::new();
+        // Each case gets its own files and its own binding (a `config` example is named by the config file Forge
+        // wrote, the operation's argument, 06.109); the tool then runs on every case at once, and each run is read
+        // in the cases' order.
+        let mut prepared = Vec::new();
         for (i, &(expect, case)) in cases.iter().enumerate() {
             let written = Written::of(&cwd, audit, case, &name(i + 1));
-            // a `config` example is named by the config file Forge wrote, the operation's argument (06.109)
-            let with_config;
-            let bound = if written.args.is_empty() {
-                &bound
+            let case_bound = if written.args.is_empty() {
+                None
             } else {
-                with_config = self.bind_with(view, &t.tool, bound.op().clone(), written.args.clone())?;
-                &with_config
+                Some(self.bind_with(view, &t.tool, bound.op().clone(), written.args.clone())?)
             };
             let inputs = OpInputs {
                 files: written.files.clone(),
@@ -180,12 +191,20 @@ impl Auditor<'_, '_> {
                 cwd: Some(cwd.clone()),
                 ..OpInputs::default()
             };
-            let out = match bound.run(&self.resolver.runner(), &inputs) {
+            prepared.push((expect, case, written, case_bound, inputs));
+        }
+        let runner = self.resolver.runner();
+        let outcomes = forge_core::parallel::map(&prepared, |(_, _, _, case_bound, inputs)| {
+            case_bound.as_ref().unwrap_or(&bound).run(&runner, inputs)
+        });
+        let mut runs = Vec::new();
+        for ((expect, case, written, _, _), outcome) in prepared.into_iter().zip(outcomes) {
+            drop(written);
+            let out = match outcome {
                 OpOutcome::Ran(out) => out,
                 OpOutcome::Usage(u) => return Err(AuditStatus::Unavailable(u.to_string())),
                 OpOutcome::Failed(f) => return Err(AuditStatus::Skipped(f.to_string())),
             };
-            drop(written);
             let both = out.both();
             let status = out.code().unwrap_or(-1);
             let ctx = ReadContext {
@@ -338,7 +357,8 @@ pub(crate) fn case_hits(
     let CaseRepository { facts, root, resolver, units } = *at;
     let spec = resolver.specs().get(&t.tool).cloned().ok_or_else(|| format!("{} cannot be audited", t.tool))?;
     let audit = spec.audit.as_ref().ok_or_else(|| format!("{} cannot be audited", t.tool))?;
-    let auditor = Auditor { facts, root, resolver, units, table: RefCell::new(ToolTable::new()) };
+    let auditor =
+        Auditor { facts, root, resolver, units, table: Mutex::new(ToolTable::new()), names: AtomicUsize::new(0) };
     let subject = Subject { rule, t, audit };
     let status = |s: AuditStatus| match s {
         AuditStatus::Satisfied => "satisfied".to_owned(),

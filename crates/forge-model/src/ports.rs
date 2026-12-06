@@ -153,7 +153,7 @@ pub struct CodeFailure {
 
 /// The ecosystem code (spec 02 code kinds `form`, `lock-reader`, `names`), implemented by the composition root
 /// over the pack-code registries.
-pub trait EcosystemCode {
+pub trait EcosystemCode: Sync {
     /// Reads one manifest entry with a `form`.
     fn read_form(&self, form: &CodeRef<kind::Form>, input: FormInput<'_>) -> Result<Vec<FormEntry>, CodeFailure>;
 

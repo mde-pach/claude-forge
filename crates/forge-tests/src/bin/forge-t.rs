@@ -4,8 +4,9 @@
 //! commands, so this does.
 //!
 //! With no filter, both test binaries run: `forge` (the behaviours) and `packs` (every pack case, from one full
-//! `forge pack test`). A filter selects behaviours only (`cargo t -E 'test(/^s09_/)'`, `cargo t s09_47`), so that it
-//! never starts the full pack test that listing the `packs` binary needs; arguments that name the `packs` binary
+//! `forge pack test`, which listing the `packs` binary starts in the background, beside the behaviours). A filter
+//! selects behaviours only (`cargo t -E 'test(/^s09_/)'`, `cargo t s09_47`), so that it never starts the full pack
+//! test; arguments that name the `packs` binary
 //! (`cargo t -E 'binary(packs)'`, `cargo t -E 'binary(packs) and test(/python\/ruff/)'`, `cargo t --test packs`)
 //! are passed on as they are.
 

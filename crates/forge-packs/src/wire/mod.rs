@@ -225,28 +225,65 @@ fn report(
 }
 
 /// Reads files of every kind: strict YAML, then the kind's schema (every violation, with its pointer), then serde.
-/// Each kind's validator is compiled once per reader.
+/// Each kind's validator is compiled once per reader. The files to read can be parsed beforehand, all at once
+/// ([`Reader::prepare`]); a file read then takes its parsed value.
 #[derive(Default)]
 pub(crate) struct Reader {
     validators: HashMap<Kind, Option<jsonschema::Validator>>,
+    /// Files parsed beforehand, by their bytes' address and length.
+    parsed: HashMap<(usize, usize), Result<Value, Vec<String>>>,
+    /// Whether bundled files skip the schema check ([`crate::BundledChecks::Trusted`]).
+    pub(crate) trust_bundled: bool,
+}
+
+/// A text's key in [`Reader`]'s parsed files: where its bytes are, and how many.
+fn key(bytes: &[u8]) -> (usize, usize) {
+    (bytes.as_ptr() as usize, bytes.len())
+}
+
+/// Strict YAML (02.48) as JSON, or why the text is refused (one message per problem).
+fn parse(bytes: &[u8]) -> Result<Value, Vec<String>> {
+    let text = std::str::from_utf8(bytes).map_err(|_| vec!["the file is not UTF-8".to_owned()])?;
+    forge_core::yaml::parse_strict(text)
+        .map(|parsed| parsed.value)
+        .map_err(|e| e.problems.iter().map(ToString::to_string).collect())
 }
 
 impl Reader {
     /// Strict YAML (02.48) as JSON; a refused text is one issue per problem.
     pub(crate) fn yaml(file: &FileRef, bytes: &[u8], issues: &mut Issues) -> Option<Value> {
-        let Ok(text) = std::str::from_utf8(bytes) else {
-            issues.error(file, "", "the file is not UTF-8");
-            return None;
-        };
-        match forge_core::yaml::parse_strict(text) {
-            Ok(parsed) => Some(parsed.value),
-            Err(e) => {
-                for problem in e.problems {
-                    issues.error(file, "", problem.to_string());
+        Reader::reported(file, parse(bytes), issues)
+    }
+
+    fn reported(file: &FileRef, parsed: Result<Value, Vec<String>>, issues: &mut Issues) -> Option<Value> {
+        match parsed {
+            Ok(value) => Some(value),
+            Err(problems) => {
+                for problem in problems {
+                    issues.error(file, "", problem);
                 }
                 None
             }
         }
+    }
+
+    /// Parses `texts` (each YAML text, with its JSON when the build made it) on every core, for the reads that
+    /// follow.
+    pub(crate) fn prepare(&mut self, texts: &[(&[u8], Option<&[u8]>)]) {
+        let parsed = forge_core::parallel::map(texts, |(yaml, json)| match json.map(serde_json::from_slice) {
+            Some(Ok(value)) => Ok(value),
+            _ => parse(yaml),
+        });
+        self.parsed.extend(texts.iter().map(|(yaml, _)| key(yaml)).zip(parsed));
+    }
+
+    /// [`Reader::yaml`], taking the value parsed beforehand when there is one.
+    pub(crate) fn yaml_of(&mut self, file: &FileRef, bytes: &[u8], issues: &mut Issues) -> Option<Value> {
+        let parsed = match self.parsed.remove(&key(bytes)) {
+            Some(parsed) => parsed,
+            None => parse(bytes),
+        };
+        Reader::reported(file, parsed, issues)
     }
 
     /// The file as `T`, the wire type of `kind`.
@@ -257,7 +294,7 @@ impl Reader {
         bytes: &[u8],
         issues: &mut Issues,
     ) -> Option<T> {
-        let value = Reader::yaml(file, bytes, issues)?;
+        let value = self.yaml_of(file, bytes, issues)?;
         self.value(kind, file, value, issues)
     }
 
@@ -269,7 +306,7 @@ impl Reader {
         bytes: &[u8],
         issues: &mut Issues,
     ) -> Option<(T, Value)> {
-        let value = Reader::yaml(file, bytes, issues)?;
+        let value = self.yaml_of(file, bytes, issues)?;
         let t = self.value(kind, file, value.clone(), issues)?;
         Some((t, value))
     }
@@ -282,7 +319,12 @@ impl Reader {
         value: Value,
         issues: &mut Issues,
     ) -> Option<T> {
-        let validator = self.validators.entry(kind).or_insert_with(|| jsonschema::validator_for(&kind.schema()).ok());
+        let trusted = self.trust_bundled && file.origin() == crate::issues::Origin::Bundled;
+        let validator = if trusted {
+            None
+        } else {
+            self.validators.entry(kind).or_insert_with(|| jsonschema::validator_for(&kind.schema()).ok()).as_ref()
+        };
         if let Some(validator) = validator {
             let errors = schema_errors(validator, &value);
             if !errors.is_empty() {

@@ -22,7 +22,7 @@ use crate::model::condition::Site;
 use crate::model::items::{Activation, Norm, Pack, Shape, ToolOff};
 use crate::model::support::Data;
 use crate::model::{Owner, Provenance};
-use crate::source::{Inputs, TreeFile};
+use crate::source::{BundledChecks, Inputs, TreeFile};
 use crate::wire::{self, Kind, Reader};
 
 use cond::{At, Names};
@@ -71,6 +71,33 @@ pub(crate) struct Ctx<'a> {
     pub(crate) role_names: BTreeMap<RoleName, ()>,
     /// Code entries' raw `data`, `roles` and `tools`, checked once every name is known (02.45).
     pending_code: BTreeMap<(CodeKind, CodeName), PendingCode>,
+    /// The ast-grep rules to compile (04.22), all at once once the items are read.
+    pub(crate) ast_grep_checks: Vec<AstGrepCheck>,
+    /// Whether bundled files skip the checks that only find load issues ([`BundledChecks::Trusted`]).
+    trust_bundled: bool,
+}
+
+/// An ast-grep enforcement's rule object, to be compiled for its grammar (04.22).
+pub(crate) struct AstGrepCheck {
+    pub(crate) file: FileRef,
+    pub(crate) pointer: String,
+    pub(crate) grammar: String,
+    pub(crate) rule: serde_json::Value,
+}
+
+/// Compiles every collected ast-grep rule on every core; one that does not compile is a load issue (04.22).
+fn check_ast_grep(ctx: &mut Ctx<'_>) {
+    let mut checks = std::mem::take(&mut ctx.ast_grep_checks);
+    if ctx.trust_bundled {
+        checks.retain(|c| c.file.origin() != Origin::Bundled);
+    }
+    let inventory = ctx.inventory;
+    let results = forge_core::parallel::map(&checks, |c| inventory.check_ast_grep(&c.grammar, &c.rule));
+    for (c, result) in checks.iter().zip(results) {
+        if let Err(m) = result {
+            ctx.issues.error(&c.file, c.pointer.clone(), format!("the ast-grep rule does not compile: {m} (04.22)"));
+        }
+    }
 }
 
 impl Ctx<'_> {
@@ -164,9 +191,14 @@ impl Ctx<'_> {
 pub(crate) fn load(inputs: &Inputs, inventory: &dyn Inventory) -> Result<Catalog, Issues> {
     let mut issues = Issues::default();
     let layout = Layout::read(inputs, &mut issues);
+    // Every YAML file is parsed at once, on every core; the reads below take the parsed values.
+    let mut reader = Reader::default();
+    reader.trust_bundled = inputs.bundled_checks == BundledChecks::Trusted;
+    let texts: Vec<_> = inputs.bundled.yaml_texts().chain(inputs.project.yaml_texts()).collect();
+    reader.prepare(&texts);
     let mut ctx = Ctx {
         issues,
-        reader: Reader::default(),
+        reader,
         inventory,
         names: Names::default(),
         composes: BTreeMap::new(),
@@ -183,6 +215,8 @@ pub(crate) fn load(inputs: &Inputs, inventory: &dyn Inventory) -> Result<Catalog
         tool_ids: BTreeSet::new(),
         role_names: BTreeMap::new(),
         pending_code: BTreeMap::new(),
+        ast_grep_checks: Vec::new(),
+        trust_bundled: inputs.bundled_checks == BundledChecks::Trusted,
     };
 
     // pack.yaml files.
@@ -253,6 +287,7 @@ pub(crate) fn load(inputs: &Inputs, inventory: &dyn Inventory) -> Result<Catalog
         grammars,
         &mut ctx,
     );
+    check_ast_grep(&mut ctx);
     check_data(&data, &data_files, &mut ctx);
     for pack in packs.values_mut() {
         pack.children = Vec::new();
@@ -818,7 +853,7 @@ fn read_data(
                     ctx: &mut Ctx<'_>|
      -> Option<(DataName, serde_json::Map<String, serde_json::Value>)> {
         let name = DataName::parse(stem).map_err(|e| ctx.issues.error(&file.file, "", e.to_string())).ok()?;
-        let value = Reader::yaml(&file.file, file.content.as_bytes(), &mut ctx.issues)?;
+        let value = ctx.reader.yaml_of(&file.file, file.content.as_bytes(), &mut ctx.issues)?;
         match value {
             serde_json::Value::Object(map) => {
                 files

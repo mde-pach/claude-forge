@@ -311,9 +311,11 @@ pub(crate) fn backdate_reviews(p: &Project, secs: u64) {
             if path.is_dir() {
                 walk(&path, secs, found);
             } else if path.file_name().is_some_and(|n| n == "reviews.json") {
-                let mut doc: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+                let text = fs::read(&path).unwrap_or_else(|e| panic!("cannot read {}: {e}", path.display()));
+                let mut doc: Value =
+                    serde_json::from_slice(&text).unwrap_or_else(|e| panic!("{} is not JSON: {e}", path.display()));
                 shift(&mut doc, secs);
-                fs::write(&path, serde_json::to_vec(&doc).unwrap()).unwrap();
+                fs::write(&path, doc.to_string()).unwrap_or_else(|e| panic!("cannot write {}: {e}", path.display()));
                 *found += 1;
             }
         }

@@ -442,15 +442,12 @@ fn rule(
                     rule_obj.insert("utils".into(), Value::Object(u.clone()));
                 }
                 match &grammar {
-                    Some(g) => {
-                        if let Err(m) = ctx.inventory.check_ast_grep(g, &Value::Object(rule_obj.clone())) {
-                            ctx.issues.error(
-                                file,
-                                ptr(&p, "rule"),
-                                format!("the ast-grep rule does not compile: {m} (04.22)"),
-                            );
-                        }
-                    }
+                    Some(g) => ctx.ast_grep_checks.push(super::AstGrepCheck {
+                        file: file.clone(),
+                        pointer: ptr(&p, "rule"),
+                        grammar: g.clone(),
+                        rule: Value::Object(rule_obj.clone()),
+                    }),
                     None => {
                         ctx.issues.error(file, p.clone(), "an ast-grep enforcement needs scope.language with a grammar")
                     }

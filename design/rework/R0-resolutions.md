@@ -447,3 +447,20 @@ consistency pass and for the code. `NN.M` refer to the first draft's numbering.
 226. `cargo t` builds the binary under test with the `forge-test` profile (every crate at opt-level 2, no debug
      info): the suite runs it thousands of times, and an optimised build halves the suite's time at the same
      incremental build cost. It builds the schema generator in the same step, so s02_50 runs it instead of compiling it.
+227. The `packs` test binary lists its trials from `pack dump` (each rule's, policy's and capability's `match`,
+     `no_match`, `selected`, `not_selected` cases) and starts the one `pack test --json` run in the background
+     when listing (at the same priority: niced, its type service answered too late): the pack cases run beside the
+     behaviour tests instead of before them; each trial waits for that run's kept result, and a case the run printed
+     no line for fails.
+228. The pack loader parses every YAML file at once on every core, compiles the ast-grep rules (04.22) in one
+     parallel batch after the items are read (load issues are sorted, so the order they are found in changes
+     nothing), and a process compiles each glob once.
+229. A load trusts the bundled files except in `pack validate`, `pack test` and `pack dump`: it skips their schema
+     check and their ast-grep compile check, work that can only find a load issue, and the bundled set has none
+     (02.57, shown by `pack validate`, which keeps every check). Project files are always checked.
+230. The build embeds each bundled YAML file with the JSON the loader's reader makes of it (the reader's own source,
+     included by the build script); a run parses that JSON. A file the reader refuses gets no JSON, so its issue is
+     reported at load as before. With 228–229, a command or hook spends about half the time and CPU loading packs.
+231. Audits (06.104–06.113) run at once: every audited rule's audit, and within one, the tool on every case; each
+     audit writes its case files under its own numbers. Results are read in the cases' order, so a status is the
+     same as one run after another; `forge status` on a small Python project went from 14 s to under 4 s.

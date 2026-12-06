@@ -51,7 +51,8 @@ fn engine_function(ctx: &Context<'_>, function: &str, request: &[u8], ports: &Po
     let inputs = match forge_app::project::repository(ctx.world) {
         Ok(root) => Inputs::with_project(&root).map_err(|e| e.to_string())?,
         Err(_) => Inputs::bundled_only(),
-    };
+    }
+    .trusting_bundled();
     let catalog = Catalog::load(&inputs, &ctx.inventory())
         .map_err(|issues| issues.into_vec().iter().map(ToString::to_string).collect::<Vec<_>>().join("\n"))?;
     let active = BTreeSet::new();

@@ -800,6 +800,7 @@ dependencies = [
  "forge-core",
  "indexmap",
  "jsonschema",
+ "saphyr-parser",
  "schemars",
  "serde",
  "serde_json",

@@ -118,7 +118,7 @@ fn load(inventory: &Everything) -> Catalog {
             let yaml = format!("description: Reads the data {n} for the forge-guard example.\nenforce:\n  - grep: {{records: {n}, pattern: x}}\n");
             (format!("rules/guard-example-{n}.yaml"), yaml.into_bytes())
         });
-        let inputs = Inputs { bundled: FileTree::bundled(), project: FileTree::project_from_files(rules) };
+        let inputs = Inputs { project: FileTree::project_from_files(rules), ..Inputs::bundled_only() };
         match Catalog::load(&inputs, inventory) {
             Ok(c) => return c,
             Err(issues) => {

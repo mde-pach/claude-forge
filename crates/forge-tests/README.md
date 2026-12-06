@@ -16,18 +16,19 @@ cargo t --profile ci                 # CI: also writes target/nextest/ci/junit.x
 ```
 
 `cargo t` is an alias (`.cargo/config.toml`) for the `forge-t` program in this crate. It builds the binary under
-test and the schema generator with the optimised `forge-test` profile of `Cargo.toml`, then runs `cargo nextest run -p forge-tests <your arguments>`. With no filter both test
-binaries run. A filter (`-E`, or a test name) selects behaviours only: `forge-t` narrows it to `binary(forge)`, so
-that it never starts the full `pack test` that listing the `packs` binary needs. Arguments that name `packs`
-(`binary(packs)`, `--test packs`) are passed on as they are. The tests use `<target>/forge-test/claude-forge`, or the binary that
-`FORGE_BIN` names. If the binary is missing, they fail and say how to build it.
+test and the schema generator with the optimised `forge-test` profile of `Cargo.toml`, then runs
+`cargo nextest run -p forge-tests <your arguments>`. With no filter both test binaries run. A filter (`-E`, or a
+test name) selects behaviours only: `forge-t` narrows it to `binary(forge)`, so that it never starts the full
+`pack test`. Arguments that name `packs` (`binary(packs)`, `--test packs`) are passed on as they are. The tests use
+`<target>/forge-test/claude-forge`, or the binary that `FORGE_BIN` names. If the binary is missing, they fail and
+say how to build it.
 
 There are two test binaries:
 
 | Binary | What |
 |---|---|
 | `forge` (`tests/forge/`) | Behaviours. Each spec chapter has its own module (`s02_packs` … `s12_distribution`). |
-| `packs` (`tests/packs/`) | Each case that `claude-forge pack test --json` prints becomes a trial named `<item>::<expect>[<case>]`. `pack test` runs once per build of the binary, and the other nextest processes reuse its result. |
+| `packs` (`tests/packs/`) | Each case that `claude-forge pack test --json` prints becomes a trial named `<item>::<expect>[<case>]`. Listing names the cases from `pack dump` and starts `pack test` in the background, so it runs beside the behaviours; it runs once per build of the binary, and each trial waits for its result. |
 
 ## No fakes, no skips
 
@@ -55,7 +56,7 @@ Real tools are downloaded once and then reused:
   therefore `<target>/forge-test-cache/forge/`, and every test and every run shares it. A tool lands in
   `tools/<tool>/<version>/`, keyed by its pin. The first test that needs it downloads it, under Forge's own
   per-release lock (12.48), so tests running at the same time download it only once. After that, every test reuses
-  it. The cache also holds the parsed-pack cache and the stored `pack test` result (`pack-test/`).
+  it. The cache also holds the stored `pack test` result (`pack-test/`).
 - `FORGE_TEST_CACHE=<dir>` moves the shared cache, for example to a directory that CI caches between runs (key it
   on the pins).
 - `FORGE_TEST_TOOL_CACHE=<dir>` passes a read-only tool cache to Forge as `FORGE_TOOL_CACHE` (12.50). Forge looks

@@ -28,4 +28,4 @@ pub use model::code::{CodeKind, CodeRef, EmptyInventory, Inventory};
 pub use model::condition::{Atom, Condition, EvalTime, Node, Plan, Run, Site};
 pub use model::project::{PersonalConfig, ProjectConfig};
 pub use schemas::schemas;
-pub use source::{FileTree, Inputs};
+pub use source::{BundledChecks, FileTree, Inputs};
