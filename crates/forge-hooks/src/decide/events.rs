@@ -12,7 +12,6 @@ use super::{
     Ctx, Decision, Effect, EnvFile, Fresh, Outside, PersonalLayer, Rewake, Terminal, TestText, TurnView, TypesEffect,
     capability_effects, failed,
 };
-use crate::cache::ServerTool;
 use crate::event::{Call, Ended, Prompt, StartSource, Tool, ToolUseId};
 use crate::response::Response;
 use crate::review::texts;
@@ -173,14 +172,7 @@ fn kept_for_types(ctx: &Ctx<'_>) -> bool {
 
 /// The id of a call whose changes a snapshot collects: a shell call, or a server's edit tool (09.55).
 fn snapshot_id<'a>(ctx: &Ctx<'_>, call: &'a Call) -> Option<&'a ToolUseId> {
-    let snapshotted = match &call.tool {
-        Tool::Shell { .. } => true,
-        Tool::Server { server, tool, .. } => {
-            matches!(ctx.ports.plan().map(|p| p.server_tool(server, tool)), Ok(ServerTool::Edit))
-        }
-        _ => false,
-    };
-    call.id.as_ref().filter(|_| snapshotted)
+    call.id.as_ref().filter(|_| ctx.snapshotted(call))
 }
 
 /// The files a call changed (09.55, 09.56).

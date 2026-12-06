@@ -19,9 +19,9 @@ use forge_core::world::env::Forced;
 use forge_guard::{BehaviourCounts, BehaviourState, CallDecision, Line, Moment, ToolCall};
 
 use crate::budgets::Budgets;
-use crate::cache::SessionPlan;
+use crate::cache::{ServerTool, SessionPlan};
 use crate::error::HookError;
-use crate::event::{EditChange, Envelope, HookEvent, ToolUseId};
+use crate::event::{Call, EditChange, Envelope, HookEvent, Tool, ToolUseId};
 use crate::response::{Response, Verdict};
 use crate::review::{AskKey, Attendance, Review};
 use crate::scope::Scope;
@@ -329,6 +329,23 @@ pub(crate) struct Ctx<'a> {
     pub ports: &'a dyn Ports,
     /// The settings and budgets.
     pub fixed: &'a Fixed<'a>,
+}
+
+impl<'a> Ctx<'a> {
+    /// How a server's tool counts, by the server facet (09.41); `Other` for every other call, and when the plan
+    /// cannot be read.
+    pub(crate) fn server_tool(&self, call: &Call) -> ServerTool<'a> {
+        let ports: &'a dyn Ports = self.ports;
+        match (&call.tool, ports.plan()) {
+            (Tool::Server { server, tool, .. }, Ok(plan)) => plan.server_tool(server, tool),
+            _ => ServerTool::Other,
+        }
+    }
+
+    /// Whether the call changes the tree in ways only a snapshot sees (09.52, 09.55): Bash, or a server's edit tool.
+    pub(crate) fn snapshotted(&self, call: &Call) -> bool {
+        matches!(call.tool, Tool::Shell { .. }) || self.server_tool(call) == ServerTool::Edit
+    }
 }
 
 /// What does not change during a process: settings, budgets, the moment.

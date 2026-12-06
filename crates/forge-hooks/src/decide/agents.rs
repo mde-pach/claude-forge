@@ -100,10 +100,8 @@ pub(super) fn reviewer_call(ctx: &Ctx<'_>, call: &Call) -> Option<Decision> {
         }
         Tool::Message { .. } => Some(deny(texts::NO_MESSAGES)),
         Tool::Edit { .. } => Some(deny(texts::NO_CHANGES)),
-        Tool::Server { server, tool, .. } => match ctx.ports.plan().map(|p| p.server_tool(server, tool)) {
-            Ok(ServerTool::Read) => None,
-            _ => Some(deny(texts::NO_CHANGES)),
-        },
+        Tool::Server { .. } if ctx.server_tool(call) == ServerTool::Read => None,
+        Tool::Server { .. } => Some(deny(texts::NO_CHANGES)),
         Tool::Shell { .. } | Tool::Read { .. } | Tool::Agent { .. } | Tool::Other => None,
     }
 }

@@ -84,11 +84,8 @@ fn touched(ctx: &Ctx<'_>, call: &Call, line: Option<&Line>) -> Vec<(String, Touc
     match &call.tool {
         Tool::Read { paths } => paths.iter().map(|p| (p.clone(), Touch::Reads)).collect(),
         Tool::Edit { path, .. } => path.iter().map(|p| (p.clone(), Touch::Changes)).collect(),
-        Tool::Server { server, tool, paths } => {
-            let how = match ctx.ports.plan().map(|p| p.server_tool(server, tool)) {
-                Ok(ServerTool::Read) => Touch::Reads,
-                _ => Touch::Changes,
-            };
+        Tool::Server { paths, .. } => {
+            let how = if ctx.server_tool(call) == ServerTool::Read { Touch::Reads } else { Touch::Changes };
             paths.iter().map(|p| (p.clone(), how)).collect()
         }
         // Every argument word may name a path (`rm forge.lock`); it changes what it names unless the command only
@@ -155,9 +152,9 @@ fn act<'a>(ctx: &Ctx<'_>, call: &'a Call, line: Option<&'a Line>) -> Act<'a> {
         (Tool::Shell { .. }, Some(l), _) => Act::Command(l),
         (Tool::Read { paths }, _, Some(t)) => Act::Files(t, paths.iter().map(String::as_str).collect()),
         (Tool::Edit { path, .. }, _, Some(t)) => Act::Files(t, path.iter().map(String::as_str).collect()),
-        (Tool::Server { server, tool, paths }, _, _) => match ctx.ports.plan().map(|p| p.server_tool(server, tool)) {
-            Ok(ServerTool::Read) => Act::Files(FileTool::Read, paths.iter().map(String::as_str).collect()),
-            Ok(ServerTool::Edit) => Act::Files(FileTool::Edit, paths.iter().map(String::as_str).collect()),
+        (Tool::Server { paths, .. }, _, _) => match ctx.server_tool(call) {
+            ServerTool::Read => Act::Files(FileTool::Read, paths.iter().map(String::as_str).collect()),
+            ServerTool::Edit => Act::Files(FileTool::Edit, paths.iter().map(String::as_str).collect()),
             _ => Act::Other,
         },
         _ => Act::Other,
@@ -184,8 +181,8 @@ fn policies(ctx: &Ctx<'_>, call: &Call, line: Option<&Line>, effects: &mut Vec<E
     }));
     let mut verdicts = decided.verdicts;
     verdicts.extend(test_edit_ask(ctx, call)?);
-    if let Tool::Server { server, tool, .. } = &call.tool
-        && let ServerTool::Refused(says) = plan.server_tool(server, tool)
+    if let Tool::Server { server, .. } = &call.tool
+        && let ServerTool::Refused(says) = ctx.server_tool(call)
         && let Some(s) = plan.servers.iter().find(|s| &s.server == server)
         && let Ok(id) = ToolId::parse(&s.tool)
     {
@@ -297,17 +294,6 @@ pub(super) fn route(ctx: &Ctx<'_>, call: &Call, verdict: &Verdict, effects: &mut
     Response::Pre(Pre::Deny(texts::REVIEW_NEEDED.to_owned()))
 }
 
-/// Whether the call changes the tree in ways only a snapshot sees (09.52): Bash, or a server's edit tool.
-fn snapshotted(ctx: &Ctx<'_>, call: &Call) -> bool {
-    match &call.tool {
-        Tool::Shell { .. } => true,
-        Tool::Server { server, tool, .. } => {
-            matches!(ctx.ports.plan().map(|p| p.server_tool(server, tool)), Ok(ServerTool::Edit))
-        }
-        _ => false,
-    }
-}
-
 /// PreToolUse.
 pub(super) fn pre_tool(ctx: &Ctx<'_>, call: &Call) -> Decision {
     let reviewer = is_reviewer(ctx);
@@ -354,7 +340,7 @@ pub(super) fn pre_tool(ctx: &Ctx<'_>, call: &Call) -> Decision {
         && !denied
         && ctx.scope.level == Level::Project
         && applied_project(ctx).is_some()
-        && snapshotted(ctx, call)
+        && ctx.snapshotted(call)
         && let Some(id) = &call.id
     {
         match ctx.ports.bash_tree(id, Fresh::Before) {
