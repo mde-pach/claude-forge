@@ -17,7 +17,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use rayon::prelude::*;
 
 use crate::catalog::Catalog;
-use crate::ids::{CodeName, DataName, PackId, ToolId};
+use crate::ids::{CodeName, DataName, PackId, RoleName, ToolId};
 use crate::issues::{FileRef, Issues, Origin, ptr};
 use crate::model::code::{CodeEntry, CodeKind, CodeRef, Inventory, kind};
 use crate::model::condition::{Condition, Plan, Run, Site};
@@ -33,12 +33,14 @@ use layout::{ItemKind, Layout, PackDir};
 /// An item file found in the layout, before it is read.
 #[derive(Debug, Clone)]
 pub(crate) struct Found {
-    /// The id as a path (`python/no-raw-sql`, `my-rule`).
+    /// The id as a path (`python/no-raw-sql`, `my-rule`), or the stem of a kind with one namespace (`ruff`).
     pub(crate) id: String,
     pub(crate) owner: Owner,
     pub(crate) file: TreeFile,
-    /// The pack file a project-layer file replaced.
-    pub(crate) overrides: Option<FileRef>,
+    /// The file of the same id this one replaced whole (02.24, 02.29, 06.3, 06.8).
+    pub(crate) replaced: Option<TreeFile>,
+    /// A setup's templates, by path in its directory.
+    pub(crate) templates: BTreeMap<String, crate::source::Content>,
 }
 
 impl Found {
@@ -46,7 +48,7 @@ impl Found {
         Provenance {
             file: self.file.file.clone(),
             owner: self.owner.clone(),
-            overrides: self.overrides.clone(),
+            overrides: self.replaced.as_ref().map(|f| f.file.clone()),
             hash: layout::hash(&self.file),
         }
     }
@@ -225,18 +227,17 @@ pub(crate) fn load(inputs: &Inputs, inventory: &dyn Inventory) -> Result<Catalog
     code_entries(&layout, &pack_wire, &mut ctx);
     ctx.composes = composes(&pack_wire);
 
-    // Every other file, found and read.
-    let mut gather_issues = Issues::default();
-    let rules_found = gather(&layout, ItemKind::Rule, &mut gather_issues);
-    let policies_found = gather(&layout, ItemKind::Policy, &mut gather_issues);
-    let capabilities_found = gather(&layout, ItemKind::Capability, &mut gather_issues);
-    let setups_found = gather_setups(&layout, &mut gather_issues);
-    ctx.issues.extend(gather_issues);
-    check_id_collisions(&layout, [&rules_found, &policies_found, &capabilities_found], &setups_found, &mut ctx.issues);
+    // Every other file, found.
+    let mut found = |kind| gather(&layout, kind, &mut ctx.issues);
+    let (rules_found, policies_found) = (found(ItemKind::Rule), found(ItemKind::Policy));
+    let (capabilities_found, setups_found) = (found(ItemKind::Capability), found(ItemKind::Setup));
+    let (roles_found, tools_found, commands_found) =
+        (found(ItemKind::Role), found(ItemKind::Tool), found(ItemKind::Command));
+    check_id_collisions(&layout, [&rules_found, &policies_found, &capabilities_found, &setups_found], &mut ctx.issues);
 
     // Names.
-    let roles = support::gather_roles(&layout, &mut ctx);
-    ctx.names.roles = roles.iter().map(|(n, _)| n.clone()).collect();
+    ctx.names.roles = roles_found.iter().filter_map(|f| RoleName::parse(&f.id).ok()).collect();
+    ctx.names.tools = tools_found.iter().filter_map(|f| ToolId::parse(&f.id).ok()).collect();
     for f in rules_found.iter().chain(&policies_found) {
         if let Ok(id) = crate::ids::RuleId::parse(&f.id) {
             ctx.names.rules.insert(id);
@@ -250,8 +251,6 @@ pub(crate) fn load(inputs: &Inputs, inventory: &dyn Inventory) -> Result<Catalog
     }
     let eco_wire = eco::read(&layout, &mut ctx);
     eco::names(&eco_wire, &mut ctx);
-    let tools_found = support::gather_tools(&layout, &mut ctx);
-    ctx.names.tools = tools_found.keys().cloned().collect();
     let (data, data_files) = read_data(&layout, &mut ctx);
     ctx.names.data.clone_from(&data);
 
@@ -259,9 +258,9 @@ pub(crate) fn load(inputs: &Inputs, inventory: &dyn Inventory) -> Result<Catalog
     let mut packs = compile_packs(&layout, pack_wire, &mut ctx);
     check_code_entries(&mut ctx);
     let ecosystems = eco::compile(eco_wire, &mut ctx);
-    let roles = support::compile_roles(roles, &mut ctx);
+    let roles = support::compile_roles(roles_found, &mut ctx);
     let tools = support::compile_tools(tools_found, &mut ctx);
-    let commands = support::compile_commands(&layout, &mut ctx);
+    let commands = support::compile_commands(commands_found, &mut ctx);
     let grammars = ecosystems.languages.iter().map(|(id, l)| (id.clone(), l.grammar.clone())).collect();
     let catalog_items = items::compile(
         items::Gathered {
@@ -310,9 +309,8 @@ pub(crate) fn load(inputs: &Inputs, inventory: &dyn Inventory) -> Result<Catalog
 }
 
 /// 02.69: no pack id is also a rule, policy, capability or setup id (decision keys stay unambiguous).
-fn check_id_collisions(layout: &Layout, items: [&Vec<Found>; 3], setups: &[FoundSetup], issues: &mut Issues) {
-    let found = items.into_iter().flatten().chain(setups.iter().map(|s| &s.found));
-    for f in found {
+fn check_id_collisions(layout: &Layout, items: [&Vec<Found>; 4], issues: &mut Issues) {
+    for f in items.into_iter().flatten() {
         if layout.packs.keys().any(|p| p.as_str() == f.id) {
             issues.error(&f.file.file, "", format!("{} is both a pack id and an item id (02.69)", f.id));
         }
@@ -457,7 +455,7 @@ fn composes(packs: &BTreeMap<PackId, wire::pack::PackFile>) -> BTreeMap<PackId, 
         let mut set: BTreeSet<PackId> = std::iter::once(id.clone()).chain(id.ancestors()).collect();
         if let Some(when) = &w.when {
             for p in when.packs_named(true) {
-                if let Ok(p) = PackId::parse(&p) {
+                if let Ok(p) = PackId::parse(p) {
                     set.extend(p.ancestors());
                     set.insert(p);
                 }
@@ -711,24 +709,47 @@ fn check_shape(s: &serde_json::Value, pointer: &str, file: &FileRef, issues: &mu
     ok
 }
 
-/// Rules, policies and capabilities: pack files and the project layer (02.3, 02.24–02.28).
+/// Every file of `kind`: its id and owner, and of two files with one id the one that wins ([`ItemKind::gathering`]).
 fn gather(layout: &Layout, kind: ItemKind, issues: &mut Issues) -> Vec<Found> {
+    let rule = kind.gathering();
     let mut by_id: BTreeMap<String, Found> = BTreeMap::new();
-    for (pack, dir) in &layout.packs {
-        for (stem, file) in dir.items.get(&kind).into_iter().flatten() {
-            let id = format!("{pack}/{stem}");
-            by_id.insert(
-                id.clone(),
-                Found { id, owner: Owner::Pack(pack.clone()), file: file.clone(), overrides: None },
-            );
+    for origin in [Origin::Bundled, Origin::Project] {
+        for (pack, dir) in layout.packs.iter().filter(|(_, d)| d.origin == origin) {
+            for (stem, file, templates) in dir.files(kind) {
+                let id = if rule.scoped { format!("{pack}/{stem}") } else { stem.clone() };
+                let found = Found {
+                    id: id.clone(),
+                    owner: Owner::Pack(pack.clone()),
+                    file: file.clone(),
+                    replaced: None,
+                    templates: templates.cloned().unwrap_or_default(),
+                };
+                let winner = match by_id.remove(&id) {
+                    None => found,
+                    Some(prev) if rule.project_pack_replaces && prev.file.file.origin() < origin => {
+                        Found { replaced: Some(prev.file), ..found }
+                    }
+                    Some(prev) => {
+                        issues.error(
+                            &file.file,
+                            "",
+                            format!("the {kind} {id} is already defined in {} (02.4)", prev.file.file),
+                        );
+                        prev
+                    }
+                };
+                by_id.insert(id, winner);
+            }
         }
     }
-    for (id, file) in layout.layer.items.get(&kind).into_iter().flatten() {
-        let Some(owner) = layer_owner(id, layout, &file.file, issues) else {
+    for (id, file, templates) in layout.layer.files(kind) {
+        let owner = if rule.scoped { layer_owner(id, layout, &file.file, issues) } else { Some(Owner::Project) };
+        let Some(owner) = owner else {
             continue;
         };
-        let overrides = by_id.get(id).map(|f| f.file.file.clone());
-        by_id.insert(id.clone(), Found { id: id.clone(), owner, file: file.clone(), overrides });
+        let replaced = by_id.remove(id).map(|f| f.file);
+        let templates = templates.cloned().unwrap_or_default();
+        by_id.insert(id.clone(), Found { id: id.clone(), owner, file: file.clone(), replaced, templates });
     }
     by_id.into_values().collect()
 }
@@ -751,46 +772,6 @@ fn layer_owner(id: &str, layout: &Layout, file: &FileRef, issues: &mut Issues) -
             Some(Owner::Project)
         }
     }
-}
-
-/// A setup found in the layout, with its templates.
-#[derive(Debug, Clone)]
-pub(crate) struct FoundSetup {
-    pub(crate) found: Found,
-    pub(crate) templates: BTreeMap<String, crate::source::Content>,
-}
-
-fn gather_setups(layout: &Layout, issues: &mut Issues) -> Vec<FoundSetup> {
-    let mut by_id: BTreeMap<String, FoundSetup> = BTreeMap::new();
-    let add = |id: String,
-               owner: Owner,
-               dir: &layout::SetupDir,
-               by_id: &mut BTreeMap<String, FoundSetup>,
-               issues: &mut Issues| {
-        if !dir.file.file.shown().ends_with("/setup.yaml") {
-            issues.error(&dir.file.file, "", "this setup directory holds no setup.yaml (02.36)");
-            return;
-        }
-        let overrides = by_id.get(&id).map(|f| f.found.file.file.clone());
-        by_id.insert(
-            id.clone(),
-            FoundSetup {
-                found: Found { id, owner, file: dir.file.clone(), overrides },
-                templates: dir.templates.clone(),
-            },
-        );
-    };
-    for (pack, dir) in &layout.packs {
-        for (name, s) in &dir.setups {
-            add(format!("{pack}/{name}"), Owner::Pack(pack.clone()), s, &mut by_id, issues);
-        }
-    }
-    for (id, s) in &layout.layer.setups {
-        if let Some(owner) = layer_owner(id, layout, &s.file.file, issues) {
-            add(id.clone(), owner, s, &mut by_id, issues);
-        }
-    }
-    by_id.into_values().collect()
 }
 
 type DataFiles = BTreeMap<DataName, Vec<(FileRef, serde_json::Value)>>;

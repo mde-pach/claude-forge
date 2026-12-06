@@ -9,7 +9,7 @@ use serde_json::{Map, Value};
 
 use crate::ids::{ActionId, CapabilityId, EcosystemId, LanguageId, OpName, PackId, RuleId, SetupId, ToolId};
 use crate::issues::{FileRef, ptr};
-use crate::load::{Ctx, Found, FoundSetup, globs};
+use crate::load::{Ctx, Found, globs};
 use crate::model::code::kind;
 use crate::model::condition::{AtomKind, Site};
 use crate::model::items::{
@@ -29,7 +29,7 @@ pub(crate) struct Gathered {
     pub(crate) rules: Vec<Found>,
     pub(crate) policies: Vec<Found>,
     pub(crate) capabilities: Vec<Found>,
-    pub(crate) setups: Vec<FoundSetup>,
+    pub(crate) setups: Vec<Found>,
 }
 
 /// The compiled items.
@@ -136,19 +136,19 @@ pub(crate) fn compile(
         }
     }
     for f in found.setups {
-        let file = f.found.file.file.clone();
+        let file = f.file.file.clone();
         let Some((w, raw)) =
-            ctx.reader.read_raw::<ws::SetupFile>(Kind::Setup, &file, f.found.file.content.as_bytes(), &mut ctx.issues)
+            ctx.reader.read_raw::<ws::SetupFile>(Kind::Setup, &file, f.file.content.as_bytes(), &mut ctx.issues)
         else {
             continue;
         };
-        let Ok(id) = SetupId::parse(&f.found.id) else {
+        let Ok(id) = SetupId::parse(&f.id) else {
             continue;
         };
         replaces.push((
             file.clone(),
-            f.found.owner.clone(),
-            f.found.id.clone(),
+            f.owner.clone(),
+            f.id.clone(),
             ItemClass::Setup,
             w.replaces.clone().unwrap_or_default(),
         ));
@@ -977,14 +977,9 @@ fn capability(
     })
 }
 
-fn setup(
-    id: SetupId,
-    (f, w, raw): (&FoundSetup, ws::SetupFile, &Value),
-    env: &Env<'_>,
-    ctx: &mut Ctx<'_>,
-) -> Option<Setup> {
-    let file = &f.found.file.file.clone();
-    let owner = &f.found.owner;
+fn setup(id: SetupId, (f, w, raw): (&Found, ws::SetupFile, &Value), env: &Env<'_>, ctx: &mut Ctx<'_>) -> Option<Setup> {
+    let file = &f.file.file.clone();
+    let owner = &f.owner;
     let here = Here { owner, file, env };
     let when = ctx.plan(w.when.as_ref(), file, "/when".into(), Site::Setup);
     let mut actions = Vec::new();
@@ -1066,7 +1061,7 @@ fn setup(
     }
     Some(Setup {
         id,
-        provenance: f.found.provenance(),
+        provenance: f.provenance(),
         title: w.title,
         order: w.order.unwrap_or(0),
         when,

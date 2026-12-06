@@ -138,10 +138,6 @@ impl Issues {
         self.push(file.shown(), pointer, IssueLevel::Warning, message);
     }
 
-    pub(crate) fn extend(&mut self, other: Issues) {
-        self.list.extend(other.list);
-    }
-
     /// Sorts by file, then pointer, and drops exact repeats.
     pub(crate) fn settle(&mut self) {
         self.list.sort();

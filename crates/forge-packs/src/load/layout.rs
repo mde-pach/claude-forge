@@ -10,8 +10,9 @@ use crate::source::{Content, FileTree, Inputs, TreeFile};
 /// The reserved directories of a pack (02.34).
 const RESERVED: &[&str] = &["rules", "policies", "capabilities", "roles", "tools", "commands", "setups", "data"];
 
-/// The item kinds that are one flat file each in a pack.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+/// The item kinds of a pack: one file each, a setup a directory (`setups/<name>/setup.yaml` and its templates).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, strum::Display)]
+#[strum(serialize_all = "lowercase")]
 pub(crate) enum ItemKind {
     Rule,
     Policy,
@@ -20,6 +21,42 @@ pub(crate) enum ItemKind {
     Tool,
     Command,
     Data,
+    Setup,
+}
+
+/// Who wins when two files define one id of a kind (02.3, 02.4, 02.24–02.32, 06.3, 06.8). Data files are not
+/// items: they merge by key.
+pub(crate) struct Gathering {
+    /// Ids are `<pack>/<stem>`, each pack its own namespace; else the stem, one namespace across packs.
+    pub(crate) scoped: bool,
+    /// A project pack's file replaces a bundled one of its id (06.3, 06.8); else it is refused (02.4).
+    pub(crate) project_pack_replaces: bool,
+}
+
+impl ItemKind {
+    pub(crate) fn gathering(self) -> Gathering {
+        let (scoped, project_pack_replaces) = match self {
+            ItemKind::Rule | ItemKind::Policy | ItemKind::Capability | ItemKind::Setup => (true, false),
+            ItemKind::Role | ItemKind::Data => (false, false),
+            ItemKind::Command | ItemKind::Tool => (false, true),
+        };
+        Gathering { scoped, project_pack_replaces }
+    }
+}
+
+/// One item's file, with a setup's templates.
+pub(crate) type ItemFiles<'a> = Vec<(&'a String, &'a TreeFile, Option<&'a BTreeMap<String, Content>>)>;
+
+/// The files of `kind` among `items` (by stem or id path) and `setups`.
+fn files_of<'a>(
+    kind: ItemKind,
+    items: &'a BTreeMap<ItemKind, BTreeMap<String, TreeFile>>,
+    setups: &'a BTreeMap<String, SetupDir>,
+) -> ItemFiles<'a> {
+    match kind {
+        ItemKind::Setup => setups.iter().map(|(name, s)| (name, &s.file, Some(&s.templates))).collect(),
+        _ => items.get(&kind).into_iter().flatten().map(|(stem, f)| (stem, f, None)).collect(),
+    }
 }
 
 impl ItemKind {
@@ -60,6 +97,11 @@ impl PackDir {
     fn new(origin: Origin, pack: TreeFile) -> PackDir {
         PackDir { origin, pack, ecosystem: None, items: BTreeMap::new(), setups: BTreeMap::new() }
     }
+
+    /// Its files of `kind`, by stem.
+    pub(crate) fn files(&self, kind: ItemKind) -> ItemFiles<'_> {
+        files_of(kind, &self.items, &self.setups)
+    }
 }
 
 /// The project layer: `.forge/<kind>/…` outside `packs/`.
@@ -69,6 +111,13 @@ pub(crate) struct Layer {
     pub(crate) items: BTreeMap<ItemKind, BTreeMap<String, TreeFile>>,
     /// By id path.
     pub(crate) setups: BTreeMap<String, SetupDir>,
+}
+
+impl Layer {
+    /// Its files of `kind`, by id path.
+    pub(crate) fn files(&self, kind: ItemKind) -> ItemFiles<'_> {
+        files_of(kind, &self.items, &self.setups)
+    }
 }
 
 /// Every pack directory and the project layer.
@@ -84,11 +133,29 @@ impl Layout {
         let bundled: BTreeMap<String, TreeFile> =
             inputs.bundled.files().map(|(k, v)| (k.to_owned(), v.clone())).collect();
         read_packs(&bundled, Origin::Bundled, &BTreeSet::new(), &mut layout, issues);
+        tools_in_their_packs(&mut layout, issues);
         let bundled_ids: BTreeSet<PackId> = layout.packs.keys().cloned().collect();
         let (project_packs, layer) = split_project(&inputs.project);
         read_packs(&project_packs, Origin::Project, &bundled_ids, &mut layout, issues);
         read_layer(layer, &mut layout.layer, issues);
         layout
+    }
+}
+
+/// 02.32: a bundled tool named after a bundled pack is defined in that pack.
+fn tools_in_their_packs(layout: &mut Layout, issues: &mut Issues) {
+    let homes: BTreeMap<String, PackId> = layout.packs.keys().map(|id| (id.last().to_owned(), id.clone())).collect();
+    for (pack, dir) in &mut layout.packs {
+        let Some(tools) = dir.items.get_mut(&ItemKind::Tool) else {
+            continue;
+        };
+        tools.retain(|stem, file| match homes.get(stem).filter(|home| *home != pack) {
+            Some(home) => {
+                issues.error(&file.file, "", format!("the tool {stem} belongs in {home}/tools/ (02.32)"));
+                false
+            }
+            None => true,
+        });
     }
 }
 
@@ -320,38 +387,25 @@ fn place_setups(
     setups: &mut BTreeMap<String, SetupDir>,
     issues: &mut Issues,
 ) {
-    let dirs: BTreeSet<String> = files
-        .iter()
-        .filter(|(segs, _)| {
-            segs.last().is_some_and(|s| s == "setup.yaml") && (segs.len() == 2 || nested && segs.len() > 2)
-        })
-        .map(|(segs, _)| segs[..segs.len() - 1].join("/"))
-        .collect();
+    let mut templates: Vec<(String, Vec<String>, TreeFile)> = Vec::new();
     for (segs, file) in files {
-        let path = segs.join("/");
-        if let Some(dir) = path.strip_suffix("/setup.yaml").filter(|d| dirs.contains(*d)) {
-            if !dir.split('/').all(segment_ok) {
-                issues.error(&file.file, "", format!("the setup name {dir:?} must match [a-z][a-z0-9-]* (02.6)"));
-                continue;
-            }
-            match setups.get_mut(dir) {
-                Some(entry) => entry.file = file,
-                None => {
-                    setups.insert(dir.to_owned(), SetupDir { file, templates: BTreeMap::new() });
-                }
-            }
+        let is_setup = segs.last().is_some_and(|s| s == "setup.yaml") && (segs.len() == 2 || nested && segs.len() > 2);
+        if !is_setup {
+            templates.push((segs.join("/"), segs, file));
             continue;
         }
-        let owner = (1..segs.len()).rev().map(|n| segs[..n].join("/")).find(|d| dirs.contains(d));
-        match owner {
-            Some(dir) => {
-                let rel = path[dir.len() + 1..].to_owned();
-                let content = file.content.clone();
-                setups
-                    .entry(dir)
-                    .or_insert_with(|| SetupDir { file, templates: BTreeMap::new() })
-                    .templates
-                    .insert(rel, content);
+        let dir = segs[..segs.len() - 1].join("/");
+        if !dir.split('/').all(segment_ok) {
+            issues.error(&file.file, "", format!("the setup name {dir:?} must match [a-z][a-z0-9-]* (02.6)"));
+            continue;
+        }
+        setups.insert(dir, SetupDir { file, templates: BTreeMap::new() });
+    }
+    for (path, segs, file) in templates {
+        let dir = (1..segs.len()).rev().map(|n| segs[..n].join("/")).find(|d| setups.contains_key(d));
+        match dir.and_then(|d| setups.get_mut(&d).map(|s| (d.len(), s))) {
+            Some((len, setup)) => {
+                setup.templates.insert(path[len + 1..].to_owned(), file.content.clone());
             }
             None => issues.error(&file.file, "", "a file under setups/ outside any setup directory (02.36)"),
         }

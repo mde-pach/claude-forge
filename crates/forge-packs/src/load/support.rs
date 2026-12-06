@@ -7,8 +7,8 @@ use serde_json::Value;
 
 use crate::ids::{CommandId, DataName, EcosystemId, FactName, OpName, RoleName, ToolId};
 use crate::issues::{Origin, ptr};
-use crate::load::layout::{ItemKind, Layout};
 use crate::load::{Ctx, Found, find_cycle, globs};
+use crate::model::Section;
 use crate::model::code::kind;
 use crate::model::condition::Site;
 use crate::model::support::{
@@ -16,65 +16,23 @@ use crate::model::support::{
     RoleMarker, SourceSpec, Substitute, SubstituteWhen, Tool, Usage, VersionSpan, Versions, template_placeholders,
 };
 use crate::model::values::Pattern;
-use crate::model::{Owner, Section};
 use crate::wire::{Kind, role as wr, tool as wt};
 
-/// A role found and read.
-pub(crate) struct RoleFound {
-    found: Found,
-    wire: wr::RoleFile,
-    raw: Value,
-}
-
-/// Every role: one pack each (02.4), a project-layer file overriding (02.29).
-pub(crate) fn gather_roles(layout: &Layout, ctx: &mut Ctx<'_>) -> Vec<(RoleName, RoleFound)> {
-    let mut by: BTreeMap<RoleName, Found> = BTreeMap::new();
-    for (pack, dir) in &layout.packs {
-        for (stem, file) in dir.items.get(&ItemKind::Role).into_iter().flatten() {
-            let Ok(name) = RoleName::parse(stem) else {
-                continue;
-            };
-            if let Some(prev) = by.get(&name) {
-                ctx.issues.error(
-                    &file.file,
-                    "",
-                    format!("the role {name} is already defined in {} (02.4)", prev.file.file),
-                );
-                continue;
-            }
-            by.insert(
-                name.clone(),
-                Found { id: stem.clone(), owner: Owner::Pack(pack.clone()), file: file.clone(), overrides: None },
-            );
-        }
-    }
-    for (stem, file) in layout.layer.items.get(&ItemKind::Role).into_iter().flatten() {
-        let Ok(name) = RoleName::parse(stem) else {
-            continue;
-        };
-        let overrides = by.get(&name).map(|f| f.file.file.clone());
-        by.insert(name, Found { id: stem.clone(), owner: Owner::Project, file: file.clone(), overrides });
-    }
-    let mut out = Vec::new();
-    for (name, found) in by {
-        if let Some((wire, raw)) = ctx.reader.read_raw::<wr::RoleFile>(
-            Kind::Role,
-            &found.file.file,
-            found.file.content.as_bytes(),
-            &mut ctx.issues,
-        ) {
-            out.push((name, RoleFound { found, wire, raw }));
-        }
-    }
-    out
-}
-
-pub(crate) fn compile_roles(found: Vec<(RoleName, RoleFound)>, ctx: &mut Ctx<'_>) -> BTreeMap<RoleName, Role> {
+/// Roles: one pack each (02.4), a project-layer file overriding (02.29).
+pub(crate) fn compile_roles(found: Vec<Found>, ctx: &mut Ctx<'_>) -> BTreeMap<RoleName, Role> {
     let mut out = BTreeMap::new();
     let mut edges: BTreeMap<RoleName, Vec<RoleName>> = BTreeMap::new();
-    for (name, r) in found {
-        let file = r.found.file.file.clone();
-        let files = match globs::role_files(r.wire.files.as_deref().unwrap_or_default()) {
+    for f in found {
+        let file = f.file.file.clone();
+        let Ok(name) = RoleName::parse(&f.id) else {
+            continue;
+        };
+        let Some((w, raw)) =
+            ctx.reader.read_raw::<wr::RoleFile>(Kind::Role, &file, f.file.content.as_bytes(), &mut ctx.issues)
+        else {
+            continue;
+        };
+        let files = match globs::role_files(w.files.as_deref().unwrap_or_default()) {
             Ok(g) => g,
             Err(e) => {
                 ctx.issues.error(&file, "/files", e);
@@ -82,10 +40,9 @@ pub(crate) fn compile_roles(found: Vec<(RoleName, RoleFound)>, ctx: &mut Ctx<'_>
             }
         };
         let mut part_of = Vec::new();
-        for (i, p) in r.wire.part_of.iter().flatten().enumerate() {
+        for (i, p) in w.part_of.iter().flatten().enumerate() {
             part_of.extend(ctx.resolve::<RoleName>(p, &file, ptr("/part_of", i)));
         }
-        let w = &r.wire;
         let markers: BTreeSet<RoleMarker> = [
             (w.vendored.is_some(), RoleMarker::Vendored),
             (w.non_source.is_some(), RoleMarker::NonSource),
@@ -100,8 +57,7 @@ pub(crate) fn compile_roles(found: Vec<(RoleName, RoleFound)>, ctx: &mut Ctx<'_>
         .into_iter()
         .filter_map(|(on, m)| on.then_some(m))
         .collect();
-        let config = r
-            .raw
+        let config = raw
             .get("config")
             .and_then(Value::as_array)
             .map(|a| a.iter().cloned().map(Section::new).collect())
@@ -109,15 +65,7 @@ pub(crate) fn compile_roles(found: Vec<(RoleName, RoleFound)>, ctx: &mut Ctx<'_>
         edges.insert(name.clone(), part_of.clone());
         out.insert(
             name.clone(),
-            Role {
-                name,
-                provenance: r.found.provenance(),
-                description: r.wire.description,
-                files,
-                config,
-                part_of,
-                markers,
-            },
+            Role { name, provenance: f.provenance(), description: w.description, files, config, part_of, markers },
         );
     }
     // 03.45: no cycle through part_of.
@@ -137,57 +85,6 @@ pub(crate) fn compile_roles(found: Vec<(RoleName, RoleFound)>, ctx: &mut Ctx<'_>
     out
 }
 
-/// A tool's file found, with its layer and, for a project override, the bundled file it replaces.
-pub(crate) struct ToolFound {
-    found: Found,
-    origin: Origin,
-    replaced: Option<Found>,
-}
-
-/// Every tool's file: placement (02.32), bundled uniqueness (06.2), project overrides (06.3, 02.30).
-pub(crate) fn gather_tools(layout: &Layout, ctx: &mut Ctx<'_>) -> BTreeMap<ToolId, ToolFound> {
-    let mut out: BTreeMap<ToolId, ToolFound> = BTreeMap::new();
-    let finals: BTreeMap<&str, &crate::ids::PackId> =
-        layout.packs.iter().filter(|(_, d)| d.origin == Origin::Bundled).map(|(id, _)| (id.last(), id)).collect();
-    for origin in [Origin::Bundled, Origin::Project] {
-        for (pack, dir) in layout.packs.iter().filter(|(_, d)| d.origin == origin) {
-            for (stem, file) in dir.items.get(&ItemKind::Tool).into_iter().flatten() {
-                let Ok(id) = ToolId::parse(stem) else {
-                    continue;
-                };
-                if origin == Origin::Bundled
-                    && let Some(home) = finals.get(stem.as_str())
-                    && *home != pack
-                {
-                    ctx.issues.error(&file.file, "", format!("the tool {id} belongs in {home}/tools/ (02.32)"));
-                    continue;
-                }
-                let found =
-                    Found { id: stem.clone(), owner: Owner::Pack(pack.clone()), file: file.clone(), overrides: None };
-                match out.remove(&id) {
-                    Some(ToolFound { found: prev, origin: Origin::Bundled, .. }) if origin == Origin::Project => {
-                        let overrides = Some(prev.file.file.clone());
-                        out.insert(id, ToolFound { found: Found { overrides, ..found }, origin, replaced: Some(prev) });
-                    }
-                    Some(prev) => {
-                        let (rule, prev_file) = match prev.origin {
-                            Origin::Project => ("also defined in", prev.found.file.file.clone()),
-                            Origin::Bundled => ("already defined in", prev.found.file.file.clone()),
-                        };
-                        let spec = if prev.origin == Origin::Project { "02.30" } else { "06.2" };
-                        ctx.issues.error(&file.file, "", format!("the tool {id} is {rule} {prev_file} ({spec})"));
-                        out.insert(id, prev);
-                    }
-                    None => {
-                        out.insert(id, ToolFound { found, origin, replaced: None });
-                    }
-                }
-            }
-        }
-    }
-    out
-}
-
 /// A tool version: semver, or a shorter dotted version (`2.16`) read as its semver (`2.16.0`).
 fn version(s: &str, file: &crate::issues::FileRef, pointer: String, ctx: &mut Ctx<'_>) -> Option<Version> {
     let dotted = s.split('.').all(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()));
@@ -201,21 +98,23 @@ fn version(s: &str, file: &crate::issues::FileRef, pointer: String, ctx: &mut Ct
     }
 }
 
-pub(crate) fn compile_tools(found: BTreeMap<ToolId, ToolFound>, ctx: &mut Ctx<'_>) -> BTreeMap<ToolId, Tool> {
+/// Tools: one pack each (02.4, 06.2), a project pack's replacing a bundled one (06.3, 02.30).
+pub(crate) fn compile_tools(found: Vec<Found>, ctx: &mut Ctx<'_>) -> BTreeMap<ToolId, Tool> {
     let mut out = BTreeMap::new();
     let mut provisioned: BTreeSet<ToolId> = BTreeSet::new();
     let mut read: Vec<(ToolId, Found, Origin, wt::ToolFile, Value, Option<Provision>)> = Vec::new();
-    for (id, ToolFound { found: f, origin, replaced }) in found {
+    for f in found {
+        let Ok(id) = ToolId::parse(&f.id) else {
+            continue;
+        };
+        let origin = f.file.file.origin();
+        let replaced = f.replaced.clone();
         // A bundled file an override replaced still says whether a pin exists (06.5), and its pin is the
         // override's (resolution 104: a project tool file states no provision of its own, 06.4).
         let bundled_pin = replaced.and_then(|b| {
-            let (wire, raw) = ctx.reader.read_raw::<wt::ToolFile>(
-                Kind::Tool,
-                &b.file.file,
-                b.file.content.as_bytes(),
-                &mut ctx.issues,
-            )?;
-            compile_provision(wire.provision.as_ref()?, &raw, &b.file.file, ctx)
+            let (wire, raw) =
+                ctx.reader.read_raw::<wt::ToolFile>(Kind::Tool, &b.file, b.content.as_bytes(), &mut ctx.issues)?;
+            compile_provision(wire.provision.as_ref()?, &raw, &b.file, ctx)
         });
         // 06.4: a project tool file holds no provision or serve section, whatever the section holds.
         if origin == Origin::Project {
@@ -591,47 +490,12 @@ fn reader_patterns<'a>(r: &'a wt::Reader, p: &str) -> Vec<(String, &'a str)> {
 
 /// Command models: one pack each, a project pack's or the project layer's replacing a bundled one (06.8, 02.29);
 /// their facts exist (06.9).
-pub(crate) fn compile_commands(layout: &Layout, ctx: &mut Ctx<'_>) -> BTreeMap<CommandId, CommandModel> {
-    let mut by: BTreeMap<CommandId, (Found, Origin)> = BTreeMap::new();
-    for origin in [Origin::Bundled, Origin::Project] {
-        for (pack, dir) in layout.packs.iter().filter(|(_, d)| d.origin == origin) {
-            for (stem, file) in dir.items.get(&ItemKind::Command).into_iter().flatten() {
-                let Ok(id) = CommandId::parse(stem) else {
-                    continue;
-                };
-                let found =
-                    Found { id: stem.clone(), owner: Owner::Pack(pack.clone()), file: file.clone(), overrides: None };
-                match by.get(&id) {
-                    Some((prev, Origin::Bundled)) if origin == Origin::Project => {
-                        let overrides = Some(prev.file.file.clone());
-                        by.insert(id, (Found { overrides, ..found }, origin));
-                    }
-                    Some((prev, _)) => {
-                        ctx.issues.error(
-                            &file.file,
-                            "",
-                            format!("the command {id} is already defined in {} (02.4)", prev.file.file),
-                        );
-                    }
-                    None => {
-                        by.insert(id, (found, origin));
-                    }
-                }
-            }
-        }
-    }
-    for (stem, file) in layout.layer.items.get(&ItemKind::Command).into_iter().flatten() {
-        let Ok(id) = CommandId::parse(stem) else {
+pub(crate) fn compile_commands(found: Vec<Found>, ctx: &mut Ctx<'_>) -> BTreeMap<CommandId, CommandModel> {
+    let mut out = BTreeMap::new();
+    for f in found {
+        let Ok(id) = CommandId::parse(&f.id) else {
             continue;
         };
-        let overrides = by.get(&id).map(|(f, _)| f.file.file.clone());
-        by.insert(
-            id,
-            (Found { id: stem.clone(), owner: Owner::Project, file: file.clone(), overrides }, Origin::Project),
-        );
-    }
-    let mut out = BTreeMap::new();
-    for (id, (f, _)) in by {
         let file = f.file.file.clone();
         let Some((w, raw)) = ctx.reader.read_raw::<crate::wire::command::CommandFile>(
             Kind::Command,
