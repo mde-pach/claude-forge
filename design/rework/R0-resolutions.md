@@ -482,7 +482,7 @@ consistency pass and for the code. `NN.M` refer to the first draft's numbering.
 238. Tool-file options no consumer read are removed with their spec text (06.130, 06.131, the type service's `check`
      request; `selects_files`: `files_via: tool` needs only a tool operation); a pack that relied on one says it in
      its rule (typeorm's runs the migrations first, oasdiff's has `accept_hint`).
-239. `forge pack test` installs a case's packages for every tool the project's environment can give (a `project`
-     source), not only for tools that have no other source: such a tool runs from the project's environment when
-     there is one, so a case of a rule running `python` gets its packages (django) on a machine whose own Python
-     lacks them.
+239. `forge pack test` installs every declared ecosystem of a case whose rule runs a tool the project's environment
+     can give (a `project` source), not only the ecosystems of tools that have no other source: such a tool is looked
+     for in every environment, so a case of a rule running `python` gets its packages (django) on a machine whose own
+     Python lacks them.

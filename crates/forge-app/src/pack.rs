@@ -796,7 +796,7 @@ impl RuleCases<'_> {
             .map(|d| (d.ecosystem.clone(), TestPackage { name: d.name.clone(), version: d.version.clone() }))
             .collect();
         let typed = self.type_project(rule, &mut packages, &mut head, &files)?;
-        let reads = self.read_ecosystems(rule, typed.as_ref());
+        let reads = self.read_ecosystems(rule, typed.as_ref(), &packages);
         let installed = self.declare_deps(&packages, &reads, &mut head, &mut files)?;
         let language = rule.scope.language.as_ref().map(ToString::to_string).unwrap_or_default();
         let mut key: Vec<String> = packages.iter().map(|(e, p)| format!("{e}:{}@{}", p.name, p.version)).collect();
@@ -806,9 +806,15 @@ impl RuleCases<'_> {
         Ok(Prepared { rule, expect, index, code, head, files, installed, shared })
     }
 
-    /// The ecosystems whose packages a case's tools or type service read (R196): a tool sourced only from the
-    /// project reads its packages' ecosystems, the type service its own. Only these are installed.
-    fn read_ecosystems(&self, rule: &Rule, typed: Option<&EcosystemId>) -> BTreeSet<EcosystemId> {
+    /// The ecosystems whose packages a case's tools or type service read (R196, R239): a tool the project's
+    /// environment can give is looked for in every environment, so it reads every declared ecosystem; the type
+    /// service reads its own. Only these are installed.
+    fn read_ecosystems(
+        &self,
+        rule: &Rule,
+        typed: Option<&EcosystemId>,
+        declared: &[(EcosystemId, TestPackage)],
+    ) -> BTreeSet<EcosystemId> {
         let mut out: BTreeSet<EcosystemId> = typed.into_iter().cloned().collect();
         let mut tools: Vec<&ToolId> = Vec::new();
         let mut named: Vec<ToolId> = Vec::new();
@@ -846,9 +852,8 @@ impl RuleCases<'_> {
             let Some(tool) = self.catalog.tool(id) else {
                 continue;
             };
-            // A tool the project's environment can give is run from it, so that environment is installed.
             if tool.sources.iter().any(|s| matches!(s, forge_packs::model::support::SourceSpec::Project { .. })) {
-                out.extend(tool.packages.keys().cloned());
+                out.extend(declared.iter().map(|(e, _)| e.clone()));
             }
         }
         out

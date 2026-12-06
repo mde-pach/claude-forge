@@ -56,6 +56,10 @@ Steps: 0 CI green · 1 delete what nothing uses · 2 one typed model · 3 one ow
 | L.15 | 6 | One loopback `serve(handler)` in the harness (with 8.14); /bin/kill replaced by a direct signal; nextest groups, per-test timeouts, profile inheritance ([report](review/11-libraries-tests.md)) | open |
 | L.16 | 6 | proptest for the shell-line parser, globs, version order and byte-exact format edits ([report](review/11-libraries-tests.md)) | open |
 | L.17 | 6 | Test temp dirs live under a per-run root (NEXTEST_RUN_ID) that cargo t clears (with B.14) ([report](review/11-libraries-tests.md)) | open |
+| G.1 | 3 | forge-app check.rs JsonFinding repeats forge-core Finding's Serialize with another field order: one serialisation | open |
+| G.2 | 3 | Leftover enum-to-word matches (hooks agents.rs AllowDeny, check forms.rs ChangeKind): strum with L.4 | open |
+| G.3 | 3 | forge-check interrupt.rs runs pgrep to find children: kill the process group only | open |
+| G.4 | 6 | `cargo t` fails in agent worktrees: nextest rejects a `--quiet` it is handed (find who adds it; with L.13) | open |
 | 1.14 | 1 | Layout special cases ([report](review/1-packs.md)) | done (recordings skip went with D.1; one setup placement for packs and the layer; `PackDir::new`; graft flag folded) |
 | 1.17 | 1 | Dead or stale code ([report](review/1-packs.md)) | done |
 | 2.12 | 1 | Dead or vestigial code ([report](review/2-check.md)) | done |
