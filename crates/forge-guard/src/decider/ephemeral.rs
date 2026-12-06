@@ -51,7 +51,7 @@ pub(super) fn decide(inputs: &Inputs<'_>) -> Option<String> {
                     if installed(&places, &d, &name, inputs) {
                         continue;
                     }
-                    let first = places.first().map(|i| i.path.replace("{name}", &name)).unwrap_or_default();
+                    let first = places.first().map(|i| forge_core::template::fill(&i.path, &[("name", &name)])).unwrap_or_default();
                     let place = if d == ctx.root {
                         "in the repository root".to_owned()
                     } else {
@@ -113,7 +113,7 @@ fn installed(places: &[Installed], start: &Path, name: &str, inputs: &Inputs<'_>
     let mut d = start.to_path_buf();
     loop {
         let hit = places.iter().any(|i| {
-            let p = d.join(i.path.replace("{name}", name));
+            let p = d.join(forge_core::template::fill(&i.path, &[("name", name)]));
             if i.executable { ctx.world.is_executable(&p) } else { ctx.world.exists(&p) }
         });
         if hit {
@@ -231,11 +231,11 @@ impl<'a> Launch<'a, '_> {
         };
         let pkg = if let Some(scope) = x.strip_prefix('@') {
             match scope.split_once('/') {
-                None => init.scope.replace("{scope}", scope),
-                Some((s, rest)) => init.scoped.replace("{scope}", s).replace("{name}", rest),
+                None => forge_core::template::fill(&init.scope, &[("scope", scope)]),
+                Some((s, rest)) => forge_core::template::fill(&init.scoped, &[("scope", s), ("name", rest)]),
             }
         } else {
-            init.name.replace("{name}", x)
+            forge_core::template::fill(&init.name, &[("name", x)])
         };
         if exec.always {
             self.out.push(Seen::Remote(format!("{name} fetches {pkg} from a registry and runs it")));

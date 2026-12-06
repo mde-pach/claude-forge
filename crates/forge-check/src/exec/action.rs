@@ -398,7 +398,7 @@ fn reader_files(
         .filter(|f| {
             for c in &r.cannot {
                 if globs(&c.names).iter().any(|g| g.is_match(&name(f))) {
-                    let text = c.says.replace("{file}", &job.unit.relative(f));
+                    let text = forge_core::template::fill(&c.says, &[("file", &job.unit.relative(f))]);
                     notes.push(Note::new(NoteKind::NotEnforced, text).about(NoteSubject::Rule(job.rule.id.clone())));
                     return false;
                 }
@@ -547,7 +547,7 @@ fn run_once(
 
 /// A finding's attribution key: the reader's template over its fields, never its line (06.83).
 fn attribution_key(template: &str, hit: &Hit) -> String {
-    forge_tools::read::render(template, &|n| {
+    forge_core::template::render(template, |n| {
         hit.fields.get(n).cloned().or_else(|| match n {
             "path" | "file" => Some(hit.path.clone().unwrap_or_default()),
             "code" => Some(hit.code.clone().unwrap_or_default()),
@@ -595,7 +595,7 @@ fn write_files(
     use forge_tools::read::WrittenFrom;
     for (name, w) in &r.writes {
         let text = match &w.from {
-            WrittenFrom::Text(t) => per_code(t, codes),
+            WrittenFrom::Text(t) => forge_core::template::per_value(t, "code", codes),
             WrittenFrom::Empty => String::new(),
             WrittenFrom::Data(entry) => match data_entry(exec, entry) {
                 serde_json::Value::String(s) => s,
@@ -632,20 +632,6 @@ fn kept_blocks(text: &str, keep: &[String]) -> String {
     out
 }
 
-/// `text` with each line naming `{code}` written once per code.
-fn per_code(text: &str, codes: &[String]) -> String {
-    let mut out = String::new();
-    for line in text.split_inclusive('\n') {
-        if line.contains("{code}") {
-            for c in codes {
-                out.push_str(&line.replace("{code}", c));
-            }
-        } else {
-            out.push_str(line);
-        }
-    }
-    out
-}
 
 /// The command line as the person runs it: from the unit's directory when it is not the root (08.35).
 pub(crate) fn command_line(unit: &str, line: &str) -> String {
@@ -1099,7 +1085,7 @@ pub(crate) fn fix(exec: &Exec<'_>, job: &Job<'_>, fix: &Fix) -> Done {
             if !changed.is_empty() {
                 let codes = fixed_codes(exec, &fix.apply, &output);
                 let text = fix.applied.as_deref().unwrap_or("Forge applied {codes} to {files}.");
-                let message = text.replace("{files}", &changed.join(", ")).replace("{codes}", &codes);
+                let message = forge_core::template::fill(text, &[("files", &changed.join(", ")), ("codes", &codes)]);
                 candidates.push(Candidate {
                     finding: Finding::new(job.rule.id.clone(), Severity::Advice, message),
                     origin: exec.self_origin(),

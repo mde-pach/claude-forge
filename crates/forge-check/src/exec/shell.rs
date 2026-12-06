@@ -139,30 +139,7 @@ fn lines(job: &Job<'_>, text: &str) -> Vec<Finding> {
 
 /// The script with its placeholders expanded and quoted (04.73).
 pub(crate) fn expand(exec: &Exec<'_>, job: &Job<'_>, text: &str, files: &[String]) -> Result<String, Skip> {
-    let mut out = String::with_capacity(text.len());
-    let mut rest = text;
-    while let Some(start) = rest.find('{') {
-        out.push_str(&rest[..start]);
-        let after = &rest[start + 1..];
-        let end = after.find(['}', '{', ' ', '\n', '\t']).filter(|e| after.as_bytes()[*e] == b'}' && *e > 0);
-        let Some(end) = end else {
-            out.push('{');
-            rest = after;
-            continue;
-        };
-        let name = &after[..end];
-        match value(exec, job, name, files)? {
-            Some(v) => out.push_str(&v),
-            None => {
-                out.push('{');
-                out.push_str(name);
-                out.push('}');
-            }
-        }
-        rest = &after[end + 1..];
-    }
-    out.push_str(rest);
-    Ok(out)
+    forge_core::template::try_render(text, |name| value(exec, job, name, files))
 }
 
 fn quoted_list(items: impl IntoIterator<Item = String>) -> String {

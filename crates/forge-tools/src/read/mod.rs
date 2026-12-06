@@ -190,7 +190,7 @@ impl ReadContext<'_> {
         let tool = self.tool.to_string();
         let file = self.file.unwrap_or_default();
         let dir = self.dir.unwrap_or_default();
-        render(template, &|n| match n {
+        forge_core::template::render(template, |n| match n {
             "tool" => Some(tool.clone()),
             "file" if !fields.contains_key("file") => Some(file.to_owned()),
             "dir" if !fields.contains_key("dir") => Some(dir.to_owned()),
@@ -243,29 +243,6 @@ impl ReadContext<'_> {
             None => q,
         }
     }
-}
-
-/// `{name}` placeholders filled by `value`; a placeholder `value` gives `None` for is kept as written.
-pub fn render(template: &str, value: &dyn Fn(&str) -> Option<String>) -> String {
-    let mut out = String::with_capacity(template.len());
-    let mut rest = template;
-    while let Some(start) = rest.find('{') {
-        out.push_str(&rest[..start]);
-        let after = &rest[start + 1..];
-        let end = after.find(['}', '{', ' ', '\n', '\t']).filter(|e| after.as_bytes()[*e] == b'}' && *e > 0);
-        match end.and_then(|e| value(&after[..e]).map(|v| (e, v))) {
-            Some((e, v)) => {
-                out.push_str(&v);
-                rest = &after[e + 1..];
-            }
-            None => {
-                out.push('{');
-                rest = after;
-            }
-        }
-    }
-    out.push_str(rest);
-    out
 }
 
 fn fields_of(re: &Regex, text: &str) -> Option<BTreeMap<String, String>> {
@@ -379,7 +356,7 @@ pub fn read_items(
             continue;
         };
         fields.extend(got);
-        let sets: Vec<(String, String)> = p.sets.iter().map(|(k, t)| (k.clone(), render(t, &plain(&fields)))).collect();
+        let sets: Vec<(String, String)> = p.sets.iter().map(|(k, t)| (k.clone(), forge_core::template::render(t, plain(&fields)))).collect();
         fields.extend(sets);
         if let Some(path) = fields.get("path").cloned() {
             fields.insert("path".to_owned(), ctx.repo_path(&prefixes, &path));
@@ -425,14 +402,14 @@ fn matched(
     mut fields: BTreeMap<String, String>,
 ) -> Option<(BTreeMap<String, String>, Option<&LinePattern>)> {
     for p in patterns {
-        let on = render(p.on.as_deref().unwrap_or("{message}"), &plain(&fields));
+        let on = forge_core::template::render(p.on.as_deref().unwrap_or("{message}"), plain(&fields));
         let Some(mut got) = fields_of(p.pattern.regex(), &on) else {
             continue;
         };
         let mut both = fields.clone();
         both.extend(got.clone());
         for (k, t) in &p.sets {
-            got.insert(k.clone(), render(t, &plain(&both)));
+            got.insert(k.clone(), forge_core::template::render(t, plain(&both)));
         }
         if p.role() == LineRole::Adds {
             for (k, v) in got {

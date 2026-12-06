@@ -818,22 +818,7 @@ fn among(a: &Assertion<'_>, doc: &Value, l: &Loaded) -> Vec<Failing> {
 /// `says` with its placeholders filled: the variables, `{1}`… (the wildcards' matches) and `{entry.<path>}` (a key
 /// of the entry, its texts joined by spaces); an unknown placeholder stays as written.
 pub(crate) fn render(says: &str, vars: &BTreeMap<String, String>, caps: &[String], entry: Option<&Value>) -> String {
-    let mut out = String::with_capacity(says.len());
-    let mut rest = says;
-    while let Some(open) = rest.find('{') {
-        out.push_str(&rest[..open]);
-        let after = &rest[open + 1..];
-        let Some(close) = after.find(['}', '{']).filter(|i| after.as_bytes()[*i] == b'}') else {
-            out.push('{');
-            rest = after;
-            continue;
-        };
-        let name = &after[..close];
-        out.push_str(&fill(name, vars, caps, entry).unwrap_or_else(|| format!("{{{name}}}")));
-        rest = &after[close + 1..];
-    }
-    out.push_str(rest);
-    out
+    forge_core::template::render(says, |n| fill(n, vars, caps, entry))
 }
 
 fn fill(name: &str, vars: &BTreeMap<String, String>, caps: &[String], entry: Option<&Value>) -> Option<String> {

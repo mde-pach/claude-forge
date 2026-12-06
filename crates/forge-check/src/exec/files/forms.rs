@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use forge_packs::model::files::{FileSet, Forbidden, Group, Pair, Report, Selection};
 use forge_packs::model::values::Pattern;
 
-use super::sets::{Globs, Sel, dir_of, few, fill, join, key_value, name_of};
+use super::sets::{Globs, Sel, dir_of, few, join, key_value, name_of};
 use super::{Said, Tree};
 
 /// Whether a need of a pair holds for a group (`dir`: its directory); the value its key has now.
@@ -20,7 +20,7 @@ fn need(tree: &Tree<'_>, n: &FileSet, dir: Option<&str>) -> Result<(bool, Option
     }
     if let Some(key) = &n.key {
         let first = n.set.files.as_ref().and_then(|f| f.first()).cloned().unwrap_or_default();
-        let file = join("", &fill(&first, &[("dir", dir.unwrap_or_default())]));
+        let file = join("", &forge_core::template::fill(&first, &[("dir", dir.unwrap_or_default())]));
         let now = key_value(tree.now(&file).as_deref(), &file, key);
         let Some(was) = key_value(tree.base(&file).as_deref(), &file, key) else {
             return Ok((true, now));
@@ -136,7 +136,7 @@ pub(super) fn pair(tree: &Tree<'_>, p: &Pair, says: &str) -> Result<Vec<Said>, S
         (Report::Each, false) => {
             for (_, files, _) in &missing {
                 for f in files {
-                    let message = fill(says, &[("file", f), ("if", &cond)]);
+                    let message = forge_core::template::fill(says, &[("file", f), ("if", &cond)]);
                     out.push(Said { at: Some(f.clone()), line: None, message });
                 }
             }
@@ -144,14 +144,14 @@ pub(super) fn pair(tree: &Tree<'_>, p: &Pair, says: &str) -> Result<Vec<Said>, S
         (Report::Each, true) => {
             for (dir, _, value) in &missing {
                 let message =
-                    fill(says, &[("dir", &shown(dir)), ("value", value.as_deref().unwrap_or("unset")), ("if", &cond)]);
+                    forge_core::template::fill(says, &[("dir", &shown(dir)), ("value", value.as_deref().unwrap_or("unset")), ("if", &cond)]);
                 out.push(Said { at: None, line: None, message });
             }
         }
         (Report::Once, _) => {
             let files: Vec<String> = missing.iter().flat_map(|(_, f, _)| f.iter().map(|x| tree.repo(x))).collect();
             let groups: Vec<String> = missing.iter().map(|(d, _, _)| shown(d)).collect();
-            let message = fill(says, &[("files", &few(&files)), ("groups", &groups.join(", ")), ("if", &cond)]);
+            let message = forge_core::template::fill(says, &[("files", &few(&files)), ("groups", &groups.join(", ")), ("if", &cond)]);
             out.push(Said { at: None, line: None, message });
         }
     }
@@ -183,7 +183,7 @@ fn companion(
     let mut out = Vec::new();
     for f in files {
         let cands: Vec<String> =
-            c.first.iter().map(|t| join("", &fill(t, &[("file", &f), ("dir", dir_of(&f))]))).collect();
+            c.first.iter().map(|t| join("", &forge_core::template::fill(t, &[("file", &f), ("dir", dir_of(&f))]))).collect();
         let chosen = cands.iter().position(|x| tree.exists(x));
         // The change touched the pair: the file, its companion, or one that came before it.
         let upto = chosen.map_or(cands.len(), |i| i + 1);
@@ -191,13 +191,13 @@ fn companion(
             continue;
         }
         let message = match chosen {
-            None => fill(says, &[("file", &f)]),
+            None => forge_core::template::fill(says, &[("file", &f)]),
             Some(i) => {
                 let text = tree.now(&cands[i]).unwrap_or_default();
                 if text.lines().any(|l| line.is_match(l)) {
                     continue;
                 }
-                fill(&c.unmatched, &[("file", &f), ("companion", &tree.repo(&cands[i]))])
+                forge_core::template::fill(&c.unmatched, &[("file", &f), ("companion", &tree.repo(&cands[i]))])
             }
         };
         out.push(Said { at: Some(f), line: None, message });
@@ -230,7 +230,7 @@ pub(super) fn immutable(tree: &Tree<'_>, m: &Selection, says: &str) -> Result<Ve
                 "modified"
             }
         };
-        out.push(Said { at: Some(f.clone()), line: None, message: fill(says, &[("file", f), ("what", what)]) });
+        out.push(Said { at: Some(f.clone()), line: None, message: forge_core::template::fill(says, &[("file", f), ("what", what)]) });
     }
     Ok(out)
 }
@@ -357,7 +357,7 @@ pub(super) fn forbidden(tree: &Tree<'_>, t: &Forbidden, says: &str) -> Result<Ve
             continue;
         }
         let refs: Vec<(&str, &str)> = vars.iter().map(|(k, v)| (*k, v.as_str())).collect();
-        let message = fill(says, &refs);
+        let message = forge_core::template::fill(says, &refs);
         let judged = asked_by.remove(&f).unwrap_or(f);
         placed.push((at.clone(), Said { at: Some(at), line: None, message }, judged));
     }

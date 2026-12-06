@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 
 use forge_packs::model::files::{Related, RelatedRule};
 
-use super::sets::{Comments, Globs, dir_of, fill, join, name_of};
+use super::sets::{Comments, Globs, dir_of, join, name_of};
 use super::{Said, Tree};
 
 /// The file name without its last extension.
@@ -33,7 +33,7 @@ fn module_of(tree: &Tree<'_>, path: &str, markers: &[String]) -> String {
 /// A template filled from `path`: `{file}`, `{dir}`, `{name}`, `{stem}`, `{module}`; empty segments collapsed.
 fn template(tree: &Tree<'_>, t: &str, path: &str, markers: &[String]) -> String {
     let module = if t.contains("{module}") { module_of(tree, path, markers) } else { String::new() };
-    let filled = fill(
+    let filled = forge_core::template::fill(
         t,
         &[("file", path), ("dir", dir_of(path)), ("name", name_of(path)), ("stem", stem_of(path)), ("module", &module)],
     );
@@ -118,7 +118,7 @@ pub(super) fn related(tree: &Tree<'_>, t: &Related, says: &str) -> Result<Vec<Sa
                 }
                 let first = tree.repo(first);
                 for (name, line) in names {
-                    let message = fill(
+                    let message = forge_core::template::fill(
                         says,
                         &[("file", &file), ("dir", &dir), ("stem", &stem), ("related", &first), ("name", &name)],
                     );
@@ -132,7 +132,7 @@ pub(super) fn related(tree: &Tree<'_>, t: &Related, says: &str) -> Result<Vec<Sa
                     let missing: Vec<&str> =
                         names.iter().filter(|(n, _)| !has_word(&text, n)).map(|(n, _)| n.as_str()).collect();
                     if !missing.is_empty() {
-                        let message = fill(
+                        let message = forge_core::template::fill(
                             says,
                             &[
                                 ("file", &file),
@@ -171,7 +171,7 @@ pub(crate) fn files_via(
         for t in &rule.related {
             let filled = join(
                 "",
-                &fill(
+                &forge_core::template::fill(
                     t,
                     &[("file", rel.as_str()), ("dir", dir_of(&rel)), ("name", name_of(&rel)), ("stem", stem_of(&rel))],
                 ),

@@ -13,7 +13,7 @@ use crate::model::code::kind;
 use crate::model::condition::Site;
 use crate::model::support::{
     CodePlaces, Codes, CommandModel, OpFiles, Operation, Rename, Role, SourceSpec, Substitute, SubstituteWhen, Tool,
-    Usage, VersionSpan, Versions, template_placeholders,
+    Usage, VersionSpan, Versions,
 };
 use crate::model::tool_provision::{Provision, ProvisionFile};
 use crate::model::tool_reader::{ReportFile, WrittenFrom};
@@ -428,7 +428,7 @@ fn check_templates(w: &wt::ToolFile, file: &crate::issues::FileRef, ctx: &mut Ct
             let Some(words) = words else { continue };
             let decl = w.operations.as_ref().and_then(|o| o.get(name)).unwrap_or(&none);
             let reader = w.read.as_ref().and_then(|rd| rd.get(name));
-            let used: Vec<&str> = words.iter().flat_map(|x| template_placeholders(x)).collect();
+            let used: Vec<&str> = words.iter().flat_map(|x| forge_core::template::placeholders(x)).collect();
             let files = decl.files.unwrap_or_default();
             let declared = |n: &str| match n {
                 "args" => decl.rest == Some(true),

@@ -179,7 +179,7 @@ impl Settings {
         let Some(off) = &layout.plugin_off else {
             return false;
         };
-        let value = off.value.replace("{plugin}", plugin);
+        let value = forge_core::template::fill(&off.value, &[("plugin", plugin)]);
         self.options.iter().enumerate().any(|(i, t)| {
             *t == format!("{}{value}", off.option)
                 || (*t == off.option && self.options.get(i + 1).is_some_and(|n| *n == value))
@@ -308,7 +308,7 @@ fn code(setup: &Setup<'_>) -> Result<SetupResponse, ExtError> {
     if let Some(content) = after {
         let mut settings = want.options.clone();
         settings.extend(want.keys.iter().map(|(k, _)| k.clone()));
-        what.push(value.what.replace("{settings}", &and_list(&settings)).replace("{file}", &file));
+        what.push(forge_core::template::fill(&value.what, &[("settings", &and_list(&settings)), ("file", &file)]));
         edits.push(FileEdit::Write { path: file, content });
     }
     Ok(SetupResponse::Proposed {

@@ -99,7 +99,7 @@ pub fn unavailable(no: NoLaunch, missing: &str, version: Option<&Version>) -> St
     match no {
         NoLaunch::Unavailable(u) => u.to_string(),
         NoLaunch::Missing if missing.is_empty() => "no launch candidate is available".to_owned(),
-        NoLaunch::Missing => missing.replace("{version}", &version.map(ToString::to_string).unwrap_or_default()),
+        NoLaunch::Missing => forge_core::template::fill(missing, &[("version", &version.map(ToString::to_string).unwrap_or_default())]),
     }
 }
 
@@ -115,7 +115,7 @@ pub(crate) fn strings(v: Option<&Value>) -> Vec<String> {
 
 /// `{name}` placeholders of `template` filled from `values`; unknown ones kept.
 pub(crate) fn fill(template: &str, values: &[(String, String)]) -> String {
-    values.iter().fold(template.to_owned(), |t, (k, v)| t.replace(&format!("{{{k}}}"), v))
+    forge_core::template::render(template, |n| values.iter().find(|(k, _)| k == n).map(|(_, v)| v.clone()))
 }
 
 /// [`fill`] through every string of a JSON value.

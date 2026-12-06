@@ -48,31 +48,6 @@ pub fn platform_keys(platform: Platform) -> Vec<String> {
     }
 }
 
-/// `{name}` placeholders of `text` replaced by their values; any other brace is kept.
-pub(crate) fn fill(text: &str, vars: &[(&str, &str)]) -> String {
-    let mut out = String::with_capacity(text.len());
-    let mut rest = text;
-    while let Some(start) = rest.find('{') {
-        out.push_str(&rest[..start]);
-        let after = &rest[start + 1..];
-        match after.find('}').map(|end| (&after[..end], end)) {
-            Some((name, end)) if vars.iter().any(|(n, _)| *n == name) => {
-                let v = vars.iter().find(|(n, _)| *n == name).map(|(_, v)| *v).unwrap_or_default();
-                out.push_str(v);
-                rest = &after[end + 1..];
-            }
-            _ => {
-                out.push('{');
-                rest = after;
-            }
-        }
-    }
-    out.push_str(rest);
-    out
-}
-
-// ---------------------------------------------------------------------------------------------------------------
-// Policy and state
 
 /// Why this invocation may not download (06.96).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -413,7 +388,7 @@ impl<'w> Provisioner<'w> {
                 let d = dir.to_string_lossy();
                 let tools = self.shared(installer);
                 let t = tools.to_string_lossy();
-                Ok(dir.join(fill(&i.bin, &package_vars(pin, p, i, &d, &t))))
+                Ok(dir.join(forge_core::template::fill(&i.bin, &package_vars(pin, p, i, &d, &t))))
             }
         }
     }
@@ -532,7 +507,7 @@ impl<'w> Provisioner<'w> {
         let platform = self.platform.ok_or_else(no_platform)?;
         let asset = platform_keys(platform).iter().find_map(|k| r.assets.get(k)).ok_or_else(no_platform)?;
         let v = [("version", pin.version.as_str())];
-        let url = format!("{}{}", fill(&r.url, &v), fill(&asset.file, &v));
+        let url = format!("{}{}", forge_core::template::fill(&r.url, &v), forge_core::template::fill(&asset.file, &v));
         let names: Vec<&str> = r.files.iter().map(String::as_str).collect();
         let (tool, version) = (pin.tool.clone(), pin.version.clone());
         let stage = release::fetch(self.http, &url, &asset.sha256, &names, dir).map_err(|e| match e {
@@ -564,16 +539,16 @@ impl<'w> Provisioner<'w> {
         let tools = tools_dir.to_string_lossy().into_owned();
         let mut vars = package_vars(pin, p, i, &d, &tools);
         if let Some(m) = &i.manifest {
-            fs::write(dir.join(&m.file), fill(&m.text, &vars))
+            fs::write(dir.join(&m.file), forge_core::template::fill(&m.text, &vars))
                 .map_err(Self::cache_err(pin, format!("cannot write {}", m.file)))?;
         }
         // From the tool's directory, so no project's or person's config of the installer applies (06.89).
         let mut inv = Invocation::new(&installer_exe)
-            .args(i.args.iter().map(|a| fill(a, &vars)))
+            .args(i.args.iter().map(|a| forge_core::template::fill(a, &vars)))
             .cwd(dir)
             .timeout(INSTALL_TIMEOUT);
         for (k, v) in &i.env {
-            inv = inv.env(k, fill(v, &vars));
+            inv = inv.env(k, forge_core::template::fill(v, &vars));
         }
         for k in &i.unset {
             inv = inv.env_remove(k);
@@ -590,7 +565,7 @@ impl<'w> Provisioner<'w> {
             let why = stderr.lines().rev().map(str::trim).find(|l| !l.is_empty()).unwrap_or("no error message");
             return Err(failed(why.to_owned()));
         }
-        let built = dir.join(fill(&i.bin, &vars));
+        let built = dir.join(forge_core::template::fill(&i.bin, &vars));
         let missing = || {
             let _ = fs::remove_dir_all(dir);
             ProvisionError::NoExecutable {
@@ -615,7 +590,7 @@ impl<'w> Provisioner<'w> {
                 let bin = built.to_string_lossy().into_owned();
                 vars.push(("installer", &inst));
                 vars.push(("bin", &bin));
-                let line: Vec<String> = words.iter().map(|w| forge_core::shell::quote(&fill(w, &vars))).collect();
+                let line: Vec<String> = words.iter().map(|w| forge_core::shell::quote(&forge_core::template::fill(w, &vars))).collect();
                 let exe = dir.join("bin").join(&p.binary);
                 let script = format!("#!/bin/sh\nexec {} \"$@\"\n", line.join(" "));
                 fs::create_dir_all(dir.join("bin"))

@@ -36,17 +36,23 @@ fn scalar(v: &Value) -> Option<String> {
     }
 }
 
-/// `{key}` and `{<field>}` of a record in `text`, each value passed through `escape`.
-fn render(text: &str, key: &str, fields: &Value, escape: impl Fn(&str) -> String) -> String {
-    let mut out = text.replace("{key}", &escape(key));
-    if let Value::Object(map) = fields {
-        for (k, v) in map {
-            if let Some(s) = scalar(v) {
-                out = out.replace(&format!("{{{k}}}"), &escape(&s));
-            }
+/// `{key}` and `{<field>}` of a record in `text`, each value passed through `escape`; `{<n>}` by `group`.
+fn render(
+    text: &str,
+    record: Option<&(String, Value)>,
+    escape: impl Fn(&str) -> String,
+    group: impl Fn(usize) -> Option<String>,
+) -> String {
+    forge_core::template::render(text, |n| {
+        if let Ok(i) = n.parse::<usize>() {
+            return group(i);
         }
-    }
-    out
+        let (key, fields) = record?;
+        if n == "key" {
+            return Some(escape(key));
+        }
+        fields.get(n).and_then(scalar).map(|v| escape(&v))
+    })
 }
 
 fn regex_escape(s: &str) -> String {
@@ -103,7 +109,7 @@ fn patterns(exec: &Exec<'_>, g: &Grep) -> Result<Vec<Compiled>, String> {
         };
         if e.rows.is_some() {
             for record in records {
-                let p = render(&e.pattern, &record.0, &record.1, regex_escape);
+                let p = render(&e.pattern, Some(&record), regex_escape, |_| None);
                 out.push(Compiled {
                     regex: compile(&p, g.ignore_case)?,
                     says: e.says.clone().or_else(|| g.says.clone()),
@@ -130,15 +136,7 @@ pub(crate) fn message(c: &Compiled, caps: &Captures<'_, str>, description: &str)
     let Some(says) = &c.says else {
         return description.to_owned();
     };
-    let mut text = match &c.record {
-        Some((k, f)) => render(says, k, f, str::to_owned),
-        None => says.clone(),
-    };
-    for i in (0..caps.len()).rev() {
-        let value = caps.get(i).map_or("", |m| m.as_str());
-        text = text.replace(&format!("{{{i}}}"), value);
-    }
-    text
+    render(says, c.record.as_ref(), str::to_owned, |i| Some(caps.get(i).map_or("", |m| m.as_str()).to_owned()))
 }
 
 pub(crate) fn dropped(c: &Compiled, caps: &Captures<'_, str>) -> bool {

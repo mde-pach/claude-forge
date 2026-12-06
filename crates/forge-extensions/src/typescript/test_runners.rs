@@ -195,13 +195,13 @@ fn code(setup: &Setup<'_>) -> Result<SetupResponse, ExtError> {
         let prefix = r.texts.prefix.get(&file).map_or("", String::as_str);
         let mut parts = Vec::new();
         if e.load == Load::Setup {
-            parts.push(format!("{prefix}{}", r.texts.setup.replace("{setup}", &r.setup.named)));
+            parts.push(format!("{prefix}{}", forge_core::template::fill(&r.texts.setup, &[("setup", &r.setup.named)])));
         }
         if e.order == Order::Shuffle {
             parts.push(format!("{prefix}{}", r.texts.shuffle));
         }
         let template = if before.is_none() { &value.what_created } else { &value.what };
-        what.push(template.replace("{added}", &and_list(&parts)).replace("{file}", &file));
+        what.push(forge_core::template::fill(template, &[("added", &and_list(&parts)), ("file", &file)]));
         edits.push(FileEdit::Write { path: file, content: e.text });
     }
     Ok(SetupResponse::Proposed { what: what.join("; "), edits, packages })

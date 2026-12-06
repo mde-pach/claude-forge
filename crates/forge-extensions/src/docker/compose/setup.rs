@@ -69,10 +69,10 @@ fn code(setup: &Setup<'_>) -> Result<SetupResponse, ExtError> {
     let mut packages = value.packages.clone();
     if let (Some(t), false, Some(first)) = (&value.services.extras, modules.is_empty(), packages.first_mut()) {
         let joined = modules.iter().cloned().collect::<Vec<_>>().join(",");
-        *first = t.replace("{package}", first).replace("{modules}", &joined);
+        *first = forge_core::template::fill(t, &[("package", first), ("modules", &joined)]);
     }
     if let Some(t) = &value.services.package {
-        packages.extend(modules.iter().map(|m| t.replace("{module}", m)));
+        packages.extend(modules.iter().map(|m| forge_core::template::fill(t, &[("module", m)])));
     }
     let names: Vec<String> = services.iter().map(|s| s.name.clone()).collect();
     Ok(SetupResponse::Proposed {

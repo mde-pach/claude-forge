@@ -90,7 +90,7 @@ fn candidates(data: &DockerSocket, ports: &Ports<'_>) -> Vec<(PathBuf, String)> 
             if let Some(ctx) = docker::context(ports)
                 && let Some(p) = docker::unix_socket(&ctx.host)
             {
-                out.push((p, c.runtime.replace("{name}", &ctx.name)));
+                out.push((p, forge_core::template::fill(&c.runtime, &[("name", &ctx.name)])));
             }
             continue;
         }

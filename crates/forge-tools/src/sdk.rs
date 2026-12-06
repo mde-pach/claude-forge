@@ -158,7 +158,7 @@ fn write_files(
 ) -> Result<Option<String>, SdkError> {
     for (name, w) in &r.writes {
         let text = match &w.from {
-            WrittenFrom::Text(t) => per_code(t, &call.codes),
+            WrittenFrom::Text(t) => forge_core::template::per_value(t, "code", &call.codes),
             WrittenFrom::Empty => String::new(),
             WrittenFrom::Data(entry) => match data_entry(req, entry)? {
                 serde_json::Value::String(s) => s,
@@ -178,20 +178,6 @@ fn write_files(
     Ok(None)
 }
 
-/// `text` with each line naming `{code}` written once per code.
-fn per_code(text: &str, codes: &[String]) -> String {
-    let mut out = String::new();
-    for line in text.split_inclusive('\n') {
-        if line.contains("{code}") {
-            for c in codes {
-                out.push_str(&line.replace("{code}", c));
-            }
-        } else {
-            out.push_str(line);
-        }
-    }
-    out
-}
 
 /// The data entry `<data>.<key>` of the request.
 fn data_entry(req: &ActionRequest, entry: &str) -> Result<serde_json::Value, SdkError> {

@@ -13,7 +13,8 @@ use forge_core::output::{Note, NoteKind, NoteSubject};
 use forge_core::version::Version;
 use forge_core::world::proc::Invocation;
 use forge_packs::ids::OpName;
-use forge_packs::model::support::{TemplatePart, Usage, template_parts, template_placeholders};
+use forge_core::template;
+use forge_packs::model::support::Usage;
 
 use crate::output::ToolOutput;
 use crate::read::ArgsFrom;
@@ -232,7 +233,7 @@ impl BoundOp {
                 }
                 "{files}" => out.extend(inputs.files.iter().cloned()),
                 _ => {
-                    if template_placeholders(w).contains(&"args") {
+                    if template::placeholders(w).contains(&"args") {
                         took_rest = true;
                     }
                     out.push(self.fill(w, positional, rest, inputs));
@@ -252,35 +253,16 @@ impl BoundOp {
     }
 
     fn fill(&self, word: &str, positional: &[String], rest: &[String], inputs: &OpInputs) -> String {
-        let mut out = String::with_capacity(word.len());
-        for part in template_parts(word) {
-            let name = match part {
-                TemplatePart::Text(t) => {
-                    out.push_str(t);
-                    continue;
-                }
-                TemplatePart::Placeholder(n) => n,
-            };
-            let value = match name {
-                "args" => Some(rest.join(" ")),
-                "file" => inputs.files.first().cloned(),
-                "files" => Some(inputs.files.join(" ")),
-                "base" => inputs.base.clone(),
-                n => match n.parse::<usize>() {
-                    Ok(k) if k >= 1 => positional.get(k - 1).cloned(),
-                    _ => inputs.reader.get(n).cloned(),
-                },
-            };
-            match value {
-                Some(v) => out.push_str(&v),
-                None => {
-                    out.push('{');
-                    out.push_str(name);
-                    out.push('}');
-                }
-            }
-        }
-        out
+        template::render(word, |name| match name {
+            "args" => Some(rest.join(" ")),
+            "file" => inputs.files.first().cloned(),
+            "files" => Some(inputs.files.join(" ")),
+            "base" => inputs.base.clone(),
+            n => match n.parse::<usize>() {
+                Ok(k) if k >= 1 => positional.get(k - 1).cloned(),
+                _ => inputs.reader.get(n).cloned(),
+            },
+        })
     }
 
     /// The invocation of this call through `runner` (06.43, 06.44).

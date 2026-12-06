@@ -130,7 +130,7 @@ pub fn choose(candidates: &[Candidate], cx: &mut LaunchContext<'_, '_>) -> Resul
                 let (Some(pos), Some(arc), Some(dir)) = (pos, arc, cx.package_dir) else {
                     continue;
                 };
-                let file = crate::provision::fill(native, &[("platform", pos), ("arch", arc)]);
+                let file = forge_core::template::fill(native, &[("platform", pos), ("arch", arc)]);
                 if let Some(p) = first_match(dir, &file) {
                     return Ok(Launchable::File(p));
                 }

@@ -14,7 +14,7 @@ use crate::resolve::Unavailable;
 
 /// The skip of an audit's report a hit matches, if any.
 pub fn skip_for<'a>(report: &'a AuditReport, hit: &Hit) -> Option<&'a AuditSkip> {
-    report.skip_for(|on| crate::read::render(on, &|n| Some(hit.fields.get(n).cloned().unwrap_or_default())))
+    report.skip_for(|on| forge_core::template::render(on, |n| Some(hit.fields.get(n).cloned().unwrap_or_default())))
 }
 
 // ---------------------------------------------------------------------------------------------------------------

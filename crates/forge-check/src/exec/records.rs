@@ -95,7 +95,7 @@ pub(crate) fn scan(
                         continue;
                     }
                     let start = c.at.and_then(|g| caps.get(g)).or_else(|| caps.get(0)).map_or(0, |m| m.start());
-                    found.push((rec.line_at(at + start), message(c, &caps, description).replace("{key}", &key)));
+                    found.push((rec.line_at(at + start), forge_core::template::fill(&message(c, &caps, description), &[("key", &key)])));
                 }
             }
             if let Some(i) = &r.installs {
@@ -150,11 +150,10 @@ fn installs(asks: &Asks<'_>, rec: &Record, at: usize, i: &Installs) -> Vec<(u32,
     let ctx = Context { root: asks.cwd, cwd: asks.cwd, home: None, world: &Detached };
     let says = |kind: &str, command: &str, vars: &[(&str, String)]| {
         i.says.get(kind).map(|t| {
-            let mut s = t.replace("{command}", command);
-            for (k, v) in vars {
-                s = s.replace(&format!("{{{k}}}"), v);
-            }
-            s
+            forge_core::template::render(t, |n| match n {
+                "command" => Some(command.to_owned()),
+                n => vars.iter().find(|(k, _)| *k == n).map(|(_, v)| v.clone()),
+            })
         })
     };
     let mut out = Vec::new();

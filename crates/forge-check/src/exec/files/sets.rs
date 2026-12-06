@@ -26,15 +26,6 @@ pub(super) fn join(dir: &str, name: &str) -> String {
     dir.split('/').chain(name.split('/')).filter(|s| !s.is_empty()).collect::<Vec<_>>().join("/")
 }
 
-/// `text` with each `{name}` of `vars` replaced; other placeholders stay.
-pub(super) fn fill(text: &str, vars: &[(&str, &str)]) -> String {
-    let mut out = text.to_owned();
-    for (k, v) in vars {
-        out = out.replace(&format!("{{{k}}}"), v);
-    }
-    out
-}
-
 /// One entry of a glob list.
 #[derive(Debug)]
 enum Entry {
@@ -208,7 +199,7 @@ impl<'a> Sel<'a> {
         dir: Option<&str>,
     ) -> Result<Sel<'a>, String> {
         let files: Option<Vec<String>> = files.map(|fs| match dir {
-            Some(d) => fs.iter().map(|f| join("", &fill(f, &[("dir", d)]))).collect(),
+            Some(d) => fs.iter().map(|f| join("", &forge_core::template::fill(f, &[("dir", d)]))).collect(),
             None => fs.to_vec(),
         });
         Ok(Sel { globs: files.map(|f| Globs::new(tree, &f)).transpose()?, matching: None, content, compare: None })
@@ -257,34 +248,16 @@ pub(super) fn few(items: &[String]) -> String {
 /// A text with each `{<data>[<fact>].<key>}` filled (04.64): the entry of `data/<data>.yaml` named by the unit's
 /// fact `<fact>`, its `<key>`; else the fact's value.
 pub(super) fn fact_data(tree: &Tree<'_>, text: &str) -> String {
-    let mut out = String::new();
-    let mut rest = text;
-    while let Some(start) = rest.find('{') {
-        out.push_str(&rest[..start]);
-        let after = &rest[start + 1..];
-        let parsed = after.find('}').and_then(|end| {
-            let inner = &after[..end];
-            let (data, tail) = inner.split_once('[')?;
-            let (fact, key) = tail.split_once("].")?;
-            let ok = |s: &str| !s.is_empty() && s.chars().all(|c| c.is_ascii_alphanumeric() || "_-.".contains(c));
-            (ok(data) && ok(fact) && ok(key)).then_some((data, fact, key, end))
-        });
-        match parsed {
-            Some((data, fact, key, end)) => {
-                let value = tree.fact(fact).unwrap_or_default();
-                let entry =
-                    tree.data(data).and_then(|d| d.get(&value)?.get(key)?.as_str().map(str::to_owned)).unwrap_or(value);
-                out.push_str(&entry);
-                rest = &after[end + 1..];
-            }
-            None => {
-                out.push('{');
-                rest = after;
-            }
+    forge_core::template::render(text, |inner| {
+        let (data, tail) = inner.split_once('[')?;
+        let (fact, key) = tail.split_once("].")?;
+        let ok = |s: &str| !s.is_empty() && s.chars().all(|c| c.is_ascii_alphanumeric() || "_-.".contains(c));
+        if !(ok(data) && ok(fact) && ok(key)) {
+            return None;
         }
-    }
-    out.push_str(rest);
-    out
+        let value = tree.fact(fact).unwrap_or_default();
+        Some(tree.data(data).and_then(|d| d.get(&value)?.get(key)?.as_str().map(str::to_owned)).unwrap_or(value))
+    })
 }
 
 /// The value at a key path of a file, as text: the file's format by its extension (`.json` read with comments).

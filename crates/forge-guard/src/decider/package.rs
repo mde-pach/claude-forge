@@ -232,9 +232,9 @@ fn bypass_at(
     if std::ptr::eq(call.model, manager) && matches!(does, Does::Add | Does::Sync | Does::Change) {
         return None;
     }
-    let reason = m.reason.replace("{other}", &call.name);
+    let reason = forge_core::template::fill(&m.reason, &[("other", &call.name)]);
     let detail = |computed: &dyn Fn() -> String| match &m.detail {
-        Some(d) => d.replace("{command}", &call.typed).replace("{other}", &call.name),
+        Some(d) => forge_core::template::fill(d, &[("command", &call.typed), ("other", &call.name)]),
         None => computed(),
     };
     let sync = m.sync.as_deref().or(m.add.as_deref()).unwrap_or_default();
@@ -285,10 +285,10 @@ fn declared_detail(d: &Declared, packages: &[&str]) -> String {
         }
     });
     let names: Vec<String> = packages.iter().map(|p| forge_core::shell::quote(p)).collect();
-    d.detail
-        .replace("{packages}", &quoted(&|p| p.to_owned()))
-        .replace("{pinned}", &pinned)
-        .replace("{names}", &names.join(" "))
+    forge_core::template::fill(
+        &d.detail,
+        &[("packages", &quoted(&|p| p.to_owned())), ("pinned", &pinned), ("names", &names.join(" "))],
+    )
 }
 
 /// `package-manager`: the reason and the detail for packages put into the project's packages around the way the

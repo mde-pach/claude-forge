@@ -398,9 +398,14 @@ fn read_value(files: &RepoFiles, doc: Option<&Doc>, spec: &RoleValue, notes: &mu
                 None => {
                     if let Some(n) = &spec.note {
                         notes.push(
-                            n.replace("{source}", &doc.file)
-                                .replace("{value}", &item)
-                                .replace("{raw}", &raw.as_ref().map(Value::to_string).unwrap_or_default()),
+                            forge_core::template::fill(
+                                n,
+                                &[
+                                    ("source", &doc.file),
+                                    ("value", &item),
+                                    ("raw", &raw.as_ref().map(Value::to_string).unwrap_or_default()),
+                                ],
+                            ),
                         );
                     }
                     if spec.invalid == Invalid::Fail {
@@ -484,15 +489,10 @@ fn repo_path(p: &str, base: &str) -> Option<String> {
 /// The `{name}`s of a template that `known` accepts, in order, each once.
 fn vars_of(template: &str, known: &dyn Fn(&str) -> bool) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
-    let mut rest = template;
-    while let Some(start) = rest.find('{') {
-        let after = &rest[start + 1..];
-        let Some(end) = after.find('}') else { break };
-        let name = &after[..end];
+    for name in forge_core::template::placeholders(template) {
         if known(name) && !out.iter().any(|v| v == name) {
             out.push(name.to_owned());
         }
-        rest = &after[end + 1..];
     }
     out
 }
@@ -504,12 +504,16 @@ fn fill(template: &str, values: &BTreeMap<String, Vec<String>>) -> Vec<String> {
     if vars.is_empty() {
         return vec![template.to_owned()];
     }
-    let mut out = vec![template.to_owned()];
+    let mut combos: Vec<Vec<(&str, &str)>> = vec![Vec::new()];
     for v in &vars {
-        let needle = format!("{{{v}}}");
-        out = out.iter().flat_map(|t| values[v].iter().map(|x| t.replace(&needle, x)).collect::<Vec<_>>()).collect();
+        combos = combos
+            .iter()
+            .flat_map(|c| values[v].iter().map(|x| c.iter().copied().chain([(v.as_str(), x.as_str())]).collect()))
+            .collect();
     }
-    out.into_iter()
+    combos
+        .into_iter()
+        .map(|c| forge_core::template::fill(template, &c))
         .map(|p| {
             let (bang, rest) = match p.strip_prefix('!') {
                 Some(r) => ("!", r),

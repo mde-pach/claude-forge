@@ -67,7 +67,7 @@ struct Ruleset<'a> {
 impl Ruleset<'_> {
     /// `template` with `{name}`, `{provider}` and `{version}` filled in.
     fn fill(&self, template: &str) -> String {
-        template.replace("{name}", &self.name).replace("{provider}", self.provider).replace("{version}", &self.version)
+        forge_core::template::fill(template, &[("name", &self.name), ("provider", self.provider), ("version", &self.version)])
     }
 }
 
@@ -138,7 +138,7 @@ fn lock_texts(call: &Call<'_>, dirs: &BTreeSet<&str>) -> Result<Vec<String>, Ext
 fn used<'d>(call: &Call<'_>, data: &'d TflintData, locks: &[String]) -> Result<Vec<Ruleset<'d>>, ExtError> {
     let mut out = Vec::new();
     for provider in &data.rulesets {
-        let source = data.used.replace("{provider}", provider);
+        let source = forge_core::template::fill(&data.used, &[("provider", provider)]);
         let used = Regex::new(&source).map_err(|e| ExtError::Unusable {
             what: format!("the data tflint's used {source:?}"),
             why: e.to_string(),
