@@ -65,17 +65,17 @@ Steps: 0 CI green · 1 delete what nothing uses · 2 one typed model · 3 one ow
 | 2.12 | 1 | Dead or vestigial code ([report](review/2-check.md)) | done |
 | 3.1 | 1 | Dead tool-file vocabulary: options are typed but never read, so pack behaviour is silently skipped ([report](review/3-tools-capabilities-launcher.md)) | done |
 | 3.15 | 1 | Capabilities: dead and stale pieces ([report](review/3-tools-capabilities-launcher.md)) | done |
-| 3.18 | 1 | examples/resolve.rs: 200 lines that mostly duplicate other code ([report](review/3-tools-capabilities-launcher.md)) | open |
+| 3.18 | 1 | examples/resolve.rs: 200 lines that mostly duplicate other code ([report](review/3-tools-capabilities-launcher.md)) | done (examples deleted, 2da9b65c) |
 | 3.19 | 1 | Dead functions (verified: no caller) ([report](review/3-tools-capabilities-launcher.md)) | done |
 | 5.11 | 1 | Dead or vestigial code (≈ 70 lines saved) ([report](review/5-extensions-ecosystems-sdk-cli.md)) | done |
 | 5.12 | 1 | Docs that contradict the code ([report](review/5-extensions-ecosystems-sdk-cli.md)) | done |
 | 6.4 | 1 | `forge_guard::sandbox()` is dead, and the same logic is reimplemented in forge-apply ([report](review/6-guard-apply-services.md)) | done |
-| 6.12 | 1 | The two examples are copies of commands and tests that exist elsewhere (636 lines) ([report](review/6-guard-apply-services.md)) | open |
+| 6.12 | 1 | The two examples are copies of commands and tests that exist elsewhere (636 lines) ([report](review/6-guard-apply-services.md)) | done (examples deleted, 2da9b65c) |
 | 6.20 | 1 | forge-services: dead code and small duplicates ([report](review/6-guard-apply-services.md)) | done |
 | 7.6 | 1 | Dead code in forge-core (no caller anywhere in `crates/`) ([report](review/7-core-model-build.md)) | done (`glob::Dialect` stays a one-field struct over `Hidden`: folding it touches forge-tools) |
 | 7.7 | 1 | Dead or mode-switching code in forge-model ([report](review/7-core-model-build.md)) | done (`Candidate` gone: `Accepts::holding(&Finding)`; its related-paths question is B.13) |
 | 7.16 | 1 | Workspace, CI and release ([report](review/7-core-model-build.md)) | open (unused deps, `exclude`, profile override and CI build step gone; left: an unused-dependency check in CI and one platform list for release (new mechanisms, step 6 with D.13), two regex engines (step 3)) |
-| 7.17 | 1 | forge-model/examples/plan.rs: 258 lines of copied tooling ([report](review/7-core-model-build.md)) | open |
+| 7.17 | 1 | forge-model/examples/plan.rs: 258 lines of copied tooling ([report](review/7-core-model-build.md)) | done (examples deleted, 2da9b65c) |
 | 8.5 | 1 | Dead harness API (no use anywhere under `tests/`, whole suite checked) ([report](review/8-tests-harness-s02-s05.md)) | done |
 | 8.22 | 1 | Stale "not tested" note ([report](review/8-tests-harness-s02-s05.md)) | done |
 | 1.1 | 2 | Seven gathering routines with five different override policies ([report](review/1-packs.md)) | open |
