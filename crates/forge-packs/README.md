@@ -10,7 +10,7 @@ file against that catalog. Every format is the one in spec chapters 02–07.
 |---|---|
 | `source` | Where bytes come from: `FileTree` (bundled via `build.rs`, a repository's `.forge/`, a `forge pack validate <dir>` directory, or in-memory files) and `Inputs`. No YAML is read here. |
 | `wire` (private) | One serde + schemars type per file kind, `deny_unknown_fields`, exactly the spec's Formats. Both the loader and `schemas()` use these types. |
-| `model` | The domain, produced once: `items` (Pack, Rule, Policy, Capability, Setup), `support` (Role, Tool, CommandModel, Data), `ecosystem` (EcosystemIndex), `condition` (the Condition AST), `code` (CodeKind, `CodeRef<K>`, `Inventory`), `values` (Pattern, Globs, FilePatterns, Places, Template, …), `project` (ProjectConfig, PersonalConfig). |
+| `model` | The domain, produced once: `items` (Pack, Rule, Policy, Capability, Setup), `support` (Role, Tool, CommandModel, Data), `ecosystem` (EcosystemIndex), `condition` (the Condition AST), `code` (CodeKind, `CodeRef<K>`, `Inventory`), `command` (Command: a `commands/<cmd>.yaml`, its own schema), `guard` (CommandMatcher, CallMatcher, Behaviour, patterns compiled), `values` (Pattern, Globs, FilePatterns, Places, Template, …), `project` (ProjectConfig, PersonalConfig). |
 | `load` (private) | The loader: layout → `pack.yaml`s → code entries → every file parsed → names → compile → cross-checks → lints. |
 | `issues` | `Issue` (file shown per 02.52, JSON pointer, level, message) and the collector `Issues`. |
 | `ids` | forge-core's ids re-exported, plus the names packs give: FactName, EcosystemId, LanguageId, DataName, CodeName, OpName, ActionId, SourceName, and `Decidable`. |
@@ -41,6 +41,5 @@ file against that catalog. Every format is the one in spec chapters 02–07.
   the YAML reader reads beside it, and never fails on pack content: a file the reader refuses is embedded alone.
 - No global state: a `Catalog` is a plain value. No environment variables, processes or clock are used, and
   `std::fs` is used only in `FileTree`.
-- Sections the spec lists but only one consumer interprets (reader specs, command models, behaviour, option
-  bags) are kept as schema-validated JSON (`model::Section`). The cross-references inside them are resolved on
+- Sections the spec lists but only one consumer interprets (reader specs, option bags) are kept as schema-validated JSON (`model::Section`). The cross-references inside them are resolved on
   the typed item that carries them.

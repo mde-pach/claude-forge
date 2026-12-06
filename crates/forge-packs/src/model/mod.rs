@@ -5,6 +5,7 @@ pub mod code;
 pub mod command;
 pub mod condition;
 pub mod ecosystem;
+pub mod guard;
 pub mod items;
 pub mod project;
 pub mod support;

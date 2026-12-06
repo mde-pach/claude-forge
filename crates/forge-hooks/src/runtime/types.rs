@@ -17,7 +17,6 @@ use forge_sdk::types::{DiagFile, Diagnostic};
 use forge_services::lock::StartLock;
 use forge_services::policy::{WAITS, Waits};
 use forge_services::server::{Place, ServerName};
-use forge_services::types::Weigh;
 use forge_services::types::client::{TypesClient, TypesError, label};
 use serde_json::Value;
 
@@ -221,7 +220,7 @@ pub(super) fn errors(live: &Live<'_>, files: &[String], base: Option<&TurnBase>)
             };
             diag.push(DiagFile { path: f.clone(), base });
         }
-        match service.client.diagnostics(&lang, &diag, Weigh::Errors) {
+        match service.client.diagnostics(&lang, &diag, false) {
             Ok(found) => answer.lines.extend(found.iter().map(line)),
             Err(TypesError::NotRunning(_) | TypesError::Loading | TypesError::Stopping) => {}
             Err(e) => answer.notes.push(e.note()),

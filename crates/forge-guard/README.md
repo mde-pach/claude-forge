@@ -12,9 +12,9 @@ through the caller's `Surroundings`; the moment comes as a `Moment`; behaviour s
 
 | Module | Holds |
 |---|---|
-| `model` | `CommandModels`: every `commands/<cmd>.yaml`, read once from its validated JSON (from the `Catalog`, or from a build-time index without loading packs, 06.10). Names, aliases, versioned names (`python3.12`). |
+| `model` | `CommandModels`: forge-packs' command models (`model::command::Command`, each `commands/<cmd>.yaml` read once), found by name, alias or versioned name (`python3.12`). |
 | `line` | `Line::parse`: tree-sitter-bash, then a walk that follows lists, pipelines, subshells, substitutions, compound bodies, and from the models: wrappers (`sudo`, `env`, `xargs`, …) and runners (`npx`, `uv run`, `python -m`) as command positions, and the command lines a model `runs` (script options `sh -c` / `env -S`, its input, its arguments `eval`, nested words `find -exec … ;`), `cd`; a plain tokenizer when the tree has a syntax error. `args`: the one reading of a command's options, over its model's vocabulary (wrapper, shell and stdin options are classes of it). `Call` reads one command position through its model. |
-| `matcher` (private) | `CommandMatcher`: the structural matcher of guards and call matchers (04.110). |
+| `matcher` (private) | How a `CommandMatcher` (forge-packs `model::guard`), the structural matcher of guards and call matchers, holds on a line (04.110). |
 | `decider` (private) | The engine deciders `ephemeral-exec`, `package-add`, `package-manager`, `pre-turn-changes`; `installs()` for rules reading install commands (04.40). |
 | `permission` | `PermissionRule`: `Tool(specifier)` read as Claude Code reads it (04.96). A path pattern that does not compile is an error, never a pattern that silently matches nothing. |
 | `behaviour` (private) | Counting per behaviour policy: classify a call without reading state, then step a `BehaviourState`. |
@@ -23,7 +23,7 @@ through the caller's `Surroundings`; the moment comes as a `Moment`; behaviour s
 
 ## Public API
 
-- `CommandModels::from_catalog(&Catalog)` / `from_json(iter of (&CommandId, &Value))`.
+- `CommandModels::from_catalog(&Catalog)` / `new(iter of (CommandId, Command))`.
 - `Guard::new(models, active_policies, Permissions::{Hooked, All})` — `Hooked` for PreToolUse (only `via: hook`
   permissions), `All` for `forge explain` and policy tests.
 - `guard.parse(text, cwd, home) -> Line`; then `guard.decide(&ToolCall { tool, act }, &Context, &dyn BehaviourCounts,

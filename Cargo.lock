@@ -764,7 +764,6 @@ dependencies = [
  "forge-core",
  "forge-packs",
  "proptest",
- "regex",
  "rstest",
  "serde",
  "serde_json",

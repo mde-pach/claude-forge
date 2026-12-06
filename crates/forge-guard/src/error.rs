@@ -27,27 +27,9 @@ pub enum GuardError {
     },
 }
 
-/// What in a policy does not compile.
+/// What in a permission rule does not compile.
 #[derive(Debug, thiserror::Error)]
 pub enum Problem {
-    /// A section does not have its format's shape.
-    #[error("{at}: {source}")]
-    Shape {
-        /// Where, as a JSON pointer into the section.
-        at: String,
-        /// Why.
-        source: serde_json::Error,
-    },
-    /// A regular expression does not compile.
-    #[error("{at}: the regular expression {pattern:?} does not compile: {source}")]
-    Regex {
-        /// Where.
-        at: String,
-        /// The expression.
-        pattern: String,
-        /// Why.
-        source: regex::Error,
-    },
     /// A glob does not compile (it never silently matches nothing).
     #[error("{at}: {source}")]
     Glob {
@@ -55,14 +37,6 @@ pub enum Problem {
         at: String,
         /// Why.
         source: GlobError,
-    },
-    /// A role name in `files` is not a valid role name.
-    #[error("{at}: {message}")]
-    Role {
-        /// Where.
-        at: String,
-        /// Why.
-        message: String,
     },
     /// A permission rule is not `Tool` or `Tool(specifier)`.
     #[error("{at}: {rule:?} is not a permission rule (`Tool` or `Tool(specifier)`)")]

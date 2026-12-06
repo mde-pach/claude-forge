@@ -276,6 +276,7 @@ pub struct Initializer {
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 #[schemars(transform = file_fields)]
+#[expect(clippy::struct_excessive_bools, reason = "one field per marker of the file (06 Formats)")]
 pub struct Exec {
     /// Always fetches what it runs.
     #[serde(default, deserialize_with = "marker")]
@@ -448,6 +449,7 @@ pub struct Stdin {
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(try_from = "CommandFile")]
 #[schemars(with = "CommandFile")]
+#[expect(clippy::struct_excessive_bools, reason = "one field per marker of the file (06 Formats)")]
 pub struct Command {
     /// The other names it answers to.
     pub aliases: Vec<String>,

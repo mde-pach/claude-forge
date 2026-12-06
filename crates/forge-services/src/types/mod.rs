@@ -21,7 +21,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::server::Fingerprint;
 
-pub use diag::{Weigh, added};
+pub use diag::added;
 
 /// A request (06 Formats).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

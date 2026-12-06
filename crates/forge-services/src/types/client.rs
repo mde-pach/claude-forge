@@ -7,7 +7,7 @@ use forge_core::output::{Note, NoteKind};
 use forge_sdk::types::{DiagFile, Diagnostic, Match, Verdict};
 use serde_json::Value;
 
-use super::{Failure, Request, Response, Status, Weigh};
+use super::{Failure, Request, Response, Status};
 use crate::error::CallError;
 use crate::policy::Waits;
 use crate::socket;
@@ -146,12 +146,8 @@ impl TypesClient {
     }
 
     /// The diagnostics a change added to `files`.
-    pub fn diagnostics(&self, lang: &str, files: &[DiagFile], weigh: Weigh) -> Result<Vec<Diagnostic>, TypesError> {
-        let req = Request::Diagnostics {
-            lang: lang.to_owned(),
-            files: files.to_vec(),
-            warnings: weigh == Weigh::ErrorsAndWarnings,
-        };
+    pub fn diagnostics(&self, lang: &str, files: &[DiagFile], warnings: bool) -> Result<Vec<Diagnostic>, TypesError> {
+        let req = Request::Diagnostics { lang: lang.to_owned(), files: files.to_vec(), warnings };
         Ok(self.loading_aware(lang, &req)?.diagnostics.unwrap_or_default())
     }
 

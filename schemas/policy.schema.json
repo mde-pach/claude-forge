@@ -784,7 +784,7 @@
           ]
         }
       },
-      "description": "A simple command, by its structure; every field given must hold at one command position."
+      "description": "A simple command, by its structure (spec 04.110): every field given must hold at one command position; names and\nvalues are matched whole with `*` wildcards; an empty matcher holds for any simple command."
     },
     "Decider": {
       "type": "string",
@@ -900,7 +900,8 @@
       },
       "required": [
         "decision"
-      ]
+      ],
+      "description": "A behaviour policy (spec 04.118–04.124): counts of the session's calls per agent, a decision when a count is\nreached, then a quiet period. A behaviour without `count` is read as one kind counting its `decides` calls with\nlimit 1."
     },
     "CountKind": {
       "type": "object",
@@ -908,6 +909,7 @@
       "properties": {
         "kind": {
           "type": "string",
+          "description": "Its name, the key of its count.",
           "pattern": "^[a-z][a-z0-9-]*$"
         },
         "limit": {
@@ -916,20 +918,23 @@
             "null"
           ],
           "format": "uint32",
-          "minimum": 1
+          "minimum": 1,
+          "description": "The count that decides."
         },
         "calls": {
           "type": "array",
           "items": {
             "$ref": "#/$defs/CallMatcher"
           },
+          "description": "The calls it counts.",
           "minItems": 1
         }
       },
       "required": [
         "kind",
         "calls"
-      ]
+      ],
+      "description": "One counted kind."
     },
     "CallMatcher": {
       "type": "object",
@@ -961,7 +966,7 @@
           }
         }
       },
-      "description": "`{tool}` or `{command}`, with optional `files`."
+      "description": "A call matcher: `{tool}` or `{command}`, with optional `files` (spec 04 Formats)."
     },
     "Quiet": {
       "anyOf": [

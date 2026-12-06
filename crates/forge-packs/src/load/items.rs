@@ -13,8 +13,8 @@ use crate::load::{Ctx, Found, globs};
 use crate::model::code::kind;
 use crate::model::condition::{AtomKind, Site};
 use crate::model::items::{
-    Action, AstGrep, Behaviour, Capability, DeciderRef, Decision, Enforcement, EngineFunction, FilesCheck, FilesForm,
-    FilesVia, Fix, Grep, Guard, Hint, KeyAssert, KeyCheck, Keys, Level, Need, OsNote, Pack, Permission, Phase, Policy,
+    Action, AstGrep, Capability, DeciderRef, Decision, Enforcement, EngineFunction, FilesCheck, FilesForm, FilesVia,
+    Fix, Grep, Guard, Hint, KeyAssert, KeyCheck, Keys, Level, Need, OsNote, Pack, Permission, Phase, Policy,
     PolicyBody, PolicyCase, PolicyTests, Rule, RuleCase, RuleTests, RunCheck, SandboxEntry, SandboxValue, Scope,
     ScopeFiles, Scratch, Setup, SetupAction, SetupStep, TestDep, ToolCheck, TypeTest, Via,
 };
@@ -776,14 +776,14 @@ fn policy(id: RuleId, f: &Found, w: wp::PolicyFile, raw: &Value, ctx: &mut Ctx<'
     let controls = w.permissions.is_some() || w.guards.is_some() || w.sandbox.is_some();
     let body = match (&w.behaviour, controls) {
         (Some(b), false) => {
-            if b.count.is_none() && b.decides.is_none() {
+            if b.kinds.is_empty() {
                 ctx.issues.error(
                     file,
                     "/behaviour",
                     "a behaviour counts calls (count) or decides calls (decides) (resolution 94)",
                 );
             }
-            PolicyBody::Behaviour(Behaviour { decision: b.decision, spec: Section::at(raw, "/behaviour") })
+            PolicyBody::Behaviour(b.clone())
         }
         (None, true) => {
             let mut permissions = Vec::new();
@@ -817,20 +817,7 @@ fn policy(id: RuleId, f: &Found, w: wp::PolicyFile, raw: &Value, ctx: &mut Ctx<'
             let mut guards = Vec::new();
             for (i, g) in w.guards.iter().flatten().enumerate() {
                 let p = ptr("/guards", i);
-                let commands = g.command.as_ref().map(|c| {
-                    for (j, m) in c.clone().into_vec().iter().enumerate() {
-                        if let Some(r) = &m.arg_regex
-                            && let Err(e) = Pattern::new(r)
-                        {
-                            ctx.issues.error(file, format!("{p}/command/{j}/arg_regex"), e);
-                        }
-                    }
-                    match raw.pointer(&ptr(&p, "command")) {
-                        Some(Value::Array(a)) => a.iter().cloned().map(Section::new).collect(),
-                        Some(v) => vec![Section::new(v.clone())],
-                        None => Vec::new(),
-                    }
-                });
+                let commands = g.command.clone().map(crate::wire::OneOrMany::into_vec);
                 if let Some(d) = g.decider {
                     if g.decision != d.decision() {
                         ctx.issues.error(

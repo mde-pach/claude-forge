@@ -5,8 +5,9 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::Value;
 
+use super::OneOrMany;
 use super::condition::Condition;
-use super::{OneOrMany, True};
+use crate::model::guard::{Behaviour, CommandMatcher};
 use crate::model::items::{Decider, Decision, Os, Via};
 
 /// A policy: permissions, command guards, sandbox entries, or a behaviour. Its id is `<pack id>/<file stem>`.
@@ -50,28 +51,6 @@ pub(crate) struct Guard {
     pub(crate) reason: Option<String>,
 }
 
-/// A simple command, by its structure; every field given must hold at one command position.
-#[derive(Debug, Clone, Default, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct CommandMatcher {
-    pub(crate) name: Option<OneOrMany<String>>,
-    pub(crate) sub: Option<Vec<String>>,
-    pub(crate) args_any: Option<Vec<String>>,
-    pub(crate) last_arg: Option<String>,
-    pub(crate) flags_any: Option<Vec<String>>,
-    pub(crate) flags_all: Option<Vec<String>>,
-    pub(crate) flags_none: Option<Vec<String>>,
-    pub(crate) value_flags: Option<Vec<String>>,
-    pub(crate) arg_regex: Option<String>,
-    pub(crate) stdin: Option<True>,
-    pub(crate) option_values: Option<IndexMap<String, String>>,
-    pub(crate) env_any: Option<Vec<String>>,
-    pub(crate) wrapped_by: Option<Vec<String>>,
-    pub(crate) pipe_to: Option<Vec<String>>,
-    pub(crate) pipe_runs_stdin: Option<True>,
-    pub(crate) redirect_to: Option<String>,
-}
-
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct SandboxEntry {
@@ -88,56 +67,6 @@ pub(crate) struct OsNote {
     pub(crate) os: Os,
     #[schemars(regex(pattern = r"^[^\n\t]+$"))]
     pub(crate) says: String,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct Behaviour {
-    pub(crate) count: Option<Vec<CountKind>>,
-    #[schemars(range(min = 1))]
-    pub(crate) total: Option<u32>,
-    pub(crate) reset: Option<Vec<CallMatcher>>,
-    #[schemars(range(min = 1))]
-    pub(crate) gap: Option<u64>,
-    pub(crate) decision: Decision,
-    pub(crate) decides: Option<Vec<CallMatcher>>,
-    #[schemars(regex(pattern = r"^[^\n\t]+$"))]
-    pub(crate) reason: Option<String>,
-    pub(crate) quiet: Option<Quiet>,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct CountKind {
-    #[schemars(regex(pattern = r"^[a-z][a-z0-9-]*$"))]
-    pub(crate) kind: String,
-    #[schemars(range(min = 1))]
-    pub(crate) limit: Option<u32>,
-    #[schemars(length(min = 1))]
-    pub(crate) calls: Vec<CallMatcher>,
-}
-
-/// `{tool}` or `{command}`, with optional `files`.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct CallMatcher {
-    pub(crate) tool: Option<String>,
-    pub(crate) command: Option<CommandMatcher>,
-    pub(crate) files: Option<Vec<String>>,
-}
-
-/// Seconds, or `session`.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(untagged)]
-pub(crate) enum Quiet {
-    Seconds(u64),
-    Session(QuietSession),
-}
-
-#[derive(Debug, Clone, Copy, Deserialize, JsonSchema)]
-#[serde(rename_all = "lowercase")]
-pub(crate) enum QuietSession {
-    Session,
 }
 
 #[derive(Debug, Clone, Deserialize, JsonSchema)]

@@ -27,16 +27,7 @@ pub struct Call<'m> {
     /// Where it runs, its directory options followed.
     pub dir: Dir,
     /// Whether it is alone (no subcommand, only the options its `alone` allows).
-    pub alone: Alone,
-}
-
-/// Whether a command is read as its `alone` form.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Alone {
-    /// It is.
-    Yes,
-    /// It is not.
-    No,
+    pub alone: bool,
 }
 
 impl<'m> Call<'m> {
@@ -59,7 +50,7 @@ impl<'m> Call<'m> {
             rest: at + 1,
             pre: Vec::new(),
             dir: dir.clone(),
-            alone: Alone::No,
+            alone: false,
         };
         if model.subcommands.is_empty() && model.alone.is_none() {
             return Some(call);
@@ -82,7 +73,7 @@ impl<'m> Call<'m> {
             && rest.is_empty()
             && call.pre.iter().all(|&i| a.options.iter().any(|o| o == &words[i].text))
         {
-            call.alone = Alone::Yes;
+            call.alone = true;
         }
         Some(call)
     }
@@ -96,7 +87,7 @@ impl<'m> Call<'m> {
     pub fn does(&self) -> Option<Does> {
         match self.subcommand() {
             Some(s) => s.does,
-            None if self.alone == Alone::Yes => self.model.alone.as_ref().map(|a| a.does),
+            None if self.alone => self.model.alone.as_ref().map(|a| a.does),
             None if self.model.subcommands.is_empty() => self.model.does,
             None => None,
         }

@@ -4,26 +4,12 @@ use std::collections::HashMap;
 
 use forge_sdk::types::{DiagSeverity, Diagnostic, FileDiagnostics};
 
-/// Which diagnostics count.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Weigh {
-    /// Errors only.
-    Errors,
-    /// Errors and warnings.
-    ErrorsAndWarnings,
-}
-
-impl Weigh {
-    /// The weighing a request's `warnings` field asks for.
-    pub fn of_request(warnings: bool) -> Weigh {
-        if warnings { Weigh::ErrorsAndWarnings } else { Weigh::Errors }
-    }
-
-    fn counts(self, d: &Diagnostic) -> bool {
-        match (self, d.severity) {
-            (_, DiagSeverity::Error) | (Weigh::ErrorsAndWarnings, DiagSeverity::Warning) => true,
-            (Weigh::Errors, DiagSeverity::Warning) | (_, DiagSeverity::Info) => false,
-        }
+/// Whether `d` counts: errors always, warnings when `warnings`.
+fn counts(d: &Diagnostic, warnings: bool) -> bool {
+    match d.severity {
+        DiagSeverity::Error => true,
+        DiagSeverity::Warning => warnings,
+        DiagSeverity::Info => false,
     }
 }
 
@@ -34,14 +20,14 @@ fn key(d: &Diagnostic) -> (DiagSeverity, Option<&str>, &str) {
 
 /// The diagnostics of `file.now` its base did not have: one counts only as many times as the file now has more of
 /// it than its base.
-pub fn added(file: &FileDiagnostics, weigh: Weigh) -> Vec<Diagnostic> {
+pub fn added(file: &FileDiagnostics, warnings: bool) -> Vec<Diagnostic> {
     let mut left: HashMap<_, usize> = HashMap::new();
-    for d in file.base.iter().filter(|d| weigh.counts(d)) {
+    for d in file.base.iter().filter(|d| counts(d, warnings)) {
         *left.entry(key(d)).or_default() += 1;
     }
     file.now
         .iter()
-        .filter(|d| weigh.counts(d))
+        .filter(|d| counts(d, warnings))
         .filter(|d| match left.get_mut(&key(d)) {
             Some(n) if *n > 0 => {
                 *n -= 1;

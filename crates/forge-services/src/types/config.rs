@@ -18,15 +18,6 @@ use serde_json::{Value, json};
 use crate::launch::{Package, Resolution, command_of, strings, text, unavailable};
 use crate::server::Fingerprint;
 
-/// Whether a language's server loads the project in the background once started (`preload`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Preload {
-    /// It does.
-    Yes,
-    /// It waits for the first question.
-    No,
-}
-
 /// The server a language runs, as resolved: its command line and what its code configured.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Launched {
@@ -51,8 +42,9 @@ pub struct Language {
     pub code: TypeServiceCode,
     /// Its server, or why none can run (the note's text: 06.120, 06.123).
     pub launch: Result<Launched, String>,
-    /// Whether it preloads.
-    pub preload: Preload,
+    /// Whether its server loads the project in the background once started (`preload`); else it waits for the
+    /// first question.
+    pub preload: bool,
     /// The extensions a changed file must have to be re-sent to it (`watch`; empty: any).
     pub watch: Vec<String>,
 }
@@ -176,7 +168,7 @@ fn language(tool: &Tool, code: TypeServiceCode, input: &mut TypesInput<'_, '_>) 
         label: text(&types, "label"),
         code,
         launch: launch.map(|(l, _)| l),
-        preload: if types.get("preload").and_then(Value::as_bool) == Some(true) { Preload::Yes } else { Preload::No },
+        preload: types.get("preload").and_then(Value::as_bool) == Some(true),
         watch: strings(types.get("watch")),
     };
     (language, covered)

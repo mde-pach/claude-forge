@@ -13,7 +13,6 @@ doctest = false
 [dependencies]
 forge-core.workspace = true
 forge-packs.workspace = true
-regex.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true

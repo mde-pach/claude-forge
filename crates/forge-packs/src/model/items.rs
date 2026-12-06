@@ -660,7 +660,7 @@ pub struct Guard {
     /// The decision.
     pub decision: Decision,
     /// The commands it matches, by structure (any of them); absent: every command of the line.
-    pub commands: Option<Vec<Section>>,
+    pub commands: Option<Vec<super::guard::CommandMatcher>>,
     /// The engine decider that judges the matched commands; absent: matching is enough. One of the two is given.
     pub decider: Option<DeciderRef>,
     /// Why, for the agent.
@@ -707,15 +707,6 @@ pub struct OsNote {
     pub says: String,
 }
 
-/// A behaviour policy: a decision on a pattern of calls within a session (spec 04 Behaviour).
-#[derive(Debug, Clone)]
-pub struct Behaviour {
-    /// The decision.
-    pub decision: Decision,
-    /// The counters, resets, gaps, decided calls and quiet period, as validated.
-    pub spec: Section,
-}
-
 /// A policy test case.
 #[derive(Debug, Clone)]
 pub struct PolicyCase(pub Section);
@@ -742,7 +733,7 @@ pub enum PolicyBody {
         sandbox: Vec<SandboxEntry>,
     },
     /// A behaviour.
-    Behaviour(Behaviour),
+    Behaviour(super::guard::Behaviour),
 }
 
 /// A policy (spec 04).

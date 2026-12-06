@@ -1,6 +1,6 @@
 //! Layer 2 of Forge: the command model and the policy deciders (spec 04 "Policies", 06 command models, 09.41).
 //!
-//! - [`model`]: command models (`commands/<cmd>.yaml`) read once from their validated JSON into [`CommandModels`].
+//! - [`model`]: forge-packs' command models (`commands/<cmd>.yaml`), found by command name in [`CommandModels`].
 //! - [`line`]: a Bash command line parsed into the simple commands it runs ([`Line`]), following wrappers, runners,
 //!   pipelines, substitutions and nested shells as the models say. Never fails.
 //! - [`Guard`]: the active policies compiled once; [`Guard::decide`] gives every policy's verdict on a tool call and
@@ -31,6 +31,5 @@ pub use decider::{Install, installs};
 pub use error::{GuardError, Problem};
 pub use guard::{BehaviourCounts, BehaviourEffect, CallDecision, FreshSession, Guard, Permissions};
 pub use line::{Line, SimpleCommand};
-pub use matcher::CommandMatcher;
 pub use model::{CommandModels, Does};
 pub use permission::{FileTool, PermissionCall, PermissionRule};

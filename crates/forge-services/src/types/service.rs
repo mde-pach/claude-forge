@@ -17,8 +17,8 @@ use forge_core::world::clock::Clock;
 use forge_sdk::Ports;
 use forge_sdk::types::{ServerError, ServerLaunch, TypeServer, verdicts};
 
-use super::config::{Preload, TypesConfig};
-use super::{Failure, Request, Response, Status, Weigh, added};
+use super::config::TypesConfig;
+use super::{Failure, Request, Response, Status, added};
 use crate::error::ServiceError;
 use crate::lifecycle::{Event, Refusal, Runtime, State, Supervisor};
 use crate::policy::{Supervision, Waits};
@@ -336,7 +336,7 @@ impl Service<'_> {
         match (code.start)(&launch, &clients, &self.world.ports) {
             Ok(server) => {
                 self.log.line(&format!("started {} in {} ms", server.describe(), t.elapsed().as_millis()));
-                if preload == Preload::Yes {
+                if preload {
                     self.preload.retain(|p| p.0 != lang);
                     for f in server.preload() {
                         self.preload.push_back((lang.to_owned(), f));
@@ -419,8 +419,7 @@ impl Service<'_> {
                 Err(e) => self.unavailable(&lang, e),
                 Ok(s) => match s.diagnose(&files) {
                     Ok(per_file) => {
-                        let weigh = Weigh::of_request(warnings);
-                        let d = per_file.iter().flat_map(|f| added(f, weigh)).collect();
+                        let d = per_file.iter().flat_map(|f| added(f, warnings)).collect();
                         Response { diagnostics: Some(d), ..Response::default() }
                     }
                     Err(e) => server_failure(e),

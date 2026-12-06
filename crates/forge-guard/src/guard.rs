@@ -7,15 +7,16 @@ use std::path::Path;
 
 use forge_core::ids::RuleId;
 use forge_packs::ids::FactName;
+use forge_packs::model::guard::{Behaviour, CommandMatcher};
 use forge_packs::model::items::{Decider, Decision, Policy, PolicyBody, Via};
 
 use crate::answer::{Answer, Origin, Reason, Verdict, precedence};
-use crate::behaviour::{Act, Behaviour, BehaviourState, Class, Decided, Moment, ToolCall};
+use crate::behaviour::{self as behaviours, Act, BehaviourState, Class, Moment, ToolCall};
 use crate::context::Context;
 use crate::decider::{self, Inputs};
 use crate::error::{GuardError, Problem};
 use crate::line::{Line, SimpleCommand, Start};
-use crate::matcher::CommandMatcher;
+use crate::matcher::Holds;
 use crate::model::CommandModels;
 use crate::permission::{PermissionCall, PermissionRule};
 
@@ -84,7 +85,7 @@ struct CompiledGuard {
 #[derive(Debug, Clone)]
 enum Body {
     Controls { permissions: Vec<HookPermission>, guards: Vec<CompiledGuard> },
-    Behaviour { decision: Decision, behaviour: Box<Behaviour> },
+    Behaviour(Box<Behaviour>),
 }
 
 #[derive(Debug, Clone)]
@@ -113,10 +114,7 @@ impl Guard {
         for p in policies {
             let err = |problem: Problem| GuardError::Policy { policy: p.id.clone(), problem };
             let body = match &p.body {
-                PolicyBody::Behaviour(b) => Body::Behaviour {
-                    decision: b.decision,
-                    behaviour: Box::new(Behaviour::from_json(b.spec.value()).map_err(err)?),
-                },
+                PolicyBody::Behaviour(b) => Body::Behaviour(Box::new(b.clone())),
                 PolicyBody::Controls { permissions: perms, guards, .. } => {
                     let mut hooked = Vec::new();
                     for (i, x) in perms.iter().enumerate() {
@@ -126,22 +124,16 @@ impl Guard {
                         let rule = PermissionRule::parse(&format!("/permissions/{i}/rule"), &x.rule).map_err(err)?;
                         hooked.push(HookPermission { decision: x.decision, rule, reason: x.reason.clone() });
                     }
-                    let mut compiled_guards = Vec::new();
-                    for (i, g) in guards.iter().enumerate() {
-                        let commands = |list: &[forge_packs::model::Section]| {
-                            list.iter()
-                                .enumerate()
-                                .map(|(j, s)| CommandMatcher::from_json(&format!("/guards/{i}/command/{j}"), s.value()))
-                                .collect::<Result<Vec<_>, _>>()
-                        };
-                        compiled_guards.push(CompiledGuard {
+                    let guards = guards
+                        .iter()
+                        .map(|g| CompiledGuard {
                             decision: g.decision,
-                            commands: g.commands.as_deref().map(commands).transpose().map_err(err)?,
+                            commands: g.commands.clone(),
                             decider: g.decider.as_ref().map(|d| (d.decider, d.fact.clone())),
                             reason: g.reason.clone(),
-                        });
-                    }
-                    Body::Controls { permissions: hooked, guards: compiled_guards }
+                        })
+                        .collect();
+                    Body::Controls { permissions: hooked, guards }
                 }
             };
             compiled.push(Compiled {
@@ -167,7 +159,7 @@ impl Guard {
 
     /// Whether some active policy is a behaviour: a caller with none need not keep counts.
     pub fn has_behaviours(&self) -> bool {
-        self.policies.iter().any(|p| matches!(p.body, Body::Behaviour { .. }))
+        self.policies.iter().any(|p| matches!(p.body, Body::Behaviour(_)))
     }
 
     /// The decision of every active policy on `call` at `now`, combined (04.90). Behaviour states are read from
@@ -184,19 +176,19 @@ impl Guard {
         for p in &self.policies {
             let found = match &p.body {
                 Body::Controls { .. } => self.controls(p, call, ctx),
-                Body::Behaviour { decision, behaviour } => {
-                    let class = behaviour.classify(call, ctx, &self.models);
+                Body::Behaviour(behaviour) => {
+                    let class = behaviours::classify(behaviour, call, ctx, &self.models);
                     if class == Class::Untouched {
                         continue;
                     }
                     let before = counts.state(&p.id);
-                    let (decided, after) = behaviour.step(class, &before, now);
+                    let (decided, after) = behaviours::step(behaviour, class, &before, now);
                     if after != before {
                         effects.push(BehaviourEffect { policy: p.id.clone(), state: after });
                     }
-                    (decided == Decided::Yes).then(|| {
+                    decided.then(|| {
                         let text = behaviour.reason.clone().unwrap_or_else(|| p.description.clone());
-                        (*decision, Reason::new(text))
+                        (behaviour.decision, Reason::new(text))
                     })
                 }
             };
