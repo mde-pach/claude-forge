@@ -2,60 +2,33 @@
 //! apply writes: every edit it returns becomes a change apply makes (or shows) on the project's files, so the code
 //! itself writes nothing.
 
-use std::collections::BTreeMap;
-use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::action::ToolSlot;
-use crate::data::DataSet;
-use crate::error::{SdkError, Slot};
+use crate::action::UnitRequest;
+use crate::error::SdkError;
 use crate::ports::Ports;
 
-/// What a setup action is called with.
+/// What a setup action is called with: what it holds about its unit, and the action's `value`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SetupRequest {
-    /// The repository, absolute.
-    pub root: PathBuf,
-    /// The unit, repository-relative (`""`: the root).
-    pub unit: String,
+    /// What it holds about its unit.
+    #[serde(flatten)]
+    pub at: UnitRequest,
     /// The action's `value`, typed by the extension.
     pub value: Value,
-    /// The declared roles: name → their files, unit-relative.
-    pub roles: BTreeMap<String, Vec<String>>,
-    /// The declared facts of the unit.
-    pub facts: BTreeMap<String, String>,
-    /// The unit's dependencies: name (normalised) → version as written, by ecosystem.
-    pub dependencies: BTreeMap<String, BTreeMap<String, String>>,
-    /// The declared data.
-    pub data: DataSet,
-    /// The declared tools.
-    pub tools: BTreeMap<String, ToolSlot>,
-    /// The code entry's pack's section of `forge.yaml`'s `settings` (07.35); `null` when it has none.
-    pub settings: Value,
+}
+
+impl std::ops::Deref for SetupRequest {
+    type Target = UnitRequest;
+
+    fn deref(&self) -> &UnitRequest {
+        &self.at
+    }
 }
 
 impl SetupRequest {
-    /// The unit's directory, absolute.
-    pub fn unit_dir(&self) -> PathBuf {
-        self.root.join(&self.unit)
-    }
-
-    /// The files of the declared role `name`.
-    pub fn role(&self, name: &str) -> Result<&[String], SdkError> {
-        self.roles
-            .get(name)
-            .map(Vec::as_slice)
-            .ok_or_else(|| SdkError::Undeclared { slot: Slot::Role, name: name.to_owned() })
-    }
-
-    /// The pack's settings, read as `T` (a pack without a section in `forge.yaml` reads as `null`).
-    pub fn settings<T: serde::de::DeserializeOwned>(&self) -> Result<T, SdkError> {
-        T::deserialize(&self.settings)
-            .map_err(|e| SdkError::DataShape { name: "settings".to_owned(), message: e.to_string() })
-    }
-
     /// The action's value, read as `T`.
     pub fn value<T: serde::de::DeserializeOwned>(&self) -> Result<T, SdkError> {
         T::deserialize(&self.value)

@@ -12,7 +12,7 @@ use forge_packs::model::code::kind;
 use forge_packs::model::items::{Action, Fix, RunCheck};
 use forge_sdk::action::{
     ActionRequest, ActionResponse, Attribution, Coverage as ReqCoverage, Location as ReqLocation, Outcome,
-    ResolvedTool, RuleRef, ToolSlot,
+    ResolvedTool, RuleRef, ToolSlot, UnitRequest,
 };
 use forge_sdk::data::DataSet;
 use forge_tools::read::diagnostics::read_plain;
@@ -707,6 +707,17 @@ fn request(
     // A call without its own directory still runs; its code reports what it could not write.
     let _ = std::fs::create_dir_all(&tmp);
     ActionRequest {
+        at: UnitRequest {
+            root: exec.root.to_path_buf(),
+            unit: unit.dir.clone(),
+            roles,
+            facts: unit.facts.clone(),
+            dependencies: unit.dependencies.clone(),
+            data: DataSet::new(data),
+            tools,
+            active_rules: unit.active_rules.clone(),
+            settings: unit.settings.clone().unwrap_or(serde_json::Value::Null),
+        },
         rule: RuleRef {
             id: job.rule.id.clone(),
             description: job.rule.description.clone(),
@@ -716,21 +727,12 @@ fn request(
             },
         },
         trigger: exec.trigger,
-        root: exec.root.to_path_buf(),
-        unit: unit.dir.clone(),
         files: files.iter().map(|f| unit.relative(f)).collect(),
         change,
-        roles,
-        facts: unit.facts.clone(),
-        dependencies: unit.dependencies.clone(),
-        data: DataSet::new(data),
-        tools,
-        active_rules: unit.active_rules.clone(),
         with: with.clone(),
         downloads: exec.policy.downloads,
         tmp,
         listing: unit.listing.clone(),
-        settings: unit.settings.clone().unwrap_or(serde_json::Value::Null),
     }
 }
 

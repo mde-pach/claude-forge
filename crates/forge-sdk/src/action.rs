@@ -250,25 +250,15 @@ pub enum Downloads {
     Forbidden,
 }
 
-/// What an engine function or pack extension is called with (spec 08 Formats, "Action request"). It holds only
-/// the roles, facts, data and tools the action declared (08.57), and no accept entry (08.61).
+/// What every request to pack code holds about its unit: only the roles, facts, data and tools the code declared
+/// (08.57), and no accept entry (08.61). [`ActionRequest`] and [`crate::setup::SetupRequest`] add their own fields.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
-pub struct ActionRequest {
-    /// The rule whose action this is.
-    pub rule: RuleRef,
-    /// What the run is for.
-    pub trigger: Trigger,
+pub struct UnitRequest {
     /// The repository, absolute.
     pub root: PathBuf,
-    /// Where the action runs, repository-relative (`""`: the root).
+    /// The unit, repository-relative (`""`: the root).
     pub unit: String,
-    /// The run's files for this action, unit-relative.
-    pub files: Vec<String>,
-    /// The unit's files (its project files, nested units' included, excluded ones not), unit-relative, sorted.
-    pub listing: Vec<String>,
-    /// The whole project or the change.
-    pub change: Coverage,
-    /// The declared roles: name → their files.
+    /// The declared roles: name → their files, unit-relative.
     pub roles: BTreeMap<String, Vec<String>>,
     /// The unit's declared dependencies (03.24): name (normalised by its ecosystem's `names` code) → version, by
     /// ecosystem.
@@ -281,20 +271,14 @@ pub struct ActionRequest {
     pub data: DataSet,
     /// The declared tools.
     pub tools: BTreeMap<String, ToolSlot>,
-    /// The ids of the rules active in the run for the unit, sorted (this one included).
+    /// The ids of the rules active for the unit, sorted.
     #[schemars(with = "Vec<String>")]
     pub active_rules: Vec<RuleId>,
     /// The code entry's pack's section of `forge.yaml`'s `settings` (07.35); `null` when it has none.
     pub settings: Value,
-    /// The action's `with`.
-    pub with: Map<String, Value>,
-    /// The run policy's download cell.
-    pub downloads: Downloads,
-    /// A directory of the call's own, absolute.
-    pub tmp: PathBuf,
 }
 
-impl ActionRequest {
+impl UnitRequest {
     /// The unit's directory, absolute.
     pub fn unit_dir(&self) -> PathBuf {
         self.root.join(&self.unit)
@@ -306,12 +290,6 @@ impl ActionRequest {
             .get(name)
             .map(Vec::as_slice)
             .ok_or_else(|| SdkError::Undeclared { slot: Slot::Role, name: name.to_owned() })
-    }
-
-    /// The unit's files `glob` matches (spec 03's file glob), in the listing's order.
-    pub fn listed(&self, glob: &str) -> Result<Vec<&str>, SdkError> {
-        let g = Glob::new(glob, Dialect::FILES).map_err(SdkError::Glob)?;
-        Ok(self.listing.iter().map(String::as_str).filter(|f| g.is_match(f)).collect())
     }
 
     /// The pack's settings, read as `T` (a pack without a section in `forge.yaml` reads as `null`).
@@ -337,6 +315,47 @@ impl ActionRequest {
             }
             None => Err(SdkError::Undeclared { slot: Slot::Tool, name: id.to_owned() }),
         }
+    }
+}
+
+/// What an engine function or pack extension is called with (spec 08 Formats, "Action request"): what it holds
+/// about its unit, and the run's own.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+pub struct ActionRequest {
+    /// What it holds about its unit.
+    #[serde(flatten)]
+    pub at: UnitRequest,
+    /// The rule whose action this is.
+    pub rule: RuleRef,
+    /// What the run is for.
+    pub trigger: Trigger,
+    /// The run's files for this action, unit-relative.
+    pub files: Vec<String>,
+    /// The unit's files (its project files, nested units' included, excluded ones not), unit-relative, sorted.
+    pub listing: Vec<String>,
+    /// The whole project or the change.
+    pub change: Coverage,
+    /// The action's `with`.
+    pub with: Map<String, Value>,
+    /// The run policy's download cell.
+    pub downloads: Downloads,
+    /// A directory of the call's own, absolute.
+    pub tmp: PathBuf,
+}
+
+impl std::ops::Deref for ActionRequest {
+    type Target = UnitRequest;
+
+    fn deref(&self) -> &UnitRequest {
+        &self.at
+    }
+}
+
+impl ActionRequest {
+    /// The unit's files `glob` matches (spec 03's file glob), in the listing's order.
+    pub fn listed(&self, glob: &str) -> Result<Vec<&str>, SdkError> {
+        let g = Glob::new(glob, Dialect::FILES).map_err(SdkError::Glob)?;
+        Ok(self.listing.iter().map(String::as_str).filter(|f| g.is_match(f)).collect())
     }
 
     /// The action's `with`, read as `T`.

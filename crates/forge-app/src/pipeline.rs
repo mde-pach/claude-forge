@@ -18,6 +18,7 @@ use forge_packs::CodeRef;
 use forge_packs::ids::{EcosystemId, OpName};
 use forge_packs::model::code::kind;
 use forge_packs::model::items::{Level, Os};
+use forge_sdk::action::UnitRequest;
 use forge_sdk::setup::{DevPackage, SetupRequest, SetupResponse};
 use forge_sdk::tools::NoTools;
 use forge_sdk::{Ports, Registry};
@@ -362,16 +363,20 @@ impl SetupRunner for AppSetupRunner<'_, '_, '_> {
             })
             .collect();
         let settings = self.loaded.config.settings.get(code.pack()).cloned().unwrap_or(Value::Null);
+        let active_rules = self.plan.rules().filter(|r| r.units.iter().any(|u| u.unit == id)).map(|r| r.rule.id.clone()).collect();
         let request = SetupRequest {
-            root: self.loaded.base().to_path_buf(),
-            unit: unit.to_owned(),
+            at: UnitRequest {
+                root: self.loaded.base().to_path_buf(),
+                unit: unit.to_owned(),
+                roles,
+                facts: facts_map,
+                dependencies,
+                data: declared_data(catalog, code.kind(), code.name()),
+                tools: BTreeMap::new(),
+                active_rules,
+                settings,
+            },
             value: value.clone(),
-            roles,
-            facts: facts_map,
-            dependencies,
-            data: declared_data(catalog, code.kind(), code.name()),
-            tools: BTreeMap::new(),
-            settings,
         };
         f(&request, &Ports::of(self.world, &NoTools))
     }

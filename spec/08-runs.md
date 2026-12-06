@@ -304,6 +304,9 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
 | `downloads` | `allowed` \| `forbidden` | the run policy's cell |
 | `tmp` | absolute path | a directory of the call's own |
 
+A pack extension of kind `setup-action` (chapter 05) is called with the same unit fields (`root`, `unit`,
+`roles`, `dependencies`, `facts`, `data`, `tools`, `active_rules`, `settings`) and its action's `value`.
+
 ### Action response
 
 | Field | Type | Meaning |

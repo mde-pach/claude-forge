@@ -3,9 +3,8 @@
 //! TOML) or one of the few shapes of code understood (the keys go first in the config's one object). Each edit
 //! only adds: a value the project set is never changed, and a file whose shape is not one of these is left alone.
 //!
-//! What the request does not give, and how this code does without it:
-//! - which runner rules are active: a runner counts where one of its configs exists or the unit declares the
-//!   package its rule's pack is named after (`typescript/vitest/run` → `vitest`);
+//! A runner counts where one of its configs exists or its rule is active in the unit. What the request does not
+//! give, and how this code does without it:
 //! - the setup's templates (the setup file's text): a setup file that does not exist yet is not created, and the
 //!   configs then get only the random order.
 
@@ -154,7 +153,7 @@ fn code(setup: &Setup<'_>) -> Result<SetupResponse, ExtError> {
     let mut planned: Vec<(&Runner, String, Option<String>, RunnerEdit)> = Vec::new();
     for r in &value.runners {
         let own = first_existing(setup, &r.configs)?;
-        if own.is_none() && !runner_package(&r.rule).is_some_and(|p| setup.depends_on(eco, p)) {
+        if own.is_none() && !setup.req.active_rules.iter().any(|a| a.as_str() == r.rule) {
             continue;
         }
         let file = own.unwrap_or_else(|| r.otherwise.clone());
@@ -215,13 +214,6 @@ fn first_existing(setup: &Setup<'_>, configs: &[String]) -> Result<Option<String
         }
     }
     Ok(None)
-}
-
-/// The package a runner rule's pack is named after (`typescript/vitest/run` → `vitest`).
-fn runner_package(rule: &str) -> Option<&str> {
-    let mut parts = rule.rsplit('/');
-    parts.next()?;
-    parts.next()
 }
 
 /// The version of a package the project runs: its install's (`node_modules/<name>/package.json`), else the lowest
