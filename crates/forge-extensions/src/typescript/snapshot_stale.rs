@@ -8,11 +8,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use ast_grep_core::tree_sitter::LanguageExt;
 use ast_grep_language::Tsx;
 use forge_sdk::action::{ActionResponse, Attribution, Change, LineRange, Location, Nowhere, Trigger};
-use forge_sdk::files::FileView;
 use forge_sdk::{Registry, kind};
 
 use crate::support::text::{dir_of, join};
-use crate::support::walk::walk;
 use crate::support::{Answer, Call, ExtError, candidate, regex, respond};
 
 /// What the agent reads after the files whose snapshots are stale.
@@ -59,7 +57,7 @@ fn check(call: &Call<'_>) -> Answer {
     }
     let by_stem: BTreeMap<String, &String> = sources.iter().map(|s| (stem(s), s)).collect();
     let mut stale: BTreeSet<(&String, String)> = BTreeSet::new();
-    for t in test_files(call.unit())? {
+    for t in test_files(call) {
         for f in importers(call, change, &t, &by_stem)? {
             stale.insert((f, t.clone()));
         }
@@ -106,8 +104,8 @@ fn importers<'s>(
 }
 
 /// The unit's test files (`.test.`, `.spec.`, `__tests__/`), by path.
-fn test_files(unit: &FileView) -> Result<Vec<String>, ExtError> {
-    walk(unit, &[], |p| p.contains(".test.") || p.contains(".spec.") || p.contains("__tests__/"))
+fn test_files(call: &Call<'_>) -> Vec<String> {
+    call.listed_where(&[], |p| p.contains(".test.") || p.contains(".spec.") || p.contains("__tests__/"))
 }
 
 /// A module path without its extension.

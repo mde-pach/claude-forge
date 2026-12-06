@@ -10,7 +10,6 @@ pub(crate) mod env_template;
 pub(crate) mod pyast;
 pub(crate) mod text;
 pub(crate) mod tools;
-pub(crate) mod walk;
 
 use forge_sdk::Ports;
 use forge_sdk::SdkError;
@@ -176,6 +175,13 @@ impl<'a> Call<'a> {
         let before = self.before(rel)?.unwrap_or_default();
         let now = self.read(rel)?.unwrap_or_default();
         Ok(forge_core::lines::removed(&before, &now).into_iter().map(str::to_owned).collect())
+    }
+
+    /// The unit's files `keep` takes (the request's listing: excluded files left out), those under a directory of
+    /// `skip` (unit-relative) left out too.
+    pub(crate) fn listed_where(&self, skip: &[String], keep: impl Fn(&str) -> bool) -> Vec<String> {
+        let skipped = |f: &str| skip.iter().any(|d| f.starts_with(&format!("{d}/")));
+        self.req.listing.iter().filter(|f| !skipped(f) && keep(f)).cloned().collect()
     }
 
     /// The base copies' view, `None` for the whole project.

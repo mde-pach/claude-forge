@@ -12,7 +12,7 @@
 use std::collections::BTreeSet;
 
 use forge_sdk::action::{ActionResponse, Attribution, Candidate, Change, Location};
-use forge_sdk::files::{EntryKind, FileView};
+use forge_sdk::files::FileView;
 use forge_sdk::tools::ToolCall;
 use forge_sdk::{Registry, kind};
 use serde::Deserialize;
@@ -32,11 +32,6 @@ const SPECTRAL_RULESETS: [&str; 3] = [".spectral.yaml", ".spectral.yml", ".spect
 /// How far into a file its OpenAPI version is looked for.
 const HEAD_BYTES: usize = 4096;
 
-/// How deep the unit's directories are searched for documents.
-const MAX_DEPTH: usize = 12;
-
-/// Directories never searched for documents (installed packages).
-const NOT_SEARCHED: [&str; 1] = ["node_modules"];
 
 /// Registers `openapi-specs`.
 pub(super) fn register(r: &mut Registry) {
@@ -135,7 +130,11 @@ fn breaking(call: &Call<'_>) -> Result<Vec<Candidate>, ExtError> {
         return Ok(Vec::new());
     }
     let mut docs = Vec::new();
-    search(call.unit(), "", 0, &mut docs)?;
+    for f in &call.req.listing {
+        if is_spec(call.unit(), f)? {
+            docs.push(f.clone());
+        }
+    }
     let base_tree = call.req.tmp.join("openapi-base");
     let mut found = Vec::new();
     for doc in docs {
@@ -189,21 +188,3 @@ fn refs(dir: &str, text: &str) -> Vec<String> {
         .collect()
 }
 
-/// The OpenAPI documents under `dir`, leaving out hidden and installed-package directories.
-fn search(view: &FileView, dir: &str, depth: usize, out: &mut Vec<String>) -> Result<(), ExtError> {
-    if depth > MAX_DEPTH {
-        return Ok(());
-    }
-    for e in view.entries(dir)? {
-        if e.name.starts_with('.') {
-            continue;
-        }
-        let path = join(dir, &e.name);
-        match e.kind {
-            EntryKind::Dir if !NOT_SEARCHED.contains(&e.name.as_str()) => search(view, &path, depth + 1, out)?,
-            EntryKind::File if is_spec(view, &path)? => out.push(path),
-            _ => {}
-        }
-    }
-    Ok(())
-}

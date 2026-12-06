@@ -10,13 +10,11 @@
 use std::collections::{BTreeSet, HashSet};
 
 use forge_sdk::action::{ActionResponse, Attribution, Candidate};
-use forge_sdk::files::FileView;
 use forge_sdk::{Registry, kind};
 
 use crate::support::pyast::{
     self, N, Root, args, assign, bases, body, decorators, dotted, ident, is_class, is_def, name_of, string, strings,
 };
-use crate::support::walk::walk;
 use crate::support::{Answer, Call, ExtError, regex, respond};
 
 /// The role of test files: no module's API.
@@ -95,7 +93,7 @@ fn deleted(call: &Call<'_>, path: &str, base_all: &BTreeSet<String>) -> Option<C
 /// The unit's Python files, parsed.
 fn project_trees(call: &Call<'_>) -> Result<Vec<Root>, ExtError> {
     let mut trees = Vec::new();
-    for p in python_files(call.unit())? {
+    for p in python_files(call) {
         if let Some(t) = call.read(&p)?.and_then(|t| pyast::parse(&t)) {
             trees.push(t);
         }
@@ -302,7 +300,7 @@ fn shimmed(ix: &Index, tree: &N, name: &str) -> bool {
     )
 }
 
-/// The unit's Python files, by path (the project's own: [`walk`]).
-pub(super) fn python_files(unit: &FileView) -> Result<Vec<String>, ExtError> {
-    walk(unit, &[], |p| p.ends_with(".py"))
+/// The unit's Python files, by path.
+pub(super) fn python_files(call: &Call<'_>) -> Vec<String> {
+    call.listed_where(&[], |p| p.ends_with(".py"))
 }

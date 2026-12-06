@@ -15,7 +15,6 @@ use forge_sdk::tools::{Passed, RunDir, ToolCall};
 use forge_sdk::{Registry, kind};
 
 use super::whole::{Located, base_tree, role_dirs, touches};
-use crate::support::walk::walk;
 use crate::support::{Answer, Call, ExtError, candidate, note, regex, respond};
 
 /// The tool.
@@ -178,7 +177,7 @@ fn check(call: &Call<'_>) -> Answer {
     };
     let every = call.change().is_none() || contracts_changed(call)?;
     let skip = role_dirs(call, &[TOOL_CACHES.to_owned()])?;
-    let sources = walk(call.unit(), &skip, is_input)?;
+    let sources = call.listed_where(&skip, is_input);
     let py: Vec<String> = sources.iter().filter(|f| f.ends_with(".py")).cloned().collect();
     let placed = broken.chains.iter().cloned().map(|chain| place(call, &py, chain));
     let counted: Vec<PlacedChain> =

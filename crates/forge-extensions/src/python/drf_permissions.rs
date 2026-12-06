@@ -39,7 +39,7 @@ fn check(call: &Call<'_>) -> Answer {
     if paths.is_empty() {
         return Ok(ActionResponse::ran(found, Attribution::ByFile));
     }
-    let files = python_files(call.unit())?;
+    let files = python_files(call);
     let mut trees: HashMap<String, Root> = HashMap::new();
     for f in &files {
         if let Some(t) = call.read(f)?.and_then(|t| pyast::parse(&t)) {
