@@ -136,7 +136,7 @@ impl<'a> Call<'a> {
 
     /// Whether `rel` is one of the change's paths (deleted ones included).
     pub(crate) fn is_changed(&self, rel: &str) -> bool {
-        self.change().is_some_and(|c| c.changed.iter().any(|p| p == rel))
+        self.change().is_some_and(|c| c.is_changed(rel))
     }
 
     /// The text of `rel` now; `None` when there is no such file.

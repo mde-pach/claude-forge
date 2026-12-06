@@ -11,8 +11,8 @@ use forge_core::output::{Finding, Location, Note, NoteKind, NoteSubject, Severit
 use forge_packs::model::code::kind;
 use forge_packs::model::items::{Action, Fix, RunCheck};
 use forge_sdk::action::{
-    ActionRequest, ActionResponse, Attribution, Change as ReqChange, Coverage as ReqCoverage, LineRange,
-    Location as ReqLocation, Outcome, ResolvedTool, RuleRef, ToolSlot,
+    ActionRequest, ActionResponse, Attribution, Coverage as ReqCoverage, Location as ReqLocation, Outcome,
+    ResolvedTool, RuleRef, ToolSlot,
 };
 use forge_sdk::data::DataSet;
 use forge_tools::read::diagnostics::read_plain;
@@ -713,22 +713,7 @@ fn request(
         .collect();
     let change = match exec.coverage {
         Coverage::Whole(_) => ReqCoverage::Whole,
-        Coverage::Change(c) => {
-            let rel = |set: &mut dyn Iterator<Item = &String>| set.map(|p| unit.relative(p)).collect::<Vec<_>>();
-            ReqCoverage::Change(ReqChange {
-                base: c.base.to_request(),
-                changed: rel(&mut c.changed.iter()),
-                existing: rel(&mut c.existing.iter()),
-                deleted: rel(&mut c.deleted()),
-                in_base: rel(&mut c.in_base.iter()),
-                added: c
-                    .added
-                    .iter()
-                    .map(|(p, r)| (unit.relative(p), r.iter().map(|(a, b)| LineRange(*a, *b)).collect()))
-                    .collect(),
-                base_copies: c.base_copies.join(&unit.dir),
-            })
-        }
+        Coverage::Change(c) => ReqCoverage::Change(c.in_unit(&unit.dir)),
     };
     let tmp = exec.scratch.join("calls").join(format!(
         "{}-{}",

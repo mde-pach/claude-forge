@@ -110,7 +110,7 @@ pub(super) fn base_tree(
     files: &[String],
     keep: fn(&str) -> bool,
 ) -> Result<(), ExtError> {
-    let deleted = call.change().map(|c| c.deleted.as_slice()).unwrap_or_default();
+    let deleted: Vec<String> = call.change().map(|c| c.deleted().cloned().collect()).unwrap_or_default();
     for f in files.iter().chain(deleted.iter().filter(|f| keep(f))) {
         if let Some(text) = call.before(f)? {
             let path = dest.join(f);

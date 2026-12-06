@@ -4,7 +4,7 @@
 //! and the code. `forge internal <function>` carries them across a process boundary
 //! ([`crate::Registry::call_check`]).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
 use forge_core::glob::{Dialect, Glob};
@@ -97,6 +97,8 @@ pub enum Base {
     },
     /// The merge base of a reference and HEAD.
     MergeBase {
+        /// The reference.
+        reference: String,
         /// The commit.
         rev: String,
     },
@@ -105,34 +107,84 @@ pub enum Base {
         /// The commit.
         rev: String,
     },
+    /// The previous copies of files outside the repository (chapter 09).
+    Previous,
     /// No commit yet.
     None,
+}
+
+impl Base {
+    /// How notes name it.
+    pub fn label(&self) -> String {
+        let short = |rev: &str| rev.get(..12).unwrap_or(rev).to_owned();
+        match self {
+            Base::Turn => "the start of the turn".to_owned(),
+            Base::Head { rev } => format!("HEAD ({})", short(rev)),
+            Base::MergeBase { reference, rev } => format!("the merge base with {reference} ({})", short(rev)),
+            Base::BranchStart { rev } => format!("the branch's start ({})", short(rev)),
+            Base::Previous => "the previous copy".to_owned(),
+            Base::None => "nothing (no commit yet)".to_owned(),
+        }
+    }
 }
 
 /// A range of lines, both ends included, from 1.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct LineRange(pub u32, pub u32);
 
-/// The paths that differ from the base (spec 08 Definitions); paths are unit-relative.
+/// The paths that differ from the base (spec 08 Definitions): the run's change, repository-relative, and as a
+/// request gives it to pack code, relative to the unit ([`Change::in_unit`]).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct Change {
     /// What the change is compared with.
     pub base: Base,
-    /// Every changed path.
+    /// Every changed path, sorted.
     pub changed: Vec<String>,
     /// The changed paths still there.
-    pub existing: Vec<String>,
-    /// The changed paths deleted.
-    pub deleted: Vec<String>,
+    pub existing: BTreeSet<String>,
     /// The changed paths the base has.
-    pub in_base: Vec<String>,
-    /// Each existing changed file's added lines.
+    pub in_base: BTreeSet<String>,
+    /// Each existing changed file's added lines (08.12).
     pub added: BTreeMap<String, Vec<LineRange>>,
-    /// A directory holding each changed file's base copy, at its path.
+    /// A directory holding each changed file's base copy, at its path (an absolute path without its leading `/`).
     pub base_copies: PathBuf,
 }
 
 impl Change {
+    /// Where the base copy of `path` is, when the base has it.
+    pub fn base_copy(&self, path: &str) -> Option<PathBuf> {
+        self.in_base.contains(path).then(|| self.base_copies.join(path.trim_start_matches('/')))
+    }
+
+    /// Whether the change holds `path`.
+    pub fn is_changed(&self, path: &str) -> bool {
+        self.changed.binary_search_by(|p| p.as_str().cmp(path)).is_ok()
+    }
+
+    /// The changed paths deleted.
+    pub fn deleted(&self) -> impl Iterator<Item = &String> {
+        self.changed.iter().filter(|p| !self.existing.contains(*p))
+    }
+
+    /// The change as the unit at `dir` reads it: every path relative to it (one outside it as it is), the base
+    /// copies of the unit's directory.
+    pub fn in_unit(&self, dir: &str) -> Change {
+        let rel = |p: &String| match p.strip_prefix(&format!("{dir}/")) {
+            Some(r) if !dir.is_empty() && !p.starts_with('/') => r.to_owned(),
+            _ => p.clone(),
+        };
+        let mut changed: Vec<String> = self.changed.iter().map(rel).collect();
+        changed.sort();
+        Change {
+            base: self.base.clone(),
+            changed,
+            existing: self.existing.iter().map(rel).collect(),
+            in_base: self.in_base.iter().map(rel).collect(),
+            added: self.added.iter().map(|(p, r)| (rel(p), r.clone())).collect(),
+            base_copies: self.base_copies.join(dir),
+        }
+    }
+
     /// Whether `line` (from 1) of `path` is one the change added (08.12).
     pub fn is_added(&self, path: &str, line: u32) -> bool {
         self.added.get(path).is_some_and(|r| r.iter().any(|LineRange(a, b)| *a <= line && line <= *b))

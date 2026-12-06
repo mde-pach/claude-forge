@@ -360,7 +360,7 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
             if let Coverage::Change(change) = &mut coverage {
                 for i in &indices {
                     for r in planned[*i].done.as_ref().map(|d| d.rewrote.as_slice()).unwrap_or_default() {
-                        change.take_in(root, &r.path, r.before.as_deref())?;
+                        crate::change::take_in(change, root, &r.path, r.before.as_deref())?;
                     }
                 }
             }

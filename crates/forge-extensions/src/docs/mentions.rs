@@ -170,10 +170,10 @@ impl Defs {
 fn changed_ids(call: &Call<'_>, common: &HashSet<String>) -> Result<ChangedIds, crate::support::ExtError> {
     let keep = |id: &str| id.len() >= MIN_LEN && !id.starts_with('_') && !common.contains(id);
     let tests = call.role(TESTS)?;
-    let deleted = call.change().map(|c| c.deleted.as_slice()).unwrap_or_default();
+    let deleted: Vec<String> = call.change().map(|c| c.deleted().cloned().collect()).unwrap_or_default();
     let mut defs = Defs::default();
     let mut seen = BTreeSet::new();
-    for f in call.files().iter().chain(deleted) {
+    for f in call.files().iter().chain(&deleted) {
         if !seen.insert(f.as_str()) || tests.contains(f) {
             continue;
         }

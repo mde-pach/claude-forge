@@ -292,7 +292,7 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
 | `root` | absolute path | the repository |
 | `unit` | repository-relative directory | where the action runs |
 | `files` | list of unit-relative paths | the run's files for this action |
-| `change` | `null` (whole) or `{base, changed, existing, deleted, in_base, added, base_copies}` | `base`: `{kind, rev?}`; `added`: path → line ranges; `base_copies`: a directory holding each changed file's base copy |
+| `change` | `null` (whole) or `{base, changed, existing, in_base, added, base_copies}` | `base`: `{kind, rev?, reference?}` (`turn`, `head`, `merge-base`, `branch-start`, `previous`, `none`); the deleted paths are `changed` less `existing`; `added`: path → line ranges; `base_copies`: a directory holding each changed file's base copy |
 | `roles` | name → list of paths | the declared roles |
 | `dependencies` | ecosystem → name → version | the unit's declared dependencies (03.24), names normalised by their ecosystem |
 | `facts` | name → value | the declared facts of the unit |

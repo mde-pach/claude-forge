@@ -6,6 +6,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use forge_core::world::git::{Diff, GitRepo, Listed};
+use forge_sdk::action::LineRange;
+pub use forge_sdk::action::{Base, Change};
 
 use crate::error::CheckError;
 use crate::policy::{Area, Trigger};
@@ -79,141 +81,46 @@ impl Request {
     }
 }
 
-/// What a change is compared with (08 Definitions).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Base {
-    /// The turn snapshot.
-    Turn,
-    /// HEAD.
-    Head(String),
-    /// The merge base of a reference and HEAD.
-    MergeBase {
-        /// The reference.
-        reference: String,
-        /// The commit.
-        rev: String,
-    },
-    /// The merge base of HEAD with the default branch.
-    BranchStart(String),
-    /// The previous copies of files outside the repository.
-    Previous,
-    /// No commit yet.
-    None,
-}
-
-impl Base {
-    /// How notes name it.
-    pub fn label(&self) -> String {
-        match self {
-            Base::Turn => "the start of the turn".to_owned(),
-            Base::Head(rev) => format!("HEAD ({})", short(rev)),
-            Base::MergeBase { reference, rev } => {
-                format!("the merge base with {reference} ({})", short(rev))
-            }
-            Base::BranchStart(rev) => format!("the branch's start ({})", short(rev)),
-            Base::Previous => "the previous copy".to_owned(),
-            Base::None => "nothing (no commit yet)".to_owned(),
-        }
-    }
-
-    /// As the action request writes it.
-    pub fn to_request(&self) -> forge_sdk::action::Base {
-        use forge_sdk::action::Base as B;
-        match self {
-            Base::Turn | Base::Previous => B::Turn,
-            Base::Head(rev) => B::Head { rev: rev.clone() },
-            Base::MergeBase { rev, .. } => B::MergeBase { rev: rev.clone() },
-            Base::BranchStart(rev) => B::BranchStart { rev: rev.clone() },
-            Base::None => B::None,
-        }
-    }
-}
-
-fn short(rev: &str) -> &str {
-    rev.get(..12).unwrap_or(rev)
-}
-
 /// A range of added lines, both ends included, from 1.
-pub type Lines = (u32, u32);
+pub type Lines = LineRange;
 
-/// The paths that differ from the base (08 Definitions).
-#[derive(Debug, Clone)]
-pub struct Change {
-    /// What it is compared with.
-    pub base: Base,
-    /// Every changed path, sorted.
-    pub changed: Vec<String>,
-    /// The changed paths still there.
-    pub existing: BTreeSet<String>,
-    /// The changed paths the base has.
-    pub in_base: BTreeSet<String>,
-    /// Each existing changed file's added lines (08.12).
-    pub added: BTreeMap<String, Vec<Lines>>,
-    /// The directory holding each changed file's base copy at its path (an absolute path without its leading `/`).
-    pub base_copies: PathBuf,
+/// Keeps `bytes` as the base copy of `path`.
+fn keep_base(change: &mut Change, path: &str, bytes: &[u8]) -> Result<(), CheckError> {
+    let copy = change.base_copies.join(path.trim_start_matches('/'));
+    if let Some(dir) = copy.parent() {
+        std::fs::create_dir_all(dir).map_err(|e| CheckError::io("creating the base copies", e))?;
+    }
+    std::fs::write(&copy, bytes).map_err(|e| CheckError::io(format!("writing {}", copy.display()), e))?;
+    change.in_base.insert(path.to_owned());
+    Ok(())
 }
 
-impl Change {
-    /// Where the base copy of `path` is, when the base has it.
-    pub fn base_copy(&self, path: &str) -> Option<PathBuf> {
-        self.in_base.contains(path).then(|| self.base_copies.join(path.trim_start_matches('/')))
-    }
-
-    /// Whether the change holds `path`.
-    pub fn is_changed(&self, path: &str) -> bool {
-        self.changed.binary_search_by(|p| p.as_str().cmp(path)).is_ok()
-    }
-
-    /// The changed paths deleted.
-    pub fn deleted(&self) -> impl Iterator<Item = &String> {
-        self.changed.iter().filter(|p| !self.existing.contains(*p))
-    }
-
-    /// Keeps `bytes` as the base copy of `path`.
-    fn keep_base(&mut self, path: &str, bytes: &[u8]) -> Result<(), CheckError> {
-        let copy = self.base_copies.join(path.trim_start_matches('/'));
-        if let Some(dir) = copy.parent() {
-            std::fs::create_dir_all(dir).map_err(|e| CheckError::io("creating the base copies", e))?;
+/// Takes `path` into the change after a fix rewrote it (08.34): a path the change did not hold had `before` at the
+/// base (it was unchanged), so that is its base copy; a path it held keeps its base, its added lines recomputed. Its
+/// candidates are the change's from now on.
+pub(crate) fn take_in(change: &mut Change, root: &Path, path: &str, before: Option<&[u8]>) -> Result<(), CheckError> {
+    if !change.is_changed(path) {
+        if let Some(b) = before {
+            keep_base(change, path, b)?;
         }
-        std::fs::write(&copy, bytes).map_err(|e| CheckError::io(format!("writing {}", copy.display()), e))?;
-        self.in_base.insert(path.to_owned());
-        Ok(())
+        change.changed.push(path.to_owned());
+        change.changed.sort();
     }
-
-    /// Takes `path` into the change after a fix rewrote it (08.34): a path the change did not hold had `before` at
-    /// the base (it was unchanged), so that is its base copy; a path it held keeps its base, its added lines
-    /// recomputed. Its candidates are the change's from now on.
-    pub(crate) fn take_in(&mut self, root: &Path, path: &str, before: Option<&[u8]>) -> Result<(), CheckError> {
-        if !self.is_changed(path) {
-            if let Some(b) = before {
-                self.keep_base(path, b)?;
-            }
-            self.changed.push(path.to_owned());
-            self.changed.sort();
+    let base = match change.base_copy(path) {
+        Some(copy) => Some(std::fs::read(&copy).map_err(|e| CheckError::io(format!("reading {}", copy.display()), e))?),
+        None => None,
+    };
+    match std::fs::read(root.join(path)) {
+        Ok(now) => {
+            change.existing.insert(path.to_owned());
+            change.added.insert(path.to_owned(), added_lines(base.as_deref(), &now));
         }
-        let base = match self.base_copy(path) {
-            Some(copy) => {
-                Some(std::fs::read(&copy).map_err(|e| CheckError::io(format!("reading {}", copy.display()), e))?)
-            }
-            None => None,
-        };
-        match std::fs::read(root.join(path)) {
-            Ok(now) => {
-                self.existing.insert(path.to_owned());
-                self.added.insert(path.to_owned(), added_lines(base.as_deref(), &now));
-            }
-            Err(_) => {
-                self.existing.remove(path);
-                self.added.remove(path);
-            }
+        Err(_) => {
+            change.existing.remove(path);
+            change.added.remove(path);
         }
-        Ok(())
     }
-
-    /// Whether `line` of `path` is an added line.
-    pub fn is_added(&self, path: &str, line: u32) -> bool {
-        self.added.get(path).is_some_and(|r| r.iter().any(|(a, b)| *a <= line && line <= *b))
-    }
+    Ok(())
 }
 
 /// A file's text (bytes read lossily), when it can be read.
@@ -379,14 +286,14 @@ impl Ground<'_> {
         let Some(rev) = start else {
             return Ok(Err(format!("no merge base with {default}")));
         };
-        self.since(Base::BranchStart(rev.clone()), &rev, &run.changed).map(Ok)
+        self.since(Base::BranchStart { rev: rev.clone() }, &rev, &run.changed).map(Ok)
     }
 
     /// The change of `paths` against HEAD (none before the first commit).
     fn against_head(&self, paths: Vec<String>) -> Result<Change, CheckError> {
         let head = self.git.head()?;
         let contents = self.at_rev(head.as_deref(), &paths)?;
-        self.change(head.map_or(Base::None, Base::Head), paths, contents)
+        self.change(head.map_or(Base::None, |rev| Base::Head { rev }), paths, contents)
     }
 
     fn at_rev(&self, rev: Option<&str>, paths: &[String]) -> Result<BTreeMap<String, Vec<u8>>, CheckError> {
@@ -434,7 +341,7 @@ impl Ground<'_> {
         contents: BTreeMap<String, Vec<u8>>,
     ) -> Result<Change, CheckError> {
         let base_copies = self.scratch.join(match base {
-            Base::BranchStart(_) => "branch-base",
+            Base::BranchStart { .. } => "branch-base",
             _ => "base",
         });
         std::fs::create_dir_all(&base_copies).map_err(|e| CheckError::io("creating the base copies", e))?;
@@ -452,7 +359,7 @@ impl Ground<'_> {
         for p in sorted {
             let before = contents.get(&p);
             if let Some(b) = before {
-                change.keep_base(&p, b)?;
+                keep_base(&mut change, &p, b)?;
             }
             if let Some(now) = self.current(&p) {
                 change.existing.insert(p.clone());
@@ -467,15 +374,15 @@ impl Ground<'_> {
 /// The lines in both sets of ranges (08.13: added against the base copy and against its formatted copy).
 pub(crate) fn intersect(a: &[Lines], b: &[Lines]) -> Vec<Lines> {
     let mut out = Vec::new();
-    for (a0, a1) in a {
-        for (b0, b1) in b {
+    for LineRange(a0, a1) in a {
+        for LineRange(b0, b1) in b {
             let (lo, hi) = ((*a0).max(*b0), (*a1).min(*b1));
             if lo <= hi {
-                out.push((lo, hi));
+                out.push(LineRange(lo, hi));
             }
         }
     }
-    out.sort_unstable();
+    out.sort_unstable_by_key(|r| (r.0, r.1));
     out
 }
 
@@ -485,13 +392,13 @@ pub(crate) fn added_lines(before: Option<&[u8]>, now: &[u8]) -> Vec<Lines> {
     let now = String::from_utf8_lossy(now);
     let count = u32::try_from(now.lines().count()).unwrap_or(u32::MAX);
     let Some(before) = before else {
-        return if count == 0 { Vec::new() } else { vec![(1, count)] };
+        return if count == 0 { Vec::new() } else { vec![LineRange(1, count)] };
     };
     let before = String::from_utf8_lossy(before);
     let mut out: Vec<Lines> = Vec::new();
     for (_, after) in forge_core::lines::hunks(&before, &now) {
         if after.start < after.end {
-            out.push((after.start + 1, after.end));
+            out.push(LineRange(after.start + 1, after.end));
         }
     }
     out

@@ -157,7 +157,7 @@ fn check(call: &Call<'_>) -> Answer {
             let files = call.listed_where(&skip, is_source);
             base_tree(call, &dest, &files, is_source)?;
             let base = scan(call, &data, &[], &RunDir::Own(dest.clone()), &dest)?;
-            let gone = |p: &str| change.deleted.iter().any(|d| d == p);
+            let gone = |p: &str| change.deleted().any(|d| d == p);
             counted(&now, &base, &|p| call.is_changed(p), &gone)
         }
         _ => now,
