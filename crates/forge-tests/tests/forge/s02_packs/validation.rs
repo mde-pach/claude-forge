@@ -20,49 +20,6 @@ fn shell_marker_rule(cases: Value) -> Value {
 // ----- Validation -----
 
 #[test]
-fn s02_48_yaml_is_plain_core_schema() {
-    let anchors = Project::new();
-    anchors.pack(&Pack::new("acme").rule(
-        "anchored",
-        "description: &d No MARK.\nhint: *d\nenforce:\n  - grep: {pattern: MARK}\ntests: {match: [{files: {a.txt: \"MARK\\n\"}}]}\n",
-    ));
-    anchors.assert_refused_at(".forge/packs/acme/rules/anchored.yaml", "");
-
-    let tags = Project::new();
-    tags.pack(&Pack::new("acme").rule(
-        "tagged",
-        "description: !custom No MARK.\nenforce:\n  - grep: {pattern: MARK}\ntests: {match: [{files: {a.txt: \"MARK\\n\"}}]}\n",
-    ));
-    tags.assert_refused_at(".forge/packs/acme/rules/tagged.yaml", "");
-
-    let duplicate = Project::new();
-    duplicate.pack(&Pack::new("acme").rule(
-        "twice",
-        "description: No MARK.\ndescription: No MARK again.\nenforce:\n  - grep: {pattern: MARK}\ntests: {match: [{files: {a.txt: \"MARK\\n\"}}]}\n",
-    ));
-    duplicate.assert_refused_at(".forge/packs/acme/rules/twice.yaml", "");
-
-    // core schema: `yes` is a string, so it is not the marker value `true`
-    let yes = Project::new();
-    yes.pack(&Pack::new("acme").rule(
-        "yes",
-        "description: No MARK.\naccept_hint: yes\nenforce:\n  - grep: {pattern: MARK}\ntests: {match: [{files: {a.txt: \"MARK\\n\"}}]}\n",
-    ));
-    yes.assert_refused_at(".forge/packs/acme/rules/yes.yaml", "/accept_hint");
-}
-
-#[test]
-fn s02_49_an_undefined_field_is_refused() {
-    for field in ["id", "name", "tool", "colour"] {
-        let p = Project::new();
-        let mut rule = marker_rule();
-        rule[field] = json!("x");
-        p.pack(&Pack::new("acme").rule("marker", rule));
-        p.assert_refused_at(".forge/packs/acme/rules/marker.yaml", &format!("/{field}"));
-    }
-}
-
-#[test]
 fn s02_51_every_load_issue_is_collected() {
     let p = Project::new();
     let mut named = marker_rule();

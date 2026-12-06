@@ -10,13 +10,11 @@ use std::time::{Duration, Instant};
 
 use forge_tests::files::files_below;
 use forge_tests::report::find_id;
-use forge_tests::selector::write_selector_config;
+use forge_tests::selector::{KEY_VARIABLE, write_selector_config};
 use forge_tests::{Pack, Project, Value, json};
 
 use forge_tests::fixtures::*;
 
-/// The variable the tests' selector configuration reads the key from.
-const KEY_VAR: &str = "FORGE_TEST_SELECTOR_KEY";
 /// An endpoint nothing listens on.
 const UNREACHABLE: &str = "http://127.0.0.1:1/select";
 /// The text of `acme/alpha`.
@@ -47,9 +45,9 @@ fn assert_not_available(p: &Project, name: &str) {
     use_cap(p, name).exit(1).stdout_empty().stderr_has(&format!("No capability named \"{name}\" is available here."));
 }
 
-/// Writes the selector configuration `<config>/selector.yaml` (05.47) with `endpoint`, the key read from [`KEY_VAR`].
+/// Writes the selector configuration `<config>/selector.yaml` (05.47) with `endpoint`, the key read from [`KEY_VARIABLE`].
 fn selector_config(p: &Project, endpoint: &str) {
-    write_selector_config(p, endpoint, KEY_VAR, 500);
+    write_selector_config(p, endpoint, KEY_VARIABLE, 500);
 }
 
 /// `forge apply --user --yes`, consenting with `--capability-selector` when `consent`, the key variable set to `key`
@@ -60,7 +58,7 @@ fn apply_user(p: &Project, consent: bool, key: Option<&str>) -> forge_tests::Run
         cmd = cmd.arg("--capability-selector");
     }
     if let Some(key) = key {
-        cmd = cmd.env(KEY_VAR, key);
+        cmd = cmd.env(KEY_VARIABLE, key);
     }
     let run = cmd.run();
     run.success();
@@ -246,7 +244,7 @@ fn s05_42_hooks_never_read_the_key_from_the_session_environment() {
     selector_config(&p, UNREACHABLE);
     apply_user(&p, true, None); // consent, but no key: none in apply's environment, no terminal
     p.apply();
-    let s = p.session().env(KEY_VAR, "sk-forge-test-42");
+    let s = p.session().env(KEY_VARIABLE, "sk-forge-test-42");
     s.session_start("startup");
 
     s.prompt("Do the procedure.");
@@ -295,7 +293,7 @@ fn s05_47_a_selector_configuration_file_replaces_the_shipped_one() {
 
     let out = run.output();
     assert!(out.contains("http://127.0.0.1:1/forge-test-endpoint"), "{out}");
-    assert!(!out.contains("api.typesafe.ai"), "{out}");
+    assert!(!out.contains(&forge_tests::selector::shipped("endpoint")), "{out}");
 }
 
 #[test]

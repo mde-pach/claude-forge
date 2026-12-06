@@ -32,8 +32,9 @@ There are two test binaries:
 
 | Binary | What |
 |---|---|
-| `forge` (`tests/forge/`) | Behaviours. Each spec chapter has its own module (`s02_packs` … `s12_distribution`). |
-| `packs` (`tests/packs/`) | Each case that `claude-forge pack test --json` prints becomes a trial named `<item>::<expect>[<case>]`. Listing names the cases from `pack dump` and starts `pack test` in the background, so it runs beside the behaviours; it runs once per build of the binary, and each trial waits for its result, then reads its item's small file of it (`pack-test/<build>/`). At most 4 trials run at once (nextest's `packs` test group). |
+| `forge` (`tests/forge/`) | Behaviours. Each spec chapter has its own module (`s02_packs` … `s12_distribution`). A case with its own setup is its own test: a lettered test `sNN_M_<letter>_<slug>`, or an `rstest` case. Several commands checked against one setup stay one test. Items several chapters use live in `forge_tests::fixtures`; a chapter never imports another's support module. |
+| unit tests | The pure cores, in the crate that owns them: `forge-core/tests/core.rs` (templates, key paths, globs, versions, the JSON(C), TOML, YAML and INI readers and editors, the line diff) and `forge-model/tests/conditions.rs` (the condition evaluator), as `rstest` tables and `proptest` properties. |
+| `packs` (`tests/packs/`) | Each case that `claude-forge pack test --json` prints becomes a trial named `<item>::<expect>[<case>]`. Listing names the cases from `pack dump` and starts `pack test` in the background, so it runs beside the behaviours; it runs once per build of the binary and of the harness, and each trial waits for its result, then reads its item's small file of it (`pack-test/<key>/`, the key hashing both executables; the bundled packs are inside the binary). Only an outcome `pass` passes. At most 4 trials run at once (nextest's `packs` test group). |
 
 ## No fakes, no skips
 

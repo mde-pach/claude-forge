@@ -24,20 +24,19 @@ fn s06_3_a_project_tool_replaces_the_bundled_one_and_status_lists_it() {
     run.success().stdout_has("actionlint").stdout_has(".forge/packs/t/tools/actionlint.yaml");
 }
 
-#[test]
-fn s06_4_a_project_tool_with_provision_or_serve_is_refused() {
-    for section in ["provision", "serve"] {
-        let p = Project::new();
-        let mut tool = gg();
-        tool[section] = json!({"version": "1.0.0"});
-        p.pack(&Pack::new("t").tool("gg", tool));
+#[rstest::rstest]
+fn s06_4_a_project_tool_with_provision_or_serve_is_refused(#[values("provision", "serve")] section: &str) {
+    let p = Project::new();
+    let mut tool = gg();
+    tool[section] = json!({"version": "1.0.0"});
+    p.pack(&Pack::new("t").tool("gg", tool));
 
-        p.assert_refused("tools/gg.yaml",
-            &format!(
-                "invalid tool: gg has a {section} section; Forge downloads and serves only what its bundled packs declare"
-            ),
-        );
-    }
+    p.assert_refused(
+        "tools/gg.yaml",
+        &format!(
+            "invalid tool: gg has a {section} section; Forge downloads and serves only what its bundled packs declare"
+        ),
+    );
 }
 
 #[test]

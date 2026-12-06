@@ -297,38 +297,37 @@ fn s08_37_a_patch_left_by_an_earlier_run_stops_the_commit_check() {
     assert!(run.output().contains("git apply .git/forge-unstaged.patch"), "{run:?}");
 }
 
-#[test]
-fn s08_38_an_interrupt_stops_the_actions_puts_the_edits_back_and_ends_not_run() {
-    use forge_tests::Signal;
+#[rstest::rstest]
+fn s08_38_an_interrupt_stops_the_actions_puts_the_edits_back_and_ends_not_run(
+    #[values(forge_tests::Signal::Int, forge_tests::Signal::Hup, forge_tests::Signal::Term)]
+    signal: forge_tests::Signal,
+) {
     use forge_tests::files::wait_until;
     use forge_tests::process::process_alive;
 
-    for signal in [Signal::Int, Signal::Hup, Signal::Term] {
-        let p = Project::new();
-        let started = p.sandbox().join("started");
-        let writing = p.sandbox().join("started.tmp");
-        // The action writes its process id, then becomes a long sleep with that id.
-        let action =
-            format!("echo $$ > {w} && mv {w} {s} && exec sleep 300", w = writing.display(), s = started.display());
-        p.pack(&Pack::new("t").rule("slow", shell_rule("lint", &or_broken(&action))));
-        p.file("app.txt", "x\n").commit("init");
-        p.file("app.txt", "y\n").stage(&["app.txt"]);
-        p.file("app.txt", "y\nunstaged\n");
+    let p = Project::new();
+    let started = p.sandbox().join("started");
+    let writing = p.sandbox().join("started.tmp");
+    // The action writes its process id, then becomes a long sleep with that id.
+    let action = format!("echo $$ > {w} && mv {w} {s} && exec sleep 300", w = writing.display(), s = started.display());
+    p.pack(&Pack::new("t").rule("slow", shell_rule("lint", &or_broken(&action))));
+    p.file("app.txt", "x\n").commit("init");
+    p.file("app.txt", "y\n").stage(&["app.txt"]);
+    p.file("app.txt", "y\nunstaged\n");
 
-        let mut running = p.forge_cmd().args(["check", "--changed", "--json"]).spawn();
-        running.wait_for_file(&started, 120).signal(signal);
-        let run = running.finish_within(std::time::Duration::from_secs(60));
+    let mut running = p.forge_cmd().args(["check", "--changed", "--json"]).spawn();
+    running.wait_for_file(&started, 120).signal(signal);
+    let run = running.finish_within(std::time::Duration::from_secs(60));
 
-        run.exit(2);
-        assert!(run.stdout.trim().is_empty() || run.json()["status"] == "not-run", "SIG{}: {run:?}", signal.name());
-        p.assert_file_eq("app.txt", "y\nunstaged\n").assert_absent(".git/forge-unstaged.patch");
-        let pid: u32 = std::fs::read_to_string(&started)
-            .unwrap_or_default()
-            .trim()
-            .parse()
-            .unwrap_or_else(|e| panic!("the action wrote no process id: {e}"));
-        assert!(wait_until(10, || !process_alive(pid)), "SIG{}: the action's process {pid} still runs", signal.name());
-    }
+    run.exit(2);
+    assert!(run.stdout.trim().is_empty() || run.json()["status"] == "not-run", "SIG{}: {run:?}", signal.name());
+    p.assert_file_eq("app.txt", "y\nunstaged\n").assert_absent(".git/forge-unstaged.patch");
+    let pid: u32 = std::fs::read_to_string(&started)
+        .unwrap_or_default()
+        .trim()
+        .parse()
+        .unwrap_or_else(|e| panic!("the action wrote no process id: {e}"));
+    assert!(wait_until(10, || !process_alive(pid)), "SIG{}: the action's process {pid} still runs", signal.name());
 }
 
 #[test]

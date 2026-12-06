@@ -18,8 +18,8 @@ fn s10_45_every_command_reports_the_same_drift() {
     let diff = drift_json(&p, &["diff"]);
     assert_eq!(drift_json(&p, &["status"]), diff);
     assert!(diff.to_string().contains(&norms), "{diff}");
-    assert!((&p.forge(["apply", "--yes"])).output().contains(&norms));
-    assert!((&p.forge(["remove", "--dry-run"])).output().contains(&norms));
+    assert!(p.forge(["apply", "--yes"]).output().contains(&norms));
+    assert!(p.forge(["remove", "--dry-run"]).output().contains(&norms));
 }
 
 #[test]

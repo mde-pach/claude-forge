@@ -56,6 +56,9 @@ fn s10_55_a_record_that_does_not_parse_fails_every_reader() {
 fn s10_56_a_record_with_a_bad_entry_is_refused_whole() {
     // A well-formed hash, so the path is the one problem refused.
     let hash = "0".repeat(64);
+    let p = fresh();
+    p.apply();
+    let lock = p.read("forge.lock");
     let mut accepted = Vec::new();
     for extra in [
         "mystery = 1\n".to_string(),
@@ -65,9 +68,6 @@ fn s10_56_a_record_with_a_bad_entry_is_refused_whole() {
         format!("[[files]]\npath = \"a\\\\b.txt\"\nhash = \"{hash}\"\n"),
         format!("[[files]]\npath = \"README.txt\"\nhash = \"{hash}\"\n"),
     ] {
-        let p = fresh();
-        p.apply();
-        let lock = p.read("forge.lock");
         p.file("forge.lock", &format!("{lock}{extra}"));
         let run = p.forge(["status"]);
         if !(run.code == 2 && run.stderr.contains("forge.lock: refused: ")) {

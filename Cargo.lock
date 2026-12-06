@@ -796,6 +796,7 @@ dependencies = [
  "jsonschema",
  "rayon",
  "regex",
+ "rstest",
  "saphyr-parser",
  "schemars",
  "serde",

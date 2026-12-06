@@ -26,7 +26,7 @@ fn sandbox_policy(entries: Value) -> Value {
 
 #[test]
 fn s04_116_sandbox_entries_go_under_sandbox_merging_lists_and_the_deeper_pack_winning() {
-    let (here, other) = here_and_other();
+    let (_, other) = here_and_other();
     let p = Project::new();
     p.pack(
         &Pack::new("acme")

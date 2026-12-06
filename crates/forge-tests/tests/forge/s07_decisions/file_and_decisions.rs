@@ -18,18 +18,15 @@ fn s07_1_without_forge_yaml_every_active_item_is_undecided() {
     run.exit(1).has_finding(RULE).has_finding(CHILD);
 }
 
-#[test]
-fn s07_2_a_comment_only_file_and_empty_keys_read_as_absent() {
-    let comments = project();
-    comments.forge_yaml("# nothing decided yet\n# see the docs\n");
-    let empty = project();
-    empty.forge_yaml("decisions:\naccept:\n");
+#[rstest::rstest]
+#[case::comments("# nothing decided yet\n# see the docs\n")]
+#[case::empty_keys("decisions:\naccept:\n")]
+fn s07_2_a_comment_only_file_and_empty_keys_read_as_absent(#[case] text: &str) {
+    let p = project();
+    p.forge_yaml(text);
 
-    for p in [&comments, &empty] {
-        let status = p.status_json();
-        section_has(&status, "undecided", RULE);
-        p.check_all().exit(1).has_finding(RULE);
-    }
+    section_has(&p.status_json(), "undecided", RULE);
+    p.check_all().exit(1).has_finding(RULE);
 }
 
 #[test]

@@ -1,8 +1,8 @@
-//! The content of a YAML file a test writes: raw text, or a `serde_json::Value` emitted as block YAML.
+//! The content of a YAML file a test writes: raw text, or a `serde_json::Value` written as JSON (YAML 1.2 reads it).
 
 use serde_json::Value;
 
-/// One YAML document. Build it from a `&str`/`String` (written as is) or from `json!({...})` (emitted as YAML).
+/// One YAML document. Build it from a `&str`/`String` (written as is) or from `json!({...})` (written as JSON).
 #[derive(Debug, Clone)]
 pub struct Doc(String);
 
@@ -47,63 +47,9 @@ pub fn dedent(text: &str) -> String {
     out
 }
 
-/// `value` as block YAML. Strings are double-quoted (JSON escapes are valid YAML), so no value is misread.
+/// `value` as YAML: its pretty JSON, which YAML 1.2 reads as the same value.
 pub fn to_yaml(value: &Value) -> String {
-    let mut out = String::new();
-    emit(value, 0, &mut out);
-    if !out.ends_with('\n') {
-        out.push('\n');
-    }
+    let mut out = serde_json::to_string_pretty(value).unwrap_or_else(|e| panic!("a JSON value prints: {e}"));
+    out.push('\n');
     out
-}
-
-fn scalar(value: &Value) -> String {
-    match value {
-        Value::Null => "null".into(),
-        Value::Bool(b) => b.to_string(),
-        Value::Number(n) => n.to_string(),
-        Value::String(s) => Value::String(s.clone()).to_string(),
-        Value::Array(a) if a.is_empty() => "[]".into(),
-        Value::Object(o) if o.is_empty() => "{}".into(),
-        other => other.to_string(),
-    }
-}
-
-fn is_block(value: &Value) -> bool {
-    match value {
-        Value::Array(a) => !a.is_empty(),
-        Value::Object(o) => !o.is_empty(),
-        _ => false,
-    }
-}
-
-fn emit(value: &Value, indent: usize, out: &mut String) {
-    let pad = " ".repeat(indent);
-    match value {
-        Value::Object(map) if !map.is_empty() => {
-            for (key, v) in map {
-                let key = Value::String(key.clone()).to_string();
-                if is_block(v) {
-                    out.push_str(&format!("{pad}{key}:\n"));
-                    emit(v, indent + 2, out);
-                } else {
-                    out.push_str(&format!("{pad}{key}: {}\n", scalar(v)));
-                }
-            }
-        }
-        Value::Array(items) if !items.is_empty() => {
-            for item in items {
-                if is_block(item) {
-                    // The item's first line goes after the dash; the rest keep the item's indentation.
-                    let mut inner = String::new();
-                    emit(item, indent + 2, &mut inner);
-                    let inner = inner.strip_prefix(&" ".repeat(indent + 2)).unwrap_or(&inner).to_string();
-                    out.push_str(&format!("{pad}- {inner}"));
-                } else {
-                    out.push_str(&format!("{pad}- {}\n", scalar(item)));
-                }
-            }
-        }
-        other => out.push_str(&format!("{pad}{}\n", scalar(other))),
-    }
 }

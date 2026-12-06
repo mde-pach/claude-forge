@@ -81,17 +81,6 @@ fn s02_5_a_rule_and_a_policy_share_one_namespace() {
 }
 
 #[test]
-fn s02_6_ids_and_stems_are_lower_kebab_case() {
-    let p = Project::new();
-    p.pack(&marked("Acme"));
-    p.assert_refused_at("Acme", "");
-
-    let q = Project::new();
-    q.pack(&Pack::new("acme").rule("No_Mark", marker_rule()));
-    q.assert_refused_at("No_Mark.yaml", "");
-}
-
-#[test]
 fn s02_7_a_project_pack_cannot_take_a_bundled_packs_id() {
     let p = Project::new();
     p.pack(&Pack::new("gitlab-ci"));
@@ -226,13 +215,7 @@ fn s02_14_packs_atoms_order_evaluation_and_cycles_are_refused() {
     cycle.pack(&Pack::new("two").when(json!({"packs": ["one"]})));
     cycle.assert_refused_at("pack.yaml", "/when");
 
-    let itself = Project::new();
-    itself.pack(&Pack::new("one").when(json!({"packs": ["one"]})));
-    itself.assert_refused_at(".forge/packs/one/pack.yaml", "/when");
-
-    let subtree = Project::new();
-    subtree.pack(&Pack::new("one").when(json!({"packs": ["one/sub"]})).child(Pack::new("sub")));
-    subtree.assert_refused_at(".forge/packs/one/pack.yaml", "/when");
+    // naming itself or its own subtree: crates/forge-packs/tests/refusals.rs
 }
 
 #[test]
@@ -271,11 +254,7 @@ fn s02_16_status_shows_why_each_pack_is_or_is_not_active() {
 
 #[test]
 fn s02_17_a_childs_level_is_its_roots() {
-    let p = Project::new();
-    p.pack(&Pack::new("acme").child(Pack::new("sub").field("level", json!("project"))));
-    p.assert_refused_at(".forge/packs/acme/sub/pack.yaml", "/level");
-
-    // the child of a user-level root is a user-level pack: listed by the user level, not by the project's
+    // a child naming its own level is refused (crates/forge-packs/tests/refusals.rs); the child of a user-level root is a user-level pack: listed by the user level, not by the project's
     let q = Project::new();
     q.pack(&Pack::new("mine").user_level().child(Pack::new("sub")));
     let report = q.status_json();
@@ -284,11 +263,7 @@ fn s02_17_a_childs_level_is_its_roots() {
 
 #[test]
 fn s02_18_a_user_level_pack_is_active_only_in_user_plans() {
-    let p = Project::new();
-    p.pack(&Pack::new("mine").user_level().when(json!({"files": ["x"]})));
-    p.assert_refused_at(".forge/packs/mine/pack.yaml", "/when");
-
-    // the bundled user-level pack `safety`
+    // a user-level pack's `when` is refused (crates/forge-packs/tests/refusals.rs); the bundled user-level pack `safety`
     let q = Project::new();
     assert!(!pack_active(&q.status_json(), "safety"));
     let user = q.forge(["status", "--user", "--json"]);
@@ -298,25 +273,7 @@ fn s02_18_a_user_level_pack_is_active_only_in_user_plans() {
 
 #[test]
 fn s02_19_a_user_level_pack_holds_no_project_kinds() {
-    let rules = Project::new();
-    rules.pack(&Pack::new("mine").user_level().rule("marker", marker_rule()));
-    // the issue may be about the pack (its `rules/`) or the rule file: the spec names no file
-    rules.assert_refused_at(".forge/packs/mine/", "");
-
-    let norms = Project::new();
-    norms.pack(&Pack::new("mine").user_level().norm("Be kind."));
-    norms.assert_refused_at(".forge/packs/mine/pack.yaml", "/norms");
-
-    let roles = Project::new();
-    roles.pack(&Pack::new("mine").user_level().role("stuff", json!({"description": "Stuff.", "files": ["s/**"]})));
-    roles.assert_refused_at(".forge/packs/mine/", "");
-
-    let capability_when = Project::new();
-    let mut helper = capability("A helper procedure.", "Do it this way.\n");
-    helper["when"] = json!({"files": ["x"]});
-    capability_when.pack(&Pack::new("mine").user_level().capability("helper", helper));
-    capability_when.assert_refused_at(".forge/packs/mine/capabilities/helper.yaml", "/when");
-
+    // rules, norms, roles and a capability `when` are refused: crates/forge-packs/tests/refusals.rs
     // a `packs` atom is the one a user-level capability may use
     let packs_atom = Project::new();
     let mut helper = capability("A helper procedure.", "Do it this way.\n");
