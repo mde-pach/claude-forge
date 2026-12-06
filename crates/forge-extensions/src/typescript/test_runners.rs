@@ -20,7 +20,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::support::text::and_list;
-use crate::support::{ExtError, Setup, formats, propose};
+use crate::support::{ExtError, Setup, propose};
 
 /// Registers `test-runners`.
 pub(super) fn register(r: &mut Registry) {
@@ -229,7 +229,7 @@ fn runner_package(rule: &str) -> Option<&str> {
 fn version(setup: &Setup<'_>, eco: &str, name: &str) -> Result<DepVersion, ExtError> {
     let installed = setup
         .read(&format!("node_modules/{name}/package.json"))?
-        .and_then(|t| formats::jsonc(&t))
+        .and_then(|t| forge_core::jsonc::parse(&t).ok())
         .and_then(|v| v.get("version").and_then(Value::as_str).map(DepVersion::coerce));
     if let Some(v) = installed {
         return Ok(v);
@@ -314,12 +314,9 @@ fn code_runner(text: Option<&str>, edit: &Edits, load: Option<&str>, order: Orde
 }
 
 fn toml_runner(text: &str, edit: &Edits, load: Option<&str>, order: Order) -> Option<RunnerEdit> {
-    use toml_edit::{Array, DocumentMut, Item, Table, value};
+    use toml_edit::{Array, DocumentMut, value};
     let mut doc: DocumentMut = text.parse().ok()?;
-    let mut t = doc.as_table_mut();
-    for part in edit.table.as_deref()?.split('.') {
-        t = t.entry(part).or_insert_with(|| Item::Table(Table::new())).as_table_mut()?;
-    }
+    let t = forge_core::toml_doc::table_mut(doc.as_table_mut(), edit.table.as_deref()?.split('.'))?;
     if edit.skip.iter().any(|k| t.contains_key(k)) {
         return None;
     }

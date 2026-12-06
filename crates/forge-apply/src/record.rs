@@ -153,12 +153,11 @@ pub enum RecordError {
     },
 }
 
-/// A store as TOML holds it, read and written through serde. Its field order is spec 10's layout.
+/// A store as TOML holds it, read and written through serde. Its field order is spec 10's layout; a key Forge never
+/// writes is refused (10.56).
 #[derive(Deserialize, Serialize, Default)]
+#[serde(deny_unknown_fields)]
 struct Wire {
-    /// Keys Forge never writes: each is a problem (10.56).
-    #[serde(flatten, skip_serializing)]
-    other: BTreeMap<String, toml::Value>,
     #[serde(skip_serializing_if = "Option::is_none")]
     forge: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -186,19 +185,15 @@ struct Wire {
 }
 
 #[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
 struct WireFile {
-    /// Keys Forge never writes: each is a problem (10.56).
-    #[serde(flatten, skip_serializing)]
-    other: BTreeMap<String, toml::Value>,
     path: String,
     hash: String,
 }
 
 #[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
 struct WireEntry {
-    /// Keys Forge never writes: each is a problem (10.56).
-    #[serde(flatten, skip_serializing)]
-    other: BTreeMap<String, toml::Value>,
     file: String,
     path: Vec<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -209,10 +204,8 @@ struct WireEntry {
 }
 
 #[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
 struct WireBlock {
-    /// Keys Forge never writes: each is a problem (10.56).
-    #[serde(flatten, skip_serializing)]
-    other: BTreeMap<String, toml::Value>,
     file: String,
     manager: String,
     created: bool,
@@ -220,10 +213,8 @@ struct WireBlock {
 }
 
 #[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
 struct WireInclude {
-    /// Keys Forge never writes: each is a problem (10.56).
-    #[serde(flatten, skip_serializing)]
-    other: BTreeMap<String, toml::Value>,
     file: String,
     tool: String,
     path: Vec<String>,
@@ -235,10 +226,8 @@ struct WireInclude {
 }
 
 #[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
 struct WireRuntime {
-    /// Keys Forge never writes: each is a problem (10.56).
-    #[serde(flatten, skip_serializing)]
-    other: BTreeMap<String, toml::Value>,
     path: String,
 }
 
@@ -295,13 +284,6 @@ impl Reader<'_> {
         }
     }
 
-    /// Keys of a table Forge never writes.
-    fn unknown(&mut self, at: &str, other: &BTreeMap<String, toml::Value>) {
-        for k in other.keys() {
-            self.problems.push(format!("{at}unknown key {k}"));
-        }
-    }
-
     /// 10.56: an owned file only where Forge writes one: inside a dot-directory of the base (`.claude/`, `.forge/`,
     /// a server's directory), a commit hook, or Claude Code's directory.
     fn owned_place(&mut self, path: &ArtifactPath) {
@@ -318,9 +300,7 @@ impl Reader<'_> {
 
     fn read(mut self, w: Wire) -> Result<Store, Vec<String>> {
         let mut out = Vec::new();
-        self.unknown("", &w.other);
         for f in w.files {
-            self.unknown(&format!("files {}: ", f.path), &f.other);
             if !is_hash(&f.hash) {
                 self.problems.push(format!("{}: hash is not a lowercase sha256", f.path));
             }
@@ -335,7 +315,6 @@ impl Reader<'_> {
         let allowed = self.entry_files();
         for e in w.entries {
             let at = format!("{} {}", e.file, e.path.join("."));
-            self.unknown(&format!("entries {at}: "), &e.other);
             let value = self.value(&at, e.value, e.json);
             if let (Some(file), Some(value)) = (self.path(&e.file), value) {
                 if allowed.contains(&file) {
@@ -346,7 +325,6 @@ impl Reader<'_> {
             }
         }
         for b in w.blocks {
-            self.unknown(&format!("blocks {}: ", b.file), &b.other);
             if !is_hash(&b.hash) {
                 self.problems.push(format!("{}: hash is not a lowercase sha256", b.file));
             }
@@ -356,7 +334,6 @@ impl Reader<'_> {
         }
         for i in w.includes {
             let at = format!("{} {}", i.file, i.path.join("."));
-            self.unknown(&format!("includes {at}: "), &i.other);
             let value = self.value(&at, i.value, i.json);
             if let (Some(file), Some(value)) = (self.path(&i.file), value) {
                 out.push(Recorded::Include {
@@ -369,7 +346,6 @@ impl Reader<'_> {
             }
         }
         for r in w.runtime {
-            self.unknown(&format!("runtime {}: ", r.path), &r.other);
             if let Some(path) = self.path(&r.path) {
                 out.push(Recorded::Runtime { path });
             }
@@ -406,8 +382,14 @@ fn read_store(path: &Path, bases: &Bases, audience: Audience) -> Result<Option<S
             return Err(RecordError::Unreadable { path: path.to_owned(), message: e.to_string() });
         }
     };
-    let wire: Wire = toml::from_str(&text)
-        .map_err(|e| RecordError::Unreadable { path: path.to_owned(), message: e.message().to_owned() })?;
+    let wire: Wire = toml::from_str(&text).map_err(|e| {
+        let message = e.message().to_owned();
+        if message.starts_with("unknown field") {
+            RecordError::Refused { path: path.to_owned(), problems: vec![message] }
+        } else {
+            RecordError::Unreadable { path: path.to_owned(), message }
+        }
+    })?;
     let reader = Reader { bases, audience, problems: Vec::new() };
     reader.read(wire).map(Some).map_err(|problems| RecordError::Refused { path: path.to_owned(), problems })
 }
@@ -505,17 +487,15 @@ fn render_store(meta: Option<&Meta>, items: &[&Recorded]) -> Option<String> {
         w.roles = m.roles.clone();
         w.tools = m.tools.clone();
     }
-    let other = BTreeMap::new;
     // Recorded's order is by kind, then path, then entry: the stable order 10's Formats asks for.
     for r in items {
         match r {
             Recorded::File { path, hash } => {
-                w.files.push(WireFile { other: other(), path: path.recorded(), hash: hash.clone() });
+                w.files.push(WireFile { path: path.recorded(), hash: hash.clone() });
             }
             Recorded::Entry { file, key, value, file_created } => {
                 let (value, json) = value_keys(value);
                 w.entries.push(WireEntry {
-                    other: other(),
                     file: file.recorded(),
                     path: key.segments().to_vec(),
                     value,
@@ -524,7 +504,6 @@ fn render_store(meta: Option<&Meta>, items: &[&Recorded]) -> Option<String> {
                 });
             }
             Recorded::Block { file, manager, created, hash } => w.blocks.push(WireBlock {
-                other: other(),
                 file: file.recorded(),
                 manager: manager.clone(),
                 created: *created,
@@ -533,7 +512,6 @@ fn render_store(meta: Option<&Meta>, items: &[&Recorded]) -> Option<String> {
             Recorded::Include { file, tool, key, value, created } => {
                 let (value, json) = value_keys(value);
                 w.includes.push(WireInclude {
-                    other: other(),
                     file: file.recorded(),
                     tool: tool.clone(),
                     path: key.segments().to_vec(),
@@ -542,7 +520,7 @@ fn render_store(meta: Option<&Meta>, items: &[&Recorded]) -> Option<String> {
                     created: *created,
                 });
             }
-            Recorded::Runtime { path } => w.runtime.push(WireRuntime { other: other(), path: path.recorded() }),
+            Recorded::Runtime { path } => w.runtime.push(WireRuntime { path: path.recorded() }),
         }
     }
     let body = toml::to_string(&w).expect("a record's strings, lists and tables serialize as TOML");

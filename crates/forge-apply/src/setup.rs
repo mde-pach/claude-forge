@@ -7,15 +7,14 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use forge_core::ids::{SetupId, ToolId};
+use forge_core::json_edit::JsonDoc;
 use forge_model::Plan;
 use forge_packs::CodeRef;
 use forge_packs::ids::{ActionId, OpName};
 use forge_packs::model::code::kind;
 use forge_packs::model::items::{Setup, SetupStep};
 use forge_sdk::setup::{DevPackage, FileEdit, SetupResponse};
-use forge_tools::config::JsonDoc;
 use forge_tools::format::Format;
-use serde::Serialize as _;
 use serde_json::{Map, Value};
 use toml_edit::{DocumentMut, Item, Table};
 
@@ -165,7 +164,7 @@ fn toml_add(t: &mut Table, keys: &Map<String, Value>) {
                 t.insert(k, Item::Table(child));
             }
             (None, v) => {
-                if let Ok(x) = v.serialize(toml_edit::ser::ValueSerializer::new()) {
+                if let Some(x) = forge_core::toml_doc::value_of(v) {
                     t.insert(k, Item::Value(x));
                 }
             }
@@ -175,21 +174,51 @@ fn toml_add(t: &mut Table, keys: &Map<String, Value>) {
 
 fn toml_edit_text(text: Option<&str>, table: &[String], keys: &Map<String, Value>) -> Option<String> {
     let mut doc = text.unwrap_or_default().parse::<DocumentMut>().ok()?;
-    let mut t = doc.as_table_mut();
-    for seg in table {
-        if !t.contains_key(seg) {
-            let mut n = Table::new();
-            n.set_implicit(true);
-            t.insert(seg, Item::Table(n));
-        }
-        t = t.get_mut(seg)?.as_table_mut()?;
-    }
-    toml_add(t, keys);
+    toml_add(forge_core::toml_doc::table_mut(doc.as_table_mut(), table.iter().map(String::as_str))?, keys);
     Some(doc.to_string())
 }
 
 fn pointer_path(pointer: &str) -> KeyPath {
     KeyPath::new(pointer.split('/').skip(1).map(|p| p.replace("~1", "/").replace("~0", "~")))
+}
+
+/// A file-editing step's edit of `before` (absent: an empty file), adding only what it lacks (05.81); `None` for a
+/// step that edits no file.
+fn file_edit(step: &SetupStep, before: Option<&str>) -> Option<Result<String, String>> {
+    let edited = match step {
+        SetupStep::Toml(sec) => {
+            let v = sec.value();
+            let table: Vec<String> =
+                s(v, "table").map(|t| t.split('.').map(str::to_owned).collect()).unwrap_or_default();
+            let keys = field(v, "keys").and_then(Value::as_object).cloned().unwrap_or_default();
+            toml_edit_text(before, &table, &keys).ok_or_else(|| "it is not TOML".to_owned())
+        }
+        SetupStep::Json(sec) => {
+            let v = sec.value();
+            let value = field(v, "value").cloned().unwrap_or(Value::Null);
+            JsonDoc::parse(before)
+                .and_then(|mut doc| {
+                    doc.set_absent(pointer_path(s(v, "pointer").unwrap_or_default()).segments(), &value)?;
+                    Ok(doc.text().to_owned())
+                })
+                .map_err(|e| e.to_string())
+        }
+        SetupStep::Yaml(sec) => {
+            let v = sec.value();
+            let Some(key) = s(v, "key") else {
+                return Some(Err("the yaml edit names no key".to_owned()));
+            };
+            let value = yaml_scalar(field(v, "value").unwrap_or(&Value::Null));
+            yaml_add(before, s(v, "list"), key, &value).ok_or_else(|| "it is not YAML".to_owned())
+        }
+        SetupStep::Ini(sec) => {
+            let v = sec.value();
+            let keys = field(v, "keys").and_then(Value::as_object).cloned().unwrap_or_default();
+            Ok(ini_add(before, s(v, "section").unwrap_or_default(), &keys))
+        }
+        _ => return None,
+    };
+    Some(edited)
 }
 
 fn yaml_scalar(v: &Value) -> String {
@@ -217,41 +246,11 @@ impl Doing<'_, '_> {
         let unit = self.unit.to_owned();
         let (runner, unit_files) = (self.runner, self.unit_files);
         match step {
-            SetupStep::Toml(sec) => {
-                let v = sec.value();
-                let file = join(&unit, s(v, "file").ok_or("toml: no file")?);
-                let table: Vec<String> =
-                    s(v, "table").map(|t| t.split('.').map(str::to_owned).collect()).unwrap_or_default();
-                let keys = field(v, "keys").and_then(Value::as_object).cloned().unwrap_or_default();
-                let text = self.overlay.get(&file);
-                let new = toml_edit_text(text.as_deref(), &table, &keys).ok_or(format!("{file} is not TOML"))?;
-                self.put(file, Some(new));
-            }
-            SetupStep::Json(sec) => {
-                let v = sec.value();
-                let file = join(&unit, s(v, "file").ok_or("json: no file")?);
-                let mut doc = JsonDoc::parse(self.overlay.get(&file).as_deref()).map_err(|e| format!("{file}: {e}"))?;
-                let value = field(v, "value").cloned().unwrap_or(Value::Null);
-                doc.set_absent(pointer_path(s(v, "pointer").unwrap_or_default()).segments(), &value)
-                    .map_err(|e| e.to_string())?;
-                self.put(file, Some(doc.text().to_owned()));
-            }
-            SetupStep::Yaml(sec) => {
-                let v = sec.value();
-                let file = join(&unit, s(v, "file").ok_or("yaml: no file")?);
-                let key = s(v, "key").ok_or("yaml: no key")?;
-                let value = yaml_scalar(field(v, "value").unwrap_or(&Value::Null));
-                let text = self.overlay.get(&file);
-                let new = yaml_add(text.as_deref(), s(v, "list"), key, &value).ok_or(format!("{file} is not YAML"))?;
-                self.put(file, Some(new));
-            }
-            SetupStep::Ini(sec) => {
-                let v = sec.value();
-                let file = join(&unit, s(v, "file").ok_or("ini: no file")?);
-                let section = s(v, "section").unwrap_or_default();
-                let keys = field(v, "keys").and_then(Value::as_object).cloned().unwrap_or_default();
-                let text = self.overlay.get(&file);
-                self.put(file, Some(ini_add(text.as_deref(), section, &keys)));
+            SetupStep::Toml(sec) | SetupStep::Json(sec) | SetupStep::Yaml(sec) | SetupStep::Ini(sec) => {
+                let file = join(&unit, s(sec.value(), "file").ok_or("the edit names no file")?);
+                if let Some(edit) = file_edit(step, self.overlay.get(&file).as_deref()) {
+                    self.put(file.clone(), Some(edit.map_err(|e| format!("{file}: {e}"))?));
+                }
             }
             SetupStep::Ignore(sec) => {
                 let v = sec.value();
@@ -770,17 +769,7 @@ pub fn write_action(
     if added.is_empty() {
         return Ok(None);
     }
-    let mut overlay = Overlay { actual: &actual, files: BTreeMap::new() };
-    let mut doing = Doing {
-        overlay: &mut overlay,
-        unit,
-        runner: &NoRunner,
-        unit_files: &|_| Vec::new(),
-        changed: Vec::new(),
-        commands: Vec::new(),
-    };
-    doing.step(setup, &found.step)?;
-    let Some(Some(after)) = overlay.files.remove(&file) else {
+    let Some(after) = file_edit(&found.step, before.as_deref()).transpose()? else {
         return Ok(None);
     };
     let change = Change {
@@ -798,28 +787,4 @@ pub fn write_action(
         return Err(error_text(&e));
     }
     Ok(Some(ActionWritten { file, added }))
-}
-
-/// The runner of a single file edit, which runs nothing.
-struct NoRunner;
-
-impl SetupRunner for NoRunner {
-    fn missing_packages(&self, _: &str, _: &[DevPackage]) -> Vec<DevPackage> {
-        Vec::new()
-    }
-    fn tool_package(&self, _: &str, _: &ToolId) -> Option<DevPackage> {
-        None
-    }
-    fn add_packages(&self, _: &str, _: &[DevPackage]) -> Result<(), String> {
-        Err("no packages are added here".into())
-    }
-    fn operation(&self, _: &str, _: &ToolId, _: &OpName) -> Result<(), String> {
-        Err("no operation runs here".into())
-    }
-    fn touches(&self, _: &str) -> Vec<String> {
-        Vec::new()
-    }
-    fn extension(&self, _: &CodeRef<kind::SetupAction>, _: &str, _: &Value) -> SetupResponse {
-        SetupResponse::Failed("no extension runs here".into())
-    }
 }

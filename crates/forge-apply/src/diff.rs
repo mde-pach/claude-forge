@@ -13,7 +13,8 @@ use crate::artifact::{
 };
 use crate::change::{After, BlockState, Change, ChangeSet, Drift, Edit, Notice, RecordOp};
 use crate::edit::block;
-use forge_tools::config::{JsonDoc, JsonEditError, Removal};
+use forge_core::json_edit::{JsonDoc, JsonEditError};
+use forge_tools::config::Removal;
 use forge_tools::format::Format;
 
 use crate::edit::config;

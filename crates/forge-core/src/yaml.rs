@@ -1,8 +1,10 @@
-//! Strict YAML: one document of plain data, read into JSON values.
+//! YAML read into JSON values, by one reader in two modes.
 //!
-//! Refused: anchors, aliases, tags, several documents, collection keys and duplicate keys. Plain scalars resolve
-//! with the YAML 1.2 core schema (`null`, `true`, numbers, `0o`/`0x`, `.inf`/`.nan` as null since JSON has none);
-//! quoted scalars are strings. Each problem carries its line, so a pack author is pointed at it.
+//! Strict (pack files, data formats): one document of plain data. Refused: anchors, aliases, tags, several
+//! documents, collection keys and duplicate keys; each problem carries its line, so a pack author is pointed at it.
+//! Lenient (the project's own files, as people write them): several documents, aliases resolved to their anchor's
+//! value, tags ignored, a repeated key's last value kept. Plain scalars resolve with the YAML 1.2 core schema
+//! (`null`, `true`, numbers, `0o`/`0x`, `.inf`/`.nan` as null since JSON has none); quoted scalars are strings.
 
 use saphyr_parser::{Event, Parser, ScalarStyle};
 use serde_json::{Map, Number, Value};
@@ -79,11 +81,34 @@ struct Builder {
     stack: Vec<Frame>,
     root: Option<Value>,
     problems: Vec<YamlProblem>,
+    /// Lenient: aliases, anchors, tags, several documents and repeated keys are read, not refused.
+    lenient: bool,
+    /// The anchors met (lenient), by id, and the anchor of each open collection.
+    anchors: std::collections::HashMap<usize, Value>,
+    open: Vec<usize>,
 }
 
 /// Parses `text` strictly, as JSON (`null` for an empty text).
 pub fn parse_strict(text: &str) -> Result<Value, YamlError> {
-    let mut b = Builder { stack: Vec::new(), root: None, problems: Vec::new() };
+    parse(text, false).map(|docs| docs.into_iter().next().unwrap_or(Value::Null))
+}
+
+/// The documents of a text as people write YAML, as JSON: aliases resolved, tags ignored, a repeated key's last
+/// value kept.
+pub fn parse_lenient(text: &str) -> Result<Vec<Value>, YamlError> {
+    parse(text, true)
+}
+
+fn parse(text: &str, lenient: bool) -> Result<Vec<Value>, YamlError> {
+    let mut b = Builder {
+        stack: Vec::new(),
+        root: None,
+        problems: Vec::new(),
+        lenient,
+        anchors: std::collections::HashMap::new(),
+        open: Vec::new(),
+    };
+    let mut docs: Vec<Value> = Vec::new();
     let mut documents = 0usize;
     for item in Parser::new_from_str(text) {
         let (event, span) = match item {
@@ -100,28 +125,36 @@ pub fn parse_strict(text: &str) -> Result<Value, YamlError> {
         };
         let line = span.start.line();
         match event {
-            Event::StreamStart | Event::StreamEnd | Event::DocumentEnd | Event::Nothing => {}
+            Event::StreamStart | Event::StreamEnd | Event::Nothing => {}
+            Event::DocumentEnd => docs.extend(b.root.take()),
             Event::DocumentStart(_) => {
                 documents += 1;
-                if documents > 1 {
+                if documents > 1 && !lenient {
                     b.problems.push(YamlProblem::MultipleDocuments { line });
                 }
             }
-            Event::Alias(_) => {
-                b.problems.push(YamlProblem::Alias { line });
-                b.attach(Value::Null, line);
+            Event::Alias(id) => {
+                if !lenient {
+                    b.problems.push(YamlProblem::Alias { line });
+                }
+                let v = b.anchors.get(&id).cloned().unwrap_or(Value::Null);
+                b.attach(v, line);
             }
             Event::Scalar(value, style, anchor, tag) => {
                 b.check_anchor_and_tag(anchor, tag.as_deref(), line);
                 let typed =
                     if style == ScalarStyle::Plain { resolve_plain(&value) } else { Value::String(value.to_string()) };
+                if anchor != 0 {
+                    b.anchors.insert(anchor, typed.clone());
+                }
                 b.attach(typed, line);
             }
             Event::SequenceStart(anchor, ref tag) | Event::MappingStart(anchor, ref tag) => {
                 b.check_anchor_and_tag(anchor, tag.as_deref(), line);
-                if matches!(b.stack.last(), Some(Frame::Map { key: None, .. })) {
+                if matches!(b.stack.last(), Some(Frame::Map { key: None, .. })) && !lenient {
                     b.problems.push(YamlProblem::CollectionKey { line });
                 }
+                b.open.push(anchor);
                 b.stack.push(if matches!(event, Event::SequenceStart(..)) {
                     Frame::Seq(Vec::new())
                 } else {
@@ -134,11 +167,15 @@ pub fn parse_strict(text: &str) -> Result<Value, YamlError> {
                     Some(Frame::Map { map, .. }) => Value::Object(map),
                     None => Value::Null,
                 };
+                if let Some(anchor) = b.open.pop().filter(|a| *a != 0) {
+                    b.anchors.insert(anchor, done.clone());
+                }
                 b.attach(done, line);
             }
         }
     }
-    if b.problems.is_empty() { Ok(b.root.unwrap_or(Value::Null)) } else { Err(YamlError { problems: b.problems }) }
+    docs.extend(b.root.take());
+    if b.problems.is_empty() { Ok(docs) } else { Err(YamlError { problems: b.problems }) }
 }
 
 fn tag_name(tag: &saphyr_parser::Tag) -> String {
@@ -150,6 +187,9 @@ fn tag_name(tag: &saphyr_parser::Tag) -> String {
 
 impl Builder {
     fn check_anchor_and_tag(&mut self, anchor: usize, tag: Option<&saphyr_parser::Tag>, line: usize) {
+        if self.lenient {
+            return;
+        }
         if anchor != 0 {
             self.problems.push(YamlProblem::Anchor { line });
         }
@@ -175,7 +215,7 @@ impl Builder {
                         Value::Number(n) => n.to_string(),
                         Value::Array(_) | Value::Object(_) => "?".to_owned(),
                     };
-                    if typed_keys.contains(&node) || map.contains_key(&name) {
+                    if !self.lenient && (typed_keys.contains(&node) || map.contains_key(&name)) {
                         self.problems.push(YamlProblem::DuplicateKey { key: name.clone(), line });
                     }
                     typed_keys.push(node);

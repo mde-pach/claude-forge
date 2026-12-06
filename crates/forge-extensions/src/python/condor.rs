@@ -238,7 +238,7 @@ struct Config {
 
 impl Config {
     fn read(tree: &FileView, tables: &[String]) -> Result<Config, ExtError> {
-        let Some(doc) = tree.read_text("pyproject.toml")?.and_then(|t| crate::support::formats::toml(&t)) else {
+        let Some(doc) = tree.read_text("pyproject.toml")?.and_then(|t| forge_core::toml_doc::parse(&t).ok()) else {
             return Ok(Config::default());
         };
         let tables: Vec<&Value> = tables.iter().filter_map(|n| n.split('.').try_fold(&doc, |t, k| t.get(k))).collect();
@@ -312,7 +312,7 @@ fn in_class_body(source: &str, line: u32) -> bool {
 /// Whether the unit publishes a Python library: its `pyproject.toml` names a project with a build backend, no
 /// scripts, classifiers, none `Private ::`, and the unit has no `manage.py` at its top.
 fn library(unit: &FileView) -> Result<Use, ExtError> {
-    let Some(doc) = unit.read_text("pyproject.toml")?.and_then(|t| crate::support::formats::toml(&t)) else {
+    let Some(doc) = unit.read_text("pyproject.toml")?.and_then(|t| forge_core::toml_doc::parse(&t).ok()) else {
         return Ok(Use::Application);
     };
     let project = doc.get("project");

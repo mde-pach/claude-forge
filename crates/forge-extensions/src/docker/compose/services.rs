@@ -8,13 +8,9 @@
 
 use std::collections::BTreeMap;
 
-use forge_sdk::version::{Requirement, requirements_lines};
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{Map, Value};
-
-use crate::support::formats;
-use crate::support::text::base_name;
 
 /// The data this code reads.
 pub(super) const DATA: &str = "compose-services";
@@ -153,7 +149,7 @@ impl Data {
     /// The third-party services of a compose file's text: `image:` and no `build:`, not a non-dependency image, not
     /// one the project's settings name (`not_dependencies`). A file that does not parse has none.
     pub(super) fn third_party_services(&self, text: &str, settings: &Settings) -> Vec<ComposeService> {
-        let Some(doc) = formats::yaml(text) else {
+        let Some(doc) = forge_core::yaml::parse_lenient(text).ok().and_then(|d| d.into_iter().next()) else {
             return Vec::new();
         };
         let Some(services) = doc.get("services").and_then(Value::as_object) else {
@@ -221,66 +217,5 @@ fn merged(service: &Value) -> Map<String, Value> {
             out.insert(k.clone(), v.clone());
         }
     }
-    out
-}
-
-/// The ecosystem whose manifest a packaging file is (`npm` for `package.json`, else `pypi`) and the dependency
-/// names it declares; `None` for a file that declares none (a lock, a config) or does not parse.
-pub(super) fn manifest_dependencies(path: &str, text: &str) -> Option<(&'static str, Vec<String>)> {
-    let name = base_name(path);
-    match name {
-        "package.json" => {
-            let doc = formats::jsonc(text)?;
-            let names = ["dependencies", "devDependencies", "optionalDependencies", "peerDependencies"]
-                .iter()
-                .filter_map(|k| doc.get(*k).and_then(Value::as_object))
-                .flat_map(|m| m.keys().cloned())
-                .collect();
-            Some(("npm", names))
-        }
-        "pyproject.toml" => Some(("pypi", pyproject_names(&formats::toml(text)?))),
-        "Pipfile" => {
-            let doc = formats::toml(text)?;
-            let names = ["packages", "dev-packages"]
-                .iter()
-                .filter_map(|k| doc.get(*k).and_then(Value::as_object))
-                .flat_map(|m| m.keys().cloned())
-                .collect();
-            Some(("pypi", names))
-        }
-        n if n.starts_with("requirements") => {
-            Some(("pypi", requirements_lines(text).into_iter().map(|r| r.name).collect()))
-        }
-        _ => None,
-    }
-}
-
-/// The items of a list of requirements, or of every list of a table of them.
-fn lists(v: Option<&Value>) -> Vec<&Value> {
-    match v {
-        Some(Value::Array(a)) => a.iter().collect(),
-        Some(Value::Object(m)) => m.values().flat_map(|x| x.as_array().into_iter().flatten()).collect(),
-        _ => Vec::new(),
-    }
-}
-
-/// The dependency names a `pyproject.toml` declares: PEP 621's dependencies and extras, dependency groups, uv's
-/// and PDM's dev dependencies, Poetry's dependency tables.
-fn pyproject_names(doc: &Value) -> Vec<String> {
-    let mut reqs: Vec<&Value> = Vec::new();
-    reqs.extend(lists(doc.pointer("/project/dependencies")));
-    reqs.extend(lists(doc.pointer("/project/optional-dependencies")));
-    reqs.extend(lists(doc.get("dependency-groups")));
-    reqs.extend(lists(doc.pointer("/tool/uv/dev-dependencies")));
-    reqs.extend(lists(doc.pointer("/tool/pdm/dev-dependencies")));
-    let mut out: Vec<String> =
-        reqs.into_iter().filter_map(Value::as_str).filter_map(Requirement::parse).map(|r| r.name).collect();
-    let poetry = doc.pointer("/tool/poetry");
-    let mut tables: Vec<&Value> =
-        ["dependencies", "dev-dependencies"].iter().filter_map(|k| poetry.and_then(|p| p.get(*k))).collect();
-    if let Some(groups) = poetry.and_then(|p| p.get("group")).and_then(Value::as_object) {
-        tables.extend(groups.values().filter_map(|g| g.get("dependencies")));
-    }
-    out.extend(tables.into_iter().filter_map(Value::as_object).flat_map(|m| m.keys().cloned()));
     out
 }

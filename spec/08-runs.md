@@ -265,7 +265,8 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
   operation has a reader, reads its output (06.70–06.79, its `writes`, `copies` and `keep` included), so the
   extension gets findings with the fields the reader read; an operation without a reader gives its output unchanged
   (06.51). A refusal (06.35, 06.36), usage error (06.47) or reader skip reaches the extension as that one note.
-- **08.65** An action request carries the unit's file listing (its project files, excluded ones not) and the
+- **08.65** An action request carries the unit's file listing (its project files, excluded ones not), its declared
+  dependencies as the project's facts read them, and the
   extension's pack's section of `forge.yaml`'s `settings` (07.35); an extension lists files by a declared role or by
   a file glob (03 Formats) over that listing, and reads no `forge.yaml` of its own.
 
@@ -293,6 +294,7 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
 | `files` | list of unit-relative paths | the run's files for this action |
 | `change` | `null` (whole) or `{base, changed, existing, deleted, in_base, added, base_copies}` | `base`: `{kind, rev?}`; `added`: path → line ranges; `base_copies`: a directory holding each changed file's base copy |
 | `roles` | name → list of paths | the declared roles |
+| `dependencies` | ecosystem → name → version | the unit's declared dependencies (03.24), names normalised by their ecosystem |
 | `facts` | name → value | the declared facts of the unit |
 | `data` | name → parsed value | the declared data, in its consumer's schema |
 | `tools` | id → resolved invocation or unavailable reason | the declared tools (chapter 06) |

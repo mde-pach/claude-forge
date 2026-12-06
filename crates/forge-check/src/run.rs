@@ -805,12 +805,17 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
                 } else {
                     UnitData { dir: unit_dir.clone(), ..UnitData::default() }
                 };
-                // A tool run drops the unresolved imports of declared dependencies (08.45).
-                if rule.actions().any(|a| matches!(a, Action::Tool { .. })) {
+                // A tool run drops the unresolved imports of declared dependencies (08.45); an extension reads them.
+                if rule.actions().any(|a| matches!(a, Action::Tool { .. } | Action::Extension { .. })) {
                     data.dependencies = facts
                         .deps(ru.unit)
                         .all()
-                        .map(|(eco, deps)| (eco.as_str().to_owned(), deps.keys().cloned().collect()))
+                        .map(|(eco, deps)| {
+                            (
+                                eco.as_str().to_owned(),
+                                deps.iter().map(|(n, d)| (n.clone(), d.version.to_string())).collect(),
+                            )
+                        })
                         .collect();
                 }
                 // A fix runs in its rule's earliest step, before what it fixes is judged (04.80, 08.39).

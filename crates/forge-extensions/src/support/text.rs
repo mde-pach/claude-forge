@@ -5,11 +5,6 @@ pub(crate) fn dir_of(path: &str) -> &str {
     path.rsplit_once('/').map_or("", |(d, _)| d)
 }
 
-/// The file name of a path.
-pub(crate) fn base_name(path: &str) -> &str {
-    path.rsplit('/').next().unwrap_or(path)
-}
-
 /// `dir/name`; `name` alone when `dir` is the unit's top (`""` or `.`).
 pub(crate) fn join(dir: &str, name: &str) -> String {
     match dir {

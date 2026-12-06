@@ -1,6 +1,29 @@
-//! TOML read as JSON values, so every configuration format is navigated the same way.
+//! TOML read as JSON values, so every configuration format is navigated the same way; and the one walk of a TOML
+//! document being edited (`toml_edit`, comments and layout kept) to the table at a dotted path.
 
 use serde_json::Value;
+
+/// The table at `path` under `table`, each missing one created implicit (no header of its own until it holds a
+/// key); `None` when a key on the way is not a table.
+pub fn table_mut<'t, 'p>(
+    table: &'t mut toml_edit::Table,
+    path: impl IntoIterator<Item = &'p str>,
+) -> Option<&'t mut toml_edit::Table> {
+    path.into_iter().try_fold(table, |at, k| {
+        at.entry(k)
+            .or_insert_with(|| {
+                let mut t = toml_edit::Table::new();
+                t.set_implicit(true);
+                toml_edit::Item::Table(t)
+            })
+            .as_table_mut()
+    })
+}
+
+/// A JSON value as a TOML value; `None` for `null`, which TOML lacks.
+pub fn value_of(v: &Value) -> Option<toml_edit::Value> {
+    serde::Serialize::serialize(v, toml_edit::ser::ValueSerializer::new()).ok()
+}
 
 /// A text that is not TOML.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]

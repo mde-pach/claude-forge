@@ -15,7 +15,6 @@ use forge_sdk::tools::{Passed, RunDir, ToolCall};
 use forge_sdk::{Registry, kind};
 
 use super::whole::{Located, base_tree, role_dirs, touches};
-use crate::support::formats;
 use crate::support::walk::walk;
 use crate::support::{Answer, Call, ExtError, candidate, note, regex, respond};
 
@@ -62,7 +61,8 @@ impl Place {
     fn contracts(&self, text: &str) -> String {
         match self.within {
             Within::Whole => text.to_owned(),
-            Within::Table(t) => formats::toml(text)
+            Within::Table(t) => forge_core::toml_doc::parse(text)
+                .ok()
                 .and_then(|doc| t.split('.').try_fold(doc, |v, k| v.get(k).cloned()))
                 .map(|v| v.to_string())
                 .unwrap_or_default(),

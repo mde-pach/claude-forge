@@ -1,8 +1,8 @@
 //! A JSON(C) object document edited in place (10.15, 10.16, 10.19): each edit changes one span of the positional
 //! parse, so comments, key order and the rest of the file stay as written. Apply's settings entries and the JSON
-//! dialect's include removal edit through it. Key paths are segment lists.
+//! dialect's edits (include, owned keys, removal) go through it. Key paths are segment lists.
 
-use forge_core::jsonc::{self, Node};
+use crate::jsonc::{self, Node};
 use serde_json::Value;
 
 /// A JSON(C) text that apply cannot edit.
@@ -187,6 +187,20 @@ impl JsonDoc {
     /// Sets `value` at `key` when the path is absent (10.15).
     pub fn set_absent(&mut self, key: &[String], value: &Value) -> Result<(), JsonEditError> {
         self.put(key, value.clone())
+    }
+
+    /// Sets `value` at `key`: the value there replaced in place, or the path built when absent.
+    pub fn set(&mut self, key: &[String], value: &Value) -> Result<(), JsonEditError> {
+        let tree = self.tree()?;
+        let Some(at) = node_at(&tree, key) else {
+            return self.put(key, value.clone());
+        };
+        if at.to_value() != *value {
+            let indent = line_indent(&self.text, at.start()).to_owned();
+            let text = value_text(value, &unit(&self.text), &indent);
+            self.text.replace_range(at.start()..at.end(), &text);
+        }
+        Ok(())
     }
 
     /// Removes the child at `index` of the container at `segs`.

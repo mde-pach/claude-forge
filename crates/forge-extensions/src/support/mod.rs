@@ -1,13 +1,12 @@
 //! What the extensions share: one call's view of its request ([`Call`], [`Setup`]), the crate's failures
-//! ([`ExtError`]) and how they become a response, running a declared tool's operation ([`tools`]), lenient readers of the
-//! project's own files ([`formats`]) and small text helpers ([`text`]).
+//! ([`ExtError`]) and how they become a response, running a declared tool's operation ([`tools`]) and small text
+//! helpers ([`text`]). The project's files are read with forge-core's readers.
 //!
 //! An extension sees only its request: the files, change, roles, data and tools its code entry declared (spec
 //! 08.57). It reads the repository through [`FileView`]s of the unit and of the change's base copies, never outside
 //! them, and reaches processes only through [`Ports`].
 
 pub(crate) mod env_template;
-pub(crate) mod formats;
 pub(crate) mod pyast;
 pub(crate) mod text;
 pub(crate) mod tools;

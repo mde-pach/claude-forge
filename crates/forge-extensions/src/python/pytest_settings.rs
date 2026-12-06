@@ -8,7 +8,7 @@
 //! - which rules are active: the `entries` a rule expects are not added;
 //! - the Compose services the tests connect to: only the `local` dependencies make the local options.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 use forge_sdk::setup::{DevPackage, FileEdit, SetupResponse};
 use forge_sdk::{Registry, kind};
@@ -244,19 +244,14 @@ enum Brings {
     Nothing,
 }
 
-/// PEP 503's normal form of a package name.
-fn normalise(name: &str) -> String {
-    regex!(r"[-_.]+").replace_all(&name.to_lowercase(), "-").into_owned()
-}
-
 fn code(setup: &Setup<'_>) -> Result<SetupResponse, ExtError> {
     let value: SettingsValue = setup.value()?;
     let layout = &value.layout;
     let Some(cfg) = read_settings(setup, layout)? else {
         return Ok(SetupResponse::NothingToDo);
     };
-    let deps: BTreeSet<String> = setup.dependencies(ECOSYSTEM).map(|(n, _)| normalise(n)).collect();
-    let declared = |n: &str| deps.contains(&normalise(n));
+    // The request's names are normalised, as the data's are written (PEP 503).
+    let declared = |n: &str| setup.depends_on(ECOSYSTEM, n);
     let mut add: Vec<String> = Vec::new();
     let mut want = Want::default();
     let mut chosen: Vec<(&Plugin, Brings)> = Vec::new();
@@ -338,16 +333,13 @@ fn read_settings(setup: &Setup<'_>, layout: &Layout) -> Result<Option<Settings>,
                 }
             }
             At::Table(table) => {
-                let Some(doc) = text.parse::<toml::Table>().ok() else {
+                let Ok(doc) = forge_core::toml_doc::parse(&text) else {
                     return Ok(None);
                 };
-                let mut parts = table.split('.');
-                let mut v = parts.next().and_then(|k| doc.get(k));
-                for k in parts {
-                    v = v.and_then(|x| x.get(k));
-                }
-                if let Some(tool) = v.and_then(toml::Value::as_table) {
-                    let legacy = layout.legacy.as_deref().and_then(|l| tool.get(l)).and_then(toml::Value::as_table);
+                let v = table.split('.').try_fold(&doc, |x, k| x.get(k));
+                if let Some(tool) = v.and_then(serde_json::Value::as_object) {
+                    let legacy =
+                        layout.legacy.as_deref().and_then(|l| tool.get(l)).and_then(serde_json::Value::as_object);
                     let (form, opts) = match legacy {
                         Some(o) => (TomlForm::Legacy, o),
                         None => (TomlForm::Native, tool),
@@ -369,13 +361,14 @@ fn read_settings(setup: &Setup<'_>, layout: &Layout) -> Result<Option<Settings>,
     Ok(None)
 }
 
-fn toml_settings(opts: &toml::Table, file: SettingsFile, layout: &Layout) -> Settings {
+fn toml_settings(opts: &serde_json::Map<String, serde_json::Value>, file: SettingsFile, layout: &Layout) -> Settings {
+    use serde_json::Value as J;
     let options = match opts.get(&layout.options) {
         // a list's items are single arguments, but one may hold several ("-p no:x")
-        Some(toml::Value::Array(a)) => {
-            a.iter().filter_map(toml::Value::as_str).flat_map(str::split_whitespace).map(str::to_owned).collect()
+        Some(J::Array(a)) => {
+            a.iter().filter_map(J::as_str).flat_map(str::split_whitespace).map(str::to_owned).collect()
         }
-        Some(toml::Value::String(s)) => s.split_whitespace().map(str::to_owned).collect(),
+        Some(J::String(s)) => s.split_whitespace().map(str::to_owned).collect(),
         _ => Vec::new(),
     };
     let keys = opts
@@ -383,10 +376,9 @@ fn toml_settings(opts: &toml::Table, file: SettingsFile, layout: &Layout) -> Set
         .filter(|(k, _)| **k != layout.options && **k != layout.list)
         .filter_map(|(k, v)| {
             let text = match v {
-                toml::Value::String(s) => s.clone(),
-                toml::Value::Boolean(b) => b.to_string(),
-                toml::Value::Integer(n) => n.to_string(),
-                toml::Value::Float(f) => f.to_string(),
+                J::String(s) => s.clone(),
+                J::Bool(b) => b.to_string(),
+                J::Number(n) => n.to_string(),
                 _ => return None,
             };
             Some((k.clone(), text))
@@ -511,15 +503,7 @@ fn ini_with(text: &str, section: &str, layout: &Layout, want: &Want) -> Option<S
 fn toml_with(text: &str, table: &str, form: TomlForm, layout: &Layout, want: &Want) -> Option<String> {
     use toml_edit::{DocumentMut, Item, Table, Value, value};
     let mut doc: DocumentMut = text.parse().ok()?;
-    let implicit = || {
-        let mut t = Table::new();
-        t.set_implicit(true);
-        Item::Table(t)
-    };
-    let mut t: &mut Table = doc.as_table_mut();
-    for part in table.split('.') {
-        t = t.entry(part).or_insert_with(implicit).as_table_mut()?;
-    }
+    let mut t: &mut Table = forge_core::toml_doc::table_mut(doc.as_table_mut(), table.split('.'))?;
     if form == TomlForm::Legacy {
         let legacy = layout.legacy.as_deref()?;
         t = t.entry(legacy).or_insert_with(|| Item::Table(Table::new())).as_table_mut()?;
@@ -570,5 +554,5 @@ fn toml_with(text: &str, table: &str, form: TomlForm, layout: &Layout, want: &Wa
         t.insert(k, item);
     }
     let out = doc.to_string();
-    out.parse::<toml::Table>().ok().map(|_| out)
+    forge_core::toml_doc::parse(&out).ok().map(|_| out)
 }

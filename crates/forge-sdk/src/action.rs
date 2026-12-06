@@ -211,6 +211,10 @@ pub struct ActionRequest {
     pub change: Coverage,
     /// The declared roles: name → their files.
     pub roles: BTreeMap<String, Vec<String>>,
+    /// The unit's declared dependencies (03.24): name (normalised by its ecosystem's `names` code) → version, by
+    /// ecosystem.
+    #[serde(default)]
+    pub dependencies: BTreeMap<String, BTreeMap<String, String>>,
     /// The declared facts of the unit.
     pub facts: BTreeMap<String, String>,
     /// The declared data, in its consumer's schema.

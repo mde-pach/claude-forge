@@ -325,7 +325,7 @@ fn drop_uninstalled(
                 return true;
             };
             let root = module.split('.').next().unwrap_or(&module);
-            let Some(dist) = names.get(&exec.manifests.normalise(eco, root)) else {
+            let Some((dist, _)) = names.get_key_value(&exec.manifests.normalise(eco, root)) else {
                 return true;
             };
             dropped.push((dist.clone(), module.clone()));
@@ -769,6 +769,7 @@ fn request(
         change,
         roles,
         facts: unit.facts.clone(),
+        dependencies: unit.dependencies.clone(),
         data: DataSet::new(data),
         tools,
         active_rules: unit.active_rules.clone(),

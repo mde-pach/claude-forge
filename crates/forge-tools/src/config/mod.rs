@@ -3,7 +3,6 @@
 //! files: apply (forge-apply) is the only writer; this module says what each file should hold.
 
 pub mod dialect;
-pub mod json_edit;
 
 use std::path::{Path, PathBuf};
 
@@ -15,7 +14,6 @@ use serde_json::{Map, Value};
 
 pub use dialect::{Dialect, DialectError, HasDialect, IncludeAt, IncludeEdit, ListForm, Removal};
 use forge_packs::model::support::Tool;
-pub use json_edit::{JsonDoc, JsonEditError};
 
 /// Forge's layers directory (06.59 "Forge's layer").
 pub const FORGE_LAYERS: &str = ".forge/tools";

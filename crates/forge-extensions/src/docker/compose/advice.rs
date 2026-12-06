@@ -9,14 +9,11 @@ use forge_sdk::action::{ActionResponse, Attribution, Candidate, Location, Nowher
 use forge_sdk::{Registry, kind};
 use regex::Regex;
 
-use super::services::{ComposeService, DATA, Data, Settings, TestLanguage, manifest_dependencies};
+use super::services::{ComposeService, DATA, Data, Settings, TestLanguage};
 use crate::support::{Answer, Call, ExtError, candidate, respond};
 
 /// The role of compose files.
 const COMPOSE: &str = "compose";
-
-/// The umbrella role of the packaging files (the manifests that declare dependencies).
-const PACKAGING: &str = "packaging-files";
 
 /// Registers `testcontainers-advice`.
 pub(super) fn register(r: &mut Registry) {
@@ -79,17 +76,9 @@ fn at_first(call: &Call<'_>, message: String) -> Candidate {
 
 /// Whether `lang`'s suite (its `tests` and setup files) uses Testcontainers.
 fn usage(call: &Call<'_>, lang: &TestLanguage, tests: &[String]) -> Result<Use, ExtError> {
-    let mut declared = false;
-    for f in call.role(PACKAGING)? {
-        let Some(text) = call.read(f)? else { continue };
-        if let Some((eco, names)) = manifest_dependencies(f, &text)
-            && eco == lang.ecosystem
-            && names.iter().any(|n| lang.is_testcontainers(n))
-        {
-            declared = true;
-            break;
-        }
-    }
+    // The unit's dependencies, as its ecosystems' manifests declare them (03.24).
+    let declared =
+        call.req.dependencies.get(&lang.ecosystem).is_some_and(|n| n.keys().any(|n| lang.is_testcontainers(n)));
     if !declared {
         return Ok(Use::Undeclared);
     }

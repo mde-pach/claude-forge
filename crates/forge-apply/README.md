@@ -38,7 +38,7 @@ Record (forge.lock …) ───┘
 
 ## Editing
 
-- JSON(C) is edited in place by spans (forge-tools' `JsonDoc`), so comments and key order are kept.
+- JSON(C) is edited in place by spans (forge-core's `JsonDoc`), so comments and key order are kept.
 - TOML is edited with `toml_edit`.
 - Blocks sit between `# forge: begin` and `# forge: end` markers.
 - Key paths are segment lists (`KeyPath`), in the record too (`path = ["permissions", "ask"]`).

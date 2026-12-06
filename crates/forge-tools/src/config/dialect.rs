@@ -3,12 +3,11 @@
 //! taking it out again are the same dialect's operations (06.63, 10.61).
 
 use forge_packs::model::tool_config::DialectKind;
-use serde::Serialize as _;
 use serde_json::{Map, Value};
 use toml_edit::{Array, DocumentMut, Item, Table, TableLike};
 
-use super::json_edit::JsonDoc;
 use super::{holds, same_path};
+use forge_core::json_edit::JsonDoc;
 
 /// A config format's implementation.
 pub trait HasDialect {
@@ -107,12 +106,25 @@ pub trait Dialect: Sync {
     }
     /// A fresh document holding `value` (Forge's layer, a personal layer).
     fn write(&self, value: &Value) -> Result<String, DialectError>;
-    /// The paths the document includes at `at`.
-    fn included(&self, text: &str, at: &IncludeAt<'_>) -> Result<Vec<String>, DialectError>;
+    /// The paths the document includes at `at`: the include key's path or paths.
+    fn included(&self, text: &str, at: &IncludeAt<'_>) -> Result<Vec<String>, DialectError> {
+        let doc = self.read(text)?;
+        let Some(key) = at.key else {
+            return Ok(Vec::new());
+        };
+        Ok(paths_of(at_table(&doc, at.table).and_then(|t| t.get(key))))
+    }
     /// The document made to include `path` at `at`.
     fn include(&self, text: &str, at: &IncludeAt<'_>, path: &str) -> IncludeEdit;
     /// A new document holding only the include.
-    fn create(&self, at: &IncludeAt<'_>, path: &str) -> String;
+    fn create(&self, at: &IncludeAt<'_>, path: &str) -> String {
+        let Some(key) = at.key else {
+            return String::new();
+        };
+        let mut m = Map::new();
+        m.insert(key.to_owned(), include_value(at, path));
+        self.write(&Value::Object(m)).unwrap_or_default()
+    }
     /// The document with `keys` set under `table` (owned keys, 06.64); the rest left untouched.
     fn set(&self, text: &str, table: &[String], keys: &[(String, Value)]) -> Result<String, DialectError>;
     /// The document with what Forge added at `key` taken out (10.61): the include path `value` (from the key's
@@ -187,7 +199,7 @@ pub struct TomlDialect;
 
 /// A JSON value as a TOML value (`null` has none).
 fn to_toml(v: &Value) -> Result<toml_edit::Value, DialectError> {
-    v.serialize(toml_edit::ser::ValueSerializer::new()).map_err(|e| DialectError::Unwritable(e.to_string()))
+    forge_core::toml_doc::value_of(v).ok_or_else(|| DialectError::Unwritable(format!("{v} has no TOML form")))
 }
 
 fn fill_table(t: &mut Table, m: &Map<String, Value>) -> Result<(), DialectError> {
@@ -207,18 +219,8 @@ fn fill_table(t: &mut Table, m: &Map<String, Value>) -> Result<(), DialectError>
 }
 
 fn table_mut<'d>(doc: &'d mut DocumentMut, path: &[String]) -> Result<&'d mut Table, DialectError> {
-    let mut at: &mut Table = doc.as_table_mut();
-    for k in path {
-        let item = at.entry(k).or_insert_with(|| {
-            let mut t = Table::new();
-            t.set_implicit(true);
-            Item::Table(t)
-        });
-        at = item
-            .as_table_mut()
-            .ok_or_else(|| DialectError::Manual(format!("{k} is not a table; Forge does not rewrite it")))?;
-    }
-    Ok(at)
+    forge_core::toml_doc::table_mut(doc.as_table_mut(), path.iter().map(String::as_str))
+        .ok_or_else(|| DialectError::Manual(format!("{} is not a table; Forge does not rewrite it", path.join("."))))
 }
 
 impl Dialect for TomlDialect {
@@ -232,14 +234,6 @@ impl Dialect for TomlDialect {
             fill_table(doc.as_table_mut(), m)?;
         }
         Ok(doc.to_string())
-    }
-
-    fn included(&self, text: &str, at: &IncludeAt<'_>) -> Result<Vec<String>, DialectError> {
-        let doc = self.read(text)?;
-        let Some(key) = at.key else {
-            return Ok(Vec::new());
-        };
-        Ok(paths_of(at_table(&doc, at.table).and_then(|t| t.get(key))))
     }
 
     fn include(&self, text: &str, at: &IncludeAt<'_>, path: &str) -> IncludeEdit {
@@ -299,15 +293,6 @@ impl Dialect for TomlDialect {
         IncludeEdit::Edited(doc.to_string())
     }
 
-    fn create(&self, at: &IncludeAt<'_>, path: &str) -> String {
-        let Some(key) = at.key else {
-            return String::new();
-        };
-        let mut m = Map::new();
-        m.insert(key.to_owned(), include_value(at, path));
-        self.write(&Value::Object(m)).unwrap_or_default()
-    }
-
     fn set(&self, text: &str, table: &[String], keys: &[(String, Value)]) -> Result<String, DialectError> {
         let mut doc = text.parse::<DocumentMut>().map_err(|e| DialectError::Parse(e.to_string()))?;
         let t = table_mut(&mut doc, table)?;
@@ -346,10 +331,6 @@ fn json_text(v: &Value) -> String {
     serde_json::to_string(v).unwrap_or_default()
 }
 
-fn splice(text: &str, at: usize, insert: &str) -> String {
-    format!("{}{insert}{}", &text[..at], &text[at..])
-}
-
 impl Dialect for JsonDialect {
     fn read(&self, text: &str) -> Result<Value, DialectError> {
         forge_core::jsonc::parse(text).map_err(|e| DialectError::Parse(e.to_string()))
@@ -359,106 +340,47 @@ impl Dialect for JsonDialect {
         serde_json::to_string_pretty(value).map(|s| s + "\n").map_err(|e| DialectError::Unwritable(e.to_string()))
     }
 
-    fn included(&self, text: &str, at: &IncludeAt<'_>) -> Result<Vec<String>, DialectError> {
-        let doc = self.read(text)?;
-        let Some(key) = at.key else {
-            return Ok(Vec::new());
-        };
-        Ok(paths_of(at_table(&doc, at.table).and_then(|t| t.get(key))))
-    }
-
     fn include(&self, text: &str, at: &IncludeAt<'_>, path: &str) -> IncludeEdit {
-        use forge_core::jsonc::Node;
         let Some(key) = at.key else {
             return IncludeEdit::Manual(format!("include {path} (the tool file names no including key)"));
         };
-        let tree = match forge_core::jsonc::parse_tree(text) {
-            Ok(t) => t,
-            Err(e) => {
-                return IncludeEdit::Manual(format!("add \"{path}\" to \"{key}\" (the file does not parse: {e})"));
-            }
+        let mut doc = match JsonDoc::parse(Some(text)) {
+            Ok(d) => d,
+            Err(e) => return IncludeEdit::Manual(format!("add \"{path}\" to \"{key}\" ({e})")),
         };
-        let mut node = &tree;
-        for k in at.table {
-            match node.get(k) {
-                Some(n) => node = n,
-                None => {
-                    return IncludeEdit::Manual(format!("add \"{key}\": \"{path}\" under \"{k}\""));
-                }
-            }
-        }
-        let Node::Object { start, end, members } = node else {
-            return IncludeEdit::Manual(format!("add \"{key}\": \"{path}\" (the config is not an object)"));
-        };
-        let quoted = json_text(&Value::String(path.to_owned()));
-        let edited = match node.get(key) {
-            None => {
-                let member =
-                    format!("{}: {}", json_text(&Value::String(key.to_owned())), json_text(&include_value(at, path)));
-                if members.is_empty() {
-                    format!("{}{{\n  {member}\n}}{}", &text[..*start], &text[*end..])
-                } else {
-                    splice(text, start + 1, &format!("\n  {member},"))
-                }
-            }
-            Some(Node::Array { start, end, items }) => {
-                if items.iter().any(|i| matches!(i, Node::Scalar { value: Value::String(s), .. } if same_path(s, path)))
-                {
+        let segs: Vec<String> = at.table.iter().cloned().chain([key.to_owned()]).collect();
+        let edited = match doc.get(&segs) {
+            None => doc.set_absent(&segs, &include_value(at, path)),
+            Some(Value::Array(items)) => {
+                if items.iter().any(|i| i.as_str().is_some_and(|s| same_path(s, path))) {
                     return IncludeEdit::AlreadyIncluded;
                 }
-                match items.last() {
-                    Some(last) => splice(text, last.end(), &format!(", {quoted}")),
-                    None => format!("{}[{quoted}]{}", &text[..*start], &text[*end..]),
-                }
+                doc.append(&segs, &Value::String(path.to_owned()))
             }
-            Some(Node::Scalar { value: Value::String(s), .. }) if same_path(s, path) => {
-                return IncludeEdit::AlreadyIncluded;
-            }
-            Some(Node::Scalar { start, end, value: Value::String(s) }) if at.list == ListForm::List => {
-                format!("{}[{}, {quoted}]{}", &text[..*start], json_text(&Value::String(s.clone())), &text[*end..])
+            Some(Value::String(s)) if same_path(&s, path) => return IncludeEdit::AlreadyIncluded,
+            Some(Value::String(s)) if at.list == ListForm::List => {
+                doc.set(&segs, &Value::Array(vec![Value::String(s), Value::String(path.to_owned())]))
             }
             Some(other) => {
                 return IncludeEdit::Manual(format!(
                     "\"{key}\": {} (Forge's settings need \"{path}\" there)",
-                    json_text(&other.to_value())
+                    json_text(&other)
                 ));
             }
         };
-        match forge_core::jsonc::parse(&edited) {
-            Ok(_) => IncludeEdit::Edited(edited),
+        match edited {
+            Ok(()) => IncludeEdit::Edited(doc.text().to_owned()),
             Err(e) => IncludeEdit::Manual(format!("add \"{path}\" to \"{key}\" ({e})")),
         }
     }
 
-    fn create(&self, at: &IncludeAt<'_>, path: &str) -> String {
-        let Some(key) = at.key else {
-            return String::new();
-        };
-        let mut m = Map::new();
-        m.insert(key.to_owned(), include_value(at, path));
-        self.write(&Value::Object(m)).unwrap_or_default()
-    }
-
     fn set(&self, text: &str, table: &[String], keys: &[(String, Value)]) -> Result<String, DialectError> {
-        if forge_core::jsonc::parse(text).is_ok_and(|_| text.contains("//") || text.contains("/*")) {
-            return Err(DialectError::Manual("Forge does not rewrite a JSON file with comments".to_owned()));
-        }
-        let mut doc = if text.trim().is_empty() { Value::Object(Map::new()) } else { self.read(text)? };
-        let mut at = &mut doc;
-        for k in table {
-            if !at.is_object() {
-                return Err(DialectError::Manual(format!("{k} is not an object")));
-            }
-            let Value::Object(m) = at else { break };
-            at = m.entry(k.clone()).or_insert_with(|| Value::Object(Map::new()));
-        }
-        let Value::Object(m) = at else {
-            return Err(DialectError::Manual("not an object".to_owned()));
-        };
+        let mut doc = JsonDoc::parse(Some(text)).map_err(|e| DialectError::Parse(e.to_string()))?;
         for (k, v) in keys {
-            m.insert(k.clone(), v.clone());
+            let segs: Vec<String> = table.iter().cloned().chain([k.clone()]).collect();
+            doc.set(&segs, v).map_err(|e| DialectError::Manual(e.to_string()))?;
         }
-        self.write(&doc)
+        Ok(doc.text().to_owned())
     }
 
     fn remove_include(&self, text: &str, key: &[String], value: &Value, created: bool) -> Removal {
@@ -509,14 +431,6 @@ impl Dialect for YamlDialect {
 
     fn write(&self, value: &Value) -> Result<String, DialectError> {
         JsonDialect.write(value)
-    }
-
-    fn included(&self, text: &str, at: &IncludeAt<'_>) -> Result<Vec<String>, DialectError> {
-        let doc = self.read(text)?;
-        let Some(key) = at.key else {
-            return Ok(Vec::new());
-        };
-        Ok(paths_of(at_table(&doc, at.table).and_then(|t| t.get(key))))
     }
 
     fn include(&self, text: &str, at: &IncludeAt<'_>, path: &str) -> IncludeEdit {
@@ -749,10 +663,7 @@ impl Dialect for EslintFlatDialect {
         let Some(path) = value.as_str() else {
             return Removal::Absent;
         };
-        let names_path = |l: &str| {
-            let t = l.trim();
-            (t.starts_with("import ") || t.contains("require(")) && t.contains(path.trim_start_matches("./"))
-        };
+        let names_path = |l: &str| imports(l, path);
         if !text.lines().any(names_path) {
             return Removal::Absent;
         }
@@ -833,13 +744,16 @@ fn toml_remove(t: &mut dyn TableLike, segs: &[String], value: &Value) -> bool {
     }
 }
 
+/// Whether a module's line imports (or requires) `path`.
+fn imports(line: &str, path: &str) -> bool {
+    let t = line.trim();
+    (t.starts_with("import ") || t.contains("require(")) && t.contains(path.trim_start_matches("./"))
+}
+
 /// The texts a module may have been before the dialect added its import and spread: each way of taking the import
 /// line out, each separator and each whitespace the spread's insertion may have trimmed.
 fn module_candidates(text: &str, path: &str) -> Vec<String> {
-    let names_path = |l: &str| {
-        let t = l.trim();
-        (t.starts_with("import ") || t.contains("require(")) && t.contains(path.trim_start_matches("./"))
-    };
+    let names_path = |l: &str| imports(l, path);
     let lines: Vec<&str> = text.lines().collect();
     let Some(i) = lines.iter().position(|l| names_path(l)) else {
         return Vec::new();

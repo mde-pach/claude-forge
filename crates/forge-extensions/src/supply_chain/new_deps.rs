@@ -25,7 +25,6 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{Map, Value};
 
-use crate::support::formats::toml;
 use crate::support::text::{dir_of, join};
 use crate::support::{Answer, Call, ExtError, note, regex, respond};
 
@@ -335,10 +334,10 @@ fn pypi(run: &mut Run<'_>) -> Result<(), ExtError> {
         let Some(text) = run.call.read(path)? else {
             continue;
         };
-        let Some(Value::Object(now)) = toml(&text) else {
+        let Some(Value::Object(now)) = forge_core::toml_doc::parse(&text).ok() else {
             continue;
         };
-        let base = run.call.before(path)?.and_then(|t| toml(&t));
+        let base = run.call.before(path)?.and_then(|t| forge_core::toml_doc::parse(&t).ok());
         let then: HashSet<String> = py_deps(base.as_ref().and_then(Value::as_object)).iter().map(|n| norm(n)).collect();
         let skip = private(&now);
         for name in py_deps(Some(&now)) {

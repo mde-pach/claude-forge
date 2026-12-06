@@ -155,8 +155,8 @@ pub(crate) struct UnitData {
     pub(crate) project: Vec<String>,
     /// The rule's pack's settings (07.35).
     pub(crate) settings: Option<Value>,
-    /// The unit's declared dependencies (a tool run's, 08.45): ecosystem → normalised names.
-    pub(crate) dependencies: BTreeMap<String, BTreeSet<String>>,
+    /// The unit's declared dependencies (a tool run's, 08.45; an extension's request): normalised name → version, by ecosystem.
+    pub(crate) dependencies: BTreeMap<String, BTreeMap<String, String>>,
     /// The ids of the rules active in the run for the unit (08 Formats, "Action request"), sorted.
     pub(crate) active_rules: Vec<RuleId>,
 }
