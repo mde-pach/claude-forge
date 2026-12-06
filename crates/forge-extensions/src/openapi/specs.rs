@@ -11,7 +11,7 @@
 
 use std::collections::BTreeSet;
 
-use forge_sdk::action::{ActionResponse, Attribution, Candidate, Change, LineRange, Location};
+use forge_sdk::action::{ActionResponse, Attribution, Candidate, Change, Location};
 use forge_sdk::files::{EntryKind, FileView};
 use forge_sdk::tools::ToolCall;
 use forge_sdk::{Registry, kind};
@@ -125,7 +125,7 @@ fn added(change: Option<&Change>, c: &Candidate) -> bool {
     let Location::Line { file, line } = &c.location else {
         return true;
     };
-    change.added.get(file).is_some_and(|ranges| ranges.iter().any(|LineRange(a, b)| a <= line && line <= b))
+    change.is_added(file, *line)
 }
 
 // ---------------------------------------------------------------- breaking

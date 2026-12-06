@@ -18,6 +18,7 @@ pub mod ini;
 pub mod json_edit;
 pub mod jsonc;
 pub mod keypath;
+pub mod lines;
 pub mod output;
 pub mod platform;
 pub mod release;

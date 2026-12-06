@@ -699,6 +699,7 @@ version = "0.7.0-dev"
 dependencies = [
  "fancy-regex",
  "flate2",
+ "imara-diff",
  "nodejs-semver",
  "percent-encoding",
  "rustix",

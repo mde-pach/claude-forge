@@ -155,6 +155,29 @@ impl<'a> Call<'a> {
         }
     }
 
+    /// The lines of `rel` the change added (08.12), each with its number from 1; none for the whole project.
+    pub(crate) fn added_lines(&self, rel: &str) -> Result<Vec<(u32, String)>, ExtError> {
+        let Some(change) = self.change() else { return Ok(Vec::new()) };
+        let text = self.read(rel)?.unwrap_or_default();
+        Ok(text
+            .lines()
+            .enumerate()
+            .map(|(i, l)| (text::line_no(i), l))
+            .filter(|(n, _)| change.is_added(rel, *n))
+            .map(|(n, l)| (n, l.to_owned()))
+            .collect())
+    }
+
+    /// The lines of `rel`'s base copy the change removed (every one of a deleted file); none for the whole project.
+    pub(crate) fn removed_lines(&self, rel: &str) -> Result<Vec<String>, ExtError> {
+        if self.change().is_none() {
+            return Ok(Vec::new());
+        }
+        let before = self.before(rel)?.unwrap_or_default();
+        let now = self.read(rel)?.unwrap_or_default();
+        Ok(forge_core::lines::removed(&before, &now).into_iter().map(str::to_owned).collect())
+    }
+
     /// The base copies' view, `None` for the whole project.
     pub(crate) fn base(&self) -> Option<&FileView> {
         self.base.as_ref()

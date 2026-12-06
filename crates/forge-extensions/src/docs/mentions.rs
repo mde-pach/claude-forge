@@ -4,7 +4,7 @@
 //! in a fenced block only where code uses it (`name=`, `name(`, `.name`): common words fill configuration and shell
 //! examples. The code compares with the base itself, so its one candidate is taken as it is.
 
-use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::collections::{BTreeSet, HashSet};
 
 use forge_sdk::action::{ActionResponse, Attribution, Location, Nowhere};
 use forge_sdk::{Registry, kind};
@@ -178,9 +178,10 @@ fn changed_ids(call: &Call<'_>, common: &HashSet<String>) -> Result<ChangedIds, 
             continue;
         }
         let Some(lang) = Lang::of(f) else { continue };
-        let before = call.before(f)?.unwrap_or_default();
-        let now = call.read(f)?.unwrap_or_default();
-        for (side, line) in diff_lines(&before, &now) {
+        let removed = call.removed_lines(f)?.into_iter().map(|l| (Side::Removed, l));
+        let added = call.added_lines(f)?.into_iter().map(|(_, l)| (Side::Added, l));
+        for (side, line) in removed.chain(added) {
+            let line = line.as_str();
             let t = line.trim_start_matches([' ', '\t']).trim_end_matches([' ', '\t', '\r']);
             if t.is_empty() {
                 continue;
@@ -260,33 +261,6 @@ fn script_defs(side: Side, t: &str, keep: &dyn Fn(&str) -> bool, defs: &mut Defs
     if let Some(id) = id.filter(|id| keep(id)) {
         defs.def(side, id, t);
     }
-}
-
-/// The lines the change removed and added: each line of `before` not matched by one of `now` (as many times as
-/// it occurs), and the reverse. A file new or deleted in the change counts whole.
-fn diff_lines<'t>(before: &'t str, now: &'t str) -> Vec<(Side, &'t str)> {
-    let count = |text: &'t str| {
-        let mut m: BTreeMap<&'t str, usize> = BTreeMap::new();
-        for l in text.lines() {
-            *m.entry(l).or_default() += 1;
-        }
-        m
-    };
-    let (mut old, mut new) = (count(before), count(now));
-    let mut out = Vec::new();
-    for l in before.lines() {
-        match new.get_mut(l).filter(|n| **n > 0) {
-            Some(n) => *n -= 1,
-            None => out.push((Side::Removed, l)),
-        }
-    }
-    for l in now.lines() {
-        match old.get_mut(l).filter(|n| **n > 0) {
-            Some(n) => *n -= 1,
-            None => out.push((Side::Added, l)),
-        }
-    }
-    out
 }
 
 /// The identifier at the start of `s`, after any leading non-identifier characters.

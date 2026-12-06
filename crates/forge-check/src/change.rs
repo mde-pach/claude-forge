@@ -6,7 +6,6 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use forge_core::world::git::{Diff, GitRepo, Listed};
-use imara_diff::{Algorithm, Diff as LineDiff, InternedInput};
 
 use crate::error::CheckError;
 use crate::policy::{Area, Trigger};
@@ -499,13 +498,10 @@ pub(crate) fn added_lines(before: Option<&[u8]>, now: &[u8]) -> Vec<Lines> {
         return if count == 0 { Vec::new() } else { vec![(1, count)] };
     };
     let before = String::from_utf8_lossy(before);
-    let input = InternedInput::new(before.as_ref(), now.as_ref());
-    let mut diff = LineDiff::compute(Algorithm::Myers, &input);
-    diff.postprocess_lines(&input);
     let mut out: Vec<Lines> = Vec::new();
-    for h in diff.hunks() {
-        if h.after.start < h.after.end {
-            out.push((h.after.start + 1, h.after.end));
+    for (_, after) in forge_core::lines::hunks(&before, &now) {
+        if after.start < after.end {
+            out.push((after.start + 1, after.end));
         }
     }
     out

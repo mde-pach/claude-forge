@@ -132,6 +132,13 @@ pub struct Change {
     pub base_copies: PathBuf,
 }
 
+impl Change {
+    /// Whether `line` (from 1) of `path` is one the change added (08.12).
+    pub fn is_added(&self, path: &str, line: u32) -> bool {
+        self.added.get(path).is_some_and(|r| r.iter().any(|LineRange(a, b)| *a <= line && line <= *b))
+    }
+}
+
 /// What the run judges: the whole project (`null`) or a change.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(from = "Option<Change>", into = "Option<Change>")]
