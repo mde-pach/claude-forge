@@ -363,7 +363,8 @@ impl SetupRunner for AppSetupRunner<'_, '_, '_> {
             })
             .collect();
         let settings = self.loaded.config.settings.get(code.pack()).cloned().unwrap_or(Value::Null);
-        let active_rules = self.plan.rules().filter(|r| r.units.iter().any(|u| u.unit == id)).map(|r| r.rule.id.clone()).collect();
+        let active_rules =
+            self.plan.rules().filter(|r| r.units.iter().any(|u| u.unit == id)).map(|r| r.rule.id.clone()).collect();
         let request = SetupRequest {
             at: UnitRequest {
                 root: self.loaded.base().to_path_buf(),

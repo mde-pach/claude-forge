@@ -2,7 +2,6 @@
 //! apply writes: every edit it returns becomes a change apply makes (or shows) on the project's files, so the code
 //! itself writes nothing.
 
-
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
