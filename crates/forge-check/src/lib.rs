@@ -28,6 +28,7 @@ pub use error::CheckError;
 pub use exec::astgrep::AstGrammars;
 pub use exec::{EngineFunctions, NoEngineFunctions};
 pub use functions::{ApprovedTests, Engine, TestBlocks, TestEdit, TestEditKind};
+pub use interrupt::{Cleanup, Hold};
 pub use outcome::{Candidate, Origin, Part, Ran, RuleRun, RuleRunRecord, Skip};
 pub use policy::{
     AdviceRules, AdviceShown, AfterFailure, Area, BaseComparison, BranchBase, ByFile, Cap, Downloads, Elsewhere, Fixes,

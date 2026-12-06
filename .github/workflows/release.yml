@@ -7,7 +7,7 @@ name: Release
 #   platform, install.sh, SHA256SUMS and build-provenance attestations;
 # - `pypi`: the wheels (maturin, one per platform), by trusted publishing;
 # - `npm`: the main package and one package per platform, by trusted publishing.
-# The launcher (crates/forge-tools/src/forge_release.rs) and install.sh download from the
+# The launcher (crates/forge-launcher) and install.sh download from the
 # GitHub release and check SHA256SUMS.
 on:
   push:

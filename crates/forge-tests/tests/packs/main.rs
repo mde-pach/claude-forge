@@ -1,6 +1,6 @@
 //! One trial per test case of every loaded rule, policy and capability: `claude-forge pack test --json` runs once
 //! per build of the binary (spec 02.64–02.69), and each case it prints becomes a trial named
-//! `<item>::<expect>[<case>]`, so `cargo nextest run -p forge-tests -E 'test(/python\/ruff/)'` selects a pack's
+//! `<item>::<expect>[<case>]`, so `cargo t -E 'binary(packs) and test(/python\/ruff/)'` selects a pack's
 //! cases. A case whose tool is unavailable fails (02.67): nothing is skipped.
 
 // Tests drive the real binary; see the fixture layer's crate root.

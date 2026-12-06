@@ -154,18 +154,6 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
         notes
     }
 
-    /// Stops the type service of each of `units` (a pack test case's, once its run ended: its repository goes away).
-    pub(crate) fn stop_types(&self, units: &[String]) {
-        for unit in units {
-            let name = ServerName::Types { unit: unit.clone() };
-            if let Ok(Place { socket: Some(socket), .. }) =
-                Place::of(&self.world.home, self.root, &name, &self.world.env.tmpdir())
-            {
-                let _ = TypesClient::new(&socket, WAITS).stop();
-            }
-        }
-    }
-
     /// A unit's type service: the tools whose `serve.types` its active rules ask, the packages their questions
     /// need, its environment and the files that restart it (06.125, 06.128).
     pub(crate) fn types(&self, table: &mut ToolTable, unit: &str) -> Result<TypesConfig, ServiceError> {

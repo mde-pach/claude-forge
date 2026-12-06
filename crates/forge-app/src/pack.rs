@@ -197,8 +197,25 @@ pub fn test(ctx: &Context<'_>, ids: &[String], json: bool, answering: Answering)
         // The type service finds its repository through its working directory, resolved (`/var` → `/private/var`
         // on macOS): the case repositories are named as resolved, or the paths in its fingerprint never agree.
         let scratch = std::fs::canonicalize(&scratch).map_err(|e| AppError::io(scratch.clone(), e))?;
-        let rules =
-            RuleCases { world, catalog: &catalog, code, exe: ctx.exe, scratch: &scratch, installs: Mutex::default() };
+        let started = Arc::new(Started::default());
+        // An interrupt stops the type services started so far and removes the case repositories before the process
+        // ends; a panic or an error drops `started`, which stops them too.
+        let _hold = forge_check::Hold::start(world, {
+            let (started, scratch) = (Arc::clone(&started), scratch.clone());
+            Box::new(move || {
+                started.close();
+                let _ = std::fs::remove_dir_all(&scratch);
+            })
+        });
+        let rules = RuleCases {
+            world,
+            catalog: &catalog,
+            code,
+            exe: ctx.exe,
+            scratch: &scratch,
+            installs: Mutex::default(),
+            started: Arc::clone(&started),
+        };
         let named_rules: Vec<&Rule> = catalog.rules().filter(|r| named(ids, r.id.as_str())).collect();
         rules.run(&named_rules, &mut |l| tally.emit(ctx, &l));
         let models = CommandModels::from_catalog(&catalog).map_err(|e| AppError::Other(e.to_string()))?;
@@ -207,6 +224,7 @@ pub fn test(ctx: &Context<'_>, ids: &[String], json: bool, answering: Answering)
                 tally.emit(ctx, &l);
             }
         }
+        started.close();
         let _ = std::fs::remove_dir_all(&scratch);
     }
     let capabilities = CapabilityCases { ctx, inputs: &inputs, root: root.as_deref(), answering };
@@ -620,6 +638,62 @@ struct RuleCases<'a> {
     scratch: &'a Path,
     /// One lock per test project being installed: two cases with the same packages install them once.
     installs: Mutex<BTreeMap<String, Arc<Mutex<()>>>>,
+    /// The type services started so far.
+    started: Arc<Started>,
+}
+
+/// The type services one `forge pack test` started, by socket. Each is stopped when its repository's cases end; what
+/// is left when the test ends, fails, panics or is interrupted is stopped by [`Started::close`] (dropping this closes
+/// it too): a pack test leaves no service running.
+#[derive(Default)]
+struct Started {
+    /// Read-held while services start; write-held to close it, so that closing waits for the starts in progress
+    /// and no start begins after it (`true`: closed).
+    gate: std::sync::RwLock<bool>,
+    sockets: Mutex<BTreeSet<PathBuf>>,
+}
+
+impl Started {
+    /// Runs `start`, which starts the services on `sockets`, unless the test is closing; `None` when it is.
+    fn starting<T>(&self, sockets: impl IntoIterator<Item = PathBuf>, start: impl FnOnce() -> T) -> Option<T> {
+        let gate = self.gate.read().ok()?;
+        if *gate {
+            return None;
+        }
+        if let Ok(mut s) = self.sockets.lock() {
+            s.extend(sockets);
+        }
+        Some(start())
+    }
+
+    /// Whether the test is closing: no case starts any more.
+    fn closed(&self) -> bool {
+        self.gate.read().map_or(true, |g| *g)
+    }
+
+    fn stop(&self, socket: &Path) {
+        if let Ok(mut s) = self.sockets.lock() {
+            s.remove(socket);
+        }
+        let _ = TypesClient::new(socket, WAITS).stop();
+    }
+
+    /// No service starts any more; those running are stopped.
+    fn close(&self) {
+        if let Ok(mut g) = self.gate.write() {
+            *g = true;
+        }
+        let all = self.sockets.lock().map(|mut s| std::mem::take(&mut *s)).unwrap_or_default();
+        for socket in all {
+            let _ = TypesClient::new(&socket, WAITS).stop();
+        }
+    }
+}
+
+impl Drop for Started {
+    fn drop(&mut self) {
+        self.close();
+    }
 }
 
 /// The most cases one case repository runs: a larger group is split over several repositories (each with its own
@@ -1004,6 +1078,9 @@ impl RuleCases<'_> {
         let mut shared = Shared { previous: BTreeMap::new(), typed: BTreeSet::new(), ready: false };
         let count = group.len();
         for (n, case) in group.into_iter().enumerate() {
+            if self.started.closed() {
+                break;
+            }
             let began = std::time::Instant::now();
             let (passed, detail) = match self.judge(&case, dir, &mut shared, n + 1 == count) {
                 Ok(r) => r,
@@ -1020,18 +1097,19 @@ impl RuleCases<'_> {
             });
         }
         // What a case that failed before its run left running.
+        for socket in shared.typed.iter().filter_map(|unit| self.types_socket(dir, unit)) {
+            self.started.stop(&socket);
+        }
         if let Ok(repo) = forge_core::world::home::RepoId::of_root(dir) {
-            for unit in &shared.typed {
-                let name = ServerName::Types { unit: unit.clone() };
-                if let Ok(Place { socket: Some(socket), .. }) =
-                    Place::of(&self.world.home, dir, &name, &self.world.env.tmpdir())
-                {
-                    let _ = TypesClient::new(&socket, WAITS).stop();
-                }
-            }
             let _ = std::fs::remove_dir_all(self.world.home.repo_state_dir(&repo));
         }
         let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// The socket of the type service of `unit` in the case repository `dir`.
+    fn types_socket(&self, dir: &Path, unit: &str) -> Option<PathBuf> {
+        let name = ServerName::Types { unit: unit.to_owned() };
+        Place::of(&self.world.home, dir, &name, &self.world.env.tmpdir()).ok()?.socket
     }
 
     /// Removes the previous case's files (all but `.git`, the linked environments, and the files `next` writes
@@ -1183,11 +1261,8 @@ impl RuleCases<'_> {
             now.iter().filter(|(p, t)| shared.previous.get(*p) != Some(*t)).map(|(p, _)| p.clone()).collect();
         changed.extend(shared.previous.keys().filter(|p| !now.contains_key(*p)).cloned());
         shared.previous = now;
-        for unit in &shared.typed {
-            let name = ServerName::Types { unit: unit.clone() };
-            if let Ok(Place { socket: Some(socket), .. }) = Place::of(&world.home, dir, &name, &world.env.tmpdir()) {
-                let _ = TypesClient::new(&socket, WAITS).changed(&changed);
-            }
+        for socket in shared.typed.iter().filter_map(|unit| self.types_socket(dir, unit)) {
+            let _ = TypesClient::new(&socket, WAITS).changed(&changed);
         }
         // 06.126: the type services the rule asks, started as `forge check` starts them (one per unit, kept for
         // the next cases of this repository).
@@ -1201,8 +1276,12 @@ impl RuleCases<'_> {
             forge: self.exe,
         };
         let typed = servers.type_units(|id| *id == rule.id);
-        let started = servers.ensure_types(&typed);
-        shared.typed.extend(typed);
+        shared.typed.extend(typed.iter().cloned());
+        // Known before it starts: an interrupt while it starts waits for it, then stops it.
+        let sockets: Vec<PathBuf> = typed.iter().filter_map(|unit| self.types_socket(dir, unit)).collect();
+        let Some(started) = self.started.starting(sockets, || servers.ensure_types(&typed)) else {
+            return Err("interrupted".to_owned());
+        };
         // 04.84: the turn opened at the case's head, with nothing uncommitted.
         let head_commit = git.run(&["rev-parse", "HEAD"]).map_err(|e| e.to_string())?;
         let turn = TurnStart {
@@ -1212,7 +1291,9 @@ impl RuleCases<'_> {
         let result = check.run(&Request::TurnEnd { turn: Some(turn) });
         // The repository's last case: its type services go with it.
         if last {
-            servers.stop_types(&shared.typed.iter().cloned().collect::<Vec<_>>());
+            for socket in shared.typed.iter().filter_map(|unit| self.types_socket(dir, unit)) {
+                self.started.stop(&socket);
+            }
         }
         let result = result.map_err(|e| e.to_string())?;
         let notes: Vec<String> = started.iter().chain(&result.output.notes).map(ToString::to_string).collect();

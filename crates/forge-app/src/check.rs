@@ -43,8 +43,8 @@ pub struct CheckFlags {
     pub json: bool,
 }
 
-/// Refuses a command the agent ran (11.30); `hook`, `internal`, `serve`, `types`, `use`, `pack validate` and
-/// `pack test` do not call it.
+/// Refuses a command the agent ran (11.30); `hook`, `internal`, `serve`, `types`, `use`, `pack validate`,
+/// `pack test` and `pack dump` do not call it.
 pub fn refuse_agent(ctx: &Context<'_>) -> Result<(), AppError> {
     match ctx.world.env.caller() {
         Caller::Agent => Err(AppError::RunByAgent),
