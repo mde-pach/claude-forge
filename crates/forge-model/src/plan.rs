@@ -1,6 +1,6 @@
 //! The compiled [`Plan`]: for one level and one repository, where every pack, rule, policy, norm, capability,
 //! setup and tool switch-off applies, whom it binds, and — for rules — each unit's gate, scope and enforcements in
-//! effect. Built once per command; forge-check, forge-guard, forge-apply, forge-hooks and the reports read it and
+//! effect. Built once per command; forge-check, forge-guard, forge-apply, the hooks and the reports read it and
 //! never re-derive it.
 
 use std::collections::BTreeMap;

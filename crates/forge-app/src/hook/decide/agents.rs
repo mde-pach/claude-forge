@@ -8,10 +8,6 @@ use crate::hook::response::{AllowDeny, Pre, Response, Verdict};
 use crate::hook::review::{AskPolicy, Asked, Review, ReviewState, read_answer, texts};
 use crate::host::wire::reviewer_input;
 
-/// The question every permission request asks the reviewer (09.86).
-const PERMISSION_QUESTION: &str = "Does this call do what the person's request needs, within the repository, without \
-    destroying work, leaking secrets or reaching outside what the task needs?";
-
 fn deny(reason: &str) -> Decision {
     Decision::of(Response::Pre(Pre::Deny(reason.to_owned())))
 }
@@ -161,14 +157,7 @@ pub(super) fn permission(ctx: &Ctx<'_>, call: &Call) -> Decision {
         }));
     }
     let mut effects = Vec::new();
-    let (decision, reason) = super::pre::ask_reviewer(
-        ctx,
-        call,
-        &Asked::Permission,
-        Some(PERMISSION_QUESTION),
-        Default::default,
-        &mut effects,
-    )
-    .unwrap_or_else(|| (AllowDeny::Deny, texts::review_needed()));
+    let (decision, reason) = super::pre::ask_reviewer(ctx, call, &Asked::Permission, Default::default, &mut effects)
+        .unwrap_or_else(|| (AllowDeny::Deny, texts::review_needed()));
     Decision::of(Response::Verdict(Verdict { decision, reason })).with(effects)
 }

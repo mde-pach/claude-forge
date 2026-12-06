@@ -14,8 +14,6 @@ use forge_core::release::{self, FetchError};
 use forge_core::world::World;
 use forge_core::world::http::HttpError;
 
-/// The executable inside a release archive.
-
 /// The largest `SHA256SUMS` accepted.
 const SUMS_LIMIT: u64 = 64 * 1024;
 

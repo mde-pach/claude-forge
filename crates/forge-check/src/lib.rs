@@ -3,7 +3,7 @@
 //! A run starts from a [`Request`] (its trigger and inputs). The trigger fixes the run's powers through one table,
 //! [`TriggerPolicy::policy`]; the change and its base come from git ([`Coverage`]); each enforcement kind has its
 //! executor; the candidates are attributed to the change, then [`Dispositions::settle`] decides, in one fixed order,
-//! what each becomes; the run status and exit code follow. [`Check::run`] is the one entry point, for forge-hooks
+//! what each becomes; the run status and exit code follow. [`Check::run`] is the one entry point, for the hooks
 //! (after an edit, at turn end) and for forge-app / forge-cli (`forge check`, `--changed`, `--since`, `--all`).
 #![warn(missing_docs)]
 

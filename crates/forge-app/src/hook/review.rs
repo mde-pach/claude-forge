@@ -27,6 +27,8 @@ pub(crate) enum Asked<'a> {
         rule: &'a str,
         /// Its reason.
         concern: &'a str,
+        /// The question it gives the reviewer, if any.
+        question: Option<&'a str>,
     },
     /// A permission request (09.86).
     Permission,
@@ -41,6 +43,17 @@ impl Asked<'_> {
             Asked::Permission => "Claude Code asks permission for this call: nobody is there to give it.",
         }
     }
+
+    /// The question the reviewer is asked (09.86 for a permission request).
+    pub(crate) fn question(&self) -> Option<&str> {
+        match self {
+            Asked::Rule { question, .. } => *question,
+            Asked::Permission => Some(
+                "Does this call do what the person's request needs, within the repository, without destroying \
+                 work, leaking secrets or reaching outside what the task needs?",
+            ),
+        }
+    }
 }
 
 /// An input with its whitespace collapsed (09.82).
@@ -52,7 +65,7 @@ impl AskKey {
     /// The key of an ask about `tool` with `input` during a turn whose request is `request`.
     pub(crate) fn of(asked: &Asked<'_>, tool: &str, input: &Value, request: &[String]) -> AskKey {
         let what = match asked {
-            Asked::Rule { rule, concern } => format!("rule\0{rule}\0{concern}"),
+            Asked::Rule { rule, concern, .. } => format!("rule\0{rule}\0{concern}"),
             Asked::Permission => "permission".to_owned(),
         };
         let text = format!("{what}\0{tool}\0{}\0{}", squeeze(input), request.join("\0"));

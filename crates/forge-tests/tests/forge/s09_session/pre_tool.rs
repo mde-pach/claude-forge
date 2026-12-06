@@ -119,7 +119,10 @@ fn s09_46_running_forge_by_hand_is_denied() {
     for command in ["forge check", "claude-forge status", "cd sub && claude-forge apply --yes"] {
         s.pre_tool(&s.bash(command)).denies(BY_HAND);
     }
-    s.pre_tool(&s.bash("claude-forge use web-check")).not_refused();
+    // The commands 11.30 lets the agent run are let through, the same list.
+    for command in ["claude-forge use web-check", "forge pack dump", "claude-forge pack test acme/todo"] {
+        s.pre_tool(&s.bash(command)).not_refused();
+    }
 }
 
 #[test]

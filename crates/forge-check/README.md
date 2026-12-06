@@ -14,7 +14,7 @@ std::process::exit(result.exit_code());
 ```
 
 - `Request`: `AfterEdit { area, files, turn, part }`, `TurnEnd { turn }`, `Commit`, `PullRequest { reference }`,
-  `FullReport`. forge-hooks sends the first two. forge-cli sends the others: `--changed`, `--since <ref>`,
+  `FullReport`. The hooks send the first two. forge-cli sends the others: `--changed`, `--since <ref>`,
   `--all`, and the pre-commit check.
 - `TriggerPolicy::policy(&Trigger) -> RunPolicy` is the whole of 08.6, in one table. `traits(Phase) -> PhaseTraits`
   is 08.24. No other code branches on the trigger or the phase. Executors read policy fields instead.

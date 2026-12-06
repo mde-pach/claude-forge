@@ -16,7 +16,7 @@ through the caller's `Surroundings`; the moment comes as a `Moment`; behaviour s
 | `line` | `Line::parse`: tree-sitter-bash, then a walk that follows lists, pipelines, subshells, substitutions, compound bodies, and from the models: wrappers (`sudo`, `env`, `xargs`, …) and runners (`npx`, `uv run`, `python -m`) as command positions, and the command lines a model `runs` (script options `sh -c` / `env -S`, its input, its arguments `eval`, nested words `find -exec … ;`), `cd`; a plain tokenizer when the tree has a syntax error. `args`: the one reading of a command's options, over its model's vocabulary (wrapper, shell and stdin options are classes of it). `Call` reads one command position through its model. |
 | `matcher` (private) | How a `CommandMatcher` (forge-packs `model::guard`), the structural matcher of guards and call matchers, holds on a line (04.110). |
 | `decider` (private) | The engine deciders `ephemeral-exec`, `package-add`, `package-manager`, `pre-turn-changes` (one table of name, declaration and function; `builtins()` gives the declarations to register); `installs()` for rules reading install commands (04.40). |
-| `permission` | `PermissionRule`: `Tool(specifier)` read as Claude Code reads it (04.96). A path pattern that does not compile is an error, never a pattern that silently matches nothing. |
+| `permission` (private) | `PermissionRule`: `Tool(specifier)` read as Claude Code reads it (04.96): a file tool's (forge-packs' `FileTool`) path pattern, a command tool's command line, any other tool's specifier as written. A path pattern that does not compile is an error, never a pattern that silently matches nothing. |
 | `behaviour` (private) | Counting per behaviour policy: classify a call without reading state, then step a `BehaviourState`. |
 | `guard` | `Guard`: models + active policies compiled; `decide` → `CallDecision { answer, verdicts, effects }`. |
 | `answer` | `Verdict`, `Reason` (renders ` Here: <detail>.`), `Origin`, `Answer`, and `precedence`. |
@@ -28,7 +28,8 @@ through the caller's `Surroundings`; the moment comes as a `Moment`; behaviour s
   permissions), `All` for `forge explain` and policy tests.
 - `guard.parse(text, cwd, home) -> Line`; then `guard.decide(&ToolCall { tool, act }, &Context, &dyn BehaviourCounts,
   Moment) -> CallDecision`. `act` is `Act::Command(&Line)`, `Act::Files(FileTool, paths)` (a file tool, or a tool
-  server's read/edit as `Read`/`Edit`, 04.97) or `Act::Other`. `BehaviourCounts::state` is called only for a
+  server's read/edit as `Read`/`Edit`, 04.97) or `Act::Other(specifier)`. `tool` is the host's tool name; the
+  guard knows no tool name of its own. `BehaviourCounts::state` is called only for a
   behaviour policy the call touches; `effects` are the states to record for the calling agent.
 - `precedence(verdicts) -> Answer`: callers combining other answers (a server tool's refusal, the test-edit ask)
   add their `Verdict`s and call it again; the result does not depend on order.

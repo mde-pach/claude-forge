@@ -42,7 +42,7 @@ Where a change goes:
 | Runs: triggers, the run policy, bases, rule runs, dispositions | `crates/forge-check` |
 | Capability triggers, gates, the capability selector port | `crates/forge-capabilities` |
 | What `forge apply` writes, the record, drift, `forge remove` | `crates/forge-apply` |
-| Hook events and the session | `crates/forge-hooks` |
+| Hook events and the session | `crates/forge-app/src/hook`, Claude Code's side in `crates/forge-app/src/host` |
 | A command's use case (apply, status/explain/diff, remove, pack validate/test/dump, use) | `crates/forge-app` |
 | A command's flags, the composition root | `crates/forge-cli` |
 | The version launcher | `crates/forge-launcher` |

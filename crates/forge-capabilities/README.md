@@ -13,13 +13,13 @@ reaches the agent only when the task needs it, and never enforces. Two gates, ea
 | Module | Holds |
 |---|---|
 | `triggers` | `data/triggers.yaml`, embedded: `Triggers::embedded()`, `fire(&HookCall, &TriggerMemory) -> Fired` (requests + memory), `entries()` (the hook entries apply writes). |
-| `digest` | `Digest::of(request, transcript, &Places, &DigestLimits)` / `first_prompt`; `is_claude_code_message` (05.22). Bash targets parsed with forge-guard's `Line`. |
+| `digest` | `Digest::of(request, Option<LastTurn>, &Places, &DigestLimits)` / `first_prompt`; `LastTurn` (the answer and the `RawAction`s the host read from its transcript); `is_claude_code_message` (05.22). Command targets parsed with forge-guard's `Line`. |
 | `selector` | The port `CapabilitySelector::answer(&SelectorCall) -> Result<SelectorAnswer, SelectorError>`; `ModelSelector` (the one implementation: the configured protocol, endpoint and model, the stored key, over `HttpPost`); `StatementKey`. |
 | `config` | `SelectorConfig::load(config_file(&env).as_deref())` (`<config>/selector.yaml` replaces `data/selector.yaml` whole); `disclosure()`. |
 | `store` | `SelectorStore` (`<state>/user/selector/`, 0700/0600): `state(disclosure) -> SelectorState::{On(SelectorKey), Off(OffReason)}`, `consent`, `store_key`. `SelectorKey` never prints. |
 | `select` | `call_for`, `decide`, `decide_one`, `DEFAULT_THRESHOLD`. |
 | `deliver` | `deliver(selected, given, DeliveryBudget) -> Delivery` (text, given, on-demand lines, as-lines, left out, yielded) and its notes. |
-| `session` | `at_trigger(&TriggerScope, &HookCall, &CapabilityMemory, transcript) -> TriggerOutcome { context, effects }`; `CapabilityMemory` (given, the turn's texts, offered lines, trigger memory; `turn_opened`, `after_compaction`, `offered`); `loads(&Line, …)` (05.60). |
+| `session` | `at_trigger(&TriggerScope, &HookCall, &CapabilityMemory, last_turn) -> TriggerOutcome { context, effects }`; `CapabilityMemory` (given, the turn's texts, offered lines, trigger memory; `turn_opened`, `after_compaction`, `offered`); `loads(&Line, …)` (05.60). |
 | `log` | `CapabilityLog` (`<state>/<repo-id>/capabilities.log`): `append(&[LogEntry])`, `counts()`. |
 | `use_cmd` | `use_capability(&Capabilities, name) -> Result<String, NotAvailable>` (05.57–05.59). |
 

@@ -10,7 +10,7 @@ Catalog ─► ProjectFacts ─► Activation ─► Plan
 Decisions (forge.yaml + personal file) ─────────┘
 ```
 
-Callers: forge-check, forge-guard, forge-apply, forge-hooks and the reports read the `Plan`; none re-derives it.
+Callers: forge-check, forge-guard, forge-apply, the hooks and the reports read the `Plan`; none re-derives it.
 
 ## Ports (`ports`)
 

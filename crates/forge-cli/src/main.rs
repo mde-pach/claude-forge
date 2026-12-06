@@ -1,6 +1,6 @@
 //! `claude-forge` (also installed as `forge`): layer 6 of Forge, the composition root. It builds the World and the
 //! registries once, runs the version launcher, parses the command line, hands the command to its use case
-//! (forge-app), the session (forge-hooks), the servers (forge-services) or the internal entries, and maps what
+//! (forge-app, the session included), the servers (forge-services) or the internal entries, and maps what
 //! comes back to the output and exit code of spec 11. No decision is made here.
 
 mod cli;

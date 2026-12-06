@@ -12,19 +12,20 @@ the crate that owns it, and turns the result into output and an exit code.
    silently (12.43).
 2. clap parses the arguments (`cli.rs`). Every command, flag and hidden command of spec 11 is defined there, and
    the help texts come from the spec.
-3. The agent's refusal (11.30) runs before anything else, through `forge_app::check::refuse_agent`. It covers every
-   command except `hook`, `internal`, `serve`, `types`, `use`, `pack validate`, `pack test` and `pack dump`.
+3. The agent's refusal (11.30) runs before anything else, through `forge_app::check::refuse_agent` with the words
+   after the program name. Its one list of the agent's commands (`hook`, `internal`, `serve`, `types`, `use`,
+   `pack …`) is the hooks' too (09.46).
 4. The version launcher runs: `forge_launcher::launch`. It is skipped for `--user` commands and user-level hooks,
    which always run the installed Forge (12.51). When the launcher runs this Forge anyway and has a note to give, it
    goes in the `Context` (`launcher`): a report command (`check`, `status`, `explain`) shows it in its report, the
-   other commands print it on stderr as `forge: note: …` (11.8). A hook passes it to `forge_hooks::run` in its
-   `HookInput`, and SessionStart shows it as `systemMessage` (09.30).
+   other commands print it on stderr as `forge: note: …` (11.8). A hook gets it in the same `Context`, and
+   SessionStart shows it as `systemMessage` (09.30).
 5. The command runs:
 
    | Command | Goes to |
    |---|---|
    | `apply`, `remove`, `status`, `explain`, `diff`, `check`, `use`, `pack validate/test/dump`, `self update`, `types` | the forge-app use case, with one `Context` |
-   | `hook [--user] <event>` | `forge_hooks::run`, with an `Engine` built from the same registry and a `HookInput` (level, event, stdin, launcher note) |
+   | `hook [--user] <event>` | `forge_app::hook::run`, with the same `Context`, the level, the event and stdin |
    | `serve <words>` | `forge_app::servers::serve`, which prepares the server from the project's plan and runs `forge_services::serve` |
    | `internal download-forge <version>` | `forge_launcher::background_download` |
    | `internal <name>` | a pack extension (`Registry::call_check`), else an engine function (`forge_check::Engine`), with JSON on stdin and stdout |
@@ -38,9 +39,9 @@ the crate that owns it, and turns the result into output and an exit code.
 | Module | Holds |
 |---|---|
 | `main.rs` | The steps above and the mapping from flags to use cases. |
-| `cli.rs` | The clap definitions, plus `refused_to_the_agent` (11.30) and `at_user_level` (12.51). |
-| `terminal.rs` | forge-app's ports over this process: `Out` (stdout for reports, `forge: ` on every stderr line), `Prompt` (questions on stderr, answers on stdin, echo off for secrets) and `RecordedNotes` (`HookNotes`, forge-hooks' `NoteStore::take`). |
-| `code.rs` | The `Registry` (`forge_ecosystems::register` and `forge_extensions::register`; forge-sdk makes it forge-model's `EcosystemCode`, resolution 163), and `SessionUnits` (forge-hooks' `UnitViewsOf` over forge-app's `wiring::FactsUnits::of_facts`). |
+| `cli.rs` | The clap definitions, plus `renders_a_report` (11.8) and `at_user_level` (12.51). |
+| `terminal.rs` | forge-app's ports over this process: `Out` (stdout for reports, `forge: ` on every stderr line) and `Prompt` (questions on stderr, answers on stdin, echo off for secrets). |
+| `code.rs` | The `Registry` (`forge_ecosystems::register` and `forge_extensions::register`; forge-sdk makes it forge-model's `EcosystemCode`, resolution 163). |
 | `internal.rs` | `forge internal`. |
 
 ## Not wired yet

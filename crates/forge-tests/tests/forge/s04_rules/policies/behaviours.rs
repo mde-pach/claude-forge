@@ -239,6 +239,14 @@ fn s04_126_permission_guard_and_behaviour_cases_are_judged_each_their_way() {
                 }),
             )
             .policy(
+                "fetches",
+                json!({
+                    "description": "This site is not read.",
+                    "permissions": [{"decision": "deny", "rule": "WebFetch(domain:example.com)"}],
+                    "tests": {"match": ["WebFetch(domain:example.com)"], "no_match": ["WebFetch(domain:other.org)"]},
+                }),
+            )
+            .policy(
                 "ephemeral",
                 json!({
                     "description": "Packages fetched on the fly need a yes.",
@@ -270,9 +278,10 @@ fn s04_126_permission_guard_and_behaviour_cases_are_judged_each_their_way() {
             ),
     );
 
-    let run = pack_test(&p, &["acme/paths", "acme/ephemeral", "acme/builds"]);
+    // Another tool's case is its specifier, compared as written (04.126).
+    let run = pack_test(&p, &["acme/paths", "acme/fetches", "acme/ephemeral", "acme/builds"]);
     run.success();
-    for item in ["acme/paths", "acme/ephemeral", "acme/builds"] {
+    for item in ["acme/paths", "acme/fetches", "acme/ephemeral", "acme/builds"] {
         assert_cases_pass(&run, item);
     }
 

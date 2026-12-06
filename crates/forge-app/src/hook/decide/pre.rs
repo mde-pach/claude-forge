@@ -228,8 +228,8 @@ pub(super) fn route(ctx: &Ctx<'_>, call: &Call, verdict: &Verdict, effects: &mut
         return Response::Pre(Pre::Ask(reason));
     }
     let rule = verdict.origin.to_string();
-    let asked = Asked::Rule { rule: &rule, concern: &reason };
-    Response::Pre(match ask_reviewer(ctx, call, &asked, verdict.review.as_deref(), || turn_files(ctx), effects) {
+    let asked = Asked::Rule { rule: &rule, concern: &reason, question: verdict.review.as_deref() };
+    Response::Pre(match ask_reviewer(ctx, call, &asked, || turn_files(ctx), effects) {
         Some((AllowDeny::Allow, text)) => Pre::Allow(text),
         Some((AllowDeny::Deny, text)) => Pre::Deny(text),
         None => Pre::Deny(texts::review_needed()),
@@ -242,7 +242,6 @@ pub(super) fn ask_reviewer(
     ctx: &Ctx<'_>,
     call: &Call,
     asked: &Asked<'_>,
-    question: Option<&str>,
     files: impl FnOnce() -> (Vec<String>, Vec<String>),
     effects: &mut Vec<Effect>,
 ) -> Option<(AllowDeny, String)> {
@@ -259,7 +258,7 @@ pub(super) fn ask_reviewer(
             tool: &call.name,
             input: &call.input,
             concern: asked.concern(),
-            question,
+            question: asked.question(),
             request,
             created: &created,
             changed: &changed,
