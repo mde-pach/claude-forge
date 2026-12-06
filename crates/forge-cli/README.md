@@ -13,7 +13,7 @@ the crate that owns it, and turns the result into output and an exit code.
 2. clap parses the arguments (`cli.rs`). Every command, flag and hidden command of spec 11 is defined there, and
    the help texts come from the spec.
 3. The agent's refusal (11.30) runs before anything else, through `forge_app::check::refuse_agent`. It covers every
-   command except `hook`, `internal`, `serve`, `types`, `use`, `pack validate` and `pack test`.
+   command except `hook`, `internal`, `serve`, `types`, `use`, `pack validate`, `pack test` and `pack dump`.
 4. The version launcher runs: `forge_launcher::launch`. It is skipped for `--user` commands and user-level hooks,
    which always run the installed Forge (12.51). When the launcher runs this Forge anyway and has a note to give, it
    goes in the `Context` (`launcher`): a report command (`check`, `status`, `explain`) shows it in its report, the

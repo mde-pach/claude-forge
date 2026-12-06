@@ -188,15 +188,6 @@ impl Running {
         }
     }
 
-    /// Waits up to `secs` for `text` on stdout or stderr.
-    #[track_caller]
-    pub fn wait_for_output(&mut self, text: &str, secs: u64) -> &mut Self {
-        let (out, err) = (Arc::clone(&self.stdout), Arc::clone(&self.stderr));
-        self.wait_for(&format!("output {text:?}"), secs, || {
-            text_of(&out).contains(text) || text_of(&err).contains(text)
-        })
-    }
-
     /// Waits up to `secs` for `path` to exist.
     #[track_caller]
     pub fn wait_for_file(&mut self, path: &Path, secs: u64) -> &mut Self {

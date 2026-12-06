@@ -45,13 +45,13 @@ fn install(p: &Project, script: &Path, envs: &[(&str, &str)]) -> Run {
 }
 
 struct Release {
-    server: Server,
+    server: HttpServer,
     dir: PathBuf,
 }
 
 fn release(p: &Project, good: bool) -> Release {
-    let root = release_dir(p, &[(VERSION, &forge_bin())], good);
-    Release { server: Server::serve(root), dir: p.sandbox().join("installed") }
+    let root = release_dir(p, &[(VERSION, &require_forge_bin())], good);
+    Release { server: HttpServer::serve(root), dir: p.sandbox().join("installed") }
 }
 
 fn envs<'a>(r: &'a Release, dir: &'a str) -> Vec<(&'a str, &'a str)> {

@@ -133,12 +133,11 @@ fn patterns(exec: &Exec<'_>, g: &Grep, o: &Options) -> Result<Vec<Compiled>, Str
             }
             _ => vec![],
         };
-        let unless = |record: Option<&(String, Value)>| -> Result<Option<(usize, UnlessTest)>, String> {
+        let unless = || -> Result<Option<(usize, UnlessTest)>, String> {
             let Some(u) = &e.unless else { return Ok(None) };
             if let Some(m) = &u.matches {
                 return Ok(Some((u.group, UnlessTest::Matches(compile(m, o.ignore_case)?))));
             }
-            let _ = record;
             let values = table
                 .map(|t| {
                     t.entries
@@ -159,7 +158,7 @@ fn patterns(exec: &Exec<'_>, g: &Grep, o: &Options) -> Result<Vec<Compiled>, Str
                 out.push(Compiled {
                     regex: compile(&p, o.ignore_case)?,
                     says: e.says.clone().or_else(|| o.says.clone()),
-                    unless: unless(Some(&record))?,
+                    unless: unless()?,
                     record: Some(record),
                     at: e.at,
                 });
@@ -168,7 +167,7 @@ fn patterns(exec: &Exec<'_>, g: &Grep, o: &Options) -> Result<Vec<Compiled>, Str
             out.push(Compiled {
                 regex: compile(&e.pattern, o.ignore_case)?,
                 says: e.says.clone().or_else(|| o.says.clone()),
-                unless: unless(None)?,
+                unless: unless()?,
                 record: None,
                 at: e.at,
             });
@@ -218,7 +217,6 @@ fn scan(text: &str, compiled: &[Compiled], description: &str) -> Vec<(u32, Strin
             if dropped(c, &caps) {
                 continue;
             }
-            let _ = c.at;
             let m = message(c, &caps, description);
             if said.insert(m.clone()) {
                 out.push((u32::try_from(i + 1).unwrap_or(u32::MAX), m));

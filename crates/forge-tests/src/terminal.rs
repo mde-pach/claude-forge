@@ -173,12 +173,6 @@ impl Terminal {
         self.send("\u{3}")
     }
 
-    /// Ctrl-D: the end of input at the start of a line.
-    #[track_caller]
-    pub fn end_input(&mut self) -> &mut Self {
-        self.send("\u{4}")
-    }
-
     /// Waits (at most [`FINISH_SECS`]) for the process to end and returns what it did: its exit code, and the whole
     /// transcript as `stdout` (a terminal mixes stdout and stderr; `stderr` is empty).
     #[track_caller]

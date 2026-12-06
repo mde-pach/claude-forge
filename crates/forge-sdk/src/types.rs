@@ -246,7 +246,7 @@ pub struct DiagFile {
 }
 
 /// How much a diagnostic weighs, as the server says.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum DiagSeverity {
     /// An error.

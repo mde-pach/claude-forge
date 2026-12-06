@@ -6,9 +6,7 @@ use std::collections::BTreeSet;
 use forge_apply::record::Recorded;
 use forge_apply::setup::SetupProposal;
 use forge_apply::{Audience as ApplyAudience, ChangeSet, Edit, Ownership, Record};
-use forge_capabilities::{
-    Availability, Capabilities, CapabilityLog, OffReason, SelectorConfig, SelectorState, SelectorStore,
-};
+use forge_capabilities::{Availability, Capabilities, CapabilityLog, SelectorConfig, SelectorState, SelectorStore};
 use forge_core::FORGE_VERSION;
 use forge_core::output::Note;
 use forge_core::world::env::Switch;
@@ -460,7 +458,7 @@ impl<'c> Sources<'_, '_, 'c> {
         }
         let world = self.ctx.world;
         let selector = if world.env.capabilities() == Switch::Off {
-            OffReason::SwitchedOff.to_string()
+            "FORGE_CAPABILITIES=off".to_owned()
         } else {
             match SelectorConfig::load(world.home.selector_configuration().as_deref()) {
                 Err(e) => e.to_string(),

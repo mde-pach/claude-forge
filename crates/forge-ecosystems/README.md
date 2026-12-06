@@ -17,10 +17,6 @@ Not ported from the old engine: ty's "packages without typing as Any" (`settings
 which probed the pinned ty with a `reveal_type` file. It needs a ty operation in `packs/python/tools/ty.yaml` and the
 project's settings in `ConfigureInput`.
 
-The write-deps functions are public but not registered: forge-packs has no `write-deps` code kind (nor the
-ecosystem's `write_deps` field) yet. Once it has, each module adds `.add::<kind::WriteDeps>(…)` and the packs bind
-them in `pack.yaml` and `ecosystem.yaml`.
-
 ## Invariants
 
 - Formats only: which files, keys, order, and which ecosystem uses which code are the packs' data.

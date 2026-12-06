@@ -1,11 +1,8 @@
-//! s07_decisions: file_and_decisions.
+//! `forge.yaml`, pack selection and the decisions on items.
 
-#[allow(unused_imports)]
+use forge_tests::json;
+
 use super::*;
-#[allow(unused_imports)]
-use crate::s06_tools::support::*;
-#[allow(unused_imports)]
-use forge_tests::{Pack, Project, Value, json};
 
 // ----- the file -----
 

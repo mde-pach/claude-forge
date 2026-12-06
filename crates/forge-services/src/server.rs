@@ -15,17 +15,6 @@ use sha2::{Digest, Sha256};
 use crate::error::ServiceError;
 use crate::socket;
 
-/// The three server kinds (spec 06, "Server").
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub enum ServerKind {
-    /// The type service, one per unit.
-    Types,
-    /// The LSP hub, one per repository and language.
-    Lsp,
-    /// An MCP server, one per session.
-    Mcp,
-}
-
 /// One server of a repository.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum ServerName {
@@ -52,15 +41,6 @@ pub fn unit_id(unit: &str) -> String {
 }
 
 impl ServerName {
-    /// Its kind.
-    pub fn kind(&self) -> ServerKind {
-        match self {
-            ServerName::Types { .. } => ServerKind::Types,
-            ServerName::Lsp { .. } => ServerKind::Lsp,
-            ServerName::Mcp { .. } => ServerKind::Mcp,
-        }
-    }
-
     /// The `<server>` of its state files (`<state>/<repo-id>/<server>.log`, 06.122).
     pub fn stem(&self) -> String {
         match self {

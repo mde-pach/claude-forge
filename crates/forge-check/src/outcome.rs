@@ -89,8 +89,6 @@ pub enum Ran {
     OnlyWarnings,
     /// Candidates only in files Forge owns: it passes.
     OnlyForgeFiles,
-    /// Only the machine's state (08.45): it passes, with the note.
-    OnlyMachine(Note),
     /// Candidates.
     Found(Vec<Candidate>),
 }

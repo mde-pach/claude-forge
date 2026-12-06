@@ -192,7 +192,7 @@ impl Triggers {
         let shape = |message: String| ConfigError::Shape { origin: origin.clone(), message };
         let parsed = forge_core::yaml::parse_strict(TRIGGERS)
             .map_err(|source| ConfigError::Yaml { origin: origin.clone(), source })?;
-        let file: TriggersFile = serde_json::from_value(parsed.value).map_err(|e| shape(e.to_string()))?;
+        let file: TriggersFile = serde_json::from_value(parsed).map_err(|e| shape(e.to_string()))?;
         let path = |s: &str| DotPath::parse(s).ok_or_else(|| shape(format!("`{s}` is not a dot path")));
         let pairs = |m: BTreeMap<String, String>| -> Result<Vec<(DotPath, String)>, ConfigError> {
             m.into_iter().map(|(k, v)| Ok((path(&k)?, v))).collect()

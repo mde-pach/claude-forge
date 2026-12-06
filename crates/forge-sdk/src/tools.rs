@@ -39,8 +39,6 @@ pub struct ToolCall {
     pub base: Option<PathBuf>,
     /// Where it runs.
     pub dir: RunDir,
-    /// Its standard input, for an operation that reads it.
-    pub stdin: Option<Vec<u8>>,
 }
 
 impl ToolCall {
@@ -54,7 +52,6 @@ impl ToolCall {
             files: Vec::new(),
             base: None,
             dir: RunDir::Unit(String::new()),
-            stdin: None,
         }
     }
 
@@ -85,12 +82,6 @@ impl ToolCall {
     /// Run there.
     pub fn dir(mut self, dir: RunDir) -> ToolCall {
         self.dir = dir;
-        self
-    }
-
-    /// With this standard input.
-    pub fn stdin(mut self, bytes: impl Into<Vec<u8>>) -> ToolCall {
-        self.stdin = Some(bytes.into());
         self
     }
 }

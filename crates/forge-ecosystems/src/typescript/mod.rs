@@ -8,8 +8,8 @@ use std::sync::LazyLock;
 
 use forge_sdk::Registry;
 use forge_sdk::ecosystem::{
-    Declared, FormInput, FormRead, InstallLayout, KeyAt, Locked, NamesCode, Pin, Unreadable, Unwritable,
-    WriteDepsInput, WrittenFile,
+    Declared, FormInput, FormRead, InstallLayout, Locked, NamesCode, Pin, Unreadable, Unwritable, WriteDepsInput,
+    WrittenFile,
 };
 use forge_sdk::kind;
 use forge_sdk::version::DepVersion;
@@ -36,16 +36,13 @@ fn scope_prefix(name: &str) -> Option<&str> {
     name.strip_suffix('*').filter(|s| s.ends_with('/'))
 }
 
-/// Form `ranges`: name → an npm range (a `*` key: a list of such tables); an entry that is not a string is no
-/// dependency.
+/// Form `ranges`: name → an npm range; an entry that is not a string is no dependency.
 fn ranges(input: &FormInput<'_>) -> FormRead {
-    let tables: Vec<&Value> = match (input.value, input.at) {
-        (Value::Array(a), KeyAt::Star) => a.iter().collect(),
-        (other, _) => vec![other],
-    };
-    let deps = tables
+    let deps = input
+        .value
+        .as_object()
         .into_iter()
-        .flat_map(|t| t.as_object().into_iter().flatten())
+        .flatten()
         .filter_map(|(name, spec)| {
             spec.as_str().map(|range| Declared { name: name.clone(), version: DepVersion::npm_lowest(range) })
         })
@@ -60,7 +57,7 @@ fn pin(input: &FormInput<'_>) -> FormRead {
             DepVersion::Unknown => DepVersion::coerce(&written),
             known => known,
         };
-        Pin { name, written, version }
+        Pin { name, version }
     });
     FormRead { deps: Vec::new(), pin }
 }
@@ -128,7 +125,7 @@ fn npm_lock(text: &str) -> Result<Vec<Locked>, Unreadable> {
 /// Lock reader `pnpm-lock`: pnpm-lock.yaml, each importer's dependencies (`{specifier, version: "1.2.3(peer@x)"}`,
 /// or a plain version in lock format 5), the root importer first.
 fn pnpm_lock(text: &str) -> Result<Vec<Locked>, Unreadable> {
-    let v = forge_core::yaml::parse_strict(text).map_err(|e| Unreadable(e.to_string()))?.value;
+    let v = forge_core::yaml::parse_strict(text).map_err(|e| Unreadable(e.to_string()))?;
     let mut importers: Vec<&Value> = Vec::new();
     match v.get("importers").and_then(Value::as_object) {
         Some(imp) => {

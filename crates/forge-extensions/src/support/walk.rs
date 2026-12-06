@@ -1,7 +1,7 @@
 //! The unit's own files, for the extensions that need more of the project than the run's files and their roles
-//! (a module's importers, a class's ancestors, the documents an OpenAPI `$ref` reaches). The request lists no
-//! repository files beyond the run's own (no git in pack code), so the unit is walked through its [`FileView`]:
-//! hidden directories, installed packages, bytecode caches and virtual environments (a `pyvenv.cfg`) left out.
+//! (a module's importers, a class's ancestors, the documents an OpenAPI `$ref` reaches), walked through the unit's
+//! [`FileView`]: hidden directories, installed packages, bytecode caches and virtual environments (a `pyvenv.cfg`)
+//! left out. The request's `listing` already holds the unit's files; this walk is a second definition of them.
 
 use forge_sdk::files::{EntryKind, FileView};
 

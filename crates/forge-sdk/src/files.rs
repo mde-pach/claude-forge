@@ -51,11 +51,6 @@ impl FileView {
         Ok(self.root.join(p))
     }
 
-    /// The view of the directory `rel`.
-    pub fn sub(&self, rel: &str) -> Result<FileView, SdkError> {
-        Ok(FileView::new(self.path(rel)?))
-    }
-
     /// The text of the file `rel`; `None` when there is no such file.
     pub fn read_text(&self, rel: &str) -> Result<Option<String>, SdkError> {
         let path = self.path(rel)?;

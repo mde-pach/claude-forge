@@ -64,15 +64,6 @@ pub enum Forced {
     Never,
 }
 
-/// Whether each enforcement's time is printed on stderr (`FORGE_TIMINGS`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Timings {
-    /// Not printed.
-    Quiet,
-    /// Printed as `<ms> ms  <rule>`.
-    Printed,
-}
-
 #[derive(Debug)]
 struct Snapshot {
     vars: BTreeMap<OsString, OsString>,
@@ -285,11 +276,6 @@ impl Env {
             value: v.to_owned(),
             expected: "a whole number of seconds",
         })
-    }
-
-    /// `FORGE_TIMINGS`: whether each enforcement's time is printed.
-    pub fn timings(&self) -> Timings {
-        if self.get("FORGE_TIMINGS").is_some() { Timings::Printed } else { Timings::Quiet }
     }
 
     /// The proxy for downloads: `HTTPS_PROXY`, else `ALL_PROXY` (either case).

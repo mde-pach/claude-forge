@@ -30,7 +30,8 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::Value;
 
-use super::whole::{Located, base_tree, counted, role_dirs, walk};
+use super::whole::{Located, base_tree, counted, role_dirs};
+use crate::support::walk::walk;
 use crate::support::{Answer, Call, ExtError, candidate, regex, respond};
 
 /// The data the code reads.
@@ -154,7 +155,7 @@ fn check(call: &Call<'_>) -> Answer {
     let mut hits = match call.change() {
         Some(change) if !now.iter().all(|h| call.is_changed(&h.path)) => {
             let dest = call.req.tmp.join("condor-base");
-            let files = walk(call, &skip, is_source)?;
+            let files = walk(call.unit(), &skip, is_source)?;
             base_tree(call, &dest, &files, is_source)?;
             let base = scan(call, &data, &[], &RunDir::Own(dest.clone()), &dest)?;
             let gone = |p: &str| change.deleted.iter().any(|d| d == p);

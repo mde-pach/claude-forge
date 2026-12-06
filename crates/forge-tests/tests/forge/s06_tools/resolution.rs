@@ -32,11 +32,7 @@ fn s06_12_a_version_is_kept_in_the_facts_cache_across_runs() {
 
     check_all(&p).exit(1);
 
-    assert!(
-        some_file_has(&p.state_root().join("facts"), &git_version()),
-        "{} holds git's version",
-        p.state_root().join("facts").display()
-    );
+    assert!(some_file_has(&p.facts_dir(), &git_version()), "{} holds git's version", p.facts_dir().display());
 }
 
 #[test]
@@ -47,10 +43,7 @@ fn s06_13_an_uncached_version_is_never_kept() {
 
     check_all(&p).exit(1);
 
-    assert!(
-        !some_file_has(&p.state_root().join("facts"), &git_version()),
-        "the facts cache keeps a version marked cached: false"
-    );
+    assert!(!some_file_has(&p.facts_dir(), &git_version()), "the facts cache keeps a version marked cached: false");
 }
 
 #[test]

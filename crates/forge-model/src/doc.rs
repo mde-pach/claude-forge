@@ -1,7 +1,7 @@
 //! Configuration files read as data (spec 03 `key`, roles' config sources, workspace declarations, manifests): one
 //! parser per format, all into JSON values, and the one key-path walk.
 
-use forge_core::ini::{Ini, KeyCase};
+use forge_core::ini::Ini;
 use forge_packs::model::condition::ValueKind;
 use forge_packs::model::values::DataFormat;
 use serde_json::{Map, Value};
@@ -12,8 +12,8 @@ pub(crate) fn parse(format: DataFormat, text: &str) -> Result<Value, String> {
         DataFormat::Toml => forge_core::toml_doc::parse(text).map_err(|e| e.to_string()),
         DataFormat::Json => serde_json::from_str(text).map_err(|e| e.to_string()),
         DataFormat::Jsonc => forge_core::jsonc::parse(text).map_err(|e| e.to_string()),
-        DataFormat::Yaml => forge_core::yaml::parse_strict(text).map(|p| p.value).map_err(|e| e.to_string()),
-        DataFormat::Ini => Ini::parse(text, KeyCase::Lower).map(|i| i.to_json()).map_err(|e| e.to_string()),
+        DataFormat::Yaml => forge_core::yaml::parse_strict(text).map_err(|e| e.to_string()),
+        DataFormat::Ini => Ini::parse(text).map(|i| i.to_json()).map_err(|e| e.to_string()),
         DataFormat::KvLines => Ok(kv_lines(text)),
         DataFormat::Text => Ok(Value::String(text.to_owned())),
     }

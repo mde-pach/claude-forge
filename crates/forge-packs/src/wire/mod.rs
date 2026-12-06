@@ -244,9 +244,7 @@ fn key(bytes: &[u8]) -> (usize, usize) {
 /// Strict YAML (02.48) as JSON, or why the text is refused (one message per problem).
 fn parse(bytes: &[u8]) -> Result<Value, Vec<String>> {
     let text = std::str::from_utf8(bytes).map_err(|_| vec!["the file is not UTF-8".to_owned()])?;
-    forge_core::yaml::parse_strict(text)
-        .map(|parsed| parsed.value)
-        .map_err(|e| e.problems.iter().map(ToString::to_string).collect())
+    forge_core::yaml::parse_strict(text).map_err(|e| e.problems.iter().map(ToString::to_string).collect())
 }
 
 impl Reader {

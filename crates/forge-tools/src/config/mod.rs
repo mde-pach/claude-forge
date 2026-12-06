@@ -299,7 +299,7 @@ fn has_table(text: &str, table: &[String]) -> bool {
 }
 
 fn has_section(text: &str, section: &str) -> bool {
-    forge_core::ini::Ini::parse(text, forge_core::ini::KeyCase::Lower).is_ok_and(|i| i.has_section(section))
+    forge_core::ini::Ini::parse(text).is_ok_and(|i| i.has_section(section))
 }
 
 /// Where the project configures `spec`'s tool for `dir` (06.56): the first location, in the tool's order, found

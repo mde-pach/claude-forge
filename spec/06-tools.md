@@ -149,10 +149,10 @@ tool is **exposed** to a session when its path directory is on the agent's `PATH
 - `mcp`: an MCP server that each session of the project gets (Serena).
 
 **Supervision.** The one lifecycle that every server follows. Its states are `absent`, `starting`, `ready`,
-`stale`, `failed`, `gave-up` and `disabled`. Each state has one transition function.
+`failed`, `gave-up` and `disabled`. Each state has one transition function.
 
 **Fingerprint.** A stable hash (sha256) of Forge's version and a server's full configuration. A running server with
-another fingerprint is stale.
+another fingerprint is stopped and started again.
 
 **Launch candidate.** One way to obtain a file or command that a server needs: a resolved tool (optionally a file
 inside its install), a file of the project's installed package (under a version condition), or a package script
@@ -557,7 +557,7 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   | `absent` | start requested, start lock taken | `starting` |
   | `starting` | ready check passes within the start wait | `ready` (fingerprint) |
   | `starting` | exits, or start wait exceeded | `failed` |
-  | `ready` | requested fingerprint differs | `stale` → stopped → `starting` |
+  | `ready` | requested fingerprint differs | stopped → `starting` |
   | `ready` | exits unexpectedly | `starting` (a restart) |
   | any | restarts exceed the restart limit within its window | `gave-up` |
   | `ready` | idle limit reached, or its repository or socket is gone | `absent` |

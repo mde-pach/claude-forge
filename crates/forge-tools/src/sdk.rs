@@ -97,7 +97,7 @@ impl Tools for PackTools<'_> {
             files: files.clone(),
             base: call.base.as_ref().map(|b| b.display().to_string()),
             reader: placeholders.clone(),
-            stdin: call.stdin.clone(),
+            stdin: None,
             cwd: Some(run_dir),
             timeout: None,
         };

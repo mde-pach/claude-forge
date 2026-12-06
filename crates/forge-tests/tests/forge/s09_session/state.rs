@@ -68,7 +68,7 @@ fn s09_103_the_store_lives_under_the_state_root() {
     apply_user(&outside);
     let u = outside.session().unattended().user_level();
     u.pre_tool(&u.bash("npx -y cowsay hi")).denies(REVIEW_NEEDED);
-    assert!(outside.state_root().join("user/sessions").join(u.id()).is_dir(), "no user-level store");
+    assert!(outside.user_session_store(u.id()).is_dir(), "no user-level store");
 }
 
 #[test]

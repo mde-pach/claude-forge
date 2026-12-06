@@ -196,11 +196,6 @@ impl Home {
         self.path_root().join(tool.as_str())
     }
 
-    /// `packs/`: the pack cache.
-    pub fn packs_dir(&self) -> PathBuf {
-        self.cache.join("packs")
-    }
-
     /// `types/<repo-id>-<unit id>.sock`: the socket of one unit's type service (spec 06), where `<unit id>` is
     /// the first 8 hex digits of the sha256 of the unit's repository-relative directory (`""` for the root).
     /// Whether the path is too long for a socket (and its `$TMPDIR` replacement) is the type service's decision.
@@ -214,19 +209,9 @@ impl Home {
         self.cache.join("servers").join(tool.as_str()).join("home")
     }
 
-    /// `registry/`: cached answers of package registries.
-    pub fn registry_dir(&self) -> PathBuf {
-        self.cache.join("registry")
-    }
-
     /// `test-projects/<hash>/`: a project `forge pack test` installs, once per set of manifests.
     pub fn test_project_dir(&self, hash: &PathComponent) -> PathBuf {
         self.cache.join("test-projects").join(hash.as_str())
-    }
-
-    /// `selector/<request hash>.json`: one capability selector answer kept for `forge pack test` (mode 0600).
-    pub fn selector_answer(&self, request_hash: &PathComponent) -> PathBuf {
-        self.cache.join("selector").join(format!("{request_hash}.json"))
     }
 
     // ---- the state root (12 Formats, "State root")
@@ -274,11 +259,6 @@ impl Home {
     /// `<repo-id>/lsp-<language>.sock`: the socket of the repository's language-server hub for one language.
     pub fn lsp_socket(&self, repo: &RepoId, language: &PathComponent) -> PathBuf {
         self.repo_state_dir(repo).join(format!("lsp-{language}.sock"))
-    }
-
-    /// `<repo-id>/timings`: where the last hook runs spent their time.
-    pub fn timings(&self, repo: &RepoId) -> PathBuf {
-        self.repo_state_dir(repo).join("timings")
     }
 
     /// `facts/`: what each tool executable is and reports, shared by every repository.

@@ -36,7 +36,7 @@ enum Use {
 
 fn check(call: &Call<'_>) -> Answer {
     let data: Data = call.data(DATA)?;
-    let settings = Settings::of(call.req.settings()?);
+    let settings = call.req.settings::<Option<Settings>>()?.unwrap_or_default();
     let mut services: Vec<ComposeService> = Vec::new();
     for f in call.role(COMPOSE)? {
         for s in data.third_party_services(&call.read(f)?.unwrap_or_default(), &settings) {

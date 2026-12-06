@@ -1,18 +1,7 @@
-//! INI files as Python's `configparser` reads them (no interpolation): the one INI reader (`setup.cfg`, `tox.ini`,
-//! `.flake8`, `mypy.ini`, `.editorconfig`-like files).
+//! INI files as Python's `configparser` reads them (no interpolation): the one INI reader.
 //!
-//! Case rules are explicit: section names are case-sensitive; keys follow the [`KeyCase`] the caller gives
-//! (`configparser` lowercases them). `[DEFAULT]` values are inherited by every section. A line indented deeper
+//! Section names are case-sensitive; keys are lowercased, as `configparser` does. `[DEFAULT]` values are inherited by every section. A line indented deeper
 //! than its key continues the value (joined with `\n`); `#` and `;` start comment lines.
-
-/// How keys are stored.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum KeyCase {
-    /// Lowercased, as `configparser` does.
-    Lower,
-    /// As written.
-    AsWritten,
-}
 
 /// What makes a text not INI.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -60,7 +49,7 @@ const DEFAULT: &str = "DEFAULT";
 
 impl Ini {
     /// Parses `text`.
-    pub fn parse(text: &str, case: KeyCase) -> Result<Ini, IniError> {
+    pub fn parse(text: &str) -> Result<Ini, IniError> {
         // Values as lists of lines, joined at the end; DEFAULT first.
         type Raw = Vec<(String, Vec<String>)>;
         let mut all: Vec<(String, Raw)> = vec![(DEFAULT.to_owned(), Vec::new())];
@@ -110,11 +99,7 @@ impl Ini {
             let Some(pos) = stripped.find(['=', ':']) else {
                 return Err(IniError::NotAKey { line });
             };
-            let k = stripped[..pos].trim();
-            let k = match case {
-                KeyCase::Lower => k.to_lowercase(),
-                KeyCase::AsWritten => k.to_owned(),
-            };
+            let k = stripped[..pos].trim().to_lowercase();
             let v = stripped[pos + 1..].trim().to_owned();
             let (section, entries) = &mut all[sc];
             if entries.iter().any(|(ek, _)| *ek == k) {
@@ -157,7 +142,7 @@ impl Ini {
         out
     }
 
-    /// One value of a section (`DEFAULT` included); `key` is compared as stored (see [`KeyCase`]).
+    /// One value of a section (`DEFAULT` included); `key` is compared lowercased as stored.
     pub fn get(&self, section: &str, key: &str) -> Option<String> {
         self.items(section).into_iter().find(|(k, _)| k == key).map(|(_, v)| v)
     }

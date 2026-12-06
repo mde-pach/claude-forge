@@ -186,7 +186,6 @@ repository pins, the per-user cache, state and config roots, and how an install 
 | `path/<tool>/` | One tool's PATH directory (06.100). |
 | `types/<repo-id>-<unit id>.sock` | The socket of a unit's type service (06.124). |
 | `servers/<tool>/home/` | The home a tool's server keeps its own settings and state in (06.138). |
-| `registry/` | Cached answers of package registries. |
 | `test-projects/<hash>/` | The projects `forge pack test` installs for test cases that need dependencies, once per set of manifests. |
 
 ### Config root
@@ -213,7 +212,6 @@ repository pins, the per-user cache, state and config roots, and how an install 
 | `<repo-id>/<server>.supervision.json` | One server's supervision record (06.114): its state and recent restarts, kept by its starters and itself. |
 | `<repo-id>/<server>.starting/` | The start lock of one server, holding the starter's process id (06.115). |
 | `<repo-id>/lsp-<language>.sock` | The socket of the repository's language-server hub for one language (chapter 06). |
-| `<repo-id>/timings` | Where the last hook runs spent their time. |
 | `<repo-id>/tools/failures.json` | The repository's failure memory: failed pin installs, by tool and version (06.94). |
 | `facts/` | What each tool executable is and reports (its version, 06.12), shared by every repository. |
 | `user/` | The user level's state; `user/sessions/<session>/` per session (chapter 09). |

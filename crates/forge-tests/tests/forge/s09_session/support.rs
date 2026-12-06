@@ -1,7 +1,6 @@
 //! Helpers the chapter 09–12 modules share: the texts the spec fixes, test packs, and readers of settings files.
 //! Record readers, hashes, tree snapshots and waiting are the harness's (`forge_tests::{record, files}`),
 //! re-exported here.
-#![allow(dead_code)]
 
 use std::fs;
 use std::path::Path;
@@ -9,7 +8,7 @@ use std::path::Path;
 pub(crate) use forge_tests::files::{age, file_sha256, mtimes, tree, wait_until};
 pub(crate) use forge_tests::record::{pin_version, record_entries, record_table, recorded_files};
 
-use forge_tests::{HookResponse, Pack, Project, Session, ToolCall, Value, json};
+use forge_tests::{Pack, Project, Session, ToolCall, Value, json};
 
 // ----- texts the spec fixes -----
 
@@ -159,11 +158,6 @@ pub(crate) fn strings_at(value: &Value, path: &str) -> Vec<String> {
         }
     }
     v.as_array().map(|items| items.iter().filter_map(|i| i.as_str().map(str::to_string)).collect()).unwrap_or_default()
-}
-
-/// The matcher groups of `hooks.<event>` in a settings value.
-pub(crate) fn hook_groups(settings: &Value, event: &str) -> Vec<Value> {
-    settings["hooks"][event].as_array().cloned().unwrap_or_default()
 }
 
 /// One hook command as Forge writes it: its event, matcher, hook event, user flag, timeout and options.
@@ -323,15 +317,4 @@ pub(crate) fn backdate_reviews(p: &Project, secs: u64) {
     let mut found = 0;
     walk(&p.state_root(), secs, &mut found);
     assert!(found > 0, "no reviews.json under {}", p.state_root().display());
-}
-
-/// The PreToolUse answer's raw JSON (panics when there is none).
-#[track_caller]
-pub(crate) fn output(r: &HookResponse) -> Value {
-    r.json().unwrap_or_else(|| panic!("no output\n{r:?}"))
-}
-
-/// The lines of an agent text that name a finding of `rel` (`<rel>:<line> …`).
-pub(crate) fn lines_about(text: &str, rel: &str) -> usize {
-    text.lines().filter(|l| l.starts_with(&format!("{rel}:"))).count()
 }

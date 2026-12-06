@@ -25,8 +25,8 @@ mod writes;
 
 pub use change::{AtTurnStart, Base, Change, Coverage, EditPart, Edited, Lines, Request, TurnStart};
 pub use error::CheckError;
+pub use exec::EngineFunctions;
 pub use exec::astgrep::AstGrammars;
-pub use exec::{EngineFunctions, NoEngineFunctions};
 pub use functions::{ApprovedTests, Engine, TestBlocks, TestEdit, TestEditKind};
 pub use interrupt::{Cleanup, Hold};
 pub use outcome::{Candidate, Origin, Part, Ran, RuleRun, RuleRunRecord, Skip};

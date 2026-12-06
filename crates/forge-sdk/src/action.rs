@@ -10,7 +10,6 @@ use std::path::PathBuf;
 use forge_core::glob::{Dialect, Glob};
 use forge_core::ids::RuleId;
 use forge_core::output;
-use forge_core::world::proc::Invocation;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
@@ -180,13 +179,6 @@ pub struct ResolvedTool {
     pub args: Vec<String>,
     /// The resolved version: none for a tool Forge only finds (a tool file without `versions`).
     pub version: Option<String>,
-}
-
-impl ResolvedTool {
-    /// An invocation of the tool, to add the operation's arguments to and run through [`Ports::proc`].
-    pub fn invocation(&self) -> Invocation {
-        Invocation::new(&self.program).args(&self.args)
-    }
 }
 
 /// Whether the call may download.
@@ -429,7 +421,7 @@ impl ActionResponse {
     }
 
     /// It failed: no candidate, and a `forge-failure` note saying why (08.60).
-    pub fn failure(error: &SdkError) -> ActionResponse {
+    pub fn failure(error: &impl std::fmt::Display) -> ActionResponse {
         ActionResponse::ran(Vec::new(), Attribution::ByFile)
             .with_note(Note { kind: NoteKind::ForgeFailure, text: error.to_string() })
     }

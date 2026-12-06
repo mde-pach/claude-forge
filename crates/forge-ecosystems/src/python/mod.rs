@@ -11,7 +11,7 @@ use std::sync::LazyLock;
 
 use forge_sdk::Registry;
 use forge_sdk::ecosystem::{
-    Declared, FormInput, FormRead, KeyAt, Locked, NamesCode, Unreadable, Unwritable, WriteDepsInput, WrittenFile,
+    Declared, FormInput, FormRead, Locked, NamesCode, Unreadable, Unwritable, WriteDepsInput, WrittenFile,
 };
 use forge_sdk::kind;
 use forge_sdk::version::{DepVersion, Requirement, requirements_lines};
@@ -45,22 +45,10 @@ fn declared(r: Requirement) -> Declared {
     Declared { name: r.name, version }
 }
 
-/// The strings of a list, or of a list of lists (a `*` key).
-fn flat_strings(v: &Value) -> Vec<&str> {
-    let mut out = Vec::new();
-    for item in v.as_array().into_iter().flatten() {
-        match item {
-            Value::String(s) => out.push(s.as_str()),
-            Value::Array(a) => out.extend(a.iter().filter_map(Value::as_str)),
-            _ => {}
-        }
-    }
-    out
-}
-
-/// Form `requirements`: a list of PEP 508 requirement strings (a `*` key: lists of them).
+/// Form `requirements`: a list of PEP 508 requirement strings.
 fn requirements(input: &FormInput<'_>) -> FormRead {
-    let deps = flat_strings(input.value).into_iter().filter_map(Requirement::parse).map(declared).collect();
+    let strings = input.value.as_array().into_iter().flatten().filter_map(Value::as_str);
+    let deps = strings.filter_map(Requirement::parse).map(declared).collect();
     FormRead { deps, pin: None }
 }
 
@@ -70,15 +58,13 @@ fn requirements_file(input: &FormInput<'_>) -> FormRead {
     FormRead { deps, pin: None }
 }
 
-/// Form `constraints`: name → a Poetry or Pipenv constraint (a `*` key: a list of such tables).
+/// Form `constraints`: name → a Poetry or Pipenv constraint.
 fn constraints(input: &FormInput<'_>) -> FormRead {
-    let tables: Vec<&Value> = match (input.value, input.at) {
-        (Value::Array(a), KeyAt::Star) => a.iter().collect(),
-        (other, _) => vec![other],
-    };
-    let deps = tables
+    let deps = input
+        .value
+        .as_object()
         .into_iter()
-        .flat_map(|t| t.as_object().into_iter().flatten())
+        .flatten()
         .map(|(name, spec)| Declared { name: name.clone(), version: table_spec(spec) })
         .collect();
     FormRead { deps, pin: None }

@@ -55,7 +55,7 @@ pub(crate) fn patterns<S: AsRef<str>, V>(list: &[S], roles: &BTreeMap<RoleName, 
             Some(rest) => (Anchor::Repository, rest),
             None => (Anchor::Unit, text),
         };
-        let glob = Glob::new(text, Dialect::SCOPE).map_err(|e| e.to_string())?;
+        let glob = Glob::new(text, Dialect::FILES).map_err(|e| e.to_string())?;
         entries.push(FilePattern::Glob { polarity, anchor, glob });
     }
     Ok(FilePatterns::from_entries(entries))

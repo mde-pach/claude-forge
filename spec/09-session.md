@@ -429,8 +429,8 @@ permission prompt of an `ask`, terminal sequences, and the notes `forge status` 
 | outside mirror | per absolute path written outside the repository this turn: its previous copy, absent, or not copied (09.60) | replaced when a turn opens |
 | type-check copies | the base copies one post-tool-types call compares with | that call |
 
-Per repository (`<state>/<repo-id>/`, chapter 12): the session plan cache, the notes file, the verdict log, the
-capability log, the last runs' timings.
+Per repository (`<state>/<repo-id>/`, chapter 12): the session plan cache, the notes file, the verdict log and the
+capability log.
 
 ### Notes file
 

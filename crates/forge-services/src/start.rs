@@ -95,9 +95,7 @@ impl Starter<'_> {
                 sup.step(Event::Wanted(fingerprint.clone()), now(), self.supervision)
             }
             Err(e) => match sup.state {
-                State::Ready { .. } | State::Stale { .. } => {
-                    sup.step(Event::Exited(e.to_string()), now(), self.supervision)
-                }
+                State::Ready { .. } => sup.step(Event::Exited(e.to_string()), now(), self.supervision),
                 _ => sup.step(Event::StartRequested, now(), self.supervision),
             },
         };
@@ -128,7 +126,7 @@ impl Starter<'_> {
             State::Failed { why, .. } => Err(ServiceError::Failed { label: label.to_owned(), why: why.clone() }),
             State::GaveUp { why } => Err(ServiceError::GaveUp { label: label.to_owned(), why: why.clone() }),
             State::Disabled => Err(ServiceError::Disabled),
-            State::Absent | State::Starting | State::Stale { .. } => Err(ServiceError::NotReady {
+            State::Absent | State::Starting => Err(ServiceError::NotReady {
                 label: label.to_owned(),
                 secs: self.supervision.start_wait.as_secs(),
                 log: place.log.clone(),
@@ -184,7 +182,7 @@ impl Starter<'_> {
                 State::Ready { fingerprint: h.fingerprint }
             }
             None => match record.state {
-                State::Ready { .. } | State::Starting | State::Stale { .. } => State::Absent,
+                State::Ready { .. } | State::Starting => State::Absent,
                 other => other,
             },
         };

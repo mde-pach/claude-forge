@@ -62,8 +62,8 @@ fn as_json(rel: &str, abs: &Path) -> Option<Vec<u8>> {
         return None;
     }
     let bytes = std::fs::read(abs).ok()?;
-    let parsed = yaml::parse_strict(std::str::from_utf8(&bytes).ok()?).ok()?;
-    serde_json::to_vec(&parsed.value).ok()
+    let value = yaml::parse_strict(std::str::from_utf8(&bytes).ok()?).ok()?;
+    serde_json::to_vec(&value).ok()
 }
 
 /// Every regular file below `dir`, as (path relative to `root` with `/` separators, absolute path).

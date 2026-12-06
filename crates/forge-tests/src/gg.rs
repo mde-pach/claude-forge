@@ -102,7 +102,7 @@ pub fn message_reader() -> Value {
 
 /// A rule whose one enforcement is a `lint` run of `tool`'s `op` over the text files. Its match case (a `TODO` line
 /// in `app.txt`) holds for `gg lint` and for an op that reports a finding whatever the files, such as an `out`
-/// script printing `app.txt:1:...`; give another op its own cases with [`with_tests`].
+/// script printing `app.txt:1:...`.
 pub fn run_rule(tool: &str, op: &str) -> Value {
     json!({
         "description": "No TODO is left in the text files.",
@@ -126,7 +126,7 @@ pub fn grep_rule(pattern: &str) -> Value {
 }
 
 /// A rule running a shell action in `phase`, over the text files. Its match case holds for a script that exits 1
-/// (its output is a finding, 04.130) and for [`CLEAN_SHELL`]; give another script its own cases with [`with_tests`].
+/// (its output is a finding, 04.130) and for [`CLEAN_SHELL`].
 pub fn shell_rule(phase: &str, shell: &str) -> Value {
     json!({
         "description": "The shell check passes.",
@@ -149,12 +149,6 @@ pub fn or_broken(script: &str) -> String {
 /// A case of a rule's tests (04.83) whose change is one file of `text` written at `path`.
 pub fn file_case(path: &str, text: &str) -> Value {
     json!({"files": {path: text}})
-}
-
-/// `rule` with its `tests` replaced by `tests` (`{match, no_match}`).
-pub fn with_tests(mut rule: Value, tests: Value) -> Value {
-    rule["tests"] = tests;
-    rule
 }
 
 /// A project whose test pack `t` holds `gg` and the rule `t/no-todo` running `gg lint`.

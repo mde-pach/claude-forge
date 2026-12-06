@@ -25,9 +25,4 @@ impl DataSet {
         let value = self.0.get(name).ok_or_else(|| SdkError::Undeclared { slot: Slot::Data, name: name.to_owned() })?;
         T::deserialize(value).map_err(|e| SdkError::DataShape { name: name.to_owned(), message: e.to_string() })
     }
-
-    /// Every name and its entries.
-    pub fn iter(&self) -> impl Iterator<Item = (&str, &Value)> {
-        self.0.iter().map(|(k, v)| (k.as_str(), v))
-    }
 }

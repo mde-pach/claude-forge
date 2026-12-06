@@ -108,7 +108,7 @@ fn s12_45_state_lives_under_the_physical_paths_repo_id() {
 fn s12_46_outside_path_components_cannot_leave_their_directory() {
     let p = pinned("0.0.1");
     pin_version(&p, "../../escape");
-    write_stub(&p.cache_root().join("escape"));
+    write_launcher_stub(&p.cache_root().join("escape"));
     let run = p.forge(["status"]);
     assert!(!run.stdout.starts_with("launched"), "{run:?}");
 
@@ -120,9 +120,9 @@ fn s12_46_outside_path_components_cannot_leave_their_directory() {
 #[test]
 fn s12_47_the_read_only_tool_cache_is_looked_up_first_and_never_written() {
     let p = pinned("0.0.1");
-    fs::remove_file(cached(&p, "0.0.1")).expect("unstub");
+    fs::remove_file(cached_release(&p, "0.0.1")).expect("unstub");
     let ro = p.sandbox().join("ro-cache");
-    write_stub(&ro.join("bin/forge-0.0.1"));
+    write_launcher_stub(&ro.join("bin/forge-0.0.1"));
     let before = tree(&ro, &[]);
     let run = p.forge_cmd().args(["status"]).env("FORGE_TOOL_CACHE", ro.display().to_string()).run();
     assert!(run.stdout.starts_with("launched 0.0.1"), "{run:?}");

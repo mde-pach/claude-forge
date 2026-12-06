@@ -26,8 +26,8 @@ reaches the agent only when the task needs it, and never enforces. Three gates, 
 
 ## Callers
 
-- **forge-hooks**: builds `Capabilities` from the session plan, the `SelectorHere` (`Off(SwitchedOff)` for
-  `FORGE_CAPABILITIES=off`, else the store's state, else `On(&ModelSelector)`), calls `at_trigger` on every event a
+- **forge-hooks**: with `FORGE_CAPABILITIES=off` calls nothing (05.34); else builds `Capabilities` from the session
+  plan and the `SelectorHere` (the store's state, else `On(&ModelSelector)`), calls `at_trigger` on every event a
   trigger reads, performs the effects (memory into its session store, log lines, notes), calls
   `CapabilityMemory::turn_opened` when a turn opens and `after_compaction` at SessionStart, `loads` after a Bash
   call the guard let through.
@@ -43,6 +43,5 @@ reaches the agent only when the task needs it, and never enforces. Three gates, 
 - The key goes only into `PostRequest::bearer`; hooks never read it from the environment.
 - A selector failure becomes one note by kind (`machine`, `config`, `forge-failure`) and selects nothing; it is never
   retried and never reaches the agent.
-- Decision code is pure: `at_trigger` returns effects; only `SelectorStore`, `CapabilityLog` and `AnswerCache`
-  touch files, each the one reader and writer of its format.
+- Decision code is pure: `at_trigger` returns effects; only `SelectorStore` and `CapabilityLog` touch files, each the one reader and writer of its format.
 - No pack, tool, language or role name; no unit tests or doctests (behaviour is tested through the binary).

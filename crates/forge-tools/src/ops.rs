@@ -13,7 +13,7 @@ use forge_core::output::{Note, NoteKind, NoteSubject};
 use forge_core::version::Version;
 use forge_core::world::proc::Invocation;
 use forge_packs::ids::OpName;
-use forge_packs::model::support::{OpFiles, Rest, TemplatePart, Usage, template_parts, template_placeholders};
+use forge_packs::model::support::{Rest, TemplatePart, Usage, template_parts, template_placeholders};
 
 use crate::output::ToolOutput;
 use crate::read::ArgsFrom;
@@ -198,11 +198,6 @@ pub enum Codes {
 }
 
 impl BoundOp {
-    /// The codes the call names (`args: codes`).
-    pub fn codes(&self) -> &Codes {
-        &self.codes
-    }
-
     /// Whether a finding of `code` is kept: every one, or one of the call's codes when it names codes.
     pub fn keeps(&self, code: Option<&str>) -> bool {
         match &self.codes {
@@ -352,11 +347,6 @@ impl BoundOp {
             line: line.to_owned(),
         })
     }
-
-    /// The name the installed release uses for `code` (06.54), or the refusal when it is too new (06.52).
-    pub fn code_name(&self, code: &str) -> Result<String, Refusal> {
-        code_on_release(&self.spec, code, &self.version)
-    }
 }
 
 /// Binds `call` in `unit`: the resolution (made once, in `table`), the range covering its version and the
@@ -435,9 +425,4 @@ pub fn canonical_code(spec: &ToolSpec, reported: &str, version: &Version) -> Str
         .iter()
         .find(|r| *version < r.since && r.earlier.iter().any(|e| e == reported))
         .map_or_else(|| reported.to_owned(), |r| r.code.clone())
-}
-
-/// Whether an operation takes files, as a reader decides what to hand it.
-pub fn takes_files(decl: &OpSpec) -> bool {
-    decl.files != OpFiles::None
 }

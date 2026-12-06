@@ -970,7 +970,7 @@ fn plain(fields: &BTreeMap<String, String>) -> impl Fn(&str) -> Option<String> +
 
 /// The fields of a GitHub annotation line (`::error file=…,line=…,title=…::message`): `level`, each `key=value`,
 /// `message`, and `path`, `column`, `code` for `file`, `col`, `title`.
-pub fn annotation(l: &str) -> Option<BTreeMap<String, String>> {
+fn annotation(l: &str) -> Option<BTreeMap<String, String>> {
     let rest = l.strip_prefix("::")?;
     let (level, rest) = rest.split_once(' ')?;
     if !matches!(level, "error" | "warning" | "notice") {

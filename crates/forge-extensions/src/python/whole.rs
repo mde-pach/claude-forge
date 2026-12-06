@@ -101,11 +101,6 @@ pub(super) fn role_dirs(call: &Call<'_>, roles: &[String]) -> Result<Vec<String>
     Ok(all.iter().filter(|d| !all.iter().any(|o| o != *d && d.starts_with(&format!("{o}/")))).cloned().collect())
 }
 
-/// The unit's files that `keep` takes, by path ([`crate::support::walk`]), the directories of `skip` left out.
-pub(super) fn walk(call: &Call<'_>, skip: &[String], keep: fn(&str) -> bool) -> Result<Vec<String>, ExtError> {
-    crate::support::walk::walk(call.unit(), skip, keep)
-}
-
 /// Writes under `dest` the tree as it was at the base: each of `files` (the unit's now) as the base had it (a
 /// changed file's base copy; an added one left out), plus the files of the base the change deleted that `keep`
 /// takes.

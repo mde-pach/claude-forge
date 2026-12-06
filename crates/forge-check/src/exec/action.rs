@@ -234,7 +234,7 @@ fn tool_op(exec: &Exec<'_>, job: &Job<'_>, call: &OpCall, budget: Budget<'_>) ->
         Some(ReportFile::Named(name)) => work.join(name),
         _ => report,
     };
-    let (files, mut notes) = reader_files(exec, job, reader, files);
+    let (files, mut notes) = reader_files(job, reader, files);
     let groups: Vec<Group<'_>> = match reader.map(|r| r.each) {
         Some(Each::File) => files.iter().map(|f| (vec![f.clone()], Some(("file", job.unit.relative(f))))).collect(),
         Some(Each::Dir) => {
@@ -398,7 +398,6 @@ struct One<'b> {
 /// The files a reader's operation gets: the given ones, or its `files` source, narrowed by `names`, without those
 /// `cannot` names (each with its note).
 fn reader_files(
-    exec: &Exec<'_>,
     job: &Job<'_>,
     reader: Option<&forge_tools::read::ReaderSpec>,
     given: &[String],
@@ -436,7 +435,6 @@ fn reader_files(
             true
         })
         .collect();
-    let _ = exec;
     (files, notes)
 }
 
@@ -1141,20 +1139,18 @@ pub(crate) fn fix(exec: &Exec<'_>, job: &Job<'_>, fix: &Fix) -> Done {
                 .map(|(path, before)| super::Rewrite { path, before })
                 .collect();
             let changed: Vec<String> = rewrote.iter().map(|r| r.path.clone()).collect();
-            let (findings, output) = match p.ended {
-                Ended::Read { findings, output, .. } => (findings, output),
-                Ended::NothingToRead => (Vec::new(), String::new()),
+            // What the fixer still reports is the rule's enforcements' to say: only its output is read here.
+            let output = match p.ended {
+                Ended::Read { output, .. } | Ended::TimedOut { output, .. } => output,
+                Ended::NothingToRead => String::new(),
                 Ended::Skipped(s) => {
                     return Done { notes, ..Done::skipped(s) };
                 }
                 Ended::Failed(n) => {
                     notes.push(n);
-                    (Vec::new(), String::new())
+                    String::new()
                 }
-                Ended::TimedOut { output, .. } => (Vec::new(), output),
             };
-            // What the fixer still reports is the rule's enforcements' to say.
-            let _ = findings;
             let mut candidates: Vec<Candidate> = Vec::new();
             if !changed.is_empty() {
                 let codes = fixed_codes(exec, &fix.apply, &output);

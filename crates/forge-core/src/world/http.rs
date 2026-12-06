@@ -221,25 +221,9 @@ impl Http {
         Ok(out)
     }
 
-    /// Downloads `url` into `dest` (at most `limit` bytes), through a temporary sibling renamed into place, and
-    /// returns the body's sha256.
-    pub fn download(&self, url: &str, dest: &Path, limit: u64) -> Result<Sha256Hex, HttpError> {
-        self.download_checked(url, dest, limit, None)
-    }
-
-    /// Downloads `url` into `dest` like [`Http::download`], and only when its sha256 is `expected`; otherwise
-    /// `dest` is left untouched.
+    /// Downloads `url` into `dest` (at most `limit` bytes), through a temporary sibling renamed into place, and only
+    /// when its sha256 is `expected`; otherwise `dest` is left untouched.
     pub fn download_verified(&self, url: &str, dest: &Path, limit: u64, expected: &Sha256Hex) -> Result<(), HttpError> {
-        self.download_checked(url, dest, limit, Some(expected)).map(|_| ())
-    }
-
-    fn download_checked(
-        &self,
-        url: &str,
-        dest: &Path,
-        limit: u64,
-        expected: Option<&Sha256Hex>,
-    ) -> Result<Sha256Hex, HttpError> {
         let write_err = |path: &Path| {
             let path = path.to_path_buf();
             move |source| HttpError::Write { path, source }
@@ -256,14 +240,12 @@ impl Http {
         })?;
         file.sync_all().map_err(write_err(tmp.path()))?;
         let actual = Sha256Hex::from_digest(&hasher.finalize());
-        if let Some(expected) = expected
-            && *expected != actual
-        {
+        if *expected != actual {
             return Err(HttpError::Checksum { expected: expected.clone(), actual });
         }
         std::fs::rename(tmp.path(), dest).map_err(write_err(dest))?;
         tmp.keep();
-        Ok(actual)
+        Ok(())
     }
 }
 

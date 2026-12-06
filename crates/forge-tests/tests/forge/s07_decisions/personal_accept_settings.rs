@@ -1,11 +1,8 @@
-//! s07_decisions: personal_accept_settings.
+//! The personal file, `accept`, roles and pack settings.
 
-#[allow(unused_imports)]
+use forge_tests::{Value, json};
+
 use super::*;
-#[allow(unused_imports)]
-use crate::s06_tools::support::*;
-#[allow(unused_imports)]
-use forge_tests::{Pack, Project, Value, json};
 
 // ----- the personal file -----
 

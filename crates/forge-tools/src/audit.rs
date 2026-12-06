@@ -445,42 +445,6 @@ pub fn judge(expected: &Expected<'_>, effective: Option<AuditStatus>, runs: &[Te
     AuditStatus::Satisfied
 }
 
-/// Whether `code` is on in `config` (the config the tool runs with, as JSON): its level at `effective.at` is one
-/// of `effective.on`, or the list a pointer ending in `/-` names holds it (06.108). `None` when no `at` pattern
-/// places the code.
-pub fn code_on(effective: &Effective, config: &Value, code: &str) -> Option<bool> {
-    for at in &effective.at {
-        let Ok(Some(c)) = at.code.captures(code) else {
-            continue;
-        };
-        for pointer in &at.pointers {
-            let mut p = pointer.clone();
-            for name in at.code.capture_names().flatten() {
-                if let Some(m) = c.name(name) {
-                    p = p.replace(&format!("{{{name}}}"), &m.as_str().replace('~', "~0").replace('/', "~1"));
-                }
-            }
-            if let Some(list) = p.strip_suffix("/-") {
-                // a list of the codes on (ruff's `extend-select`)
-                if let Some(Value::Array(a)) = config.pointer(list) {
-                    return Some(a.iter().any(|v| v.as_str() == Some(code)));
-                }
-                continue;
-            }
-            if let Some(level) = config.pointer(&p) {
-                let level = match level {
-                    Value::Array(a) => a.first().unwrap_or(level),
-                    Value::Object(o) => o.get("level").unwrap_or(level),
-                    other => other,
-                };
-                return Some(effective.on.contains(level));
-            }
-        }
-        return Some(false);
-    }
-    None
-}
-
 /// The codes on, read from an `effective.op` output with `effective.text`.
 pub fn codes_in_text(text: &EffectiveText, output: &str) -> Vec<String> {
     let mut on = false;

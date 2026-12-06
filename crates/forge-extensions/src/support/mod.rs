@@ -77,8 +77,7 @@ impl ExtError {
                 ActionResponse::skipped(format!("{tool} is unavailable: {why}"))
             }
             ExtError::Skipped(n) => ActionResponse::ran(Vec::new(), Attribution::ByFile).with_note(n),
-            other => ActionResponse::ran(Vec::new(), Attribution::ByFile)
-                .with_note(Note { kind: NoteKind::ForgeFailure, text: other.to_string() }),
+            other => ActionResponse::failure(&other),
         }
     }
 }

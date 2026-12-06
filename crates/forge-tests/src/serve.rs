@@ -5,7 +5,7 @@ use std::ffi::OsString;
 use std::io::{BufRead, BufReader, Write};
 use std::os::unix::net::UnixStream;
 use std::path::{Path, PathBuf};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use serde_json::Value;
 
@@ -62,14 +62,6 @@ impl Served<'_> {
         found.unwrap_or_else(|| panic!("no type service socket"))
     }
 
-    /// Waits up to [`START_SECS`] for the socket at `path` to accept a connection.
-    #[track_caller]
-    pub fn socket_at(&mut self, path: &Path) -> PathBuf {
-        self.running
-            .wait_for(&format!("{} answering", path.display()), START_SECS, || UnixStream::connect(path).is_ok());
-        path.to_path_buf()
-    }
-
     /// Stops the server (SIGTERM, then SIGKILL after 10 s) and returns what it did.
     pub fn stop(mut self) -> Run {
         self.running.terminate();
@@ -94,18 +86,4 @@ pub fn ask_socket(sock: &Path, lines: &[&str]) -> Vec<Value> {
             serde_json::from_str(answer.trim()).unwrap_or_else(|e| panic!("not JSON ({e}): {answer}"))
         })
         .collect()
-}
-
-/// Waits up to `secs` for a socket at `path` to accept a connection; whether it did.
-pub fn socket_answers(path: &Path, secs: u64) -> bool {
-    let end = Instant::now() + Duration::from_secs(secs);
-    loop {
-        if UnixStream::connect(path).is_ok() {
-            return true;
-        }
-        if Instant::now() >= end {
-            return false;
-        }
-        std::thread::sleep(Duration::from_millis(100));
-    }
 }

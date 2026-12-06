@@ -22,7 +22,6 @@ use crate::yaml::{Doc, to_yaml};
 pub struct Pack {
     id: String,
     manifest: Map<String, Value>,
-    raw_manifest: Option<Doc>,
     files: Vec<(String, String)>,
     children: Vec<Pack>,
 }
@@ -32,7 +31,7 @@ impl Pack {
     pub fn new(id: &str) -> Self {
         let mut manifest = Map::new();
         manifest.insert("description".into(), json!(format!("The {id} test pack.")));
-        Pack { id: id.to_string(), manifest, raw_manifest: None, files: Vec::new(), children: Vec::new() }
+        Pack { id: id.to_string(), manifest, files: Vec::new(), children: Vec::new() }
     }
 
     /// The pack's id.
@@ -44,17 +43,6 @@ impl Pack {
     pub fn field(mut self, key: &str, value: Value) -> Self {
         self.manifest.insert(key.into(), value);
         self
-    }
-
-    /// Replaces the whole `pack.yaml` with this text (for malformed or unusual manifests).
-    pub fn manifest(mut self, doc: impl Into<Doc>) -> Self {
-        self.raw_manifest = Some(doc.into());
-        self
-    }
-
-    /// `description:`.
-    pub fn description(self, text: &str) -> Self {
-        self.field("description", json!(text))
     }
 
     /// `level: user`.
@@ -144,11 +132,7 @@ impl Pack {
     }
 
     fn write_at(&self, dir: &Path) {
-        let manifest = match &self.raw_manifest {
-            Some(doc) => doc.text().to_string(),
-            None => to_yaml(&Value::Object(self.manifest.clone())),
-        };
-        write(&dir.join("pack.yaml"), &manifest);
+        write(&dir.join("pack.yaml"), &to_yaml(&Value::Object(self.manifest.clone())));
         for (rel, text) in &self.files {
             write(&dir.join(rel), text);
         }

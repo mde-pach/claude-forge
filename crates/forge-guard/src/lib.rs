@@ -7,7 +7,6 @@
 //!   the combined [`Answer`], with the behaviour states to record. Built-in deciders are pure functions of the
 //!   parsed line; what they need from the project and the machine comes through the caller's [`Surroundings`].
 //! - [`precedence`]: the one function combining answers (deny > ask > no opinion; 04.90).
-//! - [`sandbox()`]: the sandbox settings the policies give on this machine.
 //! - [`PermissionRule`]: a Claude Code permission rule, read as Claude Code reads it (04.96).
 //!
 //! Pure: no file system, process, environment or clock. The caller passes the moment and the lookups.
@@ -24,7 +23,6 @@ pub mod line;
 mod matcher;
 pub mod model;
 mod permission;
-mod sandbox;
 
 pub use answer::{Answer, Decision, Origin, Reason, Verdict, precedence};
 pub use behaviour::{Act, BehaviourState, Moment, QuietUntil, ToolCall};
@@ -36,4 +34,3 @@ pub use line::{Line, SimpleCommand};
 pub use matcher::CommandMatcher;
 pub use model::{CommandModels, Does};
 pub use permission::{FileTool, PermissionCall, PermissionRule};
-pub use sandbox::{LeftOut, SandboxSetting, SandboxSettings, SandboxValues, sandbox};

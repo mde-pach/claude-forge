@@ -94,7 +94,7 @@ fn file_json(tree: &FileTree, root: Option<&Path>, p: &forge_packs::model::Prove
         forge_packs::Origin::Project => root.and_then(|r| std::fs::read(r.join(shown)).ok()),
     };
     let text = bytes.map(|b| String::from_utf8_lossy(&b).into_owned()).unwrap_or_default();
-    let value = forge_core::yaml::parse_strict(&text).map(|p| p.value).unwrap_or(Value::Null);
+    let value = forge_core::yaml::parse_strict(&text).unwrap_or(Value::Null);
     json!({"file": shown, "value": value})
 }
 
@@ -439,7 +439,7 @@ fn fill_inner(glob: &str) -> String {
 /// conditions name added (04.84) and the rule decided `project`. Written as JSON, which is YAML.
 fn case_config(rule: &Rule, own: Option<&str>) -> Result<String, String> {
     let mut config = match own {
-        Some(text) => forge_core::yaml::parse_strict(text).map_err(|e| format!("{PROJECT_FILE}: {e}"))?.value,
+        Some(text) => forge_core::yaml::parse_strict(text).map_err(|e| format!("{PROJECT_FILE}: {e}"))?,
         None => json!({}),
     };
     let obj = config.as_object_mut().ok_or_else(|| format!("{PROJECT_FILE}: not a mapping"))?;

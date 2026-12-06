@@ -53,9 +53,14 @@ pub fn ping(addr: &Path, wait: Duration) -> Result<Health, CallError> {
 /// Asks the server on `addr` to stop, then waits up to `gone` for its socket to go away.
 pub fn stop(addr: &Path, wait: Duration, gone: Duration, poll: Duration) -> Result<(), CallError> {
     let _: serde_json::Value = crate::socket::call(addr, &Control::Stop, wait)?;
+    wait_gone(addr, gone, poll);
+    Ok(())
+}
+
+/// Waits up to `gone` for the socket `addr` to go away.
+pub(crate) fn wait_gone(addr: &Path, gone: Duration, poll: Duration) {
     let until = std::time::Instant::now() + gone;
     while addr.exists() && std::time::Instant::now() < until {
         std::thread::sleep(poll);
     }
-    Ok(())
 }

@@ -14,7 +14,7 @@
 
 use std::path::Path;
 
-use forge_core::glob::{Dialect, Glob, Hidden, Star};
+use forge_core::glob::{Dialect, Glob, Hidden};
 
 use crate::error::Problem;
 use crate::line::Line;
@@ -83,7 +83,7 @@ impl FileTool {
 }
 
 /// The glob dialect of permission paths: `*` within one segment, wildcards reach hidden segments.
-const PATHS: Dialect = Dialect { star: Star::Segment, hidden: Hidden::Matched };
+const PATHS: Dialect = Dialect { hidden: Hidden::Matched };
 
 /// Where a path pattern is anchored.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

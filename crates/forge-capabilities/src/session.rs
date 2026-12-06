@@ -120,9 +120,6 @@ pub fn at_trigger(
     transcript: &dyn Fn() -> Option<String>,
 ) -> TriggerOutcome {
     let mut outcome = TriggerOutcome::default();
-    if matches!(scope.selector, SelectorHere::Off(OffReason::SwitchedOff)) {
-        return outcome;
-    }
     let fired = scope.triggers.fire(call, &memory.triggers);
     let mut next = CapabilityMemory { triggers: fired.memory, ..memory.clone() };
     let request = fired.requests.iter().map(|r| r.text.as_str()).collect::<Vec<_>>().join("\n\n");

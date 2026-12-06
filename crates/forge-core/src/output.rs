@@ -50,11 +50,6 @@ impl Location {
     pub fn line(path: impl Into<String>, line: u32) -> Location {
         Location { path: path.into(), position: Some(Position { line, column: None }) }
     }
-
-    /// A location at `line`:`column` of `path`.
-    pub fn at(path: impl Into<String>, line: u32, column: u32) -> Location {
-        Location { path: path.into(), position: Some(Position { line, column: Some(column) }) }
-    }
 }
 
 /// `<path>:<line>`, or `<path>` without a line (spec 11).

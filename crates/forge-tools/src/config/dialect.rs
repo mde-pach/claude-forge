@@ -548,7 +548,7 @@ pub struct YamlDialect;
 
 impl Dialect for YamlDialect {
     fn read(&self, text: &str) -> Result<Value, DialectError> {
-        forge_core::yaml::parse_strict(text).map(|p| p.value).map_err(|e| DialectError::Parse(e.to_string()))
+        forge_core::yaml::parse_strict(text).map_err(|e| DialectError::Parse(e.to_string()))
     }
 
     fn write(&self, value: &Value) -> Result<String, DialectError> {

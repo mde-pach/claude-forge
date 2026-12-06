@@ -1,46 +1,11 @@
-//! Strict YAML: one document of plain data, read into JSON values with every scalar's position.
+//! Strict YAML: one document of plain data, read into JSON values.
 //!
 //! Refused: anchors, aliases, tags, several documents, collection keys and duplicate keys. Plain scalars resolve
 //! with the YAML 1.2 core schema (`null`, `true`, numbers, `0o`/`0x`, `.inf`/`.nan` as null since JSON has none);
 //! quoted scalars are strings. Each problem carries its line, so a pack author is pointed at it.
 
-use saphyr_parser::{Event, Parser, ScalarStyle, Span};
+use saphyr_parser::{Event, Parser, ScalarStyle};
 use serde_json::{Map, Number, Value};
-
-/// A YAML text parsed strictly.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Parsed {
-    /// The document as JSON (`null` for an empty text).
-    pub value: Value,
-    /// Every scalar value (not key), with its JSON pointer and position.
-    pub scalars: Vec<Scalar>,
-}
-
-/// Whether a scalar was written plain or quoted.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Style {
-    /// Plain: resolved by the core schema.
-    Plain,
-    /// Quoted, literal or folded: always a string.
-    Quoted,
-}
-
-/// One scalar value of the document.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Scalar {
-    /// Its JSON pointer (`/rules/0/name`).
-    pub pointer: String,
-    /// How it was written.
-    pub style: Style,
-    /// Its text as written (after unquoting).
-    pub text: String,
-    /// The line it starts on (from 1).
-    pub line: usize,
-    /// The line it ends on (from 1).
-    pub end_line: usize,
-    /// The column it ends at (from 0).
-    pub end_col: usize,
-}
 
 /// One reason a text is refused.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -106,8 +71,8 @@ pub struct YamlError {
 }
 
 enum Frame {
-    Seq { items: Vec<Value>, pointer: String },
-    Map { map: Map<String, Value>, key: Option<String>, typed_keys: Vec<Value>, pointer: String },
+    Seq(Vec<Value>),
+    Map { map: Map<String, Value>, key: Option<String>, typed_keys: Vec<Value> },
 }
 
 struct Builder {
@@ -116,10 +81,9 @@ struct Builder {
     problems: Vec<YamlProblem>,
 }
 
-/// Parses `text` strictly.
-pub fn parse_strict(text: &str) -> Result<Parsed, YamlError> {
+/// Parses `text` strictly, as JSON (`null` for an empty text).
+pub fn parse_strict(text: &str) -> Result<Value, YamlError> {
     let mut b = Builder { stack: Vec::new(), root: None, problems: Vec::new() };
-    let mut scalars = Vec::new();
     let mut documents = 0usize;
     for item in Parser::new_from_str(text) {
         let (event, span) = match item {
@@ -149,34 +113,24 @@ pub fn parse_strict(text: &str) -> Result<Parsed, YamlError> {
             }
             Event::Scalar(value, style, anchor, tag) => {
                 b.check_anchor_and_tag(anchor, tag.as_deref(), line);
-                let (typed, style) = if style == ScalarStyle::Plain {
-                    (resolve_plain(&value), Style::Plain)
-                } else {
-                    (Value::String(value.to_string()), Style::Quoted)
-                };
-                if let Some(pointer) = b.attach(typed, line) {
-                    scalars.push(Scalar {
-                        pointer,
-                        style,
-                        text: value.to_string(),
-                        line,
-                        end_line: span.end.line(),
-                        end_col: span.end.col(),
-                    });
-                }
+                let typed =
+                    if style == ScalarStyle::Plain { resolve_plain(&value) } else { Value::String(value.to_string()) };
+                b.attach(typed, line);
             }
             Event::SequenceStart(anchor, ref tag) | Event::MappingStart(anchor, ref tag) => {
                 b.check_anchor_and_tag(anchor, tag.as_deref(), line);
-                let pointer = b.child_pointer(span);
+                if matches!(b.stack.last(), Some(Frame::Map { key: None, .. })) {
+                    b.problems.push(YamlProblem::CollectionKey { line });
+                }
                 b.stack.push(if matches!(event, Event::SequenceStart(..)) {
-                    Frame::Seq { items: Vec::new(), pointer }
+                    Frame::Seq(Vec::new())
                 } else {
-                    Frame::Map { map: Map::new(), key: None, typed_keys: Vec::new(), pointer }
+                    Frame::Map { map: Map::new(), key: None, typed_keys: Vec::new() }
                 });
             }
             Event::SequenceEnd | Event::MappingEnd => {
                 let done = match b.stack.pop() {
-                    Some(Frame::Seq { items, .. }) => Value::Array(items),
+                    Some(Frame::Seq(items)) => Value::Array(items),
                     Some(Frame::Map { map, .. }) => Value::Object(map),
                     None => Value::Null,
                 };
@@ -184,11 +138,7 @@ pub fn parse_strict(text: &str) -> Result<Parsed, YamlError> {
             }
         }
     }
-    if b.problems.is_empty() {
-        Ok(Parsed { value: b.root.unwrap_or(Value::Null), scalars })
-    } else {
-        Err(YamlError { problems: b.problems })
-    }
+    if b.problems.is_empty() { Ok(b.root.unwrap_or(Value::Null)) } else { Err(YamlError { problems: b.problems }) }
 }
 
 fn tag_name(tag: &saphyr_parser::Tag) -> String {
@@ -196,10 +146,6 @@ fn tag_name(tag: &saphyr_parser::Tag) -> String {
         "tag:yaml.org,2002:" => format!("!!{}", tag.suffix),
         handle => format!("{handle}{}", tag.suffix),
     }
-}
-
-fn escape_pointer(key: &str) -> String {
-    key.replace('~', "~0").replace('/', "~1")
 }
 
 impl Builder {
@@ -212,36 +158,14 @@ impl Builder {
         }
     }
 
-    fn child_pointer(&mut self, span: Span) -> String {
-        match self.stack.last() {
-            None => String::new(),
-            Some(Frame::Seq { items, pointer }) => format!("{pointer}/{}", items.len()),
-            Some(Frame::Map { key: Some(k), pointer, .. }) => format!("{pointer}/{}", escape_pointer(k)),
-            Some(Frame::Map { key: None, pointer, .. }) => {
-                let pointer = format!("{pointer}/?");
-                self.problems.push(YamlProblem::CollectionKey { line: span.start.line() });
-                pointer
-            }
-        }
-    }
-
-    /// Places a finished node; returns its pointer when it is a value (not a key).
-    fn attach(&mut self, node: Value, line: usize) -> Option<String> {
+    /// Places a finished node, as a value or as the key of the next one.
+    fn attach(&mut self, node: Value, line: usize) {
         match self.stack.last_mut() {
-            None => {
-                self.root = Some(node);
-                Some(String::new())
-            }
-            Some(Frame::Seq { items, pointer }) => {
-                let at = format!("{pointer}/{}", items.len());
-                items.push(node);
-                Some(at)
-            }
-            Some(Frame::Map { map, key, typed_keys, pointer }) => match key.take() {
+            None => self.root = Some(node),
+            Some(Frame::Seq(items)) => items.push(node),
+            Some(Frame::Map { map, key, typed_keys }) => match key.take() {
                 Some(k) => {
-                    let at = format!("{pointer}/{}", escape_pointer(&k));
                     map.insert(k, node);
-                    Some(at)
                 }
                 None => {
                     let name = match &node {
@@ -256,7 +180,6 @@ impl Builder {
                     }
                     typed_keys.push(node);
                     *key = Some(name);
-                    None
                 }
             },
         }

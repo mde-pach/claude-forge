@@ -1,41 +1,6 @@
 //! Path normalisation, lexical only (symbolic links are never followed here).
-//!
-//! Repository-relative paths are `/`-separated strings without `.`, empty segments or a leading `/`; the
-//! repository root itself is the empty string. A `..` cancels the segment before it; a `..` with nothing before it
-//! would leave the base, which is an error, never silently dropped.
 
 use std::path::{Component, Path, PathBuf};
-
-/// A path refused as repository-relative.
-#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
-pub enum RelPathError {
-    /// It is absolute.
-    #[error("{0:?} is absolute, not relative to the repository")]
-    Absolute(String),
-    /// Its `..` segments leave the base.
-    #[error("{0:?} leaves the repository")]
-    Escapes(String),
-}
-
-/// Normalises a relative path: drops `.` and empty segments, resolves each `..` against the segment before it.
-pub fn normalize_rel(path: &str) -> Result<String, RelPathError> {
-    if path.starts_with('/') {
-        return Err(RelPathError::Absolute(path.to_owned()));
-    }
-    let mut out: Vec<&str> = Vec::new();
-    for seg in path.split('/') {
-        match seg {
-            "" | "." => {}
-            ".." => {
-                if out.pop().is_none() {
-                    return Err(RelPathError::Escapes(path.to_owned()));
-                }
-            }
-            s => out.push(s),
-        }
-    }
-    Ok(out.join("/"))
-}
 
 /// The repository-relative form of `path` under `root` (both absolute and normalised), or `None` when it is
 /// outside. Non-UTF-8 paths are `None`.

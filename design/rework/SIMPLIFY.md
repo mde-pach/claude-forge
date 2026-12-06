@@ -38,24 +38,25 @@ Steps: 0 CI green · 1 delete what nothing uses · 2 one typed model · 3 one ow
 | B.11 | 6 | Bug: s09_67 passes without testing anything when the socket is under $TMPDIR (9.6) | open |
 | B.12 | 6 | Bug: `cargo t s02_packs` starts the whole pack run (8.3) | open |
 | B.13 | 2 | Bug (unsure): Candidate::of ignores a finding's related locations when matching accept entries (7 report #7) | open |
+| B.14 | 6 | Test runs leave temp dirs in $TMPDIR (688 `.tmp*`, 4.3 GB) and test-projects grew to 7 GB: find the creator, clean up, bound the cache | open |
 | 1.14 | 1 | Layout special cases ([report](review/1-packs.md)) | open |
 | 1.17 | 1 | Dead or stale code ([report](review/1-packs.md)) | open |
-| 2.12 | 1 | Dead or vestigial code ([report](review/2-check.md)) | open |
+| 2.12 | 1 | Dead or vestigial code ([report](review/2-check.md)) | done |
 | 3.1 | 1 | Dead tool-file vocabulary: options are typed but never read, so pack behaviour is silently skipped ([report](review/3-tools-capabilities-launcher.md)) | open |
-| 3.15 | 1 | Capabilities: dead and stale pieces ([report](review/3-tools-capabilities-launcher.md)) | open |
+| 3.15 | 1 | Capabilities: dead and stale pieces ([report](review/3-tools-capabilities-launcher.md)) | done |
 | 3.18 | 1 | examples/resolve.rs: 200 lines that mostly duplicate other code ([report](review/3-tools-capabilities-launcher.md)) | open |
-| 3.19 | 1 | Dead functions (verified: no caller) ([report](review/3-tools-capabilities-launcher.md)) | open |
-| 5.11 | 1 | Dead or vestigial code (≈ 70 lines saved) ([report](review/5-extensions-ecosystems-sdk-cli.md)) | open |
-| 5.12 | 1 | Docs that contradict the code ([report](review/5-extensions-ecosystems-sdk-cli.md)) | open |
-| 6.4 | 1 | `forge_guard::sandbox()` is dead, and the same logic is reimplemented in forge-apply ([report](review/6-guard-apply-services.md)) | open |
+| 3.19 | 1 | Dead functions (verified: no caller) ([report](review/3-tools-capabilities-launcher.md)) | done |
+| 5.11 | 1 | Dead or vestigial code (≈ 70 lines saved) ([report](review/5-extensions-ecosystems-sdk-cli.md)) | done |
+| 5.12 | 1 | Docs that contradict the code ([report](review/5-extensions-ecosystems-sdk-cli.md)) | done |
+| 6.4 | 1 | `forge_guard::sandbox()` is dead, and the same logic is reimplemented in forge-apply ([report](review/6-guard-apply-services.md)) | done |
 | 6.12 | 1 | The two examples are copies of commands and tests that exist elsewhere (636 lines) ([report](review/6-guard-apply-services.md)) | open |
-| 6.20 | 1 | forge-services: dead code and small duplicates ([report](review/6-guard-apply-services.md)) | open |
+| 6.20 | 1 | forge-services: dead code and small duplicates ([report](review/6-guard-apply-services.md)) | done |
 | 7.6 | 1 | Dead code in forge-core (no caller anywhere in `crates/`) ([report](review/7-core-model-build.md)) | open |
 | 7.7 | 1 | Dead or mode-switching code in forge-model ([report](review/7-core-model-build.md)) | open |
 | 7.16 | 1 | Workspace, CI and release ([report](review/7-core-model-build.md)) | open |
 | 7.17 | 1 | forge-model/examples/plan.rs: 258 lines of copied tooling ([report](review/7-core-model-build.md)) | open |
-| 8.5 | 1 | Dead harness API (no use anywhere under `tests/`, whole suite checked) ([report](review/8-tests-harness-s02-s05.md)) | open |
-| 8.22 | 1 | Stale "not tested" note ([report](review/8-tests-harness-s02-s05.md)) | open |
+| 8.5 | 1 | Dead harness API (no use anywhere under `tests/`, whole suite checked) ([report](review/8-tests-harness-s02-s05.md)) | done |
+| 8.22 | 1 | Stale "not tested" note ([report](review/8-tests-harness-s02-s05.md)) | done |
 | 1.1 | 2 | Seven gathering routines with five different override policies ([report](review/1-packs.md)) | open |
 | 1.2 | 2 | Each wire enum is duplicated as a model enum, joined by hand-written mapping functions ([report](review/1-packs.md)) | open |
 | 1.3 | 2 | "Exactly one of" is written as several Option fields plus a schema `oneOf` plus a runtime check, not as one sum type ([report](review/1-packs.md)) | open |
@@ -213,6 +214,6 @@ Steps: 0 CI green · 1 delete what nothing uses · 2 one typed model · 3 one ow
 | 9.5 | 6 | Network dependence: tool downloads from third-party hosts on every run ([report](review/9-tests-s06-s12.md)) | open |
 | 9.6 | 6 | Tests that branch on the environment or on time ([report](review/9-tests-s06-s12.md)) | open |
 | 9.7 | 6 | Special cases in the product, made visible by these tests (outside my scope; for the other reviewers) ([report](review/9-tests-s06-s12.md)) | open |
-| 9.8 | 6 | Leftovers from splitting modules, dead helpers and a rename layer ([report](review/9-tests-s06-s12.md)) | open |
+| 9.8 | 6 | Leftovers from splitting modules, dead helpers and a rename layer ([report](review/9-tests-s06-s12.md)) | done |
 | 9.9 | 6 | Two conventions for multi-case behaviours ([report](review/9-tests-s06-s12.md)) | open |
 | 9.10 | 6 | Pure logic driven through a full project and binary ([report](review/9-tests-s06-s12.md)) | open |

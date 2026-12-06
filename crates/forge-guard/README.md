@@ -2,7 +2,7 @@
 
 Layer 2 of Forge: the command model and the policy deciders. It reads a Bash command line into the simple commands
 it runs, judges tool calls against the active policies (permissions, command guards, behaviours), combines the
-answers with the one precedence, and works out the sandbox settings. Normative behaviour: spec chapter 04
+answers with the one precedence. Normative behaviour: spec chapter 04
 ("Policies"), the command model format of chapter 06, and 09.41–09.48 for how PreToolUse uses the answers.
 
 Pure: no file system, process, environment or clock. What a decider needs from the project and the machine comes
@@ -20,7 +20,6 @@ through the caller's `Surroundings`; the moment comes as a `Moment`; behaviour s
 | `behaviour` (private) | Counting per behaviour policy: classify a call without reading state, then step a `BehaviourState`. |
 | `guard` | `Guard`: models + active policies compiled; `decide` → `CallDecision { answer, verdicts, effects }`. |
 | `answer` | `Verdict`, `Reason` (renders ` Here: <detail>.`), `Origin`, `Answer`, and `precedence`. |
-| `sandbox` | `sandbox(policies, os, values)`: the settings under `sandbox.` for this OS, `{name}` values found through the caller's `SandboxValues`. |
 
 ## Public API
 
@@ -33,7 +32,6 @@ through the caller's `Surroundings`; the moment comes as a `Moment`; behaviour s
   behaviour policy the call touches; `effects` are the states to record for the calling agent.
 - `precedence(verdicts) -> Answer`: callers combining other answers (a server tool's refusal, the test-edit ask)
   add their `Verdict`s and call it again; the result does not depend on order.
-- `sandbox(policies, os, &dyn SandboxValues) -> SandboxSettings`.
 - `installs(&Line, &CommandModels, &Context) -> Vec<Install>`.
 
 ## Invariants

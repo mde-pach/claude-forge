@@ -2,9 +2,11 @@
 //!
 //! Not observable: none.
 //!
-//! Not tested: 05.70 (the proposal and its `[y/N]` question need a terminal, which the fixture layer cannot give);
-//! 05.77's first half (the reason typed at that question; its second half, a decision that stands, is tested);
-//! 05.88 (no form of a bundled tool's config is named that its dialect cannot edit).
+//! Not tested yet: 05.70 (the proposal and its `[y/N]` question) and 05.77's first half (the reason typed at that
+//! question; its second half, a decision that stands, is tested). Both can be driven under `Forge::terminal`, as
+//! 07.25–07.27 are.
+//!
+//! Not tested: 05.88 (no form of a bundled tool's config is named that its dialect cannot edit).
 
 use forge_tests::{Pack, Project, Run, json};
 

@@ -483,7 +483,7 @@ pub(super) fn key_value(text: Option<&str>, path: &str, key: &str) -> Option<Str
     let text = text?;
     let doc: Value = match name_of(path).rsplit_once('.').map(|(_, e)| e) {
         Some("json") => forge_core::jsonc::parse(text).ok()?,
-        Some("yaml" | "yml") => forge_core::yaml::parse_strict(text).ok()?.value,
+        Some("yaml" | "yml") => forge_core::yaml::parse_strict(text).ok()?,
         Some("toml") => forge_core::toml_doc::parse(text).ok()?,
         _ => return None,
     };

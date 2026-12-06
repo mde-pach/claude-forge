@@ -28,25 +28,8 @@ impl Weigh {
 }
 
 /// A diagnostic without its location: code moved within the file keeps its diagnostics.
-fn key(d: &Diagnostic) -> (DiagSeverityKey, Option<&str>, &str) {
-    (DiagSeverityKey::of(d.severity), d.code.as_deref(), d.message.as_str())
-}
-
-#[derive(PartialEq, Eq, Hash)]
-enum DiagSeverityKey {
-    Error,
-    Warning,
-    Info,
-}
-
-impl DiagSeverityKey {
-    fn of(s: DiagSeverity) -> DiagSeverityKey {
-        match s {
-            DiagSeverity::Error => DiagSeverityKey::Error,
-            DiagSeverity::Warning => DiagSeverityKey::Warning,
-            DiagSeverity::Info => DiagSeverityKey::Info,
-        }
-    }
+fn key(d: &Diagnostic) -> (DiagSeverity, Option<&str>, &str) {
+    (d.severity, d.code.as_deref(), d.message.as_str())
 }
 
 /// The diagnostics of `file.now` its base did not have: one counts only as many times as the file now has more of

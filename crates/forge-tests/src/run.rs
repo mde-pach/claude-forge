@@ -15,7 +15,7 @@ use crate::terminal::Terminal;
 /// One command to run: `claude-forge <args>` with the project's isolated environment.
 ///
 /// ```ignore
-/// p.forge_cmd().args(["check", "--json"]).env("FORGE_TIMINGS", "1").run().exit(1);
+/// p.forge_cmd().args(["check", "--json"]).env("FORGE_EDIT_TYPECHECK", "never").run().exit(1);
 /// ```
 #[must_use = "a Forge command does nothing until .run()"]
 pub struct Forge<'p> {
@@ -306,12 +306,6 @@ impl Run {
         array_at(&self.json(), "findings")
     }
 
-    /// The section `key` of a `--json` report (11 "Report sections"); `null` when absent.
-    #[track_caller]
-    pub fn section(&self, key: &str) -> Value {
-        self.json().get(key).cloned().unwrap_or(Value::Null)
-    }
-
     /// `notes` of a `--json` report (`forge check`, `forge status`).
     #[track_caller]
     pub fn notes(&self) -> Vec<Value> {
@@ -347,15 +341,6 @@ impl Run {
     pub fn no_finding(&self, rule: &str) -> &Self {
         if !self.findings_of(rule).is_empty() {
             self.fail(&format!("a finding of {rule}"));
-        }
-        self
-    }
-
-    /// Asserts a note of `kind` (spec 11.6) is in the JSON report.
-    #[track_caller]
-    pub fn has_note(&self, kind: &str) -> &Self {
-        if !self.notes().iter().any(|n| n["kind"] == kind) {
-            self.fail(&format!("no note of kind {kind}"));
         }
         self
     }

@@ -160,7 +160,8 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
 - **08.30** A `ran` rule run is exactly one of: `clean` (nothing to report); `only-warnings` (an action read without a
   reader exited 0 and printed diagnostics: passes, with the `not-enforced` note `ok: only warnings` about the rule);
   `only-forge-files` (every candidate is in a file under `.forge/` or `.claude/`: passes, with no note and no
-  finding); `only-machine` (passes; 08.45); `found` (candidates). There is no `timed-out` status: a run stopped by
+  finding); `found` (candidates). A run whose every candidate is the machine's state (08.45) is `clean`, with that
+  note. There is no `timed-out` status: a run stopped by
   its timeout is `found`, with 08.31's finding as its candidate.
 - **08.31** A run past its enforcement's `timeout` is stopped with its process group and is the finding `timed out
   after <n>s and was stopped (a hung test, or a service that never answers?); its output until then:` and an excerpt

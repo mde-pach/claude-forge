@@ -149,13 +149,6 @@ pub(super) struct Settings {
     pub(super) not_dependencies: Vec<String>,
 }
 
-impl Settings {
-    /// The settings of a request's `settings` value (`null`: none).
-    pub(super) fn of(value: Option<Settings>) -> Settings {
-        value.unwrap_or_default()
-    }
-}
-
 impl Data {
     /// The third-party services of a compose file's text: `image:` and no `build:`, not a non-dependency image, not
     /// one the project's settings name (`not_dependencies`). A file that does not parse has none.

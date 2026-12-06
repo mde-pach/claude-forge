@@ -418,7 +418,7 @@ fn read_source(s: &Source, files: &RepoFiles, notes: &mut Vec<String>) -> Option
     let file = s.file.as_ref()?;
     let text = files.text(file)?;
     let value = if let Some(section) = &s.ini {
-        let ini = forge_core::ini::Ini::parse(&text, forge_core::ini::KeyCase::Lower).ok()?;
+        let ini = forge_core::ini::Ini::parse(&text).ok()?;
         if !ini.has_section(section) && s.even_empty != Some(true) {
             return None;
         }

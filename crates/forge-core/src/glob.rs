@@ -15,13 +15,6 @@ use std::sync::{Mutex, OnceLock};
 
 use fancy_regex::Regex;
 
-/// What `*` matches: a run of characters within one path segment (`*.py` does not match `a/b.py`), at every site.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Star {
-    /// Within one segment.
-    Segment,
-}
-
 /// Whether wildcards match into hidden segments.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Hidden {
@@ -34,17 +27,13 @@ pub enum Hidden {
 /// How a glob is read.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Dialect {
-    /// What `*` matches.
-    pub star: Star,
     /// Whether wildcards reach hidden segments.
     pub hidden: Hidden,
 }
 
 impl Dialect {
-    /// Repository file globs (conditions, roles, languages, setups; spec 03).
-    pub const FILES: Dialect = Dialect { star: Star::Segment, hidden: Hidden::Skipped };
-    /// Rule scope globs (spec 04), under the same hidden-path rule (spec 03).
-    pub const SCOPE: Dialect = Dialect { star: Star::Segment, hidden: Hidden::Skipped };
+    /// Repository file globs (conditions, roles, languages, setups, rule scopes; spec 03 and 04).
+    pub const FILES: Dialect = Dialect { hidden: Hidden::Skipped };
 }
 
 /// A glob that does not compile.

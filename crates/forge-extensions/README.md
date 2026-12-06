@@ -36,8 +36,8 @@ Not here: the ecosystems' code and the `docker-socket` sandbox value (forge-ecos
 
 - An extension reads only its request: the run's files, the change and its base copies, the roles, data and
   tools its code entry declares (spec 08.57); an undeclared one is a `forge-failure` note.
-- Tools run only as the request's resolved command lines, through `Ports::proc`; the extension adds its
-  operation's arguments and reads the tool's output itself. A tool the request gives as unavailable is a skip.
+- Tools run only through `Ports::tools`: a `ToolCall` names a declared tool's operation, and the tool's reader
+  reads its output. A tool the request gives as unavailable is a skip.
 - An extension never fails a run by its own failure (08.60): its typed `ExtError` becomes a skip or a note
   (`support::respond`), a setup action's becomes `Failed` (`support::propose`).
 - No accept filtering (08.61), no git, no environment read but through `Ports`, nothing written outside the

@@ -50,7 +50,7 @@ struct Modules {
 fn code(setup: &Setup<'_>) -> Result<SetupResponse, ExtError> {
     let value: Value = setup.value()?;
     let data: Data = setup.data(DATA)?;
-    let settings = Settings::of(setup.req.settings()?);
+    let settings = setup.req.settings::<Option<Settings>>()?.unwrap_or_default();
     let mut services: Vec<ComposeService> = Vec::new();
     for f in &data.compose.files {
         if let Some(text) = setup.read(f)? {

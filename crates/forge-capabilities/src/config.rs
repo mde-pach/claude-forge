@@ -81,7 +81,7 @@ impl SelectorConfig {
         let parsed = forge_core::yaml::parse_strict(text)
             .map_err(|source| ConfigError::Yaml { origin: origin.clone(), source })?;
         let shape = |message: String| ConfigError::Shape { origin: origin.clone(), message };
-        let file: ConfigFile = serde_json::from_value(parsed.value).map_err(|e| shape(e.to_string()))?;
+        let file: ConfigFile = serde_json::from_value(parsed).map_err(|e| shape(e.to_string()))?;
         for (field, value) in
             [("endpoint", &file.endpoint), ("model", &file.model), ("key_variable", &file.key_variable)]
         {

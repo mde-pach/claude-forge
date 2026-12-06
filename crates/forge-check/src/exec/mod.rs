@@ -36,16 +36,6 @@ pub trait EngineFunctions: Sync {
     fn call(&self, function: &str, request: &ActionRequest, ports: &forge_sdk::Ports<'_>) -> ActionResponse;
 }
 
-/// No engine function: each call is skipped, saying so.
-#[derive(Debug, Clone, Copy, Default)]
-pub struct NoEngineFunctions;
-
-impl EngineFunctions for NoEngineFunctions {
-    fn call(&self, function: &str, _: &ActionRequest, _: &forge_sdk::Ports<'_>) -> ActionResponse {
-        ActionResponse::skipped(format!("this Forge has no engine function {function}"))
-    }
-}
-
 /// What every job of a run shares: read-only, so jobs run concurrently.
 #[derive(Clone)]
 pub(crate) struct Exec<'a> {

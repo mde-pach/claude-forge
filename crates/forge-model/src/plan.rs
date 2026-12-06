@@ -191,7 +191,7 @@ impl<'c> UnitScope<'c> {
                         FilePattern::Glob { polarity, anchor, glob } => {
                             let here = match anchor {
                                 Anchor::Unit if !dir.is_empty() => {
-                                    Glob::new(&format!("{dir}/{}", glob.as_str()), Dialect::SCOPE).ok()
+                                    Glob::new(&format!("{dir}/{}", glob.as_str()), Dialect::FILES).ok()
                                 }
                                 Anchor::Unit | Anchor::Repository => None,
                             };

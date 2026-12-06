@@ -123,7 +123,7 @@ impl Files {
             }
         }
         let globs =
-            GlobList::new(&globs, Dialect::SCOPE).map_err(|source| Problem::Glob { at: at.to_owned(), source })?;
+            GlobList::new(&globs, Dialect::FILES).map_err(|source| Problem::Glob { at: at.to_owned(), source })?;
         Ok(Files { globs, roles })
     }
 

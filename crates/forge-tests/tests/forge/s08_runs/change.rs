@@ -1,11 +1,6 @@
-//! s08_runs: change.
+//! Triggers, the run policy, the change and its base.
 
-#[allow(unused_imports)]
 use super::*;
-#[allow(unused_imports)]
-use crate::s06_tools::support::*;
-#[allow(unused_imports)]
-use forge_tests::{Pack, Project, Value, json};
 
 // ----- triggers -----
 
@@ -436,8 +431,6 @@ fn branched(default: &str) -> Project {
     p
 }
 
-const PAIR: &str = "t/no-todo";
-
 #[test]
 fn s08_15_a_branch_enforcement_judges_the_change_since_the_branch_start() {
     let p = branched("main");
@@ -446,7 +439,7 @@ fn s08_15_a_branch_enforcement_judges_the_change_since_the_branch_start() {
 
     let run = check_changed(&p);
 
-    run.success().no_finding(PAIR).ran(PAIR);
+    run.success().no_finding(RULE).ran(RULE);
 }
 
 #[test]
@@ -457,7 +450,7 @@ fn s08_16_without_main_the_default_branch_is_master() {
 
     let run = check_changed(&p);
 
-    run.success().no_finding(PAIR);
+    run.success().no_finding(RULE);
     assert!(
         !run.notes().iter().any(|n| n["text"].as_str().is_some_and(|t| t.starts_with("compared with "))),
         "{run:?}"
@@ -472,7 +465,7 @@ fn s08_17_a_branch_finding_about_a_file_the_run_did_not_change_is_dropped() {
 
     let run = check_changed(&p);
 
-    let paths: Vec<String> = finding_tuples(&run, PAIR).into_iter().map(|f| f.0).collect();
+    let paths: Vec<String> = finding_tuples(&run, RULE).into_iter().map(|f| f.0).collect();
     assert_eq!(paths, vec!["src/a.txt"], "{run:?}");
 }
 
@@ -484,7 +477,7 @@ fn s08_18_without_a_default_branch_the_runs_own_change_is_judged_with_a_note() {
 
     let run = check_changed(&p);
 
-    run.exit(1).has_finding_at(PAIR, "src/a.txt");
+    run.exit(1).has_finding_at(RULE, "src/a.txt");
     assert!(
         run.notes().iter().any(|n| n["text"]
             .as_str()

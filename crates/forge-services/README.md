@@ -10,7 +10,7 @@ forge-tools.
 
 | Module | Owns |
 |---|---|
-| `lifecycle` | `State` (`absent`, `starting`, `ready`, `stale`, `failed`, `gave-up`, `disabled`), `Event`, and `Supervisor::step`, the one transition function. It returns `Effect`s (`Spawn`, `Stop`, `Note`, `Refuse`) and performs nothing. |
+| `lifecycle` | `State` (`absent`, `starting`, `ready`, `failed`, `gave-up`, `disabled`), `Event`, and `Supervisor::step`, the one transition function. It returns `Effect`s (`Spawn`, `Stop`, `Note`, `Refuse`) and performs nothing. |
 | `policy` | `SUPERVISION`, the one table (start wait 60 s, restart limit 5 in 5 min, retry after `failed` 30 s, idle stop 30 min, orphan check, stop grace). `WAITS` holds the clients' timeouts. |
 | `server` | `ServerName` (`Types{unit}`, `Lsp{language}`, `Mcp{server}`) with its state-file stem and `forge serve` words. `Place` gives the socket (with the long-path fallback), the log, the start lock and the supervision record. `Fingerprint` is sha256 of Forge's version plus the configuration (06.121). |
 | `start` | `Starter::ensure`: ping, replace a stale server, take the start lock, re-check, start `forge serve …` detached through core's `Proc`, then wait for the ready check. It records state in `<state>/<repo-id>/<server>.supervision.json`. `Starter::status` answers `forge status`: the state (including `disabled` when `FORGE_SERVERS=off`) and the server's notes, its supervision record's (kept by `Supervisor::step`, `SUPERVISION.notes_kept` of them) and those its `ping` gives (`Health::notes`, 06.118). |

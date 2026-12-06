@@ -23,7 +23,7 @@ fn marked() -> Pack {
 
 /// How many runs the marker rule saw.
 fn runs(p: &Project) -> usize {
-    fs::read_to_string(p.repo_state().join("rules/acme/marker/runs")).map(|t| t.lines().count()).unwrap_or(0)
+    fs::read_to_string(p.rule_state("acme/marker").join("runs")).map(|t| t.lines().count()).unwrap_or(0)
 }
 
 #[test]

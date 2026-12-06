@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 
 use serde_json::Value;
 
-use crate::files::{files_below, sha256_hex};
+use crate::files::sha256_hex;
 use crate::project::Project;
 use crate::run::{Forge, Run};
 
@@ -29,11 +29,6 @@ impl Project {
     /// `<state>/<repo-id>/`: everything Forge keeps about this repository on this machine.
     pub fn repo_state(&self) -> PathBuf {
         self.state_root().join(self.repo_id())
-    }
-
-    /// `<state>/<repo-id>/notes/`: the notes `forge status` reads and clears.
-    pub fn notes_dir(&self) -> PathBuf {
-        self.repo_state().join("notes")
     }
 
     /// `<state>/<repo-id>/record.toml`: the machine record (chapter 10).
@@ -66,11 +61,6 @@ impl Project {
         fs::read_to_string(self.capability_log_path()).unwrap_or_default()
     }
 
-    /// `<state>/<repo-id>/verdicts.log`: the reviewer's verdicts (09.97).
-    pub fn verdicts_log(&self) -> PathBuf {
-        self.repo_state().join("verdicts.log")
-    }
-
     /// `<state>/facts/`: what each tool executable is and reports, shared by every repository.
     pub fn facts_dir(&self) -> PathBuf {
         self.state_root().join("facts")
@@ -79,11 +69,6 @@ impl Project {
     /// `<state>/user/selector/`: the capability selector's consent and key (05.40).
     pub fn selector_dir(&self) -> PathBuf {
         self.state_root().join("user/selector")
-    }
-
-    /// `<state>/install.toml`: the install marker (12.38).
-    pub fn install_marker(&self) -> PathBuf {
-        self.state_root().join("install.toml")
     }
 
     // ----- config and cache roots -----
@@ -110,11 +95,6 @@ impl Project {
             .or_else(|| named(self.tmp(), &|n| re.is_match(n)))
     }
 
-    /// Every file of this project's state (empty when none).
-    pub fn state_files(&self) -> Vec<PathBuf> {
-        files_below(&self.repo_state())
-    }
-
     // ----- a cold cache -----
 
     /// `claude-forge <args>` with an empty cache of this test's own and no read-only tool cache: nothing is
@@ -133,12 +113,6 @@ impl Project {
     /// `forge pack validate --json`'s run.
     pub fn pack_validate(&self) -> Run {
         self.forge(["pack", "validate", "--json"])
-    }
-
-    /// Every issue `forge pack validate --json` prints (one JSON object per line), whatever its exit.
-    #[track_caller]
-    pub fn pack_issues(&self) -> Vec<Value> {
-        self.pack_validate().json_lines()
     }
 
     /// The issues of severity other than `warning` (load issues), which must make `forge pack validate` exit 1.
@@ -169,13 +143,6 @@ impl Project {
     }
 
     // ----- `forge status --json` -----
-
-    /// The section `key` of `forge status --json` (11 "Report sections"); `null` when absent. Reading the status
-    /// clears the notes.
-    #[track_caller]
-    pub fn status_section(&self, key: &str) -> Value {
-        self.status_json().get(key).cloned().unwrap_or(Value::Null)
-    }
 
     /// The notes recorded so far, of `kind`, read (and cleared) through `forge status --json`.
     #[track_caller]

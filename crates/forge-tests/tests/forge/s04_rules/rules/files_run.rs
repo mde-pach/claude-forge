@@ -580,12 +580,7 @@ fn s04_131_a_rule_keeps_its_own_state_directory() {
     assert_eq!(finding_messages(&check(&p), "acme/count"), ["run 1"]);
     assert_eq!(finding_messages(&check(&p), "acme/count"), ["run 2"]);
 
-    let state = p.state_root();
-    let found = std::fs::read_dir(&state)
-        .into_iter()
-        .flatten()
-        .flatten()
-        .any(|repo| repo.path().join("rules/acme/count/runs").is_file());
-    assert!(found, "no rules/acme/count/runs under {}", state.display());
+    let runs = p.rule_state("acme/count").join("runs");
+    assert!(runs.is_file(), "no {}", runs.display());
     assert!(!p.git(["status", "--porcelain"]).contains("runs"));
 }

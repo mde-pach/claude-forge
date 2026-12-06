@@ -293,7 +293,6 @@ Forge reads its environment once, at start.
 | `FORGE_EDIT_TYPECHECK` | `always` / `never`: the type check after an edit. | 09 |
 | `FORGE_SNAPSHOT_TIMEOUT` | The Bash snapshot's budget. | 09 |
 | `FORGE_SERVERS` | `off`: no server of any kind is started (06.119). | 06, 09 |
-| `FORGE_TIMINGS` | Non-empty: each enforcement's time on stderr as `<ms> ms  <rule>`. | 08 |
 | `HTTPS_PROXY`, `ALL_PROXY`, `NO_PROXY` | Proxies for every download. | 06, 12 |
 | the selector configuration's `key_variable` | Read by `forge apply --user` only, for the capability selector's key (05.39); never by a hook. | 05 |
 | `FORGE_VERSION`, `FORGE_INSTALL_DIR` | Read by `install.sh` only: the version to install, the directory to install into. | 12 |

@@ -1,9 +1,6 @@
 //! Helpers shared by the modules of chapters 02–05 (packs, conditions, rules, norms/capabilities/setups). They only
 //! compose the fixture layer (`forge_tests`): small packs, one Forge call, and lookups in its JSON.
 
-// Each chapter module uses a part of these.
-#![allow(dead_code)]
-
 use forge_tests::{Pack, Project, Run, Value, json};
 
 // ----- small packs -----
@@ -200,12 +197,6 @@ pub(crate) fn entry<'a>(section: &'a Value, id: &str) -> Option<&'a Value> {
 pub(crate) fn status_entry(p: &Project, section: &str, id: &str) -> Value {
     let report = status(p);
     entry(&report[section], id).cloned().unwrap_or_else(|| panic!("no {id} in the {section} section:\n{report:#}"))
-}
-
-/// Whether `id` is listed in `section` of `forge status --json`.
-#[track_caller]
-pub(crate) fn listed(p: &Project, section: &str, id: &str) -> bool {
-    entry(&status(p)[section], id).is_some()
 }
 
 /// The whole JSON value as one string, for "somewhere it says" assertions on report entries whose exact layout the

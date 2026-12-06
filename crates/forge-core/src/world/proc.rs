@@ -147,16 +147,6 @@ impl Invocation {
         &self.program
     }
 
-    /// The arguments.
-    pub fn arguments(&self) -> &[OsString] {
-        &self.args
-    }
-
-    /// The working directory, when set.
-    pub fn working_dir(&self) -> Option<&Path> {
-        self.cwd.as_deref()
-    }
-
     /// The command line for a person to read (`program arg …`, shell-quoted).
     pub fn display(&self) -> String {
         std::iter::once(self.program.to_string_lossy())

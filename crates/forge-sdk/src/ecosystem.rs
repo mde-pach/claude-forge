@@ -14,22 +14,11 @@ use crate::files::FileView;
 use crate::ports::Ports;
 use crate::version::DepVersion;
 
-/// Where the entry a form reads was found.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum KeyAt {
-    /// At a named key (`dependencies`): the entry itself.
-    Exact,
-    /// At a `*` key (`project.optional-dependencies.*`): a list, one element per matched key.
-    Star,
-}
-
 /// What a form reads.
 #[derive(Debug, Clone, Copy)]
 pub struct FormInput<'a> {
-    /// The manifest entry, as JSON.
+    /// The manifest entry, as JSON (one element of a `*` key's matches at a time).
     pub value: &'a Value,
-    /// How its key matched.
-    pub at: KeyAt,
 }
 
 /// A dependency a manifest declares.
@@ -46,8 +35,6 @@ pub struct Declared {
 pub struct Pin {
     /// The manager's name.
     pub name: String,
-    /// The version as written (`9.1.0` of `pnpm@9.1.0+sha…`).
-    pub written: String,
     /// The version as a dependency's: the lowest it admits.
     pub version: DepVersion,
 }
@@ -227,7 +214,7 @@ impl forge_model::EcosystemCode for crate::Registry {
                 &text
             }
         };
-        let read = code(&FormInput { value, at: KeyAt::Exact });
+        let read = code(&FormInput { value });
         let mut out: Vec<FormEntry> = read
             .deps
             .iter()

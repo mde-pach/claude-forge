@@ -463,7 +463,7 @@ fn fancy_match(pattern: &str, text: &str) -> bool {
 /// Adds `key: value` at the top level when absent, or to each item of the top-level `list` lacking it (05.92).
 fn yaml_add(text: Option<&str>, list: Option<&str>, key: &str, value: &str) -> Option<String> {
     let text = text.unwrap_or_default();
-    let doc = if text.trim().is_empty() { Value::Null } else { forge_core::yaml::parse_strict(text).ok()?.value };
+    let doc = if text.trim().is_empty() { Value::Null } else { forge_core::yaml::parse_strict(text).ok()? };
     let mut lines: Vec<String> = text.lines().map(str::to_owned).collect();
     match list {
         None => {
@@ -501,7 +501,7 @@ fn yaml_add(text: Option<&str>, list: Option<&str>, key: &str, value: &str) -> O
 /// Adds the keys a section lacks (`""`: the keys before the first header), at its end (05 `ini`).
 fn ini_add(text: Option<&str>, section: &str, keys: &Map<String, Value>) -> String {
     let text = text.unwrap_or_default();
-    let ini = forge_core::ini::Ini::parse(text, forge_core::ini::KeyCase::Lower).ok();
+    let ini = forge_core::ini::Ini::parse(text).ok();
     let missing: Vec<String> = keys
         .iter()
         .filter(|(k, _)| ini.as_ref().and_then(|i| i.get(section, &k.to_lowercase())).is_none())
@@ -791,7 +791,7 @@ fn lacking(step: &SetupStep, before: Option<&str>) -> Vec<(String, String)> {
         SetupStep::Ini(sec) => {
             let v = sec.value();
             let section = s(v, "section").unwrap_or_default();
-            let ini = forge_core::ini::Ini::parse(before.unwrap_or_default(), forge_core::ini::KeyCase::Lower).ok();
+            let ini = forge_core::ini::Ini::parse(before.unwrap_or_default()).ok();
             field(v, "keys")
                 .and_then(Value::as_object)
                 .map(|keys| {
@@ -821,7 +821,7 @@ fn lacking(step: &SetupStep, before: Option<&str>) -> Vec<(String, String)> {
             let doc = if text.trim().is_empty() {
                 Value::Null
             } else {
-                forge_core::yaml::parse_strict(text).map(|d| d.value).unwrap_or(Value::Null)
+                forge_core::yaml::parse_strict(text).unwrap_or(Value::Null)
             };
             let lacks = match s(v, "list") {
                 None => doc.get(key).is_none(),

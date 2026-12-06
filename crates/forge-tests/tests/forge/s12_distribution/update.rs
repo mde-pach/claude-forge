@@ -12,7 +12,7 @@ use super::*;
 fn installed(p: &Project, method: Option<&str>) -> PathBuf {
     let dir = p.sandbox().join("inst");
     fs::create_dir_all(&dir).expect("inst");
-    fs::copy(forge_bin(), dir.join("claude-forge")).expect("copy");
+    fs::copy(require_forge_bin(), dir.join("claude-forge")).expect("copy");
     std::os::unix::fs::symlink("claude-forge", dir.join("forge")).expect("link");
     if let Some(method) = method {
         fs::create_dir_all(p.state_root()).expect("state");
@@ -22,11 +22,11 @@ fn installed(p: &Project, method: Option<&str>) -> PathBuf {
 }
 
 /// A release 9.9.9 whose `claude-forge` is a small script (so a replaced install is told apart).
-fn release_999(p: &Project) -> (Server, Vec<u8>) {
+fn release_999(p: &Project) -> (HttpServer, Vec<u8>) {
     let payload = p.sandbox().join("payload");
     let bytes = b"#!/bin/sh\necho 9.9.9\n".to_vec();
     fs::write(&payload, &bytes).expect("payload");
-    (Server::serve(release_dir(p, &[("9.9.9", &payload)], true)), bytes)
+    (HttpServer::serve(release_dir(p, &[("9.9.9", &payload)], true)), bytes)
 }
 
 #[test]
@@ -34,7 +34,7 @@ fn s12_36_self_update_replaces_the_installed_binary() {
     let p = Project::without_git();
     let dir = installed(&p, Some("script"));
     let (server, bytes) = release_999(&p);
-    run_bin(
+    run_program(
         &p,
         &dir.join("claude-forge"),
         &["self", "update", "--version", "9.9.9"],
@@ -52,7 +52,7 @@ fn s12_37_an_install_at_that_version_is_up_to_date() {
     let dir = installed(&p, Some("script"));
     let v = running_version(&p);
     let (server, _) = release_999(&p);
-    let run = run_bin(
+    let run = run_program(
         &p,
         &dir.join("claude-forge"),
         &["self", "update", "--version", &v],
@@ -74,7 +74,7 @@ fn s12_38_self_update_leaves_package_manager_installs_to_them() {
         let dir = installed(&p, method);
         let before = fs::read(dir.join("claude-forge")).expect("installed");
         let (server, _) = release_999(&p);
-        let run = run_bin(
+        let run = run_program(
             &p,
             &dir.join("claude-forge"),
             &["self", "update", "--version", "9.9.9"],
@@ -99,7 +99,7 @@ fn s12_39_self_update_never_changes_the_pin() {
     let lock = p.read("forge.lock");
     let dir = installed(&p, Some("script"));
     let (server, _) = release_999(&p);
-    run_bin(
+    run_program(
         &p,
         &dir.join("claude-forge"),
         &["self", "update", "--version", "9.9.9"],

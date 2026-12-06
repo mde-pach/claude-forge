@@ -119,13 +119,6 @@ impl<'p> Session<'p> {
         s
     }
 
-    /// The same session, its calls made by the main agent.
-    pub fn as_main(&self) -> Self {
-        let mut s = self.clone();
-        s.agent = None;
-        s
-    }
-
     // ----- tool calls -----
 
     /// A tool call with a fresh `tool_use_id`.

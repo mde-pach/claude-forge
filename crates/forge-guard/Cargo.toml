@@ -1,6 +1,6 @@
 [package]
 name = "forge-guard"
-description = "Layer 2 of Forge: shell command lines parsed into the command model, and the policy deciders (permissions, command guards, sandbox, behaviours) with their one precedence."
+description = "Layer 2 of Forge: shell command lines parsed into the command model, and the policy deciders (permissions, command guards, behaviours) with their one precedence."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

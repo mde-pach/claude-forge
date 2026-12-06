@@ -177,10 +177,7 @@ impl TypesClient {
     /// Stops the service and waits for its socket to go away.
     pub fn stop(&self) -> Result<(), TypesError> {
         self.checked(&Request::Stop)?;
-        let until = std::time::Instant::now() + self.waits.socket_gone;
-        while self.socket.exists() && std::time::Instant::now() < until {
-            std::thread::sleep(self.waits.poll);
-        }
+        crate::control::wait_gone(&self.socket, self.waits.socket_gone, self.waits.poll);
         Ok(())
     }
 

@@ -15,21 +15,14 @@ mod launcher;
 mod roots;
 mod update;
 
-use std::path::PathBuf;
-
 use forge_tests::Project;
 pub(crate) use forge_tests::Run;
+pub(crate) use forge_tests::paths::require_forge_bin;
 pub(crate) use forge_tests::release::{
-    HttpServer as Server, cached_release as cached, release_dir, run_program as run_bin, running_version, triple,
-    write_launcher_stub as write_stub,
+    HttpServer, cached_release, release_dir, run_program, running_version, triple, write_launcher_stub,
 };
 
 pub(crate) use crate::s09_session::support::*;
-
-/// The binary under test, resolved.
-pub(crate) fn forge_bin() -> PathBuf {
-    forge_tests::paths::require_forge_bin()
-}
 
 /// A project with its own cache, applied, whose lock pins `version`, with the launcher stub cached for it.
 pub(crate) fn pinned(version: &str) -> Project {
@@ -41,7 +34,7 @@ pub(crate) fn pinned(version: &str) -> Project {
     apply(&p);
     pin_version(&p, version);
     p.commit("pin");
-    write_stub(&cached(&p, version));
+    write_launcher_stub(&cached_release(&p, version));
     p
 }
 

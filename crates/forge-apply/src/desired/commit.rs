@@ -64,7 +64,7 @@ fn block_of(spec: &Value, file_text: Option<&str>) -> Option<(BlockForm, Vec<Str
     let entry = yaml.get("entry").and_then(Value::as_str)?;
     if let Some(text) = file_text {
         let doc = forge_core::yaml::parse_strict(text).ok()?;
-        let at = map.iter().try_fold(&doc.value, |at, k| at.get(k));
+        let at = map.iter().try_fold(&doc, |at, k| at.get(k));
         if strs(yaml.get("unless")).iter().any(|u| at.and_then(|m| m.get(u)).is_some()) {
             return None;
         }

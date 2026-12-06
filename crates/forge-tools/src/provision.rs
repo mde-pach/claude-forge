@@ -232,32 +232,6 @@ impl Pin {
             expose: p.expose.clone(),
         })
     }
-
-    /// What `forge apply` records in the lock for this pin (06.103): tool, version and source.
-    pub fn record(&self) -> PinRecord {
-        PinRecord {
-            tool: self.tool.clone(),
-            version: self.release.to_string(),
-            source: match &self.source {
-                PinSource::Release(r) => r.url.replace("{version}", self.release.as_str()),
-                PinSource::Package(p) => format!("{}:{}", p.ecosystem, p.name),
-            },
-            runtime: self.installs.as_ref().and_then(|i| i.runtime.as_ref()).map(|(n, v)| format!("{n} {v}")),
-        }
-    }
-}
-
-/// A pin as the lock records it (06.103).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct PinRecord {
-    /// The tool.
-    pub tool: ToolId,
-    /// The version.
-    pub version: String,
-    /// The release URL directory, or `<ecosystem>:<package>`.
-    pub source: String,
-    /// An installer's runtime (`python 3.12`).
-    pub runtime: Option<String>,
 }
 
 /// The asset keys of `platform`, most specific first (`Linux-x86_64-musl`, then `Linux-x86_64`).
@@ -1038,17 +1012,6 @@ impl<'w> Provisioner<'w> {
             .filter(|d| d.is_dir())
             .collect()
     }
-}
-
-/// The session's `PATH`: the exposed directories before the inherited `PATH`, no empty entry (06.101).
-pub fn session_path(exposed: &[PathBuf], inherited: &[PathBuf]) -> String {
-    exposed
-        .iter()
-        .chain(inherited.iter())
-        .filter(|d| !d.as_os_str().is_empty())
-        .map(|d| d.to_string_lossy().into_owned())
-        .collect::<Vec<_>>()
-        .join(":")
 }
 
 /// A pin's key in the failure memory.

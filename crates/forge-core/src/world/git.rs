@@ -5,7 +5,6 @@
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
-use std::time::Duration;
 
 use crate::fs::{is_executable, write_atomic};
 use crate::world::env::Env;
@@ -42,7 +41,6 @@ struct Inner {
     path_git: Option<PathBuf>,
     fact: PathBuf,
     exe: OnceLock<Option<PathBuf>>,
-    timeout: Option<Duration>,
 }
 
 /// The git CLI. Cheap to clone.
@@ -58,18 +56,6 @@ impl Git {
             path_git: env.find_executable("git"),
             fact: home.facts_dir().join("git-exe"),
             exe: OnceLock::new(),
-            timeout: None,
-        }))
-    }
-
-    /// The same git with every call killed after `limit` (a hook's budget).
-    pub fn with_timeout(&self, limit: Duration) -> Git {
-        Git(Arc::new(Inner {
-            proc: self.0.proc.clone(),
-            path_git: self.0.path_git.clone(),
-            fact: self.0.fact.clone(),
-            exe: self.0.exe.clone(),
-            timeout: Some(limit),
         }))
     }
 
@@ -109,15 +95,11 @@ impl Git {
     }
 
     fn invocation(&self, dir: &Path, args: &[&str]) -> Result<Invocation, GitError> {
-        let mut inv = Invocation::new(self.executable()?)
+        Ok(Invocation::new(self.executable()?)
             .args(["-c", "core.quotePath=false", "-c", "maintenance.auto=false"])
             .args(args)
             .cwd(dir)
-            .env("GIT_OPTIONAL_LOCKS", "0");
-        if let Some(t) = self.0.timeout {
-            inv = inv.timeout(t);
-        }
-        Ok(inv)
+            .env("GIT_OPTIONAL_LOCKS", "0"))
     }
 
     fn output(&self, inv: &Invocation, args: &[&str]) -> Result<Vec<u8>, GitError> {
@@ -164,8 +146,6 @@ pub enum Diff {
     Staged,
     /// The working tree against a revision.
     WorktreeAgainst(String),
-    /// One revision against another.
-    Between(String, String),
 }
 
 /// One repository, by its root.
@@ -221,10 +201,6 @@ impl GitRepo {
         match diff {
             Diff::Staged => args.push("--cached"),
             Diff::WorktreeAgainst(rev) => args.push(rev),
-            Diff::Between(a, b) => {
-                args.push(a);
-                args.push(b);
-            }
         }
         args.push("--");
         Ok(split_nul(&self.run(&args)?).collect())

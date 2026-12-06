@@ -671,11 +671,6 @@ impl ToolTable {
         self.entries.iter().map(|((t, u), r)| (t, u.as_str(), r))
     }
 
-    /// Whether `tool` runs in the unit (once resolved).
-    pub fn is_present(&self, tool: &ToolId, unit_dir: &str) -> bool {
-        self.get(tool, unit_dir).is_some_and(Result::is_ok)
-    }
-
     /// The note of the version problem of each resolved tool an active rule calls (06.42), for `forge apply` and
     /// `forge status`: `<tool> <version> is newer than the releases Forge's tool file was proven on …`.
     pub fn version_lines(&self, specs: &ToolSpecs) -> Vec<String> {

@@ -10,9 +10,7 @@ use forge_core::ids::RuleId;
 use forge_core::output::{Note, NoteKind, NoteSubject, Output};
 use forge_core::world::World;
 use forge_core::world::git::GitRepo;
-use forge_model::{
-    Decisions, Effect, FactValue, Gate, Machine, Plan, PlannedRule, ProjectFacts, RuleInUnit, ScopePath, UnitId,
-};
+use forge_model::{Decisions, Effect, FactValue, Gate, Machine, Plan, ProjectFacts, RuleInUnit, ScopePath, UnitId};
 use forge_packs::Catalog;
 use forge_packs::ids::PackId;
 use forge_packs::model::Owner;
@@ -805,7 +803,7 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
             let lint_only = codes != Codes::Every;
             for ru in &pr.units {
                 let unit_dir = facts.units().get(ru.unit).dir().to_owned();
-                let files = self.files_in_scope(pr, ru, coverage);
+                let files = self.files_in_scope(ru, coverage);
                 let deleted_in = |c: &Coverage| {
                     c.change()
                         .map(|c| {
@@ -820,7 +818,7 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
                 let deleted = deleted_in(coverage);
                 // 08.15: a `base: branch` enforcement is due by the run's own change, and judges the branch's.
                 let on_branch = |b: BaseRef| match branch {
-                    Some(bc) if b == BaseRef::Branch => Some((self.files_in_scope(pr, ru, bc), deleted_in(bc), bc)),
+                    Some(bc) if b == BaseRef::Branch => Some((self.files_in_scope(ru, bc), deleted_in(bc), bc)),
                     _ => None,
                 };
                 let gate = match &ru.gate {
@@ -1026,7 +1024,7 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
     }
 
     /// The files of the coverage in the rule's scope in this unit: changed and still there, or every file.
-    fn files_in_scope(&self, pr: &PlannedRule<'c>, ru: &RuleInUnit<'c>, coverage: &Coverage) -> Vec<String> {
+    fn files_in_scope(&self, ru: &RuleInUnit<'c>, coverage: &Coverage) -> Vec<String> {
         let facts = self.facts();
         coverage
             .files()
@@ -1038,7 +1036,6 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
                     ru.scope.contains(facts, ScopePath::Repository(p))
                 }
             })
-            .filter(|_| !pr.units.is_empty())
             .map(str::to_owned)
             .collect()
     }

@@ -48,8 +48,6 @@ impl fmt::Debug for SelectorKey {
 /// Why the selector is not asked on this machine (05.36).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum OffReason {
-    /// `FORGE_CAPABILITIES=off` in the session's environment (05.34).
-    SwitchedOff,
     /// Nobody consented to the disclosure here.
     NoConsent,
     /// The consent was given to another disclosure text (05.38).
@@ -61,7 +59,6 @@ pub enum OffReason {
 impl fmt::Display for OffReason {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
-            OffReason::SwitchedOff => "FORGE_CAPABILITIES=off",
             OffReason::NoConsent => {
                 "nobody consented to the capability selector on this machine (forge apply --user asks)"
             }

@@ -23,11 +23,6 @@ pub enum State {
         /// What it runs with.
         fingerprint: Fingerprint,
     },
-    /// Running with another fingerprint than the one asked for: being stopped, then started again.
-    Stale {
-        /// What it runs with.
-        fingerprint: Fingerprint,
-    },
     /// It did not start; tried again after the retry wait.
     Failed {
         /// Why.
@@ -51,7 +46,6 @@ impl State {
             State::Absent => "absent",
             State::Starting => "starting",
             State::Ready { .. } => "ready",
-            State::Stale { .. } => "stale",
             State::Failed { .. } => "failed",
             State::GaveUp { .. } => "gave-up",
             State::Disabled => "disabled",
@@ -138,9 +132,7 @@ impl Supervisor {
         let now_ms = millis(now);
         let state = std::mem::replace(&mut self.state, State::Absent);
         let (next, effects) = match (state, event) {
-            (State::Ready { .. } | State::Starting | State::Stale { .. }, Event::SwitchedOff) => {
-                (State::Disabled, vec![Effect::Stop])
-            }
+            (State::Ready { .. } | State::Starting, Event::SwitchedOff) => (State::Disabled, vec![Effect::Stop]),
             (_, Event::SwitchedOff) => (State::Disabled, Vec::new()),
             (State::Disabled, Event::StartRequested) => (State::Disabled, vec![Effect::Refuse(Refusal::Disabled)]),
             (State::Disabled, _) => (State::Disabled, Vec::new()),
@@ -164,12 +156,11 @@ impl Supervisor {
                 (State::Failed { why, at_ms: now_ms }, Vec::new())
             }
             (State::Ready { fingerprint }, Event::Wanted(wanted)) if fingerprint != wanted => {
-                // stale → stopped → starting
+                // stopped → starting
                 (State::Starting, vec![Effect::Stop, Effect::Spawn])
             }
-            (State::Stale { .. }, Event::Wanted(_)) => (State::Starting, vec![Effect::Stop, Effect::Spawn]),
-            (State::Ready { .. } | State::Stale { .. }, Event::Exited(why)) => self.restart(why, now_ms, policy),
-            (State::Ready { .. } | State::Stale { .. }, Event::Idle) => (State::Absent, vec![Effect::Stop]),
+            (State::Ready { .. }, Event::Exited(why)) => self.restart(why, now_ms, policy),
+            (State::Ready { .. }, Event::Idle) => (State::Absent, vec![Effect::Stop]),
             (_, Event::Stopped) => (State::Absent, Vec::new()),
             // Everything else leaves the state as it is: a start asked of a running or starting server, a ready check
             // of a server not starting, an idle server that is not running.

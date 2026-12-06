@@ -215,11 +215,6 @@ macro_rules! path_methods {
 macro_rules! item_methods {
     ($name:ident) => {
         impl $name {
-            /// The id of item `stem` of `pack`.
-            pub fn in_pack(pack: &PackId, stem: &str) -> Result<Self, IdError> {
-                Self::parse(&format!("{pack}/{stem}"))
-            }
-
             /// The pack the id places the item in; `None` for a project-owned item (one segment).
             pub fn pack(&self) -> Option<PackId> {
                 let (pack, _) = self.0.rsplit_once('/')?;
