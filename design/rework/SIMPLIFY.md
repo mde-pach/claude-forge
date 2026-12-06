@@ -25,6 +25,10 @@ Steps: 0 CI green · 1 delete what nothing uses · 2 one typed model · 3 one ow
 | D.14 | 6 | Unit tests for the pure cores (load refusals, shell parsing, conditions, globs, templates, format editors) | open |
 | D.15 | 2 | Built-ins (engine functions, deciders, engine data) registered like pack code kinds | done: forge-check (`functions::register`) and forge-guard (`builtins()`) each keep one table of name, `Builtin` declaration and function; the composition root registers the declarations in the Registry beside the pack code, `Inventory::builtins` lists them to the loader; engine data: see 1.6 |
 | D.16 | 3 | Every concept of the owners table has exactly one implementation | open |
+| D.17 | 2 | The pack loader converts each file kind in one giant function (`load/items.rs` `rule` cognitive 133, `support.rs` `compile_tools` 120, `eco.rs` `compile` 66, `layout.rs` `read_packs` 78, `model/project.rs` `parse` 77): with the typed model (wire = model) each section converts itself; what stays in the loader is cross-reference checks, one function per check (qlty report, finding 2) | open |
+| D.18 | 4 | `forge pack test` is a second execution path (forge-app pack.rs `judge`, 1,642-line file: its own git setup, Plan, ToolBench): a case is prepared and run through the same path as `forge check`, so pack tests prove what users get (with D.10, 2.21, B.5; qlty report, finding 4) | open |
+| D.19 | 3 | forge-check run.rs `prepare` (cognitive 96) and `judge` (63): rules × units × enforcements with the run policy applied at every level through a closure; one named step per policy decision (qlty report, finding 3; with 4.2) | open |
+| D.20 | 3 | `Change` is defined in forge-check (change.rs) and forge-sdk (action.rs) with the same seven fields kept in step by hand: one type, converted only at the SDK boundary (qlty report, finding 5; with 2.1) | open |
 | B.1 | 4 | Bug: the hook denies the agent `pack dump`, which the CLI allows (4.6) | open |
 | B.2 | 1 | Bug: packs rely on tool-file options Forge never reads (3.1) | done |
 | B.3 | 3 | Bug: the after-edit type check never runs (EditPart::Deferred never sent) (2.12) | open |
@@ -65,6 +69,8 @@ Steps: 0 CI green · 1 delete what nothing uses · 2 one typed model · 3 one ow
 | G.2 | 3 | Leftover enum-to-word matches (hooks agents.rs AllowDeny, check forms.rs ChangeKind): strum with L.4 | open |
 | G.3 | 3 | forge-check interrupt.rs runs pgrep to find children: kill the process group only | open |
 | G.4 | 6 | `cargo t` fails in agent worktrees: nextest rejects a `--quiet` it is handed (find who adds it; with L.13) | done: cargo merges array aliases of nested configs (a worktree inside the main checkout), so forge-t got `run --quiet …` twice; the alias is now a string, which the nearer config replaces |
+| G.5 | 6 | tests/e2e-cc/Dockerfile installs apt packages unpinned: two runs of one commit may test different images (qlty report, finding 9) | open |
+| G.6 | 6 | The measuring scripts (scripts/codemap analyse_rust cognitive 223, simplicity.py schema_fields 105) parse Rust with regexes; their numbers bound the trust in the ledger: simplify them or measure with a real parser (qlty report, finding 7) | open |
 | 1.14 | 1 | Layout special cases ([report](review/1-packs.md)) | done (recordings skip went with D.1; one setup placement for packs and the layer; `PackDir::new`; graft flag folded) |
 | 1.17 | 1 | Dead or stale code ([report](review/1-packs.md)) | done |
 | 2.12 | 1 | Dead or vestigial code ([report](review/2-check.md)) | done |
