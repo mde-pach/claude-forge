@@ -202,7 +202,7 @@
           "type": "string"
         },
         "format": {
-          "$ref": "#/$defs/ManifestFormat"
+          "$ref": "#/$defs/DataFormat"
         },
         "name": {
           "type": "string"
@@ -218,13 +218,18 @@
         "version"
       ]
     },
-    "ManifestFormat": {
+    "DataFormat": {
       "type": "string",
       "enum": [
         "toml",
         "json",
+        "jsonc",
+        "yaml",
+        "ini",
+        "kv-lines",
         "text"
-      ]
+      ],
+      "description": "A file format that Forge reads as data (spec 03 `key`, a dependency source's manifests, spec 04 `keys`)."
     },
     "Environment": {
       "type": "object",
@@ -850,7 +855,7 @@
           "$ref": "#/$defs/OneOrMany2"
         },
         "format": {
-          "$ref": "#/$defs/ManifestFormat"
+          "$ref": "#/$defs/DataFormat"
         },
         "strict": {
           "type": [

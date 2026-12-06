@@ -543,7 +543,7 @@ impl<'a, 'c> Judge<'a, 'c> {
             let Some(text) = self.facts.files().text(&path) else {
                 continue;
             };
-            let found = match doc::parse(key.format, &text) {
+            let found = match key.format.parse(&text) {
                 Err(e) => KeyFound::Unparsable(e),
                 Ok(v) => doc::navigate(&v, key.at.as_str()).map_or(KeyFound::Missing, KeyFound::Value),
             };

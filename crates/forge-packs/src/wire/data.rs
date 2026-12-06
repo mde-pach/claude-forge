@@ -34,19 +34,6 @@ pub(crate) struct Comments {
     prefixes: Vec<String>,
 }
 
-/// `config-formats.<file name | *.<extension>>`: a `keys` format (04.49).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, JsonSchema)]
-#[serde(rename_all = "kebab-case")]
-pub(crate) enum ConfigFormat {
-    Jsonc,
-    Json,
-    Yaml,
-    Toml,
-    Ini,
-    KvLines,
-    Text,
-}
-
 /// `hook-managers.<manager>`.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -145,7 +132,7 @@ pub(crate) fn engine_data() -> [(&'static str, Value); 5] {
     [
         ("locks", of::<Lock>()),
         ("comments", of::<Comments>()),
-        ("config-formats", of::<ConfigFormat>()),
+        ("config-formats", of::<crate::model::values::DataFormat>()),
         ("hook-managers", of::<HookManager>()),
         ("test-blocks", of::<Vec<TestBlock>>()),
     ]

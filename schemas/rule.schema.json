@@ -1188,7 +1188,7 @@
         "format": {
           "anyOf": [
             {
-              "$ref": "#/$defs/KeysFormat"
+              "$ref": "#/$defs/DataFormat"
             },
             {
               "type": "null"
@@ -1212,17 +1212,18 @@
         "file"
       ]
     },
-    "KeysFormat": {
+    "DataFormat": {
       "type": "string",
       "enum": [
-        "jsonc",
-        "json",
-        "yaml",
         "toml",
+        "json",
+        "jsonc",
+        "yaml",
         "ini",
         "kv-lines",
         "text"
-      ]
+      ],
+      "description": "A file format that Forge reads as data (spec 03 `key`, a dependency source's manifests, spec 04 `keys`)."
     },
     "Pick": {
       "type": "string",

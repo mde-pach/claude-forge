@@ -10,7 +10,7 @@ use forge_model::ports::{Declared, FormEntry, FormInput};
 use forge_packs::Catalog;
 use forge_packs::ids::EcosystemId;
 use forge_packs::model::code::FormShape;
-use forge_packs::model::ecosystem::{DepSource, ManifestFormat};
+use forge_packs::model::ecosystem::DepSource;
 use serde_json::Value;
 
 /// One declared dependency: its ecosystem and normalised name.
@@ -82,11 +82,7 @@ impl Manifests<'_> {
         let mut out = BTreeMap::new();
         let mut read_any = false;
         for source in eco.dependencies.iter().filter(|s| of_source(s, name)) {
-            let value = match source.format {
-                ManifestFormat::Toml => forge_core::toml_doc::parse(text).ok()?,
-                ManifestFormat::Json => serde_json::from_str(text).ok()?,
-                ManifestFormat::Text => Value::String(text.to_owned()),
-            };
+            let value = source.format.parse(text).ok()?;
             read_any = true;
             for read in &source.read {
                 let inputs: Vec<Value> = match (&read.key, read.shape) {

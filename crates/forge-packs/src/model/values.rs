@@ -254,8 +254,10 @@ impl fmt::Display for KeyPath {
     }
 }
 
-/// A configuration file format that Forge reads as data (spec 03 `key.format`, spec 04 `keys`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+/// A file format that Forge reads as data (spec 03 `key`, a dependency source's manifests, spec 04 `keys`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, JsonSchema)]
+#[serde(rename_all = "kebab-case")]
+#[schemars(transform = crate::wire::words)]
 pub enum DataFormat {
     /// TOML.
     Toml,
@@ -274,6 +276,28 @@ pub enum DataFormat {
 }
 
 impl DataFormat {
+    /// Parses `text` as this format, into JSON; the error says why it is not that format.
+    pub fn parse(self, text: &str) -> Result<serde_json::Value, String> {
+        use serde_json::Value;
+        match self {
+            DataFormat::Toml => forge_core::toml_doc::parse(text).map_err(|e| e.to_string()),
+            DataFormat::Json => serde_json::from_str(text).map_err(|e| e.to_string()),
+            DataFormat::Jsonc => forge_core::jsonc::parse(text).map_err(|e| e.to_string()),
+            DataFormat::Yaml => forge_core::yaml::parse_strict(text).map_err(|e| e.to_string()),
+            DataFormat::Ini => forge_core::ini::Ini::parse(text).map(|i| i.to_json()).map_err(|e| e.to_string()),
+            // `key=value` lines, blank lines and `#` comments skipped.
+            DataFormat::KvLines => Ok(Value::Object(
+                text.lines()
+                    .map(str::trim)
+                    .filter(|t| !t.is_empty() && !t.starts_with('#'))
+                    .filter_map(|t| t.split_once('='))
+                    .map(|(k, v)| (k.trim().to_owned(), Value::String(v.trim().to_owned())))
+                    .collect(),
+            )),
+            DataFormat::Text => Ok(Value::String(text.to_owned())),
+        }
+    }
+
     /// The format a file's extension implies, if any (`.toml`, `.json`, `.jsonc`, `.yaml`/`.yml`, `.ini`/`.cfg`).
     pub fn from_extension(file: &str) -> Option<DataFormat> {
         let ext = file.rsplit_once('.').map(|(_, e)| e)?;

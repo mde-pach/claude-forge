@@ -94,17 +94,6 @@ pub struct Signal {
     pub file: FileRef,
 }
 
-/// How a dependency source's file parses.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum ManifestFormat {
-    /// TOML.
-    Toml,
-    /// JSON.
-    Json,
-    /// Text, read by the form.
-    Text,
-}
-
 /// Whether a source's unparsable manifest at the root unit stops planning (03.28).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Strictness {
@@ -148,7 +137,7 @@ pub struct DepSource {
     /// The manifest files.
     pub files: Vec<String>,
     /// How they parse.
-    pub format: ManifestFormat,
+    pub format: crate::model::values::DataFormat,
     /// Whether it is strict.
     pub strict: Strictness,
     /// Its precedence.

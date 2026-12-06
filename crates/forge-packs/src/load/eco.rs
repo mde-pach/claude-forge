@@ -11,8 +11,8 @@ use crate::load::{Ctx, find_cycle, globs};
 use crate::model::code::{FormShape, kind};
 use crate::model::condition::{EvalTime, Site};
 use crate::model::ecosystem::{
-    DepRead, DepSource, Ecosystem, EcosystemIndex, Fact, Language, Library, Lock, ManifestFormat, Precedence, Publish,
-    Signal, SignalValue, Strictness, ToolRun,
+    DepRead, DepSource, Ecosystem, EcosystemIndex, Fact, Language, Library, Lock, Precedence, Publish, Signal,
+    SignalValue, Strictness, ToolRun,
 };
 use crate::model::values::Pattern;
 use crate::model::{Owner, Section};
@@ -210,14 +210,6 @@ fn section(raw: &Value, pointer: &str) -> Section {
     Section::new(raw.pointer(pointer).cloned().unwrap_or(Value::Null))
 }
 
-fn format(f: w::ManifestFormat) -> ManifestFormat {
-    match f {
-        w::ManifestFormat::Toml => ManifestFormat::Toml,
-        w::ManifestFormat::Json => ManifestFormat::Json,
-        w::ManifestFormat::Text => ManifestFormat::Text,
-    }
-}
-
 pub(crate) fn compile(files: Vec<EcoFile>, ctx: &mut Ctx<'_>) -> EcosystemIndex {
     let mut index = EcosystemIndex::default();
     let mut signals: BTreeMap<FactName, Vec<RankedEntry<Signal>>> = BTreeMap::new();
@@ -331,7 +323,7 @@ pub(crate) fn compile(files: Vec<EcoFile>, ctx: &mut Ctx<'_>) -> EcosystemIndex 
                 name: d.name.as_deref().and_then(|n| SourceName::parse(n).ok()),
                 ecosystem: eco,
                 files: d.files.clone().into_vec(),
-                format: format(d.format),
+                format: d.format,
                 strict: if d.strict == Some(true) { Strictness::Strict } else { Strictness::Lenient },
                 precedence: if d.replaces == Some(true) { Precedence::Replaces } else { Precedence::First },
                 read,

@@ -246,7 +246,7 @@ Dependency source:
 | `name` | string | no | The name `declares` atoms use. |
 | `ecosystem` | ecosystem id | yes | The ecosystem of what it declares. |
 | `files` | glob \| [glob] | yes | The unit's manifests; a name without wildcards is read from disk. |
-| `format` | `toml` \| `json` \| `text` | yes | How the file parses. |
+| `format` | `toml` \| `json` \| `jsonc` \| `yaml` \| `ini` \| `kv-lines` \| `text` | yes | How the file parses (one data format for every file Forge reads as data). |
 | `strict` | bool | no | At the root unit, a file that does not parse is an error. |
 | `replaces` | bool | no | Its declarations replace earlier sources' of the same name. |
 | `read` | list of `{key, form, skip?: [name]}` | yes | Keys (`*` any entry) and the `form` code reading each; `skip` names left out. |

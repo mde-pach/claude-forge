@@ -282,7 +282,7 @@ fn declared(members: &[Member], files: &RepoFiles, base: &str) -> Result<Option<
         let Some(text) = files.text(&join(base, &m.file)) else {
             continue;
         };
-        let Ok(value) = doc::parse(format, &text) else {
+        let Ok(value) = format.parse(&text) else {
             continue;
         };
         let globs: Vec<String> = match doc::navigate(&value, key) {

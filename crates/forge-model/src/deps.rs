@@ -6,8 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use forge_core::version::{Prerelease, Version, VersionRange};
 use forge_packs::ids::{EcosystemId, SourceName};
 use forge_packs::model::code::FormShape;
-use forge_packs::model::ecosystem::{DepSource, EcosystemIndex, ManifestFormat, Precedence, Strictness};
-use forge_packs::model::values::DataFormat;
+use forge_packs::model::ecosystem::{DepSource, EcosystemIndex, Precedence, Strictness};
 use serde_json::Value;
 
 use crate::doc;
@@ -251,11 +250,7 @@ impl DepReader<'_> {
             let Some(text) = self.files.text(&path) else {
                 continue;
             };
-            let parsed = match source.format {
-                ManifestFormat::Toml => doc::parse(DataFormat::Toml, &text),
-                ManifestFormat::Json => doc::parse(DataFormat::Json, &text),
-                ManifestFormat::Text => Ok(Value::String(text.to_string())),
-            };
+            let parsed = source.format.parse(&text);
             match parsed {
                 Ok(v) => out.push((path, v)),
                 Err(message) if source.strict == Strictness::Strict && unit.kind() == UnitKind::Root => {

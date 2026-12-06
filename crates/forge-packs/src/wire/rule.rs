@@ -8,6 +8,7 @@ use serde_json::{Map, Value};
 use super::condition::Condition;
 use super::{OneOrMany, True};
 use crate::model::items::{BaseRef, KeyOp, PatternMode, Phase, Presence, Severity};
+use crate::model::values::DataFormat;
 
 /// A rule: a convention the project holds, with the enforcements that check it. Its id is `<pack id>/<file stem>`.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
@@ -178,18 +179,6 @@ pub(crate) struct ToolEnforcement {
 
 #[derive(Debug, Clone, Copy, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
-pub(crate) enum KeysFormat {
-    Jsonc,
-    Json,
-    Yaml,
-    Toml,
-    Ini,
-    KvLines,
-    Text,
-}
-
-#[derive(Debug, Clone, Copy, Deserialize, JsonSchema)]
-#[serde(rename_all = "kebab-case")]
 pub(crate) enum Pick {
     Each,
     First,
@@ -217,7 +206,7 @@ pub(crate) struct Keys {
 #[serde(deny_unknown_fields)]
 pub(crate) struct KeysFile {
     pub(crate) file: String,
-    pub(crate) format: Option<KeysFormat>,
+    pub(crate) format: Option<DataFormat>,
     pub(crate) table: Option<String>,
     pub(crate) always: Option<True>,
 }

@@ -422,7 +422,7 @@ fn read_source(s: &Source, files: &RepoFiles, notes: &mut Vec<String>) -> Option
         .or(s.json.as_ref().map(|k| (DataFormat::Jsonc, k)))
         .or(s.yaml.as_ref().map(|k| (DataFormat::Yaml, k)))
     {
-        let parsed = doc::parse(format, &text).ok()?;
+        let parsed = format.parse(&text).ok()?;
         let v = match keys {
             OneOrMany::One(k) if k == "." => parsed,
             OneOrMany::One(k) => doc::navigate(&parsed, k)?,
@@ -797,7 +797,7 @@ fn nearest(n: &Nearest, templates: &[String], files: &RepoFiles) -> Option<Vec<(
         .filter(|f| {
             files
                 .text(f)
-                .and_then(|t| doc::parse(DataFormat::Jsonc, &t).ok())
+                .and_then(|t| DataFormat::Jsonc.parse(&t).ok())
                 .and_then(|v| doc::navigate(&v, &n.json))
                 .is_some_and(|v| v.as_str() == Some(n.equals.as_str()))
         })

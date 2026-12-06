@@ -1,23 +1,23 @@
 {
   "type": "object",
   "additionalProperties": {
-    "$ref": "#/$defs/ConfigFormat"
+    "$ref": "#/$defs/DataFormat"
   },
-  "title": "Map_of_ConfigFormat",
+  "title": "Map_of_DataFormat",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$defs": {
-    "ConfigFormat": {
+    "DataFormat": {
       "type": "string",
       "enum": [
-        "jsonc",
-        "json",
-        "yaml",
         "toml",
+        "json",
+        "jsonc",
+        "yaml",
         "ini",
         "kv-lines",
         "text"
       ],
-      "description": "`config-formats.<file name | *.<extension>>`: a `keys` format (04.49)."
+      "description": "A file format that Forge reads as data (spec 03 `key`, a dependency source's manifests, spec 04 `keys`)."
     }
   }
 }

@@ -1,6 +1,8 @@
 //! `ecosystem.yaml` (spec 03 Formats).
 
 use indexmap::IndexMap;
+
+use crate::model::values::DataFormat;
 use schemars::JsonSchema;
 use serde::Deserialize;
 
@@ -41,19 +43,11 @@ pub(crate) struct Ecosystem {
     pub(crate) write_deps: Option<String>,
 }
 
-#[derive(Debug, Clone, Copy, Deserialize, JsonSchema)]
-#[serde(rename_all = "lowercase")]
-pub(crate) enum ManifestFormat {
-    Toml,
-    Json,
-    Text,
-}
-
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct Installed {
     pub(crate) manifest: String,
-    pub(crate) format: ManifestFormat,
+    pub(crate) format: DataFormat,
     pub(crate) name: String,
     pub(crate) version: String,
 }
@@ -120,7 +114,7 @@ pub(crate) struct DepSource {
     pub(crate) name: Option<String>,
     pub(crate) ecosystem: String,
     pub(crate) files: OneOrMany<String>,
-    pub(crate) format: ManifestFormat,
+    pub(crate) format: DataFormat,
     pub(crate) strict: Option<bool>,
     pub(crate) replaces: Option<bool>,
     #[schemars(length(min = 1))]
