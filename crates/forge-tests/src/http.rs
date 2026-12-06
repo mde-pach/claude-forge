@@ -217,7 +217,11 @@ pub fn upstream(rest: &str, accept: Option<&str>) -> Result<PathBuf, u16> {
         return Err(status);
     }
     fs::create_dir_all(&dir).map_err(|_| 502u16)?;
-    let tmp = dir.join(format!(".tmp-{}", std::process::id()));
+    // One name per fetch: the mirror answers each connection on its own thread, so two requests for one file can
+    // fetch it at once; each writes its own file and the rename makes one of them whole.
+    static FETCHES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let n = FETCHES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let tmp = dir.join(format!(".tmp-{}-{n}", std::process::id()));
     let mut curl = Command::new("curl");
     curl.args(["-sSL", "-o"]).arg(&tmp).args(["-w", "%{http_code} %{content_type}"]);
     if let Some(accept) = accept {
