@@ -87,3 +87,10 @@
 4,089 passed, 812 failed in 159 s: 609 capability cases (no recording: the owner runs `--record`), 203 rule cases —
 ~110 tool unavailable or test-project install failing, ~93 no finding / skipped otherwise. Round 5 fixes them,
 re-running only the failing ids.
+
+## Round 6 input (re-run of the 90 failing items only, 30 s)
+
+350 passed, 83 failed. List: scratchpad run3/r6-fails.json. Groups: typescript rules with no finding (type service
+"No Project" after the case repo's tsconfig is rewritten; stand-in rules), format/turn-end (prettier, python/format,
+terraform/fmt, helm), eslint/oxlint print nothing, jscpd report; pack data (kubernetes, release, terraform, alembic,
+config-ratchet and deprecation-shim no_match cases reporting, nestjs, prisma, better-auth, vue, drizzle, angular ngc 0.0.0).
