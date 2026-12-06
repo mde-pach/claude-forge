@@ -1,11 +1,11 @@
 //! `setups/<name>/setup.yaml` (spec 05 Formats).
 
-use indexmap::IndexMap;
 use schemars::JsonSchema;
 use serde::Deserialize;
-use serde_json::{Map, Value};
+use serde_json::Value;
 
 use super::condition::Condition;
+use crate::model::setup::{IgnoreEdit, IniEdit, JsonEdit, TomlEdit, YamlEdit};
 
 /// A change Forge proposes to the project's own files: actions run in order, under one question.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
@@ -51,61 +51,6 @@ pub(crate) struct Action {
     pub(crate) operation: Option<Operation>,
     pub(crate) delete: Option<String>,
     pub(crate) extension: Option<Extension>,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct TomlEdit {
-    pub(crate) file: String,
-    pub(crate) table: String,
-    pub(crate) keys: Map<String, Value>,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct JsonEdit {
-    pub(crate) file: String,
-    pub(crate) pointer: String,
-    pub(crate) value: Value,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct YamlEdit {
-    pub(crate) file: String,
-    pub(crate) list: Option<String>,
-    pub(crate) key: String,
-    pub(crate) value: Value,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct IniEdit {
-    pub(crate) file: String,
-    pub(crate) section: String,
-    pub(crate) keys: IndexMap<String, String>,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct IgnoreEdit {
-    /// One ignore file per file of this role.
-    pub(crate) per: IgnorePer,
-    pub(crate) header: String,
-    #[schemars(length(min = 1))]
-    pub(crate) patterns: Vec<String>,
-    /// Regexes: a file holding a line matching one already ignores what the patterns would.
-    pub(crate) unless: Option<Vec<String>>,
-}
-
-/// A role, with where the ignore file of each of its files goes.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct IgnorePer {
-    pub(crate) role: String,
-    /// Where the ignore file goes: the first that exists, else the last.
-    #[schemars(length(min = 1))]
-    pub(crate) file: Vec<String>,
 }
 
 /// A tool to add as a development dependency.

@@ -705,86 +705,105 @@
       "additionalProperties": false,
       "properties": {
         "file": {
-          "type": "string"
+          "type": "string",
+          "description": "The file, relative to the unit."
         },
         "table": {
-          "type": "string"
+          "type": "string",
+          "description": "The table, as a dotted path."
         },
         "keys": {
           "type": "object",
-          "additionalProperties": true
+          "additionalProperties": true,
+          "description": "The keys and their values."
         }
       },
       "required": [
         "file",
         "table",
         "keys"
-      ]
+      ],
+      "description": "`toml`: sets the keys a TOML table lacks, deeply (05.81)."
     },
     "JsonEdit": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "file": {
-          "type": "string"
+          "type": "string",
+          "description": "The file, relative to the unit."
         },
         "pointer": {
-          "type": "string"
+          "type": "string",
+          "description": "The JSON pointer."
         },
-        "value": true
+        "value": {
+          "description": "The value."
+        }
       },
       "required": [
         "file",
         "pointer",
         "value"
-      ]
+      ],
+      "description": "`json`: sets a value at a pointer when absent."
     },
     "YamlEdit": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "file": {
-          "type": "string"
+          "type": "string",
+          "description": "The file, relative to the unit."
         },
         "list": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "The top-level list whose items get the key; absent: the top level."
         },
         "key": {
-          "type": "string"
+          "type": "string",
+          "description": "The key."
         },
-        "value": true
+        "value": {
+          "description": "The value."
+        }
       },
       "required": [
         "file",
         "key",
         "value"
-      ]
+      ],
+      "description": "`yaml`: adds a key at the top level, or to each item of a top-level list (05.92)."
     },
     "IniEdit": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "file": {
-          "type": "string"
+          "type": "string",
+          "description": "The file, relative to the unit."
         },
         "section": {
-          "type": "string"
+          "type": "string",
+          "description": "The section (`\"\"`: before the first header)."
         },
         "keys": {
           "type": "object",
           "additionalProperties": {
             "type": "string"
-          }
+          },
+          "description": "The keys and their values."
         }
       },
       "required": [
         "file",
         "section",
         "keys"
-      ]
+      ],
+      "description": "`ini`: adds the keys a section lacks."
     },
     "IgnoreEdit": {
       "type": "object",
@@ -795,45 +814,46 @@
           "description": "One ignore file per file of this role."
         },
         "header": {
-          "type": "string"
+          "type": "string",
+          "description": "The comment line written before the patterns."
         },
         "patterns": {
           "type": "array",
           "items": {
             "type": "string"
           },
+          "description": "The patterns.",
           "minItems": 1
         },
         "unless": {
-          "type": [
-            "array",
-            "null"
-          ],
+          "type": "array",
           "items": {
             "type": "string"
           },
-          "description": "Regexes: a file holding a line matching one already ignores what the patterns would."
+          "description": "A file holding a line one of these matches already ignores what the patterns would."
         }
       },
       "required": [
         "per",
         "header",
         "patterns"
-      ]
+      ],
+      "description": "`ignore`: adds patterns to the ignore file of each file of a role."
     },
     "IgnorePer": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "role": {
-          "type": "string"
+          "type": "string",
+          "description": "The role."
         },
         "file": {
           "type": "array",
           "items": {
             "type": "string"
           },
-          "description": "Where the ignore file goes: the first that exists, else the last.",
+          "description": "Where the ignore file goes (`{path}`, `{dir}`): the first that exists, else the last.",
           "minItems": 1
         }
       },

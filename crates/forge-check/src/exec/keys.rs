@@ -319,16 +319,9 @@ fn setup_values(exec: &Exec<'_>, keys: &Keys) -> BTreeMap<String, String> {
         other => other.to_string(),
     };
     match step {
-        SetupStep::Toml(s) | SetupStep::Ini(s) => s
-            .get("keys")
-            .and_then(Value::as_object)
-            .map(|m| m.iter().map(|(k, v)| (k.clone(), as_text(v))).collect())
-            .unwrap_or_default(),
-        SetupStep::Json(s) => match (s.get("key").or_else(|| s.get("pointer")).and_then(Value::as_str), s.get("value"))
-        {
-            (Some(k), Some(v)) => BTreeMap::from([(k.trim_start_matches('/').replace('/', "."), as_text(v))]),
-            _ => BTreeMap::new(),
-        },
+        SetupStep::Toml(e) => e.keys.iter().map(|(k, v)| (k.clone(), as_text(v))).collect(),
+        SetupStep::Ini(e) => e.keys.iter().map(|(k, v)| (k.clone(), v.clone())).collect(),
+        SetupStep::Json(e) => BTreeMap::from([(e.key(), as_text(&e.value))]),
         _ => BTreeMap::new(),
     }
 }

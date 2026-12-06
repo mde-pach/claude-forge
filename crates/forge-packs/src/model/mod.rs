@@ -14,6 +14,7 @@ pub mod items;
 pub mod keys;
 pub mod project;
 pub mod role_config;
+pub mod setup;
 pub mod support;
 pub mod tool_audit;
 pub mod tool_config;
@@ -92,35 +93,3 @@ pub struct Provenance {
     pub hash: Sha256Hex,
 }
 
-/// A section of a pack file whose fields the spec lists and the file's schema checked, kept as its validated
-/// JSON for the one consumer that gives it meaning (tool readers, diagnostics, command-line models, option bags).
-/// The cross-references it holds are resolved on the typed item that carries it.
-#[derive(Debug, Clone, PartialEq, Default)]
-pub struct Section(Value);
-
-impl Section {
-    /// The part of a file's JSON at `pointer` (absent: null).
-    pub(crate) fn at(raw: &Value, pointer: &str) -> Section {
-        Section(raw.pointer(pointer).cloned().unwrap_or(Value::Null))
-    }
-
-    /// The validated JSON.
-    pub fn value(&self) -> &Value {
-        &self.0
-    }
-
-    /// A field of an object section.
-    pub fn get(&self, key: &str) -> Option<&Value> {
-        self.0.get(key)
-    }
-
-    /// Whether the section is absent or empty.
-    pub fn is_empty(&self) -> bool {
-        match &self.0 {
-            Value::Null => true,
-            Value::Object(m) => m.is_empty(),
-            Value::Array(a) => a.is_empty(),
-            _ => false,
-        }
-    }
-}

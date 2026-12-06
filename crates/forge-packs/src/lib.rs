@@ -17,9 +17,6 @@ mod load;
 pub mod model;
 mod schemas;
 pub mod source;
-// The last sections the domain keeps as validated JSON ([`model::Section`]: a tool's `serve`, a setup's file edits)
-// are checked by the schema and serde but not read field by field.
-#[allow(dead_code)]
 mod wire;
 
 pub use catalog::Catalog;

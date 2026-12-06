@@ -20,7 +20,7 @@ use crate::model::items::{
 use crate::model::keys::{KeyAssert, Keys};
 use crate::model::support::Tool;
 use crate::model::values::{FilePattern, FilePatterns, Pattern, Polarity};
-use crate::model::{Owner, Section};
+use crate::model::Owner;
 use crate::wire::{Kind, capability as wc, policy as wp, rule as wr, setup as ws};
 
 /// The item files found in the layout.
@@ -133,7 +133,7 @@ pub(crate) fn compile(
     }
     for f in found.setups {
         let file = f.file.file.clone();
-        let Some((w, raw)) =
+        let Some((w, _)) =
             ctx.reader.read_raw::<ws::SetupFile>(Kind::Setup, &file, f.file.content.as_bytes(), &mut ctx.issues)
         else {
             continue;
@@ -148,7 +148,7 @@ pub(crate) fn compile(
             ItemClass::Setup,
             w.replaces.clone().unwrap_or_default(),
         ));
-        if let Some(s) = setup(id.clone(), (&f, w, &raw), &env, ctx) {
+        if let Some(s) = setup(id.clone(), (&f, w), &env, ctx) {
             items.setups.insert(id, s);
         }
     }
@@ -910,7 +910,7 @@ fn capability(
     })
 }
 
-fn setup(id: SetupId, (f, w, raw): (&Found, ws::SetupFile, &Value), env: &Env<'_>, ctx: &mut Ctx<'_>) -> Option<Setup> {
+fn setup(id: SetupId, (f, w): (&Found, ws::SetupFile), env: &Env<'_>, ctx: &mut Ctx<'_>) -> Option<Setup> {
     let file = &f.file.file.clone();
     let owner = &f.owner;
     let here = Here { owner, file, env };
@@ -940,21 +940,16 @@ fn setup(id: SetupId, (f, w, raw): (&Found, ws::SetupFile, &Value), env: &Env<'_
             }
         }
         let action_when = ctx.plan(a.when.as_ref(), file, ptr(&p, "when"), Site::SetupAction);
-        let step = if a.toml.is_some() {
-            Some(SetupStep::Toml(Section::at(raw, &ptr(&p, "toml"))))
-        } else if a.json.is_some() {
-            Some(SetupStep::Json(Section::at(raw, &ptr(&p, "json"))))
-        } else if a.yaml.is_some() {
-            Some(SetupStep::Yaml(Section::at(raw, &ptr(&p, "yaml"))))
-        } else if a.ini.is_some() {
-            Some(SetupStep::Ini(Section::at(raw, &ptr(&p, "ini"))))
-        } else if let Some(ig) = &a.ignore {
-            for (j, r) in ig.unless.iter().flatten().enumerate() {
-                if let Err(e) = Pattern::new(r) {
-                    ctx.issues.error(file, format!("{p}/ignore/unless/{j}"), e);
-                }
-            }
-            Some(SetupStep::Ignore(Section::at(raw, &ptr(&p, "ignore"))))
+        let step = if let Some(e) = &a.toml {
+            Some(SetupStep::Toml(e.clone()))
+        } else if let Some(e) = &a.json {
+            Some(SetupStep::Json(e.clone()))
+        } else if let Some(e) = &a.yaml {
+            Some(SetupStep::Yaml(e.clone()))
+        } else if let Some(e) = &a.ini {
+            Some(SetupStep::Ini(e.clone()))
+        } else if let Some(e) = &a.ignore {
+            Some(SetupStep::Ignore(e.clone()))
         } else if let Some(add) = &a.add {
             ctx.resolve::<ToolId>(&add.tool, file, format!("{p}/add/tool")).map(SetupStep::AddTool)
         } else if let Some(t) = &a.template {

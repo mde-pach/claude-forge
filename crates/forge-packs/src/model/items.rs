@@ -13,8 +13,9 @@ use crate::model::condition::{Condition, Plan, Run};
 use crate::model::files::FilesCheck;
 use crate::model::grep::Grep;
 use crate::model::keys::Keys;
+use crate::model::setup::{IgnoreEdit, IniEdit, JsonEdit, TomlEdit, YamlEdit};
 use crate::model::values::FilePatterns;
-use crate::model::{Provenance, Section};
+use crate::model::Provenance;
 use crate::source::Content;
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -917,15 +918,15 @@ pub struct Capability {
 #[derive(Debug, Clone)]
 pub enum SetupStep {
     /// Sets keys of a TOML table.
-    Toml(Section),
+    Toml(TomlEdit),
     /// Sets a JSON value at a pointer.
-    Json(Section),
-    /// Adds a YAML list entry.
-    Yaml(Section),
+    Json(JsonEdit),
+    /// Adds a YAML key.
+    Yaml(YamlEdit),
     /// Sets INI keys.
-    Ini(Section),
+    Ini(IniEdit),
     /// Adds ignore patterns.
-    Ignore(Section),
+    Ignore(IgnoreEdit),
     /// Adds a tool as a project dependency.
     AddTool(ToolId),
     /// Writes a template of the setup.
@@ -953,6 +954,19 @@ pub enum SetupStep {
         /// Its argument.
         value: Value,
     },
+}
+
+impl SetupStep {
+    /// The one file it edits, relative to the unit (`toml`, `json`, `yaml`, `ini`).
+    pub fn file(&self) -> Option<&str> {
+        match self {
+            SetupStep::Toml(e) => Some(&e.file),
+            SetupStep::Json(e) => Some(&e.file),
+            SetupStep::Yaml(e) => Some(&e.file),
+            SetupStep::Ini(e) => Some(&e.file),
+            _ => None,
+        }
+    }
 }
 
 /// One action of a setup.

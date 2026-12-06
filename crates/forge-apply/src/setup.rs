@@ -13,6 +13,7 @@ use forge_packs::CodeRef;
 use forge_packs::ids::{ActionId, OpName};
 use forge_packs::model::code::kind;
 use forge_packs::model::items::{Setup, SetupStep};
+use forge_packs::model::setup::IniEdit;
 use forge_sdk::setup::{DevPackage, FileEdit, SetupResponse};
 use forge_tools::format::Format;
 use serde_json::{Map, Value};
@@ -144,14 +145,6 @@ fn join(dir: &str, rel: &str) -> String {
     if dir.is_empty() { rel.to_owned() } else { format!("{dir}/{rel}") }
 }
 
-fn field<'v>(v: &'v Value, k: &str) -> Option<&'v Value> {
-    v.get(k)
-}
-
-fn s<'v>(v: &'v Value, k: &str) -> Option<&'v str> {
-    v.get(k).and_then(Value::as_str)
-}
-
 /// Adds to a TOML table the keys it lacks, deeply (05.81).
 fn toml_add(t: &mut Table, keys: &Map<String, Value>) {
     for (k, v) in keys {
@@ -172,7 +165,7 @@ fn toml_add(t: &mut Table, keys: &Map<String, Value>) {
     }
 }
 
-fn toml_edit_text(text: Option<&str>, table: &[String], keys: &Map<String, Value>) -> Option<String> {
+fn toml_edit_text(text: Option<&str>, table: &[&str], keys: &Map<String, Value>) -> Option<String> {
     let mut doc = text.unwrap_or_default().parse::<DocumentMut>().ok()?;
     toml_add(forge_core::toml_doc::table_mut(doc.as_table_mut(), table.iter().map(String::as_str))?, keys);
     Some(doc.to_string())
@@ -186,43 +179,20 @@ fn pointer_path(pointer: &str) -> KeyPath {
 /// step that edits no file.
 fn file_edit(step: &SetupStep, before: Option<&str>) -> Option<Result<String, String>> {
     let edited = match step {
-        SetupStep::Toml(sec) => {
-            let v = sec.value();
-            let table: Vec<String> =
-                s(v, "table").map(|t| t.split('.').map(str::to_owned).collect()).unwrap_or_default();
-            let keys = field(v, "keys").and_then(Value::as_object).cloned().unwrap_or_default();
-            toml_edit_text(before, &table, &keys).ok_or_else(|| "it is not TOML".to_owned())
+        SetupStep::Toml(e) => toml_edit_text(before, &e.table_path(), &e.keys).ok_or_else(|| "it is not TOML".to_owned()),
+        SetupStep::Json(e) => JsonDoc::parse(before)
+            .and_then(|mut doc| {
+                doc.set_absent(pointer_path(&e.pointer).segments(), &e.value)?;
+                Ok(doc.text().to_owned())
+            })
+            .map_err(|e| e.to_string()),
+        SetupStep::Yaml(e) => {
+            yaml_add(before, e.list.as_deref(), &e.key, &e.value.to_string()).ok_or_else(|| "it is not YAML".to_owned())
         }
-        SetupStep::Json(sec) => {
-            let v = sec.value();
-            let value = field(v, "value").cloned().unwrap_or(Value::Null);
-            JsonDoc::parse(before)
-                .and_then(|mut doc| {
-                    doc.set_absent(pointer_path(s(v, "pointer").unwrap_or_default()).segments(), &value)?;
-                    Ok(doc.text().to_owned())
-                })
-                .map_err(|e| e.to_string())
-        }
-        SetupStep::Yaml(sec) => {
-            let v = sec.value();
-            let Some(key) = s(v, "key") else {
-                return Some(Err("the yaml edit names no key".to_owned()));
-            };
-            let value = yaml_scalar(field(v, "value").unwrap_or(&Value::Null));
-            yaml_add(before, s(v, "list"), key, &value).ok_or_else(|| "it is not YAML".to_owned())
-        }
-        SetupStep::Ini(sec) => {
-            let v = sec.value();
-            let keys = field(v, "keys").and_then(Value::as_object).cloned().unwrap_or_default();
-            Ok(ini_add(before, s(v, "section").unwrap_or_default(), &keys))
-        }
+        SetupStep::Ini(e) => Ok(ini_add(before, e)),
         _ => return None,
     };
     Some(edited)
-}
-
-fn yaml_scalar(v: &Value) -> String {
-    v.to_string()
 }
 
 /// One action's edit of the overlay in a unit; the files it changed, or why it cannot be judged.
@@ -246,48 +216,30 @@ impl Doing<'_, '_> {
         let unit = self.unit.to_owned();
         let (runner, unit_files) = (self.runner, self.unit_files);
         match step {
-            SetupStep::Toml(sec) | SetupStep::Json(sec) | SetupStep::Yaml(sec) | SetupStep::Ini(sec) => {
-                let file = join(&unit, s(sec.value(), "file").ok_or("the edit names no file")?);
+            SetupStep::Toml(_) | SetupStep::Json(_) | SetupStep::Yaml(_) | SetupStep::Ini(_) => {
+                let file = join(&unit, step.file().unwrap_or_default());
                 if let Some(edit) = file_edit(step, self.overlay.get(&file).as_deref()) {
                     self.put(file.clone(), Some(edit.map_err(|e| format!("{file}: {e}"))?));
                 }
             }
-            SetupStep::Ignore(sec) => {
-                let v = sec.value();
-                let per = field(v, "per");
-                let role = per.and_then(|p| s(p, "role")).unwrap_or_default();
-                let templates: Vec<&str> = per
-                    .and_then(|p| p.get("file"))
-                    .and_then(Value::as_array)
-                    .map(|a| a.iter().filter_map(Value::as_str).collect())
-                    .unwrap_or_default();
+            SetupStep::Ignore(e) => {
                 let mut files = Vec::new();
-                for path in unit_files(role) {
+                for path in unit_files(&e.per.role) {
                     let dir = path.rsplit_once('/').map_or(String::new(), |(d, _)| format!("{d}/"));
                     let names: Vec<String> =
-                        templates.iter().map(|t| t.replace("{path}", &path).replace("{dir}", &dir)).collect();
+                        e.per.file.iter().map(|t| t.replace("{path}", &path).replace("{dir}", &dir)).collect();
                     if let Some(f) = names.iter().find(|n| self.overlay.exists(n)).or(names.last()) {
                         files.push(f.clone());
                     }
                 }
-                let header = s(v, "header").unwrap_or_default();
-                let patterns: Vec<&str> = v
-                    .get("patterns")
-                    .and_then(Value::as_array)
-                    .map(|a| a.iter().filter_map(Value::as_str).collect())
-                    .unwrap_or_default();
-                let unless_pats: Vec<&str> = v
-                    .get("unless")
-                    .and_then(Value::as_array)
-                    .map(|a| a.iter().filter_map(Value::as_str).collect())
-                    .unwrap_or_default();
+                let header = e.header.as_str();
                 for file in files {
                     let text = self.overlay.get(&file).unwrap_or_default();
-                    if unless_pats.iter().any(|u| fancy_match(u, &text)) {
+                    if e.unless.iter().any(|u| u.is_match(&text)) {
                         continue;
                     }
                     let have: BTreeSet<&str> = text.lines().map(str::trim).collect();
-                    let missing: Vec<&&str> = patterns.iter().filter(|p| !have.contains(**p)).collect();
+                    let missing: Vec<&String> = e.patterns.iter().filter(|p| !have.contains(p.as_str())).collect();
                     if missing.is_empty() {
                         continue;
                     }
@@ -368,10 +320,6 @@ fn rendered_why(template: Option<&str>, whys: &[String]) -> Option<String> {
 }
 
 /// Whether a pattern (as the `ignore` action's `unless` writes it) matches the text.
-fn fancy_match(pattern: &str, text: &str) -> bool {
-    fancy_regex::Regex::new(pattern).is_ok_and(|r| r.is_match(text).unwrap_or(false))
-}
-
 /// Adds `key: value` at the top level when absent, or to each item of the top-level `list` lacking it (05.92).
 fn yaml_add(text: Option<&str>, list: Option<&str>, key: &str, value: &str) -> Option<String> {
     let text = text.unwrap_or_default();
@@ -411,13 +359,15 @@ fn yaml_add(text: Option<&str>, list: Option<&str>, key: &str, value: &str) -> O
 }
 
 /// Adds the keys a section lacks (`""`: the keys before the first header), at its end (05 `ini`).
-fn ini_add(text: Option<&str>, section: &str, keys: &Map<String, Value>) -> String {
+fn ini_add(text: Option<&str>, edit: &IniEdit) -> String {
+    let section = edit.section.as_str();
     let text = text.unwrap_or_default();
     let ini = forge_core::ini::Ini::parse(text).ok();
-    let missing: Vec<String> = keys
+    let missing: Vec<String> = edit
+        .keys
         .iter()
         .filter(|(k, _)| ini.as_ref().and_then(|i| i.get(section, &k.to_lowercase())).is_none())
-        .map(|(k, v)| format!("{k} = {}", v.as_str().map_or_else(|| v.to_string(), str::to_owned)))
+        .map(|(k, v)| format!("{k} = {v}"))
         .collect();
     if missing.is_empty() {
         return text.to_owned();
@@ -644,12 +594,7 @@ fn error_text(e: &WriteError) -> String {
 /// `None` for an action that edits no single file, or an unknown action.
 pub fn action_file(setup: &Setup, action: &ActionId, unit: &str) -> Option<String> {
     let step = &setup.actions.iter().find(|a| a.id.as_ref() == Some(action))?.step;
-    match step {
-        SetupStep::Toml(sec) | SetupStep::Json(sec) | SetupStep::Yaml(sec) | SetupStep::Ini(sec) => {
-            s(sec.value(), "file").map(|f| join(unit, f))
-        }
-        _ => None,
-    }
+    step.file().map(|f| join(unit, f))
 }
 
 /// One setup action's edit, written.
@@ -681,66 +626,49 @@ fn shown(v: &Value) -> String {
 /// The keys of a file-editing step that `before` lacks, with the step's values.
 fn lacking(step: &SetupStep, before: Option<&str>) -> Vec<(String, String)> {
     match step {
-        SetupStep::Toml(sec) => {
-            let v = sec.value();
+        SetupStep::Toml(e) => {
             let doc = before.unwrap_or_default().parse::<DocumentMut>().ok();
             let mut table = doc.as_ref().map(DocumentMut::as_table);
-            for seg in s(v, "table").map(|t| t.split('.').collect::<Vec<_>>()).unwrap_or_default() {
+            for seg in e.table_path() {
                 table = table.and_then(|t| t.get(seg)).and_then(Item::as_table);
             }
-            field(v, "keys")
-                .and_then(Value::as_object)
-                .map(|keys| {
-                    keys.iter()
-                        .filter(|(k, _)| !table.is_some_and(|t| t.contains_key(k)))
-                        .map(|(k, x)| (k.clone(), shown(x)))
-                        .collect()
-                })
-                .unwrap_or_default()
+            e.keys
+                .iter()
+                .filter(|(k, _)| !table.is_some_and(|t| t.contains_key(k)))
+                .map(|(k, x)| (k.clone(), shown(x)))
+                .collect()
         }
-        SetupStep::Ini(sec) => {
-            let v = sec.value();
-            let section = s(v, "section").unwrap_or_default();
+        SetupStep::Ini(e) => {
             let ini = forge_core::ini::Ini::parse(before.unwrap_or_default()).ok();
-            field(v, "keys")
-                .and_then(Value::as_object)
-                .map(|keys| {
-                    keys.iter()
-                        .filter(|(k, _)| ini.as_ref().and_then(|i| i.get(section, &k.to_lowercase())).is_none())
-                        .map(|(k, x)| (k.clone(), shown(x)))
-                        .collect()
-                })
-                .unwrap_or_default()
+            e.keys
+                .iter()
+                .filter(|(k, _)| ini.as_ref().and_then(|i| i.get(&e.section, &k.to_lowercase())).is_none())
+                .map(|(k, x)| (k.clone(), x.clone()))
+                .collect()
         }
-        SetupStep::Json(sec) => {
-            let v = sec.value();
-            let pointer = s(v, "pointer").unwrap_or_default();
-            let has = JsonDoc::parse(before).ok().and_then(|d| d.get(pointer_path(pointer).segments())).is_some();
+        SetupStep::Json(e) => {
+            let has = JsonDoc::parse(before).ok().and_then(|d| d.get(pointer_path(&e.pointer).segments())).is_some();
             if has {
                 return Vec::new();
             }
-            let key = pointer.trim_start_matches('/').replace('/', ".");
-            vec![(key, shown(field(v, "value").unwrap_or(&Value::Null)))]
+            vec![(e.key(), shown(&e.value))]
         }
-        SetupStep::Yaml(sec) => {
-            let v = sec.value();
-            let Some(key) = s(v, "key") else {
-                return Vec::new();
-            };
+        SetupStep::Yaml(e) => {
+            let key = e.key.as_str();
             let text = before.unwrap_or_default();
             let doc = if text.trim().is_empty() {
                 Value::Null
             } else {
                 forge_core::yaml::parse_strict(text).unwrap_or(Value::Null)
             };
-            let lacks = match s(v, "list") {
+            let lacks = match &e.list {
                 None => doc.get(key).is_none(),
                 Some(list) => doc
                     .get(list)
                     .and_then(Value::as_array)
                     .is_some_and(|items| items.iter().any(|i| i.get(key).is_none())),
             };
-            if lacks { vec![(key.to_owned(), shown(field(v, "value").unwrap_or(&Value::Null)))] } else { Vec::new() }
+            if lacks { vec![(key.to_owned(), shown(&e.value))] } else { Vec::new() }
         }
         _ => Vec::new(),
     }
