@@ -360,7 +360,13 @@ pub(crate) fn compile(files: Vec<EcoFile>, ctx: &mut Ctx<'_>) -> EcosystemIndex 
                 f.origin,
                 file.clone(),
                 p,
-                ToolRun { rank: r.rank, ecosystem: eco, manager: r.manager.clone(), run: r.run.clone() },
+                ToolRun {
+                    rank: r.rank,
+                    ecosystem: eco,
+                    manager: r.manager.clone(),
+                    run: r.run.clone(),
+                    runtime: r.runtime.clone(),
+                },
             ));
         }
         if let Some(ws) = &f.wire.workspaces {

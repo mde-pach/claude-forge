@@ -102,6 +102,8 @@ pub(crate) struct ToolRun {
     pub(crate) manager: Option<String>,
     #[schemars(length(min = 1))]
     pub(crate) run: Vec<String>,
+    /// The runtime a tool's `project` source names for this entry to launch it (06.21); absent: tools naming none.
+    pub(crate) runtime: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize, JsonSchema)]

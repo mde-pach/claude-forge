@@ -156,6 +156,8 @@ pub struct ToolRun {
     pub manager: Option<String>,
     /// The command words (`{tool}`: the tool).
     pub run: Vec<String>,
+    /// The runtime a tool's `project` source names for this entry to launch it; `None`: tools naming none (06.21).
+    pub runtime: Option<String>,
 }
 
 /// A library entry (spec 03.37).

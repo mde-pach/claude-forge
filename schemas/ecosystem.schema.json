@@ -963,6 +963,13 @@
             "type": "string"
           },
           "minItems": 1
+        },
+        "runtime": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The runtime a tool's `project` source names for this entry to launch it (06.21); absent: tools naming none."
         }
       },
       "required": [

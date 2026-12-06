@@ -77,7 +77,7 @@ pub struct FactsUnit {
     bins: Vec<PathBuf>,
     /// Tool → the words that launch the tool's declared package (an entry names no runtime, so a tool whose source
     /// names one has none: 06.21).
-    launches: BTreeMap<String, Vec<String>>,
+    launches: BTreeMap<(String, Option<String>), Vec<String>>,
     /// Each run-time condition a tool's substitute names, by its form, and whether it holds here.
     holds: BTreeMap<String, bool>,
     /// Each ecosystem's `installed` description: the manifest file and its name and version keys (06.15).
@@ -98,7 +98,7 @@ impl UnitView for FactsUnit {
     }
 
     fn launch(&self, tool: &Tool, runtime: Option<&str>) -> Option<Vec<String>> {
-        runtime.is_none().then(|| self.launches.get(tool.id.as_str()).cloned()).flatten()
+        self.launches.get(&(tool.id.to_string(), runtime.map(str::to_owned))).cloned()
     }
 
     fn holds(&self, when: &Condition<Run>) -> bool {
@@ -216,8 +216,9 @@ fn parent_unit(facts: &ProjectFacts<'_>, id: UnitId) -> Option<UnitId> {
     Some(units.root().id())
 }
 
-/// The ecosystem `tool_runs` launches of each tool whose package the unit declares (06.18, 06.21).
-fn launches(facts: &ProjectFacts<'_>, unit: UnitId) -> BTreeMap<String, Vec<String>> {
+/// The ecosystem `tool_runs` launches of each tool whose package the unit declares, by tool and the runtime its
+/// entry names (06.18, 06.21).
+fn launches(facts: &ProjectFacts<'_>, unit: UnitId) -> BTreeMap<(String, Option<String>), Vec<String>> {
     let eco = facts.catalog().ecosystems();
     let mut out = BTreeMap::new();
     for tool in facts.catalog().tools() {
@@ -241,7 +242,7 @@ fn launches(facts: &ProjectFacts<'_>, unit: UnitId) -> BTreeMap<String, Vec<Stri
                 }
                 let words =
                     run.run.iter().map(|w| forge_core::template::fill(w, &[("tool", tool.id.as_str())])).collect();
-                out.entry(tool.id.as_str().to_owned()).or_insert(words);
+                out.entry((tool.id.to_string(), run.runtime.clone())).or_insert(words);
             }
         }
     }

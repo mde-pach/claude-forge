@@ -7,3 +7,5 @@ locks:
 tool_runs:
   # a tool the project declares and no environment holds: run by Bun
   - {rank: 10, ecosystem: npm, run: [bun, run, --bun, "{tool}"]}
+  # one whose source names the Node runtime (Playwright): run by Bun on Node (06.21)
+  - {rank: 20, ecosystem: npm, runtime: node, run: [bun, run, "{tool}"]}
