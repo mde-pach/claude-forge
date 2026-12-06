@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Forge code map</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #fbfbfa; --fg: #1d1d1b; --muted: #6b6b66; --line: #e2e1dc; --panel: #ffffff;
+  --accent: #2f6db5; --up: #b4441f; --down: #2c7a4b; --bar: #c9d8ec; --cell: 47, 109, 181;
+  --k-rust: #2f6db5; --k-rust-tests: #8fb3e0; --k-packs: #d08a2e; --k-spec: #7a4fa8; --k-docs: #4f9a7b;
+  --k-schemas: #b0a36a; --k-config: #8b8b85; --k-other: #c9c6bd;
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #161615; --fg: #e8e7e3; --muted: #9b9a94; --line: #33332f; --panel: #1e1e1c;
+    --accent: #6fa3e0; --up: #e88a63; --down: #6cc391; --bar: #2c4565; --cell: 111, 163, 224;
+    --k-rust: #4f8ad0; --k-rust-tests: #2d4f7a; --k-packs: #c98a36; --k-spec: #9a76c4; --k-docs: #4f9a7b;
+    --k-schemas: #8f8450; --k-config: #6c6c66; --k-other: #4a4944;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); }
+main { max-width: 1180px; margin: 0 auto; padding: 16px 18px 60px; }
+h1 { font-size: 1.6rem; margin: 0.4em 0 0.1em; }
+h2 { font-size: 1.2rem; margin: 2.2em 0 0.4em; padding-top: 0.6em; border-top: 1px solid var(--line); }
+h3 { font-size: 1rem; margin: 1.4em 0 0.3em; }
+p, li { max-width: 78ch; }
+.muted { color: var(--muted); }
+.controls { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; margin: 10px 0; }
+.controls label { display: flex; gap: 6px; align-items: center; }
+select, button { font: inherit; padding: 3px 6px; background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 4px; }
+.sticky { position: sticky; top: 0; background: var(--bg); z-index: 5; border-bottom: 1px solid var(--line); padding: 6px 0; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; margin: 12px 0; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px; }
+.card .v { font-size: 1.35rem; font-variant-numeric: tabular-nums; }
+.card .l { color: var(--muted); font-size: 0.85rem; }
+table { border-collapse: collapse; width: 100%; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; color: var(--muted); white-space: nowrap; }
+td.num, th.num { text-align: right; }
+td.barcell { position: relative; min-width: 110px; }
+td.barcell .bar { position: absolute; left: 0; top: 3px; bottom: 3px; background: var(--bar); border-radius: 2px; }
+td.barcell .bv { position: relative; }
+.up { color: var(--up); } .down { color: var(--down); } .d0 { color: var(--muted); }
+code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85em; }
+.scroll { overflow-x: auto; }
+svg text { fill: var(--fg); font-family: system-ui, sans-serif; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 0.85rem; margin: 6px 0; }
+.legend span::before { content: ""; display: inline-block; width: 11px; height: 11px; margin-right: 5px; vertical-align: -1px; background: var(--sw); border-radius: 2px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+details summary { cursor: pointer; color: var(--accent); }
+.note { border-left: 3px solid var(--line); padding-left: 12px; color: var(--muted); }
+@media (max-width: 760px) {
+  .two { grid-template-columns: 1fr; }
+  table.stack thead { display: none; }
+  table.stack tr { display: block; border-bottom: 1px solid var(--line); padding: 4px 0; }
+  table.stack td { display: flex; justify-content: space-between; gap: 12px; border: 0; padding: 2px 4px; text-align: right; }
+  table.stack td::before { content: attr(data-label); color: var(--muted); text-align: left; }
+  td.barcell .bar { display: none; }
+}
+</style>
+</head>
+<body>
+<main>
+<h1>Forge code map</h1>
+<p class="muted">How the repository's lines are distributed, and how its Rust functions call each other, measured by
+<span class="mono">scripts/codemap/codemap.py</span> (__TOOL__). Every snapshot is embedded in this page; pick one, and
+optionally an earlier one to compare with. Changes are shown as the selected snapshot minus the compared one.</p>
+
+<div class="sticky">
+  <div class="controls">
+    <label>Snapshot <select id="selA"></select></label>
+    <label>Compare with <select id="selB"></select></label>
+  </div>
+  <div id="revinfo" class="muted" style="font-size:0.85rem"></div>
+</div>
+
+<section id="overview"></section>
+
+<h2>Where the lines are</h2>
+<p class="muted">Each rectangle is a file, sized by the chosen measure and grouped by area, then by crate, pack,
+chapter or folder. Click an area to zoom into it.</p>
+<div class="controls">
+  <label>Size by <select id="tmMetric"><option value="lines">lines</option><option value="code">code lines</option><option value="bytes">bytes</option></select></label>
+  <label>Show <select id="tmZoom"></select></label>
+</div>
+<div class="legend" id="tmLegend"></div>
+<div id="treemap"></div>
+
+<h2>Size by area</h2>
+<div id="areaTable" class="scroll"></div>
+<h3>Inside one area</h3>
+<div class="controls"><label>Area <select id="groupArea"></select></label></div>
+<div id="groupTable" class="scroll"></div>
+
+<h2>Rust crates</h2>
+<p class="muted">Lines of <span class="mono">.rs</span> files per crate part, and the items found in them. "Product
+functions" excludes <span class="mono">#[test]</span> functions and test support (files under <span class="mono">tests/</span>,
+<span class="mono">#[cfg(test)]</span> modules and the <span class="mono">-tests</span> crate).</p>
+<div id="crateTable" class="scroll"></div>
+<h3>Lint allowances</h3>
+<div id="allowTable" class="scroll"></div>
+
+<h2>Packs</h2>
+<p class="muted">Lines per top-level pack, split by the kind of file (the innermost kind folder of its path).</p>
+<div id="packKinds" class="scroll"></div>
+<div id="packTable" class="scroll"></div>
+
+<h2>Function length</h2>
+<p class="muted">Length is the number of lines from the <span class="mono">fn</span> keyword to the closing brace, comments
+and blank lines included.</p>
+<div class="controls">
+  <label>Functions <select id="histScope"><option value="product">product</option><option value="test">tests</option><option value="test-support">test support</option><option value="all">all</option></select></label>
+  <label>Crate <select id="histCrate"></select></label>
+</div>
+<div id="histSummary" class="muted"></div>
+<div id="hist"></div>
+<h3>The 30 longest functions</h3>
+<div class="controls"><label>Among <select id="longScope"><option value="product">product functions</option><option value="all">all functions</option></select></label></div>
+<div id="longest" class="scroll"></div>
+<h3>Most match arms</h3>
+<div id="armsTable" class="scroll"></div>
+
+<h2>Calls between crates</h2>
+<p class="muted">Row: the crate of the calling function. Column: the crate where the called function is defined.
+The diagonal (calls inside one crate) is grey and has its own scale.</p>
+<div class="controls">
+  <label>Callers <select id="matSide"><option value="product">product code</option><option value="tests">tests and test support</option></select></label>
+  <label>Count <select id="matAmb"><option value="resolved">resolved calls</option><option value="both">resolved, plus ambiguous calls whose candidates are all in one crate</option></select></label>
+  <label>Show <select id="matMode"><option value="count">counts</option><option value="change">change</option></select></label>
+</div>
+<div id="matrix" class="scroll"></div>
+<h3>Largest flows between two crates</h3>
+<div id="flowTable" class="scroll"></div>
+
+<h2>Crate dependencies</h2>
+<p class="muted">Workspace crates from their <span class="mono">Cargo.toml</span>, layered so every arrow points down to a
+crate it depends on (normal dependencies). Arrows implied by a longer path are hidden unless you ask for them.</p>
+<div class="controls"><label>Arrows <select id="depEdges"><option value="reduced">without implied ones</option><option value="all">every direct dependency</option></select></label></div>
+<div id="depGraph" class="scroll"></div>
+<div id="depTable" class="scroll"></div>
+
+<h2>Most called and most calling</h2>
+<div class="controls"><label>Callers of <select id="fanInSort"><option value="sites">most call sites</option><option value="callers">most distinct callers</option></select></label>
+<label>Calling functions <select id="fanOutScope"><option value="product">product only</option><option value="all">all</option></select></label></div>
+<div id="fanSummary"></div>
+<h3>Fan-in: called the most</h3>
+<div id="fanIn" class="scroll"></div>
+<h3>Fan-out: calling the most</h3>
+<div id="fanOut" class="scroll"></div>
+
+<h2>Uncalled candidates</h2>
+<p class="muted">Product functions that no call site names and whose name is not otherwise mentioned (as a value, an
+import, a field of the same name, or in an attribute string). Trait methods, trait impls and <span class="mono">main</span>
+are left out. These are leads to check by hand, not dead code.</p>
+<div id="uncalled" class="scroll"></div>
+
+<section id="changes"></section>
+
+<h2>How this is measured</h2>
+<div class="note">
+<p><b>Files.</b> A revision is read with <span class="mono">git archive</span>; the working tree is what
+<span class="mono">git add -A</span> would commit, minus <span class="mono">.claude/</span>. Docs build products
+(<span class="mono">node_modules</span>, <span class="mono">dist</span>, <span class="mono">.data</span>) are skipped.</p>
+<p><b>Lines.</b> Lines are counted like <span class="mono">wc -l</span> (plus a last line without a newline). Rust lines are
+split into code, comment (doc comments included) and blank by a lexer that knows strings, raw strings, chars, lifetimes
+and nested block comments; a line inside a multi-line string is code. YAML, TOML, shell and Python lines starting with
+<span class="mono">#</span>, and JS/TS/CSS lines starting with <span class="mono">//</span> or inside <span class="mono">/* */</span>,
+are comments; trailing comments are not. Markdown and other prose count every non-blank line as content (code).</p>
+<p><b>Functions.</b> Found by matching braces on comment- and string-free code: a <span class="mono">{</span> opens a function
+when the text before it reads as a <span class="mono">fn</span> item. Bodiless trait declarations are not functions here. Functions
+written inside <span class="mono">macro_rules!</span> with a <span class="mono">$name</span> are not seen.</p>
+<p><b>The call graph is lexical, not semantic.</b> A call site is <span class="mono">name(</span>, <span class="mono">Path::name(</span>
+or <span class="mono">.name(</span> in a function body; macros (<span class="mono">name!(</span>) are skipped but their arguments are
+read; capitalised names are constructors and are not counted. A call is resolved to definitions by name alone, narrowed by
+what the caller can see (its own crate and the crates it depends on; test files only from tests), by
+<span class="mono">Type::</span> or <span class="mono">Self::</span>, by the module path and by <span class="mono">use</span>
+declarations. One candidate left is "resolved", several are "ambiguous", none is "unresolved" (std, external crates,
+closures, function pointers). Error modes: a method call <span class="mono">.name(</span> cannot see its receiver's type, so it
+resolves to any workspace method of that name and is marked ambiguous when that name is also a common standard-library
+method (<span class="mono">len</span>, <span class="mono">push</span>, <span class="mono">get</span>...); calls through traits,
+generics, closures, function values and macros that build calls are missed or misattributed; a local function shadowing an
+imported one, re-exports and glob imports can misresolve. Counts are good for comparing shapes and trends, not exact.</p>
+</div>
+<p class="muted" id="footer"></p>
+</main>
+<script>
+"use strict";
+const SNAPS = /*__SNAPSHOTS__*/[];
+const KINDS = { "rust": "Rust product", "rust-tests": "Rust tests", "packs": "Packs", "spec": "Spec",
+  "docs": "Docs and design", "schemas": "Schemas", "config": "CI and config", "other": "Other" };
+const PACK_KINDS = ["rules", "policies", "tools", "roles", "capabilities", "setups", "commands", "data", "extensions", "ecosystem", "pack.yaml", "other"];
+const st = { a: SNAPS.length - 1, b: SNAPS.length > 1 ? 0 : -1, metric: "lines", zoom: "", groupArea: "crates",
+  histScope: "product", histCrate: "", longScope: "product", matSide: "product", matAmb: "resolved", matMode: "count",
+  depEdges: "reduced", fanInSort: "sites", fanOutScope: "product" };
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
+const fmt = (n) => (n == null || n === "" ? "" : Math.round(n).toLocaleString("en-US"));
+const fmt1 = (n) => (n == null ? "" : (+n).toLocaleString("en-US", { maximumFractionDigits: 1 }));
+const pct = (a, b) => (b ? (100 * a / b).toFixed(1) + "%" : "");
+function dl(n, digits) {
+  if (n == null) return "";
+  if (Math.abs(n) < 1e-9) return '<span class="d0">0</span>';
+  const v = digits ? Math.abs(n).toFixed(digits) : fmt(Math.abs(n));
+  return `<span class="${n > 0 ? "up" : "down"}">${n > 0 ? "+" : "−"}${v}</span>`;
+}
+const A = () => SNAPS[st.a];
+const B = () => (st.b >= 0 && st.b !== st.a ? SNAPS[st.b] : null);
+const kindVar = (k) => `var(--k-${KINDS[k] ? k : "other"})`;
+function files(s) {
+  if (!s._files) { const c = s.files.columns; s._files = s.files.rows.map((r) => Object.fromEntries(c.map((k, i) => [k, r[i]]))); }
+  return s._files;
+}
+function snapLabel(s) { return `${s.rev.label} (${s.rev.date.slice(0, 10)})`; }
+
+function table(cols, rows, opts = {}) {
+  const max = {};
+  for (const c of cols) if (c.bar) max[c.k] = Math.max(1, ...rows.map((r) => Math.abs(+r[c.k] || 0)));
+  let h = `<table class="stack"><thead><tr>${cols.map((c) => `<th class="${c.num ? "num" : ""}">${esc(c.label)}</th>`).join("")}</tr></thead><tbody>`;
+  for (const r of rows) {
+    h += "<tr>" + cols.map((c) => {
+      const v = r[c.k];
+      let t = c.html ? c.html(r) : c.num ? fmt(v) : esc(v);
+      if (c.bar) t = `<span class="bar" style="width:${(100 * Math.abs(+v || 0) / max[c.k]).toFixed(1)}%"></span><span class="bv">${t}</span>`;
+      return `<td data-label="${esc(c.label)}" class="${c.num ? "num" : ""}${c.bar ? " barcell" : ""}">${t}</td>`;
+    }).join("") + "</tr>";
+  }
+  if (opts.total) h += "<tr>" + cols.map((c, i) => `<td data-label="${esc(c.label)}" class="${c.num ? "num" : ""}"><b>${i === 0 ? "Total" : c.k in opts.total ? (c.totalHtml ? c.totalHtml(opts.total) : c.k === "d" ? dl(opts.total.d) : fmt(opts.total[c.k])) : ""}</b></td>`).join("") + "</tr>";
+  return h + "</tbody></table>";
+}
+
+// ------------------------------------------------------------------------------------------ controls
+function fillSelect(el, items, value) {
+  el.innerHTML = items.map(([v, l]) => `<option value="${esc(v)}"${String(v) === String(value) ? " selected" : ""}>${esc(l)}</option>`).join("");
+}
+function setupControls() {
+  fillSelect($("#selA"), SNAPS.map((s, i) => [i, snapLabel(s)]), st.a);
+  fillSelect($("#selB"), [[-1, "nothing"], ...SNAPS.map((s, i) => [i, snapLabel(s)])], st.b);
+  const bind = (id, key, num) => $(id).addEventListener("change", (e) => { st[key] = num ? +e.target.value : e.target.value; render(); });
+  bind("#selA", "a", true); bind("#selB", "b", true);
+  for (const [id, key] of [["#tmMetric", "metric"], ["#tmZoom", "zoom"], ["#groupArea", "groupArea"], ["#histScope", "histScope"],
+    ["#histCrate", "histCrate"], ["#longScope", "longScope"], ["#matSide", "matSide"], ["#matAmb", "matAmb"], ["#matMode", "matMode"],
+    ["#depEdges", "depEdges"], ["#fanInSort", "fanInSort"], ["#fanOutScope", "fanOutScope"]]) bind(id, key, false);
+  let t; window.addEventListener("resize", () => { clearTimeout(t); t = setTimeout(renderTreemap, 150); });
+}
+
+// ------------------------------------------------------------------------------------------ overview
+function overview() {
+  const s = A(), b = B();
+  const k = (x, kind) => x.kinds[kind]?.lines || 0;
+  const r = (x) => x.rust;
+  const resolvedShare = (x) => (r(x).calls.sites ? 100 * r(x).calls.resolved_sites / r(x).calls.sites : 0);
+  const cards = [
+    ["Lines in the repository", (x) => x.totals.lines],
+    ["Files", (x) => x.totals.files],
+    ["Rust product lines", (x) => k(x, "rust")],
+    ["Rust test lines", (x) => k(x, "rust-tests")],
+    ["Pack lines", (x) => k(x, "packs")],
+    ["Spec lines", (x) => k(x, "spec")],
+    ["Product functions", (x) => r(x).lengths.product.count],
+    ["Test functions", (x) => r(x).lengths.test.count],
+    ["Median product function length", (x) => r(x).lengths.product.median, 1],
+    ["95th percentile length", (x) => r(x).lengths.product.p95, 1],
+    ["Call sites", (x) => r(x).calls.sites],
+    ["Call sites resolved", (x) => resolvedShare(x), 1, "%"],
+  ];
+  let h = '<div class="cards">';
+  for (const [label, f, digits, unit] of cards) {
+    const v = f(s);
+    h += `<div class="card"><div class="v">${digits ? fmt1(v) : fmt(v)}${unit || ""}</div><div class="l">${esc(label)}</div>${b ? `<div>${dl(v - f(b), digits)}${unit || ""} <span class="muted">since ${esc(b.rev.short)}</span></div>` : ""}</div>`;
+  }
+  $("#overview").innerHTML = h + "</div>";
+  const rv = s.rev;
+  $("#revinfo").innerHTML = `${rv.worktree ? `Working tree on <span class="mono">${esc(rv.short)}</span>, ${fmt(rv.changed_files)} uncommitted ${rv.changed_files === 1 ? "change" : "changes"}` : `<span class="mono">${esc(rv.short)}</span>`} · ${esc(rv.date)} · ${esc(rv.subject)}` +
+    (b ? `<br>Compared with <span class="mono">${esc(b.rev.short)}</span> · ${esc(b.rev.date)} · ${esc(b.rev.subject)}` : "");
+  $("#footer").textContent = `Snapshot schema ${s.schema}, ${s.tool.name} ${s.tool.version} (source ${s.tool.source_sha256}).`;
+}
+
+// ------------------------------------------------------------------------------------------ treemap
+function worst(row, side) {
+  let sum = 0, mx = 0, mn = Infinity;
+  for (const r of row) { sum += r.a; mx = Math.max(mx, r.a); mn = Math.min(mn, r.a); }
+  return Math.max(side * side * mx / (sum * sum), (sum * sum) / (side * side * mn));
+}
+function squarify(nodes, x, y, w, h, out) {
+  const total = nodes.reduce((t, n) => t + n.v, 0);
+  if (!(total > 0) || w <= 0 || h <= 0) return out;
+  const scale = (w * h) / total;
+  let rest = nodes.filter((n) => n.v > 0).map((n) => ({ n, a: n.v * scale }));
+  while (rest.length) {
+    const side = Math.min(w, h);
+    let row = [rest[0]], i = 1, wr = worst(row, side);
+    while (i < rest.length) { const r2 = row.concat([rest[i]]); const w2 = worst(r2, side); if (w2 <= wr) { row = r2; wr = w2; i++; } else break; }
+    const ra = row.reduce((t, r) => t + r.a, 0);
+    if (w >= h) {
+      const cw = ra / h; let cy = y;
+      for (const r of row) { const rh = r.a / cw; out.push({ n: r.n, x, y: cy, w: cw, h: rh }); cy += rh; }
+      x += cw; w -= cw;
+    } else {
+      const rh = ra / w; let cx = x;
+      for (const r of row) { const rw = r.a / rh; out.push({ n: r.n, x: cx, y, w: rw, h: rh }); cx += rw; }
+      y += rh; h -= rh;
+    }
+    rest = rest.slice(row.length);
+  }
+  return out;
+}
+const byV = (p, q) => q.v - p.v || (p.name < q.name ? -1 : 1);
+function clip(text, w, px = 6.6) { const n = Math.floor((w - 6) / px); return n < 3 ? "" : text.length > n ? text.slice(0, n - 1) + "…" : text; }
+function renderTreemap() {
+  const s = A(), el = $("#treemap"), metric = st.metric;
+  const W = Math.max(320, Math.floor(el.clientWidth || 1000)), H = Math.round(Math.max(380, Math.min(760, W * 0.62)));
+  const areas = {};
+  for (const f of files(s)) {
+    const v = f[metric]; if (!(v > 0)) continue; if (st.zoom && f.area !== st.zoom) continue;
+    const a = (areas[f.area] ??= { name: f.area, v: 0, groups: {} }); a.v += v;
+    const g = (a.groups[f.group] ??= { name: f.group, v: 0, files: [] }); g.v += v;
+    g.files.push({ name: f.path, v, f });
+  }
+  const parts = [];
+  const unit = metric === "bytes" ? "bytes" : metric === "code" ? "code lines" : "lines";
+  for (const ra of squarify(Object.values(areas).sort(byV), 0, 0, W, H, [])) {
+    const a = ra.n, alab = ra.w > 50 && ra.h > 34 ? 16 : 0;
+    const groups = squarify(Object.values(a.groups).sort(byV), ra.x + 2, ra.y + 2 + alab, ra.w - 4, ra.h - 4 - alab, []);
+    for (const rg of groups) {
+      const g = rg.n, glab = rg.w > 46 && rg.h > 30 ? 13 : 0;
+      for (const rf of squarify(g.files.sort(byV), rg.x + 1, rg.y + 1 + glab, rg.w - 2, rg.h - 2 - glab, [])) {
+        const f = rf.n.f;
+        parts.push(`<rect x="${rf.x.toFixed(1)}" y="${rf.y.toFixed(1)}" width="${Math.max(0, rf.w - 0.6).toFixed(1)}" height="${Math.max(0, rf.h - 0.6).toFixed(1)}" style="fill:${kindVar(f.kind)}"><title>${esc(f.path)}\n${esc(KINDS[f.kind] || f.kind)}\n${fmt(f[metric])} ${unit} · ${fmt(f.lines)} lines: ${fmt(f.code)} code, ${fmt(f.comment)} comment, ${fmt(f.blank)} blank${f.fns ? ` · ${f.fns} functions` : ""}</title></rect>`);
+      }
+      parts.push(`<rect x="${rg.x.toFixed(1)}" y="${rg.y.toFixed(1)}" width="${rg.w.toFixed(1)}" height="${rg.h.toFixed(1)}" fill="none" style="stroke:var(--bg)" stroke-width="1.5" pointer-events="none"/>`);
+      if (glab) parts.push(`<text x="${(rg.x + 3).toFixed(1)}" y="${(rg.y + 11).toFixed(1)}" font-size="10.5" pointer-events="none">${esc(clip(g.name, rg.w, 6))}</text>`);
+    }
+    parts.push(`<rect class="area" data-area="${esc(a.name)}" x="${ra.x.toFixed(1)}" y="${ra.y.toFixed(1)}" width="${ra.w.toFixed(1)}" height="${ra.h.toFixed(1)}" fill="transparent" style="stroke:var(--fg);cursor:${st.zoom ? "default" : "zoom-in"}" stroke-width="1" pointer-events="${st.zoom ? "none" : "stroke"}"/>`);
+    if (alab) parts.push(`<text x="${(ra.x + 4).toFixed(1)}" y="${(ra.y + 13).toFixed(1)}" font-size="12.5" font-weight="600" data-area="${esc(a.name)}" style="cursor:pointer">${esc(clip(`${a.name} · ${fmt(a.v)}`, ra.w, 7.2))}</text>`);
+  }
+  el.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Treemap of ${unit} by area and file">${parts.join("")}</svg>`;
+  el.querySelectorAll("[data-area]").forEach((n) => n.addEventListener("click", () => { if (!st.zoom) { st.zoom = n.getAttribute("data-area"); render(); } }));
+}
+function treemapControls() {
+  const s = A();
+  const areas = Object.entries(s.areas).sort((p, q) => q[1].lines - p[1].lines).map(([a]) => a);
+  if (st.zoom && !s.areas[st.zoom]) st.zoom = "";
+  fillSelect($("#tmZoom"), [["", "the whole repository"], ...areas.map((a) => [a, `area: ${a}`])], st.zoom);
+  $("#tmMetric").value = st.metric;
+  const present = new Set(files(s).map((f) => f.kind));
+  $("#tmLegend").innerHTML = Object.entries(KINDS).filter(([k]) => present.has(k)).map(([k, l]) => `<span style="--sw:${kindVar(k)}">${esc(l)}</span>`).join("");
+}
+
+// ------------------------------------------------------------------------------------------ size tables
+function areaRows(s) {
+  return Object.entries(s.areas).map(([name, a]) => ({ name, files: a.files, lines: a.lines, code: a.code, comment: a.comment, blank: a.blank, bytes: a.bytes }));
+}
+function withDelta(rows, prev, key = "name") {
+  const m = new Map((prev || []).map((r) => [r[key], r]));
+  for (const r of rows) { const p = m.get(r[key]); r.d = prev ? r.lines - (p ? p.lines : 0) : null; r.isNew = prev && !p; }
+  if (prev) for (const [k, p] of m) if (!rows.some((r) => r[key] === k)) rows.push({ [key]: k, files: 0, lines: 0, code: 0, comment: 0, blank: 0, bytes: 0, d: -p.lines, gone: true });
+  return rows;
+}
+function sizeCols(first, b) {
+  const cols = [{ k: "name", label: first, html: (r) => esc(r.name) + (r.isNew ? ' <span class="muted">(new)</span>' : r.gone ? ' <span class="muted">(gone)</span>' : "") },
+    { k: "files", label: "Files", num: true }, { k: "lines", label: "Lines", num: true, bar: true },
+    { k: "code", label: "Code", num: true }, { k: "comment", label: "Comment", num: true }, { k: "blank", label: "Blank", num: true },
+    { k: "bytes", label: "Bytes", num: true }];
+  if (b) cols.push({ k: "d", label: "Change in lines", num: true, html: (r) => dl(r.d), totalHtml: (t) => dl(t.d) });
+  return cols;
+}
+function sumRows(rows) {
+  const t = {}; for (const r of rows) for (const k of ["files", "lines", "code", "comment", "blank", "bytes", "d"]) if (r[k] != null) t[k] = (t[k] || 0) + r[k];
+  return t;
+}
+function renderSizes() {
+  const s = A(), b = B();
+  const rows = withDelta(areaRows(s), b && areaRows(b)).sort((p, q) => q.lines - p.lines);
+  $("#areaTable").innerHTML = table(sizeCols("Area", b), rows, { total: sumRows(rows) });
+  const areas = Object.keys(s.areas).sort();
+  if (!s.areas[st.groupArea]) st.groupArea = areas[0];
+  fillSelect($("#groupArea"), areas.map((a) => [a, a]), st.groupArea);
+  const gr = (x) => Object.entries(x.areas[st.groupArea]?.groups || {}).map(([name, g]) => ({ name, files: g.files, lines: g.lines, code: g.code, comment: g.comment, blank: g.blank, bytes: g.bytes }));
+  const grows = withDelta(gr(s), b && gr(b)).sort((p, q) => q.lines - p.lines || (p.name < q.name ? -1 : 1));
+  $("#groupTable").innerHTML = table(sizeCols("Group", b), grows, { total: sumRows(grows) });
+}
+
+function crateLines(s, crate, part) {
+  const g = s.areas.crates?.groups[crate]; if (!g) return 0;
+  return g.parts[part]?.lines || 0;
+}
+function renderCrates() {
+  const s = A(), b = B(), pc = s.rust.per_crate;
+  const rsLines = (x, c) => files(x).filter((f) => f.area === "crates" && f.group === c && f.path.endsWith(".rs")).reduce((t, f) => t + f.lines, 0);
+  const rows = Object.keys(pc).sort().map((c) => {
+    const p = pc[c];
+    const r = { name: c, src: crateLines(s, c, "src"), tests: crateLines(s, c, "tests"), build: crateLines(s, c, "build") + crateLines(s, c, "examples") + crateLines(s, c, "benches"),
+      rs: rsLines(s, c), ...p };
+    if (b) { r.d = r.rs - rsLines(b, c); r.dfn = p.product_fns - (b.rust.per_crate[c]?.product_fns || 0); }
+    return r;
+  });
+  const cols = [{ k: "name", label: "Crate" }, { k: "src", label: "src lines", num: true, bar: true }, { k: "tests", label: "tests lines", num: true },
+    { k: "build", label: "build, examples", num: true }, { k: "product_fns", label: "Product functions", num: true }, { k: "pub_fns", label: "pub", num: true },
+    { k: "private_fns", label: "private", num: true }, { k: "test_fns", label: "Tests", num: true }, { k: "test_support_fns", label: "Test support", num: true },
+    { k: "median_span", label: "Median length", num: true, html: (r) => fmt1(r.median_span) }, { k: "p95_span", label: "p95 length", num: true, html: (r) => fmt1(r.p95_span) },
+    { k: "structs", label: "Structs", num: true }, { k: "enums", label: "Enums", num: true }, { k: "traits", label: "Traits", num: true },
+    { k: "impls", label: "Impls", num: true }, { k: "match_arms", label: "Match arms", num: true }, { k: "unsafe", label: "unsafe", num: true },
+    { k: "allow_total", label: "allow/expect", num: true }];
+  if (b) cols.push({ k: "d", label: "Change in .rs lines", num: true, html: (r) => dl(r.d) }, { k: "dfn", label: "Change in product functions", num: true, html: (r) => dl(r.dfn) });
+  const total = {}; for (const r of rows) for (const c of cols) if (c.num && typeof r[c.k] === "number" && !/span/.test(c.k)) total[c.k] = (total[c.k] || 0) + r[c.k];
+  $("#crateTable").innerHTML = table(cols, rows, { total });
+  const allow = {};
+  for (const [c, p] of Object.entries(pc)) for (const [lint, n] of Object.entries(p.allow)) { (allow[lint] ??= { name: lint, n: 0, crates: [] }).n += n; allow[lint].crates.push(`${c} ${n}`); }
+  const arows = Object.values(allow).sort((p, q) => q.n - p.n || (p.name < q.name ? -1 : 1));
+  $("#allowTable").innerHTML = arows.length ? table([{ k: "name", label: "Attribute", html: (r) => `<span class="mono">${esc(r.name)}</span>` }, { k: "n", label: "Count", num: true, bar: true },
+    { k: "crates", label: "Crates", html: (r) => esc(r.crates.join(", ")) }], arows) : '<p class="muted">None.</p>';
+}
+
+function packRows(s) {
+  const g = s.areas.packs?.groups || {};
+  return Object.entries(g).map(([name, x]) => { const r = { name, files: x.files, lines: x.lines }; for (const k of PACK_KINDS) r[k] = x.parts[k]?.lines || 0; return r; });
+}
+function renderPacks() {
+  const s = A(), b = B();
+  const parts = s.areas.packs?.parts || {};
+  const prevParts = b?.areas.packs?.parts || {};
+  const krows = Object.entries(parts).map(([name, p]) => ({ name, files: p.files, lines: p.lines, code: p.code, comment: p.comment, blank: p.blank, bytes: p.bytes, d: b ? p.lines - (prevParts[name]?.lines || 0) : null }))
+    .sort((p, q) => q.lines - p.lines);
+  $("#packKinds").innerHTML = table(sizeCols("Kind of file", b), krows, { total: sumRows(krows) });
+  const rows = withDelta(packRows(s), b && packRows(b)).sort((p, q) => q.lines - p.lines);
+  const used = PACK_KINDS.filter((k) => rows.some((r) => r[k]));
+  const cols = [{ k: "name", label: "Pack" }, { k: "files", label: "Files", num: true }, { k: "lines", label: "Lines", num: true, bar: true },
+    ...used.map((k) => ({ k, label: k, num: true }))];
+  if (b) cols.push({ k: "d", label: "Change in lines", num: true, html: (r) => dl(r.d) });
+  $("#packTable").innerHTML = "<h3>By pack</h3>" + table(cols, rows);
+}
+
+// ------------------------------------------------------------------------------------------ function length
+function histData(s, scope, crate) {
+  if (!crate) return s.rust.lengths[scope].hist;
+  const h = s.rust.per_crate[crate]?.hist; if (!h) return s.rust.length_bins.map(() => 0);
+  if (scope !== "all") return h[scope];
+  return h.product.map((v, i) => v + h.test[i] + h["test-support"][i]);
+}
+function renderHist() {
+  const s = A(), b = B(), bins = s.rust.length_bins;
+  fillSelect($("#histCrate"), [["", "all crates"], ...Object.keys(s.rust.per_crate).sort().map((c) => [c, c])], st.histCrate);
+  $("#histScope").value = st.histScope;
+  const ha = histData(s, st.histScope, st.histCrate), hb = b ? histData(b, st.histScope, st.histCrate) : null;
+  const W = 760, H = 270, L = 44, Bt = 40, T = 22, max = Math.max(1, ...ha, ...(hb || [])), n = bins.length, bw = (W - L - 10) / n;
+  let g = "";
+  for (let t = 0; t <= 4; t++) { const y = T + (H - T - Bt) * (1 - t / 4); g += `<line x1="${L}" x2="${W - 10}" y1="${y}" y2="${y}" style="stroke:var(--line)"/><text x="${L - 6}" y="${y + 4}" text-anchor="end" font-size="11">${fmt(max * t / 4)}</text>`; }
+  for (let i = 0; i < n; i++) {
+    const x = L + i * bw, hA = (H - T - Bt) * ha[i] / max;
+    const wA = hb ? bw * 0.42 : bw * 0.75, xA = hb ? x + bw * 0.08 : x + bw * 0.125;
+    g += `<rect x="${xA}" y="${H - Bt - hA}" width="${wA}" height="${hA}" style="fill:var(--accent)"><title>${bins[i]} lines: ${fmt(ha[i])} functions</title></rect>`;
+    g += `<text x="${xA + wA / 2}" y="${H - Bt - hA - 4}" text-anchor="middle" font-size="10.5">${fmt(ha[i])}</text>`;
+    if (hb) {
+      const hB = (H - T - Bt) * hb[i] / max, xB = x + bw * 0.52;
+      g += `<rect x="${xB}" y="${H - Bt - hB}" width="${wA}" height="${hB}" style="fill:none;stroke:var(--muted)" stroke-dasharray="3 2"><title>${bins[i]} lines: ${fmt(hb[i])} functions in ${esc(b.rev.short)}</title></rect>`;
+    }
+    g += `<text x="${x + bw / 2}" y="${H - Bt + 15}" text-anchor="middle" font-size="11">${bins[i]}</text>`;
+  }
+  g += `<text x="${L + (W - L) / 2}" y="${H - 6}" text-anchor="middle" font-size="11" style="fill:var(--muted)">lines per function</text>`;
+  $("#hist").innerHTML = `<div class="legend"><span style="--sw:var(--accent)">${esc(s.rev.short)}</span>${hb ? `<span style="--sw:transparent;outline:1px dashed var(--muted)">${esc(b.rev.short)} (outline)</span>` : ""}</div><svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${W}px" role="img" aria-label="Histogram of function lengths">${g}</svg>`;
+  const sum = (h) => h.reduce((t, v) => t + v, 0);
+  let summary = `${fmt(sum(ha))} functions`;
+  if (!st.histCrate) { const L2 = s.rust.lengths[st.histScope]; summary += ` · median ${fmt1(L2.median)} lines · p90 ${fmt1(L2.p90)} · p95 ${fmt1(L2.p95)} · longest ${fmt(L2.max)} · mean ${fmt1(L2.mean)}`;
+    if (b) { const P = b.rust.lengths[st.histScope]; summary += ` · in ${esc(b.rev.short)}: ${fmt(P.count)} functions, median ${fmt1(P.median)}, p95 ${fmt1(P.p95)}`; } }
+  else if (st.histScope === "product") { const p = s.rust.per_crate[st.histCrate]; summary += ` · median ${fmt1(p.median_span)} lines · p95 ${fmt1(p.p95_span)}`; }
+  $("#histSummary").innerHTML = summary;
+  const where = (r) => `<span class="mono">${esc(r.file.replace(/^crates\//, ""))}:${r.line}</span>`;
+  const prevSpan = b ? new Map(b.rust.longest[st.longScope].map((r) => [`${r.file}::${r.label}`, r.span])) : null;
+  const lrows = s.rust.longest[st.longScope].map((r, i) => ({ ...r, rank: i + 1 }));
+  const lcols = [{ k: "rank", label: "#", num: true }, { k: "label", label: "Function", html: (r) => `<span class="mono">${esc(r.label)}</span>` },
+    { k: "crate", label: "Crate" }, { k: "file", label: "Where", html: where }, { k: "role", label: "Role" },
+    { k: "span", label: "Lines", num: true, bar: true }, { k: "code_lines", label: "Non-blank", num: true }];
+  if (b) lcols.push({ k: "x", label: `In ${b.rev.short}`, num: true, html: (r) => { const p = prevSpan.get(`${r.file}::${r.label}`); return p == null ? '<span class="muted">not in its top 30</span>' : dl(r.span - p); } });
+  $("#longest").innerHTML = table(lcols, lrows);
+  $("#armsTable").innerHTML = table([{ k: "label", label: "Function", html: (r) => `<span class="mono">${esc(r.label)}</span>` }, { k: "crate", label: "Crate" },
+    { k: "file", label: "Where", html: where }, { k: "match_arms", label: "Match arms (=>)", num: true, bar: true }, { k: "span", label: "Lines", num: true }], s.rust.match_arms_top);
+}
+
+// ------------------------------------------------------------------------------------------ crate matrix and dependency graph
+function crateOrder(s) {
+  const L = s.deps.layers || {};
+  return s.rust.matrix.crates.slice().sort((p, q) => (L[q] ?? 0) - (L[p] ?? 0) || (p < q ? -1 : 1));
+}
+function matrixOf(s) {
+  const m = s.rust.matrix, idx = new Map(m.crates.map((c, i) => [c, i]));
+  const base = m[st.matSide], amb = m[`${st.matSide}_ambiguous_one_crate`];
+  return (a, b) => { const i = idx.get(a), j = idx.get(b); if (i == null || j == null) return 0; return base[i][j] + (st.matAmb === "both" ? amb[i][j] : 0); };
+}
+function renderMatrix() {
+  const s = A(), b = B(), order = crateOrder(s), get = matrixOf(s), prev = b ? matrixOf(b) : null;
+  const change = st.matMode === "change" && prev;
+  $("#matMode").disabled = !b;
+  const n = order.length, cell = 36, L = 140, T = 130, W = L + n * cell + 10, H = T + n * cell + 10;
+  const val = (a, c) => (change ? get(a, c) - prev(a, c) : get(a, c));
+  let mxOff = 1, mxDiag = 1;
+  for (const a of order) for (const c of order) { const v = Math.abs(val(a, c)); if (a === c) mxDiag = Math.max(mxDiag, v); else mxOff = Math.max(mxOff, v); }
+  const short = (c) => c.replace(/^forge-/, "");
+  let g = "";
+  order.forEach((c, j) => { g += `<text transform="translate(${L + j * cell + cell / 2 + 4},${T - 6}) rotate(-55)" font-size="11.5">${esc(short(c))}</text>`; });
+  order.forEach((a, i) => {
+    g += `<text x="${L - 6}" y="${T + i * cell + cell / 2 + 4}" text-anchor="end" font-size="11.5">${esc(short(a))}</text>`;
+    order.forEach((c, j) => {
+      const v = val(a, c), diag = a === c, mx = diag ? mxDiag : mxOff;
+      const op = v ? 0.12 + 0.88 * Math.log1p(Math.abs(v)) / Math.log1p(mx) : 0;
+      const color = change ? (v > 0 ? "var(--up)" : "var(--down)") : diag ? "var(--muted)" : `rgb(var(--cell))`;
+      g += `<rect x="${L + j * cell}" y="${T + i * cell}" width="${cell - 1}" height="${cell - 1}" style="fill:${v ? color : "var(--panel)"};fill-opacity:${v ? op.toFixed(2) : 1};stroke:var(--line)"><title>${esc(a)} → ${esc(c)}: ${change ? (v > 0 ? "+" : "") + v : v} call sites</title></rect>`;
+      if (v) g += `<text x="${L + j * cell + cell / 2}" y="${T + i * cell + cell / 2 + 4}" text-anchor="middle" font-size="10" pointer-events="none">${v > 999 || v < -999 ? (v / 1000).toFixed(1) + "k" : v}</text>`;
+    });
+  });
+  g += `<text x="${L}" y="14" font-size="11" style="fill:var(--muted)">called crate →</text><text x="4" y="${T - 8}" font-size="11" style="fill:var(--muted)">calling crate ↓</text>`;
+  $("#matrix").innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" style="max-width:100%;height:auto" role="img" aria-label="Crate to crate call matrix">${g}</svg>`;
+  const flows = [];
+  for (const a of order) for (const c of order) if (a !== c && get(a, c)) flows.push({ from: a, to: c, n: get(a, c), d: prev ? get(a, c) - prev(a, c) : null });
+  flows.sort((p, q) => q.n - p.n || (p.from + p.to < q.from + q.to ? -1 : 1));
+  const cols = [{ k: "from", label: "From" }, { k: "to", label: "To" }, { k: "n", label: "Call sites", num: true, bar: true }];
+  if (b) cols.push({ k: "d", label: "Change", num: true, html: (r) => dl(r.d) });
+  $("#flowTable").innerHTML = table(cols, flows.slice(0, 15));
+}
+function renderDeps() {
+  const s = A(), D = s.deps, crates = Object.keys(D.crates).sort(), L = D.layers;
+  const maxL = Math.max(0, ...crates.map((c) => L[c] ?? 0));
+  const layers = []; for (let i = 0; i <= maxL; i++) layers.push(crates.filter((c) => (L[c] ?? 0) === i));
+  const W = 980, rowH = 78, H = (maxL + 1) * rowH + 20, pos = {};
+  const place = (row, li) => { const y = 14 + (maxL - li) * rowH; row.forEach((c, k) => { pos[c] = { x: (W * (k + 0.5)) / row.length, y }; }); };
+  place(layers[0], 0);
+  for (let i = 1; i <= maxL; i++) {
+    const bary = (c) => { const ds = D.crates[c].internal.normal.filter((d) => pos[d]); return ds.length ? ds.reduce((t, d) => t + pos[d].x, 0) / ds.length : W / 2; };
+    layers[i].sort((p, q) => bary(p) - bary(q) || (p < q ? -1 : 1)); place(layers[i], i);
+  }
+  const edges = st.depEdges === "all" ? crates.flatMap((c) => D.crates[c].internal.normal.map((d) => [c, d])) : D.reduced_edges;
+  const bw = (c) => c.replace(/^forge-/, "").length * 7.2 + 18;
+  let g = `<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" style="fill:var(--muted)"/></marker></defs>`;
+  for (const [c, d] of edges) {
+    if (!pos[c] || !pos[d]) continue;
+    const p = pos[c], q = pos[d], y1 = p.y + 26, y2 = q.y - 2, my = (y1 + y2) / 2;
+    g += `<path d="M${p.x},${y1} C${p.x},${my} ${q.x},${my} ${q.x},${y2}" fill="none" style="stroke:var(--muted)" stroke-opacity="0.6" marker-end="url(#arr)"><title>${esc(c)} depends on ${esc(d)}</title></path>`;
+  }
+  for (const c of crates) {
+    const p = pos[c], w = bw(c), ext = D.crates[c].external.normal.length;
+    g += `<g><rect x="${p.x - w / 2}" y="${p.y}" width="${w}" height="24" rx="4" style="fill:var(--panel);stroke:var(--accent)"/><text x="${p.x}" y="${p.y + 16}" text-anchor="middle" font-size="12">${esc(c.replace(/^forge-/, ""))}</text><title>${esc(c)} · layer ${L[c]} · ${ext} external crates</title></g>`;
+  }
+  $("#depGraph").innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="min-width:640px" role="img" aria-label="Crate dependency graph">${g}</svg>`;
+  const rows = crates.map((c) => ({ name: c, layer: L[c], ws: D.crates[c].internal.normal.join(", "), ext: D.crates[c].external.normal.join(", "), next: D.crates[c].external.normal.length,
+    dev: [...D.crates[c].internal.dev, ...D.crates[c].external.dev].join(", ") })).sort((p, q) => q.layer - p.layer || (p.name < q.name ? -1 : 1));
+  $("#depTable").innerHTML = table([{ k: "name", label: "Crate" }, { k: "layer", label: "Layer", num: true }, { k: "ws", label: "Workspace crates it uses" },
+    { k: "next", label: "External crates", num: true }, { k: "ext", label: "Which", html: (r) => `<span class="mono">${esc(r.ext)}</span>` },
+    { k: "dev", label: "Dev-dependencies", html: (r) => `<span class="mono">${esc(r.dev)}</span>` }], rows);
+}
+
+// ------------------------------------------------------------------------------------------ fan in / out, uncalled
+function renderFan() {
+  const s = A();
+  const where = (r) => `<span class="mono">${esc(r.file.replace(/^crates\//, ""))}:${r.line}</span>`;
+  const fin = st.fanInSort === "callers" ? s.rust.fan_in_callers_top : s.rust.fan_in_top;
+  $("#fanIn").innerHTML = table([{ k: "label", label: "Function", html: (r) => `<span class="mono">${esc(r.label)}</span>` }, { k: "crate", label: "Crate" }, { k: "role", label: "Role" },
+    { k: "file", label: "Where", html: where }, { k: "in_sites", label: "Resolved call sites", num: true, bar: st.fanInSort !== "callers" },
+    { k: "in_callers", label: "Distinct callers", num: true, bar: st.fanInSort === "callers" }, { k: "in_ambiguous", label: "Also named in ambiguous calls", num: true }], fin);
+  const fout = st.fanOutScope === "all" ? s.rust.fan_out_top : s.rust.fan_out_product_top;
+  $("#fanOut").innerHTML = table([{ k: "label", label: "Function", html: (r) => `<span class="mono">${esc(r.label)}</span>` }, { k: "crate", label: "Crate" }, { k: "role", label: "Role" },
+    { k: "file", label: "Where", html: where }, { k: "out_sites", label: "Call sites", num: true, bar: true }, { k: "out_resolved", label: "Resolved", num: true },
+    { k: "out_ambiguous", label: "Ambiguous", num: true }, { k: "out_unresolved", label: "Unresolved", num: true }, { k: "out_distinct", label: "Distinct callees", num: true },
+    { k: "span", label: "Lines", num: true }], fout);
+  const c = s.rust.calls;
+  const calls = `<p class="muted">${fmt(c.sites)} call sites in function bodies: ${fmt(c.resolved_sites)} resolved (${pct(c.resolved_sites, c.sites)}), ${fmt(c.ambiguous_sites)} ambiguous (${fmt(c.ambiguous_std_name_sites)} of them because the method name is also a common standard-library one), ${fmt(c.unresolved_sites)} unresolved. Of these, ${fmt(c.method_sites)} are <span class="mono">.name(</span> method calls, ${fmt(c.path_sites)} <span class="mono">Path::name(</span> and ${fmt(c.bare_sites)} bare <span class="mono">name(</span>; ${fmt(c.constructor_sites)} capitalised constructor calls were not counted.</p>`;
+  $("#fanSummary").innerHTML = calls;
+}
+function renderUncalled() {
+  const s = A(), b = B(), pc = s.rust.per_crate;
+  const rows = Object.keys(pc).sort().map((c) => ({ name: c, n: pc[c].uncalled, of: pc[c].product_fns, d: b ? pc[c].uncalled - (b.rust.per_crate[c]?.uncalled || 0) : null })).filter((r) => r.of);
+  const cols = [{ k: "name", label: "Crate" }, { k: "n", label: "Uncalled candidates", num: true, bar: true }, { k: "of", label: "Product functions", num: true }];
+  if (b) cols.push({ k: "d", label: "Change", num: true, html: (r) => dl(r.d) });
+  const list = s.rust.uncalled;
+  $("#uncalled").innerHTML = table(cols, rows, { total: { n: list.length, of: rows.reduce((t, r) => t + r.of, 0), d: b ? rows.reduce((t, r) => t + r.d, 0) : null } }) +
+    `<details><summary>The ${fmt(list.length)} candidates</summary>` + table([{ k: "label", label: "Function", html: (r) => `<span class="mono">${esc(r.label)}</span>` },
+      { k: "vis", label: "Visibility", html: (r) => esc(r.vis || "private") }, { k: "file", label: "Where", html: (r) => `<span class="mono">${esc(r.file)}:${r.line}</span>` }, { k: "span", label: "Lines", num: true }], list) + "</details>";
+}
+
+// ------------------------------------------------------------------------------------------ changes between two snapshots
+function renderChanges() {
+  const s = A(), b = B(), el = $("#changes");
+  if (!b) { el.innerHTML = ""; return; }
+  const fa = new Map(files(s).map((f) => [f.path, f])), fb = new Map(files(b).map((f) => [f.path, f]));
+  const rows = [];
+  for (const p of new Set([...fa.keys(), ...fb.keys()])) {
+    const x = fa.get(p), y = fb.get(p), d = (x?.lines || 0) - (y?.lines || 0);
+    if (d) rows.push({ path: p, now: x?.lines || 0, before: y?.lines || 0, d, st: !y ? "new" : !x ? "gone" : "" });
+  }
+  const grew = rows.filter((r) => r.d > 0).sort((p, q) => q.d - p.d || (p.path < q.path ? -1 : 1));
+  const shrank = rows.filter((r) => r.d < 0).sort((p, q) => p.d - q.d || (p.path < q.path ? -1 : 1));
+  const fcols = [{ k: "path", label: "File", html: (r) => `<span class="mono">${esc(r.path)}</span>${r.st ? ` <span class="muted">(${r.st})</span>` : ""}` },
+    { k: "before", label: `Lines in ${b.rev.short}`, num: true }, { k: "now", label: `Lines in ${s.rev.short}`, num: true }, { k: "d", label: "Change", num: true, html: (r) => dl(r.d) }];
+  const groups = (x) => { const m = new Map(); for (const [a, ar] of Object.entries(x.areas)) for (const [g, gr] of Object.entries(ar.groups)) m.set(`${a} / ${g}`, gr.lines); return m; };
+  const ga = groups(s), gb = groups(b), grows = [];
+  for (const k of new Set([...ga.keys(), ...gb.keys()])) { const d = (ga.get(k) || 0) - (gb.get(k) || 0); if (d) grows.push({ name: k, before: gb.get(k) || 0, now: ga.get(k) || 0, d }); }
+  const gcols = [{ k: "name", label: "Area / group" }, { k: "before", label: `Lines in ${b.rev.short}`, num: true }, { k: "now", label: `Lines in ${s.rev.short}`, num: true }, { k: "d", label: "Change", num: true, html: (r) => dl(r.d) }];
+  const added = rows.filter((r) => r.st === "new").length, gone = rows.filter((r) => r.st === "gone").length;
+  const sum = (l) => l.reduce((t, r) => t + r.d, 0);
+  el.innerHTML = `<h2>What changed since ${esc(b.rev.short)}</h2><p>${fmt(rows.length)} files changed in size: ${fmt(grew.length)} grew by ${fmt(sum(grew))} lines in all, ${fmt(shrank.length)} shrank by ${fmt(-sum(shrank))}; ${fmt(added)} are new and ${fmt(gone)} are gone. Net change: ${dl(s.totals.lines - b.totals.lines)} lines.</p>
+  <div class="two"><div><h3>Crates, packs and folders that grew most</h3><div class="scroll">${table(gcols, grows.filter((r) => r.d > 0).sort((p, q) => q.d - p.d).slice(0, 15))}</div></div>
+  <div><h3>… and that shrank most</h3><div class="scroll">${table(gcols, grows.filter((r) => r.d < 0).sort((p, q) => p.d - q.d).slice(0, 15))}</div></div></div>
+  <h3>Files that grew most</h3><div class="scroll">${table(fcols, grew.slice(0, 20))}</div><h3>Files that shrank most</h3><div class="scroll">${table(fcols, shrank.slice(0, 20))}</div>`;
+}
+
+function render() {
+  overview(); treemapControls(); renderTreemap(); renderSizes(); renderCrates(); renderPacks(); renderHist();
+  renderMatrix(); renderDeps(); renderFan(); renderUncalled(); renderChanges();
+}
+if (SNAPS.length) { setupControls(); render(); }
+else document.querySelector("main").insertAdjacentHTML("afterbegin", "<p>No snapshot embedded.</p>");
+</script>
+</body>
+</html>
