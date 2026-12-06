@@ -67,13 +67,16 @@ command line and the hook protocol, and never import a `forge_*` crate. Library 
 `doctest = false`; do not add `#[test]` or `#[cfg(test)]` to them.
 
 ```sh
-cargo t                          # builds forge-cli, then runs cargo nextest on forge-tests
-cargo t -E 'test(/^s09_/)'       # extra arguments go to nextest: chapter 09 only
+cargo t                          # builds forge-cli, then runs every test (behaviours and pack cases)
+cargo t -E 'test(/s09_/)'        # arguments go to nextest, on the behaviours: chapter 09 only
 cargo t -E 'binary(packs)'       # the pack test cases only
+NEXTEST_PROFILE=ci cargo t       # another nextest profile
 ```
 
 `cargo t` is an alias (`.cargo/config.toml`) for the `forge-t` program, which builds the binary under test with
-the optimised `forge-test` profile and then runs `cargo nextest run -p forge-tests`. Install
+the optimised `forge-test` profile and then runs `cargo nextest run`. With no argument it runs the whole
+workspace; with arguments it adds `--test forge` unless they select the pack cases. Test names are module paths,
+so a filter never starts with `^`. Install
 [cargo-nextest](https://nexte.st/) first. The profiles are in `.config/nextest.toml`.
 
 - **Two test binaries.** `forge` (`tests/forge/`): one module per spec chapter (`s02_packs` … `s12_distribution`),

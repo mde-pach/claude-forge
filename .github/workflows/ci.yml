@@ -82,7 +82,7 @@ jobs:
       # pack cases need Docker for the docker packs, which the macOS runners lack: they run on Linux, the behaviours
       # on both.
       - if: runner.os == 'Linux'
-        run: cargo t --profile ci
+        run: NEXTEST_PROFILE=ci cargo t
       - if: runner.os != 'Linux'
         run: cargo t --profile ci -E 'binary(forge)'
       - if: ${{ !cancelled() }}
