@@ -81,3 +81,9 @@
 - 35: rule run skipped for another reason.
 - 10: tests.deps install failed (e.g. `typescript/no-deprecated`: no typescript 5.0.0 on the registry for bun).
 - 8: no_match case reports an error; 6: rule not active in the case project; 1 policy case.
+
+## Recount after commit (2026-12-06, main session)
+
+4,089 passed, 812 failed in 159 s: 609 capability cases (no recording: the owner runs `--record`), 203 rule cases —
+~110 tool unavailable or test-project install failing, ~93 no finding / skipped otherwise. Round 5 fixes them,
+re-running only the failing ids.
