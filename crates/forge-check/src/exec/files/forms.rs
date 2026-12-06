@@ -356,16 +356,26 @@ pub(super) fn forbidden(tree: &Tree<'_>, t: &ForbiddenW, common: &SetW, says: &s
         (true, true) => project.iter().cloned().collect(),
         (true, false) => tree.existing().into_iter().collect(),
     };
+    // R206: a file asked because a `depends_on` file changed is the change's finding (attributed to that file).
+    let mut asked_by: BTreeMap<String, String> = BTreeMap::new();
     if !tree.whole() && !t.depends_on.is_empty() {
         // A changed file of `depends_on` holds for its own directory and below: the set's files there are asked.
         let deps = Globs::new(tree, &t.depends_on)?;
-        let dirs: Vec<String> = tree
+        let dirs: Vec<(String, &String)> = tree
             .changed()
             .iter()
             .filter(|f| deps.has(tree, f))
-            .map(|f| if dir_of(f).is_empty() { String::new() } else { format!("{}/", dir_of(f)) })
+            .map(|f| (if dir_of(f).is_empty() { String::new() } else { format!("{}/", dir_of(f)) }, f))
             .collect();
-        domain.extend(project.iter().filter(|f| has(f) && dirs.iter().any(|d| f.starts_with(d.as_str()))).cloned());
+        for f in project.iter().filter(|f| has(f)) {
+            if domain.contains(f) {
+                continue;
+            }
+            if let Some((_, dep)) = dirs.iter().find(|(d, _)| f.starts_with(d.as_str())) {
+                asked_by.insert(f.clone(), (*dep).clone());
+                domain.insert(f.clone());
+            }
+        }
     }
     let copy = t.copy_of.as_ref().map(|c| regex(&c.pattern).map(|r| (r, c.original.clone()))).transpose()?;
     let candidates: Vec<String> = domain
@@ -439,7 +449,8 @@ pub(super) fn forbidden(tree: &Tree<'_>, t: &ForbiddenW, common: &SetW, says: &s
         }
         let refs: Vec<(&str, &str)> = vars.iter().map(|(k, v)| (*k, v.as_str())).collect();
         let message = fill(says, &refs);
-        placed.push((at.clone(), Said { at: Some(at), line: None, message }, f));
+        let judged = asked_by.remove(&f).unwrap_or(f);
+        placed.push((at.clone(), Said { at: Some(at), line: None, message }, judged));
     }
     let dirs: Vec<String> = placed.iter().filter(|(p, _, _)| p.ends_with('/')).map(|(p, _, _)| p.clone()).collect();
     Ok(placed

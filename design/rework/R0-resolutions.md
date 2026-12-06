@@ -385,3 +385,13 @@ consistency pass and for the code. `NN.M` refer to the first draft's numbering.
 204. A package-manager tool a rule runs (yarn, pnpm) is a pinned tool like any other: when no copy in the repo or on
      the machine falls in its range, Forge installs its pin (06 resolution order), so an old yarn on PATH never stops
      a rule.
+
+## From round 5 (pack cases with no finding)
+
+205. 04.6 reads a language's `files` globs as the names of its files: a hidden name is judged by the name without
+     its leading dot (`.gitlab-ci.yml` is a YAML file). Reaching a hidden path stays the scope's job (03.15/03.16:
+     the scope names it literally). Without this, a rule scoped `{language: yaml, files: [.gitlab-ci.yml]}` judged
+     nothing.
+206. 04.62 `depends_on`: a set file asked because a `depends_on` file changed is attributed to that changed file
+     (08 attribution), not to itself: an unchanged template whose sibling is no longer ignored after a `.gitignore`
+     edit is the change's finding, not `not-the-change`.

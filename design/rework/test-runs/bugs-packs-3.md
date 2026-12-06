@@ -36,3 +36,46 @@ Before: 31 of 82 failing after the first fix; after this round: 11 of 82 failing
 - `typescript/vue/typecheck` #0 match: the error was already at the turn start (the head holds it).
 - `typescript/better-auth/schema-check` #0 match ("Could not load the Better Auth configuration": the config imports
   `@prisma/client`, never generated), #0 no_match (skips: no Better Auth config in the case).
+
+## Round 5, "no finding" / skipped cases (findings agent)
+
+Of the 128 cases in `fails-findings.json`, 16 need a tool not installed (knip, depcruise, graphql-codegen, ngc: the
+tools agent's). The other 112 re-ran: 49 now pass, 63 fail.
+
+Fixed:
+
+| Cause | Fix | Cases |
+|---|---|---|
+| A language's globs never matched a hidden name (`.gitlab-ci.yml` is no `*.yml`, 03.15) | R205, forge-model `UnitScope::contains` | gitlab-ci 13 |
+| v1 test-file roles kept `*`-crosses-`/` globs: `test-edits` saw no `src/cart.test.ts` | migrate.py `TEST_FILE_ROLES` | no-test-edits 12 |
+| no-test-edits no_match 7, 10: v1 bun/node-test "not my runner" cases contradict the merged rule | `DROP_CASES` | 2 |
+| v1 reader `requires` were alternatives; migrated as `all` (sqlfluff, jscpd, depcruise, editorconfig) | `conv_reader`: `any` | sqlfluff, jscpd now run |
+| sqlfluff 2.0.0 crashes with today's click | `DEP_VERSION_FIXES` sqlfluff 3.5.0 | sqlfluff 3 |
+| No-config no_match cases skipped by the reader's `when` (editorconfig 1, sqlfluff 1) | `DROP_CASES`, as round 2's precedent | 2 |
+| alembic sqlite-batch cases had no `alembic.ini` with a sqlite URL (`alembic.sqlite` fact, pack condition) | migrate.py head added | 6 |
+| `.gitignore` / `.pytest_cache/` not reached by `/**` (03.16) | scopes name them | env 2, artifacts 1 |
+| A `depends_on`-asked finding was attributed to the unchanged template (`not-the-change`) | R206, forge-check `forms::forbidden` | env 2 |
+
+Remaining, with owners:
+
+- **forge-app pack.rs — `clear()` deletes and rewrites the type project's tsconfig.json/package.json between cases.**
+  tsserver sees its project config removed and recreated and has no project for the next query: every case after
+  the first in a shared TypeScript repository gets no type definition (`r=[]`) or `No Project`. Proven: the same
+  stripe case passes first and fails second (order swapped through a project pack). Fix: keep files the next case
+  writes unchanged (compare with `shared.previous`). Covers the stripe rules (≈8 left), `anthropic/no-budget-tokens`,
+  `no-forced-tool-choice` (4), likely `express/*`, `node/no-sync-fs-in-async`, `mcp/no-new-v1-sdk`,
+  `no-hardcoded-session-secret`, `cors-credentials-wildcard`.
+- **forge-app pack.rs — a rule with a `tool` enforcement and an `ast-grep` stand-in** (`no-ts-ignore`,
+  `no-non-null-assertion`, `no-eval`, `no-explicit-any`, `no-focused-tests`, react `no-dangerous-html`,
+  `no-forward-ref`, testing-library `no-manual-cleanup`: 16). `tool_layers` writes biome's/oxlint's layer, so the
+  tool is configured, the stand-in is not in effect (04.42), and with `only = {rule}` nothing runs the tool: no
+  finding. Owner decides: judge such a case through the audit of its tools (as tool-only rules), or run it without the
+  tools' layers so the stand-in is what is tested.
+- **secrets/gitleaks match 2**: gitleaks reads the scanned directory's `.gitleaksignore` whatever `-i` says (verified
+  with 8.30.1); the rule says it does not apply. forge-tools/gitleaks tool (scan copies, or each file) — tools agent.
+- **code/jscpd/duplicates** (4): now runs; "jscpd's report holds no JSON" — tools agent.
+- Not examined (time): kube-linter, rbac-advice, release/changeset-present, python/no-dead-code (round-1 engine
+  items), terraform/* (tools), python/format, pytest/run, alembic migration-lint/single-head, sql/migration-lint,
+  typescript/bun/test, typecheck, npm/no-exotic-deps, and no_match errors in github-actions/no-removed-jobs 2,
+  openapi/config-ratchet 1, python/config-ratchet 6, python+typescript library/deprecation-shim, prisma
+  destructive-migration 2, nestjs/same-major 0, drizzle/migration-lint 0.
