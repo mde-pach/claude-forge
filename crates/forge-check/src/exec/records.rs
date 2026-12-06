@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use fancy_regex::Regex;
-use forge_guard::model::{Does, OptionClass, Target};
+use forge_guard::model::{Does, OptionClass};
 use forge_guard::{CommandModels, Context, Line, Surroundings};
 use forge_packs::ids::{FactName, RoleName};
 use serde::Deserialize;
@@ -223,7 +223,7 @@ fn installs(asks: &Asks<'_>, rec: &Record, at: usize, i: &Installs) -> Vec<(u32,
     for c in &line.commands {
         let one = Line { commands: vec![c.clone()], ..line.clone() };
         for inst in forge_guard::installs(&one, asks.models, &ctx) {
-            if inst.target == Target::Elsewhere || inst.has(OptionClass::DryRun) {
+            if inst.elsewhere || inst.has(OptionClass::DryRun) {
                 continue;
             }
             let command = c.text_from(inst.call.at);

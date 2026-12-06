@@ -170,7 +170,7 @@
     }
   },
   "description": "What the guard knows about a command line beyond the shell. Its name is the file stem.",
-  "title": "CommandFile",
+  "title": "Command",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$defs": {
     "OptionClasses": {
@@ -304,7 +304,7 @@
           }
         }
       },
-      "description": "Option classes: the first eight take the next word, the others take none."
+      "description": "A command's option vocabulary: its options by class (its model's `options`, and those its `wrapper`, `shell`\nand `stdin` name), and how its short options are written."
     },
     "Does": {
       "type": "string",
@@ -319,7 +319,8 @@
         "exec",
         "create",
         "read"
-      ]
+      ],
+      "description": "What a command or subcommand does (spec 06, `does`)."
     },
     "Subcommand": {
       "type": "object",
@@ -330,6 +331,7 @@
           "items": {
             "type": "string"
           },
+          "description": "Its names, each split into words (`tool run` → `[tool, run]`).",
           "minItems": 1
         },
         "does": {
@@ -340,7 +342,8 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "What it does."
         },
         "options": {
           "anyOf": [
@@ -350,7 +353,8 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "Its options."
         },
         "exec": {
           "anyOf": [
@@ -360,13 +364,15 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "What it launches."
         },
         "elsewhere": {
           "enum": [
             true,
             null
-          ]
+          ],
+          "description": "It installs into another environment than the project's."
         },
         "leading": {
           "type": [
@@ -374,12 +380,14 @@
             "null"
           ],
           "format": "uint32",
-          "minimum": 0
+          "minimum": 0,
+          "description": "Positionals before its paths (`git checkout <ref> <path>`)."
         }
       },
       "required": [
         "sub"
-      ]
+      ],
+      "description": "A subcommand (spec 06, `subcommands`)."
     },
     "Exec": {
       "type": "object",
@@ -389,7 +397,8 @@
           "enum": [
             true,
             null
-          ]
+          ],
+          "description": "Always fetches what it runs."
         },
         "installed": {
           "type": [
@@ -398,25 +407,29 @@
           ],
           "items": {
             "$ref": "#/$defs/Installed"
-          }
+          },
+          "description": "Where an installed binary is found."
         },
         "scoped": {
           "enum": [
             true,
             null
-          ]
+          ],
+          "description": "`@scope/name` is a name."
         },
         "paths": {
           "enum": [
             true,
             null
-          ]
+          ],
+          "description": "A path runs a local file."
         },
         "remote": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "How a spec that is not a bare name is described."
         },
         "fetches": {
           "type": [
@@ -425,13 +438,15 @@
           ],
           "items": {
             "type": "string"
-          }
+          },
+          "description": "Module prefixes that are fetched (a module launcher)."
         },
         "late_options": {
           "enum": [
             true,
             null
-          ]
+          ],
+          "description": "Reads its package options after the command name too, up to `--`."
         },
         "initializer": {
           "anyOf": [
@@ -441,72 +456,85 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "The initializer of a `create`."
         },
         "templates": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "The host `user/repo` templates come from."
         }
-      }
+      },
+      "description": "What a launcher runs and where it finds it (spec 06, `exec`)."
     },
     "Installed": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "path": {
-          "type": "string"
+          "type": "string",
+          "description": "The path, `{name}` standing for the binary."
         },
         "executable": {
           "enum": [
             true,
             null
-          ]
+          ],
+          "description": "Installed means an executable file there; otherwise any path."
         }
       },
       "required": [
         "path"
-      ]
+      ],
+      "description": "A place a launcher's binary is installed in, relative to a directory (`node_modules/.bin/{name}`)."
     },
     "Initializer": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "name": {
-          "type": "string"
+          "type": "string",
+          "description": "For a bare name."
         },
         "scope": {
-          "type": "string"
+          "type": "string",
+          "description": "For `@scope`."
         },
         "scoped": {
-          "type": "string"
+          "type": "string",
+          "description": "For `@scope/name`."
         }
       },
       "required": [
         "name",
         "scope",
         "scoped"
-      ]
+      ],
+      "description": "The initializer package a `create` runs (`create-{name}`, `@{scope}/create`, `@{scope}/create-{name}`)."
     },
     "Alone": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "does": {
-          "$ref": "#/$defs/Does"
+          "$ref": "#/$defs/Does",
+          "description": "What it does then."
         },
         "options": {
           "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "description": "The options it may have."
         }
       },
       "required": [
         "does",
         "options"
-      ]
+      ],
+      "description": "The command with no subcommand and only these options (spec 06, `alone`)."
     },
     "Wrapper": {
       "type": "object",
@@ -561,73 +589,86 @@
       "additionalProperties": false,
       "properties": {
         "fact": {
-          "type": "string"
+          "type": "string",
+          "description": "The fact naming the manager; its value meaning this manager is the command's name."
         },
         "reason": {
           "type": "string",
+          "description": "The reason of a refusal.",
           "pattern": "^[^\\n\\t]+$"
         },
         "detail": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "The detail of a refusal (`{command}`, `{other}`)."
         },
         "add": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "The manager's command that adds packages."
         },
         "sync": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "The manager's command that installs the project."
         },
         "requirements": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "The manager's option that takes a requirements file."
         }
       },
       "required": [
         "fact",
         "reason"
-      ]
+      ],
+      "description": "The manager that owns what the commands `managed_by` its fact install (spec 06, `manager`)."
     },
     "Declared": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "fact": {
-          "type": "string"
+          "type": "string",
+          "description": "The fact."
         },
         "values": {
           "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "description": "The values that mean \"declared in files\"."
         },
         "reason": {
           "type": "string",
+          "description": "The reason of a refusal.",
           "pattern": "^[^\\n\\t]+$"
         },
         "detail": {
-          "type": "string"
+          "type": "string",
+          "description": "The detail (`{packages}`, `{pinned}`, `{names}`)."
         },
         "pin": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "The pin operator (`==`)."
         },
         "spec": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "Where a requirement's version constraint starts."
         }
       },
       "required": [
@@ -635,7 +676,8 @@
         "values",
         "reason",
         "detail"
-      ]
+      ],
+      "description": "Dependencies declared in files, for the values of a fact (spec 06, `declared`)."
     },
     "Shell": {
       "type": "object",

@@ -2,6 +2,7 @@
 //! reference between items resolved, every condition compiled for its site, every pattern compiled.
 
 pub mod code;
+pub mod command;
 pub mod condition;
 pub mod ecosystem;
 pub mod items;

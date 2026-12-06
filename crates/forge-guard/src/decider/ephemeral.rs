@@ -15,7 +15,7 @@ use std::path::Path;
 use super::Inputs;
 use crate::line::args::{self, Arg};
 use crate::line::{Call, Dir, SimpleCommand, Word, basename};
-use crate::model::{Does, Exec, ExecTrait, Installed, OptionClass, Options, Presence};
+use crate::model::{Does, Exec, Installed, OptionClass, Options};
 
 enum Seen {
     /// Fetched: the detail.
@@ -114,10 +114,7 @@ fn installed(places: &[Installed], start: &Path, name: &str, inputs: &Inputs<'_>
     loop {
         let hit = places.iter().any(|i| {
             let p = d.join(i.path.replace("{name}", name));
-            match i.presence {
-                Presence::Executable => ctx.world.is_executable(&p),
-                Presence::Exists => ctx.world.exists(&p),
-            }
+            if i.executable { ctx.world.is_executable(&p) } else { ctx.world.exists(&p) }
         });
         if hit {
             return true;
@@ -169,7 +166,7 @@ impl<'a> Launch<'a, '_> {
                 Arg::End(_) => break,
                 Arg::Positional(i) if operand.is_none() => {
                     operand = Some(i);
-                    if !exec.has(ExecTrait::LateOptions) {
+                    if !exec.late_options {
                         break;
                     }
                 }
@@ -181,7 +178,7 @@ impl<'a> Launch<'a, '_> {
 
     fn launcher(&mut self, from: usize, name: &str, exec: &Exec, opts: &'a Options) {
         let (cmd, pkg) = self.operand(from, exec, opts);
-        if exec.has(ExecTrait::Always) || (exec.installed.is_empty() && !cmd.is_empty() && pkg.is_none()) {
+        if exec.always || (exec.installed.is_empty() && !cmd.is_empty() && pkg.is_none()) {
             let what = if cmd.is_empty() { "a package" } else { cmd };
             self.out.push(Seen::Remote(format!("{name} fetches {what} from a registry and runs it")));
             return;
@@ -196,10 +193,10 @@ impl<'a> Launch<'a, '_> {
     }
 
     fn classify(&mut self, cmd: &str, name: &str, exec: &Exec) {
-        if exec.has(ExecTrait::Paths) && cmd.starts_with(['.', '/', '~']) {
+        if exec.paths && cmd.starts_with(['.', '/', '~']) {
             return;
         }
-        let scoped = exec.has(ExecTrait::Scoped)
+        let scoped = exec.scoped
             && cmd.strip_prefix('@').and_then(|r| r.split_once('/')).is_some_and(|(a, b)| bare_name(a) && bare_name(b));
         if scoped || bare_name(cmd) {
             self.out.push(Seen::Lookup {
@@ -240,7 +237,7 @@ impl<'a> Launch<'a, '_> {
         } else {
             init.name.replace("{name}", x)
         };
-        if exec.has(ExecTrait::Always) {
+        if exec.always {
             self.out.push(Seen::Remote(format!("{name} fetches {pkg} from a registry and runs it")));
             return;
         }

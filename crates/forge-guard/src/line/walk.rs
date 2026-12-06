@@ -700,7 +700,7 @@ fn given(words: &[Word], from: usize, options: &Options) -> Given {
                 }
                 return Given::Text(text);
             }
-            Arg::Opt(o) if options.has(OptionClass::Script, &o) => {
+            Arg::Opt(o) if o.is(options, OptionClass::Script) => {
                 return o.value.map_or(Given::Nothing, |v| Given::Text(v.to_owned()));
             }
             Arg::Opt(_) | Arg::End(_) => {}

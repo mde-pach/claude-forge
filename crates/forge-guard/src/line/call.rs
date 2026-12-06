@@ -5,13 +5,13 @@ use std::path::Path;
 
 use super::args::{self, Arg};
 use super::{Dir, Word, basename, chdir, is_option};
-use crate::model::{CommandModel, CommandModels, Does, Exec, ModelTrait, OptionClass, Options, Subcommand};
+use crate::model::{Command, CommandModels, Does, Exec, OptionClass, Options, Subcommand};
 
 /// The command at one position, read through its model.
 #[derive(Debug, Clone)]
 pub struct Call<'m> {
     /// Its model.
-    pub model: &'m CommandModel,
+    pub model: &'m Command,
     /// Its name as written (the word's basename).
     pub name: String,
     /// Its position in the words.
@@ -128,7 +128,7 @@ impl<'m> Call<'m> {
 
     /// Whether the word where its subcommand would be runs the project's binary of that name (`pnpm vitest`).
     pub fn runs_binary(&self, words: &[Word]) -> bool {
-        self.model.has(ModelTrait::Bins)
+        self.model.bins
             && self.sub.is_none()
             && words.get(self.rest).is_some_and(|w| {
                 !is_option(&w.text)
@@ -160,7 +160,7 @@ fn command_after(words: &[Word], from: usize, options: &Options) -> Option<usize
             Arg::End(i) => return words.get(i + 1).map(|_| i + 1),
             Arg::Positional(i) => return (!options.is(OptionClass::Program, &words[i].text)).then_some(i),
             Arg::Opt(o) if options.is(OptionClass::Module, o.name) => return o.value.map(|_| o.next - 1),
-            Arg::Opt(o) if options.has(OptionClass::Program, &o) => return None,
+            Arg::Opt(o) if o.is(options, OptionClass::Program) => return None,
             Arg::Opt(_) => {}
         }
     }
@@ -188,8 +188,8 @@ pub(crate) fn runs_stdin(models: &CommandModels, words: &[Word], at: usize) -> b
             Arg::Positional(i) if !before && stdin.before.contains(&words[i].text) => before = true,
             // a script file (or a subcommand)
             Arg::Positional(_) => return false,
-            Arg::Opt(o) if options.has(OptionClass::Program, &o) => return false,
-            Arg::Opt(o) if options.has(OptionClass::Reads, &o) => return true,
+            Arg::Opt(o) if o.is(options, OptionClass::Program) => return false,
+            Arg::Opt(o) if o.is(options, OptionClass::Reads) => return true,
             Arg::Opt(_) => {}
         }
     }

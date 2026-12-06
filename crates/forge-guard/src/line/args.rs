@@ -165,10 +165,10 @@ impl<'a> Args<'a> {
     }
 }
 
-impl Options {
-    /// Whether `opt` is an option of `class`: by its name, or by the one-letter options it is written as.
-    pub(crate) fn has(&self, class: OptionClass, opt: &Opt<'_>) -> bool {
-        let list = self.of(class);
-        list.iter().any(|x| x == opt.name) || opt.letters(self.clusters()).iter().any(|l| list.contains(l))
+impl Opt<'_> {
+    /// Whether it is an option of `class` in `options`: by its name, or by the one-letter options it is written as.
+    pub(crate) fn is(&self, options: &Options, class: OptionClass) -> bool {
+        let list = options.of(class);
+        list.iter().any(|x| x == self.name) || self.letters(options.clusters()).iter().any(|l| list.contains(l))
     }
 }

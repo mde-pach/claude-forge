@@ -17,6 +17,7 @@ forge-core.workspace = true
 indexmap.workspace = true
 jsonschema.workspace = true
 rayon.workspace = true
+regex.workspace = true
 strum.workspace = true
 schemars.workspace = true
 serde.workspace = true

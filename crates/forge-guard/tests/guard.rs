@@ -13,6 +13,7 @@ use forge_guard::{
     ToolCall, TurnChanges,
 };
 use forge_packs::ids::{DataName, FactName};
+use forge_packs::model::command::Command;
 use forge_packs::{BundledChecks, Catalog, CodeKind, FileTree, Inputs, Inventory};
 use proptest::prelude::*;
 use rstest::rstest;
@@ -132,16 +133,16 @@ impl Acme {
             bundled_checks: BundledChecks::Full,
         };
         let catalog = Catalog::load(&inputs, &NoCode).unwrap_or_else(|e| panic!("the test pack loads: {e:?}"));
-        let own = catalog.commands().map(|m| (m.id.clone(), m.model.value().clone()));
-        let all: Vec<(CommandId, Value)> = bundled_commands().iter().cloned().chain(own).collect();
-        let models = CommandModels::from_json(all.iter().map(|(id, v)| (id, v))).expect("the command models read");
+        let own = catalog.commands().map(|m| (m.id.clone(), m.model.clone()));
+        let models =
+            CommandModels::new(bundled_commands().iter().cloned().chain(own)).expect("the command models read");
         Guard::new(models, catalog.policies(), Permissions::All).expect("the policies compile")
     }
 }
 
 /// The bundled command models (`packs/**/commands/<cmd>.yaml`), read once from the repository.
-fn bundled_commands() -> &'static [(CommandId, Value)] {
-    fn walk(dir: &Path, out: &mut Vec<(CommandId, Value)>) {
+fn bundled_commands() -> &'static [(CommandId, Command)] {
+    fn walk(dir: &Path, out: &mut Vec<(CommandId, Command)>) {
         let mut entries: Vec<PathBuf> =
             std::fs::read_dir(dir).expect("packs/ is readable").map(|e| e.expect("an entry").path()).collect();
         entries.sort();
@@ -153,11 +154,12 @@ fn bundled_commands() -> &'static [(CommandId, Value)] {
             {
                 let text = std::fs::read_to_string(&path).expect("a command model is text");
                 let json = forge_core::yaml::parse_strict(&text).expect("a bundled command model is YAML");
-                out.push((CommandId::parse(stem).expect("a command name"), json));
+                let model = serde_json::from_value(json).expect("a bundled command model reads");
+                out.push((CommandId::parse(stem).expect("a command name"), model));
             }
         }
     }
-    static COMMANDS: LazyLock<Vec<(CommandId, Value)>> = LazyLock::new(|| {
+    static COMMANDS: LazyLock<Vec<(CommandId, Command)>> = LazyLock::new(|| {
         let mut out = Vec::new();
         walk(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../packs"), &mut out);
         out

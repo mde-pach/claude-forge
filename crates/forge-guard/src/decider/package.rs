@@ -16,7 +16,7 @@ use super::Inputs;
 use crate::context::Context;
 use crate::line::args::{Args, Opt};
 use crate::line::{Call, Dir, SimpleCommand, normalize};
-use crate::model::{CommandModel, CommandModels, Declared, Does, Manager, ModelTrait, OptionClass, Target};
+use crate::model::{Command, CommandModels, Declared, Does, Manager, OptionClass};
 
 /// One install a command line runs (spec 04.113).
 #[derive(Debug, Clone)]
@@ -33,8 +33,8 @@ pub struct Install<'a> {
     pub options: Vec<&'a str>,
     /// What it installs from.
     pub source: Source,
-    /// Where it installs.
-    pub target: Target,
+    /// It installs into another environment than the project's.
+    pub elsewhere: bool,
 }
 
 /// What an install takes besides named packages.
@@ -65,9 +65,7 @@ fn is_local(a: &str, prefixes: &[String]) -> bool {
 fn other_environment(models: &CommandModels, cmd: &SimpleCommand, p: usize, ctx: &Context<'_>) -> bool {
     cmd.positions.iter().filter(|&&q| q <= p).any(|&q| {
         let word = cmd.words[q].text.as_str();
-        word.contains('/')
-            && models.get(cmd.name_at(q)).is_some_and(|m| m.has(ModelTrait::Environment))
-            && !inside(ctx, &cmd.dir, word)
+        word.contains('/') && models.get(cmd.name_at(q)).is_some_and(|m| m.environment) && !inside(ctx, &cmd.dir, word)
     })
 }
 
@@ -85,13 +83,8 @@ fn install_at<'a>(
     let model_opts = &call.model.options;
     let args = Args::read(&w[call.rest.min(w.len())..], opts);
     let pre: Vec<&'a str> = call.pre.iter().map(|&i| w[i].text.as_str()).collect();
-    let mut target = match call.subcommand().map(|s| s.target) {
-        Some(Target::Elsewhere) => Target::Elsewhere,
-        _ if pre.iter().any(|o| opts.is(OptionClass::Elsewhere, o) || model_opts.is(OptionClass::Elsewhere, o)) => {
-            Target::Elsewhere
-        }
-        _ => Target::Project,
-    };
+    let mut elsewhere = call.subcommand().is_some_and(|s| s.elsewhere)
+        || pre.iter().any(|o| opts.is(OptionClass::Elsewhere, o) || model_opts.is(OptionClass::Elsewhere, o));
     let mut source = if args.options.iter().any(|o| opts.is(OptionClass::DryRun, o.name)) {
         Source::DryRun
     } else {
@@ -109,11 +102,11 @@ fn install_at<'a>(
         } else if let Some(v) = v.filter(|_| opts.is(OptionClass::With, o)) {
             packages.push(v);
         } else if opts.is(OptionClass::Elsewhere, o) {
-            target = Target::Elsewhere;
+            elsewhere = true;
         } else if let Some(v) = v.filter(|v| opts.is(OptionClass::Interpreter, o) && v.contains('/'))
             && !inside(ctx, &cmd.dir, v)
         {
-            target = Target::Elsewhere;
+            elsewhere = true;
         }
     }
     for a in &args.positionals {
@@ -126,22 +119,22 @@ fn install_at<'a>(
         }
     }
     if other_environment(models, cmd, p, ctx) {
-        target = Target::Elsewhere;
+        elsewhere = true;
     }
     if let Some(var) = &call.model.environment_var
         && let Some((_, v)) = cmd.assigns.iter().find(|(n, _)| n == var)
         && !inside(ctx, &cmd.dir, v)
     {
-        target = Target::Elsewhere;
+        elsewhere = true;
     }
     if let Dir::Known(d) = &cmd.dir
         && !ctx.in_repo(d)
     {
-        target = Target::Elsewhere;
+        elsewhere = true;
     }
     let mut options = pre;
     options.extend(args.options.iter().map(|o| o.name));
-    Some(Install { call, does, packages, requirements, options, source, target })
+    Some(Install { call, does, packages, requirements, options, source, elsewhere })
 }
 
 /// Whether `path`, from `dir`, is inside the repository (unknown: assumed inside).
@@ -223,7 +216,7 @@ fn bypass_at(
     cmd: &SimpleCommand,
     p: usize,
     fact: &FactName,
-    (manager, m): (&CommandModel, &Manager),
+    (manager, m): (&Command, &Manager),
 ) -> Option<(String, String)> {
     let ctx = inputs.ctx;
     if let Dir::Known(d) = &cmd.dir
@@ -236,7 +229,7 @@ fn bypass_at(
         return None;
     }
     let does = call.does()?;
-    if call.model.name == manager.name && matches!(does, Does::Add | Does::Sync | Does::Change) {
+    if std::ptr::eq(call.model, manager) && matches!(does, Does::Add | Does::Sync | Does::Change) {
         return None;
     }
     let reason = m.reason.replace("{other}", &call.name);
@@ -249,7 +242,7 @@ fn bypass_at(
         Does::Install | Does::Add | Does::Sync | Does::Change => {
             let i = install_at(inputs.models, cmd, p, ctx)?;
             let named = !i.packages.is_empty() || !i.requirements.is_empty() || i.source == Source::Local;
-            if i.source == Source::DryRun || i.target == Target::Elsewhere || (does == Does::Install && !named) {
+            if i.source == Source::DryRun || i.elsewhere || (does == Does::Install && !named) {
                 return None;
             }
             let names: Vec<String> = i.packages.iter().map(|p| forge_core::shell::quote(p)).collect();
@@ -305,20 +298,20 @@ pub(super) fn package_manager(inputs: &Inputs<'_>, fact: &FactName) -> Option<(S
     let manager = inputs
         .models
         .managing(fact)
-        .find_map(|c| c.manager.as_ref().filter(|m| &m.fact == fact && c.name.as_str() == value).map(|m| (c, m)));
+        .find_map(|(id, c)| c.manager.as_ref().filter(|m| &m.fact == fact && id.as_str() == value).map(|m| (c, m)));
     if let Some(m) = manager {
         return inputs.commands.iter().find_map(|c| c.positions.iter().find_map(|&p| bypass_at(inputs, c, p, fact, m)));
     }
     let declared = inputs
         .models
         .managing(fact)
-        .flat_map(|c| c.declared.iter())
+        .flat_map(|(_, c)| c.declared.iter())
         .find(|d| &d.fact == fact && d.values.contains(&value))?;
     let i = installs(inputs.commands.iter().copied(), inputs.models, inputs.ctx).find(|i| {
         i.does == Does::Install
             && i.call.model.managed_by.as_ref() == Some(fact)
             && i.source != Source::DryRun
-            && i.target == Target::Project
+            && !i.elsewhere
             && !i.packages.is_empty()
     })?;
     Some((declared.reason.clone(), declared_detail(declared, &i.packages)))

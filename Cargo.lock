@@ -823,6 +823,7 @@ dependencies = [
  "indexmap",
  "jsonschema",
  "rayon",
+ "regex",
  "saphyr-parser",
  "schemars",
  "serde",

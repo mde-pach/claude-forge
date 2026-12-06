@@ -484,7 +484,7 @@ pub(crate) fn compile_commands(found: Vec<Found>, ctx: &mut Ctx<'_>) -> BTreeMap
             continue;
         };
         let file = f.file.file.clone();
-        let Some((w, raw)) = ctx.reader.read_raw::<crate::wire::command::CommandFile>(
+        let Some(model) = ctx.reader.read::<crate::model::command::Command>(
             Kind::Command,
             &file,
             f.file.content.as_bytes(),
@@ -492,16 +492,16 @@ pub(crate) fn compile_commands(found: Vec<Found>, ctx: &mut Ctx<'_>) -> BTreeMap
         ) else {
             continue;
         };
-        if let Some(m) = &w.managed_by {
-            ctx.resolve::<FactName>(m, &file, "/managed_by".into());
+        if let Some(m) = &model.managed_by {
+            ctx.resolve::<FactName>(m.as_str(), &file, "/managed_by".into());
         }
-        if let Some(m) = &w.manager {
-            ctx.resolve::<FactName>(&m.fact, &file, "/manager/fact".into());
+        if let Some(m) = &model.manager {
+            ctx.resolve::<FactName>(m.fact.as_str(), &file, "/manager/fact".into());
         }
-        for (i, d) in w.declared.iter().flatten().enumerate() {
-            ctx.resolve::<FactName>(&d.fact, &file, format!("/declared/{i}/fact"));
+        for (i, d) in model.declared.iter().enumerate() {
+            ctx.resolve::<FactName>(d.fact.as_str(), &file, format!("/declared/{i}/fact"));
         }
-        out.insert(id.clone(), CommandModel { id, provenance: f.provenance(), model: Section::new(raw) });
+        out.insert(id.clone(), CommandModel { id, provenance: f.provenance(), model });
     }
     out
 }

@@ -7,14 +7,6 @@ use forge_core::ids::{CommandId, RuleId};
 /// A command model, policy or matcher that cannot be compiled.
 #[derive(Debug, thiserror::Error)]
 pub enum GuardError {
-    /// A command model's JSON does not have the shape of `commands/<cmd>.yaml` (spec 06 Formats).
-    #[error("command model {command}: {source}")]
-    Model {
-        /// The model.
-        command: CommandId,
-        /// Why it does not read.
-        source: serde_json::Error,
-    },
     /// Two command models claim the same command name (one of them through `aliases`).
     #[error("command models {first} and {second} both name the command {name}")]
     Alias {
@@ -24,14 +16,6 @@ pub enum GuardError {
         first: CommandId,
         /// The second model.
         second: CommandId,
-    },
-    /// A name a command model holds is not a valid name (a fact).
-    #[error("command model {command}: {message}")]
-    Name {
-        /// The model.
-        command: CommandId,
-        /// What is wrong.
-        message: String,
     },
     /// A policy's matcher, behaviour or permission does not compile.
     #[error("policy {policy}: {problem}")]

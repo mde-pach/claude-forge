@@ -338,8 +338,8 @@ pub struct CommandModel {
     pub id: CommandId,
     /// Where it was read.
     pub provenance: Provenance,
-    /// The model, as validated; its facts are checked to exist.
-    pub model: Section,
+    /// The model; its facts are checked to exist.
+    pub model: crate::model::command::Command,
 }
 
 /// One data name's merged value (02.37, 02.31): top-level keys from every pack, project keys overriding.

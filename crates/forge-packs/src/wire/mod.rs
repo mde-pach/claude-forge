@@ -6,7 +6,6 @@
 //! against the same schema before deserialising it, so a schema and the loader never disagree (02.50).
 
 pub(crate) mod capability;
-pub(crate) mod command;
 pub(crate) mod condition;
 pub(crate) mod data;
 pub(crate) mod ecosystem;
@@ -125,7 +124,7 @@ impl Kind {
             Kind::Capability => of::<capability::CapabilityFile>(),
             Kind::Role => of::<role::RoleFile>(),
             Kind::Tool => of::<tool::ToolFile>(),
-            Kind::Command => of::<command::CommandFile>(),
+            Kind::Command => of::<crate::model::command::Command>(),
             Kind::Setup => of::<setup::SetupFile>(),
             Kind::Project => of::<project::ProjectFile>(),
             Kind::Personal => of::<project::PersonalFile>(),
