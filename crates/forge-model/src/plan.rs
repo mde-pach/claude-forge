@@ -8,13 +8,13 @@ use std::collections::BTreeMap;
 use forge_core::glob::Glob;
 use forge_core::ids::ToolId;
 use forge_packs::ids::{CapabilityId, Decidable, PackId, RoleName, RuleId, SetupId};
-use forge_packs::model::Owner;
-use forge_packs::model::condition::{Condition, Time};
+use forge_packs::model::condition::{Condition, Plan as PlanTime, Run, Time};
 use forge_packs::model::ecosystem::Language;
 use forge_packs::model::items::{
     Action, Capability, Enforcement, Level, Norm, Pack, Policy, Rule, Scope, ScopeFiles, Scratch, Setup, ToolOff,
 };
 use forge_packs::model::values::{Anchor, FilePattern, Polarity};
+use forge_packs::model::{Owner, Provenance};
 
 use crate::activation::Activation;
 use crate::decisions::Audience;
@@ -453,46 +453,26 @@ impl<'f, 'c> Plan<'f, 'c> {
         let mut state = PlanState { packs: activation.active().clone(), rules: BTreeMap::new() };
         let placer = Placer { facts, activation: &activation, tools };
 
-        let mut rules: BTreeMap<RuleId, PlannedRule<'c>> = BTreeMap::new();
-        let mut policies: BTreeMap<RuleId, PlannedPolicy<'c>> = BTreeMap::new();
-        {
-            let judge = facts.judge(Moment::Plan, &state);
-            for rule in catalog.rules() {
-                let binding = decisions.binding(&Decidable::Rule(rule.id.clone()), &rule.provenance.owner);
-                let placement = placer.place(&rule.provenance.owner, &rule.when, &judge);
-                rules.insert(rule.id.clone(), PlannedRule { rule, binding, placement, units: Vec::new() });
-            }
-            for policy in catalog.policies() {
-                let binding = decisions.binding(&Decidable::Rule(policy.id.clone()), &policy.provenance.owner);
-                let placement = placer.place(&policy.provenance.owner, &policy.when, &judge);
-                policies.insert(policy.id.clone(), PlannedPolicy { policy, binding, placement });
-            }
-        }
         // Rules and policies are one kind for `replaces` (02.22).
-        let hits = placer.replacements(
-            catalog
-                .rules()
-                .map(|r| {
-                    (
-                        Decidable::Rule(r.id.clone()),
-                        &r.provenance.owner,
-                        r.replaces.iter().map(|x| Decidable::Rule(x.clone())).collect(),
-                    )
-                })
-                .chain(catalog.policies().map(|p| {
-                    (
-                        Decidable::Rule(p.id.clone()),
-                        &p.provenance.owner,
-                        p.replaces.iter().map(|x| Decidable::Rule(x.clone())).collect(),
-                    )
-                })),
-        );
-        for (id, r) in &mut rules {
-            placer.replace(&mut r.placement, hits.get(&Decidable::Rule(id.clone())));
+        let items: Vec<Item<'c>> = catalog
+            .rules()
+            .map(|r| Item::new(Decidable::Rule, &r.id, &r.provenance, When::Run(&r.when), &r.replaces))
+            .chain(
+                catalog
+                    .policies()
+                    .map(|p| Item::new(Decidable::Rule, &p.id, &p.provenance, When::Plan(&p.when), &p.replaces)),
+            )
+            .collect();
+        let mut placed = placer.placements(decisions, &facts.judge(Moment::Plan, &state), &items).into_iter();
+        let mut rules: BTreeMap<RuleId, PlannedRule<'c>> = BTreeMap::new();
+        for (rule, (binding, placement)) in catalog.rules().zip(placed.by_ref()) {
+            rules.insert(rule.id.clone(), PlannedRule { rule, binding, placement, units: Vec::new() });
         }
-        for (id, p) in &mut policies {
-            placer.replace(&mut p.placement, hits.get(&Decidable::Rule(id.clone())));
-        }
+        let policies: BTreeMap<RuleId, PlannedPolicy<'c>> = catalog
+            .policies()
+            .zip(placed)
+            .map(|(policy, (binding, placement))| (policy.id.clone(), PlannedPolicy { policy, binding, placement }))
+            .collect();
         for r in rules.values_mut() {
             if r.binding.audience() != Audience::Nobody {
                 r.units = placer.rule_units(r);
@@ -504,57 +484,44 @@ impl<'f, 'c> Plan<'f, 'c> {
             }
         }
 
+        // Norms, capabilities and setups may name rules: they are judged with the rules placed.
+        let judge = facts.judge(Moment::Plan, &state);
         let mut norms = Vec::new();
-        let mut capabilities = BTreeMap::new();
-        let mut setups = BTreeMap::new();
         let mut tool_off = Vec::new();
-        {
-            let judge = facts.judge(Moment::Plan, &state);
-            for pack in catalog.packs() {
-                for (index, norm) in pack.norms.iter().enumerate() {
-                    let placement = placer.place(&Owner::Pack(pack.id.clone()), &norm.when, &judge);
-                    norms.push(PlannedNorm { pack, index, norm, placement });
-                }
-                if let Some(at) = activation.at(&pack.id) {
-                    tool_off.extend(pack.tool_off.iter().map(|entry| PlannedToolOff {
-                        pack: &pack.id,
-                        entry,
-                        at: at.clone(),
-                    }));
-                }
+        for pack in catalog.packs() {
+            for (index, norm) in pack.norms.iter().enumerate() {
+                let placement = placer.place(&Owner::Pack(pack.id.clone()), &norm.when, &judge);
+                norms.push(PlannedNorm { pack, index, norm, placement });
             }
-            for capability in catalog.capabilities() {
-                let binding =
-                    decisions.binding(&Decidable::Capability(capability.id.clone()), &capability.provenance.owner);
-                let placement = placer.place(&capability.provenance.owner, &capability.when, &judge);
-                capabilities.insert(capability.id.clone(), PlannedCapability { capability, binding, placement });
-            }
-            for setup in catalog.setups() {
-                let binding = decisions.binding(&Decidable::Setup(setup.id.clone()), &setup.provenance.owner);
-                let placement = placer.place(&setup.provenance.owner, &setup.when, &judge);
-                setups.insert(setup.id.clone(), PlannedSetup { setup, binding, placement });
+            if let Some(at) = activation.at(&pack.id) {
+                tool_off.extend(pack.tool_off.iter().map(|entry| PlannedToolOff {
+                    pack: &pack.id,
+                    entry,
+                    at: at.clone(),
+                }));
             }
         }
-        let hits = placer.replacements(catalog.capabilities().map(|c| {
-            (
-                Decidable::Capability(c.id.clone()),
-                &c.provenance.owner,
-                c.replaces.iter().map(|x| Decidable::Capability(x.clone())).collect(),
-            )
-        }));
-        for (id, c) in &mut capabilities {
-            placer.replace(&mut c.placement, hits.get(&Decidable::Capability(id.clone())));
-        }
-        let hits = placer.replacements(catalog.setups().map(|s| {
-            (
-                Decidable::Setup(s.id.clone()),
-                &s.provenance.owner,
-                s.replaces.iter().map(|x| Decidable::Setup(x.clone())).collect(),
-            )
-        }));
-        for (id, s) in &mut setups {
-            placer.replace(&mut s.placement, hits.get(&Decidable::Setup(id.clone())));
-        }
+        let items: Vec<Item<'c>> = catalog
+            .capabilities()
+            .map(|c| Item::new(Decidable::Capability, &c.id, &c.provenance, When::Plan(&c.when), &c.replaces))
+            .collect();
+        let capabilities = catalog
+            .capabilities()
+            .zip(placer.placements(decisions, &judge, &items))
+            .map(|(capability, (binding, placement))| {
+                (capability.id.clone(), PlannedCapability { capability, binding, placement })
+            })
+            .collect();
+        let items: Vec<Item<'c>> = catalog
+            .setups()
+            .map(|s| Item::new(Decidable::Setup, &s.id, &s.provenance, When::Plan(&s.when), &s.replaces))
+            .collect();
+        let setups = catalog
+            .setups()
+            .zip(placer.placements(decisions, &judge, &items))
+            .map(|(setup, (binding, placement))| (setup.id.clone(), PlannedSetup { setup, binding, placement }))
+            .collect();
+        drop(judge);
 
         Plan {
             facts,
@@ -655,6 +622,27 @@ impl<'f, 'c> Plan<'f, 'c> {
     }
 }
 
+/// One decidable item, as planning places it: its id, owner, condition and the items it replaces.
+struct Item<'c> {
+    id: Decidable,
+    owner: &'c Owner,
+    when: When<'c>,
+    replaces: Vec<Decidable>,
+}
+
+/// An item's condition: rules and policies are judged at run time, capabilities and setups at plan time.
+#[derive(Clone, Copy)]
+enum When<'c> {
+    Plan(&'c Condition<PlanTime>),
+    Run(&'c Condition<Run>),
+}
+
+impl<'c> Item<'c> {
+    fn new<I: Clone>(kind: fn(I) -> Decidable, id: &I, p: &'c Provenance, when: When<'c>, replaces: &[I]) -> Item<'c> {
+        Item { id: kind(id.clone()), owner: &p.owner, when, replaces: replaces.iter().cloned().map(kind).collect() }
+    }
+}
+
 /// Places items with the activation decided.
 struct Placer<'a, 'c> {
     facts: &'a ProjectFacts<'c>,
@@ -690,22 +678,34 @@ impl<'c> Placer<'_, 'c> {
         }
     }
 
-    /// For each replaced item, the items replacing it and where (02.20): where the replacing item's pack is active
-    /// (every unit for a project item).
-    fn replacements<'o>(
+    /// Each item's binding and placement, in order, the replacements among them applied (02.20): an item is
+    /// replaced where the replacing item's owner is active (every unit for a project item).
+    fn placements(
         &self,
-        items: impl Iterator<Item = (Decidable, &'o Owner, Vec<Decidable>)>,
-    ) -> BTreeMap<Decidable, Vec<Replacement>> {
-        let mut out: BTreeMap<Decidable, Vec<Replacement>> = BTreeMap::new();
-        for (by, owner, replaces) in items {
-            let Ok(at) = self.owner_at(owner) else {
+        decisions: &Decisions<'_>,
+        judge: &Judge<'_, 'c>,
+        items: &[Item<'c>],
+    ) -> Vec<(Binding, Placement<'c>)> {
+        let mut hits: BTreeMap<&Decidable, Vec<Replacement>> = BTreeMap::new();
+        for item in items {
+            let Ok(at) = self.owner_at(item.owner) else {
                 continue;
             };
-            for target in replaces {
-                out.entry(target).or_default().push(Replacement { by: by.clone(), at: at.clone() });
+            for target in &item.replaces {
+                hits.entry(target).or_default().push(Replacement { by: item.id.clone(), at: at.clone() });
             }
         }
-        out
+        items
+            .iter()
+            .map(|item| {
+                let mut placement = match item.when {
+                    When::Plan(c) => self.place(item.owner, c, judge),
+                    When::Run(c) => self.place(item.owner, c, judge),
+                };
+                self.replace(&mut placement, hits.get(&item.id));
+                (decisions.binding(&item.id, item.owner), placement)
+            })
+            .collect()
     }
 
     fn replace(&self, placement: &mut Placement<'c>, hits: Option<&Vec<Replacement>>) {
