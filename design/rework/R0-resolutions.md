@@ -497,3 +497,7 @@ consistency pass and for the code. `NN.M` refer to the first draft's numbering.
      going around the mirror. Package pins come from their installer's own index settings. The behaviour tests point
      every project at a loopback mirror that fetches each upstream file once into the shared test cache, and set uv's
      and Bun's own index and Python mirrors to it.
+242. Pack test runs a case through `forge check`'s own path (D.18): the head is committed with the tool configs
+     `forge apply` writes for that project, limited to the rule under test (other rules' include edits would rewrite
+     the case's own files). With `--rules`, the engine functions' `only` is the set of rules that run, so a finding a
+     function leaves to a `kept_by` rule that does not run is reported by the function itself.
