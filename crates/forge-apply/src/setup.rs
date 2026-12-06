@@ -16,6 +16,7 @@ use forge_sdk::setup::{DevPackage, FileEdit, SetupResponse};
 use forge_tools::ToolSpecs;
 use forge_tools::config::{self, DialectKind, JsonDoc, Within};
 use forge_tools::format::Format;
+use serde::Serialize as _;
 use serde_json::{Map, Value};
 use toml_edit::{DocumentMut, Item, Table};
 
@@ -153,32 +154,6 @@ fn s<'v>(v: &'v Value, k: &str) -> Option<&'v str> {
     v.get(k).and_then(Value::as_str)
 }
 
-fn json_to_toml(v: &Value) -> Option<toml_edit::Value> {
-    Some(match v {
-        Value::Bool(b) => (*b).into(),
-        Value::Number(n) => match n.as_i64() {
-            Some(i) => i.into(),
-            None => n.as_f64()?.into(),
-        },
-        Value::String(s) => s.as_str().into(),
-        Value::Array(a) => {
-            let mut arr = toml_edit::Array::new();
-            for x in a {
-                arr.push(json_to_toml(x)?);
-            }
-            toml_edit::Value::Array(arr)
-        }
-        Value::Object(m) => {
-            let mut t = toml_edit::InlineTable::new();
-            for (k, x) in m {
-                t.insert(k, json_to_toml(x)?);
-            }
-            toml_edit::Value::InlineTable(t)
-        }
-        Value::Null => return None,
-    })
-}
-
 /// Adds to a TOML table the keys it lacks, deeply (05.81).
 fn toml_add(t: &mut Table, keys: &Map<String, Value>) {
     for (k, v) in keys {
@@ -191,7 +166,7 @@ fn toml_add(t: &mut Table, keys: &Map<String, Value>) {
                 t.insert(k, Item::Table(child));
             }
             (None, v) => {
-                if let Some(x) = json_to_toml(v) {
+                if let Ok(x) = v.serialize(toml_edit::ser::ValueSerializer::new()) {
                     t.insert(k, Item::Value(x));
                 }
             }

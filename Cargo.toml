@@ -51,7 +51,7 @@ tar = "0.4"
 tempfile = { version = "3.27", default-features = false }
 thiserror = "2"
 toml = "0.9"
-toml_edit = "0.25"
+toml_edit = { version = "0.25", features = ["serde"] }
 tree-sitter = "0.27"
 tree-sitter-bash = "0.25"
 ureq = { version = "3.5", default-features = false, features = ["rustls", "platform-verifier"] }

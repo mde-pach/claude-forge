@@ -3,11 +3,10 @@
 //! here; `forge remove` reads nothing else (10.57). The launcher reads the shared record's first key, `forge`.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
 use forge_packs::model::items::Level;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::artifact::Audience;
@@ -154,59 +153,65 @@ pub enum RecordError {
     },
 }
 
-#[derive(Deserialize)]
+/// A store as TOML holds it, read and written through serde. Its field order is spec 10's layout.
+#[derive(Deserialize, Serialize, Default)]
 struct Wire {
     /// Keys Forge never writes: each is a problem (10.56).
-    #[serde(flatten)]
+    #[serde(flatten, skip_serializing)]
     other: BTreeMap<String, toml::Value>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     forge: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     claude_code_min: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     plan: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     rules: BTreeMap<String, String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     capabilities: BTreeMap<String, String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     roles: BTreeMap<String, Vec<String>>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     tools: BTreeMap<String, String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     files: Vec<WireFile>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     entries: Vec<WireEntry>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     blocks: Vec<WireBlock>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     includes: Vec<WireInclude>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     runtime: Vec<WireRuntime>,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Serialize)]
 struct WireFile {
     /// Keys Forge never writes: each is a problem (10.56).
-    #[serde(flatten)]
+    #[serde(flatten, skip_serializing)]
     other: BTreeMap<String, toml::Value>,
     path: String,
     hash: String,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Serialize)]
 struct WireEntry {
     /// Keys Forge never writes: each is a problem (10.56).
-    #[serde(flatten)]
+    #[serde(flatten, skip_serializing)]
     other: BTreeMap<String, toml::Value>,
     file: String,
     path: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     value: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     json: Option<String>,
     file_created: bool,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Serialize)]
 struct WireBlock {
     /// Keys Forge never writes: each is a problem (10.56).
-    #[serde(flatten)]
+    #[serde(flatten, skip_serializing)]
     other: BTreeMap<String, toml::Value>,
     file: String,
     manager: String,
@@ -214,23 +219,25 @@ struct WireBlock {
     hash: String,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Serialize)]
 struct WireInclude {
     /// Keys Forge never writes: each is a problem (10.56).
-    #[serde(flatten)]
+    #[serde(flatten, skip_serializing)]
     other: BTreeMap<String, toml::Value>,
     file: String,
     tool: String,
     path: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     value: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     json: Option<String>,
     created: bool,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Serialize)]
 struct WireRuntime {
     /// Keys Forge never writes: each is a problem (10.56).
-    #[serde(flatten)]
+    #[serde(flatten, skip_serializing)]
     other: BTreeMap<String, toml::Value>,
     path: String,
 }
@@ -476,30 +483,11 @@ impl Record {
     }
 }
 
-fn q(s: &str) -> String {
-    toml::Value::String(s.to_owned()).to_string()
-}
-
-/// A key path as the record writes it: the list of its segments.
-fn key_list(key: &KeyPath) -> String {
-    let segs: Vec<String> = key.segments().iter().map(|s| q(s)).collect();
-    format!("[{}]", segs.join(", "))
-}
-
-fn value_line(out: &mut String, v: &RecValue) {
-    let _ = match v {
-        RecValue::Str(s) => writeln!(out, "value = {}", q(s)),
-        RecValue::Json(j) => writeln!(out, "json = {}", q(j)),
-    };
-}
-
-fn table(out: &mut String, name: &str, m: &BTreeMap<String, String>) {
-    if m.is_empty() {
-        return;
-    }
-    let _ = writeln!(out, "\n[{name}]");
-    for (k, v) in m {
-        let _ = writeln!(out, "{} = {}", q(k), q(v));
+/// A recorded value as the record's `value` or `json` key.
+fn value_keys(v: &RecValue) -> (Option<String>, Option<String>) {
+    match v {
+        RecValue::Str(s) => (Some(s.clone()), None),
+        RecValue::Json(j) => (None, Some(j.clone())),
     }
 }
 
@@ -507,61 +495,56 @@ fn render_store(meta: Option<&Meta>, items: &[&Recorded]) -> Option<String> {
     if items.is_empty() {
         return None;
     }
-    let mut out = String::new();
+    let mut w = Wire::default();
     if let Some(m) = meta {
-        let _ = writeln!(out, "{HEADER}");
-        let _ = writeln!(out, "forge = {}", q(&m.forge));
-        let _ = writeln!(out, "claude_code_min = {}", q(&m.claude_code_min));
-        let _ = writeln!(out, "plan = {}", q(&m.plan));
-        table(&mut out, "rules", &m.rules);
-        table(&mut out, "capabilities", &m.capabilities);
-        if !m.roles.is_empty() {
-            let _ = writeln!(out, "\n[roles]");
-            for (k, v) in &m.roles {
-                let list: Vec<String> = v.iter().map(|p| q(p)).collect();
-                let _ = writeln!(out, "{} = [{}]", q(k), list.join(", "));
-            }
-        }
-        table(&mut out, "tools", &m.tools);
-    } else {
-        let _ = writeln!(out, "{HEADER}");
+        w.forge = Some(m.forge.clone());
+        w.claude_code_min = Some(m.claude_code_min.clone());
+        w.plan = Some(m.plan.clone());
+        w.rules = m.rules.clone();
+        w.capabilities = m.capabilities.clone();
+        w.roles = m.roles.clone();
+        w.tools = m.tools.clone();
     }
+    let other = BTreeMap::new;
     // Recorded's order is by kind, then path, then entry: the stable order 10's Formats asks for.
     for r in items {
-        out.push('\n');
         match r {
             Recorded::File { path, hash } => {
-                let _ = writeln!(out, "[[files]]\npath = {}\nhash = {}", q(&path.recorded()), q(hash));
+                w.files.push(WireFile { other: other(), path: path.recorded(), hash: hash.clone() });
             }
             Recorded::Entry { file, key, value, file_created } => {
-                let _ = writeln!(out, "[[entries]]\nfile = {}\npath = {}", q(&file.recorded()), key_list(key));
-                value_line(&mut out, value);
-                let _ = writeln!(out, "file_created = {file_created}");
+                let (value, json) = value_keys(value);
+                w.entries.push(WireEntry {
+                    other: other(),
+                    file: file.recorded(),
+                    path: key.segments().to_vec(),
+                    value,
+                    json,
+                    file_created: *file_created,
+                });
             }
-            Recorded::Block { file, manager, created, hash } => {
-                let _ = writeln!(
-                    out,
-                    "[[blocks]]\nfile = {}\nmanager = {}\ncreated = {created}\nhash = {}",
-                    q(&file.recorded()),
-                    q(manager),
-                    q(hash)
-                );
-            }
+            Recorded::Block { file, manager, created, hash } => w.blocks.push(WireBlock {
+                other: other(),
+                file: file.recorded(),
+                manager: manager.clone(),
+                created: *created,
+                hash: hash.clone(),
+            }),
             Recorded::Include { file, tool, key, value, created } => {
-                let _ = writeln!(
-                    out,
-                    "[[includes]]\nfile = {}\ntool = {}\npath = {}",
-                    q(&file.recorded()),
-                    q(tool),
-                    key_list(key)
-                );
-                value_line(&mut out, value);
-                let _ = writeln!(out, "created = {created}");
+                let (value, json) = value_keys(value);
+                w.includes.push(WireInclude {
+                    other: other(),
+                    file: file.recorded(),
+                    tool: tool.clone(),
+                    path: key.segments().to_vec(),
+                    value,
+                    json,
+                    created: *created,
+                });
             }
-            Recorded::Runtime { path } => {
-                let _ = writeln!(out, "[[runtime]]\npath = {}", q(&path.recorded()));
-            }
+            Recorded::Runtime { path } => w.runtime.push(WireRuntime { other: other(), path: path.recorded() }),
         }
     }
-    Some(out)
+    let body = toml::to_string(&w).expect("a record's strings, lists and tables serialize as TOML");
+    Some(format!("{HEADER}\n{body}"))
 }

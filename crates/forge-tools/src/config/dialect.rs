@@ -2,7 +2,7 @@
 //! searching the text. One implementation per format; detecting an include, following includes, writing one and
 //! taking it out again are the same dialect's operations (06.63, 10.61).
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize as _};
 use serde_json::{Map, Value};
 use toml_edit::{Array, DocumentMut, Item, Table, TableLike};
 
@@ -207,31 +207,9 @@ fn at_table<'v>(doc: &'v Value, table: &[String]) -> Option<&'v Value> {
 #[derive(Debug, Clone, Copy)]
 pub struct TomlDialect;
 
+/// A JSON value as a TOML value (`null` has none).
 fn to_toml(v: &Value) -> Result<toml_edit::Value, DialectError> {
-    Ok(match v {
-        Value::Null => return Err(DialectError::Unwritable("null".to_owned())),
-        Value::Bool(b) => (*b).into(),
-        Value::Number(n) => match (n.as_i64(), n.as_f64()) {
-            (Some(i), _) => i.into(),
-            (None, Some(f)) => f.into(),
-            _ => return Err(DialectError::Unwritable(n.to_string())),
-        },
-        Value::String(s) => s.as_str().into(),
-        Value::Array(a) => {
-            let mut arr = Array::new();
-            for x in a {
-                arr.push(to_toml(x)?);
-            }
-            toml_edit::Value::Array(arr)
-        }
-        Value::Object(m) => {
-            let mut t = toml_edit::InlineTable::new();
-            for (k, x) in m {
-                t.insert(k, to_toml(x)?);
-            }
-            toml_edit::Value::InlineTable(t)
-        }
-    })
+    v.serialize(toml_edit::ser::ValueSerializer::new()).map_err(|e| DialectError::Unwritable(e.to_string()))
 }
 
 fn fill_table(t: &mut Table, m: &Map<String, Value>) -> Result<(), DialectError> {
