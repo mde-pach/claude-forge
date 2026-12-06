@@ -8,7 +8,7 @@ use forge_sdk::action::{ActionResponse, Attribution, Candidate, Downloads, Locat
 use forge_sdk::tools::{RunDir, ToolAnswer, ToolCall, ToolFinding};
 use forge_sdk::{Registry, kind};
 
-use crate::support::text::dir_of;
+use crate::support::text::{ancestors, dir_of};
 use crate::support::{Answer, Call, ExtError, candidate, note, regex, respond};
 
 /// The role of chart manifests (`Chart.yaml`): a chart is the directory holding one.
@@ -53,7 +53,7 @@ fn check(call: &Call<'_>) -> Answer {
 
 /// The nearest chart directory at or above `file`'s directory.
 fn chart_of<'c>(charts: &[&'c str], file: &str) -> Option<&'c str> {
-    charts.iter().filter(|c| c.is_empty() || file.starts_with(&format!("{c}/"))).max_by_key(|c| c.len()).copied()
+    ancestors(dir_of(file)).find_map(|d| charts.iter().find(|c| **c == d).copied())
 }
 
 /// `helm lint --strict`, then `helm template` and kubeconform, on one chart: the tool files' `lint`, `template`

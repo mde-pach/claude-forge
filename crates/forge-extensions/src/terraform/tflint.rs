@@ -15,7 +15,7 @@ use regex::Regex;
 use schemars::JsonSchema;
 use serde::Deserialize;
 
-use crate::support::text::{dir_of, join};
+use crate::support::text::{ancestors, dir_of, join};
 use crate::support::{Answer, Call, ExtError, candidate, respond};
 
 /// The data the code reads.
@@ -115,8 +115,7 @@ fn lock_texts(call: &Call<'_>, dirs: &BTreeSet<&str>) -> Result<Vec<String>, Ext
     let mut seen = BTreeSet::new();
     let mut out = Vec::new();
     for d in dirs {
-        let mut at = *d;
-        loop {
+        for at in ancestors(d) {
             let lock = join(at, LOCK);
             if !seen.insert(lock.clone()) {
                 break;
@@ -125,10 +124,6 @@ fn lock_texts(call: &Call<'_>, dirs: &BTreeSet<&str>) -> Result<Vec<String>, Ext
                 out.push(text);
                 break;
             }
-            if at.is_empty() {
-                break;
-            }
-            at = dir_of(at);
         }
     }
     Ok(out)

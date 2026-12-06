@@ -11,7 +11,7 @@ use forge_sdk::tools::ToolCall;
 use forge_sdk::{Registry, kind};
 use serde::Deserialize;
 
-use crate::support::text::{dir_of, join};
+use crate::support::text::{ancestors, dir_of, join};
 use crate::support::{Answer, Call, ExtError, regex, respond};
 
 /// The tool.
@@ -90,7 +90,7 @@ fn is_manifest(call: &Call<'_>, charts: &[&str], path: &str) -> Result<bool, Ext
     if !(path.ends_with(".yaml") || path.ends_with(".yml")) {
         return Ok(false);
     }
-    if call.in_role(TEMPLATES, path)? && charts.iter().any(|c| c.is_empty() || path.starts_with(&format!("{c}/"))) {
+    if call.in_role(TEMPLATES, path)? && ancestors(dir_of(path)).any(|d| charts.contains(&d)) {
         return Ok(false);
     }
     let Some(text) = call.read(path)? else {
