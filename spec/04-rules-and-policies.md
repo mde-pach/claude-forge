@@ -343,7 +343,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   rule is refused at load. `tests.deps` lists the packages (`{ecosystem, name, version}`) the case's project
   declares, every package its rule's and packs' conditions need: the ecosystem's `write-deps` code (02 Code kinds)
   declares them in the case's manifest (never the engine). `forge pack test` installs only those its tools or type
-  service read (the ecosystems of a tool sourced only from the project, and the type service's), with the
+  service read (the ecosystems of a tool the project's environment can give, a `project` source, and the type service's), with the
   ecosystem's `install` (its first word a tool, run as Forge's pin of it) once per set of manifests, under the cache
   root's `test-projects/` (chapter 12), linking the installed environment into the case's repository; the rest are
   declared and not installed.

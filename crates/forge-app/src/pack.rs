@@ -862,9 +862,8 @@ impl RuleCases<'_> {
             let Some(tool) = self.catalog.tool(id) else {
                 continue;
             };
-            let project_only = !tool.sources.is_empty()
-                && tool.sources.iter().all(|s| matches!(s, forge_packs::model::support::SourceSpec::Project { .. }));
-            if project_only {
+            // A tool the project's environment can give is run from it, so that environment is installed.
+            if tool.sources.iter().any(|s| matches!(s, forge_packs::model::support::SourceSpec::Project { .. })) {
                 out.extend(tool.packages.keys().cloned());
             }
         }
