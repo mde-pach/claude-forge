@@ -14,11 +14,11 @@ use crate::load::{Ctx, Found, FoundSetup, globs};
 use crate::model::code::kind;
 use crate::model::condition::{AtomKind, Site};
 use crate::model::items::{
-    Action, AstGrep, BaseRef, Behaviour, Capability, Decider, DeciderRef, Decision, Deliver, Enforcement,
-    EngineFunction, FilesCheck, FilesForm, FilesVia, Fix, Grep, Guard, GuardMatch, Hint, KeyAssert, KeyCheck, KeyOp,
-    Keys, Level, Need, Os, OsNote, Pack, PatternMode, Permission, Phase, Policy, PolicyBody, PolicyCase, PolicyTests,
-    Presence, Rule, RuleCase, RuleTests, RunCheck, SandboxEntry, SandboxValue, Scope, ScopeFiles, Scratch, Setup,
-    SetupAction, SetupStep, Severity, StandIn, TestDep, ToolCheck, TypeTest, Via,
+    Action, AstGrep, Behaviour, Capability, DeciderRef, Decision, Enforcement, EngineFunction, FilesCheck, FilesForm,
+    FilesVia, Fix, Grep, Guard, GuardMatch, Hint, KeyAssert, KeyCheck, Keys, Level, Need, OsNote, Pack, Permission,
+    Phase, Policy, PolicyBody, PolicyCase, PolicyTests, Rule, RuleCase, RuleTests, RunCheck, SandboxEntry,
+    SandboxValue, Scope, ScopeFiles, Scratch, Setup, SetupAction, SetupStep, StandIn, TestDep, ToolCheck, TypeTest,
+    Via,
 };
 use crate::model::support::{Placed, Tool};
 use crate::model::values::{FilePattern, FilePatterns, Pattern, Polarity, Template};
@@ -262,32 +262,6 @@ fn patterns(list: Option<&Vec<String>>, file: &FileRef, pointer: String, ctx: &m
     }
 }
 
-fn mode(m: Option<wr::Mode>) -> PatternMode {
-    match m {
-        None | Some(wr::Mode::Forbid) => PatternMode::Forbid,
-        Some(wr::Mode::NoIncrease) => PatternMode::NoIncrease,
-        Some(wr::Mode::NoDecrease) => PatternMode::NoDecrease,
-    }
-}
-
-fn phase(p: wr::Phase) -> Phase {
-    match p {
-        wr::Phase::Format => Phase::Format,
-        wr::Phase::Lint => Phase::Lint,
-        wr::Phase::Codegen => Phase::Codegen,
-        wr::Phase::Typecheck => Phase::Typecheck,
-        wr::Phase::Migration => Phase::Migration,
-        wr::Phase::Test => Phase::Test,
-    }
-}
-
-fn base(b: Option<wr::Base>) -> BaseRef {
-    match b {
-        Some(wr::Base::Branch) => BaseRef::Branch,
-        _ => BaseRef::Change,
-    }
-}
-
 fn stand_in(s: Option<crate::wire::True>) -> StandIn {
     if s.is_some() { StandIn::Allowed } else { StandIn::Refused }
 }
@@ -312,7 +286,7 @@ fn action(a: &wr::Action, here: &Here<'_>, pointer: String, ctx: &mut Ctx<'_>) -
             op(&tool, (&t.op, t.args.as_ref().map_or(0, Vec::len)), here, ptr(&pointer, "op"), ctx)
                 .map(|op| Action::Tool { tool, op, args: t.args.clone().unwrap_or_default() })
         }
-        wr::Action::Function(f) => match EngineFunction::ALL.into_iter().find(|e| e.as_str() == f.function) {
+        wr::Action::Function(f) => match f.function.parse::<EngineFunction>().ok() {
             Some(function) => Some(Action::Function { function, with: f.with.clone().unwrap_or_default() }),
             None => {
                 ctx.issues.error(file, ptr(&pointer, "function"), format!("no engine function {}", f.function));
@@ -443,7 +417,7 @@ fn rule(
                     }
                 }
                 Some(Enforcement::AstGrep(AstGrep {
-                    mode: mode(a.mode),
+                    mode: a.mode.unwrap_or_default(),
                     rule: rule_obj,
                     where_,
                     needs,
@@ -479,7 +453,7 @@ fn rule(
                     }
                 }
                 Some(Enforcement::Grep(Grep {
-                    mode: mode(g.mode),
+                    mode: g.mode.unwrap_or_default(),
                     patterns: compiled,
                     table,
                     options: section(raw, &p),
@@ -542,9 +516,8 @@ fn rule(
                 for (j, a) in k.assert.iter().enumerate() {
                     let ap = format!("{p}/assert/{j}");
                     let check = match (a.op, a.present) {
-                        (Some(op), None) => KeyCheck::Op(key_op(op)),
-                        (None, Some(wr::Presence::Required)) => KeyCheck::Present(Presence::Required),
-                        (None, Some(wr::Presence::Forbidden)) => KeyCheck::Present(Presence::Forbidden),
+                        (Some(op), None) => KeyCheck::Op(op),
+                        (None, Some(presence)) => KeyCheck::Present(presence),
                         _ => {
                             ctx.issues.error(file, ap, "an assertion gives op or present, one of them");
                             continue;
@@ -603,8 +576,8 @@ fn rule(
                 match chosen.as_slice() {
                     [form] => Some(Enforcement::Files(FilesCheck {
                         form: *form,
-                        phase: Some(fl.phase.map_or(Phase::Lint, phase)),
-                        base: base(fl.base),
+                        phase: Some(fl.phase.unwrap_or(Phase::Lint)),
+                        base: fl.base.unwrap_or_default(),
                         says: template(&fl.says),
                         spec: section(raw, &p),
                     })),
@@ -652,7 +625,7 @@ fn rule(
                 };
                 whole.map(|whole| {
                     Enforcement::Run(Box::new(RunCheck {
-                        phase: phase(r.phase),
+                        phase: r.phase,
                         whole,
                         files,
                         format_stdin,
@@ -717,11 +690,7 @@ fn rule(
         scope,
         when,
         unmet: w.unmet,
-        severity: match w.severity {
-            None | Some(wr::Severity::Error) => Severity::Error,
-            Some(wr::Severity::Advice) => Severity::Advice,
-            Some(wr::Severity::AdviceInTurn) => Severity::AdviceInTurn,
-        },
+        severity: w.severity.unwrap_or_default(),
         enforce,
         fix,
         hint,
@@ -783,24 +752,6 @@ const DEFAULT_TIMEOUT_SECS: u32 = 300;
 /// The key of a data `files_via` names that holds its mapping rules (04.129).
 pub(crate) const RELATED_KEY: &str = "related";
 
-fn key_op(op: wr::KeyOp) -> KeyOp {
-    match op {
-        wr::KeyOp::NoNewEntries => KeyOp::NoNewEntries,
-        wr::KeyOp::NoRemovedEntries => KeyOp::NoRemovedEntries,
-        wr::KeyOp::CoverageByPrefix => KeyOp::CoverageByPrefix,
-        wr::KeyOp::StaysOn => KeyOp::StaysOn,
-        wr::KeyOp::StaysOff => KeyOp::StaysOff,
-        wr::KeyOp::Unchanged => KeyOp::Unchanged,
-        wr::KeyOp::NoLoosen => KeyOp::NoLoosen,
-        wr::KeyOp::AtLeast => KeyOp::AtLeast,
-        wr::KeyOp::VersionAtLeast => KeyOp::VersionAtLeast,
-        wr::KeyOp::ContainsAny => KeyOp::ContainsAny,
-        wr::KeyOp::Satisfies => KeyOp::Satisfies,
-        wr::KeyOp::SameMajor => KeyOp::SameMajor,
-        wr::KeyOp::InSet => KeyOp::InSet,
-    }
-}
-
 /// The one path a rule's scope names, when its files are a single literal path (no wildcard, brace set or
 /// class): where a plain-text test case is written (04.83).
 fn literal_path(scope: &Scope) -> Option<String> {
@@ -849,36 +800,6 @@ fn rule_tests(t: &wr::RuleTests, scope: &Scope, file: &FileRef, ctx: &mut Ctx<'_
     RuleTests { matching, not_matching, deps }
 }
 
-fn decider(d: wp::Decider) -> Decider {
-    match d {
-        wp::Decider::EphemeralExec => Decider::EphemeralExec,
-        wp::Decider::PackageAdd => Decider::PackageAdd,
-        wp::Decider::PackageManager => Decider::PackageManager,
-        wp::Decider::PreTurnChanges => Decider::PreTurnChanges,
-    }
-}
-
-fn decision_name(d: Decision) -> &'static str {
-    match d {
-        Decision::Deny => "deny",
-        Decision::Ask => "ask",
-    }
-}
-
-fn decision(d: wp::Decision) -> Decision {
-    match d {
-        wp::Decision::Deny => Decision::Deny,
-        wp::Decision::Ask => Decision::Ask,
-    }
-}
-
-fn os(o: wp::Os) -> Os {
-    match o {
-        wp::Os::Macos => Os::Macos,
-        wp::Os::Linux => Os::Linux,
-    }
-}
-
 fn policy(id: RuleId, f: &Found, w: wp::PolicyFile, raw: &Value, ctx: &mut Ctx<'_>) -> Option<Policy> {
     let file = &f.file.file.clone();
     let at = At { file, pointer: "/when".into(), site: Site::Policy, default_file: None };
@@ -893,15 +814,12 @@ fn policy(id: RuleId, f: &Found, w: wp::PolicyFile, raw: &Value, ctx: &mut Ctx<'
                     "a behaviour counts calls (count) or decides calls (decides) (resolution 94)",
                 );
             }
-            PolicyBody::Behaviour(Behaviour { decision: decision(b.decision), spec: section(raw, "/behaviour") })
+            PolicyBody::Behaviour(Behaviour { decision: b.decision, spec: section(raw, "/behaviour") })
         }
         (None, true) => {
             let mut permissions = Vec::new();
             for (i, p) in w.permissions.iter().flatten().enumerate() {
-                let via = match p.via {
-                    Some(wp::Via::Hook) => Via::Hook,
-                    Some(wp::Via::Settings) | None => Via::Settings,
-                };
+                let via = p.via.unwrap_or_default();
                 let tool = p.rule.split_once('(').map_or(p.rule.as_str(), |(t, _)| t);
                 if via == Via::Hook && !HOOK_TOOLS.contains(&tool) {
                     ctx.issues.error(
@@ -921,7 +839,7 @@ fn policy(id: RuleId, f: &Found, w: wp::PolicyFile, raw: &Value, ctx: &mut Ctx<'
                     );
                 }
                 permissions.push(Permission {
-                    decision: decision(p.decision),
+                    decision: p.decision,
                     rule: p.rule.clone(),
                     via,
                     reason: p.reason.clone(),
@@ -944,12 +862,12 @@ fn policy(id: RuleId, f: &Found, w: wp::PolicyFile, raw: &Value, ctx: &mut Ctx<'
                         None => Vec::new(),
                     }
                 });
-                if let Some(d) = g.decider.map(decider) {
-                    if decision(g.decision) != d.decision() {
+                if let Some(d) = g.decider {
+                    if g.decision != d.decision() {
                         ctx.issues.error(
                             file,
                             ptr(&p, "decision"),
-                            format!("{} decides {} (04.111)", d.as_str(), decision_name(d.decision())),
+                            format!("{} decides {} (04.111)", d.as_str(), <&str>::from(d.decision())),
                         );
                     }
                     match (d.reads_fact(), g.fact.is_some()) {
@@ -963,7 +881,7 @@ fn policy(id: RuleId, f: &Found, w: wp::PolicyFile, raw: &Value, ctx: &mut Ctx<'
                     }
                 }
                 let decider = g.decider.map(|d| DeciderRef {
-                    decider: decider(d),
+                    decider: d,
                     fact: g.fact.as_deref().and_then(|x| super::eco::fact(x, file, ptr(&p, "fact"), ctx)),
                 });
                 let matches = match (commands, decider) {
@@ -975,7 +893,7 @@ fn policy(id: RuleId, f: &Found, w: wp::PolicyFile, raw: &Value, ctx: &mut Ctx<'
                         continue;
                     }
                 };
-                guards.push(Guard { decision: decision(g.decision), matches, reason: g.reason.clone() });
+                guards.push(Guard { decision: g.decision, matches, reason: g.reason.clone() });
             }
             let mut sandbox = Vec::new();
             for (i, s) in w.sandbox.iter().flatten().enumerate() {
@@ -987,7 +905,7 @@ fn policy(id: RuleId, f: &Found, w: wp::PolicyFile, raw: &Value, ctx: &mut Ctx<'
                     },
                     None => SandboxValue::Literal(s.value.clone()),
                 };
-                sandbox.push(SandboxEntry { key: s.key.clone(), value, os: s.os.map(os) });
+                sandbox.push(SandboxEntry { key: s.key.clone(), value, os: s.os });
             }
             PolicyBody::Controls { permissions, guards, sandbox }
         }
@@ -1036,7 +954,7 @@ fn policy(id: RuleId, f: &Found, w: wp::PolicyFile, raw: &Value, ctx: &mut Ctx<'
         when,
         review: w.review,
         body,
-        os_notes: w.os_notes.iter().flatten().map(|n| OsNote { os: os(n.os), says: n.says.clone() }).collect(),
+        os_notes: w.os_notes.iter().flatten().map(|n| OsNote { os: n.os, says: n.says.clone() }).collect(),
         tests,
         replaces: w.replaces.iter().flatten().filter_map(|r| RuleId::parse(r).ok()).collect(),
     })
@@ -1075,10 +993,7 @@ fn capability(
         description: w.description,
         relevant: w.relevant,
         threshold: w.threshold,
-        deliver: match w.deliver {
-            wc::Deliver::Inject => Deliver::Inject,
-            wc::Deliver::OnDemand => Deliver::OnDemand,
-        },
+        deliver: w.deliver,
         text: w.text,
         when,
         yields_to,

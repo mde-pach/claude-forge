@@ -44,23 +44,14 @@ impl fmt::Display for FileRef {
     }
 }
 
-/// Whether an issue stops a command.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+/// Whether an issue stops a command; `error` or `warning`, as `forge pack validate --json` writes it (02.61).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, strum::IntoStaticStr)]
+#[strum(serialize_all = "lowercase")]
 pub enum IssueLevel {
     /// A load issue: a command that loads packs does nothing else (02.53).
     Error,
     /// A warning (a content lint, a missing test): it never stops a command (02.60).
     Warning,
-}
-
-impl IssueLevel {
-    /// `error` or `warning`, as `forge pack validate --json` writes it (02.61).
-    pub fn as_str(self) -> &'static str {
-        match self {
-            IssueLevel::Error => "error",
-            IssueLevel::Warning => "warning",
-        }
-    }
 }
 
 /// One problem in one file.

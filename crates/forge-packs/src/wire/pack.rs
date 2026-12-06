@@ -5,6 +5,8 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use super::condition::Condition;
+use crate::model::code::{CodeKind, FormShape};
+use crate::model::items::Level;
 
 /// A pack: a named bundle of knowledge about one technology. Its id is its directory path.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
@@ -27,13 +29,6 @@ pub(crate) struct PackFile {
     pub(crate) tool_off: Option<Vec<ToolOff>>,
 }
 
-#[derive(Debug, Clone, Copy, Deserialize, JsonSchema)]
-#[serde(rename_all = "lowercase")]
-pub(crate) enum Level {
-    Project,
-    User,
-}
-
 /// What is true in a project where the pack is active.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -41,32 +36,6 @@ pub(crate) struct Norm {
     #[schemars(length(min = 1))]
     pub(crate) text: String,
     pub(crate) when: Option<Condition>,
-}
-
-/// The code kinds (spec 02 Formats, "Code kinds").
-#[derive(Debug, Clone, Copy, Deserialize, JsonSchema)]
-#[serde(rename_all = "kebab-case")]
-pub(crate) enum CodeKind {
-    Check,
-    Form,
-    LockReader,
-    Names,
-    Modules,
-    Prepare,
-    TypeService,
-    SetupAction,
-    SandboxValue,
-    WriteDeps,
-}
-
-/// What a manifest entry read by a `form` looks like.
-#[derive(Debug, Clone, Copy, Deserialize, JsonSchema)]
-#[serde(rename_all = "lowercase")]
-pub(crate) enum FormShape {
-    List,
-    Table,
-    Text,
-    Pin,
 }
 
 /// A pack extension bound to the pack.

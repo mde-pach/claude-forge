@@ -57,7 +57,7 @@ impl<'a> Engine<'a> {
 
 impl EngineFunctions for Engine<'_> {
     fn call(&self, function: &str, request: &ActionRequest, ports: &forge_sdk::Ports<'_>) -> ActionResponse {
-        match EngineFunction::ALL.into_iter().find(|f| f.as_str() == function) {
+        match function.parse::<EngineFunction>().ok() {
             Some(EngineFunction::LockSync) => locks::lock_sync(request, ports),
             Some(EngineFunction::LockUpdated) => locks::lock_updated(self, request),
             Some(EngineFunction::TestEdits) => tests::test_edits(self, request),

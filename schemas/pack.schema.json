@@ -75,7 +75,8 @@
       "enum": [
         "project",
         "user"
-      ]
+      ],
+      "description": "Which plans a pack can be active in (02.17, 02.18)."
     },
     "Condition": {
       "type": "object",
@@ -318,7 +319,7 @@
         "unit",
         "project"
       ],
-      "description": "`unit` or `project` (the unit's project root)."
+      "description": "Where an atom or a pin is looked for (spec 03: `in: [unit | project]`)."
     },
     "ContentAtom": {
       "type": "object",
@@ -410,7 +411,7 @@
         "number",
         "null"
       ],
-      "description": "The kinds `is` tests."
+      "description": "The kind of a value a `key` atom tests (`is`)."
     },
     "DepAtom": {
       "type": "object",
@@ -619,7 +620,7 @@
         "sandbox-value",
         "write-deps"
       ],
-      "description": "The code kinds (spec 02 Formats, \"Code kinds\")."
+      "description": "The roles pack extensions play (spec 02 Formats, \"Code kinds\"), as written in `code:`."
     },
     "FormShape": {
       "type": "string",

@@ -8,8 +8,8 @@ use forge_core::version::VersionRange;
 use crate::ids::{EcosystemId, FactName, PackId, RoleName, RuleId, SourceName};
 use crate::issues::{FileRef, Issues, ptr};
 use crate::load::globs;
-use crate::model::condition::{Atom, Condition, EvalTime, KeyAtom, KeyTest, Node, Plan, Run, Site, ValueKind};
-use crate::model::values::{DataFormat, KeyPath, Pattern, Place, Places};
+use crate::model::condition::{Atom, Condition, EvalTime, KeyAtom, KeyTest, Node, Plan, Run, Site};
+use crate::model::values::{DataFormat, KeyPath, Pattern, Places};
 use crate::wire::condition as w;
 
 /// A fact as conditions see it.
@@ -92,20 +92,6 @@ pub(crate) fn has_run_atom(c: &w::Condition) -> bool {
         || c.all.iter().flatten().chain(c.any.iter().flatten()).chain(c.not.as_deref()).any(has_run_atom)
 }
 
-fn places(p: Option<&Vec<w::Place>>) -> Places {
-    Places::new(
-        p.map(|v| {
-            v.iter()
-                .map(|p| match p {
-                    w::Place::Unit => Place::Unit,
-                    w::Place::Project => Place::Project,
-                })
-                .collect()
-        })
-        .unwrap_or_default(),
-    )
-}
-
 fn pattern(text: &str, at: &At<'_>, issues: &mut Issues) -> Option<Pattern> {
     Pattern::new(text).map_err(|e| issues.error(at.file, at.pointer.clone(), e)).ok()
 }
@@ -165,7 +151,7 @@ fn node(c: &w::Condition, at: &At<'_>, names: &Names, issues: &mut Issues) -> Op
             w::FilesAtom::In(f) => (&f.globs, Some(f.places.clone().into_vec())),
         };
         match globs::files(list) {
-            Ok(globs) => push(&mut out, Atom::Files { globs, places: places(p.as_ref()) }, &at, issues),
+            Ok(globs) => push(&mut out, Atom::Files { globs, places: Places::new(p.as_ref()) }, &at, issues),
             Err(e) => issues.error(at.file, at.pointer.clone(), e),
         }
     }
@@ -181,7 +167,7 @@ fn node(c: &w::Condition, at: &At<'_>, names: &Names, issues: &mut Issues) -> Op
         let files = globs::files(&ca.files).map_err(|e| issues.error(at.file, ptr(&at.pointer, "files"), e)).ok();
         let pat = pattern(&ca.pattern, &at.sub("pattern"), issues);
         if let (Some(files), Some(pattern)) = (files, pat) {
-            push(&mut out, Atom::Content { files, pattern, places: places(ca.places.as_ref()) }, &at, issues);
+            push(&mut out, Atom::Content { files, pattern, places: Places::new(ca.places.as_ref()) }, &at, issues);
         }
     }
     if let Some(k) = &c.key {
@@ -204,7 +190,7 @@ fn node(c: &w::Condition, at: &At<'_>, names: &Names, issues: &mut Issues) -> Op
         if let Ok(range) = range(p.version.as_deref(), &at.sub("version"), issues) {
             push(
                 &mut out,
-                Atom::Pin { manager: p.manager.clone(), range, places: places(p.places.as_ref()) },
+                Atom::Pin { manager: p.manager.clone(), range, places: Places::new(p.places.as_ref()) },
                 &at,
                 issues,
             );
@@ -312,7 +298,7 @@ fn node(c: &w::Condition, at: &At<'_>, names: &Names, issues: &mut Issues) -> Op
         };
         push(
             &mut out,
-            Atom::LocalFile { file: l.file.clone(), pattern: pat, places: places(l.places.as_ref()) },
+            Atom::LocalFile { file: l.file.clone(), pattern: pat, places: Places::new(l.places.as_ref()) },
             &at,
             issues,
         );
@@ -382,14 +368,7 @@ fn key_atom(k: &w::KeyAtom, at: &At<'_>, issues: &mut Issues) -> Option<KeyAtom>
     };
     let mut tests = Vec::new();
     if let Some(is) = k.is {
-        tests.push(KeyTest::Is(match is {
-            w::ValueKind::String => ValueKind::String,
-            w::ValueKind::List => ValueKind::List,
-            w::ValueKind::Table => ValueKind::Table,
-            w::ValueKind::Bool => ValueKind::Bool,
-            w::ValueKind::Number => ValueKind::Number,
-            w::ValueKind::Null => ValueKind::Null,
-        }));
+        tests.push(KeyTest::Is(is));
     }
     if let Some(v) = &k.equals {
         tests.push(KeyTest::Equals(v.clone()));
@@ -400,5 +379,5 @@ fn key_atom(k: &w::KeyAtom, at: &At<'_>, issues: &mut Issues) -> Option<KeyAtom>
     if let Some(m) = &k.matches {
         tests.push(KeyTest::ItemMatches(pattern(m, &at.sub("matches"), issues)?));
     }
-    Some(KeyAtom { file, format, at: KeyPath::new(k.at.clone()), tests, places: places(k.places.as_ref()) })
+    Some(KeyAtom { file, format, at: KeyPath::new(k.at.clone()), tests, places: Places::new(k.places.as_ref()) })
 }

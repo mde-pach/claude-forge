@@ -11,39 +11,32 @@ use std::sync::Arc;
 pub use forge_core::ids::{CapabilityId, CommandId, IdError, PackId, RoleName, RuleId, SetupId, ToolId};
 
 /// What kind of pack name failed to parse.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, strum::Display)]
 pub enum NameKind {
     /// A fact's name (`python.pm`).
+    #[strum(to_string = "fact name")]
     Fact,
     /// An ecosystem's id (`pypi`).
+    #[strum(to_string = "ecosystem id")]
     Ecosystem,
     /// A language's name (`python`).
+    #[strum(to_string = "language name")]
     Language,
     /// A data name (the stem of `data/<name>.yaml`).
+    #[strum(to_string = "data name")]
     Data,
     /// A code entry's name.
+    #[strum(to_string = "code name")]
     Code,
     /// A tool operation's name (`lint`, `format-check`).
+    #[strum(to_string = "operation name")]
     Operation,
     /// A setup action's `id`.
+    #[strum(to_string = "setup action id")]
     Action,
     /// A dependency source's `name`.
+    #[strum(to_string = "dependency source name")]
     DependencySource,
-}
-
-impl fmt::Display for NameKind {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(match self {
-            NameKind::Fact => "fact name",
-            NameKind::Ecosystem => "ecosystem id",
-            NameKind::Language => "language name",
-            NameKind::Data => "data name",
-            NameKind::Code => "code name",
-            NameKind::Operation => "operation name",
-            NameKind::Action => "setup action id",
-            NameKind::DependencySource => "dependency source name",
-        })
-    }
 }
 
 /// A string refused as a pack name.

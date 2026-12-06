@@ -257,7 +257,7 @@ impl Registry {
         let mut out = self.issues.clone();
         let mut bound = std::collections::BTreeSet::new();
         for e in catalog.code_entries() {
-            let kind = e.kind.code_kind();
+            let kind = e.kind;
             let key = (kind, e.name.as_str().to_owned());
             if !self.code.contains_key(&key) {
                 out.push(RegistryIssue::Missing { pack: e.pack.to_string(), kind, name: key.1.clone() });

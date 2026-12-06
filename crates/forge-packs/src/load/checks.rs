@@ -9,7 +9,7 @@ use crate::ids::{DataName, ToolId};
 use crate::issues::{FileRef, Origin, ptr};
 use crate::load::Ctx;
 use crate::model::condition::{Condition, EvalTime, Run};
-use crate::model::items::EngineFunction;
+use crate::model::items::{BaseRef, EngineFunction, PatternMode, Phase};
 use crate::model::support::{OpFiles, Tool};
 use crate::model::values::placeholders;
 use crate::wire::rule as wr;
@@ -78,8 +78,8 @@ fn one_per_kind(w: &wr::RuleFile, file: &FileRef, ctx: &mut Ctx<'_>) {
 fn files_agree(w: &wr::RuleFile, file: &FileRef, ctx: &mut Ctx<'_>) {
     let files: Vec<&wr::Files> =
         w.enforce.iter().filter_map(|e| if let wr::Enforcement::Files(f) = e { Some(f) } else { None }).collect();
-    let phases: BTreeSet<String> = files.iter().map(|f| format!("{:?}", f.phase.unwrap_or(wr::Phase::Lint))).collect();
-    let bases: BTreeSet<bool> = files.iter().map(|f| matches!(f.base, Some(wr::Base::Branch))).collect();
+    let phases: BTreeSet<String> = files.iter().map(|f| format!("{:?}", f.phase.unwrap_or(Phase::Lint))).collect();
+    let bases: BTreeSet<bool> = files.iter().map(|f| matches!(f.base, Some(BaseRef::Branch))).collect();
     if phases.len() > 1 || bases.len() > 1 {
         ctx.issues.error(file, "/enforce", "a rule's files enforcements share one phase and one base (04.65)");
     }
@@ -113,7 +113,7 @@ fn companion(f: &wr::Files, p: &str, file: &FileRef, ctx: &mut Ctx<'_>) {
 /// 04.27: `where` takes no ratchet mode; `needs` needs `where`.
 fn ast_grep(a: &wr::AstGrep, p: &str, file: &FileRef, ctx: &mut Ctx<'_>) {
     let has_where = a.where_.as_ref().is_some_and(|w| !w.is_empty());
-    if has_where && matches!(a.mode, Some(wr::Mode::NoIncrease | wr::Mode::NoDecrease)) {
+    if has_where && matches!(a.mode, Some(PatternMode::NoIncrease | PatternMode::NoDecrease)) {
         ctx.issues.error(file, ptr(p, "where"), "where is refused with a ratchet mode (04.27)");
     }
     if !has_where && a.needs.as_ref().is_some_and(|n| !n.is_empty()) {
@@ -372,7 +372,7 @@ fn simple_commands(line: &str) -> Vec<Vec<String>> {
 /// 04.77: `base: branch` takes no rule `fix`.
 fn branch_and_fix(w: &wr::RuleFile, file: &FileRef, ctx: &mut Ctx<'_>) {
     let branch =
-        w.enforce.iter().any(|e| matches!(e, wr::Enforcement::Files(f) if matches!(f.base, Some(wr::Base::Branch))));
+        w.enforce.iter().any(|e| matches!(e, wr::Enforcement::Files(f) if matches!(f.base, Some(BaseRef::Branch))));
     if branch && w.fix.is_some() {
         ctx.issues.error(file, "/fix", "a rule with a base: branch enforcement has no fix (04.77)");
     }
@@ -386,7 +386,7 @@ fn reports(w: &wr::RuleFile, file: &FileRef, ctx: &mut Ctx<'_>) {
     let lint_files = w
         .enforce
         .iter()
-        .any(|e| matches!(e, wr::Enforcement::Run(r) if matches!(r.phase, wr::Phase::Lint) && r.files.is_some()));
+        .any(|e| matches!(e, wr::Enforcement::Run(r) if matches!(r.phase, Phase::Lint) && r.files.is_some()));
     if !lint_files {
         ctx.issues.error(file, "/fix/reports", "reports needs a lint run enforcement with a files action (04.81)");
     }

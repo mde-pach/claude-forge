@@ -382,7 +382,7 @@
         "unit",
         "project"
       ],
-      "description": "`unit` or `project` (the unit's project root)."
+      "description": "Where an atom or a pin is looked for (spec 03: `in: [unit | project]`)."
     },
     "ContentAtom": {
       "type": "object",
@@ -474,7 +474,7 @@
         "number",
         "null"
       ],
-      "description": "The kinds `is` tests."
+      "description": "The kind of a value a `key` atom tests (`is`)."
     },
     "DepAtom": {
       "type": "object",
@@ -590,7 +590,8 @@
         "error",
         "advice",
         "advice-in-turn"
-      ]
+      ],
+      "description": "How bad a rule's finding is (spec 04)."
     },
     "Enforcement": {
       "oneOf": [
@@ -676,7 +677,7 @@
         "mode": {
           "anyOf": [
             {
-              "$ref": "#/$defs/Mode"
+              "$ref": "#/$defs/PatternMode"
             },
             {
               "type": "null"
@@ -730,13 +731,14 @@
         "rule"
       ]
     },
-    "Mode": {
+    "PatternMode": {
       "type": "string",
       "enum": [
         "forbid",
         "no-increase",
         "no-decrease"
-      ]
+      ],
+      "description": "What a pattern enforcement counts (spec 04)."
     },
     "Where": {
       "oneOf": [
@@ -852,7 +854,7 @@
         "mode": {
           "anyOf": [
             {
-              "$ref": "#/$defs/Mode"
+              "$ref": "#/$defs/PatternMode"
             },
             {
               "type": "null"
@@ -1518,14 +1520,16 @@
         "satisfies",
         "same-major",
         "in-set"
-      ]
+      ],
+      "description": "The `keys` operations (spec 04 Formats)."
     },
     "Presence": {
       "type": "string",
       "enum": [
         "required",
         "forbidden"
-      ]
+      ],
+      "description": "Whether a key must be present or absent."
     },
     "KeyIf": {
       "type": "object",
@@ -1646,7 +1650,7 @@
         "base": {
           "anyOf": [
             {
-              "$ref": "#/$defs/Base"
+              "$ref": "#/$defs/BaseRef"
             },
             {
               "type": "null"
@@ -1734,14 +1738,16 @@
         "typecheck",
         "migration",
         "test"
-      ]
+      ],
+      "description": "The phase a run or a file check belongs to (spec 04, 08)."
     },
-    "Base": {
+    "BaseRef": {
       "type": "string",
       "enum": [
         "change",
         "branch"
-      ]
+      ],
+      "description": "What a check compares against."
     },
     "Pair": {
       "type": "object",

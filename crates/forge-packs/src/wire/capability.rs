@@ -4,6 +4,7 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 
 use super::condition::Condition;
+use crate::model::items::Deliver;
 
 /// A procedure or tool the agent may use, selected only when the task needs it.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
@@ -22,11 +23,4 @@ pub(crate) struct CapabilityFile {
     pub(crate) when: Option<Condition>,
     pub(crate) yields_to: Option<Vec<String>>,
     pub(crate) replaces: Option<Vec<String>>,
-}
-
-#[derive(Debug, Clone, Copy, Deserialize, JsonSchema)]
-#[serde(rename_all = "kebab-case")]
-pub(crate) enum Deliver {
-    Inject,
-    OnDemand,
 }

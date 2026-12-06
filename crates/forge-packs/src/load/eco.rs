@@ -8,7 +8,7 @@ use crate::ids::{EcosystemId, FactName, LanguageId, PackId, SourceName};
 use crate::issues::{FileRef, Origin, ptr};
 use crate::load::cond::{self, At, FactInfo};
 use crate::load::{Ctx, find_cycle, globs};
-use crate::model::code::{EntryKind, FormShape, kind};
+use crate::model::code::{FormShape, kind};
 use crate::model::condition::{EvalTime, Site};
 use crate::model::ecosystem::{
     DepRead, DepSource, Ecosystem, EcosystemIndex, Fact, Language, Library, Lock, ManifestFormat, Precedence, Publish,
@@ -179,21 +179,6 @@ fn ranked<T>(mut list: Vec<(u32, Origin, FileRef, String, T)>, what: &str, ctx: 
     out.into_values().map(|(_, t)| t).collect()
 }
 
-fn places(p: Option<&Vec<crate::wire::condition::Place>>) -> crate::model::values::Places {
-    use crate::model::values::Place;
-    crate::model::values::Places::new(
-        p.map(|v| {
-            v.iter()
-                .map(|p| match p {
-                    crate::wire::condition::Place::Unit => Place::Unit,
-                    crate::wire::condition::Place::Project => Place::Project,
-                })
-                .collect()
-        })
-        .unwrap_or_default(),
-    )
-}
-
 /// [`ranked`] within each ecosystem, then all by rank.
 fn per_ecosystem<T>(
     list: Vec<RankedEntry<T>>,
@@ -313,7 +298,13 @@ pub(crate) fn compile(files: Vec<EcoFile>, ctx: &mut Ctx<'_>) -> EcosystemIndex 
                     f.origin,
                     file.clone(),
                     p,
-                    Signal { rank: s.rank, value, when, places: places(s.places.as_ref()), file: file.clone() },
+                    Signal {
+                        rank: s.rank,
+                        value,
+                        when,
+                        places: crate::model::values::Places::new(s.places.as_ref()),
+                        file: file.clone(),
+                    },
                 ));
             }
         }
@@ -328,11 +319,11 @@ pub(crate) fn compile(files: Vec<EcoFile>, ctx: &mut Ctx<'_>) -> EcosystemIndex 
                 let Some(form) = ctx.code_ref::<kind::Form>(&r.form, &owner, file, ptr(&rp, "form")) else {
                     continue;
                 };
-                let shape =
-                    match ctx.code.get(&(crate::model::code::CodeKind::Form, form.name().clone())).map(|c| c.kind) {
-                        Some(EntryKind::Form(s)) => s,
-                        _ => FormShape::List,
-                    };
+                let shape = ctx
+                    .code
+                    .get(&(crate::model::code::CodeKind::Form, form.name().clone()))
+                    .and_then(|c| c.shape)
+                    .unwrap_or(FormShape::List);
                 read.push(DepRead { key: r.key.clone(), form, shape, skip: r.skip.clone().unwrap_or_default() });
             }
             let dep = DepSource {

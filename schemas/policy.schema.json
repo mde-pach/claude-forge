@@ -337,7 +337,7 @@
         "unit",
         "project"
       ],
-      "description": "`unit` or `project` (the unit's project root)."
+      "description": "Where an atom or a pin is looked for (spec 03: `in: [unit | project]`)."
     },
     "ContentAtom": {
       "type": "object",
@@ -429,7 +429,7 @@
         "number",
         "null"
       ],
-      "description": "The kinds `is` tests."
+      "description": "The kind of a value a `key` atom tests (`is`)."
     },
     "DepAtom": {
       "type": "object",
@@ -579,14 +579,16 @@
       "enum": [
         "deny",
         "ask"
-      ]
+      ],
+      "description": "What a permission, guard or behaviour decides."
     },
     "Via": {
       "type": "string",
       "enum": [
         "settings",
         "hook"
-      ]
+      ],
+      "description": "How a permission reaches Claude Code."
     },
     "Guard": {
       "type": "object",
@@ -791,7 +793,8 @@
         "package-add",
         "package-manager",
         "pre-turn-changes"
-      ]
+      ],
+      "description": "An engine decider a guard may name (spec 04)."
     },
     "SandboxEntry": {
       "type": "object",
@@ -824,7 +827,8 @@
       "enum": [
         "macos",
         "linux"
-      ]
+      ],
+      "description": "The operating systems a sandbox entry or note applies to."
     },
     "Behaviour": {
       "type": "object",

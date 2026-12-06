@@ -3,6 +3,8 @@
 use std::collections::BTreeMap;
 use std::time::Duration;
 
+use schemars::JsonSchema;
+use serde::Deserialize;
 use serde_json::{Map, Value};
 
 use crate::ids::{ActionId, CapabilityId, DataName, EcosystemId, LanguageId, OpName, PackId, RuleId, SetupId, ToolId};
@@ -16,7 +18,9 @@ use crate::source::Content;
 // Packs
 
 /// Which plans a pack can be active in (02.17, 02.18).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+#[schemars(transform = crate::wire::words)]
 pub enum Level {
     /// Project-level plans.
     Project,
@@ -109,9 +113,12 @@ pub struct Pack {
 // Rules
 
 /// How bad a rule's finding is (spec 04).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, JsonSchema, Default)]
+#[serde(rename_all = "kebab-case")]
+#[schemars(transform = crate::wire::words)]
 pub enum Severity {
     /// Blocks the turn until fixed or accepted.
+    #[default]
     Error,
     /// Reported at the end of the turn, never blocking.
     Advice,
@@ -149,9 +156,12 @@ pub struct Scope {
 }
 
 /// What a pattern enforcement counts (spec 04).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, JsonSchema, Default)]
+#[serde(rename_all = "kebab-case")]
+#[schemars(transform = crate::wire::words)]
 pub enum PatternMode {
     /// Every match in a changed region is a finding.
+    #[default]
     Forbid,
     /// The match count in a file must not grow.
     NoIncrease,
@@ -230,7 +240,9 @@ pub struct ToolCheck {
 }
 
 /// The `keys` operations (spec 04 Formats).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, JsonSchema)]
+#[serde(rename_all = "kebab-case")]
+#[schemars(transform = crate::wire::words)]
 pub enum KeyOp {
     /// `no-new-entries`.
     NoNewEntries,
@@ -261,7 +273,9 @@ pub enum KeyOp {
 }
 
 /// Whether a key must be present or absent.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, JsonSchema)]
+#[serde(rename_all = "kebab-case")]
+#[schemars(transform = crate::wire::words)]
 pub enum Presence {
     /// It must be present.
     Required,
@@ -318,7 +332,9 @@ pub enum FilesForm {
 }
 
 /// The phase a run or a file check belongs to (spec 04, 08).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Deserialize, JsonSchema)]
+#[serde(rename_all = "kebab-case")]
+#[schemars(transform = crate::wire::words)]
 pub enum Phase {
     /// Formatting.
     Format,
@@ -335,9 +351,12 @@ pub enum Phase {
 }
 
 /// What a check compares against.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, JsonSchema, Default)]
+#[serde(rename_all = "kebab-case")]
+#[schemars(transform = crate::wire::words)]
 pub enum BaseRef {
     /// The state before the change.
+    #[default]
     Change,
     /// The branch's merge base.
     Branch,
@@ -370,7 +389,8 @@ pub struct FilesCheck {
 }
 
 /// An engine function a run may call (spec 04).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, strum::IntoStaticStr, strum::EnumString)]
+#[strum(serialize_all = "kebab-case")]
 pub enum EngineFunction {
     /// `lock-sync`: the lock agrees with the manifests.
     LockSync,
@@ -381,17 +401,9 @@ pub enum EngineFunction {
 }
 
 impl EngineFunction {
-    /// Every function.
-    pub const ALL: [EngineFunction; 3] =
-        [EngineFunction::LockSync, EngineFunction::LockUpdated, EngineFunction::TestEdits];
-
     /// The name as written.
     pub fn as_str(self) -> &'static str {
-        match self {
-            EngineFunction::LockSync => "lock-sync",
-            EngineFunction::LockUpdated => "lock-updated",
-            EngineFunction::TestEdits => "test-edits",
-        }
+        self.into()
     }
 }
 
@@ -570,7 +582,10 @@ pub struct Rule {
 // Policies
 
 /// What a permission, guard or behaviour decides.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, JsonSchema, strum::IntoStaticStr)]
+#[serde(rename_all = "lowercase")]
+#[schemars(transform = crate::wire::words)]
+#[strum(serialize_all = "lowercase")]
 pub enum Decision {
     /// Refused.
     Deny,
@@ -579,9 +594,12 @@ pub enum Decision {
 }
 
 /// How a permission reaches Claude Code.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, JsonSchema, Default)]
+#[serde(rename_all = "lowercase")]
+#[schemars(transform = crate::wire::words)]
 pub enum Via {
     /// Written into settings.
+    #[default]
     Settings,
     /// Decided by Forge's hook.
     Hook,
@@ -601,7 +619,10 @@ pub struct Permission {
 }
 
 /// An engine decider a guard may name (spec 04).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, JsonSchema, strum::IntoStaticStr)]
+#[serde(rename_all = "kebab-case")]
+#[schemars(transform = crate::wire::words)]
+#[strum(serialize_all = "kebab-case")]
 pub enum Decider {
     /// `ephemeral-exec`.
     EphemeralExec,
@@ -629,12 +650,7 @@ impl Decider {
 
     /// Its name in a policy file.
     pub fn as_str(self) -> &'static str {
-        match self {
-            Decider::EphemeralExec => "ephemeral-exec",
-            Decider::PackageAdd => "package-add",
-            Decider::PackageManager => "package-manager",
-            Decider::PreTurnChanges => "pre-turn-changes",
-        }
+        self.into()
     }
 }
 
@@ -670,7 +686,9 @@ pub struct Guard {
 }
 
 /// The operating systems a sandbox entry or note applies to.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+#[schemars(transform = crate::wire::words)]
 pub enum Os {
     /// macOS.
     Macos,
@@ -772,7 +790,9 @@ pub struct Policy {
 // Capabilities
 
 /// How a capability reaches the agent (spec 05).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, JsonSchema)]
+#[serde(rename_all = "kebab-case")]
+#[schemars(transform = crate::wire::words)]
 pub enum Deliver {
     /// Injected when selected.
     Inject,

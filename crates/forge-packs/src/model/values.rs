@@ -4,6 +4,8 @@
 use std::fmt;
 
 use forge_core::glob::Glob;
+use schemars::JsonSchema;
+use serde::Deserialize;
 
 use crate::ids::RoleName;
 
@@ -157,7 +159,9 @@ impl FilePatterns {
 }
 
 /// Where an atom or a pin is looked for (spec 03: `in: [unit | project]`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+#[schemars(transform = crate::wire::words)]
 pub enum Place {
     /// The unit itself.
     Unit,
@@ -170,8 +174,11 @@ pub enum Place {
 pub struct Places(Vec<Place>);
 
 impl Places {
-    pub(crate) fn new(places: Vec<Place>) -> Places {
-        if places.is_empty() { Places(vec![Place::Unit]) } else { Places(places) }
+    pub(crate) fn new(places: Option<&Vec<Place>>) -> Places {
+        match places {
+            Some(p) if !p.is_empty() => Places(p.clone()),
+            _ => Places::default(),
+        }
     }
 
     /// The places, in order.

@@ -6,6 +6,8 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use super::{OneOrMany, True};
+pub(crate) use crate::model::condition::ValueKind;
+pub(crate) use crate::model::values::Place;
 
 /// A condition: a mapping of atoms and combinators, holding when each of its keys holds.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
@@ -50,14 +52,6 @@ pub(crate) struct Condition {
     pub(crate) local_file: Option<LocalFileAtom>,
 }
 
-/// `unit` or `project` (the unit's project root).
-#[derive(Debug, Clone, Copy, Deserialize, JsonSchema)]
-#[serde(rename_all = "lowercase")]
-pub(crate) enum Place {
-    Unit,
-    Project,
-}
-
 /// Globs, or globs with the places they are matched in.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(untagged)]
@@ -82,18 +76,6 @@ pub(crate) struct ContentAtom {
     pub(crate) pattern: String,
     #[serde(rename = "in")]
     pub(crate) places: Option<Vec<Place>>,
-}
-
-/// The kinds `is` tests.
-#[derive(Debug, Clone, Copy, Deserialize, JsonSchema)]
-#[serde(rename_all = "lowercase")]
-pub(crate) enum ValueKind {
-    String,
-    List,
-    Table,
-    Bool,
-    Number,
-    Null,
 }
 
 #[derive(Debug, Clone, Deserialize, JsonSchema)]

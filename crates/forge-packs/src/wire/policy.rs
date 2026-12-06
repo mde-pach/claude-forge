@@ -7,6 +7,7 @@ use serde_json::Value;
 
 use super::condition::Condition;
 use super::{OneOrMany, True};
+use crate::model::items::{Decider, Decision, Os, Via};
 
 /// A policy: permissions, command guards, sandbox entries, or a behaviour. Its id is `<pack id>/<file stem>`.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
@@ -26,20 +27,6 @@ pub(crate) struct PolicyFile {
     pub(crate) replaces: Option<Vec<String>>,
 }
 
-#[derive(Debug, Clone, Copy, Deserialize, JsonSchema)]
-#[serde(rename_all = "lowercase")]
-pub(crate) enum Decision {
-    Deny,
-    Ask,
-}
-
-#[derive(Debug, Clone, Copy, Deserialize, JsonSchema)]
-#[serde(rename_all = "lowercase")]
-pub(crate) enum Via {
-    Settings,
-    Hook,
-}
-
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct Permission {
@@ -50,15 +37,6 @@ pub(crate) struct Permission {
     pub(crate) via: Option<Via>,
     #[schemars(regex(pattern = r"^[^\n\t]+$"))]
     pub(crate) reason: Option<String>,
-}
-
-#[derive(Debug, Clone, Copy, Deserialize, JsonSchema)]
-#[serde(rename_all = "kebab-case")]
-pub(crate) enum Decider {
-    EphemeralExec,
-    PackageAdd,
-    PackageManager,
-    PreTurnChanges,
 }
 
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
@@ -92,13 +70,6 @@ pub(crate) struct CommandMatcher {
     pub(crate) pipe_to: Option<Vec<String>>,
     pub(crate) pipe_runs_stdin: Option<True>,
     pub(crate) redirect_to: Option<String>,
-}
-
-#[derive(Debug, Clone, Copy, Deserialize, JsonSchema)]
-#[serde(rename_all = "lowercase")]
-pub(crate) enum Os {
-    Macos,
-    Linux,
 }
 
 #[derive(Debug, Clone, Deserialize, JsonSchema)]

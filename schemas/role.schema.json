@@ -285,7 +285,7 @@
         "number",
         "null"
       ],
-      "description": "The kinds `is` tests."
+      "description": "The kind of a value a `key` atom tests (`is`)."
     },
     "Value": {
       "type": "object",

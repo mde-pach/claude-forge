@@ -10,6 +10,8 @@ use std::fmt;
 use std::marker::PhantomData;
 
 use forge_core::version::VersionRange;
+use schemars::JsonSchema;
+use serde::Deserialize;
 use serde_json::Value;
 
 use crate::ids::{EcosystemId, FactName, PackId, RoleName, RuleId, SourceName};
@@ -147,7 +149,9 @@ impl Node {
 }
 
 /// The kind of a value a `key` atom tests (`is`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+#[schemars(transform = crate::wire::words)]
 pub enum ValueKind {
     /// A string.
     String,

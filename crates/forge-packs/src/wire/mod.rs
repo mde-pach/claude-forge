@@ -50,6 +50,20 @@ impl<T> OneOrMany<T> {
     }
 }
 
+/// The schema of an enum of words whose variants are documented: schemars writes one `const` per word, with its
+/// doc, where a file holds one of the words (`#[schemars(transform = words)]`).
+pub(crate) fn words(schema: &mut Schema) {
+    let Some(Value::Array(one_of)) = schema.get("oneOf") else { return };
+    let Some(words) = one_of.iter().map(|v| v.get("const").cloned()).collect::<Option<Vec<Value>>>() else { return };
+    let mut map = serde_json::Map::new();
+    map.insert("type".into(), "string".into());
+    map.insert("enum".into(), Value::Array(words));
+    if let Some(rest) = schema.as_object() {
+        map.extend(rest.iter().filter(|(k, _)| *k != "oneOf").map(|(k, v)| (k.clone(), v.clone())));
+    }
+    *schema = Schema::from(map);
+}
+
 /// A field that may only be `true` (a marker: absent means no).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct True;
@@ -79,8 +93,10 @@ impl JsonSchema for True {
     }
 }
 
-/// The file kinds with a schema (spec 02 Layout, 07 Formats).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+/// The file kinds with a schema (spec 02 Layout, 07 Formats), by the schema's file name stem
+/// (`schemas/<name>.schema.json`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, strum::IntoStaticStr, strum::VariantArray)]
+#[strum(serialize_all = "lowercase")]
 pub(crate) enum Kind {
     Pack,
     Ecosystem,
@@ -91,42 +107,12 @@ pub(crate) enum Kind {
     Tool,
     Command,
     Setup,
+    #[strum(serialize = "forge")]
     Project,
     Personal,
 }
 
 impl Kind {
-    pub(crate) const ALL: [Kind; 11] = [
-        Kind::Pack,
-        Kind::Ecosystem,
-        Kind::Rule,
-        Kind::Policy,
-        Kind::Capability,
-        Kind::Role,
-        Kind::Tool,
-        Kind::Command,
-        Kind::Setup,
-        Kind::Project,
-        Kind::Personal,
-    ];
-
-    /// The schema's file name stem (`schemas/<name>.schema.json`).
-    pub(crate) fn name(self) -> &'static str {
-        match self {
-            Kind::Pack => "pack",
-            Kind::Ecosystem => "ecosystem",
-            Kind::Rule => "rule",
-            Kind::Policy => "policy",
-            Kind::Capability => "capability",
-            Kind::Role => "role",
-            Kind::Tool => "tool",
-            Kind::Command => "command",
-            Kind::Setup => "setup",
-            Kind::Project => "forge",
-            Kind::Personal => "personal",
-        }
-    }
-
     pub(crate) fn schema(self) -> Value {
         fn of<T: JsonSchema>() -> Value {
             schemars::schema_for!(T).to_value()

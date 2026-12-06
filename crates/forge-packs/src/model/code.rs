@@ -8,12 +8,30 @@
 use std::fmt;
 use std::marker::PhantomData;
 
+use schemars::JsonSchema;
+use serde::Deserialize;
 use serde_json::Value;
 
 use crate::ids::{CodeName, DataName, PackId, RoleName, ToolId};
 
-/// The roles pack extensions play (spec 02 Formats, "Code kinds").
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+/// The roles pack extensions play (spec 02 Formats, "Code kinds"), as written in `code:`.
+#[derive(
+    Debug,
+    Clone,
+    Copy,
+    PartialEq,
+    Eq,
+    PartialOrd,
+    Ord,
+    Hash,
+    Deserialize,
+    JsonSchema,
+    strum::Display,
+    strum::IntoStaticStr,
+)]
+#[serde(rename_all = "kebab-case")]
+#[strum(serialize_all = "kebab-case")]
+#[schemars(transform = crate::wire::words)]
 pub enum CodeKind {
     /// Judges a change and returns findings (a rule's `extension` action).
     Check,
@@ -35,44 +53,6 @@ pub enum CodeKind {
     SandboxValue,
     /// Writes the manifest declaring a rule test project's packages (an ecosystem's `write_deps`).
     WriteDeps,
-}
-
-impl CodeKind {
-    /// Every kind.
-    pub const ALL: [CodeKind; 10] = [
-        CodeKind::Check,
-        CodeKind::Form,
-        CodeKind::LockReader,
-        CodeKind::Names,
-        CodeKind::Modules,
-        CodeKind::Prepare,
-        CodeKind::TypeService,
-        CodeKind::SetupAction,
-        CodeKind::SandboxValue,
-        CodeKind::WriteDeps,
-    ];
-
-    /// The kind as written in `code:`.
-    pub fn as_str(self) -> &'static str {
-        match self {
-            CodeKind::Check => "check",
-            CodeKind::Form => "form",
-            CodeKind::LockReader => "lock-reader",
-            CodeKind::Names => "names",
-            CodeKind::Modules => "modules",
-            CodeKind::Prepare => "prepare",
-            CodeKind::TypeService => "type-service",
-            CodeKind::SetupAction => "setup-action",
-            CodeKind::SandboxValue => "sandbox-value",
-            CodeKind::WriteDeps => "write-deps",
-        }
-    }
-}
-
-impl fmt::Display for CodeKind {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(self.as_str())
-    }
 }
 
 /// The code kinds as types, so a reference says what it may be called as.
@@ -175,7 +155,9 @@ impl<K: kind::Kind> PartialEq for CodeRef<K> {
 impl<K: kind::Kind> Eq for CodeRef<K> {}
 
 /// What a manifest entry read by a `form` looks like.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+#[schemars(transform = crate::wire::words)]
 pub enum FormShape {
     /// A list of requirement strings.
     List,
@@ -187,49 +169,6 @@ pub enum FormShape {
     Pin,
 }
 
-/// What an entry binds: its kind, with a `form`'s shape.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum EntryKind {
-    /// `check`.
-    Check,
-    /// `form`, with the shape of what it reads.
-    Form(FormShape),
-    /// `lock-reader`.
-    LockReader,
-    /// `names`.
-    Names,
-    /// `modules`.
-    Modules,
-    /// `prepare`.
-    Prepare,
-    /// `type-service`.
-    TypeService,
-    /// `setup-action`.
-    SetupAction,
-    /// `sandbox-value`.
-    SandboxValue,
-    /// `write-deps`.
-    WriteDeps,
-}
-
-impl EntryKind {
-    /// The code kind.
-    pub fn code_kind(self) -> CodeKind {
-        match self {
-            EntryKind::Check => CodeKind::Check,
-            EntryKind::Form(_) => CodeKind::Form,
-            EntryKind::LockReader => CodeKind::LockReader,
-            EntryKind::Names => CodeKind::Names,
-            EntryKind::Modules => CodeKind::Modules,
-            EntryKind::Prepare => CodeKind::Prepare,
-            EntryKind::TypeService => CodeKind::TypeService,
-            EntryKind::SetupAction => CodeKind::SetupAction,
-            EntryKind::SandboxValue => CodeKind::SandboxValue,
-            EntryKind::WriteDeps => CodeKind::WriteDeps,
-        }
-    }
-}
-
 /// One element of a bundled pack's `code:` list: a pack extension bound to the pack, with what it reads.
 #[derive(Debug, Clone)]
 pub struct CodeEntry {
@@ -238,7 +177,9 @@ pub struct CodeEntry {
     /// Its name, unique per kind across packs (02.41).
     pub name: CodeName,
     /// Its kind.
-    pub kind: EntryKind,
+    pub kind: CodeKind,
+    /// The shape of what a `form` reads; `None` for the other kinds.
+    pub shape: Option<FormShape>,
     /// One line: what it does.
     pub description: String,
     /// The data it reads; at run time it reads nothing else (02.45).

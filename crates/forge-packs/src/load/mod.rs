@@ -19,9 +19,9 @@ use rayon::prelude::*;
 use crate::catalog::Catalog;
 use crate::ids::{CodeName, DataName, PackId, RoleName, ToolId};
 use crate::issues::{FileRef, Issues, Origin, ptr};
-use crate::model::code::{CodeEntry, CodeKind, CodeRef, EntryKind, FormShape, Inventory, kind};
+use crate::model::code::{CodeEntry, CodeKind, CodeRef, Inventory, kind};
 use crate::model::condition::Site;
-use crate::model::items::{Activation, Norm, Pack, Shape, ToolOff};
+use crate::model::items::{Activation, Level, Norm, Pack, Shape, ToolOff};
 use crate::model::support::Data;
 use crate::model::{Owner, Provenance};
 use crate::source::{BundledChecks, Inputs, TreeFile};
@@ -348,27 +348,12 @@ fn check_host_pairs(layout: &Layout, issues: &mut Issues) {
     }
 }
 
-fn entry_kind(k: wire::pack::CodeKind, shape: Option<wire::pack::FormShape>) -> Result<EntryKind, &'static str> {
-    use wire::pack::CodeKind as W;
-    let shape = shape.map(|s| match s {
-        wire::pack::FormShape::List => FormShape::List,
-        wire::pack::FormShape::Table => FormShape::Table,
-        wire::pack::FormShape::Text => FormShape::Text,
-        wire::pack::FormShape::Pin => FormShape::Pin,
-    });
-    match (k, shape) {
-        (W::Form, Some(s)) => Ok(EntryKind::Form(s)),
-        (W::Form, None) => Err("a form entry gives its shape"),
-        (_, Some(_)) => Err("only a form entry has a shape"),
-        (W::Check, None) => Ok(EntryKind::Check),
-        (W::LockReader, None) => Ok(EntryKind::LockReader),
-        (W::Names, None) => Ok(EntryKind::Names),
-        (W::Modules, None) => Ok(EntryKind::Modules),
-        (W::Prepare, None) => Ok(EntryKind::Prepare),
-        (W::TypeService, None) => Ok(EntryKind::TypeService),
-        (W::SetupAction, None) => Ok(EntryKind::SetupAction),
-        (W::SandboxValue, None) => Ok(EntryKind::SandboxValue),
-        (W::WriteDeps, None) => Ok(EntryKind::WriteDeps),
+/// 02.42: a form entry gives its shape, and only a form entry has one.
+fn shape_error(e: &wire::pack::CodeEntry) -> Option<&'static str> {
+    match (e.kind, e.shape) {
+        (CodeKind::Form, None) => Some("a form entry gives its shape"),
+        (CodeKind::Form, Some(_)) | (_, None) => None,
+        (_, Some(_)) => Some("only a form entry has a shape"),
     }
 }
 
@@ -387,17 +372,14 @@ fn code_entries(layout: &Layout, packs: &BTreeMap<PackId, wire::pack::PackFile>,
         }
         for (i, e) in list.iter().enumerate() {
             let pointer = ptr("/code", i);
-            let kind = match entry_kind(e.kind, e.shape) {
-                Ok(k) => k,
-                Err(m) => {
-                    ctx.issues.error(file, pointer, m);
-                    continue;
-                }
-            };
+            if let Some(m) = shape_error(e) {
+                ctx.issues.error(file, pointer, m);
+                continue;
+            }
             let Ok(name) = CodeName::parse(&e.name) else {
                 continue;
             };
-            let key = (kind.code_kind(), name.clone());
+            let key = (e.kind, name.clone());
             if let Some(prev) = ctx.code.get(&key) {
                 ctx.issues.error(
                     file,
@@ -418,7 +400,8 @@ fn code_entries(layout: &Layout, packs: &BTreeMap<PackId, wire::pack::PackFile>,
                 CodeEntry {
                     pack: id.clone(),
                     name,
-                    kind,
+                    kind: e.kind,
+                    shape: e.shape,
                     description: e.description.clone(),
                     data: Vec::new(),
                     roles: Vec::new(),
@@ -510,13 +493,13 @@ fn compile_packs(
             continue;
         };
         for (i, e) in w.code.iter().flatten().enumerate() {
-            let Ok(kind) = entry_kind(e.kind, e.shape) else {
+            if shape_error(e).is_some() {
                 continue;
-            };
+            }
             let Ok(name) = CodeName::parse(&e.name) else {
                 continue;
             };
-            let key = (kind.code_kind(), name);
+            let key = (e.kind, name);
             if ctx.code.get(&key).is_some_and(|c| &c.pack == id) {
                 let raw = (
                     dir.pack.file.clone(),
@@ -529,10 +512,10 @@ fn compile_packs(
             }
         }
     }
-    let levels: BTreeMap<PackId, wire::pack::Level> = wire
+    let levels: BTreeMap<PackId, Level> = wire
         .iter()
         .filter(|(id, _)| id.is_root())
-        .map(|(id, w)| (id.clone(), w.level.unwrap_or(wire::pack::Level::Project)))
+        .map(|(id, w)| (id.clone(), w.level.unwrap_or(Level::Project)))
         .collect();
     let mut out = BTreeMap::new();
     let mut edges: BTreeMap<PackId, Vec<PackId>> = BTreeMap::new();
@@ -545,7 +528,7 @@ fn compile_packs(
         if !id.is_root() && w.level.is_some() {
             ctx.issues.error(&file, "/level", "a child pack takes its root pack's level (02.17)");
         }
-        let level = root.as_ref().and_then(|r| levels.get(r)).copied().unwrap_or(wire::pack::Level::Project);
+        let level = root.as_ref().and_then(|r| levels.get(r)).copied().unwrap_or(Level::Project);
         if !id.is_root() && root.as_ref().is_some_and(|r| !layout.packs.contains_key(r)) {
             ctx.issues.error(&file, "", "a child pack's root pack is not loaded");
         }
@@ -555,14 +538,14 @@ fn compile_packs(
             ctx.issues.error(&file, "", format!("the parent pack {parent} is not loaded (02.35)"));
         }
         let activation = match level {
-            wire::pack::Level::User => {
+            Level::User => {
                 if w.when.is_some() {
                     ctx.issues.error(&file, "/when", "a user-level pack has no when (02.18)");
                 }
                 user_level_holds(dir, &w, &file, &mut ctx.issues);
                 Activation::User
             }
-            wire::pack::Level::Project => {
+            Level::Project => {
                 let at = ctx.at(&file, "/when".into(), Site::Pack);
                 Activation::When(cond::plan(w.when.as_ref(), &at, &ctx.names, &mut ctx.issues))
             }

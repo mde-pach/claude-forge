@@ -7,6 +7,7 @@ use serde_json::{Map, Value};
 
 use super::condition::Condition;
 use super::{OneOrMany, True};
+use crate::model::items::{BaseRef, KeyOp, PatternMode, Phase, Presence, Severity};
 
 /// A rule: a convention the project holds, with the enforcements that check it. Its id is `<pack id>/<file stem>`.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
@@ -36,14 +37,6 @@ pub(crate) struct RuleFile {
     pub(crate) tests: Option<RuleTests>,
 }
 
-#[derive(Debug, Clone, Copy, Deserialize, JsonSchema)]
-#[serde(rename_all = "kebab-case")]
-pub(crate) enum Severity {
-    Error,
-    Advice,
-    AdviceInTurn,
-}
-
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct Scope {
@@ -66,18 +59,10 @@ pub(crate) enum Enforcement {
     Run(Run),
 }
 
-#[derive(Debug, Clone, Copy, Deserialize, JsonSchema)]
-#[serde(rename_all = "kebab-case")]
-pub(crate) enum Mode {
-    Forbid,
-    NoIncrease,
-    NoDecrease,
-}
-
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct AstGrep {
-    pub(crate) mode: Option<Mode>,
+    pub(crate) mode: Option<PatternMode>,
     pub(crate) rule: Map<String, Value>,
     pub(crate) constraints: Option<Map<String, Value>>,
     pub(crate) utils: Option<Map<String, Value>>,
@@ -114,7 +99,7 @@ pub(crate) struct Need {
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct Grep {
-    pub(crate) mode: Option<Mode>,
+    pub(crate) mode: Option<PatternMode>,
     pub(crate) pattern: Option<String>,
     pub(crate) patterns: Option<Vec<GrepPattern>>,
     pub(crate) ignore_case: Option<bool>,
@@ -245,31 +230,6 @@ pub(crate) struct KeysSetup {
 }
 
 #[derive(Debug, Clone, Copy, Deserialize, JsonSchema)]
-#[serde(rename_all = "kebab-case")]
-pub(crate) enum KeyOp {
-    NoNewEntries,
-    NoRemovedEntries,
-    CoverageByPrefix,
-    StaysOn,
-    StaysOff,
-    Unchanged,
-    NoLoosen,
-    AtLeast,
-    VersionAtLeast,
-    ContainsAny,
-    Satisfies,
-    SameMajor,
-    InSet,
-}
-
-#[derive(Debug, Clone, Copy, Deserialize, JsonSchema)]
-#[serde(rename_all = "kebab-case")]
-pub(crate) enum Presence {
-    Required,
-    Forbidden,
-}
-
-#[derive(Debug, Clone, Copy, Deserialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
 pub(crate) enum Stricter {
     Higher,
@@ -360,31 +320,13 @@ pub(crate) struct KeySetKey {
     pub(crate) as_: String,
 }
 
-#[derive(Debug, Clone, Copy, Deserialize, JsonSchema)]
-#[serde(rename_all = "kebab-case")]
-pub(crate) enum Phase {
-    Format,
-    Lint,
-    Codegen,
-    Typecheck,
-    Migration,
-    Test,
-}
-
-#[derive(Debug, Clone, Copy, Deserialize, JsonSchema)]
-#[serde(rename_all = "kebab-case")]
-pub(crate) enum Base {
-    Change,
-    Branch,
-}
-
 /// A `files` enforcement: `says`, `phase`, `base` and exactly one form (`pair`, `immutable`, `forbidden`, `related`).
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 #[schemars(extend("oneOf" = [{"required": ["pair"]}, {"required": ["immutable"]}, {"required": ["forbidden"]}, {"required": ["related"]}]))]
 pub(crate) struct Files {
     pub(crate) phase: Option<Phase>,
-    pub(crate) base: Option<Base>,
+    pub(crate) base: Option<BaseRef>,
     #[schemars(length(min = 1))]
     pub(crate) says: String,
     pub(crate) pair: Option<Pair>,

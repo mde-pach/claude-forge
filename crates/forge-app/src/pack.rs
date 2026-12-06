@@ -59,7 +59,7 @@ fn inputs(world: &World, dir: Option<&Path>) -> Result<(Inputs, Option<PathBuf>)
 }
 
 fn issue_json(i: &Issue) -> Value {
-    json!({"file": i.file, "pointer": i.pointer, "severity": i.level.as_str(), "message": i.message})
+    json!({"file": i.file, "pointer": i.pointer, "severity": <&str>::from(i.level), "message": i.message})
 }
 
 /// `forge pack validate [<dir>] [--json]`: every load issue and warning; exit 1 iff a load issue exists (02.58).
@@ -75,7 +75,7 @@ pub fn validate(ctx: &Context<'_>, dir: Option<&Path>, json: bool) -> Result<Exi
         if json {
             out.push_str(&issue_json(i).to_string());
         } else {
-            out.push_str(&format!("{}: {i}", i.level.as_str()));
+            out.push_str(&format!("{}: {i}", <&str>::from(i.level)));
         }
         out.push('\n');
     }
