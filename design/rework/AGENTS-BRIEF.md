@@ -24,9 +24,14 @@ Each ledger row names a finding; its full text (file:line evidence, proposed fix
 - Verify with: `cargo build --workspace`, `cargo clippy --workspace --all-targets` (must be clean; workspace lints
   are strict), `cargo fmt --all`, and only the behaviour tests relevant to what you touched:
   `cargo t -E 'test(/^s04_1[0-2]/)'` style filters (`cargo t` builds the binary first). Never run the whole suite.
-  Build into the target dir your prompt names (`CARGO_TARGET_DIR=<it>`), never the main checkout's `target/`: cargo
+  Set these for every cargo command: `CARGO_TARGET_DIR=<the dir your prompt names>`,
+  `FORGE_TEST_CACHE=/Users/maximedepachtere/project/claude-forge/target/forge-test-cache` (the pinned tools and test
+  projects are shared, never copied per agent), `CARGO_PROFILE_DEV_DEBUG=0`, `CARGO_INCREMENTAL=0` (disk is limited).
+  Build into the target dir your prompt names, never the main checkout's `target/`: cargo
   names a path crate's artifacts the same whatever worktree builds it, so a shared dir mixes worktrees' code. Delete
   your target dir when you finish (disk space is limited). Clean up any temp files you create.
+- If `cargo t` fails with "unexpected argument '--quiet'", build with `cargo build --profile forge-test -p forge-cli`
+  and run `cargo nextest run --workspace -E '<filter>'`. Test names are module paths: never anchor a filter with `^`.
 - Measure with `python3 design/rework/simplicity.py --schemas schemas -v`.
 - If your worktree is not on `forge/rework`'s latest commit, run `git reset --hard forge/rework` first.
 - Name scratch files with your own prefix; other agents share the scratchpad.
