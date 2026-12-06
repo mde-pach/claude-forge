@@ -450,11 +450,18 @@ fn s04_109_a_guard_with_command_and_decider_decides_the_matched_commands_only(
 #[case::names_match_whole("deployer prod", None)]
 #[case::wildcard("terraform apply", Some("Terraform is applied by the pipeline."))]
 #[case::values_match_whole("terraform applying", None)]
+#[case::single_dash_value("deploy -target=prod", Some("Targets are the pipeline's."))]
+#[case::single_dash_cluster("deploy -xt", None)]
 fn s04_110_a_matcher_holds_at_one_command_position(#[case] line: &str, #[case] reason: Option<&str>) {
-    let acme = deploy().policy(
-        "no-tf",
-        guard("Terraform is applied by the pipeline.", "deny", json!({"name": ["terra*"], "sub": ["apply"]})),
-    );
+    let acme = deploy()
+        .policy(
+            "no-tf",
+            guard("Terraform is applied by the pipeline.", "deny", json!({"name": ["terra*"], "sub": ["apply"]})),
+        )
+        .policy(
+            "no-target",
+            guard("Targets are the pipeline's.", "deny", json!({"name": ["deploy"], "flags_any": ["-target"]})),
+        );
     match reason {
         Some(r) => assert_eq!(denies(&acme, line), r),
         None => passes(&acme, line),

@@ -421,7 +421,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 - **04.103** The longest `sub` that matches selects a subcommand; a `versioned` command also matches its name
   followed by a version (`python3.12`, `pip3`).
 - **04.104** An option of a class that takes a word (`value`, `dir`, `requirements`, `with`, `interpreter`,
-  `package`, `module`, `files_from`: 06 Formats, "Option classes") takes the next word; `--x=v` is read as `--x`
+  `package`, `module`, `files_from`: 06 Formats, "Option classes") takes the next word; `--x=v` (or `-x=v`) is read as `--x`
   with the value `v` whatever its class. An option of the other classes (`editable`, `elsewhere`, `dry_run`,
   `program`, `writes`, `locked`) takes no word, unless it is also listed in a class that takes one. An option no
   class lists takes no word. The options a model's `wrapper`, `shell` and `stdin` list are read the same way, as

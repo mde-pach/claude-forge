@@ -49,12 +49,12 @@ Steps: 0 CI green · 1 delete what nothing uses · 2 one typed model · 3 one ow
 | L.8 | 2 | jsonschema's typed anyOf/oneOf errors replace judging English messages (with 1.16) ([report](review/10-libraries-product.md)) | done |
 | L.9 | 3 | rayon replaces the three thread pools (with 2.20); tempfile replaces core fs.rs temp files; percent-encoding replaces the two file:// encoders; tree-sitter replaces the ESLint flat-config scanner; forge_core::glob replaces serve.rs's glob ([report](review/10-libraries-product.md)) | open: rayon everywhere (forge-packs too; forge_core::parallel is deleted), tempfile, percent-encoding and serve.rs on forge_core::glob done; the ESLint flat-config scanner is not done |
 | L.10 | 3 | One YAML stack: forge-extensions' saphyr use goes to forge_core::yaml; the five hand YAML edits gathered into one dialect (5.17, 6.7) ([report](review/10-libraries-product.md)) | open |
-| L.11 | 6 | About 200 behaviour tests that check pure logic through the binary become rstest case tables in their crate (refusals via Catalog::load on an in-memory tree, shell lines via Guard::decide, globs, versions, readers): ~1,100 lines and ~400 s of test time (with D.14, 8.1, 8.2, 9.10) ([report](review/11-libraries-tests.md)) | open |
+| L.11 | 6 | About 200 behaviour tests that check pure logic through the binary become rstest case tables in their crate (refusals via Catalog::load on an in-memory tree, shell lines via Guard::decide, globs, versions, readers): ~1,100 lines and ~400 s of test time (with D.14, 8.1, 8.2, 9.10) ([report](review/11-libraries-tests.md)) | open (guard part done: 04.96, 04.98–04.115 moved to forge-guard; the other crates remain) |
 | L.12 | 6 | packs trials: no exclusive lock and no 1.25 MB re-read per trial; one small result per case (~300 s of test time) ([report](review/11-libraries-tests.md)) | done: one result dir per build, one small file per item, no lock on a hit; packs test group (4 threads) |
 | L.13 | 6 | cargo t stops copying nextest's CLI: `--test forge` unless `packs` is named, profile from NEXTEST_PROFILE (~90 lines; with 8.3) ([report](review/11-libraries-tests.md)) | done: forge-t passes arguments through (`--test forge` unless packs is named), VALUED and nextest_args gone |
 | L.14 | 6 | insta used for whole renderings (status, explain, check, report, diff, dry-run) or removed with its unused module ([report](review/11-libraries-tests.md)) | done: removed snapshot.rs, snapshot_settings and the insta dependency (no test used them) |
 | L.15 | 6 | One loopback `serve(handler)` in the harness (with 8.14); /bin/kill replaced by a direct signal; nextest groups, per-test timeouts, profile inheritance ([report](review/11-libraries-tests.md)) | open: nextest part done (packs group, 2 min default timeout, long one for 06.84–06.100 and pack cases, ci inherits default); serve merge (8.14) and /bin/kill left to their owners |
-| L.16 | 6 | proptest for the shell-line parser, globs, version order and byte-exact format edits ([report](review/11-libraries-tests.md)) | open |
+| L.16 | 6 | proptest for the shell-line parser, globs, version order and byte-exact format edits ([report](review/11-libraries-tests.md)) | open (shell-line parser done: proptest in forge-guard; globs, versions, format edits remain) |
 | L.17 | 6 | Test temp dirs live under a per-run root (NEXTEST_RUN_ID) that cargo t clears (with B.14) ([report](review/11-libraries-tests.md)) | done: Project roots under /tmp/ft/<NEXTEST_RUN_ID[..8]>/, held by a shared lock per process; forge-t removes unlocked runs |
 | G.1 | 3 | forge-app check.rs JsonFinding repeats forge-core Finding's Serialize with another field order: one serialisation | open |
 | G.2 | 3 | Leftover enum-to-word matches (hooks agents.rs AllowDeny, check forms.rs ChangeKind): strum with L.4 | open |
@@ -149,8 +149,8 @@ Steps: 0 CI green · 1 delete what nothing uses · 2 one typed model · 3 one ow
 | 5.17 | 3 | Two YAML stacks, two TOML readers, and two add-only TOML editors (≈ 40 lines saved) ([report](review/5-extensions-ecosystems-sdk-cli.md)) | open |
 | 5.18 | 3 | Registration boilerplate (≈ 120 lines saved) ([report](review/5-extensions-ecosystems-sdk-cli.md)) | open |
 | 5.20 | 3 | Small asymmetries between the two write-deps functions ([report](review/5-extensions-ecosystems-sdk-cli.md)) | open |
-| 6.1 | 3 | forge-guard parses command options about nine times, by rules that differ slightly ([report](review/6-guard-apply-services.md)) | open |
-| 6.2 | 3 | "What else runs" is six separate model mechanisms, each with its own path in `emit` ([report](review/6-guard-apply-services.md)) | open |
+| 6.1 | 3 | forge-guard parses command options about nine times, by rules that differ slightly ([report](review/6-guard-apply-services.md)) | done: one tokenizer (forge-guard line/args.rs) over one vocabulary; wrapper, shell and stdin options are classes of the command's options; named/joined and the eight walkers' own loops gone |
+| 6.2 | 3 | "What else runs" is six separate model mechanisms, each with its own path in `emit` ([report](review/6-guard-apply-services.md)) | done (domain): one `Runs` list (script/split option, input, arguments, between markers) walked by one loop in `emit`; the YAML format is unchanged (its wire is forge-packs', step 2) |
 | 6.5 | 3 | forge-apply: five artifact kinds, each with its own parallel copy of every concept ([report](review/6-guard-apply-services.md)) | open |
 | 6.6 | 3 | record.rs: TOML written by hand, beside wire structs that re-implement `deny_unknown_fields` ([report](review/6-guard-apply-services.md)) | open |
 | 6.7 | 3 | Setup file edits are written per format, two to three times, and YAML is edited by hand in four places ([report](review/6-guard-apply-services.md)) | open |
@@ -158,7 +158,7 @@ Steps: 0 CI green · 1 delete what nothing uses · 2 one typed model · 3 one ow
 | 6.9 | 3 | forge-services: the supervised child relay is written three times ([report](review/6-guard-apply-services.md)) | done |
 | 6.14 | 3 | Paths are resolved four ways, with two normalizers ([report](review/6-guard-apply-services.md)) | open |
 | 6.19 | 3 | forge-apply: small duplications and pass-throughs ([report](review/6-guard-apply-services.md)) | open |
-| 6.21 | 3 | forge-guard: small duplications ([report](review/6-guard-apply-services.md)) | open |
+| 6.21 | 3 | forge-guard: small duplications ([report](review/6-guard-apply-services.md)) | done: one `installs` iterator, one pipeline-stage walk |
 | 7.1 | 3 | Two readers of "a config file as a value" that disagree on what the same format names mean ([report](review/7-core-model-build.md)) | open |
 | 7.2 | 3 | Reading a manifest's dependencies is implemented twice (model and check) ([report](review/7-core-model-build.md)) | open |
 | 7.9 | 3 | Glob concepts duplicated across layers ([report](review/7-core-model-build.md)) | open |
@@ -209,7 +209,7 @@ Steps: 0 CI green · 1 delete what nothing uses · 2 one typed model · 3 one ow
 | 7.10 | 5 | Hidden-name exception for language globs (plan.rs:235-239, "R205") ([report](review/7-core-model-build.md)) | open |
 | 7.18 | 5 | Minor ([report](review/7-core-model-build.md)) | open |
 | 8.1 | 6 | Load refusals run one sandbox per refusal through the whole binary (≈123 calls) ([report](review/8-tests-harness-s02-s05.md)) | open |
-| 8.2 | 6 | The shell/command parser is tested one hook process per command line ([report](review/8-tests-harness-s02-s05.md)) | open |
+| 8.2 | 6 | The shell/command parser is tested one hook process per command line ([report](review/8-tests-harness-s02-s05.md)) | done: the guard and s04_96 line tables are rstest cases on `Guard::decide` in crates/forge-guard/tests/guard.rs; one hook call per behaviour stays |
 | 8.3 | 6 | `cargo t` re-implements nextest's CLI parsing, and its `packs` test is a substring match that misfires ([report](review/8-tests-harness-s02-s05.md)) | done: with L.13 |
 | 8.4 | 6 | The sandboxed command is built 7 times in the harness ([report](review/8-tests-harness-s02-s05.md)) | done: `Project::program(path)` returns the one builder (`Forge`); git, bun, tar, sh, run_program and hooks use it |
 | 8.6 | 6 | Two assertion vocabularies: the harness, and a second harness in `s02_packs/support.rs` (plus overlaps) ([report](review/8-tests-harness-s02-s05.md)) | open |

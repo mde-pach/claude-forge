@@ -2,7 +2,7 @@
 //! options uses (subcommands, matchers, wrappers, runners, scripts, stdin, launchers, installs, pathspecs).
 //!
 //! A word starting with `-` (or `+`, for a command one of whose options does) other than `-` alone is an option, up
-//! to a `--`, after which every word is a positional. `--x=v` is `--x` with the value `v`. An option of a class
+//! to a `--`, after which every word is a positional. `--x=v` (or `-x=v`) is `--x` with the value `v`. An option of a class
 //! that takes a word takes the next word. A single-dash word that is not listed is a two-letter option with its
 //! value attached (`-Cdir`) when that option takes one; else, where options cluster, several one-letter options
 //! (`-rf`), the first that takes a value taking the rest of the word, or the next word (`-lc 'cmd'`).
@@ -99,10 +99,12 @@ pub(crate) fn tokens<'a, V: Vocabulary + ?Sized>(words: &'a [Word], from: usize,
         let valued = (2..text.len())
             .filter(|_| cluster)
             .find(|&k| vocab.takes_value(&format!("{}{}", &text[..1], &text[k..=k])));
-        let (name, value, takes_next) = match text.split_once('=').filter(|_| text.starts_with("--")) {
+        let eq = text.split_once('=');
+        let (name, value, takes_next) = match eq {
+            Some((n, v)) if text.starts_with("--") => (n, Some(v), false),
+            _ if vocab.takes_value(text) => (text, next, true),
+            _ if short && vocab.takes_value(&text[..2]) => (&text[..2], Some(&text[2..]), false),
             Some((n, v)) => (n, Some(v), false),
-            None if vocab.takes_value(text) => (text, next, true),
-            None if short && vocab.takes_value(&text[..2]) => (&text[..2], Some(&text[2..]), false),
             None => match valued {
                 Some(k) if k + 1 < text.len() => (text, Some(&text[k + 1..]), false),
                 Some(_) => (text, next, true),
