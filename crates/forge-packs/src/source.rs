@@ -186,6 +186,21 @@ impl Inputs {
     }
 }
 
+impl FileRef {
+    /// The file's text: a bundled file from the embedded packs, a project file from the repository at `root`
+    /// (`forge explain`, `forge pack dump`); `None` when it cannot be read.
+    pub fn read(&self, root: Option<&Path>) -> Option<String> {
+        let bytes = match self.origin() {
+            Origin::Bundled => {
+                let rel = self.shown().strip_prefix("packs/")?;
+                embedded::BUNDLED.iter().find(|(r, ..)| *r == rel)?.1.to_vec()
+            }
+            Origin::Project => std::fs::read(root?.join(self.shown())).ok()?,
+        };
+        Some(String::from_utf8_lossy(&bytes).into_owned())
+    }
+}
+
 fn read_dir(dir: &Path, prefix: &str, sink: &mut dyn FnMut(String, Vec<u8>)) -> io::Result<()> {
     let mut entries = std::fs::read_dir(dir)?.collect::<Result<Vec<_>, _>>()?;
     entries.sort_by_key(std::fs::DirEntry::file_name);

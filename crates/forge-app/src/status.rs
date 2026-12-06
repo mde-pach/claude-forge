@@ -2,10 +2,9 @@
 //! item, or as the change set's diffs.
 
 use forge_core::output::{Note, NoteKind};
-use forge_packs::Origin;
 use forge_packs::ids::Decidable;
 use forge_packs::model::Provenance;
-use forge_packs::{Catalog, FileTree};
+use forge_packs::Catalog;
 use forge_tools::provision::{NetPolicy, Offline};
 use strum::VariantArray as _;
 
@@ -103,16 +102,6 @@ fn provenance<'c>(catalog: &'c Catalog, id: &str) -> Option<&'c Provenance> {
     }
 }
 
-/// The text of an item's file: from the embedded packs, or from the repository.
-fn item_file(p: &Provenance, root: Option<&std::path::Path>) -> Option<String> {
-    let shown = p.file.shown();
-    let bytes = match p.file.origin() {
-        Origin::Bundled => FileTree::bundled().get(shown.strip_prefix("packs/")?)?.as_bytes().to_vec(),
-        Origin::Project => std::fs::read(root?.join(shown)).ok()?,
-    };
-    Some(String::from_utf8_lossy(&bytes).into_owned())
-}
-
 /// `forge explain <id>`: the item's file, then every section's entries about it (11.21). An id that names nothing
 /// is `unknown id <id>`, exit 2; outside a git repository, a bundled item's file alone (11.22).
 pub fn explain(ctx: &Context<'_>, target: Target, id: &str, render: Render) -> Result<Exit, AppError> {
@@ -120,14 +109,14 @@ pub fn explain(ctx: &Context<'_>, target: Target, id: &str, render: Render) -> R
         Err(AppError::NotInRepository) => {
             let bundled = catalog(ctx, None)?;
             let p = provenance(&bundled, id).ok_or_else(|| AppError::UnknownId(id.to_owned()))?;
-            let text = item_file(p, None).unwrap_or_default();
+            let text = p.file.read(None).unwrap_or_default();
             print_file(ctx, p, &text, None, render)?;
             return Ok(Exit::Done);
         }
         other => other?,
     };
     let p = provenance(&loaded.catalog, id).ok_or_else(|| AppError::UnknownId(id.to_owned()))?;
-    let text = item_file(p, loaded.root.as_deref()).unwrap_or_default();
+    let text = p.file.read(loaded.root.as_deref()).unwrap_or_default();
     let report = analyse(ctx, &loaded, READ_ONLY, |a| Ok(report_of(&a, false, &crate::audit::run(&a))))?.about(id);
     print_file(ctx, p, &text, Some(&report), render)?;
     Ok(Exit::Done)

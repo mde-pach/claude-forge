@@ -27,7 +27,7 @@ use forge_packs::model::condition::Atom;
 use forge_packs::model::ecosystem::Ecosystem;
 use forge_packs::model::items::{Enforcement, Level, Phase, Policy, Rule, RuleCase, ScopeFiles};
 use forge_packs::model::values::{FilePattern, Polarity};
-use forge_packs::{Catalog, FileTree, Inputs, Issue, IssueLevel, PersonalConfig, ProjectConfig};
+use forge_packs::{Catalog, Inputs, Issue, IssueLevel, PersonalConfig, ProjectConfig};
 use forge_sdk::Registry;
 use forge_sdk::ecosystem::{TestPackage, WriteDepsInput, WrittenFile};
 use forge_services::policy::WAITS;
@@ -88,17 +88,10 @@ pub fn schemas() -> Vec<(String, Value)> {
     forge_packs::schemas()
 }
 
-fn file_json(tree: &FileTree, root: Option<&Path>, p: &forge_packs::model::Provenance) -> Value {
-    let shown = p.file.shown();
-    let bytes = match p.file.origin() {
-        forge_packs::Origin::Bundled => {
-            shown.strip_prefix("packs/").and_then(|s| tree.get(s)).map(|c| c.as_bytes().to_vec())
-        }
-        forge_packs::Origin::Project => root.and_then(|r| std::fs::read(r.join(shown)).ok()),
-    };
-    let text = bytes.map(|b| String::from_utf8_lossy(&b).into_owned()).unwrap_or_default();
+fn file_json(root: Option<&Path>, p: &forge_packs::model::Provenance) -> Value {
+    let text = p.file.read(root).unwrap_or_default();
     let value = forge_core::yaml::parse_strict(&text).unwrap_or(Value::Null);
-    json!({"file": shown, "value": value})
+    json!({"file": p.file.shown(), "value": value})
 }
 
 /// `forge pack dump`: the loaded packs as one JSON object, each pack with its manifest and every item of every
@@ -106,7 +99,6 @@ fn file_json(tree: &FileTree, root: Option<&Path>, p: &forge_packs::model::Prove
 pub fn dump(ctx: &Context<'_>) -> Result<Exit, AppError> {
     let (inputs, root) = inputs(ctx.world, None)?;
     let catalog = Catalog::load(&inputs, &ctx.inventory()).map_err(|i| AppError::Packs(i.into_vec()))?;
-    let bundled = FileTree::bundled();
     let root = root.as_deref();
     let mut packs = serde_json::Map::new();
     for pack in catalog.packs() {
@@ -116,12 +108,12 @@ pub fn dump(ctx: &Context<'_>) -> Result<Exit, AppError> {
                 items
                     .into_iter()
                     .filter(|(_, p)| mine(&p.owner))
-                    .map(|(id, p)| (id.to_owned(), file_json(&bundled, root, p)))
+                    .map(|(id, p)| (id.to_owned(), file_json(root, p)))
                     .collect(),
             )
         };
         let entry = json!({
-            "manifest": file_json(&bundled, root, &pack.provenance),
+            "manifest": file_json(root, &pack.provenance),
             "rules": of(catalog.rules().map(|r| (r.id.as_str(), &r.provenance)).collect()),
             "policies": of(catalog.policies().map(|r| (r.id.as_str(), &r.provenance)).collect()),
             "capabilities": of(catalog.capabilities().map(|r| (r.id.as_str(), &r.provenance)).collect()),
