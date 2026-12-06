@@ -178,7 +178,7 @@ fn s02_12_a_child_inherits_nothing_from_its_parent() {
 
     // the parent's rule is the parent's, in the parent's units; the child holds no rule
     assert_eq!(finding_paths(&run, "acme/marker"), ["a.txt", "api/a.txt"]);
-    assert!(run.findings().iter().all(|f| !f["rule"].as_str().unwrap_or_default().starts_with("acme/sub/")));
+    assert!(run.findings().iter().all(|f| { !f["rule"].as_str().unwrap_or_default().starts_with("acme/sub/") }));
 }
 
 #[test]
@@ -261,10 +261,8 @@ fn s02_16_status_shows_why_each_pack_is_or_is_not_active() {
 
     let active = text.lines().find(|l| l.trim_start().starts_with("acme (")).unwrap_or_else(|| panic!("{text}"));
     assert!(active.contains("on.flag"), "{active}");
-    let inactive = text
-        .lines()
-        .find(|l| l.trim_start().starts_with("acme/sub: not active ("))
-        .unwrap_or_else(|| panic!("{text}"));
+    let inactive =
+        text.lines().find(|l| l.trim_start().starts_with("acme/sub: not active (")).unwrap_or_else(|| panic!("{text}"));
     assert!(inactive.contains("never.flag"), "{inactive}");
 }
 

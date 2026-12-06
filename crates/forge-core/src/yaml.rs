@@ -126,7 +126,11 @@ pub fn parse_strict(text: &str) -> Result<Parsed, YamlError> {
             Ok(e) => e,
             Err(e) => {
                 let m = e.marker();
-                b.problems.push(YamlProblem::Syntax { message: e.info().to_owned(), line: m.line(), column: m.col() + 1 });
+                b.problems.push(YamlProblem::Syntax {
+                    message: e.info().to_owned(),
+                    line: m.line(),
+                    column: m.col() + 1,
+                });
                 return Err(YamlError { problems: b.problems });
             }
         };
@@ -327,7 +331,9 @@ fn is_core_float(s: &str) -> bool {
 fn radix(digits: &str, base: u32) -> Value {
     match u64::from_str_radix(digits, base) {
         Ok(u) => Value::Number(u.into()),
-        Err(_) => float(digits.chars().fold(0f64, |acc, c| acc * f64::from(base) + f64::from(c.to_digit(base).unwrap_or(0)))),
+        Err(_) => {
+            float(digits.chars().fold(0f64, |acc, c| acc * f64::from(base) + f64::from(c.to_digit(base).unwrap_or(0))))
+        }
     }
 }
 

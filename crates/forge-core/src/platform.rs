@@ -101,7 +101,6 @@ impl fmt::Display for Platform {
 
 /// Whether the dynamic loader is musl's.
 fn linux_is_musl() -> bool {
-    std::fs::read_dir("/lib").is_ok_and(|rd| {
-        rd.filter_map(Result::ok).any(|e| e.file_name().to_string_lossy().starts_with("ld-musl-"))
-    })
+    std::fs::read_dir("/lib")
+        .is_ok_and(|rd| rd.filter_map(Result::ok).any(|e| e.file_name().to_string_lossy().starts_with("ld-musl-")))
 }

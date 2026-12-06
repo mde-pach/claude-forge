@@ -38,10 +38,7 @@ fn ty_project() -> Project {
             }
         }),
     ));
-    p.file(
-        "pyproject.toml",
-        "[project]\nname = \"app\"\nversion = \"0\"\n",
-    );
+    p.file("pyproject.toml", "[project]\nname = \"app\"\nversion = \"0\"\n");
     p.file("app.py", "x: int = 1\n");
     p
 }
@@ -74,11 +71,7 @@ fn s06_84_nothing_a_repository_holds_adds_a_download() {
         "version": "1.0.0",
         "release": {"url": "https://example.invalid/", "assets": {}}
     });
-    p.pack(
-        &Pack::new("t")
-            .tool("gg", tool)
-            .rule("no-todo", run_rule("gg", "lint")),
-    );
+    p.pack(&Pack::new("t").tool("gg", tool).rule("no-todo", run_rule("gg", "lint")));
 
     let run = p.cold(["check", "--all", "--json"]).run();
 
@@ -102,10 +95,8 @@ fn s06_85_a_pin_is_installed_under_its_tool_and_version() {
 
 #[test]
 fn s06_86_concurrent_processes_install_a_pin_once() {
-    let cache = tempfile::Builder::new()
-        .prefix("ftc.")
-        .tempdir_in(forge_tests::paths::temp_base())
-        .expect("test setup");
+    let cache =
+        tempfile::Builder::new().prefix("ftc.").tempdir_in(forge_tests::paths::temp_base()).expect("test setup");
     let cache_dir = cache.path().to_path_buf();
     let pin = bundled_pin(ACTIONLINT);
 
@@ -116,22 +107,15 @@ fn s06_86_concurrent_processes_install_a_pin_once() {
                 scope.spawn(move || {
                     let p = actionlint_project();
                     p.env("XDG_CACHE_HOME", &cache_dir.display().to_string());
-                    p.forge_cmd()
-                        .args(["check", "--all", "--json"])
-                        .env_remove("FORGE_TOOL_CACHE")
-                        .run()
+                    p.forge_cmd().args(["check", "--all", "--json"]).env_remove("FORGE_TOOL_CACHE").run()
                 })
             })
             .collect();
-        handles
-            .into_iter()
-            .map(|h| h.join().expect("test setup"))
-            .collect()
+        handles.into_iter().map(|h| h.join().expect("test setup")).collect()
     });
 
     for run in &runs {
-        run.exit(1)
-            .has_finding_at("t/workflows", ".github/workflows/ci.yml");
+        run.exit(1).has_finding_at("t/workflows", ".github/workflows/ci.yml");
     }
     let tool_dir = cache_dir.join("forge/tools/actionlint");
     let mut entries: Vec<String> = fs::read_dir(&tool_dir)
@@ -172,19 +156,13 @@ fn s06_88_only_the_complete_pin_directory_is_left() {
 #[test]
 fn s06_89_a_package_pin_is_installed_by_its_installer_ignoring_the_projects_config() {
     let p = hadolint_project();
-    p.file(
-        "uv.toml",
-        "index-url = \"https://forge-test.invalid/simple\"\n",
-    );
+    p.file("uv.toml", "index-url = \"https://forge-test.invalid/simple\"\n");
     let pin = bundled_pin("docker/tools/hadolint.yaml");
     let uv = bundled_pin("python/uv/tools/uv.yaml");
 
     p.cold(["apply", "--yes"]).run().success();
 
-    assert!(
-        pin_dir(&p, "uv", &uv).is_dir(),
-        "the installer is provisioned first"
-    );
+    assert!(pin_dir(&p, "uv", &uv).is_dir(), "the installer is provisioned first");
     assert!(
         find_named(&pin_dir(&p, "hadolint", &pin), "hadolint").is_some(),
         "hadolint is installed despite the project's uv.toml"
@@ -235,43 +213,28 @@ fn s06_94_a_a_failed_install_is_remembered_by_tool_and_version() {
     let p = actionlint_project();
     let pin = bundled_pin(ACTIONLINT);
 
-    dead_proxy(p.cold(["check", "--all", "--json"]))
-        .run()
-        .success();
+    dead_proxy(p.cold(["check", "--all", "--json"])).run().success();
 
     let memory = p.repo_state().join("tools/failures.json");
     let text = fs::read_to_string(&memory).unwrap_or_default();
-    assert!(
-        text.contains("actionlint") && text.contains(&pin),
-        "{}: {text}",
-        memory.display()
-    );
+    assert!(text.contains("actionlint") && text.contains(&pin), "{}: {text}", memory.display());
 }
 
 #[test]
 fn s06_94_b_without_downloads_the_remembered_error_is_reported() {
     let p = actionlint_project();
-    dead_proxy(p.cold(["check", "--all", "--json"]))
-        .run()
-        .success();
+    dead_proxy(p.cold(["check", "--all", "--json"])).run().success();
 
-    let run = p.cold(["check", "--all", "--json"])
-        .env("FORGE_NO_DOWNLOAD", "1")
-        .run();
+    let run = p.cold(["check", "--all", "--json"]).env("FORGE_NO_DOWNLOAD", "1").run();
 
     run.success();
-    assert!(
-        !note_texts(&run, "machine").is_empty(),
-        "the remembered network error\n{run:?}"
-    );
+    assert!(!note_texts(&run, "machine").is_empty(), "the remembered network error\n{run:?}");
 }
 
 #[test]
 fn s06_94_c_a_later_success_forgets_the_failure() {
     let p = actionlint_project();
-    dead_proxy(p.cold(["check", "--all", "--json"]))
-        .run()
-        .success();
+    dead_proxy(p.cold(["check", "--all", "--json"])).run().success();
 
     let run = p.cold(["check", "--all", "--json"]).run();
 
@@ -284,9 +247,7 @@ fn s06_94_c_a_later_success_forgets_the_failure() {
 fn s06_96_a_forge_no_download_makes_every_command_cache_only() {
     let p = actionlint_project();
 
-    let run = p.cold(["check", "--all", "--json"])
-        .env("FORGE_NO_DOWNLOAD", "1")
-        .run();
+    let run = p.cold(["check", "--all", "--json"]).env("FORGE_NO_DOWNLOAD", "1").run();
 
     run.success();
     assert!(!p.cache_root().join("tools/actionlint").exists(), "{run:?}");
@@ -316,20 +277,14 @@ fn s06_96_c_session_start_never_downloads() {
 fn s06_96_d_the_stop_hook_may_download() {
     let p = actionlint_project();
     // applied without downloading, so the Stop hook is the first to install the pin
-    p.cold(["apply", "--yes"])
-        .env("FORGE_NO_DOWNLOAD", "1")
-        .run()
-        .success();
+    p.cold(["apply", "--yes"]).env("FORGE_NO_DOWNLOAD", "1").run().success();
     assert!(!p.cache_root().join("tools/actionlint").exists());
     p.commit("init");
     p.private_cache();
     let s = p.session().env_remove("FORGE_TOOL_CACHE");
     s.session_start("startup");
     s.prompt("fix the workflow");
-    s.write_through(
-        ".github/workflows/ci.yml",
-        BAD_WORKFLOW.replace("events", "eventz").as_str(),
-    );
+    s.write_through(".github/workflows/ci.yml", BAD_WORKFLOW.replace("events", "eventz").as_str());
 
     s.stop();
 
@@ -344,10 +299,7 @@ fn s06_97_an_after_edit_hook_never_downloads() {
     let s = p.session().env_remove("FORGE_TOOL_CACHE");
     s.prompt("fix the workflow");
 
-    s.write_through(
-        ".github/workflows/ci.yml",
-        BAD_WORKFLOW.replace("events", "eventz").as_str(),
-    );
+    s.write_through(".github/workflows/ci.yml", BAD_WORKFLOW.replace("events", "eventz").as_str());
 
     assert!(!p.cache_root().join("tools/actionlint").exists());
 }
@@ -356,15 +308,11 @@ fn s06_97_an_after_edit_hook_never_downloads() {
 fn s06_98_apply_without_downloads_says_so() {
     let p = actionlint_project();
 
-    let run = p.cold(["apply", "--yes"])
-        .env("FORGE_NO_DOWNLOAD", "1")
-        .run();
+    let run = p.cold(["apply", "--yes"]).env("FORGE_NO_DOWNLOAD", "1").run();
 
     run.success();
     assert!(
-        out(&run).contains(
-            "Forge's tools were not installed: downloads are turned off (FORGE_NO_DOWNLOAD)"
-        ),
+        out(&run).contains("Forge's tools were not installed: downloads are turned off (FORGE_NO_DOWNLOAD)"),
         "{run:?}"
     );
 }
@@ -378,9 +326,7 @@ fn s06_99_apply_installs_the_pins_active_rules_call() {
 
     run.success();
     assert!(
-        run.stderr
-            .lines()
-            .any(|l| l.starts_with("forge: installed ") && l.contains(&format!("actionlint {pin}"))),
+        run.stderr.lines().any(|l| l.starts_with("forge: installed ") && l.contains(&format!("actionlint {pin}"))),
         "{run:?}"
     );
 }
@@ -394,10 +340,7 @@ fn s06_100_the_path_directory_holds_only_the_pins_path_executables() {
     p.cold(["apply", "--yes"]).run().success();
 
     let path = p.cache_root().join("path");
-    assert!(
-        path.join("ty/ty").exists(),
-        "ty is linked into its PATH directory"
-    );
+    assert!(path.join("ty/ty").exists(), "ty is linked into its PATH directory");
     assert!(!path.join("junk").exists(), "any other entry is removed");
 }
 
@@ -436,8 +379,7 @@ fn s06_103_a_apply_writes_the_pins_into_the_lock() {
 
     p.forge(["apply", "--yes"]).success();
 
-    p.assert_file_has("forge.lock", "actionlint")
-        .assert_file_has("forge.lock", &bundled_pin(ACTIONLINT));
+    p.assert_file_has("forge.lock", "actionlint").assert_file_has("forge.lock", &bundled_pin(ACTIONLINT));
 }
 
 #[test]
@@ -447,8 +389,7 @@ fn s06_103_b_status_says_the_pins_match() {
 
     let run = p.forge(["status"]);
 
-    run.success()
-        .stdout_has("Tool pins: as this Forge pins them");
+    run.success().stdout_has("Tool pins: as this Forge pins them");
 }
 
 #[test]
@@ -461,7 +402,5 @@ fn s06_103_c_status_names_a_pin_that_differs() {
 
     let run = p.forge(["status"]);
 
-    run.success()
-        .stdout_lacks("Tool pins: as this Forge pins them")
-        .stdout_has("0.0.1");
+    run.success().stdout_lacks("Tool pins: as this Forge pins them").stdout_has("0.0.1");
 }

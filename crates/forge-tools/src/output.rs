@@ -9,10 +9,7 @@ pub fn strip_ansi(text: &str) -> String {
     static RE: OnceLock<Option<regex::Regex>> = OnceLock::new();
     let Some(re) = RE
         .get_or_init(|| {
-            regex::Regex::new(
-                r"\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[@-Z\\-_]",
-            )
-            .ok()
+            regex::Regex::new(r"\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[@-Z\\-_]").ok()
         })
         .as_ref()
     else {
@@ -48,11 +45,7 @@ impl ToolOutput {
             (_, true) => self.stdout.clone(),
             (true, false) => self.stderr.clone(),
             (false, false) => {
-                let sep = if self.stdout.ends_with('\n') {
-                    ""
-                } else {
-                    "\n"
-                };
+                let sep = if self.stdout.ends_with('\n') { "" } else { "\n" };
                 format!("{}{sep}{}", self.stdout, self.stderr)
             }
         }

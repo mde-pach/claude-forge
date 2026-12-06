@@ -102,7 +102,12 @@ fn added_paths(repo: &FileView, venv: &str) -> Vec<PathBuf> {
 }
 
 /// The venv's python, run in the copy with `PYTHONPATH`, imports no project module from the working tree.
-fn check_isolated(input: &PrepareInput<'_>, venv: &str, pythonpath: &OsString, ports: &Ports<'_>) -> Result<(), NotIsolated> {
+fn check_isolated(
+    input: &PrepareInput<'_>,
+    venv: &str,
+    pythonpath: &OsString,
+    ports: &Ports<'_>,
+) -> Result<(), NotIsolated> {
     let python = input.root.join(venv).join("bin/python");
     if !python.exists() {
         return Ok(());

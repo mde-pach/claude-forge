@@ -6,13 +6,13 @@ use std::path::{Path, PathBuf};
 
 pub(crate) use forge_tests::files::{files_below, some_file_has};
 pub(crate) use forge_tests::gg::{
-    CLEAN_SHELL, git_version, gg, gg_out, gg_project, grep_rule, message_reader, or_broken, out_reader, real_git, run_rule,
-    shell_rule, file_case,
+    CLEAN_SHELL, file_case, gg, gg_out, gg_project, git_version, grep_rule, message_reader, or_broken, out_reader,
+    real_git, run_rule, shell_rule,
 };
+use forge_tests::paths;
 pub(crate) use forge_tests::report::{
     assert_note_starts, assert_one_note, finding_tuples, note_texts, section_has, section_lacks,
 };
-use forge_tests::paths;
 use forge_tests::{Project, Run, Value, json};
 
 /// The rule id the gg rules get in pack `t`.
@@ -60,11 +60,8 @@ pub(crate) fn bundled_without_provision(rel: &str) -> String {
 /// The pin (`provision.version`) of a bundled tool file.
 pub(crate) fn bundled_pin(rel: &str) -> String {
     let text = bundled(rel);
-    let re = regex::Regex::new(r#"(?m)^provision:\n(?:\s*#.*\n)*\s+version:\s*"?([^"\s]+)"?"#)
-        .expect("test setup");
-    re.captures(&text)
-        .unwrap_or_else(|| panic!("packs/{rel} has no provision.version"))[1]
-        .to_string()
+    let re = regex::Regex::new(r#"(?m)^provision:\n(?:\s*#.*\n)*\s+version:\s*"?([^"\s]+)"?"#).expect("test setup");
+    re.captures(&text).unwrap_or_else(|| panic!("packs/{rel} has no provision.version"))[1].to_string()
 }
 
 /// actionlint's tool file, a small release binary Forge pins.
@@ -86,7 +83,8 @@ pub(crate) fn actionlint_rule() -> Value {
 }
 
 /// A workflow actionlint reports at line 6 (`github.events` is no property of `github`).
-pub(crate) const BAD_WORKFLOW: &str = "on: push\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo \"${{ github.events }}\"\n";
+pub(crate) const BAD_WORKFLOW: &str =
+    "on: push\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo \"${{ github.events }}\"\n";
 
 /// A project whose pack `t` lints its one bad workflow with actionlint (rule `t/workflows`).
 pub(crate) fn actionlint_project() -> Project {
@@ -115,21 +113,9 @@ pub(crate) fn find_named(dir: &Path, name: &str) -> Option<PathBuf> {
 
 /// The installed pin `<tool>/<version>` in the shared cache (or the read-only one), installing it first through a
 /// throwaway project's `forge check` when absent. Returns its executable named `exe`.
-pub(crate) fn installed_pin(
-    tool: &str,
-    version: &str,
-    exe: &str,
-    install: impl Fn() -> Project,
-) -> PathBuf {
-    let roots: Vec<PathBuf> = paths::readonly_tool_cache()
-        .into_iter()
-        .chain([paths::shared_cache_root()])
-        .collect();
-    let lookup = || {
-        roots
-            .iter()
-            .find_map(|root| find_named(&root.join("tools").join(tool).join(version), exe))
-    };
+pub(crate) fn installed_pin(tool: &str, version: &str, exe: &str, install: impl Fn() -> Project) -> PathBuf {
+    let roots: Vec<PathBuf> = paths::readonly_tool_cache().into_iter().chain([paths::shared_cache_root()]).collect();
+    let lookup = || roots.iter().find_map(|root| find_named(&root.join("tools").join(tool).join(version), exe));
     if let Some(found) = lookup() {
         return found;
     }
@@ -140,12 +126,7 @@ pub(crate) fn installed_pin(
 
 /// The real actionlint pin's executable, from the shared cache.
 pub(crate) fn actionlint_exe() -> PathBuf {
-    installed_pin(
-        "actionlint",
-        &bundled_pin(ACTIONLINT),
-        "actionlint",
-        actionlint_project,
-    )
+    installed_pin("actionlint", &bundled_pin(ACTIONLINT), "actionlint", actionlint_project)
 }
 
 /// Links `target` as `<sandbox>/<dir>/<name>` and puts that directory first on the project's `PATH`.
@@ -154,15 +135,7 @@ pub(crate) fn on_path(p: &Project, dir: &str, name: &str, target: &Path) -> Path
     fs::create_dir_all(&bin).expect("test setup");
     let link = bin.join(name);
     std::os::unix::fs::symlink(target, &link).expect("test setup");
-    p.env(
-        "PATH",
-        &format!(
-            "{}:{}:{}",
-            bin.display(),
-            p.sandbox_bin().display(),
-            paths::base_path()
-        ),
-    );
+    p.env("PATH", &format!("{}:{}:{}", bin.display(), p.sandbox_bin().display(), paths::base_path()));
     link
 }
 

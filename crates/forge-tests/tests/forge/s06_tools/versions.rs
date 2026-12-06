@@ -39,9 +39,7 @@ fn s06_33_ranges_with_a_gap_or_a_missing_template_are_refused() {
 
     assert!(!gap.load_errors().is_empty());
     assert!(
-        missing.load_errors().iter().any(|i| i["file"]
-            .as_str()
-            .is_some_and(|f| f.ends_with("tools/gg.yaml"))),
+        missing.load_errors().iter().any(|i| i["file"].as_str().is_some_and(|f| f.ends_with("tools/gg.yaml"))),
         "a range without a template for `other` is refused"
     );
 }
@@ -56,11 +54,7 @@ fn s06_34_an_operation_call_takes_the_range_covering_the_version() {
 
     let run = check_all(&p);
 
-    assert_eq!(
-        finding_tuples(&run, RULE),
-        vec![("app.txt".to_string(), 2, "TODO here".to_string())],
-        "{run:?}"
-    );
+    assert_eq!(finding_tuples(&run, RULE), vec![("app.txt".to_string(), 2, "TODO here".to_string())], "{run:?}");
 }
 
 #[test]
@@ -96,9 +90,7 @@ fn s06_36_a_call_on_an_uncovered_version_is_refused() {
         &run,
         "not-enforced",
         RULE,
-        &format!(
-            "not enforced: no Forge tool file covers gg {v} (Forge drives gg 99.0.0 and later)"
-        ),
+        &format!("not enforced: no Forge tool file covers gg {v} (Forge drives gg 99.0.0 and later)"),
     );
 }
 
@@ -137,34 +129,18 @@ fn s06_38_a_a_template_with_an_undeclared_placeholder_or_without_its_files_is_re
 fn s06_38_b_a_double_braced_span_is_literal_text() {
     let p = Project::new();
     let tool = gg_out(r"printf '%s\n' '{{.File}}'", Some(message_reader()));
-    p.pack(
-        &Pack::new("t")
-            .tool("gg", tool)
-            .rule("no-todo", run_rule("gg", "out")),
-    );
+    p.pack(&Pack::new("t").tool("gg", tool).rule("no-todo", run_rule("gg", "out")));
 
     let run = check_all(&p);
 
-    assert_eq!(
-        finding_tuples(&run, RULE),
-        vec![(String::new(), 0, "{{.File}}".to_string())],
-        "{run:?}"
-    );
+    assert_eq!(finding_tuples(&run, RULE), vec![(String::new(), 0, "{{.File}}".to_string())], "{run:?}");
 }
 
 #[test]
 fn s06_39_a_arguments_fill_the_positional_placeholders_then_args() {
     let mut tool = gg();
-    tool["versions"]["ranges"][0]["ops"]["lint"] = json!([
-        "grep",
-        "--no-index",
-        "-n",
-        "-e",
-        "{1}",
-        "{args}",
-        "--",
-        "{files}"
-    ]);
+    tool["versions"]["ranges"][0]["ops"]["lint"] =
+        json!(["grep", "--no-index", "-n", "-e", "{1}", "{args}", "--", "{files}"]);
     tool["operations"]["lint"] = json!({"params": 1, "rest": true, "files": "many"});
     let rule = json!({
         "description": "No FIXME is left.",
@@ -201,32 +177,21 @@ fn s06_39_b_without_args_in_the_template_the_rest_is_appended() {
 
     let run = check_all(&p);
 
-    assert_eq!(
-        finding_tuples(&run, RULE),
-        vec![("app.txt".to_string(), 4, "FIXME now".to_string())],
-        "{run:?}"
-    );
+    assert_eq!(finding_tuples(&run, RULE), vec![("app.txt".to_string(), 4, "FIXME now".to_string())], "{run:?}");
 }
 
 #[test]
 fn s06_40_a_call_with_fewer_arguments_than_params_is_refused() {
     let p = Project::new();
     let mut tool = gg();
-    tool["versions"]["ranges"][0]["ops"]["lint"] =
-        json!(["grep", "--no-index", "-n", "-e", "{1}", "--", "{files}"]);
+    tool["versions"]["ranges"][0]["ops"]["lint"] = json!(["grep", "--no-index", "-n", "-e", "{1}", "--", "{files}"]);
     tool["operations"]["lint"] = json!({"params": 1, "files": "many"});
-    p.pack(
-        &Pack::new("t")
-            .tool("gg", tool)
-            .rule("no-todo", run_rule("gg", "lint")),
-    );
+    p.pack(&Pack::new("t").tool("gg", tool).rule("no-todo", run_rule("gg", "lint")));
 
     let issues = p.load_errors();
 
     assert!(
-        issues.iter().any(|i| i["file"]
-            .as_str()
-            .is_some_and(|f| f.ends_with("rules/no-todo.yaml"))),
+        issues.iter().any(|i| i["file"].as_str().is_some_and(|f| f.ends_with("rules/no-todo.yaml"))),
         "{issues:#?}"
     );
 }
@@ -234,15 +199,9 @@ fn s06_40_a_call_with_fewer_arguments_than_params_is_refused() {
 #[test]
 fn s06_41_a_call_of_an_undeclared_operation_is_refused() {
     let p = Project::new();
-    p.pack(
-        &Pack::new("t")
-            .tool("gg", gg())
-            .rule("no-todo", run_rule("gg", "nope")),
-    );
+    p.pack(&Pack::new("t").tool("gg", gg()).rule("no-todo", run_rule("gg", "nope")));
 
-    p.assert_refused("rules/no-todo.yaml",
-        "invalid rule: gg has no operation nope",
-    );
+    p.assert_refused("rules/no-todo.yaml", "invalid rule: gg has no operation nope");
 }
 
 #[test]
@@ -253,8 +212,7 @@ fn s06_42_a_status_says_a_version_could_not_be_read() {
 
     let run = p.forge(["status"]);
 
-    run.success()
-        .stdout_has("gg: its version could not be read");
+    run.success().stdout_has("gg: its version could not be read");
 }
 
 #[test]
@@ -281,9 +239,7 @@ fn s06_42_c_status_names_the_rules_a_release_that_cannot_leaves_unenforced() {
 
     let run = p.forge(["status"]);
 
-    run.success().stdout_has(&format!(
-        "gg {v} cannot lint (it needs gg 99.0.0 or later): t/no-todo not enforced"
-    ));
+    run.success().stdout_has(&format!("gg {v} cannot lint (it needs gg 99.0.0 or later): t/no-todo not enforced"));
 }
 
 #[test]
@@ -295,9 +251,7 @@ fn s06_42_d_the_hooks_say_nothing_about_versions() {
 
     let start = s.session_start("startup");
 
-    start
-        .context_lacks("no Forge tool file covers")
-        .context_lacks("gg ");
+    start.context_lacks("no Forge tool file covers").context_lacks("gg ");
 }
 
 #[test]

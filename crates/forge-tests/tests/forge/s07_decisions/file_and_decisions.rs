@@ -40,11 +40,7 @@ fn s07_3_a_a_refused_key_stops_every_command_with_its_path() {
     let p = project();
     p.forge_yaml("bogus: 1\n");
 
-    for args in [
-        vec!["check", "--all"],
-        vec!["status"],
-        vec!["apply", "--yes"],
-    ] {
+    for args in [vec!["check", "--all"], vec!["status"], vec!["apply", "--yes"]] {
         let run = p.forge(args);
         run.exit(2).stderr_has("forge: forge.yaml: /bogus: ");
     }
@@ -60,10 +56,7 @@ fn s07_3_b_a_hook_stays_silent_and_records_a_config_note() {
     let answer = s.pre_tool(&s.bash("ls"));
 
     answer.no_opinion();
-    assert!(
-        some_file_has(&p.repo_state().join("notes"), "forge.yaml"),
-        "a config note about forge.yaml is recorded"
-    );
+    assert!(some_file_has(&p.repo_state().join("notes"), "forge.yaml"), "a config note about forge.yaml is recorded");
 }
 
 #[test]
@@ -111,11 +104,7 @@ fn s07_6_packs_add_activates_a_pack_and_its_ancestors() {
 #[test]
 fn s07_7_packs_remove_deactivates_a_pack_its_children_and_what_needs_it() {
     let p = project();
-    p.pack(
-        &Pack::new("w")
-            .when(json!({"packs": ["t"]}))
-            .rule("no-xxx", grep_rule("TODO")),
-    );
+    p.pack(&Pack::new("w").when(json!({"packs": ["t"]})).rule("no-xxx", grep_rule("TODO")));
     p.forge_yaml("packs:\n  remove: [t]\n");
 
     let run = check_all(&p);
@@ -157,9 +146,7 @@ fn s07_9_off_needs_a_non_empty_reason() {
 #[test]
 fn s07_10_the_nearest_entry_decides() {
     let p = project();
-    p.forge_yaml(
-        "decisions:\n  t: {off: \"not here\"}\n  t/child: project\n  t/no-todo: project\n",
-    );
+    p.forge_yaml("decisions:\n  t: {off: \"not here\"}\n  t/child: project\n  t/no-todo: project\n");
 
     let run = check_all(&p);
 
@@ -182,10 +169,7 @@ fn s07_11_a_pack_decided_off_keeps_its_norms() {
     let run = check_all(&p);
 
     assert!(
-        some_file_has(
-            &p.path(".claude/rules"),
-            "Notes live in the notes directory."
-        ),
+        some_file_has(&p.path(".claude/rules"), "Notes live in the notes directory."),
         "the pack's norms file is written"
     );
     assert_not_ran(&run, RULE);
@@ -251,21 +235,16 @@ fn s07_13_c_a_hook_records_it_and_reads_the_file_without_the_entry() {
     let answer = s.pre_tool(&s.bash("rm -rf build"));
 
     answer.denies("rm is not used here");
-    assert!(some_file_has(
-        &p.repo_state().join("notes"),
-        "t/no-such-rule"
-    ));
+    assert!(some_file_has(&p.repo_state().join("notes"), "t/no-such-rule"));
 }
 
 #[test]
 fn s07_13_d_a_known_item_that_is_not_active_says_nothing() {
     let p = Project::new();
     p.pack(
-        &Pack::new("t").rule("no-todo", grep_rule("TODO")).child(
-            Pack::new("child")
-                .when(json!({"files": ["never-here/**"]}))
-                .rule("no-fixme", grep_rule("FIXME")),
-        ),
+        &Pack::new("t")
+            .rule("no-todo", grep_rule("TODO"))
+            .child(Pack::new("child").when(json!({"files": ["never-here/**"]})).rule("no-fixme", grep_rule("FIXME"))),
     );
     p.file("app.txt", "x\n");
     p.forge_yaml("decisions:\n  t/child/no-fixme: project\n");
@@ -283,8 +262,7 @@ fn s07_14_a_a_project_rule_binds_the_commit_check() {
     let p = project();
     p.forge_yaml("decisions:\n  t/no-todo: project\n");
     p.commit("init");
-    p.file("app.txt", "TODO one\nFIXME two\nTODO three\n")
-        .stage(&["app.txt"]);
+    p.file("app.txt", "TODO one\nFIXME two\nTODO three\n").stage(&["app.txt"]);
 
     let run = check_changed(&p);
 
@@ -367,11 +345,7 @@ fn curl_policy(forge_yaml: &str) -> Project {
 }
 
 fn file_or_empty(p: &Project, rel: &str) -> String {
-    if p.exists(rel) {
-        p.read(rel)
-    } else {
-        String::new()
-    }
+    if p.exists(rel) { p.read(rel) } else { String::new() }
 }
 
 #[test]

@@ -185,11 +185,8 @@ fn check(call: &Call<'_>) -> Answer {
     let mut found: Vec<Candidate> = counted.iter().map(|c| located(c, c.chain.message(), call)).collect();
     let mut notes = Vec::new();
     // the entries the base run reported too, by contract and dependency (not its import count)
-    let before: Result<Vec<(String, String)>, String> = if every || broken.other.is_empty() {
-        Ok(Vec::new())
-    } else {
-        base_entries(call, &sources)?
-    };
+    let before: Result<Vec<(String, String)>, String> =
+        if every || broken.other.is_empty() { Ok(Vec::new()) } else { base_entries(call, &sources)? };
     for (contract, text) in &broken.other {
         let new = before.as_ref().is_ok_and(|base| !base.contains(&(contract.clone(), dependency(text))));
         let nowhere = |message: String| candidate(Location::Nowhere(Nowhere::Nowhere), message, call.severity());
@@ -278,7 +275,11 @@ fn contracts_changed(call: &Call<'_>) -> Result<bool, ExtError> {
 fn module_file(files: &[String], module: &str) -> Option<String> {
     let base = module.replace('.', "/");
     let names = [format!("{base}.py"), format!("{base}/__init__.py")];
-    files.iter().filter(|f| names.iter().any(|n| *f == n || f.ends_with(&format!("/{n}")))).min_by_key(|f| f.len()).cloned()
+    files
+        .iter()
+        .filter(|f| names.iter().any(|n| *f == n || f.ends_with(&format!("/{n}"))))
+        .min_by_key(|f| f.len())
+        .cloned()
 }
 
 /// A package dependency entry without its import count: `.db -> .web (2 imports)` is `.db -> .web`, so a
@@ -328,7 +329,11 @@ fn parse(text: &str) -> Option<Broken> {
                     chain = Some(Chain {
                         contract: contract.clone(),
                         what: what.clone(),
-                        links: vec![Link { importer: c[1].to_owned(), imported: c[2].to_owned(), lines: link_lines(&c[3]) }],
+                        links: vec![Link {
+                            importer: c[1].to_owned(),
+                            imported: c[2].to_owned(),
+                            lines: link_lines(&c[3]),
+                        }],
                     });
                 }
                 None => out.other.push((contract.clone(), rest.trim().to_owned())),

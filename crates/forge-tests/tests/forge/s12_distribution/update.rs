@@ -34,8 +34,14 @@ fn s12_36_self_update_replaces_the_installed_binary() {
     let p = Project::without_git();
     let dir = installed(&p, Some("script"));
     let (server, bytes) = release_999(&p);
-    run_bin(&p, &dir.join("claude-forge"), &["self", "update", "--version", "9.9.9"], &[("FORGE_DOWNLOAD_URL", &server.url)], p.root())
-        .success();
+    run_bin(
+        &p,
+        &dir.join("claude-forge"),
+        &["self", "update", "--version", "9.9.9"],
+        &[("FORGE_DOWNLOAD_URL", &server.url)],
+        p.root(),
+    )
+    .success();
     assert_eq!(fs::read(dir.join("claude-forge")).expect("installed"), bytes);
     assert_eq!(fs::read_link(dir.join("forge")).expect("link"), PathBuf::from("claude-forge"));
 }
@@ -46,7 +52,13 @@ fn s12_37_an_install_at_that_version_is_up_to_date() {
     let dir = installed(&p, Some("script"));
     let v = running_version(&p);
     let (server, _) = release_999(&p);
-    let run = run_bin(&p, &dir.join("claude-forge"), &["self", "update", "--version", &v], &[("FORGE_DOWNLOAD_URL", &server.url)], p.root());
+    let run = run_bin(
+        &p,
+        &dir.join("claude-forge"),
+        &["self", "update", "--version", &v],
+        &[("FORGE_DOWNLOAD_URL", &server.url)],
+        p.root(),
+    );
     run.success().stderr_has(&format!("forge: claude-forge {v} is up to date"));
 }
 
@@ -62,11 +74,20 @@ fn s12_38_self_update_leaves_package_manager_installs_to_them() {
         let dir = installed(&p, method);
         let before = fs::read(dir.join("claude-forge")).expect("installed");
         let (server, _) = release_999(&p);
-        let run = run_bin(&p, &dir.join("claude-forge"), &["self", "update", "--version", "9.9.9"], &[("FORGE_DOWNLOAD_URL", &server.url)], p.root());
+        let run = run_bin(
+            &p,
+            &dir.join("claude-forge"),
+            &["self", "update", "--version", "9.9.9"],
+            &[("FORGE_DOWNLOAD_URL", &server.url)],
+            p.root(),
+        );
         run.exit(1);
         assert!(said(&run).contains(want), "{method:?}: {run:?}");
         if method == Some("pypi") {
-            assert!(said(&run).contains("uv tool upgrade claude-forge") || said(&run).contains("pipx upgrade claude-forge"), "{run:?}");
+            assert!(
+                said(&run).contains("uv tool upgrade claude-forge") || said(&run).contains("pipx upgrade claude-forge"),
+                "{run:?}"
+            );
         }
         assert_eq!(fs::read(dir.join("claude-forge")).expect("installed"), before, "{method:?} install was replaced");
     }
@@ -78,7 +99,13 @@ fn s12_39_self_update_never_changes_the_pin() {
     let lock = p.read("forge.lock");
     let dir = installed(&p, Some("script"));
     let (server, _) = release_999(&p);
-    run_bin(&p, &dir.join("claude-forge"), &["self", "update", "--version", "9.9.9"], &[("FORGE_DOWNLOAD_URL", &server.url)], p.root());
+    run_bin(
+        &p,
+        &dir.join("claude-forge"),
+        &["self", "update", "--version", "9.9.9"],
+        &[("FORGE_DOWNLOAD_URL", &server.url)],
+        p.root(),
+    );
     p.assert_file_eq("forge.lock", &lock);
 }
 
@@ -96,6 +123,8 @@ fn s12_40_apply_upgrade_pins_the_installed_version() {
     run.exit(1);
     assert_eq!(
         run.stderr.lines().last().unwrap_or_default(),
-        format!("forge: this project pins Forge 999.0.0, newer than the installed {v}; update Forge first (forge self update)")
+        format!(
+            "forge: this project pins Forge 999.0.0, newer than the installed {v}; update Forge first (forge self update)"
+        )
     );
 }

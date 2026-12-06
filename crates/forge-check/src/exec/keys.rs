@@ -226,7 +226,12 @@ impl Tree<'_> {
     /// The files named `name` (repository-relative) in the packages of the unit's workspace: its project root and
     /// the root's members (spec 03), wherever the unit is among them.
     fn workspace_files(&self, name: &str) -> Vec<String> {
-        self.job.unit.project.iter().map(|d| if d.is_empty() { name.to_owned() } else { format!("{d}/{name}") }).collect()
+        self.job
+            .unit
+            .project
+            .iter()
+            .map(|d| if d.is_empty() { name.to_owned() } else { format!("{d}/{name}") })
+            .collect()
     }
 }
 
@@ -362,7 +367,9 @@ fn places_of(exec: &Exec<'_>, keys: &Keys) -> Result<(Places, Vec<Place>), serde
 
 /// The places of the `keys` enforcements of the job's rule before the job's own.
 fn earlier_places(exec: &Exec<'_>, job: &Job<'_>) -> Vec<Place> {
-    let crate::outcome::Part::Enforcement(own) = job.part else { return Vec::new() };
+    let crate::outcome::Part::Enforcement(own) = job.part else {
+        return Vec::new();
+    };
     job.rule.enforce[..own.min(job.rule.enforce.len())]
         .iter()
         .filter_map(|e| match e {
@@ -376,7 +383,9 @@ fn earlier_places(exec: &Exec<'_>, job: &Job<'_>) -> Vec<Place> {
 /// The places of a tool's configuration locations (`config: <tool>`, 04.50, chapter 06): in any directory of the
 /// unit, or with `pick: first` the unit's own, in the tool's search order.
 fn config_places(exec: &Exec<'_>, tool: &forge_core::ids::ToolId, pick: Pick) -> Vec<Place> {
-    let Some(config) = exec.tools.spec(tool).and_then(|s| s.config.as_ref()) else { return Vec::new() };
+    let Some(config) = exec.tools.spec(tool).and_then(|s| s.config.as_ref()) else {
+        return Vec::new();
+    };
     config
         .locations
         .iter()
@@ -398,7 +407,9 @@ fn config_places(exec: &Exec<'_>, tool: &forge_core::ids::ToolId, pick: Pick) ->
 
 /// The setup action's value of each key its edit writes (04.54), as written in the setup.
 fn setup_values(exec: &Exec<'_>, keys: &Keys) -> BTreeMap<String, String> {
-    let Some((setup, action)) = &keys.setup else { return BTreeMap::new() };
+    let Some((setup, action)) = &keys.setup else {
+        return BTreeMap::new();
+    };
     let Some(step) = exec
         .catalog
         .setup(setup)
@@ -417,7 +428,8 @@ fn setup_values(exec: &Exec<'_>, keys: &Keys) -> BTreeMap<String, String> {
             .and_then(Value::as_object)
             .map(|m| m.iter().map(|(k, v)| (k.clone(), as_text(v))).collect())
             .unwrap_or_default(),
-        SetupStep::Json(s) => match (s.get("key").or_else(|| s.get("pointer")).and_then(Value::as_str), s.get("value")) {
+        SetupStep::Json(s) => match (s.get("key").or_else(|| s.get("pointer")).and_then(Value::as_str), s.get("value"))
+        {
             (Some(k), Some(v)) => BTreeMap::from([(k.trim_start_matches('/').replace('/', "."), as_text(v))]),
             _ => BTreeMap::new(),
         },
@@ -535,8 +547,12 @@ impl Eval<'_> {
             if missing {
                 continue;
             }
-            let (Some(bd), Some(nd)) = (b.doc.clone(), n.doc.clone()) else { continue };
-            let KeyCheck::Op(op) = asserted.check else { continue };
+            let (Some(bd), Some(nd)) = (b.doc.clone(), n.doc.clone()) else {
+                continue;
+            };
+            let KeyCheck::Op(op) = asserted.check else {
+                continue;
+            };
             let hits = match op {
                 KeyOp::NoNewEntries => ops::entries_hits(a, (&bd, &nd), &n, true),
                 KeyOp::NoRemovedEntries => {
@@ -594,7 +610,13 @@ impl Eval<'_> {
     }
 
     /// What fails on a side: (file, what, the finding).
-    fn fails(&mut self, asserted: &Asserted, files: &[(String, Place)], side: Side, first: bool) -> Vec<(String, String, Finding)> {
+    fn fails(
+        &mut self,
+        asserted: &Asserted,
+        files: &[(String, Place)],
+        side: Side,
+        first: bool,
+    ) -> Vec<(String, String, Finding)> {
         let tree = self.tree;
         let a = &asserted.a;
         let loaded: Vec<Loaded> = if first {
@@ -680,7 +702,11 @@ impl Eval<'_> {
         let raw = self.setup.get(&key)?;
         let value = raw.trim().strip_prefix('"').and_then(|v| v.strip_suffix('"')).unwrap_or(raw.trim());
         match a.p.pattern.as_deref().map(fancy_regex::Regex::new) {
-            Some(Ok(re)) => re.captures(value).ok()?.and_then(|c| c.get(1).or_else(|| c.get(0))).map(|m| m.as_str().trim().to_owned()),
+            Some(Ok(re)) => re
+                .captures(value)
+                .ok()?
+                .and_then(|c| c.get(1).or_else(|| c.get(0)))
+                .map(|m| m.as_str().trim().to_owned()),
             _ => Some(value.to_owned()),
         }
     }

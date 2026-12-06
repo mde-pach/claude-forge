@@ -19,11 +19,7 @@ fn s04_1_rule_id_is_pack_and_stem_and_id_fields_are_refused() {
         let mut rule = marker_rule();
         rule[field] = json!("acme/other");
         p.pack(&Pack::new("acme").rule("marker", rule));
-        assert_rejected(
-            &p,
-            ".forge/packs/acme/rules/marker.yaml",
-            &format!("/{field}"),
-        );
+        assert_rejected(&p, ".forge/packs/acme/rules/marker.yaml", &format!("/{field}"));
     }
 }
 
@@ -88,24 +84,15 @@ fn s04_4_an_entry_has_exactly_one_kind_and_no_unknown_field() {
 #[test]
 fn s04_5_without_scope_every_file_of_the_unit_is_judged() {
     let p = Project::new();
-    p.pack(&Pack::new("acme").rule(
-        "marker",
-        rule_with(
-            "No MARK anywhere.",
-            json!({"grep": {"pattern": "MARK"}}),
-            "MARK\n",
-        ),
-    ));
+    p.pack(
+        &Pack::new("acme")
+            .rule("marker", rule_with("No MARK anywhere.", json!({"grep": {"pattern": "MARK"}}), "MARK\n")),
+    );
     // outside `docs/` and Markdown: grep never reads files of a role marked `prose` (04.32)
-    p.file("a.txt", "MARK\n")
-        .file("src/b.cfg", "MARK\n")
-        .file("c.cfg", "MARK\n");
+    p.file("a.txt", "MARK\n").file("src/b.cfg", "MARK\n").file("c.cfg", "MARK\n");
 
     let run = check(&p);
-    assert_eq!(
-        finding_paths(&run, "acme/marker"),
-        ["a.txt", "c.cfg", "src/b.cfg"]
-    );
+    assert_eq!(finding_paths(&run, "acme/marker"), ["a.txt", "c.cfg", "src/b.cfg"]);
 }
 
 #[test]
@@ -137,29 +124,16 @@ fn s04_7_scope_globs_are_per_unit_with_exclusions_and_roles() {
         .file("src/skip.txt", "MARK\n")
         .file("svc/src/b.txt", "MARK\n")
         .file("svc/other.txt", "MARK\n");
-    assert_eq!(
-        finding_paths(&check(&p), "acme/marker"),
-        ["src/a.txt", "svc/src/b.txt"]
-    );
+    assert_eq!(finding_paths(&check(&p), "acme/marker"), ["src/a.txt", "svc/src/b.txt"]);
 
     let p = Project::new();
-    p.role(
-        "notes",
-        json!({"description": "Notes.", "files": ["notes/*.txt"]}),
-    );
-    p.role(
-        "nothing",
-        json!({"description": "No file.", "files": ["none/*.txt"]}),
-    );
+    p.role("notes", json!({"description": "Notes.", "files": ["notes/*.txt"]}));
+    p.role("nothing", json!({"description": "No file.", "files": ["none/*.txt"]}));
     let mut by_role = marker_rule();
     by_role["scope"] = json!({"files": ["@notes"]});
     let mut empty_role = marker_rule();
     empty_role["scope"] = json!({"files": ["@nothing"]});
-    p.pack(
-        &Pack::new("acme")
-            .rule("notes", by_role)
-            .rule("nothing", empty_role),
-    );
+    p.pack(&Pack::new("acme").rule("notes", by_role).rule("nothing", empty_role));
     p.file("notes/a.txt", "MARK\n").file("b.txt", "MARK\n");
     let run = check(&p);
     assert_eq!(finding_paths(&run, "acme/notes"), ["notes/a.txt"]);
@@ -174,19 +148,14 @@ fn s04_8_an_anchored_glob_matches_from_the_root_and_never_outside() {
     rule["scope"] = json!({"files": ["/top/*.txt"]});
     p.pack(&Pack::new("acme").rule("marker", rule));
     unit(&p, "svc");
-    p.file("top/a.txt", "MARK\n")
-        .file("svc/top/b.txt", "MARK\n");
+    p.file("top/a.txt", "MARK\n").file("svc/top/b.txt", "MARK\n");
     assert_eq!(finding_paths(&check(&p), "acme/marker"), ["top/a.txt"]);
 
     // A file written outside the repository is matched by its absolute path by a glob that is not anchored only.
     let p = Project::new();
     let loose = grep_rule("Loose MARK found.", "MARK", &["**/*.txt"], "MARK\n");
     let anchored = grep_rule("Anchored MARK found.", "MARK", &["/**/*.txt"], "MARK\n");
-    p.pack(
-        &Pack::new("acme")
-            .rule("loose", loose)
-            .rule("anchored", anchored),
-    );
+    p.pack(&Pack::new("acme").rule("loose", loose).rule("anchored", anchored));
     p.file("README.md", "x\n").commit("init");
     applied(&p);
     let outside = p.home().join("notes/out.txt").display().to_string();
@@ -201,11 +170,7 @@ fn s04_9_scratch_files_are_judged_only_with_scope_scratch() {
     let mut scratch = grep_rule("Scratch MARK found.", "MARK", &["**/*.txt"], "MARK\n");
     scratch["scope"]["scratch"] = json!(true);
     let plain = grep_rule("Plain MARK found.", "MARK", &["**/*.txt"], "MARK\n");
-    p.pack(
-        &Pack::new("acme")
-            .rule("scratch", scratch)
-            .rule("plain", plain),
-    );
+    p.pack(&Pack::new("acme").rule("scratch", scratch).rule("plain", plain));
     p.file("README.md", "x\n").commit("init");
     applied(&p);
 
@@ -273,16 +238,9 @@ fn s04_12_a_machine_fact_when_is_judged_when_the_rule_runs() {
 
     let run = check(&p);
     run.no_finding("acme/moded");
-    assert!(
-        notes_text(&run).contains("skipped: set ACME_MODE to check this"),
-        "{run:?}"
-    );
+    assert!(notes_text(&run).contains("skipped: set ACME_MODE to check this"), "{run:?}");
 
-    let run = p
-        .forge_cmd()
-        .args(["check", "--json"])
-        .env("ACME_MODE", "1")
-        .run();
+    let run = p.forge_cmd().args(["check", "--json"]).env("ACME_MODE", "1").run();
     run.has_finding_at("acme/moded", "a.txt");
 
     // Without `unmet`, the skip is silent.
@@ -327,10 +285,7 @@ fn s04_15_an_advice_rule_gives_only_advice() {
     run.exit(0);
     let findings = run.findings_of("acme/marker");
     assert_eq!(findings.len(), 2);
-    assert!(
-        findings.iter().all(|f| f["severity"] == "advice"),
-        "{run:?}"
-    );
+    assert!(findings.iter().all(|f| f["severity"] == "advice"), "{run:?}");
 }
 
 #[test]
@@ -343,9 +298,7 @@ fn s04_16_advice_in_turn_is_advice_in_the_turn_and_an_error_elsewhere() {
     applied(&p);
 
     let cycle = p.session().write_through("a.txt", "MARK\n");
-    cycle
-        .batch
-        .has_context("a.txt:1 Advice: No MARK left in text files.");
+    cycle.batch.has_context("a.txt:1 Advice: No MARK left in text files.");
 
     let run = check(&p);
     run.exit(1);
@@ -360,10 +313,7 @@ fn s04_17_advice_reads_with_the_advice_prefix_and_an_advice_description_is_linte
     p.pack(&Pack::new("acme").rule("marker", rule));
     p.file("a.txt", "MARK\n");
     let run = check(&p);
-    assert_eq!(
-        run.findings_of("acme/marker")[0]["agent_text"],
-        "a.txt:1 Advice: No MARK left in text files."
-    );
+    assert_eq!(run.findings_of("acme/marker")[0]["agent_text"], "a.txt:1 Advice: No MARK left in text files.");
 
     let p = Project::new();
     let mut rule = marker_rule();
@@ -372,11 +322,9 @@ fn s04_17_advice_reads_with_the_advice_prefix_and_an_advice_description_is_linte
     let run = validate(&p);
     run.success();
     assert!(
-        run.json_lines().iter().any(|i| i["severity"] == "warning"
-            && i["file"]
-                .as_str()
-                .unwrap_or("")
-                .contains("acme/rules/marker.yaml")),
+        run.json_lines()
+            .iter()
+            .any(|i| i["severity"] == "warning" && i["file"].as_str().unwrap_or("").contains("acme/rules/marker.yaml")),
         "{run:?}"
     );
 }
@@ -392,18 +340,9 @@ fn s04_18_the_hint_is_read_once_after_the_findings() {
 
     let cycle = p.session().write_through("a.txt", "MARK\nMARK\n");
     let context = cycle.batch.context().unwrap_or_default();
-    assert_eq!(
-        context
-            .matches("Replace each MARK with the real text.")
-            .count(),
-        1,
-        "{context}"
-    );
+    assert_eq!(context.matches("Replace each MARK with the real text.").count(), 1, "{context}");
     let hint_at = context.find("Replace each MARK").expect("the hint");
-    assert!(
-        context.rfind("a.txt:2").is_some_and(|at| at < hint_at),
-        "{context}"
-    );
+    assert!(context.rfind("a.txt:2").is_some_and(|at| at < hint_at), "{context}");
 }
 
 #[test]
@@ -415,9 +354,7 @@ fn s04_19_accept_hint_gives_the_fixed_hint_and_excludes_hint() {
     p.file("README.md", "x\n").commit("init");
     applied(&p);
     let cycle = p.session().write_through("a.txt", "MARK\n");
-    cycle
-        .batch
-        .has_context("Restore it, or ask the user to accept this change.");
+    cycle.batch.has_context("Restore it, or ask the user to accept this change.");
 
     let p = Project::new();
     let mut rule = marker_rule();

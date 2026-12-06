@@ -11,8 +11,7 @@ use std::path::{Path, PathBuf};
 
 use forge_core::ids::RoleName;
 use forge_guard::{
-    Act, Answer, CommandModels, Context, FreshSession, Guard, Moment, Permissions, Surroundings,
-    ToolCall, TurnChanges,
+    Act, Answer, CommandModels, Context, FreshSession, Guard, Moment, Permissions, Surroundings, ToolCall, TurnChanges,
 };
 use forge_packs::ids::{DataName, FactName};
 use forge_packs::{Catalog, CodeKind, FileTree, Inputs, Inventory};
@@ -70,10 +69,7 @@ fn code_entries(dir: &Path, out: &mut Vec<(CodeKind, String)>, grammars: &mut Ve
             for line in text.lines() {
                 let l = line.trim_start().trim_start_matches("- ");
                 if let Some(k) = l.strip_prefix("kind:") {
-                    kind = CodeKind::ALL
-                        .iter()
-                        .copied()
-                        .find(|c| c.to_string() == k.trim());
+                    kind = CodeKind::ALL.iter().copied().find(|c| c.to_string() == k.trim());
                 } else if let (Some(n), Some(k)) = (l.strip_prefix("name:"), kind.take()) {
                     out.push((k, n.trim().trim_matches('"').to_owned()));
                 }
@@ -122,19 +118,14 @@ fn load(inventory: &Everything) -> Catalog {
             let yaml = format!("description: Reads the data {n} for the forge-guard example.\nenforce:\n  - grep: {{records: {n}, pattern: x}}\n");
             (format!("rules/guard-example-{n}.yaml"), yaml.into_bytes())
         });
-        let inputs = Inputs {
-            bundled: FileTree::bundled(),
-            project: FileTree::project_from_files(rules),
-        };
+        let inputs = Inputs { bundled: FileTree::bundled(), project: FileTree::project_from_files(rules) };
         match Catalog::load(&inputs, inventory) {
             Ok(c) => return c,
             Err(issues) => {
                 let more: Vec<String> = issues
                     .errors()
                     .filter_map(|i| {
-                        i.message.strip_prefix(
-                            "no code entry, rule enforcement or tool reader reads the data ",
-                        )
+                        i.message.strip_prefix("no code entry, rule enforcement or tool reader reads the data ")
                     })
                     .filter_map(|m| m.split_whitespace().next().map(str::to_owned))
                     .collect();
@@ -209,11 +200,7 @@ fn main() {
     }
     let mut code = Vec::new();
     let mut grammars = Vec::new();
-    code_entries(
-        &Path::new(env!("CARGO_MANIFEST_DIR")).join("../../packs"),
-        &mut code,
-        &mut grammars,
-    );
+    code_entries(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../packs"), &mut code, &mut grammars);
     let catalog = load(&Everything { code, grammars });
     let models = match CommandModels::from_catalog(&catalog) {
         Ok(m) => m,
@@ -236,37 +223,17 @@ fn main() {
     let world = Virtual { files, facts };
     let root = Path::new("/repo");
     let home = Path::new("/home/me");
-    let ctx = Context {
-        root,
-        cwd: root,
-        home: Some(home),
-        world: &world,
-    };
+    let ctx = Context { root, cwd: root, home: Some(home), world: &world };
     for c in &commands {
         let line = guard.parse(c, root, Some(home));
         println!("$ {}", c.replace('\n', "\\n"));
         for cmd in &line.commands {
             let names: Vec<&str> = cmd.names().collect();
-            let dir = cmd
-                .dir
-                .known()
-                .map_or("?".to_owned(), |d| d.display().to_string());
-            println!(
-                "    [{}] {} (in {dir}, depth {})",
-                names.join(" > "),
-                cmd.text_from(0),
-                cmd.depth
-            );
+            let dir = cmd.dir.known().map_or("?".to_owned(), |d| d.display().to_string());
+            println!("    [{}] {} (in {dir}, depth {})", names.join(" > "), cmd.text_from(0), cmd.depth);
         }
-        let decision = guard.decide(
-            &ToolCall {
-                tool: "Bash",
-                act: Act::Command(&line),
-            },
-            &ctx,
-            &FreshSession,
-            Moment(0),
-        );
+        let decision =
+            guard.decide(&ToolCall { tool: "Bash", act: Act::Command(&line) }, &ctx, &FreshSession, Moment(0));
         for v in &decision.verdicts {
             println!("    {:?} by {}: {}", v.decision, v.origin, v.reason);
         }
@@ -294,12 +261,7 @@ fn run_tests(catalog: &Catalog, all: &Guard) {
                 continue;
             }
         };
-        let cases = p
-            .tests
-            .matching
-            .iter()
-            .map(|c| (true, c))
-            .chain(p.tests.not_matching.iter().map(|c| (false, c)));
+        let cases = p.tests.matching.iter().map(|c| (true, c)).chain(p.tests.not_matching.iter().map(|c| (false, c)));
         for (want, case) in cases {
             if needs_facts {
                 skipped += 1;
@@ -313,74 +275,48 @@ fn run_tests(catalog: &Catalog, all: &Guard) {
                     if let Some(Value::Object(f)) = o.get("files") {
                         files.extend(f.keys().map(|k| root.join(k)));
                     }
-                    vec![(
-                        "bash".into(),
-                        o.get("command").cloned().unwrap_or(Value::Null),
-                    )]
+                    vec![("bash".into(), o.get("command").cloned().unwrap_or(Value::Null))]
                 }
                 Value::Array(list) => list.iter().map(|c| ("call".into(), c.clone())).collect(),
                 _ => continue,
             };
-            let world = Virtual {
-                files,
-                facts: BTreeMap::new(),
-            };
-            let ctx = Context {
-                root,
-                cwd: root,
-                home: Some(Path::new("/home/me")),
-                world: &world,
-            };
+            let world = Virtual { files, facts: BTreeMap::new() };
+            let ctx = Context { root, cwd: root, home: Some(Path::new("/home/me")), world: &world };
             let mut states: BTreeMap<String, forge_guard::BehaviourState> = BTreeMap::new();
             let mut now = Moment(1_000_000);
             let mut decided = false;
             for (kind, call) in &calls {
-                let (tool, text, path): (String, Option<String>, Option<String>) =
-                    match (kind.as_str(), call) {
-                        ("text", Value::String(t)) => match t.split_once('(') {
-                            Some((tool, rest))
-                                if t.ends_with(')')
-                                    && tool
-                                        .chars()
-                                        .all(|c| c.is_ascii_alphanumeric() || c == '_') =>
-                            {
-                                let arg = rest[..rest.len() - 1].to_owned();
-                                if tool == "Bash" {
-                                    (tool.into(), Some(arg), None)
-                                } else {
-                                    (tool.into(), None, Some(arg))
-                                }
-                            }
-                            _ => ("Bash".into(), Some(t.clone()), None),
-                        },
-                        ("bash", Value::String(t)) => ("Bash".into(), Some(t.clone()), None),
-                        ("call", Value::Object(o)) => {
-                            if let Some(a) = o.get("after").and_then(Value::as_u64) {
-                                now = now.after(a);
-                            }
-                            match (
-                                o.get("tool").and_then(Value::as_str),
-                                o.get("command").and_then(Value::as_str),
-                            ) {
-                                (_, Some(c)) => ("Bash".into(), Some(c.to_owned()), None),
-                                (Some(t), None) => {
-                                    let input = o.get("input");
-                                    let path = ["file_path", "notebook_path", "path"]
-                                        .iter()
-                                        .find_map(|k| {
-                                            input.and_then(|i| i.get(*k)).and_then(Value::as_str)
-                                        })
-                                        .map(str::to_owned);
-                                    (t.to_owned(), None, path)
-                                }
-                                _ => continue,
-                            }
+                let (tool, text, path): (String, Option<String>, Option<String>) = match (kind.as_str(), call) {
+                    ("text", Value::String(t)) => match t.split_once('(') {
+                        Some((tool, rest))
+                            if t.ends_with(')') && tool.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') =>
+                        {
+                            let arg = rest[..rest.len() - 1].to_owned();
+                            if tool == "Bash" { (tool.into(), Some(arg), None) } else { (tool.into(), None, Some(arg)) }
                         }
-                        _ => continue,
-                    };
-                let line = text
-                    .as_ref()
-                    .map(|t| guard.parse(t, root, Some(Path::new("/home/me"))));
+                        _ => ("Bash".into(), Some(t.clone()), None),
+                    },
+                    ("bash", Value::String(t)) => ("Bash".into(), Some(t.clone()), None),
+                    ("call", Value::Object(o)) => {
+                        if let Some(a) = o.get("after").and_then(Value::as_u64) {
+                            now = now.after(a);
+                        }
+                        match (o.get("tool").and_then(Value::as_str), o.get("command").and_then(Value::as_str)) {
+                            (_, Some(c)) => ("Bash".into(), Some(c.to_owned()), None),
+                            (Some(t), None) => {
+                                let input = o.get("input");
+                                let path = ["file_path", "notebook_path", "path"]
+                                    .iter()
+                                    .find_map(|k| input.and_then(|i| i.get(*k)).and_then(Value::as_str))
+                                    .map(str::to_owned);
+                                (t.to_owned(), None, path)
+                            }
+                            _ => continue,
+                        }
+                    }
+                    _ => continue,
+                };
+                let line = text.as_ref().map(|t| guard.parse(t, root, Some(Path::new("/home/me"))));
                 let act = match (&line, &path, forge_guard::FileTool::from_name(&tool)) {
                     (Some(l), _, _) => Act::Command(l),
                     (None, Some(p), Some(ft)) => Act::Files(ft, vec![p.as_str()]),
@@ -388,10 +324,7 @@ fn run_tests(catalog: &Catalog, all: &Guard) {
                 };
                 struct Counts<'a>(&'a BTreeMap<String, forge_guard::BehaviourState>);
                 impl forge_guard::BehaviourCounts for Counts<'_> {
-                    fn state(
-                        &self,
-                        policy: &forge_core::ids::RuleId,
-                    ) -> forge_guard::BehaviourState {
+                    fn state(&self, policy: &forge_core::ids::RuleId) -> forge_guard::BehaviourState {
                         self.0.get(policy.as_str()).cloned().unwrap_or_default()
                     }
                 }
@@ -406,12 +339,7 @@ fn run_tests(catalog: &Catalog, all: &Guard) {
                 passed += 1;
             } else {
                 failed += 1;
-                println!(
-                    "FAIL {} {}: {}",
-                    p.id,
-                    if want { "match" } else { "no_match" },
-                    v
-                );
+                println!("FAIL {} {}: {}", p.id, if want { "match" } else { "no_match" }, v);
             }
         }
     }

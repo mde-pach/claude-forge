@@ -98,10 +98,7 @@ pub struct ProjectFacts<'c> {
 
 impl std::fmt::Debug for ProjectFacts<'_> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("ProjectFacts")
-            .field("files", &self.files)
-            .field("units", &self.units)
-            .finish_non_exhaustive()
+        f.debug_struct("ProjectFacts").field("files", &self.files).field("units", &self.units).finish_non_exhaustive()
     }
 }
 
@@ -119,13 +116,8 @@ impl<'c> ProjectFacts<'c> {
         // Vendored directories are found before units, so they are matched from the repository root (03.62).
         files.set_vendored(vendored_dirs(&roles, &files, &Units::root_only(&files)));
         let units = Units::discover(catalog.ecosystems(), &files)?;
-        let mut reader = DepReader {
-            eco: catalog.ecosystems(),
-            files: &files,
-            code,
-            locks: BTreeMap::new(),
-            notes: Vec::new(),
-        };
+        let mut reader =
+            DepReader { eco: catalog.ecosystems(), files: &files, code, locks: BTreeMap::new(), notes: Vec::new() };
         let mut deps = Vec::new();
         for unit in units.all() {
             deps.push(reader.read(unit, units.get(unit.project_root()))?);
@@ -146,12 +138,7 @@ impl<'c> ProjectFacts<'c> {
             facts: Mutex::new(BTreeMap::new()),
         };
         // Every repo fact of every unit, now: they are the same for every reader of these facts.
-        for fact in catalog
-            .ecosystems()
-            .facts
-            .values()
-            .filter(|f| f.time == EvalTime::Plan)
-        {
+        for fact in catalog.ecosystems().facts.values().filter(|f| f.time == EvalTime::Plan) {
             for unit in facts.units.all() {
                 facts.repo_fact(&fact.name, unit.id());
             }
@@ -222,9 +209,8 @@ impl<'c> ProjectFacts<'c> {
 
     /// Whether the unit depends on `package` in the ecosystem named `ecosystem` (an unknown ecosystem: no).
     pub fn depends_on(&self, unit: UnitId, ecosystem: &str, package: &str) -> bool {
-        EcosystemId::parse(ecosystem).is_ok_and(|id| {
-            self.deps(unit).of(&id).is_some_and(|d| d.contains_key(&self.normalise(&id, package)))
-        })
+        EcosystemId::parse(ecosystem)
+            .is_ok_and(|id| self.deps(unit).of(&id).is_some_and(|d| d.contains_key(&self.normalise(&id, package))))
     }
 
     /// A judge of conditions over these facts, at `moment`, with the plan state `state`.
@@ -235,20 +221,10 @@ impl<'c> ProjectFacts<'c> {
     /// Whether the unit publishes a library to the ecosystem (03.37). A library entry's `when` naming `library`
     /// in the unit it is judging reads it as not yet known: false.
     pub fn library(&self, unit: UnitId, ecosystem: &EcosystemId) -> bool {
-        if let Some(set) = self
-            .libraries
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .get(&unit)
-        {
+        if let Some(set) = self.libraries.lock().unwrap_or_else(std::sync::PoisonError::into_inner).get(&unit) {
             return set.contains(ecosystem);
         }
-        if !self
-            .judging_libraries
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .insert(unit)
-        {
+        if !self.judging_libraries.lock().unwrap_or_else(std::sync::PoisonError::into_inner).insert(unit) {
             return false;
         }
         let judge = Judge::bare(self, Moment::Plan);
@@ -261,10 +237,7 @@ impl<'c> ProjectFacts<'c> {
             .map(|l| l.ecosystem.clone())
             .collect();
         let holds = set.contains(ecosystem);
-        self.libraries
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .insert(unit, set);
+        self.libraries.lock().unwrap_or_else(std::sync::PoisonError::into_inner).insert(unit, set);
         holds
     }
 
@@ -272,41 +245,23 @@ impl<'c> ProjectFacts<'c> {
     /// [`FactValue::Unknown`] here.
     pub fn repo_fact(&self, fact: &FactName, unit: UnitId) -> FactValue<'c> {
         let key = (fact.clone(), unit);
-        if let Some(v) = self
-            .facts
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .get(&key)
-        {
+        if let Some(v) = self.facts.lock().unwrap_or_else(std::sync::PoisonError::into_inner).get(&key) {
             return v.clone();
         }
-        let machine = self
-            .catalog
-            .ecosystems()
-            .facts
-            .get(fact)
-            .is_none_or(|f| f.time == EvalTime::Run);
+        let machine = self.catalog.ecosystems().facts.get(fact).is_none_or(|f| f.time == EvalTime::Run);
         let value = if machine {
             FactValue::Unknown
         } else {
             // Signals name other facts acyclically (03.31): the recursion ends.
             Judge::bare(self, Moment::Plan).compute_fact(fact, unit, FactOrigin::Repository)
         };
-        self.facts
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .insert(key, value.clone());
+        self.facts.lock().unwrap_or_else(std::sync::PoisonError::into_inner).insert(key, value.clone());
         value
     }
 
     /// Every fact's value in a unit at plan time, by name (machine facts unknown).
     pub fn facts_of(&self, unit: UnitId) -> Vec<(&'c FactName, FactValue<'c>)> {
-        self.catalog
-            .ecosystems()
-            .facts
-            .values()
-            .map(|f| (&f.name, self.repo_fact(&f.name, unit)))
-            .collect()
+        self.catalog.ecosystems().facts.values().map(|f| (&f.name, self.repo_fact(&f.name, unit))).collect()
     }
 
     /// Whether the repository path is a file of a role carrying `marker` (03.51).
@@ -327,10 +282,7 @@ fn vendored_dirs(roles: &Roles, files: &RepoFiles, units: &Units) -> BTreeSet<St
     // A directory is judged by a probe path inside it; under a vendored directory every directory is.
     let mut out: BTreeSet<String> = BTreeSet::new();
     for d in dirs {
-        if out
-            .iter()
-            .any(|v| d.starts_with(v.as_str()) && d.as_bytes().get(v.len()) == Some(&b'/'))
-        {
+        if out.iter().any(|v| d.starts_with(v.as_str()) && d.as_bytes().get(v.len()) == Some(&b'/')) {
             continue;
         }
         let probe = format!("{d}/_");
@@ -349,13 +301,8 @@ fn published(catalog: &Catalog, files: &RepoFiles) -> BTreeSet<EcosystemId> {
             out.insert(p.ecosystem.clone());
             continue;
         }
-        let ci = files
-            .paths()
-            .iter()
-            .filter(|f| p.ci.entries().iter().any(|e| files.hits(&e.glob, "", f)));
-        let found = ci
-            .filter_map(|f| files.text(f))
-            .any(|t| t.lines().any(|l| p.matches.is_match(l)));
+        let ci = files.paths().iter().filter(|f| p.ci.entries().iter().any(|e| files.hits(&e.glob, "", f)));
+        let found = ci.filter_map(|f| files.text(f)).any(|t| t.lines().any(|l| p.matches.is_match(l)));
         if found {
             out.insert(p.ecosystem.clone());
         }

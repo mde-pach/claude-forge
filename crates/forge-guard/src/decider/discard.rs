@@ -12,29 +12,22 @@ use crate::model::OptionClass;
 /// directory, a `files_from` option, a path outside the repository).
 fn discarded(cmd: &SimpleCommand, inputs: &Inputs<'_>) -> Option<Vec<String>> {
     let ctx = inputs.ctx;
-    let call = cmd.positions.iter().find_map(|&i| {
-        Call::at(inputs.models, &cmd.words, i, &cmd.dir, ctx.home).filter(|c| c.sub.is_some())
-    })?;
+    let call = cmd
+        .positions
+        .iter()
+        .find_map(|&i| Call::at(inputs.models, &cmd.words, i, &cmd.dir, ctx.home).filter(|c| c.sub.is_some()))?;
     let sub = call.subcommand()?;
     let dir = call.dir.known()?.to_path_buf();
     let words = &cmd.words[call.rest.min(cmd.words.len())..];
     let args = Args::read(words, |o| sub.options.takes_value(o));
-    if args
-        .options
-        .iter()
-        .any(|(o, _)| sub.options.is(OptionClass::FilesFrom, o))
-    {
+    if args.options.iter().any(|(o, _)| sub.options.is(OptionClass::FilesFrom, o)) {
         return None;
     }
     let specs: Vec<&str> = match words.iter().position(|w| w.text == "--") {
         Some(i) => words[i + 1..].iter().map(|w| w.text.as_str()).collect(),
         None => {
             let rest = &args.positionals;
-            if rest.len() > sub.leading {
-                rest[sub.leading..].to_vec()
-            } else {
-                rest.clone()
-            }
+            if rest.len() > sub.leading { rest[sub.leading..].to_vec() } else { rest.clone() }
         }
     };
     let root = normalize(ctx.root);
@@ -59,11 +52,7 @@ fn discarded(cmd: &SimpleCommand, inputs: &Inputs<'_>) -> Option<Vec<String>> {
 
 /// Whether `path` is `spec` or below it ("" is everything).
 fn covers(spec: &str, path: &str) -> bool {
-    spec.is_empty()
-        || path == spec
-        || path
-            .strip_prefix(spec)
-            .is_some_and(|rest| rest.starts_with('/'))
+    spec.is_empty() || path == spec || path.strip_prefix(spec).is_some_and(|rest| rest.starts_with('/'))
 }
 
 /// `Some(detail)`: found (`None` detail when the turn or the paths are not known); `None`: nothing from before the
@@ -77,9 +66,7 @@ pub(super) fn decide(inputs: &Inputs<'_>) -> Option<Option<String>> {
             return Some(None);
         };
         if let Some(p) = before.iter().find(|p| specs.iter().any(|s| covers(s, p))) {
-            return Some(Some(format!(
-                "{p} has uncommitted changes from before this task, which this would discard"
-            )));
+            return Some(Some(format!("{p} has uncommitted changes from before this task, which this would discard")));
         }
     }
     None

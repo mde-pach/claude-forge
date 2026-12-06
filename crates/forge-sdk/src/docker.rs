@@ -53,8 +53,12 @@ pub fn context(ports: &Ports<'_>) -> Option<Context> {
         return None;
     }
     for e in std::fs::read_dir(dir.join("contexts/meta")).ok()?.flatten() {
-        let Ok(text) = std::fs::read_to_string(e.path().join("meta.json")) else { continue };
-        let Ok(meta) = serde_json::from_str::<Value>(&text) else { continue };
+        let Ok(text) = std::fs::read_to_string(e.path().join("meta.json")) else {
+            continue;
+        };
+        let Ok(meta) = serde_json::from_str::<Value>(&text) else {
+            continue;
+        };
         if meta.get("Name").and_then(Value::as_str) == Some(name.as_str()) {
             let host = meta.pointer("/Endpoints/docker/Host")?.as_str()?.to_owned();
             return Some(Context { name, host });
@@ -80,7 +84,9 @@ pub fn is_socket(p: &Path) -> bool {
 /// Whether a daemon answers `GET /_ping` with 200 on the socket.
 #[cfg(unix)]
 pub fn answers(socket: &Path) -> bool {
-    let Ok(mut s) = std::os::unix::net::UnixStream::connect(socket) else { return false };
+    let Ok(mut s) = std::os::unix::net::UnixStream::connect(socket) else {
+        return false;
+    };
     if s.set_read_timeout(Some(PING_TIMEOUT)).is_err() || s.set_write_timeout(Some(PING_TIMEOUT)).is_err() {
         return false;
     }

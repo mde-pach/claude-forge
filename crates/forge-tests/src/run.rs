@@ -120,24 +120,14 @@ impl<'p> Forge<'p> {
                 env.push((k.clone(), v.clone()));
             }
         }
-        Terminal::start(
-            &self.project.sandbox_bin().join(self.name),
-            &self.args,
-            &self.cwd,
-            &env,
-            shown,
-        )
+        Terminal::start(&self.project.sandbox_bin().join(self.name), &self.args, &self.cwd, &env, shown)
     }
 
     fn shown(&self) -> String {
         format!(
             "{} {}",
             self.name,
-            self.args
-                .iter()
-                .map(|a| a.to_string_lossy().into_owned())
-                .collect::<Vec<_>>()
-                .join(" ")
+            self.args.iter().map(|a| a.to_string_lossy().into_owned()).collect::<Vec<_>>().join(" ")
         )
     }
 
@@ -161,12 +151,8 @@ impl<'p> Forge<'p> {
 
 /// Runs `cmd` with `stdin` (empty when None) and captures everything.
 pub(crate) fn run_command(mut cmd: Command, stdin: Option<Vec<u8>>, shown: String) -> Run {
-    cmd.stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped());
-    let mut child = cmd
-        .spawn()
-        .unwrap_or_else(|e| panic!("cannot start `{shown}`: {e}"));
+    cmd.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
+    let mut child = cmd.spawn().unwrap_or_else(|e| panic!("cannot start `{shown}`: {e}"));
     let input = stdin.unwrap_or_default();
     let mut pipe = child.stdin.take();
     // A thread writes stdin, so a child that writes before reading cannot deadlock against us.
@@ -176,9 +162,7 @@ pub(crate) fn run_command(mut cmd: Command, stdin: Option<Vec<u8>>, shown: Strin
             let _ = pipe.write_all(&input);
         }
     });
-    let output = child
-        .wait_with_output()
-        .unwrap_or_else(|e| panic!("cannot wait for `{shown}`: {e}"));
+    let output = child.wait_with_output().unwrap_or_else(|e| panic!("cannot wait for `{shown}`: {e}"));
     let _ = writer.join();
     Run {
         command: shown,
@@ -191,9 +175,7 @@ pub(crate) fn run_command(mut cmd: Command, stdin: Option<Vec<u8>>, shown: Strin
 #[cfg(unix)]
 pub(crate) fn exit_code(status: std::process::ExitStatus) -> i32 {
     use std::os::unix::process::ExitStatusExt;
-    status
-        .code()
-        .unwrap_or_else(|| 128 + status.signal().unwrap_or(0))
+    status.code().unwrap_or_else(|| 128 + status.signal().unwrap_or(0))
 }
 
 #[cfg(not(unix))]
@@ -218,11 +200,7 @@ pub struct Run {
 
 impl fmt::Debug for Run {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(
-            f,
-            "`{}` exited {}\n--- stdout\n{}\n--- stderr\n{}",
-            self.command, self.code, self.stdout, self.stderr
-        )
+        write!(f, "`{}` exited {}\n--- stdout\n{}\n--- stderr\n{}", self.command, self.code, self.stdout, self.stderr)
     }
 }
 
@@ -313,8 +291,7 @@ impl Run {
     /// stdout parsed as one JSON value.
     #[track_caller]
     pub fn json(&self) -> Value {
-        serde_json::from_str(&self.stdout)
-            .unwrap_or_else(|e| self.fail(&format!("stdout is not JSON: {e}")))
+        serde_json::from_str(&self.stdout).unwrap_or_else(|e| self.fail(&format!("stdout is not JSON: {e}")))
     }
 
     /// stdout parsed as JSON lines (blank lines skipped); a stdout holding one JSON array gives its elements.
@@ -344,10 +321,7 @@ impl Run {
     /// The findings of rule `rule`.
     #[track_caller]
     pub fn findings_of(&self, rule: &str) -> Vec<Value> {
-        self.findings()
-            .into_iter()
-            .filter(|f| f["rule"] == rule)
-            .collect()
+        self.findings().into_iter().filter(|f| f["rule"] == rule).collect()
     }
 
     /// Asserts a finding of `rule` is in the JSON report.
@@ -389,11 +363,7 @@ impl Run {
     /// Asserts a note of `kind` whose text contains `text` is in the JSON report.
     #[track_caller]
     pub fn has_note_with(&self, kind: &str, text: &str) -> &Self {
-        if !self
-            .notes()
-            .iter()
-            .any(|n| n["kind"] == kind && n["text"].as_str().is_some_and(|t| t.contains(text)))
-        {
+        if !self.notes().iter().any(|n| n["kind"] == kind && n["text"].as_str().is_some_and(|t| t.contains(text))) {
             self.fail(&format!("no note of kind {kind} with {text:?}"));
         }
         self
@@ -411,11 +381,7 @@ impl Run {
 
 /// `value[key]` as an array (empty when absent).
 pub fn array_at(value: &Value, key: &str) -> Vec<Value> {
-    value
-        .get(key)
-        .and_then(Value::as_array)
-        .cloned()
-        .unwrap_or_default()
+    value.get(key).and_then(Value::as_array).cloned().unwrap_or_default()
 }
 
 /// JSON lines, or one JSON array, as values.

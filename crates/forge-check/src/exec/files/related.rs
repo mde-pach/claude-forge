@@ -77,8 +77,10 @@ fn module_of(tree: &Tree<'_>, path: &str, markers: &[String]) -> String {
 /// A template filled from `path`: `{file}`, `{dir}`, `{name}`, `{stem}`, `{module}`; empty segments collapsed.
 fn template(tree: &Tree<'_>, t: &str, path: &str, markers: &[String]) -> String {
     let module = if t.contains("{module}") { module_of(tree, path, markers) } else { String::new() };
-    let filled =
-        fill(t, &[("file", path), ("dir", dir_of(path)), ("name", name_of(path)), ("stem", stem_of(path)), ("module", &module)]);
+    let filled = fill(
+        t,
+        &[("file", path), ("dir", dir_of(path)), ("name", name_of(path)), ("stem", stem_of(path)), ("module", &module)],
+    );
     join("", &filled)
 }
 
@@ -131,7 +133,8 @@ impl Source {
                     }
                 }
                 None => {
-                    let held = self.has.as_ref().is_none_or(|h| lines[a..=b].iter().any(|l| h.is_match(l).unwrap_or(false)));
+                    let held =
+                        self.has.as_ref().is_none_or(|h| lines[a..=b].iter().any(|l| h.is_match(l).unwrap_or(false)));
                     let name = self
                         .within
                         .as_ref()
@@ -235,7 +238,9 @@ pub(super) fn related(tree: &Tree<'_>, t: &RelatedW, common: &SetW, says: &str) 
         match &t.mention {
             // The file's mention in one of its related files.
             Some(m) => {
-                let Some(first) = related.first() else { continue };
+                let Some(first) = related.first() else {
+                    continue;
+                };
                 if t.established {
                     // The first related file names another file of the set in this directory that declares names.
                     let Some(text) = text_of(first) else { continue };
@@ -321,11 +326,16 @@ pub(crate) fn files_via(
         let rel = unit.relative(f);
         // `named` is matched against the file's name, and its unit-relative path (a glob with a `/`)
         let named_by = |g: &Glob| g.is_match(&rel) || g.is_match(name_of(&rel));
-        let Some((_, templates)) = rules.iter().find(|(named, _)| named.iter().any(named_by)) else { continue };
+        let Some((_, templates)) = rules.iter().find(|(named, _)| named.iter().any(named_by)) else {
+            continue;
+        };
         for t in templates {
             let filled = join(
                 "",
-                &fill(t, &[("file", rel.as_str()), ("dir", dir_of(&rel)), ("name", name_of(&rel)), ("stem", stem_of(&rel))]),
+                &fill(
+                    t,
+                    &[("file", rel.as_str()), ("dir", dir_of(&rel)), ("name", name_of(&rel)), ("stem", stem_of(&rel))],
+                ),
             );
             if filled.contains(['*', '?', '[', '{']) {
                 if let Ok(g) = Glob::new(&filled, Dialect::FILES) {

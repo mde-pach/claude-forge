@@ -165,8 +165,16 @@ pub(crate) fn undefined_field(key: &str) -> String {
 
 /// Reports schema errors. An error of `anyOf`/`oneOf` (an untagged or tagged choice) says nothing of why each
 /// branch failed: it is replaced by the deepest errors found inside it, which name the field actually wrong.
-fn report(validator: &jsonschema::Validator, value: &Value, errors: Vec<(String, String)>, file: &FileRef, issues: &mut Issues) {
-    let is_choice = |m: &str| m.contains("not valid under any of the schemas listed in the 'anyOf'") || m.contains("listed in the 'oneOf'");
+fn report(
+    validator: &jsonschema::Validator,
+    value: &Value,
+    errors: Vec<(String, String)>,
+    file: &FileRef,
+    issues: &mut Issues,
+) {
+    let is_choice = |m: &str| {
+        m.contains("not valid under any of the schemas listed in the 'anyOf'") || m.contains("listed in the 'oneOf'")
+    };
     let leaves: Vec<(String, String)> = if errors.iter().any(|(_, m)| is_choice(m)) {
         let evaluation = validator.evaluate(value);
         evaluation
@@ -175,7 +183,14 @@ fn report(validator: &jsonschema::Validator, value: &Value, errors: Vec<(String,
                 let at = e.instance_location.as_str();
                 match e.error.keyword() {
                     // The evaluation API keeps only the message: the unexpected keys are its quoted names.
-                    "additionalProperties" => e.error.message().split('\'').skip(1).step_by(2).map(|key| (crate::issues::ptr(at, key), undefined_field(key))).collect(),
+                    "additionalProperties" => e
+                        .error
+                        .message()
+                        .split('\'')
+                        .skip(1)
+                        .step_by(2)
+                        .map(|key| (crate::issues::ptr(at, key), undefined_field(key)))
+                        .collect(),
                     _ => vec![(at.to_owned(), e.error.to_string())],
                 }
             })
@@ -235,20 +250,38 @@ impl Reader {
     }
 
     /// The file as `T`, the wire type of `kind`.
-    pub(crate) fn read<T: DeserializeOwned>(&mut self, kind: Kind, file: &FileRef, bytes: &[u8], issues: &mut Issues) -> Option<T> {
+    pub(crate) fn read<T: DeserializeOwned>(
+        &mut self,
+        kind: Kind,
+        file: &FileRef,
+        bytes: &[u8],
+        issues: &mut Issues,
+    ) -> Option<T> {
         let value = Reader::yaml(file, bytes, issues)?;
         self.value(kind, file, value, issues)
     }
 
     /// The file as `T` with its JSON, for the sections the domain keeps as validated JSON.
-    pub(crate) fn read_raw<T: DeserializeOwned>(&mut self, kind: Kind, file: &FileRef, bytes: &[u8], issues: &mut Issues) -> Option<(T, Value)> {
+    pub(crate) fn read_raw<T: DeserializeOwned>(
+        &mut self,
+        kind: Kind,
+        file: &FileRef,
+        bytes: &[u8],
+        issues: &mut Issues,
+    ) -> Option<(T, Value)> {
         let value = Reader::yaml(file, bytes, issues)?;
         let t = self.value(kind, file, value.clone(), issues)?;
         Some((t, value))
     }
 
     /// A parsed value as `T`, the wire type of `kind`.
-    pub(crate) fn value<T: DeserializeOwned>(&mut self, kind: Kind, file: &FileRef, value: Value, issues: &mut Issues) -> Option<T> {
+    pub(crate) fn value<T: DeserializeOwned>(
+        &mut self,
+        kind: Kind,
+        file: &FileRef,
+        value: Value,
+        issues: &mut Issues,
+    ) -> Option<T> {
         let validator = self.validators.entry(kind).or_insert_with(|| jsonschema::validator_for(&kind.schema()).ok());
         if let Some(validator) = validator {
             let errors = schema_errors(validator, &value);

@@ -328,8 +328,11 @@ impl Python {
                 let zero = json!({"line": 0, "character": 0});
                 if whole["start"] == zero && whole["end"] == zero {
                     // a module: declared by its file, with its name
-                    let name =
-                        module.as_deref().and_then(|m| m.rsplit('.').next()).filter(|s| !s.is_empty()).map(str::to_owned);
+                    let name = module
+                        .as_deref()
+                        .and_then(|m| m.rsplit('.').next())
+                        .filter(|s| !s.is_empty())
+                        .map(str::to_owned);
                     decls.insert(Decl { package, module, name });
                 } else {
                     decls.insert(Decl { package, module, name: word_at(&f, l.pos, Some(&body)) });
@@ -504,8 +507,9 @@ fn import_spans(text: &str) -> Vec<(usize, usize)> {
             i += 1;
         }
         let rest = &text[i..];
-        let is_import =
-            ["import", "from"].iter().any(|k| rest.starts_with(k) && rest[k.len()..].starts_with([' ', '\t', '\\', '(']));
+        let is_import = ["import", "from"]
+            .iter()
+            .any(|k| rest.starts_with(k) && rest[k.len()..].starts_with([' ', '\t', '\\', '(']));
         // the end of the logical line
         let mut depth = 0i32;
         let mut j = i;

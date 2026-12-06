@@ -22,8 +22,7 @@ impl DataSet {
 
     /// The data `name`, read as `T`; an undeclared name is [`SdkError::Undeclared`] (spec 08.57).
     pub fn get<T: DeserializeOwned>(&self, name: &str) -> Result<T, SdkError> {
-        let value =
-            self.0.get(name).ok_or_else(|| SdkError::Undeclared { slot: Slot::Data, name: name.to_owned() })?;
+        let value = self.0.get(name).ok_or_else(|| SdkError::Undeclared { slot: Slot::Data, name: name.to_owned() })?;
         T::deserialize(value).map_err(|e| SdkError::DataShape { name: name.to_owned(), message: e.to_string() })
     }
 

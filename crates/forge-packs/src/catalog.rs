@@ -154,17 +154,20 @@ impl Catalog {
             return Ok(Some(Decidable::Pack(pack)));
         }
         if let Ok(id) = RuleId::parse(text)
-            && (self.rules.contains_key(&id) || self.policies.contains_key(&id)) {
-                return Ok(Some(Decidable::Rule(id)));
-            }
+            && (self.rules.contains_key(&id) || self.policies.contains_key(&id))
+        {
+            return Ok(Some(Decidable::Rule(id)));
+        }
         if let Ok(id) = CapabilityId::parse(text)
-            && self.capabilities.contains_key(&id) {
-                return Ok(Some(Decidable::Capability(id)));
-            }
+            && self.capabilities.contains_key(&id)
+        {
+            return Ok(Some(Decidable::Capability(id)));
+        }
         if let Ok(id) = SetupId::parse(text)
-            && (self.setups.contains_key(&id) || self.tools.keys().any(|t| self.include_setup(t).as_ref() == Some(&id))) {
-                return Ok(Some(Decidable::Setup(id)));
-            }
+            && (self.setups.contains_key(&id) || self.tools.keys().any(|t| self.include_setup(t).as_ref() == Some(&id)))
+        {
+            return Ok(Some(Decidable::Setup(id)));
+        }
         Ok(None)
     }
 
@@ -181,12 +184,21 @@ impl Catalog {
     pub fn items_of(&self, pack: &PackId) -> Vec<Decidable> {
         let owned = |p: Option<&PackId>| p == Some(pack);
         let mut out: Vec<Decidable> = Vec::new();
-        out.extend(self.rules.values().filter(|r| owned(r.provenance.owner.pack())).map(|r| Decidable::Rule(r.id.clone())));
-        out.extend(self.policies.values().filter(|r| owned(r.provenance.owner.pack())).map(|r| Decidable::Rule(r.id.clone())));
         out.extend(
-            self.capabilities.values().filter(|r| owned(r.provenance.owner.pack())).map(|r| Decidable::Capability(r.id.clone())),
+            self.rules.values().filter(|r| owned(r.provenance.owner.pack())).map(|r| Decidable::Rule(r.id.clone())),
         );
-        out.extend(self.setups.values().filter(|r| owned(r.provenance.owner.pack())).map(|r| Decidable::Setup(r.id.clone())));
+        out.extend(
+            self.policies.values().filter(|r| owned(r.provenance.owner.pack())).map(|r| Decidable::Rule(r.id.clone())),
+        );
+        out.extend(
+            self.capabilities
+                .values()
+                .filter(|r| owned(r.provenance.owner.pack()))
+                .map(|r| Decidable::Capability(r.id.clone())),
+        );
+        out.extend(
+            self.setups.values().filter(|r| owned(r.provenance.owner.pack())).map(|r| Decidable::Setup(r.id.clone())),
+        );
         out
     }
 }

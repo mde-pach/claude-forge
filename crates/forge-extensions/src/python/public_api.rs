@@ -44,14 +44,22 @@ fn check(call: &Call<'_>) -> Answer {
         if !path.ends_with(".py") || tests.contains(path) || regex!(r"(^|/)migrations/").is_match(path) {
             continue;
         }
-        let Some(base_tree) = base.read_text(path)?.and_then(|t| pyast::parse(&t)) else { continue };
-        let Some(base_all) = dunder_all(&base_tree.root()).filter(|a| !a.is_empty()) else { continue };
+        let Some(base_tree) = base.read_text(path)?.and_then(|t| pyast::parse(&t)) else {
+            continue;
+        };
+        let Some(base_all) = dunder_all(&base_tree.root()).filter(|a| !a.is_empty()) else {
+            continue;
+        };
         let Some(text) = call.read(path)? else {
             found.extend(deleted(call, path, &base_all));
             continue;
         };
-        let Some(tree) = pyast::parse(&text) else { continue };
-        let Some(now_all) = dunder_all(&tree.root()) else { continue };
+        let Some(tree) = pyast::parse(&text) else {
+            continue;
+        };
+        let Some(now_all) = dunder_all(&tree.root()) else {
+            continue;
+        };
         for name in base_all.difference(&now_all) {
             let ix = match &index {
                 Some(ix) => ix,
@@ -94,7 +102,6 @@ fn project_trees(call: &Call<'_>) -> Result<Vec<Root>, ExtError> {
     }
     Ok(trees)
 }
-
 
 /// The literal names of `__all__` (assignments, `+=`, `.extend`, `.append`), or `None`.
 fn dunder_all(tree: &N) -> Option<BTreeSet<String>> {
@@ -140,7 +147,8 @@ struct Index {
 
 impl Index {
     fn new(trees: &[Root]) -> Index {
-        let mut ix = Index { categories: CATEGORIES.iter().map(|s| (*s).to_owned()).collect(), warners: HashSet::new() };
+        let mut ix =
+            Index { categories: CATEGORIES.iter().map(|s| (*s).to_owned()).collect(), warners: HashSet::new() };
         let all: Vec<N> = trees.iter().flat_map(|t| t.root().dfs().collect::<Vec<_>>()).collect();
         let classes: Vec<&N> = all.iter().filter(|n| is_class(n)).collect();
         let defs: Vec<&N> = all.iter().filter(|n| is_def(n)).collect();
@@ -178,8 +186,12 @@ impl Index {
         if self.categories.contains(&last_of(node)) {
             return true;
         }
-        let (Some(func), Some(id)) = (func, ident(node)) else { return false };
-        let Some(params) = func.field("parameters") else { return false };
+        let (Some(func), Some(id)) = (func, ident(node)) else {
+            return false;
+        };
+        let Some(params) = func.field("parameters") else {
+            return false;
+        };
         params.children().any(|p| {
             matches!(&*p.kind(), "default_parameter" | "typed_default_parameter")
                 && p.field("name").map(|n| n.text().into_owned()).as_deref() == Some(&id)
@@ -200,7 +212,9 @@ impl Index {
         if node.kind() != "call" {
             return false;
         }
-        let Some(f) = node.field("function") else { return false };
+        let Some(f) = node.field("function") else {
+            return false;
+        };
         let name = dotted(&f).unwrap_or_default();
         if matches!(name.as_str(), "warnings.warn" | "warn" | "warnings.warn_explicit" | "warn_explicit") {
             let a = args(node);
@@ -270,20 +284,22 @@ fn shimmed(ix: &Index, tree: &N, name: &str) -> bool {
             return true;
         }
     }
-    top.iter().filter(|st| is_def(st) && !pyast::is_async(st) && name_of(st) == "__getattr__" && ix.warns(st)).any(|st| {
-        // the name is in __getattr__ itself, or in a module-level table it reads
-        if names_string(st, name) {
-            return true;
-        }
-        let read: HashSet<String> = st.dfs().filter_map(|n| ident(&n)).collect();
-        top.iter().any(|other| {
-            assign(other).is_some_and(|a| {
-                !a.aug
-                    && a.targets.iter().any(|t| ident(t).is_some_and(|i| read.contains(&i)))
-                    && a.value.as_ref().is_some_and(|v| names_string(v, name))
+    top.iter().filter(|st| is_def(st) && !pyast::is_async(st) && name_of(st) == "__getattr__" && ix.warns(st)).any(
+        |st| {
+            // the name is in __getattr__ itself, or in a module-level table it reads
+            if names_string(st, name) {
+                return true;
+            }
+            let read: HashSet<String> = st.dfs().filter_map(|n| ident(&n)).collect();
+            top.iter().any(|other| {
+                assign(other).is_some_and(|a| {
+                    !a.aug
+                        && a.targets.iter().any(|t| ident(t).is_some_and(|i| read.contains(&i)))
+                        && a.value.as_ref().is_some_and(|v| names_string(v, name))
+                })
             })
-        })
-    })
+        },
+    )
 }
 
 /// The unit's Python files, by path (the project's own: [`walk`]).

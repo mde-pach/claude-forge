@@ -51,14 +51,17 @@ fn kv_lines(text: &str) -> Value {
         if l.is_empty() || l.starts_with('#') || l.starts_with(';') {
             continue;
         }
-        let Some((k, v)) = l.split_once('=') else { continue };
+        let Some((k, v)) = l.split_once('=') else {
+            continue;
+        };
         let k = k.trim();
         let (k, many) = match k.strip_suffix("[]") {
             Some(k) => (k, true),
             None => (k, false),
         };
         let v = v.trim();
-        let quoted = v.len() >= 2 && ((v.starts_with('"') && v.ends_with('"')) || (v.starts_with('\'') && v.ends_with('\'')));
+        let quoted =
+            v.len() >= 2 && ((v.starts_with('"') && v.ends_with('"')) || (v.starts_with('\'') && v.ends_with('\'')));
         let v = if quoted { &v[1..v.len() - 1] } else { v };
         match m.iter_mut().find(|(x, _, _)| x == k) {
             Some(e) => {
@@ -147,10 +150,14 @@ pub(crate) fn locate(text: &str, format: Format, name: &str, item: bool) -> Opti
         (Format::Json | Format::Jsonc, false) => format!(r#""{n}"\s*:"#),
         (Format::Json | Format::Jsonc, true) => format!(r#""{n}""#),
         (Format::Yaml, false) => format!(r"^\s*(-\s+)?{q}{n}{q}\s*:"),
-        (Format::Yaml, true) => format!(r#"(^\s*-\s*{q}{n}{q}\s*(#.*)?$)|([\[,]\s*{q}{n}{q}\s*[\],])"#),
+        (Format::Yaml, true) => {
+            format!(r#"(^\s*-\s*{q}{n}{q}\s*(#.*)?$)|([\[,]\s*{q}{n}{q}\s*[\],])"#)
+        }
         (Format::Toml, false) => format!(r"(^\s*{q}{n}{q}\s*=)|(^\s*\[.*\b{n}\]\s*$)"),
         (Format::Toml, true) => format!(r#"["']{n}["']"#),
-        (Format::Ini | Format::KvLines, false) => format!(r"(?i)(^\s*{n}(\[\])?\s*[=:])|(^\s*\[{n}\]\s*$)"),
+        (Format::Ini | Format::KvLines, false) => {
+            format!(r"(?i)(^\s*{n}(\[\])?\s*[=:])|(^\s*\[{n}\]\s*$)")
+        }
         (Format::Ini | Format::KvLines, true) | (Format::Text, _) => n.into_owned(),
     };
     let re = Regex::new(&format!("(?m){pattern}")).ok()?;

@@ -7,7 +7,7 @@ use forge_core::version::VersionRange;
 use serde_json::{Map, Value};
 
 use crate::ids::{ActionId, CapabilityId, DataName, EcosystemId, LanguageId, OpName, PackId, RuleId, SetupId, ToolId};
-use crate::model::code::{kind, CodeEntry, CodeRef};
+use crate::model::code::{CodeEntry, CodeRef, kind};
 use crate::model::condition::{Condition, Plan, Run};
 use crate::model::values::{FilePatterns, Pattern, Template};
 use crate::model::{Provenance, Section};
@@ -387,7 +387,8 @@ pub enum EngineFunction {
 
 impl EngineFunction {
     /// Every function.
-    pub const ALL: [EngineFunction; 3] = [EngineFunction::LockSync, EngineFunction::LockUpdated, EngineFunction::TestEdits];
+    pub const ALL: [EngineFunction; 3] =
+        [EngineFunction::LockSync, EngineFunction::LockUpdated, EngineFunction::TestEdits];
 
     /// The name as written.
     pub fn as_str(self) -> &'static str {

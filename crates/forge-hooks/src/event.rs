@@ -59,39 +59,24 @@ const NAMES: &[(EventName, &str, &str)] = &[
 impl EventName {
     /// The event named `word`; `None` for a word `forge hook` does not know (answered with no opinion, 09.6).
     pub fn parse(word: &str) -> Option<EventName> {
-        NAMES
-            .iter()
-            .find(|(_, w, _)| *w == word)
-            .map(|(e, _, _)| *e)
+        NAMES.iter().find(|(_, w, _)| *w == word).map(|(e, _, _)| *e)
     }
 
     /// Its word.
     pub fn as_str(self) -> &'static str {
-        NAMES
-            .iter()
-            .find(|(e, _, _)| *e == self)
-            .map_or("", |(_, w, _)| w)
+        NAMES.iter().find(|(e, _, _)| *e == self).map_or("", |(_, w, _)| w)
     }
 
     /// The Claude Code event it answers when the input does not say.
     pub(crate) fn default_claude_event(self) -> &'static str {
-        NAMES
-            .iter()
-            .find(|(e, _, _)| *e == self)
-            .map_or("", |(_, _, c)| c)
+        NAMES.iter().find(|(e, _, _)| *e == self).map_or("", |(_, _, c)| c)
     }
 
     /// Whether the session store stays locked while the event is decided (09.107): every event whose decision
     /// is quick. Events that run checks or wait on services read the store, decide unlocked, then apply their
     /// effects as updates under the lock.
     pub(crate) fn locks_while_deciding(self) -> bool {
-        !matches!(
-            self,
-            EventName::PostTool
-                | EventName::PostToolTypes
-                | EventName::Stop
-                | EventName::SessionStart
-        )
+        !matches!(self, EventName::PostTool | EventName::PostToolTypes | EventName::Stop | EventName::SessionStart)
     }
 }
 

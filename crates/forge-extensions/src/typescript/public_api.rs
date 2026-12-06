@@ -197,12 +197,19 @@ impl Js<'_> {
     }
 
     /// The exports of a module (`export *` followed through relative modules).
-    fn exports_of(&self, file: &str, when: When, seen: &mut HashSet<String>) -> Result<Vec<(String, Export)>, ExtError> {
+    fn exports_of(
+        &self,
+        file: &str,
+        when: When,
+        seen: &mut HashSet<String>,
+    ) -> Result<Vec<(String, Export)>, ExtError> {
         let mut out: Vec<(String, Export)> = Vec::new();
         if !seen.insert(file.to_owned()) {
             return Ok(out);
         }
-        let Some(raw) = self.read(file, when)? else { return Ok(out) };
+        let Some(raw) = self.read(file, when)? else {
+            return Ok(out);
+        };
         let text = strip_comments(&raw);
         let has = |out: &Vec<(String, Export)>, n: &str| out.iter().any(|(k, _)| k == n);
         let export = |line: usize, at: Option<usize>, spec: Option<usize>, of: Option<String>| Export {
@@ -216,7 +223,9 @@ impl Js<'_> {
             r"\bexport\s+(?:default\s+)?(?:declare\s+)?(?:abstract\s+)?(?:async\s+)?(?:function\*?|class|const|let|var|enum|interface|type|namespace)\s+([A-Za-z_$][\w$]*)"
         );
         for m in decl.captures_iter(&text) {
-            let (Some(whole), Some(name)) = (m.get(0), m.get(1)) else { continue };
+            let (Some(whole), Some(name)) = (m.get(0), m.get(1)) else {
+                continue;
+            };
             let name = name.as_str().to_owned();
             if has(&out, &name) {
                 continue;
@@ -235,7 +244,9 @@ impl Js<'_> {
             }
         }
         for m in regex!(r#"\bexport\s+(?:type\s+)?\{([^}]*)\}(?:\s*from\s*["']([^"']+)["'])?"#).captures_iter(&text) {
-            let (Some(whole), Some(list)) = (m.get(0), m.get(1)) else { continue };
+            let (Some(whole), Some(list)) = (m.get(0), m.get(1)) else {
+                continue;
+            };
             let mut off = list.start();
             for part in list.as_str().split(',') {
                 let spec = off + part.len() - part.trim_start().len();
@@ -254,13 +265,17 @@ impl Js<'_> {
             }
         }
         for m in regex!(r"\bexport\s+\*\s+as\s+([A-Za-z_$][\w$]*)\s+from").captures_iter(&text) {
-            let (Some(whole), Some(name)) = (m.get(0), m.get(1)) else { continue };
+            let (Some(whole), Some(name)) = (m.get(0), m.get(1)) else {
+                continue;
+            };
             if !has(&out, name.as_str()) {
                 out.push((name.as_str().to_owned(), export(line_at(&text, whole.start()), None, None, None)));
             }
         }
         for m in regex!(r#"\bexport\s+\*\s+from\s*["']([^"']+)["']"#).captures_iter(&text) {
-            let Some(target) = self.resolve(file, &m[1]) else { continue };
+            let Some(target) = self.resolve(file, &m[1]) else {
+                continue;
+            };
             for (name, info) in self.exports_of(&target, when, seen)? {
                 if name != "default" && !has(&out, &name) {
                     out.push((name, info));

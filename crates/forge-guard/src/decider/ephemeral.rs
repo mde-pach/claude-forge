@@ -20,12 +20,7 @@ enum Seen {
     /// Fetched: the detail.
     Remote(String),
     /// Fetched unless installed.
-    Lookup {
-        places: Vec<Installed>,
-        dir: Dir,
-        name: String,
-        launcher: String,
-    },
+    Lookup { places: Vec<Installed>, dir: Dir, name: String, launcher: String },
 }
 
 pub(super) fn decide(inputs: &Inputs<'_>) -> Option<String> {
@@ -46,12 +41,7 @@ pub(super) fn decide(inputs: &Inputs<'_>) -> Option<String> {
         for f in seen {
             match f {
                 Seen::Remote(m) => return Some(m),
-                Seen::Lookup {
-                    places,
-                    dir,
-                    name,
-                    launcher,
-                } => {
+                Seen::Lookup { places, dir, name, launcher } => {
                     let Dir::Known(d) = dir else {
                         return Some(format!(
                             "{launcher} {name} runs in a directory that is not known in advance, so whether {name} is installed there is unknown: give `cd` a literal path"
@@ -60,10 +50,7 @@ pub(super) fn decide(inputs: &Inputs<'_>) -> Option<String> {
                     if installed(&places, &d, &name, inputs) {
                         continue;
                     }
-                    let first = places
-                        .first()
-                        .map(|i| i.path.replace("{name}", &name))
-                        .unwrap_or_default();
+                    let first = places.first().map(|i| i.path.replace("{name}", &name)).unwrap_or_default();
                     let place = if d == ctx.root {
                         "in the repository root".to_owned()
                     } else {
@@ -108,20 +95,12 @@ fn dynamic_name(cmd: &SimpleCommand, e: usize, inputs: &Inputs<'_>) -> Option<St
         .or_else(|| t.strip_prefix('$'))
         .filter(|v| v.chars().all(|c| c.is_ascii_alphanumeric() || c == '_'));
     let value = var.and_then(|v| {
-        cmd.assigns
-            .iter()
-            .rev()
-            .find(|(n, _)| n == v)
-            .map(|(_, x)| x.as_str())
-            .or_else(|| inputs.line.variable(v))
+        cmd.assigns.iter().rev().find(|(n, _)| n == v).map(|(_, x)| x.as_str()).or_else(|| inputs.line.variable(v))
     });
     let found = match value {
         Some(v) => {
             let first = v.split_whitespace().next().unwrap_or("");
-            inputs
-                .models
-                .get(basename(first))
-                .is_some_and(|m| m.launches())
+            inputs.models.get(basename(first)).is_some_and(|m| m.launches())
         }
         None => names_launcher(inputs),
     };
@@ -153,15 +132,9 @@ fn at(inputs: &Inputs<'_>, cmd: &SimpleCommand, k: usize, out: &mut Vec<Seen>) {
         return;
     };
     let Some(exec) = call.exec() else { return };
-    let mut l = Launch {
-        w: &cmd.words,
-        dir: call.dir.clone(),
-        out,
-    };
+    let mut l = Launch { w: &cmd.words, dir: call.dir.clone(), out };
     match call.does() {
-        Some(Does::Exec) if !exec.fetches.is_empty() => {
-            l.module(call.rest, &call.name, exec, call.options())
-        }
+        Some(Does::Exec) if !exec.fetches.is_empty() => l.module(call.rest, &call.name, exec, call.options()),
         Some(Does::Exec) => l.launcher(call.rest, &call.launcher(), exec, call.options()),
         Some(Does::Create) => l.initializer(call.rest, &call.typed, exec, call.options()),
         _ => {}
@@ -175,9 +148,7 @@ struct Launch<'a, 'o> {
 }
 
 fn bare_name(s: &str) -> bool {
-    !s.is_empty()
-        && s.chars()
-            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'))
+    !s.is_empty() && s.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'))
 }
 
 impl Launch<'_, '_> {
@@ -222,20 +193,14 @@ impl Launch<'_, '_> {
                 }
             }
         }
-        if exec.has(ExecTrait::Always)
-            || (exec.installed.is_empty() && !cmd.is_empty() && pkg.is_none())
-        {
+        if exec.has(ExecTrait::Always) || (exec.installed.is_empty() && !cmd.is_empty() && pkg.is_none()) {
             let what = if cmd.is_empty() { "a package" } else { &cmd };
-            self.out.push(Seen::Remote(format!(
-                "{name} fetches {what} from a registry and runs it"
-            )));
+            self.out.push(Seen::Remote(format!("{name} fetches {what} from a registry and runs it")));
             return;
         }
         if let Some(p) = pkg {
             let p = p.split('=').next().unwrap_or(&p).to_owned();
-            self.out.push(Seen::Remote(format!(
-                "{name} {p} fetches a package from a registry and runs it"
-            )));
+            self.out.push(Seen::Remote(format!("{name} {p} fetches a package from a registry and runs it")));
             return;
         }
         if !cmd.is_empty() {
@@ -248,10 +213,7 @@ impl Launch<'_, '_> {
             return;
         }
         let scoped = exec.has(ExecTrait::Scoped)
-            && cmd
-                .strip_prefix('@')
-                .and_then(|r| r.split_once('/'))
-                .is_some_and(|(a, b)| bare_name(a) && bare_name(b));
+            && cmd.strip_prefix('@').and_then(|r| r.split_once('/')).is_some_and(|(a, b)| bare_name(a) && bare_name(b));
         if scoped || bare_name(cmd) {
             self.out.push(Seen::Lookup {
                 places: exec.installed.clone(),
@@ -261,9 +223,7 @@ impl Launch<'_, '_> {
             });
         } else {
             let what = exec.remote.as_deref().unwrap_or("a version or source");
-            self.out.push(Seen::Remote(format!(
-                "{name} {cmd} names {what} that is fetched from a registry"
-            )));
+            self.out.push(Seen::Remote(format!("{name} {cmd} names {what} that is fetched from a registry")));
         }
     }
 
@@ -291,12 +251,9 @@ impl Launch<'_, '_> {
             return;
         }
         if let Some(host) = &exec.templates
-            && x.split_once('/')
-                .is_some_and(|(a, b)| bare_name(a) && bare_name(b))
+            && x.split_once('/').is_some_and(|(a, b)| bare_name(a) && bare_name(b))
         {
-            self.out.push(Seen::Remote(format!(
-                "{name} {x} fetches the template from {host} and runs it"
-            )));
+            self.out.push(Seen::Remote(format!("{name} {x} fetches the template from {host} and runs it")));
             return;
         }
         let Some(init) = &exec.initializer else {
@@ -316,9 +273,7 @@ impl Launch<'_, '_> {
             init.name.replace("{name}", &x)
         };
         if exec.has(ExecTrait::Always) {
-            self.out.push(Seen::Remote(format!(
-                "{name} fetches {pkg} from a registry and runs it"
-            )));
+            self.out.push(Seen::Remote(format!("{name} fetches {pkg} from a registry and runs it")));
             return;
         }
         self.classify(&format!("{pkg}{version}"), name, exec);
@@ -343,9 +298,7 @@ impl Launch<'_, '_> {
         }
         let m = self.t(j);
         if j < n && exec.fetches.iter().any(|p| m.starts_with(p.as_str())) {
-            self.out.push(Seen::Remote(format!(
-                "{name} {m} fetches the module from a registry and runs it"
-            )));
+            self.out.push(Seen::Remote(format!("{name} {m} fetches the module from a registry and runs it")));
         }
     }
 }

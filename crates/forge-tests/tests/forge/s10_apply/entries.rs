@@ -24,7 +24,6 @@ tests:
   no_match: ["Read(src/app.txt)"]
 "#;
 
-
 const CAPABILITY: &str = r#"
 description: Checks a web page in a browser.
 relevant: ["The task needs a page checked in a real browser."]
@@ -48,14 +47,20 @@ fn s10_15_arrays_get_items_appended_scalars_and_objects_are_set_when_absent() {
     p.commit("settings");
     apply(&p);
     let ask = strings_at(&settings(&p), "permissions.ask");
-    assert!(ask.contains(&"Bash(make deploy:*)".to_string()) && ask.contains(&"Edit(forge.yaml)".to_string()), "{ask:?}");
+    assert!(
+        ask.contains(&"Bash(make deploy:*)".to_string()) && ask.contains(&"Edit(forge.yaml)".to_string()),
+        "{ask:?}"
+    );
     assert_eq!(json_at(&p, ".mcp.json")["mcpServers"]["serena"]["command"], "my-serena");
 }
 
 #[test]
 fn s10_16_entries_are_edited_in_place() {
     let p = fresh();
-    p.file(".claude/settings.json", "{\n  // the team's settings\n  \"zeta\": 1,\n  \"alpha\": {\"b\": 2, \"a\": 1}\n}\n");
+    p.file(
+        ".claude/settings.json",
+        "{\n  // the team's settings\n  \"zeta\": 1,\n  \"alpha\": {\"b\": 2, \"a\": 1}\n}\n",
+    );
     p.commit("settings");
     apply(&p);
     let text = p.read(".claude/settings.json");
@@ -153,7 +158,11 @@ fn s10_22_settings_permissions_add_entries_hook_permissions_none() {
     let p = project_with(Pack::new("acme").policy("no-rm", NO_RM_BUILD).policy("secrets", READ_SECRETS));
     apply(&p);
     assert!(strings_at(&settings(&p), "permissions.deny").contains(&"Bash(rm -rf build:*)".to_string()));
-    let all = format!("{}{}", p.read(".claude/settings.json"), std::fs::read_to_string(p.path(".claude/settings.local.json")).unwrap_or_default());
+    let all = format!(
+        "{}{}",
+        p.read(".claude/settings.json"),
+        std::fs::read_to_string(p.path(".claude/settings.local.json")).unwrap_or_default()
+    );
     assert!(!all.contains("secrets/"), "a hook permission was written to settings");
 }
 
@@ -185,12 +194,19 @@ fn s10_25_personal_rules_write_machine_entries_off_rules_none() {
     p.personal_yaml("decisions:\n  acme/no-rm: personal\n");
     apply(&p);
     assert!(!strings_at(&settings(&p), "permissions.deny").contains(&"Bash(rm -rf build:*)".to_string()));
-    assert!(strings_at(&json_at(&p, ".claude/settings.local.json"), "permissions.deny").contains(&"Bash(rm -rf build:*)".to_string()));
+    assert!(
+        strings_at(&json_at(&p, ".claude/settings.local.json"), "permissions.deny")
+            .contains(&"Bash(rm -rf build:*)".to_string())
+    );
 
     let p = project_with(Pack::new("acme").policy("no-rm", NO_RM_BUILD));
     p.forge_yaml("decisions:\n  acme/no-rm: {off: not wanted here}\n");
     apply(&p);
-    let all = format!("{}{}", p.read(".claude/settings.json"), std::fs::read_to_string(p.path(".claude/settings.local.json")).unwrap_or_default());
+    let all = format!(
+        "{}{}",
+        p.read(".claude/settings.json"),
+        std::fs::read_to_string(p.path(".claude/settings.local.json")).unwrap_or_default()
+    );
     assert!(!all.contains("rm -rf build"), "an off rule wrote its entry");
 }
 
@@ -205,7 +221,13 @@ fn s10_26_each_hook_row_is_one_recorded_matcher_group() {
             .as_array()
             .into_iter()
             .flatten()
-            .filter(|g| g["hooks"].as_array().into_iter().flatten().any(|h| h["command"].as_str().unwrap_or_default().contains("claude-forge hook")))
+            .filter(|g| {
+                g["hooks"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .any(|h| h["command"].as_str().unwrap_or_default().contains("claude-forge hook"))
+            })
             .count();
         let path = format!("hooks.{event}");
         let entries = recorded.iter().filter(|e| key_path(e).as_ref() == Some(&path)).count();
@@ -231,7 +253,10 @@ fn s10_27_each_command_is_the_hook_wrapper() {
             if e.hook_event == "session-start" {
                 let script = format!(
                     "command -v claude-forge >/dev/null 2>&1 || {{ printf \"{}\\n\"; exit 0; }}; exec claude-forge hook session-start",
-                    serde_json::json!({"systemMessage": NOT_INSTALLED}).to_string().replace('"', "\\\"").replace('\'', "\\047")
+                    serde_json::json!({"systemMessage": NOT_INSTALLED})
+                        .to_string()
+                        .replace('"', "\\\"")
+                        .replace('\'', "\\047")
                 );
                 assert_eq!(e.command, format!("sh -c '{script}'"));
             } else {
@@ -263,7 +288,8 @@ fn s10_28_without_forge_the_wrapper_is_silent_but_at_session_start() {
             assert_eq!(out.status.code(), Some(0), "{shell:?} {}", e.hook_event);
             let stdout = String::from_utf8_lossy(&out.stdout);
             if e.hook_event == "session-start" {
-                let v: Value = serde_json::from_str(stdout.trim()).unwrap_or_else(|err| panic!("{shell:?}: {err}: {stdout}"));
+                let v: Value =
+                    serde_json::from_str(stdout.trim()).unwrap_or_else(|err| panic!("{shell:?}: {err}: {stdout}"));
                 assert_eq!(v["systemMessage"], NOT_INSTALLED);
             } else {
                 assert!(stdout.is_empty() && out.stderr.is_empty(), "{shell:?} {}: {stdout}", e.hook_event);

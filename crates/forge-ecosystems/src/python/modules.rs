@@ -21,7 +21,9 @@ fn installed(dirs: &[FileView], names: &NamesCode) -> InstalledModules {
     let mut out = InstalledModules::new();
     for site in dirs {
         for e in site.entries("").unwrap_or_default() {
-            let Some(stem) = e.name.strip_suffix(".dist-info").filter(|_| e.kind == EntryKind::Dir) else { continue };
+            let Some(stem) = e.name.strip_suffix(".dist-info").filter(|_| e.kind == EntryKind::Dir) else {
+                continue;
+            };
             let dist = names.normalise(stem.split('-').next().unwrap_or(stem));
             let modules = out.entry(dist).or_default();
             if let Ok(Some(top)) = site.read_text(&format!("{}/top_level.txt", e.name)) {

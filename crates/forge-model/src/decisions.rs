@@ -64,12 +64,8 @@ impl Binding {
     pub fn audience(&self) -> Audience {
         match (&self.project, &self.person) {
             (ProjectSays::Undecided | ProjectSays::Project(_), _) => Audience::Everyone,
-            (ProjectSays::Personal(_) | ProjectSays::Off { .. }, PersonSays::Takes(_)) => {
-                Audience::ThisPerson
-            }
-            (ProjectSays::Personal(_) | ProjectSays::Off { .. }, PersonSays::Silent) => {
-                Audience::Nobody
-            }
+            (ProjectSays::Personal(_) | ProjectSays::Off { .. }, PersonSays::Takes(_)) => Audience::ThisPerson,
+            (ProjectSays::Personal(_) | ProjectSays::Off { .. }, PersonSays::Silent) => Audience::Nobody,
         }
     }
 
@@ -80,10 +76,7 @@ impl Binding {
 
     /// Whether a setup with this binding is proposed (07.19): decided `project` or undecided.
     pub fn proposes(&self) -> bool {
-        matches!(
-            self.project,
-            ProjectSays::Undecided | ProjectSays::Project(_)
-        )
+        matches!(self.project, ProjectSays::Undecided | ProjectSays::Project(_))
     }
 }
 
@@ -98,10 +91,7 @@ impl<'a> Decisions<'a> {
     /// The decisions of `forge.yaml` (`ProjectConfig::default()` when there is none, 07.1) and of this person's
     /// file (`PersonalConfig::default()` when there is none, as in CI). A setup's own entry of `personal` is refused
     /// (07.19).
-    pub fn new(
-        project: &'a ProjectConfig,
-        personal: &'a PersonalConfig,
-    ) -> Result<Decisions<'a>, DecisionError> {
+    pub fn new(project: &'a ProjectConfig, personal: &'a PersonalConfig) -> Result<Decisions<'a>, DecisionError> {
         for (id, decision) in &project.decisions {
             if let (Decidable::Setup(setup), Decision::Personal) = (id, decision) {
                 return Err(DecisionError::PersonalSetup(setup.clone()));
@@ -121,14 +111,8 @@ impl<'a> Decisions<'a> {
             settings: BTreeMap::new(),
             notes: Vec::new(),
         };
-        static PERSONAL: PersonalConfig = PersonalConfig {
-            takes: BTreeSet::new(),
-            notes: Vec::new(),
-        };
-        Decisions {
-            project: &PROJECT,
-            personal: &PERSONAL,
-        }
+        static PERSONAL: PersonalConfig = PersonalConfig { takes: BTreeSet::new(), notes: Vec::new() };
+        Decisions { project: &PROJECT, personal: &PERSONAL }
     }
 
     /// `forge.yaml`, as read.
@@ -149,29 +133,22 @@ impl<'a> Decisions<'a> {
     /// Who an item binds.
     pub fn binding(&self, item: &Decidable, owner: &Owner) -> Binding {
         let entries = Self::entries(item, owner);
-        let project = entries
-            .iter()
-            .find_map(|e| self.project.decisions.get(e).map(|d| (e, d)))
-            .map_or(ProjectSays::Undecided, |(e, d)| match d {
+        let project = entries.iter().find_map(|e| self.project.decisions.get(e).map(|d| (e, d))).map_or(
+            ProjectSays::Undecided,
+            |(e, d)| match d {
                 Decision::Project => ProjectSays::Project(e.clone()),
                 Decision::Personal => ProjectSays::Personal(e.clone()),
-                Decision::Off(reason) => ProjectSays::Off {
-                    by: e.clone(),
-                    reason: reason.clone(),
-                },
-            });
-        let person = entries
-            .into_iter()
-            .find(|e| self.personal.takes.contains(e))
-            .map_or(PersonSays::Silent, PersonSays::Takes);
+                Decision::Off(reason) => ProjectSays::Off { by: e.clone(), reason: reason.clone() },
+            },
+        );
+        let person =
+            entries.into_iter().find(|e| self.personal.takes.contains(e)).map_or(PersonSays::Silent, PersonSays::Takes);
         Binding { project, person }
     }
 
     /// The accept entries.
     pub fn accepts(&self) -> Accepts<'a> {
-        Accepts {
-            entries: &self.project.accept,
-        }
+        Accepts { entries: &self.project.accept }
     }
 
     /// The packs `forge.yaml` names in `packs.add`.
@@ -226,9 +203,7 @@ impl<'a> Accepts<'a> {
     /// The first entry holding the finding, if one does (07.30, 07.31); a held finding is dropped from the run
     /// (07.32).
     pub fn holding(&self, finding: &Candidate<'_>) -> Option<&'a Accept> {
-        self.entries
-            .iter()
-            .find(|a| &a.rule == finding.rule && holds(&a.matches, finding))
+        self.entries.iter().find(|a| &a.rule == finding.rule && holds(&a.matches, finding))
     }
 }
 
@@ -239,11 +214,7 @@ fn holds(m: &AcceptMatch, finding: &Candidate<'_>) -> bool {
     let text = |t: &str| {
         let t = t.trim();
         let message = finding.message.trim();
-        t == message
-            || finding
-                .prefix
-                .as_ref()
-                .is_some_and(|p| t == format!("{p} {message}"))
+        t == message || finding.prefix.as_ref().is_some_and(|p| t == format!("{p} {message}"))
     };
     match m {
         AcceptMatch::File(g) => file(g),

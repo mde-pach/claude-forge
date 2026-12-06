@@ -37,11 +37,7 @@ fn configured_gg(locations: Value) -> Project {
     if !locations.is_null() {
         tool["config"] = json!({"locations": locations, "dialect": "toml"});
     }
-    p.pack(
-        &Pack::new("t")
-            .tool("gg", tool)
-            .rule("no-todo", run_rule("gg", "lint")),
-    );
+    p.pack(&Pack::new("t").tool("gg", tool).rule("no-todo", run_rule("gg", "lint")));
     p.file(".venv/pyvenv.cfg", "home = /usr/bin\n");
     copy_exe(&p, &real_git(), ".venv/bin/gg");
     p.file("app.txt", "TODO\n");
@@ -55,20 +51,11 @@ fn s06_56_a_config_location_is_a_file_a_table_or_ends_the_search() {
         {"file": "pyproject.toml", "table": "tool.gg", "ends_search": true}
     ]);
     let table = configured_gg(locations.clone());
-    table.file(
-        "pyproject.toml",
-        "[project]\nname = \"a\"\nversion = \"0\"\n\n[tool.gg]\nx = 1\n",
-    );
+    table.file("pyproject.toml", "[project]\nname = \"a\"\nversion = \"0\"\n\n[tool.gg]\nx = 1\n");
     let ended = configured_gg(locations.clone());
-    ended.file(
-        "pyproject.toml",
-        "[project]\nname = \"a\"\nversion = \"0\"\n",
-    );
+    ended.file("pyproject.toml", "[project]\nname = \"a\"\nversion = \"0\"\n");
     let file = configured_gg(locations);
-    file.file(
-        "pyproject.toml",
-        "[project]\nname = \"a\"\nversion = \"0\"\n",
-    );
+    file.file("pyproject.toml", "[project]\nname = \"a\"\nversion = \"0\"\n");
     file.file("gg.toml", "x = 1\n");
 
     let by_table = check_all(&table);
@@ -86,10 +73,7 @@ fn s06_56_a_config_location_is_a_file_a_table_or_ends_the_search() {
 #[test]
 fn s06_58_a_tool_without_config_is_configured_wherever_it_runs() {
     let p = configured_gg(Value::Null);
-    p.file(
-        "pyproject.toml",
-        "[project]\nname = \"a\"\nversion = \"0\"\n",
-    );
+    p.file("pyproject.toml", "[project]\nname = \"a\"\nversion = \"0\"\n");
 
     let run = check_all(&p);
 
@@ -114,10 +98,7 @@ fn s06_59_forges_layer_is_the_base_then_the_merged_snippets() {
     p.forge(["apply", "--yes"]).success();
 
     let layer = p.read(".forge/tools/ruff.toml");
-    assert!(
-        layer.starts_with("[lint]\nselect = [\"E4\", \"E7\", \"E9\", \"F\"]"),
-        "{layer}"
-    );
+    assert!(layer.starts_with("[lint]\nselect = [\"E4\", \"E7\", \"E9\", \"F\"]"), "{layer}");
     // Counted in `extend-select` alone: the bundled python pack also names T201 elsewhere (its per-file ignores).
     let selected = layer.lines().find(|l| l.starts_with("extend-select")).unwrap_or_default();
     assert_eq!(selected.matches("\"S307\"").count(), 1, "{layer}");
@@ -156,15 +137,9 @@ fn s06_61_b_a_unit_without_config_gets_the_created_file_with_only_the_include() 
     p.forge(["apply", "--yes"]).success();
 
     let created = p.read("ruff.toml");
-    let lines: Vec<&str> = created
-        .lines()
-        .filter(|l| !l.trim().is_empty() && !l.trim_start().starts_with('#'))
-        .collect();
-    assert_eq!(
-        lines,
-        vec!["extend = \".forge/tools/ruff.toml\""],
-        "{created}"
-    );
+    let lines: Vec<&str> =
+        created.lines().filter(|l| !l.trim().is_empty() && !l.trim_start().starts_with('#')).collect();
+    assert_eq!(lines, vec!["extend = \".forge/tools/ruff.toml\""], "{created}");
 }
 
 #[test]
@@ -211,10 +186,7 @@ fn s06_64_owned_keys_are_written_into_the_projects_config_and_nothing_else_chang
 #[test]
 fn s06_65_a_project_key_that_replaces_forges_settings_is_named() {
     let p = python_with(Pack::new("t").rule("eval", ruff_rule(&["S307"], json!({}))));
-    p.file(
-        "ruff.toml",
-        "extend = \".forge/tools/ruff.toml\"\n\n[lint]\nselect = [\"E\"]\n",
-    );
+    p.file("ruff.toml", "extend = \".forge/tools/ruff.toml\"\n\n[lint]\nselect = [\"E\"]\n");
 
     let run = p.forge(["apply", "--yes"]);
 
@@ -254,37 +226,25 @@ fn s06_145_b_codes_for_a_tool_without_effective_at_are_refused() {
         "applies": {"files": ["gg.toml"]},
         "unsatisfied": "gg codes not on"
     });
-    p.pack(&Pack::new("t").tool("gg", tool).rule(
-        "codes",
-        json!({"description": "X1 is on.", "enforce": [{"tool": {"tool": "gg", "codes": ["X1"]}}]}),
-    ));
+    p.pack(
+        &Pack::new("t")
+            .tool("gg", tool)
+            .rule("codes", json!({"description": "X1 is on.", "enforce": [{"tool": {"tool": "gg", "codes": ["X1"]}}]})),
+    );
 
     let issues = p.load_errors();
 
-    assert!(
-        issues.iter().any(|i| i["file"]
-            .as_str()
-            .is_some_and(|f| f.ends_with("rules/codes.yaml"))),
-        "{issues:#?}"
-    );
+    assert!(issues.iter().any(|i| i["file"].as_str().is_some_and(|f| f.ends_with("rules/codes.yaml"))), "{issues:#?}");
 }
 
 #[test]
 fn s06_146_options_for_a_tool_without_options_at_are_refused() {
     let p = Project::new();
-    p.pack(&Pack::new("t").rule(
-        "eval",
-        ruff_rule(&["S307"], json!({"options": {"S307": {"strict": true}}})),
-    ));
+    p.pack(&Pack::new("t").rule("eval", ruff_rule(&["S307"], json!({"options": {"S307": {"strict": true}}}))));
 
     let issues = p.load_errors();
 
-    assert!(
-        issues.iter().any(|i| i["file"]
-            .as_str()
-            .is_some_and(|f| f.ends_with("rules/eval.yaml"))),
-        "{issues:#?}"
-    );
+    assert!(issues.iter().any(|i| i["file"].as_str().is_some_and(|f| f.ends_with("rules/eval.yaml"))), "{issues:#?}");
 }
 
 #[test]
@@ -371,8 +331,7 @@ fn s06_69_b_a_personal_variable_is_exported_to_the_session() {
 
     let env = std::fs::read_to_string(p.env_file()).unwrap_or_default();
     assert!(
-        env.lines().any(|l| l.starts_with("export TY_CONFIG_FILE='")
-            && l.ends_with(".forge/personal/tools/ty.toml'")),
+        env.lines().any(|l| l.starts_with("export TY_CONFIG_FILE='") && l.ends_with(".forge/personal/tools/ty.toml'")),
         "{env}"
     );
 }

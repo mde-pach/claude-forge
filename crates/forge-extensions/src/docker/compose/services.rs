@@ -160,12 +160,18 @@ impl Data {
     /// The third-party services of a compose file's text: `image:` and no `build:`, not a non-dependency image, not
     /// one the project's settings name (`not_dependencies`). A file that does not parse has none.
     pub(super) fn third_party_services(&self, text: &str, settings: &Settings) -> Vec<ComposeService> {
-        let Some(doc) = formats::yaml(text) else { return Vec::new() };
-        let Some(services) = doc.get("services").and_then(Value::as_object) else { return Vec::new() };
+        let Some(doc) = formats::yaml(text) else {
+            return Vec::new();
+        };
+        let Some(services) = doc.get("services").and_then(Value::as_object) else {
+            return Vec::new();
+        };
         let mut out = Vec::new();
         for (name, s) in services {
             let s = merged(s);
-            let Some(image) = s.get("image").and_then(Value::as_str) else { continue };
+            let Some(image) = s.get("image").and_then(Value::as_str) else {
+                continue;
+            };
             if s.contains_key("build")
                 || self.compose.not_dependencies.iter().any(|n| n.matches(image))
                 || settings.not_dependencies.contains(name)
@@ -206,7 +212,9 @@ fn image_repository(image: &str) -> String {
 /// A service's mapping with its `<<` merge keys applied (the service's own keys win).
 fn merged(service: &Value) -> Map<String, Value> {
     let mut out = Map::new();
-    let Some(m) = service.as_object() else { return out };
+    let Some(m) = service.as_object() else {
+        return out;
+    };
     let bases: Vec<&Value> = match m.get("<<") {
         Some(Value::Array(a)) => a.iter().collect(),
         Some(v) => vec![v],

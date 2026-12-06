@@ -86,9 +86,7 @@ pub enum AppError {
     #[error("cannot find a home directory: set HOME or FORGE_HOME to an absolute path")]
     NoHome,
     /// Run from the agent's own command (11.30).
-    #[error(
-        "This project's checks run by themselves after each edit and when you stop; they are not run by hand."
-    )]
+    #[error("This project's checks run by themselves after each edit and when you stop; they are not run by hand.")]
     RunByAgent,
     /// A server could not be prepared, started or run (`forge serve`).
     #[error(transparent)]
@@ -99,11 +97,7 @@ pub enum AppError {
 }
 
 fn lines<T: std::fmt::Display>(items: &[T]) -> String {
-    items
-        .iter()
-        .map(ToString::to_string)
-        .collect::<Vec<_>>()
-        .join("\n")
+    items.iter().map(ToString::to_string).collect::<Vec<_>>().join("\n")
 }
 
 impl AppError {
@@ -116,10 +110,7 @@ impl AppError {
     }
 
     pub(crate) fn io(path: impl Into<PathBuf>, source: std::io::Error) -> AppError {
-        AppError::Io {
-            path: path.into(),
-            source,
-        }
+        AppError::Io { path: path.into(), source }
     }
 }
 

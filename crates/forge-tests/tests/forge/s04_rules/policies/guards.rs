@@ -19,10 +19,10 @@ fn deploy_project(pack: Pack) -> Project {
 /// A committed project holding an `ephemeral-exec` ask policy and `files`, applied.
 fn ephemeral_project(files: &[&str]) -> Project {
     let p = Project::new();
-    p.pack(&Pack::new("acme").policy(
-        "ephemeral",
-        decider_policy("Packages fetched on the fly need a yes.", "ask", "ephemeral-exec"),
-    ));
+    p.pack(
+        &Pack::new("acme")
+            .policy("ephemeral", decider_policy("Packages fetched on the fly need a yes.", "ask", "ephemeral-exec")),
+    );
     p.file("app.txt", "x\n");
     for f in files {
         p.file(f, "");
@@ -80,7 +80,11 @@ fn s04_100_command_positions_follow_the_command_models() {
         &Pack::new("acme")
             .policy(
                 "no-reset",
-                guard("Resetting the database loses its data.", "deny", json!({"name": ["prisma"], "sub": ["migrate", "reset"]})),
+                guard(
+                    "Resetting the database loses its data.",
+                    "deny",
+                    json!({"name": ["prisma"], "sub": ["migrate", "reset"]}),
+                ),
             )
             .policy("no-deploy", deploy_guard()),
     );
@@ -112,7 +116,10 @@ fn s04_102_each_simple_command_is_read_through_its_model_else_the_shell_grammar(
     p.pack(
         &Pack::new("acme")
             .policy("no-push", guard("Pushes are the person's.", "deny", json!({"name": ["git"], "sub": ["push"]})))
-            .policy("no-ship", guard("Shipping is the pipeline's.", "deny", json!({"name": ["ship"], "sub": ["prod"]}))),
+            .policy(
+                "no-ship",
+                guard("Shipping is the pipeline's.", "deny", json!({"name": ["ship"], "sub": ["prod"]})),
+            ),
     );
     p.file("app.txt", "x\n").commit("init");
     applied(&p);
@@ -131,7 +138,14 @@ fn s04_103_the_longest_sub_selects_and_versioned_names_match() {
                 "shipit",
                 json!({"subcommands": [{"sub": ["exec"], "does": "read"}, {"sub": ["exec run"], "does": "run"}]}),
             )
-            .policy("no-drop", guard("Dropping the database is the person's.", "deny", json!({"name": ["python"], "args_any": ["drop_db.py"]}))),
+            .policy(
+                "no-drop",
+                guard(
+                    "Dropping the database is the person's.",
+                    "deny",
+                    json!({"name": ["python"], "args_any": ["drop_db.py"]}),
+                ),
+            ),
     );
     let s = p.session();
     s.pre_tool(&s.bash("shipit exec run deploy prod")).denies(DENIED);
@@ -146,7 +160,10 @@ fn s04_104_value_options_take_the_next_word() {
     p.pack(
         &Pack::new("acme")
             .command("shipit", json!({"options": {"value": ["--target", "-t"], "dry_run": ["--dry-run", "-n"]}}))
-            .policy("no-launch", guard("Launches are the pipeline's.", "deny", json!({"name": ["shipit"], "sub": ["launch"]}))),
+            .policy(
+                "no-launch",
+                guard("Launches are the pipeline's.", "deny", json!({"name": ["shipit"], "sub": ["launch"]})),
+            ),
     );
     p.file("app.txt", "x\n").commit("init");
     applied(&p);
@@ -253,11 +270,10 @@ fn s04_109_a_guard_with_command_and_decider_decides_the_matched_commands_only() 
 #[test]
 fn s04_110_a_matcher_holds_at_one_command_position_and_an_empty_one_holds_for_any() {
     let p = Project::new();
-    p.pack(
-        &Pack::new("acme")
-            .policy("no-deploy", deploy_guard())
-            .policy("no-tf", guard("Terraform is applied by the pipeline.", "deny", json!({"name": ["terra*"], "sub": ["apply"]}))),
-    );
+    p.pack(&Pack::new("acme").policy("no-deploy", deploy_guard()).policy(
+        "no-tf",
+        guard("Terraform is applied by the pipeline.", "deny", json!({"name": ["terra*"], "sub": ["apply"]})),
+    ));
     p.file("app.txt", "x\n").commit("init");
     applied(&p);
     let s = p.session();
@@ -317,14 +333,13 @@ fn s04_112_ephemeral_exec_finds_launchers_that_would_fetch() {
 #[test]
 fn s04_113_package_add_finds_installs_naming_a_package() {
     let p = Project::new();
-    p.pack(&Pack::new("acme").policy(
-        "adds",
-        decider_policy("Adding a package needs a yes.", "ask", "package-add"),
-    ));
+    p.pack(&Pack::new("acme").policy("adds", decider_policy("Adding a package needs a yes.", "ask", "package-add")));
     p.file("app.txt", "x\n").commit("init");
     applied(&p);
     let s = p.session();
-    for line in ["npm install left-pad", "pip install requests", "uv add httpx", "pip install -r requirements.txt flask"] {
+    for line in
+        ["npm install left-pad", "pip install requests", "uv add httpx", "pip install -r requirements.txt flask"]
+    {
         s.pre_tool(&s.bash(line)).asks("Adding a package needs a yes.");
     }
     for line in [

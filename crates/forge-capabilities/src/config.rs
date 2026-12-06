@@ -67,7 +67,9 @@ impl SelectorConfig {
     /// The configuration at `file` (the config root's `selector.yaml`), else the shipped one when there is no
     /// such file or no config root (05.47, 12.49).
     pub fn load(file: Option<&Path>) -> Result<SelectorConfig, ConfigError> {
-        let Some(file) = file else { return SelectorConfig::shipped() };
+        let Some(file) = file else {
+            return SelectorConfig::shipped();
+        };
         match std::fs::read_to_string(file) {
             Ok(text) => SelectorConfig::parse(&text, Origin::File(file.to_path_buf())),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => SelectorConfig::shipped(),
@@ -80,7 +82,8 @@ impl SelectorConfig {
             .map_err(|source| ConfigError::Yaml { origin: origin.clone(), source })?;
         let shape = |message: String| ConfigError::Shape { origin: origin.clone(), message };
         let file: ConfigFile = serde_json::from_value(parsed.value).map_err(|e| shape(e.to_string()))?;
-        for (field, value) in [("endpoint", &file.endpoint), ("model", &file.model), ("key_variable", &file.key_variable)]
+        for (field, value) in
+            [("endpoint", &file.endpoint), ("model", &file.model), ("key_variable", &file.key_variable)]
         {
             if value.trim().is_empty() {
                 return Err(shape(format!("`{field}` is empty")));
@@ -131,5 +134,3 @@ fn thousands(n: usize) -> String {
     }
     out
 }
-
-

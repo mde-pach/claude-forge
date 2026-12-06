@@ -21,7 +21,9 @@ fn yaml_to_json(y: saphyr::YamlOwned) -> Value {
             ScalarOwned::Null => Value::Null,
             ScalarOwned::Boolean(b) => Value::Bool(b),
             ScalarOwned::Integer(i) => Value::from(i),
-            ScalarOwned::FloatingPoint(f) => serde_json::Number::from_f64(f.into_inner()).map_or(Value::Null, Value::Number),
+            ScalarOwned::FloatingPoint(f) => {
+                serde_json::Number::from_f64(f.into_inner()).map_or(Value::Null, Value::Number)
+            }
             ScalarOwned::String(s) => Value::String(s),
         },
         YamlOwned::Sequence(s) => Value::Array(s.into_iter().map(yaml_to_json).collect()),

@@ -5,8 +5,8 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{Map, Value};
 
-use super::condition::Condition;
 use super::OneOrMany;
+use super::condition::Condition;
 
 /// A change Forge proposes to the project's own files: actions run in order, under one question.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]

@@ -52,7 +52,9 @@ fn check(call: &Call<'_>) -> Answer {
     }
     let classes = Classes::new(&parsed, &files);
     for p in paths {
-        let Some(tree) = call.read(p)?.and_then(|t| pyast::parse(&t)) else { continue };
+        let Some(tree) = call.read(p)?.and_then(|t| pyast::parse(&t)) else {
+            continue;
+        };
         for node in walk(&tree.root()) {
             let line = line_no(pyast::line(&node).saturating_sub(1));
             if is_class(&node) {
@@ -94,14 +96,18 @@ fn settings_modules(parsed: &Parsed<'_>, files: &[String]) -> Vec<String> {
         if !regex!(r"(^|/)(manage|wsgi|asgi)\.py$").is_match(path) {
             continue;
         }
-        let Some(tree) = parsed.get(path) else { continue };
+        let Some(tree) = parsed.get(path) else {
+            continue;
+        };
         let root = dir_of(path);
         for node in walk(&tree) {
             if node.kind() != "call" {
                 continue;
             }
             let a = args(&node).pos;
-            let (Some(key), Some(value)) = (a.first().and_then(string), a.get(1).and_then(string)) else { continue };
+            let (Some(key), Some(value)) = (a.first().and_then(string), a.get(1).and_then(string)) else {
+                continue;
+            };
             if key != "DJANGO_SETTINGS_MODULE" {
                 continue;
             }
@@ -142,14 +148,19 @@ fn star_imports(path: &str, tree: &N, files: &[String]) -> Vec<String> {
         if st.kind() != "import_from_statement" || !st.children().any(|c| c.kind() == "wildcard_import") {
             continue;
         }
-        let Some(m) = st.field("module_name") else { continue };
+        let Some(m) = st.field("module_name") else {
+            continue;
+        };
         let cands: Vec<String> = if m.kind() == "relative_import" {
             let prefix = m
                 .children()
                 .find(|c| c.kind() == "import_prefix")
                 .map_or(0, |p| p.text().chars().filter(|c| *c == '.').count());
-            let module =
-                m.children().find(|c| c.kind() == "dotted_name").map(|d| d.text().replace('.', "/")).unwrap_or_default();
+            let module = m
+                .children()
+                .find(|c| c.kind() == "dotted_name")
+                .map(|d| d.text().replace('.', "/"))
+                .unwrap_or_default();
             let mut base = pkg;
             for _ in 0..prefix.saturating_sub(1) {
                 base = dir_of(base);
@@ -177,7 +188,9 @@ fn default_is_restricted(parsed: &Parsed<'_>, files: &[String]) -> bool {
         if !seen.insert(path.clone()) {
             continue;
         }
-        let Some(tree) = parsed.get(&path) else { continue };
+        let Some(tree) = parsed.get(&path) else {
+            continue;
+        };
         let mut value: Option<N> = None;
         for node in walk(&tree) {
             if node.kind() == "dictionary" {
@@ -278,7 +291,9 @@ impl<'p> Classes<'p> {
             if (parsed.is_test)(path) {
                 continue;
             }
-            let Some(tree) = parsed.get(path) else { continue };
+            let Some(tree) = parsed.get(path) else {
+                continue;
+            };
             for node in walk(&tree) {
                 if is_class(&node) {
                     by_name.entry(name_of(&node)).or_default().push(node);

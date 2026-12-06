@@ -90,7 +90,10 @@ impl fmt::Display for LauncherNote {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             LauncherNote::NotDownloaded { pinned, running, download } => {
-                write!(f, "This project pins Forge {pinned}, which is not downloaded yet, so Forge {running} ran instead.")?;
+                write!(
+                    f,
+                    "This project pins Forge {pinned}, which is not downloaded yet, so Forge {running} ran instead."
+                )?;
                 match download {
                     Download::InBackground => write!(f, " Forge {pinned} is downloading in the background.")?,
                     Download::NotDone(why) => write!(f, " The download did not happen: {why}.")?,
@@ -107,10 +110,9 @@ impl fmt::Display for LauncherNote {
                 "Could not start the cached Forge binary {} ({error}), so the installed version ran instead.",
                 path.display()
             ),
-            LauncherNote::BadLock(error) => write!(
-                f,
-                "{error}. The installed Forge version ran instead; fix forge.lock or run `forge apply`."
-            ),
+            LauncherNote::BadLock(error) => {
+                write!(f, "{error}. The installed Forge version ran instead; fix forge.lock or run `forge apply`.")
+            }
         }
     }
 }

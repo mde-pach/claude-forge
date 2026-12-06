@@ -90,11 +90,7 @@ pub fn sandbox<'a>(
                 },
             };
             match out.settings.iter_mut().find(|s| s.key == e.key) {
-                None => out.settings.push(SandboxSetting {
-                    key: e.key.clone(),
-                    value,
-                    policies: vec![p.id.clone()],
-                }),
+                None => out.settings.push(SandboxSetting { key: e.key.clone(), value, policies: vec![p.id.clone()] }),
                 Some(s) => match (&mut s.value, value) {
                     (Value::Array(have), Value::Array(more)) => {
                         for v in more {

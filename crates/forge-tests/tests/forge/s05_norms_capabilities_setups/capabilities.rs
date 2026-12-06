@@ -45,9 +45,7 @@ fn use_cap(p: &Project, name: &str) -> forge_tests::Run {
 /// Asserts `claude-forge use <name>` refuses with 05.59's message.
 #[track_caller]
 fn assert_not_available(p: &Project, name: &str) {
-    use_cap(p, name).exit(1).stdout_empty().stderr_has(&format!(
-        "No capability named \"{name}\" is available here."
-    ));
+    use_cap(p, name).exit(1).stdout_empty().stderr_has(&format!("No capability named \"{name}\" is available here."));
 }
 
 /// Writes the selector configuration `<config>/selector.yaml` (05.47) with `endpoint`, the key read from [`KEY_VAR`].
@@ -74,17 +72,12 @@ fn apply_user(p: &Project, consent: bool, key: Option<&str>) -> forge_tests::Run
 #[track_caller]
 fn capability_status(p: &Project, id: &str) -> Value {
     let report = status(p);
-    find_id(&report["capabilities"], id)
-        .cloned()
-        .unwrap_or_else(|| panic!("no {id} in capabilities:\n{report:#}"))
+    find_id(&report["capabilities"], id).cloned().unwrap_or_else(|| panic!("no {id} in capabilities:\n{report:#}"))
 }
 
 /// The notes recorded so far whose text mentions the selector.
 fn selector_notes(p: &Project) -> Vec<Value> {
-    p.take_notes()
-        .into_iter()
-        .filter(|n| n["text"].as_str().is_some_and(|t| t.contains("selector")))
-        .collect()
+    p.take_notes().into_iter().filter(|n| n["text"].as_str().is_some_and(|t| t.contains("selector"))).collect()
 }
 
 /// A project with `acme/alpha`, applied, on a machine that consented to a selector at [`UNREACHABLE`] with a key.
@@ -121,9 +114,7 @@ fn s05_15_a_capability_is_active_where_its_pack_and_when_hold_and_it_is_not_off(
     use_cap(&p, "gated").success();
     use_cap(&p, "mine").success();
 
-    p.forge_yaml(
-        json!({"decisions": {"acme/alpha": {"off": "not used here"}, "acme/mine": "personal"}}),
-    );
+    p.forge_yaml(json!({"decisions": {"acme/alpha": {"off": "not used here"}, "acme/mine": "personal"}}));
     assert_not_available(&p, "alpha");
 }
 
@@ -143,20 +134,23 @@ fn s05_17_availability_needs_its_tools_and_provisions_nothing() {
         &Pack::new("acme")
             .tool("forge-test-absent", json!({"description": "A tool on no machine.", "source": ["path"]}))
             .tool("sh", json!({"description": "The POSIX shell.", "source": ["path"]}))
-            .capability("needs-absent", json!({"description": "Needs an absent tool.", "relevant": ["The task needs the absent tool."],
-                "deliver": "on-demand", "text": "Absent.", "needs": {"tools": ["forge-test-absent"]}}))
-            .capability("needs-sh", json!({"description": "Needs sh.", "relevant": ["The task needs a shell."],
-                "deliver": "on-demand", "text": "Shell.", "needs": {"tools": ["sh"]}})),
+            .capability(
+                "needs-absent",
+                json!({"description": "Needs an absent tool.", "relevant": ["The task needs the absent tool."],
+                "deliver": "on-demand", "text": "Absent.", "needs": {"tools": ["forge-test-absent"]}}),
+            )
+            .capability(
+                "needs-sh",
+                json!({"description": "Needs sh.", "relevant": ["The task needs a shell."],
+                "deliver": "on-demand", "text": "Shell.", "needs": {"tools": ["sh"]}}),
+            ),
     );
 
     apply(&p);
 
     use_cap(&p, "needs-sh").success();
     assert_not_available(&p, "needs-absent");
-    assert!(
-        !p.cache_root().join("tools/forge-test-absent").exists(),
-        "apply provisioned a capability's tool"
-    );
+    assert!(!p.cache_root().join("tools/forge-test-absent").exists(), "apply provisioned a capability's tool");
 }
 
 #[test]
@@ -165,10 +159,16 @@ fn s05_18_status_says_why_a_capability_is_not_available() {
     p.pack(
         &Pack::new("acme")
             .tool("forge-test-absent", json!({"description": "A tool on no machine.", "source": ["path"]}))
-            .capability("needs-absent", json!({"description": "Needs an absent tool.", "relevant": ["The task needs the absent tool."],
-                "deliver": "on-demand", "text": "Absent.", "needs": {"tools": ["forge-test-absent"]}}))
-            .capability("needs-dormant", json!({"description": "Needs a dormant tool.", "relevant": ["The task needs a shell."],
-                "deliver": "on-demand", "text": "Shell.", "needs": {"tools": ["sh"]}})),
+            .capability(
+                "needs-absent",
+                json!({"description": "Needs an absent tool.", "relevant": ["The task needs the absent tool."],
+                "deliver": "on-demand", "text": "Absent.", "needs": {"tools": ["forge-test-absent"]}}),
+            )
+            .capability(
+                "needs-dormant",
+                json!({"description": "Needs a dormant tool.", "relevant": ["The task needs a shell."],
+                "deliver": "on-demand", "text": "Shell.", "needs": {"tools": ["sh"]}}),
+            ),
     )
     .pack(
         &Pack::new("dormant")
@@ -179,14 +179,8 @@ fn s05_18_status_says_why_a_capability_is_not_available() {
     let absent = capability_status(&p, "acme/needs-absent").to_string();
     let dormant = capability_status(&p, "acme/needs-dormant").to_string();
 
-    assert!(
-        absent.contains("forge-test-absent is not installed on this machine"),
-        "{absent}"
-    );
-    assert!(
-        dormant.contains("sh is not a tool of an active pack"),
-        "{dormant}"
-    );
+    assert!(absent.contains("forge-test-absent is not installed on this machine"), "{absent}");
+    assert!(dormant.contains("sh is not a tool of an active pack"), "{dormant}");
 }
 
 // ----- triggers and the selector -----
@@ -215,10 +209,7 @@ fn s05_36_without_consent_the_selector_is_never_asked() {
     assert!(selector_notes(&p).is_empty(), "a note per trigger was left");
     let selector = status(&p)["capabilities"]["selector"].clone();
     assert_ne!(selector, json!("on"));
-    assert!(
-        selector.to_string().contains("consent"),
-        "status does not say why: {selector}"
-    );
+    assert!(selector.to_string().contains("consent"), "status does not say why: {selector}");
 }
 
 #[test]
@@ -227,20 +218,11 @@ fn s05_37_apply_user_shows_the_disclosure_and_consents_only_when_told() {
     selector_config(&p, UNREACHABLE);
 
     let refused = apply_user(&p, false, Some("sk-forge-test-37"));
-    assert!(
-        format!("{}{}", refused.stdout, refused.stderr).contains(DISCLOSURE),
-        "{refused:?}"
-    );
-    assert!(
-        !p.selector_dir().join("consent").exists(),
-        "consent without a yes"
-    );
+    assert!(format!("{}{}", refused.stdout, refused.stderr).contains(DISCLOSURE), "{refused:?}");
+    assert!(!p.selector_dir().join("consent").exists(), "consent without a yes");
 
     apply_user(&p, true, Some("sk-forge-test-37"));
-    assert!(
-        p.selector_dir().join("consent").exists(),
-        "--capability-selector did not consent"
-    );
+    assert!(p.selector_dir().join("consent").exists(), "--capability-selector did not consent");
 }
 
 #[test]
@@ -253,26 +235,15 @@ fn s05_38_a_changed_disclosure_asks_for_consent_again() {
     selector_config(&p, "http://127.0.0.1:2/select");
     let changed = apply_user(&p, false, None);
 
-    assert!(
-        !format!("{}{}", same.stdout, same.stderr).contains(DISCLOSURE),
-        "{same:?}"
-    );
-    assert!(
-        format!("{}{}", changed.stdout, changed.stderr).contains(DISCLOSURE),
-        "{changed:?}"
-    );
+    assert!(!format!("{}{}", same.stdout, same.stderr).contains(DISCLOSURE), "{same:?}");
+    assert!(format!("{}{}", changed.stdout, changed.stderr).contains(DISCLOSURE), "{changed:?}");
 }
 
 #[test]
 fn s05_39_the_key_is_read_from_the_variable_and_replaced_by_a_later_one() {
     let p = Project::new();
     selector_config(&p, UNREACHABLE);
-    let key = || {
-        std::fs::read_to_string(p.selector_dir().join("key"))
-            .unwrap_or_default()
-            .trim()
-            .to_string()
-    };
+    let key = || std::fs::read_to_string(p.selector_dir().join("key")).unwrap_or_default().trim().to_string();
 
     apply_user(&p, true, Some("sk-forge-test-first"));
     assert_eq!(key(), "sk-forge-test-first");
@@ -290,10 +261,7 @@ fn s05_40_consent_and_key_are_private_files_of_the_state_root() {
     apply_user(&p, true, Some("sk-forge-test-40"));
 
     let mode = |path: PathBuf| {
-        std::fs::metadata(&path)
-            .unwrap_or_else(|e| panic!("cannot read {}: {e}", path.display()))
-            .permissions()
-            .mode()
+        std::fs::metadata(&path).unwrap_or_else(|e| panic!("cannot read {}: {e}", path.display())).permissions().mode()
             & 0o777
     };
     assert_eq!(mode(p.selector_dir()), 0o700);
@@ -302,11 +270,7 @@ fn s05_40_consent_and_key_are_private_files_of_the_state_root() {
     for dir in [p.root().to_path_buf(), p.user_claude_dir()] {
         for file in files_below(&dir) {
             let text = std::fs::read_to_string(&file).unwrap_or_default();
-            assert!(
-                !text.contains("sk-forge-test-40"),
-                "the key is in {}",
-                file.display()
-            );
+            assert!(!text.contains("sk-forge-test-40"), "the key is in {}", file.display());
         }
     }
 }
@@ -321,19 +285,10 @@ fn s05_41_the_key_never_appears_in_logs_notes_or_the_record() {
     let prompt = s.prompt("Do the procedure.");
     let report = p.forge(["status", "--json"]);
 
-    assert!(
-        !prompt.run.stdout.contains(key) && !prompt.run.stderr.contains(key),
-        "{prompt:?}"
-    );
-    assert!(
-        !report.stdout.contains(key) && !report.stderr.contains(key),
-        "{report:?}"
-    );
+    assert!(!prompt.run.stdout.contains(key) && !prompt.run.stderr.contains(key), "{prompt:?}");
+    assert!(!report.stdout.contains(key) && !report.stderr.contains(key), "{report:?}");
     let key_file = p.selector_dir().join("key");
-    for file in files_below(&p.state_root())
-        .into_iter()
-        .chain(files_below(p.root()))
-    {
+    for file in files_below(&p.state_root()).into_iter().chain(files_below(p.root())) {
         if file == key_file {
             continue;
         }
@@ -353,14 +308,9 @@ fn s05_42_hooks_never_read_the_key_from_the_session_environment() {
 
     s.prompt("Do the procedure.");
 
+    assert!(selector_notes(&p).is_empty(), "a selector call was made with the session's key");
     assert!(
-        selector_notes(&p).is_empty(),
-        "a selector call was made with the session's key"
-    );
-    assert!(
-        status(&p)["capabilities"]["selector"]
-            .to_string()
-            .contains("key"),
+        status(&p)["capabilities"]["selector"].to_string().contains("key"),
         "status does not say the key is missing"
     );
 }
@@ -389,11 +339,7 @@ fn s05_46_a_selector_failure_never_reaches_the_agent_nor_delays_the_hook() {
     let start = Instant::now();
     let answer = s.prompt("Do the procedure.");
 
-    assert!(
-        start.elapsed() < Duration::from_secs(10),
-        "the hook waited {:?}",
-        start.elapsed()
-    );
+    assert!(start.elapsed() < Duration::from_secs(10), "the hook waited {:?}", start.elapsed());
     answer.no_opinion();
 }
 
@@ -405,10 +351,7 @@ fn s05_47_a_selector_configuration_file_replaces_the_shipped_one() {
     let run = apply_user(&p, false, None);
 
     let out = format!("{}{}", run.stdout, run.stderr);
-    assert!(
-        out.contains("http://127.0.0.1:1/forge-test-endpoint"),
-        "{out}"
-    );
+    assert!(out.contains("http://127.0.0.1:1/forge-test-endpoint"), "{out}");
     assert!(!out.contains("api.typesafe.ai"), "{out}");
 }
 
@@ -441,12 +384,7 @@ fn s05_58_use_writes_nothing_and_finds_the_project_from_the_working_directory() 
     p.file("src/app.txt", "x\n").commit("init");
     let before = p.git(["status", "--porcelain", "--ignored"]);
 
-    let run = p
-        .forge_cmd()
-        .from_agent()
-        .cwd("src")
-        .args(["use", "alpha"])
-        .run();
+    let run = p.forge_cmd().from_agent().cwd("src").args(["use", "alpha"]).run();
 
     run.success().stdout_has("Step one.");
     assert_eq!(p.git(["status", "--porcelain", "--ignored"]), before);
@@ -455,15 +393,11 @@ fn s05_58_use_writes_nothing_and_finds_the_project_from_the_working_directory() 
 #[test]
 fn s05_59_use_refuses_a_name_that_is_not_available_here() {
     let p = Project::new();
-    p.pack(
-        &alpha_pack()
-            .capability("review", capability("Review a.", "A."))
-            .capability(
-                "dormant",
-                json!({"description": "Dormant.", "relevant": ["The task needs dormant."], "deliver": "on-demand",
+    p.pack(&alpha_pack().capability("review", capability("Review a.", "A.")).capability(
+        "dormant",
+        json!({"description": "Dormant.", "relevant": ["The task needs dormant."], "deliver": "on-demand",
                        "text": "Dormant.", "when": {"files": ["never-here.txt"]}}),
-            ),
-    )
+    ))
     .pack(&Pack::new("beta").capability("review", capability("Review b.", "B.")));
 
     assert_not_available(&p, "no-such-capability");
@@ -487,11 +421,7 @@ fn s05_60_a_bash_call_running_use_logs_a_load() {
     s.bash_through("claude-forge use alpha");
 
     let log = p.capability_log();
-    assert!(
-        log.lines()
-            .any(|l| l.split('\t').skip(2).collect::<Vec<_>>() == ["load", "acme/alpha"]),
-        "{log}"
-    );
+    assert!(log.lines().any(|l| l.split('\t').skip(2).collect::<Vec<_>>() == ["load", "acme/alpha"]), "{log}");
 }
 
 #[test]
@@ -501,16 +431,13 @@ fn s05_61_capabilities_never_block_ask_or_fail_a_hook() {
     s.session_start("startup");
 
     s.prompt("Do the procedure.").no_opinion();
-    s.pre_tool(&s.call("Agent", json!({"description": "Explore", "prompt": "Do the procedure.", "subagent_type": "Explore"})))
-        .not_refused();
-    let todo = s.call(
-        "TodoWrite",
-        json!({"todos": [{"content": "Do the procedure.", "status": "in_progress"}]}),
-    );
-    let answer = s.trigger(
-        "PostToolUse",
-        json!({"tool_name": todo.name, "tool_input": todo.input, "tool_use_id": todo.id}),
-    );
+    s.pre_tool(
+        &s.call("Agent", json!({"description": "Explore", "prompt": "Do the procedure.", "subagent_type": "Explore"})),
+    )
+    .not_refused();
+    let todo = s.call("TodoWrite", json!({"todos": [{"content": "Do the procedure.", "status": "in_progress"}]}));
+    let answer =
+        s.trigger("PostToolUse", json!({"tool_name": todo.name, "tool_input": todo.input, "tool_use_id": todo.id}));
 
     answer.not_refused();
     assert!(answer.block_reason().is_none(), "{answer:?}");
@@ -530,10 +457,7 @@ fn s05_63_a_capability_case_the_selector_cannot_answer_fails() {
     let run = p.forge(["pack", "test", "acme/alpha"]);
 
     run.exit(1);
-    assert!(
-        format!("{}{}", run.stdout, run.stderr).contains("FAIL acme/alpha \"Do alpha.\": "),
-        "{run:?}"
-    );
+    assert!(format!("{}{}", run.stdout, run.stderr).contains("FAIL acme/alpha \"Do alpha.\": "), "{run:?}");
 }
 
 #[test]
@@ -553,7 +477,9 @@ fn s05_65_two_capabilities_with_one_statement_fail_the_duplicate_relevant_lint()
     assert!(
         run.json_lines().iter().any(|i| i["severity"] == "warning"
             && i["pointer"] == "/relevant/0"
-            && i["file"].as_str().is_some_and(|f| f.ends_with("capabilities/two.yaml") || f.ends_with("capabilities/one.yaml"))
+            && i["file"]
+                .as_str()
+                .is_some_and(|f| f.ends_with("capabilities/two.yaml") || f.ends_with("capabilities/one.yaml"))
             && i["message"].as_str().is_some_and(|m| m.contains("acme/one") || m.contains("acme/two"))),
         "{run:?}"
     );

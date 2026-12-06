@@ -13,10 +13,8 @@ pub struct NotAvailable {
 
 /// What `claude-forge use <name>` prints on stdout: the capability's text, ending with one newline (05.57).
 pub fn use_capability(capabilities: &Capabilities<'_>, name: &str) -> Result<String, NotAvailable> {
-    let cap = capabilities
-        .named(name)
-        .filter(|c| c.is_available())
-        .ok_or_else(|| NotAvailable { name: name.to_owned() })?;
+    let cap =
+        capabilities.named(name).filter(|c| c.is_available()).ok_or_else(|| NotAvailable { name: name.to_owned() })?;
     let mut text = cap.capability.text.trim_end().to_owned();
     text.push('\n');
     Ok(text)

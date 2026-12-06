@@ -112,14 +112,8 @@ fn s05_67_a_setup_is_open_where_it_holds_and_shows_only_actions_with_something_t
     p.file("want.txt", "x\n");
     let after = setups_json(&p);
 
-    assert!(
-        before.contains("acme/partial") && before.contains("ignore todo/"),
-        "{before}"
-    );
-    assert!(
-        !before.contains("ignore done/"),
-        "an action with nothing to do is shown: {before}"
-    );
+    assert!(before.contains("acme/partial") && before.contains("ignore todo/"), "{before}");
+    assert!(!before.contains("ignore done/"), "an action with nothing to do is shown: {before}");
     assert!(!before.contains("acme/gated"), "{before}");
     assert!(after.contains("acme/gated"), "{after}");
 }
@@ -163,8 +157,7 @@ fn s05_69_setups_run_in_order_each_on_what_earlier_ones_left() {
 
     apply(&p);
 
-    p.assert_file_eq("conf.txt", "conf\n")
-        .assert_file_has(".gitignore", "conf.txt");
+    p.assert_file_eq("conf.txt", "conf\n").assert_file_has(".gitignore", "conf.txt");
 }
 
 #[test]
@@ -176,8 +169,7 @@ fn s05_71_yes_accepts_every_open_setup_without_asking() {
     let run = p.forge(["apply", "--yes"]);
 
     run.success().stdout_lacks("[y/N]").stderr_lacks("[y/N]");
-    p.assert_file_has(".gitignore", "build/")
-        .assert_file_has(".gitignore", "dist/");
+    p.assert_file_has(".gitignore", "build/").assert_file_has(".gitignore", "dist/");
 }
 
 #[test]
@@ -192,9 +184,7 @@ fn s05_72_without_a_terminal_or_yes_an_open_setup_writes_nothing() {
 
     let run = p.forge(["apply"]);
 
-    run.stderr_has(
-        "forge: the project's Acme setup is incomplete; re-run with --yes to ignore build/",
-    );
+    run.stderr_has("forge: the project's Acme setup is incomplete; re-run with --yes to ignore build/");
     p.assert_absent(".gitignore");
 }
 
@@ -228,8 +218,7 @@ fn s05_74_actions_run_in_order_each_on_the_file_as_it_is() {
 
     apply(&p);
 
-    p.assert_file_has("conf.toml", "level = \"high\"")
-        .assert_file_has("conf.toml", "extra = \"added\"");
+    p.assert_file_has("conf.toml", "level = \"high\"").assert_file_has("conf.toml", "extra = \"added\"");
 }
 
 #[test]
@@ -247,8 +236,7 @@ fn s05_75_a_failing_action_puts_back_every_file_of_its_setup() {
             )
             .file("setups/broken/conf.txt", "conf\n"),
     );
-    p.file("blocker", "a file where a directory is needed\n")
-        .commit("init");
+    p.file("blocker", "a file where a directory is needed\n").commit("init");
 
     let run = p.forge(["apply", "--yes"]);
 
@@ -264,10 +252,7 @@ fn s05_76_files_an_accepted_setup_changed_are_to_commit_and_never_recorded() {
 
     run.success();
     let out = output(&run);
-    let line = out
-        .lines()
-        .find(|l| l.contains("to commit"))
-        .unwrap_or_else(|| panic!("no `to commit` line\n{out}"));
+    let line = out.lines().find(|l| l.contains("to commit")).unwrap_or_else(|| panic!("no `to commit` line\n{out}"));
     assert!(line.contains(".gitignore"), "{line}");
     p.assert_file_lacks("forge.lock", ".gitignore");
 }
@@ -294,8 +279,7 @@ fn s05_78_what_an_accepted_setup_changed_is_the_projects() {
     diff.success().stdout_lacks(".gitignore");
     p.forge(["remove", "--yes"]).success();
 
-    p.assert_file_has(".gitignore", "build/")
-        .assert_file_has(".gitignore", "mine/");
+    p.assert_file_has(".gitignore", "build/").assert_file_has(".gitignore", "mine/");
 }
 
 #[test]
@@ -346,20 +330,13 @@ fn s05_81_an_edit_adds_only_what_the_file_lacks_and_keeps_its_formatting() {
             {"toml": {"file": "conf.toml", "table": "acme", "keys": {"level": "low", "extra": "added"}}, "what": "set acme"},
         ]}),
     ));
-    p.file(
-        "conf.toml",
-        "# the project's own\n[acme]\nlevel   =   \"high\"   # mine\n",
-    )
-    .commit("init");
+    p.file("conf.toml", "# the project's own\n[acme]\nlevel   =   \"high\"   # mine\n").commit("init");
 
     apply(&p);
 
-    p.assert_file_has(
-        "conf.toml",
-        "# the project's own\n[acme]\nlevel   =   \"high\"   # mine\n",
-    )
-    .assert_file_has("conf.toml", "extra = \"added\"")
-    .assert_file_lacks("conf.toml", "\"low\"");
+    p.assert_file_has("conf.toml", "# the project's own\n[acme]\nlevel   =   \"high\"   # mine\n")
+        .assert_file_has("conf.toml", "extra = \"added\"")
+        .assert_file_lacks("conf.toml", "\"low\"");
 }
 
 #[test]
@@ -381,10 +358,10 @@ fn s05_82_add_adds_undeclared_packages_with_the_package_manager() {
 #[test]
 fn s05_83_add_a_tool_adds_its_package_at_the_oldest_driven_release() {
     let p = uv_project("");
-    p.pack(&Pack::new("acme").setup(
-        "add-ruff",
-        json!({"title": "ruff", "actions": [{"add": {"tool": "ruff"}, "what": "add ruff"}]}),
-    ));
+    p.pack(
+        &Pack::new("acme")
+            .setup("add-ruff", json!({"title": "ruff", "actions": [{"add": {"tool": "ruff"}, "what": "add ruff"}]})),
+    );
 
     apply(&p);
 
@@ -447,8 +424,7 @@ fn s05_87_an_include_setup_adds_the_include_to_the_tools_config() {
     apply(&p);
 
     assert!(open.contains(RUFF_INCLUDE), "{open}");
-    p.assert_file_has("ruff.toml", ".forge/tools/")
-        .assert_file_has("ruff.toml", "line-length = 100");
+    p.assert_file_has("ruff.toml", ".forge/tools/").assert_file_has("ruff.toml", "line-length = 100");
 }
 
 #[test]
@@ -459,8 +435,7 @@ fn s05_89_remove_takes_out_the_include_line_and_nothing_else() {
 
     p.forge(["remove", "--yes"]).success();
 
-    p.assert_file_lacks("ruff.toml", ".forge/tools/")
-        .assert_file_has("ruff.toml", "line-length = 100");
+    p.assert_file_lacks("ruff.toml", ".forge/tools/").assert_file_has("ruff.toml", "line-length = 100");
 }
 
 #[test]
@@ -471,17 +446,9 @@ fn s05_90_a_declined_include_setup_leaves_the_audit_unsatisfied_with_a_config_no
 
     let report = status(&p);
 
-    assert!(
-        report["audits"].to_string().contains("unsatisfied"),
-        "{report:#}"
-    );
+    assert!(report["audits"].to_string().contains("unsatisfied"), "{report:#}");
     let notes = report["notes"].as_array().cloned().unwrap_or_default();
-    assert!(
-        notes
-            .iter()
-            .any(|n| n["kind"] == "config" && n.to_string().contains(RUFF_INCLUDE)),
-        "{report:#}"
-    );
+    assert!(notes.iter().any(|n| n["kind"] == "config" && n.to_string().contains(RUFF_INCLUDE)), "{report:#}");
 }
 
 #[test]
@@ -512,19 +479,12 @@ fn s05_92_a_yaml_action_adds_a_key_to_list_items_or_the_top_level() {
             {"yaml": {"file": "new.yaml", "key": "version", "value": 2}, "what": "set new.yaml's version"},
         ]}),
     ));
-    p.file(
-        "jobs.yaml",
-        "jobs:\n  - name: a\n  - name: b\n    timeout: 99\n",
-    )
-    .commit("init");
+    p.file("jobs.yaml", "jobs:\n  - name: a\n  - name: b\n    timeout: 99\n").commit("init");
 
     apply(&p);
 
     let jobs = p.read("jobs.yaml");
-    assert!(
-        jobs.contains("timeout: 10") && jobs.contains("timeout: 99"),
-        "{jobs}"
-    );
+    assert!(jobs.contains("timeout: 10") && jobs.contains("timeout: 99"), "{jobs}");
     assert_eq!(jobs.matches("timeout").count(), 2, "{jobs}");
     p.assert_file_has("new.yaml", "version: 2");
 }
@@ -542,15 +502,11 @@ fn s05_93_an_ignore_action_per_role_edits_one_file_per_role_file() {
                     "header": "# test", "patterns": ["cache/"]}, "what": "ignore cache/ beside each main"}]}),
             ),
     );
-    p.file("a/main.txt", "x\n")
-        .file("a/.acmeignore", "old/\n")
-        .file("b/main.txt", "x\n")
-        .commit("init");
+    p.file("a/main.txt", "x\n").file("a/.acmeignore", "old/\n").file("b/main.txt", "x\n").commit("init");
 
     apply(&p);
 
-    p.assert_file_has("a/.acmeignore", "old/")
-        .assert_file_has("a/.acmeignore", "cache/");
+    p.assert_file_has("a/.acmeignore", "old/").assert_file_has("a/.acmeignore", "cache/");
     p.assert_absent("a/.lastignore");
     p.assert_file_has("b/.lastignore", "cache/");
     p.assert_absent("b/.acmeignore");

@@ -50,7 +50,9 @@ fn s09_55_the_files_a_call_changed() {
     p.file("old.txt", "fine\n").commit("old");
     let s = p.session();
     s.prompt("write files");
-    let c = s.bash_through("printf 'TODO\\n' > a.txt && printf 'TODO\\n' > gone.txt && rm gone.txt && printf 'TODO\\n' >> old.txt");
+    let c = s.bash_through(
+        "printf 'TODO\\n' > a.txt && printf 'TODO\\n' > gone.txt && rm gone.txt && printf 'TODO\\n' >> old.txt",
+    );
     let context = c.batch.context().unwrap_or_default();
     assert!(context.contains(&format!("a.txt:1 {TODO_MSG}")), "{context}");
     assert!(context.contains(&format!("old.txt:2 {TODO_MSG}")), "{context}");
@@ -157,7 +159,8 @@ fn s09_62_a_call_without_an_id_gives_its_findings_at_once() {
     let p = ready(&[todo_pack()]);
     let s = p.session();
     s.prompt("write");
-    let call = s.call_without_id("Write", json!({"file_path": p.path("a.txt").display().to_string(), "content": "TODO\n"}));
+    let call =
+        s.call_without_id("Write", json!({"file_path": p.path("a.txt").display().to_string(), "content": "TODO\n"}));
     s.pre_tool(&call);
     p.file("a.txt", "TODO\n");
     s.post_tool(&call, json!({"type": "create"})).has_context(&format!("a.txt:1 {TODO_MSG}"));

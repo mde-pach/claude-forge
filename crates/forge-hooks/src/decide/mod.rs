@@ -36,12 +36,7 @@ pub(crate) trait Ports {
     /// A command line, parsed with the command models.
     fn line(&self, command: &str) -> Result<Line, HookError>;
     /// Every active policy's verdict on a call (09.41).
-    fn guard(
-        &self,
-        call: &ToolCall<'_>,
-        counts: &dyn BehaviourCounts,
-        now: Moment,
-    ) -> Result<CallDecision, HookError>;
+    fn guard(&self, call: &ToolCall<'_>, counts: &dyn BehaviourCounts, now: Moment) -> Result<CallDecision, HookError>;
     /// The repository facts SessionStart gives.
     fn summary(&self) -> Result<RepoSummary, HookError>;
     /// The uncommitted state now.
@@ -55,8 +50,7 @@ pub(crate) trait Ports {
     /// An after-edit run of `files` (repository-relative) against the turn's base.
     fn after_edit(&self, files: &[String], turn: TurnView<'_>) -> Result<RunSummary, HookError>;
     /// An after-edit run of a file the session wrote outside the repository (09.60), against its previous copy.
-    fn outside_edit(&self, file: &Outside<'_>, turn: TurnView<'_>)
-    -> Result<RunSummary, HookError>;
+    fn outside_edit(&self, file: &Outside<'_>, turn: TurnView<'_>) -> Result<RunSummary, HookError>;
     /// A turn-end run against the turn's base (every uncommitted change without one).
     fn turn_end(&self, turn: TurnView<'_>) -> Result<RunSummary, HookError>;
     /// The tests of a repository file that existed at the turn's base (HEAD without one) and that the file's text
@@ -359,10 +353,7 @@ pub(crate) struct Decision {
 
 impl Decision {
     pub(crate) fn of(response: Response) -> Decision {
-        Decision {
-            response,
-            effects: Vec::new(),
-        }
+        Decision { response, effects: Vec::new() }
     }
 
     pub(crate) fn none() -> Decision {
@@ -377,10 +368,7 @@ impl Decision {
 
 /// A failure becomes a `forge-failure` note and no opinion (09.108).
 pub(crate) fn failed(e: &HookError, what: &str) -> Effect {
-    Effect::Note(Note::new(
-        forge_core::output::NoteKind::ForgeFailure,
-        format!("{what}: {e}"),
-    ))
+    Effect::Note(Note::new(forge_core::output::NoteKind::ForgeFailure, format!("{what}: {e}")))
 }
 
 /// Capability effects as session effects.
@@ -413,8 +401,6 @@ pub(crate) fn decide(ctx: &Ctx<'_>) -> Decision {
         HookEvent::SubagentStop(answer) => agents::subagent_stop(ctx, answer),
         HookEvent::Trigger(call) => events::trigger(ctx, call.as_ref()),
         HookEvent::Notification(message) => events::notification(ctx, message),
-        HookEvent::SessionEnd => {
-            Decision::none().with([Effect::Types(TypesEffect::Unregister), Effect::ClearBash])
-        }
+        HookEvent::SessionEnd => Decision::none().with([Effect::Types(TypesEffect::Unregister), Effect::ClearBash]),
     }
 }

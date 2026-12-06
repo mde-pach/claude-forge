@@ -11,7 +11,7 @@ use forge_model::{Effect, ProjectFacts, UnitId};
 use forge_packs::ids::OpName;
 use forge_packs::model::items::{Enforcement, Rule, RuleCase, ToolCheck};
 use forge_tools::audit::{AuditSpec, AuditStatus, Example, Expect, Expected, TestRun, codes_in_text, judge, not_on};
-use forge_tools::ops::{BoundOp, code_on_release, OpCall, OpInputs, OpOutcome, bind};
+use forge_tools::ops::{BoundOp, OpCall, OpInputs, OpOutcome, bind, code_on_release};
 use forge_tools::read::{ReadContext, read_items};
 use forge_tools::{ToolResolver, ToolTable, UnitView};
 
@@ -105,7 +105,13 @@ impl Auditor<'_, '_> {
         self.bind_with(view, tool, op, Vec::new())
     }
 
-    fn bind_with(&self, view: &dyn UnitView, tool: &ToolId, op: OpName, args: Vec<String>) -> Result<BoundOp, AuditStatus> {
+    fn bind_with(
+        &self,
+        view: &dyn UnitView,
+        tool: &ToolId,
+        op: OpName,
+        args: Vec<String>,
+    ) -> Result<BoundOp, AuditStatus> {
         let mut table = self.table.borrow_mut();
         bind(&mut table, self.resolver, view, &OpCall { tool: tool.clone(), op, args })
             .map_err(|r| AuditStatus::of_refusal(&r))
@@ -146,8 +152,7 @@ impl Auditor<'_, '_> {
         };
         let bound = self.bind(view, &t.tool, op)?;
         // 06.107: a code this release does not have yet makes the audit unavailable (06.52).
-        if let Some(r) =
-            t.codes.iter().find_map(|c| code_on_release(bound.spec(), c, &bound.resolved().version).err())
+        if let Some(r) = t.codes.iter().find_map(|c| code_on_release(bound.spec(), c, &bound.resolved().version).err())
         {
             return Err(AuditStatus::of_refusal(&r));
         }
@@ -224,7 +229,9 @@ impl Auditor<'_, '_> {
         };
         let outcome = bound.run(&self.resolver.runner(), &inputs);
         let _ = std::fs::remove_file(&empty);
-        let OpOutcome::Ran(out) = outcome else { return None };
+        let OpOutcome::Ran(out) = outcome else {
+            return None;
+        };
         let on = codes_in_text(text, &out.both());
         t.codes.iter().find(|c| !on.contains(c)).map(|c| not_on(c, &t.tool))
     }
@@ -269,7 +276,8 @@ impl Written {
                 let at = cwd.join(name);
                 w.write(&at, &text);
                 let shown = at.to_string_lossy().into_owned();
-                let stem = Path::new(name).file_stem().map_or_else(|| name.to_owned(), |s| s.to_string_lossy().into_owned());
+                let stem =
+                    Path::new(name).file_stem().map_or_else(|| name.to_owned(), |s| s.to_string_lossy().into_owned());
                 let fill = |s: &str| s.replace("{stem}", &stem).replace("{file}", &shown);
                 let config_at = cwd.join(fill(file));
                 // The project's own file of that name is never overwritten.

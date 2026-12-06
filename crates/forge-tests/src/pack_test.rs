@@ -31,13 +31,10 @@ pub struct Case {
 pub fn cases() -> Result<Vec<Case>, String> {
     let bin = paths::forge_bin()?;
     let (code, stdout, stderr) = cached_run(&bin);
-    let lines = parse_json_lines(&stdout).map_err(|e| {
-        format!("`claude-forge pack test --json` printed something else than JSON ({e})\n{stderr}")
-    })?;
+    let lines = parse_json_lines(&stdout)
+        .map_err(|e| format!("`claude-forge pack test --json` printed something else than JSON ({e})\n{stderr}"))?;
     if lines.is_empty() && code != 0 {
-        return Err(format!(
-            "`claude-forge pack test --json` exited {code} with no case\n--- stderr\n{stderr}"
-        ));
+        return Err(format!("`claude-forge pack test --json` exited {code} with no case\n--- stderr\n{stderr}"));
     }
     Ok(lines.iter().map(case).collect())
 }
@@ -56,11 +53,7 @@ fn case(line: &Value) -> Case {
         Some(d) => format!("{d}\n{line}"),
         None => line.to_string(),
     };
-    Case {
-        name: format!("{item}::{expect}[{index}]"),
-        passed,
-        detail,
-    }
+    Case { name: format!("{item}::{expect}[{index}]"), passed, detail }
 }
 
 /// `(exit code, stdout, stderr)` of `pack test --json`, from the cache when this binary already ran it.
@@ -74,15 +67,9 @@ fn cached_run(bin: &Path) -> (i32, String, String) {
         lock.lock().ok()?;
         Some(lock)
     });
-    if let Some(cached) = fs::read_to_string(&file)
-        .ok()
-        .and_then(|t| serde_json::from_str::<Value>(&t).ok())
-    {
+    if let Some(cached) = fs::read_to_string(&file).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()) {
         let text = |k: &str| cached[k].as_str().unwrap_or_default().to_string();
-        let code = cached["code"]
-            .as_i64()
-            .and_then(|c| i32::try_from(c).ok())
-            .unwrap_or(-1);
+        let code = cached["code"].as_i64().and_then(|c| i32::try_from(c).ok()).unwrap_or(-1);
         return (code, text("stdout"), text("stderr"));
     }
     // A fresh git repository with no project pack: only the bundled packs' cases run.
@@ -115,7 +102,5 @@ fn cache_file(bin: &Path) -> PathBuf {
             modified.hash(&mut hasher);
         }
     }
-    paths::shared_cache()
-        .join("pack-test")
-        .join(format!("{:016x}.json", hasher.finish()))
+    paths::shared_cache().join("pack-test").join(format!("{:016x}.json", hasher.finish()))
 }

@@ -254,7 +254,9 @@ pub struct AuditSpec {
 
 impl AuditSpec {
     pub(crate) fn parse(tool: &ToolId, s: &Section) -> Result<Option<AuditSpec>, SpecError> {
-        let Some(w): Option<AuditWire> = crate::spec::section(tool, "audit", s)? else { return Ok(None) };
+        let Some(w): Option<AuditWire> = crate::spec::section(tool, "audit", s)? else {
+            return Ok(None);
+        };
         let err = |why: String| SpecError { tool: tool.clone(), section: "audit", why };
         let re = |p: &str| Regex::new(p).map_err(|e| err(e.to_string()));
         let example = match w.example {
@@ -448,7 +450,9 @@ pub fn judge(expected: &Expected<'_>, effective: Option<AuditStatus>, runs: &[Te
 /// places the code.
 pub fn code_on(effective: &Effective, config: &Value, code: &str) -> Option<bool> {
     for at in &effective.at {
-        let Ok(Some(c)) = at.code.captures(code) else { continue };
+        let Ok(Some(c)) = at.code.captures(code) else {
+            continue;
+        };
         for pointer in &at.pointers {
             let mut p = pointer.clone();
             for name in at.code.capture_names().flatten() {

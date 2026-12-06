@@ -8,10 +8,10 @@ use std::path::{Path, PathBuf};
 
 use forge_apply::place::SHARED_RECORD;
 use forge_core::hash::Sha256Hex;
+use forge_core::ids::ToolId;
 use forge_model::Effect as InEffect;
 use forge_model::{ConditionInputs, FactValue, Plan, UnitId, Where};
 use forge_packs::Catalog;
-use forge_core::ids::ToolId;
 use forge_packs::model::items::{Action, Enforcement, EngineFunction};
 use forge_packs::model::support::{RoleMarker, SourceSpec};
 use serde::{Deserialize, Serialize};
@@ -49,9 +49,7 @@ impl Placed {
     pub(crate) fn covers(&self, path: &str) -> bool {
         match self {
             Placed::Everywhere => true,
-            Placed::Units(dirs) => dirs
-                .iter()
-                .any(|d| d.is_empty() || path == d || path.starts_with(&format!("{d}/"))),
+            Placed::Units(dirs) => dirs.iter().any(|d| d.is_empty() || path == d || path.starts_with(&format!("{d}/"))),
         }
     }
 }
@@ -174,10 +172,7 @@ impl SessionPlan {
             .policies()
             .filter(|p| p.binding.audience() != forge_model::Audience::Nobody)
             .filter_map(|p| {
-                p.placement.at().map(|w| ActivePolicy {
-                    id: p.policy.id.to_string(),
-                    at: Placed::of(w, plan),
-                })
+                p.placement.at().map(|w| ActivePolicy { id: p.policy.id.to_string(), at: Placed::of(w, plan) })
             })
             .collect();
         let root_facts = facts
@@ -188,9 +183,7 @@ impl SessionPlan {
                 FactValue::Unknown => None,
             })
             .collect();
-        let binding = |r: &&forge_model::PlannedRule<'_>| {
-            r.binding.audience() != forge_model::Audience::Nobody
-        };
+        let binding = |r: &&forge_model::PlannedRule<'_>| r.binding.audience() != forge_model::Audience::Nobody;
         let mut type_units: Vec<String> = plan
             .rules()
             .filter(binding)
@@ -205,10 +198,7 @@ impl SessionPlan {
             .filter(binding)
             .filter(|r| r.rule.enforce.iter().any(runs_test_edits))
             .filter_map(|r| {
-                r.placement.at().map(|w| ActivePolicy {
-                    id: r.rule.id.to_string(),
-                    at: Placed::of(w, plan),
-                })
+                r.placement.at().map(|w| ActivePolicy { id: r.rule.id.to_string(), at: Placed::of(w, plan) })
             })
             .collect();
         let judge = plan.judge();
@@ -236,19 +226,10 @@ impl SessionPlan {
             .collect();
         let servers = catalog
             .tools()
-            .filter_map(|t| {
-                t.serve
-                    .as_ref()
-                    .and_then(|s| server_of(t.id.to_string(), s.value()))
-            })
+            .filter_map(|t| t.serve.as_ref().and_then(|s| server_of(t.id.to_string(), s.value())))
             .collect();
-        let packaging = facts
-            .files()
-            .paths()
-            .iter()
-            .filter(|p| facts.is_marked(RoleMarker::Packaging, p))
-            .cloned()
-            .collect();
+        let packaging =
+            facts.files().paths().iter().filter(|p| facts.is_marked(RoleMarker::Packaging, p)).cloned().collect();
         SessionPlan {
             key: String::new(),
             policies,
@@ -299,24 +280,13 @@ fn called_tools(e: &Enforcement) -> Vec<&ToolId> {
                 Action::Function { .. } | Action::Extension { .. } => Vec::new(),
             })
             .collect(),
-        Enforcement::AstGrep(_)
-        | Enforcement::Grep(_)
-        | Enforcement::Keys(_)
-        | Enforcement::Files(_) => Vec::new(),
+        Enforcement::AstGrep(_) | Enforcement::Grep(_) | Enforcement::Keys(_) | Enforcement::Files(_) => Vec::new(),
     }
 }
 
 /// Whether an enforcement runs the engine function `test-edits` (04.72).
 pub(crate) fn runs_test_edits(e: &Enforcement) -> bool {
-    let is = |a: &Action| {
-        matches!(
-            a,
-            Action::Function {
-                function: EngineFunction::TestEdits,
-                ..
-            }
-        )
-    };
+    let is = |a: &Action| matches!(a, Action::Function { function: EngineFunction::TestEdits, .. });
     match e {
         Enforcement::Run(r) => is(&r.whole) || r.files.as_ref().is_some_and(is),
         Enforcement::AstGrep(_)
@@ -328,12 +298,7 @@ pub(crate) fn runs_test_edits(e: &Enforcement) -> bool {
 }
 
 fn strings(v: Option<&Value>) -> Vec<String> {
-    v.and_then(Value::as_array)
-        .into_iter()
-        .flatten()
-        .filter_map(Value::as_str)
-        .map(str::to_owned)
-        .collect()
+    v.and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).map(str::to_owned).collect()
 }
 
 /// The server part of a tool's `serve` section (spec 06 Formats, `serve.mcp`).
@@ -347,11 +312,7 @@ fn server_of(tool: String, serve: &Value) -> Option<Server> {
         .flatten()
         .map(|r| Refusal {
             tools: strings(r.get("tools")),
-            says: r
-                .get("says")
-                .and_then(Value::as_str)
-                .unwrap_or_default()
-                .to_owned(),
+            says: r.get("says").and_then(Value::as_str).unwrap_or_default().to_owned(),
         })
         .collect();
     Some(Server {
@@ -381,10 +342,8 @@ pub(crate) enum Inputs<'a> {
 }
 
 fn add_file(text: &mut String, shown: &str, path: &Path) {
-    let digest = std::fs::read(path).map_or_else(
-        |_| "absent".to_owned(),
-        |b| Sha256Hex::of_bytes(&b).as_str().to_owned(),
-    );
+    let digest =
+        std::fs::read(path).map_or_else(|_| "absent".to_owned(), |b| Sha256Hex::of_bytes(&b).as_str().to_owned());
     text.push_str(&format!("{shown}\t{digest}\n"));
 }
 
@@ -395,11 +354,7 @@ fn add_tree(text: &mut String, root: &Path, dir: &Path) {
     let mut entries: Vec<PathBuf> = rd.flatten().map(|e| e.path()).collect();
     entries.sort();
     for p in entries {
-        let shown = p
-            .strip_prefix(root)
-            .unwrap_or(&p)
-            .to_string_lossy()
-            .into_owned();
+        let shown = p.strip_prefix(root).unwrap_or(&p).to_string_lossy().into_owned();
         if p.is_dir() {
             add_tree(text, root, &p);
         } else {
@@ -413,10 +368,7 @@ fn add_tree(text: &mut String, root: &Path, dir: &Path) {
 pub(crate) fn fingerprint(inputs: &Inputs<'_>, files: &BTreeSet<&String>) -> String {
     let mut text = format!("forge {}\n", forge_core::FORGE_VERSION);
     match inputs {
-        Inputs::Project {
-            root,
-            machine_record,
-        } => {
+        Inputs::Project { root, machine_record } => {
             add_file(&mut text, SHARED_RECORD, &root.join(SHARED_RECORD));
             add_file(&mut text, "machine record", machine_record);
             add_file(&mut text, PROJECT_CONFIG, &root.join(PROJECT_CONFIG));
@@ -426,21 +378,14 @@ pub(crate) fn fingerprint(inputs: &Inputs<'_>, files: &BTreeSet<&String>) -> Str
                 let mut dirs: Vec<PathBuf> = rd
                     .flatten()
                     .map(|e| e.path())
-                    .filter(|p| {
-                        p.file_name()
-                            .is_none_or(|n| !OUTPUT_DIRS.iter().any(|o| n == *o))
-                    })
+                    .filter(|p| p.file_name().is_none_or(|n| !OUTPUT_DIRS.iter().any(|o| n == *o)))
                     .collect();
                 dirs.sort();
                 for d in dirs {
                     if d.is_dir() {
                         add_tree(&mut text, root, &d);
                     } else {
-                        let shown = d
-                            .strip_prefix(root)
-                            .unwrap_or(&d)
-                            .to_string_lossy()
-                            .into_owned();
+                        let shown = d.strip_prefix(root).unwrap_or(&d).to_string_lossy().into_owned();
                         add_file(&mut text, &shown, &d);
                     }
                 }
@@ -463,9 +408,7 @@ pub(crate) struct PlanCache {
 impl PlanCache {
     /// The cache in `dir` (`<state>/<repo-id>/plan/`, or the user level's).
     pub(crate) fn in_dir(dir: &Path, level: &str) -> PlanCache {
-        PlanCache {
-            file: dir.join(format!("{level}.json")),
-        }
+        PlanCache { file: dir.join(format!("{level}.json")) }
     }
 
     /// The cached plan when its inputs are unchanged: the same fingerprint, and no repository file (`listed`, read
@@ -488,11 +431,7 @@ impl PlanCache {
     }
 
     /// Stores `plan` with its fingerprint.
-    pub(crate) fn store(
-        &self,
-        inputs: &Inputs<'_>,
-        mut plan: SessionPlan,
-    ) -> Result<SessionPlan, HookError> {
+    pub(crate) fn store(&self, inputs: &Inputs<'_>, mut plan: SessionPlan) -> Result<SessionPlan, HookError> {
         plan.key = fingerprint(inputs, &plan.files());
         write_json(&self.file, &plan)?;
         Ok(plan)

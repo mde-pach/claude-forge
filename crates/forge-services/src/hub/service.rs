@@ -21,9 +21,9 @@ use std::time::Instant;
 
 use forge_core::world::clock::Clock;
 use forge_core::world::proc::{Invocation, PipedChild, Proc};
-use std::process::ChildStdin;
 use serde::Serialize;
 use serde_json::{Value, json};
+use std::process::ChildStdin;
 
 use super::HubConfig;
 use crate::child::{Piped, Stderr};

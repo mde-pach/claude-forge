@@ -44,7 +44,10 @@ fn s03_55_forms_and_readers_are_code_of_their_kind() {
     assert_rejected(&p, "acmedeps/ecosystem.yaml", "/dependencies/0");
 
     let q = Project::new();
-    deps_ecosystem(&q, json!({"locks": [{"rank": 10, "ecosystem": "acmedeps", "lock": "deps.lock", "reader": "requirements"}]}));
+    deps_ecosystem(
+        &q,
+        json!({"locks": [{"rank": 10, "ecosystem": "acmedeps", "lock": "deps.lock", "reader": "requirements"}]}),
+    );
     assert_rejected(&q, "acmedeps/ecosystem.yaml", "/locks/0");
 }
 
@@ -148,15 +151,18 @@ fn s03_59_config_formats_give_a_keys_place_its_format() {
 #[test]
 fn s03_60_apply_uses_the_first_hook_manager_found_by_rank() {
     let p = Project::new();
-    p.pack(&Pack::new("acme").data("hook-managers", json!({
-        "acmehooks": {
-            "rank": 1,
-            "detect": [".acme-hooks"],
-            "installed": {"hooks_path": [".acme"]},
-            "install": "acmehooks install",
-            "block": "shell",
-        },
-    })));
+    p.pack(&Pack::new("acme").data(
+        "hook-managers",
+        json!({
+            "acmehooks": {
+                "rank": 1,
+                "detect": [".acme-hooks"],
+                "installed": {"hooks_path": [".acme"]},
+                "install": "acmehooks install",
+                "block": "shell",
+            },
+        }),
+    ));
     p.file(".acme-hooks", "#!/bin/sh\n").commit("init");
 
     p.forge(["apply", "--yes", "--pre-commit"]).success();
@@ -169,8 +175,14 @@ fn s03_60_apply_uses_the_first_hook_manager_found_by_rank() {
 fn s03_63_test_blocks_find_a_test_files_tests() {
     let p = Project::new();
     // pytest as a dependency activates python/pytest, whose test blocks the rule `code/no-test-edits` reads
-    p.file("pyproject.toml", "[project]\nname = \"x\"\nversion = \"0\"\n\n[dependency-groups]\ndev = [\"pytest>=8\"]\n");
-    p.file("tests/test_math.py", "def test_add():\n    assert 1 + 1 == 2\n\n\ndef test_sub():\n    assert 2 - 1 == 1\n");
+    p.file(
+        "pyproject.toml",
+        "[project]\nname = \"x\"\nversion = \"0\"\n\n[dependency-groups]\ndev = [\"pytest>=8\"]\n",
+    );
+    p.file(
+        "tests/test_math.py",
+        "def test_add():\n    assert 1 + 1 == 2\n\n\ndef test_sub():\n    assert 2 - 1 == 1\n",
+    );
     p.commit("init");
     p.forge(["apply", "--yes"]).success();
     let s = p.session();

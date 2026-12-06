@@ -84,12 +84,8 @@ mod opt_version_text {
         }
     }
 
-    pub(super) fn deserialize<'de, D: Deserializer<'de>>(
-        d: D,
-    ) -> Result<Option<Version>, D::Error> {
-        Option::<String>::deserialize(d)?
-            .map(|s| Version::parse(&s).map_err(serde::de::Error::custom))
-            .transpose()
+    pub(super) fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Option<Version>, D::Error> {
+        Option::<String>::deserialize(d)?.map(|s| Version::parse(&s).map_err(serde::de::Error::custom)).transpose()
     }
 }
 
@@ -211,10 +207,7 @@ impl Unavailable {
             },
             other => Unavailable::InstallFailed {
                 tool: pin.tool.clone(),
-                failure: InstallFailure {
-                    kind: other.note_kind().as_str().to_owned(),
-                    text: other.to_string(),
-                },
+                failure: InstallFailure { kind: other.note_kind().as_str().to_owned(), text: other.to_string() },
             },
         }
     }
@@ -226,11 +219,7 @@ impl fmt::Display for Unavailable {
             Unavailable::NoTool { tool } => write!(f, "Forge has no tool {tool}"),
             Unavailable::NotInstalled { label, looked } => {
                 let looked: Vec<&str> = looked.iter().map(|p| p.as_str()).collect();
-                write!(
-                    f,
-                    "skipped: {label} is not installed (looked in {})",
-                    looked.join(", ")
-                )
+                write!(f, "skipped: {label} is not installed (looked in {})", looked.join(", "))
             }
             Unavailable::PinMissing { tool, pin, on_path } => {
                 write!(f, "skipped: Forge's {tool} {pin} is not installed")?;
@@ -242,28 +231,16 @@ impl fmt::Display for Unavailable {
             Unavailable::VersionUnreadable { tool } => {
                 write!(f, "skipped: the version of {tool} could not be read")
             }
-            Unavailable::NotCovered {
-                tool,
-                version,
-                oldest,
-            } => {
-                write!(
-                    f,
-                    "not enforced: no Forge tool file covers {tool} {version}"
-                )?;
+            Unavailable::NotCovered { tool, version, oldest } => {
+                write!(f, "not enforced: no Forge tool file covers {tool} {version}")?;
                 if let Some(o) = oldest {
                     write!(f, " (Forge drives {tool} {o} and later)")?;
                 }
                 Ok(())
             }
-            Unavailable::NoPlatform {
-                tool,
-                version,
-                platform,
-            } => write!(
-                f,
-                "Forge has no pinned {tool} {version} for {platform}; the checks that use it are skipped"
-            ),
+            Unavailable::NoPlatform { tool, version, platform } => {
+                write!(f, "Forge has no pinned {tool} {version} for {platform}; the checks that use it are skipped")
+            }
             Unavailable::InstallFailed { failure, .. } => f.write_str(&failure.text),
         }
     }
@@ -281,9 +258,7 @@ pub struct ResolvePolicy {
 
 impl Default for ResolvePolicy {
     fn default() -> Self {
-        ResolvePolicy {
-            version_timeout: Duration::from_secs(30),
-        }
+        ResolvePolicy { version_timeout: Duration::from_secs(30) }
     }
 }
 
@@ -299,10 +274,7 @@ struct Found {
 /// What the sources gave.
 enum Search {
     Found(Found),
-    Missing {
-        looked: Vec<Provenance>,
-        pin_missing: Option<Unavailable>,
-    },
+    Missing { looked: Vec<Provenance>, pin_missing: Option<Unavailable> },
     Failed(Unavailable),
 }
 
@@ -396,31 +368,16 @@ impl<'w> ToolResolver<'w> {
     }
 
     /// `nested`: resolving a launcher's program (06.18), whose own launch is not resolved again.
-    fn resolve_one(
-        &self,
-        unit: &dyn UnitView,
-        requested: &ToolId,
-        id: &ToolId,
-        nested: bool,
-    ) -> Resolution {
+    fn resolve_one(&self, unit: &dyn UnitView, requested: &ToolId, id: &ToolId, nested: bool) -> Resolution {
         let Some(spec) = self.specs.get(id) else {
             return Err(Unavailable::NoTool { tool: id.clone() });
         };
         let mut found = match self.search(unit, spec, nested) {
             Search::Found(f) => f,
             Search::Failed(u) => return Err(u),
-            Search::Missing {
-                pin_missing: Some(u),
-                ..
-            } => return Err(u),
-            Search::Missing {
-                looked,
-                pin_missing: None,
-            } => {
-                return Err(Unavailable::NotInstalled {
-                    label: spec.tool.label.clone(),
-                    looked,
-                });
+            Search::Missing { pin_missing: Some(u), .. } => return Err(u),
+            Search::Missing { looked, pin_missing: None } => {
+                return Err(Unavailable::NotInstalled { label: spec.tool.label.clone(), looked });
             }
         };
         let mut version = match found.version.clone() {
@@ -433,11 +390,7 @@ impl<'w> ToolResolver<'w> {
         if spec.is_driven()
             && spec.span(&version).is_none()
             && found.provenance != Provenance::Pin
-            && spec
-                .tool
-                .sources
-                .iter()
-                .any(|s| matches!(s, SourceSpec::Pinned))
+            && spec.tool.sources.iter().any(|s| matches!(s, SourceSpec::Pinned))
             && let Some(pin) = spec.pin.as_ref()
         {
             let exe = match self.provisioner.state(pin) {
@@ -450,15 +403,8 @@ impl<'w> ToolResolver<'w> {
                 version = pin.version.clone();
             }
         }
-        if spec.is_driven()
-            && spec.span(&version).is_none()
-            && spec.version.uncovered == Uncovered::Absent
-        {
-            return Err(Unavailable::NotCovered {
-                tool: id.clone(),
-                version,
-                oldest: spec.oldest().cloned(),
-            });
+        if spec.is_driven() && spec.span(&version).is_none() && spec.version.uncovered == Uncovered::Absent {
+            return Err(Unavailable::NotCovered { tool: id.clone(), version, oldest: spec.oldest().cloned() });
         }
         Ok(ResolvedTool {
             requested: requested.clone(),
@@ -483,9 +429,7 @@ impl<'w> ToolResolver<'w> {
     }
 
     fn on_path(&self, spec: &ToolSpec) -> Option<PathBuf> {
-        Self::names(spec)
-            .iter()
-            .find_map(|n| self.runner.search().find(n))
+        Self::names(spec).iter().find_map(|n| self.runner.search().find(n))
     }
 
     /// The launch words with their program at its resolved path when the program is a Forge tool (06.18): `None`
@@ -529,13 +473,9 @@ impl<'w> ToolResolver<'w> {
         let names = Self::names(spec);
         for source in &spec.tool.sources {
             match source {
-                SourceSpec::Project {
-                    configured,
-                    runtime,
-                } => {
+                SourceSpec::Project { configured, runtime } => {
                     looked.push(Provenance::Repo);
-                    if *configured == Configured::Required
-                        && !crate::config::configured(spec, unit.root(), unit.dir())
+                    if *configured == Configured::Required && !crate::config::configured(spec, unit.root(), unit.dir())
                     {
                         continue;
                     }
@@ -560,12 +500,7 @@ impl<'w> ToolResolver<'w> {
                         .and_then(|w| self.launch_words(unit, spec, w, nested))
                     {
                         let exe = PathBuf::from(&argv[0]);
-                        return Search::Found(Found {
-                            argv,
-                            exe,
-                            provenance: Provenance::Launcher,
-                            version: None,
-                        });
+                        return Search::Found(Found { argv, exe, provenance: Provenance::Launcher, version: None });
                     }
                 }
                 SourceSpec::Pinned => {
@@ -583,11 +518,7 @@ impl<'w> ToolResolver<'w> {
                                 return Search::Found(Self::pinned(pin, exe, Provenance::Pin));
                             }
                             Err(e) => {
-                                return Search::Failed(Unavailable::from_provision(
-                                    pin,
-                                    &e,
-                                    self.platform,
-                                ));
+                                return Search::Failed(Unavailable::from_provision(pin, &e, self.platform));
                             }
                         }
                     }
@@ -613,10 +544,7 @@ impl<'w> ToolResolver<'w> {
                         }
                     }
                     if let InstallState::Failed(f) = state {
-                        return Search::Failed(Unavailable::InstallFailed {
-                            tool: pin.tool.clone(),
-                            failure: f,
-                        });
+                        return Search::Failed(Unavailable::InstallFailed { tool: pin.tool.clone(), failure: f });
                     }
                     pin_missing.get_or_insert(Unavailable::PinMissing {
                         tool: pin.tool.clone(),
@@ -643,19 +571,11 @@ impl<'w> ToolResolver<'w> {
             }
         }
         looked.dedup();
-        Search::Missing {
-            looked,
-            pin_missing,
-        }
+        Search::Missing { looked, pin_missing }
     }
 
     fn pinned(pin: &Pin, exe: PathBuf, provenance: Provenance) -> Found {
-        Found {
-            argv: vec![exe.to_string_lossy().into_owned()],
-            exe,
-            provenance,
-            version: Some(pin.version.clone()),
-        }
+        Found { argv: vec![exe.to_string_lossy().into_owned()], exe, provenance, version: Some(pin.version.clone()) }
     }
 
     fn version_of(&self, unit: &dyn UnitView, spec: &ToolSpec, found: &Found) -> Option<Version> {
@@ -669,10 +589,7 @@ impl<'w> ToolResolver<'w> {
                 if found.provenance == Provenance::Launcher || *caching == Caching::PerRun {
                     let key = format!("{}|{}", found.argv.join(" "), args.join(" "));
                     if let Ok(mut m) = self.per_run.lock() {
-                        return m
-                            .entry(key)
-                            .or_insert_with(|| self.ask(spec, &found.argv, args))
-                            .clone();
+                        return m.entry(key).or_insert_with(|| self.ask(spec, &found.argv, args)).clone();
                     }
                     return self.ask(spec, &found.argv, args);
                 }
@@ -702,10 +619,7 @@ impl<'w> ToolResolver<'w> {
     /// Runs the executable with the version words, through the runner (06.43).
     fn ask(&self, spec: &ToolSpec, argv: &[String], args: &[String]) -> Option<Version> {
         let words: Vec<String> = argv.iter().chain(args).cloned().collect();
-        let inv = self
-            .runner
-            .invocation(spec, &words)
-            .timeout(self.policy.version_timeout);
+        let inv = self.runner.invocation(spec, &words).timeout(self.policy.version_timeout);
         let out = self.runner.run(spec.id(), &inv).ok()?;
         version_in(&out.stdout).or_else(|| version_in(&out.stderr))
     }
@@ -733,15 +647,8 @@ impl ToolTable {
     }
 
     /// The resolution of `tool` in `unit`, resolving it the first time it is asked.
-    pub fn resolve(
-        &mut self,
-        resolver: &ToolResolver<'_>,
-        unit: &dyn UnitView,
-        tool: &ToolId,
-    ) -> &Resolution {
-        self.entries
-            .entry((tool.clone(), unit.dir().to_owned()))
-            .or_insert_with(|| resolver.resolve(unit, tool))
+    pub fn resolve(&mut self, resolver: &ToolResolver<'_>, unit: &dyn UnitView, tool: &ToolId) -> &Resolution {
+        self.entries.entry((tool.clone(), unit.dir().to_owned())).or_insert_with(|| resolver.resolve(unit, tool))
     }
 
     /// The resolution already made, if any.
@@ -773,8 +680,7 @@ impl ToolTable {
                         continue;
                     };
                     if let Some(verified) = spec.verified()
-                        && (t.version.major(), minor(&t.version))
-                            > (verified.major(), minor(verified))
+                        && (t.version.major(), minor(&t.version)) > (verified.major(), minor(verified))
                     {
                         out.push(format!(
                             "{} {} is newer than the releases Forge's tool file was proven on (up to {verified}): driven as {verified}",
@@ -792,11 +698,7 @@ impl ToolTable {
 }
 
 fn minor(v: &Version) -> u64 {
-    v.to_string()
-        .split('.')
-        .nth(1)
-        .and_then(|m| m.parse().ok())
-        .unwrap_or(0)
+    v.to_string().split('.').nth(1).and_then(|m| m.parse().ok()).unwrap_or(0)
 }
 
 impl ResolvedTool {

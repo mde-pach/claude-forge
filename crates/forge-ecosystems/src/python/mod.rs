@@ -9,12 +9,12 @@ mod types;
 
 use std::sync::LazyLock;
 
+use forge_sdk::Registry;
 use forge_sdk::ecosystem::{
     Declared, FormInput, FormRead, KeyAt, Locked, NamesCode, Unreadable, Unwritable, WriteDepsInput, WrittenFile,
 };
 use forge_sdk::kind;
 use forge_sdk::version::{DepVersion, Requirement, requirements_lines};
-use forge_sdk::Registry;
 use regex::Regex;
 use serde_json::Value;
 
@@ -89,7 +89,9 @@ fn constraints(input: &FormInput<'_>) -> FormRead {
 fn table_spec(spec: &Value) -> DepVersion {
     match spec {
         Value::String(s) => DepVersion::poetry_lowest(s),
-        Value::Object(o) => o.get("version").and_then(Value::as_str).map_or(DepVersion::Unknown, DepVersion::poetry_lowest),
+        Value::Object(o) => {
+            o.get("version").and_then(Value::as_str).map_or(DepVersion::Unknown, DepVersion::poetry_lowest)
+        }
         Value::Array(a) => a.first().map_or(DepVersion::Unknown, table_spec),
         _ => DepVersion::Unknown,
     }

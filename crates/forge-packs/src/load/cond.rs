@@ -94,10 +94,14 @@ pub(crate) fn has_run_atom(c: &w::Condition) -> bool {
 
 fn places(p: Option<&Vec<w::Place>>) -> Places {
     Places::new(
-        p.map(|v| v.iter().map(|p| match p {
-            w::Place::Unit => Place::Unit,
-            w::Place::Project => Place::Project,
-        }).collect())
+        p.map(|v| {
+            v.iter()
+                .map(|p| match p {
+                    w::Place::Unit => Place::Unit,
+                    w::Place::Project => Place::Project,
+                })
+                .collect()
+        })
         .unwrap_or_default(),
     )
 }
@@ -109,7 +113,9 @@ fn pattern(text: &str, at: &At<'_>, issues: &mut Issues) -> Option<Pattern> {
 fn range(text: Option<&str>, at: &At<'_>, issues: &mut Issues) -> Result<Option<VersionRange>, ()> {
     match text {
         None => Ok(None),
-        Some(t) => VersionRange::parse(t).map(Some).map_err(|e| issues.error(at.file, at.pointer.clone(), format!("the version range {t:?} does not parse: {e}"))),
+        Some(t) => VersionRange::parse(t).map(Some).map_err(|e| {
+            issues.error(at.file, at.pointer.clone(), format!("the version range {t:?} does not parse: {e}"))
+        }),
     }
 }
 
@@ -117,7 +123,11 @@ fn range(text: Option<&str>, at: &At<'_>, issues: &mut Issues) -> Result<Option<
 fn push(atoms: &mut Vec<Node>, atom: Atom, at: &At<'_>, issues: &mut Issues) {
     let kind = atom.kind();
     if !at.site.allows(kind) {
-        issues.error(at.file, at.pointer.clone(), format!("the {} atom is not allowed in a {} (03.7)", kind.as_str(), at.site));
+        issues.error(
+            at.file,
+            at.pointer.clone(),
+            format!("the {} atom is not allowed in a {} (03.7)", kind.as_str(), at.site),
+        );
         return;
     }
     if at.site.time() == EvalTime::Plan && atom.time() == EvalTime::Run {
@@ -144,9 +154,10 @@ fn node(c: &w::Condition, at: &At<'_>, names: &Names, issues: &mut Issues) -> Op
         out.push(Node::Any(kids));
     }
     if let Some(inner) = &c.not
-        && let Some(n) = node(inner, &at.sub("not"), names, issues) {
-            out.push(Node::Not(Box::new(n)));
-        }
+        && let Some(n) = node(inner, &at.sub("not"), names, issues)
+    {
+        out.push(Node::Not(Box::new(n)));
+    }
     if let Some(files) = &c.files {
         let at = at.sub("files");
         let (list, p) = match files {
@@ -182,15 +193,21 @@ fn node(c: &w::Condition, at: &At<'_>, names: &Names, issues: &mut Issues) -> Op
     if let Some(d) = &c.dep {
         let at = at.sub("dep");
         if let Some(eco) = ecosystem(&d.ecosystem, &at.sub("ecosystem"), names, issues)
-            && let Ok(range) = range(d.version.as_deref(), &at.sub("version"), issues) {
-                let names = d.name.clone().into_vec();
-                push(&mut out, Atom::Dep { ecosystem: eco, names, range }, &at, issues);
-            }
+            && let Ok(range) = range(d.version.as_deref(), &at.sub("version"), issues)
+        {
+            let names = d.name.clone().into_vec();
+            push(&mut out, Atom::Dep { ecosystem: eco, names, range }, &at, issues);
+        }
     }
     if let Some(p) = &c.pin {
         let at = at.sub("pin");
         if let Ok(range) = range(p.version.as_deref(), &at.sub("version"), issues) {
-            push(&mut out, Atom::Pin { manager: p.manager.clone(), range, places: places(p.places.as_ref()) }, &at, issues);
+            push(
+                &mut out,
+                Atom::Pin { manager: p.manager.clone(), range, places: places(p.places.as_ref()) },
+                &at,
+                issues,
+            );
         }
     }
     if let Some(s) = &c.declares {
@@ -234,7 +251,11 @@ fn node(c: &w::Condition, at: &At<'_>, names: &Names, issues: &mut Issues) -> Op
                 issues.error(
                     at.file,
                     at.pointer.clone(),
-                    format!("the fact {fact} cannot take {} (its values: {}) (03.8)", join(&unknown), info.values.join(", ")),
+                    format!(
+                        "the fact {fact} cannot take {} (its values: {}) (03.8)",
+                        join(&unknown),
+                        info.values.join(", ")
+                    ),
                 );
                 continue;
             }
@@ -243,20 +264,35 @@ fn node(c: &w::Condition, at: &At<'_>, names: &Names, issues: &mut Issues) -> Op
     }
     if let Some(list) = &c.packs {
         let at = at.sub("packs");
-        let ids = resolve(list, &at, issues, |s| PackId::parse(s).map_err(|e| e.to_string()).map(|id| names.packs.contains(&id).then_some(id)).map(|o| (o, "pack")));
+        let ids = resolve(list, &at, issues, |s| {
+            PackId::parse(s)
+                .map_err(|e| e.to_string())
+                .map(|id| names.packs.contains(&id).then_some(id))
+                .map(|o| (o, "pack"))
+        });
         if let Some(ids) = ids {
             push(&mut out, Atom::Packs(ids), &at, issues);
         }
     }
     if let Some(list) = &c.roles {
         let at = at.sub("roles");
-        if let Some(ids) = resolve(list, &at, issues, |s| RoleName::parse(s).map_err(|e| e.to_string()).map(|id| names.roles.contains(&id).then_some(id)).map(|o| (o, "role"))) {
+        if let Some(ids) = resolve(list, &at, issues, |s| {
+            RoleName::parse(s)
+                .map_err(|e| e.to_string())
+                .map(|id| names.roles.contains(&id).then_some(id))
+                .map(|o| (o, "role"))
+        }) {
             push(&mut out, Atom::Roles(ids), &at, issues);
         }
     }
     if let Some(list) = &c.rules {
         let at = at.sub("rules");
-        if let Some(ids) = resolve(list, &at, issues, |s| RuleId::parse(s).map_err(|e| e.to_string()).map(|id| names.rules.contains(&id).then_some(id)).map(|o| (o, "rule"))) {
+        if let Some(ids) = resolve(list, &at, issues, |s| {
+            RuleId::parse(s)
+                .map_err(|e| e.to_string())
+                .map(|id| names.rules.contains(&id).then_some(id))
+                .map(|o| (o, "rule"))
+        }) {
             push(&mut out, Atom::Rules(ids), &at, issues);
         }
     }
@@ -274,7 +310,12 @@ fn node(c: &w::Condition, at: &At<'_>, names: &Names, issues: &mut Issues) -> Op
             Some(m) => Some(pattern(m, &at.sub("pattern"), issues)?),
             None => None,
         };
-        push(&mut out, Atom::LocalFile { file: l.file.clone(), pattern: pat, places: places(l.places.as_ref()) }, &at, issues);
+        push(
+            &mut out,
+            Atom::LocalFile { file: l.file.clone(), pattern: pat, places: places(l.places.as_ref()) },
+            &at,
+            issues,
+        );
     }
     if out.len() == 1 { out.pop() } else { Some(Node::All(out)) }
 }
@@ -284,7 +325,12 @@ fn join(v: &[&String]) -> String {
 }
 
 /// Resolves a list of ids: `lookup` parses one and says whether it is loaded (`None`: not), with the kind's name.
-fn resolve<T>(list: &[String], at: &At<'_>, issues: &mut Issues, lookup: impl Fn(&str) -> Result<(Option<T>, &'static str), String>) -> Option<Vec<T>> {
+fn resolve<T>(
+    list: &[String],
+    at: &At<'_>,
+    issues: &mut Issues,
+    lookup: impl Fn(&str) -> Result<(Option<T>, &'static str), String>,
+) -> Option<Vec<T>> {
     let mut out = Vec::new();
     let mut ok = true;
     for (i, s) in list.iter().enumerate() {
@@ -322,7 +368,11 @@ fn key_atom(k: &w::KeyAtom, at: &At<'_>, issues: &mut Issues) -> Option<KeyAtom>
         (Some(f), _) => f.clone(),
         (None, Some(d)) => d.to_owned(),
         (None, None) => {
-            issues.error(at.file, at.pointer.clone(), "a key atom names its file (only a library entry's may leave it out)");
+            issues.error(
+                at.file,
+                at.pointer.clone(),
+                "a key atom names its file (only a library entry's may leave it out)",
+            );
             return None;
         }
     };
@@ -335,7 +385,11 @@ fn key_atom(k: &w::KeyAtom, at: &At<'_>, issues: &mut Issues) -> Option<KeyAtom>
         None => match DataFormat::from_extension(&file) {
             Some(f) => f,
             None => {
-                issues.error(at.file, at.pointer.clone(), format!("the format of {file} is not implied by its extension: give format"));
+                issues.error(
+                    at.file,
+                    at.pointer.clone(),
+                    format!("the format of {file} is not implied by its extension: give format"),
+                );
                 return None;
             }
         },

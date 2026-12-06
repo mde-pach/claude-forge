@@ -188,7 +188,11 @@ impl Compiler {
                     let body: String = body
                         .chars()
                         .map(|ch| {
-                            if matches!(ch, '\\' | ']' | '^' | '[' | '&' | '~') { format!("\\{ch}") } else { ch.to_string() }
+                            if matches!(ch, '\\' | ']' | '^' | '[' | '&' | '~') {
+                                format!("\\{ch}")
+                            } else {
+                                ch.to_string()
+                            }
                         })
                         .collect();
                     out.push_str(self.guard(seg_start));

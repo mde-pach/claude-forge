@@ -163,7 +163,10 @@ impl Serialize for Finding {
     fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         let position = self.location.as_ref().and_then(|l| l.position);
         let column = position.and_then(|p| p.column);
-        let len = 6 + usize::from(column.is_some()) + usize::from(self.code.is_some()) + usize::from(!self.related.is_empty());
+        let len = 6
+            + usize::from(column.is_some())
+            + usize::from(self.code.is_some())
+            + usize::from(!self.related.is_empty());
         let mut st = s.serialize_struct("Finding", len)?;
         st.serialize_field("rule", &self.rule)?;
         st.serialize_field("severity", &self.severity)?;

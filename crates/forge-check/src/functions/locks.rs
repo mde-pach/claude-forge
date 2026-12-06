@@ -133,9 +133,7 @@ pub(super) fn lock_sync(request: &ActionRequest, ports: &forge_sdk::Ports<'_>) -
     }
     match call(WRITE_OP) {
         Err(e) => failed(format!("{}: lock-sync: {e}", request.rule.id)),
-        Ok(ToolAnswer::Skipped(note)) => {
-            reported().with_note(Note { kind: NoteKind::NotEnforced, text: note.text })
-        }
+        Ok(ToolAnswer::Skipped(note)) => reported().with_note(Note { kind: NoteKind::NotEnforced, text: note.text }),
         Ok(a) if succeeded(&a) => {
             ran(vec![at_file(&path, format!("was updated to match {}.", lock.manifest), Severity::Advice)])
         }
@@ -181,7 +179,9 @@ pub(super) fn lock_updated(engine: &Engine<'_>, request: &ActionRequest) -> Acti
         Err(e) => return failed(format!("{}: lock-updated: {e}", request.rule.id)),
     };
     let m = Moments::of(request);
-    let Some(change) = m.change() else { return ActionResponse::ran(Vec::new(), Attribution::SelfAttributed) };
+    let Some(change) = m.change() else {
+        return ActionResponse::ran(Vec::new(), Attribution::SelfAttributed);
+    };
     let mut ranked: Vec<&LockEntry> = locks.values().filter(|l| l.rank.is_some()).collect();
     ranked.sort_by_key(|l| l.rank);
     let manifests = engine.manifests();
@@ -197,11 +197,15 @@ pub(super) fn lock_updated(engine: &Engine<'_>, request: &ActionRequest) -> Acti
                 [near, file.clone()].into_iter().find(|p| m.exists(p)).map(|p| (p, *l))
             })
         });
-        let Some((lock_path, entry)) = found else { continue };
+        let Some((lock_path, entry)) = found else {
+            continue;
+        };
         if entry.kept_by.as_deref().is_some_and(|k| engine.active.iter().any(|r| r.as_str() == k)) {
             continue;
         }
-        let Some(now) = m.now(f).and_then(|t| manifests.declared(f, &t)) else { continue };
+        let Some(now) = m.now(f).and_then(|t| manifests.declared(f, &t)) else {
+            continue;
+        };
         let then = m.base(f).and_then(|t| manifests.declared(f, &t)).unwrap_or_default();
         if then == now {
             continue;

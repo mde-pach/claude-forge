@@ -152,34 +152,21 @@ impl CommandMatcher {
         // `option_values` is a map whose order matters for nothing; read it as pairs.
         let mut json = json.clone();
         if let Some(Value::Object(m)) = json.get_mut("option_values").map(Value::take) {
-            let pairs: Vec<Value> = m
-                .into_iter()
-                .map(|(k, v)| Value::Array(vec![Value::String(k), v]))
-                .collect();
+            let pairs: Vec<Value> = m.into_iter().map(|(k, v)| Value::Array(vec![Value::String(k), v])).collect();
             if let Some(obj) = json.as_object_mut() {
                 obj.insert("option_values".into(), Value::Array(pairs));
             }
         }
-        let w = Wire::deserialize(&json).map_err(|source| Problem::Shape {
-            at: at.to_owned(),
-            source,
-        })?;
+        let w = Wire::deserialize(&json).map_err(|source| Problem::Shape { at: at.to_owned(), source })?;
         let at = |field: &str| format!("{at}/{field}");
-        let opt =
-            |field: &str, s: &Option<String>| s.as_deref().map(|p| regex(at(field), p)).transpose();
-        let patterns =
-            |field: &str, list: &[String], alt: Alternatives| -> Result<Vec<ArgPattern>, Problem> {
-                list.iter()
-                    .enumerate()
-                    .map(|(i, s)| ArgPattern::new(format!("{}/{i}", at(field)), s, alt))
-                    .collect()
-            };
+        let opt = |field: &str, s: &Option<String>| s.as_deref().map(|p| regex(at(field), p)).transpose();
+        let patterns = |field: &str, list: &[String], alt: Alternatives| -> Result<Vec<ArgPattern>, Problem> {
+            list.iter().enumerate().map(|(i, s)| ArgPattern::new(format!("{}/{i}", at(field)), s, alt)).collect()
+        };
         let mut option_values = Vec::new();
         for (k, v) in &w.option_values {
-            option_values.push((
-                k.split('|').map(str::to_owned).collect(),
-                regex(format!("{}/{k}", at("option_values")), v)?,
-            ));
+            option_values
+                .push((k.split('|').map(str::to_owned).collect(), regex(format!("{}/{k}", at("option_values")), v)?));
         }
         Ok(CommandMatcher {
             names: match &w.name {
@@ -197,18 +184,10 @@ impl CommandMatcher {
             value_flags: w
                 .value_flags
                 .into_iter()
-                .chain(
-                    w.option_values
-                        .iter()
-                        .flat_map(|(k, _)| k.split('|').map(str::to_owned)),
-                )
+                .chain(w.option_values.iter().flat_map(|(k, _)| k.split('|').map(str::to_owned)))
                 .collect(),
             arg_regex: opt("arg_regex", &w.arg_regex)?,
-            fed: if w.stdin {
-                FedInput::Matched
-            } else {
-                FedInput::Ignored
-            },
+            fed: if w.stdin { FedInput::Matched } else { FedInput::Ignored },
             words: opt("words", &w.words)?,
             option_values,
             env_any: w
@@ -221,11 +200,7 @@ impl CommandMatcher {
                 .collect(),
             wrapped_by: w.wrapped_by.iter().map(|s| Wild::new(s)).collect(),
             pipe_to: w.pipe_to.iter().map(|s| Wild::new(s)).collect(),
-            pipe_runs: if w.pipe_runs_stdin {
-                PipeRuns::Stdin
-            } else {
-                PipeRuns::Anything
-            },
+            pipe_runs: if w.pipe_runs_stdin { PipeRuns::Stdin } else { PipeRuns::Anything },
             redirect_to: opt("redirect_to", &w.redirect_to)?,
         })
     }
@@ -241,12 +216,7 @@ impl CommandMatcher {
     }
 
     /// The command positions of `cmd` (in `line`) the matcher holds at.
-    pub fn positions(
-        &self,
-        cmd: &SimpleCommand,
-        line: &Line,
-        models: &CommandModels,
-    ) -> Vec<usize> {
+    pub fn positions(&self, cmd: &SimpleCommand, line: &Line, models: &CommandModels) -> Vec<usize> {
         // an assignment for the named command: on it, or set as a statement of the line (`export HUSKY=0 && git
         // commit`); without a name, any command assigning it
         if !self.env_any.is_empty()
@@ -256,10 +226,7 @@ impl CommandMatcher {
             return Vec::new();
         }
         if let Some(re) = &self.redirect_to
-            && !cmd
-                .redirects
-                .iter()
-                .any(|r| r.writes_file() && re.is_match(&r.target.text))
+            && !cmd.redirects.iter().any(|r| r.writes_file() && re.is_match(&r.target.text))
         {
             return Vec::new();
         }
@@ -269,8 +236,7 @@ impl CommandMatcher {
             };
             if !next.positions.iter().any(|&i| {
                 self.pipe_to.iter().any(|g| named(g, next.name_at(i), models))
-                    && (self.pipe_runs == PipeRuns::Anything
-                        || call::runs_stdin(models, &next.words, i))
+                    && (self.pipe_runs == PipeRuns::Anything || call::runs_stdin(models, &next.words, i))
             }) {
                 return Vec::new();
             }
@@ -293,9 +259,9 @@ impl CommandMatcher {
                 let name = cmd.name_at(p);
                 self.names.iter().any(|g| named(g, name, models))
                     && (self.wrapped_by.is_empty()
-                        || cmd.positions[..k].iter().any(|&w| {
-                            self.wrapped_by.iter().any(|g| named(g, cmd.name_at(w), models))
-                        }))
+                        || cmd.positions[..k]
+                            .iter()
+                            .any(|&w| self.wrapped_by.iter().any(|g| named(g, cmd.name_at(w), models))))
                     && self.holds_at(cmd, p, models)
             })
             .map(|(_, &p)| p)
@@ -308,9 +274,7 @@ impl CommandMatcher {
     }
 
     fn env_named(&self, n: &str, v: &str) -> bool {
-        self.env_any
-            .iter()
-            .any(|(e, want)| e == n && want.as_ref().is_none_or(|g| g.matches(v)))
+        self.env_any.iter().any(|(e, want)| e == n && want.as_ref().is_none_or(|g| g.matches(v)))
     }
 
     fn assigns_any(&self, cmd: &SimpleCommand) -> bool {
@@ -319,8 +283,7 @@ impl CommandMatcher {
 
     /// A statement setting one of the variables: `NAME=…` alone, or declared.
     fn sets_any(&self, cmd: &SimpleCommand) -> bool {
-        (cmd.positions.is_empty() && cmd.assigns.iter().any(|(n, v)| self.env_named(n, v)))
-            || self.exports_any(cmd)
+        (cmd.positions.is_empty() && cmd.assigns.iter().any(|(n, v)| self.env_named(n, v))) || self.exports_any(cmd)
     }
 
     /// `export NAME=…` (or another declaration builtin) of one of the variables.
@@ -329,11 +292,7 @@ impl CommandMatcher {
             return false;
         };
         builtins::DECLARE.contains(&cmd.name_at(e))
-            && cmd.words[e + 1..].iter().any(|w| {
-                w.text
-                    .split_once('=')
-                    .is_some_and(|(n, v)| self.env_named(n, v))
-            })
+            && cmd.words[e + 1..].iter().any(|w| w.text.split_once('=').is_some_and(|(n, v)| self.env_named(n, v)))
     }
 
     fn holds_at(&self, cmd: &SimpleCommand, p: usize, models: &CommandModels) -> bool {
@@ -341,8 +300,7 @@ impl CommandMatcher {
         if self.needs_args() {
             let model = models.get(basename(&cmd.words[p].text));
             let args = Args::read(rest, |o| {
-                model.is_some_and(|m| m.options.takes_value(o))
-                    || self.value_flags.iter().any(|x| x == o)
+                model.is_some_and(|m| m.options.takes_value(o)) || self.value_flags.iter().any(|x| x == o)
             });
             for (i, alts) in self.sub.iter().enumerate() {
                 match args.positionals.get(i) {
@@ -351,11 +309,7 @@ impl CommandMatcher {
                 }
             }
             let after_sub = &args.positionals[self.sub.len().min(args.positionals.len())..];
-            if !self.args_any.is_empty()
-                && !after_sub
-                    .iter()
-                    .any(|a| self.args_any.iter().any(|g| g.matches(a)))
-            {
+            if !self.args_any.is_empty() && !after_sub.iter().any(|a| self.args_any.iter().any(|g| g.matches(a))) {
                 return false;
             }
             if let Some(re) = &self.last_arg
@@ -366,18 +320,12 @@ impl CommandMatcher {
             if !self.flags_any.is_empty() && !self.flags_any.iter().any(|f| args.has(f)) {
                 return false;
             }
-            if !self
-                .flags_all
-                .iter()
-                .all(|f| f.split('|').any(|alt| args.has(alt)))
-            {
+            if !self.flags_all.iter().all(|f| f.split('|').any(|alt| args.has(alt))) {
                 return false;
             }
             if !self.option_values.is_empty()
                 && !self.option_values.iter().any(|(names, re)| {
-                    args.options.iter().any(|(o, v)| {
-                        names.iter().any(|n| n == o) && v.is_some_and(|v| re.is_match(v))
-                    })
+                    args.options.iter().any(|(o, v)| names.iter().any(|n| n == o) && v.is_some_and(|v| re.is_match(v)))
                 })
             {
                 return false;
@@ -388,8 +336,7 @@ impl CommandMatcher {
         }
         if let Some(re) = &self.arg_regex
             && !rest.iter().any(|w| re.is_match(&w.text))
-            && !(self.fed == FedInput::Matched
-                && cmd.input.as_deref().is_some_and(|i| re.is_match(i)))
+            && !(self.fed == FedInput::Matched && cmd.input.as_deref().is_some_and(|i| re.is_match(i)))
         {
             return false;
         }

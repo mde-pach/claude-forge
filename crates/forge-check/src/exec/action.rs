@@ -100,9 +100,12 @@ pub(crate) fn perform(exec: &Exec<'_>, job: &Job<'_>, action: &Action, files: &[
             let call = OpCall { tool: tool.clone(), op: op.clone(), args: args.clone() };
             tool_op(exec, job, &call, Budget { files, timeout, own })
         }
-        Action::Shell { script, tools, read } => {
-            shell::run(exec, job, shell::Script { text: script, tools, read: read.as_ref() }, Budget { files, timeout, own })
-        }
+        Action::Shell { script, tools, read } => shell::run(
+            exec,
+            job,
+            shell::Script { text: script, tools, read: read.as_ref() },
+            Budget { files, timeout, own },
+        ),
         Action::Function { function, with } => {
             let request = request(exec, job, files, with, None);
             let sdk = pack_tools(exec, job, &request);
@@ -119,7 +122,10 @@ pub(crate) fn perform(exec: &Exec<'_>, job: &Job<'_>, action: &Action, files: &[
                     let answer = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| f(&request, &ports)));
                     match answer {
                         Ok(r) => response(exec, job, r),
-                        Err(_) => Performed::ended(Ended::Failed(failure(job, format!("the extension {} broke", code.name())))),
+                        Err(_) => Performed::ended(Ended::Failed(failure(
+                            job,
+                            format!("the extension {} broke", code.name()),
+                        ))),
                     }
                 }
                 Err(issue) => Performed::ended(Ended::Failed(failure(job, issue.to_string()))),
@@ -159,7 +165,12 @@ fn repo_path(exec: &Exec<'_>, job: &Job<'_>, path: &str) -> String {
 
 /// Copies of `files` (relative to `run_dir`) with each text of `texts` replaced, at the same paths under `mirror`;
 /// the copies' paths.
-fn neutralised(files: &[String], run_dir: &Path, mirror: &Path, texts: &BTreeMap<String, String>) -> Result<Vec<String>, String> {
+fn neutralised(
+    files: &[String],
+    run_dir: &Path,
+    mirror: &Path,
+    texts: &BTreeMap<String, String>,
+) -> Result<Vec<String>, String> {
     let mut out = Vec::new();
     for f in files {
         let src = run_dir.join(f);
@@ -199,7 +210,12 @@ fn tool_op(exec: &Exec<'_>, job: &Job<'_>, call: &OpCall, budget: Budget<'_>) ->
     // A shared reader's run is the run's, not the rule's (06.72): its files go where every reader finds them.
     let shared = reader.is_some_and(|r| r.sharing == Sharing::Shared);
     let owner = if shared { "shared".to_owned() } else { job.rule.id.as_str().replace('/', "-") };
-    let work = exec.scratch.join("calls").join(format!("{owner}-{}-{}-{}", job.unit.dir.replace('/', "-"), call.tool, call.op));
+    let work = exec.scratch.join("calls").join(format!(
+        "{owner}-{}-{}-{}",
+        job.unit.dir.replace('/', "-"),
+        call.tool,
+        call.op
+    ));
     if let Err(e) = std::fs::create_dir_all(&work) {
         return Performed::ended(Ended::Skipped(Skip::CouldNotStart(format!("{}: {e}", work.display()))));
     }
@@ -260,7 +276,14 @@ fn tool_op(exec: &Exec<'_>, job: &Job<'_>, call: &OpCall, budget: Budget<'_>) ->
                 if let (Some(k), Some(k2)) = (keyed.as_mut(), k2) {
                     k.keys.extend(k2.keys);
                 }
-                Ended::Read { findings, status: if status != 0 { status } else { s2 }, output, attribution, read, keyed }
+                Ended::Read {
+                    findings,
+                    status: if status != 0 { status } else { s2 },
+                    output,
+                    attribution,
+                    read,
+                    keyed,
+                }
             }
             (Some(Ended::Read { .. }), other) => other,
             (Some(first), _) => first,
@@ -291,19 +314,23 @@ fn drop_uninstalled(
     keyed: Option<&mut Keyed>,
 ) -> Option<Note> {
     let unresolved = |f: &Finding| {
-        diagnostics.unresolved(&f.message).or_else(|| {
-            f.code.as_ref().and_then(|c| diagnostics.unresolved(&format!("[{c}] {}", f.message)))
-        })
+        diagnostics
+            .unresolved(&f.message)
+            .or_else(|| f.code.as_ref().and_then(|c| diagnostics.unresolved(&format!("[{c}] {}", f.message))))
     };
     let mut dropped: Vec<(String, String)> = Vec::new();
     let mut declared: BTreeMap<String, BTreeMap<String, String>> = BTreeMap::new();
     let keep: Vec<bool> = findings
         .iter()
         .map(|f| {
-            let Some((module, eco)) = unresolved(f) else { return true };
+            let Some((module, eco)) = unresolved(f) else {
+                return true;
+            };
             let names = declared.entry(eco.to_owned()).or_insert_with(|| declared_names(exec, job, eco));
             let root = module.split('.').next().unwrap_or(&module);
-            let Some(dist) = names.get(&normalised(exec, eco, root)) else { return true };
+            let Some(dist) = names.get(&normalised(exec, eco, root)) else {
+                return true;
+            };
             dropped.push((dist.clone(), module.clone()));
             false
         })
@@ -343,7 +370,9 @@ fn declared_names(exec: &Exec<'_>, job: &Job<'_>, eco: &str) -> BTreeMap<String,
     let mut out = BTreeMap::new();
     for source in exec.catalog.ecosystems().dependencies.iter().filter(|s| s.ecosystem.as_str() == eco) {
         for file in source.files.iter().filter(|f| !f.contains(['*', '?', '[', '{'])) {
-            let Ok(text) = std::fs::read_to_string(dir.join(file)) else { continue };
+            let Ok(text) = std::fs::read_to_string(dir.join(file)) else {
+                continue;
+            };
             for ((_, name), _) in exec.manifests.declared(file, &text).unwrap_or_default() {
                 out.insert(name.clone(), name);
             }
@@ -375,12 +404,18 @@ fn reader_files(
     given: &[String],
 ) -> (Vec<String>, Vec<Note>) {
     use forge_core::glob::{Dialect, Glob};
-    let Some(r) = reader else { return (given.to_vec(), Vec::new()) };
+    let Some(r) = reader else {
+        return (given.to_vec(), Vec::new());
+    };
     let pool: Vec<String> = match r.files {
         FilesFrom::Given => given.to_vec(),
         FilesFrom::None => Vec::new(),
         FilesFrom::Scope | FilesFrom::Change | FilesFrom::Top => {
-            if given.is_empty() { job.files.clone() } else { given.to_vec() }
+            if given.is_empty() {
+                job.files.clone()
+            } else {
+                given.to_vec()
+            }
         }
     };
     let name = |f: &str| f.rsplit('/').next().unwrap_or(f).to_owned();
@@ -467,7 +502,8 @@ fn run_once(
                     };
                     let kept = r.keep.as_deref().map(|entry| data_list(exec, entry));
                     // the copies stand at their unit-relative paths
-                    let copies: Vec<std::path::PathBuf> = std::iter::once(exec.root.to_path_buf()).chain(mirror.clone()).collect();
+                    let copies: Vec<std::path::PathBuf> =
+                        std::iter::once(exec.root.to_path_buf()).chain(mirror.clone()).collect();
                     let file = files.first().filter(|_| r.each == Each::File);
                     let ctx = ReadContext {
                         tool: &bound.resolved().tool,
@@ -483,16 +519,24 @@ fn run_once(
                         ReadOutcome::Hits(hits) => {
                             let hits: Vec<&Hit> = hits
                                 .iter()
-                                .filter(|h| kept.as_ref().is_none_or(|k| h.code.as_ref().is_some_and(|c| k.contains(c))))
+                                .filter(|h| {
+                                    kept.as_ref().is_none_or(|k| h.code.as_ref().is_some_and(|c| k.contains(c)))
+                                })
                                 .filter(|h| job.codes.keeps(h.code.as_deref()) && bound.keeps(h.code.as_deref()))
                                 .filter(|h| h.once == Once::Each || job.reads == Reads::First)
                                 .collect();
-                            let keyed = r.attribute.as_ref().filter(|a| a.rerun == forge_tools::read::Rerun::OnBase).map(|a| Keyed {
-                                keys: hits.iter().map(|h| attribution_key(&a.key, h)).collect(),
-                                no_base: a.no_base,
-                            });
+                            let keyed =
+                                r.attribute.as_ref().filter(|a| a.rerun == forge_tools::read::Rerun::OnBase).map(|a| {
+                                    Keyed {
+                                        keys: hits.iter().map(|h| attribution_key(&a.key, h)).collect(),
+                                        no_base: a.no_base,
+                                    }
+                                });
                             Ended::Read {
-                                findings: hits.iter().map(|h| hit_finding(exec, job, h, &bound.resolved().tool)).collect(),
+                                findings: hits
+                                    .iter()
+                                    .map(|h| hit_finding(exec, job, h, &bound.resolved().tool))
+                                    .collect(),
                                 status,
                                 output,
                                 attribution: Attribution::ByFile,
@@ -679,7 +723,12 @@ fn request(
         None => Declared {
             data: exec.catalog.all_data().map(|d| d.name.as_str().to_owned()).collect(),
             roles: unit.roles.keys().cloned().collect(),
-            tools: with.get("tool").and_then(serde_json::Value::as_str).and_then(|t| ToolId::parse(t).ok()).into_iter().collect(),
+            tools: with
+                .get("tool")
+                .and_then(serde_json::Value::as_str)
+                .and_then(|t| ToolId::parse(t).ok())
+                .into_iter()
+                .collect(),
         },
     };
     let mut data = BTreeMap::new();
@@ -699,7 +748,8 @@ fn request(
         .map(|t| {
             let slot = match exec.tools.resolve(&unit.dir, t) {
                 Ok(r) => {
-                    let (program, args) = r.argv.split_first().map_or((String::new(), Vec::new()), |(p, a)| (p.clone(), a.to_vec()));
+                    let (program, args) =
+                        r.argv.split_first().map_or((String::new(), Vec::new()), |(p, a)| (p.clone(), a.to_vec()));
                     ToolSlot::Resolved(ResolvedTool { program: program.into(), args, version: r.version.to_string() })
                 }
                 Err(u) => ToolSlot::Unavailable { why: u.to_string() },
@@ -726,7 +776,11 @@ fn request(
             })
         }
     };
-    let tmp = exec.scratch.join("calls").join(format!("{}-{}", job.rule.id.as_str().replace('/', "-"), unit.dir.replace('/', "-")));
+    let tmp = exec.scratch.join("calls").join(format!(
+        "{}-{}",
+        job.rule.id.as_str().replace('/', "-"),
+        unit.dir.replace('/', "-")
+    ));
     // A call without its own directory still runs; its code reports what it could not write.
     let _ = std::fs::create_dir_all(&tmp);
     ActionRequest {
@@ -855,7 +909,10 @@ pub(crate) fn run_check(exec: &Exec<'_>, job: &Job<'_>, check: &RunCheck, mode: 
         })
         .collect();
     match performed.ended {
-        Ended::NothingToRead => done.run = if candidates.is_empty() { RuleRun::Ran(Ran::Clean) } else { RuleRun::Ran(Ran::Found(candidates)) },
+        Ended::NothingToRead => {
+            done.run =
+                if candidates.is_empty() { RuleRun::Ran(Ran::Clean) } else { RuleRun::Ran(Ran::Found(candidates)) }
+        }
         Ended::Skipped(skip) => done.run = RuleRun::Skipped(skip),
         Ended::Failed(note) => {
             done.notes.push(note);
@@ -917,7 +974,8 @@ pub(crate) fn run_check(exec: &Exec<'_>, job: &Job<'_>, check: &RunCheck, mode: 
                 (_, _, true) => RuleRun::Ran(Ran::Clean),
                 (Reading::Plain, false, false) => {
                     done.notes.push(
-                        Note::new(NoteKind::NotEnforced, "ok: only warnings").about(NoteSubject::Rule(job.rule.id.clone())),
+                        Note::new(NoteKind::NotEnforced, "ok: only warnings")
+                            .about(NoteSubject::Rule(job.rule.id.clone())),
                     );
                     RuleRun::Ran(Ran::OnlyWarnings)
                 }
@@ -933,8 +991,12 @@ pub(crate) fn run_check(exec: &Exec<'_>, job: &Job<'_>, check: &RunCheck, mode: 
 /// removes one, never by line); a candidate about a file the base did not have becomes advice when the reader says
 /// `no_base: advice`. `before` is the base run's result, `None` when it gave nothing.
 pub(crate) fn attribute_by_key(done: &mut Done, before: Option<&Done>, change: &crate::change::Change) {
-    let Some(rerun) = done.rerun.take() else { return };
-    let RuleRun::Ran(Ran::Found(cands)) = &mut done.run else { return };
+    let Some(rerun) = done.rerun.take() else {
+        return;
+    };
+    let RuleRun::Ran(Ran::Found(cands)) = &mut done.run else {
+        return;
+    };
     let mut was: BTreeMap<String, usize> = BTreeMap::new();
     for k in before.and_then(|b| b.rerun.as_ref()).into_iter().flat_map(|r| r.keys.iter().flatten()) {
         *was.entry(k.clone()).or_default() += 1;
@@ -1019,7 +1081,9 @@ pub(crate) fn fix(exec: &Exec<'_>, job: &Job<'_>, fix: &Fix) -> Done {
     }
     let own = exec.policy.default_timeout;
     let check_fails = |exec: &Exec<'_>| -> Result<(bool, Vec<Note>), Skip> {
-        let Some(check) = &fix.check else { return Ok((true, Vec::new())) };
+        let Some(check) = &fix.check else {
+            return Ok((true, Vec::new()));
+        };
         let p = perform(exec, job, check, &job.files, own);
         match p.ended {
             Ended::Read { findings, status, .. } => Ok((status != 0 || !findings.is_empty(), p.notes)),
@@ -1072,7 +1136,9 @@ pub(crate) fn fix(exec: &Exec<'_>, job: &Job<'_>, fix: &Fix) -> Done {
             let (findings, output) = match p.ended {
                 Ended::Read { findings, output, .. } => (findings, output),
                 Ended::NothingToRead => (Vec::new(), String::new()),
-                Ended::Skipped(s) => return Done { notes, ..Done::skipped(s) },
+                Ended::Skipped(s) => {
+                    return Done { notes, ..Done::skipped(s) };
+                }
                 Ended::Failed(n) => {
                     notes.push(n);
                     (Vec::new(), String::new())
@@ -1100,7 +1166,9 @@ pub(crate) fn fix(exec: &Exec<'_>, job: &Job<'_>, fix: &Fix) -> Done {
 /// The changed files of the job's unit (unit-relative) that match one of `globs`.
 fn changed_matching(exec: &Exec<'_>, job: &Job<'_>, globs: &[String]) -> Vec<String> {
     use forge_core::glob::{Dialect, Glob};
-    let Some(change) = exec.coverage.change() else { return Vec::new() };
+    let Some(change) = exec.coverage.change() else {
+        return Vec::new();
+    };
     let globs: Vec<Glob> = globs.iter().filter_map(|g| Glob::new(g, Dialect::FILES).ok()).collect();
     change
         .changed
@@ -1114,11 +1182,17 @@ fn changed_matching(exec: &Exec<'_>, job: &Job<'_>, globs: &[String]) -> Vec<Str
 /// Whether the change gave a manifest matching `manifest` a dependency name its base copy (the turn-start copy, in
 /// an after-edit run) lacked (04.79).
 fn gives_new_dependency(exec: &Exec<'_>, job: &Job<'_>, manifest: &str) -> bool {
-    let Some(change) = exec.coverage.change() else { return false };
+    let Some(change) = exec.coverage.change() else {
+        return false;
+    };
     changed_matching(exec, job, std::slice::from_ref(&manifest.to_owned())).iter().any(|rel| {
         let path = job.unit.repo_path(rel);
-        let Ok(now) = std::fs::read_to_string(exec.root.join(&path)) else { return false };
-        let Some(now) = exec.manifests.declared(rel, &now) else { return false };
+        let Ok(now) = std::fs::read_to_string(exec.root.join(&path)) else {
+            return false;
+        };
+        let Some(now) = exec.manifests.declared(rel, &now) else {
+            return false;
+        };
         let before = change
             .base_copy(&path)
             .and_then(|c| std::fs::read_to_string(c).ok())
@@ -1130,9 +1204,17 @@ fn gives_new_dependency(exec: &Exec<'_>, job: &Job<'_>, manifest: &str) -> bool 
 
 /// The codes a fix run fixed, as its tool's fix summary says (06.81); `safe fixes` when it says none.
 fn fixed_codes(exec: &Exec<'_>, apply: &Action, output: &str) -> String {
-    let Action::Tool { tool, .. } = apply else { return "safe fixes".to_owned() };
-    let mut codes: Vec<String> =
-        exec.tools.spec(tool).map(|s| s.diagnostics.fixed(output)).unwrap_or_default().into_iter().flat_map(|(_, c)| c).collect();
+    let Action::Tool { tool, .. } = apply else {
+        return "safe fixes".to_owned();
+    };
+    let mut codes: Vec<String> = exec
+        .tools
+        .spec(tool)
+        .map(|s| s.diagnostics.fixed(output))
+        .unwrap_or_default()
+        .into_iter()
+        .flat_map(|(_, c)| c)
+        .collect();
     codes.sort();
     codes.dedup();
     if codes.is_empty() { "safe fixes".to_owned() } else { codes.join(", ") }

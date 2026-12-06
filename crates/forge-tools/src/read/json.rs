@@ -98,19 +98,10 @@ impl JsonReadWire {
     pub(crate) fn typed(self) -> Result<JsonRead, String> {
         let mut fields = Vec::new();
         for (name, v) in self.fields.0 {
-            let form: FieldForm =
-                serde_json::from_value(v).map_err(|e| format!("json.fields.{name}: {e}"))?;
+            let form: FieldForm = serde_json::from_value(v).map_err(|e| format!("json.fields.{name}: {e}"))?;
             let spec = match form {
-                FieldForm::Path(p) => FieldSpec {
-                    source: Source::At(vec![p]),
-                    join: None,
-                    except: None,
-                },
-                FieldForm::Paths(ps) => FieldSpec {
-                    source: Source::At(ps),
-                    join: None,
-                    except: None,
-                },
+                FieldForm::Path(p) => FieldSpec { source: Source::At(vec![p]), join: None, except: None },
+                FieldForm::Paths(ps) => FieldSpec { source: Source::At(ps), join: None, except: None },
                 FieldForm::Spec(w) => {
                     let source = match (w.quoted, w.lookup, w.at) {
                         (Some(q), _, _) => Source::Quoted(q),
@@ -119,19 +110,12 @@ impl JsonReadWire {
                         (None, None, Some(Paths::Many(ps))) => Source::At(ps),
                         (None, None, None) => Source::At(vec![name.clone()]),
                     };
-                    FieldSpec {
-                        source,
-                        join: w.join,
-                        except: w.except,
-                    }
+                    FieldSpec { source, join: w.join, except: w.except }
                 }
             };
             fields.push((name, spec));
         }
-        Ok(JsonRead {
-            items: self.items,
-            fields,
-        })
+        Ok(JsonRead { items: self.items, fields })
     }
 }
 
@@ -156,10 +140,7 @@ pub fn values<'a>(v: &'a Value, path: &str) -> Vec<&'a Value> {
         for c in cur {
             let at: Vec<&Value> = match key {
                 "" => vec![c],
-                "*" => c
-                    .as_object()
-                    .map(|m| m.values().collect())
-                    .unwrap_or_default(),
+                "*" => c.as_object().map(|m| m.values().collect()).unwrap_or_default(),
                 k => c.get(k).into_iter().collect(),
             };
             for a in at {
@@ -239,17 +220,10 @@ pub fn items(
     clean: &dyn Fn(&str) -> String,
     line_of: &dyn Fn(&str, &str) -> Option<u32>,
 ) -> Vec<Item> {
-    let ctx = Reading {
-        doc,
-        clean,
-        line_of,
-    };
+    let ctx = Reading { doc, clean, line_of };
     let mut out = Vec::new();
     // each item with the value holding it (its path's last segment taken from there): `^<path>` fields read it
-    let (outer_path, last) = spec
-        .items
-        .rsplit_once('.')
-        .unwrap_or(("", spec.items.as_str()));
+    let (outer_path, last) = spec.items.rsplit_once('.').unwrap_or(("", spec.items.as_str()));
     for outer in values(doc, outer_path) {
         for v in values(outer, last) {
             let mut item = Item::default();
@@ -297,11 +271,7 @@ impl Reading<'_> {
                         Some(rest) => (outer, rest),
                         None => (v, p.as_str()),
                     };
-                    vals = values(from, p)
-                        .into_iter()
-                        .filter_map(text)
-                        .map(|t| clean(&t))
-                        .collect();
+                    vals = values(from, p).into_iter().filter_map(text).map(|t| clean(&t)).collect();
                     if !vals.is_empty() {
                         break;
                     }

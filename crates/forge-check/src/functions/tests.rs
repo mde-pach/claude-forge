@@ -120,7 +120,10 @@ struct Hit {
 impl<'a> TestBlocks<'a> {
     /// The blocks the `test-blocks` data `entries` (language → rule objects) give, for the catalog's languages;
     /// `Err`: a rule that does not compile.
-    pub fn new(catalog: &'a Catalog, entries: &BTreeMap<String, Vec<Map<String, Value>>>) -> Result<TestBlocks<'a>, String> {
+    pub fn new(
+        catalog: &'a Catalog,
+        entries: &BTreeMap<String, Vec<Map<String, Value>>>,
+    ) -> Result<TestBlocks<'a>, String> {
         let mut rules = BTreeMap::new();
         for (language, objects) in entries {
             let Some(lang) = catalog
@@ -177,7 +180,9 @@ impl<'a> TestBlocks<'a> {
     }
 
     fn blocks(&self, path: &str, source: &str) -> Vec<Block> {
-        let Some((lang, rules)) = self.language(path) else { return Vec::new() };
+        let Some((lang, rules)) = self.language(path) else {
+            return Vec::new();
+        };
         let root = lang.ast_grep(source);
         let mut hits = Vec::new();
         for r in rules {
@@ -215,7 +220,9 @@ impl<'a> TestBlocks<'a> {
                 continue;
             }
             let mut key = String::new();
-            for s in scopes.iter().filter(|s| s.start <= h.start && h.end <= s.end && (s.start, s.end) != (h.start, h.end)) {
+            for s in
+                scopes.iter().filter(|s| s.start <= h.start && h.end <= s.end && (s.start, s.end) != (h.start, h.end))
+            {
                 key.push_str(s.name.as_deref().unwrap_or_default());
                 key.push_str(" > ");
             }
@@ -255,7 +262,9 @@ fn judges(trigger: Trigger) -> bool {
 /// `test-edits` (04.72).
 pub(super) fn test_edits(engine: &Engine<'_>, request: &ActionRequest) -> ActionResponse {
     let m = Moments::of(request);
-    let Some(change) = m.change() else { return ActionResponse::ran(Vec::new(), Attribution::SelfAttributed) };
+    let Some(change) = m.change() else {
+        return ActionResponse::ran(Vec::new(), Attribution::SelfAttributed);
+    };
     if !judges(request.trigger) {
         return ActionResponse::ran(Vec::new(), Attribution::SelfAttributed);
     }
@@ -274,7 +283,9 @@ pub(super) fn test_edits(engine: &Engine<'_>, request: &ActionRequest) -> Action
             request.roles.get(r.name.as_str()).is_some_and(|fs| fs.iter().any(|f| f == path)) || r.files.is_match(path)
         })
     };
-    let repo_path = |p: &str| if request.unit.is_empty() { p.to_owned() } else { format!("{}/{p}", request.unit) };
+    let repo_path = |p: &str| {
+        if request.unit.is_empty() { p.to_owned() } else { format!("{}/{p}", request.unit) }
+    };
     let severity = request.rule.severity;
     let mut tests = Vec::new();
     let mut support = Vec::new();

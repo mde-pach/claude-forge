@@ -42,10 +42,7 @@ pub(crate) enum CommitArtifact {
 fn strs(v: Option<&Value>) -> Vec<String> {
     match v {
         Some(Value::String(s)) => vec![s.clone()],
-        Some(Value::Array(a)) => a
-            .iter()
-            .filter_map(|x| x.as_str().map(str::to_owned))
-            .collect(),
+        Some(Value::Array(a)) => a.iter().filter_map(|x| x.as_str().map(str::to_owned)).collect(),
         _ => Vec::new(),
     }
 }
@@ -57,20 +54,10 @@ fn block_of(spec: &Value, file_text: Option<&str>) -> Option<(BlockForm, Vec<Str
     }
     let yaml = spec.get("yaml")?;
     let check = serde_json::to_string(CHECK).ok()?;
-    let fill = |t: &str| -> Vec<String> {
-        t.replace("{check}", &check)
-            .lines()
-            .map(str::to_owned)
-            .collect()
-    };
+    let fill = |t: &str| -> Vec<String> { t.replace("{check}", &check).lines().map(str::to_owned).collect() };
     if let Some(list) = yaml.get("list").and_then(Value::as_str) {
         let item = yaml.get("item").and_then(Value::as_str)?;
-        return Some((
-            BlockForm::YamlList {
-                list: list.to_owned(),
-            },
-            fill(item),
-        ));
+        return Some((BlockForm::YamlList { list: list.to_owned() }, fill(item)));
     }
     let map = strs(yaml.get("map"));
     let key = yaml.get("key").and_then(Value::as_str)?;
@@ -78,10 +65,7 @@ fn block_of(spec: &Value, file_text: Option<&str>) -> Option<(BlockForm, Vec<Str
     if let Some(text) = file_text {
         let doc = forge_core::yaml::parse_strict(text).ok()?;
         let at = map.iter().try_fold(&doc.value, |at, k| at.get(k));
-        if strs(yaml.get("unless"))
-            .iter()
-            .any(|u| at.and_then(|m| m.get(u)).is_some())
-        {
+        if strs(yaml.get("unless")).iter().any(|u| at.and_then(|m| m.get(u)).is_some()) {
             return None;
         }
     }
@@ -92,11 +76,7 @@ fn block_of(spec: &Value, file_text: Option<&str>) -> Option<(BlockForm, Vec<Str
 
 /// The commit-time check this repository gets, if any. It is a proposal until recorded: the caller keeps or drops
 /// its change by the person's answer, a terminal, `--yes` (git's hook) or `--pre-commit` (a block) (10.43).
-pub(crate) fn artifact(
-    catalog: &Catalog,
-    actual: &Actual,
-    hooks: &HooksDir,
-) -> Option<CommitArtifact> {
+pub(crate) fn artifact(catalog: &Catalog, actual: &Actual, hooks: &HooksDir) -> Option<CommitArtifact> {
     let HooksDir::Inside(dir) = hooks else {
         return None;
     };
@@ -104,37 +84,20 @@ pub(crate) fn artifact(
         .ok()
         .and_then(|n| catalog.data(&n))
         .map(|d| {
-            d.entries
-                .iter()
-                .map(|(k, v)| {
-                    (
-                        v.get("rank").and_then(Value::as_i64).unwrap_or(i64::MAX),
-                        k,
-                        v,
-                    )
-                })
-                .collect()
+            d.entries.iter().map(|(k, v)| (v.get("rank").and_then(Value::as_i64).unwrap_or(i64::MAX), k, v)).collect()
         })
         .unwrap_or_default();
     managers.sort_by(|a, b| (a.0, a.1).cmp(&(b.0, b.1)));
     for (_, name, m) in managers {
         let detect = strs(m.get("detect"));
-        let Some(found) = detect
-            .iter()
-            .find(|p| ArtifactPath::base(p).is_ok_and(|p| actual.exists(&p)))
-        else {
+        let Some(found) = detect.iter().find(|p| ArtifactPath::base(p).is_ok_and(|p| actual.exists(&p))) else {
             continue;
         };
         let file = m.get("file").and_then(Value::as_str).unwrap_or(found);
         let path = ArtifactPath::base(file).ok()?;
         let text = actual.text(&path).ok()?;
         let (form, lines) = block_of(m.get("block")?, text.as_deref())?;
-        return Some(CommitArtifact::Block(Block {
-            file: path,
-            manager: name.clone(),
-            form,
-            lines,
-        }));
+        return Some(CommitArtifact::Block(Block { file: path, manager: name.clone(), form, lines }));
     }
     Some(CommitArtifact::Hook(OwnedFile {
         path: ArtifactPath::base(&format!("{dir}/pre-commit")).ok()?,

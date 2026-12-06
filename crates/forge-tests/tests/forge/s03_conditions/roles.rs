@@ -176,7 +176,11 @@ fn configured_role(invalid: &str) -> Value {
 #[test]
 fn s03_46_a_tool_config_is_read_as_data() {
     let p = Project::new();
-    p.pack(&Pack::new("acme").role("configured", configured_role("drop")).rule("in-configured", in_role("configured", "default/a.txt")));
+    p.pack(
+        &Pack::new("acme")
+            .role("configured", configured_role("drop"))
+            .rule("in-configured", in_role("configured", "default/a.txt")),
+    );
     p.file("acme.toml", "[acme]\ndirs = [\"spec\", \"checks\"]\n");
     for dir in ["spec", "checks", "default", "other"] {
         p.file(&format!("{dir}/a.txt"), "MARK\n");
@@ -188,7 +192,11 @@ fn s03_46_a_tool_config_is_read_as_data() {
 #[test]
 fn s03_47_a_value_outside_the_repository_is_dropped_or_fails_its_part() {
     let p = Project::new();
-    p.pack(&Pack::new("acme").role("configured", configured_role("drop")).rule("in-configured", in_role("configured", "default/a.txt")));
+    p.pack(
+        &Pack::new("acme")
+            .role("configured", configured_role("drop"))
+            .rule("in-configured", in_role("configured", "default/a.txt")),
+    );
     p.file("acme.toml", "[acme]\ndirs = [\"/etc\", \"../elsewhere\", \"spec\"]\n");
     p.file("spec/a.txt", "MARK\n").file("default/a.txt", "MARK\n");
     assert_eq!(finding_paths(&check(&p), "acme/in-configured"), ["spec/a.txt"]);
@@ -196,7 +204,11 @@ fn s03_47_a_value_outside_the_repository_is_dropped_or_fails_its_part() {
     assert!(text_of(&roles).contains("/etc is not in the repository"), "{roles:#}");
 
     let q = Project::new();
-    q.pack(&Pack::new("acme").role("configured", configured_role("fail")).rule("in-configured", in_role("configured", "default/a.txt")));
+    q.pack(
+        &Pack::new("acme")
+            .role("configured", configured_role("fail"))
+            .rule("in-configured", in_role("configured", "default/a.txt")),
+    );
     q.file("acme.toml", "[acme]\ndirs = [\"/etc\", \"spec\"]\n");
     q.file("spec/a.txt", "MARK\n").file("default/a.txt", "MARK\n");
     assert_eq!(finding_paths(&check(&q), "acme/in-configured"), ["default/a.txt"]);
@@ -205,7 +217,9 @@ fn s03_47_a_value_outside_the_repository_is_dropped_or_fails_its_part() {
 #[test]
 fn s03_49_a_role_of_an_inactive_pack_is_defined() {
     let p = Project::new();
-    p.pack(&Pack::new("idle").when(json!({"files": ["never.flag"]})).role("stuff", role(json!({"files": ["stuff/**"]}))));
+    p.pack(
+        &Pack::new("idle").when(json!({"files": ["never.flag"]})).role("stuff", role(json!({"files": ["stuff/**"]}))),
+    );
     p.pack(&Pack::new("acme").rule("in-stuff", in_role("stuff", "stuff/a.txt")));
     p.file("stuff/a.txt", "MARK\n").file("other/a.txt", "MARK\n");
 
@@ -242,7 +256,14 @@ fn s03_51_role_markers_are_a_closed_list() {
 
     let q = Project::new();
     let markers = [
-        "vendored", "non_source", "excluded", "tests", "prose", "tool_cache", "type_environment", "packaging",
+        "vendored",
+        "non_source",
+        "excluded",
+        "tests",
+        "prose",
+        "tool_cache",
+        "type_environment",
+        "packaging",
         "formatter_config",
     ];
     let mut pack = Pack::new("acme");
@@ -258,10 +279,10 @@ fn s03_51_role_markers_are_a_closed_list() {
 #[test]
 fn s03_52_forge_git_and_claude_are_never_sources() {
     let p = Project::new();
-    p.pack(&Pack::new("acme").rule(
-        "marker",
-        grep_rule("No MARK.", "MARK", &[".forge/*.txt", ".claude/*.txt", "*.txt"], "MARK\n"),
-    ));
+    p.pack(
+        &Pack::new("acme")
+            .rule("marker", grep_rule("No MARK.", "MARK", &[".forge/*.txt", ".claude/*.txt", "*.txt"], "MARK\n")),
+    );
     p.file(".forge/a.txt", "MARK\n").file(".claude/a.txt", "MARK\n").file("a.txt", "MARK\n");
 
     assert_eq!(finding_paths(&check(&p), "acme/marker"), ["a.txt"]);

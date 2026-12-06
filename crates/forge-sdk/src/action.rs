@@ -267,7 +267,10 @@ impl ActionRequest {
 
     /// The value of the declared fact `name`.
     pub fn fact(&self, name: &str) -> Result<&str, SdkError> {
-        self.facts.get(name).map(String::as_str).ok_or_else(|| SdkError::Undeclared { slot: Slot::Fact, name: name.to_owned() })
+        self.facts
+            .get(name)
+            .map(String::as_str)
+            .ok_or_else(|| SdkError::Undeclared { slot: Slot::Fact, name: name.to_owned() })
     }
 
     /// The declared tool `id`, resolved; an unavailable one is [`SdkError::ToolUnavailable`].

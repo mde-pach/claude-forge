@@ -25,7 +25,8 @@ pub struct DigestLimits {
 
 impl DigestLimits {
     /// The limits of 05.29 and 05.30, the ones the disclosure names.
-    pub const STANDARD: DigestLimits = DigestLimits { request_chars: 8000, answer_chars: 2000, actions: 30, commands: 5 };
+    pub const STANDARD: DigestLimits =
+        DigestLimits { request_chars: 8000, answer_chars: 2000, actions: 30, commands: 5 };
 }
 
 /// One tool call of the last turn.
@@ -103,8 +104,14 @@ impl Places<'_> {
 }
 
 /// Claude Code's own messages, sent as prompts: never a request, never the start of a turn (05.22).
-const CLAUDE_CODE_MESSAGES: &[&str] =
-    &["<local-command", "<command-name>", "<command-message>", "<task-notification>", "<agent-message", "<system-reminder>"];
+const CLAUDE_CODE_MESSAGES: &[&str] = &[
+    "<local-command",
+    "<command-name>",
+    "<command-message>",
+    "<task-notification>",
+    "<agent-message",
+    "<system-reminder>",
+];
 
 /// Whether a prompt is Claude Code's own message rather than the person's (05.22).
 pub fn is_claude_code_message(text: &str) -> bool {
@@ -119,8 +126,10 @@ const SHELL_TOOL: &str = "Bash";
 /// The tool input field holding the command line.
 const COMMAND_FIELD: &str = "command";
 /// Shell statements that set up the commands after them and are left out of a target (05.30).
-const SHELL_SETUP: &[&str] =
-    &["cd", "pushd", "popd", "export", "declare", "typeset", "readonly", "local", "set", "unset", "source", ".", "true", ":"];
+const SHELL_SETUP: &[&str] = &[
+    "cd", "pushd", "popd", "export", "declare", "typeset", "readonly", "local", "set", "unset", "source", ".", "true",
+    ":",
+];
 
 /// A target read from the transcript, shown once it is kept.
 enum RawTarget {
@@ -163,7 +172,9 @@ fn command_target(command: &str, places: &Places<'_>, limits: &DigestLimits) -> 
     let line = Line::parse(command, places.models, &start);
     let mut out: Vec<String> = Vec::new();
     for c in line.commands.iter().filter(|c| c.depth == 0) {
-        let Some(&at) = c.positions.last() else { continue };
+        let Some(&at) = c.positions.last() else {
+            continue;
+        };
         let name = c.name_at(at);
         if name.is_empty() || SHELL_SETUP.contains(&name) {
             continue;
@@ -220,11 +231,15 @@ fn last_turn(transcript: &str) -> (Option<String>, Vec<RawAction>) {
     let mut actions: Vec<RawAction> = Vec::new();
     let mut seen: Vec<String> = Vec::new();
     for line in transcript.lines() {
-        let Ok(rec) = serde_json::from_str::<Value>(line) else { continue };
+        let Ok(rec) = serde_json::from_str::<Value>(line) else {
+            continue;
+        };
         if SKIPPED_RECORDS.iter().any(|f| rec.get(f).and_then(Value::as_bool) == Some(true)) {
             continue;
         }
-        let Some(msg) = rec.get("message") else { continue };
+        let Some(msg) = rec.get("message") else {
+            continue;
+        };
         match rec.get("type").and_then(Value::as_str) {
             Some("user") => {
                 if person_prompt(msg).is_some() {

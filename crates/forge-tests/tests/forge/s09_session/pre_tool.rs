@@ -161,7 +161,10 @@ pub(crate) fn pytest_project() -> Project {
         "[project]\nname = \"shop\"\nversion = \"0\"\nrequires-python = \">=3.12\"\ndependencies = [\"pytest\"]\n",
     );
     p.file("shop.py", "def total(xs: list[int]) -> int:\n    return sum(xs)\n");
-    p.file("tests/test_cart.py", "from shop import total\n\n\ndef test_total() -> None:\n    assert total([40, 60]) == 100\n");
+    p.file(
+        "tests/test_cart.py",
+        "from shop import total\n\n\ndef test_total() -> None:\n    assert total([40, 60]) == 100\n",
+    );
     p.commit("init");
     apply(&p);
     p.commit("apply");

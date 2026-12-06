@@ -34,11 +34,7 @@ pub(crate) enum Asked<'a> {
 
 /// An input with its whitespace collapsed (09.82).
 fn squeeze(input: &Value) -> String {
-    input
-        .to_string()
-        .split_whitespace()
-        .collect::<Vec<_>>()
-        .join(" ")
+    input.to_string().split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
 impl AskKey {
@@ -77,11 +73,7 @@ const UNATTENDED: &[&str] = &["sdk-cli", "sdk-ts", "sdk-py", "claude-code-github
 impl Attendance {
     /// From `CLAUDE_CODE_ENTRYPOINT`.
     pub fn of(entrypoint: Option<&str>) -> Attendance {
-        if entrypoint.is_some_and(|e| UNATTENDED.contains(&e)) {
-            Attendance::Unattended
-        } else {
-            Attendance::Attended
-        }
+        if entrypoint.is_some_and(|e| UNATTENDED.contains(&e)) { Attendance::Unattended } else { Attendance::Attended }
     }
 }
 
@@ -151,9 +143,7 @@ impl Review {
     /// Whether its reviewer is past the review budget at `now`.
     pub(crate) fn over_budget(&self, now: u64, budgets: &Budgets) -> bool {
         match self.state {
-            ReviewState::Running { since, .. } => {
-                Duration::from_secs(now.saturating_sub(since)) > budgets.review
-            }
+            ReviewState::Running { since, .. } => Duration::from_secs(now.saturating_sub(since)) > budgets.review,
             ReviewState::Waiting { .. } | ReviewState::Closing { .. } => false,
         }
     }
@@ -182,37 +172,24 @@ pub(crate) mod texts {
 
 /// What is wrong with a reviewer's answer, or its verdict (09.92).
 pub(crate) fn read_answer(text: &str) -> Result<Verdict, String> {
-    const SHAPE: &str = "Answer with one JSON object in a json block: {\"decision\": \"allow\" or \"deny\", \"reason\": \"<why>\"}.";
-    let blocks: Vec<&str> = text
-        .split("```json")
-        .skip(1)
-        .filter_map(|b| b.split("```").next())
-        .collect();
+    const SHAPE: &str =
+        "Answer with one JSON object in a json block: {\"decision\": \"allow\" or \"deny\", \"reason\": \"<why>\"}.";
+    let blocks: Vec<&str> = text.split("```json").skip(1).filter_map(|b| b.split("```").next()).collect();
     let [block] = blocks.as_slice() else {
-        return Err(format!(
-            "Your answer holds {} json blocks. {SHAPE}",
-            blocks.len()
-        ));
+        return Err(format!("Your answer holds {} json blocks. {SHAPE}", blocks.len()));
     };
-    let v: Value = serde_json::from_str(block.trim())
-        .map_err(|e| format!("The json block does not parse ({e}). {SHAPE}"))?;
+    let v: Value =
+        serde_json::from_str(block.trim()).map_err(|e| format!("The json block does not parse ({e}). {SHAPE}"))?;
     let decision = match v.get("decision").and_then(Value::as_str) {
         Some("allow") => AllowDeny::Allow,
         Some("deny") => AllowDeny::Deny,
         _ => return Err(format!("`decision` must be \"allow\" or \"deny\". {SHAPE}")),
     };
-    let reason = v
-        .get("reason")
-        .and_then(Value::as_str)
-        .map(str::trim)
-        .filter(|r| !r.is_empty());
+    let reason = v.get("reason").and_then(Value::as_str).map(str::trim).filter(|r| !r.is_empty());
     let Some(reason) = reason else {
         return Err(format!("`reason` must say why. {SHAPE}"));
     };
-    Ok(Verdict {
-        decision,
-        reason: reason.to_owned(),
-    })
+    Ok(Verdict { decision, reason: reason.to_owned() })
 }
 
 /// What a review prompt holds (09.88): never the agent's conversation or reasons.
@@ -250,14 +227,8 @@ fn listed(files: &[String], max: usize) -> String {
 /// The review prompt (09.88).
 pub(crate) fn prompt(f: &PromptFacts<'_>, budgets: &Budgets) -> String {
     let input = serde_json::to_string_pretty(f.input).unwrap_or_else(|_| f.input.to_string());
-    let request = if f.request.is_empty() {
-        "(not recorded)".to_owned()
-    } else {
-        f.request.join("\n\n")
-    };
-    let question = f
-        .question
-        .unwrap_or("Is this call right for the request, and safe to run?");
+    let request = if f.request.is_empty() { "(not recorded)".to_owned() } else { f.request.join("\n\n") };
+    let question = f.question.unwrap_or("Is this call right for the request, and safe to run?");
     format!(
         "You review one call an agent wants to make in the repository {repo}, for a person who is not there to answer.\n\n\
          Tool: {tool}\nInput:\n```json\n{input}\n```\n\nConcern: {concern}\nQuestion: {question}\n\n\

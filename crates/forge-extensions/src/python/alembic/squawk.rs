@@ -30,7 +30,10 @@ pub(super) fn register(r: &mut Registry) {
 #[serde(deny_unknown_fields)]
 struct SquawkData {
     /// The Squawk codes that break the running app during a deploy.
-    #[expect(dead_code, reason = "the data's schema: squawk's `lint` reader keeps these codes (`keep: squawk.blocking`)")]
+    #[expect(
+        dead_code,
+        reason = "the data's schema: squawk's `lint` reader keeps these codes (`keep: squawk.blocking`)"
+    )]
     blocking: Vec<String>,
 }
 

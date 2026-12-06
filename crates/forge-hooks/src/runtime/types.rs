@@ -29,11 +29,7 @@ use crate::store::private_dir;
 use crate::turn::TurnBase;
 
 /// A hook asks a type service briefly: a ping, a registration.
-const HOOK_WAITS: Waits = Waits {
-    ping: Duration::from_millis(300),
-    question: Duration::from_secs(2),
-    ..WAITS
-};
+const HOOK_WAITS: Waits = Waits { ping: Duration::from_millis(300), question: Duration::from_secs(2), ..WAITS };
 
 /// The directory, under the session store, holding the base copies one type check compares with.
 const COPIES: &str = "types";
@@ -49,17 +45,10 @@ struct Service {
 impl Service {
     fn of(live: &Live<'_>, project: &Project, unit: &str, waits: Waits) -> Option<Service> {
         let world = live.planning.world;
-        let name = ServerName::Types {
-            unit: unit.to_owned(),
-        };
+        let name = ServerName::Types { unit: unit.to_owned() };
         let place = Place::of(&world.home, &project.root, &name, &world.env.tmpdir()).ok()?;
         let client = TypesClient::new(place.socket.as_ref()?, waits);
-        Some(Service {
-            unit: unit.to_owned(),
-            name,
-            place,
-            client,
-        })
+        Some(Service { unit: unit.to_owned(), name, place, client })
     }
 }
 
@@ -70,11 +59,9 @@ pub(super) fn tell(live: &Live<'_>, effect: &TypesEffect, notes: &mut Vec<Note>)
     };
     let units = match effect {
         TypesEffect::Start(units) => units.clone(),
-        TypesEffect::Changed(_) | TypesEffect::Unregister => live
-            .planning
-            .session()
-            .map(|s| s.type_units.clone())
-            .unwrap_or_default(),
+        TypesEffect::Changed(_) | TypesEffect::Unregister => {
+            live.planning.session().map(|s| s.type_units.clone()).unwrap_or_default()
+        }
     };
     let session = live.env.session.as_str();
     for unit in units {
@@ -105,9 +92,7 @@ fn start(live: &Live<'_>, service: &Service, session: &str) -> Option<Note> {
     let until = clock.instant() + live.budgets.types_start;
     let lock = StartLock::take(&service.place.lock, &world.proc, until, &HOOK_WAITS).ok();
     if lock.is_some() && service.client.ping().is_err() {
-        let inv = Invocation::new(live.planning.engine.forge)
-            .args(service.name.serve_args())
-            .cwd(&service.place.root);
+        let inv = Invocation::new(live.planning.engine.forge).args(service.name.serve_args()).cwd(&service.place.root);
         if let Err(e) = world.proc.spawn_detached(&inv) {
             return Some(Note::new(
                 NoteKind::Machine,
@@ -138,30 +123,17 @@ fn start(live: &Live<'_>, service: &Service, session: &str) -> Option<Note> {
 fn label_of(unit: &str) -> String {
     let text = label(unit);
     let mut chars = text.chars();
-    chars
-        .next()
-        .map_or_else(String::new, |c| c.to_uppercase().chain(chars).collect())
+    chars.next().map_or_else(String::new, |c| c.to_uppercase().chain(chars).collect())
 }
 
 /// The language name a type-service tool serves (`serve.types.language`): what its service is asked with.
 fn service_language(catalog: &Catalog, tool: &forge_core::ids::ToolId) -> Option<String> {
-    catalog
-        .tool(tool)?
-        .serve
-        .as_ref()?
-        .get("types")?
-        .get("language")
-        .and_then(Value::as_str)
-        .map(str::to_owned)
+    catalog.tool(tool)?.serve.as_ref()?.get("types")?.get("language").and_then(Value::as_str).map(str::to_owned)
 }
 
 /// One diagnostic as the agent reads it.
 fn line(d: &Diagnostic) -> String {
-    let code = d
-        .code
-        .as_ref()
-        .map(|c| format!(" [{c}]"))
-        .unwrap_or_default();
+    let code = d.code.as_ref().map(|c| format!(" [{c}]")).unwrap_or_default();
     format!("{}:{}:{}: {}{code}", d.path, d.line, d.column, d.message)
 }
 
@@ -190,10 +162,7 @@ impl Copies {
 
 /// The files of each (unit, service language) whose type check asks that unit's service: a file an active rule's
 /// `typecheck` run judges, of a language a type-service tool serves (09.66).
-fn asked(
-    live: &Live<'_>,
-    files: &[String],
-) -> Result<BTreeMap<(String, String), Vec<String>>, HookError> {
+fn asked(live: &Live<'_>, files: &[String]) -> Result<BTreeMap<(String, String), Vec<String>>, HookError> {
     let plan = live.planning.plan()?;
     let facts = live.planning.facts()?;
     let catalog = live.planning.catalog()?;
@@ -227,30 +196,15 @@ fn asked(
 
 /// The new type errors of `files` against the turn's base (HEAD without a turn), from the running services only
 /// (09.66, 09.67): a service not running, or still loading the language, says nothing.
-pub(super) fn errors(
-    live: &Live<'_>,
-    files: &[String],
-    base: Option<&TurnBase>,
-) -> Result<TypeAnswer, HookError> {
+pub(super) fn errors(live: &Live<'_>, files: &[String], base: Option<&TurnBase>) -> Result<TypeAnswer, HookError> {
     let project = live.project()?;
     let mut answer = TypeAnswer::default();
     let asked = asked(live, files)?;
     if asked.is_empty() {
         return Ok(answer);
     }
-    let copies = Copies {
-        dir: live
-            .planning
-            .scope
-            .store
-            .dir()
-            .join(COPIES)
-            .join(std::process::id().to_string()),
-    };
-    let waits = Waits {
-        question: live.budgets.types_answer,
-        ..HOOK_WAITS
-    };
+    let copies = Copies { dir: live.planning.scope.store.dir().join(COPIES).join(std::process::id().to_string()) };
+    let waits = Waits { question: live.budgets.types_answer, ..HOOK_WAITS };
     for ((unit, lang), files) in asked {
         let Some(service) = Service::of(live, project, &unit, waits) else {
             continue;
@@ -265,10 +219,7 @@ pub(super) fn errors(
                 Some(bytes) => copies.write(f, &bytes),
                 None => None,
             };
-            diag.push(DiagFile {
-                path: f.clone(),
-                base,
-            });
+            diag.push(DiagFile { path: f.clone(), base });
         }
         match service.client.diagnostics(&lang, &diag, Weigh::Errors) {
             Ok(found) => answer.lines.extend(found.iter().map(line)),

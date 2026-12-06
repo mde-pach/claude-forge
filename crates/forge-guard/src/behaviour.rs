@@ -115,17 +115,15 @@ impl Files {
         let mut roles = Vec::new();
         for (i, f) in list.iter().enumerate() {
             match f.strip_prefix('@') {
-                Some(r) => roles.push(RoleName::parse(r).map_err(|e| Problem::Role {
-                    at: format!("{at}/{i}"),
-                    message: e.to_string(),
-                })?),
+                Some(r) => roles.push(
+                    RoleName::parse(r)
+                        .map_err(|e| Problem::Role { at: format!("{at}/{i}"), message: e.to_string() })?,
+                ),
                 None => globs.push(f.as_str()),
             }
         }
-        let globs = GlobList::new(&globs, Dialect::SCOPE).map_err(|source| Problem::Glob {
-            at: at.to_owned(),
-            source,
-        })?;
+        let globs =
+            GlobList::new(&globs, Dialect::SCOPE).map_err(|source| Problem::Glob { at: at.to_owned(), source })?;
         Ok(Files { globs, roles })
     }
 
@@ -135,9 +133,7 @@ impl Files {
         let rel = forge_core::relpath::relative_to(ctx.root, &abs);
         let shown = rel.as_deref().unwrap_or(written);
         self.globs.is_match(shown)
-            || rel
-                .as_deref()
-                .is_some_and(|r| self.roles.iter().any(|role| ctx.world.has_role(r, role)))
+            || rel.as_deref().is_some_and(|r| self.roles.iter().any(|role| ctx.world.has_role(r, role)))
     }
 
     /// Made only of roles holding no file here: it matches nothing (04.123).
@@ -169,16 +165,10 @@ struct CallWire {
 
 impl CallMatcher {
     fn from_json(at: &str, json: &Value) -> Result<CallMatcher, Problem> {
-        let w = CallWire::deserialize(json).map_err(|source| Problem::Shape {
-            at: at.to_owned(),
-            source,
-        })?;
+        let w = CallWire::deserialize(json).map_err(|source| Problem::Shape { at: at.to_owned(), source })?;
         let target = match (w.tool, w.command) {
             (Some(t), None) => CallTarget::Tool(Wild::new(&t)),
-            (None, Some(c)) => CallTarget::Command(Box::new(CommandMatcher::from_json(
-                &format!("{at}/command"),
-                &c,
-            )?)),
+            (None, Some(c)) => CallTarget::Command(Box::new(CommandMatcher::from_json(&format!("{at}/command"), &c)?)),
             _ => {
                 return Err(Problem::Shape {
                     at: at.to_owned(),
@@ -186,10 +176,7 @@ impl CallMatcher {
                 });
             }
         };
-        let files = w
-            .files
-            .map(|f| Files::new(&format!("{at}/files"), &f))
-            .transpose()?;
+        let files = w.files.map(|f| Files::new(&format!("{at}/files"), &f)).transpose()?;
         Ok(CallMatcher { target, files })
     }
 
@@ -211,8 +198,7 @@ impl CallMatcher {
                 };
                 line.commands.iter().any(|c| {
                     let positions = m.positions(c, line, models);
-                    !positions.is_empty()
-                        && self.files.as_ref().is_none_or(|f| names_file(c, f, ctx))
+                    !positions.is_empty() && self.files.as_ref().is_none_or(|f| names_file(c, f, ctx))
                 })
             }
         }
@@ -221,20 +207,14 @@ impl CallMatcher {
 
 /// Whether a word of `cmd` that is not a command name matches `files`.
 fn names_file(cmd: &SimpleCommand, files: &Files, ctx: &Context<'_>) -> bool {
-    cmd.words
-        .iter()
-        .enumerate()
-        .any(|(i, w)| !cmd.positions.contains(&i) && files.matches(&w.text, ctx))
+    cmd.words.iter().enumerate().any(|(i, w)| !cmd.positions.contains(&i) && files.matches(&w.text, ctx))
 }
 
 fn matchers(at: &str, json: Option<&Value>) -> Result<Vec<CallMatcher>, Problem> {
     let Some(Value::Array(list)) = json else {
         return Ok(Vec::new());
     };
-    list.iter()
-        .enumerate()
-        .map(|(i, v)| CallMatcher::from_json(&format!("{at}/{i}"), v))
-        .collect()
+    list.iter().enumerate().map(|(i, v)| CallMatcher::from_json(&format!("{at}/{i}"), v)).collect()
 }
 
 /// One counted kind.
@@ -288,10 +268,7 @@ impl Behaviour {
         if let Some(Value::Array(list)) = json.get("count") {
             for (i, k) in list.iter().enumerate() {
                 let at = format!("/behaviour/count/{i}");
-                let w = KindWire::deserialize(k).map_err(|source| Problem::Shape {
-                    at: at.clone(),
-                    source,
-                })?;
+                let w = KindWire::deserialize(k).map_err(|source| Problem::Shape { at: at.clone(), source })?;
                 kinds.push(Kind {
                     name: w.kind,
                     limit: w.limit,
@@ -316,21 +293,13 @@ impl Behaviour {
             reset: matchers("/behaviour/reset", json.get("reset"))?,
             gap: number("gap"),
             decides,
-            reason: json
-                .get("reason")
-                .and_then(Value::as_str)
-                .map(str::to_owned),
+            reason: json.get("reason").and_then(Value::as_str).map(str::to_owned),
             quiet,
         })
     }
 
     /// What `call` is to the behaviour, before any state is read.
-    pub(crate) fn classify(
-        &self,
-        call: &ToolCall<'_>,
-        ctx: &Context<'_>,
-        models: &CommandModels,
-    ) -> Class {
+    pub(crate) fn classify(&self, call: &ToolCall<'_>, ctx: &Context<'_>, models: &CommandModels) -> Class {
         if self.reset.iter().any(|m| m.matches(call, ctx, models)) {
             return Class::Reset;
         }
@@ -345,23 +314,14 @@ impl Behaviour {
                 Decided::No => Class::Untouched,
             };
         }
-        match self
-            .kinds
-            .iter()
-            .position(|k| k.calls.iter().any(|m| m.matches(call, ctx, models)))
-        {
+        match self.kinds.iter().position(|k| k.calls.iter().any(|m| m.matches(call, ctx, models))) {
             Some(i) => Class::Counted(i, decided),
             None => Class::Untouched,
         }
     }
 
     /// The call of class `class` against `state` at `now`: whether it is decided, and the state after it.
-    pub(crate) fn step(
-        &self,
-        class: Class,
-        state: &BehaviourState,
-        now: Moment,
-    ) -> (Decided, BehaviourState) {
+    pub(crate) fn step(&self, class: Class, state: &BehaviourState, now: Moment) -> (Decided, BehaviourState) {
         let mut st = state.clone();
         let decided = match class {
             Class::Untouched => Decided::No,

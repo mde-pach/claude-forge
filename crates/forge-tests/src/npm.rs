@@ -46,10 +46,8 @@ fn asset_key() -> String {
 fn pin() -> Pin {
     let path = paths::workspace_root().join(BUN_TOOL);
     let text = fs::read_to_string(&path).unwrap_or_else(|e| panic!("cannot read {}: {e}", path.display()));
-    let provision = text
-        .split_once("\nprovision:\n")
-        .map(|(_, p)| p)
-        .unwrap_or_else(|| panic!("{BUN_TOOL} has no provision"));
+    let provision =
+        text.split_once("\nprovision:\n").map(|(_, p)| p).unwrap_or_else(|| panic!("{BUN_TOOL} has no provision"));
     let field = |re: &str| -> String {
         Regex::new(re)
             .expect("a valid regex")
@@ -125,8 +123,7 @@ impl Project {
         let bun = pinned_bun();
         let node = self.sandbox_bin().join("node");
         if !node.exists() {
-            std::os::unix::fs::symlink(&bun, &node)
-                .unwrap_or_else(|e| panic!("cannot link {}: {e}", node.display()));
+            std::os::unix::fs::symlink(&bun, &node).unwrap_or_else(|e| panic!("cannot link {}: {e}", node.display()));
         }
         let mut cmd = Command::new(&bun);
         cmd.args(["install", "--silent"]).current_dir(self.root()).env_clear();

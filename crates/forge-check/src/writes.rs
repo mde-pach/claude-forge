@@ -47,7 +47,9 @@ impl Unstaged {
 
     /// Applies the patch again and deletes it; a patch that does not apply is kept, and the run ends `not-run`.
     pub(crate) fn restore(self, git: &GitRepo) -> Result<(), CheckError> {
-        let Some(path) = self.patch else { return Ok(()) };
+        let Some(path) = self.patch else {
+            return Ok(());
+        };
         let text = path.to_string_lossy().into_owned();
         match git.run(&["apply", "--binary", &text]) {
             Ok(_) => std::fs::remove_file(&path).map_err(|e| CheckError::io("the unstaged edits' patch", e)),

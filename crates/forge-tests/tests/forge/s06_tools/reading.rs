@@ -7,11 +7,7 @@ use super::support::*;
 /// A project whose pack `t` has `gg` with `out` running `script` read by `reader`, and `t/no-todo` calling it.
 fn out_project(script: &str, reader: Option<Value>) -> Project {
     let p = Project::new();
-    p.pack(
-        &Pack::new("t")
-            .tool("gg", gg_out(script, reader))
-            .rule("no-todo", run_rule("gg", "out")),
-    );
+    p.pack(&Pack::new("t").tool("gg", gg_out(script, reader)).rule("no-todo", run_rule("gg", "out")));
     p.file("app.txt", "a\nb\nc\n");
     p.file("other.txt", "a\nb\n");
     p
@@ -36,18 +32,12 @@ fn s06_70_a_read_operation_gives_findings_not_raw_output() {
 
     let cycle = s.write_through("app.txt", "x\nTODO here\n");
 
-    cycle
-        .batch
-        .has_context("app.txt:2 TODO here")
-        .context_lacks("app.txt:2:");
+    cycle.batch.has_context("app.txt:2 TODO here").context_lacks("app.txt:2:");
 }
 
 #[test]
 fn s06_71_a_reader_whose_condition_fails_does_not_run() {
-    let p = out_project(
-        "printf 'app.txt:1:found\\n'",
-        Some(reader(json!({"when": {"files": ["never-here/**"]}}))),
-    );
+    let p = out_project("printf 'app.txt:1:found\\n'", Some(reader(json!({"when": {"files": ["never-here/**"]}}))));
 
     let run = check_all(&p);
 
@@ -65,12 +55,7 @@ fn s06_72_a_shared_reader_runs_once_and_a_once_pattern_is_reported_once() {
             "lines": [{"pattern": "^(?P<path>[^:]+):(?P<line>[0-9]+):(?P<message>.*)$", "once": true}]
         })),
     );
-    p.pack(
-        &Pack::new("t")
-            .tool("gg", tool)
-            .rule("a", run_rule("gg", "out"))
-            .rule("b", run_rule("gg", "out")),
-    );
+    p.pack(&Pack::new("t").tool("gg", tool).rule("a", run_rule("gg", "out")).rule("b", run_rule("gg", "out")));
     p.file("app.txt", "x\n");
 
     let run = check_all(&p);
@@ -82,80 +67,49 @@ fn s06_72_a_shared_reader_runs_once_and_a_once_pattern_is_reported_once() {
 
 #[test]
 fn s06_73_a_a_status_outside_ok_and_found_is_the_fails_note() {
-    let p = out_project(
-        "exit 3",
-        Some(reader(json!({"fails": "gg could not check the files"}))),
-    );
+    let p = out_project("exit 3", Some(reader(json!({"fails": "gg could not check the files"}))));
 
     let run = check_all(&p);
 
     run.success().no_finding(RULE);
-    assert!(
-        note_texts(&run, "forge-failure")
-            .iter()
-            .any(|t| t.contains("gg could not check the files")),
-        "{run:?}"
-    );
+    assert!(note_texts(&run, "forge-failure").iter().any(|t| t.contains("gg could not check the files")), "{run:?}");
 }
 
 #[test]
 fn s06_73_b_fails_on_machine_makes_it_a_machine_note() {
-    let p = out_project(
-        "exit 3",
-        Some(reader(
-            json!({"fails": "gg could not check the files", "fails_on": "machine"}),
-        )),
-    );
+    let p =
+        out_project("exit 3", Some(reader(json!({"fails": "gg could not check the files", "fails_on": "machine"}))));
 
     let run = check_all(&p);
 
     run.success().no_finding(RULE);
-    assert!(
-        note_texts(&run, "machine")
-            .iter()
-            .any(|t| t.contains("gg could not check the files")),
-        "{run:?}"
-    );
+    assert!(note_texts(&run, "machine").iter().any(|t| t.contains("gg could not check the files")), "{run:?}");
 }
 
 #[test]
 fn s06_73_c_a_found_status_with_nothing_read_could_not_run() {
     let p = out_project(
         "exit 5",
-        Some(reader(
-            json!({"exit": {"ok": [0], "found": [5]}, "fails": "gg could not check the files"}),
-        )),
+        Some(reader(json!({"exit": {"ok": [0], "found": [5]}, "fails": "gg could not check the files"}))),
     );
 
     let run = check_all(&p);
 
     run.success().no_finding(RULE);
-    assert!(
-        note_texts(&run, "forge-failure")
-            .iter()
-            .any(|t| t.contains("gg could not check the files")),
-        "{run:?}"
-    );
+    assert!(note_texts(&run, "forge-failure").iter().any(|t| t.contains("gg could not check the files")), "{run:?}");
 }
 
 #[test]
 fn s06_74_output_matching_skips_is_a_machine_note() {
     let p = out_project(
         "printf 'no network here\\n'; exit 2",
-        Some(reader(
-            json!({"skips": [{"pattern": "^no network", "says": "gg needs the network"}]}),
-        )),
+        Some(reader(json!({"skips": [{"pattern": "^no network", "says": "gg needs the network"}]}))),
     );
 
     let run = check_all(&p);
 
     run.success().no_finding(RULE);
-    assert!(
-        note_texts(&run, "machine")
-            .iter()
-            .any(|t| t.contains("gg needs the network")),
-        "{run:?}"
-    );
+    assert!(note_texts(&run, "machine").iter().any(|t| t.contains("gg needs the network")), "{run:?}");
 }
 
 #[test]
@@ -198,34 +152,22 @@ fn s06_76_json_output_is_read_from_the_first_document_of_its_shape() {
 
     assert_eq!(
         finding_tuples(&run, RULE),
-        vec![
-            ("app.txt".to_string(), 2, "bad".to_string()),
-            ("other.txt".to_string(), 0, "whole".to_string()),
-        ],
+        vec![("app.txt".to_string(), 2, "bad".to_string()), ("other.txt".to_string(), 0, "whole".to_string()),],
         "{run:?}"
     );
     let whole = &run.findings_of(RULE)[1];
-    assert!(
-        whole["line"].is_null(),
-        "a JSON finding without a line has none: {whole}"
-    );
+    assert!(whole["line"].is_null(), "a JSON finding without a line has none: {whole}");
 }
 
 #[test]
 fn s06_77_paths_are_made_relative_to_the_repository() {
-    let p = out_project(
-        r#"printf '%s/app.txt:1:absolute\n./other.txt:2:dotted\n' "$(pwd -P)""#,
-        Some(out_reader()),
-    );
+    let p = out_project(r#"printf '%s/app.txt:1:absolute\n./other.txt:2:dotted\n' "$(pwd -P)""#, Some(out_reader()));
 
     let run = check_all(&p);
 
     assert_eq!(
         finding_tuples(&run, RULE),
-        vec![
-            ("app.txt".to_string(), 1, "absolute".to_string()),
-            ("other.txt".to_string(), 2, "dotted".to_string()),
-        ],
+        vec![("app.txt".to_string(), 1, "absolute".to_string()), ("other.txt".to_string(), 2, "dotted".to_string()),],
         "{run:?}"
     );
 }
@@ -237,11 +179,7 @@ fn unread_project(script: &str, diagnostics: Value) -> Project {
     if !diagnostics.is_null() {
         tool["diagnostics"] = diagnostics;
     }
-    p.pack(
-        &Pack::new("t")
-            .tool("gg", tool)
-            .rule("no-todo", run_rule("gg", "out")),
-    );
+    p.pack(&Pack::new("t").tool("gg", tool).rule("no-todo", run_rule("gg", "out")));
     p.file("app.txt", "a\nb\n");
     p
 }
@@ -256,32 +194,21 @@ fn s06_78_a_a_summary_line_is_never_a_finding() {
     let run = check_all(&p);
 
     run.exit(1);
-    let messages: Vec<String> = finding_tuples(&run, RULE)
-        .into_iter()
-        .map(|f| f.2)
-        .collect();
+    let messages: Vec<String> = finding_tuples(&run, RULE).into_iter().map(|f| f.2).collect();
     assert_eq!(messages.len(), 1, "{run:?}");
     assert!(!messages[0].contains("Found 1 error."), "{run:?}");
 }
 
 #[test]
 fn s06_78_b_a_run_that_printed_only_summary_lines_keeps_them_as_one_finding() {
-    let p = unread_project(
-        "printf 'Found 2 errors.\\n'; exit 1",
-        json!({"summary": ["^Found [0-9]+ errors?\\.$"]}),
-    );
+    let p = unread_project("printf 'Found 2 errors.\\n'; exit 1", json!({"summary": ["^Found [0-9]+ errors?\\.$"]}));
 
     let run = check_all(&p);
 
     run.exit(1);
     let findings = run.findings_of(RULE);
     assert_eq!(findings.len(), 1, "{run:?}");
-    assert!(
-        findings[0]["message"]
-            .as_str()
-            .is_some_and(|m| m.contains("Found 2 errors.")),
-        "{run:?}"
-    );
+    assert!(findings[0]["message"].as_str().is_some_and(|m| m.contains("Found 2 errors.")), "{run:?}");
 }
 
 #[test]
@@ -301,19 +228,10 @@ fn s06_79_severity_maps_levels_to_error_advice_or_nothing() {
     let mut got: Vec<(u64, String)> = run
         .findings_of(RULE)
         .iter()
-        .map(|f| {
-            (
-                f["line"].as_u64().unwrap_or(0),
-                f["severity"].as_str().unwrap_or_default().to_string(),
-            )
-        })
+        .map(|f| (f["line"].as_u64().unwrap_or(0), f["severity"].as_str().unwrap_or_default().to_string()))
         .collect();
     got.sort();
-    assert_eq!(
-        got,
-        vec![(1, "advice".to_string()), (2, "error".to_string())],
-        "{run:?}"
-    );
+    assert_eq!(got, vec![(1, "advice".to_string()), (2, "error".to_string())], "{run:?}");
 }
 
 #[test]
@@ -331,10 +249,8 @@ fn s06_80_an_unread_phase_output_takes_the_location_form() {
 #[test]
 fn s06_81_the_note_about_a_fixed_file_names_the_codes_fixed() {
     let p = Project::new();
-    let mut tool = gg_out(
-        "printf 'fixed\\n' >> app.txt; printf 'Fixed 1 error:\\n- app.txt:\\n    1 x X100 (thing)\\n'",
-        None,
-    );
+    let mut tool =
+        gg_out("printf 'fixed\\n' >> app.txt; printf 'Fixed 1 error:\\n- app.txt:\\n    1 x X100 (thing)\\n'", None);
     tool["diagnostics"] = json!({
         "fixes": {"start": "^Fixed (.* )?error", "file": "^- (?P<path>.*):$", "code": "^ .*?(?P<code>[A-Z]+[0-9]+) \\("}
     });
@@ -364,20 +280,11 @@ fn s06_83_a_rerun_attribution_drops_what_the_base_also_had_by_key() {
     let p = Project::new();
     let mut tool = gg();
     tool["read"]["lint"]["attribute"] = json!({"rerun": true, "key": "{message}"});
-    p.pack(
-        &Pack::new("t")
-            .tool("gg", tool)
-            .rule("no-todo", run_rule("gg", "lint")),
-    );
+    p.pack(&Pack::new("t").tool("gg", tool).rule("no-todo", run_rule("gg", "lint")));
     p.file("app.txt", "TODO old\n").commit("init");
-    p.file("app.txt", "new first line\nTODO old\nTODO new\n")
-        .stage(&["app.txt"]);
+    p.file("app.txt", "new first line\nTODO old\nTODO new\n").stage(&["app.txt"]);
 
     let run = check_changed(&p);
 
-    assert_eq!(
-        finding_tuples(&run, RULE),
-        vec![("app.txt".to_string(), 3, "TODO new".to_string())],
-        "{run:?}"
-    );
+    assert_eq!(finding_tuples(&run, RULE), vec![("app.txt".to_string(), 3, "TODO new".to_string())], "{run:?}");
 }

@@ -58,7 +58,8 @@ impl SetupRequest {
 
     /// The action's value, read as `T`.
     pub fn value<T: serde::de::DeserializeOwned>(&self) -> Result<T, SdkError> {
-        T::deserialize(&self.value).map_err(|e| SdkError::DataShape { name: "value".to_owned(), message: e.to_string() })
+        T::deserialize(&self.value)
+            .map_err(|e| SdkError::DataShape { name: "value".to_owned(), message: e.to_string() })
     }
 }
 

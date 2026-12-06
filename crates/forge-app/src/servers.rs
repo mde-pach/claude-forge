@@ -59,18 +59,9 @@ pub fn serve(ctx: &Context<'_>, words: &[String]) -> Result<Exit, AppError> {
         units: &units,
         forge: ctx.exe,
     };
-    let mut prepared = Prepared {
-        servers: &servers,
-        table: ToolTable::new(),
-    };
+    let mut prepared = Prepared { servers: &servers, table: ToolTable::new() };
     let notes = |n: Note| ctx.out.note(&n);
-    let sw = ServeWorld {
-        world,
-        tools: &NoTools,
-        forge: ctx.exe,
-        root: &root,
-        notes: &notes,
-    };
+    let sw = ServeWorld { world, tools: &NoTools, forge: ctx.exe, root: &root, notes: &notes };
     forge_services::serve(&target, &mut prepared, sw)?;
     Ok(Exit::Done)
 }
@@ -117,10 +108,7 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
     }
 
     /// The units whose active rules ask their type service (06.126): what `forge check` starts.
-    pub(crate) fn type_units(
-        &self,
-        only: impl Fn(&forge_core::ids::RuleId) -> bool,
-    ) -> Vec<String> {
+    pub(crate) fn type_units(&self, only: impl Fn(&forge_core::ids::RuleId) -> bool) -> Vec<String> {
         let facts = self.facts();
         let mut out: Vec<String> = self
             .plan
@@ -153,18 +141,14 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
             let started = self
                 .types(&mut table, unit)
                 .and_then(|config| {
-                    let place =
-                        Place::of(&self.world.home, self.root, &name, &self.world.env.tmpdir())?;
+                    let place = Place::of(&self.world.home, self.root, &name, &self.world.env.tmpdir())?;
                     client::ensure(&config, &place, &starter)
                 })
                 .map(|(_, n): (TypesClient, Vec<Note>)| n);
             match started {
                 Ok(n) => notes.extend(n),
                 Err(ServiceError::Disabled) => {}
-                Err(e) => notes.push(Note::new(
-                    forge_core::output::NoteKind::Machine,
-                    e.to_string(),
-                )),
+                Err(e) => notes.push(Note::new(forge_core::output::NoteKind::Machine, e.to_string())),
             }
         }
         notes
@@ -174,10 +158,8 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
     pub(crate) fn stop_types(&self, units: &[String]) {
         for unit in units {
             let name = ServerName::Types { unit: unit.clone() };
-            if let Ok(Place {
-                socket: Some(socket),
-                ..
-            }) = Place::of(&self.world.home, self.root, &name, &self.world.env.tmpdir())
+            if let Ok(Place { socket: Some(socket), .. }) =
+                Place::of(&self.world.home, self.root, &name, &self.world.env.tmpdir())
             {
                 let _ = TypesClient::new(&socket, WAITS).stop();
             }
@@ -186,27 +168,15 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
 
     /// A unit's type service: the tools whose `serve.types` its active rules ask, the packages their questions
     /// need, its environment and the files that restart it (06.125, 06.128).
-    pub(crate) fn types(
-        &self,
-        table: &mut ToolTable,
-        unit: &str,
-    ) -> Result<TypesConfig, ServiceError> {
+    pub(crate) fn types(&self, table: &mut ToolTable, unit: &str) -> Result<TypesConfig, ServiceError> {
         let facts = self.facts();
         let catalog = facts.catalog();
         let id = self.unit_id(unit);
         let mut tools: Vec<&Tool> = Vec::new();
         let mut asked = BTreeSet::new();
-        for rule in self
-            .plan
-            .rules()
-            .filter(|r| r.binding.audience() != forge_model::Audience::Nobody)
-        {
+        for rule in self.plan.rules().filter(|r| r.binding.audience() != forge_model::Audience::Nobody) {
             for u in rule.units.iter().filter(|u| u.unit == id && u.asks_types()) {
-                if let Some(tool) = u
-                    .scope
-                    .language()
-                    .and_then(|l| l.types.as_ref())
-                    .and_then(|(t, _)| catalog.tool(t))
+                if let Some(tool) = u.scope.language().and_then(|l| l.types.as_ref()).and_then(|(t, _)| catalog.tool(t))
                     && !tools.iter().any(|t| t.id == tool.id)
                 {
                     tools.push(tool);
@@ -222,9 +192,8 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
         let installed = |eco: &str, name: &str| self.installed(id, eco, name);
         let package_dir = |eco: &str, name: &str| self.package_dir(&dir, eco, name);
         let environment = |eco: &str| self.environment(&dir, eco);
-        let platform = Platform::current().ok_or_else(|| {
-            ServiceError::Unavailable("this platform is not supported".to_owned())
-        })?;
+        let platform = Platform::current()
+            .ok_or_else(|| ServiceError::Unavailable("this platform is not supported".to_owned()))?;
         let input = TypesInput {
             root: self.root,
             unit,
@@ -247,18 +216,13 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
     }
 
     /// A language's LSP hub (06.133), at the root.
-    fn hub(
-        &self,
-        table: &mut ToolTable,
-        language: &PathComponent,
-    ) -> Result<HubConfig, ServiceError> {
+    fn hub(&self, table: &mut ToolTable, language: &PathComponent) -> Result<HubConfig, ServiceError> {
         let tool = hub::tool_for(self.facts().catalog().tools(), language.as_str())
             .ok_or_else(|| ServiceError::Unknown(language.to_string()))?;
         let installed = |eco: &str, name: &str| self.installed(UnitId::ROOT, eco, name);
         let package_dir = |eco: &str, name: &str| self.package_dir("", eco, name);
-        let platform = Platform::current().ok_or_else(|| {
-            ServiceError::Unavailable("this platform is not supported".to_owned())
-        })?;
+        let platform = Platform::current()
+            .ok_or_else(|| ServiceError::Unavailable("this platform is not supported".to_owned()))?;
         let mut resolution = Resolution {
             table,
             resolver: self.resolver,
@@ -271,25 +235,15 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
     }
 
     /// An MCP server (06.138), with the languages that hold in the project (06.141).
-    fn mcp(
-        &self,
-        table: &mut ToolTable,
-        server: &PathComponent,
-    ) -> Result<McpConfig, ServiceError> {
+    fn mcp(&self, table: &mut ToolTable, server: &PathComponent) -> Result<McpConfig, ServiceError> {
         let tool = mcp::tool_for(self.facts().catalog().tools(), server.as_str())
             .ok_or_else(|| ServiceError::Unknown(server.to_string()))?;
-        let section = tool
-            .serve
-            .as_ref()
-            .and_then(|s| s.get("mcp"))
-            .cloned()
-            .unwrap_or(Value::Null);
+        let section = tool.serve.as_ref().and_then(|s| s.get("mcp")).cloned().unwrap_or(Value::Null);
         let holding: BTreeSet<String> = self.holding(&section).into_iter().collect();
         let installed = |eco: &str, name: &str| self.installed(UnitId::ROOT, eco, name);
         let package_dir = |eco: &str, name: &str| self.package_dir("", eco, name);
-        let platform = Platform::current().ok_or_else(|| {
-            ServiceError::Unavailable("this platform is not supported".to_owned())
-        })?;
+        let platform = Platform::current()
+            .ok_or_else(|| ServiceError::Unavailable("this platform is not supported".to_owned()))?;
         mcp::prepare(McpInput {
             root: self.root,
             tool,
@@ -312,20 +266,9 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
     fn holding(&self, mcp: &Value) -> Vec<String> {
         let facts = self.facts();
         let active = self.plan.activation().active();
-        let root_files: Vec<&String> = facts
-            .units()
-            .root()
-            .files()
-            .iter()
-            .filter(|f| !f.contains('/'))
-            .collect();
+        let root_files: Vec<&String> = facts.units().root().files().iter().filter(|f| !f.contains('/')).collect();
         let mut out = Vec::new();
-        for lang in mcp
-            .get("languages")
-            .and_then(Value::as_array)
-            .into_iter()
-            .flatten()
-        {
+        for lang in mcp.get("languages").and_then(Value::as_array).into_iter().flatten() {
             let id = text(lang, "id");
             if out.contains(&id) {
                 continue;
@@ -335,13 +278,11 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
                 .and_then(Value::as_str)
                 .and_then(|p| PackId::parse(p).ok())
                 .is_some_and(|p| active.contains_key(&p));
-            let by_file = strings(lang.get("files")).iter().any(|g| {
-                Glob::new(g, Dialect::FILES).is_ok_and(|g| root_files.iter().any(|f| g.is_match(f)))
-            });
+            let by_file = strings(lang.get("files"))
+                .iter()
+                .any(|g| Glob::new(g, Dialect::FILES).is_ok_and(|g| root_files.iter().any(|f| g.is_match(f))));
             let version = lang.get("version").is_none_or(|v| {
-                let major = self
-                    .installed(UnitId::ROOT, &text(v, "ecosystem"), &text(v, "package"))
-                    .map(|v| v.major());
+                let major = self.installed(UnitId::ROOT, &text(v, "ecosystem"), &text(v, "package")).map(|v| v.major());
                 match major {
                     Some(m) => {
                         v.get("min").and_then(Value::as_u64).is_none_or(|x| m >= x)
@@ -362,19 +303,11 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
     pub(crate) fn mcp_servers(&self, specs: &ToolSpecs) -> Vec<Server> {
         let facts = self.facts();
         let active = self.plan.activation().active();
-        let name = self.root.file_name().map_or_else(
-            || "project".to_owned(),
-            |n| n.to_string_lossy().into_owned(),
-        );
+        let name = self.root.file_name().map_or_else(|| "project".to_owned(), |n| n.to_string_lossy().into_owned());
         facts
             .catalog()
             .tools()
-            .filter(|t| {
-                t.provenance
-                    .owner
-                    .pack()
-                    .is_none_or(|p| active.contains_key(p))
-            })
+            .filter(|t| t.provenance.owner.pack().is_none_or(|p| active.contains_key(p)))
             .filter_map(|tool| {
                 let section = tool.serve.as_ref()?.get("mcp")?.clone();
                 // 10.32 (177): set up only when at least one of its languages holds.
@@ -413,11 +346,7 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
                     _ if unit.is_empty() => p.glob.clone(),
                     _ => format!("{unit}/{}", p.glob),
                 };
-                patterns.push(if p.polarity == Polarity::Exclude {
-                    format!("!{glob}")
-                } else {
-                    glob
-                });
+                patterns.push(if p.polarity == Polarity::Exclude { format!("!{glob}") } else { glob });
             }
         }
         GlobList::new(&patterns, Dialect::FILES).unwrap_or_default()
@@ -426,12 +355,7 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
     /// The ecosystem's spec section, by id.
     fn ecosystem_spec(&self, eco: &str) -> Option<&Value> {
         let id = EcosystemId::parse(eco).ok()?;
-        self.facts()
-            .catalog()
-            .ecosystems()
-            .ecosystems
-            .get(&id)
-            .map(|e| e.spec.value())
+        self.facts().catalog().ecosystems().ecosystems.get(&id).map(|e| e.spec.value())
     }
 
     /// `dir` and each directory above it up to the root, innermost first.
@@ -453,9 +377,7 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
     fn package_dir(&self, unit: &str, eco: &str, name: &str) -> Option<PathBuf> {
         let spec = self.ecosystem_spec(eco)?;
         let env_dir = spec.pointer("/environment/dir").and_then(Value::as_str)?;
-        let manifest = spec
-            .pointer("/installed/manifest")
-            .and_then(Value::as_str)?;
+        let manifest = spec.pointer("/installed/manifest").and_then(Value::as_str)?;
         Self::up(unit)
             .into_iter()
             .map(|d| self.root.join(d).join(env_dir).join(name))
@@ -466,26 +388,11 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
     fn installed(&self, unit: UnitId, eco: &str, name: &str) -> Option<Version> {
         let facts = self.facts();
         let dir = facts.units().get(unit).dir().to_owned();
-        if let (Some(spec), Some(at)) =
-            (self.ecosystem_spec(eco), self.package_dir(&dir, eco, name))
-        {
-            let manifest = spec
-                .pointer("/installed/manifest")
-                .and_then(Value::as_str)
-                .unwrap_or_default();
-            let key = spec
-                .pointer("/installed/version")
-                .and_then(Value::as_str)
-                .unwrap_or("version");
-            let read = std::fs::read(at.join(manifest))
-                .ok()
-                .and_then(|b| serde_json::from_slice::<Value>(&b).ok());
-            if let Some(v) = read
-                .as_ref()
-                .and_then(|m| m.get(key))
-                .and_then(Value::as_str)
-                .and_then(Version::coerce)
-            {
+        if let (Some(spec), Some(at)) = (self.ecosystem_spec(eco), self.package_dir(&dir, eco, name)) {
+            let manifest = spec.pointer("/installed/manifest").and_then(Value::as_str).unwrap_or_default();
+            let key = spec.pointer("/installed/version").and_then(Value::as_str).unwrap_or("version");
+            let read = std::fs::read(at.join(manifest)).ok().and_then(|b| serde_json::from_slice::<Value>(&b).ok());
+            if let Some(v) = read.as_ref().and_then(|m| m.get(key)).and_then(Value::as_str).and_then(Version::coerce) {
                 return Some(v);
             }
         }
@@ -501,32 +408,19 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
     /// directory above it: the interpreter, the prefix, the package directory and the version its name gives.
     fn environment(&self, unit: &str, eco: &str) -> Option<Environment> {
         let spec = self.ecosystem_spec(eco)?.get("environment")?;
-        let (dir, bin) = (
-            spec.get("dir").and_then(Value::as_str)?,
-            spec.get("bin").and_then(Value::as_str)?,
-        );
+        let (dir, bin) = (spec.get("dir").and_then(Value::as_str)?, spec.get("bin").and_then(Value::as_str)?);
         let runtime = spec.get("runtime")?;
         let marker = spec.get("marker").and_then(Value::as_str);
         let prefix = Self::up(unit)
             .into_iter()
             .map(|d| self.root.join(d).join(dir))
             .find(|p| p.is_dir() && marker.is_none_or(|m| p.join(m).is_file()))?;
-        let exe = prefix
-            .join(bin)
-            .join(runtime.get("exe").and_then(Value::as_str)?);
+        let exe = prefix.join(bin).join(runtime.get("exe").and_then(Value::as_str)?);
         let pattern = runtime.get("packages").and_then(Value::as_str)?;
         let (version, packages) = installed_packages(&prefix, pattern).unwrap_or_else(|| {
-            (
-                text(runtime, "version"),
-                prefix.join(pattern.replace("{version}", &text(runtime, "version"))),
-            )
+            (text(runtime, "version"), prefix.join(pattern.replace("{version}", &text(runtime, "version"))))
         });
-        Some(Environment {
-            exe,
-            prefix,
-            packages: vec![packages],
-            version,
-        })
+        Some(Environment { exe, prefix, packages: vec![packages], version })
     }
 }
 
@@ -567,32 +461,13 @@ fn mcp_entry(tool: &ToolId, mcp: &Value, specs: &ToolSpecs) -> Value {
             PinSource::Package(pk) => specs.installer(&pk.ecosystem),
             PinSource::Release(_) => None,
         })
-        .and_then(|i| {
-            i.pin
-                .as_ref()?
-                .installs
-                .as_ref()?
-                .runtime
-                .as_ref()
-                .map(|(_, v)| v.clone())
-        })
+        .and_then(|i| i.pin.as_ref()?.installs.as_ref()?.runtime.as_ref().map(|(_, v)| v.clone()))
         .unwrap_or_default();
-    let vars = [
-        ("runtime", runtime),
-        ("package", package),
-        ("version", version),
-        ("tool", tool.to_string()),
-    ];
-    let fill = |w: &str| {
-        vars.iter()
-            .fold(w.to_owned(), |t, (k, v)| t.replace(&format!("{{{k}}}"), v))
-    };
+    let vars = [("runtime", runtime), ("package", package), ("version", version), ("tool", tool.to_string())];
+    let fill = |w: &str| vars.iter().fold(w.to_owned(), |t, (k, v)| t.replace(&format!("{{{k}}}"), v));
     let start = mcp.get("start").cloned().unwrap_or(Value::Null);
     let from_cwd = strings(start.get("from_cwd"));
-    let mut words: Vec<String> = strings(start.get("without_forge"))
-        .iter()
-        .map(|w| fill(w))
-        .collect();
+    let mut words: Vec<String> = strings(start.get("without_forge")).iter().map(|w| fill(w)).collect();
     for a in strings(start.get("args")) {
         if a == "{project}" {
             words.extend(from_cwd.iter().cloned());
@@ -624,10 +499,9 @@ fn project_files(mcp: &Value, name: &str, languages: &[String]) -> Vec<(String, 
                 .unwrap_or_default()
                 .split_inclusive('\n')
                 .map(|line| match line.trim_end().strip_suffix("{languages}") {
-                    Some(indent) if indent.trim().is_empty() => languages
-                        .iter()
-                        .map(|l| format!("{indent}- {l}\n"))
-                        .collect(),
+                    Some(indent) if indent.trim().is_empty() => {
+                        languages.iter().map(|l| format!("{indent}- {l}\n")).collect()
+                    }
                     _ => line.to_owned(),
                 })
                 .collect();
@@ -639,29 +513,15 @@ fn project_files(mcp: &Value, name: &str, languages: &[String]) -> Vec<(String, 
 /// A word for `sh`: as it is when it needs no quoting, else single-quoted.
 fn shell_word(w: &str) -> String {
     let plain = !w.is_empty()
-        && w.chars().all(|c| {
-            c.is_ascii_alphanumeric()
-                || matches!(c, '-' | '_' | '.' | '/' | '=' | ':' | ',' | '+' | '@')
-        });
-    if plain {
-        w.to_owned()
-    } else {
-        format!("'{}'", w.replace('\'', r"'\''"))
-    }
+        && w.chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.' | '/' | '=' | ':' | ',' | '+' | '@'));
+    if plain { w.to_owned() } else { format!("'{}'", w.replace('\'', r"'\''")) }
 }
 
 fn text(v: &Value, key: &str) -> String {
-    v.get(key)
-        .and_then(Value::as_str)
-        .unwrap_or_default()
-        .to_owned()
+    v.get(key).and_then(Value::as_str).unwrap_or_default().to_owned()
 }
 
 fn strings(v: Option<&Value>) -> Vec<String> {
-    v.and_then(Value::as_array)
-        .into_iter()
-        .flatten()
-        .filter_map(Value::as_str)
-        .map(str::to_owned)
-        .collect()
+    v.and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).map(str::to_owned).collect()
 }

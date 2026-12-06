@@ -9,8 +9,8 @@ use forge_core::relpath::{normalize_lexically, relative_to};
 use forge_core::world::env::Forced;
 
 use super::{
-    Ctx, Decision, Effect, EnvFile, Fresh, Outside, PersonalLayer, Rewake, Terminal, TestText, TurnView,
-    TypesEffect, capability_effects, failed,
+    Ctx, Decision, Effect, EnvFile, Fresh, Outside, PersonalLayer, Rewake, Terminal, TestText, TurnView, TypesEffect,
+    capability_effects, failed,
 };
 use crate::cache::ServerTool;
 use crate::event::{Call, Ended, Prompt, StartSource, Tool, ToolUseId};
@@ -26,27 +26,16 @@ pub(super) fn applied_project<'a>(ctx: &Ctx<'a>) -> Option<&'a Project> {
     if ctx.scope.level == Level::User {
         return None;
     }
-    ctx.scope
-        .project
-        .as_ref()
-        .filter(|p| p.applied == Applied::Yes)
+    ctx.scope.project.as_ref().filter(|p| p.applied == Applied::Yes)
 }
 
 /// The capability trigger call of this hook call.
 pub(super) fn hook_call<'a>(ctx: &Ctx<'a>, call: Option<&'a Call>) -> HookCall<'a> {
-    HookCall {
-        event: &ctx.env.claude_event,
-        tool: call.map(|c| c.name.as_str()),
-        input: &ctx.env.raw,
-    }
+    HookCall { event: &ctx.env.claude_event, tool: call.map(|c| c.name.as_str()), input: &ctx.env.raw }
 }
 
 fn join(parts: impl IntoIterator<Item = Option<String>>) -> Option<String> {
-    let parts: Vec<String> = parts
-        .into_iter()
-        .flatten()
-        .filter(|p| !p.trim().is_empty())
-        .collect();
+    let parts: Vec<String> = parts.into_iter().flatten().filter(|p| !p.trim().is_empty()).collect();
     (!parts.is_empty()).then(|| parts.join("\n\n"))
 }
 
@@ -54,10 +43,7 @@ fn join(parts: impl IntoIterator<Item = Option<String>>) -> Option<String> {
 pub(super) fn session_start(ctx: &Ctx<'_>, source: StartSource) -> Decision {
     let message = ctx.fixed.settings.launcher_note.clone();
     let Some(_) = applied_project(ctx) else {
-        return Decision::of(Response::Start {
-            context: None,
-            message,
-        });
+        return Decision::of(Response::Start { context: None, message });
     };
     let b = ctx.fixed.budgets;
     let mut effects = vec![Effect::Sweep];
@@ -70,12 +56,7 @@ pub(super) fn session_start(ctx: &Ctx<'_>, source: StartSource) -> Decision {
                 if n == 1 { "" } else { "s" },
                 if n > 0 { ":" } else { "." }
             )];
-            lines.extend(
-                s.changed
-                    .iter()
-                    .take(b.start_paths)
-                    .map(|p| format!("  {p}")),
-            );
+            lines.extend(s.changed.iter().take(b.start_paths).map(|p| format!("  {p}")));
             if n > b.start_paths {
                 lines.push(format!("  ({} more)", n - b.start_paths));
             }
@@ -123,10 +104,8 @@ pub(super) fn session_start(ctx: &Ctx<'_>, source: StartSource) -> Decision {
                 match ctx.fixed.settings.env_file {
                     EnvFile::Given => effects.push(Effect::Export(exports)),
                     EnvFile::Absent => {
-                        path_lines = join([
-                            path_lines.take(),
-                            Some(format!("Run commands with:\n{}", exports.join("\n"))),
-                        ])
+                        path_lines =
+                            join([path_lines.take(), Some(format!("Run commands with:\n{}", exports.join("\n")))])
                     }
                 }
             }
@@ -136,11 +115,7 @@ pub(super) fn session_start(ctx: &Ctx<'_>, source: StartSource) -> Decision {
         }
         Err(e) => effects.push(failed(&e, "The session plan could not be built")),
     }
-    Decision::of(Response::Start {
-        context: join([facts, path_lines, compacted]),
-        message,
-    })
-    .with(effects)
+    Decision::of(Response::Start { context: join([facts, path_lines, compacted]), message }).with(effects)
 }
 
 /// UserPromptSubmit (09.32–09.40).
@@ -153,32 +128,24 @@ pub(super) fn prompt(ctx: &Ctx<'_>, prompt: &Prompt) -> Decision {
     }
     let mut effects = Vec::new();
     let mut memory = ctx.state.told.clone();
-    match on_person_prompt(ctx.state.turn.clone(), text, ctx.fixed.budgets, || {
-        ctx.ports.snapshot()
-    }) {
+    match on_person_prompt(ctx.state.turn.clone(), text, ctx.fixed.budgets, || ctx.ports.snapshot()) {
         PromptStep::Continued(turn) => effects.push(Effect::SetTurn(turn)),
         PromptStep::Opened { turn, replaced } => {
             if let Some(old) = replaced.filter(|o| turn.base().is_none_or(|b| b.id != o.id)) {
                 effects.push(Effect::DropBase(old.id));
             }
             if let Some(base) = turn.base().filter(|b| !b.uncommitted.is_empty()) {
-                effects.push(Effect::Types(TypesEffect::Changed(
-                    base.uncommitted.keys().cloned().collect(),
-                )));
+                effects.push(Effect::Types(TypesEffect::Changed(base.uncommitted.keys().cloned().collect())));
             }
             effects.push(Effect::SetTurn(turn));
             effects.push(Effect::ClearMirror);
             memory = memory.turn_opened();
             effects.push(Effect::Told(memory.clone()));
         }
-        PromptStep::NoSnapshot(turn, note) => {
-            effects.extend([Effect::SetTurn(turn), Effect::Note(note)])
-        }
+        PromptStep::NoSnapshot(turn, note) => effects.extend([Effect::SetTurn(turn), Effect::Note(note)]),
     }
     let (context, more) = capability_effects(ctx.ports.trigger(&hook_call(ctx, None), &memory));
-    Decision::of(Response::context(context))
-        .with(effects)
-        .with(more)
+    Decision::of(Response::context(context)).with(effects).with(more)
 }
 
 /// The changed files' repository paths: under `.forge/`, `.claude/` or `.git/` at any depth never (09.57).
@@ -190,11 +157,7 @@ fn collectable(path: &str) -> bool {
 /// A path a call names, absolute and normalised.
 pub(super) fn absolute_path(ctx: &Ctx<'_>, written: &str) -> PathBuf {
     let p = PathBuf::from(written);
-    normalize_lexically(&if p.is_absolute() {
-        p
-    } else {
-        ctx.scope.cwd.join(p)
-    })
+    normalize_lexically(&if p.is_absolute() { p } else { ctx.scope.cwd.join(p) })
 }
 
 /// A path a call names, as a repository path; `None` outside the repository.
@@ -205,18 +168,16 @@ pub(super) fn repo_path(ctx: &Ctx<'_>, root: &Path, written: &str) -> Option<Str
 /// Whether the files a shell or server edit call changed are kept for its `post-tool-types` (09.66): the plan has
 /// a type check and `FORGE_EDIT_TYPECHECK` is not `never`.
 fn kept_for_types(ctx: &Ctx<'_>) -> bool {
-    ctx.fixed.settings.edit_typecheck != Forced::Never
-        && ctx.ports.plan().is_ok_and(|p| !p.type_units.is_empty())
+    ctx.fixed.settings.edit_typecheck != Forced::Never && ctx.ports.plan().is_ok_and(|p| !p.type_units.is_empty())
 }
 
 /// The id of a call whose changes a snapshot collects: a shell call, or a server's edit tool (09.55).
 fn snapshot_id<'a>(ctx: &Ctx<'_>, call: &'a Call) -> Option<&'a ToolUseId> {
     let snapshotted = match &call.tool {
         Tool::Shell { .. } => true,
-        Tool::Server { server, tool, .. } => matches!(
-            ctx.ports.plan().map(|p| p.server_tool(server, tool)),
-            Ok(ServerTool::Edit)
-        ),
+        Tool::Server { server, tool, .. } => {
+            matches!(ctx.ports.plan().map(|p| p.server_tool(server, tool)), Ok(ServerTool::Edit))
+        }
         _ => false,
     };
     call.id.as_ref().filter(|_| snapshotted)
@@ -244,15 +205,8 @@ fn changed_files(ctx: &Ctx<'_>, root: &Path, call: &Call) -> (Vec<String>, Vec<E
             return (Vec::new(), effects);
         }
     };
-    let files = match ctx
-        .ports
-        .bash_tree(id, Fresh::After)
-        .and_then(|after| ctx.ports.changed(&before, &after))
-    {
-        Ok(files) => files
-            .into_iter()
-            .filter(|f| root.join(f).is_file())
-            .collect(),
+    let files = match ctx.ports.bash_tree(id, Fresh::After).and_then(|after| ctx.ports.changed(&before, &after)) {
+        Ok(files) => files.into_iter().filter(|f| root.join(f).is_file()).collect(),
         Err(e) => {
             effects.push(failed(&e, "The files the call changed could not be found"));
             Vec::new()
@@ -269,10 +223,7 @@ fn changed_files(ctx: &Ctx<'_>, root: &Path, call: &Call) -> (Vec<String>, Vec<E
 /// The files of a call an after-edit run or the type check judges: collectable, not excluded, within the
 /// edit-files budget (09.57, 09.58).
 fn judged(ctx: &Ctx<'_>, files: Vec<String>) -> Vec<String> {
-    let mut files: Vec<String> = files
-        .into_iter()
-        .filter(|f| collectable(f) && !ctx.ports.excluded(f))
-        .collect();
+    let mut files: Vec<String> = files.into_iter().filter(|f| collectable(f) && !ctx.ports.excluded(f)).collect();
     files.truncate(ctx.fixed.budgets.edit_files);
     files
 }
@@ -285,21 +236,13 @@ fn approvals(ctx: &Ctx<'_>, root: &Path, call: &Call, ended: Ended) -> Vec<Effec
     let Some(path) = repo_path(ctx, root, p) else {
         return Vec::new();
     };
-    if !ctx
-        .ports
-        .plan()
-        .is_ok_and(|plan| plan.test_edits.iter().any(|r| r.at.covers(&path)))
-    {
+    if !ctx.ports.plan().is_ok_and(|plan| plan.test_edits.iter().any(|r| r.at.covers(&path))) {
         return Vec::new();
     }
-    match ctx
-        .ports
-        .test_edits(&path, TestText::OnDisk, ctx.state.turn.base())
-    {
-        Ok(Some(found)) if !found.tests.is_empty() => vec![Effect::Approve {
-            tests: found.tests.into_iter().map(|t| t.key).collect(),
-            path,
-        }],
+    match ctx.ports.test_edits(&path, TestText::OnDisk, ctx.state.turn.base()) {
+        Ok(Some(found)) if !found.tests.is_empty() => {
+            vec![Effect::Approve { tests: found.tests.into_iter().map(|t| t.key).collect(), path }]
+        }
         Ok(_) => Vec::new(),
         Err(e) => vec![failed(&e, "The edited tests could not be read")],
     }
@@ -318,23 +261,15 @@ fn give(
     if !run.advice.is_empty() {
         effects.push(Effect::Advice(run.advice.clone()));
     }
-    let mut by_file: BTreeMap<String, Vec<String>> =
-        files.iter().map(|f| (f.clone(), Vec::new())).collect();
+    let mut by_file: BTreeMap<String, Vec<String>> = files.iter().map(|f| (f.clone(), Vec::new())).collect();
     by_file.extend(run.by_file.clone());
     match &call.id {
         Some(id) => {
-            effects.push(Effect::Hold(
-                id.clone(),
-                Held {
-                    at: ctx.fixed.now,
-                    files: by_file,
-                },
-            ));
+            effects.push(Effect::Hold(id.clone(), Held { at: ctx.fixed.now, files: by_file }));
             (Response::context(caps), effects)
         }
         None => {
-            let findings =
-                (!run.text.is_empty()).then(|| ctx.fixed.budgets.edit_lines.apply(&run.text));
+            let findings = (!run.text.is_empty()).then(|| ctx.fixed.budgets.edit_lines.apply(&run.text));
             (Response::context(join([findings, caps])), effects)
         }
     }
@@ -347,23 +282,14 @@ fn outside_edit(ctx: &Ctx<'_>, call: &Call, written: &str, caps: Option<String>)
     let key = path.to_string_lossy().into_owned();
     let turn = &ctx.state.turn;
     let (advice, approved) = (turn.advice(), turn.approved());
-    let view = TurnView {
-        base: turn.base(),
-        advice: &advice,
-        approved: &approved,
-    };
-    let file = Outside {
-        path: &path,
-        area: ctx.ports.outside_area(&path),
-        previous: ctx.state.mirror.get(&key),
-    };
+    let view = TurnView { base: turn.base(), advice: &advice, approved: &approved };
+    let file = Outside { path: &path, area: ctx.ports.outside_area(&path), previous: ctx.state.mirror.get(&key) };
     match ctx.ports.outside_edit(&file, view) {
         Ok(run) => {
             let (response, effects) = give(ctx, call, &[key], &run, caps);
             Decision::of(response).with(effects)
         }
-        Err(e) => Decision::of(Response::context(caps))
-            .with([failed(&e, "The after-edit check could not run")]),
+        Err(e) => Decision::of(Response::context(caps)).with([failed(&e, "The after-edit check could not run")]),
     }
 }
 
@@ -372,7 +298,8 @@ pub(super) fn post_tool(ctx: &Ctx<'_>, call: &Call, ended: Ended) -> Decision {
     if super::pre::is_reviewer(ctx) {
         return Decision::none();
     }
-    let reviewer_call = matches!(&call.tool, Tool::Agent { subagent_type } if is_reviewer_type(subagent_type.as_deref()));
+    let reviewer_call =
+        matches!(&call.tool, Tool::Agent { subagent_type } if is_reviewer_type(subagent_type.as_deref()));
     if reviewer_call {
         return if ctx.scope.holds_duties() {
             Decision::of(Response::Context(texts::RETRY.to_owned()))
@@ -380,10 +307,7 @@ pub(super) fn post_tool(ctx: &Ctx<'_>, call: &Call, ended: Ended) -> Decision {
             Decision::none()
         };
     }
-    let (caps, mut effects) = capability_effects(
-        ctx.ports
-            .trigger(&hook_call(ctx, Some(call)), &ctx.state.told),
-    );
+    let (caps, mut effects) = capability_effects(ctx.ports.trigger(&hook_call(ctx, Some(call)), &ctx.state.told));
     if ctx.scope.level == Level::User {
         return Decision::of(Response::context(caps)).with(effects);
     }
@@ -423,11 +347,7 @@ pub(super) fn post_tool(ctx: &Ctx<'_>, call: &Call, ended: Ended) -> Decision {
         }
     }
     effects.extend(approve);
-    let view = TurnView {
-        base: turn.base(),
-        advice: &advice,
-        approved: &approved,
-    };
+    let view = TurnView { base: turn.base(), advice: &advice, approved: &approved };
     let run = match ctx.ports.after_edit(&files, view) {
         Ok(r) => r,
         Err(e) => {
@@ -467,15 +387,12 @@ pub(super) fn post_tool_types(ctx: &Ctx<'_>, call: &Call) -> Decision {
     let snapshot = snapshot_id(ctx, call);
     let planned = ctx.ports.plan().is_ok_and(|p| !p.type_units.is_empty());
     if !planned || !types_run(ctx) {
-        let collected = snapshot
-            .filter(|id| matches!(ctx.scope.store.bash(id), Ok(Some(BashSnap::Changed { .. }))));
+        let collected = snapshot.filter(|id| matches!(ctx.scope.store.bash(id), Ok(Some(BashSnap::Changed { .. }))));
         return Decision::none().with(collected.map(|id| Effect::DropBash(id.clone())));
     }
     let mut effects = Vec::new();
     let files = match (&call.tool, snapshot) {
-        (Tool::Edit { path: Some(p), .. }, _) => {
-            repo_path(ctx, &project.root, p).into_iter().collect()
-        }
+        (Tool::Edit { path: Some(p), .. }, _) => repo_path(ctx, &project.root, p).into_iter().collect(),
         (_, Some(id)) => {
             effects.push(Effect::DropBash(id.clone()));
             match ctx.ports.collected(id) {
@@ -530,8 +447,7 @@ pub(super) fn trigger(ctx: &Ctx<'_>, call: Option<&Call>) -> Decision {
     if applied_project(ctx).is_none() || super::pre::is_reviewer(ctx) {
         return Decision::none();
     }
-    let (context, effects) =
-        capability_effects(ctx.ports.trigger(&hook_call(ctx, call), &ctx.state.told));
+    let (context, effects) = capability_effects(ctx.ports.trigger(&hook_call(ctx, call), &ctx.state.told));
     Decision::of(Response::context(context)).with(effects)
 }
 
@@ -539,16 +455,8 @@ const ATTENTION: &str = "Claude Code needs your attention";
 
 /// Notification (09.101).
 pub(super) fn notification(ctx: &Ctx<'_>, message: &str) -> Decision {
-    let msg: String = message
-        .chars()
-        .filter(|c| !c.is_control())
-        .take(ctx.fixed.budgets.notification_chars)
-        .collect();
-    let msg = if msg.trim().is_empty() {
-        ATTENTION.to_owned()
-    } else {
-        msg
-    };
+    let msg: String = message.chars().filter(|c| !c.is_control()).take(ctx.fixed.budgets.notification_chars).collect();
+    let msg = if msg.trim().is_empty() { ATTENTION.to_owned() } else { msg };
     let seq = match ctx.fixed.settings.terminal {
         Terminal::Osc9 => format!("\u{1b}]9;{msg}\u{7}"),
         Terminal::Osc777 => format!("\u{1b}]777;notify;Claude Code;{msg}\u{7}"),

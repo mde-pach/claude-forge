@@ -229,13 +229,7 @@ impl Http {
 
     /// Downloads `url` into `dest` like [`Http::download`], and only when its sha256 is `expected`; otherwise
     /// `dest` is left untouched.
-    pub fn download_verified(
-        &self,
-        url: &str,
-        dest: &Path,
-        limit: u64,
-        expected: &Sha256Hex,
-    ) -> Result<(), HttpError> {
+    pub fn download_verified(&self, url: &str, dest: &Path, limit: u64, expected: &Sha256Hex) -> Result<(), HttpError> {
         self.download_checked(url, dest, limit, Some(expected)).map(|_| ())
     }
 
@@ -287,7 +281,11 @@ fn copy_limited(
             Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
             Err(e) => {
                 // ureq ends the body with an error once it passes the limit given to it (limit + 1).
-                return Err(if total >= limit { HttpError::TooLarge(limit) } else { HttpError::Network(e.to_string()) });
+                return Err(if total >= limit {
+                    HttpError::TooLarge(limit)
+                } else {
+                    HttpError::Network(e.to_string())
+                });
             }
         };
         total += n as u64;

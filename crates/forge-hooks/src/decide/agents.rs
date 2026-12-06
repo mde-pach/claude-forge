@@ -6,14 +6,11 @@ use super::{Ctx, Decision, Effect, ReviewChange};
 use crate::cache::ServerTool;
 use crate::event::{Actor, AgentKind, Call, Tool};
 use crate::response::{AllowDeny, Pre, Response, Verdict};
-use crate::review::{
-    AskKey, AskPolicy, Asked, PromptFacts, Review, ReviewState, prompt, read_answer, texts,
-};
+use crate::review::{AskKey, AskPolicy, Asked, PromptFacts, Review, ReviewState, prompt, read_answer, texts};
 use crate::wire::{is_reviewer_type, reviewer_input};
 
 /// The criteria every permission request is judged against (09.86).
-const PERMISSION_CONCERN: &str =
-    "Claude Code asks permission for this call: nobody is there to give it.";
+const PERMISSION_CONCERN: &str = "Claude Code asks permission for this call: nobody is there to give it.";
 const PERMISSION_QUESTION: &str = "Does this call do what the person's request needs, within the repository, without \
     destroying work, leaking secrets or reaching outside what the task needs?";
 
@@ -26,10 +23,7 @@ fn my_review<'a>(ctx: &Ctx<'a>) -> Option<&'a Review> {
     let Actor::Subagent { id, .. } = &ctx.env.actor else {
         return None;
     };
-    ctx.state
-        .reviews
-        .iter()
-        .find(|r| r.agent() == Some(id.as_str()))
+    ctx.state.reviews.iter().find(|r| r.agent() == Some(id.as_str()))
 }
 
 /// How a reviewer's answer is sent back: a SubagentStop block, or a hand-back's deny.
@@ -48,12 +42,7 @@ fn reply(how: Reply, text: &str) -> Response {
 
 /// A reviewer's answer (09.92–09.94, 09.97).
 fn answer(ctx: &Ctx<'_>, review: &Review, text: &str, how: Reply) -> Decision {
-    let ReviewState::Running {
-        agent,
-        since,
-        refused,
-    } = &review.state
-    else {
+    let ReviewState::Running { agent, since, refused } = &review.state else {
         return Decision::none();
     };
     match read_answer(text) {
@@ -70,12 +59,7 @@ fn answer(ctx: &Ctx<'_>, review: &Review, text: &str, how: Reply) -> Decision {
                 review.input,
                 verdict.reason.replace(['\n', '\t'], " ")
             );
-            let closing = Review {
-                state: ReviewState::Closing {
-                    agent: agent.clone(),
-                },
-                ..review.clone()
-            };
+            let closing = Review { state: ReviewState::Closing { agent: agent.clone() }, ..review.clone() };
             let response = match how {
                 Reply::Stop => Response::BlockSubagent(texts::RECORDED.to_owned()),
                 Reply::Handback => Response::NoOpinion,
@@ -91,15 +75,9 @@ fn answer(ctx: &Ctx<'_>, review: &Review, text: &str, how: Reply) -> Decision {
             Decision::none().with([Effect::Review(ReviewChange::Remove(review.key.clone()))])
         }
         Err(wrong) => {
-            let next = ReviewState::Running {
-                agent: agent.clone(),
-                since: *since,
-                refused: refused + 1,
-            };
-            Decision::of(reply(how, &wrong)).with([Effect::Review(ReviewChange::Set(Review {
-                state: next,
-                ..review.clone()
-            }))])
+            let next = ReviewState::Running { agent: agent.clone(), since: *since, refused: refused + 1 };
+            Decision::of(reply(how, &wrong))
+                .with([Effect::Review(ReviewChange::Set(Review { state: next, ..review.clone() }))])
         }
     }
 }
@@ -122,12 +100,10 @@ pub(super) fn reviewer_call(ctx: &Ctx<'_>, call: &Call) -> Option<Decision> {
         }
         Tool::Message { .. } => Some(deny(texts::NO_MESSAGES)),
         Tool::Edit { .. } => Some(deny(texts::NO_CHANGES)),
-        Tool::Server { server, tool, .. } => {
-            match ctx.ports.plan().map(|p| p.server_tool(server, tool)) {
-                Ok(ServerTool::Read) => None,
-                _ => Some(deny(texts::NO_CHANGES)),
-            }
-        }
+        Tool::Server { server, tool, .. } => match ctx.ports.plan().map(|p| p.server_tool(server, tool)) {
+            Ok(ServerTool::Read) => None,
+            _ => Some(deny(texts::NO_CHANGES)),
+        },
         Tool::Shell { .. } | Tool::Read { .. } | Tool::Agent { .. } | Tool::Other => None,
     }
 }
@@ -136,55 +112,30 @@ pub(super) fn reviewer_call(ctx: &Ctx<'_>, call: &Call) -> Option<Decision> {
 pub(super) fn main_call(ctx: &Ctx<'_>, call: &Call) -> Option<Decision> {
     match &call.tool {
         Tool::Agent { subagent_type } if is_reviewer_type(subagent_type.as_deref()) => {
-            let waiting = ctx
-                .state
-                .reviews
-                .iter()
-                .find(|r| matches!(r.state, ReviewState::Waiting { .. }))?;
-            Some(Decision::of(Response::Pre(Pre::Rewrite(reviewer_input(
-                &call.input,
-                &waiting.prompt,
-            )))))
+            let waiting = ctx.state.reviews.iter().find(|r| matches!(r.state, ReviewState::Waiting { .. }))?;
+            Some(Decision::of(Response::Pre(Pre::Rewrite(reviewer_input(&call.input, &waiting.prompt)))))
         }
-        Tool::Message { to: Some(to) } if ctx.state.reviewers.contains(to) => {
-            Some(deny(texts::NO_MESSAGES))
-        }
+        Tool::Message { to: Some(to) } if ctx.state.reviewers.contains(to) => Some(deny(texts::NO_MESSAGES)),
         _ => None,
     }
 }
 
 /// SubagentStart (09.89).
 pub(super) fn subagent_start(ctx: &Ctx<'_>) -> Decision {
-    let Actor::Subagent {
-        id,
-        kind: AgentKind::Reviewer,
-    } = &ctx.env.actor
-    else {
+    let Actor::Subagent { id, kind: AgentKind::Reviewer } = &ctx.env.actor else {
         return Decision::none();
     };
     if !ctx.scope.holds_duties() {
         return Decision::none();
     }
-    let Some(waiting) = ctx
-        .state
-        .reviews
-        .iter()
-        .find(|r| matches!(r.state, ReviewState::Waiting { .. }))
-    else {
+    let Some(waiting) = ctx.state.reviews.iter().find(|r| matches!(r.state, ReviewState::Waiting { .. })) else {
         return Decision::none();
     };
     let running = Review {
-        state: ReviewState::Running {
-            agent: id.clone(),
-            since: ctx.fixed.now,
-            refused: 0,
-        },
+        state: ReviewState::Running { agent: id.clone(), since: ctx.fixed.now, refused: 0 },
         ..waiting.clone()
     };
-    Decision::none().with([
-        Effect::Reviewer(id.clone()),
-        Effect::Review(ReviewChange::Set(running)),
-    ])
+    Decision::none().with([Effect::Reviewer(id.clone()), Effect::Review(ReviewChange::Set(running))])
 }
 
 /// SubagentStop (09.92, 09.93, 09.98).
@@ -195,9 +146,7 @@ pub(super) fn subagent_stop(ctx: &Ctx<'_>, text: &str) -> Decision {
     match my_review(ctx) {
         None => Decision::none(),
         Some(r) => match &r.state {
-            ReviewState::Closing { .. } => {
-                Decision::none().with([Effect::Review(ReviewChange::Remove(r.key.clone()))])
-            }
+            ReviewState::Closing { .. } => Decision::none().with([Effect::Review(ReviewChange::Remove(r.key.clone()))]),
             ReviewState::Running { .. } => answer(ctx, r, text, Reply::Stop),
             ReviewState::Waiting { .. } => Decision::none(),
         },
@@ -209,11 +158,7 @@ pub(super) fn permission(ctx: &Ctx<'_>, call: &Call) -> Decision {
     if !ctx.scope.holds_duties() {
         return Decision::none();
     }
-    let policy = AskPolicy::of(
-        ctx.fixed.settings.ask_review,
-        ctx.fixed.settings.attendance,
-        ctx.env.permission_mode,
-    );
+    let policy = AskPolicy::of(ctx.fixed.settings.ask_review, ctx.fixed.settings.attendance, ctx.env.permission_mode);
     if policy == AskPolicy::Person {
         return Decision::none();
     }
@@ -226,10 +171,7 @@ pub(super) fn permission(ctx: &Ctx<'_>, call: &Call) -> Decision {
     let request = ctx.state.turn.request();
     let key = AskKey::of(&Asked::Permission, &call.name, &call.input, request);
     if let Some(v) = ctx.state.verdicts.get(&key) {
-        return Decision::of(Response::Verdict(Verdict {
-            decision: v.decision,
-            reason: texts::settled(&v.reason),
-        }));
+        return Decision::of(Response::Verdict(Verdict { decision: v.decision, reason: texts::settled(&v.reason) }));
     }
     let mut effects = Vec::new();
     if !ctx.state.reviews.iter().any(|r| r.key == key) {
@@ -249,14 +191,9 @@ pub(super) fn permission(ctx: &Ctx<'_>, call: &Call) -> Decision {
             prompt: prompt(&facts, ctx.fixed.budgets),
             tool: call.name.clone(),
             input: call.input.clone(),
-            state: ReviewState::Waiting {
-                since: ctx.fixed.now,
-            },
+            state: ReviewState::Waiting { since: ctx.fixed.now },
         })));
     }
-    Decision::of(Response::Verdict(Verdict {
-        decision: AllowDeny::Deny,
-        reason: texts::REVIEW_NEEDED.to_owned(),
-    }))
-    .with(effects)
+    Decision::of(Response::Verdict(Verdict { decision: AllowDeny::Deny, reason: texts::REVIEW_NEEDED.to_owned() }))
+        .with(effects)
 }

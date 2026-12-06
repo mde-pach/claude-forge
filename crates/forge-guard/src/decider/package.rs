@@ -15,9 +15,7 @@ use forge_packs::ids::FactName;
 use super::Inputs;
 use crate::context::Context;
 use crate::line::{Args, Call, Dir, SimpleCommand, normalize};
-use crate::model::{
-    CommandModel, CommandModels, Declared, Does, Manager, ModelTrait, OptionClass, Target,
-};
+use crate::model::{CommandModel, CommandModels, Declared, Does, Manager, ModelTrait, OptionClass, Target};
 
 /// One install a command line runs (spec 04.113).
 #[derive(Debug, Clone)]
@@ -53,9 +51,7 @@ impl Install<'_> {
     /// Whether it gives one of its options of `class` (`locked`: it takes the lock as it is, 04.40).
     pub fn has(&self, class: OptionClass) -> bool {
         let opts = self.call.options();
-        self.options
-            .iter()
-            .any(|o| opts.is(class, o) || self.call.model.options.is(class, o))
+        self.options.iter().any(|o| opts.is(class, o) || self.call.model.options.is(class, o))
     }
 }
 
@@ -65,18 +61,11 @@ fn is_local(a: &str, prefixes: &[String]) -> bool {
 }
 
 /// Whether the command at `p` (or a runner before it) is an environment's, run by a path outside the repository.
-fn other_environment(
-    models: &CommandModels,
-    cmd: &SimpleCommand,
-    p: usize,
-    ctx: &Context<'_>,
-) -> bool {
+fn other_environment(models: &CommandModels, cmd: &SimpleCommand, p: usize, ctx: &Context<'_>) -> bool {
     cmd.positions.iter().filter(|&&q| q <= p).any(|&q| {
         let word = cmd.words[q].text.as_str();
         word.contains('/')
-            && models
-                .get(cmd.name_at(q))
-                .is_some_and(|m| m.has(ModelTrait::Environment))
+            && models.get(cmd.name_at(q)).is_some_and(|m| m.has(ModelTrait::Environment))
             && !inside(ctx, &cmd.dir, word)
     })
 }
@@ -97,19 +86,12 @@ pub(super) fn install_at<'a>(
     let pre: Vec<&'a str> = call.pre.iter().map(|&i| w[i].text.as_str()).collect();
     let mut target = match call.subcommand().map(|s| s.target) {
         Some(Target::Elsewhere) => Target::Elsewhere,
-        _ if pre.iter().any(|o| {
-            opts.is(OptionClass::Elsewhere, o) || model_opts.is(OptionClass::Elsewhere, o)
-        }) =>
-        {
+        _ if pre.iter().any(|o| opts.is(OptionClass::Elsewhere, o) || model_opts.is(OptionClass::Elsewhere, o)) => {
             Target::Elsewhere
         }
         _ => Target::Project,
     };
-    let mut source = if args
-        .options
-        .iter()
-        .any(|(o, _)| opts.is(OptionClass::DryRun, o))
-    {
+    let mut source = if args.options.iter().any(|(o, _)| opts.is(OptionClass::DryRun, o)) {
         Source::DryRun
     } else {
         Source::Registry
@@ -127,8 +109,7 @@ pub(super) fn install_at<'a>(
             packages.push(v);
         } else if opts.is(OptionClass::Elsewhere, o) {
             target = Target::Elsewhere;
-        } else if let Some(v) =
-            v.filter(|v| opts.is(OptionClass::Interpreter, o) && v.contains('/'))
+        } else if let Some(v) = v.filter(|v| opts.is(OptionClass::Interpreter, o) && v.contains('/'))
             && !inside(ctx, &cmd.dir, v)
         {
             target = Target::Elsewhere;
@@ -159,15 +140,7 @@ pub(super) fn install_at<'a>(
     }
     let mut options = pre;
     options.extend(args.options.iter().map(|(o, _)| *o));
-    Some(Install {
-        call,
-        does,
-        packages,
-        requirements,
-        options,
-        source,
-        target,
-    })
+    Some(Install { call, does, packages, requirements, options, source, target })
 }
 
 /// Whether `path`, from `dir`, is inside the repository (unknown: assumed inside).
@@ -191,11 +164,10 @@ fn inside(ctx: &Context<'_>, dir: &Dir, path: &str) -> bool {
 }
 
 fn installs<'a>(inputs: &'a Inputs<'a>) -> impl Iterator<Item = Install<'a>> + 'a {
-    inputs.commands.iter().flat_map(move |c| {
-        c.positions
-            .iter()
-            .filter_map(move |&p| install_at(inputs.models, c, p, inputs.ctx))
-    })
+    inputs
+        .commands
+        .iter()
+        .flat_map(move |c| c.positions.iter().filter_map(move |&p| install_at(inputs.models, c, p, inputs.ctx)))
 }
 
 fn list(names: &[&str]) -> String {
@@ -238,10 +210,7 @@ fn manager_detail(m: &Manager, requirements: &[&str], names: &[String]) -> Strin
     if names.is_empty() {
         format!("add the packages {files} lists with `{add}`")
     } else {
-        format!(
-            "`{add} {}`, and the packages {files} lists",
-            names.join(" ")
-        )
+        format!("`{add} {}`, and the packages {files} lists", names.join(" "))
     }
 }
 
@@ -269,28 +238,18 @@ fn bypass_at(
     }
     let reason = m.reason.replace("{other}", &call.name);
     let detail = |computed: &dyn Fn() -> String| match &m.detail {
-        Some(d) => d
-            .replace("{command}", &call.typed)
-            .replace("{other}", &call.name),
+        Some(d) => d.replace("{command}", &call.typed).replace("{other}", &call.name),
         None => computed(),
     };
     let sync = m.sync.as_deref().or(m.add.as_deref()).unwrap_or_default();
     match does {
         Does::Install | Does::Add | Does::Sync | Does::Change => {
             let i = install_at(inputs.models, cmd, p, ctx)?;
-            let named =
-                !i.packages.is_empty() || !i.requirements.is_empty() || i.source == Source::Local;
-            if i.source == Source::DryRun
-                || i.target == Target::Elsewhere
-                || (does == Does::Install && !named)
-            {
+            let named = !i.packages.is_empty() || !i.requirements.is_empty() || i.source == Source::Local;
+            if i.source == Source::DryRun || i.target == Target::Elsewhere || (does == Does::Install && !named) {
                 return None;
             }
-            let names: Vec<String> = i
-                .packages
-                .iter()
-                .map(|p| forge_core::shell::quote(p))
-                .collect();
+            let names: Vec<String> = i.packages.iter().map(|p| forge_core::shell::quote(p)).collect();
             Some((
                 reason,
                 detail(&|| match does {
@@ -307,10 +266,7 @@ fn bypass_at(
             if target.is_some_and(|d| !inside(ctx, &cmd.dir, d)) {
                 return None;
             }
-            Some((
-                reason,
-                detail(&|| format!("`{sync}` creates and fills the project's environment")),
-            ))
+            Some((reason, detail(&|| format!("`{sync}` creates and fills the project's environment"))))
         }
         _ => None,
     }
@@ -328,18 +284,11 @@ fn declared_detail(d: &Declared, packages: &[&str]) -> String {
             p.to_owned()
         } else {
             // the requirement before its version constraint, extras kept
-            let name = d
-                .spec
-                .as_ref()
-                .and_then(|re| re.find(p))
-                .map_or(p, |m| &p[..m.start()]);
+            let name = d.spec.as_ref().and_then(|re| re.find(p)).map_or(p, |m| &p[..m.start()]);
             format!("{}{pin}<version>", name.trim())
         }
     });
-    let names: Vec<String> = packages
-        .iter()
-        .map(|p| forge_core::shell::quote(p))
-        .collect();
+    let names: Vec<String> = packages.iter().map(|p| forge_core::shell::quote(p)).collect();
     d.detail
         .replace("{packages}", &quoted(&|p| p.to_owned()))
         .replace("{pinned}", &pinned)
@@ -351,24 +300,13 @@ fn declared_detail(d: &Declared, packages: &[&str]) -> String {
 pub(super) fn package_manager(inputs: &Inputs<'_>, fact: &FactName) -> Option<(String, String)> {
     let value = inputs.ctx.world.fact(fact)?;
     let names_value = |name: &str, values: &[String]| {
-        if values.is_empty() {
-            name == value
-        } else {
-            values.contains(&value)
-        }
+        if values.is_empty() { name == value } else { values.contains(&value) }
     };
     let manager = inputs.models.managing(fact).find_map(|c| {
-        c.manager
-            .as_ref()
-            .filter(|m| &m.fact == fact && names_value(c.name.as_str(), &m.values))
-            .map(|m| (c, m))
+        c.manager.as_ref().filter(|m| &m.fact == fact && names_value(c.name.as_str(), &m.values)).map(|m| (c, m))
     });
     if let Some(m) = manager {
-        return inputs.commands.iter().find_map(|c| {
-            c.positions
-                .iter()
-                .find_map(|&p| bypass_at(inputs, c, p, fact, m))
-        });
+        return inputs.commands.iter().find_map(|c| c.positions.iter().find_map(|&p| bypass_at(inputs, c, p, fact, m)));
     }
     let declared = inputs
         .models
@@ -382,8 +320,5 @@ pub(super) fn package_manager(inputs: &Inputs<'_>, fact: &FactName) -> Option<(S
             && i.target == Target::Project
             && !i.packages.is_empty()
     })?;
-    Some((
-        declared.reason.clone(),
-        declared_detail(declared, &i.packages),
-    ))
+    Some((declared.reason.clone(), declared_detail(declared, &i.packages)))
 }

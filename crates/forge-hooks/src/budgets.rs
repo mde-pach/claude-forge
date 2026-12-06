@@ -99,14 +99,8 @@ impl Budgets {
     pub const SPEC: Budgets = Budgets {
         stop_blocks: 3,
         edit_files: 20,
-        edit_lines: TextCap {
-            lines: 20,
-            chars: None,
-        },
-        stop_text: TextCap {
-            lines: 40,
-            chars: Some(6000),
-        },
+        edit_lines: TextCap { lines: 20, chars: None },
+        stop_text: TextCap { lines: 40, chars: Some(6000) },
         capability_chars: 8000,
         prompt_chars: 8000,
         copy_bytes: 1 << 20,

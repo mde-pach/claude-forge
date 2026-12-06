@@ -218,7 +218,9 @@ impl Triggers {
                     key: path(&k.key)?,
                     text: k.text.iter().map(|s| path(s)).collect::<Result<Vec<_>, _>>()?,
                 },
-                _ => return Err(shape(format!("trigger `{}` needs exactly one of `request` and `keep`", t.id))),
+                _ => {
+                    return Err(shape(format!("trigger `{}` needs exactly one of `request` and `keep`", t.id)));
+                }
             };
             list.push(Trigger {
                 id: TriggerId(t.id),
@@ -265,7 +267,8 @@ impl Triggers {
         let mut memory = memory.clone();
         let mut requests = Vec::new();
         for t in &self.list {
-            if t.event != call.event || !(t.tools.is_empty() || call.tool.is_some_and(|x| t.tools.iter().any(|y| y == x)))
+            if t.event != call.event
+                || !(t.tools.is_empty() || call.tool.is_some_and(|x| t.tools.iter().any(|y| y == x)))
             {
                 continue;
             }
@@ -286,8 +289,7 @@ impl Triggers {
                 }
                 match &t.does {
                     Does::Keep { key, text } => {
-                        if let (Some(k), Some(v)) = (key.text(item), join(text.iter().filter_map(|p| p.text(item))))
-                        {
+                        if let (Some(k), Some(v)) = (key.text(item), join(text.iter().filter_map(|p| p.text(item)))) {
                             memory.kept.entry(t.id.clone()).or_default().insert(k, v);
                         }
                     }

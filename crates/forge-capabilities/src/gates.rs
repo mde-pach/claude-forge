@@ -39,7 +39,9 @@ impl fmt::Display for Missing {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self.why {
             ToolHere::NotOfActivePack => write!(f, "{} is not a tool of an active pack", self.tool),
-            ToolHere::NotInstalled | ToolHere::Resolves => write!(f, "{} is not installed on this machine", self.tool),
+            ToolHere::NotInstalled | ToolHere::Resolves => {
+                write!(f, "{} is not installed on this machine", self.tool)
+            }
         }
     }
 }

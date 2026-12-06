@@ -30,9 +30,9 @@ pub use exec::{EngineFunctions, NoEngineFunctions};
 pub use functions::{ApprovedTests, Engine, TestBlocks, TestEdit, TestEditKind};
 pub use outcome::{Candidate, Origin, Part, Ran, RuleRun, RuleRunRecord, Skip};
 pub use policy::{
-    AdviceRules, AdviceShown, AfterFailure, Area, BaseComparison, BranchBase, ByFile, Cap, Downloads, Elsewhere,
-    Fixes, InEdit, PhaseMode, PhaseTraits, RatchetMatches, Relative, Rewrites, RuleSet, RunPolicy, RunStatus, Step,
-    StepTime, Trigger, TriggerPolicy, Weight, traits,
+    AdviceRules, AdviceShown, AfterFailure, Area, BaseComparison, BranchBase, ByFile, Cap, Downloads, Elsewhere, Fixes,
+    InEdit, PhaseMode, PhaseTraits, RatchetMatches, Relative, Rewrites, RuleSet, RunPolicy, RunStatus, Step, StepTime,
+    Trigger, TriggerPolicy, Weight, traits,
 };
 pub use run::{Check, RunResult};
 pub use settle::{AdviceLedger, Disposition, Dispositions, RunCandidates, Settled, Settlement};

@@ -89,11 +89,7 @@ impl Unit {
 
 impl fmt::Display for Unit {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        if self.dir.is_empty() {
-            f.write_str("the root")
-        } else {
-            f.write_str(&self.dir)
-        }
+        if self.dir.is_empty() { f.write_str("the root") } else { f.write_str(&self.dir) }
     }
 }
 
@@ -124,12 +120,7 @@ impl Units {
     pub fn of_path(&self, path: &str) -> UnitId {
         self.units
             .iter()
-            .filter(|u| {
-                !u.dir.is_empty()
-                    && path
-                        .strip_prefix(u.dir.as_str())
-                        .is_some_and(|r| r.starts_with('/'))
-            })
+            .filter(|u| !u.dir.is_empty() && path.strip_prefix(u.dir.as_str()).is_some_and(|r| r.starts_with('/')))
             .max_by_key(|u| u.dir.len())
             .map_or(UnitId::ROOT, |u| u.id)
     }
@@ -157,12 +148,8 @@ impl Units {
             .workspace_members
             .iter()
             .map(|s| {
-                serde_json::from_value::<Member>(s.value().clone()).map_err(|e| {
-                    FactsError::Section {
-                        what: "workspaces.members",
-                        message: e.to_string(),
-                    }
-                })
+                serde_json::from_value::<Member>(s.value().clone())
+                    .map_err(|e| FactsError::Section { what: "workspaces.members", message: e.to_string() })
             })
             .collect::<Result<Vec<_>, _>>()?;
 
@@ -173,9 +160,7 @@ impl Units {
             !is_safe(dir)
                 || dir.split('/').any(|seg| {
                     prefix = join(&prefix, seg);
-                    eco.workspace_skip.iter().any(|s| s == seg)
-                        || seg.starts_with('.')
-                        || files.is_vendored(&prefix)
+                    eco.workspace_skip.iter().any(|s| s == seg) || seg.starts_with('.') || files.is_vendored(&prefix)
                 })
         };
         let mut manifests: BTreeSet<&str> = BTreeSet::new();
@@ -199,21 +184,10 @@ impl Units {
         let mut found: Vec<(String, Option<String>)> = Vec::new();
         for dir in ordered {
             let manifest = manifests.contains(dir);
-            let root = ancestors(dir)
-                .find(|a| roots.contains_key(*a))
-                .unwrap_or("")
-                .to_owned();
-            let below = if root.is_empty() {
-                dir
-            } else {
-                dir.strip_prefix(&format!("{root}/")).unwrap_or(dir)
-            };
+            let root = ancestors(dir).find(|a| roots.contains_key(*a)).unwrap_or("").to_owned();
+            let below = if root.is_empty() { dir } else { dir.strip_prefix(&format!("{root}/")).unwrap_or(dir) };
             // A declared directory without a manifest is a member only where no member above it was found.
-            let inside_member = || {
-                found
-                    .iter()
-                    .any(|(d, r)| r.is_some() && dir.starts_with(&format!("{d}/")))
-            };
+            let inside_member = || found.iter().any(|(d, r)| r.is_some() && dir.starts_with(&format!("{d}/")));
             match &roots[&root] {
                 Some(decl) if decl.names(below) && (manifest || !inside_member()) => {
                     found.push((dir.to_owned(), Some(root)));
@@ -228,12 +202,7 @@ impl Units {
         }
         found.sort();
 
-        let mut units = vec![Unit {
-            id: UnitId::ROOT,
-            dir: String::new(),
-            kind: UnitKind::Root,
-            files: Vec::new(),
-        }];
+        let mut units = vec![Unit { id: UnitId::ROOT, dir: String::new(), kind: UnitKind::Root, files: Vec::new() }];
         let index: BTreeMap<String, UnitId> = found
             .iter()
             .enumerate()
@@ -243,29 +212,16 @@ impl Units {
             let id = UnitId(u32::try_from(i + 1).unwrap_or(u32::MAX));
             let kind = match root {
                 None => UnitKind::Project,
-                Some(r) if r.is_empty() => UnitKind::Member {
-                    project_root: UnitId::ROOT,
-                },
-                Some(r) => UnitKind::Member {
-                    project_root: index.get(r).copied().unwrap_or(UnitId::ROOT),
-                },
+                Some(r) if r.is_empty() => UnitKind::Member { project_root: UnitId::ROOT },
+                Some(r) => UnitKind::Member { project_root: index.get(r).copied().unwrap_or(UnitId::ROOT) },
             };
-            units.push(Unit {
-                id,
-                dir: dir.clone(),
-                kind,
-                files: Vec::new(),
-            });
+            units.push(Unit { id, dir: dir.clone(), kind, files: Vec::new() });
         }
         let mut out = Units { units };
         for f in files.paths() {
             let id = out.of_path(f);
             let unit = &mut out.units[id.index()];
-            let rel = if unit.dir.is_empty() {
-                f.as_str()
-            } else {
-                &f[unit.dir.len() + 1..]
-            };
+            let rel = if unit.dir.is_empty() { f.as_str() } else { &f[unit.dir.len() + 1..] };
             unit.files.push(rel.to_owned());
         }
         Ok(out)
@@ -275,17 +231,12 @@ impl Units {
 /// Characters a unit's path may hold (03.21).
 fn is_safe(dir: &str) -> bool {
     !dir.is_empty()
-        && dir.bytes().all(|b| {
-            b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'@' | b'+' | b'/' | b'-')
-        })
+        && dir.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'@' | b'+' | b'/' | b'-'))
 }
 
 /// The directories above `dir`, nearest first, then the root (`""`).
 fn ancestors(dir: &str) -> impl Iterator<Item = &str> {
-    dir.match_indices('/')
-        .map(|(i, _)| &dir[..i])
-        .rev()
-        .chain(std::iter::once(""))
+    dir.match_indices('/').map(|(i, _)| &dir[..i]).rev().chain(std::iter::once(""))
 }
 
 /// Where a project root's declaration lists its packages (spec 03 "Workspaces").
@@ -312,19 +263,12 @@ impl Declared {
     fn names(&self, dir: &str) -> bool {
         let slash = format!("{dir}/");
         self.include.iter().any(|g| g.is_match(dir))
-            && !self
-                .exclude
-                .iter()
-                .any(|g| g.is_match(dir) || g.is_match(&slash))
+            && !self.exclude.iter().any(|g| g.is_match(dir) || g.is_match(&slash))
     }
 }
 
 /// The workspace `base` declares, if it declares one.
-fn declared(
-    members: &[Member],
-    files: &RepoFiles,
-    base: &str,
-) -> Result<Option<Declared>, FactsError> {
+fn declared(members: &[Member], files: &RepoFiles, base: &str) -> Result<Option<Declared>, FactsError> {
     let mut include = Vec::new();
     let mut exclude = Vec::new();
     let clean = |g: &str| g.trim_start_matches("./").trim_end_matches('/').to_owned();
@@ -342,10 +286,7 @@ fn declared(
             continue;
         };
         let globs: Vec<String> = match doc::navigate(&value, key) {
-            Some(serde_json::Value::Array(a)) => a
-                .iter()
-                .filter_map(|v| v.as_str().map(str::to_owned))
-                .collect(),
+            Some(serde_json::Value::Array(a)) => a.iter().filter_map(|v| v.as_str().map(str::to_owned)).collect(),
             _ => m.default.clone().unwrap_or_default(),
         };
         for g in globs {
@@ -354,10 +295,8 @@ fn declared(
                 None if m.exclude => (&mut exclude, clean(&g)),
                 None => (&mut include, clean(&g)),
             };
-            let glob = Glob::new(&text, Dialect::FILES).map_err(|e| FactsError::Manifest {
-                file: join(base, &m.file),
-                message: e.to_string(),
-            })?;
+            let glob = Glob::new(&text, Dialect::FILES)
+                .map_err(|e| FactsError::Manifest { file: join(base, &m.file), message: e.to_string() })?;
             list.push(glob);
         }
     }
@@ -417,19 +356,12 @@ impl Where {
 
     /// Its units, in order.
     pub fn units<'a>(&'a self, units: &'a Units) -> impl Iterator<Item = UnitId> + 'a {
-        units
-            .all()
-            .iter()
-            .map(Unit::id)
-            .filter(move |u| self.contains(*u))
+        units.all().iter().map(Unit::id).filter(move |u| self.contains(*u))
     }
 
     /// Its units' directories, in path order (the root as `""`).
     pub fn dirs(&self, units: &Units) -> Vec<String> {
-        let mut dirs: Vec<String> = self
-            .units(units)
-            .map(|u| units.get(u).dir().to_owned())
-            .collect();
+        let mut dirs: Vec<String> = self.units(units).map(|u| units.get(u).dir().to_owned()).collect();
         dirs.sort();
         dirs
     }

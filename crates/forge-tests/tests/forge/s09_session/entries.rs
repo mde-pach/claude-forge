@@ -7,7 +7,9 @@ use super::support::*;
 /// `(event, matcher, hook event, timeout, onFailure, asyncRewake)`; a generated matcher is `*`.
 type Row = (String, Option<String>, String, Option<u64>, Option<String>, bool);
 
-fn row((event, matcher, hook_event, timeout, on_failure, rewake): (&str, Option<&str>, &str, u64, Option<&str>, bool)) -> Row {
+fn row(
+    (event, matcher, hook_event, timeout, on_failure, rewake): (&str, Option<&str>, &str, u64, Option<&str>, bool),
+) -> Row {
     (
         event.to_string(),
         matcher.map(str::to_string),
@@ -103,20 +105,11 @@ fn s09_2_matchers_come_from_the_tool_kind_table() {
         assert!(types.iter().any(|m| m == name), "post-tool-types lacks {name}: {types:?}");
     }
 
-    let known: Vec<&str> = ["Bash", "SubagentHandback", "SendMessage"]
-        .iter()
-        .chain(&read)
-        .chain(&edit)
-        .chain(&agent)
-        .copied()
-        .collect();
+    let known: Vec<&str> =
+        ["Bash", "SubagentHandback", "SendMessage"].iter().chain(&read).chain(&edit).chain(&agent).copied().collect();
     for e in entries.iter().filter(|e| e.hook_event != "trigger" && e.event.contains("Tool")) {
         for name in matcher_names(e.matcher.as_deref().unwrap_or_default()).into_iter().filter(|n| !n.is_empty()) {
-            assert!(
-                known.contains(&name.as_str()) || name.starts_with("mcp__"),
-                "{} lists {name} by hand",
-                e.event
-            );
+            assert!(known.contains(&name.as_str()) || name.starts_with("mcp__"), "{} lists {name} by hand", e.event);
         }
     }
 }
@@ -137,15 +130,11 @@ fn s09_3_a_server_tool_reaches_the_entries_of_its_kind() {
         .find(|e| e.event == "PreToolUse" && e.matcher.as_deref() != Some("Bash"))
         .and_then(|e| e.matcher.clone())
         .unwrap_or_default();
-    assert!(
-        pre.split('|').any(|m| m.starts_with("mcp__serena__")),
-        "no Serena tool in the PreToolUse matcher: {pre}"
-    );
+    assert!(pre.split('|').any(|m| m.starts_with("mcp__serena__")), "no Serena tool in the PreToolUse matcher: {pre}");
 
     let s = p.session();
     let state_file = p.state_root().join("notes.txt").display().to_string();
-    s.pre_tool(&s.call("mcp__serena__read_file", json!({"relative_path": state_file})))
-        .denies(INTERNALS);
+    s.pre_tool(&s.call("mcp__serena__read_file", json!({"relative_path": state_file}))).denies(INTERNALS);
     s.pre_tool(&s.read(&state_file)).denies(INTERNALS);
 }
 

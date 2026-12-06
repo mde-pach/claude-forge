@@ -284,15 +284,25 @@ impl TriggerPolicy for Trigger {
     fn policy(&self) -> RunPolicy {
         let after_edit = |area: Area| {
             let (rules, steps, rewrites, fixes, errors, elsewhere) = match area {
-                Area::Repo => {
-                    (RuleSet::AllActive, EDIT_STEPS, Rewrites::Kept, Fixes::Applied, Weight::Blocks, Elsewhere::DroppedWithNote)
-                }
+                Area::Repo => (
+                    RuleSet::AllActive,
+                    EDIT_STEPS,
+                    Rewrites::Kept,
+                    Fixes::Applied,
+                    Weight::Blocks,
+                    Elsewhere::DroppedWithNote,
+                ),
                 Area::Outside => {
                     (RuleSet::AllActive, EDIT_STEPS, Rewrites::Kept, Fixes::Applied, Weight::Advice, Elsewhere::Dropped)
                 }
-                Area::Scratch => {
-                    (RuleSet::ScratchRules, SCRATCH_STEPS, Rewrites::NotRun, Fixes::NotApplied, Weight::Blocks, Elsewhere::Dropped)
-                }
+                Area::Scratch => (
+                    RuleSet::ScratchRules,
+                    SCRATCH_STEPS,
+                    Rewrites::NotRun,
+                    Fixes::NotApplied,
+                    Weight::Blocks,
+                    Elsewhere::Dropped,
+                ),
             };
             RunPolicy {
                 rules,
@@ -419,9 +429,17 @@ const TEST_EXCERPT: usize = 25;
 
 /// The traits of `phase`: its row of 08.24.
 pub fn traits(phase: Phase) -> PhaseTraits {
-    let row = |header, by_file, elsewhere, in_edit, excerpt_lines| PhaseTraits { header, by_file, elsewhere, in_edit, excerpt_lines };
+    let row = |header, by_file, elsewhere, in_edit, excerpt_lines| PhaseTraits {
+        header,
+        by_file,
+        elsewhere,
+        in_edit,
+        excerpt_lines,
+    };
     match phase {
-        Phase::Format => row("The formatting check failed:", ByFile::WhenWholeRan, BaseComparison::Lines, InEdit::Silently, EXCERPT),
+        Phase::Format => {
+            row("The formatting check failed:", ByFile::WhenWholeRan, BaseComparison::Lines, InEdit::Silently, EXCERPT)
+        }
         Phase::Lint => row("The lint check failed:", ByFile::Yes, BaseComparison::Lines, InEdit::FixesFirst, EXCERPT),
         Phase::Codegen => {
             row("The generated code is not up to date:", ByFile::No, BaseComparison::None, InEdit::AsElsewhere, EXCERPT)
@@ -429,7 +447,9 @@ pub fn traits(phase: Phase) -> PhaseTraits {
         Phase::Typecheck => {
             row("The type check failed:", ByFile::Yes, BaseComparison::Diagnostics, InEdit::AsElsewhere, EXCERPT)
         }
-        Phase::Migration => row("The migration check failed:", ByFile::No, BaseComparison::None, InEdit::AsElsewhere, EXCERPT),
+        Phase::Migration => {
+            row("The migration check failed:", ByFile::No, BaseComparison::None, InEdit::AsElsewhere, EXCERPT)
+        }
         Phase::Test => row("Tests failed:", ByFile::No, BaseComparison::None, InEdit::AsElsewhere, TEST_EXCERPT),
     }
 }

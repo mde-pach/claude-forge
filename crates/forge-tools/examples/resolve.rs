@@ -4,12 +4,7 @@
 //! `cargo run -p forge-tools --example resolve -- <forge-home> [tool …]` (default tools: ruff, actionlint,
 //! gitleaks, biome). The project is an empty directory under the Forge home.
 
-#![allow(
-    missing_docs,
-    clippy::disallowed_methods,
-    clippy::print_stdout,
-    clippy::print_stderr
-)]
+#![allow(missing_docs, clippy::disallowed_methods, clippy::print_stdout, clippy::print_stderr)]
 
 use std::path::{Path, PathBuf};
 
@@ -76,10 +71,7 @@ fn code_entries(dir: &Path, out: &mut Vec<(CodeKind, String)>, grammars: &mut Ve
             for line in text.lines() {
                 let l = line.trim_start().trim_start_matches("- ");
                 if let Some(k) = l.strip_prefix("kind:") {
-                    kind = CodeKind::ALL
-                        .iter()
-                        .copied()
-                        .find(|c| c.to_string() == k.trim());
+                    kind = CodeKind::ALL.iter().copied().find(|c| c.to_string() == k.trim());
                 } else if let (Some(n), Some(k)) = (l.strip_prefix("name:"), kind.take()) {
                     out.push((k, n.trim().trim_matches('"').to_owned()));
                 }
@@ -120,28 +112,19 @@ fn main() {
     };
     let mut names: Vec<String> = args.collect();
     if names.is_empty() {
-        names = ["ruff", "actionlint", "gitleaks", "biome"]
-            .map(str::to_owned)
-            .to_vec();
+        names = ["ruff", "actionlint", "gitleaks", "biome"].map(str::to_owned).to_vec();
     }
     let project = home_dir.join("project");
     std::fs::create_dir_all(&project).expect("project dir");
 
     let mut code = Vec::new();
     let mut grammars = Vec::new();
-    code_entries(
-        &Path::new(env!("CARGO_MANIFEST_DIR")).join("../../packs"),
-        &mut code,
-        &mut grammars,
-    );
+    code_entries(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../packs"), &mut code, &mut grammars);
     let inputs = Inputs::bundled_only();
     let catalog = match Catalog::load(&inputs, &Everything { code, grammars }) {
         Ok(c) => c,
         Err(issues) => {
-            eprintln!(
-                "the bundled packs do not load ({} issues); first errors:",
-                issues.len()
-            );
+            eprintln!("the bundled packs do not load ({} issues); first errors:", issues.len());
             for i in issues.errors().take(10) {
                 eprintln!("  {i}");
             }
@@ -208,13 +191,7 @@ fn main() {
             continue;
         };
         match table.resolve(&resolver, &unit, &id) {
-            Ok(r) => println!(
-                "{id}: {} {} ({}) {}",
-                r.tool,
-                r.version,
-                r.provenance.as_str(),
-                r.argv.join(" ")
-            ),
+            Ok(r) => println!("{id}: {} {} ({}) {}", r.tool, r.version, r.provenance.as_str(), r.argv.join(" ")),
             Err(u) => println!("{id}: unavailable: {u}"),
         }
     }

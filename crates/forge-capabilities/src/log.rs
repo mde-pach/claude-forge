@@ -87,12 +87,8 @@ impl CapabilityLog {
         if let Some(dir) = self.path.parent() {
             std::fs::create_dir_all(dir).map_err(err)?;
         }
-        let mut file = std::fs::OpenOptions::new()
-            .create(true)
-            .append(true)
-            .mode(FILE_MODE)
-            .open(&self.path)
-            .map_err(err)?;
+        let mut file =
+            std::fs::OpenOptions::new().create(true).append(true).mode(FILE_MODE).open(&self.path).map_err(err)?;
         let text: String = entries.iter().map(|e| e.line() + "\n").collect();
         file.write_all(text.as_bytes()).map_err(err)
     }
@@ -102,20 +98,26 @@ impl CapabilityLog {
         let text = match std::fs::read_to_string(&self.path) {
             Ok(t) => t,
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(BTreeMap::new()),
-            Err(source) => return Err(StoreError::Read { path: self.path.clone(), source }),
+            Err(source) => {
+                return Err(StoreError::Read { path: self.path.clone(), source });
+            }
         };
         let mut out: BTreeMap<CapabilityId, Counts> = BTreeMap::new();
         for line in text.lines() {
             let fields: Vec<&str> = line.split('\t').collect();
             match fields.as_slice() {
                 [_, _, "decision", id, _, verdict] => {
-                    let Ok(id) = CapabilityId::parse(id) else { continue };
+                    let Ok(id) = CapabilityId::parse(id) else {
+                        continue;
+                    };
                     let c = out.entry(id).or_default();
                     c.decided += 1;
                     c.selected += u64::from(*verdict == Verdict::Selected.as_str());
                 }
                 [_, _, "load", id] => {
-                    let Ok(id) = CapabilityId::parse(id) else { continue };
+                    let Ok(id) = CapabilityId::parse(id) else {
+                        continue;
+                    };
                     out.entry(id).or_default().loaded += 1;
                 }
                 _ => {}

@@ -84,34 +84,21 @@ impl EffectiveRole {
     pub fn matches(&self, files: &RepoFiles, units: &Units, path: &str) -> bool {
         let unit = units.get(units.of_path(path));
         let dir = unit.dir();
-        let within = if dir.is_empty() {
-            path
-        } else {
-            &path[dir.len() + 1..]
-        };
+        let within = if dir.is_empty() { path } else { &path[dir.len() + 1..] };
         let root_dir = units.get(unit.project_root()).dir();
-        let within_root = if root_dir.is_empty() {
-            path
-        } else {
-            &path[root_dir.len() + 1..]
-        };
+        let within_root = if root_dir.is_empty() { path } else { &path[root_dir.len() + 1..] };
         let hit = |p: Polarity| {
             self.patterns.iter().any(|r| {
                 r.polarity == p
                     && r.compiled.as_ref().is_some_and(|g| match r.anchor {
                         RoleAnchor::Repository => g.is_match(path) && files.reaches(&r.glob, path),
-                        RoleAnchor::Unit if dir.is_empty() => {
-                            g.is_match(path) && files.reaches(&r.glob, path)
-                        }
-                        RoleAnchor::Unit => {
-                            g.is_match(within) && files.reaches(&format!("{dir}/{}", r.glob), path)
-                        }
+                        RoleAnchor::Unit if dir.is_empty() => g.is_match(path) && files.reaches(&r.glob, path),
+                        RoleAnchor::Unit => g.is_match(within) && files.reaches(&format!("{dir}/{}", r.glob), path),
                         RoleAnchor::ProjectRoot if root_dir.is_empty() => {
                             g.is_match(path) && files.reaches(&r.glob, path)
                         }
                         RoleAnchor::ProjectRoot => {
-                            g.is_match(within_root)
-                                && files.reaches(&format!("{root_dir}/{}", r.glob), path)
+                            g.is_match(within_root) && files.reaches(&format!("{root_dir}/{}", r.glob), path)
                         }
                     })
             })
@@ -145,43 +132,24 @@ impl Roles {
 
     /// The roles carrying a marker.
     pub fn marked(&self, marker: RoleMarker) -> impl Iterator<Item = &EffectiveRole> {
-        self.roles
-            .values()
-            .filter(move |r| r.markers.contains(&marker))
+        self.roles.values().filter(move |r| r.markers.contains(&marker))
     }
 
     /// Whether a repository path is a file of some role carrying `marker`.
-    pub fn is_marked(
-        &self,
-        files: &RepoFiles,
-        units: &Units,
-        marker: RoleMarker,
-        path: &str,
-    ) -> bool {
+    pub fn is_marked(&self, files: &RepoFiles, units: &Units, marker: RoleMarker, path: &str) -> bool {
         self.marked(marker).any(|r| r.matches(files, units, path))
     }
 
     /// Computes every role (03.43, 03.48).
-    pub(crate) fn compute(
-        catalog: &Catalog,
-        config: &ProjectConfig,
-        files: &RepoFiles,
-    ) -> Result<Roles, FactsError> {
+    pub(crate) fn compute(catalog: &Catalog, config: &ProjectConfig, files: &RepoFiles) -> Result<Roles, FactsError> {
         // Each role's own patterns: its config parts that apply, else its files; or forge.yaml's `set`.
         let mut own: Own<'_> = BTreeMap::new();
         for role in catalog.roles() {
             let mut notes = Vec::new();
             let patterns = match config.roles.get(&role.name) {
-                Some(RoleChange::Set(globs)) => globs
-                    .patterns()
-                    .map(|g| (g, PatternSource::ProjectConfig))
-                    .collect(),
-                _ => from_config(role, files, &mut notes)?.unwrap_or_else(|| {
-                    role.files
-                        .patterns()
-                        .map(|g| (g, PatternSource::Default))
-                        .collect()
-                }),
+                Some(RoleChange::Set(globs)) => globs.patterns().map(|g| (g, PatternSource::ProjectConfig)).collect(),
+                _ => from_config(role, files, &mut notes)?
+                    .unwrap_or_else(|| role.files.patterns().map(|g| (g, PatternSource::Default)).collect()),
             };
             // A role's own globs are relative to its `in`; read and project patterns are repository paths (03.62).
             let patterns = patterns
@@ -211,10 +179,7 @@ impl Roles {
                     }
                 }
             }
-            let notes = own
-                .get(&role.name)
-                .map(|(_, n)| n.clone())
-                .unwrap_or_default();
+            let notes = own.get(&role.name).map(|(_, n)| n.clone()).unwrap_or_default();
             let mut seen = BTreeSet::new();
             let patterns = patterns
                 .into_iter()
@@ -225,23 +190,12 @@ impl Roles {
                         None => (Polarity::Include, g),
                     };
                     let compiled = Glob::new(&glob, Dialect::FILES).ok();
-                    RolePattern {
-                        polarity,
-                        glob,
-                        anchor,
-                        source,
-                        compiled,
-                    }
+                    RolePattern { polarity, glob, anchor, source, compiled }
                 })
                 .collect();
             roles.insert(
                 role.name.clone(),
-                EffectiveRole {
-                    name: role.name.clone(),
-                    markers: role.markers.clone(),
-                    patterns,
-                    notes,
-                },
+                EffectiveRole { name: role.name.clone(), markers: role.markers.clone(), patterns, notes },
             );
         }
         Ok(Roles { roles })
@@ -250,28 +204,14 @@ impl Roles {
 
 /// A role's own patterns, then those of each role part of it (by name), recursively. `part_of` is acyclic (03.45);
 /// the stack only guards the walk.
-fn gather(
-    catalog: &Catalog,
-    own: &Own<'_>,
-    name: &RoleName,
-    out: &mut Vec<Anchored>,
-    stack: &mut Vec<RoleName>,
-) {
+fn gather(catalog: &Catalog, own: &Own<'_>, name: &RoleName, out: &mut Vec<Anchored>, stack: &mut Vec<RoleName>) {
     if stack.contains(name) {
         return;
     }
     let top = stack.is_empty();
     if let Some((patterns, _)) = own.get(name) {
         out.extend(patterns.iter().map(|(g, s, anchor)| {
-            (
-                g.clone(),
-                if top {
-                    s.clone()
-                } else {
-                    PatternSource::PartOf(name.clone())
-                },
-                *anchor,
-            )
+            (g.clone(), if top { s.clone() } else { PatternSource::PartOf(name.clone()) }, *anchor)
         }));
     }
     stack.push(name.clone());
@@ -442,11 +382,8 @@ fn from_config(
     let mut out = Vec::new();
     let mut applied = false;
     for section in &role.config {
-        let part: Part =
-            serde_json::from_value(section.value().clone()).map_err(|e| FactsError::Section {
-                what: "role config part",
-                message: format!("{}: {e}", role.name),
-            })?;
+        let part: Part = serde_json::from_value(section.value().clone())
+            .map_err(|e| FactsError::Section { what: "role config part", message: format!("{}: {e}", role.name) })?;
         match read_part(&part, files, notes) {
             Some(parts) => {
                 applied = true;
@@ -454,11 +391,7 @@ fn from_config(
             }
             None if !part.otherwise.is_empty() => {
                 applied = true;
-                out.extend(
-                    part.otherwise
-                        .iter()
-                        .map(|g| (g.clone(), PatternSource::Default)),
-                );
+                out.extend(part.otherwise.iter().map(|g| (g.clone(), PatternSource::Default)));
             }
             None => {}
         }
@@ -470,9 +403,7 @@ fn regex(re: &str, notes: &mut Vec<String>) -> Option<Regex> {
     match Regex::new(re) {
         Ok(r) => Some(r),
         Err(e) => {
-            notes.push(format!(
-                "the regular expression {re:?} does not compile: {e}"
-            ));
+            notes.push(format!("the regular expression {re:?} does not compile: {e}"));
             None
         }
     }
@@ -482,10 +413,7 @@ fn read_source(s: &Source, files: &RepoFiles, notes: &mut Vec<String>) -> Option
     if let Some(path) = &s.exists {
         let prefix = format!("{}/", path.trim_end_matches('/'));
         let exists = files.contains(path) || files.paths().iter().any(|f| f.starts_with(&prefix));
-        return exists.then(|| Doc {
-            file: path.clone(),
-            value: Value::String(path.clone()),
-        });
+        return exists.then(|| Doc { file: path.clone(), value: Value::String(path.clone()) });
     }
     let file = s.file.as_ref()?;
     let text = files.text(file)?;
@@ -494,12 +422,7 @@ fn read_source(s: &Source, files: &RepoFiles, notes: &mut Vec<String>) -> Option
         if !ini.has_section(section) && s.even_empty != Some(true) {
             return None;
         }
-        Value::Object(
-            ini.items(section)
-                .into_iter()
-                .map(|(k, v)| (k, Value::String(v)))
-                .collect(),
-        )
+        Value::Object(ini.items(section).into_iter().map(|(k, v)| (k, Value::String(v))).collect())
     } else if let Some((format, keys)) = s
         .toml
         .as_ref()
@@ -534,10 +457,7 @@ fn read_source(s: &Source, files: &RepoFiles, notes: &mut Vec<String>) -> Option
     } else {
         Value::String(text.to_string())
     };
-    Some(Doc {
-        file: file.clone(),
-        value,
-    })
+    Some(Doc { file: file.clone(), value })
 }
 
 /// A value as read.
@@ -568,55 +488,33 @@ fn split(s: &str, spec: Option<&Split>, doc: &Doc) -> Vec<String> {
                 .and_then(|v| v.as_str().map(str::to_owned))
                 .or_else(|| spec.default.clone())
                 .unwrap_or_default();
-            spec.map
-                .get(&chosen)
-                .or(spec.other.as_ref())
-                .cloned()
-                .unwrap_or_else(|| "whitespace".into())
+            spec.map.get(&chosen).or(spec.other.as_ref()).cloned().unwrap_or_else(|| "whitespace".into())
         }
         (None, None) => "whitespace".into(),
     };
-    if sep == "whitespace" {
-        whitespace()
-    } else {
-        s.split(sep.as_str()).map(str::to_owned).collect()
-    }
+    if sep == "whitespace" { whitespace() } else { s.split(sep.as_str()).map(str::to_owned).collect() }
 }
 
 /// Every match's capture of the first expression, then within each the first match's capture of each next one.
 fn captures(text: &str, res: &[String], notes: &mut Vec<String>) -> Vec<String> {
-    let group = |c: fancy_regex::Captures<'_, str>| {
-        c.get(1).or_else(|| c.get(0)).map(|m| m.as_str().to_owned())
-    };
+    let group = |c: fancy_regex::Captures<'_, str>| c.get(1).or_else(|| c.get(0)).map(|m| m.as_str().to_owned());
     let Some((first, rest)) = res.split_first() else {
         return Vec::new();
     };
     let Some(re) = regex(first, notes) else {
         return Vec::new();
     };
-    let mut out: Vec<String> = re
-        .captures_iter(text)
-        .filter_map(Result::ok)
-        .filter_map(group)
-        .collect();
+    let mut out: Vec<String> = re.captures_iter(text).filter_map(Result::ok).filter_map(group).collect();
     for r in rest {
         let Some(re) = regex(r, notes) else {
             return Vec::new();
         };
-        out = out
-            .iter()
-            .filter_map(|t| re.captures(t.as_str()).ok().flatten().and_then(group))
-            .collect();
+        out = out.iter().filter_map(|t| re.captures(t.as_str()).ok().flatten().and_then(group)).collect();
     }
     out
 }
 
-fn read_value(
-    files: &RepoFiles,
-    doc: Option<&Doc>,
-    spec: &ValueSpec,
-    notes: &mut Vec<String>,
-) -> Result<Read, Failed> {
+fn read_value(files: &RepoFiles, doc: Option<&Doc>, spec: &ValueSpec, notes: &mut Vec<String>) -> Result<Read, Failed> {
     let own = spec.from.as_ref().map(|s| read_source(s, files, notes));
     let doc = match &own {
         Some(d) => d.as_ref(),
@@ -627,33 +525,19 @@ fn read_value(
         None => Some(d.value.clone()),
     });
     if let (Some(res), Some(Value::String(text))) = (&spec.regex, &raw) {
-        raw = Some(Value::Array(
-            captures(text, &res.items(), notes)
-                .into_iter()
-                .map(Value::String)
-                .collect(),
-        ));
+        raw = Some(Value::Array(captures(text, &res.items(), notes).into_iter().map(Value::String).collect()));
     }
     let found = raw.is_some();
     let mut items: Option<Vec<String>> = match (&raw, doc) {
         (Some(raw), Some(doc)) if on(spec.list) => Some(match raw {
-            Value::Array(a) => a
-                .iter()
-                .filter_map(Value::as_str)
-                .map(str::to_owned)
-                .collect(),
+            Value::Array(a) => a.iter().filter_map(Value::as_str).map(str::to_owned).collect(),
             Value::String(s) => split(s, spec.split.as_ref(), doc),
             _ => Vec::new(),
         }),
         (Some(Value::String(s)), _) if !s.is_empty() => Some(vec![s.clone()]),
         (Some(v @ (Value::Bool(_) | Value::Number(_))), _) => Some(vec![v.to_string()]),
         // A list value gives each of its items (03.46), each checked on its own (03.47).
-        (Some(Value::Array(a)), _) => Some(
-            a.iter()
-                .filter_map(Value::as_str)
-                .map(str::to_owned)
-                .collect(),
-        ),
+        (Some(Value::Array(a)), _) => Some(a.iter().filter_map(Value::as_str).map(str::to_owned).collect()),
         _ => None,
     };
     if let (Some(list), Some(doc)) = (items.as_mut(), doc) {
@@ -688,10 +572,7 @@ fn read_value(
                         notes.push(
                             n.replace("{source}", &doc.file)
                                 .replace("{value}", &item)
-                                .replace(
-                                    "{raw}",
-                                    &raw.as_ref().map(Value::to_string).unwrap_or_default(),
-                                ),
+                                .replace("{raw}", &raw.as_ref().map(Value::to_string).unwrap_or_default()),
                         );
                     }
                     if spec.invalid == Invalid::Fail {
@@ -798,15 +679,7 @@ fn fill(template: &str, values: &BTreeMap<String, Vec<String>>) -> Vec<String> {
     let mut out = vec![template.to_owned()];
     for v in &vars {
         let needle = format!("{{{v}}}");
-        out = out
-            .iter()
-            .flat_map(|t| {
-                values[v]
-                    .iter()
-                    .map(|x| t.replace(&needle, x))
-                    .collect::<Vec<_>>()
-            })
-            .collect();
+        out = out.iter().flat_map(|t| values[v].iter().map(|x| t.replace(&needle, x)).collect::<Vec<_>>()).collect();
     }
     out.into_iter()
         .map(|p| {
@@ -835,11 +708,7 @@ fn apply_values(
     recipe: Recipe<'_>,
     notes: &mut Vec<String>,
 ) -> Option<BTreeMap<String, Vec<String>>> {
-    let Recipe {
-        values,
-        needs,
-        templates,
-    } = recipe;
+    let Recipe { values, needs, templates } = recipe;
     let mut read = BTreeMap::new();
     let mut nonempty = Vec::new();
     for (name, spec) in values {
@@ -854,36 +723,26 @@ fn apply_values(
     if !needs.is_empty() && !needs.iter().any(|w| nonempty.contains(w)) {
         return None;
     }
-    let all_read = templates
-        .iter()
-        .flat_map(|t| vars_of(t, &|n| values.contains_key(n)))
-        .all(|v| read.contains_key(&v));
+    let all_read =
+        templates.iter().flat_map(|t| vars_of(t, &|n| values.contains_key(n))).all(|v| read.contains_key(&v));
     all_read.then_some(read)
 }
 
 /// What a part gives; `None`: it does not apply.
-fn read_part(
-    p: &Part,
-    files: &RepoFiles,
-    notes: &mut Vec<String>,
-) -> Option<Vec<(String, PatternSource)>> {
+fn read_part(p: &Part, files: &RepoFiles, notes: &mut Vec<String>) -> Option<Vec<(String, PatternSource)>> {
     if let Some(n) = &p.nearest {
         return nearest(n, &p.patterns, files);
     }
     let Some(from) = p.from.as_ref().filter(|f| !f.is_empty()) else {
-        return Some(
-            p.patterns
-                .iter()
-                .map(|g| (g.clone(), PatternSource::Default))
-                .collect(),
-        );
+        return Some(p.patterns.iter().map(|g| (g.clone(), PatternSource::Default)).collect());
     };
     let doc = from.iter().find_map(|s| read_source(s, files, notes))?;
     for u in &p.unless {
         let mut scratch = Vec::new();
-        let found = p.values.get(u).is_some_and(|spec| {
-            read_value(files, Some(&doc), spec, &mut scratch).is_ok_and(|r| r.found)
-        });
+        let found = p
+            .values
+            .get(u)
+            .is_some_and(|spec| read_value(files, Some(&doc), spec, &mut scratch).is_ok_and(|r| r.found));
         if found {
             return None;
         }
@@ -892,25 +751,10 @@ fn read_part(
     if let Some(each) = &p.each {
         templates.extend(each.files.iter().cloned());
     }
-    let read = apply_values(
-        files,
-        &doc,
-        Recipe {
-            values: &p.values,
-            needs: &p.needs,
-            templates: &templates,
-        },
-        notes,
-    )?;
+    let read = apply_values(files, &doc, Recipe { values: &p.values, needs: &p.needs, templates: &templates }, notes)?;
     let Some(each) = &p.each else {
         let source = PatternSource::Config(doc.file.clone());
-        return Some(
-            p.patterns
-                .iter()
-                .flat_map(|t| fill(t, &read))
-                .map(|g| (g, source.clone()))
-                .collect(),
-        );
+        return Some(p.patterns.iter().flat_map(|t| fill(t, &read)).map(|g| (g, source.clone())).collect());
     };
     let mut targets: Vec<String> = Vec::new();
     for entry in each.files.iter().flat_map(|t| fill(t, &read)) {
@@ -934,21 +778,11 @@ fn read_part(
     let mut out = Vec::new();
     for f in targets {
         let Some(text) = files.text(&f) else { continue };
-        let doc = Doc {
-            file: f.clone(),
-            value: Value::String(text.to_string()),
-        };
-        let recipe = Recipe {
-            values: &each.values,
-            needs: &each.needs,
-            templates: &each.patterns,
-        };
+        let doc = Doc { file: f.clone(), value: Value::String(text.to_string()) };
+        let recipe = Recipe { values: &each.values, needs: &each.needs, templates: &each.patterns };
         if let Some(read) = apply_values(files, &doc, recipe, notes) {
             out.extend(
-                each.patterns
-                    .iter()
-                    .flat_map(|t| fill(t, &read))
-                    .map(|g| (g, PatternSource::Config(f.clone()))),
+                each.patterns.iter().flat_map(|t| fill(t, &read)).map(|g| (g, PatternSource::Config(f.clone()))),
             );
         }
     }
@@ -957,20 +791,13 @@ fn read_part(
 
 /// Each manifest whose key equals the value selects its directory, down to the manifests below it that do not
 /// (excluded). Templates without `{dir}` are given once.
-fn nearest(
-    n: &Nearest,
-    templates: &[String],
-    files: &RepoFiles,
-) -> Option<Vec<(String, PatternSource)>> {
+fn nearest(n: &Nearest, templates: &[String], files: &RepoFiles) -> Option<Vec<(String, PatternSource)>> {
     let suffix = format!("/{}", n.file);
     let manifests: Vec<&String> = files
         .paths()
         .iter()
         .filter(|f| {
-            (**f == n.file || f.ends_with(&suffix))
-                && !dirname(f)
-                    .split('/')
-                    .any(|seg| n.skip.iter().any(|s| s == seg))
+            (**f == n.file || f.ends_with(&suffix)) && !dirname(f).split('/').any(|seg| n.skip.iter().any(|s| s == seg))
         })
         .collect();
     let selected: BTreeSet<String> = manifests
@@ -999,11 +826,7 @@ fn nearest(
     for t in templates.iter().filter(is_dir) {
         for f in &manifests {
             let d = dirname(f);
-            if !selected.contains(d)
-                && selected
-                    .iter()
-                    .any(|e| e.is_empty() || d.starts_with(&format!("{e}/")))
-            {
+            if !selected.contains(d) && selected.iter().any(|e| e.is_empty() || d.starts_with(&format!("{e}/"))) {
                 patterns.extend(fill(t, &with(d)).into_iter().map(|p| format!("!{p}")));
             }
         }

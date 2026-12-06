@@ -71,7 +71,9 @@ enum Side {
 
 fn check(call: &Call<'_>) -> Answer {
     let mut found = Vec::new();
-    let Some(change) = call.change() else { return Ok(ActionResponse::ran(found, Attribution::SelfAttributed)) };
+    let Some(change) = call.change() else {
+        return Ok(ActionResponse::ran(found, Attribution::SelfAttributed));
+    };
     let docs = call.role(DOCS)?;
     if change.changed.iter().any(|f| docs.contains(f)) {
         return Ok(ActionResponse::ran(found, Attribution::SelfAttributed));
@@ -227,9 +229,7 @@ fn python_defs(side: Side, line: &str, t: &str, keep: &dyn Fn(&str) -> bool, def
         }
     } else if let Some(c) = regex!(r"^[A-Za-z_][A-Za-z0-9_]*[ \t]*:[ \t]*([^ \t=].*)$").captures(t) {
         let r = &c[1];
-        if r.contains('=')
-            || regex!(r"^[A-Za-z_][A-Za-z0-9_.]*(\[.*)?([ \t]*\|[ \t]*[^ \t]+)*[ \t]*,?$").is_match(r)
-        {
+        if r.contains('=') || regex!(r"^[A-Za-z_][A-Za-z0-9_.]*(\[.*)?([ \t]*\|[ \t]*[^ \t]+)*[ \t]*,?$").is_match(r) {
             def(ident(t));
         }
     } else if regex!(r"^[A-Za-z_][A-Za-z0-9_]*[ \t]*=[^=]").is_match(line) {
@@ -251,7 +251,8 @@ fn script_defs(side: Side, t: &str, keep: &dyn Fn(&str) -> bool, defs: &mut Defs
         || regex!(r"^(readonly[ \t]+)?[A-Za-z_$][A-Za-z0-9_$]*[ \t]*:.*;$").is_match(t)
     {
         Some(ident(&regex!(r"^readonly[ \t]+").replace(t, "")))
-    } else if regex!(r"^((public|static|async|get|set|override)[ \t]+)+[A-Za-z_$][A-Za-z0-9_$]*[ \t]*[(<]").is_match(t) {
+    } else if regex!(r"^((public|static|async|get|set|override)[ \t]+)+[A-Za-z_$][A-Za-z0-9_$]*[ \t]*[(<]").is_match(t)
+    {
         Some(ident(&regex!(r"^((public|static|async|get|set|override)[ \t]+)+").replace(t, "")))
     } else {
         None

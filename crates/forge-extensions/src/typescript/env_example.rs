@@ -8,7 +8,9 @@ use crate::support::{Call, regex, respond};
 
 /// Registers `env-example-ts`.
 pub(super) fn register(r: &mut Registry) {
-    r.add::<kind::Check>("env-example-ts", |req, ports| respond(req, ports, |c: &Call<'_>| env_template::check(c, &SETTINGS)));
+    r.add::<kind::Check>("env-example-ts", |req, ports| {
+        respond(req, ports, |c: &Call<'_>| env_template::check(c, &SETTINGS))
+    });
 }
 
 /// t3-env's `createEnv`, or a `z.object(...)` parsed from `process.env`.
@@ -24,8 +26,11 @@ fn fields(text: &str) -> Vec<Field> {
         .enumerate()
         .filter_map(|(i, l)| {
             let c = regex!(r#"^[ \t]*["']?([A-Z][A-Z0-9_]*)["']?[ \t]*:[ \t]*z\."#).captures(l)?;
-            let default =
-                if regex!(r"\.(?:default|optional|catch)\(").is_match(l) { Default::Defaulted } else { Default::Required };
+            let default = if regex!(r"\.(?:default|optional|catch)\(").is_match(l) {
+                Default::Defaulted
+            } else {
+                Default::Required
+            };
             Some(Field { line: i, key: c[1].to_owned(), default, class: "env".to_owned() })
         })
         .collect()

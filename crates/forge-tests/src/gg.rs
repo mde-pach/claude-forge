@@ -29,9 +29,7 @@ pub fn real_git() -> PathBuf {
         .output()
         .map(|out| PathBuf::from(String::from_utf8_lossy(&out.stdout).trim()))
         .unwrap_or_else(|e| panic!("git --exec-path does not run: {e}"));
-    exec.join("git")
-        .canonicalize()
-        .unwrap_or_else(|_| git_exe().canonicalize().unwrap_or_else(|_| git_exe()))
+    exec.join("git").canonicalize().unwrap_or_else(|_| git_exe().canonicalize().unwrap_or_else(|_| git_exe()))
 }
 
 /// The version Forge reads from that git: the first `x.y[.z]` of `git --version`, as `x.y.z`.
@@ -44,15 +42,8 @@ pub fn git_version() -> String {
             .unwrap_or_else(|e| panic!("git --version does not run: {e}"));
         let text = String::from_utf8_lossy(&out.stdout).into_owned();
         let re = regex::Regex::new(r"(\d+)\.(\d+)(?:\.(\d+))?").unwrap_or_else(|e| panic!("{e}"));
-        let c = re
-            .captures(&text)
-            .unwrap_or_else(|| panic!("git prints no version: {text}"));
-        format!(
-            "{}.{}.{}",
-            &c[1],
-            &c[2],
-            c.get(3).map_or("0", |m| m.as_str())
-        )
+        let c = re.captures(&text).unwrap_or_else(|| panic!("git prints no version: {text}"));
+        format!("{}.{}.{}", &c[1], &c[2], c.get(3).map_or("0", |m| m.as_str()))
     })
     .clone()
 }
@@ -88,8 +79,7 @@ pub fn gg() -> Value {
 /// octal escapes `\173` and `\175` in a `printf` format.
 pub fn gg_out(script: &str, reader: Option<Value>) -> Value {
     let mut tool = gg();
-    tool["versions"]["ranges"][0]["ops"]["out"] =
-        json!(["-c", format!("alias.out=!{script}"), "out"]);
+    tool["versions"]["ranges"][0]["ops"]["out"] = json!(["-c", format!("alias.out=!{script}"), "out"]);
     tool["operations"]["out"] = json!({});
     if let Some(reader) = reader {
         tool["read"]["out"] = reader;

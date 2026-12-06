@@ -65,9 +65,6 @@ pub enum HookError {
 impl HookError {
     /// A state file error.
     pub(crate) fn state(path: impl Into<PathBuf>, source: std::io::Error) -> HookError {
-        HookError::State {
-            path: path.into(),
-            source,
-        }
+        HookError::State { path: path.into(), source }
     }
 }

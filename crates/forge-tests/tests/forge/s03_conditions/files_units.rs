@@ -60,10 +60,10 @@ fn s03_15_wildcards_never_reach_hidden_or_vendored_paths() {
 #[test]
 fn s03_16_a_literal_segment_reaches_a_hidden_or_vendored_path() {
     let p = Project::new();
-    p.pack(&Pack::new("acme").rule(
-        "marker",
-        grep_rule("No MARK.", "MARK", &[".hidden/*.txt", "vendor/*.txt", "**/*.txt"], "MARK\n"),
-    ));
+    p.pack(
+        &Pack::new("acme")
+            .rule("marker", grep_rule("No MARK.", "MARK", &[".hidden/*.txt", "vendor/*.txt", "**/*.txt"], "MARK\n")),
+    );
     p.file(".hidden/a.txt", "MARK\n").file("vendor/a.txt", "MARK\n").file(".hidden/deeper/a.txt", "MARK\n");
 
     assert_eq!(finding_paths(&check(&p), "acme/marker"), [".hidden/a.txt", "vendor/a.txt"]);
@@ -158,7 +158,10 @@ fn s03_22_each_unit_is_judged_on_its_own() {
 #[test]
 fn s03_23_versions_come_from_the_project_roots_locks() {
     let p = Project::new();
-    deps_ecosystem(&p, json!({"workspaces": {"packages": ["deps.toml"], "members": [{"file": "deps.toml", "toml": "members"}]}}));
+    deps_ecosystem(
+        &p,
+        json!({"workspaces": {"packages": ["deps.toml"], "members": [{"file": "deps.toml", "toml": "members"}]}}),
+    );
     p.pack(&needs_dep("acme", "left-pad", ">=2"));
     // the root declares `api` as its member; the root's lock resolves api's range
     p.file("deps.toml", "members = [\"api\"]\ndeps = []\n");

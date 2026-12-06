@@ -38,7 +38,9 @@ fn s03_24_sources_are_read_in_rank_order() {
         ]}),
     );
     q.pack(&needs_dep("acme", "left-pad", ">=2"));
-    q.file("a.txt", "MARK\n").file("deps.toml", &deps_toml(&["left-pad>=1.0"])).file("extra.toml", &deps_toml(&["left-pad>=2.0"]));
+    q.file("a.txt", "MARK\n")
+        .file("deps.toml", &deps_toml(&["left-pad>=1.0"]))
+        .file("extra.toml", &deps_toml(&["left-pad>=2.0"]));
     assert!(active_at_root(&q, "acme"));
 }
 

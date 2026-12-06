@@ -40,12 +40,7 @@ pub trait SetupRunner {
     /// The files a command in the unit may change (manifests, locks), repository-relative: put back on failure.
     fn touches(&self, unit: &str) -> Vec<String>;
     /// Calls a `setup-action` extension (forge-sdk) with its value in the unit.
-    fn extension(
-        &self,
-        code: &CodeRef<kind::SetupAction>,
-        unit: &str,
-        value: &Value,
-    ) -> SetupResponse;
+    fn extension(&self, code: &CodeRef<kind::SetupAction>, unit: &str, value: &Value) -> SetupResponse;
 }
 
 /// A command an accepted setup runs.
@@ -147,11 +142,7 @@ impl Overlay<'_> {
 }
 
 fn join(dir: &str, rel: &str) -> String {
-    if dir.is_empty() {
-        rel.to_owned()
-    } else {
-        format!("{dir}/{rel}")
-    }
+    if dir.is_empty() { rel.to_owned() } else { format!("{dir}/{rel}") }
 }
 
 fn field<'v>(v: &'v Value, k: &str) -> Option<&'v Value> {
@@ -208,11 +199,7 @@ fn toml_add(t: &mut Table, keys: &Map<String, Value>) {
     }
 }
 
-fn toml_edit_text(
-    text: Option<&str>,
-    table: &[String],
-    keys: &Map<String, Value>,
-) -> Option<String> {
+fn toml_edit_text(text: Option<&str>, table: &[String], keys: &Map<String, Value>) -> Option<String> {
     let mut doc = text.unwrap_or_default().parse::<DocumentMut>().ok()?;
     let mut t = doc.as_table_mut();
     for seg in table {
@@ -241,12 +228,7 @@ fn json_add(doc: &mut JsonDoc, at: &KeyPath, keys: &Map<String, Value>) -> Optio
 }
 
 fn pointer_path(pointer: &str) -> KeyPath {
-    KeyPath::new(
-        pointer
-            .split('/')
-            .skip(1)
-            .map(|p| p.replace("~1", "/").replace("~0", "~")),
-    )
+    KeyPath::new(pointer.split('/').skip(1).map(|p| p.replace("~1", "/").replace("~0", "~")))
 }
 
 fn yaml_scalar(v: &Value) -> String {
@@ -278,29 +260,20 @@ impl Doing<'_, '_> {
             SetupStep::Toml(sec) => {
                 let v = sec.value();
                 let file = join(&unit, s(v, "file").ok_or("toml: no file")?);
-                let table: Vec<String> = s(v, "table")
-                    .map(|t| t.split('.').map(str::to_owned).collect())
-                    .unwrap_or_default();
-                let keys = field(v, "keys")
-                    .and_then(Value::as_object)
-                    .cloned()
-                    .unwrap_or_default();
+                let table: Vec<String> =
+                    s(v, "table").map(|t| t.split('.').map(str::to_owned).collect()).unwrap_or_default();
+                let keys = field(v, "keys").and_then(Value::as_object).cloned().unwrap_or_default();
                 let text = self.overlay.get(&file);
-                let new = toml_edit_text(text.as_deref(), &table, &keys)
-                    .ok_or(format!("{file} is not TOML"))?;
+                let new = toml_edit_text(text.as_deref(), &table, &keys).ok_or(format!("{file} is not TOML"))?;
                 self.put(file, Some(new));
             }
             SetupStep::Json(sec) => {
                 let v = sec.value();
                 let file = join(&unit, s(v, "file").ok_or("json: no file")?);
-                let mut doc = JsonDoc::parse(self.overlay.get(&file).as_deref())
-                    .map_err(|e| format!("{file}: {e}"))?;
+                let mut doc = JsonDoc::parse(self.overlay.get(&file).as_deref()).map_err(|e| format!("{file}: {e}"))?;
                 let value = field(v, "value").cloned().unwrap_or(Value::Null);
-                doc.set_absent(
-                    pointer_path(s(v, "pointer").unwrap_or_default()).segments(),
-                    &value,
-                )
-                .map_err(|e| e.to_string())?;
+                doc.set_absent(pointer_path(s(v, "pointer").unwrap_or_default()).segments(), &value)
+                    .map_err(|e| e.to_string())?;
                 self.put(file, Some(doc.text().to_owned()));
             }
             SetupStep::Yaml(sec) => {
@@ -309,18 +282,14 @@ impl Doing<'_, '_> {
                 let key = s(v, "key").ok_or("yaml: no key")?;
                 let value = yaml_scalar(field(v, "value").unwrap_or(&Value::Null));
                 let text = self.overlay.get(&file);
-                let new = yaml_add(text.as_deref(), s(v, "list"), key, &value)
-                    .ok_or(format!("{file} is not YAML"))?;
+                let new = yaml_add(text.as_deref(), s(v, "list"), key, &value).ok_or(format!("{file} is not YAML"))?;
                 self.put(file, Some(new));
             }
             SetupStep::Ini(sec) => {
                 let v = sec.value();
                 let file = join(&unit, s(v, "file").ok_or("ini: no file")?);
                 let section = s(v, "section").unwrap_or_default();
-                let keys = field(v, "keys")
-                    .and_then(Value::as_object)
-                    .cloned()
-                    .unwrap_or_default();
+                let keys = field(v, "keys").and_then(Value::as_object).cloned().unwrap_or_default();
                 let text = self.overlay.get(&file);
                 self.put(file, Some(ini_add(text.as_deref(), section, &keys)));
             }
@@ -337,18 +306,10 @@ impl Doing<'_, '_> {
                             .unwrap_or_default();
                         let mut out = Vec::new();
                         for path in unit_files(role) {
-                            let dir = path
-                                .rsplit_once('/')
-                                .map_or(String::new(), |(d, _)| format!("{d}/"));
-                            let names: Vec<String> = templates
-                                .iter()
-                                .map(|t| t.replace("{path}", &path).replace("{dir}", &dir))
-                                .collect();
-                            if let Some(f) = names
-                                .iter()
-                                .find(|n| self.overlay.exists(n))
-                                .or(names.last())
-                            {
+                            let dir = path.rsplit_once('/').map_or(String::new(), |(d, _)| format!("{d}/"));
+                            let names: Vec<String> =
+                                templates.iter().map(|t| t.replace("{path}", &path).replace("{dir}", &dir)).collect();
+                            if let Some(f) = names.iter().find(|n| self.overlay.exists(n)).or(names.last()) {
                                 out.push(f.clone());
                             }
                         }
@@ -373,8 +334,7 @@ impl Doing<'_, '_> {
                         continue;
                     }
                     let have: BTreeSet<&str> = text.lines().map(str::trim).collect();
-                    let missing: Vec<&&str> =
-                        patterns.iter().filter(|p| !have.contains(**p)).collect();
+                    let missing: Vec<&&str> = patterns.iter().filter(|p| !have.contains(**p)).collect();
                     if missing.is_empty() {
                         continue;
                     }
@@ -398,10 +358,7 @@ impl Doing<'_, '_> {
             }
             SetupStep::ToolConfig { tool, settings } => {
                 let spec = specs.get(tool).ok_or(format!("{tool}: no tool file"))?;
-                let cfg = spec
-                    .config
-                    .as_ref()
-                    .ok_or(format!("{tool} has no config"))?;
+                let cfg = spec.config.as_ref().ok_or(format!("{tool} has no config"))?;
                 let root = self.overlay.actual.bases().base().to_path_buf();
                 let (file, table) = match config::location(spec, &root, &unit) {
                     Some(found) => {
@@ -411,29 +368,20 @@ impl Doing<'_, '_> {
                         };
                         (found.file, table)
                     }
-                    None => (
-                        join(
-                            &unit,
-                            cfg.create
-                                .as_deref()
-                                .ok_or(format!("{tool}: no config to add to"))?,
-                        ),
-                        Vec::new(),
-                    ),
+                    None => {
+                        (join(&unit, cfg.create.as_deref().ok_or(format!("{tool}: no config to add to"))?), Vec::new())
+                    }
                 };
                 let text = self.overlay.get(&file);
                 let new = match cfg.dialect_kind() {
                     Some(DialectKind::Toml) => toml_edit_text(text.as_deref(), &table, settings),
                     Some(DialectKind::Json) => {
                         let mut doc = JsonDoc::parse(text.as_deref()).map_err(|e| e.to_string())?;
-                        json_add(&mut doc, &KeyPath::new(table), settings)
-                            .map(|()| doc.text().to_owned())
+                        json_add(&mut doc, &KeyPath::new(table), settings).map(|()| doc.text().to_owned())
                     }
                     _ => None,
                 }
-                .ok_or(format!(
-                    "{file}: Forge cannot add {tool}'s settings to it; add them by hand"
-                ))?;
+                .ok_or(format!("{file}: Forge cannot add {tool}'s settings to it; add them by hand"))?;
                 self.put(file, Some(new));
             }
             SetupStep::AddPackages(pkgs) => {
@@ -441,55 +389,32 @@ impl Doing<'_, '_> {
                     .iter()
                     .map(|p| DevPackage {
                         name: p.name.clone(),
-                        version: p
-                            .version
-                            .as_ref()
-                            .map(ToString::to_string)
-                            .unwrap_or_default(),
+                        version: p.version.as_ref().map(ToString::to_string).unwrap_or_default(),
                     })
                     .collect();
                 let missing = runner.missing_packages(&unit, &wanted);
                 if !missing.is_empty() {
-                    self.commands.push(Command::AddPackages {
-                        unit,
-                        packages: missing,
-                    });
+                    self.commands.push(Command::AddPackages { unit, packages: missing });
                 }
             }
             SetupStep::AddTool(tool) => {
                 if let Some(p) = runner.tool_package(&unit, tool) {
                     let missing = runner.missing_packages(&unit, &[p]);
                     if !missing.is_empty() {
-                        self.commands.push(Command::AddPackages {
-                            unit,
-                            packages: missing,
-                        });
+                        self.commands.push(Command::AddPackages { unit, packages: missing });
                     }
                 }
             }
             SetupStep::Template { file, template } => {
                 let file = join(&unit, file);
                 if !self.overlay.exists(&file) {
-                    let content = setup
-                        .templates
-                        .get(template)
-                        .ok_or(format!("no template {template}"))?;
-                    self.put(
-                        file,
-                        Some(String::from_utf8_lossy(content.as_bytes()).into_owned()),
-                    );
+                    let content = setup.templates.get(template).ok_or(format!("no template {template}"))?;
+                    self.put(file, Some(String::from_utf8_lossy(content.as_bytes()).into_owned()));
                 }
             }
             SetupStep::Operation { tool, op, creates } => {
-                if !creates
-                    .as_ref()
-                    .is_some_and(|c| self.overlay.exists(&join(&unit, c)))
-                {
-                    self.commands.push(Command::Operation {
-                        unit,
-                        tool: tool.clone(),
-                        op: op.clone(),
-                    });
+                if !creates.as_ref().is_some_and(|c| self.overlay.exists(&join(&unit, c))) {
+                    self.commands.push(Command::Operation { unit, tool: tool.clone(), op: op.clone() });
                 }
             }
             SetupStep::Delete(path) => {
@@ -501,23 +426,16 @@ impl Doing<'_, '_> {
             SetupStep::Extension { code, value } => match runner.extension(code, &unit, value) {
                 SetupResponse::NothingToDo => {}
                 SetupResponse::Failed(why) => return Err(why),
-                SetupResponse::Proposed {
-                    edits, packages, ..
-                } => {
+                SetupResponse::Proposed { edits, packages, .. } => {
                     for e in edits {
                         match e {
-                            FileEdit::Write { path, content } => {
-                                self.put(join(&unit, &path), Some(content))
-                            }
+                            FileEdit::Write { path, content } => self.put(join(&unit, &path), Some(content)),
                             FileEdit::Delete { path } => self.put(join(&unit, &path), None),
                         }
                     }
                     let missing = runner.missing_packages(&unit, &packages);
                     if !missing.is_empty() {
-                        self.commands.push(Command::AddPackages {
-                            unit,
-                            packages: missing,
-                        });
+                        self.commands.push(Command::AddPackages { unit, packages: missing });
                     }
                 }
             },
@@ -545,11 +463,7 @@ fn fancy_match(pattern: &str, text: &str) -> bool {
 /// Adds `key: value` at the top level when absent, or to each item of the top-level `list` lacking it (05.92).
 fn yaml_add(text: Option<&str>, list: Option<&str>, key: &str, value: &str) -> Option<String> {
     let text = text.unwrap_or_default();
-    let doc = if text.trim().is_empty() {
-        Value::Null
-    } else {
-        forge_core::yaml::parse_strict(text).ok()?.value
-    };
+    let doc = if text.trim().is_empty() { Value::Null } else { forge_core::yaml::parse_strict(text).ok()?.value };
     let mut lines: Vec<String> = text.lines().map(str::to_owned).collect();
     match list {
         None => {
@@ -560,17 +474,11 @@ fn yaml_add(text: Option<&str>, list: Option<&str>, key: &str, value: &str) -> O
         }
         Some(list) => {
             let items = doc.get(list).and_then(Value::as_array)?;
-            let start = lines
-                .iter()
-                .position(|l| l.trim_end() == format!("{list}:"))?;
+            let start = lines.iter().position(|l| l.trim_end() == format!("{list}:"))?;
             let mut item_lines: Vec<usize> = Vec::new();
             for (i, l) in lines.iter().enumerate().skip(start + 1) {
                 let t = l.trim_start();
-                if !t.is_empty()
-                    && !l.starts_with(' ')
-                    && !t.starts_with("- ")
-                    && !t.starts_with('#')
-                {
+                if !t.is_empty() && !l.starts_with(' ') && !t.starts_with("- ") && !t.starts_with('#') {
                     break;
                 }
                 if t.starts_with("- ") {
@@ -596,17 +504,8 @@ fn ini_add(text: Option<&str>, section: &str, keys: &Map<String, Value>) -> Stri
     let ini = forge_core::ini::Ini::parse(text, forge_core::ini::KeyCase::Lower).ok();
     let missing: Vec<String> = keys
         .iter()
-        .filter(|(k, _)| {
-            ini.as_ref()
-                .and_then(|i| i.get(section, &k.to_lowercase()))
-                .is_none()
-        })
-        .map(|(k, v)| {
-            format!(
-                "{k} = {}",
-                v.as_str().map_or_else(|| v.to_string(), str::to_owned)
-            )
-        })
+        .filter(|(k, _)| ini.as_ref().and_then(|i| i.get(section, &k.to_lowercase())).is_none())
+        .map(|(k, v)| format!("{k} = {}", v.as_str().map_or_else(|| v.to_string(), str::to_owned)))
         .collect();
     if missing.is_empty() {
         return text.to_owned();
@@ -616,14 +515,8 @@ fn ini_add(text: Option<&str>, section: &str, keys: &Map<String, Value>) -> Stri
     let at = if section.is_empty() {
         lines.iter().position(|l| header(l)).unwrap_or(lines.len())
     } else {
-        match lines
-            .iter()
-            .position(|l| l.trim() == format!("[{section}]"))
-        {
-            Some(h) => lines[h + 1..]
-                .iter()
-                .position(|l| header(l))
-                .map_or(lines.len(), |n| h + 1 + n),
+        match lines.iter().position(|l| l.trim() == format!("[{section}]")) {
+            Some(h) => lines[h + 1..].iter().position(|l| header(l)).map_or(lines.len(), |n| h + 1 + n),
             None => {
                 lines.push(format!("[{section}]"));
                 lines.len()
@@ -663,10 +556,7 @@ pub fn propose(
             continue;
         };
         let setup = planned.setup;
-        let mut overlay = Overlay {
-            actual,
-            files: BTreeMap::new(),
-        };
+        let mut overlay = Overlay { actual, files: BTreeMap::new() };
         let mut what = Vec::new();
         let mut commands = Vec::new();
         let mut whys = Vec::new();
@@ -681,11 +571,7 @@ pub fn propose(
                     return Vec::new();
                 };
                 let u = facts.units().get(unit);
-                u.files()
-                    .iter()
-                    .map(|f| u.path_of(f))
-                    .filter(|p| r.matches(facts.files(), facts.units(), p))
-                    .collect()
+                u.files().iter().map(|f| u.path_of(f)).filter(|p| r.matches(facts.files(), facts.units(), p)).collect()
             };
             let mut made: BTreeSet<&ActionId> = BTreeSet::new();
             for action in &setup.actions {
@@ -705,11 +591,7 @@ pub fn propose(
                     commands: Vec::new(),
                 };
                 if let Err(e) = doing.step(setup, &action.step) {
-                    notes.push(format!(
-                        "{}: {} ({e})",
-                        setup.title,
-                        action.failed.as_deref().unwrap_or(&action.what)
-                    ));
+                    notes.push(format!("{}: {} ({e})", setup.title, action.failed.as_deref().unwrap_or(&action.what)));
                     failed_note = Some(e);
                     break;
                 }
@@ -741,10 +623,9 @@ pub fn propose(
             .filter_map(|(rel, after)| {
                 let path = ArtifactPath::base(rel).ok()?;
                 let before = actual.text(&path).ok().flatten();
-                let after = after.as_ref().map(|t| {
-                    String::from_utf8(format.format(t.as_bytes(), rel))
-                        .unwrap_or_else(|_| t.clone())
-                });
+                let after = after
+                    .as_ref()
+                    .map(|t| String::from_utf8(format.format(t.as_bytes(), rel)).unwrap_or_else(|_| t.clone()));
                 (before != after).then(|| Change {
                     path,
                     ownership: Ownership::SetupWritten,
@@ -755,10 +636,7 @@ pub fn propose(
                         None => Edit::DeleteFile,
                     }],
                     after: match &after {
-                        Some(t) => After::Text {
-                            text: t.clone(),
-                            mode: FileMode::Plain,
-                        },
+                        Some(t) => After::Text { text: t.clone(), mode: FileMode::Plain },
                         None => After::Deleted,
                     },
                     before,
@@ -784,11 +662,7 @@ pub fn propose(
 /// Accepts a proposal: writes its edits through the one writer, then runs its commands; on any failure puts back
 /// every file it changed (its edits and the files its commands may change) and says so (05.74, 05.75). Returns the
 /// files it changed.
-pub fn accept(
-    p: &SetupProposal,
-    bases: &Bases,
-    runner: &dyn SetupRunner,
-) -> Result<Vec<ArtifactPath>, SetupFailure> {
+pub fn accept(p: &SetupProposal, bases: &Bases, runner: &dyn SetupRunner) -> Result<Vec<ArtifactPath>, SetupFailure> {
     let fail = |error: String| SetupFailure {
         title: p.title.clone(),
         failed: p.failed.clone().unwrap_or_else(|| p.what.join(", ")),
@@ -799,12 +673,7 @@ pub fn accept(
         let unit = match c {
             Command::AddPackages { unit, .. } | Command::Operation { unit, .. } => unit,
         };
-        watched.extend(
-            runner
-                .touches(unit)
-                .iter()
-                .filter_map(|f| ArtifactPath::base(f).ok()),
-        );
+        watched.extend(runner.touches(unit).iter().filter_map(|f| ArtifactPath::base(f).ok()));
     }
     let snapshot: Vec<(ArtifactPath, Option<String>)> = watched
         .into_iter()
@@ -826,10 +695,7 @@ pub fn accept(
                 edits: vec![Edit::WriteFile],
                 before: now(path),
                 after: match was {
-                    Some(t) => After::Text {
-                        text: t.clone(),
-                        mode: FileMode::Plain,
-                    },
+                    Some(t) => After::Text { text: t.clone(), mode: FileMode::Plain },
                     None => After::Deleted,
                 },
                 stuck: false,
@@ -867,16 +733,11 @@ fn error_text(e: &WriteError) -> String {
 /// The file a setup action's edit writes in a unit (`toml`, `json`, `yaml` and `ini` actions), repository-relative;
 /// `None` for an action that edits no single file, or an unknown action.
 pub fn action_file(setup: &Setup, action: &ActionId, unit: &str) -> Option<String> {
-    let step = &setup
-        .actions
-        .iter()
-        .find(|a| a.id.as_ref() == Some(action))?
-        .step;
+    let step = &setup.actions.iter().find(|a| a.id.as_ref() == Some(action))?.step;
     match step {
-        SetupStep::Toml(sec)
-        | SetupStep::Json(sec)
-        | SetupStep::Yaml(sec)
-        | SetupStep::Ini(sec) => s(sec.value(), "file").map(|f| join(unit, f)),
+        SetupStep::Toml(sec) | SetupStep::Json(sec) | SetupStep::Yaml(sec) | SetupStep::Ini(sec) => {
+            s(sec.value(), "file").map(|f| join(unit, f))
+        }
         _ => None,
     }
 }
@@ -895,11 +756,7 @@ pub struct ActionWritten {
 impl ActionWritten {
     /// The advice the agent reads (04.54): `<file>: added <key> = <value>, ….`
     pub fn advice(&self) -> String {
-        let keys: Vec<String> = self
-            .added
-            .iter()
-            .map(|(k, v)| format!("{k} = {v}"))
-            .collect();
+        let keys: Vec<String> = self.added.iter().map(|(k, v)| format!("{k} = {v}")).collect();
         format!("{}: added {}.", self.file, keys.join(", "))
     }
 }
@@ -918,10 +775,7 @@ fn lacking(step: &SetupStep, before: Option<&str>) -> Vec<(String, String)> {
             let v = sec.value();
             let doc = before.unwrap_or_default().parse::<DocumentMut>().ok();
             let mut table = doc.as_ref().map(DocumentMut::as_table);
-            for seg in s(v, "table")
-                .map(|t| t.split('.').collect::<Vec<_>>())
-                .unwrap_or_default()
-            {
+            for seg in s(v, "table").map(|t| t.split('.').collect::<Vec<_>>()).unwrap_or_default() {
                 table = table.and_then(|t| t.get(seg)).and_then(Item::as_table);
             }
             field(v, "keys")
@@ -937,20 +791,12 @@ fn lacking(step: &SetupStep, before: Option<&str>) -> Vec<(String, String)> {
         SetupStep::Ini(sec) => {
             let v = sec.value();
             let section = s(v, "section").unwrap_or_default();
-            let ini = forge_core::ini::Ini::parse(
-                before.unwrap_or_default(),
-                forge_core::ini::KeyCase::Lower,
-            )
-            .ok();
+            let ini = forge_core::ini::Ini::parse(before.unwrap_or_default(), forge_core::ini::KeyCase::Lower).ok();
             field(v, "keys")
                 .and_then(Value::as_object)
                 .map(|keys| {
                     keys.iter()
-                        .filter(|(k, _)| {
-                            ini.as_ref()
-                                .and_then(|i| i.get(section, &k.to_lowercase()))
-                                .is_none()
-                        })
+                        .filter(|(k, _)| ini.as_ref().and_then(|i| i.get(section, &k.to_lowercase())).is_none())
                         .map(|(k, x)| (k.clone(), shown(x)))
                         .collect()
                 })
@@ -959,10 +805,7 @@ fn lacking(step: &SetupStep, before: Option<&str>) -> Vec<(String, String)> {
         SetupStep::Json(sec) => {
             let v = sec.value();
             let pointer = s(v, "pointer").unwrap_or_default();
-            let has = JsonDoc::parse(before)
-                .ok()
-                .and_then(|d| d.get(pointer_path(pointer).segments()))
-                .is_some();
+            let has = JsonDoc::parse(before).ok().and_then(|d| d.get(pointer_path(pointer).segments())).is_some();
             if has {
                 return Vec::new();
             }
@@ -978,9 +821,7 @@ fn lacking(step: &SetupStep, before: Option<&str>) -> Vec<(String, String)> {
             let doc = if text.trim().is_empty() {
                 Value::Null
             } else {
-                forge_core::yaml::parse_strict(text)
-                    .map(|d| d.value)
-                    .unwrap_or(Value::Null)
+                forge_core::yaml::parse_strict(text).map(|d| d.value).unwrap_or(Value::Null)
             };
             let lacks = match s(v, "list") {
                 None => doc.get(key).is_none(),
@@ -989,14 +830,7 @@ fn lacking(step: &SetupStep, before: Option<&str>) -> Vec<(String, String)> {
                     .and_then(Value::as_array)
                     .is_some_and(|items| items.iter().any(|i| i.get(key).is_none())),
             };
-            if lacks {
-                vec![(
-                    key.to_owned(),
-                    shown(field(v, "value").unwrap_or(&Value::Null)),
-                )]
-            } else {
-                Vec::new()
-            }
+            if lacks { vec![(key.to_owned(), shown(field(v, "value").unwrap_or(&Value::Null)))] } else { Vec::new() }
         }
         _ => Vec::new(),
     }
@@ -1025,10 +859,7 @@ pub fn write_action(
     if added.is_empty() {
         return Ok(None);
     }
-    let mut overlay = Overlay {
-        actual: &actual,
-        files: BTreeMap::new(),
-    };
+    let mut overlay = Overlay { actual: &actual, files: BTreeMap::new() };
     let mut doing = Doing {
         overlay: &mut overlay,
         unit,
@@ -1048,10 +879,7 @@ pub fn write_action(
         audience: Audience::Shared,
         consent: Consent::None,
         edits: vec![Edit::WriteFile],
-        after: After::Text {
-            text: after,
-            mode: FileMode::Plain,
-        },
+        after: After::Text { text: after, mode: FileMode::Plain },
         before,
         stuck: false,
         record: Vec::new(),

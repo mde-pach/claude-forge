@@ -7,8 +7,8 @@ use tree_sitter::{Node, Parser};
 
 use super::call;
 use super::{
-    Dir, Line, MAX_DEPTH, Reading, Redirect, SimpleCommand, Stage, Start, Word, basename, builtins,
-    chdir, is_assignment, is_option, lex, normalize,
+    Dir, Line, MAX_DEPTH, Reading, Redirect, SimpleCommand, Stage, Start, Word, basename, builtins, chdir,
+    is_assignment, is_option, lex, normalize,
 };
 use crate::model::{CommandModels, Interprets, Operand, ScriptFiles, joined};
 
@@ -22,9 +22,7 @@ fn tree(text: &str) -> Option<tree_sitter::Tree> {
         let mut p = p.borrow_mut();
         if p.is_none() {
             let mut parser = Parser::new();
-            parser
-                .set_language(&tree_sitter_bash::LANGUAGE.into())
-                .ok()?;
+            parser.set_language(&tree_sitter_bash::LANGUAGE.into()).ok()?;
             *p = Some(parser);
         }
         p.as_mut()?.parse(text, None)
@@ -34,12 +32,7 @@ fn tree(text: &str) -> Option<tree_sitter::Tree> {
 pub(super) fn parse(text: &str, models: &CommandModels, start: &Start) -> Line {
     let mut w = Walker {
         models,
-        out: Line {
-            text: text.to_owned(),
-            commands: Vec::new(),
-            reading: Reading::Grammar,
-            variables: Vec::new(),
-        },
+        out: Line { text: text.to_owned(), commands: Vec::new(), reading: Reading::Grammar, variables: Vec::new() },
         dir: Dir::Known(normalize(&start.cwd)),
         home: start.home.clone(),
         depth: 0,
@@ -62,13 +55,7 @@ pub(crate) struct Raw {
 
 impl Raw {
     fn words(words: Vec<Word>) -> Raw {
-        Raw {
-            assigns: vec![],
-            words,
-            redirects: vec![],
-            input: None,
-            stage: None,
-        }
+        Raw { assigns: vec![], words, redirects: vec![], input: None, stage: None }
     }
 }
 
@@ -125,10 +112,7 @@ impl Walker<'_> {
         let base = self.next_pipe;
         self.next_pipe += pipelines;
         for mut raw in raws {
-            raw.stage = raw.stage.map(|s| Stage {
-                pipeline: s.pipeline + base,
-                index: s.index,
-            });
+            raw.stage = raw.stage.map(|s| Stage { pipeline: s.pipeline + base, index: s.index });
             self.emit(raw);
         }
     }
@@ -162,19 +146,12 @@ impl Walker<'_> {
                 let (name, value) = self.assignment(n, src);
                 self.out.variables.push((name.clone(), value.clone()));
                 let stage = self.stage.take();
-                self.emit(Raw {
-                    assigns: vec![(name, value)],
-                    words: vec![],
-                    redirects: vec![],
-                    input: None,
-                    stage,
-                });
+                self.emit(Raw { assigns: vec![(name, value)], words: vec![], redirects: vec![], input: None, stage });
             }
             "declaration_command" | "unset_command" => self.declaration(n, src),
             "comment" | "heredoc_body" | "heredoc_start" | "heredoc_end" => {}
             // words in for lists, case values, test expressions: only their substitutions run
-            "word" | "string" | "concatenation" | "raw_string" | "simple_expansion"
-            | "expansion" | "number" => {
+            "word" | "string" | "concatenation" | "raw_string" | "simple_expansion" | "expansion" | "number" => {
                 self.word(n, src);
             }
             _ => self.children(n, src),
@@ -198,17 +175,11 @@ impl Walker<'_> {
     fn pipeline(&mut self, n: Node, src: &[u8]) {
         let id = self.new_pipeline();
         let mut c = n.walk();
-        let stages: Vec<Node> = n
-            .named_children(&mut c)
-            .filter(|k| k.kind() != "comment")
-            .collect();
+        let stages: Vec<Node> = n.named_children(&mut c).filter(|k| k.kind() != "comment").collect();
         let several = stages.len() > 1;
         for (i, k) in stages.into_iter().enumerate() {
             let dir = self.dir.clone();
-            self.stage = Some(Stage {
-                pipeline: id,
-                index: index(i),
-            });
+            self.stage = Some(Stage { pipeline: id, index: index(i) });
             self.stmt(k, src);
             self.stage = None;
             // each stage of a pipeline runs in a subshell
@@ -231,11 +202,7 @@ impl Walker<'_> {
                     "heredoc_redirect" => self.heredoc(
                         k,
                         src,
-                        &mut HeredocParts {
-                            pending: &mut pending,
-                            continuation: &mut continuation,
-                            right: &mut right,
-                        },
+                        &mut HeredocParts { pending: &mut pending, continuation: &mut continuation, right: &mut right },
                     ),
                     "herestring_redirect" => pending.input = Some(self.herestring(k, src)),
                     _ => pending.redirects.push(self.file_redirect(k, src)),
@@ -249,19 +216,12 @@ impl Walker<'_> {
         }
         let Some(body) = body else { return };
         // a heredoc piped on (`cat <<EOF | sh`): the body command is the pipeline's first stage
-        let pipe = if continuation.is_empty() {
-            None
-        } else {
-            Some(self.new_pipeline())
-        };
+        let pipe = if continuation.is_empty() { None } else { Some(self.new_pipeline()) };
         self.body_with(body, src, pending, pipe);
         if let Some(id) = pipe {
             for (i, k) in continuation.into_iter().enumerate() {
                 let dir = self.dir.clone();
-                self.stage = Some(Stage {
-                    pipeline: id,
-                    index: index(i) + 1,
-                });
+                self.stage = Some(Stage { pipeline: id, index: index(i) + 1 });
                 self.stmt(k, src);
                 self.stage = None;
                 self.dir = dir;
@@ -280,10 +240,7 @@ impl Walker<'_> {
             "command" => {
                 self.pending = Some(pending);
                 if let Some(id) = pipe {
-                    self.stage = Some(Stage {
-                        pipeline: id,
-                        index: 0,
-                    });
+                    self.stage = Some(Stage { pipeline: id, index: 0 });
                 }
                 self.command(body, src);
                 self.pending = None;
@@ -296,10 +253,7 @@ impl Walker<'_> {
                 let mut pending = Some(pending);
                 for (i, k) in stages.into_iter().enumerate() {
                     let dir = self.dir.clone();
-                    self.stage = Some(Stage {
-                        pipeline: id,
-                        index: index(i),
-                    });
+                    self.stage = Some(Stage { pipeline: id, index: index(i) });
                     if i == last && k.kind() == "command" {
                         self.pending = pending.take();
                     }
@@ -324,11 +278,7 @@ impl Walker<'_> {
     }
 
     fn heredoc<'t>(&mut self, n: Node<'t>, src: &[u8], parts: &mut HeredocParts<'t, '_>) {
-        let HeredocParts {
-            pending,
-            continuation,
-            right,
-        } = parts;
+        let HeredocParts { pending, continuation, right } = parts;
         let mut strip_tabs = false;
         for i in 0..n.child_count() {
             let Some(k) = n.child(i) else { continue };
@@ -337,10 +287,7 @@ impl Walker<'_> {
                 (_, "heredoc_body") => {
                     let body = text(k, src);
                     pending.input = Some(if strip_tabs {
-                        body.lines()
-                            .map(|l| l.trim_start_matches('\t'))
-                            .collect::<Vec<_>>()
-                            .join("\n")
+                        body.lines().map(|l| l.trim_start_matches('\t')).collect::<Vec<_>>().join("\n")
                     } else {
                         body.to_owned()
                     });
@@ -388,21 +335,12 @@ impl Walker<'_> {
                 _ => {}
             }
         }
-        Redirect {
-            op,
-            target: target.unwrap_or_default(),
-        }
+        Redirect { op, target: target.unwrap_or_default() }
     }
 
     fn assignment(&mut self, n: Node, src: &[u8]) -> (String, String) {
-        let name = n
-            .child_by_field_name("name")
-            .map(|k| text(k, src).to_owned())
-            .unwrap_or_default();
-        let value = n
-            .child_by_field_name("value")
-            .map(|k| self.word(k, src).text)
-            .unwrap_or_default();
+        let name = n.child_by_field_name("name").map(|k| text(k, src).to_owned()).unwrap_or_default();
+        let value = n.child_by_field_name("value").map(|k| self.word(k, src).text).unwrap_or_default();
         (name, value)
     }
 
@@ -433,13 +371,7 @@ impl Walker<'_> {
         let stage = self.stage.take();
         let pending = self.pending.take().unwrap_or_default();
         self.out.variables.extend(assigns.iter().cloned());
-        self.emit(Raw {
-            assigns: vec![],
-            words,
-            redirects: pending.redirects,
-            input: pending.input,
-            stage,
-        });
+        self.emit(Raw { assigns: vec![], words, redirects: pending.redirects, input: pending.input, stage });
     }
 
     fn command(&mut self, n: Node, src: &[u8]) {
@@ -478,13 +410,7 @@ impl Walker<'_> {
                 _ => {}
             }
         }
-        self.emit(Raw {
-            assigns,
-            words,
-            redirects,
-            input,
-            stage,
-        });
+        self.emit(Raw { assigns, words, redirects, input, stage });
     }
 
     /// A word: its text without quotes; the substitutions in it are walked as commands.
@@ -513,11 +439,7 @@ impl Walker<'_> {
             }
             "string" | "translated_string" => {
                 w.quoted = true;
-                let inner = if n.kind() == "string" {
-                    strip(t, 1, 1)
-                } else {
-                    strip(t, 2, 1)
-                };
+                let inner = if n.kind() == "string" { strip(t, 1, 1) } else { strip(t, 2, 1) };
                 w.text.push_str(&unescape_dquoted(inner));
                 let mut c = n.walk();
                 let kids: Vec<Node> = n.named_children(&mut c).collect();
@@ -550,8 +472,7 @@ impl Walker<'_> {
                 for i in 0..n.child_count() {
                     let Some(k) = n.child(i) else { continue };
                     if k.start_byte() > last {
-                        w.text
-                            .push_str(&unescape_bare(slice(src, last, k.start_byte())));
+                        w.text.push_str(&unescape_bare(slice(src, last, k.start_byte())));
                     }
                     if k.is_named() {
                         self.word_parts(k, src, w);
@@ -561,8 +482,7 @@ impl Walker<'_> {
                     last = k.end_byte();
                 }
                 if n.end_byte() > last {
-                    w.text
-                        .push_str(&unescape_bare(slice(src, last, n.end_byte())));
+                    w.text.push_str(&unescape_bare(slice(src, last, n.end_byte())));
                 }
             }
             _ => {
@@ -581,9 +501,7 @@ impl Walker<'_> {
         let kids: Vec<Node> = n.named_children(&mut c).collect();
         for k in kids {
             match k.kind() {
-                "command_substitution" | "process_substitution" => {
-                    self.nested(Scope::Own, |s| s.children(k, src))
-                }
+                "command_substitution" | "process_substitution" => self.nested(Scope::Own, |s| s.children(k, src)),
                 _ => self.substitutions_in(k, src),
             }
         }
@@ -591,13 +509,7 @@ impl Walker<'_> {
 
     /// Reads a command's wrappers and runners, follows what it runs, and records it.
     fn emit(&mut self, raw: Raw) {
-        let Raw {
-            mut assigns,
-            words,
-            redirects,
-            input,
-            stage,
-        } = raw;
+        let Raw { mut assigns, words, redirects, input, stage } = raw;
         let n = words.len();
         let mut dir = self.dir.clone();
         let mut positions = Vec::new();
@@ -613,18 +525,11 @@ impl Walker<'_> {
         'wrappers: while k < n {
             positions.push(k);
             // a command that runs the one after its options (its model's `wrapper`)
-            let Some(wrap) = self
-                .models
-                .get(basename(&words[k].text))
-                .and_then(|m| m.wrapper.as_ref())
-            else {
+            let Some(wrap) = self.models.get(basename(&words[k].text)).and_then(|m| m.wrapper.as_ref()) else {
                 break;
             };
             // `command -v x` only looks a name up
-            if words
-                .get(k + 1)
-                .is_some_and(|w| wrap.lookup.contains(&w.text))
-            {
+            if words.get(k + 1).is_some_and(|w| wrap.lookup.contains(&w.text)) {
                 break;
             }
             k += 1;
@@ -728,13 +633,12 @@ impl Walker<'_> {
             if let Some(text) = &input {
                 nested_script = Some((text.clone(), Scope::Own));
             } else if let Some(s) = stage.filter(|s| s.index > 0)
-                && let Some(prev) = self.out.commands.iter().rev().find(|c| {
-                    c.stage
-                        == Some(Stage {
-                            pipeline: s.pipeline,
-                            index: s.index - 1,
-                        })
-                })
+                && let Some(prev) = self
+                    .out
+                    .commands
+                    .iter()
+                    .rev()
+                    .find(|c| c.stage == Some(Stage { pipeline: s.pipeline, index: s.index - 1 }))
             {
                 nested_script = piped_text(prev).map(|t| (t, Scope::Own));
             }
@@ -785,10 +689,7 @@ impl Walker<'_> {
         };
         let from = if sh.applets.is_empty() {
             e + 1
-        } else if words
-            .get(e + 1)
-            .is_some_and(|w| sh.applets.contains(&w.text))
-        {
+        } else if words.get(e + 1).is_some_and(|w| sh.applets.contains(&w.text)) {
             e + 2
         } else {
             return ShellReads::Nothing;
@@ -809,20 +710,16 @@ impl Walker<'_> {
             }
             if let Some(long) = o.strip_prefix("--") {
                 if sh.script.iter().any(|s| s == o) {
-                    return words.get(j + 1).map_or(ShellReads::Nothing, |s| {
-                        ShellReads::Script(s.text.clone(), Scope::Own)
-                    });
+                    return words
+                        .get(j + 1)
+                        .map_or(ShellReads::Nothing, |s| ShellReads::Script(s.text.clone(), Scope::Own));
                 }
                 if let Some((name, v)) = long.split_once('=')
                     && sh.script.iter().any(|s| s.strip_prefix("--") == Some(name))
                 {
                     return ShellReads::Script(v.to_owned(), Scope::Own);
                 }
-                j += if value_options.iter().any(|x| x == o) {
-                    2
-                } else {
-                    1
-                };
+                j += if value_options.iter().any(|x| x == o) { 2 } else { 1 };
                 continue;
             }
             if (o.starts_with('-') || o.starts_with('+')) && o.len() > 1 {
@@ -831,15 +728,11 @@ impl Walker<'_> {
                     && letters.chars().all(|c| c.is_ascii_alphabetic())
                     && letters.chars().any(|c| shorts.contains(&c))
                 {
-                    return words.get(j + 1).map_or(ShellReads::Nothing, |s| {
-                        ShellReads::Script(s.text.clone(), Scope::Own)
-                    });
+                    return words
+                        .get(j + 1)
+                        .map_or(ShellReads::Nothing, |s| ShellReads::Script(s.text.clone(), Scope::Own));
                 }
-                j += if value_options.iter().any(|x| x == o) {
-                    2
-                } else {
-                    1
-                };
+                j += if value_options.iter().any(|x| x == o) { 2 } else { 1 };
                 continue;
             }
             // a positional word: a script file, or the shell's arguments
@@ -867,11 +760,8 @@ enum ShellReads {
 fn piped_text(prev: &SimpleCommand) -> Option<String> {
     let pe = prev.effective()?;
     if prev.name_at(pe) == builtins::ECHO {
-        let args: Vec<&str> = prev.words[pe + 1..]
-            .iter()
-            .map(|w| w.text.as_str())
-            .skip_while(|w| w.starts_with('-'))
-            .collect();
+        let args: Vec<&str> =
+            prev.words[pe + 1..].iter().map(|w| w.text.as_str()).skip_while(|w| w.starts_with('-')).collect();
         return Some(args.join(" "));
     }
     if prev.words.len() == pe + 1 {
@@ -885,10 +775,7 @@ fn index(i: usize) -> u32 {
 }
 
 fn join_texts(ws: &[Word]) -> String {
-    ws.iter()
-        .map(|w| w.text.as_str())
-        .collect::<Vec<_>>()
-        .join(" ")
+    ws.iter().map(|w| w.text.as_str()).collect::<Vec<_>>().join(" ")
 }
 
 fn text<'a>(n: Node, src: &'a [u8]) -> &'a str {
@@ -896,17 +783,11 @@ fn text<'a>(n: Node, src: &'a [u8]) -> &'a str {
 }
 
 fn slice(src: &[u8], a: usize, b: usize) -> &str {
-    src.get(a..b)
-        .and_then(|s| std::str::from_utf8(s).ok())
-        .unwrap_or("")
+    src.get(a..b).and_then(|s| std::str::from_utf8(s).ok()).unwrap_or("")
 }
 
 fn strip(s: &str, front: usize, back: usize) -> &str {
-    if s.len() >= front + back {
-        s.get(front..s.len() - back).unwrap_or(s)
-    } else {
-        s
-    }
+    if s.len() >= front + back { s.get(front..s.len() - back).unwrap_or(s) } else { s }
 }
 
 /// An unquoted word: `\x` is `x`, a backslash-newline is nothing.

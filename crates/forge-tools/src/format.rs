@@ -29,11 +29,8 @@ pub fn formats(spec: &ToolSpec) -> bool {
 /// Why a tool's `format` operation is refused at load: it must read standard input and take one file.
 pub(crate) fn format_shape(spec: &ToolSpec) -> Option<String> {
     let decl = spec.ops.get(&format_op()?)?;
-    (decl.input != InputMode::Stdin || decl.files != OpFiles::One).then(|| {
-        format!(
-            "{FORMAT_OP}: it reads standard input and takes one file (`stdin: true`, `files: one`)"
-        )
-    })
+    (decl.input != InputMode::Stdin || decl.files != OpFiles::One)
+        .then(|| format!("{FORMAT_OP}: it reads standard input and takes one file (`stdin: true`, `files: one`)"))
 }
 
 /// Writing bytes as the project's formatter would leave them.
@@ -74,16 +71,8 @@ pub struct Formatters<'a, 'w> {
 
 impl<'a, 'w> Formatters<'a, 'w> {
     /// The formatters `covering`, in order, run through `runner`.
-    pub fn new(
-        specs: &'w ToolSpecs,
-        runner: ToolRunner<'w>,
-        covering: Vec<Covering<'a>>,
-    ) -> Formatters<'a, 'w> {
-        Formatters {
-            specs,
-            runner,
-            covering,
-        }
+    pub fn new(specs: &'w ToolSpecs, runner: ToolRunner<'w>, covering: Vec<Covering<'a>>) -> Formatters<'a, 'w> {
+        Formatters { specs, runner, covering }
     }
 }
 
@@ -96,20 +85,13 @@ impl Format for Formatters<'_, '_> {
         let Some(op) = format_op() else {
             return unchanged();
         };
-        let call = OpCall {
-            tool: c.tool.tool.clone(),
-            op,
-            args: Vec::new(),
-        };
+        let call = OpCall { tool: c.tool.tool.clone(), op, args: Vec::new() };
         let Ok(bound) = bind_resolved(self.specs, c.tool.clone(), &call) else {
             return unchanged();
         };
         let file = match c.unit.as_str() {
             "" => path,
-            unit => path
-                .strip_prefix(unit)
-                .and_then(|r| r.strip_prefix('/'))
-                .unwrap_or(path),
+            unit => path.strip_prefix(unit).and_then(|r| r.strip_prefix('/')).unwrap_or(path),
         };
         let inputs = OpInputs {
             files: vec![file.to_owned()],
@@ -118,9 +100,7 @@ impl Format for Formatters<'_, '_> {
             ..OpInputs::default()
         };
         match bound.run(&self.runner, &inputs) {
-            OpOutcome::Ran(out) if out.code() == Some(0) && !out.stdout.is_empty() => {
-                out.stdout.into_bytes()
-            }
+            OpOutcome::Ran(out) if out.code() == Some(0) && !out.stdout.is_empty() => out.stdout.into_bytes(),
             OpOutcome::Ran(_) | OpOutcome::Usage(_) | OpOutcome::Failed(_) => unchanged(),
         }
     }

@@ -10,7 +10,9 @@ use crate::support::{Call, regex, respond};
 
 /// Registers `env-example-py`.
 pub(super) fn register(r: &mut Registry) {
-    r.add::<kind::Check>("env-example-py", |req, ports| respond(req, ports, |c: &Call<'_>| env_template::check(c, &SETTINGS)));
+    r.add::<kind::Check>("env-example-py", |req, ports| {
+        respond(req, ports, |c: &Call<'_>| env_template::check(c, &SETTINGS))
+    });
 }
 
 /// pydantic-settings' `BaseSettings` classes.
@@ -42,7 +44,9 @@ fn fields(text: &str) -> Vec<Field> {
     }
     let mut out = Vec::new();
     for b in body.iter().filter(|b| b.indent == b.body_indent) {
-        let Some(c) = regex!(r"^[ \t]*([A-Za-z_][A-Za-z0-9_]*)[ \t]*:(.*)$").captures(lines[b.index]) else { continue };
+        let Some(c) = regex!(r"^[ \t]*([A-Za-z_][A-Za-z0-9_]*)[ \t]*:(.*)$").captures(lines[b.index]) else {
+            continue;
+        };
         let (name, rest) = (&c[1], &c[2]);
         if name == "model_config" || regex!(r"ClassVar|AliasChoices|AliasPath").is_match(rest) {
             continue;
@@ -90,7 +94,9 @@ fn body_lines(lines: &[&str]) -> Vec<BodyLine> {
 
 /// Whether a field's annotation and value (`: int = 3`, `: str = Field(...)`) give it a default.
 fn default_of(rest: &str) -> Default {
-    let Some(m) = regex!(r"[ \t]=(?:[ \t]|$)").find(rest) else { return Default::Required };
+    let Some(m) = regex!(r"[ \t]=(?:[ \t]|$)").find(rest) else {
+        return Default::Required;
+    };
     let v = rest[m.end()..].trim_start_matches([' ', '\t']);
     if !regex!(r"^(?:[A-Za-z_]+\.)?Field\(").is_match(v) {
         return Default::Defaulted;

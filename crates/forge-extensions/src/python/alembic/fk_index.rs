@@ -20,7 +20,9 @@ fn check(call: &Call<'_>) -> Answer {
     let mut found = Vec::new();
     for f in targets(call)? {
         let Some(text) = call.read(&f)? else { continue };
-        let Some((body, first)) = function_body(&text, "upgrade") else { continue };
+        let Some((body, first)) = function_body(&text, "upgrade") else {
+            continue;
+        };
         for (col, line) in unindexed(&body, first) {
             found.push(call.at_line(
                 &f,
@@ -77,7 +79,9 @@ fn unindexed(body: &[String], first: usize) -> Vec<(String, u32)> {
             "ForeignKeyConstraint" | "create_foreign_key" => {
                 add_fk(strings(first_list(args), Strings::First).pop().unwrap_or_default().to_lowercase());
             }
-            "create_index" => covered.extend(strings(first_list(args), Strings::First).into_iter().map(|c| c.to_lowercase())),
+            "create_index" => {
+                covered.extend(strings(first_list(args), Strings::First).into_iter().map(|c| c.to_lowercase()))
+            }
             "Index" => covered.extend(strings(args, Strings::All).get(1).map(|c| c.to_lowercase())),
             _ => covered.extend(strings(args, Strings::First).into_iter().map(|c| c.to_lowercase())),
         }

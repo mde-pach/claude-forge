@@ -6,9 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use forge_core::version::{Prerelease, Version, VersionRange};
 use forge_packs::ids::{EcosystemId, SourceName};
 use forge_packs::model::code::FormShape;
-use forge_packs::model::ecosystem::{
-    DepSource, EcosystemIndex, ManifestFormat, Precedence, Strictness,
-};
+use forge_packs::model::ecosystem::{DepSource, EcosystemIndex, ManifestFormat, Precedence, Strictness};
 use forge_packs::model::values::DataFormat;
 use serde_json::Value;
 
@@ -147,11 +145,7 @@ impl DepReader<'_> {
     }
 
     /// The unit's dependencies (03.24), versions resolved from `project_root`'s locks (03.23).
-    pub(crate) fn read(
-        &mut self,
-        unit: &Unit,
-        project_root: &Unit,
-    ) -> Result<UnitDeps, FactsError> {
+    pub(crate) fn read(&mut self, unit: &Unit, project_root: &Unit) -> Result<UnitDeps, FactsError> {
         let mut out = UnitDeps::default();
         let mut origin: BTreeMap<(EcosystemId, String), usize> = BTreeMap::new();
         let mut declared: Vec<(EcosystemId, Dependency, Declared, usize)> = Vec::new();
@@ -162,12 +156,10 @@ impl DepReader<'_> {
                 for read in &source.read {
                     let inputs: Vec<Value> = match (&read.key, read.shape) {
                         (_, FormShape::Text) | (None, _) => vec![value.clone()],
-                        (Some(key), _) if key.split('.').any(|s| s == "*") => {
-                            match doc::navigate(&value, key) {
-                                Some(Value::Array(items)) => items,
-                                _ => Vec::new(),
-                            }
-                        }
+                        (Some(key), _) if key.split('.').any(|s| s == "*") => match doc::navigate(&value, key) {
+                            Some(Value::Array(items)) => items,
+                            _ => Vec::new(),
+                        },
                         (Some(key), _) => doc::navigate(&value, key).into_iter().collect(),
                     };
                     for input in inputs {
@@ -178,10 +170,7 @@ impl DepReader<'_> {
                         let entries = match self.code.read_form(&read.form, input) {
                             Ok(e) => e,
                             Err(e) => {
-                                self.notes.push(FactNote {
-                                    file: file.clone(),
-                                    message: e.message,
-                                });
+                                self.notes.push(FactNote { file: file.clone(), message: e.message });
                                 continue;
                             }
                         };
@@ -193,8 +182,7 @@ impl DepReader<'_> {
                             if read.skip.contains(&written) {
                                 continue;
                             }
-                            let name =
-                                Self::normalise(self.eco, self.code, &source.ecosystem, &written);
+                            let name = Self::normalise(self.eco, self.code, &source.ecosystem, &written);
                             if pin {
                                 out.pins.push(Pin {
                                     manager: name.clone(),
@@ -235,38 +223,24 @@ impl DepReader<'_> {
         let locked = self.locked(project_root);
         for (ecosystem, mut dep, _, _) in declared {
             if let Some((lock, version)) = locked.get(&ecosystem).and_then(|m| m.get(&dep.name)) {
-                dep.version =
-                    Version::coerce(version).map_or(DepVersion::Unreadable, DepVersion::Known);
+                dep.version = Version::coerce(version).map_or(DepVersion::Unreadable, DepVersion::Known);
                 dep.resolved_by = VersionSource::Lock(lock.clone());
             }
-            out.by_ecosystem
-                .entry(ecosystem)
-                .or_default()
-                .insert(dep.name.clone(), dep);
+            out.by_ecosystem.entry(ecosystem).or_default().insert(dep.name.clone(), dep);
         }
         Ok(out)
     }
 
     /// The parsed manifests of a source in a unit: its files without wildcards read from disk, its globs matched
     /// against the unit's files.
-    fn manifests(
-        &mut self,
-        source: &DepSource,
-        unit: &Unit,
-    ) -> Result<Vec<(String, Value)>, FactsError> {
+    fn manifests(&mut self, source: &DepSource, unit: &Unit) -> Result<Vec<(String, Value)>, FactsError> {
         let mut names: Vec<String> = Vec::new();
         for f in &source.files {
             if has_wildcard(f) {
-                let Ok(glob) = forge_core::glob::Glob::new(f, forge_core::glob::Dialect::FILES)
-                else {
+                let Ok(glob) = forge_core::glob::Glob::new(f, forge_core::glob::Dialect::FILES) else {
                     continue;
                 };
-                names.extend(
-                    unit.files()
-                        .iter()
-                        .filter(|r| self.files.hits(&glob, unit.dir(), r))
-                        .cloned(),
-                );
+                names.extend(unit.files().iter().filter(|r| self.files.hits(&glob, unit.dir(), r)).cloned());
             } else {
                 names.push(f.clone());
             }
@@ -284,18 +258,10 @@ impl DepReader<'_> {
             };
             match parsed {
                 Ok(v) => out.push((path, v)),
-                Err(message)
-                    if source.strict == Strictness::Strict && unit.kind() == UnitKind::Root =>
-                {
-                    return Err(FactsError::Manifest {
-                        file: path,
-                        message,
-                    });
+                Err(message) if source.strict == Strictness::Strict && unit.kind() == UnitKind::Root => {
+                    return Err(FactsError::Manifest { file: path, message });
                 }
-                Err(message) => self.notes.push(FactNote {
-                    file: path,
-                    message,
-                }),
+                Err(message) => self.notes.push(FactNote { file: path, message }),
             }
         }
         Ok(out)
@@ -321,10 +287,7 @@ impl DepReader<'_> {
                         map.entry(name).or_insert_with(|| (path.clone(), e.version));
                     }
                 }
-                Err(e) => self.notes.push(FactNote {
-                    file: path,
-                    message: e.message,
-                }),
+                Err(e) => self.notes.push(FactNote { file: path, message: e.message }),
             }
         }
         self.locks.insert(root.dir().to_owned(), out.clone());

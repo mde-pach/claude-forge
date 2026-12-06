@@ -65,19 +65,12 @@ impl Settings {
             } else {
                 Rewake::Background
             },
-            terminal: if env
-                .term_program()
-                .is_some_and(|t| OSC9_TERMINALS.contains(&t))
-            {
+            terminal: if env.term_program().is_some_and(|t| OSC9_TERMINALS.contains(&t)) {
                 Terminal::Osc9
             } else {
                 Terminal::Osc777
             },
-            env_file: if env.claude_env_file().is_some() {
-                EnvFile::Given
-            } else {
-                EnvFile::Absent
-            },
+            env_file: if env.claude_env_file().is_some() { EnvFile::Given } else { EnvFile::Absent },
             launcher_note: launcher.map(|n| n.text.clone()),
         }
     }
@@ -100,12 +93,7 @@ pub struct HookInput<'a> {
 /// Answers one hook call. Unknown events and unreadable input get no opinion (09.4, 09.6). The process exits with
 /// [`Emitted::code`] after printing [`Emitted::stdout`] and [`Emitted::stderr`].
 pub fn run(world: &World, engine: Engine<'_>, input: HookInput<'_>) -> Emitted {
-    let HookInput {
-        level,
-        event,
-        stdin,
-        launcher,
-    } = input;
+    let HookInput { level, event, stdin, launcher } = input;
     let none = |claude_event: &str| wire::render(&Response::NoOpinion, claude_event);
     let Some(name) = EventName::parse(event) else {
         return none("");
@@ -119,22 +107,10 @@ pub fn run(world: &World, engine: Engine<'_>, input: HookInput<'_>) -> Emitted {
         budgets.bash_snapshot = d;
     }
     let settings = Settings::of(world, launcher);
-    let fixed = Fixed {
-        settings: &settings,
-        budgets: &budgets,
-        now: world.clock.since_epoch().as_secs(),
-    };
-    let answered = std::panic::catch_unwind(AssertUnwindSafe(|| {
-        answer(world, engine, &scope, &envelope, &fixed)
-    }));
+    let fixed = Fixed { settings: &settings, budgets: &budgets, now: world.clock.since_epoch().as_secs() };
+    let answered = std::panic::catch_unwind(AssertUnwindSafe(|| answer(world, engine, &scope, &envelope, &fixed)));
     let (response, notes) = answered.unwrap_or_else(|_| {
-        (
-            Response::NoOpinion,
-            vec![Note::new(
-                NoteKind::ForgeFailure,
-                format!("The {name} hook failed inside Forge."),
-            )],
-        )
+        (Response::NoOpinion, vec![Note::new(NoteKind::ForgeFailure, format!("The {name} hook failed inside Forge."))])
     });
     if !notes.is_empty() {
         let _ = scope.notes.record(&notes, fixed.now, budgets.notes);
@@ -144,11 +120,7 @@ pub fn run(world: &World, engine: Engine<'_>, input: HookInput<'_>) -> Emitted {
 
 /// Whether the session store is used here: a project or user level whose record exists, or the user level.
 fn keeps_state(scope: &Scope) -> bool {
-    scope
-        .project
-        .as_ref()
-        .is_some_and(|p| p.applied == Applied::Yes)
-        || scope.level == Level::User
+    scope.project.as_ref().is_some_and(|p| p.applied == Applied::Yes) || scope.level == Level::User
 }
 
 /// Decides and performs one event: the store locked while deciding quick events, else only while applying.
@@ -165,18 +137,14 @@ fn answer(
     if stateful && envelope.name.locks_while_deciding() {
         match scope.store.lock() {
             Ok(l) => lock = Some(l),
-            Err(e) => notes.push(Note::new(
-                NoteKind::ForgeFailure,
-                format!("The session store could not be locked: {e}"),
-            )),
+            Err(e) => {
+                notes.push(Note::new(NoteKind::ForgeFailure, format!("The session store could not be locked: {e}")))
+            }
         }
     }
     let state = if stateful {
         scope.store.load().unwrap_or_else(|e| {
-            notes.push(Note::new(
-                NoteKind::ForgeFailure,
-                format!("The session store could not be read: {e}"),
-            ));
+            notes.push(Note::new(NoteKind::ForgeFailure, format!("The session store could not be read: {e}")));
             store::SessionState::default()
         })
     } else {
@@ -185,13 +153,7 @@ fn answer(
     let cells = Cells::default();
     let planning = Planning::new(world, engine, scope, &cells);
     let live = Live::new(&planning, envelope, &state, fixed.budgets);
-    let ctx = Ctx {
-        env: envelope,
-        scope,
-        state: &state,
-        ports: &live,
-        fixed,
-    };
+    let ctx = Ctx { env: envelope, scope, state: &state, ports: &live, fixed };
     let decision = decide(&ctx);
     if !decision.effects.is_empty() && lock.is_none() && stateful {
         lock = scope.store.lock().ok();
@@ -199,11 +161,7 @@ fn answer(
     notes.extend(runtime::perform(&live, decision.effects));
     drop(lock);
     if let Some(plan) = planning.read_session() {
-        notes.extend(
-            plan.config_notes
-                .iter()
-                .map(|t| Note::new(NoteKind::Config, t.clone())),
-        );
+        notes.extend(plan.config_notes.iter().map(|t| Note::new(NoteKind::Config, t.clone())));
     }
     (decision.response, notes)
 }

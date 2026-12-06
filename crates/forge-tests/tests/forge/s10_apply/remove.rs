@@ -91,7 +91,12 @@ fn s10_64_stuck_changes_stop_remove() {
     let p = fresh();
     p.file(".pre-commit-config.yaml", PRE_COMMIT_CONFIG).commit("pre-commit");
     p.forge(["apply", "--yes", "--pre-commit"]).success();
-    let unmarked: String = p.read(".pre-commit-config.yaml").lines().filter(|l| !l.contains("# forge:")).map(|l| format!("{l}\n")).collect();
+    let unmarked: String = p
+        .read(".pre-commit-config.yaml")
+        .lines()
+        .filter(|l| !l.contains("# forge:"))
+        .map(|l| format!("{l}\n"))
+        .collect();
     p.file(".pre-commit-config.yaml", &unmarked);
     let run = p.forge(["remove", "--yes", "--force"]);
     run.exit(1);
@@ -160,7 +165,11 @@ fn s10_70_the_user_level_writes_no_project_artifact() {
     let p = Project::without_git();
     apply_user(&p);
     let home = tree(&p.home(), &[]);
-    assert!(!home.keys().any(|k| k.contains("rules/forge-") || k.ends_with(".mcp.json") || k.contains("/tools/")), "{:?}", home.keys());
+    assert!(
+        !home.keys().any(|k| k.contains("rules/forge-") || k.ends_with(".mcp.json") || k.contains("/tools/")),
+        "{:?}",
+        home.keys()
+    );
     let lock = p.user_claude_dir().join("forge-user.lock");
     for table in ["includes", "blocks"] {
         assert!(record_table(&lock, table).is_empty(), "the user record has {table}");
@@ -178,11 +187,18 @@ fn s10_71_the_user_records_paths_are_relative_to_claude() {
     for (table, entry) in entries {
         for key in ["path", "file"] {
             if let Some(path) = entry.get(key).filter(|_| key == "file" || table != "entries") {
-                assert!(!path.starts_with('/') && !path.starts_with('~') && !path.starts_with(".claude/"), "{table}: {path}");
+                assert!(
+                    !path.starts_with('/') && !path.starts_with('~') && !path.starts_with(".claude/"),
+                    "{table}: {path}"
+                );
             }
         }
     }
-    assert!(record_table(&lock, "files").iter().any(|f| f.get("path").map(String::as_str) == Some("agents/quality-reviewer.md")));
+    assert!(
+        record_table(&lock, "files")
+            .iter()
+            .any(|f| f.get("path").map(String::as_str) == Some("agents/quality-reviewer.md"))
+    );
 }
 
 #[test]

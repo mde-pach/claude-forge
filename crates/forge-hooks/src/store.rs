@@ -142,32 +142,22 @@ const PRIVATE_FILE: u32 = 0o600;
 
 /// Creates `dir` and its missing parents readable by the user only (09.104).
 pub(crate) fn private_dir(dir: &Path) -> Result<(), HookError> {
-    std::fs::DirBuilder::new()
-        .recursive(true)
-        .mode(PRIVATE_DIR)
-        .create(dir)
-        .map_err(|e| HookError::state(dir, e))?;
-    std::fs::set_permissions(dir, std::fs::Permissions::from_mode(PRIVATE_DIR))
-        .map_err(|e| HookError::state(dir, e))
+    std::fs::DirBuilder::new().recursive(true).mode(PRIVATE_DIR).create(dir).map_err(|e| HookError::state(dir, e))?;
+    std::fs::set_permissions(dir, std::fs::Permissions::from_mode(PRIVATE_DIR)).map_err(|e| HookError::state(dir, e))
 }
 
 /// Writes `value` as JSON at `path`, privately and atomically.
 pub(crate) fn write_json<T: Serialize>(path: &Path, value: &T) -> Result<(), HookError> {
-    let bytes = serde_json::to_vec(value).map_err(|e| HookError::Stored {
-        path: path.to_path_buf(),
-        source: e,
-    })?;
-    write_atomic_mode(path, &bytes, Mode::Set(PRIVATE_FILE))
-        .map_err(|e| HookError::state(path, e.source))
+    let bytes = serde_json::to_vec(value).map_err(|e| HookError::Stored { path: path.to_path_buf(), source: e })?;
+    write_atomic_mode(path, &bytes, Mode::Set(PRIVATE_FILE)).map_err(|e| HookError::state(path, e.source))
 }
 
 /// Reads JSON at `path`; the default value when there is no file.
 pub(crate) fn read_json<T: DeserializeOwned + Default>(path: &Path) -> Result<T, HookError> {
     match std::fs::read(path) {
-        Ok(bytes) => serde_json::from_slice(&bytes).map_err(|e| HookError::Stored {
-            path: path.to_path_buf(),
-            source: e,
-        }),
+        Ok(bytes) => {
+            serde_json::from_slice(&bytes).map_err(|e| HookError::Stored { path: path.to_path_buf(), source: e })
+        }
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(T::default()),
         Err(e) => Err(HookError::state(path, e)),
     }
@@ -267,10 +257,7 @@ impl SessionStore {
     }
 
     /// Changes the reviews.
-    pub(crate) fn update_reviews(
-        &self,
-        change: impl FnOnce(&mut Vec<Review>),
-    ) -> Result<(), HookError> {
+    pub(crate) fn update_reviews(&self, change: impl FnOnce(&mut Vec<Review>)) -> Result<(), HookError> {
         self.update(Item::Reviews, change)
     }
 
@@ -302,12 +289,7 @@ impl SessionStore {
     }
 
     /// Records one behaviour state of one agent.
-    pub(crate) fn set_behaviour(
-        &self,
-        agent: &str,
-        policy: &RuleId,
-        state: &BehaviourState,
-    ) -> Result<(), HookError> {
+    pub(crate) fn set_behaviour(&self, agent: &str, policy: &RuleId, state: &BehaviourState) -> Result<(), HookError> {
         self.update(Item::Behaviour, |b: &mut BehaviourCounts| {
             let mine = b.entry(agent.to_owned()).or_default();
             if *state == BehaviourState::default() {
@@ -328,9 +310,7 @@ impl SessionStore {
 
     /// Takes the held findings of `ids` out.
     pub(crate) fn release(&self, ids: &[ToolUseId]) -> Result<(), HookError> {
-        self.update(Item::Held, |h: &mut Vec<(ToolUseId, Held)>| {
-            h.retain(|(k, _)| !ids.contains(k))
-        })
+        self.update(Item::Held, |h: &mut Vec<(ToolUseId, Held)>| h.retain(|(k, _)| !ids.contains(k)))
     }
 
     fn bash_meta(&self, id: &ToolUseId) -> PathBuf {
@@ -351,12 +331,7 @@ impl SessionStore {
     /// Records the files a call changed for its `post-tool-types`, its snapshot's index no longer needed.
     pub(crate) fn bash_changed(&self, id: &ToolUseId, files: &[String]) -> Result<(), HookError> {
         let _ = std::fs::remove_file(self.bash_dir().join(format!("{}.index", id.as_str())));
-        self.set_bash(
-            id,
-            &BashSnap::Changed {
-                files: files.to_vec(),
-            },
-        )
+        self.set_bash(id, &BashSnap::Changed { files: files.to_vec() })
     }
 
     /// Mirrors `path` (absolute, outside the repository) unless this turn already did: its content now is its
@@ -372,18 +347,11 @@ impl SessionStore {
                 Err(_) => Mirrored::Absent,
                 Ok(meta) if meta.len() > copy_bytes => Mirrored::NotCopied,
                 Ok(_) => {
-                    let copy = forge_core::hash::Sha256Hex::of_bytes(key.as_bytes())
-                        .as_str()
-                        .to_owned();
+                    let copy = forge_core::hash::Sha256Hex::of_bytes(key.as_bytes()).as_str().to_owned();
                     let copied = private_dir(&dir).is_ok()
-                        && std::fs::read(path).is_ok_and(|b| {
-                            write_atomic_mode(&dir.join(&copy), &b, Mode::Set(PRIVATE_FILE)).is_ok()
-                        });
-                    if copied {
-                        Mirrored::Copied { copy }
-                    } else {
-                        Mirrored::NotCopied
-                    }
+                        && std::fs::read(path)
+                            .is_ok_and(|b| write_atomic_mode(&dir.join(&copy), &b, Mode::Set(PRIVATE_FILE)).is_ok());
+                    if copied { Mirrored::Copied { copy } } else { Mirrored::NotCopied }
                 }
             };
             m.push((key.clone(), entry));

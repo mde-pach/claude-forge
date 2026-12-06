@@ -6,8 +6,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use forge_apply::desired::{
-    ActiveFormatter, HooksDir, Inputs, Reviewer, SandboxValues, Server, SettingsTarget,
-    TriggerEvent,
+    ActiveFormatter, HooksDir, Inputs, Reviewer, SandboxValues, Server, SettingsTarget, TriggerEvent,
 };
 use forge_apply::setup::SetupRunner;
 use forge_apply::{Actual, Built, ChangeSet, Record, build, diff};
@@ -67,10 +66,7 @@ impl MachineSide {
             .map_err(|e| AppError::Other(e.to_string()))?
             .entries()
             .into_iter()
-            .map(|t| TriggerEvent {
-                event: t.event,
-                tools: t.tools,
-            })
+            .map(|t| TriggerEvent { event: t.event, tools: t.tools })
             .collect();
         let hooks_dir = match &loaded.root {
             Some(root) => hooks_dir(world, root),
@@ -78,21 +74,13 @@ impl MachineSide {
         };
         let os = this_os();
         Ok(MachineSide {
-            servers: if plan.level() == Level::Project {
-                servers
-            } else {
-                Vec::new()
-            },
+            servers: if plan.level() == Level::Project { servers } else { Vec::new() },
             triggers,
             plugins: user_plugins(&claude_dir(world)?),
             home: world.env.home_dir(),
             reviewer: Reviewer {
                 model: world.env.review_model().unwrap_or(REVIEW_MODEL).to_owned(),
-                effort: world
-                    .env
-                    .review_effort()
-                    .unwrap_or(REVIEW_EFFORT)
-                    .to_owned(),
+                effort: world.env.review_effort().unwrap_or(REVIEW_EFFORT).to_owned(),
             },
             hooks_dir,
             os,
@@ -137,29 +125,22 @@ pub(crate) fn os_notes(plan: &Plan<'_, '_>) -> Vec<Note> {
     plan.policies()
         .filter(|p| p.placement.at().is_some())
         .flat_map(|p| {
-            p.policy.os_notes.iter().filter(|n| n.os == os).map(|n| {
-                Note::new(NoteKind::Machine, n.says.clone())
-                    .about(NoteSubject::Rule(p.policy.id.clone()))
-            })
+            p.policy
+                .os_notes
+                .iter()
+                .filter(|n| n.os == os)
+                .map(|n| Note::new(NoteKind::Machine, n.says.clone()).about(NoteSubject::Rule(p.policy.id.clone())))
         })
         .collect()
 }
 
 /// Where git runs hooks: `git rev-parse --git-path hooks`, inside the repository or not (10.43).
 fn hooks_dir(world: &World, root: &Path) -> HooksDir {
-    let Ok(out) = world
-        .git
-        .repo(root)
-        .run(&["rev-parse", "--git-path", "hooks"])
-    else {
+    let Ok(out) = world.git.repo(root).run(&["rev-parse", "--git-path", "hooks"]) else {
         return HooksDir::Outside;
     };
     let text = String::from_utf8_lossy(&out).trim().to_owned();
-    let path = if Path::new(&text).is_absolute() {
-        PathBuf::from(&text)
-    } else {
-        root.join(&text)
-    };
+    let path = if Path::new(&text).is_absolute() { PathBuf::from(&text) } else { root.join(&text) };
     match path.strip_prefix(root) {
         Ok(rel) => HooksDir::Inside(rel.to_string_lossy().replace('\\', "/")),
         Err(_) => HooksDir::Outside,
@@ -175,11 +156,7 @@ fn user_plugins(claude: &Path) -> BTreeSet<String> {
         return BTreeSet::new();
     };
     match tree.to_value().get("enabledPlugins") {
-        Some(Value::Object(m)) => m
-            .iter()
-            .filter(|(_, v)| v.as_bool() == Some(true))
-            .map(|(k, _)| k.clone())
-            .collect(),
+        Some(Value::Object(m)) => m.iter().filter(|(_, v)| v.as_bool() == Some(true)).map(|(k, _)| k.clone()).collect(),
         _ => BTreeSet::new(),
     }
 }
@@ -202,15 +179,11 @@ pub(crate) fn prepare(
     let actual = Actual::new(loaded.bases.clone());
     let built = build(plan, &actual, inputs).map_err(|e| AppError::Desired(e.to_string()))?;
     let (record, _) = Record::read(&loaded.bases)?;
-    let changes = diff(&built.desired, &actual, &record, format)
-        .map_err(|e| AppError::Desired(e.to_string()))?;
+    let changes = diff(&built.desired, &actual, &record, format).map_err(|e| AppError::Desired(e.to_string()))?;
     // 05.90: an include setup decided `off` is not open; its include is never proposed nor written.
     let changes = changes.retain(|c| match &c.consent {
         forge_apply::Consent::Proposal(forge_apply::Proposal::Include(setup)) => !matches!(
-            loaded
-                .config
-                .decisions
-                .get(&forge_packs::ids::Decidable::Setup(setup.clone())),
+            loaded.config.decisions.get(&forge_packs::ids::Decidable::Setup(setup.clone())),
             Some(forge_packs::model::project::Decision::Off(_))
         ),
         _ => true,
@@ -257,18 +230,10 @@ pub(crate) fn coverings<'a>(
             let dir = facts.units().get(f.unit).dir().to_owned();
             let unit = units.at(&dir);
             let root = unit.root().to_path_buf();
-            let tool = table
-                .resolve(resolver, unit, &f.tool)
-                .as_ref()
-                .ok()?
-                .clone();
+            let tool = table.resolve(resolver, unit, &f.tool).as_ref().ok()?.clone();
             Some(Covering {
                 tool,
-                dir: if dir.is_empty() {
-                    root.to_path_buf()
-                } else {
-                    root.join(&dir)
-                },
+                dir: if dir.is_empty() { root.to_path_buf() } else { root.join(&dir) },
                 unit: dir,
                 covers: Box::new(move |p: &str| f.covers(p)),
             })
@@ -278,11 +243,7 @@ pub(crate) fn coverings<'a>(
 
 /// The resolution of every tool an active rule's enforcement runs, in its unit, and of every tool an active
 /// capability needs, at the root.
-pub(crate) fn tool_table(
-    plan: &Plan<'_, '_>,
-    resolver: &ToolResolver<'_>,
-    units: &FactsUnits,
-) -> ToolTable {
+pub(crate) fn tool_table(plan: &Plan<'_, '_>, resolver: &ToolResolver<'_>, units: &FactsUnits) -> ToolTable {
     let mut table = ToolTable::new();
     let facts = plan.facts();
     for rule in plan.rules() {
@@ -314,11 +275,9 @@ pub(crate) struct TableHere<'a, 'f, 'c> {
 impl ToolsHere for TableHere<'_, '_, '_> {
     fn tool(&self, tool: &ToolId) -> ToolHere {
         // 05.18: a tool counts only when a pack that is active here (or the project layer) defines it.
-        let defined = self.plan.facts().catalog().tool(tool).is_some_and(|t| {
-            match t.provenance.owner.pack() {
-                Some(pack) => self.plan.activation().at(pack).is_some(),
-                None => true,
-            }
+        let defined = self.plan.facts().catalog().tool(tool).is_some_and(|t| match t.provenance.owner.pack() {
+            Some(pack) => self.plan.activation().at(pack).is_some(),
+            None => true,
         });
         if !defined {
             return ToolHere::NotOfActivePack;
@@ -356,49 +315,23 @@ impl AppSetupRunner<'_, '_, '_> {
         let facts = self.plan.facts();
         let unit = self.unit(dir);
         let add_dev = OpName::parse(ADD_DEV).ok()?;
-        facts
-            .catalog()
-            .ecosystems()
-            .ecosystems
-            .values()
-            .find_map(|e| {
-                let fact = e.manager.as_ref()?;
-                let FactValue::Known { value, .. } = facts.repo_fact(fact, unit) else {
-                    return None;
-                };
-                let tool = ToolId::parse(&value).ok()?;
-                self.resolver
-                    .specs()
-                    .get(&tool)
-                    .filter(|s| s.ops.contains_key(&add_dev))
-                    .map(|_| tool)
-            })
+        facts.catalog().ecosystems().ecosystems.values().find_map(|e| {
+            let fact = e.manager.as_ref()?;
+            let FactValue::Known { value, .. } = facts.repo_fact(fact, unit) else {
+                return None;
+            };
+            let tool = ToolId::parse(&value).ok()?;
+            self.resolver.specs().get(&tool).filter(|s| s.ops.contains_key(&add_dev)).map(|_| tool)
+        })
     }
 
-    fn run_op(
-        &self,
-        dir: &str,
-        tool: &ToolId,
-        op: &OpName,
-        args: Vec<String>,
-    ) -> Result<(), String> {
-        let call = OpCall {
-            tool: tool.clone(),
-            op: op.clone(),
-            args,
-        };
-        let mut table = self
-            .table
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        let bound = bind(&mut table, self.resolver, self.units.at(dir), &call)
-            .map_err(|r| r.to_string())?;
+    fn run_op(&self, dir: &str, tool: &ToolId, op: &OpName, args: Vec<String>) -> Result<(), String> {
+        let call = OpCall { tool: tool.clone(), op: op.clone(), args };
+        let mut table = self.table.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let bound = bind(&mut table, self.resolver, self.units.at(dir), &call).map_err(|r| r.to_string())?;
         drop(table);
         let root = self.loaded.base();
-        let inputs = OpInputs {
-            cwd: Some(root.join(dir)),
-            ..OpInputs::default()
-        };
+        let inputs = OpInputs { cwd: Some(root.join(dir)), ..OpInputs::default() };
         match bound.run(&self.resolver.runner(), &inputs) {
             OpOutcome::Ran(out) if out.status.success() => Ok(()),
             OpOutcome::Ran(out) => Err(out.both().lines().last().unwrap_or("it failed").to_owned()),
@@ -417,11 +350,7 @@ impl SetupRunner for AppSetupRunner<'_, '_, '_> {
         let deps = facts.deps(self.unit(unit));
         packages
             .iter()
-            .filter(|p| {
-                !deps
-                    .all()
-                    .any(|(eco, d)| d.contains_key(&facts.normalise(eco, &p.name)))
-            })
+            .filter(|p| !deps.all().any(|(eco, d)| d.contains_key(&facts.normalise(eco, &p.name))))
             .cloned()
             .collect()
     }
@@ -442,14 +371,9 @@ impl SetupRunner for AppSetupRunner<'_, '_, '_> {
     }
 
     fn add_packages(&self, unit: &str, packages: &[DevPackage]) -> Result<(), String> {
-        let manager = self
-            .manager(unit)
-            .ok_or("the unit's package manager cannot add packages")?;
+        let manager = self.manager(unit).ok_or("the unit's package manager cannot add packages")?;
         let op = OpName::parse(ADD_DEV).map_err(|e| e.to_string())?;
-        let args = packages
-            .iter()
-            .map(|p| format!("{}{}", p.name, p.version))
-            .collect();
+        let args = packages.iter().map(|p| format!("{}{}", p.name, p.version)).collect();
         self.run_op(unit, &manager, &op, args)
     }
 
@@ -460,27 +384,14 @@ impl SetupRunner for AppSetupRunner<'_, '_, '_> {
     fn touches(&self, unit: &str) -> Vec<String> {
         let eco = self.plan.facts().catalog().ecosystems();
         let join = |f: &str| {
-            if unit.is_empty() {
-                f.to_owned()
-            } else {
-                format!("{unit}/{f}")
-            }
+            if unit.is_empty() { f.to_owned() } else { format!("{unit}/{f}") }
         };
-        let mut out: BTreeSet<String> = eco
-            .dependencies
-            .iter()
-            .flat_map(|d| d.files.iter().map(|f| join(f)))
-            .collect();
+        let mut out: BTreeSet<String> = eco.dependencies.iter().flat_map(|d| d.files.iter().map(|f| join(f))).collect();
         out.extend(eco.locks.iter().map(|l| join(&l.lock)));
         out.into_iter().collect()
     }
 
-    fn extension(
-        &self,
-        code: &CodeRef<kind::SetupAction>,
-        unit: &str,
-        value: &Value,
-    ) -> SetupResponse {
+    fn extension(&self, code: &CodeRef<kind::SetupAction>, unit: &str, value: &Value) -> SetupResponse {
         let f = match self.registry.get(code) {
             Ok(f) => f,
             Err(e) => return SetupResponse::Failed(e.to_string()),
@@ -516,21 +427,10 @@ impl SetupRunner for AppSetupRunner<'_, '_, '_> {
             .deps(id)
             .all()
             .map(|(eco, deps)| {
-                (
-                    eco.as_str().to_owned(),
-                    deps.iter()
-                        .map(|(n, d)| (n.clone(), d.version.to_string()))
-                        .collect(),
-                )
+                (eco.as_str().to_owned(), deps.iter().map(|(n, d)| (n.clone(), d.version.to_string())).collect())
             })
             .collect();
-        let settings = self
-            .loaded
-            .config
-            .settings
-            .get(code.pack())
-            .cloned()
-            .unwrap_or(Value::Null);
+        let settings = self.loaded.config.settings.get(code.pack()).cloned().unwrap_or(Value::Null);
         let request = SetupRequest {
             root: self.loaded.base().to_path_buf(),
             unit: unit.to_owned(),

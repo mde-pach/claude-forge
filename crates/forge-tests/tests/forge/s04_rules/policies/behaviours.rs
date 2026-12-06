@@ -42,10 +42,10 @@ fn s04_116_sandbox_entries_go_under_sandbox_merging_lists_and_the_deeper_pack_wi
             )
             .child(Pack::new("strict").policy("sandbox", sandbox_policy(json!([{"key": "enabled", "value": false}])))),
     );
-    p.pack(&Pack::new("beta").policy(
-        "sandbox",
-        sandbox_policy(json!([{"key": "network.allowedDomains", "value": ["github.com"]}])),
-    ));
+    p.pack(
+        &Pack::new("beta")
+            .policy("sandbox", sandbox_policy(json!([{"key": "network.allowedDomains", "value": ["github.com"]}]))),
+    );
     p.file("app.txt", "x\n").commit("init");
     applied(&p);
 
@@ -279,8 +279,5 @@ fn s04_126_permission_guard_and_behaviour_cases_are_judged_each_their_way() {
     let run = pack_test(&p, &["acme/wrong"]);
     run.exit(1);
     let cases = run.json_lines();
-    assert!(
-        cases.iter().any(|c| c["item"] == "acme/wrong" && c["expect"] == "match" && !passed(c)),
-        "{run:?}"
-    );
+    assert!(cases.iter().any(|c| c["item"] == "acme/wrong" && c["expect"] == "match" && !passed(c)), "{run:?}");
 }

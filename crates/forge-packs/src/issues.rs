@@ -129,7 +129,13 @@ impl Issues {
         self.list
     }
 
-    pub(crate) fn push(&mut self, file: &str, pointer: impl Into<String>, level: IssueLevel, message: impl Into<String>) {
+    pub(crate) fn push(
+        &mut self,
+        file: &str,
+        pointer: impl Into<String>,
+        level: IssueLevel,
+        message: impl Into<String>,
+    ) {
         self.list.push(Issue { file: file.to_owned(), pointer: pointer.into(), level, message: message.into() });
     }
 

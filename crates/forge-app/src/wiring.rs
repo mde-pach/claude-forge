@@ -37,10 +37,7 @@ pub(crate) fn declared_data(
     if let Some(entry) = catalog.code_entry(kind, name) {
         for n in &entry.data {
             if let Some(d) = catalog.data(n) {
-                data.insert(
-                    n.as_str().to_owned(),
-                    Value::Object(d.entries.clone().into_iter().collect()),
-                );
+                data.insert(n.as_str().to_owned(), Value::Object(d.entries.clone().into_iter().collect()));
             }
         }
     }
@@ -57,14 +54,9 @@ pub(crate) struct RegistrySandbox<'a> {
 impl forge_apply::desired::SandboxValues for RegistrySandbox<'_> {
     fn find(&self, code: &CodeRef<kind::SandboxValue>) -> Result<Vec<String>, String> {
         let f = self.registry.get(code).map_err(|e| e.to_string())?;
-        let request = SandboxRequest {
-            data: declared_data(self.catalog, code.kind(), code.name()),
-        };
+        let request = SandboxRequest { data: declared_data(self.catalog, code.kind(), code.name()) };
         match f(&request, &Ports::of(self.world, &NoTools)) {
-            Ok(SandboxValue::Found(paths)) => Ok(paths
-                .iter()
-                .map(|p| p.to_string_lossy().into_owned())
-                .collect()),
+            Ok(SandboxValue::Found(paths)) => Ok(paths.iter().map(|p| p.to_string_lossy().into_owned()).collect()),
             Ok(SandboxValue::Missing(why)) => Err(why),
             Err(e) => Err(e.to_string()),
         }
@@ -111,16 +103,11 @@ impl UnitView for FactsUnit {
     }
 
     fn launch(&self, tool: &ToolSpec, runtime: Option<&str>) -> Option<Vec<String>> {
-        self.launches
-            .get(&(tool.id().as_str().to_owned(), runtime.map(str::to_owned)))
-            .cloned()
+        self.launches.get(&(tool.id().as_str().to_owned(), runtime.map(str::to_owned))).cloned()
     }
 
     fn holds(&self, when: &Condition<Run>) -> bool {
-        self.holds
-            .get(&format!("{when:?}"))
-            .copied()
-            .unwrap_or(false)
+        self.holds.get(&format!("{when:?}")).copied().unwrap_or(false)
     }
 
     /// 06.15: walking up from the executable's real path, the first directory holding an ecosystem's manifest
@@ -204,10 +191,9 @@ impl FactsUnits {
                     let u = facts.units().get(id);
                     for e in eco.ecosystems.values() {
                         let env = e.spec.value().get("environment");
-                        if let (Some(dir), Some(bin)) = (
-                            env.and_then(|v| text_at(v, "dir")),
-                            env.and_then(|v| text_at(v, "bin")),
-                        ) {
+                        if let (Some(dir), Some(bin)) =
+                            (env.and_then(|v| text_at(v, "dir")), env.and_then(|v| text_at(v, "bin")))
+                        {
                             let p = root.join(u.dir()).join(dir).join(bin);
                             if p.is_dir() && !bins.contains(&p) {
                                 bins.push(p);
@@ -220,10 +206,7 @@ impl FactsUnits {
                 for tool in catalog.tools() {
                     for s in &tool.substitutes {
                         if let SubstituteWhen::Holds(c) = &s.when {
-                            holds.insert(
-                                format!("{c:?}"),
-                                judge.eval(c, unit.id()).truth == Truth::True,
-                            );
+                            holds.insert(format!("{c:?}"), judge.eval(c, unit.id()).truth == Truth::True);
                         }
                     }
                 }
@@ -242,10 +225,7 @@ impl FactsUnits {
 
     /// The unit at `dir`, else the root.
     pub fn at(&self, dir: &str) -> &FactsUnit {
-        self.units
-            .iter()
-            .find(|u| u.dir == dir)
-            .unwrap_or(&self.units[0])
+        self.units.iter().find(|u| u.dir == dir).unwrap_or(&self.units[0])
     }
 }
 
@@ -273,10 +253,7 @@ fn parent_unit(facts: &ProjectFacts<'_>, id: UnitId) -> Option<UnitId> {
 }
 
 /// The ecosystem `tool_runs` launches of each tool whose package the unit declares (06.18, 06.21).
-fn launches(
-    facts: &ProjectFacts<'_>,
-    unit: UnitId,
-) -> BTreeMap<(String, Option<String>), Vec<String>> {
+fn launches(facts: &ProjectFacts<'_>, unit: UnitId) -> BTreeMap<(String, Option<String>), Vec<String>> {
     let eco = facts.catalog().ecosystems();
     let mut out = BTreeMap::new();
     let mut runs: Vec<_> = eco.tool_runs.iter().filter(|r| !r.run.is_empty()).collect();
@@ -290,27 +267,20 @@ fn launches(
             if !declared {
                 continue;
             }
-            let manager = eco
-                .ecosystems
-                .get(ecosystem)
-                .and_then(|e| e.manager.as_ref())
-                .and_then(|m| match facts.repo_fact(m, unit) {
+            let manager = eco.ecosystems.get(ecosystem).and_then(|e| e.manager.as_ref()).and_then(|m| {
+                match facts.repo_fact(m, unit) {
                     FactValue::Known { value, .. } => Some(value),
                     FactValue::Unknown => None,
-                });
+                }
+            });
             for run in runs.iter().filter(|r| &r.ecosystem == ecosystem) {
                 let s = run.spec.value();
                 if text_at(s, "manager").is_some_and(|m| Some(m) != manager.as_deref()) {
                     continue;
                 }
                 let runtime = text_at(s, "runtime").map(str::to_owned);
-                let words = run
-                    .run
-                    .iter()
-                    .map(|w| w.replace("{tool}", tool.id.as_str()))
-                    .collect();
-                out.entry((tool.id.as_str().to_owned(), runtime))
-                    .or_insert(words);
+                let words = run.run.iter().map(|w| w.replace("{tool}", tool.id.as_str())).collect();
+                out.entry((tool.id.as_str().to_owned(), runtime)).or_insert(words);
             }
         }
     }
@@ -337,8 +307,7 @@ impl<'w> ToolBase<'w> {
             Ok(specs) => (specs, Vec::new()),
             Err(errors) => {
                 let bad: Vec<_> = errors.iter().map(|e| e.tool.clone()).collect();
-                let ok = ToolSpecs::from_tools(catalog.tools().filter(|t| !bad.contains(&t.id)))
-                    .unwrap_or_default();
+                let ok = ToolSpecs::from_tools(catalog.tools().filter(|t| !bad.contains(&t.id))).unwrap_or_default();
                 (ok, errors.iter().map(ToString::to_string).collect())
             }
         };
@@ -360,14 +329,7 @@ impl<'w> ToolBase<'w> {
         };
         let search = SearchPath::new(exposed, world.env.path_dirs());
         let versions = VersionCache::new(&world.home, VersionCachePolicy::default());
-        ToolBase {
-            specs,
-            refused,
-            versions,
-            search,
-            repo,
-            world,
-        }
+        ToolBase { specs, refused, versions, search, repo, world }
     }
 
     /// The resolver under `wants` (06.96), `FORGE_NO_DOWNLOAD` applied.
@@ -419,14 +381,11 @@ impl<'a> ToolsConfigured<'a> {
 
 impl forge_model::ToolConfigs for ToolsConfigured<'_> {
     fn configured(&self, tool: &forge_core::ids::ToolId, unit_dir: &str) -> bool {
-        self.specs
-            .get(tool)
-            .is_none_or(|s| forge_tools::config::configured(s, self.root, unit_dir))
+        self.specs.get(tool).is_none_or(|s| forge_tools::config::configured(s, self.root, unit_dir))
     }
 }
 
 /// The catalog's tools forge-tools accepts (a refused tool file is reported where the tools are resolved).
 pub(crate) fn accepted_specs(catalog: &Catalog) -> ToolSpecs {
-    ToolSpecs::from_tools(catalog.tools().filter(|t| ToolSpec::from_tool(t).is_ok()))
-        .unwrap_or_default()
+    ToolSpecs::from_tools(catalog.tools().filter(|t| ToolSpec::from_tool(t).is_ok())).unwrap_or_default()
 }

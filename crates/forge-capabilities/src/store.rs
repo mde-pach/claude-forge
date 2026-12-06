@@ -62,7 +62,9 @@ impl fmt::Display for OffReason {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
             OffReason::SwitchedOff => "FORGE_CAPABILITIES=off",
-            OffReason::NoConsent => "nobody consented to the capability selector on this machine (forge apply --user asks)",
+            OffReason::NoConsent => {
+                "nobody consented to the capability selector on this machine (forge apply --user asks)"
+            }
             OffReason::DisclosureChanged => {
                 "what the capability selector is sent changed since consent was given (forge apply --user asks again)"
             }

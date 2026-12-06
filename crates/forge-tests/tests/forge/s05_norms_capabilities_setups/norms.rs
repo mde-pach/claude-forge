@@ -34,11 +34,7 @@ fn packaging_role(names: &[&str]) -> Pack {
 
 /// Every added context of a write's PostToolUse and PostToolBatch, joined.
 fn contexts(cycle: &forge_tests::Cycle) -> String {
-    [&cycle.post, &cycle.batch]
-        .iter()
-        .filter_map(|r| r.context())
-        .collect::<Vec<_>>()
-        .join("\n")
+    [&cycle.post, &cycle.batch].iter().filter_map(|r| r.context()).collect::<Vec<_>>().join("\n")
 }
 
 #[test]
@@ -48,18 +44,16 @@ fn s05_1_a_norm_without_when_holds_wherever_its_pack_is_active() {
     apply(&p);
 
     p.assert_file_has(".claude/rules/forge-acme.md", "Acme holds everywhere.");
-    assert_eq!(
-        norms_files(&p, "acme").len(),
-        1,
-        "one file for a norm of every unit"
-    );
+    assert_eq!(norms_files(&p, "acme").len(), 1, "one file for a norm of every unit");
 }
 
 #[test]
 fn s05_2_a_norm_with_when_holds_only_where_its_condition_holds() {
-    let p = two_units(Pack::new("acme").norm("Acme holds everywhere.").norm_with(
-        json!({"text": "Only where special.txt is.", "when": {"files": ["special.txt"]}}),
-    ));
+    let p = two_units(
+        Pack::new("acme")
+            .norm("Acme holds everywhere.")
+            .norm_with(json!({"text": "Only where special.txt is.", "when": {"files": ["special.txt"]}})),
+    );
     p.file("svc/special.txt", "x\n");
 
     apply(&p);
@@ -67,10 +61,7 @@ fn s05_2_a_norm_with_when_holds_only_where_its_condition_holds() {
     p.assert_file_lacks(".claude/rules/forge-acme.md", "Only where special.txt is.");
     let files = norms_files(&p, "acme-");
     assert_eq!(files.len(), 1, "{files:?}");
-    assert!(
-        files[0].1.contains("Only where special.txt is."),
-        "{files:?}"
-    );
+    assert!(files[0].1.contains("Only where special.txt is."), "{files:?}");
 }
 
 #[test]
@@ -82,58 +73,33 @@ fn s05_3_one_norms_file_per_pack_and_unit_set() {
             .norm_with(json!({"text": "In web.", "when": {"files": ["web-only.txt"]}}))
             .child(Pack::new("api").norm("The api child's norm.")),
     );
-    p.file("svc/svc-only.txt", "x\n")
-        .file("web/web-only.txt", "x\n");
+    p.file("svc/svc-only.txt", "x\n").file("web/web-only.txt", "x\n");
 
     apply(&p);
 
-    let names: Vec<String> = norms_files(&p, "acme")
-        .into_iter()
-        .map(|(n, _)| n)
-        .collect();
+    let names: Vec<String> = norms_files(&p, "acme").into_iter().map(|(n, _)| n).collect();
     assert!(names.contains(&"forge-acme.md".to_string()), "{names:?}");
-    assert!(
-        names.contains(&"forge-acme-api.md".to_string()),
-        "a child's `/` becomes `-`: {names:?}"
-    );
-    let unit_sets: Vec<&String> = names
-        .iter()
-        .filter(|n| is_unit_set_file(n, "acme"))
-        .collect();
-    assert_eq!(
-        unit_sets.len(),
-        2,
-        "one file per distinct unit set: {names:?}"
-    );
+    assert!(names.contains(&"forge-acme-api.md".to_string()), "a child's `/` becomes `-`: {names:?}");
+    let unit_sets: Vec<&String> = names.iter().filter(|n| is_unit_set_file(n, "acme")).collect();
+    assert_eq!(unit_sets.len(), 2, "one file per distinct unit set: {names:?}");
     assert_eq!(names.len(), 4, "a set with no norm gets no file: {names:?}");
 }
 
 #[test]
 fn s05_4_a_norms_file_holds_its_norms_in_order_one_blank_line_apart() {
     let p = Project::new();
-    p.pack(
-        &Pack::new("acme")
-            .norm("First norm.")
-            .norm("Second norm.")
-            .norm("Third norm."),
-    );
+    p.pack(&Pack::new("acme").norm("First norm.").norm("Second norm.").norm("Third norm."));
 
     apply(&p);
 
-    p.assert_file_has(
-        ".claude/rules/forge-acme.md",
-        "First norm.\n\nSecond norm.\n\nThird norm.",
-    );
+    p.assert_file_has(".claude/rules/forge-acme.md", "First norm.\n\nSecond norm.\n\nThird norm.");
 }
 
 #[test]
 fn s05_5_a_norm_already_written_by_an_earlier_pack_is_left_out() {
     let p = Project::new();
-    p.pack(&Pack::new("acme").norm("Shared truth.")).pack(
-        &Pack::new("beta")
-            .norm("  Shared truth.\n")
-            .norm("Beta's own."),
-    );
+    p.pack(&Pack::new("acme").norm("Shared truth."))
+        .pack(&Pack::new("beta").norm("  Shared truth.\n").norm("Beta's own."));
 
     apply(&p);
 
@@ -144,56 +110,44 @@ fn s05_5_a_norm_already_written_by_an_earlier_pack_is_left_out() {
 
 #[test]
 fn s05_6_a_norms_file_without_the_root_unit_starts_with_paths_frontmatter() {
-    let p = two_units(
-        Pack::new("acme")
-            .norm_with(json!({"text": "In the units.", "when": {"files": ["unit.toml"]}})),
-    );
+    let p = two_units(Pack::new("acme").norm_with(json!({"text": "In the units.", "when": {"files": ["unit.toml"]}})));
 
     apply(&p);
 
     let files = norms_files(&p, "acme-");
     assert_eq!(files.len(), 1, "{files:?}");
-    assert!(
-        files[0]
-            .1
-            .starts_with("---\npaths:\n  - \"svc/**\"\n  - \"web/**\"\n---\n"),
-        "{}",
-        files[0].1
-    );
+    assert!(files[0].1.starts_with("---\npaths:\n  - \"svc/**\"\n  - \"web/**\"\n---\n"), "{}", files[0].1);
 }
 
 #[test]
 fn s05_7_the_first_norms_file_without_frontmatter_starts_with_the_defaults_line() {
     // `aa` sorts before every bundled pack's norms file; `ab` after it.
     let p = Project::new();
-    p.pack(&Pack::new("aa").norm("Norm of aa."))
-        .pack(&Pack::new("ab").norm("Norm of ab."));
+    p.pack(&Pack::new("aa").norm("Norm of aa.")).pack(&Pack::new("ab").norm("Norm of ab."));
 
     apply(&p);
 
-    p.assert_file_eq(
-        ".claude/rules/forge-aa.md",
-        &format!("{DEFAULTS_LINE}\n\nNorm of aa.\n"),
-    );
+    p.assert_file_eq(".claude/rules/forge-aa.md", &format!("{DEFAULTS_LINE}\n\nNorm of aa.\n"));
     p.assert_file_lacks(".claude/rules/forge-ab.md", DEFAULTS_LINE);
 }
 
 #[test]
 fn s05_8_machines_with_the_same_committed_files_write_identical_norms_files() {
-    let make =
-        |extra: bool| {
-            let p = Project::new();
-            p.pack(&Pack::new("acme").norm("Always.").norm_with(
-                json!({"text": "Only with local.txt.", "when": {"files": ["local.txt"]}}),
-            ));
-            p.file(".gitignore", "local.txt\n").commit("init");
-            if extra {
-                // Another machine: an ignored file, and a variable a run atom would read.
-                p.file("local.txt", "mine\n").env("ACME_MACHINE", "other");
-            }
-            apply(&p);
-            p.read(".claude/rules/forge-acme.md")
-        };
+    let make = |extra: bool| {
+        let p = Project::new();
+        p.pack(
+            &Pack::new("acme")
+                .norm("Always.")
+                .norm_with(json!({"text": "Only with local.txt.", "when": {"files": ["local.txt"]}})),
+        );
+        p.file(".gitignore", "local.txt\n").commit("init");
+        if extra {
+            // Another machine: an ignored file, and a variable a run atom would read.
+            p.file("local.txt", "mine\n").env("ACME_MACHINE", "other");
+        }
+        apply(&p);
+        p.read(".claude/rules/forge-acme.md")
+    };
 
     assert_eq!(make(false), make(true));
 }
@@ -201,11 +155,7 @@ fn s05_8_machines_with_the_same_committed_files_write_identical_norms_files() {
 #[test]
 fn s05_9_a_norms_file_no_longer_wanted_is_deleted_by_the_next_apply() {
     let p = Project::new();
-    p.pack(
-        &Pack::new("acme")
-            .when(json!({"files": ["flag.txt"]}))
-            .norm("Acme is here."),
-    );
+    p.pack(&Pack::new("acme").when(json!({"files": ["flag.txt"]})).norm("Acme is here."));
     p.file("flag.txt", "x\n");
     apply(&p);
     p.assert_exists(".claude/rules/forge-acme.md");
@@ -237,11 +187,8 @@ fn s05_10_the_user_level_writes_no_norms_file() {
 #[test]
 fn s05_11_a_pack_that_became_active_in_the_session_tells_its_norms_once() {
     let p = Project::new();
-    p.pack(&packaging_role(&["late"])).pack(
-        &Pack::new("late")
-            .when(json!({"files": ["late.toml"]}))
-            .norm("Late is now true."),
-    );
+    p.pack(&packaging_role(&["late"]))
+        .pack(&Pack::new("late").when(json!({"files": ["late.toml"]})).norm("Late is now true."));
     p.commit("init");
     apply(&p);
     let s = p.session();
@@ -254,25 +201,18 @@ fn s05_11_a_pack_that_became_active_in_the_session_tells_its_norms_once() {
     assert!(first.contains("This project now uses late:"), "{first}");
     assert!(first.contains("Late is now true."), "{first}");
     assert!(!first.contains(DEFAULTS_LINE), "{first}");
-    assert!(
-        !second.contains("This project now uses late:"),
-        "once per session: {second}"
-    );
+    assert!(!second.contains("This project now uses late:"), "once per session: {second}");
 }
 
 #[test]
 fn s05_12_norms_that_stopped_holding_are_retracted_once() {
     let p = Project::new();
     p.pack(&packaging_role(&["gone"]))
+        .pack(&Pack::new("gone").when(json!({"files": ["gone.toml"]})).norm("Gone is here."))
         .pack(
-            &Pack::new("gone")
-                .when(json!({"files": ["gone.toml"]}))
-                .norm("Gone is here."),
-        )
-        .pack(
-            &Pack::new("stay").norm("Stay always.").norm_with(
-                json!({"text": "Stay with gone.toml.", "when": {"files": ["gone.toml"]}}),
-            ),
+            &Pack::new("stay")
+                .norm("Stay always.")
+                .norm_with(json!({"text": "Stay with gone.toml.", "when": {"files": ["gone.toml"]}})),
         );
     p.file("gone.toml", "x = 1\n").commit("init");
     apply(&p);
@@ -283,14 +223,8 @@ fn s05_12_norms_that_stopped_holding_are_retracted_once() {
     let first = contexts(&s.bash_through("rm gone.toml"));
     let second = contexts(&s.write_through("other.txt", "x\n"));
 
-    assert!(
-        first.contains("This no longer applies: Stay with gone.toml."),
-        "{first}"
-    );
-    assert!(
-        first.contains("This project no longer uses gone."),
-        "{first}"
-    );
+    assert!(first.contains("This no longer applies: Stay with gone.toml."), "{first}");
+    assert!(first.contains("This project no longer uses gone."), "{first}");
     assert!(!second.contains("no longer"), "once per session: {second}");
 }
 
@@ -298,16 +232,8 @@ fn s05_12_norms_that_stopped_holding_are_retracted_once() {
 fn s05_13_retractions_come_before_newly_active_packs() {
     let p = Project::new();
     p.pack(&packaging_role(&["gone", "late"]))
-        .pack(
-            &Pack::new("gone")
-                .when(json!({"files": ["gone.toml"]}))
-                .norm("Gone is here."),
-        )
-        .pack(
-            &Pack::new("late")
-                .when(json!({"files": ["late.toml"]}))
-                .norm("Late is here."),
-        );
+        .pack(&Pack::new("gone").when(json!({"files": ["gone.toml"]})).norm("Gone is here."))
+        .pack(&Pack::new("late").when(json!({"files": ["late.toml"]})).norm("Late is here."));
     p.file("gone.toml", "x = 1\n").commit("init");
     apply(&p);
     let s = p.session();
@@ -316,23 +242,16 @@ fn s05_13_retractions_come_before_newly_active_packs() {
 
     let text = contexts(&s.bash_through("rm gone.toml && echo 'x = 1' > late.toml"));
 
-    let retracted = text
-        .find("This project no longer uses gone.")
-        .unwrap_or_else(|| panic!("{text}"));
-    let added = text
-        .find("This project now uses late:")
-        .unwrap_or_else(|| panic!("{text}"));
+    let retracted = text.find("This project no longer uses gone.").unwrap_or_else(|| panic!("{text}"));
+    let added = text.find("This project now uses late:").unwrap_or_else(|| panic!("{text}"));
     assert!(retracted < added, "{text}");
 }
 
 #[test]
 fn s05_14_no_hook_writes_a_norms_file() {
     let p = Project::new();
-    p.pack(&packaging_role(&["gone"])).pack(
-        &Pack::new("gone")
-            .when(json!({"files": ["gone.toml"]}))
-            .norm("Gone is here."),
-    );
+    p.pack(&packaging_role(&["gone"]))
+        .pack(&Pack::new("gone").when(json!({"files": ["gone.toml"]})).norm("Gone is here."));
     p.file("gone.toml", "x = 1\n").commit("init");
     apply(&p);
     let before = p.read(".claude/rules/forge-gone.md");

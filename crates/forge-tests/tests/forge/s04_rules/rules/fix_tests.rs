@@ -17,16 +17,15 @@ fn fixable(fix: Value) -> Value {
 }
 
 /// The shell command replacing `MARK` by `done` in `{files}`.
-const SED_FIX: &str =
-    "for f in {files}; do sed 's/MARK/done/' \"$f\" > \"$f.tmp\" && mv \"$f.tmp\" \"$f\"; done";
+const SED_FIX: &str = "for f in {files}; do sed 's/MARK/done/' \"$f\" > \"$f.tmp\" && mv \"$f.tmp\" \"$f\"; done";
 
 #[test]
 fn s04_78_a_fix_without_check_applies_before_the_rules_run() {
     let p = Project::new();
-    p.pack(&Pack::new("acme").rule(
-        "marks",
-        fixable(json!({"apply": {"shell": SED_FIX}, "applied": "replaced the marks in {files}"})),
-    ));
+    p.pack(
+        &Pack::new("acme")
+            .rule("marks", fixable(json!({"apply": {"shell": SED_FIX}, "applied": "replaced the marks in {files}"}))),
+    );
     p.file("README.md", "x\n").commit("init");
     applied(&p);
 
@@ -38,10 +37,9 @@ fn s04_78_a_fix_without_check_applies_before_the_rules_run() {
 #[test]
 fn s04_79_requires_limits_the_fix_to_units_where_its_paths_exist() {
     let p = Project::new();
-    p.pack(&Pack::new("acme").rule(
-        "marks",
-        fixable(json!({"apply": {"shell": SED_FIX}, "requires": ["fix.enabled"]})),
-    ));
+    p.pack(
+        &Pack::new("acme").rule("marks", fixable(json!({"apply": {"shell": SED_FIX}, "requires": ["fix.enabled"]}))),
+    );
     p.file("README.md", "x\n").commit("init");
     applied(&p);
 
@@ -63,9 +61,7 @@ fn s04_80_applied_advice_and_the_needed_finding() {
     p.file("README.md", "x\n").commit("init");
     applied(&p);
     let cycle = p.session().write_through("a.txt", "MARK\n");
-    cycle
-        .batch
-        .has_context("Advice: replaced the marks in a.txt");
+    cycle.batch.has_context("Advice: replaced the marks in a.txt");
 
     // The commit check applies no fix: the check fails and the needed finding takes the rule's place.
     p.file("b.txt", "MARK\n").stage(&["b.txt"]);
@@ -149,20 +145,12 @@ fn s04_84_a_case_passes_by_its_expectation() {
 
     let run = pack_test(&p, "acme/marker");
     run.exit(1);
-    let outcomes: Vec<(Value, Value)> = run
-        .json_lines()
-        .iter()
-        .map(|c| (c["expect"].clone(), c["outcome"].clone()))
-        .collect();
+    let outcomes: Vec<(Value, Value)> =
+        run.json_lines().iter().map(|c| (c["expect"].clone(), c["outcome"].clone())).collect();
     assert_eq!(outcomes.len(), 4, "{run:?}");
-    assert_eq!(
-        outcomes.iter().filter(|(_, o)| o == "pass").count(),
-        2,
-        "{outcomes:?}"
-    );
+    assert_eq!(outcomes.iter().filter(|(_, o)| o == "pass").count(), 2, "{outcomes:?}");
     assert!(
-        outcomes.contains(&(json!("match"), json!("pass")))
-            && outcomes.contains(&(json!("no_match"), json!("pass"))),
+        outcomes.contains(&(json!("match"), json!("pass"))) && outcomes.contains(&(json!("no_match"), json!("pass"))),
         "{outcomes:?}"
     );
 }
@@ -181,19 +169,13 @@ fn s04_85_a_case_naming_a_code_is_expected_by_the_audit() {
 
     let run = pack_test(&p, "acme/no-eval");
     run.success();
-    assert!(
-        run.json_lines().iter().all(|c| c["outcome"] == "pass"),
-        "{run:?}"
-    );
+    assert!(run.json_lines().iter().all(|c| c["outcome"] == "pass"), "{run:?}");
 }
 
 #[test]
 fn s04_86_status_says_why_an_enforcement_is_not_in_effect() {
     let p = Project::new();
-    p.role(
-        "acme-empty",
-        json!({"description": "Nothing here.", "files": ["nowhere/*.txt"]}),
-    );
+    p.role("acme-empty", json!({"description": "Nothing here.", "files": ["nowhere/*.txt"]}));
     let mut rule = marker_rule();
     rule["scope"] = json!({"files": ["@acme-empty"]});
     p.pack(&Pack::new("acme").rule("marker", rule));
@@ -204,8 +186,5 @@ fn s04_86_status_says_why_an_enforcement_is_not_in_effect() {
     // Report JSON (11): each enforcement is `{kind, enforced, why?, audit?}`
     let enforcement = &entry["enforcements"][0];
     assert_eq!(enforcement["enforced"], json!(false), "{entry:#}");
-    assert!(
-        text_of(&enforcement["why"]).contains("acme-empty"),
-        "{entry:#}"
-    );
+    assert!(text_of(&enforcement["why"]).contains("acme-empty"), "{entry:#}");
 }

@@ -87,9 +87,7 @@ impl VersionCache {
 
     fn load(&self) {
         self.loaded.get_or_init(|| {
-            let read: Option<Stored> = fs::read(&self.file)
-                .ok()
-                .and_then(|b| serde_json::from_slice(&b).ok());
+            let read: Option<Stored> = fs::read(&self.file).ok().and_then(|b| serde_json::from_slice(&b).ok());
             if let (Some(s), Ok(mut st)) = (read, self.stored.lock()) {
                 *st = s;
             }
@@ -119,20 +117,10 @@ impl VersionCache {
         };
         st.counter += 1;
         let used = st.counter;
-        st.entries.insert(
-            Self::key(identity, args),
-            Entry {
-                version: version.to_string(),
-                used,
-            },
-        );
+        st.entries.insert(Self::key(identity, args), Entry { version: version.to_string(), used });
         let over = st.entries.len().saturating_sub(self.policy.entries);
         if over > 0 {
-            let mut by_age: Vec<(u64, String)> = st
-                .entries
-                .iter()
-                .map(|(k, e)| (e.used, k.clone()))
-                .collect();
+            let mut by_age: Vec<(u64, String)> = st.entries.iter().map(|(k, e)| (e.used, k.clone())).collect();
             by_age.sort();
             for (_, k) in by_age.into_iter().take(over) {
                 st.entries.remove(&k);
@@ -156,9 +144,7 @@ impl VersionCache {
 /// The first `x.y` or `x.y.z` in `text` (spec 06 "Version"): a missing number counts as 0.
 pub fn version_in(text: &str) -> Option<Version> {
     static RE: OnceLock<Option<regex::Regex>> = OnceLock::new();
-    let re = RE
-        .get_or_init(|| regex::Regex::new(r"(\d+)\.(\d+)(?:\.(\d+))?").ok())
-        .as_ref()?;
+    let re = RE.get_or_init(|| regex::Regex::new(r"(\d+)\.(\d+)(?:\.(\d+))?").ok()).as_ref()?;
     let c = re.captures(text)?;
     let n = |i: usize| c.get(i).map_or("0", |m| m.as_str());
     Version::parse(&format!("{}.{}.{}", n(1), n(2), n(3))).ok()

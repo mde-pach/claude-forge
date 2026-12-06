@@ -35,21 +35,11 @@ impl From<Value> for Doc {
 /// with its code. The text ends with one newline.
 pub fn dedent(text: &str) -> String {
     let text = text.strip_prefix('\n').unwrap_or(text);
-    let indent = text
-        .lines()
-        .filter(|l| !l.trim().is_empty())
-        .map(|l| l.len() - l.trim_start().len())
-        .min()
-        .unwrap_or(0);
+    let indent =
+        text.lines().filter(|l| !l.trim().is_empty()).map(|l| l.len() - l.trim_start().len()).min().unwrap_or(0);
     let mut out: String = text
         .lines()
-        .map(|l| {
-            if l.len() >= indent {
-                &l[indent..]
-            } else {
-                l.trim_start()
-            }
-        })
+        .map(|l| if l.len() >= indent { &l[indent..] } else { l.trim_start() })
         .collect::<Vec<_>>()
         .join("\n");
     out.truncate(out.trim_end().len());
@@ -107,10 +97,7 @@ fn emit(value: &Value, indent: usize, out: &mut String) {
                     // The item's first line goes after the dash; the rest keep the item's indentation.
                     let mut inner = String::new();
                     emit(item, indent + 2, &mut inner);
-                    let inner = inner
-                        .strip_prefix(&" ".repeat(indent + 2))
-                        .unwrap_or(&inner)
-                        .to_string();
+                    let inner = inner.strip_prefix(&" ".repeat(indent + 2)).unwrap_or(&inner).to_string();
                     out.push_str(&format!("{pad}- {inner}"));
                 } else {
                     out.push_str(&format!("{pad}- {}\n", scalar(item)));

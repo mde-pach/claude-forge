@@ -268,7 +268,8 @@ impl Parser<'_> {
 
     /// A number, `true`, `false` or `null`: the token up to a delimiter, read as JSON.
     fn scalar(&mut self, start: usize) -> Result<Node, JsoncError> {
-        while self.i < self.b.len() && !matches!(self.b[self.i], b',' | b']' | b'}' | b' ' | b'\t' | b'\n' | b'\r' | b'/')
+        while self.i < self.b.len()
+            && !matches!(self.b[self.i], b',' | b']' | b'}' | b' ' | b'\t' | b'\n' | b'\r' | b'/')
         {
             self.i += 1;
         }

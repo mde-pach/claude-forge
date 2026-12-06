@@ -109,11 +109,8 @@ fn checked(run: Run) -> Run {
 /// The sorted paths of `rule`'s findings.
 #[track_caller]
 pub(crate) fn finding_paths(run: &Run, rule: &str) -> Vec<String> {
-    let mut paths: Vec<String> = run
-        .findings_of(rule)
-        .iter()
-        .map(|f| f["path"].as_str().unwrap_or_default().to_string())
-        .collect();
+    let mut paths: Vec<String> =
+        run.findings_of(rule).iter().map(|f| f["path"].as_str().unwrap_or_default().to_string()).collect();
     paths.sort();
     paths
 }
@@ -121,10 +118,7 @@ pub(crate) fn finding_paths(run: &Run, rule: &str) -> Vec<String> {
 /// The messages of `rule`'s findings, in report order.
 #[track_caller]
 pub(crate) fn finding_messages(run: &Run, rule: &str) -> Vec<String> {
-    run.findings_of(rule)
-        .iter()
-        .map(|f| f["message"].as_str().unwrap_or_default().to_string())
-        .collect()
+    run.findings_of(rule).iter().map(|f| f["message"].as_str().unwrap_or_default().to_string()).collect()
 }
 
 // ----- validation -----
@@ -137,10 +131,7 @@ pub(crate) fn validate(p: &Project) -> Run {
 /// The issues of severity `error` (load issues) of a `pack validate --json` run.
 #[track_caller]
 pub(crate) fn load_issues(run: &Run) -> Vec<Value> {
-    run.json_lines()
-        .into_iter()
-        .filter(|i| i["severity"] == "error")
-        .collect()
+    run.json_lines().into_iter().filter(|i| i["severity"] == "error").collect()
 }
 
 /// Asserts loading is refused with a load issue in a file whose path contains `file`, at a JSON pointer starting with
@@ -208,9 +199,7 @@ pub(crate) fn entry<'a>(section: &'a Value, id: &str) -> Option<&'a Value> {
 #[track_caller]
 pub(crate) fn status_entry(p: &Project, section: &str, id: &str) -> Value {
     let report = status(p);
-    entry(&report[section], id)
-        .cloned()
-        .unwrap_or_else(|| panic!("no {id} in the {section} section:\n{report:#}"))
+    entry(&report[section], id).cloned().unwrap_or_else(|| panic!("no {id} in the {section} section:\n{report:#}"))
 }
 
 /// Whether `id` is listed in `section` of `forge status --json`.
@@ -229,6 +218,5 @@ pub(crate) fn text_of(value: &Value) -> String {
 /// or `active: false`).
 #[track_caller]
 pub(crate) fn pack_active(report: &Value, id: &str) -> bool {
-    entry(&report["packs"], id)
-        .is_some_and(|e| e.get("active") != Some(&json!(false)) && e.get("why").is_none())
+    entry(&report["packs"], id).is_some_and(|e| e.get("active") != Some(&json!(false)) && e.get("why").is_none())
 }

@@ -31,18 +31,9 @@ pub(crate) fn diff_text(cs: &ChangeSet) -> String {
 
 /// Asks once for the changes needing a yes (10.7): `--yes` gives it; without a terminal the question is the error
 /// line; a no cancels (10.8). `Ok(None)`: go on.
-pub(crate) fn confirm(
-    ctx: &Context<'_>,
-    cs: &ChangeSet,
-    yes: bool,
-    verb: &str,
-) -> Result<Option<Exit>, AppError> {
-    let shared: Vec<String> = cs
-        .changes()
-        .iter()
-        .filter(|c| c.consent == Consent::Confirm)
-        .map(|c| c.path.to_string())
-        .collect();
+pub(crate) fn confirm(ctx: &Context<'_>, cs: &ChangeSet, yes: bool, verb: &str) -> Result<Option<Exit>, AppError> {
+    let shared: Vec<String> =
+        cs.changes().iter().filter(|c| c.consent == Consent::Confirm).map(|c| c.path.to_string()).collect();
     if shared.is_empty() || yes {
         return Ok(None);
     }
@@ -57,9 +48,7 @@ pub(crate) fn confirm(
     ctx.out.print(&shown)?;
     match ctx.prompt.terminal() {
         Terminal::Absent => {
-            ctx.out.tell(&format!(
-                "{question} Re-run with --yes to confirm non-interactively."
-            ));
+            ctx.out.tell(&format!("{question} Re-run with --yes to confirm non-interactively."));
             Ok(Some(Exit::No))
         }
         Terminal::Attended => match ctx.prompt.ask(&Question::YesNo(&question)) {
@@ -98,11 +87,7 @@ pub(crate) fn write_changes(
         Ok(w) => Ok(Outcome::Written(w)),
         Err(WriteError::Stopped { stuck }) => {
             let mut text = String::new();
-            for d in cs.drift().iter().filter(|d| {
-                stuck
-                    .iter()
-                    .any(|p| d.to_string().starts_with(&p.to_string()))
-            }) {
+            for d in cs.drift().iter().filter(|d| stuck.iter().any(|p| d.to_string().starts_with(&p.to_string()))) {
                 text.push_str(&format!("{d}\n"));
             }
             let stuck_cs: Vec<_> = change_lines(cs)
@@ -113,8 +98,7 @@ pub(crate) fn write_changes(
                 text.push_str(&c.diff);
             }
             ctx.out.print(&text)?;
-            ctx.out
-                .tell("stopped. Re-run with --force to overwrite, or move the files away.");
+            ctx.out.tell("stopped. Re-run with --force to overwrite, or move the files away.");
             Ok(Outcome::Ended(Exit::No))
         }
         Err(e @ (WriteError::Changed { .. } | WriteError::Failed { .. })) => {

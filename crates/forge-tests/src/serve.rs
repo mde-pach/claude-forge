@@ -35,10 +35,7 @@ impl Project {
             .args(args)
             .env("CLAUDE_PROJECT_DIR", self.root().display().to_string())
             .spawn();
-        Served {
-            project: self,
-            running,
-        }
+        Served { project: self, running }
     }
 }
 
@@ -59,9 +56,7 @@ impl Served<'_> {
         let project = self.project;
         let mut found = None;
         self.running.wait_for("the type service's socket answering", START_SECS, || {
-            found = project
-                .types_socket()
-                .filter(|sock| UnixStream::connect(sock).is_ok());
+            found = project.types_socket().filter(|sock| UnixStream::connect(sock).is_ok());
             found.is_some()
         });
         found.unwrap_or_else(|| panic!("no type service socket"))
@@ -71,20 +66,14 @@ impl Served<'_> {
     #[track_caller]
     pub fn socket_at(&mut self, path: &Path) -> PathBuf {
         self.running
-            .wait_for(&format!("{} answering", path.display()), START_SECS, || {
-                UnixStream::connect(path).is_ok()
-            });
+            .wait_for(&format!("{} answering", path.display()), START_SECS, || UnixStream::connect(path).is_ok());
         path.to_path_buf()
     }
 
     /// Stops the server (SIGTERM, then SIGKILL after 10 s) and returns what it did.
     pub fn stop(mut self) -> Run {
         self.running.terminate();
-        if self.running.exited_within(Duration::from_secs(10)) {
-            self.running.finish()
-        } else {
-            self.running.kill()
-        }
+        if self.running.exited_within(Duration::from_secs(10)) { self.running.finish() } else { self.running.kill() }
     }
 }
 
@@ -92,25 +81,17 @@ impl Served<'_> {
 /// [`START_SECS`]).
 #[track_caller]
 pub fn ask_socket(sock: &Path, lines: &[&str]) -> Vec<Value> {
-    let stream = UnixStream::connect(sock)
-        .unwrap_or_else(|e| panic!("{} accepts no connection: {e}", sock.display()));
-    stream
-        .set_read_timeout(Some(Duration::from_secs(START_SECS)))
-        .unwrap_or_else(|e| panic!("{e}"));
+    let stream = UnixStream::connect(sock).unwrap_or_else(|e| panic!("{} accepts no connection: {e}", sock.display()));
+    stream.set_read_timeout(Some(Duration::from_secs(START_SECS))).unwrap_or_else(|e| panic!("{e}"));
     let mut writer = stream.try_clone().unwrap_or_else(|e| panic!("{e}"));
     let mut reader = BufReader::new(stream);
     lines
         .iter()
         .map(|line| {
-            writer
-                .write_all(format!("{line}\n").as_bytes())
-                .unwrap_or_else(|e| panic!("cannot send {line:?}: {e}"));
+            writer.write_all(format!("{line}\n").as_bytes()).unwrap_or_else(|e| panic!("cannot send {line:?}: {e}"));
             let mut answer = String::new();
-            reader
-                .read_line(&mut answer)
-                .unwrap_or_else(|e| panic!("no answer to {line:?}: {e}"));
-            serde_json::from_str(answer.trim())
-                .unwrap_or_else(|e| panic!("not JSON ({e}): {answer}"))
+            reader.read_line(&mut answer).unwrap_or_else(|e| panic!("no answer to {line:?}: {e}"));
+            serde_json::from_str(answer.trim()).unwrap_or_else(|e| panic!("not JSON ({e}): {answer}"))
         })
         .collect()
 }

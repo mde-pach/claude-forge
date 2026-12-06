@@ -22,22 +22,14 @@ fn is_file_of(name: &str, stem: &str) -> bool {
         return false;
     };
     rest.is_empty()
-        || rest.strip_prefix('-').is_some_and(|h| {
-            h.len() == SET_HASH && h.chars().all(|c| c.is_ascii_hexdigit())
-        })
+        || rest.strip_prefix('-').is_some_and(|h| h.len() == SET_HASH && h.chars().all(|c| c.is_ascii_hexdigit()))
 }
 
 /// The norm texts of a norms file: its body without the frontmatter and the defaults line.
 fn texts(content: &str) -> Vec<String> {
-    let body = content
-        .strip_prefix("---\n")
-        .and_then(|rest| rest.split_once("\n---\n").map(|(_, b)| b))
-        .unwrap_or(content);
-    body.split("\n\n")
-        .map(str::trim)
-        .filter(|t| !t.is_empty() && *t != DEFAULTS)
-        .map(str::to_owned)
-        .collect()
+    let body =
+        content.strip_prefix("---\n").and_then(|rest| rest.split_once("\n---\n").map(|(_, b)| b)).unwrap_or(content);
+    body.split("\n\n").map(str::trim).filter(|t| !t.is_empty() && *t != DEFAULTS).map(str::to_owned).collect()
 }
 
 /// A pack's name as the agent reads it: the last segment of its id.
@@ -51,24 +43,16 @@ fn updates(packs: &[PackNorms], files: &[(String, String)]) -> Vec<String> {
     let mut added = Vec::new();
     for p in packs {
         let st = stem(&p.pack);
-        let written: Vec<String> = files
-            .iter()
-            .filter(|(name, _)| is_file_of(name, &st))
-            .flat_map(|(_, content)| texts(content))
-            .collect();
+        let written: Vec<String> =
+            files.iter().filter(|(name, _)| is_file_of(name, &st)).flat_map(|(_, content)| texts(content)).collect();
         match (p.active, written.is_empty()) {
             (false, false) => retracted.push(format!("This project no longer uses {}.", shown(&p.pack))),
             (true, false) => retracted.extend(
-                written
-                    .iter()
-                    .filter(|t| !p.holding.contains(t))
-                    .map(|t| format!("This no longer applies: {t}")),
+                written.iter().filter(|t| !p.holding.contains(t)).map(|t| format!("This no longer applies: {t}")),
             ),
-            (true, true) if !p.holding.is_empty() => added.push(format!(
-                "This project now uses {}:\n{}",
-                shown(&p.pack),
-                p.holding.join("\n")
-            )),
+            (true, true) if !p.holding.is_empty() => {
+                added.push(format!("This project now uses {}:\n{}", shown(&p.pack), p.holding.join("\n")))
+            }
             (true, true) | (false, true) => {}
         }
     }

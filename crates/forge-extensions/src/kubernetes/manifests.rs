@@ -93,7 +93,9 @@ fn is_manifest(call: &Call<'_>, charts: &[&str], path: &str) -> Result<bool, Ext
     if call.in_role(TEMPLATES, path)? && charts.iter().any(|c| c.is_empty() || path.starts_with(&format!("{c}/"))) {
         return Ok(false);
     }
-    let Some(text) = call.read(path)? else { return Ok(false) };
+    let Some(text) = call.read(path)? else {
+        return Ok(false);
+    };
     let (mut body, mut api, mut kind) = (false, false, false);
     for l in text.lines() {
         if regex!(r"^(---|\.\.\.)(\s|$)").is_match(l) {

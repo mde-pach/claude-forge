@@ -4,11 +4,11 @@
 use std::collections::BTreeMap;
 
 use crate::ids::{EcosystemId, FactName, LanguageId, PackId, SourceName, ToolId};
-use crate::model::code::{kind, CodeRef, FormShape};
+use crate::issues::FileRef;
+use crate::model::Section;
+use crate::model::code::{CodeRef, FormShape, kind};
 use crate::model::condition::{Condition, EvalTime, Plan, Run};
 use crate::model::values::Globs;
-use crate::model::Section;
-use crate::issues::FileRef;
 
 /// An ecosystem (spec 03).
 #[derive(Debug, Clone)]
@@ -61,9 +61,10 @@ impl Fact {
         let mut out = vec![self.otherwise.as_str()];
         for s in &self.signals {
             if let SignalValue::Value(v) = &s.value
-                && !out.contains(&v.as_str()) {
-                    out.push(v);
-                }
+                && !out.contains(&v.as_str())
+            {
+                out.push(v);
+            }
         }
         out
     }

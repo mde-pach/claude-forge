@@ -53,11 +53,7 @@ fn check(call: &Call<'_>) -> Answer {
 
 /// The nearest chart directory at or above `file`'s directory.
 fn chart_of<'c>(charts: &[&'c str], file: &str) -> Option<&'c str> {
-    charts
-        .iter()
-        .filter(|c| c.is_empty() || file.starts_with(&format!("{c}/")))
-        .max_by_key(|c| c.len())
-        .copied()
+    charts.iter().filter(|c| c.is_empty() || file.starts_with(&format!("{c}/"))).max_by_key(|c| c.len()).copied()
 }
 
 /// `helm lint --strict`, then `helm template` and kubeconform, on one chart: the tool files' `lint`, `template`
@@ -77,7 +73,9 @@ fn lint(call: &Call<'_>, chart: &str, found: &mut Found) -> Result<(), ExtError>
             found.notes.push(n);
             return Ok(());
         }
-        ToolAnswer::Passed(_) => return Err(ExtError::NoReader { tool: HELM.to_owned(), op: "lint".to_owned() }),
+        ToolAnswer::Passed(_) => {
+            return Err(ExtError::NoReader { tool: HELM.to_owned(), op: "lint".to_owned() });
+        }
     }
     let rendered = call.pass_tool(&ToolCall::new(HELM, "template").args(["."]).dir(at))?;
     if !rendered.exited_with(&[0]) {

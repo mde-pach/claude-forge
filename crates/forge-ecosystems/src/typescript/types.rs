@@ -11,13 +11,14 @@ use std::path::{Path, PathBuf};
 
 use forge_sdk::Ports;
 use forge_sdk::types::{
-    Ask, ConfigureInput, Configured, Decl, DiagFile, DiagSeverity, Diagnostic, FileDiagnostics, Findings, Found,
-    Known, LanguageClients, LanguageConnection, Match, Pending, ServerError, ServerLaunch, TypeServer,
-    TypeServiceCode,
+    Ask, ConfigureInput, Configured, Decl, DiagFile, DiagSeverity, Diagnostic, FileDiagnostics, Findings, Found, Known,
+    LanguageClients, LanguageConnection, Match, Pending, ServerError, ServerLaunch, TypeServer, TypeServiceCode,
 };
 use serde_json::{Value, json};
 
-use super::tsscan::{alias_members, bindings, heritage, in_import, key_position, name_at, skip_trivia, top_level_names};
+use super::tsscan::{
+    alias_members, bindings, heritage, in_import, key_position, name_at, skip_trivia, top_level_names,
+};
 use crate::lsp::{
     Loc, Pos, as_array, diagnostic, index_of, last_word, path_of, position, read_text, same_file, uri, utf16_index,
 };
@@ -239,9 +240,11 @@ impl Server {
         let c = &r["contents"];
         let text = match c {
             Value::String(s) => s.clone(),
-            Value::Array(a) => {
-                a.iter().map(|x| x.as_str().or_else(|| x["value"].as_str()).unwrap_or("")).collect::<Vec<_>>().join("\n")
-            }
+            Value::Array(a) => a
+                .iter()
+                .map(|x| x.as_str().or_else(|| x["value"].as_str()).unwrap_or(""))
+                .collect::<Vec<_>>()
+                .join("\n"),
             _ => c["value"].as_str().unwrap_or("").to_owned(),
         };
         Ok(text.starts_with("*@deprecated*") || text.contains("\n*@deprecated*"))
@@ -253,9 +256,11 @@ impl Server {
         if !self.tsserver {
             return None;
         }
-        Some(self.request("fileReferences", json!({"file": file})).wait().map(|r| {
-            as_array(&r["refs"]).iter().filter_map(|x| x["file"].as_str().map(PathBuf::from)).collect()
-        }))
+        Some(
+            self.request("fileReferences", json!({"file": file}))
+                .wait()
+                .map(|r| as_array(&r["refs"]).iter().filter_map(|x| x["file"].as_str().map(PathBuf::from)).collect()),
+        )
     }
 
     /// The errors and warnings of what the server has for `file`.
@@ -634,7 +639,9 @@ fn walk(root: &Path) -> Vec<String> {
     let mut out = Vec::new();
     let mut todo = vec![PathBuf::new()];
     while let Some(rel) = todo.pop() {
-        let Ok(entries) = std::fs::read_dir(root.join(&rel)) else { continue };
+        let Ok(entries) = std::fs::read_dir(root.join(&rel)) else {
+            continue;
+        };
         let mut entries: Vec<_> = entries.flatten().collect();
         entries.sort_by_key(std::fs::DirEntry::file_name);
         for e in entries {
@@ -772,7 +779,9 @@ impl TypeServer for TypeScript {
                     continue;
                 }
                 if importers.len() == IMPORTERS_MAX {
-                    return Err(ServerError::Declined(format!("skips the change: more than {IMPORTERS_MAX} importers")));
+                    return Err(ServerError::Declined(format!(
+                        "skips the change: more than {IMPORTERS_MAX} importers"
+                    )));
                 }
                 importers.push((r.clone(), rel));
                 queue.push(r);

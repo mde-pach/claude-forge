@@ -12,9 +12,7 @@ fn main() -> ExitCode {
     let step = |args: &[String]| -> Result<(), ExitCode> {
         match Command::new(&cargo).args(args).status() {
             Ok(status) if status.success() => Ok(()),
-            Ok(status) => Err(ExitCode::from(
-                u8::try_from(status.code().unwrap_or(1)).unwrap_or(1),
-            )),
+            Ok(status) => Err(ExitCode::from(u8::try_from(status.code().unwrap_or(1)).unwrap_or(1))),
             Err(e) => {
                 eprintln!("cargo t: cannot run cargo: {e}");
                 Err(ExitCode::from(2))
@@ -22,9 +20,7 @@ fn main() -> ExitCode {
         }
     };
     let build: Vec<String> = ["build", "-p", "forge-cli"].map(String::from).to_vec();
-    let mut run: Vec<String> = ["nextest", "run", "-p", "forge-tests"]
-        .map(String::from)
-        .to_vec();
+    let mut run: Vec<String> = ["nextest", "run", "-p", "forge-tests"].map(String::from).to_vec();
     run.extend(std::env::args().skip(1));
     match step(&build).and_then(|()| step(&run)) {
         Ok(()) => ExitCode::SUCCESS,

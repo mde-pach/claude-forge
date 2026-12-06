@@ -47,10 +47,7 @@ fn check(rel: &str) -> Result<(), PathError> {
     if rel.contains('\\') {
         return Err(PathError::Backslash(rel.to_owned()));
     }
-    if rel
-        .split('/')
-        .any(|s| s.is_empty() || s == "." || s == "..")
-    {
+    if rel.split('/').any(|s| s.is_empty() || s == "." || s == "..") {
         return Err(PathError::Segment(rel.to_owned()));
     }
     Ok(())
@@ -60,10 +57,7 @@ impl ArtifactPath {
     /// A path under the level's base.
     pub fn base(rel: &str) -> Result<ArtifactPath, PathError> {
         check(rel)?;
-        Ok(ArtifactPath {
-            root: Root::Base,
-            rel: rel.to_owned(),
-        })
+        Ok(ArtifactPath { root: Root::Base, rel: rel.to_owned() })
     }
 
     /// What it is relative to.
@@ -78,12 +72,7 @@ impl ArtifactPath {
 
     /// Whether it is `dir` or under it (same root).
     pub fn is_under(&self, root: Root, dir: &str) -> bool {
-        self.root == root
-            && (self.rel == dir
-                || self
-                    .rel
-                    .strip_prefix(dir)
-                    .is_some_and(|r| r.starts_with('/')))
+        self.root == root && (self.rel == dir || self.rel.strip_prefix(dir).is_some_and(|r| r.starts_with('/')))
     }
 
     /// The file name.
@@ -104,10 +93,7 @@ impl ArtifactPath {
         match (s.strip_prefix(CLAUDE_PREFIX), level) {
             (Some(rel), Level::Project) => {
                 check(rel)?;
-                Ok(ArtifactPath {
-                    root: Root::Claude,
-                    rel: rel.to_owned(),
-                })
+                Ok(ArtifactPath { root: Root::Claude, rel: rel.to_owned() })
             }
             _ => ArtifactPath::base(s),
         }
@@ -174,22 +160,12 @@ impl Bases {
     /// The project level of the repository at `root`; `claude` is `$CLAUDE_CONFIG_DIR` or `~/.claude`;
     /// `machine_record` is `<state>/<repo-id>/record.toml` (forge-core's `Home::machine_record`).
     pub fn project(root: PathBuf, claude: PathBuf, machine_record: PathBuf) -> Bases {
-        Bases {
-            level: Level::Project,
-            base: root,
-            claude,
-            machine_record: Some(machine_record),
-        }
+        Bases { level: Level::Project, base: root, claude, machine_record: Some(machine_record) }
     }
 
     /// The user level, based at Claude Code's configuration directory.
     pub fn user(claude: PathBuf) -> Bases {
-        Bases {
-            level: Level::User,
-            base: claude.clone(),
-            claude,
-            machine_record: None,
-        }
+        Bases { level: Level::User, base: claude.clone(), claude, machine_record: None }
     }
 
     /// The level.
@@ -217,10 +193,7 @@ impl Bases {
             Level::Project => Root::Claude,
             Level::User => Root::Base,
         };
-        Ok(ArtifactPath {
-            root,
-            rel: rel.to_owned(),
-        })
+        Ok(ArtifactPath { root, rel: rel.to_owned() })
     }
 
     /// The shared record (`forge.lock`) at project level, the user record (`~/.claude/forge-user.lock`) at user level.
@@ -244,10 +217,7 @@ impl Bases {
             (Level::Project, SettingsFile::Local) => ".claude/settings.local.json",
             (Level::Project, SettingsFile::Mcp) => ".mcp.json",
         };
-        ArtifactPath {
-            root: Root::Base,
-            rel: rel.to_owned(),
-        }
+        ArtifactPath { root: Root::Base, rel: rel.to_owned() }
     }
 }
 

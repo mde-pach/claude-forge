@@ -4,9 +4,7 @@
 use std::path::Path;
 
 use super::{Dir, Word, basename, chdir, is_option};
-use crate::model::{
-    CommandModel, CommandModels, Does, Exec, ModelTrait, OptionClass, Options, Subcommand,
-};
+use crate::model::{CommandModel, CommandModels, Does, Exec, ModelTrait, OptionClass, Options, Subcommand};
 
 /// The command at one position, read through its model.
 #[derive(Debug, Clone)]
@@ -77,30 +75,22 @@ impl<'m> Call<'m> {
                     Some(x) => chdir(&call.dir, x, home),
                     None => Dir::Unknown,
                 };
-            } else if let Some(v) = dirs
-                .iter()
-                .filter(|d| d.starts_with("--"))
-                .find_map(|d| o.strip_prefix(d.as_str())?.strip_prefix('='))
+            } else if let Some(v) =
+                dirs.iter().filter(|d| d.starts_with("--")).find_map(|d| o.strip_prefix(d.as_str())?.strip_prefix('='))
             {
                 call.dir = chdir(&call.dir, &Word::plain(v), home);
             }
             j += if model.options.takes_value(o) { 2 } else { 1 };
         }
         call.rest = j;
-        let rest: Vec<&str> = words[j.min(words.len())..]
-            .iter()
-            .map(|w| w.text.as_str())
-            .collect();
+        let rest: Vec<&str> = words[j.min(words.len())..].iter().map(|w| w.text.as_str()).collect();
         if let Some((i, n)) = model.subcommand(&rest) {
             call.sub = Some(i);
             call.typed = format!("{} {}", call.typed, rest[..n].join(" "));
             call.rest = j + n;
         } else if let Some(a) = &model.alone
             && rest.is_empty()
-            && call
-                .pre
-                .iter()
-                .all(|&i| a.options.iter().any(|o| o == &words[i].text))
+            && call.pre.iter().all(|&i| a.options.iter().any(|o| o == &words[i].text))
         {
             call.alone = Alone::Yes;
         }
@@ -152,12 +142,7 @@ impl<'m> Call<'m> {
             && self.sub.is_none()
             && words.get(self.rest).is_some_and(|w| {
                 !is_option(&w.text)
-                    && !self
-                        .model
-                        .subcommands
-                        .iter()
-                        .flat_map(|s| &s.names)
-                        .any(|n| n.first() == Some(&w.text))
+                    && !self.model.subcommands.iter().flat_map(|s| &s.names).any(|n| n.first() == Some(&w.text))
             })
     }
 }
@@ -185,13 +170,10 @@ fn command_after(words: &[Word], mut j: usize, options: &Options) -> Option<usiz
         if o == "--" {
             return words.get(j + 1).map(|_| j + 1);
         }
-        if program.iter().any(|p| {
-            p == o
-                || (p.len() == 2
-                    && is_option(p)
-                    && !p.starts_with("--")
-                    && o.starts_with(p.as_str()))
-        }) {
+        if program
+            .iter()
+            .any(|p| p == o || (p.len() == 2 && is_option(p) && !p.starts_with("--") && o.starts_with(p.as_str())))
+        {
             return None;
         }
         if !is_option(o) {
@@ -239,10 +221,8 @@ pub(crate) fn runs_stdin(models: &CommandModels, words: &[Word], at: usize) -> b
             }
             continue;
         }
-        let short = w
-            .strip_prefix('-')
-            .or_else(|| w.strip_prefix('+').filter(|_| s.short.plus))
-            .filter(|l| !l.is_empty());
+        let short =
+            w.strip_prefix('-').or_else(|| w.strip_prefix('+').filter(|_| s.short.plus)).filter(|l| !l.is_empty());
         if let Some(letters) = short {
             if has(&s.value, w) {
                 rest.next();
@@ -252,12 +232,7 @@ pub(crate) fn runs_stdin(models: &CommandModels, words: &[Word], at: usize) -> b
             let opts: Vec<String> = if s.short.clusters {
                 letters.chars().map(|c| format!("{sign}{c}")).collect()
             } else {
-                letters
-                    .chars()
-                    .next()
-                    .map(|c| format!("{sign}{c}"))
-                    .into_iter()
-                    .collect()
+                letters.chars().next().map(|c| format!("{sign}{c}")).into_iter().collect()
             };
             if opts.iter().any(|o| has(&s.program, o)) {
                 return false;

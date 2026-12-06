@@ -17,9 +17,7 @@ use crate::project::Project;
 
 /// Filters every snapshot of the project goes through: (regex, replacement), applied in order.
 pub fn filters(project: &Project) -> Vec<(String, String)> {
-    let literal = |path: &std::path::Path, to: &str| {
-        (regex::escape(&path.display().to_string()), to.to_string())
-    };
+    let literal = |path: &std::path::Path, to: &str| (regex::escape(&path.display().to_string()), to.to_string());
     vec![
         literal(project.root(), "[project]"),
         literal(&project.home(), "[home]"),
@@ -28,20 +26,11 @@ pub fn filters(project: &Project) -> Vec<(String, String)> {
         literal(&paths::shared_cache(), "[cache]"),
         literal(project.sandbox(), "[sandbox]"),
         literal(&paths::workspace_root(), "[workspace]"),
-        (
-            r"(/private)?/tmp/ft\.[A-Za-z0-9_]+".into(),
-            "[sandbox]".into(),
-        ),
+        (r"(/private)?/tmp/ft\.[A-Za-z0-9_]+".into(), "[sandbox]".into()),
         (r"test-session-\d+".into(), "[session]".into()),
-        (
-            r#""timings_ms":\s*\{[^}]*\}"#.into(),
-            r#""timings_ms": "[timings]""#.into(),
-        ),
+        (r#""timings_ms":\s*\{[^}]*\}"#.into(), r#""timings_ms": "[timings]""#.into()),
         (r"\b[0-9a-f]{16,64}\b".into(), "[hash]".into()),
-        (
-            r"\b\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?\b".into(),
-            "[version]".into(),
-        ),
+        (r"\b\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?\b".into(), "[version]".into()),
         (r"\b\d+(\.\d+)? ?(ms|s)\b".into(), "[duration]".into()),
     ]
 }

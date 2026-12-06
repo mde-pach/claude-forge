@@ -32,8 +32,6 @@ pub struct Engine<'e> {
 
 impl std::fmt::Debug for Engine<'_> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("Engine")
-            .field("forge", &self.forge)
-            .finish_non_exhaustive()
+        f.debug_struct("Engine").field("forge", &self.forge).finish_non_exhaustive()
     }
 }

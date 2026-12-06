@@ -75,9 +75,7 @@ impl NoteStore {
     }
 
     fn in_dir(dir: &Path) -> NoteStore {
-        NoteStore {
-            file: dir.join(FILE),
-        }
+        NoteStore { file: dir.join(FILE) }
     }
 
     fn stored(&self) -> Result<Vec<StoredNote>, HookError> {
@@ -91,12 +89,7 @@ impl NoteStore {
             .into_iter()
             .filter_map(|s| {
                 let kind = KINDS.into_iter().find(|k| k.as_str() == s.kind)?;
-                Some(RecordedNote {
-                    at: s.at,
-                    kind,
-                    about: s.about,
-                    text: s.text,
-                })
+                Some(RecordedNote { at: s.at, kind, about: s.about, text: s.text })
             })
             .collect())
     }

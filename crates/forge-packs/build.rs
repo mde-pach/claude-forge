@@ -28,7 +28,10 @@ fn main() {
     }
     out.push_str("];\n");
 
-    #[expect(clippy::disallowed_methods, reason = "a build script learns its output directory from Cargo's environment")]
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "a build script learns its output directory from Cargo's environment"
+    )]
     let out_dir = std::env::var_os("OUT_DIR").expect("Cargo sets OUT_DIR for build scripts");
     std::fs::write(PathBuf::from(out_dir).join("bundled.rs"), out).expect("the build's output directory is writable");
 }

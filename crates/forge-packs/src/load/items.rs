@@ -10,19 +10,20 @@ use serde_json::{Map, Value};
 use crate::ids::{ActionId, CapabilityId, EcosystemId, LanguageId, OpName, PackId, RuleId, SetupId, ToolId};
 use crate::issues::{FileRef, ptr};
 use crate::load::cond::{self, At};
-use crate::load::{globs, Ctx, Found, FoundSetup};
+use crate::load::{Ctx, Found, FoundSetup, globs};
 use crate::model::code::kind;
 use crate::model::condition::{AtomKind, Site};
 use crate::model::items::{
-    Action, AstGrep, Behaviour, Level, BaseRef, Capability, Decider, Decision, Deliver, EngineFunction, Enforcement, FilesCheck, FilesForm, FilesVia,
-    DeciderRef, Fix, Grep, Guard, GuardMatch, Hint, KeyAssert, KeyCheck, KeyOp, Keys, Need, Os, OsNote, Pack, PackageSpec, PatternMode, Permission,
-    Phase, Policy, PolicyBody, PolicyCase, PolicyTests, Presence, Rule, RuleCase, RuleTests, RunCheck, SandboxEntry, SandboxValue,
-    Scope, ScopeFiles, Scratch, Setup, SetupAction, SetupStep, Severity, StandIn, TestDep, ToolCheck, TypeTest, Via,
+    Action, AstGrep, BaseRef, Behaviour, Capability, Decider, DeciderRef, Decision, Deliver, Enforcement,
+    EngineFunction, FilesCheck, FilesForm, FilesVia, Fix, Grep, Guard, GuardMatch, Hint, KeyAssert, KeyCheck, KeyOp,
+    Keys, Level, Need, Os, OsNote, Pack, PackageSpec, PatternMode, Permission, Phase, Policy, PolicyBody, PolicyCase,
+    PolicyTests, Presence, Rule, RuleCase, RuleTests, RunCheck, SandboxEntry, SandboxValue, Scope, ScopeFiles, Scratch,
+    Setup, SetupAction, SetupStep, Severity, StandIn, TestDep, ToolCheck, TypeTest, Via,
 };
 use crate::model::support::{Placed, Tool};
 use crate::model::values::{FilePattern, FilePatterns, Pattern, Polarity, Template};
 use crate::model::{Owner, Section};
-use crate::wire::{capability as wc, policy as wp, rule as wr, setup as ws, Kind};
+use crate::wire::{Kind, capability as wc, policy as wp, rule as wr, setup as ws};
 
 /// The item files found in the layout.
 pub(crate) struct Gathered {
@@ -57,59 +58,117 @@ struct SetupRef {
     action: ActionId,
 }
 
-pub(crate) fn compile(found: Gathered, tools: &BTreeMap<ToolId, Tool>, packs: &BTreeMap<PackId, Pack>, grammars: BTreeMap<LanguageId, Option<String>>, ctx: &mut Ctx<'_>) -> Items {
+pub(crate) fn compile(
+    found: Gathered,
+    tools: &BTreeMap<ToolId, Tool>,
+    packs: &BTreeMap<PackId, Pack>,
+    grammars: BTreeMap<LanguageId, Option<String>>,
+    ctx: &mut Ctx<'_>,
+) -> Items {
     let capabilities = found.capabilities.iter().map(|f| f.id.clone()).collect();
     let env = Env { capabilities, tools, packs, grammars };
     let mut items = Items::default();
     let mut setup_refs = Vec::new();
     let mut replaces: Vec<(FileRef, Owner, String, ItemClass, Vec<String>)> = Vec::new();
     for f in found.rules {
-        let Some((w, raw)) = ctx.reader.read_raw::<wr::RuleFile>(Kind::Rule, &f.file.file, f.file.content.as_bytes(), &mut ctx.issues) else {
+        let Some((w, raw)) =
+            ctx.reader.read_raw::<wr::RuleFile>(Kind::Rule, &f.file.file, f.file.content.as_bytes(), &mut ctx.issues)
+        else {
             continue;
         };
-        let Ok(id) = RuleId::parse(&f.id) else { continue };
-        replaces.push((f.file.file.clone(), f.owner.clone(), f.id.clone(), ItemClass::Rule, w.replaces.clone().unwrap_or_default()));
+        let Ok(id) = RuleId::parse(&f.id) else {
+            continue;
+        };
+        replaces.push((
+            f.file.file.clone(),
+            f.owner.clone(),
+            f.id.clone(),
+            ItemClass::Rule,
+            w.replaces.clone().unwrap_or_default(),
+        ));
         if let Some(rule) = rule(id.clone(), (&f, w, &raw), &env, &mut setup_refs, ctx) {
             items.rules.insert(id, rule);
         }
     }
     for f in found.policies {
-        let Some((w, raw)) = ctx.reader.read_raw::<wp::PolicyFile>(Kind::Policy, &f.file.file, f.file.content.as_bytes(), &mut ctx.issues) else {
+        let Some((w, raw)) = ctx.reader.read_raw::<wp::PolicyFile>(
+            Kind::Policy,
+            &f.file.file,
+            f.file.content.as_bytes(),
+            &mut ctx.issues,
+        ) else {
             continue;
         };
-        let Ok(id) = RuleId::parse(&f.id) else { continue };
-        replaces.push((f.file.file.clone(), f.owner.clone(), f.id.clone(), ItemClass::Rule, w.replaces.clone().unwrap_or_default()));
+        let Ok(id) = RuleId::parse(&f.id) else {
+            continue;
+        };
+        replaces.push((
+            f.file.file.clone(),
+            f.owner.clone(),
+            f.id.clone(),
+            ItemClass::Rule,
+            w.replaces.clone().unwrap_or_default(),
+        ));
         if let Some(p) = policy(id.clone(), &f, w, &raw, ctx) {
             items.policies.insert(id, p);
         }
     }
     check_sandbox_keys(&items.policies, packs, ctx);
     for f in found.capabilities {
-        let Some(w) = ctx.reader.read::<wc::CapabilityFile>(Kind::Capability, &f.file.file, f.file.content.as_bytes(), &mut ctx.issues) else {
+        let Some(w) = ctx.reader.read::<wc::CapabilityFile>(
+            Kind::Capability,
+            &f.file.file,
+            f.file.content.as_bytes(),
+            &mut ctx.issues,
+        ) else {
             continue;
         };
-        let Ok(id) = CapabilityId::parse(&f.id) else { continue };
-        replaces.push((f.file.file.clone(), f.owner.clone(), f.id.clone(), ItemClass::Capability, w.replaces.clone().unwrap_or_default()));
+        let Ok(id) = CapabilityId::parse(&f.id) else {
+            continue;
+        };
+        replaces.push((
+            f.file.file.clone(),
+            f.owner.clone(),
+            f.id.clone(),
+            ItemClass::Capability,
+            w.replaces.clone().unwrap_or_default(),
+        ));
         if let Some(c) = capability(id.clone(), &f, w, &env, ctx) {
             items.capabilities.insert(id, c);
         }
     }
     for f in found.setups {
         let file = f.found.file.file.clone();
-        let Some((w, raw)) = ctx.reader.read_raw::<ws::SetupFile>(Kind::Setup, &file, f.found.file.content.as_bytes(), &mut ctx.issues) else {
+        let Some((w, raw)) =
+            ctx.reader.read_raw::<ws::SetupFile>(Kind::Setup, &file, f.found.file.content.as_bytes(), &mut ctx.issues)
+        else {
             continue;
         };
-        let Ok(id) = SetupId::parse(&f.found.id) else { continue };
-        replaces.push((file.clone(), f.found.owner.clone(), f.found.id.clone(), ItemClass::Setup, w.replaces.clone().unwrap_or_default()));
+        let Ok(id) = SetupId::parse(&f.found.id) else {
+            continue;
+        };
+        replaces.push((
+            file.clone(),
+            f.found.owner.clone(),
+            f.found.id.clone(),
+            ItemClass::Setup,
+            w.replaces.clone().unwrap_or_default(),
+        ));
         if let Some(s) = setup(id.clone(), (&f, w, &raw), &env, ctx) {
             items.setups.insert(id, s);
         }
     }
     for r in setup_refs {
         match items.setups.get(&r.setup) {
-            None => ctx.issues.error(&r.file, ptr(&r.pointer, "setup"), format!("no setup {} is loaded (02.54)", r.setup)),
+            None => {
+                ctx.issues.error(&r.file, ptr(&r.pointer, "setup"), format!("no setup {} is loaded (02.54)", r.setup))
+            }
             Some(s) if !s.actions.iter().any(|a| a.id.as_ref() == Some(&r.action)) => {
-                ctx.issues.error(&r.file, ptr(&r.pointer, "action"), format!("the setup {} has no action {}", r.setup, r.action));
+                ctx.issues.error(
+                    &r.file,
+                    ptr(&r.pointer, "action"),
+                    format!("the setup {} has no action {}", r.setup, r.action),
+                );
             }
             Some(_) => {}
         }
@@ -133,19 +192,28 @@ fn check_replaces(list: Vec<(FileRef, Owner, String, ItemClass, Vec<String>)>, i
             let pointer = ptr("/replaces", i);
             let target_owner = match class {
                 ItemClass::Rule => RuleId::parse(t).ok().and_then(|id| {
-                    items.rules.get(&id).map(|r| r.provenance.owner.clone()).or_else(|| items.policies.get(&id).map(|p| p.provenance.owner.clone()))
+                    items
+                        .rules
+                        .get(&id)
+                        .map(|r| r.provenance.owner.clone())
+                        .or_else(|| items.policies.get(&id).map(|p| p.provenance.owner.clone()))
                 }),
-                ItemClass::Capability => CapabilityId::parse(t).ok().and_then(|id| items.capabilities.get(&id).map(|c| c.provenance.owner.clone())),
-                ItemClass::Setup => SetupId::parse(t).ok().and_then(|id| items.setups.get(&id).map(|s| s.provenance.owner.clone())),
+                ItemClass::Capability => CapabilityId::parse(t)
+                    .ok()
+                    .and_then(|id| items.capabilities.get(&id).map(|c| c.provenance.owner.clone())),
+                ItemClass::Setup => {
+                    SetupId::parse(t).ok().and_then(|id| items.setups.get(&id).map(|s| s.provenance.owner.clone()))
+                }
             };
             let Some(target_owner) = target_owner else {
                 ctx.issues.error(&file, pointer, format!("{t} names no loaded item of this kind (02.22)"));
                 continue;
             };
             if let (Owner::Pack(p), Owner::Pack(q)) = (&owner, &target_owner)
-                && !ctx.composes.get(p).is_some_and(|s| s.contains(q)) {
-                    ctx.issues.error(&file, pointer, format!("{t} is of {q}, which {p} does not compose (02.21)"));
-                }
+                && !ctx.composes.get(p).is_some_and(|s| s.contains(q))
+            {
+                ctx.issues.error(&file, pointer, format!("{t} is of {q}, which {p} does not compose (02.21)"));
+            }
         }
     }
 }
@@ -155,7 +223,11 @@ fn check_replaces(list: Vec<(FileRef, Owner, String, ItemClass, Vec<String>)>, i
 fn lint(items: &Items, ctx: &mut Ctx<'_>) {
     for r in items.rules.values() {
         if r.description.starts_with("Advice") {
-            ctx.issues.warn(&r.provenance.file, "/description", "a description starting with Advice reads twice in a finding (04.17)");
+            ctx.issues.warn(
+                &r.provenance.file,
+                "/description",
+                "a description starting with Advice reads twice in a finding (04.17)",
+            );
         }
     }
     let mut relevant: BTreeMap<&str, &CapabilityId> = BTreeMap::new();
@@ -165,7 +237,11 @@ fn lint(items: &Items, ctx: &mut Ctx<'_>) {
         }
         for (i, text) in c.relevant.iter().enumerate() {
             if let Some(other) = relevant.insert(text.as_str(), &c.id) {
-                ctx.issues.warn(&c.provenance.file, ptr("/relevant", i), format!("{other} has the same relevant statement (05.65)"));
+                ctx.issues.warn(
+                    &c.provenance.file,
+                    ptr("/relevant", i),
+                    format!("{other} has the same relevant statement (05.65)"),
+                );
             }
         }
     }
@@ -263,7 +339,11 @@ fn action(a: &wr::Action, here: &Here<'_>, pointer: String, ctx: &mut Ctx<'_>) -
                     };
                     let tool = ctx.tool(t, file, ptr(&pointer, "read"))?;
                     if !env.tools.get(&tool).is_some_and(|x| x.readers.contains_key(reader)) {
-                        ctx.issues.error(file, ptr(&pointer, "read"), format!("the tool {tool} has no reader {reader}"));
+                        ctx.issues.error(
+                            file,
+                            ptr(&pointer, "read"),
+                            format!("the tool {tool} has no reader {reader}"),
+                        );
                         return None;
                     }
                     Some((tool, reader.to_owned()))
@@ -276,11 +356,19 @@ fn action(a: &wr::Action, here: &Here<'_>, pointer: String, ctx: &mut Ctx<'_>) -
 }
 
 /// An operation of a tool, declared, taking `args` arguments.
-fn op(tool: &ToolId, (name, args): (&str, usize), here: &Here<'_>, pointer: String, ctx: &mut Ctx<'_>) -> Option<OpName> {
+fn op(
+    tool: &ToolId,
+    (name, args): (&str, usize),
+    here: &Here<'_>,
+    pointer: String,
+    ctx: &mut Ctx<'_>,
+) -> Option<OpName> {
     let (file, env) = (here.file, here.env);
     let n = OpName::parse(name).map_err(|e| ctx.issues.error(file, pointer.clone(), e.to_string())).ok()?;
     // A tool whose own file has issues is reported there; its operations are not judged twice.
-    let Some(t) = env.tools.get(tool) else { return Some(n) };
+    let Some(t) = env.tools.get(tool) else {
+        return Some(n);
+    };
     let Some(decl) = t.operations.get(&n) else {
         ctx.issues.error(file, pointer, format!("invalid rule: {tool} has no operation {n}"));
         return None;
@@ -304,7 +392,13 @@ fn where_test(w: &wr::Where, raw: Option<&Value>) -> TypeTest {
 }
 
 #[allow(clippy::too_many_lines)]
-fn rule(id: RuleId, (f, w, raw): (&Found, wr::RuleFile, &Value), env: &Env<'_>, setup_refs: &mut Vec<SetupRef>, ctx: &mut Ctx<'_>) -> Option<Rule> {
+fn rule(
+    id: RuleId,
+    (f, w, raw): (&Found, wr::RuleFile, &Value),
+    env: &Env<'_>,
+    setup_refs: &mut Vec<SetupRef>,
+    ctx: &mut Ctx<'_>,
+) -> Option<Rule> {
     let file = f.file.file.clone();
     let file = &file;
     let owner = &f.owner;
@@ -350,10 +444,16 @@ fn rule(id: RuleId, (f, w, raw): (&Found, wr::RuleFile, &Value), env: &Env<'_>, 
                 match &grammar {
                     Some(g) => {
                         if let Err(m) = ctx.inventory.check_ast_grep(g, &Value::Object(rule_obj.clone())) {
-                            ctx.issues.error(file, ptr(&p, "rule"), format!("the ast-grep rule does not compile: {m} (04.22)"));
+                            ctx.issues.error(
+                                file,
+                                ptr(&p, "rule"),
+                                format!("the ast-grep rule does not compile: {m} (04.22)"),
+                            );
                         }
                     }
-                    None => ctx.issues.error(file, p.clone(), "an ast-grep enforcement needs scope.language with a grammar"),
+                    None => {
+                        ctx.issues.error(file, p.clone(), "an ast-grep enforcement needs scope.language with a grammar")
+                    }
                 }
                 let raw_where = raw.pointer(&ptr(&p, "where"));
                 let where_ = a
@@ -368,7 +468,13 @@ fn rule(id: RuleId, (f, w, raw): (&Found, wr::RuleFile, &Value), env: &Env<'_>, 
                         needs.push(Need { ecosystem: e, name: n.name.clone() });
                     }
                 }
-                Some(Enforcement::AstGrep(AstGrep { mode: mode(a.mode), rule: rule_obj, where_, needs, stand_in: stand_in(a.stand_in) }))
+                Some(Enforcement::AstGrep(AstGrep {
+                    mode: mode(a.mode),
+                    rule: rule_obj,
+                    where_,
+                    needs,
+                    stand_in: stand_in(a.stand_in),
+                }))
             }
             wr::Enforcement::Grep(g) => {
                 let p = ptr(&p, "grep");
@@ -398,7 +504,13 @@ fn rule(id: RuleId, (f, w, raw): (&Found, wr::RuleFile, &Value), env: &Env<'_>, 
                         Err(m) => ctx.issues.error(file, pp, m),
                     }
                 }
-                Some(Enforcement::Grep(Grep { mode: mode(g.mode), patterns: compiled, table, options: section(raw, &p), stand_in: stand_in(g.stand_in) }))
+                Some(Enforcement::Grep(Grep {
+                    mode: mode(g.mode),
+                    patterns: compiled,
+                    table,
+                    options: section(raw, &p),
+                    stand_in: stand_in(g.stand_in),
+                }))
             }
             wr::Enforcement::Tool(t) => {
                 let p = ptr(&p, "tool");
@@ -447,7 +559,9 @@ fn rule(id: RuleId, (f, w, raw): (&Found, wr::RuleFile, &Value), env: &Env<'_>, 
                     let setup = SetupId::parse(&s.setup);
                     let action = ActionId::parse(&s.action);
                     match (setup, action) {
-                        (Ok(setup), Ok(action)) => setup_refs.push(SetupRef { file: file.clone(), pointer: ptr(&p, "setup"), setup, action }),
+                        (Ok(setup), Ok(action)) => {
+                            setup_refs.push(SetupRef { file: file.clone(), pointer: ptr(&p, "setup"), setup, action })
+                        }
                         _ => ctx.issues.error(file, ptr(&p, "setup"), "setup names a setup id and an action id"),
                     }
                 }
@@ -463,17 +577,30 @@ fn rule(id: RuleId, (f, w, raw): (&Found, wr::RuleFile, &Value), env: &Env<'_>, 
                             continue;
                         }
                     };
-                    for (field, text) in [("pattern", &a.pattern), ("matching", &a.matching), ("values_matching", &a.values_matching)] {
+                    for (field, text) in
+                        [("pattern", &a.pattern), ("matching", &a.matching), ("values_matching", &a.values_matching)]
+                    {
                         if let Some(t) = text
-                            && let Err(m) = Pattern::new(t) {
-                                ctx.issues.error(file, ptr(&ap, field), m);
-                            }
+                            && let Err(m) = Pattern::new(t)
+                        {
+                            ctx.issues.error(file, ptr(&ap, field), m);
+                        }
                     }
                     if let Some(v) = &a.version
-                        && let Err(e) = VersionRange::parse(v) {
-                            ctx.issues.error(file, ptr(&ap, "version"), format!("the version range {v:?} does not parse: {e}"));
-                        }
-                    asserts.push(KeyAssert { keys: a.key.clone().into_vec(), check, says: template(&a.says), params: section(raw, &ap) });
+                        && let Err(e) = VersionRange::parse(v)
+                    {
+                        ctx.issues.error(
+                            file,
+                            ptr(&ap, "version"),
+                            format!("the version range {v:?} does not parse: {e}"),
+                        );
+                    }
+                    asserts.push(KeyAssert {
+                        keys: a.key.clone().into_vec(),
+                        check,
+                        says: template(&a.says),
+                        params: section(raw, &ap),
+                    });
                 }
                 let mut files = Map::new();
                 for key in ["files", "config", "pick", "absent"] {
@@ -481,7 +608,15 @@ fn rule(id: RuleId, (f, w, raw): (&Found, wr::RuleFile, &Value), env: &Env<'_>, 
                         files.insert(key.to_owned(), v.clone());
                     }
                 }
-                Some(Enforcement::Keys(Keys { files: Section::new(Value::Object(files)), config, setup: k.setup.as_ref().and_then(|s| Some((SetupId::parse(&s.setup).ok()?, ActionId::parse(&s.action).ok()?))), asserts }))
+                Some(Enforcement::Keys(Keys {
+                    files: Section::new(Value::Object(files)),
+                    config,
+                    setup: k
+                        .setup
+                        .as_ref()
+                        .and_then(|s| Some((SetupId::parse(&s.setup).ok()?, ActionId::parse(&s.action).ok()?))),
+                    asserts,
+                }))
             }
             wr::Enforcement::Files(fl) => {
                 let p = ptr(&p, "files");
@@ -495,9 +630,10 @@ fn rule(id: RuleId, (f, w, raw): (&Found, wr::RuleFile, &Value), env: &Env<'_>, 
                 match chosen.as_slice() {
                     [form] => {
                         if let Some(c) = &fl.content
-                            && let Err(m) = Pattern::new(&c.pattern) {
-                                ctx.issues.error(file, format!("{p}/content/pattern"), m);
-                            }
+                            && let Err(m) = Pattern::new(&c.pattern)
+                        {
+                            ctx.issues.error(file, format!("{p}/content/pattern"), m);
+                        }
                         let _ = patterns(fl.matching.as_ref(), file, ptr(&p, "matching"), ctx);
                         Some(Enforcement::Files(FilesCheck {
                             form: *form,
@@ -508,7 +644,11 @@ fn rule(id: RuleId, (f, w, raw): (&Found, wr::RuleFile, &Value), env: &Env<'_>, 
                         }))
                     }
                     _ => {
-                        ctx.issues.error(file, p, "a files enforcement gives exactly one of pair, immutable, forbidden, related");
+                        ctx.issues.error(
+                            file,
+                            p,
+                            "a files enforcement gives exactly one of pair, immutable, forbidden, related",
+                        );
                         None
                     }
                 }
@@ -536,7 +676,11 @@ fn rule(id: RuleId, (f, w, raw): (&Found, wr::RuleFile, &Value), env: &Env<'_>, 
                     }
                     Some(wr::FilesVia::Tool(_)) => {
                         if !matches!(whole, Some(Action::Tool { .. })) {
-                            ctx.issues.error(file, ptr(&p, "files_via"), "files_via: tool needs a tool operation (resolution 68)");
+                            ctx.issues.error(
+                                file,
+                                ptr(&p, "files_via"),
+                                "files_via: tool needs a tool operation (resolution 68)",
+                            );
                         }
                         FilesVia::Tool
                     }
@@ -571,7 +715,11 @@ fn rule(id: RuleId, (f, w, raw): (&Found, wr::RuleFile, &Value), env: &Env<'_>, 
                 _ => false,
             };
             if standing {
-                ctx.issues.error(file, ptr("/enforce", i), "stand_in needs a tool enforcement in the same rule (04.42)");
+                ctx.issues.error(
+                    file,
+                    ptr("/enforce", i),
+                    "stand_in needs a tool enforcement in the same rule (04.42)",
+                );
             }
         }
     }
@@ -586,7 +734,11 @@ fn rule(id: RuleId, (f, w, raw): (&Found, wr::RuleFile, &Value), env: &Env<'_>, 
         (Some(t), false) => Hint::Text(t),
         (None, true) => Hint::Accept,
         (Some(_), true) => {
-            ctx.issues.error(file, "/accept_hint".to_owned(), "a rule gives either hint or accept_hint, not both (04.19)");
+            ctx.issues.error(
+                file,
+                "/accept_hint".to_owned(),
+                "a rule gives either hint or accept_hint, not both (04.19)",
+            );
             Hint::Accept
         }
     };
@@ -625,20 +777,35 @@ const HOOK_TOOLS: &[&str] = &["Read", "NotebookRead", "Edit", "MultiEdit", "Writ
 /// Two sandbox entries setting one key from packs at the same depth of one level (resolutions 93, 175): which
 /// one wins is not decided, unless both are lists (merged). Entries of two levels go to two settings files.
 fn check_sandbox_keys(policies: &BTreeMap<RuleId, Policy>, packs: &BTreeMap<PackId, Pack>, ctx: &mut Ctx<'_>) {
-    let level = |p: &Policy| p.provenance.owner.pack().and_then(|id| packs.get(id)).map_or(Level::Project, |pk| pk.activation.level());
+    let level = |p: &Policy| {
+        p.provenance.owner.pack().and_then(|id| packs.get(id)).map_or(Level::Project, |pk| pk.activation.level())
+    };
     let mut seen: Vec<(&RuleId, &Policy, &SandboxEntry)> = Vec::new();
     for (id, p) in policies {
-        let PolicyBody::Controls { sandbox, .. } = &p.body else { continue };
+        let PolicyBody::Controls { sandbox, .. } = &p.body else {
+            continue;
+        };
         for e in sandbox {
             for (other_id, other, o) in &seen {
                 let same_os = e.os.is_none() || o.os.is_none() || e.os == o.os;
-                let lists = matches!((&e.value, &o.value), (SandboxValue::Literal(Value::Array(_)), SandboxValue::Literal(Value::Array(_))));
+                let lists = matches!(
+                    (&e.value, &o.value),
+                    (SandboxValue::Literal(Value::Array(_)), SandboxValue::Literal(Value::Array(_)))
+                );
                 let same_level = level(p) == level(other);
-                if e.key == o.key && same_os && !lists && same_level && p.provenance.owner.depth() == other.provenance.owner.depth() {
+                if e.key == o.key
+                    && same_os
+                    && !lists
+                    && same_level
+                    && p.provenance.owner.depth() == other.provenance.owner.depth()
+                {
                     ctx.issues.error(
                         &p.provenance.file,
                         "/sandbox",
-                        format!("{id} and {other_id} both set sandbox.{} from packs at the same depth (resolution 93)", e.key),
+                        format!(
+                            "{id} and {other_id} both set sandbox.{} from packs at the same depth (resolution 93)",
+                            e.key
+                        ),
                     );
                 }
             }
@@ -674,7 +841,9 @@ fn key_op(op: wr::KeyOp) -> KeyOp {
 /// The one path a rule's scope names, when its files are a single literal path (no wildcard, brace set or
 /// class): where a plain-text test case is written (04.83).
 fn literal_path(scope: &Scope) -> Option<String> {
-    let ScopeFiles::Matching(p) = &scope.files else { return None };
+    let ScopeFiles::Matching(p) = &scope.files else {
+        return None;
+    };
     match p.entries() {
         [FilePattern::Glob { polarity: Polarity::Include, glob, .. }] => {
             let g = glob.as_str();
@@ -757,7 +926,11 @@ fn policy(id: RuleId, f: &Found, w: wp::PolicyFile, raw: &Value, ctx: &mut Ctx<'
     let body = match (&w.behaviour, controls) {
         (Some(b), false) => {
             if b.count.is_none() && b.decides.is_none() {
-                ctx.issues.error(file, "/behaviour", "a behaviour counts calls (count) or decides calls (decides) (resolution 94)");
+                ctx.issues.error(
+                    file,
+                    "/behaviour",
+                    "a behaviour counts calls (count) or decides calls (decides) (resolution 94)",
+                );
             }
             PolicyBody::Behaviour(Behaviour { decision: decision(b.decision), spec: section(raw, "/behaviour") })
         }
@@ -770,12 +943,28 @@ fn policy(id: RuleId, f: &Found, w: wp::PolicyFile, raw: &Value, ctx: &mut Ctx<'
                 };
                 let tool = p.rule.split_once('(').map_or(p.rule.as_str(), |(t, _)| t);
                 if via == Via::Hook && !HOOK_TOOLS.contains(&tool) {
-                    ctx.issues.error(file, ptr(&ptr("/permissions", i), "rule"), format!("a via: hook permission names a file tool ({}), not {tool} (04.95)", HOOK_TOOLS.join(", ")));
+                    ctx.issues.error(
+                        file,
+                        ptr(&ptr("/permissions", i), "rule"),
+                        format!(
+                            "a via: hook permission names a file tool ({}), not {tool} (04.95)",
+                            HOOK_TOOLS.join(", ")
+                        ),
+                    );
                 }
                 if via == Via::Settings && p.reason.is_some() {
-                    ctx.issues.error(file, ptr(&ptr("/permissions", i), "reason"), "reason is given only via: hook (04.95)");
+                    ctx.issues.error(
+                        file,
+                        ptr(&ptr("/permissions", i), "reason"),
+                        "reason is given only via: hook (04.95)",
+                    );
                 }
-                permissions.push(Permission { decision: decision(p.decision), rule: p.rule.clone(), via, reason: p.reason.clone() });
+                permissions.push(Permission {
+                    decision: decision(p.decision),
+                    rule: p.rule.clone(),
+                    via,
+                    reason: p.reason.clone(),
+                });
             }
             let mut guards = Vec::new();
             for (i, g) in w.guards.iter().flatten().enumerate() {
@@ -796,11 +985,19 @@ fn policy(id: RuleId, f: &Found, w: wp::PolicyFile, raw: &Value, ctx: &mut Ctx<'
                 });
                 if let Some(d) = g.decider.map(decider) {
                     if decision(g.decision) != d.decision() {
-                        ctx.issues.error(file, ptr(&p, "decision"), format!("{} decides {} (04.111)", d.as_str(), decision_name(d.decision())));
+                        ctx.issues.error(
+                            file,
+                            ptr(&p, "decision"),
+                            format!("{} decides {} (04.111)", d.as_str(), decision_name(d.decision())),
+                        );
                     }
                     match (d.reads_fact(), g.fact.is_some()) {
-                        (true, false) => ctx.issues.error(file, p.clone(), format!("{} needs fact (04.114)", d.as_str())),
-                        (false, true) => ctx.issues.error(file, ptr(&p, "fact"), format!("{} reads no fact (04.114)", d.as_str())),
+                        (true, false) => {
+                            ctx.issues.error(file, p.clone(), format!("{} needs fact (04.114)", d.as_str()))
+                        }
+                        (false, true) => {
+                            ctx.issues.error(file, ptr(&p, "fact"), format!("{} reads no fact (04.114)", d.as_str()))
+                        }
                         _ => {}
                     }
                 }
@@ -834,27 +1031,42 @@ fn policy(id: RuleId, f: &Found, w: wp::PolicyFile, raw: &Value, ctx: &mut Ctx<'
             PolicyBody::Controls { permissions, guards, sandbox }
         }
         _ => {
-            ctx.issues.error(file, "", "a policy holds permissions, guards or sandbox, or a behaviour alone (02 item shape)");
+            ctx.issues.error(
+                file,
+                "",
+                "a policy holds permissions, guards or sandbox, or a behaviour alone (02 item shape)",
+            );
             return None;
         }
     };
     let asks = match &body {
         PolicyBody::Behaviour(b) => b.decision == Decision::Ask,
         PolicyBody::Controls { permissions, guards, .. } => {
-            permissions.iter().any(|p| p.decision == Decision::Ask) || guards.iter().any(|g| g.decision == Decision::Ask)
+            permissions.iter().any(|p| p.decision == Decision::Ask)
+                || guards.iter().any(|g| g.decision == Decision::Ask)
         }
     };
     if w.review.is_some() && !asks {
         ctx.issues.error(file, "/review", "review is accepted only on a policy with an ask (04.92)");
     }
     let sandbox_only = matches!(&body, PolicyBody::Controls { permissions, guards, .. } if permissions.is_empty() && guards.is_empty());
-    let has_tests = ["/tests/match", "/tests/no_match"].iter().any(|p| raw.pointer(p).and_then(Value::as_array).is_some_and(|a| !a.is_empty()));
+    let has_tests = ["/tests/match", "/tests/no_match"]
+        .iter()
+        .any(|p| raw.pointer(p).and_then(Value::as_array).is_some_and(|a| !a.is_empty()));
     if !has_tests && !sandbox_only {
         ctx.issues.error(file, "", "a policy has tests, unless it is made only of sandbox entries (04.125)");
     }
     let tests = PolicyTests {
-        matching: raw.pointer("/tests/match").and_then(Value::as_array).map(|a| a.iter().cloned().map(|v| PolicyCase(Section::new(v))).collect()).unwrap_or_default(),
-        not_matching: raw.pointer("/tests/no_match").and_then(Value::as_array).map(|a| a.iter().cloned().map(|v| PolicyCase(Section::new(v))).collect()).unwrap_or_default(),
+        matching: raw
+            .pointer("/tests/match")
+            .and_then(Value::as_array)
+            .map(|a| a.iter().cloned().map(|v| PolicyCase(Section::new(v))).collect())
+            .unwrap_or_default(),
+        not_matching: raw
+            .pointer("/tests/no_match")
+            .and_then(Value::as_array)
+            .map(|a| a.iter().cloned().map(|v| PolicyCase(Section::new(v))).collect())
+            .unwrap_or_default(),
     };
     Some(Policy {
         id,
@@ -869,12 +1081,22 @@ fn policy(id: RuleId, f: &Found, w: wp::PolicyFile, raw: &Value, ctx: &mut Ctx<'
     })
 }
 
-fn capability(id: CapabilityId, f: &Found, w: wc::CapabilityFile, env: &Env<'_>, ctx: &mut Ctx<'_>) -> Option<Capability> {
+fn capability(
+    id: CapabilityId,
+    f: &Found,
+    w: wc::CapabilityFile,
+    env: &Env<'_>,
+    ctx: &mut Ctx<'_>,
+) -> Option<Capability> {
     let ids = &env.capabilities;
     let file = &f.file.file.clone();
     let at = At { file, pointer: "/when".into(), site: Site::Capability, default_file: None };
     let when = cond::plan(w.when.as_ref(), &at, &ctx.names, &mut ctx.issues);
-    let user_level = f.owner.pack().and_then(|p| env.packs.get(p)).is_some_and(|p| p.activation.level() == crate::model::items::Level::User);
+    let user_level = f
+        .owner
+        .pack()
+        .and_then(|p| env.packs.get(p))
+        .is_some_and(|p| p.activation.level() == crate::model::items::Level::User);
     if user_level && when.atoms().iter().any(|a| a.kind() != AtomKind::Packs) {
         ctx.issues.error(file, "/when", "a user-level pack's capability conditions only on packs (02.19)");
     }
@@ -912,7 +1134,12 @@ fn capability(id: CapabilityId, f: &Found, w: wc::CapabilityFile, env: &Env<'_>,
     })
 }
 
-fn setup(id: SetupId, (f, w, raw): (&FoundSetup, ws::SetupFile, &Value), env: &Env<'_>, ctx: &mut Ctx<'_>) -> Option<Setup> {
+fn setup(
+    id: SetupId,
+    (f, w, raw): (&FoundSetup, ws::SetupFile, &Value),
+    env: &Env<'_>,
+    ctx: &mut Ctx<'_>,
+) -> Option<Setup> {
     let file = &f.found.file.file.clone();
     let owner = &f.found.owner;
     let here = Here { owner, file, env };
@@ -960,7 +1187,8 @@ fn setup(id: SetupId, (f, w, raw): (&FoundSetup, ws::SetupFile, &Value), env: &E
             }
             Some(SetupStep::Ignore(section(raw, &ptr(&p, "ignore"))))
         } else if let Some(t) = &a.tool_config {
-            ctx.tool(&t.tool, file, format!("{p}/tool-config/tool")).map(|tool| SetupStep::ToolConfig { tool, settings: t.settings.clone() })
+            ctx.tool(&t.tool, file, format!("{p}/tool-config/tool"))
+                .map(|tool| SetupStep::ToolConfig { tool, settings: t.settings.clone() })
         } else if let Some(add) = &a.add {
             match add {
                 ws::Add::Packages(pk) => {
@@ -970,7 +1198,11 @@ fn setup(id: SetupId, (f, w, raw): (&FoundSetup, ws::SetupFile, &Value), env: &E
                             Some(v) => match VersionRange::parse(v) {
                                 Ok(r) => Some(r),
                                 Err(e) => {
-                                    ctx.issues.error(file, format!("{p}/add/packages/{j}/version"), format!("the version range {v:?} does not parse: {e}"));
+                                    ctx.issues.error(
+                                        file,
+                                        format!("{p}/add/packages/{j}/version"),
+                                        format!("the version range {v:?} does not parse: {e}"),
+                                    );
                                     continue;
                                 }
                             },
@@ -984,7 +1216,11 @@ fn setup(id: SetupId, (f, w, raw): (&FoundSetup, ws::SetupFile, &Value), env: &E
             }
         } else if let Some(t) = &a.template {
             if !f.templates.contains_key(&t.template) {
-                ctx.issues.error(file, format!("{p}/template/template"), format!("the setup has no template {}", t.template));
+                ctx.issues.error(
+                    file,
+                    format!("{p}/template/template"),
+                    format!("the setup has no template {}", t.template),
+                );
             }
             Some(SetupStep::Template { file: t.file.clone(), template: t.template.clone() })
         } else if let Some(o) = &a.operation {
@@ -995,7 +1231,8 @@ fn setup(id: SetupId, (f, w, raw): (&FoundSetup, ws::SetupFile, &Value), env: &E
         } else if let Some(d) = &a.delete {
             Some(SetupStep::Delete(d.clone()))
         } else if let Some(x) = &a.extension {
-            ctx.code_ref::<kind::SetupAction>(&x.name, owner, file, format!("{p}/extension/name")).map(|code| SetupStep::Extension { code, value: x.value.clone() })
+            ctx.code_ref::<kind::SetupAction>(&x.name, owner, file, format!("{p}/extension/name"))
+                .map(|code| SetupStep::Extension { code, value: x.value.clone() })
         } else {
             ctx.issues.error(file, p.clone(), "an action gives one step kind");
             None

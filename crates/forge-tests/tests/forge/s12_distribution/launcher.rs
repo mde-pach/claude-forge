@@ -13,7 +13,12 @@ fn s12_20_the_launcher_finds_the_repository_from_the_project_dir_or_cwd() {
     let p = pinned("0.0.1");
     p.file("sub/x.txt", "x\n");
     assert!(launched(&p.forge_cmd().args(["status"]).cwd("sub").run()));
-    let run = p.forge_cmd().args(["status"]).in_dir(p.sandbox()).env("CLAUDE_PROJECT_DIR", p.root().display().to_string()).run();
+    let run = p
+        .forge_cmd()
+        .args(["status"])
+        .in_dir(p.sandbox())
+        .env("CLAUDE_PROJECT_DIR", p.root().display().to_string())
+        .run();
     assert!(launched(&run), "{run:?}");
 
     let q = Project::new();
@@ -109,7 +114,9 @@ fn s12_27_a_cached_binary_of_another_version() {
     fs::copy(forge_bin(), cached(&p, "0.0.1")).expect("copy");
     let v = running_version(&p);
     let run = p.forge(["status"]);
-    let want = format!("The cached Forge 0.0.1 binary reports version {v}, so it ran as {v}. Delete it and run `forge apply` to download it again.");
+    let want = format!(
+        "The cached Forge 0.0.1 binary reports version {v}, so it ran as {v}. Delete it and run `forge apply` to download it again."
+    );
     assert!(said(&run).contains(&want), "{run:?}");
 }
 
@@ -129,7 +136,10 @@ fn s12_29_an_unreadable_lock() {
     let p = pinned("0.0.1");
     p.file("forge.lock", "forge = 12\n");
     let run = p.forge(["status"]);
-    assert!(said(&run).contains(". The installed Forge version ran instead; fix forge.lock or run `forge apply`."), "{run:?}");
+    assert!(
+        said(&run).contains(". The installed Forge version ran instead; fix forge.lock or run `forge apply`."),
+        "{run:?}"
+    );
     assert!(!launched(&run));
 }
 
@@ -141,7 +151,10 @@ fn s12_30_the_user_lock_pins_nothing() {
     apply_user(&p);
     let lock = p.user_claude_dir().join("forge-user.lock");
     let text = fs::read_to_string(&lock).expect("user lock");
-    let pinned_text: String = text.lines().map(|l| if l.starts_with("forge = ") { "forge = \"0.0.1\"\n".to_string() } else { format!("{l}\n") }).collect();
+    let pinned_text: String = text
+        .lines()
+        .map(|l| if l.starts_with("forge = ") { "forge = \"0.0.1\"\n".to_string() } else { format!("{l}\n") })
+        .collect();
     fs::write(&lock, pinned_text).expect("pin");
     write_stub(&cached(&p, "0.0.1"));
     assert!(!launched(&p.forge(["status"])));

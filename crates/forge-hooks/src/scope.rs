@@ -49,13 +49,7 @@ pub(crate) struct Duties {
 impl Duties {
     /// The user level when it is applied on this machine, else the project level.
     pub(crate) fn of(user_level: Applied) -> Duties {
-        Duties {
-            holder: if user_level == Applied::Yes {
-                Level::User
-            } else {
-                Level::Project
-            },
-        }
+        Duties { holder: if user_level == Applied::Yes { Level::User } else { Level::Project } }
     }
 }
 
@@ -85,10 +79,7 @@ impl Scope {
     /// Whether this level's record exists: without one, the level has no opinion (09.21).
     pub(crate) fn applied(&self) -> bool {
         match self.level {
-            Level::Project => self
-                .project
-                .as_ref()
-                .is_some_and(|p| p.applied == Applied::Yes),
+            Level::Project => self.project.as_ref().is_some_and(|p| p.applied == Applied::Yes),
             Level::User => self.duties.holder == Level::User,
         }
     }
@@ -102,11 +93,7 @@ impl Scope {
 /// The nearest directory from `start` up to `top` holding one of the project files, in their preference order.
 fn nearest(start: &Path, top: &Path) -> Option<PathBuf> {
     PROJECT_FILES.iter().find_map(|f| {
-        start
-            .ancestors()
-            .take_while(|d| d.starts_with(top))
-            .find(|d| d.join(f).is_file())
-            .map(Path::to_path_buf)
+        start.ancestors().take_while(|d| d.starts_with(top)).find(|d| d.join(f).is_file()).map(Path::to_path_buf)
     })
 }
 
@@ -123,18 +110,12 @@ pub(crate) fn resolve(world: &World, envelope: &Envelope, level: Level) -> Scope
         let start = cwd.canonicalize().unwrap_or_else(|_| cwd.clone());
         let root = nearest(&start, &top)?;
         let repo = RepoId::of_root(&root).ok()?;
-        let applied =
-            if root.join(SHARED_RECORD).is_file() || world.home.machine_record(&repo).is_file() {
-                Applied::Yes
-            } else {
-                Applied::No
-            };
-        Some(Project {
-            git: world.git.repo(&root),
-            root,
-            repo,
-            applied,
-        })
+        let applied = if root.join(SHARED_RECORD).is_file() || world.home.machine_record(&repo).is_file() {
+            Applied::Yes
+        } else {
+            Applied::No
+        };
+        Some(Project { git: world.git.repo(&root), root, repo, applied })
     });
     let user = match world.env.claude_config_dir() {
         Some(d) if d.join(USER_RECORD).is_file() => Applied::Yes,
@@ -145,17 +126,7 @@ pub(crate) fn resolve(world: &World, envelope: &Envelope, level: Level) -> Scope
             SessionStore::at(world.home.session_dir(&p.repo, &envelope.session)),
             NoteStore::of_repo(&world.home, &p.repo),
         ),
-        None => (
-            SessionStore::at(world.home.user_session_dir(&envelope.session)),
-            NoteStore::of_user(&world.home),
-        ),
+        None => (SessionStore::at(world.home.user_session_dir(&envelope.session)), NoteStore::of_user(&world.home)),
     };
-    Scope {
-        level,
-        project,
-        duties: Duties::of(user),
-        store,
-        notes,
-        cwd,
-    }
+    Scope { level, project, duties: Duties::of(user), store, notes, cwd }
 }

@@ -128,13 +128,16 @@ impl CapabilitySelector for ModelSelector<'_> {
             })?;
         match reply.status {
             status::OK => {}
-            s @ (status::UNAUTHORIZED | status::FORBIDDEN) => return Err(SelectorError::KeyRefused(s)),
+            s @ (status::UNAUTHORIZED | status::FORBIDDEN) => {
+                return Err(SelectorError::KeyRefused(s));
+            }
             s @ status::TOO_MANY_REQUESTS => return Err(SelectorError::RateLimited(s)),
-            s @ (status::SERVICE_UNAVAILABLE | status::OVERLOADED) => return Err(SelectorError::Overloaded(s)),
+            s @ (status::SERVICE_UNAVAILABLE | status::OVERLOADED) => {
+                return Err(SelectorError::Overloaded(s));
+            }
             s => return Err(SelectorError::Refused(s)),
         }
-        let value: Value =
-            serde_json::from_slice(&reply.body).map_err(|e| SelectorError::Unparsable(e.to_string()))?;
+        let value: Value = serde_json::from_slice(&reply.body).map_err(|e| SelectorError::Unparsable(e.to_string()))?;
         match self.config.protocol {
             Protocol::Noul => noul::read(&value, call),
         }

@@ -44,14 +44,8 @@ pub struct HttpServer {
 impl HttpServer {
     /// Serves the files below `root`.
     pub fn serve(root: PathBuf) -> HttpServer {
-        let listener =
-            TcpListener::bind("127.0.0.1:0").unwrap_or_else(|e| panic!("cannot bind loopback: {e}"));
-        let url = format!(
-            "http://{}",
-            listener
-                .local_addr()
-                .unwrap_or_else(|e| panic!("no local address: {e}"))
-        );
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap_or_else(|e| panic!("cannot bind loopback: {e}"));
+        let url = format!("http://{}", listener.local_addr().unwrap_or_else(|e| panic!("no local address: {e}")));
         let requests = Arc::new(Mutex::new(Vec::new()));
         let seen = Arc::clone(&requests);
         std::thread::spawn(move || {
@@ -60,28 +54,19 @@ impl HttpServer {
                     continue;
                 };
                 let file = root.join(request.path.trim_start_matches('/'));
-                seen.lock()
-                    .unwrap_or_else(|e| e.into_inner())
-                    .push(request);
-                let body = if file.is_file() {
-                    fs::read(&file).ok()
-                } else {
-                    None
-                };
+                seen.lock().unwrap_or_else(|e| e.into_inner()).push(request);
+                let body = if file.is_file() { fs::read(&file).ok() } else { None };
                 let mut stream = stream;
                 let _ = match body {
                     Some(bytes) => stream
                         .write_all(
-                            format!(
-                                "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
-                                bytes.len()
-                            )
-                            .as_bytes(),
+                            format!("HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", bytes.len())
+                                .as_bytes(),
                         )
                         .and_then(|()| stream.write_all(&bytes)),
-                    None => stream.write_all(
-                        b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
-                    ),
+                    None => {
+                        stream.write_all(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+                    }
                 };
                 let _ = stream.flush();
             }
@@ -91,10 +76,7 @@ impl HttpServer {
 
     /// Every request so far, in order.
     pub fn requests(&self) -> Vec<Request> {
-        self.requests
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .clone()
+        self.requests.lock().unwrap_or_else(|e| e.into_inner()).clone()
     }
 
     /// The paths requested so far, in order.
@@ -176,18 +158,10 @@ pub fn release_dir(p: &Project, releases: &[(&str, &Path)], good_sums: bool) -> 
         fs::create_dir_all(&dir).unwrap_or_else(|e| panic!("cannot create {}: {e}", dir.display()));
         let asset = format!("{name}.tar.gz");
         let mut tar = Command::new("tar");
-        tar.arg("-czf")
-            .arg(dir.join(&asset))
-            .arg("-C")
-            .arg(p.sandbox().join("stage"))
-            .arg(&name);
+        tar.arg("-czf").arg(dir.join(&asset)).arg("-C").arg(p.sandbox().join("stage")).arg(&name);
         let run = run_command(tar, None, format!("tar -czf {asset}"));
         assert_eq!(run.code, 0, "cannot pack {asset}\n{run:?}");
-        let sum = if good_sums {
-            file_sha256(&dir.join(&asset))
-        } else {
-            "0".repeat(64)
-        };
+        let sum = if good_sums { file_sha256(&dir.join(&asset)) } else { "0".repeat(64) };
         fs::write(dir.join("SHA256SUMS"), format!("{sum}  {asset}\n"))
             .unwrap_or_else(|e| panic!("cannot write SHA256SUMS: {e}"));
     }
@@ -206,11 +180,8 @@ pub fn write_launcher_stub(path: &Path) {
     if let Some(dir) = path.parent() {
         fs::create_dir_all(dir).unwrap_or_else(|e| panic!("cannot create {}: {e}", dir.display()));
     }
-    fs::write(
-        path,
-        "#!/bin/sh\necho \"launched $FORGE_LAUNCHED_VERSION $*\"\n",
-    )
-    .unwrap_or_else(|e| panic!("cannot write {}: {e}", path.display()));
+    fs::write(path, "#!/bin/sh\necho \"launched $FORGE_LAUNCHED_VERSION $*\"\n")
+        .unwrap_or_else(|e| panic!("cannot write {}: {e}", path.display()));
     make_executable(path);
 }
 
@@ -221,13 +192,7 @@ pub fn launched(run: &Run) -> bool {
 
 /// Runs `program` (not the sandbox's `claude-forge`: an installed copy, a script) in `dir` with the project's
 /// environment plus `envs`.
-pub fn run_program(
-    p: &Project,
-    program: &Path,
-    args: &[&str],
-    envs: &[(&str, &str)],
-    dir: &Path,
-) -> Run {
+pub fn run_program(p: &Project, program: &Path, args: &[&str], envs: &[(&str, &str)], dir: &Path) -> Run {
     let mut cmd = Command::new(program);
     cmd.args(args).current_dir(dir).env_clear();
     for (k, v) in p.base_env() {
@@ -236,11 +201,7 @@ pub fn run_program(
     for (k, v) in envs {
         cmd.env(k, v);
     }
-    run_command(
-        cmd,
-        None,
-        format!("{} {}", program.display(), args.join(" ")),
-    )
+    run_command(cmd, None, format!("{} {}", program.display(), args.join(" ")))
 }
 
 #[track_caller]

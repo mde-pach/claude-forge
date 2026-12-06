@@ -10,9 +10,9 @@ use forge_core::ids::ToolId;
 use forge_core::output::{Finding, Location, Note, NoteKind, NoteSubject, Position, Severity};
 use forge_core::shell::quote;
 use forge_core::world::proc::{ExitStatus, Invocation};
+use forge_tools::output::ToolOutput;
 use forge_tools::read::{ReadContext, ReadOutcome};
 use forge_tools::{OpCall, OpInputs};
-use forge_tools::output::ToolOutput;
 
 use super::action::{Budget, Ended, Performed, Reading, command_line};
 use super::{Exec, Job};
@@ -35,12 +35,16 @@ pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>, script: Script<'_>, budget: Bu
     let Budget { files, timeout, own } = budget;
     let text = match expand(exec, job, script.text, files) {
         Ok(t) => t,
-        Err(skip) => return Performed { ended: Ended::Skipped(skip), command: String::new(), notes: Vec::new() },
+        Err(skip) => {
+            return Performed { ended: Ended::Skipped(skip), command: String::new(), notes: Vec::new() };
+        }
     };
     let command = command_line(&job.unit.dir, &text);
     let path = match tool_path(exec, job, script.tools) {
         Ok(p) => p,
-        Err(skip) => return Performed { ended: Ended::Skipped(skip), command, notes: Vec::new() },
+        Err(skip) => {
+            return Performed { ended: Ended::Skipped(skip), command, notes: Vec::new() };
+        }
     };
     let inv = exec.env.iter().fold(
         Invocation::new("sh").arg("-c").arg(&text).cwd(exec.unit_dir(&job.unit.dir)).env("PATH", path).timeout(timeout),
@@ -121,7 +125,9 @@ fn read(
             diagnostics: Some(&spec.diagnostics),
         };
         return match r.read(&ToolOutput::of(out), &ctx) {
-            ReadOutcome::Hits(hits) => Ok((hits.iter().map(|h| h.finding(job.rule.id.clone())).collect(), Reading::Decided)),
+            ReadOutcome::Hits(hits) => {
+                Ok((hits.iter().map(|h| h.finding(job.rule.id.clone())).collect(), Reading::Decided))
+            }
             ReadOutcome::Skipped(note) => Err(note),
         };
     }
@@ -130,8 +136,10 @@ fn read(
 
 fn location_line() -> Option<&'static Regex> {
     static RE: OnceLock<Option<Regex>> = OnceLock::new();
-    RE.get_or_init(|| Regex::new(r"^(?P<path>[^:\s][^:]*?):(?P<line>[0-9]+)(?::(?P<column>[0-9]+))?:?\s*(?P<message>.*)$").ok())
-        .as_ref()
+    RE.get_or_init(|| {
+        Regex::new(r"^(?P<path>[^:\s][^:]*?):(?P<line>[0-9]+)(?::(?P<column>[0-9]+))?:?\s*(?P<message>.*)$").ok()
+    })
+    .as_ref()
 }
 
 fn lines(job: &Job<'_>, text: &str) -> Vec<Finding> {
@@ -148,8 +156,10 @@ fn lines(job: &Job<'_>, text: &str) -> Vec<Finding> {
                 let column = c.name("column").and_then(|m| m.as_str().parse().ok());
                 let message = c.name("message").map_or("", |m| m.as_str()).trim();
                 let message = if message.is_empty() { job.rule.description.clone() } else { message.to_owned() };
-                let location =
-                    Location { path: job.unit.repo_path(path.trim_start_matches("./")), position: Some(Position { line, column }) };
+                let location = Location {
+                    path: job.unit.repo_path(path.trim_start_matches("./")),
+                    position: Some(Position { line, column }),
+                };
                 out.push(Finding::new(job.rule.id.clone(), Severity::Error, message).at(location));
             }
             None => match out.last_mut() {
@@ -232,7 +242,8 @@ fn value(exec: &Exec<'_>, job: &Job<'_>, name: &str, files: &[String]) -> Result
 
 /// `{op:<tool>/<op>}`: the operation's resolved command line.
 fn op_line(exec: &Exec<'_>, job: &Job<'_>, text: &str) -> Result<String, Skip> {
-    let (tool, op) = text.split_once('/').ok_or_else(|| Skip::DoesNotCompile(format!("{{op:{text}}} names no operation")))?;
+    let (tool, op) =
+        text.split_once('/').ok_or_else(|| Skip::DoesNotCompile(format!("{{op:{text}}} names no operation")))?;
     let tool = ToolId::parse(tool).map_err(|e| Skip::DoesNotCompile(e.to_string()))?;
     let op = forge_packs::ids::OpName::parse(op).map_err(|e| Skip::DoesNotCompile(e.to_string()))?;
     let bound = exec

@@ -8,11 +8,7 @@ use super::support::*;
 /// `t/no-todo` calling it.
 fn out_project(script: &str, reader: Option<Value>) -> Project {
     let p = Project::new();
-    p.pack(
-        &Pack::new("t")
-            .tool("gg", gg_out(script, reader))
-            .rule("no-todo", run_rule("gg", "out")),
-    );
+    p.pack(&Pack::new("t").tool("gg", gg_out(script, reader)).rule("no-todo", run_rule("gg", "out")));
     p.file("app.txt", "x\n");
     p
 }
@@ -20,26 +16,15 @@ fn out_project(script: &str, reader: Option<Value>) -> Project {
 #[test]
 fn s06_44_an_invocation_gets_no_color_and_the_tools_env_and_unset() {
     let p = Project::new();
-    let mut tool = gg_out(
-        r#"printf '%s|%s|%s\n' "$NO_COLOR" "$GG_SET" "$GG_GONE""#,
-        Some(message_reader()),
-    );
+    let mut tool = gg_out(r#"printf '%s|%s|%s\n' "$NO_COLOR" "$GG_SET" "$GG_GONE""#, Some(message_reader()));
     tool["env"] = json!({"GG_SET": "yes"});
     tool["unset"] = json!(["GG_GONE"]);
-    p.pack(
-        &Pack::new("t")
-            .tool("gg", tool)
-            .rule("no-todo", run_rule("gg", "out")),
-    );
+    p.pack(&Pack::new("t").tool("gg", tool).rule("no-todo", run_rule("gg", "out")));
     p.env("GG_GONE", "still here");
 
     let run = check_all(&p);
 
-    assert_eq!(
-        finding_tuples(&run, RULE),
-        vec![(String::new(), 0, "1|yes|".to_string())],
-        "{run:?}"
-    );
+    assert_eq!(finding_tuples(&run, RULE), vec![(String::new(), 0, "1|yes|".to_string())], "{run:?}");
 }
 
 #[test]
@@ -57,26 +42,16 @@ fn s06_45_an_invocation_passes_the_personal_layer_argument() {
         "dialect": "toml",
         "personal": {"arg": "--gg-config"}
     });
-    p.pack(
-        &Pack::new("t")
-            .tool("gg", tool)
-            .rule("no-todo", run_rule("gg", "out")),
-    );
+    p.pack(&Pack::new("t").tool("gg", tool).rule("no-todo", run_rule("gg", "out")));
     p.file("gg.toml", "# gg\n");
     p.file(".forge/personal/tools/gg.toml", "# mine\n");
 
     let run = check_all(&p);
 
-    let messages: Vec<String> = finding_tuples(&run, RULE)
-        .into_iter()
-        .map(|f| f.2)
-        .collect();
+    let messages: Vec<String> = finding_tuples(&run, RULE).into_iter().map(|f| f.2).collect();
     assert_eq!(messages.len(), 2, "{run:?}");
     assert_eq!(messages[0], "--gg-config", "{run:?}");
-    assert!(
-        messages[1].ends_with(".forge/personal/tools/gg.toml"),
-        "{run:?}"
-    );
+    assert!(messages[1].ends_with(".forge/personal/tools/gg.toml"), "{run:?}");
 }
 
 #[test]
@@ -88,11 +63,7 @@ fn s06_46_terminal_escapes_are_removed_from_tool_output() {
 
     let run = check_all(&p);
 
-    assert_eq!(
-        finding_tuples(&run, RULE),
-        vec![("app.txt".to_string(), 1, "red word".to_string())],
-        "{run:?}"
-    );
+    assert_eq!(finding_tuples(&run, RULE), vec![("app.txt".to_string(), 1, "red word".to_string())], "{run:?}");
 }
 
 #[test]
@@ -100,11 +71,7 @@ fn s06_47_a_usage_error_is_a_note_and_no_finding() {
     let p = Project::new();
     let mut tool = gg();
     tool["versions"]["ranges"][0]["ops"]["lint"] = json!(["grep", "--bogus-flag", "{files}"]);
-    p.pack(
-        &Pack::new("t")
-            .tool("gg", tool)
-            .rule("no-todo", run_rule("gg", "lint")),
-    );
+    p.pack(&Pack::new("t").tool("gg", tool).rule("no-todo", run_rule("gg", "lint")));
     p.file("app.txt", "TODO\n");
     let v = git_version();
 
@@ -113,9 +80,8 @@ fn s06_47_a_usage_error_is_a_note_and_no_finding() {
     run.success().no_finding(RULE);
     let notes = note_texts(&run, "not-enforced");
     assert!(
-        notes.iter().any(|n| n.starts_with(&format!(
-            "skipped: gg {v} rejected the command (gg grep --bogus-flag"
-        )) && n.ends_with("): error: unknown option `bogus-flag'")),
+        notes.iter().any(|n| n.starts_with(&format!("skipped: gg {v} rejected the command (gg grep --bogus-flag"))
+            && n.ends_with("): error: unknown option `bogus-flag'")),
         "{run:?}"
     );
 }
@@ -129,19 +95,13 @@ fn s06_48_a_stdin_operation_is_never_a_usage_error() {
     tool["operations"]["lint"] = json!({"stdin": true, "files": "one"});
     tool["read"]["lint"]["files"] = json!("scope");
     tool["read"]["lint"]["each"] = json!("file");
-    p.pack(
-        &Pack::new("t")
-            .tool("gg", tool)
-            .rule("no-todo", run_rule("gg", "lint")),
-    );
+    p.pack(&Pack::new("t").tool("gg", tool).rule("no-todo", run_rule("gg", "lint")));
     p.file("app.txt", "TODO\n");
 
     let run = check_all(&p);
 
     assert!(
-        !run.notes().iter().any(|n| n["text"]
-            .as_str()
-            .is_some_and(|t| t.contains("rejected the command"))),
+        !run.notes().iter().any(|n| n["text"].as_str().is_some_and(|t| t.contains("rejected the command"))),
         "{run:?}"
     );
 }
@@ -154,12 +114,7 @@ fn s06_50_a_tool_killed_by_a_signal_is_a_forge_failure_note() {
 
     run.success().no_finding(RULE);
     let notes = note_texts(&run, "forge-failure");
-    assert!(
-        notes
-            .iter()
-            .any(|n| n.contains("signal") || n.contains("KILL")),
-        "the note names the signal\n{run:?}"
-    );
+    assert!(notes.iter().any(|n| n.contains("signal") || n.contains("KILL")), "the note names the signal\n{run:?}");
 }
 
 #[test]
@@ -168,10 +123,7 @@ fn s06_51_an_operation_without_a_reader_passes_its_output_through_unchanged() {
     p.pack(
         &Pack::new("t")
             .tool("gg", gg_out(r"printf 'hello\n'", None))
-            .rule(
-                "no-todo",
-                shell_rule("lint", &or_broken(r#"test "$({op:gg/out})" = hello || exit 1"#)),
-            ),
+            .rule("no-todo", shell_rule("lint", &or_broken(r#"test "$({op:gg/out})" = hello || exit 1"#))),
     );
     p.file("app.txt", "x\n");
 
@@ -213,11 +165,7 @@ fn s06_52_a_code_newer_than_the_installed_release_is_code_too_new() {
 
     let status = p.status_json();
 
-    section_has(
-        &status,
-        "audits",
-        &format!("S307 needs ruff ≥ 99.0.0; this project has {pin}"),
-    );
+    section_has(&status, "audits", &format!("S307 needs ruff ≥ 99.0.0; this project has {pin}"));
 }
 
 #[test]
@@ -228,25 +176,19 @@ fn s06_53_an_audit_refused_as_code_too_new_prints_no_snippet() {
 
     let run = p.forge(["status"]);
 
-    run.success()
-        .stdout_has("S307 needs ruff")
-        .stdout_lacks("extend-select");
+    run.success().stdout_has("S307 needs ruff").stdout_lacks("extend-select");
 }
 
 #[test]
 fn s06_54_a_renamed_code_is_written_under_the_name_the_installed_release_uses() {
     let ruff = ruff_edited(|t| {
-        t.replace(
-            "  renames:\n",
-            "  renames:\n    - {code: S307, since: 99.0.0, earlier: [\"S999\"]}\n",
-        )
+        t.replace("  renames:\n", "  renames:\n    - {code: S307, since: 99.0.0, earlier: [\"S999\"]}\n")
     });
     let p = ruff_project(ruff, &["S307"]);
 
     p.forge(["apply", "--yes"]).success();
 
-    p.assert_file_has(".forge/tools/ruff.toml", "\"S999\"")
-        .assert_file_lacks(".forge/tools/ruff.toml", "\"S307\"");
+    p.assert_file_has(".forge/tools/ruff.toml", "\"S999\"").assert_file_lacks(".forge/tools/ruff.toml", "\"S307\"");
 }
 
 #[test]

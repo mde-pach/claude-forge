@@ -132,20 +132,12 @@ impl<'p> Session<'p> {
     pub fn call(&self, tool: &str, input: Value) -> ToolCall {
         let n = self.counter.get() + 1;
         self.counter.set(n);
-        ToolCall {
-            name: tool.to_string(),
-            input,
-            id: Some(format!("toolu_{n:04}")),
-        }
+        ToolCall { name: tool.to_string(), input, id: Some(format!("toolu_{n:04}")) }
     }
 
     /// A tool call without a `tool_use_id`.
     pub fn call_without_id(&self, tool: &str, input: Value) -> ToolCall {
-        ToolCall {
-            name: tool.to_string(),
-            input,
-            id: None,
-        }
+        ToolCall { name: tool.to_string(), input, id: None }
     }
 
     /// A Bash call.
@@ -155,18 +147,12 @@ impl<'p> Session<'p> {
 
     /// A Write call of `rel` (below the project root; an absolute path is kept).
     pub fn write(&self, rel: &str, content: &str) -> ToolCall {
-        self.call(
-            "Write",
-            json!({"file_path": self.abs(rel), "content": content}),
-        )
+        self.call("Write", json!({"file_path": self.abs(rel), "content": content}))
     }
 
     /// An Edit call of `rel`.
     pub fn edit(&self, rel: &str, old: &str, new: &str) -> ToolCall {
-        self.call(
-            "Edit",
-            json!({"file_path": self.abs(rel), "old_string": old, "new_string": new}),
-        )
+        self.call("Edit", json!({"file_path": self.abs(rel), "old_string": old, "new_string": new}))
     }
 
     /// A Read call of `rel`.
@@ -175,11 +161,7 @@ impl<'p> Session<'p> {
     }
 
     fn abs(&self, rel: &str) -> String {
-        if rel.starts_with('/') {
-            rel.to_string()
-        } else {
-            self.project.path(rel).display().to_string()
-        }
+        if rel.starts_with('/') { rel.to_string() } else { self.project.path(rel).display().to_string() }
     }
 
     // ----- events -----
@@ -202,20 +184,11 @@ impl<'p> Session<'p> {
 
     /// PostToolUse with what the tool returned.
     pub fn post_tool(&self, call: &ToolCall, response: Value) -> HookResponse {
-        self.hook(
-            "post-tool",
-            "PostToolUse",
-            call_fields(call, Some(response)),
-        )
+        self.hook("post-tool", "PostToolUse", call_fields(call, Some(response)))
     }
 
     /// PostToolUseFailure with the tool's error.
-    pub fn post_tool_failure(
-        &self,
-        call: &ToolCall,
-        error: &str,
-        interrupted: bool,
-    ) -> HookResponse {
+    pub fn post_tool_failure(&self, call: &ToolCall, error: &str, interrupted: bool) -> HookResponse {
         let mut fields = call_fields(call, None);
         fields["error"] = json!(error);
         fields["is_interrupt"] = json!(interrupted);
@@ -224,19 +197,12 @@ impl<'p> Session<'p> {
 
     /// The asynchronous type check after a call (`post-tool-types`).
     pub fn post_tool_types(&self, call: &ToolCall, response: Value) -> HookResponse {
-        self.hook(
-            "post-tool-types",
-            "PostToolUse",
-            call_fields(call, Some(response)),
-        )
+        self.hook("post-tool-types", "PostToolUse", call_fields(call, Some(response)))
     }
 
     /// PostToolBatch of `calls`, in the order they ran.
     pub fn batch_end(&self, calls: &[&ToolCall]) -> HookResponse {
-        let calls: Vec<Value> = calls
-            .iter()
-            .map(|c| call_fields(c, Some(json!({}))))
-            .collect();
+        let calls: Vec<Value> = calls.iter().map(|c| call_fields(c, Some(json!({})))).collect();
         self.hook("batch-end", "PostToolBatch", json!({"tool_calls": calls}))
     }
 
@@ -257,17 +223,11 @@ impl<'p> Session<'p> {
 
     /// SubagentStart of `agent_id` of type `agent_type`.
     pub fn subagent_start(&self, agent_id: &str, agent_type: &str) -> HookResponse {
-        self.as_subagent(agent_id, agent_type)
-            .hook("subagent-start", "SubagentStart", json!({}))
+        self.as_subagent(agent_id, agent_type).hook("subagent-start", "SubagentStart", json!({}))
     }
 
     /// SubagentStop of `agent_id` with its last message.
-    pub fn subagent_stop(
-        &self,
-        agent_id: &str,
-        agent_type: &str,
-        last_message: &str,
-    ) -> HookResponse {
+    pub fn subagent_stop(&self, agent_id: &str, agent_type: &str, last_message: &str) -> HookResponse {
         self.as_subagent(agent_id, agent_type).hook(
             "subagent-stop",
             "SubagentStop",
@@ -277,11 +237,7 @@ impl<'p> Session<'p> {
 
     /// Notification (user level).
     pub fn notification(&self, message: &str, notification_type: &str) -> HookResponse {
-        self.hook(
-            "notification",
-            "Notification",
-            json!({"message": message, "notification_type": notification_type}),
-        )
+        self.hook("notification", "Notification", json!({"message": message, "notification_type": notification_type}))
     }
 
     /// SessionEnd.
@@ -304,14 +260,8 @@ impl<'p> Session<'p> {
     pub fn input(&self, claude_event: &str, fields: Value) -> Vec<u8> {
         let mut input = Map::new();
         input.insert("session_id".into(), json!(self.id));
-        input.insert(
-            "transcript_path".into(),
-            json!(self.transcript_path().display().to_string()),
-        );
-        input.insert(
-            "cwd".into(),
-            json!(self.project.root().display().to_string()),
-        );
+        input.insert("transcript_path".into(), json!(self.transcript_path().display().to_string()));
+        input.insert("cwd".into(), json!(self.project.root().display().to_string()));
         input.insert("hook_event_name".into(), json!(claude_event));
         input.insert("permission_mode".into(), json!(self.permission_mode));
         if let Some((id, kind)) = &self.agent {
@@ -332,8 +282,7 @@ impl<'p> Session<'p> {
     /// Writes the transcript: one JSON record per line, as Claude Code keeps it.
     pub fn write_transcript(&self, records: &[Value]) -> &Self {
         let text: String = records.iter().map(|r| format!("{r}\n")).collect();
-        std::fs::write(self.transcript_path(), text)
-            .unwrap_or_else(|e| panic!("cannot write the transcript: {e}"));
+        std::fs::write(self.transcript_path(), text).unwrap_or_else(|e| panic!("cannot write the transcript: {e}"));
         self
     }
 
@@ -364,10 +313,7 @@ impl<'p> Session<'p> {
                     scope.spawn(move || {
                         let input = String::from_utf8_lossy(&stdin).into_owned();
                         barrier.wait();
-                        HookResponse {
-                            run: run_command(cmd, Some(stdin), shown),
-                            input,
-                        }
+                        HookResponse { run: run_command(cmd, Some(stdin), shown), input }
                     })
                 })
                 .collect();
@@ -392,10 +338,7 @@ impl<'p> Session<'p> {
     /// `.claude/settings.local.json`, then the user level's `settings.json`), each with the same input, in that order.
     /// The responses come back in order; [`contexts`] joins their added context.
     pub fn dispatch(&self, claude_event: &str, fields: Value) -> Vec<HookResponse> {
-        let tool = fields
-            .get("tool_name")
-            .and_then(Value::as_str)
-            .map(str::to_string);
+        let tool = fields.get("tool_name").and_then(Value::as_str).map(str::to_string);
         let files = [
             self.project.path(".claude/settings.json"),
             self.project.path(".claude/settings.local.json"),
@@ -406,13 +349,9 @@ impl<'p> Session<'p> {
             let Ok(text) = std::fs::read_to_string(&file) else {
                 continue;
             };
-            let settings: Value = serde_json::from_str(&text)
-                .unwrap_or_else(|e| panic!("{} is not JSON: {e}", file.display()));
-            for group in settings["hooks"][claude_event]
-                .as_array()
-                .into_iter()
-                .flatten()
-            {
+            let settings: Value =
+                serde_json::from_str(&text).unwrap_or_else(|e| panic!("{} is not JSON: {e}", file.display()));
+            for group in settings["hooks"][claude_event].as_array().into_iter().flatten() {
                 if !matcher_matches(group["matcher"].as_str(), tool.as_deref()) {
                     continue;
                 }
@@ -431,12 +370,7 @@ impl<'p> Session<'p> {
     }
 
     /// [`Session::dispatch`] of a tool call's event: its fields, with `response` as `tool_response` when given.
-    pub fn dispatch_call(
-        &self,
-        claude_event: &str,
-        call: &ToolCall,
-        response: Option<Value>,
-    ) -> Vec<HookResponse> {
+    pub fn dispatch_call(&self, claude_event: &str, call: &ToolCall, response: Option<Value>) -> Vec<HookResponse> {
         self.dispatch(claude_event, call_fields(call, response))
     }
 
@@ -487,25 +421,16 @@ impl<'p> Session<'p> {
         let pre = self.pre_tool(&call);
         pre.not_refused();
         let mut sh = Command::new("/bin/sh");
-        sh.args(["-c", command])
-            .current_dir(self.project.root())
-            .env_clear();
+        sh.args(["-c", command]).current_dir(self.project.root()).env_clear();
         for (k, v) in self.project.base_env() {
             sh.env(k, v);
         }
         sh.env("CLAUDECODE", "1");
         let ran = run_command(sh, None, format!("sh -c {command:?}"));
         let post = if ran.code == 0 {
-            self.post_tool(
-                &call,
-                json!({"stdout": ran.stdout, "stderr": ran.stderr, "interrupted": false}),
-            )
+            self.post_tool(&call, json!({"stdout": ran.stdout, "stderr": ran.stderr, "interrupted": false}))
         } else {
-            self.post_tool_failure(
-                &call,
-                &format!("Exit code {}\n{}", ran.code, ran.stderr),
-                false,
-            )
+            self.post_tool_failure(&call, &format!("Exit code {}\n{}", ran.code, ran.stderr), false)
         };
         let batch = self.batch_end(&[&call]);
         Cycle { pre, post, batch }
@@ -514,11 +439,7 @@ impl<'p> Session<'p> {
 
 /// The added context of every response, joined by newlines (what Claude Code gives the agent from one event).
 pub fn contexts(responses: &[HookResponse]) -> String {
-    responses
-        .iter()
-        .filter_map(HookResponse::context)
-        .collect::<Vec<_>>()
-        .join("\n")
+    responses.iter().filter_map(HookResponse::context).collect::<Vec<_>>().join("\n")
 }
 
 /// Whether a settings matcher matches `tool`: absent, empty and `*` match everything; otherwise the matcher is a
@@ -528,10 +449,8 @@ fn matcher_matches(matcher: Option<&str>, tool: Option<&str>) -> bool {
         None | Some("" | "*") => true,
         Some(m) => {
             let tool = tool.unwrap_or_default();
-            regex::Regex::new(&format!("^(?:{m})$")).map_or_else(
-                |_| m.split('|').any(|t| t == tool),
-                |re| re.is_match(tool),
-            )
+            regex::Regex::new(&format!("^(?:{m})$"))
+                .map_or_else(|_| m.split('|').any(|t| t == tool), |re| re.is_match(tool))
         }
     }
 }
@@ -539,9 +458,7 @@ fn matcher_matches(matcher: Option<&str>, tool: Option<&str>) -> bool {
 /// `(user level, hook event)` of a settings command that runs `claude-forge hook [--user] <event>`.
 fn forge_hook_of(command: &str) -> Option<(bool, String)> {
     let at = command.rfind("claude-forge hook ")?;
-    let rest = command[at + "claude-forge hook ".len()..]
-        .trim_end_matches('\'')
-        .trim();
+    let rest = command[at + "claude-forge hook ".len()..].trim_end_matches('\'').trim();
     let (user, rest) = match rest.strip_prefix("--user ") {
         Some(rest) => (true, rest.trim()),
         None => (false, rest),
@@ -588,10 +505,7 @@ impl HookResponse {
         if self.run.stdout.trim().is_empty() {
             return None;
         }
-        Some(
-            serde_json::from_str(&self.run.stdout)
-                .unwrap_or_else(|e| self.fail(&format!("stdout is not JSON: {e}"))),
-        )
+        Some(serde_json::from_str(&self.run.stdout).unwrap_or_else(|e| self.fail(&format!("stdout is not JSON: {e}"))))
     }
 
     fn specific(&self, key: &str) -> Option<Value> {
@@ -624,10 +538,7 @@ impl HookResponse {
 
     /// `systemMessage`.
     pub fn system_message(&self) -> Option<String> {
-        self.json()?
-            .get("systemMessage")?
-            .as_str()
-            .map(str::to_string)
+        self.json()?.get("systemMessage")?.as_str().map(str::to_string)
     }
 
     /// A subagent block's `reason` (`{"decision": "block", "reason": …}`).
@@ -646,10 +557,7 @@ impl HookResponse {
 
     /// `terminalSequence` of a notification.
     pub fn terminal_sequence(&self) -> Option<String> {
-        self.json()?
-            .get("terminalSequence")?
-            .as_str()
-            .map(str::to_string)
+        self.json()?.get("terminalSequence")?.as_str().map(str::to_string)
     }
 
     // ----- assertions -----

@@ -63,7 +63,8 @@ impl Recording {
     }
 
     fn put(&mut self, hash: &Sha256Hex, prompt: &str, answer: &SelectorAnswer) {
-        self.answers.insert(hash.as_str().to_owned(), Recorded { prompt: prompt.to_owned(), values: answer.values.clone() });
+        self.answers
+            .insert(hash.as_str().to_owned(), Recorded { prompt: prompt.to_owned(), values: answer.values.clone() });
     }
 
     /// Whether it holds no answer.
@@ -168,7 +169,9 @@ impl fmt::Display for CaseResult {
                 self.kind.as_str(),
                 self.prompt
             ),
-            CaseOutcome::NotAnswered(why) => write!(f, "FAIL {} {:?}: {why}", self.capability, self.prompt),
+            CaseOutcome::NotAnswered(why) => {
+                write!(f, "FAIL {} {:?}: {why}", self.capability, self.prompt)
+            }
         }
     }
 }
@@ -188,7 +191,12 @@ pub fn record_again(capability: &CapabilityId) -> String {
 }
 
 /// Runs `capability`'s test cases with `answers`.
-pub fn run_cases(capability: &Capability, answers: Answers<'_>, config: &SelectorConfig, limits: &DigestLimits) -> CaseRun {
+pub fn run_cases(
+    capability: &Capability,
+    answers: Answers<'_>,
+    config: &SelectorConfig,
+    limits: &DigestLimits,
+) -> CaseRun {
     let mut run = CaseRun::default();
     let mut recording = Recording::default();
     let cases = capability

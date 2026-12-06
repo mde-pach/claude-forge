@@ -39,8 +39,7 @@ pub fn shipped(field: &str) -> String {
         .unwrap_or_else(|e| panic!("cannot read the shipped selector configuration {}: {e}", path.display()));
     text.lines()
         .find_map(|line| {
-            line.strip_prefix(&format!("{field}:"))
-                .map(|v| v.trim().trim_matches('"').trim_matches('\'').to_string())
+            line.strip_prefix(&format!("{field}:")).map(|v| v.trim().trim_matches('"').trim_matches('\'').to_string())
         })
         .unwrap_or_else(|| panic!("{} has no `{field}`", path.display()))
 }
@@ -128,7 +127,9 @@ impl Selector {
         let (seen, answering) = (Arc::clone(&requests), Arc::clone(&script));
         std::thread::spawn(move || {
             for stream in listener.incoming().flatten() {
-                let Some(request) = read_request(&stream) else { continue };
+                let Some(request) = read_request(&stream) else {
+                    continue;
+                };
                 let (status, body) = if request.path == CALL_PATH {
                     answering.lock().unwrap_or_else(|e| e.into_inner()).reply(&request.body)
                 } else {

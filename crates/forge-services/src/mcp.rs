@@ -12,9 +12,9 @@ use std::sync::mpsc::{Sender, channel};
 use forge_core::output::{Note, NoteKind};
 use forge_core::world::clock::Clock;
 use forge_core::world::proc::{Invocation, PipedChild, Proc};
-use std::process::ChildStdin;
 use forge_packs::model::support::Tool;
 use serde_json::{Value, json};
+use std::process::ChildStdin;
 
 use crate::child::{Piped, Stderr};
 use crate::error::ServiceError;
@@ -233,7 +233,8 @@ fn spawn(config: &McpConfig, world: &McpWorld<'_>, generation: u64, tx: &Sender<
         let _ = std::fs::create_dir_all(dir);
         inv = inv.env(variable, dir);
     }
-    let Piped { stdin, stdout, process } = crate::child::spawn(world.proc, &inv, &Stderr::Inherit).map_err(|e| e.to_string())?;
+    let Piped { stdin, stdout, process } =
+        crate::child::spawn(world.proc, &inv, &Stderr::Inherit).map_err(|e| e.to_string())?;
     let tx = tx.clone();
     std::thread::spawn(move || {
         for line in BufReader::new(stdout).lines() {

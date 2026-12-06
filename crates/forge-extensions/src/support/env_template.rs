@@ -56,11 +56,14 @@ pub(crate) fn check(call: &Call<'_>, settings: &Settings) -> Answer {
         if !(settings.fits)(&text) {
             continue;
         }
-        let Some(paths) = nearest(templates, dir_of(f)) else { continue };
+        let Some(paths) = nearest(templates, dir_of(f)) else {
+            continue;
+        };
         let mut have = BTreeSet::new();
         for p in &paths {
             for l in call.read(p)?.unwrap_or_default().lines() {
-                if let Some(c) = regex!(r"^[ \t]*(?:export[ \t]+)?#?[ \t]*([A-Za-z_][A-Za-z0-9_]*)[ \t]*=").captures(l) {
+                if let Some(c) = regex!(r"^[ \t]*(?:export[ \t]+)?#?[ \t]*([A-Za-z_][A-Za-z0-9_]*)[ \t]*=").captures(l)
+                {
                     have.insert(c[1].to_uppercase());
                 }
             }

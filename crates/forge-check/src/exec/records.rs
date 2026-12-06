@@ -35,7 +35,8 @@ impl Syntax {
     /// The syntax a data's entries give.
     pub(crate) fn of(entries: &BTreeMap<String, Value>) -> Result<Syntax, String> {
         let map: serde_json::Map<String, Value> = entries.iter().map(|(k, v)| (k.clone(), v.clone())).collect();
-        let w: SyntaxWire = serde_json::from_value(Value::Object(map)).map_err(|e| format!("its record syntax: {e}"))?;
+        let w: SyntaxWire =
+            serde_json::from_value(Value::Object(map)).map_err(|e| format!("its record syntax: {e}"))?;
         let re = |p: &str| Regex::new(p).map_err(|e| format!("its record syntax: {e}"));
         Ok(Syntax {
             continued: w.continued.as_deref().map(re).transpose()?,
@@ -64,9 +65,7 @@ impl Syntax {
             }
             rec.starts.push((rec.text.len(), number));
             rec.text.push_str(part);
-            if !goes_on
-                && let Some(r) = current.take().filter(|r| !r.text.trim().is_empty())
-            {
+            if !goes_on && let Some(r) = current.take().filter(|r| !r.text.trim().is_empty()) {
                 out.push(r);
             }
         }
@@ -128,13 +127,20 @@ pub(crate) struct Asks<'a> {
 }
 
 /// The findings of a records grep in `text`: (1-based line, message), each once.
-pub(crate) fn scan(asks: &Asks<'_>, text: &str, compiled: &[Compiled], description: &str) -> Result<Vec<(u32, String)>, String> {
+pub(crate) fn scan(
+    asks: &Asks<'_>,
+    text: &str,
+    compiled: &[Compiled],
+    description: &str,
+) -> Result<Vec<(u32, String)>, String> {
     let after = asks.after.map(|a| Regex::new(&a.pattern).map(|re| (a, re))).transpose().map_err(|e| e.to_string())?;
     let same = |a: &str, b: &str| a.eq_ignore_ascii_case(b);
     let mut out: Vec<(u32, String)> = Vec::new();
     let mut seen = false;
     for rec in asks.syntax.records(text) {
-        let Ok(Some(head)) = asks.syntax.head.captures(&rec.text) else { continue };
+        let Ok(Some(head)) = asks.syntax.head.captures(&rec.text) else {
+            continue;
+        };
         let key = head.get(1).map_or("", |m| m.as_str()).to_owned();
         let at = head.get(0).map_or(0, |m| m.end());
         let body = &rec.text[at..];
@@ -243,7 +249,13 @@ fn installs(asks: &Asks<'_>, rec: &Record, at: usize, i: &Installs) -> Vec<(u32,
                             .subcommands
                             .iter()
                             .find(|s| s.does == Some(Does::Sync) && s.options.of(OptionClass::Locked).is_empty())
-                            .and_then(|s| says("instead", &command, &[("instead", format!("{} {}", inst.call.name, s.first_name()))]))
+                            .and_then(|s| {
+                                says(
+                                    "instead",
+                                    &command,
+                                    &[("instead", format!("{} {}", inst.call.name, s.first_name()))],
+                                )
+                            })
                     } else if inst.has(OptionClass::Locked) {
                         None
                     } else {

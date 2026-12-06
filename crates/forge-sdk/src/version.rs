@@ -22,7 +22,10 @@ impl DepVersion {
     /// `text` as an exact semver version (`1.2.3-rc.1`), else its first `N[.N[.N]]` (`v1.2` → `1.2.0`), else
     /// unknown.
     pub fn coerce(text: &str) -> DepVersion {
-        Version::parse(text.trim()).ok().or_else(|| Version::coerce(text)).map_or(DepVersion::Unknown, DepVersion::Known)
+        Version::parse(text.trim())
+            .ok()
+            .or_else(|| Version::coerce(text))
+            .map_or(DepVersion::Unknown, DepVersion::Known)
     }
 
     /// The lowest version an npm range admits (`^15.1.0` → `15.1.0`); unknown when it is not a range.

@@ -131,10 +131,7 @@ fn s03_8_a_fact_atom_names_a_value_the_fact_can_take() {
 fn s03_9_a_plan_time_false_deactivates_and_unknown_keeps() {
     let p = Project::new();
     p.pack(&units_pack());
-    p.pack(&Pack::new("acme").rule(
-        "marker",
-        marker_when(json!({"files": ["on.flag"], "env": {"var": "ACME_X"}})),
-    ));
+    p.pack(&Pack::new("acme").rule("marker", marker_when(json!({"files": ["on.flag"], "env": {"var": "ACME_X"}}))));
     unit(&p, "api");
     unit(&p, "web");
     p.file("api/on.flag", "").file("api/a.txt", "MARK\n").file("web/a.txt", "MARK\n");
@@ -178,7 +175,8 @@ fn s03_11_status_shows_the_failing_branch_in_one_line() {
 
     let text = status_text(&p);
 
-    let pack = text.lines().find(|l| l.contains("acme/sub") && l.contains("not active")).unwrap_or_else(|| panic!("{text}"));
+    let pack =
+        text.lines().find(|l| l.contains("acme/sub") && l.contains("not active")).unwrap_or_else(|| panic!("{text}"));
     assert!(pack.contains("never.flag") && !pack.contains("present.flag"), "{pack}");
     let rule = text.lines().find(|l| l.contains("acme/other")).unwrap_or_else(|| panic!("{text}"));
     assert!(rule.contains("absent.flag"), "{rule}");

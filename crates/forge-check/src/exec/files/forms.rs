@@ -118,12 +118,17 @@ fn need(tree: &Tree<'_>, n: &PairSetW, dir: Option<&str>) -> Result<(bool, Optio
         let first = n.set.files.as_ref().and_then(|f| f.first()).cloned().unwrap_or_default();
         let file = join("", &fill(&first, &[("dir", dir.unwrap_or_default())]));
         let now = key_value(tree.now(&file).as_deref(), &file, key);
-        let Some(was) = key_value(tree.base(&file).as_deref(), &file, key) else { return Ok((true, now)) };
+        let Some(was) = key_value(tree.base(&file).as_deref(), &file, key) else {
+            return Ok((true, now));
+        };
         return Ok((now.as_deref() != Some(was.as_str()), now));
     }
     let sel = Sel::new(tree, &n.set, dir)?;
     let ok = tree.existing().iter().any(|f| {
-        sel.has(tree, f) && (!n.added || tree.created(f)) && sel.test(tree.now(f).as_deref()).is_some() && sel.differs(tree, f)
+        sel.has(tree, f)
+            && (!n.added || tree.created(f))
+            && sel.test(tree.now(f).as_deref()).is_some()
+            && sel.differs(tree, f)
     });
     Ok((ok, None))
 }
@@ -219,7 +224,9 @@ pub(super) fn pair(tree: &Tree<'_>, p: &PairW, common: &SetW, says: &str) -> Res
             Some(_) => {}
         }
     }
-    let shown = |d: &str| if d.is_empty() { ".".to_owned() } else { d.to_owned() };
+    let shown = |d: &str| {
+        if d.is_empty() { ".".to_owned() } else { d.to_owned() }
+    };
     let mut out = Vec::new();
     match (p.report, p.group.is_some()) {
         (Report::Each, false) => {
@@ -254,7 +261,9 @@ fn template_glob(t: &str) -> String {
 
 /// A pair of each file of `changed` and its companion (04.59).
 fn companion(tree: &Tree<'_>, p: &PairW, common: &SetW, says: &str) -> Result<Vec<Said>, String> {
-    let Some(c) = &p.companion else { return Ok(Vec::new()) };
+    let Some(c) = &p.companion else {
+        return Ok(Vec::new());
+    };
     let side = p.changed.clone().unwrap_or_default();
     let sel = Sel::new(tree, &side.set.or(common), None)?;
     let globs = Globs::new(tree, &c.first.iter().map(|t| template_glob(t)).collect::<Vec<_>>())?;
@@ -268,7 +277,8 @@ fn companion(tree: &Tree<'_>, p: &PairW, common: &SetW, says: &str) -> Result<Ve
     };
     let mut out = Vec::new();
     for f in files {
-        let cands: Vec<String> = c.first.iter().map(|t| join("", &fill(t, &[("file", &f), ("dir", dir_of(&f))]))).collect();
+        let cands: Vec<String> =
+            c.first.iter().map(|t| join("", &fill(t, &[("file", &f), ("dir", dir_of(&f))]))).collect();
         let chosen = cands.iter().position(|x| tree.exists(x));
         // The change touched the pair: the file, its companion, or one that came before it.
         let upto = chosen.map_or(cands.len(), |i| i + 1);
@@ -345,7 +355,12 @@ fn ancestors(f: &str) -> Vec<String> {
 
 /// Files that do not belong in the change (04.62): each finding with the file it judged (its attribution), a path
 /// placed once, a finding under a directory that has one being that directory's (04.66).
-pub(super) fn forbidden(tree: &Tree<'_>, t: &ForbiddenW, common: &SetW, says: &str) -> Result<Vec<(Said, String)>, String> {
+pub(super) fn forbidden(
+    tree: &Tree<'_>,
+    t: &ForbiddenW,
+    common: &SetW,
+    says: &str,
+) -> Result<Vec<(Said, String)>, String> {
     let set = t.set.or(common);
     let sel = Sel::new(tree, &set, None)?;
     let has = |p: &str| sel.has(tree, p);
@@ -385,7 +400,8 @@ pub(super) fn forbidden(tree: &Tree<'_>, t: &ForbiddenW, common: &SetW, says: &s
         .filter(|f| !t.added_only || tree.created(f))
         .collect();
     let attribute = t.attribute.as_deref().map(|a| (a, tree.attribute(a.split('=').next().unwrap_or(a), &candidates)));
-    let unless = t.unless_attribute.as_deref().map(|a| (a, tree.attribute(a.split('=').next().unwrap_or(a), &candidates)));
+    let unless =
+        t.unless_attribute.as_deref().map(|a| (a, tree.attribute(a.split('=').next().unwrap_or(a), &candidates)));
     let size = |f: &str| std::fs::metadata(tree.exec.root.join(tree.repo(f))).ok().map(|m| m.len());
     let base_size = |f: &str| tree.base(f).map(|t| t.len() as u64);
     let mut placed: Vec<(String, Said, String)> = Vec::new();

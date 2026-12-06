@@ -41,13 +41,8 @@ pub(crate) struct Planning<'a> {
     cells: &'a Cells<'a>,
 }
 
-fn kept<T>(
-    cell: &OnceCell<Result<T, String>>,
-    make: impl FnOnce() -> Result<T, HookError>,
-) -> Result<&T, HookError> {
-    cell.get_or_init(|| make().map_err(|e| e.to_string()))
-        .as_ref()
-        .map_err(|e| HookError::Plan(e.clone()))
+fn kept<T>(cell: &OnceCell<Result<T, String>>, make: impl FnOnce() -> Result<T, HookError>) -> Result<&T, HookError> {
+    cell.get_or_init(|| make().map_err(|e| e.to_string())).as_ref().map_err(|e| HookError::Plan(e.clone()))
 }
 
 fn read_optional(path: &Path) -> Result<Option<Vec<u8>>, HookError> {
@@ -60,18 +55,8 @@ fn read_optional(path: &Path) -> Result<Option<Vec<u8>>, HookError> {
 
 impl<'a> Planning<'a> {
     /// The planning of `scope`'s level.
-    pub(crate) fn new(
-        world: &'a World,
-        engine: Engine<'a>,
-        scope: &'a Scope,
-        cells: &'a Cells<'a>,
-    ) -> Planning<'a> {
-        Planning {
-            world,
-            engine,
-            scope,
-            cells,
-        }
+    pub(crate) fn new(world: &'a World, engine: Engine<'a>, scope: &'a Scope, cells: &'a Cells<'a>) -> Planning<'a> {
+        Planning { world, engine, scope, cells }
     }
 
     fn project_root(&self) -> Option<&'a Path> {
@@ -85,19 +70,11 @@ impl<'a> Planning<'a> {
     pub(crate) fn catalog(&self) -> Result<&'a Catalog, HookError> {
         kept(&self.cells.catalog, || {
             let inputs = match self.project_root() {
-                Some(root) => Inputs::with_project(root)
-                    .map_err(|e| HookError::state(root.join(".forge"), e))?,
+                Some(root) => Inputs::with_project(root).map_err(|e| HookError::state(root.join(".forge"), e))?,
                 None => Inputs::bundled_only(),
             };
             Catalog::load(&inputs, self.engine.inventory).map_err(|issues| {
-                HookError::Packs(
-                    issues
-                        .errors()
-                        .take(3)
-                        .map(ToString::to_string)
-                        .collect::<Vec<_>>()
-                        .join("; "),
-                )
+                HookError::Packs(issues.errors().take(3).map(ToString::to_string).collect::<Vec<_>>().join("; "))
             })
         })
     }
@@ -110,13 +87,15 @@ impl<'a> Planning<'a> {
                 return Ok((ProjectConfig::default(), PersonalConfig::default()));
             };
             let config = match read_optional(&root.join(PROJECT_CONFIG))? {
-                Some(b) => ProjectConfig::parse(catalog, PROJECT_CONFIG, &b)
-                    .map_err(|i| HookError::Config(i.to_string()))?,
+                Some(b) => {
+                    ProjectConfig::parse(catalog, PROJECT_CONFIG, &b).map_err(|i| HookError::Config(i.to_string()))?
+                }
                 None => ProjectConfig::default(),
             };
             let personal = match read_optional(&root.join(PERSONAL_FILE))? {
-                Some(b) => PersonalConfig::parse(catalog, PERSONAL_FILE, &b)
-                    .map_err(|i| HookError::Config(i.to_string()))?,
+                Some(b) => {
+                    PersonalConfig::parse(catalog, PERSONAL_FILE, &b).map_err(|i| HookError::Config(i.to_string()))?
+                }
                 None => PersonalConfig::default(),
             };
             Ok((config, personal))
@@ -145,12 +124,7 @@ impl<'a> Planning<'a> {
             let git = self.world.git.repo(root);
             let paths = git.ls_files(Listed::TrackedAndUntracked, &[])?;
             let files = RepoFiles::new(paths, Box::new(WorkTree::new(root)));
-            Ok(ProjectFacts::gather(
-                catalog,
-                config,
-                self.engine.ecosystems,
-                files,
-            )?)
+            Ok(ProjectFacts::gather(catalog, config, self.engine.ecosystems, files)?)
         })
     }
 
@@ -175,26 +149,19 @@ impl<'a> Planning<'a> {
         kept(&self.cells.session, || {
             let home = &self.world.home;
             let (cache, record) = match (self.scope.level, &self.scope.project) {
-                (Level::Project, Some(p)) => (
-                    PlanCache::in_dir(&home.plan_cache_dir(&p.repo), "project"),
-                    home.machine_record(&p.repo),
-                ),
+                (Level::Project, Some(p)) => {
+                    (PlanCache::in_dir(&home.plan_cache_dir(&p.repo), "project"), home.machine_record(&p.repo))
+                }
                 (Level::Project, None) => return Err(HookError::NoPlan),
                 (Level::User, _) => {
                     let Some(config) = self.world.env.claude_config_dir() else {
                         return Err(HookError::NoPlan);
                     };
-                    (
-                        PlanCache::in_dir(&home.user_state_dir().join("plan"), "user"),
-                        config.join(USER_RECORD),
-                    )
+                    (PlanCache::in_dir(&home.user_state_dir().join("plan"), "user"), config.join(USER_RECORD))
                 }
             };
             let inputs = match (self.scope.level, &self.scope.project) {
-                (Level::Project, Some(p)) => CacheInputs::Project {
-                    root: &p.root,
-                    machine_record: &record,
-                },
+                (Level::Project, Some(p)) => CacheInputs::Project { root: &p.root, machine_record: &record },
                 _ => CacheInputs::User { record: &record },
             };
             // The repository files as the plan reads them (03.52 leaves Forge's own trees out).
@@ -205,11 +172,7 @@ impl<'a> Planning<'a> {
                     .repo(root)
                     .ls_files(Listed::TrackedAndUntracked, &[])
                     .ok()
-                    .map(|paths| {
-                        RepoFiles::new(paths, Box::new(WorkTree::new(root)))
-                            .paths()
-                            .to_vec()
-                    }),
+                    .map(|paths| RepoFiles::new(paths, Box::new(WorkTree::new(root))).paths().to_vec()),
                 None => Some(Vec::new()),
             };
             if let Some(fresh) = cache.fresh(&inputs, listed) {
@@ -239,9 +202,7 @@ impl<'a> Planning<'a> {
 
     /// The command models.
     pub(crate) fn models(&self) -> Result<&'a CommandModels, HookError> {
-        kept(&self.cells.models, || {
-            Ok(CommandModels::from_catalog(self.catalog()?)?)
-        })
+        kept(&self.cells.models, || Ok(CommandModels::from_catalog(self.catalog()?)?))
     }
 
     /// The guard over this level's active policies placed where the call is made (09.41).
@@ -249,19 +210,14 @@ impl<'a> Planning<'a> {
         kept(&self.cells.guard, || {
             let session = self.session()?;
             let catalog = self.catalog()?;
-            let here = forge_core::relpath::relative_to(self.scope.root(), &self.scope.cwd)
-                .unwrap_or_default();
+            let here = forge_core::relpath::relative_to(self.scope.root(), &self.scope.cwd).unwrap_or_default();
             let policies = session
                 .policies
                 .iter()
                 .filter(|p| p.at.covers(&here))
                 .filter_map(|p| forge_core::ids::RuleId::parse(&p.id).ok())
                 .filter_map(|id| catalog.policy(&id));
-            Ok(Guard::new(
-                self.models()?.clone(),
-                policies,
-                Permissions::Hooked,
-            )?)
+            Ok(Guard::new(self.models()?.clone(), policies, Permissions::Hooked)?)
         })
     }
 }

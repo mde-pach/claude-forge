@@ -34,17 +34,12 @@ pub struct Context<'a> {
 impl<'a> Context<'a> {
     /// The loader's inventory: the registry's code and the grammars.
     pub fn inventory(&self) -> Built<'a> {
-        Built {
-            registry: self.registry,
-            grammars: self.grammars,
-        }
+        Built { registry: self.registry, grammars: self.grammars }
     }
 }
 
 impl std::fmt::Debug for Context<'_> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("Context")
-            .field("exe", &self.exe)
-            .finish_non_exhaustive()
+        f.debug_struct("Context").field("exe", &self.exe).finish_non_exhaustive()
     }
 }

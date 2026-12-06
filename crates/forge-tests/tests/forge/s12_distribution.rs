@@ -18,11 +18,11 @@ mod update;
 use std::path::PathBuf;
 
 use forge_tests::Project;
+pub(crate) use forge_tests::Run;
 pub(crate) use forge_tests::release::{
     HttpServer as Server, cached_release as cached, release_dir, run_program as run_bin, running_version, triple,
     write_launcher_stub as write_stub,
 };
-pub(crate) use forge_tests::Run;
 
 pub(crate) use crate::s09_session::support::*;
 

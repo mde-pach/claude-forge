@@ -290,8 +290,8 @@ impl Registry {
     /// out (spec 08.56). A request that does not parse is an error for the caller to report.
     pub fn call_check(&self, name: &str, request: &[u8], ports: &Ports<'_>) -> Result<Vec<u8>, CallError> {
         let check = self.named::<kind::Check>(name)?;
-        let request: ActionRequest = serde_json::from_slice(request)
-            .map_err(|source| SdkError::Json { what: "action request", source })?;
+        let request: ActionRequest =
+            serde_json::from_slice(request).map_err(|source| SdkError::Json { what: "action request", source })?;
         let response = check(&request, ports);
         Ok(serde_json::to_vec(&response).map_err(|source| SdkError::Json { what: "action response", source })?)
     }

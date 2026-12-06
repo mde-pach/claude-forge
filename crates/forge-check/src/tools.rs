@@ -28,7 +28,6 @@ pub trait Tools: Sync {
     /// Whether `tool` is configured in the unit at `unit` (06.56): a `tool` enforcement is in effect only there,
     /// and a stand-in only where it is not (04.42, 04.47).
     fn configured(&self, unit: &str, tool: &ToolId) -> bool;
-
 }
 
 /// The units of a repository as tool resolution sees them: the composition root builds them from the project
@@ -87,6 +86,4 @@ impl Tools for ToolBench<'_> {
     fn configured(&self, unit: &str, tool: &ToolId) -> bool {
         self.spec(tool).is_some_and(|s| forge_tools::config::configured(s, self.root, unit))
     }
-
 }
-

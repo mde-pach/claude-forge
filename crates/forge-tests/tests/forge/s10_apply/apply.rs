@@ -127,7 +127,8 @@ fn s10_7_a_change_needing_consent_fails_without_it() {
 fn s10_8_answering_no_cancels_and_writes_nothing() {
     let p = fresh();
     // Decided (the bundled packs' undecided rules too), so the only question is the consent to write.
-    p.forge_yaml("decisions:\n  acme: project\n  code: project\n  docs: project\n  git: project\n  secrets: project\n").commit("decide");
+    p.forge_yaml("decisions:\n  acme: project\n  code: project\n  docs: project\n  git: project\n  secrets: project\n")
+        .commit("decide");
     let before = tree(p.root(), &[".git"]);
 
     // No to every question: the commit check's proposal (10.40) comes before the consent to write.
@@ -164,7 +165,6 @@ fn s10_10_missing_recorded_files_and_entries_are_written_again() {
     assert!(strings_at(&settings(&p), "permissions.ask").contains(&"Edit(forge.yaml)".to_string()));
 }
 
-
 #[test]
 fn s10_11_an_overridden_entry_is_left_and_reported() {
     let p = Project::new();
@@ -194,7 +194,10 @@ fn s10_12_a_failed_write_is_recorded_so_remove_undoes_it() {
     if p.exists("forge.lock") || p.machine_record().exists() {
         p.forge(["remove", "--yes"]);
     }
-    assert_eq!(tree(p.root(), &[".git", ".claude"]), before.into_iter().filter(|(k, _)| !k.starts_with(".claude")).collect());
+    assert_eq!(
+        tree(p.root(), &[".git", ".claude"]),
+        before.into_iter().filter(|(k, _)| !k.starts_with(".claude")).collect()
+    );
     assert!(!p.user_claude_dir().join("agents/quality-reviewer.md").exists());
 }
 
@@ -213,7 +216,10 @@ fn s10_13_written_json_follows_the_formatter_and_hashes_its_bytes() {
     // The include lines are setups' edits of files in Biome's scope: written as Biome leaves them.
     for file in ["biome.json", "tsconfig.json"] {
         let text = p.read(file);
-        assert!(text.lines().any(|l| l.starts_with("\t\"extends\"")), "{file}'s include not formatted with tabs:\n{text}");
+        assert!(
+            text.lines().any(|l| l.starts_with("\t\"extends\"")),
+            "{file}'s include not formatted with tabs:\n{text}"
+        );
         assert!(!text.lines().any(|l| l.starts_with("  ")), "{file}: space indentation left:\n{text}");
     }
     // `.claude/` is in no scope (03.52, R192): its JSON is written as Forge writes it.

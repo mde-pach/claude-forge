@@ -31,7 +31,8 @@ pub(crate) const NEVER_CHANGE: &str = "You never change the project's files.";
 /// 09.91.
 pub(crate) const TIME_UP: &str = "Time is up: end now with your answer as it stands.";
 /// 09.72.
-pub(crate) const STOPPED_AFTER_SHOWN: &str = "Claude stopped with the Stop check's findings left after being shown them once; run forge check to see them.";
+pub(crate) const STOPPED_AFTER_SHOWN: &str =
+    "Claude stopped with the Stop check's findings left after being shown them once; run forge check to see them.";
 /// 10.5.
 pub(crate) const STOPPED: &str = "forge: stopped. Re-run with --force to overwrite, or move the files away.";
 /// 10.7.
@@ -96,10 +97,7 @@ pub(crate) fn todo_pack() -> Pack {
 
 /// The `acme` pack: the TODO rule, the deploy ask and the shipit deny.
 pub(crate) fn acme() -> Pack {
-    Pack::new("acme")
-        .rule("no-todo", TODO_RULE)
-        .policy("deploy", DEPLOY_ASK)
-        .policy("shipit", SHIPIT_DENY)
+    Pack::new("acme").rule("no-todo", TODO_RULE).policy("deploy", DEPLOY_ASK).policy("shipit", SHIPIT_DENY)
 }
 
 // ----- projects -----
@@ -160,9 +158,7 @@ pub(crate) fn strings_at(value: &Value, path: &str) -> Vec<String> {
             None => return Vec::new(),
         }
     }
-    v.as_array()
-        .map(|items| items.iter().filter_map(|i| i.as_str().map(str::to_string)).collect())
-        .unwrap_or_default()
+    v.as_array().map(|items| items.iter().filter_map(|i| i.as_str().map(str::to_string)).collect()).unwrap_or_default()
 }
 
 /// The matcher groups of `hooks.<event>` in a settings value.
@@ -271,12 +267,10 @@ pub(crate) fn review(s: &Session, reviewer_id: &str, decision: &str, reason: &st
     let pre = s.pre_tool(&agent);
     let rewritten = pre.updated_input().unwrap_or_else(|| panic!("the reviewer call is not rewritten\n{pre:?}"));
     s.subagent_start(reviewer_id, "quality-reviewer");
-    s.subagent_stop(reviewer_id, "quality-reviewer", &answer(decision, reason))
-        .blocks_subagent(ANSWER_RECORDED);
+    s.subagent_stop(reviewer_id, "quality-reviewer", &answer(decision, reason)).blocks_subagent(ANSWER_RECORDED);
     let last = s.subagent_stop(reviewer_id, "quality-reviewer", "done");
     assert!(last.block_reason().is_none(), "the reviewer is sent back again\n{last:?}");
-    s.post_tool(&agent, json!({"content": [{"type": "text", "text": "done"}]}))
-        .has_context(REVIEW_RECORDED);
+    s.post_tool(&agent, json!({"content": [{"type": "text", "text": "done"}]})).has_context(REVIEW_RECORDED);
     rewritten
 }
 

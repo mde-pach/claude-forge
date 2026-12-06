@@ -87,7 +87,8 @@ fn s02_51_every_load_issue_is_collected() {
     run.exit(1);
     let files: Vec<String> =
         load_issues(&run).iter().map(|i| i["file"].as_str().unwrap_or_default().to_string()).collect();
-    for file in [".forge/packs/acme/rules/one.yaml", ".forge/packs/acme/rules/two.yaml", ".forge/packs/acme/pack.yaml"] {
+    for file in [".forge/packs/acme/rules/one.yaml", ".forge/packs/acme/rules/two.yaml", ".forge/packs/acme/pack.yaml"]
+    {
         assert!(files.iter().any(|f| f == file), "no issue in {file}: {files:?}");
     }
 }
@@ -128,7 +129,9 @@ fn s02_54_a_reference_to_something_unknown_is_refused() {
     assert_rejected(&pack, ".forge/packs/acme/pack.yaml", "/when");
 
     let role = Project::new();
-    role.pack(&Pack::new("acme").rule("in-role", grep_rule_at("No MARK.", "MARK", &["@no-such-role"], "a.txt", "MARK\n")));
+    role.pack(
+        &Pack::new("acme").rule("in-role", grep_rule_at("No MARK.", "MARK", &["@no-such-role"], "a.txt", "MARK\n")),
+    );
     assert_rejected(&role, ".forge/packs/acme/rules/in-role.yaml", "/scope");
 
     let fact = Project::new();
@@ -180,14 +183,16 @@ fn s02_56_settings_is_one_shape_of_the_subset() {
     p.assert_loads();
 
     let q = Project::new();
-    q.pack(&Pack::new("acme").field("settings", json!({"type": "object", "properties": {"ratio": {"type": "number"}}})));
+    q.pack(
+        &Pack::new("acme").field("settings", json!({"type": "object", "properties": {"ratio": {"type": "number"}}})),
+    );
     assert_rejected(&q, ".forge/packs/acme/pack.yaml", "/settings");
 
     let r = Project::new();
-    r.pack(&Pack::new("acme").field(
-        "settings",
-        json!({"type": "object", "properties": {"a": {"type": "string"}}, "required": ["a"]}),
-    ));
+    r.pack(
+        &Pack::new("acme")
+            .field("settings", json!({"type": "object", "properties": {"a": {"type": "string"}}, "required": ["a"]})),
+    );
     assert_rejected(&r, ".forge/packs/acme/pack.yaml", "/settings");
 }
 
@@ -210,8 +215,10 @@ fn s02_58_validate_exits_1_only_on_a_load_issue() {
     let run = validate(&warned);
     run.success();
     let issues = run.json_lines();
-    assert!(issues.iter().any(|i| i["severity"] == "warning"
-        && i["file"] == ".forge/packs/acme/capabilities/helper.yaml"), "{run:?}");
+    assert!(
+        issues.iter().any(|i| i["severity"] == "warning" && i["file"] == ".forge/packs/acme/capabilities/helper.yaml"),
+        "{run:?}"
+    );
 
     let refused = Project::new();
     let mut rule = marker_rule();
@@ -295,7 +302,12 @@ fn s02_63_cases_run_the_rule_and_the_policy_for_real() {
     let p = Project::new();
     p.pack(
         &Pack::new("acme")
-            .rule("shell-marker", shell_marker_rule(json!({"match": [{"files": {"a.txt": "MARK\n"}}], "no_match": [{"files": {"a.txt": "fine\n"}}]})))
+            .rule(
+                "shell-marker",
+                shell_marker_rule(
+                    json!({"match": [{"files": {"a.txt": "MARK\n"}}], "no_match": [{"files": {"a.txt": "fine\n"}}]}),
+                ),
+            )
             .policy("no-rm", deny_policy("Recursive deletes are not run here.")),
     );
 
@@ -309,17 +321,13 @@ fn s02_63_cases_run_the_rule_and_the_policy_for_real() {
 #[test]
 fn s02_64_match_needs_a_finding_and_no_match_none() {
     let p = Project::new();
-    p.pack(&Pack::new("acme").rule(
-        "marker",
-        grep_rule("No MARK in text files.", "MARK", &["**/*.txt"], "fine\n"),
-    ));
+    p.pack(&Pack::new("acme").rule("marker", grep_rule("No MARK in text files.", "MARK", &["**/*.txt"], "fine\n")));
 
     let (run, cases) = pack_test(&p, &["acme/marker"]);
 
     run.exit(1);
-    let outcome = |expect: &str| {
-        cases.iter().find(|c| c["expect"] == expect).map(|c| c["outcome"].clone()).unwrap_or_default()
-    };
+    let outcome =
+        |expect: &str| cases.iter().find(|c| c["expect"] == expect).map(|c| c["outcome"].clone()).unwrap_or_default();
     // the match case "fine" gives no finding: it fails; the no_match case gives none: it passes
     assert_eq!(outcome("match"), json!("fail"));
     assert_eq!(outcome("no_match"), json!("pass"));

@@ -12,8 +12,8 @@ use forge_packs::model::Owner;
 use forge_packs::model::condition::{Condition, Time};
 use forge_packs::model::ecosystem::Language;
 use forge_packs::model::items::{
-    Action, Capability, Enforcement, Level, Norm, Pack, Policy, Rule, Scope, ScopeFiles, Scratch,
-    Setup, StandIn, ToolOff,
+    Action, Capability, Enforcement, Level, Norm, Pack, Policy, Rule, Scope, ScopeFiles, Scratch, Setup, StandIn,
+    ToolOff,
 };
 use forge_packs::model::values::{Anchor, FilePattern, Polarity};
 
@@ -83,10 +83,7 @@ impl<'c> Placement<'c> {
     /// The verdict of its condition in a unit, when it has a condition.
     fn verdict(&self, unit: UnitId) -> Option<&Verdict<'c>> {
         match self {
-            Placement::Active {
-                held: Held::Condition(per_unit),
-                ..
-            } => per_unit.of(unit),
+            Placement::Active { held: Held::Condition(per_unit), .. } => per_unit.of(unit),
             _ => None,
         }
     }
@@ -167,16 +164,8 @@ pub enum ScopePath<'a> {
 
 #[derive(Debug, Clone)]
 enum ScopeEntry<'c> {
-    Glob {
-        polarity: Polarity,
-        anchor: Anchor,
-        written: &'c Glob,
-        here: Option<Glob>,
-    },
-    Role {
-        polarity: Polarity,
-        role: &'c RoleName,
-    },
+    Glob { polarity: Polarity, anchor: Anchor, written: &'c Glob, here: Option<Glob> },
+    Role { polarity: Polarity, role: &'c RoleName },
 }
 
 /// A rule's scope in one unit (04.5–04.9), compiled: its globs anchored at the unit, its roles' files there.
@@ -190,16 +179,8 @@ pub struct UnitScope<'c> {
 }
 
 impl<'c> UnitScope<'c> {
-    fn compile(
-        scope: &'c Scope,
-        unit: UnitId,
-        dir: &str,
-        facts: &ProjectFacts<'c>,
-    ) -> UnitScope<'c> {
-        let language = scope
-            .language
-            .as_ref()
-            .and_then(|l| facts.catalog().ecosystems().languages.get(l));
+    fn compile(scope: &'c Scope, unit: UnitId, dir: &str, facts: &ProjectFacts<'c>) -> UnitScope<'c> {
+        let language = scope.language.as_ref().and_then(|l| facts.catalog().ecosystems().languages.get(l));
         let entries = match &scope.files {
             ScopeFiles::All => None,
             ScopeFiles::Matching(patterns) => Some(
@@ -207,40 +188,21 @@ impl<'c> UnitScope<'c> {
                     .entries()
                     .iter()
                     .map(|p| match p {
-                        FilePattern::Glob {
-                            polarity,
-                            anchor,
-                            glob,
-                        } => {
+                        FilePattern::Glob { polarity, anchor, glob } => {
                             let here = match anchor {
                                 Anchor::Unit if !dir.is_empty() => {
-                                    Glob::new(&format!("{dir}/{}", glob.as_str()), Dialect::SCOPE)
-                                        .ok()
+                                    Glob::new(&format!("{dir}/{}", glob.as_str()), Dialect::SCOPE).ok()
                                 }
                                 Anchor::Unit | Anchor::Repository => None,
                             };
-                            ScopeEntry::Glob {
-                                polarity: *polarity,
-                                anchor: *anchor,
-                                written: glob,
-                                here,
-                            }
+                            ScopeEntry::Glob { polarity: *polarity, anchor: *anchor, written: glob, here }
                         }
-                        FilePattern::Role { polarity, role } => ScopeEntry::Role {
-                            polarity: *polarity,
-                            role,
-                        },
+                        FilePattern::Role { polarity, role } => ScopeEntry::Role { polarity: *polarity, role },
                     })
                     .collect(),
             ),
         };
-        UnitScope {
-            unit,
-            dir: dir.to_owned(),
-            language,
-            entries,
-            scratch: scope.scratch,
-        }
+        UnitScope { unit, dir: dir.to_owned(), language, entries, scratch: scope.scratch }
     }
 
     /// The unit.
@@ -262,9 +224,7 @@ impl<'c> UnitScope<'c> {
     pub fn contains(&self, facts: &ProjectFacts<'c>, path: ScopePath<'_>) -> bool {
         let (path, outside) = match path {
             ScopePath::Repository(p) => {
-                if facts.units().of_path(p) != self.unit
-                    || crate::files::RepoFiles::is_forges_own(p)
-                {
+                if facts.units().of_path(p) != self.unit || crate::files::RepoFiles::is_forges_own(p) {
                     return false;
                 }
                 (p, false)
@@ -275,10 +235,7 @@ impl<'c> UnitScope<'c> {
         // R205: a language's globs say which names are its files; a hidden name (`.gitlab-ci.yml`) is judged as the
         // name without its dot. Reaching the file is the scope's job (03.15/03.16).
         let of_language = |l: &Language| {
-            l.files.is_match(name)
-                || name
-                    .strip_prefix('.')
-                    .is_some_and(|n| !n.is_empty() && l.files.is_match(n))
+            l.files.is_match(name) || name.strip_prefix('.').is_some_and(|n| !n.is_empty() && l.files.is_match(n))
         };
         if self.language.is_some_and(|l| !of_language(l)) {
             return false;
@@ -288,33 +245,19 @@ impl<'c> UnitScope<'c> {
         };
         let hit = |polarity: Polarity| {
             entries.iter().any(|e| match e {
-                ScopeEntry::Glob { polarity: p, .. } | ScopeEntry::Role { polarity: p, .. }
-                    if *p != polarity =>
-                {
-                    false
+                ScopeEntry::Glob { polarity: p, .. } | ScopeEntry::Role { polarity: p, .. } if *p != polarity => false,
+                ScopeEntry::Glob { anchor: Anchor::Repository, .. } if outside => false,
+                ScopeEntry::Glob { anchor: Anchor::Repository, written, .. } => {
+                    written.is_match(path) && facts.files().reaches(written.as_str(), path)
                 }
-                ScopeEntry::Glob {
-                    anchor: Anchor::Repository,
-                    ..
-                } if outside => false,
-                ScopeEntry::Glob {
-                    anchor: Anchor::Repository,
-                    written,
-                    ..
-                } => written.is_match(path) && facts.files().reaches(written.as_str(), path),
                 ScopeEntry::Glob { written, here, .. } => {
-                    let glob = if outside {
-                        *written
-                    } else {
-                        here.as_ref().unwrap_or(written)
-                    };
+                    let glob = if outside { *written } else { here.as_ref().unwrap_or(written) };
                     glob.is_match(path) && (outside || facts.files().reaches(glob.as_str(), path))
                 }
                 ScopeEntry::Role { .. } if outside => false,
-                ScopeEntry::Role { role, .. } => facts
-                    .roles()
-                    .get(role)
-                    .is_some_and(|r| r.matches(facts.files(), facts.units(), path)),
+                ScopeEntry::Role { role, .. } => {
+                    facts.roles().get(role).is_some_and(|r| r.matches(facts.files(), facts.units(), path))
+                }
             })
         };
         hit(Polarity::Include) && !hit(Polarity::Exclude)
@@ -326,35 +269,16 @@ impl<'c> UnitScope<'c> {
         let bang = |p: Polarity| if p == Polarity::Exclude { "!" } else { "" };
         let mut out = Vec::new();
         match &self.entries {
-            None => out.push(if self.dir.is_empty() {
-                "**".to_owned()
-            } else {
-                format!("{}/**", self.dir)
-            }),
+            None => out.push(if self.dir.is_empty() { "**".to_owned() } else { format!("{}/**", self.dir) }),
             Some(entries) => {
                 for e in entries {
                     match e {
-                        ScopeEntry::Glob {
-                            polarity,
-                            written,
-                            here,
-                            ..
-                        } => {
-                            out.push(format!(
-                                "{}{}",
-                                bang(*polarity),
-                                here.as_ref().unwrap_or(written).as_str()
-                            ));
+                        ScopeEntry::Glob { polarity, written, here, .. } => {
+                            out.push(format!("{}{}", bang(*polarity), here.as_ref().unwrap_or(written).as_str()));
                         }
                         ScopeEntry::Role { polarity, role } => {
-                            for p in facts
-                                .roles()
-                                .get(role)
-                                .into_iter()
-                                .flat_map(|r| r.patterns())
-                            {
-                                let neg = (*polarity == Polarity::Exclude)
-                                    != (p.polarity == Polarity::Exclude);
+                            for p in facts.roles().get(role).into_iter().flat_map(|r| r.patterns()) {
+                                let neg = (*polarity == Polarity::Exclude) != (p.polarity == Polarity::Exclude);
                                 out.push(format!("{}{}", if neg { "!" } else { "" }, p.glob));
                             }
                         }
@@ -371,24 +295,17 @@ impl<'c> UnitScope<'c> {
         let mut roles = Vec::new();
         for e in entries {
             match e {
-                ScopeEntry::Glob {
-                    polarity: Polarity::Include,
-                    ..
-                } => return None,
-                ScopeEntry::Role {
-                    polarity: Polarity::Include,
-                    role,
-                } => roles.push(*role),
+                ScopeEntry::Glob { polarity: Polarity::Include, .. } => return None,
+                ScopeEntry::Role { polarity: Polarity::Include, role } => roles.push(*role),
                 ScopeEntry::Glob { .. } | ScopeEntry::Role { .. } => {}
             }
         }
         let unit = facts.units().get(self.unit);
         let any_file = roles.iter().any(|name| {
-            facts.roles().get(name).is_some_and(|r| {
-                unit.files()
-                    .iter()
-                    .any(|f| r.matches(facts.files(), facts.units(), &unit.path_of(f)))
-            })
+            facts
+                .roles()
+                .get(name)
+                .is_some_and(|r| unit.files().iter().any(|f| r.matches(facts.files(), facts.units(), &unit.path_of(f))))
         });
         (!roles.is_empty() && !any_file).then_some(roles)
     }
@@ -412,19 +329,11 @@ impl RuleInUnit<'_> {
     /// question (an `ast-grep` `where`), or a `typecheck` run of a language a type-service tool serves.
     pub fn asks_types(&self) -> bool {
         let served = self.scope.language().is_some_and(|l| l.types.is_some());
-        self.enforcements
-            .iter()
-            .filter(|e| !matches!(e.effect, Effect::NotInEffect(_)))
-            .any(|e| match e.enforcement {
-                Enforcement::AstGrep(a) => !a.where_.is_empty(),
-                Enforcement::Run(r) => {
-                    served && r.phase == forge_packs::model::items::Phase::Typecheck
-                }
-                Enforcement::Grep(_)
-                | Enforcement::Tool(_)
-                | Enforcement::Keys(_)
-                | Enforcement::Files(_) => false,
-            })
+        self.enforcements.iter().filter(|e| !matches!(e.effect, Effect::NotInEffect(_))).any(|e| match e.enforcement {
+            Enforcement::AstGrep(a) => !a.where_.is_empty(),
+            Enforcement::Run(r) => served && r.phase == forge_packs::model::items::Phase::Typecheck,
+            Enforcement::Grep(_) | Enforcement::Tool(_) | Enforcement::Keys(_) | Enforcement::Files(_) => false,
+        })
     }
 }
 
@@ -527,11 +436,7 @@ impl<'f, 'c> Plan<'f, 'c> {
     /// Plans `level` over `facts` with `decisions`, every tool counting as configured (at user level:
     /// [`Decisions::none`] and [`ProjectFacts::user_level`]). A project plan that judges tool enforcements is built
     /// with [`Plan::build_with`].
-    pub fn build(
-        facts: &'f ProjectFacts<'c>,
-        decisions: &Decisions<'_>,
-        level: Level,
-    ) -> Plan<'f, 'c> {
+    pub fn build(facts: &'f ProjectFacts<'c>, decisions: &Decisions<'_>, level: Level) -> Plan<'f, 'c> {
         Plan::build_with(facts, decisions, level, &EveryToolConfigured)
     }
 
@@ -544,48 +449,22 @@ impl<'f, 'c> Plan<'f, 'c> {
     ) -> Plan<'f, 'c> {
         let catalog = facts.catalog();
         let activation = Activation::compute(facts, decisions.project(), level);
-        let mut state = PlanState {
-            packs: activation.active().clone(),
-            rules: BTreeMap::new(),
-        };
-        let placer = Placer {
-            facts,
-            activation: &activation,
-            tools,
-        };
+        let mut state = PlanState { packs: activation.active().clone(), rules: BTreeMap::new() };
+        let placer = Placer { facts, activation: &activation, tools };
 
         let mut rules: BTreeMap<RuleId, PlannedRule<'c>> = BTreeMap::new();
         let mut policies: BTreeMap<RuleId, PlannedPolicy<'c>> = BTreeMap::new();
         {
             let judge = facts.judge(Moment::Plan, &state);
             for rule in catalog.rules() {
-                let binding =
-                    decisions.binding(&Decidable::Rule(rule.id.clone()), &rule.provenance.owner);
+                let binding = decisions.binding(&Decidable::Rule(rule.id.clone()), &rule.provenance.owner);
                 let placement = placer.place(&rule.provenance.owner, &rule.when, &judge);
-                rules.insert(
-                    rule.id.clone(),
-                    PlannedRule {
-                        rule,
-                        binding,
-                        placement,
-                        units: Vec::new(),
-                    },
-                );
+                rules.insert(rule.id.clone(), PlannedRule { rule, binding, placement, units: Vec::new() });
             }
             for policy in catalog.policies() {
-                let binding = decisions.binding(
-                    &Decidable::Rule(policy.id.clone()),
-                    &policy.provenance.owner,
-                );
+                let binding = decisions.binding(&Decidable::Rule(policy.id.clone()), &policy.provenance.owner);
                 let placement = placer.place(&policy.provenance.owner, &policy.when, &judge);
-                policies.insert(
-                    policy.id.clone(),
-                    PlannedPolicy {
-                        policy,
-                        binding,
-                        placement,
-                    },
-                );
+                policies.insert(policy.id.clone(), PlannedPolicy { policy, binding, placement });
             }
         }
         // Rules and policies are one kind for `replaces` (02.22).
@@ -596,20 +475,14 @@ impl<'f, 'c> Plan<'f, 'c> {
                     (
                         Decidable::Rule(r.id.clone()),
                         &r.provenance.owner,
-                        r.replaces
-                            .iter()
-                            .map(|x| Decidable::Rule(x.clone()))
-                            .collect(),
+                        r.replaces.iter().map(|x| Decidable::Rule(x.clone())).collect(),
                     )
                 })
                 .chain(catalog.policies().map(|p| {
                     (
                         Decidable::Rule(p.id.clone()),
                         &p.provenance.owner,
-                        p.replaces
-                            .iter()
-                            .map(|x| Decidable::Rule(x.clone()))
-                            .collect(),
+                        p.replaces.iter().map(|x| Decidable::Rule(x.clone())).collect(),
                     )
                 })),
         );
@@ -639,12 +512,7 @@ impl<'f, 'c> Plan<'f, 'c> {
             for pack in catalog.packs() {
                 for (index, norm) in pack.norms.iter().enumerate() {
                     let placement = placer.place(&Owner::Pack(pack.id.clone()), &norm.when, &judge);
-                    norms.push(PlannedNorm {
-                        pack,
-                        index,
-                        norm,
-                        placement,
-                    });
+                    norms.push(PlannedNorm { pack, index, norm, placement });
                 }
                 if let Some(at) = activation.at(&pack.id) {
                     tool_off.extend(pack.tool_off.iter().map(|entry| PlannedToolOff {
@@ -655,59 +523,32 @@ impl<'f, 'c> Plan<'f, 'c> {
                 }
             }
             for capability in catalog.capabilities() {
-                let binding = decisions.binding(
-                    &Decidable::Capability(capability.id.clone()),
-                    &capability.provenance.owner,
-                );
-                let placement =
-                    placer.place(&capability.provenance.owner, &capability.when, &judge);
-                capabilities.insert(
-                    capability.id.clone(),
-                    PlannedCapability {
-                        capability,
-                        binding,
-                        placement,
-                    },
-                );
+                let binding =
+                    decisions.binding(&Decidable::Capability(capability.id.clone()), &capability.provenance.owner);
+                let placement = placer.place(&capability.provenance.owner, &capability.when, &judge);
+                capabilities.insert(capability.id.clone(), PlannedCapability { capability, binding, placement });
             }
             for setup in catalog.setups() {
-                let binding =
-                    decisions.binding(&Decidable::Setup(setup.id.clone()), &setup.provenance.owner);
+                let binding = decisions.binding(&Decidable::Setup(setup.id.clone()), &setup.provenance.owner);
                 let placement = placer.place(&setup.provenance.owner, &setup.when, &judge);
-                setups.insert(
-                    setup.id.clone(),
-                    PlannedSetup {
-                        setup,
-                        binding,
-                        placement,
-                    },
-                );
+                setups.insert(setup.id.clone(), PlannedSetup { setup, binding, placement });
             }
         }
         let hits = placer.replacements(catalog.capabilities().map(|c| {
             (
                 Decidable::Capability(c.id.clone()),
                 &c.provenance.owner,
-                c.replaces
-                    .iter()
-                    .map(|x| Decidable::Capability(x.clone()))
-                    .collect(),
+                c.replaces.iter().map(|x| Decidable::Capability(x.clone())).collect(),
             )
         }));
         for (id, c) in &mut capabilities {
-            placer.replace(
-                &mut c.placement,
-                hits.get(&Decidable::Capability(id.clone())),
-            );
+            placer.replace(&mut c.placement, hits.get(&Decidable::Capability(id.clone())));
         }
         let hits = placer.replacements(catalog.setups().map(|s| {
             (
                 Decidable::Setup(s.id.clone()),
                 &s.provenance.owner,
-                s.replaces
-                    .iter()
-                    .map(|x| Decidable::Setup(x.clone()))
-                    .collect(),
+                s.replaces.iter().map(|x| Decidable::Setup(x.clone())).collect(),
             )
         }));
         for (id, s) in &mut setups {
@@ -825,43 +666,25 @@ impl<'c> Placer<'_, 'c> {
     fn owner_at(&self, owner: &Owner) -> Result<Where, Inactivity<'c>> {
         match owner {
             Owner::Project => Ok(Where::Everywhere),
-            Owner::Pack(p) => self
-                .activation
-                .at(p)
-                .cloned()
-                .ok_or_else(|| Inactivity::PackInactive(p.clone())),
+            Owner::Pack(p) => self.activation.at(p).cloned().ok_or_else(|| Inactivity::PackInactive(p.clone())),
         }
     }
 
     /// An item's placement: its owner's units where its condition is not false (03.9; holding at the root counts
     /// for every unit, 03.3).
-    fn place<T: Time>(
-        &self,
-        owner: &Owner,
-        when: &'c Condition<T>,
-        judge: &Judge<'_, 'c>,
-    ) -> Placement<'c> {
+    fn place<T: Time>(&self, owner: &Owner, when: &'c Condition<T>, judge: &Judge<'_, 'c>) -> Placement<'c> {
         let pack_at = match self.owner_at(owner) {
             Ok(at) => at,
             Err(why) => return Placement::Inactive(why),
         };
         if when.is_always() {
-            return Placement::Active {
-                at: pack_at,
-                held: Held::Unconditional,
-                replaced: Vec::new(),
-            };
+            return Placement::Active { at: pack_at, held: Held::Unconditional, replaced: Vec::new() };
         }
-        let mut judged: std::collections::BTreeSet<UnitId> =
-            pack_at.units(self.facts.units()).collect();
+        let mut judged: std::collections::BTreeSet<UnitId> = pack_at.units(self.facts.units()).collect();
         judged.insert(UnitId::ROOT);
         let per_unit = judge.eval_units(when, &Where::Units(judged));
         match per_unit.not_false().and_then(|w| w.intersect(&pack_at)) {
-            Some(at) => Placement::Active {
-                at,
-                held: Held::Condition(per_unit),
-                replaced: Vec::new(),
-            },
+            Some(at) => Placement::Active { at, held: Held::Condition(per_unit), replaced: Vec::new() },
             None => Placement::Inactive(Inactivity::Condition(per_unit)),
         }
     }
@@ -878,10 +701,7 @@ impl<'c> Placer<'_, 'c> {
                 continue;
             };
             for target in replaces {
-                out.entry(target).or_default().push(Replacement {
-                    by: by.clone(),
-                    at: at.clone(),
-                });
+                out.entry(target).or_default().push(Replacement { by: by.clone(), at: at.clone() });
             }
         }
         out
@@ -911,10 +731,7 @@ impl<'c> Placer<'_, 'c> {
             return Vec::new();
         };
         let rule = planned.rule;
-        let root_holds = planned
-            .placement
-            .verdict(UnitId::ROOT)
-            .is_some_and(|v| v.truth == Truth::True);
+        let root_holds = planned.placement.verdict(UnitId::ROOT).is_some_and(|v| v.truth == Truth::True);
         let mut out = Vec::new();
         for unit in at.units(self.facts.units()) {
             let gate = match planned.placement.verdict(unit) {
@@ -927,16 +744,11 @@ impl<'c> Placer<'_, 'c> {
             let mut enforcements: Vec<EnforcementHere<'c>> = rule
                 .enforce
                 .iter()
-                .map(|e| EnforcementHere {
-                    enforcement: e,
-                    effect: self.effect(e, &dir, unit, empty.as_ref()),
-                })
+                .map(|e| EnforcementHere { enforcement: e, effect: self.effect(e, &dir, unit, empty.as_ref()) })
                 .collect();
             // 04.42: a stand-in applies only where none of the rule's `tool` enforcements is in effect.
             let tool_in_effect = enforcements.iter().find_map(|h| match h.enforcement {
-                Enforcement::Tool(t) if !matches!(h.effect, Effect::NotInEffect(_)) => {
-                    Some(&t.tool)
-                }
+                Enforcement::Tool(t) if !matches!(h.effect, Effect::NotInEffect(_)) => Some(&t.tool),
                 _ => None,
             });
             if let Some(tool) = tool_in_effect {
@@ -951,24 +763,13 @@ impl<'c> Placer<'_, 'c> {
                     }
                 }
             }
-            out.push(RuleInUnit {
-                unit,
-                gate,
-                scope,
-                enforcements,
-            });
+            out.push(RuleInUnit { unit, gate, scope, enforcements });
         }
         out
     }
 
     /// An enforcement's state in a unit (04.86, the plan's part).
-    fn effect(
-        &self,
-        e: &'c Enforcement,
-        dir: &str,
-        unit: UnitId,
-        empty: Option<&Vec<&'c RoleName>>,
-    ) -> Effect<'c> {
+    fn effect(&self, e: &'c Enforcement, dir: &str, unit: UnitId, empty: Option<&Vec<&'c RoleName>>) -> Effect<'c> {
         if let Some(roles) = empty {
             return Effect::NotInEffect(NotInEffect::EmptyRoles(roles.clone()));
         }
@@ -983,18 +784,10 @@ impl<'c> Placer<'_, 'c> {
                     .filter(|p| self.activation.is_active(&p.id, unit))
                     .flat_map(|p| p.tool_off.iter().map(move |o| (p, o)))
                     .filter(|(_, o)| o.tool == t.tool && t.codes.contains(&o.code))
-                    .map(|(p, o)| SwitchedOff {
-                        code: &o.code,
-                        pack: &p.id,
-                        reason: &o.reason,
-                    })
+                    .map(|(p, o)| SwitchedOff { code: &o.code, pack: &p.id, reason: &o.reason })
                     .collect();
-                let on: Vec<&'c str> = t
-                    .codes
-                    .iter()
-                    .map(String::as_str)
-                    .filter(|c| !off.iter().any(|o| o.code == *c))
-                    .collect();
+                let on: Vec<&'c str> =
+                    t.codes.iter().map(String::as_str).filter(|c| !off.iter().any(|o| o.code == *c)).collect();
                 match (on.is_empty(), off.is_empty()) {
                     (_, true) => Effect::InEffect,
                     (true, false) => Effect::NotInEffect(NotInEffect::CodesOff(off)),
@@ -1002,15 +795,11 @@ impl<'c> Placer<'_, 'c> {
                 }
             }
             Enforcement::Run(r) => {
-                let actions = std::iter::once(&r.whole)
-                    .chain(r.files.iter())
-                    .chain(r.format_stdin.iter());
+                let actions = std::iter::once(&r.whole).chain(r.files.iter()).chain(r.format_stdin.iter());
                 let inactive = actions
                     .filter_map(|a| match a {
                         Action::Extension { code, .. } => Some(code.pack()),
-                        Action::Tool { .. } | Action::Function { .. } | Action::Shell { .. } => {
-                            None
-                        }
+                        Action::Tool { .. } | Action::Function { .. } | Action::Shell { .. } => None,
                     })
                     .find(|p| !self.activation.is_active(p, unit));
                 match inactive {
@@ -1018,10 +807,9 @@ impl<'c> Placer<'_, 'c> {
                     None => Effect::InEffect,
                 }
             }
-            Enforcement::AstGrep(_)
-            | Enforcement::Grep(_)
-            | Enforcement::Keys(_)
-            | Enforcement::Files(_) => Effect::InEffect,
+            Enforcement::AstGrep(_) | Enforcement::Grep(_) | Enforcement::Keys(_) | Enforcement::Files(_) => {
+                Effect::InEffect
+            }
         }
     }
 }

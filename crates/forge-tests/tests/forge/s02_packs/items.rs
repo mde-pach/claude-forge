@@ -27,10 +27,9 @@ fn words_rule() -> Value {
 fn s02_20_a_replacement_holds_where_the_replacing_pack_is_active() {
     let p = Project::new();
     p.pack(&units_pack());
-    p.pack(
-        &marked("base")
-            .child(Pack::new("strict").when(json!({"files": ["strict.flag"]})).rule("strict-marker", replacing(&["base/marker"]))),
-    );
+    p.pack(&marked("base").child(
+        Pack::new("strict").when(json!({"files": ["strict.flag"]})).rule("strict-marker", replacing(&["base/marker"])),
+    ));
     unit(&p, "api");
     unit(&p, "web");
     p.file("api/strict.flag", "").file("api/a.txt", "MARK\n").file("web/a.txt", "MARK\n");
@@ -191,7 +190,9 @@ fn s02_29_project_roles_and_command_models_add_or_override() {
 #[test]
 fn s02_30_a_project_tool_overrides_a_bundled_one_and_is_defined_once() {
     let p = Project::new();
-    p.pack(&Pack::new("acme").tool("ast-grep", json!({"description": "The project's own ast-grep.", "source": ["path"]})));
+    p.pack(
+        &Pack::new("acme").tool("ast-grep", json!({"description": "The project's own ast-grep.", "source": ["path"]})),
+    );
     p.assert_loads();
 
     let q = Project::new();
@@ -326,10 +327,10 @@ fn nonroot_rule() -> Value {
 #[test]
 fn s02_42_a_project_pack_declares_no_code() {
     let p = Project::new();
-    p.pack(&Pack::new("acme").field(
-        "code",
-        json!([{"kind": "check", "name": "my-check", "description": "Checks things."}]),
-    ));
+    p.pack(
+        &Pack::new("acme")
+            .field("code", json!([{"kind": "check", "name": "my-check", "description": "Checks things."}])),
+    );
     assert_rejected(&p, ".forge/packs/acme/pack.yaml", "/code");
 }
 

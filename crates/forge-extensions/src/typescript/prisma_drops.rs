@@ -187,7 +187,8 @@ impl Reader {
             let shown = unquote(s.text.get(m.start()..m.end()).unwrap_or(m.as_str()));
             entry.push((k, shown));
         }
-        for c in regex!(r#"DROP[ \t]+COLUMN[ \t]+(?:IF[ \t]+EXISTS[ \t]+)?("[^"]+"|[A-Z_][A-Z0-9_]*)"#).captures_iter(u) {
+        for c in regex!(r#"DROP[ \t]+COLUMN[ \t]+(?:IF[ \t]+EXISTS[ \t]+)?("[^"]+"|[A-Z_][A-Z0-9_]*)"#).captures_iter(u)
+        {
             let k = unquote(&c[1]);
             entry.retain(|(x, _)| *x != k);
         }
@@ -204,7 +205,9 @@ fn unquote(t: &str) -> String {
 
 /// The name right after the part of `stmt` that `prefix` matches.
 fn name_after(stmt: &str, prefix: &regex::Regex) -> String {
-    let Some(m) = prefix.find(stmt) else { return String::new() };
+    let Some(m) = prefix.find(stmt) else {
+        return String::new();
+    };
     let rest = &stmt[m.end()..];
     let end = rest.find(|c: char| c.is_whitespace() || c == '(').unwrap_or(rest.len());
     unquote(&rest[..end])
@@ -212,7 +215,9 @@ fn name_after(stmt: &str, prefix: &regex::Regex) -> String {
 
 /// The column names of a `CREATE TABLE` body: the first identifier of each top-level item.
 fn columns(stmt: &str) -> Cols {
-    let Some(p) = stmt.find('(') else { return Vec::new() };
+    let Some(p) = stmt.find('(') else {
+        return Vec::new();
+    };
     let mut items = Vec::new();
     let mut item = String::new();
     let mut depth = 0usize;

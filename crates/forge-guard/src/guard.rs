@@ -87,14 +87,8 @@ struct CompiledGuard {
 
 #[derive(Debug, Clone)]
 enum Body {
-    Controls {
-        permissions: Vec<HookPermission>,
-        guards: Vec<CompiledGuard>,
-    },
-    Behaviour {
-        decision: Decision,
-        behaviour: Box<Behaviour>,
-    },
+    Controls { permissions: Vec<HookPermission>, guards: Vec<CompiledGuard> },
+    Behaviour { decision: Decision, behaviour: Box<Behaviour> },
 }
 
 #[derive(Debug, Clone)]
@@ -121,68 +115,39 @@ impl Guard {
     ) -> Result<Guard, GuardError> {
         let mut compiled = Vec::new();
         for p in policies {
-            let err = |problem: Problem| GuardError::Policy {
-                policy: p.id.clone(),
-                problem,
-            };
+            let err = |problem: Problem| GuardError::Policy { policy: p.id.clone(), problem };
             let body = match &p.body {
                 PolicyBody::Behaviour(b) => Body::Behaviour {
                     decision: b.decision,
                     behaviour: Box::new(Behaviour::from_json(b.spec.value()).map_err(err)?),
                 },
-                PolicyBody::Controls {
-                    permissions: perms,
-                    guards,
-                    ..
-                } => {
+                PolicyBody::Controls { permissions: perms, guards, .. } => {
                     let mut hooked = Vec::new();
                     for (i, x) in perms.iter().enumerate() {
                         if permissions == Permissions::Hooked && x.via != Via::Hook {
                             continue;
                         }
-                        let rule =
-                            PermissionRule::parse(&format!("/permissions/{i}/rule"), &x.rule)
-                                .map_err(err)?;
-                        hooked.push(HookPermission {
-                            decision: x.decision,
-                            rule,
-                            reason: x.reason.clone(),
-                        });
+                        let rule = PermissionRule::parse(&format!("/permissions/{i}/rule"), &x.rule).map_err(err)?;
+                        hooked.push(HookPermission { decision: x.decision, rule, reason: x.reason.clone() });
                     }
                     let mut compiled_guards = Vec::new();
                     for (i, g) in guards.iter().enumerate() {
                         let commands = |list: &[forge_packs::model::Section]| {
                             list.iter()
                                 .enumerate()
-                                .map(|(j, s)| {
-                                    CommandMatcher::from_json(
-                                        &format!("/guards/{i}/command/{j}"),
-                                        s.value(),
-                                    )
-                                })
+                                .map(|(j, s)| CommandMatcher::from_json(&format!("/guards/{i}/command/{j}"), s.value()))
                                 .collect::<Result<Vec<_>, _>>()
                         };
                         let test = match &g.matches {
-                            GuardMatch::Commands(c) => {
-                                GuardTest::Commands(commands(c).map_err(err)?)
-                            }
+                            GuardMatch::Commands(c) => GuardTest::Commands(commands(c).map_err(err)?),
                             GuardMatch::Decider(d) => GuardTest::Decider(d.decider, d.fact.clone()),
-                            GuardMatch::CommandsDecided(c, d) => GuardTest::CommandsDecided(
-                                commands(c).map_err(err)?,
-                                d.decider,
-                                d.fact.clone(),
-                            ),
+                            GuardMatch::CommandsDecided(c, d) => {
+                                GuardTest::CommandsDecided(commands(c).map_err(err)?, d.decider, d.fact.clone())
+                            }
                         };
-                        compiled_guards.push(CompiledGuard {
-                            decision: g.decision,
-                            test,
-                            reason: g.reason.clone(),
-                        });
+                        compiled_guards.push(CompiledGuard { decision: g.decision, test, reason: g.reason.clone() });
                     }
-                    Body::Controls {
-                        permissions: hooked,
-                        guards: compiled_guards,
-                    }
+                    Body::Controls { permissions: hooked, guards: compiled_guards }
                 }
             };
             compiled.push(Compiled {
@@ -193,10 +158,7 @@ impl Guard {
             });
         }
         compiled.sort_by(|a, b| a.id.cmp(&b.id));
-        Ok(Guard {
-            models,
-            policies: compiled,
-        })
+        Ok(Guard { models, policies: compiled })
     }
 
     /// The command models.
@@ -206,21 +168,12 @@ impl Guard {
 
     /// Parses a command line run from `cwd` (04.98–04.108).
     pub fn parse(&self, text: &str, cwd: &Path, home: Option<&Path>) -> Line {
-        Line::parse(
-            text,
-            &self.models,
-            &Start {
-                cwd: cwd.to_path_buf(),
-                home: home.map(Path::to_path_buf),
-            },
-        )
+        Line::parse(text, &self.models, &Start { cwd: cwd.to_path_buf(), home: home.map(Path::to_path_buf) })
     }
 
     /// Whether some active policy is a behaviour: a caller with none need not keep counts.
     pub fn has_behaviours(&self) -> bool {
-        self.policies
-            .iter()
-            .any(|p| matches!(p.body, Body::Behaviour { .. }))
+        self.policies.iter().any(|p| matches!(p.body, Body::Behaviour { .. }))
     }
 
     /// The decision of every active policy on `call` at `now`, combined (04.90). Behaviour states are read from
@@ -237,10 +190,7 @@ impl Guard {
         for p in &self.policies {
             let found = match &p.body {
                 Body::Controls { .. } => self.controls(p, call, ctx),
-                Body::Behaviour {
-                    decision,
-                    behaviour,
-                } => {
+                Body::Behaviour { decision, behaviour } => {
                     let class = behaviour.classify(call, ctx, &self.models);
                     if class == Class::Untouched {
                         continue;
@@ -248,16 +198,10 @@ impl Guard {
                     let before = counts.state(&p.id);
                     let (decided, after) = behaviour.step(class, &before, now);
                     if after != before {
-                        effects.push(BehaviourEffect {
-                            policy: p.id.clone(),
-                            state: after,
-                        });
+                        effects.push(BehaviourEffect { policy: p.id.clone(), state: after });
                     }
                     (decided == Decided::Yes).then(|| {
-                        let text = behaviour
-                            .reason
-                            .clone()
-                            .unwrap_or_else(|| p.description.clone());
+                        let text = behaviour.reason.clone().unwrap_or_else(|| p.description.clone());
                         (*decision, Reason::new(text))
                     })
                 }
@@ -271,34 +215,18 @@ impl Guard {
                 });
             }
         }
-        CallDecision {
-            answer: precedence(verdicts.iter().cloned()),
-            verdicts,
-            effects,
-        }
+        CallDecision { answer: precedence(verdicts.iter().cloned()), verdicts, effects }
     }
 
     /// A controls policy's own decision on `call`: its deny entries, then its ask entries; the first that holds.
-    fn controls(
-        &self,
-        p: &Compiled,
-        call: &ToolCall<'_>,
-        ctx: &Context<'_>,
-    ) -> Option<(Decision, Reason)> {
-        let Body::Controls {
-            permissions,
-            guards,
-        } = &p.body
-        else {
+    fn controls(&self, p: &Compiled, call: &ToolCall<'_>, ctx: &Context<'_>) -> Option<(Decision, Reason)> {
+        let Body::Controls { permissions, guards } = &p.body else {
             return None;
         };
         for want in [Decision::Deny, Decision::Ask] {
             for x in permissions.iter().filter(|x| x.decision == want) {
                 if permission_holds(&x.rule, call, ctx) {
-                    return Some((
-                        want,
-                        Reason::new(x.reason.clone().unwrap_or_else(|| p.description.clone())),
-                    ));
+                    return Some((want, Reason::new(x.reason.clone().unwrap_or_else(|| p.description.clone()))));
                 }
             }
             let Act::Command(line) = &call.act else {
@@ -306,17 +234,8 @@ impl Guard {
             };
             for g in guards.iter().filter(|g| g.decision == want) {
                 if let Some(found) = self.guard_holds(g, line, ctx) {
-                    let text = found
-                        .reason
-                        .or_else(|| g.reason.clone())
-                        .unwrap_or_else(|| p.description.clone());
-                    return Some((
-                        want,
-                        Reason {
-                            text,
-                            detail: found.detail,
-                        },
-                    ));
+                    let text = found.reason.or_else(|| g.reason.clone()).unwrap_or_else(|| p.description.clone());
+                    return Some((want, Reason { text, detail: found.detail }));
                 }
             }
         }
@@ -324,46 +243,24 @@ impl Guard {
     }
 
     /// Whether a guard entry holds for `line` (04.109): what its decider found (no detail without one).
-    fn guard_holds(
-        &self,
-        g: &CompiledGuard,
-        line: &Line,
-        ctx: &Context<'_>,
-    ) -> Option<decider::Found> {
+    fn guard_holds(&self, g: &CompiledGuard, line: &Line, ctx: &Context<'_>) -> Option<decider::Found> {
         let matched = |ms: &[CommandMatcher]| -> Vec<&SimpleCommand> {
-            line.commands
-                .iter()
-                .filter(|c| ms.iter().any(|m| m.matches(c, line, &self.models)))
-                .collect()
+            line.commands.iter().filter(|c| ms.iter().any(|m| m.matches(c, line, &self.models))).collect()
         };
         let run = |commands: &[&SimpleCommand], d: Decider, fact: Option<&FactName>| {
-            decider::run(
-                d,
-                fact,
-                &Inputs {
-                    line,
-                    commands,
-                    models: &self.models,
-                    ctx,
-                },
-            )
+            decider::run(d, fact, &Inputs { line, commands, models: &self.models, ctx })
         };
         match &g.test {
-            GuardTest::Commands(ms) => (!matched(ms).is_empty()).then_some(decider::Found {
-                reason: None,
-                detail: None,
-            }),
+            GuardTest::Commands(ms) => {
+                (!matched(ms).is_empty()).then_some(decider::Found { reason: None, detail: None })
+            }
             GuardTest::Decider(d, fact) => {
                 let all: Vec<&SimpleCommand> = line.commands.iter().collect();
                 run(&all, *d, fact.as_ref())
             }
             GuardTest::CommandsDecided(ms, d, fact) => {
                 let m = matched(ms);
-                if m.is_empty() {
-                    None
-                } else {
-                    run(&m, *d, fact.as_ref())
-                }
+                if m.is_empty() { None } else { run(&m, *d, fact.as_ref()) }
             }
         }
     }
@@ -374,11 +271,7 @@ fn permission_holds(rule: &PermissionRule, call: &ToolCall<'_>, ctx: &Context<'_
     match &call.act {
         Act::Files(tool, paths) => paths.iter().any(|p| {
             let abs = ctx.absolute(p);
-            rule.matches(
-                PermissionCall::File(*tool, &abs.to_string_lossy()),
-                ctx.root,
-                ctx.home,
-            )
+            rule.matches(PermissionCall::File(*tool, &abs.to_string_lossy()), ctx.root, ctx.home)
         }),
         Act::Command(line) => rule.matches(PermissionCall::Bash(line), ctx.root, ctx.home),
         Act::Other => rule.matches(PermissionCall::Other(call.tool, None), ctx.root, ctx.home),

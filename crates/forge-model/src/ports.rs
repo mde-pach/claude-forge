@@ -155,18 +155,10 @@ pub struct CodeFailure {
 /// over the pack-code registries.
 pub trait EcosystemCode {
     /// Reads one manifest entry with a `form`.
-    fn read_form(
-        &self,
-        form: &CodeRef<kind::Form>,
-        input: FormInput<'_>,
-    ) -> Result<Vec<FormEntry>, CodeFailure>;
+    fn read_form(&self, form: &CodeRef<kind::Form>, input: FormInput<'_>) -> Result<Vec<FormEntry>, CodeFailure>;
 
     /// Reads a lock file's resolved versions with a `lock-reader`.
-    fn read_lock(
-        &self,
-        reader: &CodeRef<kind::LockReader>,
-        text: &str,
-    ) -> Result<Vec<Locked>, CodeFailure>;
+    fn read_lock(&self, reader: &CodeRef<kind::LockReader>, text: &str) -> Result<Vec<Locked>, CodeFailure>;
 
     /// Normalises a package name with an ecosystem's `names` code, for comparison (03.27).
     fn normalise(&self, names: &CodeRef<kind::Names>, name: &str) -> String;
@@ -178,24 +170,12 @@ pub trait EcosystemCode {
 pub struct NoEcosystemCode;
 
 impl EcosystemCode for NoEcosystemCode {
-    fn read_form(
-        &self,
-        form: &CodeRef<kind::Form>,
-        _: FormInput<'_>,
-    ) -> Result<Vec<FormEntry>, CodeFailure> {
-        Err(CodeFailure {
-            message: format!("this Forge has no form {}", form.name()),
-        })
+    fn read_form(&self, form: &CodeRef<kind::Form>, _: FormInput<'_>) -> Result<Vec<FormEntry>, CodeFailure> {
+        Err(CodeFailure { message: format!("this Forge has no form {}", form.name()) })
     }
 
-    fn read_lock(
-        &self,
-        reader: &CodeRef<kind::LockReader>,
-        _: &str,
-    ) -> Result<Vec<Locked>, CodeFailure> {
-        Err(CodeFailure {
-            message: format!("this Forge has no lock reader {}", reader.name()),
-        })
+    fn read_lock(&self, reader: &CodeRef<kind::LockReader>, _: &str) -> Result<Vec<Locked>, CodeFailure> {
+        Err(CodeFailure { message: format!("this Forge has no lock reader {}", reader.name()) })
     }
 
     fn normalise(&self, _: &CodeRef<kind::Names>, name: &str) -> String {

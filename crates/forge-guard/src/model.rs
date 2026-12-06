@@ -46,10 +46,7 @@ pub enum Does {
 impl Does {
     /// Whether it puts packages into an environment or the declared dependencies.
     pub fn installs(self) -> bool {
-        matches!(
-            self,
-            Does::Install | Does::Add | Does::Sync | Does::Change | Does::ToolInstall
-        )
+        matches!(self, Does::Install | Does::Add | Does::Sync | Does::Change | Does::ToolInstall)
     }
 
     /// Whether it launches a package (spec 04.112).
@@ -127,20 +124,14 @@ impl Options {
 
     /// Whether the option `word` (as written, without `=value`) takes the next word (spec 04.104).
     pub fn takes_value(&self, word: &str) -> bool {
-        self.classes
-            .iter()
-            .any(|(c, list)| c.takes_value() && list.iter().any(|x| x == word))
+        self.classes.iter().any(|(c, list)| c.takes_value() && list.iter().any(|x| x == word))
     }
 }
 
 /// Whether `word` is one of `list`, or `--x=…` for a listed `--x`.
 pub(crate) fn named(list: &[String], word: &str) -> bool {
     list.iter().any(|x| {
-        x == word
-            || (x.starts_with("--")
-                && word
-                    .strip_prefix(x.as_str())
-                    .is_some_and(|r| r.starts_with('=')))
+        x == word || (x.starts_with("--") && word.strip_prefix(x.as_str()).is_some_and(|r| r.starts_with('=')))
     })
 }
 
@@ -474,11 +465,7 @@ impl CommandModel {
 
     /// Whether it, or one of its subcommands, launches packages.
     pub fn launches(&self) -> bool {
-        self.does.is_some_and(Does::launches)
-            || self
-                .subcommands
-                .iter()
-                .any(|s| s.does.is_some_and(Does::launches))
+        self.does.is_some_and(Does::launches) || self.subcommands.iter().any(|s| s.does.is_some_and(Does::launches))
     }
 
     /// The first words of its launching subcommands.
@@ -514,10 +501,8 @@ impl CommandModels {
     ) -> Result<CommandModels, GuardError> {
         let mut out = CommandModels::default();
         for (id, json) in models {
-            let wire = wire::Model::deserialize(json).map_err(|source| GuardError::Model {
-                command: id.clone(),
-                source,
-            })?;
+            let wire =
+                wire::Model::deserialize(json).map_err(|source| GuardError::Model { command: id.clone(), source })?;
             let model = wire.into_model(id)?;
             out.models.insert(id.clone(), Arc::new(model));
         }
@@ -530,11 +515,7 @@ impl CommandModels {
                 match out.names.get(a) {
                     Some(prev) if prev.as_str() == a => {}
                     Some(prev) => {
-                        return Err(GuardError::Alias {
-                            name: a.clone(),
-                            first: prev.clone(),
-                            second: id.clone(),
-                        });
+                        return Err(GuardError::Alias { name: a.clone(), first: prev.clone(), second: id.clone() });
                     }
                     None => {
                         out.names.insert(a.clone(), id.clone());
@@ -548,8 +529,7 @@ impl CommandModels {
     /// The model of the command `name` (a basename): by name or alias, else, for a versioned model, by the name
     /// without its version (`python3.12`, `pip3`; 04.103).
     pub fn get(&self, name: &str) -> Option<&CommandModel> {
-        self.exact(name)
-            .or_else(|| self.versioned_base(name).and_then(|b| self.exact(b)))
+        self.exact(name).or_else(|| self.versioned_base(name).and_then(|b| self.exact(b)))
     }
 
     /// The name of the versioned command `name` is a versioned name of (`python` for `python3.12`, 04.103); `None`
@@ -565,10 +545,7 @@ impl CommandModels {
     }
 
     fn exact(&self, name: &str) -> Option<&CommandModel> {
-        self.names
-            .get(name)
-            .and_then(|id| self.models.get(id))
-            .map(Arc::as_ref)
+        self.names.get(name).and_then(|id| self.models.get(id)).map(Arc::as_ref)
     }
 
     /// Every model, in name order.
@@ -577,13 +554,9 @@ impl CommandModels {
     }
 
     /// The models that are a manager of `fact` or declare dependencies for it, in name order.
-    pub fn managing<'a>(
-        &'a self,
-        fact: &'a FactName,
-    ) -> impl Iterator<Item = &'a CommandModel> + 'a {
+    pub fn managing<'a>(&'a self, fact: &'a FactName) -> impl Iterator<Item = &'a CommandModel> + 'a {
         self.iter().filter(move |m| {
-            m.manager.as_ref().is_some_and(|x| &x.fact == fact)
-                || m.declared.iter().any(|d| &d.fact == fact)
+            m.manager.as_ref().is_some_and(|x| &x.fact == fact) || m.declared.iter().any(|d| &d.fact == fact)
         })
     }
 }
@@ -597,9 +570,9 @@ mod wire {
     use serde::Deserialize;
 
     use super::{
-        Alone, CommandModel, Declared, Does, Exec, ExecTrait, Initializer, Installed, Interprets,
-        Manager, ModelTrait, Nested, Operand, OptionClass, Options, Presence, ScriptFiles, Shell, ShortOptions,
-        Stdin, Subcommand, Target, Wrapper,
+        Alone, CommandModel, Declared, Does, Exec, ExecTrait, Initializer, Installed, Interprets, Manager, ModelTrait,
+        Nested, Operand, OptionClass, Options, Presence, ScriptFiles, Shell, ShortOptions, Stdin, Subcommand, Target,
+        Wrapper,
     };
     use crate::error::GuardError;
 
@@ -685,12 +658,7 @@ mod wire {
                 (OptionClass::Writes, self.writes),
                 (OptionClass::Locked, self.locked),
             ];
-            Options {
-                classes: pairs
-                    .into_iter()
-                    .filter(|(_, v)| !v.is_empty())
-                    .collect::<BTreeMap<_, _>>(),
-            }
+            Options { classes: pairs.into_iter().filter(|(_, v)| !v.is_empty()).collect::<BTreeMap<_, _>>() }
         }
     }
 
@@ -753,20 +721,12 @@ mod wire {
                     .into_iter()
                     .map(|i| Installed {
                         path: i.path,
-                        presence: if i.executable.0 {
-                            Presence::Executable
-                        } else {
-                            Presence::Exists
-                        },
+                        presence: if i.executable.0 { Presence::Executable } else { Presence::Exists },
                     })
                     .collect(),
                 remote: self.remote,
                 fetches: self.fetches,
-                initializer: self.initializer.map(|i| Initializer {
-                    name: i.name,
-                    scope: i.scope,
-                    scoped: i.scoped,
-                }),
+                initializer: self.initializer.map(|i| Initializer { name: i.name, scope: i.scope, scoped: i.scoped }),
                 templates: self.templates,
             }
         }
@@ -838,10 +798,7 @@ mod wire {
     impl Model {
         pub(super) fn into_model(self, id: &CommandId) -> Result<CommandModel, GuardError> {
             let fact = |s: &str| {
-                FactName::parse(s).map_err(|e| GuardError::Name {
-                    command: id.clone(),
-                    message: e.to_string(),
-                })
+                FactName::parse(s).map_err(|e| GuardError::Name { command: id.clone(), message: e.to_string() })
             };
             let traits = [
                 (ModelTrait::Versioned, self.versioned),
@@ -892,35 +849,20 @@ mod wire {
                     .subcommands
                     .into_iter()
                     .map(|s| Subcommand {
-                        names: s
-                            .sub
-                            .iter()
-                            .map(|n| n.split_whitespace().map(str::to_owned).collect())
-                            .collect(),
+                        names: s.sub.iter().map(|n| n.split_whitespace().map(str::to_owned).collect()).collect(),
                         does: s.does,
                         options: s.options.into_options(),
                         exec: s.exec.map(ExecW::into_exec),
-                        target: if s.elsewhere.0 {
-                            Target::Elsewhere
-                        } else {
-                            Target::Project
-                        },
+                        target: if s.elsewhere.0 { Target::Elsewhere } else { Target::Project },
                         leading: s.leading as usize,
                     })
                     .collect(),
-                alone: self.alone.map(|a| Alone {
-                    does: a.does,
-                    options: a.options,
-                }),
+                alone: self.alone.map(|a| Alone { does: a.does, options: a.options }),
                 wrapper: self.wrapper.map(|w| Wrapper {
                     value: w.value,
                     chdir: w.chdir,
                     split: w.split,
-                    operand: if w.operand.0 {
-                        Operand::One
-                    } else {
-                        Operand::None
-                    },
+                    operand: if w.operand.0 { Operand::One } else { Operand::None },
                     lookup: w.lookup,
                 }),
                 environment_var: self.environment_var,
@@ -930,33 +872,19 @@ mod wire {
                 local: self.local,
                 shell: self.shell.map(|s| Shell {
                     script: s.script.into_vec(),
-                    files: if s.files.unwrap_or(true) {
-                        ScriptFiles::Run
-                    } else {
-                        ScriptFiles::None
-                    },
+                    files: if s.files.unwrap_or(true) { ScriptFiles::Run } else { ScriptFiles::None },
                     applets: s.applets,
                 }),
                 interprets: self.interprets,
-                nested: self.nested.map(|n| Nested {
-                    after: n.after.into_vec(),
-                    until: n.until,
-                }),
+                nested: self.nested.map(|n| Nested { after: n.after.into_vec(), until: n.until }),
                 stdin: self.stdin.map(|s| {
-                    let plus = s.value
-                            .iter()
-                            .chain(&s.program)
-                            .chain(&s.reads)
-                            .any(|o| o.starts_with('+'));
+                    let plus = s.value.iter().chain(&s.program).chain(&s.reads).any(|o| o.starts_with('+'));
                     Stdin {
                         value: s.value,
                         program: s.program,
                         reads: s.reads,
                         before: s.before,
-                        short: ShortOptions {
-                            clusters: s.clusters.0,
-                            plus,
-                        },
+                        short: ShortOptions { clusters: s.clusters.0, plus },
                     }
                 }),
             })

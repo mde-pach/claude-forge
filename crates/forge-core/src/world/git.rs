@@ -89,18 +89,15 @@ impl Git {
         {
             return Some(PathBuf::from(p.trim()));
         }
-        let real = self
-            .0
-            .proc
-            .run(&Invocation::new(&git).arg("--exec-path"))
-            .ok()
-            .filter(|o| o.status.success())
-            .and_then(|o| {
-                // <prefix>/libexec/git-core → <prefix>/bin/git
-                let dir = PathBuf::from(o.stdout_text().trim());
-                let bin = dir.parent()?.parent()?.join("bin/git");
-                is_executable(&bin).then_some(bin)
-            });
+        let real =
+            self.0.proc.run(&Invocation::new(&git).arg("--exec-path")).ok().filter(|o| o.status.success()).and_then(
+                |o| {
+                    // <prefix>/libexec/git-core → <prefix>/bin/git
+                    let dir = PathBuf::from(o.stdout_text().trim());
+                    let bin = dir.parent()?.parent()?.join("bin/git");
+                    is_executable(&bin).then_some(bin)
+                },
+            );
         match real {
             Some(r) => {
                 // A cache: failing to write it only costs the lookup next time.

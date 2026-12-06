@@ -64,7 +64,9 @@ fn judge(call: &Call<'_>, file: &str, stages: &[Stage], exempt: &Regex) -> Optio
             break;
         }
         let parent = image.to_lowercase();
-        let Some(k) = (0..at).rev().find(|&j| !stages[j].name.is_empty() && stages[j].name == parent) else { break };
+        let Some(k) = (0..at).rev().find(|&j| !stages[j].name.is_empty() && stages[j].name == parent) else {
+            break;
+        };
         at = k;
         user = stages[k].user.clone();
         image = stages[k].image.clone();
@@ -90,7 +92,9 @@ fn stages(text: &str) -> Vec<Stage> {
                 let i = w.iter().position(|x| !x.starts_with("--")).unwrap_or(w.len());
                 let image = w.get(i).copied().unwrap_or("").to_owned();
                 let name = match w.get(i + 1) {
-                    Some(a) if a.eq_ignore_ascii_case("as") => w.get(i + 2).map(|x| x.to_lowercase()).unwrap_or_default(),
+                    Some(a) if a.eq_ignore_ascii_case("as") => {
+                        w.get(i + 2).map(|x| x.to_lowercase()).unwrap_or_default()
+                    }
                     _ => String::new(),
                 };
                 out.push(Stage { image, name, user: String::new() });

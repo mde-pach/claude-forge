@@ -173,8 +173,10 @@ fn s09_90_the_reviewer_never_changes_files() {
     let r = s.as_subagent("rev-1", "quality-reviewer");
     r.pre_tool(&r.write("a.txt", "x\n")).denies(NEVER_CHANGE);
     r.pre_tool(&r.edit("README.txt", "A", "B")).denies(NEVER_CHANGE);
-    r.pre_tool(&r.call("mcp__serena__replace_content", json!({"relative_path": "README.txt", "needle": "A", "repl": "B"})))
-        .denies(NEVER_CHANGE);
+    r.pre_tool(
+        &r.call("mcp__serena__replace_content", json!({"relative_path": "README.txt", "needle": "A", "repl": "B"})),
+    )
+    .denies(NEVER_CHANGE);
     r.pre_tool(&r.call("mcp__serena__find_symbol", json!({"name_path_pattern": "x"}))).not_refused();
     r.pre_tool(&r.read("README.txt")).not_refused();
 }
@@ -192,7 +194,13 @@ fn s09_91_past_the_review_budget_every_reviewer_call_is_denied() {
 fn s09_92_an_invalid_answer_is_sent_back_up_to_the_budget() {
     let p = ready(&[acme()]);
     let (s, _) = running_review(&p, "rev-1");
-    let bad = ["looks fine to me", "```json\n{\"decision\": \"maybe\", \"reason\": \"x\"}\n```", "{\"decision\": \"allow\"}", "still no", "no"];
+    let bad = [
+        "looks fine to me",
+        "```json\n{\"decision\": \"maybe\", \"reason\": \"x\"}\n```",
+        "{\"decision\": \"allow\"}",
+        "still no",
+        "no",
+    ];
     let mut blocked = 0;
     let mut ended = false;
     for text in bad {

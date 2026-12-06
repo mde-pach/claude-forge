@@ -22,10 +22,10 @@ use forge_core::world::git::Listed;
 use forge_core::world::home::RepoId;
 use forge_model::ports::{CodeFailure, Declared, FormEntry, FormInput, Locked, ThisMachine, WorkTree};
 use forge_model::{Decisions, EcosystemCode, Plan, ProjectFacts, RepoFiles};
+use forge_packs::ids::DataName;
 use forge_packs::model::code::kind;
 use forge_packs::model::condition::{Condition, Run};
 use forge_packs::model::items::Level;
-use forge_packs::ids::DataName;
 use forge_packs::{Catalog, CodeKind, CodeRef, Inputs, Inventory, PersonalConfig, ProjectConfig};
 use forge_sdk::{Built, Registry};
 use forge_tools::provision::{NetPolicy, ProvisionPolicy, ProvisionWorld, Provisioner};
@@ -90,7 +90,9 @@ impl Inventory for Lenient<'_> {
 
 /// The `code:` entries of every `pack.yaml` under `dir`.
 fn declared_code(dir: &Path, out: &mut Vec<(CodeKind, String)>) {
-    let Ok(entries) = std::fs::read_dir(dir) else { return };
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return;
+    };
     for entry in entries.flatten() {
         let path = entry.path();
         if path.is_dir() {
@@ -100,8 +102,12 @@ fn declared_code(dir: &Path, out: &mut Vec<(CodeKind, String)>) {
         if path.file_name().is_none_or(|n| n != "pack.yaml") {
             continue;
         }
-        let Ok(text) = std::fs::read_to_string(&path) else { continue };
-        let Ok(parsed) = forge_core::yaml::parse_strict(&text) else { continue };
+        let Ok(text) = std::fs::read_to_string(&path) else {
+            continue;
+        };
+        let Ok(parsed) = forge_core::yaml::parse_strict(&text) else {
+            continue;
+        };
         for e in parsed.value.get("code").and_then(Value::as_array).into_iter().flatten() {
             let kind = e.get("kind").and_then(Value::as_str).unwrap_or_default();
             if let (Some(k), Some(n)) =
@@ -132,7 +138,10 @@ fn requirement(line: &str) -> Option<FormEntry> {
         return None;
     }
     let rest = line[end..].trim_start_matches(|c: char| c == '[' || c.is_whitespace());
-    Some(FormEntry::Dependency { name: name.to_lowercase(), version: declared(rest.split(';').next().unwrap_or_default()) })
+    Some(FormEntry::Dependency {
+        name: name.to_lowercase(),
+        version: declared(rest.split(';').next().unwrap_or_default()),
+    })
 }
 
 impl EcosystemCode for Naive {
@@ -174,7 +183,11 @@ impl UnitView for Unit {
         &self.dir
     }
     fn environment_bins(&self) -> Vec<PathBuf> {
-        [".venv/bin", "node_modules/.bin"].iter().map(|b| self.root.join(&self.dir).join(b)).filter(|p| p.is_dir()).collect()
+        [".venv/bin", "node_modules/.bin"]
+            .iter()
+            .map(|b| self.root.join(&self.dir).join(b))
+            .filter(|p| p.is_dir())
+            .collect()
     }
     fn launch(&self, _: &ToolSpec, _: Option<&str>) -> Option<Vec<String>> {
         None
@@ -267,14 +280,27 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let platform = Platform::current();
     let repo_id = RepoId::of_root(&root)?;
     let provisioner = Provisioner::new(
-        ProvisionWorld { home: &world.home, http: &world.http, proc: &world.proc, specs: &specs, platform, repo: &repo_id },
+        ProvisionWorld {
+            home: &world.home,
+            http: &world.http,
+            proc: &world.proc,
+            specs: &specs,
+            platform,
+            repo: &repo_id,
+        },
         NetPolicy::decide(world.env.downloads(), NetPolicy::Allowed),
         ProvisionPolicy::default(),
     );
     let search = SearchPath::new(provisioner.path_dirs(specs.iter().map(|s| s.id())), world.env.path_dirs());
     let versions = VersionCache::new(&world.home, VersionCachePolicy::default());
     let resolver = ToolResolver::new(
-        ResolverParts { specs: &specs, provisioner, runner: ToolRunner::new(&world.proc, &search), versions: &versions, platform },
+        ResolverParts {
+            specs: &specs,
+            provisioner,
+            runner: ToolRunner::new(&world.proc, &search),
+            versions: &versions,
+            platform,
+        },
         ResolvePolicy::default(),
     );
     let units = Units(Unit { root: root.clone(), dir: String::new() });

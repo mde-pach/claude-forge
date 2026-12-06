@@ -26,10 +26,7 @@ pub struct RepoFiles {
 
 impl std::fmt::Debug for RepoFiles {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("RepoFiles")
-            .field("files", &self.paths.len())
-            .field("vendored", &self.vendored)
-            .finish()
+        f.debug_struct("RepoFiles").field("files", &self.paths.len()).field("vendored", &self.vendored).finish()
     }
 }
 
@@ -37,20 +34,11 @@ impl RepoFiles {
     /// The files `paths` (repository-relative, `/`-separated, as git lists them), read through `reader`. What is
     /// under `.forge/`, `.git/` or `.claude/` is never a repository file, whatever lists it (03.52).
     pub fn new(paths: Vec<String>, reader: Box<dyn ReadFile>) -> RepoFiles {
-        let mut paths: Vec<String> = paths
-            .into_iter()
-            .filter(|p| !p.is_empty() && !Self::is_forges_own(p))
-            .collect();
+        let mut paths: Vec<String> = paths.into_iter().filter(|p| !p.is_empty() && !Self::is_forges_own(p)).collect();
         paths.sort();
         paths.dedup();
         let set = paths.iter().cloned().collect();
-        RepoFiles {
-            paths,
-            set,
-            reader,
-            texts: Mutex::new(HashMap::new()),
-            vendored: BTreeSet::new(),
-        }
+        RepoFiles { paths, set, reader, texts: Mutex::new(HashMap::new()), vendored: BTreeSet::new() }
     }
 
     /// Whether `path` is under one of the trees that are never project files (03.52).
@@ -86,17 +74,11 @@ impl RepoFiles {
     /// The text of a file (lossy UTF-8), read once; `None` when it cannot be read. A path that is not a repository
     /// file is read too: a manifest named without wildcards is read from disk (spec 03).
     pub fn text(&self, path: &str) -> Option<Arc<str>> {
-        let mut texts = self
-            .texts
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let mut texts = self.texts.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         if let Some(t) = texts.get(path) {
             return t.clone();
         }
-        let t: Option<Arc<str>> = self
-            .reader
-            .read(path)
-            .map(|b| Arc::from(String::from_utf8_lossy(&b).as_ref()));
+        let t: Option<Arc<str>> = self.reader.read(path).map(|b| Arc::from(String::from_utf8_lossy(&b).as_ref()));
         texts.insert(path.to_owned(), t.clone());
         t
     }
@@ -131,8 +113,7 @@ impl RepoFiles {
     pub(crate) fn hits(&self, glob: &Glob, base: &str, rel: &str) -> bool {
         let pattern = glob.as_str();
         let matched = if pattern.ends_with('/') {
-            rel.match_indices('/')
-                .any(|(i, _)| glob.is_match(&rel[..=i]))
+            rel.match_indices('/').any(|(i, _)| glob.is_match(&rel[..=i]))
         } else {
             glob.is_match(rel)
         };

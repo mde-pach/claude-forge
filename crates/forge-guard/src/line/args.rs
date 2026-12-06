@@ -23,16 +23,14 @@ impl<'a> Args<'a> {
         while i < words.len() {
             let w = words[i].text.as_str();
             if w == "--" {
-                a.positionals
-                    .extend(words[i + 1..].iter().map(|w| w.text.as_str()));
+                a.positionals.extend(words[i + 1..].iter().map(|w| w.text.as_str()));
                 break;
             }
             if w.starts_with('-') && w.len() > 1 {
                 if let Some((n, v)) = w.split_once('=') {
                     a.options.push((n, Some(v)));
                 } else if takes_value(w) {
-                    a.options
-                        .push((w, words.get(i + 1).map(|w| w.text.as_str())));
+                    a.options.push((w, words.get(i + 1).map(|w| w.text.as_str())));
                     i += 1;
                 } else {
                     a.options.push((w, None));

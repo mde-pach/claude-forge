@@ -8,10 +8,10 @@ use crate::s02_packs::support::{assert_rejected, explain, status_text};
 #[test]
 fn s04_87_a_policy_holds_a_decision_kind_or_a_behaviour_alone() {
     let p = Project::new();
-    p.pack(&Pack::new("acme").policy(
-        "no-deploy",
-        guard("No deploys from a session.", "deny", json!({"name": ["deploy"]})),
-    ));
+    p.pack(
+        &Pack::new("acme")
+            .policy("no-deploy", guard("No deploys from a session.", "deny", json!({"name": ["deploy"]}))),
+    );
     explain(&p, "acme/no-deploy");
 
     let p = Project::new();
@@ -166,10 +166,8 @@ fn s04_92_review_needs_an_ask_and_goes_to_the_reviewer() {
     let s = p.session().unattended();
     s.prompt("deploy the app");
     s.pre_tool(&s.bash("deploy prod")).denies("An independent review is needed before this call");
-    let agent = s.call(
-        "Agent",
-        json!({"subagent_type": "quality-reviewer", "description": "Review", "prompt": "review it"}),
-    );
+    let agent =
+        s.call("Agent", json!({"subagent_type": "quality-reviewer", "description": "Review", "prompt": "review it"}));
     let r = s.pre_tool(&agent);
     let prompt = r.updated_input().unwrap_or_default()["prompt"].as_str().unwrap_or_default().to_string();
     assert!(prompt.contains("Is this deploy what the user asked for?"), "{r:?}");

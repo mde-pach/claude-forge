@@ -24,11 +24,16 @@ pub(crate) fn grammar(name: &str) -> Option<SupportLang> {
 }
 
 /// The rule object as an ast-grep rule configuration.
-pub(crate) fn compile(id: &str, lang: SupportLang, rule: &Map<String, Value>) -> Result<RuleConfig<SupportLang>, String> {
+pub(crate) fn compile(
+    id: &str,
+    lang: SupportLang,
+    rule: &Map<String, Value>,
+) -> Result<RuleConfig<SupportLang>, String> {
     let mut doc = rule.clone();
     doc.insert("id".into(), Value::String(id.to_owned()));
     doc.insert("language".into(), Value::String(lang.to_string()));
-    let ser: SerializableRuleConfig<SupportLang> = serde_json::from_value(Value::Object(doc)).map_err(|e| e.to_string())?;
+    let ser: SerializableRuleConfig<SupportLang> =
+        serde_json::from_value(Value::Object(doc)).map_err(|e| e.to_string())?;
     RuleConfig::try_from(ser, &GlobalRules::default()).map_err(|e| e.to_string())
 }
 
@@ -44,7 +49,9 @@ impl Grammars for AstGrammars {
 
     fn check_ast_grep(&self, name: &str, rule: &Value) -> Result<(), String> {
         let lang = grammar(name).ok_or_else(|| format!("this Forge has no grammar {name}"))?;
-        let Value::Object(map) = rule else { return Err("the rule is not an object".to_owned()) };
+        let Value::Object(map) = rule else {
+            return Err("the rule is not an object".to_owned());
+        };
         compile("check", lang, map).map(|_| ())
     }
 }
@@ -71,7 +78,10 @@ fn hits(config: &RuleConfig<SupportLang>, lang: SupportLang, source: &str, vars:
                 .filter_map(|v| {
                     let node = env.get_match(v)?;
                     let range = node.range();
-                    Some(((*v).to_owned(), Binding { start: range.start, end: range.end, text: node.text().into_owned() }))
+                    Some((
+                        (*v).to_owned(),
+                        Binding { start: range.start, end: range.end, text: node.text().into_owned() },
+                    ))
                 })
                 .collect();
             Hit { line: u32::try_from(m.start_pos().line() + 1).unwrap_or(u32::MAX), bindings }
@@ -107,7 +117,9 @@ pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>, a: &AstGrep, grammar_name: &st
     };
     let config = match compile(job.rule.id.as_str(), lang, &a.rule) {
         Ok(c) => c,
-        Err(why) => return Done::skipped(Skip::DoesNotCompile(format!("the ast-grep rule does not compile: {why}"))),
+        Err(why) => {
+            return Done::skipped(Skip::DoesNotCompile(format!("the ast-grep rule does not compile: {why}")));
+        }
     };
     let severity = super::rule_severity(job.rule);
     let read = |path: &std::path::Path| std::fs::read(path).ok().filter(|b| !super::is_binary(b));
@@ -119,12 +131,15 @@ pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>, a: &AstGrep, grammar_name: &st
             let severity = if a.mode == PatternMode::Forbid { severity } else { Severity::Advice };
             let mut findings = Vec::new();
             for f in &job.files {
-                let Some(bytes) = read(&exec.root.join(f)) else { continue };
+                let Some(bytes) = read(&exec.root.join(f)) else {
+                    continue;
+                };
                 for line in matches(&config, lang, &String::from_utf8_lossy(&bytes)) {
                     findings.push(super::finding_at(&job.rule.id, severity, f, Some(line), message.clone()));
                 }
             }
-            let found = super::candidates(findings, |f| exec.origin_by_file(f.location.as_ref().map(|l| l.path.as_str())));
+            let found =
+                super::candidates(findings, |f| exec.origin_by_file(f.location.as_ref().map(|l| l.path.as_str())));
             Done::of(RuleRun::Ran(if found.is_empty() { Ran::Clean } else { Ran::Found(found) }))
         }
         (PatternMode::NoIncrease | PatternMode::NoDecrease, None, _) => Done::of(RuleRun::NotApplicable),
@@ -148,16 +163,23 @@ fn typed(exec: &Exec<'_>, job: &Job<'_>, a: &AstGrep, grammar_name: &str, types:
     };
     let config = match compile(job.rule.id.as_str(), lang, &a.rule) {
         Ok(c) => c,
-        Err(why) => return Done::skipped(Skip::DoesNotCompile(format!("the ast-grep rule does not compile: {why}"))),
+        Err(why) => {
+            return Done::skipped(Skip::DoesNotCompile(format!("the ast-grep rule does not compile: {why}")));
+        }
     };
-    let questions: BTreeMap<String, Question> = match a.where_.iter().map(|(v, t)| question(t).map(|q| (v.clone(), q))).collect() {
-        Ok(q) => q,
-        Err(why) => return Done::skipped(Skip::DoesNotCompile(format!("its `where` cannot be asked: {why}"))),
-    };
+    let questions: BTreeMap<String, Question> =
+        match a.where_.iter().map(|(v, t)| question(t).map(|q| (v.clone(), q))).collect() {
+            Ok(q) => q,
+            Err(why) => {
+                return Done::skipped(Skip::DoesNotCompile(format!("its `where` cannot be asked: {why}")));
+            }
+        };
     let vars: Vec<&str> = questions.keys().map(String::as_str).collect();
     let mut asked = Vec::new();
     for f in &job.files {
-        let Some(bytes) = std::fs::read(exec.root.join(f)).ok().filter(|b| !super::is_binary(b)) else { continue };
+        let Some(bytes) = std::fs::read(exec.root.join(f)).ok().filter(|b| !super::is_binary(b)) else {
+            continue;
+        };
         for hit in hits(&config, lang, &String::from_utf8_lossy(&bytes), &vars) {
             asked.push(Match {
                 file: f.clone(),
@@ -174,7 +196,9 @@ fn typed(exec: &Exec<'_>, job: &Job<'_>, a: &AstGrep, grammar_name: &str, types:
     let Some(types) = types else {
         return Done::skipped(Skip::NeedsTypeService("no tool serves its language's types".to_owned()));
     };
-    let Some(left) = exec.remaining() else { return Done::skipped(Skip::BudgetSpent(exec.policy.budget)) };
+    let Some(left) = exec.remaining() else {
+        return Done::skipped(Skip::BudgetSpent(exec.policy.budget));
+    };
     let verdicts = match exec.types.verdicts(&job.unit.dir, types, &asked, left) {
         Ok(v) => v,
         Err(e) => return Done::skipped(Skip::NeedsTypeService(e.to_string())),
@@ -185,11 +209,18 @@ fn typed(exec: &Exec<'_>, job: &Job<'_>, a: &AstGrep, grammar_name: &str, types:
     for (m, verdict) in asked.iter().zip(verdicts) {
         match verdict {
             Verdict::Holds => {
-                findings.push(super::finding_at(&job.rule.id, severity, &m.file, Some(m.line), job.rule.description.clone()));
+                findings.push(super::finding_at(
+                    &job.rule.id,
+                    severity,
+                    &m.file,
+                    Some(m.line),
+                    job.rule.description.clone(),
+                ));
             }
             Verdict::Fails => {}
             Verdict::Unchecked { why } => notes.push(
-                Note::new(NoteKind::NotEnforced, format!("not checked: {why}")).about(NoteSubject::Rule(job.rule.id.clone())),
+                Note::new(NoteKind::NotEnforced, format!("not checked: {why}"))
+                    .about(NoteSubject::Rule(job.rule.id.clone())),
             ),
         }
     }

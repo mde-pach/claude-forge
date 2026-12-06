@@ -13,9 +13,7 @@ use forge_core::output::{Note, NoteKind, NoteSubject};
 use forge_core::version::Version;
 use forge_core::world::proc::Invocation;
 use forge_packs::ids::OpName;
-use forge_packs::model::support::{
-    OpFiles, Rest, TemplatePart, Usage, template_parts, template_placeholders,
-};
+use forge_packs::model::support::{OpFiles, Rest, TemplatePart, Usage, template_parts, template_placeholders};
 
 use crate::output::ToolOutput;
 use crate::read::ArgsFrom;
@@ -85,9 +83,7 @@ impl Refusal {
     pub fn note_kind(&self) -> NoteKind {
         match self {
             Refusal::Unavailable(u) => u.note_kind(),
-            Refusal::Cannot { .. } | Refusal::NotCovered { .. } | Refusal::CodeTooNew { .. } => {
-                NoteKind::NotEnforced
-            }
+            Refusal::Cannot { .. } | Refusal::NotCovered { .. } | Refusal::CodeTooNew { .. } => NoteKind::NotEnforced,
             Refusal::NoOperation { .. } => NoteKind::ForgeFailure,
         }
     }
@@ -102,42 +98,22 @@ impl fmt::Display for Refusal {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Refusal::Unavailable(u) => u.fmt(f),
-            Refusal::Cannot {
-                tool,
-                version,
-                op,
-                need,
-            } => {
+            Refusal::Cannot { tool, version, op, need } => {
                 write!(f, "not enforced: {tool} {version} cannot {op}")?;
                 if let Some(n) = need {
                     write!(f, " (it needs {tool} {n} or later)")?;
                 }
                 Ok(())
             }
-            Refusal::NotCovered {
-                tool,
-                version,
-                oldest,
-            } => {
-                write!(
-                    f,
-                    "not enforced: no Forge tool file covers {tool} {version}"
-                )?;
+            Refusal::NotCovered { tool, version, oldest } => {
+                write!(f, "not enforced: no Forge tool file covers {tool} {version}")?;
                 if let Some(o) = oldest {
                     write!(f, " (Forge drives {tool} {o} and later)")?;
                 }
                 Ok(())
             }
-            Refusal::CodeTooNew {
-                tool,
-                code,
-                since,
-                version,
-            } => {
-                write!(
-                    f,
-                    "{code} needs {tool} ≥ {since}; this project has {version}"
-                )
+            Refusal::CodeTooNew { tool, code, since, version } => {
+                write!(f, "{code} needs {tool} ≥ {since}; this project has {version}")
             }
             Refusal::NoOperation { tool, op } => {
                 write!(f, "invalid rule: {tool} has no operation {op}")
@@ -182,8 +158,7 @@ pub struct UsageError {
 impl UsageError {
     /// Its `not-enforced` note.
     pub fn note(&self) -> Note {
-        Note::new(NoteKind::NotEnforced, self.to_string())
-            .about(NoteSubject::Tool(self.tool.clone()))
+        Note::new(NoteKind::NotEnforced, self.to_string()).about(NoteSubject::Tool(self.tool.clone()))
     }
 }
 
@@ -279,26 +254,16 @@ impl BoundOp {
         if self.decl.rest == Rest::Allowed && !took_rest {
             out.extend(rest.iter().cloned());
         }
-        if let (Some(layer), Some(arg)) = (
-            &self.resolved.personal_layer,
-            self.spec
-                .config
-                .as_ref()
-                .and_then(|c| c.personal.arg.as_ref()),
-        ) {
+        if let (Some(layer), Some(arg)) =
+            (&self.resolved.personal_layer, self.spec.config.as_ref().and_then(|c| c.personal.arg.as_ref()))
+        {
             out.push(arg.clone());
             out.push(layer.to_string_lossy().into_owned());
         }
         out
     }
 
-    fn fill(
-        &self,
-        word: &str,
-        positional: &[String],
-        rest: &[String],
-        inputs: &OpInputs,
-    ) -> String {
+    fn fill(&self, word: &str, positional: &[String], rest: &[String], inputs: &OpInputs) -> String {
         let mut out = String::with_capacity(word.len());
         for part in template_parts(word) {
             let name = match part {
@@ -332,13 +297,7 @@ impl BoundOp {
 
     /// The invocation of this call through `runner` (06.43, 06.44).
     pub fn invocation(&self, runner: &ToolRunner<'_>, inputs: &OpInputs) -> Invocation {
-        let argv: Vec<String> = self
-            .resolved
-            .argv
-            .iter()
-            .cloned()
-            .chain(self.words(inputs))
-            .collect();
+        let argv: Vec<String> = self.resolved.argv.iter().cloned().chain(self.words(inputs)).collect();
         let mut inv = runner.invocation(&self.spec, &argv);
         if let Some(d) = &inputs.cwd {
             inv = inv.cwd(d);
@@ -401,33 +360,22 @@ pub fn bind(
     unit: &dyn UnitView,
     call: &OpCall,
 ) -> Result<BoundOp, Refusal> {
-    let resolved = table
-        .resolve(resolver, unit, &call.tool)
-        .clone()
-        .map_err(Refusal::Unavailable)?;
+    let resolved = table.resolve(resolver, unit, &call.tool).clone().map_err(Refusal::Unavailable)?;
     bind_resolved(resolver.specs(), resolved, call)
 }
 
 /// Binds `call` to a tool already resolved: the range covering its version and the range's template (06.34–06.36,
 /// 06.41).
-pub fn bind_resolved(
-    specs: &ToolSpecs,
-    resolved: ResolvedTool,
-    call: &OpCall,
-) -> Result<BoundOp, Refusal> {
-    let spec = specs.get(&resolved.tool).cloned().ok_or_else(|| {
-        Refusal::Unavailable(Unavailable::NoTool {
-            tool: resolved.tool.clone(),
-        })
-    })?;
+pub fn bind_resolved(specs: &ToolSpecs, resolved: ResolvedTool, call: &OpCall) -> Result<BoundOp, Refusal> {
+    let spec = specs
+        .get(&resolved.tool)
+        .cloned()
+        .ok_or_else(|| Refusal::Unavailable(Unavailable::NoTool { tool: resolved.tool.clone() }))?;
     let decl = spec
         .ops
         .get(&call.op)
         .cloned()
-        .ok_or_else(|| Refusal::NoOperation {
-            tool: resolved.tool.clone(),
-            op: call.op.clone(),
-        })?;
+        .ok_or_else(|| Refusal::NoOperation { tool: resolved.tool.clone(), op: call.op.clone() })?;
     let Some(span) = spec.span(&resolved.version) else {
         return Err(Refusal::NotCovered {
             tool: resolved.tool.clone(),
@@ -454,15 +402,7 @@ pub fn bind_resolved(
         Some(ArgsFrom::Codes) => (Vec::new(), Codes::Only(call.args.clone())),
         Some(ArgsFrom::Nothing | ArgsFrom::Files) | None => (call.args.clone(), Codes::Every),
     };
-    Ok(BoundOp {
-        spec,
-        resolved,
-        op: call.op.clone(),
-        decl,
-        template,
-        args,
-        codes,
-    })
+    Ok(BoundOp { spec, resolved, op: call.op.clone(), decl, template, args, codes })
 }
 
 /// The name `version` uses for `code`: the code itself from its rename's `since`, the last earlier name before;
@@ -478,12 +418,7 @@ pub fn code_on_release(spec: &ToolSpec, code: &str, version: &Version) -> Result
             version: version.clone(),
         });
     }
-    let renamed = spec
-        .tool
-        .codes
-        .renames
-        .iter()
-        .find(|r| r.code == code && *version < r.since);
+    let renamed = spec.tool.codes.renames.iter().find(|r| r.code == code && *version < r.since);
     Ok(match renamed.and_then(|r| r.earlier.last()) {
         Some(earlier) => earlier.clone(),
         None => code.to_owned(),

@@ -176,7 +176,9 @@ impl Settings {
 
     /// Whether the options turn `plugin` off, as the layout's `plugin_off` says.
     fn disables(&self, layout: &Layout, plugin: &str) -> bool {
-        let Some(off) = &layout.plugin_off else { return false };
+        let Some(off) = &layout.plugin_off else {
+            return false;
+        };
         let value = off.value.replace("{plugin}", plugin);
         self.options.iter().enumerate().any(|(i, t)| {
             *t == format!("{}{value}", off.option)
@@ -250,7 +252,9 @@ fn normalise(name: &str) -> String {
 fn code(setup: &Setup<'_>) -> Result<SetupResponse, ExtError> {
     let value: SettingsValue = setup.value()?;
     let layout = &value.layout;
-    let Some(cfg) = read_settings(setup, layout)? else { return Ok(SetupResponse::NothingToDo) };
+    let Some(cfg) = read_settings(setup, layout)? else {
+        return Ok(SetupResponse::NothingToDo);
+    };
     let deps: BTreeSet<String> = setup.dependencies(ECOSYSTEM).map(|(n, _)| normalise(n)).collect();
     let declared = |n: &str| deps.contains(&normalise(n));
     let mut add: Vec<String> = Vec::new();
@@ -323,7 +327,9 @@ fn code(setup: &Setup<'_>) -> Result<SetupResponse, ExtError> {
 /// they are added in a new table; `None` when there is none of those files.
 fn read_settings(setup: &Setup<'_>, layout: &Layout) -> Result<Option<Settings>, ExtError> {
     for p in PLACES {
-        let Some(text) = setup.read(p.file)? else { continue };
+        let Some(text) = setup.read(p.file)? else {
+            continue;
+        };
         match &p.at {
             At::Section { name, even_without } => {
                 let section = ini_section(&text, name);
@@ -332,7 +338,9 @@ fn read_settings(setup: &Setup<'_>, layout: &Layout) -> Result<Option<Settings>,
                 }
             }
             At::Table(table) => {
-                let Some(doc) = text.parse::<toml::Table>().ok() else { return Ok(None) };
+                let Some(doc) = text.parse::<toml::Table>().ok() else {
+                    return Ok(None);
+                };
                 let mut parts = table.split('.');
                 let mut v = parts.next().and_then(|k| doc.get(k));
                 for k in parts {
@@ -411,7 +419,8 @@ fn ini_section(text: &str, section: &str) -> Option<(usize, usize)> {
     let lines: Vec<&str> = text.lines().collect();
     let header = format!("[{section}]");
     let head = lines.iter().position(|l| l.trim() == header)?;
-    let end = lines[head + 1..].iter().position(|l| l.trim_start().starts_with('[')).map_or(lines.len(), |i| head + 1 + i);
+    let end =
+        lines[head + 1..].iter().position(|l| l.trim_start().starts_with('[')).map_or(lines.len(), |i| head + 1 + i);
     Some((head, end))
 }
 
@@ -459,7 +468,9 @@ fn ini_with(text: &str, section: &str, layout: &Layout, want: &Want) -> Option<S
     let (head, end) = match ini_section(text, section) {
         Some(r) => r,
         // an empty file: the section is added
-        None if text.trim().is_empty() => return ini_with(&format!("[{section}]\n"), section, layout, want),
+        None if text.trim().is_empty() => {
+            return ini_with(&format!("[{section}]\n"), section, layout, want);
+        }
         None => return None,
     };
     let keys = ini_keys(&lines, head, end);

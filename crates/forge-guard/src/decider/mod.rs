@@ -25,10 +25,7 @@ pub(crate) struct Found {
 
 impl Found {
     fn detail(detail: String) -> Found {
-        Found {
-            reason: None,
-            detail: Some(detail),
-        }
+        Found { reason: None, detail: Some(detail) }
     }
 }
 
@@ -46,32 +43,17 @@ pub(crate) fn run(decider: Decider, fact: Option<&FactName>, inputs: &Inputs<'_>
     match decider {
         Decider::EphemeralExec => ephemeral::decide(inputs).map(Found::detail),
         Decider::PackageAdd => package::package_add(inputs).map(Found::detail),
-        Decider::PackageManager => {
-            package::package_manager(inputs, fact?).map(|(reason, detail)| Found {
-                reason: Some(reason),
-                detail: Some(detail),
-            })
-        }
-        Decider::PreTurnChanges => discard::decide(inputs).map(|detail| Found {
-            reason: None,
-            detail,
-        }),
+        Decider::PackageManager => package::package_manager(inputs, fact?)
+            .map(|(reason, detail)| Found { reason: Some(reason), detail: Some(detail) }),
+        Decider::PreTurnChanges => discard::decide(inputs).map(|detail| Found { reason: None, detail }),
     }
 }
 
 /// Every install a line runs, at every command position (spec 04.40, 04.113): what a rule reading install
 /// commands (`installs`) needs.
-pub fn installs<'a>(
-    line: &'a Line,
-    models: &'a CommandModels,
-    ctx: &'a Context<'a>,
-) -> Vec<Install<'a>> {
+pub fn installs<'a>(line: &'a Line, models: &'a CommandModels, ctx: &'a Context<'a>) -> Vec<Install<'a>> {
     line.commands
         .iter()
-        .flat_map(|c| {
-            c.positions
-                .iter()
-                .filter_map(move |&p| package::install_at(models, c, p, ctx))
-        })
+        .flat_map(|c| c.positions.iter().filter_map(move |&p| package::install_at(models, c, p, ctx)))
         .collect()
 }

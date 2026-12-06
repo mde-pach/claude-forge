@@ -62,10 +62,7 @@ fn value_text(v: &Value, unit: &str, indent: &str) -> String {
 /// The spans of a container's children: (start, end).
 fn children(node: &Node) -> Vec<(usize, usize)> {
     match node {
-        Node::Object { members, .. } => members
-            .iter()
-            .map(|m| (m.key_start, m.value.end()))
-            .collect(),
+        Node::Object { members, .. } => members.iter().map(|m| (m.key_start, m.value.end())).collect(),
         Node::Array { items, .. } => items.iter().map(|i| (i.start(), i.end())).collect(),
         Node::Scalar { .. } => Vec::new(),
     }
@@ -77,9 +74,7 @@ impl JsonDoc {
         let text = text.unwrap_or("{}\n");
         let text = if text.trim().is_empty() { "{}\n" } else { text };
         match parse(text)? {
-            Node::Object { .. } => Ok(JsonDoc {
-                text: text.to_owned(),
-            }),
+            Node::Object { .. } => Ok(JsonDoc { text: text.to_owned() }),
             _ => Err(JsonEditError::Shape("it is not a JSON object".to_owned())),
         }
     }
@@ -158,10 +153,7 @@ impl JsonDoc {
             return Ok(());
         }
         if !matches!(at, Node::Object { .. }) {
-            return Err(JsonEditError::Shape(format!(
-                "{} is not an object",
-                segs[..depth].join(".")
-            )));
+            return Err(JsonEditError::Shape(format!("{} is not an object", segs[..depth].join("."))));
         }
         let mut v = value;
         for k in segs[depth + 1..].iter().rev() {
@@ -170,9 +162,7 @@ impl JsonDoc {
             v = Value::Object(m);
         }
         let key = Value::String(segs[depth].clone()).to_string();
-        self.insert_child(&at, |unit, indent| {
-            format!("{key}: {}", value_text(&v, unit, indent))
-        });
+        self.insert_child(&at, |unit, indent| format!("{key}: {}", value_text(&v, unit, indent)));
         Ok(())
     }
 
@@ -190,10 +180,7 @@ impl JsonDoc {
                 self.insert_child(&n, |unit, indent| value_text(item, unit, indent));
                 Ok(())
             }
-            Some(_) => Err(JsonEditError::Shape(format!(
-                "{} is not an array",
-                key.join(".")
-            ))),
+            Some(_) => Err(JsonEditError::Shape(format!("{} is not an array", key.join(".")))),
         }
     }
 
@@ -246,9 +233,7 @@ impl JsonDoc {
             }
             let parent = &segs[..depth - 1];
             let index = match node_at(&tree, parent) {
-                Some(Node::Object { members, .. }) => {
-                    members.iter().rposition(|m| m.key == segs[depth - 1])
-                }
+                Some(Node::Object { members, .. }) => members.iter().rposition(|m| m.key == segs[depth - 1]),
                 _ => None,
             };
             match index {
@@ -280,9 +265,9 @@ impl JsonDoc {
         };
         let tree = self.tree()?;
         let index = match node_at(&tree, parent) {
-            Some(Node::Object { members, .. }) => members
-                .iter()
-                .rposition(|m| m.key == *last && m.value.to_value() == *value),
+            Some(Node::Object { members, .. }) => {
+                members.iter().rposition(|m| m.key == *last && m.value.to_value() == *value)
+            }
             _ => None,
         };
         let Some(i) = index else { return Ok(false) };
@@ -297,13 +282,7 @@ impl JsonDoc {
         let Some(Node::Array { start, end, items }) = node_at(&tree, key) else {
             return false;
         };
-        let [
-            Node::Scalar {
-                value: Value::String(s),
-                ..
-            },
-        ] = items.as_slice()
-        else {
+        let [Node::Scalar { value: Value::String(s), .. }] = items.as_slice() else {
             return false;
         };
         let text = Value::String(s.clone()).to_string();

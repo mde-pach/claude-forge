@@ -109,13 +109,19 @@ pub(super) fn walk(call: &Call<'_>, skip: &[String], keep: fn(&str) -> bool) -> 
 /// Writes under `dest` the tree as it was at the base: each of `files` (the unit's now) as the base had it (a
 /// changed file's base copy; an added one left out), plus the files of the base the change deleted that `keep`
 /// takes.
-pub(super) fn base_tree(call: &Call<'_>, dest: &Path, files: &[String], keep: fn(&str) -> bool) -> Result<(), ExtError> {
+pub(super) fn base_tree(
+    call: &Call<'_>,
+    dest: &Path,
+    files: &[String],
+    keep: fn(&str) -> bool,
+) -> Result<(), ExtError> {
     let deleted = call.change().map(|c| c.deleted.as_slice()).unwrap_or_default();
     for f in files.iter().chain(deleted.iter().filter(|f| keep(f))) {
         if let Some(text) = call.before(f)? {
             let path = dest.join(f);
             if let Some(parent) = path.parent() {
-                std::fs::create_dir_all(parent).map_err(|source| ExtError::Write { path: parent.to_path_buf(), source })?;
+                std::fs::create_dir_all(parent)
+                    .map_err(|source| ExtError::Write { path: parent.to_path_buf(), source })?;
             }
             std::fs::write(&path, text).map_err(|source| ExtError::Write { path: path.clone(), source })?;
         }

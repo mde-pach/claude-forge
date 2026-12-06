@@ -6,9 +6,7 @@ use super::support::*;
 
 #[test]
 fn s09_18_a_policy_that_became_active_applies_from_the_next_call() {
-    let p = ready(&[Pack::new("acme")
-        .when(json!({"files": ["release.cfg"]}))
-        .policy("shipit", SHIPIT_DENY)]);
+    let p = ready(&[Pack::new("acme").when(json!({"files": ["release.cfg"]})).policy("shipit", SHIPIT_DENY)]);
     let s = p.session();
     s.session_start("startup");
     s.pre_tool(&s.bash("shipit now")).no_opinion();

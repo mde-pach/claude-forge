@@ -75,20 +75,13 @@ impl TurnBase {
                 BaseState::TooLarge => None,
             })
             .collect();
-        TurnStart {
-            head: self.head.clone(),
-            uncommitted,
-        }
+        TurnStart { head: self.head.clone(), uncommitted }
     }
 
     /// The tracked paths uncommitted when the turn opened (04.115).
     pub(crate) fn changes(&self) -> TurnChanges {
         TurnChanges::Known(
-            self.uncommitted
-                .iter()
-                .filter(|(_, e)| e.tracking == Tracking::Tracked)
-                .map(|(p, _)| p.clone())
-                .collect(),
+            self.uncommitted.iter().filter(|(_, e)| e.tracking == Tracking::Tracked).map(|(p, _)| p.clone()).collect(),
         )
     }
 }
@@ -150,9 +143,7 @@ pub(crate) enum Turn {
 
 impl Default for Turn {
     fn default() -> Turn {
-        Turn::None {
-            stops: StopRecord::default(),
-        }
+        Turn::None { stops: StopRecord::default() }
     }
 }
 
@@ -196,8 +187,7 @@ impl Turn {
     /// approves for the turn).
     pub(crate) fn with_approved(mut self, path: &str, tests: &[String]) -> Turn {
         if let Turn::Open(d) | Turn::Ended(d) = &mut self {
-            d.approved
-                .extend(tests.iter().map(|k| (path.to_owned(), k.clone())));
+            d.approved.extend(tests.iter().map(|k| (path.to_owned(), k.clone())));
         }
         self
     }
@@ -255,13 +245,8 @@ pub(crate) fn on_person_prompt(
                 }),
             },
             Err(e) => PromptStep::NoSnapshot(
-                Turn::None {
-                    stops: StopRecord::default(),
-                },
-                Note::new(
-                    NoteKind::ForgeFailure,
-                    format!("The turn's snapshot could not be taken: {e}"),
-                ),
+                Turn::None { stops: StopRecord::default() },
+                Note::new(NoteKind::ForgeFailure, format!("The turn's snapshot could not be taken: {e}")),
             ),
         },
     }
@@ -304,7 +289,8 @@ pub(crate) struct StopStep {
     pub notes: Vec<Note>,
 }
 
-const SHOWN_ONCE: &str = "Claude stopped with the Stop check's findings left after being shown them once; run forge check to see them.";
+const SHOWN_ONCE: &str =
+    "Claude stopped with the Stop check's findings left after being shown them once; run forge check to see them.";
 
 fn gave_up(n: u32) -> String {
     format!(
@@ -363,10 +349,7 @@ pub(crate) fn on_stop(
         }
         None => match run(data.as_ref().map(|d| &d.base), &advice) {
             Err(e) => {
-                notes.push(Note::new(
-                    NoteKind::ForgeFailure,
-                    format!("The Stop check could not run: {e}"),
-                ));
+                notes.push(Note::new(NoteKind::ForgeFailure, format!("The Stop check could not run: {e}")));
                 None
             }
             Ok(r) => {
@@ -375,24 +358,15 @@ pub(crate) fn on_stop(
                 let text = cap(&r.text, &input.budgets.stop_text);
                 match r.verdict {
                     RunVerdict::Fails => {
-                        stops.outcomes.insert(
-                            input.tree.to_owned(),
-                            StopOutcome::Failed {
-                                shown: text.clone(),
-                            },
-                        );
+                        stops.outcomes.insert(input.tree.to_owned(), StopOutcome::Failed { shown: text.clone() });
                         Some(text)
                     }
                     RunVerdict::Advises => {
-                        stops
-                            .outcomes
-                            .insert(input.tree.to_owned(), StopOutcome::Advised);
+                        stops.outcomes.insert(input.tree.to_owned(), StopOutcome::Advised);
                         Some(text)
                     }
                     RunVerdict::Passes => {
-                        stops
-                            .outcomes
-                            .insert(input.tree.to_owned(), StopOutcome::Passed);
+                        stops.outcomes.insert(input.tree.to_owned(), StopOutcome::Passed);
                         None
                     }
                 }
@@ -407,11 +381,7 @@ pub(crate) fn on_stop(
         Some(mut d) => {
             d.stops = stops;
             d.advice = advice;
-            if block.is_some() {
-                Turn::Open(d)
-            } else {
-                Turn::Ended(d)
-            }
+            if block.is_some() { Turn::Open(d) } else { Turn::Ended(d) }
         }
     };
     StopStep { block, turn, notes }

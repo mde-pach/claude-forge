@@ -97,7 +97,9 @@ fn check(call: &Call<'_>) -> Answer {
     let mut found = Vec::new();
     for d in dirs {
         // `lint`: --chdir {1} --config {2}; tflint prints paths relative to the directory it lints
-        let lint = ToolCall::new(TFLINT, "lint").args([".".to_owned(), config.display().to_string()]).dir(RunDir::Unit(d.to_owned()));
+        let lint = ToolCall::new(TFLINT, "lint")
+            .args([".".to_owned(), config.display().to_string()])
+            .dir(RunDir::Unit(d.to_owned()));
         for f in call.read_tool(&lint)? {
             found.push(match f.file {
                 Some(file) => call.at_line(&file, f.line.unwrap_or(0), f.message),
@@ -137,8 +139,10 @@ fn used<'d>(call: &Call<'_>, data: &'d TflintData, locks: &[String]) -> Result<V
     let mut out = Vec::new();
     for provider in &data.rulesets {
         let source = data.used.replace("{provider}", provider);
-        let used = Regex::new(&source)
-            .map_err(|e| ExtError::Unusable { what: format!("the data tflint's used {source:?}"), why: e.to_string() })?;
+        let used = Regex::new(&source).map_err(|e| ExtError::Unusable {
+            what: format!("the data tflint's used {source:?}"),
+            why: e.to_string(),
+        })?;
         if !locks.iter().any(|t| used.is_match(t)) {
             continue;
         }

@@ -5,9 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use forge_capabilities::{ToolHere, ToolsHere};
-use forge_check::{
-    AdviceLedger, Area, Check, EditPart, Edited, Engine, Request, RunResult, RunStatus, ToolBench,
-};
+use forge_check::{AdviceLedger, Area, Check, EditPart, Edited, Engine, Request, RunResult, RunStatus, ToolBench};
 use forge_core::ids::{RuleId, ToolId};
 use forge_core::output::Severity;
 use forge_core::platform::Platform;
@@ -51,21 +49,11 @@ pub(crate) fn with_resolver<R>(
         Net::Allowed => NetPolicy::Allowed,
     };
     let provisioner = Provisioner::new(
-        ProvisionWorld {
-            home: &world.home,
-            http: &world.http,
-            proc: &world.proc,
-            specs: &specs,
-            platform,
-            repo,
-        },
+        ProvisionWorld { home: &world.home, http: &world.http, proc: &world.proc, specs: &specs, platform, repo },
         NetPolicy::decide(world.env.downloads(), wants),
         ProvisionPolicy::default(),
     );
-    let search = SearchPath::new(
-        provisioner.path_dirs(specs.iter().map(|s| s.id())),
-        world.env.path_dirs(),
-    );
+    let search = SearchPath::new(provisioner.path_dirs(specs.iter().map(|s| s.id())), world.env.path_dirs());
     let versions = VersionCache::new(&world.home, VersionCachePolicy::default());
     let resolver = ToolResolver::new(
         ResolverParts {
@@ -95,15 +83,10 @@ pub(crate) struct Here<'a, 'p> {
 impl Here<'_, '_> {
     /// Whether `tool` is a tool of a pack active in the root unit: a project-layer tool always is.
     fn of_active_pack(&self, tool: &ToolId) -> bool {
-        self.catalog
-            .tool(tool)
-            .is_some_and(|t| match t.provenance.owner.pack() {
-                None => true,
-                Some(pack) => self
-                    .plan
-                    .activation()
-                    .is_active(pack, forge_model::UnitId::ROOT),
-            })
+        self.catalog.tool(tool).is_some_and(|t| match t.provenance.owner.pack() {
+            None => true,
+            Some(pack) => self.plan.activation().is_active(pack, forge_model::UnitId::ROOT),
+        })
     }
 }
 
@@ -111,9 +94,7 @@ impl ToolsHere for Here<'_, '_> {
     fn tool(&self, tool: &ToolId) -> ToolHere {
         if !self.of_active_pack(tool) {
             ToolHere::NotOfActivePack
-        } else if self.specs.get(tool).is_some()
-            && self.resolver.resolve(self.root_unit, tool).is_ok()
-        {
+        } else if self.specs.get(tool).is_some() && self.resolver.resolve(self.root_unit, tool).is_ok() {
             ToolHere::Resolves
         } else {
             ToolHere::NotInstalled
@@ -177,13 +158,7 @@ pub(crate) fn run(planning: &Planning<'_>, ask: &RunAsk<'_>) -> Result<RunSummar
         },
         Asked::AfterEdit(files) => Request::AfterEdit {
             area: Area::Repo,
-            files: files
-                .iter()
-                .map(|f| Edited {
-                    path: f.clone(),
-                    previous: None,
-                })
-                .collect(),
+            files: files.iter().map(|f| Edited { path: f.clone(), previous: None }).collect(),
             turn,
             part: EditPart::Immediate,
         },
@@ -194,11 +169,8 @@ pub(crate) fn run(planning: &Planning<'_>, ask: &RunAsk<'_>) -> Result<RunSummar
         let tools = ToolBench::new(resolver, views.as_ref(), root);
         let machine = ThisMachine::new(&world.env, root);
         let repo_state = world.home.repo_state_dir(&project.repo);
-        let active: BTreeSet<RuleId> = plan
-            .rules()
-            .filter(|r| !r.units.is_empty())
-            .map(|r| r.rule.id.clone())
-            .collect();
+        let active: BTreeSet<RuleId> =
+            plan.rules().filter(|r| !r.units.is_empty()).map(|r| r.rule.id.clone()).collect();
         let functions = Engine::new(catalog, engine.ecosystems, &active, ask.turn.approved);
         let check = Check {
             plan,
@@ -240,21 +212,12 @@ fn summary(r: &RunResult) -> RunSummary {
         {
             said.push(hint.clone());
         }
-        by_file
-            .entry(f.paths().next().unwrap_or_default().to_owned())
-            .or_default()
-            .extend(said.iter().cloned());
+        by_file.entry(f.paths().next().unwrap_or_default().to_owned()).or_default().extend(said.iter().cloned());
         lines.extend(said);
         if f.severity == Severity::Advice {
             advice.add(f);
         }
     }
     let text = lines.join("\n");
-    RunSummary {
-        verdict,
-        text,
-        by_file,
-        advice,
-        notes: r.output.notes.clone(),
-    }
+    RunSummary { verdict, text, by_file, advice, notes: r.output.notes.clone() }
 }

@@ -39,7 +39,9 @@ impl Inventory for Everything {
 
 /// The values of every `grammar:` line under `packs/`.
 fn grammars(dir: &Path, out: &mut Vec<String>) {
-    let Ok(entries) = std::fs::read_dir(dir) else { return };
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return;
+    };
     for entry in entries.flatten() {
         let path = entry.path();
         if path.is_dir() {
@@ -78,7 +80,12 @@ fn main() {
     let inventory = Everything { grammars: g };
     let issues: Vec<Issue> = match Catalog::load(&Inputs::bundled_only(), &inventory) {
         Ok(catalog) => {
-            println!("-- loaded {} packs, {} rules, {} tools", catalog.packs().count(), catalog.rules().count(), catalog.tools().count());
+            println!(
+                "-- loaded {} packs, {} rules, {} tools",
+                catalog.packs().count(),
+                catalog.rules().count(),
+                catalog.tools().count()
+            );
             catalog.warnings().iter().cloned().collect()
         }
         Err(issues) => issues.into_vec(),

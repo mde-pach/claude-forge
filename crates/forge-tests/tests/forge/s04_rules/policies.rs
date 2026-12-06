@@ -66,10 +66,7 @@ fn json_file(p: &Project, rel: &str) -> Value {
 
 /// The strings of a JSON array (none when it is not one).
 fn strings(value: &Value) -> Vec<String> {
-    value
-        .as_array()
-        .map(|a| a.iter().filter_map(|v| v.as_str().map(str::to_string)).collect())
-        .unwrap_or_default()
+    value.as_array().map(|a| a.iter().filter_map(|v| v.as_str().map(str::to_string)).collect()).unwrap_or_default()
 }
 
 /// `forge pack test <ids> --json`.

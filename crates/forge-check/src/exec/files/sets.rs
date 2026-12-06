@@ -226,7 +226,9 @@ impl Block {
             }
             let last = match &self.end {
                 End::Through(re) => (i..lines.len()).find(|&j| matches(re, lines[j])).unwrap_or(lines.len() - 1),
-                End::Until(re) => (i + 1..lines.len()).find(|&j| matches(re, lines[j])).map_or(lines.len() - 1, |j| j - 1),
+                End::Until(re) => {
+                    (i + 1..lines.len()).find(|&j| matches(re, lines[j])).map_or(lines.len() - 1, |j| j - 1)
+                }
                 End::Balance(o, c) => {
                     let mut depth = 0;
                     let mut j = i;
@@ -257,7 +259,9 @@ impl Comments {
             files: Vec<String>,
             prefixes: Vec<String>,
         }
-        let Some(data) = tree.data("comments") else { return Comments::default() };
+        let Some(data) = tree.data("comments") else {
+            return Comments::default();
+        };
         Comments(
             data.values()
                 .filter_map(|v| serde_json::from_value::<EntryW>(v.clone()).ok())
@@ -411,7 +415,8 @@ impl Sel {
             Some(g) => g.has(tree, path),
             None => tree.in_scope(path),
         };
-        in_globs && self.matching.as_ref().is_none_or(|m| m.iter().any(|g| g.is_match(path) || g.is_match(name_of(path))))
+        in_globs
+            && self.matching.as_ref().is_none_or(|m| m.iter().any(|g| g.is_match(path) || g.is_match(name_of(path))))
     }
 
     /// The content test on a text: whether it holds, and its first group.
@@ -458,10 +463,8 @@ pub(super) fn fact_data(tree: &Tree<'_>, text: &str) -> String {
         match parsed {
             Some((data, fact, key, end)) => {
                 let value = tree.fact(fact).unwrap_or_default();
-                let entry = tree
-                    .data(data)
-                    .and_then(|d| d.get(&value)?.get(key)?.as_str().map(str::to_owned))
-                    .unwrap_or(value);
+                let entry =
+                    tree.data(data).and_then(|d| d.get(&value)?.get(key)?.as_str().map(str::to_owned)).unwrap_or(value);
                 out.push_str(&entry);
                 rest = &after[end + 1..];
             }

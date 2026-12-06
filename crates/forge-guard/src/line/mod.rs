@@ -72,10 +72,7 @@ pub struct Word {
 impl Word {
     /// An unquoted, literal word.
     pub fn plain(text: impl Into<String>) -> Word {
-        Word {
-            text: text.into(),
-            ..Word::default()
-        }
+        Word { text: text.into(), ..Word::default() }
     }
 }
 
@@ -93,12 +90,7 @@ impl Redirect {
     pub fn writes_file(&self) -> bool {
         let op = self.op.trim_start_matches(|c: char| c.is_ascii_digit());
         matches!(op, ">" | ">>" | ">|" | "&>" | "&>>" | "<>")
-            || (op == ">&"
-                && !self
-                    .target
-                    .text
-                    .chars()
-                    .all(|c| c.is_ascii_digit() || c == '-'))
+            || (op == ">&" && !self.target.text.chars().all(|c| c.is_ascii_digit() || c == '-'))
     }
 }
 
@@ -209,22 +201,12 @@ impl Line {
 
     /// The command after `stage` in its pipeline.
     pub fn next_stage(&self, stage: Stage) -> Option<&SimpleCommand> {
-        self.commands.iter().find(|c| {
-            c.stage
-                == Some(Stage {
-                    pipeline: stage.pipeline,
-                    index: stage.index + 1,
-                })
-        })
+        self.commands.iter().find(|c| c.stage == Some(Stage { pipeline: stage.pipeline, index: stage.index + 1 }))
     }
 
     /// The value of a variable assigned as a statement, the last assignment winning.
     pub fn variable(&self, name: &str) -> Option<&str> {
-        self.variables
-            .iter()
-            .rev()
-            .find(|(n, _)| n == name)
-            .map(|(_, v)| v.as_str())
+        self.variables.iter().rev().find(|(n, _)| n == name).map(|(_, v)| v.as_str())
     }
 }
 
@@ -244,9 +226,7 @@ pub fn chdir(base: &Dir, target: &Word, home: Option<&Path>) -> Dir {
     let home_rest = if s.is_empty() || s == "~" || s == "$HOME" || s == "${HOME}" {
         Some("")
     } else {
-        s.strip_prefix("~/")
-            .or_else(|| s.strip_prefix("$HOME/"))
-            .or_else(|| s.strip_prefix("${HOME}/"))
+        s.strip_prefix("~/").or_else(|| s.strip_prefix("$HOME/")).or_else(|| s.strip_prefix("${HOME}/"))
     };
     if s.contains('$') && home_rest.is_none() {
         return Dir::Unknown;

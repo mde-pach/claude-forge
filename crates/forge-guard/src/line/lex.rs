@@ -52,10 +52,7 @@ impl Lexer {
         let pipe = if piped {
             Some(self.pipe.unwrap_or_else(|| {
                 self.pipelines += 1;
-                Stage {
-                    pipeline: self.pipelines - 1,
-                    index: 0,
-                }
+                Stage { pipeline: self.pipelines - 1, index: 0 }
             }))
         } else {
             self.pipe
@@ -71,14 +68,7 @@ impl Lexer {
         } else {
             self.input = None;
         }
-        self.pipe = if piped {
-            pipe.map(|s| Stage {
-                pipeline: s.pipeline,
-                index: s.index + 1,
-            })
-        } else {
-            None
-        };
+        self.pipe = if piped { pipe.map(|s| Stage { pipeline: s.pipeline, index: s.index + 1 }) } else { None };
     }
 
     fn push(&mut self, c: char) {
@@ -159,11 +149,7 @@ impl Lexer {
                             }
                             let line: String = cs[i..j].iter().collect();
                             i = (j + 1).min(n);
-                            let line = if strip {
-                                line.trim_start_matches('\t').to_owned()
-                            } else {
-                                line
-                            };
+                            let line = if strip { line.trim_start_matches('\t').to_owned() } else { line };
                             if line == delim {
                                 break;
                             }
@@ -184,11 +170,7 @@ impl Lexer {
                 ';' | '&' | '|' | '(' | ')' | '`' => {
                     let piped = c == '|' && nx != '|';
                     self.end_command(piped);
-                    i += if ((c == '&' || c == '|') && nx == c) || (c == '|' && nx == '&') {
-                        2
-                    } else {
-                        1
-                    };
+                    i += if ((c == '&' || c == '|') && nx == c) || (c == '|' && nx == '&') { 2 } else { 1 };
                 }
                 '$' if nx == '(' => {
                     self.end_command(false);
@@ -223,12 +205,7 @@ impl Lexer {
                             i += 1;
                         }
                         let mut delim = String::new();
-                        while i < n
-                            && !matches!(
-                                cs[i],
-                                ' ' | '\t' | '\n' | ';' | '&' | '|' | '<' | '>' | '(' | ')'
-                            )
-                        {
+                        while i < n && !matches!(cs[i], ' ' | '\t' | '\n' | ';' | '&' | '|' | '<' | '>' | '(' | ')') {
                             if !matches!(cs[i], '\'' | '"' | '\\') {
                                 delim.push(cs[i]);
                             }

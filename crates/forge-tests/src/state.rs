@@ -106,10 +106,8 @@ impl Project {
                 .find(|path| path.file_name().and_then(|n| n.to_str()).is_some_and(test))
         };
         let re = regex::Regex::new(r"^forge-[0-9a-f]{16}\.sock$").unwrap_or_else(|e| panic!("{e}"));
-        named(self.cache_root().join("types"), &|n| {
-            n.starts_with(&prefix) && n.ends_with(".sock")
-        })
-        .or_else(|| named(self.tmp(), &|n| re.is_match(n)))
+        named(self.cache_root().join("types"), &|n| n.starts_with(&prefix) && n.ends_with(".sock"))
+            .or_else(|| named(self.tmp(), &|n| re.is_match(n)))
     }
 
     /// Every file of this project's state (empty when none).
@@ -148,10 +146,7 @@ impl Project {
     pub fn load_errors(&self) -> Vec<Value> {
         let run = self.pack_validate();
         run.exit(1);
-        run.json_lines()
-            .into_iter()
-            .filter(|i| i["severity"] != "warning")
-            .collect()
+        run.json_lines().into_iter().filter(|i| i["severity"] != "warning").collect()
     }
 
     /// Asserts a load issue in a file whose path ends with `file`, whose message contains `message`.
@@ -185,18 +180,12 @@ impl Project {
     /// The notes recorded so far, of `kind`, read (and cleared) through `forge status --json`.
     #[track_caller]
     pub fn take_notes_of(&self, kind: &str) -> Vec<Value> {
-        self.take_notes()
-            .into_iter()
-            .filter(|n| n["kind"] == kind)
-            .collect()
+        self.take_notes().into_iter().filter(|n| n["kind"] == kind).collect()
     }
 
     /// The text of every note recorded so far, read (and cleared) through `forge status --json`.
     #[track_caller]
     pub fn take_note_texts(&self) -> Vec<String> {
-        self.take_notes()
-            .iter()
-            .map(|n| n["text"].as_str().unwrap_or_default().to_string())
-            .collect()
+        self.take_notes().iter().map(|n| n["text"].as_str().unwrap_or_default().to_string()).collect()
     }
 }

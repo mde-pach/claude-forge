@@ -92,7 +92,11 @@ fn s11_1_the_agent_reads_location_then_message() {
         .rule("hacks", NO_MORE_HACKS)]);
     p.file("a.txt", "x\nTODO\n").file("b.orig", "x\n").file("broken", "x\n");
     let texts = finding_texts(&p.forge(["check", "--all", "--json"]));
-    for want in [format!("a.txt:2 {TODO_MSG}"), "b.orig No .orig files are kept.".to_string(), "the build is broken".to_string()] {
+    for want in [
+        format!("a.txt:2 {TODO_MSG}"),
+        "b.orig No .orig files are kept.".to_string(),
+        "the build is broken".to_string(),
+    ] {
         assert!(texts.contains(&want), "no agent text {want:?} in {texts:#?}");
     }
 
@@ -181,7 +185,11 @@ fn s11_8_a_command_prints_its_notes_on_stderr() {
     check.success().stdout_has("skipped: not here");
     assert!(!check.stderr.contains("forge: note: "), "{check:?}");
     pin_version(&p, "0.0.1");
-    p.forge_cmd().args(["diff"]).env("FORGE_NO_DOWNLOAD", "1").run().stderr_has("forge: note: This project pins Forge 0.0.1");
+    p.forge_cmd()
+        .args(["diff"])
+        .env("FORGE_NO_DOWNLOAD", "1")
+        .run()
+        .stderr_has("forge: note: This project pins Forge 0.0.1");
 }
 
 #[test]
@@ -211,7 +219,8 @@ fn s11_10_the_same_note_again_replaces_the_earlier() {
     std::fs::write(&index, saved).expect("restore");
     let failures: Vec<Value> = p.take_notes().into_iter().filter(|n| n["kind"] == "forge-failure").collect();
     assert!(!failures.is_empty());
-    let mut subjects: Vec<String> = failures.iter().map(|n| format!("{}|{}|{}", n["kind"], n["about"], n["text"])).collect();
+    let mut subjects: Vec<String> =
+        failures.iter().map(|n| format!("{}|{}|{}", n["kind"], n["about"], n["text"])).collect();
     subjects.sort();
     subjects.dedup();
     assert_eq!(subjects.len(), failures.len(), "a repeated note was not replaced: {failures:#?}");
@@ -221,16 +230,16 @@ fn s11_10_the_same_note_again_replaces_the_earlier() {
 fn s11_11_a_capability_reaches_the_agent_only_as_added_context_at_a_trigger() {
     const INJECTED: &str = "Knead the dough for ten minutes, then bake it at 230 C.";
     let selector = forge_tests::Selector::start();
-    selector
-        .answers("bread", "The task is to bake bread.", 0.95)
-        .answers("browser", "The task needs a page checked in a real browser.", 0.95);
-    let p = selector.project(&[Pack::new("acme")
-        .capability("web-check", CAPABILITY)
-        .capability(
-            "bread",
-            json!({"description": "Bread baking.", "relevant": ["The task is to bake bread."], "deliver": "inject",
+    selector.answers("bread", "The task is to bake bread.", 0.95).answers(
+        "browser",
+        "The task needs a page checked in a real browser.",
+        0.95,
+    );
+    let p = selector.project(&[Pack::new("acme").capability("web-check", CAPABILITY).capability(
+        "bread",
+        json!({"description": "Bread baking.", "relevant": ["The task is to bake bread."], "deliver": "inject",
                    "text": INJECTED}),
-        )]);
+    )]);
     let s = p.session();
     let start = s.session_start("startup");
 
@@ -320,8 +329,25 @@ fn s11_17_status_explain_and_diff_render_one_report() {
 
 /// The section keys, in the order of the section table.
 const SECTIONS: &[&str] = &[
-    "forge", "counts", "packs", "rules", "undecided", "personal", "off", "not_applicable", "capabilities", "setups", "roles",
-    "audits", "tools", "servers", "commit_check", "ci", "changes", "drift", "notes",
+    "forge",
+    "counts",
+    "packs",
+    "rules",
+    "undecided",
+    "personal",
+    "off",
+    "not_applicable",
+    "capabilities",
+    "setups",
+    "roles",
+    "audits",
+    "tools",
+    "servers",
+    "commit_check",
+    "ci",
+    "changes",
+    "drift",
+    "notes",
 ];
 
 #[test]
@@ -330,15 +356,27 @@ fn s11_18_each_section_is_text_and_json() {
     let json = p.forge(["status", "--json"]).json();
     let text = p.forge(["status"]).stdout;
     let headings = [
-        ("packs", "Packs:"), ("undecided", "Undecided:"), ("personal", "Personal:"), ("off", "Off:"),
-        ("not_applicable", "Not applicable here:"), ("setups", "Setups"), ("roles", "Roles:"), ("audits", "Audits:"),
-        ("commit_check", "Commit check:"), ("ci", "CI:"), ("drift", "Drift:"), ("notes", "Notes:"),
+        ("packs", "Packs:"),
+        ("undecided", "Undecided:"),
+        ("personal", "Personal:"),
+        ("off", "Off:"),
+        ("not_applicable", "Not applicable here:"),
+        ("setups", "Setups"),
+        ("roles", "Roles:"),
+        ("audits", "Audits:"),
+        ("commit_check", "Commit check:"),
+        ("ci", "CI:"),
+        ("drift", "Drift:"),
+        ("notes", "Notes:"),
     ];
     for (key, heading) in headings {
         assert!(json.get(key).is_some(), "no {key} in the JSON");
         assert!(text.contains(heading), "no {heading} in the text:\n{text}");
     }
-    assert!(text.contains("claude-forge check --since origin/main") && json["ci"].to_string().contains("claude-forge check --since origin/main"));
+    assert!(
+        text.contains("claude-forge check --since origin/main")
+            && json["ci"].to_string().contains("claude-forge check --since origin/main")
+    );
 }
 
 #[test]
@@ -349,7 +387,19 @@ fn s11_19_status_renders_every_section_in_order() {
     let want: Vec<&str> = SECTIONS.iter().copied().filter(|k| *k != "capabilities" || keys.contains(k)).collect();
     assert_eq!(keys, want);
     let text = p.forge(["status"]).stdout;
-    let order = ["Packs:", "Undecided:", "Personal:", "Off:", "Not applicable here:", "Roles:", "Audits:", "Commit check:", "CI:", "Drift:", "Notes:"];
+    let order = [
+        "Packs:",
+        "Undecided:",
+        "Personal:",
+        "Off:",
+        "Not applicable here:",
+        "Roles:",
+        "Audits:",
+        "Commit check:",
+        "CI:",
+        "Drift:",
+        "Notes:",
+    ];
     let at: Vec<usize> = order.iter().map(|h| text.find(h).unwrap_or_else(|| panic!("no {h}:\n{text}"))).collect();
     assert!(at.windows(2).all(|w| w[0] < w[1]), "out of order:\n{text}");
     assert!(text.lines().any(|l| l == "Drift: none"), "{text}");
@@ -430,7 +480,10 @@ fn s11_26_check_json_is_one_object() {
     p.file("h1.txt", "HACK\nHACK\n").file("h2.txt", "HACK\nHACK\n").stage_all();
     let run = p.forge(["check", "--changed", "--json"]);
     let hacks = run.findings_of("acme/hacks");
-    assert!(hacks.iter().any(|h| h["related"].as_array().is_some_and(|r| r.iter().any(|l| l["path"] == "h2.txt"))), "{hacks:#?}");
+    assert!(
+        hacks.iter().any(|h| h["related"].as_array().is_some_and(|r| r.iter().any(|l| l["path"] == "h2.txt"))),
+        "{hacks:#?}"
+    );
     p.file("h1.txt", "HACK\n").file("h2.txt", "HACK\n").file("a.txt", "x\nTODO\n").stage_all();
     let run = p.forge(["check", "--changed", "--json"]);
     run.exit(1);
@@ -445,7 +498,9 @@ fn s11_26_check_json_is_one_object() {
     assert_eq!(f["line"], 2);
     assert_eq!(f["message"], TODO_MSG);
     assert_eq!(f["agent_text"], format!("a.txt:2 {TODO_MSG}"));
-    assert!(v["notes"].as_array().is_some_and(|n| n.iter().all(|n| n.get("kind").is_some() && n.get("text").is_some())));
+    assert!(
+        v["notes"].as_array().is_some_and(|n| { n.iter().all(|n| n.get("kind").is_some() && n.get("text").is_some()) })
+    );
     assert!(v["ran"].as_array().is_some_and(|r| r.contains(&json!("acme/no-todo"))));
     assert!(v["timings_ms"].get("forge").is_some() && v["timings_ms"].get("tools").is_some(), "{v}");
 }
@@ -465,7 +520,13 @@ fn s11_28_the_full_report() {
     p.file("a.txt", "TODO\nx\nTODO\n").file("b.txt", "TODO\n").file("c.txt", "NOTE\n");
     let out = p.forge(["check", "--all"]).stdout;
     let lines: Vec<&str> = out.lines().collect();
-    assert!(lines[0].starts_with("Full report: ") && lines[0].contains(" errors, ") && lines[0].contains(" advice, from ") && lines[0].ends_with(" files."), "{out}");
+    assert!(
+        lines[0].starts_with("Full report: ")
+            && lines[0].contains(" errors, ")
+            && lines[0].contains(" advice, from ")
+            && lines[0].ends_with(" files."),
+        "{out}"
+    );
     assert!(lines[1].starts_with("Ran: ") && lines[1].contains(" rules, ") && lines[1].contains(" passed: "), "{out}");
     let at = |s: &str| out.find(s).unwrap_or_else(|| panic!("no {s}:\n{out}"));
     assert!(at("Not covered (install what is missing, then run it again):") < at("By rule:"), "{out}");
@@ -496,7 +557,16 @@ fn s11_29_a_failed_commit_check_ends_with_accept_entries() {
 #[test]
 fn s11_30_commands_refuse_an_agent() {
     let p = ready(&[pack()]);
-    for args in [&["status"][..], &["apply", "--yes"], &["check"], &["diff"], &["explain", "acme"], &["remove", "--yes"], &["pack", "dump"], &["self", "update"]] {
+    for args in [
+        &["status"][..],
+        &["apply", "--yes"],
+        &["check"],
+        &["diff"],
+        &["explain", "acme"],
+        &["remove", "--yes"],
+        &["pack", "dump"],
+        &["self", "update"],
+    ] {
         let run = p.forge_cmd().args(args.iter().copied()).from_agent().run();
         run.exit(2);
         assert_eq!(run.stderr, format!("forge: {BY_HAND}\n"), "{args:?}");
@@ -529,8 +599,17 @@ fn s11_32_no_command_exits_3_or_4() {
     let p = ready(&[todo_pack()]);
     p.file("a.txt", "TODO\n").file("forge.yaml", "decisions: [broken\n");
     for args in [
-        &["status"][..], &["check"], &["check", "--changed"], &["diff"], &["apply", "--yes"], &["remove", "--yes"],
-        &["explain", "x"], &["pack", "validate"], &["pack", "test", "acme"], &["use", "x"], &["self", "update"],
+        &["status"][..],
+        &["check"],
+        &["check", "--changed"],
+        &["diff"],
+        &["apply", "--yes"],
+        &["remove", "--yes"],
+        &["explain", "x"],
+        &["pack", "validate"],
+        &["pack", "test", "acme"],
+        &["use", "x"],
+        &["self", "update"],
         &["no-such-command"],
     ] {
         let run = p.forge_cmd().args(args.iter().copied()).env("FORGE_NO_DOWNLOAD", "1").run();
@@ -542,8 +621,19 @@ fn s11_32_no_command_exits_3_or_4() {
 fn s11_33_forge_hook_exits_0_for_every_event() {
     let p = ready(&[todo_pack()]);
     for event in [
-        "session-start", "prompt", "pre-tool", "post-tool", "post-tool-types", "batch-end", "stop", "permission",
-        "subagent-start", "subagent-stop", "trigger", "notification", "session-end",
+        "session-start",
+        "prompt",
+        "pre-tool",
+        "post-tool",
+        "post-tool-types",
+        "batch-end",
+        "stop",
+        "permission",
+        "subagent-start",
+        "subagent-stop",
+        "trigger",
+        "notification",
+        "session-end",
     ] {
         let run = p.forge_cmd().args(["hook", event]).stdin("{}").run();
         assert_eq!(run.code, 0, "{event}: {run:?}");

@@ -86,7 +86,10 @@ fn s10_34_settings_local_sets_up_no_server() {
 #[test]
 fn s10_35_a_conflicting_user_plugin_is_switched_off_here() {
     let p = served();
-    p.file(&p.user_claude_dir().join("settings.json").display().to_string(), "{\"enabledPlugins\": {\"serena@claude-plugins-official\": true}}\n");
+    p.file(
+        &p.user_claude_dir().join("settings.json").display().to_string(),
+        "{\"enabledPlugins\": {\"serena@claude-plugins-official\": true}}\n",
+    );
     apply(&p);
     assert_eq!(json_at(&p, ".claude/settings.local.json")["enabledPlugins"]["serena@claude-plugins-official"], false);
     let machine = record_table(&p.machine_record(), "entries");
@@ -132,7 +135,10 @@ fn s10_37_apply_writes_the_reviewer_definition() {
         .run()
         .success();
     let text = fs::read_to_string(reviewer(&p)).expect("the reviewer definition");
-    assert!(text.lines().any(|l| l.trim() == "model: opus") && text.lines().any(|l| l.trim() == "effort: high"), "{text}");
+    assert!(
+        text.lines().any(|l| l.trim() == "model: opus") && text.lines().any(|l| l.trim() == "effort: high"),
+        "{text}"
+    );
 }
 
 #[test]
@@ -262,6 +268,9 @@ fn s10_44_commits_by_claude_or_without_forge_pass_through() {
     p.file(".pre-commit-config.yaml", PRE_COMMIT_CONFIG).commit("pre-commit");
     p.forge(["apply", "--yes", "--pre-commit"]).success();
     let text = p.read(".pre-commit-config.yaml");
-    assert!(text.contains("[ -z \"$CLAUDECODE\" ] || exit 0") || text.contains("[ -z \\\"$CLAUDECODE\\\" ] || exit 0"), "{text}");
+    assert!(
+        text.contains("[ -z \"$CLAUDECODE\" ] || exit 0") || text.contains("[ -z \\\"$CLAUDECODE\\\" ] || exit 0"),
+        "{text}"
+    );
     assert!(text.contains("command -v claude-forge >/dev/null 2>&1 || exit 0"), "{text}");
 }

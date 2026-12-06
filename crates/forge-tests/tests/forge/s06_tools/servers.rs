@@ -26,10 +26,7 @@ fn typed_project() -> Project {
             }
         }),
     ));
-    p.file(
-        "pyproject.toml",
-        "[project]\nname = \"app\"\nversion = \"0\"\n",
-    );
+    p.file("pyproject.toml", "[project]\nname = \"app\"\nversion = \"0\"\n");
     p.file("app.py", "x = 'a'.upper()\n");
     p.commit("init");
     p
@@ -73,27 +70,14 @@ fn s06_124_the_type_service_listens_on_its_units_socket() {
     let sock = serve.types_socket();
 
     let in_cache = p.cache_root().join("types");
-    let name = sock
-        .file_name()
-        .expect("test setup")
-        .to_string_lossy()
-        .into_owned();
+    let name = sock.file_name().expect("test setup").to_string_lossy().into_owned();
     if sock.starts_with(&in_cache) {
-        let re = regex::Regex::new(&format!(r"^{}-[0-9a-f]{{8}}\.sock$", p.repo_id()))
-            .expect("test setup");
+        let re = regex::Regex::new(&format!(r"^{}-[0-9a-f]{{8}}\.sock$", p.repo_id())).expect("test setup");
         assert!(re.is_match(&name), "{name}");
-        assert!(
-            sock.display().to_string().len() <= 103,
-            "{}",
-            sock.display()
-        );
+        assert!(sock.display().to_string().len() <= 103, "{}", sock.display());
     } else {
         let long = format!("{}/{}-00000000.sock", in_cache.display(), p.repo_id());
-        assert!(
-            long.len() > 103,
-            "the cache path fits, yet the socket is {}",
-            sock.display()
-        );
+        assert!(long.len() > 103, "the cache path fits, yet the socket is {}", sock.display());
         assert!(sock.starts_with(p.tmp()), "{}", sock.display());
     }
 }
@@ -106,12 +90,7 @@ fn s06_127_the_type_service_answers_one_json_line_per_request() {
 
     let answers = ask_socket(&sock, &["this is not json", r#"{"op":"ping"}"#]);
 
-    assert!(
-        answers[0]["error"]
-            .as_str()
-            .is_some_and(|e| e.starts_with("unreadable request: ")),
-        "{answers:#?}"
-    );
+    assert!(answers[0]["error"].as_str().is_some_and(|e| e.starts_with("unreadable request: ")), "{answers:#?}");
     assert!(answers[1].to_string().contains("pid"), "{answers:#?}");
 }
 
@@ -123,15 +102,9 @@ fn s06_129_the_last_session_to_leave_stops_the_type_service() {
 
     let answers = ask_socket(
         &sock,
-        &[
-            r#"{"op":"register","session":"test-session-a"}"#,
-            r#"{"op":"unregister","session":"test-session-a"}"#,
-        ],
+        &[r#"{"op":"register","session":"test-session-a"}"#, r#"{"op":"unregister","session":"test-session-a"}"#],
     );
 
     assert_eq!(answers[1]["stopping"], true, "{answers:#?}");
-    assert!(
-        serve.exited_within(Duration::from_secs(30)),
-        "the service exits"
-    );
+    assert!(serve.exited_within(Duration::from_secs(30)), "the service exits");
 }

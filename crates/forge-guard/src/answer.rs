@@ -20,21 +20,13 @@ pub struct Reason {
 impl Reason {
     /// A reason with no detail.
     pub fn new(text: impl Into<String>) -> Reason {
-        Reason {
-            text: text.into(),
-            detail: None,
-        }
+        Reason { text: text.into(), detail: None }
     }
 }
 
 impl fmt::Display for Reason {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self
-            .detail
-            .as_deref()
-            .map(|d| d.trim_end_matches('.'))
-            .filter(|d| !d.is_empty())
-        {
+        match self.detail.as_deref().map(|d| d.trim_end_matches('.')).filter(|d| !d.is_empty()) {
             Some(d) => write!(f, "{} Here: {d}.", self.text.trim_end()),
             None => f.write_str(&self.text),
         }
@@ -104,10 +96,6 @@ fn strength(d: Decision) -> u8 {
 pub fn precedence(verdicts: impl IntoIterator<Item = Verdict>) -> Answer {
     verdicts
         .into_iter()
-        .min_by(|a, b| {
-            strength(b.decision)
-                .cmp(&strength(a.decision))
-                .then_with(|| a.origin.cmp(&b.origin))
-        })
+        .min_by(|a, b| strength(b.decision).cmp(&strength(a.decision)).then_with(|| a.origin.cmp(&b.origin)))
         .map_or(Answer::NoOpinion, Answer::Decided)
 }

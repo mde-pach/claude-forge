@@ -18,11 +18,7 @@ use std::sync::OnceLock;
 /// The workspace root (two levels above this crate).
 pub fn workspace_root() -> PathBuf {
     let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
-    manifest
-        .ancestors()
-        .nth(2)
-        .unwrap_or(manifest)
-        .to_path_buf()
+    manifest.ancestors().nth(2).unwrap_or(manifest).to_path_buf()
 }
 
 fn non_empty(name: &str) -> Option<String> {
@@ -96,8 +92,7 @@ pub fn shared_cache() -> PathBuf {
             Some(dir) => workspace_root().join(dir),
             None => target_dir().join("forge-test-cache"),
         };
-        std::fs::create_dir_all(&dir)
-            .unwrap_or_else(|e| panic!("cannot create the test cache {}: {e}", dir.display()));
+        std::fs::create_dir_all(&dir).unwrap_or_else(|e| panic!("cannot create the test cache {}: {e}", dir.display()));
         dir
     })
     .clone()
@@ -131,28 +126,20 @@ pub fn base_path() -> String {
         if let Some(path) = non_empty("FORGE_TEST_PATH") {
             return path;
         }
-        let mut dirs: Vec<PathBuf> = ["/usr/bin", "/bin", "/usr/sbin", "/sbin"]
-            .iter()
-            .map(PathBuf::from)
-            .collect();
-        if let Some(git_dir) =
-            find_on_path("git").and_then(|git| git.parent().map(Path::to_path_buf))
+        let mut dirs: Vec<PathBuf> = ["/usr/bin", "/bin", "/usr/sbin", "/sbin"].iter().map(PathBuf::from).collect();
+        if let Some(git_dir) = find_on_path("git").and_then(|git| git.parent().map(Path::to_path_buf))
             && !dirs.contains(&git_dir)
         {
             dirs.push(git_dir);
         }
-        env::join_paths(dirs)
-            .map(|p| p.to_string_lossy().into_owned())
-            .unwrap_or_default()
+        env::join_paths(dirs).map(|p| p.to_string_lossy().into_owned()).unwrap_or_default()
     })
     .clone()
 }
 
 fn find_on_path(name: &str) -> Option<PathBuf> {
     let path = env::var_os("PATH")?;
-    env::split_paths(&path)
-        .map(|dir| dir.join(name))
-        .find(|p| p.is_file())
+    env::split_paths(&path).map(|dir| dir.join(name)).find(|p| p.is_file())
 }
 
 /// Variables passed through from the test process to Forge: proxies and certificates (downloads must work behind
@@ -175,8 +162,5 @@ pub const PASSED_THROUGH: &[&str] = &[
 
 /// The passed-through variables that are set.
 pub fn passed_through() -> Vec<(String, String)> {
-    PASSED_THROUGH
-        .iter()
-        .filter_map(|name| env::var(name).ok().map(|v| ((*name).to_string(), v)))
-        .collect()
+    PASSED_THROUGH.iter().filter_map(|name| env::var(name).ok().map(|v| ((*name).to_string(), v))).collect()
 }

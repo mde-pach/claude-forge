@@ -5,8 +5,8 @@
 use std::collections::BTreeMap;
 
 use forge_core::glob::{Dialect, Glob};
-use forge_model::ports::{Declared, FormEntry, FormInput};
 use forge_model::EcosystemCode;
+use forge_model::ports::{Declared, FormEntry, FormInput};
 use forge_packs::Catalog;
 use forge_packs::ids::EcosystemId;
 use forge_packs::model::code::FormShape;
@@ -61,11 +61,7 @@ fn navigate(doc: &Value, key: &str) -> Vec<Value> {
         many |= seg == "*";
         at = next;
     }
-    if many {
-        at.into_iter().cloned().collect()
-    } else {
-        at.into_iter().next().cloned().into_iter().collect()
-    }
+    if many { at.into_iter().cloned().collect() } else { at.into_iter().next().cloned().into_iter().collect() }
 }
 
 /// How a declared version reads in a message.
@@ -102,9 +98,13 @@ impl Manifests<'_> {
                         (Value::String(t), FormShape::Text) => FormInput::Text(t),
                         (v, _) => FormInput::Value(v),
                     };
-                    let Ok(entries) = self.code.read_form(&read.form, input) else { continue };
+                    let Ok(entries) = self.code.read_form(&read.form, input) else {
+                        continue;
+                    };
                     for entry in entries {
-                        let FormEntry::Dependency { name: written, version } = entry else { continue };
+                        let FormEntry::Dependency { name: written, version } = entry else {
+                            continue;
+                        };
                         if read.skip.contains(&written) {
                             continue;
                         }

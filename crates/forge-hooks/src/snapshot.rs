@@ -17,10 +17,7 @@ use crate::turn::{BaseEntry, BaseState, Tracking, TurnBase};
 
 /// Paths a snapshot leaves out besides ignored files (09.35).
 fn left_out(path: &str) -> bool {
-    path.is_empty()
-        || path.ends_with('/')
-        || path.starts_with(".git/")
-        || path.starts_with(".claude/worktrees/")
+    path.is_empty() || path.ends_with('/') || path.starts_with(".git/") || path.starts_with(".claude/worktrees/")
 }
 
 /// The uncommitted state: HEAD, the branch, and each uncommitted path's blob (`None`: deleted).
@@ -84,12 +81,7 @@ fn scan(git: &GitRepo) -> Result<Status, HookError> {
 /// The uncommitted state with each present file's blob (one `git status`, one `git hash-object`).
 pub(crate) fn status(git: &GitRepo) -> Result<Status, HookError> {
     let mut st = scan(git)?;
-    let present: Vec<String> = st
-        .dirty
-        .keys()
-        .filter(|p| git.root().join(p).is_file())
-        .cloned()
-        .collect();
+    let present: Vec<String> = st.dirty.keys().filter(|p| git.root().join(p).is_file()).cloned().collect();
     for (path, blob) in git.hash_objects(&present)? {
         st.dirty.insert(path, Some(blob));
     }
@@ -102,23 +94,14 @@ pub(crate) fn paths_only(git: &GitRepo) -> Result<Status, HookError> {
 }
 
 /// Writes the turn base for `st` under `bases/<id>/` (09.35): a copy of each uncommitted file up to the copy budget.
-pub(crate) fn write_base(
-    git: &GitRepo,
-    st: &Status,
-    bases: &Path,
-    budgets: &Budgets,
-) -> Result<TurnBase, HookError> {
+pub(crate) fn write_base(git: &GitRepo, st: &Status, bases: &Path, budgets: &Budgets) -> Result<TurnBase, HookError> {
     let id = st.tree_hash().chars().take(16).collect::<String>();
     let dir = bases.join(&id);
     let files = dir.join("files");
     private_dir(&files)?;
     let mut uncommitted = BTreeMap::new();
     for (path, blob) in &st.dirty {
-        let tracking = if st.untracked.contains(path) {
-            Tracking::Untracked
-        } else {
-            Tracking::Tracked
-        };
+        let tracking = if st.untracked.contains(path) { Tracking::Untracked } else { Tracking::Tracked };
         let state = match blob {
             None => BaseState::Deleted,
             Some(_) => {
@@ -137,12 +120,7 @@ pub(crate) fn write_base(
         };
         uncommitted.insert(path.clone(), BaseEntry { state, tracking });
     }
-    Ok(TurnBase {
-        id,
-        head: st.head.clone(),
-        tree: st.tree_hash(),
-        uncommitted,
-    })
+    Ok(TurnBase { id, head: st.head.clone(), tree: st.tree_hash(), uncommitted })
 }
 
 /// The repository facts SessionStart gives (09.23–09.24).
@@ -177,11 +155,7 @@ pub(crate) fn summary(git: &GitRepo, budgets: &Budgets) -> Result<RepoSummary, H
                 .collect()
         }
     };
-    Ok(RepoSummary {
-        branch,
-        changed: st.dirty.into_keys().collect(),
-        commits,
-    })
+    Ok(RepoSummary { branch, changed: st.dirty.into_keys().collect(), commits })
 }
 
 /// Bash snapshots of one session (09.52): a private index copy per call and a private object directory, with the
@@ -200,27 +174,16 @@ pub(crate) struct BashTrees<'a> {
 
 impl BashTrees<'_> {
     fn git_paths(&self) -> Result<(PathBuf, PathBuf), HookError> {
-        let out = self
-            .git
-            .run(&["rev-parse", "--git-path", "objects", "--git-path", "index"])?;
+        let out = self.git.run(&["rev-parse", "--git-path", "objects", "--git-path", "index"])?;
         let text = String::from_utf8_lossy(&out);
         let mut lines = text.lines().map(|l| self.git.root().join(l));
         match (lines.next(), lines.next()) {
             (Some(o), Some(i)) => Ok((o, i)),
-            _ => Err(HookError::state(
-                self.git.root(),
-                std::io::Error::other("git rev-parse gave no paths"),
-            )),
+            _ => Err(HookError::state(self.git.root(), std::io::Error::other("git rev-parse gave no paths"))),
         }
     }
 
-    fn invocation(
-        &self,
-        args: &[&str],
-        index: Option<&Path>,
-        objects: &Path,
-        limit: Duration,
-    ) -> Invocation {
+    fn invocation(&self, args: &[&str], index: Option<&Path>, objects: &Path, limit: Duration) -> Invocation {
         let mut inv = Invocation::new(&self.exe)
             .args(["-c", "core.quotePath=false", "-c", "maintenance.auto=false"])
             .args(args)
@@ -237,12 +200,7 @@ impl BashTrees<'_> {
 
     /// The working tree as a git tree id, within `limit`. `fresh` starts from a copy of the repository's index;
     /// otherwise the call's own index copy is reused (only what changed is hashed again).
-    pub(crate) fn tree(
-        &self,
-        key: &str,
-        fresh: bool,
-        limit: Duration,
-    ) -> Result<String, HookError> {
+    pub(crate) fn tree(&self, key: &str, fresh: bool, limit: Duration) -> Result<String, HookError> {
         private_dir(&self.dir.join("objects"))?;
         let (objects, index) = self.git_paths()?;
         let mine = self.dir.join(format!("{key}.index"));
@@ -254,33 +212,19 @@ impl BashTrees<'_> {
             }
         }
         let started = std::time::Instant::now();
-        let add = [
-            "add",
-            "-A",
-            "--ignore-errors",
-            "--",
-            ".",
-            ":(exclude).claude/worktrees",
-        ];
-        let out = self
-            .proc
-            .run(&self.invocation(&add, Some(&mine), &objects, limit))?;
+        let add = ["add", "-A", "--ignore-errors", "--", ".", ":(exclude).claude/worktrees"];
+        let out = self.proc.run(&self.invocation(&add, Some(&mine), &objects, limit))?;
         if out.status == ExitStatus::TimedOut {
             return Err(HookError::SnapshotBudget(limit));
         }
         let left = limit.saturating_sub(started.elapsed());
-        let out = self
-            .proc
-            .run(&self.invocation(&["write-tree"], Some(&mine), &objects, left))?;
+        let out = self.proc.run(&self.invocation(&["write-tree"], Some(&mine), &objects, left))?;
         if out.status == ExitStatus::TimedOut {
             return Err(HookError::SnapshotBudget(limit));
         }
         let tree = out.stdout_text().trim().to_owned();
         if tree.is_empty() || !out.status.success() {
-            return Err(HookError::state(
-                &mine,
-                std::io::Error::other(out.stderr_text()),
-            ));
+            return Err(HookError::state(&mine, std::io::Error::other(out.stderr_text())));
         }
         Ok(tree)
     }
@@ -288,29 +232,14 @@ impl BashTrees<'_> {
     /// The files added or modified between two trees.
     pub(crate) fn changed(&self, before: &str, after: &str) -> Result<Vec<String>, HookError> {
         let (objects, _) = self.git_paths()?;
-        let args = [
-            "diff-tree",
-            "-r",
-            "-z",
-            "--no-renames",
-            "--name-status",
-            before,
-            after,
-        ];
-        let out =
-            self.proc
-                .run(&self.invocation(&args, None, &objects, Duration::from_secs(30)))?;
-        let parts: Vec<String> = out
-            .stdout
-            .split(|b| *b == 0)
-            .map(|s| String::from_utf8_lossy(s).into_owned())
-            .collect();
+        let args = ["diff-tree", "-r", "-z", "--no-renames", "--name-status", before, after];
+        let out = self.proc.run(&self.invocation(&args, None, &objects, Duration::from_secs(30)))?;
+        let parts: Vec<String> =
+            out.stdout.split(|b| *b == 0).map(|s| String::from_utf8_lossy(s).into_owned()).collect();
         Ok(parts
             .chunks(2)
             .filter_map(|pair| match pair {
-                [status, path] if !path.is_empty() && (status == "A" || status == "M") => {
-                    Some(path.clone())
-                }
+                [status, path] if !path.is_empty() && (status == "A" || status == "M") => Some(path.clone()),
                 _ => None,
             })
             .collect())

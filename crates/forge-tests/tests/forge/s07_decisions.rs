@@ -22,10 +22,7 @@ fn ran(run: &Run) -> Vec<String> {
 
 #[track_caller]
 fn assert_ran(run: &Run, rule: &str) {
-    assert!(
-        ran(run).iter().any(|r| r == rule),
-        "{rule} did not run\n{run:?}"
-    );
+    assert!(ran(run).iter().any(|r| r == rule), "{rule} did not run\n{run:?}");
 }
 
 #[track_caller]
@@ -35,9 +32,7 @@ fn assert_not_ran(run: &Run, rule: &str) {
 
 /// Pack `t` with `t/no-todo` (grep TODO) and child pack `t/child` with `t/child/no-fixme` (grep FIXME).
 fn tree() -> Pack {
-    Pack::new("t")
-        .rule("no-todo", grep_rule("TODO"))
-        .child(Pack::new("child").rule("no-fixme", grep_rule("FIXME")))
+    Pack::new("t").rule("no-todo", grep_rule("TODO")).child(Pack::new("child").rule("no-fixme", grep_rule("FIXME")))
 }
 
 /// A project with [`tree`] and a text file holding a TODO and a FIXME.

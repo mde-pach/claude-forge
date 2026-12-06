@@ -65,28 +65,15 @@ impl Project {
     pub fn without_git() -> Self {
         let bin = paths::require_forge_bin();
         let base = paths::temp_base();
-        fs::create_dir_all(&base)
-            .unwrap_or_else(|e| panic!("cannot create {}: {e}", base.display()));
+        fs::create_dir_all(&base).unwrap_or_else(|e| panic!("cannot create {}: {e}", base.display()));
         let temp = tempfile::Builder::new()
             .prefix("ft.")
             .tempdir_in(&base)
             .unwrap_or_else(|e| panic!("cannot make a temp dir in {}: {e}", base.display()));
         // The physical path: Forge keys a repository's state by it (spec 12.46), and macOS's /tmp is a link.
-        let physical = temp
-            .path()
-            .canonicalize()
-            .unwrap_or_else(|_| temp.path().to_path_buf());
-        for dir in [
-            "repo",
-            "home/.local/share",
-            "state",
-            "config",
-            "tmp",
-            "bin",
-            "cache",
-        ] {
-            fs::create_dir_all(physical.join(dir))
-                .unwrap_or_else(|e| panic!("cannot create {dir}: {e}"));
+        let physical = temp.path().canonicalize().unwrap_or_else(|_| temp.path().to_path_buf());
+        for dir in ["repo", "home/.local/share", "state", "config", "tmp", "bin", "cache"] {
+            fs::create_dir_all(physical.join(dir)).unwrap_or_else(|e| panic!("cannot create {dir}: {e}"));
         }
         link(&bin, &physical.join("bin/claude-forge"));
         link(&bin, &physical.join("bin/forge"));
@@ -160,11 +147,7 @@ impl Project {
     }
 
     fn xdg_cache(&self) -> PathBuf {
-        if self.private_cache.get() {
-            self.base.join("cache")
-        } else {
-            paths::shared_cache()
-        }
+        if self.private_cache.get() { self.base.join("cache") } else { paths::shared_cache() }
     }
 
     // ----- environment -----
@@ -178,9 +161,7 @@ impl Project {
 
     /// Sets a variable for every later run of Forge and git in this project.
     pub fn env(&self, key: &str, value: &str) -> &Self {
-        self.env
-            .borrow_mut()
-            .push((key.to_string(), value.to_string()));
+        self.env.borrow_mut().push((key.to_string(), value.to_string()));
         self
     }
 
@@ -190,32 +171,16 @@ impl Project {
         let mut env: Vec<(String, String)> = vec![
             ("PATH".into(), path),
             ("HOME".into(), self.home().display().to_string()),
-            (
-                "XDG_CACHE_HOME".into(),
-                self.xdg_cache().display().to_string(),
-            ),
-            (
-                "XDG_STATE_HOME".into(),
-                self.base.join("state").display().to_string(),
-            ),
-            (
-                "XDG_CONFIG_HOME".into(),
-                self.base.join("config").display().to_string(),
-            ),
-            (
-                "XDG_DATA_HOME".into(),
-                self.home().join(".local/share").display().to_string(),
-            ),
+            ("XDG_CACHE_HOME".into(), self.xdg_cache().display().to_string()),
+            ("XDG_STATE_HOME".into(), self.base.join("state").display().to_string()),
+            ("XDG_CONFIG_HOME".into(), self.base.join("config").display().to_string()),
+            ("XDG_DATA_HOME".into(), self.home().join(".local/share").display().to_string()),
             ("TMPDIR".into(), self.tmp().display().to_string()),
             ("SHELL".into(), "/bin/sh".into()),
             ("NO_COLOR".into(), "1".into()),
             ("GIT_CONFIG_NOSYSTEM".into(), "1".into()),
         ];
-        env.extend(
-            GIT_IDENTITY
-                .iter()
-                .map(|(k, v)| ((*k).to_string(), (*v).to_string())),
-        );
+        env.extend(GIT_IDENTITY.iter().map(|(k, v)| ((*k).to_string(), (*v).to_string())));
         let tool_cache = match (paths::readonly_tool_cache(), self.private_cache.get()) {
             (Some(dir), _) => Some(dir),
             (None, true) => Some(paths::shared_cache_root()),
@@ -245,11 +210,7 @@ impl Project {
     /// Deletes the file or directory `rel`.
     pub fn remove(&self, rel: &str) -> &Self {
         let path = self.path(rel);
-        let result = if path.is_dir() {
-            fs::remove_dir_all(&path)
-        } else {
-            fs::remove_file(&path)
-        };
+        let result = if path.is_dir() { fs::remove_dir_all(&path) } else { fs::remove_file(&path) };
         result.unwrap_or_else(|e| panic!("cannot remove {}: {e}", path.display()));
         self
     }
@@ -358,11 +319,7 @@ impl Project {
     /// Asserts `rel` does not exist.
     #[track_caller]
     pub fn assert_absent(&self, rel: &str) -> &Self {
-        assert!(
-            !self.exists(rel),
-            "{rel} exists:\n{}",
-            fs::read_to_string(self.path(rel)).unwrap_or_default()
-        );
+        assert!(!self.exists(rel), "{rel} exists:\n{}", fs::read_to_string(self.path(rel)).unwrap_or_default());
         self
     }
 
@@ -405,27 +362,13 @@ impl Project {
     /// Stages everything and commits it (an empty commit when nothing changed).
     pub fn commit(&self, message: &str) -> &Self {
         self.stage_all();
-        self.git([
-            "commit",
-            "-q",
-            "--allow-empty",
-            "--no-verify",
-            "-m",
-            message,
-        ]);
+        self.git(["commit", "-q", "--allow-empty", "--no-verify", "-m", message]);
         self
     }
 
     /// Commits what is staged only.
     pub fn commit_staged(&self, message: &str) -> &Self {
-        self.git([
-            "commit",
-            "-q",
-            "--allow-empty",
-            "--no-verify",
-            "-m",
-            message,
-        ]);
+        self.git(["commit", "-q", "--allow-empty", "--no-verify", "-m", message]);
         self
     }
 
@@ -475,10 +418,7 @@ impl Project {
     #[track_caller]
     pub fn assert_note(&self, kind: &str) -> &Self {
         let notes = self.take_notes();
-        assert!(
-            notes.iter().any(|n| n["kind"] == kind),
-            "no note of kind {kind} in {notes:#?}"
-        );
+        assert!(notes.iter().any(|n| n["kind"] == kind), "no note of kind {kind} in {notes:#?}");
         self
     }
 
@@ -501,6 +441,5 @@ fn link(target: &Path, at: &Path) {
 
 #[cfg(not(unix))]
 fn link(target: &Path, at: &Path) {
-    fs::copy(target, at)
-        .unwrap_or_else(|e| panic!("cannot copy {} to {}: {e}", target.display(), at.display()));
+    fs::copy(target, at).unwrap_or_else(|e| panic!("cannot copy {} to {}: {e}", target.display(), at.display()));
 }

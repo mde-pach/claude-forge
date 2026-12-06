@@ -37,16 +37,14 @@ pub use activation::{Activation, Cause, Inactive, PackState};
 pub use decisions::{Accepts, Audience, Binding, Candidate, Decisions, PersonSays, ProjectSays};
 pub use deps::{DepVersion, Dependency, FactNote, Pin, UnitDeps, VersionSource};
 pub use error::{DecisionError, FactsError};
-pub use eval::{
-    EnvSeen, Judge, KeyFound, Moment, PerUnit, PlanState, Reason, Seen, Truth, Verdict,
-};
+pub use eval::{EnvSeen, Judge, KeyFound, Moment, PerUnit, PlanState, Reason, Seen, Truth, Verdict};
 pub use facts::{FactCause, FactOrigin, FactValue, ProjectFacts};
 pub use files::RepoFiles;
 pub use inputs::ConditionInputs;
 pub use plan::{
-    Effect, EnforcementHere, Gate, Held, Inactivity, NotInEffect, Placement, Plan,
-    PlannedCapability, PlannedNorm, PlannedPolicy, PlannedRule, PlannedSetup, PlannedToolOff,
-    Replacement, RuleInUnit, ScopePath, SwitchedOff, UnitScope,
+    Effect, EnforcementHere, Gate, Held, Inactivity, NotInEffect, Placement, Plan, PlannedCapability, PlannedNorm,
+    PlannedPolicy, PlannedRule, PlannedSetup, PlannedToolOff, Replacement, RuleInUnit, ScopePath, SwitchedOff,
+    UnitScope,
 };
 pub use ports::{EcosystemCode, EveryToolConfigured, Machine, ReadFile, ToolConfigs};
 pub use roles::{EffectiveRole, PatternSource, RolePattern, Roles};

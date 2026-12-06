@@ -64,7 +64,11 @@ pub struct Decision {
 impl Decision {
     /// The values as the log and test failures write them: `0.912`, `-` for none.
     pub fn values_text(&self) -> String {
-        self.values.iter().map(|v| v.map_or_else(|| "-".to_owned(), |v| format!("{v:.3}"))).collect::<Vec<_>>().join(",")
+        self.values
+            .iter()
+            .map(|v| v.map_or_else(|| "-".to_owned(), |v| format!("{v:.3}")))
+            .collect::<Vec<_>>()
+            .join(",")
     }
 }
 

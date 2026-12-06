@@ -80,7 +80,9 @@ pub(crate) struct Exec<'a> {
 /// The operations whose reader is `shared`, each run once per run for the same invocation (06.72): every
 /// enforcement that reads it gets the same output.
 #[derive(Debug, Default)]
-pub(crate) struct SharedRuns(std::sync::Mutex<BTreeMap<String, std::sync::Arc<std::sync::OnceLock<forge_tools::OpOutcome>>>>);
+pub(crate) struct SharedRuns(
+    std::sync::Mutex<BTreeMap<String, std::sync::Arc<std::sync::OnceLock<forge_tools::OpOutcome>>>>,
+);
 
 impl SharedRuns {
     /// The outcome of the invocation `key`: run by `run` the first time it is asked for, then the same.

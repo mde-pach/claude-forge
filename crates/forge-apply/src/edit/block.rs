@@ -35,12 +35,7 @@ pub(crate) fn find(text: &str) -> Option<Found> {
     let begin = lines.iter().position(|l| l.trim() == BEGIN)?;
     let end = begin + lines[begin..].iter().position(|l| l.trim() == END)?;
     let indent = lines[begin][..lines[begin].len() - lines[begin].trim_start().len()].to_owned();
-    Some(Found {
-        begin,
-        end,
-        indent,
-        hash: hash(&lines[begin + 1..end]),
-    })
+    Some(Found { begin, end, indent, hash: hash(&lines[begin + 1..end]) })
 }
 
 /// The block's lines as written at `indent`, markers included.
@@ -84,10 +79,7 @@ fn block_end(lines: &[String], at: usize) -> usize {
     while end < lines.len() {
         let l = &lines[end];
         let t = l.trim_start();
-        let inside = t.is_empty()
-            || t.starts_with('#')
-            || indent_of(l) > own
-            || (own == 0 && t.starts_with("- "));
+        let inside = t.is_empty() || t.starts_with('#') || indent_of(l) > own || (own == 0 && t.starts_with("- "));
         if !inside {
             break;
         }
@@ -103,10 +95,7 @@ fn block_end(lines: &[String], at: usize) -> usize {
 fn key_line(lines: &[String], from: usize, to: usize, indent: usize, key: &str) -> Option<usize> {
     (from..to).find(|&i| {
         let l = &lines[i];
-        indent_of(l) == indent
-            && l.trim_start()
-                .strip_prefix(key)
-                .is_some_and(|r| r.trim_end().starts_with(':'))
+        indent_of(l) == indent && l.trim_start().strip_prefix(key).is_some_and(|r| r.trim_end().starts_with(':'))
     })
 }
 
@@ -123,11 +112,7 @@ fn child_indent(lines: &[String], at: usize, end: usize) -> Option<usize> {
 
 /// `text` (`None`: the file is absent) with the block added in `form`.
 pub(crate) fn insert(text: Option<&str>, form: &BlockForm, lines: &[String]) -> String {
-    let mut all: Vec<String> = text
-        .unwrap_or_default()
-        .lines()
-        .map(str::to_owned)
-        .collect();
+    let mut all: Vec<String> = text.unwrap_or_default().lines().map(str::to_owned).collect();
     match form {
         BlockForm::Shell => {
             all.extend(render(form, "", lines));

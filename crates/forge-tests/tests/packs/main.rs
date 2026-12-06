@@ -26,13 +26,12 @@ fn main() {
                     n += 1;
                     name = format!("{}#{n}", case.name);
                 }
-                trials.push(Trial::test(name, move || {
-                    if case.passed {
-                        Ok(())
-                    } else {
-                        Err(Failed::from(case.detail))
-                    }
-                }));
+                trials.push(Trial::test(
+                    name,
+                    move || {
+                        if case.passed { Ok(()) } else { Err(Failed::from(case.detail)) }
+                    },
+                ));
             }
             trials
         }
@@ -46,9 +45,5 @@ fn main() {
 fn smoke_version() -> Result<(), Failed> {
     let p = Project::without_git();
     let run = p.forge(["--version"]);
-    if run.code == 0 && run.stdout.contains("claude-forge") {
-        Ok(())
-    } else {
-        Err(format!("{run:?}").into())
-    }
+    if run.code == 0 && run.stdout.contains("claude-forge") { Ok(()) } else { Err(format!("{run:?}").into()) }
 }

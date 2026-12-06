@@ -511,21 +511,14 @@ pub enum OwnFiles {
 }
 
 fn re(tool: &ToolId, p: &str) -> Result<Regex, SpecError> {
-    Regex::new(p).map_err(|e| SpecError {
-        tool: tool.clone(),
-        section: "read",
-        why: e.to_string(),
-    })
+    Regex::new(p).map_err(|e| SpecError { tool: tool.clone(), section: "read", why: e.to_string() })
 }
 
 fn flag(v: Option<bool>) -> bool {
     v == Some(true)
 }
 
-pub(crate) fn lines_of(
-    tool: &ToolId,
-    lines: Option<Vec<LineWireExt>>,
-) -> Result<Vec<LinePattern>, SpecError> {
+pub(crate) fn lines_of(tool: &ToolId, lines: Option<Vec<LineWireExt>>) -> Result<Vec<LinePattern>, SpecError> {
     lines
         .unwrap_or_default()
         .into_iter()
@@ -544,17 +537,9 @@ pub(crate) fn lines_of(
                 } else {
                     LineRole::Finding
                 },
-                once: if flag(l.once) {
-                    Once::First
-                } else {
-                    Once::Each
-                },
+                once: if flag(l.once) { Once::First } else { Once::Each },
                 sets: l.sets.unwrap_or_default(),
-                output: if flag(l.output) {
-                    WithOutput::Appended
-                } else {
-                    WithOutput::Without
-                },
+                output: if flag(l.output) { WithOutput::Appended } else { WithOutput::Without },
             })
         })
         .collect()
@@ -588,10 +573,7 @@ pub(crate) struct ExitWireExt(ExitWire);
 
 pub(crate) fn exit_of(w: Option<ExitWireExt>) -> (Vec<i32>, Vec<i32>) {
     match w {
-        Some(e) => (
-            e.0.ok.unwrap_or_else(|| vec![0]),
-            e.0.found.unwrap_or_default(),
-        ),
+        Some(e) => (e.0.ok.unwrap_or_else(|| vec![0]), e.0.found.unwrap_or_default()),
         None => (vec![0], Vec::new()),
     }
 }
@@ -606,13 +588,8 @@ pub(crate) fn format_of(f: Option<&str>) -> Format {
 
 impl ReaderSpec {
     pub(crate) fn parse(tool: &ToolId, r: &Reader) -> Result<ReaderSpec, SpecError> {
-        let err = |why: String| SpecError {
-            tool: tool.clone(),
-            section: "read",
-            why,
-        };
-        let w: ReaderWire =
-            serde_json::from_value(r.spec.value().clone()).map_err(|e| err(e.to_string()))?;
+        let err = |why: String| SpecError { tool: tool.clone(), section: "read", why };
+        let w: ReaderWire = serde_json::from_value(r.spec.value().clone()).map_err(|e| err(e.to_string()))?;
         let writes = w
             .writes
             .unwrap_or_default()
@@ -621,10 +598,7 @@ impl ReaderSpec {
                 let from = match (v.text, v.data, v.blocks) {
                     (Some(t), _, _) => WrittenFrom::Text(t),
                     (None, Some(d), _) => WrittenFrom::Data(d),
-                    (None, None, Some(b)) => WrittenFrom::Blocks {
-                        files: b.files,
-                        keep: b.keep,
-                    },
+                    (None, None, Some(b)) => WrittenFrom::Blocks { files: b.files, keep: b.keep },
                     (None, None, None) => WrittenFrom::Empty,
                 };
                 (k, Written { file: v.file, from })
@@ -639,13 +613,7 @@ impl ReaderSpec {
             .skips
             .unwrap_or_default()
             .into_iter()
-            .map(|s| {
-                Ok(Skip {
-                    on: s.on,
-                    pattern: re(tool, &s.pattern)?,
-                    says: s.says,
-                })
-            })
+            .map(|s| Ok(Skip { on: s.on, pattern: re(tool, &s.pattern)?, says: s.says }))
             .collect::<Result<_, SpecError>>()?;
         let (ok, found) = exit_of(w.exit.map(ExitWireExt));
         Ok(ReaderSpec {
@@ -675,87 +643,37 @@ impl ReaderSpec {
             writes,
             copied: w.copies.is_some(),
             neutralise: w.copies.and_then(|c| c.neutralise).unwrap_or_default(),
-            base: w.base.map(|b| {
-                if flag(b.tree) {
-                    BaseCopy::Tree
-                } else {
-                    BaseCopy::Files(b.files.unwrap_or_default())
-                }
-            }),
+            base: w.base.map(
+                |b| {
+                    if flag(b.tree) { BaseCopy::Tree } else { BaseCopy::Files(b.files.unwrap_or_default()) }
+                },
+            ),
             report,
-            cannot: w
-                .cannot
-                .unwrap_or_default()
-                .into_iter()
-                .map(|c| (c.names, c.says))
-                .collect(),
-            sharing: if flag(w.shared) {
-                Sharing::Shared
-            } else {
-                Sharing::PerEnforcement
-            },
+            cannot: w.cannot.unwrap_or_default().into_iter().map(|c| (c.names, c.says)).collect(),
+            sharing: if flag(w.shared) { Sharing::Shared } else { Sharing::PerEnforcement },
             first: w.first.map(|f| (f.op, f.says)),
             ok,
             found,
             fails: w.fails,
-            fails_on: if w.fails_on.as_deref() == Some("machine") {
-                FailsOn::Machine
-            } else {
-                FailsOn::Forge
-            },
+            fails_on: if w.fails_on.as_deref() == Some("machine") { FailsOn::Machine } else { FailsOn::Forge },
             skips,
             format: format_of(w.format.as_deref()),
             json: w.json.map(|j| j.typed().map_err(err)).transpose()?,
-            lines: lines_of(
-                tool,
-                w.lines.map(|v| v.into_iter().map(LineWireExt).collect()),
-            )?,
-            unmatched: if flag(w.unmatched) {
-                Unmatched::Findings
-            } else {
-                Unmatched::Dropped
-            },
-            on_file: if flag(w.on_file) {
-                OnFile::RunFile
-            } else {
-                OnFile::Nowhere
-            },
-            numbering: if flag(w.zero_based) {
-                Numbering::ZeroBased
-            } else {
-                Numbering::OneBased
-            },
+            lines: lines_of(tool, w.lines.map(|v| v.into_iter().map(LineWireExt).collect()))?,
+            unmatched: if flag(w.unmatched) { Unmatched::Findings } else { Unmatched::Dropped },
+            on_file: if flag(w.on_file) { OnFile::RunFile } else { OnFile::Nowhere },
+            numbering: if flag(w.zero_based) { Numbering::ZeroBased } else { Numbering::OneBased },
             severity: severity_of(w.severity.map(SeverityWireExt)),
             keep: w.keep,
-            own_files: if flag(w.own_files) {
-                OwnFiles::Only
-            } else {
-                OwnFiles::Any
-            },
+            own_files: if flag(w.own_files) { OwnFiles::Only } else { OwnFiles::Any },
             hint: w.hint,
             attribute: w.attribute.map(|a| Attribute {
                 key: a.key,
                 about: a.about.unwrap_or_default(),
-                rerun: if flag(a.rerun) {
-                    Rerun::OnBase
-                } else {
-                    Rerun::No
-                },
-                touched: if flag(a.touched) {
-                    Touched::Only
-                } else {
-                    Touched::Any
-                },
-                no_base: if a.no_base.is_some() {
-                    NoBase::Advice
-                } else {
-                    NoBase::Keep
-                },
-                all: if flag(a.all) {
-                    AllFindings::Every
-                } else {
-                    AllFindings::Attributed
-                },
+                rerun: if flag(a.rerun) { Rerun::OnBase } else { Rerun::No },
+                touched: if flag(a.touched) { Touched::Only } else { Touched::Any },
+                no_base: if a.no_base.is_some() { NoBase::Advice } else { NoBase::Keep },
+                all: if flag(a.all) { AllFindings::Every } else { AllFindings::Attributed },
                 swap: a.swap.unwrap_or_default(),
             }),
         })
@@ -784,19 +702,12 @@ impl ReaderSpec {
         if !ok {
             for s in &self.skips {
                 if s.pattern.is_match(&both).unwrap_or(false) {
-                    return ReadOutcome::Skipped(
-                        ctx.note(NoteKind::Machine, ctx.render(&s.says, &BTreeMap::new())),
-                    );
+                    return ReadOutcome::Skipped(ctx.note(NoteKind::Machine, ctx.render(&s.says, &BTreeMap::new())));
                 }
             }
         }
         let could_not = || {
-            let first = both
-                .lines()
-                .map(str::trim)
-                .find(|l| !l.is_empty())
-                .unwrap_or("no output")
-                .to_owned();
+            let first = both.lines().map(str::trim).find(|l| !l.is_empty()).unwrap_or("no output").to_owned();
             let mut fields = BTreeMap::new();
             fields.insert("why".to_owned(), first);
             fields.insert("status".to_owned(), status.to_string());
@@ -804,10 +715,7 @@ impl ReaderSpec {
                 FailsOn::Forge => NoteKind::ForgeFailure,
                 FailsOn::Machine => NoteKind::Machine,
             };
-            let says = self
-                .fails
-                .as_deref()
-                .unwrap_or("{tool} could not run ({why})");
+            let says = self.fails.as_deref().unwrap_or("{tool} could not run ({why})");
             ReadOutcome::Skipped(ctx.note(kind, ctx.render(says, &fields)))
         };
         if !ok && !found {
@@ -823,10 +731,7 @@ impl ReaderSpec {
             Err(why) => {
                 return ReadOutcome::Skipped(ctx.note(
                     NoteKind::ForgeFailure,
-                    format!(
-                        "not checked: {}'s report could not be read: {why}",
-                        ctx.tool
-                    ),
+                    format!("not checked: {}'s report could not be read: {why}", ctx.tool),
                 ));
             }
         };
@@ -884,13 +789,7 @@ pub struct Hit {
 
 impl Hit {
     /// A located error.
-    pub fn located(
-        path: String,
-        line: Option<u32>,
-        column: Option<u32>,
-        code: Option<String>,
-        message: String,
-    ) -> Hit {
+    pub fn located(path: String, line: Option<u32>, column: Option<u32>, code: Option<String>, message: String) -> Hit {
         Hit {
             path: Some(path),
             line,
@@ -923,10 +822,7 @@ impl Hit {
     pub fn finding(&self, rule: RuleId) -> Finding {
         let location = self.path.as_ref().map(|p| Location {
             path: p.clone(),
-            position: self.line.map(|line| Position {
-                line,
-                column: self.column,
-            }),
+            position: self.line.map(|line| Position { line, column: self.column }),
         });
         let finding = Finding::new(rule, self.severity, self.message.clone());
         let finding = match location {
@@ -1022,17 +918,12 @@ impl ReadContext<'_> {
     /// A path as the repository's (06.77): relative to it; relative to the run's directory when the tool printed
     /// it relative to that.
     fn repo_path(&self, prefixes: &[(String, bool)], raw: &str) -> String {
-        let in_repo = prefixes
-            .iter()
-            .any(|(p, repo)| *repo && raw.starts_with(p.as_str()));
+        let in_repo = prefixes.iter().any(|(p, repo)| *repo && raw.starts_with(p.as_str()));
         let mut q = self.clean(prefixes, raw);
         while let Some(r) = q.strip_prefix("./") {
             q = r.to_owned();
         }
-        match self
-            .dir
-            .filter(|d| !d.is_empty() && !in_repo && !Path::new(&q).is_absolute())
-        {
+        match self.dir.filter(|d| !d.is_empty() && !in_repo && !Path::new(&q).is_absolute()) {
             Some(d) => format!("{d}/{q}"),
             None => q,
         }
@@ -1046,9 +937,7 @@ pub fn render(template: &str, value: &dyn Fn(&str) -> Option<String>) -> String 
     while let Some(start) = rest.find('{') {
         out.push_str(&rest[..start]);
         let after = &rest[start + 1..];
-        let end = after
-            .find(['}', '{', ' ', '\n', '\t'])
-            .filter(|e| after.as_bytes()[*e] == b'}' && *e > 0);
+        let end = after.find(['}', '{', ' ', '\n', '\t']).filter(|e| after.as_bytes()[*e] == b'}' && *e > 0);
         match end.and_then(|e| value(&after[..e]).map(|v| (e, v))) {
             Some((e, v)) => {
                 out.push_str(&v);
@@ -1107,14 +996,8 @@ pub fn annotation(l: &str) -> Option<BTreeMap<String, String>> {
 /// The 1-based line of the repository file `path` that first holds `needle` in quotes.
 fn line_quoting(root: &Path, path: &str, needle: &str) -> Option<u32> {
     let text = std::fs::read_to_string(root.join(path)).ok()?;
-    let quoted = [
-        format!("\"{needle}\""),
-        format!("'{needle}'"),
-        format!("`{needle}`"),
-    ];
-    let i = text
-        .lines()
-        .position(|l| quoted.iter().any(|q| l.contains(q.as_str())))?;
+    let quoted = [format!("\"{needle}\""), format!("'{needle}'"), format!("`{needle}`")];
+    let i = text.lines().position(|l| quoted.iter().any(|q| l.contains(q.as_str())))?;
     u32::try_from(i + 1).ok()
 }
 
@@ -1147,11 +1030,7 @@ pub fn read_items(
                 fields.insert("path".to_owned(), ctx.repo_path(&prefixes, &path));
             }
             fields.insert("status".to_owned(), status.to_string());
-            let matched = if r.lines.is_empty() {
-                Some((fields, None))
-            } else {
-                matched(r.lines, fields)
-            };
+            let matched = if r.lines.is_empty() { Some((fields, None)) } else { matched(r.lines, fields) };
             let Some((fields, p)) = matched else { continue };
             let before = hits.len();
             emit(fields, p, &mut hits);
@@ -1178,22 +1057,14 @@ pub fn read_items(
             }
             Format::Lines | Format::Json => raw.to_owned(),
         };
-        let Some((p, got)) = r
-            .lines
-            .iter()
-            .find_map(|p| fields_of(&p.pattern, &subject).map(|f| (p, f)))
-        else {
+        let Some((p, got)) = r.lines.iter().find_map(|p| fields_of(&p.pattern, &subject).map(|f| (p, f))) else {
             if r.unmatched == Unmatched::Findings && !raw.trim().is_empty() {
                 hits.push(Hit::whole(ctx.clean(&prefixes, raw)));
             }
             continue;
         };
         fields.extend(got);
-        let sets: Vec<(String, String)> = p
-            .sets
-            .iter()
-            .map(|(k, t)| (k.clone(), render(t, &plain(&fields))))
-            .collect();
+        let sets: Vec<(String, String)> = p.sets.iter().map(|(k, t)| (k.clone(), render(t, &plain(&fields)))).collect();
         fields.extend(sets);
         if let Some(path) = fields.get("path").cloned() {
             fields.insert("path".to_owned(), ctx.repo_path(&prefixes, &path));
@@ -1282,9 +1153,7 @@ fn make_hit(
     if path.is_none() && r.on_file == OnFile::RunFile {
         path = ctx.file.map(str::to_owned);
     }
-    let line = path
-        .as_ref()
-        .and_then(|_| fields.get("line").and_then(|l| l.parse::<u32>().ok()));
+    let line = path.as_ref().and_then(|_| fields.get("line").and_then(|l| l.parse::<u32>().ok()));
     let column = line.and_then(|_| fields.get("column").and_then(|c| c.parse::<u32>().ok()));
     let says = p.and_then(|p| p.says.as_deref()).unwrap_or("{message}");
     let mut message = ctx.render(says, &fields);

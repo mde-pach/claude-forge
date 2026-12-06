@@ -203,11 +203,14 @@ fn command(ctx: &Context<'_>, grammars: &AstGrammars, command: Command, reports:
         Command::Use(u) => forge_app::capability::use_named(ctx, &u.name),
         Command::Pack(PackCommand::Validate { dir, json }) => forge_app::pack::validate(ctx, dir.as_deref(), json),
         Command::Pack(PackCommand::Test { ids, json, record }) => {
-            let answering = if record { forge_app::pack::Answering::Record } else { forge_app::pack::Answering::Replay };
+            let answering =
+                if record { forge_app::pack::Answering::Record } else { forge_app::pack::Answering::Replay };
             forge_app::pack::test(ctx, &ids, json, answering)
         }
         Command::Pack(PackCommand::Dump) => forge_app::pack::dump(ctx),
-        Command::SelfCmd(SelfCommand::Update { version }) => forge_app::self_update::self_update(ctx, version.as_deref()),
+        Command::SelfCmd(SelfCommand::Update { version }) => {
+            forge_app::self_update::self_update(ctx, version.as_deref())
+        }
         Command::Types(t) => forge_app::types::types(ctx, &t.unit, &t.op, stdin_request().as_deref()),
     };
     // 11.8: a report command that could not render its report still says the launcher's note, on stderr.
@@ -238,7 +241,8 @@ fn hook_call(ctx: &Context<'_>, grammars: &AstGrammars, h: &cli::HookArgs) -> u8
     let engine = Engine { inventory: &inventory, ecosystems: registry, registry, units: &units, forge: ctx.exe };
     let level = if h.user { HookLevel::User } else { HookLevel::Project };
     let input = stdin_request().unwrap_or_default();
-    let emitted = forge_hooks::run(world, engine, HookInput { level, event: &h.event, stdin: &input, launcher: ctx.launcher });
+    let emitted =
+        forge_hooks::run(world, engine, HookInput { level, event: &h.event, stdin: &input, launcher: ctx.launcher });
     let _ = std::io::stdout().lock().write_all(&emitted.stdout);
     let _ = std::io::stderr().lock().write_all(&emitted.stderr);
     u8::try_from(emitted.code).unwrap_or(0)

@@ -92,7 +92,10 @@ pub(crate) fn respond(request: &ActionRequest, ports: &Ports<'_>, code: fn(&Call
 }
 
 /// Runs a setup action's code on its request; its failure becomes `Failed` with the reason.
-pub(crate) fn propose(request: &SetupRequest, code: fn(&Setup<'_>) -> Result<SetupResponse, ExtError>) -> SetupResponse {
+pub(crate) fn propose(
+    request: &SetupRequest,
+    code: fn(&Setup<'_>) -> Result<SetupResponse, ExtError>,
+) -> SetupResponse {
     code(&Setup::new(request)).unwrap_or_else(|e| SetupResponse::Failed(e.to_string()))
 }
 

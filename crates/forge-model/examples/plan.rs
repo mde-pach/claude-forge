@@ -12,8 +12,8 @@ use forge_core::world::World;
 use forge_core::world::git::Listed;
 use forge_model::ports::{CodeFailure, Declared, FormEntry, FormInput, Locked, WorkTree};
 use forge_model::{
-    Cause, Decisions, EcosystemCode, Gate, Inactive, PackState, Placement, Plan, ProjectFacts,
-    Reason, RepoFiles, Verdict, Where,
+    Cause, Decisions, EcosystemCode, Gate, Inactive, PackState, Placement, Plan, ProjectFacts, Reason, RepoFiles,
+    Verdict, Where,
 };
 use forge_packs::ids::DataName;
 use forge_packs::model::code::kind;
@@ -73,17 +73,8 @@ fn inventory(packs: &std::path::Path) -> Declared_ {
             continue;
         };
         if name == "pack.yaml" {
-            for entry in parsed
-                .value
-                .get("code")
-                .and_then(Value::as_array)
-                .into_iter()
-                .flatten()
-            {
-                let kind = entry
-                    .get("kind")
-                    .and_then(Value::as_str)
-                    .unwrap_or_default();
+            for entry in parsed.value.get("code").and_then(Value::as_array).into_iter().flatten() {
+                let kind = entry.get("kind").and_then(Value::as_str).unwrap_or_default();
                 let Some(kind) = CodeKind::ALL.into_iter().find(|k| k.as_str() == kind) else {
                     continue;
                 };
@@ -92,23 +83,14 @@ fn inventory(packs: &std::path::Path) -> Declared_ {
                 }
             }
         } else if name == "ecosystem.yaml" {
-            for lang in parsed
-                .value
-                .get("languages")
-                .and_then(Value::as_object)
-                .into_iter()
-                .flat_map(|m| m.values())
-            {
+            for lang in parsed.value.get("languages").and_then(Value::as_object).into_iter().flat_map(|m| m.values()) {
                 if let Some(g) = lang.get("grammar").and_then(Value::as_str) {
                     grammars.insert(g.to_owned());
                 }
             }
         }
     }
-    Declared_ {
-        code,
-        grammars: grammars.into_iter().collect(),
-    }
+    Declared_ { code, grammars: grammars.into_iter().collect() }
 }
 
 /// A stand-in for the ecosystems' code: tables of ranges, lists of requirement strings, `name@version` pins.
@@ -118,34 +100,24 @@ fn declared(spec: &str) -> Declared {
     let spec = spec.trim().trim_start_matches(['^', '~', '=']);
     match Version::parse(spec) {
         Ok(v) => Declared::Exact(v),
-        Err(_) => VersionRange::parse(&spec.replace(',', " "))
-            .map_or(Declared::Unreadable, Declared::Range),
+        Err(_) => VersionRange::parse(&spec.replace(',', " ")).map_or(Declared::Unreadable, Declared::Range),
     }
 }
 
 fn requirement(line: &str) -> Option<FormEntry> {
     let line = line.split('#').next()?.trim();
-    let end = line
-        .find(|c: char| !(c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.')))
-        .unwrap_or(line.len());
+    let end = line.find(|c: char| !(c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'))).unwrap_or(line.len());
     let name = &line[..end];
     if name.is_empty() {
         return None;
     }
     let rest = line[end..].trim_start_matches(|c: char| c == '[' || c.is_whitespace());
     let rest = rest.split(';').next().unwrap_or_default();
-    Some(FormEntry::Dependency {
-        name: name.to_lowercase(),
-        version: declared(rest),
-    })
+    Some(FormEntry::Dependency { name: name.to_lowercase(), version: declared(rest) })
 }
 
 impl EcosystemCode for Naive {
-    fn read_form(
-        &self,
-        _: &CodeRef<kind::Form>,
-        input: FormInput<'_>,
-    ) -> Result<Vec<FormEntry>, CodeFailure> {
+    fn read_form(&self, _: &CodeRef<kind::Form>, input: FormInput<'_>) -> Result<Vec<FormEntry>, CodeFailure> {
         Ok(match input {
             FormInput::Value(Value::Object(m)) => m
                 .iter()
@@ -154,16 +126,11 @@ impl EcosystemCode for Naive {
                     version: v.as_str().map_or(Declared::Unreadable, declared),
                 })
                 .collect(),
-            FormInput::Value(Value::Array(a)) => a
-                .iter()
-                .filter_map(Value::as_str)
-                .filter_map(requirement)
-                .collect(),
+            FormInput::Value(Value::Array(a)) => a.iter().filter_map(Value::as_str).filter_map(requirement).collect(),
             FormInput::Value(Value::String(s)) => match s.split_once('@') {
-                Some((m, v)) => vec![FormEntry::Pin {
-                    manager: m.to_owned(),
-                    version: declared(v.split('+').next().unwrap_or(v)),
-                }],
+                Some((m, v)) => {
+                    vec![FormEntry::Pin { manager: m.to_owned(), version: declared(v.split('+').next().unwrap_or(v)) }]
+                }
                 None => Vec::new(),
             },
             FormInput::Text(t) => t.lines().filter_map(requirement).collect(),
@@ -171,14 +138,8 @@ impl EcosystemCode for Naive {
         })
     }
 
-    fn read_lock(
-        &self,
-        reader: &CodeRef<kind::LockReader>,
-        _: &str,
-    ) -> Result<Vec<Locked>, CodeFailure> {
-        Err(CodeFailure {
-            message: format!("the example reads no lock ({})", reader.name()),
-        })
+    fn read_lock(&self, reader: &CodeRef<kind::LockReader>, _: &str) -> Result<Vec<Locked>, CodeFailure> {
+        Err(CodeFailure { message: format!("the example reads no lock ({})", reader.name()) })
     }
 
     fn normalise(&self, _: &CodeRef<kind::Names>, name: &str) -> String {
@@ -229,41 +190,24 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
     };
     let config = match std::fs::read(root.join("forge.yaml")) {
-        Ok(bytes) => {
-            ProjectConfig::parse(&catalog, "forge.yaml", &bytes).map_err(|i| format!("{i:?}"))?
-        }
+        Ok(bytes) => ProjectConfig::parse(&catalog, "forge.yaml", &bytes).map_err(|i| format!("{i:?}"))?,
         Err(_) => ProjectConfig::default(),
     };
     let personal = PersonalConfig::default();
     let decisions = Decisions::new(&config, &personal)?;
 
-    let paths = world
-        .git
-        .repo(&root)
-        .ls_files(Listed::TrackedAndUntracked, &[])?;
+    let paths = world.git.repo(&root).ls_files(Listed::TrackedAndUntracked, &[])?;
     let files = RepoFiles::new(paths, Box::new(WorkTree::new(&root)));
     let code = Naive;
     let facts = ProjectFacts::gather(&catalog, &config, &code, files)?;
     let plan = Plan::build(&facts, &decisions, Level::Project);
 
-    println!(
-        "{} files, {} vendored directories",
-        facts.files().paths().len(),
-        facts.files().vendored().len()
-    );
+    println!("{} files, {} vendored directories", facts.files().paths().len(), facts.files().vendored().len());
     for unit in facts.units().all() {
         let deps: usize = facts.deps(unit.id()).all().map(|(_, d)| d.len()).sum();
-        println!(
-            "unit {unit} ({:?}): {} files, {deps} dependencies",
-            unit.kind(),
-            unit.files().len()
-        );
+        println!("unit {unit} ({:?}): {} files, {deps} dependencies", unit.kind(), unit.files().len());
         for (name, value) in facts.facts_of(unit.id()) {
-            if let forge_model::FactValue::Known {
-                value,
-                cause: forge_model::FactCause::Signal { rank, .. },
-            } = value
-            {
+            if let forge_model::FactValue::Known { value, cause: forge_model::FactCause::Signal { rank, .. } } = value {
                 println!("  fact {name} = {value} (signal {rank})");
             }
         }
@@ -287,37 +231,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 println!("  {id} [{}] {why}", where_(at, &plan));
             }
             PackState::Inactive(Inactive::Condition(per_unit)) if all => {
-                println!(
-                    "  - {id}: {}",
-                    per_unit.first().map(|v| line(v, &plan)).unwrap_or_default()
-                );
+                println!("  - {id}: {}", per_unit.first().map(|v| line(v, &plan)).unwrap_or_default());
             }
             PackState::Inactive(_) => {}
         }
     }
     let active = |p: &Placement<'_>| p.at().is_some();
     let rules: Vec<_> = plan.rules().filter(|r| active(&r.placement)).collect();
-    println!(
-        "\n{} rules active of {}:",
-        rules.len(),
-        plan.rules().count()
-    );
+    println!("\n{} rules active of {}:", rules.len(), plan.rules().count());
     for r in &rules {
-        let deferred = r
-            .units
-            .iter()
-            .filter(|u| matches!(u.gate, Gate::Deferred(_)))
-            .count();
-        let at = r
-            .placement
-            .at()
-            .map(|w| where_(w, &plan))
-            .unwrap_or_default();
-        let gate = if deferred > 0 {
-            format!(" (gate judged when it runs in {deferred} units)")
-        } else {
-            String::new()
-        };
+        let deferred = r.units.iter().filter(|u| matches!(u.gate, Gate::Deferred(_))).count();
+        let at = r.placement.at().map(|w| where_(w, &plan)).unwrap_or_default();
+        let gate =
+            if deferred > 0 { format!(" (gate judged when it runs in {deferred} units)") } else { String::new() };
         println!("  {} [{at}] {:?}{gate}", r.rule.id, r.binding.audience());
     }
     println!(

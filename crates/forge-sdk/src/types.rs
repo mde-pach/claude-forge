@@ -180,7 +180,9 @@ pub enum Found {
 /// Whether `spec` holds of `found`: one declaration has the package, module (or a prefix by whole segments joined
 /// by `sep`) and name it gives; an unknown type holds only with `unknown: match`.
 pub fn satisfies(found: &Found, spec: &Spec, sep: char) -> bool {
-    let Found::Decls { decls, known } = found else { return false };
+    let Found::Decls { decls, known } = found else {
+        return false;
+    };
     if *known == Known::Unknown {
         return spec.unknown == Unknown::Match;
     }
@@ -189,7 +191,8 @@ pub fn satisfies(found: &Found, spec: &Spec, sep: char) -> bool {
             && spec.module.as_ref().is_none_or(|ms| {
                 let m = d.module.as_deref().unwrap_or("");
                 ms.as_slice().iter().any(|want| {
-                    m == want || (m.len() > want.len() && m.starts_with(want.as_str()) && m[want.len()..].starts_with(sep))
+                    m == want
+                        || (m.len() > want.len() && m.starts_with(want.as_str()) && m[want.len()..].starts_with(sep))
                 })
             })
             && spec.name.as_ref().is_none_or(|n| d.name.as_ref().is_some_and(|x| n.as_slice().contains(x)))
@@ -211,7 +214,9 @@ pub fn verdicts(matches: &[Match], found: &Findings, sep: char) -> Vec<Verdict> 
         .iter()
         .enumerate()
         .map(|(n, m)| {
-            if let Some(var) = m.questions.keys().find(|v| matches!(found.get(&(n, (*v).clone())), Some(Found::Unchecked))) {
+            if let Some(var) =
+                m.questions.keys().find(|v| matches!(found.get(&(n, (*v).clone())), Some(Found::Unchecked)))
+            {
                 let text: String = m
                     .bindings
                     .get(var)
@@ -430,8 +435,7 @@ pub trait LanguageClients {
 }
 
 /// Starts a server, its connections opened through `clients`.
-pub type StartFn =
-    fn(&ServerLaunch, &dyn LanguageClients, &Ports<'_>) -> Result<Box<dyn TypeServer>, ServerError>;
+pub type StartFn = fn(&ServerLaunch, &dyn LanguageClients, &Ports<'_>) -> Result<Box<dyn TypeServer>, ServerError>;
 
 /// Computes a server's settings.
 pub type ConfigureFn = fn(&ConfigureInput<'_>, &Ports<'_>) -> Configured;

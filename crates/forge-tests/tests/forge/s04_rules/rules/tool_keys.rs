@@ -33,17 +33,11 @@ fn first_enforced(p: &Project, rule: &str) -> bool {
 #[test]
 fn s04_43_a_tool_enforcement_needs_a_tool_with_an_audit() {
     let p = Project::new();
-    p.pack(&Pack::new("acme").rule(
-        "no-eval",
-        ruff_rule(json!({"tool": "ast-grep", "codes": ["X1"]})),
-    ));
+    p.pack(&Pack::new("acme").rule("no-eval", ruff_rule(json!({"tool": "ast-grep", "codes": ["X1"]}))));
     assert_rejected(&p, "acme/rules/no-eval.yaml", "/enforce/0");
 
     let p = Project::new();
-    p.pack(&Pack::new("acme").rule(
-        "no-eval",
-        ruff_rule(json!({"tool": "ruff", "codes": ["S307"]})),
-    ));
+    p.pack(&Pack::new("acme").rule("no-eval", ruff_rule(json!({"tool": "ruff", "codes": ["S307"]}))));
     p.assert_loads();
 }
 
@@ -51,10 +45,7 @@ fn s04_43_a_tool_enforcement_needs_a_tool_with_an_audit() {
 fn s04_44_a_rule_has_one_tool_enforcement_per_tool() {
     let p = Project::new();
     let mut rule = ruff_rule(json!({"tool": "ruff", "codes": ["S307"]}));
-    push_enforce(
-        &mut rule,
-        json!({"tool": {"tool": "ruff", "codes": ["S102"]}}),
-    );
+    push_enforce(&mut rule, json!({"tool": {"tool": "ruff", "codes": ["S102"]}}));
     p.pack(&Pack::new("acme").rule("no-eval", rule));
     assert_rejected(&p, "acme/rules/no-eval.yaml", "/enforce");
 }
@@ -62,17 +53,14 @@ fn s04_44_a_rule_has_one_tool_enforcement_per_tool() {
 #[test]
 fn s04_45_apply_writes_codes_and_settings_into_forges_layer() {
     let p = Project::new();
-    p.pack(&Pack::new("acme").rule(
-        "no-eval",
-        ruff_rule(json!({"tool": "ruff", "codes": ["S307"], "settings": {"line-length": 100}})),
-    ));
-    p.file("ruff.toml", "extend = \".forge/tools/ruff.toml\"\n")
-        .file("a.py", "x = 1\n")
-        .commit("init");
+    p.pack(
+        &Pack::new("acme")
+            .rule("no-eval", ruff_rule(json!({"tool": "ruff", "codes": ["S307"], "settings": {"line-length": 100}}))),
+    );
+    p.file("ruff.toml", "extend = \".forge/tools/ruff.toml\"\n").file("a.py", "x = 1\n").commit("init");
 
     applied(&p);
-    p.assert_file_has(".forge/tools/ruff.toml", "S307")
-        .assert_file_has(".forge/tools/ruff.toml", "line-length = 100");
+    p.assert_file_has(".forge/tools/ruff.toml", "S307").assert_file_has(".forge/tools/ruff.toml", "line-length = 100");
 }
 
 #[test]
@@ -88,10 +76,7 @@ fn s04_46_codes_are_never_switched_on_through_settings() {
 #[test]
 fn s04_47_a_tool_enforcement_is_in_effect_where_its_tool_is_configured_and_not_switched_off() {
     let p = Project::new();
-    p.pack(&Pack::new("acme").rule(
-        "no-eval",
-        ruff_rule(json!({"tool": "ruff", "codes": ["S307"]})),
-    ));
+    p.pack(&Pack::new("acme").rule("no-eval", ruff_rule(json!({"tool": "ruff", "codes": ["S307"]}))));
     p.file("a.py", "x = 1\n");
     assert!(!first_enforced(&p, "acme/no-eval"));
 
@@ -110,23 +95,13 @@ fn s04_47_a_tool_enforcement_is_in_effect_where_its_tool_is_configured_and_not_s
 #[test]
 fn s04_48_diagnostics_belong_to_the_rule_that_runs_the_tool() {
     let p = Project::new();
-    p.pack(&Pack::new("acme").rule(
-        "no-eval",
-        ruff_rule(json!({"tool": "ruff", "codes": ["S307"]})),
-    ));
-    p.file("ruff.toml", "extend = \".forge/tools/ruff.toml\"\n")
-        .file("a.py", "eval('1')\n")
-        .commit("init");
+    p.pack(&Pack::new("acme").rule("no-eval", ruff_rule(json!({"tool": "ruff", "codes": ["S307"]}))));
+    p.file("ruff.toml", "extend = \".forge/tools/ruff.toml\"\n").file("a.py", "eval('1')\n").commit("init");
     applied(&p);
 
     let run = check(&p);
     run.no_finding("acme/no-eval");
-    assert!(
-        run.findings()
-            .iter()
-            .any(|f| f["code"] == "S307" && f["path"] == "a.py"),
-        "{run:?}"
-    );
+    assert!(run.findings().iter().any(|f| f["code"] == "S307" && f["path"] == "a.py"), "{run:?}");
 }
 
 #[test]
@@ -135,18 +110,16 @@ fn s04_127_options_go_with_codes_of_tools_that_place_them() {
     let p = Project::new();
     p.pack(&Pack::new("acme").rule(
         "no-console",
-        ruff_rule(
-            json!({"tool": "eslint", "codes": ["no-console"], "options": {"eqeqeq": ["always"]}}),
-        ),
+        ruff_rule(json!({"tool": "eslint", "codes": ["no-console"], "options": {"eqeqeq": ["always"]}})),
     ));
     assert_rejected(&p, "acme/rules/no-console.yaml", "/enforce/0/tool/options");
 
     // Options for a tool without `config.options_at`.
     let p = Project::new();
-    p.pack(&Pack::new("acme").rule(
-        "no-eval",
-        ruff_rule(json!({"tool": "ruff", "codes": ["S307"], "options": {"S307": true}})),
-    ));
+    p.pack(
+        &Pack::new("acme")
+            .rule("no-eval", ruff_rule(json!({"tool": "ruff", "codes": ["S307"], "options": {"S307": true}}))),
+    );
     assert_rejected(&p, "acme/rules/no-eval.yaml", "/enforce/0/tool/options");
 }
 
@@ -169,11 +142,7 @@ fn s04_49_keys_assert_values_by_format() {
 
     let run = check(&p);
     assert_eq!(finding_paths(&run, "acme/named"), ["app.json", "tool.toml"]);
-    assert!(
-        finding_messages(&run, "acme/named")
-            .iter()
-            .all(|m| m == "name is missing")
-    );
+    assert!(finding_messages(&run, "acme/named").iter().all(|m| m == "name is missing"));
 }
 
 #[test]
@@ -229,10 +198,7 @@ fn s04_51_comparisons_pair_each_file_with_its_base_copy() {
 
     let run = check_changed(&p);
     assert_eq!(finding_paths(&run, "acme/strict"), ["conf/a.json"]);
-    assert_eq!(
-        finding_paths(&run, "acme/empty"),
-        ["conf/a.json", "conf/b.json"]
-    );
+    assert_eq!(finding_paths(&run, "acme/empty"), ["conf/a.json", "conf/b.json"]);
 }
 
 #[test]
@@ -275,10 +241,7 @@ fn s04_53_a_requirement_the_base_already_failed_is_not_the_changes() {
         .file("conf/new.json", "{\"tags\": [\"dev\"]}\n")
         .stage_all();
 
-    assert_eq!(
-        finding_paths(&check_changed(&p), "acme/tagged"),
-        ["conf/new.json"]
-    );
+    assert_eq!(finding_paths(&check_changed(&p), "acme/tagged"), ["conf/new.json"]);
 }
 
 #[test]
@@ -311,9 +274,7 @@ fn s04_54_a_created_file_gets_the_setup_edit_before_it_is_asserted() {
     p.file("README.md", "x\n").commit("init");
     applied(&p);
 
-    let cycle = p
-        .session()
-        .write_through("tool.toml", "[tool]\nother = 1\n");
+    let cycle = p.session().write_through("tool.toml", "[tool]\nother = 1\n");
     cycle.batch.has_context("tool.toml: added ");
     p.assert_file_has("tool.toml", "mode = \"strict\"");
 }
@@ -331,12 +292,9 @@ fn s04_55_key_findings_read_at_the_key_or_the_file() {
             ]}),
         ),
     ));
-    p.file("conf/a.json", "{\n  \"name\": \"a\"\n}\n")
-        .file("conf/broken.json", "{\n  \"name\": \"b\"\n}\n");
+    p.file("conf/a.json", "{\n  \"name\": \"a\"\n}\n").file("conf/broken.json", "{\n  \"name\": \"b\"\n}\n");
     base(&p);
-    p.file("conf/a.json", "{\n  \"debug\": true\n}\n")
-        .file("conf/broken.json", "{\n")
-        .stage_all();
+    p.file("conf/a.json", "{\n  \"debug\": true\n}\n").file("conf/broken.json", "{\n").stage_all();
 
     let run = check_changed(&p);
     let mut texts: Vec<String> = run
@@ -348,10 +306,7 @@ fn s04_55_key_findings_read_at_the_key_or_the_file() {
     assert_eq!(texts.len(), 3, "{run:?}");
     assert_eq!(texts[0], "conf/a.json name is missing");
     assert_eq!(texts[1], "conf/a.json:2 debug is forbidden");
-    assert!(
-        texts[2].starts_with("conf/broken.json cannot be parsed ("),
-        "{texts:?}"
-    );
+    assert!(texts[2].starts_with("conf/broken.json cannot be parsed ("), "{texts:?}");
 }
 
 #[test]
@@ -366,16 +321,10 @@ fn s04_128_presence_checks_are_requirements_and_exclude_op() {
             ]}),
         ),
     ));
-    p.file("conf/old.json", "{\"debug\": true}\n")
-        .file("conf/b.json", "{}\n");
+    p.file("conf/old.json", "{\"debug\": true}\n").file("conf/b.json", "{}\n");
     base(&p);
-    p.file("conf/old.json", "{\"debug\": true, \"x\": 1}\n")
-        .file("conf/b.json", "{\"debug\": false}\n")
-        .stage_all();
-    assert_eq!(
-        finding_paths(&check_changed(&p), "acme/debug"),
-        ["conf/b.json"]
-    );
+    p.file("conf/old.json", "{\"debug\": true, \"x\": 1}\n").file("conf/b.json", "{\"debug\": false}\n").stage_all();
+    assert_eq!(finding_paths(&check_changed(&p), "acme/debug"), ["conf/b.json"]);
 
     let p = Project::new();
     p.pack(&Pack::new("acme").rule(

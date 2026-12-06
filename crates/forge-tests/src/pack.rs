@@ -32,13 +32,7 @@ impl Pack {
     pub fn new(id: &str) -> Self {
         let mut manifest = Map::new();
         manifest.insert("description".into(), json!(format!("The {id} test pack.")));
-        Pack {
-            id: id.to_string(),
-            manifest,
-            raw_manifest: None,
-            files: Vec::new(),
-            children: Vec::new(),
-        }
+        Pack { id: id.to_string(), manifest, raw_manifest: None, files: Vec::new(), children: Vec::new() }
     }
 
     /// The pack's id.
@@ -89,8 +83,7 @@ impl Pack {
 
     /// Any file of the pack, at `rel` below the pack's directory.
     pub fn file(mut self, rel: &str, doc: impl Into<Doc>) -> Self {
-        self.files
-            .push((rel.to_string(), doc.into().text().to_string()));
+        self.files.push((rel.to_string(), doc.into().text().to_string()));
         self
     }
 
@@ -168,8 +161,7 @@ impl Pack {
 /// Writes `text` to `path`, creating its directories; panics with the path on failure.
 pub(crate) fn write(path: &Path, text: &str) {
     if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent)
-            .unwrap_or_else(|e| panic!("cannot create {}: {e}", parent.display()));
+        fs::create_dir_all(parent).unwrap_or_else(|e| panic!("cannot create {}: {e}", parent.display()));
     }
     fs::write(path, text).unwrap_or_else(|e| panic!("cannot write {}: {e}", path.display()));
 }

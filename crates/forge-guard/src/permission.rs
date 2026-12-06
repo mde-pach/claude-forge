@@ -75,10 +75,7 @@ impl FileTool {
         match self {
             FileTool::Read => matches!(tool, FileTool::Read | FileTool::NotebookRead),
             FileTool::Edit => {
-                matches!(
-                    tool,
-                    FileTool::Edit | FileTool::MultiEdit | FileTool::Write | FileTool::NotebookEdit
-                )
+                matches!(tool, FileTool::Edit | FileTool::MultiEdit | FileTool::Write | FileTool::NotebookEdit)
             }
             other => other == tool,
         }
@@ -86,10 +83,7 @@ impl FileTool {
 }
 
 /// The glob dialect of permission paths: `*` within one segment, wildcards reach hidden segments.
-const PATHS: Dialect = Dialect {
-    star: Star::Segment,
-    hidden: Hidden::Matched,
-};
+const PATHS: Dialect = Dialect { star: Star::Segment, hidden: Hidden::Matched };
 
 /// Where a path pattern is anchored.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -149,23 +143,15 @@ const BASH: &str = "Bash";
 impl PermissionRule {
     /// Reads `rule` (`Tool` or `Tool(specifier)`); `at` locates it in errors.
     pub fn parse(at: &str, rule: &str) -> Result<PermissionRule, Problem> {
-        let bad = || Problem::Permission {
-            at: at.to_owned(),
-            rule: rule.to_owned(),
-        };
+        let bad = || Problem::Permission { at: at.to_owned(), rule: rule.to_owned() };
         let (tool, spec) = match rule.split_once('(') {
             Some((t, rest)) => (t, Some(rest.strip_suffix(')').ok_or_else(bad)?)),
             None => (rule, None),
         };
-        if tool.is_empty()
-            || !tool
-                .chars()
-                .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '*'))
-        {
+        if tool.is_empty() || !tool.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '*')) {
             return Err(bad());
         }
-        let tool = FileTool::from_name(tool)
-            .map_or_else(|| RuleTool::Named(tool.to_owned()), RuleTool::File);
+        let tool = FileTool::from_name(tool).map_or_else(|| RuleTool::Named(tool.to_owned()), RuleTool::File);
         let spec = match spec.filter(|s| !s.is_empty()) {
             None => Spec::Any,
             Some(s) => match &tool {
@@ -179,10 +165,7 @@ impl PermissionRule {
                     } else {
                         (Anchor::Root, s.strip_prefix('/').unwrap_or(s))
                     };
-                    let glob = Glob::new(glob, PATHS).map_err(|source| Problem::Glob {
-                        at: at.to_owned(),
-                        source,
-                    })?;
+                    let glob = Glob::new(glob, PATHS).map_err(|source| Problem::Glob { at: at.to_owned(), source })?;
                     Spec::Path(anchor, glob)
                 }
                 RuleTool::Named(t) if t == BASH => match s.strip_suffix(":*") {
@@ -192,11 +175,7 @@ impl PermissionRule {
                 RuleTool::Named(_) => Spec::Exact(s.to_owned()),
             },
         };
-        Ok(PermissionRule {
-            written: rule.to_owned(),
-            tool,
-            spec,
-        })
+        Ok(PermissionRule { written: rule.to_owned(), tool, spec })
     }
 
     /// The rule as written.
@@ -207,18 +186,16 @@ impl PermissionRule {
     /// Whether the rule covers `call`, for a project at `root` and a home directory `home`.
     pub fn matches(&self, call: PermissionCall<'_>, root: &Path, home: Option<&Path>) -> bool {
         match (&self.tool, call) {
-            (RuleTool::File(rt), PermissionCall::File(t, path)) => {
-                rt.covers(t) && self.path_matches(path, root, home)
-            }
+            (RuleTool::File(rt), PermissionCall::File(t, path)) => rt.covers(t) && self.path_matches(path, root, home),
             (RuleTool::Named(rt), PermissionCall::Bash(line)) => {
                 rt == BASH
                     && match &self.spec {
                         Spec::Any => true,
                         Spec::Prefix(p) => line.commands.iter().any(|c| {
                             c.positions.iter().any(|&i| {
-                                c.words.get(i..i + p.len()).is_some_and(|ws| {
-                                    ws.iter().zip(p).all(|(w, x)| &w.text == x)
-                                })
+                                c.words
+                                    .get(i..i + p.len())
+                                    .is_some_and(|ws| ws.iter().zip(p).all(|(w, x)| &w.text == x))
                             })
                         }),
                         Spec::Exact(s) => line.text.trim() == s,
@@ -230,10 +207,7 @@ impl PermissionRule {
                 FileTool::from_name(tool).is_some_and(|t| rt.covers(t)) && matches!(self.spec, Spec::Any)
             }
             (RuleTool::Named(rt), PermissionCall::Other(tool, arg)) => {
-                let tool_ok = rt == tool
-                    || tool
-                        .strip_prefix(rt.as_str())
-                        .is_some_and(|r| r.starts_with("__"));
+                let tool_ok = rt == tool || tool.strip_prefix(rt.as_str()).is_some_and(|r| r.starts_with("__"));
                 tool_ok
                     && match &self.spec {
                         Spec::Any => true,
@@ -252,11 +226,8 @@ impl PermissionRule {
             Spec::Prefix(_) | Spec::Exact(_) => return false,
         };
         let p = Path::new(path);
-        let abs = forge_core::relpath::normalize_lexically(&if p.is_absolute() {
-            p.to_path_buf()
-        } else {
-            root.join(p)
-        });
+        let abs =
+            forge_core::relpath::normalize_lexically(&if p.is_absolute() { p.to_path_buf() } else { root.join(p) });
         let text = |p: &Path| p.to_string_lossy().replace('\\', "/");
         let rel = abs.strip_prefix(root).ok().map(text);
         let abs_s = text(&abs);
@@ -264,9 +235,7 @@ impl PermissionRule {
         match anchor {
             Anchor::Anywhere => rel.is_some_and(|r| glob.is_match(&r)) || glob.is_match(abs_s),
             Anchor::Root => rel.is_some_and(|r| glob.is_match(&r)),
-            Anchor::Home => home
-                .and_then(|h| abs.strip_prefix(h).ok())
-                .is_some_and(|r| glob.is_match(&text(r))),
+            Anchor::Home => home.and_then(|h| abs.strip_prefix(h).ok()).is_some_and(|r| glob.is_match(&text(r))),
             Anchor::Absolute => glob.is_match(abs_s),
         }
     }

@@ -73,28 +73,19 @@ fn s06_106_an_audit_of_an_unavailable_tool_is_skipped_with_its_reason() {
     let p = audited(matching(), "line-length = 100\n");
     let pin = bundled_pin(RUFF);
 
-    let status = p.cold(["status", "--json"])
-        .env("FORGE_NO_DOWNLOAD", "1")
-        .run();
+    let status = p.cold(["status", "--json"]).env("FORGE_NO_DOWNLOAD", "1").run();
 
     status.success();
     section_has(&status.json(), "audits", "skipped");
-    section_has(
-        &status.json(),
-        "audits",
-        &format!("skipped: Forge's ruff {pin} is not installed"),
-    );
+    section_has(&status.json(), "audits", &format!("skipped: Forge's ruff {pin} is not installed"));
 }
 
 #[test]
 fn s06_107_an_audit_refused_as_code_too_new_is_unavailable() {
     let p = audited(matching(), "line-length = 100\n");
     p.pack(
-        &Pack::new("u").tool(
-            "ruff",
-            bundled_without_provision(RUFF)
-                .replace("  S307: {since: 0.1.4}", "  S307: {since: 99.0.0}"),
-        ),
+        &Pack::new("u")
+            .tool("ruff", bundled_without_provision(RUFF).replace("  S307: {since: 0.1.4}", "  S307: {since: 99.0.0}")),
     );
 
     let status = audits_after_apply(&p);
@@ -104,10 +95,7 @@ fn s06_107_an_audit_refused_as_code_too_new_is_unavailable() {
 
 #[test]
 fn s06_108_a_code_the_config_switches_off_is_unsatisfied() {
-    let p = audited(
-        matching(),
-        "extend = \".forge/tools/ruff.toml\"\n\n[lint]\nignore = [\"S307\"]\n",
-    );
+    let p = audited(matching(), "extend = \".forge/tools/ruff.toml\"\n\n[lint]\nignore = [\"S307\"]\n");
 
     let status = audits_after_apply(&p);
 
@@ -168,9 +156,7 @@ fn s06_112_a_rule_without_match_tests_or_effective_is_skipped() {
     let p = audited(json!({"no_match": [file_case("app.py", "x = 1\n")]}), "line-length = 100\n");
     let ruff = bundled_without_provision(RUFF);
     // Without its reading (`effective.op`); `effective.at` stays: rules switch ruff's codes on (06.145).
-    let start = ruff
-        .find("    op: settings")
-        .expect("ruff's audit reads the effective config");
+    let start = ruff.find("    op: settings").expect("ruff's audit reads the effective config");
     let end = ruff.find("    at:").expect("ruff's audit has effective.at");
     p.pack(&Pack::new("u").tool("ruff", format!("{}{}", &ruff[..start], &ruff[end..])));
 
@@ -181,10 +167,7 @@ fn s06_112_a_rule_without_match_tests_or_effective_is_skipped() {
 
 #[test]
 fn s06_113_an_unsatisfied_audit_counts_under_the_tools_reason() {
-    let p = audited(
-        matching(),
-        "extend = \".forge/tools/ruff.toml\"\n\n[lint]\nignore = [\"S307\"]\n",
-    );
+    let p = audited(matching(), "extend = \".forge/tools/ruff.toml\"\n\n[lint]\nignore = [\"S307\"]\n");
     p.forge(["apply", "--yes"]).success();
 
     let run = p.forge(["status"]);

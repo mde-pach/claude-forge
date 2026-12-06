@@ -26,7 +26,9 @@ fn s09_101_a_notification_answers_a_terminal_sequence() {
     let p = Project::without_git();
     apply_user(&p);
     let s = p.session().user_level();
-    let seq = |s: &forge_tests::Session, msg: &str| s.notification(msg, "permission_prompt").terminal_sequence().unwrap_or_default();
+    let seq = |s: &forge_tests::Session, msg: &str| {
+        s.notification(msg, "permission_prompt").terminal_sequence().unwrap_or_default()
+    };
 
     let iterm = s.clone().env("TERM_PROGRAM", "iTerm.app");
     assert!(seq(&iterm, "Claude needs you").starts_with("\u{1b}]9;"), "{:?}", seq(&iterm, "x"));
@@ -92,7 +94,8 @@ fn s09_105_the_session_directory_name_is_sanitised() {
     s.pre_tool(&s.bash("deploy prod"));
     assert!(p.session_store("a_b_c_d").is_dir(), "no store a_b_c_d");
 
-    let input = json!({"cwd": p.root().display().to_string(), "hook_event_name": "UserPromptSubmit", "prompt": "deploy"});
+    let input =
+        json!({"cwd": p.root().display().to_string(), "hook_event_name": "UserPromptSubmit", "prompt": "deploy"});
     let anon = p.session().unattended();
     anon.hook_raw("prompt", input.to_string().into_bytes());
     let pre = json!({

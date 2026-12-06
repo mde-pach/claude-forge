@@ -61,17 +61,12 @@ fn s07_24_status_lists_the_items_this_person_takes() {
     let status = p.status_json();
 
     let personal = status["personal"].to_string();
-    assert!(
-        personal.contains(RULE) && personal.contains("taken"),
-        "{personal}"
-    );
+    assert!(personal.contains(RULE) && personal.contains("taken"), "{personal}");
 }
 
 /// 07.25's question for `pack` with `n` undecided rules.
 fn pack_question(pack: &str, n: usize) -> String {
-    format!(
-        "forge: {pack}: {n} rules undecided. Enforce them? [p]roject / [e]ach person / [o]ff / [c]hoose per rule"
-    )
+    format!("forge: {pack}: {n} rules undecided. Enforce them? [p]roject / [e]ach person / [o]ff / [c]hoose per rule")
 }
 
 /// `forge.yaml` deciding the bundled packs active in [`project`], so that apply asks only about pack `t`.
@@ -174,9 +169,7 @@ fn s07_29_a_an_accept_entry_needs_a_file_or_a_text() {
 
     let run = p.forge(["check", "--all"]);
 
-    run.exit(2)
-        .stderr_has("forge: forge.yaml: /accept/0")
-        .stderr_has("give file, text or both");
+    run.exit(2).stderr_has("forge: forge.yaml: /accept/0").stderr_has("give file, text or both");
 }
 
 #[test]
@@ -218,11 +211,7 @@ fn s07_30_a_a_file_glob_holds_the_findings_of_its_rule() {
 
     let run = check_all(&p);
 
-    assert_eq!(
-        messages(&run),
-        vec!["TODO one is left", "TODO two is left"],
-        "{run:?}"
-    );
+    assert_eq!(messages(&run), vec!["TODO one is left", "TODO two is left"], "{run:?}");
 }
 
 #[test]
@@ -231,25 +220,16 @@ fn s07_30_b_a_text_holds_the_finding_whose_message_it_equals() {
 
     let run = check_all(&p);
 
-    assert_eq!(
-        messages(&run),
-        vec!["TODO two is left", "TODO three is left"],
-        "{run:?}"
-    );
+    assert_eq!(messages(&run), vec!["TODO two is left", "TODO three is left"], "{run:?}");
 }
 
 #[test]
 fn s07_30_c_a_text_with_its_path_line_prefix_holds_the_finding() {
-    let p =
-        accepted(json!([{"rule": RULE, "text": "app.txt:2 TODO one is left", "reason": "known"}]));
+    let p = accepted(json!([{"rule": RULE, "text": "app.txt:2 TODO one is left", "reason": "known"}]));
 
     let run = check_all(&p);
 
-    assert_eq!(
-        messages(&run),
-        vec!["TODO two is left", "TODO three is left"],
-        "{run:?}"
-    );
+    assert_eq!(messages(&run), vec!["TODO two is left", "TODO three is left"], "{run:?}");
 }
 
 #[test]
@@ -257,19 +237,11 @@ fn s07_31_a_finding_about_no_file_is_never_held_by_a_file_entry() {
     let p = Project::new();
     p.pack(
         &Pack::new("t")
-            .tool(
-                "gg",
-                gg_out(
-                    "printf 'the whole project is wrong\\n'",
-                    Some(message_reader()),
-                ),
-            )
+            .tool("gg", gg_out("printf 'the whole project is wrong\\n'", Some(message_reader())))
             .rule("no-todo", run_rule("gg", "out")),
     );
     p.file("app.txt", "x\n");
-    p.forge_yaml(forge_tests::Doc::from(
-        json!({"accept": [{"rule": RULE, "file": "**", "reason": "everything"}]}),
-    ));
+    p.forge_yaml(forge_tests::Doc::from(json!({"accept": [{"rule": RULE, "file": "**", "reason": "everything"}]})));
 
     let run = check_all(&p);
 
@@ -279,16 +251,10 @@ fn s07_31_a_finding_about_no_file_is_never_held_by_a_file_entry() {
 #[test]
 fn s07_32_a_held_finding_is_dropped_and_later_phases_run() {
     let p = Project::new();
-    p.pack(
-        &Pack::new("t")
-            .rule("no-todo", grep_rule("TODO"))
-            .rule("tests", shell_rule("test", CLEAN_SHELL)),
-    );
+    p.pack(&Pack::new("t").rule("no-todo", grep_rule("TODO")).rule("tests", shell_rule("test", CLEAN_SHELL)));
     p.file("app.txt", "x\n").commit("init");
     p.file("app.txt", "x\nTODO\n").stage(&["app.txt"]);
-    p.forge_yaml(forge_tests::Doc::from(
-        json!({"accept": [{"rule": RULE, "file": "app.txt", "reason": "kept"}]}),
-    ));
+    p.forge_yaml(forge_tests::Doc::from(json!({"accept": [{"rule": RULE, "file": "app.txt", "reason": "kept"}]})));
 
     let run = check_changed(&p);
 
@@ -304,11 +270,7 @@ fn s07_33_a_file_entry_holds_every_finding_of_its_rule_in_those_files_only() {
 
     assert_eq!(
         finding_tuples(&run, RULE),
-        vec![(
-            "notes/b.txt".to_string(),
-            1,
-            "TODO three is left".to_string()
-        )],
+        vec![("notes/b.txt".to_string(), 1, "TODO three is left".to_string())],
         "{run:?}"
     );
 }
@@ -318,25 +280,18 @@ fn s07_33_a_file_entry_holds_every_finding_of_its_rule_in_those_files_only() {
 /// A project whose role `drafts` (files `drafts/**`) scopes `t/no-todo`, with `forge_yaml`.
 fn roles_project(forge_yaml: &str) -> Project {
     let p = Project::new();
-    p.pack(
-        &Pack::new("t")
-            .role(
-                "drafts",
-                json!({"description": "Drafts.", "files": ["drafts/**"]}),
-            )
-            .rule(
-                "no-todo",
-                json!({
-                    "description": "No TODO in drafts.",
-                    "scope": {"files": ["@drafts"]},
-                    "enforce": [{"grep": {"pattern": "TODO"}}],
-                    "tests": {
-                        "match": [file_case("drafts/a.txt", "TODO a\n")],
-                        "no_match": [file_case("drafts/a.txt", "fine\n")]
-                    }
-                }),
-            ),
-    );
+    p.pack(&Pack::new("t").role("drafts", json!({"description": "Drafts.", "files": ["drafts/**"]})).rule(
+        "no-todo",
+        json!({
+            "description": "No TODO in drafts.",
+            "scope": {"files": ["@drafts"]},
+            "enforce": [{"grep": {"pattern": "TODO"}}],
+            "tests": {
+                "match": [file_case("drafts/a.txt", "TODO a\n")],
+                "no_match": [file_case("drafts/a.txt", "fine\n")]
+            }
+        }),
+    ));
     p.file("drafts/a.txt", "TODO a\n");
     p.file("notes/b.txt", "TODO b\n");
     p.forge_yaml(forge_yaml);
@@ -349,8 +304,7 @@ fn s07_34_a_roles_add_adds_patterns() {
 
     let run = check_all(&p);
 
-    run.has_finding_at(RULE, "drafts/a.txt")
-        .has_finding_at(RULE, "notes/b.txt");
+    run.has_finding_at(RULE, "drafts/a.txt").has_finding_at(RULE, "notes/b.txt");
 }
 
 #[test]
@@ -359,10 +313,7 @@ fn s07_34_b_roles_set_replaces_them() {
 
     let run = check_all(&p);
 
-    let paths: Vec<String> = finding_tuples(&run, RULE)
-        .into_iter()
-        .map(|f| f.0)
-        .collect();
+    let paths: Vec<String> = finding_tuples(&run, RULE).into_iter().map(|f| f.0).collect();
     assert_eq!(paths, vec!["notes/b.txt"], "{run:?}");
 }
 
@@ -378,14 +329,8 @@ fn s07_34_c_add_and_set_together_are_refused() {
 /// Pack `t` declaring a setting `word` (a string), its rule passing only when the setting is `hello`.
 fn settings_pack() -> Pack {
     Pack::new("t")
-        .field(
-            "settings",
-            json!({"properties": {"word": {"type": "string"}}}),
-        )
-        .rule(
-            "word",
-            shell_rule("lint", r#"[ "{setting.word}" = hello ] || exit 1"#),
-        )
+        .field("settings", json!({"properties": {"word": {"type": "string"}}}))
+        .rule("word", shell_rule("lint", r#"[ "{setting.word}" = hello ] || exit 1"#))
 }
 
 #[test]
@@ -397,8 +342,7 @@ fn s07_35_a_section_is_validated_against_the_packs_shape() {
 
     let run = p.forge(["check", "--all"]);
 
-    run.exit(2)
-        .stderr_has("forge: forge.yaml: /settings/t/word: ");
+    run.exit(2).stderr_has("forge: forge.yaml: /settings/t/word: ");
 }
 
 #[test]
@@ -420,8 +364,7 @@ fn s07_36_b_a_section_is_read_whether_its_pack_is_active_or_not() {
 
     let run = p.forge(["check", "--all"]);
 
-    run.exit(2)
-        .stderr_has("forge: forge.yaml: /settings/t/word: ");
+    run.exit(2).stderr_has("forge: forge.yaml: /settings/t/word: ");
 }
 
 #[test]

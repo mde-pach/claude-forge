@@ -143,12 +143,8 @@ pub fn at_trigger(
         }
     };
     let decisions = decide(&caps, &answer);
-    let selected: Vec<_> = candidates
-        .iter()
-        .zip(&decisions)
-        .filter(|(_, d)| d.verdict == Verdict::Selected)
-        .map(|(c, _)| *c)
-        .collect();
+    let selected: Vec<_> =
+        candidates.iter().zip(&decisions).filter(|(_, d)| d.verdict == Verdict::Selected).map(|(c, _)| *c).collect();
     outcome.effects.push(CapabilityEffect::Log(
         decisions
             .into_iter()
@@ -183,7 +179,9 @@ pub fn loads(line: &Line, capabilities: &Capabilities<'_>, session: &SessionId, 
             if !is_forge(c.name_at(at)) || c.words.get(at + 1).map(|w| w.text.as_str()) != Some(USE) {
                 continue;
             }
-            let Some(cap) = c.words.get(at + 2).and_then(|w| capabilities.named(&w.text)) else { continue };
+            let Some(cap) = c.words.get(at + 2).and_then(|w| capabilities.named(&w.text)) else {
+                continue;
+            };
             out.push(LogEntry::Load { at: now, session: session.clone(), capability: cap.id().clone() });
         }
     }

@@ -116,7 +116,9 @@ fn link(to: &Path, at: &Path) -> std::io::Result<()> {
 }
 
 fn size(p: &Path) -> u64 {
-    let Ok(m) = std::fs::symlink_metadata(p) else { return 0 };
+    let Ok(m) = std::fs::symlink_metadata(p) else {
+        return 0;
+    };
     if m.is_file() {
         return m.len();
     }
@@ -204,7 +206,9 @@ impl Ground<'_> {
                         None => linked.push((i, vec![f])),
                     }
                 }
-                Some(_) => packages(root, &f, dest, self.tool_cache).map_err(|e| format!("{f} could not be linked ({e})"))?,
+                Some(_) => {
+                    packages(root, &f, dest, self.tool_cache).map_err(|e| format!("{f} could not be linked ({e})"))?
+                }
                 None => copied.push(f),
             }
         }
@@ -223,7 +227,9 @@ impl Ground<'_> {
         let mut env = Vec::new();
         let ports = forge_sdk::Ports::of(self.world, self.tools);
         for (i, dirs) in &linked {
-            let Some(code) = envs[*i].prepare else { continue };
+            let Some(code) = envs[*i].prepare else {
+                continue;
+            };
             let prepare = self.registry.get::<kind::Prepare>(code).map_err(|e| e.to_string())?;
             let input = PrepareInput { root, copy: dest, environments: dirs };
             let vars = prepare(&input, &ports).map_err(|e| e.0)?;

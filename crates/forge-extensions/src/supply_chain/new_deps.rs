@@ -142,7 +142,9 @@ impl Run<'_> {
 }
 
 fn check(call: &Call<'_>) -> Answer {
-    let Some(_) = call.change() else { return Ok(ActionResponse::ran(Vec::new(), Attribution::ByFile)) };
+    let Some(_) = call.change() else {
+        return Ok(ActionResponse::ran(Vec::new(), Attribution::ByFile));
+    };
     let with: With = call.with()?;
     let data: Data = call.data(DATA)?;
     let eco = with.ecosystem.id();
@@ -175,7 +177,9 @@ fn check(call: &Call<'_>) -> Answer {
 
 /// The changed files the run looks at: the run's files named `name`, still there.
 fn changed_named<'c>(call: &'c Call<'_>, name: &'c str) -> impl Iterator<Item = &'c String> + 'c {
-    call.files().iter().filter(move |f| f.rsplit('/').next() == Some(name) && !f.split('/').any(|p| p == "node_modules"))
+    call.files()
+        .iter()
+        .filter(move |f| f.rsplit('/').next() == Some(name) && !f.split('/').any(|p| p == "node_modules"))
 }
 
 /// The 1-based line of the first line matching `pat`; 0 (the file as a whole) when none does.
@@ -336,8 +340,12 @@ fn pypi_facts(doc: &Value) -> PypiFacts {
 
 fn pypi(run: &mut Run<'_>) -> Result<(), ExtError> {
     for path in changed_named(run.call, "pyproject.toml") {
-        let Some(text) = run.call.read(path)? else { continue };
-        let Some(Value::Object(now)) = toml(&text) else { continue };
+        let Some(text) = run.call.read(path)? else {
+            continue;
+        };
+        let Some(Value::Object(now)) = toml(&text) else {
+            continue;
+        };
         let base = run.call.before(path)?.and_then(|t| toml(&t));
         let then: HashSet<String> = py_deps(base.as_ref().and_then(Value::as_object)).iter().map(|n| norm(n)).collect();
         let skip = private(&now);
@@ -359,7 +367,11 @@ fn pypi(run: &mut Run<'_>) -> Result<(), ExtError> {
                 Lookup::Found(doc) => {
                     let f = pypi_facts(&doc);
                     if f.all_yanked {
-                        run.found.push(run.call.at_line(path, line, format!("{name}: every release on PyPI is yanked")));
+                        run.found.push(run.call.at_line(
+                            path,
+                            line,
+                            format!("{name}: every release on PyPI is yanked"),
+                        ));
                     }
                     if let Some(first) = f.first_upload.filter(|t| run.recent(*t)) {
                         run.found.push(run.call.at_line(
@@ -384,7 +396,9 @@ fn pypi(run: &mut Run<'_>) -> Result<(), ExtError> {
 /// The dependencies of a package.json: name → spec, first section first.
 fn npm_deps(text: Option<&str>) -> Vec<(String, String)> {
     let mut out: Vec<(String, String)> = Vec::new();
-    let Some(Ok(Value::Object(pkg))) = text.map(serde_json::from_str::<Value>) else { return out };
+    let Some(Ok(Value::Object(pkg))) = text.map(serde_json::from_str::<Value>) else {
+        return out;
+    };
     for s in NPM_SECTIONS {
         for (k, v) in table(&pkg, s) {
             if let Some(v) = v.as_str()
@@ -405,7 +419,8 @@ fn registry_spec(name: &str, spec: &str) -> Option<(String, String)> {
         let range = c.get(2).map(|m| m.as_str()).filter(|r| !r.is_empty()).unwrap_or("*");
         return Some((c[1].to_owned(), range.to_owned()));
     }
-    if regex!(r"^(workspace|file|link|portal|patch|catalog|git|git\+[a-z]+|github|gitlab|bitbucket|https?):").is_match(s)
+    if regex!(r"^(workspace|file|link|portal|patch|catalog|git|git\+[a-z]+|github|gitlab|bitbucket|https?):")
+        .is_match(s)
         || regex!(r"^[^@\s]+/\S+$").is_match(s)
         || s.starts_with('.')
         || s.starts_with('/')
@@ -465,11 +480,8 @@ fn npm_facts(doc: &Value) -> NpmFacts {
         .flatten()
         .map(|(v, m)| (v.clone(), m.get("deprecated").and_then(Value::as_str).map(str::to_owned)))
         .collect();
-    let tags = obj("dist-tags")
-        .into_iter()
-        .flatten()
-        .filter_map(|(k, v)| Some((k.clone(), v.as_str()?.to_owned())))
-        .collect();
+    let tags =
+        obj("dist-tags").into_iter().flatten().filter_map(|(k, v)| Some((k.clone(), v.as_str()?.to_owned()))).collect();
     let created = obj("time").and_then(|t| t.get("created")).and_then(Value::as_str).and_then(parse_iso8601);
     NpmFacts { versions, tags, created }
 }
@@ -490,7 +502,9 @@ fn newest<'v>(versions: &'v [(String, Option<String>)], range: &str) -> Option<&
 
 fn npm(run: &mut Run<'_>) -> Result<(), ExtError> {
     for file in changed_named(run.call, "package.json") {
-        let Some(text) = run.call.read(file)? else { continue };
+        let Some(text) = run.call.read(file)? else {
+            continue;
+        };
         let now = npm_deps(Some(&text));
         let then = npm_deps(run.call.before(file)?.as_deref());
         let regs = npm_registries(run.call, dir_of(file))?;
@@ -498,7 +512,9 @@ fn npm(run: &mut Run<'_>) -> Result<(), ExtError> {
             if then.iter().any(|(k, _)| k == key) {
                 continue;
             }
-            let Some((name, range)) = registry_spec(key, spec) else { continue };
+            let Some((name, range)) = registry_spec(key, spec) else {
+                continue;
+            };
             let scope = name.starts_with('@').then(|| name.split('/').next().unwrap_or(""));
             let reg_url = scope
                 .and_then(|s| regs.scopes.iter().find(|(k, _)| k == s).map(|(_, v)| v.clone()))
@@ -576,8 +592,9 @@ fn days_half_up(secs: u64) -> u64 {
 /// An ISO 8601 time (`2024-05-01T12:00:00.123Z`, an offset, or a date alone) as whole seconds since the epoch;
 /// `None` before the epoch or when it does not read.
 fn parse_iso8601(s: &str) -> Option<u64> {
-    let c = regex!(r"^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?)?\s*(Z|[+-]\d{2}:?\d{2})?$")
-        .captures(s.trim())?;
+    let c =
+        regex!(r"^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?)?\s*(Z|[+-]\d{2}:?\d{2})?$")
+            .captures(s.trim())?;
     let n = |i: usize| c.get(i).map_or(0, |m| m.as_str().parse::<i64>().unwrap_or(0));
     let mut secs = days_from_civil(n(1), n(2), n(3)) * 86_400 + n(4) * 3600 + n(5) * 60 + n(6);
     if let Some(off) = c.get(8).map(|m| m.as_str()).filter(|o| *o != "Z") {

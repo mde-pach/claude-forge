@@ -7,8 +7,8 @@ use serde_json::Value;
 use crate::ids::{EcosystemId, FactName, LanguageId, PackId, SourceName};
 use crate::issues::{FileRef, Origin, ptr};
 use crate::load::cond::{self, At, FactInfo};
-use crate::load::{find_cycle, globs, Ctx};
-use crate::model::code::{kind, EntryKind, FormShape};
+use crate::load::{Ctx, find_cycle, globs};
+use crate::model::code::{EntryKind, FormShape, kind};
 use crate::model::condition::{EvalTime, Site};
 use crate::model::ecosystem::{
     DepRead, DepSource, Ecosystem, EcosystemIndex, Fact, Language, Library, Lock, ManifestFormat, Precedence, Publish,
@@ -16,8 +16,8 @@ use crate::model::ecosystem::{
 };
 use crate::model::values::Pattern;
 use crate::model::{Owner, Section};
-use crate::wire::ecosystem as w;
 use crate::wire::Kind;
+use crate::wire::ecosystem as w;
 
 use super::layout::Layout;
 
@@ -34,7 +34,9 @@ pub(crate) fn read(layout: &Layout, ctx: &mut Ctx<'_>) -> Vec<EcoFile> {
     let mut out = Vec::new();
     for (pack, dir) in &layout.packs {
         let Some(f) = &dir.ecosystem else { continue };
-        if let Some((wire, raw)) = ctx.reader.read_raw::<w::EcosystemFile>(Kind::Ecosystem, &f.file, f.content.as_bytes(), &mut ctx.issues) {
+        if let Some((wire, raw)) =
+            ctx.reader.read_raw::<w::EcosystemFile>(Kind::Ecosystem, &f.file, f.content.as_bytes(), &mut ctx.issues)
+        {
             out.push(EcoFile { pack: pack.clone(), origin: dir.origin, file: f.file.clone(), wire, raw });
         }
     }
@@ -53,7 +55,11 @@ pub(crate) fn names(files: &[EcoFile], ctx: &mut Ctx<'_>) {
             match EcosystemId::parse(id) {
                 Ok(e) => {
                     if let Some(prev) = seen_eco.insert(e.clone(), f.file.clone()) {
-                        ctx.issues.error(&f.file, p, format!("the ecosystem {e} is already declared in {prev} (03.53)"));
+                        ctx.issues.error(
+                            &f.file,
+                            p,
+                            format!("the ecosystem {e} is already declared in {prev} (03.53)"),
+                        );
                     }
                 }
                 Err(e) => ctx.issues.error(&f.file, p, e.to_string()),
@@ -73,16 +79,14 @@ pub(crate) fn names(files: &[EcoFile], ctx: &mut Ctx<'_>) {
         for (name, fact) in f.wire.facts.iter().flatten() {
             let p = ptr("/facts", name);
             match FactName::parse(name) {
-                Ok(n) => {
-                    match facts.entry(n) {
-                        std::collections::btree_map::Entry::Occupied(e) => {
-                            ctx.issues.error(&f.file, p, format!("the fact {} is already declared (03 facts)", e.key()));
-                        }
-                        std::collections::btree_map::Entry::Vacant(e) => {
-                            e.insert((vec![fact.otherwise.clone()], false, Vec::new()));
-                        }
+                Ok(n) => match facts.entry(n) {
+                    std::collections::btree_map::Entry::Occupied(e) => {
+                        ctx.issues.error(&f.file, p, format!("the fact {} is already declared (03 facts)", e.key()));
                     }
-                }
+                    std::collections::btree_map::Entry::Vacant(e) => {
+                        e.insert((vec![fact.otherwise.clone()], false, Vec::new()));
+                    }
+                },
                 Err(e) => ctx.issues.error(&f.file, p, e.to_string()),
             }
         }
@@ -95,16 +99,19 @@ pub(crate) fn names(files: &[EcoFile], ctx: &mut Ctx<'_>) {
     // Signals: values and what they read.
     for f in files {
         for (name, signals) in f.wire.signals.iter().flatten() {
-            let Ok(n) = FactName::parse(name) else { continue };
+            let Ok(n) = FactName::parse(name) else {
+                continue;
+            };
             let Some(entry) = facts.get_mut(&n) else {
                 ctx.issues.error(&f.file, ptr("/signals", name), format!("no fact {n} is declared (02.54)"));
                 continue;
             };
             for s in signals {
                 if let Some(v) = &s.value
-                    && !entry.0.contains(v) {
-                        entry.0.push(v.clone());
-                    }
+                    && !entry.0.contains(v)
+                {
+                    entry.0.push(v.clone());
+                }
                 if let Some(when) = &s.when {
                     entry.1 |= cond::has_run_atom(when);
                     entry.2.extend(cond::facts_named(when).iter().filter_map(|f| FactName::parse(f).ok()));
@@ -117,16 +124,25 @@ pub(crate) fn names(files: &[EcoFile], ctx: &mut Ctx<'_>) {
     let mut state = BTreeMap::new();
     for name in edges.keys() {
         if let Some(cycle) = find_cycle(name, &edges, &mut state, &mut Vec::new())
-            && let Some(f) = files.iter().find(|f| f.wire.signals.as_ref().is_some_and(|s| s.contains_key(name.as_str()))) {
-                let path: Vec<String> = cycle.iter().map(ToString::to_string).collect();
-                ctx.issues.error(&f.file, ptr("/signals", name), format!("the facts' signals form a cycle: {} (03.31)", path.join(" → ")));
-            }
+            && let Some(f) =
+                files.iter().find(|f| f.wire.signals.as_ref().is_some_and(|s| s.contains_key(name.as_str())))
+        {
+            let path: Vec<String> = cycle.iter().map(ToString::to_string).collect();
+            ctx.issues.error(
+                &f.file,
+                ptr("/signals", name),
+                format!("the facts' signals form a cycle: {} (03.31)", path.join(" → ")),
+            );
+        }
     }
     // A machine fact: a signal reads the machine, or names a machine fact (fixed point).
     let mut machine: BTreeSet<FactName> = facts.iter().filter(|(_, v)| v.1).map(|(k, _)| k.clone()).collect();
     loop {
-        let more: Vec<FactName> =
-            facts.iter().filter(|(k, v)| !machine.contains(*k) && v.2.iter().any(|d| machine.contains(d))).map(|(k, _)| k.clone()).collect();
+        let more: Vec<FactName> = facts
+            .iter()
+            .filter(|(k, v)| !machine.contains(*k) && v.2.iter().any(|d| machine.contains(d)))
+            .map(|(k, _)| k.clone())
+            .collect();
         if more.is_empty() {
             break;
         }
@@ -152,7 +168,9 @@ fn ranked<T>(mut list: Vec<(u32, Origin, FileRef, String, T)>, what: &str, ctx: 
             Some((Origin::Bundled, _)) if origin == Origin::Project => {
                 out.insert(rank, (origin, t));
             }
-            Some(_) => ctx.issues.error(&file, ptr(&pointer, "rank"), format!("two {what} have the rank {rank} (03.35)")),
+            Some(_) => {
+                ctx.issues.error(&file, ptr(&pointer, "rank"), format!("two {what} have the rank {rank} (03.35)"))
+            }
             None => {
                 out.insert(rank, (origin, t));
             }
@@ -177,7 +195,12 @@ fn places(p: Option<&Vec<crate::wire::condition::Place>>) -> crate::model::value
 }
 
 /// [`ranked`] within each ecosystem, then all by rank.
-fn per_ecosystem<T>(list: Vec<RankedEntry<T>>, eco: impl Fn(&T) -> EcosystemId, what: &str, ctx: &mut Ctx<'_>) -> Vec<T> {
+fn per_ecosystem<T>(
+    list: Vec<RankedEntry<T>>,
+    eco: impl Fn(&T) -> EcosystemId,
+    what: &str,
+    ctx: &mut Ctx<'_>,
+) -> Vec<T> {
     let mut groups: BTreeMap<EcosystemId, Vec<RankedEntry<T>>> = BTreeMap::new();
     for e in list {
         groups.entry(eco(&e.4)).or_default().push(e);
@@ -222,17 +245,21 @@ pub(crate) fn compile(files: Vec<EcoFile>, ctx: &mut Ctx<'_>) -> EcosystemIndex 
         let owner = Owner::Pack(f.pack.clone());
         let file = &f.file;
         for (id, e) in f.wire.ecosystems.iter().flatten() {
-            let Ok(eid) = EcosystemId::parse(id) else { continue };
+            let Ok(eid) = EcosystemId::parse(id) else {
+                continue;
+            };
             let p = ptr("/ecosystems", id);
             let names = e.names.as_deref().and_then(|n| ctx.code_ref::<kind::Names>(n, &owner, file, ptr(&p, "names")));
-            let modules = e.modules.as_deref().and_then(|n| ctx.code_ref::<kind::Modules>(n, &owner, file, ptr(&p, "modules")));
-            let prepare = e
-                .environment
-                .as_ref()
-                .and_then(|env| env.base.prepare.as_deref())
-                .and_then(|n| ctx.code_ref::<kind::Prepare>(n, &owner, file, format!("{p}/environment/base/prepare")));
-            let write_deps =
-                e.write_deps.as_deref().and_then(|n| ctx.code_ref::<kind::WriteDeps>(n, &owner, file, ptr(&p, "write_deps")));
+            let modules =
+                e.modules.as_deref().and_then(|n| ctx.code_ref::<kind::Modules>(n, &owner, file, ptr(&p, "modules")));
+            let prepare =
+                e.environment.as_ref().and_then(|env| env.base.prepare.as_deref()).and_then(|n| {
+                    ctx.code_ref::<kind::Prepare>(n, &owner, file, format!("{p}/environment/base/prepare"))
+                });
+            let write_deps = e
+                .write_deps
+                .as_deref()
+                .and_then(|n| ctx.code_ref::<kind::WriteDeps>(n, &owner, file, ptr(&p, "write_deps")));
             let manager = e.manager.as_deref().and_then(|m| fact(m, file, ptr(&p, "manager"), ctx));
             index.ecosystems.insert(
                 eid.clone(),
@@ -252,7 +279,9 @@ pub(crate) fn compile(files: Vec<EcoFile>, ctx: &mut Ctx<'_>) -> EcosystemIndex 
             );
         }
         for (name, fact) in f.wire.facts.iter().flatten() {
-            let Ok(n) = FactName::parse(name) else { continue };
+            let Ok(n) = FactName::parse(name) else {
+                continue;
+            };
             let time = ctx.names.facts.get(&n).map_or(EvalTime::Plan, |i| i.time);
             index.facts.entry(n.clone()).or_insert(Fact {
                 name: n,
@@ -264,7 +293,9 @@ pub(crate) fn compile(files: Vec<EcoFile>, ctx: &mut Ctx<'_>) -> EcosystemIndex 
             });
         }
         for (name, list) in f.wire.signals.iter().flatten() {
-            let Ok(n) = FactName::parse(name) else { continue };
+            let Ok(n) = FactName::parse(name) else {
+                continue;
+            };
             for (i, s) in list.iter().enumerate() {
                 let p = ptr(&ptr("/signals", name), i);
                 let value = match (&s.value, s.pinned) {
@@ -277,20 +308,31 @@ pub(crate) fn compile(files: Vec<EcoFile>, ctx: &mut Ctx<'_>) -> EcosystemIndex 
                 };
                 let at = At { file, pointer: ptr(&p, "when"), site: Site::Signal, default_file: None };
                 let when = cond::run(s.when.as_ref(), &at, &ctx.names, &mut ctx.issues);
-                signals.entry(n.clone()).or_default().push((s.rank, f.origin, file.clone(), p, Signal { rank: s.rank, value, when, places: places(s.places.as_ref()), file: file.clone() }));
+                signals.entry(n.clone()).or_default().push((
+                    s.rank,
+                    f.origin,
+                    file.clone(),
+                    p,
+                    Signal { rank: s.rank, value, when, places: places(s.places.as_ref()), file: file.clone() },
+                ));
             }
         }
         for (i, d) in f.wire.dependencies.iter().flatten().enumerate() {
             let p = ptr("/dependencies", i);
-            let Some(eco) = ecosystem(&d.ecosystem, file, ptr(&p, "ecosystem"), ctx) else { continue };
+            let Some(eco) = ecosystem(&d.ecosystem, file, ptr(&p, "ecosystem"), ctx) else {
+                continue;
+            };
             let mut read = Vec::new();
             for (j, r) in d.read.iter().enumerate() {
                 let rp = ptr(&ptr(&p, "read"), j);
-                let Some(form) = ctx.code_ref::<kind::Form>(&r.form, &owner, file, ptr(&rp, "form")) else { continue };
-                let shape = match ctx.code.get(&(crate::model::code::CodeKind::Form, form.name().clone())).map(|c| c.kind) {
-                    Some(EntryKind::Form(s)) => s,
-                    _ => FormShape::List,
+                let Some(form) = ctx.code_ref::<kind::Form>(&r.form, &owner, file, ptr(&rp, "form")) else {
+                    continue;
                 };
+                let shape =
+                    match ctx.code.get(&(crate::model::code::CodeKind::Form, form.name().clone())).map(|c| c.kind) {
+                        Some(EntryKind::Form(s)) => s,
+                        _ => FormShape::List,
+                    };
                 read.push(DepRead { key: r.key.clone(), form, shape, skip: r.skip.clone().unwrap_or_default() });
             }
             let dep = DepSource {
@@ -307,24 +349,42 @@ pub(crate) fn compile(files: Vec<EcoFile>, ctx: &mut Ctx<'_>) -> EcosystemIndex 
         }
         for (i, l) in f.wire.locks.iter().flatten().enumerate() {
             let p = ptr("/locks", i);
-            let Some(eco) = ecosystem(&l.ecosystem, file, ptr(&p, "ecosystem"), ctx) else { continue };
+            let Some(eco) = ecosystem(&l.ecosystem, file, ptr(&p, "ecosystem"), ctx) else {
+                continue;
+            };
             // 03.55: the reader is a lock-reader of the lock's ecosystem's pack (or one it composes).
             let eco_owner = files
                 .iter()
                 .find(|g| g.wire.ecosystems.as_ref().is_some_and(|m| m.contains_key(eco.as_str())))
                 .map_or_else(|| owner.clone(), |g| Owner::Pack(g.pack.clone()));
             let owner = if f.origin == Origin::Project { owner.clone() } else { eco_owner };
-            let Some(reader) = ctx.code_ref::<kind::LockReader>(&l.reader, &owner, file, ptr(&p, "reader")) else { continue };
-            locks.push((l.rank, f.origin, file.clone(), p, Lock { rank: l.rank, ecosystem: eco, lock: l.lock.clone(), reader }));
+            let Some(reader) = ctx.code_ref::<kind::LockReader>(&l.reader, &owner, file, ptr(&p, "reader")) else {
+                continue;
+            };
+            locks.push((
+                l.rank,
+                f.origin,
+                file.clone(),
+                p,
+                Lock { rank: l.rank, ecosystem: eco, lock: l.lock.clone(), reader },
+            ));
         }
         for (i, r) in f.wire.tool_runs.iter().flatten().enumerate() {
             let p = ptr("/tool_runs", i);
-            let Some(eco) = ecosystem(&r.ecosystem, file, ptr(&p, "ecosystem"), ctx) else { continue };
+            let Some(eco) = ecosystem(&r.ecosystem, file, ptr(&p, "ecosystem"), ctx) else {
+                continue;
+            };
             if let Some(m) = &r.manager {
                 managers.push((file.clone(), ptr(&p, "manager"), eco.clone(), m.clone()));
             }
             let spec = section(&f.raw, &p);
-            runs.push((r.rank, f.origin, file.clone(), p, ToolRun { rank: r.rank, ecosystem: eco, spec, run: r.run.clone().unwrap_or_default() }));
+            runs.push((
+                r.rank,
+                f.origin,
+                file.clone(),
+                p,
+                ToolRun { rank: r.rank, ecosystem: eco, spec, run: r.run.clone().unwrap_or_default() },
+            ));
         }
         if let Some(ws) = &f.wire.workspaces {
             index.workspace_packages.extend(ws.packages.iter().flatten().cloned());
@@ -335,28 +395,43 @@ pub(crate) fn compile(files: Vec<EcoFile>, ctx: &mut Ctx<'_>) -> EcosystemIndex 
         }
         for (i, l) in f.wire.libraries.iter().flatten().enumerate() {
             let p = ptr("/libraries", i);
-            let Some(eco) = ecosystem(&l.ecosystem, file, ptr(&p, "ecosystem"), ctx) else { continue };
+            let Some(eco) = ecosystem(&l.ecosystem, file, ptr(&p, "ecosystem"), ctx) else {
+                continue;
+            };
             let at = At { file, pointer: ptr(&p, "when"), site: Site::Library, default_file: Some(&l.file) };
             let when = cond::plan(Some(&l.when), &at, &ctx.names, &mut ctx.issues);
             index.libraries.push(Library { ecosystem: eco, file: l.file.clone(), when });
         }
         for (i, pb) in f.wire.publish.iter().flatten().enumerate() {
             let p = ptr("/publish", i);
-            let Some(eco) = ecosystem(&pb.ecosystem, file, ptr(&p, "ecosystem"), ctx) else { continue };
+            let Some(eco) = ecosystem(&pb.ecosystem, file, ptr(&p, "ecosystem"), ctx) else {
+                continue;
+            };
             let ci = globs::files(&pb.ci).map_err(|e| ctx.issues.error(file, ptr(&p, "ci"), e)).ok();
             let matches = Pattern::new(&pb.matches).map_err(|e| ctx.issues.error(file, ptr(&p, "matches"), e)).ok();
             if let (Some(ci), Some(matches)) = (ci, matches) {
-                index.publish.push(Publish { ecosystem: eco, ci, matches, files: pb.files.clone().unwrap_or_default() });
+                index.publish.push(Publish {
+                    ecosystem: eco,
+                    ci,
+                    matches,
+                    files: pb.files.clone().unwrap_or_default(),
+                });
             }
         }
         for (id, l) in f.wire.languages.iter().flatten() {
-            let Ok(lid) = LanguageId::parse(id) else { continue };
+            let Ok(lid) = LanguageId::parse(id) else {
+                continue;
+            };
             let p = ptr("/languages", id);
-            let Ok(files_globs) = globs::files(&l.files).map_err(|e| ctx.issues.error(file, ptr(&p, "files"), e)) else { continue };
+            let Ok(files_globs) = globs::files(&l.files).map_err(|e| ctx.issues.error(file, ptr(&p, "files"), e))
+            else {
+                continue;
+            };
             if let Some(g) = &l.grammar
-                && !ctx.inventory.grammars().contains(g) {
-                    ctx.issues.error(file, ptr(&p, "grammar"), format!("this Forge is built with no grammar {g} (03.41)"));
-                }
+                && !ctx.inventory.grammars().contains(g)
+            {
+                ctx.issues.error(file, ptr(&p, "grammar"), format!("this Forge is built with no grammar {g} (03.41)"));
+            }
             let ecosystem = l.ecosystem.as_deref().and_then(|e| ecosystem(e, file, ptr(&p, "ecosystem"), ctx));
             let types = l.types.as_ref().and_then(|t| {
                 let tool = ctx.tool(&t.tool, file, format!("{p}/types/tool"))?;

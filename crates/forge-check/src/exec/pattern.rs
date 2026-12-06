@@ -118,7 +118,13 @@ fn patterns(exec: &Exec<'_>, g: &Grep, o: &Options) -> Result<Vec<Compiled>, Str
     let table = g.table.as_ref().and_then(|t| exec.catalog.data(t));
     let mut out = Vec::new();
     if let Some(p) = &o.pattern {
-        out.push(Compiled { regex: compile(p, o.ignore_case)?, says: o.says.clone(), record: None, unless: None, at: None });
+        out.push(Compiled {
+            regex: compile(p, o.ignore_case)?,
+            says: o.says.clone(),
+            record: None,
+            unless: None,
+            at: None,
+        });
     }
     for e in &o.patterns {
         let records: Vec<(String, Value)> = match (&e.rows, table) {
@@ -173,7 +179,9 @@ fn patterns(exec: &Exec<'_>, g: &Grep, o: &Options) -> Result<Vec<Compiled>, Str
 
 /// The message of a match (04.35).
 pub(crate) fn message(c: &Compiled, caps: &Captures<'_, str>, description: &str) -> String {
-    let Some(says) = &c.says else { return description.to_owned() };
+    let Some(says) = &c.says else {
+        return description.to_owned();
+    };
     let mut text = match &c.record {
         Some((k, f)) => render(says, k, f, str::to_owned),
         None => says.clone(),
@@ -186,8 +194,12 @@ pub(crate) fn message(c: &Compiled, caps: &Captures<'_, str>, description: &str)
 }
 
 pub(crate) fn dropped(c: &Compiled, caps: &Captures<'_, str>) -> bool {
-    let Some((group, test)) = &c.unless else { return false };
-    let Some(m) = caps.get(*group) else { return false };
+    let Some((group, test)) = &c.unless else {
+        return false;
+    };
+    let Some(m) = caps.get(*group) else {
+        return false;
+    };
     match test {
         UnlessTest::Matches(re) => re.is_match(m.as_str()).unwrap_or(false),
         UnlessTest::OneOf(values) => values.contains(m.as_str()),
@@ -200,7 +212,9 @@ fn scan(text: &str, compiled: &[Compiled], description: &str) -> Vec<(u32, Strin
     for (i, line) in text.lines().enumerate() {
         let mut said = BTreeSet::new();
         for c in compiled {
-            let Ok(Some(caps)) = c.regex.captures(line) else { continue };
+            let Ok(Some(caps)) = c.regex.captures(line) else {
+                continue;
+            };
             if dropped(c, &caps) {
                 continue;
             }
@@ -260,12 +274,15 @@ pub(crate) fn grep(exec: &Exec<'_>, job: &Job<'_>, g: &Grep) -> Done {
             let severity = if g.mode == PatternMode::Forbid { severity } else { Severity::Advice };
             let mut findings = Vec::new();
             for f in &job.files {
-                let Some(text) = read(&exec.root.join(f)) else { continue };
+                let Some(text) = read(&exec.root.join(f)) else {
+                    continue;
+                };
                 for (line, m) in scan(&text, &compiled, description) {
                     findings.push(super::finding_at(&job.rule.id, severity, f, Some(line), m));
                 }
             }
-            let found = super::candidates(findings, |f| exec.origin_by_file(f.location.as_ref().map(|l| l.path.as_str())));
+            let found =
+                super::candidates(findings, |f| exec.origin_by_file(f.location.as_ref().map(|l| l.path.as_str())));
             Done::of(RuleRun::Ran(if found.is_empty() { Ran::Clean } else { Ran::Found(found) }))
         }
         (PatternMode::NoIncrease | PatternMode::NoDecrease, None, _) => Done::of(RuleRun::NotApplicable),
@@ -319,7 +336,8 @@ pub(crate) fn ratchet(
         })
         .map(|(f, _)| f)
         .collect();
-    let mut finding = Finding::new(job.rule.id.clone(), severity, format!("{} ({before} -> {after})", job.rule.description));
+    let mut finding =
+        Finding::new(job.rule.id.clone(), severity, format!("{} ({before} -> {after})", job.rule.description));
     let mut paths = moved.into_iter();
     if let Some(first) = paths.next() {
         finding = finding.at(Location::file(first.clone()));

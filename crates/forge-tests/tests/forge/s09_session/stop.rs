@@ -103,7 +103,10 @@ fn s09_74_errors_block_advice_blocks_once_clean_passes() {
     r.blocks(&format!("a.txt:1 {TODO_MSG}"));
     r.blocks(&format!("b.txt:1 Advice: {NOTE_MSG}"));
     let text = r.context().unwrap_or_default();
-    assert!(text.find("a.txt:1").unwrap_or(usize::MAX) < text.find("b.txt:1").unwrap_or(0), "errors not first:\n{text}");
+    assert!(
+        text.find("a.txt:1").unwrap_or(usize::MAX) < text.find("b.txt:1").unwrap_or(0),
+        "errors not first:\n{text}"
+    );
 
     // The advice was given with the errors: advice is given once per turn (08.6), so the advice-only tree passes.
     p.file("a.txt", "done\n");

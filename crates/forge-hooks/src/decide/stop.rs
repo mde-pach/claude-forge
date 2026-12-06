@@ -14,22 +14,13 @@ pub(super) fn stop(ctx: &Ctx<'_>, continuing: Continuing) -> Decision {
     let tree = match ctx.ports.status() {
         Ok(s) => s.tree_hash(),
         Err(e) => {
-            return Decision::none()
-                .with([failed(&e, "The Stop check could not read the working tree")]);
+            return Decision::none().with([failed(&e, "The Stop check could not read the working tree")]);
         }
     };
-    let input = StopInput {
-        continuing,
-        tree: &tree,
-        budgets: ctx.fixed.budgets,
-    };
+    let input = StopInput { continuing, tree: &tree, budgets: ctx.fixed.budgets };
     let approved = ctx.state.turn.approved();
     let step = on_stop(ctx.state.turn.clone(), input, |base, advice| {
-        ctx.ports.turn_end(TurnView {
-            base,
-            advice,
-            approved: &approved,
-        })
+        ctx.ports.turn_end(TurnView { base, advice, approved: &approved })
     });
     let mut effects: Vec<Effect> = step.notes.into_iter().map(Effect::Note).collect();
     // A Stop that blocks puts the norm updates not told yet before its findings (05.13).

@@ -234,7 +234,10 @@ fn version(setup: &Setup<'_>, eco: &str, name: &str) -> Result<DepVersion, ExtEr
     if let Some(v) = installed {
         return Ok(v);
     }
-    Ok(setup.dependencies(eco).find(|(n, _)| *n == name).map_or(DepVersion::Unknown, |(_, v)| DepVersion::npm_lowest(v)))
+    Ok(setup
+        .dependencies(eco)
+        .find(|(n, _)| *n == name)
+        .map_or(DepVersion::Unknown, |(_, v)| DepVersion::npm_lowest(v)))
 }
 
 /// Whether `have` is in the range `range` (the value's own).
@@ -246,7 +249,13 @@ fn in_range(have: &DepVersion, range: &str) -> Result<bool, ExtError> {
 
 /// A runner's config (`text`, `None`: there is none) with its setup file loaded and a random order on, as `edit`
 /// says, where it has neither: by the file's kind, JSON, TOML or code.
-fn with_runner_setup(file: &str, text: Option<&str>, edit: &Edits, load: Option<&str>, order: Order) -> Option<RunnerEdit> {
+fn with_runner_setup(
+    file: &str,
+    text: Option<&str>,
+    edit: &Edits,
+    load: Option<&str>,
+    order: Order,
+) -> Option<RunnerEdit> {
     if file.ends_with(".json") {
         let under = edit.under.get(file).map(String::as_str);
         return json_runner(text.unwrap_or(""), under, edit, load, order);
@@ -357,8 +366,11 @@ fn json_runner(text: &str, under: Option<&str>, edit: &Edits, load: Option<&str>
         Some(Value::Array(a)) => load.filter(|s| !a.iter().any(|x| x.as_str() == Some(*s))),
         Some(_) => None,
     };
-    let order =
-        if order == Order::Shuffle && !cfg.is_some_and(|c| c.contains_key(on_key)) { Order::Shuffle } else { Order::Kept };
+    let order = if order == Order::Shuffle && !cfg.is_some_and(|c| c.contains_key(on_key)) {
+        Order::Shuffle
+    } else {
+        Order::Kept
+    };
     if load.is_none() && order == Order::Kept {
         return None;
     }
@@ -417,7 +429,11 @@ fn json_runner(text: &str, under: Option<&str>, edit: &Edits, load: Option<&str>
         }
     }
     let after: Value = serde_json::from_str(&out).ok()?;
-    (after == want).then_some(RunnerEdit { text: out, load: if load.is_some() { Load::Setup } else { Load::Not }, order })
+    (after == want).then_some(RunnerEdit {
+        text: out,
+        load: if load.is_some() { Load::Setup } else { Load::Not },
+        order,
+    })
 }
 
 /// `t` with `items` inserted as the first members of the object or array whose opening bracket ends at `at`: on

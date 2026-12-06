@@ -23,10 +23,7 @@ fn s04_94_a_settings_permission_is_a_settings_entry_judged_by_command_position()
     applied(&p);
 
     let settings = json_file(&p, ".claude/settings.json");
-    assert!(
-        strings(&settings["permissions"]["deny"]).contains(&"Bash(make deploy:*)".to_string()),
-        "{settings:#}"
-    );
+    assert!(strings(&settings["permissions"]["deny"]).contains(&"Bash(make deploy:*)".to_string()), "{settings:#}");
     // Claude Code's settings decide it: the hook gives no reason of its own.
     let s = p.session();
     s.pre_tool(&s.bash("make deploy")).no_opinion();
@@ -52,10 +49,7 @@ fn s04_95_a_hook_permission_gives_its_reason_on_file_tools_only() {
     let s = p.session();
     s.pre_tool(&s.edit("conf/secrets.cfg", "a", "b")).denies("Ask the user to change secrets.cfg.");
     let settings = json_file(&p, ".claude/settings.json");
-    assert!(
-        !strings(&settings["permissions"]["deny"]).contains(&"Edit(**/secrets.cfg)".to_string()),
-        "{settings:#}"
-    );
+    assert!(!strings(&settings["permissions"]["deny"]).contains(&"Edit(**/secrets.cfg)".to_string()), "{settings:#}");
 
     let p = Project::new();
     p.pack(&Pack::new("acme").policy(

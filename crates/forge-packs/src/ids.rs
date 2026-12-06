@@ -61,7 +61,9 @@ pub struct NameError {
 /// Whether `s` matches `^[a-z][a-z0-9-]*$` (spec 02.6).
 pub(crate) fn is_segment(s: &str) -> bool {
     let b = s.as_bytes();
-    !b.is_empty() && b[0].is_ascii_lowercase() && b.iter().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || *c == b'-')
+    !b.is_empty()
+        && b[0].is_ascii_lowercase()
+        && b.iter().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || *c == b'-')
 }
 
 macro_rules! name_type {

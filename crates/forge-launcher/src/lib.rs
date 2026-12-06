@@ -126,7 +126,9 @@ pub enum Decision {
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum Refusal {
     /// `forge apply --upgrade` with an installed version older than the pin (spec 12.40).
-    #[error("this project pins Forge {pinned}, newer than the installed {installed}; update Forge first (forge self update)")]
+    #[error(
+        "this project pins Forge {pinned}, newer than the installed {installed}; update Forge first (forge self update)"
+    )]
     PinNewerThanInstalled {
         /// The pinned version.
         pinned: Pin,
@@ -170,11 +172,8 @@ pub fn decide(s: Situation) -> Decision {
     if let Cached::At(path) = s.cached {
         return Decision::Exec { pin, path };
     }
-    let not_done = |why| LauncherNote::NotDownloaded {
-        pinned: pin.clone(),
-        running: s.running,
-        download: Download::NotDone(why),
-    };
+    let not_done =
+        |why| LauncherNote::NotDownloaded { pinned: pin.clone(), running: s.running, download: Download::NotDone(why) };
     if s.downloads == Downloads::Off {
         return Decision::RunInstead(not_done(NoDownload::TurnedOff));
     }

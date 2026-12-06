@@ -27,11 +27,13 @@ use serde_json::Value;
 
 use crate::change::{Coverage, EditPart, Ground, Request};
 use crate::error::CheckError;
-use crate::exec::{self, ActionMode, Codes, Done, EngineFunctions, Exec, Job, Reads, SharedRuns, UnitData, Voice, Work};
+use crate::exec::{
+    self, ActionMode, Codes, Done, EngineFunctions, Exec, Job, Reads, SharedRuns, UnitData, Voice, Work,
+};
 use crate::outcome::{Candidate, Origin, Part, Ran, RuleRun, RuleRunRecord, Skip};
 use crate::policy::{
-    AdviceRules, AfterFailure, BaseComparison, BranchBase, Elsewhere, Fixes, InEdit, PhaseMode, Relative, RuleSet, RunPolicy,
-    RunStatus, Step, StepTime, Trigger, TriggerPolicy, traits,
+    AdviceRules, AfterFailure, BaseComparison, BranchBase, Elsewhere, Fixes, InEdit, PhaseMode, Relative, RuleSet,
+    RunPolicy, RunStatus, Step, StepTime, Trigger, TriggerPolicy, traits,
 };
 use crate::scratch::Scratch;
 use crate::settle::{AdviceLedger, Disposition, Dispositions, RunCandidates, Settlement};
@@ -193,10 +195,9 @@ fn matches_patterns(facts: &ProjectFacts<'_>, patterns: &FilePatterns, unit_dir:
                 };
                 (*polarity, glob.is_match(p))
             }
-            FilePattern::Role { polarity, role } => (
-                *polarity,
-                facts.roles().get(role).is_some_and(|r| r.matches(facts.files(), facts.units(), path)),
-            ),
+            FilePattern::Role { polarity, role } => {
+                (*polarity, facts.roles().get(role).is_some_and(|r| r.matches(facts.files(), facts.units(), path)))
+            }
         };
         if m {
             hit = polarity == Polarity::Include;
@@ -321,7 +322,13 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
         }
     }
 
-    fn judge(&self, request: &Request, policy: &RunPolicy, root: &Path, scratch: &Path) -> Result<RunResult, CheckError> {
+    fn judge(
+        &self,
+        request: &Request,
+        policy: &RunPolicy,
+        root: &Path,
+        scratch: &Path,
+    ) -> Result<RunResult, CheckError> {
         let facts = self.facts();
         let excluded = |p: &str| facts.is_marked(RoleMarker::Excluded, p);
         let ground = Ground { root, git: self.git, scratch, excluded: &excluded };
@@ -370,7 +377,8 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
             }
             let started = self.world.clock.instant();
             {
-                let (on_run, on_branch): (Vec<usize>, Vec<usize>) = indices.iter().partition(|i| !planned[**i].on_branch);
+                let (on_run, on_branch): (Vec<usize>, Vec<usize>) =
+                    indices.iter().partition(|i| !planned[**i].on_branch);
                 let judged = match &branch {
                     Some(Ok(b)) => b,
                     _ => &coverage,
@@ -414,10 +422,16 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
         if policy.fixes == Fixes::Needed {
             let needed: BTreeSet<(RuleId, UnitId)> = planned
                 .iter()
-                .filter(|p| p.job.part == Part::Fix && matches!(p.done.as_ref().map(|d| &d.run), Some(RuleRun::Ran(Ran::Found(_)))))
+                .filter(|p| {
+                    p.job.part == Part::Fix
+                        && matches!(p.done.as_ref().map(|d| &d.run), Some(RuleRun::Ran(Ran::Found(_))))
+                })
                 .map(|p| (p.job.rule.id.clone(), p.unit))
                 .collect();
-            for p in planned.iter_mut().filter(|p| p.job.part != Part::Fix && needed.contains(&(p.job.rule.id.clone(), p.unit))) {
+            for p in planned
+                .iter_mut()
+                .filter(|p| p.job.part != Part::Fix && needed.contains(&(p.job.rule.id.clone(), p.unit)))
+            {
                 p.done = Some(Done::of(RuleRun::NotDue));
             }
         }
@@ -425,7 +439,9 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
             let text = format!("compared with {} instead of the branch's start: {why}", run.base.label());
             for p in planned.iter_mut().filter(|p| branch_based(&p.job)) {
                 if let Some(done) = p.done.as_mut().filter(|d| d.run.counts_as_checked()) {
-                    done.notes.push(Note::new(NoteKind::NotEnforced, text.clone()).about(NoteSubject::Rule(p.job.rule.id.clone())));
+                    done.notes.push(
+                        Note::new(NoteKind::NotEnforced, text.clone()).about(NoteSubject::Rule(p.job.rule.id.clone())),
+                    );
                 }
             }
         }
@@ -440,9 +456,15 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
         ground: &Ground<'_>,
         coverage: &Coverage,
     ) -> Result<Option<Result<Coverage, String>>, CheckError> {
-        let Some(run) = coverage.change() else { return Ok(None) };
+        let Some(run) = coverage.change() else {
+            return Ok(None);
+        };
         let wanted = policy.branch_base == BranchBase::BranchStart
-            && self.plan.rules().filter(|r| !r.units.is_empty()).any(|r| r.rule.enforce.iter().any(|e| enforcement_base(e) == Some(BaseRef::Branch)));
+            && self
+                .plan
+                .rules()
+                .filter(|r| !r.units.is_empty())
+                .any(|r| r.rule.enforce.iter().any(|e| enforcement_base(e) == Some(BaseRef::Branch)));
         if !wanted {
             return Ok(None);
         }
@@ -459,13 +481,17 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
         job: &Job<'c>,
         done: &mut Done,
     ) {
-        let Work::Run { check, mode, voice } = job.work else { return };
+        let Work::Run { check, mode, voice } = job.work else {
+            return;
+        };
         if done.rerun.is_some() {
             self.compare_keyed(exec, tree, job, done);
             return;
         }
         let comparison = traits(check.phase).elsewhere;
-        let RuleRun::Ran(Ran::Found(cands)) = &mut done.run else { return };
+        let RuleRun::Ran(Ran::Found(cands)) = &mut done.run else {
+            return;
+        };
         if exec.policy.elsewhere != Elsewhere::ComparedWithBase
             || comparison == BaseComparison::None
             || cands.is_empty()
@@ -473,7 +499,9 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
         {
             return;
         }
-        let Some(change) = exec.coverage.change() else { return };
+        let Some(change) = exec.coverage.change() else {
+            return;
+        };
         let about = NoteSubject::Rule(job.rule.id.clone());
         let base = change.base.label();
         let built = self.base_tree(exec, tree, change);
@@ -489,9 +517,9 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
                 match exec::action::run_check(&at_base, &base_job, check, mode, voice).run {
                     RuleRun::Ran(Ran::Found(b)) => Ok(b),
                     RuleRun::Ran(_) => Ok(Vec::new()),
-                    RuleRun::Skipped(skip) => Err(skip
-                        .note(&job.rule.id)
-                        .map_or_else(|| "it did not run there".to_owned(), |n| n.text)),
+                    RuleRun::Skipped(skip) => {
+                        Err(skip.note(&job.rule.id).map_or_else(|| "it did not run there".to_owned(), |n| n.text))
+                    }
                     RuleRun::NotDue | RuleRun::NotApplicable => Ok(Vec::new()),
                 }
             }
@@ -514,8 +542,11 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
                 });
                 if cands.is_empty() {
                     done.notes.push(
-                        Note::new(NoteKind::NotApplicable, format!("ok for this change: what it reports was already there at {base}"))
-                            .about(about),
+                        Note::new(
+                            NoteKind::NotApplicable,
+                            format!("ok for this change: what it reports was already there at {base}"),
+                        )
+                        .about(about),
                     );
                     done.run = RuleRun::Ran(Ran::Clean);
                 }
@@ -574,8 +605,12 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
         job: &Job<'c>,
         done: &mut Done,
     ) {
-        let Work::Run { check, mode, voice } = job.work else { return };
-        let Some(change) = exec.coverage.change() else { return };
+        let Work::Run { check, mode, voice } = job.work else {
+            return;
+        };
+        let Some(change) = exec.coverage.change() else {
+            return;
+        };
         let found = matches!(&done.run, RuleRun::Ran(Ran::Found(c)) if !c.is_empty());
         if !found || exec.policy.elsewhere != Elsewhere::ComparedWithBase {
             exec::action::attribute_by_key(done, None, change);
@@ -605,18 +640,28 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
     /// 08.13: each changed file with a base copy, where a `run` in its scope has `format_stdin`, counts as added
     /// only the lines added against both its base copy and that copy formatted by the filter(s); a filter that is
     /// missing, fails or prints nothing leaves the plain comparison.
-    fn formatted_added(&self, exec: &Exec<'_>, change: &crate::change::Change) -> Vec<(String, Vec<crate::change::Lines>)> {
+    fn formatted_added(
+        &self,
+        exec: &Exec<'_>,
+        change: &crate::change::Change,
+    ) -> Vec<(String, Vec<crate::change::Lines>)> {
         let facts = self.facts();
         let mut out = Vec::new();
         for path in change.existing.iter().filter(|p| change.in_base.contains(*p)) {
-            let Some(copy) = change.base_copy(path) else { continue };
-            let Ok(mut text) = std::fs::read(&copy) else { continue };
+            let Some(copy) = change.base_copy(path) else {
+                continue;
+            };
+            let Ok(mut text) = std::fs::read(&copy) else {
+                continue;
+            };
             let mut filters: Vec<(Job<'c>, &Action)> = Vec::new();
             for pr in self.plan.rules() {
                 for ru in pr.units.iter().filter(|u| u.scope.contains(facts, ScopePath::Repository(path))) {
                     for e in &pr.rule.enforce {
                         let Enforcement::Run(r) = e else { continue };
-                        let Some(action) = &r.format_stdin else { continue };
+                        let Some(action) = &r.format_stdin else {
+                            continue;
+                        };
                         let job = Job {
                             rule: pr.rule,
                             unit: UnitData { dir: facts.units().get(ru.unit).dir().to_owned(), ..UnitData::default() },
@@ -647,7 +692,9 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
             if !ok {
                 continue;
             }
-            let Ok(now) = std::fs::read(exec.root.join(path)) else { continue };
+            let Ok(now) = std::fs::read(exec.root.join(path)) else {
+                continue;
+            };
             let against_formatted = crate::change::added_lines(Some(&text), &now);
             let plain = change.added.get(path).cloned().unwrap_or_default();
             out.push((path.clone(), crate::change::intersect(&plain, &against_formatted)));
@@ -668,7 +715,9 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
         let mut callers: BTreeSet<(String, String)> = BTreeSet::new();
         for &i in indices {
             let job = &mut planned[i].job;
-            let Work::Run { check, mode, .. } = job.work else { continue };
+            let Work::Run { check, mode, .. } = job.work else {
+                continue;
+            };
             let action = match mode {
                 ActionMode::Whole => Some(&check.whole),
                 ActionMode::Files => check.files.as_ref(),
@@ -746,7 +795,9 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
             // scratch rules give codes, and only those codes' diagnostics are candidates.
             let codes = match policy.rules {
                 RuleSet::ScratchRules if rule.scope.scratch != ScopeScratch::Included => {
-                    let Some(codes) = scratch_lint_tool(rule).and_then(|t| scratch_codes.get(t)) else { continue };
+                    let Some(codes) = scratch_lint_tool(rule).and_then(|t| scratch_codes.get(t)) else {
+                        continue;
+                    };
                     Codes::Only(codes.clone())
                 }
                 RuleSet::ScratchRules | RuleSet::AllActive => Codes::Every,
@@ -807,7 +858,16 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
                 let mut push = |part: Part, step: Step, work: Work<'c>, files: Vec<String>, done: Option<Done>| {
                     let done = done.or_else(|| gate.clone().map(Done::skipped));
                     out.push(Planned {
-                        job: Job { rule, unit: data.clone(), part, step, work, files, codes: codes.clone(), reads: Reads::First },
+                        job: Job {
+                            rule,
+                            unit: data.clone(),
+                            part,
+                            step,
+                            work,
+                            files,
+                            codes: codes.clone(),
+                            reads: Reads::First,
+                        },
                         done,
                         unit: ru.unit,
                         on_branch: on_branch_next.take(),
@@ -832,7 +892,13 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
                     }
                     let part = Part::Enforcement(i);
                     if base_relative(e) && policy.relative == Relative::NotApplicable {
-                        push(part, step, work_of(e, ActionMode::Whole, Voice::Reported), Vec::new(), Some(Done::of(RuleRun::NotApplicable)));
+                        push(
+                            part,
+                            step,
+                            work_of(e, ActionMode::Whole, Voice::Reported),
+                            Vec::new(),
+                            Some(Done::of(RuleRun::NotApplicable)),
+                        );
                         continue;
                     }
                     match e {
@@ -847,7 +913,13 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
                         Enforcement::AstGrep(a) => {
                             let grammar = ru.scope.language().and_then(|l| l.grammar.as_deref());
                             let Some(grammar) = grammar else {
-                                push(part, step, Work::Decided, Vec::new(), Some(Done::skipped(Skip::DoesNotCompile("its language has no grammar".to_owned()))));
+                                push(
+                                    part,
+                                    step,
+                                    Work::Decided,
+                                    Vec::new(),
+                                    Some(Done::skipped(Skip::DoesNotCompile("its language has no grammar".to_owned()))),
+                                );
                                 continue;
                             };
                             let mut fs = files.clone();
@@ -869,7 +941,8 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
                                 push(part, step, Work::Decided, Vec::new(), Some(Done::skipped(Skip::Unmet(None))));
                                 continue;
                             }
-                            let (mut mode, mut voice, mut fs, due) = self.run_mode(policy, coverage, r, (&unit_dir, &files));
+                            let (mut mode, mut voice, mut fs, due) =
+                                self.run_mode(policy, coverage, r, (&unit_dir, &files));
                             if let Some((bfiles, _, bc)) = on_branch(r.base) {
                                 (mode, voice, fs, _) = self.run_mode(policy, bc, r, (&unit_dir, &bfiles));
                                 on_branch_next.set(true);
@@ -880,7 +953,13 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
                                 match &r.files_via {
                                     FilesVia::Changed => {}
                                     FilesVia::Data(name) => {
-                                        fs = exec::files::files_via(self.git.root(), self.catalog(), name.as_str(), &data, &fs);
+                                        fs = exec::files::files_via(
+                                            self.git.root(),
+                                            self.catalog(),
+                                            name.as_str(),
+                                            &data,
+                                            &fs,
+                                        );
                                         due = due && !fs.is_empty();
                                     }
                                     FilesVia::Tool => fs.clear(),
@@ -902,13 +981,15 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
                             push(part, step, Work::Run { check: r, mode, voice }, fs, not_due);
                         }
                         Enforcement::Keys(k) => {
-                            let not_due = (files.is_empty() && coverage.change().is_some()).then(|| Done::of(RuleRun::NotDue));
+                            let not_due =
+                                (files.is_empty() && coverage.change().is_some()).then(|| Done::of(RuleRun::NotDue));
                             push(part, step, Work::Keys(k), files.clone(), not_due);
                         }
                         Enforcement::Files(f) => {
                             let mut fs = files.clone();
                             fs.extend(deleted.iter().cloned());
-                            let not_due = (fs.is_empty() && coverage.change().is_some()).then(|| Done::of(RuleRun::NotDue));
+                            let not_due =
+                                (fs.is_empty() && coverage.change().is_some()).then(|| Done::of(RuleRun::NotDue));
                             if let Some((mut bfiles, bdeleted, _)) = on_branch(f.base) {
                                 bfiles.extend(bdeleted);
                                 fs = bfiles;
@@ -995,7 +1076,8 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
             && change.changed.iter().any(|p| matches_patterns(facts, &r.when_changed, unit_dir, p));
         let due = !files.is_empty() || triggered || !configs.is_empty();
         let in_edit = policy.phase_mode == PhaseMode::AfterEdit;
-        let voice = if in_edit && traits(r.phase).in_edit == InEdit::Silently { Voice::Silent } else { Voice::Reported };
+        let voice =
+            if in_edit && traits(r.phase).in_edit == InEdit::Silently { Voice::Silent } else { Voice::Reported };
         match &r.files {
             Some(_) if configs.is_empty() || in_edit => {
                 let mut fs = files.to_vec();
@@ -1021,7 +1103,8 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
     fn unit_listing(&self, unit: UnitId) -> (Vec<String>, BTreeMap<String, String>) {
         let facts = self.facts();
         let u = facts.units().get(unit);
-        let listing = u.files().iter().filter(|f| !facts.is_marked(RoleMarker::Excluded, &u.path_of(f))).cloned().collect();
+        let listing =
+            u.files().iter().filter(|f| !facts.is_marked(RoleMarker::Excluded, &u.path_of(f))).cloned().collect();
         let known = facts
             .facts_of(unit)
             .into_iter()
@@ -1167,7 +1250,9 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
         }
         let mut hints: Vec<(RuleId, String)> = Vec::new();
         for f in &output.findings {
-            let Some(text) = self.plan.rule(&f.rule).and_then(|pr| hint_text(&pr.rule.hint)) else { continue };
+            let Some(text) = self.plan.rule(&f.rule).and_then(|pr| hint_text(&pr.rule.hint)) else {
+                continue;
+            };
             if !hints.iter().any(|(r, _)| *r == f.rule) {
                 hints.push((f.rule.clone(), text.to_owned()));
             }
@@ -1197,7 +1282,9 @@ impl Check<'_, '_, '_> {
         let facts = self.facts();
         let plan = self.plan;
         let in_scope = |rule: &RuleId, path: &str| {
-            let Some(pr) = plan.rule(rule) else { return true };
+            let Some(pr) = plan.rule(rule) else {
+                return true;
+            };
             if Path::new(path).is_absolute() {
                 return pr.units.iter().any(|u| u.scope.contains(facts, ScopePath::Outside(path)));
             }
@@ -1243,8 +1330,12 @@ fn branch_based(job: &Job<'_>) -> bool {
 
 /// 08.17: a branch-start finding about a file the run itself did not change is dropped; one with no path stays.
 fn only_the_runs(run: &crate::change::Change, done: &mut Done) {
-    let RuleRun::Ran(Ran::Found(cands)) = &mut done.run else { return };
-    cands.retain(|c| c.finding.paths().next().is_none() || c.finding.paths().any(|p| run.changed.iter().any(|x| x == p)));
+    let RuleRun::Ran(Ran::Found(cands)) = &mut done.run else {
+        return;
+    };
+    cands.retain(|c| {
+        c.finding.paths().next().is_none() || c.finding.paths().any(|p| run.changed.iter().any(|x| x == p))
+    });
     if cands.is_empty() {
         done.run = RuleRun::Ran(Ran::Clean);
     }
@@ -1253,11 +1344,15 @@ fn only_the_runs(run: &crate::change::Change, done: &mut Done) {
 /// 04.129: the files a `files` action was given through `files_via: {data}` stand for the changed files they were
 /// mapped from, so what names them is the change's.
 fn mapped_are_the_changes(job: &Job<'_>, done: &mut Done) {
-    let Work::Run { check, mode: ActionMode::Files, .. } = job.work else { return };
+    let Work::Run { check, mode: ActionMode::Files, .. } = job.work else {
+        return;
+    };
     if !matches!(check.files_via, FilesVia::Data(_)) {
         return;
     }
-    let RuleRun::Ran(Ran::Found(cands)) = &mut done.run else { return };
+    let RuleRun::Ran(Ran::Found(cands)) = &mut done.run else {
+        return;
+    };
     for c in cands.iter_mut().filter(|c| c.origin == Origin::InUnchangedFile) {
         if c.finding.paths().any(|p| job.files.iter().any(|f| f == p)) {
             c.origin = Origin::InChangedFile;

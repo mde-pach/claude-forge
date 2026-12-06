@@ -75,7 +75,9 @@ fn is_spec(view: &FileView, rel: &str) -> Result<bool, ExtError> {
     if !(rel.ends_with(".json") || rel.ends_with(".yaml") || rel.ends_with(".yml")) {
         return Ok(false);
     }
-    let Some(text) = view.read_text(rel)? else { return Ok(false) };
+    let Some(text) = view.read_text(rel)? else {
+        return Ok(false);
+    };
     let head = text.get(..HEAD_BYTES).unwrap_or(&text);
     Ok(regex!(r#"["']?(openapi|swagger)["']?\s*:\s*["']?[0-9]"#).is_match(head))
 }
@@ -120,7 +122,9 @@ fn read(call: &Call<'_>, run: &ToolCall) -> Result<Vec<Candidate>, ExtError> {
 /// Whether a candidate is on a line the change adds (every candidate for the whole project).
 fn added(change: Option<&Change>, c: &Candidate) -> bool {
     let Some(change) = change else { return true };
-    let Location::Line { file, line } = &c.location else { return true };
+    let Location::Line { file, line } = &c.location else {
+        return true;
+    };
     change.added.get(file).is_some_and(|ranges| ranges.iter().any(|LineRange(a, b)| a <= line && line <= b))
 }
 
@@ -135,14 +139,18 @@ fn breaking(call: &Call<'_>) -> Result<Vec<Candidate>, ExtError> {
     let base_tree = call.req.tmp.join("openapi-base");
     let mut found = Vec::new();
     for doc in docs {
-        let Some(base) = call.before(&doc)? else { continue };
+        let Some(base) = call.before(&doc)? else {
+            continue;
+        };
         let now = call.read(&doc)?.unwrap_or_default();
         let files = closure(call, &doc, &now, &base)?;
         if !files.iter().any(|f| call.is_changed(f)) {
             continue;
         }
         for f in &files {
-            let Some(text) = call.before(f)? else { continue };
+            let Some(text) = call.before(f)? else {
+                continue;
+            };
             let path = base_tree.join(f);
             if let Some(dir) = path.parent() {
                 std::fs::create_dir_all(dir).map_err(|source| ExtError::Write { path: dir.to_path_buf(), source })?;

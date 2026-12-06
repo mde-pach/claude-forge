@@ -26,9 +26,7 @@ impl ConditionInputs {
         let mut add = |atoms: Vec<&Atom>| {
             for atom in atoms {
                 match atom {
-                    Atom::Files { globs, .. }
-                    | Atom::Sources(globs)
-                    | Atom::Content { files: globs, .. } => {
+                    Atom::Files { globs, .. } | Atom::Sources(globs) | Atom::Content { files: globs, .. } => {
                         written.extend(
                             globs
                                 .entries()
@@ -73,10 +71,7 @@ impl ConditionInputs {
     /// The inputs of these globs (as [`ConditionInputs::globs`] gave them), with no file matched yet.
     pub fn from_globs(globs: impl IntoIterator<Item = String>) -> ConditionInputs {
         ConditionInputs {
-            globs: globs
-                .into_iter()
-                .filter_map(|g| Glob::new(&g, Dialect::FILES).ok())
-                .collect(),
+            globs: globs.into_iter().filter_map(|g| Glob::new(&g, Dialect::FILES).ok()).collect(),
             matched: BTreeSet::new(),
         }
     }
@@ -102,13 +97,11 @@ impl ConditionInputs {
     pub fn matching<'p>(&self, paths: impl Iterator<Item = &'p str>) -> BTreeSet<String> {
         paths
             .filter(|path| {
-                let tails = std::iter::once(*path)
-                    .chain(path.match_indices('/').map(|(i, _)| &path[i + 1..]));
+                let tails = std::iter::once(*path).chain(path.match_indices('/').map(|(i, _)| &path[i + 1..]));
                 tails.into_iter().any(|tail| {
                     self.globs.iter().any(|g| {
                         if g.as_str().ends_with('/') {
-                            tail.match_indices('/')
-                                .any(|(i, _)| g.is_match(&tail[..=i]))
+                            tail.match_indices('/').any(|(i, _)| g.is_match(&tail[..=i]))
                         } else {
                             g.is_match(tail)
                         }

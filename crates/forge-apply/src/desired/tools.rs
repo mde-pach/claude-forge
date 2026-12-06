@@ -9,9 +9,7 @@ use forge_model::{Audience as Binds, Effect, NotInEffect, Plan, UnitId};
 use forge_packs::model::Owner;
 use forge_packs::model::items::Enforcement;
 use forge_tools::ToolSpec;
-use forge_tools::config::{
-    self, ConfigWrite, IncludeEdit, Layering, LayerEntry, RenderError, Within,
-};
+use forge_tools::config::{self, ConfigWrite, IncludeEdit, LayerEntry, Layering, RenderError, Within};
 use serde_json::Value;
 
 use crate::actual::Actual;
@@ -53,7 +51,9 @@ fn uses<'c>(plan: &Plan<'_, 'c>, tool: &ToolId, creates: &dyn Fn(UnitId) -> bool
         }
         for here in &r.units {
             for e in &here.enforcements {
-                let Enforcement::Tool(t) = e.enforcement else { continue };
+                let Enforcement::Tool(t) = e.enforcement else {
+                    continue;
+                };
                 if t.tool != *tool {
                     continue;
                 }
@@ -61,7 +61,9 @@ fn uses<'c>(plan: &Plan<'_, 'c>, tool: &ToolId, creates: &dyn Fn(UnitId) -> bool
                 let codes: Vec<String> = match &e.effect {
                     Effect::InEffect => t.codes.clone(),
                     Effect::SomeCodes { on, .. } => on.iter().map(|c| (*c).to_owned()).collect(),
-                    Effect::NotInEffect(NotInEffect::NotConfigured(_)) if binds == Binds::Everyone && creates(here.unit) => {
+                    Effect::NotInEffect(NotInEffect::NotConfigured(_))
+                        if binds == Binds::Everyone && creates(here.unit) =>
+                    {
                         t.codes.clone()
                     }
                     Effect::NotInEffect(_) => continue,
@@ -89,8 +91,9 @@ fn uses<'c>(plan: &Plan<'_, 'c>, tool: &ToolId, creates: &dyn Fn(UnitId) -> bool
 /// The include setup of a tool: `<pack of the tool>/tools/<tool>` (spec 05 "Include setup").
 fn include_setup(spec: &ToolSpec) -> Result<SetupId, ToolConfigError> {
     match &spec.tool.provenance.owner {
-        Owner::Pack(p) => SetupId::parse(&format!("{p}/tools/{}", spec.id()))
-            .map_err(|_| ToolConfigError::NoPack(spec.id().clone())),
+        Owner::Pack(p) => {
+            SetupId::parse(&format!("{p}/tools/{}", spec.id())).map_err(|_| ToolConfigError::NoPack(spec.id().clone()))
+        }
         Owner::Project => Err(ToolConfigError::NoPack(spec.id().clone())),
     }
 }
@@ -130,14 +133,19 @@ pub(crate) fn artifacts<'s>(
     let mut out = ToolArtifacts::default();
     for spec in specs {
         let Some(cfg) = &spec.config else { continue };
-        let Some(layering) = &cfg.layering else { continue };
+        let Some(layering) = &cfg.layering else {
+            continue;
+        };
         // R0 200: only in a unit where the tool applies (06.105), not merely where a rule is active.
         let facts = plan.facts();
         let creates = |unit: UnitId| {
             let u = facts.units().get(unit);
             cfg.create.is_some()
                 && config::location(spec, &root, u.dir()).is_none()
-                && spec.audit.as_ref().is_some_and(|a| a.applies.applies(u.files(), |eco, pkg| facts.depends_on(unit, eco, pkg)))
+                && spec
+                    .audit
+                    .as_ref()
+                    .is_some_and(|a| a.applies.applies(u.files(), |eco, pkg| facts.depends_on(unit, eco, pkg)))
         };
         let mut u = uses(plan, spec.id(), &creates);
         // 06.54: each code under the name the installed release uses (a code too new keeps its name; the audit

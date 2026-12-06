@@ -129,7 +129,9 @@ fn socket(data: &DockerSocket, ports: &Ports<'_>) -> Option<PathBuf> {
 /// The socket's path, its real path, and every candidate that is the same socket.
 fn sandbox_paths(data: &DockerSocket, ports: &Ports<'_>, sock: &Path) -> Vec<PathBuf> {
     let mut out = vec![sock.to_path_buf()];
-    let Ok(real) = std::fs::canonicalize(sock) else { return out };
+    let Ok(real) = std::fs::canonicalize(sock) else {
+        return out;
+    };
     if real != sock {
         out.push(real.clone());
     }

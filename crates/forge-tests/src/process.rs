@@ -75,10 +75,7 @@ fn pump(mut source: impl Read + Send + 'static, buffer: Buffer) -> JoinHandle<()
         loop {
             match source.read(&mut chunk) {
                 Ok(0) | Err(_) => break,
-                Ok(n) => buffer
-                    .lock()
-                    .unwrap_or_else(|e| e.into_inner())
-                    .extend_from_slice(&chunk[..n]),
+                Ok(n) => buffer.lock().unwrap_or_else(|e| e.into_inner()).extend_from_slice(&chunk[..n]),
             }
         }
     })
@@ -116,16 +113,10 @@ pub struct Running {
 impl Running {
     /// Starts `cmd` with `stdin` written then closed (no stdin when None).
     pub(crate) fn start(mut cmd: Command, stdin: Option<Vec<u8>>, shown: String) -> Running {
-        cmd.stdin(if stdin.is_some() {
-            Stdio::piped()
-        } else {
-            Stdio::null()
-        })
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped());
-        let mut child = cmd
-            .spawn()
-            .unwrap_or_else(|e| panic!("cannot start `{shown}`: {e}"));
+        cmd.stdin(if stdin.is_some() { Stdio::piped() } else { Stdio::null() })
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped());
+        let mut child = cmd.spawn().unwrap_or_else(|e| panic!("cannot start `{shown}`: {e}"));
         if let (Some(input), Some(mut pipe)) = (stdin, child.stdin.take()) {
             std::thread::spawn(move || {
                 let _ = pipe.write_all(&input);
@@ -140,13 +131,7 @@ impl Running {
         if let Some(err) = child.stderr.take() {
             readers.push(pump(err, Arc::clone(&stderr)));
         }
-        Running {
-            shown,
-            child: Some(child),
-            stdout,
-            stderr,
-            readers,
-        }
+        Running { shown, child: Some(child), stdout, stderr, readers }
     }
 
     /// The process id.
@@ -166,9 +151,7 @@ impl Running {
 
     /// Whether the process is still running.
     pub fn is_running(&mut self) -> bool {
-        self.child
-            .as_mut()
-            .is_some_and(|c| c.try_wait().ok().flatten().is_none())
+        self.child.as_mut().is_some_and(|c| c.try_wait().ok().flatten().is_none())
     }
 
     /// Whether the process ended within `wait`.
@@ -217,21 +200,14 @@ impl Running {
     /// Waits up to `secs` for `path` to exist.
     #[track_caller]
     pub fn wait_for_file(&mut self, path: &Path, secs: u64) -> &mut Self {
-        self.wait_for(&format!("{} appearing", path.display()), secs, || {
-            path.exists()
-        })
+        self.wait_for(&format!("{} appearing", path.display()), secs, || path.exists())
     }
 
     /// Sends `signal` to the process.
     #[track_caller]
     pub fn signal(&mut self, signal: Signal) -> &mut Self {
         let pid = self.pid();
-        assert!(
-            send_signal(pid, signal),
-            "cannot send SIG{} to `{}` ({pid})",
-            signal.name(),
-            self.shown
-        );
+        assert!(send_signal(pid, signal), "cannot send SIG{} to `{}` ({pid})", signal.name(), self.shown);
         self
     }
 
@@ -271,12 +247,7 @@ impl Running {
             .and_then(|mut c| c.wait().ok())
             .unwrap_or_else(|| panic!("cannot wait for `{}`", self.shown));
         drain(&mut self.readers);
-        Run {
-            command: self.shown.clone(),
-            code: exit_code(status),
-            stdout: self.stdout(),
-            stderr: self.stderr(),
-        }
+        Run { command: self.shown.clone(), code: exit_code(status), stdout: self.stdout(), stderr: self.stderr() }
     }
 
     /// Kills the process (SIGKILL) and returns what it did until then.

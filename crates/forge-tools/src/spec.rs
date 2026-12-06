@@ -42,13 +42,11 @@ pub(crate) fn section<T: DeserializeOwned>(
     if s.value().is_null() {
         return Ok(None);
     }
-    serde_json::from_value(s.value().clone())
-        .map(Some)
-        .map_err(|e| SpecError {
-            tool: tool.clone(),
-            section: name,
-            why: e.to_string(),
-        })
+    serde_json::from_value(s.value().clone()).map(Some).map_err(|e| SpecError {
+        tool: tool.clone(),
+        section: name,
+        why: e.to_string(),
+    })
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -114,18 +112,10 @@ impl VersionRead {
             Some("manifest") => VersionQuery::Manifest,
             _ => VersionQuery::Output {
                 args: args.unwrap_or_else(|| vec!["--version".to_owned()]),
-                caching: if cached == Some(false) {
-                    Caching::PerRun
-                } else {
-                    Caching::AcrossRuns
-                },
+                caching: if cached == Some(false) { Caching::PerRun } else { Caching::AcrossRuns },
             },
         };
-        let uncovered = if uncovered.as_deref() == Some("absent") {
-            Uncovered::Absent
-        } else {
-            Uncovered::Note
-        };
+        let uncovered = if uncovered.as_deref() == Some("absent") { Uncovered::Absent } else { Uncovered::Note };
         Ok(VersionRead { query, uncovered })
     }
 }
@@ -275,11 +265,7 @@ impl ToolSpec {
     /// layout (06.33).
     pub fn from_tool(tool: &Tool) -> Result<ToolSpec, SpecError> {
         let id = &tool.id;
-        let err = |section: &'static str, why: String| SpecError {
-            tool: id.clone(),
-            section,
-            why,
-        };
+        let err = |section: &'static str, why: String| SpecError { tool: id.clone(), section, why };
         let version = VersionRead::parse(id, &tool.version)?;
         let mut ops = BTreeMap::new();
         for (name, op) in &tool.operations {
@@ -288,10 +274,7 @@ impl ToolSpec {
             let settler = match (o.settled_by.as_deref(), o.settle) {
                 (Some(_), Some(s)) => Settler::TypeService(s),
                 (Some(_), None) => {
-                    return Err(err(
-                        "operations",
-                        format!("{name}: settled_by needs settle"),
-                    ));
+                    return Err(err("operations", format!("{name}: settled_by needs settle")));
                 }
                 (None, _) => Settler::Tool,
             };
@@ -301,21 +284,9 @@ impl ToolSpec {
                     params: op.params,
                     rest: op.rest,
                     files: op.files,
-                    input: if o.stdin == Some(true) {
-                        InputMode::Stdin
-                    } else {
-                        InputMode::Args
-                    },
-                    base: if o.base == Some(true) {
-                        BaseUse::Takes
-                    } else {
-                        BaseUse::Without
-                    },
-                    choice: if o.selects_files == Some(true) {
-                        FileChoice::Tool
-                    } else {
-                        FileChoice::Forge
-                    },
+                    input: if o.stdin == Some(true) { InputMode::Stdin } else { InputMode::Args },
+                    base: if o.base == Some(true) { BaseUse::Takes } else { BaseUse::Without },
+                    choice: if o.selects_files == Some(true) { FileChoice::Tool } else { FileChoice::Forge },
                     settler,
                 },
             );
@@ -350,17 +321,7 @@ impl ToolSpec {
             Some(p) => Some(Pin::parse(id, p)?),
             None => None,
         };
-        let spec = ToolSpec {
-            tool: tool.clone(),
-            version,
-            ops,
-            launch,
-            config,
-            audit,
-            readers,
-            diagnostics,
-            pin,
-        };
+        let spec = ToolSpec { tool: tool.clone(), version, ops, launch, config, audit, readers, diagnostics, pin };
         if let Some(why) = crate::format::format_shape(&spec) {
             return Err(err("operations", why));
         }
@@ -375,18 +336,12 @@ impl ToolSpec {
     /// The span covering `version`, if any.
     pub fn span(&self, version: &Version) -> Option<&VersionSpan> {
         let v = self.tool.versions.as_ref()?;
-        v.spans
-            .iter()
-            .find(|s| *version >= s.from && s.to.as_ref().is_none_or(|t| version < t))
+        v.spans.iter().find(|s| *version >= s.from && s.to.as_ref().is_none_or(|t| version < t))
     }
 
     /// The oldest release a range covers.
     pub fn oldest(&self) -> Option<&Version> {
-        self.tool
-            .versions
-            .as_ref()
-            .and_then(|v| v.spans.first())
-            .map(|s| &s.from)
+        self.tool.versions.as_ref().and_then(|v| v.spans.first()).map(|s| &s.from)
     }
 
     /// The newest release the tool file has been proven on.
@@ -402,16 +357,8 @@ impl ToolSpec {
 
 /// 06.33: consecutive, oldest first, no gaps or overlaps, only the last open, a template for every operation.
 /// (06.38, a template's placeholders against its operation, is the loader's.)
-fn check_ranges(
-    id: &ToolId,
-    spans: &[VersionSpan],
-    ops: &BTreeMap<OpName, OpSpec>,
-) -> Result<(), SpecError> {
-    let err = |why: String| SpecError {
-        tool: id.clone(),
-        section: "versions",
-        why,
-    };
+fn check_ranges(id: &ToolId, spans: &[VersionSpan], ops: &BTreeMap<OpName, OpSpec>) -> Result<(), SpecError> {
+    let err = |why: String| SpecError { tool: id.clone(), section: "versions", why };
     for (i, s) in spans.iter().enumerate() {
         let last = i + 1 == spans.len();
         match (&s.to, last) {
@@ -424,16 +371,10 @@ fn check_ranges(
         if let (Some(to), Some(next)) = (&s.to, spans.get(i + 1))
             && *to != next.from
         {
-            return Err(err(format!(
-                "range {} ends at {to}, the next starts at {}",
-                s.from, next.from
-            )));
+            return Err(err(format!("range {} ends at {to}, the next starts at {}", s.from, next.from)));
         }
         if let Some(name) = ops.keys().find(|name| !s.ops.contains_key(*name)) {
-            return Err(err(format!(
-                "range {} gives no template for {name}",
-                s.from
-            )));
+            return Err(err(format!("range {} gives no template for {name}", s.from)));
         }
     }
     Ok(())
@@ -452,9 +393,7 @@ impl ToolSpecs {
     }
 
     /// The given tools.
-    pub fn from_tools<'a>(
-        tools: impl IntoIterator<Item = &'a Tool>,
-    ) -> Result<ToolSpecs, Vec<SpecError>> {
+    pub fn from_tools<'a>(tools: impl IntoIterator<Item = &'a Tool>) -> Result<ToolSpecs, Vec<SpecError>> {
         let mut by_id = BTreeMap::new();
         let mut errors = Vec::new();
         for t in tools {
@@ -465,11 +404,7 @@ impl ToolSpecs {
                 Err(e) => errors.push(e),
             }
         }
-        if errors.is_empty() {
-            Ok(ToolSpecs { by_id })
-        } else {
-            Err(errors)
-        }
+        if errors.is_empty() { Ok(ToolSpecs { by_id }) } else { Err(errors) }
     }
 
     /// A tool.
@@ -484,11 +419,8 @@ impl ToolSpecs {
 
     /// The pinned tool that installs packages of `ecosystem` (`provision.installs.ecosystem`, 06.89).
     pub fn installer(&self, ecosystem: &str) -> Option<&Arc<ToolSpec>> {
-        self.by_id.values().find(|s| {
-            s.pin
-                .as_ref()
-                .and_then(|p| p.installs.as_ref())
-                .is_some_and(|i| i.ecosystem == ecosystem)
-        })
+        self.by_id
+            .values()
+            .find(|s| s.pin.as_ref().and_then(|p| p.installs.as_ref()).is_some_and(|i| i.ecosystem == ecosystem))
     }
 }

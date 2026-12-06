@@ -48,11 +48,7 @@ pub(crate) fn stmt<'r>(n: N<'r>) -> N<'r> {
         "decorated_definition" => n.field("definition").unwrap_or(n),
         "expression_statement" => {
             let named: Vec<N<'r>> = n.children().filter(|c| c.is_named()).collect();
-            if named.len() == 1 {
-                named.into_iter().next().unwrap_or(n)
-            } else {
-                n
-            }
+            if named.len() == 1 { named.into_iter().next().unwrap_or(n) } else { n }
         }
         _ => n,
     }
@@ -60,18 +56,9 @@ pub(crate) fn stmt<'r>(n: N<'r>) -> N<'r> {
 
 /// The statements of a module or of a class or function body.
 pub(crate) fn body<'r>(n: &N<'r>) -> Vec<N<'r>> {
-    let block = if n.kind() == "module" {
-        Some(n.clone())
-    } else {
-        n.field("body")
-    };
+    let block = if n.kind() == "module" { Some(n.clone()) } else { n.field("body") };
     block
-        .map(|b| {
-            b.children()
-                .filter(|c| c.is_named() && c.kind() != "comment")
-                .map(stmt)
-                .collect()
-        })
+        .map(|b| b.children().filter(|c| c.is_named() && c.kind() != "comment").map(stmt).collect())
         .unwrap_or_default()
 }
 
@@ -92,9 +79,7 @@ pub(crate) fn is_async(n: &N) -> bool {
 
 /// A definition's name (`""` without one).
 pub(crate) fn name_of(n: &N) -> String {
-    n.field("name")
-        .map(|x| x.text().into_owned())
-        .unwrap_or_default()
+    n.field("name").map(|x| x.text().into_owned()).unwrap_or_default()
 }
 
 /// The decorator expressions of a definition.
@@ -128,20 +113,14 @@ pub(crate) fn assign<'r>(n: &N<'r>) -> Option<Assign<'r>> {
                 match cur.field("right") {
                     Some(r) if r.kind() == "assignment" => cur = r,
                     r => {
-                        return Some(Assign {
-                            targets,
-                            value: r,
-                            aug: false,
-                        });
+                        return Some(Assign { targets, value: r, aug: false });
                     }
                 }
             }
         }
-        "augmented_assignment" => Some(Assign {
-            targets: n.field("left").into_iter().collect(),
-            value: n.field("right"),
-            aug: true,
-        }),
+        "augmented_assignment" => {
+            Some(Assign { targets: n.field("left").into_iter().collect(), value: n.field("right"), aug: true })
+        }
         _ => None,
     }
 }
@@ -167,15 +146,9 @@ pub(crate) fn dotted(n: &N) -> Option<String> {
 pub(crate) fn last_name(n: &N) -> String {
     match &*n.kind() {
         "identifier" => n.text().into_owned(),
-        "attribute" => n
-            .field("attribute")
-            .map(|a| a.text().into_owned())
-            .unwrap_or_default(),
+        "attribute" => n.field("attribute").map(|a| a.text().into_owned()).unwrap_or_default(),
         "subscript" => n.field("value").map(|v| last_name(&v)).unwrap_or_default(),
-        "call" => n
-            .field("function")
-            .map(|v| last_name(&v))
-            .unwrap_or_default(),
+        "call" => n.field("function").map(|v| last_name(&v)).unwrap_or_default(),
         _ => String::new(),
     }
 }
@@ -188,10 +161,7 @@ pub(crate) struct Args<'r> {
 
 /// A call's arguments.
 pub(crate) fn args<'r>(call: &N<'r>) -> Args<'r> {
-    let mut a = Args {
-        pos: vec![],
-        kw: vec![],
-    };
+    let mut a = Args { pos: vec![], kw: vec![] };
     let Some(list) = call.field("arguments") else {
         return a;
     };
@@ -218,13 +188,7 @@ pub(crate) fn bases<'r>(cls: &N<'r>) -> Vec<N<'r>> {
     cls.field("superclasses")
         .map(|s| {
             s.children()
-                .filter(|c| {
-                    c.is_named()
-                        && !matches!(
-                            &*c.kind(),
-                            "keyword_argument" | "comment" | "dictionary_splat"
-                        )
-                })
+                .filter(|c| c.is_named() && !matches!(&*c.kind(), "keyword_argument" | "comment" | "dictionary_splat"))
                 .collect()
         })
         .unwrap_or_default()
@@ -300,15 +264,11 @@ fn unescape(s: &str, raw: bool) -> String {
 /// The items of a list, tuple or set display (`a, b` without brackets is a tuple).
 pub(crate) fn elements<'r>(n: &N<'r>) -> Option<Vec<N<'r>>> {
     match &*n.kind() {
-        "list" | "tuple" | "set" | "expression_list" => Some(
-            n.children()
-                .filter(|c| c.is_named() && c.kind() != "comment")
-                .collect(),
-        ),
+        "list" | "tuple" | "set" | "expression_list" => {
+            Some(n.children().filter(|c| c.is_named() && c.kind() != "comment").collect())
+        }
         "parenthesized_expression" => {
-            let mut named = n
-                .children()
-                .filter(|c| c.is_named() && c.kind() != "comment");
+            let mut named = n.children().filter(|c| c.is_named() && c.kind() != "comment");
             match (named.next(), named.next()) {
                 (Some(only), None) => elements(&only),
                 _ => None,

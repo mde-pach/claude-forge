@@ -9,5 +9,7 @@ use crate::wire::Kind;
 /// name's, as `data/<name>` (`schemas/data/<name>.schema.json`).
 pub fn schemas() -> Vec<(String, Value)> {
     let kinds = Kind::ALL.iter().map(|k| (k.name().to_owned(), k.schema()));
-    kinds.chain(crate::wire::data::engine_data().into_iter().map(|(name, schema)| (format!("data/{name}"), schema))).collect()
+    kinds
+        .chain(crate::wire::data::engine_data().into_iter().map(|(name, schema)| (format!("data/{name}"), schema)))
+        .collect()
 }

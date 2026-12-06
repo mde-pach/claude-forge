@@ -12,9 +12,9 @@ use std::time::Duration;
 
 use forge_capabilities::deliver::is_forge;
 use forge_capabilities::{
-    Capabilities, CapabilityLog, CapabilityMemory, DeliveryBudget, DigestLimits, HookCall,
-    LogEntry, ModelSelector, OffReason, Places, SelectorConfig, SelectorHere, SelectorState,
-    SelectorStore, TriggerOutcome, TriggerScope, Triggers, at_trigger,
+    Capabilities, CapabilityLog, CapabilityMemory, DeliveryBudget, DigestLimits, HookCall, LogEntry, ModelSelector,
+    OffReason, Places, SelectorConfig, SelectorHere, SelectorState, SelectorStore, TriggerOutcome, TriggerScope,
+    Triggers, at_trigger,
 };
 use forge_check::TestBlocks;
 use forge_core::ids::ToolId;
@@ -22,9 +22,7 @@ use forge_core::output::Note;
 use forge_core::world::env::Switch;
 use forge_core::world::proc::Invocation;
 use forge_guard::line::Start;
-use forge_guard::{
-    BehaviourCounts, CallDecision, Context, Line, Moment, Surroundings, ToolCall, TurnChanges,
-};
+use forge_guard::{BehaviourCounts, CallDecision, Context, Line, Moment, Surroundings, ToolCall, TurnChanges};
 use forge_model::ScopePath;
 use forge_packs::ids::{FactName, RoleName};
 use forge_packs::model::support::RoleMarker;
@@ -35,8 +33,7 @@ use crate::budgets::Budgets;
 use crate::cache::SessionPlan;
 use crate::cache::runs_test_edits;
 use crate::decide::{
-    Effect, Fresh, Internal, Outside, OutsideArea, Ports, ReviewChange, TestEdits, TestText,
-    TurnView, TypeAnswer,
+    Effect, Fresh, Internal, Outside, OutsideArea, Ports, ReviewChange, TestEdits, TestText, TurnView, TypeAnswer,
 };
 use crate::error::HookError;
 use crate::event::{Envelope, ToolUseId};
@@ -57,9 +54,7 @@ const PS_TIMEOUT: Duration = Duration::from_secs(2);
 /// The directory of `path`, physical, with its name: a file that does not exist yet still has a parent.
 fn canonical_parent(path: &Path) -> PathBuf {
     match (path.parent(), path.file_name()) {
-        (Some(dir), Some(name)) => dir
-            .canonicalize()
-            .map_or_else(|_| path.to_path_buf(), |d| d.join(name)),
+        (Some(dir), Some(name)) => dir.canonicalize().map_or_else(|_| path.to_path_buf(), |d| d.join(name)),
         _ => path.to_path_buf(),
     }
 }
@@ -95,11 +90,7 @@ impl<'a> Live<'a> {
     }
 
     fn project(&self) -> Result<&'a Project, HookError> {
-        self.planning
-            .scope
-            .project
-            .as_ref()
-            .ok_or(HookError::NoPlan)
+        self.planning.scope.project.as_ref().ok_or(HookError::NoPlan)
     }
 
     fn bash(&self) -> Result<BashTrees<'a>, HookError> {
@@ -113,9 +104,7 @@ impl<'a> Live<'a> {
     }
 
     fn triggers(&self) -> Option<&Triggers> {
-        self.triggers
-            .get_or_init(|| Triggers::embedded().ok())
-            .as_ref()
+        self.triggers.get_or_init(|| Triggers::embedded().ok()).as_ref()
     }
 
     fn run(&self, asked: Asked<'_>, turn: TurnView<'_>) -> Result<RunSummary, HookError> {
@@ -127,25 +116,12 @@ impl<'a> Live<'a> {
         };
         let mut summary = checks::run(
             self.planning,
-            &RunAsk {
-                asked,
-                turn,
-                bases: &store.bases_dir(),
-                mirror: &store.mirror_dir(),
-            },
+            &RunAsk { asked, turn, bases: &store.bases_dir(), mirror: &store.mirror_dir() },
         )?;
         for w in written.iter().rev() {
             let advice = w.advice();
-            summary
-                .by_file
-                .entry(w.file.clone())
-                .or_default()
-                .insert(0, advice.clone());
-            summary.text = if summary.text.is_empty() {
-                advice
-            } else {
-                format!("{advice}\n{}", summary.text)
-            };
+            summary.by_file.entry(w.file.clone()).or_default().insert(0, advice.clone());
+            summary.text = if summary.text.is_empty() { advice } else { format!("{advice}\n{}", summary.text) };
         }
         Ok(summary)
     }
@@ -162,8 +138,7 @@ impl<'a> Live<'a> {
         let plan = self.planning.plan()?;
         let facts = self.planning.facts()?;
         let catalog = self.planning.catalog()?;
-        let mut wanted: Vec<(&forge_packs::model::items::Setup, &forge_packs::ids::ActionId, String)> =
-            Vec::new();
+        let mut wanted: Vec<(&forge_packs::model::items::Setup, &forge_packs::ids::ActionId, String)> = Vec::new();
         for rule in plan.rules() {
             for here in &rule.units {
                 let dir = facts.units().get(here.unit).dir().to_owned();
@@ -180,10 +155,7 @@ impl<'a> Live<'a> {
                     let Some(setup) = catalog.setup(setup) else {
                         continue;
                     };
-                    if !wanted
-                        .iter()
-                        .any(|(s, a, d)| s.id == setup.id && *a == action && *d == dir)
-                    {
+                    if !wanted.iter().any(|(s, a, d)| s.id == setup.id && *a == action && *d == dir) {
                         wanted.push((setup, action, dir.clone()));
                     }
                 }
@@ -193,15 +165,8 @@ impl<'a> Live<'a> {
             return Ok(Vec::new());
         }
         let world = self.planning.world;
-        let claude = world
-            .env
-            .claude_config_dir()
-            .unwrap_or_else(|| project.root.join(".claude"));
-        let bases = forge_apply::Bases::project(
-            project.root.clone(),
-            claude,
-            world.home.machine_record(&project.repo),
-        );
+        let claude = world.env.claude_config_dir().unwrap_or_else(|| project.root.join(".claude"));
+        let bases = forge_apply::Bases::project(project.root.clone(), claude, world.home.machine_record(&project.repo));
         let mut out = Vec::new();
         for (setup, action, dir) in wanted {
             let Some(file) = forge_apply::setup::action_file(setup, action, &dir) else {
@@ -230,8 +195,7 @@ impl<'a> Live<'a> {
                 if let Some(entry) = b.uncommitted.get(path) {
                     return Ok(match entry.state {
                         BaseState::Copied => {
-                            std::fs::read(b.copy_of(&self.planning.scope.store.bases_dir(), path))
-                                .ok()
+                            std::fs::read(b.copy_of(&self.planning.scope.store.bases_dir(), path)).ok()
                         }
                         BaseState::Deleted | BaseState::TooLarge => None,
                     });
@@ -262,9 +226,7 @@ impl<'a> Live<'a> {
         };
         let root = self.planning.scope.root();
         let config = SelectorConfig::load(world.home.selector_configuration().as_deref()).ok();
-        let state = config
-            .as_ref()
-            .map(|c| SelectorStore::new(&world.home).state(&c.disclosure()));
+        let state = config.as_ref().map(|c| SelectorStore::new(&world.home).state(&c.disclosure()));
         let model;
         let selector = match (&config, state) {
             (Some(c), Some(Ok(SelectorState::On(key)))) => {
@@ -275,35 +237,18 @@ impl<'a> Live<'a> {
             _ => SelectorHere::Off(OffReason::NoConsent),
         };
         let models = self.planning.models()?;
-        let transcript = || {
-            self.env
-                .transcript
-                .as_ref()
-                .and_then(|p| std::fs::read_to_string(p).ok())
-        };
+        let transcript = || self.env.transcript.as_ref().and_then(|p| std::fs::read_to_string(p).ok());
         with_resolver(self.planning, &repo, Net::HotPath, |resolver, specs| {
             let views = self.planning.engine.units.views(facts, root);
-            let here = Here {
-                resolver,
-                specs,
-                root_unit: views.unit(""),
-                catalog: self.planning.catalog()?,
-                plan,
-            };
+            let here = Here { resolver, specs, root_unit: views.unit(""), catalog: self.planning.catalog()?, plan };
             let capabilities = Capabilities::gather(plan, &here);
             let scope = TriggerScope {
                 triggers,
                 capabilities: &capabilities,
                 selector,
-                places: Places {
-                    root,
-                    home: self.home_dir.as_deref(),
-                    models,
-                },
+                places: Places { root, home: self.home_dir.as_deref(), models },
                 limits: DigestLimits::STANDARD,
-                budget: DeliveryBudget {
-                    chars: self.budgets.capability_chars,
-                },
+                budget: DeliveryBudget { chars: self.budgets.capability_chars },
                 session: &self.env.session,
                 now: self.now,
             };
@@ -334,21 +279,14 @@ impl Surroundings for Around<'_> {
     }
 
     fn turn_changes(&self) -> TurnChanges {
-        self.state
-            .turn
-            .base()
-            .map_or(TurnChanges::Unknown, TurnBase::changes)
+        self.state.turn.base().map_or(TurnChanges::Unknown, TurnBase::changes)
     }
 
     fn has_role(&self, path: &str, role: &RoleName) -> bool {
         self.planning
             .facts()
             .ok()
-            .and_then(|f| {
-                f.roles()
-                    .get(role)
-                    .map(|r| r.matches(f.files(), f.units(), path))
-            })
+            .and_then(|f| f.roles().get(role).map(|r| r.matches(f.files(), f.units(), path)))
             .unwrap_or(false)
     }
 
@@ -356,12 +294,7 @@ impl Surroundings for Around<'_> {
         let Ok(f) = self.planning.facts() else {
             return true;
         };
-        f.roles().get(role).is_none_or(|r| {
-            !f.files()
-                .paths()
-                .iter()
-                .any(|p| r.matches(f.files(), f.units(), p))
-        })
+        f.roles().get(role).is_none_or(|r| !f.files().paths().iter().any(|p| r.matches(f.files(), f.units(), p)))
     }
 }
 
@@ -423,39 +356,19 @@ impl Ports for Live<'_> {
             return false;
         };
         let args: Vec<&str> = command.words.iter().skip(at + 1).map(|w| w.text.as_str()).collect();
-        models
-            .get(command.name_at(at))
-            .and_then(|m| m.does_with(&args))
-            == Some(forge_guard::Does::Read)
+        models.get(command.name_at(at)).and_then(|m| m.does_with(&args)) == Some(forge_guard::Does::Read)
     }
 
     fn line(&self, command: &str) -> Result<Line, HookError> {
-        let start = Start {
-            cwd: self.planning.scope.cwd.clone(),
-            home: self.home_dir.clone(),
-        };
+        let start = Start { cwd: self.planning.scope.cwd.clone(), home: self.home_dir.clone() };
         Ok(Line::parse(command, self.planning.models()?, &start))
     }
 
-    fn guard(
-        &self,
-        call: &ToolCall<'_>,
-        counts: &dyn BehaviourCounts,
-        now: Moment,
-    ) -> Result<CallDecision, HookError> {
+    fn guard(&self, call: &ToolCall<'_>, counts: &dyn BehaviourCounts, now: Moment) -> Result<CallDecision, HookError> {
         let guard = self.planning.guard()?;
-        let around = Around {
-            planning: self.planning,
-            state: self.state,
-            session: self.planning.session()?,
-        };
+        let around = Around { planning: self.planning, state: self.state, session: self.planning.session()? };
         let scope = self.planning.scope;
-        let ctx = Context {
-            root: scope.root(),
-            cwd: &scope.cwd,
-            home: self.home_dir.as_deref(),
-            world: &around,
-        };
+        let ctx = Context { root: scope.root(), cwd: &scope.cwd, home: self.home_dir.as_deref(), world: &around };
         Ok(guard.decide(call, &ctx, counts, now))
     }
 
@@ -470,20 +383,11 @@ impl Ports for Live<'_> {
     fn snapshot(&self) -> Result<TurnBase, HookError> {
         let git = &self.project()?.git;
         let st = snapshot::status(git)?;
-        snapshot::write_base(
-            git,
-            &st,
-            &self.planning.scope.store.bases_dir(),
-            self.budgets,
-        )
+        snapshot::write_base(git, &st, &self.planning.scope.store.bases_dir(), self.budgets)
     }
 
     fn bash_tree(&self, id: &ToolUseId, fresh: Fresh) -> Result<String, HookError> {
-        self.bash()?.tree(
-            id.as_str(),
-            fresh == Fresh::Before,
-            self.budgets.bash_snapshot,
-        )
+        self.bash()?.tree(id.as_str(), fresh == Fresh::Before, self.budgets.bash_snapshot)
     }
 
     fn changed(&self, before: &str, after: &str) -> Result<Vec<String>, HookError> {
@@ -494,11 +398,7 @@ impl Ports for Live<'_> {
         self.run(Asked::AfterEdit(files), turn)
     }
 
-    fn outside_edit(
-        &self,
-        file: &Outside<'_>,
-        turn: TurnView<'_>,
-    ) -> Result<RunSummary, HookError> {
+    fn outside_edit(&self, file: &Outside<'_>, turn: TurnView<'_>) -> Result<RunSummary, HookError> {
         self.run(Asked::Outside(file), turn)
     }
 
@@ -522,8 +422,7 @@ impl Ports for Live<'_> {
                 && r.at_path(facts, path).is_some_and(|u| {
                     u.scope.contains(facts, ScopePath::Repository(path))
                         && u.enforcements.iter().any(|e| {
-                            !matches!(e.effect, forge_model::Effect::NotInEffect(_))
-                                && runs_test_edits(e.enforcement)
+                            !matches!(e.effect, forge_model::Effect::NotInEffect(_)) && runs_test_edits(e.enforcement)
                         })
                 })
         }) else {
@@ -538,9 +437,7 @@ impl Ports for Live<'_> {
         };
         let before = String::from_utf8_lossy(&before);
         let file = self.project()?.root.join(path);
-        let now = std::fs::read(&file)
-            .ok()
-            .map(|b| String::from_utf8_lossy(&b).into_owned());
+        let now = std::fs::read(&file).ok().map(|b| String::from_utf8_lossy(&b).into_owned());
         let after = match text {
             TestText::OnDisk => now,
             TestText::Proposed(change) => match change.apply(now.as_deref()) {
@@ -548,16 +445,8 @@ impl Ports for Live<'_> {
                 None => return Ok(None),
             },
         };
-        let tests = blocks
-            .edits(path, &before, after.as_deref())
-            .into_iter()
-            .filter(|e| !e.support)
-            .collect();
-        Ok(Some(TestEdits {
-            rule: rule.rule.id.clone(),
-            review: rule.rule.review.clone(),
-            tests,
-        }))
+        let tests = blocks.edits(path, &before, after.as_deref()).into_iter().filter(|e| !e.support).collect();
+        Ok(Some(TestEdits { rule: rule.rule.id.clone(), review: rule.rule.review.clone(), tests }))
     }
 
     fn collected(&self, id: &ToolUseId) -> Result<Option<Vec<String>>, HookError> {
@@ -591,9 +480,7 @@ impl Ports for Live<'_> {
             if pid <= 1 {
                 return false;
             }
-            let inv = Invocation::new(PS)
-                .args(["-o", "ppid=,args=", "-p", &pid.to_string()])
-                .timeout(PS_TIMEOUT);
+            let inv = Invocation::new(PS).args(["-o", "ppid=,args=", "-p", &pid.to_string()]).timeout(PS_TIMEOUT);
             let Ok(out) = proc.run(&inv) else {
                 return false;
             };
@@ -612,15 +499,9 @@ impl Ports for Live<'_> {
         let env = &self.planning.world.env;
         let under = |dir: &PathBuf| {
             path.starts_with(dir)
-                || dir
-                    .canonicalize()
-                    .is_ok_and(|d| path.starts_with(&d) || canonical_parent(path).starts_with(&d))
+                || dir.canonicalize().is_ok_and(|d| path.starts_with(&d) || canonical_parent(path).starts_with(&d))
         };
-        if env.temp_dirs().iter().any(under) {
-            OutsideArea::Scratch
-        } else {
-            OutsideArea::Elsewhere
-        }
+        if env.temp_dirs().iter().any(under) { OutsideArea::Scratch } else { OutsideArea::Elsewhere }
     }
 
     fn trigger(&self, call: &HookCall<'_>, memory: &CapabilityMemory) -> TriggerOutcome {
@@ -631,8 +512,7 @@ impl Ports for Live<'_> {
             return TriggerOutcome::default();
         };
         let reads = |t: &forge_capabilities::triggers::Trigger| {
-            t.event == call.event
-                && (t.tools.is_empty() || call.tool.is_some_and(|x| t.tools.iter().any(|y| y == x)))
+            t.event == call.event && (t.tools.is_empty() || call.tool.is_some_and(|x| t.tools.iter().any(|y| y == x)))
         };
         if !triggers.iter().any(reads) {
             return TriggerOutcome::default();
@@ -650,10 +530,7 @@ impl Ports for Live<'_> {
     }
 
     fn loads(&self, line: &Line) -> Vec<LogEntry> {
-        let named = line
-            .commands
-            .iter()
-            .any(|c| c.positions.iter().any(|&at| is_forge(c.name_at(at))));
+        let named = line.commands.iter().any(|c| c.positions.iter().any(|&at| is_forge(c.name_at(at))));
         if !named {
             return Vec::new();
         }
@@ -663,28 +540,15 @@ impl Ports for Live<'_> {
             let root = self.planning.scope.root();
             with_resolver(self.planning, repo, Net::HotPath, |resolver, specs| {
                 let views = self.planning.engine.units.views(facts, root);
-                let here = Here {
-                    resolver,
-                    specs,
-                    root_unit: views.unit(""),
-                    catalog: self.planning.catalog()?,
-                    plan,
-                };
-                Ok(forge_capabilities::loads(
-                    line,
-                    &Capabilities::gather(plan, &here),
-                    &self.env.session,
-                    self.now,
-                ))
+                let here = Here { resolver, specs, root_unit: views.unit(""), catalog: self.planning.catalog()?, plan };
+                Ok(forge_capabilities::loads(line, &Capabilities::gather(plan, &here), &self.env.session, self.now))
             })
         });
         gathered.unwrap_or_default()
     }
 
     fn excluded(&self, path: &str) -> bool {
-        self.planning
-            .facts()
-            .is_ok_and(|f| f.is_marked(RoleMarker::Excluded, path))
+        self.planning.facts().is_ok_and(|f| f.is_marked(RoleMarker::Excluded, path))
     }
 
     fn internal(&self, path: &Path) -> Internal {
@@ -716,12 +580,7 @@ impl Ports for Live<'_> {
 
     fn path_dirs(&self, tools: &[String]) -> Vec<PathBuf> {
         let home = &self.planning.world.home;
-        tools
-            .iter()
-            .filter_map(|t| ToolId::parse(t).ok())
-            .map(|id| home.path_dir(&id))
-            .filter(|d| d.is_dir())
-            .collect()
+        tools.iter().filter_map(|t| ToolId::parse(t).ok()).map(|id| home.path_dir(&id)).filter(|d| d.is_dir()).collect()
     }
 }
 
@@ -730,10 +589,7 @@ pub(crate) fn perform(live: &Live<'_>, effects: Vec<Effect>) -> Vec<Note> {
     let mut notes = Vec::new();
     for effect in effects {
         if let Err(e) = perform_one(live, effect, &mut notes) {
-            notes.push(Note::new(
-                forge_core::output::NoteKind::ForgeFailure,
-                format!("The session store: {e}"),
-            ));
+            notes.push(Note::new(forge_core::output::NoteKind::ForgeFailure, format!("The session store: {e}")));
         }
     }
     notes
@@ -743,11 +599,8 @@ fn append(path: &Path, lines: &[String]) -> Result<(), HookError> {
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir).map_err(|e| HookError::state(dir, e))?;
     }
-    let mut f = std::fs::OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(path)
-        .map_err(|e| HookError::state(path, e))?;
+    let mut f =
+        std::fs::OpenOptions::new().create(true).append(true).open(path).map_err(|e| HookError::state(path, e))?;
     for l in lines {
         writeln!(f, "{l}").map_err(|e| HookError::state(path, e))?;
     }
@@ -769,22 +622,13 @@ fn perform_one(live: &Live<'_>, effect: Effect, notes: &mut Vec<Note>) -> Result
         Effect::NormsTold(told) => store.add_norms_told(&told)?,
         Effect::CapabilityLog(entries) => {
             if let Some(p) = &scope.project {
-                CapabilityLog::new(&world.home, &p.repo)
-                    .append(&entries)
-                    .map_err(|e| {
-                        HookError::state(
-                            world.home.capability_log(&p.repo),
-                            std::io::Error::other(e.to_string()),
-                        )
-                    })?;
+                CapabilityLog::new(&world.home, &p.repo).append(&entries).map_err(|e| {
+                    HookError::state(world.home.capability_log(&p.repo), std::io::Error::other(e.to_string()))
+                })?;
             }
         }
         Effect::Note(n) => notes.push(n),
-        Effect::Behaviour {
-            agent,
-            policy,
-            state,
-        } => store.set_behaviour(&agent, &policy, &state)?,
+        Effect::Behaviour { agent, policy, state } => store.set_behaviour(&agent, &policy, &state)?,
         Effect::Review(change) => store.update_reviews(|reviews| match change {
             ReviewChange::Add(r) => {
                 if !reviews.iter().any(|x| x.key == r.key) {
@@ -806,11 +650,7 @@ fn perform_one(live: &Live<'_>, effect: Effect, notes: &mut Vec<Note>) -> Result
             append(&log, &[line])?;
         }
         Effect::Reviewer(id) => store.add_reviewer(&id)?,
-        Effect::Hold(id, held) => store.hold(
-            &id,
-            &held,
-            secs.saturating_sub(live.budgets.held_sweep.as_secs()),
-        )?,
+        Effect::Hold(id, held) => store.hold(&id, &held, secs.saturating_sub(live.budgets.held_sweep.as_secs()))?,
         Effect::Release(ids) => store.release(&ids)?,
         Effect::Bash(id, snap) => store.set_bash(&id, &snap)?,
         Effect::DropBash(id) => store.drop_bash(&id),
@@ -845,11 +685,7 @@ fn older_than(path: &Path, age: Duration, now: Duration) -> bool {
 
 /// When a session store was last touched: the newest of its directory and its entries, the lock file or not.
 fn last_touched(store: &Path) -> Option<Duration> {
-    let entries = std::fs::read_dir(store)
-        .into_iter()
-        .flatten()
-        .flatten()
-        .filter_map(|e| modified(&e.path()));
+    let entries = std::fs::read_dir(store).into_iter().flatten().flatten().filter_map(|e| modified(&e.path()));
     modified(store).into_iter().chain(entries).max()
 }
 
@@ -863,8 +699,7 @@ fn sweep(live: &Live<'_>) {
             let p = e.path();
             if p != store.dir()
                 && p.is_dir()
-                && last_touched(&p)
-                    .is_some_and(|t| live.now.saturating_sub(t) > live.budgets.session_sweep)
+                && last_touched(&p).is_some_and(|t| live.now.saturating_sub(t) > live.budgets.session_sweep)
             {
                 let _ = std::fs::remove_dir_all(&p);
             }

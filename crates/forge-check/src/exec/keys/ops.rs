@@ -269,7 +269,9 @@ fn pairs(a: &Assertion, b: &Value, n: &Value) -> Vec<Pair> {
 
 /// Whether the document's key has one of `any` (`if`).
 pub(crate) fn has_any(c: &KeyIf, doc: &Value) -> bool {
-    let Ok(p) = KeyPath::parse(&c.key) else { return false };
+    let Ok(p) = KeyPath::parse(&c.key) else {
+        return false;
+    };
     p.matches(doc).iter().any(|m| {
         let items: Vec<String> = match &m.value {
             Value::Array(a) => a.iter().map(text).collect(),
@@ -363,7 +365,11 @@ fn entries(a: &Assertion, v: Option<&Value>) -> Vec<Entry> {
             .into_iter()
             .flat_map(|(s, v)| {
                 if v.is_string() {
-                    s.split(sep.as_str()).map(str::trim).filter(|x| !x.is_empty()).map(|x| string(x.to_owned())).collect()
+                    s.split(sep.as_str())
+                        .map(str::trim)
+                        .filter(|x| !x.is_empty())
+                        .map(|x| string(x.to_owned()))
+                        .collect()
                 } else {
                     vec![(s, v)]
                 }
@@ -479,7 +485,9 @@ pub(crate) fn coverage(a: &Assertion, b: &Value, n: &Value, l: &Loaded) -> Vec<H
 
 /// Whether a value is on: equal to `value`, set to anything but `unless`, or true.
 fn on(a: &Assertion, v: Option<&Value>) -> bool {
-    let Some(v) = v.map(|v| read(a, v)) else { return false };
+    let Some(v) = v.map(|v| read(a, v)) else {
+        return false;
+    };
     if v.is_null() {
         return false;
     }
@@ -578,11 +586,15 @@ pub(crate) fn loosened(a: &Assertion, (b, n): (&Value, &Value), (bl, nl): (&Load
         };
         let lowered = match a.p.stricter {
             Some(Stricter::Higher) => {
-                let Some(x) = vb.as_ref().and_then(number) else { continue };
+                let Some(x) = vb.as_ref().and_then(number) else {
+                    continue;
+                };
                 vn.as_ref().and_then(number).is_none_or(|y| y < x)
             }
             Some(Stricter::Lower) => {
-                let Some(x) = vb.as_ref().and_then(number).filter(|x| *x > 0.0) else { continue };
+                let Some(x) = vb.as_ref().and_then(number).filter(|x| *x > 0.0) else {
+                    continue;
+                };
                 vn.as_ref().and_then(number).is_none_or(|y| y <= 0.0 || y > x)
             }
             None => {
@@ -753,7 +765,9 @@ pub(crate) fn version_at_least(a: &Assertion, want: &str, doc: &Value, l: &Loade
 pub(crate) fn contains_any(a: &Assertion, doc: &Value, l: &Loaded) -> Vec<Failing> {
     let m = all_matches(&a.paths, doc).into_iter().next();
     let have = entries(a, m.as_ref().map(|(_, m)| &m.value));
-    let norm = |s: &str| if a.p.ignore_space == Switched::On { s.replace(' ', "") } else { s.to_owned() };
+    let norm = |s: &str| {
+        if a.p.ignore_space == Switched::On { s.replace(' ', "") } else { s.to_owned() }
+    };
     if have.iter().any(|e| a.p.values.iter().any(|v| norm(v) == e.key)) {
         return Vec::new();
     }
@@ -788,7 +802,9 @@ pub(crate) fn set_names(set: &KeySet, docs: &[Value]) -> BTreeMap<String, String
             continue;
         }
         for k in &set.keys {
-            let Ok(p) = KeyPath::parse(&k.key) else { continue };
+            let Ok(p) = KeyPath::parse(&k.key) else {
+                continue;
+            };
             for m in p.matches(doc) {
                 let names: Vec<String> = if p.ends_wild() {
                     m.caps.last().cloned().into_iter().collect()
@@ -815,7 +831,9 @@ pub(crate) fn in_set(a: &Assertion, doc: &Value, l: &Loaded, names: &BTreeMap<St
     let allowed = a.p.allowed.as_deref().and_then(re);
     let mut out = Vec::new();
     for (_, m) in all_matches(&a.paths, doc) {
-        let Some(said) = m.caps.last().and_then(|n| names.get(n)) else { continue };
+        let Some(said) = m.caps.last().and_then(|n| names.get(n)) else {
+            continue;
+        };
         let value = text(&m.value);
         if allowed.as_ref().is_some_and(|r| is_match(r, &value)) {
             continue;
@@ -839,7 +857,9 @@ fn full_version(raw: &str) -> Option<Version> {
 pub(crate) fn satisfies(a: &Assertion, doc: &Value, l: &Loaded, other: Option<&Value>) -> Vec<Failing> {
     let Some(of) = &a.p.of else { return Vec::new() };
     let Some(odoc) = other else { return Vec::new() };
-    let Some((_, m)) = all_matches(&a.paths, doc).into_iter().next() else { return Vec::new() };
+    let Some((_, m)) = all_matches(&a.paths, doc).into_iter().next() else {
+        return Vec::new();
+    };
     let raw = text(&m.value);
     let version = full_version(&raw);
     let mut out = Vec::new();
@@ -877,11 +897,15 @@ pub(crate) fn same_major(a: &Assertion, doc: &Value, l: &Loaded) -> (Vec<Failing
     if a.p.with.is_none() {
         return (among(a, doc, l), notes);
     }
-    let Some((_, m)) = all_matches(&a.paths, doc).into_iter().next() else { return (out, notes) };
+    let Some((_, m)) = all_matches(&a.paths, doc).into_iter().next() else {
+        return (out, notes);
+    };
     let have = text(&m.value);
     let name = m.keys.last().cloned().unwrap_or_default();
     for w in a.p.with.as_ref().map(OneOrMany::to_vec).unwrap_or_default() {
-        let Some((_, o)) = all_matches(&paths(std::slice::from_ref(&w)), doc).into_iter().next() else { continue };
+        let Some((_, o)) = all_matches(&paths(std::slice::from_ref(&w)), doc).into_iter().next() else {
+            continue;
+        };
         let spec = text(&o.value);
         let other = o.keys.last().cloned().unwrap_or_default();
         let (Some(x), Some(y)) = (lowest_major(&have), lowest_major(&spec)) else {
@@ -919,7 +943,9 @@ fn among(a: &Assertion, doc: &Value, l: &Loaded) -> Vec<Failing> {
             lowest_major(&v).map(|x| (m, v, x))
         })
         .collect();
-    let Some((first, value, major)) = ranged.first() else { return Vec::new() };
+    let Some((first, value, major)) = ranged.first() else {
+        return Vec::new();
+    };
     let name = first.keys.last().cloned().unwrap_or_default();
     ranged[1..]
         .iter()
@@ -966,7 +992,9 @@ fn fill(name: &str, vars: &BTreeMap<String, String>, caps: &[String], entry: Opt
         return Some(caps.get(i.wrapping_sub(1)).cloned().unwrap_or_default());
     }
     if let Some(p) = name.strip_prefix("entry.") {
-        let (Some(e), Ok(path)) = (entry, KeyPath::parse(p)) else { return Some(String::new()) };
+        let (Some(e), Ok(path)) = (entry, KeyPath::parse(p)) else {
+            return Some(String::new());
+        };
         let texts: Vec<String> = path
             .matches(e)
             .iter()

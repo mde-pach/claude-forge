@@ -23,10 +23,7 @@ pub fn record_entries(text: &str) -> Vec<(String, RecordEntry)> {
             current = None;
         } else if let (Some(i), Some((k, v))) = (current, line.split_once(" = ")) {
             let v = v.trim();
-            let v = v
-                .strip_prefix('"')
-                .and_then(|v| v.strip_suffix('"'))
-                .unwrap_or(v);
+            let v = v.strip_prefix('"').and_then(|v| v.strip_suffix('"')).unwrap_or(v);
             out[i].1.insert(k.trim().to_string(), v.replace("\\\"", "\""));
         }
     }
@@ -36,19 +33,12 @@ pub fn record_entries(text: &str) -> Vec<(String, RecordEntry)> {
 /// The entries of table `table` in the record file at `path` (empty when the file is absent).
 pub fn record_table(path: &Path, table: &str) -> Vec<RecordEntry> {
     let text = fs::read_to_string(path).unwrap_or_default();
-    record_entries(&text)
-        .into_iter()
-        .filter(|(t, _)| t == table)
-        .map(|(_, e)| e)
-        .collect()
+    record_entries(&text).into_iter().filter(|(t, _)| t == table).map(|(_, e)| e).collect()
 }
 
 /// The `path`s of the owned files a record lists.
 pub fn recorded_files(path: &Path) -> Vec<String> {
-    record_table(path, "files")
-        .into_iter()
-        .filter_map(|e| e.get("path").cloned())
-        .collect()
+    record_table(path, "files").into_iter().filter_map(|e| e.get("path").cloned()).collect()
 }
 
 /// Sets the lock's `forge = "<version>"` (the version launcher's key, 12.21), adding the key first when absent.
@@ -69,6 +59,5 @@ pub fn pin_version(p: &Project, version: &str) {
     if !done {
         lines.insert(0, format!("forge = \"{version}\""));
     }
-    fs::write(&path, lines.join("\n") + "\n")
-        .unwrap_or_else(|e| panic!("cannot write forge.lock: {e}"));
+    fs::write(&path, lines.join("\n") + "\n").unwrap_or_else(|e| panic!("cannot write forge.lock: {e}"));
 }

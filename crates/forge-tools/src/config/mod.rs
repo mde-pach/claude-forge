@@ -224,16 +224,8 @@ impl ConfigSpec {
                     (None, Some(s)) => Within::Section(s),
                     (None, None) => Within::File,
                 },
-                presence: if l.always == Some(true) {
-                    Presence::Always
-                } else {
-                    Presence::Required
-                },
-                missing: if l.ends_search == Some(true) {
-                    OnMissingTable::EndSearch
-                } else {
-                    OnMissingTable::Continue
-                },
+                presence: if l.always == Some(true) { Presence::Always } else { Presence::Required },
+                missing: if l.ends_search == Some(true) { OnMissingTable::EndSearch } else { OnMissingTable::Continue },
                 file: l.file,
             })
             .collect();
@@ -241,42 +233,21 @@ impl ConfigSpec {
             LayeringWire::Include(i) => Layering::Include(Include {
                 file: i.file,
                 key: i.key,
-                list: if i.list == Some(true) {
-                    ListForm::List
-                } else {
-                    ListForm::Single
-                },
-                form: if i.dot == Some(true) {
-                    PathForm::Dotted
-                } else {
-                    PathForm::Bare
-                },
+                list: if i.list == Some(true) { ListForm::List } else { ListForm::Single },
+                form: if i.dot == Some(true) { PathForm::Dotted } else { PathForm::Bare },
             }),
-            LayeringWire::OwnedKeys(o) => Layering::OwnedKeys(OwnedKeys {
-                table: key_path(&o.table),
-                level: o.level,
-            }),
+            LayeringWire::OwnedKeys(o) => Layering::OwnedKeys(OwnedKeys { table: key_path(&o.table), level: o.level }),
         });
         Ok(Some(ConfigSpec {
             locations,
-            prefix: if w.unprefixed == Some(true) {
-                Prefix::Unprefixed
-            } else {
-                Prefix::Shared
-            },
+            prefix: if w.unprefixed == Some(true) { Prefix::Unprefixed } else { Prefix::Shared },
             dialect: w.dialect,
             table: w.table,
             layering,
             base: w.base,
             create: w.create,
             replaces: w.replaces.unwrap_or_default().into_iter().collect(),
-            personal: w
-                .personal
-                .map(|p| Personal {
-                    arg: p.arg,
-                    env: p.env,
-                })
-                .unwrap_or_default(),
+            personal: w.personal.map(|p| Personal { arg: p.arg, env: p.env }).unwrap_or_default(),
             off: w.off,
             options_at: w.options_at,
         }))
@@ -284,11 +255,7 @@ impl ConfigSpec {
 
     /// The dialect of the tool's files: the declared one, else the first location's extension.
     pub fn dialect_kind(&self) -> Option<DialectKind> {
-        self.dialect.or_else(|| {
-            self.locations
-                .first()
-                .and_then(|l| DialectKind::of_file(&l.file))
-        })
+        self.dialect.or_else(|| self.locations.first().and_then(|l| DialectKind::of_file(&l.file)))
     }
 }
 
@@ -321,26 +288,18 @@ fn parent(dir: &str) -> Option<&str> {
 
 /// A key path as a tool file writes it (`tool.ruff`), as its segments; read once, at load.
 fn key_path(dotted: &str) -> Vec<String> {
-    dotted
-        .split('.')
-        .filter(|s| !s.is_empty())
-        .map(str::to_owned)
-        .collect()
+    dotted.split('.').filter(|s| !s.is_empty()).map(str::to_owned).collect()
 }
 
 fn has_table(text: &str, table: &[String]) -> bool {
     let Ok(v) = forge_core::toml_doc::parse(text) else {
         return false;
     };
-    table
-        .iter()
-        .try_fold(&v, |at, k| at.get(k))
-        .is_some_and(Value::is_object)
+    table.iter().try_fold(&v, |at, k| at.get(k)).is_some_and(Value::is_object)
 }
 
 fn has_section(text: &str, section: &str) -> bool {
-    forge_core::ini::Ini::parse(text, forge_core::ini::KeyCase::Lower)
-        .is_ok_and(|i| i.has_section(section))
+    forge_core::ini::Ini::parse(text, forge_core::ini::KeyCase::Lower).is_ok_and(|i| i.has_section(section))
 }
 
 /// Where the project configures `spec`'s tool for `dir` (06.56): the first location, in the tool's order, found
@@ -358,20 +317,14 @@ pub fn location(spec: &ToolSpec, root: &Path, dir: &str) -> Option<FoundConfig> 
             let holds = match &l.within {
                 Within::File => true,
                 Within::Table(t) => {
-                    l.presence == Presence::Always
-                        || std::fs::read_to_string(&path).is_ok_and(|s| has_table(&s, t))
+                    l.presence == Presence::Always || std::fs::read_to_string(&path).is_ok_and(|s| has_table(&s, t))
                 }
                 Within::Section(s) => {
-                    l.presence == Presence::Always
-                        || std::fs::read_to_string(&path).is_ok_and(|x| has_section(&x, s))
+                    l.presence == Presence::Always || std::fs::read_to_string(&path).is_ok_and(|x| has_section(&x, s))
                 }
             };
             if holds {
-                return Some(FoundConfig {
-                    file: rel,
-                    dir: at.to_owned(),
-                    within: l.within.clone(),
-                });
+                return Some(FoundConfig { file: rel, dir: at.to_owned(), within: l.within.clone() });
             }
             if l.missing == OnMissingTable::EndSearch {
                 return None;
@@ -384,18 +337,14 @@ pub fn location(spec: &ToolSpec, root: &Path, dir: &str) -> Option<FoundConfig> 
 
 /// Whether the tool counts as configured for `dir`: a location is found, or the tool has no `config` (06.58).
 pub fn configured(spec: &ToolSpec, root: &Path, dir: &str) -> bool {
-    spec.config.as_ref().is_none_or(|c| c.locations.is_empty())
-        || location(spec, root, dir).is_some()
+    spec.config.as_ref().is_none_or(|c| c.locations.is_empty()) || location(spec, root, dir).is_some()
 }
 
 /// The file name of the tool's layers: the include's file, else the file Forge creates, else the first location.
 fn layer_file(cfg: &ConfigSpec) -> Option<&str> {
     match &cfg.layering {
         Some(Layering::Include(i)) => Some(i.file.as_str()),
-        _ => cfg
-            .create
-            .as_deref()
-            .or_else(|| cfg.locations.first().map(|l| l.file.as_str())),
+        _ => cfg.create.as_deref().or_else(|| cfg.locations.first().map(|l| l.file.as_str())),
     }
 }
 
@@ -446,9 +395,9 @@ pub fn same_path(a: &str, b: &str) -> bool {
 pub fn holds(found: Option<&Value>, recorded: &Value) -> bool {
     match (found, recorded) {
         (Some(Value::String(f)), Value::String(r)) => same_path(f, r),
-        (Some(Value::Array(items)), Value::String(r)) => items
-            .iter()
-            .any(|i| i.as_str().is_some_and(|s| same_path(s, r))),
+        (Some(Value::Array(items)), Value::String(r)) => {
+            items.iter().any(|i| i.as_str().is_some_and(|s| same_path(s, r)))
+        }
         (Some(f), r) => f == r,
         (None, _) => false,
     }
@@ -549,11 +498,7 @@ enum Put {
 /// makes it a list with the scalar first (a level becomes `[<level>, …]`). `None` when the pointer goes through
 /// a value that holds no keys.
 fn put(doc: &mut Value, pointer: &str, value: Value) -> Option<()> {
-    let mut parts: Vec<String> = pointer
-        .split('/')
-        .skip(1)
-        .map(|p| p.replace("~1", "/").replace("~0", "~"))
-        .collect();
+    let mut parts: Vec<String> = pointer.split('/').skip(1).map(|p| p.replace("~1", "/").replace("~0", "~")).collect();
     let how = if parts.last().is_some_and(|p| p == "-") {
         parts.pop();
         Put::Append
@@ -566,11 +511,7 @@ fn put(doc: &mut Value, pointer: &str, value: Value) -> Option<()> {
             Ok(i) => {
                 if !at.is_array() {
                     let first = std::mem::take(at);
-                    *at = Value::Array(if first.is_null() {
-                        Vec::new()
-                    } else {
-                        vec![first]
-                    });
+                    *at = Value::Array(if first.is_null() { Vec::new() } else { vec![first] });
                 }
                 let Value::Array(a) = at else { return None };
                 if a.len() <= i {
@@ -636,16 +577,8 @@ fn code_place(spec: &ToolSpec, code: &str) -> Option<CodePlace> {
             .filter_map(|n| c.name(n).map(|m| (n.to_owned(), m.as_str().to_owned())))
             .collect();
         let pointer = fill_pointer(at.pointers.first()?, code, &groups);
-        let value = if pointer.ends_with("/-") {
-            Value::String(code.to_owned())
-        } else {
-            eff.on.first()?.clone()
-        };
-        return Some(CodePlace {
-            pointer,
-            value,
-            groups,
-        });
+        let value = if pointer.ends_with("/-") { Value::String(code.to_owned()) } else { eff.on.first()?.clone() };
+        return Some(CodePlace { pointer, value, groups });
     }
     None
 }
@@ -654,41 +587,24 @@ fn code_place(spec: &ToolSpec, code: &str) -> Option<CodePlace> {
 /// switched on at a blocking level, then its settings merged in. Settings are relative to the
 /// tool's table; a shared-file table (`tool.ruff`) is not repeated in Forge's own file.
 pub fn render_forge_layer(spec: &ToolSpec, entries: &[LayerEntry]) -> Result<String, RenderError> {
-    let cfg = spec
-        .config
-        .as_ref()
-        .ok_or_else(|| RenderError::NoDialect(spec.id().clone()))?;
-    let kind = cfg
-        .dialect_kind()
-        .ok_or_else(|| RenderError::NoDialect(spec.id().clone()))?;
+    let cfg = spec.config.as_ref().ok_or_else(|| RenderError::NoDialect(spec.id().clone()))?;
+    let kind = cfg.dialect_kind().ok_or_else(|| RenderError::NoDialect(spec.id().clone()))?;
     let dialect = kind.dialect();
     let mut doc = match &cfg.base {
         Some(b) => dialect.read(b)?,
         None => Value::Object(Map::new()),
     };
-    let unplaceable = |pointer: &str| RenderError::Unplaceable {
-        tool: spec.id().clone(),
-        pointer: pointer.to_owned(),
-    };
+    let unplaceable = |pointer: &str| RenderError::Unplaceable { tool: spec.id().clone(), pointer: pointer.to_owned() };
     for e in entries {
         for code in &e.codes {
-            let CodePlace {
-                pointer,
-                value,
-                groups,
-            } = code_place(spec, code).ok_or_else(|| RenderError::NoCodePlace {
-                tool: spec.id().clone(),
-                code: code.clone(),
-            })?;
+            let CodePlace { pointer, value, groups } = code_place(spec, code)
+                .ok_or_else(|| RenderError::NoCodePlace { tool: spec.id().clone(), code: code.clone() })?;
             put(&mut doc, &pointer, value).ok_or_else(|| unplaceable(&pointer))?;
             if let Some((_, options)) = e.options.iter().find(|(c, _)| c == code) {
                 let at = cfg
                     .options_at
                     .as_deref()
-                    .ok_or_else(|| RenderError::NoOptionsPlace {
-                        tool: spec.id().clone(),
-                        code: code.clone(),
-                    })?;
+                    .ok_or_else(|| RenderError::NoOptionsPlace { tool: spec.id().clone(), code: code.clone() })?;
                 let pointer = fill_pointer(at, code, &groups);
                 put(&mut doc, &pointer, options.clone()).ok_or_else(|| unplaceable(&pointer))?;
             }
@@ -707,16 +623,11 @@ pub fn include_edits(
     dirs: &[String],
     read: &dyn Fn(&str) -> Option<String>,
 ) -> Result<Vec<ConfigWrite>, RenderError> {
-    let cfg = spec
-        .config
-        .as_ref()
-        .ok_or_else(|| RenderError::NoDialect(spec.id().clone()))?;
+    let cfg = spec.config.as_ref().ok_or_else(|| RenderError::NoDialect(spec.id().clone()))?;
     let Some(Layering::Include(inc)) = &cfg.layering else {
         return Ok(Vec::new());
     };
-    let kind = cfg
-        .dialect_kind()
-        .ok_or_else(|| RenderError::NoDialect(spec.id().clone()))?;
+    let kind = cfg.dialect_kind().ok_or_else(|| RenderError::NoDialect(spec.id().clone()))?;
     let dialect = kind.dialect();
     let layer = format!("{FORGE_LAYERS}/{}", inc.file);
     let mut out: Vec<ConfigWrite> = Vec::new();
@@ -739,11 +650,7 @@ pub fn include_edits(
             Within::Table(t) => t,
             _ => &[],
         };
-        let at = IncludeAt {
-            table,
-            key: inc.key.as_deref(),
-            list: inc.list,
-        };
+        let at = IncludeAt { table, key: inc.key.as_deref(), list: inc.list };
         let edit = match text {
             Some(t) => dialect.include(&t, &at, &path),
             None => IncludeEdit::Created(dialect.create(&at, &path)),
@@ -761,16 +668,11 @@ pub fn owned_key_edits(
     codes: &[String],
     read: &dyn Fn(&str) -> Option<String>,
 ) -> Result<Vec<ConfigWrite>, RenderError> {
-    let cfg = spec
-        .config
-        .as_ref()
-        .ok_or_else(|| RenderError::NoDialect(spec.id().clone()))?;
+    let cfg = spec.config.as_ref().ok_or_else(|| RenderError::NoDialect(spec.id().clone()))?;
     let Some(Layering::OwnedKeys(owned)) = &cfg.layering else {
         return Ok(Vec::new());
     };
-    let kind = cfg
-        .dialect_kind()
-        .ok_or_else(|| RenderError::NoDialect(spec.id().clone()))?;
+    let kind = cfg.dialect_kind().ok_or_else(|| RenderError::NoDialect(spec.id().clone()))?;
     let dialect = kind.dialect();
     let level = owned.level.clone();
     let mut out: Vec<ConfigWrite> = Vec::new();
@@ -817,37 +719,22 @@ pub fn render_personal_layer(
     entries: &[LayerEntry],
     read: &dyn Fn(&str) -> Option<String>,
 ) -> Result<(String, String), RenderError> {
-    let cfg = spec
-        .config
-        .as_ref()
-        .ok_or_else(|| RenderError::NoDialect(spec.id().clone()))?;
-    let kind = cfg
-        .dialect_kind()
-        .ok_or_else(|| RenderError::NoDialect(spec.id().clone()))?;
+    let cfg = spec.config.as_ref().ok_or_else(|| RenderError::NoDialect(spec.id().clone()))?;
+    let kind = cfg.dialect_kind().ok_or_else(|| RenderError::NoDialect(spec.id().clone()))?;
     let dialect = kind.dialect();
-    let layer = personal_layer_path(spec, root, dir)
-        .ok_or_else(|| RenderError::NoDialect(spec.id().clone()))?;
+    let layer = personal_layer_path(spec, root, dir).ok_or_else(|| RenderError::NoDialect(spec.id().clone()))?;
     let found = location(spec, root, dir);
     match &cfg.layering {
         Some(Layering::OwnedKeys(owned)) => {
-            let text = found
-                .as_ref()
-                .and_then(|f| read(&f.file))
-                .unwrap_or_default();
+            let text = found.as_ref().and_then(|f| read(&f.file)).unwrap_or_default();
             let mut table: Vec<String> = Vec::new();
-            if let Some(FoundConfig {
-                within: Within::Table(t),
-                ..
-            }) = &found
-            {
+            if let Some(FoundConfig { within: Within::Table(t), .. }) = &found {
                 table.extend(t.iter().cloned());
             }
             table.extend(owned.table.iter().cloned());
             let level = owned.level.clone();
-            let keys: Vec<(String, Value)> = entries
-                .iter()
-                .flat_map(|e| e.codes.iter().map(|c| (c.clone(), level.clone())))
-                .collect();
+            let keys: Vec<(String, Value)> =
+                entries.iter().flat_map(|e| e.codes.iter().map(|c| (c.clone(), level.clone()))).collect();
             Ok((layer, dialect.set(&text, &table, &keys)?))
         }
         _ => {
@@ -860,11 +747,7 @@ pub fn render_personal_layer(
                 return Ok((layer, body));
             };
             let path = relative(&layer, &f.file, inc.form);
-            let at = IncludeAt {
-                table: &[],
-                key: inc.key.as_deref(),
-                list: inc.list,
-            };
+            let at = IncludeAt { table: &[], key: inc.key.as_deref(), list: inc.list };
             let text = match dialect.include(&body, &at, &path) {
                 IncludeEdit::Edited(t) | IncludeEdit::Created(t) => t,
                 IncludeEdit::AlreadyIncluded => body,
@@ -933,14 +816,5 @@ pub fn includes_of(spec: &ToolSpec, found: &FoundConfig, text: &str) -> Vec<Stri
         Within::Table(t) => t,
         _ => &[],
     };
-    kind.dialect()
-        .included(
-            text,
-            &IncludeAt {
-                table,
-                key: inc.key.as_deref(),
-                list: inc.list,
-            },
-        )
-        .unwrap_or_default()
+    kind.dialect().included(text, &IncludeAt { table, key: inc.key.as_deref(), list: inc.list }).unwrap_or_default()
 }

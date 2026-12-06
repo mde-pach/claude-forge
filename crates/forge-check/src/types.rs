@@ -30,7 +30,13 @@ impl<'a> RunTypes<'a> {
 
     /// The verdict of each of `matches` (in language `lang`) from the type service of the unit at `unit`, asked
     /// within `left`.
-    pub(crate) fn verdicts(&self, unit: &str, lang: &str, matches: &[Match], left: Duration) -> Result<Vec<Verdict>, TypesError> {
+    pub(crate) fn verdicts(
+        &self,
+        unit: &str,
+        lang: &str,
+        matches: &[Match],
+        left: Duration,
+    ) -> Result<Vec<Verdict>, TypesError> {
         let socket = self.socket(unit)?;
         let mut waits = WAITS;
         waits.question = waits.question.min(left);

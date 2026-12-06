@@ -102,10 +102,7 @@ fn s08_5_b_files_of_an_excluded_role_are_never_judged() {
     let p = Project::new();
     p.pack(
         &Pack::new("t")
-            .role(
-                "generated",
-                json!({"description": "Generated files.", "files": ["gen/**"], "excluded": true}),
-            )
+            .role("generated", json!({"description": "Generated files.", "files": ["gen/**"], "excluded": true}))
             .rule("no-todo", grep_rule("TODO")),
     );
     p.file("gen/out.txt", "TODO\n");
@@ -113,10 +110,7 @@ fn s08_5_b_files_of_an_excluded_role_are_never_judged() {
 
     let run = check_all(&p);
 
-    let paths: Vec<String> = finding_tuples(&run, RULE)
-        .into_iter()
-        .map(|f| f.0)
-        .collect();
+    let paths: Vec<String> = finding_tuples(&run, RULE).into_iter().map(|f| f.0).collect();
     assert_eq!(paths, vec!["app.txt"], "{run:?}");
 }
 
@@ -128,8 +122,7 @@ fn s08_5_c_any_file_name_is_taken_as_it_is() {
 
     let run = check_all(&p);
 
-    run.has_finding_at(RULE, "odd name.txt")
-        .has_finding_at(RULE, "tab\tname.txt");
+    run.has_finding_at(RULE, "odd name.txt").has_finding_at(RULE, "tab\tname.txt");
 }
 
 // ----- the run policy (08.6), one test per cell -----
@@ -178,9 +171,7 @@ fn s08_6_d_advice_in_turn_is_advice_after_an_edit() {
 
     let cycle = s.write_through("app.txt", "x\nTODO\n");
 
-    cycle
-        .batch
-        .has_context(&format!("app.txt:2 Advice: {SAYS}"));
+    cycle.batch.has_context(&format!("app.txt:2 Advice: {SAYS}"));
 }
 
 #[test]
@@ -194,10 +185,7 @@ fn s08_6_e_errors_outside_the_repository_become_advice() {
     let call = s.write(&outside.display().to_string(), "TODO\n");
     s.pre_tool(&call).not_refused();
     fs::write(&outside, "TODO\n").expect("written");
-    s.post_tool(
-        &call,
-        json!({"type": "create", "filePath": outside.display().to_string()}),
-    );
+    s.post_tool(&call, json!({"type": "create", "filePath": outside.display().to_string()}));
     let batch = s.batch_end(&[&call]);
 
     batch.has_context(&format!("Advice: {SAYS}"));
@@ -216,15 +204,10 @@ fn s08_6_f_a_scratch_run_judges_only_scratch_rules() {
     let call = s.write(&file.display().to_string(), "TODO\nFIXME\n");
     s.pre_tool(&call).not_refused();
     fs::write(&file, "TODO\nFIXME\n").expect("written");
-    s.post_tool(
-        &call,
-        json!({"type": "create", "filePath": file.display().to_string()}),
-    );
+    s.post_tool(&call, json!({"type": "create", "filePath": file.display().to_string()}));
     let batch = s.batch_end(&[&call]);
 
-    batch
-        .has_context("No FIXME in scratch files.")
-        .context_lacks(SAYS);
+    batch.has_context("No FIXME in scratch files.").context_lacks(SAYS);
 }
 
 #[test]
@@ -238,11 +221,7 @@ fn s08_6_g_a_pull_request_run_does_not_report_advice() {
             "severity": {"field": "level", "error": ["error"], "advice": ["warning"]}
         })),
     );
-    p.pack(
-        &Pack::new("t")
-            .tool("gg", tool)
-            .rule("no-todo", run_rule("gg", "out")),
-    );
+    p.pack(&Pack::new("t").tool("gg", tool).rule("no-todo", run_rule("gg", "out")));
     p.file("README.md", "r\n").commit("init");
     p.branch("feature");
     p.file("app.txt", "x\n").commit("feature");
@@ -273,22 +252,14 @@ fn s08_6_i_advice_in_the_commit_check_is_shown_and_never_blocks() {
             "severity": {"field": "level", "error": ["error"], "advice": ["warning"]}
         })),
     );
-    p.pack(
-        &Pack::new("t")
-            .tool("gg", tool)
-            .rule("no-todo", run_rule("gg", "out")),
-    );
+    p.pack(&Pack::new("t").tool("gg", tool).rule("no-todo", run_rule("gg", "out")));
     p.file("app.txt", "x\n").commit("init");
     p.file("app.txt", "y\n").stage(&["app.txt"]);
 
     let run = check_changed(&p);
 
     run.success();
-    assert_eq!(
-        run.json()["status"],
-        "pass",
-        "advice-only ends as pass\n{run:?}"
-    );
+    assert_eq!(run.json()["status"], "pass", "advice-only ends as pass\n{run:?}");
     assert_eq!(run.findings_of(RULE)[0]["severity"], "advice", "{run:?}");
 }
 
@@ -371,10 +342,7 @@ fn s08_9_a_a_reference_without_a_merge_base_does_not_run() {
     let run = p.forge(["check", "--since", "other"]);
 
     run.exit(2);
-    assert!(
-        out(&run).contains("no merge base for other and HEAD (fetch it: git fetch origin "),
-        "{run:?}"
-    );
+    assert!(out(&run).contains("no merge base for other and HEAD (fetch it: git fetch origin "), "{run:?}");
 }
 
 #[test]
@@ -389,10 +357,7 @@ fn s08_9_b_a_pull_request_change_holds_the_branch_and_untracked_files() {
 
     let run = p.forge(["check", "--since", "main", "--json"]);
 
-    let mut paths: Vec<String> = finding_tuples(&run, RULE)
-        .into_iter()
-        .map(|f| f.0)
-        .collect();
+    let mut paths: Vec<String> = finding_tuples(&run, RULE).into_iter().map(|f| f.0).collect();
     paths.sort();
     assert_eq!(paths, vec!["committed.txt", "untracked.txt"], "{run:?}");
 }
@@ -407,10 +372,7 @@ fn s08_10_the_whole_project_is_tracked_and_untracked_files_not_ignored() {
 
     let run = check_all(&p);
 
-    let mut paths: Vec<String> = finding_tuples(&run, RULE)
-        .into_iter()
-        .map(|f| f.0)
-        .collect();
+    let mut paths: Vec<String> = finding_tuples(&run, RULE).into_iter().map(|f| f.0).collect();
     paths.sort();
     assert_eq!(paths, vec!["tracked.txt", "untracked.txt"], "{run:?}");
 }
@@ -427,17 +389,13 @@ fn s08_11_a_ratchet_counts_the_base_copy_from_the_base_commit() {
         }
     }));
     p.file("app.txt", "TODO one\n").commit("init");
-    p.file("app.txt", "TODO one\nTODO two\n")
-        .stage(&["app.txt"]);
+    p.file("app.txt", "TODO one\nTODO two\n").stage(&["app.txt"]);
 
     let run = check_changed(&p);
 
     run.exit(1);
     assert_eq!(
-        finding_tuples(&run, RULE)
-            .into_iter()
-            .map(|f| (f.0, f.2))
-            .collect::<Vec<_>>(),
+        finding_tuples(&run, RULE).into_iter().map(|f| (f.0, f.2)).collect::<Vec<_>>(),
         vec![("app.txt".to_string(), format!("{SAYS} (1 -> 2)"))],
         "{run:?}"
     );
@@ -469,9 +427,7 @@ fn changelog_rule() -> Value {
 /// A repository on `main` with src/a.txt, src/b.txt and CHANGELOG.md, then on branch `feature`.
 fn branched(default: &str) -> Project {
     let p = one_rule(changelog_rule());
-    p.file("src/a.txt", "a\n")
-        .file("src/b.txt", "b\n")
-        .file("CHANGELOG.md", "# Changes\n");
+    p.file("src/a.txt", "a\n").file("src/b.txt", "b\n").file("CHANGELOG.md", "# Changes\n");
     p.commit("init");
     if default != "main" {
         p.git(["branch", "-m", "main", default]);
@@ -485,8 +441,7 @@ const PAIR: &str = "t/no-todo";
 #[test]
 fn s08_15_a_branch_enforcement_judges_the_change_since_the_branch_start() {
     let p = branched("main");
-    p.file("CHANGELOG.md", "# Changes\n- a\n")
-        .commit("changelog");
+    p.file("CHANGELOG.md", "# Changes\n- a\n").commit("changelog");
     p.file("src/a.txt", "a2\n").stage(&["src/a.txt"]);
 
     let run = check_changed(&p);
@@ -497,17 +452,14 @@ fn s08_15_a_branch_enforcement_judges_the_change_since_the_branch_start() {
 #[test]
 fn s08_16_without_main_the_default_branch_is_master() {
     let p = branched("master");
-    p.file("CHANGELOG.md", "# Changes\n- a\n")
-        .commit("changelog");
+    p.file("CHANGELOG.md", "# Changes\n- a\n").commit("changelog");
     p.file("src/a.txt", "a2\n").stage(&["src/a.txt"]);
 
     let run = check_changed(&p);
 
     run.success().no_finding(PAIR);
     assert!(
-        !run.notes().iter().any(|n| n["text"]
-            .as_str()
-            .is_some_and(|t| t.starts_with("compared with "))),
+        !run.notes().iter().any(|n| n["text"].as_str().is_some_and(|t| t.starts_with("compared with "))),
         "{run:?}"
     );
 }
@@ -520,18 +472,14 @@ fn s08_17_a_branch_finding_about_a_file_the_run_did_not_change_is_dropped() {
 
     let run = check_changed(&p);
 
-    let paths: Vec<String> = finding_tuples(&run, PAIR)
-        .into_iter()
-        .map(|f| f.0)
-        .collect();
+    let paths: Vec<String> = finding_tuples(&run, PAIR).into_iter().map(|f| f.0).collect();
     assert_eq!(paths, vec!["src/a.txt"], "{run:?}");
 }
 
 #[test]
 fn s08_18_without_a_default_branch_the_runs_own_change_is_judged_with_a_note() {
     let p = branched("trunk");
-    p.file("CHANGELOG.md", "# Changes\n- a\n")
-        .commit("changelog");
+    p.file("CHANGELOG.md", "# Changes\n- a\n").commit("changelog");
     p.file("src/a.txt", "a2\n").stage(&["src/a.txt"]);
 
     let run = check_changed(&p);
@@ -540,8 +488,7 @@ fn s08_18_without_a_default_branch_the_runs_own_change_is_judged_with_a_note() {
     assert!(
         run.notes().iter().any(|n| n["text"]
             .as_str()
-            .is_some_and(|t| t.starts_with("compared with ")
-                && t.contains(" instead of the branch's start: "))),
+            .is_some_and(|t| t.starts_with("compared with ") && t.contains(" instead of the branch's start: "))),
         "{run:?}"
     );
 }

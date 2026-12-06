@@ -4,7 +4,6 @@ use forge_tests::{Pack, Project, Value};
 
 use super::*;
 
-
 fn drift_json(p: &Project, args: &[&str]) -> Value {
     let run = p.forge(args.iter().copied().chain(["--json"]));
     run.json()["drift"].clone()
@@ -110,7 +109,10 @@ fn s10_50_include_missing_and_owned_keys_drift() {
     let file = owned.get("file").expect("file").clone();
     let leaf = key.rsplit('.').next().expect("leaf").trim_matches('"').to_string();
     let text = p.read(&file);
-    p.file(&file, &text.lines().filter(|l| !l.trim_start().starts_with(&leaf)).map(|l| format!("{l}\n")).collect::<String>());
+    p.file(
+        &file,
+        &text.lines().filter(|l| !l.trim_start().starts_with(&leaf)).map(|l| format!("{l}\n")).collect::<String>(),
+    );
     let out = p.forge(["diff"]).stdout;
     assert!(out.lines().any(|l| l.contains(&file) && l.contains(&leaf) && l.contains("absent")), "{out}");
 

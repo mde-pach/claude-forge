@@ -78,9 +78,7 @@ impl fmt::Display for IdProblem {
             IdProblem::Empty => "it is empty or has an empty segment",
             IdProblem::Segment => "each segment must match [a-z][a-z0-9-]*",
             IdProblem::NotOneSegment => "it must be one segment, without '/'",
-            IdProblem::Component => {
-                "it must be 1 to 128 characters of [A-Za-z0-9._+-] starting with a letter or digit"
-            }
+            IdProblem::Component => "it must be 1 to 128 characters of [A-Za-z0-9._+-] starting with a letter or digit",
         })
     }
 }
@@ -131,14 +129,8 @@ fn check_component(kind: IdKind, s: &str, allow_dot: bool) -> Result<(), IdError
     let ok = !b.is_empty()
         && b.len() <= 128
         && b[0].is_ascii_alphanumeric()
-        && b.iter().all(|c| {
-            c.is_ascii_alphanumeric() || matches!(c, b'_' | b'+' | b'-') || (allow_dot && *c == b'.')
-        });
-    if ok {
-        Ok(())
-    } else {
-        Err(IdError { kind, value: s.to_owned(), problem: IdProblem::Component })
-    }
+        && b.iter().all(|c| c.is_ascii_alphanumeric() || matches!(c, b'_' | b'+' | b'-') || (allow_dot && *c == b'.'));
+    if ok { Ok(()) } else { Err(IdError { kind, value: s.to_owned(), problem: IdProblem::Component }) }
 }
 
 macro_rules! id_type {

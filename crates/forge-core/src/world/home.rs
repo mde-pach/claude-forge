@@ -112,7 +112,8 @@ impl Home {
         let read_only_tools = env.tool_cache().map(|p| normalize_lexically(&p));
         let home = env.home_dir();
         // No config root means Forge's shipped defaults (spec 12): never an error.
-        let config = env.xdg_config_home().map(|x| x.join("forge")).or_else(|| home.as_ref().map(|h| h.join(".config/forge")));
+        let config =
+            env.xdg_config_home().map(|x| x.join("forge")).or_else(|| home.as_ref().map(|h| h.join(".config/forge")));
         if let Some(fh) = env.forge_home() {
             let state = fh.join("state");
             return Ok(Home::with_roots(fh, state, config, read_only_tools));

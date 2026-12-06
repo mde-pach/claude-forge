@@ -74,24 +74,17 @@ fn s04_23_forbid_reports_each_match_at_its_first_line() {
     p.file("a.py", "x = 1\n\nprint(\n    x,\n)\nprint(2)\n");
 
     let run = check(&p);
-    let lines: Vec<Value> = run
-        .findings_of("acme/no-print")
-        .iter()
-        .map(|f| f["line"].clone())
-        .collect();
+    let lines: Vec<Value> = run.findings_of("acme/no-print").iter().map(|f| f["line"].clone()).collect();
     assert_eq!(lines, [json!(3), json!(6)]);
 }
 
 #[test]
 fn s04_24_a_ratchet_counts_matches_over_the_change() {
     let p = Project::new();
-    p.pack(&Pack::new("acme").rule(
-        "few",
-        grep_entry_rule(
-            "No more MARK.",
-            json!({"pattern": "MARK", "mode": "no-increase"}),
-        ),
-    ));
+    p.pack(
+        &Pack::new("acme")
+            .rule("few", grep_entry_rule("No more MARK.", json!({"pattern": "MARK", "mode": "no-increase"}))),
+    );
     p.file("a.txt", "MARK\n").file("b.txt", "ok\n");
     base(&p);
 
@@ -104,13 +97,10 @@ fn s04_24_a_ratchet_counts_matches_over_the_change() {
 
     // no-decrease counts a deleted file at its base copy.
     let p = Project::new();
-    p.pack(&Pack::new("acme").rule(
-        "keep",
-        grep_entry_rule(
-            "Keep every MARK.",
-            json!({"pattern": "MARK", "mode": "no-decrease"}),
-        ),
-    ));
+    p.pack(
+        &Pack::new("acme")
+            .rule("keep", grep_entry_rule("Keep every MARK.", json!({"pattern": "MARK", "mode": "no-decrease"}))),
+    );
     p.file("a.txt", "MARK\n").file("b.txt", "ok\n");
     base(&p);
     p.remove("a.txt").stage_all();
@@ -120,18 +110,13 @@ fn s04_24_a_ratchet_counts_matches_over_the_change() {
 #[test]
 fn s04_25_a_ratchet_finding_names_both_counts_and_the_files_that_moved() {
     let p = Project::new();
-    p.pack(&Pack::new("acme").rule(
-        "few",
-        grep_entry_rule(
-            "No more MARK.",
-            json!({"pattern": "MARK", "mode": "no-increase"}),
-        ),
-    ));
+    p.pack(
+        &Pack::new("acme")
+            .rule("few", grep_entry_rule("No more MARK.", json!({"pattern": "MARK", "mode": "no-increase"}))),
+    );
     p.file("a.txt", "MARK\n").file("b.txt", "ok\n");
     base(&p);
-    p.file("a.txt", "MARK\nMARK\n")
-        .file("b.txt", "MARK\n")
-        .stage_all();
+    p.file("a.txt", "MARK\nMARK\n").file("b.txt", "MARK\n").stage_all();
 
     let run = check_changed(&p);
     let findings = run.findings_of("acme/few");
@@ -149,28 +134,21 @@ fn s04_26_an_ast_grep_ignore_comment_suppresses_its_match() {
     p.file("a.py", "# ast-grep-ignore\nprint(1)\nprint(2)\n");
 
     let run = check(&p);
-    let lines: Vec<Value> = run
-        .findings_of("acme/no-print")
-        .iter()
-        .map(|f| f["line"].clone())
-        .collect();
+    let lines: Vec<Value> = run.findings_of("acme/no-print").iter().map(|f| f["line"].clone()).collect();
     assert_eq!(lines, [json!(3)]);
 }
 
 #[test]
 fn s04_27_where_refuses_ratchets_and_needs_requires_where() {
     let p = Project::new();
-    p.pack(&Pack::new("acme").rule(
-        "no-print",
-        print_rule(json!({"mode": "no-increase", "where": {"A": {"type": {"name": "str"}}}})),
-    ));
+    p.pack(
+        &Pack::new("acme")
+            .rule("no-print", print_rule(json!({"mode": "no-increase", "where": {"A": {"type": {"name": "str"}}}}))),
+    );
     assert_rejected(&p, "acme/rules/no-print.yaml", "/enforce/0");
 
     let p = Project::new();
-    p.pack(&Pack::new("acme").rule(
-        "no-print",
-        print_rule(json!({"needs": [{"ecosystem": "pypi", "name": "attrs"}]})),
-    ));
+    p.pack(&Pack::new("acme").rule("no-print", print_rule(json!({"needs": [{"ecosystem": "pypi", "name": "attrs"}]}))));
     assert_rejected(&p, "acme/rules/no-print.yaml", "/enforce/0");
 }
 
@@ -178,17 +156,10 @@ fn s04_27_where_refuses_ratchets_and_needs_requires_where() {
 fn s04_28_where_without_the_type_service_is_skipped_with_a_note() {
     let p = Project::new();
     without_python(&p);
-    p.pack(&Pack::new("acme").rule(
-        "no-print",
-        print_rule(json!({"where": {"A": {"type": {"name": "str"}}}})),
-    ));
+    p.pack(&Pack::new("acme").rule("no-print", print_rule(json!({"where": {"A": {"type": {"name": "str"}}}}))));
     p.file("a.py", "print('x')\n");
 
-    let run = p
-        .forge_cmd()
-        .args(["check", "--json"])
-        .env("FORGE_SERVERS", "off")
-        .run();
+    let run = p.forge_cmd().args(["check", "--json"]).env("FORGE_SERVERS", "off").run();
     run.no_finding("acme/no-print");
     assert!(notes_text(&run).contains("type service"), "{run:?}");
 }
@@ -218,11 +189,7 @@ fn s04_30_grep_matches_each_line_with_patterns_and_ignore_case() {
     p.file("a.txt", "FOO\nfine\nBar\n");
 
     let run = check(&p);
-    let lines: Vec<Value> = run
-        .findings_of("acme/words")
-        .iter()
-        .map(|f| f["line"].clone())
-        .collect();
+    let lines: Vec<Value> = run.findings_of("acme/words").iter().map(|f| f["line"].clone()).collect();
     assert_eq!(lines, [json!(1), json!(3)]);
 }
 
@@ -237,17 +204,10 @@ fn s04_31_grep_never_reads_a_binary_file() {
 #[test]
 fn s04_32_grep_skips_prose_files_unless_it_says_prose() {
     let p = Project::new();
-    p.role(
-        "acme-prose",
-        json!({"description": "Prose.", "files": ["prose/**"], "prose": true}),
-    );
+    p.role("acme-prose", json!({"description": "Prose.", "files": ["prose/**"], "prose": true}));
     let mut reads_prose = marker_rule();
     reads_prose["enforce"][0]["grep"]["prose"] = json!(true);
-    p.pack(
-        &Pack::new("acme")
-            .rule("plain", marker_rule())
-            .rule("prose", reads_prose),
-    );
+    p.pack(&Pack::new("acme").rule("plain", marker_rule()).rule("prose", reads_prose));
     p.file("prose/a.txt", "MARK\n");
 
     let run = check(&p);
@@ -258,22 +218,15 @@ fn s04_32_grep_skips_prose_files_unless_it_says_prose() {
 #[test]
 fn s04_33_a_table_renders_each_selected_record_escaped() {
     let p = Project::new();
-    p.pack(
-        &Pack::new("acme")
-            .data(
-                "acme-calls",
-                json!({"a.b": {"kind": "bad"}, "ok": {"kind": "good"}}),
-            )
-            .rule(
-                "calls",
-                grep_entry_rule(
-                    "No banned calls.",
-                    json!({"table": "acme-calls", "patterns": [
-                        {"pattern": "{key}\\(", "rows": {"kind": "bad"}, "says": "{key} is {kind}"},
-                    ]}),
-                ),
-            ),
-    );
+    p.pack(&Pack::new("acme").data("acme-calls", json!({"a.b": {"kind": "bad"}, "ok": {"kind": "good"}})).rule(
+        "calls",
+        grep_entry_rule(
+            "No banned calls.",
+            json!({"table": "acme-calls", "patterns": [
+                {"pattern": "{key}\\(", "rows": {"kind": "bad"}, "says": "{key} is {kind}"},
+            ]}),
+        ),
+    ));
     p.file("a.txt", "a.b(1)\naXb(2)\nok(3)\n");
     let run = check(&p);
     assert_eq!(finding_messages(&run, "acme/calls"), ["a.b is bad"]);
@@ -285,10 +238,7 @@ fn s04_33_a_table_renders_each_selected_record_escaped() {
             .data("acme-recs", json!({"head": "^(\\w+)"}))
             .rule(
                 "calls",
-                grep_entry_rule(
-                    "Both.",
-                    json!({"table": "acme-calls", "records": "acme-recs", "pattern": "x"}),
-                ),
+                grep_entry_rule("Both.", json!({"table": "acme-calls", "records": "acme-recs", "pattern": "x"})),
             ),
     );
     assert_rejected(&p, "acme/rules/calls.yaml", "/enforce/0");
@@ -324,15 +274,7 @@ fn s04_34_rows_select_records_by_field() {
 
     assert_eq!(
         sorted_messages(&check(&p), "acme/words"),
-        [
-            "absent beta",
-            "absent gamma",
-            "list alpha",
-            "list gamma",
-            "not-x beta",
-            "not-x gamma",
-            "present alpha",
-        ]
+        ["absent beta", "absent gamma", "list alpha", "list gamma", "not-x beta", "not-x gamma", "present alpha",]
     );
 }
 
@@ -353,55 +295,39 @@ fn s04_35_says_gives_the_message_with_groups_once_per_distinct_message() {
     p.file("a.txt", "use foo\nplain\n");
 
     let run = check(&p);
-    assert_eq!(
-        finding_messages(&run, "acme/uses"),
-        ["drop foo", "No use statements."]
-    );
+    assert_eq!(finding_messages(&run, "acme/uses"), ["drop foo", "No use statements."]);
 }
 
 #[test]
 fn s04_36_unless_drops_a_match_by_its_group() {
     let p = Project::new();
-    p.pack(
-        &Pack::new("acme")
-            .data("acme-allowed", json!({"okname": {"note": "allowed"}}))
-            .rule(
-                "calls",
-                grep_entry_rule(
-                    "No calls.",
-                    json!({"table": "acme-allowed", "patterns": [
-                        {"pattern": "call (\\w+)", "says": "call {1}", "unless": {"group": 1, "matches": "^safe"}},
-                        {"pattern": "use (\\w+)", "says": "use {1}", "unless": {"group": 1}},
-                    ]}),
-                ),
-            ),
-    );
+    p.pack(&Pack::new("acme").data("acme-allowed", json!({"okname": {"note": "allowed"}})).rule(
+        "calls",
+        grep_entry_rule(
+            "No calls.",
+            json!({"table": "acme-allowed", "patterns": [
+                {"pattern": "call (\\w+)", "says": "call {1}", "unless": {"group": 1, "matches": "^safe"}},
+                {"pattern": "use (\\w+)", "says": "use {1}", "unless": {"group": 1}},
+            ]}),
+        ),
+    ));
     p.file("a.txt", "call safe_one\ncall foo\nuse okname\nuse other\n");
 
-    assert_eq!(
-        sorted_messages(&check(&p), "acme/calls"),
-        ["call foo", "use other"]
-    );
+    assert_eq!(sorted_messages(&check(&p), "acme/calls"), ["call foo", "use other"]);
 }
 
 #[test]
 fn s04_37_table_references_are_checked_at_load() {
     let cases = [
         // an unknown data name
-        (
-            json!({}),
-            json!({"table": "acme-none", "patterns": [{"pattern": "{key}", "rows": {"kind": "x"}}]}),
-        ),
+        (json!({}), json!({"table": "acme-none", "patterns": [{"pattern": "{key}", "rows": {"kind": "x"}}]})),
         // a field no record has
         (
             json!({"a": {"kind": "x"}}),
             json!({"table": "acme-data", "patterns": [{"pattern": "{colour}", "rows": {"kind": "x"}}]}),
         ),
         // a placeholder in an entry without rows
-        (
-            json!({"a": {"kind": "x"}}),
-            json!({"table": "acme-data", "patterns": [{"pattern": "{key}"}]}),
-        ),
+        (json!({"a": {"kind": "x"}}), json!({"table": "acme-data", "patterns": [{"pattern": "{key}"}]})),
     ];
     for (data, grep) in cases {
         let p = Project::new();
@@ -439,10 +365,7 @@ fn s04_38_records_read_logical_records() {
         // the continued line keeps its indentation: the joined body reads `echo a ` + ` ` + `    MARK`
         json!({"records": "acme-script", "pattern": "a\\s+MARK"}),
     ));
-    p.file(
-        "build.script",
-        "# a MARK in a comment\nRUN echo a \\\n    MARK\nCOPY x\n",
-    );
+    p.file("build.script", "# a MARK in a comment\nRUN echo a \\\n    MARK\nCOPY x\n");
 
     let run = check(&p);
     let findings = run.findings_of("acme/script");
@@ -459,10 +382,7 @@ fn s04_39_records_keep_keys_after_a_record_of_the_stage() {
         "after": {"key": ["COPY"], "pattern": "^\\.\\s"},
         "patterns": [{"pattern": "MARK", "says": "{key} after the copy"}],
     })));
-    p.file(
-        "build.script",
-        "FROM a\nRUN MARK one\nCOPY . .\nRUN MARK two\nENV MARK\nFROM b\nRUN MARK three\n",
-    );
+    p.file("build.script", "FROM a\nRUN MARK one\nCOPY . .\nRUN MARK two\nENV MARK\nFROM b\nRUN MARK three\n");
 
     let run = check(&p);
     let findings = run.findings_of("acme/script");
@@ -489,21 +409,12 @@ fn s04_40_records_report_installs_as_the_guard_reads_them() {
     let findings = run.findings_of("acme/script");
     assert_eq!(findings.len(), 1, "{run:?}");
     assert_eq!(findings[0]["line"], 3);
-    assert!(
-        findings[0]["message"]
-            .as_str()
-            .unwrap_or("")
-            .starts_with("npm install: "),
-        "{run:?}"
-    );
+    assert!(findings[0]["message"].as_str().unwrap_or("").starts_with("npm install: "), "{run:?}");
 }
 
 #[test]
 fn s04_41_grep_shape_is_checked_at_load() {
-    let cases = [
-        json!({"pattern": "a", "patterns": [{"pattern": "b"}]}),
-        json!({"ignore_case": true}),
-    ];
+    let cases = [json!({"pattern": "a", "patterns": [{"pattern": "b"}]}), json!({"ignore_case": true})];
     for grep in cases {
         let p = Project::new();
         p.pack(&Pack::new("acme").rule("words", grep_entry_rule("Words.", grep)));

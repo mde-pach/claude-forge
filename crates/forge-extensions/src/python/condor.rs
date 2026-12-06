@@ -280,8 +280,12 @@ impl Config {
 /// indentation is a `class` (a `def` in between: it is not).
 fn in_class_body(source: &str, line: u32) -> bool {
     let lines: Vec<&str> = source.lines().collect();
-    let Some(at) = usize::try_from(line).ok().and_then(|l| l.checked_sub(1)) else { return false };
-    let Some(here) = lines.get(at) else { return false };
+    let Some(at) = usize::try_from(line).ok().and_then(|l| l.checked_sub(1)) else {
+        return false;
+    };
+    let Some(here) = lines.get(at) else {
+        return false;
+    };
     let indent = |l: &str| l.len() - l.trim_start().len();
     let mut level = indent(here);
     for l in lines[..at].iter().rev() {

@@ -198,7 +198,9 @@ impl Dispositions<'_> {
         let disposition = match self.policy.advice {
             AdviceShown::NotReported => Disposition::NotReported,
             // (5) once
-            AdviceShown::OncePerTurn if self.ledger.holds(&finding) || shown.holds(&finding) => Disposition::AlreadySaid,
+            AdviceShown::OncePerTurn if self.ledger.holds(&finding) || shown.holds(&finding) => {
+                Disposition::AlreadySaid
+            }
             AdviceShown::OncePerTurn | AdviceShown::ShownNeverBlocks | AdviceShown::Listed => Disposition::Advice,
         };
         (finding, disposition)
@@ -210,9 +212,7 @@ impl Dispositions<'_> {
         if beyond == 0 {
             return;
         }
-        if let Some(last) =
-            run.iter_mut().rev().find(|s| s.disposition.shown() && s.finding.location.is_some())
-        {
+        if let Some(last) = run.iter_mut().rev().find(|s| s.disposition.shown() && s.finding.location.is_some()) {
             last.finding.message.push_str(&format!("\n... and {beyond} more"));
         }
     }

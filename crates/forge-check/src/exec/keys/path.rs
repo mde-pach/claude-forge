@@ -123,8 +123,11 @@ fn seg(part: &str) -> Result<Seg, String> {
     let (body, filter) = match part.strip_suffix(']').and_then(|p| p.rsplit_once('[')) {
         Some((b, f)) if !b.ends_with('/') || b.len() == 1 => {
             let (k, v) = f.split_once('=').ok_or_else(|| format!("filter [{f}] is [key=value] or [key=*]"))?;
-            let filter =
-                if v == "*" { Filter::Index(k.to_owned()) } else { Filter::Eq(k.to_owned(), v.trim_matches('"').to_owned()) };
+            let filter = if v == "*" {
+                Filter::Index(k.to_owned())
+            } else {
+                Filter::Eq(k.to_owned(), v.trim_matches('"').to_owned())
+            };
             (b, Some(filter))
         }
         _ => (part, None),

@@ -32,7 +32,8 @@ fn check(call: &Call<'_>) -> Answer {
         for l in base.as_deref().unwrap_or("").lines() {
             *before.entry(l.trim()).or_default() += 1;
         }
-        let why = if base.is_some() { "as the file's other entries are" } else { "so every install gets the same version" };
+        let why =
+            if base.is_some() { "as the file's other entries are" } else { "so every install gets the same version" };
         let text = call.read(f)?.unwrap_or_default();
         for (i, line) in text.lines().enumerate() {
             if let Some(k) = before.get_mut(line.trim()).filter(|k| **k > 0) {

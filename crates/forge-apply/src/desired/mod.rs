@@ -18,9 +18,7 @@ use forge_core::ids::ToolId;
 use forge_model::{Audience as Binds, Plan};
 use forge_packs::CodeRef;
 use forge_packs::model::code::kind;
-use forge_packs::model::items::{
-    Action, Decision, Enforcement, Level, Os, PolicyBody, SandboxValue, ScopeFiles, Via,
-};
+use forge_packs::model::items::{Action, Decision, Enforcement, Level, Os, PolicyBody, SandboxValue, ScopeFiles, Via};
 use forge_packs::model::values::{FilePattern, Polarity};
 use forge_tools::ToolSpecs;
 use serde_json::Value;
@@ -117,12 +115,8 @@ pub enum DesiredError {
 }
 
 /// Project-level asks always written (10.21): Forge's inputs and outputs are edited only with the person's yes.
-const PROJECT_ASKS: &[&str] = &[
-    "Edit(forge.yaml)",
-    "Edit(forge.lock)",
-    "Edit(.forge/**)",
-    "Edit(.claude/rules/forge-*.md)",
-];
+const PROJECT_ASKS: &[&str] =
+    &["Edit(forge.yaml)", "Edit(forge.lock)", "Edit(.forge/**)", "Edit(.claude/rules/forge-*.md)"];
 
 /// The permission a capability's on-demand command needs (10.24).
 const USE_ALLOW: &str = "Bash(claude-forge use *)";
@@ -148,19 +142,9 @@ pub struct Built {
 }
 
 /// The desired state of the plan's level.
-pub fn build(
-    plan: &Plan<'_, '_>,
-    actual: &Actual,
-    inputs: &Inputs<'_>,
-) -> Result<Built, DesiredError> {
+pub fn build(plan: &Plan<'_, '_>, actual: &Actual, inputs: &Inputs<'_>) -> Result<Built, DesiredError> {
     let bases = actual.bases();
-    let mut b = Builder {
-        plan,
-        bases,
-        inputs,
-        out: Desired::empty(plan.level()),
-        warnings: Vec::new(),
-    };
+    let mut b = Builder { plan, bases, inputs, out: Desired::empty(plan.level()), warnings: Vec::new() };
     b.out.meta = Some(b.meta());
     b.reviewer()?;
     b.permissions();
@@ -172,12 +156,7 @@ pub fn build(
         }
         b.capabilities();
         b.servers()?;
-        let t = tools::artifacts(
-            plan,
-            inputs.tools.iter().map(AsRef::as_ref),
-            inputs.versions,
-            actual,
-        )?;
+        let t = tools::artifacts(plan, inputs.tools.iter().map(AsRef::as_ref), inputs.versions, actual)?;
         b.out.files.extend(t.files);
         b.out.includes.extend(t.includes);
         b.warnings.extend(t.warnings);
@@ -188,47 +167,27 @@ pub fn build(
         }
     }
     let Builder { out, warnings, .. } = b;
-    Ok(Built {
-        desired: out,
-        warnings,
-    })
+    Ok(Built { desired: out, warnings })
 }
 
 impl Builder<'_, '_, '_, '_> {
     fn owned(&mut self, path: ArtifactPath, content: String, audience: Audience) {
-        self.out.files.push(OwnedFile {
-            path,
-            content,
-            mode: FileMode::Plain,
-            audience,
-            consent: Consent::None,
-        });
+        self.out.files.push(OwnedFile { path, content, mode: FileMode::Plain, audience, consent: Consent::None });
     }
 
     /// The shared entries' file and audience at this level (10.20, 10.69).
     fn shared_target(&self) -> (ArtifactPath, Audience) {
         match (self.plan.level(), self.inputs.settings) {
-            (Level::User, _) => (
-                self.bases.settings(SettingsFile::Settings),
-                Audience::Machine,
-            ),
-            (Level::Project, SettingsTarget::Shared) => (
-                self.bases.settings(SettingsFile::Settings),
-                Audience::Shared,
-            ),
-            (Level::Project, SettingsTarget::Local) => {
-                (self.bases.settings(SettingsFile::Local), Audience::Machine)
-            }
+            (Level::User, _) => (self.bases.settings(SettingsFile::Settings), Audience::Machine),
+            (Level::Project, SettingsTarget::Shared) => (self.bases.settings(SettingsFile::Settings), Audience::Shared),
+            (Level::Project, SettingsTarget::Local) => (self.bases.settings(SettingsFile::Local), Audience::Machine),
         }
     }
 
     /// This machine's entries' file: `settings.local.json` at project level, the user settings at user level.
     fn machine_target(&self) -> (ArtifactPath, Audience) {
         match self.plan.level() {
-            Level::User => (
-                self.bases.settings(SettingsFile::Settings),
-                Audience::Machine,
-            ),
+            Level::User => (self.bases.settings(SettingsFile::Settings), Audience::Machine),
             Level::Project => (self.bases.settings(SettingsFile::Local), Audience::Machine),
         }
     }
@@ -243,30 +202,14 @@ impl Builder<'_, '_, '_, '_> {
     }
 
     fn entry(&mut self, (file, audience): (ArtifactPath, Audience), key: KeyPath, value: Value) {
-        let form = if value.is_array() {
-            EntryForm::Append
-        } else {
-            EntryForm::SetIfAbsent
-        };
+        let form = if value.is_array() { EntryForm::Append } else { EntryForm::SetIfAbsent };
         match value {
             Value::Array(items) => {
                 for v in items {
-                    self.push_entry(Entry {
-                        file: file.clone(),
-                        key: key.clone(),
-                        value: v,
-                        form,
-                        audience,
-                    });
+                    self.push_entry(Entry { file: file.clone(), key: key.clone(), value: v, form, audience });
                 }
             }
-            v => self.push_entry(Entry {
-                file,
-                key,
-                value: v,
-                form,
-                audience,
-            }),
+            v => self.push_entry(Entry { file, key, value: v, form, audience }),
         }
     }
 
@@ -326,12 +269,7 @@ impl Builder<'_, '_, '_, '_> {
             if p.placement.at().is_none() {
                 continue;
             }
-            let PolicyBody::Controls {
-                permissions,
-                sandbox,
-                ..
-            } = &p.policy.body
-            else {
+            let PolicyBody::Controls { permissions, sandbox, .. } = &p.policy.body else {
                 continue;
             };
             let Some(target) = self.target_of(p.binding.audience()) else {
@@ -342,17 +280,10 @@ impl Builder<'_, '_, '_, '_> {
                     Decision::Deny => KeyPath::new(["permissions", "deny"]),
                     Decision::Ask => KeyPath::new(["permissions", "ask"]),
                 };
-                self.entry(
-                    target.clone(),
-                    key,
-                    Value::Array(vec![Value::String(perm.rule.clone())]),
-                );
+                self.entry(target.clone(), key, Value::Array(vec![Value::String(perm.rule.clone())]));
             }
             let machine = self.machine_target();
-            for s in sandbox
-                .iter()
-                .filter(|s| s.os.is_none_or(|os| os == self.inputs.os))
-            {
+            for s in sandbox.iter().filter(|s| s.os.is_none_or(|os| os == self.inputs.os)) {
                 // the pack writes the key under Claude Code's `sandbox` settings dotted
                 let key = KeyPath::new(std::iter::once("sandbox").chain(s.key.split('.')));
                 let value = match &s.value {
@@ -360,19 +291,12 @@ impl Builder<'_, '_, '_, '_> {
                     SandboxValue::Found(code) => match self.inputs.sandbox.find(code) {
                         Ok(paths) => Value::Array(paths.into_iter().map(Value::String).collect()),
                         Err(why) => {
-                            self.warnings
-                                .push(format!("{}: {key} is left out: {why}", p.policy.id));
+                            self.warnings.push(format!("{}: {key} is left out: {why}", p.policy.id));
                             continue;
                         }
                     },
                 };
-                if !value.is_array()
-                    && self
-                        .out
-                        .entries
-                        .iter()
-                        .any(|e| e.file == machine.0 && e.key == key)
-                {
+                if !value.is_array() && self.out.entries.iter().any(|e| e.file == machine.0 && e.key == key) {
                     // A deeper pack's policy set this key already.
                     continue;
                 }
@@ -383,29 +307,16 @@ impl Builder<'_, '_, '_, '_> {
 
     fn hook_entries(&mut self) {
         let target = self.shared_target();
-        let servers: Vec<ServerTools> = self
-            .inputs
-            .servers
-            .iter()
-            .map(|s| s.tools.clone())
-            .collect();
+        let servers: Vec<ServerTools> = self.inputs.servers.iter().map(|s| s.tools.clone()).collect();
         for (event, group) in hooks::groups(self.plan.level(), &servers, self.inputs.triggers) {
-            self.entry(
-                target.clone(),
-                KeyPath::new(["hooks".to_owned(), event]),
-                Value::Array(vec![group]),
-            );
+            self.entry(target.clone(), KeyPath::new(["hooks".to_owned(), event]), Value::Array(vec![group]));
         }
     }
 
     /// 10.24: with an active capability, the command printing one is allowed.
     fn capabilities(&mut self) {
-        let binds: Vec<Binds> = self
-            .plan
-            .capabilities()
-            .filter(|c| c.placement.at().is_some())
-            .map(|c| c.binding.audience())
-            .collect();
+        let binds: Vec<Binds> =
+            self.plan.capabilities().filter(|c| c.placement.at().is_some()).map(|c| c.binding.audience()).collect();
         let target = if binds.contains(&Binds::Everyone) {
             self.target_of(Binds::Everyone)
         } else if binds.contains(&Binds::ThisPerson) {
@@ -451,9 +362,7 @@ impl Builder<'_, '_, '_, '_> {
                 self.owned(ArtifactPath::base(path)?, content.clone(), Audience::Shared);
             }
             for dir in &s.runtime {
-                self.out.runtime.push(Runtime {
-                    path: ArtifactPath::base(dir)?,
-                });
+                self.out.runtime.push(Runtime { path: ArtifactPath::base(dir)? });
             }
             for plugin in self.inputs.user_plugins {
                 let base = plugin.split('@').next().unwrap_or(plugin);
@@ -510,10 +419,7 @@ impl Builder<'_, '_, '_, '_> {
                         called.insert(t.tool.clone());
                     }
                     Enforcement::Run(run) => {
-                        for a in std::iter::once(&run.whole)
-                            .chain(run.files.iter())
-                            .chain(run.format_stdin.iter())
-                        {
+                        for a in std::iter::once(&run.whole).chain(run.files.iter()).chain(run.format_stdin.iter()) {
                             match a {
                                 Action::Tool { tool, .. } => {
                                     called.insert(tool.clone());
@@ -523,39 +429,24 @@ impl Builder<'_, '_, '_, '_> {
                             }
                         }
                     }
-                    Enforcement::AstGrep(_)
-                    | Enforcement::Grep(_)
-                    | Enforcement::Keys(_)
-                    | Enforcement::Files(_) => {}
+                    Enforcement::AstGrep(_) | Enforcement::Grep(_) | Enforcement::Keys(_) | Enforcement::Files(_) => {}
                 }
             }
         }
         for p in plan.policies() {
             if p.placement.at().is_some() && p.binding.audience() == Binds::Everyone {
-                rules.insert(
-                    p.policy.id.to_string(),
-                    p.policy.provenance.hash.to_string(),
-                );
+                rules.insert(p.policy.id.to_string(), p.policy.provenance.hash.to_string());
             }
         }
         let capabilities: BTreeMap<String, String> = plan
             .capabilities()
             .filter(|c| c.placement.at().is_some() && c.binding.audience() == Binds::Everyone)
-            .map(|c| {
-                (
-                    c.capability.id.to_string(),
-                    c.capability.provenance.hash.to_string(),
-                )
-            })
+            .map(|c| (c.capability.id.to_string(), c.capability.provenance.hash.to_string()))
             .collect();
         let tools: BTreeMap<String, String> = called
             .iter()
             .filter_map(|t| self.inputs.tools.get(t))
-            .filter_map(|s| {
-                s.pin
-                    .as_ref()
-                    .map(|p| (s.id().to_string(), p.release.to_string()))
-            })
+            .filter_map(|s| s.pin.as_ref().map(|p| (s.id().to_string(), p.release.to_string())))
             .collect();
         let mut fp = String::new();
         for (id, at) in plan.activation().active() {

@@ -220,9 +220,7 @@ fn preceded_by_type(text: &str, i: usize) -> bool {
     let t = s.trim_end_matches(|c: char| c.is_ascii_whitespace());
     t.len() < s.len()
         && t.ends_with("type")
-        && t.as_bytes()
-            .get(t.len().wrapping_sub(5))
-            .is_none_or(|&c| !is_word(c, false))
+        && t.as_bytes().get(t.len().wrapping_sub(5)).is_none_or(|&c| !is_word(c, false))
 }
 
 /// The declared name at `index` (keywords and comments skipped).
@@ -231,11 +229,7 @@ pub(crate) fn name_at(text: &str, index: usize) -> Option<NameAt> {
     let mut i = skip_trivia(text, index);
     while i < text.len() {
         let Some(m) = word_at_index(text, i, true) else {
-            return enclosing_alias(text, i).map(|name| NameAt {
-                name,
-                end: None,
-                alias: false,
-            });
+            return enclosing_alias(text, i).map(|name| NameAt { name, end: None, alias: false });
         };
         if !KEYWORDS.contains(&m) {
             return Some(NameAt {
@@ -374,15 +368,8 @@ pub(crate) fn alias_members(text: &str, from: usize) -> Vec<usize> {
         if k != j {
             let gap = &text[j..k];
             let before = text[i + 1..j].trim_end();
-            let continues = before
-                .as_bytes()
-                .last()
-                .is_some_and(|c| b"&|=,<(".contains(c));
-            if gap.contains('\n')
-                && !before.is_empty()
-                && !continues
-                && !text[k..].starts_with(['&', '|'])
-            {
+            let continues = before.as_bytes().last().is_some_and(|c| b"&|=,<(".contains(c));
+            if gap.contains('\n') && !before.is_empty() && !continues && !text[k..].starts_with(['&', '|']) {
                 to = j;
                 break;
             }
@@ -469,9 +456,7 @@ pub(crate) fn heritage(text: &str, from: usize) -> Vec<usize> {
 
 fn rfind_from(text: &str, needle: &str, max_start: usize) -> Option<usize> {
     let end = (max_start + needle.len()).min(text.len());
-    text.as_bytes()[..end]
-        .windows(needle.len())
-        .rposition(|w| w == needle.as_bytes())
+    text.as_bytes()[..end].windows(needle.len()).rposition(|w| w == needle.as_bytes())
 }
 
 /// Whether `index` is in the clause of an import declaration.
@@ -481,18 +466,10 @@ pub(crate) fn in_import(text: &str, index: usize) -> bool {
         let before_ok = i == 0 || !is_word(text.as_bytes()[i - 1], true);
         let after_ws = at(text, i + 6).is_ascii_whitespace();
         if !before_ok || !after_ws {
-            from = if i == 0 {
-                None
-            } else {
-                rfind_from(text, "import", i - 1)
-            };
+            from = if i == 0 { None } else { rfind_from(text, "import", i - 1) };
             continue;
         }
-        let clause = if index > i + 6 {
-            &text.as_bytes()[i + 6..index.min(text.len())]
-        } else {
-            &[][..]
-        };
+        let clause = if index > i + 6 { &text.as_bytes()[i + 6..index.min(text.len())] } else { &[][..] };
         if clause.iter().any(|c| b";'\"`()=".contains(c)) {
             return false;
         }
@@ -578,10 +555,5 @@ pub(crate) fn bindings(text: &str, ranges: &[(usize, usize)], active: impl Fn(us
         overlay.push_str(piece);
     }
     overlay.push_str(&text[last..]);
-    Bound {
-        overlay,
-        events: ev.into_iter().map(|(o, _, _, _, p)| (o, p)).collect(),
-        anchors,
-        refs,
-    }
+    Bound { overlay, events: ev.into_iter().map(|(o, _, _, _, p)| (o, p)).collect(), anchors, refs }
 }

@@ -48,12 +48,7 @@ impl Terminal {
         shown: String,
     ) -> Terminal {
         let pair = native_pty_system()
-            .openpty(PtySize {
-                rows: 50,
-                cols: 200,
-                pixel_width: 0,
-                pixel_height: 0,
-            })
+            .openpty(PtySize { rows: 50, cols: 200, pixel_width: 0, pixel_height: 0 })
             .unwrap_or_else(|e| panic!("cannot open a pseudo-terminal for `{shown}`: {e}"));
         let mut cmd = CommandBuilder::new(program);
         cmd.args(args);
@@ -63,20 +58,14 @@ impl Terminal {
             cmd.env(k, v);
         }
         cmd.env("TERM", "xterm-256color");
-        let child = pair
-            .slave
-            .spawn_command(cmd)
-            .unwrap_or_else(|e| panic!("cannot start `{shown}` under a terminal: {e}"));
+        let child =
+            pair.slave.spawn_command(cmd).unwrap_or_else(|e| panic!("cannot start `{shown}` under a terminal: {e}"));
         // Only the child holds the terminal's slave side, so the reader sees the end when it exits.
         drop(pair.slave);
-        let mut reader = pair
-            .master
-            .try_clone_reader()
-            .unwrap_or_else(|e| panic!("cannot read the terminal of `{shown}`: {e}"));
-        let writer = pair
-            .master
-            .take_writer()
-            .unwrap_or_else(|e| panic!("cannot write to the terminal of `{shown}`: {e}"));
+        let mut reader =
+            pair.master.try_clone_reader().unwrap_or_else(|e| panic!("cannot read the terminal of `{shown}`: {e}"));
+        let writer =
+            pair.master.take_writer().unwrap_or_else(|e| panic!("cannot write to the terminal of `{shown}`: {e}"));
         let output = Arc::new(Mutex::new(Vec::new()));
         let sink = Arc::clone(&output);
         let reader = std::thread::spawn(move || {
@@ -84,10 +73,7 @@ impl Terminal {
             loop {
                 match reader.read(&mut chunk) {
                     Ok(0) | Err(_) => break,
-                    Ok(n) => sink
-                        .lock()
-                        .unwrap_or_else(|e| e.into_inner())
-                        .extend_from_slice(&chunk[..n]),
+                    Ok(n) => sink.lock().unwrap_or_else(|e| e.into_inner()).extend_from_slice(&chunk[..n]),
                 }
             }
         });
@@ -106,9 +92,7 @@ impl Terminal {
     /// Everything the terminal showed so far, escape sequences removed and line ends made `\n`. Typed answers
     /// appear in it, echoed as a terminal echoes them.
     pub fn output(&self) -> String {
-        clean(&String::from_utf8_lossy(
-            &self.output.lock().unwrap_or_else(|e| e.into_inner()),
-        ))
+        clean(&String::from_utf8_lossy(&self.output.lock().unwrap_or_else(|e| e.into_inner())))
     }
 
     fn running(&mut self) -> bool {
@@ -134,11 +118,7 @@ impl Terminal {
                 panic!(
                     "`{}`: {text:?} did not appear ({})\n--- terminal\n{out}",
                     self.shown,
-                    if gone {
-                        "the process ended"
-                    } else {
-                        "timed out"
-                    }
+                    if gone { "the process ended" } else { "timed out" }
                 );
             }
             std::thread::sleep(Duration::from_millis(20));
@@ -148,10 +128,7 @@ impl Terminal {
     /// Types `text` as is (no Enter).
     #[track_caller]
     pub fn send(&mut self, text: &str) -> &mut Self {
-        let writer = self
-            .writer
-            .as_mut()
-            .unwrap_or_else(|| panic!("the terminal of `{}` is closed", self.shown));
+        let writer = self.writer.as_mut().unwrap_or_else(|| panic!("the terminal of `{}` is closed", self.shown));
         writer
             .write_all(text.as_bytes())
             .and_then(|()| writer.flush())
@@ -210,18 +187,11 @@ impl Terminal {
         while self.running() {
             if Instant::now() >= end {
                 let _ = self.child.kill();
-                panic!(
-                    "`{}` did not end within {FINISH_SECS} s; killed\n--- terminal\n{}",
-                    self.shown,
-                    self.output()
-                );
+                panic!("`{}` did not end within {FINISH_SECS} s; killed\n--- terminal\n{}", self.shown, self.output());
             }
             std::thread::sleep(Duration::from_millis(20));
         }
-        let status = self
-            .child
-            .wait()
-            .unwrap_or_else(|e| panic!("cannot wait for `{}`: {e}", self.shown));
+        let status = self.child.wait().unwrap_or_else(|e| panic!("cannot wait for `{}`: {e}", self.shown));
         self.writer = None;
         let drained = Instant::now() + Duration::from_secs(2);
         while self.reader.as_ref().is_some_and(|r| !r.is_finished()) && Instant::now() < drained {
@@ -231,12 +201,7 @@ impl Terminal {
             let _ = self.reader.take().map(JoinHandle::join);
         }
         let code = i32::try_from(status.exit_code()).unwrap_or(i32::MAX);
-        Run {
-            command: self.shown.clone(),
-            code,
-            stdout: self.output(),
-            stderr: String::new(),
-        }
+        Run { command: self.shown.clone(), code, stdout: self.output(), stderr: String::new() }
     }
 }
 
@@ -256,7 +221,5 @@ fn clean(text: &str) -> String {
         Regex::new(r"\x1b\[[0-9;?<=>]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[@-Z\\-_]")
             .unwrap_or_else(|e| panic!("{e}"))
     });
-    re.replace_all(text, "")
-        .replace("\r\n", "\n")
-        .replace('\r', "")
+    re.replace_all(text, "").replace("\r\n", "\n").replace('\r', "")
 }

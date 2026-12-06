@@ -11,8 +11,7 @@ use forge_tests::{Pack, Project, Selector, Session, Value, contexts, json};
 const BREAD_TEXT: &str = "Knead the dough for ten minutes, then bake it at 230 C for forty minutes.";
 const BREAD_STATEMENT: &str = "The task is to bake bread.";
 const ORBIT_STATEMENT: &str = "The task is about the orbits of the moons of Jupiter.";
-const ORBIT_LINE: &str =
-    "- orbit: Moon orbit tables. To use it, run: claude-forge use orbit";
+const ORBIT_LINE: &str = "- orbit: Moon orbit tables. To use it, run: claude-forge use orbit";
 
 const BREAD_PROMPT: &str = "Bake a loaf of sourdough bread for dinner tonight.";
 const ORBIT_PROMPT: &str = "Compute the orbital period of Io, the moon of Jupiter.";
@@ -62,10 +61,7 @@ fn ours(capability: &str) -> bool {
 
 /// The capability log's decisions of session `s` about the tests' own capabilities.
 fn decided(p: &Project, s: &Session) -> Vec<Decision> {
-    decisions(&p.capability_log())
-        .into_iter()
-        .filter(|d| d.session == s.id() && ours(&d.capability))
-        .collect()
+    decisions(&p.capability_log()).into_iter().filter(|d| d.session == s.id() && ours(&d.capability)).collect()
 }
 
 /// The decision of `capability` (the last one), panicking with the log when there is none.
@@ -209,10 +205,7 @@ fn s05_24_task_started_requests_with_its_text_or_the_kept_one_once_per_task() {
     let p = kitchen_selector().project(&[kitchen()]);
     let s = started(&p);
     s.prompt(NEUTRAL_PROMPT);
-    s.trigger(
-        "TaskCreated",
-        json!({"task_id": "7", "task_subject": "Bake bread", "task_description": BREAD_PROMPT}),
-    );
+    s.trigger("TaskCreated", json!({"task_id": "7", "task_subject": "Bake bread", "task_description": BREAD_PROMPT}));
 
     let kept = post(&s, "TaskUpdate", json!({"taskId": "7", "status": "in_progress"}));
     let before = decided(&p, &s).len();
@@ -276,10 +269,8 @@ fn s05_27_subagent_started_requests_with_its_task_and_gives_to_the_caller() {
     s.prompt(NEUTRAL_PROMPT);
     let before = decided(&p, &s).len();
 
-    let reviewer = s.call(
-        "Agent",
-        json!({"description": "Review", "prompt": BREAD_PROMPT, "subagent_type": "quality-reviewer"}),
-    );
+    let reviewer =
+        s.call("Agent", json!({"description": "Review", "prompt": BREAD_PROMPT, "subagent_type": "quality-reviewer"}));
     contexts(&s.dispatch_call("PreToolUse", &reviewer, None));
     let after_reviewer = decided(&p, &s).len();
     let agent = s.call(
@@ -324,7 +315,11 @@ fn s05_29_the_digest_is_the_request_the_last_answer_and_the_newest_30_calls_each
     let mut records = vec![user_text("Look at the files.")];
     for i in 0..35 {
         let id = format!("toolu_r{i:02}");
-        records.push(tool_use(&id, "Read", json!({"file_path": p.path(&format!("file-a{i:02}.txt")).display().to_string()})));
+        records.push(tool_use(
+            &id,
+            "Read",
+            json!({"file_path": p.path(&format!("file-a{i:02}.txt")).display().to_string()}),
+        ));
         records.push(tool_result(&id, "x"));
     }
     let answer = format!("{}LASTHEAD1 LASTTAIL1", "talk ".repeat(398));
@@ -590,10 +585,7 @@ fn s05_55_injected_texts_over_8000_characters_become_on_demand_lines_with_a_note
     let context = r.context().unwrap_or_default();
     assert!(context.contains("knead knead"), "the first in pack-id order is not injected: {context}");
     assert!(!context.contains("proof proof"), "{context}");
-    assert!(
-        context.contains("- rye: Rye bread. To use it, run: claude-forge use rye"),
-        "{context}"
-    );
+    assert!(context.contains("- rye: Rye bread. To use it, run: claude-forge use rye"), "{context}");
     let notes = p.take_notes_of("machine");
     assert!(notes.iter().any(|n| n.to_string().contains("rye")), "{notes:#?}");
 }
@@ -601,8 +593,10 @@ fn s05_55_injected_texts_over_8000_characters_become_on_demand_lines_with_a_note
 #[test]
 fn s05_56_an_on_demand_line_that_does_not_fit_is_left_out_named_and_not_given() {
     // Two on-demand lines of about 4,500 characters each: one fits the 8,000, the other does not.
-    let long = |what: &str| json!({"description": format!("{what}{}.", " and ephemerides".repeat(280)),
-                                   "relevant": [ORBIT_STATEMENT], "deliver": "on-demand", "text": "Tables."});
+    let long = |what: &str| {
+        json!({"description": format!("{what}{}.", " and ephemerides".repeat(280)),
+                                   "relevant": [ORBIT_STATEMENT], "deliver": "on-demand", "text": "Tables."})
+    };
     let p = kitchen_selector()
         .project(&[Pack::new("acme").capability("almanac", long("Almanac")).capability("orbit", long("Orbit"))]);
     let s = started(&p);

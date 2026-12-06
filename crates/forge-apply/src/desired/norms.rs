@@ -42,13 +42,7 @@ pub(crate) fn files(plan: &Plan<'_, '_>) -> Vec<(String, String)> {
                 let hash = Sha256Hex::of_bytes(lines.as_bytes()).to_string();
                 format!("{RULES_DIR}/{stem}-{}.md", &hash[..8])
             };
-            out.entry(name)
-                .or_insert_with(|| NormsFile {
-                    dirs,
-                    texts: Vec::new(),
-                })
-                .texts
-                .push(text);
+            out.entry(name).or_insert_with(|| NormsFile { dirs, texts: Vec::new() }).texts.push(text);
         }
     }
     let scoped = |f: &NormsFile| !f.dirs.iter().any(String::is_empty);

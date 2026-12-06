@@ -206,31 +206,16 @@ impl fmt::Display for Seen {
             Seen::NoFile => f.write_str("no file"),
             Seen::Line { path, line } => write!(f, "{path}:{line}"),
             Seen::NoLine => f.write_str("no line matches"),
-            Seen::Key {
-                path,
-                found: KeyFound::Value(v),
-            } => write!(f, "{path} has {v}"),
-            Seen::Key {
-                path,
-                found: KeyFound::Missing,
-            } => write!(f, "{path} lacks it"),
-            Seen::Key {
-                path,
-                found: KeyFound::Unparsable(e),
-            } => write!(f, "{path} does not parse ({e})"),
+            Seen::Key { path, found: KeyFound::Value(v) } => write!(f, "{path} has {v}"),
+            Seen::Key { path, found: KeyFound::Missing } => write!(f, "{path} lacks it"),
+            Seen::Key { path, found: KeyFound::Unparsable(e) } => write!(f, "{path} does not parse ({e})"),
             Seen::Dependency { name, version } => write!(f, "{name} {version}"),
             Seen::NoDependency => f.write_str("not a dependency"),
             Seen::Pin { manager, version } => write!(f, "{manager} {version} pinned"),
             Seen::NoPin => f.write_str("nothing pinned"),
             Seen::Found(b) => f.write_str(if *b { "yes" } else { "no" }),
-            Seen::Fact {
-                value,
-                origin: FactOrigin::ThisMachine,
-            } => write!(f, "{value} (this machine)"),
-            Seen::Fact {
-                value,
-                origin: FactOrigin::Repository,
-            } => write!(f, "{value}"),
+            Seen::Fact { value, origin: FactOrigin::ThisMachine } => write!(f, "{value} (this machine)"),
+            Seen::Fact { value, origin: FactOrigin::Repository } => write!(f, "{value}"),
             Seen::Active(a) if a.is_empty() => f.write_str("none active"),
             Seen::Active(a) => write!(f, "{} active", a.join(", ")),
             Seen::RoleFile { role, path } => write!(f, "{path} ({role})"),
@@ -271,10 +256,7 @@ pub struct PlanState {
     pub rules: BTreeMap<RuleId, Where>,
 }
 
-static NO_STATE: PlanState = PlanState {
-    packs: BTreeMap::new(),
-    rules: BTreeMap::new(),
-};
+static NO_STATE: PlanState = PlanState { packs: BTreeMap::new(), rules: BTreeMap::new() };
 
 /// Judges conditions: the project facts, the moment, and the plan state known so far. Build one with
 /// [`ProjectFacts::judge`] (facts and activation), or [`crate::Plan::judge`] / [`crate::Plan::judge_at_run`].
@@ -287,25 +269,14 @@ pub struct Judge<'a, 'c> {
 
 impl fmt::Debug for Judge<'_, '_> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("Judge")
-            .field("moment", &self.moment)
-            .finish_non_exhaustive()
+        f.debug_struct("Judge").field("moment", &self.moment).finish_non_exhaustive()
     }
 }
 
 impl<'a, 'c> Judge<'a, 'c> {
     /// A judge over `facts` at `moment`, with the plan state `state`.
-    pub fn new(
-        facts: &'a ProjectFacts<'c>,
-        moment: Moment<'a>,
-        state: &'a PlanState,
-    ) -> Judge<'a, 'c> {
-        Judge {
-            facts,
-            moment,
-            state,
-            machine_facts: RefCell::new(BTreeMap::new()),
-        }
+    pub fn new(facts: &'a ProjectFacts<'c>, moment: Moment<'a>, state: &'a PlanState) -> Judge<'a, 'c> {
+        Judge { facts, moment, state, machine_facts: RefCell::new(BTreeMap::new()) }
     }
 
     /// A judge with no plan state (facts and libraries: their sites name no pack, role or rule).
@@ -336,8 +307,7 @@ impl<'a, 'c> Judge<'a, 'c> {
     fn node(&self, node: &'c Node, unit: UnitId) -> Verdict<'c> {
         match node {
             Node::All(children) => {
-                let verdicts: Vec<Verdict<'c>> =
-                    children.iter().map(|c| self.node(c, unit)).collect();
+                let verdicts: Vec<Verdict<'c>> = children.iter().map(|c| self.node(c, unit)).collect();
                 let truth = if verdicts.iter().any(|v| v.truth == Truth::False) {
                     Truth::False
                 } else if verdicts.iter().any(|v| v.truth == Truth::Unknown) {
@@ -345,14 +315,10 @@ impl<'a, 'c> Judge<'a, 'c> {
                 } else {
                     Truth::True
                 };
-                Verdict {
-                    truth,
-                    reason: Reason::All(verdicts),
-                }
+                Verdict { truth, reason: Reason::All(verdicts) }
             }
             Node::Any(children) => {
-                let verdicts: Vec<Verdict<'c>> =
-                    children.iter().map(|c| self.node(c, unit)).collect();
+                let verdicts: Vec<Verdict<'c>> = children.iter().map(|c| self.node(c, unit)).collect();
                 let truth = if verdicts.iter().any(|v| v.truth == Truth::True) {
                     Truth::True
                 } else if verdicts.iter().any(|v| v.truth == Truth::Unknown) {
@@ -360,24 +326,15 @@ impl<'a, 'c> Judge<'a, 'c> {
                 } else {
                     Truth::False
                 };
-                Verdict {
-                    truth,
-                    reason: Reason::Any(verdicts),
-                }
+                Verdict { truth, reason: Reason::Any(verdicts) }
             }
             Node::Not(child) => {
                 let v = self.node(child, unit);
-                Verdict {
-                    truth: v.truth.not(),
-                    reason: Reason::Not(Box::new(v)),
-                }
+                Verdict { truth: v.truth.not(), reason: Reason::Not(Box::new(v)) }
             }
             Node::Atom(atom) => {
                 let (truth, seen) = self.atom(atom, unit);
-                Verdict {
-                    truth,
-                    reason: Reason::Atom { atom, unit, seen },
-                }
+                Verdict { truth, reason: Reason::Atom { atom, unit, seen } }
             }
         }
     }
@@ -400,24 +357,14 @@ impl<'a, 'c> Judge<'a, 'c> {
 
     /// The first file of `unit` that `globs` match (include and no exclude, reach and `dir/` rules), as a
     /// repository path.
-    fn first_file(
-        &self,
-        globs: &Globs,
-        unit: UnitId,
-        extra: &dyn Fn(&str) -> bool,
-    ) -> Option<String> {
+    fn first_file(&self, globs: &Globs, unit: UnitId, extra: &dyn Fn(&str) -> bool) -> Option<String> {
         let files = self.facts.files();
         let u = self.facts.units().get(unit);
         let hit = |rel: &str, polarity: Polarity| {
-            globs
-                .entries()
-                .iter()
-                .any(|e| e.polarity == polarity && files.hits(&e.glob, u.dir(), rel))
+            globs.entries().iter().any(|e| e.polarity == polarity && files.hits(&e.glob, u.dir(), rel))
         };
         let literal = globs.entries().iter().all(|e| {
-            e.polarity == Polarity::Include
-                && !has_wildcard(e.glob.as_str())
-                && !e.glob.as_str().ends_with('/')
+            e.polarity == Polarity::Include && !has_wildcard(e.glob.as_str()) && !e.glob.as_str().ends_with('/')
         });
         if literal {
             // Names without wildcards: looked up, not scanned.
@@ -449,21 +396,14 @@ impl<'a, 'c> Judge<'a, 'c> {
                 (Truth::False, Seen::NoFile)
             }
             Atom::Sources(globs) => {
-                let non_source = |p: &str| {
-                    !facts
-                        .roles()
-                        .is_marked(facts.files(), facts.units(), RoleMarker::NonSource, p)
-                };
+                let non_source =
+                    |p: &str| !facts.roles().is_marked(facts.files(), facts.units(), RoleMarker::NonSource, p);
                 match self.first_file(globs, unit, &non_source) {
                     Some(p) => (Truth::True, Seen::File(p)),
                     None => (Truth::False, Seen::NoFile),
                 }
             }
-            Atom::Content {
-                files: globs,
-                pattern,
-                places,
-            } => {
+            Atom::Content { files: globs, pattern, places } => {
                 let read_any = std::cell::Cell::new(false);
                 for u in self.places(places, unit) {
                     let found = std::cell::RefCell::new(None);
@@ -483,58 +423,28 @@ impl<'a, 'c> Judge<'a, 'c> {
                         return (Truth::True, Seen::Line { path, line });
                     }
                 }
-                (
-                    Truth::False,
-                    if read_any.get() {
-                        Seen::NoLine
-                    } else {
-                        Seen::NoFile
-                    },
-                )
+                (Truth::False, if read_any.get() { Seen::NoLine } else { Seen::NoFile })
             }
             Atom::Key(key) => self.key(key, unit),
-            Atom::Dep {
-                ecosystem,
-                names,
-                range,
-            } => {
+            Atom::Dep { ecosystem, names, range } => {
                 let deps = facts.deps(unit).of(ecosystem);
-                let found: Vec<_> = names
-                    .iter()
-                    .filter_map(|n| deps.and_then(|d| d.get(&facts.normalise(ecosystem, n))))
-                    .collect();
-                let in_range = found
-                    .iter()
-                    .find(|d| range.as_ref().is_none_or(|r| d.version.satisfies(r)));
+                let found: Vec<_> =
+                    names.iter().filter_map(|n| deps.and_then(|d| d.get(&facts.normalise(ecosystem, n)))).collect();
+                let in_range = found.iter().find(|d| range.as_ref().is_none_or(|r| d.version.satisfies(r)));
                 match in_range.or(found.first()) {
                     None => (Truth::False, Seen::NoDependency),
                     Some(d) => (
                         Truth::of(in_range.is_some()),
-                        Seen::Dependency {
-                            name: d.name.clone(),
-                            version: d.version.clone(),
-                        },
+                        Seen::Dependency { name: d.name.clone(), version: d.version.clone() },
                     ),
                 }
             }
-            Atom::Pin {
-                manager,
-                range,
-                places,
-            } => {
+            Atom::Pin { manager, range, places } => {
                 let mut seen = Seen::NoPin;
                 for u in self.places(places, unit) {
-                    for pin in facts
-                        .deps(u)
-                        .pins()
-                        .iter()
-                        .filter(|p| &p.manager == manager)
-                    {
+                    for pin in facts.deps(u).pins().iter().filter(|p| &p.manager == manager) {
                         let holds = range.as_ref().is_none_or(|r| pin.version.satisfies(r));
-                        seen = Seen::Pin {
-                            manager: pin.manager.clone(),
-                            version: pin.version.clone(),
-                        };
+                        seen = Seen::Pin { manager: pin.manager.clone(), version: pin.version.clone() };
                         if holds {
                             return (Truth::True, seen);
                         }
@@ -556,13 +466,9 @@ impl<'a, 'c> Judge<'a, 'c> {
             }
             Atom::Fact { fact, values, .. } => match self.fact(fact, unit) {
                 FactValue::Unknown => (Truth::Unknown, Seen::Deferred),
-                FactValue::Known { value, cause } => (
-                    Truth::of(values.contains(&value)),
-                    Seen::Fact {
-                        value,
-                        origin: cause.origin(),
-                    },
-                ),
+                FactValue::Known { value, cause } => {
+                    (Truth::of(values.contains(&value)), Seen::Fact { value, origin: cause.origin() })
+                }
             },
             Atom::Packs(packs) => {
                 let active: Vec<String> = packs
@@ -578,19 +484,10 @@ impl<'a, 'c> Judge<'a, 'c> {
                     let Some(role) = facts.roles().get(name) else {
                         continue;
                     };
-                    if let Some(p) = u
-                        .files()
-                        .iter()
-                        .map(|r| u.path_of(r))
-                        .find(|p| role.matches(facts.files(), facts.units(), p))
+                    if let Some(p) =
+                        u.files().iter().map(|r| u.path_of(r)).find(|p| role.matches(facts.files(), facts.units(), p))
                     {
-                        return (
-                            Truth::True,
-                            Seen::RoleFile {
-                                role: name.clone(),
-                                path: p,
-                            },
-                        );
+                        return (Truth::True, Seen::RoleFile { role: name.clone(), path: p });
                     }
                 }
                 (Truth::False, Seen::NoRoleFile)
@@ -615,11 +512,7 @@ impl<'a, 'c> Judge<'a, 'c> {
                 };
                 (Truth::of(seen == EnvSeen::Matches), Seen::Env(seen))
             }
-            Atom::LocalFile {
-                file,
-                pattern,
-                places,
-            } => {
+            Atom::LocalFile { file, pattern, places } => {
                 let Moment::Run(machine) = self.moment else {
                     return (Truth::Unknown, Seen::Deferred);
                 };
@@ -652,9 +545,7 @@ impl<'a, 'c> Judge<'a, 'c> {
             };
             let found = match doc::parse(key.format, &text) {
                 Err(e) => KeyFound::Unparsable(e),
-                Ok(v) => {
-                    doc::navigate(&v, key.at.as_str()).map_or(KeyFound::Missing, KeyFound::Value)
-                }
+                Ok(v) => doc::navigate(&v, key.at.as_str()).map_or(KeyFound::Missing, KeyFound::Value),
             };
             let holds = match &found {
                 KeyFound::Value(v) => key.tests.iter().all(|t| key_test(t, v)),
@@ -682,21 +573,14 @@ impl<'a, 'c> Judge<'a, 'c> {
                     return v.clone();
                 }
                 let v = self.compute_fact(fact, unit, FactOrigin::ThisMachine);
-                self.machine_facts
-                    .borrow_mut()
-                    .insert((fact.clone(), unit), v.clone());
+                self.machine_facts.borrow_mut().insert((fact.clone(), unit), v.clone());
                 v
             }
         }
     }
 
     /// A fact's value from its signals, the first by rank whose `when` holds, else its `otherwise` (03.30).
-    pub(crate) fn compute_fact(
-        &self,
-        fact: &FactName,
-        unit: UnitId,
-        origin: FactOrigin,
-    ) -> FactValue<'c> {
+    pub(crate) fn compute_fact(&self, fact: &FactName, unit: UnitId, origin: FactOrigin) -> FactValue<'c> {
         let catalog: &'c forge_packs::Catalog = self.facts.catalog();
         let Some(decl) = catalog.ecosystems().facts.get(fact) else {
             return FactValue::Unknown;
@@ -719,19 +603,11 @@ impl<'a, 'c> Judge<'a, 'c> {
             if let Some(value) = value {
                 return FactValue::Known {
                     value,
-                    cause: FactCause::Signal {
-                        rank: signal.rank,
-                        file: signal.file.clone(),
-                        verdict,
-                        origin,
-                    },
+                    cause: FactCause::Signal { rank: signal.rank, file: signal.file.clone(), verdict, origin },
                 };
             }
         }
-        FactValue::Known {
-            value: decl.otherwise.clone(),
-            cause: FactCause::Otherwise { origin },
-        }
+        FactValue::Known { value: decl.otherwise.clone(), cause: FactCause::Otherwise { origin } }
     }
 }
 
@@ -740,9 +616,9 @@ fn key_test(test: &KeyTest, v: &Value) -> bool {
         KeyTest::Is(kind) => doc::is_kind(v, *kind),
         KeyTest::Equals(e) => e == v,
         KeyTest::NonEmpty => doc::is_nonempty(v),
-        KeyTest::ItemMatches(p) => v
-            .as_array()
-            .is_some_and(|a| a.iter().filter_map(Value::as_str).any(|s| p.is_match(s))),
+        KeyTest::ItemMatches(p) => {
+            v.as_array().is_some_and(|a| a.iter().filter_map(Value::as_str).any(|s| p.is_match(s)))
+        }
     }
 }
 
@@ -761,43 +637,26 @@ impl<'c> PerUnit<'c> {
     /// The units where it is not false (true, or unknown at plan time, 03.9): every unit when it holds at the root
     /// (03.3).
     pub fn not_false(&self) -> Option<Where> {
-        if self
-            .of(UnitId::ROOT)
-            .is_some_and(|v| v.truth == Truth::True)
-        {
+        if self.of(UnitId::ROOT).is_some_and(|v| v.truth == Truth::True) {
             return Some(Where::Everywhere);
         }
-        let units: std::collections::BTreeSet<UnitId> = self
-            .verdicts
-            .iter()
-            .filter(|(_, v)| v.truth != Truth::False)
-            .map(|(u, _)| *u)
-            .collect();
+        let units: std::collections::BTreeSet<UnitId> =
+            self.verdicts.iter().filter(|(_, v)| v.truth != Truth::False).map(|(u, _)| *u).collect();
         (!units.is_empty()).then_some(Where::Units(units))
     }
 
     /// The units where it holds, as a [`Where`] (03.3).
     pub fn holding(&self) -> Option<Where> {
-        Where::of_units(
-            self.verdicts
-                .iter()
-                .filter(|(_, v)| v.truth == Truth::True)
-                .map(|(u, _)| *u)
-                .collect(),
-        )
+        Where::of_units(self.verdicts.iter().filter(|(_, v)| v.truth == Truth::True).map(|(u, _)| *u).collect())
     }
 
     /// The verdict in one unit.
     pub fn of(&self, unit: UnitId) -> Option<&Verdict<'c>> {
-        self.verdicts
-            .iter()
-            .find(|(u, _)| *u == unit)
-            .map(|(_, v)| v)
+        self.verdicts.iter().find(|(u, _)| *u == unit).map(|(_, v)| v)
     }
 
     /// The verdict at the root unit, else the first judged.
     pub fn first(&self) -> Option<&Verdict<'c>> {
-        self.of(UnitId::ROOT)
-            .or_else(|| self.verdicts.first().map(|(_, v)| v))
+        self.of(UnitId::ROOT).or_else(|| self.verdicts.first().map(|(_, v)| v))
     }
 }

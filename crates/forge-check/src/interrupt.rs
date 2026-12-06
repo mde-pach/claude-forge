@@ -58,7 +58,9 @@ impl Guard {
     /// Starts guarding: signals interrupt the run, and a watcher stops the actions' process groups when one comes.
     pub(crate) fn start(world: &World) -> Guard {
         let done = Arc::new(AtomicBool::new(false));
-        let Some(flags) = flags() else { return Guard { done, watcher: None } };
+        let Some(flags) = flags() else {
+            return Guard { done, watcher: None };
+        };
         flags.interrupted.store(false, Ordering::SeqCst);
         flags.idle.store(false, Ordering::SeqCst);
         let proc = world.proc.clone();
@@ -91,7 +93,9 @@ impl Drop for Guard {
 /// Kills the process group of each child of this process: each action leads its own (08.55).
 fn kill_children(proc: &forge_core::world::proc::Proc) {
     let me = std::process::id().to_string();
-    let Ok(out) = proc.run(&Invocation::new("pgrep").args(["-P", me.as_str()])) else { return };
+    let Ok(out) = proc.run(&Invocation::new("pgrep").args(["-P", me.as_str()])) else {
+        return;
+    };
     for pid in out.stdout_text().split_whitespace().filter(|p| p.chars().all(|c| c.is_ascii_digit())) {
         let group = format!("-{pid}");
         // A group already gone needs nothing.

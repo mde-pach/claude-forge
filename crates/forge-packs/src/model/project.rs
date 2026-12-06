@@ -114,7 +114,9 @@ impl ProjectConfig {
         let file = FileRef::new(Origin::Project, shown);
         let mut issues = Issues::default();
         let mut reader = Reader::default();
-        let Some(value) = read_value(&file, bytes, &mut issues) else { return Err(issues) };
+        let Some(value) = read_value(&file, bytes, &mut issues) else {
+            return Err(issues);
+        };
         let Some(wire) = reader.value::<wire::project::ProjectFile>(Kind::Project, &file, value, &mut issues) else {
             return Err(issues);
         };
@@ -276,7 +278,9 @@ impl PersonalConfig {
     pub fn parse(catalog: &Catalog, shown: &str, bytes: &[u8]) -> Result<PersonalConfig, Issues> {
         let file = FileRef::new(Origin::Project, shown);
         let mut issues = Issues::default();
-        let Some(value) = read_value(&file, bytes, &mut issues) else { return Err(issues) };
+        let Some(value) = read_value(&file, bytes, &mut issues) else {
+            return Err(issues);
+        };
         // Any value other than `personal` gets the one message 07.20 gives.
         if let Some(Value::Object(decisions)) = value.get("decisions") {
             for (key, v) in decisions {

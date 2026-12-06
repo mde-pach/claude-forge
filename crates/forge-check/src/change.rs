@@ -119,7 +119,9 @@ impl Base {
         match self {
             Base::Turn => "the start of the turn".to_owned(),
             Base::Head(rev) => format!("HEAD ({})", short(rev)),
-            Base::MergeBase { reference, rev } => format!("the merge base with {reference} ({})", short(rev)),
+            Base::MergeBase { reference, rev } => {
+                format!("the merge base with {reference} ({})", short(rev))
+            }
             Base::BranchStart(rev) => format!("the branch's start ({})", short(rev)),
             Base::Previous => "the previous copy".to_owned(),
             Base::None => "nothing (no commit yet)".to_owned(),
@@ -188,7 +190,9 @@ impl Change {
             self.changed.sort();
         }
         let base = match self.base_copy(path) {
-            Some(copy) => Some(std::fs::read(&copy).map_err(|e| CheckError::io(format!("reading {}", copy.display()), e))?),
+            Some(copy) => {
+                Some(std::fs::read(&copy).map_err(|e| CheckError::io(format!("reading {}", copy.display()), e))?)
+            }
             None => None,
         };
         match std::fs::read(root.join(path)) {
@@ -249,9 +253,7 @@ pub(crate) struct Ground<'a> {
 
 /// Paths never part of a change or of the whole project (08.5), roles marked `excluded` aside.
 fn never_judged(path: &str) -> bool {
-    path.starts_with(".forge/")
-        || path.starts_with(".claude/worktrees/")
-        || path.split('/').any(|s| s == ".git")
+    path.starts_with(".forge/") || path.starts_with(".claude/worktrees/") || path.split('/').any(|s| s == ".git")
 }
 
 impl Ground<'_> {
@@ -324,7 +326,8 @@ impl Ground<'_> {
 
     /// The change since `rev` (committed, uncommitted, untracked), plus `also` (08.9, 08.15).
     pub(crate) fn since(&self, base: Base, rev: &str, also: &[String]) -> Result<Change, CheckError> {
-        let mut paths: BTreeSet<String> = self.git.diff_names(&Diff::WorktreeAgainst(rev.to_owned()))?.into_iter().collect();
+        let mut paths: BTreeSet<String> =
+            self.git.diff_names(&Diff::WorktreeAgainst(rev.to_owned()))?.into_iter().collect();
         paths.extend(self.untracked()?);
         paths.extend(also.iter().cloned());
         let paths: Vec<String> = paths.into_iter().filter(|p| self.judged(p)).collect();
@@ -381,7 +384,8 @@ impl Ground<'_> {
         let mut out = self.at_rev(turn.head.as_deref(), &committed)?;
         for p in paths {
             if let Some(AtTurnStart::Copy(copy)) = turn.uncommitted.get(p) {
-                let bytes = std::fs::read(copy).map_err(|e| CheckError::io(format!("reading {}", copy.display()), e))?;
+                let bytes =
+                    std::fs::read(copy).map_err(|e| CheckError::io(format!("reading {}", copy.display()), e))?;
                 out.insert(p.clone(), bytes);
             }
         }
@@ -405,7 +409,12 @@ impl Ground<'_> {
 
     /// A change of `paths` against `contents` (the base's, by path; a path it lacks is absent from the base): base
     /// copies written under the run's scratch directory, added lines computed.
-    fn change(&self, base: Base, paths: Vec<String>, contents: BTreeMap<String, Vec<u8>>) -> Result<Change, CheckError> {
+    fn change(
+        &self,
+        base: Base,
+        paths: Vec<String>,
+        contents: BTreeMap<String, Vec<u8>>,
+    ) -> Result<Change, CheckError> {
         let base_copies = self.scratch.join(match base {
             Base::BranchStart(_) => "branch-base",
             _ => "base",

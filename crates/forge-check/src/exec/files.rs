@@ -95,9 +95,10 @@ impl<'a> Tree<'a> {
     /// The file as the base had it: a changed file's base copy (none when the base lacked it), any other as it is.
     pub(super) fn base(&self, rel: &str) -> Option<String> {
         match self.change {
-            Some(c) if self.is_changed(rel) => {
-                c.base_copy(&self.repo(rel)).and_then(|p| std::fs::read(p).ok()).map(|b| String::from_utf8_lossy(&b).into_owned())
-            }
+            Some(c) if self.is_changed(rel) => c
+                .base_copy(&self.repo(rel))
+                .and_then(|p| std::fs::read(p).ok())
+                .map(|b| String::from_utf8_lossy(&b).into_owned()),
             _ => self.now(rel),
         }
     }
@@ -217,22 +218,26 @@ pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>, check: &FilesCheck) -> Done {
     let tree = Tree::new(exec, job);
     let says = check.says.as_str();
     let found: Result<Vec<Candidate>, String> = match (check.form, &spec) {
-        (FilesForm::Pair, SpecW { pair: Some(p), .. }) => forms::pair(&tree, p, &spec.common, says).map(|s| self_attributed(&tree, s)),
+        (FilesForm::Pair, SpecW { pair: Some(p), .. }) => {
+            forms::pair(&tree, p, &spec.common, says).map(|s| self_attributed(&tree, s))
+        }
         (FilesForm::Immutable, SpecW { immutable: Some(m), .. }) => {
             forms::immutable(&tree, m, &spec.common, says).map(|s| self_attributed(&tree, s))
         }
         (FilesForm::Related, SpecW { related: Some(r), .. }) => {
             related::related(&tree, r, &spec.common, says).map(|s| self_attributed(&tree, s))
         }
-        (FilesForm::Forbidden, SpecW { forbidden: Some(f), .. }) => forms::forbidden(&tree, f, &spec.common, says).map(|placed| {
-            placed
-                .into_iter()
-                .map(|(said, judged)| Candidate {
-                    finding: located(&tree, said),
-                    origin: exec.origin_by_file(Some(&tree.repo(&judged))),
-                })
-                .collect()
-        }),
+        (FilesForm::Forbidden, SpecW { forbidden: Some(f), .. }) => {
+            forms::forbidden(&tree, f, &spec.common, says).map(|placed| {
+                placed
+                    .into_iter()
+                    .map(|(said, judged)| Candidate {
+                        finding: located(&tree, said),
+                        origin: exec.origin_by_file(Some(&tree.repo(&judged))),
+                    })
+                    .collect()
+            })
+        }
         _ => Err("its form's fields are missing".to_owned()),
     };
     match found {

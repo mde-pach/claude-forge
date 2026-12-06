@@ -34,10 +34,7 @@ fn called(e: &Enforcement) -> Vec<&ToolId> {
             .chain(run.format_stdin.iter())
             .filter_map(|a| match a {
                 Action::Tool { tool, op, .. } if op.as_str() == FORMAT_OP => Some(tool),
-                Action::Tool { .. }
-                | Action::Shell { .. }
-                | Action::Function { .. }
-                | Action::Extension { .. } => None,
+                Action::Tool { .. } | Action::Shell { .. } | Action::Function { .. } | Action::Extension { .. } => None,
             })
             .collect(),
         Enforcement::Tool(_)
@@ -49,21 +46,11 @@ fn called(e: &Enforcement) -> Vec<&ToolId> {
 }
 
 /// The plan's active formatters, in rule order: shared bytes are formatted only by what binds everyone.
-pub fn formatters<'p, 'c>(
-    plan: &'p Plan<'_, 'c>,
-    specs: &ToolSpecs,
-) -> Vec<ActiveFormatter<'p, 'c>> {
+pub fn formatters<'p, 'c>(plan: &'p Plan<'_, 'c>, specs: &ToolSpecs) -> Vec<ActiveFormatter<'p, 'c>> {
     let mut out = Vec::new();
-    for r in plan
-        .rules()
-        .filter(|r| r.binding.audience() == Binds::Everyone)
-    {
+    for r in plan.rules().filter(|r| r.binding.audience() == Binds::Everyone) {
         for u in &r.units {
-            for e in u
-                .enforcements
-                .iter()
-                .filter(|e| !matches!(e.effect, Effect::NotInEffect(_)))
-            {
+            for e in u.enforcements.iter().filter(|e| !matches!(e.effect, Effect::NotInEffect(_))) {
                 for tool in called(e.enforcement) {
                     if specs.get(tool).is_some_and(|s| formats(s)) {
                         out.push(ActiveFormatter {
