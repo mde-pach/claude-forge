@@ -18,7 +18,7 @@ use serde_json::Value;
 use crate::deps::DepVersion;
 use crate::doc;
 use crate::facts::{FactCause, FactOrigin, FactValue, ProjectFacts};
-use crate::files::{CONTENT_LIMIT, has_wildcard, join};
+use crate::files::{CONTENT_LIMIT, join};
 use crate::ports::Machine;
 use crate::units::{UnitId, Where};
 
@@ -364,7 +364,7 @@ impl<'a, 'c> Judge<'a, 'c> {
             globs.entries().iter().any(|e| e.polarity == polarity && files.hits(&e.glob, u.dir(), rel))
         };
         let literal = globs.entries().iter().all(|e| {
-            e.polarity == Polarity::Include && !has_wildcard(e.glob.as_str()) && !e.glob.as_str().ends_with('/')
+            e.polarity == Polarity::Include && e.glob.is_literal() && !e.glob.as_str().ends_with('/')
         });
         if literal {
             // Names without wildcards: looked up, not scanned.

@@ -48,7 +48,7 @@ impl Place {
 
     /// A path rather than a glob.
     fn literal(&self) -> bool {
-        !self.file.contains(['*', '?', '[', '{'])
+        !forge_core::glob::has_wildcard(&self.file)
     }
 
     fn matches(&self, unit_relative: &str) -> bool {

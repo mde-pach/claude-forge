@@ -17,7 +17,8 @@ use forge_packs::{Catalog, ProjectConfig};
 use serde_json::Value;
 
 use crate::doc;
-use crate::files::{RepoFiles, dirname, has_wildcard};
+use crate::files::{RepoFiles, dirname};
+use forge_core::glob::has_wildcard;
 use crate::units::Units;
 
 /// Where a role pattern comes from (03.50).

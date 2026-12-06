@@ -112,12 +112,7 @@ impl RepoFiles {
     /// `/` matches a directory holding the file (spec 03 Formats).
     pub(crate) fn hits(&self, glob: &Glob, base: &str, rel: &str) -> bool {
         let pattern = glob.as_str();
-        let matched = if pattern.ends_with('/') {
-            rel.match_indices('/').any(|(i, _)| glob.is_match(&rel[..=i]))
-        } else {
-            glob.is_match(rel)
-        };
-        matched && self.reaches(pattern, &join(base, rel))
+        glob.matches_dir_of(rel) && self.reaches(pattern, &join(base, rel))
     }
 }
 
@@ -137,7 +132,3 @@ pub(crate) fn dirname(path: &str) -> &str {
     path.rfind('/').map_or("", |i| &path[..i])
 }
 
-/// Whether a glob has a wildcard.
-pub(crate) fn has_wildcard(pattern: &str) -> bool {
-    pattern.contains(['*', '?', '[', '{'])
-}

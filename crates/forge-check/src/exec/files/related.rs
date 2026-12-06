@@ -176,7 +176,7 @@ pub(crate) fn files_via(
                     &[("file", rel.as_str()), ("dir", dir_of(&rel)), ("name", name_of(&rel)), ("stem", stem_of(&rel))],
                 ),
             );
-            if filled.contains(['*', '?', '[', '{']) {
+            if forge_core::glob::has_wildcard(&filled) {
                 if let Ok(g) = Glob::new(&filled, Dialect::FILES) {
                     out.extend(unit.listing.iter().filter(|p| g.is_match(p)).map(|p| unit.repo_path(p)));
                 }

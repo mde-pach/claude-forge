@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use forge_apply::desired::{Server, ServerTools, SettingsTarget};
-use forge_core::glob::{Dialect, Glob, GlobList};
+use forge_core::glob::{Dialect, Glob, Globs};
 use forge_core::ids::{PathComponent, ToolId};
 use forge_core::output::Note;
 use forge_core::platform::Platform;
@@ -326,7 +326,7 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
 
     /// The files of the roles marked `type_environment` (03.51), as globs from the repository root: a change to one
     /// restarts the unit's servers (06.128).
-    fn environment_files(&self, unit: &str) -> GlobList {
+    fn environment_files(&self, unit: &str) -> Globs {
         let facts = self.facts();
         let mut patterns = Vec::new();
         for role in facts.roles().marked(RoleMarker::TypeEnvironment) {
@@ -339,7 +339,7 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
                 patterns.push(if p.polarity == Polarity::Exclude { format!("!{glob}") } else { glob });
             }
         }
-        GlobList::new(&patterns, Dialect::FILES).unwrap_or_default()
+        Globs::new(&patterns, Dialect::FILES).unwrap_or_default()
     }
 
     /// The ecosystem, by id.

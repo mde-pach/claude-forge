@@ -10,7 +10,8 @@ use forge_packs::model::ecosystem::{DepSource, EcosystemIndex};
 use serde_json::Value;
 
 use crate::error::FactsError;
-use crate::files::{RepoFiles, has_wildcard, join};
+use crate::files::{RepoFiles, join};
+use forge_core::glob::has_wildcard;
 use crate::ports::{Declared, EcosystemCode, FormEntry, FormInput};
 use crate::units::{Unit, UnitKind};
 use forge_core::keypath::KeyPath;

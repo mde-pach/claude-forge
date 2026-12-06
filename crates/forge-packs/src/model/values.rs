@@ -75,55 +75,7 @@ impl fmt::Display for Pattern {
     }
 }
 
-/// Whether a list entry adds to or removes from what the list matches (a leading `!` removes).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Polarity {
-    /// The entry adds what it matches.
-    Include,
-    /// The entry (`!glob`) removes what it matches.
-    Exclude,
-}
-
-/// One glob of a list, compiled in its site's dialect (spec 03 Formats).
-#[derive(Debug, Clone)]
-pub struct GlobEntry {
-    /// Whether it adds or removes.
-    pub polarity: Polarity,
-    /// The glob, without its `!`.
-    pub glob: Glob,
-}
-
-/// A list of globs, compiled at load: a path matches when it matches an including entry and no excluding one.
-/// The patterns stay readable, for an evaluator that gives a trailing `/` its directory meaning (spec 03).
-#[derive(Debug, Clone, Default)]
-pub struct Globs {
-    entries: Vec<GlobEntry>,
-}
-
-impl Globs {
-    pub(crate) fn from_entries(entries: Vec<GlobEntry>) -> Globs {
-        Globs { entries }
-    }
-
-    /// The entries, in written order.
-    pub fn entries(&self) -> &[GlobEntry] {
-        &self.entries
-    }
-
-    /// Whether `path` matches an including entry and no excluding one.
-    pub fn is_match(&self, path: &str) -> bool {
-        let hit = |p: Polarity| self.entries.iter().any(|e| e.polarity == p && e.glob.is_match(path));
-        hit(Polarity::Include) && !hit(Polarity::Exclude)
-    }
-
-    /// The patterns as written (with their `!`).
-    pub fn patterns(&self) -> impl Iterator<Item = String> + '_ {
-        self.entries.iter().map(|e| match e.polarity {
-            Polarity::Include => e.glob.as_str().to_owned(),
-            Polarity::Exclude => format!("!{}", e.glob.as_str()),
-        })
-    }
-}
+pub use forge_core::glob::{GlobEntry, Globs, Polarity};
 
 /// Where a scope glob is anchored (spec 04.8).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

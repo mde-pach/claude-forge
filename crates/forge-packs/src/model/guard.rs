@@ -2,7 +2,7 @@
 //! fields"): command matchers, call matchers and behaviours, read once with their patterns compiled. How a matcher
 //! holds on a parsed command line is the guard's (forge-guard reads lines).
 
-use forge_core::glob::{Dialect, GlobList};
+use forge_core::glob::{Dialect, Globs};
 use forge_core::ids::RoleName;
 use indexmap::IndexMap;
 use regex::Regex;
@@ -213,7 +213,7 @@ impl TryFrom<MatcherFile> for CommandMatcher {
 #[derive(Debug, Clone)]
 pub struct Files {
     /// The globs.
-    pub globs: GlobList,
+    pub globs: Globs,
     /// The roles (`@role`).
     pub roles: Vec<RoleName>,
 }
@@ -230,7 +230,7 @@ impl TryFrom<Vec<String>> for Files {
                 None => globs.push(f.as_str()),
             }
         }
-        let globs = GlobList::new(&globs, Dialect::FILES).map_err(|e| format!("files: {e}"))?;
+        let globs = Globs::new(&globs, Dialect::FILES).map_err(|e| format!("files: {e}"))?;
         Ok(Files { globs, roles })
     }
 }

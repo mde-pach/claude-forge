@@ -707,7 +707,7 @@ fn literal_path(scope: &Scope) -> Option<String> {
     match p.entries() {
         [FilePattern::Glob { polarity: Polarity::Include, glob, .. }] => {
             let g = glob.as_str();
-            (!g.is_empty() && !g.ends_with('/') && !g.contains(['*', '?', '[', '{'])).then(|| g.to_owned())
+            (!g.is_empty() && !g.ends_with('/') && !forge_core::glob::has_wildcard(g)).then(|| g.to_owned())
         }
         _ => None,
     }

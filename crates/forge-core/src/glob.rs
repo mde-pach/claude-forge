@@ -1,6 +1,6 @@
 //! The one glob dialect (spec 03 Formats, spec 04): `**/` zero or more directories, `*` a run of characters, `?` one
-//! character, `[0-9]` / `[!x]` one character of a class, nested `{a,b}` alternatives; a leading `!` excludes in a
-//! [`GlobList`]. Globs match `/`-separated paths as whole strings.
+//! character, `[0-9]` / `[!x]` one character of a class, nested `{a,b}` alternatives; a leading `!` excludes in
+//! [`Globs`]; a glob ending in `/` matches a directory holding the file ([`Glob::matches_dir_of`]). Globs match `/`-separated paths as whole strings.
 //!
 //! `*` and `?` stay within one path segment everywhere (spec 03 Formats; 04.96 for permission paths); only `**`
 //! crosses `/`. One choice is explicit in a [`Dialect`], never implied by the call site: [`Hidden`], whether
@@ -79,7 +79,7 @@ impl Glob {
     }
 
     fn compile(pattern: &str, dialect: Dialect) -> Result<Glob, GlobError> {
-        let matcher = if pattern.contains(['*', '?', '[', '{']) {
+        let matcher = if has_wildcard(pattern) {
             let source = format!("^{}$", Compiler { dialect }.source(&pattern.chars().collect::<Vec<_>>(), true));
             Matcher::Regex(
                 Regex::new(&source).map_err(|e| GlobError { pattern: pattern.to_owned(), reason: e.to_string() })?,
@@ -112,37 +112,96 @@ impl Glob {
     pub fn as_str(&self) -> &str {
         &self.pattern
     }
-}
 
-/// A list of globs where `!glob` entries exclude: a path matches when it matches an entry and no `!` entry.
-#[derive(Debug, Clone, Default)]
-pub struct GlobList {
-    include: Vec<Glob>,
-    exclude: Vec<Glob>,
-}
-
-impl GlobList {
-    /// Compiles every pattern in `dialect`.
-    pub fn new<S: AsRef<str>>(patterns: &[S], dialect: Dialect) -> Result<GlobList, GlobError> {
-        let mut list = GlobList::default();
-        for p in patterns {
-            let p = p.as_ref();
-            match p.strip_prefix('!') {
-                Some(x) => list.exclude.push(Glob::new(x, dialect)?),
-                None => list.include.push(Glob::new(p, dialect)?),
-            }
-        }
-        Ok(list)
+    /// Whether it has no wildcard: it names one path.
+    pub fn is_literal(&self) -> bool {
+        matches!(self.matcher, Matcher::Literal)
     }
 
-    /// Whether `path` matches an entry and no `!` entry. An empty list matches nothing.
+    /// Whether it matches `path`; one ending in `/` matches when it matches a directory holding `path` (spec 03
+    /// Formats).
+    pub fn matches_dir_of(&self, path: &str) -> bool {
+        if self.pattern.ends_with('/') {
+            path.match_indices('/').any(|(i, _)| self.is_match(&path[..=i]))
+        } else {
+            self.is_match(path)
+        }
+    }
+}
+
+/// Whether a pattern has a wildcard (`*`, `?`, a class or alternatives).
+pub fn has_wildcard(pattern: &str) -> bool {
+    pattern.contains(['*', '?', '[', '{'])
+}
+
+/// Whether a list entry adds to or removes from what the list matches (a leading `!` removes).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Polarity {
+    /// The entry adds what it matches.
+    Include,
+    /// The entry (`!glob`) removes what it matches.
+    Exclude,
+}
+
+/// One glob of a list.
+#[derive(Debug, Clone)]
+pub struct GlobEntry {
+    /// Whether it adds or removes.
+    pub polarity: Polarity,
+    /// The glob, without its `!`.
+    pub glob: Glob,
+}
+
+/// A list of globs where `!glob` entries exclude: a path matches when it matches an including entry and no
+/// excluding one. The patterns stay readable, for an evaluator that gives a trailing `/` its directory meaning.
+#[derive(Debug, Clone, Default)]
+pub struct Globs {
+    entries: Vec<GlobEntry>,
+}
+
+impl Globs {
+    /// Compiles every pattern in `dialect`.
+    pub fn new<S: AsRef<str>>(patterns: &[S], dialect: Dialect) -> Result<Globs, GlobError> {
+        let entries = patterns
+            .iter()
+            .map(|p| {
+                let p = p.as_ref();
+                Ok(match p.strip_prefix('!') {
+                    Some(x) => GlobEntry { polarity: Polarity::Exclude, glob: Glob::new(x, dialect)? },
+                    None => GlobEntry { polarity: Polarity::Include, glob: Glob::new(p, dialect)? },
+                })
+            })
+            .collect::<Result<_, GlobError>>()?;
+        Ok(Globs { entries })
+    }
+
+    /// The list of these entries.
+    pub fn from_entries(entries: Vec<GlobEntry>) -> Globs {
+        Globs { entries }
+    }
+
+    /// The entries, in written order.
+    pub fn entries(&self) -> &[GlobEntry] {
+        &self.entries
+    }
+
+    /// Whether `path` matches an including entry and no excluding one. An empty list matches nothing.
     pub fn is_match(&self, path: &str) -> bool {
-        self.include.iter().any(|g| g.is_match(path)) && !self.exclude.iter().any(|g| g.is_match(path))
+        let hit = |p: Polarity| self.entries.iter().any(|e| e.polarity == p && e.glob.is_match(path));
+        hit(Polarity::Include) && !hit(Polarity::Exclude)
     }
 
     /// Whether the list has no including entry.
     pub fn is_empty(&self) -> bool {
-        self.include.is_empty()
+        !self.entries.iter().any(|e| e.polarity == Polarity::Include)
+    }
+
+    /// The patterns as written (with their `!`).
+    pub fn patterns(&self) -> impl Iterator<Item = String> + '_ {
+        self.entries.iter().map(|e| match e.polarity {
+            Polarity::Include => e.glob.as_str().to_owned(),
+            Polarity::Exclude => format!("!{}", e.glob.as_str()),
+        })
     }
 }
 

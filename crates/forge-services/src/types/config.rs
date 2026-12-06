@@ -5,7 +5,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-use forge_core::glob::GlobList;
+use forge_core::glob::Globs;
 use forge_core::ids::ToolId;
 use forge_core::version::Version;
 use forge_packs::model::support::Tool;
@@ -59,7 +59,7 @@ pub struct TypesConfig {
     /// Its languages, by `serve.types.language`.
     pub languages: BTreeMap<String, Language>,
     /// Files of the roles marked `type_environment` (03.51): a change to one restarts the servers (06.128).
-    pub environment: GlobList,
+    pub environment: Globs,
     /// The unit's files, repository-relative: what its servers' code is handed (not part of the fingerprint).
     pub files: Vec<String>,
     /// What it runs with (06.121).
@@ -83,7 +83,7 @@ pub struct TypesInput<'a, 'w> {
     /// The packages the active rules' questions name (`needs`).
     pub asked: &'a BTreeSet<String>,
     /// The files of the `type_environment` roles.
-    pub environment_files: GlobList,
+    pub environment_files: Globs,
     /// The unit's files, repository-relative.
     pub files: Vec<String>,
     /// The ports pack code may use.
