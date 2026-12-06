@@ -32,9 +32,6 @@ use crate::outcome::{Candidate, Ran, RuleRun, Skip};
 /// Forge's release cooldown (`at_least: cooldown`): a version published less than this long ago is not resolved.
 const COOLDOWN_SECONDS: u64 = 3 * 86_400;
 
-/// The engine data mapping a file name, or `*.<extension>`, to its format (03.59).
-const CONFIG_FORMATS: &str = "config-formats";
-
 /// A place of settings: a file (a glob or path relative to the unit), its format, the table holding the settings,
 /// and whether it holds for `pick: first` without its table.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -246,16 +243,7 @@ pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>, keys: &Keys) -> Done {
         };
         asserted.push(Assertion { k, keys: &k.keys, paths, says: k.says.as_str(), e: &k.entries });
     }
-    let formats = exec
-        .catalog
-        .data(CONFIG_FORMATS)
-        .map(|d| {
-            d.entries
-                .iter()
-                .filter_map(|(k, v)| serde_json::from_value::<DataFormat>(v.clone()).ok().map(|f| (k.clone(), f)))
-                .collect()
-        })
-        .unwrap_or_default();
+    let formats = exec.catalog.engine().config_formats.clone();
     let tree = Tree { exec, job, formats };
     // a file another `keys` enforcement of the rule reads before this one says it cannot be parsed there
     let said_elsewhere = earlier_places(exec, job);

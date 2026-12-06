@@ -4,6 +4,7 @@
 pub mod code;
 pub mod command;
 pub mod condition;
+pub mod data;
 pub mod ecosystem;
 pub mod environment;
 pub mod files;
@@ -98,10 +99,6 @@ pub struct Provenance {
 pub struct Section(Value);
 
 impl Section {
-    pub(crate) fn new(value: Value) -> Section {
-        Section(value)
-    }
-
     /// The part of a file's JSON at `pointer` (absent: null).
     pub(crate) fn at(raw: &Value, pointer: &str) -> Section {
         Section(raw.pointer(pointer).cloned().unwrap_or(Value::Null))

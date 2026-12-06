@@ -37,7 +37,8 @@ std::process::exit(result.exit_code());
 - Ports:
   - `Tools`: tool binding and resolution, with `ToolBench` built over forge-tools' resolver and the process's tool table (resolved per process, never stored, R101).
   - `UnitViews`.
-  - `EngineFunctions`: `Engine` is the real one (`lock-sync`, `lock-updated`, `test-edits`, in `functions/`).
+  - `EngineFunctions`: `Engine` is the real one (`lock-sync`, `lock-updated`, `test-edits`, in `functions/`: one
+    table of name, declaration and function; `register` gives the declarations to the registry).
   - forge-model's `EcosystemCode`, to read a manifest's dependencies at two moments (`manifest.rs`:
     `unless_new_dependency`, `lock-updated`).
   - The forge-sdk `Registry`, for pack extensions.

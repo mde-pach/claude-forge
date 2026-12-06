@@ -25,7 +25,7 @@ use forge_packs::ids::EcosystemId;
 use forge_packs::ids::{FactName, RoleName};
 use forge_packs::model::condition::Atom;
 use forge_packs::model::ecosystem::Ecosystem;
-use forge_packs::model::items::{Enforcement, Level, Phase, Policy, Rule, RuleCase, ScopeFiles};
+use forge_packs::model::items::{Enforcement, Level, Phase, Policy, PolicyCase, Rule, RuleCase, ScopeFiles};
 use forge_packs::model::values::{FilePattern, Polarity};
 use forge_packs::{Catalog, Inputs, Issue, IssueLevel, PersonalConfig, ProjectConfig};
 use forge_sdk::Registry;
@@ -1510,10 +1510,10 @@ struct CaseCall {
 }
 
 /// The calls of a case (04.126): `Tool(specifier)`, a command string, `{command, files}`, or a list of calls.
-fn calls_of(v: &Value) -> (Vec<CaseCall>, BTreeMap<String, String>) {
+fn calls_of(case: &PolicyCase) -> (Vec<CaseCall>, BTreeMap<String, String>) {
     let bash = |t: &str| CaseCall { tool: ToolCall::SHELL.to_owned(), text: Some(t.to_owned()), path: None, after: 0 };
-    match v {
-        Value::String(t) => {
+    match case {
+        PolicyCase::Text(t) => {
             let call = match t.split_once('(') {
                 Some((tool, rest))
                     if t.ends_with(')') && tool.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') =>
@@ -1529,30 +1529,23 @@ fn calls_of(v: &Value) -> (Vec<CaseCall>, BTreeMap<String, String>) {
             };
             (vec![call], BTreeMap::new())
         }
-        Value::Object(o) => {
-            let files = o
-                .get("files")
-                .and_then(Value::as_object)
-                .map(|f| f.iter().map(|(k, v)| (k.clone(), v.as_str().unwrap_or_default().to_owned())).collect())
-                .unwrap_or_default();
-            (vec![bash(ToolCall::command(v).unwrap_or_default())], files)
+        PolicyCase::Command(c) => {
+            let files = c.files.iter().map(|(k, v)| (k.clone(), v.clone())).collect();
+            (vec![bash(&c.command)], files)
         }
-        Value::Array(list) => {
+        PolicyCase::Calls(list) => {
             let calls = list
                 .iter()
                 .filter_map(|c| {
-                    let after = c.get("after").and_then(Value::as_u64).unwrap_or(0);
-                    if let Some(cmd) = ToolCall::command(c) {
-                        return Some(CaseCall { after, ..bash(cmd) });
+                    if let Some(cmd) = &c.command {
+                        return Some(CaseCall { after: c.after, ..bash(cmd) });
                     }
-                    let tool = c.get("tool").and_then(Value::as_str)?;
-                    let path = c.get("input").and_then(|i| ToolCall::paths(i).first().copied());
-                    Some(CaseCall { tool: tool.to_owned(), text: None, path: path.map(str::to_owned), after })
+                    let path = c.input.as_ref().and_then(|i| ToolCall::paths(i).first().map(|p| (*p).to_owned()));
+                    Some(CaseCall { tool: c.tool.clone()?, text: None, path, after: c.after })
                 })
                 .collect();
             (calls, BTreeMap::new())
         }
-        _ => (Vec::new(), BTreeMap::new()),
     }
 }
 
@@ -1583,8 +1576,7 @@ fn policy_cases(ctx: &Context<'_>, rc: &RuleCases<'_>, models: &CommandModels, p
     let home = ctx.world.env.home_dir();
     cases
         .map(|(expect, i, case)| {
-            let value = case.0.value();
-            let (calls, files) = calls_of(value);
+            let (calls, files) = calls_of(case);
             let dir = scratch.join(format!("{}-{expect}-{i}", policy.id.as_str().replace('/', "-")));
             let result = (|| -> Result<bool, String> {
                 std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
@@ -1620,7 +1612,7 @@ fn policy_cases(ctx: &Context<'_>, rc: &RuleCases<'_>, models: &CommandModels, p
             let want = expect == "match";
             let (passed, detail) = match result {
                 Ok(decided) => {
-                    (decided == want, format!("{value}: {}", if decided { "decided" } else { "not decided" }))
+                    (decided == want, format!("{case}: {}", if decided { "decided" } else { "not decided" }))
                 }
                 Err(e) => (false, e),
             };

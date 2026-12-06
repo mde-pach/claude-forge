@@ -8,20 +8,12 @@ use ast_grep_config::RuleConfig;
 use ast_grep_core::tree_sitter::LanguageExt;
 use ast_grep_language::SupportLang;
 use forge_packs::Catalog;
+use forge_packs::model::data::TestBlockId;
 use forge_packs::model::support::RoleMarker;
 use forge_sdk::action::{ActionRequest, ActionResponse, Area, Attribution, Note, NoteKind, Severity, Trigger};
-use serde_json::{Map, Value};
 
 use super::{Engine, Moments, at_file, failed, nowhere};
 use crate::exec::astgrep::{compile, grammar};
-
-/// The `test-blocks` engine data's name (03.56).
-const TEST_BLOCKS: &str = "test-blocks";
-
-/// The ids of a `test-blocks` rule (03 Formats).
-const TEST: &str = "forge-test";
-const SCOPE: &str = "forge-test-scope";
-const SUPPORT: &str = "forge-test-support";
 
 /// The metavariable naming a block.
 const NAME: &str = "NAME";
@@ -77,10 +69,13 @@ struct Block {
     print: String,
 }
 
+/// A language's grammar and its test block rules, compiled.
+type Rules = (SupportLang, Vec<(TestBlockId, RuleConfig<SupportLang>)>);
+
 /// The test blocks of each language that has some (the `test-blocks` data, compiled for the languages' grammars).
 pub struct TestBlocks<'a> {
     catalog: &'a Catalog,
-    rules: BTreeMap<String, (SupportLang, Vec<RuleConfig<SupportLang>>)>,
+    rules: BTreeMap<String, Rules>,
 }
 
 impl std::fmt::Debug for TestBlocks<'_> {
@@ -102,7 +97,7 @@ fn unquote(s: &str) -> String {
 
 /// One match of a block rule.
 struct Hit {
-    rule: String,
+    rule: TestBlockId,
     start: usize,
     end: usize,
     text: String,
@@ -110,14 +105,11 @@ struct Hit {
 }
 
 impl<'a> TestBlocks<'a> {
-    /// The blocks the `test-blocks` data `entries` (language → rule objects) give, for the catalog's languages;
-    /// `Err`: a rule that does not compile.
-    pub fn new(
-        catalog: &'a Catalog,
-        entries: &BTreeMap<String, Vec<Map<String, Value>>>,
-    ) -> Result<TestBlocks<'a>, String> {
+    /// The blocks of the catalog's `test-blocks` data, compiled for its languages' grammars; `Err`: a rule that
+    /// does not compile.
+    pub fn of_catalog(catalog: &'a Catalog) -> Result<TestBlocks<'a>, String> {
         let mut rules = BTreeMap::new();
-        for (language, objects) in entries {
+        for (language, blocks) in &catalog.engine().test_blocks {
             let Some(lang) = catalog
                 .ecosystems()
                 .languages
@@ -129,33 +121,18 @@ impl<'a> TestBlocks<'a> {
                 continue;
             };
             let mut compiled = Vec::new();
-            for o in objects {
-                let id = o.get("id").and_then(Value::as_str).unwrap_or_default();
-                let mut object = o.clone();
-                object.remove("id");
-                compiled.push(compile(id, lang, &object).map_err(|e| format!("{TEST_BLOCKS}.{language}: {id}: {e}"))?);
+            for b in blocks {
+                let id = <&str>::from(b.id);
+                let rule = compile(id, lang, &b.object()).map_err(|e| format!("test-blocks.{language}: {id}: {e}"))?;
+                compiled.push((b.id, rule));
             }
             rules.insert(language.clone(), (lang, compiled));
         }
         Ok(TestBlocks { catalog, rules })
     }
 
-    /// The blocks of the catalog's `test-blocks` data.
-    pub fn of_catalog(catalog: &'a Catalog) -> Result<TestBlocks<'a>, String> {
-        let entries = catalog
-            .data(TEST_BLOCKS)
-            .map(|d| {
-                d.entries
-                    .iter()
-                    .map(|(k, v)| (k.clone(), serde_json::from_value(v.clone()).unwrap_or_default()))
-                    .collect()
-            })
-            .unwrap_or_default();
-        TestBlocks::new(catalog, &entries)
-    }
-
     /// The rules of the first language whose files take `path`'s name and that has test blocks.
-    fn language(&self, path: &str) -> Option<&(SupportLang, Vec<RuleConfig<SupportLang>>)> {
+    fn language(&self, path: &str) -> Option<&Rules> {
         let name = path.rsplit('/').next().unwrap_or(path);
         self.catalog
             .ecosystems()
@@ -176,11 +153,11 @@ impl<'a> TestBlocks<'a> {
         };
         let root = lang.ast_grep(source);
         let mut hits = Vec::new();
-        for r in rules {
+        for (id, r) in rules {
             for m in root.root().find_all(&r.matcher) {
                 let range = m.range();
                 hits.push(Hit {
-                    rule: r.id.clone(),
+                    rule: *id,
                     start: range.start,
                     end: range.end,
                     text: m.text().into_owned(),
@@ -197,16 +174,16 @@ impl<'a> TestBlocks<'a> {
         };
         let mut out = Vec::new();
         let mut supported: BTreeSet<(usize, usize)> = BTreeSet::new();
-        for h in hits.iter().filter(|h| h.rule == SUPPORT) {
+        for h in hits.iter().filter(|h| h.rule == TestBlockId::Support) {
             if !supported.insert((h.start, h.end)) {
                 continue;
             }
             let name = h.name.clone().unwrap_or_else(|| h.text.chars().take(40).collect());
             out.push(Block { key: numbered(name), support: true, print: fingerprint(&h.text) });
         }
-        let scopes: Vec<&Hit> = hits.iter().filter(|h| h.rule == SCOPE).collect();
+        let scopes: Vec<&Hit> = hits.iter().filter(|h| h.rule == TestBlockId::Scope).collect();
         let mut tested: BTreeSet<(usize, usize)> = BTreeSet::new();
-        for h in hits.iter().filter(|h| h.rule == TEST) {
+        for h in hits.iter().filter(|h| h.rule == TestBlockId::Test) {
             if !tested.insert((h.start, h.end)) {
                 continue;
             }
@@ -251,7 +228,7 @@ fn judges(trigger: Trigger) -> bool {
 }
 
 /// `test-edits` (04.72).
-pub(super) fn test_edits(engine: &Engine<'_>, request: &ActionRequest) -> ActionResponse {
+pub(super) fn test_edits(engine: &Engine<'_>, request: &ActionRequest, _: &forge_sdk::Ports<'_>) -> ActionResponse {
     let m = Moments::of(request);
     let Some(change) = m.change() else {
         return ActionResponse::ran(Vec::new(), Attribution::SelfAttributed);
@@ -259,11 +236,7 @@ pub(super) fn test_edits(engine: &Engine<'_>, request: &ActionRequest) -> Action
     if !judges(request.trigger) {
         return ActionResponse::ran(Vec::new(), Attribution::SelfAttributed);
     }
-    let entries: BTreeMap<String, Vec<Map<String, Value>>> = match request.data.get(TEST_BLOCKS) {
-        Ok(e) => e,
-        Err(e) => return failed(format!("{}: test-edits: {e}", request.rule.id)),
-    };
-    let blocks = match TestBlocks::new(engine.catalog, &entries) {
+    let blocks = match TestBlocks::of_catalog(engine.catalog) {
         Ok(b) => b,
         Err(e) => return failed(format!("{}: test-edits: {e}", request.rule.id)),
     };

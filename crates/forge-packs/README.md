@@ -24,8 +24,10 @@ file against that catalog. Every format is the one in spec chapters 02–07.
 - `ProjectConfig::parse(&Catalog, shown, bytes)` and `PersonalConfig::parse(..)`. A shape error is an `Err`. A
   valid id that names nothing loaded becomes a `ConfigNote` and its entry is dropped (07.13).
 - `schemas() -> Vec<(name, JSON Schema)>` returns one schema per file kind (02.50), then one per engine data name
-  (`data/<name>`, 03.56); the loader validates each engine data file against it (02.38).
-- `Inventory` is what the binary is built with: its compiled pack extensions, grammars, data schemas, and the
+  (`data/<name>`, 03.56); the loader validates each engine data file against it (02.38) and reads the data into the
+  same types (`model::data::EngineData`, `Catalog::engine()`), which the engine borrows.
+- `Inventory` is what the binary is built with: its compiled pack extensions, its built-ins (engine functions and
+  deciders, each with its declaration, `Builtin`, against which the loader checks every reference), grammars, data schemas, and the
   ast-grep rule check. The composition root implements it.
 
 ## Invariants

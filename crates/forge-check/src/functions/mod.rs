@@ -11,7 +11,8 @@ use std::path::PathBuf;
 use forge_core::ids::RuleId;
 use forge_model::EcosystemCode;
 use forge_packs::Catalog;
-use forge_packs::model::items::EngineFunction;
+use forge_packs::model::code::Builtin;
+use forge_sdk::Registry;
 use forge_sdk::action::{
     ActionRequest, ActionResponse, Candidate, Coverage, Location, Note, NoteKind, Nowhere, Severity,
 };
@@ -55,12 +56,25 @@ impl<'a> Engine<'a> {
     }
 }
 
+/// An engine function: its answer to a request, given the ports and what it reads beyond them.
+type Function = fn(&Engine<'_>, &ActionRequest, &forge_sdk::Ports<'_>) -> ActionResponse;
+
+/// The engine functions, each with its declaration (04.72): the one list the registry and the calls read.
+const FUNCTIONS: [(&str, Builtin, Function); 3] = [
+    ("lock-sync", Builtin::Function { review: false }, locks::lock_sync),
+    ("lock-updated", Builtin::Function { review: false }, locks::lock_updated),
+    ("test-edits", Builtin::Function { review: true }, tests::test_edits),
+];
+
+/// Registers the engine functions' declarations with the pack code, for the loader (04.72).
+pub fn register(registry: &mut Registry) {
+    registry.builtins(FUNCTIONS.iter().map(|(name, builtin, _)| (*name, *builtin)));
+}
+
 impl EngineFunctions for Engine<'_> {
     fn call(&self, function: &str, request: &ActionRequest, ports: &forge_sdk::Ports<'_>) -> ActionResponse {
-        match function.parse::<EngineFunction>().ok() {
-            Some(EngineFunction::LockSync) => locks::lock_sync(request, ports),
-            Some(EngineFunction::LockUpdated) => locks::lock_updated(self, request),
-            Some(EngineFunction::TestEdits) => tests::test_edits(self, request),
+        match FUNCTIONS.iter().find(|(name, _, _)| *name == function) {
+            Some((_, _, f)) => f(self, request, ports),
             None => ActionResponse::skipped(format!("this Forge has no engine function {function}")),
         }
     }

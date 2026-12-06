@@ -25,12 +25,16 @@ const HOME: &str = "/home/me";
 const DEPLOY: &str = "Production is deployed by the release pipeline, never from a session.";
 const FETCH: &str = "Packages fetched on the fly need a yes.";
 
-/// No compiled code: the test pack names none.
+/// No compiled pack code (the test pack names none); the deciders.
 struct NoCode;
 
 impl Inventory for NoCode {
     fn code(&self) -> Vec<(CodeKind, String)> {
         Vec::new()
+    }
+
+    fn builtins(&self) -> Vec<(String, forge_packs::model::code::Builtin)> {
+        forge_guard::builtins().map(|(n, b)| (n.to_owned(), b)).collect()
     }
 
     fn grammars(&self) -> Vec<String> {

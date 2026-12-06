@@ -14,16 +14,20 @@
           "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "description": "Its lock files, in the order it reads them."
         },
         "default": {
-          "type": "string"
+          "type": "string",
+          "description": "The lock file it creates."
         },
         "manifest": {
-          "type": "string"
+          "type": "string",
+          "description": "The manifest the lock derives from."
         },
         "command": {
-          "type": "string"
+          "type": "string",
+          "description": "The command that writes the lock, said to the agent."
         },
         "rank": {
           "type": [
@@ -31,25 +35,29 @@
             "null"
           ],
           "format": "uint32",
-          "minimum": 0
+          "minimum": 0,
+          "description": "The order its lock is looked for in by `lock-updated`; absent: not looked for."
         },
         "install": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "The install that updates the lock; absent: `command`."
         },
         "exec": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "How it runs a package's command (read by texts, `{locks[<manager>].exec}`)."
         },
         "kept_by": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "The rule that keeps the lock in sync itself: `lock-updated` leaves it to that rule where it is active."
         }
       },
       "required": [
@@ -58,7 +66,7 @@
         "manifest",
         "command"
       ],
-      "description": "`locks.<manager>`."
+      "description": "`locks.<manager>` (03.57): what `lock-sync` and `lock-updated` read of a package manager."
     }
   }
 }

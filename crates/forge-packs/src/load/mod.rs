@@ -19,8 +19,9 @@ use rayon::prelude::*;
 use crate::catalog::Catalog;
 use crate::ids::{CodeName, DataName, PackId, RoleName, ToolId};
 use crate::issues::{FileRef, Issues, Origin, ptr};
-use crate::model::code::{CodeEntry, CodeKind, CodeRef, Inventory, kind};
+use crate::model::code::{Builtin, BuiltinRef, CodeEntry, CodeKind, CodeRef, Inventory, kind};
 use crate::model::condition::{Condition, Plan, Run, Site};
+use crate::model::data::EngineData;
 use crate::model::items::{Activation, Level, Norm, Pack, Shape, ToolOff};
 use crate::model::support::Data;
 use crate::model::{Owner, Provenance};
@@ -69,6 +70,8 @@ pub(crate) struct Ctx<'a> {
     pub(crate) data_consumed: BTreeSet<DataName>,
     /// The data `files_via` names: their `related` entries are checked once read (04.129).
     pub(crate) related_data: BTreeSet<DataName>,
+    /// The engine data, read into its types (03.56).
+    pub(crate) engine: EngineData,
     /// Code entries' raw `data`, `roles` and `tools`, checked once every name is known (02.45).
     pending_code: BTreeMap<(CodeKind, CodeName), PendingCode>,
     /// The ast-grep rules to compile (04.22), all at once once the items are read.
@@ -134,6 +137,15 @@ impl Ctx<'_> {
             }
         }
         Some(CodeRef::new(n, entry.pack.clone()))
+    }
+
+    /// The built-in `name` that is a function (`function`) or a decider; `None`: no such built-in is registered.
+    pub(crate) fn builtin(&self, name: &str, function: bool) -> Option<BuiltinRef> {
+        self.inventory
+            .builtins()
+            .into_iter()
+            .find(|(n, b)| n == name && matches!(b, Builtin::Function { .. }) == function)
+            .map(|(n, b)| BuiltinRef::new(&n, b))
     }
 
     /// The name `s` written at `pointer`, when it names something loaded (02.54).
@@ -206,6 +218,7 @@ pub(crate) fn load(inputs: &Inputs, inventory: &dyn Inventory) -> Result<Catalog
         code: BTreeMap::new(),
         data_consumed: BTreeSet::new(),
         related_data: BTreeSet::new(),
+        engine: EngineData::default(),
         pending_code: BTreeMap::new(),
         ast_grep_checks: Vec::new(),
     };
@@ -253,6 +266,7 @@ pub(crate) fn load(inputs: &Inputs, inventory: &dyn Inventory) -> Result<Catalog
     eco::names(&eco_wire, &mut ctx);
     let (data, data_files) = read_data(&layout, &mut ctx);
     ctx.names.data.clone_from(&data);
+    ctx.engine = EngineData::read(&data);
 
     // Compile.
     let mut packs = compile_packs(&layout, pack_wire, &mut ctx);
@@ -304,6 +318,7 @@ pub(crate) fn load(inputs: &Inputs, inventory: &dyn Inventory) -> Result<Catalog
         ecosystems,
         data,
         code,
+        engine: std::mem::take(&mut ctx.engine),
         warnings: issues,
     })
 }
@@ -384,6 +399,15 @@ fn code_entries(layout: &Layout, packs: &BTreeMap<PackId, wire::pack::PackFile>,
                     format!("this Forge has no {} extension named {name} (02.40)", key.0),
                 );
             }
+            // Its data, roles and tools are checked once every name is known (02.45).
+            let raw = (
+                file.clone(),
+                pointer,
+                e.data.clone().unwrap_or_default(),
+                e.roles.clone().unwrap_or_default(),
+                e.tools.clone().unwrap_or_default(),
+            );
+            ctx.pending_code.insert(key.clone(), raw);
             ctx.code.insert(
                 key,
                 CodeEntry {
@@ -472,31 +496,6 @@ fn compile_packs(
     wire: BTreeMap<PackId, wire::pack::PackFile>,
     ctx: &mut Ctx<'_>,
 ) -> BTreeMap<PackId, Pack> {
-    // Code lists for 02.45, kept until every name is known.
-    for (id, w) in &wire {
-        let Some(dir) = layout.packs.get(id) else {
-            continue;
-        };
-        for (i, e) in w.code.iter().flatten().enumerate() {
-            if shape_error(e).is_some() {
-                continue;
-            }
-            let Ok(name) = CodeName::parse(&e.name) else {
-                continue;
-            };
-            let key = (e.kind, name);
-            if ctx.code.get(&key).is_some_and(|c| &c.pack == id) {
-                let raw = (
-                    dir.pack.file.clone(),
-                    ptr("/code", i),
-                    e.data.clone().unwrap_or_default(),
-                    e.roles.clone().unwrap_or_default(),
-                    e.tools.clone().unwrap_or_default(),
-                );
-                ctx.pending_code.insert(key, raw);
-            }
-        }
-    }
     let levels: BTreeMap<PackId, Level> = wire
         .iter()
         .filter(|(id, _)| id.is_root())
@@ -837,11 +836,9 @@ fn read_data(
 
 /// 02.38: every data name has a consumer, and each file matches the consumer's schema.
 fn check_data(data: &BTreeMap<DataName, BTreeMap<String, serde_json::Value>>, files: &DataFiles, ctx: &mut Ctx<'_>) {
-    // The engine data (03.56): read by the engine, each in its own type.
-    let engine: BTreeMap<DataName, serde_json::Value> = wire::data::engine_data()
-        .into_iter()
-        .filter_map(|(n, schema)| Some((DataName::parse(n).ok()?, schema)))
-        .collect();
+    // The engine data (03.56): the engine reads it, each name in its type.
+    let engine: BTreeMap<DataName, serde_json::Value> =
+        EngineData::schemas().into_iter().filter_map(|(n, schema)| Some((DataName::parse(n).ok()?, schema))).collect();
     ctx.data_consumed.extend(engine.keys().cloned());
     for name in data.keys() {
         let list = files.get(name).map(Vec::as_slice).unwrap_or_default();
@@ -872,7 +869,17 @@ fn check_data(data: &BTreeMap<DataName, BTreeMap<String, serde_json::Value>>, fi
             continue;
         };
         for (file, value) in list {
-            for (at, message) in wire::schema_errors(&validator, value) {
+            let mut errors = wire::schema_errors(&validator, value);
+            if errors.is_empty() {
+                // What the schema cannot say (a glob that does not compile), the engine data's type says.
+                errors = value
+                    .as_object()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(|(k, v)| Some((ptr("", k), EngineData::entry_error(name.as_str(), v)?)))
+                    .collect();
+            }
+            for (at, message) in errors {
                 ctx.issues.error(file, at, message);
             }
         }

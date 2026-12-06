@@ -6,7 +6,8 @@ mod ephemeral;
 mod package;
 
 use forge_packs::ids::FactName;
-use forge_packs::model::items::Decider;
+use forge_packs::model::code::Builtin;
+use forge_packs::model::items::{DeciderRef, Decision};
 
 use crate::context::Context;
 use crate::line::{Line, SimpleCommand};
@@ -38,15 +39,35 @@ pub(crate) struct Inputs<'a> {
     pub(crate) ctx: &'a Context<'a>,
 }
 
-/// Runs `decider` (with the fact its guard names) on `inputs`.
-pub(crate) fn run(decider: Decider, fact: Option<&FactName>, inputs: &Inputs<'_>) -> Option<Found> {
-    match decider {
-        Decider::EphemeralExec => ephemeral::decide(inputs).map(Found::detail),
-        Decider::PackageAdd => package::package_add(inputs).map(Found::detail),
-        Decider::PackageManager => package::package_manager(inputs, fact?)
-            .map(|(reason, detail)| Found { reason: Some(reason), detail: Some(detail) }),
-        Decider::PreTurnChanges => discard::decide(inputs).map(|detail| Found { reason: None, detail }),
-    }
+/// A decider: what it found in `inputs`, given the fact its guard names.
+type Decide = fn(&Inputs<'_>, Option<&FactName>) -> Option<Found>;
+
+/// The deciders, each with its declaration (04.111–04.115): the one list the registry and the guard read.
+const DECIDERS: [(&str, Builtin, Decide); 4] = [
+    ("ephemeral-exec", Builtin::Decider { decision: Decision::Ask, reads_fact: false }, |i, _| {
+        ephemeral::decide(i).map(Found::detail)
+    }),
+    ("package-add", Builtin::Decider { decision: Decision::Ask, reads_fact: false }, |i, _| {
+        package::package_add(i).map(Found::detail)
+    }),
+    ("package-manager", Builtin::Decider { decision: Decision::Deny, reads_fact: true }, |i, fact| {
+        package::package_manager(i, fact?).map(|(reason, detail)| Found { reason: Some(reason), detail: Some(detail) })
+    }),
+    ("pre-turn-changes", Builtin::Decider { decision: Decision::Deny, reads_fact: false }, |i, _| {
+        discard::decide(i).map(|detail| Found { reason: None, detail })
+    }),
+];
+
+/// The deciders' declarations, for the composition root to register with the pack code (04.111).
+pub fn builtins() -> impl Iterator<Item = (&'static str, Builtin)> {
+    DECIDERS.iter().map(|(name, builtin, _)| (*name, *builtin))
+}
+
+/// Runs the decider a guard names (with the fact it names) on `inputs`; `None` also when this Forge has no such
+/// decider (a catalog loaded with another registry).
+pub(crate) fn run(decider: &DeciderRef, inputs: &Inputs<'_>) -> Option<Found> {
+    let (_, _, decide) = DECIDERS.iter().find(|(name, _, _)| *name == decider.decider.as_str())?;
+    decide(inputs, decider.fact.as_ref())
 }
 
 /// Every install a line runs, at every command position (spec 04.40, 04.113): what a rule reading install

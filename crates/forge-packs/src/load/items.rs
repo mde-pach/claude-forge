@@ -9,14 +9,13 @@ use serde_json::{Map, Value};
 use crate::ids::{ActionId, CapabilityId, EcosystemId, LanguageId, OpName, PackId, RuleId, SetupId, ToolId};
 use crate::issues::{FileRef, ptr};
 use crate::load::{Ctx, Found, globs};
-use crate::model::code::kind;
+use crate::model::code::{Builtin, kind};
 use crate::model::condition::{AtomKind, Site};
 use crate::model::grep::{Grep, RecordSyntax, Records};
 use crate::model::items::{
-    Action, AstGrep, Capability, DeciderRef, Decision, Enforcement, EngineFunction, FilesVia, Fix, Guard, Hint, Level,
-    Need, OsNote, Pack, Permission, Policy, PolicyBody, PolicyCase, PolicyTests, Rule, RuleCase, RuleTests, RunCheck,
-    SandboxEntry, SandboxValue, Scope, ScopeFiles, Scratch, Setup, SetupAction, SetupStep, TestDep, ToolCheck,
-    TypeSpec, TypeTest, Via,
+    Action, AstGrep, Capability, DeciderRef, Decision, Enforcement, FilesVia, Fix, Guard, Hint, Level, Need, OsNote,
+    Pack, Permission, Policy, PolicyBody, Rule, RuleCase, RuleTests, RunCheck, SandboxEntry, SandboxValue, Scope,
+    ScopeFiles, Scratch, Setup, SetupAction, SetupStep, TestDep, ToolCheck, TypeSpec, TypeTest, Via,
 };
 use crate::model::keys::{KeyAssert, Keys};
 use crate::model::support::Tool;
@@ -89,12 +88,9 @@ pub(crate) fn compile(
         }
     }
     for f in found.policies {
-        let Some((w, raw)) = ctx.reader.read_raw::<wp::PolicyFile>(
-            Kind::Policy,
-            &f.file.file,
-            f.file.content.as_bytes(),
-            &mut ctx.issues,
-        ) else {
+        let Some(w) =
+            ctx.reader.read::<wp::PolicyFile>(Kind::Policy, &f.file.file, f.file.content.as_bytes(), &mut ctx.issues)
+        else {
             continue;
         };
         let Ok(id) = RuleId::parse(&f.id) else {
@@ -107,7 +103,7 @@ pub(crate) fn compile(
             ItemClass::Rule,
             w.replaces.clone().unwrap_or_default(),
         ));
-        if let Some(p) = policy(id.clone(), &f, w, &raw, ctx) {
+        if let Some(p) = policy(id.clone(), &f, w, ctx) {
             items.policies.insert(id, p);
         }
     }
@@ -267,7 +263,7 @@ fn action(a: &wr::Action, here: &Here<'_>, pointer: String, ctx: &mut Ctx<'_>) -
             op(&tool, (&t.op, t.args.as_ref().map_or(0, Vec::len)), here, ptr(&pointer, "op"), ctx)
                 .map(|op| Action::Tool { tool, op, args: t.args.clone().unwrap_or_default() })
         }
-        wr::Action::Function(f) => match f.function.parse::<EngineFunction>().ok() {
+        wr::Action::Function(f) => match ctx.builtin(&f.function, true) {
             Some(function) => Some(Action::Function { function, with: f.with.clone().unwrap_or_default() }),
             None => {
                 ctx.issues.error(file, ptr(&pointer, "function"), format!("no engine function {}", f.function));
@@ -750,7 +746,7 @@ fn rule_tests(t: &wr::RuleTests, scope: &Scope, file: &FileRef, ctx: &mut Ctx<'_
     RuleTests { matching, not_matching, deps }
 }
 
-fn policy(id: RuleId, f: &Found, w: wp::PolicyFile, raw: &Value, ctx: &mut Ctx<'_>) -> Option<Policy> {
+fn policy(id: RuleId, f: &Found, w: wp::PolicyFile, ctx: &mut Ctx<'_>) -> Option<Policy> {
     let file = &f.file.file.clone();
     let when = ctx.plan(w.when.as_ref(), file, "/when".into(), Site::Policy);
     let controls = w.permissions.is_some() || w.guards.is_some() || w.sandbox.is_some();
@@ -798,28 +794,30 @@ fn policy(id: RuleId, f: &Found, w: wp::PolicyFile, raw: &Value, ctx: &mut Ctx<'
             for (i, g) in w.guards.iter().flatten().enumerate() {
                 let p = ptr("/guards", i);
                 let commands = g.command.clone().map(crate::wire::OneOrMany::into_vec);
-                if let Some(d) = g.decider {
-                    if g.decision != d.decision() {
+                let mut decider = None;
+                if let Some(name) = &g.decider {
+                    let Some(d) = ctx.builtin(name, false) else {
+                        ctx.issues.error(file, ptr(&p, "decider"), format!("no decider {name} (04.111)"));
+                        continue;
+                    };
+                    let Builtin::Decider { decision, reads_fact } = d.builtin() else { continue };
+                    if g.decision != decision {
                         ctx.issues.error(
                             file,
                             ptr(&p, "decision"),
-                            format!("{} decides {} (04.111)", d.as_str(), <&str>::from(d.decision())),
+                            format!("{name} decides {} (04.111)", <&str>::from(decision)),
                         );
                     }
-                    match (d.reads_fact(), g.fact.is_some()) {
-                        (true, false) => {
-                            ctx.issues.error(file, p.clone(), format!("{} needs fact (04.114)", d.as_str()))
-                        }
+                    match (reads_fact, g.fact.is_some()) {
+                        (true, false) => ctx.issues.error(file, p.clone(), format!("{name} needs fact (04.114)")),
                         (false, true) => {
-                            ctx.issues.error(file, ptr(&p, "fact"), format!("{} reads no fact (04.114)", d.as_str()))
+                            ctx.issues.error(file, ptr(&p, "fact"), format!("{name} reads no fact (04.114)"))
                         }
                         _ => {}
                     }
+                    let fact = g.fact.as_deref().and_then(|x| ctx.resolve(x, file, ptr(&p, "fact")));
+                    decider = Some(DeciderRef { decider: d, fact });
                 }
-                let decider = g.decider.map(|d| DeciderRef {
-                    decider: d,
-                    fact: g.fact.as_deref().and_then(|x| ctx.resolve(x, file, ptr(&p, "fact"))),
-                });
                 if commands.is_none() && decider.is_none() {
                     ctx.issues.error(file, p, "a guard gives command, decider or both");
                     continue;
@@ -860,24 +858,10 @@ fn policy(id: RuleId, f: &Found, w: wp::PolicyFile, raw: &Value, ctx: &mut Ctx<'
         ctx.issues.error(file, "/review", "review is accepted only on a policy with an ask (04.92)");
     }
     let sandbox_only = matches!(&body, PolicyBody::Controls { permissions, guards, .. } if permissions.is_empty() && guards.is_empty());
-    let has_tests = ["/tests/match", "/tests/no_match"]
-        .iter()
-        .any(|p| raw.pointer(p).and_then(Value::as_array).is_some_and(|a| !a.is_empty()));
-    if !has_tests && !sandbox_only {
+    let tests = w.tests.unwrap_or_default();
+    if tests.matching.is_empty() && tests.not_matching.is_empty() && !sandbox_only {
         ctx.issues.error(file, "", "a policy has tests, unless it is made only of sandbox entries (04.125)");
     }
-    let tests = PolicyTests {
-        matching: raw
-            .pointer("/tests/match")
-            .and_then(Value::as_array)
-            .map(|a| a.iter().cloned().map(|v| PolicyCase(Section::new(v))).collect())
-            .unwrap_or_default(),
-        not_matching: raw
-            .pointer("/tests/no_match")
-            .and_then(Value::as_array)
-            .map(|a| a.iter().cloned().map(|v| PolicyCase(Section::new(v))).collect())
-            .unwrap_or_default(),
-    };
     Some(Policy {
         id,
         provenance: f.provenance(),

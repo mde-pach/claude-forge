@@ -12,6 +12,10 @@ use crate::wire::Kind;
 pub fn schemas() -> Vec<(String, Value)> {
     let kinds = Kind::VARIANTS.iter().map(|k| (<&str>::from(*k).to_owned(), k.schema()));
     kinds
-        .chain(crate::wire::data::engine_data().into_iter().map(|(name, schema)| (format!("data/{name}"), schema)))
+        .chain(
+            crate::model::data::EngineData::schemas()
+                .into_iter()
+                .map(|(name, schema)| (format!("data/{name}"), schema)),
+        )
         .collect()
 }

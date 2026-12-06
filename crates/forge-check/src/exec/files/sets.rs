@@ -4,8 +4,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use forge_core::glob::{Dialect, Glob};
+use forge_packs::model::data::EngineData;
 use forge_packs::model::files::{BlockEnd, Compare, Content, Matching, Selection};
-use serde::Deserialize;
 use serde_json::Value;
 
 use super::Tree;
@@ -92,35 +92,18 @@ impl Globs {
     }
 }
 
-/// The `comments` engine data (03.58): per key, file globs and the prefixes of a comment line.
-#[derive(Debug, Default)]
-pub(super) struct Comments(Vec<(Vec<Glob>, Vec<String>)>);
+/// The `comments` engine data (03.58), when a comparison reads it.
+#[derive(Debug, Default, Clone, Copy)]
+pub(super) struct Comments<'a>(Option<&'a EngineData>);
 
-impl Comments {
-    pub(super) fn of(tree: &Tree<'_>) -> Comments {
-        #[derive(Deserialize)]
-        struct EntryW {
-            files: Vec<String>,
-            prefixes: Vec<String>,
-        }
-        let Some(data) = tree.data("comments") else {
-            return Comments::default();
-        };
-        Comments(
-            data.values()
-                .filter_map(|v| serde_json::from_value::<EntryW>(v.clone()).ok())
-                .map(|e| {
-                    let globs = e.files.iter().filter_map(|g| Glob::new(g, Dialect::FILES).ok()).collect();
-                    (globs, e.prefixes)
-                })
-                .collect(),
-        )
+impl<'a> Comments<'a> {
+    pub(super) fn of(tree: &Tree<'a>) -> Comments<'a> {
+        Comments(Some(tree.exec.catalog.engine()))
     }
 
-    /// The prefixes of a comment line in `path`: its first entry's whose globs match its name.
-    pub(super) fn prefixes(&self, path: &str) -> &[String] {
-        let name = name_of(path);
-        self.0.iter().find(|(g, _)| g.iter().any(|g| g.is_match(name) || g.is_match(path))).map_or(&[], |(_, p)| p)
+    /// The prefixes of a comment line in `path`.
+    pub(super) fn prefixes(&self, path: &str) -> &'a [String] {
+        self.0.map_or(&[], |e| e.comment_prefixes(path))
     }
 
     /// `text` without its comment-only lines, as `path`'s language writes them.
@@ -140,11 +123,11 @@ impl Comments {
 #[derive(Debug)]
 pub(super) struct Lines<'a> {
     compare: &'a Compare,
-    comments: Comments,
+    comments: Comments<'a>,
 }
 
 impl<'a> Lines<'a> {
-    pub(super) fn new(tree: &Tree<'_>, compare: &'a Compare) -> Lines<'a> {
+    pub(super) fn new(tree: &Tree<'a>, compare: &'a Compare) -> Lines<'a> {
         let comments = if compare.comments.is_some() { Comments::of(tree) } else { Comments::default() };
         Lines { compare, comments }
     }
@@ -208,7 +191,7 @@ pub(super) struct Sel<'a> {
 
 impl<'a> Sel<'a> {
     /// `dir`: a group's directory, for `{dir}` in its globs.
-    pub(super) fn new(tree: &Tree<'_>, s: &'a Selection, dir: Option<&str>) -> Result<Sel<'a>, String> {
+    pub(super) fn new(tree: &Tree<'a>, s: &'a Selection, dir: Option<&str>) -> Result<Sel<'a>, String> {
         Ok(Sel {
             matching: s.matching.as_ref(),
             compare: s.compare.as_ref().map(|c| Lines::new(tree, c)),

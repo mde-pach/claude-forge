@@ -690,6 +690,7 @@ dependencies = [
  "forge-core",
  "forge-ecosystems",
  "forge-extensions",
+ "forge-guard",
  "forge-hooks",
  "forge-launcher",
  "forge-model",

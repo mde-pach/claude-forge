@@ -27,7 +27,7 @@ mod permission;
 pub use answer::{Answer, Decision, Origin, Reason, Verdict, precedence};
 pub use behaviour::{Act, BehaviourState, Moment, QuietUntil, ToolCall};
 pub use context::{Context, Surroundings, TurnChanges};
-pub use decider::{Install, installs};
+pub use decider::{Install, builtins, installs};
 pub use error::{GuardError, Problem};
 pub use guard::{BehaviourCounts, BehaviourEffect, CallDecision, FreshSession, Guard, Permissions};
 pub use line::{Line, SimpleCommand};

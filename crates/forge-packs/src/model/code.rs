@@ -14,25 +14,60 @@ use serde_json::Value;
 
 use crate::ids::{CodeName, DataName, PackId, RoleName, ToolId};
 
-/// The roles pack extensions play (spec 02 Formats, "Code kinds"), as written in `code:`.
-#[derive(
-    Debug,
-    Clone,
-    Copy,
-    PartialEq,
-    Eq,
-    PartialOrd,
-    Ord,
-    Hash,
-    Deserialize,
-    JsonSchema,
-    strum::Display,
-    strum::IntoStaticStr,
-)]
-#[serde(rename_all = "kebab-case")]
-#[strum(serialize_all = "kebab-case")]
-#[schemars(transform = crate::wire::words)]
-pub enum CodeKind {
+/// The code kinds, written once: the [`CodeKind`] enum (its words as written in `code:`) and the [`kind`] marker
+/// types, so a reference says what it may be called as.
+macro_rules! code_kinds {
+    ($($(#[$doc:meta])* $name:ident,)+) => {
+        /// The roles pack extensions play (spec 02 Formats, "Code kinds"), as written in `code:`.
+        #[derive(
+            Debug,
+            Clone,
+            Copy,
+            PartialEq,
+            Eq,
+            PartialOrd,
+            Ord,
+            Hash,
+            Deserialize,
+            JsonSchema,
+            strum::Display,
+            strum::IntoStaticStr,
+        )]
+        #[serde(rename_all = "kebab-case")]
+        #[strum(serialize_all = "kebab-case")]
+        #[schemars(transform = crate::wire::words)]
+        pub enum CodeKind {
+            $($(#[$doc])* $name,)+
+        }
+
+        /// The code kinds as types, so a reference says what it may be called as.
+        pub mod kind {
+            use super::CodeKind;
+
+            mod sealed {
+                pub trait Sealed {}
+            }
+
+            /// A code kind as a type.
+            pub trait Kind: sealed::Sealed + std::fmt::Debug + 'static {
+                /// The kind.
+                const KIND: CodeKind;
+            }
+
+            $(
+                $(#[$doc])*
+                #[derive(Debug)]
+                pub enum $name {}
+                impl sealed::Sealed for $name {}
+                impl Kind for $name {
+                    const KIND: CodeKind = CodeKind::$name;
+                }
+            )+
+        }
+    };
+}
+
+code_kinds! {
     /// Judges a change and returns findings (a rule's `extension` action).
     Check,
     /// Reads one manifest entry into dependencies (a dependency source's `read[].form`).
@@ -53,56 +88,6 @@ pub enum CodeKind {
     SandboxValue,
     /// Writes the manifest declaring a rule test project's packages (an ecosystem's `write_deps`).
     WriteDeps,
-}
-
-/// The code kinds as types, so a reference says what it may be called as.
-pub mod kind {
-    use super::CodeKind;
-
-    mod sealed {
-        pub trait Sealed {}
-    }
-
-    /// A code kind as a type.
-    pub trait Kind: sealed::Sealed + std::fmt::Debug + 'static {
-        /// The kind.
-        const KIND: CodeKind;
-    }
-
-    macro_rules! kinds {
-        ($($(#[$doc:meta])* $name:ident),+ $(,)?) => {$(
-            $(#[$doc])*
-            #[derive(Debug)]
-            pub enum $name {}
-            impl sealed::Sealed for $name {}
-            impl Kind for $name {
-                const KIND: CodeKind = CodeKind::$name;
-            }
-        )+};
-    }
-
-    kinds!(
-        /// `check`.
-        Check,
-        /// `form`.
-        Form,
-        /// `lock-reader`.
-        LockReader,
-        /// `names`.
-        Names,
-        /// `modules`.
-        Modules,
-        /// `prepare`.
-        Prepare,
-        /// `type-service`.
-        TypeService,
-        /// `setup-action`.
-        SetupAction,
-        /// `sandbox-value`.
-        SandboxValue,
-        /// `write-deps`.
-        WriteDeps,
-    );
 }
 
 /// A reference from pack data to a pack extension of kind `K`, resolved at load: the entry exists, is of kind
@@ -190,11 +175,56 @@ pub struct CodeEntry {
     pub tools: Vec<ToolId>,
 }
 
+/// A behaviour built into the engine that pack data names (spec 04): an engine function a run calls (04.72), or a
+/// decider a command guard names (04.111). The crate that implements it declares it, the composition root registers
+/// it with the pack code, and the loader checks each reference against the declaration.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Builtin {
+    /// An engine function.
+    Function {
+        /// A rule's `review` rests on it: it judges edits the session asks about first (04.20, 09.50).
+        review: bool,
+    },
+    /// A decider.
+    Decider {
+        /// The decision of a guard naming it (04.111).
+        decision: crate::model::items::Decision,
+        /// Whether it reads a fact, which its guard then names (04.114).
+        reads_fact: bool,
+    },
+}
+
+/// A reference from pack data to a built-in, resolved at load against its declaration.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BuiltinRef {
+    name: String,
+    builtin: Builtin,
+}
+
+impl BuiltinRef {
+    pub(crate) fn new(name: &str, builtin: Builtin) -> BuiltinRef {
+        BuiltinRef { name: name.to_owned(), builtin }
+    }
+
+    /// Its name as written.
+    pub fn as_str(&self) -> &str {
+        &self.name
+    }
+
+    /// Its declaration.
+    pub fn builtin(&self) -> Builtin {
+        self.builtin
+    }
+}
+
 /// What the running Forge is built with, as the loader needs to know it (02.40, 02.47, 03.41, 04.22). The
 /// composition root implements it from the pack-code registries; forge-packs never names an extension.
 pub trait Inventory: Sync {
     /// Every pack extension compiled into this Forge, by kind and name.
     fn code(&self) -> Vec<(CodeKind, String)>;
+
+    /// Every built-in, by name.
+    fn builtins(&self) -> Vec<(String, Builtin)>;
 
     /// The grammars this Forge parses sources with (a language's `grammar`).
     fn grammars(&self) -> Vec<String>;

@@ -24,6 +24,7 @@ pub struct Catalog {
     pub(crate) commands: BTreeMap<CommandId, CommandModel>,
     pub(crate) ecosystems: EcosystemIndex,
     pub(crate) data: BTreeMap<DataName, Data>,
+    pub(crate) engine: crate::model::data::EngineData,
     pub(crate) code: BTreeMap<(CodeKind, CodeName), CodeEntry>,
     pub(crate) warnings: Issues,
 }
@@ -129,6 +130,11 @@ impl Catalog {
     /// One data name's merged entries (`name` as written; none when it is not a data name).
     pub fn data(&self, name: &str) -> Option<&Data> {
         DataName::parse(name).ok().and_then(|n| self.data.get(&n))
+    }
+
+    /// The engine data, each name in its type (03.56).
+    pub fn engine(&self) -> &crate::model::data::EngineData {
+        &self.engine
     }
 
     /// Every data name, by name.

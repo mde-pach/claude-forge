@@ -6,9 +6,8 @@
 use std::path::Path;
 
 use forge_core::ids::RuleId;
-use forge_packs::ids::FactName;
 use forge_packs::model::guard::{Behaviour, CommandMatcher};
-use forge_packs::model::items::{Decider, Decision, Policy, PolicyBody, Via};
+use forge_packs::model::items::{DeciderRef, Decision, Policy, PolicyBody, Via};
 
 use crate::answer::{Answer, Origin, Reason, Verdict, precedence};
 use crate::behaviour::{self as behaviours, Act, BehaviourState, Class, Moment, ToolCall};
@@ -78,7 +77,7 @@ struct CompiledGuard {
     /// Absent: every command of the line.
     commands: Option<Vec<CommandMatcher>>,
     /// Absent: matching is enough.
-    decider: Option<(Decider, Option<FactName>)>,
+    decider: Option<DeciderRef>,
     reason: Option<String>,
 }
 
@@ -129,7 +128,7 @@ impl Guard {
                         .map(|g| CompiledGuard {
                             decision: g.decision,
                             commands: g.commands.clone(),
-                            decider: g.decider.as_ref().map(|d| (d.decider, d.fact.clone())),
+                            decider: g.decider.clone(),
                             reason: g.reason.clone(),
                         })
                         .collect();
@@ -238,9 +237,7 @@ impl Guard {
             return None;
         }
         match &g.decider {
-            Some((d, fact)) => {
-                decider::run(*d, fact.as_ref(), &Inputs { line, commands: &matched, models: &self.models, ctx })
-            }
+            Some(d) => decider::run(d, &Inputs { line, commands: &matched, models: &self.models, ctx }),
             None => Some(decider::Found { reason: None, detail: None }),
         }
     }

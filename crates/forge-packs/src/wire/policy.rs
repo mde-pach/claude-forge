@@ -1,6 +1,5 @@
 //! `policies/<name>.yaml` (spec 04 Formats).
 
-use indexmap::IndexMap;
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::Value;
@@ -8,7 +7,7 @@ use serde_json::Value;
 use super::OneOrMany;
 use super::condition::Condition;
 use crate::model::guard::{Behaviour, CommandMatcher};
-use crate::model::items::{Decider, Decision, Os, Via};
+use crate::model::items::{Decision, Os, PolicyTests, Via};
 
 /// A policy: permissions, command guards, sandbox entries, or a behaviour. Its id is `<pack id>/<file stem>`.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
@@ -45,7 +44,8 @@ pub(crate) struct Permission {
 pub(crate) struct Guard {
     pub(crate) decision: Decision,
     pub(crate) command: Option<OneOrMany<CommandMatcher>>,
-    pub(crate) decider: Option<Decider>,
+    #[schemars(regex(pattern = r"^[a-z][a-z0-9-]*$"))]
+    pub(crate) decider: Option<String>,
     pub(crate) fact: Option<String>,
     #[schemars(regex(pattern = r"^[^\n\t]+$"))]
     pub(crate) reason: Option<String>,
@@ -67,37 +67,4 @@ pub(crate) struct OsNote {
     pub(crate) os: Os,
     #[schemars(regex(pattern = r"^[^\n\t]+$"))]
     pub(crate) says: String,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct PolicyTests {
-    #[serde(rename = "match")]
-    pub(crate) match_: Option<Vec<PolicyCase>>,
-    pub(crate) no_match: Option<Vec<PolicyCase>>,
-}
-
-/// A permission case (`Tool(specifier)`) or a command string; a command run among files; a list of calls.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(untagged)]
-pub(crate) enum PolicyCase {
-    Text(String),
-    Command(CommandCase),
-    Calls(Vec<CallCase>),
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct CommandCase {
-    pub(crate) command: String,
-    pub(crate) files: Option<IndexMap<String, String>>,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct CallCase {
-    pub(crate) tool: Option<String>,
-    pub(crate) input: Option<Value>,
-    pub(crate) command: Option<String>,
-    pub(crate) after: Option<u64>,
 }

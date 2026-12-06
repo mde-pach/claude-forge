@@ -608,14 +608,11 @@
           ]
         },
         "decider": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Decider"
-            },
-            {
-              "type": "null"
-            }
-          ]
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[a-z][a-z0-9-]*$"
         },
         "fact": {
           "type": [
@@ -785,16 +782,6 @@
         }
       },
       "description": "A simple command, by its structure (spec 04.110): every field given must hold at one command position; names and\nvalues are matched whole with `*` wildcards; an empty matcher holds for any simple command."
-    },
-    "Decider": {
-      "type": "string",
-      "enum": [
-        "ephemeral-exec",
-        "package-add",
-        "package-manager",
-        "pre-turn-changes"
-      ],
-      "description": "An engine decider a guard may name (spec 04)."
     },
     "SandboxEntry": {
       "type": "object",
@@ -1009,62 +996,63 @@
       "additionalProperties": false,
       "properties": {
         "match": {
-          "type": [
-            "array",
-            "null"
-          ],
+          "type": "array",
           "items": {
             "$ref": "#/$defs/PolicyCase"
-          }
+          },
+          "description": "Cases decided by the policy."
         },
         "no_match": {
-          "type": [
-            "array",
-            "null"
-          ],
+          "type": "array",
           "items": {
             "$ref": "#/$defs/PolicyCase"
-          }
+          },
+          "description": "Cases left alone."
         }
-      }
+      },
+      "description": "A policy's tests."
     },
     "PolicyCase": {
       "anyOf": [
         {
-          "type": "string"
+          "type": "string",
+          "description": "`Tool(specifier)`, or a command."
         },
         {
-          "$ref": "#/$defs/CommandCase"
+          "$ref": "#/$defs/CommandCase",
+          "description": "A command run in a directory holding files."
         },
         {
           "type": "array",
           "items": {
             "$ref": "#/$defs/CallCase"
-          }
+          },
+          "description": "Calls in order."
         }
       ],
-      "description": "A permission case (`Tool(specifier)`) or a command string; a command run among files; a list of calls."
+      "description": "A policy test case (04.126): a permission case (`Tool(specifier)`) or a command string; a command run among\nfiles; a list of calls."
     },
     "CommandCase": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "command": {
-          "type": "string"
+          "type": "string",
+          "description": "The command."
         },
         "files": {
-          "type": [
-            "object",
-            "null"
-          ],
+          "type": "object",
           "additionalProperties": {
             "type": "string"
-          }
+          },
+          "description": "The files, by path: their text.",
+          "default": {}
         }
       },
       "required": [
         "command"
-      ]
+      ],
+      "description": "A command run in a directory holding files."
     },
     "CallCase": {
       "type": "object",
@@ -1074,24 +1062,28 @@
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "The tool called; absent with `command`."
         },
-        "input": true,
+        "input": {
+          "description": "The tool's input."
+        },
         "command": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "A command."
         },
         "after": {
-          "type": [
-            "integer",
-            "null"
-          ],
+          "type": "integer",
           "format": "uint64",
-          "minimum": 0
+          "minimum": 0,
+          "description": "Seconds after the previous call.",
+          "default": 0
         }
-      }
+      },
+      "description": "One call of a list."
     }
   }
 }

@@ -8,6 +8,7 @@ use std::collections::BTreeMap;
 use std::fmt;
 
 use forge_packs::ids::DataName;
+use forge_packs::model::code::Builtin;
 use forge_packs::model::code::kind::{self, Kind};
 use forge_packs::{Catalog, CodeKind, CodeRef, Inventory};
 use schemars::JsonSchema;
@@ -21,55 +22,6 @@ use crate::sandbox::SandboxValueFn;
 use crate::setup::SetupActionFn;
 use crate::types::TypeServiceCode;
 
-/// One registered function, of its kind's signature.
-#[derive(Clone, Copy)]
-pub enum Code {
-    /// `check`.
-    Check(CheckFn),
-    /// `form`.
-    Form(FormFn),
-    /// `lock-reader`.
-    LockReader(LockReaderFn),
-    /// `names`.
-    Names(NamesCode),
-    /// `modules`.
-    Modules(ModulesCode),
-    /// `prepare`.
-    Prepare(PrepareFn),
-    /// `type-service`.
-    TypeService(TypeServiceCode),
-    /// `setup-action`.
-    SetupAction(SetupActionFn),
-    /// `sandbox-value`.
-    SandboxValue(SandboxValueFn),
-    /// `write-deps`.
-    WriteDeps(WriteDepsFn),
-}
-
-impl Code {
-    /// Its kind.
-    pub fn kind(&self) -> CodeKind {
-        match self {
-            Code::Check(_) => CodeKind::Check,
-            Code::Form(_) => CodeKind::Form,
-            Code::LockReader(_) => CodeKind::LockReader,
-            Code::Names(_) => CodeKind::Names,
-            Code::Modules(_) => CodeKind::Modules,
-            Code::Prepare(_) => CodeKind::Prepare,
-            Code::TypeService(_) => CodeKind::TypeService,
-            Code::SetupAction(_) => CodeKind::SetupAction,
-            Code::SandboxValue(_) => CodeKind::SandboxValue,
-            Code::WriteDeps(_) => CodeKind::WriteDeps,
-        }
-    }
-}
-
-impl fmt::Debug for Code {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "Code({})", self.kind())
-    }
-}
-
 /// A code kind's contract: the type of its functions.
 pub trait Contract: Kind {
     /// The function (or table of functions) of this kind.
@@ -80,21 +32,42 @@ pub trait Contract: Kind {
     fn unwrap(code: &Code) -> Option<Self::Code>;
 }
 
+/// Each kind's function type, written once: the [`Code`] enum and the [`Contract`] of each kind.
 macro_rules! contracts {
-    ($($kind:ident => $code:ty),+ $(,)?) => {$(
-        impl Contract for kind::$kind {
-            type Code = $code;
-            fn wrap(code: $code) -> Code {
-                Code::$kind(code)
-            }
-            fn unwrap(code: &Code) -> Option<$code> {
-                match code {
-                    Code::$kind(c) => Some(*c),
-                    _ => None,
+    ($($kind:ident => $code:ty),+ $(,)?) => {
+        /// One registered function, of its kind's signature.
+        #[derive(Clone, Copy)]
+        pub enum Code {
+            $(
+                #[doc = concat!("`", stringify!($kind), "`.")]
+                $kind($code),
+            )+
+        }
+
+        impl Code {
+            /// Its kind.
+            pub fn kind(&self) -> CodeKind {
+                match self {
+                    $(Code::$kind(_) => CodeKind::$kind,)+
                 }
             }
         }
-    )+};
+
+        $(
+            impl Contract for kind::$kind {
+                type Code = $code;
+                fn wrap(code: $code) -> Code {
+                    Code::$kind(code)
+                }
+                fn unwrap(code: &Code) -> Option<$code> {
+                    match code {
+                        Code::$kind(c) => Some(*c),
+                        _ => None,
+                    }
+                }
+            }
+        )+
+    };
 }
 
 contracts!(
@@ -109,6 +82,12 @@ contracts!(
     SandboxValue => SandboxValueFn,
     WriteDeps => WriteDepsFn,
 );
+
+impl fmt::Debug for Code {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "Code({})", self.kind())
+    }
+}
 
 /// A problem of the registry, alone or against the Catalog. Each is a build mistake: the composition root reports
 /// them as a `forge-failure`.
@@ -186,6 +165,8 @@ pub struct Registry {
     reads: BTreeMap<(CodeKind, String), Vec<String>>,
     /// The function the next `data` call is about.
     last: Option<(CodeKind, String)>,
+    /// The engine's built-ins (engine functions, deciders), by name.
+    builtins: Vec<(String, Builtin)>,
     issues: Vec<RegistryIssue>,
 }
 
@@ -224,6 +205,13 @@ impl Registry {
                 self.data.insert(name.to_owned(), schema);
             }
         }
+        self
+    }
+
+    /// Registers the engine's built-ins: each crate that implements some gives their names and declarations
+    /// (spec 04.72, 04.111). Pack data names them; no pack binds them.
+    pub fn builtins<'n>(&mut self, builtins: impl IntoIterator<Item = (&'n str, Builtin)>) -> &mut Registry {
+        self.builtins.extend(builtins.into_iter().map(|(n, b)| (n.to_owned(), b)));
         self
     }
 
@@ -329,6 +317,10 @@ pub struct Built<'a> {
 impl Inventory for Built<'_> {
     fn code(&self) -> Vec<(CodeKind, String)> {
         self.registry.entries().map(|(k, n)| (k, n.to_owned())).collect()
+    }
+
+    fn builtins(&self) -> Vec<(String, Builtin)> {
+        self.registry.builtins.clone()
     }
 
     fn grammars(&self) -> Vec<String> {

@@ -8,7 +8,7 @@ use serde::Deserialize;
 use serde_json::{Map, Value};
 
 use crate::ids::{ActionId, CapabilityId, DataName, EcosystemId, LanguageId, OpName, PackId, RuleId, SetupId, ToolId};
-use crate::model::code::{CodeEntry, CodeRef, kind};
+use crate::model::code::{BuiltinRef, CodeEntry, CodeRef, kind};
 use crate::model::condition::{Condition, Plan, Run};
 use crate::model::files::FilesCheck;
 use crate::model::grep::Grep;
@@ -274,25 +274,6 @@ pub enum FilesVia {
     Tool,
 }
 
-/// An engine function a run may call (spec 04).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, strum::IntoStaticStr, strum::EnumString)]
-#[strum(serialize_all = "kebab-case")]
-pub enum EngineFunction {
-    /// `lock-sync`: the lock agrees with the manifests.
-    LockSync,
-    /// `lock-updated`: a manifest change came with a lock change.
-    LockUpdated,
-    /// `test-edits`: tests were not weakened.
-    TestEdits,
-}
-
-impl EngineFunction {
-    /// The name as written.
-    pub fn as_str(self) -> &'static str {
-        self.into()
-    }
-}
-
 /// What a run or a fix executes.
 #[derive(Debug, Clone)]
 pub enum Action {
@@ -305,10 +286,10 @@ pub enum Action {
         /// Its arguments, one per declared parameter (or more with `rest`).
         args: Vec<String>,
     },
-    /// An engine function.
+    /// An engine function (04.72).
     Function {
         /// The function.
-        function: EngineFunction,
+        function: BuiltinRef,
         /// Its arguments.
         with: Map<String, Value>,
     },
@@ -559,47 +540,11 @@ pub struct Permission {
     pub reason: Option<String>,
 }
 
-/// An engine decider a guard may name (spec 04).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, JsonSchema, strum::IntoStaticStr)]
-#[serde(rename_all = "kebab-case")]
-#[schemars(transform = crate::wire::words)]
-#[strum(serialize_all = "kebab-case")]
-pub enum Decider {
-    /// `ephemeral-exec`.
-    EphemeralExec,
-    /// `package-add`.
-    PackageAdd,
-    /// `package-manager`.
-    PackageManager,
-    /// `pre-turn-changes`.
-    PreTurnChanges,
-}
-
-impl Decider {
-    /// The decision an entry naming it gives (04.111).
-    pub fn decision(self) -> Decision {
-        match self {
-            Decider::EphemeralExec | Decider::PackageAdd => Decision::Ask,
-            Decider::PackageManager | Decider::PreTurnChanges => Decision::Deny,
-        }
-    }
-
-    /// Whether it reads a fact (`fact`, 04.114): only `package-manager` does, and it needs one.
-    pub fn reads_fact(self) -> bool {
-        matches!(self, Decider::PackageManager)
-    }
-
-    /// Its name in a policy file.
-    pub fn as_str(self) -> &'static str {
-        self.into()
-    }
-}
-
 /// An engine decider a guard names, with the fact it reads.
 #[derive(Debug, Clone)]
 pub struct DeciderRef {
-    /// The decider.
-    pub decider: Decider,
+    /// The decider (04.111).
+    pub decider: BuiltinRef,
     /// The fact it reads.
     pub fact: Option<crate::ids::FactName>,
 }
@@ -657,17 +602,75 @@ pub struct OsNote {
     pub says: String,
 }
 
-/// A policy test case.
-#[derive(Debug, Clone)]
-pub struct PolicyCase(pub Section);
+/// A policy test case (04.126): a permission case (`Tool(specifier)`) or a command string; a command run among
+/// files; a list of calls.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(untagged)]
+pub enum PolicyCase {
+    /// `Tool(specifier)`, or a command.
+    Text(String),
+    /// A command run in a directory holding files.
+    Command(CommandCase),
+    /// Calls in order.
+    Calls(Vec<CallCase>),
+}
+
+/// A command run in a directory holding files.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct CommandCase {
+    /// The command.
+    pub command: String,
+    /// The files, by path: their text.
+    #[serde(default)]
+    pub files: indexmap::IndexMap<String, String>,
+}
+
+/// One call of a list.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct CallCase {
+    /// The tool called; absent with `command`.
+    pub tool: Option<String>,
+    /// The tool's input.
+    pub input: Option<Value>,
+    /// A command.
+    pub command: Option<String>,
+    /// Seconds after the previous call.
+    #[serde(default)]
+    pub after: u64,
+}
 
 /// A policy's tests.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
 pub struct PolicyTests {
     /// Cases decided by the policy.
+    #[serde(rename = "match", default)]
     pub matching: Vec<PolicyCase>,
     /// Cases left alone.
+    #[serde(rename = "no_match", default)]
     pub not_matching: Vec<PolicyCase>,
+}
+
+impl std::fmt::Display for PolicyCase {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            PolicyCase::Text(t) => f.write_str(t),
+            PolicyCase::Command(c) => f.write_str(&c.command),
+            PolicyCase::Calls(calls) => {
+                let each = calls.iter().map(|c| match (&c.command, &c.tool, &c.input) {
+                    (Some(cmd), _, _) => cmd.clone(),
+                    (None, tool, input) => format!(
+                        "{}({})",
+                        tool.as_deref().unwrap_or_default(),
+                        input.as_ref().map(Value::to_string).unwrap_or_default()
+                    ),
+                });
+                f.write_str(&each.collect::<Vec<_>>().join("; "))
+            }
+        }
+    }
 }
 
 /// What a policy holds: permissions, guards and sandbox entries together, or a behaviour alone.

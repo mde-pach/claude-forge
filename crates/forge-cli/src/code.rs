@@ -11,11 +11,13 @@ use forge_hooks::UnitViewsOf;
 use forge_model::ProjectFacts;
 use forge_sdk::Registry;
 
-/// Every piece of pack code this Forge is built with.
+/// Every piece of pack code this Forge is built with, and the engine's built-ins.
 pub(crate) fn registry() -> Registry {
     let mut registry = Registry::new();
     forge_ecosystems::register(&mut registry);
     forge_extensions::register(&mut registry);
+    forge_check::register(&mut registry);
+    registry.builtins(forge_guard::builtins());
     registry
 }
 

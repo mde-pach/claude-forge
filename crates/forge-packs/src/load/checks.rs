@@ -8,9 +8,10 @@ use serde_json::{Map, Value};
 use crate::ids::{DataName, ToolId};
 use crate::issues::{FileRef, Origin, ptr};
 use crate::load::Ctx;
+use crate::model::code::Builtin;
 use crate::model::condition::{Condition, EvalTime, Run};
 use crate::model::files::{FilesCheck, FilesForm};
-use crate::model::items::{BaseRef, EngineFunction, PatternMode, Phase};
+use crate::model::items::{BaseRef, PatternMode, Phase};
 use crate::model::support::{OpFiles, Tool};
 use crate::model::values::placeholders;
 use crate::wire::rule as wr;
@@ -207,8 +208,7 @@ fn leaf_paths(map: &Map<String, Value>, at: &mut Vec<String>, out: &mut Vec<Vec<
 /// 03.59: each `keys` place has a format: its own, else the `config-formats` data's for its name, else for its
 /// extension.
 fn keys_formats(k: &wr::Keys, p: &str, file: &FileRef, ctx: &mut Ctx<'_>) {
-    let formats =
-        DataName::parse(CONFIG_FORMATS).ok().and_then(|n| ctx.names.data.get(&n)).cloned().unwrap_or_default();
+    let formats = &ctx.engine.config_formats;
     let known = |place: &str| {
         let name = place.rsplit('/').next().unwrap_or(place);
         formats.contains_key(name)
@@ -227,9 +227,6 @@ fn keys_formats(k: &wr::Keys, p: &str, file: &FileRef, ctx: &mut Ctx<'_>) {
         }
     }
 }
-
-/// The engine data naming each config file's format (03.59).
-const CONFIG_FORMATS: &str = "config-formats";
 
 /// 04.69: a `files` action can receive files.
 fn files_action(r: &wr::Run, p: &str, s: &Subject<'_>, ctx: &mut Ctx<'_>) {
@@ -394,15 +391,21 @@ fn reports(w: &wr::RuleFile, file: &FileRef, ctx: &mut Ctx<'_>) {
     }
 }
 
-/// 04.20: a rule's `review` needs a `run` action that is the engine function `test-edits`.
+/// 04.20: a rule's `review` needs a `run` action that is an engine function a review rests on (`test-edits`).
 fn review(w: &wr::RuleFile, file: &FileRef, ctx: &mut Ctx<'_>) {
     if w.review.is_none() {
         return;
     }
-    let is_test_edits = |a: Option<&wr::Action>| matches!(a, Some(wr::Action::Function(f)) if f.function == EngineFunction::TestEdits.as_str());
-    let found = w.enforce.iter().any(
-        |e| matches!(e, wr::Enforcement::Run(r) if is_test_edits(Some(&r.whole)) || is_test_edits(r.files.as_ref())),
-    );
+    let reviews = |a: Option<&wr::Action>| match a {
+        Some(wr::Action::Function(f)) => {
+            ctx.builtin(&f.function, true).is_some_and(|b| b.builtin() == Builtin::Function { review: true })
+        }
+        _ => false,
+    };
+    let found = w
+        .enforce
+        .iter()
+        .any(|e| matches!(e, wr::Enforcement::Run(r) if reviews(Some(&r.whole)) || reviews(r.files.as_ref())));
     if !found {
         ctx.issues.error(
             file,

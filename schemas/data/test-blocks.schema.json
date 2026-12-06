@@ -14,25 +14,56 @@
       "additionalProperties": false,
       "properties": {
         "id": {
-          "$ref": "#/$defs/TestBlockId"
+          "$ref": "#/$defs/TestBlockId",
+          "description": "What the rule matches."
         },
-        "rule": true,
-        "constraints": true,
-        "utils": true
+        "rule": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "The ast-grep rule."
+        },
+        "constraints": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": true,
+          "description": "Its constraints."
+        },
+        "utils": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": true,
+          "description": "Its utility rules."
+        }
       },
       "required": [
         "id",
         "rule"
       ],
-      "description": "One rule of `test-blocks.<language>` (03.63)."
+      "description": "One rule of `test-blocks.<language>` (03.63): an ast-grep rule object naming a block."
     },
     "TestBlockId": {
-      "type": "string",
-      "enum": [
-        "forge-test",
-        "forge-test-scope",
-        "forge-test-support"
-      ]
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "forge-test",
+          "description": "A test."
+        },
+        {
+          "type": "string",
+          "const": "forge-test-scope",
+          "description": "A scope around tests (a `describe`, a test class)."
+        },
+        {
+          "type": "string",
+          "const": "forge-test-support",
+          "description": "Test support code (fakes, fixtures, helpers)."
+        }
+      ],
+      "description": "What a test block rule matches."
     }
   }
 }

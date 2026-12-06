@@ -3,8 +3,9 @@
 //! rewrites, relocks with its `lock` operation; `lock-updated` asks a changed manifest's lock for a changed line
 //! naming each changed dependency.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 
+use forge_packs::model::data::Lock;
 use forge_sdk::action::{ActionRequest, ActionResponse, Attribution, Candidate, Note, NoteKind, Severity};
 use forge_sdk::tools::{RunDir, ToolAnswer, ToolCall};
 use imara_diff::{Algorithm, Diff as LineDiff, InternedInput};
@@ -13,28 +14,10 @@ use serde::Deserialize;
 use super::{Engine, Moments, at_file, failed, nowhere};
 use crate::policy::{Rewrites, TriggerPolicy};
 
-/// The `locks` engine data's name (03.56).
-const LOCKS: &str = "locks";
-
 /// The operations `lock-sync` asks of the tool its `with: {tool}` names: one that fails on a stale lock and writes
 /// nothing, and one that writes the lock.
 const CHECK_OP: &str = "lock-check";
 const WRITE_OP: &str = "lock";
-
-/// One package manager's entry of the `locks` data (03 Formats).
-#[derive(Debug, Clone, Deserialize)]
-struct LockEntry {
-    files: Vec<String>,
-    default: String,
-    manifest: String,
-    command: String,
-    #[serde(default)]
-    rank: Option<u32>,
-    #[serde(default)]
-    install: Option<String>,
-    #[serde(default)]
-    kept_by: Option<String>,
-}
 
 /// `lock-sync`'s `with`.
 #[derive(Debug, Deserialize)]
@@ -85,17 +68,13 @@ fn succeeded(answer: &ToolAnswer) -> bool {
 
 /// `lock-sync` (04.72): the unit's lock matches its manifest. A change is never held to a lock the project never had
 /// (creating it is setup); the full report holds the project to the lock it should have.
-pub(super) fn lock_sync(request: &ActionRequest, ports: &forge_sdk::Ports<'_>) -> ActionResponse {
+pub(super) fn lock_sync(engine: &Engine<'_>, request: &ActionRequest, ports: &forge_sdk::Ports<'_>) -> ActionResponse {
     let with: SyncWith = match request.with() {
         Ok(w) => w,
         Err(e) => return failed(format!("{}: lock-sync: {e}", request.rule.id)),
     };
-    let locks: BTreeMap<String, LockEntry> = match request.data.get(LOCKS) {
-        Ok(l) => l,
-        Err(e) => return failed(format!("{}: lock-sync: {e}", request.rule.id)),
-    };
-    let Some(lock) = locks.get(&with.tool) else {
-        return failed(format!("{}: lock-sync: the {LOCKS} data has no entry {}", request.rule.id, with.tool));
+    let Some(lock) = engine.catalog.engine().locks.get(&with.tool) else {
+        return failed(format!("{}: lock-sync: the locks data has no entry {}", request.rule.id, with.tool));
     };
     let stale = stale_in(request);
     if stale == Stale::NotJudged {
@@ -173,16 +152,12 @@ fn dir_of(path: &str) -> &str {
 /// `lock-updated` (04.72): a changed manifest whose dependencies changed comes with a lock (next to it, else at the
 /// unit's root; the first by the entries' `rank`) whose changed lines name each changed dependency. A lock whose
 /// `kept_by` rule is active is left to that rule.
-pub(super) fn lock_updated(engine: &Engine<'_>, request: &ActionRequest) -> ActionResponse {
-    let locks: BTreeMap<String, LockEntry> = match request.data.get(LOCKS) {
-        Ok(l) => l,
-        Err(e) => return failed(format!("{}: lock-updated: {e}", request.rule.id)),
-    };
+pub(super) fn lock_updated(engine: &Engine<'_>, request: &ActionRequest, _: &forge_sdk::Ports<'_>) -> ActionResponse {
     let m = Moments::of(request);
     let Some(change) = m.change() else {
         return ActionResponse::ran(Vec::new(), Attribution::SelfAttributed);
     };
-    let mut ranked: Vec<&LockEntry> = locks.values().filter(|l| l.rank.is_some()).collect();
+    let mut ranked: Vec<&Lock> = engine.catalog.engine().locks.values().filter(|l| l.rank.is_some()).collect();
     ranked.sort_by_key(|l| l.rank);
     let manifests = engine.manifests();
     let severity = severity(request);

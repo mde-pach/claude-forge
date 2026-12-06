@@ -7,7 +7,6 @@
 
 pub(crate) mod capability;
 pub(crate) mod condition;
-pub(crate) mod data;
 pub(crate) mod ecosystem;
 pub(crate) mod pack;
 pub(crate) mod policy;

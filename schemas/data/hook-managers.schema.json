@@ -13,34 +13,41 @@
         "rank": {
           "type": "integer",
           "format": "uint32",
-          "minimum": 0
+          "minimum": 0,
+          "description": "The order managers are tried in."
         },
         "detect": {
           "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "description": "The files whose presence says the project uses it."
         },
         "installed": {
-          "$ref": "#/$defs/Installed"
+          "$ref": "#/$defs/Installed",
+          "description": "How to tell it is installed."
         },
         "install": {
-          "type": "string"
+          "type": "string",
+          "description": "The command that installs it."
         },
         "name": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "Its name, said to the user."
         },
         "file": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "The file the block goes in; absent: the detected one."
         },
         "block": {
-          "$ref": "#/$defs/Block"
+          "$ref": "#/$defs/Block",
+          "description": "The block Forge adds."
         }
       },
       "required": [
@@ -50,29 +57,34 @@
         "install",
         "block"
       ],
-      "description": "`hook-managers.<manager>`."
+      "description": "`hook-managers.<manager>` (10.44): a hook manager Forge adds its commit-time check to."
     },
     "Installed": {
       "anyOf": [
         {
-          "$ref": "#/$defs/Hook"
+          "$ref": "#/$defs/Hook",
+          "description": "Git's pre-commit hook matches a pattern."
         },
         {
-          "$ref": "#/$defs/HooksPath"
+          "$ref": "#/$defs/HooksPath",
+          "description": "Git's `core.hooksPath` is one of these."
         }
-      ]
+      ],
+      "description": "How a hook manager is seen to be installed."
     },
     "Hook": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "hook": {
-          "type": "string"
+          "type": "string",
+          "description": "The pattern."
         }
       },
       "required": [
         "hook"
-      ]
+      ],
+      "description": "`{hook}`: the pattern git's pre-commit hook matches."
     },
     "HooksPath": {
       "type": "object",
@@ -82,40 +94,51 @@
           "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "description": "The paths."
         }
       },
       "required": [
         "hooks_path"
-      ]
+      ],
+      "description": "`{hooks_path}`: the values of git's `core.hooksPath` that say it is installed."
     },
     "Block": {
       "anyOf": [
         {
-          "$ref": "#/$defs/Shell"
+          "$ref": "#/$defs/Shell",
+          "description": "A shell hook."
         },
         {
-          "$ref": "#/$defs/Yaml"
+          "$ref": "#/$defs/Yaml",
+          "description": "An entry of a YAML file."
         }
-      ]
+      ],
+      "description": "The block a hook manager's file gets."
     },
     "Shell": {
-      "type": "string",
-      "enum": [
-        "shell"
-      ]
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "shell",
+          "description": "`shell`."
+        }
+      ],
+      "description": "`shell`."
     },
     "Yaml": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "yaml": {
-          "$ref": "#/$defs/YamlBlock"
+          "$ref": "#/$defs/YamlBlock",
+          "description": "Where and what."
         }
       },
       "required": [
         "yaml"
-      ]
+      ],
+      "description": "`{yaml}`: an entry of a YAML file."
     },
     "YamlBlock": {
       "type": "object",
@@ -129,31 +152,37 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "The mapping path the entry goes under.",
+          "default": []
         },
         "list": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "The list the entry goes in."
         },
         "key": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "The entry's key."
         },
         "entry": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "The entry."
         },
         "item": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "A list item."
         },
         "unless": {
           "anyOf": [
@@ -163,9 +192,12 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "Keys whose presence leaves the file alone.",
+          "default": []
         }
-      }
+      },
+      "description": "Where a YAML hook block goes and what it is."
     },
     "OneOrMany": {
       "anyOf": [

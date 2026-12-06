@@ -12,7 +12,8 @@ use forge_core::ids::ToolId;
 use forge_model::Effect as InEffect;
 use forge_model::{ConditionInputs, FactValue, Plan, UnitId, Where};
 use forge_packs::Catalog;
-use forge_packs::model::items::{Action, Enforcement, EngineFunction};
+use forge_packs::model::code::Builtin;
+use forge_packs::model::items::{Action, Enforcement};
 use forge_packs::model::support::{RoleMarker, SourceSpec};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -284,9 +285,9 @@ fn called_tools(e: &Enforcement) -> Vec<&ToolId> {
     }
 }
 
-/// Whether an enforcement runs the engine function `test-edits` (04.72).
+/// Whether an enforcement runs an engine function a rule's `review` rests on (`test-edits`, 04.20).
 pub(crate) fn runs_test_edits(e: &Enforcement) -> bool {
-    let is = |a: &Action| matches!(a, Action::Function { function: EngineFunction::TestEdits, .. });
+    let is = |a: &Action| matches!(a, Action::Function { function, .. } if function.builtin() == Builtin::Function { review: true });
     match e {
         Enforcement::Run(r) => is(&r.whole) || r.files.as_ref().is_some_and(is),
         Enforcement::AstGrep(_)
