@@ -474,17 +474,7 @@ fn repo_path(p: &str, base: &str) -> Option<String> {
     if s.is_empty() || s.starts_with('/') || drive {
         return None;
     }
-    let mut parts: Vec<&str> = Vec::new();
-    for seg in base.split('/').chain(s.split('/')) {
-        match seg {
-            "" | "." => {}
-            ".." => {
-                parts.pop()?;
-            }
-            x => parts.push(x),
-        }
-    }
-    Some(parts.join("/"))
+    forge_core::relpath::normalize_rel(&format!("{base}/{s}"))
 }
 
 /// The `{name}`s of a template that `known` accepts, in order, each once.

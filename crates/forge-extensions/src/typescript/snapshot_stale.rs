@@ -99,7 +99,7 @@ fn importers<'s>(
     Ok(regex!(r#"(?:from|require\(|import\()\s*["'](\.[^"']*)["']"#)
         .captures_iter(&text)
         .filter_map(|c| {
-            let s = stem(&normalize(&join(dir, &c[1])));
+            let s = stem(&forge_core::relpath::normalize_rel(&join(dir, &c[1]))?);
             by_stem.get(&s).or_else(|| by_stem.get(&format!("{s}/index"))).copied()
         })
         .collect())
@@ -113,21 +113,6 @@ fn test_files(unit: &FileView) -> Result<Vec<String>, ExtError> {
 /// A module path without its extension.
 fn stem(p: &str) -> String {
     regex!(r"\.(d\.)?[cm]?[jt]sx?$").replace(p, "").into_owned()
-}
-
-/// `a/./b/../c` → `a/c`.
-fn normalize(p: &str) -> String {
-    let mut out: Vec<&str> = Vec::new();
-    for seg in p.split('/') {
-        match seg {
-            "" | "." => {}
-            ".." if !out.is_empty() => {
-                out.pop();
-            }
-            s => out.push(s),
-        }
-    }
-    out.join("/")
 }
 
 /// Whether an added line holds an output value: a string literal in an expression (not in an import, a re-export, a

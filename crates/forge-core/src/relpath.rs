@@ -11,6 +11,40 @@ pub fn relative_to(root: &Path, path: &Path) -> Option<String> {
     Some(s.to_owned())
 }
 
+/// A `/`-separated relative path with `.` and `..` resolved (`./a/../b` is `b`); `None` when it climbs above where
+/// it starts.
+pub fn normalize_rel(path: &str) -> Option<String> {
+    let mut parts: Vec<&str> = Vec::new();
+    for seg in path.split('/') {
+        match seg {
+            "" | "." => {}
+            ".." => {
+                parts.pop()?;
+            }
+            s => parts.push(s),
+        }
+    }
+    Some(parts.join("/"))
+}
+
+/// A path a command or a call names, as the shell reads it, absolute and normalised: `~`, `$HOME` and `${HOME}`
+/// (alone or before `/`) are `home`; any other `$` expansion, a home path without `home`, or a relative path
+/// without `dir` is `None` (not known).
+pub fn resolve(word: &str, dir: Option<&Path>, home: Option<&Path>) -> Option<PathBuf> {
+    let home_rest = if matches!(word, "~" | "$HOME" | "${HOME}") {
+        Some("")
+    } else {
+        word.strip_prefix("~/").or_else(|| word.strip_prefix("$HOME/")).or_else(|| word.strip_prefix("${HOME}/"))
+    };
+    let p = match home_rest {
+        Some(rest) => home?.join(rest),
+        None if word.contains('$') => return None,
+        None if word.starts_with('/') => PathBuf::from(word),
+        None => dir?.join(word),
+    };
+    Some(normalize_lexically(&p))
+}
+
 /// Normalises a filesystem path lexically: drops `.`, resolves `..` against the component before it (kept when there
 /// is none, as in `../x`; dropped at the root, as `/..` is `/`).
 pub fn normalize_lexically(path: &Path) -> PathBuf {

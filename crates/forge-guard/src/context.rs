@@ -67,11 +67,7 @@ impl Context<'_> {
 
     /// `path` as written, from `cwd`: absolute, `~/` expanded, normalised.
     pub(crate) fn absolute(&self, path: &str) -> PathBuf {
-        let p = match (path.strip_prefix("~/"), self.home) {
-            (Some(rest), Some(h)) => h.join(rest),
-            _ if path.starts_with('/') => PathBuf::from(path),
-            _ => self.cwd.join(path),
-        };
-        crate::line::normalize(&p)
+        forge_core::relpath::resolve(path, Some(self.cwd), self.home)
+            .unwrap_or_else(|| forge_core::relpath::normalize_lexically(&self.cwd.join(path)))
     }
 }

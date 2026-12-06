@@ -76,33 +76,6 @@ fn check(call: &Call<'_>) -> Answer {
     Ok(ActionResponse::ran(found, Attribution::SelfAttributed))
 }
 
-/// `path.normalize` for a relative path: `.` and `..` resolved, `./` dropped.
-fn normalize(p: &str) -> String {
-    let mut out: Vec<&str> = Vec::new();
-    let abs = p.starts_with('/');
-    for part in p.split('/') {
-        match part {
-            "" | "." => {}
-            ".." => {
-                if out.last().is_some_and(|l| *l != "..") {
-                    out.pop();
-                } else if !abs {
-                    out.push("..");
-                }
-            }
-            x => out.push(x),
-        }
-    }
-    let s = out.join("/");
-    if abs {
-        format!("/{s}")
-    } else if s.is_empty() {
-        ".".into()
-    } else {
-        s
-    }
-}
-
 /// Which version of a file is read.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum When {
@@ -159,8 +132,8 @@ impl Js<'_> {
         }
         let mut out: Vec<String> = Vec::new();
         for t in targets.iter().filter(|t| !t.contains('*')) {
-            let p = normalize(t);
-            let p = p.strip_prefix("./").unwrap_or(&p);
+            let Some(p) = forge_core::relpath::normalize_rel(t) else { continue };
+            let p = p.as_str();
             let stem = regex!(r"\.d\.[cm]?ts$|\.[cm]?[jt]sx?$").replace(p, "").into_owned();
             let build = regex!(r"^(dist|lib|build|out|esm|cjs|es|types)/");
             let mut stems: Vec<String> = Vec::new();
@@ -188,11 +161,11 @@ impl Js<'_> {
         }
         let dir = dir_of(from);
         let joined = if dir.is_empty() { spec.to_owned() } else { format!("{dir}/{spec}") };
-        let base = regex!(r"\.[cm]?jsx?$").replace(&normalize(&joined), "").into_owned();
+        let base = regex!(r"\.[cm]?jsx?$").replace(&forge_core::relpath::normalize_rel(&joined)?, "").into_owned();
         SOURCE
             .iter()
             .map(|e| format!("{base}{e}"))
-            .chain(SOURCE.iter().map(|e| normalize(&format!("{base}/index{e}"))))
+            .chain(SOURCE.iter().map(|e| format!("{base}/index{e}").trim_start_matches('/').to_owned()))
             .find(|c| self.exists(c) || self.call.is_changed(c))
     }
 

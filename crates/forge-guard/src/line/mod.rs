@@ -17,7 +17,7 @@ pub(crate) mod call;
 mod lex;
 mod walk;
 
-use std::path::{Component, Path, PathBuf};
+use std::path::{Path, PathBuf};
 
 use crate::model::CommandModels;
 
@@ -222,38 +222,12 @@ pub fn chdir(base: &Dir, target: &Word, home: Option<&Path>) -> Dir {
     if s == "-" || s.contains(['*', '?', '`']) {
         return Dir::Unknown;
     }
-    let home_rest = if s.is_empty() || s == "~" || s == "$HOME" || s == "${HOME}" {
-        Some("")
-    } else {
-        s.strip_prefix("~/").or_else(|| s.strip_prefix("$HOME/")).or_else(|| s.strip_prefix("${HOME}/"))
-    };
-    if s.contains('$') && home_rest.is_none() {
-        return Dir::Unknown;
+    // `cd` alone goes home.
+    let s = if s.is_empty() { "~" } else { s };
+    match forge_core::relpath::resolve(s, Some(base), home) {
+        Some(p) => Dir::Known(p),
+        None => Dir::Unknown,
     }
-    let p = match home_rest {
-        Some(rest) => match home {
-            Some(h) => h.join(rest),
-            None => return Dir::Unknown,
-        },
-        None if s.starts_with('/') => PathBuf::from(s),
-        None => base.join(s),
-    };
-    Dir::Known(normalize(&p))
-}
-
-/// `p` without `.` and `..` components, lexically, as the shell's `cd` does; always absolute.
-pub fn normalize(p: &Path) -> PathBuf {
-    let mut out = PathBuf::from("/");
-    for c in p.components() {
-        match c {
-            Component::ParentDir => {
-                out.pop();
-            }
-            Component::Normal(x) => out.push(x),
-            _ => {}
-        }
-    }
-    out
 }
 
 /// Whether `s` is `NAME=value` (or `NAME+=value`).

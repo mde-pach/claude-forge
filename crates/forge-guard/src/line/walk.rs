@@ -9,7 +9,7 @@ use super::args::{self, Arg};
 use super::call;
 use super::{
     Dir, Line, MAX_DEPTH, Reading, Redirect, SimpleCommand, Stage, Start, Word, basename, builtins, chdir,
-    is_assignment, is_option, lex, normalize,
+    is_assignment, is_option, lex,
 };
 use crate::model::{CommandModels, OptionClass, Options, Runs};
 
@@ -34,7 +34,7 @@ pub(super) fn parse(text: &str, models: &CommandModels, start: &Start) -> Line {
     let mut w = Walker {
         models,
         out: Line { text: text.to_owned(), commands: Vec::new(), reading: Reading::Grammar, variables: Vec::new() },
-        dir: Dir::Known(normalize(&start.cwd)),
+        dir: Dir::Known(forge_core::relpath::normalize_lexically(&start.cwd)),
         home: start.home.clone(),
         depth: 0,
         next_pipe: 0,

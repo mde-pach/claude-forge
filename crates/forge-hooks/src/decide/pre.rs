@@ -6,7 +6,6 @@ use std::path::{Path, PathBuf};
 
 use forge_capabilities::deliver::{ON_DEMAND_HEADING, is_forge};
 use forge_core::ids::{RuleId, ToolId};
-use forge_core::relpath::normalize_lexically;
 use forge_guard::{
     Act, Answer, BehaviourState, Decision as Kind, FileTool, Line, Moment, Origin, Reason, ToolCall, Verdict,
 };
@@ -57,19 +56,8 @@ impl forge_guard::BehaviourCounts for Counts<'_> {
 
 /// `~`, `$HOME` and `${HOME}` expanded, made absolute from the call's directory, normalised (09.45).
 fn absolute(ctx: &Ctx<'_>, written: &str, home: Option<&Path>) -> PathBuf {
-    let expanded = match home {
-        Some(h) => {
-            let h = h.to_string_lossy();
-            let mut s = written.replace("${HOME}", &h).replace("$HOME", &h);
-            if s == "~" || s.starts_with("~/") {
-                s = format!("{h}{}", &s[1..]);
-            }
-            s
-        }
-        None => written.to_owned(),
-    };
-    let p = PathBuf::from(expanded);
-    normalize_lexically(&if p.is_absolute() { p } else { ctx.scope.cwd.join(p) })
+    forge_core::relpath::resolve(written, Some(&ctx.scope.cwd), home)
+        .unwrap_or_else(|| super::events::absolute_path(ctx, written))
 }
 
 /// How a call touches a path it names.

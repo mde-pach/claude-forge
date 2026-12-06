@@ -8,14 +8,14 @@
 //! `interpreter` outside the repository, an `environment` command run by a path outside the repository, its
 //! `environment_var` set outside the repository, or when it runs outside the repository.
 
-use std::path::{Path, PathBuf};
+
 
 use forge_packs::ids::FactName;
 
 use super::Inputs;
 use crate::context::Context;
 use crate::line::args::{Args, Opt};
-use crate::line::{Call, Dir, SimpleCommand, normalize};
+use crate::line::{Call, Dir, SimpleCommand};
 use crate::model::{Command, CommandModels, Declared, Does, Manager, OptionClass};
 
 /// One install a command line runs (spec 04.113).
@@ -139,22 +139,11 @@ fn install_at<'a>(
 
 /// Whether `path`, from `dir`, is inside the repository (unknown: assumed inside).
 fn inside(ctx: &Context<'_>, dir: &Dir, path: &str) -> bool {
-    let p = if let Some(rest) = path.strip_prefix("~/") {
-        match ctx.home {
-            Some(h) => h.join(rest),
-            None => return true,
-        }
-    } else if path.starts_with('/') {
-        PathBuf::from(path)
-    } else if path.contains('$') {
-        return true;
-    } else {
-        match dir {
-            Dir::Known(d) => d.join(path),
-            Dir::Unknown => return true,
-        }
+    let dir = match dir {
+        Dir::Known(d) => Some(d.as_path()),
+        Dir::Unknown => None,
     };
-    normalize(Path::new(&p)).starts_with(ctx.root)
+    forge_core::relpath::resolve(path, dir, ctx.home).is_none_or(|p| p.starts_with(ctx.root))
 }
 
 /// Every install `commands` run, at every command position.

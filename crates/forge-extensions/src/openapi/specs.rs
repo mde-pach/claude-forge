@@ -185,23 +185,8 @@ fn refs(dir: &str, text: &str) -> Vec<String> {
         .captures_iter(text)
         .map(|c| c[1].to_owned())
         .filter(|r| !r.contains("://"))
-        .filter_map(|r| normalise(&join(dir, r.trim_start_matches("./"))))
+        .filter_map(|r| forge_core::relpath::normalize_rel(&join(dir, &r)))
         .collect()
-}
-
-/// A `/`-separated path with `.` and `..` resolved; `None` when it leaves the unit.
-fn normalise(path: &str) -> Option<String> {
-    let mut parts: Vec<&str> = Vec::new();
-    for p in path.split('/') {
-        match p {
-            "" | "." => {}
-            ".." => {
-                parts.pop()?;
-            }
-            p => parts.push(p),
-        }
-    }
-    Some(parts.join("/"))
 }
 
 /// The OpenAPI documents under `dir`, leaving out hidden and installed-package directories.
