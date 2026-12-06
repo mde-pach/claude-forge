@@ -587,8 +587,8 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   `forge status` itself never starts a server, with or without `FORGE_SERVERS`.
 - **06.120** A server's executables are resolved through the tool table (06.11) and its launch candidates (06.123), under
   the invocation's network policy. A server that cannot be resolved stays `failed` with the unavailable reason's note.
-- **06.121** A server's fingerprint covers Forge's version, the tool file that declares the server (its server section with it), the resolved executables and versions,
-  and the configuration that the pack extension computed (chapter 02).
+- **06.121** A server's fingerprint covers Forge's version, the tool file that declares the server (so its server
+  section), the resolved executables and versions, and the configuration that the pack extension computed (chapter 02).
 - **06.122** Servers write their logs to `<state>/<repo-id>/<server>.log`. They write nothing in the repository.
 - **06.123** Launch candidates are tried in order. A candidate's file may hold globs (`node_modules/@typescript/*/lib/tsc`,
   the dialect of spec 03, hidden names included), each matching within one name: the first existing match, in name order, is the file. A `tool` candidate is available when its tool resolves (and its `file`
