@@ -39,6 +39,23 @@ Steps: 0 CI green · 1 delete what nothing uses · 2 one typed model · 3 one ow
 | B.12 | 6 | Bug: `cargo t s02_packs` starts the whole pack run (8.3) | open |
 | B.13 | 2 | Bug (unsure): Candidate::of ignores a finding's related locations when matching accept entries (7 report #7) | open |
 | B.14 | 6 | Test runs leave temp dirs in $TMPDIR (688 `.tmp*`, 4.3 GB) and test-projects grew to 7 GB: find the creator, clean up, bound the cache | open |
+| L.1 | 3 | jsonc-parser (cst) replaces forge-core jsonc.rs and tools json_edit.rs (~500 lines), after a spike proving insert-then-remove is byte-exact on the s05_81/s10 fixtures ([report](review/10-libraries-product.md)) | open |
+| L.2 | 5 | TypeScript tree-sitter grammar (already built via ast-grep-language) replaces the hand scanner tsscan.rs (~350 lines), after a spike ([report](review/10-libraries-product.md)) | open |
+| L.3 | 3 | One key-path language for the three walkers (check keys/path.rs, model doc.rs, tools read/json.rs): JSONPath or one owner of ours; decide with 7.1/2.3 ([report](review/10-libraries-product.md)) | open |
+| L.4 | 3 | strum replaces ~25 enum-to-word tables, Display forwards and ALL arrays (~200 lines) ([report](review/10-libraries-product.md)) | open |
+| L.5 | 3 | serde + toml_edit serialisation replaces apply record.rs's hand-written TOML and the two json_to_toml copies (~135 lines; spec 10's layout kept) ([report](review/10-libraries-product.md)) | open |
+| L.6 | 3 | imara-diff's unified printer replaces the n×m hand diff in app report/unified.rs (~70 lines; 400 MB on two 10k-line files) ([report](review/10-libraries-product.md)) | open |
+| L.7 | 3 | rustix process-group kill and std File::lock replace spawning `kill` (3 places) and the pid-directory lock (~45 lines) ([report](review/10-libraries-product.md)) | open |
+| L.8 | 2 | jsonschema's typed anyOf/oneOf errors replace judging English messages (with 1.16) ([report](review/10-libraries-product.md)) | open |
+| L.9 | 3 | rayon replaces the three thread pools (with 2.20); tempfile replaces core fs.rs temp files; percent-encoding replaces the two file:// encoders; tree-sitter replaces the ESLint flat-config scanner; forge_core::glob replaces serve.rs's glob ([report](review/10-libraries-product.md)) | open |
+| L.10 | 3 | One YAML stack: forge-extensions' saphyr use goes to forge_core::yaml; the five hand YAML edits gathered into one dialect (5.17, 6.7) ([report](review/10-libraries-product.md)) | open |
+| L.11 | 6 | About 200 behaviour tests that check pure logic through the binary become rstest case tables in their crate (refusals via Catalog::load on an in-memory tree, shell lines via Guard::decide, globs, versions, readers): ~1,100 lines and ~400 s of test time (with D.14, 8.1, 8.2, 9.10) ([report](review/11-libraries-tests.md)) | open |
+| L.12 | 6 | packs trials: no exclusive lock and no 1.25 MB re-read per trial; one small result per case (~300 s of test time) ([report](review/11-libraries-tests.md)) | open |
+| L.13 | 6 | cargo t stops copying nextest's CLI: `--test forge` unless `packs` is named, profile from NEXTEST_PROFILE (~90 lines; with 8.3) ([report](review/11-libraries-tests.md)) | open |
+| L.14 | 6 | insta used for whole renderings (status, explain, check, report, diff, dry-run) or removed with its unused module ([report](review/11-libraries-tests.md)) | open |
+| L.15 | 6 | One loopback `serve(handler)` in the harness (with 8.14); /bin/kill replaced by a direct signal; nextest groups, per-test timeouts, profile inheritance ([report](review/11-libraries-tests.md)) | open |
+| L.16 | 6 | proptest for the shell-line parser, globs, version order and byte-exact format edits ([report](review/11-libraries-tests.md)) | open |
+| L.17 | 6 | Test temp dirs live under a per-run root (NEXTEST_RUN_ID) that cargo t clears (with B.14) ([report](review/11-libraries-tests.md)) | open |
 | 1.14 | 1 | Layout special cases ([report](review/1-packs.md)) | done (recordings skip went with D.1; one setup placement for packs and the layer; `PackDir::new`; graft flag folded) |
 | 1.17 | 1 | Dead or stale code ([report](review/1-packs.md)) | done |
 | 2.12 | 1 | Dead or vestigial code ([report](review/2-check.md)) | done |
