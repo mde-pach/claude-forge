@@ -24,8 +24,12 @@ Each ledger row names a finding; its full text (file:line evidence, proposed fix
 - Verify with: `cargo build --workspace`, `cargo clippy --workspace --all-targets` (must be clean; workspace lints
   are strict), `cargo fmt --all`, and only the behaviour tests relevant to what you touched:
   `cargo t -E 'test(/^s04_1[0-2]/)'` style filters (`cargo t` builds the binary first). Never run the whole suite.
-  Use `CARGO_TARGET_DIR=/Users/maximedepachtere/project/claude-forge/target` so builds share one target dir.
+  Build into the target dir your prompt names (`CARGO_TARGET_DIR=<it>`), never the main checkout's `target/`: cargo
+  names a path crate's artifacts the same whatever worktree builds it, so a shared dir mixes worktrees' code. Delete
+  your target dir when you finish (disk space is limited). Clean up any temp files you create.
 - Measure with `python3 design/rework/simplicity.py --schemas schemas -v`.
+- If your worktree is not on `forge/rework`'s latest commit, run `git reset --hard forge/rework` first.
+- Name scratch files with your own prefix; other agents share the scratchpad.
 - Commit your work in your worktree (small commits are fine). Every commit message ends with
   `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. Do not push.
 - In design/rework/SIMPLIFY.md set each row you finish to `done` (or `rejected: <reason>` when the finding is wrong
