@@ -242,7 +242,7 @@ pub(crate) struct TypesArgs {
 
 impl Command {
     /// Whether 11.30's refusal covers it: every command but `hook`, `internal`, `serve`, `types`, `use`,
-    /// `pack validate` and `pack test`.
+    /// `pack validate`, `pack test` and `pack dump`.
     pub(crate) fn refused_to_the_agent(&self) -> bool {
         !matches!(
             self,
@@ -251,7 +251,7 @@ impl Command {
                 | Command::Serve(_)
                 | Command::Types(_)
                 | Command::Use(_)
-                | Command::Pack(PackCommand::Validate { .. } | PackCommand::Test { .. })
+                | Command::Pack(PackCommand::Validate { .. } | PackCommand::Test { .. } | PackCommand::Dump)
         )
     }
 

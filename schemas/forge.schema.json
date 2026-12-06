@@ -1,0 +1,181 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "packs": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Packs"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "decisions": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": {
+        "$ref": "#/$defs/Decision"
+      },
+      "description": "Who each item binds, by pack or item id."
+    },
+    "accept": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "$ref": "#/$defs/Accept"
+      }
+    },
+    "roles": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": {
+        "$ref": "#/$defs/RoleChange"
+      }
+    },
+    "settings": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": true,
+      "description": "Pack settings, keyed by pack id, each in its pack's declared shape."
+    }
+  },
+  "description": "The project's configuration: pack selection, decisions, accepted findings, role changes, pack settings.",
+  "title": "ProjectFile",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "Packs": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "add": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "remove": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "Decision": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/DecisionWord"
+        },
+        {
+          "$ref": "#/$defs/Off"
+        }
+      ],
+      "description": "`project`, `personal`, or `{off: <reason>}`."
+    },
+    "DecisionWord": {
+      "type": "string",
+      "enum": [
+        "project",
+        "personal"
+      ]
+    },
+    "Off": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "off": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "off"
+      ]
+    },
+    "Accept": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "rule": {
+          "type": "string"
+        },
+        "file": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "text": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "rule",
+        "reason"
+      ],
+      "description": "`file`, `text` or both: the loader says so when neither is given (07.29)."
+    },
+    "RoleChange": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "add": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        },
+        "set": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        }
+      },
+      "description": "`{add: [glob]}` or `{set: [glob]}`.",
+      "oneOf": [
+        {
+          "required": [
+            "add"
+          ]
+        },
+        {
+          "required": [
+            "set"
+          ]
+        }
+      ]
+    }
+  }
+}

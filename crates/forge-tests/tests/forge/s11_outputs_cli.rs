@@ -564,7 +564,6 @@ fn s11_30_commands_refuse_an_agent() {
         &["diff"],
         &["explain", "acme"],
         &["remove", "--yes"],
-        &["pack", "dump"],
         &["self", "update"],
     ] {
         let run = p.forge_cmd().args(args.iter().copied()).from_agent().run();
@@ -576,6 +575,9 @@ fn s11_30_commands_refuse_an_agent() {
     let ok = |args: &[&str]| p.forge_cmd().args(args.iter().copied()).from_agent().run();
     assert_ne!(ok(&["use", "nothing"]).stderr, format!("forge: {BY_HAND}\n"));
     assert_ne!(ok(&["pack", "validate"]).stderr, format!("forge: {BY_HAND}\n"));
+    let dump = ok(&["pack", "dump"]);
+    dump.success();
+    assert!(dump.stdout.starts_with('{'), "pack dump prints the packs as JSON: {}", dump.stdout);
     let hook = p.forge_cmd().args(["hook", "stop"]).from_agent().stdin("{}").run();
     hook.success();
 }

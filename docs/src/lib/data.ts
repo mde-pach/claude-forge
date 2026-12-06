@@ -1,5 +1,5 @@
 // Everything the reference shows comes from here: the packs (docs/.data/packs.json, in `claude-forge pack dump`'s
-// shape), the CLI's --help (docs/.data/cli.json), the JSON Schemas (docs/.data/schemas/) and the spec (spec/*.md).
+// shape), the CLI's --help (docs/.data/cli.json), the JSON Schemas (the committed schemas/) and the spec (spec/*.md).
 // scripts/data.ts writes docs/.data/ before every dev or build run. Functions re-read on every call so the dev
 // server follows a new dump.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -63,7 +63,7 @@ export const cliHelp = (): CliHelp[] => readData<CliHelp[]>("cli.json");
 
 /** The published schemas (02.50): file kinds first, then engine data names (`data/<name>`). */
 export function schemas(): { name: string; schema: unknown }[] {
-  const dir = join(DATA, "schemas");
+  const dir = join(ROOT, "schemas");
   const read = (sub: string) =>
     readdirSync(join(dir, sub))
       .filter((f) => f.endsWith(".schema.json"))

@@ -1,0 +1,578 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "description": {
+      "type": "string",
+      "pattern": "^[^\\n\\t]+$"
+    },
+    "files": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "string"
+      },
+      "description": "Default patterns (`!glob` excludes)."
+    },
+    "in": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Place"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "What its globs are relative to: the unit (default) or the repository root."
+    },
+    "config": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "$ref": "#/$defs/Part"
+      },
+      "description": "Patterns read from a tool's configuration."
+    },
+    "part_of": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "string"
+      },
+      "description": "Umbrella roles whose patterns include this role's."
+    },
+    "vendored": {
+      "enum": [
+        true,
+        null
+      ]
+    },
+    "non_source": {
+      "enum": [
+        true,
+        null
+      ]
+    },
+    "excluded": {
+      "enum": [
+        true,
+        null
+      ]
+    },
+    "tests": {
+      "enum": [
+        true,
+        null
+      ]
+    },
+    "prose": {
+      "enum": [
+        true,
+        null
+      ]
+    },
+    "tool_cache": {
+      "enum": [
+        true,
+        null
+      ]
+    },
+    "type_environment": {
+      "enum": [
+        true,
+        null
+      ]
+    },
+    "packaging": {
+      "enum": [
+        true,
+        null
+      ]
+    },
+    "formatter_config": {
+      "enum": [
+        true,
+        null
+      ]
+    }
+  },
+  "required": [
+    "description"
+  ],
+  "description": "A named set of repository files.",
+  "title": "RoleFile",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "Place": {
+      "type": "string",
+      "enum": [
+        "unit",
+        "project"
+      ],
+      "description": "`unit` or `project` (the unit's project root)."
+    },
+    "Part": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "from": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/Source"
+          }
+        },
+        "values": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": {
+            "$ref": "#/$defs/Value"
+          }
+        },
+        "patterns": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "needs": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "unless": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "otherwise": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "each": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Each"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "nearest": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Nearest"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "Source": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "exists": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "ini": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "toml": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OneOrMany"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "json": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OneOrMany"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "yaml": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OneOrMany"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "text": {
+          "enum": [
+            true,
+            null
+          ]
+        },
+        "regex": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "even_empty": {
+          "enum": [
+            true,
+            null
+          ]
+        },
+        "is": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ValueKind"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "description": "Where a part reads: `{file, ini, even_empty?}`, `{file, toml|json|yaml, is?}`, `{file, text: true}`,\n`{file, regex}`, `{exists}`."
+    },
+    "OneOrMany": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      ],
+      "description": "One value or a list of them."
+    },
+    "ValueKind": {
+      "type": "string",
+      "enum": [
+        "string",
+        "list",
+        "table",
+        "bool",
+        "number",
+        "null"
+      ],
+      "description": "The kinds `is` tests."
+    },
+    "Value": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "from": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Source"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "regex": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OneOrMany"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "list": {
+          "enum": [
+            true,
+            null
+          ]
+        },
+        "split": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Split"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "skip_empty": {
+          "enum": [
+            true,
+            null
+          ]
+        },
+        "extract": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "matches": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "strip_prefix": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "module_path": {
+          "enum": [
+            true,
+            null
+          ]
+        },
+        "here": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "path": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PathBase"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "dirname_if": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "nonempty": {
+          "enum": [
+            true,
+            null
+          ]
+        },
+        "default": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OneOrMany"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "invalid": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Invalid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "description": "A value read from the source, transformed in the field order of the spec."
+    },
+    "Split": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "sep": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "by": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "map": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "other": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "default": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "in": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "PathBase": {
+      "type": "string",
+      "enum": [
+        "repo",
+        "file"
+      ]
+    },
+    "Invalid": {
+      "type": "string",
+      "enum": [
+        "drop",
+        "fail"
+      ]
+    },
+    "Each": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "matches": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "values": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/Value"
+          }
+        },
+        "needs": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "patterns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "files",
+        "values",
+        "patterns"
+      ]
+    },
+    "Nearest": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "type": "string"
+        },
+        "skip": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "json": {
+          "type": "string"
+        },
+        "equals": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "file",
+        "json",
+        "equals"
+      ]
+    }
+  }
+}

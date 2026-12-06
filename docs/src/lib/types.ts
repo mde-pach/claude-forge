@@ -1,5 +1,5 @@
 // The shape of docs/.data/packs.json (that of `claude-forge pack dump`, spec 11.38) and of the models the pages
-// build from it. The field lists are spec chapters 02, 04, 05 and 06 (Formats); the schemas in docs/.data/schemas/
+// build from it. The field lists are spec chapters 02, 04, 05 and 06 (Formats); the schemas in schemas/
 // are the authority on the YAML. Only the fields the site reads are typed.
 
 /** One file of a pack: its path from the repository root and its parsed YAML. */

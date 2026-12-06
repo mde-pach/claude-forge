@@ -111,7 +111,8 @@ claude-forge pack test <pack or item>…  # the named items' test cases (all whe
 
 Every rule and policy carries `tests` (`match` and `no_match`); every capability carries `tests` (`selected` and
 `not_selected`) and its recorded answers. The writing-packs pages of the site teach the format; the schemas are
-generated from the loader's types (`cargo run -p forge-packs --example schemas -- <dir>`).
+generated from the loader's types and committed in `schemas/`: after changing a wire type, run
+`cargo run -p forge-packs --example schemas -- schemas` (behaviour test `s02_50` fails while they differ).
 
 ## The spec and the resolutions log
 
@@ -130,6 +131,6 @@ cd docs && bun install && bun run dev      # or: bun run build
 ```
 
 The teaching pages are `docs/src/content/docs/`. The reference is generated: `bun run data` (run by `dev` and
-`build`) builds the binary and writes `docs/.data/` (the packs, every command's `--help` from clap, and the JSON
-Schemas); the spec pages render `spec/` directly. `bun run build` fails when a rule, policy or capability has no page
-or an internal link does not resolve.
+`build`) builds the binary and writes `docs/.data/` from `claude-forge pack dump` and every command's `--help`; the
+schema pages read `schemas/` and the spec pages render `spec/`. `bun run build` fails when a rule, policy or
+capability has no page or an internal link does not resolve.

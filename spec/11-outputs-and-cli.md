@@ -119,8 +119,9 @@ report of `forge check`, the exit codes, and every command and flag.
 ### Refusal to the agent
 
 - **11.30** Run from an agent's command (`CLAUDECODE` set, non-empty), every command except `hook`, `internal`,
-  `serve`, `types`, `use`, `pack validate` and `pack test` prints `forge: This project's checks run by themselves
-  after each edit and when you stop; they are not run by hand.` on stderr (11.13) and exits 2, before doing anything else.
+  `serve`, `types`, `use`, `pack validate`, `pack test` and `pack dump` prints `forge: This project's checks run by
+  themselves after each edit and when you stop; they are not run by hand.` on stderr (11.13) and exits 2, before doing
+  anything else.
 
 ### Exit codes
 
