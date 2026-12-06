@@ -74,7 +74,6 @@ export interface CapabilityFile {
   text: string;
   when?: Condition;
   threshold?: number;
-  tests?: { selected?: string[]; not_selected?: string[] };
 }
 
 export interface SetupFile {

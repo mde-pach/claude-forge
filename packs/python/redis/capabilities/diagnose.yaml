@@ -13,10 +13,3 @@ text: |
   4. Latency seen from here: `redis-cli --latency`.
 
   Tie what you found to the code that issues those commands or opens those connections.
-tests:
-  selected:
-    - "Requests that hit the Redis cache got slow this week, find out why."
-    - "Redis keeps evicting keys and memory is at the limit, what is using it?"
-  not_selected:
-    - "Cache the user profile in Redis for five minutes."
-    - "Switch the Redis client to the asyncio API."

@@ -11,10 +11,3 @@ text: |
   3. Measure any value the project lets you measure instead of assuming it.
   4. Write what must hold as checkable statements (an input and its expected output, or a command), and check the change against them.
   In your final answer, name any point no run could settle.
-tests:
-  selected:
-    - "Using the measurements in data/, compute the monthly peak load per substation and write it to results.csv."
-    - "Apply the tariff rules in config/tariffs.yaml to last year's usage and report the yearly cost per customer."
-  not_selected:
-    - "Rename the load column to peak_load in the CSV writer."
-    - "Add a unit test for the tariff parser."

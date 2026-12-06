@@ -19,15 +19,3 @@ text: |
   3. State the mechanism in one sentence: why the code gives the wrong result and why your change corrects it. Until you can, the bug is not found.
   4. Fix it at the cause.
   5. Keep the repro test as the regression guard: after the fix it passes, with every pre-existing test.
-tests:
-  selected:
-    - "The cart total is wrong when the same discount code is applied twice. Fix it."
-    - "Uploading an empty file returns a 500 error instead of a validation message; please fix."
-    - "test_parse_dates fails on CI since yesterday with a KeyError, can you look?"
-    - "Issue #4521: dbshell ignores PGPASSFILE. Please fix."
-    - "Old ticket from March says report timezones are off by one hour. Fix it."
-  not_selected:
-    - "Add a CSV export to the orders page."
-    - "Rename the utils module to helpers across the project."
-    - "Write a README section explaining how to run the project locally."
-    - "Explain why parse() returns None for blank input."

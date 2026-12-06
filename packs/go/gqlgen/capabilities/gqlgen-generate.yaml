@@ -12,10 +12,3 @@ text: |
   2. Read its errors: a schema error names the file and line; an autobind mismatch names the Go type.
   3. `git diff --stat`, then open the resolver files: each new field has a stub that panics (`panic(fmt.Errorf("not implemented: ..."))`); implement each one. Generated files (`generated.go`, `models_gen.go`) are never edited by hand.
   4. `go build ./... && go test ./...`, and for a new query, run it against the server once (the playground, or `curl -s localhost:8080/query -H 'Content-Type: application/json' -d '{"query":"{ ... }"}'`).
-tests:
-  selected:
-    - "Add a cancelOrder mutation to the GraphQL API."
-    - "Expose the user's avatarUrl field in the schema."
-  not_selected:
-    - "Speed up the orders resolver, it queries the database once per item."
-    - "Describe in docs how clients authenticate to the GraphQL endpoint."

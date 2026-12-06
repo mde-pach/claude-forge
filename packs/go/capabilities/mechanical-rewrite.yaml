@@ -13,10 +13,3 @@ text: |
   3. Apply the toolchain's own fixers: `go fix ./...` (and, on Go 1.26 and later, the `//go:fix inline` directives it applies).
   4. Check what the tools missed: `grep -rn OldName` for struct tags, templates, reflection and strings, which no tool rewrites.
   5. `go build ./... && go vet ./... && go test ./...`.
-tests:
-  selected:
-    - "Rename the UserStore interface to UserRepository across all packages."
-    - "Replace every call of log.Printf with our logger.Infof throughout the codebase."
-  not_selected:
-    - "Add a new Delete method to the UserStore interface and implement it."
-    - "Why is the name UserStore used here? Explain the design."

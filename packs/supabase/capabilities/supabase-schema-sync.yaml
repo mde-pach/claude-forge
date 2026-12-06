@@ -17,10 +17,3 @@ text: |
   4. Generate the migration from what the database now has: `supabase db pull <descriptive name> --local --yes`.
   5. Read the generated file in `supabase/migrations/`: it is what will run. Then `supabase migration list --local` shows it applied locally, and `supabase db advisors` (CLI 2.81.3 and later) reports security and performance problems to fix.
   6. Replay from scratch to be sure it applies: `supabase db reset` (the local database only), then run the project's tests.
-tests:
-  selected:
-    - "Add a profiles table linked to auth.users with row level security."
-    - "Create a migration that adds an index on posts.created_at."
-  not_selected:
-    - "Call the get_feed RPC from the React feed component."
-    - "Explain what Supabase Realtime does."

@@ -13,10 +13,3 @@ text: |
   4. Update `package.json` to the v2 packages it reported, install, type-check and run the tests.
 
   After the codemod or tool finishes, search the repository again for every old API, import and option it targets. The upgrade is done when none remain except those you name in your answer with the reason.
-tests:
-  selected:
-    - "Migrate our MCP server to version 2 of the TypeScript SDK."
-    - "Upgrade @modelcontextprotocol/sdk to v2 and fix whatever breaks."
-  not_selected:
-    - "Add a list_files tool to our MCP server."
-    - "Upgrade zod to the latest version."

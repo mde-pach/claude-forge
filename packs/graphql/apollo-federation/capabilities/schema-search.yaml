@@ -12,10 +12,3 @@ text: |
   2. One type or field with its arguments and neighbours: `rover graph fetch <graph@variant> | rover schema describe - --coord <Type.field> --depth 1`; without `--coord`, an overview of the root types.
   3. Use `rover graph fetch` (the API schema) rather than `rover supergraph fetch`, whose output includes the federation internals (`join__`, `link__`).
   4. Write the operation from the coordinates it found, then check it against the graph by running it (through the router, or `rover dev`).
-tests:
-  selected:
-    - "Write a query that gets a customer's last five orders with their shipping status."
-    - "Which field in our graph exposes the product's inventory count?"
-  not_selected:
-    - "Add a new inventory subgraph to the supergraph config."
-    - "Set up CORS on the router."

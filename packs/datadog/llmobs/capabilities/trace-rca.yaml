@@ -13,10 +13,3 @@ text: |
   3. Group them by error type or by the span (tool, retrieval, LLM call) where they fail, and take a few of each group.
   4. One trace in full: `pup llm-obs spans get-trace --trace-id <id> --include-tree`, then `pup llm-obs spans get-details --trace-id <id> --span-ids <s1>,<s2>` and `pup llm-obs spans get-content --trace-id <id> --span-id <s> --field input` (or `output`, `metadata`) to read the prompt, tool arguments and output where it went wrong.
   5. Name the cause per group with the trace ids as evidence, then find the code or prompt that produces it.
-tests:
-  selected:
-    - "Our support agent started giving wrong refund amounts in prod, find out why from the traces."
-    - "Lots of tool-call failures in the RAG app this week, what's the root cause?"
-  not_selected:
-    - "Add LLM Observability tracing to the new summarizer service."
-    - "Write an eval dataset for the support agent."

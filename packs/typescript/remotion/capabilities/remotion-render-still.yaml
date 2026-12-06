@@ -14,10 +14,3 @@ text: |
   3. Several frames in one call: `npx remotion render <composition id> out/frames --sequence --frames=0-90 --every-nth-frame=15 --image-format=png`, or a short range as video: `npx remotion render <composition id> out/clip.mp4 --frames=60-120`.
   4. Check the moments the change is about (the start and end of an animation, each scene's middle), fix, and render the same frames again to compare.
   5. The full video when asked: `npx remotion render <composition id> out/video.mp4`.
-tests:
-  selected:
-    - "Make the subtitle slide up from the bottom in the intro scene."
-    - "The logo is cut off at the end of the outro, fix it."
-  not_selected:
-    - "Set up a Lambda function to render videos on AWS."
-    - "Write the README section on running Remotion Studio."

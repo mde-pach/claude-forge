@@ -3,7 +3,7 @@
 //! Not observable: none.
 //!
 //! The behaviours that need the selector's answer or what it is sent (05.19–05.33, 05.35, 05.44, 05.45, 05.48,
-//! 05.50–05.56, 05.62, 05.64) are in `selection`.
+//! 05.50–05.56) are in `selection`.
 
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
@@ -444,21 +444,6 @@ fn s05_61_capabilities_never_block_ask_or_fail_a_hook() {
 }
 
 // ----- tests -----
-
-#[test]
-fn s05_63_a_capability_case_the_selector_cannot_answer_fails() {
-    let p = Project::new();
-    p.pack(&Pack::new("acme").capability(
-        "alpha",
-        json!({"description": "Alpha's procedure.", "relevant": ["The task asks for alpha."], "deliver": "on-demand",
-               "text": ALPHA_TEXT, "tests": {"selected": ["Do alpha."]}}),
-    ));
-
-    let run = p.forge(["pack", "test", "acme/alpha"]);
-
-    run.exit(1);
-    assert!(format!("{}{}", run.stdout, run.stderr).contains("FAIL acme/alpha \"Do alpha.\": "), "{run:?}");
-}
 
 #[test]
 fn s05_65_two_capabilities_with_one_statement_fail_the_duplicate_relevant_lint() {

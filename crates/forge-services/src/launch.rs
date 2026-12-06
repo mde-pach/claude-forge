@@ -65,15 +65,17 @@ impl Resolution<'_, '_> {
 /// The command line of an available candidate, then `args`; and the version it resolved (for the fingerprint).
 pub fn command_of(launchable: &Launchable, args: &[String]) -> (Vec<String>, Value) {
     let (mut cmd, version) = match launchable {
-        Launchable::Tool { resolved, file: None } => (resolved.argv.clone(), json!(resolved.version.to_string())),
+        Launchable::Tool { resolved, file: None } => {
+            (resolved.argv.clone(), json!(resolved.version.as_ref().map(ToString::to_string)))
+        }
         Launchable::Tool { resolved, file: Some(f) } => {
-            (vec![f.to_string_lossy().into_owned()], json!(resolved.version.to_string()))
+            (vec![f.to_string_lossy().into_owned()], json!(resolved.version.as_ref().map(ToString::to_string)))
         }
         Launchable::File(p) => (vec![p.to_string_lossy().into_owned()], Value::Null),
         Launchable::Script { runtime, script } => {
             let mut c = runtime.argv.clone();
             c.push(script.to_string_lossy().into_owned());
-            (c, json!(runtime.version.to_string()))
+            (c, json!(runtime.version.as_ref().map(ToString::to_string)))
         }
     };
     cmd.extend(args.iter().cloned());

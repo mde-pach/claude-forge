@@ -119,18 +119,17 @@
 
 - **02.58** `forge pack validate` loads the bundled and project packs, prints every load issue and every warning, and exits 1 if and only if a load issue exists.
 - **02.59** `forge pack validate <dir>` validates `<dir>` as a packs directory added to the bundled packs, laid out as `.forge/packs/`.
-- **02.60** A warning (a content lint of chapters 04 and 05, a capability without `tests`) never stops a command; a rule without `tests` is a load issue (04.82).
+- **02.60** A warning (a content lint of chapters 04 and 05) never stops a command; a rule without `tests` is a load issue (04.82).
 - **02.61** `forge pack validate --json` prints one JSON object per issue with `file`, `pointer`, `severity` and `message`.
 
 ### `forge pack test`
 
-- **02.62** `forge pack test` runs every test case of every loaded rule, policy and capability; `forge pack test <id>…` runs those of the named packs (with their subtrees) and items.
-- **02.63** A rule case runs the rule's enforcements as a run does (chapter 08), with the real tools; a policy case runs its decider; a capability case replays the capability selector's recorded answer (05.64); only `forge pack test --record <id>…` asks the selector.
-- **02.64** A case passes when a `match` case gives a finding and a `no_match` case none (`selected` / `not_selected` for capabilities).
+- **02.62** `forge pack test` runs every test case of every loaded rule and policy; `forge pack test <id>…` runs those of the named packs (with their subtrees) and items.
+- **02.63** A rule case runs the rule's enforcements as a run does (chapter 08), with the real tools; a policy case runs its decider. A capability has no test cases: whether a prompt selects it is the selector's judgement, a third-party answer that tests do not check (05.62).
+- **02.64** A case passes when a `match` case gives a finding and a `no_match` case none.
 - **02.65** A case whose tool is unavailable fails with the tool's reason; no case is skipped.
 - **02.66** `forge pack test` prints each failing case with its item id, case index and what happened as soon as the case ends, then a summary line (`<n> passed, <m> failed in <s> s`), and exits 1 if and only if a case fails.
 - **02.67** `forge pack test --json` prints one JSON object per case with `item`, `case`, `expect`, `outcome`, `detail` and `ms` (how long the case ran), each line written as soon as its case ends (cases run in parallel, so lines come in no set order); the summary line goes to stderr.
-- **02.70** `forge pack test --record <id>…` runs only the capability cases of the named packs and items: it asks the configured selector each one (with this machine's consent and key, 05.39), reports them as a test does, and writes each capability's recording (05.64). It is the one command whose test cases call the selector; it is run by a person, never by a test suite or CI.
 
 ## Formats
 
@@ -143,7 +142,6 @@ packs/<pack>[/<child>…]/              (bundled)    .forge/packs/<pack>[/<child
   rules/<name>.yaml         one rule (chapter 04)
   policies/<name>.yaml      one policy (chapter 04)
   capabilities/<name>.yaml  one capability (chapter 05)
-  capabilities/<name>.answers.json  its recorded selector answers, written by `forge pack test --record` (05.64)
   roles/<name>.yaml         one file role (chapter 03)
   tools/<tool>.yaml         one tool (chapter 06)
   commands/<cmd>.yaml       one command model (chapter 06)
@@ -154,7 +152,7 @@ packs/<pack>[/<child>…]/              (bundled)    .forge/packs/<pack>[/<child
 .forge/                                          (project layer)
   rules/[<pack id>/]<name>.yaml
   policies/[<pack id>/]<name>.yaml
-  capabilities/[<pack id>/]<name>.yaml           and its <name>.answers.json (05.64)
+  capabilities/[<pack id>/]<name>.yaml
   setups/[<pack id>/]<name>/setup.yaml
   roles/<name>.yaml
   commands/<cmd>.yaml
@@ -219,7 +217,7 @@ Each item file's fields are defined in its chapter; the fields below are common.
 |---|---|---|
 | `rules/<name>.yaml` | `description` (required), `scope`, `when` (run time), `unmet`, `severity`, `enforce` (required), `fix`, `hint`, `accept_hint`, `review`, `tests` (`match`, `no_match`, `deps`), `replaces` | chapter 04 |
 | `policies/<name>.yaml` | `description` (required), `when` (plan time), at least one of `permissions`, `guards`, `sandbox`, or `behaviour` alone, `review`, `os_notes`, `tests`, `replaces` | chapter 04 |
-| `capabilities/<name>.yaml` | `description` (required), `when` (plan time), `relevant`, `threshold`, `deliver`, `text`, `needs`, `yields_to`, `tests` (`selected`, `not_selected`), `replaces` | chapter 05 |
+| `capabilities/<name>.yaml` | `description` (required), `when` (plan time), `relevant`, `threshold`, `deliver`, `text`, `needs`, `yields_to`, `replaces` | chapter 05 |
 | `setups/<name>/setup.yaml` | `title` (required), `order`, `when` (plan time), `why`, `actions` (required), `replaces` | chapter 05 |
 | `roles/<name>.yaml` | `description` (required), `files`, `config`, `part_of` | chapter 03 |
 | `tools/<tool>.yaml` | `description` (required), `source`, `versions`, `config`, `audit`, `read`, `provision`, `serve` | chapter 06 |

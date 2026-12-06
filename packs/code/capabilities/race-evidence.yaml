@@ -13,12 +13,3 @@ text: |
   - Python: `py-spy dump --pid <pid>` on a hung process (install py-spy if it is missing). JVM: `jstack <pid>`.
   - Several processes or nodes: raise logging to debug, keep one log per node, and line events up by timestamp and request or term id.
   Loop the failing test to measure how often it fails before the change. A fix is credible when it then passes for many more runs than it took to fail before. Evidence observed far from the fault can point the wrong way: find the interleaving in the code before changing anything.
-tests:
-  selected:
-    - "The JVM worker pool hangs under load after a few minutes; no error is logged."
-    - "After a network partition two replicas report different values for the same key."
-    - "The C++ cache returns stale entries about once in fifty runs."
-  not_selected:
-    - "This test fails every time with a KeyError; fix it."
-    - "Add a mutex around the cache map, as described in the issue."
-    - "Make the test suite run in parallel to speed up CI."

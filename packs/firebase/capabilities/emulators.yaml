@@ -14,10 +14,3 @@ text: |
   3. Run against the emulators: `firebase emulators:start --only auth,firestore,functions` (the ones `firebase.json` configures) in the background, or `firebase emulators:exec --only <...> "<test command>"` to run a test suite and stop them after. The client connects with `connectAuthEmulator`, `connectFirestoreEmulator`, `connectFunctionsEmulator` (Admin SDK: `FIRESTORE_EMULATOR_HOST=127.0.0.1:8080` and the like).
   4. Read the emulator output for function logs and errors; the Emulator UI at `http://127.0.0.1:4000` lists the data. Seed and keep data with `--import ./seed --export-on-exit`.
   5. Stop the emulators you started. Deploys (`firebase deploy`) are the person's to run.
-tests:
-  selected:
-    - "Connect the web app to our Firebase project's auth and check sign-in works locally."
-    - "The onUserCreate cloud function doesn't fire, test it locally."
-  not_selected:
-    - "Change the color of the sign-in button."
-    - "Explain the difference between Firestore and Realtime Database."

@@ -12,11 +12,10 @@
 //! - [`store`]: this machine's consent and key (`<state>/user/selector/`).
 //! - [`select`]: thresholds and decisions; [`deliver`]: inject and on-demand texts within the budget.
 //! - [`session`]: [`at_trigger`], the pure decision a hook makes at a trigger, returning effects; [`loads`].
-//! - [`log`]: the capability log; [`cases`]: capability tests and their recorded answers; [`use_cmd`]: `forge use`.
+//! - [`log`]: the capability log; [`use_cmd`]: `forge use`.
 
 #![warn(missing_docs)]
 
-pub mod cases;
 pub mod config;
 pub mod deliver;
 pub mod digest;
@@ -30,7 +29,6 @@ pub mod store;
 pub mod triggers;
 pub mod use_cmd;
 
-pub use cases::{Answers, CaseResult, CaseRun, Recording, record_again, request_hash, run_cases};
 pub use config::SelectorConfig;
 pub use deliver::{Delivery, DeliveryBudget, deliver};
 pub use digest::{Digest, DigestLimits, Places, is_claude_code_message};

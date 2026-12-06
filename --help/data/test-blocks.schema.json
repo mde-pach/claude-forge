@@ -1,0 +1,38 @@
+{
+  "type": "object",
+  "additionalProperties": {
+    "type": "array",
+    "items": {
+      "$ref": "#/$defs/TestBlock"
+    }
+  },
+  "title": "Map_of_Array_of_TestBlock",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "TestBlock": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/TestBlockId"
+        },
+        "rule": true,
+        "constraints": true,
+        "utils": true
+      },
+      "required": [
+        "id",
+        "rule"
+      ],
+      "description": "One rule of `test-blocks.<language>` (03.63)."
+    },
+    "TestBlockId": {
+      "type": "string",
+      "enum": [
+        "forge-test",
+        "forge-test-scope",
+        "forge-test-support"
+      ]
+    }
+  }
+}

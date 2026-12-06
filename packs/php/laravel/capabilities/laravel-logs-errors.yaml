@@ -12,10 +12,3 @@ text: |
   3. To watch while reproducing, run `tail -f` on it in the background, or `php artisan pail` where Pail is installed, and stop it after.
   4. A queued job's failure is also in `php artisan queue:failed`.
   5. In the browser, the console and network panels hold front-end errors; read them with the project's browser tooling when the request starts there.
-tests:
-  selected:
-    - "Submitting the checkout form returns a 500, find out what is failing."
-    - "The SendInvoiceEmail job keeps failing on the queue, why?"
-  not_selected:
-    - "Add a log line when a user changes their password."
-    - "Configure the daily log channel to keep 14 days of logs."

@@ -14,10 +14,3 @@ text: |
   3. Start the app in the background with its logs in a file (`./gradlew run > app.log 2>&1 &`, or `mvn exec:java`), and wait for `State transition from REBALANCING to RUNNING` in `app.log` (half a minute). Without it, read the stack trace there: a missing class, a serde or a topic error.
   4. Produce a few records to the input topic (`kafka-console-producer`) and read the output topic (`kafka-console-consumer --from-beginning --property print.key=true`), and compare with what the topology should emit.
   5. Stop the app, then `docker compose down`.
-tests:
-  selected:
-    - "Add a windowed count of page views per user to the streams topology."
-    - "The streams app is stuck in REBALANCING after the upgrade, find out why."
-  not_selected:
-    - "Write a plain Kafka producer that sends order events."
-    - "Explain in the docs what a KTable is."

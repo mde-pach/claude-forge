@@ -162,8 +162,7 @@ impl Auditor<'_, '_> {
         };
         let bound = self.bind(view, &t.tool, op)?;
         // 06.107: a code this release does not have yet makes the audit unavailable (06.52).
-        if let Some(r) = t.codes.iter().find_map(|c| code_on_release(bound.spec(), c, &bound.resolved().version).err())
-        {
+        if let Some(r) = t.codes.iter().find_map(|c| code_on_release(bound.spec(), c, bound.version()).err()) {
             return Err(AuditStatus::of_refusal(&r));
         }
         let cwd = if dir.is_empty() { self.root.to_path_buf() } else { self.root.join(&dir) };

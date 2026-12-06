@@ -44,9 +44,8 @@ selector in the test process: it speaks the protocol the shipped configuration n
 `always`, `omits`; 0 otherwise; `status` and `body` for failures) and records every request (`calls`, `one_call`).
 `configure(&p)` points the project's Forge at it through `<config>/selector.yaml` with a dummy key.
 
-`forge pack test` replays each capability's recorded answers (`capabilities/<name>.answers.json`, R0 165); a missing
-or stale recording fails the case with "record again: forge pack test --record <id>". Only `--record` calls the real
-selector, run by a person with the key, never by the suite.
+Capabilities have no pack cases (05.62): which prompts select one is the selector's judgement, a third-party answer.
+The behaviour tests check what Forge sends the loopback selector and what it does with each kind of answer.
 
 ## The tool cache
 

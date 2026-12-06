@@ -13,10 +13,3 @@ text: |
   3. Compare the parameters the code reads (`getValue('<key>')`, `getBoolean`, its in-app defaults) with the template: a key missing from one side, or a type the code does not expect, is the bug.
   4. A change is written to a template file for the person to review and publish (`firebase deploy --only remoteconfig`, with `"remoteconfig": {"template": "<file>"}` in `firebase.json`); rolling back is `firebase remoteconfig:rollback -v <version>`, also theirs to run.
   5. Delete `remote_config.json` unless the project keeps the template in the repository.
-tests:
-  selected:
-    - "Add a remote config flag to turn the new checkout on for 10% of users."
-    - "Why does the app still show the old banner? Check the Remote Config values."
-  not_selected:
-    - "Add Firebase Analytics events for the checkout steps."
-    - "Explain what Remote Config conditions are in the docs."

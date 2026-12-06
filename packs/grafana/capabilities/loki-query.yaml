@@ -13,10 +13,3 @@ text: |
   3. Narrow with LogQL: `| json` or `| logfmt` to parse, then filter on fields (`| status >= 500`, `| trace_id="..."`); `!= "healthcheck"` to drop noise.
   4. Count over time to see when it started: `sum by (level) (count_over_time({app="api"} | json [5m]))` with `query_range` and a `step`.
   5. Keep the time range as small as the question allows; quote the queries you ran with what they returned.
-tests:
-  selected:
-    - "The payments worker keeps failing in staging, check its logs in Loki."
-    - "How many timeout errors did the API log in the last hour?"
-  not_selected:
-    - "Add structured JSON logging to the API."
-    - "Configure the Loki retention period in the Helm values."

@@ -12,10 +12,3 @@ text: |
   3. The feature whose removal saves the most is the one to tune: lower its sub-settings (shadow map size and distance, SDFGI cascades, MSAA samples) before removing it, and measure again.
   4. Compare GPU and CPU time: when CPU time dominates, the cost is scripts, physics or draw calls, not shading.
   5. Delete the bench script unless the project keeps it.
-tests:
-  selected:
-    - "The forest level runs at 25 fps on my laptop, find what's slow."
-    - "Get the game to hold 60 fps on the Steam Deck."
-  not_selected:
-    - "Add a graphics quality option to the settings menu."
-    - "Fix the player falling through the floor."

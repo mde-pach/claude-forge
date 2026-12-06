@@ -466,7 +466,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 - **04.116** A sandbox entry `{key, value, os}` is written under `sandbox.<key>` of the settings file of its level
   (chapter 10), only where Claude Code's sandbox runs on `os` when given. Two entries setting one key (for one `os`)
   merge when both values are lists; otherwise the entry of the deeper pack wins (the project layer deepest), and two
-  from packs at the same depth are refused at load.
+  from packs at the same depth setting different values are refused at load.
 - **04.117** A value `"{<name>}"` is resolved by the pack extension of kind `sandbox-value` named `<name>` bound in the
   pack's `code:`; one that resolves to nothing leaves the entry out, with a note.
 

@@ -503,8 +503,7 @@ chapter that restates a term uses this definition.
 - **Summary line**: a line of tool output about the whole run; never a finding (06).
 - **Supervision**: the one lifecycle every server follows, with one table of numbers (06).
 - **Taken**: said of a `personal` item this person's personal file names (07).
-- **Test case**: one input of an item's `tests`: `match` / `no_match` for rules and policies, `selected` /
-  `not_selected` for capabilities (04, 05).
+- **Test case**: one input of an item's `tests`: `match` / `no_match`, for rules and policies (04).
 - **Test-edit ask**: the ask the guard gives, where a rule runs the engine function `test-edits`, before an edit removes
   or changes a test that existed when the turn opened (09).
 - **Threshold**: the value from 0 to 1 at or above which a statement holds; 0.7 by default (05).

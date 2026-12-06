@@ -69,9 +69,21 @@ jobs:
             target/forge-test-cache/uv
             target/forge-test-cache/bun
           key: forge-tools-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('packs/**/tools/*.yaml') }}
-      # `cargo t`: builds forge-cli, then nextest runs both test binaries (`forge` behaviours, `packs` cases).
-      - run: cargo build --locked -p forge-cli -p forge-tests
-      - run: cargo t --profile ci
+      # The package managers the packs find on PATH (their tool files' `source: [path]`), at the versions the packs
+      # verified: a project brings its own, so CI brings these.
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: 0.13.6
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
+      # `cargo t`: builds forge-cli, then nextest runs both test binaries (`forge` behaviours, `packs` cases). The
+      # pack cases need Docker for the docker packs, which the macOS runners lack: they run on Linux, the behaviours
+      # on both.
+      - if: runner.os == 'Linux'
+        run: cargo t --profile ci
+      - if: runner.os != 'Linux'
+        run: cargo t --profile ci -E 'binary(forge)'
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

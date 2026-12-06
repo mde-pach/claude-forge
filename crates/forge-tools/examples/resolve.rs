@@ -191,7 +191,10 @@ fn main() {
             continue;
         };
         match table.resolve(&resolver, &unit, &id) {
-            Ok(r) => println!("{id}: {} {} ({}) {}", r.tool, r.version, r.provenance.as_str(), r.argv.join(" ")),
+            Ok(r) => {
+                let version = r.version.as_ref().map(ToString::to_string).unwrap_or_default();
+                println!("{id}: {} {version} ({}) {}", r.tool, r.provenance.as_str(), r.argv.join(" "));
+            }
             Err(u) => println!("{id}: unavailable: {u}"),
         }
     }

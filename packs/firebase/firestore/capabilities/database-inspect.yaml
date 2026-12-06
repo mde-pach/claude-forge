@@ -13,10 +13,3 @@ text: |
   3. Match the code to it: the SDK must target that database (`getFirestore(app, '<database-id>')` for a named one), and Enterprise databases support query features and indexing that Standard ones do not; check the edition before relying on one.
   4. Existing indexes: `npx -y firebase-tools@latest firestore:indexes --database <id>`, against `firestore.indexes.json`.
   5. Creating or deleting a database is the person's decision; ask them, with the location (`firestore:locations`).
-tests:
-  selected:
-    - "Add a Firestore query listing a user's orders by date, with the index it needs."
-    - "Model chat messages in Firestore for the new messaging feature."
-  not_selected:
-    - "Fix the typo in the orders page title."
-    - "Write security rules tests for the posts collection."

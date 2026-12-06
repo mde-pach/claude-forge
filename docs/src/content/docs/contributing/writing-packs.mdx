@@ -15,7 +15,7 @@ packs/<pack>[/<child>…]/
   ecosystem.yaml            ecosystems, facts, signals, dependency sources, locks, tool runs, languages
   rules/<name>.yaml         one rule
   policies/<name>.yaml      one policy: permissions, command guards, sandbox, or a behaviour
-  capabilities/<name>.yaml  one capability (and <name>.answers.json, its recorded selector answers)
+  capabilities/<name>.yaml  one capability
   roles/<name>.yaml         one file role
   tools/<tool>.yaml         one tool
   commands/<cmd>.yaml       one command model, for the guard
@@ -144,8 +144,7 @@ forge pack dump                # the loaded packs as JSON
 
 Loading collects every issue before stopping, each printed as `<file>: <JSON pointer>: <message>`. `forge pack
 validate` exits 1 when there is an issue; any other command that loads packs with an issue does nothing else and exits 2.
-A rule without `tests` is an issue; a capability without them is a warning.
+A rule without `tests` is an issue.
 
 `forge pack test` runs each case as a run would, with the real tools: a case whose tool is unavailable fails with the
-reason, and no case is skipped. Capability cases replay recorded selector answers; only
-`forge pack test --record <id>…` asks the selector, by hand.
+reason, and no case is skipped. Capabilities have no cases: which prompts select one is the selector's judgement.

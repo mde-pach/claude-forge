@@ -20,12 +20,3 @@ text: |
   3. If those are not enough, the Context7 CLI gives version-matched documentation: `npx ctx7 library <name> "<question>"`, pick the ID for the installed version, then `npx ctx7 docs <id> "<question>"`.
   4. When the docs contradict what you remember, trust the docs for that version and say so.
   Do not fetch this project's own upstream commits, pull requests or issue threads.
-tests:
-  selected:
-    - "Write tests for the date utils with Vitest 5."
-    - "TypeError: unexpected keyword argument 'model_config' after installing the new SDK. Fix the client setup."
-    - "Add streaming to the chat endpoint with AI SDK 7."
-  not_selected:
-    - "Sort this list of dicts by the 'created' key."
-    - "Explain what this regular expression matches."
-    - "Upgrade AI SDK from 6 to 7 across the repo."

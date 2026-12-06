@@ -13,10 +13,3 @@ text: |
   3. With the project's Playwright instead: `const browser = await chromium.connectOverCDP('http://127.0.0.1:9222')`, then `browser.contexts()[0].pages()` are the windows (or `_electron.launch({ args: ['.'] })` to start the app from the test).
   4. Read the renderer's console (`page.on('console', ...)`) and the main process's output in the dev script's log.
   5. Stop the app at the end.
-tests:
-  selected:
-    - "The Save button in the settings window does nothing, check it in the running app."
-    - "Make sure the new tray menu opens the preferences window."
-  not_selected:
-    - "Configure electron-builder to sign the macOS build."
-    - "Upgrade Electron to version 33."

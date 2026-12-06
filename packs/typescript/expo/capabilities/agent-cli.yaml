@@ -15,10 +15,3 @@ text: |
   4. Run it: in Expo Go first, `npx --yes @expo/agent-cli@latest start` (in the background); `npx --yes @expo/agent-cli@latest navigate /<route>` opens a route. Only when `status` says Expo Go cannot run it (local native modules, a native library Expo Go lacks), stop that server (`dev:stop`) and build a development client with `npx --yes @expo/agent-cli@latest dev --ios --dev-client` (or `--android`).
   5. Read the dev server's output for bundling and runtime errors, and stop it at the end (`dev:stop`).
   If the agent CLI itself fails, run the same `npx expo` command directly.
-tests:
-  selected:
-    - "Add a settings screen with a native-looking switch to the Expo app."
-    - "Use expo-camera to scan QR codes on the checkout screen."
-  not_selected:
-    - "Fix the date formatting bug in the utils module's unit test."
-    - "Update the app's privacy policy text in the README."

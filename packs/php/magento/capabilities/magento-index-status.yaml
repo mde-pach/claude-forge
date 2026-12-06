@@ -16,10 +16,3 @@ text: |
   5. Reload the page and compare. For slowness, see whether the full-page cache answers (`curl -sI <url>`, an `X-Magento-Cache-Debug: HIT` header in developer mode).
 
   Run them as the project does when it has a wrapper (`warden env exec php-fpm bin/magento ...`, `ddev magento ...`).
-tests:
-  selected:
-    - "The new special prices don't show on the category pages even though they're saved in the admin."
-    - "Product pages got very slow since yesterday's import, investigate."
-  not_selected:
-    - "Add a new field to the checkout shipping address form."
-    - "Write a plugin that changes how the product name is rendered."

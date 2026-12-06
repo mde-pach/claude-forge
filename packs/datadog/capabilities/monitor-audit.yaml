@@ -13,10 +13,3 @@ text: |
   3. Inspect one: `pup monitors get <id>`, for its thresholds, evaluation window, notification handles in the message, and renotify settings.
   4. Find the problems with `jq`: monitors without an owner tag (`pup monitors list | jq '.data[] | select(.tags | any(startswith("team:")) | not) | {id, name}'`), those alerting or muted for long (`overall_state`, `overall_state_modified`), and those notifying nobody (no `@` handle in the message).
   5. Change monitors where the project defines them (Terraform `datadog_monitor`, JSON files applied with `pup monitors create --file`), and compare with step 3 after the person applies them.
-tests:
-  selected:
-    - "Our on-call gets paged all night by the disk monitors, clean them up."
-    - "Make sure every monitor for the payments service has an owner and a runbook."
-  not_selected:
-    - "Search the logs for why the payments service failed last night."
-    - "Install the Datadog agent in the Docker image."

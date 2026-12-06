@@ -11,10 +11,3 @@ text: |
   3. A value an adjustment needs that the data does not give can be a parameter with a default; say which default you chose.
   4. Prefer the adjustment that acts where the conflict is and changes least elsewhere.
   Do not replace the goal with an easier one. If every adjustment fails, report that the result cannot be met, with what each adjustment gave: that is a valid outcome.
-tests:
-  selected:
-    - "Build the on-call rota for next month: everyone needs two days off a week and every shift must be covered."
-    - "Allocate the 40 GPUs across the five training jobs without exceeding any team's quota."
-  not_selected:
-    - "Add a field for the shift's location to the rota export."
-    - "Explain how the scheduler picks the next job."

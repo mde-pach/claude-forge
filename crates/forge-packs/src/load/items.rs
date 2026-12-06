@@ -218,7 +218,7 @@ fn check_replaces(list: Vec<(FileRef, Owner, String, ItemClass, Vec<String>)>, i
     }
 }
 
-/// Warnings (02.60): capabilities without tests (02.60), `Advice`-prefixed descriptions (04.17), duplicate
+/// Warnings (02.60): `Advice`-prefixed descriptions (04.17), duplicate
 /// `relevant` statements (05.65). A rule without tests is a load issue (04.82).
 fn lint(items: &Items, ctx: &mut Ctx<'_>) {
     for r in items.rules.values() {
@@ -232,9 +232,6 @@ fn lint(items: &Items, ctx: &mut Ctx<'_>) {
     }
     let mut relevant: BTreeMap<&str, &CapabilityId> = BTreeMap::new();
     for c in items.capabilities.values() {
-        if c.selected.is_empty() && c.not_selected.is_empty() {
-            ctx.issues.warn(&c.provenance.file, "", "the capability has no tests (02.60)");
-        }
         for (i, text) in c.relevant.iter().enumerate() {
             if let Some(other) = relevant.insert(text.as_str(), &c.id) {
                 ctx.issues.warn(
@@ -772,7 +769,8 @@ fn rule(
 const HOOK_TOOLS: &[&str] = &["Read", "NotebookRead", "Edit", "MultiEdit", "Write", "NotebookEdit", "Grep", "Glob"];
 
 /// Two sandbox entries setting one key from packs at the same depth of one level (resolutions 93, 175): which
-/// one wins is not decided, unless both are lists (merged). Entries of two levels go to two settings files.
+/// one wins is not decided, unless both are lists (merged) or both set the same value. Entries of two levels go to two
+/// settings files.
 fn check_sandbox_keys(policies: &BTreeMap<RuleId, Policy>, packs: &BTreeMap<PackId, Pack>, ctx: &mut Ctx<'_>) {
     let level = |p: &Policy| {
         p.provenance.owner.pack().and_then(|id| packs.get(id)).map_or(Level::Project, |pk| pk.activation.level())
@@ -793,6 +791,7 @@ fn check_sandbox_keys(policies: &BTreeMap<RuleId, Policy>, packs: &BTreeMap<Pack
                 if e.key == o.key
                     && same_os
                     && !lists
+                    && e.value != o.value
                     && same_level
                     && p.provenance.owner.depth() == other.provenance.owner.depth()
                 {
@@ -1125,8 +1124,6 @@ fn capability(
         when,
         needs_tools,
         yields_to,
-        selected: w.tests.as_ref().and_then(|t| t.selected.clone()).unwrap_or_default(),
-        not_selected: w.tests.as_ref().and_then(|t| t.not_selected.clone()).unwrap_or_default(),
         replaces: w.replaces.iter().flatten().filter_map(|r| CapabilityId::parse(r).ok()).collect(),
     })
 }

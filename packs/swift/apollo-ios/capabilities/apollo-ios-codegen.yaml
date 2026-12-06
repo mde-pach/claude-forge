@@ -13,10 +13,3 @@ text: |
   3. Generate: `apollo-ios-cli generate --path apollo-codegen-config.json` (the CLI the project uses: `./apollo-ios-cli`, or `swift package --allow-writing-to-package-directory apollo-cli-install` to get one matching the package's version). Validation errors name the operation and the field.
   4. Read `git diff --stat` and the diff of the generated files: the operation's new type, its fields and their optionality are what the app code uses.
   5. Build (`swift build`, or `xcodebuild -scheme <scheme> build`) and fix the call sites the new types changed.
-tests:
-  selected:
-    - "Add the user's avatarUrl to the ProfileQuery and show it on the profile screen."
-    - "The backend added a new field to Order; update our GraphQL schema in the iOS app."
-  not_selected:
-    - "Change the colour of the login button in the iOS app."
-    - "Add pull-to-refresh to the orders list."

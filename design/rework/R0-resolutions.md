@@ -468,3 +468,14 @@ consistency pass and for the code. `NN.M` refer to the first draft's numbering.
      not be answered because the repository's type service was still loading (or answered too late), the case
      waits for the service to finish loading (at most 180 s) and runs again, up to twice. Each case's tool specs
      are made once per `pack test`, not once per case.
+233. Capabilities have no test cases (05.62): which prompts select one is the selector's judgement, an answer of a
+     third-party service, and tests do not check third-party answers. The `tests` field, the recordings
+     (`<name>.answers.json`), `forge pack test --record` and 02.70, 05.63, 05.64 are gone; the behaviour tests check
+     what Forge sends its loopback selector and what it does with each kind of answer.
+234. A tool whose file has no `versions` (one Forge finds and reports but does not drive) is never asked its version:
+     its resolution has none. Asking `sh --version` made `sh` unavailable wherever `sh` is dash.
+235. Two sandbox entries of packs at the same depth conflict only when they set different values (04.116).
+236. Forge starts a program again when it is briefly "busy" (ETXTBSY): a child another thread started still holds
+     the file it just wrote until that child execs.
+237. CI installs the package managers the packs find on PATH (uv, bun) at the versions the packs verified; the pack
+     cases run on Linux, where Docker is, and the behaviour tests on Linux and macOS.

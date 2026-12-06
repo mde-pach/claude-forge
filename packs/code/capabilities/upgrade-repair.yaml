@@ -20,12 +20,3 @@ text: |
   3. Search the whole repository for every old symbol, import, option and config key, including aliases, wrappers, fixtures, mocks and generated files.
   4. Change every affected site and leave compatible code as it is. Tests change only where the library's documented behaviour changed.
   5. Rebuild and run the affected tests, then search for the old symbols once more. In your answer, list any you left on purpose and why.
-tests:
-  selected:
-    - "Bump glob from 8 to 10 and fix whatever breaks."
-    - "Dependabot opened a PR upgrading pydantic to v2; CI is red. Make it green."
-    - "Upgrade the Django project from 4.2 to 5.2."
-  not_selected:
-    - "Add a new dependency for parsing YAML config files."
-    - "Why is our lockfile so large? Explain what pulls in lodash."
-    - "Pin the CI Node version to 22 in the workflow file."

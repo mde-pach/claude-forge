@@ -12,10 +12,3 @@ text: |
   3. Read it back: `curl -s -H "Authorization: Bearer $GRAFANA_TOKEN" "$GRAFANA_URL/api/dashboards/uid/<uid>" | jq '.dashboard'` and compare with what you wrote: Grafana migrates old schemas and drops what it does not know.
   4. Check a panel's query returns data: `POST $GRAFANA_URL/api/ds/query` with the panel's `targets` and `{"from": "now-1h", "to": "now"}`, or open `$GRAFANA_URL/d/<uid>` in a browser and look.
   5. Keep the JSON file the project versions as the source; stop the local container (`docker stop grafana-check`) when done.
-tests:
-  selected:
-    - "Create a Grafana dashboard for the checkout service's latency and error rate."
-    - "Add a namespace dropdown variable to the cluster overview dashboard."
-  not_selected:
-    - "Add a Prometheus counter for failed logins in the auth service."
-    - "Upgrade the Grafana Helm chart version."

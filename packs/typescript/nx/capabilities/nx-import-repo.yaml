@@ -13,10 +13,3 @@ text: |
   3. Remove the stale copies it may bring (`<dest>/node_modules`, `<dest>/pnpm-lock.yaml`, `<dest>/pnpm-workspace.yaml`), then compare the source's root `package.json` and `nx.json` with the workspace's: root dependencies, `targetDefaults`, `namedInputs` and plugin settings are not merged.
   4. Workspace globs: `pnpm-workspace.yaml` (or `workspaces`) gets the destination directory itself; replace it with globs for its packages (`<dest>/*`) and reinstall.
   5. `nx sync --yes` (if typecheck still fails, `nx reset`, then `nx sync --yes` again), then run the imported projects' targets: `nx run-many -t lint test build -p <projects>`.
-tests:
-  selected:
-    - "Import the billing-service repo into our monorepo under apps/, keeping its git history."
-    - "Move the packages/ui folder from the old design-system repo into this Nx workspace."
-  not_selected:
-    - "Create a new library for shared date utilities."
-    - "Explain the difference between a monorepo and a polyrepo."

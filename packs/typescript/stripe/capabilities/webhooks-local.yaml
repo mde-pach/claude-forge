@@ -12,10 +12,3 @@ text: |
   5. Stop `stripe listen` and the app.
 
   It needs a logged-in CLI (`stripe login`) on a test-mode account.
-tests:
-  selected:
-    - "Handle the invoice.payment_failed webhook and mark the subscription past due."
-    - "Our Stripe webhook returns 400 signature verification failed locally, fix it."
-  not_selected:
-    - "Add a pricing table with Stripe Checkout links."
-    - "Show the customer's invoices on the billing page."

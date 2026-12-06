@@ -14,10 +14,3 @@ text: |
   5. Delete `coverage.out` and `coverage.html` at the end.
 
   Coverage shows code that ran, not that its result was checked.
-tests:
-  selected:
-    - "Write tests for the new rate limiter package, cover the error paths."
-    - "Which parts of internal/billing have no tests?"
-  not_selected:
-    - "Rename the Config struct's Timeout field to RequestTimeout."
-    - "The CI coverage badge in the README shows the wrong color, fix the badge URL."

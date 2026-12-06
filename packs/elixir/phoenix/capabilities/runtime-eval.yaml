@@ -13,10 +13,3 @@ text: |
   2. Without Tidewave: evaluate in the project with `mix run -e 'IO.inspect(MyApp.Accounts.get_user!(1))'` (it starts the app; `--no-start` when it must not), read `log/dev.log` or the server's output for logs, and query with `mix run -e 'MyApp.Repo.query!("select ...") |> IO.inspect'`.
   3. Before SQL, read the schemas (`get_ecto_schemas`, or the `schema` blocks) for the real table and column names; keep to `SELECT`.
   4. Stop the server you started.
-tests:
-  selected:
-    - "Why does the dashboard show zero active users? Check what the app actually has in the database."
-    - "The checkout LiveView raises a KeyError in dev, investigate it."
-  not_selected:
-    - "Add a new Phoenix context for invoices."
-    - "Rename the Accounts context's functions to match our naming convention."

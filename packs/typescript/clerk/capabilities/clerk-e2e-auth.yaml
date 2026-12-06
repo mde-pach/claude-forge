@@ -14,10 +14,3 @@ text: |
   3. Cypress: `addClerkCommands({ Cypress, cy })` in the support file and `clerkSetup()` in the config; then `cy.clerkSignIn({ strategy: 'password', identifier, password })` before visiting.
   4. A test of the sign-in UI itself calls `setupClerkTestingToken` before navigating, then waits for Clerk's components (`page.waitForSelector('[data-clerk-component]')`).
   5. Run the tests with the project's runner and read the failures; a 401 or a bot-detection error means the token or keys are missing.
-tests:
-  selected:
-    - "Write a Playwright test that checks the billing page shows the user's current plan."
-    - "Our e2e tests fail because they can't get past the sign-in page."
-  not_selected:
-    - "Add a sign-out button to the navbar."
-    - "Protect the /admin route with Clerk middleware."

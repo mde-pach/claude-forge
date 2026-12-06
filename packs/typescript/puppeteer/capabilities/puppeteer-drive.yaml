@@ -14,10 +14,3 @@ text: |
   4. Look: `await page.screenshot({ path: 'page.png', fullPage: true })` and read the image; read text with `await page.$eval('<selector>', (el) => el.textContent)`.
   5. Act as a person does (`page.click`, `page.type`, `page.select`), then wait and look again.
   6. `await browser.close()` in a `finally`, and stop the server you started.
-tests:
-  selected:
-    - "The export button stopped working on the reports page, reproduce it in the browser."
-    - "Check that the pricing page renders all three plans on a 375px wide viewport."
-  not_selected:
-    - "Add a unit test for the price formatting function."
-    - "Rename the reports module to analytics."

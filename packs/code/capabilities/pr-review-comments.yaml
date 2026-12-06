@@ -10,10 +10,3 @@ text: |
      `gh api graphql -F owner=<owner> -F repo=<repo> -F pr=<number> -f query='query($owner:String!,$repo:String!,$pr:Int!){repository(owner:$owner,name:$repo){pullRequest(number:$pr){reviewThreads(first:100){nodes{isResolved isOutdated path line comments(first:20){nodes{author{login} body}}}}}}}'`
   3. Keep the threads with `isResolved: false`; an `isOutdated` one is on lines that changed since, so read the current code before acting on it. General review comments (not on a line) come from `gh pr view <number> --comments`.
   4. List them numbered, each with its file, line, author and request, and address them one by one; say which you changed and which need the person's answer.
-tests:
-  selected:
-    - "Address the review comments on my PR."
-    - "The reviewer left feedback on pull request 412, go through it and fix what they asked."
-  not_selected:
-    - "Open a pull request for this branch."
-    - "Review the diff on this branch for bugs before I open the PR."

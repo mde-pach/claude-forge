@@ -13,10 +13,3 @@ text: |
   3. For a check you can repeat and assert on, use the testing host (`Aspire.Hosting.Testing`) in a test project: `var builder = await DistributedApplicationTestingBuilder.CreateAsync<Projects.<AppHost>>(); await using var app = await builder.BuildAsync(); await app.StartAsync(); await app.ResourceNotifications.WaitForResourceHealthyAsync("<resource>");` then `var http = app.CreateHttpClient("<resource>");` and call an endpoint.
   4. `dotnet test`, read which resource did not become healthy, fix the AppHost (`WithReference`, `WaitFor`, endpoint names) and run again.
   5. Stop the AppHost you started (its containers stop with it).
-tests:
-  selected:
-    - "The api project can't connect to Redis when run through the AppHost, fix the wiring."
-    - "Add a Postgres resource to the AppHost and make the worker wait for it."
-  not_selected:
-    - "Add a new field to the order DTO."
-    - "Write docs on how to deploy the app to Azure Container Apps."

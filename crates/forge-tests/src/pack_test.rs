@@ -24,7 +24,7 @@ use crate::run::parse_json_lines;
 pub const RUNNER: &str = "FORGE_TESTS_PACK_RUNNER";
 
 /// The `expect` keys of an item's `tests` that hold cases (02.64); `deps` holds what the cases install.
-const CASE_KEYS: &[&str] = &["match", "no_match", "selected", "not_selected"];
+const CASE_KEYS: &[&str] = &["match", "no_match"];
 
 /// One test case's outcome, as one trial.
 #[derive(Debug, Clone)]

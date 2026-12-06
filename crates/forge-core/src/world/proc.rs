@@ -298,6 +298,21 @@ impl Proc {
         ProcError::Spawn { program: inv.program.display().to_string(), source }
     }
 
+    /// Starts `cmd`. A program another thread has just written can be briefly "busy" (ETXTBSY): a child that thread
+    /// started holds the written file open until it execs. Its start is tried again until that child has.
+    fn spawn(cmd: &mut Command, inv: &Invocation) -> Result<Child, ProcError> {
+        let mut tries = 0;
+        loop {
+            match cmd.spawn() {
+                Err(e) if e.kind() == std::io::ErrorKind::ExecutableFileBusy && tries < 20 => {
+                    tries += 1;
+                    thread::sleep(Duration::from_millis(10 * tries));
+                }
+                other => return other.map_err(|e| Self::spawn_error(inv, e)),
+            }
+        }
+    }
+
     /// Runs `inv` to its end (or its timeout) and captures its output.
     pub fn run(&self, inv: &Invocation) -> Result<ProcOutput, ProcError> {
         let started = Instant::now();
@@ -308,7 +323,7 @@ impl Proc {
         })
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
-        let mut child = cmd.spawn().map_err(|e| Self::spawn_error(inv, e))?;
+        let mut child = Self::spawn(&mut cmd, inv)?;
         if let (Stdin::Bytes(bytes), Some(mut pipe)) = (&inv.stdin, child.stdin.take()) {
             let bytes = bytes.clone();
             thread::spawn(move || {
@@ -368,7 +383,7 @@ impl Proc {
     pub fn spawn_detached(&self, inv: &Invocation) -> Result<u32, ProcError> {
         let mut cmd = self.command(inv, Group::Own);
         cmd.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
-        let mut child = cmd.spawn().map_err(|e| Self::spawn_error(inv, e))?;
+        let mut child = Self::spawn(&mut cmd, inv)?;
         let pid = child.id();
         // Reaped while this process lives; re-parented when it exits.
         thread::spawn(move || {
@@ -383,7 +398,7 @@ impl Proc {
     pub fn spawn_piped(&self, inv: &Invocation) -> Result<PipedChild, ProcError> {
         let mut cmd = self.command(inv, Group::Own);
         cmd.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
-        let mut child = cmd.spawn().map_err(|e| Self::spawn_error(inv, e))?;
+        let mut child = Self::spawn(&mut cmd, inv)?;
         Ok(PipedChild {
             stdin: child.stdin.take(),
             stdout: child.stdout.take(),

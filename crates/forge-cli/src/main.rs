@@ -202,11 +202,7 @@ fn command(ctx: &Context<'_>, grammars: &AstGrammars, command: Command, reports:
         }
         Command::Use(u) => forge_app::capability::use_named(ctx, &u.name),
         Command::Pack(PackCommand::Validate { dir, json }) => forge_app::pack::validate(ctx, dir.as_deref(), json),
-        Command::Pack(PackCommand::Test { ids, json, record }) => {
-            let answering =
-                if record { forge_app::pack::Answering::Record } else { forge_app::pack::Answering::Replay };
-            forge_app::pack::test(ctx, &ids, json, answering)
-        }
+        Command::Pack(PackCommand::Test { ids, json }) => forge_app::pack::test(ctx, &ids, json),
         Command::Pack(PackCommand::Dump) => forge_app::pack::dump(ctx),
         Command::SelfCmd(SelfCommand::Update { version }) => {
             forge_app::self_update::self_update(ctx, version.as_deref())

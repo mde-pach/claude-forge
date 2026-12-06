@@ -696,7 +696,7 @@ fn hit_finding(exec: &Exec<'_>, job: &Job<'_>, hit: &Hit, tool: &ToolId) -> Find
         loc.path = repo_path(exec, job, &loc.path);
     }
     if let (Some(code), Some(spec)) = (&f.code, exec.tools.spec(tool))
-        && let Ok(Some(version)) = exec.tools.resolve(&job.unit.dir, tool).map(|r| Some(r.version))
+        && let Ok(Some(version)) = exec.tools.resolve(&job.unit.dir, tool).map(|r| r.version)
     {
         f.code = Some(forge_tools::ops::canonical_code(spec, code, &version));
     }
@@ -754,7 +754,11 @@ fn request(
                 Ok(r) => {
                     let (program, args) =
                         r.argv.split_first().map_or((String::new(), Vec::new()), |(p, a)| (p.clone(), a.to_vec()));
-                    ToolSlot::Resolved(ResolvedTool { program: program.into(), args, version: r.version.to_string() })
+                    ToolSlot::Resolved(ResolvedTool {
+                        program: program.into(),
+                        args,
+                        version: r.version.as_ref().map(ToString::to_string),
+                    })
                 }
                 Err(u) => ToolSlot::Unavailable { why: u.to_string() },
             };

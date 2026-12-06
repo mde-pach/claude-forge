@@ -176,16 +176,13 @@ pub(crate) enum PackCommand {
         #[arg(long)]
         json: bool,
     },
-    /// Runs the test cases of every loaded rule, policy and capability, or of the packs and items named.
+    /// Runs the test cases of every loaded rule and policy, or of the packs and items named.
     Test {
         /// Packs and items whose cases run (all when none).
         ids: Vec<String>,
         /// Print the results as JSON.
         #[arg(long)]
         json: bool,
-        /// Ask the capability selector the named capabilities' cases and record its answers (needs the key).
-        #[arg(long, requires = "ids")]
-        record: bool,
     },
     /// Prints the loaded packs as JSON.
     Dump,

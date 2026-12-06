@@ -12,10 +12,3 @@ text: |
   3. Prove it works first: `k6 run --vus 1 --iterations 1 journey.js`, and read the `checks` (all must pass) and the HTTP statuses; a load test of failing requests measures nothing.
   4. Then the load: stages and `thresholds` (`http_req_duration: ['p(95)<500']`, `http_req_failed: ['rate<0.01']`) in `options`, and `k6 run journey.js` (`--summary-export summary.json` for the numbers). Read which thresholds failed, the p95 and p99 of `http_req_duration` per request (`tags: { name: ... }`), `http_req_failed` and, for browsers, `browser_web_vital_lcp`.
   5. Load only targets the person named, never production without their word. Stop any local server you started.
-tests:
-  selected:
-    - "Write a k6 load test for the login and search flow of our site."
-    - "Find out how many concurrent users the checkout API handles before p95 goes over 1s."
-  not_selected:
-    - "Add a Prometheus metric for request latency to the API."
-    - "Fix the failing unit test in the search service."

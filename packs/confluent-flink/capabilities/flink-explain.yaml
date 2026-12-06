@@ -14,10 +14,3 @@ text: |
   4. Status: `confluent flink statement describe <name>` (`RUNNING`, `COMPLETED`, `FAILED` with its message); a statement `PENDING` for long, or failing: `confluent flink statement exception list <name>`.
   5. Output: `confluent kafka topic consume <sink topic> --cluster <id> --from-beginning --value-format <avro|jsonschema|protobuf|string>`, matching the sink's `value.format`; stop it after the first rows.
   6. Delete a statement made only to test: `confluent flink statement delete <name>`.
-tests:
-  selected:
-    - "Write a Flink SQL statement that joins orders with shipments within one hour and writes the result to a new topic."
-    - "Our Flink statement on Confluent Cloud is stuck in PENDING, find out why."
-  not_selected:
-    - "Explain the difference between tumbling and hopping windows."
-    - "Increase the retention of the orders topic to 14 days."

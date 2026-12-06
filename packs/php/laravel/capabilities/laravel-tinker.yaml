@@ -13,10 +13,3 @@ text: |
   4. Quote for the shell: double quotes around the code, single quotes inside it, `\$` for a PHP variable.
 
   `php artisan route:list --path=<prefix>` and `php artisan about` answer the routing and environment questions without code. Use the project's way of running PHP when it has one (`./vendor/bin/sail artisan ...`).
-tests:
-  selected:
-    - "Find out why $user->subscription returns null for users that do have a subscription row."
-    - "Which mail driver does the app actually use in this environment? Check it."
-  not_selected:
-    - "Write a feature test for the password reset flow."
-    - "Rename the Customer model to Client."

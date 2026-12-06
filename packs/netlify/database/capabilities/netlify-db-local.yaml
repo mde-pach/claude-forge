@@ -13,10 +13,3 @@ text: |
   3. Apply it: `netlify database migrations apply`, then `netlify database status --json` and read the applied and pending migrations.
   4. Check the result: `netlify database connect --query "SELECT column_name, data_type FROM information_schema.columns WHERE table_name = '<table>'" --json`, and run the queries the change serves the same way, reading the returned rows.
   5. To start over locally: `netlify database reset` (the local database only).
-tests:
-  selected:
-    - "Add a status column to the orders table in our Netlify database."
-    - "The function's SELECT on posts returns no rows locally, find out why."
-  not_selected:
-    - "Add a redirect from /blog to /posts in netlify.toml."
-    - "Explain how deploy previews get their own database branch."

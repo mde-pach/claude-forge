@@ -80,7 +80,7 @@ pub(crate) fn analyse<R>(
     let versions = table
         .iter()
         .filter(|(_, unit, _)| unit.is_empty())
-        .filter_map(|(tool, _, r)| r.as_ref().ok().map(|t| (tool.clone(), t.version.clone())))
+        .filter_map(|(tool, _, r)| r.as_ref().ok().and_then(|t| Some((tool.clone(), t.version.clone()?))))
         .collect();
     let inputs = side.inputs(&tools.specs, loaded.target.settings(), &sandbox, &versions);
     let prepared = prepare(&plan, loaded, &inputs, &format)?;

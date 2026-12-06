@@ -15,10 +15,3 @@ text: |
   4. After the change, repeat the same measurement on the same device and build type, and compare the numbers.
 
   Run each measurement several times, before and after, and report the spread with the numbers: a difference inside the run-to-run spread is not a result.
-tests:
-  selected:
-    - "Scrolling the feed drops frames on Android, make it smooth."
-    - "Our JS bundle grew to 9 MB, bring it down."
-  not_selected:
-    - "Add a settings screen with a dark mode toggle."
-    - "Fix the crash when the camera permission is denied."

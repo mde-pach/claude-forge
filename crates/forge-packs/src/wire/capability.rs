@@ -22,7 +22,6 @@ pub(crate) struct CapabilityFile {
     pub(crate) when: Option<Condition>,
     pub(crate) needs: Option<Needs>,
     pub(crate) yields_to: Option<Vec<String>>,
-    pub(crate) tests: Option<CapabilityTests>,
     pub(crate) replaces: Option<Vec<String>>,
 }
 
@@ -37,11 +36,4 @@ pub(crate) enum Deliver {
 #[serde(deny_unknown_fields)]
 pub(crate) struct Needs {
     pub(crate) tools: Option<Vec<String>>,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct CapabilityTests {
-    pub(crate) selected: Option<Vec<String>>,
-    pub(crate) not_selected: Option<Vec<String>>,
 }

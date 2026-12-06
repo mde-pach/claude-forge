@@ -13,10 +13,3 @@ text: |
   3. Read the metrics: `jq '.audits | {lcp: .["largest-contentful-paint"].displayValue, cls: .["cumulative-layout-shift"].displayValue, tbt: .["total-blocking-time"].displayValue}' /tmp/lh.json`.
   4. Read what costs them: `jq '[.audits[] | select(.score != null and .score < 0.9) | {id, title, displayValue}]' /tmp/lh.json` (render-blocking resources, unused JavaScript, the LCP element, layout shift culprits), and the `details.items` of each for the files involved.
   5. Map each to its source (the bundler config, the import, the image or font), change one thing, and rerun steps 2 to 4 on the same URL; report both runs. Stop the server you started.
-tests:
-  selected:
-    - "The landing page has a 4 second LCP, find out what slows it down."
-    - "Lighthouse says our product page has bad CLS, fix it."
-  not_selected:
-    - "Add a hero image to the landing page."
-    - "Speed up the backend's orders endpoint, it takes 2 seconds."

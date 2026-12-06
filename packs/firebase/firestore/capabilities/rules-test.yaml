@@ -13,10 +13,3 @@ text: |
   3. Act as each kind of user: `env.authenticatedContext('alice', { admin: false }).firestore()`, `env.unauthenticatedContext().firestore()`, and assert with `await assertSucceeds(getDoc(...))` and `await assertFails(setDoc(...))`.
   4. Cover the attacks, not only the happy path: another user's document, a field they must not set (`role: 'admin'`), a missing or wrongly typed field, an oversized value, an update that changes the owner.
   5. Run with the emulator around the suite: `npx -y firebase-tools@latest emulators:exec --only firestore "npm test"`. A failing `assertFails` means the rules let it through: fix the rules and run again.
-tests:
-  selected:
-    - "Write Firestore rules so users can only edit their own profile documents."
-    - "Lock down the orders collection so customers can't change the price field."
-  not_selected:
-    - "Add a composite index for querying orders by status and date."
-    - "Show the user's orders list on the account page."

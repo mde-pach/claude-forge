@@ -14,10 +14,3 @@ text: |
   3. Vulnerabilities of the build: `go run golang.org/x/vuln/cmd/govulncheck@latest ./...`; it reports only the vulnerable symbols the code reaches.
   4. Read the module's source in the module cache when the docs are not enough: `go list -m -f '{{.Dir}}' <module>`.
   5. After changing a dependency: `go mod tidy`, then build and run the tests.
-tests:
-  selected:
-    - "Use the bubbles textinput component for the search field."
-    - "Upgrade github.com/jackc/pgx to the latest v5 and fix any API changes."
-  not_selected:
-    - "Fix the off-by-one in our own pagination helper."
-    - "Explain in the README which Go version the project needs."

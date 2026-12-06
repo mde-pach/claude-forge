@@ -1,15 +1,10 @@
-//! `forge pack validate | test | dump` (02.58–02.67, 05.62–05.64, 11.38) and the published schemas.
+//! `forge pack validate | test | dump` (02.58–02.67, 11.38) and the published schemas.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use forge_capabilities::cases::CaseKind;
-use forge_capabilities::{
-    Answers, DigestLimits, ModelSelector, Recording, SelectorConfig, SelectorHere, SelectorState, SelectorStore,
-    run_cases,
-};
 use forge_check::{
     AdviceLedger, ApprovedTests, Check, Disposition, Engine, Request, RuleRun, Skip, ToolBench, TurnStart,
 };
@@ -28,9 +23,9 @@ use forge_packs::ids::EcosystemId;
 use forge_packs::ids::{FactName, RoleName};
 use forge_packs::model::condition::Atom;
 use forge_packs::model::ecosystem::Ecosystem;
-use forge_packs::model::items::{Capability, Enforcement, Level, Phase, Policy, Rule, RuleCase, ScopeFiles};
+use forge_packs::model::items::{Enforcement, Level, Phase, Policy, Rule, RuleCase, ScopeFiles};
 use forge_packs::model::values::{FilePattern, Polarity};
-use forge_packs::{Catalog, FileTree, Inputs, Issue, IssueLevel, Origin, PersonalConfig, ProjectConfig};
+use forge_packs::{Catalog, FileTree, Inputs, Issue, IssueLevel, PersonalConfig, ProjectConfig};
 use forge_sdk::Registry;
 use forge_sdk::ecosystem::{TestPackage, WriteDepsInput, WrittenFile};
 use forge_services::policy::WAITS;
@@ -170,21 +165,11 @@ fn named(ids: &[String], id: &str) -> bool {
     ids.is_empty() || ids.iter().any(|n| id == n || id.starts_with(&format!("{n}/")))
 }
 
-/// Where `forge pack test`'s capability cases get their answers (05.62–05.64).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Answering {
-    /// From each capability's recording; no selector call.
-    Replay,
-    /// `--record`: only the named capabilities' cases, each asked of the configured selector and recorded.
-    Record,
-}
-
-/// `forge pack test [--record] [<id>…] [--json]`: every case of every loaded rule, policy and capability (or of the
-/// named packs and items); each failing case printed; exit 1 iff a case fails (02.62–02.67). With
-/// [`Answering::Record`], only the named capabilities' cases run, and their answers are recorded.
-pub fn test(ctx: &Context<'_>, ids: &[String], json: bool, answering: Answering) -> Result<Exit, AppError> {
+/// `forge pack test [<id>…] [--json]`: every case of every loaded rule and policy (or of the named packs and items);
+/// each failing case printed; exit 1 iff a case fails (02.62–02.67).
+pub fn test(ctx: &Context<'_>, ids: &[String], json: bool) -> Result<Exit, AppError> {
     let world = ctx.world;
-    let (inputs, root) = inputs(world, None)?;
+    let (inputs, _) = inputs(world, None)?;
     let catalog = Catalog::load(&inputs, &ctx.inventory()).map_err(|i| AppError::Packs(i.into_vec()))?;
     for id in ids {
         if catalog.decidable(id).ok().flatten().is_none() {
@@ -193,48 +178,42 @@ pub fn test(ctx: &Context<'_>, ids: &[String], json: bool, answering: Answering)
     }
     let began = std::time::Instant::now();
     let mut tally = Tally { json, passed: 0, failed: 0, closed: false };
-    if answering == Answering::Replay {
-        let code = ctx.registry;
-        let scratch = world.env.tmpdir().join(format!("forge-pack-test-{}", std::process::id()));
-        std::fs::create_dir_all(&scratch).map_err(|e| AppError::io(scratch.clone(), e))?;
-        // The type service finds its repository through its working directory, resolved (`/var` → `/private/var`
-        // on macOS): the case repositories are named as resolved, or the paths in its fingerprint never agree.
-        let scratch = std::fs::canonicalize(&scratch).map_err(|e| AppError::io(scratch.clone(), e))?;
-        let started = Arc::new(Started::default());
-        // An interrupt stops the type services started so far and removes the case repositories before the process
-        // ends; a panic or an error drops `started`, which stops them too.
-        let _hold = forge_check::Hold::start(world, {
-            let (started, scratch) = (Arc::clone(&started), scratch.clone());
-            Box::new(move || {
-                started.close();
-                let _ = std::fs::remove_dir_all(&scratch);
-            })
-        });
-        let rules = RuleCases {
-            world,
-            catalog: &catalog,
-            code,
-            exe: ctx.exe,
-            scratch: &scratch,
-            installs: Mutex::default(),
-            started: Arc::clone(&started),
-            specs: ToolBase::specs(&catalog),
-        };
-        let named_rules: Vec<&Rule> = catalog.rules().filter(|r| named(ids, r.id.as_str())).collect();
-        rules.run(&named_rules, &mut |l| tally.emit(ctx, &l));
-        let models = CommandModels::from_catalog(&catalog).map_err(|e| AppError::Other(e.to_string()))?;
-        for policy in catalog.policies().filter(|p| named(ids, p.id.as_str())) {
-            for l in policy_cases(ctx, &rules, &models, policy) {
-                tally.emit(ctx, &l);
-            }
+    let code = ctx.registry;
+    let scratch = world.env.tmpdir().join(format!("forge-pack-test-{}", std::process::id()));
+    std::fs::create_dir_all(&scratch).map_err(|e| AppError::io(scratch.clone(), e))?;
+    // The type service finds its repository through its working directory, resolved (`/var` → `/private/var`
+    // on macOS): the case repositories are named as resolved, or the paths in its fingerprint never agree.
+    let scratch = std::fs::canonicalize(&scratch).map_err(|e| AppError::io(scratch.clone(), e))?;
+    let started = Arc::new(Started::default());
+    // An interrupt stops the type services started so far and removes the case repositories before the process
+    // ends; a panic or an error drops `started`, which stops them too.
+    let _hold = forge_check::Hold::start(world, {
+        let (started, scratch) = (Arc::clone(&started), scratch.clone());
+        Box::new(move || {
+            started.close();
+            let _ = std::fs::remove_dir_all(&scratch);
+        })
+    });
+    let rules = RuleCases {
+        world,
+        catalog: &catalog,
+        code,
+        exe: ctx.exe,
+        scratch: &scratch,
+        installs: Mutex::default(),
+        started: Arc::clone(&started),
+        specs: ToolBase::specs(&catalog),
+    };
+    let named_rules: Vec<&Rule> = catalog.rules().filter(|r| named(ids, r.id.as_str())).collect();
+    rules.run(&named_rules, &mut |l| tally.emit(ctx, &l));
+    let models = CommandModels::from_catalog(&catalog).map_err(|e| AppError::Other(e.to_string()))?;
+    for policy in catalog.policies().filter(|p| named(ids, p.id.as_str())) {
+        for l in policy_cases(ctx, &rules, &models, policy) {
+            tally.emit(ctx, &l);
         }
-        started.close();
-        let _ = std::fs::remove_dir_all(&scratch);
     }
-    let capabilities = CapabilityCases { ctx, inputs: &inputs, root: root.as_deref(), answering };
-    for l in capabilities.run(&catalog, ids) {
-        tally.emit(ctx, &l);
-    }
+    started.close();
+    let _ = std::fs::remove_dir_all(&scratch);
     if tally.closed {
         return Err(AppError::StdoutClosed);
     }
@@ -1694,115 +1673,4 @@ fn policy_cases(ctx: &Context<'_>, rc: &RuleCases<'_>, models: &CommandModels, p
             CaseLine { item: policy.id.to_string(), case: i, expect, passed, detail, ms: 0 }
         })
         .collect()
-}
-
-/// The capability cases of one `forge pack test` (05.62–05.64).
-struct CapabilityCases<'a> {
-    ctx: &'a Context<'a>,
-    inputs: &'a Inputs,
-    root: Option<&'a Path>,
-    answering: Answering,
-}
-
-impl CapabilityCases<'_> {
-    /// Every named capability's cases: replayed from its recording, or asked of the selector and recorded.
-    fn run(&self, catalog: &Catalog, ids: &[String]) -> Vec<CaseLine> {
-        let world = self.ctx.world;
-        let caps: Vec<&Capability> = catalog.capabilities().filter(|c| named(ids, c.id.as_str())).collect();
-        let fail_all = |detail: String| -> Vec<CaseLine> {
-            caps.iter()
-                .map(|c| CaseLine {
-                    item: c.id.to_string(),
-                    case: 0,
-                    expect: "selected",
-                    passed: false,
-                    detail: detail.clone(),
-                    ms: 0,
-                })
-                .collect()
-        };
-        let config = match SelectorConfig::load(world.home.selector_configuration().as_deref()) {
-            Ok(c) => c,
-            Err(e) => return fail_all(e.to_string()),
-        };
-        let limits = DigestLimits::STANDARD;
-        let state = match self.answering {
-            Answering::Replay => None,
-            Answering::Record => Some(SelectorStore::new(&world.home).state(&config.disclosure())),
-        };
-        let selector = match &state {
-            Some(Ok(SelectorState::On(key))) => Some(ModelSelector::new(&config, key.clone(), &world.http)),
-            _ => None,
-        };
-        let here = match (&selector, state) {
-            (Some(s), _) => SelectorHere::On(s),
-            (None, Some(Ok(SelectorState::Off(why)))) => SelectorHere::Off(why),
-            (None, _) => SelectorHere::Off(forge_capabilities::OffReason::NoConsent),
-        };
-        let mut out = Vec::new();
-        for cap in caps.iter().filter(|c| !c.selected.is_empty() || !c.not_selected.is_empty()) {
-            let file = answers_file(cap);
-            let replayed = match self.answering {
-                Answering::Replay => self.recording(cap, &file),
-                Answering::Record => None,
-            };
-            let answers = match (self.answering, &replayed) {
-                (Answering::Record, _) => Answers::Record(here),
-                (Answering::Replay, None) => Answers::Replay(None),
-                (Answering::Replay, Some(Ok(r))) => Answers::Replay(Some(Ok(r))),
-                (Answering::Replay, Some(Err(why))) => Answers::Replay(Some(Err(why.as_str()))),
-            };
-            let run = run_cases(cap, answers, &config, &limits);
-            let written = match &run.recorded {
-                Some(r) if !r.is_empty() => self.write(cap, &file, r),
-                _ => Ok(()),
-            };
-            let mut counters: BTreeMap<&'static str, usize> = BTreeMap::new();
-            for r in run.results {
-                let expect = match r.kind {
-                    CaseKind::Selected => "selected",
-                    CaseKind::NotSelected => "not_selected",
-                };
-                let n = counters.entry(expect).or_default();
-                let (passed, detail) = match &written {
-                    Ok(()) => (r.passed(), r.to_string()),
-                    Err(e) => (false, format!("{r}; the recording was not written: {e}")),
-                };
-                out.push(CaseLine { item: r.capability.to_string(), case: *n, expect, passed, detail, ms: 0 });
-                *n += 1;
-            }
-        }
-        out
-    }
-
-    /// The capability's recording as loaded with its pack (`None` when it has none), or why it does not parse.
-    fn recording(&self, cap: &Capability, file: &str) -> Option<Result<Recording, String>> {
-        let (tree, rel) = match cap.provenance.file.origin() {
-            Origin::Bundled => (&self.inputs.bundled, file.strip_prefix("packs/")?),
-            Origin::Project => (&self.inputs.project, file.strip_prefix(".forge/")?),
-        };
-        let bytes = tree.get(rel)?;
-        Some(Recording::parse(bytes.as_bytes()).map_err(|e| format!("{file} does not parse: {e}")))
-    }
-
-    /// Writes `recording` at `file` in the repository: a project capability's beside its file, a bundled one's in
-    /// a Forge checkout's `packs/` (the next build embeds it).
-    fn write(&self, cap: &Capability, file: &str, recording: &Recording) -> Result<(), String> {
-        let root = self.root.ok_or("forge pack test --record runs in a repository")?;
-        if cap.provenance.file.origin() == Origin::Bundled && !root.join(cap.provenance.file.shown()).is_file() {
-            return Err(format!(
-                "{} is a bundled capability: its answers are recorded in a Forge checkout, where {} is",
-                cap.id,
-                cap.provenance.file.shown()
-            ));
-        }
-        let path = root.join(file);
-        forge_core::fs::write_atomic(&path, &recording.to_bytes()).map_err(|e| e.to_string())
-    }
-}
-
-/// A capability's recording beside its file, as shown: `<…>/capabilities/<name>.answers.json` (05.64).
-fn answers_file(cap: &Capability) -> String {
-    let shown = cap.provenance.file.shown();
-    format!("{}.answers.json", shown.strip_suffix(".yaml").unwrap_or(shown))
 }

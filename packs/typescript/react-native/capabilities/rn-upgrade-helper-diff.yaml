@@ -15,10 +15,3 @@ text: |
   5. Read the release notes of each version in between for breaking API changes in the libraries used, then build both platforms (`npx react-native run-android`, `run-ios`, or the project's scripts) and run the tests.
 
   After the codemod or tool finishes, search the repository again for every old API, import and option it targets. The upgrade is done when none remain except those you name in your answer with the reason.
-tests:
-  selected:
-    - "Upgrade React Native from 0.76 to 0.78."
-    - "Bump react-native to the latest version and fix the native build."
-  not_selected:
-    - "Add a new screen to the navigation stack."
-    - "Explain the new architecture in React Native."

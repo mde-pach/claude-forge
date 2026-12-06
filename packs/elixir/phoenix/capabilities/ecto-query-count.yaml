@@ -13,10 +13,3 @@ text: |
   3. Read the list: the same `SELECT ... WHERE id = $1` (or `= ANY($1)` per row) repeated once per item, one `source` for each row of the parent, is the N+1. Its stack is in the log line with `stacktrace: true` in the repo config.
   4. Fix where the data is loaded (a `Repo.preload`, a `preload:` in the query, a join), run the test again and compare the count; assert on it (`assert length(queries) <= 3`) to keep it fixed.
   5. Remove the handler or the debug log you added only to look.
-tests:
-  selected:
-    - "The orders index LiveView is slow with many orders, find what queries it runs."
-    - "Fix the N+1 on the posts page where each comment loads its author."
-  not_selected:
-    - "Add a migration that creates the comments table."
-    - "Change the posts page layout to two columns."

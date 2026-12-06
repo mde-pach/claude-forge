@@ -12,10 +12,3 @@ text: |
   3. A HelmRelease renders with `helm template <name> <chart> -f <values>`, its `values` and `valuesFrom` merged; check the chart version against the `HelmRepository` or `OCIRepository` it names.
   4. Validate: `flux schema validate <dir> --verbose` (CRDs included), fix and run again until clean. With the CLI missing, `kubectl kustomize <dir>` at least shows overlays build.
   5. With cluster access the person gave, `flux diff kustomization <name> --path <dir>` shows what would change live.
-tests:
-  selected:
-    - "Add a HelmRelease for ingress-nginx to the production cluster in our Flux repo."
-    - "The staging overlay doesn't apply the new replica count, find out why."
-  not_selected:
-    - "Explain the difference between Flux and Argo CD."
-    - "Fix the null pointer in the api service's handler."

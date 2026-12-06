@@ -13,10 +13,3 @@ text: |
   3. Run the project's migration command with that string as the database URL, only for that command (`DATABASE_URL='<string>' npx prisma migrate deploy`, `alembic upgrade head`, ...).
   4. Inspect the result: `psql '<string>' -c '\d <table>'`, row counts, and the queries the change affects (`EXPLAIN ANALYZE`). Run the app's tests against it when they take a database URL.
   5. Delete the branch: `neon branches delete migration-test-<name>`.
-tests:
-  selected:
-    - "Add a NOT NULL column with a default to the invoices table and make sure the migration works on real data."
-    - "Write the migration that splits users.full_name into first_name and last_name."
-  not_selected:
-    - "Switch the serverless functions to the pooled connection string."
-    - "Add a loading spinner to the dashboard."

@@ -12,12 +12,3 @@ text: |
   2. Write two or three variant inputs that reach the same sink by another path, length or encoding, and confirm they are handled.
   3. Run the module's existing tests so legitimate inputs still behave as before.
   Derive the fix from this code. Do not look up or copy the upstream fix.
-tests:
-  selected:
-    - "Fix the heap overflow the attached fuzzer input triggers in the PNG decoder."
-    - "Patch CVE-2026-1234 (path traversal in the upload handler)."
-    - "ASan reports a use-after-free in session teardown; fix it."
-  not_selected:
-    - "Add rate limiting to the login endpoint."
-    - "Run a security review of this pull request."
-    - "Upgrade the vulnerable version of lodash flagged by Dependabot."

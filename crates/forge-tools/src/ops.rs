@@ -178,6 +178,8 @@ pub enum OpOutcome {
 pub struct BoundOp {
     spec: Arc<ToolSpec>,
     resolved: ResolvedTool,
+    /// The resolved version: every tool with operations is driven, so it has one.
+    version: Version,
     op: OpName,
     decl: OpSpec,
     template: Vec<String>,
@@ -217,6 +219,11 @@ impl BoundOp {
     /// The resolved tool.
     pub fn resolved(&self) -> &ResolvedTool {
         &self.resolved
+    }
+
+    /// The version the operation is bound for.
+    pub fn version(&self) -> &Version {
+        &self.version
     }
 
     /// The operation.
@@ -340,7 +347,7 @@ impl BoundOp {
         let line = both.lines().find(|l| pattern.is_match(l))?;
         Some(UsageError {
             tool: self.resolved.tool.clone(),
-            version: self.resolved.version.clone(),
+            version: self.version.clone(),
             words: format!("{} {}", self.resolved.tool, self.words(inputs).join(" ")),
             line: line.to_owned(),
         })
@@ -348,7 +355,7 @@ impl BoundOp {
 
     /// The name the installed release uses for `code` (06.54), or the refusal when it is too new (06.52).
     pub fn code_name(&self, code: &str) -> Result<String, Refusal> {
-        code_on_release(&self.spec, code, &self.resolved.version)
+        code_on_release(&self.spec, code, &self.version)
     }
 }
 
@@ -376,12 +383,12 @@ pub fn bind_resolved(specs: &ToolSpecs, resolved: ResolvedTool, call: &OpCall) -
         .get(&call.op)
         .cloned()
         .ok_or_else(|| Refusal::NoOperation { tool: resolved.tool.clone(), op: call.op.clone() })?;
-    let Some(span) = spec.span(&resolved.version) else {
-        return Err(Refusal::NotCovered {
-            tool: resolved.tool.clone(),
-            version: resolved.version.clone(),
-            oldest: spec.oldest().cloned(),
-        });
+    let version = resolved
+        .version
+        .clone()
+        .ok_or_else(|| Refusal::NoOperation { tool: resolved.tool.clone(), op: call.op.clone() })?;
+    let Some(span) = spec.span(&version) else {
+        return Err(Refusal::NotCovered { tool: resolved.tool.clone(), version, oldest: spec.oldest().cloned() });
     };
     let Some(template) = span.ops.get(&call.op).cloned().flatten() else {
         let need = spec
@@ -389,20 +396,15 @@ pub fn bind_resolved(specs: &ToolSpecs, resolved: ResolvedTool, call: &OpCall) -
             .versions
             .iter()
             .flat_map(|v| &v.spans)
-            .find(|s| s.from > resolved.version && s.ops.get(&call.op).is_some_and(Option::is_some))
+            .find(|s| s.from > version && s.ops.get(&call.op).is_some_and(Option::is_some))
             .map(|s| s.from.clone());
-        return Err(Refusal::Cannot {
-            tool: resolved.tool.clone(),
-            version: resolved.version.clone(),
-            op: call.op.clone(),
-            need,
-        });
+        return Err(Refusal::Cannot { tool: resolved.tool.clone(), version, op: call.op.clone(), need });
     };
     let (args, codes) = match spec.readers.get(&call.op).map(|r| r.args) {
         Some(ArgsFrom::Codes) => (Vec::new(), Codes::Only(call.args.clone())),
         Some(ArgsFrom::Nothing | ArgsFrom::Files) | None => (call.args.clone(), Codes::Every),
     };
-    Ok(BoundOp { spec, resolved, op: call.op.clone(), decl, template, args, codes })
+    Ok(BoundOp { spec, resolved, version, op: call.op.clone(), decl, template, args, codes })
 }
 
 /// The name `version` uses for `code`: the code itself from its rename's `since`, the last earlier name before;

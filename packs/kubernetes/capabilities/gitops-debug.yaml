@@ -19,10 +19,3 @@ text: |
   3. `flux trace <object> --kind=<kind> --api-version=<group/version> -n <ns>` to find which Kustomization or HelmRelease manages a resource, and its source's revision.
 
   Fix the cause in the repository's manifests; `argocd app sync <app>` or `flux reconcile <kind> <name>` applies it when the task asks for that.
-tests:
-  selected:
-    - "The payments app in Argo CD is stuck OutOfSync, figure out why."
-    - "Flux says the apps kustomization is not ready on the prod cluster."
-  not_selected:
-    - "Add a new Argo CD Application for the billing service."
-    - "Bump the nginx image tag in the deployment manifest."

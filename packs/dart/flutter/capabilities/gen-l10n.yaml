@@ -13,10 +13,3 @@ text: |
   3. `flutter gen-l10n` (also run by `flutter pub get` when `pubspec.yaml` has `generate: true`). Read its output: it names the ARB file and key of a syntax error, a placeholder mismatch or an untranslated message.
   4. Open the generated class (the `output-dir` in `l10n.yaml`, else `.dart_tool/flutter_gen/gen_l10n/`) to see the getter or method signature, and use it: `AppLocalizations.of(context)!.<key>`.
   5. `flutter analyze` and the tests.
-tests:
-  selected:
-    - "Add a 'Forgot password?' link label to the login screen in English and French."
-    - "Add German as a supported language."
-  not_selected:
-    - "Change the login button's color to the brand blue."
-    - "Fix the crash when the user list is empty."

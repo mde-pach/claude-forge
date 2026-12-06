@@ -13,10 +13,3 @@ text: |
   3. Run it: `godot --headless --path . --script res://tools/<name>.gd` (the Godot binary may be `godot4` or a path the project's docs give). Physics runs headless; nothing is rendered.
   4. Compare the printed values with the level: gaps narrower than the measured reach, ledges lower than the jump height, with a margin. Change the level or the tuning, and run the script again after every change.
   5. Run it again a few times when the movement uses randomness or variable frame timing.
-tests:
-  selected:
-    - "Make sure every gap in level 3 can actually be jumped."
-    - "Tune the player's jump so it clears three tiles at full speed."
-  not_selected:
-    - "Add a main menu with Play and Quit buttons."
-    - "Replace the player's sprite with the new art."

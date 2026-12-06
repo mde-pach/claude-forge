@@ -14,10 +14,3 @@ text: |
   4. Look at the result where the asset writes it (the table, the file), and run the project's tests.
 
   `uv run dg dev` starts the local UI on http://localhost:3000 when run history or the asset graph is needed; run it in the background and stop it after.
-tests:
-  selected:
-    - "Add a daily_revenue asset that aggregates the orders asset by day."
-    - "The customers asset fails to materialize since the schema change, fix it."
-  not_selected:
-    - "Explain the difference between Dagster schedules and sensors."
-    - "Bump pandas to 2.2 in pyproject.toml."

@@ -11,10 +11,3 @@ text: |
   2. Read the summary it prints: the native code, assets and Dart AOT size per package and library. It also writes a JSON breakdown (its path is printed) with the full tree.
   3. Make the change, build again the same way and compare the totals and the packages that moved. `--split-debug-info=<dir>` and `--obfuscate` change the size too, so compare like with like.
   4. The JSON opens in DevTools (`dart devtools --appSizeBase=<file>.json`) for a person to browse; for the comparison, the printed summaries are enough.
-tests:
-  selected:
-    - "Our Android APK grew to 60 MB, find out what's taking the space."
-    - "Did removing the charts package make the iOS build smaller?"
-  not_selected:
-    - "Make the home screen load faster on startup."
-    - "Compress the PNG screenshots in the docs folder."

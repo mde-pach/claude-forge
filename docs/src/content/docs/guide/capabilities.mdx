@@ -75,16 +75,9 @@ deliver: on-demand
 text: |
   Measure on a run that shows the problem, before changing code:
   …
-tests:
-  selected:
-    - "The nightly import script got three times slower, find where the time goes."
-  not_selected:
-    - "Add type hints to the import script."
 ```
 
 `relevant` statements are single positive sentences about "the task"; the selector reads them, Claude never does.
-`yields_to` names more specific capabilities for the same job. `tests` are prompts that must and must not select it:
-`forge pack test` replays the selector's recorded answers for them (`capabilities/<name>.answers.json`), and
-`forge pack test --record <id>` asks the selector again and rewrites the recording — a manual step that needs your
-consent and key. The format is in [chapter 05](../../reference/spec/05-norms-capabilities-setups/) and the
+`yields_to` names more specific capabilities for the same job. A capability has no test cases: which prompts select it
+is the selector's judgement. The format is in [chapter 05](../../reference/spec/05-norms-capabilities-setups/) and the
 [`capability` schema](../../reference/schemas/#capability).

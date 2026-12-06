@@ -16,10 +16,3 @@ text: |
   5. Run the whole suite, then go back to 1 for the next behaviour.
 
   Keep the list of behaviours done and to do in your answer, with the command that showed each test red and then green.
-tests:
-  selected:
-    - "Use TDD to add a slugify helper that strips accents."
-    - "Write the tests first, then implement the retry policy for the HTTP client."
-  not_selected:
-    - "Add a slugify helper that strips accents."
-    - "Our test suite is slow, find out which tests take the longest."

@@ -12,10 +12,3 @@ text: |
   3. Read the rendered output for what the change touches: the kinds, names and namespaces each Application will create, and duplicates across Applications (the same resource from two Applications fights on every sync).
   4. Check what each project allows (`sourceRepos`, `destinations`, `clusterResourceWhitelist`) against what its Applications render.
   5. With cluster access the person gave, `argocd app diff <app> --local <path>` shows the live difference; otherwise stop at the rendered manifests.
-tests:
-  selected:
-    - "Add the payments service to the staging environment in our Argo CD repo."
-    - "Review this GitOps repo: which apps deploy into the monitoring namespace?"
-  not_selected:
-    - "Fix the bug in the payments service's retry logic."
-    - "Write a Dockerfile for the payments service."

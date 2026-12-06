@@ -694,7 +694,7 @@ pub enum Os {
 }
 
 /// A sandbox value: literal, or found on the machine by a `sandbox-value` extension.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum SandboxValue {
     /// The value as written.
     Literal(Value),
@@ -818,10 +818,6 @@ pub struct Capability {
     pub needs_tools: Vec<ToolId>,
     /// Capabilities it yields to when both are selected.
     pub yields_to: Vec<CapabilityId>,
-    /// Prompts that must select it.
-    pub selected: Vec<String>,
-    /// Prompts that must not.
-    pub not_selected: Vec<String>,
     /// Items it replaces.
     pub replaces: Vec<CapabilityId>,
 }

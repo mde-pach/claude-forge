@@ -12,10 +12,3 @@ text: |
   3. A file with no local edits can be replaced as it is (`shadcn add <component> --overwrite`, once the person agrees to overwriting). A file with local edits: read it, apply the upstream changes from the diff by hand, and keep the local ones.
   4. `shadcn info --json` lists the installed components, to go through each one the same way.
   5. Run the type check and look at the components in the browser.
-tests:
-  selected:
-    - "Update our shadcn button and dialog to the latest upstream versions without losing our custom variants."
-    - "Pull the upstream fixes for the shadcn components we use."
-  not_selected:
-    - "Add a new shadcn tooltip component to the header."
-    - "Upgrade Tailwind CSS to version 4."

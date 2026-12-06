@@ -239,24 +239,11 @@ setup is decided `off` in `forge.yaml` with the person's reason.
   capability the name resolves to.
 - **05.61** No capability text, line or selector outcome ever blocks, asks or fails a hook.
 
-### Capabilities: tests
+### Capabilities: lint
 
-- **05.62** `forge pack test` decides each capability's `tests.selected` and `tests.not_selected`
-  prompts as a first prompt (the request alone), with the capability as the only candidate
-  capability, from the selector's answer for that call; a selected prompt not selected, or a
-  not-selected prompt selected, fails as
-  `FAIL <capability id> selected|not_selected "<prompt>": values <v,…>, threshold <t>`.
-- **05.63** A capability test case without an answer fails as `FAIL <capability id> "<prompt>": <why>`;
-  no case is skipped (02.65). Without a recorded answer the reason is
-  `record again: forge pack test --record <capability id>`; when recording, it is why the selector
-  could not answer (no consent or key on this machine, a failure).
-- **05.64** A capability's selector answers are recorded beside its file in
-  `capabilities/<name>.answers.json`, keyed by the sha256 of the whole call (digest, statements, and the
-  selector configuration's protocol, endpoint and model). `forge pack test` replays the answer recorded
-  for a case's call and never calls the selector; a missing recording, or one without the call's hash
-  (any changed input), fails the case (05.63). `forge pack test --record <id>…` asks the selector each
-  named capability's cases and replaces its recording with their answers (02.70); a bundled capability is
-  recorded in a Forge checkout, the next build embeds the file.
+- **05.62** A capability has no test cases. Whether a prompt selects it is the selector's judgement, an answer
+  of a third-party service; Forge's tests check what Forge sends the selector and what it does with each kind of
+  answer, against a selector they serve themselves, never the selector's judgement.
 - **05.65** Two capabilities with a `relevant` statement of the same text fail the pack lint
   `duplicate-relevant`.
 

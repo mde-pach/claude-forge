@@ -14,10 +14,3 @@ text: |
   2. One project's targets: `nx show project <name> --json`; read `targets`: each one's `executor` or `command`, `options`, `configurations`, `dependsOn`, `inputs` and `outputs`. Run a target with `nx run <project>:<target>[:<configuration>]`.
   3. Who depends on what: `nx graph --file=graph.json` writes the project graph without opening a browser; in `graph.dependencies`, the projects listing the changed library as `target` are its dependents (`jq '[.graph.dependencies[][] | select(.target == "<lib>") | .source]' graph.json`). `nx graph --focus=<lib> --file=focus.json` keeps only its neighbourhood.
   4. What a change affects: `nx show projects --affected --base=<base branch>`, then `nx affected -t test lint build --base=<base branch>` to run their checks.
-tests:
-  selected:
-    - "Which projects use the shared-auth library? I'm about to change its exports."
-    - "Add a typecheck step to the api project's build target."
-  not_selected:
-    - "Fix the typo in the dashboard header component."
-    - "Explain what Nx caching is."

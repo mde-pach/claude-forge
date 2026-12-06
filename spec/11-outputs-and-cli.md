@@ -164,8 +164,7 @@ report of `forge check`, the exit codes, and every command and flag.
 | `forge check [--changed \| --since <ref> \| --all] [--rules <ids>] [--json]` | Runs the active rules on a change, or on the whole project (`--all`, the default), and prints the run report. | 08 |
 | `forge use <name>` | Prints an active, available capability's text (05.57). | 05 |
 | `forge pack validate [<dir>] [--json]` | Loads the bundled and project packs (or `<dir>` as a packs directory) and prints every load issue and warning (02.58–02.61). | 02 |
-| `forge pack test [<id>…] [--json]` | Runs the test cases of every loaded rule, policy and capability, or of the packs and items named; capability cases replay recorded selector answers (02.62–02.67, 05.62–05.64). | 02, 05 |
-| `forge pack test --record <id>…` | Asks the capability selector the named capabilities' cases and writes their recordings (02.70, 05.64); needs the selector key, never run by a test suite. | 02, 05 |
+| `forge pack test [<id>…] [--json]` | Runs the test cases of every loaded rule and policy, or of the packs and items named (02.62–02.67). | 02 |
 | `forge pack dump` | Prints the loaded packs as JSON (11.38). | 02 |
 | `forge self update [--version <v>]` | Replaces the installed binary with a release. | 12 |
 | `forge hook [--user] <event>` | Hidden. Answers one Claude Code hook call, at project level or (`--user`) user level: input on stdin, response on stdout. | 09 |

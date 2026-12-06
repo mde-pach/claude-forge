@@ -14,10 +14,3 @@ text: |
   5. `dotnet test` after each project, then the next one. Update the SDK in `global.json`, Dockerfiles and CI (`actions/setup-dotnet`, `UseDotNet@2`) at the end.
 
   After the codemod or tool finishes, search the repository again for every old API, import and option it targets. The upgrade is done when none remain except those you name in your answer with the reason.
-tests:
-  selected:
-    - "Upgrade the solution from net6.0 to net8.0."
-    - "Move our class libraries to .NET 9 and fix whatever breaks."
-  not_selected:
-    - "Add Serilog logging to the API project."
-    - "Bump Newtonsoft.Json to the latest patch version."

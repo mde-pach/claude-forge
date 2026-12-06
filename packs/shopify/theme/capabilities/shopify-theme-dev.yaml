@@ -14,10 +14,3 @@ text: |
   3. Look at the page in a browser the project can drive, at the URL of the template the change is on (`/products/<handle>`, `/collections/<handle>`). An `Liquid error` in the page or the log names the file and line.
   4. In the theme editor link, add the section or block to a template and change its settings, to check its `{% schema %}` (settings, blocks, presets) works as intended.
   5. Stop the dev server at the end.
-tests:
-  selected:
-    - "Add a testimonials section with configurable blocks to the theme."
-    - "The featured collection section shows 'Liquid error' on the home page, fix it."
-  not_selected:
-    - "Explain how Shopify metafields work."
-    - "Add a new webhook handler to our Shopify app."

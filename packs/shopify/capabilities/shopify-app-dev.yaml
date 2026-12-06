@@ -18,11 +18,3 @@ text: |
   4. A Function, without a store: `shopify app function run --path extensions/<name> --input input.json` runs it on a sample input and prints its output; `shopify app function replay` replays a real run from the store's logs.
   5. Webhooks: `shopify app webhook trigger --topic <topic> --address <your endpoint> --api-version <version>` sends a test delivery; read the handler's log.
   6. Stop the dev server at the end.
-tests:
-  selected:
-    - "Add a checkout UI extension that shows a gift message field."
-    - "The orders/create webhook handler never runs, debug it."
-    - "Write a discount Function that gives 10% off to wholesale customers."
-  not_selected:
-    - "Explain what Shopify app scopes are."
-    - "Bump the Polaris package to the latest version."

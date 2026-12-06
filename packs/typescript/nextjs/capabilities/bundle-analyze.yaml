@@ -13,10 +13,3 @@ text: |
   3. The record types are described by the installed schema: `node -p "require.resolve('next/analyze/graph-v1.schema.json')"`. Stream the export (`gzip -dc …`) into a small script that sums client output per route and per module, rather than reading it whole.
   4. Rank the largest client modules, find who imports them (the schema's edges), and pick one change: a lazy `import()` for what waits for interaction, a lighter dependency, moving work to the server.
   5. Capture and export `after` the same way and compare the same measure for the same routes, and check the page still behaves the same; report both measures.
-tests:
-  selected:
-    - "Our Next.js dashboard ships 900 KB of JavaScript, cut it down."
-    - "Find out which dependency makes the /editor route's client bundle so big."
-  not_selected:
-    - "Add a chart to the dashboard page."
-    - "The dashboard API route is slow, speed up its database query."

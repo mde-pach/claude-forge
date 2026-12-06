@@ -15,11 +15,3 @@ text: |
   3. A few real documents: `find` with `limit: 4` (`db.<coll>.find().limit(4)`), to see the exact field names, nesting and value formats.
   4. Write the query with those names. Run it with `find` or `aggregate`, read the results, and for a non-search query read `explain` (`db.<coll>.find(...).explain("executionStats")`): `IXSCAN` uses an index, `COLLSCAN` reads every document.
   5. For a search pipeline, check that its first stage (`$search`, `$vectorSearch`) names an index from step 1, then run it and compare the results and scores with what the task expects; revise and run again.
-tests:
-  selected:
-    - "Write the aggregation that returns each customer's total spend over the last 30 days from our orders collection."
-    - "Add semantic search over product descriptions with Atlas Vector Search."
-    - "This find() on users returns nothing even though the documents are there, figure out why."
-  not_selected:
-    - "Explain the difference between embedding and referencing documents in MongoDB."
-    - "Rename the getUser function to findUser everywhere."

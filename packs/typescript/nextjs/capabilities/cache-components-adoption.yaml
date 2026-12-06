@@ -15,10 +15,3 @@ text: |
   5. Stop after each feature and say which routes are done and which still opt out.
 
   After the codemod or tool finishes, search the repository again for every old API, import and option it targets. The upgrade is done when none remain except those you name in your answer with the reason.
-tests:
-  selected:
-    - "Enable cacheComponents in our Next.js app and migrate the routes."
-    - "Remove the instant = false opt-outs from the dashboard routes now that Cache Components is on."
-  not_selected:
-    - "Cache the product list fetch for an hour."
-    - "Upgrade Next.js from 15 to 16."

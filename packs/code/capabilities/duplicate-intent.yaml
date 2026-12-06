@@ -14,10 +14,3 @@ text: |
   4. For each pair, check their callers and their tests, and say which one to keep and why (more callers, tested, more general).
 
   Report the pairs with their files; merge them only when the task asks for it.
-tests:
-  selected:
-    - "I suspect we have several helpers that format dates the same way under different names; find them."
-    - "Audit the utils folder for functions that duplicate each other."
-  not_selected:
-    - "Add a helper that formats dates as ISO week numbers."
-    - "Rename formatDate to formatIsoDate across the project."

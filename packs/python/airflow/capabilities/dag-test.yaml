@@ -13,10 +13,3 @@ text: |
   5. A failure on a deployed Airflow: `airflow tasks states-for-dag-run <dag_id> <run_id>` for which task failed, then its log in the logs directory or the UI, and reproduce it with step 4.
 
   Run the project's DAG tests (`pytest tests/dags`, `astro dev pytest`) too.
-tests:
-  selected:
-    - "Add a task to the daily_sales DAG that uploads the report to S3, and check it runs."
-    - "The ingest DAG fails at the transform step every night, find out why."
-  not_selected:
-    - "Upgrade the project to Airflow 3."
-    - "Explain what an Airflow sensor is."

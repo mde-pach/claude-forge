@@ -15,10 +15,3 @@ text: |
   5. TLS, on a deployed host: `openssl s_client -connect <host>:443 -servername <host> </dev/null | openssl x509 -noout -dates -subject`.
 
   Compare each answer with what the change should produce, and stop any server you started.
-tests:
-  selected:
-    - "Add HSTS and a content security policy to the app's responses and verify they are sent."
-    - "Check that /old-pricing redirects to /pricing with a 301."
-  not_selected:
-    - "Add a pricing page with three plans."
-    - "Write unit tests for the price formatting function."

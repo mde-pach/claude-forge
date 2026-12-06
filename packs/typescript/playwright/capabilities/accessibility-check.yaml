@@ -12,10 +12,3 @@ text: |
   5. Rerun until the violations you fixed are gone; close the browser and stop the server you started.
 
   axe finds part of the problems only: say what was checked by hand and what was not.
-tests:
-  selected:
-    - "Make the signup form accessible, it fails WCAG AA."
-    - "Audit the dashboard for accessibility issues."
-  not_selected:
-    - "Add a signup form with email and password fields."
-    - "Translate the signup form into French."

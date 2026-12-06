@@ -15,10 +15,3 @@ text: |
   4. After the change, the same command into `new.txt`, then `go run golang.org/x/perf/cmd/benchstat@latest old.txt new.txt`.
   5. Read the delta and its p-value: `~` means no significant difference; a change is real only when benchstat reports it, for `sec/op`, `B/op` and `allocs/op`.
   6. Delete the profiles and result files when done, or keep the benchstat output for the commit message.
-tests:
-  selected:
-    - "This JSON encoder is too slow, optimize it and show the improvement."
-    - "Did my change to the parser regress performance? Compare it with main."
-  not_selected:
-    - "Add a benchmark file skeleton to the repo's README instructions."
-    - "Fix the nil pointer panic in the HTTP handler."

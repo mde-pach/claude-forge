@@ -178,8 +178,8 @@ pub struct ResolvedTool {
     pub program: PathBuf,
     /// The arguments before the operation's own.
     pub args: Vec<String>,
-    /// The resolved version.
-    pub version: String,
+    /// The resolved version: none for a tool Forge only finds (a tool file without `versions`).
+    pub version: Option<String>,
 }
 
 impl ResolvedTool {

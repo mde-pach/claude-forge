@@ -12,10 +12,3 @@ text: |
   4. Run a deployment as the scheduler would: `prefect deployment run '<flow>/<deployment>' --watch` (it needs a worker on the deployment's pool).
 
   Reproduce the failing task locally with the same parameters before fixing it.
-tests:
-  selected:
-    - "The nightly sync flow failed in Prefect Cloud, find out why."
-    - "Add a retry to the extract task of the etl flow and check the flow still runs."
-  not_selected:
-    - "Explain the difference between a Prefect task and a flow."
-    - "Move the database URL into an environment variable in settings.py."

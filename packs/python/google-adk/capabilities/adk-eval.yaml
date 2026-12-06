@@ -15,10 +15,3 @@ text: |
   5. Compare with the baseline: a fixed case passing and no other case dropping.
 
   Evals call the agent's model: they need its credentials (`GOOGLE_API_KEY` or Vertex AI settings in the agent's `.env`).
-tests:
-  selected:
-    - "Change the travel agent's instructions so it always confirms the dates before booking."
-    - "Add a currency conversion tool to our ADK agent."
-  not_selected:
-    - "Explain how ADK sessions store state."
-    - "Update the README's setup instructions."

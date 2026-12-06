@@ -100,9 +100,9 @@ pub struct ResolvedTool {
     pub argv: Vec<String>,
     /// Where it came from.
     pub provenance: Provenance,
-    /// Its version.
-    #[serde(with = "version_text")]
-    pub version: Version,
+    /// Its version: read only for a tool Forge drives (a tool file with `versions`); one it only finds has none.
+    #[serde(with = "opt_version_text")]
+    pub version: Option<Version>,
     /// The person's personal layer for the unit, when one applies (06.45, 06.66).
     pub personal_layer: Option<PathBuf>,
 }
@@ -380,6 +380,17 @@ impl<'w> ToolResolver<'w> {
                 return Err(Unavailable::NotInstalled { label: spec.tool.label.clone(), looked });
             }
         };
+        // A tool Forge does not drive is found and reported, never asked its version (06 "Tool").
+        if !spec.is_driven() {
+            return Ok(ResolvedTool {
+                requested: requested.clone(),
+                tool: id.clone(),
+                argv: found.argv,
+                provenance: found.provenance,
+                version: None,
+                personal_layer: crate::config::personal_layer(spec, unit.root(), unit.dir()),
+            });
+        }
         let mut version = match found.version.clone() {
             Some(v) => v,
             None => self
@@ -387,8 +398,7 @@ impl<'w> ToolResolver<'w> {
                 .ok_or_else(|| Unavailable::VersionUnreadable { tool: id.clone() })?,
         };
         // R204: a copy found before the pin whose version no range covers gives way to the pin, when the tool has one.
-        if spec.is_driven()
-            && spec.span(&version).is_none()
+        if spec.span(&version).is_none()
             && found.provenance != Provenance::Pin
             && spec.tool.sources.iter().any(|s| matches!(s, SourceSpec::Pinned))
             && let Some(pin) = spec.pin.as_ref()
@@ -403,7 +413,7 @@ impl<'w> ToolResolver<'w> {
                 version = pin.version.clone();
             }
         }
-        if spec.is_driven() && spec.span(&version).is_none() && spec.version.uncovered == Uncovered::Absent {
+        if spec.span(&version).is_none() && spec.version.uncovered == Uncovered::Absent {
             return Err(Unavailable::NotCovered { tool: id.clone(), version, oldest: spec.oldest().cloned() });
         }
         Ok(ResolvedTool {
@@ -411,7 +421,7 @@ impl<'w> ToolResolver<'w> {
             tool: id.clone(),
             argv: found.argv,
             provenance: found.provenance,
-            version,
+            version: Some(version),
             personal_layer: crate::config::personal_layer(spec, unit.root(), unit.dir()),
         })
     }
@@ -679,12 +689,12 @@ impl ToolTable {
                     let Some(spec) = specs.get(&t.tool) else {
                         continue;
                     };
-                    if let Some(verified) = spec.verified()
-                        && (t.version.major(), minor(&t.version)) > (verified.major(), minor(verified))
+                    if let (Some(verified), Some(version)) = (spec.verified(), &t.version)
+                        && (version.major(), minor(version)) > (verified.major(), minor(verified))
                     {
                         out.push(format!(
-                            "{} {} is newer than the releases Forge's tool file was proven on (up to {verified}): driven as {verified}",
-                            t.tool, t.version
+                            "{} {version} is newer than the releases Forge's tool file was proven on (up to {verified}): driven as {verified}",
+                            t.tool
                         ));
                     }
                 }

@@ -108,12 +108,6 @@ fn stem_of(name: &str) -> Option<&str> {
     name.strip_suffix(".yaml")
 }
 
-/// A capability's recorded selector answers, `<name>.answers.json` beside its file (05.64): read by `forge pack
-/// test`, not by the loader.
-fn is_recording(name: &str) -> bool {
-    name.strip_suffix(".answers.json").is_some_and(segment_ok)
-}
-
 /// Reads one tree of pack directories (`packs/` or `.forge/packs/`). `grafts` are the bundled pack ids a project
 /// tree may hold child packs under (02.8).
 fn read_packs(
@@ -256,9 +250,6 @@ fn place_item(
     let Some(kind) = ItemKind::of_dir(reserved) else {
         return;
     };
-    if kind == ItemKind::Capability && rest.len() == 1 && is_recording(rest[0]) {
-        return;
-    }
     match rest {
         [name] => match stem_of(name) {
             Some(stem) if segment_ok(stem) => {
@@ -321,9 +312,6 @@ fn read_layer(files: Vec<(String, TreeFile)>, layer: &mut Layer, issues: &mut Is
             issues.error(&file.file, "", "a file outside the directories .forge/ reads (02 Layout)");
             continue;
         };
-        if kind == ItemKind::Capability && rest.last().is_some_and(|n| is_recording(n)) {
-            continue;
-        }
         let flat = matches!(kind, ItemKind::Role | ItemKind::Command | ItemKind::Data);
         let joined = rest.join("/");
         let Some(id) = stem_of(&joined) else {

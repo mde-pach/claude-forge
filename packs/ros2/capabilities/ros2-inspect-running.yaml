@@ -15,10 +15,3 @@ text: |
   3. Data on a topic: `ros2 topic list -t`, `ros2 topic hz /<topic>` (stop it with Ctrl-C or `timeout 10`), `ros2 topic echo /<topic> --once`.
   4. A subscriber that gets nothing: `ros2 topic info /<topic> --verbose` lists each publisher's and subscriber's QoS. A `RELIABLE` subscriber gets nothing from a `BEST_EFFORT` publisher, nor a `TRANSIENT_LOCAL` subscriber from a `VOLATILE` publisher; also compare the topic names and types exactly.
   5. Stop the launch: `kill -INT $(cat launch.pid)`, then check `ros2 node list` is empty.
-tests:
-  selected:
-    - "The planner node never receives the /map topic even though map_server is running, find out why."
-    - "Launch the navigation stack in simulation and check that all nodes come up."
-  not_selected:
-    - "Add a parameter for the maximum speed to the controller node's code."
-    - "Write a README section explaining the package layout."

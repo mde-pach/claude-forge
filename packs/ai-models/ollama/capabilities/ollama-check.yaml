@@ -12,10 +12,3 @@ text: |
   3. Compare the answer's shape with what the code reads (`message.content` for the native API, `choices[0].message.content` for the OpenAI one), then run the code's own path once against the server.
 
   A server at another address is set by `OLLAMA_HOST`; use the one the code uses.
-tests:
-  selected:
-    - "Our summariser calls Ollama with llama3 and returns empty strings, debug it."
-    - "Switch the chat client to a local Ollama model and make sure it works."
-  not_selected:
-    - "Switch the chat client from GPT-4o to Claude Sonnet."
-    - "Add a retry when the OpenAI API returns 429."

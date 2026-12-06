@@ -147,7 +147,10 @@ fn used<'d>(call: &Call<'_>, data: &'d TflintData, locks: &[String]) -> Result<V
             continue;
         }
         let name = format!("tflint-ruleset-{provider}");
-        let version = call.req.tool(&name)?.version.clone();
+        let version = call.req.tool(&name)?.version.clone().ok_or_else(|| ExtError::Unusable {
+            what: format!("the tool {name}"),
+            why: "its tool file has no versions, so Forge does not know which release it is".to_owned(),
+        })?;
         out.push(Ruleset { name, provider, version });
     }
     Ok(out)

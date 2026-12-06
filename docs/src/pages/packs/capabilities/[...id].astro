@@ -9,11 +9,8 @@ export function getStaticPaths() {
 }
 
 const { c } = Astro.props;
-const selected = c.tests?.selected ?? [];
-const notSelected = c.tests?.not_selected ?? [];
 const headings = [
   { depth: 2, slug: "relevant", text: "When it is selected" },
-  ...(selected.length + notSelected.length ? [{ depth: 2, slug: "tests", text: "Tests" }] : []),
   { depth: 2, slug: "text", text: "What the agent reads" },
   { depth: 2, slug: "file", text: "Capability file" },
 ];
@@ -31,18 +28,6 @@ const headings = [
   <h2 id="relevant">When it is selected</h2>
   <p>The <a href={url("guide/capabilities/")}>capability selector</a> picks it at a trigger when one of these statements holds for the task. The selector reads them; the agent does not.</p>
   <ul>{c.relevant.map((s) => <li>{s}</li>)}</ul>
-
-  {
-    selected.length + notSelected.length > 0 && (
-      <>
-        <h2 id="tests">Tests</h2>
-        <h3>Selected for</h3>
-        <ul>{selected.map((s) => <li>{s}</li>)}</ul>
-        <h3>Not selected for</h3>
-        <ul>{notSelected.map((s) => <li>{s}</li>)}</ul>
-      </>
-    )
-  }
 
   <h2 id="text">What the agent reads</h2>
   <div class="forge-context"><Fragment set:html={markdown(c.text)} /></div>

@@ -12,10 +12,3 @@ text: |
   2. Rendering: call `View()` after the messages and assert on the text, with ANSI styling stripped (`github.com/charmbracelet/x/ansi`'s `ansi.Strip`).
   3. The whole program: `tea.NewProgram(m, tea.WithInput(strings.NewReader("jjq")), tea.WithOutput(&buf), tea.WithWindowSize(80, 24))` (v2; in v1, send a `tea.WindowSizeMsg` with `p.Send`), run it with a timeout (`context.WithTimeout` and `tea.WithContext`) so a missing quit cannot hang the test, then check the final model `Run` returns.
   4. `go test ./...`.
-tests:
-  selected:
-    - "Pressing j in the list view should move the cursor down, it skips an item."
-    - "The status bar overflows when the terminal is narrow, fix it."
-  not_selected:
-    - "Bump bubbletea to v2 in go.mod and fix the import paths."
-    - "Add a --config flag to the CLI's main command."

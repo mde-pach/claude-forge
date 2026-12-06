@@ -1,5 +1,5 @@
 //! Spec chapter 05, capabilities: what the selector is asked and what its answers deliver (05.19–05.35, 05.44,
-//! 05.45, 05.48, 05.50–05.56, 05.62, 05.64).
+//! 05.45, 05.48, 05.50–05.56).
 //!
 //! The selector is the harness's loopback one (`forge_tests::Selector`, R0 164): it answers the values each test
 //! scripts and records every call, so what Forge *sends* (05.29–05.32, 05.35) is read from its requests. No test
@@ -611,93 +611,4 @@ fn s05_56_an_on_demand_line_that_does_not_fit_is_left_out_named_and_not_given() 
     assert!(context.contains(&use_line(given)) && !context.contains(&use_line(out)), "{context}");
     assert!(left_out.iter().any(|n| n.to_string().contains(out)), "{left_out:#?}");
     second.has_context(&use_line(out)).context_lacks(&use_line(given));
-}
-
-// ----- tests against the selector -----
-
-/// Pack `acme` with `bread` holding these test prompts.
-fn tested(selected: &[&str], not_selected: &[&str]) -> Pack {
-    let mut cap = bread();
-    cap["tests"] = json!({"selected": selected, "not_selected": not_selected});
-    Pack::new("acme").capability("bread", cap)
-}
-
-/// The recording of `acme/bread`'s answers (05.64).
-const RECORDING: &str = ".forge/packs/acme/capabilities/bread.answers.json";
-
-/// A project holding `tested(selected, not_selected)` on a machine that consented to `selector`.
-fn tested_project(selector: &Selector, selected: &[&str], not_selected: &[&str]) -> Project {
-    let p = Project::new();
-    p.pack(&tested(selected, not_selected));
-    p.commit("init");
-    selector.consent(&p);
-    p
-}
-
-/// `forge pack test [--record] acme/bread`.
-fn pack_test(p: &Project, record: bool) -> forge_tests::Run {
-    let mut args = vec!["pack", "test"];
-    if record {
-        args.push("--record");
-    }
-    args.push("acme/bread");
-    p.forge(args)
-}
-
-#[test]
-fn s05_62_pack_test_asks_the_selector_each_prompt_and_fails_a_wrong_one() {
-    let selector = kitchen_selector();
-    let p = tested_project(&selector, &[BREAD_PROMPT], &[ORBIT_PROMPT]);
-
-    pack_test(&p, true).success();
-    pack_test(&p, false).success();
-
-    p.pack(&tested(&[ORBIT_PROMPT], &[]));
-    let recording = pack_test(&p, true);
-    let replay = pack_test(&p, false);
-    let want = format!("FAIL acme/bread selected \"{ORBIT_PROMPT}\": values 0.000, threshold 0.7");
-    for run in [&recording, &replay] {
-        run.exit(1);
-        assert!(format!("{}{}", run.stdout, run.stderr).contains(&want), "{run:?}");
-    }
-    let asked: Vec<String> = selector.calls();
-    assert_eq!(asked.len(), 3, "only --record asks the selector: {asked:#?}");
-    assert!(asked.iter().all(|c| !c.contains(BREAD_TEXT)), "the capability's text was sent");
-}
-
-#[test]
-fn s05_64_pack_test_replays_each_answer_recorded_under_its_request_hash() {
-    let selector = kitchen_selector();
-    let p = tested_project(&selector, &[BREAD_PROMPT], &[ORBIT_PROMPT]);
-    let recorded = || -> Value {
-        serde_json::from_str(&p.read(RECORDING)).unwrap_or_else(|e| panic!("{RECORDING} is not JSON: {e}"))
-    };
-
-    let missing = pack_test(&p, false);
-    pack_test(&p, true).success();
-    let first = recorded();
-    let calls_after_record = selector.calls().len();
-    pack_test(&p, false).success();
-    let calls_after_replay = selector.calls().len();
-    p.pack(&tested(&["Bake a rye bread for the picnic."], &[ORBIT_PROMPT]));
-    let stale = pack_test(&p, false);
-    pack_test(&p, true).success();
-    let second = recorded();
-
-    let again = "record again: forge pack test --record acme/bread";
-    missing.exit(1);
-    assert!(missing.stdout.contains(&format!("FAIL acme/bread \"{BREAD_PROMPT}\": {again}")), "{missing:?}");
-    let first = first.as_object().cloned().unwrap_or_default();
-    assert_eq!(first.len(), 2, "one answer per prompt: {first:#?}");
-    let hash = regex::Regex::new(r"^[0-9a-f]{64}$").unwrap_or_else(|e| panic!("{e}"));
-    assert!(first.keys().all(|k| hash.is_match(k)), "not keyed by request hash: {first:#?}");
-    assert_eq!(calls_after_record, 2);
-    assert_eq!(calls_after_replay, calls_after_record, "a replay asked the selector");
-    stale.exit(1);
-    let stale_text = format!("{}{}", stale.stdout, stale.stderr);
-    assert!(stale_text.contains(&format!("\"Bake a rye bread for the picnic.\": {again}")), "{stale:?}");
-    assert!(!stale_text.contains(ORBIT_PROMPT), "an unchanged prompt was not replayed: {stale:?}");
-    let second = second.as_object().cloned().unwrap_or_default();
-    assert_eq!(second.len(), 2, "the stale answer was kept: {second:#?}");
-    assert_eq!(first.keys().filter(|k| second.contains_key(*k)).count(), 1, "{first:#?}\n{second:#?}");
 }

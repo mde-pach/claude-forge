@@ -22,7 +22,6 @@ reaches the agent only when the task needs it, and never enforces. Three gates, 
 | `deliver` | `deliver(selected, given, DeliveryBudget) -> Delivery` (text, given, on-demand lines, as-lines, left out, yielded) and its notes. |
 | `session` | `at_trigger(&TriggerScope, &HookCall, &CapabilityMemory, transcript) -> TriggerOutcome { context, effects }`; `CapabilityMemory` (given, the turn's texts, offered lines, trigger memory; `turn_opened`, `after_compaction`, `offered`); `loads(&Line, …)` (05.60). |
 | `log` | `CapabilityLog` (`<state>/<repo-id>/capabilities.log`): `append(&[LogEntry])`, `counts()`. |
-| `cases` | Capability tests: `run_cases(&Capability, SelectorHere, &SelectorConfig, &AnswerCache, &DigestLimits) -> CaseRun`; `AnswerCache` (`<cache>/selector/<hash>.json`), `request_hash`. `CaseResult`'s `Display` is the line of 05.62/05.63. |
 | `use_cmd` | `use_capability(&Capabilities, name) -> Result<String, NotAvailable>` (05.57–05.59). |
 
 ## Callers
@@ -32,7 +31,7 @@ reaches the agent only when the task needs it, and never enforces. Three gates, 
   trigger reads, performs the effects (memory into its session store, log lines, notes), calls
   `CapabilityMemory::turn_opened` when a turn opens and `after_compaction` at SessionStart, `loads` after a Bash
   call the guard let through.
-- **forge-app**: `forge use` (`use_capability`), `forge pack test` (`run_cases`), `forge apply --user` (consent and
+- **forge-app**: `forge use` (`use_capability`), `forge apply --user` (consent and
   key through `SelectorStore`, the disclosure from `SelectorConfig`), `forge status` (`Capabilities`, `CapabilityLog::counts`,
   `OffReason`), apply's hook entries (`Triggers::entries`).
 - **forge-cli**: passes an `HttpPost` built on the World's HTTP client.
