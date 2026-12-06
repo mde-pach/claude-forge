@@ -252,8 +252,7 @@
         },
         "regex": {
           "$ref": "#/$defs/OneOrMany",
-          "description": "Expressions: every match's capture of the first, then within each the first match's capture of each next.",
-          "default": []
+          "description": "Expressions: every match's capture of the first, then within each the first match's capture of each next."
         },
         "list": {
           "enum": [
