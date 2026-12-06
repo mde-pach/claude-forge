@@ -29,18 +29,18 @@ use forge_packs::model::support::RoleMarker;
 
 use self::checks::{Asked, RunAsk};
 use self::planning::Planning;
-use crate::budgets::Budgets;
-use crate::cache::SessionPlan;
-use crate::cache::runs_test_edits;
-use crate::decide::{
+use crate::hook::budgets::Budgets;
+use crate::hook::cache::SessionPlan;
+use crate::hook::cache::runs_test_edits;
+use crate::hook::decide::{
     Effect, Fresh, Internal, Outside, OutsideArea, Ports, ReviewChange, TestEdits, TestText, TurnView, TypeAnswer,
 };
-use crate::error::HookError;
-use crate::event::{Envelope, ToolUseId};
-use crate::scope::Project;
-use crate::snapshot::{self, BashTrees, RepoSummary, Status};
-use crate::store::{BashSnap, SessionState};
-use crate::turn::{BaseState, RunSummary, TurnBase};
+use crate::hook::error::HookError;
+use crate::hook::event::{Envelope, ToolUseId};
+use crate::hook::scope::Project;
+use crate::hook::snapshot::{self, BashTrees, RepoSummary, Status};
+use crate::hook::store::{BashSnap, SessionState};
+use crate::hook::turn::{BaseState, RunSummary, TurnBase};
 
 /// How often `post-tool-types` looks whether `post-tool` collected a call's files.
 const COLLECT_POLL: Duration = Duration::from_millis(50);
@@ -226,7 +226,10 @@ impl<'a> Live<'a> {
             _ => SelectorHere::Off(OffReason::NoConsent),
         };
         let models = self.planning.models()?;
-        let transcript = || self.env.transcript.as_ref().and_then(|p| std::fs::read_to_string(p).ok());
+        let transcript = || {
+            let text = std::fs::read_to_string(self.env.transcript.as_ref()?).ok()?;
+            Some(crate::host::transcript::last_turn(&text))
+        };
         let capabilities = Capabilities::gather(plan);
         let scope = TriggerScope {
             triggers,
@@ -288,8 +291,8 @@ impl Ports for Live<'_> {
         self.planning.session()
     }
 
-    fn personal_layers(&self) -> Vec<crate::decide::PersonalLayer> {
-        use crate::decide::PersonalLayer;
+    fn personal_layers(&self) -> Vec<crate::hook::decide::PersonalLayer> {
+        use crate::hook::decide::PersonalLayer;
         let (Some(p), Ok(catalog)) = (&self.planning.scope.project, self.planning.catalog()) else {
             return Vec::new();
         };
@@ -323,7 +326,7 @@ impl Ports for Live<'_> {
             .flatten()
             .filter_map(|e| {
                 let name = e.file_name().to_string_lossy().into_owned();
-                (name.starts_with(crate::decide::NORMS_PREFIX) && name.ends_with(".md"))
+                (name.starts_with(crate::hook::decide::NORMS_PREFIX) && name.ends_with(".md"))
                     .then(|| std::fs::read_to_string(e.path()).ok().map(|t| (name, t)))
                     .flatten()
             })
@@ -470,7 +473,7 @@ impl Ports for Live<'_> {
             let text = out.stdout_text();
             let line = text.trim();
             let (ppid, args) = line.split_once(char::is_whitespace).unwrap_or((line, ""));
-            if crate::wire::streams_input(args) {
+            if crate::host::wire::streams_input(args) {
                 return true;
             }
             pid = ppid.trim().parse().unwrap_or(0);
@@ -619,11 +622,7 @@ fn perform_one(live: &Live<'_>, effect: Effect, notes: &mut Vec<Note>) -> Result
         })?,
         Effect::Verdict(key, verdict) => store.add_verdict(&key, &verdict)?,
         Effect::LogVerdict(line) => {
-            let log = match &scope.project {
-                Some(p) => world.home.verdicts_log(&p.repo),
-                None => world.home.user_state_dir().join("verdicts.log"),
-            };
-            append(&log, &[line])?;
+            append(&world.home.verdicts_log(scope.project.as_ref().map(|p| &p.repo)), &[line])?;
         }
         Effect::Reviewer(id) => store.add_reviewer(&id)?,
         Effect::Hold(id, held) => store.hold(&id, &held, secs.saturating_sub(live.budgets.held_sweep.as_secs()))?,

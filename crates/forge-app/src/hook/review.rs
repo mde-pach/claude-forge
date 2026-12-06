@@ -8,9 +8,9 @@ use forge_core::world::env::Forced;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::budgets::Budgets;
-use crate::event::PermissionMode;
-use crate::response::{AllowDeny, Verdict};
+use crate::hook::budgets::Budgets;
+use crate::hook::event::PermissionMode;
+use crate::hook::response::{AllowDeny, Verdict};
 
 /// The identity of an ask (09.82, 09.86): what it is about, the tool input (whitespace aside), the concern and
 /// the turn request.
@@ -152,7 +152,12 @@ impl Review {
 /// The texts of routing and review the agent reads (09.83, 09.90–09.95).
 pub(crate) mod texts {
     /// 09.83.
-    pub(crate) const REVIEW_NEEDED: &str = "An independent review is needed before this call: call the Agent tool with subagent_type \"quality-reviewer\" (any prompt: the tooling sets it), then retry the same call unchanged.";
+    pub(crate) fn review_needed() -> String {
+        format!(
+            "An independent review is needed before this call: call the Agent tool with subagent_type \"{}\" (any prompt: the tooling sets it), then retry the same call unchanged.",
+            crate::host::REVIEWER
+        )
+    }
     /// 09.90.
     pub(crate) const NO_CHANGES: &str = "You never change the project's files.";
     /// 09.91.

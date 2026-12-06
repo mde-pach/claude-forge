@@ -1,70 +1,13 @@
 //! The hook entries Forge registers (spec 09 Formats, "Hook entries") and the hook wrapper each runs (spec 10
-//! Formats). The tool-kind table is Claude Code's tool names by kind; a server's tools join their kinds from its
-//! `serve` facet (09.2, 09.3).
+//! Formats). Claude Code's tools join the matchers by kind; a server's tools join their kinds from its `serve`
+//! facet (09.2, 09.3).
 
+use forge_apply::desired::ServerTools;
+use forge_capabilities::triggers::TriggerEntry;
+use forge_packs::model::items::Level;
 use serde_json::{Map, Value, json};
 
-use forge_packs::model::items::Level;
-
-/// The class the hook edge gives a tool call (spec 09 "Tool kind").
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum ToolKind {
-    /// Bash.
-    Shell,
-    /// Tools that read or search files.
-    Read,
-    /// Tools that edit files.
-    Edit,
-    /// Any other tool of a tool's server.
-    ServerOther,
-    /// The Agent tool.
-    Agent,
-    /// SubagentHandback.
-    Handback,
-    /// SendMessage.
-    Message,
-}
-
-/// Claude Code's own tools by kind (spec 09 "Tool kind").
-pub const CLAUDE_TOOLS: &[(&str, ToolKind)] = &[
-    ("Bash", ToolKind::Shell),
-    ("Read", ToolKind::Read),
-    ("NotebookRead", ToolKind::Read),
-    ("Grep", ToolKind::Read),
-    ("Glob", ToolKind::Read),
-    ("Edit", ToolKind::Edit),
-    ("Write", ToolKind::Edit),
-    ("MultiEdit", ToolKind::Edit),
-    ("NotebookEdit", ToolKind::Edit),
-    ("Agent", ToolKind::Agent),
-    ("Task", ToolKind::Agent),
-    ("SubagentHandback", ToolKind::Handback),
-    ("SendMessage", ToolKind::Message),
-];
-
-/// Forge's reviewer agent type (spec 09 "Reviewer").
-pub const REVIEWER: &str = "quality-reviewer";
-
-/// A server's tools by kind, from its tool's `serve.mcp.tools` (09.3).
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
-pub struct ServerTools {
-    /// The server name (`mcp__<server>__<tool>`).
-    pub server: String,
-    /// Its read tools.
-    pub read: Vec<String>,
-    /// Its edit tools.
-    pub edit: Vec<String>,
-}
-
-/// A capability trigger's hook event and tools (spec 05 `triggers.yaml`): it gets a `trigger` entry unless a
-/// fixed entry already answers it.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct TriggerEvent {
-    /// The Claude Code event.
-    pub event: String,
-    /// The tools whose calls it reads; empty: every call.
-    pub tools: Vec<String>,
-}
+use super::{REVIEWER, ToolKind, tools_of};
 
 #[derive(Debug, Clone, Copy)]
 enum Matcher {
@@ -153,7 +96,7 @@ const TRIGGER_HOOK: &str = "trigger";
 const TRIGGER_TIMEOUT: u32 = 10;
 
 fn names(kind: ToolKind, servers: &[ServerTools]) -> Vec<String> {
-    let mut out: Vec<String> = CLAUDE_TOOLS.iter().filter(|(_, k)| *k == kind).map(|(n, _)| (*n).to_owned()).collect();
+    let mut out = tools_of(kind);
     for s in servers {
         let tools: Vec<String> = match kind {
             ToolKind::Read => s.read.clone(),
@@ -188,7 +131,7 @@ fn expand(m: Matcher, servers: &[ServerTools]) -> Option<String> {
 const INSTALL: &str = "curl -LsSf https://github.com/mde-pach/claude-forge/releases/latest/download/install.sh | sh";
 
 /// The hook wrapper's command for a hook event (spec 10 Formats "Hook wrapper").
-pub fn wrapper(level: Level, hook: &str) -> String {
+fn wrapper(level: Level, hook: &str) -> String {
     let call = match level {
         Level::Project => format!("hook {hook}"),
         Level::User => format!("hook --user {hook}"),
@@ -228,7 +171,7 @@ fn group(level: Level, event_matcher: Option<String>, hook: &str, timeout: u32, 
 
 /// A level's matcher groups, each `(Claude Code event, group)`: spec 09's rows for the level, then (project level)
 /// one `trigger` entry per trigger event and tools no row answers.
-pub fn groups(level: Level, servers: &[ServerTools], triggers: &[TriggerEvent]) -> Vec<(String, Value)> {
+pub(crate) fn groups(level: Level, servers: &[ServerTools], triggers: &[TriggerEntry]) -> Vec<(String, Value)> {
     let mine = |r: &&Row| match (r.levels, level) {
         (Levels::Both, _) | (Levels::Project, Level::Project) | (Levels::User, Level::User) => true,
         (Levels::Project, Level::User) | (Levels::User, Level::Project) => false,
@@ -241,7 +184,7 @@ pub fn groups(level: Level, servers: &[ServerTools], triggers: &[TriggerEvent]) 
     if level == Level::User {
         return out;
     }
-    let mut seen: Vec<&TriggerEvent> = Vec::new();
+    let mut seen: Vec<&TriggerEntry> = Vec::new();
     for t in triggers {
         let answered = rows.iter().any(|r| {
             r.event == t.event

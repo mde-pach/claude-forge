@@ -11,6 +11,7 @@ use strum::VariantArray as _;
 use crate::analysis::{Analysis, analyse};
 use crate::context::Context;
 use crate::exit::{AppError, Exit};
+use crate::hook::NoteStore;
 use crate::project::{Loaded, Target, catalog};
 use crate::report::build::{Sources, build};
 use crate::report::{Report, SectionKey};
@@ -32,7 +33,7 @@ pub(crate) const READ_ONLY: NetPolicy = NetPolicy::CacheOnly(Offline::HotPath);
 fn extra_notes(a: &Analysis<'_, '_, '_>, take: bool) -> Vec<Note> {
     let mut notes: Vec<Note> = a.ctx.launcher.cloned().into_iter().collect();
     if take {
-        notes.extend(a.ctx.notes.take(&a.loaded.repo));
+        notes.extend(NoteStore::of(&a.ctx.world.home, Some(&a.loaded.repo)).take());
     }
     let config = a.loaded.unknown_ids().into_iter();
     notes.extend(config.map(|t| Note::new(NoteKind::Config, t)));

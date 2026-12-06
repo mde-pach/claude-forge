@@ -7,7 +7,7 @@ use forge_core::output::Note;
 use forge_core::world::World;
 use forge_sdk::{Built, Grammars, Registry};
 
-use crate::port::{Out, Prompt, RecordedNotes};
+use crate::port::{Out, Prompt};
 
 /// The World, the registries and the ports of one command.
 #[derive(Clone, Copy)]
@@ -22,8 +22,6 @@ pub struct Context<'a> {
     pub out: &'a dyn Out,
     /// The person at the terminal.
     pub prompt: &'a dyn Prompt,
-    /// The notes hooks recorded.
-    pub notes: &'a dyn RecordedNotes,
     /// The version launcher's note, when it ran this Forge instead of the pinned one (12.26–12.29): a report
     /// command shows it in its report (11.8); the composition root prints it for the others.
     pub launcher: Option<&'a Note>,

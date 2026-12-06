@@ -31,7 +31,7 @@ pub mod use_cmd;
 
 pub use config::SelectorConfig;
 pub use deliver::{Delivery, DeliveryBudget, deliver};
-pub use digest::{Digest, DigestLimits, Places, is_claude_code_message};
+pub use digest::{Digest, DigestLimits, LastTurn, Places, RawAction, RawTarget, is_claude_code_message};
 pub use error::{ConfigError, SelectorError, StoreError};
 pub use gates::{ActiveCapability, Capabilities};
 pub use log::{CapabilityLog, Counts, LogEntry};

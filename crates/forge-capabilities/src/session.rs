@@ -12,7 +12,7 @@ use forge_packs::model::items::Capability;
 use serde::{Deserialize, Serialize};
 
 use crate::deliver::{DeliveryBudget, USE, deliver, is_forge};
-use crate::digest::{Digest, DigestLimits, Places};
+use crate::digest::{Digest, DigestLimits, LastTurn, Places};
 use crate::gates::Capabilities;
 use crate::log::LogEntry;
 use crate::select::{Verdict, call_for, decide};
@@ -112,12 +112,12 @@ pub struct TriggerOutcome {
     pub effects: Vec<CapabilityEffect>,
 }
 
-/// What `call` gives the agent. `transcript` reads the session's transcript, only when the selector is asked.
+/// What `call` gives the agent. `last_turn` reads the session's last turn, only when the selector is asked.
 pub fn at_trigger(
     scope: &TriggerScope<'_, '_>,
     call: &HookCall<'_>,
     memory: &CapabilityMemory,
-    transcript: &dyn Fn() -> Option<String>,
+    last_turn: &dyn Fn() -> Option<LastTurn>,
 ) -> TriggerOutcome {
     let mut outcome = TriggerOutcome::default();
     let fired = scope.triggers.fire(call, &memory.triggers);
@@ -129,7 +129,7 @@ pub fn at_trigger(
         _ => return remember(outcome, memory, next),
     };
 
-    let digest = Digest::of(&request, transcript().as_deref(), &scope.places, &scope.limits);
+    let digest = Digest::of(&request, last_turn(), &scope.places, &scope.limits);
     let caps: Vec<&Capability> = candidates.iter().map(|c| c.capability).collect();
     let call = call_for(digest, &caps);
     let answer = match selector.answer(&call) {

@@ -221,9 +221,14 @@ impl Home {
         self.state.join(repo.as_str())
     }
 
-    /// `<repo-id>/notes/`: notes for the person, read and cleared by `forge status` and `forge apply`.
-    pub fn notes_dir(&self, repo: &RepoId) -> PathBuf {
-        self.repo_state_dir(repo).join("notes")
+    /// `<repo-id>/` for a repository's level, `user/` for the user level (`None`).
+    pub fn level_state_dir(&self, repo: Option<&RepoId>) -> PathBuf {
+        repo.map_or_else(|| self.user_state_dir(), |r| self.repo_state_dir(r))
+    }
+
+    /// `notes/` of a level's state: notes for the person, read and cleared by `forge status` and `forge apply`.
+    pub fn notes_dir(&self, repo: Option<&RepoId>) -> PathBuf {
+        self.level_state_dir(repo).join("notes")
     }
 
     /// `<repo-id>/record.toml`: the machine record.
@@ -231,19 +236,19 @@ impl Home {
         self.repo_state_dir(repo).join("record.toml")
     }
 
-    /// `<repo-id>/plan/`: the session plan cache.
-    pub fn plan_cache_dir(&self, repo: &RepoId) -> PathBuf {
-        self.repo_state_dir(repo).join("plan")
+    /// `plan/` of a level's state: the session plan cache.
+    pub fn plan_cache_dir(&self, repo: Option<&RepoId>) -> PathBuf {
+        self.level_state_dir(repo).join("plan")
     }
 
-    /// `<repo-id>/verdicts.log`: the reviewer's verdicts, one line each.
-    pub fn verdicts_log(&self, repo: &RepoId) -> PathBuf {
-        self.repo_state_dir(repo).join("verdicts.log")
+    /// `verdicts.log` of a level's state: the reviewer's verdicts, one line each.
+    pub fn verdicts_log(&self, repo: Option<&RepoId>) -> PathBuf {
+        self.level_state_dir(repo).join("verdicts.log")
     }
 
-    /// `<repo-id>/sessions/<session>/`: one session's state.
-    pub fn session_dir(&self, repo: &RepoId, session: &SessionId) -> PathBuf {
-        self.repo_state_dir(repo).join("sessions").join(session.as_str())
+    /// `sessions/<session>/` of a level's state: one session's state.
+    pub fn session_dir(&self, repo: Option<&RepoId>, session: &SessionId) -> PathBuf {
+        self.level_state_dir(repo).join("sessions").join(session.as_str())
     }
 
     /// `<repo-id>/capabilities.log`: the capability selector's decisions and the agent's loads.
@@ -269,11 +274,6 @@ impl Home {
     /// `user/`: the user level's state.
     pub fn user_state_dir(&self) -> PathBuf {
         self.state.join("user")
-    }
-
-    /// `user/sessions/<session>/`: one user-level session's state.
-    pub fn user_session_dir(&self, session: &SessionId) -> PathBuf {
-        self.user_state_dir().join("sessions").join(session.as_str())
     }
 
     /// `user/selector/`: the capability selector's consent and key (directory 0700, files 0600).

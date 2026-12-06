@@ -2,9 +2,9 @@
 
 use super::events::applied_project;
 use super::{Ctx, Decision, Effect, TurnView, failed};
-use crate::event::Continuing;
-use crate::response::Response;
-use crate::turn::{StopInput, on_stop};
+use crate::hook::event::Continuing;
+use crate::hook::response::Response;
+use crate::hook::turn::{StopInput, on_stop};
 
 /// Stop.
 pub(super) fn stop(ctx: &Ctx<'_>, continuing: Continuing) -> Decision {

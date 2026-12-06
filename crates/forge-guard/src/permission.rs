@@ -6,8 +6,9 @@
 //! - A file tool's specifier is a path pattern, gitignore-style: `*` and `?` stop at `/`, `**` crosses directories.
 //!   `~/…` is under the home directory, `//…` an absolute path, `**/…` matches at any depth (inside the project or
 //!   outside it), anything else is relative to the project root.
-//! - A `Bash` specifier is the command line; `prefix:*` matches a command line one of whose simple commands, at one
-//!   of its command positions, starts with the words of `prefix` (04.94: the line as the command models parse it).
+//! - A command tool's specifier is the command line; `prefix:*` matches a command line one of whose simple commands,
+//!   at one of its command positions, starts with the words of `prefix` (04.94: the line as the command models parse
+//!   it).
 //! - Any other specifier is matched as written.
 //!
 //! A pattern that does not compile is an error when the rule is read: it never silently matches nothing.
@@ -15,44 +16,10 @@
 use std::path::Path;
 
 use forge_core::glob::{Dialect, Glob, Hidden};
+use forge_packs::model::items::FileTool;
 
 use crate::error::Problem;
 use crate::line::Line;
-
-/// A file tool: one that reads or edits files, or searches them (spec 04.95).
-/// Parsed from its Claude Code name (`Read`, `MultiEdit`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, strum::EnumString)]
-pub enum FileTool {
-    /// `Read`.
-    Read,
-    /// `NotebookRead`.
-    NotebookRead,
-    /// `Edit`.
-    Edit,
-    /// `MultiEdit`.
-    MultiEdit,
-    /// `Write`.
-    Write,
-    /// `NotebookEdit`.
-    NotebookEdit,
-    /// `Grep`, on the path it searches.
-    Grep,
-    /// `Glob`, on the path it lists.
-    Glob,
-}
-
-impl FileTool {
-    /// The tools a rule naming this tool covers (04.96).
-    fn covers(self, tool: FileTool) -> bool {
-        match self {
-            FileTool::Read => matches!(tool, FileTool::Read | FileTool::NotebookRead),
-            FileTool::Edit => {
-                matches!(tool, FileTool::Edit | FileTool::MultiEdit | FileTool::Write | FileTool::NotebookEdit)
-            }
-            other => other == tool,
-        }
-    }
-}
 
 /// The glob dialect of permission paths: `*` within one segment, wildcards reach hidden segments.
 const PATHS: Dialect = Dialect { hidden: Hidden::Matched };
@@ -77,9 +44,7 @@ enum Spec {
     Any,
     /// A file tool's path pattern.
     Path(Anchor, Glob),
-    /// `Bash(prefix:*)`: the prefix's words.
-    Prefix(Vec<String>),
-    /// Anything else, as written.
+    /// Anything else, as written (a command tool's `prefix:*` read when matched).
     Exact(String),
 }
 
@@ -92,29 +57,25 @@ enum RuleTool {
 
 /// One permission rule, read.
 #[derive(Debug, Clone)]
-pub struct PermissionRule {
-    written: String,
+pub(crate) struct PermissionRule {
     tool: RuleTool,
     spec: Spec,
 }
 
 /// A call, as a permission rule sees it.
 #[derive(Debug, Clone, Copy)]
-pub enum PermissionCall<'a> {
+pub(crate) enum PermissionCall<'a> {
     /// A file tool (or a tool server's read or edit, 04.97) on a path, absolute or relative to the root.
     File(FileTool, &'a str),
-    /// A Bash command line, parsed.
-    Bash(&'a Line),
+    /// A command tool and its command line, parsed.
+    Command(&'a str, &'a Line),
     /// Another tool, with its specifier argument when it has one.
     Other(&'a str, Option<&'a str>),
 }
 
-/// The name of Claude Code's shell tool, whose specifier is a command line.
-const BASH: &str = "Bash";
-
 impl PermissionRule {
     /// Reads `rule` (`Tool` or `Tool(specifier)`); `at` locates it in errors.
-    pub fn parse(at: &str, rule: &str) -> Result<PermissionRule, Problem> {
+    pub(crate) fn parse(at: &str, rule: &str) -> Result<PermissionRule, Problem> {
         let bad = || Problem::Permission { at: at.to_owned(), rule: rule.to_owned() };
         let (tool, spec) = match rule.split_once('(') {
             Some((t, rest)) => (t, Some(rest.strip_suffix(')').ok_or_else(bad)?)),
@@ -140,37 +101,33 @@ impl PermissionRule {
                     let glob = Glob::new(glob, PATHS).map_err(|source| Problem::Glob { at: at.to_owned(), source })?;
                     Spec::Path(anchor, glob)
                 }
-                RuleTool::Named(t) if t == BASH => match s.strip_suffix(":*") {
-                    Some(prefix) => Spec::Prefix(prefix.split_whitespace().map(str::to_owned).collect()),
-                    None => Spec::Exact(s.to_owned()),
-                },
                 RuleTool::Named(_) => Spec::Exact(s.to_owned()),
             },
         };
-        Ok(PermissionRule { written: rule.to_owned(), tool, spec })
-    }
-
-    /// The rule as written.
-    pub fn as_str(&self) -> &str {
-        &self.written
+        Ok(PermissionRule { tool, spec })
     }
 
     /// Whether the rule covers `call`, for a project at `root` and a home directory `home`.
-    pub fn matches(&self, call: PermissionCall<'_>, root: &Path, home: Option<&Path>) -> bool {
+    pub(crate) fn matches(&self, call: PermissionCall<'_>, root: &Path, home: Option<&Path>) -> bool {
         match (&self.tool, call) {
             (RuleTool::File(rt), PermissionCall::File(t, path)) => rt.covers(t) && self.path_matches(path, root, home),
-            (RuleTool::Named(rt), PermissionCall::Bash(line)) => {
-                rt == BASH
+            (RuleTool::Named(rt), PermissionCall::Command(tool, line)) => {
+                rt == tool
                     && match &self.spec {
                         Spec::Any => true,
-                        Spec::Prefix(p) => line.commands.iter().any(|c| {
-                            c.positions.iter().any(|&i| {
-                                c.words
-                                    .get(i..i + p.len())
-                                    .is_some_and(|ws| ws.iter().zip(p).all(|(w, x)| &w.text == x))
-                            })
-                        }),
-                        Spec::Exact(s) => line.text.trim() == s,
+                        Spec::Exact(s) => match s.strip_suffix(":*") {
+                            Some(prefix) => {
+                                let p: Vec<&str> = prefix.split_whitespace().collect();
+                                line.commands.iter().any(|c| {
+                                    c.positions.iter().any(|&i| {
+                                        c.words
+                                            .get(i..i + p.len())
+                                            .is_some_and(|ws| ws.iter().zip(&p).all(|(w, x)| w.text == *x))
+                                    })
+                                })
+                            }
+                            None => line.text.trim() == s,
+                        },
                         Spec::Path(..) => false,
                     }
             }
@@ -184,7 +141,7 @@ impl PermissionRule {
                     && match &self.spec {
                         Spec::Any => true,
                         Spec::Exact(s) => arg == Some(s.as_str()),
-                        Spec::Prefix(_) | Spec::Path(..) => false,
+                        Spec::Path(..) => false,
                     }
             }
             _ => false,
@@ -195,7 +152,7 @@ impl PermissionRule {
         let (anchor, glob) = match &self.spec {
             Spec::Any => return true,
             Spec::Path(a, g) => (a, g),
-            Spec::Prefix(_) | Spec::Exact(_) => return false,
+            Spec::Exact(_) => return false,
         };
         let p = Path::new(path);
         let abs =

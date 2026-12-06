@@ -9,41 +9,40 @@
 mod budgets;
 mod cache;
 mod decide;
-mod engine;
 mod error;
-mod event;
+pub(crate) mod event;
 mod notes;
-mod response;
+pub(crate) mod response;
 mod review;
 mod runtime;
 mod scope;
 mod snapshot;
 mod store;
 mod turn;
-mod wire;
 
 use std::panic::AssertUnwindSafe;
 
 use forge_core::output::{Note, NoteKind};
 use forge_core::world::World;
+
+use crate::Context;
 use forge_core::world::env::Forced;
 
-pub use crate::budgets::{Budgets, TextCap};
-pub use crate::decide::{EnvFile, Rewake, Settings, Terminal};
-pub use crate::engine::{Engine, UnitViewsOf};
-pub use crate::error::HookError;
-pub use crate::event::EventName;
-pub use crate::notes::{NoteStore, RecordedNote};
-pub use crate::scope::Level;
-pub use crate::wire::Emitted;
+pub use crate::hook::budgets::{Budgets, TextCap};
+pub use crate::hook::decide::{EnvFile, Rewake, Settings, Terminal};
+pub use crate::hook::error::HookError;
+pub use crate::hook::event::EventName;
+pub use crate::hook::notes::NoteStore;
+pub use crate::hook::scope::Level;
+pub use crate::host::wire::Emitted;
 
-use crate::decide::{Ctx, Fixed, decide};
-use crate::event::Envelope;
-use crate::response::Response;
-use crate::review::Attendance;
-use crate::runtime::Live;
-use crate::runtime::planning::{Cells, Planning};
-use crate::scope::{Applied, Scope};
+use crate::hook::decide::{Ctx, Fixed, decide};
+use crate::hook::event::{Actor, AgentKind, Envelope};
+use crate::hook::response::Response;
+use crate::hook::review::Attendance;
+use crate::hook::runtime::Live;
+use crate::hook::runtime::planning::{Cells, Planning};
+use crate::hook::scope::{Applied, Scope};
 
 /// The entrypoint of `claude -p`, which runs an asynchronous hook in the foreground unless its input is streamed
 /// (09.68).
@@ -76,29 +75,17 @@ impl Settings {
     }
 }
 
-/// One hook call, as `forge hook` hands it over.
-#[derive(Debug, Clone, Copy)]
-pub struct HookInput<'a> {
-    /// The level whose entry runs (`--user` or not).
-    pub level: Level,
-    /// The word `forge hook` was given (`pre-tool`, `stop`, …).
-    pub event: &'a str,
-    /// Claude Code's input on stdin.
-    pub stdin: &'a [u8],
-    /// The version launcher's note, when it ran this Forge instead of the version the record pins (12.26–12.29):
-    /// SessionStart shows its text to the person as its message (09.30). The composition root records it.
-    pub launcher: Option<&'a Note>,
-}
-
-/// Answers one hook call. Unknown events and unreadable input get no opinion (09.4, 09.6). The process exits with
-/// [`Emitted::code`] after printing [`Emitted::stdout`] and [`Emitted::stderr`].
-pub fn run(world: &World, engine: Engine<'_>, input: HookInput<'_>) -> Emitted {
-    let HookInput { level, event, stdin, launcher } = input;
-    let none = |claude_event: &str| wire::render(&Response::NoOpinion, claude_event);
+/// Answers one hook call: `event` is the word `forge hook` was given (`pre-tool`, `stop`, …) at `level`, `stdin`
+/// Claude Code's input. Unknown events and unreadable input get no opinion (09.4, 09.6). The process exits with
+/// [`Emitted::code`] after printing [`Emitted::stdout`] and [`Emitted::stderr`]. SessionStart shows the version
+/// launcher's note (`ctx.launcher`) as its message (09.30).
+pub fn run(ctx: Context<'_>, level: Level, event: &str, stdin: &[u8]) -> Emitted {
+    let world = ctx.world;
+    let none = |claude_event: &str| crate::host::wire::render(&Response::NoOpinion, claude_event);
     let Ok(name) = event.parse::<EventName>() else {
         return none("");
     };
-    let Some(envelope) = wire::parse(name, stdin) else {
+    let Some(envelope) = crate::host::wire::parse(name, stdin) else {
         return none(name.default_claude_event());
     };
     let scope = scope::resolve(world, &envelope, level);
@@ -106,16 +93,16 @@ pub fn run(world: &World, engine: Engine<'_>, input: HookInput<'_>) -> Emitted {
     if let Ok(Some(d)) = world.env.snapshot_timeout() {
         budgets.bash_snapshot = d;
     }
-    let settings = Settings::of(world, launcher);
+    let settings = Settings::of(world, ctx.launcher);
     let fixed = Fixed { settings: &settings, budgets: &budgets, now: world.clock.since_epoch().as_secs() };
-    let answered = std::panic::catch_unwind(AssertUnwindSafe(|| answer(world, engine, &scope, &envelope, &fixed)));
+    let answered = std::panic::catch_unwind(AssertUnwindSafe(|| answer(ctx, &scope, &envelope, &fixed)));
     let (response, notes) = answered.unwrap_or_else(|_| {
         (Response::NoOpinion, vec![Note::new(NoteKind::ForgeFailure, format!("The {name} hook failed inside Forge."))])
     });
     if !notes.is_empty() {
         let _ = scope.notes.record(&notes, fixed.now, budgets.notes);
     }
-    wire::render(&response, &envelope.claude_event)
+    crate::host::wire::render(&response, &envelope.claude_event)
 }
 
 /// Whether the session store is used here: a project or user level whose record exists, or the user level.
@@ -124,13 +111,7 @@ fn keeps_state(scope: &Scope) -> bool {
 }
 
 /// Decides and performs one event: the store locked while deciding quick events, else only while applying.
-fn answer(
-    world: &World,
-    engine: Engine<'_>,
-    scope: &Scope,
-    envelope: &Envelope,
-    fixed: &Fixed<'_>,
-) -> (Response, Vec<Note>) {
+fn answer(ctx: Context<'_>, scope: &Scope, envelope: &Envelope, fixed: &Fixed<'_>) -> (Response, Vec<Note>) {
     let mut notes = Vec::new();
     let stateful = keeps_state(scope);
     let mut lock = None;
@@ -151,9 +132,15 @@ fn answer(
         store::SessionState::default()
     };
     let cells = Cells::default();
-    let planning = Planning::new(world, engine, scope, &cells);
+    let planning = Planning::new(ctx, scope, &cells);
     let live = Live::new(&planning, envelope, &state, fixed.budgets);
-    let ctx = Ctx { env: envelope, scope, state: &state, ports: &live, fixed };
+    let reviewer = match &envelope.actor {
+        Actor::Subagent { id, kind: AgentKind::Reviewer } => {
+            state.reviewers.contains(id) || state.reviews.iter().any(|r| r.agent() == Some(id))
+        }
+        Actor::Subagent { kind: AgentKind::Other, .. } | Actor::Main => false,
+    };
+    let ctx = Ctx { env: envelope, scope, state: &state, ports: &live, fixed, reviewer };
     let decision = decide(&ctx);
     if !decision.effects.is_empty() && lock.is_none() && stateful {
         lock = scope.store.lock().ok();

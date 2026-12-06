@@ -1,6 +1,6 @@
 [package]
 name = "forge-app"
-description = "Layer 5 of Forge: the use cases (apply, remove, status/explain/diff, check, pack, use, types, self update)."
+description = "Layer 5 of Forge: the use cases (apply, remove, status/explain/diff, check, pack, use, types, self update) and the session (hook events, spec 09)."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

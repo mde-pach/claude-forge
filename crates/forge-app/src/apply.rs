@@ -22,6 +22,7 @@ use crate::analysis::{Analysis, analyse};
 use crate::context::Context;
 use crate::exit::{AppError, Exit};
 use crate::forge_yaml::{DECLINED, Entry, Recorded, record};
+use crate::hook::NoteStore;
 use crate::port::{Question, Reply, Terminal};
 use crate::project::{Loaded, PERSONAL_FILE, PROJECT_FILE, Target};
 use crate::writing::{Outcome, confirm, diff_text, notice_lines, write_changes};
@@ -526,7 +527,7 @@ fn provision(ctx: &Context<'_>, a: &Analysis<'_, '_, '_>) {
 /// The notes of this apply: those hooks recorded (taken, 11.9), the desired state's warnings, the setups'.
 fn print_notes(ctx: &Context<'_>, a: &Analysis<'_, '_, '_>, take: bool) {
     if take {
-        for n in ctx.notes.take(&a.loaded.repo) {
+        for n in NoteStore::of(&ctx.world.home, Some(&a.loaded.repo)).take() {
             ctx.out.note(&n);
         }
     }

@@ -3,19 +3,17 @@
 //! (`<state>/<repo-id>/notes/hooks.json`) and one for the user level (`<state>/user/notes/hooks.json`), in the format of spec 09 Formats, "Notes file".
 //! This module is its only reader and writer.
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use forge_core::output::{Note, NoteKind};
 use forge_core::world::home::{Home, RepoId};
 use serde::{Deserialize, Serialize};
 
-use crate::error::HookError;
-use crate::store::{read_json, write_json};
+use crate::hook::error::HookError;
+use crate::hook::store::{read_json, write_json};
 
 /// The notes file's name in its directory.
 const FILE: &str = "hooks.json";
-/// The user level's notes directory under its state directory.
-const USER_NOTES: &str = "notes";
 
 /// A note as the file holds it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -34,19 +32,6 @@ impl StoredNote {
     }
 }
 
-/// A note a hook recorded.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct RecordedNote {
-    /// When it was recorded (seconds since the epoch).
-    pub at: u64,
-    /// Its kind.
-    pub kind: NoteKind,
-    /// The item it is about, as written (a rule, capability or tool id), when one.
-    pub about: Option<String>,
-    /// What it says.
-    pub text: String,
-}
-
 /// The notes file of a repository or of the user level.
 #[derive(Debug, Clone)]
 pub struct NoteStore {
@@ -54,44 +39,33 @@ pub struct NoteStore {
 }
 
 impl NoteStore {
-    /// The notes of the repository `repo`.
-    pub fn of_repo(home: &Home, repo: &RepoId) -> NoteStore {
-        NoteStore::in_dir(&home.notes_dir(repo))
-    }
-
-    /// The notes of the user level (hooks outside any project).
-    pub fn of_user(home: &Home) -> NoteStore {
-        NoteStore::in_dir(&home.user_state_dir().join(USER_NOTES))
-    }
-
-    fn in_dir(dir: &Path) -> NoteStore {
-        NoteStore { file: dir.join(FILE) }
+    /// The notes of the repository `repo`, or of the user level (`None`: hooks outside any project).
+    pub fn of(home: &Home, repo: Option<&RepoId>) -> NoteStore {
+        NoteStore { file: home.notes_dir(repo).join(FILE) }
     }
 
     fn stored(&self) -> Result<Vec<StoredNote>, HookError> {
         read_json(&self.file)
     }
 
-    /// The notes, oldest first; a kind this Forge does not know is left out.
-    pub fn read(&self) -> Result<Vec<RecordedNote>, HookError> {
-        Ok(self
-            .stored()?
+    /// The notes, oldest first, and the file emptied (`forge status`, `forge apply`: read and cleared, 11.9). A
+    /// kind this Forge does not know is left out; `about` stays in the text, where a note's line shows it anyway
+    /// (`<about>: <text>`).
+    pub fn take(&self) -> Vec<Note> {
+        let notes = self
+            .stored()
+            .unwrap_or_default()
             .into_iter()
             .filter_map(|s| {
-                let kind = s.kind.parse().ok()?;
-                Some(RecordedNote { at: s.at, kind, about: s.about, text: s.text })
+                let kind: NoteKind = s.kind.parse().ok()?;
+                Some(match s.about {
+                    Some(about) => Note::new(kind, format!("{about}: {}", s.text)),
+                    None => Note::new(kind, s.text),
+                })
             })
-            .collect())
-    }
-
-    /// The notes, oldest first, and the file emptied (`forge status`, `forge apply`: read and cleared, 11.9).
-    pub fn take(&self) -> Result<Vec<RecordedNote>, HookError> {
-        let notes = self.read()?;
-        match std::fs::remove_file(&self.file) {
-            Ok(()) => Ok(notes),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(notes),
-            Err(e) => Err(HookError::state(&self.file, e)),
-        }
+            .collect();
+        let _ = std::fs::remove_file(&self.file);
+        notes
     }
 
     /// Records `notes` at `at`, keeping the newest `keep`, each note once: one recorded again with the same kind,
@@ -114,7 +88,7 @@ impl NoteStore {
         let extra = all.len().saturating_sub(keep);
         all.drain(..extra);
         if let Some(dir) = self.file.parent() {
-            crate::store::private_dir(dir)?;
+            crate::hook::store::private_dir(dir)?;
         }
         write_json(&self.file, &all)
     }

@@ -1,4 +1,4 @@
-//! What one hook process answers (spec 09 "Response"), before [`crate::wire`] writes it as Claude Code reads it.
+//! What one hook process answers (spec 09 "Response"), before [`crate::host::wire`] writes it as Claude Code reads it.
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;

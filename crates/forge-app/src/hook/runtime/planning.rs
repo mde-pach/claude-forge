@@ -15,10 +15,10 @@ use forge_tools::ToolSpecs;
 
 use forge_apply::place::USER_RECORD;
 
-use crate::cache::{Inputs as CacheInputs, PERSONAL_FILE, PROJECT_CONFIG, PlanCache, SessionPlan};
-use crate::engine::Engine;
-use crate::error::HookError;
-use crate::scope::{Level, Scope};
+use crate::Context;
+use crate::hook::cache::{Inputs as CacheInputs, PERSONAL_FILE, PROJECT_CONFIG, PlanCache, SessionPlan};
+use crate::hook::error::HookError;
+use crate::hook::scope::{Level, Scope};
 
 /// Values made once per process. Kept as text when they failed, so every asker gets the same failure.
 #[derive(Default)]
@@ -35,8 +35,8 @@ pub(crate) struct Cells<'a> {
 
 /// The lazy planning of one hook process.
 pub(crate) struct Planning<'a> {
+    pub(crate) ctx: Context<'a>,
     pub(crate) world: &'a World,
-    pub(crate) engine: Engine<'a>,
     pub(crate) scope: &'a Scope,
     cells: &'a Cells<'a>,
 }
@@ -55,8 +55,8 @@ fn read_optional(path: &Path) -> Result<Option<Vec<u8>>, HookError> {
 
 impl<'a> Planning<'a> {
     /// The planning of `scope`'s level.
-    pub(crate) fn new(world: &'a World, engine: Engine<'a>, scope: &'a Scope, cells: &'a Cells<'a>) -> Planning<'a> {
-        Planning { world, engine, scope, cells }
+    pub(crate) fn new(ctx: Context<'a>, scope: &'a Scope, cells: &'a Cells<'a>) -> Planning<'a> {
+        Planning { ctx, world: ctx.world, scope, cells }
     }
 
     fn project_root(&self) -> Option<&'a Path> {
@@ -74,7 +74,7 @@ impl<'a> Planning<'a> {
                 None => Inputs::bundled_only(),
             }
             .trusting_bundled();
-            Catalog::load(&inputs, self.engine.inventory).map_err(|issues| {
+            Catalog::load(&inputs, &self.ctx.inventory()).map_err(|issues| {
                 HookError::Packs(issues.errors().take(3).map(ToString::to_string).collect::<Vec<_>>().join("; "))
             })
         })
@@ -119,13 +119,13 @@ impl<'a> Planning<'a> {
         kept(&self.cells.facts, || {
             let catalog = self.catalog()?;
             let Some(root) = self.project_root() else {
-                return Ok(ProjectFacts::user_level(catalog, self.engine.ecosystems));
+                return Ok(ProjectFacts::user_level(catalog, self.ctx.registry));
             };
             let (config, _) = self.configs()?;
             let git = self.world.git.repo(root);
             let paths = git.ls_files(Listed::TrackedAndUntracked, &[])?;
             let files = RepoFiles::new(paths, Box::new(WorkTree::new(root)));
-            Ok(ProjectFacts::gather(catalog, config, self.engine.ecosystems, files)?)
+            Ok(ProjectFacts::gather(catalog, config, self.ctx.registry, files)?)
         })
     }
 
@@ -150,14 +150,14 @@ impl<'a> Planning<'a> {
             let home = &self.world.home;
             let (cache, record) = match (self.scope.level, &self.scope.project) {
                 (Level::Project, Some(p)) => {
-                    (PlanCache::in_dir(&home.plan_cache_dir(&p.repo), "project"), home.machine_record(&p.repo))
+                    (PlanCache::in_dir(&home.plan_cache_dir(Some(&p.repo)), "project"), home.machine_record(&p.repo))
                 }
                 (Level::Project, None) => return Err(HookError::NoPlan),
                 (Level::User, _) => {
                     let Some(config) = self.world.env.claude_config_dir() else {
                         return Err(HookError::NoPlan);
                     };
-                    (PlanCache::in_dir(&home.user_state_dir().join("plan"), "user"), config.join(USER_RECORD))
+                    (PlanCache::in_dir(&home.plan_cache_dir(None), "user"), config.join(USER_RECORD))
                 }
             };
             let inputs = match (self.scope.level, &self.scope.project) {

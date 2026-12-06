@@ -1,13 +1,12 @@
 //! The reviewer's lifecycle and permission requests (09.86–09.98, 09.100). Only the level holding the duties
 //! answers them.
 
-use super::pre::is_reviewer;
 use super::{Ctx, Decision, Effect, ReviewChange};
-use crate::cache::ServerTool;
-use crate::event::{Actor, AgentKind, Call, Tool};
-use crate::response::{AllowDeny, Pre, Response, Verdict};
-use crate::review::{AskKey, AskPolicy, Asked, PromptFacts, Review, ReviewState, prompt, read_answer, texts};
-use crate::wire::{is_reviewer_type, reviewer_input};
+use crate::hook::cache::ServerTool;
+use crate::hook::event::{Actor, AgentKind, Call, Tool};
+use crate::hook::response::{AllowDeny, Pre, Response, Verdict};
+use crate::hook::review::{AskKey, AskPolicy, Asked, PromptFacts, Review, ReviewState, prompt, read_answer, texts};
+use crate::host::wire::reviewer_input;
 
 /// The criteria every permission request is judged against (09.86).
 const PERMISSION_CONCERN: &str = "Claude Code asks permission for this call: nobody is there to give it.";
@@ -106,7 +105,7 @@ pub(super) fn reviewer_call(ctx: &Ctx<'_>, call: &Call) -> Option<Decision> {
 /// A call of another agent the reviewer lifecycle answers (09.87, 09.96); `None` for every other call.
 pub(super) fn main_call(ctx: &Ctx<'_>, call: &Call) -> Option<Decision> {
     match &call.tool {
-        Tool::Agent { subagent_type } if is_reviewer_type(subagent_type.as_deref()) => {
+        Tool::Agent { kind: AgentKind::Reviewer } => {
             let waiting = ctx.state.reviews.iter().find(|r| matches!(r.state, ReviewState::Waiting { .. }))?;
             Some(Decision::of(Response::Pre(Pre::Rewrite(reviewer_input(&call.input, &waiting.prompt)))))
         }
@@ -135,7 +134,7 @@ pub(super) fn subagent_start(ctx: &Ctx<'_>) -> Decision {
 
 /// SubagentStop (09.92, 09.93, 09.98).
 pub(super) fn subagent_stop(ctx: &Ctx<'_>, text: &str) -> Decision {
-    if !ctx.scope.holds_duties() || !is_reviewer(ctx) {
+    if !ctx.scope.holds_duties() || !ctx.reviewer {
         return Decision::none();
     }
     match my_review(ctx) {
@@ -157,7 +156,7 @@ pub(super) fn permission(ctx: &Ctx<'_>, call: &Call) -> Decision {
     if policy == AskPolicy::Person {
         return Decision::none();
     }
-    if is_reviewer(ctx) {
+    if ctx.reviewer {
         return Decision::of(Response::Verdict(Verdict {
             decision: AllowDeny::Deny,
             reason: texts::NO_CHANGES.to_owned(),
@@ -189,6 +188,5 @@ pub(super) fn permission(ctx: &Ctx<'_>, call: &Call) -> Decision {
             state: ReviewState::Waiting { since: ctx.fixed.now },
         })));
     }
-    Decision::of(Response::Verdict(Verdict { decision: AllowDeny::Deny, reason: texts::REVIEW_NEEDED.to_owned() }))
-        .with(effects)
+    Decision::of(Response::Verdict(Verdict { decision: AllowDeny::Deny, reason: texts::review_needed() })).with(effects)
 }

@@ -9,9 +9,9 @@ use forge_core::world::git::GitRepo;
 use forge_core::world::home::RepoId;
 pub use forge_packs::model::items::Level;
 
-use crate::event::Envelope;
-use crate::notes::NoteStore;
-use crate::store::SessionStore;
+use crate::hook::event::Envelope;
+use crate::hook::notes::NoteStore;
+use crate::hook::store::SessionStore;
 
 /// The files that make a directory a project (spec 09 "Project of a call"), in preference order.
 const PROJECT_FILES: &[&str] = &[SHARED_RECORD, "forge.yaml"];
@@ -121,12 +121,8 @@ pub(crate) fn resolve(world: &World, envelope: &Envelope, level: Level) -> Scope
         Some(d) if d.join(USER_RECORD).is_file() => Applied::Yes,
         _ => Applied::No,
     };
-    let (store, notes) = match &project {
-        Some(p) => (
-            SessionStore::at(world.home.session_dir(&p.repo, &envelope.session)),
-            NoteStore::of_repo(&world.home, &p.repo),
-        ),
-        None => (SessionStore::at(world.home.user_session_dir(&envelope.session)), NoteStore::of_user(&world.home)),
-    };
+    let repo = project.as_ref().map(|p| &p.repo);
+    let store = SessionStore::at(world.home.session_dir(repo, &envelope.session));
+    let notes = NoteStore::of(&world.home, repo);
     Scope { level, project, duties: Duties::of(user), store, notes, cwd }
 }

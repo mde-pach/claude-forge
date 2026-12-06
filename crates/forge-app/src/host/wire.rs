@@ -6,17 +6,17 @@
 
 use std::path::PathBuf;
 
-use forge_apply::desired::hooks::{CLAUDE_TOOLS, REVIEWER, ToolKind};
 use forge_core::ids::SessionId;
-use forge_guard::ToolCall;
+use forge_packs::model::items::FileTool;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use crate::event::{
+use crate::hook::event::{
     Actor, AgentKind, Call, Continuing, EditChange, Ended, Envelope, EventName, Every, HookEvent, PermissionMode,
     Prompt, Replacement, StartSource, Tool, ToolUseId,
 };
-use crate::response::{AllowDeny, Pre, Response};
+use crate::hook::response::{AllowDeny, Pre, Response};
+use crate::host::{REVIEWER, ToolKind, kind_of};
 
 /// The input as Claude Code writes it.
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -86,32 +86,34 @@ fn paths(input: &Value, keys: &[&str]) -> Vec<String> {
     keys.iter().filter_map(|k| text(input, k)).filter(|p| !p.is_empty()).collect()
 }
 
-/// Claude Code's own tools' path and command keys are forge-guard's [`ToolCall`]'s (resolution 158); these are the
-/// keys tool servers' tools use.
+/// The keys tool servers' tools name paths with (Claude Code's own are [`crate::host::paths`]').
 const SERVER_KEYS: &[&str] = &["file_path", "relative_path", "path"];
 
-/// The paths a Claude Code tool's input names (forge-guard's keys), the empty ones left out.
+/// The paths a Claude Code tool's input names, the empty ones left out.
 fn claude_paths(input: &Value) -> Vec<String> {
-    ToolCall::paths(input).into_iter().filter(|p| !p.is_empty()).map(str::to_owned).collect()
+    crate::host::paths(input).into_iter().filter(|p| !p.is_empty()).map(str::to_owned).collect()
 }
 
 fn tool_of(name: &str, input: &Value) -> Tool {
     if let Some((server, tool)) = server_tool(name) {
         return Tool::Server { server, tool, paths: paths(input, SERVER_KEYS) };
     }
-    let Some((_, kind)) = CLAUDE_TOOLS.iter().find(|(n, _)| *n == name) else {
+    let Some(kind) = kind_of(name) else {
         return Tool::Other;
     };
-    match kind {
-        ToolKind::Shell => Tool::Shell { command: ToolCall::command(input).unwrap_or_default().to_owned() },
-        ToolKind::Read => Tool::Read { paths: claude_paths(input) },
-        ToolKind::Edit => Tool::Edit { path: claude_paths(input).into_iter().next(), change: edit_change(input) },
-        ToolKind::Agent => Tool::Agent { subagent_type: text(input, "subagent_type") },
-        ToolKind::Handback => {
+    let file = name.parse::<FileTool>();
+    match (kind, file) {
+        (ToolKind::Read, Ok(tool)) => Tool::Read { tool, paths: claude_paths(input) },
+        (ToolKind::Edit, Ok(tool)) => {
+            Tool::Edit { tool, path: claude_paths(input).into_iter().next(), change: edit_change(input) }
+        }
+        (ToolKind::Shell, _) => Tool::Shell { command: crate::host::command(input).unwrap_or_default().to_owned() },
+        (ToolKind::Agent, _) => Tool::Agent { kind: agent_kind(input.get("subagent_type").and_then(Value::as_str)) },
+        (ToolKind::Handback, _) => {
             Tool::Handback { message: text(input, "message").or_else(|| text(input, "result")).unwrap_or_default() }
         }
-        ToolKind::Message => Tool::Message { to: text(input, "to").or_else(|| text(input, "recipient")) },
-        ToolKind::ServerOther => Tool::Other,
+        (ToolKind::Message, _) => Tool::Message { to: text(input, "to").or_else(|| text(input, "recipient")) },
+        (ToolKind::Read | ToolKind::Edit | ToolKind::ServerOther, _) => Tool::Other,
     }
 }
 
@@ -161,9 +163,9 @@ pub(crate) fn streams_input(args: &str) -> bool {
     STREAMED_INPUT.iter().any(|w| padded.contains(w))
 }
 
-/// Whether a subagent agent type is the reviewer's.
-pub(crate) fn is_reviewer_type(agent_type: Option<&str>) -> bool {
-    agent_type == Some(REVIEWER)
+/// A subagent agent type, as far as the session cares.
+fn agent_kind(agent_type: Option<&str>) -> AgentKind {
+    if agent_type == Some(REVIEWER) { AgentKind::Reviewer } else { AgentKind::Other }
 }
 
 fn event(name: EventName, input: &Input, claude_event: &str) -> HookEvent {
@@ -214,10 +216,7 @@ pub(crate) fn parse(name: EventName, stdin: &[u8]) -> Option<Envelope> {
         .unwrap_or_else(|| name.default_claude_event().to_owned());
     let actor = match input.agent_id.as_deref().and_then(safe) {
         None => Actor::Main,
-        Some(id) => Actor::Subagent {
-            id,
-            kind: if is_reviewer_type(input.agent_type.as_deref()) { AgentKind::Reviewer } else { AgentKind::Other },
-        },
+        Some(id) => Actor::Subagent { id, kind: agent_kind(input.agent_type.as_deref()) },
     };
     Some(Envelope {
         name,

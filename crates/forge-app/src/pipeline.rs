@@ -5,9 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
-use forge_apply::desired::{
-    ActiveFormatter, HooksDir, Inputs, Reviewer, SandboxValues, Server, SettingsTarget, TriggerEvent,
-};
+use forge_apply::desired::{ActiveFormatter, HooksDir, Inputs, SandboxValues, Server, SettingsTarget};
 use forge_apply::setup::SetupRunner;
 use forge_apply::{Actual, Built, ChangeSet, Record, build, diff};
 use forge_capabilities::Triggers;
@@ -41,10 +39,10 @@ const ADD_DEV: &str = "add-dev";
 /// reviewer's settings, git's hooks directory, the OS.
 pub(crate) struct MachineSide {
     servers: Vec<Server>,
-    triggers: Vec<TriggerEvent>,
+    hooks: Vec<(String, Value)>,
     plugins: BTreeSet<String>,
     home: Option<PathBuf>,
-    reviewer: Reviewer,
+    reviewer: String,
     hooks_dir: HooksDir,
     os: Os,
 }
@@ -62,26 +60,23 @@ impl MachineSide {
         servers: Vec<Server>,
     ) -> Result<MachineSide, AppError> {
         let world = ctx.world;
-        let triggers = Triggers::embedded()
-            .map_err(|e| AppError::Other(e.to_string()))?
-            .entries()
-            .into_iter()
-            .map(|t| TriggerEvent { event: t.event, tools: t.tools })
-            .collect();
+        let triggers = Triggers::embedded().map_err(|e| AppError::Other(e.to_string()))?.entries();
+        let servers = if plan.level() == Level::Project { servers } else { Vec::new() };
+        let tools: Vec<_> = servers.iter().map(|s| s.tools.clone()).collect();
         let hooks_dir = match &loaded.root {
             Some(root) => hooks_dir(world, root),
             None => HooksDir::Outside,
         };
         let os = this_os();
         Ok(MachineSide {
-            servers: if plan.level() == Level::Project { servers } else { Vec::new() },
-            triggers,
+            hooks: crate::host::hooks::groups(plan.level(), &tools, &triggers),
+            servers,
             plugins: user_plugins(&claude_dir(world)?),
             home: world.env.home_dir(),
-            reviewer: Reviewer {
-                model: world.env.review_model().unwrap_or(REVIEW_MODEL).to_owned(),
-                effort: world.env.review_effort().unwrap_or(REVIEW_EFFORT).to_owned(),
-            },
+            reviewer: crate::host::reviewer_definition(
+                world.env.review_model().unwrap_or(REVIEW_MODEL),
+                world.env.review_effort().unwrap_or(REVIEW_EFFORT),
+            ),
             hooks_dir,
             os,
         })
@@ -100,12 +95,12 @@ impl MachineSide {
             versions,
             settings,
             servers: &self.servers,
-            triggers: &self.triggers,
+            hooks: &self.hooks,
             os: self.os,
             sandbox,
             user_plugins: &self.plugins,
             home: self.home.as_deref(),
-            reviewer: self.reviewer.clone(),
+            reviewer: &self.reviewer,
             hooks_dir: self.hooks_dir.clone(),
         }
     }

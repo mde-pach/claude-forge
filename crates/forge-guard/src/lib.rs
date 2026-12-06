@@ -7,7 +7,6 @@
 //!   the combined [`Answer`], with the behaviour states to record. Built-in deciders are pure functions of the
 //!   parsed line; what they need from the project and the machine comes through the caller's [`Surroundings`].
 //! - [`precedence`]: the one function combining answers (deny > ask > no opinion; 04.90).
-//! - [`PermissionRule`]: a Claude Code permission rule, read as Claude Code reads it (04.96).
 //!
 //! Pure: no file system, process, environment or clock. The caller passes the moment and the lookups.
 
@@ -32,4 +31,3 @@ pub use error::{GuardError, Problem};
 pub use guard::{BehaviourCounts, BehaviourEffect, CallDecision, FreshSession, Guard, Permissions};
 pub use line::{Line, SimpleCommand};
 pub use model::{CommandModels, Does};
-pub use permission::{FileTool, PermissionCall, PermissionRule};

@@ -250,7 +250,7 @@ fn permission_holds(rule: &PermissionRule, call: &ToolCall<'_>, ctx: &Context<'_
             let abs = ctx.absolute(p);
             rule.matches(PermissionCall::File(*tool, &abs.to_string_lossy()), ctx.root, ctx.home)
         }),
-        Act::Command(line) => rule.matches(PermissionCall::Bash(line), ctx.root, ctx.home),
-        Act::Other => rule.matches(PermissionCall::Other(call.tool, None), ctx.root, ctx.home),
+        Act::Command(line) => rule.matches(PermissionCall::Command(call.tool, line), ctx.root, ctx.home),
+        Act::Other(arg) => rule.matches(PermissionCall::Other(call.tool, *arg), ctx.root, ctx.home),
     }
 }

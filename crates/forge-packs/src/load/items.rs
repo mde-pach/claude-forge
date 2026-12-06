@@ -14,9 +14,9 @@ use crate::model::code::{Builtin, kind};
 use crate::model::condition::{AtomKind, Site};
 use crate::model::grep::{Grep, RecordSyntax, Records};
 use crate::model::items::{
-    Action, AstGrep, Capability, DeciderRef, Decision, Enforcement, FilesVia, Fix, Guard, Hint, Level, Need, OsNote,
-    Pack, Permission, Policy, PolicyBody, Rule, RuleCase, RuleTests, RunCheck, SandboxEntry, SandboxValue, Scope,
-    ScopeFiles, Scratch, Setup, SetupAction, SetupStep, TestDep, ToolCheck, TypeSpec, TypeTest, Via,
+    Action, AstGrep, Capability, DeciderRef, Decision, Enforcement, FileTool, FilesVia, Fix, Guard, Hint, Level, Need,
+    OsNote, Pack, Permission, Policy, PolicyBody, Rule, RuleCase, RuleTests, RunCheck, SandboxEntry, SandboxValue,
+    Scope, ScopeFiles, Scratch, Setup, SetupAction, SetupStep, TestDep, ToolCheck, TypeSpec, TypeTest, Via,
 };
 use crate::model::keys::{KeyAssert, Keys};
 use crate::model::support::Tool;
@@ -646,10 +646,6 @@ fn rule(
     })
 }
 
-/// The Claude Code tools a `via: hook` permission may name: the file tools and the searches, matched on the path
-/// they read (04.95).
-const HOOK_TOOLS: &[&str] = &["Read", "NotebookRead", "Edit", "MultiEdit", "Write", "NotebookEdit", "Grep", "Glob"];
-
 /// Two sandbox entries setting one key from packs at the same depth of one level (resolutions 93, 175): which
 /// one wins is not decided, unless both are lists (merged) or both set the same value. Entries of two levels go to two
 /// settings files.
@@ -766,13 +762,13 @@ fn policy(id: RuleId, f: &Found, w: wp::PolicyFile, ctx: &mut Ctx<'_>) -> Option
             for (i, p) in w.permissions.iter().flatten().enumerate() {
                 let via = p.via.unwrap_or_default();
                 let tool = p.rule.split_once('(').map_or(p.rule.as_str(), |(t, _)| t);
-                if via == Via::Hook && !HOOK_TOOLS.contains(&tool) {
+                if via == Via::Hook && tool.parse::<FileTool>().is_err() {
                     ctx.issues.error(
                         file,
                         ptr(&ptr("/permissions", i), "rule"),
                         format!(
                             "a via: hook permission names a file tool ({}), not {tool} (04.95)",
-                            HOOK_TOOLS.join(", ")
+                            <FileTool as strum::VariantNames>::VARIANTS.join(", ")
                         ),
                     );
                 }

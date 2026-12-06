@@ -3,10 +3,8 @@
 //!
 //! - [`Out`]: stdout (reports) and stderr (the person's lines, each `forge: …`, 11.13).
 //! - [`Prompt`]: questions to the person at a terminal (decisions, consent, setups, the selector's key).
-//! - [`RecordedNotes`]: the notes hooks recorded for the person (11.9), taken by `forge status` and `forge apply`.
 
 use forge_core::output::Note;
-use forge_core::world::home::RepoId;
 
 /// stdout was closed before the report was written (`forge status | head`): the command ends quietly, exit 141
 /// (11.16).
@@ -88,21 +86,5 @@ impl Prompt for NoTerminal {
 
     fn ask(&self, _: &Question<'_>) -> Reply {
         Reply::No
-    }
-}
-
-/// The notes hooks recorded for the person in the repository's state (11.9, 11.10).
-pub trait RecordedNotes: Sync {
-    /// The recorded notes, removed from the store (`forge status` and `forge apply` print them, then clear them).
-    fn take(&self, repo: &RepoId) -> Vec<Note>;
-}
-
-/// No note store.
-#[derive(Debug, Clone, Copy, Default)]
-pub struct NoRecordedNotes;
-
-impl RecordedNotes for NoRecordedNotes {
-    fn take(&self, _: &RepoId) -> Vec<Note> {
-        Vec::new()
     }
 }

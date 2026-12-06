@@ -5,7 +5,6 @@
 
 pub mod commit;
 pub mod formatters;
-pub mod hooks;
 pub mod norms;
 pub(crate) mod tools;
 
@@ -29,7 +28,6 @@ use crate::place::{ArtifactPath, Bases, KeyPath, PathError, SettingsFile};
 use crate::record::Meta;
 pub use commit::HooksDir;
 pub use formatters::{ActiveFormatter, formatters};
-pub use hooks::{ServerTools, TriggerEvent};
 pub use tools::ToolConfigError;
 
 /// The Claude Code version this Forge needs (the record's `claude_code_min`).
@@ -42,6 +40,17 @@ pub enum SettingsTarget {
     Shared,
     /// `.claude/settings.local.json`, this machine's (`--settings-local`).
     Local,
+}
+
+/// A server's tools by kind, from its tool's `serve.mcp.tools` (09.3).
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct ServerTools {
+    /// The server name.
+    pub server: String,
+    /// Its read tools.
+    pub read: Vec<String>,
+    /// Its edit tools.
+    pub edit: Vec<String>,
 }
 
 /// A server of an active tool, as forge-services renders its `serve.mcp` facet for this project (10.32–10.36).
@@ -61,15 +70,6 @@ pub struct Server {
     pub conflicts: Vec<String>,
 }
 
-/// The reviewer's settings on this machine (10.37).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Reviewer {
-    /// `FORGE_REVIEW_MODEL`, else `inherit`.
-    pub model: String,
-    /// `FORGE_REVIEW_EFFORT`, else `medium`.
-    pub effort: String,
-}
-
 /// A `sandbox-value` pack extension's answer, run by the caller through forge-sdk (04.117).
 pub trait SandboxValues {
     /// The value `code` finds on this machine: its paths, or `Err` with why there is none (the entry is left out,
@@ -87,8 +87,8 @@ pub struct Inputs<'a> {
     pub settings: SettingsTarget,
     /// The active tools' servers.
     pub servers: &'a [Server],
-    /// The capability triggers' events.
-    pub triggers: &'a [TriggerEvent],
+    /// The hook entries of the level: `(event, matcher group)`, the host's (spec 09 Formats, "Hook entries").
+    pub hooks: &'a [(String, Value)],
     /// This machine's OS.
     pub os: Os,
     /// This machine's sandbox values.
@@ -97,8 +97,8 @@ pub struct Inputs<'a> {
     pub user_plugins: &'a BTreeSet<String>,
     /// The person's home directory, for the user level's permission path (10.21).
     pub home: Option<&'a Path>,
-    /// The reviewer's settings.
-    pub reviewer: Reviewer,
+    /// The reviewer's definition with this machine's settings (10.37).
+    pub reviewer: &'a str,
     /// Where git runs hooks (project level).
     pub hooks_dir: HooksDir,
 }
@@ -233,15 +233,8 @@ impl Builder<'_, '_, '_, '_> {
     }
 
     fn reviewer(&mut self) -> Result<(), PathError> {
-        let r = &self.inputs.reviewer;
-        let content = format!(
-            "---\nname: {}\ndescription: Forge's reviewer. Answers one question Forge asks about a tool call in a session nobody attends.\nmodel: {}\neffort: {}\nbackground: false\n---\nYou review one tool call for Forge. Read the question, look at what you need, and answer with the verdict it asks for (allow or deny) and one short paragraph saying why. Never edit files or run commands.\n",
-            hooks::REVIEWER,
-            r.model,
-            r.effort
-        );
         let path = self.bases.claude_path(REVIEWER_FILE)?;
-        self.owned(path, content, Audience::Machine);
+        self.owned(path, self.inputs.reviewer.to_owned(), Audience::Machine);
         Ok(())
     }
 
@@ -320,9 +313,8 @@ impl Builder<'_, '_, '_, '_> {
 
     fn hook_entries(&mut self) {
         let target = self.shared_target();
-        let servers: Vec<ServerTools> = self.inputs.servers.iter().map(|s| s.tools.clone()).collect();
-        for (event, group) in hooks::groups(self.plan.level(), &servers, self.inputs.triggers) {
-            self.entry(target.clone(), KeyPath::new(["hooks".to_owned(), event]), Value::Array(vec![group]));
+        for (event, group) in self.inputs.hooks {
+            self.entry(target.clone(), KeyPath::new(["hooks", event.as_str()]), Value::Array(vec![group.clone()]));
         }
     }
 

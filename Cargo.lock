@@ -681,7 +681,6 @@ dependencies = [
  "forge-ecosystems",
  "forge-extensions",
  "forge-guard",
- "forge-hooks",
  "forge-launcher",
  "forge-model",
  "forge-packs",
@@ -763,26 +762,6 @@ dependencies = [
  "thiserror 2.0.21",
  "tree-sitter",
  "tree-sitter-bash",
-]
-
-[[package]]
-name = "forge-hooks"
-version = "0.7.0-dev"
-dependencies = [
- "forge-apply",
- "forge-capabilities",
- "forge-check",
- "forge-core",
- "forge-guard",
- "forge-model",
- "forge-packs",
- "forge-sdk",
- "forge-services",
- "forge-tools",
- "serde",
- "serde_json",
- "strum",
- "thiserror 2.0.21",
 ]
 
 [[package]]

@@ -10,10 +10,10 @@ use forge_core::hash::Sha256Hex;
 use forge_core::world::git::GitRepo;
 use forge_core::world::proc::{ExitStatus, Invocation, Proc};
 
-use crate::budgets::Budgets;
-use crate::error::HookError;
-use crate::store::private_dir;
-use crate::turn::{BaseEntry, BaseState, Tracking, TurnBase};
+use crate::hook::budgets::Budgets;
+use crate::hook::error::HookError;
+use crate::hook::store::private_dir;
+use crate::hook::turn::{BaseEntry, BaseState, Tracking, TurnBase};
 
 /// Paths a snapshot leaves out besides ignored files (09.35).
 fn left_out(path: &str) -> bool {

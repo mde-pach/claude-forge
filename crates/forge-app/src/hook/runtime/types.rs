@@ -20,11 +20,11 @@ use forge_services::server::{Place, ServerName};
 use forge_services::types::client::{TypesClient, TypesError, label};
 
 use super::Live;
-use crate::decide::{TypeAnswer, TypesEffect};
-use crate::error::HookError;
-use crate::scope::Project;
-use crate::store::private_dir;
-use crate::turn::TurnBase;
+use crate::hook::decide::{TypeAnswer, TypesEffect};
+use crate::hook::error::HookError;
+use crate::hook::scope::Project;
+use crate::hook::store::private_dir;
+use crate::hook::turn::TurnBase;
 
 /// A hook asks a type service briefly: a ping, a registration.
 const HOOK_WAITS: Waits = Waits { ping: Duration::from_millis(300), question: Duration::from_secs(2), ..WAITS };
@@ -89,7 +89,7 @@ fn start(live: &Live<'_>, service: &Service, session: &str) -> Option<Note> {
     let until = std::time::Instant::now() + live.budgets.types_start;
     let lock = StartLock::take(&service.place.lock, until, &HOOK_WAITS).ok();
     if lock.is_some() && service.client.ping().is_err() {
-        let inv = Invocation::new(live.planning.engine.forge).args(service.name.serve_args()).cwd(&service.place.root);
+        let inv = Invocation::new(live.planning.ctx.exe).args(service.name.serve_args()).cwd(&service.place.root);
         if let Err(e) = world.proc.spawn_detached(&inv) {
             return Some(Note::new(
                 NoteKind::Machine,

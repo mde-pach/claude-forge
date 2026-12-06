@@ -16,6 +16,7 @@ use std::process::ExitCode;
 use clap::{CommandFactory, FromArgMatches};
 use forge_app::apply::ApplyFlags;
 use forge_app::check::{CheckFlags, Scope};
+use forge_app::hook::Level as HookLevel;
 use forge_app::project::Target;
 use forge_app::remove::RemoveFlags;
 use forge_app::status::Render;
@@ -23,13 +24,10 @@ use forge_app::{AppError, Context, Exit};
 use forge_apply::desired::SettingsTarget;
 use forge_check::AstGrammars;
 use forge_core::world::World;
-use forge_hooks::{Engine, HookInput, Level as HookLevel};
 use forge_launcher::Outcome;
-use forge_sdk::Built;
 
 use crate::cli::{Cli, Command, Level, PackCommand, SelfCommand};
-use crate::code::SessionUnits;
-use crate::terminal::{Console, HookNotes, Std, person_lines};
+use crate::terminal::{Console, Std, person_lines};
 
 /// The program's name when `argv[0]` says nothing.
 const PROGRAM: &str = "claude-forge";
@@ -81,15 +79,14 @@ fn run(args: &[OsString]) -> u8 {
         grammars: &grammars,
         out: &Std,
         prompt: &Console,
-        notes: &HookNotes { home: &world.home },
         launcher: None,
         exe: &exe,
     };
 
     // 11.30: the agent's own command is refused before anything else.
-    if let Ok(cli) = &parsed
-        && cli.command.refused_to_the_agent()
-        && let Err(e) = forge_app::check::refuse_agent(&ctx)
+    let words: Vec<String> = args.iter().skip(1).map(|a| a.to_string_lossy().into_owned()).collect();
+    if parsed.is_ok()
+        && let Err(e) = forge_app::check::refuse_agent(&ctx, &words)
     {
         return render(&ctx, Err(e));
     }
@@ -120,7 +117,7 @@ fn run(args: &[OsString]) -> u8 {
         Ok(cli) => cli,
         Err(e) => return usage(&e),
     };
-    command(&ctx, &grammars, cli.command, reports)
+    command(&ctx, cli.command, reports)
 }
 
 /// Help and `--version` on stdout, exit 0; a usage error as one `forge: ` line, exit 2 (11.14).
@@ -165,9 +162,9 @@ fn render_as(json: bool) -> Render {
 }
 
 /// Runs a command: the session, an internal entry, a server, or a use case.
-fn command(ctx: &Context<'_>, grammars: &AstGrammars, command: Command, reports: bool) -> u8 {
+fn command(ctx: &Context<'_>, command: Command, reports: bool) -> u8 {
     let result = match command {
-        Command::Hook(h) => return hook_call(ctx, grammars, &h),
+        Command::Hook(h) => return hook_call(ctx, &h),
         Command::Internal(i) => return internal::run(ctx, &i),
         Command::Serve(s) => forge_app::servers::serve(ctx, &s.words),
         Command::Apply(a) => forge_app::apply::apply(
@@ -230,15 +227,10 @@ fn stdin_request() -> Option<Vec<u8>> {
 }
 
 /// `forge hook [--user] <event>`: Claude Code's input on stdin, the response on stdout (11.33).
-fn hook_call(ctx: &Context<'_>, grammars: &AstGrammars, h: &cli::HookArgs) -> u8 {
-    let (world, registry) = (ctx.world, ctx.registry);
-    let inventory = Built { registry, grammars };
-    let units = SessionUnits { env: world.env.clone() };
-    let engine = Engine { inventory: &inventory, ecosystems: registry, registry, units: &units, forge: ctx.exe };
+fn hook_call(ctx: &Context<'_>, h: &cli::HookArgs) -> u8 {
     let level = if h.user { HookLevel::User } else { HookLevel::Project };
     let input = stdin_request().unwrap_or_default();
-    let emitted =
-        forge_hooks::run(world, engine, HookInput { level, event: &h.event, stdin: &input, launcher: ctx.launcher });
+    let emitted = forge_app::hook::run(*ctx, level, &h.event, &input);
     let _ = std::io::stdout().lock().write_all(&emitted.stdout);
     let _ = std::io::stderr().lock().write_all(&emitted.stderr);
     u8::try_from(emitted.code).unwrap_or(0)

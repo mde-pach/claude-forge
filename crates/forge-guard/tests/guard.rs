@@ -9,11 +9,12 @@ use std::sync::LazyLock;
 use forge_core::ids::{CommandId, RoleName};
 use forge_guard::line::{Line, Start};
 use forge_guard::{
-    Act, Answer, CommandModels, Context, Decision, FileTool, FreshSession, Guard, Moment, Permissions, Surroundings,
-    ToolCall, TurnChanges,
+    Act, Answer, CommandModels, Context, Decision, FreshSession, Guard, Moment, Permissions, Surroundings, ToolCall,
+    TurnChanges,
 };
 use forge_packs::ids::{DataName, FactName};
 use forge_packs::model::command::Command;
+use forge_packs::model::items::FileTool;
 use forge_packs::{BundledChecks, Catalog, CodeKind, FileTree, Inputs, Inventory};
 use proptest::prelude::*;
 use rstest::rstest;
@@ -197,7 +198,7 @@ fn answer(guard: &Guard, world: &World, act: Act<'_>, tool: &str) -> Answer {
 /// The reason of the answer on the Bash line `line`, `None` for no opinion; panics when the decision is not `want`.
 fn on_line(guard: &Guard, world: &World, line: &str, want: Option<Decision>) -> Option<String> {
     let parsed = guard.parse(line, Path::new(ROOT), Some(Path::new(HOME)));
-    let got = answer(guard, world, Act::Command(&parsed), ToolCall::SHELL);
+    let got = answer(guard, world, Act::Command(&parsed), "Bash");
     assert_eq!(got.verdict().map(|v| v.decision), want, "{line:?}: {got:?}");
     got.verdict().map(|v| v.reason.to_string())
 }

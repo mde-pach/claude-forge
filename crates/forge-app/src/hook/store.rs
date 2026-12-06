@@ -15,11 +15,11 @@ use forge_guard::BehaviourState;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
-use crate::error::HookError;
-use crate::event::ToolUseId;
-use crate::response::Verdict;
-use crate::review::{AskKey, Review};
-use crate::turn::Turn;
+use crate::hook::error::HookError;
+use crate::hook::event::ToolUseId;
+use crate::hook::response::Verdict;
+use crate::hook::review::{AskKey, Review};
+use crate::hook::turn::Turn;
 
 /// Findings held for a batch (09.61): each file judged and its finding lines.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]

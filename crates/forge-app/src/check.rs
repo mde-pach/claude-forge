@@ -47,12 +47,19 @@ pub struct CheckFlags {
     pub json: bool,
 }
 
-/// Refuses a command the agent ran (11.30); `hook`, `internal`, `serve`, `types`, `use`, `pack validate`,
-/// `pack test` and `pack dump` do not call it.
-pub fn refuse_agent(ctx: &Context<'_>) -> Result<(), AppError> {
+/// The `forge` commands the agent may run (11.30), by their first words: every other is refused.
+const AGENT_COMMANDS: &[&str] = &["hook", "internal", "serve", "types", "use", "pack"];
+
+/// Whether the agent may run the `forge` command whose words follow the program name (11.30).
+pub fn agent_may_run<S: AsRef<str>>(words: &[S]) -> bool {
+    words.first().is_some_and(|w| AGENT_COMMANDS.contains(&w.as_ref()))
+}
+
+/// Refuses a command the agent ran (11.30), given the words after the program name.
+pub fn refuse_agent<S: AsRef<str>>(ctx: &Context<'_>, words: &[S]) -> Result<(), AppError> {
     match ctx.world.env.caller() {
-        Caller::Agent => Err(AppError::RunByAgent),
-        Caller::Person => Ok(()),
+        Caller::Agent if !agent_may_run(words) => Err(AppError::RunByAgent),
+        Caller::Agent | Caller::Person => Ok(()),
     }
 }
 

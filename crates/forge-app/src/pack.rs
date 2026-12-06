@@ -14,8 +14,8 @@ use forge_core::ids::RuleId;
 use forge_core::ids::{PathComponent, ToolId};
 use forge_core::world::World;
 use forge_guard::{
-    Act, Answer, BehaviourCounts, BehaviourState, CommandModels, Context as GuardContext, FileTool, Guard, Moment,
-    Permissions, Surroundings, ToolCall, TurnChanges,
+    Act, Answer, BehaviourCounts, BehaviourState, CommandModels, Context as GuardContext, Guard, Moment, Permissions,
+    Surroundings, ToolCall, TurnChanges,
 };
 use forge_model::ports::WorkTree;
 use forge_model::{FactValue, Inactivity, Placement, Plan, ProjectFacts, RepoFiles};
@@ -1185,7 +1185,8 @@ struct CaseCall {
 
 /// The calls of a case (04.126): `Tool(specifier)`, a command string, `{command, files}`, or a list of calls.
 fn calls_of(case: &PolicyCase) -> (Vec<CaseCall>, BTreeMap<String, String>) {
-    let bash = |t: &str| CaseCall { tool: ToolCall::SHELL.to_owned(), text: Some(t.to_owned()), path: None, after: 0 };
+    let bash =
+        |t: &str| CaseCall { tool: crate::host::SHELL.to_owned(), text: Some(t.to_owned()), path: None, after: 0 };
     match case {
         PolicyCase::Text(t) => {
             let call = match t.split_once('(') {
@@ -1193,7 +1194,7 @@ fn calls_of(case: &PolicyCase) -> (Vec<CaseCall>, BTreeMap<String, String>) {
                     if t.ends_with(')') && tool.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') =>
                 {
                     let arg = rest[..rest.len() - 1].to_owned();
-                    if tool == ToolCall::SHELL {
+                    if tool == crate::host::SHELL {
                         bash(&arg)
                     } else {
                         CaseCall { tool: tool.to_owned(), text: None, path: Some(arg), after: 0 }
@@ -1214,7 +1215,7 @@ fn calls_of(case: &PolicyCase) -> (Vec<CaseCall>, BTreeMap<String, String>) {
                     if let Some(cmd) = &c.command {
                         return Some(CaseCall { after: c.after, ..bash(cmd) });
                     }
-                    let path = c.input.as_ref().and_then(|i| ToolCall::paths(i).first().map(|p| (*p).to_owned()));
+                    let path = c.input.as_ref().and_then(|i| crate::host::paths(i).first().map(|p| (*p).to_owned()));
                     Some(CaseCall { tool: c.tool.clone()?, text: None, path, after: c.after })
                 })
                 .collect();
@@ -1274,10 +1275,10 @@ fn policy_cases(ctx: &Context<'_>, rc: &RuleCases<'_>, models: &CommandModels, p
                 for call in &calls {
                     now = now.after(call.after);
                     let line = call.text.as_ref().map(|t| guard.parse(t, &dir, home.as_deref()));
-                    let act = match (&line, &call.path, call.tool.parse::<FileTool>().ok()) {
+                    let act = match (&line, &call.path, call.tool.parse::<forge_packs::model::items::FileTool>().ok()) {
                         (Some(l), _, _) => Act::Command(l),
                         (None, Some(p), Some(ft)) => Act::Files(ft, vec![p.as_str()]),
-                        _ => Act::Other,
+                        _ => Act::Other(call.path.as_deref()),
                     };
                     let d = guard.decide(&ToolCall { tool: &call.tool, act }, &gctx, &NoCounts(&states), now);
                     for e in d.effects {

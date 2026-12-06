@@ -4,7 +4,7 @@
 use forge_apply::desired::norms::DEFAULTS;
 
 use super::{Ctx, Effect};
-use crate::cache::PackNorms;
+use crate::hook::cache::PackNorms;
 
 /// The norms files' name prefix (`forge-<pack id, / as ->[-<unit-set hash>].md`, 05.3).
 pub(crate) const NORMS_PREFIX: &str = "forge-";

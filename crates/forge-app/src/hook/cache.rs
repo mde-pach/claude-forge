@@ -16,8 +16,8 @@ use forge_packs::model::items::{Action, Enforcement};
 use forge_packs::model::support::{RoleMarker, SourceSpec};
 use serde::{Deserialize, Serialize};
 
-use crate::error::HookError;
-use crate::store::{read_json, write_json};
+use crate::hook::error::HookError;
+use crate::hook::store::{read_json, write_json};
 
 /// `.forge/` directories that are Forge's outputs, not inputs of the plan.
 const OUTPUT_DIRS: &[&str] = &["tools", "personal"];

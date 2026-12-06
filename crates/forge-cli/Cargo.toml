@@ -25,7 +25,6 @@ forge-core.workspace = true
 forge-ecosystems.workspace = true
 forge-extensions.workspace = true
 forge-guard.workspace = true
-forge-hooks.workspace = true
 forge-launcher.workspace = true
 forge-model.workspace = true
 forge-packs.workspace = true

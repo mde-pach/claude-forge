@@ -9,9 +9,9 @@ use forge_core::output::{Note, NoteKind};
 use forge_guard::TurnChanges;
 use serde::{Deserialize, Serialize};
 
-use crate::budgets::{Budgets, TextCap};
-use crate::error::HookError;
-use crate::event::Continuing;
+use crate::hook::budgets::{Budgets, TextCap};
+use crate::hook::error::HookError;
+use crate::hook::event::Continuing;
 
 /// Whether git tracked a path when the snapshot was taken.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

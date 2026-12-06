@@ -17,10 +17,10 @@ use forge_tools::versions::VersionCache;
 use forge_tools::{ToolResolver, ToolSpecs};
 
 use super::planning::Planning;
-use crate::decide::{Outside, OutsideArea, TurnView};
-use crate::error::HookError;
-use crate::store::Mirrored;
-use crate::turn::{RunSummary, RunVerdict};
+use crate::hook::decide::{Outside, OutsideArea, TurnView};
+use crate::hook::error::HookError;
+use crate::hook::store::Mirrored;
+use crate::hook::turn::{RunSummary, RunVerdict};
 
 /// Whether a run may download tools (06.96): an after-edit run is on the hot path.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -90,7 +90,7 @@ pub(crate) fn run(planning: &Planning<'_>, ask: &RunAsk<'_>) -> Result<RunSummar
         return Err(HookError::NoPlan);
     };
     let world = planning.world;
-    let engine = planning.engine;
+    let registry = planning.ctx.registry;
     let catalog = planning.catalog()?;
     let (config, _) = planning.configs()?;
     let decisions = planning.decisions()?;
@@ -125,21 +125,21 @@ pub(crate) fn run(planning: &Planning<'_>, ask: &RunAsk<'_>) -> Result<RunSummar
         Asked::TurnEnd => Request::TurnEnd { turn },
     };
     with_resolver(planning, &project.repo, net, |resolver, _| {
-        let views = engine.units.views(facts, root);
-        let tools = ToolBench::new(resolver, views.as_ref(), root);
+        let views = crate::wiring::FactsUnits::of_facts(facts, root, &world.env);
+        let tools = ToolBench::new(resolver, &views, root);
         let machine = ThisMachine::new(&world.env, root);
         let repo_state = world.home.repo_state_dir(&project.repo);
         let active: BTreeSet<RuleId> =
             plan.rules().filter(|r| !r.units.is_empty()).map(|r| r.rule.id.clone()).collect();
-        let functions = Engine::new(catalog, engine.ecosystems, &active, ask.turn.approved);
+        let functions = Engine::new(catalog, registry, &active, ask.turn.approved);
         let check = Check {
             plan,
             decisions,
             settings: &config.settings,
             tools: &tools,
-            registry: engine.registry,
+            registry,
             functions: &functions,
-            code: engine.ecosystems,
+            code: registry,
             world,
             machine: &machine,
             git: &project.git,

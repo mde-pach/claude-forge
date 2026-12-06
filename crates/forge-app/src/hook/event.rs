@@ -1,9 +1,10 @@
 //! A hook call as Forge's types (spec 09 Definitions): the event, the tool call and its kind, who made it, and the
-//! prompt. Built once by [`crate::wire`] from Claude Code's JSON; nothing downstream reads that JSON again.
+//! prompt. Built once by [`crate::host::wire`] from Claude Code's JSON; nothing downstream reads that JSON again.
 
 use std::path::PathBuf;
 
 use forge_core::ids::SessionId;
+use forge_packs::model::items::FileTool;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use strum::EnumProperty as _;
@@ -89,11 +90,15 @@ pub(crate) enum Tool {
     },
     /// A tool that reads: the paths it names (Grep and Glob: the path searched, else the working directory).
     Read {
+        /// Which.
+        tool: FileTool,
         /// The paths, as written.
         paths: Vec<String>,
     },
     /// A tool that edits: the file it writes, when the input names it, and what it writes there.
     Edit {
+        /// Which.
+        tool: FileTool,
         /// The path, as written.
         path: Option<String>,
         /// What the edit does to the file's text.
@@ -111,7 +116,7 @@ pub(crate) enum Tool {
     /// The Agent tool.
     Agent {
         /// The agent type asked for.
-        subagent_type: Option<String>,
+        kind: AgentKind,
     },
     /// A subagent hands its result back.
     Handback {

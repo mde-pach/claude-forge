@@ -12,13 +12,12 @@ use super::{
     Ctx, Decision, Effect, EnvFile, Fresh, Outside, PersonalLayer, Rewake, Terminal, TestText, TurnView, TypesEffect,
     capability_effects, failed,
 };
-use crate::event::{Call, Ended, Prompt, StartSource, Tool, ToolUseId};
-use crate::response::Response;
-use crate::review::texts;
-use crate::scope::{Applied, Level, Project};
-use crate::store::{BashSnap, Held};
-use crate::turn::{PromptStep, RunSummary, on_person_prompt};
-use crate::wire::is_reviewer_type;
+use crate::hook::event::{AgentKind, Call, Ended, Prompt, StartSource, Tool, ToolUseId};
+use crate::hook::response::Response;
+use crate::hook::review::texts;
+use crate::hook::scope::{Applied, Level, Project};
+use crate::hook::store::{BashSnap, Held};
+use crate::hook::turn::{PromptStep, RunSummary, on_person_prompt};
 
 /// The project of a project-level entry, when it was applied (09.7, 09.21).
 pub(super) fn applied_project<'a>(ctx: &Ctx<'a>) -> Option<&'a Project> {
@@ -287,12 +286,7 @@ fn outside_edit(ctx: &Ctx<'_>, call: &Call, written: &str, caps: Option<String>)
 
 /// PostToolUse / PostToolUseFailure (09.51, 09.55–09.63, 09.95, 05.60).
 pub(super) fn post_tool(ctx: &Ctx<'_>, call: &Call, ended: Ended) -> Decision {
-    if super::pre::is_reviewer(ctx) {
-        return Decision::none();
-    }
-    let reviewer_call =
-        matches!(&call.tool, Tool::Agent { subagent_type } if is_reviewer_type(subagent_type.as_deref()));
-    if reviewer_call {
+    if matches!(&call.tool, Tool::Agent { kind: AgentKind::Reviewer }) {
         return if ctx.scope.holds_duties() {
             Decision::of(Response::Context(texts::RETRY.to_owned()))
         } else {
@@ -300,9 +294,6 @@ pub(super) fn post_tool(ctx: &Ctx<'_>, call: &Call, ended: Ended) -> Decision {
         };
     }
     let (caps, mut effects) = capability_effects(ctx.ports.trigger(&hook_call(ctx, Some(call)), &ctx.state.told));
-    if ctx.scope.level == Level::User {
-        return Decision::of(Response::context(caps)).with(effects);
-    }
     let Some(project) = applied_project(ctx) else {
         return Decision::of(Response::context(caps)).with(effects);
     };
@@ -370,9 +361,6 @@ fn types_run(ctx: &Ctx<'_>) -> bool {
 /// The asynchronous type check after a call (09.66–09.68): the running type services' new errors in the files
 /// the call changed wake the agent.
 pub(super) fn post_tool_types(ctx: &Ctx<'_>, call: &Call) -> Decision {
-    if super::pre::is_reviewer(ctx) {
-        return Decision::none();
-    }
     let Some(project) = applied_project(ctx) else {
         return Decision::none();
     };
@@ -436,7 +424,7 @@ pub(super) fn batch_end(ctx: &Ctx<'_>, ids: &[ToolUseId]) -> Decision {
 
 /// A capability trigger's own entry (09.99).
 pub(super) fn trigger(ctx: &Ctx<'_>, call: Option<&Call>) -> Decision {
-    if applied_project(ctx).is_none() || super::pre::is_reviewer(ctx) {
+    if applied_project(ctx).is_none() {
         return Decision::none();
     }
     let (context, effects) = capability_effects(ctx.ports.trigger(&hook_call(ctx, call), &ctx.state.told));

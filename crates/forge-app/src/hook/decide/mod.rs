@@ -18,16 +18,16 @@ use forge_core::output::Note;
 use forge_core::world::env::Forced;
 use forge_guard::{BehaviourCounts, BehaviourState, CallDecision, Line, Moment, ToolCall};
 
-use crate::budgets::Budgets;
-use crate::cache::{ServerTool, SessionPlan};
-use crate::error::HookError;
-use crate::event::{Call, EditChange, Envelope, HookEvent, Tool, ToolUseId};
-use crate::response::{Response, Verdict};
-use crate::review::{AskKey, Attendance, Review};
-use crate::scope::Scope;
-use crate::snapshot::{RepoSummary, Status};
-use crate::store::{BashSnap, Held, Mirrored, SessionState};
-use crate::turn::{RunSummary, Turn, TurnBase};
+use crate::hook::budgets::Budgets;
+use crate::hook::cache::{ServerTool, SessionPlan};
+use crate::hook::error::HookError;
+use crate::hook::event::{Call, EditChange, Envelope, HookEvent, Tool, ToolUseId};
+use crate::hook::response::{Response, Verdict};
+use crate::hook::review::{AskKey, Attendance, Review};
+use crate::hook::scope::Scope;
+use crate::hook::snapshot::{RepoSummary, Status};
+use crate::hook::store::{BashSnap, Held, Mirrored, SessionState};
+use crate::hook::turn::{RunSummary, Turn, TurnBase};
 
 /// What decision code asks of the world: each a narrow question, answered by the runtime.
 pub(crate) trait Ports {
@@ -329,6 +329,8 @@ pub(crate) struct Ctx<'a> {
     pub ports: &'a dyn Ports,
     /// The settings and budgets.
     pub fixed: &'a Fixed<'a>,
+    /// Whether the caller is one of the session's reviewers (09.9), resolved once from the actor and the state.
+    pub reviewer: bool,
 }
 
 impl<'a> Ctx<'a> {
@@ -406,6 +408,10 @@ pub(crate) fn capability_effects(outcome: TriggerOutcome) -> (Option<String>, Ve
 pub(crate) fn decide(ctx: &Ctx<'_>) -> Decision {
     match &ctx.env.event {
         HookEvent::Incomplete => Decision::none(),
+        // A reviewer's own calls are answered only by its lifecycle (09.9).
+        HookEvent::PostTool(..) | HookEvent::PostToolTypes(_) | HookEvent::Trigger(_) if ctx.reviewer => {
+            Decision::none()
+        }
         HookEvent::SessionStart(source) => events::session_start(ctx, *source),
         HookEvent::Prompt(p) => events::prompt(ctx, p),
         HookEvent::PreTool(call) => pre::pre_tool(ctx, call),

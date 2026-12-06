@@ -1,9 +1,8 @@
 //! `forge remove` (10.57–10.68): the change set of the empty desired state, read from the record and the disk
-//! alone, never the packs. The machine-wide reviewer stays while another record lists it (resolution 121).
+//! alone, never the packs. A machine-wide file (the reviewer) stays while another record lists it (resolution 121).
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
-use forge_apply::desired::REVIEWER_FILE;
 use forge_apply::record::Recorded;
 use forge_apply::{Actual, Bases, Change, ChangeSet, Desired, Record, Stores, diff};
 use forge_core::world::World;
@@ -26,11 +25,6 @@ pub struct RemoveFlags {
     pub yes: bool,
     /// `--force`: delete modified owned files (10.64).
     pub force: bool,
-}
-
-/// Whether `record` lists the reviewer file at `path`.
-fn lists(record: &Record, path: &Path, bases: &Bases) -> bool {
-    record.items.iter().any(|(_, r)| matches!(r, Recorded::File { .. }) && bases.abs(r.path()) == path)
 }
 
 /// The records of this machine other than `bases`' own: the user record, and every repository's machine record.
@@ -64,18 +58,16 @@ fn other_records(world: &World, bases: &Bases) -> Vec<(Record, Bases)> {
     out
 }
 
-/// Keeps the reviewer (`~/.claude/agents/quality-reviewer.md`) when another record lists it (121), released from
-/// this record (152).
-fn keep_shared_reviewer(world: &World, bases: &Bases, cs: ChangeSet) -> ChangeSet {
-    let Ok(reviewer) = bases.claude_path(REVIEWER_FILE) else {
-        return cs;
-    };
-    let path = bases.abs(&reviewer);
-    let listed_elsewhere = other_records(world, bases).iter().any(|(r, b)| lists(r, &path, b));
-    if !listed_elsewhere {
-        return cs;
-    }
-    cs.release(|c: &Change| c.path == reviewer)
+/// Keeps every file another record of this machine lists (121), released from this record (152): the
+/// machine-wide reviewer stays while another level or repository uses it.
+fn keep_shared(world: &World, bases: &Bases, cs: ChangeSet) -> ChangeSet {
+    let listed: Vec<PathBuf> = other_records(world, bases)
+        .iter()
+        .flat_map(|(r, b)| {
+            r.items.iter().filter(|(_, x)| matches!(x, Recorded::File { .. })).map(|(_, x)| b.abs(x.path()))
+        })
+        .collect();
+    cs.release(|c: &Change| listed.contains(&bases.abs(&c.path)))
 }
 
 /// `forge remove`: takes out exactly what the record holds (10.60). Exit 1 with no shared record (10.66), on a stuck
@@ -92,7 +84,7 @@ pub fn remove(ctx: &Context<'_>, flags: RemoveFlags) -> Result<Exit, AppError> {
     let actual = Actual::new(bases.clone());
     let cs =
         diff(&Desired::empty(level), &actual, &record, &Unformatted).map_err(|e| AppError::Desired(e.to_string()))?;
-    let cs = keep_shared_reviewer(world, &bases, cs);
+    let cs = keep_shared(world, &bases, cs);
     if stores == Stores::Shared
         && let Some(machine) = bases.machine_record()
     {

@@ -21,7 +21,6 @@ forge-services = { path = "crates/forge-services" }
 forge-check = { path = "crates/forge-check" }
 forge-capabilities = { path = "crates/forge-capabilities" }
 forge-apply = { path = "crates/forge-apply" }
-forge-hooks = { path = "crates/forge-hooks" }
 forge-app = { path = "crates/forge-app" }
 forge-launcher = { path = "crates/forge-launcher" }
 forge-cli = { path = "crates/forge-cli" }

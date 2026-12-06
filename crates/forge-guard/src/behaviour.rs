@@ -13,7 +13,7 @@ use crate::context::Context;
 use crate::line::{Line, SimpleCommand};
 use crate::matcher::Holds;
 use crate::model::CommandModels;
-use crate::permission::FileTool;
+use forge_packs::model::items::FileTool;
 
 /// A moment, in milliseconds since the Unix epoch (from the caller's clock).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -62,41 +62,21 @@ impl BehaviourState {
 /// A tool call, as the policies see it.
 #[derive(Debug, Clone)]
 pub struct ToolCall<'a> {
-    /// The tool's name, as Claude Code gives it.
+    /// The tool's name, as the host gives it.
     pub tool: &'a str,
     /// What it does.
     pub act: Act<'a>,
 }
 
-impl ToolCall<'_> {
-    /// Claude Code's shell tool.
-    pub const SHELL: &'static str = "Bash";
-    /// The input key holding the shell tool's command line.
-    pub const COMMAND_KEY: &'static str = "command";
-    /// The input keys naming a file tool's file (`Read`, `Edit`, `Write`, the notebook tools), then the path a search
-    /// tool searches (`Grep`, `Glob`): resolution 158, the one place these keys are written.
-    pub const PATH_KEYS: [&'static str; 3] = ["file_path", "notebook_path", "path"];
-
-    /// The command line of a shell call's input.
-    pub fn command(input: &serde_json::Value) -> Option<&str> {
-        input.get(Self::COMMAND_KEY).and_then(serde_json::Value::as_str)
-    }
-
-    /// The paths a file tool's input names, in key order.
-    pub fn paths(input: &serde_json::Value) -> Vec<&str> {
-        Self::PATH_KEYS.iter().filter_map(|k| input.get(*k).and_then(serde_json::Value::as_str)).collect()
-    }
-}
-
 /// What a tool call does.
 #[derive(Debug, Clone)]
 pub enum Act<'a> {
-    /// Runs a command line (Bash), parsed.
+    /// Runs a command line (the shell tool), parsed.
     Command(&'a Line),
     /// Reads or edits files: a file tool, or a tool server's read or edit (04.97), with the paths as written.
     Files(FileTool, Vec<&'a str>),
-    /// Anything else.
-    Other,
+    /// Anything else, with its specifier argument when it has one (a permission case's `Tool(<argument>)`, 04.126).
+    Other(Option<&'a str>),
 }
 
 /// Whether the file `written` (as the call names it) matches `files`.
@@ -128,7 +108,7 @@ fn call_holds(m: &CallMatcher, call: &ToolCall<'_>, ctx: &Context<'_>, models: &
             t.matches(call.tool)
                 && m.files.as_ref().is_none_or(|f| match &call.act {
                     Act::Files(_, paths) => paths.iter().any(|p| names_file(f, p, ctx)),
-                    Act::Command(_) | Act::Other => false,
+                    Act::Command(_) | Act::Other(_) => false,
                 })
         }
         CallTarget::Command(c) => {

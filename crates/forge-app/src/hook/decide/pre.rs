@@ -6,40 +6,22 @@ use std::path::{Path, PathBuf};
 
 use forge_capabilities::deliver::{ON_DEMAND_HEADING, is_forge};
 use forge_core::ids::{RuleId, ToolId};
-use forge_guard::{
-    Act, Answer, BehaviourState, Decision as Kind, FileTool, Line, Moment, Origin, Reason, ToolCall, Verdict,
-};
+use forge_guard::{Act, Answer, BehaviourState, Decision as Kind, Line, Moment, Origin, Reason, ToolCall, Verdict};
+use forge_packs::model::items::FileTool;
 
 use super::events::{absolute_path, applied_project, hook_call, machine, repo_path};
 use super::{Ctx, Decision, Effect, Fresh, Internal, ReviewChange, TestText, capability_effects, failed};
-use crate::cache::ServerTool;
-use crate::error::HookError;
-use crate::event::{Actor, AgentKind, Call, Tool};
-use crate::response::{AllowDeny, Pre, Response};
-use crate::review::{AskKey, AskPolicy, Asked, PromptFacts, Review, ReviewState, prompt, texts};
-use crate::scope::Level;
-use crate::store::BashSnap;
+use crate::hook::cache::ServerTool;
+use crate::hook::error::HookError;
+use crate::hook::event::{Call, Tool};
+use crate::hook::response::{AllowDeny, Pre, Response};
+use crate::hook::review::{AskKey, AskPolicy, Asked, PromptFacts, Review, ReviewState, prompt, texts};
+use crate::hook::store::BashSnap;
 
 /// 09.42.
 const INTERNALS: &str = "Internal files of this project's quality tooling: its checks run by themselves after each edit and when you stop; nothing here is needed for your task.";
-/// 09.46.
-const BY_HAND: &str =
-    "This project's checks run by themselves after each edit and when you stop; they are not run by hand.";
 /// 09.50: the test-edit ask's reason starts with this, then names the file and its tests.
 const TEST_EDIT: &str = "Changing tests that existed before this turn needs approval:";
-/// The `forge` commands the agent may run (11.30).
-const AGENT_COMMANDS: &[&[&str]] =
-    &[&["hook"], &["internal"], &["serve"], &["types"], &["use"], &["pack", "validate"], &["pack", "test"]];
-
-/// Whether the caller is one of the session's reviewers (09.9).
-pub(super) fn is_reviewer(ctx: &Ctx<'_>) -> bool {
-    match &ctx.env.actor {
-        Actor::Subagent { id, kind: AgentKind::Reviewer } => {
-            ctx.state.reviewers.contains(id) || ctx.state.reviews.iter().any(|r| r.agent() == Some(id))
-        }
-        Actor::Subagent { kind: AgentKind::Other, .. } | Actor::Main => false,
-    }
-}
 
 fn deny(reason: impl Into<String>) -> Decision {
     Decision::of(Response::Pre(Pre::Deny(reason.into())))
@@ -70,7 +52,7 @@ enum Touch {
 /// The paths a call names and how it touches each.
 fn touched(ctx: &Ctx<'_>, call: &Call, line: Option<&Line>) -> Vec<(String, Touch)> {
     match &call.tool {
-        Tool::Read { paths } => paths.iter().map(|p| (p.clone(), Touch::Reads)).collect(),
+        Tool::Read { paths, .. } => paths.iter().map(|p| (p.clone(), Touch::Reads)).collect(),
         Tool::Edit { path, .. } => path.iter().map(|p| (p.clone(), Touch::Changes)).collect(),
         Tool::Server { paths, .. } => {
             let how = if ctx.server_tool(call) == ServerTool::Read { Touch::Reads } else { Touch::Changes };
@@ -118,34 +100,30 @@ fn command_line(ctx: &Ctx<'_>, line: &Line) -> Option<String> {
         c.positions.iter().any(|&at| {
             is_forge(c.name_at(at)) && {
                 let rest: Vec<&str> = c.words.iter().skip(at + 1).map(|w| w.text.as_str()).collect();
-                !AGENT_COMMANDS.iter().any(|allowed| rest.starts_with(allowed))
+                !crate::check::agent_may_run(&rest)
             }
         })
     });
     if !refused {
         return None;
     }
+    let by_hand = crate::AppError::RunByAgent.to_string();
     let offered = ctx.state.told.offered();
-    Some(if offered.is_empty() {
-        BY_HAND.to_owned()
-    } else {
-        format!("{BY_HAND}\n\n{ON_DEMAND_HEADING}\n{}", offered.join("\n"))
-    })
+    Some(if offered.is_empty() { by_hand } else { format!("{by_hand}\n\n{ON_DEMAND_HEADING}\n{}", offered.join("\n")) })
 }
 
 /// What the guard reads a call as.
 fn act<'a>(ctx: &Ctx<'_>, call: &'a Call, line: Option<&'a Line>) -> Act<'a> {
-    let file_tool = call.name.parse::<FileTool>().ok();
-    match (&call.tool, line, file_tool) {
-        (Tool::Shell { .. }, Some(l), _) => Act::Command(l),
-        (Tool::Read { paths }, _, Some(t)) => Act::Files(t, paths.iter().map(String::as_str).collect()),
-        (Tool::Edit { path, .. }, _, Some(t)) => Act::Files(t, path.iter().map(String::as_str).collect()),
-        (Tool::Server { paths, .. }, _, _) => match ctx.server_tool(call) {
+    match (&call.tool, line) {
+        (Tool::Shell { .. }, Some(l)) => Act::Command(l),
+        (Tool::Read { tool, paths }, _) => Act::Files(*tool, paths.iter().map(String::as_str).collect()),
+        (Tool::Edit { tool, path, .. }, _) => Act::Files(*tool, path.iter().map(String::as_str).collect()),
+        (Tool::Server { paths, .. }, _) => match ctx.server_tool(call) {
             ServerTool::Read => Act::Files(FileTool::Read, paths.iter().map(String::as_str).collect()),
             ServerTool::Edit => Act::Files(FileTool::Edit, paths.iter().map(String::as_str).collect()),
-            _ => Act::Other,
+            _ => Act::Other(None),
         },
-        _ => Act::Other,
+        _ => Act::Other(None),
     }
 }
 
@@ -191,7 +169,7 @@ fn test_edit_ask(ctx: &Ctx<'_>, call: &Call) -> Result<Option<Verdict>, HookErro
     let Some(project) = applied_project(ctx) else {
         return Ok(None);
     };
-    let Tool::Edit { path: Some(written), change } = &call.tool else {
+    let Tool::Edit { path: Some(written), change, .. } = &call.tool else {
         return Ok(None);
     };
     let Some(path) = repo_path(ctx, &project.root, written) else {
@@ -241,7 +219,7 @@ fn turn_files(ctx: &Ctx<'_>) -> (Vec<String>, Vec<String>) {
 /// Where an ask goes (09.80–09.85).
 pub(super) fn route(ctx: &Ctx<'_>, call: &Call, verdict: &Verdict, effects: &mut Vec<Effect>) -> Response {
     let reason = verdict.reason.to_string();
-    if is_reviewer(ctx) {
+    if ctx.reviewer {
         return Response::Pre(Pre::Deny(reason));
     }
     let policy = AskPolicy::of(ctx.fixed.settings.ask_review, ctx.fixed.settings.attendance, ctx.env.permission_mode);
@@ -279,12 +257,12 @@ pub(super) fn route(ctx: &Ctx<'_>, call: &Call, verdict: &Verdict, effects: &mut
             state: ReviewState::Waiting { since: ctx.fixed.now },
         })));
     }
-    Response::Pre(Pre::Deny(texts::REVIEW_NEEDED.to_owned()))
+    Response::Pre(Pre::Deny(texts::review_needed()))
 }
 
 /// PreToolUse.
 pub(super) fn pre_tool(ctx: &Ctx<'_>, call: &Call) -> Decision {
-    let reviewer = is_reviewer(ctx);
+    let reviewer = ctx.reviewer;
     let duties = ctx.scope.holds_duties();
     if duties {
         let lifecycle =
@@ -326,7 +304,6 @@ pub(super) fn pre_tool(ctx: &Ctx<'_>, call: &Call) -> Decision {
     let denied = matches!(response, Response::Pre(Pre::Deny(_)));
     if !reviewer
         && !denied
-        && ctx.scope.level == Level::Project
         && applied_project(ctx).is_some()
         && ctx.snapshotted(call)
         && let Some(id) = &call.id

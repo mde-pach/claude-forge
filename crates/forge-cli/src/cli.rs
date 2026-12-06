@@ -238,20 +238,6 @@ pub(crate) struct TypesArgs {
 }
 
 impl Command {
-    /// Whether 11.30's refusal covers it: every command but `hook`, `internal`, `serve`, `types`, `use`,
-    /// `pack validate`, `pack test` and `pack dump`.
-    pub(crate) fn refused_to_the_agent(&self) -> bool {
-        !matches!(
-            self,
-            Command::Hook(_)
-                | Command::Internal(_)
-                | Command::Serve(_)
-                | Command::Types(_)
-                | Command::Use(_)
-                | Command::Pack(PackCommand::Validate { .. } | PackCommand::Test { .. } | PackCommand::Dump)
-        )
-    }
-
     /// Whether it renders a report, where its notes go (11.8): `check`, `status`, `explain`.
     pub(crate) fn renders_a_report(&self) -> bool {
         matches!(self, Command::Check(_) | Command::Status(_) | Command::Explain(_))

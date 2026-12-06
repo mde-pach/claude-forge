@@ -2,10 +2,7 @@
 
 use std::io::{BufRead, IsTerminal, Write};
 
-use forge_app::port::{Out, Prompt, Question, RecordedNotes, Reply, StdoutClosed, Terminal};
-use forge_core::output::Note;
-use forge_core::world::home::{Home, RepoId};
-use forge_hooks::NoteStore;
+use forge_app::port::{Out, Prompt, Question, Reply, StdoutClosed, Terminal};
 
 /// Prefixes every line of `text` with `forge: ` (11.13).
 pub(crate) fn person_lines(text: &str) -> String {
@@ -106,25 +103,4 @@ fn without_echo(read: impl FnOnce() -> String) -> String {
 #[cfg(not(unix))]
 fn without_echo(read: impl FnOnce() -> String) -> String {
     read()
-}
-
-/// The notes hooks recorded (11.9), taken from forge-hooks' note store.
-pub(crate) struct HookNotes<'h> {
-    pub(crate) home: &'h Home,
-}
-
-impl RecordedNotes for HookNotes<'_> {
-    fn take(&self, repo: &RepoId) -> Vec<Note> {
-        // The store keeps `about` as written, without its kind of id: it stays in the text, where a note's line
-        // shows it anyway (`<about>: <text>`).
-        NoteStore::of_repo(self.home, repo)
-            .take()
-            .unwrap_or_default()
-            .into_iter()
-            .map(|n| match n.about {
-                Some(about) => Note::new(n.kind, format!("{about}: {}", n.text)),
-                None => Note::new(n.kind, n.text),
-            })
-            .collect()
-    }
 }

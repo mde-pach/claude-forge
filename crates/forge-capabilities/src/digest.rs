@@ -1,14 +1,13 @@
 //! The digest (05.29–05.32): what the capability selector reads about the task. The request, the agent's last
-//! message in the transcript, and the newest tool calls of the last turn, each as its tool and its target: a file
-//! path, or a command's program and subcommand. Never a file's content, a command's arguments beyond its
-//! subcommand, or a tool's output.
+//! message, and the newest tool calls of the last turn (the host reads them from its transcript), each as its tool
+//! and its target: a file path, or a command's program and subcommand. Never a file's content, a command's arguments
+//! beyond its subcommand, or a tool's output.
 
 use std::path::Path;
 
 use forge_guard::CommandModels;
 use forge_guard::line::{Line, Start, Word};
 use serde::Serialize;
-use serde_json::Value;
 
 /// The numbers of the digest (PLAN §6 rule 13).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -58,12 +57,10 @@ impl Digest {
         Digest { request: first(request, limits.request_chars), previous_answer: None, recent_actions: Vec::new() }
     }
 
-    /// The digest of `request`, reading the last turn from the session's transcript (JSON lines) when there is
-    /// one.
-    pub fn of(request: &str, transcript: Option<&str>, places: &Places<'_>, limits: &DigestLimits) -> Digest {
+    /// The digest of `request` and the session's last turn, when the host could read one.
+    pub fn of(request: &str, last: Option<LastTurn>, places: &Places<'_>, limits: &DigestLimits) -> Digest {
         let mut digest = Digest::first_prompt(request, limits);
-        if let Some(text) = transcript {
-            let (answer, mut actions) = last_turn(text);
+        if let Some(LastTurn { answer, mut actions }) = last {
             if actions.len() > limits.actions {
                 actions.drain(..actions.len() - limits.actions);
             }
@@ -119,21 +116,37 @@ pub fn is_claude_code_message(text: &str) -> bool {
     CLAUDE_CODE_MESSAGES.iter().any(|m| t.starts_with(m))
 }
 
-/// The tool input fields that name a call's file (Claude Code's file tools).
-const PATH_FIELDS: &[&str] = &["file_path", "notebook_path", "path"];
-/// The tool whose calls are command lines.
-const SHELL_TOOL: &str = "Bash";
-/// The tool input field holding the command line.
-const COMMAND_FIELD: &str = "command";
 /// Shell statements that set up the commands after them and are left out of a target (05.30).
 const SHELL_SETUP: &[&str] = &[
     "cd", "pushd", "popd", "export", "declare", "typeset", "readonly", "local", "set", "unset", "source", ".", "true",
     ":",
 ];
 
-/// A target read from the transcript, shown once it is kept.
-enum RawTarget {
+/// The last turn, as the host reads it from the session's transcript: the agent's last message and the tool calls
+/// since the person's last prompt, oldest first.
+#[derive(Debug, Clone, Default)]
+pub struct LastTurn {
+    /// The agent's last message.
+    pub answer: Option<String>,
+    /// The tool calls.
+    pub actions: Vec<RawAction>,
+}
+
+/// A tool call of the last turn, as the host read it.
+#[derive(Debug, Clone)]
+pub struct RawAction {
+    /// The tool's name.
+    pub tool: String,
+    /// What it named.
+    pub target: Option<RawTarget>,
+}
+
+/// What a tool call named, shown once it is kept.
+#[derive(Debug, Clone)]
+pub enum RawTarget {
+    /// A file path, as written.
     Path(String),
+    /// A command line.
     Command(String),
 }
 
@@ -144,11 +157,6 @@ impl RawTarget {
             RawTarget::Command(c) => command_target(&c, places, limits),
         }
     }
-}
-
-struct RawAction {
-    tool: String,
-    target: Option<RawTarget>,
 }
 
 fn first(s: &str, n: usize) -> String {
@@ -192,90 +200,4 @@ fn command_target(command: &str, places: &Places<'_>, limits: &DigestLimits) -> 
         }
     }
     (!out.is_empty()).then(|| out.join("; "))
-}
-
-fn raw_target(tool: &str, input: &Value) -> Option<RawTarget> {
-    let s = |k: &str| input.get(k).and_then(Value::as_str);
-    if tool == SHELL_TOOL {
-        return s(COMMAND_FIELD).map(|c| RawTarget::Command(c.to_owned()));
-    }
-    PATH_FIELDS.iter().find_map(|k| s(k)).map(|p| RawTarget::Path(p.to_owned()))
-}
-
-/// The text of a user record when it is a person's prompt.
-fn person_prompt(message: &Value) -> Option<String> {
-    let text = match message.get("content")? {
-        Value::String(s) => s.clone(),
-        Value::Array(blocks) => {
-            if blocks.iter().any(|b| b.get("type").and_then(Value::as_str) == Some("tool_result")) {
-                return None;
-            }
-            blocks
-                .iter()
-                .filter(|b| b.get("type").and_then(Value::as_str) == Some("text"))
-                .filter_map(|b| b.get("text").and_then(Value::as_str))
-                .collect::<Vec<_>>()
-                .join("\n")
-        }
-        _ => return None,
-    };
-    (!text.trim().is_empty() && !is_claude_code_message(&text)).then_some(text)
-}
-
-/// Record flags whose records the digest never reads (05.32).
-const SKIPPED_RECORDS: &[&str] = &["isSidechain", "isMeta", "isCompactSummary"];
-
-/// The agent's last message and the tool calls since the last person's prompt.
-fn last_turn(transcript: &str) -> (Option<String>, Vec<RawAction>) {
-    let mut answer: Option<String> = None;
-    let mut actions: Vec<RawAction> = Vec::new();
-    let mut seen: Vec<String> = Vec::new();
-    for line in transcript.lines() {
-        let Ok(rec) = serde_json::from_str::<Value>(line) else {
-            continue;
-        };
-        if SKIPPED_RECORDS.iter().any(|f| rec.get(f).and_then(Value::as_bool) == Some(true)) {
-            continue;
-        }
-        let Some(msg) = rec.get("message") else {
-            continue;
-        };
-        match rec.get("type").and_then(Value::as_str) {
-            Some("user") => {
-                if person_prompt(msg).is_some() {
-                    answer = None;
-                    actions.clear();
-                }
-            }
-            Some("assistant") => {
-                let mut text = Vec::new();
-                for b in msg.get("content").and_then(Value::as_array).into_iter().flatten() {
-                    match b.get("type").and_then(Value::as_str) {
-                        Some("text") => text.extend(b.get("text").and_then(Value::as_str)),
-                        Some("tool_use") => {
-                            let id = b.get("id").and_then(Value::as_str).unwrap_or("");
-                            if !id.is_empty() {
-                                if seen.iter().any(|s| s == id) {
-                                    continue;
-                                }
-                                seen.push(id.to_owned());
-                            }
-                            let Some(tool) = b.get("name").and_then(Value::as_str).filter(|t| !t.is_empty()) else {
-                                continue;
-                            };
-                            let input = b.get("input").unwrap_or(&Value::Null);
-                            actions.push(RawAction { tool: tool.to_owned(), target: raw_target(tool, input) });
-                        }
-                        _ => {}
-                    }
-                }
-                let text = text.join("\n");
-                if !text.trim().is_empty() {
-                    answer = Some(text);
-                }
-            }
-            _ => {}
-        }
-    }
-    (answer, actions)
 }
