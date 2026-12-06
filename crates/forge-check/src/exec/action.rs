@@ -517,7 +517,7 @@ fn run_once(
                     }
                 }
                 None => {
-                    let hits = read_plain(&[&spec.diagnostics], &output);
+                    let hits = read_plain(&spec.diagnostics, &output);
                     Ended::Read {
                         findings: hits
                             .iter()

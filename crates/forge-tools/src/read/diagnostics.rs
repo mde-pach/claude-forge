@@ -18,8 +18,9 @@ fn location_form() -> Option<&'static Regex> {
     .as_ref()
 }
 
-fn hit_of(c: &fancy_regex::Captures<'_, str>, message: Option<&str>, raw: &str) -> Option<Hit> {
-    let path = c.name("path")?.as_str().to_owned();
+/// The hit of a matched line: at `path` (the file a header line named), else at its `path` group.
+fn hit_of(c: &fancy_regex::Captures<'_, str>, path: Option<&str>, message: Option<&str>, raw: &str) -> Option<Hit> {
+    let path = path.or_else(|| c.name("path").map(|m| m.as_str()))?.to_owned();
     let line = c.name("line").and_then(|m| m.as_str().parse().ok());
     let column = c.name("column").and_then(|m| m.as_str().parse().ok());
     let code = c.name("code").map(|m| m.as_str().to_owned());
@@ -30,11 +31,11 @@ fn hit_of(c: &fancy_regex::Captures<'_, str>, message: Option<&str>, raw: &str) 
     Some(Hit::located(path, line, column, code, text))
 }
 
-/// Reads the output of an operation that has no reader (06.80) with `forms` (the tools the enforcement calls):
+/// Reads the output of an operation that has no reader (06.80) with the diagnostics form of its tool:
 /// summary lines dropped (a run that printed only summary lines keeps them as one finding, 06.78), each line
 /// matched against the tools' line forms, then the location form. Lines nothing matches are left to the phase's
 /// excerpt (chapter 08).
-pub fn read_plain(forms: &[&Diagnostics], text: &str) -> Vec<Hit> {
+pub fn read_plain(form: &Diagnostics, text: &str) -> Vec<Hit> {
     let mut hits = Vec::new();
     let mut summaries = Vec::new();
     let mut other = false;
@@ -44,12 +45,12 @@ pub fn read_plain(forms: &[&Diagnostics], text: &str) -> Vec<Hit> {
         if raw.trim().is_empty() {
             continue;
         }
-        if forms.iter().any(|f| f.is_summary(raw)) {
+        if form.is_summary(raw) {
             summaries.push(raw.trim().to_owned());
             continue;
         }
         other = true;
-        let grouped = forms.iter().flat_map(|f| f.lines.iter()).filter_map(|l| l.header.as_ref().map(|h| (h, l)));
+        let grouped = form.lines.iter().filter_map(|l| l.header.as_ref().map(|h| (h, l)));
         let mut header_line = false;
         let mut in_group = None;
         for (h, l) in grouped {
@@ -60,15 +61,8 @@ pub fn read_plain(forms: &[&Diagnostics], text: &str) -> Vec<Hit> {
                 header_line = true;
                 break;
             }
-            if let (Some(path), Ok(Some(c))) = (under.as_ref(), l.pattern.regex().captures(raw)) {
-                let line = c.name("line").and_then(|m| m.as_str().parse().ok());
-                let column = c.name("column").and_then(|m| m.as_str().parse().ok());
-                let code = c.name("code").map(|m| m.as_str().to_owned());
-                let text = match &l.message {
-                    Some(t) => t.clone(),
-                    None => c.name("message").map_or_else(|| raw.trim().to_owned(), |m| m.as_str().trim().to_owned()),
-                };
-                in_group = Some(Hit::located(path.clone(), line, column, code, text));
+            if let (Some(path), Ok(Some(c))) = (under.as_deref(), l.pattern.regex().captures(raw)) {
+                in_group = hit_of(&c, Some(path), l.message.as_deref(), raw);
                 break;
             }
         }
@@ -79,13 +73,13 @@ pub fn read_plain(forms: &[&Diagnostics], text: &str) -> Vec<Hit> {
             hits.push(hit);
             continue;
         }
-        let own = forms.iter().flat_map(|f| f.lines.iter()).filter(|l| l.header.is_none()).find_map(|l| {
+        let own = form.lines.iter().filter(|l| l.header.is_none()).find_map(|l| {
             let c = l.pattern.regex().captures(raw).ok()??;
-            hit_of(&c, l.message.as_deref(), raw)
+            hit_of(&c, None, l.message.as_deref(), raw)
         });
         let hit = own.or_else(|| {
             let c = location_form()?.captures(raw).ok()??;
-            hit_of(&c, None, raw)
+            hit_of(&c, None, None, raw)
         });
         hits.extend(hit);
     }
