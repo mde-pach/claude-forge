@@ -7,6 +7,7 @@ enforce:
         shell: |
           if grep -q '\.nuxt/' tsconfig.json 2>/dev/null && [ ! -d .nuxt ]; then echo 'no .nuxt/ (run nuxt prepare)'; exit 77; fi
           if grep -q '"references"' tsconfig.json 2>/dev/null; then {op:vue-tsc/typecheck-build}; else {op:vue-tsc/typecheck}; fi
+          s=$?; if [ $s -eq 2 ]; then exit 1; fi; exit $s
 tests:
   match:
     - head: {tsconfig.json: "{\"compilerOptions\": {\"strict\": true, \"noEmit\": true, \"module\": \"esnext\", \"moduleResolution\": \"bundler\", \"target\": \"esnext\"}, \"include\": [\"src/**/*.ts\", \"src/**/*.vue\"]}\n", src/Counter.vue: "<script setup lang=\"ts\">\nconst count: number = 1;\n</script>\n\n<template>\n  <p>{{ count }}</p>\n</template>\n"}
@@ -14,4 +15,4 @@ tests:
   no_match:
     - head: {tsconfig.json: "{\"compilerOptions\": {\"strict\": true, \"noEmit\": true, \"module\": \"esnext\", \"moduleResolution\": \"bundler\", \"target\": \"esnext\"}, \"include\": [\"src/**/*.ts\", \"src/**/*.vue\"]}\n", src/Counter.vue: "<script setup lang=\"ts\">\nconst count: number = 1;\n</script>\n\n<template>\n  <p>{{ count }}</p>\n</template>\n"}
       files: {src/Counter.vue: "<script setup lang=\"ts\">\nconst count: number = 2;\n</script>\n\n<template>\n  <p>{{ count }}</p>\n</template>\n"}
-  deps: [{ecosystem: npm, name: vue, version: 3.5.47}, {ecosystem: npm, name: vue-tsc, version: 3.3.13}]
+  deps: [{ecosystem: npm, name: vue, version: 3.5.47}, {ecosystem: npm, name: typescript, version: 5.9.3}, {ecosystem: npm, name: vue-tsc, version: 3.3.13}]

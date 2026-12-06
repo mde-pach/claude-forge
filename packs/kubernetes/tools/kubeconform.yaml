@@ -35,4 +35,4 @@ read:
     format: json
     json:
       items: resources[]
-      fields: {kind: kind, name: name, version: version, status: status, message: msg}
+      fields: {kind: kind, name: name, version: version, result: status, message: msg}

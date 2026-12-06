@@ -30,13 +30,13 @@ versions:
       source: "eslint CHANGELOG.md v9.0.0: flat config is default (#17748); v10.0.0: remove eslintrc support (#20037)"
       ops:
         "lint": [--max-warnings=0]
-        "lint-files": [--max-warnings=0, --no-warn-ignored, --no-error-on-unmatched-pattern, '{files}']
-        "lint-json": [--format, json, --no-warn-ignored]
+        "lint-files": [--format, json, --no-warn-ignored, --no-error-on-unmatched-pattern, '{files}']
+        "lint-json": [--format, json, --no-warn-ignored, '{files}']
         "settings": [--print-config, '{args}']
 operations:
   "lint": {rest: true}
   "lint-files": {rest: true, files: many}
-  "lint-json": {rest: true}
+  "lint-json": {rest: true, files: many}
   "settings": {rest: true}
 usage: {exit: [2], pattern: "^Invalid (option .--|value for option )"}
 config:
@@ -49,10 +49,25 @@ config:
     - {file: eslint.config.cts}
   dialect: eslint-flat
   layering:
-    include: {file: eslint.config.mjs}
+    include: {file: eslint.config.mjs, dot: true}
   create: eslint.config.mjs
   personal: {arg: "-c"}
   options_at: /rules/{rule}/1
+read:
+  lint-files:
+    exit: {ok: [0], found: [1]}
+    format: json
+    json:
+      items: "[].messages[]"
+      fields: {path: "^filePath", line: line, column: column, code: ruleId, level: severity, message: message}
+    severity: {error: ["2", "1"]}
+    base: {tree: true}
+    attribute:
+      key: "{code}\t{message}"
+      rerun: true
+    lines:
+      - {on: "{code}", pattern: '.', says: "{message} ({code})"}
+      - {on: "", pattern: '', says: "{message}"}
 audit:
   op: lint-json
   example: files
@@ -77,4 +92,4 @@ diagnostics:
     - '^[0-9]+ errors? and [0-9]+ warnings? potentially fixable'
   lines:
     - header: '^(?P<path>/\S*)$'
-      pattern: '^\s+[0-9]+:[0-9]+\s+(error|warning)\s'
+      pattern: '^\s+(?P<line>[0-9]+):(?P<column>[0-9]+)\s+(error|warning)\s+(?P<message>.*)$'

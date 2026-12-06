@@ -160,6 +160,8 @@ pub(crate) struct UnitData {
     pub(crate) project: Vec<String>,
     /// The rule's pack's settings (07.35).
     pub(crate) settings: Option<Value>,
+    /// The ids of the rules active in the run for the unit (08 Formats, "Action request"), sorted.
+    pub(crate) active_rules: Vec<RuleId>,
 }
 
 impl UnitData {

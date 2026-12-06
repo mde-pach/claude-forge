@@ -226,6 +226,9 @@ pub struct ActionRequest {
     pub data: DataSet,
     /// The declared tools.
     pub tools: BTreeMap<String, ToolSlot>,
+    /// The ids of the rules active in the run for the unit, sorted (this one included).
+    #[schemars(with = "Vec<String>")]
+    pub active_rules: Vec<RuleId>,
     /// The code entry's pack's section of `forge.yaml`'s `settings` (07.35); `null` when it has none.
     pub settings: Value,
     /// The action's `with`.

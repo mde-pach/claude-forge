@@ -747,6 +747,7 @@ fn request(
         facts: unit.facts.clone(),
         data: DataSet::new(data),
         tools,
+        active_rules: unit.active_rules.clone(),
         with: with.clone(),
         downloads: exec.policy.downloads,
         tmp,

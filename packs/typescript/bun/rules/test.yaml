@@ -4,7 +4,7 @@ enforce:
   - run:
       phase: test
       whole:
-        shell: "_bt=$(git grep -lE \"from[[:space:]]*['\\\"]bun:test['\\\"]\" -- '*.test.*' '*_test.*' '*.spec.*' '*_spec.*' | sed 's|^|./|')\n[ -z \"$_bt\" ] || {op:bun/test-files} $_bt"
+        shell: "_bt=$(git grep -lE --untracked \"from[[:space:]]*['\\\"]bun:test['\\\"]\" -- '*.test.*' '*_test.*' '*.spec.*' '*_spec.*' | sed 's|^|./|')\n[ -z \"$_bt\" ] || {op:bun/test-files} $_bt"
 tests:
   match:
     - files:

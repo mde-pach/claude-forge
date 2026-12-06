@@ -4028,6 +4028,12 @@ ROUND7_TEXT_FIXES = {
 
 def apply_round7_fixes() -> None:
     """Pack data the round-7 pack cases found wrong."""
+    # R222: condor steps aside for python/lint through the request's active rules, so it no longer runs ruff
+    p = NEW / "python" / "pack.yaml"
+    t = p.read_text()
+    assert "tools: [condor, ruff]" in t
+    p.write_text(t.replace("tools: [condor, ruff]", "tools: [condor]"))
+    COUNT["round-7 condor no longer runs ruff (R222)"] += 1
     for rel, pairs in ROUND7_TEXT_FIXES.items():
         p = NEW / rel
         t = p.read_text()

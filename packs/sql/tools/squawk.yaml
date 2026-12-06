@@ -14,7 +14,7 @@ versions:
     - from: "2.70.0"
       source: "squawk 2.70.0: https://github.com/sbdchd/squawk/releases/tag/v2.70.0; squawk --help"
       ops:
-        "lint": [--reporter, gcc, -c, '{config}', '{files}', '{files}']
+        "lint": [--reporter, gcc, -c, '{config}', '{files}']
 operations:
   "lint": {rest: true, files: many}
 usage: {exit: [2], pattern: "^For more information, try .--help."}

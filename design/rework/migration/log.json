@@ -85,6 +85,7 @@
   "round-6 vue typecheck cases: the change brings the error": 1,
   "round-7 better-auth cases: a Drizzle config that loads": 1,
   "round-7 case deps the cases' imports need": 2,
+  "round-7 condor no longer runs ruff (R222)": 1,
   "round-7 mcp v1 sdk: new dependency names": 1,
   "round-7 testing-library cases: the project's ESLint config": 1,
   "round-7 tool data fixes": 6,

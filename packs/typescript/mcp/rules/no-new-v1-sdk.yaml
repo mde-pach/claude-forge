@@ -5,8 +5,9 @@ enforce:
       files: [file: "**/package.json"]
       absent: empty
       assert:
-        - key: '{dependencies,devDependencies,optionalDependencies,peerDependencies}."@modelcontextprotocol/sdk"'
+        - key: '{dependencies,devDependencies,optionalDependencies,peerDependencies}'
           op: no-new-entries
+          matching: ^@modelcontextprotocol/sdk$
           says: "{1} adds @modelcontextprotocol/sdk (v1)"
 tests:
   match:
@@ -18,4 +19,3 @@ tests:
       files: {package.json: "{\"name\": \"tools\", \"dependencies\": {\"zod\": \"4.1.12\", \"@modelcontextprotocol/server\": \"^2.4.0\"}}\n"}
     - head: {package.json: "{\"name\": \"tools\", \"dependencies\": {\"@modelcontextprotocol/sdk\": \"^1.20.0\"}}\n"}
       files: {package.json: "{\"name\": \"tools\", \"dependencies\": {\"@modelcontextprotocol/sdk\": \"^1.32.2\", \"zod\": \"4.1.12\"}}\n"}
-  deps: [{ecosystem: npm, name: '@modelcontextprotocol/sdk', version: 1.32.2}]

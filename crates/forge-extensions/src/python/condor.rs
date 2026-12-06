@@ -8,8 +8,8 @@
 //!   unused private name (a leading `_`) and, in an application, an unused top-level function or class. The rest
 //!   (public methods, which may override a framework's, classes nested in a class like `class Meta`, public
 //!   variables, attributes and properties) is advice, given only when nothing fails.
-//! - Unused imports are left to another tool (the data's `left_to`: ruff's F401) when that tool is resolved for
-//!   this call.
+//! - Unused imports are left to another rule (the data's `left_to`: python/lint's ruff F401) when that rule is
+//!   active in the run for the unit (the request's `active_rules`).
 //! - What is Python's here is the data `condor`: the kinds that are code, the roles not scanned, the config tables,
 //!   the names a framework calls (`pytest_*`), the kinds left to another tool.
 //! - A Python library (its `pyproject.toml` names a project with a build backend, no scripts, and classifiers that
@@ -22,7 +22,7 @@
 
 use std::path::Path;
 
-use forge_sdk::action::{ActionResponse, Attribution, Location, Severity, ToolSlot};
+use forge_sdk::action::{ActionResponse, Attribution, Location, Severity};
 use forge_sdk::files::FileView;
 use forge_sdk::tools::{RunDir, ToolCall};
 use forge_sdk::{Registry, kind};
@@ -63,12 +63,12 @@ struct CondorData {
     left_to: Vec<LeftTo>,
 }
 
-/// Kinds another rule's tool reports, when that tool can run (its `rule` and `op` say which; the request tells only
-/// whether the tool is resolved).
+/// Kinds another rule's tool reports, when that rule is active in the run for the unit (its `tool` and `op` say
+/// which run of it).
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 struct LeftTo {
-    /// The tool.
-    tool: String,
+    /// The rule.
+    rule: String,
     /// The kinds it reports.
     kinds: Vec<String>,
 }
@@ -166,9 +166,9 @@ fn check(call: &Call<'_>) -> Answer {
         let source = call.read(&h.path)?.unwrap_or_default();
         h.nesting = if in_class_body(&source, h.line) { Nesting::InClass } else { Nesting::Top };
     }
-    // another tool reports them when it can run (ruff's F401): not twice
+    // another rule reports them when it is active in this run (python/lint's ruff F401): not twice
     for l in &data.left_to {
-        if matches!(call.req.tools.get(&l.tool), Some(ToolSlot::Resolved(_))) {
+        if call.req.active_rules.iter().any(|r| r.as_str() == l.rule) {
             hits.retain(|h| !l.kinds.contains(&h.kind));
         }
     }

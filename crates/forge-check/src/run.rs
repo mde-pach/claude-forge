@@ -733,6 +733,7 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
         let mut unit_cache: BTreeMap<UnitId, (Vec<String>, BTreeMap<String, String>)> = BTreeMap::new();
         let mut out = Vec::new();
         let scratch_codes = self.scratch_codes(policy);
+        let mut active: BTreeMap<UnitId, BTreeSet<RuleId>> = BTreeMap::new();
         for pr in self.plan.rules() {
             let rule = pr.rule;
             if self.only.is_some_and(|o| !o.contains(&rule.id)) || pr.units.is_empty() {
@@ -776,6 +777,9 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
                     Gate::Deferred(_) if judge.eval(&rule.when, ru.unit).holds() => None,
                     Gate::Deferred(_) => Some(Skip::Unmet(rule.unmet.clone())),
                 };
+                if gate.is_none() {
+                    active.entry(ru.unit).or_default().insert(rule.id.clone());
+                }
                 let data = if needs_unit_data(rule) {
                     let (listing, fact_map) = unit_cache.entry(ru.unit).or_insert_with(|| self.unit_listing(ru.unit));
                     let (roles, unnamed) = self.roles_for(rule, ru.unit);
@@ -787,6 +791,7 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
                         facts: fact_map.clone(),
                         roles,
                         settings: pack_of(rule).and_then(|p| self.settings.get(p)).cloned(),
+                        active_rules: Vec::new(),
                     }
                 } else {
                     UnitData { dir: unit_dir.clone(), ..UnitData::default() }
@@ -915,6 +920,9 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
                     }
                 }
             }
+        }
+        for p in &mut out {
+            p.job.unit.active_rules = active.get(&p.unit).map(|s| s.iter().cloned().collect()).unwrap_or_default();
         }
         out
     }

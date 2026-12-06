@@ -32,7 +32,7 @@ versions:
     - from: "9.0.0"
       source: "angular CHANGELOG_ARCHIVE.md 9.0.0: Angular now compiles with Ivy by default (#32219)"
       ops:
-        "typecheck": [-p, '{args}', --noEmit]
+        "typecheck": [--noEmit, -p, '{args}']
 operations:
   "typecheck": {rest: true}
 usage: {exit: [1], pattern: "error.* TS(5023|5025): .*Unknown compiler option .--|error.* TS6044: "}
