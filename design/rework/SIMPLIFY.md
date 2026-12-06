@@ -14,7 +14,7 @@ Steps: 0 CI green · 1 delete what nothing uses · 2 one typed model · 3 one ow
 | D.3 | 0 | Equal sandbox values do not conflict | done |
 | D.4 | 0 | ETXTBSY: a busy program is started again | done |
 | D.5 | 0 | CI installs uv and bun; pack cases on Linux, behaviours on both | done |
-| D.6 | 0 | CI green on PR #20 | open |
+| D.6 | 0 | CI green on PR #20 | done (run 47668623691) |
 | D.7 | 1 | Criteria script (design/rework/simplicity.py) run by CI, every target met at the end | open (in CI, reporting; strict at the end) |
 | D.8 | 1 | Schema fields used by no bundled pack and no behaviour: removed (311 today) | done: 42 removed, 8 kept in schema-kept.md |
 | D.9 | 5 | Schema fields used by one pack: each becomes a general mechanism or pack code (391 today) | open |
