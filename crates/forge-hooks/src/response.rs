@@ -17,8 +17,9 @@ pub(crate) enum Pre {
 }
 
 /// A verdict: a reviewer's, or one already reached for the same ask.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, strum::Display, strum::EnumString)]
 #[serde(rename_all = "lowercase")]
+#[strum(serialize_all = "lowercase")]
 pub(crate) enum AllowDeny {
     /// Allow.
     Allow,

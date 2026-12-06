@@ -213,6 +213,8 @@ enum Group {
 #[derive(Debug, Clone)]
 pub struct Proc {
     env: Env,
+    /// The process groups of the children [`Proc::run`] is waiting for, shared by every clone.
+    running: Arc<Mutex<Vec<u32>>>,
 }
 
 /// A captured stream: the bytes read so far, and a signal when it reached end of file.
@@ -251,7 +253,14 @@ impl Capture {
 impl Proc {
     /// A runner whose children inherit `env`.
     pub fn new(env: &Env) -> Proc {
-        Proc { env: env.clone() }
+        Proc { env: env.clone(), running: Arc::default() }
+    }
+
+    /// Kills the process group of every child [`Proc::run`] is waiting for (an interrupt, 08.38).
+    pub fn kill_running(&self) {
+        if let Ok(groups) = self.running.lock() {
+            groups.iter().copied().for_each(kill_group);
+        }
     }
 
     fn command(&self, inv: &Invocation, group: Group) -> Command {
@@ -325,7 +334,15 @@ impl Proc {
         let stderr = child.stderr.take().map(|s| Capture::start(s, done_tx.clone()));
         drop(done_tx);
         let deadline = inv.timeout.map(|t| started + t);
-        let status = match wait(&mut child, deadline) {
+        let group = child.id();
+        if let Ok(mut groups) = self.running.lock() {
+            groups.push(group);
+        }
+        let waited = wait(&mut child, deadline);
+        if let Ok(mut groups) = self.running.lock() {
+            groups.retain(|g| *g != group);
+        }
+        let status = match waited {
             Ok(Some(status)) => status,
             Ok(None) => {
                 end(&mut child);

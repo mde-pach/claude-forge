@@ -5,7 +5,7 @@
 //!
 //! forge-core has no signal port yet, so this is the smallest safe thing, kept here: the signals are taken once per
 //! process (outside a commit run each still ends the process as it would by default), a commit run marks itself
-//! active, and a watcher thread kills the process groups of this process's children when a signal comes. Every
+//! active, and a watcher thread kills the process groups of the actions Forge is running when a signal comes. Every
 //! action runs in a process group of its own (08.55), led by the child Forge started.
 
 use std::sync::Arc;
@@ -14,7 +14,6 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::time::Duration;
 
 use forge_core::world::World;
-use forge_core::world::proc::Invocation;
 
 /// The signals that interrupt a run.
 const SIGNALS: [i32; 3] = [signal_hook::consts::SIGINT, signal_hook::consts::SIGHUP, signal_hook::consts::SIGTERM];
@@ -98,12 +97,12 @@ impl Guard {
             while !stop.load(Ordering::SeqCst) {
                 if flags.interrupted.load(Ordering::SeqCst) {
                     let Some(cleanup) = cleanup else {
-                        kill_children(&proc);
+                        proc.kill_running();
                         return;
                     };
                     // The servers first: they stop their own language servers, which a killed group would orphan.
                     cleanup();
-                    kill_children(&proc);
+                    proc.kill_running();
                     flags.idle.store(true, Ordering::SeqCst);
                     let signal = i32::try_from(flags.signal.load(Ordering::SeqCst)).unwrap_or(SIGNALS[0]);
                     let _ = signal_hook::low_level::emulate_default_handler(signal);
@@ -124,19 +123,6 @@ impl Drop for Guard {
         }
         if let Some(flags) = flags() {
             flags.idle.store(true, Ordering::SeqCst);
-        }
-    }
-}
-
-/// Kills the process group of each child of this process: each action leads its own (08.55).
-fn kill_children(proc: &forge_core::world::proc::Proc) {
-    let me = std::process::id().to_string();
-    let Ok(out) = proc.run(&Invocation::new("pgrep").args(["-P", me.as_str()])) else {
-        return;
-    };
-    for pid in out.stdout_text().split_whitespace().filter(|p| p.chars().all(|c| c.is_ascii_digit())) {
-        if let Ok(pid) = pid.parse() {
-            forge_core::world::proc::kill_group(pid);
         }
     }
 }

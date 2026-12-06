@@ -51,10 +51,7 @@ fn answer(ctx: &Ctx<'_>, review: &Review, text: &str, how: Reply) -> Decision {
                 "{}\t{}\t{}\t{}\t{}\t{}",
                 ctx.fixed.now,
                 ctx.env.session,
-                match verdict.decision {
-                    AllowDeny::Allow => "allow",
-                    AllowDeny::Deny => "deny",
-                },
+                verdict.decision,
                 review.tool,
                 review.input,
                 verdict.reason.replace(['\n', '\t'], " ")

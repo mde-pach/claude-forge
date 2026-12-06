@@ -8,10 +8,9 @@ use forge_check::{
     AdviceLedger, ApprovedTests, Check, Disposition, Engine, Request, RuleRun, RunResult, RunStatus, Step, ToolBench,
 };
 use forge_core::ids::RuleId;
-use forge_core::output::{Finding, Location, NoteKind, Severity};
+use forge_core::output::{Finding, Location, NoteKind};
 use forge_core::world::env::Caller;
 use forge_tools::provision::NetPolicy;
-use serde::Serialize;
 use serde_json::{Value, json};
 
 use crate::context::Context;
@@ -269,22 +268,6 @@ fn quoted(s: &str) -> String {
     serde_json::to_string(s).unwrap_or_default()
 }
 
-#[derive(Serialize)]
-struct JsonFinding<'a> {
-    rule: &'a str,
-    severity: Severity,
-    path: Option<&'a str>,
-    line: Option<u32>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    column: Option<u32>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    code: Option<&'a str>,
-    message: &'a str,
-    agent_text: String,
-    #[serde(skip_serializing_if = "<[_]>::is_empty")]
-    related: &'a [Location],
-}
-
 /// 11.26: the run report as one object.
 fn json_report(r: &RunResult) -> Value {
     let status = match r.status {
@@ -292,23 +275,7 @@ fn json_report(r: &RunResult) -> Value {
         RunStatus::Fail => "fail",
         RunStatus::NotRun => "not-run",
     };
-    let findings: Vec<JsonFinding<'_>> = blocking(r)
-        .chain(advice(r))
-        .map(|f| {
-            let pos = f.location.as_ref().and_then(|l| l.position);
-            JsonFinding {
-                rule: f.rule.as_str(),
-                severity: f.severity,
-                path: f.location.as_ref().map(|l| l.path.as_str()),
-                line: pos.map(|p| p.line),
-                column: pos.and_then(|p| p.column),
-                code: f.code.as_deref(),
-                message: &f.message,
-                agent_text: f.agent_text(),
-                related: &f.related,
-            }
-        })
-        .collect();
+    let findings: Vec<_> = blocking(r).chain(advice(r)).collect();
     let notes: Vec<Value> = r
         .output
         .notes

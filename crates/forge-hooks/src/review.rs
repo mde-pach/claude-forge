@@ -180,10 +180,8 @@ pub(crate) fn read_answer(text: &str) -> Result<Verdict, String> {
     };
     let v: Value =
         serde_json::from_str(block.trim()).map_err(|e| format!("The json block does not parse ({e}). {SHAPE}"))?;
-    let decision = match v.get("decision").and_then(Value::as_str) {
-        Some("allow") => AllowDeny::Allow,
-        Some("deny") => AllowDeny::Deny,
-        _ => return Err(format!("`decision` must be \"allow\" or \"deny\". {SHAPE}")),
+    let Some(decision) = v.get("decision").and_then(Value::as_str).and_then(|d| d.parse::<AllowDeny>().ok()) else {
+        return Err(format!("`decision` must be \"allow\" or \"deny\". {SHAPE}"));
     };
     let reason = v.get("reason").and_then(Value::as_str).map(str::trim).filter(|r| !r.is_empty());
     let Some(reason) = reason else {
