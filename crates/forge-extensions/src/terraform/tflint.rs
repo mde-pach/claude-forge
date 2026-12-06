@@ -67,7 +67,10 @@ struct Ruleset<'a> {
 impl Ruleset<'_> {
     /// `template` with `{name}`, `{provider}` and `{version}` filled in.
     fn fill(&self, template: &str) -> String {
-        forge_core::template::fill(template, &[("name", &self.name), ("provider", self.provider), ("version", &self.version)])
+        forge_core::template::fill(
+            template,
+            &[("name", &self.name), ("provider", self.provider), ("version", &self.version)],
+        )
     }
 }
 

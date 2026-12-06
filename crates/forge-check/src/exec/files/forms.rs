@@ -143,15 +143,20 @@ pub(super) fn pair(tree: &Tree<'_>, p: &Pair, says: &str) -> Result<Vec<Said>, S
         }
         (Report::Each, true) => {
             for (dir, _, value) in &missing {
-                let message =
-                    forge_core::template::fill(says, &[("dir", &shown(dir)), ("value", value.as_deref().unwrap_or("unset")), ("if", &cond)]);
+                let message = forge_core::template::fill(
+                    says,
+                    &[("dir", &shown(dir)), ("value", value.as_deref().unwrap_or("unset")), ("if", &cond)],
+                );
                 out.push(Said { at: None, line: None, message });
             }
         }
         (Report::Once, _) => {
             let files: Vec<String> = missing.iter().flat_map(|(_, f, _)| f.iter().map(|x| tree.repo(x))).collect();
             let groups: Vec<String> = missing.iter().map(|(d, _, _)| shown(d)).collect();
-            let message = forge_core::template::fill(says, &[("files", &few(&files)), ("groups", &groups.join(", ")), ("if", &cond)]);
+            let message = forge_core::template::fill(
+                says,
+                &[("files", &few(&files)), ("groups", &groups.join(", ")), ("if", &cond)],
+            );
             out.push(Said { at: None, line: None, message });
         }
     }
@@ -182,8 +187,11 @@ fn companion(
     };
     let mut out = Vec::new();
     for f in files {
-        let cands: Vec<String> =
-            c.first.iter().map(|t| join("", &forge_core::template::fill(t, &[("file", &f), ("dir", dir_of(&f))]))).collect();
+        let cands: Vec<String> = c
+            .first
+            .iter()
+            .map(|t| join("", &forge_core::template::fill(t, &[("file", &f), ("dir", dir_of(&f))])))
+            .collect();
         let chosen = cands.iter().position(|x| tree.exists(x));
         // The change touched the pair: the file, its companion, or one that came before it.
         let upto = chosen.map_or(cands.len(), |i| i + 1);
@@ -230,7 +238,11 @@ pub(super) fn immutable(tree: &Tree<'_>, m: &Selection, says: &str) -> Result<Ve
                 "modified"
             }
         };
-        out.push(Said { at: Some(f.clone()), line: None, message: forge_core::template::fill(says, &[("file", f), ("what", what)]) });
+        out.push(Said {
+            at: Some(f.clone()),
+            line: None,
+            message: forge_core::template::fill(says, &[("file", f), ("what", what)]),
+        });
     }
     Ok(out)
 }

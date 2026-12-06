@@ -235,7 +235,7 @@ fn exec(world: &World, pin: &ReleaseVersion, path: PathBuf, args: &[OsString]) -
 /// Starts this executable's detached download of `pin` (spec 12.33): own process group, stdio on `/dev/null`,
 /// working directory `/`.
 fn start_background(world: &World, pin: &ReleaseVersion) -> Result<(), NoDownload> {
-    let exe = std::env::current_exe().map_err(NoDownload::NoExecutable)?;
+    let exe = world.env.current_exe().ok_or(NoDownload::NoExecutable)?;
     let inv = Invocation::new(exe).args(BACKGROUND_DOWNLOAD).arg(pin.as_str()).cwd("/");
     world.proc.spawn_detached(&inv).map(drop).map_err(NoDownload::NotStarted)
 }

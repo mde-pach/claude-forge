@@ -87,8 +87,7 @@ fn start(live: &Live<'_>, service: &Service, session: &str) -> Option<Note> {
     if world.env.servers() == Switch::Off || service.client.register(session).is_ok() {
         return None;
     }
-    let clock = &world.clock;
-    let until = clock.instant() + live.budgets.types_start;
+    let until = std::time::Instant::now() + live.budgets.types_start;
     let lock = StartLock::take(&service.place.lock, until, &HOOK_WAITS).ok();
     if lock.is_some() && service.client.ping().is_err() {
         let inv = Invocation::new(live.planning.engine.forge).args(service.name.serve_args()).cwd(&service.place.root);
@@ -99,7 +98,7 @@ fn start(live: &Live<'_>, service: &Service, session: &str) -> Option<Note> {
             ));
         }
     }
-    while clock.instant() < until {
+    while std::time::Instant::now() < until {
         if service.client.register(session).is_ok() {
             return None;
         }

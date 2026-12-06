@@ -106,27 +106,25 @@ fn question(test: &TypeTest) -> Question {
 }
 
 /// The rule compiled for its language's grammar, or why it does not compile.
-fn compiled(job: &Job<'_>, a: &AstGrep, grammar_name: &str) -> Result<(SupportLang, RuleConfig<SupportLang>), Done> {
-    let Some(lang) = grammar(grammar_name) else {
-        return Err(Done::skipped(Skip::DoesNotCompile(format!("this Forge has no grammar {grammar_name}"))));
-    };
-    compile(job.rule.id.as_str(), lang, &a.rule).map(|c| (lang, c)).map_err(|why| {
-        Done::skipped(Skip::DoesNotCompile(format!("the ast-grep rule does not compile: {why}")))
-    })
+fn compiled(job: &Job<'_>, a: &AstGrep, grammar_name: &str) -> Result<(SupportLang, RuleConfig<SupportLang>), String> {
+    let lang = grammar(grammar_name).ok_or_else(|| format!("this Forge has no grammar {grammar_name}"))?;
+    compile(job.rule.id.as_str(), lang, &a.rule)
+        .map(|c| (lang, c))
+        .map_err(|why| format!("the ast-grep rule does not compile: {why}"))
 }
 
 /// Runs an `ast-grep` enforcement on the job's files.
 pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>, a: &AstGrep, grammar_name: &str, types: Option<&str>) -> Done {
-    let (lang, config) = match compiled(job, a, grammar_name) {
+    let rule = match compiled(job, a, grammar_name) {
         Ok(c) => c,
-        Err(skipped) => return skipped,
+        Err(why) => return Done::skipped(Skip::DoesNotCompile(why)),
     };
     if !a.where_.is_empty() {
-        return typed(exec, job, a, lang, &config, types);
+        return typed(exec, job, a, &rule, types);
     }
     let message = job.rule.description.as_str();
     super::pattern::run(exec, job, a.mode, |text| {
-        hits(&config, lang, text, &[]).into_iter().map(|h| (h.line, message.to_owned())).collect()
+        hits(&rule.1, rule.0, text, &[]).into_iter().map(|h| (h.line, message.to_owned())).collect()
     })
 }
 
@@ -136,8 +134,7 @@ fn typed(
     exec: &Exec<'_>,
     job: &Job<'_>,
     a: &AstGrep,
-    lang: SupportLang,
-    config: &RuleConfig<SupportLang>,
+    (lang, config): &(SupportLang, RuleConfig<SupportLang>),
     types: Option<&str>,
 ) -> Done {
     let questions: BTreeMap<String, Question> = a.where_.iter().map(|(v, t)| (v.clone(), question(t))).collect();
@@ -147,7 +144,7 @@ fn typed(
         let Some(bytes) = std::fs::read(exec.root.join(f)).ok().filter(|b| !super::is_binary(b)) else {
             continue;
         };
-        for hit in hits(config, lang, &String::from_utf8_lossy(&bytes), &vars) {
+        for hit in hits(config, *lang, &String::from_utf8_lossy(&bytes), &vars) {
             asked.push(Match {
                 file: f.clone(),
                 rule: job.rule.id.as_str().to_owned(),

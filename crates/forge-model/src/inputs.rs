@@ -6,7 +6,7 @@ use std::collections::BTreeSet;
 
 use forge_core::glob::{Dialect, Glob};
 use forge_packs::Catalog;
-use forge_packs::model::condition::{Atom, Condition, Time};
+use forge_packs::model::condition::Atom;
 use forge_packs::model::items::Activation;
 use forge_packs::model::values::Polarity;
 
@@ -42,28 +42,25 @@ impl ConditionInputs {
                 }
             }
         };
-        fn atoms<T: Time>(c: &Condition<T>) -> Vec<&Atom> {
-            c.atoms()
-        }
         for pack in catalog.packs() {
             if let Activation::When(c) = &pack.activation {
-                add(atoms(c));
+                add(c.atoms());
             }
             for norm in &pack.norms {
-                add(atoms(&norm.when));
+                add(norm.when.atoms());
             }
         }
         for r in catalog.rules() {
-            add(atoms(&r.when));
+            add(r.when.atoms());
         }
         for p in catalog.policies() {
-            add(atoms(&p.when));
+            add(p.when.atoms());
         }
         for c in catalog.capabilities() {
-            add(atoms(&c.when));
+            add(c.when.atoms());
         }
         for s in catalog.setups() {
-            add(atoms(&s.when));
+            add(s.when.atoms());
         }
         ConditionInputs::from_globs(written).with_matches(files.paths().iter().map(String::as_str))
     }
@@ -98,9 +95,7 @@ impl ConditionInputs {
         paths
             .filter(|path| {
                 let tails = std::iter::once(*path).chain(path.match_indices('/').map(|(i, _)| &path[i + 1..]));
-                tails.into_iter().any(|tail| {
-                    self.globs.iter().any(|g| g.matches_dir_of(tail))
-                })
+                tails.into_iter().any(|tail| self.globs.iter().any(|g| g.matches_dir_of(tail)))
             })
             .map(str::to_owned)
             .collect()

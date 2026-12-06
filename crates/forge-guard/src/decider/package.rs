@@ -8,8 +8,6 @@
 //! `interpreter` outside the repository, an `environment` command run by a path outside the repository, its
 //! `environment_var` set outside the repository, or when it runs outside the repository.
 
-
-
 use forge_packs::ids::FactName;
 
 use super::Inputs;

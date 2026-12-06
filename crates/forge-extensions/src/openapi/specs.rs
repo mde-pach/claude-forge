@@ -32,7 +32,6 @@ const SPECTRAL_RULESETS: [&str; 3] = [".spectral.yaml", ".spectral.yml", ".spect
 /// How far into a file its OpenAPI version is looked for.
 const HEAD_BYTES: usize = 4096;
 
-
 /// Registers `openapi-specs`.
 pub(super) fn register(r: &mut Registry) {
     r.add::<kind::Check>("openapi-specs", |req, ports| respond(req, ports, check));
@@ -187,4 +186,3 @@ fn refs(dir: &str, text: &str) -> Vec<String> {
         .filter_map(|r| forge_core::relpath::normalize_rel(&join(dir, &r)))
         .collect()
 }
-

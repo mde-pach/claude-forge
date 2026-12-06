@@ -3,7 +3,6 @@
 //! bare names keeps its own convention, and the whole project has no change to hold to one. The code compares
 //! with the base itself, so its candidates are taken as they are.
 
-
 use forge_sdk::action::{ActionResponse, Attribution};
 use forge_sdk::version::{Pinning, requirements_pinning, unpinned_requirement};
 use forge_sdk::{Registry, kind};

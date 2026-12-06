@@ -51,7 +51,10 @@ pub(super) fn decide(inputs: &Inputs<'_>) -> Option<String> {
                     if installed(&places, &d, &name, inputs) {
                         continue;
                     }
-                    let first = places.first().map(|i| forge_core::template::fill(&i.path, &[("name", &name)])).unwrap_or_default();
+                    let first = places
+                        .first()
+                        .map(|i| forge_core::template::fill(&i.path, &[("name", &name)]))
+                        .unwrap_or_default();
                     let place = if d == ctx.root {
                         "in the repository root".to_owned()
                     } else {

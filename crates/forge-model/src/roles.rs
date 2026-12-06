@@ -18,8 +18,8 @@ use serde_json::Value;
 
 use crate::doc;
 use crate::files::{RepoFiles, dirname};
-use forge_core::glob::has_wildcard;
 use crate::units::Units;
+use forge_core::glob::has_wildcard;
 
 /// Where a role pattern comes from (03.50).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -398,16 +398,14 @@ fn read_value(files: &RepoFiles, doc: Option<&Doc>, spec: &RoleValue, notes: &mu
                 Some(x) => kept.push(x),
                 None => {
                     if let Some(n) = &spec.note {
-                        notes.push(
-                            forge_core::template::fill(
-                                n,
-                                &[
-                                    ("source", &doc.file),
-                                    ("value", &item),
-                                    ("raw", &raw.as_ref().map(Value::to_string).unwrap_or_default()),
-                                ],
-                            ),
-                        );
+                        notes.push(forge_core::template::fill(
+                            n,
+                            &[
+                                ("source", &doc.file),
+                                ("value", &item),
+                                ("raw", &raw.as_ref().map(Value::to_string).unwrap_or_default()),
+                            ],
+                        ));
                     }
                     if spec.invalid == Invalid::Fail {
                         return Err(Failed);

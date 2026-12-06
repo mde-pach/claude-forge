@@ -356,7 +356,8 @@ pub fn read_items(
             continue;
         };
         fields.extend(got);
-        let sets: Vec<(String, String)> = p.sets.iter().map(|(k, t)| (k.clone(), forge_core::template::render(t, plain(&fields)))).collect();
+        let sets: Vec<(String, String)> =
+            p.sets.iter().map(|(k, t)| (k.clone(), forge_core::template::render(t, plain(&fields)))).collect();
         fields.extend(sets);
         if let Some(path) = fields.get("path").cloned() {
             fields.insert("path".to_owned(), ctx.repo_path(&prefixes, &path));

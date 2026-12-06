@@ -99,7 +99,9 @@ pub fn unavailable(no: NoLaunch, missing: &str, version: Option<&Version>) -> St
     match no {
         NoLaunch::Unavailable(u) => u.to_string(),
         NoLaunch::Missing if missing.is_empty() => "no launch candidate is available".to_owned(),
-        NoLaunch::Missing => forge_core::template::fill(missing, &[("version", &version.map(ToString::to_string).unwrap_or_default())]),
+        NoLaunch::Missing => {
+            forge_core::template::fill(missing, &[("version", &version.map(ToString::to_string).unwrap_or_default())])
+        }
     }
 }
 

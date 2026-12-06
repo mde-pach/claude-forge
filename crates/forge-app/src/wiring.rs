@@ -239,7 +239,8 @@ fn launches(facts: &ProjectFacts<'_>, unit: UnitId) -> BTreeMap<String, Vec<Stri
                 if run.manager.as_ref().is_some_and(|m| Some(m) != manager.as_ref()) {
                     continue;
                 }
-                let words = run.run.iter().map(|w| forge_core::template::fill(w, &[("tool", tool.id.as_str())])).collect();
+                let words =
+                    run.run.iter().map(|w| forge_core::template::fill(w, &[("tool", tool.id.as_str())])).collect();
                 out.entry(tool.id.as_str().to_owned()).or_insert(words);
             }
         }

@@ -1,6 +1,7 @@
-//! Time: the wall clock (for records, logs and freshness) and the monotonic clock (for budgets and timings).
+//! Time: the wall clock (for records, logs and freshness). Monotonic time (budgets, timings) is not the world's
+//! state: code reads `Instant::now` directly.
 
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 /// The clock. Wall time is read only here.
 #[derive(Debug, Clone, Copy, Default)]
@@ -16,10 +17,5 @@ impl Clock {
     /// The current wall-clock time since the Unix epoch (zero for a clock set before 1970).
     pub fn since_epoch(&self) -> Duration {
         self.now().duration_since(UNIX_EPOCH).unwrap_or_default()
-    }
-
-    /// A monotonic instant, to measure budgets and timings.
-    pub fn instant(&self) -> Instant {
-        Instant::now()
     }
 }

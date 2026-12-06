@@ -11,9 +11,9 @@ use serde_json::Value;
 
 use crate::error::FactsError;
 use crate::files::{RepoFiles, join};
-use forge_core::glob::has_wildcard;
 use crate::ports::{Declared, EcosystemCode, FormEntry, FormInput};
 use crate::units::{Unit, UnitKind};
+use forge_core::glob::has_wildcard;
 use forge_core::keypath::KeyPath;
 
 /// A dependency's version (03.25, 03.26).

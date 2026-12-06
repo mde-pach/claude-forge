@@ -631,7 +631,6 @@ fn kept_blocks(text: &str, keep: &[String]) -> String {
     out
 }
 
-
 /// The command line as the person runs it: from the unit's directory when it is not the root (08.35).
 pub(crate) fn command_line(unit: &str, line: &str) -> String {
     if unit.is_empty() { line.to_owned() } else { format!("(cd {unit} && {line})") }
@@ -945,16 +944,21 @@ pub(crate) fn attribute_by_key(done: &mut Done, before: Option<&Done>, change: &
     };
     let was = before.and_then(|b| b.rerun.as_ref()).into_iter().flat_map(|r| r.keys.iter().flatten().cloned());
     let mut keys = rerun.keys.into_iter();
-    super::drop_seen(cands, was, |_| keys.next().flatten(), |c, key| {
-        let no_base = c.finding.location.as_ref().is_some_and(|l| !change.in_base.contains(&l.path));
-        if key.is_some() && no_base && rerun.no_base == forge_tools::read::NoBase::Advice {
-            c.finding.severity = Severity::Advice;
-        }
-        // the base run did not give it: the change caused it, in whatever file it is (06.83, 08.43)
-        if before.is_some_and(|b| matches!(b.run, RuleRun::Ran(_))) && c.origin == Origin::InUnchangedFile {
-            c.origin = Origin::CausedElsewhere;
-        }
-    });
+    super::drop_seen(
+        cands,
+        was,
+        |_| keys.next().flatten(),
+        |c, key| {
+            let no_base = c.finding.location.as_ref().is_some_and(|l| !change.in_base.contains(&l.path));
+            if key.is_some() && no_base && rerun.no_base == forge_tools::read::NoBase::Advice {
+                c.finding.severity = Severity::Advice;
+            }
+            // the base run did not give it: the change caused it, in whatever file it is (06.83, 08.43)
+            if before.is_some_and(|b| matches!(b.run, RuleRun::Ran(_))) && c.origin == Origin::InUnchangedFile {
+                c.origin = Origin::CausedElsewhere;
+            }
+        },
+    );
     if cands.is_empty() {
         done.run = RuleRun::Ran(Ran::Clean);
     }
@@ -1109,8 +1113,11 @@ fn gives_new_dependency(exec: &Exec<'_>, job: &Job<'_>, manifest: &str) -> bool 
         else {
             return false;
         };
-        let before =
-            exec.coverage.text_at_base(exec.root, &path).and_then(|t| exec.manifests.declared(rel, &t)).unwrap_or_default();
+        let before = exec
+            .coverage
+            .text_at_base(exec.root, &path)
+            .and_then(|t| exec.manifests.declared(rel, &t))
+            .unwrap_or_default();
         now.keys().any(|k| !before.contains_key(k))
     })
 }

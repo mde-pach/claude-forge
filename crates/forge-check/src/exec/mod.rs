@@ -102,7 +102,7 @@ pub(crate) enum Reads {
 impl Exec<'_> {
     /// The time left in the budget; `None` when it ran out (08.54).
     pub(crate) fn remaining(&self) -> Option<Duration> {
-        self.deadline.checked_duration_since(self.world.clock.instant()).filter(|d| !d.is_zero())
+        self.deadline.checked_duration_since(std::time::Instant::now()).filter(|d| !d.is_zero())
     }
 
     /// The timeout of one action: its own, cut to the budget left.

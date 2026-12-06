@@ -10,10 +10,10 @@ use std::time::Duration;
 
 use forge_core::ids::ToolId;
 use forge_core::output::{Note, NoteKind, NoteSubject};
+use forge_core::template;
 use forge_core::version::Version;
 use forge_core::world::proc::Invocation;
 use forge_packs::ids::OpName;
-use forge_core::template;
 use forge_packs::model::support::Usage;
 
 use crate::output::ToolOutput;

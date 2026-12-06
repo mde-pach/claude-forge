@@ -441,13 +441,12 @@ impl Ports for Live<'_> {
 
     fn collected(&self, id: &ToolUseId) -> Result<Option<Vec<String>>, HookError> {
         let store = &self.planning.scope.store;
-        let clock = &self.planning.world.clock;
-        let until = clock.instant() + self.budgets.post_tool_wait;
+        let until = std::time::Instant::now() + self.budgets.post_tool_wait;
         loop {
             match store.bash(id)? {
                 Some(BashSnap::Changed { files }) => return Ok(Some(files)),
                 Some(BashSnap::Skipped) | None => return Ok(None),
-                Some(BashSnap::Before { .. }) if clock.instant() >= until => return Ok(None),
+                Some(BashSnap::Before { .. }) if std::time::Instant::now() >= until => return Ok(None),
                 Some(BashSnap::Before { .. }) => std::thread::sleep(COLLECT_POLL),
             }
         }

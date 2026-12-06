@@ -3,7 +3,6 @@
 //! its `systemMessage` (spec 09.30).
 
 use std::fmt;
-use std::io;
 use std::path::PathBuf;
 
 use forge_core::output::{Note, NoteKind};
@@ -66,8 +65,8 @@ pub enum NoDownload {
     #[error("{0}")]
     Failed(#[from] DownloadError),
     /// This executable's path, needed to start the detached download, is unknown.
-    #[error("cannot find this executable: {0}")]
-    NoExecutable(io::Error),
+    #[error("cannot find this executable")]
+    NoExecutable,
     /// The detached download could not be started.
     #[error("cannot start the background download: {0}")]
     NotStarted(ProcError),

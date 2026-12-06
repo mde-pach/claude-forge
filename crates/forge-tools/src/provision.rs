@@ -48,7 +48,6 @@ pub fn platform_keys(platform: Platform) -> Vec<String> {
     }
 }
 
-
 /// Why this invocation may not download (06.96).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -590,7 +589,8 @@ impl<'w> Provisioner<'w> {
                 let bin = built.to_string_lossy().into_owned();
                 vars.push(("installer", &inst));
                 vars.push(("bin", &bin));
-                let line: Vec<String> = words.iter().map(|w| forge_core::shell::quote(&forge_core::template::fill(w, &vars))).collect();
+                let line: Vec<String> =
+                    words.iter().map(|w| forge_core::shell::quote(&forge_core::template::fill(w, &vars))).collect();
                 let exe = dir.join("bin").join(&p.binary);
                 let script = format!("#!/bin/sh\nexec {} \"$@\"\n", line.join(" "));
                 fs::create_dir_all(dir.join("bin"))

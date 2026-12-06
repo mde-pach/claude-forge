@@ -297,7 +297,7 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
         let mut coverage = ground.coverage(request)?;
         let branch = self.branch_coverage(policy, &ground, &coverage)?;
         let mut planned = self.prepare(policy, &coverage, branch.as_ref().and_then(|b| b.as_ref().ok()));
-        let deadline = self.world.clock.instant() + policy.budget;
+        let deadline = std::time::Instant::now() + policy.budget;
         let types = crate::types::RunTypes::new(self.world, root);
         let shared = SharedRuns::default();
         let seat = Seat { root, scratch, policy, trigger: request.trigger(), deadline, types: &types, shared: &shared };
@@ -326,7 +326,7 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
                 }
                 continue;
             }
-            let started = self.world.clock.instant();
+            let started = std::time::Instant::now();
             {
                 let (on_run, on_branch): (Vec<usize>, Vec<usize>) =
                     indices.iter().partition(|i| !planned[**i].on_branch);
@@ -356,7 +356,7 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
                     }
                 }
             }
-            timings.push((step, self.world.clock.instant().saturating_duration_since(started)));
+            timings.push((step, std::time::Instant::now().saturating_duration_since(started)));
             if let Coverage::Change(change) = &mut coverage {
                 for i in &indices {
                     for r in planned[*i].done.as_ref().map(|d| d.rewrote.as_slice()).unwrap_or_default() {
@@ -370,7 +370,9 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
         }
         // 04.80: where fixes are not applied, a rule whose fix's `check` fails reports its `needed` finding in place
         // of its enforcements, whatever step they ran in.
-        for p in planned.iter_mut().filter(|p| p.job.part != Part::Fix && needed.contains(&(p.job.rule.id.clone(), p.unit))) {
+        for p in
+            planned.iter_mut().filter(|p| p.job.part != Part::Fix && needed.contains(&(p.job.rule.id.clone(), p.unit)))
+        {
             p.done = Some(Done::of(RuleRun::NotDue));
         }
         if let (Some(Err(why)), Some(run)) = (&branch, coverage.change()) {

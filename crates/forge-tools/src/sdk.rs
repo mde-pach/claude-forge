@@ -178,7 +178,6 @@ fn write_files(
     Ok(None)
 }
 
-
 /// The data entry `<data>.<key>` of the request.
 fn data_entry(req: &ActionRequest, entry: &str) -> Result<serde_json::Value, SdkError> {
     let (name, key) = entry.split_once('.').unwrap_or((entry, ""));

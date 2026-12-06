@@ -11,6 +11,7 @@ disallowed-methods = [
   { path = "std::env::vars_os", reason = "read the environment once, in forge-core's Env port" },
   { path = "std::env::current_dir", reason = "the working directory is part of the World, read once" },
   { path = "std::env::home_dir", reason = "use forge-core's Home" },
+  { path = "std::env::current_exe", reason = "read once, in forge-core's Env port" },
 ]
 too-many-arguments-threshold = 5
 max-fn-params-bools = 1

@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use forge_packs::ProjectConfig;
 use forge_packs::ids::PackId;
-use forge_packs::model::condition::{Atom, Node};
+use forge_packs::model::condition::Atom;
 use forge_packs::model::items::{Activation as PackActivation, Level, Pack};
 
 use crate::eval::{Moment, PerUnit, PlanState};
@@ -181,7 +181,11 @@ fn order(packs: Vec<&Pack>) -> Vec<&Pack> {
         }
         let mut before: Vec<&PackId> = p.parent.iter().collect();
         if let PackActivation::When(when) = &p.activation {
-            named_packs(when.node(), &mut before);
+            for a in when.atoms() {
+                if let Atom::Packs(ids) = a {
+                    before.extend(ids.iter());
+                }
+            }
         }
         for id in before {
             if let Some(q) = by_id.get(id) {
@@ -194,14 +198,4 @@ fn order(packs: Vec<&Pack>) -> Vec<&Pack> {
         visit(p, &by_id, &mut done, &mut out);
     }
     out
-}
-
-/// Every pack a condition names, under any polarity.
-fn named_packs<'p>(node: &'p Node, out: &mut Vec<&'p PackId>) {
-    match node {
-        Node::All(c) | Node::Any(c) => c.iter().for_each(|n| named_packs(n, out)),
-        Node::Not(c) => named_packs(c, out),
-        Node::Atom(Atom::Packs(ids)) => out.extend(ids.iter()),
-        Node::Atom(_) => {}
-    }
 }

@@ -363,9 +363,10 @@ impl<'a, 'c> Judge<'a, 'c> {
         let hit = |rel: &str, polarity: Polarity| {
             globs.entries().iter().any(|e| e.polarity == polarity && files.hits(&e.glob, u.dir(), rel))
         };
-        let literal = globs.entries().iter().all(|e| {
-            e.polarity == Polarity::Include && e.glob.is_literal() && !e.glob.as_str().ends_with('/')
-        });
+        let literal = globs
+            .entries()
+            .iter()
+            .all(|e| e.polarity == Polarity::Include && e.glob.is_literal() && !e.glob.as_str().ends_with('/'));
         if literal {
             // Names without wildcards: looked up, not scanned.
             return globs
@@ -470,14 +471,7 @@ impl<'a, 'c> Judge<'a, 'c> {
                     (Truth::of(values.contains(&value)), Seen::Fact { value, origin: cause.origin() })
                 }
             },
-            Atom::Packs(packs) => {
-                let active: Vec<String> = packs
-                    .iter()
-                    .filter(|p| self.state.packs.get(*p).is_some_and(|w| w.contains(unit)))
-                    .map(ToString::to_string)
-                    .collect();
-                (Truth::of(!active.is_empty()), Seen::Active(active))
-            }
+            Atom::Packs(packs) => active_in(packs, |p| self.state.packs.get(p).is_some_and(|w| w.contains(unit))),
             Atom::Roles(roles) => {
                 let u = facts.units().get(unit);
                 for name in roles {
@@ -492,14 +486,7 @@ impl<'a, 'c> Judge<'a, 'c> {
                 }
                 (Truth::False, Seen::NoRoleFile)
             }
-            Atom::Rules(rules) => {
-                let active: Vec<String> = rules
-                    .iter()
-                    .filter(|r| self.state.rules.get(*r).is_some_and(|w| w.contains(unit)))
-                    .map(ToString::to_string)
-                    .collect();
-                (Truth::of(!active.is_empty()), Seen::Active(active))
-            }
+            Atom::Rules(rules) => active_in(rules, |r| self.state.rules.get(r).is_some_and(|w| w.contains(unit))),
             Atom::Env { var, matches } => {
                 let Moment::Run(machine) = self.moment else {
                     return (Truth::Unknown, Seen::Deferred);
@@ -659,4 +646,10 @@ impl<'c> PerUnit<'c> {
     pub fn first(&self) -> Option<&Verdict<'c>> {
         self.of(UnitId::ROOT).or_else(|| self.verdicts.first().map(|(_, v)| v))
     }
+}
+
+/// A `packs` or `rules` atom: true when one of `ids` is active here, the active ones seen.
+fn active_in<I: ToString>(ids: &[I], active: impl Fn(&I) -> bool) -> (Truth, Seen) {
+    let on: Vec<String> = ids.iter().filter(|i| active(i)).map(ToString::to_string).collect();
+    (Truth::of(!on.is_empty()), Seen::Active(on))
 }

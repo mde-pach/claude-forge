@@ -200,7 +200,12 @@ pub(crate) fn grep(exec: &Exec<'_>, job: &Job<'_>, g: &Grep) -> Done {
 /// The driver both pattern kinds share: `forbid` (or a ratchet listed as advice with no change) gives a finding per
 /// match in the job's files; a ratchet with no change is not applicable; with a change it compares the per-file
 /// counts before and after (04.24, 04.25, 04.30). `scan` gives each match's line and message.
-pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>, mode: PatternMode, scan: impl Fn(&str) -> Vec<(u32, String)>) -> Done {
+pub(crate) fn run(
+    exec: &Exec<'_>,
+    job: &Job<'_>,
+    mode: PatternMode,
+    scan: impl Fn(&str) -> Vec<(u32, String)>,
+) -> Done {
     let read = |path: &std::path::Path| {
         std::fs::read(path).ok().filter(|b| !super::is_binary(b)).map(|b| String::from_utf8_lossy(&b).into_owned())
     };

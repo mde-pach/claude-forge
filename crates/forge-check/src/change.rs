@@ -374,7 +374,8 @@ impl Ground<'_> {
         let Some(default) = self.git.default_branch()? else {
             return Ok(Err("there is no default branch".to_owned()));
         };
-        let start = if self.git.on_branch(&default) { self.git.head()? } else { self.git.merge_base(&default, "HEAD")? };
+        let start =
+            if self.git.on_branch(&default) { self.git.head()? } else { self.git.merge_base(&default, "HEAD")? };
         let Some(rev) = start else {
             return Ok(Err(format!("no merge base with {default}")));
         };

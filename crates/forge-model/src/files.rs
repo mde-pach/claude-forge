@@ -131,4 +131,3 @@ pub(crate) fn join(base: &str, rel: &str) -> String {
 pub(crate) fn dirname(path: &str) -> &str {
     path.rfind('/').map_or("", |i| &path[..i])
 }
-

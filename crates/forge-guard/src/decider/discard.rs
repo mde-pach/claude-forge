@@ -5,8 +5,8 @@ use super::Inputs;
 use crate::context::TurnChanges;
 use crate::line::args::Args;
 use crate::line::{Call, SimpleCommand};
-use forge_core::relpath::normalize_lexically as normalize;
 use crate::model::OptionClass;
+use forge_core::relpath::normalize_lexically as normalize;
 
 /// What a command discards: the repository-relative paths its pathspecs name ("" is the whole repository). The
 /// command is the first position whose model knows its subcommand; its directory options move where it runs, its

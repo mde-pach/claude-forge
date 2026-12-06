@@ -95,7 +95,10 @@ pub(crate) fn scan(
                         continue;
                     }
                     let start = c.at.and_then(|g| caps.get(g)).or_else(|| caps.get(0)).map_or(0, |m| m.start());
-                    found.push((rec.line_at(at + start), forge_core::template::fill(&message(c, &caps, description), &[("key", &key)])));
+                    found.push((
+                        rec.line_at(at + start),
+                        forge_core::template::fill(&message(c, &caps, description), &[("key", &key)]),
+                    ));
                 }
             }
             if let Some(i) = &r.installs {
