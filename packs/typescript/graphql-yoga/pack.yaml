@@ -1,6 +1,0 @@
-description: GraphQL Yoga servers (error masking).
-when:
-  dep: {ecosystem: npm, name: graphql-yoga}
-norms:
-  - text: |
-      GraphQL Yoga: error masking stays on (no `maskedErrors: false`); errors meant for clients are thrown as `GraphQLError`.

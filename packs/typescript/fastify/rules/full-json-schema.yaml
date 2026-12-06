@@ -48,15 +48,10 @@ enforce:
         F: {type: {package: fastify, name: FastifyInstance}}
 tests:
   match:
-    - files:
-        example.ts: "import type { FastifyInstance } from \"fastify\";\n\nexport async function routes(app: FastifyInstance) {\n  app.post(\"/users\", { schema: { body: { name: { type: \"string\" } } } }, async () => \"ok\");\n}\n"
-    - files:
-        example.ts: "import type { FastifyInstance } from \"fastify\";\n\nexport async function routes(app: FastifyInstance) {\n  app.route({\n    method: \"GET\",\n    url: \"/users/:id\",\n    schema: {\n      params: { type: \"object\", properties: { id: { type: \"string\" } } },\n      response: { 200: { id: { type: \"string\" } } },\n    },\n    handler: async () => ({ id: \"1\" }),\n  });\n}\n"
+    - "import type { FastifyInstance } from \"fastify\";\n\nexport async function routes(app: FastifyInstance) {\n  app.post(\"/users\", { schema: { body: { name: { type: \"string\" } } } }, async () => \"ok\");\n}\n"
+    - "import type { FastifyInstance } from \"fastify\";\n\nexport async function routes(app: FastifyInstance) {\n  app.route({\n    method: \"GET\",\n    url: \"/users/:id\",\n    schema: {\n      params: { type: \"object\", properties: { id: { type: \"string\" } } },\n      response: { 200: { id: { type: \"string\" } } },\n    },\n    handler: async () => ({ id: \"1\" }),\n  });\n}\n"
   no_match:
-    - files:
-        example.ts: "import type { FastifyInstance } from \"fastify\";\n\nexport async function routes(app: FastifyInstance) {\n  app.post(\"/users\", { schema: { body: { type: \"object\", properties: { name: { type: \"string\" } }, required: [\"name\"] }, response: { 201: { type: \"object\", properties: { id: { type: \"string\" } } } } } }, async () => \"ok\");\n  app.get(\"/q\", { schema: { querystring: { properties: { q: { type: \"string\" } } }, headers: { $ref: \"auth#\" } } }, async () => \"ok\");\n}\n"
-    - files:
-        example.ts: "import type { FastifyInstance } from \"fastify\";\n\nconst Body = { type: \"object\" } as const;\n\nexport async function routes(app: FastifyInstance) {\n  app.post(\"/users\", { schema: { body: Body, params: {} } }, async () => \"ok\");\n}\n"
-    - files:
-        example.ts: "const router = { post: (u: string, o: object) => [u, o] };\n\nexport const r = router.post(\"/x\", { schema: { body: { name: { type: \"string\" } } } });\n"
+    - "import type { FastifyInstance } from \"fastify\";\n\nexport async function routes(app: FastifyInstance) {\n  app.post(\"/users\", { schema: { body: { type: \"object\", properties: { name: { type: \"string\" } }, required: [\"name\"] }, response: { 201: { type: \"object\", properties: { id: { type: \"string\" } } } } } }, async () => \"ok\");\n  app.get(\"/q\", { schema: { querystring: { properties: { q: { type: \"string\" } } }, headers: { $ref: \"auth#\" } } }, async () => \"ok\");\n}\n"
+    - "import type { FastifyInstance } from \"fastify\";\n\nconst Body = { type: \"object\" } as const;\n\nexport async function routes(app: FastifyInstance) {\n  app.post(\"/users\", { schema: { body: Body, params: {} } }, async () => \"ok\");\n}\n"
+    - "const router = { post: (u: string, o: object) => [u, o] };\n\nexport const r = router.post(\"/x\", { schema: { body: { name: { type: \"string\" } } } });\n"
   deps: [{ecosystem: npm, name: fastify, version: "5.12.5"}]

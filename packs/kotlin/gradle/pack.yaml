@@ -1,3 +1,0 @@
-description: Gradle builds written in the Kotlin DSL.
-when:
-  files: ["**/build.gradle.kts", "**/settings.gradle.kts"]

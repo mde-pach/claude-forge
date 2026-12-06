@@ -1,3 +1,0 @@
-description: "installed npm packages"
-files: ["**/node_modules/**"]
-part_of: [installed-dependencies, vendored]

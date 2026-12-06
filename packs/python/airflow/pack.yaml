@@ -1,3 +1,0 @@
-description: Apache Airflow DAGs.
-when:
-  dep: {ecosystem: pypi, name: apache-airflow}

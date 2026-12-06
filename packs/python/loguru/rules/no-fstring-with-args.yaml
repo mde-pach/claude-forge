@@ -16,13 +16,9 @@ enforce:
         L: {type: {package: loguru, name: Logger}}
 tests:
   match:
-    - files:
-        example.py: "from loguru import logger\n\n\ndef paid(order_id: int, amount: float) -> None:\n    logger.info(f\"order {order_id} paid {{}}\", amount)\n"
-    - files:
-        example.py: "from loguru import logger\n\nlog = logger.bind(service=\"billing\")\n\n\ndef paid(order_id: int) -> None:\n    log.warning(f\"order {order_id} paid\", order=order_id)\n"
+    - "from loguru import logger\n\n\ndef paid(order_id: int, amount: float) -> None:\n    logger.info(f\"order {order_id} paid {{}}\", amount)\n"
+    - "from loguru import logger\n\nlog = logger.bind(service=\"billing\")\n\n\ndef paid(order_id: int) -> None:\n    log.warning(f\"order {order_id} paid\", order=order_id)\n"
   no_match:
-    - files:
-        example.py: "from loguru import logger\n\n\ndef paid(order_id: int, amount: float) -> None:\n    logger.info(f\"order {order_id} paid {amount}\")\n    logger.info(\"order {} paid {}\", order_id, amount)\n"
-    - files:
-        example.py: "import logging\n\nlog = logging.getLogger(__name__)\n\n\ndef paid(order_id: int) -> None:\n    log.info(f\"order {order_id} paid\", extra={\"id\": order_id})\n"
+    - "from loguru import logger\n\n\ndef paid(order_id: int, amount: float) -> None:\n    logger.info(f\"order {order_id} paid {amount}\")\n    logger.info(\"order {} paid {}\", order_id, amount)\n"
+    - "import logging\n\nlog = logging.getLogger(__name__)\n\n\ndef paid(order_id: int) -> None:\n    log.info(f\"order {order_id} paid\", extra={\"id\": order_id})\n"
   deps: [{ecosystem: pypi, name: loguru, version: "0.7.3"}]

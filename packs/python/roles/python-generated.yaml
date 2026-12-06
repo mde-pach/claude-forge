@@ -1,3 +1,0 @@
-description: "generated Python modules (protobuf's *_pb2.py)"
-files: ["**/*_pb2.py", "**/*_pb2.pyi", "**/*_pb2_grpc.py", "**/*_pb2_grpc.pyi"]
-part_of: [generated-sources]

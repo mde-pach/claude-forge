@@ -10,10 +10,3 @@ enforce:
           per-file-ignores:
             scripts/**:
               - T201
-tests:
-  match:
-    - files:
-        src/calc.py: "def run(text):\n    return eval(text)\n"
-  no_match:
-    - files:
-        src/calc.py: "def run(a: int, b: int) -> int:\n    return a + b\n"

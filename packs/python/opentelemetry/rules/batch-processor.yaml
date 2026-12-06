@@ -13,13 +13,9 @@ enforce:
         E: {type: {module: opentelemetry.exporter.otlp, name: [OTLPSpanExporter, OTLPLogExporter]}}
 tests:
   match:
-    - files:
-        example.py: "from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter\nfrom opentelemetry.sdk.trace.export import SimpleSpanProcessor\n\nprocessor = SimpleSpanProcessor(OTLPSpanExporter())\n"
-    - files:
-        example.py: "from opentelemetry.exporter.otlp.proto.grpc.trace_exporter import OTLPSpanExporter as Exporter\nfrom opentelemetry.sdk.trace.export import SimpleSpanProcessor\n\nexporter = Exporter()\nprocessor = SimpleSpanProcessor(exporter)\n"
+    - "from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter\nfrom opentelemetry.sdk.trace.export import SimpleSpanProcessor\n\nprocessor = SimpleSpanProcessor(OTLPSpanExporter())\n"
+    - "from opentelemetry.exporter.otlp.proto.grpc.trace_exporter import OTLPSpanExporter as Exporter\nfrom opentelemetry.sdk.trace.export import SimpleSpanProcessor\n\nexporter = Exporter()\nprocessor = SimpleSpanProcessor(exporter)\n"
   no_match:
-    - files:
-        example.py: "from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter\nfrom opentelemetry.sdk.trace.export import BatchSpanProcessor\n\nprocessor = BatchSpanProcessor(OTLPSpanExporter())\n"
-    - files:
-        example.py: "from opentelemetry.sdk.trace.export import ConsoleSpanExporter, SimpleSpanProcessor\n\nprocessor = SimpleSpanProcessor(ConsoleSpanExporter())\n"
+    - "from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter\nfrom opentelemetry.sdk.trace.export import BatchSpanProcessor\n\nprocessor = BatchSpanProcessor(OTLPSpanExporter())\n"
+    - "from opentelemetry.sdk.trace.export import ConsoleSpanExporter, SimpleSpanProcessor\n\nprocessor = SimpleSpanProcessor(ConsoleSpanExporter())\n"
   deps: [{ecosystem: pypi, name: opentelemetry-sdk, version: "1.45.1"}, {ecosystem: pypi, name: opentelemetry-exporter-otlp, version: "1.45.1"}]

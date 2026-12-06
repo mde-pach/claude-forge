@@ -56,13 +56,8 @@ when:
   dep: {ecosystem: pypi, name: prefect, version: '>=3.0.0'}
 tests:
   match:
-    - files:
-        example.py: "from prefect.deployments import Deployment\n\nfrom flows import etl\n\ndeployment = Deployment.build_from_flow(flow=etl, name=\"nightly\")\n"
-    - files:
-        example.py: "from prefect.filesystems import S3\n\nstorage = S3(bucket_path=\"flows/etl\")\n"
-    - files:
-        example.py: "from prefect import variables\n\nregion = variables.get(\"region\")\n"
+    - "from prefect.deployments import Deployment\n\nfrom flows import etl\n\ndeployment = Deployment.build_from_flow(flow=etl, name=\"nightly\")\n"
+    - "from prefect.filesystems import S3\n\nstorage = S3(bucket_path=\"flows/etl\")\n"
+    - "from prefect import variables\n\nregion = variables.get(\"region\")\n"
   no_match:
-    - files:
-        example.py: "from prefect import flow\nfrom prefect.variables import Variable\n\n\n@flow\ndef etl() -> None:\n    region = Variable.get(\"region\")\n    print(region)\n\n\nif __name__ == \"__main__\":\n    etl.serve(name=\"nightly\")\n"
-  deps: [{ecosystem: pypi, name: prefect, version: 3.0.0}]
+    - "from prefect import flow\nfrom prefect.variables import Variable\n\n\n@flow\ndef etl() -> None:\n    region = Variable.get(\"region\")\n    print(region)\n\n\nif __name__ == \"__main__\":\n    etl.serve(name=\"nightly\")\n"

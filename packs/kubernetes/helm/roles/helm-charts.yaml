@@ -1,2 +1,0 @@
-description: "Helm chart manifests: a chart is the directory holding one"
-files: ["**/Chart.yaml"]

@@ -6,8 +6,6 @@ enforce:
       pattern: "ignore-check\\.kube-linter\\.io/"
 tests:
   match:
-    - files:
-        example.yaml: "apiVersion: batch/v1\nkind: Job\nmetadata:\n  name: migrate\n  annotations:\n    ignore-check.kube-linter.io/latest-tag: \"pinned by the release job\"\n"
+    - "apiVersion: batch/v1\nkind: Job\nmetadata:\n  name: migrate\n  annotations:\n    ignore-check.kube-linter.io/latest-tag: \"pinned by the release job\"\n"
   no_match:
-    - files:
-        example.yaml: "apiVersion: batch/v1\nkind: Job\nmetadata:\n  name: migrate\n"
+    - "apiVersion: batch/v1\nkind: Job\nmetadata:\n  name: migrate\n"

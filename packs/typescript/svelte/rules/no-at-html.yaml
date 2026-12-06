@@ -1,9 +1,0 @@
-description: No {@html ...} in .svelte files; it renders unescaped HTML (XSS). Render the content as text, or sanitise it in one component.
-scope: {files: ["**/*.svelte"]}
-enforce:
-  - grep:
-      pattern: "\\{@html\\s"
-tests:
-  match: [files: {example.svelte: "<script>\n  let { body } = $props();\n</script>\n<article>{@html body}</article>\n"}]
-  no_match: [files: {example.svelte: "<script>\n  let { body } = $props();\n</script>\n<article>{body}</article>\n"}, files: {example.svelte: "<p>Never use @html for user content.</p>\n"}]
-  deps: [{ecosystem: npm, name: svelte, version: 5.0.0}]

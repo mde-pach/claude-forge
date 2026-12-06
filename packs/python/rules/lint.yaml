@@ -10,5 +10,5 @@ fix:
   apply: {tool: ruff, op: fix}
   reports: true
 tests:
-  match: [files: {example.py: "import os\n"}]
-  no_match: [files: {example.py: "X = 1\n"}]
+  match: ["import os\n"]
+  no_match: ["X = 1\n"]

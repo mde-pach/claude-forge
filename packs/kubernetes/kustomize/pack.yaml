@@ -1,3 +1,0 @@
-description: Kustomize bases and overlays.
-when:
-  files: ["**/kustomization.yaml", "**/kustomization.yml", "**/Kustomization"]

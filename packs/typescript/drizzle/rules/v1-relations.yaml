@@ -10,13 +10,8 @@ when:
   dep: {ecosystem: npm, name: drizzle-orm, version: '>=1.0.0-beta.0'}
 tests:
   match:
-    - files:
-        example.ts: "import { relations } from \"drizzle-orm\";\nimport { users, posts } from \"./schema\";\n\nexport const usersRelations = relations(users, ({ many }) => ({ posts: many(posts) }));\n"
-    - files:
-        example.ts: "import { eq, relations as rel } from \"drizzle-orm\";\n"
+    - "import { relations } from \"drizzle-orm\";\nimport { users, posts } from \"./schema\";\n\nexport const usersRelations = relations(users, ({ many }) => ({ posts: many(posts) }));\n"
+    - "import { eq, relations as rel } from \"drizzle-orm\";\n"
   no_match:
-    - files:
-        example.ts: "import { defineRelations } from \"drizzle-orm\";\nimport * as schema from \"./schema\";\n\nexport const relations = defineRelations(schema, (r) => ({ users: { posts: r.many.posts() } }));\n"
-    - files:
-        example.ts: "import { relations } from \"drizzle-orm/_relations\";\n"
-  deps: [{ecosystem: npm, name: drizzle-orm, version: 1.0.0-beta.22}]
+    - "import { defineRelations } from \"drizzle-orm\";\nimport * as schema from \"./schema\";\n\nexport const relations = defineRelations(schema, (r) => ({ users: { posts: r.many.posts() } }));\n"
+    - "import { relations } from \"drizzle-orm/_relations\";\n"

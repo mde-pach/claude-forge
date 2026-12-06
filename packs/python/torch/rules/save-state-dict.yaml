@@ -14,15 +14,10 @@ enforce:
         M: {type: {package: torch, name: Module}}
 tests:
   match:
-    - files:
-        example.py: "import torch\nfrom torch import nn\n\n\nclass Net(nn.Module):\n    def __init__(self) -> None:\n        super().__init__()\n        self.fc = nn.Linear(4, 2)\n\n\nmodel = Net()\ntorch.save(model, \"model.pt\")\n"
-    - files:
-        example.py: "from torch import nn, save as store\n\nstore(nn.Linear(4, 2), \"linear.pt\")\n"
+    - "import torch\nfrom torch import nn\n\n\nclass Net(nn.Module):\n    def __init__(self) -> None:\n        super().__init__()\n        self.fc = nn.Linear(4, 2)\n\n\nmodel = Net()\ntorch.save(model, \"model.pt\")\n"
+    - "from torch import nn, save as store\n\nstore(nn.Linear(4, 2), \"linear.pt\")\n"
   no_match:
-    - files:
-        example.py: "import torch\nfrom torch import nn\n\nmodel = nn.Linear(4, 2)\ntorch.save(model.state_dict(), \"model.pt\")\n"
-    - files:
-        example.py: "import torch\nfrom torch import nn\n\nscripted = torch.jit.script(nn.Linear(4, 2))\ntorch.jit.save(scripted, \"model.pt\")\n"
-    - files:
-        example.py: "from torch import nn\n\n\ndef save(m: nn.Module, path: str) -> None:\n    pass\n\n\nsave(nn.Linear(4, 2), \"model.pt\")\n"
+    - "import torch\nfrom torch import nn\n\nmodel = nn.Linear(4, 2)\ntorch.save(model.state_dict(), \"model.pt\")\n"
+    - "import torch\nfrom torch import nn\n\nscripted = torch.jit.script(nn.Linear(4, 2))\ntorch.jit.save(scripted, \"model.pt\")\n"
+    - "from torch import nn\n\n\ndef save(m: nn.Module, path: str) -> None:\n    pass\n\n\nsave(nn.Linear(4, 2), \"model.pt\")\n"
   deps: [{ecosystem: pypi, name: torch, version: "2.14.1"}]

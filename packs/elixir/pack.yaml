@@ -1,3 +1,0 @@
-description: Elixir projects built with Mix.
-when:
-  files: ["**/mix.exs"]

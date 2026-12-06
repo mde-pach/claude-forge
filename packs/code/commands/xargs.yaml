@@ -1,1 +1,0 @@
-wrapper: {value: [-I, -i, -L, -n, -P, -s, -d, -E, -e, -a, -J, -R, --arg-file, --max-args, --max-procs, --max-chars, --delimiter, --eof, --replace, --max-lines]}

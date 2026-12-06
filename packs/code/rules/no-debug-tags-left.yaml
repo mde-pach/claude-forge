@@ -5,12 +5,8 @@ enforce:
       pattern: "\\[DEBUG-[A-Za-z0-9_-]+\\]"
 tests:
   match:
-    - files:
-        example.py: "console.log(\"[DEBUG-a4f2] cart total\", total);\n"
-    - files:
-        example.py: "logger.info(\"[DEBUG-7c1e] retry=%s\", retry)\n"
+    - "console.log(\"[DEBUG-a4f2] cart total\", total);\n"
+    - "logger.info(\"[DEBUG-7c1e] retry=%s\", retry)\n"
   no_match:
-    - files:
-        example.py: "logger.debug(\"cart total %s\", total)\n"
-    - files:
-        example.py: "const level = \"[DEBUG]\";\n"
+    - "logger.debug(\"cart total %s\", total)\n"
+    - "const level = \"[DEBUG]\";\n"

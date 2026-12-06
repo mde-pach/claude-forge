@@ -19,10 +19,7 @@ enforce:
                     - {kind: shorthand_property_identifier, regex: "^(toBe|toBeCalled|toBeCalledTimes|toBeCalledWith|toBeCloseTo|toBeDefined|toBeFalsy|toBeGreaterThan|toBeGreaterThanOrEqual|toBeInstanceOf|toBeLessThan|toBeLessThanOrEqual|toBeNaN|toBeNull|toBeNullable|toBeOneOf|toBeTruthy|toBeTypeOf|toBeUndefined|toContain|toContainEqual|toEqual|toHaveBeenCalled|toHaveBeenCalledAfter|toHaveBeenCalledBefore|toHaveBeenCalledExactlyOnceWith|toHaveBeenCalledOnce|toHaveBeenCalledTimes|toHaveBeenCalledWith|toHaveBeenLastCalledWith|toHaveBeenNthCalledWith|toHaveLastResolvedWith|toHaveLastReturnedWith|toHaveLength|toHaveNthResolvedWith|toHaveNthReturnedWith|toHaveProperty|toHaveResolved|toHaveResolvedTimes|toHaveResolvedWith|toHaveReturned|toHaveReturnedTimes|toHaveReturnedWith|toMatch|toMatchObject|toReturn|toReturnTimes|toReturnWith|toSatisfy|toStrictEqual|toThrow|toThrowError|toMatchSnapshot|toMatchInlineSnapshot|toMatchFileSnapshot|toThrowErrorMatchingSnapshot|toThrowErrorMatchingInlineSnapshot)$"}
 tests:
   match:
-    - files:
-        example.test.ts: "import { expect } from \"bun:test\";\n\nexpect.extend({\n  toEqual() {\n    return { pass: true, message: () => \"\" };\n  },\n});\n"
+    - "import { expect } from \"bun:test\";\n\nexpect.extend({\n  toEqual() {\n    return { pass: true, message: () => \"\" };\n  },\n});\n"
   no_match:
-    - files:
-        example.test.ts: "import { expect } from \"bun:test\";\n\nexpect.extend({\n  toBeWithinRange(received: number, floor: number, ceiling: number) {\n    const pass = received >= floor && received <= ceiling;\n    return { pass, message: () => \"out of range\" };\n  },\n});\n"
-    - files:
-        example.test.ts: "import { expect } from \"vitest\";\n\nexpect.extend({ toEqual: () => ({ pass: true, message: () => \"\" }) });\n"
+    - "import { expect } from \"bun:test\";\n\nexpect.extend({\n  toBeWithinRange(received: number, floor: number, ceiling: number) {\n    const pass = received >= floor && received <= ceiling;\n    return { pass, message: () => \"out of range\" };\n  },\n});\n"
+    - "import { expect } from \"vitest\";\n\nexpect.extend({ toEqual: () => ({ pass: true, message: () => \"\" }) });\n"

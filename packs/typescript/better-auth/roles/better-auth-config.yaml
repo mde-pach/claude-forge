@@ -1,2 +1,0 @@
-description: "the Better Auth config (the auth CLI's search paths)"
-files: ["{,src/,app/}{,lib/server/,server/auth/,server/,auth/,lib/,utils/}{auth,auth/index}{.ts,.tsx,.js,.jsx,.server.js,.server.ts}"]

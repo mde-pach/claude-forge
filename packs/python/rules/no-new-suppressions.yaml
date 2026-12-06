@@ -9,28 +9,16 @@ enforce:
         regex: "^#[ \\t]*(noqa|ty:[ \\t]*ignore|type:[ \\t]*ignore|pyright:[ \\t]*ignore|pragma:[ \\t]*no[ \\t]+(cover|branch))"
 tests:
   match:
-    - files:
-        example.py: "import os  # noqa: F401\n"
-    - files:
-        example.py: "x = f()  # type: ignore[attr-defined]\n"
-    - files:
-        example.py: "y = g()  # pyright: ignore[reportUnknownVariableType]\n"
-    - files:
-        example.py: "w = k()  # ty: ignore[unresolved-attribute]\n"
-    - files:
-        example.py: "z = h()  #noqa\n"
-    - files:
-        example.py: "if TYPE_CHECKING:  # pragma: no cover\n    import x\n"
-    - files:
-        example.py: "while True:  # pragma: no branch\n    step()\n"
+    - "import os  # noqa: F401\n"
+    - "x = f()  # type: ignore[attr-defined]\n"
+    - "y = g()  # pyright: ignore[reportUnknownVariableType]\n"
+    - "w = k()  # ty: ignore[unresolved-attribute]\n"
+    - "z = h()  #noqa\n"
+    - "if TYPE_CHECKING:  # pragma: no cover\n    import x\n"
+    - "while True:  # pragma: no branch\n    step()\n"
   no_match:
-    - files:
-        example.py: "x = f()  # typed in stubs/f.pyi\n"
-    - files:
-        example.py: "ignore = True\n"
-    - files:
-        example.py: "# pragma: allowlist secret\n"
-    - files:
-        example.py: "HELP = \"add # noqa to silence ruff\"\n"
-    - files:
-        example.py: "def f() -> None:\n    \"\"\"Never add # type: ignore here.\"\"\"\n"
+    - "x = f()  # typed in stubs/f.pyi\n"
+    - "ignore = True\n"
+    - "# pragma: allowlist secret\n"
+    - "HELP = \"add # noqa to silence ruff\"\n"
+    - "def f() -> None:\n    \"\"\"Never add # type: ignore here.\"\"\"\n"

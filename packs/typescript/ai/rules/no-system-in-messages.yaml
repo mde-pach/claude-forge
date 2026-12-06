@@ -24,13 +24,9 @@ when:
   dep: {ecosystem: npm, name: ai, version: '>=7.0.0'}
 tests:
   match:
-    - files:
-        example.ts: "import { generateText, type LanguageModel } from \"ai\";\n\nexport async function answer(model: LanguageModel, question: string) {\n  return generateText({\n    model,\n    messages: [\n      { role: \"system\", content: \"You are terse.\" },\n      { role: \"user\", content: question },\n    ],\n  });\n}\n"
-    - files:
-        example.ts: "import { streamText as stream, type LanguageModel } from \"ai\";\n\nexport const run = (model: LanguageModel) => stream({ model, prompt: [{ role: \"system\", content: \"Be terse.\" }] });\n"
+    - "import { generateText, type LanguageModel } from \"ai\";\n\nexport async function answer(model: LanguageModel, question: string) {\n  return generateText({\n    model,\n    messages: [\n      { role: \"system\", content: \"You are terse.\" },\n      { role: \"user\", content: question },\n    ],\n  });\n}\n"
+    - "import { streamText as stream, type LanguageModel } from \"ai\";\n\nexport const run = (model: LanguageModel) => stream({ model, prompt: [{ role: \"system\", content: \"Be terse.\" }] });\n"
   no_match:
-    - files:
-        example.ts: "import { generateText, type LanguageModel } from \"ai\";\n\nexport async function answer(model: LanguageModel, question: string) {\n  await generateText({ model, instructions: \"You are terse.\", messages: [{ role: \"user\", content: question }] });\n  return generateText({ model, allowSystemInMessages: true, messages: [{ role: \"system\", content: \"You are terse.\" }] });\n}\n"
-    - files:
-        example.ts: "function generateText(o: { messages: { role: string; content: string }[] }) {\n  return o;\n}\n\nexport const r = generateText({ messages: [{ role: \"system\", content: \"x\" }] });\n"
+    - "import { generateText, type LanguageModel } from \"ai\";\n\nexport async function answer(model: LanguageModel, question: string) {\n  await generateText({ model, instructions: \"You are terse.\", messages: [{ role: \"user\", content: question }] });\n  return generateText({ model, allowSystemInMessages: true, messages: [{ role: \"system\", content: \"You are terse.\" }] });\n}\n"
+    - "function generateText(o: { messages: { role: string; content: string }[] }) {\n  return o;\n}\n\nexport const r = generateText({ messages: [{ role: \"system\", content: \"x\" }] });\n"
   deps: [{ecosystem: npm, name: ai, version: "7.0.154"}]

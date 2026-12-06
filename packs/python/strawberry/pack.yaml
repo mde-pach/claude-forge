@@ -1,3 +1,0 @@
-description: Strawberry GraphQL schemas.
-when:
-  dep: {ecosystem: pypi, name: strawberry-graphql}

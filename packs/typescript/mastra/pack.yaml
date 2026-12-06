@@ -1,3 +1,0 @@
-description: Mastra agents, tools and workflows.
-when:
-  dep: {ecosystem: npm, name: ['@mastra/core', mastra]}

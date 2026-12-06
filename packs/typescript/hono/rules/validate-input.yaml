@@ -36,27 +36,15 @@ enforce:
                 - inside: {kind: await_expression, stopBy: neighbor, nthChild: 2, inside: {kind: arguments, stopBy: neighbor, inside: {kind: call_expression, stopBy: neighbor, has: {field: function, regex: "^(v\\.)?(parse|safeParse|parseAsync|safeParseAsync)$"}}}}
 tests:
   match:
-    - files:
-        example.ts: "import { Hono } from \"hono\";\n\nconst app = new Hono();\n\napp.post(\"/posts\", async (c) => {\n  const body = await c.req.json();\n  return c.json(await db.post.create({ data: body }), 201);\n});\n"
-    - files:
-        example.ts: "import type { Context } from \"hono\";\n\nexport async function search(c: Context) {\n  const q = c.req.query(\"q\");\n  return c.json(await find(q));\n}\n"
-    - files:
-        example.ts: "import { Hono } from \"hono\";\n\nconst app = new Hono();\napp.post(\"/p\", async ({ req, json }) => json(await db.p.create({ data: await req.json() })));\n"
-    - files:
-        example.ts: "import { Hono } from \"hono\";\n\nconst app = new Hono();\napp.post(\"/p\", async ({ req: r, json }) => json(await db.p.create({ data: await r.parseBody() })));\n"
-    - files:
-        example.ts: "import { Hono } from \"hono\";\n\nconst app = new Hono();\napp.post(\"/p\", async (c) => {\n  const at = Date.parse(await c.req.json());\n  return c.json(await db.p.create({ data: { at } }));\n});\n"
+    - "import { Hono } from \"hono\";\n\nconst app = new Hono();\n\napp.post(\"/posts\", async (c) => {\n  const body = await c.req.json();\n  return c.json(await db.post.create({ data: body }), 201);\n});\n"
+    - "import type { Context } from \"hono\";\n\nexport async function search(c: Context) {\n  const q = c.req.query(\"q\");\n  return c.json(await find(q));\n}\n"
+    - "import { Hono } from \"hono\";\n\nconst app = new Hono();\napp.post(\"/p\", async ({ req, json }) => json(await db.p.create({ data: await req.json() })));\n"
+    - "import { Hono } from \"hono\";\n\nconst app = new Hono();\napp.post(\"/p\", async ({ req: r, json }) => json(await db.p.create({ data: await r.parseBody() })));\n"
+    - "import { Hono } from \"hono\";\n\nconst app = new Hono();\napp.post(\"/p\", async (c) => {\n  const at = Date.parse(await c.req.json());\n  return c.json(await db.p.create({ data: { at } }));\n});\n"
   no_match:
-    - files:
-        example.ts: "import { Hono } from \"hono\";\nimport { zValidator } from \"@hono/zod-validator\";\nimport { z } from \"zod\";\n\nconst app = new Hono();\n\napp.post(\"/posts\", zValidator(\"json\", z.object({ title: z.string() })), async (c) => {\n  const body = c.req.valid(\"json\");\n  return c.json(await db.post.create({ data: body }), 201);\n});\n"
-    - files:
-        example.ts: "import { Hono } from \"hono\";\n\nconst app = new Hono();\n\napp.get(\"/posts/:id\", (c) => c.json(find(c.req.param(\"id\"))));\n"
-    - files:
-        example.ts: "export async function handler(c: { req: { json(): Promise<unknown> } }) {\n  return c.req.json();\n}\n"
-    - files:
-        example.ts: "import { Hono } from \"hono\";\n\nconst app = new Hono();\napp.post(\"/p\", async (c) => {\n  const b = Post.parse(await c.req.json());\n  return c.json(b);\n});\n"
-    - files:
-        example.ts: "import { Hono } from \"hono\";\nimport * as v from \"valibot\";\n\nconst app = new Hono();\napp.post(\"/p\", async (c) => {\n  const b = v.parse(PostSchema, await c.req.json());\n  return c.json(b);\n});\n"
-    - files:
-        example.ts: "import { Hono } from \"hono\";\n\nconst app = new Hono();\napp.get(\"/s\", async ({ req }) => Response.json(await search(Search.parse(req.query()))));\n"
-  deps: [{ecosystem: npm, name: hono, version: 4.13.23}]
+    - "import { Hono } from \"hono\";\nimport { zValidator } from \"@hono/zod-validator\";\nimport { z } from \"zod\";\n\nconst app = new Hono();\n\napp.post(\"/posts\", zValidator(\"json\", z.object({ title: z.string() })), async (c) => {\n  const body = c.req.valid(\"json\");\n  return c.json(await db.post.create({ data: body }), 201);\n});\n"
+    - "import { Hono } from \"hono\";\n\nconst app = new Hono();\n\napp.get(\"/posts/:id\", (c) => c.json(find(c.req.param(\"id\"))));\n"
+    - "export async function handler(c: { req: { json(): Promise<unknown> } }) {\n  return c.req.json();\n}\n"
+    - "import { Hono } from \"hono\";\n\nconst app = new Hono();\napp.post(\"/p\", async (c) => {\n  const b = Post.parse(await c.req.json());\n  return c.json(b);\n});\n"
+    - "import { Hono } from \"hono\";\nimport * as v from \"valibot\";\n\nconst app = new Hono();\napp.post(\"/p\", async (c) => {\n  const b = v.parse(PostSchema, await c.req.json());\n  return c.json(b);\n});\n"
+    - "import { Hono } from \"hono\";\n\nconst app = new Hono();\napp.get(\"/s\", async ({ req }) => Response.json(await search(Search.parse(req.query()))));\n"

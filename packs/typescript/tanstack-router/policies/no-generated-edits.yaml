@@ -1,6 +1,0 @@
-description: routeTree.gen.ts is generated from the route files and never edited by hand (TanStack Router's default generatedRouteTree name); edit the routes and regenerate.
-permissions:
-  - {decision: deny, rule: "Edit(**/routeTree.gen.ts)", via: hook}
-tests:
-  match: ["Edit(src/routeTree.gen.ts)", "Edit(apps/web/src/routeTree.gen.ts)"]
-  no_match: ["Edit(src/routes/__root.tsx)", "Edit(src/routes/posts.$id.tsx)"]

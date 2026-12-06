@@ -7,11 +7,8 @@ enforce:
         R: {type: {package: redis, module: redis.asyncio, name: Redis}}
 tests:
   match:
-    - files:
-        example.py: "import redis.asyncio as aredis\n\n\nasync def shutdown(r: aredis.Redis) -> None:\n    await r.close()\n"
+    - "import redis.asyncio as aredis\n\n\nasync def shutdown(r: aredis.Redis) -> None:\n    await r.close()\n"
   no_match:
-    - files:
-        example.py: "import redis.asyncio as aredis\n\n\nasync def shutdown(r: aredis.Redis) -> None:\n    await r.aclose()\n"
-    - files:
-        example.py: "import redis\n\nr = redis.Redis()\nr.close()\n"
+    - "import redis.asyncio as aredis\n\n\nasync def shutdown(r: aredis.Redis) -> None:\n    await r.aclose()\n"
+    - "import redis\n\nr = redis.Redis()\nr.close()\n"
   deps: [{ecosystem: pypi, name: redis, version: "8.1.0"}]

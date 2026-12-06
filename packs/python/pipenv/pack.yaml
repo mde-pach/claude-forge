@@ -1,6 +1,0 @@
-description: Pipenv is the Python package manager.
-when:
-  facts: {python.pm: pipenv}
-norms:
-  - text: |
-      The project is managed with Pipenv: dependencies are added with `pipenv install <pkg>` (`pipenv install --dev <pkg>` for tooling), and tools run through the project's environment (`pipenv run <tool>`).

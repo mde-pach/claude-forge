@@ -16,11 +16,8 @@ enforce:
         A: {type: {package: express-serve-static-core, name: Application}}
 tests:
   match:
-    - files:
-        example.ts: "import express from \"express\";\n\nconst app = express();\napp.set(\"trust proxy\", true);\n"
+    - "import express from \"express\";\n\nconst app = express();\napp.set(\"trust proxy\", true);\n"
   no_match:
-    - files:
-        example.ts: "import express from \"express\";\n\nconst app = express();\napp.set(\"trust proxy\", 1);\napp.set(\"etag\", true);\n"
-    - files:
-        example.ts: "const settings = new Map<string, unknown>();\nsettings.set(\"trust proxy\", true);\n"
-  deps: [{ecosystem: npm, name: "@types/express", version: "5.0.6"}, {ecosystem: npm, name: express, version: 5.3.0}]
+    - "import express from \"express\";\n\nconst app = express();\napp.set(\"trust proxy\", 1);\napp.set(\"etag\", true);\n"
+    - "const settings = new Map<string, unknown>();\nsettings.set(\"trust proxy\", true);\n"
+  deps: [{ecosystem: npm, name: "@types/express", version: "5.0.6"}]

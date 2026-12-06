@@ -1,3 +1,0 @@
-description: Godot Engine 4 projects (GDScript, scenes and resources).
-when:
-  files: ["**/project.godot"]

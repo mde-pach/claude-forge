@@ -9,25 +9,15 @@ enforce:
         S: {type: {package: sqlalchemy, name: [Session, scoped_session, AsyncSession, async_scoped_session]}}
 tests:
   match:
-    - files:
-        example.py: "from sqlalchemy.orm import Session\n\n\ndef users(session: Session):\n    return session.query(int).all()\n"
-    - files:
-        example.py: "from sqlalchemy.orm import Session as Db\n\n\ndef first(db: Db):\n    return db.query(int).first()\n"
-    - files:
-        example.py: "from sqlalchemy import create_engine\nfrom sqlalchemy.orm import sessionmaker\n\nSessionLocal = sessionmaker(create_engine(\"sqlite://\"))\n\n\ndef count():\n    with SessionLocal() as s:\n        return s.query(int).count()\n"
-    - files:
-        example.py: "from sqlalchemy import create_engine\nfrom sqlalchemy.orm import scoped_session, sessionmaker\n\ndb = scoped_session(sessionmaker(create_engine(\"sqlite://\")))\nrows = db.query(int).all()\n"
-    - files:
-        example.py: "from sqlalchemy.orm import Session\n\n\nclass AppSession(Session):\n    pass\n\n\ndef rows(s: AppSession):\n    return s.query(int).all()\n"
-    - files:
-        example.py: "from sqlalchemy import create_engine\nfrom sqlalchemy.orm import sessionmaker\n\nrows = sessionmaker(create_engine(\"sqlite://\"))().query(int).all()\n"
+    - "from sqlalchemy.orm import Session\n\n\ndef users(session: Session):\n    return session.query(int).all()\n"
+    - "from sqlalchemy.orm import Session as Db\n\n\ndef first(db: Db):\n    return db.query(int).first()\n"
+    - "from sqlalchemy import create_engine\nfrom sqlalchemy.orm import sessionmaker\n\nSessionLocal = sessionmaker(create_engine(\"sqlite://\"))\n\n\ndef count():\n    with SessionLocal() as s:\n        return s.query(int).count()\n"
+    - "from sqlalchemy import create_engine\nfrom sqlalchemy.orm import scoped_session, sessionmaker\n\ndb = scoped_session(sessionmaker(create_engine(\"sqlite://\")))\nrows = db.query(int).all()\n"
+    - "from sqlalchemy.orm import Session\n\n\nclass AppSession(Session):\n    pass\n\n\ndef rows(s: AppSession):\n    return s.query(int).all()\n"
+    - "from sqlalchemy import create_engine\nfrom sqlalchemy.orm import sessionmaker\n\nrows = sessionmaker(create_engine(\"sqlite://\"))().query(int).all()\n"
   no_match:
-    - files:
-        example.py: "from sqlalchemy import select\nfrom sqlalchemy.orm import Session\n\n\ndef users(session: Session):\n    return session.scalars(select(int)).all()\n"
-    - files:
-        example.py: "class Session:\n    def query(self, q: str) -> list[str]:\n        return [q]\n\n\ndef search(session: Session):\n    return session.query(\"text\")\n"
-    - files:
-        example.py: "class Index:\n    def query(self, q: str) -> list[str]:\n        return [q]\n\n\nresults = Index().query(\"text\")\n"
-    - files:
-        example.py: "from typing import Any\n\n\ndef f(db: Any):\n    return db.query(int)\n"
+    - "from sqlalchemy import select\nfrom sqlalchemy.orm import Session\n\n\ndef users(session: Session):\n    return session.scalars(select(int)).all()\n"
+    - "class Session:\n    def query(self, q: str) -> list[str]:\n        return [q]\n\n\ndef search(session: Session):\n    return session.query(\"text\")\n"
+    - "class Index:\n    def query(self, q: str) -> list[str]:\n        return [q]\n\n\nresults = Index().query(\"text\")\n"
+    - "from typing import Any\n\n\ndef f(db: Any):\n    return db.query(int)\n"
   deps: [{ecosystem: pypi, name: sqlalchemy, version: "2.0.44"}]

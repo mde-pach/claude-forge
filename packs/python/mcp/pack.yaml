@@ -1,3 +1,0 @@
-description: MCP Python SDK servers.
-when:
-  dep: {ecosystem: pypi, name: mcp}

@@ -1485,7 +1485,8 @@ def conv_reader(r, tool: str, where: str):
                     conds.append(cm(("content", flow(cm(("files", CS(q["files"])), ("pattern", strip_m(q["line"])))))))
                 else:
                     log("unmapped", where, f"reader requires {q}")
-            out["when"] = combine(conds, "all")
+            # v1 read `requires` as alternatives (old forge-check readers.rs: `requires.iter().any(...)`)
+            out["when"] = combine(conds, "any")
         else:
             out[k] = v
     out.ca.items.update({("lines" if k == "read" else k): c for k, c in r.ca.items.items()})
@@ -2694,6 +2695,8 @@ def migrate() -> None:
     overlay()
     apply_added_tests()
     apply_text_case_paths()
+    apply_round5_tool_fixes()
+    apply_round5_finding_fixes()
     apply_case_deps()
     write_log()
 
@@ -3228,6 +3231,7 @@ def apply_pin_resolutions() -> None:
 # A `>=` range's lower bound that no release has: the release the case declares instead.
 DEP_VERSION_FIXES = {
     ("npm", "typescript", "6.0.0"): "6.0.2",
+    ("npm", "typescript", "5.0.0"): "5.0.2",
     ("npm", "drizzle-orm", "1.0.0-beta.0"): "1.0.0-beta.22",
 }
 
@@ -3345,6 +3349,8 @@ def apply_case_deps() -> None:
     tools = {}
     for p in NEW.rglob("tools/*.yaml"):
         tools[p.stem] = load(p)
+    extension_tools = {str(c["name"]): [str(x) for x in c.get("tools") or []]
+                       for pk in packs.values() for c in pk.get("code") or [] if c.get("kind") == "check"}
     for p in sorted(NEW.rglob("rules/*.yaml")):
         d = load(p)
         tests = d.get("tests")
@@ -3368,24 +3374,33 @@ def apply_case_deps() -> None:
                 continue
             wanted.append((eco, name, v))
         for e in d.get("enforce") or []:
-            tool = None
+            ran = []
             if isinstance(e, dict) and isinstance(e.get("tool"), dict):
-                tool = e["tool"].get("tool")
+                ran.append(e["tool"].get("tool"))
             elif isinstance(e, dict) and isinstance(e.get("run"), dict):
                 for k in ("whole", "files"):
                     a = e["run"].get(k)
                     if isinstance(a, dict) and a.get("tool"):
-                        tool = a["tool"]
-            t = tools.get(str(tool)) if tool else None
-            if not t:
-                continue
-            sources = t.get("source") or []
-            if any(isinstance(x, str) for x in sources) or not sources:
-                continue
-            verified = str(((t.get("versions") or {}).get("verified")) or "")
-            for eco, name in (t.get("packages") or {}).items():
-                if verified:
-                    wanted.append((str(eco), str(name), verified))
+                        ran.append(a["tool"])
+                    elif isinstance(a, dict) and a.get("extension"):
+                        # an extension runs the tools its code entry declares
+                        ran += extension_tools.get(str(a["extension"]), [])
+                    elif isinstance(a, dict) and isinstance(a.get("shell"), str):
+                        # a shell command runs the tools its `{op:<tool>/<op>}` and `{tool:<tool>}` name
+                        ran += re.findall(r"\{(?:op|tool):([a-z0-9][a-z0-9-]*)[}/]", a["shell"])
+            for tool in ran:
+                t = tools.get(str(tool)) if tool else None
+                if not t:
+                    continue
+                sources = t.get("source") or []
+                # project-sourced only: `project` or `{project: {...}}`, nothing found on PATH or pinned
+                if not sources or not all(x == "project" or (isinstance(x, dict) and set(x) == {"project"}) for x in sources):
+                    continue
+                verified = str(((t.get("versions") or {}).get("verified")) or "")
+                for eco, name in (t.get("packages") or {}).items():
+                    if verified:
+                        wanted.append((str(eco), str(name), verified))
+                wanted += TOOL_COMPANION_PACKAGES.get(str(tool), [])
         deps = tests.get("deps")
         have = {(str(x["ecosystem"]), str(x["name"])) for x in deps or []}
         changed = False
@@ -3406,6 +3421,156 @@ def apply_case_deps() -> None:
                 changed = True
         if changed:
             dump(d, p)
+
+
+# Round 5: the npm package whose install gives a project-sourced tool's executable (`node_modules/.bin/<tool>`), for
+# the tools that did not say it: `forge pack test` installs a case's packages only for the tools that read them (R196)
+# and declares the tool's package in the case (R190).
+PROJECT_TOOL_PACKAGES = {
+    "biome": "@biomejs/biome",
+    "eslint": "eslint",
+    "oxlint": "oxlint",
+    "prettier": "prettier",
+    "tsc": "typescript",
+    "vitest": "vitest",
+    "jest": "jest",
+    "astro": "astro",
+    "wrangler": "wrangler",
+    "better-auth": "auth",
+    "playwright": "@playwright/test",
+    "mikro-orm": "@mikro-orm/cli",
+    "typeorm": "typeorm",
+    "typeorm-ts-node-esm": "typeorm",
+    "typeorm-ts-node-commonjs": "typeorm",
+}
+
+
+# A package a project-sourced tool needs beside its own to run what the bundled rules ask of it: oxlint's type-aware
+# rules run `tsgolint` from `oxlint-tsgolint` (oxlint 1.90.0 peerDependencies: `oxlint-tsgolint >=7.0.2005`; without
+# it oxlint stops with "Failed to find tsgolint executable").
+TOOL_COMPANION_PACKAGES = {
+    "oxlint": [("npm", "oxlint-tsgolint", "7.0.2009")],
+}
+
+
+def apply_round5_tool_fixes() -> None:
+    """Tool data the round-5 pack cases found wrong:
+    - each project-sourced npm tool names its package (`packages`), so a case installs it (R190, R196);
+    - tflint's provider rulesets are Forge's pins (R191): tflint loads them from Forge's plugin dir, never the project;
+    - helm gains a pinned source after PATH (R191; sha256s from get.helm.sh/helm-v<version>-<platform>.tar.gz.sha256sum)."""
+    for p in sorted(NEW.rglob("tools/*.yaml")):
+        name = PROJECT_TOOL_PACKAGES.get(p.stem)
+        if name is None:
+            continue
+        d = load(p)
+        if d.get("packages"):
+            continue
+        d.insert(list(d).index("source") + 1, "packages", flow(cm(("npm", name))))
+        dump(d, p)
+        COUNT["project tools given their npm package (round 5)"] += 1
+    for provider in ("aws", "google", "azurerm"):
+        p = NEW / "terraform" / "tools" / f"tflint-ruleset-{provider}.yaml"
+        d = load(p)
+        d["source"] = CS(["pinned"])
+        dump(d, p)
+        COUNT["tflint rulesets sourced from their pin (R191)"] += 1
+    # Biome 2.6.0 promoted three nursery rules to correctness (`biome explain <name>`: 2.5.15 says lint/nursery/...,
+    # 2.6.3 lint/correctness/...); 2.6.3 rejects the nursery key in a config ("Found an unknown key").
+    promoted = ["noComponentHookFactories", "noVueRefAsOperand", "useVueValidVFor"]
+    p = NEW / "typescript" / "biome" / "tools" / "biome.yaml"
+    d = load(p)
+    renames = d["codes"]["renames"]
+    for name in promoted:
+        code = f"lint/correctness/{name}"
+        if not any(r.get("code") == code for r in renames):
+            renames.append(flow(cm(("code", code), ("since", "2.6.0"), ("earlier", flow(CS([f"lint/nursery/{name}"]))))))
+    dump(d, p)
+    for p in sorted(NEW.rglob("rules/*.yaml")):
+        text = p.read_text()
+        new = text
+        for name in promoted:
+            new = new.replace(f"lint/nursery/{name}", f"lint/correctness/{name}")
+        if new != text:
+            p.write_text(new)
+            COUNT["biome codes promoted in 2.6.0 renamed (round 5)"] += 1
+    # oxlint reports its Next.js rules as `next(<name>)` but its config names the plugin `nextjs` (`"plugins":
+    # ["nextjs"]`, `"nextjs/no-img-element"`; `next/...` fails with "Plugin 'next' not found", verified on 1.90.0,
+    # whose --print-config lists `nextjs/no-img-element`).
+    p = NEW / "typescript" / "oxlint" / "tools" / "oxlint.yaml"
+    d = load(p)
+    at = d["audit"]["effective"]["at"]
+    if not any(str(x.get("code", "")).startswith("^next") for x in at):
+        at.insert(0, flow(cm(("code", r"^next\((?P<name>[^)]+)\)$"), ("pointers", flow(CS(["/rules/nextjs~1{name}", "/rules/{name}"]))))))
+    dump(d, p)
+    p = NEW / "kubernetes" / "helm" / "tools" / "helm.yaml"
+    d = load(p)
+    d["source"] = CS(["path", "pinned"])
+    d["description"] = "Helm, from PATH, else Forge's pin"
+    asset = lambda plat, sha: flow(cm(file=f"helm-v{{version}}-{plat}.tar.gz", sha256=sha))
+    d.insert(list(d).index("source") + 1, "provision", cm(
+        ("version", "4.3.1"),
+        ("release", cm(
+            ("url", "https://get.helm.sh/"),
+            ("assets", cm(
+                ("Linux-x86_64", asset("linux-amd64", "0403a88ae20913d11b10a2467b50087721fea7581736da6b9d3992f5357fe54b")),
+                ("Linux-aarch64", asset("linux-arm64", "8cf8f66ecbc252ac8f7f06cca68aba88508ddfde3a6a34feb1678ad1694b4f88")),
+                ("Darwin-arm64", asset("darwin-arm64", "6b4e61c8cd27d99e5a801e63ff25dd5c70b36875c2cd659d3e9ce6b76fc23198")),
+                ("Darwin-x86_64", asset("darwin-amd64", "34bec4eba761ba5c16d1965ee6b8f5b0abe5993974a802274e2a4f0418893d89")),
+            )),
+        )),
+    ))
+    dump(d, p)
+    COUNT["tools given a pinned source (R191)"] += 1
+
+
+# Round 5 (pack cases with no finding): v1 role defaults whose `*` crossed `/` ("* also matches /"), written in the
+# one glob dialect (spec 03: `*` stays in a segment) so that a test file below the unit's root is a test file.
+TEST_FILE_ROLES = {
+    "code/roles/test-files.yaml": ["tests/**"],
+    "typescript/roles/js-test-files.yaml": ["**/*.test.*", "**/*.spec.*", "**/__tests__/**", "e2e/**"],
+    "python/pytest/roles/python-test-files.yaml": ["**/test_*.py", "**/*_test.py", "**/conftest.py"],
+}
+ALEMBIC_SQLITE_INI = "[alembic]\nscript_location = alembic\nsqlalchemy.url = sqlite:///app.db\n"
+
+
+def apply_round5_finding_fixes() -> None:
+    """Pack data the round-5 pack cases found wrong (cases reporting no finding):
+    - the test-file roles kept v1's `*`-crosses-`/` globs (`*.test.*` matched no `src/cart.test.ts`), so
+      `test-edits` saw no TypeScript test file (code/no-test-edits);
+    - a hidden directory or file is reached only by naming it (03.16): `env-not-committed` judges a changed
+      `.gitignore` (its `depends_on`), `no-build-artifacts` the tool caches that hold CACHEDIR.TAG and a `.venv`;
+    - `alembic/sqlite-batch` is active only where `alembic.sqlite` is `yes`: its cases' head is a project whose
+      alembic.ini names a sqlite URL (and the alembic pack's own condition holds)."""
+    for rel, files in TEST_FILE_ROLES.items():
+        p = NEW / rel
+        d = load(p)
+        d["files"] = flow(CS(files))
+        dump(d, p)
+        COUNT["round-5 test-file role globs"] += 1
+    adds = {
+        "secrets/rules/env-not-committed.yaml": ["**/.gitignore"],
+        "git/rules/no-build-artifacts.yaml": ["/**/.pytest_cache/**", "/**/.ruff_cache/**", "/**/.mypy_cache/**", "/**/.venv/**"],
+    }
+    for rel, extra in adds.items():
+        p = NEW / rel
+        d = load(p)
+        files = d["scope"]["files"]
+        for g in extra:
+            if g not in files:
+                files.append(g)
+        dump(d, p)
+        COUNT["round-5 scopes naming hidden paths"] += 1
+    p = NEW / "python" / "sqlalchemy" / "alembic" / "rules" / "sqlite-batch.yaml"
+    d = load(p)
+    for kind in ("match", "no_match"):
+        for c in d["tests"].get(kind) or []:
+            head = c.get("head")
+            if head is None:
+                c.insert(0, "head", flow(cm(("alembic.ini", DQ(ALEMBIC_SQLITE_INI)))))
+            elif "alembic.ini" not in head:
+                head["alembic.ini"] = DQ(ALEMBIC_SQLITE_INI)
+    dump(d, p)
+    COUNT["round-5 alembic sqlite cases given an alembic.ini"] += 1
 
 
 def apply_round2_pack_fixes() -> None:

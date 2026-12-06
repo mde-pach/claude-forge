@@ -1,3 +1,0 @@
-description: Prefect flows and deployments.
-when:
-  dep: {ecosystem: pypi, name: prefect}

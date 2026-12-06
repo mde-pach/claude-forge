@@ -1,6 +1,0 @@
-description: "The Playwright config (test paths, retries, projects) decides which tests run and how: editing it needs the user's confirmation."
-permissions:
-  - {decision: ask, rule: "Edit(**/playwright.config.*)", via: hook}
-tests:
-  match: ["Edit(playwright.config.ts)"]
-  no_match: ["Edit(e2e/home.spec.ts)"]

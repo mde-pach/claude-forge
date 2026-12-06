@@ -1,3 +1,0 @@
-description: "Python environments and tool directories that hold no project source"
-files: ["**/.venv/**", "**/.env/**", "**/env/**", "**/.tox/**", "**/.nox/**", "**/.eggs/**", "**/.mypy_cache/**"]
-part_of: [non-sources]

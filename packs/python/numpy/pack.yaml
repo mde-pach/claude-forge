@@ -1,3 +1,0 @@
-description: NumPy random generators, arrays and files.
-when:
-  dep: {ecosystem: pypi, name: numpy}

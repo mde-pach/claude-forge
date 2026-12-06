@@ -2,22 +2,14 @@ description: "Uvicorn's WebSocket implementation is not the deprecated legacy on
 scope: {files: ["@dockerfile", "@procfile", "@compose", "**/*.py"]}
 enforce:
   - grep:
-      pattern: "--ws(=|[\"',\\s]+)[\"']?websockets([\"'\\s]|$)|(^|[^A-Za-z0-9_])ws\\s*=\\s*[\"']websockets[\"']|UVICORN_WS\\s*[=:]\\s*[\"']?websockets([\"'\\s]|$)"
+      pattern: "--ws(=|[\"',[:space:]]+)[\"']?websockets([\"'[:space:]]|$)|(^|[^A-Za-z0-9_])ws[[:space:]]*=[[:space:]]*[\"']websockets[\"']|UVICORN_WS[[:space:]]*[=:][[:space:]]*[\"']?websockets([\"'[:space:]]|$)"
 tests:
   match:
-    - files:
-        Dockerfile: "FROM python:3.13-slim\nCMD [\"uvicorn\", \"app.main:app\", \"--ws\", \"websockets\"]\n"
-    - files:
-        Dockerfile: "web: uvicorn app.main:app --ws=websockets\n"
-    - files:
-        Dockerfile: "uvicorn.run(app, host=\"0.0.0.0\", ws=\"websockets\")\n"
-    - files:
-        Dockerfile: "services:\n  api:\n    environment:\n      UVICORN_WS: websockets\n"
+    - "FROM python:3.13-slim\nCMD [\"uvicorn\", \"app.main:app\", \"--ws\", \"websockets\"]\n"
+    - "web: uvicorn app.main:app --ws=websockets\n"
+    - "uvicorn.run(app, host=\"0.0.0.0\", ws=\"websockets\")\n"
+    - "services:\n  api:\n    environment:\n      UVICORN_WS: websockets\n"
   no_match:
-    - files:
-        Dockerfile: "FROM python:3.13-slim\nCMD [\"uvicorn\", \"app.main:app\", \"--ws\", \"websockets-sansio\"]\n"
-    - files:
-        Dockerfile: "web: uvicorn app.main:app --ws wsproto --ws-max-size 1048576\n"
-    - files:
-        Dockerfile: "news = \"websockets\"\n"
-  deps: [{ecosystem: pypi, name: uvicorn, version: 0.55.0}]
+    - "FROM python:3.13-slim\nCMD [\"uvicorn\", \"app.main:app\", \"--ws\", \"websockets-sansio\"]\n"
+    - "web: uvicorn app.main:app --ws wsproto --ws-max-size 1048576\n"
+    - "news = \"websockets\"\n"

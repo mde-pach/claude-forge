@@ -1,9 +1,0 @@
-description: npm is not allowed to install from any git or remote source (allow-git=all, allow-remote=all, in .npmrc or as a flag); such dependencies bypass the registry, its release-age checks and --ignore-scripts.
-guards:
-  - decision: deny
-    command: {flags_any: ['--allow-git=all', '--allow-remote=all'], value_flags: [--allow-git, --allow-remote]}
-tests:
-  match:
-    - "npm install --allow-remote=all https://example.com/pkg.tgz"
-  no_match:
-    - "npm install --allow-git=root"

@@ -1,6 +1,0 @@
-description: bcrypt / bcryptjs password hashing.
-when:
-  dep: {ecosystem: npm, name: [bcrypt, bcryptjs]}
-norms:
-  - text: |
-      bcrypt / bcryptjs: async code awaits `hash()` / `compare()` / `genSalt()`; the `*Sync` variants block the event loop and are not used in async functions.

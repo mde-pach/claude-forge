@@ -1,2 +1,0 @@
-description: "a Helm chart's templates (below a chart's directory): Kubernetes manifests only once rendered"
-files: ["**/templates/**"]

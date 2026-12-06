@@ -1,5 +1,0 @@
-description: Azure Static Web Apps, run locally with the SWA CLI.
-when:
-  any:
-    - files: ["**/staticwebapp.config.json", "**/swa-cli.config.json"]
-    - dep: {ecosystem: npm, name: '@azure/static-web-apps-cli'}

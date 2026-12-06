@@ -1,3 +1,0 @@
-description: SvelteKit configuration.
-when:
-  dep: {ecosystem: npm, name: '@sveltejs/kit'}

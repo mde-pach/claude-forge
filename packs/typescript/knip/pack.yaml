@@ -1,5 +1,0 @@
-description: The project's own knip (unused files, exports and dependencies), as its config sets it up.
-when:
-  any:
-    - files: [knip.json, knip.jsonc, .knip.json, .knip.jsonc, "knip.config.{ts,js,mjs,cjs,mts,cts}", "knip.{ts,js}"]
-    - content: {files: [package.json], pattern: '^\s*"knip"\s*:\s*\{'}

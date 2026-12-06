@@ -2,27 +2,17 @@ description: "No pip --extra-index-url (requirements files, pip.conf / pip.ini, 
 scope: {files: ["**/requirements*.txt", "**/constraints*.txt", "**/pip.conf", "**/pip.ini", "@dockerfile", ".github/workflows/**", ".gitlab-ci.yml", "**/*.sh", "**/Makefile", "**/tox.ini", "**/noxfile.py", "@env-template", "**/pyproject.toml", "**/uv.toml"]}
 enforce:
   - grep:
-      pattern: "--extra-index-url|PIP_EXTRA_INDEX_URL|^\\s*extra-index-url\\s*=\\s*[^\\s\"'\\[]|(index-strategy\\s*=\\s*[\"']|UV_INDEX_STRATEGY=[\"']?|--index-strategy[= ])unsafe-(best|first)-match"
+      pattern: "--extra-index-url|PIP_EXTRA_INDEX_URL|^[[:space:]]*extra-index-url[[:space:]]*=[[:space:]]*[^[:space:]\"'[]|(index-strategy[[:space:]]*=[[:space:]]*[\"']|UV_INDEX_STRATEGY=[\"']?|--index-strategy[= ])unsafe-(best|first)-match"
 tests:
   match:
-    - files:
-        requirementsexample.txt: "--extra-index-url https://pypi.internal/simple\nacme-utils==1.4.0\n"
-    - files:
-        requirementsexample.txt: "[global]\nextra-index-url = https://pypi.internal/simple\n"
-    - files:
-        requirementsexample.txt: "RUN pip install --extra-index-url https://pypi.internal/simple acme-utils\n"
-    - files:
-        requirementsexample.txt: "PIP_EXTRA_INDEX_URL=https://pypi.internal/simple\n"
-    - files:
-        requirementsexample.txt: "[tool.uv]\nindex-strategy = \"unsafe-best-match\"\n"
-    - files:
-        requirementsexample.txt: "UV_INDEX_STRATEGY=unsafe-first-match\n"
+    - "--extra-index-url https://pypi.internal/simple\nacme-utils==1.4.0\n"
+    - "[global]\nextra-index-url = https://pypi.internal/simple\n"
+    - "RUN pip install --extra-index-url https://pypi.internal/simple acme-utils\n"
+    - "PIP_EXTRA_INDEX_URL=https://pypi.internal/simple\n"
+    - "[tool.uv]\nindex-strategy = \"unsafe-best-match\"\n"
+    - "UV_INDEX_STRATEGY=unsafe-first-match\n"
   no_match:
-    - files:
-        requirementsexample.txt: "--index-url https://pypi.internal/simple\nacme-utils==1.4.0\n"
-    - files:
-        requirementsexample.txt: "[tool.uv]\nextra-index-url = [\"https://download.pytorch.org/whl/cpu\"]\n"
-    - files:
-        requirementsexample.txt: "[[tool.uv.index]]\nname = \"internal\"\nurl = \"https://pypi.internal/simple\"\n"
-    - files:
-        requirementsexample.txt: "[tool.uv]\nindex-strategy = \"first-index\"\n"
+    - "--index-url https://pypi.internal/simple\nacme-utils==1.4.0\n"
+    - "[tool.uv]\nextra-index-url = [\"https://download.pytorch.org/whl/cpu\"]\n"
+    - "[[tool.uv.index]]\nname = \"internal\"\nurl = \"https://pypi.internal/simple\"\n"
+    - "[tool.uv]\nindex-strategy = \"first-index\"\n"

@@ -8,20 +8,15 @@ enforce:
           - pattern: $R.iterrows()
           - pattern: $R.itertuples($$$)
           - pattern: $R.apply($$$)
-            has: {field: arguments, has: {kind: keyword_argument, regex: "^axis\\s*=\\s*(1|[\"']columns[\"'])$"}}
+            has: {field: arguments, has: {kind: keyword_argument, regex: "^axis[[:space:]]*=[[:space:]]*(1|[\"']columns[\"'])$"}}
       where:
         R: {type: {package: pandas, name: DataFrame}}
 tests:
   match:
-    - files:
-        example.py: "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2], \"b\": [\"x\", \"y\"]})\nfor _, row in df.iterrows():\n    print(row)\n"
-    - files:
-        example.py: "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2], \"b\": [\"x\", \"y\"]})\ns = df.apply(lambda r: r[\"a\"] * 2, axis=1)\n"
+    - "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2], \"b\": [\"x\", \"y\"]})\nfor _, row in df.iterrows():\n    print(row)\n"
+    - "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2], \"b\": [\"x\", \"y\"]})\ns = df.apply(lambda r: r[\"a\"] * 2, axis=1)\n"
   no_match:
-    - files:
-        example.py: "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2], \"b\": [\"x\", \"y\"]})\ns = df[\"a\"] * 2\n"
-    - files:
-        example.py: "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2], \"b\": [\"x\", \"y\"]})\ns = df.apply(len)\n"
-    - files:
-        example.py: "class Report:\n    def iterrows(self) -> list[int]:\n        return []\n\n\nfor r in Report().iterrows():\n    pass\n"
+    - "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2], \"b\": [\"x\", \"y\"]})\ns = df[\"a\"] * 2\n"
+    - "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2], \"b\": [\"x\", \"y\"]})\ns = df.apply(len)\n"
+    - "class Report:\n    def iterrows(self) -> list[int]:\n        return []\n\n\nfor r in Report().iterrows():\n    pass\n"
   deps: [{ecosystem: pypi, name: pandas, version: "3.1.0"}]

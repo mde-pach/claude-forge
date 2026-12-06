@@ -2,18 +2,13 @@ description: "Content entries render with render(entry) imported from astro:cont
 scope: {files: ["src/**/*.astro", "src/**/*.ts", "src/**/*.tsx", "src/**/*.js"]}
 enforce:
   - grep:
-      pattern: "\\{[^}]*(Content|headings|remarkPluginFrontmatter)[^}]*\\}\\s*=\\s*await\\s+[A-Za-z_$][A-Za-z0-9_$.]*\\.render\\(\\s*\\)"
+      pattern: "\\{[^}]*(Content|headings|remarkPluginFrontmatter)[^}]*\\}[[:space:]]*=[[:space:]]*await[[:space:]]+[A-Za-z_$][A-Za-z0-9_$.]*\\.render\\([[:space:]]*\\)"
 when:
   dep: {ecosystem: npm, name: astro, version: '>=5.0.0'}
 tests:
   match:
-    - files:
-        src/example.astro: "---\nconst { post } = Astro.props;\nconst { Content } = await post.render();\n---\n<Content />\n"
-    - files:
-        src/example.astro: "---\nconst { Content, headings } = await Astro.props.entry.render();\n---\n<Content />\n"
+    - "---\nconst { post } = Astro.props;\nconst { Content } = await post.render();\n---\n<Content />\n"
+    - "---\nconst { Content, headings } = await Astro.props.entry.render();\n---\n<Content />\n"
   no_match:
-    - files:
-        src/example.astro: "---\nimport { render } from \"astro:content\";\nconst { post } = Astro.props;\nconst { Content } = await render(post);\n---\n<Content />\n"
-    - files:
-        src/example.astro: "---\nconst html = await view.render(data);\n---\n<div set:html={html} />\n"
-  deps: [{ecosystem: npm, name: astro, version: 5.0.0}]
+    - "---\nimport { render } from \"astro:content\";\nconst { post } = Astro.props;\nconst { Content } = await render(post);\n---\n<Content />\n"
+    - "---\nconst html = await view.render(data);\n---\n<div set:html={html} />\n"

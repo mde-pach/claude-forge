@@ -35,15 +35,9 @@ enforce:
           has: {kind: import_statement, has: {field: source, regex: "^[\"']astro:content[\"']$"}}
 tests:
   match:
-    - files:
-        example.ts: "import { defineCollection } from \"astro:content\";\nimport { glob } from \"astro/loaders\";\n\nconst blog = defineCollection({\n  loader: glob({ pattern: \"**/*.md\", base: \"./src/content/blog\" }),\n});\n\nexport const collections = { blog };\n"
-    - files:
-        example.ts: "import { defineCollection } from \"astro:content\";\n\nconst team = defineCollection({\n  loader: async () => [{ id: \"ada\", name: \"Ada\" }],\n});\n\nexport const collections = { team };\n"
+    - "import { defineCollection } from \"astro:content\";\nimport { glob } from \"astro/loaders\";\n\nconst blog = defineCollection({\n  loader: glob({ pattern: \"**/*.md\", base: \"./src/content/blog\" }),\n});\n\nexport const collections = { blog };\n"
+    - "import { defineCollection } from \"astro:content\";\n\nconst team = defineCollection({\n  loader: async () => [{ id: \"ada\", name: \"Ada\" }],\n});\n\nexport const collections = { team };\n"
   no_match:
-    - files:
-        example.ts: "import { defineCollection, z } from \"astro:content\";\nimport { glob } from \"astro/loaders\";\n\nconst blog = defineCollection({\n  loader: glob({ pattern: \"**/*.md\", base: \"./src/content/blog\" }),\n  schema: z.object({ title: z.string(), pubDate: z.coerce.date() }),\n});\n\nexport const collections = { blog };\n"
-    - files:
-        example.ts: "import { defineCollection } from \"astro:content\";\nimport { feedLoader } from \"@ascorbic/feed-loader\";\n\nconst releases = defineCollection({\n  loader: feedLoader({ url: \"https://github.com/withastro/astro/releases.atom\" }),\n});\n\nexport const collections = { releases };\n"
-    - files:
-        example.ts: "import { defineCollection } from \"astro:content\";\nimport { docsLoader } from \"@astrojs/starlight/loaders\";\nimport { docsSchema } from \"@astrojs/starlight/schema\";\n\nconst schema = docsSchema();\n\nexport const collections = { docs: defineCollection({ loader: docsLoader(), schema }) };\n"
-  deps: [{ecosystem: npm, name: astro, version: 7.4.14}]
+    - "import { defineCollection, z } from \"astro:content\";\nimport { glob } from \"astro/loaders\";\n\nconst blog = defineCollection({\n  loader: glob({ pattern: \"**/*.md\", base: \"./src/content/blog\" }),\n  schema: z.object({ title: z.string(), pubDate: z.coerce.date() }),\n});\n\nexport const collections = { blog };\n"
+    - "import { defineCollection } from \"astro:content\";\nimport { feedLoader } from \"@ascorbic/feed-loader\";\n\nconst releases = defineCollection({\n  loader: feedLoader({ url: \"https://github.com/withastro/astro/releases.atom\" }),\n});\n\nexport const collections = { releases };\n"
+    - "import { defineCollection } from \"astro:content\";\nimport { docsLoader } from \"@astrojs/starlight/loaders\";\nimport { docsSchema } from \"@astrojs/starlight/schema\";\n\nconst schema = docsSchema();\n\nexport const collections = { docs: defineCollection({ loader: docsLoader(), schema }) };\n"

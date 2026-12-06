@@ -1,3 +1,0 @@
-description: Atlas, the project's database schema and migration tool.
-when:
-  files: [atlas.hcl]

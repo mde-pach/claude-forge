@@ -1,3 +1,0 @@
-description: Dagster data pipelines, their assets, jobs and schedules.
-when:
-  dep: {ecosystem: pypi, name: [dagster, dagster-dg-cli]}

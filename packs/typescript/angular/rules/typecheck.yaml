@@ -4,30 +4,4 @@ enforce:
   - run:
       phase: typecheck
       whole:
-        shell: |
-          fs=$(printf '%s\n' {role:angular-tsconfig} | grep .)
-          if [ -z "$fs" ]; then echo 'file role angular-tsconfig names no file; set the application tsconfig in forge.yaml (roles: {angular-tsconfig: {set: [tsconfig.app.json]}})'; exit 77; fi
-          rc=0
-          for f in $fs; do {op:ngc/typecheck} "$f" || rc=1; done
-          exit $rc
-tests:
-  match:
-    - head:
-        tsconfig.app.json: "{\"compilerOptions\": {\"strict\": true, \"experimentalDecorators\": true}, \"angularCompilerOptions\": {\"strictTemplates\": true}, \"files\": [\"src/app/app.component.ts\"]}\n"
-      files:
-        src/app/app.component.ts: "import { Component } from \"@angular/core\";\n\n@Component({ selector: \"app-root\", standalone: true, template: \"<p>{{ missing }}</p>\" })\nexport class AppComponent {}\n"
-  no_match:
-    - head:
-        tsconfig.app.json: "{\"compilerOptions\": {\"strict\": true, \"experimentalDecorators\": true}, \"angularCompilerOptions\": {\"strictTemplates\": true}, \"files\": [\"src/app/app.component.ts\"]}\n"
-      files:
-        src/app/app.component.ts: "import { Component } from \"@angular/core\";\n\n@Component({ selector: \"app-root\", standalone: true, template: \"<p>{{ title }}</p>\" })\nexport class AppComponent {\n  title = \"shop\";\n}\n"
-  deps:
-    - ecosystem: npm
-      name: '@angular/compiler-cli'
-      version: 20.3.0
-    - ecosystem: npm
-      name: '@angular/core'
-      version: 20.3.0
-    - ecosystem: npm
-      name: typescript
-      version: 5.9.2
+        shell: "_ng_files=$(forge_role_files @angular-tsconfig)\nif [ -z \"$_ng_files\" ]; then\n  printf 'forge:%s skipped: file role @angular-tsconfig names no file; set the application tsconfig in forge.yaml (files: {angular-tsconfig: {set: [tsconfig.app.json]}})\\n' \"$c_id\"\nelse\n  _ng_rc=0\n  for _ng_f in $_ng_files; do forge_do ngc typecheck \"$_ng_f\" || _ng_rc=1; done\n  [ \"$_ng_rc\" = 0 ]\nfi"

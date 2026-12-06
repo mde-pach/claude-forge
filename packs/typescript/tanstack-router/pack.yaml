@@ -1,6 +1,0 @@
-description: TanStack Router's generated route tree.
-when:
-  dep: {ecosystem: npm, name: ['@tanstack/react-router', '@tanstack/solid-router']}
-norms:
-  - text: |
-      TanStack Router: `routeTree.gen.ts` is generated from the routes directory (by the bundler plugin or `tsr generate`) and is never edited by hand; change the route files instead.

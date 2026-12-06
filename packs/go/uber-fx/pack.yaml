@@ -1,3 +1,0 @@
-description: Go applications wired with Uber's fx dependency injection.
-when:
-  content: {files: ["**/go.mod"], pattern: go\.uber\.org/fx\s}

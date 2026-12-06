@@ -1,5 +1,0 @@
-description: Kotlin projects and Gradle Kotlin DSL builds.
-when:
-  any:
-    - files: ["**/build.gradle.kts", "**/settings.gradle.kts"]
-    - sources: ["**/*.kt"]

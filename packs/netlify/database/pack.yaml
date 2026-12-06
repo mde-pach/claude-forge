@@ -1,5 +1,0 @@
-description: Netlify Database, the Postgres database Netlify provisions, and its migrations.
-when:
-  any:
-    - dep: {ecosystem: npm, name: '@netlify/database'}
-    - files: ["netlify/database/migrations/**"]

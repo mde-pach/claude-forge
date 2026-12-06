@@ -1,3 +1,0 @@
-description: Go modules.
-when:
-  files: ["**/go.mod"]

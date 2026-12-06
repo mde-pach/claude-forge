@@ -1,3 +1,0 @@
-description: Puppeteer, headless Chrome scripted from Node.js.
-when:
-  dep: {ecosystem: npm, name: [puppeteer, puppeteer-core]}

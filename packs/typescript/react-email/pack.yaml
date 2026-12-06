@@ -1,3 +1,0 @@
-description: Email templates written with React Email.
-when:
-  dep: {ecosystem: npm, name: [react-email, '@react-email/components', '@react-email/render']}

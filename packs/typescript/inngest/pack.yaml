@@ -1,3 +1,0 @@
-description: Inngest functions, events and their durable steps.
-when:
-  dep: {ecosystem: npm, name: inngest}

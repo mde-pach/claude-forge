@@ -1,5 +1,0 @@
-description: Kafka Streams applications.
-when:
-  any:
-    - content: {files: ["**/pom.xml"], pattern: <artifactId>kafka-streams</artifactId>}
-    - content: {files: ["**/build.gradle", "**/build.gradle.kts", "**/libs.versions.toml"], pattern: "org\\.apache\\.kafka[:\"'].*kafka-streams|kafka-streams[\"']?\\s*[:=]"}

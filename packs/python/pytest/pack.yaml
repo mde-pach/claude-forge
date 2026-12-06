@@ -1,7 +1,0 @@
-description: pytest runs and test integrity.
-when:
-  dep: {ecosystem: pypi, name: pytest}
-code:
-  - kind: setup-action
-    name: settings
-    description: "a tool's settings in the file it reads them from (its adapter's config places), as the step's layout says (pytest's addopts, filterwarnings, [tool.pytest.ini_options] or pytest 9's [tool.pytest]), and the plugins they need, added with the project's package manager"

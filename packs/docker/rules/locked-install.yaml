@@ -13,20 +13,12 @@ enforce:
           packages: "{command}: add dependencies to the project's manifest and lock file, not in the image"
 tests:
   match:
-    - files:
-        Dockerfile: "FROM node:24-slim\nWORKDIR /app\nCOPY . .\nRUN npm install\nUSER node\n"
-    - files:
-        Dockerfile: "FROM oven/bun:1.3\nWORKDIR /app\nCOPY . .\nRUN bun install --production \\\n    && bun run build\nUSER bun\n"
-    - files:
-        Dockerfile: "FROM python:3.13-slim\nWORKDIR /app\nCOPY . .\nRUN pip install uv; uv sync --no-dev\nUSER app\n"
-    - files:
-        Dockerfile: "FROM node:24-slim\nWORKDIR /app\nCOPY package.json package-lock.json ./\nRUN npm ci \\\n    && npm install left-pad \\\n    && npm run build\nUSER node\n"
-    - files:
-        Dockerfile: "FROM node:24-slim\nRUN corepack enable && yarn\nUSER node\n"
+    - "FROM node:24-slim\nWORKDIR /app\nCOPY . .\nRUN npm install\nUSER node\n"
+    - "FROM oven/bun:1.3\nWORKDIR /app\nCOPY . .\nRUN bun install --production \\\n    && bun run build\nUSER bun\n"
+    - "FROM python:3.13-slim\nWORKDIR /app\nCOPY . .\nRUN pip install uv; uv sync --no-dev\nUSER app\n"
+    - "FROM node:24-slim\nWORKDIR /app\nCOPY package.json package-lock.json ./\nRUN npm ci \\\n    && npm install left-pad \\\n    && npm run build\nUSER node\n"
+    - "FROM node:24-slim\nRUN corepack enable && yarn\nUSER node\n"
   no_match:
-    - files:
-        Dockerfile: "FROM oven/bun:1.3\nWORKDIR /app\nCOPY package.json bun.lock ./\nRUN --mount=type=cache,target=/root/.bun/install/cache bun install --frozen-lockfile --production\nUSER bun\n"
-    - files:
-        Dockerfile: "FROM node:24-slim\nRUN npm install -g pnpm@10 && pnpm install --frozen-lockfile\nUSER node\n"
-    - files:
-        Dockerfile: "FROM python:3.13-slim\nRUN pip install uv && uv sync --locked --no-dev\nUSER app\n"
+    - "FROM oven/bun:1.3\nWORKDIR /app\nCOPY package.json bun.lock ./\nRUN --mount=type=cache,target=/root/.bun/install/cache bun install --frozen-lockfile --production\nUSER bun\n"
+    - "FROM node:24-slim\nRUN npm install -g pnpm@10 && pnpm install --frozen-lockfile\nUSER node\n"
+    - "FROM python:3.13-slim\nRUN pip install uv && uv sync --locked --no-dev\nUSER app\n"

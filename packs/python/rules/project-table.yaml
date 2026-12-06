@@ -1,12 +1,11 @@
 description: "pyproject.toml declares the project in a PEP 621 [project] table with requires-python, not only in tool-specific metadata such as [tool.poetry]."
 scope: {files: [pyproject.toml]}
 enforce:
-  - keys:
-      files: [file: pyproject.toml]
-      assert:
-        - key: project.requires-python
-          present: required
-          says: "no [project] requires-python; declare the project in a PEP 621 [project] table (name, version, requires-python, dependencies)"
+  - run:
+      phase: lint
+      whole:
+        shell: "[ ! -f pyproject.toml ] || [ -n \"$(forge_toml_get pyproject.toml project requires-python)\" ] || { printf 'pyproject.toml: no [project] requires-python; declare the project in a PEP 621 [project] table (name, version, requires-python, dependencies)\\n'; false; }"
+      when_changed: [pyproject.toml]
 tests:
   match:
     - files: {pyproject.toml: "[tool.poetry]\nname = \"app\"\nversion = \"0.1.0\"\n\n[tool.poetry.dependencies]\npython = \"^3.12\"\n"}

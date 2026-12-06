@@ -1,6 +1,6 @@
 description: "A bool parameter is keyword-only (def sync(path: str, *, force: bool = False)): a positional flag reads as sync(path, True) at the call site, where nobody can tell what True means. Put it after * so callers write force=True."
 # tests and fixtures are called by pytest, not by people
-scope: {language: python, files: ['**', "!@python-tests"]}
+scope: {language: python, files: ["!@python-tests"]}
 severity: advice
 enforce:
   # not ruff's FBT001/FBT002 as a tool rule: a project that has not chosen them would be blocked
@@ -10,7 +10,7 @@ enforce:
         any:
           - {kind: typed_parameter, not: {has: {kind: list_splat_pattern}}}
           - kind: typed_default_parameter
-        has: {field: type, regex: "^(bool|bool\\s*\\|\\s*None|None\\s*\\|\\s*bool|Optional\\[bool\\])$"}
+        has: {field: type, regex: "^(bool|bool[[:space:]]*\\|[[:space:]]*None|None[[:space:]]*\\|[[:space:]]*bool|Optional\\[bool\\])$"}
       # before any * or *args: positional
         not:
           follows:
@@ -28,31 +28,22 @@ enforce:
           # dunders and setters take what their protocol passes
             not:
               any:
-                - has: {field: name, regex: "^(__[A-Za-z0-9_]+__|_?set_[A-Za-z0-9_]*)$"}
+                - has: {field: name, regex: "^(__[[:alnum:]_]+__|_?set_[[:alnum:]_]*)$"}
               # overrides keep their base's signature; setters, validators, CLI commands and
               # route handlers are called by their framework with the names it maps
                 - inside:
                     kind: decorated_definition
                     stopBy: neighbor
-                    has: {kind: decorator, regex: "^@([A-Za-z0-9_]+\\.)*(override|setter|property|cached_property|overload|abstractmethod|validator|field_validator|model_validator|root_validator|command|callback|fixture|get|post|put|patch|delete|route|api_route|task|hookimpl)\\b"}
+                    has: {kind: decorator, regex: "^@([[:alnum:]_]+\\.)*(override|setter|property|cached_property|overload|abstractmethod|validator|field_validator|model_validator|root_validator|command|callback|fixture|get|post|put|patch|delete|route|api_route|task|hookimpl)\\b"}
 tests:
   match:
-    - files:
-        example.py: "def sync(path: str, force: bool) -> None:\n    print(path, force)\n"
-    - files:
-        example.py: "class Exporter:\n    def export(self, rows: list[str], include_header: bool = True) -> str:\n        return \"\\n\".join(rows if include_header else rows[1:])\n"
-    - files:
-        example.py: "def fetch(url: str, verify: bool | None = None, *, timeout: float = 5.0) -> str:\n    return url\n"
+    - "def sync(path: str, force: bool) -> None:\n    print(path, force)\n"
+    - "class Exporter:\n    def export(self, rows: list[str], include_header: bool = True) -> str:\n        return \"\\n\".join(rows if include_header else rows[1:])\n"
+    - "def fetch(url: str, verify: bool | None = None, *, timeout: float = 5.0) -> str:\n    return url\n"
   no_match:
-    - files:
-        example.py: "def sync(path: str, *, force: bool = False) -> None:\n    print(path, force)\n"
-    - files:
-        example.py: "def log(*parts: str, flush: bool = False) -> None:\n    print(*parts, flush=flush)\n"
-    - files:
-        example.py: "from abc import ABC, abstractmethod\nfrom typing import override\n\n\nclass Base(ABC):\n    @abstractmethod\n    def run(self, dry: bool) -> None: ...\n\n\nclass Job(Base):\n    @override\n    def run(self, dry: bool) -> None:\n        print(dry)\n"
-    - files:
-        example.py: "class Toggle:\n    def __init__(self) -> None:\n        self._on = False\n\n    @property\n    def on(self) -> bool:\n        return self._on\n\n    @on.setter\n    def on(self, value: bool) -> None:\n        self._on = value\n\n    def set_enabled(self, enabled: bool) -> None:\n        self._on = enabled\n\n    def __exit__(self, *exc: object) -> bool:\n        return False\n"
-    - files:
-        example.py: "import typer\n\napp = typer.Typer()\n\n\n@app.command()\ndef main(name: str, verbose: bool = False) -> None:\n    print(name, verbose)\n"
-    - files:
-        example.py: "def count(items: list[str], limit: int = 10) -> int:\n    return min(len(items), limit)\n"
+    - "def sync(path: str, *, force: bool = False) -> None:\n    print(path, force)\n"
+    - "def log(*parts: str, flush: bool = False) -> None:\n    print(*parts, flush=flush)\n"
+    - "from abc import ABC, abstractmethod\nfrom typing import override\n\n\nclass Base(ABC):\n    @abstractmethod\n    def run(self, dry: bool) -> None: ...\n\n\nclass Job(Base):\n    @override\n    def run(self, dry: bool) -> None:\n        print(dry)\n"
+    - "class Toggle:\n    def __init__(self) -> None:\n        self._on = False\n\n    @property\n    def on(self) -> bool:\n        return self._on\n\n    @on.setter\n    def on(self, value: bool) -> None:\n        self._on = value\n\n    def set_enabled(self, enabled: bool) -> None:\n        self._on = enabled\n\n    def __exit__(self, *exc: object) -> bool:\n        return False\n"
+    - "import typer\n\napp = typer.Typer()\n\n\n@app.command()\ndef main(name: str, verbose: bool = False) -> None:\n    print(name, verbose)\n"
+    - "def count(items: list[str], limit: int = 10) -> int:\n    return min(len(items), limit)\n"

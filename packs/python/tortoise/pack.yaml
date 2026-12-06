@@ -1,3 +1,0 @@
-description: Tortoise ORM models.
-when:
-  dep: {ecosystem: pypi, name: tortoise-orm}

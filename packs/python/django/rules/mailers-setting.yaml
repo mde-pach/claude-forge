@@ -10,9 +10,6 @@ when:
   dep: {ecosystem: pypi, name: django, version: '>=6.1'}
 tests:
   match:
-    - files:
-        settings.py: "EMAIL_BACKEND = \"django.core.mail.backends.smtp.EmailBackend\"\nEMAIL_HOST = \"smtp.example.com\"\n"
+    - "EMAIL_BACKEND = \"django.core.mail.backends.smtp.EmailBackend\"\nEMAIL_HOST = \"smtp.example.com\"\n"
   no_match:
-    - files:
-        settings.py: "EMAIL_SUBJECT_PREFIX = \"[shop] \"\nDEFAULT_FROM_EMAIL = \"shop@example.com\"\n"
-  deps: [{ecosystem: pypi, name: django, version: '6.1'}]
+    - "EMAIL_SUBJECT_PREFIX = \"[shop] \"\nDEFAULT_FROM_EMAIL = \"shop@example.com\"\n"

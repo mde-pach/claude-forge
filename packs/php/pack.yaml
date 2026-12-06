@@ -1,6 +1,0 @@
-description: PHP projects.
-when:
-  # a Composer project; else, a project of plain PHP files of its own (WordPress themes and plugins)
-  any:
-    - files: [composer.json]
-    - sources: ["**/*.php"]

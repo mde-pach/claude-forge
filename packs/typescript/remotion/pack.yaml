@@ -1,3 +1,0 @@
-description: Videos made with Remotion, React compositions rendered to video.
-when:
-  dep: {ecosystem: npm, name: [remotion, '@remotion/cli']}

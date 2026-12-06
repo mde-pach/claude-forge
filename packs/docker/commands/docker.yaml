@@ -1,2 +1,0 @@
-options:
-  value: [-H, --host, --context, --config, -l, --log-level, -f, --file, -p, --project-name, --profile, --env-file, --project-directory]

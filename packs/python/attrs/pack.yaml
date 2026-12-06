@@ -1,3 +1,0 @@
-description: attrs classes.
-when:
-  dep: {ecosystem: pypi, name: attrs}

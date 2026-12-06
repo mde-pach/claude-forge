@@ -1,8 +1,0 @@
-description: Tests that start the services they need with Testcontainers, so they need a Docker daemon.
-when:
-  any:
-    - dep: {ecosystem: pypi, name: testcontainers}
-    - dep: {ecosystem: npm, name: [testcontainers, '@testcontainers/*']}
-norms:
-  - text: |
-      Integration tests start each third-party service they need (database, broker, cache) with Testcontainers, from a fixture or a setup file; they do not rely on a running compose stack.

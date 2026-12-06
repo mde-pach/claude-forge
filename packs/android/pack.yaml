@@ -1,6 +1,0 @@
-description: Android applications and libraries built with Gradle and the Android Gradle plugin.
-when:
-  any:
-    - files: ["**/src/main/AndroidManifest.xml"]
-    - content: {files: ["**/build.gradle", "**/build.gradle.kts"], pattern: com\.android\.(application|library)}
-    - content: {files: ["**/libs.versions.toml"], pattern: id\s*=\s*"com\.android\.(application|library)"}

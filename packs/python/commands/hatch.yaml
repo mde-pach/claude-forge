@@ -1,5 +1,0 @@
-subcommands:
-  - sub: [run]
-    does: run
-    options:
-      value: [-n, --name, -p, --prefix, -e, --environment]

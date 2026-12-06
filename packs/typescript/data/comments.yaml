@@ -1,7 +1,0 @@
-# JavaScript's and TypeScript's comment lines (§6.4): the files they are in and what starts a line
-# that is only a comment (a line comment, a block comment's first line or one of its `*` lines),
-# for a file target's `compare: {comments: true}` (§6.2). A project's
-# .forge/builtins/comments.yaml replaces a key.
-typescript:
-  files: ["*.ts", "*.tsx", "*.mts", "*.cts", "*.js", "*.jsx", "*.mjs", "*.cjs"]
-  prefixes: ["//", "/*", "*"]

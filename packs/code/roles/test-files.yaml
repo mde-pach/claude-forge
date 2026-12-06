@@ -1,3 +1,0 @@
-description: "test files whose deletion fails the check (forge/deleted-test); * also matches /"
-files: ["tests/*"]
-tests: true

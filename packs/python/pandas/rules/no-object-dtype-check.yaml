@@ -26,19 +26,12 @@ enforce:
         D: {type: {package: pandas, name: DataFrame}}
 tests:
   match:
-    - files:
-        example.py: "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2], \"b\": [\"x\", \"y\"]})\ntext = df[\"b\"].dtype == object\n"
-    - files:
-        example.py: "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2], \"b\": [\"x\", \"y\"]})\ncols = df.select_dtypes(include=\"object\")\n"
-    - files:
-        example.py: "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2], \"b\": [\"x\", \"y\"]})\ncols = df.select_dtypes(include=[\"O\"])\n"
-    - files:
-        example.py: "import numpy as np\nimport pandas as pd\n\n\ndef is_text(s: pd.Series) -> bool:\n    return s.dtype == np.object_\n"
+    - "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2], \"b\": [\"x\", \"y\"]})\ntext = df[\"b\"].dtype == object\n"
+    - "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2], \"b\": [\"x\", \"y\"]})\ncols = df.select_dtypes(include=\"object\")\n"
+    - "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2], \"b\": [\"x\", \"y\"]})\ncols = df.select_dtypes(include=[\"O\"])\n"
+    - "import numpy as np\nimport pandas as pd\n\n\ndef is_text(s: pd.Series) -> bool:\n    return s.dtype == np.object_\n"
   no_match:
-    - files:
-        example.py: "import pandas as pd\nfrom pandas.api.types import is_string_dtype\n\ndf = pd.DataFrame({\"a\": [1, 2], \"b\": [\"x\", \"y\"]})\ntext = is_string_dtype(df[\"b\"])\n"
-    - files:
-        example.py: "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2], \"b\": [\"x\", \"y\"]})\ncols = df.select_dtypes(include=\"number\")\n"
-    - files:
-        example.py: "import numpy as np\n\narr = np.array([1])\nok = arr.dtype == object\n"
+    - "import pandas as pd\nfrom pandas.api.types import is_string_dtype\n\ndf = pd.DataFrame({\"a\": [1, 2], \"b\": [\"x\", \"y\"]})\ntext = is_string_dtype(df[\"b\"])\n"
+    - "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2], \"b\": [\"x\", \"y\"]})\ncols = df.select_dtypes(include=\"number\")\n"
+    - "import numpy as np\n\narr = np.array([1])\nok = arr.dtype == object\n"
   deps: [{ecosystem: pypi, name: pandas, version: "3.1.0"}]

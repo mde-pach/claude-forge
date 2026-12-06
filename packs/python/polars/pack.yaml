@@ -1,3 +1,0 @@
-description: Polars expressions.
-when:
-  dep: {ecosystem: pypi, name: polars}

@@ -1,7 +1,0 @@
-description: "No code that runs but computes something other than it says or hides an error: fix what the linter or type checker reports, scratch files included."
-scope: {"language": "typescript", "scratch": true}
-enforce:
-  # A promise is not used where a value is expected: if (isAdmin(id)) on an async function is always true, and an async callback passed to filter or forEach is never awaited. Await it first.
-  - tool: {tool: biome, codes: [lint/nursery/noMisusedPromises]}
-  - tool: {tool: eslint, codes: ['@typescript-eslint/no-misused-promises']}
-  - tool: {tool: oxlint, codes: [typescript(no-misused-promises)]}

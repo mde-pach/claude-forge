@@ -1,3 +1,0 @@
-description: LlamaIndex applications.
-when:
-  dep: {ecosystem: pypi, name: llama-index-core}

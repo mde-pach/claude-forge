@@ -1,2 +1,0 @@
-description: "Wrangler configs"
-files: ["**/wrangler.toml", "**/wrangler.json", "**/wrangler.jsonc"]

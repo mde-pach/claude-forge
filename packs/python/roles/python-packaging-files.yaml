@@ -1,3 +1,0 @@
-description: "Python packaging files at the root: manifests, lock files, requirements"
-files: ["uv.lock", "uv.toml", "poetry.lock", "pdm.lock", "Pipfile", "Pipfile.lock", "pyproject.toml", "setup.py", "setup.cfg", "requirements*"]
-part_of: [packaging-files]

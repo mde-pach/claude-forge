@@ -1,3 +1,0 @@
-description: Laravel applications, run through artisan.
-when:
-  content: {files: [composer.json], pattern: '"laravel/framework"\s*:'}

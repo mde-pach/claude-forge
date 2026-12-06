@@ -2,17 +2,12 @@ description: "No force_destroy = true, skip_final_snapshot = true or deletion_pr
 scope: {files: ["**/*.tf", "**/*.tofu"]}
 enforce:
   - grep:
-      pattern: "(force_destroy|skip_final_snapshot)\\s*=\\s*true|deletion_protection\\s*=\\s*false"
+      pattern: "(force_destroy|skip_final_snapshot)[[:space:]]*=[[:space:]]*true|deletion_protection[[:space:]]*=[[:space:]]*false"
 tests:
   match:
-    - files:
-        example.tf: "resource \"aws_s3_bucket\" \"logs\" {\n  bucket        = \"acme-logs\"\n  force_destroy = true\n}\n"
-    - files:
-        example.tf: "resource \"aws_db_instance\" \"main\" {\n  skip_final_snapshot = true\n}\n"
-    - files:
-        example.tf: "resource \"google_sql_database_instance\" \"main\" {\n  deletion_protection = false\n}\n"
+    - "resource \"aws_s3_bucket\" \"logs\" {\n  bucket        = \"acme-logs\"\n  force_destroy = true\n}\n"
+    - "resource \"aws_db_instance\" \"main\" {\n  skip_final_snapshot = true\n}\n"
+    - "resource \"google_sql_database_instance\" \"main\" {\n  deletion_protection = false\n}\n"
   no_match:
-    - files:
-        example.tf: "resource \"aws_s3_bucket\" \"logs\" {\n  bucket        = \"acme-logs\"\n  force_destroy = false\n}\n"
-    - files:
-        example.tf: "resource \"aws_db_instance\" \"main\" {\n  skip_final_snapshot       = false\n  final_snapshot_identifier = \"main-final\"\n  deletion_protection       = true\n}\n"
+    - "resource \"aws_s3_bucket\" \"logs\" {\n  bucket        = \"acme-logs\"\n  force_destroy = false\n}\n"
+    - "resource \"aws_db_instance\" \"main\" {\n  skip_final_snapshot       = false\n  final_snapshot_identifier = \"main-final\"\n  deletion_protection       = true\n}\n"

@@ -1,3 +1,0 @@
-description: "the project's virtual environment"
-files: ["**/.venv/**"]
-part_of: [installed-dependencies]

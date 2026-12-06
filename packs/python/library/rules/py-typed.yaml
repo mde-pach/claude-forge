@@ -4,20 +4,7 @@ enforce:
   - run:
       phase: lint
       whole:
-        shell: |
-          {op:uv/build-wheel} {tmp}/wheel > {tmp}/wheel.log 2>&1 || { printf 'uv build --wheel failed: %s\n' "$(grep . {tmp}/wheel.log | tail -n 1)"; exit 77; }
-          {op:uv/run-python} '
-          import os, sys, zipfile
-          bad = 0
-          for wheel in sorted(w for w in os.listdir(sys.argv[1]) if w.endswith(".whl")):
-              names = set(zipfile.ZipFile(os.path.join(sys.argv[1], wheel)).namelist())
-              tops = sorted({n.split("/")[0] for n in names if n.endswith(".py") and "/" in n and not n.split("/")[0].endswith((".dist-info", ".data"))})
-              for top in tops:
-                  if top + "/py.typed" not in names:
-                      bad = 1
-                      print(f"{wheel}: package {top} has no py.typed: add an empty py.typed file next to its __init__.py (PEP 561), included in the wheel")
-          sys.exit(bad)
-          ' {tmp}/wheel
+        shell: "rm -rf \"$FORGE_TMP/wheel\"\nforge_do uv build-wheel \"$FORGE_TMP/wheel\" > \"$FORGE_TMP/wheel.log\" 2>&1 || { printf 'forge:%s skipped: uv build --wheel failed: %s\\n' \"$c_id\" \"$(grep . \"$FORGE_TMP/wheel.log\" | tail -n 1)\"; return 0; }\nforge_do uv run-python '\nimport os, sys, zipfile\nbad = 0\nfor wheel in sorted(w for w in os.listdir(sys.argv[1]) if w.endswith(\".whl\")):\n    names = set(zipfile.ZipFile(os.path.join(sys.argv[1], wheel)).namelist())\n    tops = sorted({n.split(\"/\")[0] for n in names if n.endswith(\".py\") and \"/\" in n and not n.split(\"/\")[0].endswith((\".dist-info\", \".data\"))})\n    for top in tops:\n        if top + \"/py.typed\" not in names:\n            bad = 1\n            print(f\"{wheel}: package {top} has no py.typed: add an empty py.typed file next to its __init__.py (PEP 561), included in the wheel\")\nsys.exit(bad)\n' \"$FORGE_TMP/wheel\""
       when_changed: ["pyproject.toml", "**/py.typed"]
 tests:
   match:

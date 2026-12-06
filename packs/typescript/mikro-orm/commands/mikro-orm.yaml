@@ -1,3 +1,0 @@
-aliases: [mikro-orm-esm]
-options:
-  value: [-d, --dataSource, --config]

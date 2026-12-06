@@ -1,3 +1,0 @@
-description: .NET Aspire application hosts and their resources.
-when:
-  content: {files: ["**/*.csproj"], pattern: Aspire\.AppHost\.Sdk|"Aspire\.Hosting\.AppHost"}

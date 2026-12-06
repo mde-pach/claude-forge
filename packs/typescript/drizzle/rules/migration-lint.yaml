@@ -7,14 +7,9 @@ enforce:
   - run:
       phase: migration
       whole:
-        shell: |
-          sql=$(printf '%s\n' {role:drizzle-migrations} | grep '\.sql$' | LC_ALL=C sort | tail -n 1)
-          [ -z "$sql" ] || {op:squawk/lint} "$sql"
+        shell: "_sql=$(forge_role_files @drizzle-migrations | grep '\\.sql$' | LC_ALL=C sort | tail -n 1)\n[ -z \"$_sql\" ] || forge_do squawk lint \"$_sql\""
       files:
-        shell: |
-          roles={role:drizzle-migrations}
-          sql=$(for f in {files}; do printf '%s\n' "$roles" | grep -Fqx -- "$f" && printf '%s\n' "$f"; done)
-          [ -z "$sql" ] || {op:squawk/lint} $sql
+        shell: "_sql=$(for _f in {files}; do forge_role @drizzle-migrations \"$_f\" && printf '%s\\n' \"$_f\"; done)\n[ -z \"$_sql\" ] || forge_do squawk lint $_sql"
       when_changed: ["**/*.sql"]
 tests:
   match:
@@ -23,3 +18,5 @@ tests:
   no_match:
     - head: {drizzle.config.ts: "import { defineConfig } from \"drizzle-kit\";\n\nexport default defineConfig({\n  dialect: \"postgresql\",\n  schema: \"./src/db/schema.ts\",\n  out: \"./drizzle\",\n  dbCredentials: { url: process.env.DATABASE_URL! },\n});\n", src/db/schema.ts: "import { pgTable, serial, text } from \"drizzle-orm/pg-core\";\n\nexport const users = pgTable(\"users\", {\n  id: serial(\"id\").primaryKey(),\n  email: text(\"email\").notNull(),\n});\n", drizzle/meta/_journal.json: "{\"version\": \"7\", \"dialect\": \"postgresql\", \"entries\": [{\"idx\": 0, \"tag\": \"0000_init\"}]}\n", drizzle/0000_init.sql: "CREATE TABLE \"users\" (\n\t\"id\" serial PRIMARY KEY NOT NULL,\n\t\"email\" text NOT NULL\n);\n"}
       files: {drizzle/0001_phone.sql: "ALTER TABLE \"users\" ADD COLUMN \"phone\" text;\n"}
+    - head: {drizzle.config.ts: "import { defineConfig } from \"drizzle-kit\";\n\nexport default defineConfig({ dialect: \"sqlite\", schema: \"./src/db/schema.ts\" });\n"}
+      files: {drizzle/0001_rename.sql: "ALTER TABLE `users` RENAME COLUMN `email` TO `mail`;\n"}

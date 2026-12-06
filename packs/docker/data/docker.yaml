@@ -1,5 +1,0 @@
-# What forge_docker_nonroot reads (§6.4). A project's .forge/builtins/docker.yaml replaces a key.
-
-# Images that run non-root by default (Chainguard's cgr.dev, Docker Hardened Images' dhi.io, an
-# image named nonroot, unprivileged or rootless): a final stage without USER built on one is fine.
-nonroot_images: '^(cgr\.dev|dhi\.io)/|nonroot|unprivileged|rootless'

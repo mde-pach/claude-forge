@@ -1,3 +1,0 @@
-description: Load and performance tests written for Grafana k6.
-when:
-  content: {files: ["**/*.js", "**/*.ts", "**/*.mjs"], pattern: "^\\s*import\\s+.*\\s+from\\s+[\"']k6(/[a-z0-9/-]+)?[\"']"}

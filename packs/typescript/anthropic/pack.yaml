@@ -1,3 +1,0 @@
-description: Anthropic TypeScript SDK.
-when:
-  dep: {ecosystem: npm, name: '@anthropic-ai/sdk'}

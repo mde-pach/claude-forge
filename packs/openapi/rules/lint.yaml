@@ -3,7 +3,8 @@ scope: {files: ["**/*.yaml", "**/*.yml", "**/*.json"]}
 enforce:
   - run:
       phase: lint
-      whole: {extension: openapi-specs, with: {check: lint}}
+      whole:
+        shell: specs=$(forge_openapi_specs); [ -n "$specs" ] || return 0; ruleset=; for f in .spectral.yaml .spectral.yml .spectral.json; do if [ -f "$f" ]; then ruleset=$f; break; fi; done; status=0; if [ -f redocly.yaml ] || [ -z "$ruleset" ]; then forge_do redocly lint $specs || status=1; fi; if [ -n "$ruleset" ]; then forge_do spectral lint "$ruleset" $specs || status=1; fi; return $status
       when_changed: ["**/*.yaml", "**/*.yml", "**/*.json"]
 tests:
   match:

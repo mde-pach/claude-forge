@@ -1,9 +1,0 @@
-description: Commands that change a database outside migrations need confirmation.
-guards:
-  - decision: ask
-    command:
-      - {name: prisma, sub: [db, 'push|execute']}
-      - {name: prisma, sub: [migrate, deploy]}
-tests:
-  match: ["bunx prisma db push", "prisma migrate deploy", "prisma db execute --file x.sql"]
-  no_match: ["prisma migrate dev", "prisma db pull"]

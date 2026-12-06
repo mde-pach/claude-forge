@@ -1,5 +1,0 @@
-description: Java and other JVM projects built with Maven or Gradle.
-when:
-  any:
-    - files: ["**/pom.xml", "**/build.gradle", "**/build.gradle.kts", "**/settings.gradle", "**/settings.gradle.kts"]
-    - sources: ["**/*.java"]

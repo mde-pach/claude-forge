@@ -1,3 +1,0 @@
-description: React Hook Form.
-when:
-  dep: {ecosystem: npm, name: react-hook-form, version: '>=7.0.0'}

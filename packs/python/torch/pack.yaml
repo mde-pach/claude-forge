@@ -1,3 +1,0 @@
-description: PyTorch models and their loading.
-when:
-  dep: {ecosystem: pypi, name: torch}

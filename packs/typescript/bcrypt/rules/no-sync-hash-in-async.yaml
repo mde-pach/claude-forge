@@ -47,15 +47,9 @@ enforce:
                 any: [kind: arrow_function, kind: function_expression, kind: function_declaration, kind: method_definition, kind: generator_function, kind: generator_function_declaration]
 tests:
   match:
-    - files:
-        example.ts: "import bcrypt from \"bcrypt\";\n\nexport async function register(password: string) {\n  const hash = bcrypt.hashSync(password, 12);\n  return hash;\n}\n"
-    - files:
-        example.ts: "import { compareSync as check } from \"bcryptjs\";\n\nexport class Auth {\n  static async login(password: string, hash: string) {\n    return check(password, hash);\n  }\n}\n"
+    - "import bcrypt from \"bcrypt\";\n\nexport async function register(password: string) {\n  const hash = bcrypt.hashSync(password, 12);\n  return hash;\n}\n"
+    - "import { compareSync as check } from \"bcryptjs\";\n\nexport class Auth {\n  static async login(password: string, hash: string) {\n    return check(password, hash);\n  }\n}\n"
   no_match:
-    - files:
-        example.ts: "import bcrypt from \"bcrypt\";\n\nexport async function register(password: string) {\n  return bcrypt.hash(password, 12);\n}\n"
-    - files:
-        example.ts: "import { hashSync } from \"bcryptjs\";\n\nexport function seedHash() {\n  return hashSync(\"seed\", 4);\n}\n"
-    - files:
-        example.ts: "import bcrypt from \"bcrypt\";\n\nexport async function later() {\n  return () => bcrypt.genSaltSync(10);\n}\n"
-  deps: [{ecosystem: npm, name: bcrypt, version: 6.0.0}]
+    - "import bcrypt from \"bcrypt\";\n\nexport async function register(password: string) {\n  return bcrypt.hash(password, 12);\n}\n"
+    - "import { hashSync } from \"bcryptjs\";\n\nexport function seedHash() {\n  return hashSync(\"seed\", 4);\n}\n"
+    - "import bcrypt from \"bcrypt\";\n\nexport async function later() {\n  return () => bcrypt.genSaltSync(10);\n}\n"

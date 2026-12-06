@@ -1,3 +1,0 @@
-description: Phoenix web applications (controllers, LiveView, Ecto).
-when:
-  content: {files: ["**/mix.exs"], pattern: '\{:phoenix(_live_view)?,'}

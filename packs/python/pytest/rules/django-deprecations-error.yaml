@@ -18,4 +18,3 @@ tests:
   no_match:
     - files: {pyproject.toml: "[project]\nname = \"app\"\nversion = \"0.1.0\"\ndependencies = [\"django\"]\n\n[tool.pytest.ini_options]\nfilterwarnings = [\n    \"error::django.utils.deprecation.RemovedInNextVersionWarning\",\n]\n"}
     - files: {pyproject.toml: "[project]\nname = \"app\"\nversion = \"0.1.0\"\ndependencies = [\"django\"]\n\n[tool.pytest.ini_options]\nfilterwarnings = [\n    \"ignore::DeprecationWarning:botocore.*\",\n]\n", pytest.ini: "[pytest]\nfilterwarnings =\n    error\n    ignore::DeprecationWarning:botocore.*\n"}
-  deps: [{ecosystem: pypi, name: django, version: 6.1.4}, {ecosystem: pypi, name: pytest, version: 9.2.0}]

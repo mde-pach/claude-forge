@@ -1,3 +1,0 @@
-description: "caches of JavaScript test and lint runs"
-files: ["**/.nyc_output", "**/.vite", "**/.vitest", "**/.turbo", "**/.eslintcache", "**/*.tsbuildinfo", "**/node_modules/.cache"]
-part_of: [tool-caches]

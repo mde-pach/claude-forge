@@ -1,3 +1,0 @@
-description: pre-commit hook configurations (.pre-commit-config.yaml).
-when:
-  files: [".pre-commit-config.yaml"]

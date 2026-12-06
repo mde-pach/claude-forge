@@ -1,3 +1,0 @@
-description: Agents built with Google's Agent Development Kit (ADK).
-when:
-  dep: {ecosystem: pypi, name: google-adk}

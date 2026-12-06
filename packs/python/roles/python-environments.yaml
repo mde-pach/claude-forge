@@ -1,2 +1,0 @@
-description: "Python virtual and tool environments and installed packages: the dead-code scan skips them"
-files: ["**/.venv/**", "**/venv/**", "**/.tox/**", "**/.nox/**", "**/site-packages/**"]

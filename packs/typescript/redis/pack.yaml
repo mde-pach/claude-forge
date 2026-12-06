@@ -1,6 +1,0 @@
-description: Redis clients (ioredis, node-redis).
-when:
-  dep: {ecosystem: npm, name: [ioredis, redis, '@redis/client']}
-norms:
-  - text: |
-      Redis: no `KEYS` (`client.keys(pattern)`) in application code; iterate with `scanStream()` (ioredis), `scanIterator()` (node-redis) or `SCAN`.

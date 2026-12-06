@@ -1,2 +1,0 @@
-aliases: [head, tail, less, more, nl, wc, sort, uniq, cut, ls, stat, file, diff, cmp]
-does: read

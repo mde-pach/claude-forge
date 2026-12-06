@@ -1,3 +1,0 @@
-aliases: [virtualenv]
-managed_by: python.pm
-does: venv

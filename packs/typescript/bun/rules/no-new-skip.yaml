@@ -9,18 +9,11 @@ enforce:
         inside: {stopBy: end, kind: program, has: {kind: import_statement, has: {field: source, regex: "^[\"']bun:test[\"']$"}}}
 tests:
   match:
-    - files:
-        example.test.ts: "import { expect, test } from \"bun:test\";\n\ntest.skip(\"totals\", () => {\n  expect(total([1])).toBe(1);\n});\n"
-    - files:
-        example.test.ts: "import { test } from \"bun:test\";\n\ntest.todo(\"refunds\");\n"
-    - files:
-        example.test.ts: "import { describe } from \"bun:test\";\n\ndescribe.if(process.platform !== \"win32\")(\"paths\", () => {});\n"
-    - files:
-        example.test.ts: "import { expect, test } from \"bun:test\";\n\ntest.failing(\"rounds\", () => {\n  expect(round(1.5)).toBe(2);\n});\n"
-    - files:
-        example.test.ts: "import { test } from \"bun:test\";\n\ntest.skipIf(ci)(\"slow\", () => {});\n"
+    - "import { expect, test } from \"bun:test\";\n\ntest.skip(\"totals\", () => {\n  expect(total([1])).toBe(1);\n});\n"
+    - "import { test } from \"bun:test\";\n\ntest.todo(\"refunds\");\n"
+    - "import { describe } from \"bun:test\";\n\ndescribe.if(process.platform !== \"win32\")(\"paths\", () => {});\n"
+    - "import { expect, test } from \"bun:test\";\n\ntest.failing(\"rounds\", () => {\n  expect(round(1.5)).toBe(2);\n});\n"
+    - "import { test } from \"bun:test\";\n\ntest.skipIf(ci)(\"slow\", () => {});\n"
   no_match:
-    - files:
-        example.test.ts: "import { expect, test } from \"bun:test\";\n\ntest(\"totals\", () => {\n  expect(total([1])).toBe(1);\n});\n"
-    - files:
-        example.test.ts: "import { it } from \"vitest\";\n\nit.skip(\"vitest owns this file\", () => {});\n"
+    - "import { expect, test } from \"bun:test\";\n\ntest(\"totals\", () => {\n  expect(total([1])).toBe(1);\n});\n"
+    - "import { it } from \"vitest\";\n\nit.skip(\"vitest owns this file\", () => {});\n"

@@ -1,6 +1,0 @@
-description: Stripe on Cloudflare Workers (async webhook verification).
-when:
-  dep: {ecosystem: npm, name: stripe}
-norms:
-  - text: |
-      Stripe on Workers: webhooks are verified with `await stripe.webhooks.constructEventAsync(body, signature, secret)` (SubtleCrypto is async only; `constructEvent` throws there).

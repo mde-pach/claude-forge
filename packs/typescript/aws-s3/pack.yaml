@@ -1,6 +1,0 @@
-description: AWS SDK v3 S3 client.
-when:
-  dep: {ecosystem: npm, name: ['@aws-sdk/client-s3', '@aws-sdk/s3-presigned-post']}
-norms:
-  - text: |
-      AWS S3: uploads set no `public-read` / `public-read-write` ACL; objects are served through CloudFront or presigned GET URLs.

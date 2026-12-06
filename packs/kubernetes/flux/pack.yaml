@@ -1,5 +1,0 @@
-description: Flux GitOps repositories (Kustomizations, HelmReleases and their sources).
-when:
-  any:
-    - files: ["**/flux-system/gotk-components.yaml"]
-    - content: {files: ["**/*.yaml", "**/*.yml"], pattern: "^apiVersion:[ \\t]*[\"']?(kustomize|helm|source|notification|image)\\.toolkit\\.fluxcd\\.io/"}

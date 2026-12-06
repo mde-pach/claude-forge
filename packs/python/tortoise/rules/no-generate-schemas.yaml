@@ -1,5 +1,5 @@
 description: No Tortoise.generate_schemas() and no generate_schemas=True (register_tortoise, RegisterTortoise) outside tests. Tortoise 1.0 ships migrations; create the schema with tortoise makemigrations and tortoise migrate.
-scope: {language: python, files: ['**', "!**/tests/**", "!**/test_*.py", "!**/*_test.py", "!**/conftest.py"]}
+scope: {language: python, files: ["!**/tests/**", "!**/test_*.py", "!**/*_test.py", "!**/conftest.py"]}
 enforce:
   - ast-grep:
       rule:
@@ -8,7 +8,7 @@ enforce:
         any:
           - all:
               - pattern: "$F($$$)"
-              - has: {field: arguments, has: {kind: keyword_argument, regex: "^generate_schemas\\s*=\\s*True$"}}
+              - has: {field: arguments, has: {kind: keyword_argument, regex: "^generate_schemas[[:space:]]*=[[:space:]]*True$"}}
           - pattern: "$G($$$)"
     # Tortoise's own functions by what the names refer to (§15.6), whatever the imports call them.
       where:
@@ -16,15 +16,10 @@ enforce:
         F: {declared: {package: tortoise}}
 tests:
   match:
-    - files:
-        example.py: "from tortoise import Tortoise\n\n\nasync def init() -> None:\n    await Tortoise.init(db_url=\"sqlite://db.sqlite3\", modules={\"models\": [\"app.models\"]})\n    await Tortoise.generate_schemas()\n"
-    - files:
-        example.py: "from fastapi import FastAPI\nfrom tortoise.contrib.fastapi import register_tortoise\n\napp = FastAPI()\nregister_tortoise(app, db_url=\"sqlite://db.sqlite3\", modules={\"models\": [\"app.models\"]}, generate_schemas=True)\n"
+    - "from tortoise import Tortoise\n\n\nasync def init() -> None:\n    await Tortoise.init(db_url=\"sqlite://db.sqlite3\", modules={\"models\": [\"app.models\"]})\n    await Tortoise.generate_schemas()\n"
+    - "from fastapi import FastAPI\nfrom tortoise.contrib.fastapi import register_tortoise\n\napp = FastAPI()\nregister_tortoise(app, db_url=\"sqlite://db.sqlite3\", modules={\"models\": [\"app.models\"]}, generate_schemas=True)\n"
   no_match:
-    - files:
-        example.py: "from fastapi import FastAPI\nfrom tortoise.contrib.fastapi import register_tortoise\n\napp = FastAPI()\nregister_tortoise(app, db_url=\"sqlite://db.sqlite3\", modules={\"models\": [\"app.models\"]})\n"
-    - files:
-        example.py: "class Schema:\n    async def generate_schemas(self) -> None:\n        pass\n\n\nasync def build() -> None:\n    await Schema().generate_schemas()\n"
-    - files:
-        example.py: "def configure(generate_schemas: bool) -> bool:\n    return generate_schemas\n\n\nconfigure(generate_schemas=True)\n"
+    - "from fastapi import FastAPI\nfrom tortoise.contrib.fastapi import register_tortoise\n\napp = FastAPI()\nregister_tortoise(app, db_url=\"sqlite://db.sqlite3\", modules={\"models\": [\"app.models\"]})\n"
+    - "class Schema:\n    async def generate_schemas(self) -> None:\n        pass\n\n\nasync def build() -> None:\n    await Schema().generate_schemas()\n"
+    - "def configure(generate_schemas: bool) -> bool:\n    return generate_schemas\n\n\nconfigure(generate_schemas=True)\n"
   deps: [{ecosystem: pypi, name: tortoise-orm, version: "1.1.9"}, {ecosystem: pypi, name: fastapi, version: "0.162.0"}]

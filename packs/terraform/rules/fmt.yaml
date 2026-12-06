@@ -4,7 +4,7 @@ enforce:
   - run:
       phase: format
       whole: {tool: terraform, op: format-check}
-      files: {tool: terraform, op: format-files}
+      files: {tool: terraform, op: format}
 tests:
   match:
     - files: {infra/main.tf: "resource \"terraform_data\" \"build\" {\ninput=\"v1\"\n}\n"}

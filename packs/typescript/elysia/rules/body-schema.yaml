@@ -26,15 +26,10 @@ enforce:
         APP: {type: {package: elysia, name: Elysia}}
 tests:
   match:
-    - files:
-        example.ts: "import { Elysia } from \"elysia\";\n\nexport const app = new Elysia().post(\"/users\", ({ body }) => body);\n"
-    - files:
-        example.ts: "import { Elysia, t } from \"elysia\";\n\nconst app = new Elysia();\napp.put(\"/users/:id\", ({ body: payload, params }) => ({ payload, params }), { params: t.Object({ id: t.String() }) });\n"
+    - "import { Elysia } from \"elysia\";\n\nexport const app = new Elysia().post(\"/users\", ({ body }) => body);\n"
+    - "import { Elysia, t } from \"elysia\";\n\nconst app = new Elysia();\napp.put(\"/users/:id\", ({ body: payload, params }) => ({ payload, params }), { params: t.Object({ id: t.String() }) });\n"
   no_match:
-    - files:
-        example.ts: "import { Elysia, t } from \"elysia\";\n\nexport const app = new Elysia().post(\"/users\", ({ body }) => body, { body: t.Object({ name: t.String() }) });\n"
-    - files:
-        example.ts: "import { Elysia } from \"elysia\";\n\nexport const app = new Elysia().post(\"/ping\", ({ set }) => { set.status = 204; });\n"
-    - files:
-        example.ts: "const router = { post: (p: string, h: (c: { body: unknown }) => unknown) => h({ body: p }) };\n\nexport const r = router.post(\"/x\", ({ body }) => body);\n"
+    - "import { Elysia, t } from \"elysia\";\n\nexport const app = new Elysia().post(\"/users\", ({ body }) => body, { body: t.Object({ name: t.String() }) });\n"
+    - "import { Elysia } from \"elysia\";\n\nexport const app = new Elysia().post(\"/ping\", ({ set }) => { set.status = 204; });\n"
+    - "const router = { post: (p: string, h: (c: { body: unknown }) => unknown) => h({ body: p }) };\n\nexport const r = router.post(\"/x\", ({ body }) => body);\n"
   deps: [{ecosystem: npm, name: elysia, version: "1.4.30"}]

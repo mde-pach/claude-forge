@@ -1,3 +1,0 @@
-description: The websockets library.
-when:
-  dep: {ecosystem: pypi, name: websockets}

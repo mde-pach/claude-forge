@@ -3,19 +3,13 @@ scope: {files: ["**/*.{css,scss,sass,less,ts,tsx,js,jsx,vue,svelte,astro,html}"]
 severity: advice
 enforce:
   - grep:
-      pattern: "transition(-property)?[\"']?\\s*:\\s*[\"'`]?all([^A-Za-z0-9_-]|$)|(^|[^A-Za-z0-9_-])transition-all([^A-Za-z0-9_-]|$)"
+      pattern: "transition(-property)?[\"']?[[:space:]]*:[[:space:]]*[\"'`]?all([^A-Za-z0-9_-]|$)|(^|[^A-Za-z0-9_-])transition-all([^A-Za-z0-9_-]|$)"
 tests:
   match:
-    - files:
-        example.css: ".card {\n  transition: all 300ms ease;\n}\n"
-    - files:
-        example.css: "export const Card = () => <div className=\"rounded transition-all duration-300\" />;\n"
-    - files:
-        example.css: "export const style = { transition: \"all 0.3s\" };\n"
+    - ".card {\n  transition: all 300ms ease;\n}\n"
+    - "export const Card = () => <div className=\"rounded transition-all duration-300\" />;\n"
+    - "export const style = { transition: \"all 0.3s\" };\n"
   no_match:
-    - files:
-        example.css: ".card {\n  transition: transform 200ms ease-out, opacity 200ms ease-out;\n}\n"
-    - files:
-        example.css: "export const Card = () => <div className=\"rounded transition-transform duration-200\" />;\n"
-    - files:
-        example.css: ".card {\n  transition: allow 1s;\n}\n"
+    - ".card {\n  transition: transform 200ms ease-out, opacity 200ms ease-out;\n}\n"
+    - "export const Card = () => <div className=\"rounded transition-transform duration-200\" />;\n"
+    - ".card {\n  transition: allow 1s;\n}\n"

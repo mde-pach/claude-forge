@@ -1,2 +1,0 @@
-description: "Django templates"
-files: ["**/templates/**/*.html", "**/templates/**/*.txt"]

@@ -8,13 +8,9 @@ enforce:
         R: {type: {package: redis, name: [Redis, StrictRedis, RedisCluster]}}
 tests:
   match:
-    - files:
-        example.py: "import redis\n\nr = redis.Redis()\nsessions = r.keys(\"session:*\")\n"
-    - files:
-        example.py: "from redis.asyncio import Redis\n\n\nasync def sessions(r: Redis) -> list[bytes]:\n    return await r.keys(\"session:*\")\n"
+    - "import redis\n\nr = redis.Redis()\nsessions = r.keys(\"session:*\")\n"
+    - "from redis.asyncio import Redis\n\n\nasync def sessions(r: Redis) -> list[bytes]:\n    return await r.keys(\"session:*\")\n"
   no_match:
-    - files:
-        example.py: "import redis\n\nr = redis.Redis()\nsessions = list(r.scan_iter(match=\"session:*\"))\n"
-    - files:
-        example.py: "settings = {\"a\": 1}\nnames = settings.keys()\n"
+    - "import redis\n\nr = redis.Redis()\nsessions = list(r.scan_iter(match=\"session:*\"))\n"
+    - "settings = {\"a\": 1}\nnames = settings.keys()\n"
   deps: [{ecosystem: pypi, name: redis, version: "8.1.0"}]

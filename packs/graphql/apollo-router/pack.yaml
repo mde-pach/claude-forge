@@ -1,5 +1,0 @@
-description: Apollo Router (GraphOS Router) configuration for federated GraphQL.
-when:
-  any:
-    - content: {files: ["**/router.yaml", "**/router.yml"], pattern: '^(supergraph|cors|headers|authentication|authorization|telemetry|include_subgraph_errors|traffic_shaping|coprocessor|rhai|plugins|health_check|sandbox|homepage|apq|limits|override_subgraph_url):'}
-    - content: {files: ["**/Dockerfile", "**/compose*.yaml", "**/compose*.yml", "**/docker-compose*.yaml", "**/docker-compose*.yml", "**/*.yaml", "**/*.yml"], pattern: ghcr\.io/apollographql/router}

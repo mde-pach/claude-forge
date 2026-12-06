@@ -1,5 +1,0 @@
-description: "The ESLint checks switched on in testing-library code report as errors: fix what ESLint says."
-scope: {"files": ["@ts-tests"], "language": "typescript"}
-enforce:
-  # In ESLint projects, eslint-plugin-testing-library's rules are errors: async queries are awaited, waitFor callbacks have no side effects, findBy instead of waitFor + getBy, queries through screen, no unnecessary act(), no DOM node access.
-  - tool: {tool: eslint, codes: [testing-library/await-async-queries, testing-library/no-wait-for-side-effects, testing-library/prefer-find-by, testing-library/prefer-screen-queries, testing-library/no-unnecessary-act, testing-library/no-node-access]}

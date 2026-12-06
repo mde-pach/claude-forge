@@ -22,14 +22,9 @@ enforce:
               - inside: {stopBy: end, kind: block_mapping_pair, has: {field: key, regex: "^[\"']?(security_opt)[\"']?$"}}
 tests:
   match:
-    - files:
-        composeexample.yaml: "services:\n  app:\n    image: alpine:3.22\n    privileged: true\n"
-    - files:
-        composeexample.yaml: "services:\n  app:\n    image: alpine:3.22\n    network_mode: host\n"
-    - files:
-        composeexample.yaml: "services:\n  app:\n    image: alpine:3.22\n    cap_add:\n      - SYS_ADMIN\n"
-    - files:
-        composeexample.yaml: "services:\n  app:\n    image: alpine:3.22\n    security_opt:\n      - seccomp:unconfined\n"
+    - "services:\n  app:\n    image: alpine:3.22\n    privileged: true\n"
+    - "services:\n  app:\n    image: alpine:3.22\n    network_mode: host\n"
+    - "services:\n  app:\n    image: alpine:3.22\n    cap_add:\n      - SYS_ADMIN\n"
+    - "services:\n  app:\n    image: alpine:3.22\n    security_opt:\n      - seccomp:unconfined\n"
   no_match:
-    - files:
-        composeexample.yaml: "services:\n  app:\n    image: alpine:3.22\n    privileged: false\n    cap_add:\n      - NET_BIND_SERVICE\n    security_opt:\n      - no-new-privileges:true\n"
+    - "services:\n  app:\n    image: alpine:3.22\n    privileged: false\n    cap_add:\n      - NET_BIND_SERVICE\n    security_opt:\n      - no-new-privileges:true\n"

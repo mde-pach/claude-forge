@@ -1,6 +1,0 @@
-description: Supabase projects, their local stack, database migrations and client libraries.
-when:
-  any:
-    - files: [supabase/config.toml, "*/supabase/config.toml"]
-    - dep: {ecosystem: npm, name: ['@supabase/supabase-js', '@supabase/ssr', supabase]}
-    - dep: {ecosystem: pypi, name: supabase}

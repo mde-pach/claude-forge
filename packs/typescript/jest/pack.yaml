@@ -1,6 +1,0 @@
-description: Jest runs and test integrity.
-when:
-  dep: {ecosystem: npm, name: jest}
-norms:
-  - text: |
-      Jest. A change to its tests adds no `.skip`, `.only`, `.todo`, `.failing`, `xit`/`xtest`/`xdescribe`, `fit`/`fdescribe` and no mocks (`jest.mock`, `jest.doMock`, `jest.spyOn`, `jest.fn`), and does not reduce their `expect` calls.

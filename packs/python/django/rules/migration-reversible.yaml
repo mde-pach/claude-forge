@@ -13,16 +13,10 @@ enforce:
         not: {has: {field: arguments, has: {nthChild: {position: 2, ofRule: {not: {kind: comment}}}, not: {kind: keyword_argument}}}}
 tests:
   match:
-    - files:
-        migrations/0example.py: "from django.db import migrations\n\n\ndef forwards(apps, schema_editor):\n    pass\n\n\nclass Migration(migrations.Migration):\n    operations = [migrations.RunPython(forwards)]\n"
-    - files:
-        migrations/0example.py: "from django.db import migrations\n\n\ndef forwards(apps, schema_editor):\n    pass\n\n\nclass Migration(migrations.Migration):\n    operations = [migrations.RunPython(forwards, elidable=True)]\n"
-    - files:
-        migrations/0example.py: "from django.db import migrations\n\n\nclass Migration(migrations.Migration):\n    operations = [migrations.RunSQL(\"UPDATE shop_order SET paid = true\")]\n"
+    - "from django.db import migrations\n\n\ndef forwards(apps, schema_editor):\n    pass\n\n\nclass Migration(migrations.Migration):\n    operations = [migrations.RunPython(forwards)]\n"
+    - "from django.db import migrations\n\n\ndef forwards(apps, schema_editor):\n    pass\n\n\nclass Migration(migrations.Migration):\n    operations = [migrations.RunPython(forwards, elidable=True)]\n"
+    - "from django.db import migrations\n\n\nclass Migration(migrations.Migration):\n    operations = [migrations.RunSQL(\"UPDATE shop_order SET paid = true\")]\n"
   no_match:
-    - files:
-        migrations/0example.py: "from django.db import migrations\n\n\ndef forwards(apps, schema_editor):\n    pass\n\n\ndef backwards(apps, schema_editor):\n    pass\n\n\nclass Migration(migrations.Migration):\n    operations = [migrations.RunPython(forwards, backwards)]\n"
-    - files:
-        migrations/0example.py: "from django.db import migrations\n\n\ndef forwards(apps, schema_editor):\n    pass\n\n\nclass Migration(migrations.Migration):\n    operations = [migrations.RunPython(forwards, reverse_code=migrations.RunPython.noop)]\n"
-    - files:
-        migrations/0example.py: "from django.db import migrations\n\n\nclass Migration(migrations.Migration):\n    operations = [\n        migrations.RunSQL(\"CREATE INDEX i ON t (a)\", reverse_sql=\"DROP INDEX i\"),\n        migrations.RunSQL(\"CREATE INDEX j ON t (b)\", \"DROP INDEX j\"),\n    ]\n"
+    - "from django.db import migrations\n\n\ndef forwards(apps, schema_editor):\n    pass\n\n\ndef backwards(apps, schema_editor):\n    pass\n\n\nclass Migration(migrations.Migration):\n    operations = [migrations.RunPython(forwards, backwards)]\n"
+    - "from django.db import migrations\n\n\ndef forwards(apps, schema_editor):\n    pass\n\n\nclass Migration(migrations.Migration):\n    operations = [migrations.RunPython(forwards, reverse_code=migrations.RunPython.noop)]\n"
+    - "from django.db import migrations\n\n\nclass Migration(migrations.Migration):\n    operations = [\n        migrations.RunSQL(\"CREATE INDEX i ON t (a)\", reverse_sql=\"DROP INDEX i\"),\n        migrations.RunSQL(\"CREATE INDEX j ON t (b)\", \"DROP INDEX j\"),\n    ]\n"

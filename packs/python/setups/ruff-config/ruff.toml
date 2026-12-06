@@ -1,6 +1,0 @@
-line-length = 100
-
-[lint]
-# `extend-select`, not `select`: a `select` here would replace the codes of Forge's settings,
-# which this file extends (forge apply adds the `extend` line)
-extend-select = ["E", "F", "W", "I", "B", "UP"]

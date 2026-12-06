@@ -1,2 +1,0 @@
-description: "Gunicorn config files"
-files: ["**/gunicorn.conf.py"]

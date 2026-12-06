@@ -15,16 +15,10 @@ enforce:
               inside: {kind: block_mapping, inside: {kind: block_node, inside: {kind: document}}}
 tests:
   match:
-    - files:
-        .gitlab-ci.yml: "test:\n  script: pytest\n  only:\n    - main\n"
-    - files:
-        .gitlab-ci.yml: "deploy:\n  script: ./deploy.sh\n  except:\n    - tags\n"
-    - files:
-        .gitlab-ci.yml: ".base:\n  only: [merge_requests]\n"
+    - "test:\n  script: pytest\n  only:\n    - main\n"
+    - "deploy:\n  script: ./deploy.sh\n  except:\n    - tags\n"
+    - ".base:\n  only: [merge_requests]\n"
   no_match:
-    - files:
-        .gitlab-ci.yml: "test:\n  script: pytest\n  rules:\n    - if: $CI_COMMIT_BRANCH == \"main\"\n"
-    - files:
-        .gitlab-ci.yml: "test:\n  script: pytest\n  rules:\n    - changes:\n        only: [src/**]\n"
-    - files:
-        .gitlab-ci.yml: "variables:\n  only: \"x\"\n"
+    - "test:\n  script: pytest\n  rules:\n    - if: $CI_COMMIT_BRANCH == \"main\"\n"
+    - "test:\n  script: pytest\n  rules:\n    - changes:\n        only: [src/**]\n"
+    - "variables:\n  only: \"x\"\n"

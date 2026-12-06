@@ -26,15 +26,10 @@ when:
   dep: {ecosystem: npm, name: '@apollo/client', version: '>=3.0.0'}
 tests:
   match:
-    - files:
-        example.ts: "import { ApolloClient, HttpLink, InMemoryCache } from \"@apollo/client\";\n\nexport function App() {\n  const client = new ApolloClient({ link: new HttpLink({ uri: \"/graphql\" }), cache: new InMemoryCache() });\n  return client;\n}\n"
-    - files:
-        example.ts: "import { ApolloClient, HttpLink, InMemoryCache } from \"@apollo/client\";\nimport { useState } from \"react\";\n\nexport const useClient = () => useState(() => new ApolloClient({ link: new HttpLink({ uri: \"/graphql\" }), cache: new InMemoryCache() }))[0];\n"
+    - "import { ApolloClient, HttpLink, InMemoryCache } from \"@apollo/client\";\n\nexport function App() {\n  const client = new ApolloClient({ link: new HttpLink({ uri: \"/graphql\" }), cache: new InMemoryCache() });\n  return client;\n}\n"
+    - "import { ApolloClient, HttpLink, InMemoryCache } from \"@apollo/client\";\nimport { useState } from \"react\";\n\nexport const useClient = () => useState(() => new ApolloClient({ link: new HttpLink({ uri: \"/graphql\" }), cache: new InMemoryCache() }))[0];\n"
   no_match:
-    - files:
-        example.ts: "import { ApolloClient, HttpLink, InMemoryCache } from \"@apollo/client\";\n\nexport const client = new ApolloClient({ link: new HttpLink({ uri: \"/graphql\" }), cache: new InMemoryCache() });\n\nexport function App() {\n  return client;\n}\n"
-    - files:
-        example.ts: "import { ApolloClient, HttpLink, InMemoryCache } from \"@apollo/client\";\n\nexport function makeClient(uri: string) {\n  return new ApolloClient({ link: new HttpLink({ uri }), cache: new InMemoryCache() });\n}\n"
-    - files:
-        example.ts: "import { InMemoryCache } from \"@apollo/client\";\n\nexport function Panel() {\n  const cache = new InMemoryCache();\n  return cache;\n}\n"
-  deps: [{ecosystem: npm, name: "@apollo/client", version: "4.3.8"}, {ecosystem: npm, name: graphql, version: "16.14.2"}, {ecosystem: npm, name: rxjs, version: "7.8.2"}, {ecosystem: npm, name: '@apollo/server', version: 5.5.4}]
+    - "import { ApolloClient, HttpLink, InMemoryCache } from \"@apollo/client\";\n\nexport const client = new ApolloClient({ link: new HttpLink({ uri: \"/graphql\" }), cache: new InMemoryCache() });\n\nexport function App() {\n  return client;\n}\n"
+    - "import { ApolloClient, HttpLink, InMemoryCache } from \"@apollo/client\";\n\nexport function makeClient(uri: string) {\n  return new ApolloClient({ link: new HttpLink({ uri }), cache: new InMemoryCache() });\n}\n"
+    - "import { InMemoryCache } from \"@apollo/client\";\n\nexport function Panel() {\n  const cache = new InMemoryCache();\n  return cache;\n}\n"
+  deps: [{ecosystem: npm, name: "@apollo/client", version: "4.3.8"}, {ecosystem: npm, name: graphql, version: "16.14.2"}, {ecosystem: npm, name: rxjs, version: "7.8.2"}]

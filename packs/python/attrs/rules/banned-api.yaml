@@ -21,13 +21,8 @@ enforce:
                 msg: use attrs.field()
 tests:
   match:
-    - files:
-        example.py: "import attr\n\n\n@attr.s\nclass Point:\n    x = attr.ib()\n"
-    - files:
-        example.py: "from attr import attrib, attrs\n\n\n@attrs\nclass Point:\n    x = attrib(default=0)\n"
+    - "import attr\n\n\n@attr.s\nclass Point:\n    x = attr.ib()\n"
+    - "from attr import attrib, attrs\n\n\n@attrs\nclass Point:\n    x = attrib(default=0)\n"
   no_match:
-    - files:
-        example.py: "import attrs\n\n\n@attrs.define\nclass Point:\n    x: int = attrs.field(default=0)\n"
-    - files:
-        example.py: "from attr import Factory, define, field\n\n\n@define\nclass Bag:\n    items: list[int] = field(factory=list)\n    other: list[int] = Factory(list)\n"
-  deps: [{ecosystem: pypi, name: attrs, version: 26.1.0}]
+    - "import attrs\n\n\n@attrs.define\nclass Point:\n    x: int = attrs.field(default=0)\n"
+    - "from attr import Factory, define, field\n\n\n@define\nclass Bag:\n    items: list[int] = field(factory=list)\n    other: list[int] = Factory(list)\n"

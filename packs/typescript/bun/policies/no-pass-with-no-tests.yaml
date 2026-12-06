@@ -1,0 +1,7 @@
+description: Running bun test with --pass-with-no-tests needs confirmation; it turns a missing or mistyped test file into a pass.
+guards:
+  - decision: ask
+    command: {name: bun, sub: [test], flags_any: [--pass-with-no-tests]}
+tests:
+  match: ["bun test ./src/cart.test.ts --pass-with-no-tests", "bun test --pass-with-no-tests"]
+  no_match: ["bun test", "bun test ./src/cart.test.ts", "bun run test -- --coverage"]

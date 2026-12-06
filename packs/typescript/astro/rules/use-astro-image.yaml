@@ -3,16 +3,11 @@ scope: {files: ["**/*.astro"]}
 severity: advice
 enforce:
   - grep:
-      pattern: "<img\\s[^>]*src=(\"\\.\\.?/|'\\.\\.?/|\"/src/|'/src/|\\{[A-Za-z_$][A-Za-z0-9_$]*\\.src\\})"
+      pattern: "<img[[:space:]][^>]*src=(\"\\.\\.?/|'\\.\\.?/|\"/src/|'/src/|\\{[A-Za-z_$][A-Za-z0-9_$]*\\.src\\})"
 tests:
   match:
-    - files:
-        example.astro: "---\n---\n<img src=\"../assets/hero.png\" alt=\"Hero\" />\n"
-    - files:
-        example.astro: "---\nimport hero from \"../assets/hero.png\";\n---\n<img src={hero.src} alt=\"Hero\" width={hero.width} height={hero.height} />\n"
+    - "---\n---\n<img src=\"../assets/hero.png\" alt=\"Hero\" />\n"
+    - "---\nimport hero from \"../assets/hero.png\";\n---\n<img src={hero.src} alt=\"Hero\" width={hero.width} height={hero.height} />\n"
   no_match:
-    - files:
-        example.astro: "---\nimport { Image } from \"astro:assets\";\nimport hero from \"../assets/hero.png\";\n---\n<Image src={hero} alt=\"Hero\" />\n"
-    - files:
-        example.astro: "---\nconst { avatar } = Astro.props;\n---\n<img src=\"/favicon.svg\" alt=\"\" width=\"32\" height=\"32\" />\n<img src={avatar} alt=\"\" />\n<img src=\"https://cdn.example.com/a.png\" alt=\"\" />\n"
-  deps: [{ecosystem: npm, name: astro, version: 7.4.14}]
+    - "---\nimport { Image } from \"astro:assets\";\nimport hero from \"../assets/hero.png\";\n---\n<Image src={hero} alt=\"Hero\" />\n"
+    - "---\nconst { avatar } = Astro.props;\n---\n<img src=\"/favicon.svg\" alt=\"\" width=\"32\" height=\"32\" />\n<img src={avatar} alt=\"\" />\n<img src=\"https://cdn.example.com/a.png\" alt=\"\" />\n"

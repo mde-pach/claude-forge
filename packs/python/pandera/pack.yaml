@@ -1,3 +1,0 @@
-description: pandera dataframe schemas.
-when:
-  dep: {ecosystem: pypi, name: pandera}

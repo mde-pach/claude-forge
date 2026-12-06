@@ -1,5 +1,0 @@
-description: "The Biome checks switched on in solid code report as errors: fix what Biome says."
-scope: {"language": "tsx"}
-enforce:
-  # Lists in JSX render with <For each={...}>, not .map(): .map() recreates every node when the array changes.
-  - tool: {tool: biome, codes: [lint/performance/useSolidForComponent, lint/correctness/noSolidDestructuredProps]}

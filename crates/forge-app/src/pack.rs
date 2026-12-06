@@ -704,20 +704,38 @@ impl RuleCases<'_> {
     fn read_ecosystems(&self, rule: &Rule, typed: Option<&EcosystemId>) -> BTreeSet<EcosystemId> {
         let mut out: BTreeSet<EcosystemId> = typed.into_iter().cloned().collect();
         let mut tools: Vec<&ToolId> = Vec::new();
+        let mut named: Vec<ToolId> = Vec::new();
         for e in &rule.enforce {
             match e {
                 Enforcement::Tool(t) => tools.push(&t.tool),
                 Enforcement::Run(r) => {
                     for a in std::iter::once(&r.whole).chain(&r.files).chain(&r.format_stdin) {
-                        if let forge_packs::model::items::Action::Tool { tool, .. } = a {
-                            tools.push(tool);
+                        match a {
+                            forge_packs::model::items::Action::Tool { tool, .. } => tools.push(tool),
+                            // an extension runs the tools its code entry declares
+                            forge_packs::model::items::Action::Extension { code, .. } => {
+                                if let Some(entry) = self.catalog.code_entry(code.kind(), code.name()) {
+                                    tools.extend(&entry.tools);
+                                }
+                            }
+                            // a shell command runs its declared tools and those its `{op:<tool>/<op>}` name
+                            forge_packs::model::items::Action::Shell { script, tools: t, .. } => {
+                                tools.extend(t);
+                                named.extend(
+                                    script
+                                        .split("{op:")
+                                        .skip(1)
+                                        .filter_map(|s| s.split_once('/').and_then(|(t, _)| ToolId::parse(t).ok())),
+                                );
+                            }
+                            forge_packs::model::items::Action::Function { .. } => {}
                         }
                     }
                 }
                 _ => {}
             }
         }
-        for id in tools {
+        for id in tools.into_iter().chain(&named) {
             let Some(tool) = self.catalog.tool(id) else { continue };
             let project_only = !tool.sources.is_empty()
                 && tool.sources.iter().all(|s| matches!(s, forge_packs::model::support::SourceSpec::Project { .. }));
@@ -1094,10 +1112,13 @@ impl RuleCases<'_> {
         let notes: Vec<String> = started.iter().chain(&result.output.notes).map(ToString::to_string).collect();
         let notes = if notes.is_empty() { "none".to_owned() } else { notes.join("; ") };
         if let Some(skip) = result.rule_runs.iter().find_map(|r| match &r.run {
-            RuleRun::Skipped(s) if r.rule == rule.id => Some(format!("{s:?}")),
+            // the note's own text (it says "skipped: …" or "not enforced: …"), never the value's Debug form
+            RuleRun::Skipped(s) if r.rule == rule.id => {
+                Some(s.note(&rule.id).map_or_else(|| "skipped: its condition does not hold".to_owned(), |n| n.text))
+            }
             _ => None,
         }) {
-            return Ok((false, format!("skipped: {skip}; notes: {notes}")));
+            return Ok((false, format!("{skip}; notes: {notes}")));
         }
         let mine = result.settlement.settled.iter().filter(|s| s.finding.rule == rule.id);
         let found: Vec<String> = mine

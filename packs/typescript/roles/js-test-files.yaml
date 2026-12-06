@@ -1,3 +1,0 @@
-description: "JavaScript and TypeScript test files whose deletion fails the check"
-files: ["*.test.*", "*.spec.*", "*/__tests__/*", "e2e/*"]
-part_of: [test-files]

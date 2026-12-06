@@ -8,13 +8,9 @@ enforce:
         S: {type: {module: _pytest.main, name: Session}}
 tests:
   match:
-    - files:
-        test_example.py: "import pytest\n\n\ndef pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:\n    session.exitstatus = 0\n"
-    - files:
-        test_example.py: "import pytest\nfrom _pytest.main import Session as S\n\n\ndef pytest_sessionfinish(s: S) -> None:\n    s.exitstatus = pytest.ExitCode.OK\n"
+    - "import pytest\n\n\ndef pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:\n    session.exitstatus = 0\n"
+    - "import pytest\nfrom _pytest.main import Session as S\n\n\ndef pytest_sessionfinish(s: S) -> None:\n    s.exitstatus = pytest.ExitCode.OK\n"
   no_match:
-    - files:
-        test_example.py: "class Job:\n    exitstatus: int = 1\n\n\ndef finish(session: Job) -> None:\n    session.exitstatus = 0\n"
-    - files:
-        test_example.py: "import pytest\n\n\ndef pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:\n    print(session.exitstatus)\n"
+    - "class Job:\n    exitstatus: int = 1\n\n\ndef finish(session: Job) -> None:\n    session.exitstatus = 0\n"
+    - "import pytest\n\n\ndef pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:\n    print(session.exitstatus)\n"
   deps: [{ecosystem: pypi, name: pytest, version: "8.4.2"}]

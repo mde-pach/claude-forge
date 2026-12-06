@@ -1,2 +1,0 @@
-shell: {script: -c, files: false}
-interprets: stdin

@@ -1,5 +1,0 @@
-description: Code that calls a local Ollama server (its Python or JavaScript client).
-when:
-  any:
-    - dep: {ecosystem: pypi, name: ollama}
-    - dep: {ecosystem: npm, name: ollama}

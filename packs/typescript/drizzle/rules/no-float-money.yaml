@@ -18,17 +18,11 @@ enforce:
         F: {declared: {package: drizzle-orm, name: [real, doublePrecision, double, float]}}
 tests:
   match:
-    - files:
-        example.ts: "import { pgTable, real, serial, text } from \"drizzle-orm/pg-core\";\n\nexport const products = pgTable(\"products\", {\n  id: serial(\"id\").primaryKey(),\n  name: text(\"name\").notNull(),\n  price: real(\"price\").notNull(),\n});\n"
-    - files:
-        example.ts: "import { doublePrecision, pgTable, serial } from \"drizzle-orm/pg-core\";\n\nexport const orders = pgTable(\"orders\", {\n  id: serial(\"id\").primaryKey(),\n  totalAmount: doublePrecision(\"total_amount\"),\n});\n"
-    - files:
-        example.ts: "import { real, sqliteTable, integer } from \"drizzle-orm/sqlite-core\";\n\nexport const accounts = sqliteTable(\"accounts\", {\n  id: integer(\"id\").primaryKey(),\n  balance: real(\"balance\").default(0),\n});\n"
+    - "import { pgTable, real, serial, text } from \"drizzle-orm/pg-core\";\n\nexport const products = pgTable(\"products\", {\n  id: serial(\"id\").primaryKey(),\n  name: text(\"name\").notNull(),\n  price: real(\"price\").notNull(),\n});\n"
+    - "import { doublePrecision, pgTable, serial } from \"drizzle-orm/pg-core\";\n\nexport const orders = pgTable(\"orders\", {\n  id: serial(\"id\").primaryKey(),\n  totalAmount: doublePrecision(\"total_amount\"),\n});\n"
+    - "import { real, sqliteTable, integer } from \"drizzle-orm/sqlite-core\";\n\nexport const accounts = sqliteTable(\"accounts\", {\n  id: integer(\"id\").primaryKey(),\n  balance: real(\"balance\").default(0),\n});\n"
   no_match:
-    - files:
-        example.ts: "import { integer, numeric, pgTable, serial } from \"drizzle-orm/pg-core\";\n\nexport const products = pgTable(\"products\", {\n  id: serial(\"id\").primaryKey(),\n  price: numeric(\"price\", { precision: 10, scale: 2 }).notNull(),\n  priceCents: integer(\"price_cents\").notNull(),\n});\n"
-    - files:
-        example.ts: "import { pgTable, real, serial } from \"drizzle-orm/pg-core\";\n\nexport const ratings = pgTable(\"ratings\", {\n  id: serial(\"id\").primaryKey(),\n  taxRate: real(\"tax_rate\"),\n  totalScore: real(\"total_score\"),\n});\n"
-    - files:
-        example.ts: "const real = (n: string) => ({ n });\n\nexport const shape = { price: real(\"price\") };\n"
+    - "import { integer, numeric, pgTable, serial } from \"drizzle-orm/pg-core\";\n\nexport const products = pgTable(\"products\", {\n  id: serial(\"id\").primaryKey(),\n  price: numeric(\"price\", { precision: 10, scale: 2 }).notNull(),\n  priceCents: integer(\"price_cents\").notNull(),\n});\n"
+    - "import { pgTable, real, serial } from \"drizzle-orm/pg-core\";\n\nexport const ratings = pgTable(\"ratings\", {\n  id: serial(\"id\").primaryKey(),\n  taxRate: real(\"tax_rate\"),\n  totalScore: real(\"total_score\"),\n});\n"
+    - "const real = (n: string) => ({ n });\n\nexport const shape = { price: real(\"price\") };\n"
   deps: [{ecosystem: npm, name: drizzle-orm, version: "0.45.4"}]

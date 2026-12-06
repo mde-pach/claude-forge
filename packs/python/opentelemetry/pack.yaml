@@ -1,3 +1,0 @@
-description: OpenTelemetry SDK setup.
-when:
-  dep: {ecosystem: pypi, name: opentelemetry-sdk}

@@ -1,5 +1,0 @@
-description: Nx workspaces, their projects, targets, generators and plugins.
-when:
-  any:
-    - files: [nx.json]
-    - dep: {ecosystem: npm, name: nx}

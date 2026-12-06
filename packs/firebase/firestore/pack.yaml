@@ -1,7 +1,0 @@
-description: Cloud Firestore databases, their security rules and indexes.
-when:
-  any:
-    - files: ["**/firestore.rules", "**/firestore.indexes.json"]
-    - content: {files: ["**/firebase.json"], pattern: '^\s*"firestore"\s*:'}
-    - content: {files: ["**/*.ts", "**/*.tsx", "**/*.js", "**/*.mjs"], pattern: "from\\s+[\"'](firebase/firestore|firebase-admin/firestore|@google-cloud/firestore)[\"']"}
-    - content: {files: ["**/*.py"], pattern: ^\s*from\s+firebase_admin\s+import\s+.*\bfirestore\b}

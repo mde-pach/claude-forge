@@ -1,2 +1,0 @@
-options:
-  value: [-U, -h, -p, -d, -f, --username, --host, --port, --dbname]

@@ -28,7 +28,7 @@ enforce:
               inside:
                 stopBy: end
                 kind: keyword_argument
-                regex: "^(args|kwargs)\\s*="
+                regex: "^(args|kwargs)[[:space:]]*="
                 inside:
                   kind: argument_list
                   stopBy: neighbor
@@ -42,9 +42,7 @@ when:
   dep: {ecosystem: pypi, name: sqlalchemy, version: '>=2.0'}
 tests:
   match:
-    - files:
-        example.py: "from celery import shared_task\nfrom sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column\n\n\nclass Base(DeclarativeBase):\n    pass\n\n\nclass User(Base):\n    __tablename__ = \"users\"\n    id: Mapped[int] = mapped_column(primary_key=True)\n\n\n@shared_task\ndef welcome(user: User) -> None:\n    print(user.id)\n\n\ndef signup(db: Session, pk: int) -> None:\n    user = db.get_one(User, pk)\n    welcome.delay(user)\n"
+    - "from celery import shared_task\nfrom sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column\n\n\nclass Base(DeclarativeBase):\n    pass\n\n\nclass User(Base):\n    __tablename__ = \"users\"\n    id: Mapped[int] = mapped_column(primary_key=True)\n\n\n@shared_task\ndef welcome(user: User) -> None:\n    print(user.id)\n\n\ndef signup(db: Session, pk: int) -> None:\n    user = db.get_one(User, pk)\n    welcome.delay(user)\n"
   no_match:
-    - files:
-        example.py: "from celery import shared_task\nfrom sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column\n\n\nclass Base(DeclarativeBase):\n    pass\n\n\nclass User(Base):\n    __tablename__ = \"users\"\n    id: Mapped[int] = mapped_column(primary_key=True)\n\n\n@shared_task\ndef welcome(user_id: int) -> None:\n    print(user_id)\n\n\ndef signup(db: Session, pk: int) -> None:\n    user = db.get_one(User, pk)\n    welcome.delay(user.id)\n    welcome.delay(user_id=user.id)\n    user_id = user.id\n    welcome.delay(user_id=user_id)\n"
+    - "from celery import shared_task\nfrom sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column\n\n\nclass Base(DeclarativeBase):\n    pass\n\n\nclass User(Base):\n    __tablename__ = \"users\"\n    id: Mapped[int] = mapped_column(primary_key=True)\n\n\n@shared_task\ndef welcome(user_id: int) -> None:\n    print(user_id)\n\n\ndef signup(db: Session, pk: int) -> None:\n    user = db.get_one(User, pk)\n    welcome.delay(user.id)\n    welcome.delay(user_id=user.id)\n    user_id = user.id\n    welcome.delay(user_id=user_id)\n"
   deps: [{ecosystem: pypi, name: celery, version: "5.6.3"}, {ecosystem: pypi, name: celery-types, version: "0.26.0"}, {ecosystem: pypi, name: sqlalchemy, version: "2.0.44"}]

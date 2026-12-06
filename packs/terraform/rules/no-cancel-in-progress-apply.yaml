@@ -15,7 +15,7 @@ enforce:
                 kind: block_mapping
                 has:
                   stopBy: end
-                  regex: "(terraform|tofu)(\\s+-\\S+)*\\s+(apply|destroy)(\\s|$)"
+                  regex: "(terraform|tofu)([[:space:]]+-[^[:space:]]+)*[[:space:]]+(apply|destroy)([[:space:]]|$)"
 tests:
   match:
     - files: {.github/workflows/deploy.yml: "name: deploy\non: push\njobs:\n  apply:\n    runs-on: ubuntu-latest\n    concurrency:\n      group: terraform-prod\n      cancel-in-progress: true\n    steps:\n      - run: terraform -chdir=infra apply -auto-approve\n"}

@@ -2,13 +2,10 @@ description: "An OpenTofu state encryption key provider never holds its passphra
 scope: {files: ["**/*.tf", "**/*.tofu"]}
 enforce:
   - grep:
-      pattern: "^\\s*passphrase\\s*=\\s*\"([^\"$]|\\$[^{])"
+      pattern: "^[[:space:]]*passphrase[[:space:]]*=[[:space:]]*\"([^\"$]|\\$[^{])"
 tests:
   match:
-    - files:
-        example.tf: "terraform {\n  encryption {\n    key_provider \"pbkdf2\" \"main\" {\n      passphrase = \"correct-horse-battery-staple\"\n    }\n  }\n}\n"
+    - "terraform {\n  encryption {\n    key_provider \"pbkdf2\" \"main\" {\n      passphrase = \"correct-horse-battery-staple\"\n    }\n  }\n}\n"
   no_match:
-    - files:
-        example.tf: "variable \"state_passphrase\" {\n  type      = string\n  sensitive = true\n}\n\nterraform {\n  encryption {\n    key_provider \"pbkdf2\" \"main\" {\n      passphrase = var.state_passphrase\n    }\n  }\n}\n"
-    - files:
-        example.tf: "terraform {\n  encryption {\n    key_provider \"pbkdf2\" \"main\" {\n      passphrase = \"${var.state_passphrase}\"\n    }\n  }\n}\n"
+    - "variable \"state_passphrase\" {\n  type      = string\n  sensitive = true\n}\n\nterraform {\n  encryption {\n    key_provider \"pbkdf2\" \"main\" {\n      passphrase = var.state_passphrase\n    }\n  }\n}\n"
+    - "terraform {\n  encryption {\n    key_provider \"pbkdf2\" \"main\" {\n      passphrase = \"${var.state_passphrase}\"\n    }\n  }\n}\n"

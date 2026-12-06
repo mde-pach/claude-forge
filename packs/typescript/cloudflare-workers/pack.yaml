@@ -1,5 +1,0 @@
-description: Cloudflare Workers projects (wrangler).
-when:
-  any:
-    - files: [wrangler.toml, wrangler.json, wrangler.jsonc]
-    - dep: {ecosystem: npm, name: wrangler}

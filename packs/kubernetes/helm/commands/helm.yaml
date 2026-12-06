@@ -1,2 +1,0 @@
-options:
-  value: [-n, --namespace, --kube-context, --kubeconfig, -f, --values, --set, --version, --timeout]

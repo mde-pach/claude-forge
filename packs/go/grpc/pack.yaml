@@ -1,3 +1,0 @@
-description: gRPC servers and clients in Go.
-when:
-  content: {files: ["**/go.mod"], pattern: google\.golang\.org/grpc\s}

@@ -5,7 +5,7 @@ enforce:
       rule:
         any:
           - kind: keyword_argument
-            regex: "^disable_sync_subtasks\\s*=\\s*False$"
+            regex: "^disable_sync_subtasks[[:space:]]*=[[:space:]]*False$"
           - kind: call
             all:
               - has: {field: function, kind: attribute, regex: "\\.(get|wait|join)$"}
@@ -58,23 +58,13 @@ enforce:
                               - has: {field: right, has: {stopBy: end, kind: call, has: {field: function, regex: "\\.(delay|apply_async)$"}}}
 tests:
   match:
-    - files:
-        example.py: "@shared_task\ndef report(ids: list[int]) -> int:\n    result = count_rows.delay(ids)\n    return result.get(timeout=10)\n"
-    - files:
-        example.py: "@app.task\ndef report(ids: list[int]) -> list[int]:\n    return group(count_rows.s(i) for i in ids)().get()\n"
-    - files:
-        example.py: "def wait_for(task_id: str) -> object:\n    return AsyncResult(task_id).get(disable_sync_subtasks=False)\n"
-    - files:
-        example.py: "@shared_task\ndef report(ids: list[int]) -> list[int]:\n    rs = [count_rows.delay(i) for i in ids]\n    return [r.get() for r in rs]\n"
-    - files:
-        example.py: "@shared_task\ndef report(ids: list[int]) -> None:\n    for r in [count_rows.delay(i) for i in ids]:\n        r.get()\n"
+    - "@shared_task\ndef report(ids: list[int]) -> int:\n    result = count_rows.delay(ids)\n    return result.get(timeout=10)\n"
+    - "@app.task\ndef report(ids: list[int]) -> list[int]:\n    return group(count_rows.s(i) for i in ids)().get()\n"
+    - "def wait_for(task_id: str) -> object:\n    return AsyncResult(task_id).get(disable_sync_subtasks=False)\n"
+    - "@shared_task\ndef report(ids: list[int]) -> list[int]:\n    rs = [count_rows.delay(i) for i in ids]\n    return [r.get() for r in rs]\n"
+    - "@shared_task\ndef report(ids: list[int]) -> None:\n    for r in [count_rows.delay(i) for i in ids]:\n        r.get()\n"
   no_match:
-    - files:
-        example.py: "@shared_task\ndef report(ids: list[int]) -> None:\n    chord(count_rows.s(i) for i in ids)(summarize.s())\n"
-    - files:
-        example.py: "@shared_task\ndef report(options: dict[str, int]) -> int:\n    return options.get(\"limit\", 10)\n"
-    - files:
-        example.py: "def view(request, ids):\n    return count_rows.delay(ids).get(timeout=5)\n"
-    - files:
-        example.py: "@shared_task\ndef report(rows: list[dict[str, int]]) -> list[int]:\n    return [r.get(\"n\", 0) for r in rows]\n"
-  deps: [{ecosystem: pypi, name: celery, version: 5.7.0}]
+    - "@shared_task\ndef report(ids: list[int]) -> None:\n    chord(count_rows.s(i) for i in ids)(summarize.s())\n"
+    - "@shared_task\ndef report(options: dict[str, int]) -> int:\n    return options.get(\"limit\", 10)\n"
+    - "def view(request, ids):\n    return count_rows.delay(ids).get(timeout=5)\n"
+    - "@shared_task\ndef report(rows: list[dict[str, int]]) -> list[int]:\n    return [r.get(\"n\", 0) for r in rows]\n"

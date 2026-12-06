@@ -3,10 +3,9 @@ scope: {files: ["**/bunfig.toml"]}
 enforce:
   - grep:
       mode: no-decrease
-      pattern: "no-network\\.[cm]?[jt]s|^\\s*randomize\\s*=\\s*true"
+      pattern: "no-network\\.[cm]?[jt]s|^[[:space:]]*randomize[[:space:]]*=[[:space:]]*true"
 tests:
   match:
-    - {head: {bunfig.toml: "[test]\npreload = [\"./test/no-network.ts\"]\nrandomize = true\n"}, files: {bunfig.toml: ''}}
+    - "[test]\npreload = [\"./test/no-network.ts\"]\nrandomize = true\n"
   no_match:
-    - files:
-        bunfig.toml: "[install]\nminimumReleaseAge = 604800\n\n[test]\npreload = [\"./test/setup.ts\"]\nrandomize = false\n"
+    - "[install]\nminimumReleaseAge = 604800\n\n[test]\npreload = [\"./test/setup.ts\"]\nrandomize = false\n"

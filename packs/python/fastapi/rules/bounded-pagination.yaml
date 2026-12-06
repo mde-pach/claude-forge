@@ -7,77 +7,71 @@ enforce:
       rule:
         kind: call
         pattern: $F($$$)
-        not: {has: {field: arguments, has: {kind: keyword_argument, regex: "^(le|lt)\\s*="}}}
+        not: {has: {field: arguments, has: {kind: keyword_argument, regex: "^(le|lt)[[:space:]]*="}}}
         inside:
           stopBy: end
           any: [kind: typed_parameter, kind: typed_default_parameter, kind: default_parameter]
-          regex: "^(limit|page_size|pagesize|per_page|perpage|size|max_results)\\s*[:=]"
+          regex: "^(limit|page_size|pagesize|per_page|perpage|size|max_results)[[:space:]]*[:=]"
       where:
         F: {declared: {package: fastapi, name: Query}}
 tests:
   match:
-    - files:
-        example.py: |
-          from typing import Annotated
+    - |
+      from typing import Annotated
 
-          from fastapi import APIRouter, Query
+      from fastapi import APIRouter, Query
 
-          router = APIRouter()
-          ITEMS = list(range(1000))
-
-
-          @router.get("/items")
-          def list_items(offset: int = 0, limit: Annotated[int, Query(ge=1)] = 50) -> list[int]:
-              return ITEMS[offset : offset + limit]
-    - files:
-        example.py: |
-          import fastapi
-
-          app = fastapi.FastAPI()
+      router = APIRouter()
+      ITEMS = list(range(1000))
 
 
-          @app.get("/users")
-          def users(page_size: int = fastapi.Query(20, ge=1)) -> list[str]:
-              return ["a"] * page_size
+      @router.get("/items")
+      def list_items(offset: int = 0, limit: Annotated[int, Query(ge=1)] = 50) -> list[int]:
+          return ITEMS[offset : offset + limit]
+    - |
+      import fastapi
+
+      app = fastapi.FastAPI()
+
+
+      @app.get("/users")
+      def users(page_size: int = fastapi.Query(20, ge=1)) -> list[str]:
+          return ["a"] * page_size
   no_match:
-    - files:
-        example.py: |
-          from typing import Annotated
+    - |
+      from typing import Annotated
 
-          from fastapi import APIRouter, Query
+      from fastapi import APIRouter, Query
 
-          router = APIRouter()
-          ITEMS = list(range(1000))
-
-
-          @router.get("/items")
-          def list_items(offset: Annotated[int, Query(ge=0)] = 0, limit: Annotated[int, Query(ge=1, le=100)] = 50) -> list[int]:
-              return ITEMS[offset : offset + limit]
-    - files:
-        example.py: |
-          from typing import Annotated
-
-          from fastapi import FastAPI, Query
-
-          app = FastAPI()
+      router = APIRouter()
+      ITEMS = list(range(1000))
 
 
-          @app.get("/search")
-          def search(q: Annotated[str, Query(min_length=2)], tags: Annotated[list[str] | None, Query()] = None) -> list[str]:
-              return [q, *(tags or [])]
-    - # a bare int default is python/fastapi/pagination-default-bound's
-      files:
-        example.py: |
-          def chunk(rows: list[int], size: int = 100) -> list[list[int]]:
-              return [rows[i : i + size] for i in range(0, len(rows), size)]
-    - files:
-        example.py: |
-          from fastapi import FastAPI
+      @router.get("/items")
+      def list_items(offset: Annotated[int, Query(ge=0)] = 0, limit: Annotated[int, Query(ge=1, le=100)] = 50) -> list[int]:
+          return ITEMS[offset : offset + limit]
+    - |
+      from typing import Annotated
 
-          app = FastAPI()
+      from fastapi import FastAPI, Query
+
+      app = FastAPI()
 
 
-          @app.get("/orders")
-          def orders(skip: int = 0, limit: int = 100) -> list[int]:
-              return list(range(skip, skip + min(limit, 100)))
+      @app.get("/search")
+      def search(q: Annotated[str, Query(min_length=2)], tags: Annotated[list[str] | None, Query()] = None) -> list[str]:
+          return [q, *(tags or [])]
+    - |
+      def chunk(rows: list[int], size: int = 100) -> list[list[int]]:
+          return [rows[i : i + size] for i in range(0, len(rows), size)]
+    # a bare int default is python/fastapi/pagination-default-bound's
+    - |
+      from fastapi import FastAPI
+
+      app = FastAPI()
+
+
+      @app.get("/orders")
+      def orders(skip: int = 0, limit: int = 100) -> list[int]:
+          return list(range(skip, skip + min(limit, 100)))
   deps: [{ecosystem: pypi, name: fastapi, version: "0.162.0"}, {ecosystem: pypi, name: httpx, version: "0.28.1"}]

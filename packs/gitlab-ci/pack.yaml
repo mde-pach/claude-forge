@@ -1,3 +1,0 @@
-description: GitLab CI/CD pipelines (.gitlab-ci.yml and the files it includes from .gitlab/ci/).
-when:
-  files: [".gitlab-ci.yml"]

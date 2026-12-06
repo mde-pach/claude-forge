@@ -1,5 +1,0 @@
-description: Sites and functions deployed on Netlify.
-when:
-  any:
-    - files: [netlify.toml]
-    - dep: {ecosystem: npm, name: [netlify-cli, '@netlify/functions', '@netlify/edge-functions', '@netlify/database']}

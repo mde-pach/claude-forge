@@ -1,6 +1,0 @@
-description: Resend email SDK.
-when:
-  dep: {ecosystem: npm, name: resend}
-norms:
-  - text: |
-      Resend: `send()` returns `{ data, error }` instead of throwing; destructure it and handle `error` (the result is never discarded).

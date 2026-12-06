@@ -1,8 +1,0 @@
-description: No double type assertions (x as unknown as T). Parse with a schema or narrow with a type guard.
-scope: {language: typescript}
-enforce:
-  - ast-grep:
-      rule: {any: [pattern: "$X as unknown as $T", pattern: "$X as any as $T"]}
-tests:
-  match: [files: {example.ts: "const p = raw as unknown as Profile;"}, files: {example.ts: "const u = (req as unknown as { user: User }).user;"}, files: {example.ts: "const n = s as any as number;"}]
-  no_match: [files: {example.ts: "const p = ProfileSchema.parse(raw);"}, files: {example.ts: "const cfg = { mode: \"x\" } as const;"}, files: {example.ts: "const v = raw as unknown;"}]

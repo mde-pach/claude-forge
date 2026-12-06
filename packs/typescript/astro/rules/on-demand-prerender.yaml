@@ -4,7 +4,7 @@ enforce:
   - run:
       phase: lint
       whole:
-        shell: "if grep -qE \"output[[:space:]]*:[[:space:]]*['\\\"]server['\\\"]\" /dev/null $(git ls-files -co --exclude-standard 'astro.config.*'); then exit 0; fi\n_bad=0\nfor _f in $(git ls-files -co --exclude-standard 'src/pages/*.astro' 'src/pages/*.ts' 'src/pages/*.js'); do\n  grep -qE 'Astro\\.(cookies|request\\.(headers|method|formData|json|text))|export[[:space:]]+(const|async[[:space:]]+function|function)[[:space:]]+(POST|PUT|PATCH|DELETE)[^A-Za-z0-9_]' \"$_f\" || continue\n  grep -qE 'export[[:space:]]+const[[:space:]]+prerender[[:space:]]*=[[:space:]]*false' \"$_f\" && continue\n  echo \"$_f:1 reads the request but is prerendered: add export const prerender = false\"\n  _bad=1\ndone\n[ \"$_bad\" = 0 ]"
+        shell: "if grep -qE \"output[[:space:]]*:[[:space:]]*['\\\"]server['\\\"]\" /dev/null $(git ls-files 'astro.config.*'); then exit 0; fi\n_bad=0\nfor _f in $(git ls-files 'src/pages/*.astro' 'src/pages/*.ts' 'src/pages/*.js'); do\n  grep -qE 'Astro\\.(cookies|request\\.(headers|method|formData|json|text))|export[[:space:]]+(const|async[[:space:]]+function|function)[[:space:]]+(POST|PUT|PATCH|DELETE)[^A-Za-z0-9_]' \"$_f\" || continue\n  grep -qE 'export[[:space:]]+const[[:space:]]+prerender[[:space:]]*=[[:space:]]*false' \"$_f\" && continue\n  echo \"$_f:1 reads the request but is prerendered: add export const prerender = false\"\n  _bad=1\ndone\n[ \"$_bad\" = 0 ]"
       when_changed: ["src/pages/**", "astro.config.*"]
 tests:
   match:
@@ -14,4 +14,3 @@ tests:
     - files: {src/pages/account.astro: "---\nexport const prerender = false;\nconst session = Astro.cookies.get(\"session\");\n---\n<p>{session?.value}</p>\n"}
     - files: {src/pages/index.astro: "---\nconst title = \"Home\";\n---\n<h1>{title}</h1>\n"}
     - files: {astro.config.mjs: "import { defineConfig } from \"astro/config\";\nexport default defineConfig({ output: \"server\" });\n", src/pages/account.astro: "---\nconst session = Astro.cookies.get(\"session\");\n---\n<p>{session?.value}</p>\n"}
-  deps: [{ecosystem: npm, name: astro, version: 7.4.14}]

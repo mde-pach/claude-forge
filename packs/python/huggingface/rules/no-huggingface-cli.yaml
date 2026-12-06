@@ -12,4 +12,3 @@ tests:
   no_match:
     - files: {scripts/fetch.sh: "#!/bin/sh\nhf download acme/model --local-dir models/\n"}
     - files: {scripts/fetch.sh: "#!/bin/sh\nexport HUGGINGFACE_HUB_CACHE=/cache\n"}
-  deps: [{ecosystem: pypi, name: huggingface-hub, version: 0.34.0}, {ecosystem: pypi, name: transformers, version: 5.26.0}]

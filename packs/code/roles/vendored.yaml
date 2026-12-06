@@ -1,4 +1,0 @@
-description: "installed dependencies, environments and other people's code: detection's globs reach them only by naming them"
-files: ["**/vendor/**", "**/vendored/**", "**/_vendor/**", "**/third_party/**", "**/third-party/**"]
-vendored: true
-part_of: [non-sources]

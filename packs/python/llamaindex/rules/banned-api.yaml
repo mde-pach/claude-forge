@@ -20,15 +20,9 @@ enforce:
                 msg: removed; set llama_index.core.Settings.llm / .embed_model
 tests:
   match:
-    - files:
-        example.py: "from llama_index.experimental.query_engine import PandasQueryEngine\n\nengine = PandasQueryEngine(df=df)\n"
-    - files:
-        example.py: "from llama_index.core import ServiceContext, set_global_service_context\n\nset_global_service_context(ServiceContext.from_defaults(llm=llm))\n"
-    - files:
-        example.py: "from llama_index.core.service_context import ServiceContext\n\nctx = ServiceContext.from_defaults(chunk_size=512)\n"
+    - "from llama_index.experimental.query_engine import PandasQueryEngine\n\nengine = PandasQueryEngine(df=df)\n"
+    - "from llama_index.core import ServiceContext, set_global_service_context\n\nset_global_service_context(ServiceContext.from_defaults(llm=llm))\n"
+    - "from llama_index.core.service_context import ServiceContext\n\nctx = ServiceContext.from_defaults(chunk_size=512)\n"
   no_match:
-    - files:
-        example.py: "from llama_index.core.query_engine import RetrieverQueryEngine\n\nengine = RetrieverQueryEngine.from_args(retriever)\n"
-    - files:
-        example.py: "from llama_index.core import Settings\n\nSettings.llm = llm\nSettings.chunk_size = 512\n"
-  deps: [{ecosystem: pypi, name: llama-index-core, version: 0.14.26}]
+    - "from llama_index.core.query_engine import RetrieverQueryEngine\n\nengine = RetrieverQueryEngine.from_args(retriever)\n"
+    - "from llama_index.core import Settings\n\nSettings.llm = llm\nSettings.chunk_size = 512\n"

@@ -8,60 +8,57 @@ enforce:
         S: {type: {package: sqlalchemy, name: [Session, AsyncSession, scoped_session, async_scoped_session]}}
 tests:
   match:
-    - files:
-        repositories/example.py: |
-          from sqlalchemy import Integer
-          from sqlalchemy.ext.asyncio import AsyncSession
-          from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+    - |
+      from sqlalchemy import Integer
+      from sqlalchemy.ext.asyncio import AsyncSession
+      from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
-          class Base(DeclarativeBase):
-              pass
+      class Base(DeclarativeBase):
+          pass
 
 
-          class Order(Base):
-              __tablename__ = "orders"
-              id: Mapped[int] = mapped_column(Integer, primary_key=True)
+      class Order(Base):
+          __tablename__ = "orders"
+          id: Mapped[int] = mapped_column(Integer, primary_key=True)
 
 
-          class OrderRepository:
-              def __init__(self, session: AsyncSession) -> None:
-                  self.session = session
+      class OrderRepository:
+          def __init__(self, session: AsyncSession) -> None:
+              self.session = session
 
-              async def add(self, order: Order) -> Order:
-                  self.session.add(order)
-                  await self.session.commit()
-                  return order
+          async def add(self, order: Order) -> Order:
+              self.session.add(order)
+              await self.session.commit()
+              return order
   no_match:
-    - files:
-        repositories/example.py: |
-          from sqlalchemy import Integer
-          from sqlalchemy.ext.asyncio import AsyncSession
-          from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+    - |
+      from sqlalchemy import Integer
+      from sqlalchemy.ext.asyncio import AsyncSession
+      from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
-          class Base(DeclarativeBase):
-              pass
+      class Base(DeclarativeBase):
+          pass
 
 
-          class Order(Base):
-              __tablename__ = "orders"
-              id: Mapped[int] = mapped_column(Integer, primary_key=True)
+      class Order(Base):
+          __tablename__ = "orders"
+          id: Mapped[int] = mapped_column(Integer, primary_key=True)
 
 
-          class OrderRepository:
-              def __init__(self, session: AsyncSession) -> None:
-                  self.session = session
+      class OrderRepository:
+          def __init__(self, session: AsyncSession) -> None:
+              self.session = session
 
-              async def add(self, order: Order) -> Order:
-                  self.session.add(order)
-                  await self.session.flush()
-                  return order
-    - files:
-        repositories/example.py: |
-          import sqlite3
+          async def add(self, order: Order) -> Order:
+              self.session.add(order)
+              await self.session.flush()
+              return order
+    - |
+      import sqlite3
 
 
-          def save(conn: sqlite3.Connection) -> None:
-              conn.commit()
+      def save(conn: sqlite3.Connection) -> None:
+          conn.commit()
   deps: [{ecosystem: pypi, name: sqlalchemy, version: "2.0.44"}]

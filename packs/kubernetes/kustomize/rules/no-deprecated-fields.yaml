@@ -8,16 +8,10 @@ enforce:
         inside: {kind: block_mapping, inside: {kind: block_node, inside: {kind: document}}}
 tests:
   match:
-    - files:
-        kustomization.yaml: "apiVersion: kustomize.config.k8s.io/v1beta1\nkind: Kustomization\nbases:\n  - ../base\n"
-    - files:
-        kustomization.yaml: "resources:\n  - ../base\npatchesStrategicMerge:\n  - replicas.yaml\n"
-    - files:
-        kustomization.yaml: "resources:\n  - deployment.yaml\ncommonLabels:\n  app: shop\n"
-    - files:
-        kustomization.yaml: "resources:\n  - deployment.yaml\nvars:\n  - name: SERVICE\n    objref: {kind: Service, name: shop, apiVersion: v1}\n"
+    - "apiVersion: kustomize.config.k8s.io/v1beta1\nkind: Kustomization\nbases:\n  - ../base\n"
+    - "resources:\n  - ../base\npatchesStrategicMerge:\n  - replicas.yaml\n"
+    - "resources:\n  - deployment.yaml\ncommonLabels:\n  app: shop\n"
+    - "resources:\n  - deployment.yaml\nvars:\n  - name: SERVICE\n    objref: {kind: Service, name: shop, apiVersion: v1}\n"
   no_match:
-    - files:
-        kustomization.yaml: "apiVersion: kustomize.config.k8s.io/v1beta1\nkind: Kustomization\nresources:\n  - ../base\npatches:\n  - path: replicas.yaml\nlabels:\n  - pairs:\n      app: shop\n    includeSelectors: true\n"
-    - files:
-        kustomization.yaml: "resources:\n  - deployment.yaml\nconfigMapGenerator:\n  - name: env\n    literals:\n      - vars=1\nreplacements:\n  - source: {kind: Service, name: shop}\n    targets: []\n"
+    - "apiVersion: kustomize.config.k8s.io/v1beta1\nkind: Kustomization\nresources:\n  - ../base\npatches:\n  - path: replicas.yaml\nlabels:\n  - pairs:\n      app: shop\n    includeSelectors: true\n"
+    - "resources:\n  - deployment.yaml\nconfigMapGenerator:\n  - name: env\n    literals:\n      - vars=1\nreplacements:\n  - source: {kind: Service, name: shop}\n    targets: []\n"

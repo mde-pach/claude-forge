@@ -1,3 +1,0 @@
-description: asyncpg connection pools.
-when:
-  dep: {ecosystem: pypi, name: asyncpg}

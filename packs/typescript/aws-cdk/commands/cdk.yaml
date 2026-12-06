@@ -1,2 +1,0 @@
-options:
-  value: [--profile, -c, --context, -a, --app, -o, --output]

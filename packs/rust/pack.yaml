@@ -1,3 +1,0 @@
-description: Rust crates and Cargo workspaces.
-when:
-  files: [Cargo.toml, "**/Cargo.toml"]

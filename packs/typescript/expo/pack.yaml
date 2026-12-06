@@ -1,3 +1,0 @@
-description: Expo apps (React Native with the Expo SDK).
-when:
-  dep: {ecosystem: npm, name: expo}

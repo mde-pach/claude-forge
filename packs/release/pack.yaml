@@ -1,6 +1,0 @@
-description: Releases whose changelog and versions are written by release tooling (Changesets, release-please, semantic-release, towncrier, git-cliff).
-when:
-  any:
-    - files: [".changeset/config.json", "release-please-config.json", ".release-please-manifest.json", ".releaserc", ".releaserc.*", "release.config.*", "cliff.toml", "towncrier.toml", "changelog.d/*"]
-    - dep: {ecosystem: npm, name: [semantic-release, '@changesets/cli']}
-    - dep: {ecosystem: pypi, name: towncrier}

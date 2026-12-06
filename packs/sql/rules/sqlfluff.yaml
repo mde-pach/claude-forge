@@ -18,4 +18,3 @@ tests:
     - head: {.sqlfluff: "[sqlfluff]\ndialect = postgres\n"}
       files: {queries/orders.sql: "SELECT\n    id,\n    total\nFROM orders\n"}
     - files: {queries/orders.sql: "SELECT id,total FROM orders\n"}
-  deps: [{ecosystem: pypi, name: sqlfluff, version: '2'}]

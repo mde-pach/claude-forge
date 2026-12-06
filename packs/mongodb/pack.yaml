@@ -1,5 +1,0 @@
-description: MongoDB databases, used through a driver or an ODM.
-when:
-  any:
-    - dep: {ecosystem: npm, name: [mongodb, mongoose, '@typegoose/typegoose']}
-    - dep: {ecosystem: pypi, name: [pymongo, motor, mongoengine, beanie, odmantic]}

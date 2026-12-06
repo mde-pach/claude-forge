@@ -1,5 +1,0 @@
-does: exec
-options:
-  value: [-p, --python, -C, --config-setting, --directory, --project, --cache-dir, --config-file, --color, --resolution, --prerelease, --exclude-newer, --index-strategy, --keyring-provider, --link-mode, --constraints, -c, --overrides, --build-constraints, --env-file, --python-preference, --extra, --group, --only-group, --no-group, --package, --script]
-  package: [--from, --with, --with-editable, --with-requirements, -w, --index, --index-url, --default-index, --extra-index-url, -i, -f, --find-links]
-exec: {installed: [{path: ".venv/bin/{name}", executable: true}], remote: "a version or source"}

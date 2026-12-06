@@ -1,3 +1,0 @@
-aliases: [mariadb]
-options:
-  value: [-u, -h, -P, -D, --user, --host, --port]

@@ -11,11 +11,8 @@ enforce:
         N: {type: {package: "@apollo/server", name: ApolloServer}}
 tests:
   match:
-    - files:
-        example.ts: "import { ApolloServer as Server } from \"@apollo/server\";\n\nexport const server = new Server({ typeDefs: \"type Query { ok: Boolean }\", resolvers: {}, includeStacktraceInErrorResponses: true });\n"
+    - "import { ApolloServer as Server } from \"@apollo/server\";\n\nexport const server = new Server({ typeDefs: \"type Query { ok: Boolean }\", resolvers: {}, includeStacktraceInErrorResponses: true });\n"
   no_match:
-    - files:
-        example.ts: "import { ApolloServer } from \"@apollo/server\";\n\nexport const server = new ApolloServer({ typeDefs: \"type Query { ok: Boolean }\", resolvers: {}, includeStacktraceInErrorResponses: process.env.NODE_ENV === \"development\" });\n"
-    - files:
-        example.ts: "class ApolloServer {\n  constructor(readonly o: object) {}\n}\n\nexport const s = new ApolloServer({ includeStacktraceInErrorResponses: true });\n"
+    - "import { ApolloServer } from \"@apollo/server\";\n\nexport const server = new ApolloServer({ typeDefs: \"type Query { ok: Boolean }\", resolvers: {}, includeStacktraceInErrorResponses: process.env.NODE_ENV === \"development\" });\n"
+    - "class ApolloServer {\n  constructor(readonly o: object) {}\n}\n\nexport const s = new ApolloServer({ includeStacktraceInErrorResponses: true });\n"
   deps: [{ecosystem: npm, name: "@apollo/server", version: "5.5.1"}, {ecosystem: npm, name: graphql, version: "16.14.2"}]

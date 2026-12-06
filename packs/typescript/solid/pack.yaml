@@ -1,8 +1,0 @@
-description: SolidJS components (fine-grained reactivity).
-when:
-  dep: {ecosystem: npm, name: solid-js}
-norms:
-  - text: |
-      SolidJS: a component runs once; props are reactive getters, so they are read as `props.x` (or split with `splitProps`), never destructured.
-  - text: |
-      Lists render with `<For each={...}>` (or `<Index>`), not `.map()` in JSX.

@@ -1,3 +1,0 @@
-description: "directories that hold no project source: sources_any and the vendored-path checks skip them"
-files: ['**/build/**', '**/dist/**']
-non_source: true

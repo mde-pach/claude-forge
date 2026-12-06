@@ -1,2 +1,0 @@
-description: "documentation"
-files: ["**/docs/**/*.{md,mdx,rst}", "**/doc/**/*.{md,mdx,rst}", "**/README*"]

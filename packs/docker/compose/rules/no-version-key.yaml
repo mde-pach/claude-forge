@@ -8,8 +8,6 @@ enforce:
         inside: {kind: block_mapping, inside: {kind: block_node, inside: {kind: document}}}
 tests:
   match:
-    - files:
-        composeexample.yaml: "version: \"3.8\"\nservices:\n  db:\n    image: postgres:17\n"
+    - "version: \"3.8\"\nservices:\n  db:\n    image: postgres:17\n"
   no_match:
-    - files:
-        composeexample.yaml: "services:\n  db:\n    image: postgres:17\n    environment:\n      version: \"2\"\n"
+    - "services:\n  db:\n    image: postgres:17\n    environment:\n      version: \"2\"\n"

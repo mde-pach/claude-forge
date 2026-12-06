@@ -1,6 +1,0 @@
-description: Poetry is the Python package manager.
-when:
-  facts: {python.pm: poetry}
-norms:
-  - text: |
-      The project is managed with Poetry: dependencies are added with `poetry add <pkg>` (`poetry add --group dev <pkg>` for tooling), and tools run through the project's environment (`poetry run <tool>`).

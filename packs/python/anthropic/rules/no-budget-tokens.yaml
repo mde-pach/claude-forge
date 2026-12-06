@@ -16,15 +16,10 @@ enforce:
         C: {type: {package: anthropic, name: [Messages, AsyncMessages]}}
 tests:
   match:
-    - files:
-        example.py: "from anthropic import Anthropic\n\nclient = Anthropic()\nreply = client.messages.create(\n    model=\"claude-opus-5-5\",\n    max_tokens=16000,\n    thinking={\"type\": \"enabled\", \"budget_tokens\": 8000},\n    messages=[{\"role\": \"user\", \"content\": \"Hi\"}],\n)\n"
-    - files:
-        example.py: "from anthropic import AsyncAnthropic\n\n\nasync def ask(client: AsyncAnthropic) -> None:\n    async with client.messages.stream(model=\"claude-sonnet-5-5\", max_tokens=64000, thinking={\"type\": \"enabled\", \"budget_tokens\": 32000}, messages=[]) as stream:\n        await stream.get_final_message()\n"
+    - "from anthropic import Anthropic\n\nclient = Anthropic()\nreply = client.messages.create(\n    model=\"claude-opus-5-5\",\n    max_tokens=16000,\n    thinking={\"type\": \"enabled\", \"budget_tokens\": 8000},\n    messages=[{\"role\": \"user\", \"content\": \"Hi\"}],\n)\n"
+    - "from anthropic import AsyncAnthropic\n\n\nasync def ask(client: AsyncAnthropic) -> None:\n    async with client.messages.stream(model=\"claude-sonnet-5-5\", max_tokens=64000, thinking={\"type\": \"enabled\", \"budget_tokens\": 32000}, messages=[]) as stream:\n        await stream.get_final_message()\n"
   no_match:
-    - files:
-        example.py: "from anthropic import Anthropic\n\nclient = Anthropic()\nreply = client.messages.create(\n    model=\"claude-haiku-4-5\",\n    max_tokens=16000,\n    thinking={\"type\": \"enabled\", \"budget_tokens\": 8000},\n    messages=[],\n)\n"
-    - files:
-        example.py: "from anthropic import Anthropic\n\nclient = Anthropic()\nreply = client.messages.create(\n    model=\"claude-opus-5-5\",\n    max_tokens=16000,\n    thinking={\"type\": \"adaptive\"},\n    output_config={\"effort\": \"high\"},\n    messages=[],\n)\n"
-    - files:
-        example.py: "class Chat:\n    def create(self, **kwargs: object) -> None:\n        pass\n\n\nChat().create(model=\"claude-opus-5-5\", thinking={\"type\": \"enabled\", \"budget_tokens\": 8000})\n"
+    - "from anthropic import Anthropic\n\nclient = Anthropic()\nreply = client.messages.create(\n    model=\"claude-haiku-4-5\",\n    max_tokens=16000,\n    thinking={\"type\": \"enabled\", \"budget_tokens\": 8000},\n    messages=[],\n)\n"
+    - "from anthropic import Anthropic\n\nclient = Anthropic()\nreply = client.messages.create(\n    model=\"claude-opus-5-5\",\n    max_tokens=16000,\n    thinking={\"type\": \"adaptive\"},\n    output_config={\"effort\": \"high\"},\n    messages=[],\n)\n"
+    - "class Chat:\n    def create(self, **kwargs: object) -> None:\n        pass\n\n\nChat().create(model=\"claude-opus-5-5\", thinking={\"type\": \"enabled\", \"budget_tokens\": 8000})\n"
   deps: [{ecosystem: pypi, name: anthropic, version: "2.3.0"}]

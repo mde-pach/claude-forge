@@ -15,13 +15,9 @@ enforce:
         S: {type: {package: "@angular/platform-browser", name: DomSanitizer}}
 tests:
   match:
-    - files:
-        example.ts: "import { inject } from \"@angular/core\";\nimport { DomSanitizer } from \"@angular/platform-browser\";\n\nexport function html(s: string) {\n  return inject(DomSanitizer).bypassSecurityTrustHtml(s);\n}\n"
-    - files:
-        example.ts: "import { DomSanitizer as D } from \"@angular/platform-browser\";\n\nexport class C {\n  constructor(private san: D) {}\n  url(u: string) {\n    return this.san.bypassSecurityTrustResourceUrl(u);\n  }\n}\n"
+    - "import { inject } from \"@angular/core\";\nimport { DomSanitizer } from \"@angular/platform-browser\";\n\nexport function html(s: string) {\n  return inject(DomSanitizer).bypassSecurityTrustHtml(s);\n}\n"
+    - "import { DomSanitizer as D } from \"@angular/platform-browser\";\n\nexport class C {\n  constructor(private san: D) {}\n  url(u: string) {\n    return this.san.bypassSecurityTrustResourceUrl(u);\n  }\n}\n"
   no_match:
-    - files:
-        example.ts: "import { inject } from \"@angular/core\";\nimport { DomSanitizer, SecurityContext } from \"@angular/platform-browser\";\n\nexport function html(s: string) {\n  return inject(DomSanitizer).sanitize(SecurityContext.HTML, s);\n}\n"
-    - files:
-        example.ts: "const s = { bypassSecurityTrustHtml: (x: string) => x };\nexport const y = s.bypassSecurityTrustHtml(\"a\");\n"
+    - "import { inject } from \"@angular/core\";\nimport { DomSanitizer, SecurityContext } from \"@angular/platform-browser\";\n\nexport function html(s: string) {\n  return inject(DomSanitizer).sanitize(SecurityContext.HTML, s);\n}\n"
+    - "const s = { bypassSecurityTrustHtml: (x: string) => x };\nexport const y = s.bypassSecurityTrustHtml(\"a\");\n"
   deps: [{ecosystem: npm, name: "@angular/platform-browser", version: "22.2.3"}, {ecosystem: npm, name: "@angular/core", version: "22.2.3"}, {ecosystem: npm, name: "@angular/common", version: "22.2.3"}, {ecosystem: npm, name: rxjs, version: "7.8.2"}]

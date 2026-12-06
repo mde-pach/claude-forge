@@ -1,8 +1,0 @@
-description: Every @ts-expect-error says why, after the directive.
-scope: {language: typescript}
-enforce:
-  - ast-grep:
-      rule: {kind: comment, regex: "^(//|/\\*)\\s*@ts-expect-error\\s*(\\*/)?$"}
-tests:
-  match: [files: {example.ts: "// @ts-expect-error\nconst x: number = \"a\";\n"}, files: {example.ts: "/* @ts-expect-error */\nconst y: number = \"b\";\n"}]
-  no_match: [files: {example.ts: "// @ts-expect-error -- upstream types are wrong, see lib#123\nconst x: number = \"a\";\n"}, files: {example.ts: "// regular comment\nconst y = 1;\n"}]

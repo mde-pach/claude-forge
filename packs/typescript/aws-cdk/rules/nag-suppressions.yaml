@@ -22,12 +22,8 @@ enforce:
                         - all: [has: {field: name, regex: "^NagSuppressions$", pattern: $N}, not: {has: {field: alias, kind: identifier}}]
 tests:
   match:
-    - files:
-        example.ts: "import { NagSuppressions } from \"cdk-nag\";\n\nNagSuppressions.addStackSuppressions(stack, [{ id: \"AwsSolutions-IAM4\", reason: \"managed policy\" }]);\n"
-    - files:
-        example.ts: "import { NagSuppressions as Nag } from \"cdk-nag\";\n\nNag.addResourceSuppressionsByPath(stack, \"/App/Fn/Role\", [{ id: \"AwsSolutions-IAM5\", reason: \"wildcard\" }]);\n"
+    - "import { NagSuppressions } from \"cdk-nag\";\n\nNagSuppressions.addStackSuppressions(stack, [{ id: \"AwsSolutions-IAM4\", reason: \"managed policy\" }]);\n"
+    - "import { NagSuppressions as Nag } from \"cdk-nag\";\n\nNag.addResourceSuppressionsByPath(stack, \"/App/Fn/Role\", [{ id: \"AwsSolutions-IAM5\", reason: \"wildcard\" }]);\n"
   no_match:
-    - files:
-        example.ts: "import { AwsSolutionsChecks } from \"cdk-nag\";\nimport { Aspects } from \"aws-cdk-lib\";\n\nAspects.of(app).add(new AwsSolutionsChecks());\n"
-    - files:
-        example.ts: "import { NagSuppressions } from \"./local\";\n\nNagSuppressions.addStackSuppressions(stack, []);\n"
+    - "import { AwsSolutionsChecks } from \"cdk-nag\";\nimport { Aspects } from \"aws-cdk-lib\";\n\nAspects.of(app).add(new AwsSolutionsChecks());\n"
+    - "import { NagSuppressions } from \"./local\";\n\nNagSuppressions.addStackSuppressions(stack, []);\n"

@@ -1,2 +1,0 @@
-description: "Django migration modules"
-files: ["**/migrations/[0-9]*.py"]

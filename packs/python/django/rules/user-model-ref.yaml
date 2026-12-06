@@ -20,19 +20,12 @@ enforce:
         U: {declared: {package: django, module: django.contrib.auth.models, name: User}}
 tests:
   match:
-    - files:
-        example.py: "from django.contrib.auth.models import User\nfrom django.db import models\n\n\nclass Order(models.Model):\n    buyer = models.ForeignKey(User, on_delete=models.CASCADE)\n"
-    - files:
-        example.py: "from django.db import models\n\n\nclass Profile(models.Model):\n    user = models.OneToOneField(\"auth.User\", on_delete=models.CASCADE)\n"
-    - files:
-        example.py: "from django.contrib.auth import models as auth\nfrom django.db.models import ManyToManyField, Model\n\n\nclass Team(Model):\n    members = ManyToManyField(auth.User)\n"
+    - "from django.contrib.auth.models import User\nfrom django.db import models\n\n\nclass Order(models.Model):\n    buyer = models.ForeignKey(User, on_delete=models.CASCADE)\n"
+    - "from django.db import models\n\n\nclass Profile(models.Model):\n    user = models.OneToOneField(\"auth.User\", on_delete=models.CASCADE)\n"
+    - "from django.contrib.auth import models as auth\nfrom django.db.models import ManyToManyField, Model\n\n\nclass Team(Model):\n    members = ManyToManyField(auth.User)\n"
   no_match:
-    - files:
-        example.py: "from django.conf import settings\nfrom django.db import models\n\n\nclass Order(models.Model):\n    buyer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)\n"
-    - files:
-        example.py: "from django.db import models\n\n\nclass User(models.Model):\n    name = models.CharField(max_length=50)\n\n\nclass Order(models.Model):\n    buyer = models.ForeignKey(User, on_delete=models.CASCADE)\n"
-    - files:
-        example.py: "from django.contrib.auth.models import User\n\n\ndef ForeignKey(model: object) -> object:\n    return model\n\n\nref = ForeignKey(User)\n"
-    - files:
-        example.py: "from django.db import models\n\n\nclass Tag(models.Model):\n    owner = models.ForeignKey(\"shop.User\", on_delete=models.CASCADE)\n"
+    - "from django.conf import settings\nfrom django.db import models\n\n\nclass Order(models.Model):\n    buyer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)\n"
+    - "from django.db import models\n\n\nclass User(models.Model):\n    name = models.CharField(max_length=50)\n\n\nclass Order(models.Model):\n    buyer = models.ForeignKey(User, on_delete=models.CASCADE)\n"
+    - "from django.contrib.auth.models import User\n\n\ndef ForeignKey(model: object) -> object:\n    return model\n\n\nref = ForeignKey(User)\n"
+    - "from django.db import models\n\n\nclass Tag(models.Model):\n    owner = models.ForeignKey(\"shop.User\", on_delete=models.CASCADE)\n"
   deps: [{ecosystem: pypi, name: django, version: "6.1.2"}]

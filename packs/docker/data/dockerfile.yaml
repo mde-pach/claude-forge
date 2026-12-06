@@ -1,5 +1,0 @@
-continued: '\\[ \t]*$'
-comment: '^[ \t]*#'
-  # the instruction, and the --flags that lead its arguments (RUN --mount=…, COPY --chown=…)
-head: '^([A-Za-z]+)([ \t]+--[^ \t]+)*[ \t]*'
-stage: FROM

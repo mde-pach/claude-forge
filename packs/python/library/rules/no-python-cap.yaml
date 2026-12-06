@@ -2,17 +2,12 @@ description: "requires-python has a lower bound only (>=3.12): an upper bound (<
 scope: {files: ["**/pyproject.toml"]}
 enforce:
   - grep:
-      pattern: "^\\s*requires-python\\s*=.*(<|~=|==)"
+      pattern: "^[[:space:]]*requires-python[[:space:]]*=.*(<|~=|==)"
 tests:
   match:
-    - files:
-        pyproject.toml: "[project]\nrequires-python = \">=3.10,<4\"\n"
-    - files:
-        pyproject.toml: "[project]\nrequires-python = \"~=3.12\"\n"
-    - files:
-        pyproject.toml: "[project]\nrequires-python = \"==3.12.*\"\n"
+    - "[project]\nrequires-python = \">=3.10,<4\"\n"
+    - "[project]\nrequires-python = \"~=3.12\"\n"
+    - "[project]\nrequires-python = \"==3.12.*\"\n"
   no_match:
-    - files:
-        pyproject.toml: "[project]\nrequires-python = \">=3.10\"\n"
-    - files:
-        pyproject.toml: "[project]\nrequires-python = \">=3.10,!=3.11.0\"\n"
+    - "[project]\nrequires-python = \">=3.10\"\n"
+    - "[project]\nrequires-python = \">=3.10,!=3.11.0\"\n"

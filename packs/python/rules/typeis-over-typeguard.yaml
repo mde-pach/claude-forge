@@ -8,12 +8,8 @@ enforce:
         has: {field: return_type, regex: "^((typing|typing_extensions)\\.)?TypeGuard\\["}
 tests:
   match:
-    - files:
-        example.py: "from typing import TypeGuard\n\n\ndef is_str(x: object) -> TypeGuard[str]:\n    return isinstance(x, str)\n"
-    - files:
-        example.py: "import typing_extensions\n\n\ndef is_int(x: object) -> typing_extensions.TypeGuard[int]:\n    return isinstance(x, int)\n"
+    - "from typing import TypeGuard\n\n\ndef is_str(x: object) -> TypeGuard[str]:\n    return isinstance(x, str)\n"
+    - "import typing_extensions\n\n\ndef is_int(x: object) -> typing_extensions.TypeGuard[int]:\n    return isinstance(x, int)\n"
   no_match:
-    - files:
-        example.py: "from typing import TypeIs\n\n\ndef is_str(x: object) -> TypeIs[str]:\n    return isinstance(x, str)\n"
-    - files:
-        example.py: "def is_str(x: object) -> bool:\n    return isinstance(x, str)\n"
+    - "from typing import TypeIs\n\n\ndef is_str(x: object) -> TypeIs[str]:\n    return isinstance(x, str)\n"
+    - "def is_str(x: object) -> bool:\n    return isinstance(x, str)\n"

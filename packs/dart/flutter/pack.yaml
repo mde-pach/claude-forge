@@ -1,3 +1,0 @@
-description: Flutter applications and packages.
-when:
-  content: {files: ["**/pubspec.yaml"], pattern: "^\\s+sdk:\\s*[\"']?flutter[\"']?\\s*(#.*)?$"}

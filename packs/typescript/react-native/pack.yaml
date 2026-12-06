@@ -1,3 +1,0 @@
-description: React Native apps.
-when:
-  dep: {ecosystem: npm, name: react-native}

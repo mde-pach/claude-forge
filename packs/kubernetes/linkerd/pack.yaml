@@ -1,6 +1,0 @@
-description: Linkerd, the service mesh the Kubernetes manifests run in.
-when:
-  # a manifest that injects the proxy or declares a Linkerd policy resource
-  any:
-    - content: {files: ["**/*.yaml", "**/*.yml"], pattern: 'linkerd\.io/inject:'}
-    - content: {files: ["**/*.yaml", "**/*.yml"], pattern: "^apiVersion:[ \\t]*[\"']?(policy|split|multicluster)\\.linkerd\\.io/"}

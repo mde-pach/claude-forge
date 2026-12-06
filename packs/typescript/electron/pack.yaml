@@ -1,3 +1,0 @@
-description: Electron desktop apps.
-when:
-  dep: {ecosystem: npm, name: electron}

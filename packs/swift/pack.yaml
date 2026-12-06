@@ -1,3 +1,0 @@
-description: Swift packages and Xcode projects.
-when:
-  files: [Package.swift, "**/Package.swift", "**/*.xcodeproj/project.pbxproj"]

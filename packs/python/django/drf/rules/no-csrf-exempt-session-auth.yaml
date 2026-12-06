@@ -12,13 +12,9 @@ enforce:
         B: {type: {package: rest_framework, name: SessionAuthentication}}
 tests:
   match:
-    - files:
-        example.py: "from rest_framework.authentication import SessionAuthentication\n\n\nclass CsrfExemptSessionAuthentication(SessionAuthentication):\n    def enforce_csrf(self, request):\n        return None\n"
-    - files:
-        example.py: "from rest_framework import authentication\n\n\nclass NoCsrf(authentication.SessionAuthentication):\n    def enforce_csrf(self, request):\n        pass\n"
+    - "from rest_framework.authentication import SessionAuthentication\n\n\nclass CsrfExemptSessionAuthentication(SessionAuthentication):\n    def enforce_csrf(self, request):\n        return None\n"
+    - "from rest_framework import authentication\n\n\nclass NoCsrf(authentication.SessionAuthentication):\n    def enforce_csrf(self, request):\n        pass\n"
   no_match:
-    - files:
-        example.py: "class SessionAuthentication:\n    def enforce_csrf(self, request):\n        return None\n\n\nclass Relaxed(SessionAuthentication):\n    def enforce_csrf(self, request):\n        return None\n"
-    - files:
-        example.py: "from rest_framework.authentication import SessionAuthentication\n\n\nclass AuditedSession(SessionAuthentication):\n    def authenticate(self, request):\n        return super().authenticate(request)\n"
+    - "class SessionAuthentication:\n    def enforce_csrf(self, request):\n        return None\n\n\nclass Relaxed(SessionAuthentication):\n    def enforce_csrf(self, request):\n        return None\n"
+    - "from rest_framework.authentication import SessionAuthentication\n\n\nclass AuditedSession(SessionAuthentication):\n    def authenticate(self, request):\n        return super().authenticate(request)\n"
   deps: [{ecosystem: pypi, name: django, version: "6.1.2"}, {ecosystem: pypi, name: djangorestframework, version: "3.18.3"}]

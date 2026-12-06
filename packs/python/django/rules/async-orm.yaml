@@ -18,15 +18,10 @@ enforce:
       needs: [{ecosystem: pypi, name: django-stubs}]
 tests:
   match:
-    - files:
-        example.py: "from django.db import models\n\n\nclass Article(models.Model):\n    title = models.CharField(max_length=100)\n\n\nasync def rename(pk: int, title: str) -> None:\n    article = await Article.objects.aget(pk=pk)\n    article.title = title\n    article.save()\n"
-    - files:
-        example.py: "from django.db import models\n\n\nclass Article(models.Model):\n    title = models.CharField(max_length=100)\n\n\nasync def count_titled(title: str) -> int:\n    return Article.objects.filter(title=title).count()\n"
-    - files:
-        example.py: "from django.db import models\n\n\nclass Article(models.Model):\n    title = models.CharField(max_length=100)\n\n\nasync def titles() -> list[str]:\n    out = []\n    for article in Article.objects.all():\n        out.append(article.title)\n    return out\n"
+    - "from django.db import models\n\n\nclass Article(models.Model):\n    title = models.CharField(max_length=100)\n\n\nasync def rename(pk: int, title: str) -> None:\n    article = await Article.objects.aget(pk=pk)\n    article.title = title\n    article.save()\n"
+    - "from django.db import models\n\n\nclass Article(models.Model):\n    title = models.CharField(max_length=100)\n\n\nasync def count_titled(title: str) -> int:\n    return Article.objects.filter(title=title).count()\n"
+    - "from django.db import models\n\n\nclass Article(models.Model):\n    title = models.CharField(max_length=100)\n\n\nasync def titles() -> list[str]:\n    out = []\n    for article in Article.objects.all():\n        out.append(article.title)\n    return out\n"
   no_match:
-    - files:
-        example.py: "from django.db import models\n\n\nclass Article(models.Model):\n    title = models.CharField(max_length=100)\n\n\nasync def rename(pk: int, title: str) -> int:\n    article = await Article.objects.aget(pk=pk)\n    article.title = title\n    await article.asave()\n    out = [a.title async for a in Article.objects.all()]\n    async for a in Article.objects.filter(title=title):\n        out.append(a.title)\n    return await Article.objects.filter(title=title).acount() + len(out)\n"
-    - files:
-        example.py: "from django.db import models\n\n\nclass Article(models.Model):\n    title = models.CharField(max_length=100)\n\n\ndef count_titled(title: str) -> int:\n    return Article.objects.filter(title=title).count()\n\n\nasync def lookup(cache: dict[str, int], key: str) -> int | None:\n    def sync_count() -> int:\n        return Article.objects.count()\n\n    print(sync_count)\n    return cache.get(key)\n"
+    - "from django.db import models\n\n\nclass Article(models.Model):\n    title = models.CharField(max_length=100)\n\n\nasync def rename(pk: int, title: str) -> int:\n    article = await Article.objects.aget(pk=pk)\n    article.title = title\n    await article.asave()\n    out = [a.title async for a in Article.objects.all()]\n    async for a in Article.objects.filter(title=title):\n        out.append(a.title)\n    return await Article.objects.filter(title=title).acount() + len(out)\n"
+    - "from django.db import models\n\n\nclass Article(models.Model):\n    title = models.CharField(max_length=100)\n\n\ndef count_titled(title: str) -> int:\n    return Article.objects.filter(title=title).count()\n\n\nasync def lookup(cache: dict[str, int], key: str) -> int | None:\n    def sync_count() -> int:\n        return Article.objects.count()\n\n    print(sync_count)\n    return cache.get(key)\n"
   deps: [{ecosystem: pypi, name: django, version: "6.1.2"}, {ecosystem: pypi, name: django-stubs, version: "6.1.2"}]

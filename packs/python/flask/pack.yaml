@@ -1,3 +1,0 @@
-description: Flask applications.
-when:
-  dep: {ecosystem: pypi, name: flask}

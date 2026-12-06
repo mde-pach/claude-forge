@@ -8,13 +8,8 @@ enforce:
         not: {inside: {kind: assignment, has: {field: type, regex: "."}}}
 tests:
   match:
-    - files:
-        example.py: "import structlog\n\nlog = structlog.get_logger()\n"
-    - files:
-        example.py: "import structlog\n\n\ndef handler() -> None:\n    structlog.get_logger().info(\"called\")\n"
+    - "import structlog\n\nlog = structlog.get_logger()\n"
+    - "import structlog\n\n\ndef handler() -> None:\n    structlog.get_logger().info(\"called\")\n"
   no_match:
-    - files:
-        example.py: "import structlog\n\nlog: structlog.typing.FilteringBoundLogger = structlog.get_logger()\n"
-    - files:
-        example.py: "import structlog\n\nlog = structlog.stdlib.get_logger()\n"
-  deps: [{ecosystem: pypi, name: structlog, version: 26.1.0}]
+    - "import structlog\n\nlog: structlog.typing.FilteringBoundLogger = structlog.get_logger()\n"
+    - "import structlog\n\nlog = structlog.stdlib.get_logger()\n"

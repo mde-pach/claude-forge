@@ -5,23 +5,16 @@ enforce:
       rule:
         any:
           - {kind: import_from_statement, has: {field: module_name, regex: "^mcp\\.server\\.fastmcp(\\.|$)"}}
-          - {kind: import_from_statement, all: [has: {field: module_name, regex: "^mcp\\.server$"}, has: {field: name, regex: "^fastmcp($|\\s)"}]}
-          - {kind: import_statement, has: {field: name, regex: "^mcp\\.server\\.fastmcp(\\.|$|\\s)"}}
+          - {kind: import_from_statement, all: [has: {field: module_name, regex: "^mcp\\.server$"}, has: {field: name, regex: "^fastmcp($|[[:space:]])"}]}
+          - {kind: import_statement, has: {field: name, regex: "^mcp\\.server\\.fastmcp(\\.|$|[[:space:]])"}}
 when:
   dep: {ecosystem: pypi, name: mcp, version: '>=2.0.0'}
 tests:
   match:
-    - files:
-        example.py: "from mcp.server.fastmcp import FastMCP\n\nmcp = FastMCP(\"shop\")\n"
-    - files:
-        example.py: "from mcp.server.fastmcp.prompts import base\n"
-    - files:
-        example.py: "from mcp.server import fastmcp\n"
-    - files:
-        example.py: "import mcp.server.fastmcp as fm\n"
+    - "from mcp.server.fastmcp import FastMCP\n\nmcp = FastMCP(\"shop\")\n"
+    - "from mcp.server.fastmcp.prompts import base\n"
+    - "from mcp.server import fastmcp\n"
+    - "import mcp.server.fastmcp as fm\n"
   no_match:
-    - files:
-        example.py: "from mcp.server.mcpserver import MCPServer\n\nmcp = MCPServer(\"shop\")\n"
-    - files:
-        example.py: "from fastmcp import FastMCP\n\nmcp = FastMCP(\"shop\")\n"
-  deps: [{ecosystem: pypi, name: mcp, version: 2.0.0}]
+    - "from mcp.server.mcpserver import MCPServer\n\nmcp = MCPServer(\"shop\")\n"
+    - "from fastmcp import FastMCP\n\nmcp = FastMCP(\"shop\")\n"

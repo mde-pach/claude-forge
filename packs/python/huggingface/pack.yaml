@@ -1,3 +1,0 @@
-description: Hugging Face model and dataset loading.
-when:
-  dep: {ecosystem: pypi, name: [transformers, datasets, huggingface-hub, sentence-transformers, diffusers, peft, vllm]}

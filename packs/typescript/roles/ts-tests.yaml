@@ -1,2 +1,0 @@
-description: "TypeScript and JavaScript test files"
-files: ["**/*.{test,spec}.{ts,tsx,mts,cts,js,jsx,mjs,cjs}", "**/__tests__/**"]

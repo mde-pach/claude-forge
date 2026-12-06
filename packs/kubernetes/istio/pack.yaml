@@ -1,3 +1,0 @@
-description: Istio service mesh configuration (traffic routing, security and telemetry resources).
-when:
-  content: {files: ["**/*.yaml", "**/*.yml"], pattern: "^apiVersion:[ \\t]*[\"']?(networking|security|telemetry|extensions)\\.istio\\.io/"}

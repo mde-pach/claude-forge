@@ -1,3 +1,0 @@
-aliases: [flyctl]
-options:
-  value: [-a, --app, -c, --config, -r, --region]

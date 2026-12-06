@@ -1,2 +1,0 @@
-# `find . -exec rm {} ;`: the words after -exec up to ; or + run (04.99)
-nested: {after: [-exec, -execdir, -ok, -okdir], until: [;, +]}

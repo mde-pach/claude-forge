@@ -37,15 +37,9 @@ enforce:
                             - has: {stopBy: end, kind: namespace_import, has: {kind: identifier, pattern: $E}}
 tests:
   match:
-    - files:
-        example.ts: "import { Effect } from \"effect\";\n\nconst fetchUser = Effect.succeed({ id: 1 });\n\nexport const program = Effect.gen(function* () {\n  const user = yield* Effect.promise(() => Promise.resolve(1));\n  const other = Effect.runSync(fetchUser);\n  return [user, other];\n});\n"
-    - files:
-        example.ts: "import * as E from \"effect/Effect\";\n\nexport const program = E.gen(function* () {\n  const n = yield* E.succeed(1);\n  const exit = E.runSyncExit(E.succeed(n));\n  return exit;\n});\n"
+    - "import { Effect } from \"effect\";\n\nconst fetchUser = Effect.succeed({ id: 1 });\n\nexport const program = Effect.gen(function* () {\n  const user = yield* Effect.promise(() => Promise.resolve(1));\n  const other = Effect.runSync(fetchUser);\n  return [user, other];\n});\n"
+    - "import * as E from \"effect/Effect\";\n\nexport const program = E.gen(function* () {\n  const n = yield* E.succeed(1);\n  const exit = E.runSyncExit(E.succeed(n));\n  return exit;\n});\n"
   no_match:
-    - files:
-        example.ts: "import { Effect } from \"effect\";\n\nconst fetchUser = Effect.succeed({ id: 1 });\n\nexport const program = Effect.gen(function* () {\n  const user = yield* fetchUser;\n  return user;\n});\n\nEffect.runPromise(program);\n"
-    - files:
-        example.ts: "import { Effect } from \"effect\";\n\nexport const program = Effect.gen(function* () {\n  const later = () => Effect.runFork(Effect.succeed(1));\n  return later;\n});\n"
-    - files:
-        example.ts: "const Effect = { gen: (f: () => Generator) => f, runSync: (x: number) => x };\n\nexport const p = Effect.gen(function* () {\n  yield Effect.runSync(1);\n});\n"
-  deps: [{ecosystem: npm, name: effect, version: 4.2.0}]
+    - "import { Effect } from \"effect\";\n\nconst fetchUser = Effect.succeed({ id: 1 });\n\nexport const program = Effect.gen(function* () {\n  const user = yield* fetchUser;\n  return user;\n});\n\nEffect.runPromise(program);\n"
+    - "import { Effect } from \"effect\";\n\nexport const program = Effect.gen(function* () {\n  const later = () => Effect.runFork(Effect.succeed(1));\n  return later;\n});\n"
+    - "const Effect = { gen: (f: () => Generator) => f, runSync: (x: number) => x };\n\nexport const p = Effect.gen(function* () {\n  yield Effect.runSync(1);\n});\n"

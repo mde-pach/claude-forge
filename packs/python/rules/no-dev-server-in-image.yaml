@@ -2,23 +2,15 @@ description: "Dockerfile CMD / ENTRYPOINT and Procfile processes run no developm
 scope: {files: ["@dockerfile", "@procfile"]}
 enforce:
   - grep:
-      pattern: "^\\s*(CMD|ENTRYPOINT|[A-Za-z0-9_-]+:).*(--reload([^-A-Za-z]|$)|fastapi[\"',\\s]+dev([^A-Za-z]|$)|flask[\"',\\s]+(.*[\"',\\s])?--debug)"
+      pattern: "^[[:space:]]*(CMD|ENTRYPOINT|[A-Za-z0-9_-]+:).*(--reload([^-A-Za-z]|$)|fastapi[\"',[:space:]]+dev([^A-Za-z]|$)|flask[\"',[:space:]]+(.*[\"',[:space:]])?--debug)"
 tests:
   match:
-    - files:
-        Dockerfile: "FROM python:3.13-slim\nCOPY . /app\nCMD [\"uvicorn\", \"app.main:app\", \"--host\", \"0.0.0.0\", \"--reload\"]\n"
-    - files:
-        Dockerfile: "FROM python:3.13-slim\nCMD [\"fastapi\", \"dev\", \"app/main.py\"]\n"
-    - files:
-        Dockerfile: "web: flask --app app run --debug\n"
-    - files:
-        Dockerfile: "FROM python:3.13-slim\nENTRYPOINT uvicorn app:app --reload\n"
+    - "FROM python:3.13-slim\nCOPY . /app\nCMD [\"uvicorn\", \"app.main:app\", \"--host\", \"0.0.0.0\", \"--reload\"]\n"
+    - "FROM python:3.13-slim\nCMD [\"fastapi\", \"dev\", \"app/main.py\"]\n"
+    - "web: flask --app app run --debug\n"
+    - "FROM python:3.13-slim\nENTRYPOINT uvicorn app:app --reload\n"
   no_match:
-    - files:
-        Dockerfile: "FROM python:3.13-slim\nCMD [\"fastapi\", \"run\", \"app/main.py\", \"--port\", \"80\"]\n"
-    - files:
-        Dockerfile: "FROM python:3.13-slim\nRUN pip install --no-cache-dir uvicorn\nCMD [\"uvicorn\", \"app.main:app\", \"--host\", \"0.0.0.0\"]\n"
-    - files:
-        Dockerfile: "web: gunicorn app:app -k uvicorn_worker.UvicornWorker\nrelease: python manage.py migrate\n"
-    - files:
-        Dockerfile: "web: uvicorn app:app --reload-dir app\n"
+    - "FROM python:3.13-slim\nCMD [\"fastapi\", \"run\", \"app/main.py\", \"--port\", \"80\"]\n"
+    - "FROM python:3.13-slim\nRUN pip install --no-cache-dir uvicorn\nCMD [\"uvicorn\", \"app.main:app\", \"--host\", \"0.0.0.0\"]\n"
+    - "web: gunicorn app:app -k uvicorn_worker.UvicornWorker\nrelease: python manage.py migrate\n"
+    - "web: uvicorn app:app --reload-dir app\n"

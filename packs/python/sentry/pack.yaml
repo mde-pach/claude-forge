@@ -1,3 +1,0 @@
-description: Sentry's Python SDK.
-when:
-  dep: {ecosystem: pypi, name: sentry-sdk}

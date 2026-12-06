@@ -1,3 +1,0 @@
-description: .NET solutions and projects (C#, F#, Visual Basic).
-when:
-  files: ["**/*.csproj", "**/*.fsproj", "**/*.vbproj", "**/*.sln", "**/*.slnx"]

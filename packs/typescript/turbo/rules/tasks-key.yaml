@@ -1,8 +1,0 @@
-description: turbo.json declares its tasks under tasks; Turborepo 2 rejects the old pipeline key.
-scope: {files: ["**/turbo.json"]}
-enforce:
-  - grep:
-      pattern: '"pipeline"\s*:'
-tests:
-  match: [files: {turbo.json: "{\n  \"pipeline\": {\n    \"build\": {\"outputs\": [\"dist/**\"]}\n  }\n}\n"}]
-  no_match: [files: {turbo.json: "{\n  \"tasks\": {\n    \"build\": {\"outputs\": [\"dist/**\"]}\n  }\n}\n"}]

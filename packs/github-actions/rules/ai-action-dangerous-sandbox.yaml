@@ -2,7 +2,7 @@ description: "A workflow does not run an AI coding agent (claude-code-action, co
 scope: {files: [".github/workflows/*.yml", ".github/workflows/*.yaml", ".github/actions/**/action.yml", ".github/actions/**/action.yaml"]}
 enforce:
   - grep:
-      pattern: "danger-full-access|--yolo([^A-Za-z0-9_-]|$)|--dangerously-skip-permissions|Bash\\(\\*\\)|safety-strategy[\"']?\\s*:\\s*[\"']?unsafe"
+      pattern: "danger-full-access|--yolo([^A-Za-z0-9_-]|$)|--dangerously-skip-permissions|Bash\\(\\*\\)|safety-strategy[\"']?[[:space:]]*:[[:space:]]*[\"']?unsafe"
 tests:
   match:
     - files: {.github/workflows/codex.yml: "jobs:\n  fix:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: openai/codex-action@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v1\n        with:\n          sandbox: danger-full-access\n"}

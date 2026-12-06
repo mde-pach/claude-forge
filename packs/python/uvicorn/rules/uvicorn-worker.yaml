@@ -5,15 +5,9 @@ enforce:
       pattern: "uvicorn\\.workers\\.Uvicorn(H11)?Worker"
 tests:
   match:
-    - files:
-        Dockerfile: "FROM python:3.13-slim\nCMD [\"gunicorn\", \"app.main:app\", \"-k\", \"uvicorn.workers.UvicornWorker\"]\n"
-    - files:
-        Dockerfile: "web: gunicorn app.main:app --worker-class uvicorn.workers.UvicornH11Worker\n"
-    - files:
-        Dockerfile: "worker_class = \"uvicorn.workers.UvicornWorker\"\n"
+    - "FROM python:3.13-slim\nCMD [\"gunicorn\", \"app.main:app\", \"-k\", \"uvicorn.workers.UvicornWorker\"]\n"
+    - "web: gunicorn app.main:app --worker-class uvicorn.workers.UvicornH11Worker\n"
+    - "worker_class = \"uvicorn.workers.UvicornWorker\"\n"
   no_match:
-    - files:
-        Dockerfile: "FROM python:3.13-slim\nCMD [\"gunicorn\", \"app.main:app\", \"-k\", \"uvicorn_worker.UvicornWorker\"]\n"
-    - files:
-        Dockerfile: "web: uvicorn app.main:app --workers 4\n"
-  deps: [{ecosystem: pypi, name: uvicorn, version: 0.55.0}]
+    - "FROM python:3.13-slim\nCMD [\"gunicorn\", \"app.main:app\", \"-k\", \"uvicorn_worker.UvicornWorker\"]\n"
+    - "web: uvicorn app.main:app --workers 4\n"

@@ -21,13 +21,9 @@ enforce:
         C: {type: {package: "@anthropic-ai/sdk", name: [Anthropic, BaseAnthropic]}}
 tests:
   match:
-    - files:
-        example.ts: "import Anthropic from \"@anthropic-ai/sdk\";\n\nconst client = new Anthropic();\nexport const reply = await client.messages.create({\n  model: \"claude-opus-5-5\",\n  max_tokens: 16000,\n  tools: [{ name: \"lookup\", input_schema: { type: \"object\" } }],\n  tool_choice: { type: \"tool\", name: \"lookup\" },\n  messages: [{ role: \"user\", content: \"Hi\" }],\n});\n"
-    - files:
-        example.ts: "import Anthropic from \"@anthropic-ai/sdk\";\n\nexport function ask(client: Anthropic) {\n  return client.messages.stream({ model: \"claude-sonnet-5-5\", max_tokens: 64000, tools: [], tool_choice: { type: \"any\" }, messages: [] });\n}\n"
+    - "import Anthropic from \"@anthropic-ai/sdk\";\n\nconst client = new Anthropic();\nexport const reply = await client.messages.create({\n  model: \"claude-opus-5-5\",\n  max_tokens: 16000,\n  tools: [{ name: \"lookup\", input_schema: { type: \"object\" } }],\n  tool_choice: { type: \"tool\", name: \"lookup\" },\n  messages: [{ role: \"user\", content: \"Hi\" }],\n});\n"
+    - "import Anthropic from \"@anthropic-ai/sdk\";\n\nexport function ask(client: Anthropic) {\n  return client.messages.stream({ model: \"claude-sonnet-5-5\", max_tokens: 64000, tools: [], tool_choice: { type: \"any\" }, messages: [] });\n}\n"
   no_match:
-    - files:
-        example.ts: "import Anthropic from \"@anthropic-ai/sdk\";\n\nconst client = new Anthropic();\nexport const reply = await client.messages.create({\n  model: \"claude-opus-5\",\n  max_tokens: 16000,\n  tools: [],\n  tool_choice: { type: \"any\" },\n  messages: [],\n});\n"
-    - files:
-        example.ts: "import Anthropic from \"@anthropic-ai/sdk\";\n\nconst client = new Anthropic();\nexport const reply = await client.messages.create({\n  model: \"claude-opus-5-5\",\n  max_tokens: 16000,\n  tools: [],\n  tool_choice: { type: \"auto\" },\n  messages: [],\n});\n"
+    - "import Anthropic from \"@anthropic-ai/sdk\";\n\nconst client = new Anthropic();\nexport const reply = await client.messages.create({\n  model: \"claude-opus-5\",\n  max_tokens: 16000,\n  tools: [],\n  tool_choice: { type: \"any\" },\n  messages: [],\n});\n"
+    - "import Anthropic from \"@anthropic-ai/sdk\";\n\nconst client = new Anthropic();\nexport const reply = await client.messages.create({\n  model: \"claude-opus-5-5\",\n  max_tokens: 16000,\n  tools: [],\n  tool_choice: { type: \"auto\" },\n  messages: [],\n});\n"
   deps: [{ecosystem: npm, name: "@anthropic-ai/sdk", version: "1.3.0"}]

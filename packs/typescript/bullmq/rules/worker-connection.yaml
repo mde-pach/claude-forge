@@ -24,13 +24,9 @@ enforce:
         R: {type: {package: ioredis, name: Redis}}
 tests:
   match:
-    - files:
-        example.ts: "import { Worker } from \"bullmq\";\nimport IORedis from \"ioredis\";\n\nexport const worker = new Worker(\"emails\", async (job) => job.data, { connection: new IORedis({ host: \"localhost\" }) });\n"
-    - files:
-        example.ts: "import { Worker } from \"bullmq\";\nimport { Redis } from \"ioredis\";\n\nexport const worker = new Worker(\"emails\", async () => {}, { connection: new Redis(\"redis://localhost:6379\") });\n"
+    - "import { Worker } from \"bullmq\";\nimport IORedis from \"ioredis\";\n\nexport const worker = new Worker(\"emails\", async (job) => job.data, { connection: new IORedis({ host: \"localhost\" }) });\n"
+    - "import { Worker } from \"bullmq\";\nimport { Redis } from \"ioredis\";\n\nexport const worker = new Worker(\"emails\", async () => {}, { connection: new Redis(\"redis://localhost:6379\") });\n"
   no_match:
-    - files:
-        example.ts: "import { Worker } from \"bullmq\";\nimport IORedis from \"ioredis\";\n\nexport const worker = new Worker(\"emails\", async (job) => job.data, { connection: new IORedis({ host: \"localhost\", maxRetriesPerRequest: null }) });\n"
-    - files:
-        example.ts: "import { Queue } from \"bullmq\";\nimport IORedis from \"ioredis\";\n\nexport const queue = new Queue(\"emails\", { connection: new IORedis() });\n"
+    - "import { Worker } from \"bullmq\";\nimport IORedis from \"ioredis\";\n\nexport const worker = new Worker(\"emails\", async (job) => job.data, { connection: new IORedis({ host: \"localhost\", maxRetriesPerRequest: null }) });\n"
+    - "import { Queue } from \"bullmq\";\nimport IORedis from \"ioredis\";\n\nexport const queue = new Queue(\"emails\", { connection: new IORedis() });\n"
   deps: [{ecosystem: npm, name: bullmq, version: "6.3.12"}, {ecosystem: npm, name: ioredis, version: "6.0.0"}]

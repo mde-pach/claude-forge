@@ -7,12 +7,8 @@ enforce:
       pattern: "^(<<<<<<<|>>>>>>>|\\|\\|\\|\\|\\|\\|\\|)( |$)"
 tests:
   match:
-    - files:
-        example: "services:\n<<<<<<< HEAD\n  image: postgres:17\n=======\n  image: postgres:16\n>>>>>>> feature/db\n"
-    - files:
-        example: "a = 1\n||||||| merged common ancestors\n"
+    - "services:\n<<<<<<< HEAD\n  image: postgres:17\n=======\n  image: postgres:16\n>>>>>>> feature/db\n"
+    - "a = 1\n||||||| merged common ancestors\n"
   no_match:
-    - files:
-        example: "Title\n=======\n\nText with <<<<<<< inside a line.\n"
-    - files:
-        example: "<<<< not a marker\n>>>>>>>no space\n"
+    - "Title\n=======\n\nText with <<<<<<< inside a line.\n"
+    - "<<<< not a marker\n>>>>>>>no space\n"
