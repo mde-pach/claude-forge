@@ -100,8 +100,8 @@ Newest last. Each entry: what was done, by whom (me / agent), what's next. Decis
 - Watchdog caught one `serve types` left by a pack-test re-run, alive 30 min then gone (its idle exit). Leak to fix in R5 polish: pack test must stop every type service it started, also on the shared-repo path.
 - Final pass (run 3): 854/855 behaviour, every rule/policy pack case passes (609 capability cases await the owner's --record). s06_105_a regression fixed. Workspace formatted with rustfmt.toml (width 120) per owner ('keep and commit'). R5 running: docs (site, README, CONTRIBUTING, SPECS, ARCHITECTURE) · CI + unit-test guard + pack-test type-server leak + leftover dirs · benchmark (harness to new CLI, musl build, one roy trial). Left after: delete old/ + design/old-spec + migrate.py, final full suite, merge.
 - Final suite: behaviour 858/858 green. Packs binary (through the harness): 771 rule cases fail only there — isolated env lacks node/docker on PATH and uv falls back to system Python 3.9; direct `pack test` passes them. Agent fixing the harness env (R225). Merge waits for it and the benchmark.
-- DONE 2026-12-06: merged forge/rework into main locally (a2ebaea5, --no-ff; not pushed). Final state: behaviour
+- DONE 2026-12-06: forge/rework opened as a pull request to main (owner's choice over a local merge). Final state: behaviour
   858/858; pack cases 4,291/4,900 with the 609 failing all capability cases awaiting the owner's
   `forge pack test --record`; benchmark trial bvf-roy-forge-rework-bbd18948-1 ran (reward 0, same fit failure as
   forge-0.2.0 runs; no Forge error; two false denies fixed after). Left for the owner: record capability answers;
-  push main / CI's first run on GitHub; decide whether the benchmark gets more trials.
+  review and merge the PR (CI's first run on GitHub); decide whether the benchmark gets more trials.
