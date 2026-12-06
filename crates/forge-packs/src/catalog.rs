@@ -29,6 +29,60 @@ pub struct Catalog {
     pub(crate) warnings: Issues,
 }
 
+/// One lookup and one iteration per kind of item, by id.
+macro_rules! by_id {
+    ($($(#[$one:meta])* $get:ident, $(#[$every:meta])* $all:ident: $id:ty => $item:ty;)+) => {
+        impl Catalog {
+            $(
+                $(#[$one])*
+                pub fn $get(&self, id: &$id) -> Option<&$item> {
+                    self.$all.get(id)
+                }
+
+                $(#[$every])*
+                pub fn $all(&self) -> impl Iterator<Item = &$item> {
+                    self.$all.values()
+                }
+            )+
+        }
+    };
+}
+
+by_id! {
+    /// A pack.
+    pack,
+    /// Every pack, by id (a parent before its children).
+    packs: PackId => Pack;
+    /// A rule.
+    rule,
+    /// Every rule, by id.
+    rules: RuleId => Rule;
+    /// A policy.
+    policy,
+    /// Every policy, by id.
+    policies: RuleId => Policy;
+    /// A capability.
+    capability,
+    /// Every capability, by id.
+    capabilities: CapabilityId => Capability;
+    /// A setup.
+    setup,
+    /// Every setup, by id.
+    setups: SetupId => Setup;
+    /// A role.
+    role,
+    /// Every role, by name.
+    roles: RoleName => Role;
+    /// A tool.
+    tool,
+    /// Every tool, by id.
+    tools: ToolId => Tool;
+    /// A command model.
+    command,
+    /// Every command model, by id.
+    commands: CommandId => CommandModel;
+}
+
 impl Catalog {
     /// Loads the bundled packs and the project tree, collecting every load issue of every file (02.51). On
     /// success the warnings (content lints, missing tests) are in [`Catalog::warnings`]; on failure the
@@ -40,86 +94,6 @@ impl Catalog {
     /// The warnings of the load (02.60): they never stop a command.
     pub fn warnings(&self) -> &Issues {
         &self.warnings
-    }
-
-    /// A pack.
-    pub fn pack(&self, id: &PackId) -> Option<&Pack> {
-        self.packs.get(id)
-    }
-
-    /// Every pack, by id (a parent before its children).
-    pub fn packs(&self) -> impl Iterator<Item = &Pack> {
-        self.packs.values()
-    }
-
-    /// A rule.
-    pub fn rule(&self, id: &RuleId) -> Option<&Rule> {
-        self.rules.get(id)
-    }
-
-    /// Every rule, by id.
-    pub fn rules(&self) -> impl Iterator<Item = &Rule> {
-        self.rules.values()
-    }
-
-    /// A policy.
-    pub fn policy(&self, id: &RuleId) -> Option<&Policy> {
-        self.policies.get(id)
-    }
-
-    /// Every policy, by id.
-    pub fn policies(&self) -> impl Iterator<Item = &Policy> {
-        self.policies.values()
-    }
-
-    /// A capability.
-    pub fn capability(&self, id: &CapabilityId) -> Option<&Capability> {
-        self.capabilities.get(id)
-    }
-
-    /// Every capability, by id.
-    pub fn capabilities(&self) -> impl Iterator<Item = &Capability> {
-        self.capabilities.values()
-    }
-
-    /// A setup.
-    pub fn setup(&self, id: &SetupId) -> Option<&Setup> {
-        self.setups.get(id)
-    }
-
-    /// Every setup, by id.
-    pub fn setups(&self) -> impl Iterator<Item = &Setup> {
-        self.setups.values()
-    }
-
-    /// A role.
-    pub fn role(&self, name: &RoleName) -> Option<&Role> {
-        self.roles.get(name)
-    }
-
-    /// Every role, by name.
-    pub fn roles(&self) -> impl Iterator<Item = &Role> {
-        self.roles.values()
-    }
-
-    /// A tool.
-    pub fn tool(&self, id: &ToolId) -> Option<&Tool> {
-        self.tools.get(id)
-    }
-
-    /// Every tool, by id.
-    pub fn tools(&self) -> impl Iterator<Item = &Tool> {
-        self.tools.values()
-    }
-
-    /// A command model.
-    pub fn command(&self, id: &CommandId) -> Option<&CommandModel> {
-        self.commands.get(id)
-    }
-
-    /// Every command model, by id.
-    pub fn commands(&self) -> impl Iterator<Item = &CommandModel> {
-        self.commands.values()
     }
 
     /// The merged ecosystem declarations.
