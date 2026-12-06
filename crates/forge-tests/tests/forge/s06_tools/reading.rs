@@ -260,7 +260,7 @@ fn s06_81_the_note_about_a_fixed_file_names_the_codes_fixed() {
             "description": "No TODO is left.",
             "scope": {"files": ["**/*.txt"]},
             "enforce": [{"grep": {"pattern": "TODO"}}],
-            "fix": {"apply": {"tool": "gg", "op": "out"}, "applied": "{files} was fixed: {codes}."},
+            "fix": {"apply": {"tool": "gg", "op": "out"}},
             "tests": {"match": [file_case("a.txt", "TODO\n")], "no_match": [file_case("a.txt", "fine\n")]}
         }),
     ));
@@ -268,8 +268,7 @@ fn s06_81_the_note_about_a_fixed_file_names_the_codes_fixed() {
     let s = p.session();
     s.prompt("tidy the notes");
 
-    // The note the agent reads about the fixed file is the rule's `applied` advice (04.80): `{codes}` are the
-    // codes the fix summary named.
+    // The note the agent reads about the fixed file (04.80) names the codes the fix summary named.
     let edit = s.write_through("app.txt", "x\n");
 
     edit.batch.has_context("X100");
