@@ -52,6 +52,33 @@ pub(crate) struct Condition {
     pub(crate) local_file: Option<LocalFileAtom>,
 }
 
+impl Condition {
+    /// This condition and every one inside it, depth first, each with whether it sits under a `not`.
+    pub(crate) fn walk(&self) -> Vec<(&Condition, bool)> {
+        fn go<'a>(c: &'a Condition, under_not: bool, out: &mut Vec<(&'a Condition, bool)>) {
+            out.push((c, under_not));
+            for child in c.all.iter().flatten().chain(c.any.iter().flatten()) {
+                go(child, under_not, out);
+            }
+            if let Some(n) = &c.not {
+                go(n, true, out);
+            }
+        }
+        let mut out = Vec::new();
+        go(self, false, &mut out);
+        out
+    }
+
+    /// The packs it names; `positive`: only outside any `not` (the packs an item's pack composes, 02.21).
+    pub(crate) fn packs_named(&self, positive: bool) -> Vec<&String> {
+        self.walk()
+            .into_iter()
+            .filter(|(_, under_not)| !(positive && *under_not))
+            .flat_map(|(c, _)| c.packs.iter().flatten())
+            .collect()
+    }
+}
+
 /// Globs, or globs with the places they are matched in.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(untagged)]

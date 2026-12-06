@@ -113,8 +113,10 @@ pub(crate) fn names(files: &[EcoFile], ctx: &mut Ctx<'_>) {
                     entry.0.push(v.clone());
                 }
                 if let Some(when) = &s.when {
-                    entry.1 |= cond::has_run_atom(when);
-                    entry.2.extend(cond::facts_named(when).iter().filter_map(|f| FactName::parse(f).ok()));
+                    for (c, _) in when.walk() {
+                        entry.1 |= c.env.is_some() || c.local_file.is_some();
+                        entry.2.extend(c.facts.iter().flat_map(|f| f.keys()).filter_map(|f| FactName::parse(f).ok()));
+                    }
                 }
             }
         }

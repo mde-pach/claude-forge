@@ -456,7 +456,7 @@ fn composes(packs: &BTreeMap<PackId, wire::pack::PackFile>) -> BTreeMap<PackId, 
     for (id, w) in packs {
         let mut set: BTreeSet<PackId> = std::iter::once(id.clone()).chain(id.ancestors()).collect();
         if let Some(when) = &w.when {
-            for p in cond::positive_packs(when) {
+            for p in when.packs_named(true) {
                 if let Ok(p) = PackId::parse(&p) {
                     set.extend(p.ancestors());
                     set.insert(p);
@@ -535,7 +535,8 @@ fn compile_packs(
             Level::Project => Activation::When(ctx.plan(w.when.as_ref(), &file, "/when".into(), Site::Pack)),
         };
         if let Some(when) = &w.when {
-            let named: Vec<PackId> = all_packs_named(when).into_iter().filter_map(|p| PackId::parse(&p).ok()).collect();
+            let named: Vec<PackId> =
+                when.packs_named(false).into_iter().filter_map(|p| PackId::parse(p).ok()).collect();
             for p in &named {
                 if p.is_within(&id) {
                     ctx.issues.error(
@@ -624,14 +625,6 @@ fn user_level_holds(dir: &PackDir, w: &wire::pack::PackFile, file: &FileRef, iss
     for (pointer, what, _) in held.into_iter().filter(|(_, _, holds)| *holds) {
         issues.error(file, pointer, format!("a user-level pack holds no {what} (02.19)"));
     }
-}
-
-fn all_packs_named(c: &wire::condition::Condition) -> Vec<String> {
-    let mut out: Vec<String> = c.packs.iter().flatten().cloned().collect();
-    for child in c.all.iter().flatten().chain(c.any.iter().flatten()).chain(c.not.as_deref()) {
-        out.extend(all_packs_named(child));
-    }
-    out
 }
 
 /// Depth-first search for a cycle through `id`: 0 unseen, 1 on the stack, 2 done.

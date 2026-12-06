@@ -143,35 +143,6 @@ pub(crate) fn run(c: Option<&w::Condition>, at: &At<'_>, names: &Names, issues: 
     }
 }
 
-/// The packs a condition names positively (outside any `not`): the packs an item's pack composes through its
-/// `when` (02.21).
-pub(crate) fn positive_packs(c: &w::Condition) -> Vec<String> {
-    let mut out = Vec::new();
-    if let Some(p) = &c.packs {
-        out.extend(p.iter().cloned());
-    }
-    for child in c.all.iter().flatten().chain(c.any.iter().flatten()) {
-        out.extend(positive_packs(child));
-    }
-    out
-}
-
-/// Every fact a condition names (for fact dependencies, 03.31).
-pub(crate) fn facts_named(c: &w::Condition) -> Vec<String> {
-    let mut out: Vec<String> = c.facts.iter().flat_map(|f| f.keys().cloned()).collect();
-    for child in c.all.iter().flatten().chain(c.any.iter().flatten()).chain(c.not.as_deref()) {
-        out.extend(facts_named(child));
-    }
-    out
-}
-
-/// Whether a condition holds a run atom (`env`, `local_file`).
-pub(crate) fn has_run_atom(c: &w::Condition) -> bool {
-    c.env.is_some()
-        || c.local_file.is_some()
-        || c.all.iter().flatten().chain(c.any.iter().flatten()).chain(c.not.as_deref()).any(has_run_atom)
-}
-
 fn pattern(text: &str, at: &At<'_>, issues: &mut Issues) -> Option<Pattern> {
     Pattern::new(text).map_err(|e| issues.error(at.file, at.pointer.clone(), e)).ok()
 }
