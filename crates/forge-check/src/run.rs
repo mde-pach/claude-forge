@@ -845,7 +845,7 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
                                 .language()
                                 .and_then(|l| l.types.as_ref())
                                 .and_then(|(tool, _)| self.catalog().tool(tool))
-                                .and_then(|t| t.serve.as_ref()?.get("types")?.get("language")?.as_str());
+                                .and_then(|t| Some(t.serve.as_ref()?.types.as_ref()?.language.as_str()));
                             push(part, step, Work::AstGrep(a, grammar, types), fs, not_due);
                         }
                         Enforcement::Run(r) => {

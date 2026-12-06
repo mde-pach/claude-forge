@@ -6,6 +6,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 
+pub use forge_packs::model::tool_serve::TypesServer;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -312,8 +313,8 @@ pub struct ServerLaunch {
     pub unit: String,
     /// The command line of the launch candidate that resolved (06.123).
     pub command: Vec<String>,
-    /// The server entry's protocol and settings section, as the tool file gives it.
-    pub section: Value,
+    /// The server entry (its protocol and settings), as the tool file gives it.
+    pub server: TypesServer,
     /// The settings its code configured.
     pub settings: Value,
     /// Where it logs.
@@ -341,7 +342,7 @@ pub struct ConfigureInput<'a> {
     /// The repository, absolute.
     pub root: &'a Path,
     /// The server entry, as the tool file gives it.
-    pub section: &'a Value,
+    pub server: &'a TypesServer,
     /// The resolved command line.
     pub command: &'a [String],
     /// The project's environment, when it has one.

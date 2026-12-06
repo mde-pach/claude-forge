@@ -15,6 +15,7 @@ use forge_model::{DepVersion, Plan, ProjectFacts, UnitId};
 use forge_packs::ids::{EcosystemId, PackId};
 use forge_packs::model::ecosystem::Ecosystem;
 use forge_packs::model::support::{RoleMarker, Tool};
+use forge_packs::model::tool_serve::McpServe;
 use forge_packs::model::values::Polarity;
 use forge_sdk::tools::NoTools;
 use forge_sdk::types::Environment;
@@ -208,8 +209,7 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
     fn mcp(&self, table: &mut ToolTable, server: &PathComponent) -> Result<McpConfig, ServiceError> {
         let tool = mcp::tool_for(self.facts().catalog().tools(), server.as_str())
             .ok_or_else(|| ServiceError::Unknown(server.to_string()))?;
-        let section = tool.serve.as_ref().and_then(|s| s.get("mcp")).cloned().unwrap_or(Value::Null);
-        let holding: BTreeSet<String> = self.holding(&section).into_iter().collect();
+        let holding: BTreeSet<String> = mcp::mcp_of(tool).map(|m| self.holding(m)).into_iter().flatten().collect();
         let installed = |eco: &str, name: &str| self.installed(UnitId::ROOT, eco, name);
         let package_dir = |eco: &str, name: &str| self.package_dir("", eco, name);
         let platform = Platform::current()
@@ -233,36 +233,27 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
 
     /// The ids of an MCP server's languages that hold here, in its order, each once (06.141): its pack is active
     /// or one of its `files` is at the root, and its `version` holds on the project's package.
-    fn holding(&self, mcp: &Value) -> Vec<String> {
+    fn holding(&self, mcp: &McpServe) -> Vec<String> {
         let facts = self.facts();
         let active = self.plan.activation().active();
         let root_files: Vec<&String> = facts.units().root().files().iter().filter(|f| !f.contains('/')).collect();
         let mut out = Vec::new();
-        for lang in mcp.get("languages").and_then(Value::as_array).into_iter().flatten() {
-            let id = text(lang, "id");
-            if out.contains(&id) {
+        for lang in &mcp.languages {
+            if out.contains(&lang.id) {
                 continue;
             }
-            let by_pack = lang
-                .get("pack")
-                .and_then(Value::as_str)
-                .and_then(|p| PackId::parse(p).ok())
-                .is_some_and(|p| active.contains_key(&p));
-            let by_file = strings(lang.get("files"))
+            let by_pack =
+                lang.pack.as_deref().and_then(|p| PackId::parse(p).ok()).is_some_and(|p| active.contains_key(&p));
+            let by_file = lang
+                .files
                 .iter()
                 .any(|g| Glob::new(g, Dialect::FILES).is_ok_and(|g| root_files.iter().any(|f| g.is_match(f))));
-            let version = lang.get("version").is_none_or(|v| {
-                let major = self.installed(UnitId::ROOT, &text(v, "ecosystem"), &text(v, "package")).map(|v| v.major());
-                match major {
-                    Some(m) => {
-                        v.get("min").and_then(Value::as_u64).is_none_or(|x| m >= x)
-                            && v.get("max").and_then(Value::as_u64).is_none_or(|x| m <= x)
-                    }
-                    None => v.get("absent").and_then(Value::as_bool) == Some(true),
-                }
-            });
+            let version = lang
+                .version
+                .as_ref()
+                .is_none_or(|v| v.holds(self.installed(UnitId::ROOT, &v.ecosystem, &v.package).as_ref()));
             if (by_pack || by_file) && version {
-                out.push(id);
+                out.push(lang.id.clone());
             }
         }
         out
@@ -279,26 +270,25 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
             .tools()
             .filter(|t| t.provenance.owner.pack().is_none_or(|p| active.contains_key(p)))
             .filter_map(|tool| {
-                let section = tool.serve.as_ref()?.get("mcp")?.clone();
+                let section = tool.serve.as_ref()?.mcp.as_ref()?;
                 // 10.32 (177): set up only when at least one of its languages holds.
-                let holding = self.holding(&section);
+                let holding = self.holding(section);
                 if holding.is_empty() {
                     return None;
                 }
-                let server = text(&section, "server");
-                let tools = section.get("tools").cloned().unwrap_or(Value::Null);
+                let tools = section.tools.as_ref();
                 Some(Server {
                     tool: tool.id.clone(),
                     tools: ServerTools {
-                        server: server.clone(),
-                        read: strings(tools.get("read")),
-                        edit: strings(tools.get("edit")),
+                        server: section.server.clone(),
+                        read: tools.map(|t| t.read.clone()).unwrap_or_default(),
+                        edit: tools.map(|t| t.edit.clone()).unwrap_or_default(),
                     },
-                    entry: mcp_entry(&tool.id, &section, specs),
-                    files: project_files(&section, &name, &holding),
+                    entry: mcp_entry(&tool.id, section, specs),
+                    files: project_files(section, &name, &holding),
                     // 10.33 (176): the runtime-state directories the facet names.
-                    runtime: strings(section.get("runtime")),
-                    conflicts: strings(section.pointer("/conflicts/plugins")),
+                    runtime: section.runtime.clone(),
+                    conflicts: section.conflicts.as_ref().map(|c| c.plugins.clone()).unwrap_or_default(),
                 })
             })
             .collect()
@@ -410,7 +400,7 @@ fn installed_packages(prefix: &Path, pattern: &str) -> Option<(String, PathBuf)>
 /// A server's `.mcp.json` entry (10.32): Forge's `serve mcp` where Forge is installed, else the pinned server run
 /// without Forge (`start.without_forge`, from the directory Claude Code started in); its tools load with the
 /// session.
-fn mcp_entry(tool: &ToolId, mcp: &Value, specs: &ToolSpecs) -> Value {
+fn mcp_entry(tool: &ToolId, mcp: &McpServe, specs: &ToolSpecs) -> Value {
     let pin = specs.get(tool).and_then(|s| s.provision.as_ref());
     let (package, version) = match pin {
         Some(p) => match &p.source {
@@ -428,17 +418,15 @@ fn mcp_entry(tool: &ToolId, mcp: &Value, specs: &ToolSpecs) -> Value {
         .unwrap_or_default();
     let vars = [("runtime", runtime), ("package", package), ("version", version), ("tool", tool.to_string())];
     let fill = |w: &str| vars.iter().fold(w.to_owned(), |t, (k, v)| t.replace(&format!("{{{k}}}"), v));
-    let start = mcp.get("start").cloned().unwrap_or(Value::Null);
-    let from_cwd = strings(start.get("from_cwd"));
-    let mut words: Vec<String> = strings(start.get("without_forge")).iter().map(|w| fill(w)).collect();
-    for a in strings(start.get("args")) {
+    let mut words: Vec<String> = mcp.start.without_forge.iter().map(|w| fill(w)).collect();
+    for a in &mcp.start.args {
         if a == "{project}" {
-            words.extend(from_cwd.iter().cloned());
+            words.extend(mcp.start.from_cwd.iter().cloned());
         } else {
-            words.push(a);
+            words.push(a.clone());
         }
     }
-    let server = text(mcp, "server");
+    let server = &mcp.server;
     let words: Vec<String> = words.iter().map(|w| shell_word(w)).collect();
     let command = format!(
         "command -v claude-forge >/dev/null 2>&1 && exec claude-forge serve mcp {server}; exec {}",
@@ -449,17 +437,12 @@ fn mcp_entry(tool: &ToolId, mcp: &Value, specs: &ToolSpecs) -> Value {
 
 /// A server's project files (`files`), `{name}` the repository's name as a JSON string and each `{languages}` line
 /// one `- <id>` line per language that holds, at its indent.
-fn project_files(mcp: &Value, name: &str, languages: &[String]) -> Vec<(String, String)> {
+fn project_files(mcp: &McpServe, name: &str, languages: &[String]) -> Vec<(String, String)> {
     let quoted = serde_json::to_string(name).unwrap_or_else(|_| "\"\"".to_owned());
-    let Some(files) = mcp.get("files").and_then(Value::as_object) else {
-        return Vec::new();
-    };
-    files
+    mcp.files
         .iter()
         .map(|(path, text)| {
             let text: String = text
-                .as_str()
-                .unwrap_or_default()
                 .split_inclusive('\n')
                 .map(|line| match line.trim_end().strip_suffix("{languages}") {
                     Some(indent) if indent.trim().is_empty() => {
@@ -479,12 +462,4 @@ fn shell_word(w: &str) -> String {
         && w.chars()
             .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.' | '/' | '=' | ':' | ',' | '+' | '@'));
     if plain { w.to_owned() } else { format!("'{}'", w.replace('\'', r"'\''")) }
-}
-
-fn text(v: &Value, key: &str) -> String {
-    v.get(key).and_then(Value::as_str).unwrap_or_default().to_owned()
-}
-
-fn strings(v: Option<&Value>) -> Vec<String> {
-    v.and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).map(str::to_owned).collect()
 }

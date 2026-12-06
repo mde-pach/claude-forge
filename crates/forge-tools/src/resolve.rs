@@ -61,6 +61,9 @@ pub struct ResolvedTool {
     pub version: Option<Version>,
     /// The person's personal layer for the unit, when one applies (06.45, 06.66).
     pub personal_layer: Option<PathBuf>,
+    /// The directory of Forge's install of its pin, when the executable is there: where a `tool` launch candidate's
+    /// `file` is (06.123).
+    pub install: Option<PathBuf>,
 }
 
 /// Why a tool cannot run in a unit (spec 06 "Unavailable"); each reason gives exactly one note (06.29).
@@ -330,6 +333,7 @@ impl<'w> ToolResolver<'w> {
                 provenance: found.provenance,
                 version: found.version,
                 personal_layer: crate::config::personal_layer(spec, unit.root(), unit.dir()),
+                install: self.install_of(spec, &found.exe),
             });
         }
         let mut version = match found.version.clone() {
@@ -358,6 +362,7 @@ impl<'w> ToolResolver<'w> {
             provenance: found.provenance,
             version: Some(version),
             personal_layer: crate::config::personal_layer(spec, unit.root(), unit.dir()),
+            install: self.install_of(spec, &found.exe),
         })
     }
 
@@ -368,6 +373,18 @@ impl<'w> ToolResolver<'w> {
             _ if self.net() == NetPolicy::Allowed => self.provisioner.ensure(pin).ok(),
             _ => None,
         }
+    }
+
+    /// The directory of Forge's install of the tool's pin that holds `exe` (its links followed), if one does.
+    fn install_of(&self, spec: &Tool, exe: &Path) -> Option<PathBuf> {
+        let pin = spec.provision.as_ref()?;
+        let real = fs::canonicalize(exe).unwrap_or_else(|_| exe.to_path_buf());
+        self.home()
+            .tool_cache_layers()
+            .into_iter()
+            .map(|l| l.tool_dir(&pin.tool, &pin.version))
+            .map(|d| fs::canonicalize(&d).unwrap_or(d))
+            .find(|d| real.starts_with(d))
     }
 
     /// The executable names a source looks for: the `path` entry's names, else the tool id.

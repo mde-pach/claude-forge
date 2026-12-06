@@ -9,7 +9,6 @@ use forge_core::platform::Platform;
 use forge_core::version::Version;
 use forge_tools::serve::{Candidate, LaunchContext, Launchable, NoLaunch, choose};
 use forge_tools::{ToolResolver, ToolTable, UnitView};
-use serde::Deserialize;
 use serde_json::{Value, json};
 
 /// How tools and the project's packages are found while a server's configuration is prepared.
@@ -56,12 +55,6 @@ impl Resolution<'_, '_> {
         };
         choose(candidates, &mut cx)
     }
-
-    /// The candidates of a list the tool file's load checked, typed.
-    pub fn candidates(tool: &ToolId, list: Option<&Value>) -> Result<Vec<Candidate>, String> {
-        Vec::<Candidate>::deserialize(list.unwrap_or(&Value::Null))
-            .map_err(|e| format!("invalid tool: {tool}: serve: {e}"))
-    }
 }
 
 /// The command line of an available candidate, then `args`; and the version it resolved (for the fingerprint).
@@ -103,16 +96,6 @@ pub fn unavailable(no: NoLaunch, missing: &str, version: Option<&Version>) -> St
             forge_core::template::fill(missing, &[("version", &version.map(ToString::to_string).unwrap_or_default())])
         }
     }
-}
-
-/// A string field of a validated section.
-pub(crate) fn text(v: &Value, key: &str) -> String {
-    v.get(key).and_then(Value::as_str).unwrap_or_default().to_owned()
-}
-
-/// A list of strings of a validated section.
-pub(crate) fn strings(v: Option<&Value>) -> Vec<String> {
-    v.and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).map(str::to_owned).collect()
 }
 
 /// `{name}` placeholders of `template` filled from `values`; unknown ones kept.

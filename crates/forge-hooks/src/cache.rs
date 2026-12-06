@@ -15,7 +15,6 @@ use forge_packs::model::code::Builtin;
 use forge_packs::model::items::{Action, Enforcement};
 use forge_packs::model::support::{RoleMarker, SourceSpec};
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
 
 use crate::error::HookError;
 use crate::store::{read_json, write_json};
@@ -218,7 +217,7 @@ impl SessionPlan {
             .collect();
         let servers = catalog
             .tools()
-            .filter_map(|t| t.serve.as_ref().and_then(|s| server_of(t.id.to_string(), s.value())))
+            .filter_map(|t| Some(server_of(t.id.to_string(), t.serve.as_ref()?.mcp.as_ref()?)))
             .collect();
         let packaging =
             facts.files().paths().iter().filter(|p| facts.is_marked(RoleMarker::Packaging, p)).cloned().collect();
@@ -265,31 +264,11 @@ pub(crate) fn runs_test_edits(e: &Enforcement) -> bool {
     )
 }
 
-fn strings(v: Option<&Value>) -> Vec<String> {
-    v.and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).map(str::to_owned).collect()
-}
-
 /// The server part of a tool's `serve` section (spec 06 Formats, `serve.mcp`).
-fn server_of(tool: String, serve: &Value) -> Option<Server> {
-    let mcp = serve.get("mcp")?;
-    let tools = mcp.get("tools");
-    let refused = tools
-        .and_then(|t| t.get("refused"))
-        .and_then(Value::as_array)
-        .into_iter()
-        .flatten()
-        .map(|r| Refusal {
-            tools: strings(r.get("tools")),
-            says: r.get("says").and_then(Value::as_str).unwrap_or_default().to_owned(),
-        })
-        .collect();
-    Some(Server {
-        tool,
-        server: mcp.get("server")?.as_str()?.to_owned(),
-        read: strings(tools.and_then(|t| t.get("read"))),
-        edit: strings(tools.and_then(|t| t.get("edit"))),
-        refused,
-    })
+fn server_of(tool: String, mcp: &forge_packs::model::tool_serve::McpServe) -> Server {
+    let tools = mcp.tools.clone().unwrap_or_default();
+    let refused = tools.refused.into_iter().map(|r| Refusal { tools: r.tools, says: r.says }).collect();
+    Server { tool, server: mcp.server.clone(), read: tools.read, edit: tools.edit, refused }
 }
 
 /// The inputs of a session plan, by level.

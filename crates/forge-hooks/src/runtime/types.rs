@@ -18,7 +18,6 @@ use forge_services::lock::StartLock;
 use forge_services::policy::{WAITS, Waits};
 use forge_services::server::{Place, ServerName};
 use forge_services::types::client::{TypesClient, TypesError, label};
-use serde_json::Value;
 
 use super::Live;
 use crate::decide::{TypeAnswer, TypesEffect};
@@ -126,7 +125,7 @@ fn label_of(unit: &str) -> String {
 
 /// The language name a type-service tool serves (`serve.types.language`): what its service is asked with.
 fn service_language(catalog: &Catalog, tool: &forge_core::ids::ToolId) -> Option<String> {
-    catalog.tool(tool)?.serve.as_ref()?.get("types")?.get("language").and_then(Value::as_str).map(str::to_owned)
+    Some(catalog.tool(tool)?.serve.as_ref()?.types.as_ref()?.language.clone())
 }
 
 /// One diagnostic as the agent reads it.

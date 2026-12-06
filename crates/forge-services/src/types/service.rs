@@ -321,7 +321,7 @@ impl Service<'_> {
             root: self.config.root.clone(),
             unit: self.config.unit.clone(),
             command: launched.command,
-            section: launched.section,
+            server: launched.server,
             settings: launched.settings,
             log: self.log_path.clone(),
             files: self.config.files.clone(),

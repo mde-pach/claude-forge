@@ -8,8 +8,9 @@ use std::path::Path;
 use forge_core::file_uri::uri;
 use forge_sdk::types::{
     DiagSeverity, Diagnostic, JsonRpc, LanguageClients, LanguageConnection, Pending, ServerError, ServerLaunch,
+    TypesServer,
 };
-use serde_json::{Map, Value, json};
+use serde_json::{Value, json};
 
 /// An answer to come.
 pub(crate) type Later<T> = Box<dyn FnOnce() -> Result<T, ServerError>>;
@@ -42,9 +43,9 @@ pub(crate) trait Protocol: Send {
 }
 
 /// The language id of `path` by its extension, from a server entry's `languages` (`*`: any other).
-pub(crate) fn language_id(languages: &Map<String, Value>, path: &Path) -> String {
+pub(crate) fn language_id(server: &TypesServer, path: &Path) -> String {
     let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("");
-    languages.get(ext).or_else(|| languages.get("*")).and_then(Value::as_str).unwrap_or_default().to_owned()
+    server.languages.get(ext).or_else(|| server.languages.get("*")).cloned().unwrap_or_default()
 }
 
 /// A language server, started as its entry says: initialized with its `capabilities`, its `configuration` answered
@@ -53,7 +54,7 @@ pub(crate) struct Lsp {
     conn: Box<dyn LanguageConnection>,
     info: Value,
     name: String,
-    languages: Map<String, Value>,
+    server: TypesServer,
     versions: HashMap<String, i64>,
     /// Whether one of its diagnostics is a syntax error.
     syntax: fn(&Value) -> bool,
@@ -69,12 +70,11 @@ impl Lsp {
         clients: &dyn LanguageClients,
         syntax: fn(&Value) -> bool,
     ) -> Result<Lsp, ServerError> {
-        let section = &launch.section;
-        let name = section["name"].as_str().unwrap_or_default().to_owned();
-        let configuration = section["configuration"]
-            .as_object()
-            .into_iter()
-            .flatten()
+        let server = &launch.server;
+        let name = server.name.clone();
+        let configuration = server
+            .configuration
+            .iter()
             .map(|(k, v)| (k.clone(), if v.as_str() == Some(SETTINGS) { launch.settings.clone() } else { v.clone() }))
             .collect();
         let wire = JsonRpc { configuration, root: launch.root.clone() };
@@ -85,7 +85,7 @@ impl Lsp {
             "workspaceFolders": [wire.folder()],
             "capabilities": {
                 "general": {"positionEncodings": ["utf-16"]},
-                "textDocument": section.get("capabilities").cloned().unwrap_or_else(|| json!({})),
+                "textDocument": server.capabilities.clone().unwrap_or_else(|| json!({})),
                 "workspace": {"configuration": true, "workspaceFolders": true},
             },
         });
@@ -93,8 +93,7 @@ impl Lsp {
         let conn = clients.start(launch, Box::new(wire)).map_err(did_not_start)?;
         let info = conn.request("initialize", params).wait().map_err(did_not_start)?;
         conn.notify("initialized", json!({}));
-        let languages = section["languages"].as_object().cloned().unwrap_or_default();
-        Ok(Lsp { conn, info, name, languages, versions: HashMap::new(), syntax })
+        Ok(Lsp { conn, info, name, server: server.clone(), versions: HashMap::new(), syntax })
     }
 
     /// Sends a request.
@@ -138,7 +137,7 @@ impl Protocol for Lsp {
         let v = self.versions.get(&u).copied().unwrap_or(0) + 1;
         self.versions.insert(u.clone(), v);
         if v == 1 {
-            let language = language_id(&self.languages, file);
+            let language = language_id(&self.server, file);
             self.conn.notify(
                 "textDocument/didOpen",
                 json!({"textDocument": {"uri": u, "languageId": language, "version": v, "text": text}}),

@@ -676,16 +676,11 @@ impl<'c> Sources<'_, '_, 'c> {
         let mut lsp = BTreeSet::new();
         let mut mcp = BTreeSet::new();
         for tool in facts.catalog().tools().filter(|t| used.contains(&t.id)) {
-            let Some(serve) = tool.serve.as_ref().map(|s| s.value()) else {
+            let Some(serve) = tool.serve.as_ref() else {
                 continue;
             };
-            let langs = serve.pointer("/lsp/languages").and_then(serde_json::Value::as_array);
-            for l in langs.into_iter().flatten().filter_map(serde_json::Value::as_str) {
-                lsp.insert(l.to_owned());
-            }
-            if let Some(server) = serve.pointer("/mcp/server").and_then(serde_json::Value::as_str) {
-                mcp.insert(server.to_owned());
-            }
+            lsp.extend(serve.lsp.iter().flat_map(|l| l.languages.iter().cloned()));
+            mcp.extend(serve.mcp.as_ref().map(|m| m.server.clone()));
         }
         for l in lsp {
             if let Ok(language) = forge_core::ids::PathComponent::parse(&l) {

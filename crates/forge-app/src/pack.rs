@@ -24,6 +24,7 @@ use forge_packs::ids::{FactName, RoleName};
 use forge_packs::model::condition::Atom;
 use forge_packs::model::ecosystem::Ecosystem;
 use forge_packs::model::items::{Level, Policy, PolicyCase, Rule, RuleCase, ScopeFiles};
+use forge_packs::model::tool_serve::TestFile;
 use forge_packs::model::values::{FilePattern, Polarity};
 use forge_packs::{Catalog, Inputs, Issue, IssueLevel, PersonalConfig, ProjectConfig};
 use forge_sdk::Registry;
@@ -903,30 +904,29 @@ impl RuleCases<'_> {
         let Some((tool, _)) = language.and_then(|l| l.types.as_ref()).filter(|_| asks) else {
             return Ok(None);
         };
-        let Some(types) = self.catalog.tool(tool).and_then(|t| t.serve.as_ref()).and_then(|s| s.get("types")) else {
+        let Some(types) = self.catalog.tool(tool).and_then(|t| t.serve.as_ref()?.types.as_ref()) else {
             return Ok(None);
         };
         let ecosystem = types
-            .pointer("/package/ecosystem")
-            .and_then(Value::as_str)
-            .map(|e| EcosystemId::parse(e).map_err(|e| e.to_string()))
+            .package
+            .as_ref()
+            .map(|p| EcosystemId::parse(&p.ecosystem).map_err(|e| e.to_string()))
             .transpose()?
             .or_else(|| language.and_then(|l| l.ecosystem.clone()));
-        let Some(tests) = types.get("tests") else {
+        let Some(tests) = &types.tests else {
             return Ok(ecosystem);
         };
         if let Some(eco) = &ecosystem {
-            for (name, version) in tests.get("defaults").and_then(Value::as_object).into_iter().flatten() {
+            for (name, version) in &tests.defaults {
                 if !packages.iter().any(|(e, p)| e == eco && &p.name == name) {
-                    let version = version.as_str().unwrap_or_default().to_owned();
-                    packages.push((eco.clone(), TestPackage { name: name.clone(), version }));
+                    packages.push((eco.clone(), TestPackage { name: name.clone(), version: version.clone() }));
                 }
             }
         }
         let mine: Vec<&TestPackage> =
             packages.iter().filter(|(e, _)| Some(e) == ecosystem.as_ref()).map(|(_, p)| p).collect();
-        let prefix = tests.get("types").and_then(Value::as_str);
-        let requirement = tests.get("requirement").and_then(Value::as_str).unwrap_or("{name}");
+        let prefix = tests.types.as_deref();
+        let requirement = tests.requirement.as_deref().unwrap_or("{name}");
         let fill = Fill {
             dependencies: mine.iter().map(|p| (p.name.clone(), Value::String(p.version.clone()))).collect(),
             types: mine
@@ -940,16 +940,13 @@ impl RuleCases<'_> {
                 .collect::<Vec<_>>()
                 .join(", "),
         };
-        for (path, form) in tests.get("files").and_then(Value::as_object).into_iter().flatten() {
+        for (path, form) in &tests.files {
             if head.contains_key(path) || files.contains_key(path) {
                 continue;
             }
-            let text = match (form.get("text").and_then(Value::as_str), form.get("json")) {
-                (Some(t), _) => fill.text(t),
-                (None, Some(j)) => format!("{}\n", pretty(&fill.json(j))),
-                (None, None) => {
-                    return Err(format!("{tool}: serve.types.tests.files.{path} gives no text or json"));
-                }
+            let text = match form {
+                TestFile::Text { text } => fill.text(text),
+                TestFile::Json { json } => format!("{}\n", pretty(&fill.json(json))),
             };
             head.insert(path.clone(), text);
         }

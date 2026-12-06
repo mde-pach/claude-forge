@@ -61,18 +61,6 @@ pub enum NoLaunch {
     Missing,
 }
 
-fn install_dir(resolved: &ResolvedTool) -> Option<PathBuf> {
-    let exe = PathBuf::from(resolved.argv.first()?);
-    let real = std::fs::canonicalize(&exe).unwrap_or(exe);
-    // `<install>/bin/<exe>` or `<install>/<exe>`.
-    let parent = real.parent()?;
-    Some(if parent.file_name().is_some_and(|n| n == "bin") {
-        parent.parent()?.to_path_buf()
-    } else {
-        parent.to_path_buf()
-    })
-}
-
 /// The first existing file under `base` matching `pattern`, a relative path whose segments are globs of one name
 /// each (`forge_core::glob`, hidden names included). Matches are tried in name order, so the choice is the same on
 /// every machine.
@@ -108,7 +96,7 @@ pub fn choose(candidates: &[Candidate], cx: &mut LaunchContext<'_, '_>) -> Resul
                     let Some(f) = file else {
                         return Ok(Launchable::Tool { resolved, file: None });
                     };
-                    if let Some(p) = install_dir(&resolved).and_then(|d| first_match(&d, f)) {
+                    if let Some(p) = resolved.install.as_deref().and_then(|d| first_match(d, f)) {
                         return Ok(Launchable::Tool { resolved, file: Some(p) });
                     }
                 }

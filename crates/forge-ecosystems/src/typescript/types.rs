@@ -12,9 +12,9 @@ use forge_core::file_uri::{path_of, uri};
 use forge_sdk::Ports;
 use forge_sdk::types::{
     ConfigureInput, Configured, Decl, DiagSeverity, Diagnostic, Findings, Found, Incoming, Known, LanguageClients,
-    LanguageConnection, ServerError, ServerLaunch, TypeServer, TypeServiceCode, Wire,
+    LanguageConnection, ServerError, ServerLaunch, TypeServer, TypeServiceCode, TypesServer, Wire,
 };
-use serde_json::{Map, Value, json};
+use serde_json::{Value, json};
 
 use super::tsscan::{alias_members, heritage, in_import, key_position, name_at, skip_trivia, top_level_names};
 use crate::lsp::{
@@ -36,16 +36,15 @@ fn start(
     clients: &dyn LanguageClients,
     _: &Ports<'_>,
 ) -> Result<Box<dyn TypeServer>, ServerError> {
-    let section = &launch.section;
     // the server entry's `protocol`: `tsserver` (TypeScript 6 and older), else LSP
-    let server: Box<dyn TsProtocol> = if section["protocol"] == "tsserver" {
+    let server: Box<dyn TsProtocol> = if launch.server.protocol.as_deref() == Some("tsserver") {
         Box::new(TsServer::start(launch, clients)?)
     } else {
         // TypeScript's syntax errors are its diagnostics 1000–1999
         let syntax = |d: &Value| d["code"].as_i64().is_some_and(|c| (1000..2000).contains(&c));
         Box::new(Lsp::start(launch, clients, syntax)?)
     };
-    let deprecated = section["deprecated"].as_array().into_iter().flatten().filter_map(Value::as_i64).collect();
+    let deprecated = launch.server.deprecated.to_vec();
     let preload = preload(&launch.root, &launch.files);
     Ok(Box::new(TypeService::new(&launch.root, server, TypeScript { deprecated }, preload)))
 }
@@ -177,7 +176,7 @@ struct TsServer {
     conn: Box<dyn LanguageConnection>,
     name: String,
     root: PathBuf,
-    languages: Map<String, Value>,
+    server: TypesServer,
     /// What it was last shown, by file: its next change is the span that differs.
     shown: HashMap<PathBuf, String>,
 }
@@ -198,19 +197,18 @@ fn ts_loc(span: &Value) -> Option<Loc> {
 impl TsServer {
     /// Starts tsserver, configured with the entry's `configure`; it is named with the version it says.
     fn start(launch: &ServerLaunch, clients: &dyn LanguageClients) -> Result<TsServer, ServerError> {
-        let section = &launch.section;
-        let mut name = section["name"].as_str().unwrap_or_default().split(' ').next().unwrap_or("").to_owned();
+        let server = &launch.server;
+        let mut name = server.name.split(' ').next().unwrap_or("").to_owned();
         let did_not_start = |e: ServerError| ServerError::Failed(format!("{name} did not start: {e}"));
         let conn = clients.start(launch, Box::new(TsserverFraming)).map_err(did_not_start)?;
-        let configure = section.get("configure").cloned().unwrap_or_else(|| json!({}));
+        let configure = server.configure.clone().unwrap_or_else(|| json!({}));
         conn.request("configure", configure).wait().map_err(did_not_start)?;
         if let Ok(status) = conn.request("status", json!({})).wait()
             && let Some(v) = status["version"].as_str()
         {
             name = format!("{name} {v}");
         }
-        let languages = section["languages"].as_object().cloned().unwrap_or_default();
-        Ok(TsServer { conn, name, root: launch.root.clone(), languages, shown: HashMap::new() })
+        Ok(TsServer { conn, name, root: launch.root.clone(), server: server.clone(), shown: HashMap::new() })
     }
 
     fn ask(&self, command: &str, args: Value) -> Result<Value, ServerError> {
@@ -242,7 +240,7 @@ impl Protocol for TsServer {
         let name = file.to_string_lossy();
         match self.shown.get(file) {
             None => {
-                let kind = language_id(&self.languages, file);
+                let kind = language_id(&self.server, file);
                 let open =
                     json!({"file": name, "fileContent": text, "scriptKindName": kind, "projectRootPath": self.root});
                 self.conn.notify("open", open);

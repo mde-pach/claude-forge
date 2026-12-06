@@ -13,12 +13,13 @@ use forge_core::output::{Note, NoteKind};
 use forge_core::world::clock::Clock;
 use forge_core::world::proc::{Invocation, Proc};
 use forge_packs::model::support::Tool;
+use forge_packs::model::tool_serve::McpServe;
 use forge_sdk::types::JsonRpc;
 use serde_json::{Value, json};
 
 use crate::child::{Child, Framing, Spawn, Stderr};
 use crate::error::ServiceError;
-use crate::launch::{Resolution, fill, strings, text};
+use crate::launch::{Resolution, fill};
 use crate::lifecycle::{Event as Life, Runtime, State, Supervisor};
 use crate::policy::{Supervision, Waits};
 
@@ -63,7 +64,12 @@ pub struct Settings {
 
 /// The tool whose `serve.mcp.server` is `server`.
 pub fn tool_for<'t>(tools: impl IntoIterator<Item = &'t Tool>, server: &str) -> Option<&'t Tool> {
-    tools.into_iter().find(|t| t.serve.as_ref().and_then(|s| s.get("mcp")).is_some_and(|m| text(m, "server") == server))
+    tools.into_iter().find(|t| mcp_of(t).is_some_and(|m| m.server == server))
+}
+
+/// A tool's `serve.mcp`.
+pub fn mcp_of(tool: &Tool) -> Option<&McpServe> {
+    tool.serve.as_ref()?.mcp.as_ref()
 }
 
 /// What preparing an MCP server needs.
@@ -85,13 +91,8 @@ pub struct McpInput<'a, 'w> {
 /// Prepares an MCP server.
 pub fn prepare(input: McpInput<'_, '_>) -> Result<McpConfig, ServiceError> {
     let McpInput { root, tool, holding, forge, home, resolution } = input;
-    let mcp = tool
-        .serve
-        .as_ref()
-        .and_then(|s| s.get("mcp"))
-        .cloned()
-        .ok_or_else(|| ServiceError::Unknown(tool.id.to_string()))?;
-    let label = text(&mcp, "label");
+    let mcp = mcp_of(tool).ok_or_else(|| ServiceError::Unknown(tool.id.to_string()))?;
+    let label = mcp.label.clone();
     let resolved = resolution
         .table
         .resolve(resolution.resolver, resolution.unit, &tool.id)
@@ -99,27 +100,25 @@ pub fn prepare(input: McpInput<'_, '_>) -> Result<McpConfig, ServiceError> {
         .map_err(|u| ServiceError::Unavailable(format!("{label} could not be started: {u}")))?;
     let root_text = root.to_string_lossy().into_owned();
     let values = [(ROOT.to_owned(), root_text)];
-    let start = mcp.get("start").cloned().unwrap_or(Value::Null);
-    let project: Vec<String> = strings(start.get("project")).iter().map(|w| fill(w, &values)).collect();
+    let project: Vec<String> = mcp.start.project.iter().map(|w| fill(w, &values)).collect();
     let mut command = resolved.argv.clone();
-    for arg in strings(start.get("args")) {
+    for arg in &mcp.start.args {
         if arg == PROJECT {
             command.extend(project.iter().cloned());
         } else {
-            command.push(fill(&arg, &values));
+            command.push(fill(arg, &values));
         }
     }
     let mut notes = Vec::new();
-    let home_section = mcp.get("home");
-    let settings = home_section.and_then(|h| h.get("settings")).map(|s| {
+    let settings = mcp.home.as_ref().and_then(|h| h.settings.as_ref()).map(|s| {
         let mut servers = Vec::new();
-        for language in mcp.get("languages").and_then(Value::as_array).into_iter().flatten() {
-            let id = text(language, "id");
-            let Some(provided) = language.get("provider").and_then(|p| p.get("forge")) else { continue };
+        for language in &mcp.languages {
+            let id = language.id.clone();
+            let Some(provided) = language.provider.forge() else { continue };
             if !holding.contains(&id) {
                 continue;
             }
-            let failed = strings(Some(provided)).iter().find_map(|t| {
+            let failed = provided.iter().find_map(|t| {
                 let t = forge_core::ids::ToolId::parse(t).ok()?;
                 resolution.table.resolve(resolution.resolver, resolution.unit, &t).clone().err().map(|u| u.to_string())
             });
@@ -134,11 +133,12 @@ pub fn prepare(input: McpInput<'_, '_>) -> Result<McpConfig, ServiceError> {
                 )),
             }
         }
-        let object = |k: &str| s.get(k).and_then(Value::as_object).cloned().unwrap_or_default();
-        let settings = Settings { key: text(s, "key"), entry: object("entry"), required: object("required"), servers };
-        (home.join(text(s, "file")), settings)
+        let entry = s.entry.iter().map(|(k, v)| (k.clone(), v.clone())).collect();
+        let required = s.required.iter().map(|(k, v)| (k.clone(), v.clone())).collect();
+        let settings = Settings { key: s.key.clone(), entry, required, servers };
+        (home.join(&s.file), settings)
     });
-    let home = home_section.map(|h| (text(h, "variable"), home.clone()));
+    let home = mcp.home.as_ref().map(|h| (h.variable.clone(), home.clone()));
     Ok(McpConfig { root: root.to_path_buf(), label, command, home, settings, notes })
 }
 

@@ -3,12 +3,10 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use forge_core::version::Version;
-use serde_json::Value;
 
 use crate::ids::{CommandId, EcosystemId, FactName, OpName, RoleName, ToolId};
 use crate::issues::{Origin, ptr};
 use crate::load::{Ctx, Found, find_cycle, globs};
-use crate::model::Section;
 use crate::model::code::kind;
 use crate::model::condition::Site;
 use crate::model::support::{
@@ -92,7 +90,7 @@ fn version(s: &str, file: &crate::issues::FileRef, pointer: String, ctx: &mut Ct
 pub(crate) fn compile_tools(found: Vec<Found>, ctx: &mut Ctx<'_>) -> BTreeMap<ToolId, Tool> {
     let mut out = BTreeMap::new();
     let mut provisioned: BTreeSet<ToolId> = BTreeSet::new();
-    let mut read: Vec<(ToolId, Found, Origin, wt::ToolFile, Value, Option<Provision>)> = Vec::new();
+    let mut read: Vec<(ToolId, Found, Origin, wt::ToolFile, Option<Provision>)> = Vec::new();
     for f in found {
         let Ok(id) = ToolId::parse(&f.id) else {
             continue;
@@ -124,16 +122,16 @@ pub(crate) fn compile_tools(found: Vec<Found>, ctx: &mut Ctx<'_>) -> BTreeMap<To
                 );
             }
         }
-        if let Some((wire, raw)) =
+        if let Some((wire, _)) =
             ctx.reader.read_raw::<wt::ToolFile>(Kind::Tool, &f.file.file, f.file.content.as_bytes(), &mut ctx.issues)
         {
             if (origin == Origin::Bundled && wire.provision.is_some()) || bundled_pin.is_some() {
                 provisioned.insert(id.clone());
             }
-            read.push((id, f, origin, wire, raw, bundled_pin));
+            read.push((id, f, origin, wire, bundled_pin));
         }
     }
-    for (id, f, origin, mut w, raw, bundled_pin) in read {
+    for (id, f, origin, mut w, bundled_pin) in read {
         let file = f.file.file.clone();
         let owner = f.owner.clone();
         let mut sources = Vec::new();
@@ -340,7 +338,7 @@ pub(crate) fn compile_tools(found: Vec<Found>, ctx: &mut Ctx<'_>) -> BTreeMap<To
                 readers,
                 diagnostics: w.diagnostics.take().unwrap_or_default(),
                 provision,
-                serve: w.serve.as_ref().map(|_| Section::at(&raw, "/serve")),
+                serve: w.serve.take(),
                 type_service,
                 id,
             },

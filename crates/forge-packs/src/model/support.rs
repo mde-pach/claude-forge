@@ -9,6 +9,7 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use crate::ids::{CommandId, DataName, EcosystemId, OpName, RoleName, ToolId};
+use crate::model::Provenance;
 use crate::model::condition::{Condition, Run};
 use crate::model::tool_audit::Audit;
 use crate::model::tool_config::Config;
@@ -17,7 +18,6 @@ use crate::model::tool_provision::Provision;
 use crate::model::tool_reader::Reader;
 use crate::model::tool_version::VersionRead;
 use crate::model::values::{Globs, Pattern};
-use crate::model::{Provenance, Section};
 
 // ---------------------------------------------------------------------------------------------------------------
 // Roles
@@ -264,7 +264,7 @@ pub struct Tool {
     /// Forge's pin, if any (bundled tools only).
     pub provision: Option<Provision>,
     /// What Forge serves from it (types, LSP, MCP), as validated; `None`: nothing (bundled tools only).
-    pub serve: Option<Section>,
+    pub serve: Option<crate::model::tool_serve::Serve>,
     /// The `type-service` code serving types (`serve.types.code`).
     pub type_service: Option<crate::model::code::CodeRef<crate::model::code::kind::TypeService>>,
 }

@@ -9,13 +9,14 @@ use forge_core::glob::Globs;
 use forge_core::ids::ToolId;
 use forge_core::version::Version;
 use forge_packs::model::support::Tool;
+use forge_packs::model::tool_serve::{TypesServe, TypesServer};
 use forge_sdk::Ports;
 use forge_sdk::Registry;
 use forge_sdk::kind::TypeService;
 use forge_sdk::types::{ConfigureInput, Environment, TypeServiceCode};
 use serde_json::{Value, json};
 
-use crate::launch::{Package, Resolution, command_of, strings, text, unavailable};
+use crate::launch::{Package, Resolution, command_of, unavailable};
 use crate::server::Fingerprint;
 
 /// The server a language runs, as resolved: its command line and what its code configured.
@@ -23,8 +24,8 @@ use crate::server::Fingerprint;
 pub struct Launched {
     /// The command line (the launch candidate that resolved, then the entry's `args`).
     pub command: Vec<String>,
-    /// The server entry, as the tool file gives it.
-    pub section: Value,
+    /// The server entry.
+    pub server: TypesServer,
     /// The settings its code configured.
     pub settings: Value,
     /// What its code could not set up: notes for the person.
@@ -103,51 +104,35 @@ pub enum PrepareError {
     },
 }
 
-/// The first server entry whose `version` range holds for the package's major version (06.125); without a
-/// package, the first entry without a range.
-fn entry(servers: &[Value], major: Option<u64>) -> Option<&Value> {
-    servers.iter().find(|s| {
-        let range = s.get("version");
-        let min = range.and_then(|r| r.get("min")).and_then(Value::as_u64);
-        let max = range.and_then(|r| r.get("max")).and_then(Value::as_u64);
-        match major {
-            Some(m) => min.is_none_or(|x| m >= x) && max.is_none_or(|x| m <= x),
-            None => min.is_none() && max.is_none(),
-        }
-    })
-}
-
-/// Prepares one tool's language; also returns what its fingerprint covers.
-fn language(tool: &Tool, code: TypeServiceCode, input: &mut TypesInput<'_, '_>) -> (Language, Value) {
-    let types = tool.serve.as_ref().and_then(|s| s.get("types")).cloned().unwrap_or(Value::Null);
-    let runtimes: Vec<ToolId> = strings(types.get("runtimes")).iter().filter_map(|r| ToolId::parse(r).ok()).collect();
-    let declared = types.get("package");
-    let package = declared.map_or_else(Package::default, |p| {
-        let (eco, name) = (text(p, "ecosystem"), text(p, "name"));
-        Package {
-            installed: (input.resolution.installed)(&eco, &name),
-            dir: (input.resolution.package_dir)(&eco, &name),
-        }
+/// Prepares one tool's language (its `serve.types`); also returns what its fingerprint covers.
+fn language(
+    tool: &Tool,
+    types: &TypesServe,
+    code: TypeServiceCode,
+    input: &mut TypesInput<'_, '_>,
+) -> (Language, Value) {
+    let declared = types.package.as_ref();
+    let package = declared.map_or_else(Package::default, |p| Package {
+        installed: (input.resolution.installed)(&p.ecosystem, &p.name),
+        dir: (input.resolution.package_dir)(&p.ecosystem, &p.name),
     });
-    let servers = types.get("servers").and_then(Value::as_array).cloned().unwrap_or_default();
     let launch = (|| {
         if let (Some(p), None) = (declared, &package.installed) {
-            return Err(text(p, "absent"));
+            return Err(p.absent.clone());
         }
-        let entry = entry(&servers, package.installed.as_ref().map(Version::major))
-            .ok_or_else(|| declared.map(|p| text(p, "missing")).unwrap_or_default())?;
-        let candidates = Resolution::candidates(&tool.id, entry.get("run"))?;
+        let entry = types
+            .server_for(package.installed.as_ref().map(Version::major))
+            .ok_or_else(|| declared.map(|p| p.missing.clone()).unwrap_or_default())?;
         let launchable = input
             .resolution
-            .choose(&candidates, &package, &runtimes)
-            .map_err(|no| unavailable(no, &text(entry, "missing"), package.installed.as_ref()))?;
-        let (command, version) = command_of(&launchable, &strings(entry.get("args")));
-        let ecosystem = declared.map(|p| text(p, "ecosystem")).unwrap_or_default();
-        let environment = (input.environment)(&ecosystem);
+            .choose(&entry.run, &package, &types.runtimes)
+            .map_err(|no| unavailable(no, &entry.missing, package.installed.as_ref()))?;
+        let (command, version) = command_of(&launchable, &entry.args);
+        let environment = (input.environment)(declared.map_or("", |p| p.ecosystem.as_str()));
         let configured = (code.configure)(
             &ConfigureInput {
                 root: input.root,
-                section: entry,
+                server: entry,
                 command: &command,
                 environment: environment.as_ref(),
                 asked: input.asked,
@@ -155,21 +140,22 @@ fn language(tool: &Tool, code: TypeServiceCode, input: &mut TypesInput<'_, '_>) 
             &input.ports,
         );
         let launched =
-            Launched { command, section: entry.clone(), settings: configured.settings, failures: configured.failures };
+            Launched { command, server: entry.clone(), settings: configured.settings, failures: configured.failures };
         Ok((launched, version))
     })();
+    let file = tool.provenance.hash.to_string();
     let covered = match &launch {
-        Ok((l, version)) => json!({"tool": tool.id.as_str(), "serve": types, "command": l.command,
+        Ok((l, version)) => json!({"tool": tool.id.as_str(), "file": file, "command": l.command,
             "version": version, "settings": l.settings}),
-        Err(why) => json!({"tool": tool.id.as_str(), "serve": types, "unavailable": why}),
+        Err(why) => json!({"tool": tool.id.as_str(), "file": file, "unavailable": why}),
     };
     let language = Language {
         tool: tool.id.clone(),
-        label: text(&types, "label"),
+        label: types.label.clone(),
         code,
         launch: launch.map(|(l, _)| l),
-        preload: types.get("preload").and_then(Value::as_bool) == Some(true),
-        watch: strings(types.get("watch")),
+        preload: types.preload,
+        watch: types.watch.clone(),
     };
     (language, covered)
 }
@@ -179,17 +165,17 @@ pub fn prepare(mut input: TypesInput<'_, '_>) -> Result<TypesConfig, PrepareErro
     let mut languages = BTreeMap::new();
     let mut covered = serde_json::Map::new();
     for tool in std::mem::take(&mut input.tools) {
-        let Some(code_ref) = &tool.type_service else {
+        let (Some(code_ref), Some(types)) = (&tool.type_service, tool.serve.as_ref().and_then(|s| s.types.as_ref()))
+        else {
             continue;
         };
         let code = input
             .registry
             .get::<TypeService>(code_ref)
             .map_err(|e| PrepareError::Code { tool: tool.id.clone(), why: e.to_string() })?;
-        let name = tool.serve.as_ref().and_then(|s| s.get("types")).map(|t| text(t, "language")).unwrap_or_default();
-        let (language, fp) = language(tool, code, &mut input);
-        covered.insert(name.clone(), fp);
-        languages.insert(name, language);
+        let (language, fp) = language(tool, types, code, &mut input);
+        covered.insert(types.language.clone(), fp);
+        languages.insert(types.language.clone(), language);
     }
     let fingerprint = Fingerprint::of(&json!({"unit": input.unit, "languages": covered}));
     Ok(TypesConfig {
