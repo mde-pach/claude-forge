@@ -44,7 +44,7 @@ pub struct RolePattern {
     pub anchor: RoleAnchor,
     /// Where it comes from.
     pub source: PatternSource,
-    compiled: Option<Glob>,
+    compiled: Glob,
 }
 
 /// A role as this repository has it.
@@ -86,11 +86,13 @@ impl EffectiveRole {
         let hit = |p: Polarity| {
             self.patterns.iter().any(|r| {
                 r.polarity == p
-                    && r.compiled.as_ref().is_some_and(|g| match r.anchor {
-                        RoleAnchor::Repository => g.is_match(path) && files.reaches(&r.glob, path),
-                        RoleAnchor::Unit if dir.is_empty() => g.is_match(path) && files.reaches(&r.glob, path),
-                        RoleAnchor::Unit => g.is_match(within) && files.reaches(&format!("{dir}/{}", r.glob), path),
-                    })
+                    && match r.anchor {
+                        RoleAnchor::Repository => r.compiled.is_match(path) && files.reaches(&r.glob, path),
+                        RoleAnchor::Unit if dir.is_empty() => r.compiled.is_match(path) && files.reaches(&r.glob, path),
+                        RoleAnchor::Unit => {
+                            r.compiled.is_match(within) && files.reaches(&format!("{dir}/{}", r.glob), path)
+                        }
+                    }
             })
         };
         hit(Polarity::Include) && !hit(Polarity::Exclude)
@@ -169,18 +171,19 @@ impl Roles {
                     }
                 }
             }
-            let notes = own.get(&role.name).map(|(_, n)| n.clone()).unwrap_or_default();
+            let mut notes = own.get(&role.name).map(|(_, n)| n.clone()).unwrap_or_default();
             let mut seen = BTreeSet::new();
             let patterns = patterns
                 .into_iter()
                 .filter(|(g, _, anchor)| seen.insert((g.clone(), *anchor)))
-                .map(|(g, source, anchor)| {
+                .filter_map(|(g, source, anchor)| {
                     let (polarity, glob) = match g.strip_prefix('!') {
                         Some(rest) => (Polarity::Exclude, rest.to_owned()),
                         None => (Polarity::Include, g),
                     };
-                    let compiled = Glob::new(&glob, Dialect::FILES).ok();
-                    RolePattern { polarity, glob, anchor, source, compiled }
+                    // A pattern a tool's config gave may not compile: it is said under the role (03.47).
+                    let compiled = Glob::new(&glob, Dialect::FILES).map_err(|e| notes.push(e.to_string())).ok()?;
+                    Some(RolePattern { polarity, glob, anchor, source, compiled })
                 })
                 .collect();
             roles.insert(
@@ -584,7 +587,7 @@ fn read_part(p: &Part, files: &RepoFiles, notes: &mut Vec<String>) -> Option<Vec
     let mut targets: Vec<String> = Vec::new();
     for entry in each.files.iter().flat_map(|t| fill(t, &read)) {
         if has_wildcard(&entry) {
-            let Ok(glob) = Glob::new(&entry, Dialect::FILES) else {
+            let Ok(glob) = Glob::new(&entry, Dialect::FILES).map_err(|e| notes.push(e.to_string())) else {
                 continue;
             };
             for f in files.paths() {

@@ -56,6 +56,8 @@ enum Matcher {
 #[derive(Debug, Clone)]
 pub struct Glob {
     pattern: String,
+    /// The length of the literal directory it was anchored under ([`Glob::anchored`]); the matcher matches the rest.
+    base: usize,
     matcher: Matcher,
 }
 
@@ -85,15 +87,25 @@ impl Glob {
         } else {
             Matcher::Literal
         };
-        Ok(Glob { pattern: pattern.to_owned(), matcher })
+        Ok(Glob { pattern: pattern.to_owned(), base: 0, matcher })
+    }
+
+    /// This glob under the directory `dir`, written `dir/<glob>`: `dir` is literal, so it cannot fail.
+    pub fn anchored(&self, dir: &str) -> Glob {
+        let pattern = format!("{dir}/{}", self.pattern);
+        Glob { base: pattern.len() - self.pattern.len() + self.base, pattern, matcher: self.matcher.clone() }
     }
 
     /// Whether `path` matches. A match that exceeds the regex engine's backtracking limit counts as no match.
     pub fn is_match(&self, path: &str) -> bool {
-        match &self.matcher {
-            Matcher::Literal => self.pattern == path,
-            Matcher::Regex(r) => r.is_match(path).unwrap_or(false),
-        }
+        let (Some(dir), Some(rest)) = (path.get(..self.base), path.get(self.base..)) else {
+            return false;
+        };
+        dir == &self.pattern[..self.base]
+            && match &self.matcher {
+                Matcher::Literal => &self.pattern[self.base..] == rest,
+                Matcher::Regex(r) => r.is_match(rest).unwrap_or(false),
+            }
     }
 
     /// The glob as written.

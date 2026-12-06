@@ -5,7 +5,7 @@
 
 use std::collections::BTreeMap;
 
-use forge_core::glob::{Dialect, Glob};
+use forge_core::glob::Glob;
 use forge_core::ids::ToolId;
 use forge_packs::ids::{CapabilityId, Decidable, PackId, RoleName, RuleId, SetupId};
 use forge_packs::model::Owner;
@@ -163,8 +163,17 @@ pub enum ScopePath<'a> {
 
 #[derive(Debug, Clone)]
 enum ScopeEntry<'c> {
-    Glob { polarity: Polarity, anchor: Anchor, written: &'c Glob, here: Option<Glob> },
-    Role { polarity: Polarity, role: &'c RoleName },
+    /// `here`: the glob as it matches repository paths in the unit (a unit glob anchored at the unit's directory).
+    Glob {
+        polarity: Polarity,
+        anchor: Anchor,
+        written: &'c Glob,
+        here: Glob,
+    },
+    Role {
+        polarity: Polarity,
+        role: &'c RoleName,
+    },
 }
 
 /// A rule's scope in one unit (04.5–04.9), compiled: its globs anchored at the unit, its roles' files there.
@@ -189,10 +198,8 @@ impl<'c> UnitScope<'c> {
                     .map(|p| match p {
                         FilePattern::Glob { polarity, anchor, glob } => {
                             let here = match anchor {
-                                Anchor::Unit if !dir.is_empty() => {
-                                    Glob::new(&format!("{dir}/{}", glob.as_str()), Dialect::FILES).ok()
-                                }
-                                Anchor::Unit | Anchor::Repository => None,
+                                Anchor::Unit if !dir.is_empty() => glob.anchored(dir),
+                                Anchor::Unit | Anchor::Repository => glob.clone(),
                             };
                             ScopeEntry::Glob { polarity: *polarity, anchor: *anchor, written: glob, here }
                         }
@@ -250,7 +257,7 @@ impl<'c> UnitScope<'c> {
                     written.is_match(path) && facts.files().reaches(written.as_str(), path)
                 }
                 ScopeEntry::Glob { written, here, .. } => {
-                    let glob = if outside { *written } else { here.as_ref().unwrap_or(written) };
+                    let glob = if outside { *written } else { here };
                     glob.is_match(path) && (outside || facts.files().reaches(glob.as_str(), path))
                 }
                 ScopeEntry::Role { .. } if outside => false,
@@ -272,8 +279,8 @@ impl<'c> UnitScope<'c> {
             Some(entries) => {
                 for e in entries {
                     match e {
-                        ScopeEntry::Glob { polarity, written, here, .. } => {
-                            out.push(format!("{}{}", bang(*polarity), here.as_ref().unwrap_or(written).as_str()));
+                        ScopeEntry::Glob { polarity, here, .. } => {
+                            out.push(format!("{}{}", bang(*polarity), here.as_str()));
                         }
                         ScopeEntry::Role { polarity, role } => {
                             for p in facts.roles().get(role).into_iter().flat_map(|r| r.patterns()) {

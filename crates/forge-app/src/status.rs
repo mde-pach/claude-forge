@@ -2,9 +2,9 @@
 //! item, or as the change set's diffs.
 
 use forge_core::output::{Note, NoteKind};
+use forge_packs::Catalog;
 use forge_packs::ids::Decidable;
 use forge_packs::model::Provenance;
-use forge_packs::Catalog;
 use forge_tools::provision::{NetPolicy, Offline};
 use strum::VariantArray as _;
 

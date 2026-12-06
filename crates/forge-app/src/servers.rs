@@ -369,7 +369,7 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
         let (env, installed) = (e.environment.as_ref()?, e.installed.as_ref()?);
         Self::up(unit)
             .into_iter()
-            .map(|d| env.prefix(&self.root, &d).join(name))
+            .map(|d| env.prefix(self.root, &d).join(name))
             .find(|p| p.join(&installed.manifest).is_file())
     }
 
@@ -398,7 +398,7 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
     fn environment(&self, unit: &str, eco: &str) -> Option<Environment> {
         let env = self.ecosystem(eco)?.environment.as_ref()?;
         let runtime = env.runtime.as_ref()?;
-        let prefix = Self::up(unit).into_iter().map(|d| env.prefix(&self.root, &d)).find(|p| env.is_at(p))?;
+        let prefix = Self::up(unit).into_iter().map(|d| env.prefix(self.root, &d)).find(|p| env.is_at(p))?;
         let exe = prefix.join(&env.bin).join(&runtime.exe);
         let pattern = &runtime.packages;
         let (version, packages) = installed_packages(&prefix, pattern)
