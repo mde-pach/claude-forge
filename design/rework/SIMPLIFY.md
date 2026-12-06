@@ -31,15 +31,15 @@ Steps: 0 CI green · 1 delete what nothing uses · 2 one typed model · 3 one ow
 | B.4 | 3 | Bug: kv-lines/text mean different things in conditions and enforcements (7.1, 2.3) | open |
 | B.5 | 4 | Bug: pack test and sessions judge `is_executable` differently (4.14) | open |
 | B.6 | 4 | Bug: two ToolsHere disagree on 05.18 (4.14) | done: both ToolsHere went with the unused capability `needs` (D.8) |
-| B.7 | 2 | Bug: two readers of an ecosystem's `installed` use different defaults (4.1) | open |
+| B.7 | 2 | Bug: two readers of an ecosystem's `installed` use different defaults (4.1) | done: one reader, `Installed::version` (forge-packs model/environment.rs): the declared format, `name` and `version` keys (06.15) for the tool resolver and the MCP servers |
 | B.8 | 3 | Bug: a table location in a JSON config is never found (3.4) | open |
-| B.9 | 2 | Bug: a bad anchored glob silently falls back to the unanchored one (7.8) | open |
+| B.9 | 2 | Bug: a bad anchored glob silently falls back to the unanchored one (7.8) | done: `Glob::anchored` (forge-core) cannot fail; `ScopeEntry::Glob.here` is a Glob, the `unwrap_or(written)` uses go |
 | B.10 | 5 | Bug: Tool(spec) hook permissions on other tools never match (6.18) | open |
 | B.11 | 6 | Bug: s09_67 passes without testing anything when the socket is under $TMPDIR (9.6) | open |
 | B.12 | 6 | Bug: `cargo t s02_packs` starts the whole pack run (8.3) | open |
 | B.13 | 2 | Bug (unsure): Candidate::of ignores a finding's related locations when matching accept entries (7 report #7) | open |
 | B.14 | 6 | Test runs leave temp dirs in $TMPDIR (688 `.tmp*`, 4.3 GB) and test-projects grew to 7 GB: find the creator, clean up, bound the cache | done: run dirs /tmp/ft/<run> cleared by cargo t; test-projects older than 2 days pruned when no pack test runs; no `.tmp*` creator in the harness or Forge today (tempfile default prefix only in s06_86, now under the run dir) |
-| B.15 | 5 | The type-server `protocol:` key is read only by the TypeScript code; `ty.yaml`'s `protocol: lsp` is read by nothing (spec 06 table). Drop it from Python's tool, or make it the typescript pack's own setting | open |
+| B.15 | 5 | The type-server `protocol:` key is read only by the TypeScript code; `ty.yaml`'s `protocol: lsp` is read by nothing (spec 06 table). Drop it from Python's tool, or make it the typescript pack's own setting | done: `protocol` is optional, read only by the type-service code (typescript: `tsserver`, absent: LSP); ty.yaml and tsc --lsp drop it; spec 06 table |
 | B.16 | 6 | Pack-test results are keyed by the Forge binary only, so a change to the harness (the mirror) reuses stale outcomes; key them by the harness too | open |
 | B.17 | 2 | Policy test cases (`PolicyCase(Section)`, read from raw JSON in forge-packs load/items.rs) are the last `Section`: type them like every other section | open |
 | L.1 | 3 | jsonc-parser (cst) replaces forge-core jsonc.rs and tools json_edit.rs (~500 lines), after a spike proving insert-then-remove is byte-exact on the s05_81/s10 fixtures ([report](review/10-libraries-product.md)) | open |
@@ -110,17 +110,17 @@ Steps: 0 CI green · 1 delete what nothing uses · 2 one typed model · 3 one ow
 | 3.10 | 2 | Stringly typed fields, presence-only fields and silent defaults (adds to the first pass's `Section(Value)`) ([report](review/3-tools-capabilities-launcher.md)) | open |
 | 3.12 | 2 | serve.rs: its own glob, path inference, a one-off version condition, and the only section typed late ([report](review/3-tools-capabilities-launcher.md)) | open |
 | 3.17 | 2 | `format` is a reserved operation name checked inside the generic spec parser ([report](review/3-tools-capabilities-launcher.md)) | open |
-| 4.1 | 2 | Ecosystem `installed`/`environment`/`install` and tool `serve` sections are parsed from raw JSON in about 10 places, with different defaults ([report](review/4-app-hooks.md)) | open |
+| 4.1 | 2 | Ecosystem `installed`/`environment`/`install` and tool `serve` sections are parsed from raw JSON in about 10 places, with different defaults ([report](review/4-app-hooks.md)) | done for the ecosystem sections (installed, environment, install typed in forge-packs model/environment.rs; FactsUnits, ProjectServers, pack test and base_tree borrow them); tool `serve` is the tools group's (3.12) |
 | 4.2 | 2 | "Active", "asks types", "type units" and "tools an enforcement calls" are each recomputed with different predicates ([report](review/4-app-hooks.md)) | open |
-| 4.5 | 2 | Server tools are classified again at every use ([report](review/4-app-hooks.md)) | open |
-| 4.13 | 2 | Reading an item's file from its provenance is copied three times ([report](review/4-app-hooks.md)) | open |
+| 4.5 | 2 | Server tools are classified again at every use ([report](review/4-app-hooks.md)) | done: `Ctx::server_tool` classifies a server's tool once per call site, `Ctx::snapshotted` is the one predicate (pre.rs, events.rs) |
+| 4.13 | 2 | Reading an item's file from its provenance is copied three times ([report](review/4-app-hooks.md)) | done: `FileRef::read` (forge-packs source.rs); status.rs and pack dump call it (the third copy was gone) |
 | 6.13 | 2 | Model types copied as wire types, and booleans dressed as two-variant enums (confirms the first pass) ([report](review/6-guard-apply-services.md)) | done: forge-packs two-variant enums are bools (stand_in, configured, rest, strict, replaces, code places) except Scope::scratch; command models, matchers and behaviours are forge-packs types (model::command, model::guard) read straight from the file, forge-guard's wire copies gone; Presence, Target, ExecTrait, ModelTrait, Alone, FedInput, PipeRuns, Decided, Preload and Weigh are bools |
 | 6.16 | 2 | A behaviour without `count` takes a special path ([report](review/6-guard-apply-services.md)) | done: no `count` with `decides` is read as one kind counting the `decides` calls with limit 1; Decides::AnyCounted is `decides: None`, Class::Decided and its arms are gone |
 | 6.17 | 2 | `GuardTest` is a product of two optionals spelled as three variants ([report](review/6-guard-apply-services.md)) | done |
-| 7.5 | 2 | Plan building repeats one placement pipeline per item kind; item enumeration repeats again in inputs.rs ([report](review/7-core-model-build.md)) | open |
-| 7.8 | 2 | Silent fallbacks where globs and declarations are recompiled from strings ([report](review/7-core-model-build.md)) | open |
+| 7.5 | 2 | Plan building repeats one placement pipeline per item kind; item enumeration repeats again in inputs.rs ([report](review/7-core-model-build.md)) | done for plan building: one `Placer::placements` over `Item`s (binding, place, replacements, replace) for rules+policies, capabilities, setups; inputs.rs's walk and activation's judge-within remain |
+| 7.8 | 2 | Silent fallbacks where globs and declarations are recompiled from strings ([report](review/7-core-model-build.md)) | done in part: plan.rs anchored glob (B.9), roles.rs `compiled` is a Glob (a bad config glob is a note), roles each-file glob notes, facts.rs `unwrap_or_default` gone (Roles::compute cannot fail); remain: inputs.rs `from_globs` and deps.rs manifest globs (DepSource.files strings, read by forge-check too) |
 | 7.11 | 2 | Enforcement-kind branching in the plan (confirms the known `Enforcement::` matching issue) ([report](review/7-core-model-build.md)) | open |
-| 7.12 | 2 | "Format chosen by which key is present": three shapes for one idea ([report](review/7-core-model-build.md)) | open: one DataFormat with one parse (manifests, installed packages, keys files, config-formats); role config sources, unit members and forge-check keys/doc.rs Format remain (part 2) |
+| 7.12 | 2 | "Format chosen by which key is present": three shapes for one idea ([report](review/7-core-model-build.md)) | open: role config sources (`{file, format, key}`), nearest (`format, key`) and unit members (`{file, format, key}`) done; forge-check keys/doc.rs Format remains (check group) |
 | 7.15 | 2 | env.rs: several near-identical two-state enums ([report](review/7-core-model-build.md)) | done |
 | 2.1 | 3 | Three copies of the "change view": read a file now, at the base, changed or created ([report](review/2-check.md)) | open |
 | 2.2 | 3 | A unit's dependencies are read three times, with different semantics ([report](review/2-check.md)) | open |

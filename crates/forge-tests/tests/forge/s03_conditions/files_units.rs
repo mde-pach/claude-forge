@@ -23,8 +23,8 @@ fn workspace_pack() -> Pack {
             "packages": ["unit.toml"],
             "skip": ["skipme"],
             "members": [
-                {"file": "ws.json", "json": "members"},
-                {"file": "ws.json", "json": "exclude", "exclude": true},
+                {"file": "ws.json", "format": "jsonc", "key": "members"},
+                {"file": "ws.json", "format": "jsonc", "key": "exclude", "exclude": true},
             ],
         },
     }))
@@ -160,7 +160,7 @@ fn s03_23_versions_come_from_the_project_roots_locks() {
     let p = Project::new();
     deps_ecosystem(
         &p,
-        json!({"workspaces": {"packages": ["deps.toml"], "members": [{"file": "deps.toml", "toml": "members"}]}}),
+        json!({"workspaces": {"packages": ["deps.toml"], "members": [{"file": "deps.toml", "format": "toml", "key": "members"}]}}),
     );
     p.pack(&needs_dep("acme", "left-pad", ">=2"));
     // the root declares `api` as its member; the root's lock resolves api's range

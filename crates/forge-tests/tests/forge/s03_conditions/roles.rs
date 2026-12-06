@@ -153,7 +153,7 @@ fn s03_45_part_of_names_a_known_role_without_cycles() {
 fn configured_role(invalid: &str) -> Value {
     role(json!({
         "config": [{
-            "from": [{"file": "acme.toml", "toml": "acme"}],
+            "from": [{"file": "acme.toml", "format": "toml", "key": "acme"}],
             "values": {"dirs": {"key": "dirs", "invalid": invalid, "note": "{value} is not in the repository"}},
             "patterns": ["{dirs}/**"],
             "needs": ["dirs"],

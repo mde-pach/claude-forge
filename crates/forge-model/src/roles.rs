@@ -2,7 +2,7 @@
 //! files), then the roles `part_of` it, then `forge.yaml`'s change. Computed once per command; every site reads
 //! the same patterns.
 //!
-//! The parts are pack data (kept by the catalog as validated JSON); this module is their one reader.
+//! The parts are pack data (forge-packs `model::role_config`, typed at load); this module is their one interpreter.
 
 use std::collections::{BTreeMap, BTreeSet};
 
