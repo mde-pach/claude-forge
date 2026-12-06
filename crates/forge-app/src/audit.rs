@@ -8,13 +8,12 @@ use std::path::{Path, PathBuf};
 
 use forge_core::ids::{RuleId, ToolId};
 use forge_model::{Effect, ProjectFacts, UnitId};
-use forge_packs::ids::{EcosystemId, OpName};
+use forge_packs::ids::OpName;
 use forge_packs::model::items::{Enforcement, Rule, RuleCase, ToolCheck};
 use forge_tools::audit::{AuditSpec, AuditStatus, Example, Expect, Expected, TestRun, codes_in_text, judge, not_on};
 use forge_tools::ops::{BoundOp, code_on_release, OpCall, OpInputs, OpOutcome, bind};
 use forge_tools::read::{ReadContext, read_items};
 use forge_tools::{ToolResolver, ToolTable, UnitView};
-use forge_core::glob::{Dialect, Glob};
 
 use crate::analysis::Analysis;
 use crate::pack::case_path;
@@ -99,21 +98,7 @@ impl Auditor<'_, '_> {
     /// Whether the tool applies in the unit (06.105): it configures the tool, or is a plain-sources unit, or
     /// depends on the tool's package.
     fn applies(&self, audit: &AuditSpec, unit: UnitId) -> bool {
-        let files = self.facts.units().get(unit).files();
-        let top = |name: &str| files.iter().any(|f| f == name);
-        let globbed = |g: &str| Glob::new(g, Dialect::FILES).is_ok_and(|g| files.iter().any(|f| g.is_match(f)));
-        let configures = audit.applies.files.iter().any(|f| top(f));
-        let sources = audit
-            .applies
-            .sources
-            .as_ref()
-            .is_some_and(|(with, without)| with.iter().any(|g| globbed(g)) && !without.iter().any(|f| top(f)));
-        let depends = audit.applies.deps.iter().any(|(eco, pkg)| {
-            EcosystemId::parse(eco).is_ok_and(|id| {
-                self.facts.deps(unit).of(&id).is_some_and(|d| d.contains_key(&self.facts.normalise(&id, pkg)))
-            })
-        });
-        configures || sources || depends
+        audit.applies.applies(self.facts.units().get(unit).files(), |eco, pkg| self.facts.depends_on(unit, eco, pkg))
     }
 
     fn bind(&self, view: &dyn UnitView, tool: &ToolId, op: OpName) -> Result<BoundOp, AuditStatus> {

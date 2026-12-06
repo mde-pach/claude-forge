@@ -5,7 +5,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use forge_core::ids::{SetupId, ToolId};
-use forge_model::{Audience as Binds, Effect, NotInEffect, Plan};
+use forge_model::{Audience as Binds, Effect, NotInEffect, Plan, UnitId};
 use forge_packs::model::Owner;
 use forge_packs::model::items::Enforcement;
 use forge_tools::ToolSpec;
@@ -41,9 +41,9 @@ struct Uses {
     personal_dirs: BTreeSet<String>,
 }
 
-/// `creates(dir)`: the include creates the tool's config in that unit (06.61, R0 200), so an enforcement not in effect
+/// `creates(unit)`: the include creates the tool's config in that unit (06.61, R0 200), so an enforcement not in effect
 /// only because the tool is configured nowhere there counts: once the include is written, it is.
-fn uses<'c>(plan: &Plan<'_, 'c>, tool: &ToolId, creates: &dyn Fn(&str) -> bool) -> Uses {
+fn uses<'c>(plan: &Plan<'_, 'c>, tool: &ToolId, creates: &dyn Fn(UnitId) -> bool) -> Uses {
     let units = plan.facts().units();
     let mut u = Uses::default();
     for r in plan.rules() {
@@ -61,7 +61,7 @@ fn uses<'c>(plan: &Plan<'_, 'c>, tool: &ToolId, creates: &dyn Fn(&str) -> bool) 
                 let codes: Vec<String> = match &e.effect {
                     Effect::InEffect => t.codes.clone(),
                     Effect::SomeCodes { on, .. } => on.iter().map(|c| (*c).to_owned()).collect(),
-                    Effect::NotInEffect(NotInEffect::NotConfigured(_)) if binds == Binds::Everyone && creates(dir) => {
+                    Effect::NotInEffect(NotInEffect::NotConfigured(_)) if binds == Binds::Everyone && creates(here.unit) => {
                         t.codes.clone()
                     }
                     Effect::NotInEffect(_) => continue,
@@ -131,7 +131,14 @@ pub(crate) fn artifacts<'s>(
     for spec in specs {
         let Some(cfg) = &spec.config else { continue };
         let Some(layering) = &cfg.layering else { continue };
-        let creates = |dir: &str| cfg.create.is_some() && config::location(spec, &root, dir).is_none();
+        // R0 200: only in a unit where the tool applies (06.105), not merely where a rule is active.
+        let facts = plan.facts();
+        let creates = |unit: UnitId| {
+            let u = facts.units().get(unit);
+            cfg.create.is_some()
+                && config::location(spec, &root, u.dir()).is_none()
+                && spec.audit.as_ref().is_some_and(|a| a.applies.applies(u.files(), |eco, pkg| facts.depends_on(unit, eco, pkg)))
+        };
         let mut u = uses(plan, spec.id(), &creates);
         // 06.54: each code under the name the installed release uses (a code too new keeps its name; the audit
         // says so, 06.52).

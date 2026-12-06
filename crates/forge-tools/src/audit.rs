@@ -5,6 +5,7 @@
 use std::collections::BTreeMap;
 
 use fancy_regex::Regex;
+use forge_core::glob::{Dialect, Glob};
 use forge_core::ids::ToolId;
 use forge_core::output::Severity;
 use forge_packs::model::Section;
@@ -218,6 +219,20 @@ pub struct Applies {
     pub sources: Option<(Vec<String>, Vec<String>)>,
     /// The unit depends on the tool's package, by ecosystem.
     pub deps: BTreeMap<String, String>,
+}
+
+impl Applies {
+    /// Whether the tool applies in a unit with these `files` (06.105): one of its config `files` is there, its
+    /// `sources` are, or the unit depends on its package (`depends(ecosystem, package)`).
+    pub fn applies(&self, files: &[String], depends: impl Fn(&str, &str) -> bool) -> bool {
+        let top = |name: &str| files.iter().any(|f| f == name);
+        let globbed = |g: &str| Glob::new(g, Dialect::FILES).is_ok_and(|g| files.iter().any(|f| g.is_match(f)));
+        let sources = self
+            .sources
+            .as_ref()
+            .is_some_and(|(with, without)| with.iter().any(|g| globbed(g)) && !without.iter().any(|f| top(f)));
+        self.files.iter().any(|f| top(f)) || sources || self.deps.iter().any(|(eco, pkg)| depends(eco, pkg))
+    }
 }
 
 /// The `audit` section, typed.

@@ -220,6 +220,13 @@ impl<'c> ProjectFacts<'c> {
         DepReader::normalise(self.catalog.ecosystems(), self.code, ecosystem, name)
     }
 
+    /// Whether the unit depends on `package` in the ecosystem named `ecosystem` (an unknown ecosystem: no).
+    pub fn depends_on(&self, unit: UnitId, ecosystem: &str, package: &str) -> bool {
+        EcosystemId::parse(ecosystem).is_ok_and(|id| {
+            self.deps(unit).of(&id).is_some_and(|d| d.contains_key(&self.normalise(&id, package)))
+        })
+    }
+
     /// A judge of conditions over these facts, at `moment`, with the plan state `state`.
     pub fn judge<'a>(&'a self, moment: Moment<'a>, state: &'a PlanState) -> Judge<'a, 'c> {
         Judge::new(self, moment, state)
