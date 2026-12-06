@@ -272,7 +272,7 @@ fn s07_31_b_a_count_is_held_only_when_every_one_of_its_paths_matches() {
     let one = counted(json!([{"rule": RULE, "file": "app.txt", "reason": "kept"}]));
     let both = counted(json!([{"rule": RULE, "file": "**/*.txt", "reason": "kept"}]));
 
-    let (one, both) = (check_changed(&one), check_changed(&both));
+    let (one, both) = (one.check_changed(), both.check_changed());
 
     one.exit(1).has_finding(RULE);
     both.success().no_finding(RULE);
