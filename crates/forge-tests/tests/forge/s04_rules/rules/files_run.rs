@@ -248,7 +248,7 @@ fn s04_66_a_forbidden_path_is_placed_once_under_its_directory() {
         "no-build",
         files_rule(
             "No build output.",
-            json!({"says": "{file} is build output", "forbidden": {"files": ["build/**"], "directories": true}}),
+            json!({"says": "{file} is build output", "forbidden": {"files": ["build/**"], "at": "directory"}}),
         ),
     ));
     p.file("README.md", "x\n");
