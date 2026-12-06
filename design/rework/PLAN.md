@@ -192,4 +192,4 @@ Tracked in [LOG.md](LOG.md).
 - [ ] R2 forge-packs (Catalog) → forge-model (facts, condition, activation, plan) → forge-guard → forge-sdk → forge-tools → forge-check
 - [ ] R3 forge-services · forge-capabilities · forge-apply · forge-hooks · forge-app · forge-cli
 - [ ] R4 packs migrated to v2 (scripted + model changes) · ecosystems & extensions ported to forge-sdk
-- [ ] R5 docs site regenerated · README · CI · benchmark · full suite green · merge
+- [x] R5 docs site regenerated · README · CI · benchmark · full suite green · merge
