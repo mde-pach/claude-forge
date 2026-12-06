@@ -10,10 +10,11 @@ use ast_grep_language::SupportLang;
 use forge_packs::Catalog;
 use forge_packs::model::data::TestBlockId;
 use forge_packs::model::support::RoleMarker;
-use forge_sdk::action::{ActionRequest, ActionResponse, Area, Attribution, Note, NoteKind, Severity, Trigger};
+use forge_sdk::action::{ActionRequest, ActionResponse, Attribution, Note, NoteKind, Severity};
 
 use super::{Engine, Moments, at_file, failed, nowhere};
 use crate::exec::astgrep::{compile, grammar};
+use crate::policy::{TestEdits, TriggerPolicy};
 
 /// The metavariable naming a block.
 const NAME: &str = "NAME";
@@ -221,19 +222,13 @@ impl<'a> TestBlocks<'a> {
     }
 }
 
-/// Whether this run judges test edits: runs of the agent's turn in the repository, whose base is the turn's start
-/// (after an edit, the ask said it first, 09.50).
-fn judges(trigger: Trigger) -> bool {
-    matches!(trigger, Trigger::AfterEdit { area: Area::Repo } | Trigger::TurnEnd)
-}
-
 /// `test-edits` (04.72).
 pub(super) fn test_edits(engine: &Engine<'_>, request: &ActionRequest, _: &forge_sdk::Ports<'_>) -> ActionResponse {
     let m = Moments::of(request);
     let Some(change) = m.change() else {
         return ActionResponse::ran(Vec::new(), Attribution::SelfAttributed);
     };
-    if !judges(request.trigger) {
+    if request.trigger.policy().test_edits == TestEdits::NotJudged {
         return ActionResponse::ran(Vec::new(), Attribution::SelfAttributed);
     }
     let blocks = match TestBlocks::of_catalog(engine.catalog) {

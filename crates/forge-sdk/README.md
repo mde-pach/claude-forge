@@ -51,7 +51,8 @@ crate and forge-core, nothing else (ARCHITECTURE invariant 5). It depends on for
 - One signature per code kind; the kind of a reference and the function's type agree by `Contract`.
 - Pack code never reads the environment, runs a process or opens HTTP except through `Ports`; it opens a Unix
   socket only in the docker pack's socket lookup (forge-ecosystems `docker/socket.rs`, resolution 82). It runs a declared tool only through `Ports::tools`: never an argv of its
-  own, never a tool's diagnostics parsed by hand.
+  own, never a tool's diagnostics parsed by hand where a reader form reads them (a report no reader form reads,
+  such as import-linter's contract chains, is passed through and read by its pack code).
 - `Registry::data` after `add` records that function's data; `Registry::check` reports data a function reads that
   its code entry does not declare.
 - Requests hold only what the code entry declared; accessors refuse the rest.

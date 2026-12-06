@@ -5,7 +5,7 @@
 //! tool file's `lint` operation runs it and its reader reads it: every issue counts, whatever its severity; a
 //! file tflint cannot parse is reported at its line.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use forge_sdk::action::{ActionResponse, Attribution, Location, Nowhere};
@@ -38,9 +38,9 @@ pub(super) fn register(r: &mut Registry) {
 struct TflintData {
     /// Forge's own config, before the provider rulesets.
     config: String,
-    /// The provider rulesets Forge pins, by the provider a lock file names (`hashicorp/<provider>`); each is the
-    /// declared tool `tflint-ruleset-<provider>`.
-    rulesets: Vec<String>,
+    /// The provider rulesets Forge pins: by the provider a lock file names (`hashicorp/<provider>`), the declared
+    /// tool that is its ruleset.
+    rulesets: BTreeMap<String, String>,
     /// A lock file's line naming the provider (`{provider}`), as a regular expression.
     used: String,
     /// Where tflint finds a ruleset's plugin, and its config block.
@@ -75,8 +75,8 @@ impl Ruleset<'_> {
 }
 
 fn check(call: &Call<'_>) -> Answer {
-    let dirs: BTreeSet<&str> =
-        call.files().iter().filter(|f| f.ends_with(".tf") || f.ends_with(".tofu")).map(|f| dir_of(f)).collect();
+    // the rule's scope gives only Terraform files
+    let dirs: BTreeSet<&str> = call.files().iter().map(|f| dir_of(f)).collect();
     if dirs.is_empty() {
         return Ok(ActionResponse::ran(Vec::new(), Attribution::ByFile));
     }
@@ -92,7 +92,11 @@ fn check(call: &Call<'_>) -> Answer {
         create_dir(&dir)?;
         let program = &call.req.tool(&ruleset.name)?.program;
         let link = dir.join(&ruleset.name);
-        std::os::unix::fs::symlink(program, &link).map_err(|source| ExtError::Write { path: link, source })?;
+        #[cfg(unix)]
+        let linked = std::os::unix::fs::symlink(program, &link);
+        #[cfg(not(unix))]
+        let linked = std::fs::copy(program, &link).map(drop);
+        linked.map_err(|source| ExtError::Write { path: link, source })?;
         hcl.push_str(&ruleset.fill(&data.plugin.block));
     }
     let config = work.join("tflint.hcl");
@@ -135,7 +139,7 @@ fn lock_texts(call: &Call<'_>, dirs: &BTreeSet<&str>) -> Result<Vec<String>, Ext
 /// The rulesets a lock file lists the provider of, with their pinned versions.
 fn used<'d>(call: &Call<'_>, data: &'d TflintData, locks: &[String]) -> Result<Vec<Ruleset<'d>>, ExtError> {
     let mut out = Vec::new();
-    for provider in &data.rulesets {
+    for (provider, name) in &data.rulesets {
         let source = forge_core::template::fill(&data.used, &[("provider", provider)]);
         let used = Regex::new(&source).map_err(|e| ExtError::Unusable {
             what: format!("the data tflint's used {source:?}"),
@@ -144,12 +148,11 @@ fn used<'d>(call: &Call<'_>, data: &'d TflintData, locks: &[String]) -> Result<V
         if !locks.iter().any(|t| used.is_match(t)) {
             continue;
         }
-        let name = format!("tflint-ruleset-{provider}");
-        let version = call.req.tool(&name)?.version.clone().ok_or_else(|| ExtError::Unusable {
+        let version = call.req.tool(name)?.version.clone().ok_or_else(|| ExtError::Unusable {
             what: format!("the tool {name}"),
             why: "its tool file has no versions, so Forge does not know which release it is".to_owned(),
         })?;
-        out.push(Ruleset { name, provider, version });
+        out.push(Ruleset { name: name.clone(), provider, version });
     }
     Ok(out)
 }

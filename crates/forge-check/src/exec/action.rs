@@ -296,9 +296,8 @@ fn tool_op(exec: &Exec<'_>, job: &Job<'_>, call: &OpCall, budget: Budget<'_>) ->
         });
     }
     let mut ended = merged.unwrap_or(Ended::NothingToRead);
-    if job.step == crate::policy::Step::Phase(forge_packs::model::items::Phase::Typecheck)
-        && let Ended::Read { findings, keyed, status, .. } = &mut ended
-    {
+    // Only a tool whose diagnostics declare `unresolved` (a type checker, 06.82) drops any.
+    if let Ended::Read { findings, keyed, status, .. } = &mut ended {
         let machine = drop_uninstalled(exec, job, &spec.diagnostics, findings, keyed.as_mut());
         // Every finding was the machine's: the tool's failing exit was theirs too, so the run passes (08.45).
         if machine.is_some() && findings.is_empty() {

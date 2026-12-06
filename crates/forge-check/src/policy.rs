@@ -17,6 +17,25 @@ pub enum PhaseMode {
     Full,
 }
 
+/// What a run judges as the change (08.6 `change`; 08.36).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Judged {
+    /// The files as they are in the working tree.
+    WorkTree,
+    /// The staged index: unstaged edits are set aside while the run goes, and an interrupt puts them back (08.38).
+    StagedIndex,
+}
+
+/// Whether `test-edits` judges this run (04.72): runs of the agent's turn in the repository, whose base is the
+/// turn's start.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TestEdits {
+    /// It judges.
+    Judged,
+    /// It finds nothing.
+    NotJudged,
+}
+
 /// Which rules a run judges with.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RuleSet {
@@ -174,6 +193,10 @@ impl RunStatus {
 /// Everything a run may do (spec 08.6). Built only by [`TriggerPolicy::policy`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct RunPolicy {
+    /// What is judged as the change.
+    pub judged: Judged,
+    /// Whether test edits are judged.
+    pub test_edits: TestEdits,
     /// Which rules judge.
     pub rules: RuleSet,
     /// When each step runs (indexed like [`Step::ORDER`]).
@@ -277,6 +300,8 @@ impl TriggerPolicy for Trigger {
                 ),
             };
             RunPolicy {
+                judged: Judged::WorkTree,
+                test_edits: if area == Area::Repo { TestEdits::Judged } else { TestEdits::NotJudged },
                 rules,
                 steps,
                 phase_mode: PhaseMode::AfterEdit,
@@ -299,6 +324,8 @@ impl TriggerPolicy for Trigger {
             }
         };
         let change = |advice: AdviceShown, branch_base: BranchBase| RunPolicy {
+            judged: Judged::WorkTree,
+            test_edits: TestEdits::NotJudged,
             rules: RuleSet::AllActive,
             steps: ALL_STEPS,
             phase_mode: PhaseMode::Full,
@@ -322,15 +349,18 @@ impl TriggerPolicy for Trigger {
         match *self {
             Trigger::AfterEdit { area } => after_edit(area),
             Trigger::TurnEnd => RunPolicy {
+                test_edits: TestEdits::Judged,
                 rewrites: Rewrites::Kept,
                 fixes: Fixes::Applied,
                 advice_rules: AdviceRules::Run,
                 advice_in_turn: Weight::Advice,
-                advice: AdviceShown::OncePerTurn,
                 advice_only_ends: RunStatus::AdviceOnly,
                 ..change(AdviceShown::OncePerTurn, BranchBase::BranchStart)
             },
-            Trigger::Commit => change(AdviceShown::ShownNeverBlocks, BranchBase::BranchStart),
+            Trigger::Commit => RunPolicy {
+                judged: Judged::StagedIndex,
+                ..change(AdviceShown::ShownNeverBlocks, BranchBase::BranchStart)
+            },
             Trigger::PullRequest => change(AdviceShown::NotReported, BranchBase::RunBase),
             Trigger::FullReport => RunPolicy {
                 after_failure: AfterFailure::GoOn,
@@ -391,6 +421,8 @@ pub struct PhaseTraits {
     pub elsewhere: BaseComparison,
     /// How it runs in an after-edit run.
     pub in_edit: InEdit,
+    /// Whether its actions run alone, one at a time (they rewrite the files in place).
+    pub alone: bool,
     /// The most lines of an excerpt.
     pub excerpt_lines: usize,
 }
@@ -406,6 +438,7 @@ pub fn traits(phase: Phase) -> PhaseTraits {
         by_file,
         elsewhere,
         in_edit,
+        alone: in_edit == InEdit::Silently,
         excerpt_lines,
     };
     match phase {

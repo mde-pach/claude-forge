@@ -9,9 +9,9 @@ config: |
     preset  = "recommended"
   }
 
-# The provider rulesets Forge pins (tflint-ruleset-<provider>, their versions forge-tools'), each
-# enabled where a .terraform.lock.hcl of the repository lists hashicorp/<provider>.
-rulesets: [aws, google, azurerm]
+# The provider rulesets Forge pins, by provider: the tool that is its ruleset (its version
+# forge-tools'), each enabled where a .terraform.lock.hcl of the repository lists hashicorp/<provider>.
+rulesets: {aws: tflint-ruleset-aws, google: tflint-ruleset-google, azurerm: tflint-ruleset-azurerm}
 
 # A ruleset is used where a lock file has a line matching `used` ({provider}: the provider).
 used: 'provider "registry\.(terraform\.io|opentofu\.org)/hashicorp/{provider}"'

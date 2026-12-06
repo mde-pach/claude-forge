@@ -63,6 +63,7 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
 | | after-edit repo | after-edit outside | after-edit scratch | turn-end | commit | pull-request | full-report |
 |---|---|---|---|---|---|---|---|
 | change | the edited files | the edited files | the edited files | the turn's | the staged index | the branch | none: whole |
+| test edits (04.72) | judged | not judged | not judged | judged | not judged | not judged | not judged |
 | base | turn, else head, else none | the previous copy (chapter 09), else none | the previous copy, else none | turn, else head | head | merge-base | none |
 | rules | all active | all active | `scope.scratch` | all active | all active | all active | all active |
 | steps | ratchets, patterns; format, lint | ratchets, patterns; format, lint | patterns; lint | all | all | all | all |
@@ -129,7 +130,7 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
 
 | Phase | Failure header | Diagnostics attributed by file | Findings only elsewhere | In after-edit runs | In scratch runs | Excerpt lines |
 |---|---|---|---|---|---|---|
-| `format` | `The formatting check failed:` | when `whole` ran | base run, lines compared | `files` action, silently, in place | no | 15 |
+| `format` | `The formatting check failed:` | when `whole` ran | base run, lines compared | `files` action, silently, in place; its actions run alone | no | 15 |
 | `lint` | `The lint check failed:` | yes | base run, lines compared | fixes, then `files` action | yes | 15 |
 | `codegen` | `The generated code is not up to date:` | no | — | not run | no | 15 |
 | `typecheck` | `The type check failed:` | yes | base run, diagnostics compared | asynchronous (chapter 09) | no | 15 |

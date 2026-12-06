@@ -5,7 +5,7 @@
 use std::collections::BTreeSet;
 
 use forge_sdk::action::{ActionResponse, Attribution, Candidate, Downloads, Location, Note, NoteKind, Nowhere};
-use forge_sdk::tools::{RunDir, ToolAnswer, ToolCall, ToolFinding};
+use forge_sdk::tools::{RunDir, ToolCall, ToolFinding};
 use forge_sdk::{Registry, kind};
 
 use crate::support::text::{ancestors, dir_of};
@@ -61,21 +61,18 @@ fn chart_of<'c>(charts: &[&'c str], file: &str) -> Option<&'c str> {
 fn lint(call: &Call<'_>, chart: &str, found: &mut Found) -> Result<(), ExtError> {
     let at = RunDir::Unit(chart.to_owned());
     // the reader skips a chart whose dependencies are not built, and prefixes each finding with the chart
-    match call.ports.tools.call(call.req, &ToolCall::new(HELM, "lint").args(["."]).dir(at.clone()))? {
-        ToolAnswer::Read(lines) if !lines.is_empty() => {
-            for l in lines {
-                found.finding(call, l.message);
-            }
-            return Ok(());
-        }
-        ToolAnswer::Read(_) => {}
-        ToolAnswer::Skipped(n) => {
+    let lines = match call.read_tool(&ToolCall::new(HELM, "lint").args(["."]).dir(at.clone())) {
+        Err(ExtError::Skipped(n)) => {
             found.notes.push(n);
             return Ok(());
         }
-        ToolAnswer::Passed(_) => {
-            return Err(ExtError::NoReader { tool: HELM.to_owned(), op: "lint".to_owned() });
+        r => r?,
+    };
+    if !lines.is_empty() {
+        for l in lines {
+            found.finding(call, l.message);
         }
+        return Ok(());
     }
     let rendered = call.pass_tool(&ToolCall::new(HELM, "template").args(["."]).dir(at))?;
     if !rendered.exited_with(&[0]) {
