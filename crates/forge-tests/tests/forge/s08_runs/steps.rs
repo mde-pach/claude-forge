@@ -423,17 +423,18 @@ fn s08_45_an_unresolved_import_of_a_declared_dependency_is_the_machines_state() 
             }
         }),
     ));
-    p.file("pyproject.toml", "[project]\nname = \"app\"\nversion = \"0\"\ndependencies = [\"requests\"]\n");
+    // A distribution no machine has installed (a system Python may well have `requests`).
+    p.file("pyproject.toml", "[project]\nname = \"app\"\nversion = \"0\"\ndependencies = [\"forge-absent-dist\"]\n");
     p.file("app.py", "x = 1\n").commit("init");
-    // `requests` is used, so the bundled python pack's lint (F401) passes and the commit run reaches typecheck.
-    p.file("app.py", "import requests\n\nx = requests.get\n").stage(&["app.py"]);
+    // The import is used, so the bundled python pack's lint (F401) passes and the commit run reaches typecheck.
+    p.file("app.py", "import forge_absent_dist\n\nx = forge_absent_dist.get\n").stage(&["app.py"]);
 
     let run = check_changed(&p);
 
     run.success().no_finding("t/types");
     assert!(
         note_texts(&run, "machine").iter().any(|t| t.starts_with(
-            "dependencies are not installed in the environment Forge type-checks with: requests (requests)"
+            "dependencies are not installed in the environment Forge type-checks with: forge-absent-dist (forge_absent_dist)"
         )),
         "{run:?}"
     );

@@ -4,6 +4,7 @@ enforce:
   - run:
       phase: migration
       whole:
+        tools: [python]
         shell: |
           m=$(git ls-files -co --exclude-standard manage.py '*/manage.py' | awk '{ print gsub("/", "/") "\t" $0 }' | sort -n | head -n 1 | cut -f 2)
           if [ -z "$m" ]; then echo 'no manage.py in the repository'; exit 77; fi

@@ -204,12 +204,13 @@ fn s09_51_a_test_edit_that_ran_is_approved_for_the_turn() {
 fn s09_52_the_bash_snapshot_leaves_the_index_and_objects_alone() {
     let p = ready(&[todo_pack()]);
     let index = fs::read(p.path(".git/index")).expect("index");
-    let objects = tree(&p.path(".git/objects"), &[]).len();
+    let objects: Vec<String> = tree(&p.path(".git/objects"), &[]).into_keys().collect();
     let s = p.session();
     s.prompt("write a file");
     s.bash_through("printf 'hello\\n' > made.txt");
     assert_eq!(fs::read(p.path(".git/index")).expect("index"), index, "the index was written");
-    assert_eq!(tree(&p.path(".git/objects"), &[]).len(), objects, "objects were written");
+    let after: Vec<String> = tree(&p.path(".git/objects"), &[]).into_keys().collect();
+    assert_eq!(after, objects, "objects were written");
 }
 
 #[test]
