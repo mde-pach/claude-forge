@@ -255,28 +255,22 @@ impl Doing<'_, '_> {
             }
             SetupStep::Ignore(sec) => {
                 let v = sec.value();
-                let files: Vec<String> = match (s(v, "file"), field(v, "per")) {
-                    (Some(f), _) => vec![join(&unit, f)],
-                    (None, Some(per)) => {
-                        let role = s(per, "role").unwrap_or_default();
-                        let templates: Vec<&str> = per
-                            .get("file")
-                            .and_then(Value::as_array)
-                            .map(|a| a.iter().filter_map(Value::as_str).collect())
-                            .unwrap_or_default();
-                        let mut out = Vec::new();
-                        for path in unit_files(role) {
-                            let dir = path.rsplit_once('/').map_or(String::new(), |(d, _)| format!("{d}/"));
-                            let names: Vec<String> =
-                                templates.iter().map(|t| t.replace("{path}", &path).replace("{dir}", &dir)).collect();
-                            if let Some(f) = names.iter().find(|n| self.overlay.exists(n)).or(names.last()) {
-                                out.push(f.clone());
-                            }
-                        }
-                        out
+                let per = field(v, "per");
+                let role = per.and_then(|p| s(p, "role")).unwrap_or_default();
+                let templates: Vec<&str> = per
+                    .and_then(|p| p.get("file"))
+                    .and_then(Value::as_array)
+                    .map(|a| a.iter().filter_map(Value::as_str).collect())
+                    .unwrap_or_default();
+                let mut files = Vec::new();
+                for path in unit_files(role) {
+                    let dir = path.rsplit_once('/').map_or(String::new(), |(d, _)| format!("{d}/"));
+                    let names: Vec<String> =
+                        templates.iter().map(|t| t.replace("{path}", &path).replace("{dir}", &dir)).collect();
+                    if let Some(f) = names.iter().find(|n| self.overlay.exists(n)).or(names.last()) {
+                        files.push(f.clone());
                     }
-                    (None, None) => Vec::new(),
-                };
+                }
                 let header = s(v, "header").unwrap_or_default();
                 let patterns: Vec<&str> = v
                     .get("patterns")

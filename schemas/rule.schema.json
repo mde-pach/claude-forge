@@ -450,16 +450,6 @@
             "null"
           ]
         },
-        "format": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/KeyFormat"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
         "in": {
           "type": [
             "array",
@@ -485,17 +475,6 @@
         "null"
       ],
       "description": "The kinds `is` tests."
-    },
-    "KeyFormat": {
-      "type": "string",
-      "enum": [
-        "toml",
-        "json",
-        "jsonc",
-        "yaml",
-        "ini"
-      ],
-      "description": "The formats a `key` atom reads."
     },
     "DepAtom": {
       "type": "object",
@@ -796,18 +775,6 @@
             "deprecated"
           ],
           "additionalProperties": false
-        },
-        {
-          "type": "object",
-          "properties": {
-            "not": {
-              "$ref": "#/$defs/Where"
-            }
-          },
-          "required": [
-            "not"
-          ],
-          "additionalProperties": false
         }
       ],
       "description": "A type-service question about a metavariable."
@@ -859,25 +826,8 @@
               "type": "null"
             }
           ]
-        },
-        "unknown": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Unknown"
-            },
-            {
-              "type": "null"
-            }
-          ]
         }
       }
-    },
-    "Unknown": {
-      "type": "string",
-      "enum": [
-        "match",
-        "no-match"
-      ]
     },
     "Need": {
       "type": "object",
@@ -982,12 +932,6 @@
             "string",
             "null"
           ]
-        },
-        "stand_in": {
-          "enum": [
-            true,
-            null
-          ]
         }
       }
     },
@@ -1039,9 +983,6 @@
     "RowTest": {
       "anyOf": [
         {
-          "$ref": "#/$defs/RowNot"
-        },
-        {
           "$ref": "#/$defs/RowPresent"
         },
         {
@@ -1050,17 +991,7 @@
         },
         true
       ],
-      "description": "A record selector: a value (equal), `{not: value}`, a list (one of them), `{present: bool}`."
-    },
-    "RowNot": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "not": true
-      },
-      "required": [
-        "not"
-      ]
+      "description": "A record selector: a value (equal), a list (one of them), `{present: bool}`."
     },
     "RowPresent": {
       "type": "object",
@@ -1082,12 +1013,6 @@
           "type": "integer",
           "format": "uint32",
           "minimum": 0
-        },
-        "field": {
-          "type": [
-            "string",
-            "null"
-          ]
         },
         "matches": {
           "type": [
@@ -1659,16 +1584,6 @@
         "file": {
           "type": "string"
         },
-        "format": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/KeysFormat"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
         "workspaces": {
           "enum": [
             true,
@@ -1742,44 +1657,6 @@
           "type": "string",
           "minLength": 1
         },
-        "files": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": {
-            "type": "string"
-          }
-        },
-        "matching": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": {
-            "type": "string"
-          }
-        },
-        "content": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/ContentTest"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "compare": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Compare"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
         "pair": {
           "anyOf": [
             {
@@ -1824,7 +1701,7 @@
       "required": [
         "says"
       ],
-      "description": "A `files` enforcement: common fields and exactly one form (`pair`, `immutable`, `forbidden`, `related`).",
+      "description": "A `files` enforcement: `says`, `phase`, `base` and exactly one form (`pair`, `immutable`, `forbidden`, `related`).",
       "oneOf": [
         {
           "required": [
@@ -1864,98 +1741,6 @@
       "enum": [
         "change",
         "branch"
-      ]
-    },
-    "ContentTest": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "pattern": {
-          "type": "string"
-        },
-        "lines": {
-          "type": [
-            "integer",
-            "null"
-          ],
-          "format": "uint32",
-          "minimum": 0
-        }
-      },
-      "required": [
-        "pattern"
-      ]
-    },
-    "Compare": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "skip": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": {
-            "type": "string"
-          }
-        },
-        "comments": {
-          "enum": [
-            true,
-            null
-          ]
-        },
-        "blocks": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": {
-            "$ref": "#/$defs/Block"
-          }
-        },
-        "indent": {
-          "enum": [
-            true,
-            null
-          ]
-        },
-        "only": {
-          "type": [
-            "string",
-            "null"
-          ]
-        }
-      }
-    },
-    "Block": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "from": {
-          "type": "string"
-        },
-        "through": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "until": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "balance": {
-          "type": [
-            "string",
-            "null"
-          ]
-        }
-      },
-      "required": [
-        "from"
       ]
     },
     "Pair": {
@@ -2094,6 +1879,98 @@
       },
       "description": "A file set of a pair: files narrowed by `matching` and `content`, or `any` of several sets."
     },
+    "ContentTest": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "pattern": {
+          "type": "string"
+        },
+        "lines": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "pattern"
+      ]
+    },
+    "Compare": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "skip": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "comments": {
+          "enum": [
+            true,
+            null
+          ]
+        },
+        "blocks": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/Block"
+          }
+        },
+        "indent": {
+          "enum": [
+            true,
+            null
+          ]
+        },
+        "only": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "Block": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "from": {
+          "type": "string"
+        },
+        "through": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "until": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "balance": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "from"
+      ]
+    },
     "Group": {
       "type": "object",
       "additionalProperties": false,
@@ -2183,24 +2060,8 @@
               "type": "null"
             }
           ]
-        },
-        "changes": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": {
-            "$ref": "#/$defs/ChangeKind"
-          }
         }
       }
-    },
-    "ChangeKind": {
-      "type": "string",
-      "enum": [
-        "modified",
-        "deleted"
-      ]
     },
     "Forbidden": {
       "type": "object",
@@ -2215,29 +2076,10 @@
             "type": "string"
           }
         },
-        "matching": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": {
-            "type": "string"
-          }
-        },
         "content": {
           "anyOf": [
             {
               "$ref": "#/$defs/ContentTest"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "compare": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Compare"
             },
             {
               "type": "null"
@@ -2338,12 +2180,6 @@
       "properties": {
         "name": {
           "type": "string"
-        },
-        "ignored": {
-          "enum": [
-            true,
-            null
-          ]
         }
       },
       "required": [
@@ -2362,35 +2198,6 @@
           "items": {
             "type": "string"
           }
-        },
-        "matching": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": {
-            "type": "string"
-          }
-        },
-        "content": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/ContentTest"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "compare": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Compare"
-            },
-            {
-              "type": "null"
-            }
-          ]
         },
         "named": {
           "type": [
@@ -2582,16 +2389,6 @@
           "minimum": 1,
           "maximum": 600
         },
-        "base": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Base"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
         "format_stdin": {
           "anyOf": [
             {
@@ -2724,12 +2521,6 @@
           "items": {
             "type": "string"
           }
-        },
-        "read": {
-          "type": [
-            "string",
-            "null"
-          ]
         }
       },
       "required": [
@@ -2871,12 +2662,9 @@
         },
         {
           "$ref": "#/$defs/Fixture"
-        },
-        {
-          "$ref": "#/$defs/CodedText"
         }
       ],
-      "description": "A rule test case: a file's text, or a fixture (`head` committed first, `files` written over it); either may\nname the tool `code` the audit expects."
+      "description": "A rule test case: a file's text, or a fixture (`head` committed first, `files` written over it)."
     },
     "Fixture": {
       "type": "object",
@@ -2897,32 +2685,10 @@
             "type": "string"
           },
           "minProperties": 1
-        },
-        "code": {
-          "type": [
-            "string",
-            "null"
-          ]
         }
       },
       "required": [
         "files"
-      ]
-    },
-    "CodedText": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "code": {
-          "type": "string"
-        },
-        "text": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "code",
-        "text"
       ]
     },
     "TestDep": {

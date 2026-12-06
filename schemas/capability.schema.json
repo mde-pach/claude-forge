@@ -41,16 +41,6 @@
         }
       ]
     },
-    "needs": {
-      "anyOf": [
-        {
-          "$ref": "#/$defs/Needs"
-        },
-        {
-          "type": "null"
-        }
-      ]
-    },
     "yields_to": {
       "type": [
         "array",
@@ -396,16 +386,6 @@
             "null"
           ]
         },
-        "format": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/KeyFormat"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
         "in": {
           "type": [
             "array",
@@ -431,17 +411,6 @@
         "null"
       ],
       "description": "The kinds `is` tests."
-    },
-    "KeyFormat": {
-      "type": "string",
-      "enum": [
-        "toml",
-        "json",
-        "jsonc",
-        "yaml",
-        "ini"
-      ],
-      "description": "The formats a `key` atom reads."
     },
     "DepAtom": {
       "type": "object",
@@ -550,21 +519,6 @@
       "required": [
         "file"
       ]
-    },
-    "Needs": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "tools": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": {
-            "type": "string"
-          }
-        }
-      }
     }
   }
 }

@@ -302,8 +302,8 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 - **06.43** Every process run of a tool, whether it comes from an enforcement, a reader, an audit, a server or a pack
   extension, goes through one runner. The runner constructs the same environment and applies the same rules for usage
   errors and exit statuses everywhere.
-- **06.44** An invocation runs with `NO_COLOR=1`. Its environment also sets the variables in the tool's `env` and removes
-  those in `unset`. Nothing else in the environment differs from what Forge read at startup, except the search path
+- **06.44** An invocation runs with `NO_COLOR=1`. Its environment also sets the variables in the tool's `env`.
+  Nothing else in the environment differs from what Forge read at startup, except the search path
   (06.23).
 - **06.45** When the tool declares a personal layer argument (`config.personal.arg`) and a personal layer file applies to
   the invocation's directory (06.66), every invocation appends that argument with the layer's path.
@@ -528,7 +528,7 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   `file`, `files`, or a `config` file that Forge writes to name it). The test is written inside the rule's scope, next
   to the project's config, under a name unique to the audit, and removed afterwards; a fixture of several files is
   written under its own directory. Every invocation passes the personal layer when one exists (06.45).
-- **06.110** The audit's output is read by `audit.report`, which is a reader (06.70–06.79). A diagnostic that matches
+- **06.110** The audit's output is read by `audit.report`, a reader's line and severity parts (06.70–06.79). A diagnostic that matches
   `report.skips` makes the audit `skipped` with `says`. Output that cannot be read makes it `skipped`:
   `could not read <tool>'s output: <first line>`.
 - **06.111** Audit statuses:
@@ -665,7 +665,7 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 | `operations` | map op → declaration | Required with `versions`. |
 | `usage` | map or `null` | Usage error signature (06.47). `null`: the tool has none. |
 | `direct` | map | Which uses of the command count as running the driven tool (04.75). |
-| `env`, `unset` | map, list | Variables set and removed for every invocation (06.44). |
+| `env` | map | Variables set for every invocation (06.44). |
 | `codes` | map | Code availability and renames. |
 | `config` | map | Locations, dialect, layering, personal layer. |
 | `audit` | map | How a rule's tool enforcement is audited. |
@@ -752,7 +752,7 @@ declared by the operation's reader and validated against it (06.38).
 |---|---|
 | `op` | Operation run on each test. |
 | `example` | `stdin`, `file`, `files`, or `{config: {file, text}}` (`{stem}`, `{file}`). |
-| `report` | A reader (Formats below) that reads the operation's output. `skips: [{on, pattern, says}]`. |
+| `report` | A reader's `format`, `json`, `lines` and `severity` (Formats below), reading the operation's output. `skips: [{on, pattern, says}]`. |
 | `effective` | `{op?, text?: {after, until, code}, at: [{code, pointers}], on: [levels]}`. `at` also says where apply writes a rule's codes (06.145): its first pointer; a pointer ending in `/-` is a list of codes. |
 | `applies` | `{files: [names], sources: {files, without}, deps: {<ecosystem>: <package>}}`. |
 | `unsatisfied` | Reason counted in the status summary. |
@@ -764,7 +764,7 @@ declared by the operation's reader and validated against it (06.38).
 | Inputs | `args` (`files` \| `codes`), `files` (`given` \| `scope` \| `change` \| `none` \| `top`), `role`, `names`, `when` (condition, 03) |
 | Runs | `each` (`run` \| `file` \| `dir`), `writes: {<name>: {file, text \| data \| blocks}}` (`data` is `<data>.<key>`: an entry of `data/<data>.yaml`, which must exist), `copies: {neutralise}`, `base` (`{files}` or `{tree: true}`), `report`, `cannot: [{names, says}]`, `shared` |
 | Exit | `exit: {ok, found}`, `fails`, `fails_on: machine`, `skips: [{pattern, says}]` |
-| Lines | `format` (`lines` \| `json` \| `annotations`), `json: {items, fields}`, `lines: [{on?, pattern, says?, start?, adds?, end?, once?, sets?, output?}]`, `unmatched`, `on_file`, `zero_based` |
+| Lines | `format` (`lines` \| `json` \| `annotations`), `json: {items, fields}`, `lines: [{on?, pattern, says?, start?, adds?, end?, once?, sets?}]`, `unmatched`, `on_file`, `zero_based` |
 | Severity | `severity: {field, error, advice}`, `keep` (`<data>.<key>`: the codes whose findings are kept; the entry must exist) |
 | Attribution | `attribute: {key, rerun, no_base}` (06.83, chapter 08) |
 

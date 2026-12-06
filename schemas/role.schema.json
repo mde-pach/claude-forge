@@ -16,17 +16,6 @@
       },
       "description": "Default patterns (`!glob` excludes)."
     },
-    "in": {
-      "anyOf": [
-        {
-          "$ref": "#/$defs/Place"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "description": "What its globs are relative to: the unit (default) or the repository root."
-    },
     "config": {
       "type": [
         "array",
@@ -109,14 +98,6 @@
   "title": "RoleFile",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$defs": {
-    "Place": {
-      "type": "string",
-      "enum": [
-        "unit",
-        "project"
-      ],
-      "description": "`unit` or `project` (the unit's project root)."
-    },
     "Part": {
       "type": "object",
       "additionalProperties": false,

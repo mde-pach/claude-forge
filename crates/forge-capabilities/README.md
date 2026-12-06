@@ -1,12 +1,11 @@
 # forge-capabilities
 
 Layer 4 of Forge: capabilities (spec 05 "Capabilities", 09 for where they are delivered, 11.11–11.12). A capability
-reaches the agent only when the task needs it, and never enforces. Three gates, each with one owner:
+reaches the agent only when the task needs it, and never enforces. Two gates, each with one owner:
 
 | Gate | Owner | Here |
 |---|---|---|
-| active | the plan (forge-model) | `Capabilities::gather(&Plan, &dyn ToolsHere)` keeps those placed somewhere and binding someone |
-| available | the tool table (forge-tools) | `ToolsHere::tool(&ToolId) -> ToolHere`, answered without provisioning |
+| active | the plan (forge-model) | `Capabilities::gather(&Plan)` keeps those placed somewhere and binding someone |
 | relevant | the `CapabilitySelector` port | one selector call per trigger, thresholds applied by `select::decide` |
 
 ## Modules

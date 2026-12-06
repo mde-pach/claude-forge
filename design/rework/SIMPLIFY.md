@@ -16,7 +16,7 @@ Steps: 0 CI green · 1 delete what nothing uses · 2 one typed model · 3 one ow
 | D.5 | 0 | CI installs uv and bun; pack cases on Linux, behaviours on both | done |
 | D.6 | 0 | CI green on PR #20 | open |
 | D.7 | 1 | Criteria script (design/rework/simplicity.py) run by CI, every target met at the end | open (in CI, reporting; strict at the end) |
-| D.8 | 1 | Schema fields used by no bundled pack and no behaviour: removed (311 today) | open |
+| D.8 | 1 | Schema fields used by no bundled pack and no behaviour: removed (311 today) | done: 42 removed, 8 kept in schema-kept.md |
 | D.9 | 5 | Schema fields used by one pack: each becomes a general mechanism or pack code (391 today) | open |
 | D.10 | 4 | forge-hooks merged into forge-app; one Invocation for commands, hook events and pack test | open |
 | D.11 | 4 | One Claude Code host adapter: no tool-name literal outside it | open |

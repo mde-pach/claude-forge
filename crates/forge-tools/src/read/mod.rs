@@ -112,7 +112,6 @@ struct LineWire {
     end: Option<bool>,
     once: Option<bool>,
     sets: Option<BTreeMap<String, String>>,
-    output: Option<bool>,
 }
 
 #[derive(Deserialize)]
@@ -264,15 +263,6 @@ pub enum Once {
     First,
 }
 
-/// Whether the whole output is appended to a finding's message (`output`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum WithOutput {
-    /// No.
-    Without,
-    /// Yes.
-    Appended,
-}
-
 /// A line pattern (`lines[]`).
 #[derive(Debug, Clone)]
 pub struct LinePattern {
@@ -288,8 +278,6 @@ pub struct LinePattern {
     pub once: Once,
     /// Fields set from templates.
     pub sets: BTreeMap<String, String>,
-    /// Whether the output is appended.
-    pub output: WithOutput,
 }
 
 /// A skip (`skips[]`): output matching `pattern` on a status other than ok gives a `machine` note.
@@ -479,7 +467,6 @@ pub(crate) fn lines_of(tool: &ToolId, lines: Option<Vec<LineWireExt>>) -> Result
                 },
                 once: if flag(l.once) { Once::First } else { Once::Each },
                 sets: l.sets.unwrap_or_default(),
-                output: if flag(l.output) { WithOutput::Appended } else { WithOutput::Without },
             })
         })
         .collect()
@@ -657,7 +644,7 @@ impl ReaderSpec {
             (_, Some(r)) => crate::output::strip_ansi(r),
             (_, None) => String::new(),
         };
-        let hits = match read_items(&self.lines_reader(), &text, &both, status, ctx) {
+        let hits = match read_items(&self.lines_reader(), &text, status, ctx) {
             Ok(h) => h,
             Err(why) => {
                 return ReadOutcome::Skipped(ctx.note(
@@ -934,17 +921,11 @@ fn line_quoting(root: &Path, path: &str, needle: &str) -> Option<u32> {
 
 /// Reads a report's text (or the output) with a reader's line part (06.75–06.79). `Err` when a JSON report
 /// cannot be read.
-pub fn read_items(
-    r: &LinesReader<'_>,
-    text: &str,
-    output: &str,
-    status: i32,
-    ctx: &ReadContext<'_>,
-) -> Result<Vec<Hit>, String> {
+pub fn read_items(r: &LinesReader<'_>, text: &str, status: i32, ctx: &ReadContext<'_>) -> Result<Vec<Hit>, String> {
     let prefixes = ctx.prefixes();
     let mut hits = Vec::new();
     let emit = |fields: BTreeMap<String, String>, p: Option<&LinePattern>, hits: &mut Vec<Hit>| {
-        if let Some(h) = make_hit(r, ctx, fields, p, output) {
+        if let Some(h) = make_hit(r, ctx, fields, p) {
             hits.push(h);
         }
     };
@@ -1067,7 +1048,6 @@ fn make_hit(
     ctx: &ReadContext<'_>,
     mut fields: BTreeMap<String, String>,
     p: Option<&LinePattern>,
-    output: &str,
 ) -> Option<Hit> {
     let severity = match r.severity {
         Some(sev) => sev.of(fields.get(&sev.field).map_or("", String::as_str))?,
@@ -1092,12 +1072,6 @@ fn make_hit(
         && let Some(d) = ctx.dir.filter(|d| !d.is_empty())
     {
         message = format!("{d}: {message}");
-    }
-    if p.is_some_and(|p| p.output == WithOutput::Appended) {
-        for l in output.lines().filter(|l| !l.trim().is_empty()) {
-            message.push_str("\n  ");
-            message.push_str(l);
-        }
     }
     Some(Hit {
         path,

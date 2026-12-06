@@ -150,7 +150,7 @@ pub(super) fn pair(tree: &Tree<'_>, p: &PairW, says: &str) -> Result<Vec<Said>, 
     }
     let side = p.changed.clone().unwrap_or_default();
     let side_set = &side.set;
-    let sel = Sel::new(tree, &side_set, None)?;
+    let sel = Sel::new(tree, side_set, None)?;
     let changed: Vec<String> = tree
         .changed()
         .iter()
@@ -337,11 +337,7 @@ fn ancestors(f: &str) -> Vec<String> {
 
 /// Files that do not belong in the change (04.62): each finding with the file it judged (its attribution), a path
 /// placed once, a finding under a directory that has one being that directory's (04.66).
-pub(super) fn forbidden(
-    tree: &Tree<'_>,
-    t: &ForbiddenW,
-    says: &str,
-) -> Result<Vec<(Said, String)>, String> {
+pub(super) fn forbidden(tree: &Tree<'_>, t: &ForbiddenW, says: &str) -> Result<Vec<(Said, String)>, String> {
     let set = &t.set;
     let sel = Sel::new(tree, set, None)?;
     let has = |p: &str| sel.has(tree, p);

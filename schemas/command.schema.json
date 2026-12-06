@@ -563,15 +563,6 @@
         "fact": {
           "type": "string"
         },
-        "values": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": {
-            "type": "string"
-          }
-        },
         "reason": {
           "type": "string",
           "pattern": "^[^\\n\\t]+$"

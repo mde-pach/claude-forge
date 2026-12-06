@@ -30,4 +30,3 @@ pub(crate) enum Deliver {
     Inject,
     OnDemand,
 }
-

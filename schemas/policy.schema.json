@@ -405,16 +405,6 @@
             "null"
           ]
         },
-        "format": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/KeyFormat"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
         "in": {
           "type": [
             "array",
@@ -440,17 +430,6 @@
         "null"
       ],
       "description": "The kinds `is` tests."
-    },
-    "KeyFormat": {
-      "type": "string",
-      "enum": [
-        "toml",
-        "json",
-        "jsonc",
-        "yaml",
-        "ini"
-      ],
-      "description": "The formats a `key` atom reads."
     },
     "DepAtom": {
       "type": "object",
@@ -752,12 +731,6 @@
           "enum": [
             true,
             null
-          ]
-        },
-        "words": {
-          "type": [
-            "string",
-            "null"
           ]
         },
         "option_values": {

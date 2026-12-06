@@ -300,10 +300,9 @@ setup is decided `off` in `forge.yaml` with the person's reason.
 - **05.91** Setups never run in hooks.
 - **05.92** A `yaml` action with `list` adds `key` to each item of that top-level list that lacks it; without `list`,
   it adds the top-level key (path `/<key>`) when the file lacks it, creating the file when absent.
-- **05.93** An `ignore` action with `per: {role, file}` edits one ignore file for each file of the role in the unit:
+- **05.93** An `ignore` action edits one ignore file for each file of its `per.role` in the unit:
   the first of the `file` templates (`{path}`: the role file's path; `{dir}`: its directory with a trailing `/`,
-  empty at the root) that names an existing file, else the last one, created. With `file:` alone it edits that one
-  file.
+  empty at the root) that names an existing file, else the last one, created.
 
 ## Formats
 
@@ -435,7 +434,7 @@ Action keys:
 | `json` | `{file, pointer, value}` | Adds the value where the pointer has none. |
 | `yaml` | `{file, list?, key, value}` | Adds the key to each item of the list that lacks it; without `list`, the top-level key (05.92). |
 | `ini` | `{file, section, keys}` | Adds the keys the section lacks; `section: ''` is the keys before the first section header (`.npmrc`'s `key=value` lines). |
-| `ignore` | `{file \| per: {role, file: [template]}, header, patterns, unless?: [regex]}` | Appends the ignore patterns the file lacks under the header; `per`: one file per file of a role (05.93); nothing to do in a file whose text matches one of `unless`. |
+| `ignore` | `{per: {role, file: [template]}, header, patterns, unless?: [regex]}` | Appends the ignore patterns the file lacks under the header, in one file per file of a role (05.93); nothing to do in a file whose text matches one of `unless`. |
 | `add` | `{tool}` | The tool's package as a development dependency, with the unit's package manager. |
 | `template` | `{file, template}` | Creates the file from the template beside `setup.yaml`. |
 | `operation` | `{tool, op, creates?}` | Runs a tool operation. |

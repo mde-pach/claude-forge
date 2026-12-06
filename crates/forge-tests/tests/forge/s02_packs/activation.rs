@@ -39,6 +39,7 @@ fn s02_3_item_ids_are_pack_id_and_file_stem() {
             .rule("no-mark", marker_rule())
             .policy("no-rm", deny_policy("Recursive deletes are not run here."))
             .capability("helper", capability("A helper procedure.", "Do it this way.\n"))
+            .role(ANY_FILE, any_file_role())
             .setup("ignores", ignore_setup("acme", "build/")),
     );
     p.file("notes.txt", "MARK\n");

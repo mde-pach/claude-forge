@@ -14,17 +14,15 @@ fn out_project(script: &str, reader: Option<Value>) -> Project {
 }
 
 #[test]
-fn s06_44_an_invocation_gets_no_color_and_the_tools_env_and_unset() {
+fn s06_44_an_invocation_gets_no_color_and_the_tools_env() {
     let p = Project::new();
-    let mut tool = gg_out(r#"printf '%s|%s|%s\n' "$NO_COLOR" "$GG_SET" "$GG_GONE""#, Some(message_reader()));
+    let mut tool = gg_out(r#"printf '%s|%s\n' "$NO_COLOR" "$GG_SET""#, Some(message_reader()));
     tool["env"] = json!({"GG_SET": "yes"});
-    tool["unset"] = json!(["GG_GONE"]);
     p.pack(&Pack::new("t").tool("gg", tool).rule("no-todo", run_rule("gg", "out")));
-    p.env("GG_GONE", "still here");
 
     let run = check_all(&p);
 
-    assert_eq!(finding_tuples(&run, RULE), vec![(String::new(), 0, "1|yes|".to_string())], "{run:?}");
+    assert_eq!(finding_tuples(&run, RULE), vec![(String::new(), 0, "1|yes".to_string())], "{run:?}");
 }
 
 #[test]

@@ -62,15 +62,26 @@ pub(crate) fn deny_policy(description: &str) -> Value {
     })
 }
 
-/// A setup adding one line to `.gitignore` under a header.
-pub(crate) fn ignore_setup(title: &str, pattern: &str) -> Value {
+/// The role whose files an [`ignore_setup`] keeps one root `.gitignore` for: every file. A pack (or the project)
+/// using one defines it with [`any_file_role`].
+pub(crate) const ANY_FILE: &str = "any-file";
+
+/// [`ANY_FILE`]'s role file.
+pub(crate) fn any_file_role() -> Value {
+    json!({"description": "Every file.", "files": ["**"]})
+}
+
+/// An `ignore` action adding `pattern` to the root `.gitignore` under `# test`, for the files of [`ANY_FILE`].
+pub(crate) fn gitignore(pattern: &str) -> Value {
     json!({
-        "title": title,
-        "actions": [{
-            "ignore": {"file": ".gitignore", "header": "# added by a test setup", "patterns": [pattern]},
-            "what": format!("ignore {pattern}"),
-        }],
+        "ignore": {"per": {"role": ANY_FILE, "file": [".gitignore"]}, "header": "# test", "patterns": [pattern]},
+        "what": format!("ignore {pattern}"),
     })
+}
+
+/// A setup adding one line to `.gitignore` under a header ([`gitignore`]).
+pub(crate) fn ignore_setup(title: &str, pattern: &str) -> Value {
+    json!({"title": title, "actions": [gitignore(pattern)]})
 }
 
 /// A pack whose `ecosystem.yaml` makes each directory holding `unit.toml` a workspace package (chapter 03, Units).

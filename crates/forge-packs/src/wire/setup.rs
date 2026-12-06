@@ -5,7 +5,6 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{Map, Value};
 
-use super::OneOrMany;
 use super::condition::Condition;
 
 /// A change Forge proposes to the project's own files: actions run in order, under one question.
@@ -90,9 +89,8 @@ pub(crate) struct IniEdit {
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct IgnoreEdit {
-    pub(crate) file: Option<String>,
-    /// One ignore file per file of this role (`@role`).
-    pub(crate) per: Option<IgnorePer>,
+    /// One ignore file per file of this role.
+    pub(crate) per: IgnorePer,
     pub(crate) header: String,
     #[schemars(length(min = 1))]
     pub(crate) patterns: Vec<String>,
@@ -100,20 +98,14 @@ pub(crate) struct IgnoreEdit {
     pub(crate) unless: Option<Vec<String>>,
 }
 
-/// A role (one ignore file per file of it), or a role with where its ignore file goes (resolution 71).
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(untagged)]
-pub(crate) enum IgnorePer {
-    Role(String),
-    Placed(IgnorePlaced),
-}
-
+/// A role, with where the ignore file of each of its files goes.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-pub(crate) struct IgnorePlaced {
+pub(crate) struct IgnorePer {
     pub(crate) role: String,
-    /// Where the ignore file goes, first existing wins.
-    pub(crate) file: OneOrMany<String>,
+    /// Where the ignore file goes: the first that exists, else the last.
+    #[schemars(length(min = 1))]
+    pub(crate) file: Vec<String>,
 }
 
 /// A tool to add as a development dependency.

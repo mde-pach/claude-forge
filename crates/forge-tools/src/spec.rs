@@ -157,7 +157,6 @@ pub struct OpSpec {
 #[derive(Deserialize, Default)]
 struct LaunchWire {
     env: Option<BTreeMap<String, String>>,
-    unset: Option<Vec<String>>,
 }
 
 /// How every invocation of the tool is launched (06.44).
@@ -165,8 +164,6 @@ struct LaunchWire {
 pub struct Launch {
     /// Variables set.
     pub env: Vec<(String, String)>,
-    /// Variables removed.
-    pub unset: Vec<String>,
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -221,8 +218,7 @@ impl ToolSpec {
             check_ranges(id, &v.spans, &ops)?;
         }
         let lw: LaunchWire = section(id, "launch", &tool.launch)?.unwrap_or_default();
-        let launch =
-            Launch { env: lw.env.unwrap_or_default().into_iter().collect(), unset: lw.unset.unwrap_or_default() };
+        let launch = Launch { env: lw.env.unwrap_or_default().into_iter().collect() };
         let config = ConfigSpec::parse(id, &tool.config)?;
         let audit = match &tool.audit {
             Some(s) => AuditSpec::parse(id, s)?,

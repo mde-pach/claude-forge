@@ -72,7 +72,7 @@ tests:
 ```
 
 A guard entry has a `command` matcher (one or a list, any matching), a `decider`, or both. Matcher fields include
-`name`, `sub`, `args_any`, `last_arg`, `flags_any`, `flags_all`, `flags_none`, `arg_regex`, `words`, `option_values`,
+`name`, `sub`, `args_any`, `last_arg`, `flags_any`, `flags_all`, `flags_none`, `arg_regex`, `option_values`,
 `env_any`, `wrapped_by`, `pipe_to` and `redirect_to`; `{}` matches any command.
 
 A **decider** is an engine predicate over the parsed line, the command models and the project's facts. Each has its

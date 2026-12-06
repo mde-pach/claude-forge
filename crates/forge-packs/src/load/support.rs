@@ -14,8 +14,7 @@ use crate::model::code::kind;
 use crate::model::condition::Site;
 use crate::model::support::{
     CodePlaces, Codes, CommandModel, Configured, OpFiles, Operation, Placed, Provision, Reader, Rename, Rest, Role,
-    RoleMarker, SourceSpec, Substitute, SubstituteWhen, Tool, Usage, VersionSpan, Versions,
-    template_placeholders,
+    RoleMarker, SourceSpec, Substitute, SubstituteWhen, Tool, Usage, VersionSpan, Versions, template_placeholders,
 };
 use crate::model::values::Pattern;
 use crate::model::{Owner, Section};
@@ -431,7 +430,7 @@ pub(crate) fn compile_tools(found: BTreeMap<ToolId, ToolFound>, ctx: &mut Ctx<'_
             .and_then(|t| ctx.code_ref::<kind::TypeService>(&t.code, &owner, &file, "/serve/types/code".into()));
         let section = |key: &str| Section::new(raw.get(key).cloned().unwrap_or(Value::Null));
         let mut launch = serde_json::Map::new();
-        for k in ["direct", "env", "unset"] {
+        for k in ["direct", "env"] {
             if let Some(v) = raw.get(k) {
                 launch.insert(k.to_owned(), v.clone());
             }

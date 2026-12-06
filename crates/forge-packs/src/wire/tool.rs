@@ -29,7 +29,6 @@ pub(crate) struct ToolFile {
     pub(crate) usage: Option<Option<Usage>>,
     pub(crate) direct: Option<Direct>,
     pub(crate) env: Option<IndexMap<String, String>>,
-    pub(crate) unset: Option<Vec<String>>,
     pub(crate) codes: Option<Codes>,
     pub(crate) config: Option<Config>,
     pub(crate) audit: Option<Audit>,
@@ -304,13 +303,9 @@ pub(crate) struct ExampleConfig {
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct AuditReport {
-    pub(crate) exit: Option<Exit>,
     pub(crate) format: Option<Format>,
     pub(crate) json: Option<JsonRead>,
     pub(crate) lines: Option<Vec<LinePattern>>,
-    pub(crate) unmatched: Option<True>,
-    pub(crate) on_file: Option<True>,
-    pub(crate) zero_based: Option<True>,
     pub(crate) severity: Option<SeverityMap>,
     pub(crate) skips: Option<Vec<AuditSkip>>,
 }
@@ -541,7 +536,6 @@ pub(crate) struct LinePattern {
     pub(crate) end: Option<True>,
     pub(crate) once: Option<True>,
     pub(crate) sets: Option<IndexMap<String, String>>,
-    pub(crate) output: Option<True>,
 }
 
 #[derive(Debug, Clone, Deserialize, JsonSchema)]

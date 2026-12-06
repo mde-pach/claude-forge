@@ -46,9 +46,8 @@ let out: Emitted = forge_hooks::run(&world, engine, input);
    per session from `norms.json`, retractions first) and the exposed tools (06.101: the pinned tools an active rule
    calls, or whose `expose.when` holds). Runs go
    through forge-check (`checks.rs`) with the turn's approved test edits; a turn-end run may download tools, an
-   after-edit run never does. Capabilities go through forge-capabilities, and only when a trigger reads the event;
-   their available gate counts a tool as "of an active pack" when the plan has its pack active in the root unit
-   (05.18). The type service (`types.rs`) is registered with at SessionStart (started detached under its start lock
+   after-edit run never does. Capabilities go through forge-capabilities, and only when a trigger reads the event.
+   The type service (`types.rs`) is registered with at SessionStart (started detached under its start lock
    when none answers, then waited for and registered within the start budget), told a new turn's changed files,
    asked after an edit, and left at SessionEnd.
 6. A panic or failure inside becomes a `forge-failure` note (`notes/hooks.json`) and no opinion.

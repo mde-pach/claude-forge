@@ -55,9 +55,8 @@ action key:
 | Key | Does |
 |---|---|
 | `toml`, `json`, `yaml`, `ini` | Adds the keys or values the file lacks; never changes a value the project set, keeps formatting and comments. |
-| `ignore` | Appends ignore patterns a file lacks, under a header. |
-| `tool-config` | Adds settings to the config the tool reads, in its location and dialect. |
-| `add` | Adds development dependencies with the unit's package manager (`{tool}`: the tool's package at the oldest release its file drives). |
+| `ignore` | Appends ignore patterns a file lacks, under a header, in one ignore file per file of a role (`per: {role, file}`). |
+| `add` | Adds a tool's package as a development dependency with the unit's package manager (`{tool}`: at the oldest release its file drives). |
 | `template` | Creates a file from a template beside `setup.yaml`, only where none exists. |
 | `operation` | Runs a tool operation (`creates:` makes it a no-op when that file exists). |
 | `delete` | Deletes a file. |

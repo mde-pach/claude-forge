@@ -72,8 +72,17 @@ def unused_dependencies():
     return unused
 
 
+def kept_fields():
+    """The fields `schema-kept.md` keeps though no bundled pack uses them: the `<Type.field>` opening each item."""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "schema-kept.md")
+    if not os.path.exists(path):
+        return set()
+    return {m.group(1) for m in re.finditer(r"^- ([A-Za-z_]+\.[A-Za-z_-]+):", text(path), re.M)}
+
+
 def schema_fields(schemas_dir):
-    """(declared, used by no bundled pack file) over the generated schemas, condition fields counted once."""
+    """(declared, used by no bundled pack file and not kept by `schema-kept.md`, used by one) over the generated
+    schemas, condition fields counted once."""
     try:
         import yaml  # noqa: PLC0415
     except ImportError:
@@ -176,7 +185,8 @@ def schema_fields(schemas_dir):
         except yaml.YAMLError:
             continue  # a pack case's deliberately broken file
         walk(value, schemas[kind], schemas[kind], kind, path)
-    unused = sorted(p for p in declared if not used.get(p))
+    kept = kept_fields()
+    unused = sorted(p for p in declared if not used.get(p) and p not in kept)
     once = sorted(p for p in declared if len(used.get(p, ())) == 1)
     return len(declared), unused, once
 
@@ -205,7 +215,7 @@ def main():
         measured = schema_fields(schemas)
         if measured:
             declared, unused, once = measured
-            rows.append((f"schema fields used by no bundled pack (of {declared})", len(unused), 0))
+            rows.append((f"schema fields used by no bundled pack nor kept (of {declared})", len(unused), 0))
             rows.append(("schema fields used by exactly one bundled pack", len(once), None))
     rows.append(("product lines", product_lines(), None))
     failed = False

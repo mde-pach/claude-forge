@@ -15,8 +15,8 @@ use serde_json::Value;
 use crate::ops::Refusal;
 use crate::read::json::{JsonRead, JsonReadWire};
 use crate::read::{
-    ExitWireExt, Format, Hit, LinePattern, LineWireExt, LinesReader, Numbering, OnFile, SeverityMap, SeverityWireExt,
-    Unmatched, exit_of, format_of, lines_of, severity_of,
+    Format, Hit, LinePattern, LineWireExt, LinesReader, Numbering, OnFile, SeverityMap, SeverityWireExt, Unmatched,
+    format_of, lines_of, severity_of,
 };
 use crate::resolve::Unavailable;
 use crate::spec::SpecError;
@@ -46,13 +46,9 @@ struct ExampleConfigWire {
 
 #[derive(Deserialize)]
 struct ReportWire {
-    exit: Option<ExitWireExt>,
     format: Option<String>,
     json: Option<JsonReadWire>,
     lines: Option<Vec<LineWireExt>>,
-    unmatched: Option<bool>,
-    on_file: Option<bool>,
-    zero_based: Option<bool>,
     severity: Option<SeverityWireExt>,
     skips: Option<Vec<SkipWire>>,
 }
@@ -130,22 +126,12 @@ pub struct AuditSkip {
 /// The audit's reader (06.110).
 #[derive(Debug, Clone)]
 pub struct AuditReport {
-    /// Exit statuses meaning it ran.
-    pub ok: Vec<i32>,
-    /// Exit statuses meaning it found something.
-    pub found: Vec<i32>,
     /// The format.
     pub format: Format,
     /// A JSON report's reading.
     pub json: Option<JsonRead>,
     /// Line patterns.
     pub lines: Vec<LinePattern>,
-    /// Unmatched lines.
-    pub unmatched: Unmatched,
-    /// Findings without a path.
-    pub on_file: OnFile,
-    /// Numbering.
-    pub numbering: Numbering,
     /// Severity.
     pub severity: Option<SeverityMap>,
     /// Skips.
@@ -159,9 +145,9 @@ impl AuditReport {
             format: self.format,
             json: self.json.as_ref(),
             lines: &self.lines,
-            unmatched: self.unmatched,
-            on_file: self.on_file,
-            numbering: self.numbering,
+            unmatched: Unmatched::Dropped,
+            on_file: OnFile::Nowhere,
+            numbering: Numbering::OneBased,
             severity: self.severity.as_ref(),
         }
     }
@@ -269,7 +255,6 @@ impl AuditSpec {
             ExampleWire::Config { config } => Example::Config { file: config.file, text: config.text },
         };
         let r = w.report;
-        let (ok, found) = exit_of(r.exit);
         let skips = r
             .skips
             .unwrap_or_default()
@@ -277,14 +262,9 @@ impl AuditSpec {
             .map(|s| Ok(AuditSkip { on: s.on, pattern: re(&s.pattern)?, says: s.says }))
             .collect::<Result<_, SpecError>>()?;
         let report = AuditReport {
-            ok,
-            found,
             format: format_of(r.format.as_deref()),
             json: r.json.map(|j| j.typed().map_err(err)).transpose()?,
             lines: lines_of(tool, r.lines)?,
-            unmatched: if r.unmatched == Some(true) { Unmatched::Findings } else { Unmatched::Dropped },
-            on_file: if r.on_file == Some(true) { OnFile::RunFile } else { OnFile::Nowhere },
-            numbering: if r.zero_based == Some(true) { Numbering::ZeroBased } else { Numbering::OneBased },
             severity: severity_of(r.severity),
             skips,
         };

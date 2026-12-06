@@ -364,16 +364,6 @@
             "null"
           ]
         },
-        "format": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/KeyFormat"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
         "in": {
           "type": [
             "array",
@@ -399,17 +389,6 @@
         "null"
       ],
       "description": "The kinds `is` tests."
-    },
-    "KeyFormat": {
-      "type": "string",
-      "enum": [
-        "toml",
-        "json",
-        "jsonc",
-        "yaml",
-        "ini"
-      ],
-      "description": "The formats a `key` atom reads."
     },
     "DepAtom": {
       "type": "object",
@@ -617,16 +596,6 @@
             }
           ]
         },
-        "tool-config": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/ToolConfigEdit"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
         "add": {
           "anyOf": [
             {
@@ -702,11 +671,6 @@
         {
           "required": [
             "ignore"
-          ]
-        },
-        {
-          "required": [
-            "tool-config"
           ]
         },
         {
@@ -826,22 +790,9 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "file": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
         "per": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/IgnorePer"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "One ignore file per file of this role (`@role`)."
+          "$ref": "#/$defs/IgnorePer",
+          "description": "One ignore file per file of this role."
         },
         "header": {
           "type": "string"
@@ -865,22 +816,12 @@
         }
       },
       "required": [
+        "per",
         "header",
         "patterns"
       ]
     },
     "IgnorePer": {
-      "anyOf": [
-        {
-          "type": "string"
-        },
-        {
-          "$ref": "#/$defs/IgnorePlaced"
-        }
-      ],
-      "description": "A role (one ignore file per file of it), or a role with where its ignore file goes (resolution 71)."
-    },
-    "IgnorePlaced": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -888,77 +829,21 @@
           "type": "string"
         },
         "file": {
-          "$ref": "#/$defs/OneOrMany2",
-          "description": "Where the ignore file goes, first existing wins."
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Where the ignore file goes: the first that exists, else the last.",
+          "minItems": 1
         }
       },
       "required": [
         "role",
         "file"
-      ]
-    },
-    "ToolConfigEdit": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "tool": {
-          "type": "string"
-        },
-        "settings": {
-          "type": "object",
-          "additionalProperties": true
-        }
-      },
-      "required": [
-        "tool",
-        "settings"
-      ]
+      ],
+      "description": "A role, with where the ignore file of each of its files goes."
     },
     "Add": {
-      "anyOf": [
-        {
-          "$ref": "#/$defs/AddPackages"
-        },
-        {
-          "$ref": "#/$defs/AddTool"
-        }
-      ]
-    },
-    "AddPackages": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "packages": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/Package"
-          },
-          "minItems": 1
-        }
-      },
-      "required": [
-        "packages"
-      ]
-    },
-    "Package": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "name": {
-          "type": "string"
-        },
-        "version": {
-          "type": [
-            "string",
-            "null"
-          ]
-        }
-      },
-      "required": [
-        "name"
-      ]
-    },
-    "AddTool": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -968,7 +853,8 @@
       },
       "required": [
         "tool"
-      ]
+      ],
+      "description": "A tool to add as a development dependency."
     },
     "TemplateFile": {
       "type": "object",

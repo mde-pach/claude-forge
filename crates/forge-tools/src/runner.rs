@@ -104,15 +104,12 @@ impl<'w> ToolRunner<'w> {
     }
 
     /// The invocation of `argv` (program, then words) for `spec`'s tool: colour off (`NO_COLOR=1`), the tool's
-    /// `env` set and `unset` removed, the search path as `PATH`, nothing else changed (06.44).
+    /// `env` set, the search path as `PATH`, nothing else changed (06.44).
     pub fn invocation(&self, spec: &ToolSpec, argv: &[String]) -> Invocation {
         let (program, words) = argv.split_first().map_or(("", &[][..]), |(p, w)| (p.as_str(), w));
         let mut inv = Invocation::new(program).args(words).env("PATH", self.search.value());
         for (k, v) in &spec.launch.env {
             inv = inv.env(k, v);
-        }
-        for k in &spec.launch.unset {
-            inv = inv.env_remove(k);
         }
         inv
     }

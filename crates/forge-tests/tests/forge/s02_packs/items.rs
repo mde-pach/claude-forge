@@ -155,6 +155,7 @@ fn s02_28_project_policies_capabilities_and_setups_follow_the_same_ids() {
     p.capability("notes", capability("Project notes.", "Read NOTES.md first.\n"));
     p.capability("acme/helper", capability("A helper procedure.", "Do it this way.\n"));
     p.policy("acme/no-rm", deny_policy("Recursive deletes are not run here."));
+    p.role(ANY_FILE, any_file_role());
     p.setup("acme/ignores", ignore_setup("acme", "build/"));
 
     p.forge(["use", "notes"]).success().stdout_has("Read NOTES.md first.");

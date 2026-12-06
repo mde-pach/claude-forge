@@ -11,12 +11,12 @@
 use forge_tests::{Pack, Project, Run, json};
 
 use super::apply;
-use crate::s02_packs::support::{ignore_setup, marked, status, status_text};
+use crate::s02_packs::support::{ANY_FILE, any_file_role, gitignore, ignore_setup, marked, status, status_text};
 use crate::s06_tools::support::{bundled_pin, installed_pin, on_path};
 
 /// The pack `acme` with the setup `ignore-build` (title `Acme`) ignoring `build/`.
 fn ignore_pack() -> Pack {
-    Pack::new("acme").setup("ignore-build", ignore_setup("Acme", "build/"))
+    Pack::new("acme").role(ANY_FILE, any_file_role()).setup("ignore-build", ignore_setup("Acme", "build/"))
 }
 
 /// A project holding [`ignore_pack`], its files committed.
@@ -95,20 +95,21 @@ fn s05_67_a_setup_is_open_where_it_holds_and_shows_only_actions_with_something_t
     let p = Project::new();
     p.pack(
         &Pack::new("acme")
+            .role(ANY_FILE, any_file_role())
             .setup(
                 "partial",
                 json!({"title": "Partial", "actions": [
-                    {"ignore": {"file": ".gitignore", "header": "# test", "patterns": ["done/"]}, "what": "ignore done/"},
-                    {"ignore": {"file": ".gitignore", "header": "# test", "patterns": ["todo/"]}, "what": "ignore todo/"},
+                    gitignore("done/"),
+                    gitignore("todo/"),
                 ]}),
             )
             .setup(
                 "gated",
                 json!({"title": "Gated", "when": {"files": ["want.txt"]},
-                       "actions": [{"ignore": {"file": ".gitignore", "header": "# test", "patterns": ["gated/"]}, "what": "ignore gated/"}]}),
+                       "actions": [gitignore("gated/")]}),
             ),
     );
-    p.file(".gitignore", "done/\n");
+    p.file(".gitignore", "done/\n").file("app.txt", "x\n");
 
     let before = setups_json(&p);
     p.file("want.txt", "x\n");
@@ -123,10 +124,11 @@ fn s05_67_a_setup_is_open_where_it_holds_and_shows_only_actions_with_something_t
 #[test]
 fn s05_68_a_personal_rule_counts_as_not_active_in_a_setup_when() {
     let p = Project::new();
-    p.pack(&marked("acme").setup(
+    p.file("app.txt", "x\n");
+    p.pack(&marked("acme").role(ANY_FILE, any_file_role()).setup(
         "needs-rule",
         json!({"title": "Needs rule", "when": {"rules": ["acme/marker"]},
-               "actions": [{"ignore": {"file": ".gitignore", "header": "# test", "patterns": ["out/"]}, "what": "ignore out/"}]}),
+               "actions": [gitignore("out/")]}),
     ));
 
     let undecided = setups_json(&p);
@@ -143,10 +145,11 @@ fn s05_69_setups_run_in_order_each_on_what_earlier_ones_left() {
     let p = Project::new();
     p.pack(
         &Pack::new("acme")
+            .role(ANY_FILE, any_file_role())
             .setup(
                 "a-late",
                 json!({"title": "Late", "order": 20, "when": {"files": ["conf.txt"]},
-                       "actions": [{"ignore": {"file": ".gitignore", "header": "# test", "patterns": ["conf.txt"]}, "what": "ignore conf.txt"}]}),
+                       "actions": [gitignore("conf.txt")]}),
             )
             .setup(
                 "z-early",
@@ -166,7 +169,7 @@ fn s05_69_setups_run_in_order_each_on_what_earlier_ones_left() {
 fn s05_71_yes_accepts_every_open_setup_without_asking() {
     let p = Project::new();
     p.pack(&ignore_pack().setup("ignore-dist", ignore_setup("Dist", "dist/")));
-    p.commit("init");
+    p.file("app.txt", "x\n").commit("init");
 
     let run = p.forge(["apply", "--yes"]);
 
@@ -228,10 +231,11 @@ fn s05_75_a_failing_action_puts_back_every_file_of_its_setup() {
     let p = Project::new();
     p.pack(
         &Pack::new("acme")
+            .role(ANY_FILE, any_file_role())
             .setup(
                 "broken",
                 json!({"title": "Acme", "actions": [
-                    {"ignore": {"file": ".gitignore", "header": "# test", "patterns": ["out/"]}, "what": "ignore out/"},
+                    gitignore("out/"),
                     {"template": {"file": "blocker/conf.txt", "template": "conf.txt"}, "what": "create blocker/conf.txt",
                      "failed": "remove the file blocker"},
                 ]}),
@@ -312,6 +316,7 @@ fn s05_80_a_setup_that_changes_the_facts_makes_apply_plan_again() {
         &Pack::new("flagged")
             .when(json!({"files": ["flag.toml"]}))
             .norm("Flagged is here.")
+            .role(ANY_FILE, any_file_role())
             .setup("ignore", ignore_setup("Flagged", "flagged/")),
     );
     p.commit("init");
@@ -456,7 +461,7 @@ fn s05_91_setups_never_run_in_hooks() {
     let p = Project::new();
     let mut setup = ignore_setup("Acme", "build/");
     setup["when"] = json!({"files": ["late.txt"]});
-    p.pack(&Pack::new("acme").setup("ignore-build", setup));
+    p.pack(&Pack::new("acme").role(ANY_FILE, any_file_role()).setup("ignore-build", setup));
     p.file("app.txt", "x\n").commit("init");
     apply(&p); // nothing open yet: late.txt does not exist
     let s = p.session();

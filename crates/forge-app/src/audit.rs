@@ -218,7 +218,7 @@ impl Auditor<'_, '_> {
                 report: None,
                 diagnostics: None,
             };
-            let hits = match read_items(&audit.report.lines_reader(), &out.stdout, &both, status, &ctx) {
+            let hits = match read_items(&audit.report.lines_reader(), &out.stdout, status, &ctx) {
                 Ok(h) => h,
                 Err(_) => return Err(AuditStatus::unreadable(&t.tool, &both)),
             };

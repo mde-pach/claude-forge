@@ -12,12 +12,11 @@ The bundled capabilities are listed on [All capabilities](../../packs/capabiliti
 
 ## The three gates
 
-A capability reaches Claude when it passes three tests, each with one owner:
+A capability reaches Claude when it passes two tests, each with one owner:
 
 | Gate | Holds when | Decided by |
 |---|---|---|
 | **active** | its pack is active, its `when` holds, and its decision is not `off` | the plan, the same on every machine |
-| **available** | every tool in its `needs.tools` is installed on this machine (Forge downloads nothing for a capability) | the tool table |
 | **relevant** | the capability selector says one of its `relevant` statements holds for the task | the selector, at each trigger |
 
 A capability is given at most once per session.
@@ -40,7 +39,7 @@ turns capabilities off for that session.
 
 ## The capability selector
 
-The selector is the only place a model takes part in Forge, and it decides only which active, available capabilities
+The selector is the only place a model takes part in Forge, and it decides only which active capabilities
 Claude sees. At a trigger it receives a digest — the request (first 8,000 characters), Claude's last answer (first
 2,000), the newest 30 tool calls as tool and file or program and subcommand — and every candidate's statements, and
 returns a value from 0 to 1 per statement. A statement holds at or above the capability's `threshold` (0.7 by
@@ -59,7 +58,7 @@ A selected capability reaches Claude as added context, one of two ways (`deliver
 - `on-demand`: one line naming it, under `Available if the task turns out to need them:`, such as
   `- profile: Measuring where Python code spends time … To use it, run: claude-forge use profile`.
 
-`claude-forge use <name>` prints an active, available capability's text, selected or not. The name is the last segment
+`claude-forge use <name>` prints an active capability's text, selected or not. The name is the last segment
 of its id, or the whole id when two active capabilities share that segment. `forge apply` allows that command in
 `.claude/settings.json` when a capability is active.
 

@@ -1210,9 +1210,7 @@ impl RuleCases<'_> {
         // are stand-ins: its tools are configured here, so the stand-ins are not in effect (04.42, R207).
         let tools: Vec<&forge_packs::model::items::ToolCheck> =
             rule.enforce.iter().filter_map(|e| if let Enforcement::Tool(t) = e { Some(t) } else { None }).collect();
-        let stand_in = |e: &Enforcement| {
-            matches!(e, Enforcement::AstGrep(a) if a.stand_in == forge_packs::model::items::StandIn::Allowed)
-        };
+        let stand_in = |e: &Enforcement| matches!(e, Enforcement::AstGrep(a) if a.stand_in == forge_packs::model::items::StandIn::Allowed);
         if !tools.is_empty() && tools.len() + rule.enforce.iter().filter(|e| stand_in(e)).count() == rule.enforce.len()
         {
             let at =
@@ -1333,14 +1331,7 @@ impl RuleCases<'_> {
         let found: Vec<String> = found.into_iter().chain(rewritten.iter().cloned()).collect();
         let (expected, errors) = (expected + rewritten.len(), errors + rewritten.len());
         Ok(if want(case) {
-            (
-                expected > 0,
-                if found.is_empty() {
-                    format!("no finding; notes: {notes}")
-                } else {
-                    found.join("; ")
-                },
-            )
+            (expected > 0, if found.is_empty() { format!("no finding; notes: {notes}") } else { found.join("; ") })
         } else {
             (errors == 0, if errors == 0 { "no error".to_owned() } else { found.join("; ") })
         })

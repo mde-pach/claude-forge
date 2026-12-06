@@ -16,9 +16,9 @@ use crate::model::condition::{AtomKind, Site};
 use crate::model::items::{
     Action, AstGrep, BaseRef, Behaviour, Capability, Decider, DeciderRef, Decision, Deliver, Enforcement,
     EngineFunction, FilesCheck, FilesForm, FilesVia, Fix, Grep, Guard, GuardMatch, Hint, KeyAssert, KeyCheck, KeyOp,
-    Keys, Level, Need, Os, OsNote, Pack, PatternMode, Permission, Phase, Policy, PolicyBody, PolicyCase,
-    PolicyTests, Presence, Rule, RuleCase, RuleTests, RunCheck, SandboxEntry, SandboxValue, Scope, ScopeFiles, Scratch,
-    Setup, SetupAction, SetupStep, Severity, StandIn, TestDep, ToolCheck, TypeTest, Via,
+    Keys, Level, Need, Os, OsNote, Pack, PatternMode, Permission, Phase, Policy, PolicyBody, PolicyCase, PolicyTests,
+    Presence, Rule, RuleCase, RuleTests, RunCheck, SandboxEntry, SandboxValue, Scope, ScopeFiles, Scratch, Setup,
+    SetupAction, SetupStep, Severity, StandIn, TestDep, ToolCheck, TypeTest, Via,
 };
 use crate::model::support::{Placed, Tool};
 use crate::model::values::{FilePattern, FilePatterns, Pattern, Polarity, Template};
@@ -602,10 +602,10 @@ fn rule(
                 let chosen: Vec<FilesForm> = forms.into_iter().filter_map(|(on, f)| on.then_some(f)).collect();
                 match chosen.as_slice() {
                     [form] => Some(Enforcement::Files(FilesCheck {
-                            form: *form,
-                            phase: Some(fl.phase.map_or(Phase::Lint, phase)),
-                            base: base(fl.base),
-                            says: template(&fl.says),
+                        form: *form,
+                        phase: Some(fl.phase.map_or(Phase::Lint, phase)),
+                        base: base(fl.base),
+                        says: template(&fl.says),
                         spec: section(raw, &p),
                     })),
                     _ => {

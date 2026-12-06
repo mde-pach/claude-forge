@@ -225,17 +225,15 @@ pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>, check: &FilesCheck) -> Done {
         (FilesForm::Related, SpecW { related: Some(r), .. }) => {
             related::related(&tree, r, says).map(|s| self_attributed(&tree, s))
         }
-        (FilesForm::Forbidden, SpecW { forbidden: Some(f), .. }) => {
-            forms::forbidden(&tree, f, says).map(|placed| {
-                placed
-                    .into_iter()
-                    .map(|(said, judged)| Candidate {
-                        finding: located(&tree, said),
-                        origin: exec.origin_by_file(Some(&tree.repo(&judged))),
-                    })
-                    .collect()
-            })
-        }
+        (FilesForm::Forbidden, SpecW { forbidden: Some(f), .. }) => forms::forbidden(&tree, f, says).map(|placed| {
+            placed
+                .into_iter()
+                .map(|(said, judged)| Candidate {
+                    finding: located(&tree, said),
+                    origin: exec.origin_by_file(Some(&tree.repo(&judged))),
+                })
+                .collect()
+        }),
         _ => Err("its form's fields are missing".to_owned()),
     };
     match found {

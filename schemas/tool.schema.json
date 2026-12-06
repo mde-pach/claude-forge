@@ -98,15 +98,6 @@
         "type": "string"
       }
     },
-    "unset": {
-      "type": [
-        "array",
-        "null"
-      ],
-      "items": {
-        "type": "string"
-      }
-    },
     "codes": {
       "anyOf": [
         {
@@ -602,16 +593,6 @@
             "null"
           ]
         },
-        "format": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/KeyFormat"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
         "in": {
           "type": [
             "array",
@@ -637,17 +618,6 @@
         "null"
       ],
       "description": "The kinds `is` tests."
-    },
-    "KeyFormat": {
-      "type": "string",
-      "enum": [
-        "toml",
-        "json",
-        "jsonc",
-        "yaml",
-        "ini"
-      ],
-      "description": "The formats a `key` atom reads."
     },
     "DepAtom": {
       "type": "object",
@@ -1320,16 +1290,6 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "exit": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Exit"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
         "format": {
           "anyOf": [
             {
@@ -1359,24 +1319,6 @@
             "$ref": "#/$defs/LinePattern"
           }
         },
-        "unmatched": {
-          "enum": [
-            true,
-            null
-          ]
-        },
-        "on_file": {
-          "enum": [
-            true,
-            null
-          ]
-        },
-        "zero_based": {
-          "enum": [
-            true,
-            null
-          ]
-        },
         "severity": {
           "anyOf": [
             {
@@ -1398,32 +1340,6 @@
         }
       },
       "description": "The reader of an audit's output: a reader's line and severity groups, with `skips` that name their stream."
-    },
-    "Exit": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "ok": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": {
-            "type": "integer",
-            "format": "int32"
-          }
-        },
-        "found": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": {
-            "type": "integer",
-            "format": "int32"
-          }
-        }
-      }
     },
     "Format": {
       "type": "string",
@@ -1587,12 +1503,6 @@
           "additionalProperties": {
             "type": "string"
           }
-        },
-        "output": {
-          "enum": [
-            true,
-            null
-          ]
         }
       },
       "required": [
@@ -2152,6 +2062,32 @@
         "names",
         "says"
       ]
+    },
+    "Exit": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ok": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "found": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      }
     },
     "FailsOn": {
       "type": "string",
