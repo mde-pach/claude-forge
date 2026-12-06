@@ -1657,7 +1657,8 @@ def conv_adapter(src: Path, pid: str, outdir: Path) -> None:
                 elif use == "many":
                     if "{args}" in w:
                         w = [x for x in w]  # {args} stays before the files
-                    w.append("{files}")
+                    if "{files}" not in w:  # v1's own `{files}` stays where it was (squawk, sqlfluff: no second list)
+                        w.append("{files}")
                     dl.add("many")
                     dl.add("rest")
                 else:
@@ -2698,6 +2699,7 @@ def migrate() -> None:
     apply_round5_tool_fixes()
     apply_round5_finding_fixes()
     apply_round6_fixes()
+    apply_round7_fixes()
     apply_case_deps()
     write_log()
 
@@ -2907,7 +2909,8 @@ ADDED_TESTS = {
 # case is a call list; `match` means the behaviour decides its last call (04.126).
 ADDED_POLICY_TESTS = {
     "code/use-serena": {
-        "match": [[{"tool": "Grep", "input": {"pattern": "def total"}}] * 4],
+        # the call that brings `search` to its limit (3) is decided (04.119; v1 06-rules the same); a 4th is quiet
+        "match": [[{"tool": "Grep", "input": {"pattern": "def total"}}] * 3],
         "no_match": [[{"command": "ls"}]],
     },
 }
@@ -3354,6 +3357,11 @@ def dep_atoms_of(w) -> list:
     return []
 
 
+# Rules whose cases declare the pack condition's dependency themselves, the change adding it being what the rule
+# judges: write-deps would put it in every head (round 7, mcp/no-new-v1-sdk).
+CASE_DEPS_FROM_CASES = {"typescript/mcp/rules/no-new-v1-sdk.yaml"}
+
+
 def apply_case_deps() -> None:
     """R190: a case's project declares what the rule needs to apply and to run (04.83 `tests.deps`):
     - the packages its own `when` and its packs' `when`s need (a pack chain's `dep` atoms; the first name of a
@@ -3382,6 +3390,8 @@ def apply_case_deps() -> None:
         chain = pid.split("/")
         for i in range(len(chain), 0, -1):
             atoms += dep_atoms_of((packs.get("/".join(chain[:i])) or {}).get("when"))
+        if str(rel) in CASE_DEPS_FROM_CASES:
+            atoms = []
         for a in atoms:
             eco = str(a.get("ecosystem"))
             name = a.get("name")
@@ -3963,6 +3973,88 @@ def apply_round6_fixes() -> None:
     deps.insert(0, flow(cm(("ecosystem", "npm"), ("name", "vue"), ("version", "3.5.47"))))
     dump(d, p)
     COUNT["round-6 vue typecheck cases: the change brings the error"] += 1
+
+
+ROUND7_TEXT_FIXES = {
+    # jscpd takes --output as a directory and writes jscpd-report.json in it: the reader's scratch directory, where
+    # `report: jscpd-report.json` is read (`{report}` is that file's path, which jscpd made a directory of)
+    "code/jscpd/tools/jscpd.yaml": [("--output, '{report}']", "--output, '{scratch}']")],
+    # an ES module import needs `./` (".forge/tools/eslint.config.mjs is not a valid package name"); ESLint's stylish
+    # lines name their line, so the base comparison can drop a warning the change did not add
+    "typescript/eslint/tools/eslint.yaml": [
+        ("include: {file: eslint.config.mjs}", "include: {file: eslint.config.mjs, dot: true}"),
+        # the audit's examples are its files: with none ESLint lints `.`, Forge's layer included, which ESLint 10
+        # reads as that directory's own config (no plugins there: "could not find plugin")
+        ('"lint-json": [--format, json, --no-warn-ignored]', '"lint-json": [--format, json, --no-warn-ignored, \'{files}\']'),
+        ('"lint-json": {rest: true}', '"lint-json": {rest: true, files: many}'),
+        ("pattern: '^\\s+[0-9]+:[0-9]+\\s+(error|warning)\\s'",
+         "pattern: '^\\s+(?P<line>[0-9]+):(?P<column>[0-9]+)\\s+(error|warning)\\s+(?P<message>.*)$'")],
+    # `status` is the reader's field for the run's exit status (06.73): kubeconform's own `status` was overwritten,
+    # so the helm extension never saw `statusInvalid`; it reads the resource's status as `result`
+    "kubernetes/tools/kubeconform.yaml": [("status: status,", "result: status,")],
+    # a shell's `{op:ngc/typecheck}` has no argument (06.51): `-p` last, so the shell's "$f" is the tsconfig
+    # with no `target` the compile has ES5's lib: rxjs's types fail (TS2585) whatever the template says
+    "typescript/angular/rules/typecheck.yaml": [
+        ('{\\"strict\\": true, \\"experimentalDecorators\\": true}',
+         '{\\"strict\\": true, \\"experimentalDecorators\\": true, \\"target\\": \\"ES2022\\", \\"module\\": \\"ES2022\\", \\"moduleResolution\\": \\"bundler\\"}')],
+    # git grep reads tracked files only: a test file the agent just wrote is untracked (as in sqlalchemy's and
+    # tailwind's shells)
+    "typescript/bun/rules/test.yaml": [("git grep -lE ", "git grep -lE --untracked ")],
+    "typescript/angular/tools/ngc.yaml": [('"typecheck": [-p, \'{args}\', --noEmit]', '"typecheck": [--noEmit, -p, \'{args}\']')],
+}
+
+
+def apply_round7_fixes() -> None:
+    """Pack data the round-7 pack cases found wrong."""
+    for rel, pairs in ROUND7_TEXT_FIXES.items():
+        p = NEW / rel
+        t = p.read_text()
+        for a, b in pairs:
+            assert a in t, (rel, a)
+            t = t.replace(a, b)
+        p.write_text(t)
+        COUNT["round-7 tool data fixes"] += 1
+    # dependency-cruiser resolves a .ts import (`../db/client`) only with TypeScript installed: the cases' head
+    # declares typescript, the case deps did not install it (every import "couldNotResolve", no violation)
+    p = NEW / "typescript" / "dependency-cruiser" / "rules" / "rules.yaml"
+    d = load(p)
+    deps = d["tests"].get("deps")
+    if deps is None:
+        deps = d["tests"]["deps"] = flow(CS([]))
+    if not any(x["name"] == "typescript" for x in deps):
+        deps.append(flow(cm(("ecosystem", "npm"), ("name", "typescript"), ("version", "5.9.3"))))
+    dump(d, p)
+    COUNT["round-7 case deps the cases' imports need"] += 1
+    # mcp/no-new-v1-sdk: a key path ending at the string `"^1.20.0"` compares the string, so a range change was a
+    # "new entry"; the entries are the dependency tables' names, narrowed to the sdk's. The case deps wrote the sdk
+    # into every case's head (write-deps), so the match cases' sdk was never new: no deps (no tool runs).
+    p = NEW / "typescript" / "mcp" / "rules" / "no-new-v1-sdk.yaml"
+    d = load(p)
+    a = d["enforce"][0]["keys"]["assert"][0]
+    a["key"] = "{dependencies,devDependencies,optionalDependencies,peerDependencies}"
+    a.insert(list(a).index("op") + 1, "matching", "^@modelcontextprotocol/sdk$")
+    d["tests"].pop("deps", None)
+    dump(d, p)
+    COUNT["round-7 mcp v1 sdk: new dependency names"] += 1
+    # testing-library/no-manual-cleanup is judged through ESLint's audit (R207): a testing-library project's own
+    # ESLint config registers the plugin (Forge's layer only switches its rules on: "could not find plugin
+    # testing-library" otherwise) and lints the tests; the cases have that config and the plugin installed.
+    p = NEW / "typescript" / "testing-library" / "rules" / "no-manual-cleanup.yaml"
+    d = load(p)
+    config = ('import testingLibrary from "eslint-plugin-testing-library";\n\n'
+              'export default [\n  { plugins: { "testing-library": testingLibrary } },\n'
+              '  { files: ["**/*.ts"], languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } } },\n];\n')
+    for kind in ("match", "no_match"):
+        for c in d["tests"][kind]:
+            if "head" not in c:
+                c.insert(0, "head", cm(("eslint.config.mjs", DQ(config))))
+    deps = d["tests"].get("deps")
+    if deps is None:
+        deps = d["tests"]["deps"] = flow(CS([]))
+    if not any(x["name"] == "eslint-plugin-testing-library" for x in deps):
+        deps.append(flow(cm(("ecosystem", "npm"), ("name", "eslint-plugin-testing-library"), ("version", "7.16.3"))))
+    dump(d, p)
+    COUNT["round-7 testing-library cases: the project's ESLint config"] += 1
 
 
 if __name__ == "__main__":

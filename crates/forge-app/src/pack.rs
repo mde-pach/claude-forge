@@ -1031,6 +1031,14 @@ impl RuleCases<'_> {
         let resolver = tools.resolver(NetPolicy::Allowed);
         write_files(dir, &committed).map_err(io)?;
         git.run(&["add", "-A"]).map_err(|e| e.to_string())?;
+        // A file the case adds that the previous case left in place (same text, kept for the type services) is
+        // the change's, never the head's.
+        let added: Vec<&str> = files.keys().filter(|p| !committed.contains_key(*p)).map(String::as_str).collect();
+        if !added.is_empty() {
+            let mut unstage = vec!["rm", "-q", "--cached", "--ignore-unmatch", "--"];
+            unstage.extend(added);
+            git.run(&unstage).map_err(|e| e.to_string())?;
+        }
         let mut commit: Vec<&str> = identity.to_vec();
         commit.extend(["commit", "-q", "--no-verify", "--allow-empty", "-m", "head"]);
         git.run(&commit).map_err(|e| e.to_string())?;

@@ -113,7 +113,7 @@ fn resource(call: &Call<'_>, chart: &str, d: &ToolFinding, found: &mut Found) {
     let msg = regex!(r"^problem validating schema\. Check JSON formatting: jsonschema validation failed with .* - ")
         .replace(d.field("message"), "")
         .into_owned();
-    match d.field("status") {
+    match d.field("result") {
         "statusInvalid" => found.finding(call, format!("{chart}: {kind} {name}: {msg}")),
         "statusError" if msg.starts_with("could not find schema") => {
             let group = version.rsplit_once('/').map_or("", |x| x.0);

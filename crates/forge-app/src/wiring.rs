@@ -73,6 +73,16 @@ pub struct FactsUnit {
     launches: BTreeMap<(String, Option<String>), Vec<String>>,
     /// Each run-time condition a tool's substitute names, by its form, and whether it holds here.
     holds: BTreeMap<String, bool>,
+    /// Each ecosystem's `installed` description: the manifest file and its name and version keys (06.15).
+    installed: BTreeMap<String, Installed>,
+}
+
+/// How an ecosystem's installed package names itself and its version (`installed`, JSON manifests).
+#[derive(Debug, Clone)]
+struct Installed {
+    manifest: String,
+    name: String,
+    version: String,
 }
 
 impl UnitView for FactsUnit {
@@ -96,7 +106,24 @@ impl UnitView for FactsUnit {
         self.holds.get(&format!("{when:?}")).copied().unwrap_or(false)
     }
 
-    fn manifest_version(&self, _: &ToolSpec, _: &Path) -> Option<Version> {
+    /// 06.15: walking up from the executable's real path, the first directory holding an ecosystem's manifest
+    /// whose name is the tool's package gives the version.
+    fn manifest_version(&self, tool: &ToolSpec, real_exe: &Path) -> Option<Version> {
+        let wanted: Vec<(&Installed, &String)> = tool
+            .tool
+            .packages
+            .iter()
+            .filter_map(|(eco, pkg)| self.installed.get(eco.as_str()).map(|i| (i, pkg)))
+            .collect();
+        for dir in real_exe.ancestors().skip(1) {
+            for (i, pkg) in &wanted {
+                let Ok(text) = std::fs::read_to_string(dir.join(&i.manifest)) else { continue };
+                let Ok(doc) = serde_json::from_str::<Value>(&text) else { continue };
+                if text_at(&doc, &i.name) == Some(pkg.as_str()) {
+                    return text_at(&doc, &i.version).and_then(|v| Version::parse(v).ok());
+                }
+            }
+        }
         None
     }
 }
@@ -128,6 +155,23 @@ impl FactsUnits {
     fn build<'c>(facts: &ProjectFacts<'c>, judge: &Judge<'_, 'c>, root: &Path) -> FactsUnits {
         let catalog = facts.catalog();
         let eco = catalog.ecosystems();
+        let installed: BTreeMap<String, Installed> = eco
+            .ecosystems
+            .iter()
+            .filter_map(|(id, e)| {
+                let i = e.spec.value().get("installed")?;
+                (text_at(i, "format").is_none_or(|f| f == "json")).then(|| {
+                    Some((
+                        id.as_str().to_owned(),
+                        Installed {
+                            manifest: text_at(i, "manifest")?.to_owned(),
+                            name: text_at(i, "name")?.to_owned(),
+                            version: text_at(i, "version")?.to_owned(),
+                        },
+                    ))
+                })?
+            })
+            .collect();
         let units = facts
             .units()
             .all()
@@ -164,6 +208,7 @@ impl FactsUnits {
                     bins,
                     launches: launches(facts, unit.id()),
                     holds,
+                    installed: installed.clone(),
                 }
             })
             .collect();

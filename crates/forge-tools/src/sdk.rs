@@ -48,7 +48,14 @@ impl Tools for PackTools<'_> {
                 format!("{} has no operation {:?}", call.tool, call.op),
             ))));
         };
-        let bound = match bind_resolved(self.specs, resolved, &OpCall { tool: id, op: op.clone(), args: call.args.clone() }) {
+        // a reader that takes its arguments as codes (`args: codes`) is given the call's codes (06.39)
+        let codes_reader = self
+            .specs
+            .get(&resolved.tool)
+            .and_then(|s| s.readers.get(&op))
+            .is_some_and(|r| r.args == crate::read::ArgsFrom::Codes);
+        let args = if codes_reader && call.args.is_empty() { call.codes.clone() } else { call.args.clone() };
+        let bound = match bind_resolved(self.specs, resolved, &OpCall { tool: id, op: op.clone(), args }) {
             Ok(b) => b,
             Err(refusal) => return Ok(ToolAnswer::Skipped(sdk_note(&refusal.note()))),
         };

@@ -485,7 +485,7 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
             Ok(tree) => {
                 let at_base = Exec { root: &tree.dir, env: &tree.env, ..exec.clone() };
                 let mut base_job = job.clone();
-                base_job.files.retain(|f| tree.dir.join(f).exists());
+                base_job.files.retain(|f| keeps_absent(check, mode) || tree.dir.join(f).exists());
                 match exec::action::run_check(&at_base, &base_job, check, mode, voice).run {
                     RuleRun::Ran(Ran::Found(b)) => Ok(b),
                     RuleRun::Ran(_) => Ok(Vec::new()),
@@ -585,7 +585,7 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
             Ok(tree) => {
                 let at_base = Exec { root: &tree.dir, env: &tree.env, ..exec.clone() };
                 let mut base_job = job.clone();
-                base_job.files.retain(|f| tree.dir.join(f).exists());
+                base_job.files.retain(|f| keeps_absent(check, mode) || tree.dir.join(f).exists());
                 let before = exec::action::run_check(&at_base, &base_job, check, mode, voice);
                 exec::action::attribute_by_key(done, Some(&before), change);
             }
@@ -778,8 +778,9 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
                 };
                 let data = if needs_unit_data(rule) {
                     let (listing, fact_map) = unit_cache.entry(ru.unit).or_insert_with(|| self.unit_listing(ru.unit));
-                    let roles = self.roles_for(rule, ru.unit);
+                    let (roles, unnamed) = self.roles_for(rule, ru.unit);
                     UnitData {
+                        unnamed,
                         dir: unit_dir.clone(),
                         listing: listing.clone(),
                         project: self.project_units(ru.unit),
@@ -1025,8 +1026,8 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
     }
 
     /// The roles a rule's actions name (`{role:x}` placeholders, extensions' declared roles), with their files in
-    /// the unit, repository-relative.
-    fn roles_for(&self, rule: &Rule, unit: UnitId) -> BTreeMap<String, Vec<String>> {
+    /// the unit, repository-relative; and those of them whose patterns name nothing (04.58).
+    fn roles_for(&self, rule: &Rule, unit: UnitId) -> (BTreeMap<String, Vec<String>>, BTreeSet<String>) {
         let facts = self.facts();
         let mut names: BTreeSet<String> = BTreeSet::new();
         let mut every_role = false;
@@ -1062,7 +1063,12 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
             names.extend(facts.roles().all().map(|r| r.name().as_str().to_owned()));
         }
         let u = facts.units().get(unit);
-        names
+        let unnamed = names
+            .iter()
+            .filter(|n| facts.roles().all().any(|r| r.name().as_str() == n.as_str() && r.patterns().is_empty()))
+            .cloned()
+            .collect();
+        let files = names
             .into_iter()
             .filter_map(|n| {
                 let role = facts.roles().all().find(|r| r.name().as_str() == n)?;
@@ -1074,7 +1080,8 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
                     .collect();
                 Some((n, files))
             })
-            .collect()
+            .collect();
+        (files, unnamed)
     }
 
     /// Attribution of what only unchanged files hold (08.43, 08.44), the disposition, and the run result.
@@ -1272,6 +1279,17 @@ fn compared(comparison: BaseComparison, f: &forge_core::output::Finding) -> Stri
             format!("{}\u{0}{}", f.code.as_deref().unwrap_or_default(), f.message)
         }
     }
+}
+
+/// Whether the base tree's run is given the change's files the base does not hold (R213): a function or extension
+/// reads the unit and sees they are not there, and judges the same places (a deleted or added file's directory); a
+/// tool operation or shell is given only files that exist.
+fn keeps_absent(check: &RunCheck, mode: ActionMode) -> bool {
+    let action = match mode {
+        ActionMode::Whole => &check.whole,
+        ActionMode::Files => check.files.as_ref().unwrap_or(&check.whole),
+    };
+    matches!(action, Action::Function { .. } | Action::Extension { .. })
 }
 
 /// Whether the action a `run` job runs is a tool operation (it takes no environment variable, 08.44).

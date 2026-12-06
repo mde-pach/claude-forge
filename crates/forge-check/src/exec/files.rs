@@ -145,6 +145,11 @@ impl<'a> Tree<'a> {
         self.scope.contains(rel)
     }
 
+    /// Whether a role's patterns name something here (it is configured), whether or not it has files yet.
+    pub(super) fn role_named(&self, name: &str) -> bool {
+        !self.job.unit.unnamed.contains(name)
+    }
+
     /// A role's files in the unit.
     pub(super) fn role(&self, name: &str) -> BTreeSet<String> {
         self.roles.get(name).cloned().unwrap_or_default()

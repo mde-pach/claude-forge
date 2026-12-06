@@ -425,6 +425,9 @@ pub struct ReaderSpec {
     pub each: Each,
     /// The files it writes, by placeholder.
     pub writes: BTreeMap<String, Written>,
+    /// Whether it runs on Forge's copies of its files (`copies`): from a directory holding only them, so the
+    /// project's own files there (an ignore file, a config) are not read.
+    pub copied: bool,
     /// Texts neutralised in Forge's copies of the files.
     pub neutralise: BTreeMap<String, String>,
     /// The base copy it needs.
@@ -638,6 +641,7 @@ impl ReaderSpec {
                 _ => Each::Run,
             },
             writes,
+            copied: w.copies.is_some(),
             neutralise: w.copies.and_then(|c| c.neutralise).unwrap_or_default(),
             base: w.base.map(|b| if flag(b.tree) { BaseCopy::Tree } else { BaseCopy::Files(b.files.unwrap_or_default()) }),
             report,

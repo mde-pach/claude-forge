@@ -139,3 +139,52 @@ Remaining, engine (evidence):
   `@modelcontextprotocol/sdk` in the head's package.json too (write-deps declares into the head), so the sdk is not
   new; the pack's `dep` condition is met by the change's own declaration: drop the sdk from `tests.deps` or give the
   case a head that the deps don't touch.
+
+## Round 7 (the last 33 failing cases, 19 items)
+
+Re-run of the 19 items plus terraform/misconfig, drizzle/migration-lint, sql/sqlfluff (touched readers): 95 cases,
+6 failing (was 33 of the 19 items' cases).
+
+Fixed, engine (R213–R221):
+
+| Cause | Fix | Where |
+|---|---|---|
+| SDK tool call to a reader with `args: codes` bound no code (`call.codes` never reached the bind): every finding dropped (kube-linter, rbac-advice) | the call's codes are the reader's codes | forge-tools sdk.rs |
+| The base re-run of an extension got only files the base holds: a manifest the change adds named no directory, the base linted nothing, old findings counted (kube-linter no_match 2) | functions/extensions keep absent files (R213); kube-manifests names a gone file's directory | forge-check run.rs `keeps_absent`, forge-extensions kubernetes/manifests.rs |
+| `attribute.rerun`: a finding in an unchanged file the base did not give stayed `not-the-change` (knip's newly unused file) | `caused-elsewhere` (R214) | forge-check exec/action.rs `attribute_by_key` |
+| `each: dir` ran at the unit root (terraform validate "Success!") | runs from each directory, paths read from there (R215) | forge-check exec/action.rs `run_once` |
+| reader `copies` (and `neutralise`) not carried out in check runs: squawk read `-- squawk-ignore`, gitleaks the project's `.gitleaksignore` | runs from a directory of Forge's copies (R216) | forge-check exec/action.rs, forge-tools read `copied` |
+| pair need: a configured role with no files yet "held nothing" (no `.changeset/*.md`: changeset-present never asserted) | only a role whose patterns name nothing holds nothing (R217) | forge-check exec/files/sets.rs, run.rs `roles_for`, UnitData `unnamed` |
+| `files_via` `named` matched the path only (`test_*.py` never named `tests/test_total.py`: pytest/run NotDue) | name or path (R218) | forge-check exec/files/related.rs |
+| `version: {from: manifest}` (06.15) unimplemented for project tools (ngc "0.0.0") | manifest walk with the ecosystem's `installed` (R219) | forge-app wiring.rs `FactsUnit::manifest_version` |
+| kubeconform's JSON `status` overwritten by the reader's exit `status` (helm/lint never saw `statusInvalid`) | read as `result` (R221) | kubeconform.yaml, helm extension |
+| pack test: a file the case adds, left by the previous case with the same text (kept for type services), was committed into the head: empty change (jscpd 1, sql 1 NotDue) | unstaged before the head commit | forge-app pack.rs `judge` |
+
+Fixed, data (migrate.py `ROUND7_TEXT_FIXES` / `apply_round7_fixes`): jscpd `--output {scratch}`; ESLint include
+`dot: true`, line pattern with named groups, audit op `lint-json` takes `{files}` (with none ESLint lints `.`,
+Forge's layer included, which ESLint 10 reads as that directory's config: "could not find plugin"); squawk and
+sqlfluff `{files}` twice (v1's own `{files}` plus the appended one: duplicate findings); ngc `--noEmit -p {args}` (a
+shell's op has no argument, 06.51) and the angular cases' tsconfig `target` (ES5 lib: rxjs TS2585); bun shell
+`git grep --untracked`; dependency-cruiser cases install typescript (no `.ts` import resolved); mcp/no-new-v1-sdk
+compares the dependency tables' names (`matching`), no case deps (write-deps put the sdk in every head);
+testing-library cases carry the project's ESLint config registering the plugin, plugin 7.16.3 installed;
+use-serena's added case: 3 Greps (04.119: the call reaching `limit` is the decided one).
+
+Remaining (6 cases):
+
+- **typescript/eslint/lint no_match 1** — spec gap, owner call: a `run` finding in a changed file counts whatever its
+  line; nothing in 08 limits a lint run to the change's added lines (08.43 compares only unchanged files). The
+  finding now has its line (R212 + named groups), so "only added lines count" would be an 08 rule.
+- **python/no-dead-code match 0** — `left_to: {rule: python/lint, tool: ruff}` drops unused imports whenever ruff
+  *resolves* (always: pinned), not when python/lint runs; the extension cannot see the active rules (no field of the
+  action request says so). Owner call: a request field (active rules) or a fact.
+- **typescript/testing-library/no-manual-cleanup match 1** — eslint-plugin-testing-library 7.16.3's rule covers
+  `@testing-library/{preact,react,svelte,vue}` and `@marko/testing-library`, not `react-native`; judged through the
+  tool's audit (R207) the case cannot match (the ast-grep stand-in did). Drop the case, or judge stand-ins.
+- **typescript/vue/typecheck match 0** — still "already there at the start of the turn"; not examined further.
+- **typescript/better-auth/schema-check match 0, no_match 0** — the match config imports `@prisma/client`, never
+  generated (no `prisma generate` in a case); the no_match case has no Better Auth config and skips (as the round-2
+  precedent, a skip is no no_match). A case project needs a generated client or an adapter needing none.
+- Seen, not fixed: ESLint 10 lints `.forge/tools/eslint.config.mjs` as a config of its own directory when run on `.`
+  (eslint/lint `whole` with `args: [.]`): with plugin rules in the layer it crashes. Forge's layer could ignore
+  `.forge/**`, or the include could live elsewhere.

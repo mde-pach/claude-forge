@@ -319,7 +319,9 @@ pub(crate) fn files_via(
     let mut out = BTreeSet::new();
     for f in files {
         let rel = unit.relative(f);
-        let Some((_, templates)) = rules.iter().find(|(named, _)| named.iter().any(|g| g.is_match(&rel))) else { continue };
+        // `named` is matched against the file's name, and its unit-relative path (a glob with a `/`)
+        let named_by = |g: &Glob| g.is_match(&rel) || g.is_match(name_of(&rel));
+        let Some((_, templates)) = rules.iter().find(|(named, _)| named.iter().any(named_by)) else { continue };
         for t in templates {
             let filled = join(
                 "",

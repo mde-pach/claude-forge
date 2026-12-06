@@ -409,3 +409,23 @@ consistency pass and for the code. `NN.M` refer to the first draft's numbering.
      unread failure ("(it printed nothing)").
 212. 06 diagnostics `lines[].header`: the header's regex names (`path`) the file of the `pattern` lines below it, until
      the next header (ESLint's stylish output), in the plain reading of 06.80 as well.
+213. 08.43/06.83: the base tree's re-run of a function or extension action is given the change's files the base does
+     not hold (they read the unit and see the file is absent: the same directories are judged, a manifest the change
+     adds names its directory); a tool operation or shell gets only files that exist.
+214. 06.83: with `attribute.rerun`, a finding of the change's run in an unchanged file that the base run (it ran) did
+     not give is the change's (`caused-elsewhere`), not `not-the-change` (knip's file the change left unimported).
+215. 06 reader `each: dir`: the operation runs from each directory, its files named from there, and the paths it prints
+     are read relative to that directory (`terraform validate`, trivy's `.`).
+216. 06 reader `copies`: the operation runs from a directory holding only Forge's copies of its files, at their
+     unit-relative paths, with `neutralise`'s texts replaced; the project's own files there (`.gitleaksignore`,
+     `.squawk.toml`) are not read. Paths it prints under the copies are the repository's.
+217. 04.58: a need's role "holds no files here" when its patterns name nothing here (no config of that role); a
+     configured role whose files do not exist yet (no `.changeset/*.md`) holds, so the pair asserts.
+218. 04.129: `named` is matched against the file's name (`test_*.py` names `tests/test_total.py`), and against its
+     unit-relative path for a glob with a `/`.
+219. 06.15 is implemented for project tools: the manifest walk from the executable's real path, with each ecosystem's
+     `installed` (JSON manifests).
+220. 06.39 SDK: a tool call to a reader with `args: codes` is given the call's `codes` as its codes (the kube-linter
+     checks `with` names); before, no code was kept and every finding dropped.
+221. 06.73 the reader's `status` field is the run's exit status; a JSON field of that name is not readable under it
+     (kubeconform's resource `status` is read as `result`).

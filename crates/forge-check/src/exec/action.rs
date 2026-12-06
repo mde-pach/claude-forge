@@ -157,6 +157,26 @@ fn repo_path(exec: &Exec<'_>, job: &Job<'_>, path: &str) -> String {
     job.unit.repo_path(path.trim_start_matches("./"))
 }
 
+/// Copies of `files` (relative to `run_dir`) with each text of `texts` replaced, at the same paths under `mirror`;
+/// the copies' paths.
+fn neutralised(files: &[String], run_dir: &Path, mirror: &Path, texts: &BTreeMap<String, String>) -> Result<Vec<String>, String> {
+    let mut out = Vec::new();
+    for f in files {
+        let src = run_dir.join(f);
+        let dst = mirror.join(f);
+        let mut text = std::fs::read_to_string(&src).map_err(|e| format!("{}: {e}", src.display()))?;
+        for (from, to) in texts {
+            text = text.replace(from, to);
+        }
+        if let Some(d) = dst.parent() {
+            std::fs::create_dir_all(d).map_err(|e| format!("{}: {e}", d.display()))?;
+        }
+        std::fs::write(&dst, text).map_err(|e| format!("{}: {e}", dst.display()))?;
+        out.push(dst.display().to_string());
+    }
+    Ok(out)
+}
+
 /// What an action is given and how long it may take.
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct Budget<'a> {
@@ -219,10 +239,12 @@ fn tool_op(exec: &Exec<'_>, job: &Job<'_>, call: &OpCall, budget: Budget<'_>) ->
     let mut merged: Option<Ended> = None;
     for (group, extra) in groups {
         let mut placeholders = placeholders.clone();
+        // `each: dir` runs from each directory, with its files named from there (06 Formats, "Runs")
+        let sub = extra.as_ref().filter(|(k, d)| *k == "dir" && !d.is_empty()).map(|(_, d)| d.clone());
         if let Some((k, v)) = extra {
             placeholders.insert(k.to_owned(), v);
         }
-        let one = One { bound: &bound, reader, report: &report, timeout, own };
+        let one = One { bound: &bound, reader, report: &report, timeout, own, sub: sub.as_deref() };
         let (ended, line) = run_once(exec, job, &one, &group, placeholders);
         if command.is_empty() {
             command = line;
@@ -340,6 +362,8 @@ struct One<'b> {
     report: &'b Path,
     timeout: Duration,
     own: Duration,
+    /// The `each: dir` directory it runs from, unit-relative (`None`: the unit's).
+    sub: Option<&'b str>,
 }
 
 /// The files a reader's operation gets: the given ones, or its `files` source, narrowed by `names`, without those
@@ -389,14 +413,37 @@ fn run_once(
     files: &[String],
     placeholders: BTreeMap<String, String>,
 ) -> (Ended, String) {
-    let One { bound, reader, report, timeout, own } = *one;
+    let One { bound, reader, report, timeout, own, sub } = *one;
     let spec = bound.spec();
+    let in_sub = |f: String| match sub {
+        Some(d) => f.strip_prefix(&format!("{d}/")).map_or_else(|| f.clone(), str::to_owned),
+        None => f,
+    };
+    // the run's directory, repository-relative: the unit's, or its `each: dir` directory
+    let run_dir = match sub {
+        Some(d) if job.unit.dir.is_empty() => d.to_owned(),
+        Some(d) => format!("{}/{d}", job.unit.dir),
+        None => job.unit.dir.clone(),
+    };
+    let given: Vec<String> = files.iter().map(|f| in_sub(job.unit.relative(f))).collect();
+    // `copies`: the tool runs from a directory holding only Forge's copies of the files, at their paths, with
+    // `neutralise`'s texts replaced (06 Formats, "Runs")
+    let mirror = report.parent().map(|w| w.join("copies")).filter(|_| reader.is_some_and(|r| r.copied));
+    let mut cwd = exec.unit_dir(&run_dir);
+    if let (Some(r), Some(m)) = (reader, &mirror) {
+        let at = m.join(sub.unwrap_or_default());
+        let _ = std::fs::remove_dir_all(&at);
+        if let Err(why) = neutralised(&given, &cwd, &at, &r.neutralise) {
+            return (Ended::Skipped(Skip::CouldNotStart(why)), String::new());
+        }
+        cwd = at;
+    }
     let inputs = OpInputs {
-        files: files.iter().map(|f| job.unit.relative(f)).collect(),
+        files: given,
         base: exec.coverage.change().map(|c| c.base_copies.to_string_lossy().into_owned()),
         reader: placeholders,
         stdin: None,
-        cwd: Some(exec.unit_dir(&job.unit.dir)),
+        cwd: Some(cwd),
         timeout: Some(timeout),
     };
     let runner = exec.tools.runner();
@@ -419,14 +466,15 @@ fn run_once(
                         ReportFile::Forge | ReportFile::Named(_) => std::fs::read_to_string(report).ok(),
                     };
                     let kept = r.keep.as_deref().map(|entry| data_list(exec, entry));
-                    let copies = [exec.root.to_path_buf()];
+                    // the copies stand at their unit-relative paths
+                    let copies: Vec<std::path::PathBuf> = std::iter::once(exec.root.to_path_buf()).chain(mirror.clone()).collect();
                     let file = files.first().filter(|_| r.each == Each::File);
                     let ctx = ReadContext {
                         tool: &bound.resolved().tool,
                         root: exec.repo,
                         copies: &copies,
                         scratch: Some(exec.scratch),
-                        dir: Some(&job.unit.dir),
+                        dir: Some(&run_dir),
                         file: file.map(String::as_str),
                         report: report_text.as_deref(),
                         diagnostics: Some(&spec.diagnostics),
@@ -900,6 +948,10 @@ pub(crate) fn attribute_by_key(done: &mut Done, before: Option<&Done>, change: &
         let no_base = c.finding.location.as_ref().is_some_and(|l| !change.in_base.contains(&l.path));
         if key.is_some() && no_base && rerun.no_base == forge_tools::read::NoBase::Advice {
             c.finding.severity = Severity::Advice;
+        }
+        // the base run did not give it: the change caused it, in whatever file it is (06.83, 08.43)
+        if before.is_some_and(|b| matches!(b.run, RuleRun::Ran(_))) && c.origin == Origin::InUnchangedFile {
+            c.origin = Origin::CausedElsewhere;
         }
         true
     });

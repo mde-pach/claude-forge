@@ -96,8 +96,8 @@ enum Entry {
     Glob(Glob),
     /// A glob anchored at the repository root (`/…`), over repository paths.
     Anchored(Glob),
-    /// A role's files here, unit-relative.
-    Role(BTreeSet<String>),
+    /// A role's files here, unit-relative, and whether its patterns name anything here.
+    Role(BTreeSet<String>, bool),
 }
 
 /// A list of globs, `@role`s and `!` exclusions, over the unit's paths.
@@ -116,7 +116,7 @@ impl Globs {
                 None => (false, p.as_str()),
             };
             let entry = if let Some(role) = p.strip_prefix('@') {
-                Entry::Role(tree.role(role))
+                Entry::Role(tree.role(role), tree.role_named(role))
             } else if let Some(anchored) = p.strip_prefix('/') {
                 Entry::Anchored(Glob::new(anchored, Dialect::FILES).map_err(|e| e.to_string())?)
             } else {
@@ -131,13 +131,14 @@ impl Globs {
         match entry {
             Entry::Glob(g) => g.is_match(path),
             Entry::Anchored(g) => g.is_match(&tree.repo(path)),
-            Entry::Role(files) => files.contains(path),
+            Entry::Role(files, _) => files.contains(path),
         }
     }
 
-    /// Whether an including entry holds something here (a role with no files here holds nothing).
+    /// Whether an including entry can hold something here: a role whose patterns name nothing here holds nothing
+    /// (04.58); one that names files that do not exist yet can.
     pub(super) fn holds_any(&self) -> bool {
-        self.include.iter().any(|e| !matches!(e, Entry::Role(f) if f.is_empty()))
+        self.include.iter().any(|e| !matches!(e, Entry::Role(_, false)))
     }
 
     /// Whether `path` (unit-relative) matches an entry and no `!` entry.

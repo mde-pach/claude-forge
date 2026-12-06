@@ -11,7 +11,7 @@ pub(crate) mod pattern;
 pub(crate) mod records;
 pub(crate) mod shell;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
@@ -151,6 +151,8 @@ pub(crate) struct UnitData {
     pub(crate) facts: BTreeMap<String, String>,
     /// Roles the rule's actions name: their files in the unit, repository-relative.
     pub(crate) roles: BTreeMap<String, Vec<String>>,
+    /// Those of them whose patterns name nothing (no config here): they hold nothing (04.58).
+    pub(crate) unnamed: BTreeSet<String>,
     /// The unit's files, unit-relative, excluded ones left out (for functions and extensions).
     pub(crate) listing: Vec<String>,
     /// The directories of the units of its project: its project root and the root's workspace members,

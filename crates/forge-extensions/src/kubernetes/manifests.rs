@@ -49,8 +49,11 @@ fn check(call: &Call<'_>) -> Answer {
     let Op::Lint = with.op;
     let charts: Vec<&str> = call.role(CHARTS)?.iter().map(|c| dir_of(c)).collect();
     let mut dirs = BTreeSet::new();
+    // a run's YAML file that is not there (deleted, or the base tree's run of a file the change adds) still names
+    // its directory: the base comparison lints the same directories (08.43)
     for f in call.files() {
-        if is_manifest(call, &charts, f)? {
+        let gone = (f.ends_with(".yaml") || f.ends_with(".yml")) && call.read(f)?.is_none();
+        if gone || is_manifest(call, &charts, f)? {
             dirs.insert(dir_of(f));
         }
     }
