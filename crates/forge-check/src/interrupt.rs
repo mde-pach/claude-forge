@@ -135,8 +135,8 @@ fn kill_children(proc: &forge_core::world::proc::Proc) {
         return;
     };
     for pid in out.stdout_text().split_whitespace().filter(|p| p.chars().all(|c| c.is_ascii_digit())) {
-        let group = format!("-{pid}");
-        // A group already gone needs nothing.
-        let _ = proc.run(&Invocation::new("kill").args(["-KILL", "--", group.as_str()]));
+        if let Ok(pid) = pid.parse() {
+            forge_core::world::proc::kill_group(pid);
+        }
     }
 }

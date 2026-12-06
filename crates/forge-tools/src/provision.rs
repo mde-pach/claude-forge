@@ -18,7 +18,7 @@ use std::sync::Mutex;
 use std::time::Duration;
 
 use forge_core::archive::{self, ArchiveError, ArchiveKind};
-use forge_core::fs::{TempPath, is_executable, write_atomic};
+use forge_core::fs::{is_executable, write_atomic};
 use forge_core::hash::Sha256Hex;
 use forge_core::ids::{ReleaseVersion, ToolId};
 use forge_core::output::{Note, NoteKind, NoteSubject};
@@ -773,8 +773,11 @@ impl<'w> Provisioner<'w> {
         let v = [("version", pin.release.as_str())];
         let file = fill(&asset.file, &v);
         let url = format!("{}{file}", fill(&r.url, &v));
-        let download = TempPath::sibling_of(dir);
-        self.http.download_verified(&url, download.path(), self.policy.max_download, &asset.sha256).map_err(
+        let parent = dir.parent().unwrap_or(Path::new("."));
+        let download = tempfile::NamedTempFile::new_in(parent)
+            .map_err(Self::cache_err(pin, "cannot write the download"))?
+            .into_temp_path();
+        self.http.download_verified(&url, &download, self.policy.max_download, &asset.sha256).map_err(
             |e| match e {
                 HttpError::Checksum { expected, actual } => ProvisionError::Checksum {
                     tool: pin.tool.clone(),
@@ -792,17 +795,19 @@ impl<'w> Provisioner<'w> {
                 },
             },
         )?;
-        let stage = TempPath::sibling_of(dir);
-        fs::create_dir(stage.path()).map_err(Self::cache_err(pin, "cannot create its directory"))?;
+        // `0777` less the umask, as `create_dir` gives: the directory becomes the install.
+        let stage = tempfile::Builder::new()
+            .permissions(fs::Permissions::from_mode(0o777))
+            .tempdir_in(parent)
+            .map_err(Self::cache_err(pin, "cannot create its directory"))?;
         let names: Vec<&str> = r.files.iter().map(String::as_str).collect();
-        archive::extract(download.path(), ArchiveKind::of(&file), &names, stage.path()).map_err(|source| {
+        archive::extract(&download, ArchiveKind::of(&file), &names, stage.path()).map_err(|source| {
             ProvisionError::Extract { tool: pin.tool.clone(), version: pin.release.clone(), source }
         })?;
         if dir.exists() {
             fs::remove_dir_all(dir).map_err(Self::cache_err(pin, "cannot remove an incomplete install"))?;
         }
-        fs::rename(stage.path(), dir).map_err(Self::cache_err(pin, "cannot move it into place"))?;
-        stage.keep();
+        fs::rename(stage.keep(), dir).map_err(Self::cache_err(pin, "cannot move it into place"))?;
         self.complete(pin, dir).ok_or_else(|| {
             Self::cache_err(pin, "it is incomplete after its install")(io::Error::other("missing executable"))
         })
@@ -965,10 +970,8 @@ impl<'w> Provisioner<'w> {
                 if fs::read_link(&link).is_ok_and(|t| t == target) {
                     continue;
                 }
-                let tmp = TempPath::sibling_of(&link);
-                std::os::unix::fs::symlink(&target, tmp.path()).map_err(fail)?;
-                fs::rename(tmp.path(), &link).map_err(fail)?;
-                tmp.keep();
+                let tmp = tempfile::Builder::new().make_in(&dir, |p| std::os::unix::fs::symlink(&target, p)).map_err(fail)?;
+                tmp.persist(&link).map_err(|e| fail(e.error))?;
             }
             keep.insert(pin.tool.to_string(), pin.path.clone());
         }

@@ -21,6 +21,7 @@ use forge_packs::model::items::{
 use forge_packs::model::support::RoleMarker;
 use forge_packs::model::values::{FilePattern, FilePatterns, Polarity};
 use forge_sdk::Registry;
+use rayon::iter::{IntoParallelRefIterator as _, ParallelIterator as _};
 use serde_json::Value;
 
 use crate::change::{Coverage, EditPart, Ground, Request};
@@ -748,25 +749,20 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
                 rest.push(i);
             }
         }
-        let cores = std::thread::available_parallelism().map_or(1, std::num::NonZeroUsize::get).max(1);
         let jobs: Vec<&Job<'c>> = rest.iter().map(|i| &planned[*i].job).collect();
-        let results: Vec<Done> = std::thread::scope(|s| {
-            let mut out = Vec::with_capacity(jobs.len());
-            for chunk in jobs.chunks(cores) {
-                let handles: Vec<_> = chunk.iter().map(|job| s.spawn(move || exec::run(exec, job))).collect();
-                for (h, job) in handles.into_iter().zip(chunk) {
-                    out.push(h.join().unwrap_or_else(|_| {
-                        let mut d = Done::of(RuleRun::Ran(Ran::Clean));
-                        d.notes.push(
-                            Note::new(NoteKind::ForgeFailure, format!("{}: the check broke", job.rule.id))
-                                .about(NoteSubject::Rule(job.rule.id.clone())),
-                        );
-                        d
-                    }));
-                }
-            }
-            out
-        });
+        let results: Vec<Done> = jobs
+            .par_iter()
+            .map(|job| {
+                std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| exec::run(exec, job))).unwrap_or_else(|_| {
+                    let mut d = Done::of(RuleRun::Ran(Ran::Clean));
+                    d.notes.push(
+                        Note::new(NoteKind::ForgeFailure, format!("{}: the check broke", job.rule.id))
+                            .about(NoteSubject::Rule(job.rule.id.clone())),
+                    );
+                    d
+                })
+            })
+            .collect();
         for (i, done) in rest.into_iter().zip(results) {
             planned[i].done = Some(done);
         }

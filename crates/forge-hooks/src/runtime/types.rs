@@ -90,7 +90,7 @@ fn start(live: &Live<'_>, service: &Service, session: &str) -> Option<Note> {
     }
     let clock = &world.clock;
     let until = clock.instant() + live.budgets.types_start;
-    let lock = StartLock::take(&service.place.lock, &world.proc, until, &HOOK_WAITS).ok();
+    let lock = StartLock::take(&service.place.lock, until, &HOOK_WAITS).ok();
     if lock.is_some() && service.client.ping().is_err() {
         let inv = Invocation::new(live.planning.engine.forge).args(service.name.serve_args()).cwd(&service.place.root);
         if let Err(e) = world.proc.spawn_detached(&inv) {

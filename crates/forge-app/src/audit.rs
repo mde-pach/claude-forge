@@ -15,6 +15,7 @@ use forge_tools::audit::{AuditSpec, AuditStatus, Example, Expect, Expected, Test
 use forge_tools::ops::{BoundOp, OpCall, OpInputs, OpOutcome, bind, code_on_release};
 use forge_tools::read::{ReadContext, read_items};
 use forge_tools::{ToolResolver, ToolTable, UnitView};
+use rayon::iter::{IntoParallelRefIterator as _, ParallelIterator as _};
 
 use crate::analysis::Analysis;
 use crate::pack::case_path;
@@ -53,7 +54,7 @@ pub(crate) fn run(a: &Analysis<'_, '_, '_>) -> Audits {
         }
     }
     // Each audit runs its tool on its own files: they all run at once.
-    let statuses = forge_core::parallel::map(&audited, |(rule, t, units)| auditor.rule(rule, t, units));
+    let statuses: Vec<_> = audited.par_iter().map(|(rule, t, units)| auditor.rule(rule, t, units)).collect();
     for ((rule, t, _), status) in audited.iter().zip(statuses) {
         if let Some(status) = status {
             out.insert((rule.id.clone(), t.tool.clone()), status);
@@ -193,9 +194,10 @@ impl Auditor<'_, '_> {
             prepared.push((expect, case, written, case_bound, inputs));
         }
         let runner = self.resolver.runner();
-        let outcomes = forge_core::parallel::map(&prepared, |(_, _, _, case_bound, inputs)| {
-            case_bound.as_ref().unwrap_or(&bound).run(&runner, inputs)
-        });
+        let outcomes: Vec<_> = prepared
+            .par_iter()
+            .map(|(_, _, _, case_bound, inputs)| case_bound.as_ref().unwrap_or(&bound).run(&runner, inputs))
+            .collect();
         let mut runs = Vec::new();
         for ((expect, case, written, _, _), outcome) in prepared.into_iter().zip(outcomes) {
             drop(written);

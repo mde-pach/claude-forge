@@ -559,10 +559,10 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   | `ready` | idle limit reached, or its repository or socket is gone | `absent` |
   | any | servers switched off | `disabled` |
 
-- **06.115** Starters of the same server are serialised by a lock directory (`<state>/<repo-id>/<server>.starting/`,
-  chapter 12) that holds the starter's process id. A lock
-  whose process is dead is taken over. A starter that gets the lock checks again whether another starter started the
-  server in the meantime.
+- **06.115** Starters of the same server are serialised by an exclusive lock on a file
+  (`<state>/<repo-id>/<server>.starting`, chapter 12). The system releases it when its holder exits, so a dead
+  starter never holds it. A starter that gets the lock checks again whether another starter started the server in the
+  meantime.
 - **06.116** A server answering on a socket with another fingerprint is stopped, and a new one is started. A second
   server on a socket where one already answers refuses to start.
 - **06.117** Supervision numbers are policy, one table for every server kind:

@@ -3,7 +3,6 @@
 //!
 //! The clients are built on first use, so a process that never downloads pays nothing for them.
 
-use std::fs::File;
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
@@ -11,7 +10,6 @@ use std::time::Duration;
 
 use sha2::{Digest, Sha256};
 
-use crate::fs::TempPath;
 use crate::hash::Sha256Hex;
 use crate::world::env::Env;
 
@@ -230,21 +228,19 @@ impl Http {
         };
         let dir = dest.parent().unwrap_or(Path::new("."));
         std::fs::create_dir_all(dir).map_err(write_err(dir))?;
-        let tmp = TempPath::sibling_of(dest);
-        let mut file = File::create(tmp.path()).map_err(write_err(tmp.path()))?;
+        let mut file = tempfile::NamedTempFile::new_in(dir).map_err(write_err(dir))?;
         let mut hasher = Sha256::new();
         let mut r = self.reader(url, limit)?;
         copy_limited(&mut r, limit, |chunk| {
             hasher.update(chunk);
-            file.write_all(chunk).map_err(write_err(tmp.path()))
+            file.write_all(chunk).map_err(write_err(dir))
         })?;
-        file.sync_all().map_err(write_err(tmp.path()))?;
+        file.as_file().sync_all().map_err(write_err(dir))?;
         let actual = Sha256Hex::from_digest(&hasher.finalize());
         if *expected != actual {
             return Err(HttpError::Checksum { expected: expected.clone(), actual });
         }
-        std::fs::rename(tmp.path(), dest).map_err(write_err(dest))?;
-        tmp.keep();
+        file.persist(dest).map_err(|e| write_err(dest)(e.error))?;
         Ok(())
     }
 }

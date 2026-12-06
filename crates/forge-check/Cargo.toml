@@ -26,6 +26,7 @@ ast-grep-core.workspace = true
 ast-grep-language = { workspace = true, features = ["tree-sitter-python", "tree-sitter-typescript", "tree-sitter-yaml"] }
 fancy-regex.workspace = true
 imara-diff.workspace = true
+rayon.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 # INT, HUP and TERM during a commit run (08.38): forge-core has no signal port yet.

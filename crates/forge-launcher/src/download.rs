@@ -6,7 +6,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use forge_core::archive::{self, ArchiveError, ArchiveKind};
-use forge_core::fs::{TempPath, is_executable};
+use forge_core::fs::is_executable;
 use forge_core::hash::Sha256Hex;
 use forge_core::platform::Platform;
 use forge_core::world::World;
@@ -151,14 +151,14 @@ fn fetch_into(world: &World, pin: &Pin, dest: &Path) -> Result<(), DownloadError
     let asset = format!("{RELEASE_BINARY}-{pin}-{}.tar.gz", platform.forge_triple());
     let expected = sum_for(&String::from_utf8_lossy(&sums), &asset)
         .ok_or_else(|| DownloadError::NotListed { version, asset: asset.clone() })?;
-    let archive = TempPath::sibling_of(dest);
+    let dir = dest.parent().unwrap_or(Path::new("."));
+    let archive = tempfile::NamedTempFile::new_in(dir).map_err(|e| io_error(dir, e))?.into_temp_path();
     world
         .http
-        .download_verified(&format!("{base}/{asset}"), archive.path(), ARCHIVE_LIMIT, &expected)
+        .download_verified(&format!("{base}/{asset}"), &archive, ARCHIVE_LIMIT, &expected)
         .map_err(|source| DownloadError::Archive { asset: asset.clone(), source })?;
-    let stage = TempPath::sibling_of(dest);
-    fs::create_dir(stage.path()).map_err(|e| io_error(stage.path(), e))?;
-    archive::extract(archive.path(), ArchiveKind::TarGz, &[RELEASE_BINARY], stage.path())
+    let stage = tempfile::TempDir::new_in(dir).map_err(|e| io_error(dir, e))?;
+    archive::extract(&archive, ArchiveKind::TarGz, &[RELEASE_BINARY], stage.path())
         .map_err(|source| DownloadError::Unpack { asset, source })?;
     fs::rename(stage.path().join(RELEASE_BINARY), dest).map_err(|e| io_error(dest, e))
 }

@@ -328,11 +328,11 @@ impl Proc {
         let status = match wait(&mut child, deadline) {
             Ok(Some(status)) => status,
             Ok(None) => {
-                self.kill_group(&mut child);
+                end(&mut child);
                 ExitStatus::TimedOut
             }
             Err(source) => {
-                self.kill_group(&mut child);
+                end(&mut child);
                 return Err(ProcError::Wait { program: inv.program.display().to_string(), source });
             }
         };
@@ -357,16 +357,6 @@ impl Proc {
         })
     }
 
-    /// Kills the child's whole process group, then reaps the child.
-    fn kill_group(&self, child: &mut Child) {
-        let group = format!("-{}", child.id());
-        let kill = Invocation::new("kill").args(["-KILL", "--", group.as_str()]);
-        let mut cmd = self.command(&kill, Group::Own);
-        cmd.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
-        let _ = cmd.status();
-        let _ = child.kill();
-        let _ = child.wait();
-    }
 
     /// Starts `inv` detached (spec 12): its own process group, stdio on `/dev/null`, not waited for by the caller.
     /// Returns its process id.
@@ -396,7 +386,6 @@ impl Proc {
             child,
             ended: false,
             program: inv.program.display().to_string(),
-            proc: self.clone(),
         })
     }
 
@@ -420,7 +409,6 @@ pub struct PipedChild {
     stderr: Option<ChildStderr>,
     ended: bool,
     program: String,
-    proc: Proc,
 }
 
 impl PipedChild {
@@ -459,7 +447,7 @@ impl PipedChild {
     /// Kills its whole process group and reaps it.
     pub fn kill(&mut self) {
         if !self.ended {
-            self.proc.kill_group(&mut self.child);
+            end(&mut self.child);
             self.ended = true;
         }
     }
@@ -469,6 +457,20 @@ impl Drop for PipedChild {
     fn drop(&mut self) {
         self.kill();
     }
+}
+
+/// Sends SIGKILL to the process group `pid` leads. A group already gone needs nothing.
+pub fn kill_group(pid: u32) {
+    if let Some(pid) = i32::try_from(pid).ok().and_then(rustix::process::Pid::from_raw) {
+        let _ = rustix::process::kill_process_group(pid, rustix::process::Signal::KILL);
+    }
+}
+
+/// Kills the child's whole process group, then reaps the child.
+fn end(child: &mut Child) {
+    kill_group(child.id());
+    let _ = child.kill();
+    let _ = child.wait();
 }
 
 /// Waits for the child until `deadline`; `Ok(None)` when it is still running then.

@@ -36,6 +36,7 @@ use forge_services::types::client::TypesClient;
 use forge_tools::ToolSpecs;
 use forge_tools::provision::NetPolicy;
 use forge_tools::resolve::ToolResolver;
+use rayon::iter::{ParallelBridge as _, ParallelIterator as _};
 use serde_json::{Value, json};
 
 use crate::context::Context;
@@ -693,28 +694,18 @@ const CASES_PER_REPOSITORY: usize = 32;
 /// What a pool's worker does with one item: the lines it sends go to the pool's `emit`.
 type Work<'w, T> = dyn Fn(T, &dyn Fn(CaseLine)) + Sync + 'w;
 
-/// Runs `work` on each of `items` on `workers` threads, the next item to the first free worker; each line a worker
-/// sends is handed to `emit` on this thread as it comes.
-fn pool<T: Send>(items: Vec<T>, workers: usize, work: &Work<'_, T>, emit: &mut dyn FnMut(CaseLine)) {
-    let queue = Mutex::new(std::collections::VecDeque::from(items));
+/// Runs `work` on each of `items` on rayon's pool, the next item to the first free worker; each line a worker sends
+/// is handed to `emit` on this thread as it comes.
+fn pool<T: Send>(items: Vec<T>, work: &Work<'_, T>, emit: &mut dyn FnMut(CaseLine)) {
     let (tx, rx) = std::sync::mpsc::channel::<CaseLine>();
     std::thread::scope(|s| {
-        for _ in 0..workers {
-            let (tx, queue) = (tx.clone(), &queue);
-            s.spawn(move || {
-                let send = |l: CaseLine| {
+        s.spawn(move || {
+            items.into_iter().par_bridge().for_each_with(tx, |tx, item| {
+                work(item, &|l| {
                     let _ = tx.send(l);
-                };
-                loop {
-                    let next = queue.lock().ok().and_then(|mut q| q.pop_front());
-                    match next {
-                        Some(item) => work(item, &send),
-                        None => break,
-                    }
-                }
+                });
             });
-        }
-        drop(tx);
+        });
         for line in rx {
             emit(line);
         }
@@ -727,7 +718,6 @@ impl RuleCases<'_> {
     /// unit; a large group is split over several repositories; the repositories run on a pool of workers, one per
     /// core (R194).
     fn run(&self, rules: &[&Rule], emit: &mut dyn FnMut(CaseLine)) {
-        let workers = std::thread::available_parallelism().map_or(4, std::num::NonZeroUsize::get);
         let mut all: Vec<(&Rule, &'static str, usize, &RuleCase)> = Vec::new();
         for rule in rules {
             let matching = rule.tests.matching.iter().enumerate().map(|(i, c)| (*rule, "match", i, c));
@@ -739,7 +729,6 @@ impl RuleCases<'_> {
         let chunks: Vec<Vec<_>> = all.chunks(16).map(<[_]>::to_vec).collect();
         pool(
             chunks,
-            workers,
             &|chunk, send| {
                 for (rule, expect, index, case) in chunk {
                     match self.prepare(rule, expect, index, case) {
@@ -783,7 +772,6 @@ impl RuleCases<'_> {
         let numbered: Vec<(usize, Vec<Prepared<'_>>)> = shards.into_iter().enumerate().collect();
         pool(
             numbered,
-            workers,
             &|(n, shard), send| self.run_group(&self.scratch.join(format!("repo-{n}")), shard, send),
             emit,
         );

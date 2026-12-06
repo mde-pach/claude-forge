@@ -467,6 +467,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d0881ea181b1df73ff77ffaaf9c7544ecc11e82fba9b5f27b262a3c73a332555"
 
 [[package]]
+name = "either"
+version = "1.19.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0e9c71c2167ca323c882b99918929403426e2373ea17242ff5653e0d5e1058be"
+
+[[package]]
 name = "email_address"
 version = "0.2.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -605,6 +611,8 @@ dependencies = [
  "forge-sdk",
  "forge-services",
  "forge-tools",
+ "imara-diff",
+ "rayon",
  "serde",
  "serde_json",
  "thiserror 2.0.21",
@@ -659,6 +667,7 @@ dependencies = [
  "forge-services",
  "forge-tools",
  "imara-diff",
+ "rayon",
  "serde",
  "serde_json",
  "signal-hook",
@@ -695,11 +704,13 @@ dependencies = [
  "fancy-regex",
  "flate2",
  "nodejs-semver",
+ "rustix",
  "saphyr-parser",
  "serde",
  "serde_json",
  "sha2",
  "tar",
+ "tempfile",
  "thiserror 2.0.21",
  "toml",
  "ureq",
@@ -777,6 +788,7 @@ name = "forge-launcher"
 version = "0.7.0-dev"
 dependencies = [
  "forge-core",
+ "tempfile",
  "thiserror 2.0.21",
 ]
 
@@ -860,6 +872,7 @@ dependencies = [
  "regex",
  "serde",
  "serde_json",
+ "tempfile",
  "thiserror 2.0.21",
  "toml",
  "toml_edit",
@@ -1464,6 +1477,26 @@ name = "r-efi"
 version = "6.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f8dcc9c7d52a811697d2151c701e0d08956f92b0e24136cf4cf27b57a6a0d9bf"
+
+[[package]]
+name = "rayon"
+version = "1.12.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "fb39b166781f92d482534ef4b4b1b2568f42613b53e5b6c160e24cfbfa30926d"
+dependencies = [
+ "either",
+ "rayon-core",
+]
+
+[[package]]
+name = "rayon-core"
+version = "1.13.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "22e18b0f0062d30d4230b2e85ff77fdfe4326feb054b9783a3460d8435c8ab91"
+dependencies = [
+ "crossbeam-deque",
+ "crossbeam-utils",
+]
 
 [[package]]
 name = "redox_syscall"

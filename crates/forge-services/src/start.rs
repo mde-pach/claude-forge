@@ -137,7 +137,7 @@ impl Starter<'_> {
     /// Starts the server under the start lock (06.115) and waits for its ready check: the event that ends `starting`.
     fn spawn(&self, name: &ServerName, place: &Place, socket: &Path, fingerprint: &Fingerprint) -> Event {
         let until = Instant::now() + self.supervision.start_wait;
-        let lock = match StartLock::take(&place.lock, self.proc, until, self.waits) {
+        let lock = match StartLock::take(&place.lock, until, self.waits) {
             Ok(l) => l,
             Err(e) => return Event::StartFailed(e.to_string()),
         };

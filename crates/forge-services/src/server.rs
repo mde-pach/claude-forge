@@ -89,7 +89,7 @@ pub struct Place {
     pub socket: Option<PathBuf>,
     /// Its log (06.122).
     pub log: PathBuf,
-    /// Its starters' lock directory (06.115).
+    /// Its starters' lock file (06.115).
     pub lock: PathBuf,
     /// Its supervision record, kept by starters (see [`crate::start`]).
     pub record: PathBuf,
