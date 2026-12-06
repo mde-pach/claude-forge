@@ -4,7 +4,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
-use forge_check::{AdviceLedger, Area, Check, EditPart, Edited, Engine, Request, RunResult, RunStatus, ToolBench};
+use forge_check::{AdviceLedger, Area, Check, Edited, Engine, Request, RunResult, RunStatus, ToolBench};
 use forge_core::ids::RuleId;
 use forge_core::output::Severity;
 use forge_core::platform::Platform;
@@ -116,13 +116,11 @@ pub(crate) fn run(planning: &Planning<'_>, ask: &RunAsk<'_>) -> Result<RunSummar
                 },
             }],
             turn: None,
-            part: EditPart::Immediate,
         },
         Asked::AfterEdit(files) => Request::AfterEdit {
             area: Area::Repo,
             files: files.iter().map(|f| Edited { path: f.clone(), previous: None }).collect(),
             turn,
-            part: EditPart::Immediate,
         },
         Asked::TurnEnd => Request::TurnEnd { turn },
     };

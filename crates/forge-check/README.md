@@ -30,7 +30,6 @@ std::process::exit(result.exit_code());
   - the `Settlement`;
   - every `RuleRunRecord`;
   - the checked rules and the not-applicable rules;
-  - the deferred rules (the after-edit type check, which chapter 09 runs);
   - the files fixes rewrote;
   - the hints of the rules with a shown finding (04.18, 04.19), for the caller to show once after their findings;
   - the step timings.

@@ -247,6 +247,20 @@ fn s08_34_after_an_edit_a_formatters_change_stays() {
 }
 
 #[test]
+fn s08_6_l_an_edit_run_leaves_the_type_check_to_the_asynchronous_check() {
+    let p = one_rule(shell_rule("typecheck", "echo 'app.txt:1: TYPEBROKEN'; exit 1"));
+    p.file("app.txt", "x\n").commit("init");
+    let s = turn(&p);
+
+    let cycle = s.write_through("app.txt", "y\n");
+    p.stage(&["app.txt"]);
+    let commit = check_changed(&p);
+
+    cycle.batch.context_lacks("TYPEBROKEN");
+    commit.exit(1).ran(RULE);
+}
+
+#[test]
 fn s08_35_the_commit_check_restores_a_rewritten_file_and_reports_it() {
     let p = one_rule(files_rule("format", FORMATTER));
     p.file("app.txt", "x\n").commit("init");

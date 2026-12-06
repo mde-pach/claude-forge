@@ -55,9 +55,7 @@ impl Step {
 pub enum StepTime {
     /// In order, in this run.
     InOrder,
-    /// After the run, asynchronously: the run says it is due (chapter 09 starts it).
-    Deferred,
-    /// Not in this run.
+    /// Not in this run (after an edit, the type check is chapter 09's asynchronous check, 09.66).
     NotRun,
 }
 
@@ -264,11 +262,11 @@ const CHANGE_BUDGET: Duration = Duration::from_secs(300);
 const REPORT_BUDGET: Duration = Duration::from_secs(1800);
 const ACTION_TIMEOUT: Duration = Duration::from_secs(300);
 
-use StepTime::{Deferred, InOrder, NotRun};
+use StepTime::{InOrder, NotRun};
 
-/// Steps of an after-edit run in the repository or outside it: ratchets, patterns, format, lint; type check
-/// afterwards.
-const EDIT_STEPS: [StepTime; 8] = [InOrder, InOrder, InOrder, InOrder, NotRun, Deferred, NotRun, NotRun];
+/// Steps of an after-edit run in the repository or outside it: ratchets, patterns, format, lint (the type check is
+/// the asynchronous check after the run, 09.66).
+const EDIT_STEPS: [StepTime; 8] = [InOrder, InOrder, InOrder, InOrder, NotRun, NotRun, NotRun, NotRun];
 /// Steps of an after-edit run on scratch files: patterns, lint.
 const SCRATCH_STEPS: [StepTime; 8] = [NotRun, InOrder, NotRun, InOrder, NotRun, NotRun, NotRun, NotRun];
 /// Every step, in order.

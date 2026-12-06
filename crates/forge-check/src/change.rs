@@ -38,15 +38,6 @@ pub struct Edited {
     pub previous: Option<PathBuf>,
 }
 
-/// Which part of an after-edit run this is.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum EditPart {
-    /// The steps the run policy runs in order.
-    Immediate,
-    /// The steps it defers, run afterwards (chapter 09's asynchronous type check).
-    Deferred,
-}
-
 /// What a run is asked to judge: its trigger and the inputs that trigger needs.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Request {
@@ -58,8 +49,6 @@ pub enum Request {
         files: Vec<Edited>,
         /// The turn snapshot, when a turn is open.
         turn: Option<TurnStart>,
-        /// Which part.
-        part: EditPart,
     },
     /// The agent stops.
     TurnEnd {

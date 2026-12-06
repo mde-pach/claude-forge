@@ -24,7 +24,7 @@ use forge_sdk::Registry;
 use rayon::iter::{IntoParallelRefIterator as _, ParallelIterator as _};
 use serde_json::Value;
 
-use crate::change::{Coverage, EditPart, Ground, Request};
+use crate::change::{Coverage, Ground, Request};
 use crate::error::CheckError;
 use crate::exec::{
     self, ActionMode, Codes, Done, EngineFunctions, Exec, Job, Reads, SharedRuns, UnitData, Voice, Work,
@@ -92,8 +92,6 @@ pub struct RunResult {
     pub checked: BTreeSet<RuleId>,
     /// The rules whose every enforcement was not applicable (08.28).
     pub not_applicable: BTreeSet<RuleId>,
-    /// The rules of steps the policy defers, due in this change (chapter 09 runs them).
-    pub deferred: BTreeSet<RuleId>,
     /// The files fixes changed (they are the agent's change from now on).
     pub rewrote: Vec<String>,
     /// Each rule with a shown finding that has a hint, and its hint, in the order the rules' findings are shown:
@@ -121,7 +119,6 @@ impl RunResult {
             rule_runs: Vec::new(),
             checked: BTreeSet::new(),
             not_applicable: BTreeSet::new(),
-            deferred: BTreeSet::new(),
             rewrote: Vec::new(),
             hints: Vec::new(),
             timings: Vec::new(),
@@ -213,7 +210,6 @@ struct Seat<'e> {
 /// What the steps gave.
 struct Steps<'c> {
     planned: Vec<Planned<'c>>,
-    deferred: BTreeSet<RuleId>,
     timings: Vec<(Step, Duration)>,
 }
 
@@ -299,17 +295,8 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
         let excluded = |p: &str| facts.is_marked(RoleMarker::Excluded, p);
         let ground = Ground { root, git: self.git, scratch, excluded: &excluded };
         let mut coverage = ground.coverage(request)?;
-        let part = match request {
-            Request::AfterEdit { part, .. } => *part,
-            _ => EditPart::Immediate,
-        };
         let branch = self.branch_coverage(policy, &ground, &coverage)?;
         let mut planned = self.prepare(policy, &coverage, branch.as_ref().and_then(|b| b.as_ref().ok()));
-        let deferred: BTreeSet<RuleId> = planned
-            .iter()
-            .filter(|p| p.done.is_none() && policy.step(p.job.step) == StepTime::Deferred)
-            .map(|p| p.job.rule.id.clone())
-            .collect();
         let deadline = self.world.clock.instant() + policy.budget;
         let types = crate::types::RunTypes::new(self.world, root);
         let shared = SharedRuns::default();
@@ -327,10 +314,7 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
         let mut stopped = false;
         let mut needed = BTreeSet::new();
         for step in Step::ORDER {
-            let runs_now = match (policy.step(step), part) {
-                (StepTime::InOrder, EditPart::Immediate) | (StepTime::Deferred, EditPart::Deferred) => true,
-                (StepTime::InOrder | StepTime::Deferred | StepTime::NotRun, _) => false,
-            };
+            let runs_now = policy.step(step) == StepTime::InOrder;
             let indices: Vec<usize> =
                 (0..planned.len()).filter(|i| planned[*i].job.step == step && planned[*i].done.is_none()).collect();
             if indices.is_empty() {
@@ -399,7 +383,7 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
                 }
             }
         }
-        Ok(self.finish(policy, request.trigger(), &coverage, Steps { planned, deferred, timings }))
+        Ok(self.finish(policy, request.trigger(), &coverage, Steps { planned, timings }))
     }
 
     /// The change `base: branch` enforcements judge, where the run policy compares them with branch-start and the
@@ -1108,7 +1092,7 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
 
     /// Attribution of what only unchanged files hold (08.43, 08.44), the disposition, and the run result.
     fn finish(&self, policy: &RunPolicy, trigger: Trigger, coverage: &Coverage, steps: Steps<'c>) -> RunResult {
-        let Steps { planned, deferred, timings } = steps;
+        let Steps { planned, timings } = steps;
         let mut output = Output::default();
         let mut records = Vec::new();
         let mut runs = Vec::new();
@@ -1199,7 +1183,6 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
             rule_runs: records,
             checked,
             not_applicable,
-            deferred,
             rewrote,
             hints,
             timings,

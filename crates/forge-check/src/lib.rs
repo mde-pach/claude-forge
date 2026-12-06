@@ -23,7 +23,7 @@ mod tools;
 mod types;
 mod writes;
 
-pub use change::{AtTurnStart, Base, Change, Coverage, EditPart, Edited, Lines, Request, TurnStart};
+pub use change::{AtTurnStart, Base, Change, Coverage, Edited, Lines, Request, TurnStart};
 pub use error::CheckError;
 pub use exec::EngineFunctions;
 pub use exec::astgrep::AstGrammars;
