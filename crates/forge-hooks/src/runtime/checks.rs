@@ -10,10 +10,10 @@ use forge_core::output::Severity;
 use forge_core::platform::Platform;
 use forge_core::world::home::RepoId;
 use forge_model::ports::ThisMachine;
-use forge_tools::provision::{NetPolicy, Offline, ProvisionPolicy, ProvisionWorld, Provisioner};
-use forge_tools::resolve::{ResolvePolicy, ResolverParts};
+use forge_tools::provision::{NetPolicy, Offline, ProvisionWorld, Provisioner};
+use forge_tools::resolve::ResolverParts;
 use forge_tools::runner::{SearchPath, ToolRunner};
-use forge_tools::versions::{VersionCache, VersionCachePolicy};
+use forge_tools::versions::VersionCache;
 use forge_tools::{ToolResolver, ToolSpec, ToolSpecs};
 
 use super::planning::Planning;
@@ -50,20 +50,16 @@ pub(crate) fn with_resolver<R>(
     let provisioner = Provisioner::new(
         ProvisionWorld { home: &world.home, http: &world.http, proc: &world.proc, specs: &specs, platform, repo },
         NetPolicy::decide(world.env.downloads(), wants),
-        ProvisionPolicy::default(),
     );
     let search = SearchPath::new(provisioner.path_dirs(specs.iter().map(|s| s.id())), world.env.path_dirs());
-    let versions = VersionCache::new(&world.home, VersionCachePolicy::default());
-    let resolver = ToolResolver::new(
-        ResolverParts {
-            specs: &specs,
-            provisioner,
-            runner: ToolRunner::new(&world.proc, &search),
-            versions: &versions,
-            platform,
-        },
-        ResolvePolicy::default(),
-    );
+    let versions = VersionCache::new(&world.home);
+    let resolver = ToolResolver::new(ResolverParts {
+        specs: &specs,
+        provisioner,
+        runner: ToolRunner::new(&world.proc, &search),
+        versions: &versions,
+        platform,
+    });
     let out = f(&resolver, &specs);
     resolver.finish();
     out

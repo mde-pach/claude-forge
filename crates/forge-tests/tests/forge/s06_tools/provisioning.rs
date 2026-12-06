@@ -3,6 +3,7 @@
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 
+use forge_tests::http::{mirror_url, write_mirror_config};
 use forge_tests::{Pack, Project, json};
 
 use super::support::*;
@@ -12,15 +13,9 @@ fn pin_dir(p: &Project, tool: &str, version: &str) -> std::path::PathBuf {
     p.cache_root().join("tools").join(tool).join(version)
 }
 
-/// Proxies that refuse every connection: downloads fail as a network failure.
-fn dead_proxy(cmd: forge_tests::Forge<'_>) -> forge_tests::Forge<'_> {
-    let dead = "http://127.0.0.1:9";
-    cmd.env("HTTPS_PROXY", dead)
-        .env("https_proxy", dead)
-        .env("ALL_PROXY", dead)
-        .env("all_proxy", dead)
-        .env_remove("NO_PROXY")
-        .env_remove("no_proxy")
+/// A release mirror that refuses every connection (12.54): downloads fail as a network failure.
+fn dead_mirror(p: &Project) {
+    write_mirror_config(&p.config_root(), "http://127.0.0.1:9");
 }
 
 /// A Python project whose pack `t` type-checks with ty (an operation call: ty is exposed and installed).
@@ -155,7 +150,9 @@ fn s06_88_only_the_complete_pin_directory_is_left() {
 #[test]
 fn s06_89_a_package_pin_is_installed_by_its_installer_ignoring_the_projects_config() {
     let p = hadolint_project();
-    p.file("uv.toml", "index-url = \"https://forge-test.invalid/simple\"\n");
+    // uv would install nothing with this config (no index); the tests' own index (the mirror) comes from the
+    // environment, which a config's `no-index` still turns off.
+    p.file("uv.toml", "no-index = true\n");
     let pin = bundled_pin("docker/tools/hadolint.yaml");
     let uv = bundled_pin("python/uv/tools/uv.yaml");
 
@@ -186,8 +183,9 @@ fn s06_91_an_incomplete_package_install_is_installed_again() {
 #[test]
 fn s06_93_a_a_network_failure_is_a_machine_note_and_never_fails_the_check() {
     let p = actionlint_project();
+    dead_mirror(&p);
 
-    let run = dead_proxy(p.cold(["check", "--all", "--json"])).run();
+    let run = p.cold(["check", "--all", "--json"]).run();
 
     run.success().no_finding("t/workflows");
     assert!(!note_texts(&run, "machine").is_empty(), "{run:?}");
@@ -211,8 +209,9 @@ fn s06_93_b_a_cache_that_cannot_be_written_is_a_forge_failure_note() {
 fn s06_94_a_a_failed_install_is_remembered_by_tool_and_version() {
     let p = actionlint_project();
     let pin = bundled_pin(ACTIONLINT);
+    dead_mirror(&p);
 
-    dead_proxy(p.cold(["check", "--all", "--json"])).run().success();
+    p.cold(["check", "--all", "--json"]).run().success();
 
     let memory = p.repo_state().join("tools/failures.json");
     let text = fs::read_to_string(&memory).unwrap_or_default();
@@ -222,7 +221,8 @@ fn s06_94_a_a_failed_install_is_remembered_by_tool_and_version() {
 #[test]
 fn s06_94_b_without_downloads_the_remembered_error_is_reported() {
     let p = actionlint_project();
-    dead_proxy(p.cold(["check", "--all", "--json"])).run().success();
+    dead_mirror(&p);
+    p.cold(["check", "--all", "--json"]).run().success();
 
     let run = p.cold(["check", "--all", "--json"]).env("FORGE_NO_DOWNLOAD", "1").run();
 
@@ -233,7 +233,9 @@ fn s06_94_b_without_downloads_the_remembered_error_is_reported() {
 #[test]
 fn s06_94_c_a_later_success_forgets_the_failure() {
     let p = actionlint_project();
-    dead_proxy(p.cold(["check", "--all", "--json"])).run().success();
+    dead_mirror(&p);
+    p.cold(["check", "--all", "--json"]).run().success();
+    write_mirror_config(&p.config_root(), mirror_url());
 
     let run = p.cold(["check", "--all", "--json"]).run();
 

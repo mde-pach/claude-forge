@@ -20,6 +20,7 @@ use std::ffi::OsString;
 use std::path::PathBuf;
 
 use forge_core::FORGE_VERSION;
+use forge_core::ids::ReleaseVersion;
 use forge_core::world::World;
 use forge_core::world::env::Switch;
 use forge_core::world::proc::{Colour, Invocation};
@@ -27,7 +28,7 @@ use forge_core::world::proc::{Colour, Invocation};
 pub use command::{Command, OnMissing};
 pub use download::{DownloadError, Fetched, background_download};
 pub use note::{Download, LauncherNote, NoDownload};
-pub use pin::{LockError, LockState, NotExact, Pin, read_lock_state};
+pub use pin::{LockError, LockState, read_lock_state};
 
 /// The variable the launcher sets on the binary it runs to the version it runs it as (spec 12.23).
 pub const LAUNCHED_VERSION_VAR: &str = "FORGE_LAUNCHED_VERSION";
@@ -82,7 +83,7 @@ impl Situation {
                 .home
                 .tool_cache_layers()
                 .into_iter()
-                .map(|layer| layer.forge_binary(pin.id()))
+                .map(|layer| layer.forge_binary(pin))
                 // present is cached: one that cannot start says so (12.28), never "not downloaded yet"
                 .find(|p| p.is_file())
                 .map_or(Cached::Absent, Cached::At),
@@ -110,14 +111,14 @@ pub enum Decision {
     /// Replace this process with the cached pinned release (spec 12.23).
     Exec {
         /// The pinned version.
-        pin: Pin,
+        pin: ReleaseVersion,
         /// Its cached executable.
         path: PathBuf,
     },
     /// Download the pinned release now, then run it (`forge apply`, spec 12.25).
-    DownloadThenExec(Pin),
+    DownloadThenExec(ReleaseVersion),
     /// Start a detached download of the pinned release and run the installed version now (session start, 12.25).
-    DownloadInBackground(Pin),
+    DownloadInBackground(ReleaseVersion),
     /// Refuse the command: exit 1 with the refusal (spec 12.40).
     Refuse(Refusal),
 }
@@ -131,7 +132,7 @@ pub enum Refusal {
     )]
     PinNewerThanInstalled {
         /// The pinned version.
-        pinned: Pin,
+        pinned: ReleaseVersion,
         /// The running (installed) version.
         installed: &'static str,
     },
@@ -159,7 +160,8 @@ pub fn decide(s: Situation) -> Decision {
         return Decision::RunHere;
     }
     if s.command == Command::ApplyUpgrade {
-        let newer = Pin::parse(s.running).is_ok_and(|running| pin.cmp_version(&running) == Ordering::Greater);
+        let newer = ReleaseVersion::parse(s.running)
+            .is_ok_and(|running| pin.version().cmp(running.version()) == Ordering::Greater);
         return if newer {
             Decision::Refuse(Refusal::PinNewerThanInstalled { pinned: pin, installed: s.running })
         } else {
@@ -216,12 +218,12 @@ pub fn launch(world: &World, args: &[OsString]) -> Outcome {
     perform(world, dispatch(world, args), args)
 }
 
-fn not_downloaded(pinned: Pin, download: Download) -> LauncherNote {
+fn not_downloaded(pinned: ReleaseVersion, download: Download) -> LauncherNote {
     LauncherNote::NotDownloaded { pinned, running: FORGE_VERSION, download }
 }
 
 /// Replaces this process with the cached release; returns only when it could not be started (spec 12.28).
-fn exec(world: &World, pin: &Pin, path: PathBuf, args: &[OsString]) -> Outcome {
+fn exec(world: &World, pin: &ReleaseVersion, path: PathBuf, args: &[OsString]) -> Outcome {
     let inv = Invocation::new(&path)
         .args(args.iter().skip(1))
         .env(LAUNCHED_VERSION_VAR, pin.as_str())
@@ -232,7 +234,7 @@ fn exec(world: &World, pin: &Pin, path: PathBuf, args: &[OsString]) -> Outcome {
 
 /// Starts this executable's detached download of `pin` (spec 12.33): own process group, stdio on `/dev/null`,
 /// working directory `/`.
-fn start_background(world: &World, pin: &Pin) -> Result<(), NoDownload> {
+fn start_background(world: &World, pin: &ReleaseVersion) -> Result<(), NoDownload> {
     let exe = std::env::current_exe().map_err(NoDownload::NoExecutable)?;
     let inv = Invocation::new(exe).args(BACKGROUND_DOWNLOAD).arg(pin.as_str()).cwd("/");
     world.proc.spawn_detached(&inv).map(drop).map_err(NoDownload::NotStarted)

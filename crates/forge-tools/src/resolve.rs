@@ -18,7 +18,9 @@ use forge_core::world::home::Home;
 use forge_packs::model::support::{SourceSpec, SubstituteWhen};
 use serde::{Deserialize, Serialize};
 
-use crate::provision::{InstallFailure, InstallState, NetPolicy, Pin, ProvisionError, Provisioner};
+use crate::provision::{
+    InstallFailure, InstallState, NetPolicy, Pin, ProvisionError, Provisioner, no_platform, platform_name,
+};
 use crate::runner::ToolRunner;
 use crate::spec::{Caching, ToolSpec, ToolSpecs, Uncovered, VersionQuery};
 use crate::unit::UnitView;
@@ -184,8 +186,8 @@ impl Unavailable {
         match e {
             ProvisionError::NoPlatform { .. } => Unavailable::NoPlatform {
                 tool: pin.tool.clone(),
-                version: pin.release.clone(),
-                platform: platform.map_or_else(|| "this platform".to_owned(), |p| p.to_string()),
+                version: pin.version.clone(),
+                platform: platform_name(platform),
             },
             other => Unavailable::InstallFailed {
                 tool: pin.tool.clone(),
@@ -220,9 +222,7 @@ impl fmt::Display for Unavailable {
                 }
                 Ok(())
             }
-            Unavailable::NoPlatform { tool, version, platform } => {
-                write!(f, "Forge has no pinned {tool} {version} for {platform}; the checks that use it are skipped")
-            }
+            Unavailable::NoPlatform { tool, version, platform } => f.write_str(&no_platform(tool, version, platform)),
             Unavailable::InstallFailed { failure, .. } => f.write_str(&failure.text),
         }
     }
@@ -231,18 +231,8 @@ impl fmt::Display for Unavailable {
 /// The answer for one (tool, unit).
 pub type Resolution = Result<ResolvedTool, Unavailable>;
 
-/// The numbers of resolution (PLAN §6 rule 13).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct ResolvePolicy {
-    /// How long a version question may take.
-    pub version_timeout: Duration,
-}
-
-impl Default for ResolvePolicy {
-    fn default() -> Self {
-        ResolvePolicy { version_timeout: Duration::from_secs(30) }
-    }
-}
+/// How long a version question may take.
+const VERSION_TIMEOUT: Duration = Duration::from_secs(30);
 
 /// An executable a source yielded, before its version is known.
 struct Found {
@@ -267,13 +257,12 @@ pub struct ToolResolver<'w> {
     provisioner: Provisioner<'w>,
     runner: ToolRunner<'w>,
     versions: &'w VersionCache,
-    policy: ResolvePolicy,
     platform: Option<Platform>,
     per_run: Mutex<BTreeMap<String, Option<Version>>>,
 }
 
 /// What a resolver is built from.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug)]
 pub struct ResolverParts<'w> {
     /// The tools.
     pub specs: &'w ToolSpecs,
@@ -289,13 +278,12 @@ pub struct ResolverParts<'w> {
 
 impl<'w> ToolResolver<'w> {
     /// A resolver.
-    pub fn new(parts: ResolverParts<'w>, policy: ResolvePolicy) -> ToolResolver<'w> {
+    pub fn new(parts: ResolverParts<'w>) -> ToolResolver<'w> {
         ToolResolver {
             specs: parts.specs,
             provisioner: parts.provisioner,
             runner: parts.runner,
             versions: parts.versions,
-            policy,
             platform: parts.platform,
             per_run: Mutex::new(BTreeMap::new()),
         }
@@ -393,7 +381,7 @@ impl<'w> ToolResolver<'w> {
             };
             if let Some(exe) = exe {
                 found = Self::pinned(pin, exe, Provenance::Pin);
-                version = pin.version.clone();
+                version = pin.version.version().clone();
             }
         }
         if spec.span(&version).is_none() && spec.version.uncovered == Uncovered::Absent {
@@ -518,7 +506,7 @@ impl<'w> ToolResolver<'w> {
                     if let Some(exe) = self.on_path(spec) {
                         let v = self.ask_cached(spec, &exe, &[exe.to_string_lossy().into_owned()]);
                         match v {
-                            Some(v) if v == pin.version => {
+                            Some(v) if v == *pin.version.version() => {
                                 return Search::Found(Found {
                                     argv: vec![exe.to_string_lossy().into_owned()],
                                     exe,
@@ -529,7 +517,7 @@ impl<'w> ToolResolver<'w> {
                             other => {
                                 pin_missing.get_or_insert(Unavailable::PinMissing {
                                     tool: pin.tool.clone(),
-                                    pin: pin.release.clone(),
+                                    pin: pin.version.clone(),
                                     on_path: other.map(|v| (exe, v.to_string())),
                                 });
                             }
@@ -540,7 +528,7 @@ impl<'w> ToolResolver<'w> {
                     }
                     pin_missing.get_or_insert(Unavailable::PinMissing {
                         tool: pin.tool.clone(),
-                        pin: pin.release.clone(),
+                        pin: pin.version.clone(),
                         on_path: None,
                     });
                 }
@@ -567,7 +555,12 @@ impl<'w> ToolResolver<'w> {
     }
 
     fn pinned(pin: &Pin, exe: PathBuf, provenance: Provenance) -> Found {
-        Found { argv: vec![exe.to_string_lossy().into_owned()], exe, provenance, version: Some(pin.version.clone()) }
+        Found {
+            argv: vec![exe.to_string_lossy().into_owned()],
+            exe,
+            provenance,
+            version: Some(pin.version.version().clone()),
+        }
     }
 
     fn version_of(&self, unit: &dyn UnitView, spec: &ToolSpec, found: &Found) -> Option<Version> {
@@ -611,7 +604,7 @@ impl<'w> ToolResolver<'w> {
     /// Runs the executable with the version words, through the runner (06.43).
     fn ask(&self, spec: &ToolSpec, argv: &[String], args: &[String]) -> Option<Version> {
         let words: Vec<String> = argv.iter().chain(args).cloned().collect();
-        let inv = self.runner.invocation(spec, &words).timeout(self.policy.version_timeout);
+        let inv = self.runner.invocation(spec, &words).timeout(VERSION_TIMEOUT);
         let out = self.runner.run(spec.id(), &inv).ok()?;
         version_in(&out.stdout).or_else(|| version_in(&out.stderr))
     }

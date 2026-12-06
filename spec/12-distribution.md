@@ -122,6 +122,13 @@ repository pins, the per-user cache, state and config roots, and how an install 
   version (12.26, `The download did not happen: downloads are turned off.`) and `forge self update` refuses.
 - **12.35** Downloads use HTTPS only (a redirect cannot go to plain HTTP), the platform's certificate store, and the
   proxies of `HTTPS_PROXY`, `ALL_PROXY` and `NO_PROXY`; the user agent is `claude-forge/<version>`.
+- **12.54** A release mirror, `<config>/downloads.yaml` with the one field `mirror: <URL>`, takes every release
+  download: Forge's own (12.31, 12.36) and the tools' pinned releases (06.87). A download of `https://<host>/<path>` is
+  fetched as `<mirror>/<host>/<path>` (the layout `wget -x` gives a directory), and is checked as before: its sha256 or
+  its `SHA256SUMS` line. The mirror is `https://`, or plain `http://` to the loopback host; a `FORGE_DOWNLOAD_URL` that
+  is not `https://` is used as it is. A mirror configuration that cannot be read or is not valid makes every download
+  fail with an error naming the file: nothing goes around the mirror. The packages an installer pin installs (06.89)
+  come from the installer's own index settings, not from the mirror.
 
 ### Updating
 
@@ -193,6 +200,7 @@ repository pins, the per-user cache, state and config roots, and how an install 
 | Path | Holds |
 |---|---|
 | `selector.yaml` | The capability selector's configuration (05.47). |
+| `downloads.yaml` | The release mirror (12.54). |
 
 ### State root
 

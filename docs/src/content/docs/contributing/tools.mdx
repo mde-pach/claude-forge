@@ -156,6 +156,11 @@ installed by Forge's pinned installer for that ecosystem (uv, Bun) on a pinned r
 the per-user tool cache, shared by every repository, and nothing is extracted or run before its sha256 matches. Only
 bundled packs can declare `provision`; a project pack's tool cannot add a download.
 
+Behind a proxy or on a machine without internet access, a release mirror in Forge's config takes every release
+download, Forge's own included: `~/.config/forge/downloads.yaml` with `mirror: https://mirror.example/releases` makes
+Forge fetch `https://<host>/<path>` as `<mirror>/<host>/<path>` (the layout `wget -x` writes), still checked against
+its sha256. Package pins come from the installer's own index settings (`UV_DEFAULT_INDEX`, Bun's registry).
+
 `path` lists the executables linked into the tool's PATH directory, which a session puts on Claude's PATH where an
 active rule runs the tool (`expose.when` narrows it). Hooks on the per-edit and per-command path never download: a
 missing pin is downloaded at `forge apply`, `forge check`, Stop, or in the background at session start.

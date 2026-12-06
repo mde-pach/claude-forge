@@ -5,7 +5,7 @@
 //! - [`world`]: the only door to the outside world: environment, home, processes, git, HTTP and clock, built once
 //!   by [`world::World::from_process`].
 //! - Utilities: [`glob`], [`jsonc`], [`yaml`], [`toml_doc`], [`ini`], [`version`], [`fs`], [`file_uri`], [`hash`], [`shell`],
-//!   [`relpath`], [`archive`], [`platform`].
+//!   [`relpath`], [`archive`], [`release`], [`platform`].
 #![warn(missing_docs)]
 
 pub mod archive;
@@ -18,6 +18,7 @@ pub mod ini;
 pub mod jsonc;
 pub mod output;
 pub mod platform;
+pub mod release;
 pub mod relpath;
 pub mod shell;
 pub mod toml_doc;

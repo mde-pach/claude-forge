@@ -490,3 +490,10 @@ consistency pass and for the code. `NN.M` refer to the first draft's numbering.
      knows no server protocol. LSP's JSON-RPC (`JsonRpc`, in forge-sdk) answers a server's own requests as the hub
      does (06.135) for every LSP server; tsserver's wire and document sync are the typescript pack's code. The type
      service's code gets the unit's file listing in `ServerLaunch` instead of walking the repository.
+241. A release mirror is a Forge setting, not a test knob: `<config>/downloads.yaml` (`mirror: <URL>`, the config root
+     where the selector's configuration lives) sends every `https://<host>/<path>` release download, Forge's own and
+     the tools' pins, to `<mirror>/<host>/<path>`, still checked against its sha256 (12.54). A proxy or an air-gapped
+     machine needs it; one rule for every release, no per-tool URL. A bad configuration fails the downloads rather than
+     going around the mirror. Package pins come from their installer's own index settings. The behaviour tests point
+     every project at a loopback mirror that fetches each upstream file once into the shared test cache, and set uv's
+     and Bun's own index and Python mirrors to it.

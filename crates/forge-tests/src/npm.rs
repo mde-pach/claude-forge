@@ -4,8 +4,9 @@
 //! `source: project`, so a test of them needs this.
 //!
 //! The pinned Bun is the one in Forge's shared tool cache (`<cache root>/tools/bun/<version>/bun`) when a test
-//! already had Forge download it; else the harness downloads the pinned release once into
-//! `<shared cache>/harness/bun-<version>/`, checked against the pin's sha256.
+//! already had Forge download it; else the harness unpacks the pinned release, taken from the release mirror's
+//! cache ([`crate::http::upstream`]) and checked against the pin's sha256, once into
+//! `<shared cache>/harness/bun-<version>/`. Its packages come through the mirror too (`BUN_CONFIG_REGISTRY`).
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -77,13 +78,14 @@ fn run(cmd: &mut Command) {
     );
 }
 
-/// Downloads and unpacks the pinned release into `dir` (made whole by a rename, so concurrent tests agree).
+/// Unpacks the pinned release into `dir` (made whole by a rename, so concurrent tests agree).
 fn download(pin: &Pin, dir: &Path) {
     let tmp = dir.with_extension(format!("tmp-{}", std::process::id()));
     let _ = fs::remove_dir_all(&tmp);
     fs::create_dir_all(&tmp).unwrap_or_else(|e| panic!("cannot create {}: {e}", tmp.display()));
-    let zip = tmp.join(&pin.file);
-    run(Command::new("curl").args(["-fsSL", "-o"]).arg(&zip).arg(format!("{}{}", pin.url, pin.file)));
+    let url = format!("{}{}", pin.url, pin.file);
+    let zip = crate::http::upstream(url.trim_start_matches("https://"), None)
+        .unwrap_or_else(|| panic!("cannot download {url}"));
     let bytes = fs::read(&zip).unwrap_or_else(|e| panic!("cannot read {}: {e}", zip.display()));
     assert_eq!(sha256_hex(&bytes), pin.sha256, "the sha256 of {}", pin.file);
     run(Command::new("unzip").args(["-q", "-o"]).arg(&zip).arg("-d").arg(&tmp));

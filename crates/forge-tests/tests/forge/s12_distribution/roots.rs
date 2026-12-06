@@ -144,9 +144,10 @@ fn s12_48_deleting_the_cache_root_loses_only_time() {
 #[test]
 fn s12_49_forge_never_writes_the_config_root() {
     let p = project();
+    let before = tree(&p.sandbox().join("config"), &[]);
     apply(&p);
     apply_user(&p);
     p.session().session_start("startup");
-    assert!(tree(&p.sandbox().join("config"), &[]).is_empty(), "Forge wrote into the config root");
+    assert_eq!(tree(&p.sandbox().join("config"), &[]), before, "Forge wrote into the config root");
     assert!(!p.home().join(".config/forge").exists());
 }

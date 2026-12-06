@@ -10,7 +10,9 @@ use forge_core::output::{Note, NoteKind};
 use forge_core::world::proc::ProcError;
 
 use crate::download::DownloadError;
-use crate::pin::{LockError, Pin};
+use forge_core::ids::ReleaseVersion;
+
+use crate::pin::LockError;
 
 /// Why the installed version ran instead of the pinned one.
 #[derive(Debug)]
@@ -18,7 +20,7 @@ pub enum LauncherNote {
     /// The pinned release is not in the cache (spec 12.26).
     NotDownloaded {
         /// The pinned version.
-        pinned: Pin,
+        pinned: ReleaseVersion,
         /// The version that ran.
         running: &'static str,
         /// What became of the download.
@@ -27,7 +29,7 @@ pub enum LauncherNote {
     /// The cached binary for the pin reports another version (spec 12.27).
     CachedReportsOther {
         /// The pinned version.
-        pinned: Pin,
+        pinned: ReleaseVersion,
         /// The version the cached binary is.
         running: &'static str,
     },

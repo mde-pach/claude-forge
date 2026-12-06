@@ -8,16 +8,14 @@
 //! every later answer a refusal or a body that is not an answer.
 
 use std::fs;
-use std::io::Write;
-use std::net::TcpListener;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 use serde_json::{Map, Value, json};
 
+use crate::http::{HttpServer, Reply, Request};
 use crate::paths;
 use crate::project::Project;
-use crate::release::{Request, read_request};
 use crate::run::Run;
 
 /// The selector configuration Forge ships, relative to the workspace root.
@@ -76,16 +74,16 @@ impl Script {
             .map_or(Some(0.0), |s| s.value)
     }
 
-    /// The reply to `body`: status and body.
-    fn reply(&self, body: &str) -> (u16, String) {
+    /// The reply to `body`.
+    fn reply(&self, body: &str) -> Reply {
         if let Some(status) = self.status {
-            return (status, String::new());
+            return Reply::status(status);
         }
         if let Some(text) = &self.body {
-            return (200, text.clone());
+            return Reply::ok(Some("application/json"), text.as_str());
         }
         let Ok(call) = serde_json::from_str::<Value>(body) else {
-            return (400, String::new());
+            return Reply::status(400);
         };
         let request = call["state"]["user_message"].as_str().unwrap_or_default();
         let mut answers = Map::new();
@@ -95,7 +93,7 @@ impl Script {
                 answers.insert(key.clone(), json!({ PROTOCOL: v }));
             }
         }
-        (200, json!({ "answers": answers }).to_string())
+        Reply::ok(Some("application/json"), json!({ "answers": answers }).to_string())
     }
 }
 
@@ -103,7 +101,7 @@ impl Script {
 pub struct Selector {
     /// `http://127.0.0.1:<port>`.
     pub url: String,
-    requests: Arc<Mutex<Vec<Request>>>,
+    server: HttpServer,
     script: Arc<Mutex<Script>>,
 }
 
@@ -120,36 +118,16 @@ impl Selector {
     pub fn start() -> Selector {
         let protocol = shipped("protocol");
         assert_eq!(protocol, PROTOCOL, "the harness's loopback selector speaks {PROTOCOL}, not {protocol}");
-        let listener = TcpListener::bind("127.0.0.1:0").unwrap_or_else(|e| panic!("cannot bind loopback: {e}"));
-        let url = format!("http://{}", listener.local_addr().unwrap_or_else(|e| panic!("no local address: {e}")));
-        let requests = Arc::new(Mutex::new(Vec::new()));
         let script = Arc::new(Mutex::new(Script::default()));
-        let (seen, answering) = (Arc::clone(&requests), Arc::clone(&script));
-        std::thread::spawn(move || {
-            for stream in listener.incoming().flatten() {
-                let Some(request) = read_request(&stream) else {
-                    continue;
-                };
-                let (status, body) = if request.path == CALL_PATH {
-                    answering.lock().unwrap_or_else(|e| e.into_inner()).reply(&request.body)
-                } else {
-                    (404, String::new())
-                };
-                seen.lock().unwrap_or_else(|e| e.into_inner()).push(request);
-                let mut stream = stream;
-                let _ = stream
-                    .write_all(
-                        format!(
-                            "HTTP/1.1 {status} Scripted\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\
-                             Connection: close\r\n\r\n{body}",
-                            body.len()
-                        )
-                        .as_bytes(),
-                    )
-                    .and_then(|()| stream.flush());
+        let answering = Arc::clone(&script);
+        let server = HttpServer::serve(move |r: &Request| {
+            if r.path == CALL_PATH {
+                answering.lock().unwrap_or_else(|e| e.into_inner()).reply(&r.body)
+            } else {
+                Reply::status(404)
             }
         });
-        Selector { url, requests, script }
+        Selector { url: server.url.clone(), server, script }
     }
 
     fn script(&self, f: impl FnOnce(&mut Script)) -> &Self {
@@ -186,7 +164,7 @@ impl Selector {
 
     /// Every request so far, in order.
     pub fn requests(&self) -> Vec<Request> {
-        self.requests.lock().unwrap_or_else(|e| e.into_inner()).clone()
+        self.server.requests()
     }
 
     /// The bodies of the selector calls so far, in order.

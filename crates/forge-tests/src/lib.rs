@@ -13,6 +13,8 @@
 //! - [`Served`]: `forge serve <…>` for one test, and its socket ([`Project::serve`]).
 //! - [`state`]: where Forge keeps a project's state (spec 12), and `status`/`pack validate` JSON accessors.
 //! - [`Selector`]: a loopback capability selector with scripted answers, recording each request (R0 164).
+//! - [`http`]: one loopback HTTP server with a handler ([`HttpServer`]), and the release mirror every project's Forge
+//!   downloads through (12.54), which fetches each upstream file once into the shared cache.
 //! - [`release`]: local releases over loopback HTTP, launcher stubs.
 //! - [`gg`]: the `gg` test tool (git) and its rules; [`report`]: note, finding and section assertions;
 //!   [`record`]: record readers; [`files`]: hashes, tree snapshots, waiting.
@@ -24,6 +26,7 @@
 
 pub mod files;
 pub mod gg;
+pub mod http;
 pub mod npm;
 pub mod pack;
 pub mod pack_test;
@@ -43,10 +46,10 @@ pub mod yaml;
 
 pub use serde_json::{Value, json};
 
+pub use http::HttpServer;
 pub use pack::Pack;
 pub use process::{Running, Signal};
 pub use project::Project;
-pub use release::HttpServer;
 pub use run::{Forge, Run};
 pub use selector::Selector;
 pub use serve::Served;

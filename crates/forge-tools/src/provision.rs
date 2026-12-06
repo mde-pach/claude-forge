@@ -17,13 +17,13 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::Duration;
 
-use forge_core::archive::{self, ArchiveError, ArchiveKind};
+use forge_core::archive::ArchiveError;
 use forge_core::fs::{is_executable, write_atomic};
 use forge_core::hash::Sha256Hex;
 use forge_core::ids::{ReleaseVersion, ToolId};
 use forge_core::output::{Note, NoteKind, NoteSubject};
 use forge_core::platform::{Libc, Platform};
-use forge_core::version::Version;
+use forge_core::release::{self, FetchError};
 use forge_core::world::env::Switch;
 use forge_core::world::home::{Home, LayerAccess, RepoId};
 use forge_core::world::http::{Http, HttpError};
@@ -162,10 +162,8 @@ pub struct Installs {
 pub struct Pin {
     /// The tool.
     pub tool: ToolId,
-    /// The pinned version, compared.
-    pub version: Version,
-    /// The pinned version as written: the directory name and `{version}`.
-    pub release: ReleaseVersion,
+    /// The pinned version: the directory name, `{version}`, and compared.
+    pub version: ReleaseVersion,
     /// Where it comes from.
     pub source: PinSource,
     /// The executables linked into `<cache>/path/<tool>/`.
@@ -181,7 +179,7 @@ impl Pin {
         let err = |why: String| SpecError { tool: tool.clone(), section: "provision", why };
         let w: ProvisionWire =
             crate::spec::section(tool, "provision", &p.spec)?.ok_or_else(|| err("the section is empty".to_owned()))?;
-        let release = ReleaseVersion::parse(&w.version).map_err(|e| err(e.to_string()))?;
+        let version = ReleaseVersion::parse(&w.version).map_err(|e| err(e.to_string()))?;
         let sha = |s: &str| Sha256Hex::parse(s).map_err(|e| err(e.to_string()));
         let source = match (w.release, w.package) {
             (Some(r), None) => {
@@ -224,8 +222,7 @@ impl Pin {
         });
         Ok(Pin {
             tool: tool.clone(),
-            version: p.version.clone(),
-            release,
+            version,
             source,
             path: w.path.unwrap_or_default(),
             installs,
@@ -300,20 +297,8 @@ impl NetPolicy {
     }
 }
 
-/// The numbers of provisioning (PLAN §6 rule 13).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct ProvisionPolicy {
-    /// The largest download (06.95).
-    pub max_download: u64,
-    /// How long an installer may run.
-    pub install_timeout: Duration,
-}
-
-impl Default for ProvisionPolicy {
-    fn default() -> Self {
-        ProvisionPolicy { max_download: 512 * 1024 * 1024, install_timeout: Duration::from_secs(15 * 60) }
-    }
-}
+/// How long an installer may run.
+const INSTALL_TIMEOUT: Duration = Duration::from_secs(15 * 60);
 
 /// A failed install, as remembered (06.94) and reported.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -346,7 +331,7 @@ pub enum InstallState {
 #[derive(Debug, thiserror::Error)]
 pub enum ProvisionError {
     /// No asset for this platform (or Forge publishes nothing for it).
-    #[error("Forge has no pinned {tool} {version} for {}; the checks that use it are skipped", platform.map_or_else(|| "this platform".to_owned(), |p| p.to_string()))]
+    #[error("{}", no_platform(tool, version, &platform_name(*platform)))]
     NoPlatform {
         /// The tool.
         tool: ToolId,
@@ -503,18 +488,6 @@ impl ProvisionError {
     }
 }
 
-/// The pins this process installed, whoever asked (a resolution installs a pin first, 06.24): `ensure_all` reports
-/// them, so `forge apply` says what it installed even when its analysis did the download (06.99).
-static INSTALLED: Mutex<Vec<(ToolId, ReleaseVersion)>> = Mutex::new(Vec::new());
-
-fn installed_here(pin: &Pin) -> bool {
-    INSTALLED
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
-        .iter()
-        .any(|(t, v)| *t == pin.tool && *v == pin.release)
-}
-
 /// What [`Provisioner::ensure_all`] did (06.99).
 #[derive(Debug, Default)]
 pub struct ProvisionReport {
@@ -538,7 +511,7 @@ impl ProvisionReport {
 // The provisioner
 
 /// Installs and finds Forge's pins in the tool cache, under one network policy.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug)]
 pub struct Provisioner<'w> {
     home: &'w Home,
     repo: &'w RepoId,
@@ -547,7 +520,9 @@ pub struct Provisioner<'w> {
     specs: &'w ToolSpecs,
     platform: Option<Platform>,
     net: NetPolicy,
-    policy: ProvisionPolicy,
+    /// The pins it installed, whoever asked (a resolution installs a pin first, 06.24): `ensure_all` reports them, so
+    /// `forge apply` says what it installed even when its analysis did the download (06.99).
+    installed: Mutex<Vec<(ToolId, ReleaseVersion)>>,
 }
 
 /// What a provisioner works with: the World's parts it uses and the pins it knows.
@@ -569,7 +544,7 @@ pub struct ProvisionWorld<'w> {
 
 impl<'w> Provisioner<'w> {
     /// A provisioner under `net`.
-    pub fn new(world: ProvisionWorld<'w>, net: NetPolicy, policy: ProvisionPolicy) -> Provisioner<'w> {
+    pub fn new(world: ProvisionWorld<'w>, net: NetPolicy) -> Provisioner<'w> {
         Provisioner {
             home: world.home,
             repo: world.repo,
@@ -578,8 +553,12 @@ impl<'w> Provisioner<'w> {
             specs: world.specs,
             platform: world.platform,
             net,
-            policy,
+            installed: Mutex::new(Vec::new()),
         }
+    }
+
+    fn installed(&self) -> std::sync::MutexGuard<'_, Vec<(ToolId, ReleaseVersion)>> {
+        self.installed.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
     /// The network policy.
@@ -594,7 +573,7 @@ impl<'w> Provisioner<'w> {
 
     fn cache_err(pin: &Pin, what: impl Into<String>) -> impl FnOnce(io::Error) -> ProvisionError + '_ {
         let what = what.into();
-        move |source| ProvisionError::Cache { tool: pin.tool.clone(), version: pin.release.clone(), what, source }
+        move |source| ProvisionError::Cache { tool: pin.tool.clone(), version: pin.version.clone(), what, source }
     }
 
     fn installer_of(&self, pin: &Pin, p: &Package) -> Result<(&'w Pin, &'w Installs), ProvisionError> {
@@ -604,7 +583,7 @@ impl<'w> Provisioner<'w> {
             .and_then(|ip| ip.installs.as_ref().map(|i| (ip, i)))
             .ok_or_else(|| ProvisionError::NoInstaller {
                 tool: pin.tool.clone(),
-                version: pin.release.clone(),
+                version: pin.version.clone(),
                 ecosystem: p.ecosystem.clone(),
             })
     }
@@ -678,7 +657,7 @@ impl<'w> Provisioner<'w> {
     /// The pin's install state: a few `stat`s and at most one small read, safe on a hook's hot path.
     pub fn state(&self, pin: &Pin) -> InstallState {
         for layer in self.home.tool_cache_layers() {
-            let dir = layer.tool_dir(&pin.tool, &pin.release);
+            let dir = layer.tool_dir(&pin.tool, &pin.version);
             if let Some(exe) = self.complete(pin, &dir) {
                 return InstallState::Installed { exe, layer: layer.access() };
             }
@@ -686,7 +665,7 @@ impl<'w> Provisioner<'w> {
         if let Some(f) = self.failures().remove(&failure_key(pin)) {
             return InstallState::Failed(f);
         }
-        if self.home.writable_tool_cache().tool_dir(&pin.tool, &pin.release).exists() {
+        if self.home.writable_tool_cache().tool_dir(&pin.tool, &pin.version).exists() {
             return InstallState::Incomplete;
         }
         InstallState::Absent
@@ -700,16 +679,14 @@ impl<'w> Provisioner<'w> {
                 return Err(ProvisionError::Remembered(f));
             }
             (_, NetPolicy::CacheOnly(why)) => {
-                return Err(ProvisionError::Offline { tool: pin.tool.clone(), version: pin.release.clone(), why });
+                return Err(ProvisionError::Offline { tool: pin.tool.clone(), version: pin.version.clone(), why });
             }
             (_, NetPolicy::Allowed) => {}
         }
         let layer = self.home.writable_tool_cache();
-        let dir = layer.tool_dir(&pin.tool, &pin.release);
-        let lock_path = layer.tool_lock(&pin.tool, &pin.release);
-        let parent = lock_path.parent().map(Path::to_path_buf).unwrap_or_default();
-        fs::create_dir_all(&parent).map_err(Self::cache_err(pin, "cannot create its directory"))?;
-        let lock = File::create(&lock_path).map_err(Self::cache_err(pin, "cannot create its lock"))?;
+        let dir = layer.tool_dir(&pin.tool, &pin.version);
+        let lock = release::lock_file(&layer.tool_lock(&pin.tool, &pin.version))
+            .map_err(Self::cache_err(pin, "cannot create its lock"))?;
         lock.lock().map_err(Self::cache_err(pin, "cannot lock its directory"))?;
         // Another process may have installed it while this one waited for the lock.
         if let Some(exe) = self.complete(pin, &dir) {
@@ -719,10 +696,7 @@ impl<'w> Provisioner<'w> {
         match &result {
             Ok(_) => {
                 self.remember(pin, None);
-                INSTALLED
-                    .lock()
-                    .unwrap_or_else(std::sync::PoisonError::into_inner)
-                    .push((pin.tool.clone(), pin.release.clone()));
+                self.installed().push((pin.tool.clone(), pin.version.clone()));
             }
             Err(e) => {
                 if let Some(f) = e.remembered() {
@@ -744,42 +718,22 @@ impl<'w> Provisioner<'w> {
     fn install_release(&self, pin: &Pin, r: &Release, dir: &Path) -> Result<PathBuf, ProvisionError> {
         let no_platform = || ProvisionError::NoPlatform {
             tool: pin.tool.clone(),
-            version: pin.release.clone(),
+            version: pin.version.clone(),
             platform: self.platform,
         };
         let platform = self.platform.ok_or_else(no_platform)?;
         let asset = platform_keys(platform).iter().find_map(|k| r.assets.get(k)).ok_or_else(no_platform)?;
-        let v = [("version", pin.release.as_str())];
-        let file = fill(&asset.file, &v);
-        let url = format!("{}{file}", fill(&r.url, &v));
-        let parent = dir.parent().unwrap_or(Path::new("."));
-        let download = tempfile::NamedTempFile::new_in(parent)
-            .map_err(Self::cache_err(pin, "cannot write the download"))?
-            .into_temp_path();
-        self.http.download_verified(&url, &download, self.policy.max_download, &asset.sha256).map_err(|e| match e {
-            HttpError::Checksum { expected, actual } => ProvisionError::Checksum {
-                tool: pin.tool.clone(),
-                version: pin.release.clone(),
-                url: url.clone(),
-                want: expected,
-                got: actual,
-            },
-            HttpError::Write { source, .. } => Self::cache_err(pin, "cannot write the download")(source),
-            other => ProvisionError::Download {
-                tool: pin.tool.clone(),
-                version: pin.release.clone(),
-                url: url.clone(),
-                source: other,
-            },
-        })?;
-        // `0777` less the umask, as `create_dir` gives: the directory becomes the install.
-        let stage = tempfile::Builder::new()
-            .permissions(fs::Permissions::from_mode(0o777))
-            .tempdir_in(parent)
-            .map_err(Self::cache_err(pin, "cannot create its directory"))?;
+        let v = [("version", pin.version.as_str())];
+        let url = format!("{}{}", fill(&r.url, &v), fill(&asset.file, &v));
         let names: Vec<&str> = r.files.iter().map(String::as_str).collect();
-        archive::extract(&download, ArchiveKind::of(&file), &names, stage.path()).map_err(|source| {
-            ProvisionError::Extract { tool: pin.tool.clone(), version: pin.release.clone(), source }
+        let (tool, version) = (pin.tool.clone(), pin.version.clone());
+        let stage = release::fetch(self.http, &url, &asset.sha256, &names, dir).map_err(|e| match e {
+            FetchError::Download(HttpError::Checksum { expected, actual }) => {
+                ProvisionError::Checksum { tool, version, url: url.clone(), want: expected, got: actual }
+            }
+            FetchError::Download(source) => ProvisionError::Download { tool, version, url: url.clone(), source },
+            FetchError::Extract(source) => ProvisionError::Extract { tool, version, source },
+            FetchError::Cache { what, source } => Self::cache_err(pin, what)(source),
         })?;
         if dir.exists() {
             fs::remove_dir_all(dir).map_err(Self::cache_err(pin, "cannot remove an incomplete install"))?;
@@ -809,7 +763,7 @@ impl<'w> Provisioner<'w> {
         let mut inv = Invocation::new(&installer_exe)
             .args(i.args.iter().map(|a| fill(a, &vars)))
             .cwd(dir)
-            .timeout(self.policy.install_timeout);
+            .timeout(INSTALL_TIMEOUT);
         for (k, v) in &i.env {
             inv = inv.env(k, fill(v, &vars));
         }
@@ -819,7 +773,7 @@ impl<'w> Provisioner<'w> {
         let failed = |why: String| ProvisionError::Installer {
             by: installer.tool.clone(),
             tool: pin.tool.clone(),
-            version: pin.release.clone(),
+            version: pin.version.clone(),
             why,
         };
         let out = self.proc.run(&inv).map_err(|e| failed(e.to_string()))?;
@@ -834,7 +788,7 @@ impl<'w> Provisioner<'w> {
             ProvisionError::NoExecutable {
                 by: installer.tool.clone(),
                 package: p.name.clone(),
-                version: pin.release.clone(),
+                version: pin.version.clone(),
                 binary: p.binary.clone(),
             }
         };
@@ -868,7 +822,7 @@ impl<'w> Provisioner<'w> {
                 let _ = fs::remove_dir_all(dir);
                 ProvisionError::NoPlatform {
                     tool: pin.tool.clone(),
-                    version: pin.release.clone(),
+                    version: pin.version.clone(),
                     platform: self.platform,
                 }
             };
@@ -880,13 +834,13 @@ impl<'w> Provisioner<'w> {
                 return Err(ProvisionError::Repackaged {
                     by: installer.tool.clone(),
                     tool: pin.tool.clone(),
-                    version: pin.release.clone(),
+                    version: pin.version.clone(),
                     want: want.clone(),
                     got,
                 });
             }
         }
-        fs::write(dir.join(MARKER), format!("{} {}\n", pin.tool, pin.release))
+        fs::write(dir.join(MARKER), format!("{} {}\n", pin.tool, pin.version))
             .map_err(Self::cache_err(pin, "cannot finish the install"))?;
         Ok(exe)
     }
@@ -903,8 +857,8 @@ impl<'w> Provisioner<'w> {
             };
             match self.ensure(pin) {
                 Ok(_) => {
-                    if installed_here(pin) {
-                        report.installed.push((pin.tool.clone(), pin.release.clone()));
+                    if self.installed().iter().any(|(t, v)| *t == pin.tool && *v == pin.version) {
+                        report.installed.push((pin.tool.clone(), pin.version.clone()));
                     }
                 }
                 Err(e) => {
@@ -995,9 +949,19 @@ impl<'w> Provisioner<'w> {
     }
 }
 
+/// The text of a pin without an asset for this platform (06.29 `no-platform`, 06.93).
+pub(crate) fn no_platform(tool: &ToolId, version: &ReleaseVersion, platform: &str) -> String {
+    format!("Forge has no pinned {tool} {version} for {platform}; the checks that use it are skipped")
+}
+
+/// How notes name the machine: its platform, else "this platform".
+pub(crate) fn platform_name(platform: Option<Platform>) -> String {
+    platform.map_or_else(|| "this platform".to_owned(), |p| p.to_string())
+}
+
 /// A pin's key in the failure memory.
 fn failure_key(pin: &Pin) -> String {
-    format!("{}@{}", pin.tool, pin.release)
+    format!("{}@{}", pin.tool, pin.version)
 }
 
 fn package_vars<'a>(
@@ -1012,7 +976,7 @@ fn package_vars<'a>(
         ("tools", tools),
         ("name", pin.tool.as_str()),
         ("package", p.name.as_str()),
-        ("version", pin.release.as_str()),
+        ("version", pin.version.as_str()),
         ("binary", p.binary.as_str()),
         ("runtime", i.runtime.as_ref().map_or("", |(_, v)| v.as_str())),
     ]

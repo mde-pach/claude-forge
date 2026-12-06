@@ -286,6 +286,11 @@ impl Home {
         self.config_root().map(|c| c.join("selector.yaml"))
     }
 
+    /// `<config>/downloads.yaml`: where release downloads go (the release mirror), when there is a config root.
+    pub fn downloads_configuration(&self) -> Option<PathBuf> {
+        self.config_root().map(|c| c.join("downloads.yaml"))
+    }
+
     /// `install.toml`: the install marker its installer writes, naming the install method.
     pub fn install_marker(&self) -> PathBuf {
         self.state.join("install.toml")

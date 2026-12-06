@@ -45,7 +45,7 @@ impl World {
         let home = Home::from_env(&env)?;
         let proc = Proc::new(&env);
         let git = Git::new(&proc, &env, &home);
-        let http = Http::new(&env);
+        let http = Http::new(&env, home.downloads_configuration());
         Ok(World { env, home, proc, git, http, clock: Clock })
     }
 }

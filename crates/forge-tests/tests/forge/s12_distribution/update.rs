@@ -26,7 +26,7 @@ fn release_999(p: &Project) -> (HttpServer, Vec<u8>) {
     let payload = p.sandbox().join("payload");
     let bytes = b"#!/bin/sh\necho 9.9.9\n".to_vec();
     fs::write(&payload, &bytes).expect("payload");
-    (HttpServer::serve(release_dir(p, &[("9.9.9", &payload)], true)), bytes)
+    (HttpServer::files(release_dir(p, &[("9.9.9", &payload)], true)), bytes)
 }
 
 #[test]

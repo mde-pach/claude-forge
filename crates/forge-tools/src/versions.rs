@@ -52,34 +52,22 @@ struct Stored {
     entries: BTreeMap<String, Entry>,
 }
 
-/// The policy of the cache (PLAN §6 rule 13).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct VersionCachePolicy {
-    /// The entries kept (06.12: 200).
-    pub entries: usize,
-}
-
-impl Default for VersionCachePolicy {
-    fn default() -> Self {
-        VersionCachePolicy { entries: 200 }
-    }
-}
+/// The entries kept (06.12).
+const ENTRIES: usize = 200;
 
 /// The cross-run version cache.
 #[derive(Debug)]
 pub struct VersionCache {
     file: PathBuf,
-    policy: VersionCachePolicy,
     stored: std::sync::Mutex<Stored>,
     loaded: OnceLock<()>,
 }
 
 impl VersionCache {
     /// The cache of `home`; read on first use.
-    pub fn new(home: &Home, policy: VersionCachePolicy) -> VersionCache {
+    pub fn new(home: &Home) -> VersionCache {
         VersionCache {
             file: home.facts_dir().join(FILE),
-            policy,
             stored: std::sync::Mutex::new(Stored::default()),
             loaded: OnceLock::new(),
         }
@@ -118,7 +106,7 @@ impl VersionCache {
         st.counter += 1;
         let used = st.counter;
         st.entries.insert(Self::key(identity, args), Entry { version: version.to_string(), used });
-        let over = st.entries.len().saturating_sub(self.policy.entries);
+        let over = st.entries.len().saturating_sub(ENTRIES);
         if over > 0 {
             let mut by_age: Vec<(u64, String)> = st.entries.iter().map(|(k, e)| (e.used, k.clone())).collect();
             by_age.sort();

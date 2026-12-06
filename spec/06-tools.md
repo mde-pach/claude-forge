@@ -476,7 +476,8 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   the failure.
 - **06.95** Downloads use only `https://`. A redirect can never downgrade to plain HTTP. Certificates use the platform's
   verifier, and `HTTPS_PROXY`, `ALL_PROXY` and `NO_PROXY` are honoured. A download times out after 15 s to connect,
-  60 s without data, or 15 minutes in total. A download is at most 512 MiB.
+  60 s without data, or 15 minutes in total. A download is at most 512 MiB. A release mirror in Forge's config takes
+  every release download (12.54).
 - **06.96** The network policy is decided once per invocation:
 
   | Invocation | Policy |

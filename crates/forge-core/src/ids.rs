@@ -11,6 +11,8 @@ use std::sync::Arc;
 
 use serde::{Deserialize, Serialize, Serializer};
 
+use crate::version::Version;
+
 /// What kind of identifier failed to parse; named in the error so the person knows which field is wrong.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, strum::Display)]
 pub enum IdKind {
@@ -57,6 +59,8 @@ pub enum IdProblem {
     NotOneSegment,
     /// A path component is not 1 to 128 bytes of `[A-Za-z0-9._+-]` starting with a letter or digit.
     Component,
+    /// A release version is not an exact semver version.
+    NotExact,
 }
 
 impl fmt::Display for IdProblem {
@@ -66,6 +70,7 @@ impl fmt::Display for IdProblem {
             IdProblem::Segment => "each segment must match [a-z][a-z0-9-]*",
             IdProblem::NotOneSegment => "it must be one segment, without '/'",
             IdProblem::Component => "it must be 1 to 128 characters of [A-Za-z0-9._+-] starting with a letter or digit",
+            IdProblem::NotExact => "it must be an exact version like 1.2.3",
         })
     }
 }
@@ -309,12 +314,51 @@ id_type!(
     |s| check_component(IdKind::Session, s, false)
 );
 
-id_type!(
-    /// A release version (of Forge or a tool) used as a file or directory name (spec 12).
-    ReleaseVersion,
-    IdKind::ReleaseVersion,
-    |s| check_component(IdKind::ReleaseVersion, s, true)
-);
+/// An exact release version (of Forge or a tool): `MAJOR.MINOR.PATCH[-pre][+build]` as semver 2.0.0 writes it, used
+/// as a file or directory name (spec 12) and compared as a version. A range, a `v` prefix or a missing part is refused.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Deserialize)]
+#[serde(try_from = "String")]
+pub struct ReleaseVersion(Arc<(Box<str>, Version)>);
+
+impl ReleaseVersion {
+    /// Parses an exact version.
+    pub fn parse(s: &str) -> Result<Self, IdError> {
+        check_component(IdKind::ReleaseVersion, s, true)?;
+        match Version::parse(s) {
+            Ok(version) if version.to_string() == s => Ok(ReleaseVersion(Arc::new((s.into(), version)))),
+            _ => Err(IdError { kind: IdKind::ReleaseVersion, value: s.to_owned(), problem: IdProblem::NotExact }),
+        }
+    }
+
+    /// The version as written.
+    pub fn as_str(&self) -> &str {
+        &self.0.0
+    }
+
+    /// The version, for comparing.
+    pub fn version(&self) -> &Version {
+        &self.0.1
+    }
+}
+
+impl fmt::Display for ReleaseVersion {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl TryFrom<String> for ReleaseVersion {
+    type Error = IdError;
+    fn try_from(s: String) -> Result<Self, IdError> {
+        Self::parse(&s)
+    }
+}
+
+impl Serialize for ReleaseVersion {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        s.serialize_str(self.as_str())
+    }
+}
 
 id_type!(
     /// Any other name from outside that becomes a path component under the cache or state root (spec 12).

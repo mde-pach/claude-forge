@@ -14,7 +14,7 @@ use forge_core::output::{Note, NoteKind};
 use forge_core::version::Version;
 use forge_core::world::env::Switch;
 use forge_core::world::proc::Invocation;
-use forge_launcher::{LockState, Pin, read_lock_state};
+use forge_launcher::{LockState, read_lock_state};
 use forge_model::{Plan, ProjectSays};
 use forge_tools::provision::NetPolicy;
 
@@ -205,10 +205,12 @@ fn upgrade_refusal(ctx: &Context<'_>, flags: ApplyFlags) -> Result<Option<Exit>,
         return Ok(None);
     }
     let root = crate::project::repository(ctx.world)?;
-    let (LockState::Pins(pinned), Ok(installed)) = (read_lock_state(&root), Pin::parse(FORGE_VERSION)) else {
+    let (LockState::Pins(pinned), Ok(installed)) =
+        (read_lock_state(&root), forge_core::ids::ReleaseVersion::parse(FORGE_VERSION))
+    else {
         return Ok(None);
     };
-    if pinned.cmp_version(&installed) == Ordering::Greater {
+    if pinned.version().cmp(installed.version()) == Ordering::Greater {
         ctx.out.tell(&format!(
             "this project pins Forge {pinned}, newer than the installed {FORGE_VERSION}; update Forge first (forge self update)"
         ));

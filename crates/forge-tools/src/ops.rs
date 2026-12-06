@@ -49,15 +49,6 @@ pub enum Refusal {
         /// The first release that can, if any.
         need: Option<Version>,
     },
-    /// No range covers the version (06.36).
-    NotCovered {
-        /// The tool that runs.
-        tool: ToolId,
-        /// Its version.
-        version: Version,
-        /// The oldest release covered.
-        oldest: Option<Version>,
-    },
     /// An expected code the installed release does not have (06.52).
     CodeTooNew {
         /// The tool.
@@ -83,7 +74,7 @@ impl Refusal {
     pub fn note_kind(&self) -> NoteKind {
         match self {
             Refusal::Unavailable(u) => u.note_kind(),
-            Refusal::Cannot { .. } | Refusal::NotCovered { .. } | Refusal::CodeTooNew { .. } => NoteKind::NotEnforced,
+            Refusal::Cannot { .. } | Refusal::CodeTooNew { .. } => NoteKind::NotEnforced,
             Refusal::NoOperation { .. } => NoteKind::ForgeFailure,
         }
     }
@@ -102,13 +93,6 @@ impl fmt::Display for Refusal {
                 write!(f, "not enforced: {tool} {version} cannot {op}")?;
                 if let Some(n) = need {
                     write!(f, " (it needs {tool} {n} or later)")?;
-                }
-                Ok(())
-            }
-            Refusal::NotCovered { tool, version, oldest } => {
-                write!(f, "not enforced: no Forge tool file covers {tool} {version}")?;
-                if let Some(o) = oldest {
-                    write!(f, " (Forge drives {tool} {o} and later)")?;
                 }
                 Ok(())
             }
@@ -378,7 +362,9 @@ pub fn bind_resolved(specs: &ToolSpecs, resolved: ResolvedTool, call: &OpCall) -
         .clone()
         .ok_or_else(|| Refusal::NoOperation { tool: resolved.tool.clone(), op: call.op.clone() })?;
     let Some(span) = spec.span(&version) else {
-        return Err(Refusal::NotCovered { tool: resolved.tool.clone(), version, oldest: spec.oldest().cloned() });
+        // No range covers the version (06.36).
+        let oldest = spec.oldest().cloned();
+        return Err(Refusal::Unavailable(Unavailable::NotCovered { tool: resolved.tool.clone(), version, oldest }));
     };
     let Some(template) = span.ops.get(&call.op).cloned().flatten() else {
         let need = spec

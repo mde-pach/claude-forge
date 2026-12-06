@@ -1,7 +1,9 @@
 //! Downloads (spec 12): one HTTP client, HTTPS only (plain HTTP only to the loopback host, for local mirrors and
 //! tests), the platform's certificate store, the proxies of the environment, user agent `claude-forge/<version>`.
+//! A release mirror (`<config>/downloads.yaml`, 12.54) takes every `https://` download: `https://<rest>` is fetched
+//! as `<mirror>/<rest>`.
 //!
-//! The clients are built on first use, so a process that never downloads pays nothing for them.
+//! The clients and the mirror are read on first use, so a process that never downloads pays nothing for them.
 
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
@@ -9,6 +11,8 @@ use std::sync::OnceLock;
 use std::time::Duration;
 
 use sha2::{Digest, Sha256};
+
+use serde::Deserialize;
 
 use crate::hash::Sha256Hex;
 use crate::world::env::Env;
@@ -19,6 +23,9 @@ pub enum HttpError {
     /// The URL is not `https://` (nor plain `http://` to the loopback host).
     #[error("refused to download {0}: only https:// URLs are allowed")]
     Insecure(String),
+    /// The release mirror's configuration cannot be used (12.54): nothing is downloaded.
+    #[error("the release mirror's configuration {0}")]
+    Mirror(String),
     /// The network or the TLS handshake failed.
     #[error("network error: {0}")]
     Network(String),
@@ -112,23 +119,66 @@ pub struct HttpReply {
     pub body: Vec<u8>,
 }
 
+/// `<config>/downloads.yaml` (12.54).
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct DownloadsFile {
+    mirror: String,
+}
+
 /// The HTTP client.
 #[derive(Debug)]
 pub struct Http {
     proxy: Option<String>,
     no_proxy: Vec<String>,
+    downloads: Option<PathBuf>,
+    mirror: OnceLock<Result<Option<String>, String>>,
     https: OnceLock<ureq::Agent>,
     loopback: OnceLock<ureq::Agent>,
 }
 
 impl Http {
-    /// A client using `env`'s proxies.
-    pub fn new(env: &Env) -> Http {
+    /// A client using `env`'s proxies and the release mirror the file `downloads` names, when it exists.
+    pub fn new(env: &Env, downloads: Option<PathBuf>) -> Http {
         Http {
             proxy: env.https_proxy().map(str::to_owned),
             no_proxy: env.no_proxy().into_iter().map(str::to_owned).collect(),
+            downloads,
+            mirror: OnceLock::new(),
             https: OnceLock::new(),
             loopback: OnceLock::new(),
+        }
+    }
+
+    /// The mirror's base URL, without a trailing `/`; `None` without a configuration file.
+    fn mirror(&self) -> Result<Option<&str>, HttpError> {
+        let read = || {
+            let Some(path) = &self.downloads else { return Ok(None) };
+            let why = |why: String| format!("{} {why}", path.display());
+            let text = match std::fs::read_to_string(path) {
+                Ok(text) => text,
+                Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(None),
+                Err(e) => return Err(why(format!("cannot be read: {e}"))),
+            };
+            let value = crate::yaml::parse_strict(&text).map_err(|e| why(format!("is not valid YAML: {e}")))?;
+            let file: DownloadsFile = serde_json::from_value(value).map_err(|e| why(format!("is not valid: {e}")))?;
+            let mirror = file.mirror.trim_end_matches('/').to_owned();
+            if transport(&format!("{mirror}/")).is_none() {
+                return Err(why(format!("names the mirror {mirror}: only https:// URLs are allowed")));
+            }
+            Ok(Some(mirror))
+        };
+        match self.mirror.get_or_init(read) {
+            Ok(m) => Ok(m.as_deref()),
+            Err(why) => Err(HttpError::Mirror(why.clone())),
+        }
+    }
+
+    /// Where a download of `url` goes: through the mirror for an `https://` URL when there is one.
+    fn release_url(&self, url: &str) -> Result<String, HttpError> {
+        match (url.strip_prefix("https://"), self.mirror()?) {
+            (Some(rest), Some(mirror)) => Ok(format!("{mirror}/{rest}")),
+            _ => Ok(url.to_owned()),
         }
     }
 
@@ -173,8 +223,9 @@ impl Http {
     }
 
     fn reader(&self, url: &str, limit: u64) -> Result<impl Read + use<>, HttpError> {
-        let t = transport(url).ok_or_else(|| HttpError::Insecure(url.to_owned()))?;
-        let resp = self.agent(t).get(url).call()?;
+        let url = self.release_url(url)?;
+        let t = transport(&url).ok_or_else(|| HttpError::Insecure(url.clone()))?;
+        let resp = self.agent(t).get(&url).call()?;
         Ok(resp.into_body().into_with_config().limit(limit.saturating_add(1)).reader())
     }
 
@@ -208,7 +259,7 @@ impl Http {
         Ok(HttpReply { status, body: out })
     }
 
-    /// The body at `url`, at most `limit` bytes.
+    /// The body at `url` (through the mirror), at most `limit` bytes.
     pub fn get_bytes(&self, url: &str, limit: u64) -> Result<Vec<u8>, HttpError> {
         let mut out = Vec::new();
         let mut r = self.reader(url, limit)?;
@@ -219,7 +270,7 @@ impl Http {
         Ok(out)
     }
 
-    /// Downloads `url` into `dest` (at most `limit` bytes), through a temporary sibling renamed into place, and only
+    /// Downloads `url` (through the mirror) into `dest` (at most `limit` bytes), through a temporary sibling renamed into place, and only
     /// when its sha256 is `expected`; otherwise `dest` is left untouched.
     pub fn download_verified(&self, url: &str, dest: &Path, limit: u64, expected: &Sha256Hex) -> Result<(), HttpError> {
         let write_err = |path: &Path| {

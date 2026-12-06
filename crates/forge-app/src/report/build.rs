@@ -625,7 +625,7 @@ impl<'c> Sources<'_, '_, 'c> {
                             Some(Ok(resolved)) => {
                                 let call = OpCall { tool: tool.clone(), op: op.clone(), args: args.clone() };
                                 match bind_resolved(self.specs, resolved.clone(), &call) {
-                                    Err(Refusal::NotCovered { tool, version, oldest }) => {
+                                    Err(Refusal::Unavailable(Unavailable::NotCovered { tool, version, oldest })) => {
                                         covered_line(&tool, &version, oldest.as_ref())
                                     }
                                     Err(Refusal::Cannot { tool, version, op, need }) => {

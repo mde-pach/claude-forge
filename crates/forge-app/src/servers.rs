@@ -440,8 +440,8 @@ fn mcp_entry(tool: &ToolId, mcp: &Value, specs: &ToolSpecs) -> Value {
     let pin = specs.get(tool).and_then(|s| s.pin.as_ref());
     let (package, version) = match pin {
         Some(p) => match &p.source {
-            PinSource::Package(pk) => (pk.name.clone(), p.release.to_string()),
-            PinSource::Release(_) => (tool.to_string(), p.release.to_string()),
+            PinSource::Package(pk) => (pk.name.clone(), p.version.to_string()),
+            PinSource::Release(_) => (tool.to_string(), p.version.to_string()),
         },
         None => (tool.to_string(), String::new()),
     };

@@ -20,10 +20,10 @@ use forge_sdk::Registry;
 use forge_sdk::sandbox::{SandboxRequest, SandboxValue};
 use forge_sdk::tools::NoTools;
 use forge_sdk::{Ports, data::DataSet};
-use forge_tools::provision::{NetPolicy, ProvisionPolicy, ProvisionWorld, Provisioner};
-use forge_tools::resolve::{ResolvePolicy, ResolverParts};
+use forge_tools::provision::{NetPolicy, ProvisionWorld, Provisioner};
+use forge_tools::resolve::ResolverParts;
 use forge_tools::runner::{SearchPath, ToolRunner};
-use forge_tools::versions::{VersionCache, VersionCachePolicy};
+use forge_tools::versions::VersionCache;
 use forge_tools::{ToolResolver, ToolSpec, ToolSpecs, UnitView};
 use serde_json::Value;
 
@@ -333,12 +333,11 @@ impl<'w> ToolBase<'w> {
                     repo: &repo,
                 },
                 NetPolicy::Allowed,
-                ProvisionPolicy::default(),
             );
             p.path_dirs(specs.iter().map(|s| s.id()))
         };
         let search = SearchPath::new(exposed, world.env.path_dirs());
-        let versions = VersionCache::new(&world.home, VersionCachePolicy::default());
+        let versions = VersionCache::new(&world.home);
         ToolBase { specs, refused, versions, search, repo, world }
     }
 
@@ -355,18 +354,14 @@ impl<'w> ToolBase<'w> {
                 repo: &self.repo,
             },
             NetPolicy::decide(self.world.env.downloads(), wants),
-            ProvisionPolicy::default(),
         );
-        ToolResolver::new(
-            ResolverParts {
-                specs: &self.specs,
-                provisioner,
-                runner: ToolRunner::new(&self.world.proc, &self.search),
-                versions: &self.versions,
-                platform,
-            },
-            ResolvePolicy::default(),
-        )
+        ToolResolver::new(ResolverParts {
+            specs: &self.specs,
+            provisioner,
+            runner: ToolRunner::new(&self.world.proc, &self.search),
+            versions: &self.versions,
+            platform,
+        })
     }
 }
 

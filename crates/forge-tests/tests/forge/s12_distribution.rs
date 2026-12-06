@@ -15,11 +15,12 @@ mod launcher;
 mod roots;
 mod update;
 
+pub(crate) use forge_tests::HttpServer;
 use forge_tests::Project;
 pub(crate) use forge_tests::Run;
 pub(crate) use forge_tests::paths::require_forge_bin;
 pub(crate) use forge_tests::release::{
-    HttpServer, cached_release, release_dir, run_program, running_version, triple, write_launcher_stub,
+    cached_release, release_dir, run_program, running_version, triple, write_launcher_stub,
 };
 
 pub(crate) use crate::s09_session::support::*;

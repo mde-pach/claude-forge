@@ -3,66 +3,17 @@
 //! This is deliberately not `forge-apply`'s record reader: the launcher runs before every hook, so it reads the
 //! lines up to the first key and stops, and it must keep working whatever the rest of the record becomes.
 
-use std::cmp::Ordering;
-use std::fmt;
 use std::fs::File;
 use std::io::{self, BufRead, BufReader};
 use std::path::{Path, PathBuf};
 
-use forge_core::ids::ReleaseVersion;
-use forge_core::version::Version;
+use forge_core::ids::{IdError, ReleaseVersion};
 
 /// The shared record's file name.
 const LOCK_FILE: &str = "forge.lock";
 
 /// The pinned key.
 const PIN_KEY: &str = "forge";
-
-/// An exact Forge version (`MAJOR.MINOR.PATCH[-pre][+build]`), safe as a path component under the cache root.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Pin {
-    id: ReleaseVersion,
-    version: Version,
-}
-
-impl Pin {
-    /// Parses an exact version; anything looser (a range, a `v` prefix, a missing part) is refused.
-    pub fn parse(text: &str) -> Result<Pin, NotExact> {
-        let not_exact = || NotExact(text.to_owned());
-        if !is_exact_semver(text) {
-            return Err(not_exact());
-        }
-        let id = ReleaseVersion::parse(text).map_err(|_| not_exact())?;
-        let version = Version::parse(text).map_err(|_| not_exact())?;
-        Ok(Pin { id, version })
-    }
-
-    /// The version as a path component (`bin/forge-<version>`).
-    pub fn id(&self) -> &ReleaseVersion {
-        &self.id
-    }
-
-    /// The version as written.
-    pub fn as_str(&self) -> &str {
-        self.id.as_str()
-    }
-
-    /// Semver precedence against another version (build metadata ignored).
-    pub fn cmp_version(&self, other: &Pin) -> Ordering {
-        self.version.cmp(&other.version)
-    }
-}
-
-impl fmt::Display for Pin {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(self.id.as_str())
-    }
-}
-
-/// A version that is not exact.
-#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
-#[error("{0:?} is not an exact version like \"1.2.3\"")]
-pub struct NotExact(pub String);
 
 /// Why the lock's pin cannot be read (spec 12.29).
 #[derive(Debug, thiserror::Error)]
@@ -91,7 +42,7 @@ pub enum LockError {
         path: PathBuf,
         /// The value.
         #[source]
-        source: NotExact,
+        source: IdError,
     },
 }
 
@@ -101,7 +52,7 @@ pub enum LockState {
     /// No Forge repository here, or one without `forge.lock`: nothing is pinned (spec 12.20, 12.22).
     Unpinned,
     /// The lock pins this version.
-    Pins(Pin),
+    Pins(ReleaseVersion),
     /// The lock exists and its pin cannot be read.
     Unreadable(LockError),
 }
@@ -135,7 +86,7 @@ fn find_lock(start: &Path) -> Option<PathBuf> {
 }
 
 /// Reads the pin of the lock at `path`: blank and comment lines, then `forge = "<version>"`.
-fn read_pin(path: &Path) -> Result<Pin, LockError> {
+fn read_pin(path: &Path) -> Result<ReleaseVersion, LockError> {
     let io_err = |source| LockError::Io { path: path.to_path_buf(), source };
     let reader = BufReader::new(File::open(path).map_err(io_err)?);
     let mut line_no = 0;
@@ -147,7 +98,7 @@ fn read_pin(path: &Path) -> Result<Pin, LockError> {
             continue;
         }
         let value = pin_value(text).ok_or_else(|| LockError::NoPin { path: path.to_path_buf(), line: line_no })?;
-        return Pin::parse(value).map_err(|source| LockError::NotExact { path: path.to_path_buf(), source });
+        return ReleaseVersion::parse(value).map_err(|source| LockError::NotExact { path: path.to_path_buf(), source });
     }
     Err(LockError::NoPin { path: path.to_path_buf(), line: line_no + 1 })
 }
@@ -159,23 +110,4 @@ fn pin_value(line: &str) -> Option<&str> {
     let (value, after) = rest[1..].split_once(quote)?;
     let after = after.trim_start();
     (after.is_empty() || after.starts_with('#')).then_some(value)
-}
-
-/// `MAJOR.MINOR.PATCH[-pre][+build]` with numbers without leading zeros (semver 2.0.0).
-fn is_exact_semver(v: &str) -> bool {
-    let (rest, build) = match v.split_once('+') {
-        Some((r, b)) => (r, Some(b)),
-        None => (v, None),
-    };
-    let (core, pre) = match rest.split_once('-') {
-        Some((c, p)) => (c, Some(p)),
-        None => (rest, None),
-    };
-    let number = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit()) && (s == "0" || !s.starts_with('0'));
-    let ident = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-');
-    let parts: Vec<&str> = core.split('.').collect();
-    parts.len() == 3
-        && parts.iter().all(|p| number(p))
-        && pre.is_none_or(|p| p.split('.').all(|i| ident(i) && (!i.bytes().all(|b| b.is_ascii_digit()) || number(i))))
-        && build.is_none_or(|b| b.split('.').all(ident))
 }

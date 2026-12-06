@@ -75,6 +75,7 @@ impl Project {
         }
         link(&bin, &physical.join("bin/claude-forge"));
         link(&bin, &physical.join("bin/forge"));
+        crate::http::write_mirror_config(&physical.join("config/forge"), crate::http::mirror_url());
         let keep = std::env::var("FORGE_TEST_KEEP").is_ok_and(|v| !v.is_empty());
         let temp = if keep {
             eprintln!("forge-tests: keeping {}", physical.display());
@@ -179,6 +180,7 @@ impl Project {
             ("GIT_CONFIG_NOSYSTEM".into(), "1".into()),
         ];
         env.extend(GIT_IDENTITY.iter().map(|(k, v)| ((*k).to_string(), (*v).to_string())));
+        env.extend(crate::http::package_mirrors());
         let tool_cache = match (paths::readonly_tool_cache(), self.private_cache.get()) {
             (Some(dir), _) => Some(dir),
             (None, true) => Some(paths::shared_cache_root()),

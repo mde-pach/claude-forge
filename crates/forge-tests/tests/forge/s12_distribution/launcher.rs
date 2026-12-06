@@ -1,4 +1,4 @@
-//! 12 "The version launcher" (12.20–12.30, 12.50–12.52) and "Downloading Forge releases" (12.31–12.35).
+//! 12 "The version launcher" (12.20–12.30, 12.50–12.52) and "Downloading Forge releases" (12.31–12.35, 12.54).
 
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
@@ -72,7 +72,7 @@ fn s12_24_a_launched_binary_never_launches_again() {
 }
 
 fn release_server(p: &Project, version: &str, good: bool) -> HttpServer {
-    HttpServer::serve(release_dir(p, &[(version, &require_forge_bin())], good))
+    HttpServer::files(release_dir(p, &[(version, &require_forge_bin())], good))
 }
 
 #[test]
@@ -245,4 +245,27 @@ fn s12_52_outside_a_project_the_installed_forge_runs() {
     outside.file("forge.lock", "forge = \"0.0.1\"\n");
     write_launcher_stub(&cached_release(&outside, "0.0.1"));
     assert!(!launched(&outside.forge(["--version"])));
+}
+
+#[test]
+fn s12_54_release_downloads_go_through_the_mirror() {
+    let p = pinned("0.0.1");
+    fs::remove_file(cached_release(&p, "0.0.1")).expect("unstub");
+    // The mirror holds the default download base (the GitHub releases) under `<host>/<path>`.
+    let root = p.sandbox().join("mirror");
+    let base = root.join("github.com/mde-pach/claude-forge/releases");
+    fs::create_dir_all(&base).expect("test setup");
+    fs::rename(release_dir(&p, &[("0.0.1", &require_forge_bin())], true), base.join("download")).expect("test setup");
+    let mirror = HttpServer::files(root);
+    forge_tests::http::write_mirror_config(&p.config_root(), &mirror.url);
+
+    p.forge_cmd().args(["apply", "--yes"]).run();
+
+    assert!(cached_release(&p, "0.0.1").is_file(), "the pin was not downloaded through the mirror");
+    let asset = format!("claude-forge-0.0.1-{}.tar.gz", triple());
+    let want: Vec<String> = ["SHA256SUMS", asset.as_str()]
+        .iter()
+        .map(|f| format!("/github.com/mde-pach/claude-forge/releases/download/v0.0.1/{f}"))
+        .collect();
+    assert_eq!(mirror.paths(), want);
 }

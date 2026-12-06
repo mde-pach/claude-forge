@@ -16,7 +16,6 @@ doctest = false
 [dependencies]
 forge-core.workspace = true
 thiserror.workspace = true
-tempfile.workspace = true
 
 [lints]
 workspace = true

@@ -1,125 +1,14 @@
 //! Local releases of Forge (spec 12): a release directory of archives of the binary under test with its
-//! `SHA256SUMS`, served over loopback HTTP, which `install.sh`, the launcher and `forge self update` accept as
-//! `FORGE_DOWNLOAD_URL`; and stand-ins for cached releases the version launcher runs.
-//!
-//! [`HttpServer`] serves any directory and records every request it gets (method, path, user agent, body), so a test
-//! can also see what Forge sent to an endpoint.
+//! `SHA256SUMS`, served over loopback HTTP ([`crate::http::HttpServer::files`]), which `install.sh`, the launcher and
+//! `forge self update` accept as `FORGE_DOWNLOAD_URL`; and stand-ins for cached releases the version launcher runs.
 
 use std::fs;
-use std::io::{BufRead, BufReader, Read, Write};
-use std::net::{TcpListener, TcpStream};
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
 
 use crate::files::file_sha256;
 use crate::project::Project;
 use crate::run::Run;
-
-/// One request an [`HttpServer`] got.
-#[derive(Debug, Clone, Default)]
-pub struct Request {
-    /// `GET`, `POST`, …
-    pub method: String,
-    /// The request target (`/v1.2.3/SHA256SUMS`).
-    pub path: String,
-    /// The `User-Agent` header (lowercase name), empty when absent.
-    pub user_agent: String,
-    /// Every header, names lowercased, in order.
-    pub headers: Vec<(String, String)>,
-    /// The body (per `Content-Length`), as text.
-    pub body: String,
-}
-
-/// A loopback HTTP/1.1 server of a directory, one thread, `Connection: close`. A request for an existing file gets
-/// it with 200; anything else gets 404. Every request is recorded. It lives as long as the test process; nothing
-/// connects to it once the test's `HttpServer` is gone.
-pub struct HttpServer {
-    /// `http://127.0.0.1:<port>`.
-    pub url: String,
-    requests: Arc<Mutex<Vec<Request>>>,
-}
-
-impl HttpServer {
-    /// Serves the files below `root`.
-    pub fn serve(root: PathBuf) -> HttpServer {
-        let listener = TcpListener::bind("127.0.0.1:0").unwrap_or_else(|e| panic!("cannot bind loopback: {e}"));
-        let url = format!("http://{}", listener.local_addr().unwrap_or_else(|e| panic!("no local address: {e}")));
-        let requests = Arc::new(Mutex::new(Vec::new()));
-        let seen = Arc::clone(&requests);
-        std::thread::spawn(move || {
-            for stream in listener.incoming().flatten() {
-                let Some(request) = read_request(&stream) else {
-                    continue;
-                };
-                let file = root.join(request.path.trim_start_matches('/'));
-                seen.lock().unwrap_or_else(|e| e.into_inner()).push(request);
-                let body = if file.is_file() { fs::read(&file).ok() } else { None };
-                let mut stream = stream;
-                let _ = match body {
-                    Some(bytes) => stream
-                        .write_all(
-                            format!("HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", bytes.len())
-                                .as_bytes(),
-                        )
-                        .and_then(|()| stream.write_all(&bytes)),
-                    None => {
-                        stream.write_all(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
-                    }
-                };
-                let _ = stream.flush();
-            }
-        });
-        HttpServer { url, requests }
-    }
-
-    /// Every request so far, in order.
-    pub fn requests(&self) -> Vec<Request> {
-        self.requests.lock().unwrap_or_else(|e| e.into_inner()).clone()
-    }
-
-    /// The paths requested so far, in order.
-    pub fn paths(&self) -> Vec<String> {
-        self.requests().into_iter().map(|r| r.path).collect()
-    }
-}
-
-/// Reads one request: its line, headers and body.
-pub(crate) fn read_request(stream: &TcpStream) -> Option<Request> {
-    let mut reader = BufReader::new(stream.try_clone().ok()?);
-    let mut first = String::new();
-    reader.read_line(&mut first).ok()?;
-    let mut parts = first.split_whitespace();
-    let mut request = Request {
-        method: parts.next().unwrap_or_default().to_string(),
-        path: parts.next().unwrap_or("/").to_string(),
-        ..Request::default()
-    };
-    loop {
-        let mut line = String::new();
-        if reader.read_line(&mut line).unwrap_or(0) == 0 || line == "\r\n" || line == "\n" {
-            break;
-        }
-        if let Some((name, value)) = line.split_once(':') {
-            let (name, value) = (name.trim().to_ascii_lowercase(), value.trim().to_string());
-            if name == "user-agent" {
-                request.user_agent = value.to_ascii_lowercase();
-            }
-            request.headers.push((name, value));
-        }
-    }
-    let length = request
-        .headers
-        .iter()
-        .find(|(n, _)| n == "content-length")
-        .and_then(|(_, v)| v.parse::<usize>().ok())
-        .unwrap_or(0);
-    let mut body = vec![0u8; length];
-    if reader.read_exact(&mut body).is_ok() {
-        request.body = String::from_utf8_lossy(&body).into_owned();
-    }
-    Some(request)
-}
 
 /// This machine's platform triple, as `install.sh` and the release assets name it.
 pub fn triple() -> String {

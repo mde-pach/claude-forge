@@ -799,7 +799,6 @@ name = "forge-launcher"
 version = "0.7.0-dev"
 dependencies = [
  "forge-core",
- "tempfile",
  "thiserror 2.0.21",
 ]
 
