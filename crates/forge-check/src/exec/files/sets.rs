@@ -3,55 +3,12 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use fancy_regex::Regex;
 use forge_core::glob::{Dialect, Glob};
+use forge_packs::model::files::{BlockEnd, Compare, Content, Matching, Selection};
 use serde::Deserialize;
 use serde_json::Value;
 
 use super::Tree;
-
-/// `content: {pattern, lines}` as written.
-#[derive(Debug, Clone, Deserialize)]
-pub(super) struct ContentW {
-    pattern: String,
-    lines: Option<usize>,
-}
-
-/// A block as written: from a line matching `from`, through / until / while `balance`'s brackets are open.
-#[derive(Debug, Clone, Deserialize)]
-pub(super) struct BlockW {
-    from: String,
-    through: Option<String>,
-    until: Option<String>,
-    balance: Option<String>,
-}
-
-/// `compare` as written.
-#[derive(Debug, Clone, Default, Deserialize)]
-pub(super) struct CompareW {
-    #[serde(default)]
-    skip: Vec<String>,
-    #[serde(default)]
-    comments: bool,
-    #[serde(default)]
-    blocks: Vec<BlockW>,
-    #[serde(default)]
-    indent: bool,
-    only: Option<String>,
-}
-
-/// The file set fields as written (04.57).
-#[derive(Debug, Clone, Default, Deserialize)]
-pub(super) struct SetW {
-    pub(super) files: Option<Vec<String>>,
-    pub(super) matching: Option<Vec<String>>,
-    pub(super) content: Option<ContentW>,
-    pub(super) compare: Option<CompareW>,
-}
-
-pub(super) fn regex(source: &str) -> Result<Regex, String> {
-    Regex::new(source).map_err(|e| format!("the regular expression {source:?} does not compile: {e}"))
-}
 
 /// The directory of a path (`""` at the root).
 pub(super) fn dir_of(p: &str) -> &str {
@@ -135,107 +92,6 @@ impl Globs {
     }
 }
 
-/// A content test: a pattern over the first `lines` lines (all without).
-#[derive(Debug)]
-pub(super) struct Content {
-    pattern: Regex,
-    lines: Option<usize>,
-}
-
-impl Content {
-    pub(super) fn new(w: &ContentW) -> Result<Content, String> {
-        Ok(Content { pattern: regex(&w.pattern)?, lines: w.lines })
-    }
-
-    /// Whether the test holds on `text`, and its first group.
-    pub(super) fn test(&self, text: Option<&str>) -> Option<Option<String>> {
-        let text = text?;
-        let head;
-        let t = match self.lines {
-            Some(n) => {
-                head = text.lines().take(n).collect::<Vec<_>>().join("\n");
-                head.as_str()
-            }
-            None => text,
-        };
-        let caps = self.pattern.captures(t).ok()??;
-        Some(caps.get(1).map(|m| m.as_str().to_owned()))
-    }
-}
-
-/// How a block ends.
-#[derive(Debug)]
-pub(super) enum End {
-    Through(Regex),
-    Until(Regex),
-    Balance(char, char),
-}
-
-/// A block of lines, compiled.
-#[derive(Debug)]
-pub(super) struct Block {
-    pub(super) from: Regex,
-    pub(super) end: End,
-}
-
-/// The occurrences of `c` in a line.
-fn count(l: &str, c: char) -> i64 {
-    i64::try_from(l.matches(c).count()).unwrap_or(i64::MAX)
-}
-
-fn matches(re: &Regex, text: &str) -> bool {
-    re.is_match(text).unwrap_or(false)
-}
-
-impl Block {
-    pub(super) fn new(b: &BlockW) -> Result<Block, String> {
-        let end = if let Some(t) = &b.through {
-            End::Through(regex(t)?)
-        } else if let Some(u) = &b.until {
-            End::Until(regex(u)?)
-        } else {
-            let mut cs = b.balance.as_deref().unwrap_or_default().chars();
-            match (cs.next(), cs.next()) {
-                (Some(o), Some(c)) => End::Balance(o, c),
-                _ => return Err(format!("the block from {:?} has no end", b.from)),
-            }
-        };
-        Ok(Block { from: regex(&b.from)?, end })
-    }
-
-    /// Its occurrences in `lines`: their first and last line indexes.
-    pub(super) fn ranges(&self, lines: &[&str]) -> Vec<(usize, usize)> {
-        let mut out = Vec::new();
-        let mut i = 0;
-        while i < lines.len() {
-            if !matches(&self.from, lines[i]) {
-                i += 1;
-                continue;
-            }
-            let last = match &self.end {
-                End::Through(re) => (i..lines.len()).find(|&j| matches(re, lines[j])).unwrap_or(lines.len() - 1),
-                End::Until(re) => {
-                    (i + 1..lines.len()).find(|&j| matches(re, lines[j])).map_or(lines.len() - 1, |j| j - 1)
-                }
-                End::Balance(o, c) => {
-                    let mut depth = 0;
-                    let mut j = i;
-                    loop {
-                        depth += count(lines[j], *o) - count(lines[j], *c);
-                        if depth <= 0 || j + 1 == lines.len() {
-                            break j;
-                        }
-                        j += 1;
-                    }
-                }
-            };
-            out.push((i, last));
-            i = last.max(i) + 1;
-        }
-        out
-    }
-}
-
 /// The `comments` engine data (03.58): per key, file globs and the prefixes of a comment line.
 #[derive(Debug, Default)]
 pub(super) struct Comments(Vec<(Vec<Glob>, Vec<String>)>);
@@ -280,25 +136,17 @@ impl Comments {
     }
 }
 
-/// What counts as a change of a file (`compare`), compiled.
+/// What counts as a change of a file (`compare`), with the comment prefixes it reads.
 #[derive(Debug)]
-pub(super) struct Lines {
-    skip: Vec<Regex>,
+pub(super) struct Lines<'a> {
+    compare: &'a Compare,
     comments: Comments,
-    blocks: Vec<Block>,
-    only: Option<Regex>,
-    indent: bool,
 }
 
-impl Lines {
-    pub(super) fn new(tree: &Tree<'_>, c: &CompareW) -> Result<Lines, String> {
-        Ok(Lines {
-            skip: c.skip.iter().map(|s| regex(s)).collect::<Result<_, _>>()?,
-            comments: if c.comments { Comments::of(tree) } else { Comments::default() },
-            blocks: c.blocks.iter().map(Block::new).collect::<Result<_, _>>()?,
-            only: c.only.as_deref().map(regex).transpose()?,
-            indent: c.indent,
-        })
+impl<'a> Lines<'a> {
+    pub(super) fn new(tree: &Tree<'_>, compare: &'a Compare) -> Lines<'a> {
+        let comments = if compare.comments.is_some() { Comments::of(tree) } else { Comments::default() };
+        Lines { compare, comments }
     }
 
     /// The lines of `path` that count, in order.
@@ -308,52 +156,37 @@ impl Lines {
             let t = l.trim_start();
             prefixes.iter().any(|p| t.starts_with(p.as_str()))
         };
+        let c = self.compare;
         let mut out = Vec::new();
-        let mut open: Option<(&End, i64)> = None;
+        let mut open: Option<(&BlockEnd, i64)> = None;
         for l in text.unwrap_or("").lines() {
             if let Some((end, depth)) = &mut open {
-                match end {
-                    End::Through(re) => {
-                        if matches(re, l) {
-                            open = None;
-                        }
-                        continue;
-                    }
-                    End::Balance(o, c) => {
-                        *depth += count(l, *o) - count(l, *c);
-                        if *depth <= 0 {
-                            open = None;
-                        }
-                        continue;
-                    }
-                    End::Until(re) => {
-                        if !matches(re, l) {
-                            continue;
-                        }
-                        open = None;
-                    }
+                let closed = end.closes(l, depth);
+                let until = matches!(end, BlockEnd::Until(_));
+                if closed {
+                    open = None;
+                }
+                // The line that ends an `until` block is read; any other line of a block is not.
+                if !(closed && until) {
+                    continue;
                 }
             }
             // A skipped line starts no block.
-            if l.trim().is_empty() || self.skip.iter().any(|r| matches(r, l)) || comment(l) {
+            if l.trim().is_empty() || c.skip.iter().flatten().any(|r| r.is_match(l)) || comment(l) {
                 continue;
             }
-            if let Some(Block { end, .. }) = self.blocks.iter().find(|b| matches(&b.from, l)) {
-                open = match end {
-                    End::Through(re) if matches(re, l) => None,
-                    End::Balance(o, c) if count(l, *o) - count(l, *c) <= 0 => None,
-                    End::Balance(o, c) => Some((end, count(l, *o) - count(l, *c))),
-                    End::Through(_) | End::Until(_) => Some((end, 0)),
-                };
+            if let Some(b) = c.blocks.iter().flatten().find(|b| b.from.is_match(l)) {
+                open = b.end.opened(l).map(|depth| (&b.end, depth));
                 continue;
             }
-            out.push(if self.indent { l.trim() } else { l }.to_owned());
+            out.push(if c.indent.is_some() { l.trim() } else { l }.to_owned());
         }
         // `only`: what it matches in the lines kept, match by match, spaces as one.
-        match &self.only {
+        match &c.only {
             Some(re) => {
                 let text = out.join("\n");
-                re.find_iter(&text)
+                re.regex()
+                    .find_iter(&text)
                     .filter_map(Result::ok)
                     .map(|m| m.as_str().split_whitespace().collect::<Vec<_>>().join(" "))
                     .collect()
@@ -363,33 +196,38 @@ impl Lines {
     }
 }
 
-/// A file set compiled: its globs, `matching`, its content test and `compare`.
+/// A file set ready to judge: its globs (read for the unit), `matching`, its content test and `compare`.
 #[derive(Debug)]
-pub(super) struct Sel {
+pub(super) struct Sel<'a> {
     /// `None`: the set names no files (the rule's files in scope).
     pub(super) globs: Option<Globs>,
-    matching: Option<Vec<Glob>>,
-    pub(super) content: Option<Content>,
-    pub(super) compare: Option<Lines>,
+    matching: Option<&'a Matching>,
+    content: Option<&'a Content>,
+    pub(super) compare: Option<Lines<'a>>,
 }
 
-impl Sel {
+impl<'a> Sel<'a> {
     /// `dir`: a group's directory, for `{dir}` in its globs.
-    pub(super) fn new(tree: &Tree<'_>, s: &SetW, dir: Option<&str>) -> Result<Sel, String> {
-        let files: Option<Vec<String>> = s.files.as_ref().map(|fs| match dir {
-            Some(d) => fs.iter().map(|f| join("", &fill(f, &[("dir", d)]))).collect(),
-            None => fs.clone(),
-        });
+    pub(super) fn new(tree: &Tree<'_>, s: &'a Selection, dir: Option<&str>) -> Result<Sel<'a>, String> {
         Ok(Sel {
-            globs: files.map(|f| Globs::new(tree, &f)).transpose()?,
-            matching: s
-                .matching
-                .as_ref()
-                .map(|m| m.iter().map(|g| Glob::new(g, Dialect::FILES).map_err(|e| e.to_string())).collect())
-                .transpose()?,
-            content: s.content.as_ref().map(Content::new).transpose()?,
-            compare: s.compare.as_ref().map(|c| Lines::new(tree, c)).transpose()?,
+            matching: s.matching.as_ref(),
+            compare: s.compare.as_ref().map(|c| Lines::new(tree, c)),
+            ..Sel::of(tree, s.files.as_deref(), s.content.as_ref(), dir)?
         })
+    }
+
+    /// A set of `files` (absent: the rule's files) and a content test.
+    pub(super) fn of(
+        tree: &Tree<'_>,
+        files: Option<&[String]>,
+        content: Option<&'a Content>,
+        dir: Option<&str>,
+    ) -> Result<Sel<'a>, String> {
+        let files: Option<Vec<String>> = files.map(|fs| match dir {
+            Some(d) => fs.iter().map(|f| join("", &fill(f, &[("dir", d)]))).collect(),
+            None => fs.to_vec(),
+        });
+        Ok(Sel { globs: files.map(|f| Globs::new(tree, &f)).transpose()?, matching: None, content, compare: None })
     }
 
     /// Whether its globs hold anything here.
@@ -403,8 +241,7 @@ impl Sel {
             Some(g) => g.has(tree, path),
             None => tree.in_scope(path),
         };
-        in_globs
-            && self.matching.as_ref().is_none_or(|m| m.iter().any(|g| g.is_match(path) || g.is_match(name_of(path))))
+        in_globs && self.matching.is_none_or(|m| m.is_match(path))
     }
 
     /// The content test on a text: whether it holds, and its first group.

@@ -10,7 +10,9 @@ use serde_json::{Map, Value};
 use crate::ids::{ActionId, CapabilityId, DataName, EcosystemId, LanguageId, OpName, PackId, RuleId, SetupId, ToolId};
 use crate::model::code::{CodeEntry, CodeRef, kind};
 use crate::model::condition::{Condition, Plan, Run};
-use crate::model::values::{FilePatterns, Pattern, Template};
+use crate::model::files::FilesCheck;
+use crate::model::keys::Keys;
+use crate::model::values::{FilePatterns, Pattern};
 use crate::model::{Provenance, Section};
 use crate::source::Content;
 
@@ -230,98 +232,6 @@ pub struct ToolCheck {
     pub options: Map<String, Value>,
 }
 
-/// The `keys` operations (spec 04 Formats).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, JsonSchema)]
-#[serde(rename_all = "kebab-case")]
-#[schemars(transform = crate::wire::words)]
-pub enum KeyOp {
-    /// `no-new-entries`.
-    NoNewEntries,
-    /// `no-removed-entries`.
-    NoRemovedEntries,
-    /// `coverage-by-prefix`.
-    CoverageByPrefix,
-    /// `stays-on`.
-    StaysOn,
-    /// `stays-off`.
-    StaysOff,
-    /// `unchanged`.
-    Unchanged,
-    /// `no-loosen`.
-    NoLoosen,
-    /// `at-least`.
-    AtLeast,
-    /// `version-at-least`.
-    VersionAtLeast,
-    /// `contains-any`.
-    ContainsAny,
-    /// `satisfies`.
-    Satisfies,
-    /// `same-major`.
-    SameMajor,
-    /// `in-set`.
-    InSet,
-}
-
-/// Whether a key must be present or absent.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, JsonSchema)]
-#[serde(rename_all = "kebab-case")]
-#[schemars(transform = crate::wire::words)]
-pub enum Presence {
-    /// It must be present.
-    Required,
-    /// It must be absent.
-    Forbidden,
-}
-
-/// What a `keys` assertion checks: an operation, or presence.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum KeyCheck {
-    /// An operation on the value.
-    Op(KeyOp),
-    /// Presence (`present:`).
-    Present(Presence),
-}
-
-/// One `keys` assertion.
-#[derive(Debug, Clone)]
-pub struct KeyAssert {
-    /// The key paths, the first present one read.
-    pub keys: Vec<String>,
-    /// What it checks.
-    pub check: KeyCheck,
-    /// The finding's message.
-    pub says: Template,
-    /// The operation's and entry's parameters, as validated.
-    pub params: Section,
-}
-
-/// A `keys` enforcement.
-#[derive(Debug, Clone)]
-pub struct Keys {
-    /// The files read (`files`, `config`, `pick`, `absent`).
-    pub files: Section,
-    /// The tool whose configuration is read (`config`).
-    pub config: Option<ToolId>,
-    /// The setup action whose write the assertions guard (`setup`).
-    pub setup: Option<(SetupId, ActionId)>,
-    /// The assertions.
-    pub asserts: Vec<KeyAssert>,
-}
-
-/// A `files` enforcement's form.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum FilesForm {
-    /// Changing one file needs another to change.
-    Pair,
-    /// Files that must not change.
-    Immutable,
-    /// Files that must not exist.
-    Forbidden,
-    /// A new name needs related files.
-    Related,
-}
-
 /// The phase a run or a file check belongs to (spec 04, 08).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
@@ -354,29 +264,14 @@ pub enum BaseRef {
 }
 
 /// Which files a run's `files` action gets (04.129).
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone)]
 pub enum FilesVia {
     /// The run's files themselves.
     Changed,
-    /// The run's files mapped through the `related` entry of this data.
-    Data(DataName),
+    /// The run's files mapped through the `related` entry of this data, read into its rules.
+    Data(DataName, Vec<crate::model::files::RelatedRule>),
     /// None: the tool finds the change's files itself.
     Tool,
-}
-
-/// A `files` enforcement.
-#[derive(Debug, Clone)]
-pub struct FilesCheck {
-    /// Its form.
-    pub form: FilesForm,
-    /// Its phase, if ordered with runs.
-    pub phase: Option<Phase>,
-    /// What it compares against.
-    pub base: BaseRef,
-    /// The finding's message.
-    pub says: Template,
-    /// The selection (`files`, `matching`, `content`, `compare`) and the form's fields, as validated.
-    pub spec: Section,
 }
 
 /// An engine function a run may call (spec 04).
@@ -470,9 +365,25 @@ pub enum Enforcement {
     /// `keys`.
     Keys(Keys),
     /// `files`.
-    Files(FilesCheck),
+    Files(Box<FilesCheck>),
     /// `run`.
     Run(Box<RunCheck>),
+}
+
+impl Enforcement {
+    /// Whether it compares the change with its base, so that it does not apply where there is no base (04
+    /// Definitions, 08.28): a `no-decrease` pattern, a `keys` comparison, a `files` pair or immutable. A
+    /// `no-increase` pattern is not: with no base its matches are listed as advice (08.6 `ratchet_matches`, R184).
+    pub fn compares_with_base(&self) -> bool {
+        match self {
+            Enforcement::Grep(Grep { mode, .. }) | Enforcement::AstGrep(AstGrep { mode, .. }) => {
+                *mode == PatternMode::NoDecrease
+            }
+            Enforcement::Keys(k) => k.compares_with_base(),
+            Enforcement::Files(f) => f.form.compares_with_base(),
+            Enforcement::Run(_) | Enforcement::Tool(_) => false,
+        }
+    }
 }
 
 /// A rule's fix.

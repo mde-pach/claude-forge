@@ -1,94 +1,14 @@
-//! Configuration files as values (04.49): each format read into JSON values, a table taken out, values shown and
+//! Configuration files as values (04.49): a table taken out of a file read by its format, values shown and
 //! compared as text, and the line of a key found for a finding (04.55).
 
 use fancy_regex::Regex;
-use forge_core::ini::Ini;
-use serde::Deserialize;
-use serde_json::{Map, Value};
-
-/// A configuration file's format (04.49).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub(crate) enum Format {
-    /// JSON.
-    Json,
-    /// JSON with comments and trailing commas.
-    Jsonc,
-    /// YAML.
-    Yaml,
-    /// TOML.
-    Toml,
-    /// Sections of `key = value`: section → key → text.
-    Ini,
-    /// `key=value` lines: key → text, a key set twice (or `key[]`) a list.
-    KvLines,
-    /// The first line that is not empty or a `#` comment, as one value.
-    Text,
-}
-
-/// A file's text as a value.
-pub(crate) fn parse(format: Format, text: &str) -> Result<Value, String> {
-    match format {
-        Format::Json => serde_json::from_str(text).map_err(|e| e.to_string()),
-        Format::Jsonc => forge_core::jsonc::parse(text).map_err(|e| e.to_string()),
-        Format::Yaml => forge_core::yaml::parse_strict(text).map_err(|e| e.to_string()),
-        Format::Toml => forge_core::toml_doc::parse(text).map_err(|e| e.to_string()),
-        Format::Ini => Ini::parse(text).map(|i| i.to_json()).map_err(|e| e.to_string()),
-        Format::KvLines => Ok(kv_lines(text)),
-        Format::Text => Ok(text
-            .lines()
-            .map(|l| l.split('#').next().unwrap_or("").trim())
-            .find(|l| !l.is_empty())
-            .map_or(Value::Null, |l| Value::String(l.to_owned()))),
-    }
-}
-
-/// `key=value` lines: key → text; a key set more than once (or as `key[]`) → its texts.
-fn kv_lines(text: &str) -> Value {
-    let mut m: Vec<(String, Vec<String>, bool)> = Vec::new();
-    for raw in text.lines() {
-        let l = raw.trim();
-        if l.is_empty() || l.starts_with('#') || l.starts_with(';') {
-            continue;
-        }
-        let Some((k, v)) = l.split_once('=') else {
-            continue;
-        };
-        let k = k.trim();
-        let (k, many) = match k.strip_suffix("[]") {
-            Some(k) => (k, true),
-            None => (k, false),
-        };
-        let v = v.trim();
-        let quoted =
-            v.len() >= 2 && ((v.starts_with('"') && v.ends_with('"')) || (v.starts_with('\'') && v.ends_with('\'')));
-        let v = if quoted { &v[1..v.len() - 1] } else { v };
-        match m.iter_mut().find(|(x, _, _)| x == k) {
-            Some(e) => {
-                e.1.push(v.to_owned());
-                e.2 |= many;
-            }
-            None => m.push((k.to_owned(), vec![v.to_owned()], many)),
-        }
-    }
-    Value::Object(
-        m.into_iter()
-            .map(|(k, mut v, many)| {
-                let v = if v.len() == 1 && !many {
-                    Value::String(v.remove(0))
-                } else {
-                    Value::Array(v.into_iter().map(Value::String).collect())
-                };
-                (k, v)
-            })
-            .collect::<Map<String, Value>>(),
-    )
-}
+use forge_packs::model::values::DataFormat;
+use serde_json::Value;
 
 /// The table holding the settings: a dotted path (an INI section as it is); `None` when absent.
-pub(crate) fn table<'v>(doc: &'v Value, format: Format, table: Option<&str>) -> Option<&'v Value> {
+pub(crate) fn table<'v>(doc: &'v Value, format: DataFormat, table: Option<&str>) -> Option<&'v Value> {
     let Some(t) = table else { return Some(doc) };
-    if format == Format::Ini {
+    if format == DataFormat::Ini {
         return doc.get(t);
     }
     t.split('.').try_fold(doc, |v, k| v.get(k))
@@ -140,25 +60,25 @@ pub(crate) fn truthy(v: &Value) -> bool {
 }
 
 /// The line of `text` that holds `name` as a key (or, with `item`, as a list item), from 1.
-pub(crate) fn locate(text: &str, format: Format, name: &str, item: bool) -> Option<u32> {
+pub(crate) fn locate(text: &str, format: DataFormat, name: &str, item: bool) -> Option<u32> {
     if name.is_empty() {
         return None;
     }
     let n = fancy_regex::escape(name);
     let q = r#"["']?"#;
     let pattern = match (format, item) {
-        (Format::Json | Format::Jsonc, false) => format!(r#""{n}"\s*:"#),
-        (Format::Json | Format::Jsonc, true) => format!(r#""{n}""#),
-        (Format::Yaml, false) => format!(r"^\s*(-\s+)?{q}{n}{q}\s*:"),
-        (Format::Yaml, true) => {
+        (DataFormat::Json | DataFormat::Jsonc, false) => format!(r#""{n}"\s*:"#),
+        (DataFormat::Json | DataFormat::Jsonc, true) => format!(r#""{n}""#),
+        (DataFormat::Yaml, false) => format!(r"^\s*(-\s+)?{q}{n}{q}\s*:"),
+        (DataFormat::Yaml, true) => {
             format!(r#"(^\s*-\s*{q}{n}{q}\s*(#.*)?$)|([\[,]\s*{q}{n}{q}\s*[\],])"#)
         }
-        (Format::Toml, false) => format!(r"(^\s*{q}{n}{q}\s*=)|(^\s*\[.*\b{n}\]\s*$)"),
-        (Format::Toml, true) => format!(r#"["']{n}["']"#),
-        (Format::Ini | Format::KvLines, false) => {
+        (DataFormat::Toml, false) => format!(r"(^\s*{q}{n}{q}\s*=)|(^\s*\[.*\b{n}\]\s*$)"),
+        (DataFormat::Toml, true) => format!(r#"["']{n}["']"#),
+        (DataFormat::Ini | DataFormat::KvLines, false) => {
             format!(r"(?i)(^\s*{n}(\[\])?\s*[=:])|(^\s*\[{n}\]\s*$)")
         }
-        (Format::Ini | Format::KvLines, true) | (Format::Text, _) => n.into_owned(),
+        (DataFormat::Ini | DataFormat::KvLines, true) | (DataFormat::Text, _) => n.into_owned(),
     };
     let re = Regex::new(&format!("(?m){pattern}")).ok()?;
     let at = re.find(text).ok()??.start();

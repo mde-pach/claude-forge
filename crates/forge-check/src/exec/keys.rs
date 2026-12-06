@@ -14,13 +14,16 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use forge_core::glob::{Dialect, Glob};
 use forge_core::output::{Finding, Location, Note, NoteSubject, Severity};
-use forge_packs::model::items::{KeyCheck, KeyOp, Keys, Presence, SetupStep};
+use forge_packs::model::items::SetupStep;
+use forge_packs::model::keys::{
+    Absent, Comparison, KeyAssert, KeyCheck, Keys, KeysFile, Pick, Presence, Requirement, VersionAtLeast,
+};
+use forge_packs::model::values::DataFormat;
 use forge_tools::config::{OnMissingTable, Presence as ConfigPresence, Within};
-use serde::Deserialize;
 use serde_json::{Map, Value};
 
-use self::doc::{Format, locate, parse};
-use self::ops::{Assertion, Failing, Hit, Loaded, Params, Switch};
+use self::doc::locate;
+use self::ops::{Assertion, Failing, Hit, Loaded, Way};
 use self::path::KeyPath;
 use super::{Done, Exec, Job};
 use crate::change::Coverage;
@@ -32,56 +35,21 @@ const COOLDOWN_SECONDS: u64 = 3 * 86_400;
 /// The engine data mapping a file name, or `*.<extension>`, to its format (03.59).
 const CONFIG_FORMATS: &str = "config-formats";
 
-/// A `files` entry of a `keys` enforcement.
-#[derive(Debug, Clone, Deserialize)]
-struct FileEntry {
-    file: String,
-    format: Option<Format>,
-    table: Option<String>,
-    #[serde(default)]
-    always: bool,
-}
-
-/// Which places a `keys` enforcement reads (04.50).
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-enum Pick {
-    /// Every matching changed file.
-    #[default]
-    Each,
-    /// The first place that holds, each side on its own.
-    First,
-}
-
-/// How a file missing on one side of a comparison is read (04.51).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-enum Absent {
-    /// As an empty document.
-    Empty,
-}
-
-/// The places of a `keys` enforcement, as validated.
-#[derive(Debug, Clone, Default, Deserialize)]
-struct Places {
-    #[serde(default)]
-    files: Vec<FileEntry>,
-    #[serde(default)]
-    pick: Pick,
-    absent: Option<Absent>,
-}
-
 /// A place of settings: a file (a glob or path relative to the unit), its format, the table holding the settings,
 /// and whether it holds for `pick: first` without its table.
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Place {
     file: String,
-    format: Option<Format>,
+    format: Option<DataFormat>,
     table: Option<String>,
     always: bool,
 }
 
 impl Place {
+    fn of(f: &KeysFile) -> Place {
+        Place { file: f.file.clone(), format: f.format, table: f.table.clone(), always: f.always.is_some() }
+    }
+
     /// A path rather than a glob.
     fn literal(&self) -> bool {
         !self.file.contains(['*', '?', '[', '{'])
@@ -95,10 +63,10 @@ impl Place {
     }
 
     /// What `{table}` says: `tool.ruff.`, an INI file's `[pytest] `, or nothing.
-    fn shown(&self, format: Format) -> String {
+    fn shown(&self, format: DataFormat) -> String {
         match (&self.table, format) {
             (None, _) => String::new(),
-            (Some(t), Format::Ini) => format!("[{t}] "),
+            (Some(t), DataFormat::Ini) => format!("[{t}] "),
             (Some(t), _) => format!("{t}."),
         }
     }
@@ -116,7 +84,7 @@ struct Tree<'e> {
     exec: &'e Exec<'e>,
     job: &'e Job<'e>,
     /// The config-formats data, by file name or `*.<extension>`.
-    formats: BTreeMap<String, Format>,
+    formats: BTreeMap<String, DataFormat>,
 }
 
 impl Tree<'_> {
@@ -177,7 +145,7 @@ impl Tree<'_> {
     }
 
     /// The format a file's name implies: the config-formats data by its name, else by `*.<extension>` (03.59).
-    fn format_of(&self, path: &str) -> Option<Format> {
+    fn format_of(&self, path: &str) -> Option<DataFormat> {
         let name = path.rsplit('/').next().unwrap_or(path);
         let ext = name.rsplit_once('.').map_or("", |x| x.1);
         self.formats.get(name).or_else(|| self.formats.get(&format!("*.{ext}"))).copied()
@@ -185,9 +153,9 @@ impl Tree<'_> {
 
     /// A file of `place` read on `side`; `path` repository-relative.
     fn load(&self, side: Side, path: &str, place: &Place) -> Loaded {
-        let format = place.format.or_else(|| self.format_of(path)).unwrap_or(Format::Text);
+        let format = place.format.or_else(|| self.format_of(path)).unwrap_or(DataFormat::Text);
         let text = self.read(side, path);
-        let (doc, error) = match text.as_deref().map(|t| parse(format, t)) {
+        let (doc, error) = match text.as_deref().map(|t| format.setting(t)) {
             None => (None, None),
             Some(Ok(v)) => (Some(doc::table(&v, format, place.table.as_deref()).cloned().unwrap_or(Value::Null)), None),
             Some(Err(e)) => (None, Some(e)),
@@ -196,25 +164,25 @@ impl Tree<'_> {
     }
 
     /// A whole file (unit-relative) parsed on `side`, its format given or from its name.
-    fn document(&self, side: Side, unit_relative: &str, format: Option<Format>) -> Option<Value> {
+    fn document(&self, side: Side, unit_relative: &str, format: Option<DataFormat>) -> Option<Value> {
         self.document_at(side, &self.repo(unit_relative), format)
     }
 
     /// A whole file (repository-relative) parsed on `side`, its format given or from its name.
-    fn document_at(&self, side: Side, path: &str, format: Option<Format>) -> Option<Value> {
+    fn document_at(&self, side: Side, path: &str, format: Option<DataFormat>) -> Option<Value> {
         let format = format.or_else(|| self.format_of(path))?;
-        parse(format, &self.read(side, path)?).ok()
+        format.setting(&self.read(side, path)?).ok()
     }
 
     /// A file (unit-relative) parsed on `side` from the nearest directory holding it: the unit's own, else each
     /// directory above it up to the repository root (an `in-set` set read in a workspace member, from its project).
-    fn enclosing_document(&self, side: Side, unit_relative: &str, format: Option<Format>) -> Option<Value> {
+    fn enclosing_document(&self, side: Side, unit_relative: &str, format: Option<DataFormat>) -> Option<Value> {
         let mut dir = self.job.unit.dir.clone();
         loop {
             let path = if dir.is_empty() { unit_relative.to_owned() } else { format!("{dir}/{unit_relative}") };
             if let Some(text) = self.read(side, &path) {
                 let format = format.or_else(|| self.format_of(&path))?;
-                return parse(format, &text).ok();
+                return format.setting(&text).ok();
             }
             if dir.is_empty() {
                 return None;
@@ -240,27 +208,9 @@ fn holds(l: &Loaded, place: &Place) -> bool {
     l.text.is_some() && (place.always || place.table.is_none() || l.doc.as_ref().is_some_and(|d| !d.is_null()))
 }
 
-/// One assertion of the enforcement, ready to judge.
-struct Asserted {
-    a: Assertion,
-    check: KeyCheck,
-}
-
-impl Asserted {
-    fn compares(&self) -> bool {
-        matches!(
-            self.check,
-            KeyCheck::Op(
-                KeyOp::NoNewEntries
-                    | KeyOp::NoRemovedEntries
-                    | KeyOp::CoverageByPrefix
-                    | KeyOp::StaysOn
-                    | KeyOp::StaysOff
-                    | KeyOp::Unchanged
-                    | KeyOp::NoLoosen
-            )
-        )
-    }
+/// Whether the assertion's precondition (`if`) holds on a document.
+fn precondition(k: &KeyAssert, doc: &Value) -> bool {
+    k.if_.as_ref().is_none_or(|c| ops::has_any(c, doc))
 }
 
 /// What judging gave.
@@ -277,7 +227,7 @@ struct Out {
 /// One run of an enforcement over the tree.
 struct Eval<'t> {
     tree: &'t Tree<'t>,
-    places: &'t Places,
+    keys: &'t Keys,
     severity: Severity,
     /// The setup action's value of each key it writes (`{setup}`, a `version-at-least` without `version`).
     setup: BTreeMap<String, String>,
@@ -286,23 +236,15 @@ struct Eval<'t> {
 
 /// Runs a `keys` enforcement.
 pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>, keys: &Keys) -> Done {
-    let (places, all_places) = match places_of(exec, keys) {
-        Ok(p) => p,
-        Err(e) => return Done::skipped(Skip::DoesNotCompile(format!("its files: {e}"))),
-    };
+    let all_places = places_of(exec, keys);
     let mut asserted = Vec::new();
     for k in &keys.asserts {
-        let p: Params = match serde_json::from_value(k.params.value().clone()) {
-            Ok(p) => p,
-            Err(e) => return Done::skipped(Skip::DoesNotCompile(format!("an assertion: {e}"))),
-        };
         let parsed: Result<Vec<KeyPath>, String> = k.keys.iter().map(|s| KeyPath::parse(s)).collect();
         let paths = match parsed {
             Ok(p) => p,
             Err(e) => return Done::skipped(Skip::DoesNotCompile(e)),
         };
-        let a = Assertion { keys: k.keys.clone(), paths, says: k.says.as_str().to_owned(), p };
-        asserted.push(Asserted { a, check: k.check });
+        asserted.push(Assertion { k, keys: &k.keys, paths, says: k.says.as_str(), e: &k.entries });
     }
     let formats = exec
         .catalog
@@ -310,7 +252,7 @@ pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>, keys: &Keys) -> Done {
         .map(|d| {
             d.entries
                 .iter()
-                .filter_map(|(k, v)| serde_json::from_value::<Format>(v.clone()).ok().map(|f| (k.clone(), f)))
+                .filter_map(|(k, v)| serde_json::from_value::<DataFormat>(v.clone()).ok().map(|f| (k.clone(), f)))
                 .collect()
         })
         .unwrap_or_default();
@@ -319,27 +261,26 @@ pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>, keys: &Keys) -> Done {
     let said_elsewhere = earlier_places(exec, job);
     let mut eval = Eval {
         tree: &tree,
-        places: &places,
+        keys,
         severity: super::rule_severity(job.rule),
         setup: setup_values(exec, keys),
         out: Out { broken: BTreeSet::new(), said_elsewhere, ..Out::default() },
     };
     let files = eval.files(&all_places);
     for (i, a) in asserted.iter().enumerate() {
+        let k = a.k;
         let own;
-        let files: &[(String, Place)] = match &a.a.p.file {
+        let files: &[(String, Place)] = match &k.file {
             Some(f) => {
                 own = vec![(tree.repo(f), Place { file: f.clone(), format: None, table: None, always: true })];
                 &own
             }
             None => &files,
         };
-        if a.compares() {
-            if !tree.whole() {
-                eval.compare(a, files);
-            }
-        } else {
-            eval.require(i, a, files);
+        match &k.check {
+            KeyCheck::Compare(op) if !tree.whole() => eval.compare(a, op, files),
+            KeyCheck::Compare(_) => {}
+            KeyCheck::Require(req) => eval.require(i, a, req, files),
         }
     }
     let Out { findings, notes, .. } = eval.out;
@@ -351,17 +292,12 @@ pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>, keys: &Keys) -> Done {
 }
 
 /// The places of a `keys` enforcement: its `files`, then its tool's configuration locations.
-fn places_of(exec: &Exec<'_>, keys: &Keys) -> Result<(Places, Vec<Place>), serde_json::Error> {
-    let places: Places = serde_json::from_value(keys.files.value().clone())?;
-    let mut all: Vec<Place> = places
-        .files
-        .iter()
-        .map(|f| Place { file: f.file.clone(), format: f.format, table: f.table.clone(), always: f.always })
-        .collect();
+fn places_of(exec: &Exec<'_>, keys: &Keys) -> Vec<Place> {
+    let mut all: Vec<Place> = keys.files.iter().map(Place::of).collect();
     if let Some(tool) = &keys.config {
-        all.extend(config_places(exec, tool, places.pick));
+        all.extend(config_places(exec, tool, keys.pick));
     }
-    Ok((places, all))
+    all
 }
 
 /// The places of the `keys` enforcements of the job's rule before the job's own.
@@ -372,7 +308,7 @@ fn earlier_places(exec: &Exec<'_>, job: &Job<'_>) -> Vec<Place> {
     job.rule.enforce[..own.min(job.rule.enforce.len())]
         .iter()
         .filter_map(|e| match e {
-            forge_packs::model::items::Enforcement::Keys(k) => places_of(exec, k).ok().map(|(_, p)| p),
+            forge_packs::model::items::Enforcement::Keys(k) => Some(places_of(exec, k)),
             _ => None,
         })
         .flatten()
@@ -441,7 +377,7 @@ impl Eval<'_> {
     /// literal place, and the judged files a glob place matches.
     fn files(&self, places: &[Place]) -> Vec<(String, Place)> {
         let tree = self.tree;
-        if self.places.pick == Pick::First {
+        if self.keys.pick == Pick::First {
             return places.iter().map(|p| (tree.repo(&p.file), p.clone())).collect();
         }
         let mut out: Vec<(String, Place)> = Vec::new();
@@ -488,14 +424,14 @@ impl Eval<'_> {
     }
 
     /// The finding of `hit` about `l` (04.55): at the key's or entry's line, the whole file when it lacks it.
-    fn finding(&self, a: &Assertion, l: &Loaded, h: &Hit) -> Finding {
+    fn finding(&self, a: &Assertion<'_>, l: &Loaded, h: &Hit) -> Finding {
         let mut vars = h.vars.clone();
         vars.entry("file".into()).or_insert_with(|| l.path.clone());
         vars.entry("table".into()).or_insert_with(|| l.table.clone());
         if let Some(v) = a.keys.first().and_then(|k| self.setup.get(k.split('|').next().unwrap_or(k))) {
             vars.entry("setup".into()).or_insert_with(|| v.clone());
         }
-        let message = ops::render(&a.says, &vars, &h.caps, h.entry.as_ref());
+        let message = ops::render(a.says, &vars, &h.caps, h.entry.as_ref());
         let line = l.text.as_deref().and_then(|t| h.at.iter().find_map(|(n, item)| locate(t, l.format, n, *item)));
         let location = match line {
             Some(n) => Location::line(l.path.clone(), n),
@@ -506,10 +442,9 @@ impl Eval<'_> {
 
     // ------------------------------------------------------------ comparisons
 
-    fn compare(&mut self, asserted: &Asserted, files: &[(String, Place)]) {
+    fn compare(&mut self, a: &Assertion<'_>, op: &Comparison, files: &[(String, Place)]) {
         let tree = self.tree;
-        let a = &asserted.a;
-        let pairs: Vec<(Loaded, Loaded)> = if self.places.pick == Pick::First {
+        let pairs: Vec<(Loaded, Loaded)> = if self.keys.pick == Pick::First {
             match (self.picked(files, Side::Base), self.picked(files, Side::Now)) {
                 (Some(b), Some(n)) if tree.is_changed(&n.path) => vec![(b, n)],
                 _ => vec![],
@@ -521,7 +456,7 @@ impl Eval<'_> {
                 .map(|(f, p)| (tree.load(Side::Base, f, p), tree.load(Side::Now, f, p)))
                 .collect()
         };
-        let empty = self.places.absent == Some(Absent::Empty);
+        let empty = self.keys.absent == Some(Absent::Empty);
         let mut removed: Vec<(usize, Finding, String)> = Vec::new();
         let mut added: Vec<(usize, String)> = Vec::new();
         for (fi, (mut b, mut n)) in pairs.into_iter().enumerate() {
@@ -549,16 +484,17 @@ impl Eval<'_> {
             let (Some(bd), Some(nd)) = (b.doc.clone(), n.doc.clone()) else {
                 continue;
             };
-            let KeyCheck::Op(op) = asserted.check else {
-                continue;
-            };
+            // the precondition holds on the side the operation watches (`no-removed-entries`: each side's own)
+            let (on_base, on_now) = (precondition(a.k, &bd), precondition(a.k, &nd));
             let hits = match op {
-                KeyOp::NoNewEntries => ops::entries_hits(a, (&bd, &nd), &n, true),
-                KeyOp::NoRemovedEntries => {
-                    for h in ops::entries_hits(a, (&bd, &nd), &n, false) {
+                Comparison::NoNewEntries(p) if on_now => ops::entries_hits(a, (&bd, &nd), &n, Some(p)),
+                Comparison::NoRemovedEntries => {
+                    let added_now = if on_now { ops::entries_hits(a, (&bd, &nd), &n, None) } else { Vec::new() };
+                    for h in added_now {
                         added.push((fi, h.vars.get("entry").cloned().unwrap_or_default()));
                     }
-                    for h in ops::entries_hits(a, (&nd, &bd), &b, false) {
+                    let removed_now = if on_base { ops::entries_hits(a, (&nd, &bd), &b, None) } else { Vec::new() };
+                    for h in removed_now {
                         let entry = h.vars.get("entry").cloned().unwrap_or_default();
                         // what was removed is said about the file as it is, not at a line of it
                         let mut f = self.finding(a, &b, &h);
@@ -569,12 +505,15 @@ impl Eval<'_> {
                     }
                     continue;
                 }
-                KeyOp::CoverageByPrefix => ops::coverage(a, &bd, &nd, &b),
-                KeyOp::StaysOn => ops::switched(a, (&bd, &nd), (&b, &n), Switch::StaysOn),
-                KeyOp::StaysOff => ops::switched(a, (&bd, &nd), (&b, &n), Switch::StaysOff),
-                KeyOp::Unchanged => ops::unchanged(a, (&bd, &nd), (&b, &n)),
-                KeyOp::NoLoosen => ops::loosened(a, (&bd, &nd), (&b, &n)),
-                _ => Vec::new(),
+                Comparison::CoverageByPrefix(by) if on_base => ops::coverage(a, by, &bd, &nd, &b),
+                Comparison::StaysOn(sw) if on_base => ops::switched(a, sw, (&bd, &nd), (&b, &n), Way::StaysOn),
+                Comparison::StaysOff(sw) if on_now => ops::switched(a, sw, (&bd, &nd), (&b, &n), Way::StaysOff),
+                Comparison::Unchanged => ops::unchanged(a, (&bd, &nd), (&b, &n)),
+                Comparison::NoLoosen(lo) => ops::loosened(a, lo, (&bd, &nd), (&b, &n)),
+                Comparison::NoNewEntries(_)
+                | Comparison::CoverageByPrefix(_)
+                | Comparison::StaysOn(_)
+                | Comparison::StaysOff(_) => Vec::new(),
             };
             for h in hits {
                 let f = self.finding(a, &n, &h);
@@ -593,11 +532,11 @@ impl Eval<'_> {
 
     // ------------------------------------------------------------ requirements
 
-    fn require(&mut self, index: usize, asserted: &Asserted, files: &[(String, Place)]) {
+    fn require(&mut self, index: usize, a: &Assertion<'_>, req: &Requirement, files: &[(String, Place)]) {
         let tree = self.tree;
-        let first = self.places.pick == Pick::First && asserted.a.p.file.is_none();
-        let now = self.fails(asserted, files, Side::Now, first);
-        let base = if tree.whole() { Vec::new() } else { self.fails(asserted, files, Side::Base, first) };
+        let first = self.keys.pick == Pick::First && a.k.file.is_none();
+        let now = self.fails((a, req), files, Side::Now, first);
+        let base = if tree.whole() { Vec::new() } else { self.fails((a, req), files, Side::Base, first) };
         let key = |f: &(String, String, Finding)| format!("{index}\0{}\0{}", if first { "" } else { &f.0 }, f.1);
         let before: BTreeSet<String> = base.iter().map(key).collect();
         for f in &now {
@@ -611,13 +550,12 @@ impl Eval<'_> {
     /// What fails on a side: (file, what, the finding).
     fn fails(
         &mut self,
-        asserted: &Asserted,
+        (a, req): (&Assertion<'_>, &Requirement),
         files: &[(String, Place)],
         side: Side,
         first: bool,
     ) -> Vec<(String, String, Finding)> {
         let tree = self.tree;
-        let a = &asserted.a;
         let loaded: Vec<Loaded> = if first {
             self.picked(files, side).into_iter().collect()
         } else {
@@ -633,30 +571,28 @@ impl Eval<'_> {
             }
             // an absent file has none of its settings
             let doc = l.doc.clone().unwrap_or(Value::Null);
-            if let Some(c) = &a.p.if_
-                && !ops::has_any(c, &doc)
-            {
+            if !precondition(a.k, &doc) {
                 continue;
             }
-            let hits: Vec<Failing> = match asserted.check {
-                KeyCheck::Present(p) => ops::presence(a, p == Presence::Required, &doc, &l),
-                KeyCheck::Op(KeyOp::AtLeast) => ops::at_least(a, &doc, &l, COOLDOWN_SECONDS),
-                KeyCheck::Op(KeyOp::VersionAtLeast) => match self.wanted_version(a) {
-                    Some(want) => ops::version_at_least(a, &want, &doc, &l),
+            let hits: Vec<Failing> = match req {
+                Requirement::Present(p) => ops::presence(a, *p == Presence::Required, &doc, &l),
+                Requirement::AtLeast(p) => ops::at_least(a, p, &doc, &l, COOLDOWN_SECONDS),
+                Requirement::VersionAtLeast(p) => match self.wanted_version(a, p) {
+                    Some(want) => ops::version_at_least(a, p, &want, &doc, &l),
                     None => Vec::new(),
                 },
-                KeyCheck::Op(KeyOp::ContainsAny) => ops::contains_any(a, &doc, &l),
-                KeyCheck::Op(KeyOp::Satisfies) => {
+                Requirement::ContainsAny(values) => ops::contains_any(a, values, &doc, &l),
+                Requirement::Satisfies { file, key } => {
                     if l.text.is_none() {
                         continue;
                     }
-                    let other = a.p.of.as_ref().and_then(|of| tree.document(side, &of.file, None));
-                    ops::satisfies(a, &doc, &l, other.as_ref())
+                    let other = tree.document(side, file, None);
+                    ops::satisfies(a, (file, key), &doc, &l, other.as_ref())
                 }
-                KeyCheck::Op(KeyOp::InSet) => {
-                    let Some(set) = &a.p.set else { continue };
-                    let sources = if set.workspaces { tree.workspace_files(&set.file) } else { vec![set.file.clone()] };
-                    let docs: Vec<Value> = if set.workspaces {
+                Requirement::InSet(set) => {
+                    let workspaces = set.workspaces.is_some();
+                    let sources = if workspaces { tree.workspace_files(&set.file) } else { vec![set.file.clone()] };
+                    let docs: Vec<Value> = if workspaces {
                         sources.iter().filter_map(|f| tree.document_at(side, f, None)).collect()
                     } else {
                         sources.iter().filter_map(|f| tree.enclosing_document(side, f, None)).collect()
@@ -667,14 +603,13 @@ impl Eval<'_> {
                     }
                     ops::in_set(a, &doc, &l, &names)
                 }
-                KeyCheck::Op(KeyOp::SameMajor) => {
-                    let (h, notes) = ops::same_major(a, &doc, &l);
+                Requirement::SameMajor { with } => {
+                    let (h, notes) = ops::same_major(a, with.as_deref(), &doc, &l);
                     if side == Side::Now {
                         self.out.notes.extend(notes);
                     }
                     h
                 }
-                KeyCheck::Op(_) => Vec::new(),
             };
             for (what, h, other) in hits {
                 let mut f = self.finding(a, &l, &h);
@@ -693,15 +628,16 @@ impl Eval<'_> {
 
     /// The version a `version-at-least` holds values to: its `version`, else the setup action's value of its key
     /// read through its `pattern` (04.54).
-    fn wanted_version(&mut self, a: &Assertion) -> Option<String> {
-        if let Some(v) = &a.p.version {
+    fn wanted_version(&mut self, a: &Assertion<'_>, p: &VersionAtLeast) -> Option<String> {
+        if let Some(v) = &p.version {
             return Some(v.clone());
         }
         let key = a.keys.first()?.split('|').next()?.to_owned();
         let raw = self.setup.get(&key)?;
         let value = raw.trim().strip_prefix('"').and_then(|v| v.strip_suffix('"')).unwrap_or(raw.trim());
-        match a.p.pattern.as_deref().map(fancy_regex::Regex::new) {
-            Some(Ok(re)) => re
+        match &p.pattern {
+            Some(re) => re
+                .regex()
                 .captures(value)
                 .ok()?
                 .and_then(|c| c.get(1).or_else(|| c.get(0)))

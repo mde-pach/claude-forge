@@ -9,6 +9,7 @@ use crate::ids::{DataName, ToolId};
 use crate::issues::{FileRef, Origin, ptr};
 use crate::load::Ctx;
 use crate::model::condition::{Condition, EvalTime, Run};
+use crate::model::files::{FilesCheck, FilesForm};
 use crate::model::items::{BaseRef, EngineFunction, PatternMode, Phase};
 use crate::model::support::{OpFiles, Tool};
 use crate::model::values::placeholders;
@@ -76,14 +77,14 @@ fn one_per_kind(w: &wr::RuleFile, file: &FileRef, ctx: &mut Ctx<'_>) {
 
 /// 04.65: a rule's `files` enforcements share one phase and one base, and `forbidden` mixes with no other form.
 fn files_agree(w: &wr::RuleFile, file: &FileRef, ctx: &mut Ctx<'_>) {
-    let files: Vec<&wr::Files> =
+    let files: Vec<&FilesCheck> =
         w.enforce.iter().filter_map(|e| if let wr::Enforcement::Files(f) = e { Some(f) } else { None }).collect();
-    let phases: BTreeSet<String> = files.iter().map(|f| format!("{:?}", f.phase.unwrap_or(Phase::Lint))).collect();
-    let bases: BTreeSet<bool> = files.iter().map(|f| matches!(f.base, Some(BaseRef::Branch))).collect();
+    let phases: BTreeSet<Phase> = files.iter().map(|f| f.phase).collect();
+    let bases: BTreeSet<bool> = files.iter().map(|f| f.base == BaseRef::Branch).collect();
     if phases.len() > 1 || bases.len() > 1 {
         ctx.issues.error(file, "/enforce", "a rule's files enforcements share one phase and one base (04.65)");
     }
-    let forbidden = files.iter().filter(|f| f.forbidden.is_some()).count();
+    let forbidden = files.iter().filter(|f| matches!(f.form, FilesForm::Forbidden(_))).count();
     if forbidden > 0 && forbidden < files.len() {
         ctx.issues.error(
             file,
@@ -94,8 +95,11 @@ fn files_agree(w: &wr::RuleFile, file: &FileRef, ctx: &mut Ctx<'_>) {
 }
 
 /// 04.59: a companion's `first` templates take only `{file}` and `{dir}`.
-fn companion(f: &wr::Files, p: &str, file: &FileRef, ctx: &mut Ctx<'_>) {
-    let Some(c) = f.pair.as_ref().and_then(|pair| pair.companion.as_ref()) else {
+fn companion(f: &FilesCheck, p: &str, file: &FileRef, ctx: &mut Ctx<'_>) {
+    let FilesForm::Pair(pair) = &f.form else {
+        return;
+    };
+    let Some(c) = &pair.companion else {
         return;
     };
     let p = format!("{p}/pair/companion");
@@ -372,8 +376,7 @@ fn simple_commands(line: &str) -> Vec<Vec<String>> {
 
 /// 04.77: `base: branch` takes no rule `fix`.
 fn branch_and_fix(w: &wr::RuleFile, file: &FileRef, ctx: &mut Ctx<'_>) {
-    let branch =
-        w.enforce.iter().any(|e| matches!(e, wr::Enforcement::Files(f) if matches!(f.base, Some(BaseRef::Branch))));
+    let branch = w.enforce.iter().any(|e| matches!(e, wr::Enforcement::Files(f) if f.base == BaseRef::Branch));
     if branch && w.fix.is_some() {
         ctx.issues.error(file, "/fix", "a rule with a base: branch enforcement has no fix (04.77)");
     }

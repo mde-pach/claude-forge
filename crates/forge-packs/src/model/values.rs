@@ -3,11 +3,14 @@
 
 use std::fmt;
 
+use std::borrow::Cow;
+
 use forge_core::glob::Glob;
-use schemars::JsonSchema;
-use serde::Deserialize;
+use schemars::{JsonSchema, Schema, SchemaGenerator};
+use serde::{Deserialize, Deserializer};
 
 use crate::ids::RoleName;
+pub use crate::wire::True;
 
 /// A regular expression that compiled at load (02.55). Matching never fails: a match that exceeds the engine's
 /// backtracking limit counts as no match.
@@ -29,6 +32,32 @@ impl Pattern {
     /// Whether the expression matches somewhere in `text`.
     pub fn is_match(&self, text: &str) -> bool {
         self.0.is_match(text).unwrap_or(false)
+    }
+
+    /// The compiled expression, for captures and replacements.
+    pub fn regex(&self) -> &fancy_regex::Regex {
+        &self.0
+    }
+}
+
+/// A pattern is written as a string and compiled as it is read.
+impl<'de> Deserialize<'de> for Pattern {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Pattern, D::Error> {
+        Pattern::new(&String::deserialize(d)?).map_err(serde::de::Error::custom)
+    }
+}
+
+impl JsonSchema for Pattern {
+    fn inline_schema() -> bool {
+        true
+    }
+
+    fn schema_name() -> Cow<'static, str> {
+        String::schema_name()
+    }
+
+    fn json_schema(generator: &mut SchemaGenerator) -> Schema {
+        String::json_schema(generator)
     }
 }
 
@@ -195,14 +224,25 @@ impl Default for Places {
 
 /// A one-line text with `{name}` placeholders, kept as written: its consumer fills the placeholders it defines.
 /// Placeholders a site cannot fill are refused at load.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Deserialize)]
+#[serde(transparent)]
 pub struct Template(String);
 
-impl Template {
-    pub(crate) fn new(text: impl Into<String>) -> Template {
-        Template(text.into())
+impl JsonSchema for Template {
+    fn inline_schema() -> bool {
+        true
     }
 
+    fn schema_name() -> Cow<'static, str> {
+        String::schema_name()
+    }
+
+    fn json_schema(generator: &mut SchemaGenerator) -> Schema {
+        String::json_schema(generator)
+    }
+}
+
+impl Template {
     /// The text as written.
     pub fn as_str(&self) -> &str {
         &self.0
@@ -285,16 +325,21 @@ impl DataFormat {
             DataFormat::Jsonc => forge_core::jsonc::parse(text).map_err(|e| e.to_string()),
             DataFormat::Yaml => forge_core::yaml::parse_strict(text).map_err(|e| e.to_string()),
             DataFormat::Ini => forge_core::ini::Ini::parse(text).map(|i| i.to_json()).map_err(|e| e.to_string()),
-            // `key=value` lines, blank lines and `#` comments skipped.
-            DataFormat::KvLines => Ok(Value::Object(
-                text.lines()
-                    .map(str::trim)
-                    .filter(|t| !t.is_empty() && !t.starts_with('#'))
-                    .filter_map(|t| t.split_once('='))
-                    .map(|(k, v)| (k.trim().to_owned(), Value::String(v.trim().to_owned())))
-                    .collect(),
-            )),
+            DataFormat::KvLines => Ok(kv_lines(text)),
             DataFormat::Text => Ok(Value::String(text.to_owned())),
+        }
+    }
+
+    /// The value a configuration file of this format holds, as a `keys` enforcement reads it (04.49): a `text`
+    /// file's first line that is not empty or a `#` comment (`null` when none); any other format parsed.
+    pub fn setting(self, text: &str) -> Result<serde_json::Value, String> {
+        match self {
+            DataFormat::Text => Ok(text
+                .lines()
+                .map(|l| l.split('#').next().unwrap_or("").trim())
+                .find(|l| !l.is_empty())
+                .map_or(serde_json::Value::Null, |l| serde_json::Value::String(l.to_owned()))),
+            _ => self.parse(text),
         }
     }
 
@@ -310,4 +355,48 @@ impl DataFormat {
             _ => return None,
         })
     }
+}
+
+/// `key=value` lines: key → text, quotes around a value dropped; a key set more than once (or as `key[]`) → its
+/// texts. Blank lines and `#` or `;` comments are skipped.
+fn kv_lines(text: &str) -> serde_json::Value {
+    use serde_json::Value;
+    let mut m: Vec<(String, Vec<String>, bool)> = Vec::new();
+    for raw in text.lines() {
+        let l = raw.trim();
+        if l.is_empty() || l.starts_with('#') || l.starts_with(';') {
+            continue;
+        }
+        let Some((k, v)) = l.split_once('=') else {
+            continue;
+        };
+        let k = k.trim();
+        let (k, many) = match k.strip_suffix("[]") {
+            Some(k) => (k, true),
+            None => (k, false),
+        };
+        let v = v.trim();
+        let quoted =
+            v.len() >= 2 && ((v.starts_with('"') && v.ends_with('"')) || (v.starts_with('\'') && v.ends_with('\'')));
+        let v = if quoted { &v[1..v.len() - 1] } else { v };
+        match m.iter_mut().find(|(x, _, _)| x == k) {
+            Some(e) => {
+                e.1.push(v.to_owned());
+                e.2 |= many;
+            }
+            None => m.push((k.to_owned(), vec![v.to_owned()], many)),
+        }
+    }
+    Value::Object(
+        m.into_iter()
+            .map(|(k, mut v, many)| {
+                let v = if v.len() == 1 && !many {
+                    Value::String(v.remove(0))
+                } else {
+                    Value::Array(v.into_iter().map(Value::String).collect())
+                };
+                (k, v)
+            })
+            .collect(),
+    )
 }

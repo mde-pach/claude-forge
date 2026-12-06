@@ -860,7 +860,7 @@ fn check_data(data: &BTreeMap<DataName, BTreeMap<String, serde_json::Value>>, fi
                 let Some(rules) = value.get(items::RELATED_KEY) else {
                     continue;
                 };
-                if let Err(e) = serde_json::from_value::<Vec<wire::rule::RelatedRule>>(rules.clone()) {
+                if let Err(e) = serde_json::from_value::<Vec<crate::model::files::RelatedRule>>(rules.clone()) {
                     ctx.issues.error(file, ptr("", items::RELATED_KEY), format!("{e} (04.129)"));
                 }
             }

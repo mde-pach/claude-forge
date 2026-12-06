@@ -4,7 +4,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::time::Duration;
 
-use forge_core::version::VersionRange;
 use serde_json::{Map, Value};
 
 use crate::ids::{ActionId, CapabilityId, EcosystemId, LanguageId, OpName, PackId, RuleId, SetupId, ToolId};
@@ -13,13 +12,11 @@ use crate::load::{Ctx, Found, globs};
 use crate::model::code::kind;
 use crate::model::condition::{AtomKind, Site};
 use crate::model::items::{
-    Action, AstGrep, Capability, DeciderRef, Decision, Enforcement, EngineFunction, FilesCheck, FilesForm, FilesVia,
-    Fix, Grep, Guard, Hint, KeyAssert, KeyCheck, Keys, Level, Need, OsNote, Pack, Permission, Phase, Policy,
-    PolicyBody, PolicyCase, PolicyTests, Rule, RuleCase, RuleTests, RunCheck, SandboxEntry, SandboxValue, Scope,
-    ScopeFiles, Scratch, Setup, SetupAction, SetupStep, TestDep, ToolCheck, TypeTest, Via,
+    Action, AstGrep, Capability, DeciderRef, Decision, Enforcement, EngineFunction, FilesVia, Fix, Grep, Guard, Hint, Level, Need, OsNote, Pack, Permission, Policy, PolicyBody, PolicyCase, PolicyTests, Rule, RuleCase, RuleTests, RunCheck, SandboxEntry, SandboxValue, Scope, ScopeFiles, Scratch, Setup, SetupAction, SetupStep, TestDep, ToolCheck, TypeTest, Via,
 };
+use crate::model::keys::Keys;
 use crate::model::support::Tool;
-use crate::model::values::{FilePattern, FilePatterns, Pattern, Polarity, Template};
+use crate::model::values::{FilePattern, FilePatterns, Pattern, Polarity};
 use crate::model::{Owner, Section};
 use crate::wire::{Kind, capability as wc, policy as wp, rule as wr, setup as ws};
 
@@ -483,85 +480,19 @@ fn rule(
                         _ => ctx.issues.error(file, ptr(&p, "setup"), "setup names a setup id and an action id"),
                     }
                 }
-                let mut asserts = Vec::new();
-                for (j, a) in k.assert.iter().enumerate() {
-                    let ap = format!("{p}/assert/{j}");
-                    let check = match (a.op, a.present) {
-                        (Some(op), None) => KeyCheck::Op(op),
-                        (None, Some(presence)) => KeyCheck::Present(presence),
-                        _ => {
-                            ctx.issues.error(file, ap, "an assertion gives op or present, one of them");
-                            continue;
-                        }
-                    };
-                    for (field, text) in
-                        [("pattern", &a.pattern), ("matching", &a.matching), ("values_matching", &a.values_matching)]
-                    {
-                        if let Some(t) = text
-                            && let Err(m) = Pattern::new(t)
-                        {
-                            ctx.issues.error(file, ptr(&ap, field), m);
-                        }
-                    }
-                    if let Some(v) = &a.version
-                        && let Err(e) = VersionRange::parse(v)
-                    {
-                        ctx.issues.error(
-                            file,
-                            ptr(&ap, "version"),
-                            format!("the version range {v:?} does not parse: {e}"),
-                        );
-                    }
-                    asserts.push(KeyAssert {
-                        keys: a.key.clone().into_vec(),
-                        check,
-                        says: Template::new(&a.says),
-                        params: Section::at(raw, &ap),
-                    });
-                }
-                let mut files = Map::new();
-                for key in ["files", "config", "pick", "absent"] {
-                    if let Some(v) = raw.pointer(&ptr(&p, key)) {
-                        files.insert(key.to_owned(), v.clone());
-                    }
-                }
                 Some(Enforcement::Keys(Keys {
-                    files: Section::new(Value::Object(files)),
+                    files: k.files.clone().unwrap_or_default(),
                     config,
+                    pick: k.pick.unwrap_or_default(),
+                    absent: k.absent,
                     setup: k
                         .setup
                         .as_ref()
                         .and_then(|s| Some((SetupId::parse(&s.setup).ok()?, ActionId::parse(&s.action).ok()?))),
-                    asserts,
+                    asserts: k.assert.clone(),
                 }))
             }
-            wr::Enforcement::Files(fl) => {
-                let p = ptr(&p, "files");
-                let forms = [
-                    (fl.pair.is_some(), FilesForm::Pair),
-                    (fl.immutable.is_some(), FilesForm::Immutable),
-                    (fl.forbidden.is_some(), FilesForm::Forbidden),
-                    (fl.related.is_some(), FilesForm::Related),
-                ];
-                let chosen: Vec<FilesForm> = forms.into_iter().filter_map(|(on, f)| on.then_some(f)).collect();
-                match chosen.as_slice() {
-                    [form] => Some(Enforcement::Files(FilesCheck {
-                        form: *form,
-                        phase: Some(fl.phase.unwrap_or(Phase::Lint)),
-                        base: fl.base.unwrap_or_default(),
-                        says: Template::new(&fl.says),
-                        spec: Section::at(raw, &p),
-                    })),
-                    _ => {
-                        ctx.issues.error(
-                            file,
-                            p,
-                            "a files enforcement gives exactly one of pair, immutable, forbidden, related",
-                        );
-                        None
-                    }
-                }
-            }
+            wr::Enforcement::Files(fl) => Some(Enforcement::Files(Box::new(fl.clone()))),
             wr::Enforcement::Run(r) => {
                 let p = ptr(&p, "run");
                 let whole = action(&r.whole, &here, ptr(&p, "whole"), ctx);
@@ -577,7 +508,15 @@ fn rule(
                         match ctx.data_entry(&format!("{}.{RELATED_KEY}", d.data), file, at) {
                             Some((name, _)) => {
                                 ctx.related_data.insert(name.clone());
-                                FilesVia::Data(name)
+                                // A file whose rules do not read is reported with the data (04.129).
+                                let rules = ctx
+                                    .names
+                                    .data
+                                    .get(&name)
+                                    .and_then(|entries| entries.get(RELATED_KEY))
+                                    .and_then(|v| serde_json::from_value(v.clone()).ok())
+                                    .unwrap_or_default();
+                                FilesVia::Data(name, rules)
                             }
                             None => FilesVia::Changed,
                         }

@@ -3,54 +3,10 @@
 
 use std::collections::BTreeSet;
 
-use fancy_regex::Regex;
-use serde::Deserialize;
+use forge_packs::model::files::{Related, RelatedRule};
 
-use super::sets::{Block, BlockW, Comments, Globs, SetW, dir_of, fill, join, name_of, regex};
+use super::sets::{Comments, Globs, dir_of, fill, join, name_of};
 use super::{Said, Tree};
-
-#[derive(Debug, Clone, Deserialize)]
-pub(super) struct NameSourceW {
-    pattern: Option<String>,
-    within: Option<BlockW>,
-    has: Option<String>,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub(super) struct NamesW {
-    first: Vec<NameSourceW>,
-    #[serde(default)]
-    new: bool,
-    #[serde(default)]
-    known: Vec<String>,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub(super) struct RelatedFilesW {
-    #[serde(default)]
-    templates: Vec<String>,
-    #[serde(default)]
-    files: Vec<String>,
-    same: Option<String>,
-}
-
-/// `related` as written.
-#[derive(Debug, Clone, Deserialize)]
-pub(super) struct RelatedW {
-    #[serde(flatten)]
-    set: SetW,
-    #[serde(default)]
-    named: Vec<String>,
-    names: NamesW,
-    related: RelatedFilesW,
-    #[serde(default)]
-    package: Vec<String>,
-    mention: Option<String>,
-    #[serde(default)]
-    established: bool,
-    #[serde(default)]
-    comments: bool,
-}
 
 /// The file name without its last extension.
 fn stem_of(p: &str) -> &str {
@@ -93,134 +49,34 @@ fn has_word(text: &str, name: &str) -> bool {
         })
 }
 
-/// A name source, compiled.
-struct Source {
-    within: Option<Block>,
-    pattern: Option<Regex>,
-    has: Option<Regex>,
-}
-
-impl Source {
-    fn new(s: &NameSourceW) -> Result<Source, String> {
-        Ok(Source {
-            within: s.within.as_ref().map(Block::new).transpose()?,
-            pattern: s.pattern.as_deref().map(regex).transpose()?,
-            has: s.has.as_deref().map(regex).transpose()?,
-        })
-    }
-
-    /// The names of `lines`, with their line; `None`: the source does not apply.
-    fn names(&self, lines: &[&str]) -> Option<Vec<(String, u32)>> {
-        let blocks = match &self.within {
-            None if lines.is_empty() => Vec::new(),
-            None => vec![(0, lines.len() - 1)],
-            Some(b) => b.ranges(lines),
-        };
-        if self.within.is_some() && blocks.is_empty() {
-            return None;
-        }
-        let line_no = |i: usize| u32::try_from(i + 1).unwrap_or(u32::MAX);
-        let mut out = Vec::new();
-        for (a, b) in blocks {
-            match &self.pattern {
-                Some(p) => {
-                    for (i, l) in lines.iter().enumerate().take(b + 1).skip(a) {
-                        for c in p.captures_iter(l).filter_map(Result::ok) {
-                            if let Some(m) = c.get(1) {
-                                out.push((m.as_str().to_owned(), line_no(i)));
-                            }
-                        }
-                    }
-                }
-                None => {
-                    let held =
-                        self.has.as_ref().is_none_or(|h| lines[a..=b].iter().any(|l| h.is_match(l).unwrap_or(false)));
-                    let name = self
-                        .within
-                        .as_ref()
-                        .and_then(|blk| blk.from.captures(lines[a]).ok().flatten())
-                        .and_then(|c| c.get(1).map(|m| m.as_str().to_owned()));
-                    if let (true, Some(n)) = (held, name) {
-                        out.push((n, line_no(a)));
-                    }
-                }
-            }
-        }
-        Some(out)
-    }
-}
-
-/// A file's names, as `names` reads them.
-struct NameReader {
-    first: Vec<Source>,
-    new: bool,
-    known: Vec<Regex>,
-}
-
-impl NameReader {
-    fn new(n: &NamesW) -> Result<NameReader, String> {
-        Ok(NameReader {
-            first: n.first.iter().map(Source::new).collect::<Result<_, _>>()?,
-            new: n.new,
-            known: n.known.iter().map(|k| regex(k)).collect::<Result<_, _>>()?,
-        })
-    }
-
-    /// The names a file declares now, by the first source that applies, each once; with `new`, those its base copy
-    /// (`None`: it had none) did not have, by any source or `known`.
-    fn names(&self, now: &str, base: Option<&str>) -> Vec<(String, u32)> {
-        let lines: Vec<&str> = now.lines().collect();
-        let found = self.first.iter().find_map(|s| s.names(&lines)).unwrap_or_default();
-        let mut seen = BTreeSet::new();
-        let mut names: Vec<(String, u32)> = found.into_iter().filter(|(n, _)| seen.insert(n.clone())).collect();
-        if self.new {
-            let mut then: BTreeSet<String> = BTreeSet::new();
-            if let Some(b) = base {
-                let lines: Vec<&str> = b.lines().collect();
-                then.extend(self.first.iter().filter_map(|s| s.names(&lines)).flatten().map(|(n, _)| n));
-                for k in &self.known {
-                    for l in &lines {
-                        for c in k.captures_iter(l).filter_map(Result::ok) {
-                            if let Some(m) = c.get(1) {
-                                then.insert(m.as_str().to_owned());
-                            }
-                        }
-                    }
-                }
-            }
-            names.retain(|(n, _)| !then.contains(n));
-        }
-        names
-    }
-}
-
 /// `related` (04.63).
-pub(super) fn related(tree: &Tree<'_>, t: &RelatedW, says: &str) -> Result<Vec<Said>, String> {
-    let set = &t.set;
-    let globs = Globs::new(tree, set.files.as_deref().unwrap_or_default())?;
-    let named = Globs::new(tree, &t.named)?;
+pub(super) fn related(tree: &Tree<'_>, t: &Related, says: &str) -> Result<Vec<Said>, String> {
+    let globs = Globs::new(tree, t.files.as_deref().unwrap_or_default())?;
+    let named_list = t.named.as_deref().unwrap_or_default();
+    let named = Globs::new(tree, named_list)?;
     let in_set = |f: &str| {
-        let by_files = if set.files.is_some() { globs.has(tree, f) } else { tree.in_scope(f) };
-        by_files && (t.named.is_empty() || named.has(tree, name_of(f)))
+        let by_files = if t.files.is_some() { globs.has(tree, f) } else { tree.in_scope(f) };
+        by_files && (named_list.is_empty() || named.has(tree, name_of(f)))
     };
-    let reader = NameReader::new(&t.names)?;
-    let comments = if t.comments { Comments::of(tree) } else { Comments::default() };
+    let reader = &t.names;
+    let package = t.package.as_deref().unwrap_or_default();
+    let comments = if t.comments.is_some() { Comments::of(tree) } else { Comments::default() };
     // A related file's text, its comment lines left out.
     let text_of = |p: &str| tree.now(p).map(|x| comments.strip(p, &x));
-    let same_globs = Globs::new(tree, &t.related.files)?;
+    let same_globs = Globs::new(tree, t.related.files.as_deref().unwrap_or_default())?;
     let project = tree.project();
     let related_of = |f: &str| -> Vec<String> {
         match &t.related.same {
             Some(key) => {
-                let mine = template(tree, key, f, &t.package);
+                let mine = template(tree, key, f, package);
                 project
                     .iter()
                     .filter(|x| same_globs.has(tree, x) && x.as_str() != f)
-                    .filter(|x| template(tree, key, x, &t.package) == mine)
+                    .filter(|x| template(tree, key, x, package) == mine)
                     .cloned()
                     .collect()
             }
-            None => t.related.templates.iter().map(|x| template(tree, x, f, &t.package)).collect(),
+            None => t.related.templates.iter().flatten().map(|x| template(tree, x, f, package)).collect(),
         }
     };
     let mut out = Vec::new();
@@ -241,7 +97,7 @@ pub(super) fn related(tree: &Tree<'_>, t: &RelatedW, says: &str) -> Result<Vec<S
                 let Some(first) = related.first() else {
                     continue;
                 };
-                if t.established {
+                if t.established.is_some() {
                     // The first related file names another file of the set in this directory that declares names.
                     let Some(text) = text_of(first) else { continue };
                     let d = dir_of(&f);
@@ -249,14 +105,14 @@ pub(super) fn related(tree: &Tree<'_>, t: &RelatedW, says: &str) -> Result<Vec<S
                         *g != f
                             && dir_of(g) == d
                             && in_set(g)
-                            && has_word(&text, &template(tree, m, g, &t.package))
+                            && has_word(&text, &template(tree, m, g, package))
                             && tree.now(g).is_some_and(|x| !reader.names(&x, None).is_empty())
                     });
                     if !in_use {
                         continue;
                     }
                 }
-                let mine = template(tree, m, &f, &t.package);
+                let mine = template(tree, m, &f, package);
                 if related.iter().any(|r| text_of(r).is_some_and(|x| has_word(&x, &mine))) {
                     continue;
                 }
@@ -295,40 +151,24 @@ pub(super) fn related(tree: &Tree<'_>, t: &RelatedW, says: &str) -> Result<Vec<S
     Ok(out)
 }
 
-/// 04.129: the run's files (repository paths) mapped through the `related` entry of the data `data`: each file takes
-/// the first rule whose `named` globs match its unit-relative path, and is replaced by the files its `related`
+/// 04.129: the run's files (repository paths) mapped through the `related` rules of a data: each file takes the
+/// first rule whose `named` globs match its unit-relative path or name, and is replaced by the files its `related`
 /// templates name that exist (a template with a wildcard: the unit's files it matches); a file no rule names is
 /// dropped. Repository paths, sorted, each once.
 pub(crate) fn files_via(
     root: &std::path::Path,
-    catalog: &forge_packs::Catalog,
-    data: &str,
+    rules: &[RelatedRule],
     unit: &crate::exec::UnitData,
     files: &[String],
 ) -> Vec<String> {
     use forge_core::glob::{Dialect, Glob};
-    #[derive(Deserialize)]
-    struct Rule {
-        named: Vec<String>,
-        related: Vec<String>,
-    }
-    let rules: Vec<(Vec<Glob>, Vec<String>)> = catalog
-        .data(data)
-        .and_then(|d| d.entries.get("related"))
-        .and_then(|v| serde_json::from_value::<Vec<Rule>>(v.clone()).ok())
-        .unwrap_or_default()
-        .into_iter()
-        .map(|r| (r.named.iter().filter_map(|g| Glob::new(g, Dialect::FILES).ok()).collect(), r.related))
-        .collect();
     let mut out = BTreeSet::new();
     for f in files {
         let rel = unit.relative(f);
-        // `named` is matched against the file's name, and its unit-relative path (a glob with a `/`)
-        let named_by = |g: &Glob| g.is_match(&rel) || g.is_match(name_of(&rel));
-        let Some((_, templates)) = rules.iter().find(|(named, _)| named.iter().any(named_by)) else {
+        let Some(rule) = rules.iter().find(|r| r.named.is_match(&rel)) else {
             continue;
         };
-        for t in templates {
+        for t in &rule.related {
             let filled = join(
                 "",
                 &fill(

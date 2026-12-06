@@ -11,23 +11,13 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
 use forge_core::output::{Finding, Location};
-use forge_packs::model::items::{FilesCheck, FilesForm};
-use serde::Deserialize;
+use forge_packs::model::files::{FilesCheck, FilesForm};
 
 use super::{Done, Exec, Job};
 use crate::change::Change;
 use crate::outcome::{Candidate, Ran, RuleRun, Skip};
 pub(crate) use related::files_via;
 use sets::Entries;
-
-/// A `files` enforcement as written: its one form (04.56, Formats).
-#[derive(Debug, Deserialize)]
-struct SpecW {
-    pair: Option<forms::PairW>,
-    immutable: Option<forms::ImmutableW>,
-    forbidden: Option<forms::ForbiddenW>,
-    related: Option<related::RelatedW>,
-}
 
 /// The change (or the project) as one `files` job reads it: paths relative to the rule's unit.
 pub(super) struct Tree<'a> {
@@ -206,26 +196,16 @@ pub(super) struct Said {
 
 /// Runs a `files` enforcement.
 pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>, check: &FilesCheck) -> Done {
-    let spec: SpecW = match serde_json::from_value(check.spec.value().clone()) {
-        Ok(s) => s,
-        Err(e) => return Done::skipped(Skip::DoesNotCompile(e.to_string())),
-    };
-    if exec.whole() && check.form != FilesForm::Forbidden {
+    if exec.whole() && !matches!(check.form, FilesForm::Forbidden(_)) {
         return Done::of(RuleRun::NotApplicable);
     }
     let tree = Tree::new(exec, job);
     let says = check.says.as_str();
-    let found: Result<Vec<Candidate>, String> = match (check.form, &spec) {
-        (FilesForm::Pair, SpecW { pair: Some(p), .. }) => {
-            forms::pair(&tree, p, says).map(|s| self_attributed(&tree, s))
-        }
-        (FilesForm::Immutable, SpecW { immutable: Some(m), .. }) => {
-            forms::immutable(&tree, m, says).map(|s| self_attributed(&tree, s))
-        }
-        (FilesForm::Related, SpecW { related: Some(r), .. }) => {
-            related::related(&tree, r, says).map(|s| self_attributed(&tree, s))
-        }
-        (FilesForm::Forbidden, SpecW { forbidden: Some(f), .. }) => forms::forbidden(&tree, f, says).map(|placed| {
+    let found: Result<Vec<Candidate>, String> = match &check.form {
+        FilesForm::Pair(p) => forms::pair(&tree, p, says).map(|s| self_attributed(&tree, s)),
+        FilesForm::Immutable(m) => forms::immutable(&tree, m, says).map(|s| self_attributed(&tree, s)),
+        FilesForm::Related(r) => related::related(&tree, r, says).map(|s| self_attributed(&tree, s)),
+        FilesForm::Forbidden(f) => forms::forbidden(&tree, f, says).map(|placed| {
             placed
                 .into_iter()
                 .map(|(said, judged)| Candidate {
@@ -234,7 +214,6 @@ pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>, check: &FilesCheck) -> Done {
                 })
                 .collect()
         }),
-        _ => Err("its form's fields are missing".to_owned()),
     };
     match found {
         Err(why) => Done::skipped(Skip::DoesNotCompile(why)),

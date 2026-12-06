@@ -7,8 +7,9 @@ use serde_json::{Map, Value};
 
 use super::condition::Condition;
 use super::{OneOrMany, True};
-use crate::model::items::{BaseRef, KeyOp, PatternMode, Phase, Presence, Severity};
-use crate::model::values::DataFormat;
+use crate::model::items::{PatternMode, Phase, Severity};
+use crate::model::keys::{Absent, DurationUnit, KeyAssert, KeyIf, KeyOp, KeySet, KeysFile, Pick, Presence, Stricter};
+use crate::model::values::{Pattern, Template};
 
 /// A rule: a convention the project holds, with the enforcements that check it. Its id is `<pack id>/<file stem>`.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
@@ -56,7 +57,7 @@ pub(crate) enum Enforcement {
     Grep(Grep),
     Tool(ToolEnforcement),
     Keys(Keys),
-    Files(Files),
+    Files(crate::model::files::FilesCheck),
     Run(Run),
 }
 
@@ -177,19 +178,6 @@ pub(crate) struct ToolEnforcement {
     pub(crate) options: Option<Map<String, Value>>,
 }
 
-#[derive(Debug, Clone, Copy, Deserialize, JsonSchema)]
-#[serde(rename_all = "kebab-case")]
-pub(crate) enum Pick {
-    Each,
-    First,
-}
-
-#[derive(Debug, Clone, Copy, Deserialize, JsonSchema)]
-#[serde(rename_all = "kebab-case")]
-pub(crate) enum Absent {
-    Empty,
-}
-
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct Keys {
@@ -199,16 +187,7 @@ pub(crate) struct Keys {
     pub(crate) absent: Option<Absent>,
     pub(crate) setup: Option<KeysSetup>,
     #[schemars(length(min = 1))]
-    pub(crate) assert: Vec<Assert>,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct KeysFile {
-    pub(crate) file: String,
-    pub(crate) format: Option<DataFormat>,
-    pub(crate) table: Option<String>,
-    pub(crate) always: Option<True>,
+    pub(crate) assert: Vec<KeyAssert>,
 }
 
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
@@ -218,22 +197,8 @@ pub(crate) struct KeysSetup {
     pub(crate) action: String,
 }
 
-#[derive(Debug, Clone, Copy, Deserialize, JsonSchema)]
-#[serde(rename_all = "lowercase")]
-pub(crate) enum Stricter {
-    Higher,
-    Lower,
-}
-
-#[derive(Debug, Clone, Copy, Deserialize, JsonSchema)]
-#[serde(rename_all = "kebab-case")]
-pub(crate) enum DurationUnit {
-    Days,
-    Minutes,
-    Seconds,
-}
-
-/// One assertion: a key path, an operation, its parameters and the entry parameters.
+/// One assertion: a key path, an operation, its parameters and the entry parameters (the model's
+/// [`KeyAssert`] is read from it).
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct Assert {
@@ -241,17 +206,17 @@ pub(crate) struct Assert {
     pub(crate) op: Option<KeyOp>,
     pub(crate) present: Option<Presence>,
     #[schemars(length(min = 1))]
-    pub(crate) says: String,
+    pub(crate) says: Template,
     pub(crate) file: Option<String>,
     // entry parameters
     pub(crate) split: Option<String>,
     pub(crate) value_flags: Option<Vec<String>>,
     pub(crate) each: Option<String>,
-    pub(crate) allowed: Option<String>,
-    pub(crate) patterns: Option<Vec<String>>,
-    pub(crate) matching: Option<String>,
+    pub(crate) allowed: Option<Pattern>,
+    pub(crate) patterns: Option<Vec<Pattern>>,
+    pub(crate) matching: Option<Pattern>,
     pub(crate) ignore_space: Option<True>,
-    pub(crate) values_matching: Option<String>,
+    pub(crate) values_matching: Option<Pattern>,
     pub(crate) object_key: Option<String>,
     pub(crate) inherit: Option<True>,
     #[serde(rename = "if")]
@@ -269,7 +234,7 @@ pub(crate) struct Assert {
     pub(crate) unit: Option<DurationUnit>,
     pub(crate) durations: Option<True>,
     pub(crate) version: Option<String>,
-    pub(crate) pattern: Option<String>,
+    pub(crate) pattern: Option<Pattern>,
     pub(crate) required: Option<True>,
     pub(crate) of: Option<KeyRef>,
     pub(crate) with: Option<OneOrMany<String>>,
@@ -279,199 +244,9 @@ pub(crate) struct Assert {
 
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-pub(crate) struct KeyIf {
-    pub(crate) key: String,
-    pub(crate) any: Vec<String>,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
 pub(crate) struct KeyRef {
     pub(crate) file: String,
     pub(crate) key: OneOrMany<String>,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct KeySet {
-    pub(crate) file: String,
-    pub(crate) workspaces: Option<True>,
-    pub(crate) unless: Option<KeyIf>,
-    #[schemars(length(min = 1))]
-    pub(crate) keys: Vec<KeySetKey>,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct KeySetKey {
-    pub(crate) key: String,
-    #[serde(rename = "as")]
-    pub(crate) as_: String,
-}
-
-/// A `files` enforcement: `says`, `phase`, `base` and exactly one form (`pair`, `immutable`, `forbidden`, `related`).
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-#[schemars(extend("oneOf" = [{"required": ["pair"]}, {"required": ["immutable"]}, {"required": ["forbidden"]}, {"required": ["related"]}]))]
-pub(crate) struct Files {
-    pub(crate) phase: Option<Phase>,
-    pub(crate) base: Option<BaseRef>,
-    #[schemars(length(min = 1))]
-    pub(crate) says: String,
-    pub(crate) pair: Option<Pair>,
-    pub(crate) immutable: Option<Immutable>,
-    pub(crate) forbidden: Option<Forbidden>,
-    pub(crate) related: Option<Related>,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct ContentTest {
-    pub(crate) pattern: String,
-    pub(crate) lines: Option<u32>,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct Compare {
-    pub(crate) skip: Option<Vec<String>>,
-    pub(crate) comments: Option<True>,
-    pub(crate) blocks: Option<Vec<Block>>,
-    pub(crate) indent: Option<True>,
-    pub(crate) only: Option<String>,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct Block {
-    pub(crate) from: String,
-    pub(crate) through: Option<String>,
-    pub(crate) until: Option<String>,
-    pub(crate) balance: Option<String>,
-}
-
-/// A file set of a pair: files narrowed by `matching` and `content`, or `any` of several sets.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct FileSet {
-    pub(crate) files: Option<Vec<String>>,
-    pub(crate) matching: Option<Vec<String>>,
-    pub(crate) content: Option<ContentTest>,
-    pub(crate) compare: Option<Compare>,
-    pub(crate) added: Option<True>,
-    pub(crate) deleted: Option<True>,
-    pub(crate) key: Option<String>,
-    pub(crate) any: Option<Vec<FileSet>>,
-}
-
-#[derive(Debug, Clone, Copy, Deserialize, JsonSchema)]
-#[serde(rename_all = "kebab-case")]
-pub(crate) enum Report {
-    Each,
-    Once,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct Pair {
-    pub(crate) changed: Option<FileSet>,
-    pub(crate) group: Option<Group>,
-    pub(crate) needs: Option<Vec<FileSet>>,
-    pub(crate) companion: Option<Companion>,
-    #[serde(rename = "if")]
-    pub(crate) if_: Option<Vec<FileSet>>,
-    pub(crate) report: Option<Report>,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct Group {
-    pub(crate) nearest: String,
-    pub(crate) unless: Option<String>,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct Companion {
-    pub(crate) first: Vec<String>,
-    pub(crate) line: String,
-    pub(crate) unmatched: String,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct Immutable {
-    pub(crate) files: Option<Vec<String>>,
-    pub(crate) matching: Option<Vec<String>>,
-    pub(crate) content: Option<ContentTest>,
-    pub(crate) compare: Option<Compare>,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct Forbidden {
-    pub(crate) files: Option<Vec<String>>,
-    pub(crate) content: Option<ContentTest>,
-    pub(crate) attribute: Option<String>,
-    pub(crate) unless_attribute: Option<String>,
-    pub(crate) added_only: Option<True>,
-    pub(crate) size_over: Option<u64>,
-    pub(crate) copy_of: Option<CopyOf>,
-    pub(crate) marker: Option<Vec<String>>,
-    pub(crate) directories: Option<True>,
-    pub(crate) sibling: Option<Sibling>,
-    pub(crate) depends_on: Option<Vec<String>>,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct CopyOf {
-    pub(crate) pattern: String,
-    pub(crate) original: String,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct Sibling {
-    pub(crate) name: String,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct Related {
-    pub(crate) files: Option<Vec<String>>,
-    pub(crate) named: Option<Vec<String>>,
-    pub(crate) names: Names,
-    pub(crate) related: RelatedFiles,
-    pub(crate) package: Option<Vec<String>>,
-    pub(crate) mention: Option<String>,
-    pub(crate) established: Option<True>,
-    pub(crate) comments: Option<True>,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct Names {
-    #[schemars(length(min = 1))]
-    pub(crate) first: Vec<NameSource>,
-    pub(crate) new: Option<True>,
-    pub(crate) known: Option<Vec<String>>,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct NameSource {
-    pub(crate) pattern: Option<String>,
-    pub(crate) within: Option<Block>,
-    pub(crate) has: Option<String>,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct RelatedFiles {
-    pub(crate) templates: Option<Vec<String>>,
-    pub(crate) files: Option<Vec<String>>,
-    pub(crate) same: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
@@ -502,17 +277,6 @@ pub(crate) enum FilesVia {
 #[serde(deny_unknown_fields)]
 pub(crate) struct FilesViaData {
     pub(crate) data: String,
-}
-
-/// One rule of a `files_via` data's `related` entry: a file whose name matches `named` is replaced by the files its
-/// `related` templates name (04.129).
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct RelatedRule {
-    #[schemars(length(min = 1))]
-    pub(crate) named: Vec<String>,
-    #[schemars(length(min = 1))]
-    pub(crate) related: Vec<String>,
 }
 
 #[derive(Debug, Clone, Copy, Deserialize, JsonSchema)]

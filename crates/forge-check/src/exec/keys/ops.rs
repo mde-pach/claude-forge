@@ -6,161 +6,27 @@ use std::collections::BTreeMap;
 use fancy_regex::Regex;
 use forge_core::output::{Note, NoteKind};
 use forge_core::version::{Prerelease, Version, VersionRange, compare_dotted};
-use serde::Deserialize;
+use forge_packs::model::keys::{
+    AtLeast, By, EntryRead, KeyAssert, KeyIf, KeySet, Loosen, NewEntries, Split, Stricter, Switch, VersionAtLeast,
+};
+use forge_packs::model::values::{DataFormat, Pattern};
 use serde_json::Value;
 
-use super::doc::{Format, number, show, text, truthy};
+use super::doc::{number, show, text, truthy};
 use super::path::{KeyPath, Match, inherited};
 
-/// One string or a list of them.
-#[derive(Debug, Clone, Deserialize)]
-#[serde(untagged)]
-pub(crate) enum OneOrMany {
-    One(String),
-    Many(Vec<String>),
-}
-
-impl OneOrMany {
-    pub(crate) fn to_vec(&self) -> Vec<String> {
-        match self {
-            OneOrMany::One(s) => vec![s.clone()],
-            OneOrMany::Many(v) => v.clone(),
-        }
-    }
-}
-
-/// Which numbers are stricter (`no-loosen` on numbers).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub(crate) enum Stricter {
-    Higher,
-    /// A limit: lower is stricter, and 0 or less is none.
-    Lower,
-}
-
-/// The unit of a bare number (`at-least`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub(crate) enum DurationUnit {
-    Days,
-    Minutes,
-    Seconds,
-}
-
-impl DurationUnit {
-    fn seconds(self) -> u64 {
-        match self {
-            DurationUnit::Days => 86_400,
-            DurationUnit::Minutes => 60,
-            DurationUnit::Seconds => 1,
-        }
-    }
-}
-
-/// A precondition on the document (`if`): the key's entries include one of `any`.
-#[derive(Debug, Clone, Deserialize)]
-pub(crate) struct KeyIf {
-    pub(crate) key: String,
-    pub(crate) any: Vec<String>,
-}
-
-/// A key of another file (`satisfies`' `of`).
-#[derive(Debug, Clone, Deserialize)]
-pub(crate) struct KeyRef {
-    pub(crate) file: String,
-    pub(crate) key: OneOrMany,
-}
-
-/// The names an `in-set` holds entries to.
-#[derive(Debug, Clone, Deserialize)]
-pub(crate) struct KeySet {
-    pub(crate) file: String,
-    #[serde(default)]
-    pub(crate) workspaces: bool,
-    pub(crate) unless: Option<KeyIf>,
-    pub(crate) keys: Vec<KeySetKey>,
-}
-
-/// Names of a set and what `{set}` says for them.
-#[derive(Debug, Clone, Deserialize)]
-pub(crate) struct KeySetKey {
-    pub(crate) key: String,
-    #[serde(rename = "as")]
-    pub(crate) as_: String,
-}
-
-/// A parameter written `true` (`ignore_space`, `inherit`, `durations`, `required`): switched on, else off.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
-#[serde(from = "bool")]
-pub(crate) enum Switched {
-    /// Not written (or `false`).
-    #[default]
-    Off,
-    /// `true`.
-    On,
-}
-
-impl From<bool> for Switched {
-    fn from(b: bool) -> Switched {
-        if b { Switched::On } else { Switched::Off }
-    }
-}
-
-/// An assertion's entry and operation parameters (04 Formats `keys`), read once from its validated section.
-#[derive(Debug, Clone, Default, Deserialize)]
-pub(crate) struct Params {
-    pub(crate) file: Option<String>,
-    #[serde(rename = "if")]
-    pub(crate) if_: Option<KeyIf>,
-    pub(crate) split: Option<String>,
-    #[serde(default)]
-    pub(crate) value_flags: Vec<String>,
-    pub(crate) each: Option<String>,
-    pub(crate) allowed: Option<String>,
-    #[serde(default)]
-    pub(crate) patterns: Vec<String>,
-    pub(crate) matching: Option<String>,
-    #[serde(default)]
-    pub(crate) ignore_space: Switched,
-    pub(crate) values_matching: Option<String>,
-    pub(crate) object_key: Option<String>,
-    #[serde(default)]
-    pub(crate) inherit: Switched,
-    pub(crate) by: Option<OneOrMany>,
-    pub(crate) all: Option<String>,
-    #[serde(default)]
-    pub(crate) by_default: Vec<String>,
-    pub(crate) value: Option<Value>,
-    pub(crate) unless: Option<Value>,
-    #[serde(default)]
-    pub(crate) levels: Vec<OneOrMany>,
-    pub(crate) stricter: Option<Stricter>,
-    pub(crate) unset: Option<String>,
-    pub(crate) at_least: Option<String>,
-    pub(crate) unit: Option<DurationUnit>,
-    #[serde(default)]
-    pub(crate) durations: Switched,
-    pub(crate) version: Option<String>,
-    pub(crate) pattern: Option<String>,
-    #[serde(default)]
-    pub(crate) required: Switched,
-    pub(crate) of: Option<KeyRef>,
-    pub(crate) with: Option<OneOrMany>,
-    pub(crate) set: Option<KeySet>,
-    #[serde(default)]
-    pub(crate) values: Vec<String>,
-}
-
-/// An assertion ready to judge: its key paths (as written, and parsed), its message and parameters.
+/// An assertion ready to judge: its key paths (as written, and parsed), its message and how it reads entries.
 #[derive(Debug, Clone)]
-pub(crate) struct Assertion {
-    pub(crate) keys: Vec<String>,
+pub(crate) struct Assertion<'k> {
+    /// The assertion as the rule gives it.
+    pub(crate) k: &'k KeyAssert,
+    pub(crate) keys: &'k [String],
     pub(crate) paths: Vec<KeyPath>,
-    pub(crate) says: String,
-    pub(crate) p: Params,
+    pub(crate) says: &'k str,
+    pub(crate) e: &'k EntryRead,
 }
 
-impl Assertion {
+impl Assertion<'_> {
     /// The first key path's first alternative, as findings name an unset key.
     fn first_key(&self) -> String {
         self.keys.first().and_then(|k| k.split('|').next()).unwrap_or("").to_owned()
@@ -172,7 +38,7 @@ impl Assertion {
 pub(crate) struct Loaded {
     /// Repository-relative.
     pub(crate) path: String,
-    pub(crate) format: Format,
+    pub(crate) format: DataFormat,
     /// What `{table}` says.
     pub(crate) table: String,
     pub(crate) text: Option<String>,
@@ -224,14 +90,6 @@ impl Hit {
 /// it read (a finding about two files is placed in the one the change touched).
 pub(crate) type Failing = (String, Hit, Option<String>);
 
-fn re(p: &str) -> Option<Regex> {
-    Regex::new(p).ok()
-}
-
-fn is_match(r: &Regex, s: &str) -> bool {
-    r.is_match(s).unwrap_or(false)
-}
-
 fn paths(keys: &[String]) -> Vec<KeyPath> {
     keys.iter().filter_map(|k| KeyPath::parse(k).ok()).collect()
 }
@@ -242,8 +100,8 @@ fn all_matches(ps: &[KeyPath], doc: &Value) -> Vec<(usize, Match)> {
 }
 
 /// A value read at the assertion's `object_key` when it is a map that has it.
-fn read<'v>(a: &Assertion, v: &'v Value) -> &'v Value {
-    match (&a.p.object_key, v) {
+fn read<'v>(a: &Assertion<'_>, v: &'v Value) -> &'v Value {
+    match (&a.e.object_key, v) {
         (Some(k), Value::Object(o)) => o.get(k).unwrap_or(v),
         _ => v,
     }
@@ -252,7 +110,7 @@ fn read<'v>(a: &Assertion, v: &'v Value) -> &'v Value {
 /// Matches of both sides paired by path and wildcards: (base, now).
 type Pair = (Option<Match>, Option<Match>);
 
-fn pairs(a: &Assertion, b: &Value, n: &Value) -> Vec<Pair> {
+fn pairs(a: &Assertion<'_>, b: &Value, n: &Value) -> Vec<Pair> {
     let mut out: Vec<(usize, Vec<String>, Pair)> = Vec::new();
     for (i, m) in all_matches(&a.paths, b) {
         out.push((i, m.caps.clone(), (Some(m), None)));
@@ -306,21 +164,21 @@ fn words(s: &str, value_flags: &[String]) -> Vec<String> {
     out
 }
 
-fn split_text(a: &Assertion, s: &str) -> Vec<String> {
+fn split_text(a: &Assertion<'_>, s: &str) -> Vec<String> {
     let parts = |sep: &str| s.split(sep).map(str::trim).filter(|l| !l.is_empty()).map(str::to_owned).collect();
-    match a.p.split.as_deref() {
+    match &a.e.split {
         None => vec![s.to_owned()],
-        Some("words") => words(s, &a.p.value_flags),
-        Some("lines") => parts("\n"),
-        Some(sep) => parts(sep),
+        Some(Split::Words) => words(s, &a.e.value_flags),
+        Some(Split::Lines) => parts("\n"),
+        Some(Split::On(sep)) => parts(sep),
     }
 }
 
-fn entries(a: &Assertion, v: Option<&Value>) -> Vec<Entry> {
+fn entries(a: &Assertion<'_>, v: Option<&Value>) -> Vec<Entry> {
     let Some(v) = v else { return Vec::new() };
     let mut raw: Vec<(String, Value)> = Vec::new();
     let string = |x: String| (x.clone(), Value::String(x));
-    if a.p.patterns.is_empty() {
+    if a.e.patterns.is_empty() {
         match v {
             Value::Null => {}
             Value::Array(items) => {
@@ -338,16 +196,15 @@ fn entries(a: &Assertion, v: Option<&Value>) -> Vec<Entry> {
         }
     } else {
         let s = text(v);
-        for p in &a.p.patterns {
-            let Some(r) = re(p) else { continue };
-            for c in r.captures_iter(&s).flatten() {
+        for p in &a.e.patterns {
+            for c in p.regex().captures_iter(&s).flatten() {
                 let m = c.get(1).or_else(|| c.get(0)).map_or("", |m| m.as_str()).trim().to_owned();
                 raw.push(string(m));
             }
         }
     }
     // with a group, the entry is what `matching` captured; else the whole entry
-    if let Some(r) = a.p.matching.as_deref().and_then(re) {
+    if let Some(r) = a.e.matching.as_ref().map(Pattern::regex) {
         raw = raw
             .into_iter()
             .filter_map(|(s, v)| {
@@ -359,7 +216,7 @@ fn entries(a: &Assertion, v: Option<&Value>) -> Vec<Entry> {
             })
             .collect();
     }
-    if let Some(sep) = &a.p.each {
+    if let Some(sep) = &a.e.each {
         raw = raw
             .into_iter()
             .flat_map(|(s, v)| {
@@ -376,12 +233,12 @@ fn entries(a: &Assertion, v: Option<&Value>) -> Vec<Entry> {
             .collect();
     }
     // a value the allowlist holds is not an entry the comparisons count
-    if let Some(r) = a.p.allowed.as_deref().and_then(re) {
-        raw.retain(|(s, _)| !is_match(&r, s));
+    if let Some(r) = &a.e.allowed {
+        raw.retain(|(s, _)| !r.is_match(s));
     }
     let mut out: Vec<Entry> = Vec::new();
     for (s, v) in raw {
-        let s = if a.p.ignore_space == Switched::On { s.replace(' ', "") } else { s };
+        let s = if a.e.ignore_space { s.replace(' ', "") } else { s };
         let shown = if v.is_object() { "{…}".to_owned() } else { s.clone() };
         if !out.iter().any(|e| e.key == s) {
             out.push(Entry { key: s, shown, value: v });
@@ -392,32 +249,29 @@ fn entries(a: &Assertion, v: Option<&Value>) -> Vec<Entry> {
 
 /// Whether the assertion compares matches (a path ending in a wildcard, nothing splitting their values) rather than
 /// the entries of values.
-fn by_match(a: &Assertion, p: &KeyPath) -> bool {
-    p.ends_wild() && a.p.patterns.is_empty() && a.p.split.is_none() && a.p.matching.is_none() && a.p.each.is_none()
+fn by_match(a: &Assertion<'_>, p: &KeyPath) -> bool {
+    p.ends_wild() && a.e.whole()
 }
 
-/// The entries `to` has and `from` has not (`no-new-entries` from base to now; reversed, what was removed). `l` is
-/// the file the hits are said about; `new`: the `no-new-entries` direction (its `by` and `values_matching` apply).
-pub(crate) fn entries_hits(a: &Assertion, (from, to): (&Value, &Value), l: &Loaded, new: bool) -> Vec<Hit> {
-    if let Some(c) = &a.p.if_
-        && !has_any(c, to)
-    {
-        return Vec::new();
-    }
+/// The entries `to` has and `from` has not (`no-new-entries` from base to now, with its parameters `new`; reversed,
+/// without them, what was removed). `l` is the file the hits are said about.
+pub(crate) fn entries_hits(
+    a: &Assertion<'_>,
+    (from, to): (&Value, &Value),
+    l: &Loaded,
+    new: Option<&NewEntries>,
+) -> Vec<Hit> {
     // `by` on a new entry: only what the base's selection covered counts
-    let selected: Option<Vec<String>> = new.then_some(a.p.by.as_ref()).flatten().map(|by| {
-        let set: Vec<String> = all_matches(&paths(&by.to_vec()), from)
-            .iter()
-            .flat_map(|(_, m)| entries(a, Some(&m.value)))
-            .map(|e| e.key)
-            .collect();
-        if set.is_empty() { a.p.by_default.clone() } else { set }
+    let selected: Option<Vec<String>> = new.and_then(|n| n.by.by.as_ref().map(|by| (n, by))).map(|(n, by)| {
+        let set: Vec<String> =
+            all_matches(&paths(by), from).iter().flat_map(|(_, m)| entries(a, Some(&m.value))).map(|e| e.key).collect();
+        if set.is_empty() { n.by_default.clone() } else { set }
     });
+    let all = new.and_then(|n| n.by.all.as_deref());
     let counts = |entry: &str| {
-        selected.as_ref().is_none_or(|sel| {
-            sel.iter().any(|s| a.p.all.as_deref() == Some(s.as_str()) || entry.starts_with(s.as_str()))
-        })
+        selected.as_ref().is_none_or(|sel| sel.iter().any(|s| all == Some(s.as_str()) || entry.starts_with(s.as_str())))
     };
+    let values_matching = new.and_then(|n| n.values_matching.as_ref());
     let mut out = Vec::new();
     let (bm, nm) = (all_matches(&a.paths, from), all_matches(&a.paths, to));
     for (i, m) in &nm {
@@ -425,22 +279,20 @@ pub(crate) fn entries_hits(a: &Assertion, (from, to): (&Value, &Value), l: &Load
         if by_match(a, &a.paths[*i]) {
             // with `values_matching`, an entry is new when its value newly matches: one the base held with a value
             // that did not match is new too (R208)
-            let vm = new.then(|| a.p.values_matching.as_deref().and_then(re)).flatten();
-            if had.is_some_and(|(_, x)| vm.as_ref().is_none_or(|vm| is_match(vm, &text(read(a, &x.value))))) {
+            if had.is_some_and(|(_, x)| values_matching.is_none_or(|vm| vm.is_match(&text(read(a, &x.value))))) {
                 continue;
             }
             if !counts(&text(read(a, &m.value))) && !counts(m.caps.last().map_or("", |c| c)) {
                 continue;
             }
-            if new
-                && let Some(vm) = a.p.values_matching.as_deref().and_then(re)
-                && !is_match(&vm, &text(read(a, &m.value)))
+            if let Some(vm) = values_matching
+                && !vm.is_match(&text(read(a, &m.value)))
             {
                 continue;
             }
             let entry = m.caps.last().cloned().unwrap_or_default();
             let h = Hit::of(m, l).entry(&entry, &m.value);
-            let h = if new {
+            let h = if new.is_some() {
                 h.var("before", "unset").var("after", show(Some(read(a, &m.value))))
             } else {
                 h.var("before", show(Some(read(a, &m.value)))).var("after", "unset")
@@ -459,16 +311,11 @@ pub(crate) fn entries_hits(a: &Assertion, (from, to): (&Value, &Value), l: &Load
 }
 
 /// `coverage-by-prefix`: each base entry no entry of `by` (or of the key itself) covers now.
-pub(crate) fn coverage(a: &Assertion, b: &Value, n: &Value, l: &Loaded) -> Vec<Hit> {
-    if let Some(c) = &a.p.if_
-        && !has_any(c, b)
-    {
-        return Vec::new();
-    }
-    let by = a.p.by.as_ref().map_or_else(|| a.keys.clone(), OneOrMany::to_vec);
-    let now: Vec<Entry> = all_matches(&paths(&by), n).iter().flat_map(|(_, m)| entries(a, Some(&m.value))).collect();
+pub(crate) fn coverage(a: &Assertion<'_>, by: &By, b: &Value, n: &Value, l: &Loaded) -> Vec<Hit> {
+    let keys = by.by.as_deref().unwrap_or(a.keys);
+    let now: Vec<Entry> = all_matches(&paths(keys), n).iter().flat_map(|(_, m)| entries(a, Some(&m.value))).collect();
     let covered =
-        |e: &str| now.iter().any(|s| a.p.all.as_deref() == Some(s.key.as_str()) || e.starts_with(s.key.as_str()));
+        |e: &str| now.iter().any(|s| by.all.as_deref() == Some(s.key.as_str()) || e.starts_with(s.key.as_str()));
     let mut out = Vec::new();
     for (_, m) in all_matches(&a.paths, b) {
         for e in entries(a, Some(&m.value)) {
@@ -483,17 +330,17 @@ pub(crate) fn coverage(a: &Assertion, b: &Value, n: &Value, l: &Loaded) -> Vec<H
 // ---------------------------------------------------------------- values
 
 /// Whether a value is on: equal to `value`, set to anything but `unless`, or true.
-fn on(a: &Assertion, v: Option<&Value>) -> bool {
+fn on(a: &Assertion<'_>, sw: &Switch, v: Option<&Value>) -> bool {
     let Some(v) = v.map(|v| read(a, v)) else {
         return false;
     };
     if v.is_null() {
         return false;
     }
-    if let Some(want) = &a.p.value {
+    if let Some(want) = &sw.value {
         return text(v).eq_ignore_ascii_case(&text(want));
     }
-    if let Some(off) = &a.p.unless {
+    if let Some(off) = &sw.unless {
         return !text(v).eq_ignore_ascii_case(&text(off));
     }
     truthy(v)
@@ -501,7 +348,7 @@ fn on(a: &Assertion, v: Option<&Value>) -> bool {
 
 /// Which way `stays-on` / `stays-off` watch a value.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Switch {
+pub(crate) enum Way {
     /// `stays-on`: a value turned off.
     StaysOn,
     /// `stays-off`: a value turned on.
@@ -509,19 +356,19 @@ pub(crate) enum Switch {
 }
 
 /// `stays-on` and `stays-off`.
-pub(crate) fn switched(a: &Assertion, (b, n): (&Value, &Value), (bl, nl): (&Loaded, &Loaded), way: Switch) -> Vec<Hit> {
-    let side = if way == Switch::StaysOff { n } else { b };
-    if let Some(c) = &a.p.if_
-        && !has_any(c, side)
-    {
-        return Vec::new();
-    }
+pub(crate) fn switched(
+    a: &Assertion<'_>,
+    sw: &Switch,
+    (b, n): (&Value, &Value),
+    (bl, nl): (&Loaded, &Loaded),
+    way: Way,
+) -> Vec<Hit> {
     let mut out = Vec::new();
     for (bm, nm) in pairs(a, b, n) {
         let (vb, vn) = (bm.as_ref().map(|m| &m.value), nm.as_ref().map(|m| &m.value));
         let hit = match way {
-            Switch::StaysOff => on(a, vn) && !on(a, vb),
-            Switch::StaysOn => on(a, vb) && !on(a, vn),
+            Way::StaysOff => on(a, sw, vn) && !on(a, sw, vb),
+            Way::StaysOn => on(a, sw, vb) && !on(a, sw, vn),
         };
         if !hit {
             continue;
@@ -537,7 +384,7 @@ pub(crate) fn switched(a: &Assertion, (b, n): (&Value, &Value), (bl, nl): (&Load
 }
 
 /// `unchanged`: a value differing from the base's.
-pub(crate) fn unchanged(a: &Assertion, (b, n): (&Value, &Value), (bl, nl): (&Loaded, &Loaded)) -> Vec<Hit> {
+pub(crate) fn unchanged(a: &Assertion<'_>, (b, n): (&Value, &Value), (bl, nl): (&Loaded, &Loaded)) -> Vec<Hit> {
     let wild = a.paths.iter().any(KeyPath::ends_wild);
     let mut out = Vec::new();
     for (bm, nm) in pairs(a, b, n) {
@@ -560,30 +407,35 @@ pub(crate) fn unchanged(a: &Assertion, (b, n): (&Value, &Value), (bl, nl): (&Loa
 }
 
 /// A value's rank on the assertion's levels (or its number).
-fn rank(a: &Assertion, v: &Value) -> Option<f64> {
-    if a.p.stricter.is_some() {
+fn rank(lo: &Loosen, v: &Value) -> Option<f64> {
+    if lo.stricter.is_some() {
         return number(v);
     }
     let t = text(v);
-    a.p.levels.iter().position(|l| l.to_vec().contains(&t)).and_then(|i| u32::try_from(i).ok()).map(f64::from)
+    lo.levels.iter().position(|l| l.contains(&t)).and_then(|i| u32::try_from(i).ok()).map(f64::from)
 }
 
 /// `no-loosen`: a value lower than the base's.
-pub(crate) fn loosened(a: &Assertion, (b, n): (&Value, &Value), (bl, nl): (&Loaded, &Loaded)) -> Vec<Hit> {
+pub(crate) fn loosened(
+    a: &Assertion<'_>,
+    lo: &Loosen,
+    (b, n): (&Value, &Value),
+    (bl, nl): (&Loaded, &Loaded),
+) -> Vec<Hit> {
     let mut out = Vec::new();
-    let unset = match a.p.unset.as_deref() {
+    let unset = match lo.unset.as_deref() {
         Some("ignore") => None,
-        Some(level) => rank(a, &Value::String(level.to_owned())),
+        Some(level) => rank(lo, &Value::String(level.to_owned())),
         None => Some(0.0),
     };
     for (bm, nm) in pairs(a, b, n) {
         let vb = bm.as_ref().map(|m| read(a, &m.value).clone());
         let vn = match (&nm, &bm) {
             (Some(m), _) => Some(read(a, &m.value).clone()),
-            (None, Some(m)) if a.p.inherit == Switched::On => inherited(n, &m.keys).map(|v| read(a, &v).clone()),
+            (None, Some(m)) if lo.inherit => inherited(n, &m.keys).map(|v| read(a, &v).clone()),
             _ => None,
         };
-        let lowered = match a.p.stricter {
+        let lowered = match lo.stricter {
             Some(Stricter::Higher) => {
                 let Some(x) = vb.as_ref().and_then(number) else {
                     continue;
@@ -597,8 +449,8 @@ pub(crate) fn loosened(a: &Assertion, (b, n): (&Value, &Value), (bl, nl): (&Load
                 vn.as_ref().and_then(number).is_none_or(|y| y <= 0.0 || y > x)
             }
             None => {
-                let rb = vb.as_ref().map_or(unset, |v| rank(a, v));
-                let rn = vn.as_ref().map_or(unset, |v| rank(a, v));
+                let rb = vb.as_ref().map_or(unset, |v| rank(lo, v));
+                let rn = vn.as_ref().map_or(unset, |v| rank(lo, v));
                 matches!((rb, rn), (Some(x), Some(y)) if y < x)
             }
         };
@@ -671,8 +523,8 @@ fn duration_seconds(v: &str) -> Option<f64> {
 }
 
 /// `at-least`: a duration below `at_least`, or unset.
-pub(crate) fn at_least(a: &Assertion, doc: &Value, l: &Loaded, cooldown: u64) -> Vec<Failing> {
-    let want_secs = match a.p.at_least.as_deref() {
+pub(crate) fn at_least(a: &Assertion<'_>, p: &AtLeast, doc: &Value, l: &Loaded, cooldown: u64) -> Vec<Failing> {
+    let want_secs = match p.at_least.as_deref() {
         Some("cooldown") | None => cooldown,
         #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss, reason = "a whole number of seconds")]
         Some(d) => duration_seconds(d).map_or(cooldown, |s| s as u64),
@@ -680,18 +532,18 @@ pub(crate) fn at_least(a: &Assertion, doc: &Value, l: &Loaded, cooldown: u64) ->
     let m = all_matches(&a.paths, doc).into_iter().next();
     let value = m.as_ref().map(|(_, m)| m.value.clone());
     #[expect(clippy::cast_precision_loss, reason = "seconds of a duration")]
-    let unit = a.p.unit.map(|u| u.seconds() as f64);
+    let unit = p.unit.map(|u| u.seconds() as f64);
     let secs = value.as_ref().and_then(|v| match v {
         Value::Number(n) => n.as_f64().and_then(|n| unit.map(|u| n * u)),
         Value::String(s) => match s.trim().parse::<f64>() {
             Ok(n) => unit.map(|u| n * u),
-            Err(_) if a.p.durations == Switched::On => duration_seconds(s),
+            Err(_) if p.durations => duration_seconds(s),
             Err(_) => None,
         },
         _ => None,
     });
     #[expect(clippy::cast_precision_loss, reason = "seconds of a duration")]
-    let (ok, want, duration) = match a.p.unit {
+    let (ok, want, duration) = match p.unit {
         Some(u) => {
             let per = u.seconds();
             let want = want_secs.div_ceil(per).max(1);
@@ -724,14 +576,20 @@ fn lowest(range: &str) -> Option<String> {
 }
 
 /// `version-at-least`: a value allowing below `version` (`want`: the parameter, or the setup's value).
-pub(crate) fn version_at_least(a: &Assertion, want: &str, doc: &Value, l: &Loaded) -> Vec<Failing> {
-    let pattern = a.p.pattern.as_deref().and_then(re);
+pub(crate) fn version_at_least(
+    a: &Assertion<'_>,
+    p: &VersionAtLeast,
+    want: &str,
+    doc: &Value,
+    l: &Loaded,
+) -> Vec<Failing> {
+    let pattern = p.pattern.as_ref().map(Pattern::regex);
     let mut values: Vec<String> = Vec::new();
     let mut at: Vec<(String, bool)> = Vec::new();
     for (_, m) in all_matches(&a.paths, doc) {
         let t = text(&m.value);
         let v = match &pattern {
-            Some(p) => match p.captures(&t) {
+            Some(re) => match re.captures(&t) {
                 Ok(Some(c)) => c.get(1).or_else(|| c.get(0)).map_or(t.clone(), |x| x.as_str().trim().to_owned()),
                 _ => continue,
             },
@@ -741,7 +599,7 @@ pub(crate) fn version_at_least(a: &Assertion, want: &str, doc: &Value, l: &Loade
         values.push(v);
     }
     let below = |v: &String| lowest(v).is_some_and(|lo| compare_dotted(&lo, want).is_lt());
-    let pins = if a.p.required == Switched::On {
+    let pins = if p.required {
         let old = values.iter().any(|v| lowest(v).is_none() || below(v));
         (values.is_empty() || old).then(|| if values.is_empty() { "nothing".to_owned() } else { values.join(", ") })
     } else {
@@ -761,13 +619,13 @@ pub(crate) fn version_at_least(a: &Assertion, want: &str, doc: &Value, l: &Loade
 }
 
 /// `contains-any`: a list holding none of `values`.
-pub(crate) fn contains_any(a: &Assertion, doc: &Value, l: &Loaded) -> Vec<Failing> {
+pub(crate) fn contains_any(a: &Assertion<'_>, values: &[String], doc: &Value, l: &Loaded) -> Vec<Failing> {
     let m = all_matches(&a.paths, doc).into_iter().next();
     let have = entries(a, m.as_ref().map(|(_, m)| &m.value));
     let norm = |s: &str| {
-        if a.p.ignore_space == Switched::On { s.replace(' ', "") } else { s.to_owned() }
+        if a.e.ignore_space { s.replace(' ', "") } else { s.to_owned() }
     };
-    if have.iter().any(|e| a.p.values.iter().any(|v| norm(v) == e.key)) {
+    if have.iter().any(|e| values.iter().any(|v| norm(v) == e.key)) {
         return Vec::new();
     }
     let key = a.first_key();
@@ -779,7 +637,7 @@ pub(crate) fn contains_any(a: &Assertion, doc: &Value, l: &Loaded) -> Vec<Failin
 }
 
 /// `present: required` (a key path holding no value) and `present: forbidden` (one holding a value), 04.128.
-pub(crate) fn presence(a: &Assertion, required: bool, doc: &Value, l: &Loaded) -> Vec<Failing> {
+pub(crate) fn presence(a: &Assertion<'_>, required: bool, doc: &Value, l: &Loaded) -> Vec<Failing> {
     let found: Vec<Match> =
         all_matches(&a.paths, doc).into_iter().map(|(_, m)| m).filter(|m| !m.value.is_null()).collect();
     if required {
@@ -826,15 +684,15 @@ pub(crate) fn set_names(set: &KeySet, docs: &[Value]) -> BTreeMap<String, String
 
 /// `in-set`: each entry at `key` whose name (its last capture) is in the set, and whose value `allowed` does not
 /// match; what fails is the entry with its value.
-pub(crate) fn in_set(a: &Assertion, doc: &Value, l: &Loaded, names: &BTreeMap<String, String>) -> Vec<Failing> {
-    let allowed = a.p.allowed.as_deref().and_then(re);
+pub(crate) fn in_set(a: &Assertion<'_>, doc: &Value, l: &Loaded, names: &BTreeMap<String, String>) -> Vec<Failing> {
+    let allowed = a.e.allowed.as_ref();
     let mut out = Vec::new();
     for (_, m) in all_matches(&a.paths, doc) {
         let Some(said) = m.caps.last().and_then(|n| names.get(n)) else {
             continue;
         };
         let value = text(&m.value);
-        if allowed.as_ref().is_some_and(|r| is_match(r, &value)) {
+        if allowed.is_some_and(|r| r.is_match(&value)) {
             continue;
         }
         let what = format!("{}\0{value}", m.keys.join("."));
@@ -853,8 +711,13 @@ fn full_version(raw: &str) -> Option<Version> {
 }
 
 /// `satisfies`: the version at `key` outside a range at `of` (`other`: the other file, read on the same side).
-pub(crate) fn satisfies(a: &Assertion, doc: &Value, l: &Loaded, other: Option<&Value>) -> Vec<Failing> {
-    let Some(of) = &a.p.of else { return Vec::new() };
+pub(crate) fn satisfies(
+    a: &Assertion<'_>,
+    (file, key): (&str, &[String]),
+    doc: &Value,
+    l: &Loaded,
+    other: Option<&Value>,
+) -> Vec<Failing> {
     let Some(odoc) = other else { return Vec::new() };
     let Some((_, m)) = all_matches(&a.paths, doc).into_iter().next() else {
         return Vec::new();
@@ -862,7 +725,7 @@ pub(crate) fn satisfies(a: &Assertion, doc: &Value, l: &Loaded, other: Option<&V
     let raw = text(&m.value);
     let version = full_version(&raw);
     let mut out = Vec::new();
-    for (_, r) in all_matches(&paths(&of.key.to_vec()), odoc) {
+    for (_, r) in all_matches(&paths(key), odoc) {
         let range = text(&r.value);
         let holds = version
             .as_ref()
@@ -873,7 +736,7 @@ pub(crate) fn satisfies(a: &Assertion, doc: &Value, l: &Loaded, other: Option<&V
         let range_key = r.keys.join(".");
         let mut h = Hit::of(&m, l).var("value", raw.clone()).var("range", range).var("range_key", range_key.clone());
         h.at.clear();
-        out.push((range_key, h, Some(of.file.clone())));
+        out.push((range_key, h, Some(file.to_owned())));
     }
     out
 }
@@ -891,18 +754,23 @@ fn lowest_major(spec: &str) -> Option<u64> {
 }
 
 /// `same-major`: ranges at `key` and `with` whose lowest majors differ; a pair that is not two ranges is a note.
-pub(crate) fn same_major(a: &Assertion, doc: &Value, l: &Loaded) -> (Vec<Failing>, Vec<Note>) {
+pub(crate) fn same_major(
+    a: &Assertion<'_>,
+    with: Option<&[String]>,
+    doc: &Value,
+    l: &Loaded,
+) -> (Vec<Failing>, Vec<Note>) {
     let (mut out, mut notes) = (Vec::new(), Vec::new());
-    if a.p.with.is_none() {
+    let Some(with) = with else {
         return (among(a, doc, l), notes);
-    }
+    };
     let Some((_, m)) = all_matches(&a.paths, doc).into_iter().next() else {
         return (out, notes);
     };
     let have = text(&m.value);
     let name = m.keys.last().cloned().unwrap_or_default();
-    for w in a.p.with.as_ref().map(OneOrMany::to_vec).unwrap_or_default() {
-        let Some((_, o)) = all_matches(&paths(std::slice::from_ref(&w)), doc).into_iter().next() else {
+    for w in with {
+        let Some((_, o)) = all_matches(&paths(std::slice::from_ref(w)), doc).into_iter().next() else {
             continue;
         };
         let spec = text(&o.value);
@@ -934,7 +802,7 @@ pub(crate) fn same_major(a: &Assertion, doc: &Value, l: &Loaded) -> (Vec<Failing
 
 /// `same-major` without `with`: the key's matches held to the first one that names a lower version; each range on
 /// another major is a finding. A value that is no version range (`workspace:*`, a git source) is not compared.
-fn among(a: &Assertion, doc: &Value, l: &Loaded) -> Vec<Failing> {
+fn among(a: &Assertion<'_>, doc: &Value, l: &Loaded) -> Vec<Failing> {
     let ranged: Vec<(Match, String, u64)> = all_matches(&a.paths, doc)
         .into_iter()
         .filter_map(|(_, m)| {

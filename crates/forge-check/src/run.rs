@@ -139,7 +139,7 @@ fn step_of(e: &Enforcement) -> Option<Step> {
         Enforcement::Grep(g) => Some(pattern_step(g.mode)),
         Enforcement::AstGrep(a) => Some(pattern_step(a.mode)),
         Enforcement::Run(r) => Some(Step::Phase(r.phase)),
-        Enforcement::Files(f) => Some(Step::Phase(f.phase.unwrap_or(Phase::Lint))),
+        Enforcement::Files(f) => Some(Step::Phase(f.phase)),
         Enforcement::Keys(_) => Some(Step::Ratchets),
         Enforcement::Tool(_) => None,
     }
@@ -149,35 +149,6 @@ fn pattern_step(mode: PatternMode) -> Step {
     match mode {
         PatternMode::Forbid => Step::Patterns,
         PatternMode::NoIncrease | PatternMode::NoDecrease => Step::Ratchets,
-    }
-}
-
-/// Whether an enforcement is not applicable where there is no base (04 Definitions, 08.28): a ratchet, a `keys`
-/// comparison, a `files` `pair` or `immutable`. A `no-increase` pattern is the exception: with no base its matches
-/// are listed as advice (08.6 `ratchet_matches`, R184), so it runs.
-fn base_relative(e: &Enforcement) -> bool {
-    use forge_packs::model::items::{FilesForm, KeyCheck, KeyOp};
-    let compares = |op: KeyOp| match op {
-        KeyOp::NoNewEntries
-        | KeyOp::NoRemovedEntries
-        | KeyOp::CoverageByPrefix
-        | KeyOp::StaysOn
-        | KeyOp::StaysOff
-        | KeyOp::Unchanged
-        | KeyOp::NoLoosen => true,
-        KeyOp::AtLeast
-        | KeyOp::VersionAtLeast
-        | KeyOp::ContainsAny
-        | KeyOp::Satisfies
-        | KeyOp::SameMajor
-        | KeyOp::InSet => false,
-    };
-    match e {
-        Enforcement::Grep(g) => g.mode == PatternMode::NoDecrease,
-        Enforcement::AstGrep(a) => a.mode == PatternMode::NoDecrease,
-        Enforcement::Keys(k) => k.asserts.iter().any(|a| matches!(a.check, KeyCheck::Op(op) if compares(op))),
-        Enforcement::Files(f) => matches!(f.form, FilesForm::Pair | FilesForm::Immutable),
-        Enforcement::Run(_) | Enforcement::Tool(_) => false,
     }
 }
 
@@ -225,7 +196,7 @@ fn needs_unit_data(rule: &Rule) -> bool {
         Enforcement::Run(r) => {
             action_needs(&r.whole)
                 || r.files.as_ref().is_some_and(action_needs)
-                || matches!(r.files_via, FilesVia::Data(_))
+                || matches!(r.files_via, FilesVia::Data(..))
         }
         Enforcement::Keys(_) | Enforcement::Files(_) => true,
         _ => false,
@@ -885,7 +856,7 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
                         continue;
                     }
                     let part = Part::Enforcement(i);
-                    if base_relative(e) && policy.relative == Relative::NotApplicable {
+                    if e.compares_with_base() && policy.relative == Relative::NotApplicable {
                         push(
                             part,
                             step,
@@ -941,14 +912,8 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
                             if mode == ActionMode::Files {
                                 match &r.files_via {
                                     FilesVia::Changed => {}
-                                    FilesVia::Data(name) => {
-                                        fs = exec::files::files_via(
-                                            self.git.root(),
-                                            self.catalog(),
-                                            name.as_str(),
-                                            &data,
-                                            &fs,
-                                        );
+                                    FilesVia::Data(_, rules) => {
+                                        fs = exec::files::files_via(self.git.root(), rules, &data, &fs);
                                         due = due && !fs.is_empty();
                                     }
                                     FilesVia::Tool => fs.clear(),
@@ -1338,7 +1303,7 @@ fn mapped_are_the_changes(job: &Job<'_>, done: &mut Done) {
     let Work::Run { check, mode: ActionMode::Files, .. } = job.work else {
         return;
     };
-    if !matches!(check.files_via, FilesVia::Data(_)) {
+    if !matches!(check.files_via, FilesVia::Data(..)) {
         return;
     }
     let RuleRun::Ran(Ran::Found(cands)) = &mut done.run else {

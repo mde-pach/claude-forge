@@ -65,7 +65,7 @@ pub(crate) fn words(schema: &mut Schema) {
 
 /// A field that may only be `true` (a marker: absent means no).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) struct True;
+pub struct True;
 
 impl<'de> Deserialize<'de> for True {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<True, D::Error> {

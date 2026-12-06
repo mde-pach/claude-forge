@@ -2,102 +2,16 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use serde::Deserialize;
+use forge_packs::model::files::{FileSet, Forbidden, Group, Pair, Report, Selection};
+use forge_packs::model::values::Pattern;
 
-use super::sets::{Globs, Sel, SetW, dir_of, few, fill, join, key_value, name_of, regex};
+use super::sets::{Globs, Sel, dir_of, few, fill, join, key_value, name_of};
 use super::{Said, Tree};
 
-/// A set of a pair as written: the file set fields, `added`, `deleted`, `key`, `any`.
-#[derive(Debug, Clone, Default, Deserialize)]
-pub(super) struct PairSetW {
-    #[serde(flatten)]
-    set: SetW,
-    #[serde(default)]
-    added: bool,
-    #[serde(default)]
-    deleted: bool,
-    key: Option<String>,
-    #[serde(default)]
-    any: Vec<PairSetW>,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub(super) struct GroupW {
-    nearest: String,
-    unless: Option<String>,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub(super) struct CompanionW {
-    first: Vec<String>,
-    line: String,
-    unmatched: String,
-}
-
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-enum Report {
-    #[default]
-    Each,
-    Once,
-}
-
-/// `pair` as written.
-#[derive(Debug, Clone, Deserialize)]
-pub(super) struct PairW {
-    changed: Option<PairSetW>,
-    group: Option<GroupW>,
-    #[serde(default)]
-    needs: Vec<PairSetW>,
-    companion: Option<CompanionW>,
-    #[serde(rename = "if", default)]
-    if_: Vec<PairSetW>,
-    #[serde(default)]
-    report: Report,
-}
-
-/// `immutable` as written.
-#[derive(Debug, Clone, Deserialize)]
-pub(super) struct ImmutableW {
-    #[serde(flatten)]
-    set: SetW,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub(super) struct CopyOfW {
-    pattern: String,
-    original: String,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub(super) struct SiblingW {
-    name: String,
-}
-
-/// `forbidden` as written.
-#[derive(Debug, Clone, Deserialize)]
-pub(super) struct ForbiddenW {
-    #[serde(flatten)]
-    set: SetW,
-    attribute: Option<String>,
-    unless_attribute: Option<String>,
-    #[serde(default)]
-    added_only: bool,
-    size_over: Option<u64>,
-    copy_of: Option<CopyOfW>,
-    #[serde(default)]
-    marker: Vec<String>,
-    #[serde(default)]
-    directories: bool,
-    sibling: Option<SiblingW>,
-    #[serde(default)]
-    depends_on: Vec<String>,
-}
-
 /// Whether a need of a pair holds for a group (`dir`: its directory); the value its key has now.
-fn need(tree: &Tree<'_>, n: &PairSetW, dir: Option<&str>) -> Result<(bool, Option<String>), String> {
-    if !n.any.is_empty() {
-        for a in &n.any {
+fn need(tree: &Tree<'_>, n: &FileSet, dir: Option<&str>) -> Result<(bool, Option<String>), String> {
+    if let Some(any) = &n.any {
+        for a in any {
             if need(tree, a, dir)?.0 {
                 return Ok((true, None));
             }
@@ -116,7 +30,7 @@ fn need(tree: &Tree<'_>, n: &PairSetW, dir: Option<&str>) -> Result<(bool, Optio
     let sel = Sel::new(tree, &n.set, dir)?;
     let ok = tree.existing().iter().any(|f| {
         sel.has(tree, f)
-            && (!n.added || tree.created(f))
+            && (n.added.is_none() || tree.created(f))
             && sel.test(tree.now(f).as_deref()).is_some()
             && sel.differs(tree, f)
     });
@@ -124,7 +38,7 @@ fn need(tree: &Tree<'_>, n: &PairSetW, dir: Option<&str>) -> Result<(bool, Optio
 }
 
 /// The nearest directory, from the file's own up, holding `nearest` (`unless` its text matches).
-fn group_of(tree: &Tree<'_>, g: &GroupW, unless: Option<&fancy_regex::Regex>, file: &str) -> Option<String> {
+fn group_of(tree: &Tree<'_>, g: &Group, file: &str) -> Option<String> {
     let mut d = dir_of(file).to_owned();
     let found = loop {
         if tree.exists(&join(&d, &g.nearest)) {
@@ -135,8 +49,8 @@ fn group_of(tree: &Tree<'_>, g: &GroupW, unless: Option<&fancy_regex::Regex>, fi
         }
         d = dir_of(&d).to_owned();
     };
-    if let Some(u) = unless
-        && tree.now(&join(&found, &g.nearest)).is_some_and(|t| u.is_match(&t).unwrap_or(false))
+    if let Some(u) = &g.unless
+        && tree.now(&join(&found, &g.nearest)).is_some_and(|t| u.is_match(&t))
     {
         return None;
     }
@@ -144,17 +58,17 @@ fn group_of(tree: &Tree<'_>, g: &GroupW, unless: Option<&fancy_regex::Regex>, fi
 }
 
 /// A pair (04.58–04.60).
-pub(super) fn pair(tree: &Tree<'_>, p: &PairW, says: &str) -> Result<Vec<Said>, String> {
-    if p.companion.is_some() {
-        return companion(tree, p, says);
+pub(super) fn pair(tree: &Tree<'_>, p: &Pair, says: &str) -> Result<Vec<Said>, String> {
+    let every = FileSet::default();
+    let side = p.changed.as_ref().unwrap_or(&every);
+    if let Some(c) = &p.companion {
+        return companion(tree, &side.set, c, says);
     }
-    let side = p.changed.clone().unwrap_or_default();
-    let side_set = &side.set;
-    let sel = Sel::new(tree, side_set, None)?;
+    let sel = Sel::new(tree, &side.set, None)?;
     let changed: Vec<String> = tree
         .changed()
         .iter()
-        .filter(|f| sel.has(tree, f) && (side.deleted || tree.exists(f)))
+        .filter(|f| sel.has(tree, f) && (side.deleted.is_some() || tree.exists(f)))
         .filter(|f| {
             let text = tree.now(f).or_else(|| tree.base(f));
             sel.test(text.as_deref()).is_some() && sel.differs(tree, f)
@@ -171,17 +85,17 @@ pub(super) fn pair(tree: &Tree<'_>, p: &PairW, says: &str) -> Result<Vec<Said>, 
             units.insert(String::new(), changed);
         }
         Some(g) => {
-            let unless = g.unless.as_deref().map(regex).transpose()?;
             for f in changed {
-                if let Some(d) = group_of(tree, g, unless.as_ref(), &f) {
+                if let Some(d) = group_of(tree, g, &f) {
                     units.entry(d).or_default().push(f);
                 }
             }
         }
     }
     // A need whose roles hold no files here makes the pair assert nothing (04.58).
-    for n in &p.needs {
-        if n.any.is_empty() && n.key.is_none() && !Sel::new(tree, &n.set, Some(""))?.holds_any() {
+    let needs = p.needs.as_deref().unwrap_or_default();
+    for n in needs {
+        if n.any.is_none() && n.key.is_none() && !Sel::new(tree, &n.set, Some(""))?.holds_any() {
             return Ok(Vec::new());
         }
     }
@@ -190,7 +104,7 @@ pub(super) fn pair(tree: &Tree<'_>, p: &PairW, says: &str) -> Result<Vec<Said>, 
         let d = p.group.as_ref().map(|_| dir.as_str());
         let mut value = None;
         let mut ok = true;
-        for n in &p.needs {
+        for n in needs {
             let (holds, v) = need(tree, n, d)?;
             value = value.or(v);
             ok &= holds;
@@ -205,7 +119,7 @@ pub(super) fn pair(tree: &Tree<'_>, p: &PairW, says: &str) -> Result<Vec<Said>, 
     // The preconditions (`if`): each must hold in the project; the first one's group is `{if}`.
     let mut cond = String::new();
     let project = tree.project();
-    for (i, s) in p.if_.iter().enumerate() {
+    for (i, s) in p.if_.iter().flatten().enumerate() {
         let sel = Sel::new(tree, &s.set, None)?;
         let hit = project.iter().filter(|f| sel.has(tree, f)).find_map(|f| sel.test(tree.now(f).as_deref()));
         match hit {
@@ -218,7 +132,7 @@ pub(super) fn pair(tree: &Tree<'_>, p: &PairW, says: &str) -> Result<Vec<Said>, 
         if d.is_empty() { ".".to_owned() } else { d.to_owned() }
     };
     let mut out = Vec::new();
-    match (p.report, p.group.is_some()) {
+    match (p.report.unwrap_or_default(), p.group.is_some()) {
         (Report::Each, false) => {
             for (_, files, _) in &missing {
                 for f in files {
@@ -250,14 +164,15 @@ fn template_glob(t: &str) -> String {
 }
 
 /// A pair of each file of `changed` and its companion (04.59).
-fn companion(tree: &Tree<'_>, p: &PairW, says: &str) -> Result<Vec<Said>, String> {
-    let Some(c) = &p.companion else {
-        return Ok(Vec::new());
-    };
-    let side = p.changed.clone().unwrap_or_default();
-    let sel = Sel::new(tree, &side.set, None)?;
+fn companion(
+    tree: &Tree<'_>,
+    side: &Selection,
+    c: &forge_packs::model::files::Companion,
+    says: &str,
+) -> Result<Vec<Said>, String> {
+    let sel = Sel::new(tree, side, None)?;
     let globs = Globs::new(tree, &c.first.iter().map(|t| template_glob(t)).collect::<Vec<_>>())?;
-    let line = regex(&c.line)?;
+    let line = &c.line;
     // Every file of the set when a companion may have changed, else the changed ones.
     let every = tree.changed().iter().any(|f| globs.has(tree, f));
     let files: Vec<String> = if every {
@@ -279,7 +194,7 @@ fn companion(tree: &Tree<'_>, p: &PairW, says: &str) -> Result<Vec<Said>, String
             None => fill(says, &[("file", &f)]),
             Some(i) => {
                 let text = tree.now(&cands[i]).unwrap_or_default();
-                if text.lines().any(|l| line.is_match(l).unwrap_or(false)) {
+                if text.lines().any(|l| line.is_match(l)) {
                     continue;
                 }
                 fill(&c.unmatched, &[("file", &f), ("companion", &tree.repo(&cands[i]))])
@@ -291,8 +206,8 @@ fn companion(tree: &Tree<'_>, p: &PairW, says: &str) -> Result<Vec<Said>, String
 }
 
 /// Files the base had that the change modified or deleted (04.61).
-pub(super) fn immutable(tree: &Tree<'_>, m: &ImmutableW, says: &str) -> Result<Vec<Said>, String> {
-    let sel = Sel::new(tree, &m.set, None)?;
+pub(super) fn immutable(tree: &Tree<'_>, m: &Selection, says: &str) -> Result<Vec<Said>, String> {
+    let sel = Sel::new(tree, m, None)?;
     let mut out = Vec::new();
     for f in tree.changed() {
         if !sel.has(tree, f) || !tree.in_base(f) {
@@ -337,22 +252,23 @@ fn ancestors(f: &str) -> Vec<String> {
 
 /// Files that do not belong in the change (04.62): each finding with the file it judged (its attribution), a path
 /// placed once, a finding under a directory that has one being that directory's (04.66).
-pub(super) fn forbidden(tree: &Tree<'_>, t: &ForbiddenW, says: &str) -> Result<Vec<(Said, String)>, String> {
-    let set = &t.set;
-    let sel = Sel::new(tree, set, None)?;
+pub(super) fn forbidden(tree: &Tree<'_>, t: &Forbidden, says: &str) -> Result<Vec<(Said, String)>, String> {
+    let sel = Sel::of(tree, t.files.as_deref(), t.content.as_ref(), None)?;
     let has = |p: &str| sel.has(tree, p);
     let project = tree.project();
     // The set's files: changed ones (every project file in the full report); without `files`, the rule's files.
-    let mut domain: BTreeSet<String> = match (set.files.is_some(), tree.whole()) {
+    let mut domain: BTreeSet<String> = match (t.files.is_some(), tree.whole()) {
         (false, _) => tree.scope().filter(|p| tree.exists(p)).cloned().collect(),
         (true, true) => project.iter().cloned().collect(),
         (true, false) => tree.existing().into_iter().collect(),
     };
     // R206: a file asked because a `depends_on` file changed is the change's finding (attributed to that file).
     let mut asked_by: BTreeMap<String, String> = BTreeMap::new();
-    if !tree.whole() && !t.depends_on.is_empty() {
+    if !tree.whole()
+        && let Some(depends_on) = &t.depends_on
+    {
         // A changed file of `depends_on` holds for its own directory and below: the set's files there are asked.
-        let deps = Globs::new(tree, &t.depends_on)?;
+        let deps = Globs::new(tree, depends_on)?;
         let dirs: Vec<(String, &String)> = tree
             .changed()
             .iter()
@@ -369,12 +285,12 @@ pub(super) fn forbidden(tree: &Tree<'_>, t: &ForbiddenW, says: &str) -> Result<V
             }
         }
     }
-    let copy = t.copy_of.as_ref().map(|c| regex(&c.pattern).map(|r| (r, c.original.clone()))).transpose()?;
+    let copy: Option<(&Pattern, &String)> = t.copy_of.as_ref().map(|c| (&c.pattern, &c.original));
     let candidates: Vec<String> = domain
         .into_iter()
         .filter(|f| has(f) && tree.exists(f))
         .filter(|f| sel.test(tree.now(f).as_deref()).is_some())
-        .filter(|f| !t.added_only || tree.created(f))
+        .filter(|f| t.added_only.is_none() || tree.created(f))
         .collect();
     let attribute = t.attribute.as_deref().map(|a| (a, tree.attribute(a.split('=').next().unwrap_or(a), &candidates)));
     let unless =
@@ -403,16 +319,16 @@ pub(super) fn forbidden(tree: &Tree<'_>, t: &ForbiddenW, says: &str) -> Result<V
         let mut vars: Vec<(&str, String)> = vec![("file", tree.repo(&f))];
         if let Some((re, original)) = &copy {
             let name = name_of(&f);
-            if !re.is_match(name).unwrap_or(false) {
+            if !re.is_match(name) {
                 continue;
             }
-            let orig = join(dir_of(&f), &re.replace(name, original.as_str()));
+            let orig = join(dir_of(&f), &re.regex().replace(name, original.as_str()));
             if orig == f || !tree.exists(&orig) {
                 continue;
             }
             vars.push(("original", tree.repo(&orig)));
         }
-        let at = if t.directories {
+        let at = if t.directories.is_some() {
             // The shallowest directory every file of which is in the set.
             let dir = ancestors(&f).into_iter().find(|d| {
                 let prefix = format!("{d}/");
@@ -422,8 +338,8 @@ pub(super) fn forbidden(tree: &Tree<'_>, t: &ForbiddenW, says: &str) -> Result<V
                 Some(d) => format!("{d}/"),
                 None => f.clone(),
             }
-        } else if !t.marker.is_empty() {
-            let dir = ancestors(&f).into_iter().find(|d| t.marker.iter().any(|m| tree.exists(&join(d, m))));
+        } else if let Some(marker) = t.marker.as_ref().filter(|m| !m.is_empty()) {
+            let dir = ancestors(&f).into_iter().find(|d| marker.iter().any(|m| tree.exists(&join(d, m))));
             match dir {
                 Some(d) => format!("{d}/"),
                 None => continue,

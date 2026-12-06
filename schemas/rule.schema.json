@@ -1183,7 +1183,8 @@
       "additionalProperties": false,
       "properties": {
         "file": {
-          "type": "string"
+          "type": "string",
+          "description": "The glob or path."
         },
         "format": {
           "anyOf": [
@@ -1193,24 +1194,28 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "Its format; absent: the `config-formats` data's."
         },
         "table": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "The table holding the settings."
         },
         "always": {
           "enum": [
             true,
             null
-          ]
+          ],
+          "description": "It holds for `pick: first` without its table."
         }
       },
       "required": [
         "file"
-      ]
+      ],
+      "description": "A file a `keys` enforcement reads: a glob or path relative to the unit, its format, the table holding the\nsettings, and whether it holds for `pick: first` without its table."
     },
     "DataFormat": {
       "type": "string",
@@ -1230,13 +1235,15 @@
       "enum": [
         "each",
         "first"
-      ]
+      ],
+      "description": "Which places a `keys` enforcement reads (04.50)."
     },
     "Absent": {
       "type": "string",
       "enum": [
         "empty"
-      ]
+      ],
+      "description": "How a file missing on one side of a comparison is read (04.51)."
     },
     "KeysSetup": {
       "type": "object",
@@ -1503,7 +1510,7 @@
         "key",
         "says"
       ],
-      "description": "One assertion: a key path, an operation, its parameters and the entry parameters."
+      "description": "One `keys` assertion."
     },
     "KeyOp": {
       "type": "string",
@@ -1522,7 +1529,7 @@
         "same-major",
         "in-set"
       ],
-      "description": "The `keys` operations (spec 04 Formats)."
+      "description": "The `keys` operations (spec 04 Formats), as written."
     },
     "Presence": {
       "type": "string",
@@ -1537,26 +1544,30 @@
       "additionalProperties": false,
       "properties": {
         "key": {
-          "type": "string"
+          "type": "string",
+          "description": "The key path."
         },
         "any": {
           "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "description": "The entries, one of which it includes."
         }
       },
       "required": [
         "key",
         "any"
-      ]
+      ],
+      "description": "A precondition on the document (`if`): the key's entries include one of `any`."
     },
     "Stricter": {
       "type": "string",
       "enum": [
         "higher",
         "lower"
-      ]
+      ],
+      "description": "Which numbers are stricter (`no-loosen` on numbers)."
     },
     "DurationUnit": {
       "type": "string",
@@ -1564,7 +1575,8 @@
         "days",
         "minutes",
         "seconds"
-      ]
+      ],
+      "description": "The unit of a bare number (`at-least`)."
     },
     "KeyRef": {
       "type": "object",
@@ -1587,13 +1599,15 @@
       "additionalProperties": false,
       "properties": {
         "file": {
-          "type": "string"
+          "type": "string",
+          "description": "The file the names are read from."
         },
         "workspaces": {
           "enum": [
             true,
             null
-          ]
+          ],
+          "description": "Read in each package of the unit's workspace."
         },
         "unless": {
           "anyOf": [
@@ -1603,36 +1617,42 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "A document where this holds gives no names."
         },
         "keys": {
           "type": "array",
           "items": {
             "$ref": "#/$defs/KeySetKey"
           },
+          "description": "Where the names are, and what `{set}` says for them.",
           "minItems": 1
         }
       },
       "required": [
         "file",
         "keys"
-      ]
+      ],
+      "description": "The names an `in-set` holds entries to."
     },
     "KeySetKey": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "key": {
-          "type": "string"
+          "type": "string",
+          "description": "The key path."
         },
         "as": {
-          "type": "string"
+          "type": "string",
+          "description": "What `{set}` says."
         }
       },
       "required": [
         "key",
         "as"
-      ]
+      ],
+      "description": "Names of a set and what `{set}` says for them."
     },
     "Files": {
       "type": "object",
@@ -1675,7 +1695,7 @@
         "immutable": {
           "anyOf": [
             {
-              "$ref": "#/$defs/Immutable"
+              "$ref": "#/$defs/Selection"
             },
             {
               "type": "null"
@@ -1706,7 +1726,7 @@
       "required": [
         "says"
       ],
-      "description": "A `files` enforcement: `says`, `phase`, `base` and exactly one form (`pair`, `immutable`, `forbidden`, `related`).",
+      "description": "A `files` enforcement: `says`, `phase`, `base` and exactly one form.",
       "oneOf": [
         {
           "required": [
@@ -1762,7 +1782,8 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "The files whose change asks for the others."
         },
         "group": {
           "anyOf": [
@@ -1772,7 +1793,8 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "Groups the change by the nearest directory holding a file."
         },
         "needs": {
           "type": [
@@ -1781,7 +1803,8 @@
           ],
           "items": {
             "$ref": "#/$defs/FileSet"
-          }
+          },
+          "description": "What must change too."
         },
         "companion": {
           "anyOf": [
@@ -1791,7 +1814,8 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "Each file's companion."
         },
         "if": {
           "type": [
@@ -1800,7 +1824,8 @@
           ],
           "items": {
             "$ref": "#/$defs/FileSet"
-          }
+          },
+          "description": "Preconditions that must hold in the project."
         },
         "report": {
           "anyOf": [
@@ -1810,13 +1835,16 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "How it reports."
         }
-      }
+      },
+      "description": "`pair` (04.58–04.60)."
     },
     "FileSet": {
       "type": "object",
       "additionalProperties": false,
+      "description": "A file set of a pair: a selection, or `any` of several sets.",
       "properties": {
         "files": {
           "type": [
@@ -1825,7 +1853,8 @@
           ],
           "items": {
             "type": "string"
-          }
+          },
+          "description": "Globs and `@role`s, unit-relative (`/glob` anchored at the root, `!` excludes, `{dir}` a group's\ndirectory); absent: the rule's files."
         },
         "matching": {
           "type": [
@@ -1834,7 +1863,8 @@
           ],
           "items": {
             "type": "string"
-          }
+          },
+          "description": "Name globs the files also match."
         },
         "content": {
           "anyOf": [
@@ -1844,7 +1874,8 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "A content test the files pass."
         },
         "compare": {
           "anyOf": [
@@ -1854,25 +1885,29 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "What counts as a change."
         },
         "added": {
           "enum": [
             true,
             null
-          ]
+          ],
+          "description": "Only files the change created."
         },
         "deleted": {
           "enum": [
             true,
             null
-          ]
+          ],
+          "description": "Deleted files count too."
         },
         "key": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "A key of the set's first file whose value must change."
         },
         "any": {
           "type": [
@@ -1881,17 +1916,18 @@
           ],
           "items": {
             "$ref": "#/$defs/FileSet"
-          }
+          },
+          "description": "Any of these sets."
         }
-      },
-      "description": "A file set of a pair: files narrowed by `matching` and `content`, or `any` of several sets."
+      }
     },
     "ContentTest": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "pattern": {
-          "type": "string"
+          "type": "string",
+          "description": "The pattern; its first group is what the test gives."
         },
         "lines": {
           "type": [
@@ -1899,12 +1935,14 @@
             "null"
           ],
           "format": "uint32",
-          "minimum": 0
+          "minimum": 0,
+          "description": "How many lines it reads."
         }
       },
       "required": [
         "pattern"
-      ]
+      ],
+      "description": "A content test: a pattern over the first `lines` lines (all without)."
     },
     "Compare": {
       "type": "object",
@@ -1917,13 +1955,15 @@
           ],
           "items": {
             "type": "string"
-          }
+          },
+          "description": "Lines left out."
         },
         "comments": {
           "enum": [
             true,
             null
-          ]
+          ],
+          "description": "Comment lines left out (the `comments` data)."
         },
         "blocks": {
           "type": [
@@ -1932,21 +1972,25 @@
           ],
           "items": {
             "$ref": "#/$defs/Block"
-          }
+          },
+          "description": "Blocks of lines left out."
         },
         "indent": {
           "enum": [
             true,
             null
-          ]
+          ],
+          "description": "Indentation ignored."
         },
         "only": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "Only what this matches counts."
         }
-      }
+      },
+      "description": "What counts as a change of a file (`compare`)."
     },
     "Block": {
       "type": "object",
@@ -1976,25 +2020,29 @@
       },
       "required": [
         "from"
-      ]
+      ],
+      "description": "A block of lines: from a line matching `from` to its end."
     },
     "Group": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "nearest": {
-          "type": "string"
+          "type": "string",
+          "description": "The file whose nearest directory is the group."
         },
         "unless": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "A pattern of that file's text that leaves the group out."
         }
       },
       "required": [
         "nearest"
-      ]
+      ],
+      "description": "A pair's groups."
     },
     "Companion": {
       "type": "object",
@@ -2004,29 +2052,34 @@
           "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "description": "Path templates, the first existing one chosen."
         },
         "line": {
-          "type": "string"
+          "type": "string",
+          "description": "A line the companion holds."
         },
         "unmatched": {
-          "type": "string"
+          "type": "string",
+          "description": "The message when the companion lacks it."
         }
       },
       "required": [
         "first",
         "line",
         "unmatched"
-      ]
+      ],
+      "description": "A pair's companion of each file."
     },
     "Report": {
       "type": "string",
       "enum": [
         "each",
         "once"
-      ]
+      ],
+      "description": "How a pair reports."
     },
-    "Immutable": {
+    "Selection": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -2037,7 +2090,8 @@
           ],
           "items": {
             "type": "string"
-          }
+          },
+          "description": "Globs and `@role`s, unit-relative (`/glob` anchored at the root, `!` excludes, `{dir}` a group's\ndirectory); absent: the rule's files."
         },
         "matching": {
           "type": [
@@ -2046,7 +2100,8 @@
           ],
           "items": {
             "type": "string"
-          }
+          },
+          "description": "Name globs the files also match."
         },
         "content": {
           "anyOf": [
@@ -2056,7 +2111,8 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "A content test the files pass."
         },
         "compare": {
           "anyOf": [
@@ -2066,9 +2122,11 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "What counts as a change."
         }
-      }
+      },
+      "description": "A file set (04.57): globs and `@role`s narrowed by `matching` and `content`, a change counted as `compare`\nreads it. The `immutable` form is one."
     },
     "Forbidden": {
       "type": "object",
@@ -2081,7 +2139,8 @@
           ],
           "items": {
             "type": "string"
-          }
+          },
+          "description": "Globs and `@role`s; absent: the rule's files."
         },
         "content": {
           "anyOf": [
@@ -2091,25 +2150,29 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "A content test."
         },
         "attribute": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "A git attribute (`name` or `name=value`) the files have."
         },
         "unless_attribute": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "A git attribute that leaves a file out."
         },
         "added_only": {
           "enum": [
             true,
             null
-          ]
+          ],
+          "description": "Only files the change created."
         },
         "size_over": {
           "type": [
@@ -2117,7 +2180,8 @@
             "null"
           ],
           "format": "uint64",
-          "minimum": 0
+          "minimum": 0,
+          "description": "Only files over this size."
         },
         "copy_of": {
           "anyOf": [
@@ -2127,7 +2191,8 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "Copies of another file."
         },
         "marker": {
           "type": [
@@ -2136,13 +2201,15 @@
           ],
           "items": {
             "type": "string"
-          }
+          },
+          "description": "Marker files whose directory is reported."
         },
         "directories": {
           "enum": [
             true,
             null
-          ]
+          ],
+          "description": "The shallowest directory every file of which is in the set is reported."
         },
         "sibling": {
           "anyOf": [
@@ -2152,7 +2219,8 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "A sibling file reported instead."
         },
         "depends_on": {
           "type": [
@@ -2161,37 +2229,44 @@
           ],
           "items": {
             "type": "string"
-          }
+          },
+          "description": "Files whose change asks the set's files below their directory."
         }
-      }
+      },
+      "description": "`forbidden` (04.62)."
     },
     "CopyOf": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "pattern": {
-          "type": "string"
+          "type": "string",
+          "description": "The copy's name."
         },
         "original": {
-          "type": "string"
+          "type": "string",
+          "description": "The original's name, with the pattern's groups."
         }
       },
       "required": [
         "pattern",
         "original"
-      ]
+      ],
+      "description": "A copy's name and its original's."
     },
     "Sibling": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "name": {
-          "type": "string"
+          "type": "string",
+          "description": "Its name."
         }
       },
       "required": [
         "name"
-      ]
+      ],
+      "description": "A sibling file."
     },
     "Related": {
       "type": "object",
@@ -2204,7 +2279,8 @@
           ],
           "items": {
             "type": "string"
-          }
+          },
+          "description": "Globs and `@role`s; absent: the rule's files."
         },
         "named": {
           "type": [
@@ -2213,13 +2289,16 @@
           ],
           "items": {
             "type": "string"
-          }
+          },
+          "description": "Name globs."
         },
         "names": {
-          "$ref": "#/$defs/Names"
+          "$ref": "#/$defs/Names",
+          "description": "How names are read."
         },
         "related": {
-          "$ref": "#/$defs/RelatedFiles"
+          "$ref": "#/$defs/RelatedFiles",
+          "description": "The related files."
         },
         "package": {
           "type": [
@@ -2228,31 +2307,36 @@
           ],
           "items": {
             "type": "string"
-          }
+          },
+          "description": "The markers of a package directory (`{module}`)."
         },
         "mention": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "The file's mention its related files hold, instead of its names."
         },
         "established": {
           "enum": [
             true,
             null
-          ]
+          ],
+          "description": "The mention is asked only where the first related file names another file of the set."
         },
         "comments": {
           "enum": [
             true,
             null
-          ]
+          ],
+          "description": "Comment lines of the related files left out."
         }
       },
       "required": [
         "names",
         "related"
-      ]
+      ],
+      "description": "`related` (04.63)."
     },
     "Names": {
       "type": "object",
@@ -2263,13 +2347,15 @@
           "items": {
             "$ref": "#/$defs/NameSource"
           },
+          "description": "The sources, the first that applies read.",
           "minItems": 1
         },
         "new": {
           "enum": [
             true,
             null
-          ]
+          ],
+          "description": "Only names the base did not have."
         },
         "known": {
           "type": [
@@ -2278,12 +2364,14 @@
           ],
           "items": {
             "type": "string"
-          }
+          },
+          "description": "Patterns of names the base had."
         }
       },
       "required": [
         "first"
-      ]
+      ],
+      "description": "How a file's names are read."
     },
     "NameSource": {
       "type": "object",
@@ -2293,7 +2381,8 @@
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "The names it captures."
         },
         "within": {
           "anyOf": [
@@ -2303,15 +2392,18 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "The blocks it reads."
         },
         "has": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "A pattern a block holds."
         }
-      }
+      },
+      "description": "A source of names: captures of `pattern`, within blocks, or each block's first group holding `has`."
     },
     "RelatedFiles": {
       "type": "object",
@@ -2324,7 +2416,8 @@
           ],
           "items": {
             "type": "string"
-          }
+          },
+          "description": "Path templates."
         },
         "files": {
           "type": [
@@ -2333,15 +2426,18 @@
           ],
           "items": {
             "type": "string"
-          }
+          },
+          "description": "Globs of the files `same` compares."
         },
         "same": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "A template whose value the related files share."
         }
-      }
+      },
+      "description": "The related files of a file: path templates, or the set's files sharing a template's value."
     },
     "Run": {
       "type": "object",
