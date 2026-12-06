@@ -1,4 +1,5 @@
-//! `cargo t [nextest args…]`: the one way to run Forge's tests. Builds the binary under test (`forge-cli`), then
+//! `cargo t [nextest args…]`: the one way to run Forge's tests. Builds the binary under test (`forge-cli`, with the
+//! optimised `forge-test` profile) and the schema generator, then
 //! runs the test binaries of `forge-tests` with nextest, passing the arguments on. A cargo alias cannot chain two
 //! commands, so this does.
 //!
@@ -132,7 +133,22 @@ fn main() -> ExitCode {
             }
         }
     };
-    let build: Vec<String> = ["build", "-p", "forge-cli"].map(String::from).to_vec();
+    // The binary under test and the schema generator s02_50 runs, both optimised (the `forge-test` profile).
+    let build: Vec<String> = [
+        "build",
+        "--profile",
+        "forge-test",
+        "-p",
+        "forge-cli",
+        "-p",
+        "forge-packs",
+        "--bin",
+        "claude-forge",
+        "--example",
+        "schemas",
+    ]
+    .map(String::from)
+    .to_vec();
     let mut run: Vec<String> = ["nextest", "run", "-p", "forge-tests"].map(String::from).to_vec();
     run.extend(nextest_args(std::env::args().skip(1).collect()));
     match step(&build).and_then(|()| step(&run)) {

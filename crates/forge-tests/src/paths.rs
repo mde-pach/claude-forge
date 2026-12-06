@@ -53,12 +53,21 @@ fn profile_dir_of_exe() -> Option<PathBuf> {
     Some(deps.parent()?.to_path_buf())
 }
 
-/// The binary under test: `FORGE_BIN`, else `<target>/debug/claude-forge`. Not checked here; see [`forge_bin`].
+/// The Cargo profile `cargo t` builds the binary under test with (`Cargo.toml`): optimised, since the suite runs
+/// the binary thousands of times.
+pub const BUILD_PROFILE: &str = "forge-test";
+
+/// The binary under test: `FORGE_BIN`, else `<target>/forge-test/claude-forge`. Not checked here; see [`forge_bin`].
 pub fn forge_bin_path() -> PathBuf {
     match non_empty("FORGE_BIN") {
         Some(bin) => workspace_root().join(bin),
-        None => target_dir().join("debug").join("claude-forge"),
+        None => target_dir().join(BUILD_PROFILE).join("claude-forge"),
     }
+}
+
+/// The schema generator `cargo t` builds with the binary (`forge-packs`' `schemas` example).
+pub fn schemas_example() -> PathBuf {
+    target_dir().join(BUILD_PROFILE).join("examples").join("schemas")
 }
 
 /// The binary under test, or the reason it cannot be run.
@@ -69,7 +78,7 @@ pub fn forge_bin() -> Result<PathBuf, String> {
     } else {
         Err(format!(
             "the binary under test is missing: {} does not exist.\n\
-             Build it first (`cargo build -p forge-cli`), or run `cargo t`, or set FORGE_BIN to a built claude-forge.",
+             Run `cargo t`, which builds it (`cargo build --profile forge-test -p forge-cli`), or set FORGE_BIN to a built claude-forge.",
             bin.display()
         ))
     }

@@ -4,7 +4,7 @@
 use std::path::Path;
 use std::process::Command;
 
-use forge_tests::paths::workspace_root;
+use forge_tests::paths::{schemas_example, workspace_root};
 
 /// Every file below `dir`, as (path relative to `dir`, text), sorted.
 fn tree(dir: &Path) -> Vec<(String, String)> {
@@ -30,14 +30,14 @@ fn tree(dir: &Path) -> Vec<(String, String)> {
 fn s02_50_the_committed_schemas_are_the_generated_ones() {
     let root = workspace_root();
     let generated = tempfile::tempdir().expect("a temporary directory");
-    let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".to_owned());
-    let status = Command::new(cargo)
-        .args(["run", "--quiet", "--locked", "-p", "forge-packs", "--example", "schemas", "--"])
+    // `cargo t` builds the generator with the binary under test.
+    let generator = schemas_example();
+    let status = Command::new(&generator)
         .arg(generated.path())
         .current_dir(&root)
         .status()
-        .expect("cargo runs");
-    assert!(status.success(), "cargo run -p forge-packs --example schemas failed");
+        .unwrap_or_else(|e| panic!("{} does not run ({e}): run the tests with `cargo t`", generator.display()));
+    assert!(status.success(), "the schema generator failed");
 
     let committed = tree(&root.join("schemas"));
     let fresh = tree(generated.path());

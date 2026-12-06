@@ -1,7 +1,6 @@
 //! 09 "Routing an ask" and "The reviewer": 09.80–09.98.
 
 use std::fs;
-use std::time::Duration;
 
 use forge_tests::json;
 
@@ -185,7 +184,8 @@ fn s09_90_the_reviewer_never_changes_files() {
 fn s09_91_past_the_review_budget_every_reviewer_call_is_denied() {
     let p = ready(&[acme()]);
     let (s, _) = running_review(&p, "rev-1");
-    std::thread::sleep(Duration::from_secs(171));
+    // 171 s since the review started: past the 170 s of 09.91.
+    backdate_reviews(&p, 171);
     let r = s.as_subagent("rev-1", "quality-reviewer");
     r.pre_tool(&r.read("README.txt")).denies(TIME_UP);
 }

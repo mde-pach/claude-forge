@@ -72,8 +72,8 @@ cargo t -E 'test(/^s09_/)'       # extra arguments go to nextest: chapter 09 onl
 cargo t -E 'binary(packs)'       # the pack test cases only
 ```
 
-`cargo t` is an alias (`.cargo/config.toml`) for the `forge-t` program, which runs
-`cargo build -p forge-cli` and then `cargo nextest run -p forge-tests`. Install
+`cargo t` is an alias (`.cargo/config.toml`) for the `forge-t` program, which builds the binary under test with
+the optimised `forge-test` profile and then runs `cargo nextest run -p forge-tests`. Install
 [cargo-nextest](https://nexte.st/) first. The profiles are in `.config/nextest.toml`.
 
 - **Two test binaries.** `forge` (`tests/forge/`): one module per spec chapter (`s02_packs` … `s12_distribution`),

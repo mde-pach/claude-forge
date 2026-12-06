@@ -15,12 +15,12 @@ cargo t -E 'binary(packs) and test(/python\/ruff/)'   # one pack's cases
 cargo t --profile ci                 # CI: also writes target/nextest/ci/junit.xml
 ```
 
-`cargo t` is an alias (`.cargo/config.toml`) for the `forge-t` program in this crate. It runs
-`cargo build -p forge-cli` and then `cargo nextest run -p forge-tests <your arguments>`. With no filter both test
+`cargo t` is an alias (`.cargo/config.toml`) for the `forge-t` program in this crate. It builds the binary under
+test and the schema generator with the optimised `forge-test` profile of `Cargo.toml`, then runs `cargo nextest run -p forge-tests <your arguments>`. With no filter both test
 binaries run. A filter (`-E`, or a test name) selects behaviours only: `forge-t` narrows it to `binary(forge)`, so
 that it never starts the full `pack test` that listing the `packs` binary needs. Arguments that name `packs`
-(`binary(packs)`, `--test packs`) are passed on as they are. You can also run the two steps yourself. The tests use `<target>/debug/claude-forge`, or the binary that `FORGE_BIN` names. If the binary is
-missing, they fail and say how to build it.
+(`binary(packs)`, `--test packs`) are passed on as they are. The tests use `<target>/forge-test/claude-forge`, or the binary that
+`FORGE_BIN` names. If the binary is missing, they fail and say how to build it.
 
 There are two test binaries:
 

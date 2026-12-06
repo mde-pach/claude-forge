@@ -85,3 +85,13 @@ incremental = false
 # Dependencies optimised in debug builds: the behaviour tests load every pack, which is slow unoptimised.
 [profile.dev.package."*"]
 opt-level = 2
+
+# The binary under test (`cargo t` builds it): every crate optimised, so each of the thousands of `claude-forge`
+# runs of the suite takes a fraction of a debug build's time.
+[profile.forge-test]
+inherits = "dev"
+opt-level = 2
+debug = false
+
+[profile.forge-test.package."*"]
+opt-level = 2

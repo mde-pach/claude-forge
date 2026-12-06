@@ -444,3 +444,6 @@ consistency pass and for the code. `NN.M` refer to the first draft's numbering.
      environment's runtime version): the case's venv uses that Python as uv manages it (downloaded when missing),
      never a system one (macOS's 3.9) older than the case's packages need nor the newest (3.15, no torch or
      pydantic-core wheels yet); this holds the same on a CI runner, and no `requires-python` is written for the case.
+226. `cargo t` builds the binary under test with the `forge-test` profile (every crate at opt-level 2, no debug
+     info): the suite runs it thousands of times, and an optimised build halves the suite's time at the same
+     incremental build cost. It builds the schema generator in the same step, so s02_50 runs it instead of compiling it.

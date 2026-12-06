@@ -288,6 +288,41 @@ pub(crate) fn running_review<'p>(p: &'p Project, reviewer_id: &str) -> (Session<
     (s, agent)
 }
 
+/// Moves the start of every review of the project's sessions `secs` seconds into the past, in the session state
+/// (`reviews.json`, chapter 09 "Session state"), as if that time had passed since the reviews started.
+pub(crate) fn backdate_reviews(p: &Project, secs: u64) {
+    fn shift(v: &mut Value, secs: u64) {
+        match v {
+            Value::Object(map) => {
+                for (k, v) in map.iter_mut() {
+                    match v.as_u64() {
+                        Some(t) if k == "since" => *v = json!(t.saturating_sub(secs)),
+                        _ => shift(v, secs),
+                    }
+                }
+            }
+            Value::Array(items) => items.iter_mut().for_each(|v| shift(v, secs)),
+            _ => {}
+        }
+    }
+    fn walk(dir: &Path, secs: u64, found: &mut usize) {
+        for entry in fs::read_dir(dir).into_iter().flatten().flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                walk(&path, secs, found);
+            } else if path.file_name().is_some_and(|n| n == "reviews.json") {
+                let mut doc: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+                shift(&mut doc, secs);
+                fs::write(&path, serde_json::to_vec(&doc).unwrap()).unwrap();
+                *found += 1;
+            }
+        }
+    }
+    let mut found = 0;
+    walk(&p.state_root(), secs, &mut found);
+    assert!(found > 0, "no reviews.json under {}", p.state_root().display());
+}
+
 /// The PreToolUse answer's raw JSON (panics when there is none).
 #[track_caller]
 pub(crate) fn output(r: &HookResponse) -> Value {
