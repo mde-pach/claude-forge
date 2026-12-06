@@ -55,6 +55,25 @@ impl Version {
     pub fn major(&self) -> u64 {
         self.0.major()
     }
+
+    /// The minor number.
+    pub fn minor(&self) -> u64 {
+        self.0.minor()
+    }
+}
+
+/// Written as its text (`1.2.3`).
+impl serde::Serialize for Version {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        s.collect_str(self)
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for Version {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Version, D::Error> {
+        let s = String::deserialize(d)?;
+        Version::parse(&s).map_err(serde::de::Error::custom)
+    }
 }
 
 impl fmt::Display for Version {

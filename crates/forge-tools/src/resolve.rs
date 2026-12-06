@@ -46,36 +46,6 @@ pub enum Provenance {
     PinOnPath,
 }
 
-mod version_text {
-    use forge_core::version::Version;
-    use serde::{Deserialize, Deserializer, Serializer};
-
-    pub(super) fn serialize<S: Serializer>(v: &Version, s: S) -> Result<S::Ok, S::Error> {
-        s.collect_str(v)
-    }
-
-    pub(super) fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Version, D::Error> {
-        let s = String::deserialize(d)?;
-        Version::parse(&s).map_err(serde::de::Error::custom)
-    }
-}
-
-mod opt_version_text {
-    use forge_core::version::Version;
-    use serde::{Deserialize, Deserializer, Serializer};
-
-    pub(super) fn serialize<S: Serializer>(v: &Option<Version>, s: S) -> Result<S::Ok, S::Error> {
-        match v {
-            Some(v) => s.collect_str(v),
-            None => s.serialize_none(),
-        }
-    }
-
-    pub(super) fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Option<Version>, D::Error> {
-        Option::<String>::deserialize(d)?.map(|s| Version::parse(&s).map_err(serde::de::Error::custom)).transpose()
-    }
-}
-
 /// A tool that runs in a unit.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ResolvedTool {
@@ -88,7 +58,6 @@ pub struct ResolvedTool {
     /// Where it came from.
     pub provenance: Provenance,
     /// Its version: read only for a tool Forge drives (a tool file with `versions`); one it only finds has none.
-    #[serde(with = "opt_version_text")]
     pub version: Option<Version>,
     /// The person's personal layer for the unit, when one applies (06.45, 06.66).
     pub personal_layer: Option<PathBuf>,
@@ -129,11 +98,9 @@ pub enum Unavailable {
         /// The tool.
         tool: ToolId,
         /// The version found.
-        #[serde(with = "version_text")]
         version: Version,
         /// The oldest release covered.
-        #[serde(with = "opt_version_text")]
-        oldest: Option<Version>,
+            oldest: Option<Version>,
     },
     /// Forge pins no asset for this platform.
     NoPlatform {
@@ -377,12 +344,7 @@ impl<'w> ToolResolver<'w> {
             && spec.sources.iter().any(|s| matches!(s, SourceSpec::Pinned))
             && let Some(pin) = spec.provision.as_ref()
         {
-            let exe = match self.provisioner.state(pin) {
-                InstallState::Installed { exe, .. } => Some(exe),
-                _ if self.net() == NetPolicy::Allowed => self.provisioner.ensure(pin).ok(),
-                _ => None,
-            };
-            if let Some(exe) = exe {
+            if let Some(exe) = self.pin_exe(pin) {
                 found = Self::pinned(pin, exe, Provenance::Pin);
                 version = pin.version.version().clone();
             }
@@ -398,6 +360,15 @@ impl<'w> ToolResolver<'w> {
             version: Some(version),
             personal_layer: crate::config::personal_layer(spec, unit.root(), unit.dir()),
         })
+    }
+
+    /// The pin's executable: installed, else installed now when the network is allowed (06.24).
+    fn pin_exe(&self, pin: &Provision) -> Option<PathBuf> {
+        match self.provisioner.state(pin) {
+            InstallState::Installed { exe, .. } => Some(exe),
+            _ if self.net() == NetPolicy::Allowed => self.provisioner.ensure(pin).ok(),
+            _ => None,
+        }
     }
 
     /// The executable names a source looks for: the `path` entry's names, else the tool id.
@@ -438,12 +409,7 @@ impl<'w> ToolResolver<'w> {
             Ok(t) => t.argv,
             Err(_) => {
                 let pin = launcher.provision.as_ref()?;
-                let exe = match self.provisioner.state(pin) {
-                    InstallState::Installed { exe, .. } => exe,
-                    _ if self.net() == NetPolicy::Allowed => self.provisioner.ensure(pin).ok()?,
-                    _ => return None,
-                };
-                vec![exe.to_string_lossy().into_owned()]
+                vec![self.pin_exe(pin)?.to_string_lossy().into_owned()]
             }
         };
         argv.splice(0..1, words);
@@ -656,7 +622,7 @@ impl ToolTable {
                         continue;
                     };
                     if let (Some(verified), Some(version)) = (spec.verified(), &t.version)
-                        && (version.major(), minor(version)) > (verified.major(), minor(verified))
+                        && (version.major(), version.minor()) > (verified.major(), verified.minor())
                     {
                         out.push(format!(
                             "{} {version} is newer than the releases Forge's tool file was proven on (up to {verified}): driven as {verified}",
@@ -673,9 +639,6 @@ impl ToolTable {
     }
 }
 
-fn minor(v: &Version) -> u64 {
-    v.to_string().split('.').nth(1).and_then(|m| m.parse().ok()).unwrap_or(0)
-}
 
 impl ResolvedTool {
     /// The note subject naming the tool that runs.
