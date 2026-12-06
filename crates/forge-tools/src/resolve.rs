@@ -100,7 +100,7 @@ pub enum Unavailable {
         /// The version found.
         version: Version,
         /// The oldest release covered.
-            oldest: Option<Version>,
+        oldest: Option<Version>,
     },
     /// Forge pins no asset for this platform.
     NoPlatform {
@@ -343,11 +343,10 @@ impl<'w> ToolResolver<'w> {
             && found.provenance != Provenance::Pin
             && spec.sources.iter().any(|s| matches!(s, SourceSpec::Pinned))
             && let Some(pin) = spec.provision.as_ref()
+            && let Some(exe) = self.pin_exe(pin)
         {
-            if let Some(exe) = self.pin_exe(pin) {
-                found = Self::pinned(pin, exe, Provenance::Pin);
-                version = pin.version.version().clone();
-            }
+            found = Self::pinned(pin, exe, Provenance::Pin);
+            version = pin.version.version().clone();
         }
         if spec.span(&version).is_none() && spec.version.uncovered == Uncovered::Absent {
             return Err(Unavailable::NotCovered { tool: id.clone(), version, oldest: spec.oldest().cloned() });
@@ -638,7 +637,6 @@ impl ToolTable {
         out
     }
 }
-
 
 impl ResolvedTool {
     /// The note subject naming the tool that runs.
