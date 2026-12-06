@@ -99,7 +99,9 @@ tool_runs:
   - {rank: 30, ecosystem: pypi, manager: uv, run: [uv, run, -q, --frozen, "{tool}"]}
 ```
 
-A tool's `project` source uses them (see [Tools](../tools/#source-and-resolution)).
+A tool's `project` source uses them (see [Tools](../tools/#source-and-resolution)). An entry with `runtime: node`
+launches only tools whose `project` source names that runtime (Bun runs Playwright with `bun run playwright`, on
+Node); an entry without `runtime` launches only tools that name none.
 
 ## Languages
 
