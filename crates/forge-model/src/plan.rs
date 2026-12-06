@@ -275,9 +275,7 @@ impl<'c> UnitScope<'c> {
                     glob.is_match(path) && (outside || facts.files().reaches(glob.as_str(), path))
                 }
                 ScopeEntry::Role { .. } if outside => false,
-                ScopeEntry::Role { role, .. } => {
-                    facts.roles().get(role).is_some_and(|r| r.matches(facts.files(), facts.units(), path))
-                }
+                ScopeEntry::Role { role, .. } => facts.has_role(path, role),
             })
         };
         hit(Polarity::Include) && !hit(Polarity::Exclude)

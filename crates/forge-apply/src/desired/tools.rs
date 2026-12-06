@@ -7,11 +7,11 @@ use std::collections::{BTreeMap, BTreeSet};
 use forge_core::ids::{RuleId, ToolId};
 use forge_model::{Audience as Binds, Effect, NotInEffect, Plan, UnitId};
 use forge_packs::model::support::Tool;
-use forge_tools::config::{self, ConfigWrite, IncludeEdit, LayerEntry, Layering, RenderError, Within};
+use forge_tools::config::{self, ConfigWrite, LayerEntry, Layering, RenderError, Within};
 use serde_json::Value;
 
 use crate::actual::Actual;
-use crate::artifact::{Audience, Consent, FileMode, Include, IncludeText, OwnedFile};
+use crate::artifact::{Audience, Consent, FileMode, Include, OwnedFile};
 use crate::place::{ArtifactPath, KeyPath, PathError};
 
 /// A tool config apply cannot plan.
@@ -91,18 +91,17 @@ fn uses<'c>(
     u
 }
 
-fn text_of(edit: IncludeEdit) -> IncludeText {
-    match edit {
-        IncludeEdit::AlreadyIncluded => IncludeText::Already,
-        IncludeEdit::Edited(t) => IncludeText::Edited(t),
-        IncludeEdit::Created(t) => IncludeText::Created(t),
-        IncludeEdit::Manual(why) => IncludeText::Manual(why),
-    }
-}
-
-/// The key path of `rest` under a shared file's table.
-fn under(table: Option<Vec<String>>, rest: impl IntoIterator<Item = String>) -> KeyPath {
-    KeyPath::new(table.unwrap_or_default().into_iter().chain(rest))
+/// The key path of `rest` under the table the tool's config `file` is found in (a shared file's table).
+fn under(spec: &Tool, root: &std::path::Path, file: &str, rest: impl IntoIterator<Item = String>) -> KeyPath {
+    let dir = file.rsplit_once('/').map_or("", |(d, _)| d);
+    let table = match config::location(spec, root, dir) {
+        Some(found) if found.file == file => match found.within {
+            Within::Table(t) => t,
+            Within::File | Within::Section(_) => Vec::new(),
+        },
+        _ => Vec::new(),
+    };
+    KeyPath::new(table.into_iter().chain(rest))
 }
 
 /// What one tool's config facet makes apply write.
@@ -178,21 +177,14 @@ pub(crate) fn artifacts<'s>(
                         consent: Consent::None,
                     });
                     for ConfigWrite { file, edit } in config::include_edits(spec, &root, &dirs, &read)? {
-                        let table = match config::location(spec, &root, file.rsplit_once('/').map_or("", |(d, _)| d)) {
-                            Some(found) if found.file == file => match found.within {
-                                Within::Table(t) => Some(t),
-                                Within::File | Within::Section(_) => None,
-                            },
-                            _ => None,
-                        };
-                        let key = under(table, inc.key.clone());
+                        let key = under(spec, &root, &file, inc.key.clone());
                         let value = Value::String(config::relative(&file, &layer, inc.dot));
                         out.includes.push(Include {
                             file: ArtifactPath::base(&file)?,
                             tool: spec.id.clone(),
                             setup: setup.clone(),
                             keys: vec![(key, value)],
-                            edit: text_of(edit),
+                            edit,
                         });
                     }
                 }
@@ -205,24 +197,14 @@ pub(crate) fn artifacts<'s>(
                     };
                     let level = owned_level(&owned.level);
                     for ConfigWrite { file, edit } in config::owned_key_edits(spec, &root, &dirs, &codes, &read)? {
-                        let dir = file.rsplit_once('/').map_or("", |(d, _)| d);
-                        let prefix = match config::location(spec, &root, dir) {
-                            Some(found) if found.file == file => match found.within {
-                                Within::Table(t) => Some(t),
-                                Within::File | Within::Section(_) => None,
-                            },
-                            _ => None,
-                        };
-                        let keys = codes
-                            .iter()
-                            .map(|c| (under(prefix.clone(), owned.table.iter().cloned()).child(c), level.clone()))
-                            .collect();
+                        let table = under(spec, &root, &file, owned.table.iter().cloned());
+                        let keys = codes.iter().map(|c| (table.child(c), level.clone())).collect();
                         out.includes.push(Include {
                             file: ArtifactPath::base(&file)?,
                             tool: spec.id.clone(),
                             setup: setup.clone(),
                             keys,
-                            edit: text_of(edit),
+                            edit,
                         });
                     }
                 }

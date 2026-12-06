@@ -764,7 +764,7 @@ declared by the operation's reader and validated against it (06.38).
 | Inputs | `args` (`files` \| `codes`), `files` (`given` \| `scope` \| `change` \| `none` \| `top`), `role`, `names`, `when` (condition, 03) |
 | Runs | `each` (`run` \| `file` \| `dir`), `writes: {<name>: {file, text \| data \| blocks}}` (`data` is `<data>.<key>`: an entry of `data/<data>.yaml`, which must exist), `copies: {neutralise}`, `base` (`{files}` or `{tree: true}`), `report`, `cannot: [{names, says}]`, `shared` |
 | Exit | `exit: {ok, found}`, `fails`, `fails_on: machine`, `skips: [{pattern, says}]` |
-| Lines | `format` (`lines` \| `json` \| `annotations`), `json: {items, fields}`, `lines: [{on?, pattern, says?, start?, adds?, end?, once?, sets?}]`, `unmatched`, `on_file`, `zero_based` |
+| Lines | `format` (`lines` \| `json` \| `annotations`), `json: {items, fields}`, `lines: [{on?, pattern, says?, role?, once?, sets?}]` (`role`: `finding` (default) \| `start` \| `adds` \| `end`), `unmatched`, `on_file`, `zero_based` |
 | Severity | `severity: {field, error, advice}`, `keep` (`<data>.<key>`: the codes whose findings are kept; the entry must exist) |
 | Attribution | `attribute: {key, rerun, no_base}` (06.83, chapter 08) |
 

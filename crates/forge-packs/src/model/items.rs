@@ -899,8 +899,9 @@ pub struct Policy {
 // Capabilities
 
 /// How a capability reaches the agent (spec 05).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, JsonSchema, strum::IntoStaticStr)]
 #[serde(rename_all = "kebab-case")]
+#[strum(serialize_all = "kebab-case")]
 #[schemars(transform = crate::wire::words)]
 pub enum Deliver {
     /// Injected when selected.

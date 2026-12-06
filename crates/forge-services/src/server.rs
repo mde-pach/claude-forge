@@ -40,11 +40,14 @@ pub fn unit_id(unit: &str) -> String {
     hex(&Sha256::digest(unit.as_bytes())[..4])
 }
 
+/// What the state files of every type service start with.
+pub const TYPES_STEM: &str = "types-";
+
 impl ServerName {
     /// The `<server>` of its state files (`<state>/<repo-id>/<server>.log`, 06.122).
     pub fn stem(&self) -> String {
         match self {
-            ServerName::Types { unit } => format!("types-{}", unit_id(unit)),
+            ServerName::Types { unit } => format!("{TYPES_STEM}{}", unit_id(unit)),
             ServerName::Lsp { language } => format!("lsp-{language}"),
             ServerName::Mcp { server } => format!("mcp-{server}"),
         }

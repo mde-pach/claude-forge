@@ -6,7 +6,8 @@ use std::sync::Arc;
 
 /// Where a file comes from (spec 02): Forge's own packs, or the repository's `.forge/` (or a directory given to
 /// `forge pack validate`, laid out like it).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, strum::IntoStaticStr)]
+#[strum(serialize_all = "lowercase")]
 pub enum Origin {
     /// A bundled pack's file, built into the binary.
     Bundled,

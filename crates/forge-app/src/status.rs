@@ -6,15 +6,15 @@ use forge_packs::Catalog;
 use forge_packs::ids::Decidable;
 use forge_packs::model::Provenance;
 use forge_tools::provision::{NetPolicy, Offline};
-use strum::VariantArray as _;
 
 use crate::analysis::{Analysis, analyse};
 use crate::context::Context;
 use crate::exit::{AppError, Exit};
 use crate::hook::NoteStore;
 use crate::project::{Loaded, Target, catalog};
+use crate::report::Report;
 use crate::report::build::{Sources, build};
-use crate::report::{Report, SectionKey};
+use crate::writing::diff_text;
 
 /// How a report is printed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -57,10 +57,10 @@ pub(crate) fn report_of(a: &Analysis<'_, '_, '_>, take_notes: bool, audits: &cra
     })
 }
 
-fn print_report(ctx: &Context<'_>, report: &Report, keys: &[SectionKey], render: Render) -> Result<(), AppError> {
+fn print_report(ctx: &Context<'_>, report: &Report, render: Render) -> Result<(), AppError> {
     match render {
-        Render::Text => ctx.out.print(&report.text(keys))?,
-        Render::Json => ctx.out.print(&format!("{}\n", pretty(&report.json(keys))))?,
+        Render::Text => ctx.out.print(&report.text())?,
+        Render::Json => ctx.out.print(&format!("{}\n", pretty(&serde_json::Value::Object(report.json()))))?,
     }
     Ok(())
 }
@@ -74,7 +74,7 @@ pub(crate) fn pretty(v: &serde_json::Value) -> String {
 pub fn status(ctx: &Context<'_>, target: Target, render: Render) -> Result<Exit, AppError> {
     let loaded = Loaded::load(ctx, target)?;
     let report = analyse(ctx, &loaded, READ_ONLY, |a| Ok(report_of(&a, true, &crate::audit::run(&a))))?.for_status();
-    print_report(ctx, &report, SectionKey::VARIANTS, render)?;
+    print_report(ctx, &report, render)?;
     Ok(Exit::Done)
 }
 
@@ -83,12 +83,16 @@ pub fn status(ctx: &Context<'_>, target: Target, render: Render) -> Result<Exit,
 pub fn diff(ctx: &Context<'_>, target: Target, render: Render) -> Result<Exit, AppError> {
     let loaded = Loaded::load(ctx, target)?;
     loaded.refuse_unknown_ids()?;
-    let report = analyse(ctx, &loaded, READ_ONLY, |a| Ok(report_of(&a, false, &crate::audit::Audits::new())))?;
+    let (report, text, differs) = analyse(ctx, &loaded, READ_ONLY, |a| {
+        let cs = &a.prepared.changes;
+        let differs = !cs.changes().is_empty() || !cs.drift().is_empty();
+        Ok((report_of(&a, false, &crate::audit::Audits::new()).diff(), diff_text(cs), differs))
+    })?;
     match render {
-        Render::Text => ctx.out.print(&report.diff_text())?,
-        Render::Json => print_report(ctx, &report, &SectionKey::DIFF, render)?,
+        Render::Text => ctx.out.print(&text)?,
+        Render::Json => print_report(ctx, &report, render)?,
     }
-    Ok(Exit::no_when(!report.changes.is_empty() || !report.drift.is_empty()))
+    Ok(Exit::no_when(differs))
 }
 
 /// What `id` names in `catalog`, and the file it comes from.
@@ -130,12 +134,6 @@ fn print_file(
     report: Option<&Report>,
     render: Render,
 ) -> Result<(), AppError> {
-    let keys: Vec<SectionKey> = SectionKey::VARIANTS
-        .iter()
-        .copied()
-        .filter(|k| !matches!(k, SectionKey::Forge | SectionKey::Counts | SectionKey::CommitCheck | SectionKey::Ci))
-        .filter(|k| report.is_some_and(|r| !r.is_empty(*k)))
-        .collect();
     match render {
         Render::Text => {
             let mut out = format!("{}:\n{text}", p.file.shown());
@@ -143,7 +141,7 @@ fn print_file(
                 out.push('\n');
             }
             if let Some(r) = report {
-                out.push_str(&r.text(&keys));
+                out.push_str(&r.text());
             }
             ctx.out.print(&out)?;
         }
@@ -151,9 +149,7 @@ fn print_file(
             let mut obj = serde_json::Map::new();
             obj.insert("file".to_owned(), serde_json::Value::String(p.file.shown().to_owned()));
             obj.insert("text".to_owned(), serde_json::Value::String(text.to_owned()));
-            if let Some(serde_json::Value::Object(m)) = report.map(|r| r.json(&keys)) {
-                obj.extend(m);
-            }
+            obj.extend(report.map(Report::json).unwrap_or_default());
             ctx.out.print(&format!("{}\n", pretty(&serde_json::Value::Object(obj))))?;
         }
     }

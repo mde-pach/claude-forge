@@ -39,6 +39,6 @@ read:
     skips:
       - {pattern: '(terraform|tofu) init', says: "{dir} is not initialised ({tool} init), so it is not validated"}
     lines:
-      - {pattern: '^Error: (?P<message>.*)$', start: true, says: "Error: {message}"}
-      - {pattern: '^  on (?P<path>\S+) line (?P<line>[0-9]+)', adds: true}
-      - {pattern: '^Warning: ', end: true}
+      - {pattern: '^Error: (?P<message>.*)$', role: start, says: "Error: {message}"}
+      - {pattern: '^  on (?P<path>\S+) line (?P<line>[0-9]+)', role: adds}
+      - {pattern: '^Warning: ', role: end}

@@ -119,7 +119,7 @@ fn pipfile_lock(text: &str) -> Result<Vec<Locked>, Unreadable> {
 const PYPROJECT: &str = "pyproject.toml";
 
 /// Write-deps `pyproject-deps` (resolution 156): the case's `pyproject.toml` (else a minimal project) with each
-/// package added to `[project] dependencies` as `name==version`.
+/// package it does not declare yet added to `[project] dependencies` as `name==version`.
 pub fn pyproject_deps(input: &WriteDepsInput<'_>) -> Result<Vec<WrittenFile>, Unwritable> {
     let text = input.files.get(PYPROJECT).map_or("[project]\nname = \"forge-test\"\nversion = \"0\"\n", String::as_str);
     let mut doc: toml_edit::DocumentMut = text.parse().map_err(|e: toml_edit::TomlError| Unwritable(e.to_string()))?;
@@ -133,7 +133,10 @@ pub fn pyproject_deps(input: &WriteDepsInput<'_>) -> Result<Vec<WrittenFile>, Un
         .or_insert(toml_edit::value(toml_edit::Array::new()))
         .as_array_mut()
         .ok_or_else(|| Unwritable(format!("{PYPROJECT}: project.dependencies is not a list")))?;
-    for d in input.deps {
+    // a package the manifest declares already keeps the case's own requirement (the case may test it)
+    let declared: Vec<String> =
+        deps.iter().filter_map(|v| Requirement::parse(v.as_str()?)).map(|r| pep503(&r.name)).collect();
+    for d in input.deps.iter().filter(|d| !declared.contains(&pep503(&d.name))) {
         deps.push(format!("{}=={}", d.name, d.version));
     }
     Ok(vec![WrittenFile { path: PYPROJECT.to_owned(), text: doc.to_string() }])

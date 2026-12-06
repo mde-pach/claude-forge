@@ -260,32 +260,16 @@ impl Surroundings for Around<'_> {
         self.session.facts.get(name.as_str()).cloned()
     }
 
-    fn exists(&self, path: &Path) -> bool {
-        path.exists()
-    }
-
-    fn is_executable(&self, path: &Path) -> bool {
-        use std::os::unix::fs::PermissionsExt as _;
-        std::fs::metadata(path).is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
-    }
-
     fn turn_changes(&self) -> TurnChanges {
         self.state.turn.base().map_or(TurnChanges::Unknown, TurnBase::changes)
     }
 
     fn has_role(&self, path: &str, role: &RoleName) -> bool {
-        self.planning
-            .facts()
-            .ok()
-            .and_then(|f| f.roles().get(role).map(|r| r.matches(f.files(), f.units(), path)))
-            .unwrap_or(false)
+        self.planning.facts().is_ok_and(|f| f.has_role(path, role))
     }
 
     fn role_is_empty(&self, role: &RoleName) -> bool {
-        let Ok(f) = self.planning.facts() else {
-            return true;
-        };
-        f.roles().get(role).is_none_or(|r| !f.files().paths().iter().any(|p| r.matches(f.files(), f.units(), p)))
+        self.planning.facts().ok().is_none_or(|f| f.role_is_empty(role))
     }
 }
 

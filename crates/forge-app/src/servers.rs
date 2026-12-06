@@ -28,42 +28,28 @@ use forge_services::start::Starter;
 use forge_services::types::client::{self, TypesClient};
 use forge_services::types::config::{self as types_config, TypesConfig, TypesInput};
 use forge_services::{Prepare, ServeTarget, ServeWorld, ServiceError};
-use forge_tools::provision::{NetPolicy, PinSource};
+use forge_tools::provision::PinSource;
 use forge_tools::{ToolResolver, ToolSpecs, ToolTable};
 use serde_json::Value;
 
 use crate::context::Context;
 use crate::exit::{AppError, Exit};
 use crate::project::{Loaded, Target};
-use crate::wiring::{FactsUnits, ToolBase, machine};
+use crate::wiring::FactsUnits;
 
 /// `forge serve <words>` (hidden, R37): runs the server the words name, prepared from the project's plan, until it
 /// ends.
 pub fn serve(ctx: &Context<'_>, words: &[String]) -> Result<Exit, AppError> {
     let target = ServeTarget::parse(words)?;
-    let world = ctx.world;
     let loaded = Loaded::load(ctx, Target::Project(SettingsTarget::Shared))?;
-    let facts = loaded.facts(world)?;
-    let plan = loaded.plan(&facts)?;
-    let root = loaded.base().to_path_buf();
-    let tools = ToolBase::new(world, &loaded.catalog, loaded.repo.clone());
-    // 06.138: an MCP server's pin is installed first, under `allowed`.
-    let resolver = tools.resolver(NetPolicy::Allowed);
-    let here = machine(world, &root);
-    let units = FactsUnits::of(&plan, &root, &here);
-    let servers = ProjectServers {
-        world,
-        registry: ctx.registry,
-        plan: &plan,
-        root: &root,
-        resolver: &resolver,
-        units: &units,
-        forge: ctx.exe,
-    };
-    let mut prepared = Prepared { servers: &servers, table: ToolTable::new() };
-    let notes = |n: Note| ctx.out.note(&n);
-    let sw = ServeWorld { world, tools: &NoTools, forge: ctx.exe, root: &root, notes: &notes };
-    forge_services::serve(&target, &mut prepared, sw)?;
+    // 06.138: an MCP server's pin is installed first, under `allowed` (the checker's policy).
+    crate::check::checking(ctx, &loaded, |c| {
+        let servers = c.servers();
+        let mut prepared = Prepared { servers: &servers, table: ToolTable::new() };
+        let notes = |n: Note| ctx.out.note(&n);
+        let sw = ServeWorld { world: ctx.world, tools: &NoTools, forge: ctx.exe, root: c.root, notes: &notes };
+        forge_services::serve(&target, &mut prepared, sw)
+    })??;
     Ok(Exit::Done)
 }
 
@@ -127,6 +113,28 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
         notes
     }
 
+    /// Hands `f` how tools resolve in the unit `id` at `dir`: the run's table, the resolver, the unit's installed
+    /// packages (06.18, 06.24).
+    fn resolving<R>(
+        &self,
+        table: &mut ToolTable,
+        (id, dir): (UnitId, &str),
+        f: impl FnOnce(Resolution<'_, '_>) -> Result<R, ServiceError>,
+    ) -> Result<R, ServiceError> {
+        let installed = |eco: &str, name: &str| self.installed(id, eco, name);
+        let package_dir = |eco: &str, name: &str| self.package_dir(dir, eco, name);
+        let platform = Platform::current()
+            .ok_or_else(|| ServiceError::Unavailable("this platform is not supported".to_owned()))?;
+        f(Resolution {
+            table,
+            resolver: self.resolver,
+            unit: self.units.at(dir),
+            platform,
+            installed: &installed,
+            package_dir: &package_dir,
+        })
+    }
+
     /// A unit's type service: the tools whose `serve.types` its active rules ask, the packages their questions
     /// need, its environment and the files that restart it (06.125, 06.128).
     pub(crate) fn types(&self, table: &mut ToolTable, unit: &str) -> Result<TypesConfig, ServiceError> {
@@ -146,50 +154,31 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
             }
         }
         let dir = facts.units().get(id).dir().to_owned();
-        let installed = |eco: &str, name: &str| self.installed(id, eco, name);
-        let package_dir = |eco: &str, name: &str| self.package_dir(&dir, eco, name);
         let environment = |eco: &str| self.environment(&dir, eco);
-        let platform = Platform::current()
-            .ok_or_else(|| ServiceError::Unavailable("this platform is not supported".to_owned()))?;
-        let input = TypesInput {
-            root: self.root,
-            unit,
-            tools,
-            registry: self.registry,
-            resolution: Resolution {
-                table,
-                resolver: self.resolver,
-                unit: self.units.at(&dir),
-                platform,
-                installed: &installed,
-                package_dir: &package_dir,
-            },
-            environment: &environment,
-            asked: &asked,
-            environment_files: self.environment_files(&dir),
-            files: facts.units().get(id).files().iter().map(|f| facts.units().get(id).path_of(f)).collect(),
-            ports: Ports::of(self.world, &NoTools),
-        };
-        types_config::prepare(input).map_err(|e| ServiceError::Unavailable(e.to_string()))
+        self.resolving(table, (id, &dir), |resolution| {
+            let input = TypesInput {
+                root: self.root,
+                unit,
+                tools,
+                registry: self.registry,
+                resolution,
+                environment: &environment,
+                asked: &asked,
+                environment_files: self.environment_files(&dir),
+                files: facts.units().get(id).files().iter().map(|f| facts.units().get(id).path_of(f)).collect(),
+                ports: Ports::of(self.world, &NoTools),
+            };
+            types_config::prepare(input).map_err(|e| ServiceError::Unavailable(e.to_string()))
+        })
     }
 
     /// A language's LSP hub (06.133), at the root.
     fn hub(&self, table: &mut ToolTable, language: &PathComponent) -> Result<HubConfig, ServiceError> {
         let tool = hub::tool_for(self.facts().catalog().tools(), language.as_str())
             .ok_or_else(|| ServiceError::Unknown(language.to_string()))?;
-        let installed = |eco: &str, name: &str| self.installed(UnitId::ROOT, eco, name);
-        let package_dir = |eco: &str, name: &str| self.package_dir("", eco, name);
-        let platform = Platform::current()
-            .ok_or_else(|| ServiceError::Unavailable("this platform is not supported".to_owned()))?;
-        let mut resolution = Resolution {
-            table,
-            resolver: self.resolver,
-            unit: self.units.at(""),
-            platform,
-            installed: &installed,
-            package_dir: &package_dir,
-        };
-        hub::prepare(self.root.to_path_buf(), tool, language, &mut resolution)
+        self.resolving(table, (UnitId::ROOT, ""), |mut resolution| {
+            hub::prepare(self.root.to_path_buf(), tool, language, &mut resolution)
+        })
     }
 
     /// An MCP server (06.138), with the languages that hold in the project (06.141).
@@ -197,24 +186,15 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
         let tool = mcp::tool_for(self.facts().catalog().tools(), server.as_str())
             .ok_or_else(|| ServiceError::Unknown(server.to_string()))?;
         let holding: BTreeSet<String> = mcp::mcp_of(tool).map(|m| self.holding(m)).into_iter().flatten().collect();
-        let installed = |eco: &str, name: &str| self.installed(UnitId::ROOT, eco, name);
-        let package_dir = |eco: &str, name: &str| self.package_dir("", eco, name);
-        let platform = Platform::current()
-            .ok_or_else(|| ServiceError::Unavailable("this platform is not supported".to_owned()))?;
-        mcp::prepare(McpInput {
-            root: self.root,
-            tool,
-            holding: &holding,
-            forge: self.forge,
-            home: self.world.home.server_home(&tool.id),
-            resolution: Resolution {
-                table,
-                resolver: self.resolver,
-                unit: self.units.at(""),
-                platform,
-                installed: &installed,
-                package_dir: &package_dir,
-            },
+        self.resolving(table, (UnitId::ROOT, ""), |resolution| {
+            mcp::prepare(McpInput {
+                root: self.root,
+                tool,
+                holding: &holding,
+                forge: self.forge,
+                home: self.world.home.server_home(&tool.id),
+                resolution,
+            })
         })
     }
 

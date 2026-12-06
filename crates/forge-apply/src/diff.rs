@@ -9,15 +9,14 @@ use forge_packs::model::items::Level;
 
 use crate::actual::{Actual, ReadError};
 use crate::artifact::{
-    Audience, Block, Consent, Desired, Entry, EntryForm, FileMode, Include, IncludeText, OwnedFile, Ownership, Proposal,
+    Audience, Block, Consent, Desired, Entry, EntryForm, FileMode, Include, OwnedFile, Ownership, Proposal,
 };
 use crate::change::{After, BlockState, Change, ChangeSet, Drift, Edit, Notice, RecordOp};
 use crate::edit::block;
 use forge_core::json_edit::{JsonDoc, JsonEditError};
-use forge_tools::config::Removal;
+use forge_tools::config::{DialectKind, HasDialect, IncludeEdit, Removal};
 use forge_tools::format::Format;
 
-use crate::edit::config;
 use crate::place::{ArtifactPath, KeyPath, Root};
 use crate::record::{RecValue, Record, Recorded};
 
@@ -470,8 +469,9 @@ impl Differ<'_> {
             let mut missing = false;
             for (key, value) in &inc.keys {
                 wanted_keys.push((inc.tool.to_string(), key.clone()));
-                let found = text.as_deref().and_then(|t| config::value_at(&name, t, key));
-                let holds = config::holds(found.as_ref(), value);
+                let found =
+                    text.as_deref().and_then(|t| DialectKind::of_config(&name)?.dialect().get(t, key.segments()));
+                let holds = forge_tools::config::holds(found.as_ref(), value);
                 let rec = recs.iter().find(
                     |(_, r)| matches!(r, Recorded::Include { tool, key: k, .. } if *tool == inc.tool.as_str() && k == key),
                 );
@@ -492,9 +492,9 @@ impl Differ<'_> {
                 continue;
             }
             let new_text = match &inc.edit {
-                IncludeText::Already => continue,
-                IncludeText::Edited(t) | IncludeText::Created(t) => t.clone(),
-                IncludeText::Manual(line) => {
+                IncludeEdit::AlreadyIncluded => continue,
+                IncludeEdit::Edited(t) | IncludeEdit::Created(t) => t.clone(),
+                IncludeEdit::Manual(line) => {
                     self.notices.push(Notice::ManualInclude {
                         file: file.clone(),
                         tool: inc.tool.clone(),
@@ -537,7 +537,11 @@ impl Differ<'_> {
                 self.settle.push(RecordOp::Remove(*a, r.clone()));
                 continue;
             };
-            match config::take_out(&name, current, key, &value.value(), *created) {
+            let removal = match DialectKind::of_config(&name) {
+                Some(kind) => kind.dialect().remove_include(current, key.segments(), &value.value(), *created),
+                None => Removal::Manual(format!("take {key} = {} out of {name}", value.value())),
+            };
+            match removal {
                 Removal::Text(t) => {
                     working = Some(t);
                     edits.push(Edit::RemoveInclude { tool: tool.clone(), key: key.clone() });

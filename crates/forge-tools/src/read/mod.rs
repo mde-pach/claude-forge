@@ -368,7 +368,7 @@ pub fn read_items(
             }
         }
         fields.insert("status".to_owned(), status.to_string());
-        match p.role() {
+        match p.role {
             LineRole::End => {
                 if let Some((f, pp)) = pending.take() {
                     emit(f, Some(pp), &mut hits);
@@ -412,7 +412,7 @@ fn matched(
         for (k, t) in &p.sets {
             got.insert(k.clone(), forge_core::template::render(t, plain(&both)));
         }
-        if p.role() == LineRole::Adds {
+        if p.role == LineRole::Adds {
             for (k, v) in got {
                 fields.entry(k).or_insert(v);
             }

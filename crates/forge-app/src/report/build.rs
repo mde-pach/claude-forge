@@ -5,20 +5,20 @@ use std::collections::BTreeSet;
 
 use forge_apply::record::Recorded;
 use forge_apply::setup::SetupProposal;
-use forge_apply::{Audience as ApplyAudience, ChangeSet, Edit, Record};
+use forge_apply::{Audience as ApplyAudience, ChangeSet, Record};
 use forge_capabilities::{Capabilities, CapabilityLog, SelectorConfig, SelectorState, SelectorStore};
 use forge_core::FORGE_VERSION;
 use forge_core::output::Note;
 use forge_core::world::env::Switch;
 use forge_model::{
-    Audience, Binding, Cause, Effect, Inactive, Inactivity, NotInEffect, PackState, PatternSource, PersonSays,
-    Placement, Plan, ProjectSays, Reason, Truth, Verdict,
+    Audience, Binding, Cause, Effect, Inactive, Inactivity, NotInEffect, PackState, PersonSays, Placement, Plan,
+    ProjectSays, Reason, Truth, Verdict,
 };
 use forge_packs::Origin;
 use forge_packs::ids::Decidable;
 use forge_packs::model::Provenance;
 use forge_packs::model::condition::Atom;
-use forge_packs::model::items::{Deliver, Enforcement, Level};
+use forge_packs::model::items::{Enforcement, Level};
 use forge_packs::model::values::Polarity;
 use forge_services::server::{Place, ServerName};
 use forge_services::start::Starter;
@@ -27,7 +27,7 @@ use forge_tools::{ToolSpecs, ToolTable, Unavailable};
 use super::unified::unified;
 use super::{
     AuditLine, CapabilitiesSection, CapabilityLine, ChangeLine, CommitCheck, Counts, EnforcementLine, ForgeLine,
-    MissingTool, PackLine, PersonalLine, PinLine, ReplacedTool, Report, RoleLine, RolePatternLine, RuleLine,
+    MissingTool, PackLine, PersonalLine, PinLine, ReplacedTool, Report, RoleLine, RolePatternLine, RuleLine, Section,
     ServerLine, SetupsSection, ToolsSection, WhyLine,
 };
 use crate::context::Context;
@@ -62,7 +62,6 @@ pub(crate) fn because(v: &Verdict<'_>) -> String {
     if parts.is_empty() { "its condition".to_owned() } else { parts.join("; ") }
 }
 
-/// An atom with its argument, as written in a condition (03.11): `files [never.flag]`, `env ACME_X`.
 /// Every atom of a verdict's tree with what it saw.
 fn seen_atoms(v: &Verdict<'_>, out: &mut Vec<(*const Atom, String)>) {
     match &v.reason {
@@ -72,6 +71,7 @@ fn seen_atoms(v: &Verdict<'_>, out: &mut Vec<(*const Atom, String)>) {
     }
 }
 
+/// An atom with its argument, as written in a condition (03.11): `files [never.flag]`, `env ACME_X`.
 pub(crate) fn atom_text(atom: &Atom) -> String {
     fn list<T: std::fmt::Display>(items: impl IntoIterator<Item = T>) -> String {
         format!("[{}]", items.into_iter().map(|i| i.to_string()).collect::<Vec<_>>().join(", "))
@@ -113,13 +113,6 @@ fn decision(b: &Binding, level: Level) -> String {
         (ProjectSays::Personal(_), PersonSays::Takes(_)) => "personal, taken".to_owned(),
         (ProjectSays::Personal(_), PersonSays::Silent) => "personal".to_owned(),
         (ProjectSays::Off { reason, .. }, _) => format!("off: {reason}"),
-    }
-}
-
-fn origin(p: &Provenance) -> &'static str {
-    match p.file.origin() {
-        Origin::Bundled => "bundled",
-        Origin::Project => "project",
     }
 }
 
@@ -277,7 +270,7 @@ impl<'c> Sources<'_, '_, 'c> {
                 deferred: self.deferred(r),
                 id: r.rule.id.to_string(),
                 kind: "rule",
-                origin: origin(&r.rule.provenance),
+                origin: r.rule.provenance.file.origin().into(),
                 decision: decision(&r.binding, self.level()),
                 units: r.units.iter().map(|u| facts.units().get(u.unit).dir().to_owned()).collect(),
                 enforcements,
@@ -294,7 +287,7 @@ impl<'c> Sources<'_, '_, 'c> {
             lines.push(RuleLine {
                 id: p.policy.id.to_string(),
                 kind: "policy",
-                origin: origin(&p.policy.provenance),
+                origin: p.policy.provenance.file.origin().into(),
                 decision: decision(&p.binding, self.level()),
                 units: Vec::new(),
                 enforcements: Vec::new(),
@@ -463,10 +456,7 @@ impl<'c> Sources<'_, '_, 'c> {
                 let c = counts.get(a.id()).copied().unwrap_or_default();
                 CapabilityLine {
                     id: a.id().to_string(),
-                    delivery: match a.deliver() {
-                        Deliver::Inject => "inject",
-                        Deliver::OnDemand => "on-demand",
-                    },
+                    delivery: a.deliver().into(),
                     selected: c.selected,
                     decided: c.decided,
                     loaded: c.loaded,
@@ -533,7 +523,7 @@ impl<'c> Sources<'_, '_, 'c> {
             .filter(|r| used.contains(r.name().as_str()))
             .map(|r| RoleLine {
                 role: r.name().to_string(),
-                empty: !facts.files().paths().iter().any(|f| r.matches(facts.files(), facts.units(), f)),
+                empty: facts.role_is_empty(r.name()),
                 notes: r.notes().to_vec(),
                 patterns: r
                     .patterns()
@@ -543,12 +533,7 @@ impl<'c> Sources<'_, '_, 'c> {
                             Polarity::Include => p.glob.clone(),
                             Polarity::Exclude => format!("!{}", p.glob),
                         },
-                        from: match &p.source {
-                            PatternSource::Default => "default".to_owned(),
-                            PatternSource::Config(path) => path.clone(),
-                            PatternSource::PartOf(role) => format!("part of {role}"),
-                            PatternSource::ProjectConfig => "forge.yaml".to_owned(),
-                        },
+                        from: p.source.to_string(),
                     })
                     .collect(),
             })
@@ -746,38 +731,20 @@ pub(crate) fn change_lines(cs: &ChangeSet) -> Vec<ChangeLine> {
     cs.changes()
         .iter()
         .map(|c| {
-            let after = match &c.after {
-                forge_apply::After::Text { text, .. } => Some(text.as_str()),
-                forge_apply::After::Deleted | forge_apply::After::DirDeleted => None,
-            };
-            let kind: Vec<String> = c.edits.iter().map(edit_kind).collect();
+            let kind: Vec<String> = c.edits.iter().map(ToString::to_string).collect();
             let mut path = c.path.to_string();
             if c.audience == ApplyAudience::Machine {
                 path.push_str(" (this machine, not committed)");
             }
             // The marker is shown in the diff's header too: text output shows it (10.9).
             ChangeLine {
-                diff: unified(&path, c.before.as_deref(), after),
+                diff: unified(&path, c.before.as_deref(), c.after.text()),
                 path,
                 ownership: c.ownership.into(),
                 kind: kind.join(", "),
             }
         })
         .collect()
-}
-
-fn edit_kind(e: &Edit) -> String {
-    match e {
-        Edit::WriteFile => "write".to_owned(),
-        Edit::DeleteFile => "delete".to_owned(),
-        Edit::AddEntry { key, .. } => format!("add {}", key.segments().join(".")),
-        Edit::RemoveEntry { key, .. } => format!("remove {}", key.segments().join(".")),
-        Edit::AddBlock { manager } => format!("add {manager} block"),
-        Edit::RemoveBlock { manager } => format!("remove {manager} block"),
-        Edit::AddInclude { tool, .. } => format!("add {tool} include"),
-        Edit::RemoveInclude { tool, .. } => format!("remove {tool} include"),
-        Edit::DeleteRuntime => "delete runtime directory".to_owned(),
-    }
 }
 
 /// The report of one level.
@@ -809,34 +776,35 @@ pub(crate) fn build(s: Sources<'_, '_, '_>) -> Report {
     let mut said = forge_core::output::Output::default();
     notes.into_iter().for_each(|n| said.note(n));
     let notes = said.notes;
-    Report {
-        forge: ForgeLine {
+    let sections = [
+        Some(Section::Forge(ForgeLine {
             version: FORGE_VERSION.to_owned(),
             level: if project { "project" } else { "user" },
             base: s.loaded.base().display().to_string(),
             applied_with: record.applied_with().map(str::to_owned),
-        },
-        counts,
-        packs: s.packs(),
-        rules,
-        undecided,
-        personal,
-        off,
-        not_applicable: s.not_applicable(),
-        capabilities: s.capabilities(),
-        setups,
-        roles: s.roles(),
-        audits: s.audits(),
-        tools: s.tools(),
-        servers: s.servers(),
-        commit_check: if project {
+        })),
+        Some(Section::Counts(counts)),
+        Some(Section::Packs(s.packs())),
+        Some(Section::Rules(rules)),
+        Some(Section::Undecided(undecided)),
+        Some(Section::Personal(personal)),
+        Some(Section::Off(off)),
+        Some(Section::NotApplicable(s.not_applicable())),
+        s.capabilities().map(Section::Capabilities),
+        Some(Section::Setups(setups)),
+        Some(Section::Roles(s.roles())),
+        Some(Section::Audits(s.audits())),
+        Some(Section::Tools(s.tools())),
+        Some(Section::Servers(s.servers())),
+        Some(Section::CommitCheck(if project {
             s.commit_check()
         } else {
             CommitCheck { installed: false, state: "not at user level".to_owned() }
-        },
-        ci: s.ci(),
-        changes: change_lines(&s.prepared.changes),
-        drift: s.prepared.changes.drift().iter().map(ToString::to_string).collect(),
-        notes,
-    }
+        })),
+        Some(Section::Ci(s.ci())),
+        Some(Section::Changes(change_lines(&s.prepared.changes))),
+        Some(Section::Drift(s.prepared.changes.drift().iter().map(ToString::to_string).collect())),
+        Some(Section::Notes(notes)),
+    ];
+    Report(sections.into_iter().flatten().collect())
 }

@@ -160,9 +160,9 @@ pub(crate) fn checking<R>(
     Ok(out)
 }
 
-impl Checker<'_, '_, '_> {
-    /// Starts the type services of `units` that none answers (06.126); what starting them noted.
-    pub(crate) fn start_types(&self, units: &[String]) -> Vec<Note> {
+impl<'a, 'f, 'c> Checker<'a, 'f, 'c> {
+    /// The project's servers, prepared from its plan and this command's resolver.
+    pub(crate) fn servers(&self) -> ProjectServers<'a, 'f, 'c> {
         ProjectServers {
             world: self.ctx.world,
             registry: self.ctx.registry,
@@ -172,7 +172,11 @@ impl Checker<'_, '_, '_> {
             units: self.units,
             forge: self.ctx.exe,
         }
-        .ensure_types(units)
+    }
+
+    /// Starts the type services of `units` that none answers (06.126); what starting them noted.
+    pub(crate) fn start_types(&self, units: &[String]) -> Vec<Note> {
+        self.servers().ensure_types(units)
     }
 
     /// One run on `request` of the active rules, or of `only` (active or not).

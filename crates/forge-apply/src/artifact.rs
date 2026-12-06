@@ -46,8 +46,6 @@ pub enum Proposal {
     GitHook,
     /// A hook manager's block (10.42): a terminal or `--pre-commit`.
     Block,
-    /// A pack's setup (05.70): its edits are the project's once accepted.
-    Setup(SetupId),
 }
 
 /// The consent a change needs before it is written (10.7, 10.9).
@@ -151,20 +149,7 @@ pub struct Include {
     /// Each key Forge owns there and its value (the include path, or an owned key's level).
     pub keys: Vec<(KeyPath, Value)>,
     /// The project's config made to include it, as the tool's dialect edits it.
-    pub edit: IncludeText,
-}
-
-/// What the tool's dialect makes of the project's config (06.62).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum IncludeText {
-    /// It already includes it.
-    Already,
-    /// Its new text.
-    Edited(String),
-    /// The config does not exist: a new one holding only the include.
-    Created(String),
-    /// It cannot be edited structurally; the line to add.
-    Manual(String),
+    pub edit: forge_tools::config::IncludeEdit,
 }
 
 /// A server's runtime directory.

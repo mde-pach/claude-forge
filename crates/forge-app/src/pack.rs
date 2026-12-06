@@ -7,7 +7,6 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use forge_apply::Audience;
-use forge_apply::artifact::IncludeText;
 use forge_check::{Disposition, Request, RuleRun, RunResult, Skip, TurnStart};
 use forge_core::hash::Sha256Hex;
 use forge_core::ids::RuleId;
@@ -32,6 +31,7 @@ use forge_services::server::{Place, ServerName};
 use forge_services::types::client::TypesClient;
 use forge_tools::ToolSpecs;
 use forge_tools::audit::Expect;
+use forge_tools::config::IncludeEdit;
 use forge_tools::provision::NetPolicy;
 use forge_tools::resolve::ToolResolver;
 use rayon::iter::{ParallelBridge as _, ParallelIterator as _};
@@ -885,7 +885,7 @@ impl RuleCases<'_> {
         if let Ok(entries) = std::fs::read_dir(repo_state) {
             for entry in entries.flatten() {
                 let name = entry.file_name().to_string_lossy().into_owned();
-                if name.starts_with("types-") {
+                if name.starts_with(forge_services::server::TYPES_STEM) {
                     continue;
                 }
                 let p = entry.path();
@@ -1130,7 +1130,7 @@ fn tool_configs(loaded: &Loaded<'_>, rule: &RuleId, world: &World) -> Result<BTr
         .map(|f| (f.path.rel().to_owned(), f.content))
         .collect();
     for i in desired.includes {
-        if let IncludeText::Edited(t) | IncludeText::Created(t) = i.edit {
+        if let IncludeEdit::Edited(t) | IncludeEdit::Created(t) = i.edit {
             written.insert(i.file.rel().to_owned(), t);
         }
     }
@@ -1158,12 +1158,11 @@ impl Surroundings for CaseSurroundings<'_, '_> {
     }
 
     fn has_role(&self, path: &str, role: &RoleName) -> bool {
-        self.facts.roles().get(role).is_some_and(|r| r.matches(self.facts.files(), self.facts.units(), path))
+        self.facts.has_role(path, role)
     }
 
     fn role_is_empty(&self, role: &RoleName) -> bool {
-        let files = self.facts.files().paths();
-        !files.iter().any(|p| self.has_role(p, role)) || !self.root.exists()
+        self.facts.role_is_empty(role) || !self.root.exists()
     }
 }
 

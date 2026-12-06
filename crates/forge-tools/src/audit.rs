@@ -21,18 +21,18 @@ pub fn skip_for<'a>(report: &'a AuditReport, hit: &Hit) -> Option<&'a AuditSkip>
 // Judging
 
 /// An audit's outcome in one unit (06.111).
-/// Its word is its lowercase name.
-#[derive(Debug, Clone, PartialEq, Eq, strum::IntoStaticStr)]
+/// Its word is its lowercase name; the variants go from best to worst (a rule shows its units' worst).
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, strum::IntoStaticStr)]
 #[strum(serialize_all = "lowercase")]
 pub enum AuditStatus {
     /// The tool reports what the rule expects.
     Satisfied,
-    /// It does not; the text says how.
-    Unsatisfied(String),
     /// The audit could not tell; the text says why.
     Skipped(String),
     /// The installed release cannot be audited (06.107).
     Unavailable(String),
+    /// It does not; the text says how.
+    Unsatisfied(String),
 }
 
 impl AuditStatus {

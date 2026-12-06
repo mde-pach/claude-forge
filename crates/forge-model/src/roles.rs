@@ -34,6 +34,17 @@ pub enum PatternSource {
     ProjectConfig,
 }
 
+impl std::fmt::Display for PatternSource {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            PatternSource::Default => f.write_str("default"),
+            PatternSource::Config(path) => f.write_str(path),
+            PatternSource::PartOf(role) => write!(f, "part of {role}"),
+            PatternSource::ProjectConfig => f.write_str("forge.yaml"),
+        }
+    }
+}
+
 /// One effective pattern of a role.
 #[derive(Debug, Clone)]
 pub struct RolePattern {

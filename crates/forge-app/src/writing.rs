@@ -23,10 +23,7 @@ pub(crate) fn diffs(cs: &ChangeSet) -> String {
 
 /// `forge diff`'s text of a change set (11.23): its diffs, then its drift.
 pub(crate) fn diff_text(cs: &ChangeSet) -> String {
-    let mut out = diffs(cs);
-    let drift: Vec<String> = cs.drift().iter().map(ToString::to_string).collect();
-    out.push_str(&crate::report::drift_text(&drift));
-    out
+    crate::report::diff_text(change_lines(cs).into_iter().map(|c| c.diff), cs.drift().iter().map(ToString::to_string))
 }
 
 /// Asks once for the changes needing a yes (10.7): `--yes` gives it; without a terminal the question is the error
@@ -87,15 +84,11 @@ pub(crate) fn write_changes(
         Ok(w) => Ok(Outcome::Written(w)),
         Err(WriteError::Stopped { stuck }) => {
             let mut text = String::new();
-            for d in cs.drift().iter().filter(|d| stuck.iter().any(|p| d.to_string().starts_with(&p.to_string()))) {
+            for d in cs.drift().iter().filter(|d| stuck.contains(d.file())) {
                 text.push_str(&format!("{d}\n"));
             }
-            let stuck_cs: Vec<_> = change_lines(cs)
-                .into_iter()
-                .filter(|c| stuck.iter().any(|p| c.path.starts_with(&p.to_string())))
-                .collect();
-            for c in stuck_cs {
-                text.push_str(&c.diff);
+            for (line, _) in change_lines(cs).into_iter().zip(cs.changes()).filter(|(_, c)| stuck.contains(&c.path)) {
+                text.push_str(&line.diff);
             }
             ctx.out.print(&text)?;
             ctx.out.tell("stopped. Re-run with --force to overwrite, or move the files away.");

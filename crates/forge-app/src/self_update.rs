@@ -51,22 +51,20 @@ fn latest(ctx: &Context<'_>) -> Result<String, AppError> {
 /// PyPI or cargo install, no marker, `FORGE_NO_DOWNLOAD`).
 pub fn self_update(ctx: &Context<'_>, version: Option<&str>) -> Result<Exit, AppError> {
     let world = ctx.world;
-    match method(&world.home.install_marker()) {
-        Some(Method::Script) => {}
+    let hint = match method(&world.home.install_marker()) {
+        Some(Method::Script) => None,
         Some(Method::Npm) => {
-            ctx.out.tell("installed with npm; update it with: npm install -g @maximedepachtere/claude-forge@latest");
-            return Ok(Exit::No);
+            Some("installed with npm; update it with: npm install -g @maximedepachtere/claude-forge@latest".to_owned())
         }
-        Some(Method::Pypi) => {
-            ctx.out.tell(
-                "installed from PyPI; update it with: uv tool upgrade claude-forge (or pipx upgrade claude-forge)",
-            );
-            return Ok(Exit::No);
-        }
-        Some(Method::Cargo) | None => {
-            ctx.out.tell(&format!("built from source; update it with: {CARGO_INSTALL}"));
-            return Ok(Exit::No);
-        }
+        Some(Method::Pypi) => Some(
+            "installed from PyPI; update it with: uv tool upgrade claude-forge (or pipx upgrade claude-forge)"
+                .to_owned(),
+        ),
+        Some(Method::Cargo) | None => Some(format!("built from source; update it with: {CARGO_INSTALL}")),
+    };
+    if let Some(hint) = hint {
+        ctx.out.tell(&hint);
+        return Ok(Exit::No);
     }
     if world.env.downloads() != Switch::On {
         ctx.out.tell("The download did not happen: downloads are turned off.");

@@ -56,7 +56,7 @@ read:
       key: "{rule}\t{type}\t{to}\t{through}"
       rerun: true
     lines:
-      - {on: "{comment}", pattern: '^\s*(?P<c>\S.*?)\.?\s*$', adds: true, sets: {why: " ({c})"}}
+      - {on: "{comment}", pattern: '^\s*(?P<c>\S.*?)\.?\s*$', role: adds, sets: {why: " ({c})"}}
       - on: "{type}"
         pattern: '^cycle$'
         says: "is in an import cycle ({path} -> {through}), which the project's dependency-cruiser rule `{rule}`{why} forbids: break the cycle. The rules are the project's: change them only if the user asks."

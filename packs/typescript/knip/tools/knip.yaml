@@ -54,8 +54,8 @@ read:
       rerun: true
     lines:
       # knip 6 names the issue in its description (`Unused export: sub`), knip 5 does not (`sub`)
-      - {on: "{description}", pattern: ': ', adds: true, sets: {what: "{description}"}}
-      - {on: "", pattern: '', adds: true, sets: {what: "{check}: {description}"}}
+      - {on: "{description}", pattern: ': ', role: adds, sets: {what: "{description}"}}
+      - {on: "", pattern: '', role: adds, sets: {what: "{check}: {description}"}}
       - on: "{check}"
         pattern: '(?i)^unused files?'
         says: "{what} (knip, as the project configures it): nothing imports it: use it where the request needs it, otherwise delete it. If something uses it in a way knip cannot see, ask the user."

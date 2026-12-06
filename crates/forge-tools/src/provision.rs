@@ -280,11 +280,11 @@ pub struct ProvisionReport {
 }
 
 impl ProvisionReport {
-    /// `forge: installed <tool> <version>, …`, when anything was installed.
+    /// `installed <tool> <version>, …`, when anything was installed.
     pub fn installed_line(&self) -> Option<String> {
         (!self.installed.is_empty()).then(|| {
             let list: Vec<String> = self.installed.iter().map(|(t, v)| format!("{t} {v}")).collect();
-            format!("forge: installed {}", list.join(", "))
+            format!("installed {}", list.join(", "))
         })
     }
 }

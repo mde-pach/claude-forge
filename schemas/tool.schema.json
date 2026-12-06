@@ -1473,20 +1473,9 @@
           ],
           "description": "The message template (`{message}` by default)."
         },
-        "start": {
-          "const": true,
-          "description": "It starts a finding the next lines add to.",
-          "default": false
-        },
-        "adds": {
-          "const": true,
-          "description": "It adds its fields to the started finding.",
-          "default": false
-        },
-        "end": {
-          "const": true,
-          "description": "It ends the started finding.",
-          "default": false
+        "role": {
+          "$ref": "#/$defs/LineRole",
+          "description": "What it does."
         },
         "once": {
           "const": true,
@@ -1506,6 +1495,16 @@
         "pattern"
       ],
       "description": "A line pattern (`lines[]`)."
+    },
+    "LineRole": {
+      "type": "string",
+      "enum": [
+        "finding",
+        "start",
+        "adds",
+        "end"
+      ],
+      "description": "What a line pattern does (`role`)."
     },
     "SeverityMap": {
       "type": "object",

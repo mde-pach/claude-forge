@@ -20,10 +20,10 @@ use serde_json::{Map, Value};
 use toml_edit::{DocumentMut, Item, Table};
 
 use crate::actual::Actual;
-use crate::artifact::{Audience, Consent, FileMode, Ownership, Proposal};
+use crate::artifact::{Audience, Consent, FileMode, Ownership};
 use crate::change::{After, Change, Edit};
 use crate::place::{ArtifactPath, Bases, KeyPath};
-use crate::write::{WriteError, perform_all};
+use crate::write::perform_all;
 
 /// What the caller runs for setups: package managers, tool operations and pack extensions, through forge-tools and
 /// forge-sdk with the World.
@@ -64,6 +64,15 @@ pub enum Command {
     },
 }
 
+impl Command {
+    /// The directory of the unit it runs in.
+    pub fn unit(&self) -> &str {
+        match self {
+            Command::AddPackages { unit, .. } | Command::Operation { unit, .. } => unit,
+        }
+    }
+}
+
 /// One open setup, as it would change the repository now.
 #[derive(Debug, Clone)]
 pub struct SetupProposal {
@@ -100,7 +109,7 @@ impl SetupProposal {
 
 /// An accepted setup that failed: everything it changed is back as it was (05.75).
 #[derive(Debug, thiserror::Error)]
-#[error("forge: {title}: {failed} ({error})")]
+#[error("{title}: {failed} ({error})")]
 pub struct SetupFailure {
     /// The setup's title.
     pub title: String,
@@ -214,6 +223,14 @@ impl Doing<'_, '_> {
         }
     }
 
+    /// Adds the `packages` the unit lacks, if any.
+    fn add_packages(&mut self, unit: String, packages: &[DevPackage]) {
+        let missing = self.runner.missing_packages(&unit, packages);
+        if !missing.is_empty() {
+            self.commands.push(Command::AddPackages { unit, packages: missing });
+        }
+    }
+
     fn step(&mut self, setup: &Setup, step: &SetupStep) -> Result<(), String> {
         let unit = self.unit.to_owned();
         let (runner, unit_files) = (self.runner, self.unit_files);
@@ -265,10 +282,7 @@ impl Doing<'_, '_> {
             }
             SetupStep::AddTool(tool) => {
                 if let Some(p) = runner.tool_package(&unit, tool) {
-                    let missing = runner.missing_packages(&unit, &[p]);
-                    if !missing.is_empty() {
-                        self.commands.push(Command::AddPackages { unit, packages: missing });
-                    }
+                    self.add_packages(unit, &[p]);
                 }
             }
             SetupStep::Template { file, template } => {
@@ -299,10 +313,7 @@ impl Doing<'_, '_> {
                             FileEdit::Delete { path } => self.put(join(&unit, &path), None),
                         }
                     }
-                    let missing = runner.missing_packages(&unit, &packages);
-                    if !missing.is_empty() {
-                        self.commands.push(Command::AddPackages { unit, packages: missing });
-                    }
+                    self.add_packages(unit, &packages);
                 }
             },
         }
@@ -487,23 +498,7 @@ pub fn propose(
                 let after = after
                     .as_ref()
                     .map(|t| String::from_utf8(format.format(t.as_bytes(), rel)).unwrap_or_else(|_| t.clone()));
-                (before != after).then(|| Change {
-                    path,
-                    ownership: Ownership::SetupWritten,
-                    audience: Audience::Shared,
-                    consent: Consent::Proposal(Proposal::Setup(setup.id.clone())),
-                    edits: vec![match after {
-                        Some(_) => Edit::WriteFile,
-                        None => Edit::DeleteFile,
-                    }],
-                    after: match &after {
-                        Some(t) => After::Text { text: t.clone(), mode: FileMode::Plain },
-                        None => After::Deleted,
-                    },
-                    before,
-                    stuck: false,
-                    record: Vec::new(),
-                })
+                (before != after).then(|| setup_written(path, before, after))
             })
             .collect();
         let why = rendered_why(setup.why.as_deref(), &whys);
@@ -520,6 +515,21 @@ pub fn propose(
     (out, notes)
 }
 
+/// A setup's write of `path`, never recorded (05.78): `after` is its text, `None` deletes it.
+fn setup_written(path: ArtifactPath, before: Option<String>, after: Option<String>) -> Change {
+    Change {
+        path,
+        ownership: Ownership::SetupWritten,
+        audience: Audience::Shared,
+        consent: Consent::None,
+        edits: vec![if after.is_some() { Edit::WriteFile } else { Edit::DeleteFile }],
+        after: after.map_or(After::Deleted, |text| After::Text { text, mode: FileMode::Plain }),
+        before,
+        stuck: false,
+        record: Vec::new(),
+    }
+}
+
 /// Accepts a proposal: writes its edits through the one writer, then runs its commands; on any failure puts back
 /// every file it changed (its edits and the files its commands may change) and says so (05.74, 05.75). Returns the
 /// files it changed.
@@ -531,10 +541,7 @@ pub fn accept(p: &SetupProposal, bases: &Bases, runner: &dyn SetupRunner) -> Res
     };
     let mut watched: BTreeSet<ArtifactPath> = p.changes.iter().map(|c| c.path.clone()).collect();
     for c in &p.commands {
-        let unit = match c {
-            Command::AddPackages { unit, .. } | Command::Operation { unit, .. } => unit,
-        };
-        watched.extend(runner.touches(unit).iter().filter_map(|f| ArtifactPath::base(f).ok()));
+        watched.extend(runner.touches(c.unit()).iter().filter_map(|f| ArtifactPath::base(f).ok()));
     }
     let snapshot: Vec<(ArtifactPath, Option<String>)> = watched
         .into_iter()
@@ -548,27 +555,14 @@ pub fn accept(p: &SetupProposal, bases: &Bases, runner: &dyn SetupRunner) -> Res
         let undo: Vec<Change> = snapshot
             .iter()
             .filter(|(path, was)| now(path) != *was)
-            .map(|(path, was)| Change {
-                path: path.clone(),
-                ownership: Ownership::SetupWritten,
-                audience: Audience::Shared,
-                consent: Consent::None,
-                edits: vec![Edit::WriteFile],
-                before: now(path),
-                after: match was {
-                    Some(t) => After::Text { text: t.clone(), mode: FileMode::Plain },
-                    None => After::Deleted,
-                },
-                stuck: false,
-                record: Vec::new(),
-            })
+            .map(|(path, was)| setup_written(path.clone(), now(path), was.clone()))
             .collect();
         let _ = perform_all(undo.iter(), bases);
     };
     let (_, failure) = perform_all(p.changes.iter(), bases);
     if let Some(e) = failure {
         put_back();
-        return Err(fail(error_text(&e)));
+        return Err(fail(e.to_string()));
     }
     for c in &p.commands {
         let res = match c {
@@ -585,10 +579,6 @@ pub fn accept(p: &SetupProposal, bases: &Bases, runner: &dyn SetupRunner) -> Res
         .filter(|(path, was)| std::fs::read_to_string(bases.abs(path)).ok() != *was)
         .map(|(path, _)| path)
         .collect())
-}
-
-fn error_text(e: &WriteError) -> String {
-    e.to_string()
 }
 
 /// The file a setup action's edit writes in a unit (`toml`, `json`, `yaml` and `ini` actions), repository-relative;
@@ -701,19 +691,9 @@ pub fn write_action(
     let Some(after) = file_edit(&found.step, before.as_deref()).transpose()? else {
         return Ok(None);
     };
-    let change = Change {
-        path,
-        ownership: Ownership::SetupWritten,
-        audience: Audience::Shared,
-        consent: Consent::None,
-        edits: vec![Edit::WriteFile],
-        after: After::Text { text: after, mode: FileMode::Plain },
-        before,
-        stuck: false,
-        record: Vec::new(),
-    };
+    let change = setup_written(path, before, Some(after));
     if let (_, Some(e)) = perform_all(std::iter::once(&change), bases) {
-        return Err(error_text(&e));
+        return Err(e.to_string());
     }
     Ok(Some(ActionWritten { file, added }))
 }

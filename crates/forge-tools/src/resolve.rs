@@ -18,9 +18,7 @@ use forge_core::world::home::Home;
 use forge_packs::model::support::{SourceSpec, SubstituteWhen};
 use serde::{Deserialize, Serialize};
 
-use crate::provision::{
-    InstallFailure, InstallState, NetPolicy, Provision, ProvisionError, Provisioner, no_platform, platform_name,
-};
+use crate::provision::{InstallFailure, NetPolicy, Provision, ProvisionError, Provisioner, no_platform, platform_name};
 use crate::runner::ToolRunner;
 use forge_packs::model::support::Tool;
 use forge_packs::model::tool_version::{Uncovered, VersionFrom};
@@ -368,11 +366,7 @@ impl<'w> ToolResolver<'w> {
 
     /// The pin's executable: installed, else installed now when the network is allowed (06.24).
     fn pin_exe(&self, pin: &Provision) -> Option<PathBuf> {
-        match self.provisioner.state(pin) {
-            InstallState::Installed { exe, .. } => Some(exe),
-            _ if self.net() == NetPolicy::Allowed => self.provisioner.ensure(pin).ok(),
-            _ => None,
-        }
+        self.provisioner.ensure(pin).ok()
     }
 
     /// The directory of Forge's install of the tool's pin that holds `exe` (its links followed), if one does.
@@ -472,20 +466,14 @@ impl<'w> ToolResolver<'w> {
                     let Some(pin) = spec.provision.as_ref() else {
                         continue;
                     };
-                    let state = self.provisioner.state(pin);
-                    if let InstallState::Installed { exe, .. } = &state {
-                        return Search::Found(Self::pinned(pin, exe.clone(), Provenance::Pin));
-                    }
-                    if self.net() == NetPolicy::Allowed {
-                        match self.provisioner.ensure(pin) {
-                            Ok(exe) => {
-                                return Search::Found(Self::pinned(pin, exe, Provenance::Pin));
-                            }
-                            Err(e) => {
-                                return Search::Failed(Unavailable::from_provision(pin, &e, self.platform));
-                            }
+                    let failed = match self.provisioner.ensure(pin) {
+                        Ok(exe) => return Search::Found(Self::pinned(pin, exe, Provenance::Pin)),
+                        Err(e) if self.net() == NetPolicy::Allowed => {
+                            return Search::Failed(Unavailable::from_provision(pin, &e, self.platform));
                         }
-                    }
+                        Err(ProvisionError::Remembered(f)) => Some(f),
+                        Err(_) => None,
+                    };
                     // cache-only: a copy on the search path that reports exactly the pin (06.24, 06.25)
                     if let Some(exe) = self.on_path(spec) {
                         let v = self.ask_cached(spec, &exe, &[exe.to_string_lossy().into_owned()]);
@@ -507,7 +495,7 @@ impl<'w> ToolResolver<'w> {
                             }
                         }
                     }
-                    if let InstallState::Failed(f) = state {
+                    if let Some(f) = failed {
                         return Search::Failed(Unavailable::InstallFailed { tool: pin.tool.clone(), failure: f });
                     }
                     pin_missing.get_or_insert(Unavailable::PinMissing {

@@ -44,9 +44,9 @@ Ports (`port`):
   the audit operation run and read with `audit.report`, `effective.op` read, `forge_tools::audit::judge`.
 - `analysis::analyse`: one pass over a level. It computes the facts, the plan, the tool table, the active
   formatters (10.13), this machine's side of the desired state, the change set, and the open setups.
-- `report`: the one report model (11.17). `SectionKey` is the single ordered table; text and JSON both render from
-  it, so the section names match (11 Formats, "Report JSON"). `about(id)` gives `explain`'s view, `diff_text()` gives
-  `diff`'s, and `unified` is the unified diff.
+- `report`: the one report model (11.17). A report is an ordered `Vec<Section>`; a section's JSON key is its variant
+  and its text is one match, so the section names match (11 Formats, "Report JSON"). `about(id)` gives `explain`'s
+  view, `diff()` `diff`'s sections, `diff_text` (writing.rs) its text, and `unified` is the unified diff.
 - `check::checking`: a loaded project made ready to check (its plan, tools and units). `forge check` runs through
   it, and so does `forge pack test`: a case is written as a project (its head committed with the tool configs
   forge-apply's `tool_configs` gives), checked, and its findings compared with what the case expects (04.84).
@@ -137,7 +137,6 @@ trees in a private index and object directory.
   tests' PATH has none; the harness needs a `claude` stub first).
 - `pack test` judges a rule of `tool` enforcements alone through the audit (`audit::case_hits`), not through a
   check run: forge-check runs a tool only from the rules that run it.
-- The hooks still have their own copy of `needs_types` (forge-model's `RuleInUnit::asks_types` now).
 - Claude Code's settings files and directories (`.claude/settings.json`, `agents/`, `rules/`) are still forge-apply's
   (`place.rs`, `desired/norms.rs`), not `host`'s.
 - A setup extension cannot give its own `why` (forge-sdk's `SetupResponse::Proposed` has none), so a setup `why`

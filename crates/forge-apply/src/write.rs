@@ -83,14 +83,16 @@ fn perform(c: &Change, abs: &Path) -> io::Result<()> {
         After::Text { text, mode: FileMode::Executable } => {
             write_atomic_mode(abs, text.as_bytes(), Mode::Set(0o755)).map_err(into)
         }
-        After::Deleted => match std::fs::remove_file(abs) {
-            Err(e) if e.kind() != io::ErrorKind::NotFound => Err(e),
-            _ => Ok(()),
-        },
-        After::DirDeleted => match std::fs::remove_dir_all(abs) {
-            Err(e) if e.kind() != io::ErrorKind::NotFound => Err(e),
-            _ => Ok(()),
-        },
+        After::Deleted => gone(std::fs::remove_file(abs)),
+        After::DirDeleted => gone(std::fs::remove_dir_all(abs)),
+    }
+}
+
+/// A removal's result, a file already gone being removed.
+fn gone(removed: io::Result<()>) -> io::Result<()> {
+    match removed {
+        Err(e) if e.kind() != io::ErrorKind::NotFound => Err(e),
+        _ => Ok(()),
     }
 }
 
@@ -123,10 +125,7 @@ fn write_record(cs: &ChangeSet, bases: &Bases, record: &Record) -> Result<(), Wr
         }
         let res = match text {
             Some(t) => write_atomic(&path, t.as_bytes()).map_err(|e| e.source),
-            None => match std::fs::remove_file(&path) {
-                Err(e) if e.kind() != io::ErrorKind::NotFound => Err(e),
-                _ => Ok(()),
-            },
+            None => gone(std::fs::remove_file(&path)),
         };
         res.map_err(|source| WriteError::Record { path: path.clone(), source })?;
     }

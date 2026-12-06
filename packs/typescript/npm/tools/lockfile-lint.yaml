@@ -28,10 +28,10 @@ read:
     exit: {ok: [0], found: [1]}
     lines:
       - pattern: '^detected (?P<what>.*) for package: (?P<package>.*?)(?:-[0-9a-f]{40})?$'
-        start: true
+        role: start
         says: "{package}: {what} (expected {expected}, actual {actual})"
-      - {pattern: '^\s*expected: (?P<expected>.*)$', adds: true}
-      - {pattern: '^\s*actual: (?P<actual>.*)$', adds: true}
+      - {pattern: '^\s*expected: (?P<expected>.*)$', role: adds}
+      - {pattern: '^\s*actual: (?P<actual>.*)$', role: adds}
 
 # Forge's pinned copy (§17): where it is downloaded from and what it is checked against.
 provision:

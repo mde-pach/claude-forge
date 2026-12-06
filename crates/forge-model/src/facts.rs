@@ -6,7 +6,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Mutex;
 
-use forge_packs::ids::{EcosystemId, FactName};
+use forge_packs::ids::{EcosystemId, FactName, RoleName};
 use forge_packs::issues::FileRef;
 use forge_packs::model::condition::EvalTime;
 use forge_packs::model::support::RoleMarker;
@@ -179,6 +179,16 @@ impl<'c> ProjectFacts<'c> {
     /// The effective file roles.
     pub fn roles(&self) -> &Roles {
         &self.roles
+    }
+
+    /// Whether the repository-relative `path` has `role` here.
+    pub fn has_role(&self, path: &str, role: &RoleName) -> bool {
+        self.roles.get(role).is_some_and(|r| r.matches(&self.files, &self.units, path))
+    }
+
+    /// Whether `role` holds no file here.
+    pub fn role_is_empty(&self, role: &RoleName) -> bool {
+        !self.files.paths().iter().any(|p| self.has_role(p, role))
     }
 
     /// The units.

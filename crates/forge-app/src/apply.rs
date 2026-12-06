@@ -331,23 +331,39 @@ fn propose(ctx: &Context<'_>, flags: ApplyFlags, yes_accepts: bool, question: &s
     }
 }
 
-/// The reason a declined setup is turned off with (05.77).
-fn declined_reason(ctx: &Context<'_>) -> String {
-    match ctx.prompt.ask(&Question::Line("Why decline it? (empty: declined at forge apply)")) {
-        Reply::Text(t) if !t.trim().is_empty() => t.trim().to_owned(),
-        _ => DECLINED.to_owned(),
+/// Asks to accept a setup's proposal, an include or a pack's setup (05.70–05.72): a no turns the setup off with the
+/// reason asked (05.77); without a terminal or `--yes` the setup is said incomplete. `None`: not asked.
+fn propose_setup(
+    ctx: &Context<'_>,
+    flags: ApplyFlags,
+    (setup, title, what): (&SetupId, &str, &str),
+    question: &str,
+    declined: &mut Vec<DecidedEntry>,
+) -> Option<bool> {
+    let answer = propose(ctx, flags, true, question);
+    match answer {
+        Some(true) => {}
+        Some(false) => {
+            let reason = match ctx.prompt.ask(&Question::Line("Why decline it? (empty: declined at forge apply)")) {
+                Reply::Text(t) if !t.trim().is_empty() => t.trim().to_owned(),
+                _ => DECLINED.to_owned(),
+            };
+            declined.push(DecidedEntry { entry: Entry::Off(setup.to_string(), reason), personal_too: false });
+        }
+        None => ctx.out.tell(&format!("the project's {title} setup is incomplete; re-run with --yes to {what}")),
     }
+    answer
 }
 
 fn command_line(c: &Command) -> String {
-    match c {
+    let (what, unit) = match c {
         Command::AddPackages { unit, packages } => {
             let names: Vec<String> = packages.iter().map(|p| format!("{}{}", p.name, p.version)).collect();
-            let at = if unit.is_empty() { String::new() } else { format!(" (in {unit})") };
-            format!("add development packages {}{at}", names.join(" "))
+            (format!("add development packages {}", names.join(" ")), unit)
         }
-        other => format!("{other:?}"),
-    }
+        Command::Operation { unit, tool, op } => (format!("{tool} {op}"), unit),
+    };
+    if unit.is_empty() { what } else { format!("{what} (in {unit})") }
 }
 
 /// One round: the change set's proposals, consent, the write, the setups, provisioning, the notes.
@@ -385,22 +401,18 @@ fn round(
                     || propose(ctx, flags, hook, &format!("Check commits with claude-forge check --changed {at}?"))
                         .unwrap_or(false)
             }
-            Proposal::Include(setup) | Proposal::Setup(setup) => {
-                match propose(ctx, flags, true, &format!("Add forge's include to {}?", c.path)) {
-                    Some(true) => true,
-                    Some(false) => {
-                        declined.push(off(setup, declined_reason(ctx)));
-                        false
-                    }
-                    None => {
-                        unanswered = true;
-                        ctx.out.tell(&format!(
-                            "the project's {setup} setup is incomplete; re-run with --yes to add forge's include to {}",
-                            c.path
-                        ));
-                        false
-                    }
-                }
+            Proposal::Include(setup) => {
+                let what = format!("add forge's include to {}", c.path);
+                let title = a.loaded.catalog.setup(setup).map_or_else(|| setup.to_string(), |s| s.title.clone());
+                let answer = propose_setup(
+                    ctx,
+                    flags,
+                    (setup, &title, &what),
+                    &format!("Add forge's include to {}?", c.path),
+                    &mut declined,
+                );
+                unanswered |= answer.is_none();
+                answer == Some(true)
             }
         };
         keep.insert(p.clone(), accepted);
@@ -412,7 +424,7 @@ fn round(
     if first && cs.is_up_to_date() && a.setups.is_empty() {
         say_drift(ctx, &cs);
         provision(ctx, &a);
-        print_notes(ctx, &a, true);
+        print_notes(ctx, &a);
         if unanswered {
             return Ok(Round::Ended { exit: Exit::No, declined });
         }
@@ -453,33 +465,25 @@ fn round(
                 shown.push_str(&crate::report::unified::unified(
                     &c.path.to_string(),
                     c.before.as_deref(),
-                    match &c.after {
-                        forge_apply::After::Text { text, .. } => Some(text.as_str()),
-                        _ => None,
-                    },
+                    c.after.text(),
                 ));
             }
             for cmd in &p.commands {
                 shown.push_str(&format!("$ {}\n", command_line(cmd)));
             }
-            let question = format!("{}?", p.question());
             if !flags.yes && ctx.prompt.terminal() == Terminal::Attended {
                 ctx.out.print(&shown)?;
             }
-            match propose(ctx, flags, true, &question) {
-                Some(true) => match accept(p, &a.loaded.bases, a.runner) {
+            let question = format!("{}?", p.question());
+            let what = p.what.join(", ");
+            if propose_setup(ctx, flags, (&p.setup, &p.title, &what), &question, &mut declined) == Some(true) {
+                match accept(p, &a.loaded.bases, a.runner) {
                     Ok(files) => {
                         accepted_any = true;
                         totals.to_commit.extend(files.iter().map(ToString::to_string));
                     }
-                    Err(f) => ctx.out.tell(f.to_string().trim_start_matches("forge: ")),
-                },
-                Some(false) => declined.push(off(&p.setup, declined_reason(ctx))),
-                None => ctx.out.tell(&format!(
-                    "the project's {} setup is incomplete; re-run with --yes to {}",
-                    p.title,
-                    p.what.join(", ")
-                )),
+                    Err(f) => ctx.out.tell(&f.to_string()),
+                }
             }
         }
     }
@@ -488,7 +492,7 @@ fn round(
         return Ok(Round::Again { declined });
     }
     provision(ctx, &a);
-    print_notes(ctx, &a, true);
+    print_notes(ctx, &a);
     Ok(Round::Ended { exit, declined })
 }
 
@@ -498,10 +502,6 @@ fn say_drift(ctx: &Context<'_>, cs: &ChangeSet) {
     for d in cs.drift() {
         ctx.out.tell(&d.to_string());
     }
-}
-
-fn off(setup: &SetupId, reason: String) -> DecidedEntry {
-    DecidedEntry { entry: Entry::Off(setup.to_string(), reason), personal_too: false }
 }
 
 /// 06.98, 06.99: installs the pins of every tool an active rule calls.
@@ -517,7 +517,7 @@ fn provision(ctx: &Context<'_>, a: &Analysis<'_, '_, '_>) {
         a.plan.rules().filter(|r| r.is_active()).flat_map(|r| r.rule.enforce.iter().flat_map(|e| e.tools())).collect();
     let report = a.resolver.provisioner().ensure_all(tools);
     if let Some(line) = report.installed_line() {
-        ctx.out.tell(line.trim_start_matches("forge: "));
+        ctx.out.tell(&line);
     }
     for (tool, e) in &report.failures {
         ctx.out.note(&Note::new(NoteKind::Machine, format!("{tool}: {e}")));
@@ -525,11 +525,9 @@ fn provision(ctx: &Context<'_>, a: &Analysis<'_, '_, '_>) {
 }
 
 /// The notes of this apply: those hooks recorded (taken, 11.9), the desired state's warnings, the setups'.
-fn print_notes(ctx: &Context<'_>, a: &Analysis<'_, '_, '_>, take: bool) {
-    if take {
-        for n in NoteStore::of(&ctx.world.home, Some(&a.loaded.repo)).take() {
-            ctx.out.note(&n);
-        }
+fn print_notes(ctx: &Context<'_>, a: &Analysis<'_, '_, '_>) {
+    for n in NoteStore::of(&ctx.world.home, Some(&a.loaded.repo)).take() {
+        ctx.out.note(&n);
     }
     for w in a.prepared.built.warnings.iter().chain(&a.setup_notes) {
         ctx.out.note(&Note::new(NoteKind::Config, w.clone()));

@@ -399,10 +399,13 @@ impl From<JsonReadFile> for JsonRead {
     }
 }
 
-/// What a line pattern does.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// What a line pattern does (`role`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+#[schemars(transform = crate::wire::words)]
 pub enum LineRole {
-    /// It gives a finding.
+    /// It gives a finding (the default).
+    #[default]
     Finding,
     /// It starts a finding the next lines add to.
     Start,
@@ -413,7 +416,6 @@ pub enum LineRole {
 }
 
 /// A line pattern (`lines[]`).
-#[expect(clippy::struct_excessive_bools, reason = "one field per flag of the tool file (06 Formats)")]
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct LinePattern {
@@ -425,18 +427,9 @@ pub struct LinePattern {
     pub pattern: Pattern,
     /// The message template (`{message}` by default).
     pub says: Option<String>,
-    /// It starts a finding the next lines add to.
-    #[serde(default, deserialize_with = "flag")]
-    #[schemars(with = "True")]
-    pub start: bool,
-    /// It adds its fields to the started finding.
-    #[serde(default, deserialize_with = "flag")]
-    #[schemars(with = "True")]
-    pub adds: bool,
-    /// It ends the started finding.
-    #[serde(default, deserialize_with = "flag")]
-    #[schemars(with = "True")]
-    pub end: bool,
+    /// What it does.
+    #[serde(default)]
+    pub role: LineRole,
     /// Only the first enforcement that reads the run reports its findings (06.72).
     #[serde(default, deserialize_with = "flag")]
     #[schemars(with = "True")]
@@ -444,18 +437,6 @@ pub struct LinePattern {
     /// Fields set from templates.
     #[serde(default)]
     pub sets: BTreeMap<String, String>,
-}
-
-impl LinePattern {
-    /// What it does.
-    pub fn role(&self) -> LineRole {
-        match (self.start, self.adds, self.end) {
-            (true, _, _) => LineRole::Start,
-            (false, true, _) => LineRole::Adds,
-            (false, false, true) => LineRole::End,
-            (false, false, false) => LineRole::Finding,
-        }
-    }
 }
 
 fn level() -> String {

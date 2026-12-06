@@ -79,16 +79,6 @@ struct Subject<'a> {
     audit: &'a Audit,
 }
 
-/// How bad a status is, to pick the one a rule shows.
-fn weight(s: &AuditStatus) -> u8 {
-    match s {
-        AuditStatus::Satisfied => 0,
-        AuditStatus::Skipped(_) => 1,
-        AuditStatus::Unavailable(_) => 2,
-        AuditStatus::Unsatisfied(_) => 3,
-    }
-}
-
 impl Auditor<'_, '_> {
     /// The rule's audit of `t`; `None` when the tool applies in none of its units (06.105: not audited).
     fn rule(&self, rule: &Rule, t: &ToolCheck, units: &[UnitId]) -> Option<AuditStatus> {
@@ -98,11 +88,7 @@ impl Auditor<'_, '_> {
         let Some(audit) = spec.audit.as_ref() else {
             return Some(AuditStatus::Unavailable(format!("{} cannot be audited", t.tool)));
         };
-        units
-            .iter()
-            .filter(|u| self.applies(audit, **u))
-            .map(|u| self.unit(&Subject { rule, t, audit }, *u))
-            .max_by_key(weight)
+        units.iter().filter(|u| self.applies(audit, **u)).map(|u| self.unit(&Subject { rule, t, audit }, *u)).max()
     }
 
     /// Whether the tool applies in the unit (06.105): it configures the tool, or is a plain-sources unit, or

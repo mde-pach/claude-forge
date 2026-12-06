@@ -77,6 +77,33 @@ pub enum After {
     DirDeleted,
 }
 
+impl After {
+    /// The text left, if any.
+    pub fn text(&self) -> Option<&str> {
+        match self {
+            After::Text { text, .. } => Some(text),
+            After::Deleted | After::DirDeleted => None,
+        }
+    }
+}
+
+impl fmt::Display for Edit {
+    /// What the change does, as reports name it (`add <key>`, `remove <tool> include`).
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Edit::WriteFile => f.write_str("write"),
+            Edit::DeleteFile => f.write_str("delete"),
+            Edit::AddEntry { key, .. } => write!(f, "add {}", key.segments().join(".")),
+            Edit::RemoveEntry { key, .. } => write!(f, "remove {}", key.segments().join(".")),
+            Edit::AddBlock { manager } => write!(f, "add {manager} block"),
+            Edit::RemoveBlock { manager } => write!(f, "remove {manager} block"),
+            Edit::AddInclude { tool, .. } => write!(f, "add {tool} include"),
+            Edit::RemoveInclude { tool, .. } => write!(f, "remove {tool} include"),
+            Edit::DeleteRuntime => f.write_str("delete runtime directory"),
+        }
+    }
+}
+
 /// A record change that comes with a change.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum RecordOp {
@@ -170,6 +197,17 @@ impl Drift {
     /// Whether a change over it is stuck (spec 10 "Stuck change").
     pub fn is_stuck(&self) -> bool {
         matches!(self, Drift::Modified(_) | Drift::NotForges(_) | Drift::BlockModified { .. })
+    }
+
+    /// The file it is in.
+    pub fn file(&self) -> &ArtifactPath {
+        match self {
+            Drift::Modified(p) | Drift::Missing(p) | Drift::NotForges(p) => p,
+            Drift::EntryMissing { file, .. }
+            | Drift::EntryOverridden { file, .. }
+            | Drift::BlockModified { file, .. }
+            | Drift::IncludeMissing { file, .. } => file,
+        }
     }
 }
 
