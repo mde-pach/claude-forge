@@ -382,3 +382,6 @@ consistency pass and for the code. `NN.M` refer to the first draft's numbering.
      never refuses a bundled rule's shell.
 203. Notes are per rule (11): two rules skipped for the same missing tool give two notes of the same text;
      `assert_one_note` counts the notes about its rule.
+204. A package-manager tool a rule runs (yarn, pnpm) is a pinned tool like any other: when no copy in the repo or on
+     the machine falls in its range, Forge installs its pin (06 resolution order), so an old yarn on PATH never stops
+     a rule.
