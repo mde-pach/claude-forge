@@ -1,0 +1,2 @@
+description: "Dockerfiles and Containerfiles"
+files: ["**/Dockerfile", "**/Dockerfile.*", "**/*.Dockerfile", "**/Containerfile", "!**/*.dockerignore"]

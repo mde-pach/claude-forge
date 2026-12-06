@@ -1,0 +1,3 @@
+description: Uvicorn, run directly or as Gunicorn workers.
+when:
+  dep: {ecosystem: pypi, name: uvicorn}

@@ -1,0 +1,9 @@
+description: "Tailwind CSS 4 is loaded with @import \"tailwindcss\", not the v3 directives @tailwind base, @tailwind components and @tailwind utilities."
+scope: {files: ["**/*.css", "**/*.pcss", "**/*.scss", "**/*.vue", "**/*.svelte", "**/*.astro"]}
+enforce:
+  - grep:
+      pattern: "^\\s*@tailwind\\s+(base|components|utilities|variants|screens)"
+tests:
+  match: [files: {example.css: "@tailwind base;\n@tailwind components;\n@tailwind utilities;\n"}]
+  no_match: [files: {example.css: "@import \"tailwindcss\";\n\n@theme {\n  --color-brand: oklch(0.6 0.2 250);\n}\n"}]
+  deps: [{ecosystem: npm, name: tailwindcss, version: 4.0.0}]

@@ -1,0 +1,22 @@
+# Bun's cooldown (typescript/bun/release-age: bunfig.toml's [install] minimumReleaseAge, in
+# seconds), and a bun.lock where the project has no lock (typescript/bun/lock-sync).
+title: bun
+order: 20
+actions:
+  - when:
+      rules: [typescript/bun/release-age]
+    toml:
+      file: bunfig.toml
+      table: install
+      keys:
+        minimumReleaseAge: 604800
+    what: add bun's cooldown to {files}
+    why: bun then installs only versions published at least 7 days ago
+  - when:
+      rules: [typescript/bun/lock-sync]
+      files: [package.json]
+      not:
+        files: [bun.lock, bun.lockb]
+    operation: {tool: bun, op: lock}
+    what: create bun.lock with `bun install --lockfile-only`
+    failed: run it yourself once package.json resolves

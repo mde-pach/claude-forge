@@ -1,5 +1,5 @@
 description: "A file path is not built from request input (a route's string parameter, a query or form value, an upload's filename) by os.path.join(base, name), base / name or Path(base, name) without a check: a name like ../../etc/passwd or an absolute path escapes base. Resolve the result and check it stays inside base (path = (base / name).resolve(); path.is_relative_to(base.resolve())), take secure_filename(name) or Path(name).name, or serve with send_from_directory."
-scope: {language: python, files: ["!@python-tests"]}
+scope: {language: python, files: ['**', "!@python-tests"]}
 enforce:
   - ast-grep:
       rule:
@@ -33,11 +33,11 @@ enforce:
                   kind: function_definition
                   stopBy: {kind: function_definition}
                   all:
-                    - inside: {kind: decorated_definition, stopBy: neighbor, has: {kind: decorator, regex: "^@[[:alnum:]_.]+\\.(get|post|put|patch|delete|route|api_route)\\("}}
+                    - inside: {kind: decorated_definition, stopBy: neighbor, has: {kind: decorator, regex: "^@[A-Za-z0-9_.]+\\.(get|post|put|patch|delete|route|api_route)\\("}}
                     - has:
                         field: parameters
                         has:
-                          not: {regex: "(pattern|regex)[[:space:]]*="}
+                          not: {regex: "(pattern|regex)\\s*="}
                           any:
                             - {kind: identifier, pattern: $X}
                             - {kind: default_parameter, has: {field: name, pattern: $X}}
@@ -49,7 +49,7 @@ enforce:
                   - inside:
                       kind: function_definition
                       stopBy: {kind: function_definition}
-                      inside: {kind: decorated_definition, stopBy: neighbor, has: {kind: decorator, regex: "^@[[:alnum:]_.]+\\.(get|post|put|patch|delete|route|api_route)\\("}}
+                      inside: {kind: decorated_definition, stopBy: neighbor, has: {kind: decorator, regex: "^@[A-Za-z0-9_.]+\\.(get|post|put|patch|delete|route|api_route)\\("}}
             # a name assigned from the request's input or an upload's filename in the same function
               - inside:
                   kind: function_definition
@@ -59,7 +59,7 @@ enforce:
                     kind: assignment
                     all:
                       - has: {field: left, kind: identifier, pattern: $X}
-                      - has: {field: right, regex: "^(await[[:space:]]+)?(request\\.(args|form|values|GET|POST|query_params|path_params|files)\\b|[[:alnum:]_.]+\\.filename$)"}
+                      - has: {field: right, regex: "^(await\\s+)?(request\\.(args|form|values|GET|POST|query_params|path_params|files)\\b|[A-Za-z0-9_.]+\\.filename$)"}
       # the function checks or strips the name
         not:
           inside:
@@ -77,14 +77,24 @@ enforce:
         B: {type: {module: pathlib, name: PurePath}}
 tests:
   match:
-    - "from pathlib import Path\n\nfrom fastapi import FastAPI\nfrom fastapi.responses import FileResponse\n\napp = FastAPI()\nREPORTS = Path(\"/srv/reports\")\n\n\n@app.get(\"/reports/{name}\")\ndef report(name: str) -> FileResponse:\n    return FileResponse(REPORTS / name)\n"
-    - "import os\n\nfrom flask import Flask, send_file\n\napp = Flask(__name__)\nUPLOADS = \"/srv/uploads\"\n\n\n@app.route(\"/files/<path:filename>\")\ndef download(filename):\n    return send_file(os.path.join(UPLOADS, filename))\n"
-    - "from pathlib import Path\n\nfrom fastapi import FastAPI, UploadFile\n\napp = FastAPI()\nUPLOADS = Path(\"/srv/uploads\")\n\n\n@app.post(\"/upload\")\nasync def upload(file: UploadFile) -> str:\n    dest = UPLOADS / file.filename\n    dest.write_bytes(await file.read())\n    return str(dest)\n"
-    - "import os\n\nfrom flask import request\n\nBASE = \"/srv/exports\"\n\n\ndef export() -> bytes:\n    name = request.args[\"name\"]\n    with open(os.path.join(BASE, f\"{name}.csv\"), \"rb\") as f:\n        return f.read()\n"
+    - files:
+        example.py: "from pathlib import Path\n\nfrom fastapi import FastAPI\nfrom fastapi.responses import FileResponse\n\napp = FastAPI()\nREPORTS = Path(\"/srv/reports\")\n\n\n@app.get(\"/reports/{name}\")\ndef report(name: str) -> FileResponse:\n    return FileResponse(REPORTS / name)\n"
+    - files:
+        example.py: "import os\n\nfrom flask import Flask, send_file\n\napp = Flask(__name__)\nUPLOADS = \"/srv/uploads\"\n\n\n@app.route(\"/files/<path:filename>\")\ndef download(filename):\n    return send_file(os.path.join(UPLOADS, filename))\n"
+    - files:
+        example.py: "from pathlib import Path\n\nfrom fastapi import FastAPI, UploadFile\n\napp = FastAPI()\nUPLOADS = Path(\"/srv/uploads\")\n\n\n@app.post(\"/upload\")\nasync def upload(file: UploadFile) -> str:\n    dest = UPLOADS / file.filename\n    dest.write_bytes(await file.read())\n    return str(dest)\n"
+    - files:
+        example.py: "import os\n\nfrom flask import request\n\nBASE = \"/srv/exports\"\n\n\ndef export() -> bytes:\n    name = request.args[\"name\"]\n    with open(os.path.join(BASE, f\"{name}.csv\"), \"rb\") as f:\n        return f.read()\n"
   no_match:
-    - "from pathlib import Path\n\nfrom fastapi import FastAPI, HTTPException\nfrom fastapi.responses import FileResponse\n\napp = FastAPI()\nREPORTS = Path(\"/srv/reports\")\n\n\n@app.get(\"/reports/{name}\")\ndef report(name: str) -> FileResponse:\n    path = (REPORTS / name).resolve()\n    if not path.is_relative_to(REPORTS.resolve()):\n        raise HTTPException(404)\n    return FileResponse(path)\n"
-    - "from flask import Flask, send_from_directory\n\napp = Flask(__name__)\n\n\n@app.route(\"/files/<path:filename>\")\ndef download(filename):\n    return send_from_directory(\"/srv/uploads\", filename)\n"
-    - "import os\n\nfrom flask import Flask, request\nfrom werkzeug.utils import secure_filename\n\napp = Flask(__name__)\n\n\n@app.post(\"/upload\")\ndef upload() -> str:\n    f = request.files[\"file\"]\n    dest = os.path.join(\"/srv/uploads\", secure_filename(f.filename))\n    f.save(dest)\n    return dest\n"
-    - "from pathlib import Path\n\nfrom fastapi import FastAPI\n\napp = FastAPI()\nDATA = Path(\"/srv/data\")\n\n\n@app.get(\"/items/{item_id}\")\ndef item(item_id: int) -> str:\n    return (DATA / f\"{item_id}.json\").read_text()\n"
-    - "import os\n\n\ndef config_path(base: str, name: str) -> str:\n    return os.path.join(base, name)\n"
-    - "from fastapi import FastAPI\n\napp = FastAPI()\n\n\n@app.get(\"/ratio\")\ndef ratio(total: float, count: float) -> float:\n    return total / count\n"
+    - files:
+        example.py: "from pathlib import Path\n\nfrom fastapi import FastAPI, HTTPException\nfrom fastapi.responses import FileResponse\n\napp = FastAPI()\nREPORTS = Path(\"/srv/reports\")\n\n\n@app.get(\"/reports/{name}\")\ndef report(name: str) -> FileResponse:\n    path = (REPORTS / name).resolve()\n    if not path.is_relative_to(REPORTS.resolve()):\n        raise HTTPException(404)\n    return FileResponse(path)\n"
+    - files:
+        example.py: "from flask import Flask, send_from_directory\n\napp = Flask(__name__)\n\n\n@app.route(\"/files/<path:filename>\")\ndef download(filename):\n    return send_from_directory(\"/srv/uploads\", filename)\n"
+    - files:
+        example.py: "import os\n\nfrom flask import Flask, request\nfrom werkzeug.utils import secure_filename\n\napp = Flask(__name__)\n\n\n@app.post(\"/upload\")\ndef upload() -> str:\n    f = request.files[\"file\"]\n    dest = os.path.join(\"/srv/uploads\", secure_filename(f.filename))\n    f.save(dest)\n    return dest\n"
+    - files:
+        example.py: "from pathlib import Path\n\nfrom fastapi import FastAPI\n\napp = FastAPI()\nDATA = Path(\"/srv/data\")\n\n\n@app.get(\"/items/{item_id}\")\ndef item(item_id: int) -> str:\n    return (DATA / f\"{item_id}.json\").read_text()\n"
+    - files:
+        example.py: "import os\n\n\ndef config_path(base: str, name: str) -> str:\n    return os.path.join(base, name)\n"
+    - files:
+        example.py: "from fastapi import FastAPI\n\napp = FastAPI()\n\n\n@app.get(\"/ratio\")\ndef ratio(total: float, count: float) -> float:\n    return total / count\n"

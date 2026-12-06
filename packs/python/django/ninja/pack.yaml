@@ -1,0 +1,3 @@
+description: Django Ninja schemas.
+when:
+  dep: {ecosystem: pypi, name: django-ninja}

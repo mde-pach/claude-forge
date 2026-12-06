@@ -1,0 +1,50 @@
+local: ["file:"]
+environment_var: VIRTUAL_ENV
+managed_by: python.pm
+manager:
+  fact: python.pm
+  reason: "This project uses uv: `uv add <pkg>` (`--dev` for tooling)."
+  add: "uv add"
+  sync: "uv sync"
+  requirements: "-r"
+subcommands:
+  - sub: ["pip install"]
+    does: install
+    options:
+      value: [-r, --requirement, -c, --constraint, -e, --editable, -i, --index-url, --extra-index-url, -f, --find-links, -t, --target, --prefix, --root, --python, -p, --src, --upgrade-strategy, --platform, --python-version, --implementation, --abi, --only-binary, --no-binary, --progress-bar, --log, --cache-dir, --trusted-host, --proxy, --retries, --timeout, --exists-action, --cert, --client-cert, --global-option, --config-settings, -C, --report, --index-strategy, --keyring-provider, --resolution, --prerelease, --exclude-newer, --link-mode, --override, --overrides, --constraints, --build-constraints, --extra, --group, --default-index, --index, --python-platform, --torch-backend, --directory, --project]
+      requirements: [-r, --requirement]
+      editable: [-e, --editable]
+      elsewhere: [--target, -t, --prefix, --root, --system]
+      interpreter: [--python, -p]
+      dry_run: [--dry-run]
+  - sub: [add]
+    does: add
+    options:
+      value: [--group, -G, --optional, --extra, --package, --index, --rev, --tag, --branch, --source, --python, -p, --directory, --project, -r, --requirements, --constraints, -c, --marker, -m, --bounds, --categories, --suffix, --pip-args, --index-url]
+      requirements: [-r, --requirements]
+      editable: [-e, --editable]
+      interpreter: [--python, -p]
+      dry_run: [--dry-run]
+  - sub: [sync]
+    does: sync
+    options:
+      value: [--extra, --group, --no-group, --only-group, --package, --no-install-package, --script, -p, --python, --directory, --project, --index, --index-url, --default-index, --extra-index-url, -i, -f, --find-links, -C, --config-setting, --cache-dir, --config-file, --color, --resolution, --prerelease, --exclude-newer, --index-strategy, --keyring-provider, --link-mode, --refresh-package, -P, --upgrade-package, --reinstall-package, --python-preference, --env-file, --output-format]
+      interpreter: [--python, -p]
+      dry_run: [--dry-run]
+      locked: [--locked, --frozen]
+  - sub: ["tool install"]
+    does: tool-install
+    options:
+      value: [--from, --with-editable, --with-requirements, -w, --index, --index-url, --default-index, --extra-index-url, -i, -f, --find-links, -p, --python, -C, --config-setting, --directory, --project, --cache-dir, --config-file, --color, --resolution, --prerelease, --exclude-newer, --index-strategy, --keyring-provider, --link-mode, --constraints, -c, --overrides, --build-constraints, --env-file, --python-preference, --extra, --group, --only-group, --no-group, --package, --script]
+      with: [--with]
+      dry_run: [--dry-run]
+  - sub: [run]
+    does: run
+    options:
+      value: [--from, --with, --with-editable, --with-requirements, -w, --index, --index-url, --default-index, --extra-index-url, -i, -f, --find-links, -p, --python, -C, --config-setting, --directory, --project, --cache-dir, --config-file, --color, --resolution, --prerelease, --exclude-newer, --index-strategy, --keyring-provider, --link-mode, --constraints, -c, --overrides, --build-constraints, --env-file, --python-preference, --extra, --group, --only-group, --no-group, --package, --script]
+  - sub: ["tool run"]
+    does: exec
+    options:
+      value: [-p, --python, -C, --config-setting, --directory, --project, --cache-dir, --config-file, --color, --resolution, --prerelease, --exclude-newer, --index-strategy, --keyring-provider, --link-mode, --constraints, -c, --overrides, --build-constraints, --env-file, --python-preference, --extra, --group, --only-group, --no-group, --package, --script]
+      package: [--from, --with, --with-editable, --with-requirements, -w, --index, --index-url, --default-index, --extra-index-url, -i, -f, --find-links]
+    exec: {installed: [{path: ".venv/bin/{name}", executable: true}], remote: "a version or source"}

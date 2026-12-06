@@ -11,10 +11,15 @@ enforce:
         C: {type: {module: ["@cloudflare/workers-types", "@wrangler-types"], name: ExecutionContext}}
 tests:
   match:
-    - "/// <reference types=\"@cloudflare/workers-types\" />\n\nexport default {\n  async fetch(request: Request, env: unknown, ctx: ExecutionContext): Promise<Response> {\n    const { waitUntil } = ctx;\n    waitUntil(fetch(\"https://example.com/log\"));\n    return new Response(\"ok\");\n  },\n};\n"
-    - "/// <reference types=\"@cloudflare/workers-types\" />\n\nexport function track(context: ExecutionContext, work: Promise<void>): void {\n  const { waitUntil, passThroughOnException } = context;\n  passThroughOnException();\n  waitUntil(work);\n}\n"
+    - files:
+        example.ts: "/// <reference types=\"@cloudflare/workers-types\" />\n\nexport default {\n  async fetch(request: Request, env: unknown, ctx: ExecutionContext): Promise<Response> {\n    const { waitUntil } = ctx;\n    waitUntil(fetch(\"https://example.com/log\"));\n    return new Response(\"ok\");\n  },\n};\n"
+    - files:
+        example.ts: "/// <reference types=\"@cloudflare/workers-types\" />\n\nexport function track(context: ExecutionContext, work: Promise<void>): void {\n  const { waitUntil, passThroughOnException } = context;\n  passThroughOnException();\n  waitUntil(work);\n}\n"
   no_match:
-    - "/// <reference types=\"@cloudflare/workers-types\" />\n\nexport default {\n  async fetch(request: Request, env: unknown, ctx: ExecutionContext): Promise<Response> {\n    ctx.waitUntil(fetch(\"https://example.com/log\"));\n    return new Response(\"ok\");\n  },\n};\n"
-    - "/// <reference types=\"@cloudflare/workers-types\" />\n\ninterface Job {\n  waitUntil: (p: Promise<void>) => void;\n}\n\nexport function run(ctx: Job, work: Promise<void>): void {\n  const { waitUntil } = ctx;\n  waitUntil(work);\n}\n"
-    - "/// <reference types=\"@cloudflare/workers-types\" />\n\nexport function headers(request: Request): string | null {\n  const { url } = request;\n  return url;\n}\n"
+    - files:
+        example.ts: "/// <reference types=\"@cloudflare/workers-types\" />\n\nexport default {\n  async fetch(request: Request, env: unknown, ctx: ExecutionContext): Promise<Response> {\n    ctx.waitUntil(fetch(\"https://example.com/log\"));\n    return new Response(\"ok\");\n  },\n};\n"
+    - files:
+        example.ts: "/// <reference types=\"@cloudflare/workers-types\" />\n\ninterface Job {\n  waitUntil: (p: Promise<void>) => void;\n}\n\nexport function run(ctx: Job, work: Promise<void>): void {\n  const { waitUntil } = ctx;\n  waitUntil(work);\n}\n"
+    - files:
+        example.ts: "/// <reference types=\"@cloudflare/workers-types\" />\n\nexport function headers(request: Request): string | null {\n  const { url } = request;\n  return url;\n}\n"
   deps: [{ecosystem: npm, name: "@cloudflare/workers-types", version: "5.20261010.1"}]

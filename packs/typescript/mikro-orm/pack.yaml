@@ -1,0 +1,8 @@
+description: MikroORM configuration and schema commands.
+when:
+  dep: {ecosystem: npm, name: '@mikro-orm/core'}
+norms:
+  - text: |
+      MikroORM: each request works in its own context (`RequestContext` middleware or `em.fork()`); `allowGlobalContext: true` is set only in tests.
+  - text: |
+      Schema changes go through migrations (`migration:create`, `migration:up`); `schema:drop --run`, `schema:fresh --run`, `schema:update --run` and `migration:fresh` need confirmation.

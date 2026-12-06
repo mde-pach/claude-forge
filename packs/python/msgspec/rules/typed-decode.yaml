@@ -9,8 +9,13 @@ enforce:
         F: {regex: "^(json|msgpack|yaml|toml)$"}
 tests:
   match:
-    - "import msgspec\n\n\ndef load(raw: bytes) -> object:\n    return msgspec.json.decode(raw)\n"
-    - "import msgspec\n\n\ndef load(raw: bytes) -> object:\n    return msgspec.msgpack.decode(raw, strict=False)\n"
+    - files:
+        example.py: "import msgspec\n\n\ndef load(raw: bytes) -> object:\n    return msgspec.json.decode(raw)\n"
+    - files:
+        example.py: "import msgspec\n\n\ndef load(raw: bytes) -> object:\n    return msgspec.msgpack.decode(raw, strict=False)\n"
   no_match:
-    - "import msgspec\n\n\nclass User(msgspec.Struct):\n    name: str\n\n\ndef load(raw: bytes) -> User:\n    return msgspec.json.decode(raw, type=User)\n"
-    - "import msgspec\n\n\ndef load(raw: bytes) -> str:\n    return msgspec.json.encode({\"a\": 1}).decode()\n"
+    - files:
+        example.py: "import msgspec\n\n\nclass User(msgspec.Struct):\n    name: str\n\n\ndef load(raw: bytes) -> User:\n    return msgspec.json.decode(raw, type=User)\n"
+    - files:
+        example.py: "import msgspec\n\n\ndef load(raw: bytes) -> str:\n    return msgspec.json.encode({\"a\": 1}).decode()\n"
+  deps: [{ecosystem: pypi, name: msgspec, version: 0.23.0}]

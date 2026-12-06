@@ -1,0 +1,15 @@
+description: "next.config does not set experimental.dynamicIO: Next.js 16 replaced it with the top-level cacheComponents: true, and next build stops on the old key."
+scope: {language: typescript, files: ["next.config.*"]}
+enforce:
+  - ast-grep:
+      rule:
+        kind: pair
+        all:
+          - has: {field: key, regex: "^[\"']?dynamicIO[\"']?$"}
+          - inside: {kind: object, inside: {kind: pair, has: {field: key, regex: "^[\"']?experimental[\"']?$"}}}
+when:
+  dep: {ecosystem: npm, name: next, version: '>=16.0.0'}
+tests:
+  match: [files: {next.config.ts: "import type { NextConfig } from \"next\";\n\nconst nextConfig: NextConfig = {\n  experimental: { dynamicIO: true },\n};\nexport default nextConfig;\n"}, files: {next.config.ts: "module.exports = { experimental: { \"dynamicIO\": true, typedRoutes: true } };\n"}]
+  no_match: [files: {next.config.ts: "import type { NextConfig } from \"next\";\n\nconst nextConfig: NextConfig = {\n  cacheComponents: true,\n  experimental: { typedEnv: true },\n};\nexport default nextConfig;\n"}, files: {next.config.ts: "export default { env: { dynamicIO: \"1\" } };\n"}]
+  deps: [{ecosystem: npm, name: next, version: 16.0.0}]

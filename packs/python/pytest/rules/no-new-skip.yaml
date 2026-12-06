@@ -13,5 +13,6 @@ enforce:
           - {pattern: "pytest.importorskip($$$)"}
           - {kind: decorator, has: {kind: attribute, regex: "^(pytest\\.mark\\.(skip|xfail)|unittest\\.skip)$"}}
 tests:
-  match: ["@pytest.mark.skip(reason=\"flaky\")\ndef test_a():\n    assert 1\n", "@pytest.mark.xfail\ndef test_b():\n    assert 1\n", "def test_c():\n    pytest.skip(\"later\")\n", "np = pytest.importorskip(\"numpy\")\n"]
-  no_match: ["def test_a():\n    assert 1\n", "@pytest.mark.parametrize(\"x\", [1])\ndef test_b(x):\n    assert x\n"]
+  match: [files: {test_example.py: "@pytest.mark.skip(reason=\"flaky\")\ndef test_a():\n    assert 1\n"}, files: {test_example.py: "@pytest.mark.xfail\ndef test_b():\n    assert 1\n"}, files: {test_example.py: "def test_c():\n    pytest.skip(\"later\")\n"}, files: {test_example.py: "np = pytest.importorskip(\"numpy\")\n"}]
+  no_match: [files: {test_example.py: "def test_a():\n    assert 1\n"}, files: {test_example.py: "@pytest.mark.parametrize(\"x\", [1])\ndef test_b(x):\n    assert x\n"}]
+  deps: [{ecosystem: pypi, name: pytest, version: 9.2.0}]

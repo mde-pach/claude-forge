@@ -1,0 +1,3 @@
+description: Tool versions pinned for every machine (mise, asdf .tool-versions, dev containers).
+when:
+  files: ["mise.toml", ".mise.toml", ".tool-versions", ".devcontainer/**", ".devcontainer.json"]

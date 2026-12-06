@@ -1,0 +1,15 @@
+options:
+  value: [-c, --git-dir, --work-tree, --namespace, --exec-path, --config-env]
+  dir: [-C]
+subcommands:
+  - sub: [diff, show, log, blame, status, grep, ls-files]
+    does: read
+  - sub: [checkout]
+    leading: 1
+    options:
+      value: [-s, --source, --conflict, -b, -B, --orphan, --unified, -U, --inter-hunk-context]
+      files_from: [--pathspec-from-file]
+  - sub: [restore]
+    options:
+      value: [-s, --source, --conflict, -b, -B, --orphan, --unified, -U, --inter-hunk-context]
+      files_from: [--pathspec-from-file]

@@ -3,14 +3,21 @@ scope: {files: [".gitlab-ci.yml", ".gitlab/ci/**/*.yml", ".gitlab/ci/**/*.yaml"]
 enforce:
   - grep:
       mode: no-increase
-      pattern: "allow_failure:[[:space:]]*true|when:[[:space:]]*manual|\\|\\|[[:space:]]*(true|exit[[:space:]]+0|:)([[:space:];)\"']|$)"
+      pattern: "allow_failure:\\s*true|when:\\s*manual|\\|\\|\\s*(true|exit\\s+0|:)([\\s;)\"']|$)"
 tests:
   match:
-    - "test:\n  script: pytest\n  allow_failure: true\n"
-    - "deploy:\n  script: ./deploy.sh\n  when: manual\n"
-    - "lint:\n  script:\n    - npm run lint || true\n"
-    - "test:\n  script:\n    - uv run pytest || exit 0\n"
+    - files:
+        .gitlab-ci.yml: "test:\n  script: pytest\n  allow_failure: true\n"
+    - files:
+        .gitlab-ci.yml: "deploy:\n  script: ./deploy.sh\n  when: manual\n"
+    - files:
+        .gitlab-ci.yml: "lint:\n  script:\n    - npm run lint || true\n"
+    - files:
+        .gitlab-ci.yml: "test:\n  script:\n    - uv run pytest || exit 0\n"
   no_match:
-    - "test:\n  script: pytest\n  allow_failure:\n    exit_codes: 137\n"
-    - "test:\n  script:\n    - test -f a || cp b a\n"
-    - "deploy:\n  script: ./deploy.sh\n  when: on_success\n"
+    - files:
+        .gitlab-ci.yml: "test:\n  script: pytest\n  allow_failure:\n    exit_codes: 137\n"
+    - files:
+        .gitlab-ci.yml: "test:\n  script:\n    - test -f a || cp b a\n"
+    - files:
+        .gitlab-ci.yml: "deploy:\n  script: ./deploy.sh\n  when: on_success\n"

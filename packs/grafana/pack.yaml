@@ -1,0 +1,10 @@
+description: Grafana dashboards as code and the Grafana observability stack (Loki, Alloy).
+when:
+  any:
+    - files: ["**/grafana.ini", "**/provisioning/dashboards/*.yaml", "**/provisioning/dashboards/*.yml", "**/*.alloy", "**/loki-config.yaml", "**/loki-config.yml", "**/loki.yaml"]
+    - dep: {ecosystem: pypi, name: [grafanalib, grafana-foundation-sdk]}
+    - dep: {ecosystem: npm, name: '@grafana/grafana-foundation-sdk'}
+    - content: {files: ["**/compose*.yaml", "**/compose*.yml", "**/docker-compose*.yaml", "**/docker-compose*.yml"], pattern: "^\\s*image:\\s*[\"']?(docker\\.io/)?grafana/(grafana|grafana-oss|grafana-enterprise|loki|alloy|promtail)\\b"}
+    - content: {files: ["**/dashboards/**/*.json", "**/grafana/**/*.json"], pattern: '^\s*"schemaVersion"\s*:\s*[0-9]+'}
+    - content: {files: ["**/*.jsonnet", "**/*.libsonnet"], pattern: grafonnet}
+    - content: {files: ["**/*.tf"], pattern: ^\s*resource\s+"grafana_(dashboard|folder)"}

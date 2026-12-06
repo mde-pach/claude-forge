@@ -9,8 +9,13 @@ when:
   dep: {ecosystem: npm, name: drizzle-orm, version: '>=1.0.0-beta.0'}
 tests:
   match:
-    - "import { createInsertSchema } from \"drizzle-zod\";\n"
-    - "export { createSelectSchema } from 'drizzle-valibot';\n"
+    - files:
+        example.ts: "import { createInsertSchema } from \"drizzle-zod\";\n"
+    - files:
+        example.ts: "export { createSelectSchema } from 'drizzle-valibot';\n"
   no_match:
-    - "import { createInsertSchema } from \"drizzle-orm/zod\";\n"
-    - "import { z } from \"zod\";\n"
+    - files:
+        example.ts: "import { createInsertSchema } from \"drizzle-orm/zod\";\n"
+    - files:
+        example.ts: "import { z } from \"zod\";\n"
+  deps: [{ecosystem: npm, name: drizzle-orm, version: 1.0.0-beta.22}]

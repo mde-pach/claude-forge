@@ -1,0 +1,6 @@
+description: Federated GraphQL supergraphs composed with Apollo Rover.
+when:
+  any:
+    - files: ["**/supergraph.yaml", "**/supergraph-config.yaml"]
+    - dep: {ecosystem: npm, name: ['@apollo/subgraph', '@apollo/gateway', '@apollo/rover']}
+    - content: {files: ["**/*.graphql", "**/*.graphqls"], pattern: '@link\(\s*url:\s*"https://specs\.apollo\.dev/federation/'}

@@ -13,8 +13,12 @@ enforce:
                 msg: Pydantic v1 API; use pydantic v2
 tests:
   match:
-    - "from pydantic.v1 import BaseModel\n\n\nclass User(BaseModel):\n    name: str\n"
-    - "from pydantic import v1\n\n\nclass User(v1.BaseModel):\n    name: str\n"
-    - "import pydantic.v1 as pv1\n\n\nclass User(pv1.BaseModel):\n    name: str\n"
+    - files:
+        example.py: "from pydantic.v1 import BaseModel\n\n\nclass User(BaseModel):\n    name: str\n"
+    - files:
+        example.py: "from pydantic import v1\n\n\nclass User(v1.BaseModel):\n    name: str\n"
+    - files:
+        example.py: "import pydantic.v1 as pv1\n\n\nclass User(pv1.BaseModel):\n    name: str\n"
   no_match:
-    - "from pydantic import BaseModel\n\n\nclass User(BaseModel):\n    name: str\n"
+    - files:
+        example.py: "from pydantic import BaseModel\n\n\nclass User(BaseModel):\n    name: str\n"

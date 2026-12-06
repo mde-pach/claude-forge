@@ -1,0 +1,8 @@
+description: No Prisma middleware ($use). Use Client Extensions.
+scope: {language: typescript}
+enforce:
+  - ast-grep:
+      rule: {pattern: "$C.$use($$$)"}
+tests:
+  match: [files: {example.ts: "prisma.$use(async (params, next) => next(params));"}]
+  no_match: [files: {example.ts: "const db = prisma.$extends({ query: {} });"}]

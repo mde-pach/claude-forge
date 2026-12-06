@@ -22,57 +22,62 @@ when:
   dep: {ecosystem: pypi, name: mcp, version: '>=2.0.0'}
 tests:
   match:
-    - |
-      from mcp import MCPError
-      from mcp.server.mcpserver import MCPServer
+    - files:
+        example.py: |
+          from mcp import MCPError
+          from mcp.server.mcpserver import MCPServer
 
-      server = MCPServer("shop")
-
-
-      @server.tool()
-      def order(order_id: int) -> str:
-          if order_id < 0:
-              raise MCPError(-32602, "order_id must be positive")
-          return str(order_id)
-    - |
-      from mcp.server.mcpserver import MCPServer
-      from mcp.shared.exceptions import MCPError as ProtocolError
-
-      app = MCPServer("shop")
+          server = MCPServer("shop")
 
 
-      @app.tool(name="refund")
-      async def refund(order_id: int) -> str:
-          raise ProtocolError(-32603, "refunds are closed")
+          @server.tool()
+          def order(order_id: int) -> str:
+              if order_id < 0:
+                  raise MCPError(-32602, "order_id must be positive")
+              return str(order_id)
+    - files:
+        example.py: |
+          from mcp.server.mcpserver import MCPServer
+          from mcp.shared.exceptions import MCPError as ProtocolError
+
+          app = MCPServer("shop")
+
+
+          @app.tool(name="refund")
+          async def refund(order_id: int) -> str:
+              raise ProtocolError(-32603, "refunds are closed")
   no_match:
-    - |
-      from mcp.server.mcpserver import MCPServer
-      from mcp.server.mcpserver.exceptions import ToolError
+    - files:
+        example.py: |
+          from mcp.server.mcpserver import MCPServer
+          from mcp.server.mcpserver.exceptions import ToolError
 
-      server = MCPServer("shop")
-
-
-      @server.tool()
-      def order(order_id: int) -> str:
-          if order_id < 0:
-              raise ToolError("order_id must be positive")
-          return str(order_id)
-    - |
-      from mcp import MCPError
+          server = MCPServer("shop")
 
 
-      def check(code: int) -> None:
-          if code:
-              raise MCPError(code, "failed")
-    # a subclass the SDK passes on to the client on purpose
-    - |
-      from mcp.server.mcpserver import MCPServer
-      from mcp.shared.exceptions import UrlElicitationRequiredError
+          @server.tool()
+          def order(order_id: int) -> str:
+              if order_id < 0:
+                  raise ToolError("order_id must be positive")
+              return str(order_id)
+    - # a subclass the SDK passes on to the client on purpose
+      files:
+        example.py: |
+          from mcp import MCPError
 
-      server = MCPServer("shop")
+
+          def check(code: int) -> None:
+              if code:
+                  raise MCPError(code, "failed")
+    - files:
+        example.py: |
+          from mcp.server.mcpserver import MCPServer
+          from mcp.shared.exceptions import UrlElicitationRequiredError
+
+          server = MCPServer("shop")
 
 
-      @server.tool()
-      def pay(order_id: int) -> str:
-          raise UrlElicitationRequiredError([])
+          @server.tool()
+          def pay(order_id: int) -> str:
+              raise UrlElicitationRequiredError([])
   deps: [{ecosystem: pypi, name: mcp, version: "2.3.0"}]

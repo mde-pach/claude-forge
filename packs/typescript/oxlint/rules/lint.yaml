@@ -1,0 +1,18 @@
+description: oxlint passes on the added lines with its type-aware rules and no warning (oxlint --type-aware --deny-warnings); without oxlint-tsgolint installed the type-aware run fails, so those rules are never skipped silently.
+scope: {language: typescript}
+enforce:
+  - run:
+      phase: lint
+      whole: {tool: oxlint, op: lint}
+      files: {tool: oxlint, op: lint}
+      fail_on_warnings: true
+tests:
+  match:
+    - head: {tsconfig.json: "{\"compilerOptions\": {\"strict\": true, \"module\": \"esnext\", \"moduleResolution\": \"bundler\", \"target\": \"es2022\"}, \"include\": [\"src\"]}\n"}
+      files: {src/sync.ts: "async function save(): Promise<void> {}\n\nexport function sync(): void {\n  save();\n}\n"}
+    - head: {tsconfig.json: "{\"compilerOptions\": {\"strict\": true, \"module\": \"esnext\", \"moduleResolution\": \"bundler\", \"target\": \"es2022\"}, \"include\": [\"src\"]}\n"}
+      files: {src/sync.ts: "export function sync(): number {\n  const unused = 1;\n  return 2;\n}\n"}
+  no_match:
+    - head: {tsconfig.json: "{\"compilerOptions\": {\"strict\": true, \"module\": \"esnext\", \"moduleResolution\": \"bundler\", \"target\": \"es2022\"}, \"include\": [\"src\"]}\n"}
+      files: {src/sync.ts: "async function save(): Promise<void> {}\n\nexport async function sync(): Promise<void> {\n  await save();\n}\n"}
+  deps: [{ecosystem: npm, name: oxlint, version: 1.90.0}, {ecosystem: npm, name: oxlint-tsgolint, version: 7.0.2009}]

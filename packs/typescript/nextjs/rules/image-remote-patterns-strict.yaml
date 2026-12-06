@@ -1,0 +1,14 @@
+description: "images.remotePatterns has no hostname \"*\" or \"**\": the image optimizer would fetch from any host (an open proxy). Name the hosts."
+scope: {language: typescript, files: ["next.config.*"]}
+enforce:
+  - ast-grep:
+      rule:
+        kind: pair
+        all:
+          - has: {field: key, regex: "^[\"']?hostname[\"']?$"}
+          - has: {field: value, regex: "^[\"'`](\\*\\*?)(\\.\\*\\*?)*[\"'`]$"}
+          - inside: {kind: pair, stopBy: end, has: {field: key, regex: "^[\"']?remotePatterns[\"']?$"}}
+tests:
+  match: [files: {next.config.ts: "export default { images: { remotePatterns: [{ protocol: \"https\", hostname: \"**\" }] } };\n"}, files: {next.config.ts: "export default { images: { remotePatterns: [{ hostname: '*' }] } };\n"}]
+  no_match: [files: {next.config.ts: "export default { images: { remotePatterns: [{ protocol: \"https\", hostname: \"**.example.com\" }, new URL(\"https://cdn.example.com/**\")] } };\n"}]
+  deps: [{ecosystem: npm, name: next, version: 16.0.0}]

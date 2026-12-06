@@ -1,0 +1,3 @@
+description: Argo CD GitOps repositories (Applications, ApplicationSets, AppProjects) and Argo Rollouts.
+when:
+  content: {files: ["**/*.yaml", "**/*.yml"], pattern: "^kind:[ \\t]*[\"']?(Application|ApplicationSet|AppProject|Rollout)[\"']?[ \\t]*(#.*)?$"}

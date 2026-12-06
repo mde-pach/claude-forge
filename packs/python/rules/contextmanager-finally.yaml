@@ -20,10 +20,16 @@ enforce:
               has: {kind: decorator, regex: "^@(contextlib\\.)?(async)?contextmanager$"}
 tests:
   match:
-    - "from contextlib import contextmanager\n\n\n@contextmanager\ndef connection(pool):\n    conn = pool.acquire()\n    yield conn\n    pool.release(conn)\n"
-    - "import contextlib\n\n\n@contextlib.asynccontextmanager\nasync def lifespan(app):\n    await app.start()\n    state = yield\n    await app.stop()\n"
+    - files:
+        example.py: "from contextlib import contextmanager\n\n\n@contextmanager\ndef connection(pool):\n    conn = pool.acquire()\n    yield conn\n    pool.release(conn)\n"
+    - files:
+        example.py: "import contextlib\n\n\n@contextlib.asynccontextmanager\nasync def lifespan(app):\n    await app.start()\n    state = yield\n    await app.stop()\n"
   no_match:
-    - "from contextlib import contextmanager\n\n\n@contextmanager\ndef connection(pool):\n    conn = pool.acquire()\n    try:\n        yield conn\n    finally:\n        pool.release(conn)\n"
-    - "from contextlib import contextmanager\n\n\n@contextmanager\ndef locked(lock):\n    with lock:\n        yield\n"
-    - "from contextlib import contextmanager\n\n\n@contextmanager\ndef settings(values):\n    values[\"debug\"] = True\n    yield values\n"
-    - "def numbers():\n    yield 1\n    print(\"after\")\n"
+    - files:
+        example.py: "from contextlib import contextmanager\n\n\n@contextmanager\ndef connection(pool):\n    conn = pool.acquire()\n    try:\n        yield conn\n    finally:\n        pool.release(conn)\n"
+    - files:
+        example.py: "from contextlib import contextmanager\n\n\n@contextmanager\ndef locked(lock):\n    with lock:\n        yield\n"
+    - files:
+        example.py: "from contextlib import contextmanager\n\n\n@contextmanager\ndef settings(values):\n    values[\"debug\"] = True\n    yield values\n"
+    - files:
+        example.py: "def numbers():\n    yield 1\n    print(\"after\")\n"

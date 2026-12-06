@@ -14,8 +14,11 @@ enforce:
         S: {type: {package: stripe, name: Stripe}}
 tests:
   match:
-    - "import Stripe from \"stripe\";\n\nexport function verify(stripe: Stripe, body: string, sig: string, secret: string) {\n  return stripe.webhooks.constructEvent(body, sig, secret);\n}\n"
+    - files:
+        example.ts: "import Stripe from \"stripe\";\n\nexport function verify(stripe: Stripe, body: string, sig: string, secret: string) {\n  return stripe.webhooks.constructEvent(body, sig, secret);\n}\n"
   no_match:
-    - "import Stripe from \"stripe\";\n\nexport async function verify(stripe: Stripe, body: string, sig: string, secret: string) {\n  return await stripe.webhooks.constructEventAsync(body, sig, secret);\n}\n"
-    - "const hooks = { webhooks: { constructEvent: (p: string) => p } };\n\nexport const e = hooks.webhooks.constructEvent(\"x\");\n"
+    - files:
+        example.ts: "import Stripe from \"stripe\";\n\nexport async function verify(stripe: Stripe, body: string, sig: string, secret: string) {\n  return await stripe.webhooks.constructEventAsync(body, sig, secret);\n}\n"
+    - files:
+        example.ts: "const hooks = { webhooks: { constructEvent: (p: string) => p } };\n\nexport const e = hooks.webhooks.constructEvent(\"x\");\n"
   deps: [{ecosystem: npm, name: stripe, version: "23.0.0"}]

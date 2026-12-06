@@ -1,0 +1,10 @@
+description: Services monitored with Datadog (its tracers, agent configuration or monitors as code).
+when:
+  any:
+    - dep: {ecosystem: pypi, name: [ddtrace, datadog]}
+    - dep: {ecosystem: npm, name: [dd-trace, '@datadog/browser-rum']}
+    - files: ["**/datadog.yaml", "**/datadog.yml"]
+    - content: {files: ["**/go.mod"], pattern: github\.com/DataDog/dd-trace-go|gopkg\.in/DataDog/dd-trace-go}
+    - content: {files: ["**/pom.xml", "**/build.gradle", "**/build.gradle.kts"], pattern: com\.datadoghq}
+    - content: {files: ["**/*.tf"], pattern: ^\s*resource\s+"datadog_}
+    - content: {files: ["**/Dockerfile", "**/*.yaml", "**/*.yml"], pattern: \bDD_(SERVICE|ENV|AGENT_HOST|TRACE_AGENT_URL|API_KEY|SITE)\b}

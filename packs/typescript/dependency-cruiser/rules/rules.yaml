@@ -48,3 +48,4 @@ tests:
         src/ui/legacy.ts: "import { db } from \"../db/client\";\n\nexport const legacy = db;\n"
       files:
         src/services/users.ts: "import { db } from \"../db/client\";\n\nexport function users(): string[] {\n  return db.query(\"select name from users order by name\");\n}\n"
+  deps: [{ecosystem: npm, name: dependency-cruiser, version: 18.7.2}]

@@ -3,9 +3,10 @@ scope: {files: ["**/*.tf", "**/*.tofu"]}
 enforce:
   - grep:
       mode: no-decrease
-      pattern: "(prevent_destroy|deletion_protection)[[:space:]]*=[[:space:]]*true"
+      pattern: "(prevent_destroy|deletion_protection)\\s*=\\s*true"
 tests:
   match:
-    - "resource \"aws_db_instance\" \"main\" {\n  deletion_protection = true\n\n  lifecycle {\n    prevent_destroy = true\n  }\n}\n"
+    - {head: {main.tf: "resource \"aws_db_instance\" \"main\" {\n  deletion_protection = true\n\n  lifecycle {\n    prevent_destroy = true\n  }\n}\n"}, files: {main.tf: ''}}
   no_match:
-    - "resource \"aws_db_instance\" \"main\" {\n  deletion_protection = var.protect\n}\n"
+    - files:
+        example.tf: "resource \"aws_db_instance\" \"main\" {\n  deletion_protection = var.protect\n}\n"

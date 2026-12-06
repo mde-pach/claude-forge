@@ -1,0 +1,8 @@
+description: No legacy-peer-deps=true or force=true in .npmrc; they hide every peer dependency conflict of every install.
+scope: {files: ["**/.npmrc"]}
+enforce:
+  - grep:
+      pattern: "^\\s*(legacy-peer-deps|force)\\s*=\\s*true"
+tests:
+  match: [files: {.npmrc: "registry=https://registry.npmjs.org/\nlegacy-peer-deps=true\n"}, files: {.npmrc: "force = true\n"}]
+  no_match: [files: {.npmrc: "registry=https://registry.npmjs.org/\nlegacy-peer-deps=false\n"}, files: {.npmrc: "# legacy-peer-deps=true\n"}]

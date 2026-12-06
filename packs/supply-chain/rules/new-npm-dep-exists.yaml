@@ -3,8 +3,7 @@ scope: {files: ["**/package.json"]}
 enforce:
   - run:
       phase: lint
-      whole:
-        shell: forge_new_deps npm $FORGE_COOLDOWN_SECONDS
+      whole: {extension: new-deps, with: {ecosystem: npm, cooldown_seconds: 259200}}
       when_changed: ["**/package.json"]
 tests:
   match:

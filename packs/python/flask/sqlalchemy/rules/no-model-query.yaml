@@ -8,9 +8,13 @@ enforce:
         M: {type: {package: flask_sqlalchemy}}
 tests:
   match:
-    - "from flask_sqlalchemy import SQLAlchemy\n\ndb = SQLAlchemy()\n\n\nclass User(db.Model):\n    pass\n\n\ndef everyone():\n    return User.query.all()\n"
-    - "from flask_sqlalchemy import SQLAlchemy\n\ndb = SQLAlchemy()\n\n\nclass User(db.Model):\n    pass\n\n\ndef one(user_id: int):\n    return User.query.filter_by(id=user_id).first_or_404()\n"
+    - files:
+        example.py: "from flask_sqlalchemy import SQLAlchemy\n\ndb = SQLAlchemy()\n\n\nclass User(db.Model):\n    pass\n\n\ndef everyone():\n    return User.query.all()\n"
+    - files:
+        example.py: "from flask_sqlalchemy import SQLAlchemy\n\ndb = SQLAlchemy()\n\n\nclass User(db.Model):\n    pass\n\n\ndef one(user_id: int):\n    return User.query.filter_by(id=user_id).first_or_404()\n"
   no_match:
-    - "from flask_sqlalchemy import SQLAlchemy\n\ndb = SQLAlchemy()\n\n\nclass User(db.Model):\n    pass\n\n\ndef one(user_id: int):\n    return db.session.get(User, user_id)\n"
-    - "class Search:\n    query = \"\"\n\n\nterm = Search.query\n"
+    - files:
+        example.py: "from flask_sqlalchemy import SQLAlchemy\n\ndb = SQLAlchemy()\n\n\nclass User(db.Model):\n    pass\n\n\ndef one(user_id: int):\n    return db.session.get(User, user_id)\n"
+    - files:
+        example.py: "class Search:\n    query = \"\"\n\n\nterm = Search.query\n"
   deps: [{ecosystem: pypi, name: flask, version: "3.1.3"}, {ecosystem: pypi, name: flask-sqlalchemy, version: "3.1.1"}]

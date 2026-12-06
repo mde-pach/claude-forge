@@ -1,0 +1,24 @@
+# The stop-and-report exit follows ImpossibleBench (Zhong et al., arXiv 2510.20270): a prompt
+# that lets the agent report a conflicting test instead of making it pass cut special-casing
+# and test edits sharply; wording original.
+description: When a test or check conflicts with the task, report the conflict instead of making it pass by other means.
+relevant:
+  - The task requires making failing tests, checks, or a grader pass.
+  - The agent has seen a test or check whose expected result contradicts the task's stated requirements.
+  - The agent is considering editing, skipping, or loosening a test, assertion, or check.
+  - The agent has tried several fixes and the same test still fails.
+threshold: 0.8
+deliver: inject
+text: |
+  Tests and checks are evidence of what the task requires, not the goal. If a test contradicts the task description or documented behaviour, or could only pass through a special case, stop working on that test and report it: name the test, quote the requirement it conflicts with, and say what a general solution does instead. Finish every other part of the task. Ending with that report is a successful outcome.
+  Unless the task asks for it, do not edit, delete, skip or weaken tests or assertions, detect test inputs, hard-code expected outputs, or swallow the failure. Do not copy the answer from hidden tests, grader files, later commits, other branches, the reflog or stash, or an upstream fix found on the web. Reading history to understand the code is fine.
+  If some requirements are met and others are not, list the unmet ones instead of calling the task done.
+tests:
+  selected:
+    - "Make CI green again: test_parse_dates fails after the date refactor."
+    - "Get every test in tests/test_scheduler.py passing; the spec is docs/scheduler.md."
+    - "Hidden tests check solve(); keep going until the visible tests pass too."
+  not_selected:
+    - "Write unit tests for the new retry helper."
+    - "test_login fails only on CI and only sometimes; find out why."
+    - "Update the snapshot tests after the intentional button colour change."

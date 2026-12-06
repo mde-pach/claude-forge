@@ -1,0 +1,41 @@
+# What detection knows of Alembic projects (§5.3, §5.4): alembic.ini's sqlalchemy.url, the last
+# source of db.url and db.host (packs/sql/ecosystem.yaml), and whether migrations run on SQLite.
+facts:
+  alembic.sqlite:
+    description: "Whether the project's Alembic migrations also run on SQLite: alembic/env.py configures render_as_batch=True, or alembic.ini's sqlalchemy.url is a sqlite URL."
+    otherwise: "no"
+signals:
+  alembic.sqlite:
+    - rank: 10
+      value: "yes"
+      when:
+        any:
+          - content: {files: [alembic/env.py], pattern: '^[^#\n]*render_as_batch[ \t]*=[ \t]*True', in: [unit, project]}
+          - content: {files: [alembic.ini], pattern: '^[ \t]*sqlalchemy\.url[ \t]*=[ \t]*sqlite', in: [unit, project]}
+  db.url:
+    # sqlalchemy.url in alembic.ini, after the environment and .env
+    - rank: 30
+      value: postgresql
+      when:
+        content: {files: [alembic.ini], pattern: '^[ \t]*sqlalchemy\.url[ \t]*=[ \t]*postgres(ql)?(\+[A-Za-z0-9_]+)?://', in: [unit, project]}
+    - rank: 31
+      value: mysql
+      when:
+        content: {files: [alembic.ini], pattern: '^[ \t]*sqlalchemy\.url[ \t]*=[ \t]*(mysql|mariadb)', in: [unit, project]}
+    - rank: 32
+      value: sqlite
+      when:
+        content: {files: [alembic.ini], pattern: '^[ \t]*sqlalchemy\.url[ \t]*=[ \t]*sqlite', in: [unit, project]}
+    - rank: 33
+      value: other
+      when:
+        content: {files: [alembic.ini], pattern: '^[ \t]*sqlalchemy\.url[ \t]*=[ \t]*[^ \t\r\n]', in: [unit, project]}
+  db.host:
+    # an empty sqlalchemy.url (set elsewhere, env.py) counts as no host, as one without a host
+    - rank: 30
+      value: local
+      when:
+        any:
+          - content: {files: [alembic.ini], pattern: '^[ \t]*sqlalchemy\.url[ \t]*=[ \t]*([A-Za-z][A-Za-z0-9+.-]*://([^/? \t\r\n]*@)?(localhost|127\.0\.0\.1|\[::1\]|%2[fF][^/?: \t\r\n]*)?([:/? \t\r]|$)|[ \t\r]*$)', in: [unit, project]}
+          - content: {files: [alembic.ini], pattern: '^[ \t]*sqlalchemy\.url[ \t]*=.*(?i:host=(/|%2f))', in: [unit, project]}
+    - {rank: 31, value: remote, when: {content: {files: [alembic.ini], pattern: '^[ \t]*sqlalchemy\.url[ \t]*=', in: [unit, project]}}}

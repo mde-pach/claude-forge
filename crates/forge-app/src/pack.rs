@@ -1157,7 +1157,8 @@ impl RuleCases<'_> {
         for t in tools {
             let codes: Vec<String> = case.code.clone().map_or_else(|| t.codes.clone(), |c| vec![c]);
             let hits = crate::audit::case_hits(at, rule, t, (expect, test))?;
-            for h in hits.iter().filter(|h| h.code.as_ref().is_some_and(|c| codes.contains(c))) {
+            // an enforcement naming no codes (the tool's whole report, settings alone) is matched by any report
+            for h in hits.iter().filter(|h| codes.is_empty() || h.code.as_ref().is_some_and(|c| codes.contains(c))) {
                 found += 1;
                 if h.severity == forge_core::output::Severity::Error {
                     errors += 1;
@@ -1167,6 +1168,7 @@ impl RuleCases<'_> {
             }
         }
         let codes = case.code.clone().unwrap_or_else(|| tools.iter().flat_map(|t| t.codes.clone()).collect::<Vec<_>>().join(", "));
+        let codes = if codes.is_empty() { "no finding".to_owned() } else { codes };
         Ok(if want(case) {
             (found > 0, if found > 0 { reported.join("; ") } else { format!("{codes} not reported") })
         } else {

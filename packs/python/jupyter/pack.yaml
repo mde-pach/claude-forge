@@ -1,0 +1,6 @@
+description: Jupyter notebooks in the repository.
+when:
+  files: ["**/*.ipynb"]
+norms:
+  - text: |
+      Notebooks are committed with their outputs cleared and execution counts null.

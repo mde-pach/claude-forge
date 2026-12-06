@@ -3,12 +3,17 @@ scope: {files: ["**/*.tf", "**/*.tofu"]}
 enforce:
   - grep:
       mode: no-increase
-      pattern: "(#|//)[[:space:]]*(trivy:ignore:|tfsec:ignore:|checkov:skip=|tflint-ignore:)"
+      pattern: "(#|//)\\s*(trivy:ignore:|tfsec:ignore:|checkov:skip=|tflint-ignore:)"
 tests:
   match:
-    - "#trivy:ignore:AVD-AWS-0089\nresource \"aws_s3_bucket\" \"logs\" {}\n"
-    - "resource \"aws_s3_bucket\" \"logs\" {\n  # checkov:skip=CKV_AWS_18: no access logs\n}\n"
-    - "# tflint-ignore: terraform_unused_declarations\nvariable \"x\" {}\n"
-    - "// tfsec:ignore:aws-s3-enable-versioning\nresource \"aws_s3_bucket\" \"b\" {}\n"
+    - files:
+        example.tf: "#trivy:ignore:AVD-AWS-0089\nresource \"aws_s3_bucket\" \"logs\" {}\n"
+    - files:
+        example.tf: "resource \"aws_s3_bucket\" \"logs\" {\n  # checkov:skip=CKV_AWS_18: no access logs\n}\n"
+    - files:
+        example.tf: "# tflint-ignore: terraform_unused_declarations\nvariable \"x\" {}\n"
+    - files:
+        example.tf: "// tfsec:ignore:aws-s3-enable-versioning\nresource \"aws_s3_bucket\" \"b\" {}\n"
   no_match:
-    - "# ignore the legacy bucket until it is migrated\nresource \"aws_s3_bucket\" \"logs\" {}\n"
+    - files:
+        example.tf: "# ignore the legacy bucket until it is migrated\nresource \"aws_s3_bucket\" \"logs\" {}\n"

@@ -1,15 +1,28 @@
 description: uv.lock matches pyproject.toml; a stale lock is updated with uv lock.
 enforce:
-  # Forge keeps the lock in sync (forge_lock uv relocks a stale one; §10.5), after the lint
-  # stage's new-dependency checks
-  - run:
-      phase: codegen
-      whole: {function: lock-sync, with: {tool: uv}}
-      when_changed: [pyproject.toml, uv.lock]
-after_edit:
-  changed: [pyproject.toml, uv.toml]
-  exists: [uv.lock]
-  unless_added: pyproject.toml
-  check: [uv, lock, --check]
-  run: [uv, lock, --quiet]
-  says: uv.lock was updated to match pyproject.toml.
+  # Forge keeps the lock in sync (lock-sync relocks a stale one), after the lint phase's
+  # new-dependency checks
+  - run: {phase: codegen, whole: {function: lock-sync, with: {tool: uv}}, when_changed: [pyproject.toml, uv.lock]}
+# after an edit, a stale lock the project has is relocked; never when the edit gave
+# pyproject.toml a dependency name: the new-dependency checks run first, at Stop
+fix:
+  check: {tool: uv, op: lock-check}
+  apply: {tool: uv, op: lock}
+  when_changed: [pyproject.toml, uv.toml]
+  requires: [uv.lock]
+  unless_new_dependency: pyproject.toml
+  applied: uv.lock was updated to match pyproject.toml.
+  needed: uv.lock does not match pyproject.toml
+tests:
+  match:
+    - head:
+        pyproject.toml: "[project]\nname = \"shop\"\nversion = \"0.1.0\"\nrequires-python = \">=3.12\"\ndependencies = []\n"
+        uv.lock: "version = 1\nrevision = 3\nrequires-python = \">=3.12\"\n\n[[package]]\nname = \"shop\"\nversion = \"0.1.0\"\nsource = { virtual = \".\" }\n"
+      files:
+        pyproject.toml: "[project]\nname = \"shop\"\nversion = \"0.1.0\"\nrequires-python = \">=3.12\"\ndependencies = [\"httpx>=0.28\"]\n"
+  no_match:
+    - head:
+        pyproject.toml: "[project]\nname = \"shop\"\nversion = \"0.1.0\"\nrequires-python = \">=3.12\"\ndependencies = []\n"
+        uv.lock: "version = 1\nrevision = 3\nrequires-python = \">=3.12\"\n\n[[package]]\nname = \"shop\"\nversion = \"0.1.0\"\nsource = { virtual = \".\" }\n"
+      files:
+        src/shop/__init__.py: "x = 1\n"

@@ -1,0 +1,12 @@
+description: No @ts-ignore. Fix the type, or use @ts-expect-error with a reason.
+scope: {language: typescript, scratch: true}
+enforce:
+  - tool: {tool: biome, codes: [lint/suspicious/noTsIgnore]}
+  - tool: {tool: oxlint, codes: [typescript(ban-ts-comment)]}
+  - ast-grep:
+      rule: {kind: comment, regex: "^(//|/\\*)\\s*@ts-ignore"}
+      stand_in: true
+tests:
+  match: [files: {example.ts: "// @ts-ignore\nconst x: number = \"a\";\n"}, files: {example.ts: "/* @ts-ignore */\nconst x: number = \"a\";\n"}]
+  no_match: [files: {example.ts: "// @ts-expect-error legacy API\nconst x: number = \"a\";\n"}, files: {example.ts: "// ts-ignore is banned\nconst y = 1;\n"}]
+  deps: [{ecosystem: npm, name: '@biomejs/biome', version: 2.6.3}, {ecosystem: npm, name: oxlint, version: 1.90.0}, {ecosystem: npm, name: oxlint-tsgolint, version: 7.0.2009}]

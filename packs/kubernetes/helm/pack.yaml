@@ -1,0 +1,9 @@
+description: Helm charts, linted and rendered.
+when:
+  files: ["**/Chart.yaml"]
+code:
+  - kind: check
+    name: helm
+    description: "helm lint --strict on each changed chart, and helm template validated by kubeconform's validate."
+    roles: [helm-charts]
+    tools: [helm, kubeconform]

@@ -1,0 +1,9 @@
+description: No next/router. Use next/navigation.
+scope: {language: typescript}
+enforce:
+  - ast-grep:
+      rule: {kind: import_statement, has: {field: source, regex: "^[\"']next/router[\"']$"}}
+tests:
+  match: [files: {example.ts: "import { useRouter } from \"next/router\";"}, files: {example.ts: "import Router from 'next/router';"}]
+  no_match: [files: {example.ts: "import { useRouter } from \"next/navigation\";"}]
+  deps: [{ecosystem: npm, name: next, version: 16.0.0}]

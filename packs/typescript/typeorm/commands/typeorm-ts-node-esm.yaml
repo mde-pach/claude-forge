@@ -1,0 +1,2 @@
+options:
+  value: [-d, --dataSource, --config]

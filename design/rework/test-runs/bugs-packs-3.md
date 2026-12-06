@@ -19,21 +19,20 @@ Before: 31 of 82 failing after the first fix; after this round: 11 of 82 failing
 | oxlint's Next.js codes `next(x)` were written as `next/x` ("Plugin 'next' not found") | `effective.at` entry placing them at `/rules/nextjs~1{name}` | migrate.py |
 | A skipped case's detail was Rust Debug text (`Unavailable(Note { … })`) | the skip's note text | crates/forge-app/src/pack.rs |
 
-## Remaining (11 cases)
+## Follow-up (R204)
 
-Tool availability:
+| Cause | Fix | Where |
+|---|---|---|
+| yarn 1.22.22 on PATH stopped `typescript/yarn/lock-sync` | yarn and pnpm get `source: [path, pinned]` and an npm pin (`@yarnpkg/cli-dist` 4.18.1, `pnpm` 12.16.1); a copy found before the pin whose version no range covers gives way to the pin | migrate.py; crates/forge-tools/src/resolve.rs `resolve_one` |
+| `typescript/tsc` (settings only, no codes) could never match: the audit looked only for the enforcement's codes; the `config` example wrote `tsconfig.{stem}.json` literally and passed the test file beside `-p` (TS5042) | no codes: any report matches; `{stem}`/`{file}` filled and the config file passed as the operation's argument (06.109) | crates/forge-app/src/pack.rs `audited`, crates/forge-app/src/audit.rs `Written` |
 
-- `typescript/yarn/lock-sync` (1): the yarn tool is `source: [path]`; this machine's PATH has yarn 1.22.22, which no
-  range covers (`uncovered: absent`), so the rule is not enforced. Not impossible (Yarn 4 ships as
-  `@yarnpkg/cli-dist`), but a pin needs a decision: resolution stops at an uncovered PATH copy (06.x) instead of
-  trying the next source, so `[path, pinned]` would still stop at yarn 1. Engine change or yarn pinned-only: owner's call.
+## Remaining (9 cases, not tool availability)
 
-Not availability (the tools now run; rule or case data):
-
-- `typescript/prettier/format` #0, #1 match, `kubernetes/helm/lint` #0 match: no finding.
-- `typescript/eslint/lint` #0, #1 no_match: eslint's `--max-warnings 0` fails on a `no-console` warning / prints nothing.
+- `typescript/prettier/format` #0, #1 match, `kubernetes/helm/lint` #0 match: no finding (`python/format` #0 match fails the
+  same way: "ok: only warnings"; the format phase's turn-end handling, not the packs).
+- `typescript/eslint/lint` #0, #1 no_match: #0 fails with an empty output under Forge (eslint by hand on the same files
+  exits 0); #1 is a warning on a line the change did not add, which `--max-warnings=0` still fails on.
 - `typescript/oxlint/lint` #0 no_match: the lint fails, printing nothing.
 - `typescript/vue/typecheck` #0 match: the error was already at the turn start (the head holds it).
 - `typescript/better-auth/schema-check` #0 match ("Could not load the Better Auth configuration": the config imports
   `@prisma/client`, never generated), #0 no_match (skips: no Better Auth config in the case).
-- `typescript/tsc` #0 match: not reported.

@@ -1,0 +1,4 @@
+description: "Changesets' change files: .changeset/*.md where .changeset/config.json is"
+config:
+  - from: [exists: .changeset/config.json]
+    patterns: [".changeset/*.md", "!.changeset/README.md"]

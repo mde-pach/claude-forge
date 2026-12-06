@@ -1,0 +1,2 @@
+description: "generated modules: not the project's own sources (sources_any and the vendored-path checks skip them)"
+non_source: true

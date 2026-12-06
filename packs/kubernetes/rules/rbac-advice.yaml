@@ -4,8 +4,7 @@ severity: advice
 enforce:
   - run:
       phase: lint
-      whole:
-        shell: forge_do kube-linter lint wildcard-in-rules cluster-admin-role-binding -- $(forge_kube_manifests)
+      whole: {extension: kube-manifests, with: {op: lint, checks: [wildcard-in-rules, cluster-admin-role-binding]}}
 tests:
   match:
     - files: {deploy/rbac.yaml: "apiVersion: rbac.authorization.k8s.io/v1\nkind: Role\nmetadata:\n  name: operator\nrules:\n  - apiGroups: [\"\"]\n    resources: [\"*\"]\n    verbs: [\"*\"]\n"}

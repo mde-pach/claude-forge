@@ -1,0 +1,11 @@
+description: "Entity changes come with a migration: once the migrations have run on the local database (mikro-orm migration:up), mikro-orm migration:check finds no schema change."
+scope: {language: typescript}
+when:
+  facts: {db.host: local}
+unmet: no local database
+enforce:
+  - run:
+      phase: migration
+      whole:
+        shell: '{op:mikro-orm/migrate} && {op:mikro-orm/migrations-check}'
+      timeout: 180

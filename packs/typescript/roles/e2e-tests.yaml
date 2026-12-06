@@ -1,0 +1,2 @@
+description: "end-to-end tests"
+files: ["e2e/**", "tests/e2e/**"]

@@ -1,0 +1,18 @@
+description: "The Biome checks switched on in vue code report as errors: fix what Biome says."
+scope: {"files": ["**/*.vue", "**/*.ts", "**/*.mts", "**/*.cts"]}
+enforce:
+  # setup() does not destructure its props parameter: the destructured values are read once and lose reactivity (use props.x, toRefs(props) or toRef(props, "x")).
+  - tool:
+      tool: biome
+      codes: [lint/correctness/noVueSetupPropsReactivityLoss, lint/correctness/noVueRefAsOperand, lint/correctness/useVueVForKey, lint/correctness/noVueVIfWithVFor, lint/correctness/useVueValidVBind, lint/correctness/useVueValidVOn, lint/correctness/useVueValidVIf, lint/correctness/useVueValidVElse, lint/correctness/useVueValidVElseIf, lint/correctness/useVueValidVHtml, lint/correctness/useVueValidVText, lint/correctness/useVueValidTemplateRoot, lint/correctness/useVueValidVFor]
+      settings:
+        html:
+          experimentalFullSupportEnabled: true
+tests:
+  match:
+    - files:
+        src/List.vue: "<script setup lang=\"ts\">\nconst xs = [1, 2];\n</script>\n\n<template>\n  <ul><li v-for=\"x in xs\">{{ x }}</li></ul>\n</template>\n"
+  no_match:
+    - files:
+        src/List.vue: "<script setup lang=\"ts\">\nconst xs = [1, 2];\n</script>\n\n<template>\n  <ul><li v-for=\"x in xs\" :key=\"x\">{{ x }}</li></ul>\n</template>\n"
+  deps: [{ecosystem: npm, name: vue, version: 3.0.0}, {ecosystem: npm, name: '@biomejs/biome', version: 2.6.3}]

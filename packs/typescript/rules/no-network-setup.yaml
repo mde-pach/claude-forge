@@ -1,0 +1,14 @@
+description: "The tests' no-network setup file keeps its nock.disableNetConnect(): without it every test may reach the network again. A test that needs a remote service mocks it or starts it locally; letting tests reach the network is the user's decision: ask them."
+scope: {files: ["**/test/no-network.ts", "**/test/no-network.cjs"]}
+enforce:
+  - grep:
+      mode: no-decrease
+      pattern: "disableNetConnect\\(\\)"
+tests:
+  match:
+    - {head: {test/no-network.ts: "import nock from \"nock\";\n\nnock.disableNetConnect();\nnock.enableNetConnect((host) => /^(localhost|127\\.0\\.0\\.1)(:\\d+)?$/.test(host));\n"}, files: {test/no-network.ts: ''}}
+  no_match:
+    - files:
+        test/no-network.ts: "import nock from \"nock\";\n\nnock.enableNetConnect();\n"
+    - files:
+        test/no-network.ts: "if (typeof Request !== \"undefined\") {\n  const nock = require(\"nock\");\n\n  afterAll(() => nock.restore());\n}\n"

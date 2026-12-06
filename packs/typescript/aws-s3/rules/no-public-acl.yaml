@@ -39,9 +39,13 @@ enforce:
         C: {type: {package: "@aws-sdk/client-s3", name: [PutObjectCommand, CreateMultipartUploadCommand, CopyObjectCommand]}}
 tests:
   match:
-    - "import { PutObjectCommand } from \"@aws-sdk/client-s3\";\n\nexport const put = (Key: string, Body: string) => new PutObjectCommand({ Bucket: \"assets\", Key, Body, ACL: \"public-read\" });\n"
-    - "import { createPresignedPost } from \"@aws-sdk/s3-presigned-post\";\nimport type { S3Client } from \"@aws-sdk/client-s3\";\n\nexport const post = (client: S3Client, Key: string) => createPresignedPost(client, { Bucket: \"assets\", Key, Fields: { acl: \"public-read\" } });\n"
+    - files:
+        example.ts: "import { PutObjectCommand } from \"@aws-sdk/client-s3\";\n\nexport const put = (Key: string, Body: string) => new PutObjectCommand({ Bucket: \"assets\", Key, Body, ACL: \"public-read\" });\n"
+    - files:
+        example.ts: "import { createPresignedPost } from \"@aws-sdk/s3-presigned-post\";\nimport type { S3Client } from \"@aws-sdk/client-s3\";\n\nexport const post = (client: S3Client, Key: string) => createPresignedPost(client, { Bucket: \"assets\", Key, Fields: { acl: \"public-read\" } });\n"
   no_match:
-    - "import { PutObjectCommand } from \"@aws-sdk/client-s3\";\n\nexport const put = (Key: string, Body: string) => new PutObjectCommand({ Bucket: \"assets\", Key, Body, ACL: \"private\" });\n"
-    - "class Upload {\n  constructor(readonly o: object) {}\n}\n\nexport const u = new Upload({ ACL: \"public-read\" });\n"
+    - files:
+        example.ts: "import { PutObjectCommand } from \"@aws-sdk/client-s3\";\n\nexport const put = (Key: string, Body: string) => new PutObjectCommand({ Bucket: \"assets\", Key, Body, ACL: \"private\" });\n"
+    - files:
+        example.ts: "class Upload {\n  constructor(readonly o: object) {}\n}\n\nexport const u = new Upload({ ACL: \"public-read\" });\n"
   deps: [{ecosystem: npm, name: "@aws-sdk/client-s3", version: "3.1149.0"}]

@@ -50,9 +50,15 @@ enforce:
                 - has: {field: parameter, kind: identifier, not: {regex: "^_"}}
 tests:
   match:
-    - "import { defineAction } from \"astro:actions\";\nimport { db, Comment } from \"astro:db\";\n\nexport const server = {\n  comment: defineAction({\n    accept: \"form\",\n    handler: async (form) => {\n      await db.insert(Comment).values({ body: String(form.get(\"body\")) });\n    },\n  }),\n};\n"
-    - "import { defineAction } from \"astro:actions\";\n\nexport const server = {\n  like: defineAction({\n    async handler({ postId }: { postId: string }) {\n      return { postId };\n    },\n  }),\n};\n"
+    - files:
+        example.ts: "import { defineAction } from \"astro:actions\";\nimport { db, Comment } from \"astro:db\";\n\nexport const server = {\n  comment: defineAction({\n    accept: \"form\",\n    handler: async (form) => {\n      await db.insert(Comment).values({ body: String(form.get(\"body\")) });\n    },\n  }),\n};\n"
+    - files:
+        example.ts: "import { defineAction } from \"astro:actions\";\n\nexport const server = {\n  like: defineAction({\n    async handler({ postId }: { postId: string }) {\n      return { postId };\n    },\n  }),\n};\n"
   no_match:
-    - "import { defineAction } from \"astro:actions\";\nimport { z } from \"astro/zod\";\nimport { db, Comment } from \"astro:db\";\n\nexport const server = {\n  comment: defineAction({\n    accept: \"form\",\n    input: z.object({ body: z.string().min(1) }),\n    handler: async ({ body }) => {\n      await db.insert(Comment).values({ body });\n    },\n  }),\n};\n"
-    - "import { defineAction } from \"astro:actions\";\n\nexport const server = {\n  logout: defineAction({\n    handler: async (_input, context) => {\n      context.cookies.delete(\"session\");\n    },\n  }),\n  ping: defineAction({ handler: () => \"pong\" }),\n};\n"
-    - "import { defineAction } from \"./my-actions\";\n\nexport const save = defineAction({ handler: (data: unknown) => data });\n"
+    - files:
+        example.ts: "import { defineAction } from \"astro:actions\";\nimport { z } from \"astro/zod\";\nimport { db, Comment } from \"astro:db\";\n\nexport const server = {\n  comment: defineAction({\n    accept: \"form\",\n    input: z.object({ body: z.string().min(1) }),\n    handler: async ({ body }) => {\n      await db.insert(Comment).values({ body });\n    },\n  }),\n};\n"
+    - files:
+        example.ts: "import { defineAction } from \"astro:actions\";\n\nexport const server = {\n  logout: defineAction({\n    handler: async (_input, context) => {\n      context.cookies.delete(\"session\");\n    },\n  }),\n  ping: defineAction({ handler: () => \"pong\" }),\n};\n"
+    - files:
+        example.ts: "import { defineAction } from \"./my-actions\";\n\nexport const save = defineAction({ handler: (data: unknown) => data });\n"
+  deps: [{ecosystem: npm, name: astro, version: 7.4.14}]

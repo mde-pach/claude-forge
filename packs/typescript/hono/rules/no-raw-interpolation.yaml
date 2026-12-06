@@ -39,9 +39,15 @@ enforce:
                               - has: {field: value, any: [{kind: template_string, has: {kind: template_substitution}}, {kind: binary_expression, regex: "\\+"}]}
 tests:
   match:
-    - "import { raw } from \"hono/html\";\n\nexport const greet = (name: string) => raw(`<p>Hello ${name}</p>`);\n"
-    - "import { html, raw as unsafe } from \"hono/html\";\n\nexport function card(title: string) {\n  const body = \"<h2>\" + title + \"</h2>\";\n  return html`<div>${unsafe(body)}</div>`;\n}\n"
+    - files:
+        example.ts: "import { raw } from \"hono/html\";\n\nexport const greet = (name: string) => raw(`<p>Hello ${name}</p>`);\n"
+    - files:
+        example.ts: "import { html, raw as unsafe } from \"hono/html\";\n\nexport function card(title: string) {\n  const body = \"<h2>\" + title + \"</h2>\";\n  return html`<div>${unsafe(body)}</div>`;\n}\n"
   no_match:
-    - "import { html } from \"hono/html\";\n\nexport const greet = (name: string) => html`<p>Hello ${name}</p>`;\n"
-    - "import { raw } from \"hono/html\";\n\nconst ICON = \"<svg></svg>\";\nexport const icon = raw(ICON);\nexport const hr = raw(\"<hr>\");\n"
-    - "const raw = (s: string) => s;\n\nexport const v = (id: string) => raw(`k:${id}`);\n"
+    - files:
+        example.ts: "import { html } from \"hono/html\";\n\nexport const greet = (name: string) => html`<p>Hello ${name}</p>`;\n"
+    - files:
+        example.ts: "import { raw } from \"hono/html\";\n\nconst ICON = \"<svg></svg>\";\nexport const icon = raw(ICON);\nexport const hr = raw(\"<hr>\");\n"
+    - files:
+        example.ts: "const raw = (s: string) => s;\n\nexport const v = (id: string) => raw(`k:${id}`);\n"
+  deps: [{ecosystem: npm, name: hono, version: 4.13.23}]

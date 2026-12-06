@@ -36,9 +36,15 @@ enforce:
                             - has: {stopBy: end, kind: namespace_import, has: {kind: identifier, pattern: $E}}
 tests:
   match:
-    - "import { Effect } from \"effect\";\n\nexport const program = Effect.gen(function* () {\n  const n = yield* Effect.succeed(0);\n  if (n === 0) throw new Error(\"zero\");\n  return n;\n});\n"
-    - "import { Effect as Fx } from \"effect\";\n\nexport const program = Fx.gen(function* () {\n  for (const x of [1, 2]) {\n    if (x > 1) {\n      throw new RangeError(\"too big\");\n    }\n  }\n});\n"
+    - files:
+        example.ts: "import { Effect } from \"effect\";\n\nexport const program = Effect.gen(function* () {\n  const n = yield* Effect.succeed(0);\n  if (n === 0) throw new Error(\"zero\");\n  return n;\n});\n"
+    - files:
+        example.ts: "import { Effect as Fx } from \"effect\";\n\nexport const program = Fx.gen(function* () {\n  for (const x of [1, 2]) {\n    if (x > 1) {\n      throw new RangeError(\"too big\");\n    }\n  }\n});\n"
   no_match:
-    - "import { Data, Effect } from \"effect\";\n\nclass Zero extends Data.TaggedError(\"Zero\") {}\n\nexport const program = Effect.gen(function* () {\n  const n = yield* Effect.succeed(0);\n  if (n === 0) return yield* Effect.fail(new Zero());\n  return n;\n});\n"
-    - "import { Effect } from \"effect\";\n\nexport const program = Effect.gen(function* () {\n  return yield* Effect.try(() => {\n    throw new Error(\"caught by Effect.try\");\n  });\n});\n"
-    - "function* plain() {\n  throw new Error(\"not Effect\");\n}\n\nexport const g = plain;\n"
+    - files:
+        example.ts: "import { Data, Effect } from \"effect\";\n\nclass Zero extends Data.TaggedError(\"Zero\") {}\n\nexport const program = Effect.gen(function* () {\n  const n = yield* Effect.succeed(0);\n  if (n === 0) return yield* Effect.fail(new Zero());\n  return n;\n});\n"
+    - files:
+        example.ts: "import { Effect } from \"effect\";\n\nexport const program = Effect.gen(function* () {\n  return yield* Effect.try(() => {\n    throw new Error(\"caught by Effect.try\");\n  });\n});\n"
+    - files:
+        example.ts: "function* plain() {\n  throw new Error(\"not Effect\");\n}\n\nexport const g = plain;\n"
+  deps: [{ecosystem: npm, name: effect, version: 4.2.0}]

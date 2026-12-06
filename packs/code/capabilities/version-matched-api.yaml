@@ -1,0 +1,31 @@
+# Aimed at calls written from memory of an older library version; a 2026 practitioner test with a
+# version-matched docs tool raised passes from 35/45 to 44/45. Wording original.
+description: Read the installed version's API before writing calls to a library that changed recently.
+relevant:
+  - The task uses a library, framework or CLI at a major version released in the last year or newer than the agent knows.
+  - The agent's code failed with an import, attribute, signature or deprecation error from a third-party package.
+threshold: 0.85
+deliver: inject
+yields_to:
+  - go/package-docs
+  - typescript/svelte/docs
+  - typescript/turbo/bundled-docs
+  - typescript/expo/agent-cli
+  - typescript/shadcn/shadcn-project-context
+  - python/huggingface/hub-inspect
+text: |
+  Your memory of this library may describe an older version than the one installed here. Before writing calls to it:
+  1. Read the installed version from the lockfile.
+  2. Prefer sources that match it exactly: the package's own types, source and CHANGELOG under node_modules/, site-packages, `go doc`, or ~/.cargo/registry.
+  3. If those are not enough, the Context7 CLI gives version-matched documentation: `npx ctx7 library <name> "<question>"`, pick the ID for the installed version, then `npx ctx7 docs <id> "<question>"`.
+  4. When the docs contradict what you remember, trust the docs for that version and say so.
+  Do not fetch this project's own upstream commits, pull requests or issue threads.
+tests:
+  selected:
+    - "Write tests for the date utils with Vitest 5."
+    - "TypeError: unexpected keyword argument 'model_config' after installing the new SDK. Fix the client setup."
+    - "Add streaming to the chat endpoint with AI SDK 7."
+  not_selected:
+    - "Sort this list of dicts by the 'created' key."
+    - "Explain what this regular expression matches."
+    - "Upgrade AI SDK from 6 to 7 across the repo."

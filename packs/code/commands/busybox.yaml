@@ -1,0 +1,2 @@
+shell: {script: -c, applets: [sh, ash]}
+interprets: stdin

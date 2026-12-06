@@ -9,9 +9,14 @@ enforce:
           - has: {field: right, any: [kind: list, kind: tuple], has: {kind: string, regex: "^[rRuU]?[\"']\\*[\"']$"}}
 tests:
   match:
-    - "DEBUG = False\nALLOWED_HOSTS = [\"*\"]\n"
-    - "ALLOWED_HOSTS = [\"shop.example.com\"]\nALLOWED_HOSTS += ['*']\n"
+    - files:
+        settings.py: "DEBUG = False\nALLOWED_HOSTS = [\"*\"]\n"
+    - files:
+        settings.py: "ALLOWED_HOSTS = [\"shop.example.com\"]\nALLOWED_HOSTS += ['*']\n"
   no_match:
-    - "ALLOWED_HOSTS = [\"shop.example.com\", \".shop.example.com\"]\n"
-    - "import os\n\nALLOWED_HOSTS = os.environ[\"ALLOWED_HOSTS\"].split(\",\")\n"
-    - "CSP_IMG_SRC = [\"*\"]\n"
+    - files:
+        settings.py: "ALLOWED_HOSTS = [\"shop.example.com\", \".shop.example.com\"]\n"
+    - files:
+        settings.py: "import os\n\nALLOWED_HOSTS = os.environ[\"ALLOWED_HOSTS\"].split(\",\")\n"
+    - files:
+        settings.py: "CSP_IMG_SRC = [\"*\"]\n"

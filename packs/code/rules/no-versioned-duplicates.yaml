@@ -2,10 +2,13 @@ description: "Code is changed in place, not copied: no new foo-v2.ts, foo_new.py
 scope: {files: ["**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs,py,vue,svelte,astro}", "**/*.bak", "**/*.orig", "!@build-artifacts", "!**/migrations/**"]}
 severity: advice
 enforce:
-  - run:
-      phase: lint
-      whole:
-        shell: "forge_new_files --beside '^(.+?)(?:[-_ ](?:v[0-9]+|new|old|copy|final|backup)|[ ]copy[ ][0-9]+)((?:\\.[A-Za-z0-9]+)*)$|^(.+)\\.(?:bak|orig)$' '${1}${2}${3}' 'is a copy of {beside}: change {beside} in place and delete this file, unless the task asks for both versions side by side'"
+  - files:
+      forbidden:
+        added_only: true
+        copy_of:
+          pattern: '^(.+?)(?:[-_ ](?:v[0-9]+|new|old|copy|final|backup)|[ ]copy[ ][0-9]+)((?:\.[A-Za-z0-9]+)*)$|^(.+)\.(?:bak|orig)$'
+          original: '${1}${2}${3}'
+      says: "is a copy of {original}: change {original} in place and delete this file, unless the task asks for both versions side by side"
 tests:
   match:
     - head: {src/api.ts: "export const get = () => fetch(\"/a\");\n"}

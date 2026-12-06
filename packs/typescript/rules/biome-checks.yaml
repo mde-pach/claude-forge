@@ -1,0 +1,34 @@
+description: "The Biome checks switched on report as errors: fix what Biome says."
+scope: {"language": "typescript"}
+enforce:
+  # Biome's accessibility rules are errors in JSX and in Vue, Svelte, Astro and HTML templates (the European Accessibility Act applies to e-commerce since June 2025); Biome lints templates with html.experimentalFullSupportEnabled.
+  - tool:
+      tool: biome
+      codes: [lint/a11y/useAltText, lint/a11y/useButtonType, lint/suspicious/useArraySortCompare, lint/nursery/useAwaitThenable, lint/style/useErrorCause, lint/suspicious/useErrorMessage, lint/nursery/useExhaustiveSwitchCases, lint/nursery/noUnsafeIframeSandbox, lint/performance/noAccumulatingSpread, lint/complexity/noBannedTypes, lint/suspicious/noConsole, lint/suspicious/noConstEnum, lint/suspicious/noEmptyBlockStatements, lint/nursery/noFloatingPromises, lint/suspicious/noImportCycles, lint/suspicious/noProto, lint/security/noSecrets, lint/suspicious/noShadow, lint/correctness/noUndeclaredDependencies, lint/correctness/noUnusedFunctionParameters, lint/correctness/noUnusedImports, lint/correctness/noUnusedVariables, lint/complexity/noUselessCatch, lint/style/useThrowOnlyError, lint/style/useImportType, lint/style/useExportType]
+      settings:
+        html:
+          experimentalFullSupportEnabled: true
+        overrides:
+          - includes:
+              - '**/*.test.*'
+              - '**/*.spec.*'
+              - '**/generated/**'
+            linter:
+              rules:
+                security:
+                  noSecrets: off
+      options:
+        lint/suspicious/noConsole:
+          allow:
+            - warn
+            - error
+        lint/security/noSecrets:
+          entropyThreshold: 50
+tests:
+  match:
+    - files:
+        src/log.ts: "export function log(x: string) {\n  console.log(x);\n}\n"
+  no_match:
+    - files:
+        src/log.ts: "export function log(x: string) {\n  console.error(x);\n}\n"
+  deps: [{ecosystem: npm, name: '@biomejs/biome', version: 2.6.3}]

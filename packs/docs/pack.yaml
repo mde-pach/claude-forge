@@ -1,0 +1,9 @@
+description: Documentation kept in step with the code it describes.
+when:
+  files: ["**/docs/**/*.{md,mdx,rst}", "**/doc/**/*.{md,mdx,rst}", "README*", "packages/*/README*"]
+code:
+  - kind: check
+    name: docs-mentions
+    description: "Doc lines that name identifiers the change removed (a heuristic advice)."
+    data: [docs-mentions]
+    roles: [test-files, docs]

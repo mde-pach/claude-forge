@@ -1,0 +1,9 @@
+description: act comes from react, not react-dom/test-utils (deprecated in React 19).
+scope: {language: typescript}
+enforce:
+  - ast-grep:
+      rule: {kind: import_statement, has: {field: source, regex: "^[\"']react-dom/test-utils[\"']$"}}
+tests:
+  match: [files: {example.ts: "import { act } from \"react-dom/test-utils\";"}, files: {example.ts: "import * as TestUtils from 'react-dom/test-utils';"}]
+  no_match: [files: {example.ts: "import { act } from \"react\";"}, files: {example.ts: "import { render } from \"@testing-library/react\";"}, files: {example.ts: "import { flushSync } from \"react-dom\";"}]
+  deps: [{ecosystem: npm, name: react, version: 19.0.0}]

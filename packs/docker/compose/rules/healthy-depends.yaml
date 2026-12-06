@@ -10,7 +10,10 @@ enforce:
           - has: {field: value, kind: block_node, has: {kind: block_sequence}}
 tests:
   match:
-    - "services:\n  api:\n    image: acme/api:1.4\n    depends_on:\n      - db\n"
-    - "services:\n  api:\n    image: acme/api:1.4\n    depends_on: [db]\n"
+    - files:
+        composeexample.yaml: "services:\n  api:\n    image: acme/api:1.4\n    depends_on:\n      - db\n"
+    - files:
+        composeexample.yaml: "services:\n  api:\n    image: acme/api:1.4\n    depends_on: [db]\n"
   no_match:
-    - "services:\n  api:\n    image: acme/api:1.4\n    depends_on:\n      db:\n        condition: service_healthy\n"
+    - files:
+        composeexample.yaml: "services:\n  api:\n    image: acme/api:1.4\n    depends_on:\n      db:\n        condition: service_healthy\n"

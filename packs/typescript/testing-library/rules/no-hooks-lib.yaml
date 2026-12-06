@@ -1,0 +1,21 @@
+description: No imports from @testing-library/react-hooks (React 16 and 17 only); renderHook comes from @testing-library/react.
+scope: {language: typescript}
+enforce:
+  - ast-grep:
+      rule:
+        any:
+          - {kind: import_statement, has: {field: source, regex: "^[\"']@testing-library/react-hooks(/.*)?[\"']$"}}
+          - kind: call_expression
+            all:
+              - has: {field: function, regex: "^(require|import)$"}
+              - has: {field: arguments, has: {kind: string, regex: "^[\"']@testing-library/react-hooks(/.*)?[\"']$"}}
+tests:
+  match:
+    - files:
+        example.ts: "import { renderHook } from \"@testing-library/react-hooks\";\n\nrenderHook(() => useCart());\n"
+    - files:
+        example.ts: "const { renderHook } = require(\"@testing-library/react-hooks/dom\");\n"
+  no_match:
+    - files:
+        example.ts: "import { renderHook } from \"@testing-library/react\";\n\nrenderHook(() => useCart());\n"
+  deps: [{ecosystem: npm, name: '@testing-library/react', version: 16.3.3}]

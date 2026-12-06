@@ -3,8 +3,7 @@ scope: {files: ["**/pyproject.toml"]}
 enforce:
   - run:
       phase: lint
-      whole:
-        shell: forge_new_deps pypi $FORGE_COOLDOWN_SECONDS
+      whole: {extension: new-deps, with: {ecosystem: pypi, cooldown_seconds: 259200}}
       when_changed: ["**/pyproject.toml"]
 tests:
   match:

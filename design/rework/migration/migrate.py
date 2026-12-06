@@ -3024,6 +3024,14 @@ DROP_CASES = [
     ("docker/dockerignore", "match", 2,
      "only .dockerignore changes: `pair` judges changed Dockerfiles (04.59); docker/dockerignore-ratchet holds "
      "this case (the .env* line removed)"),
+    # round 5: v1's per-runner rules said "not this runner's test"; merged into one code/no-test-edits, the edited
+    # vitest test is a match case (match 8 holds it)
+    ("code/no-test-edits", "no_match", 10, "v1 node-test's no_match (a vitest test): the merged rule judges every runner"),
+    ("code/no-test-edits", "no_match", 7, "v1 bun's no_match (a vitest test): the merged rule judges every runner"),
+    ("git/editorconfig", "no_match", 1,
+     "no .editorconfig fails the reader's `when`: the run is skipped, and a skipped case fails"),
+    ("sql/sqlfluff", "no_match", 1,
+     "no sqlfluff configuration fails the reader's `when`: the run is skipped, and a skipped case fails"),
 ]
 
 
@@ -3233,6 +3241,8 @@ DEP_VERSION_FIXES = {
     ("npm", "typescript", "6.0.0"): "6.0.2",
     ("npm", "typescript", "5.0.0"): "5.0.2",
     ("npm", "drizzle-orm", "1.0.0-beta.0"): "1.0.0-beta.22",
+    # sqlfluff 2.0.0 does not start with today's click (`Expected deprecated value for disable_progress_bar`)
+    ("pypi", "sqlfluff", "2"): "3.5.0",
 }
 
 # A package a condition names without a lower bound (`*`, or no version): the release a case declares (each
@@ -3502,6 +3512,21 @@ def apply_round5_tool_fixes() -> None:
     if not any(str(x.get("code", "")).startswith("^next") for x in at):
         at.insert(0, flow(cm(("code", r"^next\((?P<name>[^)]+)\)$"), ("pointers", flow(CS(["/rules/nextjs~1{name}", "/rules/{name}"]))))))
     dump(d, p)
+    # R204: the package managers a rule runs are pinned tools: a copy on PATH out of range (yarn 1) gives way to the
+    # pin, installed from npm (`@yarnpkg/cli-dist` ships Yarn 2+ as `yarn`, the `pnpm` package `pnpm`).
+    for pack, tool, package, binary, what in (("yarn", "yarn", "@yarnpkg/cli-dist", "yarn", "Yarn"),
+                                              ("pnpm", "pnpm", "pnpm", "pnpm", "pnpm")):
+        p = NEW / "typescript" / pack / "tools" / f"{tool}.yaml"
+        d = load(p)
+        d["source"] = CS(["path", "pinned"])
+        d["description"] = f"{what}, the project's package manager, from PATH, else Forge's pin"
+        if "provision" not in d:
+            d.insert(list(d).index("source") + 1, "provision", cm(
+                ("version", str(d["versions"]["verified"])),
+                ("package", cm(("from", "npm"), ("name", package), ("binary", binary))),
+            ))
+        dump(d, p)
+        COUNT["tools given a pinned source (R191)"] += 1
     p = NEW / "kubernetes" / "helm" / "tools" / "helm.yaml"
     d = load(p)
     d["source"] = CS(["path", "pinned"])

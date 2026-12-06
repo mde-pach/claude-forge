@@ -12,8 +12,12 @@ enforce:
         V: {declared: {module: ssl, name: CERT_NONE}}
 tests:
   match:
-    - "import ssl\n\nctx = ssl.create_default_context()\nctx.check_hostname = False\n"
-    - "from ssl import CERT_NONE, SSLContext, PROTOCOL_TLS_CLIENT\n\n\ndef client() -> SSLContext:\n    context = SSLContext(PROTOCOL_TLS_CLIENT)\n    context.verify_mode = CERT_NONE\n    return context\n"
+    - files:
+        example.py: "import ssl\n\nctx = ssl.create_default_context()\nctx.check_hostname = False\n"
+    - files:
+        example.py: "from ssl import CERT_NONE, SSLContext, PROTOCOL_TLS_CLIENT\n\n\ndef client() -> SSLContext:\n    context = SSLContext(PROTOCOL_TLS_CLIENT)\n    context.verify_mode = CERT_NONE\n    return context\n"
   no_match:
-    - "import ssl\n\nctx = ssl.create_default_context()\nctx.verify_mode = ssl.CERT_REQUIRED\nctx.check_hostname = True\n"
-    - "class Settings:\n    check_hostname = True\n\n\nsettings = Settings()\nsettings.check_hostname = False\n"
+    - files:
+        example.py: "import ssl\n\nctx = ssl.create_default_context()\nctx.verify_mode = ssl.CERT_REQUIRED\nctx.check_hostname = True\n"
+    - files:
+        example.py: "class Settings:\n    check_hostname = True\n\n\nsettings = Settings()\nsettings.check_hostname = False\n"

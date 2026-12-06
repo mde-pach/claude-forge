@@ -13,7 +13,11 @@ enforce:
                 msg: deprecated; use websockets.asyncio.server / websockets.asyncio.client
 tests:
   match:
-    - "from websockets.legacy.server import serve\n\nserver = serve(handler, \"localhost\", 8765)\n"
-    - "import websockets.legacy.client\n\nconnection = websockets.legacy.client.connect(\"ws://localhost:8765\")\n"
+    - files:
+        example.py: "from websockets.legacy.server import serve\n\nserver = serve(handler, \"localhost\", 8765)\n"
+    - files:
+        example.py: "import websockets.legacy.client\n\nconnection = websockets.legacy.client.connect(\"ws://localhost:8765\")\n"
   no_match:
-    - "from websockets.asyncio.server import serve\n\nserver = serve(handler, \"localhost\", 8765)\n"
+    - files:
+        example.py: "from websockets.asyncio.server import serve\n\nserver = serve(handler, \"localhost\", 8765)\n"
+  deps: [{ecosystem: pypi, name: websockets, version: '17.4'}]

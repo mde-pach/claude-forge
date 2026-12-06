@@ -1,0 +1,10 @@
+description: "The ESLint checks switched on report as errors: fix what ESLint says."
+scope: {"language": "typescript"}
+enforce:
+  # .sort() and .toSorted() always get a compare function (strings too, (a, b) => a.localeCompare(b)); the default compares as strings, so [10, 9].sort() is [10, 9].
+  - tool:
+      tool: eslint
+      codes: ['@typescript-eslint/require-array-sort-compare', '@typescript-eslint/await-thenable', '@typescript-eslint/switch-exhaustiveness-check', '@typescript-eslint/no-floating-promises', '@typescript-eslint/no-shadow', no-useless-catch, '@typescript-eslint/only-throw-error']
+      options:
+        '@typescript-eslint/require-array-sort-compare':
+          ignoreStringArrays: false

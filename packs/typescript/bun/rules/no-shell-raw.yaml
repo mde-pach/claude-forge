@@ -27,12 +27,19 @@ enforce:
         SPAWN: {declared: {package: bun-types, name: [spawn, spawnSync]}}
 tests:
   match:
-    - "import { $ } from \"bun\";\n\nexport async function remove(path: string) {\n  await $`rm -rf ${{ raw: path }}`;\n}\n"
-    - "export function grep(pattern: string) {\n  return Bun.spawnSync([\"sh\", \"-c\", `grep -r ${pattern} .`]);\n}\n"
-    - "import { $ as sh } from \"bun\";\n\nexport async function list(flags: string) {\n  return sh`ls ${{ raw: flags }}`.text();\n}\n"
+    - files:
+        example.ts: "import { $ } from \"bun\";\n\nexport async function remove(path: string) {\n  await $`rm -rf ${{ raw: path }}`;\n}\n"
+    - files:
+        example.ts: "export function grep(pattern: string) {\n  return Bun.spawnSync([\"sh\", \"-c\", `grep -r ${pattern} .`]);\n}\n"
+    - files:
+        example.ts: "import { $ as sh } from \"bun\";\n\nexport async function list(flags: string) {\n  return sh`ls ${{ raw: flags }}`.text();\n}\n"
   no_match:
-    - "import { $ } from \"bun\";\n\nexport async function remove(path: string) {\n  await $`rm -rf ${path}`;\n}\n"
-    - "export function grep(pattern: string) {\n  return Bun.spawnSync([\"grep\", \"-r\", pattern, \".\"]);\n}\n"
-    - "const $ = (s: TemplateStringsArray, ...v: unknown[]) => s.join(\"\") + v.length;\n\nexport const text = $`a ${{ raw: \"b\" }}`;\n"
-    - "export function status() {\n  return Bun.spawnSync([\"sh\", \"-c\", \"git status\"]);\n}\n"
+    - files:
+        example.ts: "import { $ } from \"bun\";\n\nexport async function remove(path: string) {\n  await $`rm -rf ${path}`;\n}\n"
+    - files:
+        example.ts: "export function grep(pattern: string) {\n  return Bun.spawnSync([\"grep\", \"-r\", pattern, \".\"]);\n}\n"
+    - files:
+        example.ts: "const $ = (s: TemplateStringsArray, ...v: unknown[]) => s.join(\"\") + v.length;\n\nexport const text = $`a ${{ raw: \"b\" }}`;\n"
+    - files:
+        example.ts: "export function status() {\n  return Bun.spawnSync([\"sh\", \"-c\", \"git status\"]);\n}\n"
   deps: [{ecosystem: npm, name: "@types/bun", version: "1.3.1"}]

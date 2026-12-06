@@ -1,0 +1,12 @@
+description: pnpm is the package manager.
+when:
+  facts: {js.pm: pnpm}
+norms:
+  - text: |
+      pnpm is the package manager: `pnpm add`, `pnpm install`; npm, yarn and bun installs ask.
+  - text: |
+      pnpm settings (overrides, allowBuilds, minimumReleaseAge, nodeLinker, …) go in `pnpm-workspace.yaml`, not in a `pnpm` field of package.json nor in `.npmrc` (registry and auth only).
+  - when:
+      dep: {ecosystem: npm, name: pnpm, version: '>=11.0.0'}
+    text: |
+      pnpm 11: `allowBuilds` replaces `onlyBuiltDependencies` / `neverBuiltDependencies` / `ignoredBuiltDependencies` / `ignoreDepScripts`, `allowUnusedPatches` replaces `allowNonAppliedPatches`, `auditConfig.ignoreGhsas` replaces `ignoreCves`.

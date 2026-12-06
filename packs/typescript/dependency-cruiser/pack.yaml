@@ -1,0 +1,6 @@
+description: The project's own dependency-cruiser rules (which modules may import which), as its config declares them.
+when:
+  files: [.dependency-cruiser.js, .dependency-cruiser.cjs, .dependency-cruiser.mjs, .dependency-cruiser.json]
+norms:
+  - text: |
+      The project's dependency-cruiser config (`.dependency-cruiser.*`) declares which modules may import which: read its `forbidden` rules before adding an import across folders.

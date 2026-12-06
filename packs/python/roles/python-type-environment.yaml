@@ -1,0 +1,3 @@
+description: "Python lock files, manifests and ty config: what ty resolves types from"
+files: ["**/uv.lock", "**/poetry.lock", "**/pdm.lock", "**/Pipfile.lock", "**/pyproject.toml", "**/ty.toml"]
+part_of: [type-environment]

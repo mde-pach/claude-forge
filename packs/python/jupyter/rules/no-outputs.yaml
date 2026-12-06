@@ -2,9 +2,11 @@ description: "Notebooks are committed without outputs or execution counts (nbfor
 scope: {files: ["**/*.ipynb"]}
 enforce:
   - grep:
-      pattern: "\"(output_type|execution_count)\"[[:space:]]*:[[:space:]]*(\"|[0-9])"
+      pattern: "\"(output_type|execution_count)\"\\s*:\\s*(\"|[0-9])"
 tests:
   match:
-    - "{\n \"cells\": [\n  {\n   \"cell_type\": \"code\",\n   \"execution_count\": 3,\n   \"metadata\": {},\n   \"outputs\": [\n    {\n     \"name\": \"stdout\",\n     \"output_type\": \"stream\",\n     \"text\": [\"42\\n\"]\n    }\n   ],\n   \"source\": [\"print(42)\"]\n  }\n ]\n}\n"
+    - files:
+        example.ipynb: "{\n \"cells\": [\n  {\n   \"cell_type\": \"code\",\n   \"execution_count\": 3,\n   \"metadata\": {},\n   \"outputs\": [\n    {\n     \"name\": \"stdout\",\n     \"output_type\": \"stream\",\n     \"text\": [\"42\\n\"]\n    }\n   ],\n   \"source\": [\"print(42)\"]\n  }\n ]\n}\n"
   no_match:
-    - "{\n \"cells\": [\n  {\n   \"cell_type\": \"code\",\n   \"execution_count\": null,\n   \"metadata\": {},\n   \"outputs\": [],\n   \"source\": [\"print(\\\"output_type\\\")\"]\n  }\n ]\n}\n"
+    - files:
+        example.ipynb: "{\n \"cells\": [\n  {\n   \"cell_type\": \"code\",\n   \"execution_count\": null,\n   \"metadata\": {},\n   \"outputs\": [],\n   \"source\": [\"print(\\\"output_type\\\")\"]\n  }\n ]\n}\n"

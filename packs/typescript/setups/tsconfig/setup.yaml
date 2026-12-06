@@ -1,0 +1,12 @@
+title: TypeScript
+order: 5
+when:
+  all:
+    - rules:
+        - typescript/typecheck
+    - not:
+        files:
+          - tsconfig.json
+actions:
+  - template: {file: tsconfig.json, template: tsconfig.json}
+    what: create tsconfig.json with Forge's starting settings

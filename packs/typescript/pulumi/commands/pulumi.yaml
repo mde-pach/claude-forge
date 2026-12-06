@@ -1,0 +1,2 @@
+options:
+  value: [-s, --stack, -C, --cwd, --config-file]

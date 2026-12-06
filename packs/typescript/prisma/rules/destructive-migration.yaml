@@ -1,0 +1,35 @@
+# Expand and contract: a column or table is dropped only once no deployed version of the
+# app reads it, in a later deploy than the change that stopped using it; the old
+# Prisma Client still selects every scalar field of a model during a rolling deploy
+# (https://www.prisma.io/docs/guides/data-migration). Squawk's ban-drop-column and
+# ban-drop-table are not among migration-lint's blocking rules (SPECS §13.1); this rule
+# adds them with an approval path: the user accepts the drop in forge.yaml, which is
+# behind permission ask. A SQLite table redefinition (CREATE TABLE "new_X", DROP TABLE
+# "X", ALTER TABLE "new_X" RENAME TO "X") drops the columns of "X" (followed through the
+# earlier migrations) that "new_X" lacks (forge_prisma_drops).
+description: "A new Prisma migration does not drop a column or table (a SQLite table redefinition that leaves columns out included) unless the user approved that drop: ask them first, and drop only after a deploy in which no code reads it (expand and contract)."
+scope: {files: ["@prisma-migrations"]}
+hint: Drop a column or table only after a deploy in which no code reads it (expand and contract), or ask the user to accept this drop.
+enforce:
+  - run:
+      phase: migration
+      whole: {extension: prisma-drops}
+      files: {extension: prisma-drops}
+      when_changed: ["@prisma-migrations"]
+tests:
+  match:
+    - files: {prisma/migrations/20261020000000_drop_legacy/migration.sql: "/*\n  Warnings:\n\n  - You are about to drop the column `legacyId` on the `User` table. All the data in the column will be lost.\n\n*/\n-- AlterTable\nALTER TABLE \"User\" DROP COLUMN \"legacyId\";\n"}
+    - files: {prisma/migrations/20261020000000_drop_post/migration.sql: "-- DropTable\nDROP TABLE \"Post\";\n"}
+    - head:
+        prisma/migrations/20261001000000_init/migration.sql: "-- CreateTable\nCREATE TABLE \"User\" (\n    \"id\" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,\n    \"name\" TEXT,\n    \"legacyId\" TEXT\n);\n"
+      files:
+        prisma/migrations/20261020000000_drop_legacy/migration.sql: "/*\n  Warnings:\n\n  - You are about to drop the column `legacyId` on the `User` table. All the data in the column will be lost.\n\n*/\n-- RedefineTables\nPRAGMA defer_foreign_keys=ON;\nPRAGMA foreign_keys=OFF;\nCREATE TABLE \"new_User\" (\n    \"id\" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,\n    \"name\" TEXT\n);\nINSERT INTO \"new_User\" (\"id\", \"name\") SELECT \"id\", \"name\" FROM \"User\";\nDROP TABLE \"User\";\nALTER TABLE \"new_User\" RENAME TO \"User\";\nPRAGMA foreign_keys=ON;\nPRAGMA defer_foreign_keys=OFF;\n"
+  no_match:
+    - files: {prisma/migrations/20261020000000_post/migration.sql: "-- CreateTable\nCREATE TABLE \"Post\" (\n    \"id\" SERIAL NOT NULL,\n    CONSTRAINT \"Post_pkey\" PRIMARY KEY (\"id\")\n);\n\n-- DropIndex\nDROP INDEX \"User_email_key\";\n"}
+    - files: {prisma/migrations/20261020000000_user_name/migration.sql: "-- RedefineTables\nPRAGMA foreign_keys=OFF;\nCREATE TABLE \"new_User\" (\"id\" INTEGER NOT NULL PRIMARY KEY, \"name\" TEXT);\nINSERT INTO \"new_User\" (\"id\") SELECT \"id\" FROM \"User\";\nDROP TABLE \"User\";\nALTER TABLE \"new_User\" RENAME TO \"User\";\nPRAGMA foreign_keys=ON;\n"}
+    - head: {forge.yaml: "accept:\n- rule: typescript/prisma/destructive-migration\n  reason: legacyId unread since release 4.2\n  text: 'prisma/migrations/20261020000000_drop_legacy/migration.sql:2: ALTER TABLE \"User\" DROP COLUMN \"legacyId\";'\n"}
+      files: {prisma/migrations/20261020000000_drop_legacy/migration.sql: "-- AlterTable\nALTER TABLE \"User\" DROP COLUMN \"legacyId\";\n"}
+    - head:
+        prisma/migrations/20261001000000_init/migration.sql: "-- CreateTable\nCREATE TABLE \"User\" (\n    \"id\" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,\n    \"name\" TEXT,\n    \"legacyId\" TEXT\n);\n"
+      files:
+        prisma/migrations/20261020000000_name_required/migration.sql: "-- RedefineTables\nPRAGMA foreign_keys=OFF;\nCREATE TABLE \"new_User\" (\n    \"id\" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,\n    \"name\" TEXT NOT NULL,\n    \"legacyId\" TEXT\n);\nINSERT INTO \"new_User\" (\"id\", \"name\", \"legacyId\") SELECT \"id\", \"name\", \"legacyId\" FROM \"User\";\nDROP TABLE \"User\";\nALTER TABLE \"new_User\" RENAME TO \"User\";\nPRAGMA foreign_keys=ON;\n"

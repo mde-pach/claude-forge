@@ -4,8 +4,7 @@ severity: advice
 enforce:
   - run:
       phase: lint
-      whole:
-        shell: forge_do oasdiff diff $(forge_openapi_specs)
+      whole: {extension: openapi-specs, with: {check: breaking}}
       when_changed: ["**/*.yaml", "**/*.yml", "**/*.json"]
 tests:
   match:

@@ -1,0 +1,5 @@
+description: Apollo iOS, the GraphQL client, and its Swift code generation.
+when:
+  any:
+    - files: [apollo-codegen-config.json, "**/apollo-codegen-config.json"]
+    - content: {files: [Package.swift, "**/Package.swift", Podfile], pattern: "apollographql/apollo-ios|pod ['\"]Apollo['\"/]"}

@@ -1,0 +1,8 @@
+# What forge_lock <tool> (and forge_lock alone) read of this package manager (§6.4, §10.5): its lock files
+# (in the order it reads them), the one it creates, the manifest the lock derives from, and the
+# command that writes it, said to the agent. A project's .forge/builtins/lock.yaml replaces a key.
+uv:
+  files: [uv.lock]
+  default: uv.lock
+  manifest: pyproject.toml
+  command: uv lock

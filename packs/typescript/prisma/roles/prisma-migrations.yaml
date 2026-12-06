@@ -1,0 +1,8 @@
+description: Prisma migrations
+files: ["prisma/migrations/**"]
+config:
+  # package.json's prisma.schema: a file (its directory) or a directory
+  - from: [{file: package.json, json: prisma.schema}]
+    values:
+      dir: {path: repo, dirname_if: '\.prisma$', invalid: fail}
+    patterns: ["{dir}/migrations/**"]

@@ -1,0 +1,3 @@
+description: PySpark jobs and Spark DataFrames.
+when:
+  dep: {ecosystem: pypi, name: [pyspark, databricks-connect]}

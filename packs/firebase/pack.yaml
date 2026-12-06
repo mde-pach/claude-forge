@@ -1,0 +1,6 @@
+description: Firebase projects (firebase.json, the Firebase SDKs and the Firebase CLI).
+when:
+  any:
+    - files: ["firebase.json", ".firebaserc", "**/firebase.json"]
+    - dep: {ecosystem: npm, name: [firebase, firebase-admin, firebase-functions, firebase-tools]}
+    - dep: {ecosystem: pypi, name: [firebase-admin, firebase-functions]}

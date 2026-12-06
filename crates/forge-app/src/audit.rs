@@ -117,8 +117,12 @@ impl Auditor<'_, '_> {
     }
 
     fn bind(&self, view: &dyn UnitView, tool: &ToolId, op: OpName) -> Result<BoundOp, AuditStatus> {
+        self.bind_with(view, tool, op, Vec::new())
+    }
+
+    fn bind_with(&self, view: &dyn UnitView, tool: &ToolId, op: OpName, args: Vec<String>) -> Result<BoundOp, AuditStatus> {
         let mut table = self.table.borrow_mut();
-        bind(&mut table, self.resolver, view, &OpCall { tool: tool.clone(), op, args: Vec::new() })
+        bind(&mut table, self.resolver, view, &OpCall { tool: tool.clone(), op, args })
             .map_err(|r| AuditStatus::of_refusal(&r))
     }
 
@@ -172,6 +176,14 @@ impl Auditor<'_, '_> {
         let mut runs = Vec::new();
         for (i, &(expect, case)) in cases.iter().enumerate() {
             let written = Written::of(&cwd, audit, case, &name(i + 1));
+            // a `config` example is named by the config file Forge wrote, the operation's argument (06.109)
+            let with_config;
+            let bound = if written.args.is_empty() {
+                &bound
+            } else {
+                with_config = self.bind_with(view, &t.tool, bound.op().clone(), written.args.clone())?;
+                &with_config
+            };
             let inputs = OpInputs {
                 files: written.files.clone(),
                 stdin: written.stdin.clone(),
@@ -244,13 +256,15 @@ fn case_text(case: &RuleCase) -> String {
 /// A test handed to the tool (06.109): the files written for it, removed when dropped.
 struct Written {
     files: Vec<String>,
+    /// The operation's arguments: a `config` example's config file.
+    args: Vec<String>,
     stdin: Option<Vec<u8>>,
     written: Vec<PathBuf>,
 }
 
 impl Written {
     fn of(cwd: &Path, audit: &AuditSpec, case: &RuleCase, name: &str) -> Written {
-        let mut w = Written { files: Vec::new(), stdin: None, written: Vec::new() };
+        let mut w = Written { files: Vec::new(), args: Vec::new(), stdin: None, written: Vec::new() };
         let text = case_text(case);
         match (&audit.example, case) {
             (Example::Stdin, _) => {
@@ -270,11 +284,14 @@ impl Written {
                 let at = cwd.join(name);
                 w.write(&at, &text);
                 let shown = at.to_string_lossy().into_owned();
+                let stem = Path::new(name).file_stem().map_or_else(|| name.to_owned(), |s| s.to_string_lossy().into_owned());
+                let fill = |s: &str| s.replace("{stem}", &stem).replace("{file}", &shown);
+                let config_at = cwd.join(fill(file));
                 // The project's own file of that name is never overwritten.
-                if !cwd.join(file).exists() {
-                    w.write(&cwd.join(file), &config.replace("{file}", &shown));
+                if !config_at.exists() {
+                    w.write(&config_at, &fill(config));
                 }
-                w.files.push(shown);
+                w.args.push(config_at.to_string_lossy().into_owned());
             }
             (Example::File | Example::Files, _) => {
                 let at = cwd.join(name);

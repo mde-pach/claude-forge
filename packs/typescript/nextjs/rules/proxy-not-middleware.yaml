@@ -1,0 +1,9 @@
+description: middleware.ts is renamed to proxy.ts in Next.js 16.
+scope: {language: typescript, files: ["middleware.ts", "src/middleware.ts"]}
+enforce:
+  - ast-grep:
+      rule: {kind: program, has: {regex: "."}}
+tests:
+  match: [files: {middleware.ts: "export function middleware() {}\n"}]
+  no_match: [files: {middleware.ts: ""}]
+  deps: [{ecosystem: npm, name: next, version: 16.0.0}]

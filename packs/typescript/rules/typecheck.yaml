@@ -1,0 +1,18 @@
+description: The project passes tsc.
+scope: {language: typescript}
+enforce:
+  # a change goes to the repository's running types engine when the tsc adapter's `engine` covers it (§16); otherwise tsc: plain diagnostics (--pretty false); incremental, with the build info kept in the root's .forge/state/ (ignored; one file per workspace package), never next to the project's tsconfig or its composite build info
+  - run:
+      phase: typecheck
+      whole:
+        shell: '{op:tsc/typecheck-incremental} {state_dir}/tsc.tsbuildinfo'
+tests:
+  match:
+    - files:
+        tsconfig.json: '{"compilerOptions": {"strict": true, "noEmit": true}, "include": ["src"]}'
+        src/total.ts: "export const total: number = \"12\";\n"
+  no_match:
+    - files:
+        tsconfig.json: '{"compilerOptions": {"strict": true, "noEmit": true}, "include": ["src"]}'
+        src/total.ts: "export const total: number = 12;\n"
+  deps: [{ecosystem: npm, name: typescript, version: 7.0.2}]

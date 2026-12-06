@@ -1,0 +1,27 @@
+description: "With cacheComponents, route files under app/ export no dynamic, revalidate, fetchCache or experimental_ppr (next build rejects them); use 'use cache' with cacheLife()."
+scope: {language: typescript, files: ["app/**", "src/app/**"]}
+enforce:
+  - ast-grep:
+      rule:
+        kind: identifier
+        regex: "^(dynamic|revalidate|fetchCache|experimental_ppr)$"
+        inside:
+          kind: variable_declarator
+          field: name
+          inside: {kind: lexical_declaration, inside: {kind: export_statement}}
+tests:
+  match:
+    - files:
+        app/example.ts: "export const dynamic = \"force-dynamic\";\n\nexport default async function Page() {\n  return null;\n}\n"
+    - files:
+        app/example.ts: "export const revalidate = 3600;\n"
+    - files:
+        app/example.ts: "export const fetchCache = \"force-no-store\", experimental_ppr = true;\n"
+  no_match:
+    - files:
+        app/example.ts: "export const metadata = { title: \"Orders\" };\nexport const dynamicParams = false;\n"
+    - files:
+        app/example.ts: "const revalidate = 60;\n\nexport default async function Page() {\n  return revalidate;\n}\n"
+    - files:
+        app/example.ts: "import { cacheLife } from \"next/cache\";\n\nexport default async function Page() {\n  \"use cache\";\n  cacheLife(\"hours\");\n  return null;\n}\n"
+  deps: [{ecosystem: npm, name: next, version: 16.0.0}]

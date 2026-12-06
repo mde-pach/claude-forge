@@ -1,0 +1,2 @@
+description: "Docker Compose files"
+files: ["**/compose*.yaml", "**/compose*.yml", "**/docker-compose*.yaml", "**/docker-compose*.yml"]

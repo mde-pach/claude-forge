@@ -1,0 +1,5 @@
+description: A repository whose contributions need a Developer Certificate of Origin sign-off.
+when:
+  any:
+    - files: [.github/dco.yml]
+    - content: {files: ["CONTRIBUTING*", ".github/CONTRIBUTING*", "docs/CONTRIBUTING*"], pattern: 'Developer Certificate of Origin|Signed-off-by:'}

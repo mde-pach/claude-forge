@@ -1,0 +1,3 @@
+description: Piccolo ORM queries.
+when:
+  dep: {ecosystem: pypi, name: piccolo}

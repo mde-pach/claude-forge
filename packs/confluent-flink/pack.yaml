@@ -1,0 +1,6 @@
+description: Flink SQL statements run on Confluent Cloud.
+when:
+  # Terraform that manages Flink statements or compute pools, or SQL using Confluent Cloud's registry formats
+  any:
+    - content: {files: ["**/*.tf"], pattern: ^\s*resource\s+"confluent_flink_(statement|compute_pool)"}
+    - content: {files: ["**/*.sql"], pattern: "'(key|value)\\.format'\\s*=\\s*'(avro|json|proto)-registry'"}

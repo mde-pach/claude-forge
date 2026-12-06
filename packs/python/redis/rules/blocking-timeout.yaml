@@ -18,12 +18,19 @@ enforce:
         R: {type: {package: redis, name: [Redis, StrictRedis, RedisCluster, Pipeline]}}
 tests:
   match:
-    - "import redis\n\nr = redis.Redis()\nitem = r.blpop([\"jobs\"])\n"
-    - "from redis.asyncio import Redis\n\n\nasync def next_job(r: Redis):\n    return await r.brpop([\"jobs\"], timeout=0)\n"
-    - "import redis\n\nr = redis.Redis()\nr.brpoplpush(\"jobs\", \"working\")\n"
+    - files:
+        example.py: "import redis\n\nr = redis.Redis()\nitem = r.blpop([\"jobs\"])\n"
+    - files:
+        example.py: "from redis.asyncio import Redis\n\n\nasync def next_job(r: Redis):\n    return await r.brpop([\"jobs\"], timeout=0)\n"
+    - files:
+        example.py: "import redis\n\nr = redis.Redis()\nr.brpoplpush(\"jobs\", \"working\")\n"
   no_match:
-    - "import redis\n\nr = redis.Redis()\nitem = r.blpop([\"jobs\"], timeout=5)\n"
-    - "import redis\n\nr = redis.Redis()\nr.brpoplpush(\"jobs\", \"working\", timeout=5)\n"
-    - "import redis\n\nr = redis.Redis()\nitem = r.brpop([\"jobs\"], 5)\n"
-    - "class Queue:\n    def blpop(self, keys):\n        return keys\n\n\nq = Queue()\nq.blpop([\"jobs\"])\n"
+    - files:
+        example.py: "import redis\n\nr = redis.Redis()\nitem = r.blpop([\"jobs\"], timeout=5)\n"
+    - files:
+        example.py: "import redis\n\nr = redis.Redis()\nr.brpoplpush(\"jobs\", \"working\", timeout=5)\n"
+    - files:
+        example.py: "import redis\n\nr = redis.Redis()\nitem = r.brpop([\"jobs\"], 5)\n"
+    - files:
+        example.py: "class Queue:\n    def blpop(self, keys):\n        return keys\n\n\nq = Queue()\nq.blpop([\"jobs\"])\n"
   deps: [{ecosystem: pypi, name: redis, version: "8.1.0"}]

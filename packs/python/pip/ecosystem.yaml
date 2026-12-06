@@ -1,0 +1,23 @@
+facts:
+  python.requirements:
+    description: "How the place's requirements files write their package entries: unpinned (a bare name or a range), pinned (only exact versions), none (no entry)."
+    otherwise: none
+signals:
+  python.pm:
+    # requirements files, with no pyproject.toml declaring the project (that one is rank 70)
+    - {rank: 80, value: pip, when: {files: ["requirements*.txt", "requirements/*.txt"]}}
+    - {rank: 90, value: pip, when: {any: [files: [setup.py], files: [setup.cfg]]}}
+  python.requirements:
+    # an entry that is a bare name or a range (not `name==1.2.3`, a URL, an option or a comment)
+    - rank: 10
+      value: unpinned
+      when:
+        content: {files: ["requirements*.txt", "requirements/*.txt"], pattern: '^[ \t]*[A-Za-z0-9][A-Za-z0-9._-]*(\[[^\]\n]*\])?[ \t\r]*($|[;#<>!~])'}
+    - {rank: 20, value: pinned, when: {content: {files: ["requirements*.txt", "requirements/*.txt"], pattern: '^[ \t]*[^ \t\r\n#-]'}}}
+dependencies:
+  - rank: 40
+    ecosystem: pypi
+    files: ["requirements*.txt", "requirements/*.txt"]
+    format: text
+    read:
+      - {form: requirements-file}

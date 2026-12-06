@@ -1,0 +1,56 @@
+description: TypeScript projects, type-checked with tsc.
+when:
+  any:
+    - files: [tsconfig.json]
+    - dep: {ecosystem: npm, name: typescript}
+norms:
+  - text: |
+      TypeScript, strict.
+  - text: |
+      No `ignoreDeprecations` in a tsconfig, and no new `baseUrl`, `moduleResolution: "node10"`, `target: "es5"` or `esModuleInterop: false` (deprecated in TypeScript 6, removed in 7).
+  - text: |
+      `!` non-null assertions and `as unknown as T` are not used: narrow with a check, or parse with a schema.
+  - text: |
+      Type-only imports and re-exports use `import type` / `export type`. `JSON.parse` and `res.json()` results stay `unknown` until a schema validates them; literals take `satisfies T` or an annotation, not `as T`.
+# The offers' code (§3.5): the JavaScript test runners' configs (typescript/test-runner's
+# `test_runners` step).
+code:
+  - kind: check
+    name: snapshot-stale
+    description: "Output code changed while the snapshot tests importing it did not (Vitest and Jest snapshots)."
+  - kind: check
+    name: env-example-ts
+    description: "A Zod env schema's keys in a changed file are in the .env template next to it."
+    roles: [env-template]
+  - kind: setup-action
+    name: test-runners
+    description: "the test runners' configs (Vitest's and Jest's code, package.json, bunfig.toml): a setup file loaded before each test file, and a random order, from the runner's version that first reads each"
+  - kind: form
+    name: ranges
+    description: "name → an npm range (`^15.1.0`; `workspace:*`, a URL: version unknown)"
+    shape: table
+  - kind: form
+    name: pin
+    description: "the package manager pinned: `name@version` (`pnpm@9.1.0+sha…`), or `{name, version}`"
+    shape: pin
+  - kind: lock-reader
+    name: npm-lock
+    description: "package-lock.json: v2/v3 `packages[\"node_modules/<name>\"]`, v1 `dependencies`"
+  - kind: lock-reader
+    name: pnpm-lock
+    description: "pnpm-lock.yaml: each importer's dependencies, the root importer first"
+  - kind: lock-reader
+    name: yarn-lock
+    description: "yarn.lock, classic and Berry: the first block of each name"
+  - kind: lock-reader
+    name: bun-lock
+    description: "bun.lock (JSONC): `packages: {name: [\"name@1.2.3\", …]}`, nested resolutions skipped"
+  - kind: names
+    name: scoped
+    description: "as written; `@scope/*` names any package of a scope"
+  - kind: type-service
+    name: typescript
+    description: "tsserver's protocol and both servers' questions: the declaration scanner (names, heritage, bindings), a declaration's package from node_modules, @types or TypeScript's lib files, deprecated uses, a change's importers"
+  - kind: write-deps
+    name: package-json-deps
+    description: a rule test project's package.json (the case's, else a minimal private package) with each package in dependencies at its exact version

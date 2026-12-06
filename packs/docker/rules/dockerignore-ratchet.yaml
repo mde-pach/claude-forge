@@ -3,10 +3,12 @@ scope: {files: ["**/.dockerignore", "**/*.dockerignore"]}
 enforce:
   - grep:
       mode: no-decrease
-      pattern: "^[[:space:]]*/?(\\*\\*/)?(\\.env(\\.\\*|\\*)?|\\*\\.(p12|pfx|jks|keystore|key)|id_(rsa|ecdsa|ed25519)|\\.pypirc|\\.netrc|\\.git-credentials)[[:space:]]*$"
+      pattern: "^\\s*/?(\\*\\*/)?(\\.env(\\.\\*|\\*)?|\\*\\.(p12|pfx|jks|keystore|key)|id_(rsa|ecdsa|ed25519)|\\.pypirc|\\.netrc|\\.git-credentials)\\s*$"
 tests:
   match:
-    - "node_modules\n.git\n\n# Secrets stay out of the build context\n**/.env\n**/.env.*\n!**/.env.example\n**/*.key\n**/id_rsa\n**/.netrc\n"
+    - {head: {.dockerignore: "node_modules\n.git\n\n# Secrets stay out of the build context\n**/.env\n**/.env.*\n!**/.env.example\n**/*.key\n**/id_rsa\n**/.netrc\n"}, files: {.dockerignore: ''}}
   no_match:
-    - "node_modules\n.git\ndist\n# keys live in vault, see docs/secrets.md\n"
-    - "node_modules\n!**/.env.example\n**/*.keyring\n"
+    - files:
+        .dockerignore: "node_modules\n.git\ndist\n# keys live in vault, see docs/secrets.md\n"
+    - files:
+        .dockerignore: "node_modules\n!**/.env.example\n**/*.keyring\n"

@@ -1,0 +1,5 @@
+description: Code that calls AI models (Anthropic, OpenAI, the SDKs and frameworks built on them, and a local Ollama server).
+when:
+  any:
+    - dep: {ecosystem: pypi, name: [anthropic, openai, pydantic-ai, litellm, langchain-anthropic, langchain-openai, ollama]}
+    - dep: {ecosystem: npm, name: ['@anthropic-ai/sdk', openai, ai, '@ai-sdk/anthropic', '@ai-sdk/openai', '@langchain/anthropic', '@langchain/openai', ollama]}

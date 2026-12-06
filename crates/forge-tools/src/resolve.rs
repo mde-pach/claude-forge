@@ -369,7 +369,7 @@ impl<'w> ToolResolver<'w> {
         let Some(spec) = self.specs.get(id) else {
             return Err(Unavailable::NoTool { tool: id.clone() });
         };
-        let found = match self.search(unit, spec, nested) {
+        let mut found = match self.search(unit, spec, nested) {
             Search::Found(f) => f,
             Search::Failed(u) => return Err(u),
             Search::Missing { pin_missing: Some(u), .. } => return Err(u),
@@ -377,10 +377,27 @@ impl<'w> ToolResolver<'w> {
                 return Err(Unavailable::NotInstalled { label: spec.tool.label.clone(), looked });
             }
         };
-        let version = match found.version {
+        let mut version = match found.version.clone() {
             Some(v) => v,
             None => self.version_of(unit, spec, &found).ok_or_else(|| Unavailable::VersionUnreadable { tool: id.clone() })?,
         };
+        // R204: a copy found before the pin whose version no range covers gives way to the pin, when the tool has one.
+        if spec.is_driven()
+            && spec.span(&version).is_none()
+            && found.provenance != Provenance::Pin
+            && spec.tool.sources.iter().any(|s| matches!(s, SourceSpec::Pinned))
+            && let Some(pin) = spec.pin.as_ref()
+        {
+            let exe = match self.provisioner.state(pin) {
+                InstallState::Installed { exe, .. } => Some(exe),
+                _ if self.net() == NetPolicy::Allowed => self.provisioner.ensure(pin).ok(),
+                _ => None,
+            };
+            if let Some(exe) = exe {
+                found = Self::pinned(pin, exe, Provenance::Pin);
+                version = pin.version.clone();
+            }
+        }
         if spec.is_driven() && spec.span(&version).is_none() && spec.version.uncovered == Uncovered::Absent {
             return Err(Unavailable::NotCovered { tool: id.clone(), version, oldest: spec.oldest().cloned() });
         }

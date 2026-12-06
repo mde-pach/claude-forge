@@ -9,8 +9,12 @@ enforce:
           - has: {field: right, kind: "true"}
 tests:
   match:
-    - "CORS_ALLOW_ALL_ORIGINS = True\n"
-    - "CORS_ORIGIN_ALLOW_ALL = True\n"
+    - files:
+        settings.py: "CORS_ALLOW_ALL_ORIGINS = True\n"
+    - files:
+        settings.py: "CORS_ORIGIN_ALLOW_ALL = True\n"
   no_match:
-    - "CORS_ALLOWED_ORIGINS = [\"https://shop.example.com\"]\nCORS_ALLOW_ALL_ORIGINS = False\n"
-    - "import os\n\nCORS_ALLOW_ALL_ORIGINS = os.environ.get(\"CORS_ALLOW_ALL\") == \"1\"\n"
+    - files:
+        settings.py: "CORS_ALLOWED_ORIGINS = [\"https://shop.example.com\"]\nCORS_ALLOW_ALL_ORIGINS = False\n"
+    - files:
+        settings.py: "import os\n\nCORS_ALLOW_ALL_ORIGINS = os.environ.get(\"CORS_ALLOW_ALL\") == \"1\"\n"

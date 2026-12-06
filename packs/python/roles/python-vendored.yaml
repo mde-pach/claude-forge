@@ -1,0 +1,3 @@
+description: "Python environments, installed packages and bytecode"
+files: ["**/venv/**", "**/virtualenv/**", "**/site-packages/**", "**/dist-packages/**", "**/__pycache__/**", "**/*.egg-info/**"]
+part_of: [vendored]

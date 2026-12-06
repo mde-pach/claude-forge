@@ -1,0 +1,2 @@
+description: "dependency, cache and build output that is never committed"
+files: ["**/node_modules/**", "**/__pycache__/**", "**/*.pyc", "**/.next/**", "**/.nuxt/**", "**/.svelte-kit/**", "**/.turbo/**", "**/.coverage", "**/.DS_Store"]

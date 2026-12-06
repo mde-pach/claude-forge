@@ -1,0 +1,17 @@
+description: "A tailwind.config.js, .ts, .mjs or .cjs at the root is loaded by a CSS file with @config: Tailwind 4 ignores it otherwise, without a word. Add @config, or move the theme to @theme and delete the file."
+scope: {files: ["tailwind.config.*", "**/*.css"]}
+enforce:
+  - run:
+      phase: lint
+      whole:
+        shell: "if ! git grep -q --untracked -E '^[[:space:]]*@config[[:space:]]' -- '*.css'; then\n  unloaded=0\n  for f in tailwind.config.js tailwind.config.ts tailwind.config.mjs tailwind.config.cjs; do\n    [ -f \"$f\" ] && { printf '%s: no CSS file loads it with @config, so Tailwind 4 ignores it\\n' \"$f\"; unloaded=1; }\n  done\n  [ \"$unloaded\" = 0 ]\nfi"
+      when_changed: ["tailwind.config.*", "**/*.css"]
+tests:
+  match:
+    - files: {tailwind.config.ts: "export default { theme: { extend: { colors: { brand: \"#0af\" } } } };\n", src/app.css: "@import \"tailwindcss\";\n"}
+    - head: {src/app.css: "@import \"tailwindcss\";\n@config \"../tailwind.config.js\";\n"}
+      files: {tailwind.config.js: "module.exports = { theme: {} };\n", src/app.css: "@import \"tailwindcss\";\n"}
+  no_match:
+    - files: {tailwind.config.ts: "export default { theme: { extend: { colors: { brand: \"#0af\" } } } };\n", src/app.css: "@import \"tailwindcss\";\n@config \"../tailwind.config.ts\";\n"}
+    - files: {src/app.css: "@import \"tailwindcss\";\n@theme {\n  --color-brand: #0af;\n}\n"}
+  deps: [{ecosystem: npm, name: tailwindcss, version: 4.0.0}]

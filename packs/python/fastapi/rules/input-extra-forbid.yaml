@@ -17,53 +17,58 @@ enforce:
                     kind: assignment
                     all:
                       - has: {field: left, regex: "^model_config$"}
-                      - has: {field: right, regex: "extra[\"']?[[:space:]]*[=:][[:space:]]*([\"']forbid[\"']|(\\w+\\.)*Extra\\.forbid)"}
+                      - has: {field: right, regex: "extra[\"']?\\s*[=:]\\s*([\"']forbid[\"']|(\\w+\\.)*Extra\\.forbid)"}
     # BaseModel itself as the base: a subclass of the project's own strict base inherits its config
       where:
         B: {declared: {package: pydantic, name: BaseModel}}
 tests:
   match:
-    - |
-      from pydantic import BaseModel, Field
+    - files:
+        example.py: |
+          from pydantic import BaseModel, Field
 
 
-      class ItemCreate(BaseModel):
-          name: str = Field(min_length=1)
-          price: int
-    - |
-      import pydantic
+          class ItemCreate(BaseModel):
+              name: str = Field(min_length=1)
+              price: int
+    - files:
+        example.py: |
+          import pydantic
 
 
-      class LoginRequest(pydantic.BaseModel):
-          model_config = pydantic.ConfigDict(str_strip_whitespace=True)
+          class LoginRequest(pydantic.BaseModel):
+              model_config = pydantic.ConfigDict(str_strip_whitespace=True)
 
-          email: str
-          password: str
+              email: str
+              password: str
   no_match:
-    - |
-      from pydantic import BaseModel, ConfigDict
+    - files:
+        example.py: |
+          from pydantic import BaseModel, ConfigDict
 
 
-      class ItemCreate(BaseModel):
-          model_config = ConfigDict(extra="forbid")
+          class ItemCreate(BaseModel):
+              model_config = ConfigDict(extra="forbid")
 
-          name: str
-          price: int
-    - |
-      from pydantic import BaseModel, ConfigDict
-
-
-      class StrictModel(BaseModel):
-          model_config = ConfigDict(extra="forbid", frozen=True)
+              name: str
+              price: int
+    - files:
+        example.py: |
+          from pydantic import BaseModel, ConfigDict
 
 
-      class ItemUpdate(StrictModel):
-          name: str | None = None
-    - |
-      from pydantic import BaseModel
+          class StrictModel(BaseModel):
+              model_config = ConfigDict(extra="forbid", frozen=True)
 
 
-      class ItemOut(BaseModel):
-          id: int
-          name: str
-  deps: [{ecosystem: pypi, name: pydantic, version: "2.14.1"}]
+          class ItemUpdate(StrictModel):
+              name: str | None = None
+    - files:
+        example.py: |
+          from pydantic import BaseModel
+
+
+          class ItemOut(BaseModel):
+              id: int
+              name: str
+  deps: [{ecosystem: pypi, name: pydantic, version: "2.14.1"}, {ecosystem: pypi, name: fastapi, version: 0.165.2}]

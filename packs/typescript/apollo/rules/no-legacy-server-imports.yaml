@@ -11,9 +11,15 @@ when:
   dep: {ecosystem: npm, name: '@apollo/server', version: '>=5.0.0'}
 tests:
   match:
-    - "import { expressMiddleware } from \"@apollo/server/express4\";\n"
-    - "import { ApolloServer, gql } from \"apollo-server-express\";\n"
-    - "export { ApolloServer } from \"apollo-server\";\n"
+    - files:
+        example.ts: "import { expressMiddleware } from \"@apollo/server/express4\";\n"
+    - files:
+        example.ts: "import { ApolloServer, gql } from \"apollo-server-express\";\n"
+    - files:
+        example.ts: "export { ApolloServer } from \"apollo-server\";\n"
   no_match:
-    - "import { ApolloServer } from \"@apollo/server\";\nimport { expressMiddleware } from \"@as-integrations/express5\";\n"
-    - "import { startStandaloneServer } from \"@apollo/server/standalone\";\n"
+    - files:
+        example.ts: "import { ApolloServer } from \"@apollo/server\";\nimport { expressMiddleware } from \"@as-integrations/express5\";\n"
+    - files:
+        example.ts: "import { startStandaloneServer } from \"@apollo/server/standalone\";\n"
+  deps: [{ecosystem: npm, name: '@apollo/server', version: 5.0.0}]

@@ -18,3 +18,4 @@ tests:
   no_match:
     - files: {pyproject.toml: "[project]\nname = \"app\"\nversion = \"0.1.0\"\ndependencies = [\"pydantic\"]\n\n[tool.pytest.ini_options]\nfilterwarnings = [\n    \"error::pydantic.warnings.PydanticDeprecationWarning\",\n]\n"}
     - files: {pyproject.toml: "[project]\nname = \"app\"\nversion = \"0.1.0\"\ndependencies = [\"pydantic\"]\n\n[tool.pytest.ini_options]\nfilterwarnings = [\n    \"ignore::DeprecationWarning:botocore.*\",\n]\n", pytest.ini: "[pytest]\nfilterwarnings =\n    error\n    ignore::DeprecationWarning:botocore.*\n"}
+  deps: [{ecosystem: pypi, name: pydantic, version: 2.0.0}, {ecosystem: pypi, name: pytest, version: 9.2.0}]

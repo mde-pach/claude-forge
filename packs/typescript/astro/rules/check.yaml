@@ -3,5 +3,22 @@ scope: {files: ["**/*.astro", "**/*.ts", "**/*.tsx"]}
 enforce:
   - run:
       phase: typecheck
-      whole:
-        shell: "forge_do astro check > \"$FORGE_TMP/astro.out\" 2>&1\n_as_rc=$?\nif grep -q 'astrojs/check and typescript packages are required' \"$FORGE_TMP/astro.out\"; then\n  printf 'forge:%s skipped: astro check needs the @astrojs/check and typescript packages (install them as dev dependencies)\\n' \"$c_id\"\n  return 0\nfi\ncat \"$FORGE_TMP/astro.out\"\nreturn \"$_as_rc\""
+      when: {dep: {ecosystem: npm, name: ["@astrojs/check", typescript]}}
+      whole: {tool: astro, op: check}
+tests:
+  match:
+    - files:
+        src/pages/index.astro: "---\nconst n: number = \"x\";\n---\n<p>{n}</p>\n"
+  no_match:
+    - files:
+        src/pages/index.astro: "---\nconst n: number = 1;\n---\n<p>{n}</p>\n"
+  deps:
+    - ecosystem: npm
+      name: astro
+      version: 5.13.0
+    - ecosystem: npm
+      name: '@astrojs/check'
+      version: 0.9.4
+    - ecosystem: npm
+      name: typescript
+      version: 5.9.2

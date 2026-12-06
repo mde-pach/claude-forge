@@ -22,7 +22,11 @@ enforce:
                         - all: [has: {field: name, regex: "^createYoga$", pattern: $Y}, not: {has: {field: alias, kind: identifier}}]
 tests:
   match:
-    - "import { createSchema, createYoga } from \"graphql-yoga\";\n\nexport const yoga = createYoga({ schema: createSchema({ typeDefs: \"type Query { ok: Boolean }\" }), maskedErrors: false });\n"
+    - files:
+        example.ts: "import { createSchema, createYoga } from \"graphql-yoga\";\n\nexport const yoga = createYoga({ schema: createSchema({ typeDefs: \"type Query { ok: Boolean }\" }), maskedErrors: false });\n"
   no_match:
-    - "import { createSchema, createYoga } from \"graphql-yoga\";\n\nexport const yoga = createYoga({ schema: createSchema({ typeDefs: \"type Query { ok: Boolean }\" }), maskedErrors: { maskError: (e) => e as Error } });\n"
-    - "import { createYoga } from \"./yoga\";\n\nexport const yoga = createYoga({ maskedErrors: false });\n"
+    - files:
+        example.ts: "import { createSchema, createYoga } from \"graphql-yoga\";\n\nexport const yoga = createYoga({ schema: createSchema({ typeDefs: \"type Query { ok: Boolean }\" }), maskedErrors: { maskError: (e) => e as Error } });\n"
+    - files:
+        example.ts: "import { createYoga } from \"./yoga\";\n\nexport const yoga = createYoga({ maskedErrors: false });\n"
+  deps: [{ecosystem: npm, name: graphql-yoga, version: 6.1.1}]

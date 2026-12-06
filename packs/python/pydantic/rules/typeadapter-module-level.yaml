@@ -16,9 +16,13 @@ enforce:
         C: {type: {package: pydantic, name: TypeAdapter}}
 tests:
   match:
-    - "from pydantic import TypeAdapter\n\n\ndef parse_ids(raw: bytes) -> list[int]:\n    return TypeAdapter(list[int]).validate_json(raw)\n"
+    - files:
+        example.py: "from pydantic import TypeAdapter\n\n\ndef parse_ids(raw: bytes) -> list[int]:\n    return TypeAdapter(list[int]).validate_json(raw)\n"
   no_match:
-    - "from pydantic import TypeAdapter\n\nIDS = TypeAdapter(list[int])\n\n\ndef parse_ids(raw: bytes) -> list[int]:\n    return IDS.validate_json(raw)\n"
-    - "from functools import lru_cache\n\nfrom pydantic import TypeAdapter\n\n\n@lru_cache\ndef adapter(tp: type) -> TypeAdapter[object]:\n    return TypeAdapter(tp)\n"
-    - "import json\n\n\ndef parse_ids(raw: bytes) -> list[int]:\n    return list(json.loads(raw))\n"
+    - files:
+        example.py: "from pydantic import TypeAdapter\n\nIDS = TypeAdapter(list[int])\n\n\ndef parse_ids(raw: bytes) -> list[int]:\n    return IDS.validate_json(raw)\n"
+    - files:
+        example.py: "from functools import lru_cache\n\nfrom pydantic import TypeAdapter\n\n\n@lru_cache\ndef adapter(tp: type) -> TypeAdapter[object]:\n    return TypeAdapter(tp)\n"
+    - files:
+        example.py: "import json\n\n\ndef parse_ids(raw: bytes) -> list[int]:\n    return list(json.loads(raw))\n"
   deps: [{ecosystem: pypi, name: pydantic, version: "2.12.5"}]

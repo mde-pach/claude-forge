@@ -20,3 +20,4 @@ tests:
     - files:
         pyproject.toml: "[project]\nname = \"shop\"\nversion = \"0.1.0\"\ndependencies = [\"sqlalchemy>=2.1\"]\n"
         app/db.py: "from sqlalchemy import create_engine\n\nengine = create_engine(\"sqlite://\")\n"
+  deps: [{ecosystem: pypi, name: sqlalchemy, version: 2.0.0}]

@@ -1,0 +1,12 @@
+description: Astro sites and their type checking.
+when:
+  dep: {ecosystem: npm, name: astro}
+norms:
+  - text: |
+      Astro. `.astro` components render on the server; the default output is static HTML.
+  - text: |
+      `.astro` files are type-checked with `astro check`, not `tsc`.
+  - text: |
+      Content collections are declared in `src/content.config.ts` with the `glob()` / `file()` loaders; entries are identified by `entry.id` (no `slug`).
+  - text: |
+      `Astro.glob()` is removed: use `getCollection()` or `import.meta.glob()`. View transitions use `<ClientRouter />`.

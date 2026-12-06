@@ -1,0 +1,3 @@
+description: Atlas with versioned migrations (a migration block in atlas.hcl).
+when:
+  content: {files: [atlas.hcl], pattern: '^\s*migration\s*\{'}

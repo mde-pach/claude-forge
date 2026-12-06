@@ -1,0 +1,10 @@
+signals:
+  js.pm:
+    - {rank: 20, value: bun, when: {any: [files: [bun.lock], files: [bun.lockb]]}}
+    - {rank: 30, value: bun, when: {any: [files: {globs: [bun.lock], in: [project]}, files: {globs: [bun.lockb], in: [project]}]}}
+locks:
+  - {rank: 10, ecosystem: npm, lock: bun.lock, reader: bun-lock}
+tool_runs:
+  # where bun's lock is, the place's tools are its installs (node_modules/.bin), run by Bun;
+  # else the root's
+  - {rank: 10, ecosystem: npm, lock: [bun.lock, bun.lockb], run: [bun, run, --bun, "{tool}"]}

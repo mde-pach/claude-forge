@@ -1,0 +1,12 @@
+description: Django settings modules
+files: ["**/settings.py", "**/settings/*.py"]
+config:
+  # pytest-django's DJANGO_SETTINGS_MODULE in the pytest options
+  - from:
+      - {file: pytest.ini, ini: pytest, even_empty: true}
+      - {file: pyproject.toml, toml: [tool.pytest.ini_options, tool.pytest]}
+      - {file: tox.ini, ini: pytest}
+      - {file: setup.cfg, ini: "tool:pytest"}
+    values:
+      module: {key: DJANGO_SETTINGS_MODULE, matches: '^[A-Za-z_][\w.]*$', invalid: fail, module_path: true}
+    patterns: ["{module}.py", "{module}/*.py"]

@@ -37,13 +37,17 @@ enforce:
                               - has: {field: value, any: [{kind: template_string, has: {kind: template_substitution}}, {kind: binary_expression, regex: "\\+"}]}
 tests:
   match:
-    - "await db.execute(sql.raw(`SELECT * FROM users WHERE email = '${email}'`));"
-    - "const order = sql.raw(\"ORDER BY \" + column);"
-    - "export async function find(email: string) {\n  const q = `SELECT * FROM u WHERE e = '${email}'`;\n  return db.execute(sql.raw(q));\n}\n"
-    - "import { sql as s } from \"drizzle-orm\";\n\nawait db.execute(s.raw(`DELETE FROM ${table}`));\n"
+    - {files: {example.ts: "await db.execute(sql.raw(`SELECT * FROM users WHERE email = '${email}'`));"}}
+    - {files: {example.ts: "const order = sql.raw(\"ORDER BY \" + column);"}}
+    - files:
+        example.ts: "export async function find(email: string) {\n  const q = `SELECT * FROM u WHERE e = '${email}'`;\n  return db.execute(sql.raw(q));\n}\n"
+    - files:
+        example.ts: "import { sql as s } from \"drizzle-orm\";\n\nawait db.execute(s.raw(`DELETE FROM ${table}`));\n"
   no_match:
-    - "await db.execute(sql`SELECT * FROM users WHERE email = ${email}`);"
-    - "const now = sql.raw(\"now()\");"
-    - "const by = sql`ORDER BY ${sql.identifier(column)}`;"
-    - "const NOW = \"now()\";\nconst now = sql.raw(NOW);\n"
-    - "import { sql as s } from \"drizzle-orm\";\n\nconst cache = { raw: (x: string) => x };\nconst v = cache.raw(`k:${id}`);\n"
+    - {files: {example.ts: "await db.execute(sql`SELECT * FROM users WHERE email = ${email}`);"}}
+    - {files: {example.ts: "const now = sql.raw(\"now()\");"}}
+    - {files: {example.ts: "const by = sql`ORDER BY ${sql.identifier(column)}`;"}}
+    - files:
+        example.ts: "const NOW = \"now()\";\nconst now = sql.raw(NOW);\n"
+    - files:
+        example.ts: "import { sql as s } from \"drizzle-orm\";\n\nconst cache = { raw: (x: string) => x };\nconst v = cache.raw(`k:${id}`);\n"

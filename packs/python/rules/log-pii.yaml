@@ -26,9 +26,9 @@ enforce:
                 regex: "^request\\.(headers|cookies|COOKIES|META)$"
                 inside: {stopBy: neighbor, any: [kind: argument_list, kind: keyword_argument, kind: interpolation, kind: tuple, kind: pair, kind: binary_operator]}
               - kind: subscript
-                regex: "(?i)\\.(headers|cookies)\\[[[:space:]]*[\"'](authorization|proxy-authorization|cookie|x-api-key)[\"'][[:space:]]*\\]$"
+                regex: "(?i)\\.(headers|cookies)\\[\\s*[\"'](authorization|proxy-authorization|cookie|x-api-key)[\"']\\s*\\]$"
               - kind: call
-                regex: "(?i)\\.(headers|cookies)\\.get\\([[:space:]]*[\"'](authorization|proxy-authorization|cookie|x-api-key)[\"']"
+                regex: "(?i)\\.(headers|cookies)\\.get\\(\\s*[\"'](authorization|proxy-authorization|cookie|x-api-key)[\"']"
       constraints:
         M: {regex: "^(debug|info|warning|warn|error|exception|critical|log)$"}
     # a logging Logger or LoggerAdapter by its type (§15.1); the root logger's logging.info(…) is
@@ -37,13 +37,22 @@ enforce:
         L: {type: {module: logging, name: [Logger, LoggerAdapter]}}
 tests:
   match:
-    - "import logging\n\nlogger = logging.getLogger(__name__)\n\n\ndef login(username: str, password: str) -> None:\n    logger.info(\"login attempt %s %s\", username, password)\n"
-    - "import logging\n\nlog = logging.getLogger(\"auth\")\n\n\nclass Session:\n    access_token: str\n\n\ndef refresh(session: Session) -> None:\n    log.debug(f\"refreshed token {session.access_token}\")\n"
-    - "import logging\n\nlogger = logging.getLogger(__name__)\n\n\ndef handle(request) -> None:\n    logger.warning(\"bad request headers=%s\", request.headers)\n"
-    - "def debug_auth(request) -> None:\n    print(\"auth:\", request.headers[\"Authorization\"])\n"
+    - files:
+        example.py: "import logging\n\nlogger = logging.getLogger(__name__)\n\n\ndef login(username: str, password: str) -> None:\n    logger.info(\"login attempt %s %s\", username, password)\n"
+    - files:
+        example.py: "import logging\n\nlog = logging.getLogger(\"auth\")\n\n\nclass Session:\n    access_token: str\n\n\ndef refresh(session: Session) -> None:\n    log.debug(f\"refreshed token {session.access_token}\")\n"
+    - files:
+        example.py: "import logging\n\nlogger = logging.getLogger(__name__)\n\n\ndef handle(request) -> None:\n    logger.warning(\"bad request headers=%s\", request.headers)\n"
+    - files:
+        example.py: "def debug_auth(request) -> None:\n    print(\"auth:\", request.headers[\"Authorization\"])\n"
   no_match:
-    - "import logging\n\nlogger = logging.getLogger(__name__)\n\n\ndef login(user_id: int, password: str) -> None:\n    logger.info(\"login attempt for user %s\", user_id)\n    logger.info(\"password length %d\", len(password))\n"
-    - "import logging\n\nlogger = logging.getLogger(__name__)\n\n\ndef refresh(token: str) -> None:\n    logger.debug(\"token ends with %s\", token[-4:])\n    logger.info(\"request id %s\", request_id())\n"
-    - "import logging\n\nlogger = logging.getLogger(__name__)\n\n\ndef handle(request) -> None:\n    logger.info(\"user agent %s\", request.headers.get(\"user-agent\"))\n"
-    - "import logging\n\nlogger = logging.getLogger(__name__)\n\n\ndef check(password: str) -> None:\n    logger.info(\"hash %s\", hash_password(password))\n"
-    - "class Lexer:\n    def error(self, text: str, token: str) -> None:\n        raise SyntaxError(text + token)\n\n\ndef fail(lexer: Lexer, token: str) -> None:\n    lexer.error(\"unexpected\", token)\n"
+    - files:
+        example.py: "import logging\n\nlogger = logging.getLogger(__name__)\n\n\ndef login(user_id: int, password: str) -> None:\n    logger.info(\"login attempt for user %s\", user_id)\n    logger.info(\"password length %d\", len(password))\n"
+    - files:
+        example.py: "import logging\n\nlogger = logging.getLogger(__name__)\n\n\ndef refresh(token: str) -> None:\n    logger.debug(\"token ends with %s\", token[-4:])\n    logger.info(\"request id %s\", request_id())\n"
+    - files:
+        example.py: "import logging\n\nlogger = logging.getLogger(__name__)\n\n\ndef handle(request) -> None:\n    logger.info(\"user agent %s\", request.headers.get(\"user-agent\"))\n"
+    - files:
+        example.py: "import logging\n\nlogger = logging.getLogger(__name__)\n\n\ndef check(password: str) -> None:\n    logger.info(\"hash %s\", hash_password(password))\n"
+    - files:
+        example.py: "class Lexer:\n    def error(self, text: str, token: str) -> None:\n        raise SyntaxError(text + token)\n\n\ndef fail(lexer: Lexer, token: str) -> None:\n    lexer.error(\"unexpected\", token)\n"

@@ -1,0 +1,31 @@
+local: ["file:", "link:"]
+    # given no script (`bun`, `bun run -`), it runs its program from stdin, as Node does
+stdin: {value: [-r, --require, --import, --loader, --env-file, --cwd, --preload], program: [-e, -p, --eval, --print, --command], before: [run]}
+options:
+  value: [-c, --config, --env-file, -r, --preload]
+  dir: [--cwd]
+managed_by: js.pm
+manager:
+  fact: js.pm
+  reason: "This project's packages are managed with bun: `bun install` (`bun add <pkg>` to add one); installing with {other} would write another lock file."
+  detail: "`{command}` installs with {other}"
+subcommands:
+  - sub: [install, i, add, a]
+    does: add
+    options:
+      value: [-w, --workspace, --prefix, --registry, --save-prefix, --tag, --omit, --include, --min-release-age, --cache, -F, --filter, -C, --dir, --cwd, --reporter, --network-concurrency, --allow-scripts, --install-strategy]
+      elsewhere: [-g, --global]
+      locked: [--frozen-lockfile]
+  - sub: [x]
+    does: exec
+    options:
+      value: [-w, --workspace, --prefix, --registry, --cache, --userconfig, --allow-scripts, --loglevel]
+      package: [-p, --package, -c, --call]
+    exec: {installed: [path: "node_modules/.bin/{name}", path: "node_modules/{name}/package.json"], scoped: true, paths: true, remote: "a version, URL or repository"}
+  - sub: [create]
+    does: create
+    options:
+      value: [-w, --workspace, --scope, --init-module]
+    exec: {installed: [path: "node_modules/.bin/{name}", path: "node_modules/{name}/package.json"], scoped: true, paths: true, remote: "a version, URL or repository", templates: GitHub, initializer: {name: "create-{name}", scope: "@{scope}/create", scoped: "@{scope}/create-{name}"}}
+  - sub: [run, run-script]
+    does: run

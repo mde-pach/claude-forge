@@ -1,0 +1,12 @@
+description: Import cacheLife and cacheTag from next/cache, not unstable_cacheLife or unstable_cacheTag (to be removed; no @deprecated tag shows it).
+scope: {language: typescript}
+enforce:
+  - ast-grep:
+      rule:
+        kind: import_specifier
+        has: {field: name, regex: "^unstable_(cacheLife|cacheTag)$"}
+        inside: {kind: import_statement, stopBy: end, has: {field: source, regex: "^[\"']next/cache[\"']$"}}
+tests:
+  match: [files: {example.ts: "import { unstable_cacheLife as cacheLife } from \"next/cache\";"}, files: {example.ts: "import { unstable_cacheTag } from 'next/cache';"}]
+  no_match: [files: {example.ts: "import { cacheLife, cacheTag, unstable_cache } from \"next/cache\";"}, files: {example.ts: "import { unstable_cacheTag } from \"./cache\";"}]
+  deps: [{ecosystem: npm, name: next, version: 16.0.0}]

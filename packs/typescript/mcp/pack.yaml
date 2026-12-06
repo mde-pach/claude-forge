@@ -1,0 +1,6 @@
+description: Model Context Protocol servers (TypeScript SDK).
+when:
+  dep: {ecosystem: npm, name: ['@modelcontextprotocol/sdk', '@modelcontextprotocol/server']}
+norms:
+  - text: |
+      MCP: a server on the stdio transport writes only JSON-RPC to stdout; logs go to stderr (`console.error`), and a file importing `StdioServerTransport` has no `console.log` / `info` / `debug` or `process.stdout.write`.

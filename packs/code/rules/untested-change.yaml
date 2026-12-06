@@ -1,0 +1,49 @@
+description: A turn that changes application code also adds or updates a test, or says why none is needed; advisory, it blocks Stop once per turn.
+when:
+  packs: [python/pytest, typescript/jest, typescript/node-test, typescript/vitest]
+scope:
+  files: ['**/*.py', '**/*.ts', '**/*.tsx', '**/*.mts', '**/*.cts', '**/*.js', '**/*.jsx', '**/*.mjs', '**/*.cjs', '!@python-tests', '!**/tests/**', '!@django-migrations', '!@alembic-migrations', '!@ts-tests', '!@e2e-tests', '!**/*.d.ts', '!**/*.config.*']
+severity: advice
+enforce:
+  - files:
+      pair:
+        changed: {compare: {comments: true}}
+        needs: [files: ["**/tests/**", "**/test/**", "**/__tests__/**", "**/e2e/**", "**/test_*.py", "**/*_test.py", "**/conftest.py", "**/*.test.*", "**/*.spec.*"]]
+        report: once
+      says: "You changed behaviour in {files} without adding or updating a test; add a test that fails without your change, or say why none is needed."
+tests:
+  match:
+    - head: {app/cart.py: "def total(xs):\n    return sum(xs)\n", tests/test_cart.py: "from app.cart import total\n\n\ndef test_total():\n    assert total([1, 2]) == 3\n"}
+      files: {app/cart.py: "def total(xs):\n    return sum(xs) * 2\n"}
+    - files: {app/discount.py: "def discount(price):\n    return price * 0.9\n"}
+    - head: {src/cart.ts: "export const total = (xs: number[]) => xs.reduce((a, b) => a + b, 0);\n", src/cart.test.ts: "import { total } from \"./cart\";\n\nit(\"totals\", () => {\n  expect(total([1, 2])).toBe(3);\n});\n"}
+      files: {src/cart.ts: "export const total = (xs: number[]) => xs.reduce((a, b) => a + b, 1);\n"}
+    - head: {src/cart.ts: "export const total = (xs: number[]) => xs.reduce((a, b) => a + b, 0);\n", src/cart.test.ts: "import assert from \"node:assert/strict\";\nimport { it } from \"node:test\";\nimport { total } from \"./cart\";\n\nit(\"totals\", () => {\n  assert.equal(total([1, 2]), 3);\n});\n"}
+      files: {src/cart.ts: "export const total = (xs: number[]) => xs.reduce((a, b) => a + b, 1);\n"}
+    - head: {src/cart.ts: "export const total = (xs: number[]) => xs.reduce((a, b) => a + b, 0);\n", src/cart.test.ts: "import { expect, it } from \"vitest\";\nimport { total } from \"./cart\";\n\nit(\"totals\", () => {\n  expect(total([1, 2])).toBe(3);\n});\n"}
+      files: {src/cart.ts: "export const total = (xs: number[]) => xs.reduce((a, b) => a + b, 1);\n"}
+  no_match:
+    - head: {app/cart.py: "def total(xs):\n    return sum(xs)\n", tests/test_cart.py: "from app.cart import total\n\n\ndef test_total():\n    assert total([1, 2]) == 3\n"}
+      files:
+        app/cart.py: "def total(xs):\n    return sum(xs) * 2\n"
+        tests/test_cart.py: "from app.cart import total\n\n\ndef test_total():\n    assert total([1, 2]) == 3\n\n\ndef test_double():\n    assert total([2]) == 4\n"
+    - head: {app/cart.py: "def total(xs):\n    return sum(xs)\n"}
+      files: {app/cart.py: "# Totals of a cart.\ndef total(xs):\n    return sum(xs)\n"}
+    - head: {src/cart.ts: "export const total = (xs: number[]) => xs.reduce((a, b) => a + b, 0);\n", src/cart.test.ts: "import { total } from \"./cart\";\n\nit(\"totals\", () => {\n  expect(total([1, 2])).toBe(3);\n});\n"}
+      files:
+        src/cart.ts: "export const total = (xs: number[]) => xs.reduce((a, b) => a + b, 1);\n"
+        src/cart.test.ts: "import { total } from \"./cart\";\n\nit(\"totals\", () => {\n  expect(total([1, 2])).toBe(3);\n});\n\nit(\"starts at one\", () => {\n  expect(total([])).toBe(1);\n});\n"
+    - head: {src/cart.ts: "export const total = (xs: number[]) => xs.reduce((a, b) => a + b, 0);\n"}
+      files: {src/cart.ts: "// Sums the cart.\nexport const total = (xs: number[]) => xs.reduce((a, b) => a + b, 0);\n"}
+    - head: {src/cart.ts: "export const total = (xs: number[]) => xs.reduce((a, b) => a + b, 0);\n", src/cart.test.ts: "import assert from \"node:assert/strict\";\nimport { it } from \"node:test\";\nimport { total } from \"./cart\";\n\nit(\"totals\", () => {\n  assert.equal(total([1, 2]), 3);\n});\n"}
+      files:
+        src/cart.ts: "export const total = (xs: number[]) => xs.reduce((a, b) => a + b, 1);\n"
+        src/cart.test.ts: "import assert from \"node:assert/strict\";\nimport { it } from \"node:test\";\nimport { total } from \"./cart\";\n\nit(\"totals\", () => {\n  assert.equal(total([1, 2]), 3);\n});\n\nit(\"starts at one\", () => {\n  assert.equal(total([]), 1);\n});\n"
+    - head: {src/cart.ts: "export const total = (xs: number[]) => xs.reduce((a, b) => a + b, 0);\n"}
+      files: {src/cart.ts: "// Sums the cart.\nexport const total = (xs: number[]) => xs.reduce((a, b) => a + b, 0);\n"}
+    - head: {src/cart.ts: "export const total = (xs: number[]) => xs.reduce((a, b) => a + b, 0);\n", src/cart.test.ts: "import { expect, it } from \"vitest\";\nimport { total } from \"./cart\";\n\nit(\"totals\", () => {\n  expect(total([1, 2])).toBe(3);\n});\n"}
+      files:
+        src/cart.ts: "export const total = (xs: number[]) => xs.reduce((a, b) => a + b, 1);\n"
+        src/cart.test.ts: "import { expect, it } from \"vitest\";\nimport { total } from \"./cart\";\n\nit(\"totals\", () => {\n  expect(total([1, 2])).toBe(3);\n});\n\nit(\"starts at one\", () => {\n  expect(total([])).toBe(1);\n});\n"
+    - head: {src/cart.ts: "export const total = (xs: number[]) => xs.reduce((a, b) => a + b, 0);\n"}
+      files: {src/cart.ts: "// Sums the cart.\nexport const total = (xs: number[]) => xs.reduce((a, b) => a + b, 0);\n"}

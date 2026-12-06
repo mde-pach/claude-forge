@@ -1,0 +1,17 @@
+description: The Prisma schema is valid.
+enforce:
+  - run:
+      phase: migration
+      whole: {tool: prisma, op: validate}
+      when_changed: [prisma/schema.prisma]
+tests:
+  match:
+    - files:
+        prisma/schema.prisma: "datasource db {\n  provider = \"sqlite\"\n  url = \"file:dev.db\"\n}\n\nmodel User {\n  id    Int    @id\n  posts Post[]\n}\n"
+  no_match:
+    - files:
+        prisma/schema.prisma: "datasource db {\n  provider = \"sqlite\"\n  url = \"file:dev.db\"\n}\n\nmodel User {\n  id Int @id\n}\n"
+  deps:
+    - ecosystem: npm
+      name: prisma
+      version: 6.16.0

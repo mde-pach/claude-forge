@@ -10,5 +10,6 @@ enforce:
 when:
   dep: {ecosystem: npm, name: express, version: '>=5.0.0'}
 tests:
-  match: ["import asyncHandler from \"express-async-handler\";\n", "const Router = require(\"express-promise-router\");\n"]
-  no_match: ["import { Router } from \"express\";\n", "import { asyncHandler } from \"./lib/async-handler\";\n"]
+  match: [files: {example.ts: "import asyncHandler from \"express-async-handler\";\n"}, files: {example.ts: "const Router = require(\"express-promise-router\");\n"}]
+  no_match: [files: {example.ts: "import { Router } from \"express\";\n"}, files: {example.ts: "import { asyncHandler } from \"./lib/async-handler\";\n"}]
+  deps: [{ecosystem: npm, name: express, version: 5.0.0}]

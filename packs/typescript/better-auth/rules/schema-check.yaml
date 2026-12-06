@@ -4,5 +4,32 @@ enforce:
   - run:
       phase: migration
       whole:
-        shell: "_ba_cfg=$(forge_role_files @better-auth-config | head -n 1)\nif [ -z \"$_ba_cfg\" ]; then\n  printf 'forge:%s skipped: no Better Auth config (file role @better-auth-config names no file; set it in forge.yaml: files: {better-auth-config: {set: [src/lib/auth.ts]}})\\n' \"$c_id\"\nelif ! grep -Eq 'better-auth/adapters/drizzle|better-auth/adapters/prisma|@better-auth/drizzle-adapter|@better-auth/prisma-adapter' \"$_ba_cfg\" && [ \"$(forge_fact db.host)\" != local ]; then\n  printf 'forge:%s skipped: no local database (the Better Auth adapter of %s checks the live database)\\n' \"$c_id\" \"$_ba_cfg\"\nelse\n  forge_do better-auth schema-check \"$_ba_cfg\" > \"$FORGE_TMP/better-auth.out\" 2>&1\n  case $? in\n    0) ;;\n    1) cat \"$FORGE_TMP/better-auth.out\"; printf 'Add the tables and fields above (generate them with the auth CLI or your ORM, then migrate).\\n'; false ;;\n    *) printf 'forge:%s skipped: the schema check could not run: %s\\n' \"$c_id\" \"$(grep . \"$FORGE_TMP/better-auth.out\" | tail -n 1)\" ;;\n  esac\nfi"
+        shell: |
+          cfg=$(printf '%s\n' {role:better-auth-config} | grep . | head -n 1)
+          if [ -z "$cfg" ]; then echo 'no Better Auth config (file role better-auth-config names no file; set it in forge.yaml: roles: {better-auth-config: {set: [src/lib/auth.ts]}})'; exit 77; fi
+          if ! grep -Eq 'better-auth/adapters/drizzle|better-auth/adapters/prisma|@better-auth/drizzle-adapter|@better-auth/prisma-adapter' "$cfg" && [ {fact:db.host} != local ]; then
+            printf 'no local database (the Better Auth adapter of %s checks the live database)\n' "$cfg"; exit 77
+          fi
+          {op:better-auth/schema-check} "$cfg" > {tmp}/better-auth.out 2>&1
+          case $? in
+            0) ;;
+            1) cat {tmp}/better-auth.out; printf 'Add the tables and fields above (generate them with the auth CLI or your ORM, then migrate).\n'; exit 1 ;;
+            *) printf 'the schema check could not run: %s\n' "$(grep . {tmp}/better-auth.out | tail -n 1)"; exit 77 ;;
+          esac
       timeout: 180
+tests:
+  match:
+    - files:
+        src/lib/auth.ts: "import { betterAuth } from \"better-auth\";\nimport { prismaAdapter } from \"better-auth/adapters/prisma\";\nimport { PrismaClient } from \"@prisma/client\";\n\nexport const auth = betterAuth({ database: prismaAdapter(new PrismaClient(), { provider: \"sqlite\" }) });\n"
+        prisma/schema.prisma: "datasource db {\n  provider = \"sqlite\"\n  url = \"file:dev.db\"\n}\n"
+  no_match:
+    - files:
+        src/index.ts: "export const x = 1;\n"
+  deps:
+    - ecosystem: npm
+      name: better-auth
+      version: 1.7.6
+    - ecosystem: npm
+      name: '@prisma/client'
+      version: 6.16.0
+    - {ecosystem: npm, name: auth, version: 1.7.14}

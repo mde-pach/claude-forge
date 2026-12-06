@@ -12,11 +12,17 @@ enforce:
         E: {type: {package: polars, name: [Expr, Series, DataFrame]}}
 tests:
   match:
-    - "import polars as pl\n\ndf = pl.DataFrame({\"a\": [1, 2]})\nout = df.with_columns(pl.col(\"a\").map_elements(lambda x: x + 1))\n"
-    - "import polars as pl\n\ndf = pl.DataFrame({\"a\": [1, 2]})\nout = df.map_rows(lambda r: (r[0] + 1,))\n"
-    - "import polars as pl\n\ndf = pl.DataFrame({\"a\": [1, 2]})\nfor row in df.iter_rows():\n    print(row)\n"
+    - files:
+        example.py: "import polars as pl\n\ndf = pl.DataFrame({\"a\": [1, 2]})\nout = df.with_columns(pl.col(\"a\").map_elements(lambda x: x + 1))\n"
+    - files:
+        example.py: "import polars as pl\n\ndf = pl.DataFrame({\"a\": [1, 2]})\nout = df.map_rows(lambda r: (r[0] + 1,))\n"
+    - files:
+        example.py: "import polars as pl\n\ndf = pl.DataFrame({\"a\": [1, 2]})\nfor row in df.iter_rows():\n    print(row)\n"
   no_match:
-    - "import polars as pl\n\ndf = pl.DataFrame({\"a\": [1, 2]})\nout = df.with_columns(pl.col(\"a\") + 1)\n"
-    - "import polars as pl\n\ndf = pl.DataFrame({\"a\": [1, 2]})\nout = df.with_columns(pl.col(\"a\").map_batches(lambda s: s + 1))\n"
-    - "class Table:\n    def iter_rows(self) -> list[int]:\n        return []\n\n\nfor r in Table().iter_rows():\n    pass\n"
+    - files:
+        example.py: "import polars as pl\n\ndf = pl.DataFrame({\"a\": [1, 2]})\nout = df.with_columns(pl.col(\"a\") + 1)\n"
+    - files:
+        example.py: "import polars as pl\n\ndf = pl.DataFrame({\"a\": [1, 2]})\nout = df.with_columns(pl.col(\"a\").map_batches(lambda s: s + 1))\n"
+    - files:
+        example.py: "class Table:\n    def iter_rows(self) -> list[int]:\n        return []\n\n\nfor r in Table().iter_rows():\n    pass\n"
   deps: [{ecosystem: pypi, name: polars, version: "2.1.0"}]

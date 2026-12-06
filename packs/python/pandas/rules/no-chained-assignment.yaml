@@ -16,13 +16,21 @@ enforce:
         D: {type: {package: pandas, name: [DataFrame, Series]}}
 tests:
   match:
-    - "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2], \"b\": [\"x\", \"y\"]})\ndf[\"a\"][0] = 5\n"
-    - "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2], \"b\": [\"x\", \"y\"]})\ndf.loc[0][\"a\"] = 5\n"
-    - "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2], \"b\": [\"x\", \"y\"]})\ndf[\"a\"].iloc[0] = 5\n"
-    - "import pandas as pd\n\n\ndef bump(frame: pd.DataFrame) -> None:\n    frame[\"a\"][frame[\"a\"] > 1] += 1\n"
+    - files:
+        example.py: "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2], \"b\": [\"x\", \"y\"]})\ndf[\"a\"][0] = 5\n"
+    - files:
+        example.py: "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2], \"b\": [\"x\", \"y\"]})\ndf.loc[0][\"a\"] = 5\n"
+    - files:
+        example.py: "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2], \"b\": [\"x\", \"y\"]})\ndf[\"a\"].iloc[0] = 5\n"
+    - files:
+        example.py: "import pandas as pd\n\n\ndef bump(frame: pd.DataFrame) -> None:\n    frame[\"a\"][frame[\"a\"] > 1] += 1\n"
   no_match:
-    - "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2], \"b\": [\"x\", \"y\"]})\ndf.loc[0, \"a\"] = 5\n"
-    - "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2], \"b\": [\"x\", \"y\"]})\ndf[\"c\"] = 1\n"
-    - "grid = [[0, 0], [0, 0]]\ngrid[0][1] = 5\n"
-    - "rows: dict[str, dict[str, int]] = {\"a\": {}}\nrows[\"a\"][\"b\"] = 1\n"
+    - files:
+        example.py: "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2], \"b\": [\"x\", \"y\"]})\ndf.loc[0, \"a\"] = 5\n"
+    - files:
+        example.py: "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2], \"b\": [\"x\", \"y\"]})\ndf[\"c\"] = 1\n"
+    - files:
+        example.py: "grid = [[0, 0], [0, 0]]\ngrid[0][1] = 5\n"
+    - files:
+        example.py: "rows: dict[str, dict[str, int]] = {\"a\": {}}\nrows[\"a\"][\"b\"] = 1\n"
   deps: [{ecosystem: pypi, name: pandas, version: "3.1.0"}]

@@ -1,0 +1,19 @@
+description: generated API and database clients
+config:
+  # each generator block's output in the Prisma schema, relative to it
+  - from:
+      - {file: package.json, json: prisma.schema, is: string}
+      - {exists: prisma/schema.prisma}
+      - {exists: schema.prisma}
+    values:
+      schema: {path: repo, invalid: fail}
+    each:
+      files: ["{schema}", "{schema}/**/*.prisma"]
+      matches: '\.prisma$'
+      values:
+        outputs:
+          regex: ['(?m)^\s*generator\s+\w+\s*\{([^}]*)\}', '(?m)^\s*output\s*=\s*"([^"]+)"']
+          list: true
+          path: file
+      needs: [outputs]
+      patterns: ["{outputs}/**"]

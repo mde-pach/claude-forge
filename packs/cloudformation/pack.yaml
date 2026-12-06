@@ -1,0 +1,7 @@
+description: AWS CloudFormation and SAM templates.
+when:
+  any:
+    - files: ["**/samconfig.toml"]
+    - content: {files: ["**/*.yaml", "**/*.yml", "**/*.template"], pattern: '^AWSTemplateFormatVersion:'}
+    - content: {files: ["**/*.json", "**/*.template"], pattern: '^\s*"AWSTemplateFormatVersion"\s*:'}
+    - content: {files: ["**/*.yaml", "**/*.yml"], pattern: "^Transform:\\s*[\"']?AWS::Serverless"}

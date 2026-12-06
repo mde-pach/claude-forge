@@ -7,5 +7,5 @@ enforce:
         pattern: "expect($$$)"
         inside: {stopBy: end, kind: program, has: {kind: import_statement, has: {field: source, regex: "^[\"']bun:test[\"']$"}}}
 tests:
-  match: ["import { expect, test } from \"bun:test\";\n\ntest(\"a\", () => {\n  expect(f()).toBe(1);\n});\n"]
-  no_match: ["import { test } from \"bun:test\";\n\ntest(\"a\", () => {\n  f();\n});\n", "import { expect, it } from \"vitest\";\n\nit(\"a\", () => {\n  expect(f()).toBe(1);\n});\n"]
+  match: [{head: {src/example.test.ts: "import { expect, test } from \"bun:test\";\n\ntest(\"a\", () => {\n  expect(f()).toBe(1);\n});\n"}, files: {src/example.test.ts: ''}}]
+  no_match: [files: {example.test.ts: "import { test } from \"bun:test\";\n\ntest(\"a\", () => {\n  f();\n});\n"}, files: {example.test.ts: "import { expect, it } from \"vitest\";\n\nit(\"a\", () => {\n  expect(f()).toBe(1);\n});\n"}]

@@ -1,0 +1,8 @@
+description: Prometheus metrics, PromQL alerting and recording rules.
+when:
+  any:
+    - files: ["**/prometheus.yml", "**/prometheus.yaml"]
+    - dep: {ecosystem: npm, name: prom-client}
+    - dep: {ecosystem: pypi, name: prometheus-client}
+    - content: {files: ["**/*.yaml", "**/*.yml"], pattern: "^kind:[ \\t]*[\"']?PrometheusRule[\"']?[ \\t]*$"}
+    - content: {files: ["**/*.rules.yml", "**/*.rules.yaml", "**/rules/*.yml", "**/rules/*.yaml", "**/alerts/*.yml", "**/alerts/*.yaml"], pattern: '^[ \t]*-?[ \t]*(alert|record):[ \t]*\S'}

@@ -1,0 +1,3 @@
+description: Shopify themes, their Liquid sections and blocks.
+when:
+  files: [layout/theme.liquid, "*/layout/theme.liquid"]

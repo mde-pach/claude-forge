@@ -1,0 +1,3 @@
+description: dbt projects (SQL models, tests and sources).
+when:
+  files: ["**/dbt_project.yml", "**/dbt_project.yaml"]

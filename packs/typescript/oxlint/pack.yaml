@@ -1,0 +1,8 @@
+description: oxlint with its type-aware rules (oxlint-tsgolint).
+when:
+  any:
+    - files: [.oxlintrc.json, oxlint.config.ts]
+    - dep: {ecosystem: npm, name: oxlint}
+norms:
+  - text: |
+      oxlint warnings on added lines are fixed like errors. Its type-aware rules (such as `typescript/no-floating-promises`) need the `oxlint-tsgolint` package.

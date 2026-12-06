@@ -41,10 +41,15 @@ enforce:
         F: {type: {package: fastify, name: FastifyInstance}}
 tests:
   match:
-    - "import type { FastifyInstance } from \"fastify\";\n\nexport function routes(app: FastifyInstance) {\n  app.register(async (instance, opts, done) => {\n    instance.get(\"/\", async () => \"ok\");\n    done();\n  });\n}\n"
-    - "import fp from \"fastify-plugin\";\nimport type { FastifyInstance } from \"fastify\";\n\nexport default fp(async function db(app: FastifyInstance, opts: object, done: () => void) {\n  app.decorate(\"db\", {});\n  done();\n});\n"
-    - "import Fastify from \"fastify\";\n\nconst app = Fastify();\n\napp.register(async (instance, opts, done) => {\n  done();\n});\n"
+    - files:
+        example.ts: "import type { FastifyInstance } from \"fastify\";\n\nexport function routes(app: FastifyInstance) {\n  app.register(async (instance, opts, done) => {\n    instance.get(\"/\", async () => \"ok\");\n    done();\n  });\n}\n"
+    - files:
+        example.ts: "import fp from \"fastify-plugin\";\nimport type { FastifyInstance } from \"fastify\";\n\nexport default fp(async function db(app: FastifyInstance, opts: object, done: () => void) {\n  app.decorate(\"db\", {});\n  done();\n});\n"
+    - files:
+        example.ts: "import Fastify from \"fastify\";\n\nconst app = Fastify();\n\napp.register(async (instance, opts, done) => {\n  done();\n});\n"
   no_match:
-    - "import type { FastifyInstance } from \"fastify\";\n\nexport function routes(app: FastifyInstance) {\n  app.register(async (instance) => {\n    instance.get(\"/\", async () => \"ok\");\n  });\n  app.register((instance, opts, done) => {\n    done();\n  });\n}\n"
-    - "const bus = { register: (f: (a: number, b: number, c: number) => Promise<void>) => f };\n\nexport const r = bus.register(async (a, b, c) => {});\n"
+    - files:
+        example.ts: "import type { FastifyInstance } from \"fastify\";\n\nexport function routes(app: FastifyInstance) {\n  app.register(async (instance) => {\n    instance.get(\"/\", async () => \"ok\");\n  });\n  app.register((instance, opts, done) => {\n    done();\n  });\n}\n"
+    - files:
+        example.ts: "const bus = { register: (f: (a: number, b: number, c: number) => Promise<void>) => f };\n\nexport const r = bus.register(async (a, b, c) => {});\n"
   deps: [{ecosystem: npm, name: fastify, version: "5.12.5"}, {ecosystem: npm, name: fastify-plugin, version: "6.0.1"}]

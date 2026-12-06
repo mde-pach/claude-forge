@@ -1,0 +1,6 @@
+description: Yarn (Berry, 2 and later) is the package manager.
+when:
+  facts: {js.yarn: berry}
+norms:
+  - text: |
+      Yarn (Berry) is the package manager: `yarn add`, `yarn install`; npm, pnpm and bun installs ask.

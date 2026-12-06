@@ -10,9 +10,14 @@ enforce:
           - {any: [kind: identifier, kind: attribute], regex: "^([A-Za-z_][A-Za-z0-9_]*\\.)*csrf_exempt$", inside: {kind: argument_list}}
 tests:
   match:
-    - "from django.http import HttpResponse\nfrom django.views.decorators.csrf import csrf_exempt\n\n\n@csrf_exempt\ndef hook(request):\n    return HttpResponse()\n"
-    - "from django.urls import path\nfrom django.views.decorators.csrf import csrf_exempt\n\nfrom .views import Hook\n\nurlpatterns = [path(\"hook/\", csrf_exempt(Hook.as_view()))]\n"
-    - "from django.utils.decorators import method_decorator\nfrom django.views import View\nfrom django.views.decorators import csrf\n\n\n@method_decorator(csrf.csrf_exempt, name=\"dispatch\")\nclass Hook(View):\n    pass\n"
+    - files:
+        example.py: "from django.http import HttpResponse\nfrom django.views.decorators.csrf import csrf_exempt\n\n\n@csrf_exempt\ndef hook(request):\n    return HttpResponse()\n"
+    - files:
+        example.py: "from django.urls import path\nfrom django.views.decorators.csrf import csrf_exempt\n\nfrom .views import Hook\n\nurlpatterns = [path(\"hook/\", csrf_exempt(Hook.as_view()))]\n"
+    - files:
+        example.py: "from django.utils.decorators import method_decorator\nfrom django.views import View\nfrom django.views.decorators import csrf\n\n\n@method_decorator(csrf.csrf_exempt, name=\"dispatch\")\nclass Hook(View):\n    pass\n"
   no_match:
-    - "from django.http import HttpResponse\nfrom django.views.decorators.csrf import csrf_protect\n\n\n@csrf_protect\ndef form(request):\n    return HttpResponse()\n"
-    - "def is_csrf_exempt(view) -> bool:\n    return getattr(view, \"csrf_exempt\", False)\n"
+    - files:
+        example.py: "from django.http import HttpResponse\nfrom django.views.decorators.csrf import csrf_protect\n\n\n@csrf_protect\ndef form(request):\n    return HttpResponse()\n"
+    - files:
+        example.py: "def is_csrf_exempt(view) -> bool:\n    return getattr(view, \"csrf_exempt\", False)\n"

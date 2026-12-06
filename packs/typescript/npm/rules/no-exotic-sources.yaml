@@ -1,0 +1,12 @@
+description: npm is not allowed to install from any git or remote source (allow-git=all, allow-remote=all, in .npmrc or as a flag); such dependencies bypass the registry, its release-age checks and --ignore-scripts.
+scope: {files: ["**/.npmrc"]}
+enforce:
+  - grep:
+      pattern: "allow-(git|remote)\\s*=\\s*all"
+tests:
+  match:
+    - files:
+        .npmrc: "allow-git=all\n"
+  no_match:
+    - files:
+        .npmrc: "allow-git=none\n"

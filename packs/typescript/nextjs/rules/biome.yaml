@@ -1,0 +1,5 @@
+description: "The Biome checks switched on in nextjs code report as errors: fix what Biome says."
+scope: {"language": "tsx"}
+enforce:
+  # No <img> in a Next.js app: use next/image, which sizes, lazy-loads and optimises the image (LCP and layout shift).
+  - tool: {tool: biome, codes: [lint/performance/noImgElement, lint/performance/noSyncScripts]}

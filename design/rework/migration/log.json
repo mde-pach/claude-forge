@@ -73,6 +73,9 @@
   "roles": 64,
   "round-2 pack fixes (ty relative imports, ruff on PATH)": 2,
   "round-3 pack fixes (ruff's lint line form)": 1,
+  "round-5 alembic sqlite cases given an alembic.ini": 1,
+  "round-5 scopes naming hidden paths": 2,
+  "round-5 test-file role globs": 3,
   "rule when -> Condition": 65,
   "rules": 729,
   "rules calling a renamed format operation (R118)": 4,
@@ -100,12 +103,12 @@
   "stand_in (ast-grep beside tool)": 8,
   "switch_off -> config.off": 2,
   "table rules: rows `-` -> {present} and {id} -> {key} (R67)": 2,
-  "test cases dropped (no turn-end run passes them)": 4,
+  "test cases dropped (no turn-end run passes them)": 8,
   "test fixtures: forge.yaml updated": 8,
   "test-blocks.yaml -> data/test-blocks.yaml": 2,
   "tests.deps added (rule and pack conditions, project tools; R190)": 319,
   "tests.deps from when.dep": 35,
-  "tests.deps versions no release has, replaced": 4,
+  "tests.deps versions no release has, replaced": 5,
   "text case -> fixture at a path in scope (R157)": 2687,
   "text case -> fixture at its format's file": 3,
   "tflint rulesets sourced from their pin (R191)": 3,
@@ -118,7 +121,7 @@
   "tool files: format-stdin -> format, format -> format-files (R118)": 5,
   "tool targets merged": 285,
   "tools": 65,
-  "tools given a pinned source (R191)": 2,
+  "tools given a pinned source (R191)": 4,
   "yaml top-level key (R71)": 2,
   "{lock[\u2026]} -> {locks[\u2026]} (R72)": 5
  },
@@ -647,8 +650,20 @@
     "what": "scope.paths ['/**'] folded into scope.files with the path targets' sets ['@credential-files']"
    },
    {
+    "file": "packs/code/rules/no-test-edits.yaml",
+    "what": "tests.no_match[10] dropped: v1 node-test's no_match (a vitest test): the merged rule judges every runner"
+   },
+   {
+    "file": "packs/code/rules/no-test-edits.yaml",
+    "what": "tests.no_match[7] dropped: v1 bun's no_match (a vitest test): the merged rule judges every runner"
+   },
+   {
     "file": "packs/docker/rules/dockerignore.yaml",
     "what": "tests.match[2] dropped: only .dockerignore changes: `pair` judges changed Dockerfiles (04.59); docker/dockerignore-ratchet holds this case (the .env* line removed)"
+   },
+   {
+    "file": "packs/git/rules/editorconfig.yaml",
+    "what": "tests.no_match[1] dropped: no .editorconfig fails the reader's `when`: the run is skipped, and a skipped case fails"
    },
    {
     "file": "packs/python/pytest/rules/django-deprecations-error.yaml",
@@ -665,6 +680,10 @@
    {
     "file": "packs/sql/rules/migration-lint.yaml",
     "what": "tests.no_match[1] dropped: a MySQL flyway.conf fails the rule's `when` (sql.dialect): the run is skipped, and a skipped case fails"
+   },
+   {
+    "file": "packs/sql/rules/sqlfluff.yaml",
+    "what": "tests.no_match[1] dropped: no sqlfluff configuration fails the reader's `when`: the run is skipped, and a skipped case fails"
    },
    {
     "file": "packs/typescript/drizzle/rules/migration-lint.yaml",

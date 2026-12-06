@@ -1,0 +1,6 @@
+description: LLM applications traced with Datadog LLM Observability.
+when:
+  any:
+    - content: {files: ["**/*.py"], pattern: \bLLMObs\b}
+    - content: {files: ["**/*.ts", "**/*.js", "**/*.mjs"], pattern: \.llmobs\b}
+    - content: {files: ["**/Dockerfile", "**/*.yaml", "**/*.yml", ".env.example"], pattern: \bDD_LLMOBS_ENABLED\b}

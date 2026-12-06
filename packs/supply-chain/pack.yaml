@@ -1,0 +1,8 @@
+description: Package sources and their verification (TLS, package indexes, vulnerability audits).
+when:
+  files: ["**/package.json", "**/pyproject.toml", "**/requirements*.txt", "**/Pipfile", "**/setup.py", "**/Cargo.lock"]
+code:
+  - kind: check
+    name: new-deps
+    description: "New dependency names exist on PyPI or npm, are not deprecated or yanked, and are older than the cooldown (the registries' APIs)."
+    data: [new-deps]

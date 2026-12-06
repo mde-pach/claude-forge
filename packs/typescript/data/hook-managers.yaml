@@ -1,0 +1,13 @@
+# The hook managers Forge adds its commit-time check to (§10.3; the pre-commit pack's
+# hook_managers.yaml says how they are described).
+
+# Husky: its hooks are shell scripts in .husky/, which git runs through core.hooksPath (Husky 9
+# sets it to .husky/_, older releases to .husky).
+husky:
+  rank: 1
+  detect: [.husky]
+  name: .husky
+  file: .husky/pre-commit
+  installed: {hooks_path: [.husky, .husky/_]}
+  install: "npx husky (Husky sets core.hooksPath; usually run by the prepare script on install)"
+  block: shell

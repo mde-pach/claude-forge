@@ -1,0 +1,6 @@
+description: Upstash rate limiting (@upstash/ratelimit).
+when:
+  dep: {ecosystem: npm, name: '@upstash/ratelimit'}
+norms:
+  - text: |
+      Upstash Ratelimit: `limit()` never throws; its result is checked (`const { success } = await ratelimit.limit(id)`), never discarded.

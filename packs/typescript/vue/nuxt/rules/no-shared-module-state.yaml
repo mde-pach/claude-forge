@@ -1,0 +1,14 @@
+description: "No ref(), reactive(), shallowRef() or shallowReactive() at module level in composables/ or utils/: on the server it is shared by every request (one user's data leaks to another). Use useState('key', ...) or create it inside the composable."
+scope: {language: typescript, files: ["composables/**", "app/composables/**", "utils/**", "app/utils/**"]}
+enforce:
+  - ast-grep:
+      rule:
+        kind: call_expression
+        has: {field: function, regex: "^(ref|reactive|shallowRef|shallowReactive)$"}
+        inside:
+          kind: variable_declarator
+          inside: {kind: lexical_declaration, any: [inside: {kind: program}, inside: {kind: export_statement, inside: {kind: program}}]}
+tests:
+  match: [files: {composables/example.ts: "import { ref } from \"vue\";\n\nconst user = ref<string | null>(null);\nexport function useUser() {\n  return user;\n}\n"}, files: {composables/example.ts: "export const cart = reactive({ items: [] as string[] });\n"}]
+  no_match: [files: {composables/example.ts: "export function useUser() {\n  const user = ref<string | null>(null);\n  return user;\n}\n"}, files: {composables/example.ts: "export const useCart = () => useState(\"cart\", () => [] as string[]);\n"}, files: {composables/example.ts: "export const useFlag = () => {\n  const on = shallowRef(false);\n  return on;\n};\n"}]
+  deps: [{ecosystem: npm, name: nuxt, version: 3.0.0}, {ecosystem: npm, name: vue, version: 3.0.0}]

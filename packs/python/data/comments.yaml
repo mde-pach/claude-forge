@@ -1,0 +1,6 @@
+# Python's line comments (§6.4): the files they are in and what starts a line that is only a
+# comment, for a file target's `compare: {comments: true}` (§6.2). A project's
+# .forge/builtins/comments.yaml replaces a key.
+python:
+  files: ["*.py", "*.pyi"]
+  prefixes: ["#"]

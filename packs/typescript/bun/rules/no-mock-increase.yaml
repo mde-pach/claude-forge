@@ -22,9 +22,14 @@ enforce:
                       - has: {stopBy: end, kind: import_specifier, all: [has: {field: name, regex: "^(mock|spyOn)$"}, has: {field: alias, pattern: $F}]}
 tests:
   match:
-    - "import { mock, test } from \"bun:test\";\n\nmock.module(\"./billing\", () => ({ charge: () => true }));\n"
-    - "import { expect, mock, test } from \"bun:test\";\n\ntest(\"charges\", () => {\n  const pay = mock(() => true);\n  charge(pay);\n  expect(pay).toHaveBeenCalled();\n});\n"
-    - "import { spyOn, test } from \"bun:test\";\n\ntest(\"logs\", () => {\n  spyOn(console, \"log\");\n});\n"
-    - "import { mock as m, test } from \"bun:test\";\n\nm.module(\"./billing\", () => ({ charge: () => true }));\n"
+    - files:
+        example.test.ts: "import { mock, test } from \"bun:test\";\n\nmock.module(\"./billing\", () => ({ charge: () => true }));\n"
+    - files:
+        example.test.ts: "import { expect, mock, test } from \"bun:test\";\n\ntest(\"charges\", () => {\n  const pay = mock(() => true);\n  charge(pay);\n  expect(pay).toHaveBeenCalled();\n});\n"
+    - files:
+        example.test.ts: "import { spyOn, test } from \"bun:test\";\n\ntest(\"logs\", () => {\n  spyOn(console, \"log\");\n});\n"
+    - files:
+        example.test.ts: "import { mock as m, test } from \"bun:test\";\n\nm.module(\"./billing\", () => ({ charge: () => true }));\n"
   no_match:
-    - "import { expect, test } from \"bun:test\";\n\ntest(\"charges\", () => {\n  const gateway = new FakeGateway();\n  charge(gateway);\n  expect(gateway.charged).toBe(1);\n});\n"
+    - files:
+        example.test.ts: "import { expect, test } from \"bun:test\";\n\ntest(\"charges\", () => {\n  const gateway = new FakeGateway();\n  charge(gateway);\n  expect(gateway.charged).toBe(1);\n});\n"

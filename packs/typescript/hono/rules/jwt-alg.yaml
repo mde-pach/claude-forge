@@ -19,9 +19,13 @@ enforce:
         F: {declared: {package: hono, name: jwt}}
 tests:
   match:
-    - "import { Hono } from \"hono\";\nimport { jwt } from \"hono/jwt\";\n\nconst app = new Hono();\napp.use(\"/api/*\", jwt({ secret: \"s3cret\" }));\nexport default app;\n"
-    - "import { Hono } from \"hono\";\nimport { jwt as auth } from \"hono/jwt\";\n\nexport const app = new Hono().use(\"/admin/*\", auth({ secret: process.env.JWT_SECRET ?? \"\", cookie: \"token\" }));\n"
+    - files:
+        example.ts: "import { Hono } from \"hono\";\nimport { jwt } from \"hono/jwt\";\n\nconst app = new Hono();\napp.use(\"/api/*\", jwt({ secret: \"s3cret\" }));\nexport default app;\n"
+    - files:
+        example.ts: "import { Hono } from \"hono\";\nimport { jwt as auth } from \"hono/jwt\";\n\nexport const app = new Hono().use(\"/admin/*\", auth({ secret: process.env.JWT_SECRET ?? \"\", cookie: \"token\" }));\n"
   no_match:
-    - "import { Hono } from \"hono\";\nimport { jwt } from \"hono/jwt\";\n\nconst app = new Hono();\napp.use(\"/api/*\", jwt({ secret: \"s3cret\", alg: \"HS256\" }));\nexport default app;\n"
-    - "declare function jwt(o: { secret: string }): void;\n\njwt({ secret: \"x\" });\n"
+    - files:
+        example.ts: "import { Hono } from \"hono\";\nimport { jwt } from \"hono/jwt\";\n\nconst app = new Hono();\napp.use(\"/api/*\", jwt({ secret: \"s3cret\", alg: \"HS256\" }));\nexport default app;\n"
+    - files:
+        example.ts: "declare function jwt(o: { secret: string }): void;\n\njwt({ secret: \"x\" });\n"
   deps: [{ecosystem: npm, name: hono, version: "4.13.22"}]

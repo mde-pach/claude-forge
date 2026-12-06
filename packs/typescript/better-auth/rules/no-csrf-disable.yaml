@@ -35,8 +35,13 @@ enforce:
                                 - all: [has: {field: name, regex: "^betterAuth$", pattern: $B}, not: {has: {field: alias, kind: identifier}}]
 tests:
   match:
-    - "import { betterAuth } from \"better-auth\";\n\nexport const auth = betterAuth({ advanced: { disableCSRFCheck: true } });\n"
-    - "import { betterAuth as createAuth } from \"better-auth\";\n\nexport const auth = createAuth({ baseURL: \"https://app.example.com\", advanced: { useSecureCookies: false } });\n"
+    - files:
+        example.ts: "import { betterAuth } from \"better-auth\";\n\nexport const auth = betterAuth({ advanced: { disableCSRFCheck: true } });\n"
+    - files:
+        example.ts: "import { betterAuth as createAuth } from \"better-auth\";\n\nexport const auth = createAuth({ baseURL: \"https://app.example.com\", advanced: { useSecureCookies: false } });\n"
   no_match:
-    - "import { betterAuth } from \"better-auth\";\n\nexport const auth = betterAuth({ advanced: { useSecureCookies: true, disableCSRFCheck: false } });\n"
-    - "import { betterAuth } from \"./auth-factory\";\n\nexport const auth = betterAuth({ advanced: { disableCSRFCheck: true } });\n"
+    - files:
+        example.ts: "import { betterAuth } from \"better-auth\";\n\nexport const auth = betterAuth({ advanced: { useSecureCookies: true, disableCSRFCheck: false } });\n"
+    - files:
+        example.ts: "import { betterAuth } from \"./auth-factory\";\n\nexport const auth = betterAuth({ advanced: { disableCSRFCheck: true } });\n"
+  deps: [{ecosystem: npm, name: better-auth, version: 1.7.29}]

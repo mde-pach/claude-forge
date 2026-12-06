@@ -54,9 +54,15 @@ enforce:
                                 - has: {stopBy: end, kind: identifier, pattern: $C, inside: {kind: import_clause, stopBy: neighbor}}
 tests:
   match:
-    - "import express from \"express\";\nimport session from \"express-session\";\n\nconst app = express();\napp.use(session({ secret: \"s\", resave: false, saveUninitialized: false, cookie: { secure: false, sameSite: \"lax\" } }));\n"
-    - "import cookieSession from \"cookie-session\";\n\nexport const sessions = cookieSession({ name: \"sid\", keys: [\"k\"], httpOnly: false });\n"
+    - files:
+        example.ts: "import express from \"express\";\nimport session from \"express-session\";\n\nconst app = express();\napp.use(session({ secret: \"s\", resave: false, saveUninitialized: false, cookie: { secure: false, sameSite: \"lax\" } }));\n"
+    - files:
+        example.ts: "import cookieSession from \"cookie-session\";\n\nexport const sessions = cookieSession({ name: \"sid\", keys: [\"k\"], httpOnly: false });\n"
   no_match:
-    - "import session from \"express-session\";\n\nexport const s = session({ secret: \"s\", resave: false, saveUninitialized: false, cookie: { secure: process.env.NODE_ENV === \"production\", httpOnly: true } });\n"
-    - "import session from \"express-session\";\nimport { RedisStore } from \"connect-redis\";\n\nexport const s = session({ secret: \"s\", resave: false, store: new RedisStore({ client, secure: false }) });\n"
-    - "import cookieSession from \"cookie-session\";\n\nexport const s = cookieSession({ name: \"sid\", keys: [\"k\"], secure: true });\n"
+    - files:
+        example.ts: "import session from \"express-session\";\n\nexport const s = session({ secret: \"s\", resave: false, saveUninitialized: false, cookie: { secure: process.env.NODE_ENV === \"production\", httpOnly: true } });\n"
+    - files:
+        example.ts: "import session from \"express-session\";\nimport { RedisStore } from \"connect-redis\";\n\nexport const s = session({ secret: \"s\", resave: false, store: new RedisStore({ client, secure: false }) });\n"
+    - files:
+        example.ts: "import cookieSession from \"cookie-session\";\n\nexport const s = cookieSession({ name: \"sid\", keys: [\"k\"], secure: true });\n"
+  deps: [{ecosystem: npm, name: express, version: 5.3.0}]

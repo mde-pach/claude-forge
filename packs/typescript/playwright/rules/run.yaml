@@ -1,0 +1,21 @@
+description: End-to-end tests pass.
+enforce:
+  - run:
+      phase: test
+      whole: {tool: playwright, op: test}
+      when_changed: ["@e2e-tests", "playwright.config.*"]
+tests:
+  match:
+    - head:
+        playwright.config.ts: "export default { testDir: \"e2e\" };\n"
+      files:
+        e2e/sum.spec.ts: "import { expect, test } from \"@playwright/test\";\n\ntest(\"sum\", () => {\n  expect(1 + 1).toBe(3);\n});\n"
+  no_match:
+    - head:
+        playwright.config.ts: "export default { testDir: \"e2e\" };\n"
+      files:
+        e2e/sum.spec.ts: "import { expect, test } from \"@playwright/test\";\n\ntest(\"sum\", () => {\n  expect(1 + 1).toBe(2);\n});\n"
+  deps:
+    - ecosystem: npm
+      name: '@playwright/test'
+      version: 1.55.0

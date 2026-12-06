@@ -1,0 +1,3 @@
+description: Dart packages and applications.
+when:
+  files: ["**/pubspec.yaml"]

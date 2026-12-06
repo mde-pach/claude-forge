@@ -1,0 +1,95 @@
+# What detection knows of JavaScript projects (§5.3, §5.4). The package managers' locks and
+# configs are their packs' (typescript/npm, typescript/pnpm, typescript/yarn, typescript/bun).
+ecosystems:
+  npm:
+    description: "JavaScript packages (the npm registry)"
+    names: scoped
+    manager: js.pm
+    # an installed package (node_modules/<name>/package.json) names itself and its version
+    installed: {manifest: package.json, format: json, name: name, version: version}
+    environment:
+      label: JavaScript
+      rank: 10
+      dir: node_modules
+      bin: .bin
+      base: {as: packages}
+    # an example project's install, with Forge's Bun
+    install: [bun, install, --silent]
+    write_deps: package-json-deps
+facts:
+  js.pm:
+    description: "The place's JavaScript package manager: the one pinned, else its lock, else its config, else npm with a package.json."
+    otherwise: none
+  js.yarn:
+    description: "Yarn's line where js.pm is yarn: berry (Yarn 2 and later) or classic."
+    otherwise: none
+signals:
+  js.pm:
+    # packageManager / devEngines.packageManager: the package's, then the root's
+    - {rank: 10, pinned: true, in: [unit, project]}
+    - {rank: 60, value: npm, when: {key: {file: package.json, at: ''}}}
+dependencies:
+  - rank: 10
+    ecosystem: npm
+    files: package.json
+    format: json
+    strict: true
+    read:
+      - {key: dependencies, form: ranges}
+      - {key: devDependencies, form: ranges}
+      - {key: optionalDependencies, form: ranges}
+      - {key: peerDependencies, form: ranges}
+      - {key: packageManager, form: pin}
+      - {key: devEngines.packageManager, form: pin}
+workspaces:
+  packages: [package.json]
+  skip: [node_modules]
+  members:
+    - {file: package.json, json: workspaces}
+    - {file: package.json, json: workspaces.packages}
+    - {file: lerna.json, json: packages, default: ["packages/*"]}
+libraries:
+  # not private, named, exports an API, and published
+  - ecosystem: npm
+    file: package.json
+    when:
+      all:
+        - not:
+            key: {at: private, equals: true}
+        - key: {at: name, is: string}
+        - any:
+            - key: {at: exports}
+            - all:
+                - any:
+                    - key: {at: main}
+                    - key: {at: module}
+                - any:
+                    - key: {at: types}
+                    - key: {at: typings}
+                    - key: {at: files}
+        - any:
+            - published: npm
+            - all:
+                - key: {at: publishConfig}
+                - not:
+                    key: {at: publishConfig, is: "null"}
+languages:
+  tsx:
+    description: "TSX and JSX components"
+    files: ["*.tsx", "*.jsx"]
+    grammar: tsx
+    parses: [tsx]
+    example: tsx
+    ecosystem: npm
+    modules: {strip: '(\.d)?\.[cm]?[jt]sx?$'}
+    types: {tool: tsc, edits: [tsx]}
+  typescript:
+    description: "TypeScript and JavaScript sources"
+    files: ["*.ts", "*.tsx", "*.mts", "*.cts", "*.js", "*.jsx", "*.mjs", "*.cjs"]
+    grammar: tsx
+    parses: [ts, mts, cts]
+    example: ts
+    ecosystem: npm
+# src/db/index.d.ts → src/db/index
+    modules: {strip: '(\.d)?\.[cm]?[jt]sx?$'}
+    types: {tool: tsc, edits: [ts, mts, cts]}

@@ -1,0 +1,3 @@
+description: Windmill scripts, flows and apps kept in a repository synced with the wmill CLI.
+when:
+  files: [wmill.yaml, "*/wmill.yaml"]

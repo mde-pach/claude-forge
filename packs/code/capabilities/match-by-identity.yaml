@@ -1,0 +1,13 @@
+description: Joining records of the same entities across files or tables by what they are, never by their position.
+relevant:
+  - The task combines records of the same entities across several files or tables.
+deliver: on-demand
+text: |
+  Match each entity across files by what it is (identifier, name, type, relations), never by row position or order. Confirm the match in every file before computing on it, and print a few matched rows from each file as a check.
+tests:
+  selected:
+    - "Join the customer list with the orders export and total the spend per customer."
+    - "The sensor metadata and the readings are in separate CSVs; compute the average per site."
+  not_selected:
+    - "Sort the orders export by date."
+    - "Add a column for the order's currency to the orders table."

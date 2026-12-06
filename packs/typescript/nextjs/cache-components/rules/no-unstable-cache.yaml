@@ -1,0 +1,21 @@
+description: "With cacheComponents, cache with the 'use cache' directive and cacheTag() / cacheLife(), not unstable_cache from next/cache."
+scope: {language: typescript}
+severity: advice
+enforce:
+  - ast-grep:
+      rule:
+        kind: import_specifier
+        has: {field: name, regex: "^unstable_cache$"}
+        inside: {kind: import_statement, stopBy: end, has: {field: source, regex: "^[\"']next/cache[\"']$"}}
+tests:
+  match:
+    - files:
+        example.ts: "import { unstable_cache } from \"next/cache\";\n\nexport const getOrders = unstable_cache(async () => [], [\"orders\"]);\n"
+    - files:
+        example.ts: "import { revalidateTag, unstable_cache as cached } from 'next/cache';\n"
+  no_match:
+    - files:
+        example.ts: "import { cacheLife, cacheTag } from \"next/cache\";\n"
+    - files:
+        example.ts: "import { unstable_cache } from \"./cache\";\n"
+  deps: [{ecosystem: npm, name: next, version: 16.0.0}]

@@ -6,13 +6,16 @@ enforce:
       rule:
         kind: call
         pattern: $C
-        not: {has: {field: arguments, has: {kind: keyword_argument, regex: "^extensions[[:space:]]*=[\\s\\S]*QueryDepthLimiter"}}}
+        not: {has: {field: arguments, has: {kind: keyword_argument, regex: "^extensions\\s*=[\\s\\S]*QueryDepthLimiter"}}}
       where:
         C: {type: {package: strawberry, name: Schema}}
 tests:
   match:
-    - "import strawberry\n\n\n@strawberry.type\nclass Query:\n    hello: str\n\n\nschema = strawberry.Schema(query=Query)\n"
+    - files:
+        example.py: "import strawberry\n\n\n@strawberry.type\nclass Query:\n    hello: str\n\n\nschema = strawberry.Schema(query=Query)\n"
   no_match:
-    - "import strawberry\nfrom strawberry.extensions import QueryDepthLimiter\n\n\n@strawberry.type\nclass Query:\n    hello: str\n\n\nschema = strawberry.Schema(\n    query=Query,\n    extensions=[\n        QueryDepthLimiter(max_depth=10),\n    ],\n)\n"
-    - "class Schema:\n    def __init__(self, query: type) -> None:\n        self.query = query\n\n\nclass Query:\n    pass\n\n\nschema = Schema(query=Query)\n"
+    - files:
+        example.py: "import strawberry\nfrom strawberry.extensions import QueryDepthLimiter\n\n\n@strawberry.type\nclass Query:\n    hello: str\n\n\nschema = strawberry.Schema(\n    query=Query,\n    extensions=[\n        QueryDepthLimiter(max_depth=10),\n    ],\n)\n"
+    - files:
+        example.py: "class Schema:\n    def __init__(self, query: type) -> None:\n        self.query = query\n\n\nclass Query:\n    pass\n\n\nschema = Schema(query=Query)\n"
   deps: [{ecosystem: pypi, name: strawberry-graphql, version: "0.338.0"}]

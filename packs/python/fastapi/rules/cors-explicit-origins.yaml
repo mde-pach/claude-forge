@@ -8,12 +8,17 @@ enforce:
         any:
           - pattern: "$APP.add_middleware(CORSMiddleware, $$$)"
           - pattern: "Middleware(CORSMiddleware, $$$)"
-        has: {stopBy: end, kind: keyword_argument, regex: "^allow_origins[[:space:]]*=[[:space:]]*[\\[(][[:space:]]*[\"']\\*[\"'][[:space:]]*,?[[:space:]]*[\\])]$"}
-        not: {has: {stopBy: end, kind: keyword_argument, regex: "^allow_credentials[[:space:]]*=[[:space:]]*True$"}}
+        has: {stopBy: end, kind: keyword_argument, regex: "^allow_origins\\s*=\\s*[\\[(]\\s*[\"']\\*[\"']\\s*,?\\s*[\\])]$"}
+        not: {has: {stopBy: end, kind: keyword_argument, regex: "^allow_credentials\\s*=\\s*True$"}}
 tests:
   match:
-    - "from fastapi import FastAPI\nfrom fastapi.middleware.cors import CORSMiddleware\n\napp = FastAPI()\napp.add_middleware(CORSMiddleware, allow_origins=[\"*\"], allow_methods=[\"*\"])\n"
-    - "from starlette.middleware import Middleware\nfrom starlette.middleware.cors import CORSMiddleware\n\nmiddleware = [Middleware(CORSMiddleware, allow_origins=['*'])]\n"
+    - files:
+        example.py: "from fastapi import FastAPI\nfrom fastapi.middleware.cors import CORSMiddleware\n\napp = FastAPI()\napp.add_middleware(CORSMiddleware, allow_origins=[\"*\"], allow_methods=[\"*\"])\n"
+    - files:
+        example.py: "from starlette.middleware import Middleware\nfrom starlette.middleware.cors import CORSMiddleware\n\nmiddleware = [Middleware(CORSMiddleware, allow_origins=['*'])]\n"
   no_match:
-    - "from fastapi import FastAPI\nfrom fastapi.middleware.cors import CORSMiddleware\n\napp = FastAPI()\napp.add_middleware(CORSMiddleware, allow_origins=[\"https://shop.example.com\"])\n"
-    - "from fastapi import FastAPI\nfrom fastapi.middleware.cors import CORSMiddleware\n\napp = FastAPI()\napp.add_middleware(CORSMiddleware, allow_origins=settings.origins, allow_credentials=True)\n"
+    - files:
+        example.py: "from fastapi import FastAPI\nfrom fastapi.middleware.cors import CORSMiddleware\n\napp = FastAPI()\napp.add_middleware(CORSMiddleware, allow_origins=[\"https://shop.example.com\"])\n"
+    - files:
+        example.py: "from fastapi import FastAPI\nfrom fastapi.middleware.cors import CORSMiddleware\n\napp = FastAPI()\napp.add_middleware(CORSMiddleware, allow_origins=settings.origins, allow_credentials=True)\n"
+  deps: [{ecosystem: pypi, name: fastapi, version: 0.165.2}]

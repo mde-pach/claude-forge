@@ -1,0 +1,3 @@
+description: Clerk authentication in web and mobile apps.
+when:
+  dep: {ecosystem: npm, name: ['@clerk/nextjs', '@clerk/clerk-react', '@clerk/react', '@clerk/react-router', '@clerk/remix', '@clerk/tanstack-react-start', '@clerk/astro', '@clerk/vue', '@clerk/nuxt', '@clerk/express', '@clerk/fastify', '@clerk/backend', '@clerk/clerk-js', '@clerk/expo', '@clerk/clerk-expo']}

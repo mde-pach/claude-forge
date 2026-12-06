@@ -3,11 +3,16 @@ scope: {files: ["**/*.astro"]}
 severity: advice
 enforce:
   - grep:
-      pattern: "server:defer([^>]*/>|[^>]*>[[:space:]]*</)"
+      pattern: "server:defer([^>]*/>|[^>]*>\\s*</)"
 tests:
   match:
-    - "---\nimport Avatar from \"../components/Avatar.astro\";\n---\n<header><Avatar server:defer /></header>\n"
-    - "---\nimport Cart from \"../components/Cart.astro\";\n---\n<Cart server:defer count={3}></Cart>\n"
+    - files:
+        example.astro: "---\nimport Avatar from \"../components/Avatar.astro\";\n---\n<header><Avatar server:defer /></header>\n"
+    - files:
+        example.astro: "---\nimport Cart from \"../components/Cart.astro\";\n---\n<Cart server:defer count={3}></Cart>\n"
   no_match:
-    - "---\nimport Avatar from \"../components/Avatar.astro\";\nimport Generic from \"../components/GenericAvatar.astro\";\n---\n<Avatar server:defer>\n  <Generic slot=\"fallback\" />\n</Avatar>\n"
-    - "---\nimport Avatar from \"../components/Avatar.astro\";\n---\n<Avatar server:defer><span slot=\"fallback\">…</span></Avatar>\n"
+    - files:
+        example.astro: "---\nimport Avatar from \"../components/Avatar.astro\";\nimport Generic from \"../components/GenericAvatar.astro\";\n---\n<Avatar server:defer>\n  <Generic slot=\"fallback\" />\n</Avatar>\n"
+    - files:
+        example.astro: "---\nimport Avatar from \"../components/Avatar.astro\";\n---\n<Avatar server:defer><span slot=\"fallback\">…</span></Avatar>\n"
+  deps: [{ecosystem: npm, name: astro, version: 7.4.14}]

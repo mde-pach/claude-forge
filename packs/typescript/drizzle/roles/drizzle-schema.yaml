@@ -1,0 +1,20 @@
+description: "Drizzle schema files: drizzle.config's schema (files, globs or directories)"
+config:
+  # drizzle.config.*'s schema: a path or a list of them, read from the text; the migrations
+  # table's own schema (a database schema name, no path) is left out
+  - from:
+      - {file: drizzle.config.ts, text: true}
+      - {file: drizzle.config.mts, text: true}
+      - {file: drizzle.config.cts, text: true}
+      - {file: drizzle.config.js, text: true}
+      - {file: drizzle.config.mjs, text: true}
+      - {file: drizzle.config.cjs, text: true}
+      - {file: drizzle.config.json, text: true}
+    values:
+      schema:
+        regex: '(?m)^[ \t]*["'']?schema["'']?[ \t]*:[ \t]*(\[[^\]]*\]|"[^"]*"|''[^'']*''|`[^`]*`)'
+        list: true
+        extract: '["''`]([^"''`]+)["''`]'
+        matches: '[./*]'
+        path: repo
+    patterns: ["{schema}", "{schema}/**"]

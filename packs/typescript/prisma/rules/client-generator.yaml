@@ -1,0 +1,15 @@
+description: The Prisma schema uses the prisma-client generator (Prisma 7), not prisma-client-js.
+enforce:
+  - run:
+      phase: lint
+      whole:
+        shell: "! grep -nE 'provider[[:space:]]*=[[:space:]]*\"prisma-client-js\"' /dev/null $(git ls-files -co --exclude-standard '*.prisma')"
+      when_changed: ["**/*.prisma"]
+when:
+  dep: {ecosystem: npm, name: prisma, version: '>=7.0.0'}
+tests:
+  match:
+    - files: {prisma/schema.prisma: "generator client {\n  provider = \"prisma-client-js\"\n}\n"}
+  no_match:
+    - files: {prisma/schema.prisma: "generator client {\n  provider = \"prisma-client\"\n  output   = \"../src/generated/prisma\"\n}\n"}
+  deps: [{ecosystem: npm, name: prisma, version: 7.0.0}]

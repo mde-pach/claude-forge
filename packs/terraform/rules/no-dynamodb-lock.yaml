@@ -3,10 +3,13 @@ scope: {files: ["**/*.tf", "**/*.tofu", "**/*.tfbackend", "**/backend*.hcl"]}
 severity: advice
 enforce:
   - grep:
-      pattern: "^[[:space:]]*dynamodb_table[[:space:]]*="
+      pattern: "^\\s*dynamodb_table\\s*="
 tests:
   match:
-    - "terraform {\n  backend \"s3\" {\n    bucket         = \"acme-state\"\n    key            = \"shop/terraform.tfstate\"\n    region         = \"eu-west-1\"\n    dynamodb_table = \"terraform-locks\"\n  }\n}\n"
+    - files:
+        example.tf: "terraform {\n  backend \"s3\" {\n    bucket         = \"acme-state\"\n    key            = \"shop/terraform.tfstate\"\n    region         = \"eu-west-1\"\n    dynamodb_table = \"terraform-locks\"\n  }\n}\n"
   no_match:
-    - "terraform {\n  backend \"s3\" {\n    bucket       = \"acme-state\"\n    key          = \"shop/terraform.tfstate\"\n    region       = \"eu-west-1\"\n    use_lockfile = true\n  }\n}\n"
-    - "resource \"aws_dynamodb_table\" \"orders\" {\n  name     = \"orders\"\n  hash_key = \"id\"\n}\n"
+    - files:
+        example.tf: "terraform {\n  backend \"s3\" {\n    bucket       = \"acme-state\"\n    key          = \"shop/terraform.tfstate\"\n    region       = \"eu-west-1\"\n    use_lockfile = true\n  }\n}\n"
+    - files:
+        example.tf: "resource \"aws_dynamodb_table\" \"orders\" {\n  name     = \"orders\"\n  hash_key = \"id\"\n}\n"

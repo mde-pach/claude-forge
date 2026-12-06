@@ -1,0 +1,5 @@
+description: GraphQL servers generated with gqlgen.
+when:
+  any:
+    - files: ["**/gqlgen.yml", "**/gqlgen.yaml"]
+    - content: {files: ["**/go.mod"], pattern: github\.com/99designs/gqlgen\s}

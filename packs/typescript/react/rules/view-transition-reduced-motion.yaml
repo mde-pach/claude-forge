@@ -1,0 +1,14 @@
+description: "A project animating with React's <ViewTransition> has a prefers-reduced-motion rule for its ::view-transition-* animations in its CSS (@media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none } })."
+enforce:
+  - run:
+      phase: lint
+      whole:
+        shell: "_vt=$(git ls-files -co --exclude-standard '*.tsx' '*.jsx' | xargs grep -lE \"import[[:space:]]*\\{[^}]*ViewTransition[^}]*\\}[[:space:]]*from[[:space:]]*['\\\"]react['\\\"]\" /dev/null | head -n 1)\n[ -n \"$_vt\" ] || exit 0\ngit ls-files -co --exclude-standard '*.css' '*.scss' | xargs grep -l 'prefers-reduced-motion' /dev/null | xargs grep -l 'view-transition' /dev/null | grep -q . && exit 0\necho \"$_vt:1 uses <ViewTransition>, and no stylesheet turns its animations off under prefers-reduced-motion\"\nfalse"
+      when_changed: ["**/*.tsx", "**/*.jsx", "**/*.css", "**/*.scss"]
+tests:
+  match:
+    - files: {src/App.tsx: "import { ViewTransition } from \"react\";\n\nexport const App = () => <ViewTransition><main /></ViewTransition>;\n", src/index.css: "main { margin: 0; }\n"}
+  no_match:
+    - files: {src/App.tsx: "import { ViewTransition } from \"react\";\n\nexport const App = () => <ViewTransition><main /></ViewTransition>;\n", src/index.css: "@media (prefers-reduced-motion: reduce) {\n  ::view-transition-group(*),\n  ::view-transition-old(*),\n  ::view-transition-new(*) {\n    animation: none !important;\n  }\n}\n"}
+    - files: {src/App.tsx: "import { useState } from \"react\";\n\nexport const App = () => <main>{String(useState(0)[0])}</main>;\n"}
+  deps: [{ecosystem: npm, name: react, version: 19.0.0}]

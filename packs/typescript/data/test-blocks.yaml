@@ -1,0 +1,33 @@
+# Test blocks (§10.5): Vitest/Jest/Playwright/node:test `test` / `it` calls and the `describe`
+# calls around them; test support code: top-level declarations, `vi.mock` / `jest.mock` calls.
+# Each block's name is what `$NAME` captures: a test's or a scope's title, a declaration's name
+# (its first variable's), the module a mock replaces; a block without one is named by its text.
+typescript:
+# Test blocks (§10.5): Vitest/Jest/Playwright/node:test `test` / `it` calls and the `describe`
+# calls around them; test support code: top-level declarations, `vi.mock` / `jest.mock` calls.
+# Each block's name is what `$NAME` captures: a test's or a scope's title, a declaration's name
+# (its first variable's), the module a mock replaces; a block without one is named by its text.
+  - id: forge-test-support
+    utils:
+      declaration:
+        all:
+          - any: [kind: function_declaration, kind: class_declaration, kind: lexical_declaration, kind: variable_declaration]
+          - any: [inside: {kind: program, stopBy: neighbor}, inside: {kind: export_statement, stopBy: neighbor, inside: {kind: program, stopBy: neighbor}}]
+      mock: {kind: expression_statement, regex: '^(vi|jest)[.](do)?[mM]ock[(]', inside: {kind: program, stopBy: neighbor}}
+    rule:
+      any:
+        - all: [matches: declaration, has: {field: name, pattern: $NAME}]
+        - all: [matches: declaration, has: {kind: variable_declarator, has: {field: name, kind: identifier, pattern: $NAME}}]
+        - matches: declaration
+        - all: [matches: mock, has: {kind: call_expression, has: {field: arguments, has: {nthChild: 1, pattern: $NAME}}}]
+        - matches: mock
+  - id: forge-test
+    rule: {pattern: '$F($NAME, $$$REST)'}
+    constraints:
+      F: {all: [regex: '^(test|it)([.(]|$)', not: {regex: '^test[.](describe|step|use|extend|info|beforeEach|afterEach|beforeAll|afterAll)'}]}
+      NAME: {any: [kind: string, kind: template_string]}
+  - id: forge-test-scope
+    rule: {pattern: '$F($NAME, $$$REST)'}
+    constraints:
+      F: {regex: '^(describe|suite|test[.]describe)([.(]|$)'}
+      NAME: {any: [kind: string, kind: template_string]}

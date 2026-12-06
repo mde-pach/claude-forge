@@ -13,7 +13,11 @@ enforce:
                 msg: aioredis is unmaintained; use redis.asyncio
 tests:
   match:
-    - "import aioredis\n\nredis = aioredis.from_url(\"redis://localhost\")\n"
-    - "from aioredis import Redis\n\nclient = Redis(host=\"localhost\")\n"
+    - files:
+        example.py: "import aioredis\n\nredis = aioredis.from_url(\"redis://localhost\")\n"
+    - files:
+        example.py: "from aioredis import Redis\n\nclient = Redis(host=\"localhost\")\n"
   no_match:
-    - "import redis.asyncio as redis\n\nclient = redis.from_url(\"redis://localhost\")\n"
+    - files:
+        example.py: "import redis.asyncio as redis\n\nclient = redis.from_url(\"redis://localhost\")\n"
+  deps: [{ecosystem: pypi, name: redis, version: 8.2.0}]

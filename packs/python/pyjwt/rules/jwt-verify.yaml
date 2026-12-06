@@ -25,13 +25,21 @@ enforce:
         J: {type: {package: jwt, name: [PyJWT, PyJWS]}}
 tests:
   match:
-    - "import jwt\n\n\ndef claims(token: str, key: str) -> dict:\n    return jwt.decode(token, key)\n"
-    - "import jwt\n\n\ndef claims(token: str) -> dict:\n    return jwt.decode(token, options={\"verify_signature\": False})\n"
-    - "import jwt\n\n\ndef claims(token: str, key: str) -> dict:\n    return jwt.decode(token, key, algorithms=[\"HS256\", \"none\"])\n"
-    - "from jwt import PyJWT\n\ncodec = PyJWT()\n\n\ndef claims(token: str, key: str) -> dict:\n    return codec.decode(token, key, algorithms=[\"HS256\"], verify=False)\n"
+    - files:
+        example.py: "import jwt\n\n\ndef claims(token: str, key: str) -> dict:\n    return jwt.decode(token, key)\n"
+    - files:
+        example.py: "import jwt\n\n\ndef claims(token: str) -> dict:\n    return jwt.decode(token, options={\"verify_signature\": False})\n"
+    - files:
+        example.py: "import jwt\n\n\ndef claims(token: str, key: str) -> dict:\n    return jwt.decode(token, key, algorithms=[\"HS256\", \"none\"])\n"
+    - files:
+        example.py: "from jwt import PyJWT\n\ncodec = PyJWT()\n\n\ndef claims(token: str, key: str) -> dict:\n    return codec.decode(token, key, algorithms=[\"HS256\"], verify=False)\n"
   no_match:
-    - "import jwt\n\n\ndef claims(token: str, key: str) -> dict:\n    return jwt.decode(token, key, algorithms=[\"HS256\"], audience=\"api\")\n"
-    - "import jwt\n\n\ndef claims(token: str, key: str) -> dict:\n    return jwt.decode(token, key, [\"RS256\"])\n"
-    - "from jwt import PyJWT\n\ncodec = PyJWT()\n\n\ndef claims(token: str, key: str) -> dict:\n    return codec.decode(token, key, algorithms=[\"RS256\"], options={\"verify_exp\": True})\n"
-    - "import base64\n\n\ndef raw(data: bytes) -> str:\n    return base64.b64decode(data).decode()\n"
+    - files:
+        example.py: "import jwt\n\n\ndef claims(token: str, key: str) -> dict:\n    return jwt.decode(token, key, algorithms=[\"HS256\"], audience=\"api\")\n"
+    - files:
+        example.py: "import jwt\n\n\ndef claims(token: str, key: str) -> dict:\n    return jwt.decode(token, key, [\"RS256\"])\n"
+    - files:
+        example.py: "from jwt import PyJWT\n\ncodec = PyJWT()\n\n\ndef claims(token: str, key: str) -> dict:\n    return codec.decode(token, key, algorithms=[\"RS256\"], options={\"verify_exp\": True})\n"
+    - files:
+        example.py: "import base64\n\n\ndef raw(data: bytes) -> str:\n    return base64.b64decode(data).decode()\n"
   deps: [{ecosystem: pypi, name: pyjwt, version: "2.15.1"}]

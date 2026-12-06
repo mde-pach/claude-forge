@@ -1,0 +1,22 @@
+local: ["file:"]
+environment_var: VIRTUAL_ENV
+managed_by: python.pm
+manager:
+  fact: python.pm
+  reason: "This project uses Pipenv: `pipenv install <pkg>` (`--dev` for tooling), and `pipenv install` for its environment."
+  add: "pipenv install"
+  sync: "pipenv install"
+  requirements: "-r"
+subcommands:
+  - sub: [install]
+    does: add
+    options:
+      value: [--group, -G, --optional, --extra, --package, --index, --rev, --tag, --branch, --source, --python, -p, --directory, --project, -r, --requirements, --constraints, -c, --marker, -m, --bounds, --categories, --suffix, --pip-args, --index-url]
+      requirements: [-r, --requirements]
+      editable: [-e, --editable]
+      interpreter: [--python, -p]
+      dry_run: [--dry-run]
+  - sub: [run]
+    does: run
+    options:
+      value: [-n, --name, -p, --prefix, -e, --environment]

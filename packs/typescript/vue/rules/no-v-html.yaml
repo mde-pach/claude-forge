@@ -1,0 +1,9 @@
+description: "No v-html or :innerHTML in .vue files; they render unescaped HTML (XSS). Render text with {{ }}, or sanitise in one dedicated component."
+scope: {files: ["**/*.vue"]}
+enforce:
+  - grep:
+      pattern: "(^|\\s)(v-html|:innerHTML|v-bind:innerHTML)\\s*="
+tests:
+  match: [files: {example.vue: "<template>\n  <div v-html=\"recipe.description\" />\n</template>\n"}, files: {example.vue: "<template>\n  <p :innerHTML=\"comment.body\"></p>\n</template>\n"}]
+  no_match: [files: {example.vue: "<template>\n  <p>{{ recipe.description }}</p>\n</template>\n"}, files: {example.vue: "<template>\n  <p v-text=\"recipe.description\" />\n</template>\n"}]
+  deps: [{ecosystem: npm, name: vue, version: 3.0.0}]
