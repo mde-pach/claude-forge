@@ -1,6 +1,6 @@
 # jscpd, the project's own (§16). What changed between its releases, for what Forge asks of it
 # (code/jscpd/duplicates: `jscpd --reporters json --silent --output <dir>`, read
-# as `<dir>/jscpd-report.json`: `duplicates[]` with `firstFile` and `secondFile` (`name`,
+# as `<dir>/jscpd-report.json`: `duplicates.*` with `firstFile` and `secondFile` (`name`,
 # `start`, `end`) and `lines`, and `statistics.total.percentage`):
 #
 # - 3.0.0, 3.5.10, 4.0.0, 4.3.0 (JavaScript) and 5.0.4, 5.4.3 (the Rust rewrite, same npm
@@ -41,7 +41,7 @@ read:
     fails: "not checked: jscpd could not run (exit {status}: {why})"
     format: json
     json:
-      items: "duplicates[]"
+      items: "duplicates.*"
       fields:
         path: firstFile.name
         line: [firstFile.start, firstFile.startLoc.line]

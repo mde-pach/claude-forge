@@ -2,7 +2,7 @@
 # for what Forge asks of it (typescript/dependency-cruiser/rules: `depcruise --output-type json
 # <paths> --config`, which reads the project's `.dependency-cruiser.{json,js,cjs,mjs}`, read as
 # the JSON result: `summary.violations` (`from`, `to`, `rule.name`, `rule.severity`, `cycle`,
-# `via`, `unresolvedTo`) and `summary.ruleSetUsed.{forbidden,allowed,required}[].comment`):
+# `via`, `unresolvedTo`) and `summary.ruleSetUsed.{forbidden,allowed,required}.*.comment`):
 #
 # - The oldest covered release is 16.0.0; 16.0.0, 16.10.4, 17.0.0, 17.3.10 and 18.7.2 print the
 #   same violations for the same project (verified). Releases before 16.10 do not start on
@@ -39,17 +39,17 @@ read:
     fails: "not checked: dependency-cruiser could not run (exit {status}: {why})"
     format: json
     json:
-      items: "summary.violations[]"
+      items: "summary.violations.*"
       fields:
         path: from
         to: {at: [to], except: path}
         rule: rule.name
         level: rule.severity
         type: type
-        through: {at: ["cycle[].name", "cycle[]", "via[].name", "via[]"], join: " -> "}
+        through: {at: ["cycle.*.name", "cycle.*", "via.*.name", "via.*"], join: " -> "}
         specifier: unresolvedTo
         line: {quoted: specifier}
-        comment: {lookup: {list: "summary.ruleSetUsed.*[]", by: name, is: rule, take: comment}}
+        comment: {lookup: {list: "summary.ruleSetUsed.*.*", by: name, is: rule, take: comment}}
     severity: {error: [error], advice: [warn]}
     base: {tree: true}
     attribute:

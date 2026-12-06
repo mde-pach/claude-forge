@@ -35,7 +35,9 @@ mod units;
 
 pub use activation::{Activation, Cause, Inactive, PackState};
 pub use decisions::{Accepts, Audience, Binding, Decisions, PersonSays, ProjectSays};
-pub use deps::{DepVersion, Dependency, FactNote, Pin, UnitDeps, VersionSource};
+pub use deps::{
+    Declaration, DepVersion, Dependency, FactNote, Pin, UnitDeps, VersionSource, declarations, normalise, reads_file,
+};
 pub use error::{DecisionError, FactsError};
 pub use eval::{EnvSeen, Judge, KeyFound, Moment, PerUnit, PlanState, Reason, Seen, Truth, Verdict};
 pub use facts::{FactCause, FactOrigin, FactValue, ProjectFacts};

@@ -1,34 +1,14 @@
-//! Configuration files read as data (spec 03 `key`, roles' config sources, workspace declarations, manifests): one
-//! parser per format, all into JSON values, and the one key-path walk.
+//! Configuration files read as data (spec 03 `key`, roles' config sources, workspace declarations, manifests),
+//! walked by the one key-path language (`forge_core::keypath`).
 
+use forge_core::keypath::KeyPath;
 use forge_packs::model::condition::ValueKind;
 use serde_json::Value;
 
-/// The value at a dotted key: `*` is every entry (the result is then the list of what it reached), `a|b` the first
-/// of them present. The empty key is the document.
+/// The value at a key path: a wildcard path gives the list of what it reached. A key that is not a key path reaches
+/// nothing.
 pub(crate) fn navigate(doc: &Value, key: &str) -> Option<Value> {
-    if key.is_empty() {
-        return Some(doc.clone());
-    }
-    let mut at: Vec<&Value> = vec![doc];
-    let mut many = false;
-    for seg in key.split('.') {
-        let mut next = Vec::new();
-        for v in &at {
-            if seg == "*" {
-                match v {
-                    Value::Object(m) => next.extend(m.values()),
-                    Value::Array(a) => next.extend(a.iter()),
-                    _ => {}
-                }
-            } else if let Some(x) = seg.split('|').find_map(|k| v.get(k)) {
-                next.push(x);
-            }
-        }
-        many |= seg == "*";
-        at = next;
-    }
-    if many { Some(Value::Array(at.into_iter().cloned().collect())) } else { at.into_iter().next().cloned() }
+    KeyPath::parse(key).ok()?.value(doc)
 }
 
 /// Whether a value is of a kind (`is`).

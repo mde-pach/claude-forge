@@ -40,7 +40,7 @@ read:
     fails: "not checked: knip could not run (exit {status}: {why})"
     format: json
     json:
-      items: "[]"
+      items: "*"
       fields:
         path: location.path
         line: [location.positions.begin.line, location.lines.begin]

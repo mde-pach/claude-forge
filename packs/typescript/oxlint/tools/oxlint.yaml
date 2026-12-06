@@ -26,7 +26,7 @@
 #   `react-hooks(rules-of-hooks)`, `eslint-plugin-next(…)` `next(…)`, and likewise for import,
 #   unicorn, react and node (verified 1.61.0, 1.62.0: the old codes; 1.63.0: the new ones). The
 #   audit matches the code a rule expects, as the current release names it, so it runs from
-#   1.63.0: `lint-json` is null before. The JSON format itself (`diagnostics[]`: `code`,
+#   1.63.0: `lint-json` is null before. The JSON format itself (`diagnostics.*`: `code`,
 #   `severity`, `message`) is the same from 1.11.2 to 1.90.0.
 
 description: oxlint, the project's own
@@ -74,7 +74,7 @@ audit:
   example: files
   report:
     format: json
-    json: {items: "diagnostics[]", fields: {code: code, level: severity, message: message}}
+    json: {items: "diagnostics.*", fields: {code: code, level: severity, message: message}}
     severity: {error: [error, warning], advice: ["*"]}
     skips:
       - {on: "{code}", pattern: '^$', says: "{tool} could not parse the example: {message}"}

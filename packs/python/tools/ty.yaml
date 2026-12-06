@@ -24,7 +24,6 @@ config:
     - {file: ty.toml}
     - {file: pyproject.toml, table: tool.ty, ends_search: true}
   dialect: toml
-  table: tool.ty
   layering:
     owned_keys: {table: rules, level: "error"}
   create: ty.toml
@@ -34,7 +33,7 @@ audit:
   example: file
   report:
     format: json
-    json: {items: "[]", fields: {code: check_name, level: severity}}
+    json: {items: "*", fields: {code: check_name, level: severity}}
     severity: {error: [major, critical, blocker], advice: ["*"]}
   unsatisfied: "ty rules not at error"
   effective:

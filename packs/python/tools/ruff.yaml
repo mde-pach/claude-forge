@@ -211,7 +211,6 @@ config:
 # checked). A project `select` or `ignore` that drops a code a project rule needs is a conflict
 # the audit reports.
   dialect: toml
-  table: tool.ruff
   layering:
     include: {file: ruff.toml, key: extend}
   base: "[lint]\nselect = [\"E4\", \"E7\", \"E9\", \"F\"]\n"
@@ -223,7 +222,7 @@ audit:
   example: stdin
   report:
     format: json
-    json: {items: "[]", fields: {code: code}}
+    json: {items: "*", fields: {code: code}}
   unsatisfied: "ruff codes not selected"
   effective:
     op: settings

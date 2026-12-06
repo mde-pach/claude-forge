@@ -343,7 +343,8 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 - **06.56** A tool's config location for a directory is the first location, in the tool's order, found in that directory
   or in the nearest directory above it, up to the repository root. A location is one of:
   - `file`: the file exists.
-  - `table` (in a TOML file) or `section` (in an INI file): the file has that table or section, or `always: true`.
+  - `table` (a key path, read in the file's dialect: `tool.ruff` in `pyproject.toml`, `eslintConfig` in `package.json`)
+    or `section` (in an INI file): the file has that table or section, or `always: true`.
   - `ends_search: true`: the file exists without the table, and the search stops there with no location found.
 - **06.57** Every consumer of "where does the project configure tool T for directory D" gets the same answer from one
   function: setups, audits, readers, the session's personal layer, and pack extensions.
@@ -414,13 +415,12 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   matches a line takes it. A pattern's named groups become the finding's fields.
 - **06.76** With `format: json`, Forge reads the first JSON document in the output (or in the report file) that has the
   shape of `json.items`, trying the first `[` or `{` of the output and then each line that starts with one. `json.items`
-  is a path of segments joined by `.`: a key; `<key>[]` each element of the list at that key; `[]` alone each
-  element of the list itself; `*` each value of an object. `""` is the document itself, as one item. A document has
-  the shape when its first segment holds: `[]` a top-level list, `<key>[]` a list at `<key>`, `*` an object, `<key>`
-  any value at `<key>` (`results[].messages[]`: an object whose `results` is a list). Each item's fields are taken
-  by `json.fields`: field name → a path inside the item (same segments; `^<path>` a path inside the value that holds
-  the item, the one the last segment of `json.items` was taken from: ESLint's `^filePath` for `[].messages[]`), a list
-  of paths (the first giving a value),
+  is a key path (chapter 04 Formats, "Key path"): `*` each element of a list or each value of an object. `""` is the
+  document itself, as one item. A document has the shape when its first segment holds: `*` a list or an object,
+  `<key>` any value at `<key>` (`results.*.messages.*`: an object with `results`). Each item's fields are taken
+  by `json.fields`: field name → a key path inside the item (`^<path>` a path inside the object that holds the item:
+  the value of the longest leading part of `json.items` that is not a list, ESLint's `^filePath` for
+  `*.messages.*`), a list of paths (the first giving a value),
   or `{at, join, except, quoted, lookup}`; a number or a boolean is read as its text. Then `lines` patterns match
   each item's `on` text. No document of that shape: `could not read <tool>'s output: <why>` (06.110's form).
 - **06.77** Paths in findings are made relative to the repository: Forge's copy, base and scratch directories are removed,
@@ -740,7 +740,6 @@ declared by the operation's reader and validated against it (06.38).
 |---|---|
 | `locations` | List of `{file, table?, section?, always?, ends_search?}` in the tool's search order. |
 | `dialect` | `toml`, `json`, `yaml`, `eslint-flat`. Default: the first location's extension (`.toml`; `.json`, `.jsonc`; `.yaml`, `.yml`). |
-| `table` | Dialect path that holds the tool's settings in a shared file and in snippets (`tool.ruff`). |
 | `layering` | `{include: {file, key?, list?, dot?}}` or `{owned_keys: {table, level}}`. `include.key`: the key that includes (none for `eslint-flat`, whose include is an import); `list: true`: the key holds a list of paths; `dot: true`: the path is written with a leading `./` (`./.forge/tools/<file>`), for tools that read a bare path as a package name. `owned_keys.level` is written in the file's own types (06.147). |
 | `base` | Text that Forge's layer starts with. |
 | `create` | File created where the tool is called and not configured. |

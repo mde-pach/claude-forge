@@ -8,7 +8,6 @@
 
 mod doc;
 mod ops;
-mod path;
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -24,10 +23,10 @@ use serde_json::{Map, Value};
 
 use self::doc::locate;
 use self::ops::{Assertion, Failing, Hit, Loaded, Way};
-use self::path::KeyPath;
 use super::{Done, Exec, Job};
 use crate::change::Coverage;
 use crate::outcome::{Candidate, Ran, RuleRun, Skip};
+use forge_core::keypath::KeyPath;
 
 /// Forge's release cooldown (`at_least: cooldown`): a version published less than this long ago is not resolved.
 const COOLDOWN_SECONDS: u64 = 3 * 86_400;
@@ -152,7 +151,7 @@ impl Tree<'_> {
     fn load(&self, side: Side, path: &str, place: &Place) -> Loaded {
         let format = place.format.or_else(|| self.format_of(path)).unwrap_or(DataFormat::Text);
         let text = self.read(side, path);
-        let (doc, error) = match text.as_deref().map(|t| format.setting(t)) {
+        let (doc, error) = match text.as_deref().map(|t| format.parse(t)) {
             None => (None, None),
             Some(Ok(v)) => (Some(doc::table(&v, format, place.table.as_deref()).cloned().unwrap_or(Value::Null)), None),
             Some(Err(e)) => (None, Some(e)),
@@ -168,7 +167,7 @@ impl Tree<'_> {
     /// A whole file (repository-relative) parsed on `side`, its format given or from its name.
     fn document_at(&self, side: Side, path: &str, format: Option<DataFormat>) -> Option<Value> {
         let format = format.or_else(|| self.format_of(path))?;
-        format.setting(&self.read(side, path)?).ok()
+        format.parse(&self.read(side, path)?).ok()
     }
 
     /// A file (unit-relative) parsed on `side` from the nearest directory holding it: the unit's own, else each
@@ -179,7 +178,7 @@ impl Tree<'_> {
             let path = if dir.is_empty() { unit_relative.to_owned() } else { format!("{dir}/{unit_relative}") };
             if let Some(text) = self.read(side, &path) {
                 let format = format.or_else(|| self.format_of(&path))?;
-                return format.setting(&text).ok();
+                return format.parse(&text).ok();
             }
             if dir.is_empty() {
                 return None;

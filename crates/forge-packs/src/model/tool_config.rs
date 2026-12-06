@@ -68,6 +68,16 @@ pub enum Within {
     Section(String),
 }
 
+impl Within {
+    /// The key path of a table location; empty for the whole file or an INI section.
+    pub fn table(&self) -> &[String] {
+        match self {
+            Within::Table(t) => t,
+            Within::File | Within::Section(_) => &[],
+        }
+    }
+}
+
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 #[schemars(rename = "Location")]
@@ -168,8 +178,6 @@ pub struct Config {
     pub locations: Vec<Location>,
     /// The format.
     pub dialect: Option<DialectKind>,
-    /// The table holding the tool's settings in a shared file and in snippets (`tool.ruff`).
-    pub table: Option<String>,
     /// How Forge's settings reach the tool.
     pub layering: Option<Layering>,
     /// The text Forge's layer starts with.

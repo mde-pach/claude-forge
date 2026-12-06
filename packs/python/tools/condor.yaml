@@ -32,5 +32,5 @@ read:
     exit: {ok: [0], found: [3]}
     format: json
     json:
-      items: '[]'
+      items: '*'
       fields: {path: path, line: line, kind: kind, name: name, message: message}

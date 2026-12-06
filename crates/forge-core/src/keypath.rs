@@ -1,11 +1,28 @@
-//! Key paths (04 Formats `keys`): dot-separated segments, each a name, `"a quoted.name"`, `*`, `/regex/` or
-//! `{a,b}`, with an optional `[k=v]` or `[k=*]`; `a.b|c.d` is the first of these paths that is there; `.` the whole
-//! value.
+//! The one key-path language over a document read as a value (spec 04 Formats "Key path"): dot-separated segments,
+//! each a name, `"a quoted.name"`, `*`, `/regex/` or `{a,b}`, with an optional `[k=v]` or `[k=*]`; `a.b|c.d` is the
+//! first of these paths that is there; `.` (or the empty path) the whole value. A name met on a list reads each
+//! item's, `*` on a list each item. Conditions, roles, workspaces, dependency sources, `keys` enforcements and tool
+//! readers all walk documents with it.
 
 use fancy_regex::Regex;
 use serde_json::Value;
 
-use super::doc::text;
+/// A value as text: a string as it is, a whole number without a fraction, a list or map as JSON.
+pub fn text(v: &Value) -> String {
+    match v {
+        Value::String(s) => s.clone(),
+        Value::Null => String::new(),
+        Value::Number(n) => match (n.as_i64(), n.as_u64()) {
+            (Some(i), _) => i.to_string(),
+            (_, Some(u)) => u.to_string(),
+            _ => match n.as_f64() {
+                Some(f) if f.fract() == 0.0 && f.abs() < 1e15 => format!("{f:.0}"),
+                _ => n.to_string(),
+            },
+        },
+        other => other.to_string(),
+    }
+}
 
 /// What a segment selects.
 #[derive(Debug, Clone)]
@@ -40,21 +57,24 @@ impl Seg {
 
 /// A parsed key path: its alternatives, each a list of segments.
 #[derive(Debug, Clone)]
-pub(crate) struct KeyPath {
+pub struct KeyPath {
     alts: Vec<Vec<Seg>>,
 }
 
 /// One value a path reaches: what its wildcards matched, the keys it went through, the value.
 #[derive(Debug, Clone, PartialEq)]
-pub(crate) struct Match {
-    pub(crate) caps: Vec<String>,
-    pub(crate) keys: Vec<String>,
-    pub(crate) value: Value,
+pub struct Match {
+    /// What its wildcards matched, in order.
+    pub caps: Vec<String>,
+    /// The keys it went through.
+    pub keys: Vec<String>,
+    /// The value.
+    pub value: Value,
 }
 
 impl KeyPath {
     /// Parses a key path.
-    pub(crate) fn parse(s: &str) -> Result<KeyPath, String> {
+    pub fn parse(s: &str) -> Result<KeyPath, String> {
         let s = s.trim();
         let mut alts = Vec::new();
         for alt in split_top(s, '|') {
@@ -73,12 +93,24 @@ impl KeyPath {
     }
 
     /// Whether its last segment is a wildcard (its matches are entries of their own).
-    pub(crate) fn ends_wild(&self) -> bool {
+    pub fn ends_wild(&self) -> bool {
         self.alts.iter().any(|a| a.last().is_some_and(Seg::wild))
     }
 
+    /// Whether a segment is a wildcard (`*`, a regex, `[k=*]`): it may reach several values.
+    pub fn is_wild(&self) -> bool {
+        self.alts.iter().flatten().any(Seg::wild)
+    }
+
+    /// The value it reaches in `doc`, as one: a wildcard path gives the list of what it reached, any other the
+    /// first value reached.
+    pub fn value(&self, doc: &Value) -> Option<Value> {
+        let mut m = self.matches(doc).into_iter().map(|m| m.value);
+        if self.is_wild() { Some(Value::Array(m.collect())) } else { m.next() }
+    }
+
     /// The values it reaches in `doc`: those of its first alternative that reaches any.
-    pub(crate) fn matches(&self, doc: &Value) -> Vec<Match> {
+    pub fn matches(&self, doc: &Value) -> Vec<Match> {
         for alt in &self.alts {
             let m = walk(doc, alt);
             if !m.is_empty() {
@@ -260,7 +292,7 @@ fn filter(m: Match, f: Option<&Filter>, out: &mut Vec<Match>) {
 }
 
 /// The value at `keys` in `doc`, a text met on the way holding for every key below it (`inherit`).
-pub(crate) fn inherited(doc: &Value, keys: &[String]) -> Option<Value> {
+pub fn inherited(doc: &Value, keys: &[String]) -> Option<Value> {
     let mut v = doc;
     for k in keys {
         match v {

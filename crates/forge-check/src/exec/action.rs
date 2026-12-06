@@ -315,16 +315,17 @@ fn drop_uninstalled(
             .or_else(|| f.code.as_ref().and_then(|c| diagnostics.unresolved(&format!("[{c}] {}", f.message))))
     };
     let mut dropped: Vec<(String, String)> = Vec::new();
-    let mut declared: BTreeMap<String, BTreeMap<String, String>> = BTreeMap::new();
     let keep: Vec<bool> = findings
         .iter()
         .map(|f| {
             let Some((module, eco)) = unresolved(f) else {
                 return true;
             };
-            let names = declared.entry(eco.to_owned()).or_insert_with(|| declared_names(exec, job, eco));
+            let Some(names) = job.unit.dependencies.get(eco) else {
+                return true;
+            };
             let root = module.split('.').next().unwrap_or(&module);
-            let Some(dist) = names.get(&normalised(exec, eco, root)) else {
+            let Some(dist) = names.get(&exec.manifests.normalise(eco, root)) else {
                 return true;
             };
             dropped.push((dist.clone(), module.clone()));
@@ -349,32 +350,6 @@ fn drop_uninstalled(
         )
         .about(NoteSubject::Rule(job.rule.id.clone()))
     })
-}
-
-/// A name as `eco`'s `names` code normalises it.
-fn normalised(exec: &Exec<'_>, eco: &str, name: &str) -> String {
-    let ecosystems = exec.catalog.ecosystems();
-    match ecosystems.ecosystems.iter().find(|(id, _)| id.as_str() == eco).and_then(|(_, e)| e.names.as_ref()) {
-        Some(names) => exec.manifests.code.normalise(names, name),
-        None => name.to_owned(),
-    }
-}
-
-/// The dependencies of `eco` the job's unit declares, by normalised name, each as written.
-fn declared_names(exec: &Exec<'_>, job: &Job<'_>, eco: &str) -> BTreeMap<String, String> {
-    let dir = exec.unit_dir(&job.unit.dir);
-    let mut out = BTreeMap::new();
-    for source in exec.catalog.ecosystems().dependencies.iter().filter(|s| s.ecosystem.as_str() == eco) {
-        for file in source.files.iter().filter(|f| !f.contains(['*', '?', '[', '{'])) {
-            let Ok(text) = std::fs::read_to_string(dir.join(file)) else {
-                continue;
-            };
-            for ((_, name), _) in exec.manifests.declared(file, &text).unwrap_or_default() {
-                out.insert(name.clone(), name);
-            }
-        }
-    }
-    out
 }
 
 /// The files of one run of an operation, and the placeholder naming its file or directory (`each`).

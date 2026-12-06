@@ -34,5 +34,5 @@ read:
     exit: {ok: [0], found: [1]}
     format: json
     json:
-      items: resources[]
+      items: resources.*
       fields: {kind: kind, name: name, version: version, result: status, message: msg}

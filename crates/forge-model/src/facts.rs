@@ -204,7 +204,7 @@ impl<'c> ProjectFacts<'c> {
 
     /// A package name as its ecosystem compares it (03.27).
     pub fn normalise(&self, ecosystem: &EcosystemId, name: &str) -> String {
-        DepReader::normalise(self.catalog.ecosystems(), self.code, ecosystem, name)
+        crate::deps::normalise(self.catalog.ecosystems(), self.code, ecosystem, name)
     }
 
     /// Whether the unit depends on `package` in the ecosystem named `ecosystem` (an unknown ecosystem: no).

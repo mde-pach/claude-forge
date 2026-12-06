@@ -9,11 +9,11 @@ use forge_packs::model::code::FormShape;
 use forge_packs::model::ecosystem::{DepSource, EcosystemIndex};
 use serde_json::Value;
 
-use crate::doc;
 use crate::error::FactsError;
 use crate::files::{RepoFiles, has_wildcard, join};
 use crate::ports::{Declared, EcosystemCode, FormEntry, FormInput};
 use crate::units::{Unit, UnitKind};
+use forge_core::keypath::KeyPath;
 
 /// A dependency's version (03.25, 03.26).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -130,19 +130,6 @@ pub(crate) struct DepReader<'a> {
 }
 
 impl DepReader<'_> {
-    /// A package name as its ecosystem compares it.
-    pub(crate) fn normalise(
-        eco: &EcosystemIndex,
-        code: &dyn EcosystemCode,
-        ecosystem: &EcosystemId,
-        name: &str,
-    ) -> String {
-        match eco.ecosystems.get(ecosystem).and_then(|e| e.names.as_ref()) {
-            Some(names) => code.normalise(names, name),
-            None => name.to_owned(),
-        }
-    }
-
     /// The unit's dependencies (03.24), versions resolved from `project_root`'s locks (03.23).
     pub(crate) fn read(&mut self, unit: &Unit, project_root: &Unit) -> Result<UnitDeps, FactsError> {
         let mut out = UnitDeps::default();
@@ -152,53 +139,20 @@ impl DepReader<'_> {
             for (file, value) in self.manifests(source, unit)? {
                 // Within a file the last declaration of a name wins (03.24).
                 let mut in_file: BTreeMap<String, Dependency> = BTreeMap::new();
-                for read in &source.read {
-                    let inputs: Vec<Value> = match (&read.key, read.shape) {
-                        (_, FormShape::Text) | (None, _) => vec![value.clone()],
-                        (Some(key), _) if key.split('.').any(|s| s == "*") => match doc::navigate(&value, key) {
-                            Some(Value::Array(items)) => items,
-                            _ => Vec::new(),
-                        },
-                        (Some(key), _) => doc::navigate(&value, key).into_iter().collect(),
-                    };
-                    for input in inputs {
-                        let input = match (&input, read.shape) {
-                            (Value::String(text), FormShape::Text) => FormInput::Text(text),
-                            (v, _) => FormInput::Value(v),
-                        };
-                        let entries = match self.code.read_form(&read.form, input) {
-                            Ok(e) => e,
-                            Err(e) => {
-                                self.notes.push(FactNote { file: file.clone(), message: e.message });
-                                continue;
-                            }
-                        };
-                        for entry in entries {
-                            let (written, version, pin) = match entry {
-                                FormEntry::Dependency { name, version } => (name, version, false),
-                                FormEntry::Pin { manager, version } => (manager, version, true),
-                            };
-                            if read.skip.contains(&written) {
-                                continue;
-                            }
-                            let name = Self::normalise(self.eco, self.code, &source.ecosystem, &written);
-                            if pin {
-                                out.pins.push(Pin {
-                                    manager: name.clone(),
-                                    version: lowest(&version),
-                                    file: file.clone(),
-                                });
-                            }
-                            let dep = Dependency {
-                                name: name.clone(),
-                                written,
-                                version: lowest(&version),
-                                resolved_by: VersionSource::Declaration,
-                                file: file.clone(),
-                            };
-                            in_file.insert(name, dep);
-                        }
+                let (entries, errors) = declarations(self.eco, self.code, source, &value);
+                self.notes.extend(errors.into_iter().map(|message| FactNote { file: file.clone(), message }));
+                for d in entries {
+                    if d.pin {
+                        out.pins.push(Pin { manager: d.name.clone(), version: lowest(&d.version), file: file.clone() });
                     }
+                    let dep = Dependency {
+                        name: d.name.clone(),
+                        written: d.written,
+                        version: lowest(&d.version),
+                        resolved_by: VersionSource::Declaration,
+                        file: file.clone(),
+                    };
+                    in_file.insert(d.name, dep);
                 }
                 if !in_file.is_empty()
                     && let Some(n) = &source.name
@@ -278,7 +232,7 @@ impl DepReader<'_> {
                 Ok(entries) => {
                     let map = out.entry(lock.ecosystem.clone()).or_default();
                     for e in entries {
-                        let name = Self::normalise(self.eco, self.code, &lock.ecosystem, &e.name);
+                        let name = normalise(self.eco, self.code, &lock.ecosystem, &e.name);
                         map.entry(name).or_insert_with(|| (path.clone(), e.version));
                     }
                 }
@@ -288,6 +242,88 @@ impl DepReader<'_> {
         self.locks.insert(root.dir().to_owned(), out.clone());
         out
     }
+}
+
+/// A package name as its ecosystem compares it (03.27): its `names` code applied.
+pub fn normalise(eco: &EcosystemIndex, code: &dyn EcosystemCode, ecosystem: &EcosystemId, name: &str) -> String {
+    match eco.ecosystems.get(ecosystem).and_then(|e| e.names.as_ref()) {
+        Some(names) => code.normalise(names, name),
+        None => name.to_owned(),
+    }
+}
+
+/// One entry a dependency source reads from a manifest (03.24): a dependency, or a package manager's pin.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Declaration {
+    /// The name, normalised by its ecosystem's `names` code.
+    pub name: String,
+    /// The name as the manifest writes it.
+    pub written: String,
+    /// The version it declares.
+    pub version: Declared,
+    /// A package manager's pin (03.29), not a dependency.
+    pub pin: bool,
+}
+
+/// Whether `name`, a path relative to its unit, is one of the source's manifests: a glob matched against it, a
+/// literal name equal to it or to its file name.
+pub fn reads_file(source: &DepSource, name: &str) -> bool {
+    let base = name.rsplit('/').next().unwrap_or(name);
+    source.files.iter().any(|f| {
+        if has_wildcard(f) {
+            forge_core::glob::Glob::new(f, forge_core::glob::Dialect::FILES).is_ok_and(|g| g.is_match(name))
+        } else {
+            f == name || f == base
+        }
+    })
+}
+
+/// What `value`, a manifest of `source` parsed by its format, declares, in reading order (within a file the last of
+/// a name wins, 03.24): each `read` entry's key walked, its `form` code called, `skip` names left out, names
+/// normalised. The second list holds the `form` code's errors.
+pub fn declarations(
+    eco: &EcosystemIndex,
+    code: &dyn EcosystemCode,
+    source: &DepSource,
+    value: &Value,
+) -> (Vec<Declaration>, Vec<String>) {
+    let (mut out, mut errors) = (Vec::new(), Vec::new());
+    for read in &source.read {
+        let inputs: Vec<Value> = match (&read.key, read.shape) {
+            (_, FormShape::Text) | (None, _) => vec![value.clone()],
+            // A wildcard key reads each value it reaches.
+            (Some(key), _) => match KeyPath::parse(key) {
+                Ok(path) if path.is_wild() => path.matches(value).into_iter().map(|m| m.value).collect(),
+                Ok(path) => path.value(value).into_iter().collect(),
+                Err(_) => Vec::new(),
+            },
+        };
+        for input in inputs {
+            let input = match (&input, read.shape) {
+                (Value::String(text), FormShape::Text) => FormInput::Text(text),
+                (v, _) => FormInput::Value(v),
+            };
+            let entries = match code.read_form(&read.form, input) {
+                Ok(e) => e,
+                Err(e) => {
+                    errors.push(e.message);
+                    continue;
+                }
+            };
+            for entry in entries {
+                let (written, version, pin) = match entry {
+                    FormEntry::Dependency { name, version } => (name, version, false),
+                    FormEntry::Pin { manager, version } => (manager, version, true),
+                };
+                if read.skip.contains(&written) {
+                    continue;
+                }
+                let name = normalise(eco, code, &source.ecosystem, &written);
+                out.push(Declaration { name, written, version, pin });
+            }
+        }
+    }
+    (out, errors)
 }
 
 /// A declaration's version without a lock: the lowest it allows (03.25), unreadable when it names none.

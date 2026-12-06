@@ -788,7 +788,7 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
                 if gate.is_none() {
                     active.entry(ru.unit).or_default().insert(rule.id.clone());
                 }
-                let data = if needs_unit_data(rule) {
+                let mut data = if needs_unit_data(rule) {
                     let (listing, fact_map) = unit_cache.entry(ru.unit).or_insert_with(|| self.unit_listing(ru.unit));
                     let (roles, unnamed) = self.roles_for(rule, ru.unit);
                     UnitData {
@@ -799,11 +799,20 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
                         facts: fact_map.clone(),
                         roles,
                         settings: pack_of(rule).and_then(|p| self.settings.get(p)).cloned(),
+                        dependencies: BTreeMap::new(),
                         active_rules: Vec::new(),
                     }
                 } else {
                     UnitData { dir: unit_dir.clone(), ..UnitData::default() }
                 };
+                // A tool run drops the unresolved imports of declared dependencies (08.45).
+                if rule.actions().any(|a| matches!(a, Action::Tool { .. })) {
+                    data.dependencies = facts
+                        .deps(ru.unit)
+                        .all()
+                        .map(|(eco, deps)| (eco.as_str().to_owned(), deps.keys().cloned().collect()))
+                        .collect();
+                }
                 // A fix runs in its rule's earliest step, before what it fixes is judged (04.80, 08.39).
                 let fix_step = rule
                     .enforce

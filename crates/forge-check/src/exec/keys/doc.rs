@@ -2,6 +2,7 @@
 //! compared as text, and the line of a key found for a finding (04.55).
 
 use fancy_regex::Regex;
+use forge_core::keypath::text;
 use forge_packs::model::values::DataFormat;
 use serde_json::Value;
 
@@ -12,23 +13,6 @@ pub(crate) fn table<'v>(doc: &'v Value, format: DataFormat, table: Option<&str>)
         return doc.get(t);
     }
     t.split('.').try_fold(doc, |v, k| v.get(k))
-}
-
-/// A value as text: a string as it is, a whole number without a fraction, a list or map as JSON.
-pub(crate) fn text(v: &Value) -> String {
-    match v {
-        Value::String(s) => s.clone(),
-        Value::Null => String::new(),
-        Value::Number(n) => match (n.as_i64(), n.as_u64()) {
-            (Some(i), _) => i.to_string(),
-            (_, Some(u)) => u.to_string(),
-            _ => match n.as_f64() {
-                Some(f) if f.fract() == 0.0 && f.abs() < 1e15 => format!("{f:.0}"),
-                _ => n.to_string(),
-            },
-        },
-        other => other.to_string(),
-    }
 }
 
 /// A value as the agent reads it: `unset` when absent, `{…}` for a map.

@@ -12,8 +12,9 @@ use forge_packs::model::keys::{
 use forge_packs::model::values::{DataFormat, Pattern};
 use serde_json::Value;
 
-use super::doc::{number, show, text, truthy};
-use super::path::{KeyPath, Match, inherited};
+use forge_core::keypath::{KeyPath, Match, inherited, text};
+
+use super::doc::{number, show, truthy};
 
 /// An assertion ready to judge: its key paths (as written, and parsed), its message and how it reads entries.
 #[derive(Debug, Clone)]
@@ -562,17 +563,10 @@ pub(crate) fn at_least(a: &Assertion<'_>, p: &AtLeast, doc: &Value, l: &Loaded, 
     vec![(key, h.var("value", show(value.as_ref())).var("want", want).var("duration", duration), None)]
 }
 
-/// The lowest version a range allows (`>=11.10`, `^4.1.0`, `11.12.0`), or `None`.
-fn lowest(range: &str) -> Option<String> {
-    let re = Regex::new(r"^(?:>=|\^|~|=|v)?\s*(\d+(?:\.\d+){0,2})(?:[-+]\S*)?(?:\s|$)").ok()?;
-    let mut low: Option<String> = None;
-    for r in range.split("||").map(str::trim) {
-        let v = re.captures(r).ok()??.get(1)?.as_str().to_owned();
-        if low.as_deref().is_none_or(|l| compare_dotted(&v, l).is_lt()) {
-            low = Some(v);
-        }
-    }
-    low
+/// The lowest version a range allows (`>=11.10`, `^4.1.0`, `11.12.0`); `None` when it is no range or names no lower
+/// version (`*`, `latest`, `workspace:*`, a git source, `<5`).
+fn lowest(range: &str) -> Option<Version> {
+    VersionRange::parse(range.trim()).ok()?.lowest().filter(|v| v.to_string() != "0.0.0")
 }
 
 /// `version-at-least`: a value allowing below `version` (`want`: the parameter, or the setup's value).
@@ -598,7 +592,7 @@ pub(crate) fn version_at_least(
         at.extend(m.keys.iter().rev().map(|k| (k.clone(), false)));
         values.push(v);
     }
-    let below = |v: &String| lowest(v).is_some_and(|lo| compare_dotted(&lo, want).is_lt());
+    let below = |v: &String| lowest(v).is_some_and(|lo| compare_dotted(&lo.to_string(), want).is_lt());
     let pins = if p.required {
         let old = values.iter().any(|v| lowest(v).is_none() || below(v));
         (values.is_empty() || old).then(|| if values.is_empty() { "nothing".to_owned() } else { values.join(", ") })
@@ -722,7 +716,7 @@ pub(crate) fn satisfies(
     let Some((_, m)) = all_matches(&a.paths, doc).into_iter().next() else {
         return Vec::new();
     };
-    let raw = text(&m.value);
+    let raw = text(&m.value).trim().to_owned();
     let version = full_version(&raw);
     let mut out = Vec::new();
     for (_, r) in all_matches(&paths(key), odoc) {
@@ -739,18 +733,6 @@ pub(crate) fn satisfies(
         out.push((range_key, h, Some(file.to_owned())));
     }
     out
-}
-
-/// The lowest major version a range allows; `None` when it names no lower version (`*`, `latest`, `workspace:`, a
-/// git source, `<5`).
-fn lowest_major(spec: &str) -> Option<u64> {
-    let re = Regex::new(r"^(?:\^|~|>=|=|v)?[ \t]*v?([0-9]+)(?:[.]|[ \t]|$)").ok()?;
-    let mut best: Option<u64> = None;
-    for alt in spec.split("||") {
-        let m: u64 = re.captures(alt.trim()).ok()??.get(1)?.as_str().parse().ok()?;
-        best = Some(best.map_or(m, |b| b.min(m)));
-    }
-    best
 }
 
 /// `same-major`: ranges at `key` and `with` whose lowest majors differ; a pair that is not two ranges is a note.
@@ -775,7 +757,7 @@ pub(crate) fn same_major(
         };
         let spec = text(&o.value);
         let other = o.keys.last().cloned().unwrap_or_default();
-        let (Some(x), Some(y)) = (lowest_major(&have), lowest_major(&spec)) else {
+        let (Some(x), Some(y)) = (lowest(&have).map(|v| v.major()), lowest(&spec).map(|v| v.major())) else {
             notes.push(Note::new(
                 NoteKind::NotEnforced,
                 format!(
@@ -807,7 +789,7 @@ fn among(a: &Assertion<'_>, doc: &Value, l: &Loaded) -> Vec<Failing> {
         .into_iter()
         .filter_map(|(_, m)| {
             let v = text(&m.value);
-            lowest_major(&v).map(|x| (m, v, x))
+            lowest(&v).map(|x| (m, v, x.major()))
         })
         .collect();
     let Some((first, value, major)) = ranged.first() else {

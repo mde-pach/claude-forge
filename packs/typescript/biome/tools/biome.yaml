@@ -100,7 +100,7 @@ audit:
   example: files
   report:
     format: json
-    json: {items: "diagnostics[]", fields: {code: category, level: severity}}
+    json: {items: "diagnostics.*", fields: {code: category, level: severity}}
     severity: {error: [error], advice: ["*"]}
   unsatisfied: "Biome rules not at error"
   effective:

@@ -144,7 +144,7 @@ fn s06_76_json_output_is_read_from_the_first_document_of_its_shape() {
         Some(json!({
             "files": "none",
             "format": "json",
-            "json": {"items": "[]", "fields": {"path": "f", "line": "l", "message": "m"}}
+            "json": {"items": "*", "fields": {"path": "f", "line": "l", "message": "m"}}
         })),
     );
 

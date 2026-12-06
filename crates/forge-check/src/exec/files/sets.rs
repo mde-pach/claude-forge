@@ -6,6 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use forge_core::glob::{Dialect, Glob};
 use forge_packs::model::data::EngineData;
 use forge_packs::model::files::{BlockEnd, Compare, Content, Matching, Selection};
+use forge_packs::model::values::DataFormat;
 use serde_json::Value;
 
 use super::Tree;
@@ -286,23 +287,16 @@ pub(super) fn fact_data(tree: &Tree<'_>, text: &str) -> String {
     out
 }
 
-/// The value at a dotted key of a file, as text: the file's format by its extension.
+/// The value at a key path of a file, as text: the file's format by its extension (`.json` read with comments).
 pub(super) fn key_value(text: Option<&str>, path: &str, key: &str) -> Option<String> {
-    let text = text?;
-    let doc: Value = match name_of(path).rsplit_once('.').map(|(_, e)| e) {
-        Some("json") => forge_core::jsonc::parse(text).ok()?,
-        Some("yaml" | "yml") => forge_core::yaml::parse_strict(text).ok()?,
-        Some("toml") => forge_core::toml_doc::parse(text).ok()?,
-        _ => return None,
+    let format = match DataFormat::from_extension(name_of(path))? {
+        DataFormat::Json => DataFormat::Jsonc,
+        f => f,
     };
-    let mut v = &doc;
-    for k in key.split('.') {
-        v = v.get(k)?;
-    }
-    match v {
+    let doc = format.parse(text?).ok()?;
+    match forge_core::keypath::KeyPath::parse(key).ok()?.value(&doc)? {
         Value::Null => None,
-        Value::String(s) => Some(s.clone()),
-        other => Some(other.to_string()),
+        v => Some(forge_core::keypath::text(&v)),
     }
 }
 

@@ -330,19 +330,6 @@ impl DataFormat {
         }
     }
 
-    /// The value a configuration file of this format holds, as a `keys` enforcement reads it (04.49): a `text`
-    /// file's first line that is not empty or a `#` comment (`null` when none); any other format parsed.
-    pub fn setting(self, text: &str) -> Result<serde_json::Value, String> {
-        match self {
-            DataFormat::Text => Ok(text
-                .lines()
-                .map(|l| l.split('#').next().unwrap_or("").trim())
-                .find(|l| !l.is_empty())
-                .map_or(serde_json::Value::Null, |l| serde_json::Value::String(l.to_owned()))),
-            _ => self.parse(text),
-        }
-    }
-
     /// The format a file's extension implies, if any (`.toml`, `.json`, `.jsonc`, `.yaml`/`.yml`, `.ini`/`.cfg`).
     pub fn from_extension(file: &str) -> Option<DataFormat> {
         let ext = file.rsplit_once('.').map(|(_, e)| e)?;

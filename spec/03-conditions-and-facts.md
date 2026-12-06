@@ -160,7 +160,7 @@ Combinators: `all: [Condition]`, `any: [Condition]`, `not: Condition`. A mapping
 | `files` | list of glob, or `{globs, in}` | plan | A file of the unit (of the places `in` names) matches one glob; a glob ending in `/` matches a directory holding a file. |
 | `sources` | list of glob | plan | A file of the unit matches one glob and is in no role marked `non_source`. |
 | `content` | `{files: [glob], pattern: regex}` | plan | A line of a matching file of at most 1 MiB matches the pattern (`^`, `$` anchor lines). |
-| `key` | `{file, at, is?, equals?, nonempty?, matches?}` | plan | `file` parses and holds the dotted key `at` (`""`: the file parses), of kind `is` (`string`, `list`, `table`, `bool`, `number`, `null`), equal to `equals`, non-empty, or with an item matching `matches`. |
+| `key` | `{file, at, is?, equals?, nonempty?, matches?}` | plan | `file` parses and holds the key path `at` (chapter 04 Formats; `""`: the file parses), of kind `is` (`string`, `list`, `table`, `bool`, `number`, `null`), equal to `equals`, non-empty, or with an item matching `matches`. |
 | `dep` | `{ecosystem, name: name \| [name], version?: range}` | plan | One of the names is a dependency of the unit, in the range. |
 | `pin` | `{manager, version?: range}` | plan | The unit's manifests pin that package manager, in the range. |
 | `declares` | dependency source name | plan | That source declares a dependency in the unit. |
@@ -245,7 +245,7 @@ Dependency source:
 | `name` | string | no | The name `declares` atoms use. |
 | `ecosystem` | ecosystem id | yes | The ecosystem of what it declares. |
 | `files` | glob \| [glob] | yes | The unit's manifests; a name without wildcards is read from disk. |
-| `format` | `toml` \| `json` \| `jsonc` \| `yaml` \| `ini` \| `kv-lines` \| `text` | yes | How the file parses (one data format for every file Forge reads as data). |
+| `format` | `toml` \| `json` \| `jsonc` \| `yaml` \| `ini` \| `kv-lines` \| `text` | yes | How the file parses (one data format for every file Forge reads as data: `text` is the whole file as one string; `kv-lines` maps each key to its text, quotes dropped, a key set more than once or as `key[]` to a list). |
 | `strict` | bool | no | At the root unit, a file that does not parse is an error. |
 | `replaces` | bool | no | Its declarations replace earlier sources' of the same name. |
 | `read` | list of `{key, form, skip?: [name]}` | yes | Keys (`*` any entry) and the `form` code reading each; `skip` names left out. |
@@ -297,7 +297,7 @@ Part:
 
 Source: `{file, format?, key?: key | [key], is?, even_empty?}` (the file as its `format`, absent: text, at its `key`, absent: the whole document; several keys: the tables found, merged; `even_empty`: a missing key reads as an empty table), `{file, regex}` (the first capture), `{exists: path}`.
 
-Value: `key` (dotted; `*` every entry; `a|b` the first present), `from` (its own Source), `regex`, `list`, `split: {sep | by, map, other, default, in}`, `skip_empty`, `extract`, `matches`, `strip_prefix`, `module_path`, `here`, `path: repo | file`, `dirname_if`, `nonempty`, `default`, `invalid: drop | fail`, `note` (template with `{source}`, `{value}`, `{raw}`), applied in that order.
+Value: `key` (a key path, chapter 04 Formats; a wildcard path gives the list of what it reaches), `from` (its own Source), `regex`, `list`, `split: {sep | by, map, other, default, in}`, `skip_empty`, `extract`, `matches`, `strip_prefix`, `module_path`, `here`, `path: repo | file`, `dirname_if`, `nonempty`, `default`, `invalid: drop | fail`, `note` (template with `{source}`, `{value}`, `{raw}`), applied in that order.
 
 Glob syntax everywhere: `**` spans directories, `*` and `?` one segment, `[0-9]` and `[!x]` one character, `{a,b}` alternatives, a leading `!` excludes.
 

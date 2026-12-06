@@ -57,7 +57,7 @@ read:
     exit: {ok: [0], found: [1]}
     format: json
     json:
-      items: "[].messages[]"
+      items: "*.messages.*"
       fields: {path: "^filePath", line: line, column: column, code: ruleId, level: severity, message: message}
     severity: {error: ["2", "1"]}
     base: {tree: true}
@@ -72,7 +72,7 @@ audit:
   example: files
   report:
     format: json
-    json: {items: "[].messages[]", fields: {code: ruleId, level: severity, fatal: fatal, message: message}}
+    json: {items: "*.messages.*", fields: {code: ruleId, level: severity, fatal: fatal, message: message}}
     severity: {error: ["2"], advice: ["*"]}
     skips:
       - {on: "{fatal}", pattern: '^true$', says: "{tool} could not parse the example: {message}"}

@@ -1,9 +1,10 @@
 //! A JSON report read as items (06.76): the output's first JSON document that has the shape of `json.items`, its
-//! items, and each item's fields as the reader names them. Paths are keys separated by `.`; `name[]` (or `[]`
-//! alone) takes each element of a list, `*` each value of an object.
+//! items, and each item's fields as the reader names them. Paths are key paths (`forge_core::keypath`): `*` takes
+//! each element of a list or each value of an object.
 
 use std::collections::BTreeMap;
 
+use forge_core::keypath::KeyPath;
 pub use forge_packs::model::tool_reader::{FieldSpec, JsonRead, Lookup, Source};
 use serde_json::Value;
 
@@ -17,31 +18,8 @@ pub struct Item {
 }
 
 /// The values `path` gives from `v`.
-pub fn values<'a>(v: &'a Value, path: &str) -> Vec<&'a Value> {
-    let mut cur: Vec<&Value> = vec![v];
-    for seg in path.split('.').filter(|s| !s.is_empty()) {
-        let (key, each) = match seg.strip_suffix("[]") {
-            Some(k) => (k, true),
-            None => (seg, false),
-        };
-        let mut next: Vec<&Value> = Vec::new();
-        for c in cur {
-            let at: Vec<&Value> = match key {
-                "" => vec![c],
-                "*" => c.as_object().map(|m| m.values().collect()).unwrap_or_default(),
-                k => c.get(k).into_iter().collect(),
-            };
-            for a in at {
-                if each {
-                    next.extend(a.as_array().into_iter().flatten());
-                } else {
-                    next.push(a);
-                }
-            }
-        }
-        cur = next;
-    }
-    cur
+pub fn values(v: &Value, path: &str) -> Vec<Value> {
+    KeyPath::parse(path).map(|p| p.matches(v).into_iter().map(|m| m.value).collect()).unwrap_or_default()
 }
 
 /// A scalar's text; `None` for null, a list or an object.
@@ -54,15 +32,27 @@ pub fn text(v: &Value) -> Option<String> {
     }
 }
 
+/// Whether `doc` has the shape of `items`: its first segment holds (`*`: the document is a list or an object).
 fn holds(doc: &Value, items: &str) -> bool {
-    let first = items.split('.').find(|s| !s.is_empty()).unwrap_or("");
-    match first.strip_suffix("[]") {
-        _ if first.is_empty() => true,
-        Some("") => doc.is_array(),
-        Some(k) => doc.get(k).is_some_and(Value::is_array),
-        None if first == "*" => doc.is_object(),
-        None => doc.get(first).is_some(),
+    match items.split('.').next().unwrap_or("") {
+        "" | "." => true,
+        "*" => doc.is_array() || doc.is_object(),
+        first => !values(doc, first).is_empty(),
     }
+}
+
+/// `items` split where the item's holder is: the longest leading part of the path whose values in `doc` are not
+/// lists, and the rest (ESLint's `*.messages.*`: each file's result, then `messages.*`).
+fn split_holder<'p>(doc: &Value, items: &'p str) -> (&'p str, &'p str) {
+    let mut at = items.len();
+    while let Some(i) = items[..at].rfind('.') {
+        let outer = &items[..i];
+        if values(doc, outer).iter().all(|v| !v.is_array()) {
+            return (outer, &items[i + 1..]);
+        }
+        at = i;
+    }
+    ("", items)
 }
 
 /// The first JSON document of `output` that has the shape of `items`: tried at the first `[` or `{`, and at each
@@ -111,9 +101,9 @@ pub fn items(
     let ctx = Reading { doc, clean, line_of };
     let mut out = Vec::new();
     // each item with the value holding it (its path's last segment taken from there): `^<path>` fields read it
-    let (outer_path, last) = spec.items.rsplit_once('.').unwrap_or(("", spec.items.as_str()));
-    for outer in values(doc, outer_path) {
-        for v in values(outer, last) {
+    let (outer_path, last) = split_holder(doc, &spec.items);
+    for outer in &values(doc, outer_path) {
+        for v in &values(outer, last) {
             let mut item = Item::default();
             for (name, f) in &spec.fields {
                 ctx.field((v, outer), name, f, &mut item);
@@ -159,7 +149,7 @@ impl Reading<'_> {
                         Some(rest) => (outer, rest),
                         None => (v, p.as_str()),
                     };
-                    vals = values(from, p).into_iter().filter_map(text).map(|t| clean(&t)).collect();
+                    vals = values(from, p).iter().filter_map(text).map(|t| clean(&t)).collect();
                     if !vals.is_empty() {
                         break;
                     }

@@ -1008,13 +1008,6 @@
           ],
           "description": "The format."
         },
-        "table": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The table holding the tool's settings in a shared file and in snippets (`tool.ruff`)."
-        },
         "layering": {
           "anyOf": [
             {
