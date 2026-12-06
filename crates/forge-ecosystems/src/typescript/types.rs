@@ -37,6 +37,7 @@ fn start(
     _: &Ports<'_>,
 ) -> Result<Box<dyn TypeServer>, ServerError> {
     let section = &launch.section;
+    // the server entry's `protocol`: `tsserver` (TypeScript 6 and older), else LSP
     let server: Box<dyn TsProtocol> = if section["protocol"] == "tsserver" {
         Box::new(TsServer::start(launch, clients)?)
     } else {
@@ -147,9 +148,9 @@ impl TsProtocol for Lsp {
 
 /// tsserver's wire: a JSON line per request (`seq`, `command`, `arguments`), framed answers keyed by
 /// `request_seq`; it asks nothing of its client.
-struct TsWire;
+struct TsserverFraming;
 
-impl Wire for TsWire {
+impl Wire for TsserverFraming {
     fn lines(&self) -> bool {
         true
     }
@@ -200,7 +201,7 @@ impl TsServer {
         let section = &launch.section;
         let mut name = section["name"].as_str().unwrap_or_default().split(' ').next().unwrap_or("").to_owned();
         let did_not_start = |e: ServerError| ServerError::Failed(format!("{name} did not start: {e}"));
-        let conn = clients.start(launch, Box::new(TsWire)).map_err(did_not_start)?;
+        let conn = clients.start(launch, Box::new(TsserverFraming)).map_err(did_not_start)?;
         let configure = section.get("configure").cloned().unwrap_or_else(|| json!({}));
         conn.request("configure", configure).wait().map_err(did_not_start)?;
         if let Ok(status) = conn.request("status", json!({})).wait()

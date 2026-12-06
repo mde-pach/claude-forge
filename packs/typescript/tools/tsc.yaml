@@ -91,7 +91,6 @@ serve:
           - {script: bin/tsc}
         missing: "TypeScript {version}'s native compiler is not installed and no JavaScript runtime is configured"
         args: [--lsp, --stdio]
-        protocol: lsp
         languages: {ts: typescript, mts: typescript, cts: typescript, tsx: typescriptreact, jsx: javascriptreact, "*": javascript}
         capabilities: {typeDefinition: {linkSupport: true}, definition: {linkSupport: true}, inlayHint: {}, diagnostic: {}, hover: {contentFormat: [markdown]}}
         configuration:

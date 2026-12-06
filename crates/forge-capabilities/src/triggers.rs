@@ -37,15 +37,23 @@ impl fmt::Display for TriggerId {
 }
 
 /// A dot path into a hook's input (`tool_input.status`).
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
+#[serde(try_from = "String")]
 pub struct DotPath(Vec<String>);
 
-impl DotPath {
-    fn parse(s: &str) -> Option<DotPath> {
-        let parts: Vec<String> = s.split('.').map(str::to_owned).collect();
-        parts.iter().all(|p| !p.is_empty()).then_some(DotPath(parts))
-    }
+impl TryFrom<String> for DotPath {
+    type Error = String;
 
+    fn try_from(s: String) -> Result<DotPath, String> {
+        let parts: Vec<String> = s.split('.').map(str::to_owned).collect();
+        if parts.iter().any(String::is_empty) {
+            return Err(format!("`{s}` is not a dot path"));
+        }
+        Ok(DotPath(parts))
+    }
+}
+
+impl DotPath {
     fn get<'v>(&self, v: &'v Value) -> Option<&'v Value> {
         self.0.iter().try_fold(v, |v, k| v.get(k))
     }
@@ -61,36 +69,41 @@ impl DotPath {
 }
 
 /// One part of a request alternative.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(untagged)]
 enum Part {
     /// The text at a path of the input.
     Path(DotPath),
     /// The text a keeping trigger kept under the value at `key`.
-    Kept { trigger: TriggerId, key: DotPath },
+    Kept { kept: TriggerId, key: DotPath },
 }
 
-/// What a trigger does.
-#[derive(Debug, Clone, PartialEq, Eq)]
-enum Does {
-    /// Requests with the first alternative that gives text.
-    Request(Vec<Vec<Part>>),
-    /// Keeps the text at `text` under the value at `key`.
-    Keep { key: DotPath, text: Vec<DotPath> },
+/// What a keeping trigger keeps: the text at `text` under the value at `key`.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Keep {
+    key: DotPath,
+    text: Vec<DotPath>,
 }
 
-/// One capability trigger.
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// One capability trigger: it requests (with the first alternative that gives text) or keeps, never both.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Trigger {
     /// Its id.
     pub id: TriggerId,
     /// The hook event it reads.
     pub event: String,
     /// The tools whose calls it reads (the hook entry's matcher); empty for events without a tool.
+    #[serde(default)]
     pub tools: Vec<String>,
     each: Option<DotPath>,
-    matches: Vec<(DotPath, String)>,
-    unless: Vec<(DotPath, String)>,
-    does: Does,
+    #[serde(default, rename = "match")]
+    matches: BTreeMap<DotPath, String>,
+    #[serde(default)]
+    unless: BTreeMap<DotPath, String>,
+    request: Option<Vec<Vec<Part>>>,
+    keep: Option<Keep>,
     once: Option<DotPath>,
 }
 
@@ -145,38 +158,7 @@ pub struct Fired {
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct TriggersFile {
-    triggers: Vec<TriggerWire>,
-}
-
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-struct TriggerWire {
-    id: String,
-    event: String,
-    #[serde(default)]
-    tools: Vec<String>,
-    each: Option<String>,
-    #[serde(default, rename = "match")]
-    matches: BTreeMap<String, String>,
-    #[serde(default)]
-    unless: BTreeMap<String, String>,
-    request: Option<Vec<Vec<PartWire>>>,
-    keep: Option<KeepWire>,
-    once: Option<String>,
-}
-
-#[derive(Debug, Deserialize)]
-#[serde(untagged)]
-enum PartWire {
-    Path(String),
-    Kept { kept: String, key: String },
-}
-
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-struct KeepWire {
-    key: String,
-    text: Vec<String>,
+    triggers: Vec<Trigger>,
 }
 
 /// Every capability trigger, in file order.
@@ -192,57 +174,17 @@ impl Triggers {
         let shape = |message: String| ConfigError::Shape { origin: origin.clone(), message };
         let parsed = forge_core::yaml::parse_strict(TRIGGERS)
             .map_err(|source| ConfigError::Yaml { origin: origin.clone(), source })?;
-        let file: TriggersFile = serde_json::from_value(parsed).map_err(|e| shape(e.to_string()))?;
-        let path = |s: &str| DotPath::parse(s).ok_or_else(|| shape(format!("`{s}` is not a dot path")));
-        let pairs = |m: BTreeMap<String, String>| -> Result<Vec<(DotPath, String)>, ConfigError> {
-            m.into_iter().map(|(k, v)| Ok((path(&k)?, v))).collect()
-        };
-        let mut list = Vec::with_capacity(file.triggers.len());
-        for t in file.triggers {
-            let does = match (t.request, t.keep) {
-                (Some(alts), None) => Does::Request(
-                    alts.into_iter()
-                        .map(|alt| {
-                            alt.into_iter()
-                                .map(|p| match p {
-                                    PartWire::Path(s) => path(&s).map(Part::Path),
-                                    PartWire::Kept { kept, key } => {
-                                        Ok(Part::Kept { trigger: TriggerId(kept), key: path(&key)? })
-                                    }
-                                })
-                                .collect::<Result<Vec<_>, _>>()
-                        })
-                        .collect::<Result<Vec<_>, _>>()?,
-                ),
-                (None, Some(k)) => Does::Keep {
-                    key: path(&k.key)?,
-                    text: k.text.iter().map(|s| path(s)).collect::<Result<Vec<_>, _>>()?,
-                },
-                _ => {
-                    return Err(shape(format!("trigger `{}` needs exactly one of `request` and `keep`", t.id)));
-                }
-            };
-            list.push(Trigger {
-                id: TriggerId(t.id),
-                event: t.event,
-                tools: t.tools,
-                each: t.each.as_deref().map(path).transpose()?,
-                matches: pairs(t.matches)?,
-                unless: pairs(t.unless)?,
-                does,
-                once: t.once.as_deref().map(path).transpose()?,
-            });
-        }
-        let keepers: BTreeSet<&TriggerId> =
-            list.iter().filter(|t| matches!(t.does, Does::Keep { .. })).map(|t| &t.id).collect();
+        let list = TriggersFile::deserialize(parsed).map_err(|e| shape(e.to_string()))?.triggers;
+        let keepers: BTreeSet<&TriggerId> = list.iter().filter(|t| t.keep.is_some()).map(|t| &t.id).collect();
         for t in &list {
-            if let Does::Request(alts) = &t.does {
-                for part in alts.iter().flatten() {
-                    if let Part::Kept { trigger, .. } = part
-                        && !keepers.contains(trigger)
-                    {
-                        return Err(shape(format!("trigger `{}` reads `{trigger}`, which keeps nothing", t.id)));
-                    }
+            if t.request.is_some() == t.keep.is_some() {
+                return Err(shape(format!("trigger `{}` needs exactly one of `request` and `keep`", t.id)));
+            }
+            for part in t.request.iter().flatten().flatten() {
+                if let Part::Kept { kept, .. } = part
+                    && !keepers.contains(kept)
+                {
+                    return Err(shape(format!("trigger `{}` reads `{kept}`, which keeps nothing", t.id)));
                 }
             }
         }
@@ -287,19 +229,19 @@ impl Triggers {
                 {
                     continue;
                 }
-                match &t.does {
-                    Does::Keep { key, text } => {
+                match (&t.keep, &t.request) {
+                    (Some(Keep { key, text }), _) => {
                         if let (Some(k), Some(v)) = (key.text(item), join(text.iter().filter_map(|p| p.text(item)))) {
                             memory.kept.entry(t.id.clone()).or_default().insert(k, v);
                         }
                     }
-                    Does::Request(alts) => {
-                        let Some(text) = alts.iter().find_map(|alt| {
+                    (None, alts) => {
+                        let Some(text) = alts.iter().flatten().find_map(|alt| {
                             join(alt.iter().filter_map(|part| match part {
                                 Part::Path(p) => p.text(item),
-                                Part::Kept { trigger, key } => {
+                                Part::Kept { kept, key } => {
                                     let k = key.text(item)?;
-                                    memory.kept.get(trigger).and_then(|m| m.get(&k)).cloned()
+                                    memory.kept.get(kept).and_then(|m| m.get(&k)).cloned()
                                 }
                             }))
                         }) else {

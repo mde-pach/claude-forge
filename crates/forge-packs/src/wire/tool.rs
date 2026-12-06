@@ -690,13 +690,6 @@ pub(crate) struct TypesPackage {
     pub(crate) absent: String,
 }
 
-#[derive(Debug, Clone, Copy, Deserialize, JsonSchema)]
-#[serde(rename_all = "lowercase")]
-pub(crate) enum Protocol {
-    Lsp,
-    Tsserver,
-}
-
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct Majors {
@@ -713,7 +706,8 @@ pub(crate) struct TypesServer {
     pub(crate) run: Vec<Candidate>,
     pub(crate) missing: Option<String>,
     pub(crate) args: Option<Vec<String>>,
-    pub(crate) protocol: Protocol,
+    /// The protocol, for a `type-service` code that speaks several; absent: the code's own default.
+    pub(crate) protocol: Option<String>,
     pub(crate) languages: Option<IndexMap<String, String>>,
     pub(crate) capabilities: Option<Value>,
     pub(crate) configuration: Option<IndexMap<String, Value>>,

@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 
 use forge_core::output::{Note, NoteKind};
 use forge_sdk::types::{DiagFile, Diagnostic, Match, Verdict};
+use serde::Deserialize;
 use serde_json::Value;
 
 use super::{Failure, Request, Response, Status};
@@ -184,7 +185,7 @@ pub fn question(client: &TypesClient, op: &str, fields: Option<&[u8]>) -> Result
         _ => serde_json::Map::new(),
     };
     body.insert("op".to_owned(), Value::String(op.to_owned()));
-    let req: Request = serde_json::from_value(Value::Object(body))
+    let req = Request::deserialize(Value::Object(body))
         .map_err(|e| TypesError::Unreadable(format!("unreadable request: {e}")))?;
     let r = client.ask(&req)?;
     serde_json::to_value(&r).map_err(|e| TypesError::Unreadable(e.to_string()))

@@ -2683,7 +2683,11 @@
           }
         },
         "protocol": {
-          "$ref": "#/$defs/Protocol"
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The protocol, for a `type-service` code that speaks several; absent: the code's own default."
         },
         "languages": {
           "type": [
@@ -2716,8 +2720,7 @@
       },
       "required": [
         "name",
-        "run",
-        "protocol"
+        "run"
       ]
     },
     "Majors": {
@@ -2896,13 +2899,6 @@
       },
       "required": [
         "script"
-      ]
-    },
-    "Protocol": {
-      "type": "string",
-      "enum": [
-        "lsp",
-        "tsserver"
       ]
     },
     "TypesTests": {

@@ -68,7 +68,6 @@ serve:
         run:
           - {tool: ty}
         args: [server]
-        protocol: lsp
         languages: {"*": python}
         capabilities: {typeDefinition: {linkSupport: true}, definition: {linkSupport: true}, typeHierarchy: {}, diagnostic: {}}
         configuration: {ty: "{settings}"}

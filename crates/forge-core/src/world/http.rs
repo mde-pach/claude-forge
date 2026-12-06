@@ -161,7 +161,7 @@ impl Http {
                 Err(e) => return Err(why(format!("cannot be read: {e}"))),
             };
             let value = crate::yaml::parse_strict(&text).map_err(|e| why(format!("is not valid YAML: {e}")))?;
-            let file: DownloadsFile = serde_json::from_value(value).map_err(|e| why(format!("is not valid: {e}")))?;
+            let file = DownloadsFile::deserialize(value).map_err(|e| why(format!("is not valid: {e}")))?;
             let mirror = file.mirror.trim_end_matches('/').to_owned();
             if transport(&format!("{mirror}/")).is_none() {
                 return Err(why(format!("names the mirror {mirror}: only https:// URLs are allowed")));

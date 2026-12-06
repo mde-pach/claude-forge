@@ -206,7 +206,7 @@ fn event(name: EventName, input: &Input, claude_event: &str) -> HookEvent {
 /// Reads stdin into an [`Envelope`]; `None` only when no session id can be made of it.
 pub(crate) fn parse(name: EventName, stdin: &[u8]) -> Option<Envelope> {
     let raw: Value = serde_json::from_slice(stdin).unwrap_or_else(|_| json!({}));
-    let input: Input = serde_json::from_value(raw.clone()).unwrap_or_default();
+    let input = Input::deserialize(&raw).unwrap_or_default();
     let claude_event = input
         .hook_event_name
         .clone()
