@@ -14,6 +14,8 @@ mod support;
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use rayon::prelude::*;
+
 use crate::catalog::Catalog;
 use crate::ids::{CodeName, DataName, PackId, RoleName, ToolId};
 use crate::issues::{FileRef, Issues, Origin, ptr};
@@ -73,8 +75,6 @@ pub(crate) struct Ctx<'a> {
     pending_code: BTreeMap<(CodeKind, CodeName), PendingCode>,
     /// The ast-grep rules to compile (04.22), all at once once the items are read.
     pub(crate) ast_grep_checks: Vec<AstGrepCheck>,
-    /// Whether bundled files skip the checks that only find load issues ([`BundledChecks::Trusted`]).
-    trust_bundled: bool,
 }
 
 /// An ast-grep enforcement's rule object, to be compiled for its grammar (04.22).
@@ -88,11 +88,11 @@ pub(crate) struct AstGrepCheck {
 /// Compiles every collected ast-grep rule on every core; one that does not compile is a load issue (04.22).
 fn check_ast_grep(ctx: &mut Ctx<'_>) {
     let mut checks = std::mem::take(&mut ctx.ast_grep_checks);
-    if ctx.trust_bundled {
+    if ctx.reader.trusts_bundled() {
         checks.retain(|c| c.file.origin() != Origin::Bundled);
     }
     let inventory = ctx.inventory;
-    let results = forge_core::parallel::map(&checks, |c| inventory.check_ast_grep(&c.grammar, &c.rule));
+    let results: Vec<_> = checks.par_iter().map(|c| inventory.check_ast_grep(&c.grammar, &c.rule)).collect();
     for (c, result) in checks.iter().zip(results) {
         if let Err(m) = result {
             ctx.issues.error(&c.file, c.pointer.clone(), format!("the ast-grep rule does not compile: {m} (04.22)"));
@@ -192,10 +192,8 @@ pub(crate) fn load(inputs: &Inputs, inventory: &dyn Inventory) -> Result<Catalog
     let mut issues = Issues::default();
     let layout = Layout::read(inputs, &mut issues);
     // Every YAML file is parsed at once, on every core; the reads below take the parsed values.
-    let mut reader = Reader::default();
-    reader.trust_bundled = inputs.bundled_checks == BundledChecks::Trusted;
-    let texts: Vec<_> = inputs.bundled.yaml_texts().chain(inputs.project.yaml_texts()).collect();
-    reader.prepare(&texts);
+    let mut reader = Reader::new(inputs.bundled_checks == BundledChecks::Trusted);
+    reader.prepare(inputs.bundled.yaml_files().chain(inputs.project.yaml_files()).collect());
     let mut ctx = Ctx {
         issues,
         reader,
@@ -216,7 +214,6 @@ pub(crate) fn load(inputs: &Inputs, inventory: &dyn Inventory) -> Result<Catalog
         role_names: BTreeMap::new(),
         pending_code: BTreeMap::new(),
         ast_grep_checks: Vec::new(),
-        trust_bundled: inputs.bundled_checks == BundledChecks::Trusted,
     };
 
     // pack.yaml files.

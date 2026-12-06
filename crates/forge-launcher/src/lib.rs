@@ -21,7 +21,7 @@ use std::path::PathBuf;
 
 use forge_core::FORGE_VERSION;
 use forge_core::world::World;
-use forge_core::world::env::Downloads;
+use forge_core::world::env::Switch;
 use forge_core::world::proc::{Colour, Invocation};
 
 pub use command::{Command, OnMissing};
@@ -50,7 +50,7 @@ pub struct Situation {
     /// The pinned release's executable in the first tool cache layer holding it (spec 12.47).
     pub cached: Cached,
     /// Whether downloads are allowed (spec 12.34).
-    pub downloads: Downloads,
+    pub downloads: Switch,
 }
 
 /// Whether the pinned release is in the cache.
@@ -174,7 +174,7 @@ pub fn decide(s: Situation) -> Decision {
     }
     let not_done =
         |why| LauncherNote::NotDownloaded { pinned: pin.clone(), running: s.running, download: Download::NotDone(why) };
-    if s.downloads == Downloads::Off {
+    if s.downloads == Switch::Off {
         return Decision::RunInstead(not_done(NoDownload::TurnedOff));
     }
     match s.command.on_missing() {

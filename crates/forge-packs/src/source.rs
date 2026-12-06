@@ -58,12 +58,9 @@ pub struct FileTree {
 }
 
 impl FileTree {
-    /// Every YAML file (`.yaml`, `.yml`): its bytes, and its JSON when the build made it.
-    pub(crate) fn yaml_texts(&self) -> impl Iterator<Item = (&[u8], Option<&'static [u8]>)> {
-        self.files
-            .iter()
-            .filter(|(path, _)| path.ends_with(".yaml") || path.ends_with(".yml"))
-            .map(|(_, f)| (f.content.as_bytes(), f.json))
+    /// Every YAML file (`.yaml`, `.yml`).
+    pub(crate) fn yaml_files(&self) -> impl Iterator<Item = &TreeFile> {
+        self.files.iter().filter(|(path, _)| path.ends_with(".yaml") || path.ends_with(".yml")).map(|(_, f)| f)
     }
 
     /// The bundled packs: the repository's `packs/` directory as it was when this binary was built. Each file is

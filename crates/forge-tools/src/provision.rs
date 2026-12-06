@@ -24,7 +24,7 @@ use forge_core::ids::{ReleaseVersion, ToolId};
 use forge_core::output::{Note, NoteKind, NoteSubject};
 use forge_core::platform::{Libc, Platform};
 use forge_core::version::Version;
-use forge_core::world::env::Downloads;
+use forge_core::world::env::Switch;
 use forge_core::world::home::{Home, LayerAccess, RepoId};
 use forge_core::world::http::{Http, HttpError};
 use forge_core::world::proc::{Invocation, Proc};
@@ -292,10 +292,10 @@ pub enum NetPolicy {
 impl NetPolicy {
     /// The policy of an invocation whose own kind `wants` a policy (06.96's table), overridden by
     /// `FORGE_NO_DOWNLOAD`.
-    pub fn decide(downloads: Downloads, wants: NetPolicy) -> NetPolicy {
+    pub fn decide(downloads: Switch, wants: NetPolicy) -> NetPolicy {
         match downloads {
-            Downloads::Off => NetPolicy::CacheOnly(Offline::Disabled),
-            Downloads::Allowed => wants,
+            Switch::Off => NetPolicy::CacheOnly(Offline::Disabled),
+            Switch::On => wants,
         }
     }
 }

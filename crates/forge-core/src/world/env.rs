@@ -35,21 +35,13 @@ pub enum Caller {
     Person,
 }
 
-/// A feature a variable can switch off (`FORGE_CAPABILITIES`, `FORGE_SERVERS` set to `off`).
+/// A feature a variable can switch off (`FORGE_CAPABILITIES`, `FORGE_SERVERS` set to `off`; downloads, by
+/// `FORGE_NO_DOWNLOAD` set to a non-empty value).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Switch {
     /// Not switched off.
     On,
     /// Switched off by the variable.
-    Off,
-}
-
-/// Whether Forge may download (`FORGE_NO_DOWNLOAD`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Downloads {
-    /// Downloads are allowed.
-    Allowed,
-    /// `FORGE_NO_DOWNLOAD` is set to a non-empty value: nothing is downloaded.
     Off,
 }
 
@@ -209,8 +201,8 @@ impl Env {
     }
 
     /// `FORGE_NO_DOWNLOAD`: whether Forge may download.
-    pub fn downloads(&self) -> Downloads {
-        if self.get("FORGE_NO_DOWNLOAD").is_some() { Downloads::Off } else { Downloads::Allowed }
+    pub fn downloads(&self) -> Switch {
+        if self.get("FORGE_NO_DOWNLOAD").is_some() { Switch::Off } else { Switch::On }
     }
 
     /// `FORGE_DOWNLOAD_URL`, else [`DEFAULT_DOWNLOAD_URL`], without a trailing `/`.

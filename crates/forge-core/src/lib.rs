@@ -17,7 +17,6 @@ pub mod ids;
 pub mod ini;
 pub mod jsonc;
 pub mod output;
-pub mod parallel;
 pub mod platform;
 pub mod relpath;
 pub mod shell;

@@ -12,7 +12,7 @@ use forge_core::FORGE_VERSION;
 use forge_core::ids::{RuleId, SetupId};
 use forge_core::output::{Note, NoteKind};
 use forge_core::version::Version;
-use forge_core::world::env::Downloads;
+use forge_core::world::env::Switch;
 use forge_core::world::proc::Invocation;
 use forge_launcher::{LockState, Pin, read_lock_state};
 use forge_model::{Plan, ProjectSays};
@@ -520,7 +520,7 @@ fn off(setup: &SetupId, reason: String) -> DecidedEntry {
 
 /// 06.98, 06.99: installs the pins of every tool an active rule calls.
 fn provision(ctx: &Context<'_>, a: &Analysis<'_, '_, '_>) {
-    if ctx.world.env.downloads() == Downloads::Off {
+    if ctx.world.env.downloads() == Switch::Off {
         ctx.out.note(&Note::new(
             NoteKind::Machine,
             "Forge's tools were not installed: downloads are turned off (FORGE_NO_DOWNLOAD)",

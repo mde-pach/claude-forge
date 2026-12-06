@@ -4,7 +4,7 @@
 use std::path::Path;
 
 use forge_core::FORGE_VERSION;
-use forge_core::world::env::Downloads;
+use forge_core::world::env::Switch;
 use forge_launcher::{Fetched, background_download};
 
 use crate::context::Context;
@@ -68,7 +68,7 @@ pub fn self_update(ctx: &Context<'_>, version: Option<&str>) -> Result<Exit, App
             return Ok(Exit::No);
         }
     }
-    if world.env.downloads() != Downloads::Allowed {
+    if world.env.downloads() != Switch::On {
         ctx.out.tell("The download did not happen: downloads are turned off.");
         return Ok(Exit::No);
     }
