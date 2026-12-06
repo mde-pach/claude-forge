@@ -14,7 +14,7 @@ use std::path::Path;
 
 use forge_core::FORGE_VERSION;
 use forge_core::hash::Sha256Hex;
-use forge_core::ids::ToolId;
+use forge_core::ids::{RuleId, ToolId};
 use forge_model::{Audience as Binds, Plan};
 use forge_packs::CodeRef;
 use forge_packs::model::code::kind;
@@ -156,7 +156,7 @@ pub fn build(plan: &Plan<'_, '_>, actual: &Actual, inputs: &Inputs<'_>) -> Resul
         }
         b.capabilities();
         b.servers()?;
-        let t = tools::artifacts(plan, inputs.tools.iter().map(AsRef::as_ref), inputs.versions, actual)?;
+        let t = tools::artifacts(plan, &|_| true, inputs.tools.iter().map(AsRef::as_ref), inputs.versions, actual)?;
         b.out.files.extend(t.files);
         b.out.includes.extend(t.includes);
         b.warnings.extend(t.warnings);
@@ -168,6 +168,19 @@ pub fn build(plan: &Plan<'_, '_>, actual: &Actual, inputs: &Inputs<'_>) -> Resul
     }
     let Builder { out, warnings, .. } = b;
     Ok(Built { desired: out, warnings })
+}
+
+/// The tool configs of `plan`'s rule `rule` alone (06.59–06.64): Forge's layer of each tool and the include that
+/// makes the project's config read it, as [`build`] makes them. `forge pack test` commits them with a case's head
+/// (04.84).
+pub fn tool_configs(
+    plan: &Plan<'_, '_>,
+    rule: &RuleId,
+    specs: &ToolSpecs,
+    actual: &Actual,
+) -> Result<Desired, DesiredError> {
+    let t = tools::artifacts(plan, &|id| id == rule, specs.iter().map(AsRef::as_ref), &BTreeMap::new(), actual)?;
+    Ok(Desired { files: t.files, includes: t.includes, ..Desired::empty(plan.level()) })
 }
 
 impl Builder<'_, '_, '_, '_> {

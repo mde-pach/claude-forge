@@ -18,7 +18,6 @@ use forge_tools::{ToolResolver, ToolTable, UnitView};
 use rayon::iter::{IntoParallelRefIterator as _, ParallelIterator as _};
 
 use crate::analysis::Analysis;
-use crate::pack::case_path;
 use crate::wiring::FactsUnits;
 
 /// The audit of each active rule's tool enforcement, over every unit where the tool applies (06.105, 06.113): the
@@ -137,24 +136,18 @@ impl Auditor<'_, '_> {
             .map(|c| (Expect::Match, c))
             .chain(s.rule.tests.not_matching.iter().map(|c| (Expect::NoMatch, c)))
             .collect();
-        match self.runs(s, unit, &cases, true) {
-            Ok((effective, runs)) => {
-                let expects = s.t.codes.join(", ");
-                judge(&Expected { tool: &s.t.tool, text: &expects, codes: &s.t.codes }, effective, &runs)
-            }
-            Err(status) => status,
-        }
+        let runs = match self.runs(s, unit, &cases) {
+            Ok(runs) => runs,
+            Err(status) => return status,
+        };
+        let effective = self.effective(s, unit);
+        let expects = s.t.codes.join(", ");
+        judge(&Expected { tool: &s.t.tool, text: &expects, codes: &s.t.codes }, effective, &runs)
     }
 
-    /// `cases` handed to the tool in `unit` (06.109), each one's hits read (06.110); with `effective`, whether the
-    /// expected codes are on first (06.108). `Err`: the audit's status when it cannot get that far.
-    fn runs(
-        &self,
-        s: &Subject<'_>,
-        unit: UnitId,
-        cases: &[(Expect, &RuleCase)],
-        effective: bool,
-    ) -> Result<(Option<AuditStatus>, Vec<TestRun>), AuditStatus> {
+    /// `cases` handed to the tool in `unit` (06.109), each one's hits read (06.110). `Err`: the audit's status when
+    /// it cannot get that far.
+    fn runs(&self, s: &Subject<'_>, unit: UnitId, cases: &[(Expect, &RuleCase)]) -> Result<Vec<TestRun>, AuditStatus> {
         let Subject { rule, t, audit } = *s;
         let dir = self.facts.units().get(unit).dir().to_owned();
         let view: &dyn UnitView = self.units.at(&dir);
@@ -167,19 +160,24 @@ impl Auditor<'_, '_> {
             return Err(AuditStatus::of_refusal(&r));
         }
         let cwd = if dir.is_empty() { self.root.to_path_buf() } else { self.root.join(&dir) };
-        let ext = Path::new(&case_path(self.facts.catalog(), rule).unwrap_or_default())
-            .extension()
-            .map(|e| format!(".{}", e.to_string_lossy()))
-            .unwrap_or_default();
-        let first = self.names.fetch_add(cases.len() + 1, Ordering::Relaxed);
-        let name = |i: usize| format!("forge_audit_{}_{}{ext}", std::process::id(), first + i);
-        let effective = if effective { self.effective(s, view, &cwd, &name(0)) } else { None };
+        // A test's file has the extension of the case's file, else of its language's example.
+        let language = rule.scope.language.as_ref().and_then(|l| self.facts.catalog().ecosystems().languages.get(l));
+        let example = language.and_then(|l| l.example.clone()).map(|e| format!(".{e}")).unwrap_or_default();
+        let ext = |case: &RuleCase| {
+            let file = match case {
+                RuleCase::Text { path, .. } => Some(path),
+                RuleCase::Fixture { files, .. } => files.keys().next(),
+            };
+            file.and_then(|f| Path::new(f).extension()).map_or_else(|| example.clone(), |e| format!(".{}", e.display()))
+        };
+        let first = self.names.fetch_add(cases.len(), Ordering::Relaxed);
+        let name = |i: usize, case: &RuleCase| format!("forge_audit_{}_{}{}", std::process::id(), first + i, ext(case));
         // Each case gets its own files and its own binding (a `config` example is named by the config file Forge
         // wrote, the operation's argument, 06.109); the tool then runs on every case at once, and each run is read
         // in the cases' order.
         let mut prepared = Vec::new();
         for (i, &(expect, case)) in cases.iter().enumerate() {
-            let written = Written::of(&cwd, audit, case, &name(i + 1));
+            let written = Written::of(&cwd, audit, case, &name(i, case));
             let case_bound = if written.args.is_empty() {
                 None
             } else {
@@ -227,14 +225,20 @@ impl Auditor<'_, '_> {
             }
             runs.push(TestRun { text: case_text(case), expect, hits });
         }
-        Ok((effective, runs))
+        Ok(runs)
     }
 
     /// Whether the expected codes are on in the config the tool runs with, printed by `effective.op` for an empty
     /// file of the unit (06.108); `None` when the tool file gives no such operation.
-    fn effective(&self, s: &Subject<'_>, view: &dyn UnitView, cwd: &Path, name: &str) -> Option<AuditStatus> {
+    fn effective(&self, s: &Subject<'_>, unit: UnitId) -> Option<AuditStatus> {
         let (t, audit) = (s.t, s.audit);
         let eff = audit.effective.as_ref()?;
+        let dir = self.facts.units().get(unit).dir();
+        let view: &dyn UnitView = self.units.at(dir);
+        let cwd = if dir.is_empty() { self.root.to_path_buf() } else { self.root.join(dir) };
+        let language = s.rule.scope.language.as_ref().and_then(|l| self.facts.catalog().ecosystems().languages.get(l));
+        let ext = language.and_then(|l| l.example.clone()).map(|e| format!(".{e}")).unwrap_or_default();
+        let name = format!("forge_audit_{}_{}{ext}", std::process::id(), self.names.fetch_add(1, Ordering::Relaxed));
         let (op, text) = (OpName::parse(eff.op.as_deref()?).ok()?, eff.text.as_ref()?);
         let bound = match self.bind(view, &t.tool, op) {
             Ok(b) => b,
@@ -365,6 +369,6 @@ pub(crate) fn case_hits(
         AuditStatus::Satisfied => "satisfied".to_owned(),
         AuditStatus::Unsatisfied(w) | AuditStatus::Skipped(w) | AuditStatus::Unavailable(w) => w,
     };
-    let (_, mut runs) = auditor.runs(&subject, facts.units().root().id(), &[case], false).map_err(status)?;
+    let mut runs = auditor.runs(&subject, facts.units().root().id(), &[case]).map_err(status)?;
     Ok(runs.pop().map(|r| r.hits).unwrap_or_default())
 }

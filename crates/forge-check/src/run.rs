@@ -216,13 +216,13 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
         let root = self.git.root().to_path_buf();
         let run_id = format!("{}-{}", std::process::id(), self.world.clock.since_epoch().as_nanos());
         let scratch = Scratch::create(self.repo_state, &run_id)?;
-        let guard = matches!(request, Request::Commit).then(|| crate::interrupt::Guard::start(self.world));
+        let guard = matches!(request, Request::Commit).then(|| forge_core::world::interrupt::Guard::start(self.world));
         let unstaged = match request {
             Request::Commit => Some(Unstaged::set_aside(self.git)?),
             _ => None,
         };
         let result = self.judge(request, &policy, &root, scratch.path());
-        let interrupted = guard.is_some() && crate::interrupt::requested();
+        let interrupted = guard.is_some() && forge_core::world::interrupt::requested();
         let restored = unstaged.map_or(Ok(()), |u| u.restore(self.git));
         drop(guard);
         if interrupted {
@@ -296,7 +296,7 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
             if indices.is_empty() {
                 continue;
             }
-            if !runs_now || stopped || crate::interrupt::requested() {
+            if !runs_now || stopped || forge_core::world::interrupt::requested() {
                 for i in indices {
                     planned[i].done = Some(Done::of(RuleRun::NotDue));
                 }

@@ -21,11 +21,16 @@ pub trait Surroundings {
     /// The value of a fact at the repository root (`python.pm` → `uv`), when it has one.
     fn fact(&self, name: &FactName) -> Option<String>;
 
-    /// Whether `path` exists (a symbolic link counts).
-    fn exists(&self, path: &Path) -> bool;
+    /// Whether `path` exists (a symbolic link counts); by default, on the file system.
+    fn exists(&self, path: &Path) -> bool {
+        path.exists()
+    }
 
-    /// Whether `path` is an executable file.
-    fn is_executable(&self, path: &Path) -> bool;
+    /// Whether `path` is an executable file (an execute bit set); by default, on the file system.
+    fn is_executable(&self, path: &Path) -> bool {
+        use std::os::unix::fs::PermissionsExt as _;
+        std::fs::metadata(path).is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
+    }
 
     /// The paths with uncommitted changes from before the turn.
     fn turn_changes(&self) -> TurnChanges;

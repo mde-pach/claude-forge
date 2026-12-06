@@ -4,7 +4,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use forge_core::ids::{SetupId, ToolId};
+use forge_core::ids::{RuleId, SetupId, ToolId};
 use forge_model::{Audience as Binds, Effect, NotInEffect, Plan, UnitId};
 use forge_packs::model::Owner;
 use forge_packs::model::support::Tool;
@@ -40,10 +40,15 @@ struct Uses {
 
 /// `creates(unit)`: the include creates the tool's config in that unit (06.61, R0 200), so an enforcement not in effect
 /// only because the tool is configured nowhere there counts: once the include is written, it is.
-fn uses<'c>(plan: &Plan<'_, 'c>, tool: &ToolId, creates: &dyn Fn(UnitId) -> bool) -> Uses {
+fn uses<'c>(
+    plan: &Plan<'_, 'c>,
+    rules: &dyn Fn(&RuleId) -> bool,
+    tool: &ToolId,
+    creates: &dyn Fn(UnitId) -> bool,
+) -> Uses {
     let units = plan.facts().units();
     let mut u = Uses::default();
-    for r in plan.rules() {
+    for r in plan.rules().filter(|r| rules(&r.rule.id)) {
         let binds = r.binding.audience();
         if binds == Binds::Nobody {
             continue;
@@ -120,9 +125,10 @@ pub(crate) struct ToolArtifacts {
     pub(crate) warnings: Vec<String>,
 }
 
-/// The artifacts of every tool with a config facet the plan's rules use.
+/// The artifacts of every tool with a config facet the plan's rules use (those `rules` keeps).
 pub(crate) fn artifacts<'s>(
     plan: &Plan<'_, '_>,
+    rules: &dyn Fn(&RuleId) -> bool,
     specs: impl Iterator<Item = &'s Tool>,
     versions: &BTreeMap<ToolId, forge_core::version::Version>,
     actual: &Actual,
@@ -146,7 +152,7 @@ pub(crate) fn artifacts<'s>(
                     .as_ref()
                     .is_some_and(|a| a.applies.applies(u.files(), |eco, pkg| facts.depends_on(unit, eco, pkg)))
         };
-        let mut u = uses(plan, &spec.id, &creates);
+        let mut u = uses(plan, rules, &spec.id, &creates);
         // 06.54: each code under the name the installed release uses (a code too new keeps its name; the audit
         // says so, 06.52).
         if let Some(version) = versions.get(&spec.id) {

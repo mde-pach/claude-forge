@@ -3,13 +3,18 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
+use std::path::Path;
 
 use forge_check::{
-    AdviceLedger, ApprovedTests, Check, Disposition, Engine, Request, RuleRun, RunResult, RunStatus, Step, ToolBench,
+    AdviceLedger, ApprovedTests, Check, CheckError, Disposition, Engine, Request, RuleRun, RunResult, RunStatus, Step,
+    ToolBench,
 };
 use forge_core::ids::RuleId;
-use forge_core::output::{Finding, Location, NoteKind};
+use forge_core::output::{Finding, Location, Note, NoteKind};
 use forge_core::world::env::Caller;
+use forge_model::ports::ThisMachine;
+use forge_model::{Decisions, Plan};
+use forge_tools::ToolResolver;
 use forge_tools::provision::NetPolicy;
 use serde_json::{Value, json};
 
@@ -53,10 +58,8 @@ pub fn refuse_agent(ctx: &Context<'_>) -> Result<(), AppError> {
 
 /// `forge check`: exit 0 on `pass` (advice only included), 1 on a blocking finding, 2 on `not-run` (08.62).
 pub fn check(ctx: &Context<'_>, flags: &CheckFlags) -> Result<Exit, AppError> {
-    let world = ctx.world;
     let loaded = Loaded::load(ctx, Target::Project(forge_apply::desired::SettingsTarget::Shared))?;
     loaded.refuse_unknown_ids()?;
-    let root = loaded.root.clone().ok_or(AppError::NotInRepository)?;
     let only: Option<BTreeSet<RuleId>> = match &flags.rules {
         None => None,
         Some(ids) => Some(
@@ -75,50 +78,13 @@ pub fn check(ctx: &Context<'_>, flags: &CheckFlags) -> Result<Exit, AppError> {
         Scope::Since(reference) => Request::PullRequest { reference: reference.clone() },
         Scope::All => Request::FullReport,
     };
-    let facts = loaded.facts(world)?;
-    let plan = loaded.plan(&facts)?;
-    let decisions = loaded.decisions()?;
-    let tools = ToolBase::new(world, &loaded.catalog, loaded.repo.clone());
-    let resolver = tools.resolver(NetPolicy::Allowed);
-    let here = machine(world, &root);
-    let units = FactsUnits::of(&plan, &root, &here);
-    let bench = ToolBench::new(&resolver, &units, &root);
-    let active: BTreeSet<RuleId> = plan.rules().filter(|r| r.is_active()).map(|r| r.rule.id.clone()).collect();
-    let approved = ApprovedTests::new();
-    let functions = Engine::new(&loaded.catalog, loaded.code, &active, &approved);
-    let git = world.git.repo(&root);
-    let repo_state = world.home.repo_state_dir(&loaded.repo);
-    let ledger = AdviceLedger::new();
-    let check = Check {
-        plan: &plan,
-        decisions: &decisions,
-        settings: &loaded.config.settings,
-        tools: &bench,
-        registry: ctx.registry,
-        functions: &functions,
-        code: loaded.code,
-        world,
-        machine: &here,
-        git: &git,
-        repo_state: &repo_state,
-        only: only.as_ref(),
-        ledger: &ledger,
-    };
-    // 06.126: the type services of the units whose rules ask them, started when none answers.
-    let servers = ProjectServers {
-        world,
-        registry: ctx.registry,
-        plan: &plan,
-        root: &root,
-        resolver: &resolver,
-        units: &units,
-        forge: ctx.exe,
-    };
-    let started = servers.ensure_types(&plan.type_units(|id| only.as_ref().is_none_or(|o| o.contains(id))));
-    let mut result = check.run(&request).unwrap_or_else(|e| RunResult::not_run(request.trigger(), &e));
-    // 06.12: the versions read in this run are kept for the next.
-    resolver.finish();
-    result.output.notes.extend(started);
+    let mut result = checking(ctx, &loaded, |c| {
+        // 06.126: the type services of the units whose rules ask them, started when none answers.
+        let started = c.start_types(&c.plan.type_units(|id| only.as_ref().is_none_or(|o| o.contains(id))));
+        let mut result = c.run(&request, only.as_ref()).unwrap_or_else(|e| RunResult::not_run(request.trigger(), &e));
+        result.output.notes.extend(started);
+        result
+    })?;
     result.output.notes.extend(ctx.launcher.cloned());
     let text = if flags.json {
         format!("{}\n", pretty(&json_report(&result)))
@@ -138,6 +104,100 @@ pub fn check(ctx: &Context<'_>, flags: &CheckFlags) -> Result<Exit, AppError> {
         1 => Exit::No,
         _ => Exit::CouldNotRun,
     })
+}
+
+/// A project made ready to check: its plan, decisions, tools and units. `forge check` checks through it, and so
+/// does `forge pack test` for each case project (04.84).
+pub(crate) struct Checker<'a, 'f, 'c> {
+    ctx: &'a Context<'a>,
+    loaded: &'a Loaded<'a>,
+    /// The plan.
+    pub(crate) plan: &'a Plan<'f, 'c>,
+    decisions: &'a Decisions<'c>,
+    /// The tool resolver of this command.
+    pub(crate) resolver: &'a ToolResolver<'a>,
+    /// The units, as forge-tools resolves in them.
+    pub(crate) units: &'a FactsUnits,
+    machine: &'a ThisMachine<'a>,
+    /// The repository root.
+    pub(crate) root: &'a Path,
+}
+
+/// Reads `loaded`'s project (facts, plan, tools) and hands it to `f`, ready to check.
+pub(crate) fn checking<R>(
+    ctx: &Context<'_>,
+    loaded: &Loaded<'_>,
+    f: impl FnOnce(&Checker<'_, '_, '_>) -> R,
+) -> Result<R, AppError> {
+    let world = ctx.world;
+    let root = loaded.root.clone().ok_or(AppError::NotInRepository)?;
+    let facts = loaded.facts(world)?;
+    let plan = loaded.plan(&facts)?;
+    let decisions = loaded.decisions()?;
+    let tools = ToolBase::new(world, &loaded.catalog, loaded.repo.clone());
+    let resolver = tools.resolver(NetPolicy::Allowed);
+    let here = machine(world, &root);
+    let units = FactsUnits::of(&plan, &root, &here);
+    let out = f(&Checker {
+        ctx,
+        loaded,
+        plan: &plan,
+        decisions: &decisions,
+        resolver: &resolver,
+        units: &units,
+        machine: &here,
+        root: &root,
+    });
+    // 06.12: the versions read in this run are kept for the next.
+    resolver.finish();
+    Ok(out)
+}
+
+impl Checker<'_, '_, '_> {
+    /// Starts the type services of `units` that none answers (06.126); what starting them noted.
+    pub(crate) fn start_types(&self, units: &[String]) -> Vec<Note> {
+        ProjectServers {
+            world: self.ctx.world,
+            registry: self.ctx.registry,
+            plan: self.plan,
+            root: self.root,
+            resolver: self.resolver,
+            units: self.units,
+            forge: self.ctx.exe,
+        }
+        .ensure_types(units)
+    }
+
+    /// One run on `request` of the active rules, or of `only` (active or not).
+    pub(crate) fn run(&self, request: &Request, only: Option<&BTreeSet<RuleId>>) -> Result<RunResult, CheckError> {
+        let (world, loaded) = (self.ctx.world, self.loaded);
+        let bench = ToolBench::new(self.resolver, self.units, self.root);
+        // The rules that run: `only`, else the active ones.
+        let active: BTreeSet<RuleId> = only
+            .cloned()
+            .unwrap_or_else(|| self.plan.rules().filter(|r| r.is_active()).map(|r| r.rule.id.clone()).collect());
+        let approved = ApprovedTests::new();
+        let functions = Engine::new(&loaded.catalog, loaded.code, &active, &approved);
+        let git = world.git.repo(self.root);
+        let repo_state = world.home.repo_state_dir(&loaded.repo);
+        let ledger = AdviceLedger::new();
+        Check {
+            plan: self.plan,
+            decisions: self.decisions,
+            settings: &loaded.config.settings,
+            tools: &bench,
+            registry: self.ctx.registry,
+            functions: &functions,
+            code: loaded.code,
+            world,
+            machine: self.machine,
+            git: &git,
+            repo_state: &repo_state,
+            only,
+            ledger: &ledger,
+        }
+        .run(request)
+    }
 }
 
 fn blocking(r: &RunResult) -> impl Iterator<Item = &Finding> {

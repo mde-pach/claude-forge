@@ -17,7 +17,7 @@ use forge_core::platform::{Os as PlatformOs, Platform};
 use forge_core::world::World;
 use forge_model::{FactValue, Plan, UnitId};
 use forge_packs::CodeRef;
-use forge_packs::ids::OpName;
+use forge_packs::ids::{EcosystemId, OpName};
 use forge_packs::model::code::kind;
 use forge_packs::model::items::{Level, Os};
 use forge_sdk::setup::{DevPackage, SetupRequest, SetupResponse};
@@ -182,10 +182,7 @@ pub(crate) fn prepare(
     let changes = diff(&built.desired, &actual, &record, format).map_err(|e| AppError::Desired(e.to_string()))?;
     // 05.90: an include setup decided `off` is not open; its include is never proposed nor written.
     let changes = changes.retain(|c| match &c.consent {
-        forge_apply::Consent::Proposal(forge_apply::Proposal::Include(setup)) => !matches!(
-            loaded.config.decisions.get(&forge_packs::ids::Decidable::Setup(setup.clone())),
-            Some(forge_packs::model::project::Decision::Off(_))
-        ),
+        forge_apply::Consent::Proposal(forge_apply::Proposal::Include(setup)) => !loaded.setup_off(setup),
         _ => true,
     });
     Ok(Prepared { built, changes })
@@ -254,22 +251,20 @@ pub(crate) struct AppSetupRunner<'a, 'f, 'c> {
 
 impl AppSetupRunner<'_, '_, '_> {
     fn unit(&self, dir: &str) -> UnitId {
-        let units = self.plan.facts().units();
-        units.of_dir(dir).unwrap_or_else(|| units.root().id())
+        self.plan.facts().units().owning(dir)
     }
 
-    /// The tool of the unit's package manager that has `add-dev`, by the ecosystems' manager facts.
-    fn manager(&self, dir: &str) -> Option<ToolId> {
+    /// The unit's package manager that has `add-dev`, by the ecosystems' manager facts, and its ecosystem.
+    fn manager(&self, dir: &str) -> Option<(&EcosystemId, ToolId)> {
         let facts = self.plan.facts();
         let unit = self.unit(dir);
         let add_dev = OpName::parse(ADD_DEV).ok()?;
-        facts.catalog().ecosystems().ecosystems.values().find_map(|e| {
-            let fact = e.manager.as_ref()?;
-            let FactValue::Known { value, .. } = facts.repo_fact(fact, unit) else {
+        facts.catalog().ecosystems().ecosystems.iter().find_map(|(id, e)| {
+            let FactValue::Known { value, .. } = facts.repo_fact(e.manager.as_ref()?, unit) else {
                 return None;
             };
             let tool = ToolId::parse(&value).ok()?;
-            self.resolver.specs().get(&tool).filter(|s| s.operations.contains_key(&add_dev)).map(|_| tool)
+            self.resolver.specs().get(&tool).filter(|s| s.operations.contains_key(&add_dev)).map(|_| (id, tool))
         })
     }
 
@@ -304,22 +299,15 @@ impl SetupRunner for AppSetupRunner<'_, '_, '_> {
     }
 
     fn tool_package(&self, unit: &str, tool: &ToolId) -> Option<DevPackage> {
-        let manager = self.manager(unit)?;
+        let (ecosystem, _) = self.manager(unit)?;
         let spec = self.resolver.specs().get(tool)?;
-        let ecosystems = self.plan.facts().catalog().ecosystems();
-        let ecosystem = ecosystems.ecosystems.iter().find_map(|(id, e)| {
-            let managed = e.manager.as_ref().is_some_and(|f| {
-                matches!(self.plan.facts().repo_fact(f, self.unit(unit)), FactValue::Known { value, .. } if value == manager.as_str())
-            });
-            managed.then_some(id)
-        })?;
         let name = spec.packages.get(ecosystem)?.clone();
         let version = spec.oldest().map(|v| format!(">={v}")).unwrap_or_default();
         Some(DevPackage { name, version })
     }
 
     fn add_packages(&self, unit: &str, packages: &[DevPackage]) -> Result<(), String> {
-        let manager = self.manager(unit).ok_or("the unit's package manager cannot add packages")?;
+        let (_, manager) = self.manager(unit).ok_or("the unit's package manager cannot add packages")?;
         let op = OpName::parse(ADD_DEV).map_err(|e| e.to_string())?;
         let args = packages.iter().map(|p| format!("{}{}", p.name, p.version)).collect();
         self.run_op(unit, &manager, &op, args)

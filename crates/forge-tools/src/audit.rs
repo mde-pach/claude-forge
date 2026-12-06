@@ -68,8 +68,9 @@ impl AuditStatus {
     }
 }
 
-/// Whether a test should get the code.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// Whether a test should get the code. Its word is its key in `tests` (`match`, `no_match`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, strum::IntoStaticStr)]
+#[strum(serialize_all = "snake_case")]
 pub enum Expect {
     /// A `match` test: it should.
     Match,

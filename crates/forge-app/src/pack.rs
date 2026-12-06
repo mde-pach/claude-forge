@@ -1,49 +1,48 @@
 //! `forge pack validate | test | dump` (02.58–02.67, 11.38) and the published schemas.
 
+use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use forge_check::{
-    AdviceLedger, ApprovedTests, Check, Disposition, Engine, Request, RuleRun, Skip, ToolBench, TurnStart,
-};
+use forge_apply::Audience;
+use forge_apply::artifact::IncludeText;
+use forge_check::{Disposition, Request, RuleRun, RunResult, Skip, TurnStart};
 use forge_core::hash::Sha256Hex;
 use forge_core::ids::RuleId;
 use forge_core::ids::{PathComponent, ToolId};
 use forge_core::world::World;
-use forge_core::world::git::Listed;
 use forge_guard::{
     Act, Answer, BehaviourCounts, BehaviourState, CommandModels, Context as GuardContext, FileTool, Guard, Moment,
     Permissions, Surroundings, ToolCall, TurnChanges,
 };
 use forge_model::ports::WorkTree;
-use forge_model::{Decisions, EveryToolConfigured, FactValue, Inactivity, Placement, Plan, ProjectFacts, RepoFiles};
+use forge_model::{FactValue, Inactivity, Placement, Plan, ProjectFacts, RepoFiles};
 use forge_packs::ids::EcosystemId;
 use forge_packs::ids::{FactName, RoleName};
 use forge_packs::model::condition::Atom;
 use forge_packs::model::ecosystem::Ecosystem;
-use forge_packs::model::items::{Level, Policy, PolicyCase, Rule, RuleCase, ScopeFiles};
+use forge_packs::model::items::{Policy, PolicyCase, Rule, RuleCase, ToolCheck};
 use forge_packs::model::tool_serve::TestFile;
-use forge_packs::model::values::{FilePattern, Polarity};
-use forge_packs::{Catalog, Inputs, Issue, IssueLevel, PersonalConfig, ProjectConfig};
-use forge_sdk::Registry;
+use forge_packs::{Catalog, Inputs, Issue, IssueLevel, ProjectConfig};
 use forge_sdk::ecosystem::{TestPackage, WriteDepsInput, WrittenFile};
 use forge_services::policy::WAITS;
 use forge_services::server::{Place, ServerName};
 use forge_services::types::client::TypesClient;
 use forge_tools::ToolSpecs;
+use forge_tools::audit::Expect;
 use forge_tools::provision::NetPolicy;
 use forge_tools::resolve::ToolResolver;
 use rayon::iter::{ParallelBridge as _, ParallelIterator as _};
 use serde_json::{Value, json};
 
+use crate::check::checking;
 use crate::context::Context;
 use crate::exit::{AppError, Exit};
-use crate::project::{PROJECT_FILE, inputs_with_dir, repository};
-use crate::servers::ProjectServers;
+use crate::project::{Loaded, PROJECT_FILE, Target, inputs_with_dir, repository};
 use crate::status::pretty;
-use crate::wiring::{FactsUnits, ToolBase, ToolsConfigured, machine};
+use crate::wiring::ToolBase;
 
 /// The packs a pack command loads: the bundled ones, and the repository's when inside one.
 fn inputs(world: &World, dir: Option<&Path>) -> Result<(Inputs, Option<PathBuf>), AppError> {
@@ -134,7 +133,7 @@ pub fn dump(ctx: &Context<'_>) -> Result<Exit, AppError> {
 struct CaseLine {
     item: String,
     case: usize,
-    expect: &'static str,
+    expect: Expect,
     passed: bool,
     detail: String,
     /// How long the case ran (0 for a case that did not get to run).
@@ -146,7 +145,7 @@ impl CaseLine {
         json!({
             "item": self.item,
             "case": self.case,
-            "expect": self.expect,
+            "expect": <&str>::from(self.expect),
             "outcome": if self.passed { "pass" } else { "fail" },
             "detail": self.detail,
             "ms": self.ms,
@@ -172,7 +171,6 @@ pub fn test(ctx: &Context<'_>, ids: &[String], json: bool) -> Result<Exit, AppEr
     }
     let began = std::time::Instant::now();
     let mut tally = Tally { json, passed: 0, failed: 0, closed: false };
-    let code = ctx.registry;
     let scratch = world.env.tmpdir().join(format!("forge-pack-test-{}", std::process::id()));
     std::fs::create_dir_all(&scratch).map_err(|e| AppError::io(scratch.clone(), e))?;
     // The type service finds its repository through its working directory, resolved (`/var` → `/private/var`
@@ -181,7 +179,7 @@ pub fn test(ctx: &Context<'_>, ids: &[String], json: bool) -> Result<Exit, AppEr
     let started = Arc::new(Started::default());
     // An interrupt stops the type services started so far and removes the case repositories before the process
     // ends; a panic or an error drops `started`, which stops them too.
-    let _hold = forge_check::Hold::start(world, {
+    let _hold = forge_core::world::interrupt::Hold::start(world, {
         let (started, scratch) = (Arc::clone(&started), scratch.clone());
         Box::new(move || {
             started.close();
@@ -189,10 +187,8 @@ pub fn test(ctx: &Context<'_>, ids: &[String], json: bool) -> Result<Exit, AppEr
         })
     });
     let rules = RuleCases {
-        world,
+        ctx,
         catalog: &catalog,
-        code,
-        exe: ctx.exe,
         scratch: &scratch,
         installs: Mutex::default(),
         started: Arc::clone(&started),
@@ -238,7 +234,7 @@ impl Tally {
         let text = if self.json {
             format!("{}\n", l.json())
         } else if !l.passed {
-            format!("FAIL {} {}[{}]: {}\n", l.item, l.expect, l.case, l.detail)
+            format!("FAIL {} {}[{}]: {}\n", l.item, <&str>::from(l.expect), l.case, l.detail)
         } else {
             return;
         };
@@ -246,187 +242,6 @@ impl Tally {
             self.closed = true;
         }
     }
-}
-
-/// The path a text case is written at (04.83): a path the rule's scope holds, with the language's test extension.
-/// Each positive scope entry (a glob, or a role's patterns) is filled to a concrete path: its first brace
-/// alternative, `**/` dropped, `*` and `?` filled; with a language and no extension, its example extension added.
-/// The first such path the scope holds wins; with no scope entry, `example.<ext>`.
-pub(crate) fn case_path(catalog: &Catalog, rule: &Rule) -> Result<String, String> {
-    let language = rule.scope.language.as_ref().and_then(|l| catalog.ecosystems().languages.get(l));
-    let ext = language.and_then(|l| l.example.clone());
-    let positive: Vec<String> = match &rule.scope.files {
-        ScopeFiles::Matching(p) => p
-            .entries()
-            .iter()
-            .flat_map(|e| match e {
-                FilePattern::Glob { polarity: Polarity::Include, glob, .. } => vec![glob.as_str().to_owned()],
-                FilePattern::Role { polarity: Polarity::Include, role } => catalog
-                    .role(role)
-                    .map(|r| r.files.patterns().filter(|g| !g.starts_with('!')).collect())
-                    .unwrap_or_default(),
-                FilePattern::Glob { .. } | FilePattern::Role { .. } => Vec::new(),
-            })
-            .collect(),
-        ScopeFiles::All => Vec::new(),
-    };
-    let named = |name: &str| match &ext {
-        Some(e) => format!("{name}.{e}"),
-        None => name.to_owned(),
-    };
-    if positive.is_empty() {
-        return Ok(named("example"));
-    }
-    let in_language = |path: &str| {
-        language.is_none_or(|l| {
-            let file = path.rsplit('/').next().unwrap_or(path);
-            l.files.is_match(path) || l.files.is_match(file)
-        })
-    };
-    let in_scope = |path: &str| match &rule.scope.files {
-        ScopeFiles::Matching(p) => p.entries().iter().all(|e| match e {
-            FilePattern::Glob { polarity: Polarity::Exclude, glob, .. } => !glob.is_match(path),
-            _ => true,
-        }),
-        ScopeFiles::All => true,
-    };
-    let mut candidates: Vec<String> =
-        positive.iter().flat_map(|g| alternatives(g)).map(|g| fill(&g, ext.as_deref())).collect();
-    candidates.dedup();
-    candidates.iter().find(|c| in_scope(c) && in_language(c)).cloned().ok_or_else(|| {
-        format!(
-            "no path in the rule's scope for a text case (tried {}); give the case a path or files",
-            candidates.join(", ")
-        )
-    })
-}
-
-/// A glob filled to one concrete path: braces to their first alternative, `**/` dropped, `*` to `example`, `?` to
-/// `x`, a class to its first character; a trailing `/` or `**` gets `example`; a last segment without an extension
-/// gets `ext`.
-fn fill(glob: &str, ext: Option<&str>) -> String {
-    let mut out = String::new();
-    let mut chars = glob.trim_start_matches('/').chars().peekable();
-    while let Some(c) = chars.next() {
-        match c {
-            '{' => {
-                let mut depth = 1;
-                let mut body = String::new();
-                for d in chars.by_ref() {
-                    depth += match d {
-                        '{' => 1,
-                        '}' => -1,
-                        _ => 0,
-                    };
-                    if depth == 0 {
-                        break;
-                    }
-                    body.push(d);
-                }
-                out.push_str(&first_alternative(&body));
-            }
-            '[' => {
-                let mut class = String::new();
-                for d in chars.by_ref() {
-                    if d == ']' && !class.is_empty() {
-                        break;
-                    }
-                    class.push(d);
-                }
-                out.push(class.trim_start_matches(['!', '^']).chars().next().unwrap_or('x'));
-            }
-            _ => out.push(c),
-        }
-    }
-    let mut path = fill_inner(&out);
-    if path.is_empty() || path.ends_with('/') {
-        path.push_str("example");
-    }
-    let last = path.rsplit('/').next().unwrap_or(&path);
-    if let Some(e) = ext {
-        if !last.contains('.') {
-            path.push('.');
-            path.push_str(e);
-        } else if let Some(stem) = path.strip_suffix(".example") {
-            path = format!("{stem}.{e}");
-        }
-    }
-    path
-}
-
-/// Every brace-free glob a glob's brace sets stand for, in order (at most 64).
-fn alternatives(glob: &str) -> Vec<String> {
-    let Some(open) = glob.find('{') else {
-        return vec![glob.to_owned()];
-    };
-    let mut depth = 0;
-    let mut close = None;
-    let mut cuts = Vec::new();
-    for (i, c) in glob[open..].char_indices() {
-        match c {
-            '{' => depth += 1,
-            '}' => {
-                depth -= 1;
-                if depth == 0 {
-                    close = Some(open + i);
-                    break;
-                }
-            }
-            ',' if depth == 1 => cuts.push(open + i),
-            _ => {}
-        }
-    }
-    let Some(close) = close else {
-        return vec![glob.to_owned()];
-    };
-    let mut bounds = vec![open];
-    bounds.extend(cuts);
-    bounds.push(close);
-    let (before, after) = (&glob[..open], &glob[close + 1..]);
-    let mut out = Vec::new();
-    for w in bounds.windows(2) {
-        let alt = &glob[w[0] + 1..w[1]];
-        for rest in alternatives(&format!("{before}{alt}{after}")) {
-            if out.len() < 64 {
-                out.push(rest);
-            }
-        }
-    }
-    out
-}
-
-/// A brace set's first top-level alternative, its own braces resolved the same way.
-fn first_alternative(body: &str) -> String {
-    let mut depth = 0;
-    let mut first = String::new();
-    for c in body.chars() {
-        match c {
-            '{' => depth += 1,
-            '}' => depth -= 1,
-            ',' if depth == 0 => break,
-            _ => {}
-        }
-        first.push(c);
-    }
-    if first.contains('{') {
-        let open = first.find('{').unwrap_or(0);
-        let close = first.rfind('}').unwrap_or(first.len() - 1);
-        format!("{}{}{}", &first[..open], first_alternative(&first[open + 1..close]), &first[close + 1..])
-    } else {
-        first
-    }
-}
-
-/// `**` and `*`/`?` of a brace-free glob filled.
-fn fill_inner(glob: &str) -> String {
-    let mut g = glob.replace("**/", "");
-    if g.ends_with("/**") {
-        g.truncate(g.len() - 2);
-    }
-    if g == "**" {
-        g.clear();
-    }
-    g.replace("**", "example").replace('*', "example").replace('?', "x")
 }
 
 /// The case project's `forge.yaml`: the case's own (when it has one), with the rule's pack and the packs its
@@ -588,7 +403,7 @@ fn prune(dir: &Path, rel: &str, next: &BTreeMap<String, String>, keep: &dyn Fn(&
 /// shares with the cases of its language and declared packages (R194).
 struct Prepared<'r> {
     rule: &'r Rule,
-    expect: &'static str,
+    expect: Expect,
     index: usize,
     head: BTreeMap<String, String>,
     files: BTreeMap<String, String>,
@@ -600,16 +415,14 @@ struct Prepared<'r> {
 
 /// The rule cases of one `forge pack test` (04.83, 04.84).
 struct RuleCases<'a> {
-    world: &'a World,
+    ctx: &'a Context<'a>,
     catalog: &'a Catalog,
-    code: &'a Registry,
-    exe: &'a Path,
     scratch: &'a Path,
     /// One lock per test project being installed: two cases with the same packages install them once.
     installs: Mutex<BTreeMap<String, Arc<Mutex<()>>>>,
     /// The type services started so far.
     started: Arc<Started>,
-    /// The catalog's tool specs, made once for every case.
+    /// The catalog's tool specs, made once for every case's installs.
     specs: ToolSpecs,
 }
 
@@ -698,10 +511,10 @@ impl RuleCases<'_> {
     /// unit; a large group is split over several repositories; the repositories run on a pool of workers, one per
     /// core (R194).
     fn run(&self, rules: &[&Rule], emit: &mut dyn FnMut(CaseLine)) {
-        let mut all: Vec<(&Rule, &'static str, usize, &RuleCase)> = Vec::new();
+        let mut all: Vec<(&Rule, Expect, usize, &RuleCase)> = Vec::new();
         for rule in rules {
-            let matching = rule.tests.matching.iter().enumerate().map(|(i, c)| (*rule, "match", i, c));
-            let not = rule.tests.not_matching.iter().enumerate().map(|(i, c)| (*rule, "no_match", i, c));
+            let matching = rule.tests.matching.iter().enumerate().map(|(i, c)| (*rule, Expect::Match, i, c));
+            let not = rule.tests.not_matching.iter().enumerate().map(|(i, c)| (*rule, Expect::NoMatch, i, c));
             all.extend(matching.chain(not));
         }
         // Prepared on the pool too: a case's installs may take a while.
@@ -757,7 +570,7 @@ impl RuleCases<'_> {
     fn prepare<'r>(
         &self,
         rule: &'r Rule,
-        expect: &'static str,
+        expect: Expect,
         index: usize,
         case: &RuleCase,
     ) -> Result<Prepared<'r>, String> {
@@ -841,7 +654,7 @@ impl RuleCases<'_> {
         files: &mut BTreeMap<String, String>,
     ) -> Result<Vec<Installed>, String> {
         let base = ToolBase::of_specs(
-            self.world,
+            self.ctx.world,
             self.specs.clone(),
             forge_core::world::home::RepoId::of_root(self.scratch).map_err(|e| e.to_string())?,
         );
@@ -859,7 +672,7 @@ impl RuleCases<'_> {
             let code = eco.write_deps.as_ref().ok_or_else(|| {
                 format!("the ecosystem {id} has no write_deps: the case's tests.deps cannot be declared (04.83)")
             })?;
-            let write = self.code.get(code).map_err(|e| e.to_string())?;
+            let write = self.ctx.registry.get(code).map_err(|e| e.to_string())?;
             let call = |given: &BTreeMap<String, String>| {
                 write(&WriteDepsInput { deps: &deps, files: given }).map_err(|e| e.to_string())
             };
@@ -975,7 +788,7 @@ impl RuleCases<'_> {
         }
         let hash = Sha256Hex::of_bytes(key.as_bytes());
         let name = PathComponent::parse(&hash.as_str()[..TEST_PROJECT_HASH_LEN]).map_err(|e| e.to_string())?;
-        let project = self.world.home.test_project_dir(&name);
+        let project = self.ctx.world.home.test_project_dir(&name);
         let marker = project.join(INSTALLED_MARKER);
         let lock = self.installs.lock().map(|mut m| m.entry(name.to_string()).or_default().clone()).ok();
         let _held = lock.as_ref().map(|l| l.lock());
@@ -1039,7 +852,7 @@ impl RuleCases<'_> {
             self.started.stop(&socket);
         }
         if let Ok(repo) = forge_core::world::home::RepoId::of_root(dir) {
-            let _ = std::fs::remove_dir_all(self.world.home.repo_state_dir(&repo));
+            let _ = std::fs::remove_dir_all(self.ctx.world.home.repo_state_dir(&repo));
         }
         let _ = std::fs::remove_dir_all(dir);
     }
@@ -1058,22 +871,17 @@ impl RuleCases<'_> {
 
     fn types_socket(&self, dir: &Path, unit: &str) -> Option<PathBuf> {
         let name = ServerName::Types { unit: unit.to_owned() };
-        Place::of(&self.world.home, dir, &name, &self.world.env.tmpdir()).ok()?.socket
+        Place::of(&self.ctx.world.home, dir, &name, &self.ctx.world.env.tmpdir()).ok()?.socket
     }
 
     /// Removes the previous case's files (all but `.git`, the linked environments, and the files `next` writes
     /// with the text they already hold) and its run state (all but the type services'). A file the next case writes
     /// unchanged is never removed and recreated: a type service watching it (a `tsconfig.json`) would lose its
     /// project (04.84: one type service serves all the cases).
-    fn clear(
-        &self,
-        dir: &Path,
-        case: &Prepared<'_>,
-        repo_state: &Path,
-        next: &BTreeMap<String, String>,
-    ) -> std::io::Result<()> {
+    fn clear(&self, dir: &Path, case: &Prepared<'_>, next: &BTreeMap<String, String>) -> std::io::Result<()> {
         let keep = |name: &str| name == ".git" || case.installed.iter().any(|i| i.dir == name);
         prune(dir, "", next, &keep)?;
+        let repo_state = self.ctx.world.home.repo_state_dir(&forge_core::world::home::RepoId::of_root(dir)?);
         if let Ok(entries) = std::fs::read_dir(repo_state) {
             for entry in entries.flatten() {
                 let name = entry.file_name().to_string_lossy().into_owned();
@@ -1087,7 +895,8 @@ impl RuleCases<'_> {
         Ok(())
     }
 
-    /// A turn-end run of the rule alone on the case's repository (04.84).
+    /// A case judged as `forge check` judges a change (04.84): its head committed with Forge's tool configs, its
+    /// change written over it, then a turn-end run of the rule alone, the turn opened at the head.
     fn judge(
         &self,
         case: &Prepared<'_>,
@@ -1095,14 +904,20 @@ impl RuleCases<'_> {
         shared: &mut Shared,
         last: bool,
     ) -> Result<(bool, String), String> {
-        let world = self.world;
         let rule = case.rule;
         let io = |e: std::io::Error| e.to_string();
+        let err = |e: AppError| e.to_string();
         std::fs::create_dir_all(dir).map_err(io)?;
-        let repo = forge_core::world::home::RepoId::of_root(dir).map_err(io)?;
-        let repo_state = world.home.repo_state_dir(&repo);
-        let git = world.git.repo(dir);
-        let identity = ["-c", "user.name=forge", "-c", "user.email=forge@localhost"];
+        let git = self.ctx.world.git.repo(dir);
+        let commit = |amend: bool| {
+            let mut args = vec!["-c", "user.name=forge", "-c", "user.email=forge@localhost", "commit", "-q"];
+            // `--allow-empty`: the previous case of this repository may have committed the same tree.
+            args.extend(["--no-verify", "--allow-empty", "-m", "head"]);
+            if amend {
+                args.push("--amend");
+            }
+            git.run(&args).map(drop).map_err(|e| e.to_string())
+        };
         if !shared.ready {
             git.run(&["init", "-q"]).map_err(|e| e.to_string())?;
             shared.ready = true;
@@ -1110,14 +925,11 @@ impl RuleCases<'_> {
         let mut files = case.files.clone();
         // The case's own `forge.yaml` (its files over its head) is kept, with the rule's packs and decision added.
         let own = files.remove(PROJECT_FILE).or_else(|| case.head.get(PROJECT_FILE).cloned());
-        let config = case_config(rule, own.as_deref())?;
         let mut committed = case.head.clone();
-        committed.insert(PROJECT_FILE.to_owned(), config.clone());
+        committed.insert(PROJECT_FILE.to_owned(), case_config(rule, own.as_deref())?);
         let mut next = committed.clone();
         next.extend(files.iter().map(|(k, v)| (k.clone(), v.clone())));
-        self.clear(dir, case, &repo_state, &next).map_err(io)?;
-        let tools = ToolBase::of_specs(world, self.specs.clone(), repo.clone());
-        let resolver = tools.resolver(NetPolicy::Allowed);
+        self.clear(dir, case, &next).map_err(io)?;
         write_files(dir, &committed).map_err(io)?;
         git.run(&["add", "-A"]).map_err(|e| e.to_string())?;
         // A file the case adds that the previous case left in place (same text, kept for the type services) is
@@ -1128,84 +940,22 @@ impl RuleCases<'_> {
             unstage.extend(added);
             git.run(&unstage).map_err(|e| e.to_string())?;
         }
-        let mut commit: Vec<&str> = identity.to_vec();
-        commit.extend(["commit", "-q", "--no-verify", "--allow-empty", "-m", "head"]);
-        git.run(&commit).map_err(|e| e.to_string())?;
+        commit(false)?;
         write_files(dir, &files).map_err(io)?;
         link_environments(dir, &case.installed).map_err(io)?;
-
-        let parsed = ProjectConfig::parse(self.catalog, PROJECT_FILE, config.as_bytes())
-            .map_err(|i| i.iter().map(ToString::to_string).collect::<Vec<_>>().join("; "))?;
-        let personal = PersonalConfig::default();
-        let decisions = Decisions::new(&parsed, &personal).map_err(|e| e.to_string())?;
-        let paths = git.ls_files(Listed::TrackedAndUntracked, &[]).map_err(|e| e.to_string())?;
-        let repo_files = RepoFiles::new(paths, Box::new(WorkTree::new(dir)));
-        let facts = ProjectFacts::gather(self.catalog, &parsed, self.code, repo_files).map_err(|e| e.to_string())?;
-        // 04.84: the rule's tool runs with Forge's settings: its layer and include, committed with the head (what
-        // `forge apply` writes, from the plan before the tools' configs exist).
-        let layered = tool_layers(
-            &Plan::build(&facts, &decisions, Level::Project, &EveryToolConfigured),
-            &rule.id,
-            dir,
-            &resolver,
-        )?;
-        // R88: stand-ins against the tools configured here.
-        let plan = Plan::build(&facts, &decisions, Level::Project, &ToolsConfigured::new(resolver.specs(), dir));
-        if let Some(why) = inactive(&plan, &rule.id) {
-            return Ok((false, format!("the rule is not active in the case's project: {why}")));
+        let project = Target::Project(forge_apply::desired::SettingsTarget::Shared);
+        let loaded = Loaded::project(self.ctx, project, dir.to_path_buf(), Cow::Borrowed(self.catalog)).map_err(err)?;
+        // 04.84: the tool configs `forge apply` writes, committed with the head.
+        let configs = tool_configs(&loaded, &rule.id, self.ctx.world)?;
+        let add: Vec<&str> = configs.keys().filter(|p| !files.contains_key(*p)).map(String::as_str).collect();
+        if !add.is_empty() {
+            git.run(&[&["add", "--"][..], &add[..]].concat()).map_err(|e| e.to_string())?;
+            commit(true)?;
         }
-        if !layered.is_empty() {
-            let mut add: Vec<&str> = vec!["add", "--"];
-            add.extend(layered.iter().filter(|p| !files.contains_key(*p)).map(String::as_str));
-            if add.len() > 2 {
-                git.run(&add).map_err(|e| e.to_string())?;
-                let mut amend: Vec<&str> = identity.to_vec();
-                // `--allow-empty`: the previous case of this repository may have committed the same tree.
-                amend.extend(["commit", "-q", "--no-verify", "--allow-empty", "--amend", "-m", "head"]);
-                git.run(&amend).map_err(|e| e.to_string())?;
-            }
-        }
-        let here = machine(world, dir);
-        let units = FactsUnits::of(&plan, dir, &here);
-        // A rule of `tool` enforcements alone runs nothing by itself (its tool runs from the rules that run it): its
-        // case is handed to the tool as the audit hands a test (06.109). So is one whose other enforcements
-        // are stand-ins: its tools are configured here, so the stand-ins are not in effect (04.42, R207).
-        let tools: Vec<&forge_packs::model::items::ToolCheck> =
-            rule.enforce.iter().filter_map(|e| e.tool_check()).collect();
-        if !tools.is_empty() && tools.len() + rule.enforce.iter().filter(|e| e.stand_in()).count() == rule.enforce.len()
-        {
-            let at =
-                crate::audit::CaseRepository { facts: plan.facts(), root: dir, resolver: &resolver, units: &units };
-            return self.audited(case, &at, &tools);
-        }
-        let bench = ToolBench::new(&resolver, &units, dir);
-        let only = BTreeSet::from([rule.id.clone()]);
-        let approved = ApprovedTests::new();
-        let functions = Engine::new(self.catalog, self.code, &only, &approved);
-        let ledger = AdviceLedger::new();
-        let check = Check {
-            plan: &plan,
-            decisions: &decisions,
-            settings: &parsed.settings,
-            tools: &bench,
-            registry: self.code,
-            functions: &functions,
-            code: self.code,
-            world,
-            machine: &here,
-            git: &git,
-            repo_state: &repo_state,
-            only: Some(&only),
-            ledger: &ledger,
-        };
         // The files this case wrote over the previous one's: the running type services re-read them (06.128).
         let mut now = committed;
         now.extend(files);
-        for p in &layered {
-            if let Ok(t) = std::fs::read_to_string(dir.join(p)) {
-                now.insert(p.clone(), t);
-            }
-        }
+        now.extend(configs);
         let mut changed: Vec<String> =
             now.iter().filter(|(p, t)| shared.previous.get(*p) != Some(*t)).map(|(p, _)| p.clone()).collect();
         changed.extend(shared.previous.keys().filter(|p| !now.contains_key(*p)).cloned());
@@ -1213,140 +963,147 @@ impl RuleCases<'_> {
         for socket in shared.typed.iter().filter_map(|unit| self.types_socket(dir, unit)) {
             let _ = TypesClient::new(&socket, WAITS).changed(&changed);
         }
-        // 06.126: the type services the rule asks, started as `forge check` starts them (one per unit, kept for
-        // the next cases of this repository).
-        let servers = ProjectServers {
-            world,
-            registry: self.code,
-            plan: &plan,
-            root: dir,
-            resolver: &resolver,
-            units: &units,
-            forge: self.exe,
-        };
-        let typed = plan.type_units(|id| *id == rule.id);
-        shared.typed.extend(typed.iter().cloned());
-        // Known before it starts: an interrupt while it starts waits for it, then stops it.
-        let sockets: Vec<PathBuf> = typed.iter().filter_map(|unit| self.types_socket(dir, unit)).collect();
-        let Some(started) = self.started.starting(sockets, || servers.ensure_types(&typed)) else {
-            return Err("interrupted".to_owned());
-        };
-        // 04.84: the turn opened at the case's head, with nothing uncommitted.
-        let head_commit = git.run(&["rev-parse", "HEAD"]).map_err(|e| e.to_string())?;
-        let turn = TurnStart {
-            head: Some(String::from_utf8_lossy(&head_commit).trim().to_owned()),
-            uncommitted: BTreeMap::new(),
-        };
+        let head = git.run(&["rev-parse", "HEAD"]).map_err(|e| e.to_string())?;
+        let turn =
+            TurnStart { head: Some(String::from_utf8_lossy(&head).trim().to_owned()), uncommitted: BTreeMap::new() };
         let request = Request::TurnEnd { turn: Some(turn) };
-        let mut result = check.run(&request);
-        // A case is judged by its rule, never by how busy the machine is: a type service that could not answer in
-        // time (its language's project still loading) is waited for, then the case runs again.
-        for _ in 0..2 {
-            let unanswered = result.as_ref().is_ok_and(|r| {
-                r.rule_runs
-                    .iter()
-                    .any(|r| r.rule == rule.id && matches!(r.run, RuleRun::Skipped(Skip::NeedsTypeService(_))))
-            });
-            if !unanswered {
-                break;
+        checking(self.ctx, &loaded, |c| {
+            if let Some(why) = inactive(c.plan, &rule.id) {
+                return Ok((false, format!("the rule is not active in the case's project: {why}")));
             }
-            self.wait_loaded(dir, &shared.typed);
-            result = check.run(&request);
-        }
-        // The repository's last case: its type services go with it.
-        if last {
-            for socket in shared.typed.iter().filter_map(|unit| self.types_socket(dir, unit)) {
-                self.started.stop(&socket);
+            // A rule of `tool` enforcements alone runs nothing by itself (its tool runs from the rules that run it):
+            // its case is handed to the tool as the audit hands a test (06.109). So is one whose other enforcements
+            // are stand-ins: its tools are configured here, so the stand-ins are not in effect (04.42, R207).
+            let tools: Vec<&ToolCheck> = rule.enforce.iter().filter_map(|e| e.tool_check()).collect();
+            if !tools.is_empty()
+                && tools.len() + rule.enforce.iter().filter(|e| e.stand_in()).count() == rule.enforce.len()
+            {
+                let at = crate::audit::CaseRepository {
+                    facts: c.plan.facts(),
+                    root: dir,
+                    resolver: c.resolver,
+                    units: c.units,
+                };
+                return audited(case, &at, &tools);
             }
-        }
-        let result = result.map_err(|e| e.to_string())?;
-        let notes: Vec<String> = started.iter().chain(&result.output.notes).map(ToString::to_string).collect();
-        let notes = if notes.is_empty() { "none".to_owned() } else { notes.join("; ") };
-        if let Some(skip) = result.rule_runs.iter().find_map(|r| match &r.run {
-            // the note's own text (it says "skipped: …" or "not enforced: …"), never the value's Debug form
-            RuleRun::Skipped(s) if r.rule == rule.id => {
-                Some(s.note(&rule.id).map_or_else(|| "skipped: its condition does not hold".to_owned(), |n| n.text))
-            }
-            _ => None,
-        }) {
-            return Ok((false, format!("{skip}; notes: {notes}")));
-        }
-        let mine = result.settlement.settled.iter().filter(|s| s.finding.rule == rule.id);
-        let found: Vec<String> = mine
-            .clone()
-            .filter(|s| matches!(s.disposition, Disposition::Blocks | Disposition::Advice))
-            .map(|s| s.finding.person_text())
-            .collect();
-        let expected = found.len();
-        let errors = mine.filter(|s| s.disposition == Disposition::Blocks).count();
-        // A turn-end run keeps a formatter's or fixer's rewrites (08.6): the case's file it rewrote is what the
-        // rule did, as a commit run's finding would say it (08.35, R209).
-        let rewritten: Vec<String> = case
-            .files
-            .iter()
-            .filter(|(p, t)| {
-                p.as_str() != PROJECT_FILE && std::fs::read(dir.join(p.as_str())).is_ok_and(|b| b != t.as_bytes())
-            })
-            .map(|(p, _)| format!("{p} This file is not as its formatter or fixer writes it"))
-            .collect();
-        let found: Vec<String> = found.into_iter().chain(rewritten.iter().cloned()).collect();
-        let (expected, errors) = (expected + rewritten.len(), errors + rewritten.len());
-        Ok(if want(case) {
-            (expected > 0, if found.is_empty() { format!("no finding; notes: {notes}") } else { found.join("; ") })
-        } else {
-            (errors == 0, if errors == 0 { "no error".to_owned() } else { found.join("; ") })
-        })
-    }
-}
-
-impl RuleCases<'_> {
-    /// A case of a rule of `tool` enforcements alone, judged by its tools' reports of it (06.109): a `match` case
-    /// passes when one reports one of the enforcement's codes, a `no_match` case when none reports one as an error.
-    fn audited(
-        &self,
-        case: &Prepared<'_>,
-        at: &crate::audit::CaseRepository<'_, '_>,
-        tools: &[&forge_packs::model::items::ToolCheck],
-    ) -> Result<(bool, String), String> {
-        let rule = case.rule;
-        let expect = if want(case) { forge_tools::audit::Expect::Match } else { forge_tools::audit::Expect::NoMatch };
-        let test = rule
-            .tests
-            .matching
-            .get(case.index)
-            .filter(|_| want(case))
-            .or_else(|| rule.tests.not_matching.get(case.index).filter(|_| !want(case)));
-        let test = test.ok_or("the case is not in the rule's tests")?;
-        let (mut found, mut errors, mut reported) = (0, 0, Vec::new());
-        for t in tools {
-            let codes = &t.codes;
-            let hits = crate::audit::case_hits(at, rule, t, (expect, test))?;
-            // an enforcement naming no codes (the tool's whole report, settings alone) is matched by any report
-            for h in hits.iter().filter(|h| codes.is_empty() || h.code.as_ref().is_some_and(|c| codes.contains(c))) {
-                found += 1;
-                if h.severity == forge_core::output::Severity::Error {
-                    errors += 1;
-                }
-                let code = h.code.as_deref().unwrap_or_default();
-                reported.push(if h.message.is_empty() {
-                    format!("{} {code}", t.tool)
-                } else {
-                    format!("{} {code}: {}", t.tool, h.message)
+            // 06.126: the type services the rule asks, started as `forge check` starts them (one per unit, kept for
+            // the next cases of this repository).
+            let typed = c.plan.type_units(|id| *id == rule.id);
+            shared.typed.extend(typed.iter().cloned());
+            // Known before it starts: an interrupt while it starts waits for it, then stops it.
+            let sockets: Vec<PathBuf> = typed.iter().filter_map(|unit| self.types_socket(dir, unit)).collect();
+            let Some(started) = self.started.starting(sockets, || c.start_types(&typed)) else {
+                return Err("interrupted".to_owned());
+            };
+            let only = BTreeSet::from([rule.id.clone()]);
+            let mut result = c.run(&request, Some(&only));
+            // A case is judged by its rule, never by how busy the machine is: a type service that could not answer
+            // in time (its language's project still loading) is waited for, then the case runs again.
+            for _ in 0..2 {
+                let unanswered = result.as_ref().is_ok_and(|r| {
+                    r.rule_runs
+                        .iter()
+                        .any(|r| r.rule == rule.id && matches!(r.run, RuleRun::Skipped(Skip::NeedsTypeService(_))))
                 });
+                if !unanswered {
+                    break;
+                }
+                self.wait_loaded(dir, &shared.typed);
+                result = c.run(&request, Some(&only));
             }
-        }
-        let codes = tools.iter().flat_map(|t| t.codes.clone()).collect::<Vec<_>>().join(", ");
-        let codes = if codes.is_empty() { "no finding".to_owned() } else { codes };
-        Ok(if want(case) {
-            (found > 0, if found > 0 { reported.join("; ") } else { format!("{codes} not reported") })
-        } else {
-            (errors == 0, if errors == 0 { "no error".to_owned() } else { reported.join("; ") })
+            // The repository's last case: its type services go with it.
+            if last {
+                for socket in shared.typed.iter().filter_map(|unit| self.types_socket(dir, unit)) {
+                    self.started.stop(&socket);
+                }
+            }
+            let mut result = result.map_err(|e| e.to_string())?;
+            result.output.notes.splice(0..0, started);
+            Ok(verdict(case, dir, &result))
         })
+        .map_err(err)?
     }
 }
 
-fn want(case: &Prepared<'_>) -> bool {
-    case.expect == "match"
+/// A case's verdict from its run (04.84): a `match` case passes when the rule reports a finding (advice counts), a
+/// `no_match` case when it reports no error; a case whose rule run is skipped fails.
+fn verdict(case: &Prepared<'_>, dir: &Path, result: &RunResult) -> (bool, String) {
+    let rule = case.rule;
+    let notes: Vec<String> = result.output.notes.iter().map(ToString::to_string).collect();
+    let notes = if notes.is_empty() { "none".to_owned() } else { notes.join("; ") };
+    if let Some(skip) = result.rule_runs.iter().find_map(|r| match &r.run {
+        // the note's own text (it says "skipped: …" or "not enforced: …"), never the value's Debug form
+        RuleRun::Skipped(s) if r.rule == rule.id => {
+            Some(s.note(&rule.id).map_or_else(|| "skipped: its condition does not hold".to_owned(), |n| n.text))
+        }
+        _ => None,
+    }) {
+        return (false, format!("{skip}; notes: {notes}"));
+    }
+    let mine = result.settlement.settled.iter().filter(|s| s.finding.rule == rule.id);
+    let mut found: Vec<String> = Vec::new();
+    let mut errors = 0;
+    for s in mine {
+        match s.disposition {
+            Disposition::Blocks => errors += 1,
+            Disposition::Advice => {}
+            _ => continue,
+        }
+        found.push(s.finding.person_text());
+    }
+    // A turn-end run keeps a formatter's or fixer's rewrites (08.6): the case's file it rewrote is what the rule
+    // did, as a commit run's finding would say it (08.35, R209).
+    for (p, t) in &case.files {
+        if p.as_str() != PROJECT_FILE && std::fs::read(dir.join(p.as_str())).is_ok_and(|b| b != t.as_bytes()) {
+            found.push(format!("{p} This file is not as its formatter or fixer writes it"));
+            errors += 1;
+        }
+    }
+    match case.expect {
+        Expect::Match => {
+            (!found.is_empty(), if found.is_empty() { format!("no finding; notes: {notes}") } else { found.join("; ") })
+        }
+        Expect::NoMatch => (errors == 0, if errors == 0 { "no error".to_owned() } else { found.join("; ") }),
+    }
+}
+
+/// A case of a rule of `tool` enforcements alone, judged by its tools' reports of it (06.109): a `match` case passes
+/// when one reports one of the enforcement's codes, a `no_match` case when none reports one as an error.
+fn audited(
+    case: &Prepared<'_>,
+    at: &crate::audit::CaseRepository<'_, '_>,
+    tools: &[&ToolCheck],
+) -> Result<(bool, String), String> {
+    let rule = case.rule;
+    let tests = match case.expect {
+        Expect::Match => &rule.tests.matching,
+        Expect::NoMatch => &rule.tests.not_matching,
+    };
+    let test = tests.get(case.index).ok_or("the case is not in the rule's tests")?;
+    let (mut found, mut errors, mut reported) = (0, 0, Vec::new());
+    for t in tools {
+        let codes = &t.codes;
+        let hits = crate::audit::case_hits(at, rule, t, (case.expect, test))?;
+        // an enforcement naming no codes (the tool's whole report, settings alone) is matched by any report
+        for h in hits.iter().filter(|h| codes.is_empty() || h.code.as_ref().is_some_and(|c| codes.contains(c))) {
+            found += 1;
+            if h.severity == forge_core::output::Severity::Error {
+                errors += 1;
+            }
+            let code = h.code.as_deref().unwrap_or_default();
+            reported.push(if h.message.is_empty() {
+                format!("{} {code}", t.tool)
+            } else {
+                format!("{} {code}: {}", t.tool, h.message)
+            });
+        }
+    }
+    let codes = tools.iter().flat_map(|t| t.codes.clone()).collect::<Vec<_>>().join(", ");
+    let codes = if codes.is_empty() { "no finding".to_owned() } else { codes };
+    Ok(match case.expect {
+        Expect::Match => (found > 0, if found > 0 { reported.join("; ") } else { format!("{codes} not reported") }),
+        Expect::NoMatch => (errors == 0, if errors == 0 { "no error".to_owned() } else { reported.join("; ") }),
+    })
 }
 
 /// What the cases of one repository share: the files the last case left, the type services' units, whether the
@@ -1357,71 +1114,28 @@ struct Shared {
     ready: bool,
 }
 
-/// Forge's layer of each tool the rule's `tool` enforcements run, and the include (or owned keys) that makes the
-/// project's config read it (06.59–06.64), as `forge apply` writes them; the paths written.
-fn tool_layers(
-    plan: &Plan<'_, '_>,
-    rule: &RuleId,
-    dir: &Path,
-    resolver: &ToolResolver<'_>,
-) -> Result<Vec<String>, String> {
-    use forge_tools::config::{self as tc, IncludeEdit, LayerEntry, Layering};
-    let units = plan.facts().units();
-    let mut by_tool: BTreeMap<ToolId, (Vec<LayerEntry>, BTreeSet<String>)> = BTreeMap::new();
-    for r in plan.rules().filter(|r| &r.rule.id == rule) {
-        for here in &r.units {
-            for e in &here.enforcements {
-                let (Some(t), Some(codes)) = (e.enforcement.tool_check(), e.codes_on()) else {
-                    continue;
-                };
-                let entry = LayerEntry {
-                    codes,
-                    options: t.options.iter().map(|(k, v)| (k.clone(), v.clone())).collect(),
-                    settings: Value::Object(t.settings.clone()),
-                };
-                let (entries, dirs) = by_tool.entry(t.tool.clone()).or_default();
-                if !entries.contains(&entry) {
-                    entries.push(entry);
-                }
-                dirs.insert(units.get(here.unit).dir().to_owned());
-            }
+/// Writes the tool configs `forge apply` would write in the case project (Forge's layers and the includes,
+/// 06.59–06.64); what it wrote, by path.
+fn tool_configs(loaded: &Loaded<'_>, rule: &RuleId, world: &World) -> Result<BTreeMap<String, String>, String> {
+    let facts = loaded.facts(world).map_err(|e| e.to_string())?;
+    let plan = loaded.plan(&facts).map_err(|e| e.to_string())?;
+    let specs = ToolSpecs::from_catalog(&loaded.catalog);
+    let desired =
+        forge_apply::desired::tool_configs(&plan, rule, &specs, &forge_apply::Actual::new(loaded.bases.clone()))
+            .map_err(|e| e.to_string())?;
+    let mut written: BTreeMap<String, String> = desired
+        .files
+        .into_iter()
+        .filter(|f| f.audience == Audience::Shared)
+        .map(|f| (f.path.rel().to_owned(), f.content))
+        .collect();
+    for i in desired.includes {
+        if let IncludeText::Edited(t) | IncludeText::Created(t) = i.edit {
+            written.insert(i.file.rel().to_owned(), t);
         }
     }
-    let read = |rel: &str| std::fs::read_to_string(dir.join(rel)).ok();
-    let mut written = Vec::new();
-    let mut write = |rel: String, text: &str| -> Result<(), String> {
-        write_files(dir, &BTreeMap::from([(rel.clone(), text.to_owned())])).map_err(|e| e.to_string())?;
-        written.push(rel);
-        Ok(())
-    };
-    for (tool, (entries, dirs)) in by_tool {
-        let Some(spec) = resolver.specs().get(&tool) else {
-            continue;
-        };
-        let Some(layering) = spec.config.as_ref().and_then(|c| c.layering.as_ref()) else {
-            continue;
-        };
-        let dirs: Vec<String> = dirs.into_iter().collect();
-        let edits = match layering {
-            Layering::Include(inc) => {
-                let layer = tc::render_forge_layer(spec, &entries).map_err(|e| e.to_string())?;
-                write(format!("{}/{}", tc::FORGE_LAYERS, inc.file), &layer)?;
-                tc::include_edits(spec, dir, &dirs, &read).map_err(|e| e.to_string())?
-            }
-            Layering::OwnedKeys(_) => {
-                let mut codes: Vec<String> = entries.iter().flat_map(|e| e.codes.iter().cloned()).collect();
-                codes.sort();
-                codes.dedup();
-                tc::owned_key_edits(spec, dir, &dirs, &codes, &read).map_err(|e| e.to_string())?
-            }
-        };
-        for w in edits {
-            match w.edit {
-                IncludeEdit::Edited(t) | IncludeEdit::Created(t) => write(w.file, &t)?,
-                IncludeEdit::AlreadyIncluded | IncludeEdit::Manual(_) => {}
-            }
-        }
-    }
+    let base = loaded.base();
+    write_files(base, &written).map_err(|e| e.to_string())?;
     Ok(written)
 }
 
@@ -1437,14 +1151,6 @@ impl Surroundings for CaseSurroundings<'_, '_> {
             FactValue::Known { value, .. } => Some(value),
             FactValue::Unknown => None,
         }
-    }
-
-    fn exists(&self, path: &Path) -> bool {
-        path.exists()
-    }
-
-    fn is_executable(&self, path: &Path) -> bool {
-        path.is_file()
     }
 
     fn turn_changes(&self) -> TurnChanges {
@@ -1520,14 +1226,14 @@ fn calls_of(case: &PolicyCase) -> (Vec<CaseCall>, BTreeMap<String, String>) {
 /// A policy's cases: its decider alone, run from a directory holding the case's files (04.126); `match` means
 /// the policy decides the (last) call.
 fn policy_cases(ctx: &Context<'_>, rc: &RuleCases<'_>, models: &CommandModels, policy: &Policy) -> Vec<CaseLine> {
-    let (catalog, code, scratch) = (rc.catalog, rc.code, rc.scratch);
+    let (catalog, code, scratch) = (rc.catalog, ctx.registry, rc.scratch);
     let guard = match Guard::new(models.clone(), [policy], Permissions::All) {
         Ok(g) => g,
         Err(e) => {
             return vec![CaseLine {
                 item: policy.id.to_string(),
                 case: 0,
-                expect: "match",
+                expect: Expect::Match,
                 passed: false,
                 detail: e.to_string(),
                 ms: 0,
@@ -1539,16 +1245,22 @@ fn policy_cases(ctx: &Context<'_>, rc: &RuleCases<'_>, models: &CommandModels, p
         .matching
         .iter()
         .enumerate()
-        .map(|(i, c)| ("match", i, c))
-        .chain(policy.tests.not_matching.iter().enumerate().map(|(i, c)| ("no_match", i, c)));
+        .map(|(i, c)| (Expect::Match, i, c))
+        .chain(policy.tests.not_matching.iter().enumerate().map(|(i, c)| (Expect::NoMatch, i, c)));
     let home = ctx.world.env.home_dir();
     cases
         .map(|(expect, i, case)| {
             let (calls, files) = calls_of(case);
-            let dir = scratch.join(format!("{}-{expect}-{i}", policy.id.as_str().replace('/', "-")));
+            let dir = scratch.join(format!("{}-{}-{i}", policy.id.as_str().replace('/', "-"), <&str>::from(expect)));
             let result = (|| -> Result<bool, String> {
                 std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
                 write_files(&dir, &files).map_err(|e| e.to_string())?;
+                // A case's file stands for a program as well as a source: each is executable (04.126).
+                for rel in files.keys() {
+                    use std::os::unix::fs::PermissionsExt as _;
+                    let mode = std::fs::Permissions::from_mode(0o755);
+                    std::fs::set_permissions(dir.join(rel), mode).map_err(|e| e.to_string())?;
+                }
                 let config = ProjectConfig::default();
                 let paths: Vec<String> = files.keys().cloned().collect();
                 let facts =
@@ -1577,7 +1289,7 @@ fn policy_cases(ctx: &Context<'_>, rc: &RuleCases<'_>, models: &CommandModels, p
                 Ok(decided)
             })();
             let _ = std::fs::remove_dir_all(&dir);
-            let want = expect == "match";
+            let want = expect == Expect::Match;
             let (passed, detail) = match result {
                 Ok(decided) => {
                     (decided == want, format!("{case}: {}", if decided { "decided" } else { "not decided" }))

@@ -1,6 +1,7 @@
 //! Finding the level a command works on and loading what every use case reads: the catalog, `forge.yaml`, the
 //! personal file, then the project facts and the plan, once per command.
 
+use std::borrow::Cow;
 use std::path::{Path, PathBuf};
 
 use forge_apply::Bases;
@@ -86,8 +87,8 @@ pub(crate) struct Loaded<'r> {
     pub(crate) repo: RepoId,
     /// The places apply writes and records.
     pub(crate) bases: Bases,
-    /// The packs.
-    pub(crate) catalog: Catalog,
+    /// The packs (`forge pack test` lends its own to each case project).
+    pub(crate) catalog: Cow<'r, Catalog>,
     /// `forge.yaml` (default when absent, and at user level).
     pub(crate) config: ProjectConfig,
     /// The personal file.
@@ -134,7 +135,7 @@ impl<'r> Loaded<'r> {
                     root: None,
                     repo: RepoId::of_physical_path(&claude),
                     bases: Bases::user(claude),
-                    catalog,
+                    catalog: Cow::Owned(catalog),
                     config: ProjectConfig::default(),
                     personal: PersonalConfig::default(),
                     config_exists: false,
@@ -143,23 +144,41 @@ impl<'r> Loaded<'r> {
             }
             Target::Project(_) => {
                 let root = repository(world)?;
-                let repo = RepoId::of_root(&root).map_err(|e| AppError::io(&root, e))?;
-                let claude = claude_dir(world)?;
-                let bases = Bases::project(root.clone(), claude, world.home.machine_record(&repo));
                 let catalog = catalog(ctx, Some(&root))?;
-                let (config, config_exists) = match read_optional(&root.join(PROJECT_FILE))? {
-                    Some(bytes) => {
-                        (ProjectConfig::parse(&catalog, PROJECT_FILE, &bytes).map_err(|i| refused(&i))?, true)
-                    }
-                    None => (ProjectConfig::default(), false),
-                };
-                let personal = match read_optional(&root.join(PERSONAL_FILE))? {
-                    Some(bytes) => PersonalConfig::parse(&catalog, PERSONAL_FILE, &bytes).map_err(|i| refused(&i))?,
-                    None => PersonalConfig::default(),
-                };
-                Ok(Loaded { target, root: Some(root), repo, bases, catalog, config, personal, config_exists, code })
+                Loaded::project(ctx, target, root, Cow::Owned(catalog))
             }
         }
+    }
+
+    /// The project at `root` over `catalog`: its `forge.yaml` and personal file.
+    pub(crate) fn project(
+        ctx: &Context<'r>,
+        target: Target,
+        root: PathBuf,
+        catalog: Cow<'r, Catalog>,
+    ) -> Result<Loaded<'r>, AppError> {
+        let world = ctx.world;
+        let repo = RepoId::of_root(&root).map_err(|e| AppError::io(&root, e))?;
+        let bases = Bases::project(root.clone(), claude_dir(world)?, world.home.machine_record(&repo));
+        let (config, config_exists) = match read_optional(&root.join(PROJECT_FILE))? {
+            Some(bytes) => (ProjectConfig::parse(&catalog, PROJECT_FILE, &bytes).map_err(|i| refused(&i))?, true),
+            None => (ProjectConfig::default(), false),
+        };
+        let personal = match read_optional(&root.join(PERSONAL_FILE))? {
+            Some(bytes) => PersonalConfig::parse(&catalog, PERSONAL_FILE, &bytes).map_err(|i| refused(&i))?,
+            None => PersonalConfig::default(),
+        };
+        Ok(Loaded {
+            target,
+            root: Some(root),
+            repo,
+            bases,
+            catalog,
+            config,
+            personal,
+            config_exists,
+            code: ctx.registry,
+        })
     }
 
     /// The ids of `forge.yaml` and the personal file that name nothing loaded (07.13), as lines.
@@ -213,6 +232,12 @@ impl<'r> Loaded<'r> {
                 Ok(Plan::build(facts, &decisions, level, &crate::wiring::ToolsConfigured::new(&specs, root)))
             }
         }
+    }
+
+    /// Whether `forge.yaml` decides the setup `off` (05.90: its include is never proposed nor written).
+    pub(crate) fn setup_off(&self, setup: &forge_core::ids::SetupId) -> bool {
+        let id = forge_packs::ids::Decidable::Setup(setup.clone());
+        matches!(self.config.decisions.get(&id), Some(forge_packs::model::project::Decision::Off(_)))
     }
 
     /// The repository root, or the level's base at user level.

@@ -82,6 +82,6 @@ rules give codes, and only those codes count (08.26).
 
 A commit run sets unstaged edits aside in `.git/forge-unstaged.patch` and puts them back afterwards (08.36,
 08.37). INT, HUP or TERM during a commit run kills the actions' process groups, puts the edits back and ends `not-run`
-(08.38, `interrupt.rs`): forge-core has no signal port, so forge-check takes the signals itself (signal-hook), once
-per process; outside a commit run they end the process as by default. The run's scratch directory is `<state>/<repo-id>/runs/<id>/`, and it is removed when the run ends.
+(08.38): the run holds the signals with forge-core's `world::interrupt::Guard`; outside a commit run they end the
+process as by default. The run's scratch directory is `<state>/<repo-id>/runs/<id>/`, and it is removed when the run ends.
 

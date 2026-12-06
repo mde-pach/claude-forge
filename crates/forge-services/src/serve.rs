@@ -95,14 +95,7 @@ pub struct ServeWorld<'a> {
 impl<'a> ServeWorld<'a> {
     /// The starter of this world's servers.
     pub fn starter(&self) -> Starter<'a> {
-        Starter {
-            proc: &self.world.proc,
-            clock: &self.world.clock,
-            servers: self.world.env.servers(),
-            forge: self.forge,
-            supervision: &SUPERVISION,
-            waits: &WAITS,
-        }
+        Starter::of(self.world, self.forge)
     }
 
     /// Where `name` lives.

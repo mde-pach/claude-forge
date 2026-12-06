@@ -348,8 +348,8 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   root's `test-projects/` (chapter 12), linking the installed environment into the case's repository; the rest are
   declared and not installed.
 - **04.84** A case is judged by a turn-end run (chapter 08) of the rule alone on a temporary repository, the turn
-  opened at the case's head; the rule's `tool` enforcements run with Forge's layer of their tool and its include
-  (06.59–06.64), committed with the head. A `match` case passes when the rule reports at least one finding (advice
+  opened at the case's head, as `forge check` runs one; the head is committed with the tool configs `forge apply`
+  writes for that project (Forge's layers and their includes, 06.59–06.64). A `match` case passes when the rule reports at least one finding (advice
   counts), a `no_match` case when it reports no error; a case whose rule run is skipped fails. The cases of one
   language and one set of declared packages share a repository: each case's files are written, run and removed in
   turn, and one type service per unit serves them all (started once, told which files changed, never restarted
@@ -496,7 +496,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   the argument is a command line (`Bash(rm -rf build/x)`), judged as in 04.94; for a file tool (04.95) a path,
   judged as in 04.96; for any other tool its specifier, compared as written. `match` means a permission of the
   policy covers the case. A guard case is a
-  command string or `{command, files}` (run from a directory holding `files`, its repository root); a behaviour case
+  command string or `{command, files}` (run from a directory holding `files`, each executable, its repository root); a behaviour case
   is a list of calls (`{tool, input}`, `{command}`, optional `after: <seconds>`), and `match` means the behaviour
   decides the last call.
 

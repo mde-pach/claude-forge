@@ -102,7 +102,19 @@ impl Runtime for Starting<'_, '_> {
     }
 }
 
-impl Starter<'_> {
+impl<'a> Starter<'a> {
+    /// The World's starter, with Forge's supervision and waits; `forge` is this Forge's executable.
+    pub fn of(world: &'a forge_core::world::World, forge: &'a Path) -> Starter<'a> {
+        Starter {
+            proc: &world.proc,
+            clock: &world.clock,
+            servers: world.env.servers(),
+            forge,
+            supervision: &crate::policy::SUPERVISION,
+            waits: &crate::policy::WAITS,
+        }
+    }
+
     /// Makes sure `name` answers on its socket with `fingerprint`, starting it (or replacing a stale one) when needed.
     pub fn ensure(
         &self,

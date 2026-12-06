@@ -23,7 +23,6 @@ use forge_sdk::{Ports, Registry};
 use forge_services::hub::{self, HubConfig};
 use forge_services::launch::Resolution;
 use forge_services::mcp::{self, McpConfig, McpInput};
-use forge_services::policy::{SUPERVISION, WAITS};
 use forge_services::server::{Place, ServerName};
 use forge_services::start::Starter;
 use forge_services::types::client::{self, TypesClient};
@@ -104,22 +103,10 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
         self.plan.facts()
     }
 
-    fn unit_id(&self, dir: &str) -> UnitId {
-        let units = self.facts().units();
-        units.of_dir(dir).unwrap_or_else(|| units.root().id())
-    }
-
     /// Starts the type service of each of `units` when none answers (06.126), as `forge check` does; what starting
     /// said, for the person.
     pub(crate) fn ensure_types(&self, units: &[String]) -> Vec<Note> {
-        let starter = Starter {
-            proc: &self.world.proc,
-            clock: &self.world.clock,
-            servers: self.world.env.servers(),
-            forge: self.forge,
-            supervision: &SUPERVISION,
-            waits: &WAITS,
-        };
+        let starter = Starter::of(self.world, self.forge);
         let mut notes = Vec::new();
         let mut table = ToolTable::new();
         for unit in units {
@@ -145,7 +132,7 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
     pub(crate) fn types(&self, table: &mut ToolTable, unit: &str) -> Result<TypesConfig, ServiceError> {
         let facts = self.facts();
         let catalog = facts.catalog();
-        let id = self.unit_id(unit);
+        let id = self.facts().units().owning(unit);
         let mut tools: Vec<&Tool> = Vec::new();
         let mut asked = BTreeSet::new();
         for rule in self.plan.rules() {

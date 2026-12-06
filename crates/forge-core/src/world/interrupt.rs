@@ -1,11 +1,10 @@
-//! An interrupt during a commit run (08.38): INT, HUP or TERM stops every action's process group at once, the run
-//! ends, the person's unstaged edits are put back, and the run is `not-run`. A long command that starts detached
-//! servers (`forge pack test`) holds the signals the same way ([`Hold`]): its cleanup runs, then the process ends as
-//! the signal would have ended it.
+//! The signals port: INT, HUP and TERM. A commit run (08.38) holds them with a [`Guard`]: a signal stops every
+//! action's process group at once and the run ends `not-run`. A long command that starts detached servers
+//! (`forge pack test`) holds them with a [`Hold`]: its cleanup runs, then the process ends as the signal would have
+//! ended it.
 //!
-//! forge-core has no signal port yet, so this is the smallest safe thing, kept here: the signals are taken once per
-//! process (outside a commit run each still ends the process as it would by default), a commit run marks itself
-//! active, and a watcher thread kills the process groups of the actions Forge is running when a signal comes. Every
+//! The signals are taken once per process (outside a guard each still ends the process as it would by default); a
+//! watcher thread kills the process groups of the children the World's processes run when a signal comes. Every
 //! action runs in a process group of its own (08.55), led by the child Forge started.
 
 use std::sync::Arc;
@@ -13,7 +12,7 @@ use std::sync::OnceLock;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::time::Duration;
 
-use forge_core::world::World;
+use super::World;
 
 /// The signals that interrupt a run.
 const SIGNALS: [i32; 3] = [signal_hook::consts::SIGINT, signal_hook::consts::SIGHUP, signal_hook::consts::SIGTERM];
@@ -50,13 +49,13 @@ fn flags() -> Option<&'static Flags> {
         .as_ref()
 }
 
-/// Whether the active commit run was interrupted.
-pub(crate) fn requested() -> bool {
+/// Whether a signal came while a [`Guard`] holds the signals.
+pub fn requested() -> bool {
     flags().is_some_and(|f| !f.idle.load(Ordering::SeqCst) && f.interrupted.load(Ordering::SeqCst))
 }
 
 /// A commit run's guard: while it lives a signal interrupts the run instead of ending the process.
-pub(crate) struct Guard {
+pub struct Guard {
     done: Arc<AtomicBool>,
     watcher: Option<std::thread::JoinHandle<()>>,
 }
@@ -80,7 +79,7 @@ impl Hold {
 
 impl Guard {
     /// Starts guarding: signals interrupt the run, and a watcher stops the actions' process groups when one comes.
-    pub(crate) fn start(world: &World) -> Guard {
+    pub fn start(world: &World) -> Guard {
         Guard::watch(world, None)
     }
 

@@ -20,7 +20,6 @@ use forge_packs::model::Provenance;
 use forge_packs::model::condition::Atom;
 use forge_packs::model::items::{Deliver, Enforcement, Level};
 use forge_packs::model::values::Polarity;
-use forge_services::policy::{SUPERVISION, WAITS};
 use forge_services::server::{Place, ServerName};
 use forge_services::start::Starter;
 use forge_tools::{ToolSpecs, ToolTable, Unavailable};
@@ -513,12 +512,7 @@ impl<'c> Sources<'_, '_, 'c> {
             .desired
             .includes
             .iter()
-            .filter(|i| {
-                matches!(
-                    self.loaded.config.decisions.get(&Decidable::Setup(i.setup.clone())),
-                    Some(forge_packs::model::project::Decision::Off(_))
-                )
-            })
+            .filter(|i| self.loaded.setup_off(&i.setup))
             .map(|i| {
                 format!(
                     "{}: declined, so {}'s audit is unsatisfied for the rules that need {}'s include (config)",
@@ -644,33 +638,15 @@ impl<'c> Sources<'_, '_, 'c> {
         };
         let world = self.ctx.world;
         let facts = self.plan.facts();
-        let starter = Starter {
-            proc: &world.proc,
-            clock: &world.clock,
-            servers: world.env.servers(),
-            forge: self.ctx.exe,
-            supervision: &SUPERVISION,
-            waits: &WAITS,
-        };
-        let mut names: Vec<(ServerName, String)> = Vec::new();
-        let mut seen = BTreeSet::new();
-        for lang in facts.catalog().ecosystems().languages.values() {
-            let Some((tool, _)) = &lang.types else {
-                continue;
-            };
-            if self.specs.get(tool).is_none() {
-                continue;
-            }
-            let Some(at) = self.plan.activation().at(&lang.pack) else {
-                continue;
-            };
-            for unit in at.units(facts.units()) {
-                let dir = facts.units().get(unit).dir().to_owned();
-                if seen.insert(dir.clone()) {
-                    names.push((ServerName::Types { unit: dir.clone() }, forge_services::types::client::label(&dir)));
-                }
-            }
-        }
+        let starter = Starter::of(world, self.ctx.exe);
+        // The type services a check or a session starts (06.126).
+        let mut names: Vec<(ServerName, String)> = self
+            .plan
+            .type_units(|_| true)
+            .into_iter()
+            .map(|dir| (forge_services::types::client::label(&dir), ServerName::Types { unit: dir }))
+            .map(|(label, name)| (name, label))
+            .collect();
         // The LSP hubs and MCP servers of the tools the plan resolves (06.119, R134).
         let used: BTreeSet<&forge_core::ids::ToolId> = self.table.iter().map(|(t, _, _)| t).collect();
         let mut lsp = BTreeSet::new();

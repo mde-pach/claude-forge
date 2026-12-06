@@ -336,7 +336,7 @@ pub(crate) fn is_binary(bytes: &[u8]) -> bool {
 
 /// Runs one job.
 pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>) -> Done {
-    if crate::interrupt::requested() {
+    if forge_core::world::interrupt::requested() {
         return Done::of(RuleRun::NotDue);
     }
     match job.work {

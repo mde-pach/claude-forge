@@ -376,25 +376,13 @@ fn round(
             continue;
         }
         let accepted = match p {
-            Proposal::GitHook => {
+            // The commit check: `--yes` accepts git's hook, never a hook manager's block.
+            Proposal::GitHook | Proposal::Block => {
+                let hook = *p == Proposal::GitHook;
+                let at = if hook { "(git's pre-commit hook)".to_owned() } else { format!("in {}", c.path) };
                 flags.pre_commit
-                    || propose(
-                        ctx,
-                        flags,
-                        true,
-                        "Check commits with claude-forge check --changed (git's pre-commit hook)?",
-                    )
-                    .unwrap_or(false)
-            }
-            Proposal::Block => {
-                flags.pre_commit
-                    || propose(
-                        ctx,
-                        flags,
-                        false,
-                        &format!("Check commits with claude-forge check --changed in {}?", c.path),
-                    )
-                    .unwrap_or(false)
+                    || propose(ctx, flags, hook, &format!("Check commits with claude-forge check --changed {at}?"))
+                        .unwrap_or(false)
             }
             Proposal::Include(setup) | Proposal::Setup(setup) => {
                 match propose(ctx, flags, true, &format!("Add forge's include to {}?", c.path)) {

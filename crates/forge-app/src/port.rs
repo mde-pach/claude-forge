@@ -15,7 +15,7 @@ use forge_core::world::home::RepoId;
 pub struct StdoutClosed;
 
 /// Where a use case's words go.
-pub trait Out {
+pub trait Out: Sync {
     /// Writes `text` to stdout as it is (a report, a capability's text, JSON).
     fn print(&self, text: &str) -> Result<(), StdoutClosed>;
 
@@ -69,7 +69,7 @@ pub enum Reply {
 }
 
 /// The person at the terminal.
-pub trait Prompt {
+pub trait Prompt: Sync {
     /// Whether a person can be asked at all.
     fn terminal(&self) -> Terminal;
 
@@ -92,7 +92,7 @@ impl Prompt for NoTerminal {
 }
 
 /// The notes hooks recorded for the person in the repository's state (11.9, 11.10).
-pub trait RecordedNotes {
+pub trait RecordedNotes: Sync {
     /// The recorded notes, removed from the store (`forge status` and `forge apply` print them, then clear them).
     fn take(&self, repo: &RepoId) -> Vec<Note>;
 }

@@ -45,6 +45,9 @@ Ports (`port`):
 - `report`: the one report model (11.17). `SectionKey` is the single ordered table; text and JSON both render from
   it, so the section names match (11 Formats, "Report JSON"). `about(id)` gives `explain`'s view, `diff_text()` gives
   `diff`'s, and `unified` is the unified diff.
+- `check::checking`: a loaded project made ready to check (its plan, tools and units). `forge check` runs through
+  it, and so does `forge pack test`: a case is written as a project (its head committed with the tool configs
+  forge-apply's `tool_configs` gives), checked, and its findings compared with what the case expects (04.84).
 - `writing`: consent, stuck changes, and the write. `apply` and `remove` share it.
 - `forge_yaml`: records decisions in place in block-style `decisions`. For a flow-style mapping, the entries are
   printed instead (07.27).
@@ -63,11 +66,8 @@ Resolution 121 is handled here in two places:
   not done, and apply does not run audits (06.104 lists it).
 - 12.6: `forge apply` refuses a Claude Code older than the minimum, but not yet a missing `claude` (the behaviour
   tests' PATH has none; the harness needs a `claude` stub first).
-- `pack test` has these gaps:
-  - `tests.deps` is not written: resolution 156's `write-deps` code kind needs forge-packs (the kind) and
-    forge-ecosystems (the code); the spec has it.
-  - A text case's path is still guessed from the language's `example` and the scope's first glob: resolution 157's
-    `path:` needs forge-packs and the packs migrated; the spec has it.
+- `pack test` judges a rule of `tool` enforcements alone through the audit (`audit::case_hits`), not through a
+  check run: forge-check runs a tool only from the rules that run it.
 - forge-hooks still has its own copy of `needs_types` (forge-model's `RuleInUnit::asks_types` now) and of the
   Claude Code input keys (forge-guard's `ToolCall::PATH_KEYS`, `COMMAND_KEY`).
 - A setup extension cannot give its own `why` (forge-sdk's `SetupResponse::Proposed` has none), so a setup `why`

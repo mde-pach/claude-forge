@@ -129,6 +129,17 @@ impl Units {
         self.units.iter().find(|u| u.dir == dir).map(|u| u.id)
     }
 
+    /// The unit of a directory, else the root.
+    pub fn owning(&self, dir: &str) -> UnitId {
+        self.of_dir(dir).unwrap_or(UnitId::ROOT)
+    }
+
+    /// The unit holding `id`'s directory, one level up; `None` at the root.
+    pub fn parent(&self, id: UnitId) -> Option<UnitId> {
+        let dir = self.get(id).dir();
+        (!dir.is_empty()).then(|| self.of_path(dir))
+    }
+
     /// The units of a repository with no package: the root alone, holding every file.
     pub(crate) fn root_only(files: &RepoFiles) -> Units {
         Units {

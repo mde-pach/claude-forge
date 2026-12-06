@@ -164,7 +164,7 @@ impl FactsUnits {
                             bins.push(p);
                         }
                     }
-                    at = parent_unit(facts, id);
+                    at = facts.units().parent(id);
                 }
                 let mut holds = BTreeMap::new();
                 for tool in catalog.tools() {
@@ -197,23 +197,6 @@ impl forge_check::UnitViews for FactsUnits {
     fn unit(&self, dir: &str) -> &(dyn UnitView + Sync) {
         self.at(dir)
     }
-}
-
-/// The unit holding `id`'s directory, one level up; `None` at the root.
-fn parent_unit(facts: &ProjectFacts<'_>, id: UnitId) -> Option<UnitId> {
-    let units = facts.units();
-    let dir = units.get(id).dir();
-    if dir.is_empty() {
-        return None;
-    }
-    let mut up = dir;
-    while let Some((head, _)) = up.rsplit_once('/') {
-        if let Some(u) = units.of_dir(head) {
-            return Some(u);
-        }
-        up = head;
-    }
-    Some(units.root().id())
 }
 
 /// The ecosystem `tool_runs` launches of each tool whose package the unit declares, by tool and the runtime its

@@ -12,7 +12,6 @@ mod change;
 mod error;
 mod exec;
 mod functions;
-mod interrupt;
 mod manifest;
 mod outcome;
 mod policy;
@@ -28,7 +27,6 @@ pub use error::CheckError;
 pub use exec::EngineFunctions;
 pub use exec::astgrep::AstGrammars;
 pub use functions::{ApprovedTests, Engine, TestBlocks, TestEdit, TestEditKind, register};
-pub use interrupt::{Cleanup, Hold};
 pub use outcome::{Candidate, Origin, Part, Ran, RuleRun, RuleRunRecord, Skip};
 pub use policy::{
     AdviceRules, AdviceShown, AfterFailure, Area, BaseComparison, BranchBase, ByFile, Cap, Downloads, Elsewhere, Fixes,

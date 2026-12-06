@@ -7,6 +7,7 @@ pub mod env;
 pub mod git;
 pub mod home;
 pub mod http;
+pub mod interrupt;
 pub mod proc;
 
 use clock::Clock;
