@@ -100,12 +100,9 @@ pub(crate) fn perform(exec: &Exec<'_>, job: &Job<'_>, action: &Action, files: &[
             let call = OpCall { tool: tool.clone(), op: op.clone(), args: args.clone() };
             tool_op(exec, job, &call, Budget { files, timeout, own })
         }
-        Action::Shell { script, tools, read } => shell::run(
-            exec,
-            job,
-            shell::Script { text: script, tools, read: read.as_ref() },
-            Budget { files, timeout, own },
-        ),
+        Action::Shell { script, tools } => {
+            shell::run(exec, job, shell::Script { text: script, tools }, Budget { files, timeout, own })
+        }
         Action::Function { function, with } => {
             let request = request(exec, job, files, with, None);
             let sdk = pack_tools(exec, job, &request);

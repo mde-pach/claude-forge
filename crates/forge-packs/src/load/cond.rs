@@ -376,23 +376,9 @@ fn key_atom(k: &w::KeyAtom, at: &At<'_>, issues: &mut Issues) -> Option<KeyAtom>
             return None;
         }
     };
-    let format = match k.format {
-        Some(w::KeyFormat::Toml) => DataFormat::Toml,
-        Some(w::KeyFormat::Json) => DataFormat::Json,
-        Some(w::KeyFormat::Jsonc) => DataFormat::Jsonc,
-        Some(w::KeyFormat::Yaml) => DataFormat::Yaml,
-        Some(w::KeyFormat::Ini) => DataFormat::Ini,
-        None => match DataFormat::from_extension(&file) {
-            Some(f) => f,
-            None => {
-                issues.error(
-                    at.file,
-                    at.pointer.clone(),
-                    format!("the format of {file} is not implied by its extension: give format"),
-                );
-                return None;
-            }
-        },
+    let Some(format) = DataFormat::from_extension(&file) else {
+        issues.error(at.file, at.pointer.clone(), format!("the format of {file} is not implied by its extension"));
+        return None;
     };
     let mut tests = Vec::new();
     if let Some(is) = k.is {

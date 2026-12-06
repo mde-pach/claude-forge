@@ -4,7 +4,7 @@ use indexmap::IndexMap;
 use schemars::JsonSchema;
 use serde::Deserialize;
 
-use super::condition::{Place, ValueKind};
+use super::condition::ValueKind;
 use super::{OneOrMany, True};
 
 /// A named set of repository files.
@@ -15,9 +15,6 @@ pub(crate) struct RoleFile {
     pub(crate) description: String,
     /// Default patterns (`!glob` excludes).
     pub(crate) files: Option<Vec<String>>,
-    /// What its globs are relative to: the unit (default) or the repository root.
-    #[serde(rename = "in")]
-    pub(crate) in_: Option<Place>,
     /// Patterns read from a tool's configuration.
     pub(crate) config: Option<Vec<Part>>,
     /// Umbrella roles whose patterns include this role's.

@@ -75,7 +75,6 @@ pub(crate) struct KeyRef {
 #[derive(Debug, Clone, Deserialize)]
 pub(crate) struct KeySet {
     pub(crate) file: String,
-    pub(crate) format: Option<Format>,
     #[serde(default)]
     pub(crate) workspaces: bool,
     pub(crate) unless: Option<KeyIf>,

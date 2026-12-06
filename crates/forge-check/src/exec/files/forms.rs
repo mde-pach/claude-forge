@@ -56,19 +56,11 @@ pub(super) struct PairW {
     report: Report,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-enum ChangeKind {
-    Modified,
-    Deleted,
-}
-
 /// `immutable` as written.
 #[derive(Debug, Clone, Deserialize)]
 pub(super) struct ImmutableW {
     #[serde(flatten)]
     set: SetW,
-    changes: Option<Vec<ChangeKind>>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -80,8 +72,6 @@ pub(super) struct CopyOfW {
 #[derive(Debug, Clone, Deserialize)]
 pub(super) struct SiblingW {
     name: String,
-    #[serde(default)]
-    ignored: bool,
 }
 
 /// `forbidden` as written.
@@ -154,12 +144,12 @@ fn group_of(tree: &Tree<'_>, g: &GroupW, unless: Option<&fancy_regex::Regex>, fi
 }
 
 /// A pair (04.58–04.60).
-pub(super) fn pair(tree: &Tree<'_>, p: &PairW, common: &SetW, says: &str) -> Result<Vec<Said>, String> {
+pub(super) fn pair(tree: &Tree<'_>, p: &PairW, says: &str) -> Result<Vec<Said>, String> {
     if p.companion.is_some() {
-        return companion(tree, p, common, says);
+        return companion(tree, p, says);
     }
     let side = p.changed.clone().unwrap_or_default();
-    let side_set = side.set.or(common);
+    let side_set = &side.set;
     let sel = Sel::new(tree, &side_set, None)?;
     let changed: Vec<String> = tree
         .changed()
@@ -260,12 +250,12 @@ fn template_glob(t: &str) -> String {
 }
 
 /// A pair of each file of `changed` and its companion (04.59).
-fn companion(tree: &Tree<'_>, p: &PairW, common: &SetW, says: &str) -> Result<Vec<Said>, String> {
+fn companion(tree: &Tree<'_>, p: &PairW, says: &str) -> Result<Vec<Said>, String> {
     let Some(c) = &p.companion else {
         return Ok(Vec::new());
     };
     let side = p.changed.clone().unwrap_or_default();
-    let sel = Sel::new(tree, &side.set.or(common), None)?;
+    let sel = Sel::new(tree, &side.set, None)?;
     let globs = Globs::new(tree, &c.first.iter().map(|t| template_glob(t)).collect::<Vec<_>>())?;
     let line = regex(&c.line)?;
     // Every file of the set when a companion may have changed, else the changed ones.
@@ -301,9 +291,8 @@ fn companion(tree: &Tree<'_>, p: &PairW, common: &SetW, says: &str) -> Result<Ve
 }
 
 /// Files the base had that the change modified or deleted (04.61).
-pub(super) fn immutable(tree: &Tree<'_>, m: &ImmutableW, common: &SetW, says: &str) -> Result<Vec<Said>, String> {
-    let sel = Sel::new(tree, &m.set.or(common), None)?;
-    let allowed = |k: ChangeKind| m.changes.as_ref().is_none_or(|c| c.contains(&k));
+pub(super) fn immutable(tree: &Tree<'_>, m: &ImmutableW, says: &str) -> Result<Vec<Said>, String> {
+    let sel = Sel::new(tree, &m.set, None)?;
     let mut out = Vec::new();
     for f in tree.changed() {
         if !sel.has(tree, f) || !tree.in_base(f) {
@@ -314,7 +303,7 @@ pub(super) fn immutable(tree: &Tree<'_>, m: &ImmutableW, common: &SetW, says: &s
             continue;
         }
         let what = match tree.now(f) {
-            None => ChangeKind::Deleted,
+            None => "deleted",
             Some(now) => {
                 let same = match &sel.compare {
                     Some(l) => l.read(f, Some(&was)) == l.read(f, Some(&now)),
@@ -323,15 +312,8 @@ pub(super) fn immutable(tree: &Tree<'_>, m: &ImmutableW, common: &SetW, says: &s
                 if same {
                     continue;
                 }
-                ChangeKind::Modified
+                "modified"
             }
-        };
-        if !allowed(what) {
-            continue;
-        }
-        let what = match what {
-            ChangeKind::Modified => "modified",
-            ChangeKind::Deleted => "deleted",
         };
         out.push(Said { at: Some(f.clone()), line: None, message: fill(says, &[("file", f), ("what", what)]) });
     }
@@ -358,11 +340,10 @@ fn ancestors(f: &str) -> Vec<String> {
 pub(super) fn forbidden(
     tree: &Tree<'_>,
     t: &ForbiddenW,
-    common: &SetW,
     says: &str,
 ) -> Result<Vec<(Said, String)>, String> {
-    let set = t.set.or(common);
-    let sel = Sel::new(tree, &set, None)?;
+    let set = &t.set;
+    let sel = Sel::new(tree, set, None)?;
     let has = |p: &str| sel.has(tree, p);
     let project = tree.project();
     // The set's files: changed ones (every project file in the full report); without `files`, the rule's files.
@@ -453,7 +434,7 @@ pub(super) fn forbidden(
             }
         } else if let Some(s) = &t.sibling {
             let sib = join(dir_of(&f), &s.name);
-            if tree.ignored(&sib) != s.ignored {
+            if tree.ignored(&sib) {
                 continue;
             }
             sib

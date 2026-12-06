@@ -26,7 +26,6 @@ struct Entry {
 #[derive(Debug, Clone, Deserialize)]
 struct Unless {
     group: usize,
-    field: Option<String>,
     matches: Option<String>,
     rows: Option<BTreeMap<String, Value>>,
 }
@@ -68,7 +67,6 @@ fn selects(rows: &BTreeMap<String, Value>, fields: &Value) -> bool {
     rows.iter().all(|(field, test)| {
         let v = fields.get(field).unwrap_or(&Value::Null);
         match test {
-            Value::Object(o) if o.contains_key("not") => o.get("not") != Some(v),
             Value::Object(o) if o.contains_key("present") => o.get("present") == Some(&Value::Bool(!v.is_null())),
             Value::Array(items) => items.contains(v),
             other => other == v,
@@ -143,10 +141,7 @@ fn patterns(exec: &Exec<'_>, g: &Grep, o: &Options) -> Result<Vec<Compiled>, Str
                     t.entries
                         .iter()
                         .filter(|(_, f)| u.rows.as_ref().is_none_or(|r| selects(r, f)))
-                        .filter_map(|(k, f)| match &u.field {
-                            Some(field) => f.get(field).and_then(scalar),
-                            None => Some(k.clone()),
-                        })
+                        .map(|(k, _)| k.clone())
                         .collect()
                 })
                 .unwrap_or_default();

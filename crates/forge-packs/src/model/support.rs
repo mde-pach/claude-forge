@@ -46,9 +46,7 @@ pub struct Role {
     pub provenance: Provenance,
     /// One line: what the files are.
     pub description: String,
-    /// What its globs (`files`, a part's `otherwise`) are relative to.
-    pub anchor: RoleAnchor,
-    /// The default patterns.
+    /// The default patterns, relative to the unit holding the file (03.62).
     pub files: Globs,
     /// Patterns read from tools' configuration, each part as validated.
     pub config: Vec<Section>,
@@ -58,13 +56,11 @@ pub struct Role {
     pub markers: BTreeSet<RoleMarker>,
 }
 
-/// What a role's own globs are relative to (spec 03 `roles/<name>.yaml` `in`).
+/// What a role's pattern is relative to (03.62).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum RoleAnchor {
-    /// The unit holding the file (`in: unit`, the default).
+    /// The unit holding the file: a role's own globs.
     Unit,
-    /// The project root of the unit holding the file (`in: project`; spec 03 "Project root").
-    ProjectRoot,
     /// The repository root: patterns read from a tool's configuration or `forge.yaml` (never written in a pack).
     Repository,
 }

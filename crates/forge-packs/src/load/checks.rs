@@ -35,9 +35,6 @@ pub(crate) fn rule(w: &wr::RuleFile, s: &Subject<'_>, ctx: &mut Ctx<'_>) {
             wr::Enforcement::Run(r) => {
                 let p = ptr(&p, "run");
                 files_action(r, &p, s, ctx);
-                if matches!(r.base, Some(wr::Base::Branch)) && r.format_stdin.is_some() {
-                    ctx.issues.error(s.file, ptr(&p, "format_stdin"), "base: branch takes no format_stdin (04.77)");
-                }
             }
             wr::Enforcement::Files(f) => companion(f, &ptr(&p, "files"), s.file, ctx),
         }
@@ -374,11 +371,8 @@ fn simple_commands(line: &str) -> Vec<Vec<String>> {
 
 /// 04.77: `base: branch` takes no rule `fix`.
 fn branch_and_fix(w: &wr::RuleFile, file: &FileRef, ctx: &mut Ctx<'_>) {
-    let branch = w.enforce.iter().any(|e| match e {
-        wr::Enforcement::Run(r) => matches!(r.base, Some(wr::Base::Branch)),
-        wr::Enforcement::Files(f) => matches!(f.base, Some(wr::Base::Branch)),
-        _ => false,
-    });
+    let branch =
+        w.enforce.iter().any(|e| matches!(e, wr::Enforcement::Files(f) if matches!(f.base, Some(wr::Base::Branch))));
     if branch && w.fix.is_some() {
         ctx.issues.error(file, "/fix", "a rule with a base: branch enforcement has no fix (04.77)");
     }

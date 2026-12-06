@@ -658,9 +658,9 @@ impl Eval<'_> {
                     let Some(set) = &a.p.set else { continue };
                     let sources = if set.workspaces { tree.workspace_files(&set.file) } else { vec![set.file.clone()] };
                     let docs: Vec<Value> = if set.workspaces {
-                        sources.iter().filter_map(|f| tree.document_at(side, f, set.format)).collect()
+                        sources.iter().filter_map(|f| tree.document_at(side, f, None)).collect()
                     } else {
-                        sources.iter().filter_map(|f| tree.enclosing_document(side, f, set.format)).collect()
+                        sources.iter().filter_map(|f| tree.enclosing_document(side, f, None)).collect()
                     };
                     let names = ops::set_names(set, &docs);
                     if names.is_empty() {

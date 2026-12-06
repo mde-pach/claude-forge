@@ -18,13 +18,11 @@ use super::{Done, Exec, Job};
 use crate::change::Change;
 use crate::outcome::{Candidate, Ran, RuleRun, Skip};
 pub(crate) use related::files_via;
-use sets::{Entries, SetW};
+use sets::Entries;
 
-/// A `files` enforcement as written: the common file set fields and the one form (04.56, Formats).
+/// A `files` enforcement as written: its one form (04.56, Formats).
 #[derive(Debug, Deserialize)]
 struct SpecW {
-    #[serde(flatten)]
-    common: SetW,
     pair: Option<forms::PairW>,
     immutable: Option<forms::ImmutableW>,
     forbidden: Option<forms::ForbiddenW>,
@@ -219,16 +217,16 @@ pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>, check: &FilesCheck) -> Done {
     let says = check.says.as_str();
     let found: Result<Vec<Candidate>, String> = match (check.form, &spec) {
         (FilesForm::Pair, SpecW { pair: Some(p), .. }) => {
-            forms::pair(&tree, p, &spec.common, says).map(|s| self_attributed(&tree, s))
+            forms::pair(&tree, p, says).map(|s| self_attributed(&tree, s))
         }
         (FilesForm::Immutable, SpecW { immutable: Some(m), .. }) => {
-            forms::immutable(&tree, m, &spec.common, says).map(|s| self_attributed(&tree, s))
+            forms::immutable(&tree, m, says).map(|s| self_attributed(&tree, s))
         }
         (FilesForm::Related, SpecW { related: Some(r), .. }) => {
-            related::related(&tree, r, &spec.common, says).map(|s| self_attributed(&tree, s))
+            related::related(&tree, r, says).map(|s| self_attributed(&tree, s))
         }
         (FilesForm::Forbidden, SpecW { forbidden: Some(f), .. }) => {
-            forms::forbidden(&tree, f, &spec.common, says).map(|placed| {
+            forms::forbidden(&tree, f, says).map(|placed| {
                 placed
                     .into_iter()
                     .map(|(said, judged)| Candidate {

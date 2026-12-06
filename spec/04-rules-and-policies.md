@@ -28,7 +28,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 - **Pack extension** (chapter 02): as an action, one bound in its pack's `code:` list with kind `check`. Engine
   functions and pack extensions follow one contract (chapter 08).
 - **Fix**: an action that repairs what a rule reports; runs apply it as their policy allows (chapter 08).
-- **Stand-in**: a pattern enforcement marked `stand_in`, used only where the rule's `tool` enforcement is not in
+- **Stand-in**: an `ast-grep` enforcement marked `stand_in`, used only where the rule's `tool` enforcement is not in
   effect.
 - **In effect here**: an enforcement of an active rule that applies in a unit: none of the reasons of 04.86 holds.
 - **Test case**: one input of a rule's or policy's `tests`; `match` cases must be reported, `no_match` cases must not.
@@ -134,13 +134,13 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   its `rows` selects, `{key}` in its `pattern` being the record's key and `{<field>}` a scalar field's value, both
   regex-escaped. Without `rows`, the entry is one pattern and names no field. A grep with both `table` and `records`
   is refused.
-- **04.34** `rows` selects records by field: a value (equal), `{not: <value>}`, a list (one of them),
-  `{present: true|false}` (the field is non-null or null).
+- **04.34** `rows` selects records by field: a value (equal), a list (one of them), `{present: true|false}` (the
+  field is non-null or null).
 - **04.35** An entry's `says` is its finding's message (`{key}` and `{<field>}` the record's, `{<n>}` the match's group
   `n`); without `says` the message is the description. A line gives one finding per distinct message.
 - **04.36** An entry's `unless` drops a match by its group `group`: `{group, matches}`, when the group matches the
-  regex `matches`; `{group, field?, rows?}`, when the group equals the `field` (absent: the record's key) of a record of
-  `table` that `rows` selects (absent: any record).
+  regex `matches`; `{group, rows?}`, when the group equals the key of a record of `table` that `rows` selects
+  (absent: any record).
 - **04.37** A `table` naming an unknown data name, a `{<field>}` no record has, or a placeholder in an entry without
   `rows`, is refused at load; the data file is part of the rule's content hash (chapter 10).
 - **04.38** `records: <name>` reads logical records instead of lines, with the record syntax `data/<name>.yaml`
@@ -157,7 +157,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   `{options}`, `{instead}`.
 - **04.41** A rule has at most one `grep` enforcement; a grep with both `pattern` and `patterns`, or with none of
   `pattern`, `patterns`, `table` and `records`, is refused.
-- **04.42** `stand_in: true` (either pattern kind) makes the enforcement apply only in units where none of the rule's
+- **04.42** `stand_in: true` (an `ast-grep` enforcement) makes it apply only in units where none of the rule's
   `tool` enforcements is in effect; `stand_in` in a rule with no `tool` enforcement is refused.
 
 #### Tool enforcements: `tool`
@@ -239,13 +239,12 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   joined by `, `). Every `pair` text also takes `{if}`: the first group of the first `if` set's `content` match
   (empty when it has no `content` or no group).
 - **04.61** `immutable`: each file of the set the base had and the change modified or deleted is a finding (`{what}`:
-  `modified`, `deleted`); `content` is asked of the base copy; `compare` says what may change; `changes: [deleted]`
-  limits it to deletions.
-- **04.62** `forbidden`: each changed file of the set (each project file in the full report) is a finding, narrowed
+  `modified`, `deleted`); `content` is asked of the base copy; `compare` says what may change.
+- **04.62** `forbidden`: each changed file of `files` (each project file in the full report) is a finding, narrowed
   by `content`, `attribute` (git sets it), `unless_attribute`, `added_only` (created by the change), `size_over`
   (bytes: a file over it, or taken past it), `copy_of: {pattern, original}` (its name matches `pattern` and the file
   `original` renders exists, `{original}` in texts); `marker` and `directories` move the finding to the shallowest
-  directory concerned (`<dir>/`), `sibling: {name, ignored}` to the sibling; `depends_on` asks every file of the set in
+  directory concerned (`<dir>/`), `sibling: {name}` to the sibling git does not ignore; `depends_on` asks every file of the set in
   a changed file's directory and below.
 - **04.63** `related`: each changed file of `files` narrowed by `named` declares names (`names.first`: sources tried
   in order, a `pattern` or a `within` block with `has`; `new: true` only names the base copy lacked); its related
@@ -270,7 +269,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 - **04.67** A `run` enforcement has a `phase` (`format`, `lint`, `codegen`, `typecheck`, `migration`, `test`) and a
   `whole` action, optionally a `files` action; runs choose between them (chapter 08).
 - **04.68** An action is exactly one of: `{tool, op, args}` (a tool operation, chapter 06), `{function, with}` (an
-  engine function), `{extension, with}` (a pack extension), `{shell, tools, read}` (a shell command).
+  engine function), `{extension, with}` (a pack extension), `{shell, tools}` (a shell command).
 - **04.69** A `files` action must be able to receive files: an operation whose definition takes files, a function or
   extension (files are in its request), or a shell command holding `{files}`; otherwise refused at load.
 - **04.70** A tool operation runs through the tool table (chapter 06); its output is read by the tool's reader, its
@@ -290,7 +289,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   value of `<key>` in the rule's pack's settings, 07.35; empty when unset; a key the pack's `settings` Shape does not
   declare is refused at load), `{op:<tool>/<op>}` (the operation's resolved command line). No environment variable
   passes Forge's context.
-- **04.74** A shell command's output is read by the reader of `read: <tool>`, else as lines `path:line[:col] message`,
+- **04.74** A shell command's output is read as lines `path:line[:col] message`,
   each line naming no location ending the finding before it; exit 0 with no finding is a pass. Its exit statuses are
   04.130's.
 - **04.75** A shell command whose command line has a command position running a driven tool (one with `versions`,
@@ -302,8 +301,8 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   `fail_on_warnings: true` counts warnings as errors; `timeout` is 1–600 seconds (absent: 300, 08.6); `format_stdin` (format and lint
   only) is the formatter as a filter on `{file}`; `files_via` maps the run's files to those the `files` action
   gets (04.129); `when` is a Condition on this enforcement alone.
-- **04.77** `base: branch` makes the enforcement's change the branch's (chapter 08); with `fix`, `format_stdin` or a
-  rule `fix`, refused.
+- **04.77** `base: branch` makes the enforcement's change the branch's (chapter 08); a rule with one and a `fix` is
+  refused.
 - **04.129** `files_via: {data: <name>}` maps each of the run's files through the `related` entry of the data
   `<name>` (`data/<name>.yaml`, Formats); a data name that is not loaded, or whose data has no `related` entry or a
   malformed one, is rejected at load. A file takes the first rule of the entry whose `named` matches its name, and is replaced by the files its
@@ -338,7 +337,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   enforcements without `settings`; a rule whose `when` reads a machine fact. A missing `tests` otherwise is refused at
   load.
 - **04.83** A test case is a fixture `{head, files}`: `head` committed first, `files` written over it as the change;
-  `files` names each path. A plain-text case (a string, or `{code, text}`) is allowed only when the rule's scope is
+  `files` names each path. A plain-text case (a string) is allowed only when the rule's scope is
   one literal path (a single glob without `*`, `?`, `[` or `{`): it is that file's text. A text case of any other
   rule is refused at load. `tests.deps` lists the packages (`{ecosystem, name, version}`) the case's project
   declares, every package its rule's and packs' conditions need: the ecosystem's `write-deps` code (02 Code kinds)
@@ -356,8 +355,6 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   between cases); a group of more than 32 cases is split evenly over several such repositories. The repositories run
   on a pool of workers, one per core, the largest first. A case with its own `forge.yaml` or packs runs in a
   repository of its own.
-- **04.85** A test case of a rule with `tool` enforcements may name `code`; the audit (chapter 06) then expects that
-  code, and so does `forge pack test`: only findings with that code count for the case.
 
 #### In effect here
 
@@ -536,11 +533,11 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 | `key` | | ✓ | list of record keys (04.39) |
 | `after` | | ✓ | `{key: [record key], pattern}` (04.39) |
 | `installs` | | ✓ | `{which: any \| unlocked, says: {<kind>: text}}` (04.40) |
-| `stand_in` | ✓ | ✓ | `true` (04.42) |
+| `stand_in` | ✓ | | `true` (04.42) |
 
 A `patterns` entry: `pattern` (required; `{key}`, `{<field>}` with `table`), `rows` (map field → selector: a value, a
-list of values, `{not: <value>}`, `{present: true | false}`; 04.34), `says`, `unless` (`{group, matches}` or
-`{group, field?, rows?}`, 04.36), `at` (the group whose start is the finding's line, 04.39).
+list of values, `{present: true | false}`; 04.34), `says`, `unless` (`{group, matches}` or
+`{group, rows?}`, 04.36), `at` (the group whose start is the finding's line, 04.39).
 
 A `where` test, keyed by the metavariable's name without `$` (`M` for `$M`):
 
@@ -549,11 +546,9 @@ A `where` test, keyed by the metavariable's name without `$` (`M` for `$M`):
 | `{type: <spec> \| [<spec>]}` | inferred type is one of the specs |
 | `{declared: <spec> \| [<spec>]}` | symbol is declared as one of the specs |
 | `{deprecated: true}` | symbol is deprecated |
-| `{not: <test>}` | test does not hold |
 
-A spec is `{package?, module?, name?, unknown?}`: `package`, `module` and `name` are each a string or a list (any of
-them), an absent one matching any; `unknown: match | no-match` (default `no-match`) says whether a type the service
-reports as unknown matches.
+A spec is `{package?, module?, name?}`: each a string or a list (any of them), an absent one matching any; a type the
+service reports as unknown matches no spec.
 
 ### `tool`
 
@@ -615,11 +610,11 @@ enforce:
 
 | Where | Fields |
 |---|---|
-| common | `says` (required, the finding's text), `phase` (default `lint`), `base` (`change` \| `branch`), and the file set fields `files`, `matching`, `content`, `compare` |
+| common | `says` (required, the finding's text), `phase` (default `lint`), `base` (`change` \| `branch`) |
 | `pair` | `changed: <set>`, `needs: [<set>]`, `if: [<set>]`, `group: {nearest, unless?}`, `companion: {first: [template], line: regex, unmatched: text}`, `report: each \| once` |
-| `immutable` | the file set fields, `changes: [modified \| deleted]` |
-| `forbidden` | the file set fields, `attribute`, `unless_attribute`, `added_only: true`, `size_over` (bytes), `copy_of: {pattern, original}`, `marker: [file name]`, `directories: true`, `sibling: {name, ignored?: true}`, `depends_on: [glob]` |
-| `related` | the file set fields, `named: [glob]`, `names: {first: [{pattern?, within?: <block>, has?}], new?: true, known?: [name]}` (required), `related: {templates?: [template], files?: [glob], same?: template}` (required), `package: [file name]`, `mention`, `established: true`, `comments: true` |
+| `immutable` | the file set fields |
+| `forbidden` | `files`, `content`, `attribute`, `unless_attribute`, `added_only: true`, `size_over` (bytes), `copy_of: {pattern, original}`, `marker: [file name]`, `directories: true`, `sibling: {name}`, `depends_on: [glob]` |
+| `related` | `files`, `named: [glob]`, `names: {first: [{pattern?, within?: <block>, has?}], new?: true, known?: [name]}` (required), `related: {templates?: [template], files?: [glob], same?: template}` (required), `package: [file name]`, `mention`, `established: true`, `comments: true` |
 
 Text placeholders, per form: `pair` `{file}` (per file), `{dir}` and `{value}` (per group), `{files}` and `{groups}`
 (`report: once`), `{if}` (04.60), `companion.unmatched` `{file}`, `{companion}` (04.59); `immutable` `{file}`,
@@ -644,12 +639,11 @@ value must differ from the base's), and `any: [<set>]` (one of several sets).
 | `config_files` | globs, `@role` (`lint` only) |
 | `fail_on_warnings` | `true` |
 | `timeout` | seconds, 1–600; absent: 300 (chapter 08's run policy) |
-| `base` | `change` (default) \| `branch` |
 | `format_stdin` | action taking `{file}` (`format`, `lint` only) |
 | `files_via` | `{data: <data name>}` \| `tool` (04.129) |
 | `when` | Condition |
 
-Action: `{tool, op, args?}` · `{function, with?}` · `{extension, with?}` · `{shell, tools?, read?}`.
+Action: `{tool, op, args?}` · `{function, with?}` · `{extension, with?}` · `{shell, tools?}`.
 
 Shell placeholders: `{files}`, `{file}`, `{base}`, `{tmp}`, `{state_dir}`, `{role:<name>}`, `{fact:<name>}`,
 `{setting.<key>}`, `{op:<tool>/<op>}` (04.73). Exit statuses: 0 pass, 1 findings, 77 skip (04.130).
@@ -674,7 +668,7 @@ order, `named` and `related` each non-empty; templates take `{file}`, `{dir}`, `
 
 | Field | Meaning |
 |---|---|
-| `match`, `no_match` | lists of cases. Rules: `{head?, files, code?}` (a fixture: `files` at least one path → text; `code` the tool code its audit expects, 04.85); where the rule's scope is one literal path only, a string (that file's text) or `{code, text}` (04.83). Policies: `Tool(spec)`, command, `{command, files}`, call list |
+| `match`, `no_match` | lists of cases. Rules: `{head?, files}` (a fixture: `files` at least one path → text); where the rule's scope is one literal path only, a string (that file's text) (04.83). Policies: `Tool(spec)`, command, `{command, files}`, call list |
 | `deps` | `[{ecosystem, name, version}]`, each with a version |
 
 ### `policies/<name>.yaml`

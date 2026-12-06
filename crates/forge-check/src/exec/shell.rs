@@ -10,8 +10,6 @@ use forge_core::ids::ToolId;
 use forge_core::output::{Finding, Location, Note, NoteKind, NoteSubject, Position, Severity};
 use forge_core::shell::quote;
 use forge_core::world::proc::{ExitStatus, Invocation};
-use forge_tools::output::ToolOutput;
-use forge_tools::read::{ReadContext, ReadOutcome};
 use forge_tools::{OpCall, OpInputs};
 
 use super::action::{Budget, Ended, Performed, Reading, command_line};
@@ -22,7 +20,6 @@ use crate::outcome::Skip;
 pub(crate) struct Script<'a> {
     pub(crate) text: &'a str,
     pub(crate) tools: &'a [ToolId],
-    pub(crate) read: Option<&'a (ToolId, String)>,
 }
 
 /// The exit status that skips the enforcement for this run (04.130).
@@ -73,65 +70,31 @@ pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>, script: Script<'_>, budget: Bu
             let why = stdout.lines().map(str::trim).find(|l| !l.is_empty()).unwrap_or("no reason given").to_owned();
             Ended::Skipped(Skip::ByAction(why))
         }
-        ExitStatus::Exited(FOUND_STATUS) => match read(exec, job, script.read, &out, &both) {
-            Ok((findings, read)) => {
-                let findings = if findings.is_empty() {
-                    vec![Finding::new(job.rule.id.clone(), Severity::Error, super::action::excerpt(&both, usize::MAX))]
-                } else {
-                    findings
-                };
-                Ended::Read {
-                    findings,
-                    status: FOUND_STATUS,
-                    output: both,
-                    attribution: forge_sdk::action::Attribution::ByFile,
-                    read,
-                    keyed: None,
-                }
+        ExitStatus::Exited(FOUND_STATUS) => {
+            let mut findings = lines(job, &both);
+            if findings.is_empty() {
+                findings.push(Finding::new(
+                    job.rule.id.clone(),
+                    Severity::Error,
+                    super::action::excerpt(&both, usize::MAX),
+                ));
             }
-            Err(note) => Ended::Skipped(Skip::Unavailable(note)),
-        },
+            Ended::Read {
+                findings,
+                status: FOUND_STATUS,
+                output: both,
+                attribution: forge_sdk::action::Attribution::ByFile,
+                // lines read without a reader are an unread output (08.47)
+                read: Reading::Plain,
+                keyed: None,
+            }
+        }
         ExitStatus::Exited(status) | ExitStatus::Signalled(status) => Ended::Failed(
             Note::new(NoteKind::ForgeFailure, format!("{}: the shell command exited {status}", job.rule.id))
                 .about(NoteSubject::Rule(job.rule.id.clone())),
         ),
     };
     Performed { ended, command, notes: Vec::new() }
-}
-
-/// The findings of a failing shell action: its reader's (`read: <tool>.<reader>`), else lines `path:line[:col]
-/// message`, a line naming no location continuing the finding before it (04.74). Lines read without a reader are
-/// an unread output ([`Reading::Plain`], 08.47).
-fn read(
-    exec: &Exec<'_>,
-    job: &Job<'_>,
-    reader: Option<&(ToolId, String)>,
-    out: &forge_core::world::proc::ProcOutput,
-    both: &str,
-) -> Result<(Vec<Finding>, Reading), Note> {
-    if let Some((tool, name)) = reader
-        && let Some(spec) = exec.tools.spec(tool)
-        && let Some(r) = forge_packs::ids::OpName::parse(name).ok().and_then(|op| spec.readers.get(&op))
-    {
-        let copies = [exec.root.to_path_buf()];
-        let ctx = ReadContext {
-            tool,
-            root: exec.repo,
-            copies: &copies,
-            scratch: Some(exec.scratch),
-            dir: Some(&job.unit.dir),
-            file: None,
-            report: None,
-            diagnostics: Some(&spec.diagnostics),
-        };
-        return match r.read(&ToolOutput::of(out), &ctx) {
-            ReadOutcome::Hits(hits) => {
-                Ok((hits.iter().map(|h| h.finding(job.rule.id.clone())).collect(), Reading::Decided))
-            }
-            ReadOutcome::Skipped(note) => Err(note),
-        };
-    }
-    Ok((lines(job, both), Reading::Plain))
 }
 
 fn location_line() -> Option<&'static Regex> {

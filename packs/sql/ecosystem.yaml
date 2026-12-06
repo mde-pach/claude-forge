@@ -42,7 +42,7 @@ signals:
       when:
         any:
           - env: {var: DATABASE_URL, matches: '^[A-Za-z][A-Za-z0-9+.-]*://([^/? \t]*@)?(localhost|127\.0\.0\.1|\[::1\]|%2[fF][^/?:]*)?([:/?]|$)'}
-          - env: {var: DATABASE_URL, matches: (?i:host=(/|%2f))}
+          - env: {var: DATABASE_URL, matches: '(?i:host=(/|%2f))'}
     - {rank: 11, value: remote, when: {env: {var: DATABASE_URL}}}
     - rank: 20
       value: local

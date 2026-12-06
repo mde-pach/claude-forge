@@ -181,7 +181,7 @@ pub enum KeyTest {
 pub struct KeyAtom {
     /// The file, relative to each place.
     pub file: String,
-    /// How it parses (`format`, else from its extension).
+    /// How it parses, from its extension.
     pub format: DataFormat,
     /// The dotted key; empty: the file parses.
     pub at: KeyPath,

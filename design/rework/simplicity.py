@@ -78,6 +78,14 @@ def schema_fields(schemas_dir):
         import yaml  # noqa: PLC0415
     except ImportError:
         return None
+
+    class Loader(yaml.SafeLoader):
+        """YAML 1.2 booleans, as the packs' reader: `on`, `yes`, `off` stay strings."""
+
+    Loader.yaml_implicit_resolvers = {k: [r for r in v if r[0] != "tag:yaml.org,2002:bool"]
+                                      for k, v in yaml.SafeLoader.yaml_implicit_resolvers.items()}
+    Loader.add_implicit_resolver("tag:yaml.org,2002:bool", re.compile(r"^(?:true|True|TRUE|false|False|FALSE)$"),
+                                 list("tTfF"))
     schemas = {}
     for name in os.listdir(schemas_dir):
         if name.endswith(".schema.json"):
@@ -116,8 +124,17 @@ def schema_fields(schemas_dir):
         s, owner = resolve(s, root, owner)
         if depth > 16 or not isinstance(s, dict):
             return
-        alts = [(s, owner)] + [resolve(x, root, owner) for k in ("oneOf", "anyOf", "allOf") for x in s.get(k, [])]
+        alts, todo = [], [(s, owner)]
+        while todo:  # every alternative, through nested oneOf/anyOf/allOf (`Option<OneOrMany<T>>` nests two)
+            a, o = todo.pop(0)
+            if isinstance(a, dict) and len(alts) < 64:
+                alts.append((a, o))
+                todo += [resolve(x, root, o) for k in ("oneOf", "anyOf", "allOf") for x in a.get(k, [])]
         if isinstance(v, dict):
+            # an untagged enum takes the first alternative whose fields hold every key and that has its required ones
+            fits = [(a, o) for a, o in alts if a.get("properties") and set(v) <= set(a["properties"])
+                    and set(a.get("required", ())) <= set(v)]
+            alts = fits[:1] + alts
             for k, x in v.items():
                 for a, o in alts:
                     if isinstance(a, dict) and k in a.get("properties", {}):
@@ -155,7 +172,7 @@ def schema_fields(schemas_dir):
             continue
         try:
             with open(path, encoding="utf-8") as f:
-                value = yaml.safe_load(f)
+                value = yaml.load(f, Loader=Loader)  # noqa: S506
         except yaml.YAMLError:
             continue  # a pack case's deliberately broken file
         walk(value, schemas[kind], schemas[kind], kind, path)

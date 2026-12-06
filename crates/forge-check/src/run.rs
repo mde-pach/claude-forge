@@ -935,12 +935,7 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
                                 push(part, step, Work::Decided, Vec::new(), Some(Done::skipped(Skip::Unmet(None))));
                                 continue;
                             }
-                            let (mut mode, mut voice, mut fs, due) =
-                                self.run_mode(policy, coverage, r, (&unit_dir, &files));
-                            if let Some((bfiles, _, bc)) = on_branch(r.base) {
-                                (mode, voice, fs, _) = self.run_mode(policy, bc, r, (&unit_dir, &bfiles));
-                                on_branch_next.set(true);
-                            }
+                            let (mode, voice, mut fs, due) = self.run_mode(policy, coverage, r, (&unit_dir, &files));
                             // 04.129: which files its `files` action gets.
                             let mut due = due;
                             if mode == ActionMode::Files {
@@ -1304,12 +1299,15 @@ impl Check<'_, '_, '_> {
     }
 }
 
-/// What an enforcement compares against, when it says (`run`, `files`).
+/// What an enforcement compares against, when it says (`files`).
 fn enforcement_base(e: &Enforcement) -> Option<BaseRef> {
     match e {
-        Enforcement::Run(r) => Some(r.base),
         Enforcement::Files(f) => Some(f.base),
-        Enforcement::Grep(_) | Enforcement::AstGrep(_) | Enforcement::Keys(_) | Enforcement::Tool(_) => None,
+        Enforcement::Run(_)
+        | Enforcement::Grep(_)
+        | Enforcement::AstGrep(_)
+        | Enforcement::Keys(_)
+        | Enforcement::Tool(_) => None,
     }
 }
 
@@ -1402,7 +1400,6 @@ fn scratch_lint_tool(rule: &Rule) -> Option<&forge_core::ids::ToolId> {
     rule.enforce.iter().find_map(|e| match e {
         Enforcement::Run(r) if r.phase == Phase::Lint => match r.files.as_ref().unwrap_or(&r.whole) {
             Action::Tool { tool, .. } => Some(tool),
-            Action::Shell { read: Some((tool, _)), .. } => Some(tool),
             Action::Shell { .. } | Action::Function { .. } | Action::Extension { .. } => None,
         },
         _ => None,

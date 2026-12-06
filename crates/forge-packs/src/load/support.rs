@@ -14,12 +14,12 @@ use crate::model::code::kind;
 use crate::model::condition::Site;
 use crate::model::support::{
     CodePlaces, Codes, CommandModel, Configured, OpFiles, Operation, Placed, Provision, Reader, Rename, Rest, Role,
-    RoleAnchor, RoleMarker, SourceSpec, Substitute, SubstituteWhen, Tool, Usage, VersionSpan, Versions,
+    RoleMarker, SourceSpec, Substitute, SubstituteWhen, Tool, Usage, VersionSpan, Versions,
     template_placeholders,
 };
 use crate::model::values::Pattern;
 use crate::model::{Owner, Section};
-use crate::wire::{self, Kind, role as wr, tool as wt};
+use crate::wire::{Kind, role as wr, tool as wt};
 
 /// A role found and read.
 pub(crate) struct RoleFound {
@@ -106,10 +106,6 @@ pub(crate) fn compile_roles(found: Vec<(RoleName, RoleFound)>, ctx: &mut Ctx<'_>
         .into_iter()
         .filter_map(|(on, m)| on.then_some(m))
         .collect();
-        let anchor = match w.in_ {
-            None | Some(wire::condition::Place::Unit) => RoleAnchor::Unit,
-            Some(wire::condition::Place::Project) => RoleAnchor::ProjectRoot,
-        };
         let config = r
             .raw
             .get("config")
@@ -123,7 +119,6 @@ pub(crate) fn compile_roles(found: Vec<(RoleName, RoleFound)>, ctx: &mut Ctx<'_>
                 name,
                 provenance: r.found.provenance(),
                 description: r.wire.description,
-                anchor,
                 files,
                 config,
                 part_of,

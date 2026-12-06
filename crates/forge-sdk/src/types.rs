@@ -31,18 +31,7 @@ impl<T> OneOrMany<T> {
     }
 }
 
-/// What an unknown type means to a spec.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum Unknown {
-    /// An unknown type matches.
-    Match,
-    /// An unknown type does not match.
-    #[default]
-    NoMatch,
-}
-
-/// A type or declaration spec: `{package, module, name, unknown}`; an absent part matches any.
+/// A type or declaration spec: `{package, module, name}`; an absent part matches any.
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct Spec {
     /// The packages, any of which.
@@ -54,9 +43,6 @@ pub struct Spec {
     /// The names, any of which.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<OneOrMany<String>>,
-    /// What an unknown type means.
-    #[serde(default)]
-    pub unknown: Unknown,
 }
 
 /// The question a rule's `where` asks of one metavariable.
@@ -69,8 +55,6 @@ pub enum Question {
     Declared(OneOrMany<Spec>),
     /// It is (or is not) deprecated.
     Deprecated(bool),
-    /// The question does not hold.
-    Not(Box<Question>),
 }
 
 /// What a question asks of its metavariable.
@@ -88,7 +72,6 @@ impl Question {
     /// What it asks.
     pub fn asks(&self) -> Ask {
         match self {
-            Question::Not(q) => q.asks(),
             Question::Type(_) => Ask::Type,
             Question::Declared(_) => Ask::Declared,
             Question::Deprecated(_) => Ask::Deprecated,
@@ -178,13 +161,13 @@ pub enum Found {
 }
 
 /// Whether `spec` holds of `found`: one declaration has the package, module (or a prefix by whole segments joined
-/// by `sep`) and name it gives; an unknown type holds only with `unknown: match`.
+/// by `sep`) and name it gives; an unknown type does not hold.
 pub fn satisfies(found: &Found, spec: &Spec, sep: char) -> bool {
     let Found::Decls { decls, known } = found else {
         return false;
     };
     if *known == Known::Unknown {
-        return spec.unknown == Unknown::Match;
+        return false;
     }
     decls.iter().any(|d| {
         spec.package.as_ref().is_none_or(|p| d.package.as_ref().is_some_and(|x| p.as_slice().contains(x)))
@@ -202,7 +185,6 @@ pub fn satisfies(found: &Found, spec: &Spec, sep: char) -> bool {
 /// Whether `question` holds of `found`.
 pub fn holds(found: &Found, question: &Question, sep: char) -> bool {
     match question {
-        Question::Not(q) => !holds(found, q, sep),
         Question::Deprecated(want) => matches!(found, Found::Deprecated(d) if d == want),
         Question::Type(specs) | Question::Declared(specs) => specs.as_slice().iter().any(|s| satisfies(found, s, sep)),
     }

@@ -609,7 +609,6 @@ struct Prepared<'r> {
     rule: &'r Rule,
     expect: &'static str,
     index: usize,
-    code: Option<String>,
     head: BTreeMap<String, String>,
     files: BTreeMap<String, String>,
     installed: Vec<Installed>,
@@ -781,11 +780,9 @@ impl RuleCases<'_> {
         index: usize,
         case: &RuleCase,
     ) -> Result<Prepared<'r>, String> {
-        let (mut head, mut files, code) = match case {
-            RuleCase::Text { path, text, code } => {
-                (BTreeMap::new(), BTreeMap::from([(path.clone(), text.clone())]), code.clone())
-            }
-            RuleCase::Fixture { head, files, code } => (head.clone(), files.clone(), code.clone()),
+        let (mut head, mut files) = match case {
+            RuleCase::Text { path, text } => (BTreeMap::new(), BTreeMap::from([(path.clone(), text.clone())])),
+            RuleCase::Fixture { head, files } => (head.clone(), files.clone()),
         };
         let own = |m: &BTreeMap<String, String>| m.keys().any(|k| k == PROJECT_FILE || k.starts_with(".forge/"));
         let fresh = own(&head) || own(&files);
@@ -803,7 +800,7 @@ impl RuleCases<'_> {
         key.sort();
         key.extend(installed.iter().map(|i| i.at.display().to_string()));
         let shared = (!fresh).then(|| format!("{language}\0{}", key.join("\0")));
-        Ok(Prepared { rule, expect, index, code, head, files, installed, shared })
+        Ok(Prepared { rule, expect, index, head, files, installed, shared })
     }
 
     /// The ecosystems whose packages a case's tools or type service read (R196, R239): a tool the project's
@@ -1209,14 +1206,12 @@ impl RuleCases<'_> {
         let here = machine(world, dir);
         let units = FactsUnits::of(&plan, dir, &here);
         // A rule of `tool` enforcements alone runs nothing by itself (its tool runs from the rules that run it): its
-        // case is handed to the tool as the audit hands a test (04.85, 06.109). So is one whose other enforcements
+        // case is handed to the tool as the audit hands a test (06.109). So is one whose other enforcements
         // are stand-ins: its tools are configured here, so the stand-ins are not in effect (04.42, R207).
         let tools: Vec<&forge_packs::model::items::ToolCheck> =
             rule.enforce.iter().filter_map(|e| if let Enforcement::Tool(t) = e { Some(t) } else { None }).collect();
-        let stand_in = |e: &Enforcement| match e {
-            Enforcement::AstGrep(a) => a.stand_in == forge_packs::model::items::StandIn::Allowed,
-            Enforcement::Grep(g) => g.stand_in == forge_packs::model::items::StandIn::Allowed,
-            _ => false,
+        let stand_in = |e: &Enforcement| {
+            matches!(e, Enforcement::AstGrep(a) if a.stand_in == forge_packs::model::items::StandIn::Allowed)
         };
         if !tools.is_empty() && tools.len() + rule.enforce.iter().filter(|e| stand_in(e)).count() == rule.enforce.len()
         {
@@ -1323,17 +1318,8 @@ impl RuleCases<'_> {
             .filter(|s| matches!(s.disposition, Disposition::Blocks | Disposition::Advice))
             .map(|s| s.finding.person_text())
             .collect();
-        // 04.85: a case naming a code expects that code.
-        let coded = |s: &&forge_check::Settled| {
-            case.code.as_ref().is_none_or(|c| s.finding.code.as_deref() == Some(c.as_str()))
-        };
-        let expected = mine
-            .clone()
-            .filter(|s| matches!(s.disposition, Disposition::Blocks | Disposition::Advice))
-            .filter(coded)
-            .count();
-        let errors = mine.filter(|s| s.disposition == Disposition::Blocks).filter(coded).count();
-        let codes = case.code.as_ref().map(|c| format!(" with code {c}")).unwrap_or_default();
+        let expected = found.len();
+        let errors = mine.filter(|s| s.disposition == Disposition::Blocks).count();
         // A turn-end run keeps a formatter's or fixer's rewrites (08.6): the case's file it rewrote is what the
         // rule did, as a commit run's finding would say it (08.35, R209).
         let rewritten: Vec<String> = case
@@ -1351,8 +1337,6 @@ impl RuleCases<'_> {
                 expected > 0,
                 if found.is_empty() {
                     format!("no finding; notes: {notes}")
-                } else if expected == 0 {
-                    format!("no finding{codes}: {}", found.join("; "))
                 } else {
                     found.join("; ")
                 },
@@ -1364,9 +1348,8 @@ impl RuleCases<'_> {
 }
 
 impl RuleCases<'_> {
-    /// A case of a rule of `tool` enforcements alone, judged by its tools' reports of it (04.85): a `match` case
-    /// passes when one reports an expected code (the case's `code`, else the enforcement's codes), a `no_match` case
-    /// when none reports one as an error.
+    /// A case of a rule of `tool` enforcements alone, judged by its tools' reports of it (06.109): a `match` case
+    /// passes when one reports one of the enforcement's codes, a `no_match` case when none reports one as an error.
     fn audited(
         &self,
         case: &Prepared<'_>,
@@ -1384,7 +1367,7 @@ impl RuleCases<'_> {
         let test = test.ok_or("the case is not in the rule's tests")?;
         let (mut found, mut errors, mut reported) = (0, 0, Vec::new());
         for t in tools {
-            let codes: Vec<String> = case.code.clone().map_or_else(|| t.codes.clone(), |c| vec![c]);
+            let codes = &t.codes;
             let hits = crate::audit::case_hits(at, rule, t, (expect, test))?;
             // an enforcement naming no codes (the tool's whole report, settings alone) is matched by any report
             for h in hits.iter().filter(|h| codes.is_empty() || h.code.as_ref().is_some_and(|c| codes.contains(c))) {
@@ -1400,10 +1383,7 @@ impl RuleCases<'_> {
                 });
             }
         }
-        let codes = case
-            .code
-            .clone()
-            .unwrap_or_else(|| tools.iter().flat_map(|t| t.codes.clone()).collect::<Vec<_>>().join(", "));
+        let codes = tools.iter().flat_map(|t| t.codes.clone()).collect::<Vec<_>>().join(", ");
         let codes = if codes.is_empty() { "no finding".to_owned() } else { codes };
         Ok(if want(case) {
             (found > 0, if found > 0 { reported.join("; ") } else { format!("{codes} not reported") })

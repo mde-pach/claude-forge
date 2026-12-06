@@ -749,7 +749,6 @@ impl<'c> Placer<'_, 'c> {
             if let Some(tool) = tool_in_effect {
                 for h in &mut enforcements {
                     let stand_in = match h.enforcement {
-                        Enforcement::Grep(g) => g.stand_in,
                         Enforcement::AstGrep(a) => a.stand_in,
                         _ => continue,
                     };

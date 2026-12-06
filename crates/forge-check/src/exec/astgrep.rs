@@ -103,7 +103,6 @@ fn question(test: &TypeTest) -> Result<Question, String> {
         TypeTest::Type(s) => Question::Type(specs(s)?),
         TypeTest::Declared(s) => Question::Declared(specs(s)?),
         TypeTest::Deprecated => Question::Deprecated(true),
-        TypeTest::Not(t) => Question::Not(Box::new(question(t)?)),
     })
 }
 

@@ -169,8 +169,6 @@ pub enum TypeTest {
     Declared(Section),
     /// The metavariable resolves to a deprecated symbol.
     Deprecated,
-    /// The test does not hold.
-    Not(Box<TypeTest>),
 }
 
 /// A dependency an enforcement needs installed to judge (`needs`).
@@ -217,8 +215,6 @@ pub struct Grep {
     pub table: Option<DataName>,
     /// The rest of the enforcement (rows, says, unless, records, installs, prose, ignore_case).
     pub options: Section,
-    /// Stand-in policy.
-    pub stand_in: StandIn,
 }
 
 /// A `tool` enforcement: diagnostics of a tool's audit (spec 04, 06).
@@ -432,8 +428,6 @@ pub enum Action {
         script: String,
         /// The tools it runs (put on its PATH).
         tools: Vec<ToolId>,
-        /// The reader of its output, `<tool>.<reader>`, if any.
-        read: Option<(ToolId, String)>,
     },
 }
 
@@ -454,8 +448,6 @@ pub struct RunCheck {
     pub config_files: FilePatterns,
     /// Its timeout.
     pub timeout: Duration,
-    /// What it compares against.
-    pub base: BaseRef,
     /// Where it runs, at run time.
     pub when: Condition<Run>,
     /// Which files its `files` action gets.
@@ -512,8 +504,6 @@ pub enum RuleCase {
         path: String,
         /// The text.
         text: String,
-        /// The tool code the audit expects, if named.
-        code: Option<String>,
     },
     /// Files written over a committed head.
     Fixture {
@@ -521,8 +511,6 @@ pub enum RuleCase {
         head: BTreeMap<String, String>,
         /// Files written over them.
         files: BTreeMap<String, String>,
-        /// The tool code the audit expects, if named.
-        code: Option<String>,
     },
 }
 

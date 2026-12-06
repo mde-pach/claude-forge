@@ -49,18 +49,6 @@ pub(super) struct SetW {
     pub(super) compare: Option<CompareW>,
 }
 
-impl SetW {
-    /// These fields, each absent one taken from `common` (the enforcement's own).
-    pub(super) fn or(&self, common: &SetW) -> SetW {
-        SetW {
-            files: self.files.clone().or_else(|| common.files.clone()),
-            matching: self.matching.clone().or_else(|| common.matching.clone()),
-            content: self.content.clone().or_else(|| common.content.clone()),
-            compare: self.compare.clone().or_else(|| common.compare.clone()),
-        }
-    }
-}
-
 pub(super) fn regex(source: &str) -> Result<Regex, String> {
     Regex::new(source).map_err(|e| format!("the regular expression {source:?} does not compile: {e}"))
 }

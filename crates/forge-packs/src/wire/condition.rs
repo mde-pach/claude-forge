@@ -84,17 +84,6 @@ pub(crate) struct ContentAtom {
     pub(crate) places: Option<Vec<Place>>,
 }
 
-/// The formats a `key` atom reads.
-#[derive(Debug, Clone, Copy, Deserialize, JsonSchema)]
-#[serde(rename_all = "lowercase")]
-pub(crate) enum KeyFormat {
-    Toml,
-    Json,
-    Jsonc,
-    Yaml,
-    Ini,
-}
-
 /// The kinds `is` tests.
 #[derive(Debug, Clone, Copy, Deserialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
@@ -118,7 +107,6 @@ pub(crate) struct KeyAtom {
     pub(crate) equals: Option<Value>,
     pub(crate) nonempty: Option<True>,
     pub(crate) matches: Option<String>,
-    pub(crate) format: Option<KeyFormat>,
     #[serde(rename = "in")]
     pub(crate) places: Option<Vec<Place>>,
 }

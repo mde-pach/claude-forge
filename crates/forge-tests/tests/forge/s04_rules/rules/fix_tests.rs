@@ -156,23 +156,6 @@ fn s04_84_a_case_passes_by_its_expectation() {
 }
 
 #[test]
-fn s04_85_a_case_naming_a_code_is_expected_by_the_audit() {
-    let p = Project::new();
-    p.pack(&Pack::new("acme").rule(
-        "no-eval",
-        json!({
-            "description": "No eval.",
-            "enforce": [{"tool": {"tool": "ruff", "codes": ["S307"]}}],
-            "tests": {"match": [{"code": "S307", "files": {"app.py": "eval('1')\n"}}]},
-        }),
-    ));
-
-    let run = pack_test(&p, "acme/no-eval");
-    run.success();
-    assert!(run.json_lines().iter().all(|c| c["outcome"] == "pass"), "{run:?}");
-}
-
-#[test]
 fn s04_86_status_says_why_an_enforcement_is_not_in_effect() {
     let p = Project::new();
     p.role("acme-empty", json!({"description": "Nothing here.", "files": ["nowhere/*.txt"]}));

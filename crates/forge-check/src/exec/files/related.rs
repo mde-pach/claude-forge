@@ -195,8 +195,8 @@ impl NameReader {
 }
 
 /// `related` (04.63).
-pub(super) fn related(tree: &Tree<'_>, t: &RelatedW, common: &SetW, says: &str) -> Result<Vec<Said>, String> {
-    let set = t.set.or(common);
+pub(super) fn related(tree: &Tree<'_>, t: &RelatedW, says: &str) -> Result<Vec<Said>, String> {
+    let set = &t.set;
     let globs = Globs::new(tree, set.files.as_deref().unwrap_or_default())?;
     let named = Globs::new(tree, &t.named)?;
     let in_set = |f: &str| {

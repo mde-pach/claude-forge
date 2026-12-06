@@ -305,7 +305,7 @@ struct Here<'a> {
 }
 
 fn action(a: &wr::Action, here: &Here<'_>, pointer: String, ctx: &mut Ctx<'_>) -> Option<Action> {
-    let (owner, file, env) = (here.owner, here.file, here.env);
+    let (owner, file) = (here.owner, here.file);
     match a {
         wr::Action::Tool(t) => {
             let tool = ctx.tool(&t.tool, file, ptr(&pointer, "tool"))?;
@@ -328,26 +328,7 @@ fn action(a: &wr::Action, here: &Here<'_>, pointer: String, ctx: &mut Ctx<'_>) -
             for (i, t) in s.tools.iter().flatten().enumerate() {
                 tools.push(ctx.tool(t, file, ptr(&ptr(&pointer, "tools"), i))?);
             }
-            let read = match &s.read {
-                Some(r) => {
-                    let Some((t, reader)) = r.split_once('.') else {
-                        ctx.issues.error(file, ptr(&pointer, "read"), "read names <tool>.<reader>");
-                        return None;
-                    };
-                    let tool = ctx.tool(t, file, ptr(&pointer, "read"))?;
-                    if !env.tools.get(&tool).is_some_and(|x| x.readers.contains_key(reader)) {
-                        ctx.issues.error(
-                            file,
-                            ptr(&pointer, "read"),
-                            format!("the tool {tool} has no reader {reader}"),
-                        );
-                        return None;
-                    }
-                    Some((tool, reader.to_owned()))
-                }
-                None => None,
-            };
-            Some(Action::Shell { script: s.shell.clone(), tools, read })
+            Some(Action::Shell { script: s.shell.clone(), tools })
         }
     }
 }
@@ -384,7 +365,6 @@ fn where_test(w: &wr::Where, raw: Option<&Value>) -> TypeTest {
         wr::Where::Type(_) => TypeTest::Type(inner("type")),
         wr::Where::Declared(_) => TypeTest::Declared(inner("declared")),
         wr::Where::Deprecated(_) => TypeTest::Deprecated,
-        wr::Where::Not(n) => TypeTest::Not(Box::new(where_test(n, raw.and_then(|r| r.get("not"))))),
     }
 }
 
@@ -503,7 +483,6 @@ fn rule(
                     patterns: compiled,
                     table,
                     options: section(raw, &p),
-                    stand_in: stand_in(g.stand_in),
                 }))
             }
             wr::Enforcement::Tool(t) => {
@@ -622,21 +601,13 @@ fn rule(
                 ];
                 let chosen: Vec<FilesForm> = forms.into_iter().filter_map(|(on, f)| on.then_some(f)).collect();
                 match chosen.as_slice() {
-                    [form] => {
-                        if let Some(c) = &fl.content
-                            && let Err(m) = Pattern::new(&c.pattern)
-                        {
-                            ctx.issues.error(file, format!("{p}/content/pattern"), m);
-                        }
-                        let _ = patterns(fl.matching.as_ref(), file, ptr(&p, "matching"), ctx);
-                        Some(Enforcement::Files(FilesCheck {
+                    [form] => Some(Enforcement::Files(FilesCheck {
                             form: *form,
                             phase: Some(fl.phase.map_or(Phase::Lint, phase)),
                             base: base(fl.base),
                             says: template(&fl.says),
-                            spec: section(raw, &p),
-                        }))
-                    }
+                        spec: section(raw, &p),
+                    })),
                     _ => {
                         ctx.issues.error(
                             file,
@@ -688,7 +659,6 @@ fn rule(
                         when_changed,
                         config_files,
                         timeout: Duration::from_secs(u64::from(r.timeout.unwrap_or(DEFAULT_TIMEOUT_SECS))),
-                        base: base(r.base),
                         when,
                         files_via,
                         options: section(raw, &p),
@@ -703,12 +673,9 @@ fn rule(
     // 04.42: a stand-in stands in for the rule's `tool` enforcements; a rule without one has nothing to stand in for.
     if !w.enforce.iter().any(|e| matches!(e, wr::Enforcement::Tool(_))) {
         for (i, e) in w.enforce.iter().enumerate() {
-            let standing = match e {
-                wr::Enforcement::AstGrep(a) => a.stand_in.is_some(),
-                wr::Enforcement::Grep(g) => g.stand_in.is_some(),
-                _ => false,
-            };
-            if standing {
+            if let wr::Enforcement::AstGrep(a) = e
+                && a.stand_in.is_some()
+            {
                 ctx.issues.error(
                     file,
                     ptr("/enforce", i),
@@ -852,8 +819,8 @@ fn literal_path(scope: &Scope) -> Option<String> {
 fn rule_tests(t: &wr::RuleTests, scope: &Scope, file: &FileRef, ctx: &mut Ctx<'_>) -> RuleTests {
     let literal = literal_path(scope);
     let mut case = |list: &str, i: usize, c: &wr::Case| -> Option<RuleCase> {
-        let text = |text: &String, code: Option<String>, ctx: &mut Ctx<'_>| match &literal {
-            Some(path) => Some(RuleCase::Text { path: path.clone(), text: text.clone(), code }),
+        let text = |text: &String, ctx: &mut Ctx<'_>| match &literal {
+            Some(path) => Some(RuleCase::Text { path: path.clone(), text: text.clone() }),
             None => {
                 ctx.issues.error(
                     file,
@@ -864,12 +831,10 @@ fn rule_tests(t: &wr::RuleTests, scope: &Scope, file: &FileRef, ctx: &mut Ctx<'_
             }
         };
         match c {
-            wr::Case::Text(t) => text(t, None, ctx),
-            wr::Case::Coded(c) => text(&c.text, Some(c.code.clone()), ctx),
+            wr::Case::Text(t) => text(t, ctx),
             wr::Case::Fixture(fx) => Some(RuleCase::Fixture {
                 head: fx.head.clone().unwrap_or_default().into_iter().collect(),
                 files: fx.files.clone().into_iter().collect(),
-                code: fx.code.clone(),
             }),
         }
     };

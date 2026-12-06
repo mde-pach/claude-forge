@@ -85,8 +85,6 @@ impl EffectiveRole {
         let unit = units.get(units.of_path(path));
         let dir = unit.dir();
         let within = if dir.is_empty() { path } else { &path[dir.len() + 1..] };
-        let root_dir = units.get(unit.project_root()).dir();
-        let within_root = if root_dir.is_empty() { path } else { &path[root_dir.len() + 1..] };
         let hit = |p: Polarity| {
             self.patterns.iter().any(|r| {
                 r.polarity == p
@@ -94,12 +92,6 @@ impl EffectiveRole {
                         RoleAnchor::Repository => g.is_match(path) && files.reaches(&r.glob, path),
                         RoleAnchor::Unit if dir.is_empty() => g.is_match(path) && files.reaches(&r.glob, path),
                         RoleAnchor::Unit => g.is_match(within) && files.reaches(&format!("{dir}/{}", r.glob), path),
-                        RoleAnchor::ProjectRoot if root_dir.is_empty() => {
-                            g.is_match(path) && files.reaches(&r.glob, path)
-                        }
-                        RoleAnchor::ProjectRoot => {
-                            g.is_match(within_root) && files.reaches(&format!("{root_dir}/{}", r.glob), path)
-                        }
                     })
             })
         };
@@ -151,12 +143,12 @@ impl Roles {
                 _ => from_config(role, files, &mut notes)?
                     .unwrap_or_else(|| role.files.patterns().map(|g| (g, PatternSource::Default)).collect()),
             };
-            // A role's own globs are relative to its `in`; read and project patterns are repository paths (03.62).
+            // A role's own globs are relative to the unit; read and project patterns are repository paths (03.62).
             let patterns = patterns
                 .into_iter()
                 .map(|(g, source)| {
                     let anchor = match source {
-                        PatternSource::Default => role.anchor,
+                        PatternSource::Default => RoleAnchor::Unit,
                         _ => RoleAnchor::Repository,
                     };
                     (g, source, anchor)

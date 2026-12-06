@@ -108,29 +108,17 @@ fn s03_43_effective_patterns_are_files_parts_add_or_set() {
 }
 
 #[test]
-fn s03_62_role_globs_are_relative_to_the_unit_unless_in_project() {
-    // the root declares `api` as a member, so the root is api's project root (03, Definitions); an undeclared
-    // package would be its own project root
+fn s03_62_role_globs_are_relative_to_the_unit() {
     let p = Project::new();
-    p.pack(&Pack::new("units").ecosystem(json!({"workspaces": {
-        "packages": ["unit.toml"],
-        "members": [{"file": "ws.json", "json": "members"}],
-    }})));
-    p.file("ws.json", r#"{"members": ["api"]}"#);
     p.pack(
         &Pack::new("acme")
             .role("unit-src", role(json!({"files": ["src/**"]})))
-            .role("root-src", role(json!({"files": ["src/**"], "in": "project"})))
-            .rule("in-unit-src", in_role("unit-src", "src/a.txt"))
-            .rule("in-root-src", in_role("root-src", "src/a.txt")),
+            .rule("in-unit-src", in_role("unit-src", "src/a.txt")),
     );
     unit(&p, "api");
     p.file("api/src/a.txt", "MARK\n").file("src/a.txt", "MARK\n");
 
-    let run = check(&p);
-
-    assert_eq!(finding_paths(&run, "acme/in-unit-src"), ["api/src/a.txt", "src/a.txt"]);
-    assert_eq!(finding_paths(&run, "acme/in-root-src"), ["src/a.txt"]);
+    assert_eq!(finding_paths(&check(&p), "acme/in-unit-src"), ["api/src/a.txt", "src/a.txt"]);
 }
 
 #[test]

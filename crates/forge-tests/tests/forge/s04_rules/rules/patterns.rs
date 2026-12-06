@@ -262,7 +262,6 @@ fn s04_34_rows_select_records_by_field() {
                 grep_entry_rule(
                     "Selected words.",
                     json!({"table": "acme-words", "patterns": [
-                        {"pattern": "^{key}$", "rows": {"kind": {"not": "x"}}, "says": "not-x {key}"},
                         {"pattern": "^{key}$", "rows": {"kind": ["x", "z"]}, "says": "list {key}"},
                         {"pattern": "^{key}$", "rows": {"alt": {"present": true}}, "says": "present {key}"},
                         {"pattern": "^{key}$", "rows": {"alt": {"present": false}}, "says": "absent {key}"},
@@ -274,7 +273,7 @@ fn s04_34_rows_select_records_by_field() {
 
     assert_eq!(
         sorted_messages(&check(&p), "acme/words"),
-        ["absent beta", "absent gamma", "list alpha", "list gamma", "not-x beta", "not-x gamma", "present alpha",]
+        ["absent beta", "absent gamma", "list alpha", "list gamma", "present alpha"]
     );
 }
 
@@ -432,10 +431,10 @@ fn s04_41_grep_shape_is_checked_at_load() {
 fn s04_42_a_stand_in_applies_only_where_the_tool_enforcement_is_not_in_effect() {
     let rule = json!({
         "description": "No eval.",
-        "scope": {"files": ["**/*.py"]},
+        "scope": {"language": "python"},
         "enforce": [
             {"tool": {"tool": "ruff", "codes": ["S307"]}},
-            {"grep": {"pattern": "eval\\(", "stand_in": true}},
+            {"ast-grep": {"rule": {"pattern": "eval($$$A)"}, "stand_in": true}},
         ],
         "tests": {"match": [{"files": {"app.py": "eval('1')\n"}}]},
     });
@@ -448,8 +447,6 @@ fn s04_42_a_stand_in_applies_only_where_the_tool_enforcement_is_not_in_effect() 
     check(&p).no_finding("acme/no-eval");
 
     let p = Project::new();
-    let mut lone = marker_rule();
-    lone["enforce"][0]["grep"]["stand_in"] = json!(true);
-    p.pack(&Pack::new("acme").rule("marker", lone));
-    assert_rejected(&p, "acme/rules/marker.yaml", "/enforce/0");
+    p.pack(&Pack::new("acme").rule("print", print_rule(json!({"stand_in": true}))));
+    assert_rejected(&p, "acme/rules/print.yaml", "/enforce/0");
 }

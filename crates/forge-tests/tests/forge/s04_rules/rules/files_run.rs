@@ -126,23 +126,10 @@ fn s04_60_report_once_gives_one_finding_for_all() {
 #[test]
 fn s04_61_immutable_reports_modified_and_deleted_base_files() {
     let p = Project::new();
-    p.pack(
-        &Pack::new("acme")
-            .rule(
-                "frozen",
-                files_rule(
-                    "Frozen files stay.",
-                    json!({"says": "{file} was {what}", "immutable": {"files": ["frozen/*"]}}),
-                ),
-            )
-            .rule(
-                "kept",
-                files_rule(
-                    "Frozen files are kept.",
-                    json!({"says": "{file} was {what}", "immutable": {"files": ["frozen/*"], "changes": ["deleted"]}}),
-                ),
-            ),
-    );
+    p.pack(&Pack::new("acme").rule(
+        "frozen",
+        files_rule("Frozen files stay.", json!({"says": "{file} was {what}", "immutable": {"files": ["frozen/*"]}})),
+    ));
     p.file("frozen/a.txt", "a\n").file("frozen/b.txt", "b\n");
     base(&p);
     p.file("frozen/a.txt", "a2\n").remove("frozen/b.txt").file("frozen/new.txt", "n\n").stage_all();
@@ -151,7 +138,6 @@ fn s04_61_immutable_reports_modified_and_deleted_base_files() {
     let mut messages = finding_messages(&run, "acme/frozen");
     messages.sort();
     assert_eq!(messages, ["frozen/a.txt was modified", "frozen/b.txt was deleted"]);
-    assert_eq!(finding_messages(&run, "acme/kept"), ["frozen/b.txt was deleted"]);
 }
 
 #[test]
@@ -507,27 +493,15 @@ fn s04_76_when_changed_makes_a_run_due_and_timeout_is_bounded() {
 }
 
 #[test]
-fn s04_77_base_branch_refuses_fixes_and_format_stdin() {
+fn s04_77_base_branch_refuses_fixes() {
     let p = Project::new();
-    let mut rule = rule_with(
+    let mut rule = files_rule(
         "Branch check.",
-        json!({"run": {"phase": "lint", "base": "branch", "whole": {"shell": "true"}}}),
-        "x\n",
+        json!({"says": "{file} was {what}", "base": "branch", "immutable": {"files": ["frozen/*"]}}),
     );
     rule["fix"] = json!({"apply": {"shell": "true {files}"}});
     p.pack(&Pack::new("acme").rule("branch", rule));
     assert_rejected(&p, "acme/rules/branch.yaml", "");
-
-    let p = Project::new();
-    p.pack(&Pack::new("acme").rule(
-        "branch",
-        rule_with(
-            "Branch format.",
-            json!({"run": {"phase": "format", "base": "branch", "whole": {"shell": "true"}, "format_stdin": {"shell": "cat {file}"}}}),
-            "x\n",
-        ),
-    ));
-    assert_rejected(&p, "acme/rules/branch.yaml", "/enforce/0/run");
 }
 
 #[test]
