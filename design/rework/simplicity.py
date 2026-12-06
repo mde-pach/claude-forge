@@ -84,60 +84,56 @@ def schema_fields(schemas_dir):
             with open(os.path.join(schemas_dir, name), encoding="utf-8") as f:
                 schemas[name[: -len(".schema.json")]] = json.load(f)
 
-    def resolve(s, root):
+    def resolve(s, root, owner):
+        """The schema `s` stands for, and the name of the definition it is (or `owner` when inline)."""
         while isinstance(s, dict) and "$ref" in s:
-            s = root.get("$defs", root.get("definitions", {})).get(s["$ref"].split("/")[-1], {})
-        return s
+            owner = s["$ref"].split("/")[-1]
+            s = root.get("$defs", root.get("definitions", {})).get(owner, {})
+        return s, owner
 
     declared, used = set(), collections.defaultdict(set)
 
-    def norm(path):
-        i = path.find(".when")
-        return "when" + path[i + 5 :] if i >= 0 else path
-
-    def declare(s, root, path, depth=0, seen=()):
+    def declare(s, root, owner, depth=0, seen=()):
         if isinstance(s, dict) and "$ref" in s:
             if s["$ref"] in seen:
                 return
             seen = seen + (s["$ref"],)
-        s = resolve(s, root)
-        if depth > 8 or not isinstance(s, dict):
+        s, owner = resolve(s, root, owner)
+        if depth > 10 or not isinstance(s, dict):
             return
         for k, v in s.get("properties", {}).items():
-            p = path + "." + k
-            if ".tests" not in p:
-                declared.add(norm(p))
-            declare(v, root, p, depth + 1, seen)
+            if k != "tests":
+                declared.add(f"{owner}.{k}")
+            declare(v, root, f"{owner}.{k}", depth + 1, seen)
         for key in ("items", "additionalProperties"):
             if isinstance(s.get(key), dict):
-                declare(s[key], root, path + ("[]" if key == "items" else ".*"), depth + 1, seen)
+                declare(s[key], root, owner, depth + 1, seen)
         for key in ("oneOf", "anyOf", "allOf"):
             for x in s.get(key, []):
-                declare(x, root, path, depth + 1, seen)
+                declare(x, root, owner, depth + 1, seen)
 
-    def walk(v, s, root, path, f, depth=0):
-        s = resolve(s, root)
-        if depth > 14 or not isinstance(s, dict):
+    def walk(v, s, root, owner, f, depth=0):
+        s, owner = resolve(s, root, owner)
+        if depth > 16 or not isinstance(s, dict):
             return
-        alts = [s] + [resolve(x, root) for k in ("oneOf", "anyOf", "allOf") for x in s.get(k, [])]
+        alts = [(s, owner)] + [resolve(x, root, owner) for k in ("oneOf", "anyOf", "allOf") for x in s.get(k, [])]
         if isinstance(v, dict):
             for k, x in v.items():
-                for a in alts:
+                for a, o in alts:
                     if isinstance(a, dict) and k in a.get("properties", {}):
-                        p = path + "." + k
-                        used[norm(p)].add(f)
-                        walk(x, a["properties"][k], root, p, f, depth + 1)
+                        used[f"{o}.{k}"].add(f)
+                        walk(x, a["properties"][k], root, f"{o}.{k}", f, depth + 1)
                         break
                 else:
-                    for a in alts:
+                    for a, o in alts:
                         if isinstance(a, dict) and isinstance(a.get("additionalProperties"), dict):
-                            walk(x, a["additionalProperties"], root, path + ".*", f, depth + 1)
+                            walk(x, a["additionalProperties"], root, o, f, depth + 1)
                             break
         elif isinstance(v, list):
-            for a in alts:
+            for a, o in alts:
                 if isinstance(a, dict) and isinstance(a.get("items"), dict):
                     for x in v:
-                        walk(x, a["items"], root, path + "[]", f, depth + 1)
+                        walk(x, a["items"], root, o, f, depth + 1)
                     break
 
     for name, root in schemas.items():
