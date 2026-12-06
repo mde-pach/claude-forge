@@ -942,7 +942,8 @@
       "additionalProperties": false,
       "properties": {
         "pattern": {
-          "type": "string"
+          "type": "string",
+          "description": "The pattern; with `rows`, `{key}` and `{<field>}` of each selected record are filled in."
         },
         "rows": {
           "type": [
@@ -951,13 +952,15 @@
           ],
           "additionalProperties": {
             "$ref": "#/$defs/RowTest"
-          }
+          },
+          "description": "The records of the table it is rendered for."
         },
         "says": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "Its message."
         },
         "unless": {
           "anyOf": [
@@ -967,7 +970,8 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "A group whose match leaves the finding out."
         },
         "at": {
           "type": [
@@ -975,23 +979,29 @@
             "null"
           ],
           "format": "uint32",
-          "minimum": 0
+          "minimum": 0,
+          "description": "The group whose position is the finding's."
         }
       },
       "required": [
         "pattern"
-      ]
+      ],
+      "description": "One `patterns` entry (04.33–04.36)."
     },
     "RowTest": {
       "anyOf": [
         {
-          "$ref": "#/$defs/RowPresent"
+          "$ref": "#/$defs/RowPresent",
+          "description": "The field is present, or absent."
         },
         {
           "type": "array",
-          "items": true
+          "items": true,
+          "description": "The field is one of these."
         },
-        true
+        {
+          "description": "The field is this."
+        }
       ],
       "description": "A record selector: a value (equal), a list (one of them), `{present: bool}`."
     },
@@ -1000,12 +1010,14 @@
       "additionalProperties": false,
       "properties": {
         "present": {
-          "type": "boolean"
+          "type": "boolean",
+          "description": "Whether the field is present."
         }
       },
       "required": [
         "present"
-      ]
+      ],
+      "description": "`{present: bool}`."
     },
     "GrepUnless": {
       "type": "object",
@@ -1014,13 +1026,15 @@
         "group": {
           "type": "integer",
           "format": "uint32",
-          "minimum": 0
+          "minimum": 0,
+          "description": "The group."
         },
         "matches": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "A pattern the group matches."
         },
         "rows": {
           "type": [
@@ -1029,12 +1043,14 @@
           ],
           "additionalProperties": {
             "$ref": "#/$defs/RowTest"
-          }
+          },
+          "description": "The records whose keys the group may be."
         }
       },
       "required": [
         "group"
-      ]
+      ],
+      "description": "An entry's `unless` (04.36): the finding is left out when its group matches `matches`, or is the key of a\nrecord `rows` selects."
     },
     "RecordAfter": {
       "type": "object",
@@ -1044,42 +1060,49 @@
           "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "description": "The keys."
         },
         "pattern": {
-          "type": "string"
+          "type": "string",
+          "description": "The pattern."
         }
       },
       "required": [
         "key",
         "pattern"
-      ]
+      ],
+      "description": "`after: {key, pattern}` (04.39): records count only after a record of one of the keys matching the pattern."
     },
     "Installs": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "which": {
-          "$ref": "#/$defs/InstallsWhich"
+          "$ref": "#/$defs/InstallsWhich",
+          "description": "Which installs."
         },
         "says": {
           "type": "object",
           "additionalProperties": {
             "type": "string"
-          }
+          },
+          "description": "The message of each kind of finding."
         }
       },
       "required": [
         "which",
         "says"
-      ]
+      ],
+      "description": "`installs: {which, says}` (04.40)."
     },
     "InstallsWhich": {
       "type": "string",
       "enum": [
         "any",
         "unlocked"
-      ]
+      ],
+      "description": "Which installs `installs` reports (04.40)."
     },
     "ToolEnforcement": {
       "type": "object",
@@ -1510,7 +1533,7 @@
         "key",
         "says"
       ],
-      "description": "One `keys` assertion."
+      "description": "One assertion: a key path, an operation, its parameters and the entry parameters (the model's\n`KeyAssert` is read from it)."
     },
     "KeyOp": {
       "type": "string",

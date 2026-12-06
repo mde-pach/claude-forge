@@ -4,47 +4,12 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use fancy_regex::{Captures, Regex, RegexBuilder};
 use forge_core::output::{Finding, Location, Severity};
-use forge_packs::model::items::{Grep, PatternMode};
-use serde::Deserialize;
+use forge_packs::model::grep::{Grep, selects};
+use forge_packs::model::items::PatternMode;
 use serde_json::Value;
 
 use super::{Done, Exec, Job};
 use crate::outcome::{Candidate, Ran, RuleRun, Skip};
-
-/// One written `patterns` entry (04.33–04.36).
-#[derive(Debug, Clone, Deserialize)]
-struct Entry {
-    pattern: String,
-    #[serde(default)]
-    rows: Option<BTreeMap<String, Value>>,
-    says: Option<String>,
-    unless: Option<Unless>,
-    at: Option<usize>,
-}
-
-/// An entry's `unless` (04.36).
-#[derive(Debug, Clone, Deserialize)]
-struct Unless {
-    group: usize,
-    matches: Option<String>,
-    rows: Option<BTreeMap<String, Value>>,
-}
-
-/// The fields of a `grep` enforcement this executor reads.
-#[derive(Debug, Clone, Default, Deserialize)]
-struct Options {
-    pattern: Option<String>,
-    #[serde(default)]
-    patterns: Vec<Entry>,
-    #[serde(default)]
-    ignore_case: bool,
-    says: Option<String>,
-    records: Option<String>,
-    #[serde(default)]
-    key: Vec<String>,
-    after: Option<super::records::After>,
-    installs: Option<super::records::Installs>,
-}
 
 /// One pattern ready to match: rendered for its record, compiled.
 pub(crate) struct Compiled {
@@ -60,18 +25,6 @@ enum UnlessTest {
     Matches(Regex),
     /// The group equals one of these values.
     OneOf(BTreeSet<String>),
-}
-
-/// Whether a record's fields pass `rows` (04.34).
-fn selects(rows: &BTreeMap<String, Value>, fields: &Value) -> bool {
-    rows.iter().all(|(field, test)| {
-        let v = fields.get(field).unwrap_or(&Value::Null);
-        match test {
-            Value::Object(o) if o.contains_key("present") => o.get("present") == Some(&Value::Bool(!v.is_null())),
-            Value::Array(items) => items.contains(v),
-            other => other == v,
-        }
-    })
 }
 
 fn scalar(v: &Value) -> Option<String> {
@@ -112,19 +65,19 @@ fn compile(pattern: &str, ignore_case: bool) -> Result<Regex, String> {
 }
 
 /// The patterns of the enforcement, each rendered once per selected record.
-fn patterns(exec: &Exec<'_>, g: &Grep, o: &Options) -> Result<Vec<Compiled>, String> {
+fn patterns(exec: &Exec<'_>, g: &Grep) -> Result<Vec<Compiled>, String> {
     let table = g.table.as_ref().and_then(|t| exec.catalog.data(t.as_str()));
     let mut out = Vec::new();
-    if let Some(p) = &o.pattern {
+    if let Some(p) = &g.pattern {
         out.push(Compiled {
-            regex: compile(p, o.ignore_case)?,
-            says: o.says.clone(),
+            regex: compile(p, g.ignore_case)?,
+            says: g.says.clone(),
             record: None,
             unless: None,
             at: None,
         });
     }
-    for e in &o.patterns {
+    for e in &g.patterns {
         let records: Vec<(String, Value)> = match (&e.rows, table) {
             (Some(rows), Some(t)) => {
                 t.entries.iter().filter(|(_, f)| selects(rows, f)).map(|(k, f)| (k.clone(), f.clone())).collect()
@@ -133,8 +86,9 @@ fn patterns(exec: &Exec<'_>, g: &Grep, o: &Options) -> Result<Vec<Compiled>, Str
         };
         let unless = || -> Result<Option<(usize, UnlessTest)>, String> {
             let Some(u) = &e.unless else { return Ok(None) };
+            let group = u.group as usize;
             if let Some(m) = &u.matches {
-                return Ok(Some((u.group, UnlessTest::Matches(compile(m, o.ignore_case)?))));
+                return Ok(Some((group, UnlessTest::Matches(compile(m, g.ignore_case)?))));
             }
             let values = table
                 .map(|t| {
@@ -145,26 +99,26 @@ fn patterns(exec: &Exec<'_>, g: &Grep, o: &Options) -> Result<Vec<Compiled>, Str
                         .collect()
                 })
                 .unwrap_or_default();
-            Ok(Some((u.group, UnlessTest::OneOf(values))))
+            Ok(Some((group, UnlessTest::OneOf(values))))
         };
         if e.rows.is_some() {
             for record in records {
                 let p = render(&e.pattern, &record.0, &record.1, regex_escape);
                 out.push(Compiled {
-                    regex: compile(&p, o.ignore_case)?,
-                    says: e.says.clone().or_else(|| o.says.clone()),
+                    regex: compile(&p, g.ignore_case)?,
+                    says: e.says.clone().or_else(|| g.says.clone()),
                     unless: unless()?,
                     record: Some(record),
-                    at: e.at,
+                    at: e.at.map(|a| a as usize),
                 });
             }
         } else {
             out.push(Compiled {
-                regex: compile(&e.pattern, o.ignore_case)?,
-                says: e.says.clone().or_else(|| o.says.clone()),
+                regex: compile(&e.pattern, g.ignore_case)?,
+                says: e.says.clone().or_else(|| g.says.clone()),
                 unless: unless()?,
                 record: None,
-                at: e.at,
+                at: e.at.map(|a| a as usize),
             });
         }
     }
@@ -223,34 +177,19 @@ fn scan(text: &str, compiled: &[Compiled], description: &str) -> Vec<(u32, Strin
 
 /// Runs a `grep` enforcement on the job's files.
 pub(crate) fn grep(exec: &Exec<'_>, job: &Job<'_>, g: &Grep) -> Done {
-    let options: Options = match serde_json::from_value(g.options.value().clone()) {
-        Ok(o) => o,
-        Err(e) => return Done::skipped(Skip::DoesNotCompile(e.to_string())),
-    };
-    let compiled = match patterns(exec, g, &options) {
+    let compiled = match patterns(exec, g) {
         Ok(c) => c,
         Err(e) => return Done::skipped(Skip::DoesNotCompile(e)),
     };
-    let syntax = match options.records.as_deref().map(|name| record_syntax(exec, name)).transpose() {
-        Ok(s) => s,
-        Err(e) => return Done::skipped(Skip::DoesNotCompile(e)),
-    };
-    let models = match &syntax {
-        Some(_) if options.installs.is_some() => match forge_guard::CommandModels::from_catalog(exec.catalog) {
+    let models = match &g.records {
+        Some(r) if r.installs.is_some() => match forge_guard::CommandModels::from_catalog(exec.catalog) {
             Ok(m) => m,
             Err(e) => return Done::skipped(Skip::DoesNotCompile(e.to_string())),
         },
         _ => forge_guard::CommandModels::none(),
     };
     let cwd = exec.unit_dir(&job.unit.dir);
-    let asks = syntax.as_ref().map(|syntax| super::records::Asks {
-        syntax,
-        keys: &options.key,
-        after: options.after.as_ref(),
-        installs: options.installs.as_ref(),
-        models: &models,
-        cwd: &cwd,
-    });
+    let asks = g.records.as_ref().map(|records| super::records::Asks { records, models: &models, cwd: &cwd });
     let scan = |text: &str, compiled: &[Compiled], description: &str| match &asks {
         // A record syntax that reads nothing gives nothing; its patterns compiled already.
         Some(a) => super::records::scan(a, text, compiled, description).unwrap_or_default(),
@@ -293,13 +232,6 @@ pub(crate) fn grep(exec: &Exec<'_>, job: &Job<'_>, g: &Grep) -> Done {
             ratchet(exec, job, mode, &per_file, severity)
         }
     }
-}
-
-/// The record syntax of the data `name` (04.38).
-fn record_syntax(exec: &Exec<'_>, name: &str) -> Result<super::records::Syntax, String> {
-    let data = exec.catalog.data(name).ok_or_else(|| format!("no data {name}"))?;
-    let entries = data.entries.iter().map(|(k, v)| (k.clone(), v.clone())).collect();
-    super::records::Syntax::of(&entries)
 }
 
 /// A ratchet over the change's files: the count before and after, one finding when it moved the wrong way, at the

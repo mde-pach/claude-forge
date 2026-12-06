@@ -7,8 +7,9 @@ use serde_json::{Map, Value};
 
 use super::condition::Condition;
 use super::{OneOrMany, True};
+use crate::model::grep::{GrepPattern, Installs, RecordAfter};
 use crate::model::items::{PatternMode, Phase, Severity};
-use crate::model::keys::{Absent, DurationUnit, KeyAssert, KeyIf, KeyOp, KeySet, KeysFile, Pick, Presence, Stricter};
+use crate::model::keys::{Absent, DurationUnit, KeyIf, KeyOp, KeySet, KeysFile, Pick, Presence, Stricter};
 use crate::model::values::{Pattern, Template};
 
 /// A rule: a convention the project holds, with the enforcements that check it. Its id is `<pack id>/<file stem>`.
@@ -116,60 +117,6 @@ pub(crate) struct Grep {
 
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-pub(crate) struct GrepPattern {
-    pub(crate) pattern: String,
-    pub(crate) rows: Option<IndexMap<String, RowTest>>,
-    pub(crate) says: Option<String>,
-    pub(crate) unless: Option<GrepUnless>,
-    pub(crate) at: Option<u32>,
-}
-
-/// A record selector: a value (equal), a list (one of them), `{present: bool}`.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(untagged)]
-pub(crate) enum RowTest {
-    Present(RowPresent),
-    OneOf(Vec<Value>),
-    Equals(Value),
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct RowPresent {
-    pub(crate) present: bool,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct GrepUnless {
-    pub(crate) group: u32,
-    pub(crate) matches: Option<String>,
-    pub(crate) rows: Option<IndexMap<String, RowTest>>,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct RecordAfter {
-    pub(crate) key: Vec<String>,
-    pub(crate) pattern: String,
-}
-
-#[derive(Debug, Clone, Copy, Deserialize, JsonSchema)]
-#[serde(rename_all = "kebab-case")]
-pub(crate) enum InstallsWhich {
-    Any,
-    Unlocked,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct Installs {
-    pub(crate) which: InstallsWhich,
-    pub(crate) says: IndexMap<String, String>,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
 pub(crate) struct ToolEnforcement {
     pub(crate) tool: String,
     pub(crate) codes: Option<Vec<String>>,
@@ -187,7 +134,7 @@ pub(crate) struct Keys {
     pub(crate) absent: Option<Absent>,
     pub(crate) setup: Option<KeysSetup>,
     #[schemars(length(min = 1))]
-    pub(crate) assert: Vec<KeyAssert>,
+    pub(crate) assert: Vec<Assert>,
 }
 
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
@@ -198,7 +145,7 @@ pub(crate) struct KeysSetup {
 }
 
 /// One assertion: a key path, an operation, its parameters and the entry parameters (the model's
-/// [`KeyAssert`] is read from it).
+/// `KeyAssert` is read from it).
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct Assert {

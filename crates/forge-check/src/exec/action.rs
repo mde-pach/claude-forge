@@ -19,7 +19,6 @@ use forge_tools::read::diagnostics::read_plain;
 use forge_tools::read::{Each, FilesFrom, Hit, Once, ReadContext, ReadOutcome, ReportFile, Sharing};
 use forge_tools::runner::RunFailure;
 use forge_tools::{OpCall, OpInputs, OpOutcome};
-use serde::Deserialize;
 
 use super::{ActionMode, Done, Exec, Job, Reads, Voice, shell};
 use crate::change::Coverage;
@@ -860,12 +859,6 @@ fn response(exec: &Exec<'_>, job: &Job<'_>, r: ActionResponse) -> Performed {
     Performed { ended, command: String::new(), notes }
 }
 
-/// The `fail_on_warnings` option of a `run` enforcement.
-#[derive(Deserialize, Default)]
-struct RunOptions {
-    fail_on_warnings: Option<bool>,
-}
-
 /// The excerpt of an output: its first non-empty lines, at most `lines` (08.47).
 pub(crate) fn excerpt(output: &str, lines: usize) -> String {
     let kept: Vec<&str> = output.lines().filter(|l| !l.trim().is_empty()).take(lines).collect();
@@ -874,10 +867,7 @@ pub(crate) fn excerpt(output: &str, lines: usize) -> String {
 
 /// Runs one action of a `run` enforcement and reads what it means (08.41–08.47).
 pub(crate) fn run_check(exec: &Exec<'_>, job: &Job<'_>, check: &RunCheck, mode: ActionMode, voice: Voice) -> Done {
-    let action = match mode {
-        ActionMode::Whole => &check.whole,
-        ActionMode::Files => check.files.as_ref().unwrap_or(&check.whole),
-    };
+    let action = mode.action(check);
     // A whole tool operation or shell judges the unit itself; a function or extension is given the run's files
     // either way (08 Formats, action request `files`).
     let files: &[String] = match (mode, action) {
@@ -931,9 +921,8 @@ pub(crate) fn run_check(exec: &Exec<'_>, job: &Job<'_>, check: &RunCheck, mode: 
         }
         Ended::Read { .. } if voice == Voice::Silent => done.run = RuleRun::Ran(Ran::Clean),
         Ended::Read { findings, status, output, attribution, read, keyed } => {
-            let options: RunOptions = serde_json::from_value(check.options.value().clone()).unwrap_or_default();
             // `fail_on_warnings`: what it printed fails the run even at exit 0; a run that printed nothing is clean
-            let failed = status != 0 || (options.fail_on_warnings == Some(true) && !findings.is_empty());
+            let failed = status != 0 || (check.fail_on_warnings && !findings.is_empty());
             let by_file = match traits.by_file {
                 ByFile::Yes => true,
                 ByFile::WhenWholeRan => mode == ActionMode::Whole || !exec.whole(),
@@ -1048,31 +1037,20 @@ fn restore(root: &Path, before: &[(String, Option<Vec<u8>>)]) -> Vec<String> {
     out
 }
 
-/// The options of a fix (04.78–04.81).
-#[derive(Deserialize, Default)]
-struct FixOptions {
-    when_changed: Option<Vec<String>>,
-    unless_new_dependency: Option<String>,
-    requires: Option<Vec<String>>,
-    applied: Option<String>,
-    needed: Option<String>,
-}
-
 /// Applies, or names, a rule's fix (04.78–04.81, 08.39, 08.40).
 pub(crate) fn fix(exec: &Exec<'_>, job: &Job<'_>, fix: &Fix) -> Done {
-    let options: FixOptions = serde_json::from_value(fix.options.value().clone()).unwrap_or_default();
     let unit_dir = exec.unit_dir(&job.unit.dir);
-    if options.requires.iter().flatten().any(|p| !unit_dir.join(p).exists()) {
+    if fix.requires.iter().any(|p| !unit_dir.join(p).exists()) {
         return Done::of(RuleRun::NotDue);
     }
-    let unmatched = options
-        .when_changed
-        .as_ref()
-        .is_some_and(|globs| exec.coverage.change().is_some() && changed_matching(exec, job, globs).is_empty());
+    let unmatched = fix.when_changed.as_ref().is_some_and(|list| {
+        exec.coverage.change().is_some()
+            && changed_matching(exec, job, |rel| globs_match(list, rel, &job.unit.repo_path(rel))).is_empty()
+    });
     if unmatched {
         return Done::of(RuleRun::NotDue);
     }
-    if let Some(manifest) = &options.unless_new_dependency
+    if let Some(manifest) = &fix.unless_new_dependency
         && exec.policy.phase_mode == PhaseMode::AfterEdit
         && gives_new_dependency(exec, job, manifest)
     {
@@ -1103,7 +1081,7 @@ pub(crate) fn fix(exec: &Exec<'_>, job: &Job<'_>, fix: &Fix) -> Done {
                 Ok((false, notes)) => Done { notes, ..Done::of(RuleRun::Ran(Ran::Clean)) },
                 Ok((true, notes)) => {
                     let command = apply_command(exec, job, &fix.apply);
-                    let needed = options.needed.unwrap_or_else(|| job.rule.description.clone());
+                    let needed = fix.needed.as_deref().unwrap_or(&job.rule.description);
                     let message = format!("{needed}: run `{command}`, then add it and commit again.");
                     let c = Candidate {
                         finding: Finding::new(job.rule.id.clone(), Severity::Error, message),
@@ -1122,7 +1100,7 @@ pub(crate) fn fix(exec: &Exec<'_>, job: &Job<'_>, fix: &Fix) -> Done {
                 return Done { notes, ..Done::of(RuleRun::Ran(Ran::Clean)) };
             }
             let mut watched: Vec<String> = job.files.clone();
-            watched.extend(options.requires.iter().flatten().map(|p| job.unit.repo_path(p)));
+            watched.extend(fix.requires.iter().map(|p| job.unit.repo_path(p)));
             let before = snapshot(exec.root, &watched);
             let p = perform(exec, job, &fix.apply, &job.files, own);
             notes.extend(p.notes);
@@ -1147,7 +1125,7 @@ pub(crate) fn fix(exec: &Exec<'_>, job: &Job<'_>, fix: &Fix) -> Done {
             let mut candidates: Vec<Candidate> = Vec::new();
             if !changed.is_empty() {
                 let codes = fixed_codes(exec, &fix.apply, &output);
-                let text = options.applied.as_deref().unwrap_or("Forge applied {codes} to {files}.");
+                let text = fix.applied.as_deref().unwrap_or("Forge applied {codes} to {files}.");
                 let message = text.replace("{files}", &changed.join(", ")).replace("{codes}", &codes);
                 candidates.push(Candidate {
                     finding: Finding::new(job.rule.id.clone(), Severity::Advice, message),
@@ -1160,20 +1138,33 @@ pub(crate) fn fix(exec: &Exec<'_>, job: &Job<'_>, fix: &Fix) -> Done {
     }
 }
 
-/// The changed files of the job's unit (unit-relative) that match one of `globs`.
-fn changed_matching(exec: &Exec<'_>, job: &Job<'_>, globs: &[String]) -> Vec<String> {
-    use forge_core::glob::{Dialect, Glob};
+/// The changed files of the job's unit (unit-relative) that `matches`.
+fn changed_matching(exec: &Exec<'_>, job: &Job<'_>, matches: impl Fn(&str) -> bool) -> Vec<String> {
     let Some(change) = exec.coverage.change() else {
         return Vec::new();
     };
-    let globs: Vec<Glob> = globs.iter().filter_map(|g| Glob::new(g, Dialect::FILES).ok()).collect();
     change
         .changed
         .iter()
         .filter(|p| job.unit.dir.is_empty() || p.starts_with(&format!("{}/", job.unit.dir)))
         .map(|p| job.unit.relative(p))
-        .filter(|rel| globs.iter().any(|g| g.is_match(rel)))
+        .filter(|rel| matches(rel))
         .collect()
+}
+
+/// Whether a unit-relative path (`repo`: as the repository's) matches the globs of a list, the last matching entry
+/// deciding (a fix's `when_changed` names no role).
+fn globs_match(list: &forge_packs::model::values::FilePatterns, rel: &str, repo: &str) -> bool {
+    use forge_packs::model::values::{Anchor, FilePattern, Polarity};
+    let mut hit = false;
+    for e in list.entries() {
+        if let FilePattern::Glob { polarity, anchor, glob } = e
+            && glob.is_match(if *anchor == Anchor::Repository { repo } else { rel })
+        {
+            hit = *polarity == Polarity::Include;
+        }
+    }
+    hit
 }
 
 /// Whether the change gave a manifest matching `manifest` a dependency name its base copy (the turn-start copy, in
@@ -1182,7 +1173,10 @@ fn gives_new_dependency(exec: &Exec<'_>, job: &Job<'_>, manifest: &str) -> bool 
     let Some(change) = exec.coverage.change() else {
         return false;
     };
-    changed_matching(exec, job, std::slice::from_ref(&manifest.to_owned())).iter().any(|rel| {
+    let Ok(glob) = forge_core::glob::Glob::new(manifest, forge_core::glob::Dialect::FILES) else {
+        return false;
+    };
+    changed_matching(exec, job, |rel| glob.is_match(rel)).iter().any(|rel| {
         let path = job.unit.repo_path(rel);
         let Ok(now) = std::fs::read_to_string(exec.root.join(&path)) else {
             return false;

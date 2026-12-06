@@ -3,77 +3,43 @@
 //! key and by what comes before them in their stage, their bodies read by the patterns, or their commands read as
 //! the command guard parses them (`installs`).
 
-use std::collections::BTreeMap;
 use std::path::Path;
 
-use fancy_regex::Regex;
 use forge_guard::model::{Does, OptionClass};
 use forge_guard::{CommandModels, Context, Line, Surroundings};
 use forge_packs::ids::{FactName, RoleName};
-use serde::Deserialize;
-use serde_json::Value;
+use forge_packs::model::grep::{Installs, InstallsWhich, RecordSyntax, Records};
 
 use super::pattern::{Compiled, message};
 
-/// The record syntax (`data/<name>.yaml`, 04.38).
-pub(crate) struct Syntax {
-    continued: Option<Regex>,
-    comment: Option<Regex>,
-    head: Regex,
-    stage: Option<String>,
-}
-
-#[derive(Deserialize)]
-struct SyntaxWire {
-    continued: Option<String>,
-    comment: Option<String>,
-    head: String,
-    stage: Option<String>,
-}
-
-impl Syntax {
-    /// The syntax a data's entries give.
-    pub(crate) fn of(entries: &BTreeMap<String, Value>) -> Result<Syntax, String> {
-        let map: serde_json::Map<String, Value> = entries.iter().map(|(k, v)| (k.clone(), v.clone())).collect();
-        let w: SyntaxWire =
-            serde_json::from_value(Value::Object(map)).map_err(|e| format!("its record syntax: {e}"))?;
-        let re = |p: &str| Regex::new(p).map_err(|e| format!("its record syntax: {e}"));
-        Ok(Syntax {
-            continued: w.continued.as_deref().map(re).transpose()?,
-            comment: w.comment.as_deref().map(re).transpose()?,
-            head: re(&w.head)?,
-            stage: w.stage,
-        })
-    }
-
-    /// The file's records: each logical line, its continued lines joined by a space, comment lines left out.
-    fn records(&self, text: &str) -> Vec<Record> {
-        let mut out = Vec::new();
-        let mut current: Option<Record> = None;
-        for (i, line) in text.lines().enumerate() {
-            let number = u32::try_from(i + 1).unwrap_or(u32::MAX);
-            if self.comment.as_ref().is_some_and(|c| c.is_match(line).unwrap_or(false)) {
-                continue;
-            }
-            let (part, goes_on) = match self.continued.as_ref().and_then(|c| c.find(line).ok().flatten()) {
-                Some(m) => (&line[..m.start()], true),
-                None => (line, false),
-            };
-            let rec = current.get_or_insert_with(Record::default);
-            if !rec.text.is_empty() {
-                rec.text.push(' ');
-            }
-            rec.starts.push((rec.text.len(), number));
-            rec.text.push_str(part);
-            if !goes_on && let Some(r) = current.take().filter(|r| !r.text.trim().is_empty()) {
-                out.push(r);
-            }
+/// The file's records under a syntax: each logical line, its continued lines joined by a space, comment lines left
+/// out.
+fn records(syntax: &RecordSyntax, text: &str) -> Vec<Record> {
+    let mut out = Vec::new();
+    let mut current: Option<Record> = None;
+    for (i, line) in text.lines().enumerate() {
+        let number = u32::try_from(i + 1).unwrap_or(u32::MAX);
+        if syntax.comment.as_ref().is_some_and(|c| c.is_match(line)) {
+            continue;
         }
-        if let Some(r) = current.filter(|r| !r.text.trim().is_empty()) {
+        let (part, goes_on) = match syntax.continued.as_ref().and_then(|c| c.regex().find(line).ok().flatten()) {
+            Some(m) => (&line[..m.start()], true),
+            None => (line, false),
+        };
+        let rec = current.get_or_insert_with(Record::default);
+        if !rec.text.is_empty() {
+            rec.text.push(' ');
+        }
+        rec.starts.push((rec.text.len(), number));
+        rec.text.push_str(part);
+        if !goes_on && let Some(r) = current.take().filter(|r| !r.text.trim().is_empty()) {
             out.push(r);
         }
-        out
     }
+    if let Some(r) = current.filter(|r| !r.text.trim().is_empty()) {
+        out.push(r);
+    }
+    out
 }
 
 /// One logical record: its text and where each of its lines starts in it.
@@ -91,36 +57,9 @@ impl Record {
     }
 }
 
-/// `after: {key, pattern}` (04.39).
-#[derive(Debug, Clone, Deserialize)]
-pub(crate) struct After {
-    key: Vec<String>,
-    pattern: String,
-}
-
-/// Which installs `installs` reports (04.40).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-enum Which {
-    /// The record's first install of the project's dependencies.
-    Any,
-    /// Each install that does not take the lock as it is.
-    Unlocked,
-}
-
-/// `installs: {which, says}` (04.40).
-#[derive(Debug, Clone, Deserialize)]
-pub(crate) struct Installs {
-    which: Which,
-    says: BTreeMap<String, String>,
-}
-
 /// What a records grep asks besides its patterns.
 pub(crate) struct Asks<'a> {
-    pub(crate) syntax: &'a Syntax,
-    pub(crate) keys: &'a [String],
-    pub(crate) after: Option<&'a After>,
-    pub(crate) installs: Option<&'a Installs>,
+    pub(crate) records: &'a Records,
     pub(crate) models: &'a CommandModels,
     /// The directory the file's commands are taken to run in (absolute).
     pub(crate) cwd: &'a Path,
@@ -133,21 +72,21 @@ pub(crate) fn scan(
     compiled: &[Compiled],
     description: &str,
 ) -> Result<Vec<(u32, String)>, String> {
-    let after = asks.after.map(|a| Regex::new(&a.pattern).map(|re| (a, re))).transpose().map_err(|e| e.to_string())?;
+    let r = asks.records;
     let same = |a: &str, b: &str| a.eq_ignore_ascii_case(b);
     let mut out: Vec<(u32, String)> = Vec::new();
     let mut seen = false;
-    for rec in asks.syntax.records(text) {
-        let Ok(Some(head)) = asks.syntax.head.captures(&rec.text) else {
+    for rec in records(&r.syntax, text) {
+        let Ok(Some(head)) = r.syntax.head.regex().captures(&rec.text) else {
             continue;
         };
         let key = head.get(1).map_or("", |m| m.as_str()).to_owned();
         let at = head.get(0).map_or(0, |m| m.end());
         let body = &rec.text[at..];
-        if asks.syntax.stage.as_deref().is_some_and(|s| same(s, &key)) {
+        if r.syntax.stage.as_deref().is_some_and(|s| same(s, &key)) {
             seen = false;
         }
-        let wanted = (asks.keys.is_empty() || asks.keys.iter().any(|k| same(k, &key))) && (after.is_none() || seen);
+        let wanted = (r.key.is_empty() || r.key.iter().any(|k| same(k, &key))) && (r.after.is_none() || seen);
         if wanted {
             let mut found: Vec<(u32, String)> = Vec::new();
             for c in compiled {
@@ -159,7 +98,7 @@ pub(crate) fn scan(
                     found.push((rec.line_at(at + start), message(c, &caps, description).replace("{key}", &key)));
                 }
             }
-            if let Some(i) = asks.installs {
+            if let Some(i) = &r.installs {
                 found.extend(installs(asks, &rec, at, i));
             }
             for f in found {
@@ -168,9 +107,9 @@ pub(crate) fn scan(
                 }
             }
         }
-        if let Some((a, re)) = &after
+        if let Some(a) = &r.after
             && a.key.iter().any(|k| same(k, &key))
-            && re.is_match(body).unwrap_or(false)
+            && a.pattern.is_match(body)
         {
             seen = true;
         }
@@ -228,7 +167,7 @@ fn installs(asks: &Asks<'_>, rec: &Record, at: usize, i: &Installs) -> Vec<(u32,
             }
             let command = c.text_from(inst.call.at);
             let found = match (i.which, inst.does) {
-                (Which::Any, Does::Sync | Does::Add | Does::Install) => {
+                (InstallsWhich::Any, Does::Sync | Does::Add | Does::Install) => {
                     if !inst.requirements.is_empty() {
                         says("requirements", &command, &[])
                     } else if inst.does == Does::Install {
@@ -237,8 +176,8 @@ fn installs(asks: &Asks<'_>, rec: &Record, at: usize, i: &Installs) -> Vec<(u32,
                         says("sync", &command, &[])
                     }
                 }
-                (Which::Unlocked, Does::Add) if !inst.packages.is_empty() => says("packages", &command, &[]),
-                (Which::Unlocked, Does::Sync | Does::Add) => {
+                (InstallsWhich::Unlocked, Does::Add) if !inst.packages.is_empty() => says("packages", &command, &[]),
+                (InstallsWhich::Unlocked, Does::Sync | Does::Add) => {
                     let locked = inst.call.options().of(OptionClass::Locked);
                     if locked.is_empty() && inst.does == Does::Sync {
                         None
@@ -269,7 +208,7 @@ fn installs(asks: &Asks<'_>, rec: &Record, at: usize, i: &Installs) -> Vec<(u32,
             let offset = body.get(cursor..).and_then(|b| b.find(word)).map_or(cursor, |o| cursor + o);
             cursor = offset;
             out.push((rec.line_at(at + offset), text));
-            if i.which == Which::Any {
+            if i.which == InstallsWhich::Any {
                 return out;
             }
         }

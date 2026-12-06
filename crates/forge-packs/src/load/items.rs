@@ -11,10 +11,11 @@ use crate::issues::{FileRef, ptr};
 use crate::load::{Ctx, Found, globs};
 use crate::model::code::kind;
 use crate::model::condition::{AtomKind, Site};
+use crate::model::grep::{Grep, RecordSyntax, Records};
 use crate::model::items::{
-    Action, AstGrep, Capability, DeciderRef, Decision, Enforcement, EngineFunction, FilesVia, Fix, Grep, Guard, Hint, Level, Need, OsNote, Pack, Permission, Policy, PolicyBody, PolicyCase, PolicyTests, Rule, RuleCase, RuleTests, RunCheck, SandboxEntry, SandboxValue, Scope, ScopeFiles, Scratch, Setup, SetupAction, SetupStep, TestDep, ToolCheck, TypeTest, Via,
+    Action, AstGrep, Capability, DeciderRef, Decision, Enforcement, EngineFunction, FilesVia, Fix, Guard, Hint, Level, Need, OsNote, Pack, Permission, Policy, PolicyBody, PolicyCase, PolicyTests, Rule, RuleCase, RuleTests, RunCheck, SandboxEntry, SandboxValue, Scope, ScopeFiles, Scratch, Setup, SetupAction, SetupStep, TestDep, ToolCheck, TypeSpec, TypeTest, Via,
 };
-use crate::model::keys::Keys;
+use crate::model::keys::{KeyAssert, Keys};
 use crate::model::support::Tool;
 use crate::model::values::{FilePattern, FilePatterns, Pattern, Polarity};
 use crate::model::{Owner, Section};
@@ -65,8 +66,8 @@ pub(crate) fn compile(
     let mut setup_refs = Vec::new();
     let mut replaces: Vec<(FileRef, Owner, String, ItemClass, Vec<String>)> = Vec::new();
     for f in found.rules {
-        let Some((w, raw)) =
-            ctx.reader.read_raw::<wr::RuleFile>(Kind::Rule, &f.file.file, f.file.content.as_bytes(), &mut ctx.issues)
+        let Some(w) =
+            ctx.reader.read::<wr::RuleFile>(Kind::Rule, &f.file.file, f.file.content.as_bytes(), &mut ctx.issues)
         else {
             continue;
         };
@@ -80,7 +81,7 @@ pub(crate) fn compile(
             ItemClass::Rule,
             w.replaces.clone().unwrap_or_default(),
         ));
-        if let Some(rule) = rule(id.clone(), (&f, w, &raw), &env, &mut setup_refs, ctx) {
+        if let Some(rule) = rule(id.clone(), (&f, w), &env, &mut setup_refs, ctx) {
             items.rules.insert(id, rule);
         }
     }
@@ -310,11 +311,20 @@ fn op(
     Some(n)
 }
 
-fn where_test(w: &wr::Where, raw: Option<&Value>) -> TypeTest {
-    let inner = |key: &str| Section::new(raw.and_then(|r| r.get(key)).cloned().unwrap_or(Value::Null));
+fn where_test(w: &wr::Where) -> TypeTest {
+    let specs = |s: &crate::wire::OneOrMany<wr::TypeSpec>| {
+        let list = |p: &Option<crate::wire::OneOrMany<String>>| {
+            p.clone().map(crate::wire::OneOrMany::into_vec).unwrap_or_default()
+        };
+        s.clone()
+            .into_vec()
+            .iter()
+            .map(|t| TypeSpec { package: list(&t.package), module: list(&t.module), name: list(&t.name) })
+            .collect()
+    };
     match w {
-        wr::Where::Type(_) => TypeTest::Type(inner("type")),
-        wr::Where::Declared(_) => TypeTest::Declared(inner("declared")),
+        wr::Where::Type(s) => TypeTest::Type(specs(s)),
+        wr::Where::Declared(s) => TypeTest::Declared(specs(s)),
         wr::Where::Deprecated(_) => TypeTest::Deprecated,
     }
 }
@@ -322,7 +332,7 @@ fn where_test(w: &wr::Where, raw: Option<&Value>) -> TypeTest {
 #[allow(clippy::too_many_lines)]
 fn rule(
     id: RuleId,
-    (f, w, raw): (&Found, wr::RuleFile, &Value),
+    (f, w): (&Found, wr::RuleFile),
     env: &Env<'_>,
     setup_refs: &mut Vec<SetupRef>,
     ctx: &mut Ctx<'_>,
@@ -370,13 +380,7 @@ fn rule(
                         ctx.issues.error(file, p.clone(), "an ast-grep enforcement needs scope.language with a grammar")
                     }
                 }
-                let raw_where = raw.pointer(&ptr(&p, "where"));
-                let where_ = a
-                    .where_
-                    .iter()
-                    .flatten()
-                    .map(|(var, t)| (var.clone(), where_test(t, raw_where.and_then(|r| r.get(var)))))
-                    .collect();
+                let where_ = a.where_.iter().flatten().map(|(var, t)| (var.clone(), where_test(t))).collect();
                 let mut needs = Vec::new();
                 for (j, n) in a.needs.iter().flatten().enumerate() {
                     if let Some(e) = ctx.resolve::<EcosystemId>(&n.ecosystem, file, format!("{p}/needs/{j}/ecosystem"))
@@ -396,9 +400,23 @@ fn rule(
                 let p = ptr(&p, "grep");
                 let table = g.table.as_deref().and_then(|t| ctx.data_name(t, file, ptr(&p, "table")));
                 // `records` reads its record syntax from the data of that name.
-                if let Some(r) = &g.records {
-                    ctx.data_name(r, file, ptr(&p, "records"));
-                }
+                let records =
+                    g.records.as_deref().and_then(|r| ctx.data_name(r, file, ptr(&p, "records"))).and_then(|data| {
+                        let entries = ctx.names.data.get(&data).cloned().unwrap_or_default();
+                        match RecordSyntax::of(&entries) {
+                            Ok(syntax) => Some(Records {
+                                data,
+                                syntax,
+                                key: g.key.clone().unwrap_or_default(),
+                                after: g.after.clone(),
+                                installs: g.installs.clone(),
+                            }),
+                            Err(e) => {
+                                ctx.issues.error(file, ptr(&p, "records"), e);
+                                None
+                            }
+                        }
+                    });
                 let mut list: Vec<(String, &str)> = Vec::new();
                 if let Some(pt) = &g.pattern {
                     list.push((ptr(&p, "pattern"), pt));
@@ -409,23 +427,25 @@ fn rule(
                 if list.is_empty() && table.is_none() && g.records.is_none() {
                     ctx.issues.error(file, p.clone(), "a grep enforcement gives pattern, patterns, table or records");
                 }
-                let mut compiled = Vec::new();
                 for (pp, text) in list {
                     // A table's patterns hold placeholders filled per entry; they compile once rendered.
                     if table.is_some() && !crate::model::values::placeholders(text).is_empty() {
                         continue;
                     }
-                    match Pattern::new(text) {
-                        Ok(pat) => compiled.push(pat),
-                        Err(m) => ctx.issues.error(file, pp, m),
+                    if let Err(m) = Pattern::new(text) {
+                        ctx.issues.error(file, pp, m);
                     }
                 }
-                Some(Enforcement::Grep(Grep {
+                Some(Enforcement::Grep(Box::new(Grep {
                     mode: g.mode.unwrap_or_default(),
-                    patterns: compiled,
+                    pattern: g.pattern.clone(),
+                    patterns: g.patterns.clone().unwrap_or_default(),
+                    ignore_case: g.ignore_case == Some(true),
+                    prose: g.prose.is_some(),
+                    says: g.says.clone(),
                     table,
-                    options: Section::at(raw, &p),
-                }))
+                    records,
+                })))
             }
             wr::Enforcement::Tool(t) => {
                 let p = ptr(&p, "tool");
@@ -489,7 +509,16 @@ fn rule(
                         .setup
                         .as_ref()
                         .and_then(|s| Some((SetupId::parse(&s.setup).ok()?, ActionId::parse(&s.action).ok()?))),
-                    asserts: k.assert.clone(),
+                    asserts: k
+                        .assert
+                        .iter()
+                        .enumerate()
+                        .filter_map(|(j, a)| {
+                            KeyAssert::try_from(a.clone())
+                                .map_err(|why| ctx.issues.error(file, format!("{p}/assert/{j}"), why))
+                                .ok()
+                        })
+                        .collect(),
                 }))
             }
             wr::Enforcement::Files(fl) => Some(Enforcement::Files(Box::new(fl.clone()))),
@@ -543,7 +572,7 @@ fn rule(
                         timeout: Duration::from_secs(u64::from(r.timeout.unwrap_or(DEFAULT_TIMEOUT_SECS))),
                         when,
                         files_via,
-                        options: Section::at(raw, &p),
+                        fail_on_warnings: r.fail_on_warnings.is_some(),
                     }))
                 })
             }
@@ -569,8 +598,17 @@ fn rule(
     let fix = w.fix.as_ref().and_then(|fx| {
         let apply = action(&fx.apply, &here, "/fix/apply".into(), ctx)?;
         let check = fx.check.as_ref().and_then(|a| action(a, &here, "/fix/check".into(), ctx));
-        let _ = patterns(fx.when_changed.as_ref(), file, "/fix/when_changed".into(), ctx);
-        Some(Fix { apply, check, options: Section::at(raw, "/fix") })
+        let when_changed = fx.when_changed.as_ref().map(|w| patterns(Some(w), file, "/fix/when_changed".into(), ctx));
+        Some(Fix {
+            apply,
+            check,
+            when_changed,
+            requires: fx.requires.clone().unwrap_or_default(),
+            unless_new_dependency: fx.unless_new_dependency.clone(),
+            applied: fx.applied.clone(),
+            needed: fx.needed.clone(),
+            reports: fx.reports.is_some(),
+        })
     });
     let hint = match (w.hint.clone(), w.accept_hint.is_some()) {
         (None, false) => Hint::None,

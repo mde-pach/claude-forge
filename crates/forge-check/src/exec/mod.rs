@@ -20,7 +20,8 @@ use forge_core::output::{Finding, Location, Note, Severity};
 use forge_core::world::World;
 use forge_packs::Catalog;
 use forge_packs::model::files::FilesCheck;
-use forge_packs::model::items::{AstGrep, Fix, Grep, Rule, RunCheck};
+use forge_packs::model::grep::Grep;
+use forge_packs::model::items::{Action, AstGrep, Fix, Rule, RunCheck};
 use forge_packs::model::keys::Keys;
 use forge_sdk::Registry;
 use forge_sdk::action::{ActionRequest, ActionResponse};
@@ -184,6 +185,16 @@ pub(crate) enum ActionMode {
     Whole,
     /// The `files` action, on the job's files.
     Files,
+}
+
+impl ActionMode {
+    /// The action a `run` job of this mode runs.
+    pub(crate) fn action(self, check: &RunCheck) -> &Action {
+        match self {
+            ActionMode::Whole => &check.whole,
+            ActionMode::Files => check.files_action(),
+        }
+    }
 }
 
 /// How a run job's output is taken.

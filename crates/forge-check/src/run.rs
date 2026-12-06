@@ -191,16 +191,12 @@ fn shell_roles(script: &str) -> impl Iterator<Item = &str> {
 
 /// Whether the rule's actions, `keys` or `files` enforcements read the unit's roles, facts and listing.
 fn needs_unit_data(rule: &Rule) -> bool {
-    let action_needs = |a: &Action| !matches!(a, Action::Tool { .. });
-    rule.enforce.iter().any(|e| match e {
-        Enforcement::Run(r) => {
-            action_needs(&r.whole)
-                || r.files.as_ref().is_some_and(action_needs)
-                || matches!(r.files_via, FilesVia::Data(..))
-        }
-        Enforcement::Keys(_) | Enforcement::Files(_) => true,
-        _ => false,
-    }) || rule.fix.as_ref().is_some_and(|f| action_needs(&f.apply) || f.check.as_ref().is_some_and(action_needs))
+    rule.actions().any(|a| !matches!(a, Action::Tool { .. }))
+        || rule.enforce.iter().any(|e| match e {
+            Enforcement::Run(r) => matches!(r.files_via, FilesVia::Data(..)),
+            Enforcement::Keys(_) | Enforcement::Files(_) => true,
+            _ => false,
+        })
 }
 
 /// Where a run's jobs execute: the same for every step.
@@ -476,7 +472,7 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
         let base = change.base.label();
         let built = self.base_tree(exec, tree, change);
         let rerun = match built {
-            Ok(tree) if !tree.env.is_empty() && uses_tool_op(check, mode) => Err(format!(
+            Ok(tree) if !tree.env.is_empty() && matches!(mode.action(check), Action::Tool { .. }) => Err(format!(
                 "its environment needs {} set, which a tool operation cannot be given",
                 tree.env.iter().map(|(n, _)| n.as_str()).collect::<Vec<_>>().join(", ")
             )),
@@ -688,11 +684,7 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
             let Work::Run { check, mode, .. } = job.work else {
                 continue;
             };
-            let action = match mode {
-                ActionMode::Whole => Some(&check.whole),
-                ActionMode::Files => check.files.as_ref(),
-            };
-            if let Some(Action::Tool { tool, op, args }) = action {
+            if let Action::Tool { tool, op, args } = mode.action(check) {
                 let call = format!("{tool} {op} {}", args.join(" "));
                 job.reads = if callers.insert((job.unit.dir.clone(), call)) { Reads::First } else { Reads::Again };
             }
@@ -868,7 +860,7 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
                     }
                     match e {
                         Enforcement::Grep(g) => {
-                            let mut fs = self.without_prose(&files, g.options.get("prose") == Some(&Value::Bool(true)));
+                            let mut fs = self.without_prose(&files, g.prose);
                             if g.mode != PatternMode::Forbid {
                                 fs.extend(deleted.iter().cloned());
                             }
@@ -920,11 +912,7 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
                                 }
                             }
                             // 06.71: the reader of its tool operation does not run where its `when` does not hold.
-                            let action = match mode {
-                                ActionMode::Whole => Some(&r.whole),
-                                ActionMode::Files => r.files.as_ref(),
-                            };
-                            if let Some(Action::Tool { tool, op, .. }) = action
+                            if let Action::Tool { tool, op, .. } = mode.action(r)
                                 && let Some(reader) = self.catalog().tool(tool).and_then(|t| t.readers.get(op.as_str()))
                                 && !judge.eval(&reader.when, ru.unit).holds()
                             {
@@ -1074,7 +1062,6 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
     fn roles_for(&self, rule: &Rule, unit: UnitId) -> (BTreeMap<String, Vec<String>>, BTreeSet<String>) {
         let facts = self.facts();
         let mut names: BTreeSet<String> = BTreeSet::new();
-        let mut every_role = false;
         let mut add = |a: &Action| match a {
             Action::Shell { script, .. } => names.extend(shell_roles(script).map(str::to_owned)),
             Action::Extension { code, .. } => {
@@ -1085,24 +1072,8 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
             Action::Function { .. } => names.extend(facts.roles().all().map(|r| r.name().as_str().to_owned())),
             Action::Tool { .. } => {}
         };
-        for e in &rule.enforce {
-            match e {
-                Enforcement::Run(r) => {
-                    add(&r.whole);
-                    if let Some(f) = &r.files {
-                        add(f);
-                    }
-                }
-                Enforcement::Keys(_) | Enforcement::Files(_) => every_role = true,
-                _ => {}
-            }
-        }
-        if let Some(f) = &rule.fix {
-            add(&f.apply);
-            if let Some(c) = &f.check {
-                add(c);
-            }
-        }
+        rule.actions().for_each(&mut add);
+        let every_role = rule.enforce.iter().any(|e| matches!(e, Enforcement::Keys(_) | Enforcement::Files(_)));
         if every_role {
             names.extend(facts.roles().all().map(|r| r.name().as_str().to_owned()));
         }
@@ -1344,26 +1315,13 @@ fn compared(comparison: BaseComparison, f: &forge_core::output::Finding) -> Stri
 /// reads the unit and sees they are not there, and judges the same places (a deleted or added file's directory); a
 /// tool operation or shell is given only files that exist.
 fn keeps_absent(check: &RunCheck, mode: ActionMode) -> bool {
-    let action = match mode {
-        ActionMode::Whole => &check.whole,
-        ActionMode::Files => check.files.as_ref().unwrap_or(&check.whole),
-    };
-    matches!(action, Action::Function { .. } | Action::Extension { .. })
-}
-
-/// Whether the action a `run` job runs is a tool operation (it takes no environment variable, 08.44).
-fn uses_tool_op(check: &RunCheck, mode: ActionMode) -> bool {
-    let action = match mode {
-        ActionMode::Whole => &check.whole,
-        ActionMode::Files => check.files.as_ref().unwrap_or(&check.whole),
-    };
-    matches!(action, Action::Tool { .. })
+    matches!(mode.action(check), Action::Function { .. } | Action::Extension { .. })
 }
 
 /// The tool a rule's `lint` run enforcement runs, if it has one (08.26).
 fn scratch_lint_tool(rule: &Rule) -> Option<&forge_core::ids::ToolId> {
     rule.enforce.iter().find_map(|e| match e {
-        Enforcement::Run(r) if r.phase == Phase::Lint => match r.files.as_ref().unwrap_or(&r.whole) {
+        Enforcement::Run(r) if r.phase == Phase::Lint => match r.files_action() {
             Action::Tool { tool, .. } => Some(tool),
             Action::Shell { .. } | Action::Function { .. } | Action::Extension { .. } => None,
         },

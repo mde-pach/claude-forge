@@ -41,5 +41,8 @@ file against that catalog. Every format is the one in spec chapters 02–07.
   the YAML reader reads beside it, and never fails on pack content: a file the reader refuses is embedded alone.
 - No global state: a `Catalog` is a plain value. No environment variables, processes or clock are used, and
   `std::fs` is used only in `FileTree`.
-- Sections the spec lists but only one consumer interprets (reader specs, option bags) are kept as schema-validated JSON (`model::Section`). The cross-references inside them are resolved on
+- Sections the spec lists but only one consumer interprets (reader specs, setup steps) are kept as schema-validated JSON (`model::Section`). The cross-references inside them are resolved on
   the typed item that carries them.
+- A rule's enforcements and fix are typed model values (`model::files`, `model::keys`, `model::grep`, `RunCheck`,
+  `Fix`): one variant per form or operation, each with its own parameters, patterns and globs compiled as read.
+  forge-check borrows them; the only JSON it reads of a rule is the ast-grep rule object, which ast-grep reads.

@@ -7,6 +7,7 @@ pub mod condition;
 pub mod ecosystem;
 pub mod environment;
 pub mod files;
+pub mod grep;
 pub mod guard;
 pub mod items;
 pub mod keys;

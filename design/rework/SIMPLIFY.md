@@ -85,27 +85,27 @@ Steps: 0 CI green · 1 delete what nothing uses · 2 one typed model · 3 one ow
 | 8.22 | 1 | Stale "not tested" note ([report](review/8-tests-harness-s02-s05.md)) | done |
 | 1.1 | 2 | Seven gathering routines with five different override policies ([report](review/1-packs.md)) | done |
 | 1.2 | 2 | Each wire enum is duplicated as a model enum, joined by hand-written mapping functions ([report](review/1-packs.md)) | done |
-| 1.3 | 2 | "Exactly one of" is written as several Option fields plus a schema `oneOf` plus a runtime check, not as one sum type ([report](review/1-packs.md)) | open: needs the wire action and forms as enums with flatten, which deny_unknown_fields refuses; part 2 with the Section consumers |
+| 1.3 | 2 | "Exactly one of" is written as several Option fields plus a schema `oneOf` plus a runtime check, not as one sum type ([report](review/1-packs.md)) | open: check's part done (files forms one `FilesForm` sum type, built by `try_from` a flat text; keys `op`/`present` one `KeyCheck`; grep `table`/`records` kept as the schema's choice); the setup action stays a flat wire with its runtime check: its Sections are read by forge-apply |
 | 1.4 | 2 | "Either, or both" is modelled as a 3- or 4-variant enum ([report](review/1-packs.md)) | done |
-| 1.5 | 2 | Validated, then thrown away ([report](review/1-packs.md)) | open: storing compiled values moves the Section consumers (forge-check, part 2) |
+| 1.5 | 2 | Validated, then thrown away ([report](review/1-packs.md)) | open: check's part done (keys patterns, files content/compare/related patterns, fix `when_changed`, the records syntax, `related` rules kept compiled on the model); guard `arg_regex`, ignore `unless`, reader patterns remain |
 | 1.6 | 2 | "Engine data" is a special category beside the normal data-consumer path ([report](review/1-packs.md)) | open |
 | 1.7 | 2 | Built-in behaviours are closed enums beside the code-kind extension mechanism ([report](review/1-packs.md)) | open |
 | 1.8 | 2 | The code-kind list is written four times, and `entry_kind` is computed twice ([report](review/1-packs.md)) | open |
 | 1.9 | 2 | Name resolution ("parse, look up, 'no X is loaded (02.54)'") is hand-rolled about 12 times ([report](review/1-packs.md)) | done |
 | 1.10 | 2 | Four recursive walkers over the wire Condition ([report](review/1-packs.md)) | done |
 | 1.11 | 2 | Tool-file special cases ([report](review/1-packs.md)) | open: the project tool re-parse stays (06.4 judges sections the schema fails); the include setup, launch and code_places/code_keys remain |
-| 1.12 | 2 | Wire tool and rule types repeat field groups ([report](review/1-packs.md)) | open: the field groups are read only by Section consumers (part 2) |
+| 1.12 | 2 | Wire tool and rule types repeat field groups ([report](review/1-packs.md)) | open: check's part done (the selection fields are one `Selection`, flattened where a form adds to it; `Assert`'s parameters typed per operation on the model); the audit report and `Reader` remain |
 | 1.13 | 2 | Role markers are 9 booleans ([report](review/1-packs.md)) | done |
 | 1.15 | 2 | One trust mode stored twice ([report](review/1-packs.md)) | done |
 | 1.16 | 2 | Schema error reporting parses jsonschema's English messages ([report](review/1-packs.md)) | done |
 | 1.18 | 2 | Small repetitions ([report](review/1-packs.md)) | open: the section, ecosystem and template helpers are one each; eco.rs tuples and the DESKTOP_LITTER copy remain |
 | 1.19 | 2 | Catalog API shape ([report](review/1-packs.md)) | open: data(&str) serves forge-check; the nine get/iter pairs and decidable remain |
 | 1.20 | 2 | Smaller one-off rules worth a look ([report](review/1-packs.md)) | rejected: the run timeout default is in the spec (04, 08.6); the test and unmet exemptions are spec rules, each stated once |
-| 2.7 | 2 | Which KeyOps compare with the base is listed twice, and one enum carries two kinds ([report](review/2-check.md)) | open |
-| 2.14 | 2 | `catalog.data(name)` exists but is re-implemented eight times ([report](review/2-check.md)) | open |
-| 2.16 | 2 | `keys` parameters are one flat bag of about 30 options ([report](review/2-check.md)) | open |
-| 2.17 | 2 | "Which action a run job runs" is selected in five places, two different ways ([report](review/2-check.md)) | open |
-| 2.22 | 2 | Linked grammars are listed twice ([report](review/2-check.md)) | open |
+| 2.7 | 2 | Which KeyOps compare with the base is listed twice, and one enum carries two kinds ([report](review/2-check.md)) | done: `KeyCheck` is `Compare(Comparison)` or `Require(Requirement)`; `Enforcement::compares_with_base` replaces `base_relative` |
+| 2.14 | 2 | `catalog.data(name)` exists but is re-implemented eight times ([report](review/2-check.md)) | done: every lookup is `catalog.data(name)` |
+| 2.16 | 2 | `keys` parameters are one flat bag of about 30 options ([report](review/2-check.md)) | done: each operation carries its own parameters; a parameter its operation does not take is a load error (spec 04 keys table) |
+| 2.17 | 2 | "Which action a run job runs" is selected in five places, two different ways ([report](review/2-check.md)) | done: `RunCheck::files_action`, `ActionMode::action`, `RunCheck::actions`, `Fix::actions`, `Rule::actions` |
+| 2.22 | 2 | Linked grammars are listed twice ([report](review/2-check.md)) | rejected: code cannot read a dependency's Cargo features; the only single list would be a build script or probing a grammar (which panics when unlinked), more code than the four-entry list beside its comment |
 | 2.23 | 2 | Confirms the known untyped-`Section` theme ([report](review/2-check.md)) | open |
 | 3.3 | 2 | The reader's "report" part is written twice: `ReaderSpec` and `AuditReport` ([report](review/3-tools-capabilities-launcher.md)) | open |
 | 3.5 | 2 | "Where code X lives in the tool's config" is spelled three ways ([report](review/3-tools-capabilities-launcher.md)) | open |
@@ -122,7 +122,7 @@ Steps: 0 CI green · 1 delete what nothing uses · 2 one typed model · 3 one ow
 | 7.5 | 2 | Plan building repeats one placement pipeline per item kind; item enumeration repeats again in inputs.rs ([report](review/7-core-model-build.md)) | done for plan building: one `Placer::placements` over `Item`s (binding, place, replacements, replace) for rules+policies, capabilities, setups; inputs.rs's walk and activation's judge-within remain |
 | 7.8 | 2 | Silent fallbacks where globs and declarations are recompiled from strings ([report](review/7-core-model-build.md)) | done in part: plan.rs anchored glob (B.9), roles.rs `compiled` is a Glob (a bad config glob is a note), roles each-file glob notes, facts.rs `unwrap_or_default` gone (Roles::compute cannot fail); remain: inputs.rs `from_globs` and deps.rs manifest globs (DepSource.files strings, read by forge-check too) |
 | 7.11 | 2 | Enforcement-kind branching in the plan (confirms the known `Enforcement::` matching issue) ([report](review/7-core-model-build.md)) | open |
-| 7.12 | 2 | "Format chosen by which key is present": three shapes for one idea ([report](review/7-core-model-build.md)) | open: role config sources (`{file, format, key}`), nearest (`format, key`) and unit members (`{file, format, key}`) done; forge-check keys/doc.rs Format remains (check group) |
+| 7.12 | 2 | "Format chosen by which key is present": three shapes for one idea ([report](review/7-core-model-build.md)) | done: one DataFormat with one parse; doc.rs Format and kv_lines gone; role config sources, nearest and unit members are `{file, format, key}` |
 | 7.15 | 2 | env.rs: several near-identical two-state enums ([report](review/7-core-model-build.md)) | done |
 | 2.1 | 3 | Three copies of the "change view": read a file now, at the base, changed or created ([report](review/2-check.md)) | open |
 | 2.2 | 3 | A unit's dependencies are read three times, with different semantics ([report](review/2-check.md)) | open |

@@ -343,10 +343,8 @@ pub enum KeyCheck {
     Require(Requirement),
 }
 
-/// One `keys` assertion.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(try_from = "Assert")]
-#[schemars(rename = "Assert", with = "Assert")]
+/// One `keys` assertion, read from its text by the loader.
+#[derive(Debug, Clone)]
 pub struct KeyAssert {
     /// The key paths, the first present one read.
     pub keys: Vec<String>,

@@ -7,9 +7,9 @@ use ast_grep_config::{CombinedScan, GlobalRules, RuleConfig, SerializableRuleCon
 use ast_grep_core::tree_sitter::LanguageExt;
 use ast_grep_language::SupportLang;
 use forge_core::output::{Note, NoteKind, NoteSubject, Severity};
-use forge_packs::model::items::{AstGrep, PatternMode, TypeTest};
+use forge_packs::model::items::{AstGrep, PatternMode, TypeSpec, TypeTest};
 use forge_sdk::Grammars;
-use forge_sdk::types::{Binding, Match, Question, Verdict};
+use forge_sdk::types::{Binding, Match, OneOrMany, Question, Spec, Verdict};
 use serde_json::{Map, Value};
 
 use super::{Done, Exec, Job};
@@ -97,13 +97,17 @@ fn matches(config: &RuleConfig<SupportLang>, lang: SupportLang, source: &str) ->
 }
 
 /// A `where` test as the question the type service is asked (04.27, 06 Formats).
-fn question(test: &TypeTest) -> Result<Question, String> {
-    let specs = |s: &forge_packs::model::Section| serde_json::from_value(s.value().clone()).map_err(|e| e.to_string());
-    Ok(match test {
-        TypeTest::Type(s) => Question::Type(specs(s)?),
-        TypeTest::Declared(s) => Question::Declared(specs(s)?),
+fn question(test: &TypeTest) -> Question {
+    let part = |v: &[String]| (!v.is_empty()).then(|| OneOrMany::Many(v.to_vec()));
+    let specs = |s: &[TypeSpec]| {
+        let list = s.iter().map(|t| Spec { package: part(&t.package), module: part(&t.module), name: part(&t.name) });
+        OneOrMany::Many(list.collect())
+    };
+    match test {
+        TypeTest::Type(s) => Question::Type(specs(s)),
+        TypeTest::Declared(s) => Question::Declared(specs(s)),
         TypeTest::Deprecated => Question::Deprecated(true),
-    })
+    }
 }
 
 /// Runs an `ast-grep` enforcement on the job's files.
@@ -166,13 +170,7 @@ fn typed(exec: &Exec<'_>, job: &Job<'_>, a: &AstGrep, grammar_name: &str, types:
             return Done::skipped(Skip::DoesNotCompile(format!("the ast-grep rule does not compile: {why}")));
         }
     };
-    let questions: BTreeMap<String, Question> =
-        match a.where_.iter().map(|(v, t)| question(t).map(|q| (v.clone(), q))).collect() {
-            Ok(q) => q,
-            Err(why) => {
-                return Done::skipped(Skip::DoesNotCompile(format!("its `where` cannot be asked: {why}")));
-            }
-        };
+    let questions: BTreeMap<String, Question> = a.where_.iter().map(|(v, t)| (v.clone(), question(t))).collect();
     let vars: Vec<&str> = questions.keys().map(String::as_str).collect();
     let mut asked = Vec::new();
     for f in &job.files {

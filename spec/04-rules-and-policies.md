@@ -576,11 +576,12 @@ service reports as unknown matches no spec.
 Key path: dot-separated names (quoted when holding a dot), `*`, `/regex/`, `{a,b}`, each optionally `[k=v]` or
 `[k=*]`; `a|b` the first path present; `.` the whole value. Captures are `{1}`, `{2}`… in `says`.
 Entry parameters: `split` (`words`, `lines`, a separator), `value_flags`, `each`, `allowed`, `patterns`, `matching`,
-`ignore_space`, `values_matching`, `object_key`, `inherit`, `if: {key, any}`.
+`ignore_space`, `object_key`, `if: {key, any}`. An operation takes only the parameters the table lists for it; any
+other is a load error.
 
 | `op` | Finding for | Parameters |
 |---|---|---|
-| `no-new-entries` | each entry the base lacked | `by`, `all`, `by_default` |
+| `no-new-entries` | each entry the base lacked | `by`, `all`, `by_default`, `values_matching` |
 | `no-removed-entries` | each entry the base had (moves within the enforcement's files excepted) | |
 | `coverage-by-prefix` | each base entry no entry of `by` covers (itself, a prefix, `all`) | `by`, `all` |
 | `stays-on` / `stays-off` | a value turned off / turned on | `value` or `unless` |

@@ -11,8 +11,9 @@ use crate::ids::{ActionId, CapabilityId, DataName, EcosystemId, LanguageId, OpNa
 use crate::model::code::{CodeEntry, CodeRef, kind};
 use crate::model::condition::{Condition, Plan, Run};
 use crate::model::files::FilesCheck;
+use crate::model::grep::Grep;
 use crate::model::keys::Keys;
-use crate::model::values::{FilePatterns, Pattern};
+use crate::model::values::FilePatterns;
 use crate::model::{Provenance, Section};
 use crate::source::Content;
 
@@ -175,11 +176,23 @@ pub enum PatternMode {
 #[derive(Debug, Clone)]
 pub enum TypeTest {
     /// The metavariable's inferred type is one of these.
-    Type(Section),
+    Type(Vec<TypeSpec>),
     /// The metavariable's declared type is one of these.
-    Declared(Section),
+    Declared(Vec<TypeSpec>),
     /// The metavariable resolves to a deprecated symbol.
     Deprecated,
+}
+
+/// A type or declaration a `where` test names: `{package, module, name}`, each any of its values; an empty part
+/// matches any.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct TypeSpec {
+    /// The packages.
+    pub package: Vec<String>,
+    /// The modules (or prefixes by whole segments).
+    pub module: Vec<String>,
+    /// The names.
+    pub name: Vec<String>,
 }
 
 /// A dependency an enforcement needs installed to judge (`needs`).
@@ -204,19 +217,6 @@ pub struct AstGrep {
     pub needs: Vec<Need>,
     /// Whether it may judge as a stand-in for a tool in effect (`stand_in: true`).
     pub stand_in: bool,
-}
-
-/// A `grep` enforcement: line patterns, possibly generated from a data table.
-#[derive(Debug, Clone)]
-pub struct Grep {
-    /// What it counts.
-    pub mode: PatternMode,
-    /// Each pattern written directly (`pattern`, `patterns[].pattern`), compiled.
-    pub patterns: Vec<Pattern>,
-    /// The data table its patterns iterate over (`table`), checked to exist.
-    pub table: Option<DataName>,
-    /// The rest of the enforcement (rows, says, unless, records, installs, prose, ignore_case).
-    pub options: Section,
 }
 
 /// A `tool` enforcement: diagnostics of a tool's audit (spec 04, 06).
@@ -349,8 +349,20 @@ pub struct RunCheck {
     pub when: Condition<Run>,
     /// Which files its `files` action gets.
     pub files_via: FilesVia,
-    /// The rest (`fail_on_warnings`), as validated.
-    pub options: Section,
+    /// Warnings fail it too (`fail_on_warnings: true`).
+    pub fail_on_warnings: bool,
+}
+
+impl RunCheck {
+    /// The action run on the changed files: its `files` action, else its `whole` one.
+    pub fn files_action(&self) -> &Action {
+        self.files.as_ref().unwrap_or(&self.whole)
+    }
+
+    /// Its actions: `whole`, then `files` and `format_stdin` where given.
+    pub fn actions(&self) -> impl Iterator<Item = &Action> {
+        std::iter::once(&self.whole).chain(&self.files).chain(&self.format_stdin)
+    }
 }
 
 /// One enforcement of a rule.
@@ -359,7 +371,7 @@ pub enum Enforcement {
     /// `ast-grep`.
     AstGrep(AstGrep),
     /// `grep`.
-    Grep(Grep),
+    Grep(Box<Grep>),
     /// `tool`.
     Tool(ToolCheck),
     /// `keys`.
@@ -376,9 +388,8 @@ impl Enforcement {
     /// `no-increase` pattern is not: with no base its matches are listed as advice (08.6 `ratchet_matches`, R184).
     pub fn compares_with_base(&self) -> bool {
         match self {
-            Enforcement::Grep(Grep { mode, .. }) | Enforcement::AstGrep(AstGrep { mode, .. }) => {
-                *mode == PatternMode::NoDecrease
-            }
+            Enforcement::Grep(g) => g.mode == PatternMode::NoDecrease,
+            Enforcement::AstGrep(a) => a.mode == PatternMode::NoDecrease,
             Enforcement::Keys(k) => k.compares_with_base(),
             Enforcement::Files(f) => f.form.compares_with_base(),
             Enforcement::Run(_) | Enforcement::Tool(_) => false,
@@ -393,8 +404,25 @@ pub struct Fix {
     pub apply: Action,
     /// What checks it applied.
     pub check: Option<Action>,
-    /// The rest (`when_changed`, `requires`, `unless_new_dependency`, `applied`, `needed`, `reports`).
-    pub options: Section,
+    /// Files whose change makes it due; `None`: any change in scope.
+    pub when_changed: Option<FilePatterns>,
+    /// Files of the unit it needs; without one it is not due.
+    pub requires: Vec<String>,
+    /// A manifest whose new dependency makes it not due after an edit.
+    pub unless_new_dependency: Option<String>,
+    /// What is said when it applied (`{files}`, `{codes}`).
+    pub applied: Option<String>,
+    /// What is said when it is needed and not applied.
+    pub needed: Option<String>,
+    /// Its result is the rule's lint result after an edit (`reports: true`, 04.81).
+    pub reports: bool,
+}
+
+impl Fix {
+    /// Its actions: `apply`, then `check` where given.
+    pub fn actions(&self) -> impl Iterator<Item = &Action> {
+        std::iter::once(&self.apply).chain(&self.check)
+    }
 }
 
 /// A rule's hint to the agent.
@@ -478,6 +506,17 @@ pub struct Rule {
     pub replaces: Vec<RuleId>,
     /// Its tests.
     pub tests: RuleTests,
+}
+
+impl Rule {
+    /// Every action it runs: its `run` enforcements' and its fix's.
+    pub fn actions(&self) -> impl Iterator<Item = &Action> {
+        let runs = self.enforce.iter().filter_map(|e| match e {
+            Enforcement::Run(r) => Some(r.actions()),
+            _ => None,
+        });
+        runs.flatten().chain(self.fix.iter().flat_map(Fix::actions))
+    }
 }
 
 // ---------------------------------------------------------------------------------------------------------------
