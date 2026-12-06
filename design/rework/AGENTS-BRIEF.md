@@ -34,7 +34,8 @@ Each ledger row names a finding; its full text (file:line evidence, proposed fix
   and run `cargo nextest run --workspace -E '<filter>'`. Test names are module paths: never anchor a filter with `^`.
 - Measure with `python3 design/rework/simplicity.py --schemas schemas -v`.
 - If your worktree is not on `forge/rework`'s latest commit, run `git reset --hard forge/rework` first.
-- Name scratch files with your own prefix; other agents share the scratchpad.
+- The scratchpad is shared: put your scratch files in your own subdirectory (`scratchpad/<your target-dir letter>/`)
+  and delete only that subdirectory. Never sweep files by pattern. Keep test logs in your target dir.
 - Commit your work in your worktree (small commits are fine). Every commit message ends with
   `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. Do not push.
 - In design/rework/SIMPLIFY.md set each row you finish to `done` (or `rejected: <reason>` when the finding is wrong
