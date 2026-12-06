@@ -349,7 +349,9 @@ impl AuditStatus {
 
     /// Output that cannot be read (06.110).
     pub fn unreadable(tool: &ToolId, output: &str) -> AuditStatus {
-        let first = output.lines().map(str::trim).find(|l| !l.is_empty()).unwrap_or("no output");
+        // the first lines: a tool's first line alone is often a banner ("Oops! Something went wrong!")
+        let lines: Vec<&str> = output.lines().map(str::trim).filter(|l| !l.is_empty()).take(3).collect();
+        let first = if lines.is_empty() { "no output".to_owned() } else { lines.join(" / ") };
         AuditStatus::Skipped(format!("could not read {tool}'s output: {first}"))
     }
 }

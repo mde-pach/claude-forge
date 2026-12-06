@@ -78,6 +78,8 @@ pub struct DiagLine {
     pub message: Option<String>,
     /// What it names.
     pub kind: LineKind,
+    /// With `header`: the header line's form, its `path` the file of the `pattern` lines below it.
+    pub header: Option<Regex>,
 }
 
 /// A diagnostic whose message sits below its own line.
@@ -139,6 +141,7 @@ impl DiagnosticsSpec {
         let w: DiagnosticsWire = crate::spec::section(tool, "diagnostics", s)?.unwrap_or_default();
         let mut lines = Vec::new();
         for l in w.lines.unwrap_or_default() {
+            let header = l.header.as_deref().map(|h| compile(tool, h)).transpose()?;
             let kind = match (l.header, l.error, l.location, l.test) {
                 (Some(h), ..) => LineKind::Header(h),
                 (None, Some(true), ..) => LineKind::Error,
@@ -146,7 +149,7 @@ impl DiagnosticsSpec {
                 (None, _, _, Some(true)) => LineKind::Test,
                 _ => LineKind::Finding,
             };
-            lines.push(DiagLine { pattern: compile(tool, &l.pattern)?, message: l.message, kind });
+            lines.push(DiagLine { pattern: compile(tool, &l.pattern)?, message: l.message, kind, header });
         }
         let mut messages = Vec::new();
         for m in w.messages.unwrap_or_default() {
@@ -242,6 +245,8 @@ pub fn read_plain(forms: &[&DiagnosticsSpec], text: &str) -> Vec<Hit> {
     let mut hits = Vec::new();
     let mut summaries = Vec::new();
     let mut other = false;
+    // the file the last header line named, for the grouped lines below it
+    let mut under: Option<String> = None;
     for raw in text.lines() {
         if raw.trim().is_empty() {
             continue;
@@ -251,7 +256,37 @@ pub fn read_plain(forms: &[&DiagnosticsSpec], text: &str) -> Vec<Hit> {
             continue;
         }
         other = true;
-        let own = forms.iter().flat_map(|f| f.lines.iter()).find_map(|l| {
+        let grouped = forms.iter().flat_map(|f| f.lines.iter()).filter_map(|l| l.header.as_ref().map(|h| (h, l)));
+        let mut header_line = false;
+        let mut in_group = None;
+        for (h, l) in grouped {
+            if let Ok(Some(c)) = h.captures(raw)
+                && let Some(p) = c.name("path")
+            {
+                under = Some(p.as_str().to_owned());
+                header_line = true;
+                break;
+            }
+            if let (Some(path), Ok(Some(c))) = (under.as_ref(), l.pattern.captures(raw)) {
+                let line = c.name("line").and_then(|m| m.as_str().parse().ok());
+                let column = c.name("column").and_then(|m| m.as_str().parse().ok());
+                let code = c.name("code").map(|m| m.as_str().to_owned());
+                let text = match &l.message {
+                    Some(t) => t.clone(),
+                    None => c.name("message").map_or_else(|| raw.trim().to_owned(), |m| m.as_str().trim().to_owned()),
+                };
+                in_group = Some(Hit::located(path.clone(), line, column, code, text));
+                break;
+            }
+        }
+        if header_line {
+            continue;
+        }
+        if let Some(hit) = in_group {
+            hits.push(hit);
+            continue;
+        }
+        let own = forms.iter().flat_map(|f| f.lines.iter()).filter(|l| l.header.is_none()).find_map(|l| {
             let c = l.pattern.captures(raw).ok()??;
             matches!(l.kind, LineKind::Finding | LineKind::Error | LineKind::Test)
                 .then(|| hit_of(&c, l.message.as_deref(), raw))

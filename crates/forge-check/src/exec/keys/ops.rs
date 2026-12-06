@@ -418,7 +418,10 @@ pub(crate) fn entries_hits(a: &Assertion, (from, to): (&Value, &Value), l: &Load
     for (i, m) in &nm {
         let had = bm.iter().find(|(j, x)| j == i && x.caps == m.caps);
         if by_match(a, &a.paths[*i]) {
-            if had.is_some() {
+            // with `values_matching`, an entry is new when its value newly matches: one the base held with a value
+            // that did not match is new too (R208)
+            let vm = new.then(|| a.p.values_matching.as_deref().and_then(re)).flatten();
+            if had.is_some_and(|(_, x)| vm.as_ref().is_none_or(|vm| is_match(vm, &text(read(a, &x.value))))) {
                 continue;
             }
             if !counts(&text(read(a, &m.value))) && !counts(m.caps.last().map_or("", |c| c)) {

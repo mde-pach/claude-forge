@@ -119,3 +119,23 @@ Remaining, engine (evidence):
 - **typescript/vue/typecheck match 0** — still "already there at the start of the turn" with the head holding a valid
   component and the change bringing the error (vue 3.5.47): the head run reports something equal; not examined.
 - **typescript/better-auth/schema-check, code/use-serena** — not reached (time).
+
+## Round 6, engine agent: data causes found (for the pack-data agent)
+
+- **typescript/testing-library/no-manual-cleanup** (now judged through ESLint's audit, R207): ESLint fails with
+  `Invalid module ".forge/tools/eslint.config.mjs" is not a valid package name`: an ES module import needs `./`.
+  Fix: eslint.yaml `layering: {include: {file: eslint.config.mjs, dot: true}}`. The case's `tests.deps` also lack
+  `eslint-plugin-testing-library` (its codes come from that plugin).
+- **typescript/eslint/lint no_match 1**: the `header` grouping now reads ESLint's stylish lines (R212), but the line
+  `pattern` has no named groups, so the finding has no line and the base comparison cannot drop the old warning.
+  Fix: `pattern: '^\s+(?P<line>[0-9]+):(?P<column>[0-9]+)\s+(error|warning)\s+(?P<message>.*)$'`.
+- **code/jscpd/duplicates** (4): `report: jscpd-report.json` is read from the reader's scratch directory, but the op
+  passes `--output '{report}'` (a `report` path, which jscpd takes as a directory: it writes
+  `<scratch>/report/jscpd-report.json`). Fix: `--output '{scratch}'`.
+- **typescript/mcp/no-new-v1-sdk no_match 1**: with R210 the head keeps `^1.20.0`; `no-new-entries` on a literal key
+  whose value is a string compares the string, so the range change is a "new entry". Compare matches instead (a
+  wildcard last segment filtered to the key), or assert key presence another way.
+- **typescript/mcp/no-new-v1-sdk match 0** passed only by that accident before R210: its `tests.deps` puts
+  `@modelcontextprotocol/sdk` in the head's package.json too (write-deps declares into the head), so the sdk is not
+  new; the pack's `dep` condition is met by the change's own declaration: drop the sdk from `tests.deps` or give the
+  case a head that the deps don't touch.

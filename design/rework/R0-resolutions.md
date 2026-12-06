@@ -395,3 +395,17 @@ consistency pass and for the code. `NN.M` refer to the first draft's numbering.
 206. 04.62 `depends_on`: a set file asked because a `depends_on` file changed is attributed to that changed file
      (08 attribution), not to itself: an unchanged template whose sibling is no longer ignored after a `.gitignore`
      edit is the change's finding, not `not-the-change`.
+207. 04.84/04.85 + 04.42: a rule whose enforcements are `tool` ones and stand-ins only is judged in `forge pack test`
+     through the audit of its tools, as a tool-only rule: the case's tools are configured (their layer is written),
+     so its stand-ins are not in effect there, and running the rule alone runs no tool.
+208. 04.51 `no-new-entries` with `values_matching`: an entry is new when its value newly matches; an entry the base
+     held with a value that did not match counts as new (a dependency changed from a registry range to a git URL).
+209. 04.84: a turn-end run keeps a formatter's or fixer's rewrites (08.6), so a case of a `format` rule can show no
+     finding; `forge pack test` counts a case file the run rewrote as a finding (08.35's text), for `match` and
+     `no_match` cases alike.
+210. 04.83 `write-deps`: a package the case's manifest already declares keeps the case's own range (the case may test
+     that range); `tests.deps` only adds the packages it lacks (`package-json-deps`).
+211. 04 `fail_on_warnings: true` counts warnings as errors: a run that exits 0 and prints nothing is clean, not an
+     unread failure ("(it printed nothing)").
+212. 06 diagnostics `lines[].header`: the header's regex names (`path`) the file of the `pattern` lines below it, until
+     the next header (ESLint's stylish output), in the plain reading of 06.80 as well.

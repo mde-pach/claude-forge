@@ -194,12 +194,18 @@ pub fn package_json_deps(input: &WriteDepsInput<'_>) -> Result<Vec<WrittenFile>,
         None => serde_json::json!({"name": "forge-test", "version": "0.0.0", "private": true}),
     };
     let root = doc.as_object_mut().ok_or_else(|| Unwritable(format!("{PACKAGE_JSON} is not an object")))?;
+    // a package the manifest declares already keeps the case's own range (the case may test it)
+    let declared: Vec<String> = ["dependencies", "devDependencies", "optionalDependencies", "peerDependencies"]
+        .iter()
+        .filter_map(|t| root.get(*t).and_then(Value::as_object))
+        .flat_map(|t| t.keys().cloned())
+        .collect();
     let deps = root
         .entry("dependencies")
         .or_insert_with(|| Value::Object(serde_json::Map::new()))
         .as_object_mut()
         .ok_or_else(|| Unwritable(format!("{PACKAGE_JSON}: dependencies is not an object")))?;
-    for d in input.deps {
+    for d in input.deps.iter().filter(|d| !declared.contains(&d.name)) {
         deps.insert(d.name.clone(), Value::String(d.version.clone()));
     }
     let mut text = serde_json::to_string_pretty(&doc).map_err(|e| Unwritable(e.to_string()))?;

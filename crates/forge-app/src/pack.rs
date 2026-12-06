@@ -552,9 +552,42 @@ fn write_files(dir: &Path, files: &BTreeMap<String, String>) -> std::io::Result<
         if let Some(parent) = p.parent() {
             std::fs::create_dir_all(parent)?;
         }
+        // a file already holding the text is left as it is (a type service watching it sees no change)
+        if std::fs::read(&p).is_ok_and(|b| b == text.as_bytes()) {
+            continue;
+        }
         std::fs::write(&p, text)?;
     }
     Ok(())
+}
+
+/// Removes what `dir` (at `rel` in the repository) holds but `next` does not write with the same text, and the
+/// directories left empty; the top-level names `keep` names stay. Whether `dir` is left empty.
+fn prune(dir: &Path, rel: &str, next: &BTreeMap<String, String>, keep: &dyn Fn(&str) -> bool) -> std::io::Result<bool> {
+    let mut empty = true;
+    for entry in std::fs::read_dir(dir)? {
+        let entry = entry?;
+        let name = entry.file_name().to_string_lossy().into_owned();
+        let path = if rel.is_empty() { name.clone() } else { format!("{rel}/{name}") };
+        if rel.is_empty() && keep(&name) {
+            empty = false;
+            continue;
+        }
+        let p = entry.path();
+        let meta = p.symlink_metadata()?;
+        if meta.is_dir() {
+            if prune(&p, &path, next, keep)? {
+                std::fs::remove_dir(&p)?;
+            } else {
+                empty = false;
+            }
+        } else if meta.is_file() && next.get(&path).is_some_and(|t| std::fs::read(&p).is_ok_and(|b| b == t.as_bytes())) {
+            empty = false;
+        } else {
+            std::fs::remove_file(&p)?;
+        }
+    }
+    Ok(empty)
 }
 
 /// A rule case made ready to run: its committed head, its change, its installed environments, and the repository it
@@ -951,23 +984,13 @@ impl RuleCases<'_> {
         let _ = std::fs::remove_dir_all(dir);
     }
 
-    /// Removes the previous case's files (all but `.git` and the linked environments) and its run state (all but
-    /// the type services').
-    fn clear(&self, dir: &Path, case: &Prepared<'_>, repo_state: &Path) -> std::io::Result<()> {
+    /// Removes the previous case's files (all but `.git`, the linked environments, and the files `next` writes
+    /// with the text they already hold) and its run state (all but the type services'). A file the next case writes
+    /// unchanged is never removed and recreated: a type service watching it (a `tsconfig.json`) would lose its
+    /// project (04.84: one type service serves all the cases).
+    fn clear(&self, dir: &Path, case: &Prepared<'_>, repo_state: &Path, next: &BTreeMap<String, String>) -> std::io::Result<()> {
         let keep = |name: &str| name == ".git" || case.installed.iter().any(|i| i.dir == name);
-        for entry in std::fs::read_dir(dir)? {
-            let entry = entry?;
-            let name = entry.file_name().to_string_lossy().into_owned();
-            if keep(&name) {
-                continue;
-            }
-            let p = entry.path();
-            if p.symlink_metadata()?.is_dir() {
-                std::fs::remove_dir_all(&p)?;
-            } else {
-                std::fs::remove_file(&p)?;
-            }
-        }
+        prune(dir, "", next, &keep)?;
         if let Ok(entries) = std::fs::read_dir(repo_state) {
             for entry in entries.flatten() {
                 let name = entry.file_name().to_string_lossy().into_owned();
@@ -995,15 +1018,17 @@ impl RuleCases<'_> {
             git.run(&["init", "-q"]).map_err(|e| e.to_string())?;
             shared.ready = true;
         }
-        self.clear(dir, case, &repo_state).map_err(io)?;
-        let tools = ToolBase::new(world, self.catalog, repo.clone());
-        let resolver = tools.resolver(NetPolicy::Allowed);
         let mut files = case.files.clone();
         // The case's own `forge.yaml` (its files over its head) is kept, with the rule's packs and decision added.
         let own = files.remove(PROJECT_FILE).or_else(|| case.head.get(PROJECT_FILE).cloned());
         let config = case_config(rule, own.as_deref())?;
         let mut committed = case.head.clone();
         committed.insert(PROJECT_FILE.to_owned(), config.clone());
+        let mut next = committed.clone();
+        next.extend(files.iter().map(|(k, v)| (k.clone(), v.clone())));
+        self.clear(dir, case, &repo_state, &next).map_err(io)?;
+        let tools = ToolBase::new(world, self.catalog, repo.clone());
+        let resolver = tools.resolver(NetPolicy::Allowed);
         write_files(dir, &committed).map_err(io)?;
         git.run(&["add", "-A"]).map_err(|e| e.to_string())?;
         let mut commit: Vec<&str> = identity.to_vec();
@@ -1041,10 +1066,16 @@ impl RuleCases<'_> {
         let here = machine(world, dir);
         let units = FactsUnits::of(&plan, dir, &here);
         // A rule of `tool` enforcements alone runs nothing by itself (its tool runs from the rules that run it): its
-        // case is handed to the tool as the audit hands a test (04.85, 06.109).
+        // case is handed to the tool as the audit hands a test (04.85, 06.109). So is one whose other enforcements
+        // are stand-ins: its tools are configured here, so the stand-ins are not in effect (04.42, R207).
         let tools: Vec<&forge_packs::model::items::ToolCheck> =
             rule.enforce.iter().filter_map(|e| if let Enforcement::Tool(t) = e { Some(t) } else { None }).collect();
-        if !tools.is_empty() && tools.len() == rule.enforce.len() {
+        let stand_in = |e: &Enforcement| match e {
+            Enforcement::AstGrep(a) => a.stand_in == forge_packs::model::items::StandIn::Allowed,
+            Enforcement::Grep(g) => g.stand_in == forge_packs::model::items::StandIn::Allowed,
+            _ => false,
+        };
+        if !tools.is_empty() && tools.len() + rule.enforce.iter().filter(|e| stand_in(e)).count() == rule.enforce.len() {
             let at = crate::audit::CaseRepository { facts: plan.facts(), root: dir, resolver: &resolver, units: &units };
             return self.audited(case, &at, &tools);
         }
@@ -1131,6 +1162,16 @@ impl RuleCases<'_> {
         let expected = mine.clone().filter(|s| matches!(s.disposition, Disposition::Blocks | Disposition::Advice)).filter(coded).count();
         let errors = mine.filter(|s| s.disposition == Disposition::Blocks).filter(coded).count();
         let codes = case.code.as_ref().map(|c| format!(" with code {c}")).unwrap_or_default();
+        // A turn-end run keeps a formatter's or fixer's rewrites (08.6): the case's file it rewrote is what the
+        // rule did, as a commit run's finding would say it (08.35, R209).
+        let rewritten: Vec<String> = case
+            .files
+            .iter()
+            .filter(|(p, t)| p.as_str() != PROJECT_FILE && std::fs::read(dir.join(p.as_str())).is_ok_and(|b| b != t.as_bytes()))
+            .map(|(p, _)| format!("{p} This file is not as its formatter or fixer writes it"))
+            .collect();
+        let found: Vec<String> = found.into_iter().chain(rewritten.iter().cloned()).collect();
+        let (expected, errors) = (expected + rewritten.len(), errors + rewritten.len());
         Ok(if want(case) {
             (expected > 0, if found.is_empty() { format!("no finding; notes: {notes}") } else if expected == 0 { format!("no finding{codes}: {}", found.join("; ")) } else { found.join("; ") })
         } else {

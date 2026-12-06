@@ -827,7 +827,8 @@ pub(crate) fn run_check(exec: &Exec<'_>, job: &Job<'_>, check: &RunCheck, mode: 
         Ended::Read { .. } if voice == Voice::Silent => done.run = RuleRun::Ran(Ran::Clean),
         Ended::Read { findings, status, output, attribution, read, keyed } => {
             let options: RunOptions = serde_json::from_value(check.options.value().clone()).unwrap_or_default();
-            let failed = status != 0 || options.fail_on_warnings == Some(true);
+            // `fail_on_warnings`: what it printed fails the run even at exit 0; a run that printed nothing is clean
+            let failed = status != 0 || (options.fail_on_warnings == Some(true) && !findings.is_empty());
             let by_file = match traits.by_file {
                 ByFile::Yes => true,
                 ByFile::WhenWholeRan => mode == ActionMode::Whole || !exec.whole(),

@@ -403,6 +403,11 @@ impl TypeScript {
                 Some(e) if at.alias => alias_members(&text, e),
                 Some(e) => heritage(&text, e),
             };
+            // tsserver follows a package's declaration maps to its shipped sources (`src/client.ts`), a file in
+            // none of its projects ("No Project") until it is opened
+            if self.server.tsserver && !bases.is_empty() && !self.server.conn.is_open(&file) {
+                self.server.show(&file, &text);
+            }
             let defs: Vec<_> = bases.iter().map(|b| self.server.definition(&file, position(&text, *b))).collect();
             for d in defs {
                 todo.extend(d()?);
