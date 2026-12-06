@@ -42,12 +42,12 @@ Steps: 0 CI green · 1 delete what nothing uses · 2 one typed model · 3 one ow
 | L.1 | 3 | jsonc-parser (cst) replaces forge-core jsonc.rs and tools json_edit.rs (~500 lines), after a spike proving insert-then-remove is byte-exact on the s05_81/s10 fixtures ([report](review/10-libraries-product.md)) | open |
 | L.2 | 5 | TypeScript tree-sitter grammar (already built via ast-grep-language) replaces the hand scanner tsscan.rs (~350 lines), after a spike ([report](review/10-libraries-product.md)) | open |
 | L.3 | 3 | One key-path language for the three walkers (check keys/path.rs, model doc.rs, tools read/json.rs): JSONPath or one owner of ours; decide with 7.1/2.3 ([report](review/10-libraries-product.md)) | open |
-| L.4 | 3 | strum replaces ~25 enum-to-word tables, Display forwards and ALL arrays (~200 lines) ([report](review/10-libraries-product.md)) | open: done outside forge-packs; the forge-packs tables (issues, wire Kind, CodeKind, EngineFunction, condition atoms and sites, NameKind, Decidable, Origin, Deliver) wait for the agent editing forge-packs |
+| L.4 | 3 | strum replaces ~25 enum-to-word tables, Display forwards and ALL arrays (~200 lines) ([report](review/10-libraries-product.md)) | done |
 | L.5 | 3 | serde + toml_edit serialisation replaces apply record.rs's hand-written TOML and the two json_to_toml copies (~135 lines; spec 10's layout kept) ([report](review/10-libraries-product.md)) | done |
 | L.6 | 3 | imara-diff's unified printer replaces the n×m hand diff in app report/unified.rs (~70 lines; 400 MB on two 10k-line files) ([report](review/10-libraries-product.md)) | done |
 | L.7 | 3 | rustix process-group kill and std File::lock replace spawning `kill` (3 places) and the pid-directory lock (~45 lines) ([report](review/10-libraries-product.md)) | done |
-| L.8 | 2 | jsonschema's typed anyOf/oneOf errors replace judging English messages (with 1.16) ([report](review/10-libraries-product.md)) | open |
-| L.9 | 3 | rayon replaces the three thread pools (with 2.20); tempfile replaces core fs.rs temp files; percent-encoding replaces the two file:// encoders; tree-sitter replaces the ESLint flat-config scanner; forge_core::glob replaces serve.rs's glob ([report](review/10-libraries-product.md)) | open: rayon in forge-app and forge-check, tempfile, percent-encoding (forge_core::file_uri) and serve.rs on forge_core::glob done; forge_core::parallel::map stays until forge-packs (its last user) calls rayon; the ESLint flat-config scanner is not done |
+| L.8 | 2 | jsonschema's typed anyOf/oneOf errors replace judging English messages (with 1.16) ([report](review/10-libraries-product.md)) | done |
+| L.9 | 3 | rayon replaces the three thread pools (with 2.20); tempfile replaces core fs.rs temp files; percent-encoding replaces the two file:// encoders; tree-sitter replaces the ESLint flat-config scanner; forge_core::glob replaces serve.rs's glob ([report](review/10-libraries-product.md)) | open: rayon everywhere (forge-packs too; forge_core::parallel is deleted), tempfile, percent-encoding and serve.rs on forge_core::glob done; the ESLint flat-config scanner is not done |
 | L.10 | 3 | One YAML stack: forge-extensions' saphyr use goes to forge_core::yaml; the five hand YAML edits gathered into one dialect (5.17, 6.7) ([report](review/10-libraries-product.md)) | open |
 | L.11 | 6 | About 200 behaviour tests that check pure logic through the binary become rstest case tables in their crate (refusals via Catalog::load on an in-memory tree, shell lines via Guard::decide, globs, versions, readers): ~1,100 lines and ~400 s of test time (with D.14, 8.1, 8.2, 9.10) ([report](review/11-libraries-tests.md)) | open |
 | L.12 | 6 | packs trials: no exclusive lock and no 1.25 MB re-read per trial; one small result per case (~300 s of test time) ([report](review/11-libraries-tests.md)) | done: one result dir per build, one small file per item, no lock on a hit; packs test group (4 threads) |
@@ -78,24 +78,24 @@ Steps: 0 CI green · 1 delete what nothing uses · 2 one typed model · 3 one ow
 | 7.17 | 1 | forge-model/examples/plan.rs: 258 lines of copied tooling ([report](review/7-core-model-build.md)) | done (examples deleted, 2da9b65c) |
 | 8.5 | 1 | Dead harness API (no use anywhere under `tests/`, whole suite checked) ([report](review/8-tests-harness-s02-s05.md)) | done |
 | 8.22 | 1 | Stale "not tested" note ([report](review/8-tests-harness-s02-s05.md)) | done |
-| 1.1 | 2 | Seven gathering routines with five different override policies ([report](review/1-packs.md)) | open |
-| 1.2 | 2 | Each wire enum is duplicated as a model enum, joined by hand-written mapping functions ([report](review/1-packs.md)) | open |
-| 1.3 | 2 | "Exactly one of" is written as several Option fields plus a schema `oneOf` plus a runtime check, not as one sum type ([report](review/1-packs.md)) | open |
-| 1.4 | 2 | "Either, or both" is modelled as a 3- or 4-variant enum ([report](review/1-packs.md)) | open |
-| 1.5 | 2 | Validated, then thrown away ([report](review/1-packs.md)) | open |
+| 1.1 | 2 | Seven gathering routines with five different override policies ([report](review/1-packs.md)) | done |
+| 1.2 | 2 | Each wire enum is duplicated as a model enum, joined by hand-written mapping functions ([report](review/1-packs.md)) | done |
+| 1.3 | 2 | "Exactly one of" is written as several Option fields plus a schema `oneOf` plus a runtime check, not as one sum type ([report](review/1-packs.md)) | open: needs the wire action and forms as enums with flatten, which deny_unknown_fields refuses; part 2 with the Section consumers |
+| 1.4 | 2 | "Either, or both" is modelled as a 3- or 4-variant enum ([report](review/1-packs.md)) | done |
+| 1.5 | 2 | Validated, then thrown away ([report](review/1-packs.md)) | open: storing compiled values moves the Section consumers (forge-check, part 2) |
 | 1.6 | 2 | "Engine data" is a special category beside the normal data-consumer path ([report](review/1-packs.md)) | open |
 | 1.7 | 2 | Built-in behaviours are closed enums beside the code-kind extension mechanism ([report](review/1-packs.md)) | open |
 | 1.8 | 2 | The code-kind list is written four times, and `entry_kind` is computed twice ([report](review/1-packs.md)) | open |
-| 1.9 | 2 | Name resolution ("parse, look up, 'no X is loaded (02.54)'") is hand-rolled about 12 times ([report](review/1-packs.md)) | open |
-| 1.10 | 2 | Four recursive walkers over the wire Condition ([report](review/1-packs.md)) | open |
-| 1.11 | 2 | Tool-file special cases ([report](review/1-packs.md)) | open |
-| 1.12 | 2 | Wire tool and rule types repeat field groups ([report](review/1-packs.md)) | open |
-| 1.13 | 2 | Role markers are 9 booleans ([report](review/1-packs.md)) | open |
-| 1.15 | 2 | One trust mode stored twice ([report](review/1-packs.md)) | open |
-| 1.16 | 2 | Schema error reporting parses jsonschema's English messages ([report](review/1-packs.md)) | open |
-| 1.18 | 2 | Small repetitions ([report](review/1-packs.md)) | open |
-| 1.19 | 2 | Catalog API shape ([report](review/1-packs.md)) | open |
-| 1.20 | 2 | Smaller one-off rules worth a look ([report](review/1-packs.md)) | open |
+| 1.9 | 2 | Name resolution ("parse, look up, 'no X is loaded (02.54)'") is hand-rolled about 12 times ([report](review/1-packs.md)) | done |
+| 1.10 | 2 | Four recursive walkers over the wire Condition ([report](review/1-packs.md)) | done |
+| 1.11 | 2 | Tool-file special cases ([report](review/1-packs.md)) | open: the project tool re-parse stays (06.4 judges sections the schema fails); the include setup, launch and code_places/code_keys remain |
+| 1.12 | 2 | Wire tool and rule types repeat field groups ([report](review/1-packs.md)) | open: the field groups are read only by Section consumers (part 2) |
+| 1.13 | 2 | Role markers are 9 booleans ([report](review/1-packs.md)) | done |
+| 1.15 | 2 | One trust mode stored twice ([report](review/1-packs.md)) | done |
+| 1.16 | 2 | Schema error reporting parses jsonschema's English messages ([report](review/1-packs.md)) | done |
+| 1.18 | 2 | Small repetitions ([report](review/1-packs.md)) | open: the section, ecosystem and template helpers are one each; eco.rs tuples and the DESKTOP_LITTER copy remain |
+| 1.19 | 2 | Catalog API shape ([report](review/1-packs.md)) | open: data(&str) serves forge-check; the nine get/iter pairs and decidable remain |
+| 1.20 | 2 | Smaller one-off rules worth a look ([report](review/1-packs.md)) | rejected: the run timeout default is in the spec (04, 08.6); the test and unmet exemptions are spec rules, each stated once |
 | 2.7 | 2 | Which KeyOps compare with the base is listed twice, and one enum carries two kinds ([report](review/2-check.md)) | open |
 | 2.14 | 2 | `catalog.data(name)` exists but is re-implemented eight times ([report](review/2-check.md)) | open |
 | 2.16 | 2 | `keys` parameters are one flat bag of about 30 options ([report](review/2-check.md)) | open |
@@ -111,14 +111,14 @@ Steps: 0 CI green · 1 delete what nothing uses · 2 one typed model · 3 one ow
 | 4.2 | 2 | "Active", "asks types", "type units" and "tools an enforcement calls" are each recomputed with different predicates ([report](review/4-app-hooks.md)) | open |
 | 4.5 | 2 | Server tools are classified again at every use ([report](review/4-app-hooks.md)) | open |
 | 4.13 | 2 | Reading an item's file from its provenance is copied three times ([report](review/4-app-hooks.md)) | open |
-| 6.13 | 2 | Model types copied as wire types, and booleans dressed as two-variant enums (confirms the first pass) ([report](review/6-guard-apply-services.md)) | open |
+| 6.13 | 2 | Model types copied as wire types, and booleans dressed as two-variant enums (confirms the first pass) ([report](review/6-guard-apply-services.md)) | open: forge-packs two-variant enums are bools (stand_in, configured, rest, strict, replaces, code places) except Scope::scratch; the forge-guard and forge-services copies remain |
 | 6.16 | 2 | A behaviour without `count` takes a special path ([report](review/6-guard-apply-services.md)) | open |
-| 6.17 | 2 | `GuardTest` is a product of two optionals spelled as three variants ([report](review/6-guard-apply-services.md)) | open |
+| 6.17 | 2 | `GuardTest` is a product of two optionals spelled as three variants ([report](review/6-guard-apply-services.md)) | done |
 | 7.5 | 2 | Plan building repeats one placement pipeline per item kind; item enumeration repeats again in inputs.rs ([report](review/7-core-model-build.md)) | open |
 | 7.8 | 2 | Silent fallbacks where globs and declarations are recompiled from strings ([report](review/7-core-model-build.md)) | open |
 | 7.11 | 2 | Enforcement-kind branching in the plan (confirms the known `Enforcement::` matching issue) ([report](review/7-core-model-build.md)) | open |
-| 7.12 | 2 | "Format chosen by which key is present": three shapes for one idea ([report](review/7-core-model-build.md)) | open |
-| 7.15 | 2 | env.rs: several near-identical two-state enums ([report](review/7-core-model-build.md)) | open |
+| 7.12 | 2 | "Format chosen by which key is present": three shapes for one idea ([report](review/7-core-model-build.md)) | open: one DataFormat with one parse (manifests, installed packages, keys files, config-formats); role config sources, unit members and forge-check keys/doc.rs Format remain (part 2) |
+| 7.15 | 2 | env.rs: several near-identical two-state enums ([report](review/7-core-model-build.md)) | done |
 | 2.1 | 3 | Three copies of the "change view": read a file now, at the base, changed or created ([report](review/2-check.md)) | open |
 | 2.2 | 3 | A unit's dependencies are read three times, with different semantics ([report](review/2-check.md)) | open |
 | 2.3 | 3 | Config documents are parsed and walked by four implementations, and the format names diverge in meaning ([report](review/2-check.md)) | open |
@@ -129,7 +129,7 @@ Steps: 0 CI green · 1 delete what nothing uses · 2 one typed model · 3 one ow
 | 2.15 | 3 | Ad hoc version parsing next to `forge_core::version` ([report](review/2-check.md)) | open |
 | 2.18 | 3 | `Fixes::Needed` blocking is done twice ([report](review/2-check.md)) | open |
 | 2.19 | 3 | Smaller duplications in `change.rs` and `locks.rs` ([report](review/2-check.md)) | open |
-| 2.20 | 3 | Confirms the known "three thread pools" theme ([report](review/2-check.md)) | open: forge-app's queue pool and forge-check's chunked pool are rayon; forge_core::parallel::map goes when forge-packs calls rayon |
+| 2.20 | 3 | Confirms the known "three thread pools" theme ([report](review/2-check.md)) | done |
 | 3.2 | 3 | `{name}` templates are filled by at least 6 implementations in scope, with different semantics ([report](review/3-tools-capabilities-launcher.md)) | open |
 | 3.4 | 3 | config/mod.rs: the same setup step 6 times, a per-directory loop twice, and tables that are always TOML ([report](review/3-tools-capabilities-launcher.md)) | open |
 | 3.6 | 3 | resolve.rs: a mechanism repeated three times and an exception bolted on ([report](review/3-tools-capabilities-launcher.md)) | open |
