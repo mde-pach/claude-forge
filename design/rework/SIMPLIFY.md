@@ -31,7 +31,7 @@ Steps: 0 CI green · 1 delete what nothing uses · 2 one typed model · 3 one ow
 | D.20 | 3 | `Change` is defined in forge-check (change.rs) and forge-sdk (action.rs) with the same seven fields kept in step by hand: one type, converted only at the SDK boundary (qlty report, finding 5; with 2.1) | open |
 | B.1 | 4 | Bug: the hook denies the agent `pack dump`, which the CLI allows (4.6) | open |
 | B.2 | 1 | Bug: packs rely on tool-file options Forge never reads (3.1) | done |
-| B.3 | 3 | Bug: the after-edit type check never runs (EditPart::Deferred never sent) (2.12) | open |
+| B.3 | 3 | Bug: the after-edit type check never runs (EditPart::Deferred never sent) (2.12) | done: the never-sent EditPart::Deferred path removed; the after-edit type check is 09.66 post-tool-types; s08_6_l pins 08.6 |
 | B.4 | 3 | Bug: kv-lines/text mean different things in conditions and enforcements (7.1, 2.3) | done |
 | B.5 | 4 | Bug: pack test and sessions judge `is_executable` differently (4.14) | open |
 | B.6 | 4 | Bug: two ToolsHere disagree on 05.18 (4.14) | done: both ToolsHere went with the unused capability `needs` (D.8) |
@@ -65,9 +65,9 @@ Steps: 0 CI green · 1 delete what nothing uses · 2 one typed model · 3 one ow
 | L.15 | 6 | One loopback `serve(handler)` in the harness (with 8.14); /bin/kill replaced by a direct signal; nextest groups, per-test timeouts, profile inheritance ([report](review/11-libraries-tests.md)) | open: nextest part done (packs group, 2 min default timeout, long one for 06.84–06.100 and pack cases, ci inherits default); serve(handler) done with 8.14; /bin/kill left |
 | L.16 | 6 | proptest for the shell-line parser, globs, version order and byte-exact format edits ([report](review/11-libraries-tests.md)) | open (shell-line parser done: proptest in forge-guard; globs, versions, format edits remain) |
 | L.17 | 6 | Test temp dirs live under a per-run root (NEXTEST_RUN_ID) that cargo t clears (with B.14) ([report](review/11-libraries-tests.md)) | done: Project roots under /tmp/ft/<NEXTEST_RUN_ID[..8]>/, held by a shared lock per process; forge-t removes unlocked runs |
-| G.1 | 3 | forge-app check.rs JsonFinding repeats forge-core Finding's Serialize with another field order: one serialisation | open |
-| G.2 | 3 | Leftover enum-to-word matches (hooks agents.rs AllowDeny, check forms.rs ChangeKind): strum with L.4 | open |
-| G.3 | 3 | forge-check interrupt.rs runs pgrep to find children: kill the process group only | open |
+| G.1 | 3 | forge-app check.rs JsonFinding repeats forge-core Finding's Serialize with another field order: one serialisation | done |
+| G.2 | 3 | Leftover enum-to-word matches (hooks agents.rs AllowDeny, check forms.rs ChangeKind): strum with L.4 | done (forms.rs has no ChangeKind enum, only words) |
+| G.3 | 3 | forge-check interrupt.rs runs pgrep to find children: kill the process group only | done |
 | G.4 | 6 | `cargo t` fails in agent worktrees: nextest rejects a `--quiet` it is handed (find who adds it; with L.13) | done: cargo merges array aliases of nested configs (a worktree inside the main checkout), so forge-t got `run --quiet …` twice; the alias is now a string, which the nearer config replaces |
 | G.5 | 6 | tests/e2e-cc/Dockerfile installs apt packages unpinned: two runs of one commit may test different images (qlty report, finding 9) | open |
 | G.6 | 6 | The measuring scripts (scripts/codemap analyse_rust cognitive 223, simplicity.py schema_fields 105) parse Rust with regexes; their numbers bound the trust in the ledger: simplify them or measure with a real parser (qlty report, finding 7) | open |
@@ -130,32 +130,32 @@ Steps: 0 CI green · 1 delete what nothing uses · 2 one typed model · 3 one ow
 | 7.11 | 2 | Enforcement-kind branching in the plan (confirms the known `Enforcement::` matching issue) ([report](review/7-core-model-build.md)) | open |
 | 7.12 | 2 | "Format chosen by which key is present": three shapes for one idea ([report](review/7-core-model-build.md)) | done: one DataFormat with one parse; doc.rs Format and kv_lines gone; role config sources, nearest and unit members are `{file, format, key}` |
 | 7.15 | 2 | env.rs: several near-identical two-state enums ([report](review/7-core-model-build.md)) | done |
-| 2.1 | 3 | Three copies of the "change view": read a file now, at the base, changed or created ([report](review/2-check.md)) | open |
+| 2.1 | 3 | Three copies of the "change view": read a file now, at the base, changed or created ([report](review/2-check.md)) | done: one Change (forge-sdk) and Coverage reads (text_at_base, existed, created); functions/mod.rs Moments (agent A) still has its own copy |
 | 2.2 | 3 | A unit's dependencies are read three times, with different semantics ([report](review/2-check.md)) | done |
 | 2.3 | 3 | Config documents are parsed and walked by four implementations, and the format names diverge in meaning ([report](review/2-check.md)) | done |
-| 2.4 | 3 | Placeholder substitution is written about eight times ([report](review/2-check.md)) | open |
-| 2.5 | 3 | File-list matching is written seven ways, though forge-packs already has a typed `FilePatterns` ([report](review/2-check.md)) | open |
-| 2.8 | 3 | Comparing with the base tree is done twice; attribution is spread over six functions ([report](review/2-check.md)) | open |
-| 2.9 | 3 | The grep and ast-grep executors share an identical driver ([report](review/2-check.md)) | open |
+| 2.4 | 3 | Placeholder substitution is written about eight times ([report](review/2-check.md)) | done: forge-core template.rs; left: forge-tools config fill_pointer (agent C), forge-app servers/audit/pack and forge-apply setup/commit (agent B) |
+| 2.5 | 3 | File-list matching is written seven ways, though forge-packs already has a typed `FilePatterns` ([report](review/2-check.md)) | done: forge-core Globs; fix when_changed through matches_patterns; left: exec/files/sets.rs re-parse (agent A) |
+| 2.8 | 3 | Comparing with the base tree is done twice; attribution is spread over six functions ([report](review/2-check.md)) | done |
+| 2.9 | 3 | The grep and ast-grep executors share an identical driver ([report](review/2-check.md)) | done |
 | 2.15 | 3 | Ad hoc version parsing next to `forge_core::version` ([report](review/2-check.md)) | done |
-| 2.18 | 3 | `Fixes::Needed` blocking is done twice ([report](review/2-check.md)) | open |
-| 2.19 | 3 | Smaller duplications in `change.rs` and `locks.rs` ([report](review/2-check.md)) | open |
+| 2.18 | 3 | `Fixes::Needed` blocking is done twice ([report](review/2-check.md)) | done |
+| 2.19 | 3 | Smaller duplications in `change.rs` and `locks.rs` ([report](review/2-check.md)) | done; locks.rs changed_lines (agent A) should use forge_core::lines |
 | 2.20 | 3 | Confirms the known "three thread pools" theme ([report](review/2-check.md)) | done |
-| 3.2 | 3 | `{name}` templates are filled by at least 6 implementations in scope, with different semantics ([report](review/3-tools-capabilities-launcher.md)) | open |
+| 3.2 | 3 | `{name}` templates are filled by at least 6 implementations in scope, with different semantics ([report](review/3-tools-capabilities-launcher.md)) | done (with 2.4) |
 | 3.4 | 3 | config/mod.rs: the same setup step 6 times, a per-directory loop twice, and tables that are always TOML ([report](review/3-tools-capabilities-launcher.md)) | done |
 | 3.6 | 3 | resolve.rs: a mechanism repeated three times and an exception bolted on ([report](review/3-tools-capabilities-launcher.md)) | open |
 | 3.7 | 3 | Provisioning: hidden global state, stringly typed kinds, duplicated messages, and policy structs nobody sets ([report](review/3-tools-capabilities-launcher.md)) | done |
 | 3.8 | 3 | A pinned release is downloaded and installed twice, and "exact version" is represented twice ([report](review/3-tools-capabilities-launcher.md)) | done |
 | 3.9 | 3 | Two line-pattern languages for reading plain output ([report](review/3-tools-capabilities-launcher.md)) | open |
 | 3.11 | 3 | JSON is edited by two engines in the same module ([report](review/3-tools-capabilities-launcher.md)) | done |
-| 4.23 | 3 | Two path normalisers in the hooks ([report](review/4-app-hooks.md)) | open |
+| 4.23 | 3 | Two path normalisers in the hooks ([report](review/4-app-hooks.md)) | done |
 | 5.1 | 3 | Dependency manifests are re-read in three extensions, duplicating ecosystem data and code (≈ 200 lines saved) ([report](review/5-extensions-ecosystems-sdk-cli.md)) | done in part: the action request carries the unit's dependencies; compose advice and pytest settings read them; new-deps still reads manifests (it needs base-side declarations, raw specs and private-index sources the request lacks), open |
-| 5.2 | 3 | Extensions walk the repository even though the request already lists the unit's files (≈ 90 lines saved, and one exclusion policy fewer) ([report](review/5-extensions-ecosystems-sdk-cli.md)) | open |
+| 5.2 | 3 | Extensions walk the repository even though the request already lists the unit's files (≈ 90 lines saved, and one exclusion policy fewer) ([report](review/5-extensions-ecosystems-sdk-cli.md)) | done |
 | 5.3 | 3 | The two type services duplicate one LSP type-server skeleton (≈ 250-300 lines saved) ([report](review/5-extensions-ecosystems-sdk-cli.md)) | done |
 | 5.4 | 3 | `Server.tsserver: bool` switches every method of the TypeScript server ([report](review/5-extensions-ecosystems-sdk-cli.md)) | done |
-| 5.9 | 3 | "The lines the change added" is computed three ways (≈ 30 lines saved) ([report](review/5-extensions-ecosystems-sdk-cli.md)) | open |
-| 5.14 | 3 | "The nearest X at or above a directory" is written four times (≈ 25 lines saved) ([report](review/5-extensions-ecosystems-sdk-cli.md)) | open |
-| 5.15 | 3 | Path normalisation is copied three times next to forge-core's (≈ 35 lines saved) ([report](review/5-extensions-ecosystems-sdk-cli.md)) | open |
+| 5.9 | 3 | "The lines the change added" is computed three ways (≈ 30 lines saved) ([report](review/5-extensions-ecosystems-sdk-cli.md)) | done |
+| 5.14 | 3 | "The nearest X at or above a directory" is written four times (≈ 25 lines saved) ([report](review/5-extensions-ecosystems-sdk-cli.md)) | done |
+| 5.15 | 3 | Path normalisation is copied three times next to forge-core's (≈ 35 lines saved) ([report](review/5-extensions-ecosystems-sdk-cli.md)) | done |
 | 5.16 | 3 | A third repository walk inside the TypeScript type service ([report](review/5-extensions-ecosystems-sdk-cli.md)) | done |
 | 5.17 | 3 | Two YAML stacks, two TOML readers, and two add-only TOML editors (≈ 40 lines saved) ([report](review/5-extensions-ecosystems-sdk-cli.md)) | done |
 | 5.18 | 3 | Registration boilerplate (≈ 120 lines saved) ([report](review/5-extensions-ecosystems-sdk-cli.md)) | open |
@@ -167,14 +167,14 @@ Steps: 0 CI green · 1 delete what nothing uses · 2 one typed model · 3 one ow
 | 6.7 | 3 | Setup file edits are written per format, two to three times, and YAML is edited by hand in four places ([report](review/6-guard-apply-services.md)) | done in part: one file_edit for the toml/json/yaml/ini steps, write_action without the NoRunner fake; one Edit step by file format needs a setup schema change in the setup-actions agent's files, open |
 | 6.8 | 3 | forge-services: one lifecycle, driven four different ways ([report](review/6-guard-apply-services.md)) | done |
 | 6.9 | 3 | forge-services: the supervised child relay is written three times ([report](review/6-guard-apply-services.md)) | done |
-| 6.14 | 3 | Paths are resolved four ways, with two normalizers ([report](review/6-guard-apply-services.md)) | open |
+| 6.14 | 3 | Paths are resolved four ways, with two normalizers ([report](review/6-guard-apply-services.md)) | done |
 | 6.19 | 3 | forge-apply: small duplications and pass-throughs ([report](review/6-guard-apply-services.md)) | open |
 | 6.21 | 3 | forge-guard: small duplications ([report](review/6-guard-apply-services.md)) | done: one `installs` iterator, one pipeline-stage walk |
 | 7.1 | 3 | Two readers of "a config file as a value" that disagree on what the same format names mean ([report](review/7-core-model-build.md)) | done |
 | 7.2 | 3 | Reading a manifest's dependencies is implemented twice (model and check) ([report](review/7-core-model-build.md)) | done |
-| 7.9 | 3 | Glob concepts duplicated across layers ([report](review/7-core-model-build.md)) | open |
-| 7.13 | 3 | Small duplications inside eval and activation ([report](review/7-core-model-build.md)) | open |
-| 7.14 | 3 | World ports only half enforced ([report](review/7-core-model-build.md)) | open |
+| 7.9 | 3 | Glob concepts duplicated across layers ([report](review/7-core-model-build.md)) | done |
+| 7.13 | 3 | Small duplications inside eval and activation ([report](review/7-core-model-build.md)) | done (Env/LocalFile Moment::Run point left: the review was unsure) |
+| 7.14 | 3 | World ports only half enforced ([report](review/7-core-model-build.md)) | done |
 | 2.13 | 4 | Two lists of "Forge's own files" that disagree, with Claude Code paths hard-coded ([report](review/2-check.md)) | open |
 | 2.21 | 4 | `Hold` for `forge pack test` lives in forge-check ([report](review/2-check.md)) | open |
 | 3.13 | 4 | Forge's own program identity is scattered, and `is_forge` lives in the wrong crate ([report](review/3-tools-capabilities-launcher.md)) | open |
