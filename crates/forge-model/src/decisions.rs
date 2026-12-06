@@ -7,7 +7,7 @@ use forge_core::ids::PackId;
 use forge_core::output::Finding;
 use forge_packs::ids::Decidable;
 use forge_packs::model::Owner;
-use forge_packs::model::project::{Accept, AcceptMatch, Decision};
+use forge_packs::model::project::{Accept, Decision};
 use forge_packs::{PersonalConfig, ProjectConfig};
 
 use crate::error::DecisionError;
@@ -172,21 +172,17 @@ impl<'a> Accepts<'a> {
     /// The first entry holding the finding, if one does (07.30, 07.31); a held finding is dropped from the run
     /// (07.32).
     pub fn holding(&self, finding: &Finding) -> Option<&'a Accept> {
-        self.entries.iter().find(|a| a.rule == finding.rule && holds(&a.matches, finding))
+        self.entries.iter().find(|a| a.rule == finding.rule && holds(a, finding))
     }
 }
 
 /// A `file:` glob is judged on the finding's location; a text on its message, alone or after its `path:line` prefix.
-fn holds(m: &AcceptMatch, finding: &Finding) -> bool {
+fn holds(a: &Accept, finding: &Finding) -> bool {
     let file = |g: &forge_packs::model::values::Globs| finding.location.as_ref().is_some_and(|l| g.is_match(&l.path));
     let text = |t: &str| {
         let t = t.trim();
         let message = finding.message.trim();
         t == message || finding.location.as_ref().is_some_and(|l| t == format!("{l} {message}"))
     };
-    match m {
-        AcceptMatch::File(g) => file(g),
-        AcceptMatch::Text(t) => text(t),
-        AcceptMatch::FileAndText(g, t) => file(g) && text(t),
-    }
+    a.file.as_ref().is_none_or(file) && a.text.as_deref().is_none_or(text)
 }

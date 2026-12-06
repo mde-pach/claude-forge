@@ -7,7 +7,7 @@ use std::path::Path;
 
 use forge_core::ids::RuleId;
 use forge_packs::ids::FactName;
-use forge_packs::model::items::{Decider, Decision, GuardMatch, Policy, PolicyBody, Via};
+use forge_packs::model::items::{Decider, Decision, Policy, PolicyBody, Via};
 
 use crate::answer::{Answer, Origin, Reason, Verdict, precedence};
 use crate::behaviour::{Act, Behaviour, BehaviourState, Class, Decided, Moment, ToolCall};
@@ -72,16 +72,12 @@ struct HookPermission {
 }
 
 #[derive(Debug, Clone)]
-enum GuardTest {
-    Commands(Vec<CommandMatcher>),
-    Decider(Decider, Option<FactName>),
-    CommandsDecided(Vec<CommandMatcher>, Decider, Option<FactName>),
-}
-
-#[derive(Debug, Clone)]
 struct CompiledGuard {
     decision: Decision,
-    test: GuardTest,
+    /// Absent: every command of the line.
+    commands: Option<Vec<CommandMatcher>>,
+    /// Absent: matching is enough.
+    decider: Option<(Decider, Option<FactName>)>,
     reason: Option<String>,
 }
 
@@ -138,14 +134,12 @@ impl Guard {
                                 .map(|(j, s)| CommandMatcher::from_json(&format!("/guards/{i}/command/{j}"), s.value()))
                                 .collect::<Result<Vec<_>, _>>()
                         };
-                        let test = match &g.matches {
-                            GuardMatch::Commands(c) => GuardTest::Commands(commands(c).map_err(err)?),
-                            GuardMatch::Decider(d) => GuardTest::Decider(d.decider, d.fact.clone()),
-                            GuardMatch::CommandsDecided(c, d) => {
-                                GuardTest::CommandsDecided(commands(c).map_err(err)?, d.decider, d.fact.clone())
-                            }
-                        };
-                        compiled_guards.push(CompiledGuard { decision: g.decision, test, reason: g.reason.clone() });
+                        compiled_guards.push(CompiledGuard {
+                            decision: g.decision,
+                            commands: g.commands.as_deref().map(commands).transpose().map_err(err)?,
+                            decider: g.decider.as_ref().map(|d| (d.decider, d.fact.clone())),
+                            reason: g.reason.clone(),
+                        });
                     }
                     Body::Controls { permissions: hooked, guards: compiled_guards }
                 }
@@ -244,24 +238,18 @@ impl Guard {
 
     /// Whether a guard entry holds for `line` (04.109): what its decider found (no detail without one).
     fn guard_holds(&self, g: &CompiledGuard, line: &Line, ctx: &Context<'_>) -> Option<decider::Found> {
-        let matched = |ms: &[CommandMatcher]| -> Vec<&SimpleCommand> {
-            line.commands.iter().filter(|c| ms.iter().any(|m| m.matches(c, line, &self.models))).collect()
+        let matched: Vec<&SimpleCommand> = match &g.commands {
+            Some(ms) => line.commands.iter().filter(|c| ms.iter().any(|m| m.matches(c, line, &self.models))).collect(),
+            None => line.commands.iter().collect(),
         };
-        let run = |commands: &[&SimpleCommand], d: Decider, fact: Option<&FactName>| {
-            decider::run(d, fact, &Inputs { line, commands, models: &self.models, ctx })
-        };
-        match &g.test {
-            GuardTest::Commands(ms) => {
-                (!matched(ms).is_empty()).then_some(decider::Found { reason: None, detail: None })
+        if g.commands.is_some() && matched.is_empty() {
+            return None;
+        }
+        match &g.decider {
+            Some((d, fact)) => {
+                decider::run(*d, fact.as_ref(), &Inputs { line, commands: &matched, models: &self.models, ctx })
             }
-            GuardTest::Decider(d, fact) => {
-                let all: Vec<&SimpleCommand> = line.commands.iter().collect();
-                run(&all, *d, fact.as_ref())
-            }
-            GuardTest::CommandsDecided(ms, d, fact) => {
-                let m = matched(ms);
-                if m.is_empty() { None } else { run(&m, *d, fact.as_ref()) }
-            }
+            None => Some(decider::Found { reason: None, detail: None }),
         }
     }
 }

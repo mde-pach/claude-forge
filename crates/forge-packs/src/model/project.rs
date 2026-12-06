@@ -25,24 +25,15 @@ pub enum Decision {
     Off(String),
 }
 
-/// An accepted finding (07.29): `file`, `text` or both.
-#[derive(Debug, Clone)]
-pub enum AcceptMatch {
-    /// Findings in files matching the glob.
-    File(Globs),
-    /// Findings with this message.
-    Text(String),
-    /// Both.
-    FileAndText(Globs, String),
-}
-
 /// One `accept` entry.
 #[derive(Debug, Clone)]
 pub struct Accept {
     /// The rule.
     pub rule: RuleId,
-    /// What it holds.
-    pub matches: AcceptMatch,
+    /// Findings in files matching the glob; absent: any file.
+    pub file: Option<Globs>,
+    /// Findings with this message; absent: any message. `file`, `text` or both are given (07.29).
+    pub text: Option<String>,
     /// Why.
     pub reason: String,
 }
@@ -199,13 +190,10 @@ impl ProjectConfig {
                 },
                 None => None,
             };
-            let matches = match (file_globs, entry.text) {
-                (Some(g), Some(t)) => AcceptMatch::FileAndText(g, t),
-                (Some(g), None) => AcceptMatch::File(g),
-                (None, Some(t)) => AcceptMatch::Text(t),
-                (None, None) => continue,
-            };
-            out.accept.push(Accept { rule, matches, reason: entry.reason });
+            if file_globs.is_none() && entry.text.is_none() {
+                continue;
+            }
+            out.accept.push(Accept { rule, file: file_globs, text: entry.text, reason: entry.reason });
         }
 
         for (name, change) in wire.roles.unwrap_or_default() {
