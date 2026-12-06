@@ -13,24 +13,27 @@ use forge_sdk::Ports;
 use forge_sdk::action::ActionRequest;
 use forge_sdk::tools::NoTools;
 
-use crate::cli::InternalArgs;
+use crate::cli::Internal;
 use crate::stdin_request;
 
 /// Runs one internal entry; exit 0 with its answer, 2 when it could not answer.
-pub(crate) fn run(ctx: &Context<'_>, args: &InternalArgs) -> u8 {
-    if [args.function.as_str()] == forge_launcher::BACKGROUND_DOWNLOAD[1..] {
+pub(crate) fn run(ctx: &Context<'_>, internal: &Internal) -> u8 {
+    let function = match internal {
         // Detached, with stdio on /dev/null: whatever happens is seen in the cache, not here.
-        return match args.args.as_slice() {
-            [version] => u8::from(forge_launcher::background_download(ctx.world, version).is_err()),
-            _ => 2,
-        };
-    }
+        Internal::DownloadForge { version } => {
+            return u8::from(forge_launcher::background_download(ctx.world, version).is_err());
+        }
+        Internal::Function(words) => match words.first() {
+            Some(function) => function,
+            None => return 2,
+        },
+    };
     let request = stdin_request().unwrap_or_default();
     let ports = Ports::of(ctx.world, &NoTools);
-    let answer = if ctx.registry.named::<kind::Check>(&args.function).is_ok() {
-        ctx.registry.call_check(&args.function, &request, &ports).map_err(|e| e.to_string())
+    let answer = if ctx.registry.named::<kind::Check>(function).is_ok() {
+        ctx.registry.call_check(function, &request, &ports).map_err(|e| e.to_string())
     } else {
-        engine_function(ctx, &args.function, &request, &ports)
+        engine_function(ctx, function, &request, &ports)
     };
     match answer {
         Ok(bytes) => {

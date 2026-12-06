@@ -4,8 +4,9 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use forge_capabilities::deliver::{ON_DEMAND_HEADING, is_forge};
+use forge_capabilities::deliver::ON_DEMAND_HEADING;
 use forge_core::ids::{RuleId, ToolId};
+use forge_core::is_forge;
 use forge_guard::{Act, Answer, BehaviourState, Decision as Kind, Line, Moment, Origin, Reason, ToolCall, Verdict};
 use forge_packs::model::items::FileTool;
 
@@ -13,7 +14,7 @@ use super::events::{absolute_path, applied_project, hook_call, machine, repo_pat
 use super::{Ctx, Decision, Effect, Fresh, Internal, ReviewChange, TestText, capability_effects, failed};
 use crate::hook::cache::ServerTool;
 use crate::hook::error::HookError;
-use crate::hook::event::{Call, Tool};
+use crate::hook::event::{AgentKind, Call, Tool};
 use crate::hook::response::{AllowDeny, Pre, Response};
 use crate::hook::review::{AskKey, AskPolicy, Asked, PromptFacts, Review, ReviewState, prompt, texts};
 use crate::hook::store::BashSnap;
@@ -227,24 +228,38 @@ pub(super) fn route(ctx: &Ctx<'_>, call: &Call, verdict: &Verdict, effects: &mut
         return Response::Pre(Pre::Ask(reason));
     }
     let rule = verdict.origin.to_string();
+    let asked = Asked::Rule { rule: &rule, concern: &reason };
+    Response::Pre(match ask_reviewer(ctx, call, &asked, verdict.review.as_deref(), || turn_files(ctx), effects) {
+        Some((AllowDeny::Allow, text)) => Pre::Allow(text),
+        Some((AllowDeny::Deny, text)) => Pre::Deny(text),
+        None => Pre::Deny(texts::review_needed()),
+    })
+}
+
+/// An ask routed to the reviewer (09.82–09.85, 09.86): the settled verdict and its text when one is kept for its
+/// key; else `None`, the review queued once per key (its prompt names the turn's `files`, created and changed).
+pub(super) fn ask_reviewer(
+    ctx: &Ctx<'_>,
+    call: &Call,
+    asked: &Asked<'_>,
+    question: Option<&str>,
+    files: impl FnOnce() -> (Vec<String>, Vec<String>),
+    effects: &mut Vec<Effect>,
+) -> Option<(AllowDeny, String)> {
     let request = ctx.state.turn.request();
-    let key = AskKey::of(&Asked::Rule { rule: &rule, concern: &reason }, &call.name, &call.input, request);
+    let key = AskKey::of(asked, &call.name, &call.input, request);
     if let Some(v) = ctx.state.verdicts.get(&key) {
-        let text = texts::settled(&v.reason);
-        return Response::Pre(match v.decision {
-            AllowDeny::Allow => Pre::Allow(text),
-            AllowDeny::Deny => Pre::Deny(text),
-        });
+        return Some((v.decision, texts::settled(&v.reason)));
     }
     if !ctx.state.reviews.iter().any(|r| r.key == key) {
-        let (created, changed) = turn_files(ctx);
+        let (created, changed) = files();
         let repository = ctx.scope.root().display().to_string();
         let facts = PromptFacts {
             repository: &repository,
             tool: &call.name,
             input: &call.input,
-            concern: &reason,
-            question: verdict.review.as_deref(),
+            concern: asked.concern(),
+            question,
             request,
             created: &created,
             changed: &changed,
@@ -257,7 +272,7 @@ pub(super) fn route(ctx: &Ctx<'_>, call: &Call, verdict: &Verdict, effects: &mut
             state: ReviewState::Waiting { since: ctx.fixed.now },
         })));
     }
-    Response::Pre(Pre::Deny(texts::review_needed()))
+    None
 }
 
 /// PreToolUse.
@@ -328,7 +343,9 @@ pub(super) fn pre_tool(ctx: &Ctx<'_>, call: &Call) -> Decision {
     {
         effects.push(Effect::Mirror(absolute_path(ctx, written)));
     }
-    if response == Response::NoOpinion && !reviewer {
+    // Forge's reviewer is never a subagent the capabilities read (05.27).
+    let starts_reviewer = matches!(call.tool, Tool::Agent { kind: AgentKind::Reviewer });
+    if response == Response::NoOpinion && !reviewer && !starts_reviewer {
         let (context, more) = capability_effects(ctx.ports.trigger(&hook_call(ctx, Some(call)), &ctx.state.told));
         return Decision::of(Response::context(context)).with(effects).with(more);
     }

@@ -9,7 +9,7 @@ use forge_core::output::{Note, NoteKind};
 use forge_guard::TurnChanges;
 use serde::{Deserialize, Serialize};
 
-use crate::hook::budgets::{Budgets, TextCap};
+use crate::hook::budgets::Budgets;
 use crate::hook::error::HookError;
 use crate::hook::event::Continuing;
 
@@ -148,37 +148,41 @@ impl Default for Turn {
 }
 
 impl Turn {
-    /// The base, when there is one.
-    pub(crate) fn base(&self) -> Option<&TurnBase> {
+    /// The turn's data, when a turn is open or ended.
+    fn data(&self) -> Option<&TurnData> {
         match self {
             Turn::None { .. } => None,
-            Turn::Open(d) | Turn::Ended(d) => Some(&d.base),
+            Turn::Open(d) | Turn::Ended(d) => Some(d),
         }
+    }
+
+    fn data_mut(&mut self) -> Option<&mut TurnData> {
+        match self {
+            Turn::None { .. } => None,
+            Turn::Open(d) | Turn::Ended(d) => Some(d),
+        }
+    }
+
+    /// The base, when there is one.
+    pub(crate) fn base(&self) -> Option<&TurnBase> {
+        self.data().map(|d| &d.base)
     }
 
     /// The turn request, when a turn is open or ended.
     pub(crate) fn request(&self) -> &[String] {
-        match self {
-            Turn::None { .. } => &[],
-            Turn::Open(d) | Turn::Ended(d) => &d.request,
-        }
+        self.data().map_or(&[], |d| &d.request)
     }
 
     /// The advice shown this turn.
     pub(crate) fn advice(&self) -> AdviceLedger {
-        match self {
-            Turn::None { .. } => AdviceLedger::new(),
-            Turn::Open(d) | Turn::Ended(d) => d.advice.clone(),
-        }
+        self.data().map_or_else(AdviceLedger::new, |d| d.advice.clone())
     }
 
     /// The test edits approved this turn (09.51).
     pub(crate) fn approved(&self) -> ApprovedTests {
         let mut out = ApprovedTests::new();
-        if let Turn::Open(d) | Turn::Ended(d) = self {
-            for (path, key) in &d.approved {
-                out.approve(path, key);
-            }
+        for (path, key) in self.data().into_iter().flat_map(|d| &d.approved) {
+            out.approve(path, key);
         }
         out
     }
@@ -186,7 +190,7 @@ impl Turn {
     /// The same turn with the edits of `tests` of `path` approved; a turn without a base approves nothing (09.51
     /// approves for the turn).
     pub(crate) fn with_approved(mut self, path: &str, tests: &[String]) -> Turn {
-        if let Turn::Open(d) | Turn::Ended(d) = &mut self {
+        if let Some(d) = self.data_mut() {
             d.approved.extend(tests.iter().map(|k| (path.to_owned(), k.clone())));
         }
         self
@@ -194,7 +198,7 @@ impl Turn {
 
     /// The same turn with `advice` added to its ledger.
     pub(crate) fn with_advice(mut self, advice: &AdviceLedger) -> Turn {
-        if let Turn::Open(d) | Turn::Ended(d) = &mut self {
+        if let Some(d) = self.data_mut() {
             d.advice.extend(advice);
         }
         self
@@ -309,10 +313,6 @@ pub(crate) struct StopInput<'a> {
     pub budgets: &'a Budgets,
 }
 
-fn cap(text: &str, cap: &TextCap) -> String {
-    cap.apply(text)
-}
-
 /// Stop (09.69–09.77). `run` judges the turn's change against its base (or every uncommitted change without one)
 /// with the turn's advice ledger; it is called only when nothing settles the stop first.
 pub(crate) fn on_stop(
@@ -355,7 +355,7 @@ pub(crate) fn on_stop(
             Ok(r) => {
                 notes.extend(r.notes.iter().cloned());
                 advice.extend(&r.advice);
-                let text = cap(&r.text, &input.budgets.stop_text);
+                let text = input.budgets.stop_text.apply(&r.text);
                 match r.verdict {
                     RunVerdict::Fails => {
                         stops.outcomes.insert(input.tree.to_owned(), StopOutcome::Failed { shown: text.clone() });

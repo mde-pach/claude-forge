@@ -15,8 +15,6 @@ use crate::error::{ConfigError, Origin};
 const SHIPPED: &str = include_str!("../data/selector.yaml");
 /// Its name in messages.
 const SHIPPED_NAME: &str = "selector.yaml";
-/// A selector call's wait when the file sets none.
-const DEFAULT_TIMEOUT_MS: u64 = 1500;
 
 /// The port implementations Forge has: how a selector call is framed and its answer read.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -35,7 +33,7 @@ struct ConfigFile {
     endpoint: String,
     model: String,
     key_variable: String,
-    timeout_ms: Option<u64>,
+    timeout_ms: u64,
 }
 
 /// The selector configuration in effect on this machine.
@@ -89,7 +87,7 @@ impl SelectorConfig {
                 return Err(shape(format!("`{field}` is empty")));
             }
         }
-        let timeout_ms = file.timeout_ms.unwrap_or(DEFAULT_TIMEOUT_MS);
+        let timeout_ms = file.timeout_ms;
         if timeout_ms == 0 {
             return Err(shape("`timeout_ms` must be at least 1".to_owned()));
         }

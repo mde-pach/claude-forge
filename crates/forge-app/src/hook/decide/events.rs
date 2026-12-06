@@ -146,12 +146,6 @@ pub(super) fn prompt(ctx: &Ctx<'_>, prompt: &Prompt) -> Decision {
     Decision::of(Response::context(context)).with(effects).with(more)
 }
 
-/// The changed files' repository paths: under `.forge/`, `.claude/` or `.git/` at any depth never (09.57).
-fn collectable(path: &str) -> bool {
-    const NEVER: &[&str] = &[".forge", ".claude", ".git"];
-    !path.split('/').any(|seg| NEVER.contains(&seg))
-}
-
 /// A path a call names, absolute and normalised.
 pub(super) fn absolute_path(ctx: &Ctx<'_>, written: &str) -> PathBuf {
     let p = PathBuf::from(written);
@@ -183,7 +177,7 @@ fn changed_files(ctx: &Ctx<'_>, root: &Path, call: &Call) -> (Vec<String>, Vec<E
     let Some(id) = snapshot_id(ctx, call) else {
         return (Vec::new(), effects);
     };
-    let before = match ctx.scope.store.bash(id) {
+    let before = match ctx.ports.bash(id) {
         Ok(Some(BashSnap::Before { tree })) => tree,
         Ok(Some(BashSnap::Changed { files })) => return (files, effects),
         Ok(Some(BashSnap::Skipped) | None) => {
@@ -214,7 +208,8 @@ fn changed_files(ctx: &Ctx<'_>, root: &Path, call: &Call) -> (Vec<String>, Vec<E
 /// The files of a call an after-edit run or the type check judges: collectable, not excluded, within the
 /// edit-files budget (09.57, 09.58).
 fn judged(ctx: &Ctx<'_>, files: Vec<String>) -> Vec<String> {
-    let mut files: Vec<String> = files.into_iter().filter(|f| collectable(f) && !ctx.ports.excluded(f)).collect();
+    let mut files: Vec<String> =
+        files.into_iter().filter(|f| !forge_model::is_forges_own(f) && !ctx.ports.excluded(f)).collect();
     files.truncate(ctx.fixed.budgets.edit_files);
     files
 }
@@ -367,7 +362,7 @@ pub(super) fn post_tool_types(ctx: &Ctx<'_>, call: &Call) -> Decision {
     let snapshot = snapshot_id(ctx, call);
     let planned = ctx.ports.plan().is_ok_and(|p| !p.type_units.is_empty());
     if !planned || !types_run(ctx) {
-        let collected = snapshot.filter(|id| matches!(ctx.scope.store.bash(id), Ok(Some(BashSnap::Changed { .. }))));
+        let collected = snapshot.filter(|id| matches!(ctx.ports.bash(id), Ok(Some(BashSnap::Changed { .. }))));
         return Decision::none().with(collected.map(|id| Effect::DropBash(id.clone())));
     }
     let mut effects = Vec::new();

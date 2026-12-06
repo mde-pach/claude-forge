@@ -32,3 +32,11 @@ pub mod yaml;
 
 /// The version of this Forge build (the workspace's), as `forge --version` and the user agent show it.
 pub const FORGE_VERSION: &str = env!("CARGO_PKG_VERSION");
+
+/// Forge's program: its release binary, and the name the agent runs it by (05.51, 05.57).
+pub const PROGRAM: &str = "claude-forge";
+
+/// Whether a command name (a basename) runs Forge: either name every install provides (12.5).
+pub fn is_forge(name: &str) -> bool {
+    [PROGRAM, "forge"].contains(&name)
+}

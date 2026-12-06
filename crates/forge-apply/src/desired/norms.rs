@@ -2,6 +2,7 @@
 //! distinct narrower unit set, with `paths:` frontmatter where the root unit is not among them.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
 
 use forge_core::hash::Sha256Hex;
 use forge_model::Plan;
@@ -11,6 +12,61 @@ pub const RULES_DIR: &str = ".claude/rules";
 
 /// The defaults line (spec 05 "Defaults line").
 pub const DEFAULTS: &str = "These are this project's defaults. When the task or the user explicitly asks for something different, do what they ask and point out the conflict; never override an explicit instruction with these defaults.";
+
+/// The hex digits of a narrower unit set's file name suffix (05.3).
+const SET_HASH: usize = 8;
+
+/// The file name stem of a pack's norms files (`forge-<pack id, / as ->`, 05.3).
+fn stem(pack: &str) -> String {
+    format!("forge-{}", pack.replace('/', "-"))
+}
+
+/// The norms files as written in a repository: what the session compares the norms that hold with (05.11–05.13).
+#[derive(Debug, Clone, Default)]
+pub struct Written(Vec<(String, String)>);
+
+impl Written {
+    /// The norms files under the repository at `root` (none when it has no rules directory).
+    pub fn read(root: &Path) -> Written {
+        let files = std::fs::read_dir(root.join(RULES_DIR))
+            .into_iter()
+            .flatten()
+            .flatten()
+            .filter_map(|e| {
+                let name = e.file_name().to_string_lossy().into_owned();
+                (name.starts_with("forge-") && name.ends_with(".md"))
+                    .then(|| std::fs::read_to_string(e.path()).ok().map(|t| (name, t)))
+                    .flatten()
+            })
+            .collect();
+        Written(files)
+    }
+
+    /// The norm texts `pack`'s files hold: each file's body without the frontmatter and the defaults line.
+    pub fn texts_of(&self, pack: &str) -> Vec<String> {
+        let stem = stem(pack);
+        let is_file_of = |name: &str| {
+            name.strip_suffix(".md").and_then(|n| n.strip_prefix(&stem)).is_some_and(|rest| {
+                rest.is_empty()
+                    || rest
+                        .strip_prefix('-')
+                        .is_some_and(|h| h.len() == SET_HASH && h.chars().all(|c| c.is_ascii_hexdigit()))
+            })
+        };
+        let mut files: Vec<&(String, String)> = self.0.iter().filter(|(name, _)| is_file_of(name)).collect();
+        files.sort();
+        files
+            .into_iter()
+            .flat_map(|(_, content)| {
+                let body = content
+                    .strip_prefix("---\n")
+                    .and_then(|rest| rest.split_once("\n---\n").map(|(_, b)| b))
+                    .unwrap_or(content);
+                body.split("\n\n").map(str::trim).filter(|t| !t.is_empty() && *t != DEFAULTS).map(str::to_owned)
+            })
+            .collect()
+    }
+}
 
 struct NormsFile {
     dirs: Vec<String>,
@@ -27,7 +83,7 @@ pub(crate) fn files(plan: &Plan<'_, '_>) -> Vec<(String, String)> {
             continue;
         };
         let pack_dirs = pack_at.dirs(units);
-        let stem = format!("forge-{}", pack.id.as_str().replace('/', "-"));
+        let stem = stem(pack.id.as_str());
         for n in plan.norms().iter().filter(|n| n.pack.id == pack.id) {
             let Some(at) = n.placement.at() else { continue };
             let text = n.norm.text.trim().to_owned();
@@ -40,7 +96,7 @@ pub(crate) fn files(plan: &Plan<'_, '_>) -> Vec<(String, String)> {
             } else {
                 let lines: String = dirs.iter().map(|d| format!("{d}\n")).collect();
                 let hash = Sha256Hex::of_bytes(lines.as_bytes()).to_string();
-                format!("{RULES_DIR}/{stem}-{}.md", &hash[..8])
+                format!("{RULES_DIR}/{stem}-{}.md", &hash[..SET_HASH])
             };
             out.entry(name).or_insert_with(|| NormsFile { dirs, texts: Vec::new() }).texts.push(text);
         }

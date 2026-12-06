@@ -49,7 +49,8 @@ pub(crate) enum Command {
     Hook(HookArgs),
     /// Runs an engine function or pack extension for an enforcement, typed JSON in and out.
     #[command(hide = true)]
-    Internal(InternalArgs),
+    #[command(subcommand)]
+    Internal(Internal),
     /// Runs a supervised server: `types [<unit>]`, `lsp <language> [--hub]`, `mcp <server>`.
     #[command(hide = true)]
     Serve(ServeArgs),
@@ -209,14 +210,17 @@ pub(crate) struct HookArgs {
     pub(crate) event: String,
 }
 
-/// `forge internal <function> [<argument>…]`.
-#[derive(Debug, Args)]
-pub(crate) struct InternalArgs {
-    /// The engine function or pack extension (or `download-forge`, the launcher's detached download).
-    pub(crate) function: String,
-    /// Its arguments.
-    #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
-    pub(crate) args: Vec<String>,
+/// `forge internal …`.
+#[derive(Debug, Subcommand)]
+pub(crate) enum Internal {
+    /// The version launcher's detached download of a pinned Forge (12.33).
+    DownloadForge {
+        /// The version.
+        version: String,
+    },
+    /// An engine function or pack extension for an enforcement: `<function>`, the request on stdin.
+    #[command(external_subcommand)]
+    Function(Vec<String>),
 }
 
 /// `forge serve <server>`.

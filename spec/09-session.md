@@ -224,7 +224,7 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
 - **09.55** The files a call changed are: an edit tool's file; for a shell call or a server edit call, the
   files added or modified between its two snapshots that still exist.
 - **09.56** A failed or interrupted Bash call's changes are collected the same way.
-- **09.57** Files under `.forge/`, `.claude/` or `.git/` at any depth, and files of roles marked `excluded`, are
+- **09.57** Files under `.forge/`, `.claude/` or `.git/` at any depth (03.52), and files of roles marked `excluded`, are
   never collected.
 - **09.58** At most the edit-files budget of files are judged per call; Stop judges the rest.
 - **09.59** The collected files are judged by an after-edit run against the turn's base (before the first

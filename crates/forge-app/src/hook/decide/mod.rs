@@ -5,7 +5,6 @@
 mod agents;
 mod events;
 mod norms;
-pub(crate) use norms::NORMS_PREFIX;
 mod pre;
 mod stop;
 
@@ -28,6 +27,7 @@ use crate::hook::scope::Scope;
 use crate::hook::snapshot::{RepoSummary, Status};
 use crate::hook::store::{BashSnap, Held, Mirrored, SessionState};
 use crate::hook::turn::{RunSummary, Turn, TurnBase};
+use forge_apply::desired::norms::Written;
 
 /// What decision code asks of the world: each a narrow question, answered by the runtime.
 pub(crate) trait Ports {
@@ -45,6 +45,8 @@ pub(crate) trait Ports {
     fn snapshot(&self) -> Result<TurnBase, HookError>;
     /// The working tree as a git tree, for a call's snapshot (`fresh`: before the call).
     fn bash_tree(&self, id: &ToolUseId, fresh: Fresh) -> Result<String, HookError>;
+    /// A call's snapshot as the store keeps it.
+    fn bash(&self, id: &ToolUseId) -> Result<Option<BashSnap>, HookError>;
     /// The files added or modified between two trees.
     fn changed(&self, before: &str, after: &str) -> Result<Vec<String>, HookError>;
     /// An after-edit run of `files` (repository-relative) against the turn's base.
@@ -79,7 +81,7 @@ pub(crate) trait Ports {
     /// Whether a repository path is never collected after an edit (09.57: a role marked `excluded`).
     fn excluded(&self, path: &str) -> bool;
     /// The project's norms files as written (`.claude/rules/forge-*.md`): file name and content.
-    fn norms_files(&self) -> Vec<(String, String)>;
+    fn norms_files(&self) -> Written;
     /// What a path is to Forge's internals (09.42–09.45).
     fn internal(&self, path: &Path) -> Internal;
     /// Whether the command a simple command runs (its last command position) only reads, by its command model.

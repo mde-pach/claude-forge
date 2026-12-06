@@ -44,12 +44,11 @@ triggers:
     request:
       - [tool_input.plan]
 
-  # The agent starts a subagent (not Forge's reviewer): the task it gives it. What is given reaches the caller.
+  # The agent starts a subagent: the task it gives it. What is given reaches the caller. Forge's reviewer never
+  # fires it: the session answers its calls first (05.27).
   - id: subagent-started
     event: PreToolUse
     tools: [Agent]
-    unless:
-      tool_input.subagent_type: quality-reviewer
     request:
       - [tool_input.description, tool_input.prompt]
 

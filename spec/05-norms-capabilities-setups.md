@@ -369,7 +369,6 @@ triggers:
 | `tools` | list | for tool events | The tools whose calls it reads (the hook entry's matcher). |
 | `each` | dot path | no | Read on each item of this array. |
 | `match` | map dot path → string | no | Each path must equal its string. |
-| `unless` | map dot path → string | no | No path may equal its string. |
 | `request` | list of alternatives | one of `request`, `keep` | Each alternative a list of dot paths or `{kept, key}`; the first giving text is the request; parts joined by a blank line. |
 | `keep` | `{key, text}` | one of `request`, `keep` | Text kept under the key's value for a later trigger. |
 | `once` | dot path | no | Holds once per session per value. |
@@ -385,7 +384,7 @@ The triggers: `prompt`, `task-created`, `task-started`, `todo-started`, `plan-ap
 | `endpoint` | URL | yes | Where selector calls go. |
 | `model` | string | yes | The model the service is asked to use. |
 | `key_variable` | string | yes | The variable `forge apply --user` reads the key from. |
-| `timeout_ms` | integer | no | Time waited per selector call; default 1500. |
+| `timeout_ms` | integer | yes | Time waited per selector call (the shipped file: 1500). |
 
 ### The disclosure (shown by `forge apply --user`)
 

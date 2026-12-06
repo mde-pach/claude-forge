@@ -81,10 +81,11 @@ fn s08_4_check_needs_no_record() {
 }
 
 #[test]
-fn s08_5_a_forge_and_worktree_paths_are_never_judged() {
+fn s08_5_a_forge_and_claude_paths_at_any_depth_are_never_judged() {
     let p = grep_project(&[]);
     p.file(".forge/notes.txt", "TODO\n");
     p.file(".claude/worktrees/w/app.txt", "TODO\n");
+    p.file("pkg/.claude/notes.txt", "TODO\n");
     p.file("app.txt", "x\n");
 
     let run = check_all(&p);

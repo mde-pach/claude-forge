@@ -100,8 +100,6 @@ pub struct Trigger {
     each: Option<DotPath>,
     #[serde(default, rename = "match")]
     matches: BTreeMap<DotPath, String>,
-    #[serde(default)]
-    unless: BTreeMap<DotPath, String>,
     request: Option<Vec<Vec<Part>>>,
     keep: Option<Keep>,
     once: Option<DotPath>,
@@ -266,10 +264,10 @@ impl Triggers {
 }
 
 impl Trigger {
-    /// Its `match` and `unless` on one item (or the input).
+    /// Its `match` on one item (or the input).
     fn holds_on(&self, item: &Value) -> bool {
         let is = |p: &DotPath, want: &str| p.get(item).and_then(Value::as_str) == Some(want);
-        self.matches.iter().all(|(p, v)| is(p, v)) && !self.unless.iter().any(|(p, v)| is(p, v))
+        self.matches.iter().all(|(p, v)| is(p, v))
     }
 }
 

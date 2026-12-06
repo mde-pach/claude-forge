@@ -41,7 +41,7 @@ pub use deps::{
 pub use error::{DecisionError, FactsError};
 pub use eval::{EnvSeen, Judge, KeyFound, Moment, PerUnit, PlanState, Reason, Seen, Truth, Verdict};
 pub use facts::{FactCause, FactOrigin, FactValue, ProjectFacts};
-pub use files::RepoFiles;
+pub use files::{RepoFiles, is_forges_own};
 pub use inputs::ConditionInputs;
 pub use plan::{
     Effect, EnforcementHere, Gate, Held, Inactivity, NotInEffect, Placement, Plan, PlannedCapability, PlannedNorm,

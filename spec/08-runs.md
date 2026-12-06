@@ -52,9 +52,9 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
 - **08.3** `forge check` outside a git repository, or with packs that do not load, does not run (run status
   `not-run`).
 - **08.4** `forge check` selects rules as apply would (chapter 10) and needs no record.
-- **08.5** Never part of a change or of the whole project: `.forge/`, `.claude/worktrees/`, any path in a `.git`
-  directory, and the files of each role marked `excluded` (chapter 03); paths are read NUL-separated, so any file
-  name is taken as it is.
+- **08.5** Never part of a change or of the whole project: the files 03.52 leaves out (under a `.forge/`, `.claude/`
+  or `.git/` directory at any depth), and the files of each role marked `excluded` (chapter 03); paths are read
+  NUL-separated, so any file name is taken as it is.
 
 ### The run policy
 
@@ -159,7 +159,7 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
   <why>`.
 - **08.30** A `ran` rule run is exactly one of: `clean` (nothing to report); `only-warnings` (an action read without a
   reader exited 0 and printed diagnostics: passes, with the `not-enforced` note `ok: only warnings` about the rule);
-  `only-forge-files` (every candidate is in a file under `.forge/` or `.claude/`: passes, with no note and no
+  `only-forge-files` (every candidate is in a file 03.52 leaves out: passes, with no note and no
   finding); `found` (candidates). A run whose every candidate is the machine's state (08.45) is `clean`, with that
   note. There is no `timed-out` status: a run stopped by
   its timeout is `found`, with 08.31's finding as its candidate.

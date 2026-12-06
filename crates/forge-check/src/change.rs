@@ -190,14 +190,9 @@ pub(crate) struct Ground<'a> {
     pub(crate) excluded: &'a dyn Fn(&str) -> bool,
 }
 
-/// Paths never part of a change or of the whole project (08.5), roles marked `excluded` aside.
-fn never_judged(path: &str) -> bool {
-    path.starts_with(".forge/") || path.starts_with(".claude/worktrees/") || path.split('/').any(|s| s == ".git")
-}
-
 impl Ground<'_> {
     fn judged(&self, path: &str) -> bool {
-        !never_judged(path) && !(self.excluded)(path)
+        !forge_model::is_forges_own(path) && !(self.excluded)(path)
     }
 
     fn current(&self, path: &str) -> Option<Vec<u8>> {

@@ -15,7 +15,6 @@ use forge_core::world::World;
 use forge_core::world::http::HttpError;
 
 /// The executable inside a release archive.
-const RELEASE_BINARY: &str = "claude-forge";
 
 /// The largest `SHA256SUMS` accepted.
 const SUMS_LIMIT: u64 = 64 * 1024;
@@ -113,12 +112,12 @@ fn fill(world: &World, pin: &ReleaseVersion, dest: PathBuf) -> Result<PathBuf, D
         .http
         .get_bytes(&format!("{base}/SHA256SUMS"), SUMS_LIMIT)
         .map_err(|source| DownloadError::Sums { version: pin.clone(), source })?;
-    let asset = format!("{RELEASE_BINARY}-{pin}-{}.tar.gz", platform.forge_triple());
+    let asset = format!("{}-{pin}-{}.tar.gz", forge_core::PROGRAM, platform.forge_triple());
     let expected = sum_for(&String::from_utf8_lossy(&sums), &asset)
         .ok_or_else(|| DownloadError::NotListed { version: pin.clone(), asset: asset.clone() })?;
-    let stage = release::fetch(&world.http, &format!("{base}/{asset}"), &expected, &[RELEASE_BINARY], &dest)
+    let stage = release::fetch(&world.http, &format!("{base}/{asset}"), &expected, &[forge_core::PROGRAM], &dest)
         .map_err(|source| DownloadError::Archive { asset, source })?;
-    fs::rename(stage.path().join(RELEASE_BINARY), &dest).map_err(|e| io_error(&dest, e))?;
+    fs::rename(stage.path().join(forge_core::PROGRAM), &dest).map_err(|e| io_error(&dest, e))?;
     Ok(dest)
 }
 

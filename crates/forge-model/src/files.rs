@@ -8,8 +8,14 @@ use forge_core::glob::Glob;
 
 use crate::ports::ReadFile;
 
-/// The top-level directories whose files are never repository files (03.52).
+/// The directories whose files are Forge's, git's or Claude Code's own, never the project's (03.52).
 const NEVER_SOURCES: [&str; 3] = [".forge", ".git", ".claude"];
+
+/// Whether `path` (repository-relative) is under a `.forge/`, `.git/` or `.claude/` directory at any depth: never a
+/// project source, never part of a change, never collected after an edit (03.52, 08.5, 08.30, 09.57).
+pub fn is_forges_own(path: &str) -> bool {
+    path.split('/').rev().skip(1).any(|dir| NEVER_SOURCES.contains(&dir))
+}
 
 /// The most bytes a `content` atom reads of a file (spec 03 Formats).
 pub(crate) const CONTENT_LIMIT: usize = 1 << 20;
@@ -32,19 +38,13 @@ impl std::fmt::Debug for RepoFiles {
 
 impl RepoFiles {
     /// The files `paths` (repository-relative, `/`-separated, as git lists them), read through `reader`. What is
-    /// under `.forge/`, `.git/` or `.claude/` is never a repository file, whatever lists it (03.52).
+    /// [`is_forges_own`] is never a repository file, whatever lists it (03.52).
     pub fn new(paths: Vec<String>, reader: Box<dyn ReadFile>) -> RepoFiles {
-        let mut paths: Vec<String> = paths.into_iter().filter(|p| !p.is_empty() && !Self::is_forges_own(p)).collect();
+        let mut paths: Vec<String> = paths.into_iter().filter(|p| !p.is_empty() && !is_forges_own(p)).collect();
         paths.sort();
         paths.dedup();
         let set = paths.iter().cloned().collect();
         RepoFiles { paths, set, reader, texts: Mutex::new(HashMap::new()), vendored: BTreeSet::new() }
-    }
-
-    /// Whether `path` is under one of the trees that are never project files (03.52).
-    pub(crate) fn is_forges_own(path: &str) -> bool {
-        let top = path.split('/').next().unwrap_or(path);
-        path.contains('/') && NEVER_SOURCES.contains(&top)
     }
 
     /// Every file, sorted.

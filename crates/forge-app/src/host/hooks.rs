@@ -4,6 +4,7 @@
 
 use forge_apply::desired::ServerTools;
 use forge_capabilities::triggers::TriggerEntry;
+use forge_core::PROGRAM;
 use forge_packs::model::items::Level;
 use serde_json::{Map, Value, json};
 
@@ -144,7 +145,7 @@ fn wrapper(level: Level, hook: &str) -> String {
     } else {
         "exit 0".to_owned()
     };
-    format!("sh -c 'command -v claude-forge >/dev/null 2>&1 || {missing}; exec claude-forge {call}'")
+    format!("sh -c 'command -v {PROGRAM} >/dev/null 2>&1 || {missing}; exec {PROGRAM} {call}'")
 }
 
 fn group(level: Level, event_matcher: Option<String>, hook: &str, timeout: u32, extra: Extra) -> Value {

@@ -247,7 +247,7 @@ impl<'c> UnitScope<'c> {
     pub fn contains(&self, facts: &ProjectFacts<'c>, path: ScopePath<'_>) -> bool {
         let (path, outside) = match path {
             ScopePath::Repository(p) => {
-                if facts.units().of_path(p) != self.unit || crate::files::RepoFiles::is_forges_own(p) {
+                if facts.units().of_path(p) != self.unit || crate::files::is_forges_own(p) {
                     return false;
                 }
                 (p, false)

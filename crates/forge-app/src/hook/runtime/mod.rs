@@ -10,7 +10,7 @@ use std::io::Write as _;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use forge_capabilities::deliver::is_forge;
+use forge_apply::desired::norms::Written;
 use forge_capabilities::{
     Capabilities, CapabilityLog, CapabilityMemory, DeliveryBudget, DigestLimits, HookCall, LogEntry, ModelSelector,
     OffReason, Places, SelectorConfig, SelectorHere, SelectorState, SelectorStore, TriggerOutcome, TriggerScope,
@@ -18,6 +18,7 @@ use forge_capabilities::{
 };
 use forge_check::TestBlocks;
 use forge_core::ids::ToolId;
+use forge_core::is_forge;
 use forge_core::output::Note;
 use forge_core::world::env::Switch;
 use forge_core::world::proc::Invocation;
@@ -159,7 +160,9 @@ impl<'a> Live<'a> {
             return Ok(Vec::new());
         }
         let world = self.planning.world;
-        let claude = world.env.claude_config_dir().unwrap_or_else(|| project.root.join(".claude"));
+        let Some(claude) = world.env.claude_config_dir() else {
+            return Ok(Vec::new());
+        };
         let bases = forge_apply::Bases::project(project.root.clone(), claude, world.home.machine_record(&project.repo));
         let mut out = Vec::new();
         for (setup, action, dir) in wanted {
@@ -315,24 +318,8 @@ impl Ports for Live<'_> {
             .collect()
     }
 
-    fn norms_files(&self) -> Vec<(String, String)> {
-        let Some(p) = &self.planning.scope.project else {
-            return Vec::new();
-        };
-        let dir = p.root.join(forge_apply::desired::norms::RULES_DIR);
-        let mut out: Vec<(String, String)> = std::fs::read_dir(&dir)
-            .into_iter()
-            .flatten()
-            .flatten()
-            .filter_map(|e| {
-                let name = e.file_name().to_string_lossy().into_owned();
-                (name.starts_with(crate::hook::decide::NORMS_PREFIX) && name.ends_with(".md"))
-                    .then(|| std::fs::read_to_string(e.path()).ok().map(|t| (name, t)))
-                    .flatten()
-            })
-            .collect();
-        out.sort();
-        out
+    fn norms_files(&self) -> Written {
+        self.planning.scope.project.as_ref().map(|p| Written::read(&p.root)).unwrap_or_default()
     }
 
     fn only_reads(&self, command: &forge_guard::SimpleCommand) -> bool {
@@ -434,6 +421,10 @@ impl Ports for Live<'_> {
         };
         let tests = blocks.edits(path, &before, after.as_deref()).into_iter().filter(|e| !e.support).collect();
         Ok(Some(TestEdits { rule: rule.rule.id.clone(), review: rule.rule.review.clone(), tests }))
+    }
+
+    fn bash(&self, id: &ToolUseId) -> Result<Option<BashSnap>, HookError> {
+        self.planning.scope.store.bash(id)
     }
 
     fn collected(&self, id: &ToolUseId) -> Result<Option<Vec<String>>, HookError> {

@@ -61,7 +61,7 @@ pub fn repository(world: &World) -> Result<PathBuf, AppError> {
 
 /// Claude Code's configuration directory: `$CLAUDE_CONFIG_DIR`, else `~/.claude` (10 "Level").
 pub fn claude_dir(world: &World) -> Result<PathBuf, AppError> {
-    world.env.claude_config_dir().or_else(|| world.env.home_dir().map(|h| h.join(".claude"))).ok_or(AppError::NoHome)
+    world.env.claude_config_dir().ok_or(AppError::NoHome)
 }
 
 /// A level's places, without its packs: what `forge remove` reads (10.57).

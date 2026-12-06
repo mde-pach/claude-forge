@@ -29,9 +29,6 @@ use forge_launcher::Outcome;
 use crate::cli::{Cli, Command, Level, PackCommand, SelfCommand};
 use crate::terminal::{Console, Std, person_lines};
 
-/// The program's name when `argv[0]` says nothing.
-const PROGRAM: &str = "claude-forge";
-
 fn main() -> ExitCode {
     let args: Vec<OsString> = std::env::args_os().collect();
     let code = run(&args);
@@ -43,7 +40,7 @@ fn program(args: &[OsString]) -> String {
     args.first()
         .and_then(|a| Path::new(a).file_name())
         .and_then(|n| n.to_str())
-        .map_or_else(|| PROGRAM.to_owned(), str::to_owned)
+        .map_or_else(|| forge_core::PROGRAM.to_owned(), str::to_owned)
 }
 
 /// Whether the arguments are a hook call: a hook without a home exits 0 silently (12.43).
@@ -72,7 +69,7 @@ fn run(args: &[OsString]) -> u8 {
 
     let registry = code::registry();
     let grammars = AstGrammars;
-    let exe = world.env.current_exe().map_or_else(|| PathBuf::from(PROGRAM), Path::to_path_buf);
+    let exe = world.env.current_exe().map_or_else(|| PathBuf::from(forge_core::PROGRAM), Path::to_path_buf);
     let ctx = Context {
         world: &world,
         registry: &registry,

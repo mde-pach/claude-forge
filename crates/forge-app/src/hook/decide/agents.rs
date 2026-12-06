@@ -5,11 +5,10 @@ use super::{Ctx, Decision, Effect, ReviewChange};
 use crate::hook::cache::ServerTool;
 use crate::hook::event::{Actor, AgentKind, Call, Tool};
 use crate::hook::response::{AllowDeny, Pre, Response, Verdict};
-use crate::hook::review::{AskKey, AskPolicy, Asked, PromptFacts, Review, ReviewState, prompt, read_answer, texts};
+use crate::hook::review::{AskPolicy, Asked, Review, ReviewState, read_answer, texts};
 use crate::host::wire::reviewer_input;
 
-/// The criteria every permission request is judged against (09.86).
-const PERMISSION_CONCERN: &str = "Claude Code asks permission for this call: nobody is there to give it.";
+/// The question every permission request asks the reviewer (09.86).
 const PERMISSION_QUESTION: &str = "Does this call do what the person's request needs, within the repository, without \
     destroying work, leaking secrets or reaching outside what the task needs?";
 
@@ -66,8 +65,7 @@ fn answer(ctx: &Ctx<'_>, review: &Review, text: &str, how: Reply) -> Decision {
                 Effect::Review(ReviewChange::Set(closing)),
             ])
         }
-        Err(wrong) if refused + 1 >= ctx.fixed.budgets.review_answers => {
-            let _ = (since, wrong);
+        Err(_) if refused + 1 >= ctx.fixed.budgets.review_answers => {
             Decision::none().with([Effect::Review(ReviewChange::Remove(review.key.clone()))])
         }
         Err(wrong) => {
@@ -162,31 +160,15 @@ pub(super) fn permission(ctx: &Ctx<'_>, call: &Call) -> Decision {
             reason: texts::NO_CHANGES.to_owned(),
         }));
     }
-    let request = ctx.state.turn.request();
-    let key = AskKey::of(&Asked::Permission, &call.name, &call.input, request);
-    if let Some(v) = ctx.state.verdicts.get(&key) {
-        return Decision::of(Response::Verdict(Verdict { decision: v.decision, reason: texts::settled(&v.reason) }));
-    }
     let mut effects = Vec::new();
-    if !ctx.state.reviews.iter().any(|r| r.key == key) {
-        let repository = ctx.scope.root().display().to_string();
-        let facts = PromptFacts {
-            repository: &repository,
-            tool: &call.name,
-            input: &call.input,
-            concern: PERMISSION_CONCERN,
-            question: Some(PERMISSION_QUESTION),
-            request,
-            created: &[],
-            changed: &[],
-        };
-        effects.push(Effect::Review(ReviewChange::Add(Review {
-            key,
-            prompt: prompt(&facts, ctx.fixed.budgets),
-            tool: call.name.clone(),
-            input: call.input.clone(),
-            state: ReviewState::Waiting { since: ctx.fixed.now },
-        })));
-    }
-    Decision::of(Response::Verdict(Verdict { decision: AllowDeny::Deny, reason: texts::review_needed() })).with(effects)
+    let (decision, reason) = super::pre::ask_reviewer(
+        ctx,
+        call,
+        &Asked::Permission,
+        Some(PERMISSION_QUESTION),
+        Default::default,
+        &mut effects,
+    )
+    .unwrap_or_else(|| (AllowDeny::Deny, texts::review_needed()));
+    Decision::of(Response::Verdict(Verdict { decision, reason })).with(effects)
 }

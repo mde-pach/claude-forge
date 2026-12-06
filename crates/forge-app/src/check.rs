@@ -106,10 +106,10 @@ pub fn check(ctx: &Context<'_>, flags: &CheckFlags) -> Result<Exit, AppError> {
         t
     };
     ctx.out.print(&text)?;
-    Ok(match result.exit_code() {
-        0 => Exit::Done,
-        1 => Exit::No,
-        _ => Exit::CouldNotRun,
+    Ok(match result.status {
+        RunStatus::Pass | RunStatus::AdviceOnly => Exit::Done,
+        RunStatus::Fail => Exit::No,
+        RunStatus::NotRun => Exit::CouldNotRun,
     })
 }
 

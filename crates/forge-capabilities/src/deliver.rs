@@ -4,6 +4,7 @@
 
 use std::collections::BTreeSet;
 
+use forge_core::PROGRAM;
 use forge_core::ids::CapabilityId;
 use forge_core::output::{Note, NoteKind, NoteSubject};
 use forge_packs::model::items::Deliver;
@@ -12,15 +13,6 @@ use crate::gates::ActiveCapability;
 
 /// The heading of the on-demand lines (05.50).
 pub const ON_DEMAND_HEADING: &str = "Available if the task turns out to need them:";
-/// Forge's program as the agent runs it (05.51, 05.57).
-pub const PROGRAM: &str = "claude-forge";
-/// The names every install provides for Forge's program (12.5).
-pub const INSTALLED_NAMES: [&str; 2] = [PROGRAM, "forge"];
-
-/// Whether a command name (a basename) runs Forge: either installed name (12.5).
-pub fn is_forge(name: &str) -> bool {
-    INSTALLED_NAMES.contains(&name)
-}
 /// Its subcommand that prints a capability's text.
 pub const USE: &str = "use";
 /// What separates the parts of the context.

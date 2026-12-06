@@ -11,7 +11,9 @@ use forge_guard::line::Line;
 use forge_packs::model::items::Capability;
 use serde::{Deserialize, Serialize};
 
-use crate::deliver::{DeliveryBudget, USE, deliver, is_forge};
+use forge_core::is_forge;
+
+use crate::deliver::{DeliveryBudget, USE, deliver};
 use crate::digest::{Digest, DigestLimits, LastTurn, Places};
 use crate::gates::Capabilities;
 use crate::log::LogEntry;

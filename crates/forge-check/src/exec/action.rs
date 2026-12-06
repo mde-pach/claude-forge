@@ -948,7 +948,7 @@ pub(crate) fn attribute_by_key(done: &mut Done, before: Option<&Done>, change: &
 
 /// Whether a finding is about a file Forge owns (08.30).
 fn forge_file(f: &Finding) -> bool {
-    f.location.as_ref().is_some_and(|l| l.path.starts_with(".forge/") || l.path.starts_with(".claude/"))
+    f.location.as_ref().is_some_and(|l| forge_model::is_forges_own(&l.path))
 }
 
 /// The bytes of each file, to see what an action rewrote.

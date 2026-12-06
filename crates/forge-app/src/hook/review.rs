@@ -32,6 +32,17 @@ pub(crate) enum Asked<'a> {
     Permission,
 }
 
+impl Asked<'_> {
+    /// What the reviewer is asked to weigh: the rule's reason, or the criteria every permission request is judged
+    /// against (09.86).
+    pub(crate) fn concern(&self) -> &str {
+        match self {
+            Asked::Rule { concern, .. } => concern,
+            Asked::Permission => "Claude Code asks permission for this call: nobody is there to give it.",
+        }
+    }
+}
+
 /// An input with its whitespace collapsed (09.82).
 fn squeeze(input: &Value) -> String {
     input.to_string().split_whitespace().collect::<Vec<_>>().join(" ")
