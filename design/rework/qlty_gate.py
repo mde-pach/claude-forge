@@ -14,11 +14,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 KEPT = ROOT / "design/rework/qlty-kept.md"
-DEFINITION = re.compile(r"^\s*(?:pub(?:\([^)]*\))?\s+)?(?:async\s+)?(?:const\s+)?(?:unsafe\s+)?(?:fn|def)\s+(\w+)")
+DEFINITION = re.compile(r"^\s*(?:pub(?:\([^)]*\))?\s+)?(?:async\s+)?(?:const\s+)?(?:unsafe\s+)?(?:fn|def|struct|enum|trait|class)\s+(\w+)")
 
 
 def enclosing_function(path, line):
-    """The name of the nearest function definition at or above `line`, or `-`."""
+    """The name of the nearest function or type definition at or above `line`, or `-`."""
     lines = (ROOT / path).read_text(encoding="utf-8").splitlines()[:line]
     return next((m.group(1) for text in reversed(lines) if (m := DEFINITION.match(text))), "-")
 
