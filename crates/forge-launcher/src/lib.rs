@@ -160,26 +160,35 @@ pub fn decide(s: Situation) -> Decision {
         return Decision::RunHere;
     }
     if s.command == Command::ApplyUpgrade {
-        let newer = ReleaseVersion::parse(s.running)
-            .is_ok_and(|running| pin.version().cmp(running.version()) == Ordering::Greater);
-        return if newer {
-            Decision::Refuse(Refusal::PinNewerThanInstalled { pinned: pin, installed: s.running })
-        } else {
-            Decision::RunHere
-        };
+        return upgrade(pin, s.running);
     }
     if s.launched.as_deref() == Some(pin.as_str()) {
         return Decision::RunInstead(LauncherNote::CachedReportsOther { pinned: pin, running: s.running });
     }
-    if let Cached::At(path) = s.cached {
-        return Decision::Exec { pin, path };
+    match s.cached {
+        Cached::At(path) => Decision::Exec { pin, path },
+        Cached::Absent => missing(pin, s.running, &s.command, s.downloads),
     }
-    let not_done =
-        |why| LauncherNote::NotDownloaded { pinned: pin.clone(), running: s.running, download: Download::NotDone(why) };
-    if s.downloads == Switch::Off {
+}
+
+/// `apply-upgrade` with another release pinned: it runs here, unless the pin is newer than this release.
+fn upgrade(pin: ReleaseVersion, running: &'static str) -> Decision {
+    let newer =
+        ReleaseVersion::parse(running).is_ok_and(|running| pin.version().cmp(running.version()) == Ordering::Greater);
+    if newer {
+        Decision::Refuse(Refusal::PinNewerThanInstalled { pinned: pin, installed: running })
+    } else {
+        Decision::RunHere
+    }
+}
+
+/// The pinned release is in no cache layer: downloaded as the command wants it, unless downloads are off.
+fn missing(pin: ReleaseVersion, running: &'static str, command: &Command, downloads: Switch) -> Decision {
+    let not_done = |why| LauncherNote::NotDownloaded { pinned: pin.clone(), running, download: Download::NotDone(why) };
+    if downloads == Switch::Off {
         return Decision::RunInstead(not_done(NoDownload::TurnedOff));
     }
-    match s.command.on_missing() {
+    match command.on_missing() {
         OnMissing::DownloadInBackground => Decision::DownloadInBackground(pin),
         OnMissing::DownloadThenRun => Decision::DownloadThenExec(pin),
         OnMissing::RunInstalled => Decision::RunInstead(not_done(NoDownload::NotThisCommand)),

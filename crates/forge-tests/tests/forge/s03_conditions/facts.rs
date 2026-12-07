@@ -17,7 +17,7 @@ fn active_at_root(p: &Project, id: &str) -> bool {
 #[test]
 fn s03_24_sources_are_read_in_rank_order() {
     let p = Project::new();
-    deps_ecosystem(&p, json!({}));
+    p.pack(&deps_ecosystem(json!({})));
     p.pack(&needs_dep("acme", "left-pad", ">=2"));
     p.file("a.txt", "MARK\n");
 
@@ -31,13 +31,10 @@ fn s03_24_sources_are_read_in_rank_order() {
 
     // unless the later source has `replaces: true`
     let q = Project::new();
-    deps_ecosystem(
-        &q,
-        json!({"dependencies": [
+    q.pack(&deps_ecosystem(json!({"dependencies": [
             {"rank": 10, "ecosystem": "acmedeps", "files": "deps.toml", "format": "toml", "read": [{"key": "deps", "form": "requirements"}]},
             {"rank": 20, "ecosystem": "acmedeps", "files": "extra.toml", "format": "toml", "replaces": true, "read": [{"key": "deps", "form": "requirements"}]},
-        ]}),
-    );
+        ]})));
     q.pack(&needs_dep("acme", "left-pad", ">=2"));
     q.file("a.txt", "MARK\n")
         .file("deps.toml", &deps_toml(&["left-pad>=1.0"]))
@@ -48,7 +45,7 @@ fn s03_24_sources_are_read_in_rank_order() {
 #[test]
 fn s03_25_a_version_is_the_first_locks_else_the_lowest_allowed() {
     let p = Project::new();
-    deps_ecosystem(&p, json!({}));
+    p.pack(&deps_ecosystem(json!({})));
     p.pack(&needs_dep("acme", "left-pad", ">=2"));
     p.file("a.txt", "MARK\n").file("deps.toml", &deps_toml(&["left-pad>=1.5"]));
 
@@ -67,7 +64,7 @@ fn s03_25_a_version_is_the_first_locks_else_the_lowest_allowed() {
 #[test]
 fn s03_26_an_unreadable_version_satisfies_every_range() {
     let p = Project::new();
-    deps_ecosystem(&p, json!({}));
+    p.pack(&deps_ecosystem(json!({})));
     p.pack(&needs_dep("acme", "left-pad", ">=99"));
     p.file("a.txt", "MARK\n").file("deps.toml", &deps_toml(&["left-pad @ https://example.invalid/left-pad.tar.gz"]));
 
@@ -77,7 +74,7 @@ fn s03_26_an_unreadable_version_satisfies_every_range() {
 #[test]
 fn s03_27_names_compare_as_the_ecosystem_normalises_them() {
     let p = Project::new();
-    deps_ecosystem(&p, json!({}));
+    p.pack(&deps_ecosystem(json!({})));
     p.pack(&needs_dep("acme", "zope.interface", ">=1"));
     p.file("a.txt", "MARK\n").file("deps.toml", &deps_toml(&["Zope_Interface>=5"]));
 
@@ -87,7 +84,7 @@ fn s03_27_names_compare_as_the_ecosystem_normalises_them() {
 #[test]
 fn s03_28_a_strict_manifest_that_does_not_parse_stops_planning() {
     let p = Project::new();
-    deps_ecosystem(&p, json!({}));
+    p.pack(&deps_ecosystem(json!({})));
     p.file("deps.toml", "deps = [\n").commit("init");
 
     p.forge(["check", "--json"]).exit(2).stderr_has("deps.toml");
@@ -232,10 +229,7 @@ fn s03_36_a_source_signal_gives_a_package_the_source_declares() {
 #[test]
 fn s03_37_a_unit_publishes_a_library_where_an_entry_holds() {
     let p = Project::new();
-    deps_ecosystem(
-        &p,
-        json!({"libraries": [{"ecosystem": "acmedeps", "file": "deps.toml", "when": {"key": {"at": "library", "equals": true}}}]}),
-    );
+    p.pack(&deps_ecosystem(json!({"libraries": [{"ecosystem": "acmedeps", "file": "deps.toml", "when": {"key": {"at": "library", "equals": true}}}]})));
     p.pack(&marked_when("acme", json!({"library": "acmedeps"})));
     p.file("lib/deps.toml", "library = true\ndeps = []\n").file("lib/a.txt", "MARK\n");
     p.file("app/deps.toml", "deps = []\n").file("app/a.txt", "MARK\n");
@@ -246,10 +240,7 @@ fn s03_37_a_unit_publishes_a_library_where_an_entry_holds() {
 #[test]
 fn s03_38_published_needs_evidence_in_ci_or_a_file() {
     let p = Project::new();
-    deps_ecosystem(
-        &p,
-        json!({"publish": [{"ecosystem": "acmedeps", "ci": [".ci/*.yml"], "matches": "acme publish", "files": ["PUBLISHED"]}]}),
-    );
+    p.pack(&deps_ecosystem(json!({"publish": [{"ecosystem": "acmedeps", "ci": [".ci/*.yml"], "matches": "acme publish", "files": ["PUBLISHED"]}]})));
     p.pack(&marked_when("acme", json!({"published": "acmedeps"})));
     p.file("a.txt", "MARK\n").file(".ci/release.yml", "steps:\n  - run: acme build\n");
     assert!(!active_at_root(&p, "acme"));

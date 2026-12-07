@@ -147,7 +147,7 @@ fn s03_21_skipped_hidden_vendored_or_oddly_named_directories_are_no_units() {
 #[test]
 fn s03_22_each_unit_is_judged_on_its_own() {
     let p = Project::new();
-    deps_ecosystem(&p, json!({}));
+    p.pack(&deps_ecosystem(json!({})));
     p.pack(&needs_dep("acme", "left-pad", ">=2"));
     p.file("api/deps.toml", &deps_toml(&["left-pad>=2.1"])).file("api/a.txt", "MARK\n");
     p.file("web/deps.toml", &deps_toml(&["left-pad>=1.0"])).file("web/a.txt", "MARK\n");
@@ -158,10 +158,7 @@ fn s03_22_each_unit_is_judged_on_its_own() {
 #[test]
 fn s03_23_versions_come_from_the_project_roots_locks() {
     let p = Project::new();
-    deps_ecosystem(
-        &p,
-        json!({"workspaces": {"packages": ["deps.toml"], "members": [{"file": "deps.toml", "format": "toml", "key": "members"}]}}),
-    );
+    p.pack(&deps_ecosystem(json!({"workspaces": {"packages": ["deps.toml"], "members": [{"file": "deps.toml", "format": "toml", "key": "members"}]}})));
     p.pack(&needs_dep("acme", "left-pad", ">=2"));
     // the root declares `api` as its member; the root's lock resolves api's range
     p.file("deps.toml", "members = [\"api\"]\ndeps = []\n");

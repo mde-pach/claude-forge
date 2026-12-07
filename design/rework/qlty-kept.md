@@ -9,3 +9,4 @@ maps each case to a value in one line. Say why in the reason column.
 
 | Smell | File | Function | Reason |
 |---|---|---|---|
+| function-parameters | crates/forge-guard/tests/guard.rs | s04_96_a_hook_permission_matches_as_claude_code_reads_the_rule | An rstest case table of three `#[case]` values (tool, path, denied), which qlty counts as six parameters; one tuple per case would read worse |
