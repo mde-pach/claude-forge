@@ -1,10 +1,14 @@
 # codemap
 
 A static, reproducible map of this repository: how its lines are distributed, and how its Rust functions call
-each other. One script takes a snapshot of a revision as JSON; a second command puts any number of snapshots into
+each other. One command takes a snapshot of a revision as JSON; a second one puts any number of snapshots into
 one self-contained HTML page, with a selector to view one and compare it with another.
 
 Python 3.11 standard library only. Nothing is built and the checkout is never touched; `refresh` fetches `origin/main`.
+`codemap.py` is the command; the modules beside it are its steps, in the order a snapshot runs them: `sources.py`
+(a revision's files), `areas.py` and `lines.py` (each file's place and line counts), `cargo.py` (dependencies),
+`rust_lexer.py`, `rust_syntax.py`, `rust_uses.py` and `rust_items.py` (a Rust file's functions), `calls.py` and
+`call_graph.py` (the call graph), `rust.py` and `rust_measures.py` (the `rust` section), `snapshot.py` and `page.py`.
 
 ## Running it
 
