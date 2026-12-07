@@ -154,71 +154,16 @@ impl Units {
 
     /// Finds the units (03.19–03.21).
     pub(crate) fn discover(eco: &EcosystemIndex, files: &RepoFiles) -> Result<Units, FactsError> {
-        let members = &eco.workspace_members;
-
-        // Every directory holding a file is a candidate: a manifest's directory may be a project of its own, and a
-        // directory a declaration names is a member whether or not it holds a manifest (03.19).
-        let skipped = |dir: &str| {
-            let mut prefix = String::new();
-            !is_safe(dir)
-                || dir.split('/').any(|seg| {
-                    prefix = join(&prefix, seg);
-                    eco.workspace_skip.iter().any(|s| s == seg) || seg.starts_with('.') || files.is_vendored(&prefix)
-                })
-        };
-        let mut manifests: BTreeSet<&str> = BTreeSet::new();
-        let mut candidates: BTreeSet<&str> = BTreeSet::new();
-        for f in files.paths() {
-            let Some((dir, name)) = f.rsplit_once('/') else {
-                continue;
-            };
-            if eco.workspace_packages.iter().any(|p| p == name) {
-                manifests.insert(dir);
-            }
-            candidates.extend(ancestors(f).take_while(|a| !a.is_empty()));
-        }
-        candidates.retain(|d| !skipped(d));
-
-        // Shallow first, so a directory's project root is known before it is judged.
-        let mut ordered: Vec<&str> = candidates.into_iter().collect();
-        ordered.sort_by_key(|d| (d.matches('/').count(), *d));
-        let mut roots: BTreeMap<String, Option<Declared>> = BTreeMap::new();
-        roots.insert(String::new(), declared(members, files, "")?);
-        let mut found: Vec<(String, Option<String>)> = Vec::new();
-        for dir in ordered {
-            let manifest = manifests.contains(dir);
-            let root = ancestors(dir).find(|a| roots.contains_key(*a)).unwrap_or("").to_owned();
-            let below = if root.is_empty() { dir } else { dir.strip_prefix(&format!("{root}/")).unwrap_or(dir) };
-            // A declared directory without a manifest is a member only where no member above it was found.
-            let inside_member = || found.iter().any(|(d, r)| r.is_some() && dir.starts_with(&format!("{d}/")));
-            match &roots[&root] {
-                Some(decl) if decl.names(below) && (manifest || !inside_member()) => {
-                    found.push((dir.to_owned(), Some(root)));
-                }
-                Some(_) => {}
-                None if manifest => {
-                    found.push((dir.to_owned(), None));
-                    roots.insert(dir.to_owned(), declared(members, files, dir)?);
-                }
-                None => {}
-            }
-        }
-        found.sort();
-
+        let found = unit_dirs(eco, files)?;
+        let id = |i: usize| UnitId(u32::try_from(i + 1).unwrap_or(u32::MAX));
+        let index: BTreeMap<&str, UnitId> = found.iter().enumerate().map(|(i, (d, _))| (d.as_str(), id(i))).collect();
         let mut units = vec![Unit { id: UnitId::ROOT, dir: String::new(), kind: UnitKind::Root, files: Vec::new() }];
-        let index: BTreeMap<String, UnitId> = found
-            .iter()
-            .enumerate()
-            .map(|(i, (d, _))| (d.clone(), UnitId(u32::try_from(i + 1).unwrap_or(u32::MAX))))
-            .collect();
         for (i, (dir, root)) in found.iter().enumerate() {
-            let id = UnitId(u32::try_from(i + 1).unwrap_or(u32::MAX));
             let kind = match root {
                 None => UnitKind::Project,
-                Some(r) if r.is_empty() => UnitKind::Member { project_root: UnitId::ROOT },
-                Some(r) => UnitKind::Member { project_root: index.get(r).copied().unwrap_or(UnitId::ROOT) },
+                Some(r) => UnitKind::Member { project_root: index.get(r.as_str()).copied().unwrap_or(UnitId::ROOT) },
             };
-            units.push(Unit { id, dir: dir.clone(), kind, files: Vec::new() });
+            units.push(Unit { id: id(i), dir: dir.clone(), kind, files: Vec::new() });
         }
         let mut out = Units { units };
         for f in files.paths() {
@@ -231,6 +176,62 @@ impl Units {
     }
 }
 
+/// The units' directories, sorted, each with the directory of its project root (`None`: it is a project root;
+/// `""`: the repository's).
+fn unit_dirs(eco: &EcosystemIndex, files: &RepoFiles) -> Result<Vec<(String, Option<String>)>, FactsError> {
+    let members = &eco.workspace_members;
+    let (manifests, candidates) = candidates(eco, files);
+    let mut roots: BTreeMap<String, Option<Declared>> = BTreeMap::new();
+    roots.insert(String::new(), declared(members, files, "")?);
+    let mut found: Vec<(String, Option<String>)> = Vec::new();
+    for dir in candidates {
+        let manifest = manifests.contains(dir);
+        let root = ancestors(dir).find(|a| roots.contains_key(*a)).unwrap_or("").to_owned();
+        let below = if root.is_empty() { dir } else { dir.strip_prefix(&format!("{root}/")).unwrap_or(dir) };
+        // A declared directory without a manifest is a member only where no member above it was found.
+        let inside_member = || found.iter().any(|(d, r)| r.is_some() && dir.starts_with(&format!("{d}/")));
+        match &roots[&root] {
+            Some(decl) if decl.names(below) && (manifest || !inside_member()) => {
+                found.push((dir.to_owned(), Some(root)));
+            }
+            Some(_) => {}
+            None if manifest => {
+                found.push((dir.to_owned(), None));
+                roots.insert(dir.to_owned(), declared(members, files, dir)?);
+            }
+            None => {}
+        }
+    }
+    found.sort();
+    Ok(found)
+}
+
+/// The directories holding a manifest, and the candidate units: every directory holding a file, not skipped,
+/// shallow first so a directory's project root is known before it is judged. A manifest's directory may be a
+/// project of its own, and a directory a declaration names is a member whether or not it holds a manifest (03.19).
+fn candidates<'f>(eco: &EcosystemIndex, files: &'f RepoFiles) -> (BTreeSet<&'f str>, Vec<&'f str>) {
+    let skipped = |dir: &str| {
+        let mut prefix = String::new();
+        !is_safe(dir)
+            || dir.split('/').any(|seg| {
+                prefix = join(&prefix, seg);
+                eco.workspace_skip.iter().any(|s| s == seg) || seg.starts_with('.') || files.is_vendored(&prefix)
+            })
+    };
+    let mut manifests: BTreeSet<&str> = BTreeSet::new();
+    let mut candidates: BTreeSet<&str> = BTreeSet::new();
+    for f in files.paths() {
+        if let Some((dir, name)) = f.rsplit_once('/')
+            && eco.workspace_packages.iter().any(|p| p == name)
+        {
+            manifests.insert(dir);
+        }
+        candidates.extend(ancestors(f).take_while(|a| !a.is_empty()));
+    }
+    let mut ordered: Vec<&str> = candidates.into_iter().filter(|d| !skipped(d)).collect();
+    ordered.sort_by_key(|d| (d.matches('/').count(), *d));
+    (manifests, ordered)
+}
 /// Characters a unit's path may hold (03.21).
 fn is_safe(dir: &str) -> bool {
     !dir.is_empty()

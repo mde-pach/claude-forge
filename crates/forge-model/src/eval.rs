@@ -3,34 +3,32 @@
 //! activation, items, signals, libraries, run gates, enforcement and tool conditions — is judged here, through a
 //! [`Judge`] built for its moment.
 
+mod atoms;
+
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::fmt;
 
 use forge_packs::ids::{FactName, PackId, RoleName, RuleId};
-use forge_packs::model::condition::EvalTime;
-use forge_packs::model::condition::{Atom, Condition, DepOf, KeyAtom, KeyTest, Node, Time};
+use forge_packs::model::condition::{Atom, Condition, EvalTime, Node, Time};
 use forge_packs::model::ecosystem::SignalValue;
-use forge_packs::model::support::RoleMarker;
-use forge_packs::model::values::{Globs, Place, Places, Polarity};
+use forge_packs::model::values::{Place, Places};
 use serde_json::Value;
 
-use crate::deps::{DepVersion, Dependency};
-use crate::doc;
+use crate::deps::DepVersion;
 use crate::facts::{FactCause, FactOrigin, FactValue, ProjectFacts};
-use crate::files::{CONTENT_LIMIT, join};
 use crate::ports::Machine;
 use crate::units::{UnitId, Where};
 
-/// A condition's result (spec 03 "Truth").
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+/// A condition's result (spec 03 "Truth"), in Kleene order: `all` is the least of its children, `any` the greatest.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Truth {
-    /// It holds.
-    True,
     /// It does not hold.
     False,
     /// It depends on a run atom and was judged at plan time.
     Unknown,
+    /// It holds.
+    True,
 }
 
 impl Truth {
@@ -297,24 +295,12 @@ impl<'a, 'c> Judge<'a, 'c> {
         match node {
             Node::All(children) => {
                 let verdicts: Vec<Verdict<'c>> = children.iter().map(|c| self.node(c, unit)).collect();
-                let truth = if verdicts.iter().any(|v| v.truth == Truth::False) {
-                    Truth::False
-                } else if verdicts.iter().any(|v| v.truth == Truth::Unknown) {
-                    Truth::Unknown
-                } else {
-                    Truth::True
-                };
+                let truth = verdicts.iter().map(|v| v.truth).min().unwrap_or(Truth::True);
                 Verdict { truth, reason: Reason::All(verdicts) }
             }
             Node::Any(children) => {
                 let verdicts: Vec<Verdict<'c>> = children.iter().map(|c| self.node(c, unit)).collect();
-                let truth = if verdicts.iter().any(|v| v.truth == Truth::True) {
-                    Truth::True
-                } else if verdicts.iter().any(|v| v.truth == Truth::Unknown) {
-                    Truth::Unknown
-                } else {
-                    Truth::False
-                };
+                let truth = verdicts.iter().map(|v| v.truth).max().unwrap_or(Truth::False);
                 Verdict { truth, reason: Reason::Any(verdicts) }
             }
             Node::Not(child) => {
@@ -332,208 +318,16 @@ impl<'a, 'c> Judge<'a, 'c> {
     fn places(&self, places: &Places, unit: UnitId) -> Vec<UnitId> {
         let units = self.facts.units();
         let mut out: Vec<UnitId> = Vec::new();
-        for p in places.iter() {
-            let u = match p {
-                Place::Unit => unit,
-                Place::Project => units.get(unit).project_root(),
-            };
+        let place = |p: Place| match p {
+            Place::Unit => unit,
+            Place::Project => units.get(unit).project_root(),
+        };
+        for u in places.iter().map(place) {
             if !out.contains(&u) {
                 out.push(u);
             }
         }
         out
-    }
-
-    /// The first file of `unit` that `globs` match (include and no exclude, reach and `dir/` rules), as a
-    /// repository path.
-    fn first_file(&self, globs: &Globs, unit: UnitId, extra: &dyn Fn(&str) -> bool) -> Option<String> {
-        let files = self.facts.files();
-        let u = self.facts.units().get(unit);
-        let hit = |rel: &str, polarity: Polarity| {
-            globs.entries().iter().any(|e| e.polarity == polarity && files.hits(&e.glob, u.dir(), rel))
-        };
-        let literal = globs
-            .entries()
-            .iter()
-            .all(|e| e.polarity == Polarity::Include && e.glob.is_literal() && !e.glob.as_str().ends_with('/'));
-        if literal {
-            // Names without wildcards: looked up, not scanned.
-            return globs
-                .entries()
-                .iter()
-                .map(|e| u.path_of(e.glob.as_str()))
-                .find(|p| files.contains(p) && self.facts.units().of_path(p) == unit && extra(p));
-        }
-        u.files()
-            .iter()
-            .filter(|rel| hit(rel, Polarity::Include) && !hit(rel, Polarity::Exclude))
-            .map(|rel| u.path_of(rel))
-            .find(|p| extra(p))
-    }
-
-    fn atom(&self, atom: &'c Atom, unit: UnitId) -> (Truth, Seen) {
-        if atom.time() == EvalTime::Run && matches!(self.moment, Moment::Plan) {
-            return (Truth::Unknown, Seen::Deferred);
-        }
-        let facts = self.facts;
-        match atom {
-            Atom::Files { globs, places } => {
-                for u in self.places(places, unit) {
-                    if let Some(p) = self.first_file(globs, u, &|_| true) {
-                        return (Truth::True, Seen::File(p));
-                    }
-                }
-                (Truth::False, Seen::NoFile)
-            }
-            Atom::Sources(globs) => {
-                let non_source =
-                    |p: &str| !facts.roles().is_marked(facts.files(), facts.units(), RoleMarker::NonSource, p);
-                match self.first_file(globs, unit, &non_source) {
-                    Some(p) => (Truth::True, Seen::File(p)),
-                    None => (Truth::False, Seen::NoFile),
-                }
-            }
-            Atom::Content { files: globs, pattern, places } => {
-                let read_any = std::cell::Cell::new(false);
-                for u in self.places(places, unit) {
-                    let found = std::cell::RefCell::new(None);
-                    self.first_file(globs, u, &|p| {
-                        let Some(text) = facts.files().text(p) else {
-                            return false;
-                        };
-                        if text.len() > CONTENT_LIMIT {
-                            return false;
-                        }
-                        read_any.set(true);
-                        let line = text.lines().position(|l| pattern.is_match(l));
-                        *found.borrow_mut() = line.map(|i| (p.to_owned(), i + 1));
-                        line.is_some()
-                    });
-                    if let Some((path, line)) = found.into_inner() {
-                        return (Truth::True, Seen::Line { path, line });
-                    }
-                }
-                (Truth::False, if read_any.get() { Seen::NoLine } else { Seen::NoFile })
-            }
-            Atom::Key(key) => self.key(key, unit),
-            Atom::Dep { of, names, range, places } => {
-                let mut found: Vec<&Dependency> = Vec::new();
-                for u in self.places(places, unit) {
-                    let deps = facts.deps(u);
-                    match of {
-                        DepOf::Ecosystem(e) => found.extend(
-                            names.iter().filter_map(|n| deps.of(e).and_then(|d| d.get(&facts.normalise(e, n)))),
-                        ),
-                        DepOf::Source(s) => {
-                            let names: Vec<String> = match facts.source_ecosystem(s) {
-                                Some(e) => names.iter().map(|n| facts.normalise(e, n)).collect(),
-                                None => names.clone(),
-                            };
-                            found.extend(deps.of_source(s).iter().filter(|d| names.contains(&d.name)));
-                        }
-                    }
-                }
-                let in_range = found.iter().find(|d| range.as_ref().is_none_or(|r| d.version.satisfies(r)));
-                match in_range.or(found.first()) {
-                    None => (Truth::False, Seen::NoDependency),
-                    Some(d) => (
-                        Truth::of(in_range.is_some()),
-                        Seen::Dependency { name: d.name.clone(), version: d.version.clone() },
-                    ),
-                }
-            }
-            Atom::Declares(source) => {
-                let holds = !facts.deps(unit).of_source(source).is_empty();
-                (Truth::of(holds), Seen::Found(holds))
-            }
-            Atom::Library(ecosystem) => {
-                let holds = facts.library(unit, ecosystem);
-                (Truth::of(holds), Seen::Found(holds))
-            }
-            Atom::Published(ecosystem) => {
-                let holds = facts.published().contains(ecosystem);
-                (Truth::of(holds), Seen::Found(holds))
-            }
-            Atom::Fact { fact, values, .. } => match self.fact(fact, unit) {
-                FactValue::Unknown => (Truth::Unknown, Seen::Deferred),
-                FactValue::Known { value, cause } => {
-                    (Truth::of(values.contains(&value)), Seen::Fact { value, origin: cause.origin() })
-                }
-            },
-            Atom::Packs(packs) => active_in(packs, |p| self.state.packs.get(p).is_some_and(|w| w.contains(unit))),
-            Atom::Roles(roles) => {
-                let u = facts.units().get(unit);
-                for name in roles {
-                    let Some(role) = facts.roles().get(name) else {
-                        continue;
-                    };
-                    if let Some(p) =
-                        u.files().iter().map(|r| u.path_of(r)).find(|p| role.matches(facts.files(), facts.units(), p))
-                    {
-                        return (Truth::True, Seen::RoleFile { role: name.clone(), path: p });
-                    }
-                }
-                (Truth::False, Seen::NoRoleFile)
-            }
-            Atom::Rules(rules) => active_in(rules, |r| self.state.rules.get(r).is_some_and(|w| w.contains(unit))),
-            Atom::Env { var, matches } => {
-                let Moment::Run(machine) = self.moment else {
-                    return (Truth::Unknown, Seen::Deferred);
-                };
-                let seen = match machine.env(var) {
-                    None => EnvSeen::Unset,
-                    Some(v) if v.is_empty() => EnvSeen::Empty,
-                    Some(v) if matches.as_ref().is_none_or(|m| m.is_match(&v)) => EnvSeen::Matches,
-                    Some(_) => EnvSeen::NoMatch,
-                };
-                (Truth::of(seen == EnvSeen::Matches), Seen::Env(seen))
-            }
-            Atom::LocalFile { file, pattern, places } => {
-                let Moment::Run(machine) = self.moment else {
-                    return (Truth::Unknown, Seen::Deferred);
-                };
-                let mut seen = Seen::NoFile;
-                for u in self.places(places, unit) {
-                    let path = join(facts.units().get(u).dir(), file);
-                    let Some(bytes) = machine.read_local(&path) else {
-                        continue;
-                    };
-                    let Some(pattern) = pattern else {
-                        return (Truth::True, Seen::File(path));
-                    };
-                    let text = String::from_utf8_lossy(&bytes);
-                    if let Some(i) = text.lines().position(|l| pattern.is_match(l)) {
-                        return (Truth::True, Seen::Line { path, line: i + 1 });
-                    }
-                    seen = Seen::NoLine;
-                }
-                (Truth::False, seen)
-            }
-        }
-    }
-
-    fn key(&self, key: &KeyAtom, unit: UnitId) -> (Truth, Seen) {
-        let mut first: Option<Seen> = None;
-        for u in self.places(&key.places, unit) {
-            let path = join(self.facts.units().get(u).dir(), &key.file);
-            let Some(text) = self.facts.files().text(&path) else {
-                continue;
-            };
-            let found = match key.format.parse(&text) {
-                Err(e) => KeyFound::Unparsable(e),
-                Ok(v) => doc::navigate(&v, key.at.as_str()).map_or(KeyFound::Missing, KeyFound::Value),
-            };
-            let holds = match &found {
-                KeyFound::Value(v) => key.tests.iter().all(|t| key_test(t, v)),
-                KeyFound::Missing | KeyFound::Unparsable(_) => false,
-            };
-            let seen = Seen::Key { path, found };
-            if holds {
-                return (Truth::True, seen);
-            }
-            first.get_or_insert(seen);
-        }
-        (Truth::False, first.unwrap_or(Seen::NoFile))
     }
 
     /// A fact's value in a unit at this moment (03.30–03.33).
@@ -587,17 +381,6 @@ impl<'a, 'c> Judge<'a, 'c> {
     }
 }
 
-fn key_test(test: &KeyTest, v: &Value) -> bool {
-    match test {
-        KeyTest::Is(kind) => doc::is_kind(v, *kind),
-        KeyTest::Equals(e) => e == v,
-        KeyTest::NonEmpty => doc::is_nonempty(v),
-        KeyTest::ItemMatches(p) => {
-            v.as_array().is_some_and(|a| a.iter().filter_map(Value::as_str).any(|s| p.is_match(s)))
-        }
-    }
-}
-
 /// A condition's verdicts in each unit it was judged in.
 #[derive(Debug, Clone)]
 pub struct PerUnit<'c> {
@@ -635,10 +418,4 @@ impl<'c> PerUnit<'c> {
     pub fn first(&self) -> Option<&Verdict<'c>> {
         self.of(UnitId::ROOT).or_else(|| self.verdicts.first().map(|(_, v)| v))
     }
-}
-
-/// A `packs` or `rules` atom: true when one of `ids` is active here, the active ones seen.
-fn active_in<I: ToString>(ids: &[I], active: impl Fn(&I) -> bool) -> (Truth, Seen) {
-    let on: Vec<String> = ids.iter().filter(|i| active(i)).map(ToString::to_string).collect();
-    (Truth::of(!on.is_empty()), Seen::Active(on))
 }

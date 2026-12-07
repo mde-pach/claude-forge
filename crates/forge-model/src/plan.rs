@@ -3,18 +3,16 @@
 //! effect. Built once per command; forge-check, forge-guard, forge-apply, the hooks and the reports read it and
 //! never re-derive it.
 
+mod scope;
+
 use std::collections::BTreeMap;
 
-use forge_core::glob::Glob;
 use forge_core::ids::ToolId;
 use forge_packs::ids::{CapabilityId, Decidable, PackId, RoleName, RuleId, SetupId};
 use forge_packs::model::condition::{Condition, Plan as PlanTime, Run, Time};
-use forge_packs::model::ecosystem::Language;
-use forge_packs::model::items::{
-    Action, Capability, Enforcement, Level, Norm, Pack, Policy, Rule, Scope, ScopeFiles, Scratch, Setup, ToolOff,
-};
-use forge_packs::model::values::{Anchor, FilePattern, Polarity};
+use forge_packs::model::items::{Action, Capability, Enforcement, Level, Norm, Pack, Policy, Rule, Setup, ToolOff};
 use forge_packs::model::{Owner, Provenance};
+pub use scope::{ScopePath, UnitScope};
 
 use crate::activation::Activation;
 use crate::decisions::Audience;
@@ -166,166 +164,6 @@ impl<'c> EnforcementHere<'c> {
             Effect::SomeCodes { on, .. } => Some(on.iter().map(|c| (*c).to_owned()).collect()),
             Effect::NotInEffect(_) => None,
         }
-    }
-}
-
-/// A path a scope is asked about.
-#[derive(Debug, Clone, Copy)]
-pub enum ScopePath<'a> {
-    /// A repository path.
-    Repository(&'a str),
-    /// An absolute path outside the repository (04.8).
-    Outside(&'a str),
-}
-
-#[derive(Debug, Clone)]
-enum ScopeEntry<'c> {
-    /// `here`: the glob as it matches repository paths in the unit (a unit glob anchored at the unit's directory).
-    Glob {
-        polarity: Polarity,
-        anchor: Anchor,
-        written: &'c Glob,
-        here: Glob,
-    },
-    Role {
-        polarity: Polarity,
-        role: &'c RoleName,
-    },
-}
-
-/// A rule's scope in one unit (04.5–04.9), compiled: its globs anchored at the unit, its roles' files there.
-#[derive(Debug, Clone)]
-pub struct UnitScope<'c> {
-    unit: UnitId,
-    dir: String,
-    language: Option<&'c Language>,
-    entries: Option<Vec<ScopeEntry<'c>>>,
-    scratch: Scratch,
-}
-
-impl<'c> UnitScope<'c> {
-    fn compile(scope: &'c Scope, unit: UnitId, dir: &str, facts: &ProjectFacts<'c>) -> UnitScope<'c> {
-        let language = scope.language.as_ref().and_then(|l| facts.catalog().ecosystems().languages.get(l));
-        let entries = match &scope.files {
-            ScopeFiles::All => None,
-            ScopeFiles::Matching(patterns) => Some(
-                patterns
-                    .entries()
-                    .iter()
-                    .map(|p| match p {
-                        FilePattern::Glob { polarity, anchor, glob } => {
-                            let here = match anchor {
-                                Anchor::Unit if !dir.is_empty() => glob.anchored(dir),
-                                Anchor::Unit | Anchor::Repository => glob.clone(),
-                            };
-                            ScopeEntry::Glob { polarity: *polarity, anchor: *anchor, written: glob, here }
-                        }
-                        FilePattern::Role { polarity, role } => ScopeEntry::Role { polarity: *polarity, role },
-                    })
-                    .collect(),
-            ),
-        };
-        UnitScope { unit, dir: dir.to_owned(), language, entries, scratch: scope.scratch }
-    }
-
-    /// The unit.
-    pub fn unit(&self) -> UnitId {
-        self.unit
-    }
-
-    /// The language whose files it judges, if it names one.
-    pub fn language(&self) -> Option<&'c Language> {
-        self.language
-    }
-
-    /// Whether scratch files are judged too (04.9).
-    pub fn scratch(&self) -> Scratch {
-        self.scratch
-    }
-
-    /// Whether the rule judges `path` in this unit (04.5–04.8). A repository path must be one of this unit's.
-    pub fn contains(&self, facts: &ProjectFacts<'c>, path: ScopePath<'_>) -> bool {
-        let (path, outside) = match path {
-            ScopePath::Repository(p) => {
-                if facts.units().of_path(p) != self.unit || crate::files::is_forges_own(p) {
-                    return false;
-                }
-                (p, false)
-            }
-            ScopePath::Outside(p) => (p.trim_start_matches('/'), true),
-        };
-        let name = path.rsplit('/').next().unwrap_or(path);
-        // R205: a language's globs say which names are its files, hidden names included; reaching the file is the
-        // scope's job (03.15/03.16).
-        if self.language.is_some_and(|l| !l.files.is_match(name)) {
-            return false;
-        }
-        let Some(entries) = &self.entries else {
-            return true;
-        };
-        let hit = |polarity: Polarity| {
-            entries.iter().any(|e| match e {
-                ScopeEntry::Glob { polarity: p, .. } | ScopeEntry::Role { polarity: p, .. } if *p != polarity => false,
-                ScopeEntry::Glob { anchor: Anchor::Repository, .. } if outside => false,
-                ScopeEntry::Glob { anchor: Anchor::Repository, written, .. } => {
-                    written.is_match(path) && facts.files().reaches(written.as_str(), path)
-                }
-                ScopeEntry::Glob { written, here, .. } => {
-                    let glob = if outside { *written } else { here };
-                    glob.is_match(path) && (outside || facts.files().reaches(glob.as_str(), path))
-                }
-                ScopeEntry::Role { .. } if outside => false,
-                ScopeEntry::Role { role, .. } => facts.has_role(path, role),
-            })
-        };
-        hit(Polarity::Include) && !hit(Polarity::Exclude)
-    }
-
-    /// Its patterns as repository globs (`!` before an exclusion), roles expanded to their effective patterns and
-    /// unit globs anchored at the unit: what a tool given the scope as arguments reads.
-    pub fn globs(&self, facts: &ProjectFacts<'c>) -> Vec<String> {
-        let bang = |p: Polarity| if p == Polarity::Exclude { "!" } else { "" };
-        let mut out = Vec::new();
-        match &self.entries {
-            None => out.push(if self.dir.is_empty() { "**".to_owned() } else { format!("{}/**", self.dir) }),
-            Some(entries) => {
-                for e in entries {
-                    match e {
-                        ScopeEntry::Glob { polarity, here, .. } => {
-                            out.push(format!("{}{}", bang(*polarity), here.as_str()));
-                        }
-                        ScopeEntry::Role { polarity, role } => {
-                            for p in facts.roles().get(role).into_iter().flat_map(|r| r.patterns()) {
-                                let neg = (*polarity == Polarity::Exclude) != (p.polarity == Polarity::Exclude);
-                                out.push(format!("{}{}", if neg { "!" } else { "" }, p.glob));
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        out
-    }
-
-    /// The roles its include entries name when it is made of roles only and none holds a file here (04.7).
-    fn empty_roles(&self, facts: &ProjectFacts<'c>) -> Option<Vec<&'c RoleName>> {
-        let entries = self.entries.as_ref()?;
-        let mut roles = Vec::new();
-        for e in entries {
-            match e {
-                ScopeEntry::Glob { polarity: Polarity::Include, .. } => return None,
-                ScopeEntry::Role { polarity: Polarity::Include, role } => roles.push(*role),
-                ScopeEntry::Glob { .. } | ScopeEntry::Role { .. } => {}
-            }
-        }
-        let unit = facts.units().get(self.unit);
-        let any_file = roles.iter().any(|name| {
-            facts
-                .roles()
-                .get(name)
-                .is_some_and(|r| unit.files().iter().any(|f| r.matches(facts.files(), facts.units(), &unit.path_of(f))))
-        });
-        (!roles.is_empty() && !any_file).then_some(roles)
     }
 }
 

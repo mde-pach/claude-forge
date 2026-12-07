@@ -8,8 +8,8 @@ use std::collections::BTreeMap;
 use std::fmt;
 
 use forge_packs::ids::DataName;
-use forge_packs::model::code::Builtin;
 use forge_packs::model::code::kind::{self, Kind};
+use forge_packs::model::code::{Builtin, CodeEntry};
 use forge_packs::{Catalog, CodeKind, CodeRef, Inventory};
 use schemars::JsonSchema;
 use serde_json::Value;
@@ -243,39 +243,39 @@ impl Registry {
         let mut out = self.issues.clone();
         let mut bound = std::collections::BTreeSet::new();
         for e in catalog.code_entries() {
-            let kind = e.kind;
-            let key = (kind, e.name.as_str().to_owned());
-            if !self.code.contains_key(&key) {
-                out.push(RegistryIssue::Missing { pack: e.pack.to_string(), kind, name: key.1.clone() });
-            }
-            for d in self.reads.get(&key).into_iter().flatten() {
-                if !e.data.iter().any(|x| x.as_str() == d) {
-                    out.push(RegistryIssue::DataUndeclared { kind, code: key.1.clone(), data: d.clone() });
-                }
-            }
-            for d in &e.data {
-                if !self.data.contains_key(d.as_str()) {
-                    out.push(RegistryIssue::DataWithoutSchema {
-                        kind,
-                        code: key.1.clone(),
-                        data: d.as_str().to_owned(),
-                    });
-                }
-            }
+            let key = (e.kind, e.name.as_str().to_owned());
+            out.extend(self.entry_issues(e, &key));
             bound.insert(key);
         }
-        for (kind, name) in self.code.keys() {
-            if !bound.contains(&(*kind, name.clone())) {
-                out.push(RegistryIssue::Unbound { kind: *kind, name: name.clone() });
-            }
-        }
+        let unbound = self.code.keys().filter(|key| !bound.contains(*key));
+        out.extend(unbound.map(|(kind, name)| RegistryIssue::Unbound { kind: *kind, name: name.clone() }));
         // Functions and checks are called by name from one table (an action's name, `forge internal`).
-        for (name, _) in &self.builtins {
-            if self.code.contains_key(&(CodeKind::Check, name.clone())) {
-                out.push(RegistryIssue::Duplicate { kind: CodeKind::Check, name: name.clone() });
-            }
-        }
+        let shadowed =
+            self.builtins.iter().filter(|(name, _)| self.code.contains_key(&(CodeKind::Check, name.clone())));
+        out.extend(shadowed.map(|(name, _)| RegistryIssue::Duplicate { kind: CodeKind::Check, name: name.clone() }));
         out
+    }
+
+    /// A `code:` entry's problems: no function registered, data its function reads that it does not declare, data
+    /// it declares that has no schema.
+    fn entry_issues(&self, e: &CodeEntry, key: &(CodeKind, String)) -> Vec<RegistryIssue> {
+        let (kind, code) = (e.kind, &key.1);
+        let missing = (!self.code.contains_key(key)).then(|| RegistryIssue::Missing {
+            pack: e.pack.to_string(),
+            kind,
+            name: code.clone(),
+        });
+        let undeclared = self.reads.get(key).into_iter().flatten().filter(|d| !e.data.iter().any(|x| x.as_str() == *d));
+        let without_schema = e.data.iter().filter(|d| !self.data.contains_key(d.as_str()));
+        missing
+            .into_iter()
+            .chain(undeclared.map(|d| RegistryIssue::DataUndeclared { kind, code: code.clone(), data: d.clone() }))
+            .chain(without_schema.map(|d| RegistryIssue::DataWithoutSchema {
+                kind,
+                code: code.clone(),
+                data: d.as_str().to_owned(),
+            }))
+            .collect()
     }
 }
 

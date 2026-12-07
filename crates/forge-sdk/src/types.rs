@@ -167,20 +167,20 @@ pub fn satisfies(found: &Found, spec: &Spec, sep: char) -> bool {
     let Found::Decls { decls, known } = found else {
         return false;
     };
-    if *known == Known::Unknown {
-        return false;
-    }
-    decls.iter().any(|d| {
-        spec.package.as_ref().is_none_or(|p| d.package.as_ref().is_some_and(|x| p.as_slice().contains(x)))
-            && spec.module.as_ref().is_none_or(|ms| {
-                let m = d.module.as_deref().unwrap_or("");
-                ms.as_slice().iter().any(|want| {
-                    m == want
-                        || (m.len() > want.len() && m.starts_with(want.as_str()) && m[want.len()..].starts_with(sep))
-                })
-            })
-            && spec.name.as_ref().is_none_or(|n| d.name.as_ref().is_some_and(|x| n.as_slice().contains(x)))
-    })
+    // A list the spec gives holds when one of its entries passes.
+    let any = |list: &Option<OneOrMany<String>>, pass: &dyn Fn(&String) -> bool| {
+        list.as_ref().is_none_or(|l| l.as_slice().iter().any(pass))
+    };
+    *known != Known::Unknown
+        && decls.iter().any(|d| {
+            let module = d.module.as_deref().unwrap_or("");
+            let in_module = |want: &String| {
+                module.strip_prefix(want.as_str()).is_some_and(|rest| rest.is_empty() || rest.starts_with(sep))
+            };
+            any(&spec.package, &|p| d.package.as_ref() == Some(p))
+                && any(&spec.module, &in_module)
+                && any(&spec.name, &|n| d.name.as_ref() == Some(n))
+        })
 }
 
 /// Whether `question` holds of `found`.

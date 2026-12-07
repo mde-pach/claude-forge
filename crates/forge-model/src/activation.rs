@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use forge_packs::ProjectConfig;
 use forge_packs::ids::PackId;
-use forge_packs::model::condition::Atom;
+use forge_packs::model::condition::{Atom, Condition, Plan};
 use forge_packs::model::items::{Activation as PackActivation, Level, Pack};
 
 use crate::eval::{Moment, PerUnit, PlanState};
@@ -120,8 +120,7 @@ struct Activator<'a, 'c> {
 
 impl<'c> Activator<'_, 'c> {
     fn decide(&self, pack: &'c Pack) -> PackState<'c> {
-        let (facts, config, added, level, packs) = (self.facts, self.config, &self.added, self.level, &self.packs);
-        let when = match (&pack.activation, level) {
+        let when = match (&pack.activation, self.level) {
             (PackActivation::User, Level::User) => {
                 return PackState::Active { at: Where::Everywhere, cause: Cause::UserLevel };
             }
@@ -130,32 +129,44 @@ impl<'c> Activator<'_, 'c> {
             }
             (PackActivation::When(when), Level::Project) => when,
         };
-        if config.remove.contains(&pack.id) {
-            return PackState::Inactive(Inactive::Removed);
-        }
-        if let Some(removed) = pack.id.ancestors().find(|a| config.remove.contains(a)) {
-            return PackState::Inactive(Inactive::UnderRemoved(removed));
-        }
-        if added.contains(&pack.id) {
-            return PackState::Active { at: Where::Everywhere, cause: Cause::Added };
-        }
-        if let Some(child) = added.iter().find(|a| a.is_within(&pack.id) && **a != &pack.id) {
-            return PackState::Active { at: Where::Everywhere, cause: Cause::AncestorOfAdded((*child).clone()) };
+        if let Some(state) = self.configured(pack) {
+            return state;
         }
         let parent_at = match &pack.parent {
             None => Where::Everywhere,
-            Some(parent) => match packs.get(parent) {
+            Some(parent) => match self.packs.get(parent) {
                 Some(PackState::Active { at, .. }) => at.clone(),
                 _ => return PackState::Inactive(Inactive::ParentInactive(parent.clone())),
             },
         };
+        self.by_condition(when, parent_at)
+    }
+
+    /// What the project's `remove` and `add` decide for a pack, before its condition.
+    fn configured(&self, pack: &Pack) -> Option<PackState<'c>> {
+        let remove = &self.config.remove;
+        if remove.contains(&pack.id) {
+            return Some(PackState::Inactive(Inactive::Removed));
+        }
+        if let Some(removed) = pack.id.ancestors().find(|a| remove.contains(a)) {
+            return Some(PackState::Inactive(Inactive::UnderRemoved(removed)));
+        }
+        if self.added.contains(&pack.id) {
+            return Some(PackState::Active { at: Where::Everywhere, cause: Cause::Added });
+        }
+        let child = self.added.iter().find(|a| a.is_within(&pack.id) && **a != &pack.id)?;
+        Some(PackState::Active { at: Where::Everywhere, cause: Cause::AncestorOfAdded((*child).clone()) })
+    }
+
+    /// A pack whose parent is active where `parent_at` says, by its `when`.
+    fn by_condition(&self, when: &'c Condition<Plan>, parent_at: Where) -> PackState<'c> {
         if when.is_always() {
             return PackState::Active { at: parent_at, cause: Cause::Unconditional };
         }
         // Judged in the parent's units and at the root, whose holding counts for every unit (02.10).
-        let mut judged: BTreeSet<UnitId> = parent_at.units(facts.units()).collect();
+        let mut judged: BTreeSet<UnitId> = parent_at.units(self.facts.units()).collect();
         judged.insert(UnitId::ROOT);
-        let judge = facts.judge(Moment::Plan, &self.state);
+        let judge = self.facts.judge(Moment::Plan, &self.state);
         let per_unit = judge.eval_units(when, &Where::Units(judged));
         match per_unit.holding().and_then(|h| h.intersect(&parent_at)) {
             Some(at) => PackState::Active { at, cause: Cause::Condition(per_unit) },
