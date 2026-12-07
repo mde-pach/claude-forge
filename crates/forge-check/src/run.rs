@@ -708,16 +708,67 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
         };
         // A tool run drops the unresolved imports of declared dependencies (08.45); an extension reads them.
         if rule.actions().any(|a| matches!(a, Action::Tool { .. } | Action::Extension { .. })) {
-            data.dependencies = self
-                .facts()
-                .deps(unit)
-                .all()
-                .map(|(eco, deps)| {
-                    (eco.as_str().to_owned(), deps.iter().map(|(n, d)| (n.clone(), d.version.to_string())).collect())
-                })
-                .collect();
+            data.dependencies = self.dependencies(unit);
         }
         data
+    }
+
+    /// The unit's declared dependencies: normalised name → version, by ecosystem.
+    fn dependencies(&self, unit: UnitId) -> BTreeMap<String, BTreeMap<String, String>> {
+        self.facts()
+            .deps(unit)
+            .all()
+            .map(|(eco, deps)| {
+                (eco.as_str().to_owned(), deps.iter().map(|(n, d)| (n.clone(), d.version.to_string())).collect())
+            })
+            .collect()
+    }
+
+    /// A `tool` enforcement runs nothing while a rule the run takes runs its tool in the unit: that rule reports the
+    /// tool's diagnostics. Run without one (the rule alone, 04.84), the tool runs the `whole` action of the first
+    /// rule that runs it there (a formatter's run reports layout, not the tool's checks), and the job is the rule's: its
+    /// codes switched on here are the candidates, every diagnostic when it names none.
+    fn tool_job(
+        &self,
+        unit: &UnitJobs<'_, 'c>,
+        here: &EnforcementHere<'c>,
+        at: &EnforcementAt<'_, '_, 'c>,
+    ) -> Option<Planned<'c>> {
+        let tool = &here.enforcement.tool_check()?.tool;
+        if !here.in_effect() || unit.lint_only() {
+            return None;
+        }
+        let runs = |pr: &forge_model::PlannedRule<'c>| -> Option<&'c RunCheck> {
+            pr.units
+                .iter()
+                .filter(|ru| ru.unit == unit.ru.unit)
+                .flat_map(|ru| &ru.enforcements)
+                .filter(|h| h.in_effect())
+                .filter_map(|h| h.enforcement.run())
+                .find(|r| r.phase != Phase::Format && r.actions().any(|a| a.tools().contains(tool)))
+        };
+        if self.plan.rules().any(|pr| self.selected(pr.rule) && runs(pr).is_some()) {
+            return None;
+        }
+        let r = self.plan.rules().find_map(runs)?;
+        let codes = here.codes_on().filter(|c| !c.is_empty());
+        let mut data = unit.data.clone();
+        data.dependencies = self.dependencies(unit.ru.unit);
+        let alone = UnitJobs {
+            rule: unit.rule,
+            ru: unit.ru,
+            files: unit.files.clone(),
+            deleted: unit.deleted.clone(),
+            data,
+            codes: codes.map_or(Codes::Every, |c| Codes::Only(c.into_iter().collect())),
+            gate: unit.gate.clone(),
+        };
+        let mut job = self.run_job(&alone, r, at);
+        // Its `whole` action: the tool's report, never a fixer's rewrite of what the rule does not judge.
+        if let Work::Run { mode, .. } = &mut job.work {
+            *mode = ActionMode::Whole;
+        }
+        Some(alone.planned(at.part, Step::Phase(r.phase), job))
     }
 
     /// The rule's fix in a unit (04.78, 08.39): run in its rule's earliest step, before what it fixes is judged;
@@ -740,8 +791,8 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
         Some(unit.planned(Part::Fix, step, job))
     }
 
-    /// One enforcement's job in a unit; none when it runs nothing here (a `tool` enforcement, one not in effect, or
-    /// one a lint-only run leaves out).
+    /// One enforcement's job in a unit; none when it runs nothing here (a `tool` enforcement whose tool another rule
+    /// runs, one not in effect, or one a lint-only run leaves out).
     fn enforcement_job(
         &self,
         unit: &UnitJobs<'_, 'c>,
@@ -749,6 +800,9 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
         at: &EnforcementAt<'_, '_, 'c>,
     ) -> Option<Planned<'c>> {
         let e = here.enforcement;
+        if let Enforcement::Tool(_) = e {
+            return self.tool_job(unit, here, at);
+        }
         let step = e.step()?;
         if !here.in_effect() || (unit.lint_only() && !e.runs_phase(Phase::Lint)) {
             return None;
@@ -766,7 +820,7 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
             Enforcement::Run(r) => self.run_job(unit, r, at),
             Enforcement::Keys(k) => keys_job(unit, k, at.coverage),
             Enforcement::Files(f) => self.files_job(unit, f, at),
-            Enforcement::Tool(_) => return None,
+            Enforcement::Tool(_) => return None, // its own job, above
         };
         Some(unit.planned(at.part, step, job))
     }

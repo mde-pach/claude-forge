@@ -18,6 +18,9 @@
 # - Usage errors: exit 2 (as are crashes and config errors; findings exit 1) with
 #   `Invalid option '--x' - perhaps you meant ...` or `Invalid value for option 'x' - ...` on
 #   stderr, identical in 8.57.1-10.13.0.
+# - 10.x looks a config up from each linted file's directory (verified 10.13.0: config
+#   lookup from the file): a whole run (`lint`) would read Forge's layers under `.forge/`
+#   as configs of their own (rules without their plugins: a crash), so it ignores `.forge/`.
 
 description: ESLint, the project's own
 source:
@@ -29,7 +32,7 @@ versions:
     - from: "9.0.0"
       source: "eslint CHANGELOG.md v9.0.0: flat config is default (#17748); v10.0.0: remove eslintrc support (#20037)"
       ops:
-        "lint": [--max-warnings=0]
+        "lint": [--max-warnings=0, --ignore-pattern, .forge/]
         "lint-files": [--format, json, --no-warn-ignored, --no-error-on-unmatched-pattern, '{files}']
         "lint-json": [--format, json, --no-warn-ignored, '{files}']
         "settings": [--print-config, '{args}']
@@ -91,4 +94,4 @@ diagnostics:
     - '^[0-9]+ errors? and [0-9]+ warnings? potentially fixable'
   lines:
     - header: '^(?P<path>/\S*)$'
-      pattern: '^\s+(?P<line>[0-9]+):(?P<column>[0-9]+)\s+(error|warning)\s+(?P<message>.*)$'
+      pattern: '^\s+(?P<line>[0-9]+):(?P<column>[0-9]+)\s+(error|warning)\s+(?P<message>.*?)(\s{2,}(?P<code>[@a-z0-9][@a-z0-9/-]*))?$'

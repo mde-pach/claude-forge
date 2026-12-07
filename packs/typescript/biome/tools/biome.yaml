@@ -123,3 +123,5 @@ diagnostics:
     - '^The number of diagnostics exceeds'
   lines:
     - pattern: '^(?P<path>[^\s:(]+) format( |:|$)'
+    # a diagnostic's first line: its location and its rule (`lint/<group>/<rule>`), the message on the next lines
+    - pattern: '^(?P<path>[^\s:(]+):(?P<line>[0-9]+):(?P<column>[0-9]+) (?P<code>lint/[A-Za-z]+/[A-Za-z]+)'

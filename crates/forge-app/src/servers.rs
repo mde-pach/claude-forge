@@ -43,7 +43,7 @@ pub fn serve(ctx: &Context<'_>, words: &[String]) -> Result<Exit, AppError> {
     let target = ServeTarget::parse(words)?;
     let loaded = Loaded::load(ctx, Target::Project(SettingsTarget::Shared))?;
     // 06.138: an MCP server's pin is installed first, under `allowed` (the checker's policy).
-    crate::check::checking(ctx, &loaded, |c| {
+    crate::check::checking(ctx, &loaded, forge_tools::provision::NetPolicy::Allowed, |c| {
         let servers = c.servers();
         let mut prepared = Prepared { servers: &servers, table: ToolTable::new() };
         let notes = |n: Note| ctx.out.note(&n);

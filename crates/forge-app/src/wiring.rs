@@ -8,10 +8,9 @@ use std::path::{Path, PathBuf};
 use forge_core::platform::Platform;
 use forge_core::version::Version;
 use forge_core::world::World;
-use forge_core::world::env::Env;
 use forge_core::world::home::RepoId;
 use forge_model::ports::{Machine, ThisMachine};
-use forge_model::{FactValue, Judge, Moment, Plan, PlanState, ProjectFacts, Truth, UnitId};
+use forge_model::{FactValue, Judge, Plan, ProjectFacts, Truth, UnitId};
 use forge_packs::model::code::kind;
 use forge_packs::model::condition::{Condition, Run};
 use forge_packs::model::environment::Installed;
@@ -134,14 +133,6 @@ impl FactsUnits {
     /// The units of `plan` in the checkout at `root`, the tools' substitutes judged on `machine`.
     pub(crate) fn of(plan: &Plan<'_, '_>, root: &Path, machine: &dyn Machine) -> FactsUnits {
         FactsUnits::build(plan.facts(), &plan.judge_at_run(machine), root)
-    }
-
-    /// The units of `facts` in the checkout at `root`, the tools' substitutes judged on this machine (`env`): what
-    /// the session resolves tools in.
-    pub fn of_facts(facts: &ProjectFacts<'_>, root: &Path, env: &Env) -> FactsUnits {
-        let machine = ThisMachine::new(env, root);
-        let state = PlanState::default();
-        FactsUnits::build(facts, &facts.judge(Moment::Run(&machine), &state), root)
     }
 
     fn build<'c>(facts: &ProjectFacts<'c>, judge: &Judge<'_, 'c>, root: &Path) -> FactsUnits {

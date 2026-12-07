@@ -326,35 +326,3 @@ impl Drop for Written {
         }
     }
 }
-
-/// A `forge pack test` case repository: its facts, root, tool resolver and units.
-#[derive(Clone, Copy)]
-pub(crate) struct CaseRepository<'a, 'c> {
-    pub(crate) facts: &'a ProjectFacts<'c>,
-    pub(crate) root: &'a Path,
-    pub(crate) resolver: &'a ToolResolver<'a>,
-    pub(crate) units: &'a FactsUnits,
-}
-
-/// One test case of a rule whose enforcements are all `tool` enforcements, handed to the tool of `t` as its audit
-/// does (06.109) in the root unit of `root` (a `forge pack test` case repository, 04.84): the hits its report read.
-/// `Err`: why the tool could not tell.
-pub(crate) fn case_hits(
-    at: &CaseRepository<'_, '_>,
-    rule: &Rule,
-    t: &ToolCheck,
-    case: (Expect, &RuleCase),
-) -> Result<Vec<forge_tools::read::Hit>, String> {
-    let CaseRepository { facts, root, resolver, units } = *at;
-    let spec = resolver.specs().get(&t.tool).cloned().ok_or_else(|| format!("{} cannot be audited", t.tool))?;
-    let audit = spec.audit.as_ref().ok_or_else(|| format!("{} cannot be audited", t.tool))?;
-    let auditor =
-        Auditor { facts, root, resolver, units, table: Mutex::new(ToolTable::new()), names: AtomicUsize::new(0) };
-    let subject = Subject { rule, t, audit };
-    let status = |s: AuditStatus| match s {
-        AuditStatus::Satisfied => "satisfied".to_owned(),
-        AuditStatus::Unsatisfied(w) | AuditStatus::Skipped(w) | AuditStatus::Unavailable(w) => w,
-    };
-    let mut runs = auditor.runs(&subject, facts.units().root().id(), &[case]).map_err(status)?;
-    Ok(runs.pop().map(|r| r.hits).unwrap_or_default())
-}

@@ -534,18 +534,14 @@ fn run_once(
                 }
                 None => {
                     let hits = read_plain(&spec.diagnostics, &output);
-                    Ended::Read {
-                        findings: hits
-                            .iter()
-                            .filter(|h| job.codes.keeps(h.code.as_deref()) && bound.keeps(h.code.as_deref()))
-                            .map(|h| hit_finding(exec, job, h, &bound.resolved().tool))
-                            .collect(),
-                        status,
-                        output,
-                        attribution: Attribution::ByFile,
-                        read: Reading::Plain,
-                        keyed: None,
-                    }
+                    let findings: Vec<Finding> = hits
+                        .iter()
+                        .filter(|h| job.codes.keeps(h.code.as_deref()) && bound.keeps(h.code.as_deref()))
+                        .map(|h| hit_finding(exec, job, h, &bound.resolved().tool))
+                        .collect();
+                    // Diagnostics left out by their codes account for the failure: it is read, not unread (08.47).
+                    let read = if findings.len() < hits.len() { Reading::Decided } else { Reading::Plain };
+                    Ended::Read { findings, status, output, attribution: Attribution::ByFile, read, keyed: None }
                 }
             }
         }

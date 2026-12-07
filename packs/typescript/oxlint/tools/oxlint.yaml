@@ -54,6 +54,11 @@ operations:
   "lint-json": {rest: true}
   "settings": {rest: true}
 usage: {exit: [1], pattern: "^Error: "}
+diagnostics:
+  # `--format unix`: `path:line:column: message [Level/code]`
+  summary: ['^[0-9]+ problems?$']
+  lines:
+    - pattern: '^(?P<path>[^\s:]+):(?P<line>[0-9]+):(?P<column>[0-9]+): (?P<message>.*) \[(Error|Warning)/(?P<code>[^\]]+)\]$'
 codes:
   react(no-unstable-nested-components): {since: 1.66.0}
   react(no-object-type-as-default-prop): {since: 1.66.0}

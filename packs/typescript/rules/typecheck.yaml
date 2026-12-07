@@ -6,6 +6,7 @@ enforce:
       phase: typecheck
       whole:
         shell: '{op:tsc/typecheck-incremental} {state_dir}/tsc.tsbuildinfo'
+        tools: [tsc]
 tests:
   match:
     - files:

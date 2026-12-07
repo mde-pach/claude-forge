@@ -74,6 +74,19 @@ fn s04_48_diagnostics_belong_to_the_rule_that_runs_the_tool() {
     assert!(run.findings().iter().any(|f| f["code"] == "S307" && f["path"] == "a.py"), "{run:?}");
 }
 
+#[test]
+fn s04_48_a_tool_rule_run_alone_runs_its_tool() {
+    let p = Project::new();
+    p.pack(&Pack::new("acme").rule("no-eval", ruff_rule(json!({"tool": "ruff", "codes": ["S307"]}))));
+    p.file("ruff.toml", "extend = \".forge/tools/ruff.toml\"\n").file("a.py", "eval('1')\nimport os\n").commit("init");
+    p.apply();
+
+    // The rule that runs ruff is not taken: the tool runs for the rule, and only its codes are its findings.
+    let run = p.forge(["check", "--all", "--json", "--rules", "acme/no-eval"]);
+    assert_eq!(run.finding_paths("acme/no-eval"), ["a.py"], "{run:?}");
+    assert!(run.findings().iter().all(|f| f["code"] == "S307"), "{run:?}");
+}
+
 // ----- keys -----
 
 #[test]

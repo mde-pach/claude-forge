@@ -4,65 +4,17 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use forge_check::{AdviceLedger, Area, Check, Edited, Engine, Request, RunResult, RunStatus, ToolBench};
+use forge_check::{AdviceLedger, Area, Edited, Request, RunResult, RunStatus};
 use forge_core::ids::RuleId;
 use forge_core::output::Severity;
-use forge_core::platform::Platform;
-use forge_core::world::home::RepoId;
-use forge_model::ports::ThisMachine;
-use forge_tools::provision::{NetPolicy, Offline, ProvisionWorld, Provisioner};
-use forge_tools::resolve::ResolverParts;
-use forge_tools::runner::{SearchPath, ToolRunner};
-use forge_tools::versions::VersionCache;
-use forge_tools::{ToolResolver, ToolSpecs};
+use forge_tools::provision::{NetPolicy, Offline};
 
 use super::planning::Planning;
+use crate::check::{Level, ready};
 use crate::hook::decide::{Outside, OutsideArea, TurnView};
 use crate::hook::error::HookError;
 use crate::hook::store::Mirrored;
 use crate::hook::turn::{RunSummary, RunVerdict};
-
-/// Whether a run may download tools (06.96): an after-edit run is on the hot path.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Net {
-    /// Only the tool cache.
-    HotPath,
-    /// As the run's policy allows.
-    Allowed,
-}
-
-/// The tool resolver over this catalog, given to `f` while it lives.
-pub(crate) fn with_resolver<R>(
-    planning: &Planning<'_>,
-    repo: &RepoId,
-    net: Net,
-    f: impl FnOnce(&ToolResolver<'_>, &ToolSpecs) -> Result<R, HookError>,
-) -> Result<R, HookError> {
-    let world = planning.world;
-    let catalog = planning.catalog()?;
-    let specs = ToolSpecs::from_catalog(catalog);
-    let platform = Platform::current();
-    let wants = match net {
-        Net::HotPath => NetPolicy::CacheOnly(Offline::HotPath),
-        Net::Allowed => NetPolicy::Allowed,
-    };
-    let provisioner = Provisioner::new(
-        ProvisionWorld { home: &world.home, http: &world.http, proc: &world.proc, specs: &specs, platform, repo },
-        NetPolicy::decide(world.env.downloads(), wants),
-    );
-    let search = SearchPath::new(provisioner.path_dirs(specs.iter().map(|s| &s.id)), world.env.path_dirs());
-    let versions = VersionCache::new(&world.home);
-    let resolver = ToolResolver::new(ResolverParts {
-        specs: &specs,
-        provisioner,
-        runner: ToolRunner::new(&world.proc, &search),
-        versions: &versions,
-        platform,
-    });
-    let out = f(&resolver, &specs);
-    resolver.finish();
-    out
-}
 
 /// What a run is asked.
 pub(crate) enum Asked<'a> {
@@ -89,17 +41,18 @@ pub(crate) fn run(planning: &Planning<'_>, ask: &RunAsk<'_>) -> Result<RunSummar
     let Some(project) = planning.scope.project.as_ref() else {
         return Err(HookError::NoPlan);
     };
-    let world = planning.world;
-    let registry = planning.ctx.registry;
-    let catalog = planning.catalog()?;
     let (config, _) = planning.configs()?;
-    let decisions = planning.decisions()?;
-    let facts = planning.facts()?;
-    let plan = planning.plan()?;
-    let root = project.root.as_path();
+    let level = Level {
+        plan: planning.plan()?,
+        decisions: planning.decisions()?,
+        settings: &config.settings,
+        repo: &project.repo,
+        root: project.root.as_path(),
+    };
+    // 06.96: an after-edit run is on the hot path, it only takes tools from the cache.
     let net = match ask.asked {
-        Asked::AfterEdit(_) | Asked::Outside(_) => Net::HotPath,
-        Asked::TurnEnd => Net::Allowed,
+        Asked::AfterEdit(_) | Asked::Outside(_) => NetPolicy::CacheOnly(Offline::HotPath),
+        Asked::TurnEnd => NetPolicy::Allowed,
     };
     let turn = ask.turn.base.map(|b| b.turn_start(ask.bases));
     let request = match ask.asked {
@@ -124,28 +77,8 @@ pub(crate) fn run(planning: &Planning<'_>, ask: &RunAsk<'_>) -> Result<RunSummar
         },
         Asked::TurnEnd => Request::TurnEnd { turn },
     };
-    with_resolver(planning, &project.repo, net, |resolver, _| {
-        let views = crate::wiring::FactsUnits::of_facts(facts, root, &world.env);
-        let tools = ToolBench::new(resolver, &views, root);
-        let machine = ThisMachine::new(&world.env, root);
-        let repo_state = world.home.repo_state_dir(&project.repo);
-        let functions = Engine::new(catalog, registry, ask.turn.approved);
-        let check = Check {
-            plan,
-            decisions,
-            settings: &config.settings,
-            tools: &tools,
-            registry,
-            functions: &functions,
-            world,
-            machine: &machine,
-            git: &project.git,
-            repo_state: &repo_state,
-            only: None,
-            ledger: ask.turn.advice,
-        };
-        Ok(summary(&check.run(&request)?))
-    })
+    let result = ready(&planning.ctx, &level, net, |c| c.run_in(&request, None, ask.turn.approved, ask.turn.advice))?;
+    Ok(summary(&result))
 }
 
 /// A run result as the session reads it: errors first, each judged file's lines, the advice shown.

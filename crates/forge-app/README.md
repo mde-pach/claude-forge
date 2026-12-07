@@ -34,21 +34,23 @@ Ports (`port`):
 ## Inside
 
 - `project`: finds the level (`Target`) and loads the catalog, `forge.yaml` and the personal file (`Loaded`).
-- `wiring` (public for forge-cli: `FactsUnits`): the units forge-tools resolves in (`FactsUnits::of` over a plan,
-  `of_facts` over the session's facts), the sandbox values, and the tool resolver of one invocation. The registry is
+- `wiring` (public for forge-cli: `FactsUnits`): the units forge-tools resolves in (`FactsUnits::of` over a plan),
+  the sandbox values, and the tool resolver of one invocation. The registry is
   forge-model's `EcosystemCode` itself (forge-sdk, resolution 163).
 - `servers`: a project's servers from its plan, in one place (`ProjectServers`): the `Prepare` that `forge serve`
   runs with (type service, LSP hub, MCP server), the type services `forge check` starts (06.126, `ensure_types`),
   and the MCP servers apply writes to `.mcp.json` (10.32, `mcp_servers`).
 - `audit`: the audits of `forge status` and `forge explain` (06.104–06.113): tests written in the unit and removed,
   the audit operation run and read with `audit.report`, `effective.op` read, `forge_tools::audit::judge`.
-- `analysis::analyse`: one pass over a level. It computes the facts, the plan, the tool table, the active
+- `analysis::analyse`: one pass over a level, made ready by `check::checking`. It computes the tool table, the active
   formatters (10.13), this machine's side of the desired state, the change set, and the open setups.
 - `report`: the one report model (11.17). A report is an ordered `Vec<Section>`; a section's JSON key is its variant
   and its text is one match, so the section names match (11 Formats, "Report JSON"). `about(id)` gives `explain`'s
   view, `diff()` `diff`'s sections, `diff_text` (writing.rs) its text, and `unified` is the unified diff.
-- `check::checking`: a loaded project made ready to check (its plan, tools and units). `forge check` runs through
-  it, and so does `forge pack test`: a case is written as a project (its head committed with the tool configs
+- `check::ready`: the one builder of a level made ready (`Checker`: its plan, decisions, tool resolver under a
+  network policy, units); `check::checking` reads a loaded level into it, the session gives its cached plan
+  (`hook::runtime::checks`). `forge check`, `forge serve`, the setup commands and the session run through it, and
+  so does `forge pack test`: a case is written as a project (its head committed with the tool configs
   forge-apply's `tool_configs` gives), checked, and its findings compared with what the case expects (04.84).
 - `writing`: consent, stuck changes, and the write. `apply` and `remove` share it.
 - `forge_yaml`: records decisions in place in block-style `decisions`. For a flow-style mapping, the entries are

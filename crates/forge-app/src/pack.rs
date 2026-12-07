@@ -22,7 +22,7 @@ use forge_packs::ids::EcosystemId;
 use forge_packs::ids::{FactName, RoleName};
 use forge_packs::model::condition::Atom;
 use forge_packs::model::ecosystem::Ecosystem;
-use forge_packs::model::items::{Policy, PolicyCase, Rule, RuleCase, ToolCheck};
+use forge_packs::model::items::{Policy, PolicyCase, Rule, RuleCase};
 use forge_packs::model::tool_serve::TestFile;
 use forge_packs::{Catalog, Inputs, Issue, IssueLevel, ProjectConfig};
 use forge_sdk::ecosystem::{TestPackage, WriteDepsInput, WrittenFile};
@@ -967,24 +967,9 @@ impl RuleCases<'_> {
         let turn =
             TurnStart { head: Some(String::from_utf8_lossy(&head).trim().to_owned()), uncommitted: BTreeMap::new() };
         let request = Request::TurnEnd { turn: Some(turn) };
-        checking(self.ctx, &loaded, |c| {
+        checking(self.ctx, &loaded, NetPolicy::Allowed, |c| {
             if let Some(why) = inactive(c.plan, &rule.id) {
                 return Ok((false, format!("the rule is not active in the case's project: {why}")));
-            }
-            // A rule of `tool` enforcements alone runs nothing by itself (its tool runs from the rules that run it):
-            // its case is handed to the tool as the audit hands a test (06.109). So is one whose other enforcements
-            // are stand-ins: its tools are configured here, so the stand-ins are not in effect (04.42, R207).
-            let tools: Vec<&ToolCheck> = rule.enforce.iter().filter_map(|e| e.tool_check()).collect();
-            if !tools.is_empty()
-                && tools.len() + rule.enforce.iter().filter(|e| e.stand_in()).count() == rule.enforce.len()
-            {
-                let at = crate::audit::CaseRepository {
-                    facts: c.plan.facts(),
-                    root: dir,
-                    resolver: c.resolver,
-                    units: c.units,
-                };
-                return audited(case, &at, &tools);
             }
             // 06.126: the type services the rule asks, started as `forge check` starts them (one per unit, kept for
             // the next cases of this repository).
@@ -1065,45 +1050,6 @@ fn verdict(case: &Prepared<'_>, dir: &Path, result: &RunResult) -> (bool, String
         }
         Expect::NoMatch => (errors == 0, if errors == 0 { "no error".to_owned() } else { found.join("; ") }),
     }
-}
-
-/// A case of a rule of `tool` enforcements alone, judged by its tools' reports of it (06.109): a `match` case passes
-/// when one reports one of the enforcement's codes, a `no_match` case when none reports one as an error.
-fn audited(
-    case: &Prepared<'_>,
-    at: &crate::audit::CaseRepository<'_, '_>,
-    tools: &[&ToolCheck],
-) -> Result<(bool, String), String> {
-    let rule = case.rule;
-    let tests = match case.expect {
-        Expect::Match => &rule.tests.matching,
-        Expect::NoMatch => &rule.tests.not_matching,
-    };
-    let test = tests.get(case.index).ok_or("the case is not in the rule's tests")?;
-    let (mut found, mut errors, mut reported) = (0, 0, Vec::new());
-    for t in tools {
-        let codes = &t.codes;
-        let hits = crate::audit::case_hits(at, rule, t, (case.expect, test))?;
-        // an enforcement naming no codes (the tool's whole report, settings alone) is matched by any report
-        for h in hits.iter().filter(|h| codes.is_empty() || h.code.as_ref().is_some_and(|c| codes.contains(c))) {
-            found += 1;
-            if h.severity == forge_core::output::Severity::Error {
-                errors += 1;
-            }
-            let code = h.code.as_deref().unwrap_or_default();
-            reported.push(if h.message.is_empty() {
-                format!("{} {code}", t.tool)
-            } else {
-                format!("{} {code}: {}", t.tool, h.message)
-            });
-        }
-    }
-    let codes = tools.iter().flat_map(|t| t.codes.clone()).collect::<Vec<_>>().join(", ");
-    let codes = if codes.is_empty() { "no finding".to_owned() } else { codes };
-    Ok(match case.expect {
-        Expect::Match => (found > 0, if found > 0 { reported.join("; ") } else { format!("{codes} not reported") }),
-        Expect::NoMatch => (errors == 0, if errors == 0 { "no error".to_owned() } else { reported.join("; ") }),
-    })
 }
 
 /// What the cases of one repository share: the files the last case left, the type services' units, whether the

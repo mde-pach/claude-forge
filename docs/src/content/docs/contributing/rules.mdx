@@ -75,7 +75,8 @@ enforce:
 ```
 
 A `tool` enforcement finds nothing by itself: the codes' diagnostics are findings of the rule whose `run` runs the tool
-(`python/lint` runs ruff). It is in effect only where the tool is configured in the unit. One rule holds one tool
+(`python/lint` runs ruff). Run alone (`forge check --rules`, its tests), the rule runs the tool as that rule runs it,
+and the diagnostics of its own codes are its findings. It is in effect only where the tool is configured in the unit. One rule holds one tool
 configuration: codes go in one rule only when they are switched on together. `options` gives a code its options
 (ESLint, oxlint, Biome).
 

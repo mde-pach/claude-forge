@@ -188,9 +188,9 @@ pub(crate) fn prepare(
 // Tools of the plan
 
 /// The project's active formatters (10.13), each resolved in its unit; none at user level.
-pub(crate) fn coverings<'a>(
+pub(crate) fn coverings<'a, 'c>(
     plan: &'a Plan<'_, '_>,
-    actives: &'a [ActiveFormatter<'a, 'a>],
+    actives: &'a [ActiveFormatter<'a, 'c>],
     table: &mut ToolTable,
     resolver: &ToolResolver<'_>,
     units: &FactsUnits,

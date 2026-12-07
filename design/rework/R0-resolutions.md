@@ -514,3 +514,9 @@ consistency pass and for the code. `NN.M` refer to the first draft's numbering.
      `skip_empty`, `matches`, `strip_prefix`, `module_path`, `here`, `dirname_if`, `list` and `unless`. `split` is
      not a step: a `capture` of every match tokenises (`'\S+'`, `'[^,\s](?:[^,]*[^,\s])?'`). Alembic's
      `version_locations` splits at any separator `path_separator` may choose; `nearest` and `each` stay.
+246. A rule of `tool` enforcements run alone (`forge check --rules`, its pack test cases) runs the `whole` action of
+     the first rule whose `run` runs its tool in the unit (not a `format` run: a fixer's `files` action never judges it), and the
+     diagnostics of its codes switched on
+     there are its findings; a run that takes a rule running the tool leaves them to that rule as before (04.48,
+     ledger 4.11). Pack test judges every case by that one run (04.84): the audit no longer hands it cases (06.104:
+     the audit never runs in a run).

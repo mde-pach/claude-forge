@@ -12,8 +12,10 @@ use forge_check::{
 use forge_core::ids::RuleId;
 use forge_core::output::{Finding, Location, Note, NoteKind};
 use forge_core::world::env::Caller;
+use forge_core::world::home::RepoId;
 use forge_model::ports::ThisMachine;
 use forge_model::{Decisions, Plan};
+use forge_packs::ids::PackId;
 use forge_tools::ToolResolver;
 use forge_tools::provision::NetPolicy;
 use serde_json::{Value, json};
@@ -85,7 +87,7 @@ pub fn check(ctx: &Context<'_>, flags: &CheckFlags) -> Result<Exit, AppError> {
         Scope::Since(reference) => Request::PullRequest { reference: reference.clone() },
         Scope::All => Request::FullReport,
     };
-    let mut result = checking(ctx, &loaded, |c| {
+    let mut result = checking(ctx, &loaded, NetPolicy::Allowed, |c| {
         // 06.126: the type services of the units whose rules ask them, started when none answers.
         let started = c.start_types(&c.plan.type_units(|id| only.as_ref().is_none_or(|o| o.contains(id))));
         let mut result = c.run(&request, only.as_ref()).unwrap_or_else(|e| RunResult::not_run(request.trigger(), &e));
@@ -113,51 +115,79 @@ pub fn check(ctx: &Context<'_>, flags: &CheckFlags) -> Result<Exit, AppError> {
     })
 }
 
-/// A project made ready to check: its plan, decisions, tools and units. `forge check` checks through it, and so
-/// does `forge pack test` for each case project (04.84).
+/// A level made ready: its plan, decisions, tools and units, built once per command by [`ready`]. `forge check`
+/// checks through it, and so do `forge pack test` for each case project (04.84), `forge serve`, the setup
+/// commands' analysis and the session's runs.
 pub(crate) struct Checker<'a, 'f, 'c> {
-    ctx: &'a Context<'a>,
-    loaded: &'a Loaded<'a>,
+    pub(crate) ctx: &'a Context<'a>,
     /// The plan.
     pub(crate) plan: &'a Plan<'f, 'c>,
     decisions: &'a Decisions<'c>,
+    settings: &'a BTreeMap<PackId, Value>,
+    repo: &'a RepoId,
+    /// The tool specs and the resolver's base.
+    pub(crate) tools: &'a ToolBase<'a>,
     /// The tool resolver of this command.
     pub(crate) resolver: &'a ToolResolver<'a>,
     /// The units, as forge-tools resolves in them.
     pub(crate) units: &'a FactsUnits,
     machine: &'a ThisMachine<'a>,
-    /// The repository root.
+    /// The level's base: the repository root, or the user level's directory.
     pub(crate) root: &'a Path,
 }
 
-/// Reads `loaded`'s project (facts, plan, tools) and hands it to `f`, ready to check.
-pub(crate) fn checking<R>(
+/// What a level is read into before it is made ready: its plan and decisions (a command's, or the session's cached
+/// ones), its packs' settings, its repository id and base.
+pub(crate) struct Level<'a, 'f, 'c> {
+    pub(crate) plan: &'a Plan<'f, 'c>,
+    pub(crate) decisions: &'a Decisions<'c>,
+    pub(crate) settings: &'a BTreeMap<PackId, Value>,
+    pub(crate) repo: &'a RepoId,
+    pub(crate) root: &'a Path,
+}
+
+/// Makes `level` ready, its tools provisioned under `net` (06.96), and hands it to `f`.
+pub(crate) fn ready<R>(
     ctx: &Context<'_>,
-    loaded: &Loaded<'_>,
+    level: &Level<'_, '_, '_>,
+    net: NetPolicy,
     f: impl FnOnce(&Checker<'_, '_, '_>) -> R,
-) -> Result<R, AppError> {
+) -> R {
     let world = ctx.world;
-    let root = loaded.root.clone().ok_or(AppError::NotInRepository)?;
-    let facts = loaded.facts(world)?;
-    let plan = loaded.plan(&facts)?;
-    let decisions = loaded.decisions()?;
-    let tools = ToolBase::new(world, &loaded.catalog, loaded.repo.clone());
-    let resolver = tools.resolver(NetPolicy::Allowed);
-    let here = machine(world, &root);
-    let units = FactsUnits::of(&plan, &root, &here);
+    let tools = ToolBase::new(world, level.plan.facts().catalog(), level.repo.clone());
+    let resolver = tools.resolver(net);
+    let here = machine(world, level.root);
+    let units = FactsUnits::of(level.plan, level.root, &here);
     let out = f(&Checker {
         ctx,
-        loaded,
-        plan: &plan,
-        decisions: &decisions,
+        plan: level.plan,
+        decisions: level.decisions,
+        settings: level.settings,
+        repo: level.repo,
+        tools: &tools,
         resolver: &resolver,
         units: &units,
         machine: &here,
-        root: &root,
+        root: level.root,
     });
     // 06.12: the versions read in this run are kept for the next.
     resolver.finish();
-    Ok(out)
+    out
+}
+
+/// Reads `loaded`'s level (facts, plan, decisions) and makes it ready under `net` for `f`.
+pub(crate) fn checking<R>(
+    ctx: &Context<'_>,
+    loaded: &Loaded<'_>,
+    net: NetPolicy,
+    f: impl FnOnce(&Checker<'_, '_, '_>) -> R,
+) -> Result<R, AppError> {
+    let facts = loaded.facts(ctx.world)?;
+    let plan = loaded.plan(&facts)?;
+    let decisions = loaded.decisions()?;
+    let settings = &loaded.config.settings;
+    let level = Level { plan: &plan, decisions: &decisions, settings, repo: &loaded.repo, root: loaded.base() };
+    Ok(ready(ctx, &level, net, f))
 }
 
 impl<'a, 'f, 'c> Checker<'a, 'f, 'c> {
@@ -179,19 +209,28 @@ impl<'a, 'f, 'c> Checker<'a, 'f, 'c> {
         self.servers().ensure_types(units)
     }
 
-    /// One run on `request` of the active rules, or of `only` (active or not).
+    /// One run on `request` of the active rules, or of `only` (active or not), outside a session.
     pub(crate) fn run(&self, request: &Request, only: Option<&BTreeSet<RuleId>>) -> Result<RunResult, CheckError> {
-        let (world, loaded) = (self.ctx.world, self.loaded);
+        self.run_in(request, only, &ApprovedTests::new(), &AdviceLedger::new())
+    }
+
+    /// One run on `request`, given the test edits approved and the advice shown this turn (a session's, 09).
+    pub(crate) fn run_in(
+        &self,
+        request: &Request,
+        only: Option<&BTreeSet<RuleId>>,
+        approved: &ApprovedTests,
+        ledger: &AdviceLedger,
+    ) -> Result<RunResult, CheckError> {
+        let world = self.ctx.world;
         let bench = ToolBench::new(self.resolver, self.units, self.root);
-        let approved = ApprovedTests::new();
-        let functions = Engine::new(&loaded.catalog, loaded.code, &approved);
+        let functions = Engine::new(self.plan.facts().catalog(), self.ctx.registry, approved);
         let git = world.git.repo(self.root);
-        let repo_state = world.home.repo_state_dir(&loaded.repo);
-        let ledger = AdviceLedger::new();
+        let repo_state = world.home.repo_state_dir(self.repo);
         Check {
             plan: self.plan,
             decisions: self.decisions,
-            settings: &loaded.config.settings,
+            settings: self.settings,
             tools: &bench,
             registry: self.ctx.registry,
             functions: &functions,
@@ -200,7 +239,7 @@ impl<'a, 'f, 'c> Checker<'a, 'f, 'c> {
             git: &git,
             repo_state: &repo_state,
             only,
-            ledger: &ledger,
+            ledger,
         }
         .run(request)
     }

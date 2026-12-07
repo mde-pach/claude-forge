@@ -174,8 +174,11 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 - **04.47** A `tool` enforcement is in effect only where its tool is configured in the unit (chapter 06) and its codes
   are not switched off by an active pack (`tool_off`, chapter 02); whether the configuration really enforces them is
   the audit (chapter 06).
-- **04.48** A `tool` enforcement produces no finding of its own in a run; its codes' diagnostics are findings of the
-  rule whose `run` runs the tool (chapter 08), and on scratch files only codes of scratch rules count.
+- **04.48** A `tool` enforcement produces no finding of its own in a run that takes a rule whose `run` runs the tool
+  in the unit; its codes' diagnostics are findings of that rule (chapter 08), and on scratch files only codes of
+  scratch rules count. A run that takes the rule without one (the rule alone: `forge check --rules`, its tests, 04.84)
+  runs the `whole` action of the first rule whose `run` runs the tool there (not a `format` run); the diagnostics of
+  its codes switched on there (every diagnostic when it names none) are the rule's findings.
 - **04.127** `options: {<code>: <value>}` gives the options of codes that take some (ESLint, oxlint, Biome rules):
   apply writes the code switched on at a blocking level and its value, as given, where the tool file's
   `audit.effective.at` entry placing the code says (06.146; ESLint and oxlint `[<level>, <value>]`, Biome
