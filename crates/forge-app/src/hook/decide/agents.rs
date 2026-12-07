@@ -157,7 +157,7 @@ pub(super) fn permission(ctx: &Ctx<'_>, call: &Call) -> Decision {
         }));
     }
     let mut effects = Vec::new();
-    let (decision, reason) = super::pre::ask_reviewer(ctx, call, &Asked::Permission, Default::default, &mut effects)
+    let (decision, reason) = super::ask::ask_reviewer(ctx, call, &Asked::Permission, Default::default, &mut effects)
         .unwrap_or_else(|| (AllowDeny::Deny, texts::review_needed()));
     Decision::of(Response::Verdict(Verdict { decision, reason })).with(effects)
 }

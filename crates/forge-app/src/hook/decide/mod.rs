@@ -3,8 +3,10 @@
 //! the store or the state root itself.
 
 mod agents;
+mod ask;
 mod events;
 mod norms;
+mod post;
 mod pre;
 mod stop;
 
@@ -425,8 +427,8 @@ pub(crate) fn decide(ctx: &Ctx<'_>) -> Decision {
         HookEvent::SessionStart(source) => events::session_start(ctx, *source),
         HookEvent::Prompt(p) => events::prompt(ctx, p),
         HookEvent::PreTool(call) => pre::pre_tool(ctx, call),
-        HookEvent::PostTool(call, ended) => events::post_tool(ctx, call, *ended),
-        HookEvent::PostToolTypes(call) => events::post_tool_types(ctx, call),
+        HookEvent::PostTool(call, ended) => post::post_tool(ctx, call, *ended),
+        HookEvent::PostToolTypes(call) => post::post_tool_types(ctx, call),
         HookEvent::BatchEnd(ids) => events::batch_end(ctx, ids),
         HookEvent::Stop(continuing) => stop::stop(ctx, *continuing),
         HookEvent::Permission(call) => agents::permission(ctx, call),

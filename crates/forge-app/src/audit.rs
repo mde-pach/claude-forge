@@ -13,7 +13,7 @@ use forge_packs::ids::OpName;
 use forge_packs::model::items::{Rule, RuleCase, ToolCheck};
 use forge_tools::audit::{Audit, AuditStatus, Example, Expect, Expected, TestRun, codes_in_text, judge, not_on};
 use forge_tools::ops::{BoundOp, OpCall, OpInputs, OpOutcome, bind, code_on_release};
-use forge_tools::read::{Locating, ReadContext, read_items};
+use forge_tools::read::{Hit, Locating, ReadContext, read_items};
 use forge_tools::{ToolResolver, ToolTable, UnitView};
 use rayon::iter::{IntoParallelRefIterator as _, ParallelIterator as _};
 
@@ -185,33 +185,37 @@ impl Auditor<'_, '_> {
         let mut runs = Vec::new();
         for ((expect, case, written, _, _), outcome) in prepared.into_iter().zip(outcomes) {
             drop(written);
-            let out = match outcome {
-                OpOutcome::Ran(out) => out,
-                OpOutcome::Usage(u) => return Err(AuditStatus::Unavailable(u.to_string())),
-                OpOutcome::Failed(f) => return Err(AuditStatus::Skipped(f.to_string())),
-            };
-            let both = out.both();
-            let status = out.code().unwrap_or(-1);
-            let ctx = ReadContext {
-                tool: &t.tool,
-                root: self.root,
-                copies: &[],
-                scratch: None,
-                dir: (!dir.is_empty()).then_some(dir.as_str()),
-                file: None,
-                report: None,
-                diagnostics: None,
-            };
-            let hits = match read_items(&audit.report.read, Locating::default(), &out.stdout, status, &ctx) {
-                Ok(h) => h,
-                Err(_) => return Err(AuditStatus::unreadable(&t.tool, &both)),
-            };
-            if let Some(skip) = hits.iter().find_map(|h| forge_tools::audit::skip_for(&audit.report, h)) {
-                return Err(AuditStatus::Skipped(skip.says.clone()));
-            }
-            runs.push(TestRun { text: case_text(case), expect, hits });
+            runs.push(TestRun { text: case_text(case), expect, hits: self.hits(s, &dir, outcome)? });
         }
         Ok(runs)
+    }
+
+    /// The hits of one case's run, read as the audit's report says (06.110). `Err`: the audit's status when the run
+    /// failed, its output cannot be read, or a hit says to skip the audit.
+    fn hits(&self, s: &Subject<'_>, dir: &str, outcome: OpOutcome) -> Result<Vec<Hit>, AuditStatus> {
+        let (t, audit) = (s.t, s.audit);
+        let out = match outcome {
+            OpOutcome::Ran(out) => out,
+            OpOutcome::Usage(u) => return Err(AuditStatus::Unavailable(u.to_string())),
+            OpOutcome::Failed(f) => return Err(AuditStatus::Skipped(f.to_string())),
+        };
+        let ctx = ReadContext {
+            tool: &t.tool,
+            root: self.root,
+            copies: &[],
+            scratch: None,
+            dir: (!dir.is_empty()).then_some(dir),
+            file: None,
+            report: None,
+            diagnostics: None,
+        };
+        let status = out.code().unwrap_or(-1);
+        let hits = read_items(&audit.report.read, Locating::default(), &out.stdout, status, &ctx)
+            .map_err(|_| AuditStatus::unreadable(&t.tool, &out.both()))?;
+        match hits.iter().find_map(|h| forge_tools::audit::skip_for(&audit.report, h)) {
+            Some(skip) => Err(AuditStatus::Skipped(skip.says.clone())),
+            None => Ok(hits),
+        }
     }
 
     /// Whether the expected codes are on in the config the tool runs with, printed by `effective.op` for an empty

@@ -278,8 +278,60 @@ fn person_report(r: &RunResult) -> String {
     out
 }
 
-/// One rule's errors, advice, files and findings in the full report.
-type Tally<'r> = (usize, usize, BTreeSet<&'r str>, Vec<&'r Finding>);
+/// One rule's findings in the full report: its errors, advice and files.
+#[derive(Default)]
+struct Tally<'r> {
+    errors: usize,
+    advice: usize,
+    files: BTreeSet<&'r str>,
+    findings: Vec<&'r Finding>,
+}
+
+impl<'r> Tally<'r> {
+    fn add(&mut self, f: &'r Finding, blocking: bool) {
+        *(if blocking { &mut self.errors } else { &mut self.advice }) += 1;
+        self.files.extend(f.location.as_ref().map(|l| l.path.as_str()));
+        self.findings.push(f);
+    }
+
+    /// The rule's findings, each message once with every place it was found at.
+    fn text(&self, id: &RuleId, out: &mut String) {
+        let _ = writeln!(out, "{id} ({})", self.findings.len());
+        let mut by_message: Vec<(&str, Vec<&Option<Location>>)> = Vec::new();
+        for f in &self.findings {
+            match by_message.iter_mut().find(|(m, _)| *m == f.message) {
+                Some((_, places)) => places.push(&f.location),
+                None => by_message.push((&f.message, vec![&f.location])),
+            }
+        }
+        for (message, places) in by_message {
+            let _ = writeln!(out, "  {message}");
+            for l in places.into_iter().flatten() {
+                let _ = writeln!(out, "  - {l}");
+            }
+        }
+    }
+}
+
+/// 11.28's findings by rule: each rule's counts, the rules with errors first, then each rule's findings.
+fn by_rule(out: &mut String, shown: &[(&Finding, bool)]) {
+    let mut by_rule: BTreeMap<&RuleId, Tally<'_>> = BTreeMap::new();
+    for &(f, blocking) in shown {
+        by_rule.entry(&f.rule).or_default().add(f, blocking);
+    }
+    let mut order: Vec<_> = by_rule.into_iter().collect();
+    order.sort_by_key(|(id, t)| (t.errors == 0, (*id).clone()));
+    if order.is_empty() {
+        return;
+    }
+    out.push_str("By rule:\n");
+    for (id, t) in &order {
+        let _ = writeln!(out, "  {id}: {} errors, {} advice, {} files", t.errors, t.advice, t.files.len());
+    }
+    for (id, t) in &order {
+        t.text(id, out);
+    }
+}
 
 /// 11.28: the full report's text.
 fn full_report(r: &RunResult) -> String {
@@ -311,43 +363,7 @@ fn full_report(r: &RunResult) -> String {
         let na: Vec<&str> = r.not_applicable.iter().map(RuleId::as_str).collect();
         let _ = writeln!(out, "Not applicable without a change: {}", na.join(", "));
     }
-    let mut by_rule: BTreeMap<&RuleId, Tally<'_>> = BTreeMap::new();
-    for (f, b) in &shown {
-        let e = by_rule.entry(&f.rule).or_default();
-        if *b {
-            e.0 += 1
-        } else {
-            e.1 += 1
-        }
-        if let Some(l) = &f.location {
-            e.2.insert(&l.path);
-        }
-        e.3.push(f);
-    }
-    let mut order: Vec<_> = by_rule.iter().collect();
-    order.sort_by_key(|(id, (e, ..))| (*e == 0, (**id).clone()));
-    if !order.is_empty() {
-        out.push_str("By rule:\n");
-        for (id, (e, a, files, _)) in &order {
-            let _ = writeln!(out, "  {id}: {e} errors, {a} advice, {} files", files.len());
-        }
-        for (id, (.., findings)) in &order {
-            let _ = writeln!(out, "{id} ({})", findings.len());
-            let mut by_message: Vec<(&str, Vec<&Option<Location>>)> = Vec::new();
-            for f in findings {
-                match by_message.iter_mut().find(|(m, _)| *m == f.message) {
-                    Some((_, places)) => places.push(&f.location),
-                    None => by_message.push((&f.message, vec![&f.location])),
-                }
-            }
-            for (message, places) in by_message {
-                let _ = writeln!(out, "  {message}");
-                for l in places.into_iter().flatten() {
-                    let _ = writeln!(out, "  - {l}");
-                }
-            }
-        }
-    }
+    by_rule(&mut out, &shown);
     notes_text(&mut out, other.iter().map(ToString::to_string));
     out
 }

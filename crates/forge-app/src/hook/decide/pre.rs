@@ -10,13 +10,13 @@ use forge_core::is_forge;
 use forge_guard::{Act, Answer, BehaviourState, Decision as Kind, Line, Moment, Origin, Reason, ToolCall, Verdict};
 use forge_packs::model::items::FileTool;
 
+use super::ask::route;
 use super::events::{absolute_path, applied_project, hook_call, machine, repo_path};
-use super::{Ctx, Decision, Effect, Fresh, Internal, ReviewChange, TestText, capability_effects, failed};
+use super::{Ctx, Decision, Effect, Fresh, Internal, TestText, capability_effects, failed};
 use crate::hook::cache::ServerTool;
 use crate::hook::error::HookError;
 use crate::hook::event::{AgentKind, Call, Tool};
-use crate::hook::response::{AllowDeny, Pre, Response};
-use crate::hook::review::{AskKey, AskPolicy, Asked, PromptFacts, Review, ReviewState, prompt, texts};
+use crate::hook::response::{Pre, Response};
 use crate::hook::store::BashSnap;
 
 /// 09.42.
@@ -167,10 +167,7 @@ fn policies(ctx: &Ctx<'_>, call: &Call, line: Option<&Line>, effects: &mut Vec<E
 /// `test-edits` judges asks when it changes beyond formatting, or removes, tests that existed at the turn's base
 /// and whose edit this turn did not approve (09.51).
 fn test_edit_ask(ctx: &Ctx<'_>, call: &Call) -> Result<Option<Verdict>, HookError> {
-    let Some(project) = applied_project(ctx) else {
-        return Ok(None);
-    };
-    let Tool::Edit { path: Some(written), change, .. } = &call.tool else {
+    let (Some(project), Tool::Edit { path: Some(written), change, .. }) = (applied_project(ctx), &call.tool) else {
         return Ok(None);
     };
     let Some(path) = repo_path(ctx, &project.root, written) else {
@@ -190,10 +187,7 @@ fn test_edit_ask(ctx: &Ctx<'_>, call: &Call) -> Result<Option<Verdict>, HookErro
         .filter(|t| !approved.holds(&path, &t.key))
         .map(|t| format!("\"{}\" {}", t.key, t.kind))
         .collect();
-    if named.is_empty() {
-        return Ok(None);
-    }
-    Ok(Some(Verdict {
+    Ok((!named.is_empty()).then(|| Verdict {
         decision: Kind::Ask,
         origin: Origin::Item(found.rule),
         reason: Reason::new(format!("{TEST_EDIT} {path}: {}.", named.join(", "))),
@@ -201,77 +195,53 @@ fn test_edit_ask(ctx: &Ctx<'_>, call: &Call) -> Result<Option<Verdict>, HookErro
     }))
 }
 
-/// The files the turn created and changed, for the reviewer (09.88).
-fn turn_files(ctx: &Ctx<'_>) -> (Vec<String>, Vec<String>) {
-    let Ok(now) = ctx.ports.status() else {
-        return (Vec::new(), Vec::new());
+/// The command line of a shell call, parsed.
+fn line(ctx: &Ctx<'_>, call: &Call, effects: &mut Vec<Effect>) -> Option<Line> {
+    let Tool::Shell { command } = &call.tool else {
+        return None;
     };
-    let before = ctx.state.turn.base().map(|b| &b.uncommitted);
-    let (mut created, mut changed) = (Vec::new(), Vec::new());
-    for (path, blob) in &now.dirty {
-        if before.is_some_and(|b| b.contains_key(path)) || blob.is_none() {
-            continue;
+    ctx.ports.line(command).map_err(|e| effects.push(failed(&e, "The command could not be read"))).ok()
+}
+
+/// The policies' answer on the call: a deny, an ask where it goes, or no opinion.
+fn answer(ctx: &Ctx<'_>, call: &Call, line: Option<&Line>, effects: &mut Vec<Effect>) -> Response {
+    match policies(ctx, call, line, effects) {
+        Err(e) => {
+            effects.push(failed(&e, "The policies could not be judged"));
+            Response::NoOpinion
         }
-        if now.untracked.contains(path) { created.push(path.clone()) } else { changed.push(path.clone()) }
+        Ok(Answer::NoOpinion) => Response::NoOpinion,
+        Ok(Answer::Decided(v)) => match v.decision {
+            Kind::Deny => Response::Pre(Pre::Deny(v.reason.to_string())),
+            Kind::Ask => route(ctx, call, &v, effects),
+        },
     }
-    (created, changed)
 }
 
-/// Where an ask goes (09.80–09.85).
-pub(super) fn route(ctx: &Ctx<'_>, call: &Call, verdict: &Verdict, effects: &mut Vec<Effect>) -> Response {
-    let reason = verdict.reason.to_string();
-    if ctx.reviewer {
-        return Response::Pre(Pre::Deny(reason));
+/// What is kept before a call the main agent may make at project level: the working tree's snapshot for a call
+/// whose changes a snapshot collects (09.55), the file outside the repository an edit tool changes (09.60).
+fn keep_before(ctx: &Ctx<'_>, call: &Call, effects: &mut Vec<Effect>) {
+    let Some(project) = applied_project(ctx) else {
+        return;
+    };
+    if let Some(id) = call.id.as_ref().filter(|_| ctx.snapshotted(call)) {
+        match ctx.ports.bash_tree(id, Fresh::Before) {
+            Ok(tree) => effects.push(Effect::Bash(id.clone(), BashSnap::Before { tree })),
+            Err(HookError::SnapshotBudget(d)) => {
+                effects.push(Effect::Bash(id.clone(), BashSnap::Skipped));
+                effects.push(machine(format!(
+                    "Snapshotting the working tree took longer than {} s, so a command's changes were left to the check when Claude stops.",
+                    d.as_secs()
+                )));
+            }
+            Err(e) => effects.push(failed(&e, "The working tree could not be snapshotted")),
+        }
     }
-    let policy = AskPolicy::of(ctx.fixed.settings.ask_review, ctx.fixed.settings.attendance, ctx.env.permission_mode);
-    if policy == AskPolicy::Person {
-        return Response::Pre(Pre::Ask(reason));
+    if let Tool::Edit { path: Some(written), .. } = &call.tool
+        && repo_path(ctx, &project.root, written).is_none()
+    {
+        effects.push(Effect::Mirror(absolute_path(ctx, written)));
     }
-    let rule = verdict.origin.to_string();
-    let asked = Asked::Rule { rule: &rule, concern: &reason, question: verdict.review.as_deref() };
-    Response::Pre(match ask_reviewer(ctx, call, &asked, || turn_files(ctx), effects) {
-        Some((AllowDeny::Allow, text)) => Pre::Allow(text),
-        Some((AllowDeny::Deny, text)) => Pre::Deny(text),
-        None => Pre::Deny(texts::review_needed()),
-    })
-}
-
-/// An ask routed to the reviewer (09.82–09.85, 09.86): the settled verdict and its text when one is kept for its
-/// key; else `None`, the review queued once per key (its prompt names the turn's `files`, created and changed).
-pub(super) fn ask_reviewer(
-    ctx: &Ctx<'_>,
-    call: &Call,
-    asked: &Asked<'_>,
-    files: impl FnOnce() -> (Vec<String>, Vec<String>),
-    effects: &mut Vec<Effect>,
-) -> Option<(AllowDeny, String)> {
-    let request = ctx.state.turn.request();
-    let key = AskKey::of(asked, &call.name, &call.input, request);
-    if let Some(v) = ctx.state.verdicts.get(&key) {
-        return Some((v.decision, texts::settled(&v.reason)));
-    }
-    if !ctx.state.reviews.iter().any(|r| r.key == key) {
-        let (created, changed) = files();
-        let repository = ctx.scope.root().display().to_string();
-        let facts = PromptFacts {
-            repository: &repository,
-            tool: &call.name,
-            input: &call.input,
-            concern: asked.concern(),
-            question: asked.question(),
-            request,
-            created: &created,
-            changed: &changed,
-        };
-        effects.push(Effect::Review(ReviewChange::Add(Review {
-            key,
-            prompt: prompt(&facts, ctx.fixed.budgets),
-            tool: call.name.clone(),
-            input: call.input.clone(),
-            state: ReviewState::Waiting { since: ctx.fixed.now },
-        })));
-    }
-    None
 }
 
 /// PreToolUse.
@@ -286,61 +256,16 @@ pub(super) fn pre_tool(ctx: &Ctx<'_>, call: &Call) -> Decision {
         }
     }
     let mut effects = Vec::new();
-    let line = match &call.tool {
-        Tool::Shell { command } => match ctx.ports.line(command) {
-            Ok(l) => Some(l),
-            Err(e) => {
-                effects.push(failed(&e, "The command could not be read"));
-                None
-            }
-        },
-        _ => None,
-    };
-    if duties {
-        if internals(ctx, call, line.as_ref(), ctx.ports.home_dir()) {
-            return deny(INTERNALS).with(effects);
-        }
-        if let Some(text) = line.as_ref().and_then(|l| command_line(ctx, l)) {
-            return deny(text).with(effects);
-        }
+    let line = line(ctx, call, &mut effects);
+    if duties && internals(ctx, call, line.as_ref(), ctx.ports.home_dir()) {
+        return deny(INTERNALS).with(effects);
     }
-    let response = match policies(ctx, call, line.as_ref(), &mut effects) {
-        Err(e) => {
-            effects.push(failed(&e, "The policies could not be judged"));
-            Response::NoOpinion
-        }
-        Ok(Answer::NoOpinion) => Response::NoOpinion,
-        Ok(Answer::Decided(v)) => match v.decision {
-            Kind::Deny => Response::Pre(Pre::Deny(v.reason.to_string())),
-            Kind::Ask => route(ctx, call, &v, &mut effects),
-        },
-    };
-    let denied = matches!(response, Response::Pre(Pre::Deny(_)));
-    if !reviewer
-        && !denied
-        && applied_project(ctx).is_some()
-        && ctx.snapshotted(call)
-        && let Some(id) = &call.id
-    {
-        match ctx.ports.bash_tree(id, Fresh::Before) {
-            Ok(tree) => effects.push(Effect::Bash(id.clone(), BashSnap::Before { tree })),
-            Err(HookError::SnapshotBudget(d)) => {
-                effects.push(Effect::Bash(id.clone(), BashSnap::Skipped));
-                effects.push(machine(format!(
-                    "Snapshotting the working tree took longer than {} s, so a command's changes were left to the check when Claude stops.",
-                    d.as_secs()
-                )));
-            }
-            Err(e) => effects.push(failed(&e, "The working tree could not be snapshotted")),
-        }
+    if let Some(text) = line.as_ref().filter(|_| duties).and_then(|l| command_line(ctx, l)) {
+        return deny(text).with(effects);
     }
-    if !reviewer
-        && !denied
-        && let Some(project) = applied_project(ctx)
-        && let Tool::Edit { path: Some(written), .. } = &call.tool
-        && repo_path(ctx, &project.root, written).is_none()
-    {
-        effects.push(Effect::Mirror(absolute_path(ctx, written)));
+    let response = answer(ctx, call, line.as_ref(), &mut effects);
+    if !reviewer && !matches!(response, Response::Pre(Pre::Deny(_))) {
+        keep_before(ctx, call, &mut effects);
     }
     // Forge's reviewer is never a subagent the capabilities read (05.27).
     let starts_reviewer = matches!(call.tool, Tool::Agent { kind: AgentKind::Reviewer });
