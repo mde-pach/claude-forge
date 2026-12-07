@@ -67,7 +67,7 @@ pub enum Request {
     Stop,
 }
 
-/// What kind of failure an answer's `error` is, for the client to type it (PLAN §6 rule 8).
+/// What kind of failure an answer's `error` is, for the client to type it (ARCHITECTURE.md design rule 8).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Failure {

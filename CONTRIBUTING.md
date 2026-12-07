@@ -107,7 +107,8 @@ claude-forge pack test <pack or item>…  # the named items' test cases (all whe
 Every rule and policy carries `tests` (`match` and `no_match`); every capability carries `tests` (`selected` and
 `not_selected`) and its recorded answers. The writing-packs pages of the site teach the format; the schemas are
 generated from the loader's types and committed in `schemas/`: after changing a wire type, run
-`cargo run -p forge-packs --example schemas -- schemas` (behaviour test `s02_50` fails while they differ).
+`cargo test -p forge-packs --test schemas` (test `s02_50`), which fails while they differ and writes the generated
+ones to commit.
 
 ## The spec
 

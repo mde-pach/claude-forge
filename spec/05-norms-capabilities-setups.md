@@ -1,9 +1,10 @@
-# 05. Norms, capabilities, setups
+# 05. Norms, capabilities, catalogues, setups
 
-Three kinds a pack provides besides rules and policies. A **norm** is text every session reads. A
-**capability** is a procedure or tool given to the agent only when the task needs it. A **setup** is
-a change Forge proposes to the project's own files. None of them enforces anything: what must hold is
-a rule (chapter 04).
+Four kinds a pack provides besides rules and policies. A **norm** is text every session reads. A
+**capability** is a procedure or tool given to the agent only when the task needs it. A **catalogue**
+is the list of what the project already holds of one kind, read from its files, so the agent reuses
+rather than re-creates. A **setup** is a change Forge proposes to the project's own files. None of them
+enforces anything: what must hold is a rule (chapter 04).
 
 ## Definitions
 
@@ -71,6 +72,24 @@ variable its key is read from, and the time it is waited for. Forge ships a defa
 
 **Capability log.** The repository's record, in Forge's state, of each selector decision and each
 load of a capability.
+
+**Catalogue.** A file `catalogues/<name>.yaml` of a pack; id `<pack id>/<name>`. What the project
+holds of one kind (helpers, fixtures, hooks, routers), read from the files of its scope. It never
+enforces, never blocks and is never a finding.
+
+**Entry.** One match of a catalogue's `entry.rule` (an ast-grep rule, 04.21) in a file of its scope,
+named by the text its `entry.name` metavariable binds. An entry is shown as its **entry line**:
+`<path>:<line>  <signature>`, the signature being the match's first line, trimmed.
+
+**Reach.** Which entries a catalogue lists for one path: `project`, every entry of the catalogue in
+the path's unit; `inherited`, the entries of the files whose directory is the path's directory or one
+above it, in the path's unit.
+
+**Distance.** Between a path and an entry: the directories climbed from the path's directory to the
+deepest directory both are under, plus the directories descended from there to the entry's file.
+
+**Added entry.** An entry of a file whose name the file's turn-base copy (chapter 09) holds no entry
+of; every entry of a file absent from the base is added.
 
 **Setup.** A directory `setups/<name>/` of a pack with a `setup.yaml` and its templates; id
 `<pack id>/<name>`. A change Forge proposes to the project's own files: setup actions run in order,
@@ -240,6 +259,44 @@ setup is decided `off` in `forge.yaml` with the person's reason.
 - **05.65** Two capabilities with a `relevant` statement of the same text fail the pack lint
   `duplicate-relevant`.
 
+### Catalogues
+
+- **05.94** A catalogue is active as a capability is (05.15): its pack is active, its `when` holds in a unit
+  where the pack is active, and its decision is not `off`.
+- **05.95** A catalogue's entries are the matches of `entry.rule` in each repository file its scope holds
+  (04.5–04.8) in a unit where it is active; a match whose `entry.name` metavariable binds nothing is not an
+  entry. Two matches with the same file, line and name are one entry.
+- **05.96** A catalogue whose `entry.rule` does not compile for its scope's language, or whose scope names no
+  language, is refused at load; a catalogue whose `entry.name` is not a metavariable of `entry.rule` is
+  refused at load.
+- **05.97** The entries in reach of a path are listed by distance, then path, then line: nearest first.
+- **05.98** An `inherited` catalogue never lists the entries of a directory beside the path's directory or
+  below it.
+- **05.99** `claude-forge use <name> [<path>]` prints, for an active catalogue, its description, then each
+  entry line in reach of `<path>` (a repository path, file or directory, relative to the working directory;
+  the working directory without one), and nothing else; a catalogue with no entry in reach prints its
+  description and `(none yet)`.
+- **05.100** A catalogue's name is the last segment of its id when no other active catalogue has that
+  segment, else its whole id. `claude-forge use <name>` names a capability when an active capability has that
+  name (05.57), else a catalogue; neither is 05.59. A capability and a catalogue with the same id are refused
+  at load.
+- **05.101** After a call that changes repository files (the files the after-edit run judges, 09.57), each
+  active catalogue whose scope holds one of them, and that has not been given in the current turn, is given
+  when the file has an added entry and other entries of the catalogue are in reach of the file: one text
+  `<path> adds <names>. <description> Already in reach of this file:`, then the entry lines in reach
+  (the added entries left out), at most 40, then `(<n> more: claude-forge use <name> <directory>)` when some
+  are left out.
+- **05.102** A catalogue given in a turn is not given again in that turn; a new turn may give it again.
+- **05.103** The catalogues given after a call follow the call's capability text in the hook's additional
+  context, in catalogue-id order, separated by one blank line.
+- **05.104** A catalogue that cannot be read (a file that does not parse, a turn-base copy that cannot be
+  read) gives nothing for that file and leaves a `machine` note; it never blocks or fails a hook.
+- **05.105** `forge status` lists each active catalogue with its reach and the number of its entries in the
+  repository.
+- **05.106** A catalogue has at least one test case; one without is refused at load. A case
+  `{files, at, lists}` passes when the names of the entries in reach of `at`, in order, are `lists`.
+  `forge pack test` runs every case.
+
 ### Setups
 
 - **05.66** A setup is proposed only at project level, by `forge apply`, in the setup stage.
@@ -345,6 +402,22 @@ The frontmatter only as 05.6 says; the defaults line only as 05.7 says.
 | `tests.selected` | list of prompts | no | Prompts that must select it. |
 | `tests.not_selected` | list of prompts | no | Prompts that must not. |
 | `replaces` | list of capability ids | no | Capabilities of packs this one composes (02.20). |
+
+Unknown fields are refused.
+
+### `catalogues/<name>.yaml`
+
+| Field | Type | Required | Meaning |
+|---|---|---|---|
+| `description` | string, one line | yes | Agent-facing: what one entry is and where they live. |
+| `scope` | `{language, files?}` | yes | As a rule's (04.5–04.8); `language` is required. |
+| `entry.rule` | ast-grep rule object | yes | What one entry is (04.21). |
+| `entry.name` | metavariable name | yes | The metavariable that names the entry. |
+| `entry.constraints` | map: metavariable → rule object | no | ast-grep's `constraints` on the rule's metavariables. |
+| `reach` | `project` \| `inherited` | yes | Which entries a path lists (05.97, 05.98). |
+| `when` | Condition | no | Active gate; plan-time facts only. |
+| `tests` | list of `{files, at, lists}`, ≥1 | yes | `files`: path → content; `at`: a file path, or a directory ending with `/`; `lists`: entry names, in order. |
+| `replaces` | list of catalogue ids | no | Catalogues of packs this one composes (02.20). |
 
 Unknown fields are refused.
 

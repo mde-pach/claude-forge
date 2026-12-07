@@ -1,4 +1,4 @@
-//! The failures of this crate, typed until the edge renders them (PLAN §6 rule 7).
+//! The failures of this crate, typed until the edge renders them (ARCHITECTURE.md design rule 7).
 
 use std::path::PathBuf;
 use std::time::Duration;

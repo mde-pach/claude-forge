@@ -1,6 +1,7 @@
 //! Rules and policies (spec 04), capabilities and setups (spec 05): compiled, then checked against each other
 //! (replaces 02.20–02.22, `keys` setup references) and linted (warnings, 02.60).
 
+mod catalogue;
 mod enforce;
 mod policy;
 mod rule;
@@ -10,20 +11,21 @@ use std::collections::BTreeMap;
 
 use serde::de::DeserializeOwned;
 
-use crate::ids::{ActionId, CapabilityId, LanguageId, PackId, RuleId, SetupId, ToolId};
+use crate::ids::{ActionId, CapabilityId, CatalogueId, LanguageId, PackId, RuleId, SetupId, ToolId};
 use crate::issues::{FileRef, ptr};
 use crate::load::{Ctx, Found, globs};
 use crate::model::Owner;
-use crate::model::items::{Capability, Pack, Policy, Rule, Setup};
+use crate::model::items::{Capability, Catalogue, Pack, Policy, Rule, Setup};
 use crate::model::support::Tool;
 use crate::model::values::FilePatterns;
-use crate::wire::{Kind, capability as wc, policy as wp, rule as wr, setup as ws};
+use crate::wire::{Kind, capability as wc, catalogue as wk, policy as wp, rule as wr, setup as ws};
 
 /// The item files found in the layout.
 pub(crate) struct Gathered {
     pub(crate) rules: Vec<Found>,
     pub(crate) policies: Vec<Found>,
     pub(crate) capabilities: Vec<Found>,
+    pub(crate) catalogues: Vec<Found>,
     pub(crate) setups: Vec<Found>,
 }
 
@@ -33,6 +35,7 @@ pub(crate) struct Items {
     pub(crate) rules: BTreeMap<RuleId, Rule>,
     pub(crate) policies: BTreeMap<RuleId, Policy>,
     pub(crate) capabilities: BTreeMap<CapabilityId, Capability>,
+    pub(crate) catalogues: BTreeMap<CatalogueId, Catalogue>,
     pub(crate) setups: BTreeMap<SetupId, Setup>,
 }
 
@@ -75,6 +78,10 @@ pub(crate) fn compile(
     for (id, f, w) in read::<wc::CapabilityFile, CapabilityId>(found.capabilities, class, (&mut replaces, ctx)) {
         items.capabilities.extend(setup::capability(id.clone(), &f, w, &env, ctx).map(|c| (id, c)));
     }
+    let class = (Kind::Catalogue, ItemClass::Catalogue);
+    for (id, f, w) in read::<wk::CatalogueFile, CatalogueId>(found.catalogues, class, (&mut replaces, ctx)) {
+        items.catalogues.extend(catalogue::catalogue(id.clone(), &f, w, &env, ctx).map(|c| (id, c)));
+    }
     for (id, f, w) in
         read::<ws::SetupFile, SetupId>(found.setups, (Kind::Setup, ItemClass::Setup), (&mut replaces, ctx))
     {
@@ -104,6 +111,12 @@ impl ItemFile for wp::PolicyFile {
 }
 
 impl ItemFile for wc::CapabilityFile {
+    fn replaces(&self) -> Option<&Vec<String>> {
+        self.replaces.as_ref()
+    }
+}
+
+impl ItemFile for wk::CatalogueFile {
     fn replaces(&self) -> Option<&Vec<String>> {
         self.replaces.as_ref()
     }
@@ -159,6 +172,7 @@ fn check_setup_refs(refs: Vec<SetupRef>, setups: &BTreeMap<SetupId, Setup>, ctx:
 enum ItemClass {
     Rule,
     Capability,
+    Catalogue,
     Setup,
 }
 
@@ -178,6 +192,9 @@ fn check_replaces(list: Vec<Replaces>, items: &Items, ctx: &mut Ctx<'_>) {
                 ItemClass::Capability => CapabilityId::parse(t)
                     .ok()
                     .and_then(|id| items.capabilities.get(&id).map(|c| c.provenance.owner.clone())),
+                ItemClass::Catalogue => CatalogueId::parse(t)
+                    .ok()
+                    .and_then(|id| items.catalogues.get(&id).map(|c| c.provenance.owner.clone())),
                 ItemClass::Setup => {
                     SetupId::parse(t).ok().and_then(|id| items.setups.get(&id).map(|s| s.provenance.owner.clone()))
                 }

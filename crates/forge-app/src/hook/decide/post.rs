@@ -135,7 +135,7 @@ fn outside_edit(ctx: &Ctx<'_>, call: &Call, written: &str, caps: Option<String>)
     }
 }
 
-/// PostToolUse / PostToolUseFailure (09.51, 09.55–09.63, 09.95, 05.60).
+/// PostToolUse / PostToolUseFailure (09.51, 09.55–09.63, 09.95, 05.60, 05.101–05.104).
 pub(super) fn post_tool(ctx: &Ctx<'_>, call: &Call, ended: Ended) -> Decision {
     if matches!(&call.tool, Tool::Agent { kind: AgentKind::Reviewer }) {
         return if ctx.scope.holds_duties() {
@@ -170,8 +170,14 @@ pub(super) fn post_tool(ctx: &Ctx<'_>, call: &Call, ended: Ended) -> Decision {
     if files.is_empty() {
         return Decision::of(Response::context(caps)).with(effects);
     }
-    let approve = approvals(ctx, &project.root, call, ended);
     let turn = &ctx.state.turn;
+    let cats = ctx.ports.catalogues(&files, turn.base(), &turn.catalogues());
+    effects.extend(cats.notes.into_iter().map(Effect::Note));
+    if !cats.given.is_empty() {
+        effects.push(Effect::Catalogues(cats.given));
+    }
+    let caps = join([caps, (!cats.texts.is_empty()).then(|| cats.texts.join("\n\n"))]);
+    let approve = approvals(ctx, &project.root, call, ended);
     let (advice, mut approved) = (turn.advice(), turn.approved());
     for a in &approve {
         if let Effect::Approve { path, tests } = a {

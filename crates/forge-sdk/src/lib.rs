@@ -1,4 +1,4 @@
-//! Layer 3 of Forge: the contract pack code is written against (PLAN §6, ARCHITECTURE invariant 5).
+//! Layer 3 of Forge: the contract pack code is written against (ARCHITECTURE.md invariant 5).
 //!
 //! Pack code (`forge-ecosystems`, `forge-extensions`) sees this crate and forge-core, nothing else. Each code kind
 //! of spec 02 ("Code kinds") has one signature here, with typed input and output:

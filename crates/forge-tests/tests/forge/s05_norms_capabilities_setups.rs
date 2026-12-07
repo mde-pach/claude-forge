@@ -1,12 +1,13 @@
 //! Spec chapter 05: norms, capabilities and setups (spec/05-norms-capabilities-setups.md).
 //!
 //! One test per behaviour, named `s05_<M>_<slug>` after behaviour 05.M: norms in `norms`, capabilities in
-//! `capabilities`, setups in `setups`.
+//! `capabilities`, catalogues in `catalogues`, setups in `setups`.
 //!
 //! Not observable: none (every behaviour of chapter 05 is said of an output). What the selector is sent and what its
 //! answers deliver are in `selection`, against the harness's loopback selector (`forge_tests::Selector`).
 
 mod capabilities;
+mod catalogues;
 mod norms;
 mod selection;
 mod setups;

@@ -1,6 +1,6 @@
 //! The World: the only place Forge touches its surroundings. Built once by the composition root and passed down;
 //! library code receives the parts it needs and never reads the environment, starts a process, opens a connection
-//! or reads the clock any other way (PLAN §6 rule 6, enforced by clippy's `disallowed_methods`).
+//! or reads the clock any other way (ARCHITECTURE.md design rule 6, enforced by clippy's `disallowed_methods`).
 
 pub mod clock;
 pub mod env;

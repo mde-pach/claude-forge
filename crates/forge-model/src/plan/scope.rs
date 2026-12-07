@@ -101,6 +101,11 @@ impl<'c> UnitScope<'c> {
         UnitScope { unit, dir: dir.to_owned(), language, entries, scratch: scope.scratch }
     }
 
+    /// `scope` in `unit` (a catalogue's, 05.95; a rule's are compiled by the plan).
+    pub fn of(scope: &'c Scope, unit: UnitId, facts: &ProjectFacts<'c>) -> UnitScope<'c> {
+        UnitScope::compile(scope, unit, facts.units().get(unit).dir(), facts)
+    }
+
     /// The unit.
     pub fn unit(&self) -> UnitId {
         self.unit

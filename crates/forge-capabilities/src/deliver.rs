@@ -18,7 +18,7 @@ pub const USE: &str = "use";
 /// What separates the parts of the context.
 const BLANK_LINE: &str = "\n\n";
 
-/// The numbers of delivery (PLAN §6 rule 13): the session's budgets hold them.
+/// The numbers of delivery (design rule 13, ARCHITECTURE.md): the session's budgets hold them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct DeliveryBudget {
     /// Characters the capabilities given at one trigger may total (05.55).

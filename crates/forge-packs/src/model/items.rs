@@ -7,7 +7,9 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{Map, Value};
 
-use crate::ids::{ActionId, CapabilityId, DataName, EcosystemId, LanguageId, OpName, PackId, RuleId, SetupId, ToolId};
+use crate::ids::{
+    ActionId, CapabilityId, CatalogueId, DataName, EcosystemId, LanguageId, OpName, PackId, RuleId, SetupId, ToolId,
+};
 use crate::model::Provenance;
 use crate::model::code::{BuiltinRef, CodeEntry, CodeRef, kind};
 use crate::model::condition::{Condition, Plan, Run};
@@ -942,6 +944,64 @@ pub struct Capability {
     pub yields_to: Vec<CapabilityId>,
     /// Items it replaces.
     pub replaces: Vec<CapabilityId>,
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Catalogues
+
+/// Which entries a catalogue lists for one path (spec 05).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, JsonSchema, strum::IntoStaticStr)]
+#[serde(rename_all = "kebab-case")]
+#[strum(serialize_all = "kebab-case")]
+#[schemars(transform = crate::wire::words)]
+pub enum Reach {
+    /// Every entry of the path's unit.
+    Project,
+    /// The entries of the path's directory and of every directory above it, in the path's unit.
+    Inherited,
+}
+
+/// What one entry of a catalogue is (spec 05).
+#[derive(Debug, Clone)]
+pub struct EntryRule {
+    /// The rule object (`rule`, `constraints`), as ast-grep reads it.
+    pub rule: Map<String, Value>,
+    /// The metavariable that names an entry, without `$`.
+    pub name: String,
+}
+
+/// One test case of a catalogue (05.106).
+#[derive(Debug, Clone)]
+pub struct CatalogueCase {
+    /// The files written, by repository path.
+    pub files: BTreeMap<String, String>,
+    /// The path whose reach is listed.
+    pub at: String,
+    /// The entry names in reach of `at`, in order.
+    pub lists: Vec<String>,
+}
+
+/// A catalogue (spec 05).
+#[derive(Debug, Clone)]
+pub struct Catalogue {
+    /// Its id.
+    pub id: CatalogueId,
+    /// Where it was read.
+    pub provenance: Provenance,
+    /// One line, agent-facing: what one entry is.
+    pub description: String,
+    /// The files it reads; its language is always set.
+    pub scope: Scope,
+    /// What one entry is.
+    pub entry: EntryRule,
+    /// Which entries a path lists.
+    pub reach: Reach,
+    /// Where it applies, at plan time.
+    pub when: Condition<Plan>,
+    /// Its test cases, at least one.
+    pub tests: Vec<CatalogueCase>,
+    /// Items it replaces.
+    pub replaces: Vec<CatalogueId>,
 }
 
 // ---------------------------------------------------------------------------------------------------------------

@@ -1,11 +1,12 @@
 //! The wire types: one serde + schemars type per file kind, exactly the YAML of the spec's Formats, every struct
 //! closed (`deny_unknown_fields`). Private to the crate: the loader turns them into the domain types of
-//! [`crate::model`] once, and nothing downstream sees them (PLAN §6 rule 1).
+//! [`crate::model`] once, and nothing downstream sees them (ARCHITECTURE.md design rule 1).
 //!
 //! The JSON Schemas of [`crate::schemas`] are generated from these types, and the loader validates each file
 //! against the same schema before deserialising it, so a schema and the loader never disagree (02.50).
 
 pub(crate) mod capability;
+pub(crate) mod catalogue;
 pub(crate) mod condition;
 pub(crate) mod ecosystem;
 pub(crate) mod pack;
@@ -118,6 +119,7 @@ pub(crate) enum Kind {
     Rule,
     Policy,
     Capability,
+    Catalogue,
     Role,
     Tool,
     Command,
@@ -138,6 +140,7 @@ impl Kind {
             Kind::Rule => of::<rule::RuleFile>(),
             Kind::Policy => of::<policy::PolicyFile>(),
             Kind::Capability => of::<capability::CapabilityFile>(),
+            Kind::Catalogue => of::<catalogue::CatalogueFile>(),
             Kind::Role => of::<role::RoleFile>(),
             Kind::Tool => of::<tool::ToolFile>(),
             Kind::Command => of::<crate::model::command::Command>(),

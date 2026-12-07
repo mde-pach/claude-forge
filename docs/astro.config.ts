@@ -63,6 +63,7 @@ function sidebar(): SidebarItem[] {
         { label: "All rules", link: "/packs/rules/" },
         { label: "All policies", link: "/packs/policies/" },
         { label: "All capabilities", link: "/packs/capabilities/" },
+        { label: "All catalogues", link: "/packs/catalogues/" },
         ...packItems(
           all,
           roots.filter((p) => p.level === "project").map((p) => p.id),

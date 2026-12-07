@@ -1,5 +1,5 @@
 // After `astro build`:
-//  1. every rule, policy and capability of the dump has its own page and a row on its pack's page and its index;
+//  1. every rule, policy, capability and catalogue of the dump has its own page and a row on its pack's page and its index;
 //  2. every internal link of every page resolves to a built page, and its #fragment to an id on that page.
 // Either failing fails the build.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -18,7 +18,7 @@ const problems: string[] = [];
 // ---- 1. every item has its pages ---------------------------------------------------------------------------------
 
 const dump = JSON.parse(readFileSync(join(DATA, "packs.json"), "utf8")) as { packs: Record<string, DumpPack> };
-const kinds = ["rules", "policies", "capabilities"] as const;
+const kinds = ["rules", "policies", "capabilities", "catalogues"] as const;
 const indexes = Object.fromEntries(kinds.map((k) => [k, page(join("packs", k))]));
 
 /** What an item of `pack` (whose page is `html`) misses: its own page, its row on the pack's page, its index entry. */
@@ -96,4 +96,4 @@ if (problems.length) {
   console.error(`docs pages: ${problems.length} problems\n${problems.join("\n")}`);
   process.exit(1);
 }
-console.log(`docs pages: ${Object.keys(dump.packs).length} packs and ${items} rules, policies and capabilities on their pages; ${links} internal links resolve`);
+console.log(`docs pages: ${Object.keys(dump.packs).length} packs and ${items} rules, policies, capabilities and catalogues on their pages; ${links} internal links resolve`);

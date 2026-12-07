@@ -1,4 +1,4 @@
-//! The domain: what the loader produces from the wire types, once (PLAN §6 rule 1). Every id is validated, every
+//! The domain: what the loader produces from the wire types, once (ARCHITECTURE.md design rule 1). Every id is validated, every
 //! reference between items resolved, every condition compiled for its site, every pattern compiled.
 
 pub mod code;

@@ -8,6 +8,7 @@
 #![warn(missing_docs)]
 
 mod base_tree;
+pub mod catalogue;
 mod change;
 mod error;
 mod exec;

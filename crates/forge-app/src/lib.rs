@@ -25,6 +25,7 @@ mod analysis;
 pub mod apply;
 mod audit;
 pub mod capability;
+mod catalogue;
 pub mod check;
 pub mod context;
 pub mod exit;

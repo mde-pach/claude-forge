@@ -31,6 +31,26 @@ pub struct TurnStart {
     pub uncommitted: BTreeMap<String, AtTurnStart>,
 }
 
+impl TurnStart {
+    /// The content of each path when the turn opened (08.11): its copy when it was uncommitted, else HEAD's then; a
+    /// path absent then is left out.
+    pub fn contents(&self, git: &GitRepo, paths: &[String]) -> Result<BTreeMap<String, Vec<u8>>, CheckError> {
+        let committed: Vec<String> = paths.iter().filter(|p| !self.uncommitted.contains_key(*p)).cloned().collect();
+        let mut out = match self.head.as_deref() {
+            Some(rev) if !committed.is_empty() => git.show_many(rev, &committed)?.into_iter().collect(),
+            _ => BTreeMap::new(),
+        };
+        for p in paths {
+            if let Some(AtTurnStart::Copy(copy)) = self.uncommitted.get(p) {
+                let bytes =
+                    std::fs::read(copy).map_err(|e| CheckError::io(format!("reading {}", copy.display()), e))?;
+                out.insert(p.clone(), bytes);
+            }
+        }
+        Ok(out)
+    }
+}
+
 /// One file a file tool changed.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Edited {
@@ -298,18 +318,8 @@ impl Ground<'_> {
         }
     }
 
-    /// The content of each path when the turn opened (08.11): its copy when it was uncommitted, else HEAD's then.
     fn at_turn(&self, turn: &TurnStart, paths: &[String]) -> Result<BTreeMap<String, Vec<u8>>, CheckError> {
-        let committed: Vec<String> = paths.iter().filter(|p| !turn.uncommitted.contains_key(*p)).cloned().collect();
-        let mut out = self.at_rev(turn.head.as_deref(), &committed)?;
-        for p in paths {
-            if let Some(AtTurnStart::Copy(copy)) = turn.uncommitted.get(p) {
-                let bytes =
-                    std::fs::read(copy).map_err(|e| CheckError::io(format!("reading {}", copy.display()), e))?;
-                out.insert(p.clone(), bytes);
-            }
-        }
-        Ok(out)
+        turn.contents(self.git, paths)
     }
 
     /// Every path whose content differs from the turn snapshot (08.7).

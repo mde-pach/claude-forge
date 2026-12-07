@@ -13,6 +13,7 @@ use forge_tools::audit::Expect;
 use rayon::iter::{ParallelBridge as _, ParallelIterator as _};
 use serde_json::{Value, json};
 
+use super::catalogue::catalogue_cases;
 use super::policy::policy_cases;
 use super::{CaseLine, RuleCases, Started, inputs};
 use crate::context::Context;
@@ -41,7 +42,7 @@ fn named(ids: &[String], id: &str) -> bool {
     ids.is_empty() || ids.iter().any(|n| id == n || id.starts_with(&format!("{n}/")))
 }
 
-/// `forge pack test [<id>…] [--json]`: every case of every loaded rule and policy (or of the named packs and items);
+/// `forge pack test [<id>…] [--json]`: every case of every loaded rule, policy and catalogue (or of the named packs and items);
 /// each failing case printed; exit 1 iff a case fails (02.62–02.67).
 pub fn test(ctx: &Context<'_>, ids: &[String], json: bool) -> Result<Exit, AppError> {
     let world = ctx.world;
@@ -80,6 +81,11 @@ pub fn test(ctx: &Context<'_>, ids: &[String], json: bool) -> Result<Exit, AppEr
     let models = CommandModels::from_catalog(&catalog).map_err(|e| AppError::Other(e.to_string()))?;
     for policy in catalog.policies().filter(|p| named(ids, p.id.as_str())) {
         for l in policy_cases(ctx, &rules, &models, policy) {
+            tally.emit(ctx, &l);
+        }
+    }
+    for catalogue in catalog.catalogues().filter(|c| named(ids, c.id.as_str())) {
+        for l in catalogue_cases(ctx, &rules, catalogue) {
             tally.emit(ctx, &l);
         }
     }

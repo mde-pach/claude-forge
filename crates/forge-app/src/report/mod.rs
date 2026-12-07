@@ -153,6 +153,17 @@ pub struct CapabilitiesSection {
     pub inactive: Vec<WhyLine>,
 }
 
+/// One active catalogue of `catalogues` (05.105).
+#[derive(Debug, Clone, Serialize)]
+pub struct CatalogueLine {
+    /// Its id.
+    pub id: String,
+    /// `project` or `inherited`.
+    pub reach: &'static str,
+    /// Its entries in the repository.
+    pub entries: usize,
+}
+
 /// `setups`.
 #[derive(Debug, Clone, Default, Serialize)]
 pub struct SetupsSection {
@@ -302,6 +313,8 @@ pub enum Section {
     NotApplicable(Vec<WhyLine>),
     /// `capabilities`.
     Capabilities(CapabilitiesSection),
+    /// `catalogues`: only when one is active.
+    Catalogues(Vec<CatalogueLine>),
     /// `setups`.
     Setups(SetupsSection),
     /// `roles`.
@@ -348,6 +361,7 @@ impl Section {
                 active: keep(&c.active, |x| is(&x.id)),
                 inactive: keep(&c.inactive, |x| is(&x.id)),
             }),
+            Section::Catalogues(v) => Section::Catalogues(keep(v, |x| is(&x.id))),
             Section::Setups(s) => Section::Setups(SetupsSection {
                 open: keep(&s.open, |x| is(&x.id)),
                 notes: keep(&s.notes, |x| x.starts_with(item)),

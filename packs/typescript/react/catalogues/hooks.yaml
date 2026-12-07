@@ -1,0 +1,22 @@
+description: "Exported React hooks (use…): call an existing hook before writing another that holds the same state."
+scope: {language: typescript}
+entry:
+  rule:
+    inside: {kind: export_statement, stopBy: end}
+    any:
+      - kind: function_declaration
+        has: {field: name, pattern: $NAME}
+      - kind: variable_declarator
+        all:
+          - has: {field: name, pattern: $NAME}
+          - has: {field: value, any: [{kind: arrow_function}, {kind: function_expression}]}
+  constraints: {NAME: {regex: "^use[A-Z0-9]"}}
+  name: NAME
+reach: project
+tests:
+  - files:
+      src/hooks/useCart.ts: "import { useState } from \"react\";\n\nexport function useCart() {\n  return useState<string[]>([]);\n}\n\nfunction useInternal() {\n  return 1;\n}\n"
+      src/features/auth/session.tsx: "export const useSession = () => {\n  return null;\n};\n\nexport const user = () => null;\n"
+      src/App.tsx: "export function App() {\n  return null;\n}\n"
+    at: src/App.tsx
+    lists: [useCart, useSession]

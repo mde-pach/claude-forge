@@ -1,5 +1,6 @@
 //! `forge pack validate | test | dump` (02.58–02.67, 11.38) and the published schemas.
 
+mod catalogue;
 mod files;
 mod install;
 mod judge;
@@ -96,6 +97,7 @@ pub fn dump(ctx: &Context<'_>) -> Result<Exit, AppError> {
             "rules": of(catalog.rules().map(|r| (r.id.as_str(), &r.provenance)).collect()),
             "policies": of(catalog.policies().map(|r| (r.id.as_str(), &r.provenance)).collect()),
             "capabilities": of(catalog.capabilities().map(|r| (r.id.as_str(), &r.provenance)).collect()),
+            "catalogues": of(catalog.catalogues().map(|r| (r.id.as_str(), &r.provenance)).collect()),
             "setups": of(catalog.setups().map(|r| (r.id.as_str(), &r.provenance)).collect()),
             "roles": of(catalog.roles().map(|r| (r.name.as_str(), &r.provenance)).collect()),
             "tools": of(catalog.tools().map(|r| (r.id.as_str(), &r.provenance)).collect()),

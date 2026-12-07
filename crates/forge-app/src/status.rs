@@ -103,6 +103,7 @@ fn provenance<'c>(catalog: &'c Catalog, id: &str) -> Option<&'c Provenance> {
             catalog.rule(&r).map(|r| &r.provenance).or_else(|| catalog.policy(&r).map(|p| &p.provenance))
         }
         Decidable::Capability(c) => catalog.capability(&c).map(|c| &c.provenance),
+        Decidable::Catalogue(c) => catalog.catalogue(&c).map(|c| &c.provenance),
         Decidable::Setup(s) => catalog.setup(&s).map(|s| &s.provenance),
     }
 }

@@ -90,6 +90,11 @@ impl Pack {
         self.file(&format!("capabilities/{name}.yaml"), doc)
     }
 
+    /// `catalogues/<name>.yaml`.
+    pub fn catalogue(self, name: &str, doc: impl Into<Doc>) -> Self {
+        self.file(&format!("catalogues/{name}.yaml"), doc)
+    }
+
     /// `roles/<name>.yaml`.
     pub fn role(self, name: &str, doc: impl Into<Doc>) -> Self {
         self.file(&format!("roles/{name}.yaml"), doc)

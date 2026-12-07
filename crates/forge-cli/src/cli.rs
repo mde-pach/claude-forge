@@ -159,11 +159,13 @@ pub(crate) struct CheckArgs {
     pub(crate) json: bool,
 }
 
-/// `forge use <name>`.
+/// `forge use <name> [<path>]`.
 #[derive(Debug, Args)]
 pub(crate) struct UseArgs {
-    /// The capability.
+    /// The capability or catalogue.
     pub(crate) name: String,
+    /// For a catalogue: the file or directory whose reach is listed (the working directory without one).
+    pub(crate) path: Option<String>,
 }
 
 /// `forge pack …`.

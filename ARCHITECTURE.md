@@ -20,10 +20,10 @@ Wire ─► Catalog ─► ProjectFacts ─► Activation ─► Plan ─► Run
 | Catalog | Every loaded pack and item, validated once: interned ids, the one Condition AST, typed code references. Load issues carry file and JSON pointer. | `forge-packs` |
 | ProjectFacts | Units (the root and workspace packages), repository files, file roles, dependencies, facts, each with the time it may be read. | `forge-model` |
 | Activation | Where each pack is active and why, as a reason tree (nested packs: a child only where its parent is). | `forge-model` |
-| Plan | Compiled rules and policies with their decisions (`project`, `personal`, `off`) and placement per unit. | `forge-model` |
+| Plan | Compiled rules, policies, capabilities and catalogues with their decisions (`project`, `personal`, `off`) and placement per unit. | `forge-model` |
 | Run | One trigger (after an edit, the end of a turn, a commit, a pull request, the full report) under its run policy: the change and its base, one rule run per rule, phases in order. | `forge-check` |
 | Disposition | What each candidate finding becomes, decided in one place: blocking, advice, accepted, attributed elsewhere, dropped. | `forge-check` |
-| Output | A finding (for the agent), a note (for the person) or a capability (for the agent, before work), rendered at the edge: hook JSON, the report, the terminal. | `forge-app`, `forge-cli` |
+| Output | A finding (for the agent), a note (for the person), a capability (for the agent, before work) or a catalogue (for the agent, after an edit adds to it), rendered at the edge: hook JSON, the report, the terminal. | `forge-app`, `forge-cli` |
 
 Beside the pipeline:
 
@@ -49,10 +49,10 @@ Layers point down only: a crate depends only on crates of lower layers.
 | 3 | `forge-ecosystems`, `forge-extensions` | Pack code: ecosystem readers (locks, manifests), pack extensions. | Depend on `forge-sdk` and `forge-core` only. |
 | 4 | `forge-tools` | ToolSpec → ToolResolver → ToolTable, invocation, readers, config dialects and layers, provisioning. | Every external tool runs through it. |
 | 4 | `forge-services` | Supervised servers: the type service, the LSP hub, MCP servers. | One lifecycle for every server. |
-| 4 | `forge-check` | The Run: triggers, the run policy, bases and turn snapshots, executors, rule runs, attribution, dispositions. | |
+| 4 | `forge-check` | The Run: triggers, the run policy, bases and turn snapshots, executors, rule runs, attribution, dispositions; a catalogue's entries (`catalogue`: the entry reader on the linked ast-grep, reach and order). | |
 | 4 | `forge-capabilities` | Triggers, gates, the capability selector port and its configured implementation. | No vendor client or model pin in code. |
 | 4 | `forge-apply` | Desired, Actual, Record, ChangeSet, Ownership, the one writer, the generated files. | The only writer of files Forge owns. |
-| 5 | `forge-app` | Use cases: apply, status/explain/diff (one report model), remove, setups, pack validate/test/dump, use, and the session (`hook`: HookEvent, scope, the session store, the turn, `decide` → response and effects, budgets). | Claude Code is known only in its `host` module: tool names, hook JSON, hook entries, transcript. |
+| 5 | `forge-app` | Use cases: apply, status/explain/diff (one report model), remove, setups, pack validate/test/dump, use (a capability's text or a catalogue's listing), and the session (`hook`: HookEvent, scope, the session store, the turn, `decide` → response and effects, budgets). | Claude Code is known only in its `host` module: tool names, hook JSON, hook entries, transcript. |
 | — | `forge-launcher` | The version launcher: runs the Forge version the record pins. | A small separate binary. |
 | 6 | `forge-cli` | clap and the composition root: builds the World and the registries. | No logic of its own. |
 | — | `forge-tests` | The behaviour suite. | Only the binary and the hook protocol. |

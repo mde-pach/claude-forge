@@ -162,9 +162,9 @@ report of `forge check`, the exit codes, and every command and flag.
 | `forge explain <id>` | Renders the report for one item (11.21). | 11 |
 | `forge remove` | Applies an empty desired state: takes out exactly what the record holds. | 10 |
 | `forge check [--changed \| --since <ref> \| --all] [--rules <ids>] [--json]` | Runs the active rules on a change, or on the whole project (`--all`, the default), and prints the run report. | 08 |
-| `forge use <name>` | Prints an active capability's text (05.57). | 05 |
+| `forge use <name> [<path>]` | Prints an active capability's text (05.57), or an active catalogue's entries in reach of a path (05.99). | 05 |
 | `forge pack validate [<dir>] [--json]` | Loads the bundled and project packs (or `<dir>` as a packs directory) and prints every load issue and warning (02.58–02.61). | 02 |
-| `forge pack test [<id>…] [--json]` | Runs the test cases of every loaded rule and policy, or of the packs and items named (02.62–02.67). | 02 |
+| `forge pack test [<id>…] [--json]` | Runs the test cases of every loaded rule, policy and catalogue, or of the packs and items named (02.62–02.67). | 02 |
 | `forge pack dump` | Prints the loaded packs as JSON (11.38). | 02 |
 | `forge self update [--version <v>]` | Replaces the installed binary with a release. | 12 |
 | `forge hook [--user] <event>` | Hidden. Answers one Claude Code hook call, at project level or (`--user`) user level: input on stdin, response on stdout. | 09 |
@@ -217,6 +217,7 @@ In this order, as text heading and JSON key:
 | `off` | `Off:` and `<id>: <reason>` | item ids with reasons |
 | `not_applicable` | `Not applicable here:` and `<id>: <why>` | active rules whose run-time condition does not hold here, with the condition's reason |
 | `capabilities` | `Capabilities (<selector state>):` and one line per capability | `selector` (`on` or why not), each active capability's `id`, `delivery`, `selected`, `decided`, `loaded`; inactive ones with `why` |
+| `catalogues` | `Catalogues:` and `<id> (<reach>): <n> entries` | each active catalogue's `id`, `reach`, `entries` (05.105) |
 | `setups` | `Setups (forge apply proposes them):` and `<id>: <what>`, or `Setups: complete` | open setups; a declined include setup's `config` note (05.90) |
 | `roles` | `Roles:` and `<role>: <patterns>` | effective patterns and where each came from (pack, tool config, `forge.yaml`) |
 | `audits` | `Audits:` | each audited enforcement: its audit status (`satisfied`, `unsatisfied`, `skipped`, `unavailable`), with why |
@@ -231,8 +232,9 @@ In this order, as text heading and JSON key:
 ### Report JSON
 
 `forge status --json` prints one object holding every section's key, in the order above (`capabilities` only when a
-capability is active); `forge explain <id> --json` prints `file` (the item's file, as shown), `text` (its content)
-and then only the sections that have an entry about the item; `forge diff --json` prints `changes` and `drift`.
+capability is active, `catalogues` only when a catalogue is); `forge explain <id> --json` prints `file` (the item's
+file, as shown), `text` (its content) and then only the sections that have an entry about the item; `forge diff
+--json` prints `changes` and `drift`.
 Fields marked `?` are left out when they have no value; `null` is written where the shape says so. `<unit>` is a
 unit's repository-relative directory, `""` for the root.
 
@@ -247,6 +249,7 @@ unit's repository-relative directory, `""` for the root.
 | `off` | list of `{"id": str, "why": str}` |
 | `not_applicable` | list of `{"id": str, "why": str}` |
 | `capabilities` | `{"selector": str, "active": [{"id": str, "delivery": "inject" \| "on-demand", "selected": int, "decided": int, "loaded": int}], "inactive": [{"id": str, "why": str}]}` |
+| `catalogues` | `[{"id": str, "reach": "project" \| "inherited", "entries": int}]` |
 | `setups` | `{"open": [{"id": str, "why": str}], "notes": [str]}` (`why`: the setup's `<what>`; `notes`: the `config` notes' texts, 05.90) |
 | `roles` | list of `{"role": str, "patterns": [{"pattern": str, "from": str}]}` |
 | `audits` | list of `{"rule": str, "tool": str, "status": "satisfied" \| "unsatisfied" \| "skipped" \| "unavailable", "why"?: str}` |

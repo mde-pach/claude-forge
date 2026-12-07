@@ -1,5 +1,5 @@
 //! Asking a unit's type service: what forge-check, forge-hooks and `forge types` use. Every answer is typed; a
-//! failure is a [`TypesError`], never text to re-parse (PLAN §6 rule 7).
+//! failure is a [`TypesError`], never text to re-parse (ARCHITECTURE.md design rule 7).
 
 use std::path::{Path, PathBuf};
 

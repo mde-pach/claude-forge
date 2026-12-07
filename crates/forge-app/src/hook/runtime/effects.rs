@@ -42,6 +42,7 @@ fn perform_one(live: &Live<'_>, effect: Effect, notes: &mut Vec<Note>) -> Result
     match effect {
         Effect::SetTurn(turn) => store.set_turn(&turn)?,
         Effect::Advice(ledger) => store.update_turn(|t| t.with_advice(&ledger))?,
+        Effect::Catalogues(ids) => store.update_turn(|t| t.with_catalogues(&ids))?,
         Effect::DropBase(id) => {
             let _ = std::fs::remove_dir_all(store.bases_dir().join(id));
         }

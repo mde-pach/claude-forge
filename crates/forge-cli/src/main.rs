@@ -194,7 +194,7 @@ fn command(ctx: &Context<'_>, command: Command, reports: bool) -> u8 {
             };
             forge_app::check::check(ctx, &CheckFlags { scope, rules: a.rules, json: a.json })
         }
-        Command::Use(u) => forge_app::capability::use_named(ctx, &u.name),
+        Command::Use(u) => forge_app::capability::use_named(ctx, &u.name, u.path.as_deref()),
         Command::Pack(PackCommand::Validate { dir, json }) => forge_app::pack::validate(ctx, dir.as_deref(), json),
         Command::Pack(PackCommand::Test { ids, json }) => forge_app::pack::test(ctx, &ids, json),
         Command::Pack(PackCommand::Dump) => forge_app::pack::dump(ctx),

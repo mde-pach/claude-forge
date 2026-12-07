@@ -10,7 +10,8 @@ use crate::issues::{Issues, Origin};
 use crate::source::{Content, FileTree, Inputs, TreeFile};
 
 /// The reserved directories of a pack (02.34).
-const RESERVED: &[&str] = &["rules", "policies", "capabilities", "roles", "tools", "commands", "setups", "data"];
+const RESERVED: &[&str] =
+    &["rules", "policies", "capabilities", "catalogues", "roles", "tools", "commands", "setups", "data"];
 
 /// The item kinds of a pack: one file each, a setup a directory (`setups/<name>/setup.yaml` and its templates).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, strum::Display)]
@@ -19,6 +20,7 @@ pub(crate) enum ItemKind {
     Rule,
     Policy,
     Capability,
+    Catalogue,
     Role,
     Tool,
     Command,
@@ -38,7 +40,9 @@ pub(crate) struct Gathering {
 impl ItemKind {
     pub(crate) fn gathering(self) -> Gathering {
         let (scoped, project_pack_replaces) = match self {
-            ItemKind::Rule | ItemKind::Policy | ItemKind::Capability | ItemKind::Setup => (true, false),
+            ItemKind::Rule | ItemKind::Policy | ItemKind::Capability | ItemKind::Catalogue | ItemKind::Setup => {
+                (true, false)
+            }
             ItemKind::Role | ItemKind::Data => (false, false),
             ItemKind::Command | ItemKind::Tool => (false, true),
         };
@@ -67,6 +71,7 @@ impl ItemKind {
             "rules" => ItemKind::Rule,
             "policies" => ItemKind::Policy,
             "capabilities" => ItemKind::Capability,
+            "catalogues" => ItemKind::Catalogue,
             "roles" => ItemKind::Role,
             "tools" => ItemKind::Tool,
             "commands" => ItemKind::Command,

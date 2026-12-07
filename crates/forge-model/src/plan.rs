@@ -8,9 +8,11 @@ mod scope;
 use std::collections::BTreeMap;
 
 use forge_core::ids::ToolId;
-use forge_packs::ids::{CapabilityId, Decidable, PackId, RoleName, RuleId, SetupId};
+use forge_packs::ids::{CapabilityId, CatalogueId, Decidable, PackId, RoleName, RuleId, SetupId};
 use forge_packs::model::condition::{Condition, Plan as PlanTime, Run, Time};
-use forge_packs::model::items::{Action, Capability, Enforcement, Level, Norm, Pack, Policy, Rule, Setup, ToolOff};
+use forge_packs::model::items::{
+    Action, Capability, Catalogue, Enforcement, Level, Norm, Pack, Policy, Rule, Setup, ToolOff,
+};
 use forge_packs::model::{Owner, Provenance};
 pub use scope::{ScopePath, UnitScope};
 
@@ -258,6 +260,17 @@ pub struct PlannedCapability<'c> {
     pub placement: Placement<'c>,
 }
 
+/// A catalogue in the plan.
+#[derive(Debug, Clone)]
+pub struct PlannedCatalogue<'c> {
+    /// The catalogue.
+    pub catalogue: &'c Catalogue,
+    /// Whom it binds (05.94).
+    pub binding: Binding,
+    /// Where it is active.
+    pub placement: Placement<'c>,
+}
+
 /// A setup in the plan: where it may be open (05.67); whether an action has something to do is apply's to judge.
 #[derive(Debug, Clone)]
 pub struct PlannedSetup<'c> {
@@ -291,6 +304,7 @@ pub struct Plan<'f, 'c> {
     policies: BTreeMap<RuleId, PlannedPolicy<'c>>,
     norms: Vec<PlannedNorm<'c>>,
     capabilities: BTreeMap<CapabilityId, PlannedCapability<'c>>,
+    catalogues: BTreeMap<CatalogueId, PlannedCatalogue<'c>>,
     setups: BTreeMap<SetupId, PlannedSetup<'c>>,
     tool_off: Vec<PlannedToolOff<'c>>,
     inputs: ConditionInputs,
@@ -371,6 +385,17 @@ impl<'f, 'c> Plan<'f, 'c> {
             })
             .collect();
         let items: Vec<Item<'c>> = catalog
+            .catalogues()
+            .map(|c| Item::new(Decidable::Catalogue, &c.id, &c.provenance, When::Plan(&c.when), &c.replaces))
+            .collect();
+        let catalogues = catalog
+            .catalogues()
+            .zip(placer.placements(decisions, &judge, &items))
+            .map(|(catalogue, (binding, placement))| {
+                (catalogue.id.clone(), PlannedCatalogue { catalogue, binding, placement })
+            })
+            .collect();
+        let items: Vec<Item<'c>> = catalog
             .setups()
             .map(|s| Item::new(Decidable::Setup, &s.id, &s.provenance, When::Plan(&s.when), &s.replaces))
             .collect();
@@ -390,6 +415,7 @@ impl<'f, 'c> Plan<'f, 'c> {
             policies,
             norms,
             capabilities,
+            catalogues,
             setups,
             tool_off,
             inputs: ConditionInputs::of(catalog, facts.files()),
@@ -465,6 +491,11 @@ impl<'f, 'c> Plan<'f, 'c> {
     /// A capability.
     pub fn capability(&self, id: &CapabilityId) -> Option<&PlannedCapability<'c>> {
         self.capabilities.get(id)
+    }
+
+    /// Every catalogue, by id, active or not.
+    pub fn catalogues(&self) -> impl Iterator<Item = &PlannedCatalogue<'c>> {
+        self.catalogues.values()
     }
 
     /// Every setup, by id, placed or not.

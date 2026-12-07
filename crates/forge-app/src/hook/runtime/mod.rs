@@ -1,6 +1,7 @@
 //! The runtime: the ports decision code asks, and the effects it returns, performed against the session store,
 //! the state root and the services.
 
+mod catalogues;
 pub(crate) mod checks;
 mod edits;
 mod effects;
@@ -10,6 +11,7 @@ mod types;
 pub(crate) use effects::perform;
 
 use std::cell::OnceCell;
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -35,7 +37,9 @@ use self::planning::Planning;
 use crate::hook::budgets::Budgets;
 use crate::hook::cache::SessionPlan;
 use crate::hook::cache::runs_test_edits;
-use crate::hook::decide::{Fresh, Internal, Outside, OutsideArea, Ports, TestEdits, TestText, TurnView, TypeAnswer};
+use crate::hook::decide::{
+    CatalogueAnswer, Fresh, Internal, Outside, OutsideArea, Ports, TestEdits, TestText, TurnView, TypeAnswer,
+};
 use crate::hook::error::HookError;
 use crate::hook::event::{Envelope, ToolUseId};
 use crate::hook::scope::Project;
@@ -423,6 +427,16 @@ impl Ports for Live<'_> {
             .plan()
             .map(|plan| forge_capabilities::loads(line, &Capabilities::gather(plan), &self.env.session, self.now))
             .unwrap_or_default()
+    }
+
+    fn catalogues(&self, files: &[String], base: Option<&TurnBase>, given: &BTreeSet<String>) -> CatalogueAnswer {
+        self.catalogues_after(files, base, given).unwrap_or_else(|e| CatalogueAnswer {
+            notes: vec![Note::new(
+                forge_core::output::NoteKind::Machine,
+                format!("The catalogues could not be read after an edit: {e}"),
+            )],
+            ..CatalogueAnswer::default()
+        })
     }
 
     fn excluded(&self, path: &str) -> bool {

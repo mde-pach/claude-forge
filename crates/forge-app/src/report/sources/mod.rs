@@ -163,6 +163,12 @@ impl<'c> Sources<'_, '_, 'c> {
         );
         items.extend(
             self.plan
+                .catalogues()
+                .filter(|c| c.placement.at().is_some())
+                .map(|c| (Decidable::Catalogue(c.catalogue.id.clone()), &c.binding)),
+        );
+        items.extend(
+            self.plan
                 .setups()
                 .filter(|s| s.placement.at().is_some())
                 .map(|s| (Decidable::Setup(s.setup.id.clone()), &s.binding)),
@@ -236,6 +242,7 @@ pub(crate) fn build(s: Sources<'_, '_, '_>) -> Report {
         Some(Section::Off(off)),
         Some(Section::NotApplicable(s.not_applicable())),
         Some(Section::Capabilities(s.capabilities())),
+        Some(s.catalogues()).filter(|c| !c.is_empty()).map(Section::Catalogues),
         Some(Section::Setups(setups)),
         Some(Section::Roles(s.roles())),
         Some(Section::Audits(s.audits())),

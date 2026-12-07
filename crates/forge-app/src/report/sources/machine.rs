@@ -12,11 +12,33 @@ use forge_services::server::{Place, ServerName};
 use forge_services::start::Starter;
 
 use super::{Sources, because};
+use crate::catalogue::{Here, active};
 use crate::report::{
-    CapabilitiesSection, CapabilityLine, CommitCheck, RoleLine, RolePatternLine, ServerLine, SetupsSection, WhyLine,
+    CapabilitiesSection, CapabilityLine, CatalogueLine, CommitCheck, RoleLine, RolePatternLine, ServerLine,
+    SetupsSection, WhyLine,
 };
 
 impl Sources<'_, '_, '_> {
+    /// Each active catalogue with its reach and entry count (05.105).
+    pub(super) fn catalogues(&self) -> Vec<CatalogueLine> {
+        let Some(root) = self.loaded.root.as_deref() else {
+            return Vec::new();
+        };
+        let read = |p: &str| std::fs::read_to_string(root.join(p)).ok();
+        active(self.plan)
+            .into_iter()
+            .map(|c| {
+                let in_units = Here::active_in(self.plan, c.catalogue);
+                let here = Here { facts: self.plan.facts(), active: &in_units };
+                CatalogueLine {
+                    id: c.catalogue.id.to_string(),
+                    reach: c.catalogue.reach.into(),
+                    entries: here.count(c.catalogue, &read).unwrap_or(0),
+                }
+            })
+            .collect()
+    }
+
     pub(super) fn capabilities(&self) -> CapabilitiesSection {
         let caps = Capabilities::gather(self.plan);
         let world = self.ctx.world;

@@ -242,10 +242,11 @@ pub(crate) fn load(inputs: &Inputs, inventory: &dyn Inventory) -> Result<Catalog
     // Every other file, found.
     let mut found = |kind| gather(&layout, kind, &mut ctx.issues);
     let (rules_found, policies_found) = (found(ItemKind::Rule), found(ItemKind::Policy));
-    let (capabilities_found, setups_found) = (found(ItemKind::Capability), found(ItemKind::Setup));
+    let (capabilities_found, catalogues_found, setups_found) =
+        (found(ItemKind::Capability), found(ItemKind::Catalogue), found(ItemKind::Setup));
     let (roles_found, tools_found, commands_found) =
         (found(ItemKind::Role), found(ItemKind::Tool), found(ItemKind::Command));
-    let items = [&rules_found, &policies_found, &capabilities_found, &setups_found];
+    let items = [&rules_found, &policies_found, &capabilities_found, &catalogues_found, &setups_found];
     found::check_id_collisions(&layout, items, &mut ctx.issues);
 
     // Names.
@@ -271,6 +272,7 @@ pub(crate) fn load(inputs: &Inputs, inventory: &dyn Inventory) -> Result<Catalog
             rules: rules_found,
             policies: policies_found,
             capabilities: capabilities_found,
+            catalogues: catalogues_found,
             setups: setups_found,
         },
         &tools,
@@ -294,6 +296,7 @@ pub(crate) fn load(inputs: &Inputs, inventory: &dyn Inventory) -> Result<Catalog
         rules: catalog_items.rules,
         policies: catalog_items.policies,
         capabilities: catalog_items.capabilities,
+        catalogues: catalog_items.catalogues,
         setups: catalog_items.setups,
         roles,
         tools,

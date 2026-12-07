@@ -15,21 +15,22 @@ The core concepts. Every other term is in the [Glossary](#glossary).
 | **Rule** | A convention the project holds, decided only by deterministic facts, with the enforcements that check it, the tests that prove it and optionally a fix; policies are rules too. |
 | **Norm** | Text every session reads while its pack is active: what is true here, never what is checked. |
 | **Capability** | A procedure or tool the agent may use, selected at a trigger only when the task needs it; it never enforces. |
+| **Catalogue** | What the project already holds of one kind, read from its files, listed for the agent so it reuses rather than re-creates; it never enforces. |
 | **Setup** | A change Forge proposes to the project's own files (setup actions, setup templates, the tool-config include line); once accepted the files are the project's, except the include line, which Forge owns and `forge remove` takes out. |
 | **Tool** | An external program Forge finds or supplies, drives through versioned operations, reads output from, audits the configuration of, and may run as a server. |
 | **Project facts** | What Forge reads from the repository, and, marked as such, from the machine, to decide what applies where. |
 | **Decision** | Who a rule, capability or setup binds: `project`, `personal` or `off` with a reason; `accept` sets one finding aside. |
 | **Change** | What a run judges: an edit, a turn, a staged commit, a branch, or the whole project, against its base. |
-| **Output** | What Forge says, typed by its reader: a finding or a capability for the agent, a note for the person. |
+| **Output** | What Forge says, typed by its reader: a finding, a capability or a catalogue for the agent, a note for the person. |
 | **Session** | Forge inside one Claude Code session: hook events, turns, the guard, the reviewer and budgets. |
 
 ## Behaviours
 
 ### Readers and outputs
 
-- **01.1** Every output has exactly one reader: a finding (the agent, about its change), a capability (the agent,
-  before it works) or a note (the person). No output is shown to both.
-- **01.2** A note never reaches the agent: no hook response, deny or ask reason, Stop reason or capability holds a
+- **01.1** Every output has exactly one reader: a finding (the agent, about its change), a capability or a
+  catalogue (the agent, as it works) or a note (the person). No output is shown to both.
+- **01.2** A note never reaches the agent: no hook response, deny or ask reason, Stop reason, capability or catalogue holds a
   note's text.
 - **01.3** A finding never carries a rule id; the agent reads `path:line message` (chapter 11).
 - **01.4** Forge's own failures never block: a failure of Forge itself (a service that did not start, a pack
@@ -52,7 +53,7 @@ The core concepts. Every other term is in the [Glossary](#glossary).
 
 ### Capabilities never enforce
 
-- **01.11** A capability never produces a finding, never denies or asks, never blocks Stop and never grants a
+- **01.11** A capability or a catalogue never produces a finding, never denies or asks, never blocks Stop and never grants a
   permission. Whatever must hold is a rule; whatever is allowed is a policy.
 - **01.12** The capability selector is the only place a model takes part, and it decides only which active,
   available capabilities reach the agent at a trigger.
@@ -161,6 +162,7 @@ What a pack provides (its **kinds**) and where each is specified:
 | Rule | `rules/<name>.yaml` | 04 |
 | Policy (permission, command guard, sandbox, behaviour) | `policies/<name>.yaml` | 04 |
 | Capability | `capabilities/<name>.yaml` | 05 |
+| Catalogue | `catalogues/<name>.yaml` | 05 |
 | Setup | `setups/<name>/setup.yaml` and templates | 05 |
 | File role | `roles/<name>.yaml` | 03 |
 | Tool | `tools/<tool>.yaml` | 06 |
@@ -225,6 +227,7 @@ chapter that restates a term uses this definition.
 - **Capability name**: a capability id's last segment when no other active capability has it, else the whole id (05).
 - **Capability selector**: the port, with its configured implementation, that answers at a trigger how far each
   statement of each candidate capability holds for the task (05).
+- **Catalogue**: a pack's list of what the project holds of one kind, read from its files, for the agent (05).
 - **Catalog**: the set of every loaded pack and item, after validation (02).
 - **Change set**: the artifact changes, the drift and the resulting record, computed by one diff of a desired state
   against the actual state and the record (10).
@@ -286,6 +289,7 @@ chapter that restates a term uses this definition.
   (03).
 - **Engine function**: an action Forge itself provides, generic over pack data, from a closed list (`lock-sync`,
   `lock-updated`, `test-edits`) (04).
+- **Entry** (of a catalogue): one match of a catalogue's entry rule, named by its name metavariable (05).
 - **Evaluation time**: when a condition is judged: plan time (while planning) or run time (each time a run judges a
   change) (03).
 - **Exit code**: the status a command ends with: 0, 1, 2 or 141 (11).
@@ -367,7 +371,7 @@ chapter that restates a term uses this definition.
   arguments; an **operation call** is `{tool, op, args}` (06).
 - **Origin**: why a candidate is the change's: in a changed file, caused elsewhere, self-attributed, unlocated, or
   the whole project (08).
-- **Output**: anything Forge says, typed by its reader: a finding, a capability or a note (11).
+- **Output**: anything Forge says, typed by its reader: a finding, a capability, a catalogue or a note (11).
 - **Outside mirror**: the session's copies of files the agent writes outside the repository, the base they are judged
   against (09).
 - **Override**: a project item with the id of a bundled or project-pack item, which takes its place whole (02).

@@ -124,6 +124,9 @@ pub(crate) struct TurnData {
     /// The test edits approved this turn (09.51): repository path and test key.
     #[serde(default)]
     pub approved: BTreeSet<(String, String)>,
+    /// The catalogues given this turn (05.102).
+    #[serde(default)]
+    pub catalogues: BTreeSet<String>,
 }
 
 /// The turn's state.
@@ -203,6 +206,19 @@ impl Turn {
         }
         self
     }
+
+    /// The catalogues given this turn (05.102).
+    pub(crate) fn catalogues(&self) -> BTreeSet<String> {
+        self.data().map(|d| d.catalogues.clone()).unwrap_or_default()
+    }
+
+    /// The same turn with `ids` given.
+    pub(crate) fn with_catalogues(mut self, ids: &[String]) -> Turn {
+        if let Some(d) = self.data_mut() {
+            d.catalogues.extend(ids.iter().cloned());
+        }
+        self
+    }
 }
 
 /// What a person's prompt did to the turn.
@@ -246,6 +262,7 @@ pub(crate) fn on_person_prompt(
                     stops: StopRecord::default(),
                     advice: AdviceLedger::new(),
                     approved: BTreeSet::new(),
+                    catalogues: BTreeSet::new(),
                 }),
             },
             Err(e) => PromptStep::NoSnapshot(

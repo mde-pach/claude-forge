@@ -173,6 +173,11 @@ impl Section {
                 let lines = c.active.iter().map(CapabilityLine::text).chain(inactive);
                 heading_list(out, &format!("Capabilities ({})", c.selector), lines);
             }
+            Section::Catalogues(v) => heading_list(
+                out,
+                "Catalogues",
+                v.iter().map(|c| format!("{} ({}): {} entries", c.id, c.reach, c.entries)),
+            ),
             Section::Setups(s) if s.open.is_empty() && s.notes.is_empty() => out.push_str("Setups: complete\n"),
             Section::Setups(s) => heading_list(
                 out,

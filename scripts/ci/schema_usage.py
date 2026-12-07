@@ -10,7 +10,8 @@ import os
 import re
 
 COMBINATORS = ("oneOf", "anyOf", "allOf")
-KINDS = {"rules": "rule", "policies": "policy", "capabilities": "capability", "setups": "setup", "tools": "tool",
+KINDS = {"rules": "rule", "policies": "policy", "capabilities": "capability", "catalogues": "catalogue",
+         "setups": "setup", "tools": "tool",
          "roles": "role", "commands": "command"}
 
 
