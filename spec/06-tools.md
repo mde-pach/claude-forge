@@ -493,11 +493,13 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   setups, and not pack extensions.
 - **06.98** `forge apply` under `cache-only (disabled)` notes
   `Forge's tools were not installed: downloads are turned off (FORGE_NO_DOWNLOAD)`.
-- **06.99** `forge apply` installs the pins of every tool that an active rule calls, and of every installer they need. It
-  prints `forge: installed <tool> <version>, …` and one note per failure. A failure that is shared, such as an
-  installer, is noted once.
-- **06.100** A pin's `provision.path` executables are linked into `<cache>/path/<tool>/` when the pin is installed.
-  `<cache>/path/` contains nothing else: any other entry is removed.
+- **06.99** `forge apply` installs the pins of every tool that an active rule calls, of every tool an MCP server it
+  sets up (10.32) runs on (the server's tool and the tools Forge provides its languages through), and of every
+  installer they need. It prints `forge: installed <tool> <version>, …` and one note per failure. A failure that is
+  shared, such as an installer, is noted once.
+- **06.100** A pin's `provision.path` executables are linked into `<cache>/path/<tool>/` when the pin is installed;
+  anything else at that path (a link, a file) is replaced by the directory. `<cache>/path/` contains nothing else: any
+  other entry is removed.
 - **06.101** A tool is exposed to a session (chapter 09) when an active rule calls one of its operations in the session's
   repository, or when its `provision.expose.when` condition holds at the root. The session's `PATH` gets one
   directory for each exposed tool, in tool id order, before the inherited `PATH`, and no empty entry.

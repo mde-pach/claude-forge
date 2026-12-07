@@ -1,2 +1,2 @@
-description: "Dockerfiles and Containerfiles"
-files: ["**/Dockerfile", "**/Dockerfile.*", "**/*.Dockerfile", "**/Containerfile", "!**/*.dockerignore"]
+description: "Dockerfiles and Containerfiles, not their templates (`Dockerfile.j2`, `Dockerfile.tmpl`, …)"
+files: ["**/Dockerfile", "**/Dockerfile.*", "**/*.Dockerfile", "**/Containerfile", "!**/*.dockerignore", "!**/*.j2", "!**/*.jinja", "!**/*.jinja2", "!**/*.tmpl", "!**/*.tpl", "!**/*.template"]

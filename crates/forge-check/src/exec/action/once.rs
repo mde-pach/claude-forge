@@ -194,16 +194,9 @@ fn neutralised(
 ) -> Result<Vec<String>, String> {
     let mut out = Vec::new();
     for f in files {
-        let src = run_dir.join(f);
-        let dst = mirror.join(f);
-        let mut text = std::fs::read_to_string(&src).map_err(|e| format!("{}: {e}", src.display()))?;
-        for (from, to) in texts {
-            text = text.replace(from, to);
-        }
-        if let Some(d) = dst.parent() {
-            std::fs::create_dir_all(d).map_err(|e| format!("{}: {e}", d.display()))?;
-        }
-        std::fs::write(&dst, text).map_err(|e| format!("{}: {e}", dst.display()))?;
+        let (src, dst) = (run_dir.join(f), mirror.join(f));
+        let texts = texts.iter().map(|(a, b)| (a.as_str(), b.as_str()));
+        forge_core::fs::copy_replacing(&src, &dst, texts).map_err(|(p, e)| format!("{}: {e}", p.display()))?;
         out.push(dst.display().to_string());
     }
     Ok(out)

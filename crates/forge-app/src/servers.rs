@@ -226,25 +226,45 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
         out
     }
 
-    /// The MCP servers of the active tools with a server facet (10.32): their `.mcp.json` entry, files, tools and
-    /// plugin conflicts.
-    pub(crate) fn mcp_servers(&self, specs: &ToolSpecs) -> Vec<Server> {
-        let facts = self.facts();
+    /// The active tools with an MCP server facet whose server is set up (10.32: at least one of its languages
+    /// holds), with those languages.
+    fn mcp_holding(&self) -> Vec<(&'c Tool, &'c McpServe, Vec<String>)> {
         let active = self.plan.activation().active();
-        let name = self.root.file_name().map_or_else(|| "project".to_owned(), |n| n.to_string_lossy().into_owned());
-        facts
+        self.facts()
             .catalog()
             .tools()
             .filter(|t| t.provenance.owner.pack().is_none_or(|p| active.contains_key(p)))
             .filter_map(|tool| {
                 let section = tool.serve.as_ref()?.mcp.as_ref()?;
-                // 10.32 (177): set up only when at least one of its languages holds.
                 let holding = self.holding(section);
-                if holding.is_empty() {
-                    return None;
-                }
+                (!holding.is_empty()).then_some((tool, section, holding))
+            })
+            .collect()
+    }
+
+    /// The tools the MCP servers set up run on (06.99): each server's tool, and the tools Forge provides its holding
+    /// languages through.
+    pub(crate) fn mcp_pins(&self) -> Vec<ToolId> {
+        let mut out = Vec::new();
+        for (tool, section, holding) in self.mcp_holding() {
+            out.push(tool.id.clone());
+            let provided = section.languages.iter().filter(|l| holding.contains(&l.id));
+            out.extend(
+                provided.flat_map(|l| l.provider.forge().unwrap_or_default()).filter_map(|t| ToolId::parse(t).ok()),
+            );
+        }
+        out
+    }
+
+    /// The MCP servers of the active tools with a server facet (10.32): their `.mcp.json` entry, files, tools and
+    /// plugin conflicts.
+    pub(crate) fn mcp_servers(&self, specs: &ToolSpecs) -> Vec<Server> {
+        let name = self.root.file_name().map_or_else(|| "project".to_owned(), |n| n.to_string_lossy().into_owned());
+        self.mcp_holding()
+            .into_iter()
+            .map(|(tool, section, holding)| {
                 let tools = section.tools.as_ref();
-                Some(Server {
+                Server {
                     tool: tool.id.clone(),
                     tools: ServerTools {
                         server: section.server.clone(),
@@ -256,7 +276,7 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
                     // 10.33 (176): the runtime-state directories the facet names.
                     runtime: section.runtime.clone(),
                     conflicts: section.conflicts.as_ref().map(|c| c.plugins.clone()).unwrap_or_default(),
-                })
+                }
             })
             .collect()
     }

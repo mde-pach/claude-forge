@@ -221,14 +221,8 @@ fn neutralised(
         } else {
             (run_dir.join(p), mirror.join(p))
         };
-        let mut text = std::fs::read_to_string(&src).map_err(|source| SdkError::Io { path: src.clone(), source })?;
-        for (from, to) in texts {
-            text = text.replace(from, to);
-        }
-        if let Some(d) = dst.parent() {
-            make_dir(d)?;
-        }
-        std::fs::write(&dst, text).map_err(|source| SdkError::Io { path: dst.clone(), source })?;
+        let texts = texts.iter().map(|(a, b)| (a.as_str(), b.as_str()));
+        forge_core::fs::copy_replacing(&src, &dst, texts).map_err(|(path, source)| SdkError::Io { path, source })?;
         out.push(dst.display().to_string());
     }
     Ok(out)

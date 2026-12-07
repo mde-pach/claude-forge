@@ -6,6 +6,7 @@
 description: Serena, the code-navigation MCP server
 source:
   - project
+  - pinned
 provision:
   version: "2.1.0"
   package:

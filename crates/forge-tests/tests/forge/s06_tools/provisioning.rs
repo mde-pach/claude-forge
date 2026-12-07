@@ -305,17 +305,21 @@ fn s06_98_apply_without_downloads_says_so() {
 }
 
 #[test]
-fn s06_99_apply_installs_the_pins_active_rules_call() {
-    let p = actionlint_project();
-    let pin = bundled_pin(ACTIONLINT);
-
-    let run = p.cold(["apply", "--yes"]).run();
-
+fn s06_99_apply_installs_the_pins_active_rules_and_mcp_servers_run_on() {
+    let installed = |run: &forge_tests::Run, tool: &str| {
+        let pin = bundled_pin(tool);
+        run.stderr.lines().any(|l| l.starts_with("forge: installed ") && l.contains(&format!("{tool} {pin}")))
+    };
+    let run = actionlint_project().cold(["apply", "--yes"]).run();
     run.success();
-    assert!(
-        run.stderr.lines().any(|l| l.starts_with("forge: installed ") && l.contains(&format!("actionlint {pin}"))),
-        "{run:?}"
-    );
+    assert!(installed(&run, ACTIONLINT), "{run:?}");
+
+    // Serena, the MCP server a Python project gets
+    let p = Project::new();
+    p.file("app.py", "x: int = 1\n");
+    let run = p.cold(["apply", "--yes"]).run();
+    run.success();
+    assert!(installed(&run, "serena"), "{run:?}");
 }
 
 #[test]
@@ -323,10 +327,13 @@ fn s06_100_the_path_directory_holds_only_the_pins_path_executables() {
     let p = ty_project();
     p.private_cache();
     fs::create_dir_all(p.cache_root().join("path/junk")).expect("test setup");
+    // an earlier layout's link where ty's directory goes
+    std::os::unix::fs::symlink("/bin/sh", p.cache_root().join("path/ty")).expect("test setup");
 
     p.cold(["apply", "--yes"]).run().success();
 
     let path = p.cache_root().join("path");
+    assert!(path.join("ty").is_dir() && !path.join("ty").is_symlink(), "the link gave way to ty's PATH directory");
     assert!(path.join("ty/ty").exists(), "ty is linked into its PATH directory");
     assert!(!path.join("junk").exists(), "any other entry is removed");
 }
@@ -338,15 +345,15 @@ fn s06_101_a_tool_an_active_rule_calls_is_on_the_sessions_path() {
 
     p.session().session_start("startup");
 
-    // Other exposed tools (ty's installer uv, by its `expose.when`) may share the line: ty's directory is on it.
+    // ty, which a rule calls; uv, by its `expose.when` (a pyproject project). Several may share a line.
     let env = fs::read_to_string(p.env_file()).unwrap_or_default();
-    let ty_dir = p.cache_root().join("path/ty").display().to_string();
-    assert!(
-        env.lines().any(|l| l.starts_with("export PATH=")
-            && l.ends_with(":$PATH")
-            && l.split([':', '=']).any(|d| d == ty_dir)),
-        "{env}"
-    );
+    let on_path = |tool: &str| {
+        let dir = p.cache_root().join("path").join(tool).display().to_string();
+        env.lines()
+            .any(|l| l.starts_with("export PATH=") && l.ends_with(":$PATH") && l.split([':', '=']).any(|d| d == dir))
+    };
+    assert!(on_path("ty"), "{env}");
+    assert!(on_path("uv"), "{env}");
 }
 
 #[test]

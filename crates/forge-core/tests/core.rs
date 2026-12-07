@@ -482,3 +482,18 @@ proptest! {
         prop_assert_eq!(lines::removed(&text, ""), text_lines.iter().map(String::as_str).collect::<Vec<_>>());
     }
 }
+
+// ----- copies with texts replaced (06 Formats, "Runs": `copies`) -----
+
+#[rstest]
+#[case::text(b"a gitleaks:allow b\n".as_slice(), b"a gitleaks:off b\n".as_slice())]
+#[case::not_utf8(b"\xc4\xe3 gitleaks:allow \xba\xc3\n".as_slice(), b"\xc4\xe3 gitleaks:off \xba\xc3\n".as_slice())]
+#[case::overlapping(b"aaa".as_slice(), b"ba".as_slice())]
+fn copy_replacing_replaces_on_bytes(#[case] content: &[u8], #[case] want: &[u8]) {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let (src, dst) = (dir.path().join("in"), dir.path().join("out/sub/in"));
+    std::fs::write(&src, content).expect("write");
+    let texts = [("gitleaks:allow", "gitleaks:off"), ("aa", "b")];
+    forge_core::fs::copy_replacing(&src, &dst, texts).expect("copied");
+    assert_eq!(std::fs::read(&dst).expect("read"), want);
+}

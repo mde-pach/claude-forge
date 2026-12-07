@@ -31,6 +31,10 @@ impl Provisioner<'_> {
         let dir = self.home.path_dir(&pin.tool);
         let fail =
             |e: io::Error| Box::new((pin.tool.clone(), Self::cache_err(pin, "cannot link its PATH directory")(e)));
+        // Anything else at the directory's path (a link or a file an earlier layout left) gives way to it.
+        if fs::symlink_metadata(&dir).is_ok_and(|m| !m.is_dir()) {
+            fs::remove_file(&dir).map_err(fail)?;
+        }
         fs::create_dir_all(&dir).map_err(fail)?;
         for name in &pin.path {
             let (target, link) = (exe.with_file_name(name), dir.join(name));
