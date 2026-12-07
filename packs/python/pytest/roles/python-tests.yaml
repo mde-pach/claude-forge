@@ -8,7 +8,7 @@ config:
       - {file: tox.ini, format: ini, key: pytest}
       - {file: setup.cfg, format: ini, key: "tool:pytest"}
     values:
-      dirs: {key: testpaths, list: true, path: repo, default: [""]}
-      names: {key: python_files, list: true, default: ["test_*.py", "*_test.py"]}
+      dirs: {key: testpaths, steps: [{capture: '\S+'}], path: repo, default: [""]}
+      names: {key: python_files, steps: [{capture: '\S+'}], default: ["test_*.py", "*_test.py"]}
     needs: [dirs, names]
     patterns: ["{dirs}/**/{names}", "**/conftest.py"]

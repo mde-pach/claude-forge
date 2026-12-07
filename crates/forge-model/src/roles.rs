@@ -9,9 +9,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use forge_core::glob::{Dialect, Glob};
 use forge_packs::ids::RoleName;
 use forge_packs::model::project::RoleChange;
-use forge_packs::model::role_config::{Invalid, Nearest, Part, PathBase, RoleValue, Source, Split};
+use forge_packs::model::role_config::{Invalid, Nearest, Part, PathBase, RoleValue, Source, Step};
 use forge_packs::model::support::{Role, RoleAnchor, RoleMarker};
-use forge_packs::model::values::Pattern;
+
 use forge_packs::model::values::{DataFormat, Polarity};
 use forge_packs::{Catalog, ProjectConfig};
 use serde_json::Value;
@@ -263,11 +263,6 @@ fn read_source(s: &Source, files: &RepoFiles) -> Option<Doc> {
     }
     let file = s.file.as_ref()?;
     let text = files.text(file)?;
-    if let Some(re) = &s.regex {
-        let c = re.regex().captures(text.as_ref()).ok().flatten()?;
-        let value = Value::String(c.get(1).or_else(|| c.get(0))?.as_str().to_owned());
-        return Some(Doc { file: file.clone(), value });
-    }
     let parsed = s.format.unwrap_or(DataFormat::Text).parse(&text).ok()?;
     let found = match s.key.as_slice() {
         [] => Some(parsed),
@@ -287,120 +282,51 @@ fn read_source(s: &Source, files: &RepoFiles) -> Option<Doc> {
     if s.is.is_some_and(|k| !doc::is_kind(&value, k)) {
         return None;
     }
-    Some(Doc { file: file.clone(), value })
+    if s.steps.is_empty() {
+        return Some(Doc { file: file.clone(), value });
+    }
+    let items: Vec<Value> =
+        items(&value).into_iter().flat_map(|i| Step::run(&s.steps, i)).flatten().map(Value::String).collect();
+    (!items.is_empty()).then(|| Doc { file: file.clone(), value: Value::Array(items) })
 }
 
-/// A value as read.
-struct Read {
-    /// Its items; `None` when absent.
-    items: Option<Vec<String>>,
-    /// Whether its key was in the source.
-    found: bool,
-    /// Whether it was read non-empty (before its default).
-    read: bool,
+/// A value's items: a list's strings, else the value itself.
+fn items(v: &Value) -> Vec<String> {
+    match v {
+        Value::Array(a) => a.iter().filter_map(Value::as_str).map(str::to_owned).collect(),
+        Value::String(s) if !s.is_empty() => vec![s.clone()],
+        Value::Bool(_) | Value::Number(_) => vec![v.to_string()],
+        _ => Vec::new(),
+    }
 }
 
 /// An invalid item of a `fail` value: the part does not apply.
 struct Failed;
 
-fn split(s: &str, spec: Option<&Split>, doc: &Doc) -> Vec<String> {
-    let whitespace = || s.split_whitespace().map(str::to_owned).collect();
-    let Some(spec) = spec else {
-        return whitespace();
-    };
-    if !spec.in_.is_empty() && !spec.in_.contains(&doc.file) {
-        return whitespace();
-    }
-    let sep = match (&spec.sep, &spec.by) {
-        (Some(sep), _) => sep.clone(),
-        (None, Some(by)) => {
-            let chosen = doc::navigate(&doc.value, by)
-                .and_then(|v| v.as_str().map(str::to_owned))
-                .or_else(|| spec.default.clone())
-                .unwrap_or_default();
-            spec.map.get(&chosen).or(spec.other.as_ref()).cloned().unwrap_or_else(|| "whitespace".into())
-        }
-        (None, None) => "whitespace".into(),
-    };
-    if sep == "whitespace" { whitespace() } else { s.split(sep.as_str()).map(str::to_owned).collect() }
-}
-
-/// Every match's capture of the first expression, then within each the first match's capture of each next one.
-fn captures(text: &str, res: &[Pattern]) -> Vec<String> {
-    let group = |c: fancy_regex::Captures<'_, str>| c.get(1).or_else(|| c.get(0)).map(|m| m.as_str().to_owned());
-    let Some((first, rest)) = res.split_first() else {
-        return Vec::new();
-    };
-    let mut out: Vec<String> = first.regex().captures_iter(text).filter_map(Result::ok).filter_map(group).collect();
-    for re in rest {
-        out = out.iter().filter_map(|t| re.regex().captures(t.as_str()).ok().flatten().and_then(group)).collect();
-    }
-    out
-}
-
-fn read_value(files: &RepoFiles, doc: Option<&Doc>, spec: &RoleValue, notes: &mut Vec<String>) -> Result<Read, Failed> {
+/// A value's items as read from `doc` (before its default).
+fn read_value(files: &RepoFiles, doc: &Doc, spec: &RoleValue, notes: &mut Vec<String>) -> Result<Vec<String>, Failed> {
     let own = spec.from.as_ref().map(|s| read_source(s, files));
-    let doc = match &own {
-        Some(d) => d.as_ref(),
-        None => doc,
+    let Some(doc) = own.as_ref().map_or(Some(doc), Option::as_ref) else {
+        return Ok(Vec::new());
     };
-    let mut raw = doc.and_then(|d| match &spec.key {
-        Some(k) => doc::navigate(&d.value, k),
-        None => Some(d.value.clone()),
-    });
-    if let (false, Some(Value::String(text))) = (spec.regex.is_empty(), &raw) {
-        raw = Some(Value::Array(captures(text, &spec.regex).into_iter().map(Value::String).collect()));
-    }
-    let found = raw.is_some();
-    let mut items: Option<Vec<String>> = match (&raw, doc) {
-        (Some(raw), Some(doc)) if spec.list => Some(match raw {
-            Value::Array(a) => a.iter().filter_map(Value::as_str).map(str::to_owned).collect(),
-            Value::String(s) => split(s, spec.split.as_ref(), doc),
-            _ => Vec::new(),
-        }),
-        (Some(Value::String(s)), _) if !s.is_empty() => Some(vec![s.clone()]),
-        (Some(v @ (Value::Bool(_) | Value::Number(_))), _) => Some(vec![v.to_string()]),
-        // A list value gives each of its items (03.46), each checked on its own (03.47).
-        (Some(Value::Array(a)), _) => Some(a.iter().filter_map(Value::as_str).map(str::to_owned).collect()),
-        _ => None,
+    let raw = match &spec.key {
+        Some(k) => doc::navigate(&doc.value, k),
+        None => Some(doc.value.clone()),
     };
-    if let (Some(list), Some(doc)) = (items.as_mut(), doc) {
-        let mut each: Vec<String> = Vec::new();
-        for item in list.drain(..) {
-            let item = if spec.skip_empty {
-                let t = item.trim();
-                if t.is_empty() {
-                    continue;
-                }
-                t.to_owned()
-            } else {
-                item
-            };
-            match &spec.extract {
-                Some(re) => each.extend(
-                    re.regex()
-                        .captures_iter(&item)
-                        .filter_map(Result::ok)
-                        .filter_map(|c| c.get(1).map(|m| m.as_str().to_owned())),
-                ),
-                None => each.push(item),
-            }
-        }
-        let mut kept = Vec::new();
-        for item in each {
-            match transform(&item, spec, doc) {
+    let Some(raw) = raw else {
+        return Ok(Vec::new());
+    };
+    let mut kept = Vec::new();
+    for item in items(&raw) {
+        for x in Step::run(&spec.steps, item.clone()) {
+            match x.and_then(|x| as_path(x, spec.path, doc)) {
                 Some(x) if spec.nonempty && x.is_empty() => {}
                 Some(x) => kept.push(x),
                 None => {
                     if let Some(n) = &spec.note {
-                        notes.push(forge_core::template::fill(
-                            n,
-                            &[
-                                ("source", &doc.file),
-                                ("value", &item),
-                                ("raw", &raw.as_ref().map(Value::to_string).unwrap_or_default()),
-                            ],
-                        ));
+                        let raw = raw.to_string();
+                        let vars = [("source", doc.file.as_str()), ("value", item.as_str()), ("raw", raw.as_str())];
+                        notes.push(forge_core::template::fill(n, &vars));
                     }
                     if spec.invalid == Invalid::Fail {
                         return Err(Failed);
@@ -408,55 +334,19 @@ fn read_value(files: &RepoFiles, doc: Option<&Doc>, spec: &RoleValue, notes: &mu
                 }
             }
         }
-        *list = kept;
-        if !spec.list && list.is_empty() {
-            items = None;
-        }
     }
-    let read = items.as_ref().is_some_and(|i| !i.is_empty());
-    if !read && let Some(d) = &spec.default {
-        items = Some(d.clone());
-    }
-    Ok(Read { items, found, read })
+    Ok(kept)
 }
 
-/// An item checked and changed as its value says; `None`: invalid (03.47).
-fn transform(item: &str, spec: &RoleValue, doc: &Doc) -> Option<String> {
-    if let Some(re) = &spec.matches
-        && !re.is_match(item)
-    {
-        return None;
+/// An item as a repository path relative to `base`; `None`: it is not one (03.47). Without a base a value still
+/// fills repository patterns (03.62): one that is absolute or leaves the repository is invalid.
+fn as_path(x: String, base: Option<PathBase>, doc: &Doc) -> Option<String> {
+    match base {
+        Some(PathBase::Repo) => repo_path(&x, ""),
+        Some(PathBase::File) => repo_path(&x, dirname(&doc.file)),
+        None if x.is_empty() || repo_path(&x, "").is_some() => Some(x),
+        None => None,
     }
-    let mut x = match &spec.strip_prefix {
-        Some(p) => item.strip_prefix(p.as_str())?.to_owned(),
-        None => item.to_owned(),
-    };
-    if spec.module_path {
-        x = x.replace('.', "/");
-    }
-    if let Some(here) = &spec.here
-        && let Some(rest) = x.trim().strip_prefix(here.as_str())
-    {
-        x = rest.strip_prefix(['/', '\\']).unwrap_or(rest).to_owned();
-    }
-    match spec.path {
-        Some(base) => {
-            let base = match base {
-                PathBase::Repo => "",
-                PathBase::File => dirname(&doc.file),
-            };
-            x = repo_path(&x, base)?;
-        }
-        // A value fills repository patterns (03.62): one that is absolute or leaves the repository is invalid.
-        None if !x.is_empty() && repo_path(&x, "").is_none() => return None,
-        None => {}
-    }
-    if let Some(re) = &spec.dirname_if
-        && re.is_match(&x)
-    {
-        x = dirname(&x).to_owned();
-    }
-    Some(x)
 }
 
 /// A path from a config file, as a repository path (`./x/` → `x`); `None` when it is absolute or leaves the
@@ -528,12 +418,12 @@ fn apply_values(
     let mut read = BTreeMap::new();
     let mut nonempty = Vec::new();
     for (name, spec) in values {
-        let r = read_value(files, Some(doc), spec, notes).ok()?;
-        if r.read {
+        let items = read_value(files, doc, spec, notes).ok()?;
+        if !items.is_empty() {
             nonempty.push(name.clone());
-        }
-        if let Some(items) = r.items {
             read.insert(name.clone(), items);
+        } else if let Some(d) = &spec.default {
+            read.insert(name.clone(), d.clone());
         }
     }
     if !needs.is_empty() && !needs.iter().any(|w| nonempty.contains(w)) {
@@ -553,16 +443,6 @@ fn read_part(p: &Part, files: &RepoFiles, notes: &mut Vec<String>) -> Option<Vec
         return Some(p.patterns.iter().map(|g| (g.clone(), PatternSource::Default)).collect());
     }
     let doc = p.from.iter().find_map(|s| read_source(s, files))?;
-    for u in &p.unless {
-        let mut scratch = Vec::new();
-        let found = p
-            .values
-            .get(u)
-            .is_some_and(|spec| read_value(files, Some(&doc), spec, &mut scratch).is_ok_and(|r| r.found));
-        if found {
-            return None;
-        }
-    }
     let mut templates = p.patterns.clone();
     if let Some(each) = &p.each {
         templates.extend(each.files.iter().cloned());

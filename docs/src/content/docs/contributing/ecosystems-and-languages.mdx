@@ -136,13 +136,14 @@ config:
       - {file: pytest.ini, format: ini, key: pytest, even_empty: true}
       - {file: pyproject.toml, format: toml, key: [tool.pytest.ini_options, tool.pytest]}
     values:
-      dirs: {key: testpaths, list: true, path: repo, default: [""]}
-      names: {key: python_files, list: true, default: ["test_*.py", "*_test.py"]}
+      dirs: {key: testpaths, steps: [{capture: '\S+'}], path: repo, default: [""]}
+      names: {key: python_files, steps: [{capture: '\S+'}], default: ["test_*.py", "*_test.py"]}
     needs: [dirs, names]
     patterns: ["{dirs}/**/{names}", "**/conftest.py"]
 ```
 
-`files` are the default patterns; `config` parts read patterns from the tools' own configuration; `part_of` makes a
+`files` are the default patterns; `config` parts read patterns from the tools' own configuration, each value's items going
+through its `steps` (`capture`, `replace`, `keep`: regular expressions); `part_of` makes a
 role part of an **umbrella role**. Role **markers**, listed in `marks` (`tests`, `vendored`, `excluded`, `non_source`, `prose`,
 `packaging`, …) are what the engine reads — never a role's name: files of an `excluded` role are never part of a change,
 a `tests` role's files are guarded by the test-edit ask. A project changes a role's patterns in `forge.yaml`'s `roles`

@@ -1,6 +1,6 @@
 //! A role's patterns read from tools' configuration (spec 03 Formats, `roles/<name>.yaml` `config`: Part, Source,
-//! Value): the file format and the model are one type, its expressions compiled as they are read. forge-model's
-//! roles read them.
+//! Value, Step): the file format and the model are one type, its expressions compiled as they are read.
+//! forge-model's roles read them.
 
 use std::collections::BTreeMap;
 
@@ -27,9 +27,6 @@ pub struct Part {
     /// It applies only when one of these values was read non-empty.
     #[serde(default)]
     pub needs: Vec<String>,
-    /// It does not apply when one of these values' keys is in the source.
-    #[serde(default)]
-    pub unless: Vec<String>,
     /// The patterns when it does not apply.
     #[serde(default)]
     pub otherwise: Vec<String>,
@@ -74,7 +71,7 @@ pub struct Nearest {
 }
 
 /// Where a part or a value reads: `{exists: path}`, or `{file}` read as its `format` (absent: text) at its `key`,
-/// or the first capture of `regex` in its text.
+/// then through its `steps`.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Source {
@@ -88,8 +85,9 @@ pub struct Source {
     #[serde(default, deserialize_with = "one_or_many")]
     #[schemars(with = "OneOrMany<String>")]
     pub key: Vec<String>,
-    /// The expression whose first capture is the value.
-    pub regex: Option<Pattern>,
+    /// The steps its value goes through; a source they leave no item is not found.
+    #[serde(default)]
+    pub steps: Vec<Step>,
     /// A missing key reads as an empty table.
     #[serde(default)]
     #[schemars(with = "Option<True>", transform = no_default)]
@@ -101,42 +99,16 @@ pub struct Source {
 /// How a value is read and changed, in the field order of the spec.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-#[expect(clippy::struct_excessive_bools, reason = "each is a marker of the file format (`list: true`)")]
 pub struct RoleValue {
     /// The dotted key (`*` every entry, `a|b` the first present); absent: the source's value.
     pub key: Option<String>,
     /// Its own source.
     pub from: Option<Source>,
-    /// Expressions: every match's capture of the first, then within each the first match's capture of each next.
-    #[serde(default, deserialize_with = "patterns")]
-    #[schemars(with = "OneOrMany<String>")]
-    pub regex: Vec<Pattern>,
-    /// The value is a list.
+    /// The steps each item goes through, in order.
     #[serde(default)]
-    #[schemars(with = "Option<True>", transform = no_default)]
-    pub list: bool,
-    /// How a list written as a string splits.
-    pub split: Option<Split>,
-    /// Blank items are dropped and the others trimmed.
-    #[serde(default)]
-    #[schemars(with = "Option<True>", transform = no_default)]
-    pub skip_empty: bool,
-    /// The expression whose captures are the items.
-    pub extract: Option<Pattern>,
-    /// The expression an item must match.
-    pub matches: Option<Pattern>,
-    /// The prefix an item must have, removed.
-    pub strip_prefix: Option<String>,
-    /// A dotted module path becomes a path.
-    #[serde(default)]
-    #[schemars(with = "Option<True>", transform = no_default)]
-    pub module_path: bool,
-    /// A prefix removed from an item.
-    pub here: Option<String>,
+    pub steps: Vec<Step>,
     /// What an item's path is relative to.
     pub path: Option<PathBase>,
-    /// The expression whose match makes an item its directory.
-    pub dirname_if: Option<Pattern>,
     /// Empty items are dropped.
     #[serde(default)]
     #[schemars(with = "Option<True>", transform = no_default)]
@@ -152,24 +124,43 @@ pub struct RoleValue {
     pub note: Option<String>,
 }
 
-/// How a list written as a string splits (`split`).
+/// One step an item goes through.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct Split {
-    /// The separator (`whitespace`: any run of blanks).
-    pub sep: Option<String>,
-    /// The key whose value chooses the separator in `map`.
-    pub by: Option<String>,
-    /// Separators by that value.
-    #[serde(default)]
-    pub map: BTreeMap<String, String>,
-    /// The separator for a value `map` lacks.
-    pub other: Option<String>,
-    /// The value when the key is absent.
-    pub default: Option<String>,
-    /// The files it applies to; empty: every file.
-    #[serde(rename = "in", default)]
-    pub in_: Vec<String>,
+#[serde(rename_all = "lowercase", deny_unknown_fields)]
+pub enum Step {
+    /// Each match's first group (else the whole match) is an item; an item with no match is dropped.
+    Capture(Pattern),
+    /// Every match is replaced (`$1` names a group).
+    Replace(Pattern, String),
+    /// An item that does not match is invalid.
+    Keep(Pattern),
+}
+
+impl Step {
+    /// `item` through `steps`, in order: the items it gives, `None` for each that became invalid.
+    pub fn run(steps: &[Step], item: String) -> Vec<Option<String>> {
+        let mut items = vec![Some(item)];
+        for step in steps {
+            items = items.into_iter().flat_map(|x| x.map_or_else(|| vec![None], |x| step.apply(x))).collect();
+        }
+        items
+    }
+
+    fn apply(&self, item: String) -> Vec<Option<String>> {
+        match self {
+            Step::Capture(re) => re
+                .regex()
+                .captures_iter(&item)
+                .filter_map(Result::ok)
+                .filter_map(|c| c.get(1).or_else(|| c.get(0)).map(|m| Some(m.as_str().to_owned())))
+                .collect(),
+            Step::Replace(re, with) => {
+                let replaced = re.regex().try_replacen(&item, 0, with.as_str()).map(|r| r.into_owned());
+                vec![Some(replaced.unwrap_or(item))]
+            }
+            Step::Keep(re) => vec![re.is_match(&item).then_some(item)],
+        }
+    }
 }
 
 /// What a path read is relative to.
@@ -194,10 +185,6 @@ pub enum Invalid {
 }
 
 fn one_or_many<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<String>, D::Error> {
-    OneOrMany::deserialize(d).map(OneOrMany::into_vec)
-}
-
-fn patterns<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<Pattern>, D::Error> {
     OneOrMany::deserialize(d).map(OneOrMany::into_vec)
 }
 

@@ -86,14 +86,6 @@
           "description": "It applies only when one of these values was read non-empty.",
           "default": []
         },
-        "unless": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "It does not apply when one of these values' keys is in the source.",
-          "default": []
-        },
         "otherwise": {
           "type": "array",
           "items": {
@@ -161,12 +153,12 @@
           "description": "The dotted key; several: the tables found, merged in order; absent: the whole document.",
           "default": []
         },
-        "regex": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The expression whose first capture is the value."
+        "steps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Step"
+          },
+          "description": "The steps its value goes through; a source they leave no item is not found."
         },
         "even_empty": {
           "enum": [
@@ -187,7 +179,7 @@
           "description": "The kind the value must be."
         }
       },
-      "description": "Where a part or a value reads: `{exists: path}`, or `{file}` read as its `format` (absent: text) at its `key`,\nor the first capture of `regex` in its text."
+      "description": "Where a part or a value reads: `{exists: path}`, or `{file}` read as its `format` (absent: text) at its `key`,\nthen through its `steps`."
     },
     "DataFormat": {
       "type": "string",
@@ -215,6 +207,60 @@
         }
       ],
       "description": "One value or a list of them."
+    },
+    "Step": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "capture": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "capture"
+          ],
+          "additionalProperties": false,
+          "description": "Each match's first group (else the whole match) is an item; an item with no match is dropped."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "replace": {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "replace"
+          ],
+          "additionalProperties": false,
+          "description": "Every match is replaced (`$1` names a group)."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "keep": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "keep"
+          ],
+          "additionalProperties": false,
+          "description": "An item that does not match is invalid."
+        }
+      ],
+      "description": "One step an item goes through."
     },
     "ValueKind": {
       "type": "string",
@@ -250,69 +296,12 @@
           ],
           "description": "Its own source."
         },
-        "regex": {
-          "$ref": "#/$defs/OneOrMany",
-          "description": "Expressions: every match's capture of the first, then within each the first match's capture of each next."
-        },
-        "list": {
-          "enum": [
-            true,
-            null
-          ],
-          "description": "The value is a list."
-        },
-        "split": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Split"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "How a list written as a string splits."
-        },
-        "skip_empty": {
-          "enum": [
-            true,
-            null
-          ],
-          "description": "Blank items are dropped and the others trimmed."
-        },
-        "extract": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The expression whose captures are the items."
-        },
-        "matches": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The expression an item must match."
-        },
-        "strip_prefix": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The prefix an item must have, removed."
-        },
-        "module_path": {
-          "enum": [
-            true,
-            null
-          ],
-          "description": "A dotted module path becomes a path."
-        },
-        "here": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "A prefix removed from an item."
+        "steps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Step"
+          },
+          "description": "The steps each item goes through, in order."
         },
         "path": {
           "anyOf": [
@@ -324,13 +313,6 @@
             }
           ],
           "description": "What an item's path is relative to."
-        },
-        "dirname_if": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The expression whose match makes an item its directory."
         },
         "nonempty": {
           "enum": [
@@ -356,57 +338,6 @@
         }
       },
       "description": "How a value is read and changed, in the field order of the spec."
-    },
-    "Split": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "sep": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The separator (`whitespace`: any run of blanks)."
-        },
-        "by": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The key whose value chooses the separator in `map`."
-        },
-        "map": {
-          "type": "object",
-          "additionalProperties": {
-            "type": "string"
-          },
-          "description": "Separators by that value.",
-          "default": {}
-        },
-        "other": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The separator for a value `map` lacks."
-        },
-        "default": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The value when the key is absent."
-        },
-        "in": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "The files it applies to; empty: every file.",
-          "default": []
-        }
-      },
-      "description": "How a list written as a string splits (`split`)."
     },
     "PathBase": {
       "oneOf": [

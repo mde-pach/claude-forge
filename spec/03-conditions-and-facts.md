@@ -104,7 +104,7 @@
 - **03.62** A role's own globs (`files`, a part's `otherwise`) are relative to the unit holding the file: a repository file is of the role when the glob matches its path within the deepest unit holding it. Patterns read from a tool's configuration and `forge.yaml`'s `roles` are repository paths. Vendored directories are found before units (03.19), so the roles marked `vendored` are matched from the repository root.
 - **03.44** `part_of` is the only way roles compose: a role's patterns never name another role; a pattern starting with `@` is rejected.
 - **03.45** A `part_of` naming an unknown role, or a cycle through `part_of`, is rejected.
-- **03.46** A role's tool config is read as data (INI, TOML, JSON, YAML, text); a code config gives only what a `text` or `regex` source reads from it.
+- **03.46** A role's tool config is read as data (INI, TOML, JSON, YAML, text); a code config gives only what its text, through steps, gives.
 - **03.47** A config value that is not a repository path (absolute, leaving the repository, a package resource) is dropped, or makes its part not apply when the value says `invalid: fail`, and shows its note under the role.
 - **03.48** Roles are computed once per command from the packs, the project layer, the tool configs and `forge.yaml`; every site uses the same effective patterns.
 - **03.49** A role is defined whether its pack is active or not; an item may name any loaded role.
@@ -290,14 +290,15 @@ Part:
 | `values` | map name → Value | Values read, used as `{name}` in `patterns`. |
 | `patterns` | list of template | `{name}` replaced by the value; a list value gives one pattern per item; an empty segment collapses. |
 | `needs` | list of value name | Applies only when one of these values was read non-empty. |
-| `unless` | list of value name | Does not apply when one of these values' keys is in the source. |
 | `otherwise` | list of glob | Patterns (source `default`) when the part does not apply. |
 | `each` | `{files, matches?, values, needs?, patterns}` | Reads each matching file in turn as the source. |
 | `nearest` | `{file, skip, format, key, equals}` | Each `file` manifest whose `key` equals `equals` gives `{dir}`; manifests below that do not are excluded. |
 
-Source: `{file, format?, key?: key | [key], is?, even_empty?}` (the file as its `format`, absent: text, at its `key`, absent: the whole document; several keys: the tables found, merged; `even_empty`: a missing key reads as an empty table), `{file, regex}` (the first capture), `{exists: path}`.
+Source: `{file, format?, key?: key | [key], is?, even_empty?, steps?}` (the file as its `format`, absent: text, at its `key`, absent: the whole document; several keys: the tables found, merged; `even_empty`: a missing key reads as an empty table; `steps`: its items through them, not found when none is left), `{exists: path}`.
 
-Value: `key` (a key path, chapter 04 Formats; a wildcard path gives the list of what it reaches), `from` (its own Source), `regex`, `list`, `split: {sep | by, map, other, default, in}`, `skip_empty`, `extract`, `matches`, `strip_prefix`, `module_path`, `here`, `path: repo | file`, `dirname_if`, `nonempty`, `default`, `invalid: drop | fail`, `note` (template with `{source}`, `{value}`, `{raw}`), applied in that order.
+Value: `key` (a key path, chapter 04 Formats; a wildcard path gives the list of what it reaches), `from` (its own Source), `steps`, `path: repo | file`, `nonempty`, `default`, `invalid: drop | fail`, `note` (template with `{source}`, `{value}`, `{raw}`), applied in that order. A value's items are a list's strings, else the value itself; an empty one is not read.
+
+Step: `{capture: regex}` (each match's first group, else the whole match, is an item; an item with no match is dropped), `{replace: [regex, text]}` (every match replaced; `$1` names a group), `{keep: regex}` (an item that does not match is invalid).
 
 Glob syntax everywhere: `**` spans directories, `*` and `?` one segment, `[0-9]` and `[!x]` one character, `{a,b}` alternatives, a leading `!` excludes.
 

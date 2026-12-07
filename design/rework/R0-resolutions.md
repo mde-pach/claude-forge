@@ -509,3 +509,8 @@ consistency pass and for the code. `NN.M` refer to the first draft's numbering.
      PATH by naming it in `tools` (04.73) and nothing refuses a bare name; a tool server's paths are its input's
      fields under `serve.mcp.paths` (04.97), not a key list in the host adapter; `forge status` always renders
      `capabilities` (11.19).
+245. A role's config values change through one pipeline of data steps (ledger 7.3, the owner's option a): `capture`,
+     `replace` and `keep`, on a value's items and on a source's value. They replace `regex`, `extract`, `split`,
+     `skip_empty`, `matches`, `strip_prefix`, `module_path`, `here`, `dirname_if`, `list` and `unless`. `split` is
+     not a step: a `capture` of every match tokenises (`'\S+'`, `'[^,\s](?:[^,]*[^,\s])?'`). Alembic's
+     `version_locations` splits at any separator `path_separator` may choose; `nearest` and `each` stay.

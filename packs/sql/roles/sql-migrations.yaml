@@ -3,15 +3,14 @@ files: ["db/migration/**/*.sql", "supabase/migrations/*.sql", "db/migrations/*.s
 config:
   # Flyway's filesystem: locations replace its default
   - from:
-      - {file: flyway.conf, regex: '(?m)^\s*flyway\.locations\s*=\s*(.+)$'}
-      - {file: conf/flyway.conf, regex: '(?m)^\s*flyway\.locations\s*=\s*(.+)$'}
+      # flyway.locations' comma-separated locations, trimmed (blank ones left out)
+      - {file: flyway.conf, steps: [{capture: '(?m)^\s*flyway\.locations\s*=\s*(.+)$'}, {capture: '[^,\s](?:[^,]*[^,\s])?'}]}
+      - {file: conf/flyway.conf, steps: [{capture: '(?m)^\s*flyway\.locations\s*=\s*(.+)$'}, {capture: '[^,\s](?:[^,]*[^,\s])?'}]}
       - {file: flyway.toml, format: toml, key: flyway.locations}
     values:
       dirs:
-        list: true
-        split: {sep: ",", in: [flyway.conf, conf/flyway.conf]}
-        skip_empty: true
-        strip_prefix: "filesystem:"
+        # a filesystem: location
+        steps: [{keep: '^filesystem:'}, {replace: ['^filesystem:', '']}]
         path: repo
         note: "{source}: location {value} is not a directory of the repository (set files: sql-migrations in forge.yaml)"
     needs: [dirs]
@@ -27,5 +26,5 @@ config:
   # Atlas: each migration dir
   - from: [{file: atlas.hcl, format: text}]
     values:
-      dirs: {regex: '\bdir\s*=\s*"file://([^"?]+)', list: true, path: repo, default: [migrations]}
+      dirs: {steps: [{capture: '\bdir\s*=\s*"file://([^"?]+)'}], path: repo, default: [migrations]}
     patterns: ["{dirs}/*.sql"]

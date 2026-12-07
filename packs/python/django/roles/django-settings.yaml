@@ -8,5 +8,5 @@ config:
       - {file: tox.ini, format: ini, key: pytest}
       - {file: setup.cfg, format: ini, key: "tool:pytest"}
     values:
-      module: {key: DJANGO_SETTINGS_MODULE, matches: '^[A-Za-z_][\w.]*$', invalid: fail, module_path: true}
+      module: {key: DJANGO_SETTINGS_MODULE, steps: [{keep: '^[A-Za-z_][\w.]*$'}, {replace: ['\.', '/']}], invalid: fail}
     patterns: ["{module}.py", "{module}/*.py"]

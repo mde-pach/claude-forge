@@ -12,9 +12,9 @@ config:
       - {file: drizzle.config.json, format: text}
     values:
       schema:
-        regex: '(?m)^[ \t]*["'']?schema["'']?[ \t]*:[ \t]*(\[[^\]]*\]|"[^"]*"|''[^'']*''|`[^`]*`)'
-        list: true
-        extract: '["''`]([^"''`]+)["''`]'
-        matches: '[./*]'
+        steps:
+          - capture: '(?m)^[ \t]*["'']?schema["'']?[ \t]*:[ \t]*(\[[^\]]*\]|"[^"]*"|''[^'']*''|`[^`]*`)'
+          - capture: '["''`]([^"''`]+)["''`]'
+          - keep: '[./*]'
         path: repo
     patterns: ["{schema}", "{schema}/**"]

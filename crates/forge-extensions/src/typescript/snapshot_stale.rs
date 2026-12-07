@@ -19,6 +19,9 @@ const HINT: &str = "Output-producing code changed but its snapshots did not: run
 /// At most this many stale files are shown.
 const MAX_SHOWN: usize = 10;
 
+/// The role of the test files that may compare output with snapshots.
+const TESTS: &str = "js-test-files";
+
 /// The syntax a string literal in it is no output value of.
 const TYPE_CONTEXT: &[&str] = &[
     "import_statement",
@@ -55,8 +58,8 @@ fn check(call: &Call<'_>) -> Answer {
     }
     let by_stem: BTreeMap<String, &String> = sources.iter().map(|s| (stem(s), s)).collect();
     let mut stale: BTreeSet<(&String, String)> = BTreeSet::new();
-    for t in test_files(call) {
-        for f in importers(call, change, &t, &by_stem)? {
+    for t in call.role(TESTS)? {
+        for f in importers(call, change, t, &by_stem)? {
             stale.insert((f, t.clone()));
         }
     }
@@ -99,11 +102,6 @@ fn importers<'s>(
             by_stem.get(&s).or_else(|| by_stem.get(&format!("{s}/index"))).copied()
         })
         .collect())
-}
-
-/// The unit's test files (`.test.`, `.spec.`, `__tests__/`), by path.
-fn test_files(call: &Call<'_>) -> Vec<String> {
-    call.listed_where(&[], |p| p.contains(".test.") || p.contains(".spec.") || p.contains("__tests__/"))
 }
 
 /// A module path without its extension.

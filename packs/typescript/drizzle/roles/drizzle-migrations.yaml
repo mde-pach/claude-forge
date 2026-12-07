@@ -11,5 +11,5 @@ config:
       - {file: drizzle.config.cjs, format: text}
       - {file: drizzle.config.json, format: text}
     values:
-      out: {regex: '(?m)^[ \t]*["'']?out["'']?[ \t]*:[ \t]*["''`]([^"''`]*)["''`]', path: repo, default: drizzle}
+      out: {steps: [{capture: '(?m)^[ \t]*["'']?out["'']?[ \t]*:[ \t]*["''`]([^"''`]*)["''`]'}], path: repo, default: drizzle}
     patterns: ["{out}/**"]

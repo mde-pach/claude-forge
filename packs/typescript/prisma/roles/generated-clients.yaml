@@ -12,8 +12,7 @@ config:
       matches: '\.prisma$'
       values:
         outputs:
-          regex: ['(?m)^\s*generator\s+\w+\s*\{([^}]*)\}', '(?m)^\s*output\s*=\s*"([^"]+)"']
-          list: true
+          steps: [{capture: '(?m)^\s*generator\s+\w+\s*\{([^}]*)\}'}, {capture: '(?m)^\s*output\s*=\s*"([^"]+)"'}]
           path: file
       needs: [outputs]
       patterns: ["{outputs}/**"]
