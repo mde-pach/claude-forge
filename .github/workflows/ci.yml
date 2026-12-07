@@ -38,7 +38,7 @@ jobs:
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       # The simplification's criteria (design/rework/SIMPLIFY.md): printed on every run, required at the end.
-      - run: pip install --quiet pyyaml && python3 design/rework/simplicity.py --schemas schemas
+      - run: pip install --quiet pyyaml && python3 design/rework/simplicity.py --schemas schemas --strict
 
   # The behaviour tests and the pack cases (crates/forge-tests, PLAN §7): the real binary with the real pinned
   # tools, which every pack pins for both systems. No selector key: tests answer from a loopback selector.

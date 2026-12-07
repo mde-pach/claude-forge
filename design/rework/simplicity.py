@@ -215,7 +215,9 @@ def main():
     product = list(rust_files())
     rows = [
         ("sections read as JSON outside forge-packs (serde_json::from_value)",
-         count_lines(r"serde_json::from_value", product, ("crates/forge-packs/",)), 0),
+         # astgrep.rs hands a rule to ast-grep's own config type: a third-party format, not a Forge section.
+         count_lines(r"serde_json::from_value", product,
+                     ("crates/forge-packs/", "crates/forge-check/src/exec/astgrep.rs")), 0),
         ("private copies of pack types (*Wire / *W structs) outside forge-packs",
          count_lines(r"struct [A-Za-z]+(Wire|W)\b", product, ("crates/forge-packs/",)), 0),
         ("files matching Enforcement:: outside forge-packs",
@@ -223,7 +225,9 @@ def main():
         ("Claude Code tool-name literals outside the host adapter",
          count_lines(r'"(Bash|Edit|MultiEdit|Write|Read|NotebookEdit|NotebookRead|Grep|Glob)"', product,
                      ("crates/forge-app/src/host/",)), 0),
-        ("#[allow(dead_code)] in product code", count_lines(r"allow\(dead_code", product), 0),
+        # forge-packs' build.rs includes forge-core's YAML reader by #[path] and uses only its parser.
+        ("#[allow(dead_code)] in product code",
+         count_lines(r"allow\(dead_code", product, ("crates/forge-packs/build.rs",)), 0),
         ("lines of examples", sum(len(text(p).splitlines()) for p in glob.glob("crates/*/examples/**/*.rs",
                                                                                 recursive=True)), 0),
         ("unused dependencies", len(unused_dependencies()), 0),
