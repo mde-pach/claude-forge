@@ -2,10 +2,11 @@
 //! command ([`build`]), rendered as text or JSON from one list of sections ([`Section`]), so a section the text
 //! shows the JSON holds under the same name, and the reverse (11.18).
 
-pub(crate) mod build;
+pub(crate) mod sources;
+mod text;
 pub(crate) mod unified;
 
-use std::fmt::Write as _;
+pub(crate) use text::diff_text;
 
 use forge_core::output::Note;
 use serde::Serialize;
@@ -327,209 +328,11 @@ pub enum Section {
 #[derive(Debug, Clone)]
 pub struct Report(pub Vec<Section>);
 
-fn heading_list(out: &mut String, heading: &str, lines: impl IntoIterator<Item = String>) {
-    let lines: Vec<String> = lines.into_iter().collect();
-    if lines.is_empty() {
-        let _ = writeln!(out, "{heading}: none");
-    } else {
-        let _ = writeln!(out, "{heading}:");
-        for l in lines {
-            for (i, part) in l.lines().enumerate() {
-                let indent = if i == 0 { "  " } else { "    " };
-                let _ = writeln!(out, "{indent}{part}");
-            }
-        }
-    }
-}
-
-/// `forge diff`'s text (11.23): each change as a unified diff of its file, then `Drift: none`, or `Drift:` and one
-/// line each.
-pub(crate) fn diff_text(diffs: impl IntoIterator<Item = String>, drift: impl IntoIterator<Item = String>) -> String {
-    let mut out: String = diffs.into_iter().collect();
-    heading_list(&mut out, "Drift", drift);
-    out
-}
-
-fn why_lines(lines: &[WhyLine]) -> impl Iterator<Item = String> + '_ {
-    lines.iter().map(|o| format!("{}: {}", o.id, o.why))
-}
-
 fn keep<T: Clone>(v: &[T], f: impl Fn(&T) -> bool) -> Vec<T> {
     v.iter().filter(|x| f(x)).cloned().collect()
 }
 
 impl Section {
-    /// The section as text, under its heading.
-    fn text(&self, out: &mut String) {
-        match self {
-            Section::Forge(f) => {
-                let _ = writeln!(out, "forge {}: {} level, {}", f.version, f.level, f.base);
-                match &f.applied_with {
-                    Some(v) => {
-                        let _ = writeln!(out, "applied with forge {v}");
-                    }
-                    None => out.push_str("not applied yet (run forge apply)\n"),
-                }
-            }
-            Section::Counts(c) => {
-                let _ = writeln!(
-                    out,
-                    "Rules: {} active, {} enforced here, {} not enforced here",
-                    c.active, c.enforced, c.not_enforced
-                );
-            }
-            Section::Packs(packs) => heading_list(
-                out,
-                "Packs",
-                packs.iter().map(|p| match p {
-                    PackLine::Active { id, reasons } => format!("{id} ({})", reasons.join("; ")),
-                    PackLine::Inactive { id, why, .. } => format!("{id}: not active ({why})"),
-                }),
-            ),
-            Section::Rules(rules) => heading_list(
-                out,
-                "Rules",
-                rules.iter().map(|r| {
-                    let mut s = format!("{} ({})", r.id, r.decision);
-                    if let Some(by) = &r.overridden_by {
-                        let _ = write!(s, ", overridden by {by}");
-                    }
-                    if !r.replaces.is_empty() {
-                        let _ = write!(s, ", replaces {}", r.replaces.join(", "));
-                    }
-                    if !r.replaced_by.is_empty() {
-                        let _ = write!(s, ", replaced by {}", r.replaced_by.join(", "));
-                    }
-                    if let Some(d) = &r.deferred {
-                        let _ = write!(s, ", {d}");
-                    }
-                    for e in &r.enforcements {
-                        match &e.why {
-                            None => {
-                                let _ = write!(s, "\n{}: enforced", e.kind);
-                            }
-                            Some(why) => {
-                                let _ = write!(s, "\n{}: not enforced ({why})", e.kind);
-                            }
-                        }
-                        if let Some(a) = &e.audit {
-                            let _ = write!(s, "; audit {a}");
-                        }
-                    }
-                    s
-                }),
-            ),
-            Section::Undecided(ids) => heading_list(out, "Undecided", ids.iter().cloned()),
-            Section::Personal(lines) => heading_list(
-                out,
-                "Personal",
-                lines.iter().map(|p| if p.taken { format!("{} (taken)", p.id) } else { p.id.clone() }),
-            ),
-            Section::Off(lines) => heading_list(out, "Off", why_lines(lines)),
-            Section::NotApplicable(lines) => heading_list(out, "Not applicable here", why_lines(lines)),
-            Section::Capabilities(c) => {
-                let lines = c
-                    .active
-                    .iter()
-                    .map(|a| {
-                        format!(
-                            "{} ({}): selected {} of {}, loaded {}",
-                            a.id, a.delivery, a.selected, a.decided, a.loaded
-                        )
-                    })
-                    .chain(c.inactive.iter().map(|i| format!("{}: not active ({})", i.id, i.why)));
-                heading_list(out, &format!("Capabilities ({})", c.selector), lines);
-            }
-            Section::Setups(s) if s.open.is_empty() && s.notes.is_empty() => out.push_str("Setups: complete\n"),
-            Section::Setups(s) => heading_list(
-                out,
-                "Setups (forge apply proposes them)",
-                why_lines(&s.open).chain(s.notes.iter().cloned()),
-            ),
-            Section::Roles(roles) => heading_list(
-                out,
-                "Roles",
-                roles.iter().map(|r| {
-                    let pats: Vec<String> = r.patterns.iter().map(|p| format!("{} ({})", p.pattern, p.from)).collect();
-                    let empty = if r.empty { "; matches no file here" } else { "" };
-                    let mut line = format!("{}: {}{empty}", r.role, pats.join(", "));
-                    for n in &r.notes {
-                        line.push_str(&format!("\n{n}"));
-                    }
-                    line
-                }),
-            ),
-            Section::Audits(audits) => heading_list(
-                out,
-                "Audits",
-                audits.iter().map(|a| match &a.why {
-                    Some(w) => format!("{} ({}): {}: {w}", a.rule, a.tool, a.status),
-                    None => format!("{} ({}): {}", a.rule, a.tool, a.status),
-                }),
-            ),
-            Section::Tools(t) => {
-                heading_list(
-                    out,
-                    "Missing tools",
-                    t.missing.iter().map(|m| {
-                        if m.unit.is_empty() {
-                            format!("{}: {}", m.tool, m.why)
-                        } else {
-                            format!("{} in {}: {}", m.tool, m.unit, m.why)
-                        }
-                    }),
-                );
-                heading_list(out, "Tool versions", t.versions.iter().cloned());
-                if t.pins.is_empty() {
-                    out.push_str("Tool pins: as this Forge pins them\n");
-                } else {
-                    heading_list(
-                        out,
-                        "Tool pins",
-                        t.pins.iter().map(|p| {
-                            format!(
-                                "{}: locked {}, this forge {}",
-                                p.tool,
-                                p.locked.as_deref().unwrap_or("none"),
-                                p.forge.as_deref().unwrap_or("none")
-                            )
-                        }),
-                    );
-                }
-                if !t.replaced_tools.is_empty() {
-                    heading_list(
-                        out,
-                        "Replaced tools",
-                        t.replaced_tools.iter().map(|r| format!("{}: replaced by {}", r.tool, r.file)),
-                    );
-                }
-            }
-            Section::Servers(servers) => heading_list(
-                out,
-                "Servers",
-                servers.iter().map(|s| {
-                    let mut line = match &s.why {
-                        Some(w) => format!("{}: {} ({w})", s.name, s.state),
-                        None => format!("{}: {}", s.name, s.state),
-                    };
-                    for n in &s.notes {
-                        line.push_str(&format!("\n{n}"));
-                    }
-                    line
-                }),
-            ),
-            Section::CommitCheck(c) => {
-                let _ = writeln!(out, "Commit check: {}", c.state);
-            }
-            Section::Ci(lines) => heading_list(out, "CI", lines.iter().cloned()),
-            Section::Changes(changes) => {
-                let _ = writeln!(out, "{} file(s) differ from what apply would write (forge diff)", changes.len());
-            }
-            Section::Drift(drift) => out.push_str(&diff_text([], drift.iter().cloned())),
-            Section::Notes(notes) => heading_list(out, "Notes", notes.iter().map(ToString::to_string)),
-        }
-    }
-
     /// Only its entries about an item (`is` says which ids are), for `forge explain` (11.21). `None`: the section is
     /// not about items, or has no entry about this one.
     fn about(&self, item: &str, is: impl Fn(&str) -> bool) -> Option<Section> {

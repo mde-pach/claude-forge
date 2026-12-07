@@ -6,7 +6,7 @@ use forge_apply::{Bases, ChangeSet, Consent, Force, Notice, WriteError, Written,
 use crate::context::Context;
 use crate::exit::{AppError, Exit};
 use crate::port::{Question, Reply, Terminal};
-use crate::report::build::change_lines;
+use crate::report::sources::change_lines;
 
 /// How a write ended for the person.
 pub(crate) enum Outcome {

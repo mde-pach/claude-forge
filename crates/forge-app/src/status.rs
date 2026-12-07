@@ -13,7 +13,7 @@ use crate::exit::{AppError, Exit};
 use crate::hook::NoteStore;
 use crate::project::{Loaded, Target, catalog};
 use crate::report::Report;
-use crate::report::build::{Sources, build};
+use crate::report::sources::{Sources, build};
 use crate::writing::diff_text;
 
 /// How a report is printed.
