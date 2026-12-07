@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde_json::{Map, Value};
 
 use crate::ids::{DataName, ToolId};
-use crate::issues::{FileRef, Origin, ptr};
+use crate::issues::{FileRef, ptr};
 use crate::load::Ctx;
 use crate::model::code::Builtin;
 use crate::model::condition::{Condition, EvalTime, Run};
@@ -40,9 +40,6 @@ pub(crate) fn rule(w: &wr::RuleFile, s: &Subject<'_>, ctx: &mut Ctx<'_>) {
             }
             wr::Enforcement::Files(f) => companion(f, &ptr(&p, "files"), s.file, ctx),
         }
-    }
-    for (pointer, a) in shell_actions(w) {
-        driven_tool_run(a, &pointer, s, ctx);
     }
     branch_and_fix(w, s.file, ctx);
     reports(w, s.file, ctx);
@@ -254,118 +251,6 @@ fn files_action(r: &wr::Run, p: &str, s: &Subject<'_>, ctx: &mut Ctx<'_>) {
             "a files action receives files: an operation taking files, a function or extension, or a shell holding {files} (04.69)",
         );
     }
-}
-
-/// The rule's shell actions, with their pointers.
-fn shell_actions(w: &wr::RuleFile) -> Vec<(String, &wr::ShellAction)> {
-    let mut all: Vec<(String, Option<&wr::Action>)> = Vec::new();
-    for (i, e) in w.enforce.iter().enumerate() {
-        if let wr::Enforcement::Run(r) = e {
-            let p = format!("/enforce/{i}/run");
-            all.push((ptr(&p, "whole"), Some(&r.whole)));
-            all.push((ptr(&p, "files"), r.files.as_ref()));
-            all.push((ptr(&p, "format_stdin"), r.format_stdin.as_ref()));
-        }
-    }
-    if let Some(fx) = &w.fix {
-        all.push(("/fix/apply".into(), Some(&fx.apply)));
-    }
-    all.into_iter()
-        .filter_map(|(p, a)| if let Some(wr::Action::Shell(sh)) = a { Some((p, sh)) } else { None })
-        .collect()
-}
-
-/// 04.75: a shell never runs a driven tool (one with `versions`) directly; it calls the tool's operation, or names it
-/// in `tools`. Text in single quotes is data. A bundled rule is judged against bundled tools only (R0 resolution 202):
-/// a project pack's tool never refuses a bundled rule.
-fn driven_tool_run(a: &wr::ShellAction, p: &str, s: &Subject<'_>, ctx: &mut Ctx<'_>) {
-    let listed: BTreeSet<&str> = a.tools.iter().flatten().map(String::as_str).collect();
-    for words in simple_commands(&a.shell) {
-        let mut rest = words.iter().skip_while(|w| is_assignment(w));
-        let Some(command) = rest.next() else { continue };
-        let Some(tool) = ToolId::parse(command).ok().and_then(|id| s.tools.get(&id)) else {
-            continue;
-        };
-        let foreign = s.file.origin() == Origin::Bundled && tool.provenance.file.origin() != Origin::Bundled;
-        if foreign || tool.versions.is_none() || listed.contains(command.as_str()) {
-            continue;
-        }
-        let counts = tool.direct.as_ref().is_none_or(|subs| rest.next().is_some_and(|sub| subs.contains(sub)));
-        if counts {
-            ctx.issues.error(
-                s.file,
-                p,
-                format!("invalid rule: run {command} as an operation call ({{tool: {command}, op: …}})"),
-            );
-        }
-    }
-}
-
-fn is_assignment(word: &str) -> bool {
-    word.split_once('=')
-        .is_some_and(|(name, _)| !name.is_empty() && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_'))
-}
-
-/// The words of each simple command of a shell line, at the level a command position is found: commands are split
-/// at `;`, `&`, `|`, newlines and parentheses; a single-quoted text is one word of data, a double-quoted one is a
-/// word part.
-fn simple_commands(line: &str) -> Vec<Vec<String>> {
-    let mut commands = Vec::new();
-    let mut words: Vec<String> = Vec::new();
-    let mut word = String::new();
-    let mut in_word = false;
-    let mut chars = line.chars().peekable();
-    let end_word = |word: &mut String, in_word: &mut bool, words: &mut Vec<String>| {
-        if *in_word {
-            words.push(std::mem::take(word));
-            *in_word = false;
-        }
-    };
-    while let Some(c) = chars.next() {
-        match c {
-            '\'' => {
-                in_word = true;
-                for x in chars.by_ref() {
-                    if x == '\'' {
-                        break;
-                    }
-                    word.push(x);
-                }
-            }
-            '"' => {
-                in_word = true;
-                while let Some(x) = chars.next() {
-                    match x {
-                        '"' => break,
-                        '\\' => word.extend(chars.next()),
-                        _ => word.push(x),
-                    }
-                }
-            }
-            '\\' => {
-                in_word = true;
-                word.extend(chars.next());
-            }
-            ' ' | '\t' => end_word(&mut word, &mut in_word, &mut words),
-            ';' | '&' | '|' | '\n' | '(' | ')' | '`' => {
-                end_word(&mut word, &mut in_word, &mut words);
-                commands.push(std::mem::take(&mut words));
-            }
-            '$' if chars.peek() == Some(&'(') => {
-                chars.next();
-                end_word(&mut word, &mut in_word, &mut words);
-                commands.push(std::mem::take(&mut words));
-            }
-            _ => {
-                in_word = true;
-                word.push(c);
-            }
-        }
-    }
-    end_word(&mut word, &mut in_word, &mut words);
-    commands.push(words);
-    commands.retain(|c| !c.is_empty());
-    commands
 }
 
 /// 04.77: `base: branch` takes no rule `fix`.

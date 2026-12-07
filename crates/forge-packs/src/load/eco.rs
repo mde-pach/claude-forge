@@ -263,9 +263,7 @@ pub(crate) fn compile(files: Vec<EcoFile>, ctx: &mut Ctx<'_>) -> EcosystemIndex 
                 .enumerate()
                 .filter_map(|(i, d)| dep_source(d, f, ptr("/dependencies", i), ctx)),
         );
-        locks.extend(
-            f.wire.locks.iter().flatten().enumerate().filter_map(|(i, l)| lock(l, f, &files, ptr("/locks", i), ctx)),
-        );
+        locks.extend(f.wire.locks.iter().flatten().enumerate().filter_map(|(i, l)| lock(l, f, ptr("/locks", i), ctx)));
         runs.extend(
             f.wire
                 .tool_runs
@@ -394,16 +392,10 @@ fn dep_source(d: &w::DepSource, f: &EcoFile, p: String, ctx: &mut Ctx<'_>) -> Op
     Some(Ranked::of(f, d.rank, p, entry))
 }
 
-/// One lock (03.55): its reader is a lock-reader of the lock's ecosystem's pack (or one it composes); a project
-/// pack's, of its own.
-fn lock(l: &w::Lock, f: &EcoFile, files: &[EcoFile], p: String, ctx: &mut Ctx<'_>) -> Option<Ranked<Lock>> {
+/// One lock (03.55): its reader is a lock-reader code entry, resolved like every code reference (02.44).
+fn lock(l: &w::Lock, f: &EcoFile, p: String, ctx: &mut Ctx<'_>) -> Option<Ranked<Lock>> {
     let ecosystem = ctx.resolve::<EcosystemId>(&l.ecosystem, &f.file, ptr(&p, "ecosystem"))?;
-    let declaring = files
-        .iter()
-        .find(|g| g.wire.ecosystems.as_ref().is_some_and(|m| m.contains_key(ecosystem.as_str())))
-        .filter(|_| f.origin != Origin::Project)
-        .unwrap_or(f);
-    let owner = Owner::Pack(declaring.pack.clone());
+    let owner = Owner::Pack(f.pack.clone());
     let reader = ctx.code_ref::<kind::LockReader>(&l.reader, &owner, &f.file, ptr(&p, "reader"))?;
     Some(Ranked::of(f, l.rank, p, Lock { rank: l.rank, ecosystem, lock: l.lock.clone(), reader }))
 }

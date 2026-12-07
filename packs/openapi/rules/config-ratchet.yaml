@@ -1,6 +1,6 @@
 description: "The OpenAPI linter config is not loosened: in redocly.yaml or .spectral.yaml a rule lowered (error > warn > info / hint > off) or removed, an extends entry removed or an overrides entry added, and new entries in .redocly.lint-ignore.yaml, are reported; loosening the linter is the user's decision: ask them."
 scope: {files: [redocly.yaml, .redocly.yaml, .spectral.yaml, .spectral.yml, .redocly.lint-ignore.yaml]}
-accept_hint: true
+hint: Restore it, or ask the user to accept this change.
 enforce:
   - keys:
       files: [file: redocly.yaml, file: .redocly.yaml, file: .spectral.yaml, file: .spectral.yml]

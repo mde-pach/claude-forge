@@ -4,15 +4,6 @@ use forge_tests::{Pack, Project, Value, json};
 
 use super::support::*;
 
-/// A project whose pack `t` has `gg` with the operation `out` running `script`, read by `reader`, and the rule
-/// `t/no-todo` calling it.
-fn out_project(script: &str, reader: Option<Value>) -> Project {
-    let p = Project::new();
-    p.pack(&Pack::new("t").tool("gg", gg_out(script, reader)).rule("no-todo", run_rule("gg", "out")));
-    p.file("app.txt", "x\n");
-    p
-}
-
 #[test]
 fn s06_44_an_invocation_gets_no_color_and_the_tools_env() {
     let p = Project::new();
@@ -130,15 +121,10 @@ fn s06_51_an_operation_without_a_reader_passes_its_output_through_unchanged() {
     run.success().ran(RULE).no_finding(RULE);
 }
 
-/// ruff's tool file, replaced by a project pack, with `edit` applied to its text.
-fn ruff_edited(edit: impl Fn(String) -> String) -> String {
-    edit(bundled_without_provision(RUFF))
-}
-
-/// A Python project whose pack `u` replaces ruff with `ruff_text` and whose pack `t` switches on `codes`.
-fn ruff_project(ruff_text: String, codes: &[&str]) -> Project {
+/// A Python project whose pack `u` replaces ruff with `ruff` and whose pack `t` switches on `codes`.
+fn ruff_project(ruff: Value, codes: &[&str]) -> Project {
     let p = Project::new();
-    p.pack(&Pack::new("u").tool("ruff", ruff_text));
+    p.pack(&Pack::new("u").tool("ruff", ruff));
     p.pack(&Pack::new("t").rule("ruff", ruff_rule(codes, json!({}))));
     p.file("ruff.toml", "line-length = 100\n");
     p.file("app.py", "x = 1\n");
@@ -147,8 +133,7 @@ fn ruff_project(ruff_text: String, codes: &[&str]) -> Project {
 
 #[test]
 fn s06_52_a_code_newer_than_the_installed_release_is_code_too_new() {
-    let ruff = ruff_edited(|t| t.replace("  S307: {since: 0.1.4}", "  S307: {since: 99.0.0}"));
-    let p = ruff_project(ruff, &["S307"]);
+    let p = ruff_project(ruff_s307_too_new(), &["S307"]);
     let pin = bundled_pin(RUFF);
     p.apply();
 
@@ -159,8 +144,7 @@ fn s06_52_a_code_newer_than_the_installed_release_is_code_too_new() {
 
 #[test]
 fn s06_53_an_audit_refused_as_code_too_new_prints_no_snippet() {
-    let ruff = ruff_edited(|t| t.replace("  S307: {since: 0.1.4}", "  S307: {since: 99.0.0}"));
-    let p = ruff_project(ruff, &["S307"]);
+    let p = ruff_project(ruff_s307_too_new(), &["S307"]);
     p.apply();
 
     let run = p.forge(["status"]);
@@ -170,9 +154,9 @@ fn s06_53_an_audit_refused_as_code_too_new_prints_no_snippet() {
 
 #[test]
 fn s06_54_a_renamed_code_is_written_under_the_name_the_installed_release_uses() {
-    let ruff = ruff_edited(|t| {
-        t.replace("  renames:\n", "  renames:\n    - {code: S307, since: 99.0.0, earlier: [\"S999\"]}\n")
-    });
+    let mut ruff = bundled_without_provision(RUFF);
+    let renames = ruff["codes"]["renames"].as_array_mut().expect("ruff lists renames");
+    renames.insert(0, json!({"code": "S307", "since": "99.0.0", "earlier": ["S999"]}));
     let p = ruff_project(ruff, &["S307"]);
 
     p.apply();

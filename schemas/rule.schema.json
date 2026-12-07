@@ -72,12 +72,6 @@
       ],
       "pattern": "^[^\\n\\t]+$"
     },
-    "accept_hint": {
-      "enum": [
-        true,
-        null
-      ]
-    },
     "review": {
       "type": [
         "string",

@@ -14,9 +14,9 @@ use crate::model::code::{Builtin, kind};
 use crate::model::condition::{AtomKind, Site};
 use crate::model::grep::{Grep, RecordSyntax, Records};
 use crate::model::items::{
-    Action, AstGrep, Capability, DeciderRef, Decision, Enforcement, FileTool, FilesVia, Fix, Guard, Hint, Level, Need,
-    Pack, Policy, PolicyBody, Rule, RuleCase, RuleTests, RunCheck, SandboxEntry, SandboxValue, Scope, ScopeFiles,
-    Scratch, Setup, SetupAction, SetupStep, TestDep, ToolCheck, Via,
+    Action, AstGrep, Capability, DeciderRef, Decision, Enforcement, FileTool, FilesVia, Fix, Guard, Level, Need, Pack,
+    Policy, PolicyBody, Rule, RuleCase, RuleTests, RunCheck, SandboxEntry, SandboxValue, Scope, ScopeFiles, Scratch,
+    Setup, SetupAction, SetupStep, TestDep, ToolCheck, Via,
 };
 use crate::model::keys::{KeyAssert, Keys};
 use crate::model::support::Tool;
@@ -332,7 +332,6 @@ fn rule(
         .collect();
     stand_ins_stand_in(&w.enforce, file, ctx);
     let fix = w.fix.as_ref().and_then(|fx| fix(fx, &here, ctx));
-    let hint = hint(w.hint.clone(), w.accept_hint.is_some(), file, ctx);
     let replaces = w.replaces.iter().flatten().filter_map(|r| RuleId::parse(r).ok()).collect();
     let tests = w.tests.as_ref().map(|t| rule_tests(t, &scope, file, ctx)).unwrap_or_default();
     Some(Rule {
@@ -345,7 +344,7 @@ fn rule(
         severity: w.severity.unwrap_or_default(),
         enforce,
         fix,
-        hint,
+        hint: w.hint.clone(),
         review: w.review,
         replaces,
         tests,
@@ -627,23 +626,6 @@ fn stand_ins_stand_in(enforce: &[wr::Enforcement], file: &FileRef, ctx: &mut Ctx
 fn fix(fx: &wr::Fix, here: &Here<'_>, ctx: &mut Ctx<'_>) -> Option<Fix> {
     let apply = action(&fx.apply, here, "/fix/apply".into(), ctx)?;
     Some(Fix { apply, reports: fx.reports.is_some() })
-}
-
-/// A rule's hint (04.19): a text, or the accept hint, not both.
-fn hint(text: Option<String>, accept: bool, file: &FileRef, ctx: &mut Ctx<'_>) -> Hint {
-    match (text, accept) {
-        (None, false) => Hint::None,
-        (Some(t), false) => Hint::Text(t),
-        (None, true) => Hint::Accept,
-        (Some(_), true) => {
-            ctx.issues.error(
-                file,
-                "/accept_hint".to_owned(),
-                "a rule gives either hint or accept_hint, not both (04.19)",
-            );
-            Hint::Accept
-        }
-    }
 }
 
 /// Two sandbox entries setting one key from packs at the same depth of one level (resolutions 93, 175): which

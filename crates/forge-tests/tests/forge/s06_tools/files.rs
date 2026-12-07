@@ -58,19 +58,12 @@ fn s06_7_a_tool_file_the_schema_refuses_stops_every_command() {
     }
 }
 
-/// A policy that denies `rm` wherever it runs.
-fn no_rm() -> forge_tests::Value {
-    json!({
-        "description": "No rm.",
-        "guards": [{"decision": "deny", "command": {"name": ["rm"]}, "reason": "rm is not used here"}],
-        "tests": {"match": ["rm -rf build"], "no_match": ["ls"]}
-    })
-}
-
 #[test]
 fn s06_8_a_a_project_command_model_replaces_the_bundled_one() {
     let p = Project::new();
-    p.pack(&Pack::new("t").policy("no-rm", no_rm()).command("eval", json!({"does": "read"})));
+    p.pack(
+        &Pack::new("t").policy("no-rm", forge_tests::fixtures::no_rm_policy()).command("eval", json!({"does": "read"})),
+    );
     p.apply();
     let s = p.session();
 
@@ -82,7 +75,11 @@ fn s06_8_a_a_project_command_model_replaces_the_bundled_one() {
 #[test]
 fn s06_8_b_a_project_command_model_adds_a_command() {
     let p = Project::new();
-    p.pack(&Pack::new("t").policy("no-rm", no_rm()).command("myeval", json!({"interprets": "argument"})));
+    p.pack(
+        &Pack::new("t")
+            .policy("no-rm", forge_tests::fixtures::no_rm_policy())
+            .command("myeval", json!({"interprets": "argument"})),
+    );
     p.apply();
     let s = p.session();
 

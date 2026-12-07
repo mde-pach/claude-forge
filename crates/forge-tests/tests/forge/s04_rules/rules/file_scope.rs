@@ -2,7 +2,7 @@
 
 use forge_tests::{Pack, Project, json};
 
-use super::{notes_text, rule_with, without_python};
+use super::{notes_text, rule_with};
 use forge_tests::fixtures::*;
 
 // ----- the rule file -----
@@ -61,7 +61,7 @@ fn s04_5_without_scope_every_file_of_the_unit_is_judged() {
 #[test]
 fn s04_6_scope_language_judges_only_that_language_and_an_unknown_one_is_refused() {
     let p = Project::new();
-    without_python(&p);
+    p.forge_yaml(forge_tests::fixtures::bundled_off());
     let mut rule = marker_rule();
     rule["scope"] = json!({"language": "python"});
     p.pack(&Pack::new("acme").rule("marker", rule));
@@ -297,23 +297,4 @@ fn s04_18_the_hint_is_read_once_after_the_findings() {
     assert_eq!(context.matches("Replace each MARK with the real text.").count(), 1, "{context}");
     let hint_at = context.find("Replace each MARK").expect("the hint");
     assert!(context.rfind("a.txt:2").is_some_and(|at| at < hint_at), "{context}");
-}
-
-#[test]
-fn s04_19_accept_hint_gives_the_fixed_hint_and_excludes_hint() {
-    let p = Project::new();
-    let mut rule = marker_rule();
-    rule["accept_hint"] = json!(true);
-    p.pack(&Pack::new("acme").rule("marker", rule));
-    p.file("README.md", "x\n").commit("init");
-    p.apply();
-    let cycle = p.session().write_through("a.txt", "MARK\n");
-    cycle.batch.has_context("Restore it, or ask the user to accept this change.");
-
-    let p = Project::new();
-    let mut rule = marker_rule();
-    rule["accept_hint"] = json!(true);
-    rule["hint"] = json!("Another hint.");
-    p.pack(&Pack::new("acme").rule("marker", rule));
-    p.assert_refused_at("acme/rules/marker.yaml", "");
 }

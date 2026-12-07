@@ -117,7 +117,7 @@
 
 - **03.53** An ecosystem id is declared once; a reference to an undeclared ecosystem is rejected.
 - **03.54** An ecosystem's code names (`names`, `modules`, a form, a reader, a prepare) resolve to code entries of its declaring pack or a pack it composes; a project pack's ecosystem (which declares no code, 02.42) may name any bundled code entry of the right kind, whether or not the project pack composes the pack that declares it (02.44).
-- **03.55** A dependency source's `form` is a `form` code entry; a lock's `reader` is a `lock-reader` code entry of that lock's ecosystem's pack.
+- **03.55** A dependency source's `form` is a `form` code entry; a lock's `reader` is a `lock-reader` code entry. Both resolve like every code reference (02.44).
 
 ### Data the engine reads
 

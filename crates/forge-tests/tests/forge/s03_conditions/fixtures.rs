@@ -34,7 +34,7 @@ pub(crate) fn facts_pack() -> Pack {
     }))
 }
 
-/// Writes, as a child of the bundled `python` pack (02.8, so it may name python's code: `requirements`, `pep503`,
+/// Writes a project pack (which may name any bundled code, 02.44: python's `requirements`, `pep503`,
 /// `toml-packages`), a never-active pack whose `ecosystem.yaml` (read anyway, 02.39) declares the ecosystem
 /// `acmedeps`: dependencies in `deps.toml` (`deps = [...]`, rank 10, strict) and `extra.toml` (rank 20), locks
 /// `deps.lock` (rank 10) and `other.lock` (rank 20) of `[[package]]` tables, and a unit per directory holding
@@ -55,7 +55,7 @@ pub(crate) fn deps_ecosystem(p: &Project, extra: Value) {
         "workspaces": {"packages": ["deps.toml"]},
     });
     let pack = Pack::new("acmedeps").when(json!({"files": ["never.flag"]})).ecosystem(forge_tests::merge(eco, extra));
-    p.pack_in(".forge/packs/python", &pack);
+    p.pack(&pack);
 }
 
 /// A `deps.toml` declaring `requirements`.

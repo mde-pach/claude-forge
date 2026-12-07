@@ -4,6 +4,7 @@
 
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
 
 use serde_json::{Value, json};
 
@@ -125,17 +126,30 @@ pub fn pack_active(status: &Value, id: &str) -> bool {
 /// The rule id the `gg` rules ([`crate::gg`]) get in pack `t`.
 pub const RULE: &str = "t/no-todo";
 
-/// The text of a bundled pack file (`packs/<rel>`), read from the workspace.
-pub fn bundled(rel: &str) -> String {
-    let path = paths::workspace_root().join("packs").join(rel);
-    fs::read_to_string(&path).unwrap_or_else(|e| panic!("cannot read {}: {e}", path.display()))
+/// `forge pack dump` (11.38) where no project pack is: the bundled packs, each item with its file's fields. Read
+/// once per test process.
+fn bundled_packs() -> &'static serde_json::Map<String, Value> {
+    static DUMP: OnceLock<Value> = OnceLock::new();
+    let dump = DUMP.get_or_init(|| Project::new().forge(["pack", "dump"]).json());
+    dump["packs"].as_object().expect("the dump's packs")
 }
 
-/// The pin (`provision.version`) of a bundled tool file.
-pub fn bundled_pin(rel: &str) -> String {
-    let text = bundled(rel);
-    let re = regex::Regex::new(r#"(?m)^provision:\n(?:\s*#.*\n)*\s+version:\s*"?([^"\s]+)"?"#).expect("test setup");
-    re.captures(&text).unwrap_or_else(|| panic!("packs/{rel} has no provision.version"))[1].to_string()
+/// The fields of the bundled tool `id`, as its file holds them.
+pub fn bundled_tool(id: &str) -> Value {
+    let tool = bundled_packs().values().find_map(|pack| pack["tools"].get(id));
+    tool.map(|t| t["value"].clone()).unwrap_or_else(|| panic!("no bundled tool {id}"))
+}
+
+/// The pin (`provision.version`) of the bundled tool `id`.
+pub fn bundled_pin(id: &str) -> String {
+    let tool = bundled_tool(id);
+    tool["provision"]["version"].as_str().unwrap_or_else(|| panic!("{id} has no provision.version")).to_owned()
+}
+
+/// `forge.yaml`'s `packs.remove` of every bundled pack (07.7): only the test's own packs are active.
+pub fn bundled_off() -> String {
+    let top: Vec<&str> = bundled_packs().keys().map(String::as_str).filter(|id| !id.contains('/')).collect();
+    format!("packs:\n  remove: [{}]\n", top.join(", "))
 }
 
 /// The executable named `name` anywhere below `dir`.
@@ -244,6 +258,53 @@ tests:
   match: ["Read(secrets/key.txt)"]
   no_match: ["Read(src/app.txt)"]
 "#;
+
+/// An on-demand capability: checking a web page in a browser; its text is two lines.
+pub const WEB_CHECK: &str = r#"
+description: Checks a web page in a browser.
+relevant: ["The task needs a page checked in a real browser."]
+deliver: on-demand
+text: |
+  Open the page in the browser and check what it shows.
+  Then close it.
+"#;
+
+/// A policy that denies `rm` wherever it runs, saying `rm is not used here`.
+pub fn no_rm_policy() -> Value {
+    json!({
+        "description": "No rm.",
+        "guards": [{"decision": "deny", "command": {"name": ["rm"]}, "reason": "rm is not used here"}],
+        "tests": {"match": ["rm -rf build"], "no_match": ["ls"]}
+    })
+}
+
+/// A rule type-checking `**/*.py` with ty's `typecheck` operation.
+pub fn ty_rule() -> Value {
+    json!({
+        "description": "The code type-checks.",
+        "scope": {"files": ["**/*.py"]},
+        "enforce": [{"run": {"phase": "typecheck", "whole": {"tool": "ty", "op": "typecheck"}}}],
+        "tests": {
+            "match": [{"files": {"app.py": "x: int = \"a\"\n"}}],
+            "no_match": [{"files": {"app.py": "x: int = 1\n"}}]
+        }
+    })
+}
+
+/// A Python project `shop` (`shop.py`, Python 3.12 or later; ruff and ty run there) with `files` written over it,
+/// committed, applied, and what apply wrote committed.
+pub fn python_shop(files: &[(&str, &str)]) -> Project {
+    let p = Project::new();
+    p.file("pyproject.toml", "[project]\nname = \"shop\"\nversion = \"0\"\nrequires-python = \">=3.12\"\n");
+    p.file("shop.py", "def total(xs: list[int]) -> int:\n    return sum(xs)\n");
+    for (path, text) in files {
+        p.file(path, text);
+    }
+    p.commit("init");
+    p.apply();
+    p.commit("apply");
+    p
+}
 
 /// The `acme` pack: the TODO rule.
 pub fn todo_pack() -> Pack {

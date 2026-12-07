@@ -34,7 +34,6 @@ pub(crate) struct ToolFile {
     /// The usage error signature; `null`: the tool has none.
     #[serde(default, deserialize_with = "present")]
     pub(crate) usage: Option<Option<Usage>>,
-    pub(crate) direct: Option<Direct>,
     pub(crate) env: Option<IndexMap<String, String>>,
     pub(crate) codes: Option<Codes>,
     pub(crate) config: Option<Config>,
@@ -127,13 +126,6 @@ pub(crate) struct Usage {
     #[schemars(length(min = 1))]
     pub(crate) exit: Vec<i32>,
     pub(crate) pattern: String,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct Direct {
-    #[schemars(length(min = 1))]
-    pub(crate) subcommands: Vec<String>,
 }
 
 /// `list`, `renames`, and one `{since}` per code.

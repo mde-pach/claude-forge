@@ -21,18 +21,7 @@ fn dead_mirror(p: &Project) {
 /// A Python project whose pack `t` type-checks with ty (an operation call: ty is exposed and installed).
 fn ty_project() -> Project {
     let p = Project::new();
-    p.pack(&Pack::new("t").rule(
-        "types",
-        json!({
-            "description": "The code type-checks.",
-            "scope": {"files": ["**/*.py"]},
-            "enforce": [{"run": {"phase": "typecheck", "whole": {"tool": "ty", "op": "typecheck"}}}],
-            "tests": {
-                "match": [file_case("app.py", "x: int = \"a\"\n")],
-                "no_match": [file_case("app.py", "x: int = 1\n")]
-            }
-        }),
-    ));
+    p.pack(&Pack::new("t").rule("types", forge_tests::fixtures::ty_rule()));
     p.file("pyproject.toml", "[project]\nname = \"app\"\nversion = \"0\"\n");
     p.file("app.py", "x: int = 1\n");
     p
@@ -153,8 +142,8 @@ fn s06_89_a_package_pin_is_installed_by_its_installer_ignoring_the_projects_conf
     // uv would install nothing with this config (no index); the tests' own index (the mirror) comes from the
     // environment, which a config's `no-index` still turns off.
     p.file("uv.toml", "no-index = true\n");
-    let pin = bundled_pin("docker/tools/hadolint.yaml");
-    let uv = bundled_pin("python/uv/tools/uv.yaml");
+    let pin = bundled_pin("hadolint");
+    let uv = bundled_pin("uv");
 
     p.cold(["apply", "--yes"]).run().success();
 
@@ -168,7 +157,7 @@ fn s06_89_a_package_pin_is_installed_by_its_installer_ignoring_the_projects_conf
 #[test]
 fn s06_91_an_incomplete_package_install_is_installed_again() {
     let p = hadolint_project();
-    let pin = bundled_pin("docker/tools/hadolint.yaml");
+    let pin = bundled_pin("hadolint");
     p.private_cache();
     fs::create_dir_all(pin_dir(&p, "hadolint", &pin)).expect("test setup");
 

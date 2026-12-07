@@ -209,21 +209,18 @@ fn s03_35_ranks_are_unique_but_a_project_pack_replaces_a_bundled_rank() {
 #[test]
 fn s03_36_a_source_signal_gives_a_package_the_source_declares() {
     let p = Project::new();
-    // a child of the bundled typescript pack, so it may name typescript's `pin` form
-    Pack::new("acmepin")
-        .when(json!({"files": ["never.flag"]}))
-        .ecosystem(json!({
-            "ecosystems": {"acmepin": {"description": "Test pins.", "manager": "acme.pm"}},
-            "dependencies": [{"rank": 10, "name": "acme-pm", "ecosystem": "acmepin", "files": "tool.json",
-                              "format": "json", "read": [{"key": "packageManager", "form": "pin"}]}],
-            "facts": {"acme.pm": {"description": "The pinned manager.", "otherwise": "none"}},
-            "signals": {"acme.pm": [
-                {"rank": 10, "source": "acme-pm"},
-                {"rank": 50, "value": "pnpm", "when": {"files": ["never.pnpm"]}},
-                {"rank": 51, "value": "yarn", "when": {"files": ["never.yarn"]}},
-            ]},
-        }))
-        .write_into(&p.path(".forge/packs/typescript"));
+    // a project pack may name typescript's `pin` form (02.44)
+    p.pack(&Pack::new("acmepin").when(json!({"files": ["never.flag"]})).ecosystem(json!({
+        "ecosystems": {"acmepin": {"description": "Test pins.", "manager": "acme.pm"}},
+        "dependencies": [{"rank": 10, "name": "acme-pm", "ecosystem": "acmepin", "files": "tool.json",
+                          "format": "json", "read": [{"key": "packageManager", "form": "pin"}]}],
+        "facts": {"acme.pm": {"description": "The pinned manager.", "otherwise": "none"}},
+        "signals": {"acme.pm": [
+            {"rank": 10, "source": "acme-pm"},
+            {"rank": 50, "value": "pnpm", "when": {"files": ["never.pnpm"]}},
+            {"rank": 51, "value": "yarn", "when": {"files": ["never.yarn"]}},
+        ]},
+    })));
     p.pack(&marked_when("on-pnpm", json!({"facts": {"acme.pm": "pnpm"}})));
     p.file("a.txt", "MARK\n").file("tool.json", r#"{"packageManager": "pnpm@9.1.0"}"#);
 

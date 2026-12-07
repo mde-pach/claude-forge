@@ -55,9 +55,9 @@ fn touched(ctx: &Ctx<'_>, call: &Call, line: Option<&Line>) -> Vec<(String, Touc
     match &call.tool {
         Tool::Read { paths, .. } => paths.iter().map(|p| (p.clone(), Touch::Reads)).collect(),
         Tool::Edit { path, .. } => path.iter().map(|p| (p.clone(), Touch::Changes)).collect(),
-        Tool::Server { paths, .. } => {
+        Tool::Server { .. } => {
             let how = if ctx.server_tool(call) == ServerTool::Read { Touch::Reads } else { Touch::Changes };
-            paths.iter().map(|p| (p.clone(), how)).collect()
+            ctx.server_paths(call).into_iter().map(|p| (p.to_owned(), how)).collect()
         }
         // Every argument word may name a path (`rm forge.lock`); it changes what it names unless the command only
         // reads, by its model (09.42, 09.43). Redirections that write change their target.
@@ -119,9 +119,9 @@ fn act<'a>(ctx: &Ctx<'_>, call: &'a Call, line: Option<&'a Line>) -> Act<'a> {
         (Tool::Shell { .. }, Some(l)) => Act::Command(l),
         (Tool::Read { tool, paths }, _) => Act::Files(*tool, paths.iter().map(String::as_str).collect()),
         (Tool::Edit { tool, path, .. }, _) => Act::Files(*tool, path.iter().map(String::as_str).collect()),
-        (Tool::Server { paths, .. }, _) => match ctx.server_tool(call) {
-            ServerTool::Read => Act::Files(FileTool::Read, paths.iter().map(String::as_str).collect()),
-            ServerTool::Edit => Act::Files(FileTool::Edit, paths.iter().map(String::as_str).collect()),
+        (Tool::Server { .. }, _) => match ctx.server_tool(call) {
+            ServerTool::Read => Act::Files(FileTool::Read, ctx.server_paths(call)),
+            ServerTool::Edit => Act::Files(FileTool::Edit, ctx.server_paths(call)),
             _ => Act::Other(None),
         },
         _ => Act::Other(None),

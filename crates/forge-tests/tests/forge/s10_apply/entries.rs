@@ -15,13 +15,6 @@ tests:
   no_match: ["Bash(ls)"]
 "#;
 
-const CAPABILITY: &str = r#"
-description: Checks a web page in a browser.
-relevant: ["The task needs a page checked in a real browser."]
-deliver: on-demand
-text: Open the page in the browser and check what it shows.
-"#;
-
 fn project_with(pack: Pack) -> Project {
     let p = Project::new();
     p.file("README.txt", "x\n");
@@ -173,7 +166,7 @@ fn s10_23_sandbox_entries_go_to_the_machine_settings() {
 
 #[test]
 fn s10_24_an_active_capability_allows_claude_forge_use() {
-    let p = project_with(Pack::new("acme").capability("web-check", CAPABILITY));
+    let p = project_with(Pack::new("acme").capability("web-check", forge_tests::fixtures::WEB_CHECK));
     p.apply();
     assert!(strings_at(&settings(&p), "permissions.allow").contains(&"Bash(claude-forge use *)".to_string()));
 }

@@ -188,7 +188,6 @@ fn tool(t: ReadTool, provisioned: &BTreeSet<ToolId>, ctx: &mut Ctx<'_>) -> Tool 
         operations,
         usage,
         env: w.env.take().into_iter().flatten().collect(),
-        direct: w.direct.take().map(|d| d.subcommands),
         codes,
         config: w.config.take(),
         audit: w.audit.take(),

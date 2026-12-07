@@ -665,7 +665,6 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 | `versions` | map | `verified` and `ranges`. Without it, the tool is found and reported but not driven. |
 | `operations` | map op → declaration | Required with `versions`. |
 | `usage` | map or `null` | Usage error signature (06.47). `null`: the tool has none. |
-| `direct` | map | Which uses of the command count as running the driven tool (04.75). |
 | `env` | map | Variables set for every invocation (06.44). |
 | `codes` | map | Code availability and renames. |
 | `config` | map | Locations, dialect, layering, personal layer. |
@@ -723,8 +722,6 @@ Reader placeholders (`{config}` and the other names in `writes`, `{report}`, `{s
 declared by the operation's reader and validated against it (06.38).
 
 **`usage`.** `{exit: [int], pattern: <regex>}` (03.61).
-
-**`direct`.** `{subcommands: [words]}`. Only these subcommands count as running the tool. Absent: every use counts.
 
 **`codes`.**
 

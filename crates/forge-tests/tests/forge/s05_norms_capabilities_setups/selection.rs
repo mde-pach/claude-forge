@@ -54,14 +54,9 @@ fn started(p: &Project) -> Session<'_> {
     s
 }
 
-/// Whether `capability` is one of the tests' own packs (`acme`, `beta`), not an active bundled pack's.
-fn ours(capability: &str) -> bool {
-    capability.starts_with("acme/") || capability.starts_with("beta/")
-}
-
-/// The capability log's decisions of session `s` about the tests' own capabilities.
+/// The capability log's decisions of session `s`.
 fn decided(p: &Project, s: &Session) -> Vec<Decision> {
-    decisions(&p.capability_log()).into_iter().filter(|d| d.session == s.id() && ours(&d.capability)).collect()
+    decisions(&p.capability_log()).into_iter().filter(|d| d.session == s.id()).collect()
 }
 
 /// The decision of `capability` (the last one), panicking with the log when there is none.
@@ -467,8 +462,7 @@ fn s05_48_each_decision_is_one_capability_log_line() {
     s.prompt(BREAD_PROMPT);
 
     let log = p.capability_log();
-    let lines: Vec<&str> =
-        log.lines().filter(|l| l.contains("\tdecision\t") && l.split('\t').nth(3).is_some_and(ours)).collect();
+    let lines: Vec<&str> = log.lines().filter(|l| l.contains("\tdecision\t")).collect();
     assert_eq!(lines.len(), 2, "{log}");
     for line in lines {
         let fields: Vec<&str> = line.split('\t').collect();

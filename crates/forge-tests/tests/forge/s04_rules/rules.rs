@@ -13,12 +13,6 @@ mod tool_keys;
 
 use forge_tests::{Project, Run, Value, json};
 
-/// `forge.yaml` removing the bundled `python` pack, so a `.py` file is of the `python` language (its
-/// `ecosystem.yaml` loads whether the pack is active or not, 02.39) without the pack's own rules and tools running.
-pub(super) fn without_python(p: &Project) {
-    p.forge_yaml("packs:\n  remove: [python]\n");
-}
-
 /// A rule: `description`, the one `enforce` entry, and a `match` case `sample` (04.82) written at `src/a.txt` (in
 /// the rule's scope, also where a test narrows it to `src/**`).
 pub(super) fn rule_with(description: &str, enforce: Value, sample: &str) -> Value {

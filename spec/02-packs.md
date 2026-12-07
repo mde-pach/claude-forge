@@ -110,7 +110,7 @@
 - **02.53** A command that loads packs and finds a load issue does nothing else and exits 2 (chapter 11), except `forge pack validate` (02.58).
 - **02.54** A reference to an unknown pack, rule, policy, role, fact, fact value, ecosystem, language, tool, command model, code entry or data name is rejected.
 - **02.55** A regular expression that does not compile, or a version range that does not parse, is rejected.
-- **02.68** A marker field (a field whose only value is `true`, such as `prose`, `stand_in`, `accept_hint`, `on_file`) is
+- **02.68** A marker field (a field whose only value is `true`, such as `prose`, `stand_in`, `on_file`) is
   written `true` or left out; absent means not marked, and `false` is rejected.
 - **02.56** A pack's `settings` is one Shape: it validates the pack's section of `forge.yaml`'s `settings`, keyed by the pack's id (07.35); a Shape outside the subset of Formats is rejected.
 - **02.57** The bundled packs load with no load issue and no warning.
@@ -216,7 +216,7 @@ Each item file's fields are defined in its chapter; the fields below are common.
 
 | Kind | Common fields | Defined in |
 |---|---|---|
-| `rules/<name>.yaml` | `description` (required), `scope`, `when` (run time), `unmet`, `severity`, `enforce` (required), `fix`, `hint`, `accept_hint`, `review`, `tests` (`match`, `no_match`, `deps`), `replaces` | chapter 04 |
+| `rules/<name>.yaml` | `description` (required), `scope`, `when` (run time), `unmet`, `severity`, `enforce` (required), `fix`, `hint`, `review`, `tests` (`match`, `no_match`, `deps`), `replaces` | chapter 04 |
 | `policies/<name>.yaml` | `description` (required), `when` (plan time), at least one of `permissions`, `guards`, `sandbox`, or `behaviour` alone, `review`, `os_notes`, `tests`, `replaces` | chapter 04 |
 | `capabilities/<name>.yaml` | `description` (required), `when` (plan time), `relevant`, `threshold`, `deliver`, `text`, `yields_to`, `replaces` | chapter 05 |
 | `setups/<name>/setup.yaml` | `title` (required), `order`, `when` (plan time), `why`, `actions` (required), `replaces` | chapter 05 |

@@ -41,14 +41,6 @@ impl Load {
         self
     }
 
-    /// Adds `pack` below the packs directory `rel` (a pack grafted into a bundled pack's directory).
-    pub(crate) fn pack_in(&self, rel: &str, pack: &Pack) -> &Self {
-        let dir = rel.strip_prefix(".forge/").unwrap_or_else(|| panic!("{rel} is not below .forge/"));
-        let files = pack.files().into_iter().map(|(path, text)| (format!("{dir}/{path}"), text.into_bytes()));
-        self.files.borrow_mut().extend(files);
-        self
-    }
-
     /// Project items: the item files of `items` (a pack's layout, no `pack.yaml`) below `.forge/`.
     fn items(&self, items: Pack) -> &Self {
         let files = items.files().into_iter().skip(1).map(|(path, text)| (path[1..].to_owned(), text.into_bytes()));
@@ -516,9 +508,9 @@ mod s02_packs_validation {
         let yes = Project::new();
         yes.pack(&Pack::new("acme").rule(
             "yes",
-            "description: No MARK.\naccept_hint: yes\nenforce:\n  - grep: {pattern: MARK}\ntests: {match: [{files: {a.txt: \"MARK\\n\"}}]}\n",
+            "description: No MARK.\nenforce:\n  - grep: {pattern: MARK, prose: yes}\ntests: {match: [{files: {a.txt: \"MARK\\n\"}}]}\n",
         ));
-        yes.assert_refused_at(".forge/packs/acme/rules/yes.yaml", "/accept_hint");
+        yes.assert_refused_at(".forge/packs/acme/rules/yes.yaml", "/enforce/0/grep/prose");
     }
     #[test]
     fn s02_49_an_undefined_field_is_refused() {
@@ -616,7 +608,7 @@ mod s03_conditions_ecosystem_data {
     use forge_tests::gg::*;
     use forge_tests::{Pack, Value, json, merge};
 
-    /// Writes, as a child of the bundled `python` pack (02.8, so it may name python's code: `requirements`, `pep503`,
+    /// Writes a project pack (which may name any bundled code, 02.44: python's `requirements`, `pep503`,
     /// `toml-packages`), a never-active pack whose `ecosystem.yaml` (read anyway, 02.39) declares the ecosystem
     /// `acmedeps`: dependencies in `deps.toml` (`deps = [...]`, rank 10, strict) and `extra.toml` (rank 20), locks
     /// `deps.lock` (rank 10) and `other.lock` (rank 20) of `[[package]]` tables, and a unit per directory holding
@@ -638,7 +630,7 @@ mod s03_conditions_ecosystem_data {
         });
         let pack =
             Pack::new("acmedeps").when(json!({"files": ["never.flag"]})).ecosystem(forge_tests::merge(eco, extra));
-        p.pack_in(".forge/packs/python", &pack);
+        p.pack(&pack);
     }
 
     /// A pack `id` whose `when` is `condition`, holding the rule `marker` (`MARK` in `.txt` files).
@@ -665,7 +657,7 @@ mod s03_conditions_ecosystem_data {
         })));
         p.assert_refused_at(".forge/packs/acme/ecosystem.yaml", "/ecosystems/acmeeco/names");
 
-        // a child of the bundled python pack names python's code
+        // a project pack names python's code
         let q = Project::new();
         deps_ecosystem(&q, json!({}));
         q.assert_loads();
@@ -920,16 +912,6 @@ mod s04_rules_rules_files_run {
         })
     }
 
-    /// A rule running `shell` (phase lint) as its `whole` action.
-    fn shell_rule(shell: &str) -> Value {
-        rule_with("Runs a shell command.", shell_run(shell), "x\n")
-    }
-
-    /// A `run` enforcement of phase `lint` whose `whole` action is the shell command `shell`.
-    fn shell_run(shell: &str) -> Value {
-        json!({"run": {"phase": "lint", "whole": {"shell": shell}}})
-    }
-
     #[test]
     fn s04_56_a_files_enforcement_holds_exactly_one_form() {
         let p = Project::new();
@@ -1007,23 +989,6 @@ mod s04_rules_rules_files_run {
             ),
         ));
         p.assert_refused_at("acme/rules/fn.yaml", "/enforce/0/run/whole");
-    }
-    #[test]
-    fn s04_75_a_shell_running_a_driven_tool_directly_is_refused() {
-        let p = Project::new();
-        p.pack(&Pack::new("acme").rule("lint", shell_rule("ruff check .")));
-        let issue = p.assert_refused_at("acme/rules/lint.yaml", "/enforce/0");
-        assert!(
-            issue["message"]
-                .as_str()
-                .unwrap_or("")
-                .contains("invalid rule: run ruff as an operation call ({tool: ruff, op: …})"),
-            "{issue:#}"
-        );
-
-        let p = Project::new();
-        p.pack(&Pack::new("acme").rule("lint", shell_rule("echo 'ruff check .'")));
-        p.assert_loads();
     }
 }
 

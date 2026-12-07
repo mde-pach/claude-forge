@@ -13,14 +13,9 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::OnceLock;
 
-use regex::Regex;
-
 use crate::files::sha256_hex;
 use crate::paths;
 use crate::project::Project;
-
-/// The pack file holding Bun's pin.
-const BUN_TOOL: &str = "packs/typescript/bun/tools/bun.yaml";
 
 /// Bun's pin, read from its tool file.
 struct Pin {
@@ -45,24 +40,14 @@ fn asset_key() -> String {
 }
 
 fn pin() -> Pin {
-    let path = paths::workspace_root().join(BUN_TOOL);
-    let text = fs::read_to_string(&path).unwrap_or_else(|e| panic!("cannot read {}: {e}", path.display()));
-    let provision =
-        text.split_once("\nprovision:\n").map(|(_, p)| p).unwrap_or_else(|| panic!("{BUN_TOOL} has no provision"));
-    let field = |re: &str| -> String {
-        Regex::new(re)
-            .expect("a valid regex")
-            .captures(provision)
-            .and_then(|c| c.get(1))
-            .map(|m| m.as_str().to_owned())
-            .unwrap_or_else(|| panic!("{BUN_TOOL}: no match for {re}"))
-    };
-    let key = regex::escape(&asset_key());
-    let version = field(r#"(?m)^  version: "([^"]+)""#);
+    let provision = &crate::fixtures::bundled_tool("bun")["provision"];
+    let text = |v: &serde_json::Value| v.as_str().expect("bun's provision field is a string").to_owned();
+    let version = text(&provision["version"]);
+    let asset = &provision["release"]["assets"][asset_key()];
     Pin {
-        url: field(r#"(?m)^    url: "([^"]+)""#).replace("{version}", &version),
-        file: field(&format!(r#"(?m)^      {key}: \{{file: "([^"]+)""#)),
-        sha256: field(&format!(r#"(?m)^      {key}: \{{file: "[^"]+", sha256: "([0-9a-f]+)""#)),
+        url: text(&provision["release"]["url"]).replace("{version}", &version),
+        file: text(&asset["file"]),
+        sha256: text(&asset["sha256"]),
         version,
     }
 }

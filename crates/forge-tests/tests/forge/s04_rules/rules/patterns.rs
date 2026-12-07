@@ -2,7 +2,7 @@
 
 use forge_tests::{Pack, Project, Value, json};
 
-use super::{base, notes_text, without_python};
+use super::{base, notes_text};
 use forge_tests::fixtures::*;
 
 /// An `ast-grep` rule on python finding `print(…)` calls, with `extra` merged into the entry.
@@ -38,7 +38,7 @@ fn sorted_messages(run: &forge_tests::Run, rule: &str) -> Vec<String> {
 #[test]
 fn s04_23_forbid_reports_each_match_at_its_first_line() {
     let p = Project::new();
-    without_python(&p);
+    p.forge_yaml(forge_tests::fixtures::bundled_off());
     p.pack(&Pack::new("acme").rule("no-print", print_rule(json!({}))));
     p.file("a.py", "x = 1\n\nprint(\n    x,\n)\nprint(2)\n");
 
@@ -98,7 +98,7 @@ fn s04_25_a_ratchet_finding_names_both_counts_and_the_files_that_moved() {
 #[test]
 fn s04_26_an_ast_grep_ignore_comment_suppresses_its_match() {
     let p = Project::new();
-    without_python(&p);
+    p.forge_yaml(forge_tests::fixtures::bundled_off());
     p.pack(&Pack::new("acme").rule("no-print", print_rule(json!({}))));
     p.file("a.py", "# ast-grep-ignore\nprint(1)\nprint(2)\n");
 
@@ -110,7 +110,7 @@ fn s04_26_an_ast_grep_ignore_comment_suppresses_its_match() {
 #[test]
 fn s04_28_where_without_the_type_service_is_skipped_with_a_note() {
     let p = Project::new();
-    without_python(&p);
+    p.forge_yaml(forge_tests::fixtures::bundled_off());
     p.pack(&Pack::new("acme").rule("no-print", print_rule(json!({"where": {"A": {"type": {"name": "str"}}}}))));
     p.file("a.py", "print('x')\n");
 

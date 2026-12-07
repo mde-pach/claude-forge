@@ -47,7 +47,7 @@ tests:
 | `severity` | `error` (default), `advice` (never blocks), `advice-in-turn` (advice in Claude's turn, an error at commit, in CI and in the full report). |
 | `enforce` | One or more enforcements. Required. |
 | `fix` | An action that repairs what the rule reports. |
-| `hint` | One line Claude reads once after the rule's findings. `accept_hint: true` uses `Restore it, or ask the user to accept this change.` |
+| `hint` | One line Claude reads once after the rule's findings. |
 | `tests` | `match` and `no_match` cases; `deps` the packages the cases' projects declare. |
 | `replaces` | Rule or policy ids of packs this one composes; they are inactive where this rule's pack is. |
 
@@ -103,7 +103,7 @@ against the change's base, so a config is not loosened:
 
 ```yaml
 # packs/python/rules/config-ratchet.yaml (excerpt)
-accept_hint: true
+hint: Restore it, or ask the user to accept this change.
 enforce:
   - keys:
       config: ruff
@@ -161,7 +161,7 @@ enforce:
 ```
 
 A shell command's exit status 0 passes, 1 reports findings (lines `path:line[:col] message`), 77 skips the enforcement
-with a note. A shell command that runs a driven tool directly, instead of as an operation call, is refused at load.
+with a note. A tool the command runs gets on its PATH only through `tools`.
 `when_changed` makes the run due only when a matching file changed.
 
 ## Fixes

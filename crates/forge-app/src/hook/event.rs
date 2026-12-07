@@ -110,8 +110,8 @@ pub(crate) enum Tool {
         server: String,
         /// The tool.
         tool: String,
-        /// The paths its input names (`file_path`, `relative_path`, `path`), for read and edit tools.
-        paths: Vec<String>,
+        /// Its input's text fields, by key: the server's `paths` keys name the paths it reads or edits (04.97).
+        fields: Vec<(String, String)>,
     },
     /// The Agent tool.
     Agent {

@@ -81,7 +81,7 @@ report of `forge check`, the exit codes, and every command and flag.
 - **11.18** Each section is rendered as text under its heading and, with `--json`, under its key in one JSON
   object; a section the text shows the JSON holds, and the reverse.
 - **11.19** `forge status` renders every section, in the order of the section table (Formats). A section with
-  nothing to say is one line (`Drift: none`); `capabilities` is left out when no capability is active.
+  nothing to say is one line (`Drift: none`).
 - **11.20** `forge status` exits 0 whenever it can build the report.
 - **11.21** `forge explain <id>` takes a pack, rule, policy, capability or setup id. It prints the item's file, then
   every section's entries about that item: for a rule, its decision, the units it is active in, each enforcement

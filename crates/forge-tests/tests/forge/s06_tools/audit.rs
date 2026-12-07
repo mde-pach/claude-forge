@@ -77,10 +77,7 @@ fn s06_106_an_audit_of_an_unavailable_tool_is_skipped_with_its_reason() {
 #[test]
 fn s06_107_an_audit_refused_as_code_too_new_is_unavailable() {
     let p = audited(matching(), "line-length = 100\n");
-    p.pack(
-        &Pack::new("u")
-            .tool("ruff", bundled_without_provision(RUFF).replace("  S307: {since: 0.1.4}", "  S307: {since: 99.0.0}")),
-    );
+    p.pack(&Pack::new("u").tool("ruff", ruff_s307_too_new()));
 
     let status = audits_after_apply(&p);
 
@@ -148,11 +145,12 @@ fn s06_111_c_a_no_match_test_with_the_code_is_unsatisfied_and_long_texts_are_cut
 #[test]
 fn s06_112_a_rule_without_match_tests_or_effective_is_skipped() {
     let p = audited(json!({"no_match": [file_case("app.py", "x = 1\n")]}), "line-length = 100\n");
-    let ruff = bundled_without_provision(RUFF);
+    let mut ruff = bundled_without_provision(RUFF);
     // Without its reading (`effective.op`); `effective.at` stays: rules switch ruff's codes on (06.145).
-    let start = ruff.find("    op: settings").expect("ruff's audit reads the effective config");
-    let end = ruff.find("    at:").expect("ruff's audit has effective.at");
-    p.pack(&Pack::new("u").tool("ruff", format!("{}{}", &ruff[..start], &ruff[end..])));
+    let effective = ruff["audit"]["effective"].as_object_mut().expect("ruff's audit reads the effective config");
+    effective.remove("op");
+    effective.remove("text");
+    p.pack(&Pack::new("u").tool("ruff", ruff));
 
     let status = audits_after_apply(&p);
 

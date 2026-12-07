@@ -23,28 +23,26 @@ pub(crate) fn ruff_rule(codes: &[&str], fields: Value) -> Value {
     })
 }
 
-/// A bundled tool file without its `provision` and `serve` sections: what a project pack may hold to replace it.
-pub(crate) fn bundled_without_provision(rel: &str) -> String {
-    let text = bundled(rel);
-    let mut out = String::new();
-    let mut skipping = false;
-    for line in text.lines() {
-        let top = !line.starts_with(' ') && !line.starts_with('#') && !line.is_empty();
-        if top {
-            skipping = line.starts_with("provision:") || line.starts_with("serve:");
-        }
-        if !skipping {
-            out.push_str(line);
-            out.push('\n');
-        }
-    }
-    out
+/// The bundled tool `id` without its `provision` and `serve` sections: what a project pack may hold to replace it.
+pub(crate) fn bundled_without_provision(id: &str) -> Value {
+    let mut tool = bundled_tool(id);
+    let fields = tool.as_object_mut().expect("a tool is a map");
+    fields.remove("provision");
+    fields.remove("serve");
+    tool
 }
 
-/// actionlint's tool file, a small release binary Forge pins.
-pub(crate) const ACTIONLINT: &str = "github-actions/tools/actionlint.yaml";
-/// ruff's tool file (a PyPI package, installed by uv).
-pub(crate) const RUFF: &str = "python/tools/ruff.yaml";
+/// ruff's replacement whose code S307 is listed since 99.0.0, a release newer than any installed.
+pub(crate) fn ruff_s307_too_new() -> Value {
+    let mut ruff = bundled_without_provision(RUFF);
+    ruff["codes"]["S307"]["since"] = json!("99.0.0");
+    ruff
+}
+
+/// actionlint, a small release binary Forge pins.
+pub(crate) const ACTIONLINT: &str = "actionlint";
+/// ruff (a PyPI package, installed by uv).
+pub(crate) const RUFF: &str = "ruff";
 
 /// A rule of pack `t` that lints the workflows with actionlint.
 pub(crate) fn actionlint_rule() -> Value {
@@ -83,4 +81,13 @@ pub(crate) fn copy_exe(p: &Project, from: &Path, rel: &str) {
     fs::create_dir_all(to.parent().expect("test setup")).expect("test setup");
     fs::copy(from, &to).expect("test setup");
     fs::set_permissions(&to, fs::Permissions::from_mode(0o755)).expect("test setup");
+}
+
+/// A project whose pack `t` has `gg` with `out` running `script` read by `reader`, and `t/no-todo` calling it.
+pub(crate) fn out_project(script: &str, reader: Option<Value>) -> Project {
+    let p = Project::new();
+    p.pack(&forge_tests::Pack::new("t").tool("gg", gg_out(script, reader)).rule("no-todo", run_rule("gg", "out")));
+    p.file("app.txt", "a\nb\nc\n");
+    p.file("other.txt", "a\nb\n");
+    p
 }

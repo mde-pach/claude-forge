@@ -567,17 +567,6 @@ impl Fix {
     }
 }
 
-/// A rule's hint to the agent.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Hint {
-    /// No hint.
-    None,
-    /// A hint text.
-    Text(String),
-    /// The hint tells the agent it may accept the finding (`accept_hint: true`).
-    Accept,
-}
-
 /// A rule test case.
 #[derive(Debug, Clone)]
 pub enum RuleCase {
@@ -640,8 +629,8 @@ pub struct Rule {
     pub enforce: Vec<Enforcement>,
     /// Its fix.
     pub fix: Option<Fix>,
-    /// Its hint.
-    pub hint: Hint,
+    /// The line the agent reads after its findings (04.18).
+    pub hint: Option<String>,
     /// Who reviews an accepted finding; `None`: anyone.
     pub review: Option<String>,
     /// Items it replaces.

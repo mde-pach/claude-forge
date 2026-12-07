@@ -395,18 +395,7 @@ fn s08_43_diagnostics_only_in_unchanged_files_are_compared_with_a_base_run() {
 #[test]
 fn s08_45_an_unresolved_import_of_a_declared_dependency_is_the_machines_state() {
     let p = Project::new();
-    p.pack(&Pack::new("t").rule(
-        "types",
-        json!({
-            "description": "The code type-checks.",
-            "scope": {"files": ["**/*.py"]},
-            "enforce": [{"run": {"phase": "typecheck", "whole": {"tool": "ty", "op": "typecheck"}}}],
-            "tests": {
-                "match": [file_case("app.py", "x: int = \"a\"\n")],
-                "no_match": [file_case("app.py", "x: int = 1\n")]
-            }
-        }),
-    ));
+    p.pack(&Pack::new("t").rule("types", forge_tests::fixtures::ty_rule()));
     // A distribution no machine has installed (a system Python may well have `requests`).
     p.file("pyproject.toml", "[project]\nname = \"app\"\nversion = \"0\"\ndependencies = [\"forge-absent-dist\"]\n");
     p.file("app.py", "x = 1\n").commit("init");

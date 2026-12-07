@@ -96,8 +96,6 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   starts with `Advice` is reported by the content lints (chapter 02).
 - **04.18** `hint` is one line the agent reads once, after the rule's findings, in a run where the rule has a
   finding.
-- **04.19** `accept_hint: true` makes the rule's hint `Restore it, or ask the user to accept this change.`; a rule
-  with both `hint` and `accept_hint` is refused.
 - **04.20** `review` (one line) is the question a reviewer answers for an ask nobody can answer (chapter 09); on a
   rule it is accepted only when one of its `run` actions is the engine function `test-edits`.
 
@@ -293,10 +291,6 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 - **04.74** A shell command's output is read as lines `path:line[:col] message`,
   each line naming no location ending the finding before it; exit 0 with no finding is a pass. Its exit statuses are
   04.130's.
-- **04.75** A shell command whose command line has a command position running a driven tool (one with `versions`,
-  chapter 06) directly, not through `{op:…}` or `tools`, is refused at load: `invalid rule: run <tool> as an operation
-  call ({tool: <tool>, op: …})`; the tool's `direct` subcommands limit which uses count (`bun install` counts,
-  `bun -e` does not); text in single quotes is data for this test.
 - **04.76** `when_changed` (globs, `@role`) makes the run due only when a changed file matches, even with no changed
   file in scope; `config_files` (lint only) adds the tool's configuration files it lints to the run's files;
   `fail_on_warnings: true` counts warnings as errors; `timeout` is 1–600 seconds (absent: 300, 08.6); `format_stdin` (format and lint
@@ -509,7 +503,6 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 | `enforce` | list of enforcement entries | at least one |
 | `fix` | fix | 04.78 |
 | `hint` | string, one line | 04.18 |
-| `accept_hint` | `true` | 04.19 |
 | `review` | string, one line | 04.20 |
 | `replaces` | list of rule or policy ids | 02.20 |
 | `tests` | `{match, no_match, deps}` | 04.82 |

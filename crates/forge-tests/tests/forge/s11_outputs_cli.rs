@@ -55,15 +55,6 @@ tests:
   match: [{files: {a.txt: "x\n"}}]
 "#;
 
-const CAPABILITY: &str = r#"
-description: Checks a web page in a browser.
-relevant: ["The task needs a page checked in a real browser."]
-deliver: on-demand
-text: |
-  Open the page in the browser and check what it shows.
-  Then close it.
-"#;
-
 fn pack() -> Pack {
     Pack::new("acme")
         .rule("no-todo", TODO_RULE)
@@ -222,7 +213,7 @@ fn s11_11_a_capability_reaches_the_agent_only_as_added_context_at_a_trigger() {
         "The task needs a page checked in a real browser.",
         0.95,
     );
-    let p = selector.project(&[Pack::new("acme").capability("web-check", CAPABILITY).capability(
+    let p = selector.project(&[Pack::new("acme").capability("web-check", WEB_CHECK).capability(
         "bread",
         json!({"description": "Bread baking.", "relevant": ["The task is to bake bread."], "deliver": "inject",
                    "text": INJECTED}),
@@ -246,7 +237,7 @@ fn s11_11_a_capability_reaches_the_agent_only_as_added_context_at_a_trigger() {
 
 #[test]
 fn s11_12_a_capabilitys_text_is_its_files_own() {
-    let p = ready(&[Pack::new("acme").capability("web-check", CAPABILITY)]);
+    let p = ready(&[Pack::new("acme").capability("web-check", WEB_CHECK)]);
     let run = p.forge_cmd().args(["use", "web-check"]).from_agent().run();
     run.success();
     assert_eq!(run.stdout, "Open the page in the browser and check what it shows.\nThen close it.\n");
@@ -371,8 +362,7 @@ fn s11_19_status_renders_every_section_in_order() {
     let p = ready(&[todo_pack()]);
     let json = p.forge(["status", "--json"]).json();
     let keys: Vec<&str> = json.as_object().expect("object").keys().map(String::as_str).collect();
-    let want: Vec<&str> = SECTIONS.iter().copied().filter(|k| *k != "capabilities" || keys.contains(k)).collect();
-    assert_eq!(keys, want);
+    assert_eq!(keys, SECTIONS);
     let text = p.forge(["status"]).stdout;
     let order = [
         "Packs:",
@@ -403,7 +393,7 @@ fn s11_20_status_exits_0_whenever_it_can_build_the_report() {
 
 #[test]
 fn s11_21_explain_renders_one_item() {
-    let p = ready(&[pack().capability("web-check", CAPABILITY)]);
+    let p = ready(&[pack().capability("web-check", WEB_CHECK)]);
     let rule = p.forge(["explain", "acme/no-todo"]);
     rule.success().stdout_has(".forge/packs/acme/rules/no-todo.yaml");
     let pack = p.forge(["explain", "acme"]);

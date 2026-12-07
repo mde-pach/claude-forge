@@ -214,14 +214,7 @@ fn s07_13_b_status_reports_an_unknown_id() {
 #[test]
 fn s07_13_c_a_hook_records_it_and_reads_the_file_without_the_entry() {
     let p = Project::new();
-    p.pack(&Pack::new("t").policy(
-        "no-rm",
-        json!({
-            "description": "No rm.",
-            "guards": [{"decision": "deny", "command": {"name": ["rm"]}, "reason": "rm is not used here"}],
-            "tests": {"match": ["rm -rf build"], "no_match": ["ls"]}
-        }),
-    ));
+    p.pack(&Pack::new("t").policy("no-rm", forge_tests::fixtures::no_rm_policy()));
     p.apply();
     p.forge_yaml("decisions:\n  t/no-such-rule: {off: \"gone\"}\n");
     let s = p.session();

@@ -202,17 +202,6 @@ fn s09_65_a_batch_without_held_findings_says_nothing() {
     s.batch_end(&[&call]).no_opinion();
 }
 
-/// A Python project whose type service runs for the session `s` started: `ty` checks it.
-fn typed_project() -> Project {
-    let p = Project::new();
-    p.file("pyproject.toml", "[project]\nname = \"shop\"\nversion = \"0\"\nrequires-python = \">=3.12\"\n");
-    p.file("shop.py", "x: int = 1\n");
-    p.commit("init");
-    p.apply();
-    p.commit("apply");
-    p
-}
-
 /// Edits shop.py with a type error and asks the asynchronous check until it answers something other than "no
 /// opinion" (the service may still be loading), for at most `secs`.
 fn wake(s: &Session, p: &Project, secs: u64) -> Option<HookResponse> {
@@ -232,7 +221,7 @@ fn wake(s: &Session, p: &Project, secs: u64) -> Option<HookResponse> {
 
 #[test]
 fn s09_66_the_type_check_wakes_the_agent_on_new_errors() {
-    let p = typed_project();
+    let p = forge_tests::fixtures::python_shop(&[("shop.py", "x: int = 1\n")]);
     let s = p.session();
     s.session_start("startup");
     let r = wake(&s, &p, 180).expect("the type check never woke the agent");
@@ -244,7 +233,7 @@ fn s09_66_the_type_check_wakes_the_agent_on_new_errors() {
 
 #[test]
 fn s09_67_the_type_check_never_starts_the_service() {
-    let p = typed_project();
+    let p = forge_tests::fixtures::python_shop(&[("shop.py", "x: int = 1\n")]);
     let s = p.session();
     p.file("shop.py", "x: int = \"one\"\n");
     let call = s.write("shop.py", "x: int = \"one\"\n");
@@ -256,7 +245,7 @@ fn s09_67_the_type_check_never_starts_the_service() {
 
 #[test]
 fn s09_68_unattended_sdk_sessions_and_the_typecheck_switch() {
-    let p = typed_project();
+    let p = forge_tests::fixtures::python_shop(&[("shop.py", "x: int = 1\n")]);
     let s = p.session();
     s.session_start("startup");
     // Wait for the service: an attended session is woken.

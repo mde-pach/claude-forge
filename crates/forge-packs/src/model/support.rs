@@ -247,8 +247,6 @@ pub struct Tool {
     pub usage: Usage,
     /// The variables every invocation is launched with (`env`, 06.44).
     pub env: BTreeMap<String, String>,
-    /// The subcommands a rule's `run` may call directly (`direct.subcommands`, 04.75); `None`: none listed.
-    pub direct: Option<Vec<String>>,
     /// Its diagnostic codes.
     pub codes: Codes,
     /// Where the project configures it and how Forge's settings reach it; `None`: configured wherever it runs

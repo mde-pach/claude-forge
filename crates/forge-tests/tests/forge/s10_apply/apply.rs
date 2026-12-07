@@ -124,9 +124,8 @@ fn s10_7_a_change_needing_consent_fails_without_it() {
 #[test]
 fn s10_8_answering_no_cancels_and_writes_nothing() {
     let p = fresh();
-    // Decided (the bundled packs' undecided rules too), so the only question is the consent to write.
-    p.forge_yaml("decisions:\n  acme: project\n  code: project\n  docs: project\n  git: project\n  secrets: project\n")
-        .commit("decide");
+    // Decided, so the only question is the consent to write.
+    p.forge_yaml(format!("{}decisions:\n  acme: project\n", bundled_off())).commit("decide");
     let before = tree(p.root(), &[".git"]);
 
     // No to every question: the commit check's proposal (10.40) comes before the consent to write.

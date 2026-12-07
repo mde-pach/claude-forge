@@ -84,6 +84,8 @@ pub(crate) struct Server {
     pub edit: Vec<String>,
     /// Its refused tools.
     pub refused: Vec<Refusal>,
+    /// The input keys its tools name paths with (`paths`, 04.97).
+    pub paths: Vec<String>,
 }
 
 /// How a server's tool counts.
@@ -145,6 +147,16 @@ impl SessionPlan {
     /// The repository files its fingerprint covers: the packaging files and those its conditions matched.
     fn files(&self) -> BTreeSet<&String> {
         self.packaging.iter().chain(&self.condition_files).collect()
+    }
+
+    /// The paths a server's tool input names: its fields under the server's `paths` keys, the empty ones left out.
+    pub(crate) fn server_paths<'f>(&self, server: &str, fields: &'f [(String, String)]) -> Vec<&'f str> {
+        let keys = self.servers.iter().find(|s| s.server == server).map(|s| s.paths.as_slice()).unwrap_or_default();
+        keys.iter()
+            .filter_map(|k| fields.iter().find(|(f, _)| f == k))
+            .map(|(_, v)| v.as_str())
+            .filter(|v| !v.is_empty())
+            .collect()
     }
 
     /// How a server's tool counts.
@@ -268,7 +280,7 @@ pub(crate) fn runs_test_edits(e: &Enforcement) -> bool {
 fn server_of(tool: String, mcp: &forge_packs::model::tool_serve::McpServe) -> Server {
     let tools = mcp.tools.clone().unwrap_or_default();
     let refused = tools.refused.into_iter().map(|r| Refusal { tools: r.tools, says: r.says }).collect();
-    Server { tool, server: mcp.server.clone(), read: tools.read, edit: tools.edit, refused }
+    Server { tool, server: mcp.server.clone(), read: tools.read, edit: tools.edit, refused, paths: mcp.paths.clone() }
 }
 
 /// The inputs of a session plan, by level.

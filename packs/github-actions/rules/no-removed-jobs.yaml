@@ -1,6 +1,6 @@
 description: "A job removed from a workflow that runs on push or pull_request (the whole workflow deleted included; one moved to another such workflow, or a renamed workflow, is not removed) is reported: restore it rather than switching a check off; removing a check is the user's decision: ask them."
 scope: {files: [".github/workflows/*.yml", ".github/workflows/*.yaml"]}
-accept_hint: true
+hint: Restore it, or ask the user to accept this change.
 enforce:
   - keys:
       files: [file: ".github/workflows/*.yml", file: ".github/workflows/*.yaml"]

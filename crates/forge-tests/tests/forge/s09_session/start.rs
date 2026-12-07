@@ -6,17 +6,6 @@ use forge_tests::Project;
 
 use super::support::*;
 
-/// A Python project (ruff and ty run there), applied and committed.
-fn python_project() -> Project {
-    let p = Project::new();
-    p.file("pyproject.toml", "[project]\nname = \"shop\"\nversion = \"0\"\nrequires-python = \">=3.12\"\n");
-    p.file("shop.py", "def total(xs: list[int]) -> int:\n    return sum(xs)\n");
-    p.commit("init");
-    p.apply();
-    p.commit("apply");
-    p
-}
-
 #[test]
 fn s09_23_the_agent_gets_at_most_20_lines_of_repository_facts() {
     let p = ready(&[todo_pack()]);
@@ -73,7 +62,7 @@ fn s09_25_the_start_context_holds_repository_facts_only() {
 
 #[test]
 fn s09_26_each_exposed_tool_dir_is_added_to_the_path_in_the_env_file() {
-    let p = python_project();
+    let p = forge_tests::fixtures::python_shop(&[]);
     p.session().session_start("startup");
     let env = fs::read_to_string(p.env_file()).unwrap_or_default();
     let prefix = format!("export PATH={}/path/", p.cache_root().display());
@@ -129,7 +118,7 @@ fn s09_28_without_an_env_file_the_variables_go_in_the_context() {
 
 #[test]
 fn s09_29_the_type_service_is_started_once_and_never_with_servers_off() {
-    let p = python_project();
+    let p = forge_tests::fixtures::python_shop(&[]);
     // The socket is where 06.124 puts it: under the cache, or `$TMPDIR` when that path is too long.
     let socket_exists = || p.types_socket().is_some();
 

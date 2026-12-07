@@ -503,3 +503,9 @@ consistency pass and for the code. `NN.M` refer to the first draft's numbering.
      function leaves to a `kept_by` rule that does not run is reported by the function itself.
 243. Resolution 205's dot-stripping goes (ledger 7.10): a language's `files` are globs of names compiled in the dialect
      where wildcards match hidden segments, so `*.yml` takes `.gitlab-ci.yml` (03.39). No exception in the plan.
+244. Special cases the test reviews found (ledger 8.11, 8.21, 9.7) go: a lock's reader resolves from the lock's own
+     pack like every code reference (03.55); `accept_hint` goes, its rules give the text as `hint` (04.19 deleted);
+     04.75 goes with its own shell tokenizer and the tool field `direct` (Bun only): a shell action has a tool on its
+     PATH by naming it in `tools` (04.73) and nothing refuses a bare name; a tool server's paths are its input's
+     fields under `serve.mcp.paths` (04.97), not a key list in the host adapter; `forge status` always renders
+     `capabilities` (11.19).

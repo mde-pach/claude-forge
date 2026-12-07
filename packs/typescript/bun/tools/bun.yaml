@@ -82,7 +82,6 @@ operations:
   "text-lock": {rest: true}
   add-dev: {rest: true}
 usage: {exit: [1], pattern: "^error: bun [a-z]+ has no .* flag"}
-direct: {subcommands: [install, i, add, a, remove, rm, update, upgrade, outdated, link, unlink, pm, test, ci, audit, publish, patch, patch-commit, why, info]}
 diagnostics:
   summary:
     - '^error: "[^"]+" exited with code [0-9]+$'

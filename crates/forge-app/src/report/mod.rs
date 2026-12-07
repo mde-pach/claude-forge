@@ -141,7 +141,7 @@ pub struct CapabilityLine {
     pub loaded: u64,
 }
 
-/// `capabilities` (left out when no capability is active, 11.19).
+/// `capabilities`.
 #[derive(Debug, Clone, Serialize)]
 pub struct CapabilitiesSection {
     /// `on`, or why the selector is not asked here.
@@ -299,7 +299,7 @@ pub enum Section {
     Off(Vec<WhyLine>),
     /// `not_applicable`.
     NotApplicable(Vec<WhyLine>),
-    /// `capabilities` (left out when no capability is active, 11.19).
+    /// `capabilities`.
     Capabilities(CapabilitiesSection),
     /// `setups`.
     Setups(SetupsSection),

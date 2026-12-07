@@ -31,7 +31,7 @@ std::process::exit(result.exit_code());
   - every `RuleRunRecord`;
   - the checked rules and the not-applicable rules;
   - the files fixes rewrote;
-  - the hints of the rules with a shown finding (04.18, 04.19), for the caller to show once after their findings;
+  - the hints of the rules with a shown finding (04.18), for the caller to show once after their findings;
   - the step timings.
 - Ports:
   - `Tools`: tool binding and resolution, with `ToolBench` built over forge-tools' resolver and the process's tool table (resolved per process, never stored, R101).

@@ -81,14 +81,6 @@ fn text(v: &Value, key: &str) -> Option<String> {
     v.get(key).and_then(Value::as_str).map(str::to_owned)
 }
 
-/// The paths a tool input names, by the keys Claude Code's tools and servers' tools use.
-fn paths(input: &Value, keys: &[&str]) -> Vec<String> {
-    keys.iter().filter_map(|k| text(input, k)).filter(|p| !p.is_empty()).collect()
-}
-
-/// The keys tool servers' tools name paths with (Claude Code's own are [`crate::host::paths`]').
-const SERVER_KEYS: &[&str] = &["file_path", "relative_path", "path"];
-
 /// The paths a Claude Code tool's input names, the empty ones left out.
 fn claude_paths(input: &Value) -> Vec<String> {
     crate::host::paths(input).into_iter().filter(|p| !p.is_empty()).map(str::to_owned).collect()
@@ -96,7 +88,9 @@ fn claude_paths(input: &Value) -> Vec<String> {
 
 fn tool_of(name: &str, input: &Value) -> Tool {
     if let Some((server, tool)) = server_tool(name) {
-        return Tool::Server { server, tool, paths: paths(input, SERVER_KEYS) };
+        let fields = input.as_object().into_iter().flatten();
+        let fields = fields.filter_map(|(k, v)| Some((k.clone(), v.as_str()?.to_owned()))).collect();
+        return Tool::Server { server, tool, fields };
     }
     let Some(kind) = kind_of(name) else {
         return Tool::Other;

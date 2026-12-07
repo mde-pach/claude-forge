@@ -66,9 +66,6 @@ fn pack_question(pack: &str, n: usize) -> String {
     format!("forge: {pack}: {n} rules undecided. Enforce them? [p]roject / [e]ach person / [o]ff / [c]hoose per rule")
 }
 
-/// `forge.yaml` deciding the bundled packs active in [`project`], so that apply asks only about pack `t`.
-const BUNDLED_DECIDED: &str = "decisions:\n  code: project\n  git: project\n  secrets: project\n";
-
 /// `forge apply` at a terminal in the committed [`project`].
 fn apply_at_terminal(p: &Project) -> forge_tests::Terminal {
     p.commit("init");
@@ -78,7 +75,7 @@ fn apply_at_terminal(p: &Project) -> forge_tests::Terminal {
 #[test]
 fn s07_25_a_apply_asks_a_pack_at_a_time_the_child_before_its_parent() {
     let p = project();
-    p.forge_yaml(BUNDLED_DECIDED);
+    p.forge_yaml(bundled_off());
     let mut t = apply_at_terminal(&p);
 
     t.answer(&pack_question("t/child", 1), "p");
@@ -96,7 +93,7 @@ fn s07_25_a_apply_asks_a_pack_at_a_time_the_child_before_its_parent() {
 #[test]
 fn s07_25_b_choose_per_rule_asks_each_rule() {
     let p = project();
-    p.forge_yaml(BUNDLED_DECIDED);
+    p.forge_yaml(bundled_off());
     let mut t = apply_at_terminal(&p);
 
     t.answer(&pack_question("t/child", 1), "c");
@@ -113,7 +110,7 @@ fn s07_25_b_choose_per_rule_asks_each_rule() {
 #[test]
 fn s07_26_answers_are_recorded_and_each_person_is_taken_in_the_personal_file() {
     let p = project();
-    p.forge_yaml(BUNDLED_DECIDED);
+    p.forge_yaml(bundled_off());
     let mut t = apply_at_terminal(&p);
 
     t.answer(&pack_question("t/child", 1), "e");

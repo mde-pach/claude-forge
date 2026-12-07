@@ -33,7 +33,6 @@ pub(crate) struct RuleFile {
     pub(crate) fix: Option<Fix>,
     #[schemars(regex(pattern = r"^[^\n\t]+$"))]
     pub(crate) hint: Option<String>,
-    pub(crate) accept_hint: Option<True>,
     #[schemars(regex(pattern = r"^[^\n\t]+$"))]
     pub(crate) review: Option<String>,
     pub(crate) replaces: Option<Vec<String>>,

@@ -47,7 +47,7 @@ fn uv_project(extra_pyproject: &str) -> Project {
 
 /// Forge's uv pin from the shared cache, installed first (with ruff, which uv installs) when absent.
 fn uv_exe() -> std::path::PathBuf {
-    installed_pin("uv", &bundled_pin("python/uv/tools/uv.yaml"), "uv", || {
+    installed_pin("uv", &bundled_pin("uv"), "uv", || {
         let p = Project::new();
         p.file("app.py", "x = 1\n");
         p

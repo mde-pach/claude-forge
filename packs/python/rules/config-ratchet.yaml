@@ -1,5 +1,5 @@
 description: "Python tool configs are not loosened (ruff rules dropped or ignored, ty rule levels lowered, excludes added, pytest paths or coverage thresholds reduced, pytest strictness, network blocking, test-order shuffling, time limits or warnings-as-errors turned off, mypy strictness turned off or errors ignored, pyright checking mode or report levels lowered); loosening one is the user's decision: ask them."
-accept_hint: true
+hint: Restore it, or ask the user to accept this change.
 enforce:
   # ruff (its lint settings at the top or under lint): a code the selection had that it no longer
   # covers (by prefix, or ALL); an ignore or a per-file ignore added for a code the selection had

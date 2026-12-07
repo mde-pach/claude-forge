@@ -100,7 +100,7 @@ pub struct RunResult {
     /// The files fixes changed (they are the agent's change from now on).
     pub rewrote: Vec<String>,
     /// Each rule with a shown finding that has a hint, and its hint, in the order the rules' findings are shown:
-    /// the agent reads it once, after the rule's findings (04.18, 04.19).
+    /// the agent reads it once, after the rule's findings (04.18).
     pub hints: Vec<(RuleId, String)>,
     /// Where each step spent its time.
     pub timings: Vec<(Step, Duration)>,
@@ -1079,7 +1079,7 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
         }
         let mut hints: Vec<(RuleId, String)> = Vec::new();
         for f in &output.findings {
-            let Some(text) = self.plan.rule(&f.rule).and_then(|pr| hint_text(&pr.rule.hint)) else {
+            let Some(text) = self.plan.rule(&f.rule).and_then(|pr| pr.rule.hint.as_deref()) else {
                 continue;
             };
             if !hints.iter().any(|(r, _)| *r == f.rule) {
@@ -1176,19 +1176,6 @@ fn mapped_are_the_changes(job: &Job<'_>, done: &mut Done) {
         if c.finding.paths().any(|p| job.files.iter().any(|f| f == p)) {
             c.origin = Origin::InChangedFile;
         }
-    }
-}
-
-/// The hint `accept_hint` gives (04.19).
-const ACCEPT_HINT: &str = "Restore it, or ask the user to accept this change.";
-
-/// The line the agent reads after a rule's findings (04.18, 04.19), if the rule has one.
-fn hint_text(hint: &forge_packs::model::items::Hint) -> Option<&str> {
-    use forge_packs::model::items::Hint;
-    match hint {
-        Hint::None => None,
-        Hint::Text(t) => Some(t),
-        Hint::Accept => Some(ACCEPT_HINT),
     }
 }
 

@@ -4,15 +4,6 @@ use forge_tests::{Pack, Project, Value, json};
 
 use super::support::*;
 
-/// A project whose pack `t` has `gg` with `out` running `script` read by `reader`, and `t/no-todo` calling it.
-fn out_project(script: &str, reader: Option<Value>) -> Project {
-    let p = Project::new();
-    p.pack(&Pack::new("t").tool("gg", gg_out(script, reader)).rule("no-todo", run_rule("gg", "out")));
-    p.file("app.txt", "a\nb\nc\n");
-    p.file("other.txt", "a\nb\n");
-    p
-}
-
 /// An `out` reader with these fields over [`out_reader`]'s.
 fn reader(fields: Value) -> Value {
     forge_tests::merge(out_reader(), fields)

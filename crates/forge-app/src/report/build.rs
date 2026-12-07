@@ -429,11 +429,8 @@ impl<'c> Sources<'_, '_, 'c> {
         out
     }
 
-    fn capabilities(&self) -> Option<CapabilitiesSection> {
+    fn capabilities(&self) -> CapabilitiesSection {
         let caps = Capabilities::gather(self.plan);
-        if caps.active().is_empty() {
-            return None;
-        }
         let world = self.ctx.world;
         let selector = if world.env.capabilities() == Switch::Off {
             "FORGE_CAPABILITIES=off".to_owned()
@@ -481,7 +478,7 @@ impl<'c> Sources<'_, '_, 'c> {
                 Some(WhyLine { id: c.capability.id.to_string(), why })
             })
             .collect();
-        Some(CapabilitiesSection { selector, active, inactive })
+        CapabilitiesSection { selector, active, inactive }
     }
 
     fn setups(&self) -> SetupsSection {
@@ -789,7 +786,7 @@ pub(crate) fn build(s: Sources<'_, '_, '_>) -> Report {
         Some(Section::Personal(personal)),
         Some(Section::Off(off)),
         Some(Section::NotApplicable(s.not_applicable())),
-        s.capabilities().map(Section::Capabilities),
+        Some(Section::Capabilities(s.capabilities())),
         Some(Section::Setups(setups)),
         Some(Section::Roles(s.roles())),
         Some(Section::Audits(s.audits())),

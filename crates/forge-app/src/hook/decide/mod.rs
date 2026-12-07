@@ -346,6 +346,14 @@ impl<'a> Ctx<'a> {
         }
     }
 
+    /// The paths a server's tool call names (04.97); none for every other call, and when the plan cannot be read.
+    pub(crate) fn server_paths<'c>(&self, call: &'c Call) -> Vec<&'c str> {
+        match (&call.tool, self.ports.plan()) {
+            (Tool::Server { server, fields, .. }, Ok(plan)) => plan.server_paths(server, fields),
+            _ => Vec::new(),
+        }
+    }
+
     /// Whether the call changes the tree in ways only a snapshot sees (09.52, 09.55): Bash, or a server's edit tool.
     pub(crate) fn snapshotted(&self, call: &Call) -> bool {
         matches!(call.tool, Tool::Shell { .. }) || self.server_tool(call) == ServerTool::Edit

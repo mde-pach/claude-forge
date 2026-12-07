@@ -1,7 +1,7 @@
 description: "A changed OpenAPI document has no breaking change against its base version (oasdiff breaking, level ERR: removed paths and fields, new required parameters, narrowed types), $refs to other files included; a breaking change is the user's decision: ask them."
 scope: {files: ["**/*.yaml", "**/*.yml", "**/*.json"]}
 severity: advice
-accept_hint: true
+hint: Restore it, or ask the user to accept this change.
 enforce:
   - run:
       phase: lint

@@ -208,7 +208,7 @@ impl Selector {
     #[track_caller]
     pub fn project(&self, packs: &[crate::Pack]) -> Project {
         let p = Project::new();
-        p.file("README.txt", "A test project.\n");
+        p.file("README.txt", "A test project.\n").forge_yaml(crate::fixtures::bundled_off());
         for pack in packs {
             p.pack(pack);
         }

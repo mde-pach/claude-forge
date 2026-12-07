@@ -1,5 +1,5 @@
 description: "No new install-script approvals: package.json allowScripts gains no entry that is not false, and .npmrc gains no ignore-scripts=false, allow-scripts entry or dangerously-allow-all-scripts=true. npm 12 blocks dependency install scripts by default; the user approves them, not Claude."
-accept_hint: true
+hint: Restore it, or ask the user to accept this change.
 enforce:
   - keys:
       files: [file: package.json]

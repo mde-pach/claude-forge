@@ -1,5 +1,5 @@
 description: "Install scripts stay a decision of the user: .yarnrc.yml enableScripts is not turned on (Yarn 4 defaults it to false), and no package.json dependenciesMeta entry gains built: true."
-accept_hint: true
+hint: Restore it, or ask the user to accept this change.
 enforce:
   - keys:
       files: [file: .yarnrc.yml]

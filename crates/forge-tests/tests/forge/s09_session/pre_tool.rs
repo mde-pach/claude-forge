@@ -146,20 +146,16 @@ fn s09_49_a_refused_server_tool_is_denied_with_the_facets_reason() {
 
 /// A pytest project with one test, applied and committed.
 pub(crate) fn pytest_project() -> Project {
-    let p = Project::new();
-    p.file(
-        "pyproject.toml",
-        "[project]\nname = \"shop\"\nversion = \"0\"\nrequires-python = \">=3.12\"\ndependencies = [\"pytest\"]\n",
-    );
-    p.file("shop.py", "def total(xs: list[int]) -> int:\n    return sum(xs)\n");
-    p.file(
-        "tests/test_cart.py",
-        "from shop import total\n\n\ndef test_total() -> None:\n    assert total([40, 60]) == 100\n",
-    );
-    p.commit("init");
-    p.apply();
-    p.commit("apply");
-    p
+    forge_tests::fixtures::python_shop(&[
+        (
+            "pyproject.toml",
+            "[project]\nname = \"shop\"\nversion = \"0\"\nrequires-python = \">=3.12\"\ndependencies = [\"pytest\"]\n",
+        ),
+        (
+            "tests/test_cart.py",
+            "from shop import total\n\n\ndef test_total() -> None:\n    assert total([40, 60]) == 100\n",
+        ),
+    ])
 }
 
 const CHANGED_TEST: &str = "from shop import total\n\n\ndef test_total() -> None:\n    assert total([40, 60]) == 90\n";
