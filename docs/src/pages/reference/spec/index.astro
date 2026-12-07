@@ -1,0 +1,9 @@
+---
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import { specReadme } from "../../../lib/data";
+---
+
+<StarlightPage frontmatter={{ title: "Specification", description: "Forge's normative specification: what Forge does, chapter by chapter." }}>
+  <p>Rendered from <code>spec/</code> in the repository. The spec is the reference: Forge is correct when it does exactly this, and each behaviour <code>NN.M</code> is one test of the behaviour suite.</p>
+  <Fragment set:html={specReadme()} />
+</StarlightPage>

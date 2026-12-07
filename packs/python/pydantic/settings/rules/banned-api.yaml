@@ -1,16 +1,25 @@
-id: python/pydantic/settings/banned-api
 description: "No import or call of the APIs banned here in pydantic settings code: use the replacement ruff's message names."
 scope: {"language": "python"}
 enforce:
   # Settings read .env through SettingsConfigDict(env_file=...), not dotenv.load_dotenv(): pydantic-settings reads the file itself, and load_dotenv() also copies it into os.environ for the whole process.
-  - target: tool
-    tool: ruff
-    expects: "TID251"
-    snippet: "[tool.ruff.lint]\nextend-select = [\"TID251\"]\n\n[tool.ruff.lint.flake8-tidy-imports.banned-api]\n\"dotenv.load_dotenv\".msg = \"read .env through pydantic-settings: model_config = SettingsConfigDict(env_file=\\\".env\\\")\"\n"
-examples:
+  - tool:
+      tool: ruff
+      codes: [TID251]
+      settings:
+        lint:
+          flake8-tidy-imports:
+            banned-api:
+              dotenv.load_dotenv:
+                msg: 'read .env through pydantic-settings: model_config = SettingsConfigDict(env_file=".env")'
+tests:
   match:
-    - "import os\n\nfrom dotenv import load_dotenv\n\nload_dotenv()\nDATABASE_URL = os.environ[\"DATABASE_URL\"]\n"
-    - "import dotenv\n\ndotenv.load_dotenv(\".env.local\")\n"
+    - files:
+        example.py: "import os\n\nfrom dotenv import load_dotenv\n\nload_dotenv()\nDATABASE_URL = os.environ[\"DATABASE_URL\"]\n"
+    - files:
+        example.py: "import dotenv\n\ndotenv.load_dotenv(\".env.local\")\n"
   no_match:
-    - "from pydantic_settings import BaseSettings, SettingsConfigDict\n\n\nclass Settings(BaseSettings):\n    model_config = SettingsConfigDict(env_file=\".env\")\n\n    database_url: str\n"
-    - "from dotenv import dotenv_values\n\nvalues = dotenv_values(\".env.test\")\n"
+    - files:
+        example.py: "from pydantic_settings import BaseSettings, SettingsConfigDict\n\n\nclass Settings(BaseSettings):\n    model_config = SettingsConfigDict(env_file=\".env\")\n\n    database_url: str\n"
+    - files:
+        example.py: "from dotenv import dotenv_values\n\nvalues = dotenv_values(\".env.test\")\n"
+  deps: [{ecosystem: pypi, name: pydantic-settings, version: 2.16.4}]

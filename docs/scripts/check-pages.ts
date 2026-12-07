@@ -1,44 +1,99 @@
-// After `astro build`: every capability and rule of the dump has its own page, a row on its pack's page,
-// and a row in its index page, so a field the site stops rendering fails the build.
-import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+// After `astro build`:
+//  1. every rule, policy and capability of the dump has its own page and a row on its pack's page and its index;
+//  2. every internal link of every page resolves to a built page, and its #fragment to an id on that page.
+// Either failing fails the build.
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { dirname, join, posix, relative } from "node:path";
 import { DATA, ROOT } from "../src/lib/data";
-import type { Pack } from "../src/lib/types";
+import type { DumpPack } from "../src/lib/types";
 
 const dist = join(ROOT, "docs", "dist");
-const packs = JSON.parse(readFileSync(join(DATA, "packs.json"), "utf8")) as Pack[];
+const BASE = (process.env.DOCS_BASE ?? "/claude-forge").replace(/\/$/, "");
 const page = (path: string): string => {
   const file = join(dist, path, "index.html");
   return existsSync(file) ? readFileSync(file, "utf8") : "";
 };
-const missing: string[] = [];
-const rulesIndex = page("packs/rules");
-const capsIndex = page("packs/capabilities");
-let rules = 0;
-let caps = 0;
-for (const p of packs) {
-  const html = page(join("packs", p.id));
+const problems: string[] = [];
+
+// ---- 1. every item has its pages ---------------------------------------------------------------------------------
+
+const dump = JSON.parse(readFileSync(join(DATA, "packs.json"), "utf8")) as { packs: Record<string, DumpPack> };
+const kinds = ["rules", "policies", "capabilities"] as const;
+const indexes = Object.fromEntries(kinds.map((k) => [k, page(join("packs", k))]));
+
+/** What an item of `pack` (whose page is `html`) misses: its own page, its row on the pack's page, its index entry. */
+const itemProblems = (pack: string, html: string, kind: (typeof kinds)[number], item: string): string[] => {
+  const link = `/packs/${kind}/${item}/"`;
+  const checks: [boolean, string][] = [
+    [page(join("packs", kind, item)) !== "", `no page at packs/${kind}/${item}/`],
+    [html.includes(link), `no row on packs/${pack}/`],
+    [indexes[kind]!.includes(link), `not in packs/${kind}/`],
+  ];
+  return checks.filter(([ok]) => !ok).map(([, what]) => `${item}: ${what}`);
+};
+
+let items = 0;
+for (const [id, p] of Object.entries(dump.packs)) {
+  const html = page(join("packs", id));
   if (!html) {
-    missing.push(`packs/${p.id}/: no page`);
+    problems.push(`packs/${id}/: no page`);
     continue;
   }
-  for (const r of p.rules) {
-    rules++;
-    const link = `/packs/rules/${r.id}/"`;
-    if (!page(join("packs", "rules", r.id)).includes('id="when-it-acts"')) missing.push(`${r.id}: no page at packs/rules/${r.id}/`);
-    if (!html.includes(link)) missing.push(`${r.id}: no row on packs/${p.id}/`);
-    if (!rulesIndex.includes(link)) missing.push(`${r.id}: not in packs/rules/`);
-  }
-  for (const c of p.capabilities ?? []) {
-    caps++;
-    const link = `/packs/capabilities/${c.id}/"`;
-    if (!page(join("packs", "capabilities", c.id))) missing.push(`${c.id}: no page at packs/capabilities/${c.id}/`);
-    if (!html.includes(link)) missing.push(`${c.id}: no row on packs/${p.id}/`);
-    if (!capsIndex.includes(link)) missing.push(`${c.id}: not in packs/capabilities/`);
+  for (const kind of kinds) {
+    for (const item of Object.keys(p[kind])) {
+      items++;
+      problems.push(...itemProblems(id, html, kind, item));
+    }
   }
 }
-if (missing.length) {
-  console.error(`docs pages: ${missing.length} missing\n${missing.join("\n")}`);
+
+// ---- 2. internal links ---------------------------------------------------------------------------------------------
+
+const htmlFiles = (dir: string): string[] =>
+  readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) return htmlFiles(path);
+    return entry.name.endsWith(".html") ? [path] : [];
+  });
+const ids = new Map<string, Set<string>>();
+const idsOf = (file: string): Set<string> => {
+  if (!ids.has(file)) ids.set(file, new Set([...readFileSync(file, "utf8").matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]!)));
+  return ids.get(file)!;
+};
+
+/** The site path a link's path points to from the page at `from`, or null when it leaves the site base. */
+const sitePath = (from: string, rawPath: string): string | null => {
+  if (rawPath === "") return from;
+  if (!rawPath.startsWith("/")) return posix.join(from, rawPath);
+  if (rawPath !== BASE && !rawPath.startsWith(BASE + "/")) return null;
+  return rawPath.slice(BASE.length) || "/";
+};
+
+let links = 0;
+/** What is wrong with the internal link `href` of the page at `from`, or "" when it resolves. */
+const linkProblem = (from: string, href: string): string => {
+  const [rawPath, frag] = href.split("#") as [string, string | undefined];
+  const path = sitePath(from, rawPath);
+  if (path === null) return `${href} is outside the site base ${BASE}`;
+  links++;
+  const target = /\.[a-z0-9]+$/i.test(path) ? join(dist, path) : join(dist, path, "index.html");
+  if (!existsSync(target)) return `broken link ${href}`;
+  if (frag && target.endsWith(".html") && !idsOf(target).has(decodeURIComponent(frag))) return `no #${frag} on ${href}`;
+  return "";
+};
+
+for (const file of htmlFiles(dist)) {
+  const from = "/" + relative(dist, dirname(file)).split("\\").join("/");
+  for (const m of readFileSync(file, "utf8").matchAll(/<a\s[^>]*?href="([^"]*)"/g)) {
+    const href = m[1]!.replaceAll("&amp;", "&");
+    if (href === "" || /^[a-z]+:|^\/\//i.test(href)) continue;
+    const problem = linkProblem(from, href);
+    if (problem) problems.push(`${relative(dist, file)}: ${problem}`);
+  }
+}
+
+if (problems.length) {
+  console.error(`docs pages: ${problems.length} problems\n${problems.join("\n")}`);
   process.exit(1);
 }
-console.log(`docs pages: ${packs.length} packs, ${rules} rules, ${caps} capabilities, each on its own page and its pack's`);
+console.log(`docs pages: ${Object.keys(dump.packs).length} packs and ${items} rules, policies and capabilities on their pages; ${links} internal links resolve`);

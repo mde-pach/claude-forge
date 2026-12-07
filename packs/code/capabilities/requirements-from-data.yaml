@@ -1,4 +1,3 @@
-id: code/requirements-from-data
 description: Settling what a computation must produce from the project's data before writing it, when the request leaves room for readings.
 relevant:
   - The task's result is a value, table or file computed from data files or configuration that the project provides.
@@ -12,10 +11,3 @@ text: |
   3. Measure any value the project lets you measure instead of assuming it.
   4. Write what must hold as checkable statements (an input and its expected output, or a command), and check the change against them.
   In your final answer, name any point no run could settle.
-examples:
-  selected:
-    - "Using the measurements in data/, compute the monthly peak load per substation and write it to results.csv."
-    - "Apply the tariff rules in config/tariffs.yaml to last year's usage and report the yearly cost per customer."
-  not_selected:
-    - "Rename the load column to peak_load in the CSV writer."
-    - "Add a unit test for the tariff parser."

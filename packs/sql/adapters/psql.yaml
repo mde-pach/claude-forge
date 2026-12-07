@@ -1,7 +1,0 @@
-# PostgreSQL's psql, for the guard (§9.7): Forge runs no operation of it; the options that take a value.
-
-tool: "psql"
-commands:
-  psql:
-    options:
-      value: [-U, -h, -p, -d, -f, --username, --host, --port, --dbname]

@@ -1,5 +1,3 @@
-id: pre-commit
 description: pre-commit hook configurations (.pre-commit-config.yaml).
-level: project
-detect:
-  files_any: [".pre-commit-config.yaml"]
+when:
+  files: [".pre-commit-config.yaml"]

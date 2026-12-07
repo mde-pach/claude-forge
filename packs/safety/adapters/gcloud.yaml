@@ -1,7 +1,0 @@
-# The Google Cloud CLI, for the guard (§9.7): Forge runs no operation of it; the options that take a value.
-
-tool: "gcloud"
-commands:
-  gcloud:
-    options:
-      value: [--project, --zone, --region, --account, --configuration, -o, --output, --subscription, -g, --resource-group, --context, -t, --access-token, --format]

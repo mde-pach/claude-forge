@@ -1,4 +1,3 @@
-name: python-tool-caches
 description: "caches of Python test, type-check and lint runs"
-default: ["**/__pycache__", "**/.pytest_cache", "**/.mypy_cache", "**/.ruff_cache", "**/.hypothesis", "**/.coverage", "**/.coverage.*", "**/coverage", "**/htmlcov"]
+files: ["**/__pycache__", "**/.pytest_cache", "**/.mypy_cache", "**/.ruff_cache", "**/.hypothesis", "**/.coverage", "**/.coverage.*", "**/coverage", "**/htmlcov"]
 part_of: [tool-caches]

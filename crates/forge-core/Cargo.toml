@@ -1,13 +1,40 @@
 [package]
 name = "forge-core"
-description = "What every Forge crate shares: who a message is for (the agent or the person) and how it is written."
+description = "Layer 0 of Forge: ids, outputs, the World (environment, home, processes, git, HTTP, clock) and shared utilities."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 repository.workspace = true
 publish = false
 
+[lib]
+test = false
+doctest = false
+
 [dependencies]
-regex.workspace = true
+fancy-regex.workspace = true
+imara-diff.workspace = true
+flate2.workspace = true
+nodejs-semver.workspace = true
+percent-encoding.workspace = true
+rustix.workspace = true
+saphyr-parser.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+sha2.workspace = true
+signal-hook.workspace = true
+tar.workspace = true
+thiserror.workspace = true
+toml.workspace = true
+toml_edit.workspace = true
+ureq.workspace = true
+zip.workspace = true
+tempfile.workspace = true
+strum.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
+rstest.workspace = true
+
+[lints]
+workspace = true

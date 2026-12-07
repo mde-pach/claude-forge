@@ -1,9 +1,5 @@
-id: python/airflow/ruff
 description: "The ruff checks switched on in airflow code report as errors: fix what ruff says."
 scope: {"language": "python"}
 enforce:
   # Every DAG() and @dag states schedule= (ruff AIR002), schedule=None included: the default changed between Airflow versions (None in Airflow 3), so an implicit schedule silently changes on upgrade.
-  - target: tool
-    tool: ruff
-    expects: "AIR002"
-    snippet: "[tool.ruff.lint] extend-select = [\"AIR002\"]"
+  - tool: {tool: ruff, codes: [AIR002]}

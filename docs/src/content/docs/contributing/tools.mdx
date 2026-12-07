@@ -1,0 +1,183 @@
+---
+title: Tools
+description: Tool files — where a tool comes from, its versions and operations, codes, config and audit, readers, provisioning and servers.
+---
+
+A tool is an external program Forge finds or supplies, drives through versioned operations, reads output from, audits
+the configuration of, and may run as a server. Each tool is one file, `tools/<tool>.yaml`; its id is the file stem.
+Rules never run a tool by name in a shell string: they call its operations (`{tool: ruff, op: lint}`), so the tool
+file decides how each release is driven.
+
+The full format is in [chapter 06](../../reference/spec/06-tools/) and the [`tool` schema](../../reference/schemas/#tool).
+The examples below are from `packs/python/tools/ruff.yaml`.
+
+## Sections
+
+| Section | Says |
+|---|---|
+| `source` | Where the executable comes from, in order. Required. |
+| `packages` | The tool's package in each ecosystem (`{pypi: ruff}`). |
+| `version` | How its version is read (`--version` output, or the installed package's manifest). |
+| `versions`, `operations` | What each release range runs for each operation. Without them, Forge finds and reports the tool but does not drive it. |
+| `usage` | How the tool says its command line is wrong. |
+| `codes` | Which release has each diagnostic code, and renames. |
+| `config` | Where the project configures it, the dialect, and how Forge's layer is included. |
+| `audit` | How Forge checks that the config reports a rule's codes as errors. |
+| `read`, `diagnostics` | How an operation's output becomes findings. |
+| `provision` | Forge's pinned release (bundled packs only). |
+| `serve` | Servers: the type service, an LSP hub, an MCP server (bundled packs only). |
+
+## Source and resolution
+
+```yaml
+source:
+  - {project: {configured: true}}
+  - pinned
+packages: {pypi: "ruff"}
+```
+
+Each source entry yields an executable or nothing; the first that yields wins:
+
+- `project`: the project's own install — an executable in the unit's environment (`.venv/bin/ruff`,
+  `node_modules/.bin/eslint`), or its declared package run through the unit's package manager (the ecosystem's
+  `tool_runs`, such as `uv run --frozen ruff`). `configured: true` yields nothing where the project does not configure
+  the tool.
+- `pinned`: Forge's pinned release, from its tool cache.
+- `path`: an executable of the tool's name on the search path.
+
+A tool is resolved once per unit per run, with its **provenance** (`repo`, `launcher`, `machine`, `pin`,
+`pin-on-path`), or an **unavailable** reason (`not-installed`, `pin-missing`, `not-covered`, …) that becomes one note.
+`substitutes` lets another tool stand in where a condition holds (OpenTofu for Terraform).
+
+## Versions and operations
+
+```yaml
+versions:
+  verified: "0.17.3"
+  ranges:
+    - from: "0.2.0"
+      to: "0.16.0"
+      source: "changelogs/0.2.x.md 0.2.0 (concise output format; settings moved under lint)"
+      ops:
+        "lint": [check, --output-format, concise, '{files}']
+        "format": [format, --stdin-filename, '{file}', '-']
+    - from: "0.16.0"
+      source: "ruff format --check on 0.15.0 and 0.16.0"
+      ops:
+        "lint": [check, --output-format, concise, '{files}']
+        "format": [format, --stdin-filename, '{file}', '-']
+operations:
+  "lint": {rest: true, files: many}
+  "format": {files: one, stdin: true, formats: true}
+usage: {exit: [2], pattern: "^For more information, try .--help."}
+```
+
+A range `[from, to)` gives each operation's argument words for the releases it covers; `null` means that range cannot
+do it, and a call is refused with the first release that can. `source` says where the difference was read (a
+changelog entry). `verified` is the newest release the file has been proven on. Releases older than the first range
+are not covered. An operation declared with `formats: true` (it reads stdin and takes one file) makes the tool a **formatter**, which Forge also uses to
+format the files it writes in the project.
+
+Output that matches `usage` means the tool file does not fit the installed release; it is a note, never a finding.
+
+## Codes
+
+```yaml
+codes:
+  list: "rules"
+  S307: {since: 0.1.4}
+  RUF063: {since: 0.16.0}
+  renames:
+    - {code: TC004, since: 0.8.0, earlier: ["TCH004"]}
+```
+
+A rule's `tool` enforcement names codes; `since` says which releases have each. `renames` gives a code's earlier
+names, so a rule names the current code and Forge writes the name the installed release knows.
+
+## Config, layers and the audit
+
+```yaml
+config:
+  locations:
+    - {file: .ruff.toml}
+    - {file: ruff.toml}
+    - {file: pyproject.toml, table: tool.ruff}
+  dialect: toml
+  table: tool.ruff
+  layering:
+    include: {file: ruff.toml, key: extend}
+  base: "[lint]\nselect = [\"E4\", \"E7\", \"E9\", \"F\"]\n"
+  create: ruff.toml
+  personal: {arg: "--config"}
+```
+
+- `locations` are where the project configures the tool, searched from a directory up to the repository root.
+- The **dialect** (`toml`, `json`, `yaml`, `eslint-flat`) reads and edits the config structurally, never by searching
+  text.
+- **Layering**: Forge writes `.forge/tools/<file>` (its layer: `base`, then the settings of the rules the project
+  enforces), and the project's config includes it with the tool's own mechanism (`include`: ruff `extend`, Biome
+  `extends`, tsconfig `extends`, an ESLint import). A tool with no include mechanism gets `owned_keys` written into the
+  project's config instead. The include line is proposed as a [setup](../setups-and-extensions/#the-include-setup).
+- `personal` says how a person's own layer (`.forge/personal/tools/`) is passed: an argument or a variable.
+
+The **audit** runs an operation on a test input with the config the tool reads, and checks that each rule's codes are
+reported as errors where the tool applies. `forge status` lists each audit as `satisfied`, `unsatisfied`, `skipped`
+or `unavailable`.
+
+## Reading output
+
+A `read.<op>` reader turns an operation's output into findings: which files the operation gets, how often it runs,
+what its exit statuses mean, and how each line or JSON item becomes a finding (path, line, column, code, severity).
+An operation without a reader is read with the `diagnostics` forms:
+
+```yaml
+diagnostics:
+  summary:
+    - '^Found [0-9]+ errors?( \([0-9]+ fixed, [0-9]+ remaining\))?\.$'
+  lines:
+    - {pattern: '^(?P<path>[^\s:][^:]*):(?P<line>[0-9]+):(?P<column>[0-9]+): (?P<code>[A-Z]+[0-9]+) (?:\[\*\] )?(?P<message>.*)$'}
+```
+
+A summary line is about the whole run and is never a finding.
+
+## Provisioning
+
+```yaml
+provision:
+  version: "0.17.1"
+  package:
+    from: pypi
+    name: "ruff"
+  path: [ruff]
+```
+
+A pin is either a release asset (`release`: an `https://` URL and a sha256 per platform) or a package (`pypi`, `npm`)
+installed by Forge's pinned installer for that ecosystem (uv, Bun) on a pinned runtime. Pins are installed once into
+the per-user tool cache, shared by every repository, and nothing is extracted or run before its sha256 matches. Only
+bundled packs can declare `provision`; a project pack's tool cannot add a download.
+
+Behind a proxy or on a machine without internet access, a release mirror in Forge's config takes every release
+download, Forge's own included: `~/.config/forge/downloads.yaml` with `mirror: https://mirror.example/releases` makes
+Forge fetch `https://<host>/<path>` as `<mirror>/<host>/<path>` (the layout `wget -x` writes), still checked against
+its sha256. Package pins come from the installer's own index settings (`UV_DEFAULT_INDEX`, Bun's registry).
+
+`path` lists the executables linked into the tool's PATH directory, which a session puts on Claude's PATH where an
+active rule runs the tool (`expose.when` narrows it). Hooks on the per-edit and per-command path never download: a
+missing pin is downloaded at `forge apply`, `forge check`, Stop, or in the background at session start.
+
+## Servers
+
+`serve` declares long-lived processes, started by Forge and shared by every session of the repository:
+
+- `types`: the **type service**, one per unit, which answers the code questions of `ast-grep` `where` tests and the type
+  check after an edit (`forge types <op>` asks it one question by hand).
+- `lsp`: the **LSP hub**, one language server shared by every client.
+- `mcp`: an MCP server each session gets (Serena), written to `.mcp.json` by apply.
+
+Every server follows one supervised lifecycle (`starting`, `ready`, `failed`, …) shown in `forge status`.
+`FORGE_SERVERS=off` starts none.
+
+## Command models
+
+A command model, `commands/<cmd>.yaml`, is what the guard knows about a command line: options, subcommands and what
+each does. It is not a tool; see [Policies](../policies/#command-models).

@@ -1,0 +1,352 @@
+//! What items stand on: file roles (spec 03), tools (spec 06), command models (spec 06, read by the guard), and
+//! pack data (spec 02).
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use forge_core::version::Version;
+use schemars::JsonSchema;
+use serde::Deserialize;
+use serde_json::Value;
+
+use crate::ids::{CommandId, DataName, EcosystemId, OpName, RoleName, ToolId};
+use crate::model::Provenance;
+use crate::model::condition::{Condition, Run};
+use crate::model::tool_audit::Audit;
+use crate::model::tool_config::Config;
+use crate::model::tool_diagnostics::Diagnostics;
+use crate::model::tool_provision::Provision;
+use crate::model::tool_reader::Reader;
+use crate::model::tool_version::VersionRead;
+use crate::model::values::{Globs, Pattern};
+
+// ---------------------------------------------------------------------------------------------------------------
+// Roles
+
+/// What a role's files are, for the engine (spec 03 `roles/<name>.yaml`, 03.51).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, schemars::JsonSchema)]
+#[serde(rename_all = "snake_case")]
+#[schemars(transform = crate::wire::words)]
+pub enum RoleMarker {
+    /// Vendored code.
+    Vendored,
+    /// Not source (no `sources` atom matches it).
+    NonSource,
+    /// Excluded from every check.
+    Excluded,
+    /// Tests.
+    Tests,
+    /// Prose.
+    Prose,
+    /// A tool's cache.
+    ToolCache,
+    /// A type environment.
+    TypeEnvironment,
+    /// Packaging.
+    Packaging,
+    /// A formatter's configuration.
+    FormatterConfig,
+}
+
+/// A named set of repository files (spec 03).
+#[derive(Debug, Clone)]
+pub struct Role {
+    /// Its name.
+    pub name: RoleName,
+    /// Where it was read.
+    pub provenance: Provenance,
+    /// One line: what the files are.
+    pub description: String,
+    /// The default patterns, relative to the unit holding the file (03.62).
+    pub files: Globs,
+    /// Patterns read from tools' configuration.
+    pub config: Vec<crate::model::role_config::Part>,
+    /// The umbrella roles that include it, resolved and acyclic.
+    pub part_of: Vec<RoleName>,
+    /// Its markers.
+    pub markers: BTreeSet<RoleMarker>,
+}
+
+/// What a role's pattern is relative to (03.62).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum RoleAnchor {
+    /// The unit holding the file: a role's own globs.
+    Unit,
+    /// The repository root: patterns read from a tool's configuration or `forge.yaml` (never written in a pack).
+    Repository,
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Tools
+
+/// Where a tool's executable comes from (spec 06 `source`), tried in order.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SourceSpec {
+    /// The project's environments.
+    Project {
+        /// Whether it counts only where one of the tool's config locations exists.
+        configured: bool,
+        /// The runtime that launches it (`node`), if any.
+        runtime: Option<String>,
+    },
+    /// Forge's pin (`provision`).
+    Pinned,
+    /// The search path.
+    Path {
+        /// The executable names looked for.
+        names: Vec<String>,
+    },
+}
+
+/// When a substitute replaces the tool.
+#[derive(Debug, Clone)]
+pub enum SubstituteWhen {
+    /// Where the condition holds.
+    Holds(Condition<Run>),
+    /// When the tool is unavailable.
+    Unavailable,
+}
+
+/// A tool that runs instead (spec 06.26).
+#[derive(Debug, Clone)]
+pub struct Substitute {
+    /// The tool that runs.
+    pub tool: ToolId,
+    /// When.
+    pub when: SubstituteWhen,
+}
+
+/// The files an operation takes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Deserialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+#[schemars(transform = crate::wire::words)]
+pub enum OpFiles {
+    /// None.
+    #[default]
+    None,
+    /// One.
+    One,
+    /// Many.
+    Many,
+}
+
+/// A declared operation (spec 06 `operations`).
+#[expect(clippy::struct_excessive_bools, reason = "one field per flag of the tool file (06 Formats)")]
+#[derive(Debug, Clone, Default, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields, default)]
+pub struct Operation {
+    /// Its declared parameter count.
+    pub params: u32,
+    /// Whether more arguments may follow.
+    pub rest: bool,
+    /// The files it takes.
+    pub files: OpFiles,
+    /// Whether it reads standard input (`stdin: true`); never read as a usage error (06.48).
+    pub stdin: bool,
+    /// Whether its template takes the base (`{base}`).
+    pub base: bool,
+    /// It formats bytes: reads them on standard input, prints them formatted, `{file}` naming their path (06.148).
+    #[serde(deserialize_with = "crate::wire::marker")]
+    #[schemars(with = "Option<crate::wire::True>")]
+    pub formats: bool,
+}
+
+/// A version range of a tool, with its operations' templates.
+#[derive(Debug, Clone)]
+pub struct VersionSpan {
+    /// The first version.
+    pub from: Version,
+    /// The first version past it; `None`: open.
+    pub to: Option<Version>,
+    /// The changelog it was taken from.
+    pub source: String,
+    /// Each operation's words on this span; `None`: it cannot do it.
+    pub ops: BTreeMap<OpName, Option<Vec<String>>>,
+}
+
+/// Where a rule's `tool` enforcement writes into the tool's config (04.43, 04.127, 06.145, 06.146).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CodePlaces {
+    /// Whether it declares where codes are switched on: `audit.effective.at`; else a rule cannot write them.
+    pub codes: bool,
+    /// Whether it declares where a code's options go (an `audit.effective.at` entry's `options`); else a rule
+    /// cannot write them.
+    pub options: bool,
+}
+
+/// A tool's verified versions.
+#[derive(Debug, Clone)]
+pub struct Versions {
+    /// The version the pack was verified against.
+    pub verified: Version,
+    /// The spans, in order.
+    pub spans: Vec<VersionSpan>,
+}
+
+/// A tool's usage error signature.
+#[derive(Debug, Clone)]
+pub enum Usage {
+    /// Not declared: Forge's default reading applies.
+    Default,
+    /// `usage: null`: the tool has none.
+    None,
+    /// Exit codes and a pattern.
+    Signature {
+        /// Exit codes.
+        exit: Vec<i32>,
+        /// The output pattern.
+        pattern: Pattern,
+    },
+}
+
+/// A diagnostic renamed across versions.
+#[derive(Debug, Clone)]
+pub struct Rename {
+    /// The current code.
+    pub code: String,
+    /// Since when.
+    pub since: Version,
+    /// Its earlier names.
+    pub earlier: Vec<String>,
+}
+
+/// A tool's diagnostic codes.
+#[derive(Debug, Clone, Default)]
+pub struct Codes {
+    /// How codes are listed from the tool, if it can.
+    pub list: Option<String>,
+    /// The version each code appeared in.
+    pub since: BTreeMap<String, Version>,
+    /// Renames.
+    pub renames: Vec<Rename>,
+}
+
+/// A tool (spec 06).
+#[derive(Debug, Clone)]
+pub struct Tool {
+    /// Its id.
+    pub id: ToolId,
+    /// Where it was read.
+    pub provenance: Provenance,
+    /// One line: what it does.
+    pub description: String,
+    /// Its label; the id when absent.
+    pub label: String,
+    /// Its sources, in order, never empty.
+    pub sources: Vec<SourceSpec>,
+    /// Its package per ecosystem.
+    pub packages: BTreeMap<EcosystemId, String>,
+    /// Its substitutes, in order.
+    pub substitutes: Vec<Substitute>,
+    /// How its version is read.
+    pub version: VersionRead,
+    /// Its verified versions; `None`: unversioned.
+    pub versions: Option<Versions>,
+    /// Its operations.
+    pub operations: BTreeMap<OpName, Operation>,
+    /// Its usage error signature.
+    pub usage: Usage,
+    /// The variables every invocation is launched with (`env`, 06.44).
+    pub env: BTreeMap<String, String>,
+    /// Its diagnostic codes.
+    pub codes: Codes,
+    /// Where the project configures it and how Forge's settings reach it; `None`: configured wherever it runs
+    /// (06.58).
+    pub config: Option<Config>,
+    /// Its audit; `None`: not auditable.
+    pub audit: Option<Audit>,
+    /// Its readers, by operation.
+    pub readers: BTreeMap<OpName, Reader>,
+    /// How its plain output names files and summaries.
+    pub diagnostics: Diagnostics,
+    /// Forge's pin, if any (bundled tools only).
+    pub provision: Option<Provision>,
+    /// What Forge serves from it (types, LSP, MCP), as validated; `None`: nothing (bundled tools only).
+    pub serve: Option<crate::model::tool_serve::Serve>,
+    /// The `type-service` code serving types (`serve.types.code`).
+    pub type_service: Option<crate::model::code::CodeRef<crate::model::code::kind::TypeService>>,
+}
+
+impl Tool {
+    /// The span covering `version`, if any.
+    pub fn span(&self, version: &Version) -> Option<&VersionSpan> {
+        let v = self.versions.as_ref()?;
+        v.spans.iter().find(|s| *version >= s.from && s.to.as_ref().is_none_or(|t| version < t))
+    }
+
+    /// The oldest release a range covers.
+    pub fn oldest(&self) -> Option<&Version> {
+        self.versions.as_ref().and_then(|v| v.spans.first()).map(|s| &s.from)
+    }
+
+    /// The newest release the tool file has been proven on.
+    pub fn verified(&self) -> Option<&Version> {
+        self.versions.as_ref().map(|v| &v.verified)
+    }
+
+    /// Whether Forge drives it (it has `versions`), or only finds and reports it.
+    pub fn is_driven(&self) -> bool {
+        self.versions.is_some()
+    }
+
+    /// Its include setup (spec 05 "Include setup"): `<pack id of the tool>/tools/<tool>`, for a pack's tool whose
+    /// tool file declares Forge's layer (`config.layering`).
+    pub fn include_setup(&self) -> Option<crate::ids::SetupId> {
+        let pack = self.provenance.owner.pack()?;
+        self.config.as_ref()?.layering.as_ref()?;
+        crate::ids::SetupId::parse(&format!("{pack}/tools/{}", self.id)).ok()
+    }
+
+    /// Where a rule's codes and their options go in its config: both read from `audit.effective.at`.
+    pub fn code_places(&self) -> CodePlaces {
+        let at = self.code_at();
+        CodePlaces { codes: !at.is_empty(), options: at.iter().any(|c| c.options.is_some()) }
+    }
+
+    /// The key paths, relative to the tool's table, where codes are switched on or given options (the pointers and
+    /// `options` of `audit.effective.at`, both sides of `config.replaces`), each cut before its first placeholder or
+    /// `-`: `settings` never writes under one (04.46).
+    pub fn code_keys(&self) -> Vec<Vec<String>> {
+        fn cut(segments: impl Iterator<Item = String>) -> Vec<String> {
+            segments.take_while(|s| s != "-" && !s.contains('{')).collect()
+        }
+        let pointer = |p: &str| cut(p.split('/').skip(1).map(|s| s.replace("~1", "/").replace("~0", "~")));
+        let dotted = |k: &str| cut(k.split('.').map(str::to_owned));
+        let mut out: Vec<Vec<String>> =
+            self.code_at().iter().flat_map(|c| c.pointers.iter().chain(&c.options)).map(|p| pointer(p)).collect();
+        if let Some(c) = &self.config {
+            out.extend(c.replaces.iter().flat_map(|(k, v)| [dotted(k), dotted(v)]));
+        }
+        out.retain(|k| !k.is_empty());
+        out.sort();
+        out.dedup();
+        out
+    }
+
+    /// `audit.effective.at`: where its codes sit in its config.
+    fn code_at(&self) -> &[crate::model::tool_audit::CodeAt] {
+        self.audit.as_ref().and_then(|a| a.effective.as_ref()).map(|e| e.at.as_slice()).unwrap_or_default()
+    }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Commands and data
+
+/// A command model: what the guard knows about a command line beyond the shell (spec 06).
+#[derive(Debug, Clone)]
+pub struct CommandModel {
+    /// Its id (the command name).
+    pub id: CommandId,
+    /// Where it was read.
+    pub provenance: Provenance,
+    /// The model; its facts are checked to exist.
+    pub model: crate::model::command::Command,
+}
+
+/// One data name's merged value (02.37, 02.31): top-level keys from every pack, project keys overriding.
+#[derive(Debug, Clone)]
+pub struct Data {
+    /// The name.
+    pub name: DataName,
+    /// The merged entries, by key.
+    pub entries: BTreeMap<String, Value>,
+}

@@ -1,0 +1,358 @@
+//! One enforcement's job in a unit: what its kind runs, on which files, and whether it is already decided.
+
+use forge_model::{EnforcementHere, Judge, ProjectFacts, RuleInUnit};
+use forge_packs::model::files::FilesCheck;
+use forge_packs::model::grep::Grep;
+use forge_packs::model::items::{Action, AstGrep, BaseRef, Enforcement, FilesVia, PatternMode, Phase, Rule, RunCheck};
+use forge_packs::model::keys::Keys;
+use forge_packs::model::support::RoleMarker;
+use forge_packs::model::values::{FilePattern, FilePatterns, Polarity};
+
+use super::{Check, Planned};
+use crate::change::Coverage;
+use crate::exec::{self, ActionMode, Codes, Done, Job, Reads, UnitData, Voice, Work};
+use crate::outcome::{Part, RuleRun, Skip};
+use crate::policy::{Fixes, InEdit, PhaseMode, Relative, RunPolicy, Step, traits};
+
+impl<'c> Check<'_, '_, 'c> {
+    /// A `tool` enforcement runs nothing while a rule the run takes runs its tool in the unit: that rule reports the
+    /// tool's diagnostics. Run without one (the rule alone, 04.84), the tool runs the `whole` action of the first
+    /// rule that runs it there (a formatter's run reports layout, not the tool's checks), and the job is the rule's: its
+    /// codes switched on here are the candidates, every diagnostic when it names none.
+    fn tool_job(
+        &self,
+        unit: &UnitJobs<'_, 'c>,
+        here: &EnforcementHere<'c>,
+        at: &EnforcementAt<'_, '_, 'c>,
+    ) -> Option<Planned<'c>> {
+        let tool = &here.enforcement.tool_check()?.tool;
+        if !here.in_effect() || unit.lint_only() {
+            return None;
+        }
+        let runs = |pr: &forge_model::PlannedRule<'c>| -> Option<&'c RunCheck> {
+            pr.units
+                .iter()
+                .filter(|ru| ru.unit == unit.ru.unit)
+                .flat_map(|ru| &ru.enforcements)
+                .filter(|h| h.in_effect())
+                .filter_map(|h| h.enforcement.run())
+                .find(|r| r.phase != Phase::Format && r.actions().any(|a| a.tools().contains(tool)))
+        };
+        if self.plan.rules().any(|pr| self.selected(pr.rule) && runs(pr).is_some()) {
+            return None;
+        }
+        let r = self.plan.rules().find_map(runs)?;
+        let codes = here.codes_on().filter(|c| !c.is_empty());
+        let mut data = unit.data.clone();
+        data.dependencies = self.dependencies(unit.ru.unit);
+        let alone = UnitJobs {
+            rule: unit.rule,
+            ru: unit.ru,
+            files: unit.files.clone(),
+            deleted: unit.deleted.clone(),
+            data,
+            codes: codes.map_or(Codes::Every, |c| Codes::Only(c.into_iter().collect())),
+            gate: unit.gate.clone(),
+        };
+        let mut job = self.run_job(&alone, r, at);
+        // Its `whole` action: the tool's report, never a fixer's rewrite of what the rule does not judge.
+        if let Work::Run { mode, .. } = &mut job.work {
+            *mode = ActionMode::Whole;
+        }
+        Some(alone.planned(at.part, Step::Phase(r.phase), job))
+    }
+
+    /// The rule's fix in a unit (04.78, 08.39): run in its rule's earliest step, before what it fixes is judged;
+    /// none where fixes are not applied or the rule runs lint-only.
+    pub(super) fn fix_job(
+        &self,
+        policy: &RunPolicy,
+        coverage: &Coverage,
+        unit: &UnitJobs<'_, 'c>,
+    ) -> Option<Planned<'c>> {
+        let fix = unit.rule.fix.as_ref()?;
+        if policy.fixes == Fixes::NotApplied || unit.lint_only() {
+            return None;
+        }
+        let step = unit
+            .rule
+            .enforce
+            .iter()
+            .filter_map(Enforcement::step)
+            .min_by_key(|st| Step::ORDER.iter().position(|o| o == st))
+            .unwrap_or(Step::Phase(Phase::Lint));
+        let due = !unit.files.is_empty() || matches!(coverage, Coverage::Whole(_));
+        let not_due = (!due).then(|| Done::of(RuleRun::NotDue));
+        let job = KindJob { work: Work::Fix(fix), files: unit.files.clone(), done: not_due, on_branch: false };
+        Some(unit.planned(Part::Fix, step, job))
+    }
+
+    /// One enforcement's job in a unit; none when it runs nothing here (a `tool` enforcement whose tool another rule
+    /// runs, one not in effect, or one a lint-only run leaves out).
+    pub(super) fn enforcement_job(
+        &self,
+        unit: &UnitJobs<'_, 'c>,
+        here: &EnforcementHere<'c>,
+        at: &EnforcementAt<'_, '_, 'c>,
+    ) -> Option<Planned<'c>> {
+        let e = here.enforcement;
+        if let Enforcement::Tool(_) = e {
+            return self.tool_job(unit, here, at);
+        }
+        let step = e.step()?;
+        if !here.in_effect() || (unit.lint_only() && !e.runs_phase(Phase::Lint)) {
+            return None;
+        }
+        // 08.28: what compares with a base does not apply where the run has none.
+        if e.compares_with_base() && at.policy.relative == Relative::NotApplicable {
+            let work = work_of(e, ActionMode::Whole, Voice::Reported);
+            let job =
+                KindJob { work, files: Vec::new(), done: Some(Done::of(RuleRun::NotApplicable)), on_branch: false };
+            return Some(unit.planned(at.part, step, job));
+        }
+        let job = match e {
+            Enforcement::Grep(g) => self.grep_job(unit, g),
+            Enforcement::AstGrep(a) => self.ast_grep_job(unit, a),
+            Enforcement::Run(r) => self.run_job(unit, r, at),
+            Enforcement::Keys(k) => keys_job(unit, k, at.coverage),
+            Enforcement::Files(f) => self.files_job(unit, f, at),
+            Enforcement::Tool(_) => return None, // its own job, above
+        };
+        Some(unit.planned(at.part, step, job))
+    }
+
+    /// A `grep`: the files in scope (prose only when it reads prose), deleted ones too when it counts.
+    fn grep_job(&self, unit: &UnitJobs<'_, 'c>, g: &'c Grep) -> KindJob<'c> {
+        let mut files = self.without_prose(&unit.files, g.prose);
+        if g.mode != PatternMode::Forbid {
+            files.extend(unit.deleted.iter().cloned());
+        }
+        KindJob::due_with(Work::Grep(g), files)
+    }
+
+    /// An `ast-grep`: skipped where its language has no grammar; its type questions go to the language's service.
+    fn ast_grep_job(&self, unit: &UnitJobs<'_, 'c>, a: &'c AstGrep) -> KindJob<'c> {
+        let language = unit.ru.scope.language();
+        let Some(grammar) = language.and_then(|l| l.grammar.as_deref()) else {
+            return KindJob::skipped(Skip::DoesNotCompile("its language has no grammar".to_owned()));
+        };
+        let mut files = unit.files.clone();
+        if a.mode != PatternMode::Forbid {
+            files.extend(unit.deleted.iter().cloned());
+        }
+        let types = language
+            .and_then(|l| l.types.as_ref())
+            .and_then(|(tool, _)| self.catalog().tool(tool))
+            .and_then(|t| Some(t.serve.as_ref()?.types.as_ref()?.language.as_str()));
+        KindJob::due_with(Work::AstGrep(a, grammar, types), files)
+    }
+
+    /// A `run`: skipped where its own `when` (04.76, 11.27) or its reader's (06.71) does not hold; its action, voice
+    /// and files by the run policy (08.22–08.24) and its `files` mapping (04.129).
+    fn run_job(&self, unit: &UnitJobs<'_, 'c>, r: &'c RunCheck, at: &EnforcementAt<'_, '_, 'c>) -> KindJob<'c> {
+        if !at.judge.eval(&r.when, unit.ru.unit).holds() {
+            return KindJob::skipped(Skip::Unmet(None));
+        }
+        let (mode, voice, mut files, mut due) = self.run_mode(at.policy, at.coverage, r, (&unit.data.dir, &unit.files));
+        if mode == ActionMode::Files {
+            match &r.files_via {
+                FilesVia::Changed => {}
+                FilesVia::Data(_, rules) => {
+                    files = exec::files::files_via(self.git.root(), rules, &unit.data, &files);
+                    due = due && !files.is_empty();
+                }
+                FilesVia::Tool => files.clear(),
+            }
+        }
+        if let Action::Tool { tool, op, .. } = mode.action(r)
+            && let Some(reader) = self.catalog().tool(tool).and_then(|t| t.readers.get(op.as_str()))
+            && !at.judge.eval(&reader.when, unit.ru.unit).holds()
+        {
+            return KindJob::skipped(Skip::Unmet(None));
+        }
+        KindJob {
+            work: Work::Run { check: r, mode, voice },
+            files,
+            done: (!due).then(|| Done::of(RuleRun::NotDue)),
+            on_branch: false,
+        }
+    }
+
+    /// A `files` check: the files in scope and the deleted ones; with `base: branch` in a run comparing with
+    /// branch-start, the branch's (08.15).
+    fn files_job(&self, unit: &UnitJobs<'_, 'c>, f: &'c FilesCheck, at: &EnforcementAt<'_, '_, 'c>) -> KindJob<'c> {
+        let mut files = unit.files.clone();
+        files.extend(unit.deleted.iter().cloned());
+        let not_due = (files.is_empty() && at.coverage.change().is_some()).then(|| Done::of(RuleRun::NotDue));
+        let mut on_branch = false;
+        if let (Some(bc), BaseRef::Branch) = (at.branch, f.base) {
+            files = self.files_in_scope(unit.ru, bc);
+            files.extend(self.deleted_in_scope(unit.ru, bc));
+            on_branch = true;
+        }
+        KindJob { work: Work::Files(f), files, done: not_due, on_branch }
+    }
+
+    /// Files of roles marked `prose` are left out unless the grep reads prose (04.32).
+    fn without_prose(&self, files: &[String], prose: bool) -> Vec<String> {
+        if prose {
+            return files.to_vec();
+        }
+        files.iter().filter(|f| !self.facts().is_marked(RoleMarker::Prose, f)).cloned().collect()
+    }
+
+    /// Which action a due `run` enforcement runs, how its output is taken, its files, and whether it is due (08.22,
+    /// 08.23, 08.24).
+    fn run_mode(
+        &self,
+        policy: &RunPolicy,
+        coverage: &Coverage,
+        r: &RunCheck,
+        (unit_dir, files): (&str, &[String]),
+    ) -> (ActionMode, Voice, Vec<String>, bool) {
+        let facts = self.facts();
+        let Some(change) = coverage.change() else {
+            return (ActionMode::Whole, Voice::Reported, files.to_vec(), true);
+        };
+        let in_unit = |p: &&String| facts.units().of_path(p) == facts.units().owning(unit_dir);
+        let configs: Vec<String> = change
+            .existing
+            .iter()
+            .filter(in_unit)
+            .filter(|p| !r.config_files.is_empty() && matches_patterns(facts, &r.config_files, unit_dir, p))
+            .cloned()
+            .collect();
+        let triggered = !r.when_changed.is_empty()
+            && change.changed.iter().any(|p| matches_patterns(facts, &r.when_changed, unit_dir, p));
+        let due = !files.is_empty() || triggered || !configs.is_empty();
+        let in_edit = policy.phase_mode == PhaseMode::AfterEdit;
+        let voice =
+            if in_edit && traits(r.phase).in_edit == InEdit::Silently { Voice::Silent } else { Voice::Reported };
+        match &r.files {
+            Some(_) if configs.is_empty() || in_edit => {
+                let mut fs = files.to_vec();
+                fs.extend(configs);
+                fs.sort();
+                fs.dedup();
+                let due = due && !fs.is_empty();
+                (ActionMode::Files, voice, fs, due)
+            }
+            _ => (ActionMode::Whole, voice, files.to_vec(), due),
+        }
+    }
+}
+
+/// Whether `path` (repository-relative) matches a `when_changed` or `config_files` list in `unit`.
+fn matches_patterns(facts: &ProjectFacts<'_>, patterns: &FilePatterns, unit_dir: &str, path: &str) -> bool {
+    let rel = if unit_dir.is_empty() { path } else { path.strip_prefix(&format!("{unit_dir}/")).unwrap_or(path) };
+    let mut hit = false;
+    for e in patterns.entries() {
+        let (polarity, m) = match e {
+            FilePattern::Glob { polarity, glob, anchor } => {
+                let p = match anchor {
+                    forge_packs::model::values::Anchor::Repository => path,
+                    forge_packs::model::values::Anchor::Unit => rel,
+                };
+                (*polarity, glob.is_match(p))
+            }
+            FilePattern::Role { polarity, role } => {
+                (*polarity, facts.roles().get(role).is_some_and(|r| r.matches(facts.files(), facts.units(), path)))
+            }
+        };
+        if m {
+            hit = polarity == Polarity::Include;
+        }
+    }
+    hit
+}
+
+/// A `keys` check: the files in scope; not due when a change touches none.
+fn keys_job<'c>(unit: &UnitJobs<'_, 'c>, k: &'c Keys, coverage: &Coverage) -> KindJob<'c> {
+    let not_due = (unit.files.is_empty() && coverage.change().is_some()).then(|| Done::of(RuleRun::NotDue));
+    KindJob { work: Work::Keys(k), files: unit.files.clone(), done: not_due, on_branch: false }
+}
+
+/// A rule in one unit, as its jobs are prepared.
+pub(super) struct UnitJobs<'a, 'c> {
+    pub(super) rule: &'c Rule,
+    pub(super) ru: &'a RuleInUnit<'c>,
+    /// The files of the coverage in its scope.
+    pub(super) files: Vec<String>,
+    /// The change's deleted files in its scope.
+    pub(super) deleted: Vec<String>,
+    pub(super) data: UnitData,
+    pub(super) codes: Codes,
+    /// Why every job here is skipped, if it is.
+    pub(super) gate: Option<Skip>,
+}
+
+impl<'c> UnitJobs<'_, 'c> {
+    /// Whether the rule runs only its `lint` runs (a scratch run, 08.26).
+    fn lint_only(&self) -> bool {
+        self.codes != Codes::Every
+    }
+
+    /// A job of the rule here; skipped by the gate unless already decided.
+    fn planned(&self, part: Part, step: Step, job: KindJob<'c>) -> Planned<'c> {
+        let done = job.done.or_else(|| self.gate.clone().map(Done::skipped));
+        let work = job.work;
+        Planned {
+            job: Job {
+                rule: self.rule,
+                unit: self.data.clone(),
+                part,
+                step,
+                work,
+                files: job.files,
+                codes: self.codes.clone(),
+                reads: Reads::First,
+            },
+            done,
+            unit: self.ru.unit,
+            on_branch: job.on_branch,
+        }
+    }
+}
+
+/// What an enforcement's job is prepared with.
+pub(super) struct EnforcementAt<'a, 'j, 'c> {
+    pub(super) policy: &'a RunPolicy,
+    pub(super) coverage: &'a Coverage,
+    /// The branch's change, when `base: branch` enforcements judge it (08.15).
+    pub(super) branch: Option<&'a Coverage>,
+    pub(super) judge: &'a Judge<'j, 'c>,
+    pub(super) part: Part,
+}
+
+/// What an enforcement's kind runs: its work, its files, whether it is already decided, and whether it judges
+/// the branch's change.
+struct KindJob<'c> {
+    work: Work<'c>,
+    files: Vec<String>,
+    done: Option<Done>,
+    on_branch: bool,
+}
+
+impl<'c> KindJob<'c> {
+    /// Work on `files`, not due when there are none.
+    fn due_with(work: Work<'c>, files: Vec<String>) -> KindJob<'c> {
+        let done = files.is_empty().then(|| Done::of(RuleRun::NotDue));
+        KindJob { work, files, done, on_branch: false }
+    }
+
+    /// Skipped, for this reason.
+    fn skipped(skip: Skip) -> KindJob<'c> {
+        KindJob { work: Work::Decided, files: Vec::new(), done: Some(Done::skipped(skip)), on_branch: false }
+    }
+}
+
+/// The work of an enforcement.
+fn work_of(e: &Enforcement, mode: ActionMode, voice: Voice) -> Work<'_> {
+    match e {
+        Enforcement::Grep(g) => Work::Grep(g),
+        Enforcement::AstGrep(_) | Enforcement::Tool(_) => Work::Decided,
+        Enforcement::Run(r) => Work::Run { check: r, mode, voice },
+        Enforcement::Keys(k) => Work::Keys(k),
+        Enforcement::Files(f) => Work::Files(f),
+    }
+}

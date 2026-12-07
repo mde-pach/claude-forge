@@ -1,6 +1,5 @@
 # Procedure after the flaky-test diagnosis of wio, https://github.com/workersio/skills (plugins/wio/skills/wio),
 # MIT License, Copyright (c) 2026 workers.io.
-id: code/flaky-test
 description: Finding why a test passes and fails on different runs, by rerunning it many ways and comparing.
 relevant:
   - The task is about a test that fails only sometimes, or only in CI, or only with other tests.
@@ -15,10 +14,3 @@ text: |
   5. After the fix, rerun step 1's loop: no failure in 50 runs.
 
   When threads, goroutines or processes are involved, add a race detector or a dump to the loop: `go test -race -count=50`, a `-fsanitize=thread` build, `py-spy dump --pid <pid>` or `jstack <pid>` on a hung run. A fix is credible when the test then passes for many more runs than it took to fail before.
-examples:
-  selected:
-    - "test_checkout_flow fails about one run in ten on CI, figure out why."
-    - "This spec passes alone but fails when I run the whole suite."
-  not_selected:
-    - "test_checkout_flow fails since the last commit with an AttributeError, fix it."
-    - "Add retries to the HTTP client when the server returns 503."

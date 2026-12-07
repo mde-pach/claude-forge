@@ -1,7 +1,6 @@
 # Adapted from kubernetes-helm, https://github.com/TerminalSkills/skills (skills/kubernetes-helm),
 # Apache License 2.0, Copyright 2025 Terminal Skills; and the helm validator of tekhne,
 # https://github.com/pantheon-org/tekhne (skills/ci-cd/helm/validator), MIT License, Copyright (c) 2026 pantheon-org.
-id: kubernetes/helm/render
 description: Reading what a Helm chart renders for given values, and what an upgrade would change.
 relevant:
   - The task changes a Helm chart's templates or values.
@@ -14,10 +13,3 @@ text: |
   4. Against a cluster (read-only, check `kubectl config current-context`): `helm install <release> <chart-dir> -f <values-file> --dry-run=server --debug` validates against the API server; with the helm-diff plugin, `helm diff upgrade <release> <chart-dir> -f <values-file>` shows what an upgrade would change.
 
   Remove the rendered directory when done.
-examples:
-  selected:
-    - "The chart renders an empty env block when I set extraEnv, debug the template."
-    - "Add a podDisruptionBudget to the chart, toggled by values."
-  not_selected:
-    - "Upgrade the cluster's Kubernetes version."
-    - "Write a Dockerfile for the api."

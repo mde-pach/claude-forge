@@ -1,7 +1,6 @@
 # Procedure after linkerd-patterns, https://github.com/wshobson/agents
 # (plugins/cloud-infrastructure/skills/linkerd-patterns), MIT License, Copyright (c) Seth Hobson:
 # its health checks and live traffic views, rewritten as a debugging procedure.
-id: kubernetes/linkerd/linkerd-check
 description: Checking the Linkerd mesh and a workload's live traffic with the linkerd CLI.
 relevant:
   - The task debugs or checks the traffic, mTLS or policies between workloads in a Linkerd mesh.
@@ -17,10 +16,3 @@ text: |
   5. After a change, apply it and repeat steps 1 and 2 on the same workload to compare.
 
   The `viz` commands need the viz extension (`linkerd viz check`).
-examples:
-  selected:
-    - "Requests from checkout to payments fail with 503 since we enabled the Linkerd authorization policy, find out why."
-    - "Check whether the orders deployment is actually meshed and whether its calls to the db proxy use mTLS."
-  not_selected:
-    - "Add a linkerd.io/inject annotation to the new worker deployment's template."
-    - "Bump the nginx image tag in the frontend deployment."

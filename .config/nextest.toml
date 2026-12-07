@@ -1,0 +1,32 @@
+# Forge's tests run one way: `cargo t` (see .cargo/config.toml and crates/forge-tests/README.md).
+# Real pinned tools are downloaded on first use into the shared test cache, so the first run is slower.
+
+[test-groups]
+# The pack cases' trials wait for one background `pack test` run: a few slots for them, the rest for the behaviours.
+packs = { max-threads = 4 }
+
+[profile.default]
+retries = 0
+fail-fast = false
+# Warn about a test past 30 s; kill it at 2 minutes (a hung tool or service).
+slow-timeout = { period = "30s", terminate-after = 4 }
+# Detached services (the type service, language servers) may outlive a test's process: not a leak of the test.
+leak-timeout = "500ms"
+
+# A pack case waits for the whole `pack test` run, which installs the cases' projects when the cache lacks them.
+[[profile.default.overrides]]
+filter = "binary(packs)"
+test-group = "packs"
+slow-timeout = { period = "60s", terminate-after = 20 }
+
+# Provisioning (06.84–06.100): real downloads from GitHub and PyPI.
+[[profile.default.overrides]]
+filter = "test(/s06_(8[4-9]|9[0-9]|100)_/)"
+slow-timeout = { period = "60s", terminate-after = 10 }
+
+# `NEXTEST_PROFILE=ci cargo t`: the default profile, with failures shown at once and at the end, and a JUnit report.
+[profile.ci]
+failure-output = "immediate-final"
+
+[profile.ci.junit]
+path = "junit.xml"

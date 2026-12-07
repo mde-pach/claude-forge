@@ -1,0 +1,1070 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "description": {
+      "type": "string",
+      "pattern": "^[^\\n\\t]+$"
+    },
+    "when": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Condition"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "review": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[^\\n\\t]+$"
+    },
+    "permissions": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "$ref": "#/$defs/Permission"
+      }
+    },
+    "guards": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "$ref": "#/$defs/Guard"
+      }
+    },
+    "sandbox": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "$ref": "#/$defs/SandboxEntry"
+      }
+    },
+    "behaviour": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Behaviour"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "os_notes": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "$ref": "#/$defs/OsNote"
+      }
+    },
+    "tests": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PolicyTests"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "replaces": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "description"
+  ],
+  "description": "A policy: permissions, command guards, sandbox entries, or a behaviour. Its id is `<pack id>/<file stem>`.",
+  "title": "PolicyFile",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "Condition": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "all": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/Condition"
+          },
+          "description": "Holds when every condition holds."
+        },
+        "any": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/Condition"
+          },
+          "description": "Holds when one condition holds."
+        },
+        "not": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Condition"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Holds when the condition does not."
+        },
+        "files": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FilesAtom"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A file of the unit matches one glob; a glob ending in `/` matches a directory holding a file."
+        },
+        "sources": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "description": "A file of the unit matches one glob and is in no role marked `non_source`."
+        },
+        "content": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ContentAtom"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A line of a matching file matches the pattern."
+        },
+        "key": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/KeyAtom"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A file parses and holds a key."
+        },
+        "dep": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DepAtom"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "One of the names is a dependency of the unit, in the range."
+        },
+        "declares": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "That dependency source declares a dependency in the unit."
+        },
+        "library": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The unit publishes a library to that ecosystem."
+        },
+        "published": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The repository shows evidence of publishing to that ecosystem."
+        },
+        "facts": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": {
+            "$ref": "#/$defs/OneOrMany2"
+          },
+          "description": "Each fact has one of its values in the unit."
+        },
+        "packs": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "description": "One of the packs is active in the unit."
+        },
+        "roles": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "description": "One of the roles matches a file of the unit."
+        },
+        "rules": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "description": "One of the rules is active in the unit and decided `project` or undecided (setup sites only)."
+        },
+        "env": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EnvAtom"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The environment variable is set, not empty, and matches (run time)."
+        },
+        "local_file": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LocalFileAtom"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The file exists on this machine and a line matches (run time)."
+        }
+      },
+      "description": "A condition: a mapping of atoms and combinators, holding when each of its keys holds.",
+      "minProperties": 1
+    },
+    "FilesAtom": {
+      "anyOf": [
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        {
+          "$ref": "#/$defs/FilesIn"
+        }
+      ],
+      "description": "Globs, or globs with the places they are matched in."
+    },
+    "FilesIn": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "globs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "in": {
+          "$ref": "#/$defs/OneOrMany",
+          "description": "Where the globs are matched: the unit, the repository root (`project`), or both."
+        }
+      },
+      "required": [
+        "globs",
+        "in"
+      ]
+    },
+    "OneOrMany": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Place"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Place"
+          }
+        }
+      ],
+      "description": "One value or a list of them."
+    },
+    "Place": {
+      "type": "string",
+      "enum": [
+        "unit",
+        "project"
+      ],
+      "description": "Where an atom or a pin is looked for (spec 03: `in: [unit | project]`)."
+    },
+    "ContentAtom": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "pattern": {
+          "type": "string"
+        },
+        "in": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/Place"
+          }
+        }
+      },
+      "required": [
+        "files",
+        "pattern"
+      ]
+    },
+    "KeyAtom": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The file; only a library entry's `key` may leave it out (it reads the entry's `file`)."
+        },
+        "at": {
+          "type": "string",
+          "description": "The dotted key; `\"\"`: the file parses."
+        },
+        "is": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ValueKind"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "equals": true,
+        "nonempty": {
+          "enum": [
+            true,
+            null
+          ]
+        },
+        "matches": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "in": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/Place"
+          }
+        }
+      },
+      "required": [
+        "at"
+      ]
+    },
+    "ValueKind": {
+      "type": "string",
+      "enum": [
+        "string",
+        "list",
+        "table",
+        "bool",
+        "number",
+        "null"
+      ],
+      "description": "The kind of a value a `key` atom tests (`is`)."
+    },
+    "DepAtom": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ecosystem": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "One of `ecosystem` and `source`."
+        },
+        "source": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "A named dependency source: what it declares."
+        },
+        "name": {
+          "$ref": "#/$defs/OneOrMany2"
+        },
+        "version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "in": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/Place"
+          }
+        }
+      },
+      "required": [
+        "name"
+      ]
+    },
+    "OneOrMany2": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      ],
+      "description": "One value or a list of them."
+    },
+    "EnvAtom": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "var": {
+          "type": "string"
+        },
+        "matches": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "var"
+      ]
+    },
+    "LocalFileAtom": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "type": "string"
+        },
+        "pattern": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "in": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/Place"
+          }
+        }
+      },
+      "required": [
+        "file"
+      ]
+    },
+    "Permission": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "decision": {
+          "$ref": "#/$defs/Decision",
+          "description": "The decision."
+        },
+        "rule": {
+          "type": "string",
+          "description": "The permission rule as Claude Code reads it: `Tool` or `Tool(specifier)`.",
+          "pattern": "^[A-Za-z][A-Za-z0-9_*-]*(\\(.+\\))?$"
+        },
+        "via": {
+          "$ref": "#/$defs/Via",
+          "description": "How it is delivered."
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Why, for the agent.",
+          "pattern": "^[^\\n\\t]+$"
+        }
+      },
+      "required": [
+        "decision",
+        "rule"
+      ],
+      "description": "A permission rule (`Tool(specifier)`)."
+    },
+    "Decision": {
+      "type": "string",
+      "enum": [
+        "deny",
+        "ask"
+      ],
+      "description": "What a permission, guard or behaviour decides."
+    },
+    "Via": {
+      "type": "string",
+      "enum": [
+        "settings",
+        "hook"
+      ],
+      "description": "How a permission reaches Claude Code."
+    },
+    "Guard": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "decision": {
+          "$ref": "#/$defs/Decision"
+        },
+        "command": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OneOrMany3"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "decider": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[a-z][a-z0-9-]*$"
+        },
+        "fact": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[^\\n\\t]+$"
+        }
+      },
+      "required": [
+        "decision"
+      ]
+    },
+    "OneOrMany3": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/CommandMatcher"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CommandMatcher"
+          }
+        }
+      ],
+      "description": "One value or a list of them."
+    },
+    "CommandMatcher": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OneOrMany2"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sub": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "args_any": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "last_arg": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "flags_any": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "flags_all": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "flags_none": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "value_flags": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "arg_regex": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "stdin": {
+          "enum": [
+            true,
+            null
+          ]
+        },
+        "option_values": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "env_any": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "wrapped_by": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "pipe_to": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "pipe_runs_stdin": {
+          "enum": [
+            true,
+            null
+          ]
+        },
+        "redirect_to": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "description": "A simple command, by its structure (spec 04.110): every field given must hold at one command position; names and\nvalues are matched whole with `*` wildcards; an empty matcher holds for any simple command."
+    },
+    "SandboxEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "type": "string",
+          "description": "A dotted key under Claude Code's `sandbox` settings.",
+          "pattern": "^[A-Za-z][A-Za-z0-9]*(\\.[A-Za-z][A-Za-z0-9]*)*$"
+        },
+        "value": true,
+        "os": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Os"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "key",
+        "value"
+      ]
+    },
+    "Os": {
+      "type": "string",
+      "enum": [
+        "macos",
+        "linux"
+      ],
+      "description": "The operating systems a sandbox entry or note applies to."
+    },
+    "Behaviour": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "count": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/CountKind"
+          }
+        },
+        "total": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 1
+        },
+        "reset": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/CallMatcher"
+          }
+        },
+        "gap": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "minimum": 1
+        },
+        "decision": {
+          "$ref": "#/$defs/Decision"
+        },
+        "decides": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/CallMatcher"
+          }
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[^\\n\\t]+$"
+        },
+        "quiet": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Quiet"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "decision"
+      ],
+      "description": "A behaviour policy (spec 04.118–04.124): counts of the session's calls per agent, a decision when a count is\nreached, then a quiet period. A behaviour without `count` is read as one kind counting its `decides` calls with\nlimit 1."
+    },
+    "CountKind": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string",
+          "description": "Its name, the key of its count.",
+          "pattern": "^[a-z][a-z0-9-]*$"
+        },
+        "limit": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 1,
+          "description": "The count that decides."
+        },
+        "calls": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CallMatcher"
+          },
+          "description": "The calls it counts.",
+          "minItems": 1
+        }
+      },
+      "required": [
+        "kind",
+        "calls"
+      ],
+      "description": "One counted kind."
+    },
+    "CallMatcher": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "tool": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "command": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CommandMatcher"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "files": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "description": "A call matcher: `{tool}` or `{command}`, with optional `files` (spec 04 Formats)."
+    },
+    "Quiet": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        {
+          "$ref": "#/$defs/QuietSession"
+        }
+      ],
+      "description": "Seconds, or `session`."
+    },
+    "QuietSession": {
+      "type": "string",
+      "enum": [
+        "session"
+      ]
+    },
+    "OsNote": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "os": {
+          "$ref": "#/$defs/Os",
+          "description": "The OS."
+        },
+        "says": {
+          "type": "string",
+          "description": "The note.",
+          "pattern": "^[^\\n\\t]+$"
+        }
+      },
+      "required": [
+        "os",
+        "says"
+      ],
+      "description": "A note shown on one OS."
+    },
+    "PolicyTests": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "match": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PolicyCase"
+          },
+          "description": "Cases decided by the policy."
+        },
+        "no_match": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PolicyCase"
+          },
+          "description": "Cases left alone."
+        }
+      },
+      "description": "A policy's tests."
+    },
+    "PolicyCase": {
+      "anyOf": [
+        {
+          "type": "string",
+          "description": "`Tool(specifier)`, or a command."
+        },
+        {
+          "$ref": "#/$defs/CommandCase",
+          "description": "A command run in a directory holding files."
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CallCase"
+          },
+          "description": "Calls in order."
+        }
+      ],
+      "description": "A policy test case (04.126): a permission case (`Tool(specifier)`) or a command string; a command run among\nfiles; a list of calls."
+    },
+    "CommandCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "command": {
+          "type": "string",
+          "description": "The command."
+        },
+        "files": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "The files, by path: their text.",
+          "default": {}
+        }
+      },
+      "required": [
+        "command"
+      ],
+      "description": "A command run in a directory holding files."
+    },
+    "CallCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "tool": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The tool called; absent with `command`."
+        },
+        "input": {
+          "description": "The tool's input."
+        },
+        "command": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "A command."
+        },
+        "after": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0,
+          "description": "Seconds after the previous call.",
+          "default": 0
+        }
+      },
+      "description": "One call of a list."
+    }
+  }
+}

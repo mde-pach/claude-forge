@@ -1,9 +1,11 @@
-// Writes what the site reads from the Forge binary into docs/.data/:
-//   packs.json  claude-forge packs dump --json (the built-in packs, as the Rust loader reads them)
-//   cli.json    claude-forge --help and each command's --help
-// The binary is $FORGE_BIN when set, else this checkout's, built with cargo.
+// Writes what the site's reference reads into docs/.data/:
+//   packs.json  `claude-forge pack dump` (spec 11.38): the loaded packs, each with its manifest and every item of
+//               every kind, as {file, value}. The dump fails when the packs do not load.
+//   cli.json    `claude-forge --help` and the --help of every command and subcommand clap lists.
+// The JSON Schemas are read from the committed schemas/ (02.50) and the spec chapters from spec/ when the pages
+// render. The binary is $FORGE_BIN when set, else this checkout's, built with cargo.
 import { execFileSync } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const root = join(import.meta.dir, "..", "..");
@@ -19,10 +21,27 @@ function binary(): string {
 const bin = binary();
 const run = (args: string[]) => execFileSync(bin, args, { cwd: root, encoding: "utf8", maxBuffer: 256 << 20 });
 
+rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
-writeFileSync(join(out, "packs.json"), run(["packs", "dump", "--json"]));
+writeFileSync(join(out, "packs.json"), run(["pack", "dump"]));
 
-const COMMANDS = ["init", "apply", "diff", "status", "explain", "remove", "check", "test", "use", "packs dump", "packs lint"];
-const cli = [{ command: "", help: run(["--help"]) }, ...COMMANDS.map((c) => ({ command: c, help: run([...c.split(" "), "--help"]) }))];
+// ---- cli.json ---------------------------------------------------------------------------------------------------
+
+/** The subcommands clap lists under "Commands:" (hidden ones are not listed, so not documented). */
+const subcommands = (help: string): string[] => {
+  const section = help.split(/\nCommands:\n/)[1]?.split(/\n\n/)[0] ?? "";
+  return section
+    .split("\n")
+    .map((l) => l.trim().split(/\s+/)[0] ?? "")
+    .filter((c) => c && c !== "help");
+};
+const cli: { command: string; help: string }[] = [];
+const visit = (path: string[]) => {
+  const help = run([...path, "--help"]);
+  cli.push({ command: path.join(" "), help });
+  for (const c of subcommands(help)) visit([...path, c]);
+};
+visit([]);
 writeFileSync(join(out, "cli.json"), JSON.stringify(cli, null, 2));
-console.log(`docs data: ${out} (from ${bin})`);
+
+console.log(`docs data: ${out} (${cli.length} commands, from ${bin})`);

@@ -1,42 +1,76 @@
 ---
 title: During a session
-description: Session start, tool calls and edits.
+description: The hook events Forge answers in a Claude Code session, and what each one does.
 ---
+
+`forge apply` registers Forge's hook entries in `.claude/settings.json` (and `forge apply --user` in
+`~/.claude/settings.json`). Each entry runs `claude-forge hook <event>` through a small POSIX wrapper that exits
+silently when `claude-forge` is not installed. A hook that has nothing to say says nothing; a hook that cannot do its
+work exits 0 and prints nothing.
+
+The full list of entries, with their matchers and timeouts, is in [chapter 09](../../reference/spec/09-session/).
 
 ## Session start
 
-At startup, resume, `/clear` and `/compact`, `claude-forge hook session-start` puts Forge's uv on Claude's PATH (through `CLAUDE_ENV_FILE`), downloads the locked Forge version and tools when they are missing, and starts the types engine in the background. Claude Code loads each active pack's context from `.claude/rules/forge-<pack>.md`. After `/compact`, the session start also gives the current turn's capabilities again.
+The `session-start` hook gives Claude at most 20 lines of repository facts — the branch, the changed files, the last
+five commits — and nothing about packs or rules. It also puts the tools the plan exposes on Claude's PATH (through
+Claude Code's environment file) and, for each unit whose rules ask code questions, starts or joins that unit's type
+service.
 
-## Your prompt
+Claude reads the norms of the active packs from `.claude/rules/forge-*.md`, which Claude Code loads by itself. The first
+norms file starts with a defaults line: when you ask for something different, Claude does what you ask and points out
+the conflict.
 
-When you send a prompt, `claude-forge hook user-prompt-submit` snapshots the working tree for the Stop check, and gives Claude the [capabilities](../../guide/capabilities/) the capability engine selects for the task: each active, available one, once per session, as its text or as one line naming `claude-forge use <name>`. With none to offer, nothing is asked.
+## Each prompt
 
-## Tool call
+Your prompt opens a **turn**: Forge snapshots the working tree (HEAD and every uncommitted file), which is the base the
+turn's change is judged against. Your uncommitted work from before the turn is not part of Claude's change. A prompt
+sent while Claude is still working continues the same turn.
 
-Before a tool runs, Claude Code applies the permissions Forge appended (`deny` refuses, `ask` asks you) and, at user level, runs Bash in the sandbox. Those entries give Claude no reason, so most file rules are decided by `claude-forge hook pre-tool-use` instead: an edit of a lock file, a generated file or a vendored package is refused with what to do instead ("run the package manager"), and an edit of a tool config asks you, with the reason in the prompt. For Bash commands, `claude-forge hook pre-tool-use` parses the command line into simple commands (following `sh -c`, `eval`, `env -S`, `find -exec`, `xargs`, `cd`) and matches the guard rules structurally: quoted arguments and heredoc bodies are data, so `git commit -m "remove chmod 777"` is not a `chmod`. A refusal reaches Claude with a neutral reason.
+Each prompt is also a capability trigger: see [Capabilities](../../guide/capabilities/).
 
-The same hook refuses reads and edits of Forge's cache and state, which nothing points Claude to, and any run of Forge's command line but `claude-forge use` (an on-demand capability's text) and `forge test`.
+## Before a tool call
 
-### When nobody can answer an ask
+The `pre-tool` hook decides each Bash command, file read, edit and search before it runs. Every active policy that
+judges the call decides it on its own; deny wins over ask, ask over no opinion:
 
-In an autonomous run (`claude -p`, the Agent SDK, the GitHub Action) nobody is there to answer an ask, and Claude Code denies it unseen. Forge sends the ask to an **independent reviewer** instead: a subagent of the session, with a fresh context, that sees only the action, the turn's request and the files the turn created or changed, may read the repository, and cannot edit it or see the agent's conversation. Claude starts it, but Forge writes what it is told. A rule that asks can carry the one question the reviewer answers (`review:`). Every verdict is logged in the repository's state directory.
+- **Permissions** decided by the hook refuse or ask with their reason. Permissions decided by settings are plain
+  entries in `permissions.deny` / `permissions.ask`, which Claude Code applies even where Forge does not run.
+- **Command guards** read the Bash command line parsed into simple commands — through pipes, subshells, `$(…)`,
+  wrappers such as `sudo`, `xargs` or `npx`, and the scripts `sh -c` and heredocs feed to a shell — never the raw text.
+  A word in a quoted argument or a commit message never triggers one.
+- **Behaviours** count Claude's own calls in the session and decide one when a count is reached (for example: several
+  `grep`s and reads of code in a row, when Serena's code tools are available).
+- **The test-edit ask**: an edit that removes or rewrites a test that existed at the turn's start asks first, where an
+  active rule guards tests.
 
-| `FORGE_ASK_REVIEW` | Reviews asks |
-|---|---|
-| `auto` (default) | when nobody can answer (an SDK or GitHub Action entrypoint) |
-| `always` | in every session, e.g. a remote session you leave running |
-| `never` | never: asks are denied, as in plain Claude Code |
+Claude reads the reason of a deny or an ask. It never names a rule id or Forge.
 
-In `dontAsk` mode asks stay denied. `FORGE_REVIEW_MODEL` picks the reviewer's model.
+Forge also refuses Claude its own internals — Forge's cache and state, `forge.lock` changes — and its commands
+(`forge check`, `forge apply`, …): the checks run by themselves.
 
-### Edits to existing tests
+### Asks and the reviewer
 
-An Edit or Write that changes what a test asserts, or removes it, when the test existed at the start of the turn, asks first: the change is right when the task changes the behaviour the test asserts, and wrong when it only makes failing code pass. In an autonomous run the reviewer answers, given the turn's request. New tests do not ask. A change nobody approved (made through Bash, say) blocks Stop.
+An ask goes to you, as Claude Code's permission prompt. In an unattended session (the SDK, the GitHub action), or with
+`FORGE_ASK_REVIEW=always`, it goes to Forge's reviewer subagent instead: the call is denied with an instruction to
+start the `quality-reviewer` subagent, which judges the call against your request and the policy's `review` question;
+the retried call is then allowed or denied with its verdict.
 
 ## After an edit
 
-After an `Edit` or `Write` (or a Bash command that changes files), `claude-forge hook post-tool-use` formats the file with the formatter your project chose, applies safe fixes, lints it and runs the `forbid` rules on its changed lines; findings go back to Claude as `path:line description` when the batch of tool calls ends (PostToolBatch): Claude can make several edits in one answer, and a check after the first sees the file before the others, so each file's findings are those of the last check that looked at it. Forge never formats or lints style with a tool the project has not chosen. The type check runs in the background (`asyncRewake`), answered by the types engine (ty for Python, the project's TypeScript), and wakes Claude when a changed file has errors. `FORGE_EDIT_TYPECHECK=always` or `never` overrides when it runs after edits.
+The `post-tool` hook collects the files a call changed — an edit tool's file, or for a Bash call the files that
+changed between snapshots taken before and after it — and runs an **after-edit run** on them against the turn's base:
+ratchets and patterns, then the format and lint phases. Fixes (a formatter, safe lint fixes, a stale lock) are written
+at once. Findings are held until the batch of tool calls ends, then given to Claude as `path:line message`.
 
-### Files changed by Bash
+Type errors come separately: the `post-tool-types` hook, which runs asynchronously, asks the unit's running type
+service for the errors the edit added against the turn's base, and wakes Claude with them. It never starts the
+service or runs a type checker itself.
 
-Agents often edit through Bash (a heredoc, `sed -i`, `git apply`). Before each Bash command the PreToolUse hook snapshots the working tree as a git tree (your index and object store are never touched); afterwards the same checks run on every file the command added or modified, up to 20, also when the command failed partway (PostToolUseFailure). A tree too large to snapshot within `FORGE_SNAPSHOT_TIMEOUT` seconds (default 3) is left to the Stop check. Worktrees under `.claude/worktrees/` and gitignored trees are not snapshotted.
+A file Claude writes outside the repository is judged with the project's rules, but its errors become advice; a file
+in the session's scratch directories is judged only by rules that ask for it.
+
+## Session end
+
+The `session-end` hook cleans up the session's state. Forge's state lives under its per-user state root, never in the
+repository.

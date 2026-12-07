@@ -1,0 +1,7 @@
+description: alembic downgrade base drops the whole schema.
+guards:
+  - decision: deny
+    command: {name: alembic, sub: [downgrade, base]}
+tests:
+  match: ["uv run alembic downgrade base", "alembic -c alembic.ini downgrade base"]
+  no_match: ["alembic downgrade -1", "alembic upgrade head"]

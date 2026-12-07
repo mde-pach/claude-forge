@@ -1,18 +1,20 @@
-id: typescript/react/no-dangerous-html
 description: No dangerouslySetInnerHTML. Render text as children, or a sanitizing Markdown component.
 scope: {language: tsx}
 enforce:
-  - target: tool
-    tool: biome
-    expects: lint/security/noDangerouslySetInnerHtml
-    snippet: '"linter": {"rules": {"security": {"noDangerouslySetInnerHtml": "error"}}}'
-  - target: tool
-    tool: oxlint
-    expects: "react(no-danger)"
-    snippet: '"plugins": ["typescript", "unicorn", "oxc", "react"], "rules": {"react/no-danger": "error"}'
-  - target: ast-grep
-    mode: forbid
-    rule: {kind: jsx_attribute, has: {kind: property_identifier, regex: "^dangerouslySetInnerHTML$"}}
-examples:
-  match: ["export const C = ({ comment }: { comment: string }) => <div dangerouslySetInnerHTML={{ __html: comment }} />;\n", "export const M = ({ md }: { md: string }) => <p dangerouslySetInnerHTML={{ __html: md }} />;\n"]
-  no_match: ["export const C = ({ comment }: { comment: string }) => <div>{comment}</div>;\n", "export const M = ({ md }: { md: string }) => <p title={md} />;\n"]
+  - tool: {tool: biome, codes: [lint/security/noDangerouslySetInnerHtml]}
+  - tool:
+      tool: oxlint
+      codes: [react(no-danger)]
+      settings:
+        plugins:
+          - typescript
+          - unicorn
+          - oxc
+          - react
+  - ast-grep:
+      rule: {kind: jsx_attribute, has: {kind: property_identifier, regex: "^dangerouslySetInnerHTML$"}}
+      stand_in: true
+tests:
+  match: [files: {example.tsx: "export const C = ({ comment }: { comment: string }) => <div dangerouslySetInnerHTML={{ __html: comment }} />;\n"}, files: {example.tsx: "export const M = ({ md }: { md: string }) => <p dangerouslySetInnerHTML={{ __html: md }} />;\n"}]
+  no_match: [files: {example.tsx: "export const C = ({ comment }: { comment: string }) => <div>{comment}</div>;\n"}, files: {example.tsx: "export const M = ({ md }: { md: string }) => <p title={md} />;\n"}]
+  deps: [{ecosystem: npm, name: react, version: 19.0.0}, {ecosystem: npm, name: '@biomejs/biome', version: 2.6.3}, {ecosystem: npm, name: oxlint, version: 1.90.0}, {ecosystem: npm, name: oxlint-tsgolint, version: 7.0.2009}]

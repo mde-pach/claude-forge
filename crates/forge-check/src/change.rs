@@ -1,873 +1,400 @@
-//! The change a run is about: which files changed against which base, their base copies and
-//! the lines the change added (`forge_change_set`, `forge_added_lines` in the engine).
-//!
-//! Bases:
-//! - a turn snapshot (Stop): the tree at the start of the turn. The snapshot directory holds
-//!   `head` (the commit then, possibly empty), `dirty` (`<path><TAB><blob hash>` per path that
-//!   was uncommitted then, `-` when it was deleted) and `files/<path>` (a copy of each dirty file).
-//! - `HEAD` (`--changed`, `--all`, and the edit-time checks before the first prompt);
-//! - `git merge-base <ref> HEAD` (`--since <ref>`);
-//! - for a check target with `base: branch`, the merge base of HEAD with the default branch
-//!   ([`ChangeSet::branch`]).
-//!
-//! Git is asked through its CLI with one process per question for the whole change
-//! (`status -z`, `ls-tree`, `hash-object --stdin-paths`, `cat-file --batch`): spawning git is
-//! cheaper than opening the repository with a library for the few questions a run asks.
-//! Added lines are computed in-process (Myers with git's slider heuristics, `imara-diff`),
-//! which is what `git diff --no-index -U0` reports.
+//! What a run judges (08.7–08.18): the request that starts it, the change against its base (or the whole project),
+//! each changed file's base copy and added lines. One function per request computes it; nothing else re-derives
+//! which files changed or what they were compared with.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap};
-use std::io::{Read, Write};
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
 
-use forge_core::builtin::Scope;
+use forge_core::world::git::{Diff, GitRepo, Listed};
+use forge_sdk::action::LineRange;
+pub use forge_sdk::action::{Base, Change};
 
-use crate::scope::Excluded;
+use crate::error::CheckError;
+use crate::policy::{Area, Trigger};
 
-/// What a run compares the change with.
+/// What a path was when the turn opened, as the turn snapshot holds it (chapter 09 owns the snapshot; its reader
+/// gives this value).
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Mode {
-    /// Uncommitted changes against HEAD (pre-commit).
-    Changed,
-    /// Everything since `git merge-base <ref> HEAD` (CI on a pull request).
-    Since(String),
-    /// The whole project (CI on the default branch); HEAD is the base of the counts.
-    All,
-    /// The files changed during the agent's turn, against the turn snapshot.
-    Turn(PathBuf),
+pub enum AtTurnStart {
+    /// Deleted (or not there) while HEAD had it.
+    Deleted,
+    /// Uncommitted, with this copy of its content.
+    Copy(PathBuf),
 }
 
-impl Mode {
-    pub fn scope(&self) -> Scope {
-        match self {
-            Mode::All => Scope::All,
-            Mode::Turn(_) => Scope::Turn,
-            _ => Scope::Changed,
-        }
-    }
+/// The turn snapshot, as a run reads it (09 Definitions): HEAD when the turn opened and each path uncommitted then.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct TurnStart {
+    /// HEAD when the turn opened; `None` before the first commit.
+    pub head: Option<String>,
+    /// Each path uncommitted at the turn's start (repository-relative), with what it was.
+    pub uncommitted: BTreeMap<String, AtTurnStart>,
 }
 
-/// The lines of a file the change added.
+/// One file a file tool changed.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Added {
-    /// The file is new since the base: every line.
-    Whole,
-    /// 1-based line numbers.
-    Lines(BTreeSet<u32>),
+pub struct Edited {
+    /// Repository-relative in the repository; absolute outside it.
+    pub path: String,
+    /// Its previous copy (chapter 09's mirror), for a file outside the repository; `None`: none.
+    pub previous: Option<PathBuf>,
 }
 
-impl Added {
-    pub fn contains(&self, line: u32) -> bool {
+/// What a run is asked to judge: its trigger and the inputs that trigger needs.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Request {
+    /// A file tool changed files.
+    AfterEdit {
+        /// Where the files are.
+        area: Area,
+        /// The files.
+        files: Vec<Edited>,
+        /// The turn snapshot, when a turn is open.
+        turn: Option<TurnStart>,
+    },
+    /// The agent stops.
+    TurnEnd {
+        /// The turn snapshot; `None`: every uncommitted change (09.77).
+        turn: Option<TurnStart>,
+    },
+    /// The commit check: the staged index.
+    Commit,
+    /// CI on a branch against a reference.
+    PullRequest {
+        /// The reference.
+        reference: String,
+    },
+    /// The whole project.
+    FullReport,
+}
+
+impl Request {
+    /// Its trigger.
+    pub fn trigger(&self) -> Trigger {
         match self {
-            Added::Whole => true,
-            Added::Lines(l) => l.contains(&line),
+            Request::AfterEdit { area, .. } => Trigger::AfterEdit { area: *area },
+            Request::TurnEnd { .. } => Trigger::TurnEnd,
+            Request::Commit => Trigger::Commit,
+            Request::PullRequest { .. } => Trigger::PullRequest,
+            Request::FullReport => Trigger::FullReport,
         }
     }
+}
 
-    /// Whether a match spanning `start..=end` overlaps an added line.
-    pub fn overlaps(&self, start: u32, end: u32) -> bool {
+/// A range of added lines, both ends included, from 1.
+pub type Lines = LineRange;
+
+/// Keeps `bytes` as the base copy of `path`.
+fn keep_base(change: &mut Change, path: &str, bytes: &[u8]) -> Result<(), CheckError> {
+    let copy = change.base_copies.join(path.trim_start_matches('/'));
+    if let Some(dir) = copy.parent() {
+        std::fs::create_dir_all(dir).map_err(|e| CheckError::io("creating the base copies", e))?;
+    }
+    std::fs::write(&copy, bytes).map_err(|e| CheckError::io(format!("writing {}", copy.display()), e))?;
+    change.in_base.insert(path.to_owned());
+    Ok(())
+}
+
+/// Takes `path` into the change after a fix rewrote it (08.34): a path the change did not hold had `before` at the
+/// base (it was unchanged), so that is its base copy; a path it held keeps its base, its added lines recomputed. Its
+/// candidates are the change's from now on.
+pub(crate) fn take_in(change: &mut Change, root: &Path, path: &str, before: Option<&[u8]>) -> Result<(), CheckError> {
+    if !change.is_changed(path) {
+        if let Some(b) = before {
+            keep_base(change, path, b)?;
+        }
+        change.changed.push(path.to_owned());
+        change.changed.sort();
+    }
+    let base = match change.base_copy(path) {
+        Some(copy) => Some(std::fs::read(&copy).map_err(|e| CheckError::io(format!("reading {}", copy.display()), e))?),
+        None => None,
+    };
+    match std::fs::read(root.join(path)) {
+        Ok(now) => {
+            change.existing.insert(path.to_owned());
+            change.added.insert(path.to_owned(), added_lines(base.as_deref(), &now));
+        }
+        Err(_) => {
+            change.existing.remove(path);
+            change.added.remove(path);
+        }
+    }
+    Ok(())
+}
+
+/// A file's text (bytes read lossily), when it can be read.
+pub(crate) fn text(path: &Path) -> Option<String> {
+    std::fs::read(path).ok().map(|b| String::from_utf8_lossy(&b).into_owned())
+}
+
+/// What a run judges.
+#[derive(Debug, Clone)]
+pub enum Coverage {
+    /// The whole project: every file (08.10), no base.
+    Whole(Vec<String>),
+    /// A change against its base.
+    Change(Change),
+}
+
+impl Coverage {
+    /// The files a rule may be given: the changed files still there, or every file.
+    pub fn files(&self) -> Vec<&str> {
         match self {
-            Added::Whole => true,
-            Added::Lines(l) => l.range(start..=end.max(start)).next().is_some(),
+            Coverage::Whole(files) => files.iter().map(String::as_str).collect(),
+            Coverage::Change(c) => c.existing.iter().map(String::as_str).collect(),
         }
     }
-}
 
-#[derive(Debug)]
-pub enum ChangeError {
-    /// `--since <ref>`: git has no merge base for it and HEAD.
-    NoMergeBase(String),
-    NotARepository(PathBuf),
-    Io(String),
-}
-
-impl std::fmt::Display for ChangeError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+    /// The change, if this is one.
+    pub fn change(&self) -> Option<&Change> {
         match self {
-            ChangeError::NoMergeBase(r) => write!(
-                f,
-                "no merge base for {r} and HEAD (fetch it: git fetch origin <branch>, or check out with fetch-depth: 0)"
-            ),
-            ChangeError::NotARepository(p) => {
-                write!(f, "{} is not in a git repository", p.display())
-            }
-            ChangeError::Io(e) => f.write_str(e),
+            Coverage::Whole(_) => None,
+            Coverage::Change(c) => Some(c),
         }
     }
-}
 
-impl std::error::Error for ChangeError {}
-
-/// The change: changed paths, their base copies and added lines.
-#[derive(Debug)]
-pub struct ChangeSet {
-    pub root: PathBuf,
-    pub mode: Mode,
-    /// The base commit, when there is one.
-    pub base_rev: Option<String>,
-    /// The turn snapshot, with `--turn` (and edit-time checks after a prompt).
-    pub snapshot: Option<PathBuf>,
-    /// Changed paths (sorted, repository-relative).
-    pub changed: Vec<String>,
-    /// Those that exist now.
-    pub existing: Vec<String>,
-    /// Those gone since the base.
-    pub deleted: Vec<String>,
-    /// Those that exist in the base (their copies are in `base_dir`).
-    pub inbase: Vec<String>,
-    /// Added lines per existing changed file (empty with `--all`).
-    pub added: BTreeMap<String, Added>,
-    /// With `--all`: every file of the project (tracked and untracked, not ignored).
-    pub all: Option<Vec<String>>,
-    base: tempfile::TempDir,
-}
-
-impl ChangeSet {
-    /// The directory holding each changed file as it is in the base.
-    pub fn base_dir(&self) -> &Path {
-        self.base.path()
-    }
-
-    /// The base copy of `path`, when it exists in the base.
-    pub fn base_copy(&self, path: &str) -> Option<PathBuf> {
-        let p = self.base.path().join(path);
-        p.is_file().then_some(p)
-    }
-
-    /// The files a whole-project scope covers: every project file with `--all`, else the
-    /// existing changed files.
-    pub fn scope_files(&self) -> &[String] {
-        self.all.as_deref().unwrap_or(&self.existing)
-    }
-
-    /// Whether `path:line` is on a line the change added (always with `--all`).
-    pub fn on_added(&self, path: &str, start: u32, end: u32) -> bool {
-        if self.mode == Mode::All {
-            return true;
-        }
-        self.added.get(path).is_some_and(|a| a.overlaps(start, end))
-    }
-
+    /// Whether the change holds `path` (repository-relative); never in the whole project.
     pub fn is_changed(&self, path: &str) -> bool {
-        self.changed
-            .binary_search_by(|p| p.as_str().cmp(path))
-            .is_ok()
+        self.change().is_some_and(|c| c.is_changed(path))
     }
 
-    /// What the change is compared with, for messages to a person.
-    pub fn base_name(&self) -> String {
-        match &self.mode {
-            Mode::Turn(_) => "the start of the turn".into(),
-            Mode::Since(r) => format!("the merge base with {r}"),
-            _ => "HEAD".into(),
+    /// `path` as the base had it: a changed file's base copy (`None` when the base lacked it), any other file as
+    /// it is now.
+    pub(crate) fn text_at_base(&self, root: &Path, path: &str) -> Option<String> {
+        match self.change() {
+            Some(c) if c.is_changed(path) => c.base_copy(path).and_then(|p| text(&p)),
+            _ => text(&root.join(path)),
         }
     }
 
-    /// The change for `mode`, Forge's default exclusions.
-    pub fn compute(root: &Path, mode: Mode) -> Result<ChangeSet, ChangeError> {
-        Self::compute_excluding(root, mode, Excluded::defaults())
+    /// Whether the base had `path`: a changed path the base had, any other path that is there.
+    pub(crate) fn existed(&self, root: &Path, path: &str) -> bool {
+        match self.change() {
+            Some(c) if c.is_changed(path) => c.in_base.contains(path),
+            _ => root.join(path).is_file(),
+        }
     }
 
-    /// The change for `mode`, without the paths `excluded` holds.
-    pub fn compute_excluding(
-        root: &Path,
-        mode: Mode,
-        excluded: &Excluded,
-    ) -> Result<ChangeSet, ChangeError> {
-        Self::compute_with(root, mode, excluded, false)
+    /// Whether the change created `path`: changed, not in the base, there now.
+    pub(crate) fn created(&self, path: &str) -> bool {
+        self.change().is_some_and(|c| c.is_changed(path) && !c.in_base.contains(path) && c.existing.contains(path))
+    }
+}
+
+/// Where a run reads and keeps its files: the repository, git, and the run's scratch directory.
+pub(crate) struct Ground<'a> {
+    pub(crate) root: &'a Path,
+    pub(crate) git: &'a GitRepo,
+    pub(crate) scratch: &'a Path,
+    pub(crate) excluded: &'a dyn Fn(&str) -> bool,
+}
+
+impl Ground<'_> {
+    fn judged(&self, path: &str) -> bool {
+        !forge_model::is_forges_own(path) && !(self.excluded)(path)
     }
 
-    /// [`ChangeSet::compute_excluding`] where `Mode::Changed` is what the commit holds: the
-    /// paths the index changes against HEAD (all of it before the first commit), not the
-    /// unstaged or untracked ones.
-    pub fn compute_staged(
-        root: &Path,
-        mode: Mode,
-        excluded: &Excluded,
-    ) -> Result<ChangeSet, ChangeError> {
-        Self::compute_with(root, mode, excluded, true)
+    fn current(&self, path: &str) -> Option<Vec<u8>> {
+        let p = if Path::new(path).is_absolute() { PathBuf::from(path) } else { self.root.join(path) };
+        std::fs::read(p).ok()
     }
 
-    fn compute_with(
-        root: &Path,
-        mode: Mode,
-        excluded: &Excluded,
-        staged: bool,
-    ) -> Result<ChangeSet, ChangeError> {
-        let git = Git::new(root);
-        let (base_rev, snapshot) = match &mode {
-            Mode::Turn(snap) => {
-                let head = std::fs::read_to_string(snap.join("head")).unwrap_or_default();
-                let head = head.trim();
-                (
-                    (!head.is_empty()).then(|| head.to_string()),
-                    Some(snap.clone()),
-                )
+    fn untracked(&self) -> Result<Vec<String>, CheckError> {
+        Ok(self.git.ls_files(Listed::Untracked, &[])?)
+    }
+
+    /// The coverage of `request` (08.7–08.12).
+    pub(crate) fn coverage(&self, request: &Request) -> Result<Coverage, CheckError> {
+        match request {
+            Request::FullReport => {
+                let files = self.git.ls_files(Listed::TrackedAndUntracked, &[])?;
+                Ok(Coverage::Whole(
+                    files.into_iter().filter(|p| self.judged(p) && self.root.join(p).is_file()).collect(),
+                ))
             }
-            Mode::Since(r) => {
-                let out = git
-                    .run(&["merge-base", r, "HEAD"])
-                    .map_err(|_| ChangeError::NoMergeBase(r.clone()))?;
-                let rev = String::from_utf8_lossy(&out).trim().to_string();
-                if rev.is_empty() {
-                    return Err(ChangeError::NoMergeBase(r.clone()));
-                }
-                (Some(rev), None)
-            }
-            _ => (git.head(), None),
-        };
-        let dirty = snapshot.as_deref().map(read_dirty).unwrap_or_default();
-        let mut paths: BTreeSet<String> = BTreeSet::new();
-        match &mode {
-            Mode::Turn(_) => {
-                paths.extend(git.status_paths()?);
-                paths.extend(dirty.keys().cloned());
-                if let Some(rev) = &base_rev {
-                    paths.extend(split_z(
-                        &git.run(&["diff", "--name-only", "-z", "--no-renames", rev, "HEAD"])
-                            .unwrap_or_default(),
-                    ));
+            Request::AfterEdit { area: Area::Repo, files, turn, .. } => {
+                let paths: Vec<String> = files.iter().map(|f| f.path.clone()).filter(|p| self.judged(p)).collect();
+                match turn {
+                    // 08.6 after-edit `base`: the turn's start, else HEAD, else none.
+                    Some(t) => {
+                        let contents = self.at_turn(t, &paths)?;
+                        self.change(Base::Turn, paths, contents).map(Coverage::Change)
+                    }
+                    None => self.against_head(paths).map(Coverage::Change),
                 }
             }
-            Mode::Since(_) => {
-                let rev = base_rev.as_deref().unwrap_or("HEAD");
-                paths.extend(split_z(
-                    &git.run(&["diff", "--name-only", "-z", "--no-renames", rev])
-                        .unwrap_or_default(),
-                ));
-                paths.extend(split_z(
-                    &git.run(&["ls-files", "-z", "--others", "--exclude-standard"])
-                        .unwrap_or_default(),
-                ));
-            }
-            Mode::Changed if staged => paths.extend(git.staged_paths()?),
-            Mode::Changed | Mode::All => paths.extend(git.status_paths()?),
-        }
-        paths.retain(|p| !p.is_empty() && !p.ends_with('/') && !excluded.contains(p));
-        let mut paths: Vec<String> = paths.into_iter().collect();
-        if let Mode::Turn(_) = mode {
-            // only what differs from the start of the turn
-            let now = git.hash_now(root, &paths);
-            let base = base_hashes(&git, base_rev.as_deref(), &dirty, &paths);
-            paths.retain(|p| now.get(p) != base.get(p));
-        }
-        let all = if mode == Mode::All {
-            let mut files: Vec<String> = split_z(
-                &git.run(&[
-                    "ls-files",
-                    "-z",
-                    "--cached",
-                    "--others",
-                    "--exclude-standard",
-                ])
-                .unwrap_or_default(),
-            )
-            .filter(|p| !excluded.contains(p) && root.join(p).is_file())
-            .collect();
-            files.sort();
-            files.dedup();
-            Some(files)
-        } else {
-            None
-        };
-        ChangeSet::build(root, mode, base_rev, snapshot, &dirty, paths, all, true)
-    }
-
-    /// The branch's change, for a check about the branch as a whole (`base: branch`): the files
-    /// changed since the merge base of HEAD with the default branch ([`default_branch`]):
-    /// committed on the branch, uncommitted and untracked, with their copies at the merge base.
-    /// No added lines. Err: why there is none (no default branch, no merge base).
-    pub fn branch(root: &Path) -> Result<ChangeSet, String> {
-        Self::branch_excluding(root, Excluded::defaults())
-    }
-
-    /// [`ChangeSet::branch`] without the paths `excluded` holds.
-    pub fn branch_excluding(root: &Path, excluded: &Excluded) -> Result<ChangeSet, String> {
-        let git = Git::new(root);
-        let Some(r) = default_branch(&git) else {
-            return Err(
-                "no default branch (origin/HEAD, main or master) to find where the branch started"
-                    .into(),
-            );
-        };
-        let rev = git
-            .run(&["merge-base", &r, "HEAD"])
-            .ok()
-            .map(|o| String::from_utf8_lossy(&o).trim().to_string())
-            .filter(|s| !s.is_empty())
-            .ok_or_else(|| format!("no merge base of HEAD with {r}"))?;
-        let mut paths: BTreeSet<String> = BTreeSet::new();
-        paths.extend(split_z(
-            &git.run(&["diff", "--name-only", "-z", "--no-renames", &rev])
-                .unwrap_or_default(),
-        ));
-        paths.extend(split_z(
-            &git.run(&["ls-files", "-z", "--others", "--exclude-standard"])
-                .unwrap_or_default(),
-        ));
-        paths.retain(|p| !p.is_empty() && !p.ends_with('/') && !excluded.contains(p));
-        ChangeSet::build(
-            root,
-            Mode::Since(r),
-            Some(rev),
-            None,
-            &HashMap::new(),
-            paths.into_iter().collect(),
-            None,
-            false,
-        )
-        .map_err(|e| e.to_string())
-    }
-
-    /// The change made to `files` (edit-time checks), without the paths `excluded` holds: against
-    /// the turn snapshot when there is one, else HEAD.
-    pub fn for_files_excluding(
-        root: &Path,
-        files: &[String],
-        snapshot: Option<&Path>,
-        excluded: &Excluded,
-    ) -> Result<ChangeSet, ChangeError> {
-        let git = Git::new(root);
-        let snapshot = snapshot.filter(|s| s.join("head").is_file());
-        let (base_rev, snapshot, mode) = match snapshot {
-            Some(s) => {
-                let head = std::fs::read_to_string(s.join("head")).unwrap_or_default();
-                let head = head.trim().to_string();
-                (
-                    (!head.is_empty()).then_some(head),
-                    Some(s.to_path_buf()),
-                    Mode::Turn(s.to_path_buf()),
-                )
-            }
-            None => (git.head(), None, Mode::Changed),
-        };
-        let dirty = snapshot.as_deref().map(read_dirty).unwrap_or_default();
-        let mut paths: Vec<String> = files
-            .iter()
-            .map(|f| f.trim_start_matches("./").to_string())
-            .filter(|p| !p.is_empty() && !excluded.contains(p))
-            .collect();
-        paths.sort();
-        paths.dedup();
-        ChangeSet::build(root, mode, base_rev, snapshot, &dirty, paths, None, true)
-    }
-
-    #[allow(clippy::too_many_arguments)]
-    fn build(
-        root: &Path,
-        mode: Mode,
-        base_rev: Option<String>,
-        snapshot: Option<PathBuf>,
-        dirty: &HashMap<String, String>,
-        changed: Vec<String>,
-        all: Option<Vec<String>>,
-        lines: bool,
-    ) -> Result<ChangeSet, ChangeError> {
-        let git = Git::new(root);
-        let base = tempfile::Builder::new()
-            .prefix("forge-base.")
-            .tempdir()
-            .map_err(|e| ChangeError::Io(e.to_string()))?;
-        // base copies: from the snapshot for paths dirty at the turn's start, else the base commit
-        let mut from_rev = Vec::new();
-        let mut inbase = Vec::new();
-        for p in &changed {
-            match (snapshot.as_ref(), dirty.get(p)) {
-                (Some(snap), Some(h)) => {
-                    if h != "-" {
-                        let src = snap.join("files").join(p);
-                        if src.is_file() && copy_to(&src, &base.path().join(p)).is_ok() {
-                            inbase.push(p.clone());
-                        }
+            Request::AfterEdit { files, .. } => {
+                let mut contents = BTreeMap::new();
+                for f in files {
+                    if let Some(p) = &f.previous
+                        && let Ok(bytes) = std::fs::read(p)
+                    {
+                        contents.insert(f.path.clone(), bytes);
                     }
                 }
-                _ => {
-                    if base_rev.is_some() {
-                        from_rev.push(p.clone());
-                    }
-                }
+                let paths = files.iter().map(|f| f.path.clone()).collect();
+                self.change(Base::Previous, paths, contents).map(Coverage::Change)
+            }
+            Request::TurnEnd { turn: Some(turn) } => self.turn_change(turn).map(Coverage::Change),
+            Request::TurnEnd { turn: None } => {
+                let paths = self.git.status_paths()?;
+                self.against_head(paths.into_iter().filter(|p| self.judged(p)).collect()).map(Coverage::Change)
+            }
+            Request::Commit => {
+                let paths = match self.git.head()? {
+                    Some(_) => self.git.diff_names(&Diff::Staged)?,
+                    None => self.git.ls_files(Listed::Tracked, &[])?,
+                };
+                self.against_head(paths.into_iter().filter(|p| self.judged(p)).collect()).map(Coverage::Change)
+            }
+            Request::PullRequest { reference } => {
+                let Some(rev) = self.git.merge_base(reference, "HEAD")? else {
+                    return Err(CheckError::NoMergeBase { reference: reference.clone() });
+                };
+                let base = Base::MergeBase { reference: reference.clone(), rev: rev.clone() };
+                self.since(base, &rev, &[]).map(Coverage::Change)
             }
         }
-        // a turn's base commit is fixed: its blobs are kept in the snapshot, so the edits of a
-        // turn after the first ask git nothing
-        let cache = snapshot
-            .as_ref()
-            .zip(base_rev.as_ref())
-            .map(|(s, rev)| s.join("base-cache").join(rev));
-        if let Some(c) = &cache {
-            from_rev.retain(|p| {
-                let dst = base.path().join(p);
-                if c.join("present").join(p).is_file() {
-                    if copy_to(&c.join("present").join(p), &dst).is_ok() {
-                        inbase.push(p.clone());
-                    }
-                    false
-                } else {
-                    !c.join("absent").join(p).is_file()
-                }
-            });
-        }
-        if let Some(rev) = &base_rev
-            && !from_rev.is_empty()
-        {
-            let found = git.cat_files(rev, &from_rev);
-            for (p, bytes) in found.iter().flatten() {
-                let dst = base.path().join(p);
-                if write_file(&dst, bytes).is_ok() {
-                    inbase.push(p.clone());
-                }
-                if let Some(c) = &cache {
-                    let _ = write_file(&c.join("present").join(p), bytes);
-                }
-            }
-            if let (Some(c), Some(found)) = (&cache, &found) {
-                for p in from_rev
-                    .iter()
-                    .filter(|p| !found.iter().any(|(f, _)| f == *p))
-                {
-                    let _ = write_file(&c.join("absent").join(p), b"");
-                }
-            }
-        }
-        inbase.sort();
-        let mut existing = Vec::new();
-        let mut deleted = Vec::new();
-        let mut added = BTreeMap::new();
-        for p in &changed {
-            let now = root.join(p);
-            if now.is_file() {
-                existing.push(p.clone());
-                if lines && mode != Mode::All {
-                    let b = base.path().join(p);
-                    let a = if b.is_file() {
-                        added_lines_files(&b, &now)
-                    } else {
-                        Added::Whole
-                    };
-                    added.insert(p.clone(), a);
-                }
-            } else if inbase.binary_search(p).is_ok() {
-                deleted.push(p.clone());
-            }
-        }
-        Ok(ChangeSet {
-            root: root.to_path_buf(),
-            mode,
-            base_rev,
-            snapshot,
-            changed,
-            existing,
-            deleted,
-            inbase,
-            added,
-            all,
-            base,
-        })
     }
 
-    /// Recomputes the added lines from the base copies (after formatters or fixes rewrote files).
-    pub fn refresh_added(&mut self) {
-        if self.mode == Mode::All {
-            return;
-        }
-        for p in self.existing.clone() {
-            let now = self.root.join(&p);
-            let b = self.base.path().join(&p);
-            let a = if b.is_file() {
-                added_lines_files(&b, &now)
-            } else {
-                Added::Whole
-            };
-            self.added.insert(p, a);
-        }
+    /// The change since `rev` (committed, uncommitted, untracked), plus `also` (08.9, 08.15).
+    pub(crate) fn since(&self, base: Base, rev: &str, also: &[String]) -> Result<Change, CheckError> {
+        let mut paths: BTreeSet<String> =
+            self.git.diff_names(&Diff::WorktreeAgainst(rev.to_owned()))?.into_iter().collect();
+        paths.extend(self.untracked()?);
+        paths.extend(also.iter().cloned());
+        let paths: Vec<String> = paths.into_iter().filter(|p| self.judged(p)).collect();
+        let contents = self.at_rev(Some(rev), &paths)?;
+        self.change(base, paths, contents)
     }
 
-    /// Replaces a file's added lines (after formatting the base copy: `forge_added_lines`).
-    pub fn set_added(&mut self, path: &str, added: Added) {
-        self.added.insert(path.to_string(), added);
-    }
-}
-
-/// The lines of `after` that are added against `before` (1-based).
-pub fn added_lines(before: &str, after: &str) -> BTreeSet<u32> {
-    use imara_diff::{Algorithm, Diff, InternedInput};
-    let input = InternedInput::new(before, after);
-    let mut diff = Diff::compute(Algorithm::Myers, &input);
-    diff.postprocess_lines(&input);
-    let n = input.after.len() as u32;
-    (0..n)
-        .filter(|&i| diff.is_added(i))
-        .map(|i| i + 1)
-        .collect()
-}
-
-/// The lines of `after` that are removed or added against `before`, as `-text` / `+text`.
-pub fn diff_lines(before: &str, after: &str) -> Vec<String> {
-    use imara_diff::{Algorithm, Diff, InternedInput};
-    let input = InternedInput::new(before, after);
-    let mut diff = Diff::compute(Algorithm::Myers, &input);
-    diff.postprocess_lines(&input);
-    let mut out = Vec::new();
-    for h in diff.hunks() {
-        for i in h.before.clone() {
-            let t = input.interner[input.before[i as usize]];
-            out.push(format!("-{}", t.trim_end_matches(['\n', '\r'])));
-        }
-        for i in h.after.clone() {
-            let t = input.interner[input.after[i as usize]];
-            out.push(format!("+{}", t.trim_end_matches(['\n', '\r'])));
-        }
-    }
-    out
-}
-
-fn added_lines_files(before: &Path, after: &Path) -> Added {
-    let b = std::fs::read(before).unwrap_or_default();
-    let a = std::fs::read(after).unwrap_or_default();
-    Added::Lines(added_lines(
-        &String::from_utf8_lossy(&b),
-        &String::from_utf8_lossy(&a),
-    ))
-}
-
-/// `dirty` of a turn snapshot: path → blob hash ("-": deleted then).
-pub fn read_dirty(snap: &Path) -> HashMap<String, String> {
-    let text = std::fs::read_to_string(snap.join("dirty")).unwrap_or_default();
-    text.lines()
-        .filter_map(|l| {
-            let (p, h) = l.split_once('\t')?;
-            Some((
-                p.to_string(),
-                if h.is_empty() {
-                    "-".into()
-                } else {
-                    h.to_string()
-                },
-            ))
-        })
-        .collect()
-}
-
-fn base_hashes(
-    git: &Git,
-    rev: Option<&str>,
-    dirty: &HashMap<String, String>,
-    paths: &[String],
-) -> HashMap<String, String> {
-    let mut out = HashMap::new();
-    let mut ask = Vec::new();
-    for p in paths {
-        match dirty.get(p) {
-            Some(h) => {
-                out.insert(p.clone(), h.clone());
-            }
-            None => ask.push(p.clone()),
-        }
-    }
-    if let Some(rev) = rev
-        && !ask.is_empty()
-    {
-        out.extend(git.tree_blobs(rev, &ask));
-    }
-    for p in paths {
-        out.entry(p.clone()).or_insert_with(|| "-".into());
-    }
-    out
-}
-
-/// The blob of `path` at a turn's base commit `rev`, through the turn snapshot's cache of base
-/// blobs (the commit is fixed for the turn); None when the path is not in it or git fails.
-pub fn turn_base_blob(root: &Path, snapshot: &Path, rev: &str, path: &str) -> Option<Vec<u8>> {
-    let c = snapshot.join("base-cache").join(rev);
-    if let Ok(b) = std::fs::read(c.join("present").join(path)) {
-        return Some(b);
-    }
-    if c.join("absent").join(path).is_file() {
-        return None;
-    }
-    let found = Git::new(root).cat_files(rev, &[path.to_string()])?;
-    match found.into_iter().next() {
-        Some((_, b)) => {
-            let _ = write_file(&c.join("present").join(path), &b);
-            Some(b)
-        }
-        None => {
-            let _ = write_file(&c.join("absent").join(path), b"");
-            None
-        }
-    }
-}
-
-fn copy_to(src: &Path, dst: &Path) -> std::io::Result<()> {
-    if let Some(d) = dst.parent() {
-        std::fs::create_dir_all(d)?;
-    }
-    std::fs::copy(src, dst).map(|_| ())
-}
-
-fn write_file(dst: &Path, bytes: &[u8]) -> std::io::Result<()> {
-    if let Some(d) = dst.parent() {
-        std::fs::create_dir_all(d)?;
-    }
-    std::fs::write(dst, bytes)
-}
-
-pub(crate) fn split_z(bytes: &[u8]) -> impl Iterator<Item = String> + '_ {
-    bytes
-        .split(|b| *b == 0)
-        .filter(|s| !s.is_empty())
-        .map(|s| String::from_utf8_lossy(s).into_owned())
-}
-
-/// The git executable. On macOS `/usr/bin/git` is a shim that looks up the developer tools at
-/// every call (about 20 ms); the binary it runs is used instead, found once (`git --exec-path`)
-/// and kept in Forge's state while it exists.
-/// The default branch to compare a branch with: `origin/HEAD` (what it points to), else the
-/// first of `main`, `master`, `origin/main`, `origin/master` that exists.
-pub fn default_branch(git: &Git) -> Option<String> {
-    if let Ok(o) = git.run(&["symbolic-ref", "-q", "--short", "refs/remotes/origin/HEAD"]) {
-        let r = String::from_utf8_lossy(&o).trim().to_string();
-        if !r.is_empty() {
-            return Some(r);
-        }
-    }
-    [
-        "refs/heads/main",
-        "refs/heads/master",
-        "refs/remotes/origin/main",
-        "refs/remotes/origin/master",
-    ]
-    .iter()
-    .find(|r| git.run(&["rev-parse", "-q", "--verify", r]).is_ok())
-    .map(|r| {
-        r.trim_start_matches("refs/heads/")
-            .trim_start_matches("refs/remotes/")
-            .to_string()
-    })
-}
-
-pub fn git_exe() -> &'static Path {
-    static EXE: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
-    EXE.get_or_init(|| {
-        if let Some(p) = std::env::var_os("FORGE_GIT").filter(|p| !p.is_empty()) {
-            return PathBuf::from(p);
-        }
-        let on_path = std::env::var("PATH")
-            .unwrap_or_default()
-            .split(':')
-            .map(|d| Path::new(d).join("git"))
-            .find(|p| crate::tools::is_exe(p));
-        let Some(git) = on_path else {
-            return PathBuf::from("git");
+    /// What a `base: branch` enforcement judges in a run whose policy compares it with branch-start (08.15, 08.16):
+    /// every file differing from branch-start, plus the run's own changed files, with their copies at branch-start.
+    /// Without a default branch or a merge base with it, why it judges the run's own change instead (08.18).
+    pub(crate) fn branch_change(&self, run: &Change) -> Result<Result<Change, String>, CheckError> {
+        let Some(default) = self.git.default_branch()? else {
+            return Ok(Err("there is no default branch".to_owned()));
         };
-        if git != Path::new("/usr/bin/git") {
-            return git;
-        }
-        let fact = forge_home::Home::from_env()
-            .ok()
-            .map(|h| h.state_root().join("facts").join("git-exe"));
-        if let Some(f) = &fact
-            && let Ok(p) = std::fs::read_to_string(f)
-            && crate::tools::is_exe(Path::new(p.trim()))
-        {
-            return PathBuf::from(p.trim());
-        }
-        let real = Command::new(&git)
-            .arg("--exec-path")
-            .stderr(Stdio::null())
-            .output()
-            .ok()
-            .map(|o| PathBuf::from(String::from_utf8_lossy(&o.stdout).trim()))
-            .and_then(|d| {
-                // <prefix>/libexec/git-core → <prefix>/bin/git
-                let bin = d.parent()?.parent()?.join("bin/git");
-                crate::tools::is_exe(&bin).then_some(bin)
-            });
-        match real {
-            Some(r) => {
-                if let Some(f) = &fact {
-                    let _ = std::fs::create_dir_all(f.parent().unwrap_or(Path::new("/")));
-                    let _ = std::fs::write(f, r.display().to_string());
-                }
-                r
-            }
-            None => git,
-        }
-    })
-}
-
-/// The git CLI in a repository.
-pub struct Git {
-    root: PathBuf,
-}
-
-impl Git {
-    pub fn new(root: &Path) -> Git {
-        Git {
-            root: root.to_path_buf(),
-        }
-    }
-
-    fn cmd(&self) -> Command {
-        let mut c = Command::new(git_exe());
-        c.current_dir(&self.root)
-            .env("GIT_OPTIONAL_LOCKS", "0")
-            .args(["-c", "core.quotepath=off"]);
-        c
-    }
-
-    pub fn run(&self, args: &[&str]) -> Result<Vec<u8>, ChangeError> {
-        let out = self
-            .cmd()
-            .args(args)
-            .stdin(Stdio::null())
-            .stderr(Stdio::null())
-            .output()
-            .map_err(|e| ChangeError::Io(format!("git: {e}")))?;
-        if !out.status.success() {
-            return Err(ChangeError::Io(format!("git {} failed", args.join(" "))));
-        }
-        Ok(out.stdout)
-    }
-
-    fn run_input(&self, args: &[&str], input: &[u8]) -> Option<Vec<u8>> {
-        let mut child = self
-            .cmd()
-            .args(args)
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::null())
-            .spawn()
-            .ok()?;
-        let mut stdin = child.stdin.take()?;
-        let input = input.to_vec();
-        let writer = std::thread::spawn(move || {
-            let _ = stdin.write_all(&input);
-        });
-        let mut out = Vec::new();
-        child.stdout.take()?.read_to_end(&mut out).ok()?;
-        let _ = writer.join();
-        child.wait().ok()?;
-        Some(out)
-    }
-
-    pub fn head(&self) -> Option<String> {
-        self.run(&["rev-parse", "-q", "--verify", "HEAD"])
-            .ok()
-            .map(|o| String::from_utf8_lossy(&o).trim().to_string())
-            .filter(|s| !s.is_empty())
-    }
-
-    /// The paths the index changes against HEAD (every staged path before the first commit);
-    /// renames as delete + add.
-    pub fn staged_paths(&self) -> Result<Vec<String>, ChangeError> {
-        let out = self
-            .run(&["diff", "--cached", "--name-only", "-z", "--no-renames"])
-            .map_err(|_| ChangeError::NotARepository(self.root.clone()))?;
-        Ok(split_z(&out).collect())
-    }
-
-    /// Changed paths: staged, unstaged, untracked; renames as delete + add.
-    pub fn status_paths(&self) -> Result<Vec<String>, ChangeError> {
-        let out = self.run(&[
-            "status",
-            "--porcelain",
-            "-z",
-            "--no-renames",
-            "--untracked-files=all",
-        ]);
-        let out = match out {
-            Ok(o) => o,
-            Err(_) => return Err(ChangeError::NotARepository(self.root.clone())),
+        let start =
+            if self.git.on_branch(&default) { self.git.head()? } else { self.git.merge_base(&default, "HEAD")? };
+        let Some(rev) = start else {
+            return Ok(Err(format!("no merge base with {default}")));
         };
-        Ok(split_z(&out)
-            .filter(|l| l.len() > 3)
-            .map(|l| l[3..].to_string())
-            .collect())
+        self.since(Base::BranchStart { rev: rev.clone() }, &rev, &run.changed).map(Ok)
     }
 
-    /// The blob hash of each existing path's working-tree content ("-" when absent).
-    pub fn hash_now(&self, root: &Path, paths: &[String]) -> HashMap<String, String> {
-        let present: Vec<&String> = paths.iter().filter(|p| root.join(p).is_file()).collect();
-        let mut out: HashMap<String, String> =
-            paths.iter().map(|p| (p.clone(), "-".to_string())).collect();
-        if present.is_empty() {
-            return out;
-        }
-        let input: String = present.iter().map(|p| format!("{p}\n")).collect();
-        if let Some(o) = self.run_input(&["hash-object", "--stdin-paths"], input.as_bytes()) {
-            for (p, h) in present.iter().zip(String::from_utf8_lossy(&o).lines()) {
-                out.insert((*p).clone(), h.to_string());
-            }
-        }
-        out
+    /// The change of `paths` against HEAD (none before the first commit).
+    fn against_head(&self, paths: Vec<String>) -> Result<Change, CheckError> {
+        let head = self.git.head()?;
+        let contents = self.at_rev(head.as_deref(), &paths)?;
+        self.change(head.map_or(Base::None, |rev| Base::Head { rev }), paths, contents)
     }
 
-    /// The blob hash of each path in `rev`'s tree (absent paths left out).
-    pub fn tree_blobs(&self, rev: &str, paths: &[String]) -> HashMap<String, String> {
-        let mut out = HashMap::new();
-        let input: String = paths.iter().map(|p| format!("{rev}:{p}\n")).collect();
-        let Some(o) = self.run_input(
-            &["cat-file", "--batch-check=%(objectname) %(objecttype)"],
-            input.as_bytes(),
-        ) else {
-            return out;
-        };
-        for (p, line) in paths.iter().zip(String::from_utf8_lossy(&o).lines()) {
-            if let Some((h, "blob")) = line.split_once(' ') {
-                out.insert(p.clone(), h.to_string());
-            }
+    fn at_rev(&self, rev: Option<&str>, paths: &[String]) -> Result<BTreeMap<String, Vec<u8>>, CheckError> {
+        match rev {
+            Some(rev) if !paths.is_empty() => Ok(self.git.show_many(rev, paths)?.into_iter().collect()),
+            _ => Ok(BTreeMap::new()),
         }
-        out
     }
 
-    /// The content of each path in `rev`'s tree (absent paths left out): one `cat-file --batch`.
-    /// The blobs of `paths` at `rev` (a path not there is left out); None when git failed.
-    pub fn cat_files(&self, rev: &str, paths: &[String]) -> Option<Vec<(String, Vec<u8>)>> {
-        let input: String = paths.iter().map(|p| format!("{rev}:{p}\n")).collect();
-        let o = self.run_input(&["cat-file", "--batch"], input.as_bytes())?;
-        let mut out = Vec::new();
-        let mut i = 0;
+    /// The content of each path when the turn opened (08.11): its copy when it was uncommitted, else HEAD's then.
+    fn at_turn(&self, turn: &TurnStart, paths: &[String]) -> Result<BTreeMap<String, Vec<u8>>, CheckError> {
+        let committed: Vec<String> = paths.iter().filter(|p| !turn.uncommitted.contains_key(*p)).cloned().collect();
+        let mut out = self.at_rev(turn.head.as_deref(), &committed)?;
         for p in paths {
-            let Some(nl) = o[i..].iter().position(|b| *b == b'\n') else {
-                break;
-            };
-            let header = String::from_utf8_lossy(&o[i..i + nl]).to_string();
-            i += nl + 1;
-            let parts: Vec<&str> = header.split(' ').collect();
-            if parts.len() == 3 {
-                let size: usize = parts[2].parse().unwrap_or(0);
-                let body = o[i..(i + size).min(o.len())].to_vec();
-                i += size + 1;
-                if parts[1] == "blob" {
-                    out.push((p.clone(), body));
-                }
+            if let Some(AtTurnStart::Copy(copy)) = turn.uncommitted.get(p) {
+                let bytes =
+                    std::fs::read(copy).map_err(|e| CheckError::io(format!("reading {}", copy.display()), e))?;
+                out.insert(p.clone(), bytes);
             }
         }
-        Some(out)
+        Ok(out)
+    }
+
+    /// Every path whose content differs from the turn snapshot (08.7).
+    fn turn_change(&self, turn: &TurnStart) -> Result<Change, CheckError> {
+        let mut paths: BTreeSet<String> = match &turn.head {
+            Some(h) => self.git.diff_names(&Diff::WorktreeAgainst(h.clone()))?.into_iter().collect(),
+            None => self.git.ls_files(Listed::Tracked, &[])?.into_iter().collect(),
+        };
+        paths.extend(self.untracked()?);
+        paths.extend(turn.uncommitted.keys().cloned());
+        let paths: Vec<String> = paths.into_iter().filter(|p| self.judged(p)).collect();
+        let contents = self.at_turn(turn, &paths)?;
+        let differ: Vec<String> =
+            paths.into_iter().filter(|p| contents.get(p).map(Vec::as_slice) != self.current(p).as_deref()).collect();
+        self.change(Base::Turn, differ, contents)
+    }
+
+    /// A change of `paths` against `contents` (the base's, by path; a path it lacks is absent from the base): base
+    /// copies written under the run's scratch directory, added lines computed.
+    fn change(
+        &self,
+        base: Base,
+        paths: Vec<String>,
+        contents: BTreeMap<String, Vec<u8>>,
+    ) -> Result<Change, CheckError> {
+        let base_copies = self.scratch.join(match base {
+            Base::BranchStart { .. } => "branch-base",
+            _ => "base",
+        });
+        std::fs::create_dir_all(&base_copies).map_err(|e| CheckError::io("creating the base copies", e))?;
+        let mut change = Change {
+            base,
+            changed: Vec::new(),
+            existing: BTreeSet::new(),
+            in_base: BTreeSet::new(),
+            added: BTreeMap::new(),
+            base_copies,
+        };
+        let mut sorted = paths;
+        sorted.sort();
+        sorted.dedup();
+        for p in sorted {
+            let before = contents.get(&p);
+            if let Some(b) = before {
+                keep_base(&mut change, &p, b)?;
+            }
+            if let Some(now) = self.current(&p) {
+                change.existing.insert(p.clone());
+                change.added.insert(p.clone(), added_lines(before.map(Vec::as_slice), &now));
+            }
+            change.changed.push(p);
+        }
+        Ok(change)
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn added_lines_like_git() {
-        assert_eq!(
-            added_lines("a\nb\nc\n", "a\nx\nb\nc\ny\n"),
-            BTreeSet::from([2, 5])
-        );
-        // an edited line counts as added
-        assert_eq!(added_lines("a\nb\n", "a\nB\n"), BTreeSet::from([2]));
-        // a last line that gains its newline is changed (as git says)
-        assert_eq!(added_lines("a\nb", "a\nb\n"), BTreeSet::from([2]));
-        assert!(added_lines("a\n", "a\n").is_empty());
+/// The lines in both sets of ranges (08.13: added against the base copy and against its formatted copy).
+pub(crate) fn intersect(a: &[Lines], b: &[Lines]) -> Vec<Lines> {
+    let mut out = Vec::new();
+    for LineRange(a0, a1) in a {
+        for LineRange(b0, b1) in b {
+            let (lo, hi) = ((*a0).max(*b0), (*a1).min(*b1));
+            if lo <= hi {
+                out.push(LineRange(lo, hi));
+            }
+        }
     }
+    out.sort_unstable_by_key(|r| (r.0, r.1));
+    out
+}
 
-    #[test]
-    fn diff_lines_signs() {
-        assert_eq!(diff_lines("a\nb\n", "a\nc\n"), vec!["-b", "+c"]);
+/// The lines of `now` added against `before` (08.12): git's Myers diff with its line heuristics; every line when the
+/// base lacks the file.
+pub(crate) fn added_lines(before: Option<&[u8]>, now: &[u8]) -> Vec<Lines> {
+    let now = String::from_utf8_lossy(now);
+    let count = u32::try_from(now.lines().count()).unwrap_or(u32::MAX);
+    let Some(before) = before else {
+        return if count == 0 { Vec::new() } else { vec![LineRange(1, count)] };
+    };
+    let before = String::from_utf8_lossy(before);
+    let mut out: Vec<Lines> = Vec::new();
+    for (_, after) in forge_core::lines::hunks(&before, &now) {
+        if after.start < after.end {
+            out.push(LineRange(after.start + 1, after.end));
+        }
     }
+    out
 }

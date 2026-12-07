@@ -1,10 +1,8 @@
-name: generated-clients
 description: generated API and database clients
-default: []
 config:
   # each generator block's output in the Prisma schema, relative to it
   - from:
-      - {file: package.json, json: prisma.schema, is: string}
+      - {file: package.json, format: jsonc, key: prisma.schema, is: string}
       - {exists: prisma/schema.prisma}
       - {exists: schema.prisma}
     values:
@@ -14,8 +12,7 @@ config:
       matches: '\.prisma$'
       values:
         outputs:
-          regex: ['(?m)^\s*generator\s+\w+\s*\{([^}]*)\}', '(?m)^\s*output\s*=\s*"([^"]+)"']
-          list: true
+          steps: [{capture: '(?m)^\s*generator\s+\w+\s*\{([^}]*)\}'}, {capture: '(?m)^\s*output\s*=\s*"([^"]+)"'}]
           path: file
-      when: [outputs]
+      needs: [outputs]
       patterns: ["{outputs}/**"]

@@ -1,55 +1,69 @@
 ---
 title: Commit and CI
-description: The same checks in the pre-commit hook and in CI, through forge check.
+description: forge check — the same rules on the staged commit, a pull request's branch, or the whole project.
 ---
 
-`claude-forge check` runs the active rules' checks outside a session. Its output is for people, notes included. Exit codes: 0 passed, 1 failed, 4 only advice was found (0 with `--changed`, so advice never refuses a commit), 2 a usage or configuration error; `--json` prints the result as JSON.
+`forge check` runs the active rules outside a session and prints the run report. It selects rules as `forge apply`
+would and needs no record, so it works in a fresh CI checkout.
 
-## Pre-commit
-
-`forge apply` offers to run `claude-forge check --changed` before each commit. Without a hook manager it creates `.git/hooks/pre-commit`. With one (pre-commit, lefthook, Husky, or `core.hooksPath`), it adds the check to the manager's config as a block between `# forge: begin` and `# forge: end`, and leaves the rest of the file as it was; `forge remove` takes the block out. When the check is not installed, `forge apply` and `forge status` say that commits are not checked.
-
-In a commit (and in CI) Forge writes nothing to your files. A formatter or fixer that would rewrite a staged file (Biome's `check --write`, `prettier --write`, `ruff format`) has the file put back as it was, and the commit is refused with the command to run, for example:
-
+```sh
+forge check --changed          # the staged change against HEAD (the commit check)
+forge check --since origin/main # everything since git merge-base origin/main HEAD (a pull request)
+forge check --all              # the full report: every project file (the default)
+forge check --rules python/ruff,python/ty   # only these rules, active or not
+forge check --json             # the run report as one JSON object
 ```
-typescript/format-lint src/x.ts This file is not as its formatter or fixer writes it: run `bun run --bun biome check --colors=off --write --no-errors-on-unmatched src/x.ts`, then add it and commit again.
-```
 
-The check reads what the commit holds: each staged file as you staged it. Edits you have not staged are set aside while it runs and put back after (saved first in `.git/forge-unstaged.patch`, so an interrupted check never loses them, and never put back over a file that changed while the check ran), and files you have not added are not checked. Ctrl-C stops the check and its tools at once and refuses the commit. Advice (a lock file the commit adds that has known vulnerabilities) is printed and never refuses the commit: `--changed` exits 0 when advice is all there is.
+It exits 0 when nothing blocks, 1 when a finding blocks, and 2 when it could not run (outside a git repository, packs
+that do not load, no merge base).
+
+## The commit check
+
+`forge apply` proposes to run `claude-forge check --changed` before each commit: in git's pre-commit hook when the
+project uses no hook manager, else as a marked block in the hook manager's file (the managers Forge knows are pack
+data). A yes at the terminal or `forge apply --pre-commit` installs it.
+
+The commit run judges the staged index against `HEAD`. Error findings block the commit; advice is shown and never
+blocks. A fix is not applied: the finding says the command to run, for example ``uv.lock does not match pyproject.toml:
+run `uv lock`, then add it and commit again.`` An action that rewrites files has its file restored and becomes a
+finding.
+
+A commit Claude makes (`CLAUDECODE` is set) passes through: Claude's changes are already checked when it stops. Without
+`claude-forge` on the PATH, the git hook says so and lets the commit through.
+
+A rule decided `personal` runs in the commit checks of the people who take it, not in CI.
 
 ## CI
 
-On a pull request, run `claude-forge check --since origin/<default branch>`: it checks what the branch changed since its merge base, as Stop does: a file the branch touched must pass as a whole. The checkout needs the base branch's history (`fetch-depth: 0`). On the default branch, `claude-forge check --all` checks the whole project (see [Audit the whole project](#audit-the-whole-project)).
+On a pull request, run the branch against its base; on the default branch, the full report:
+
+```sh
+claude-forge check --since origin/main
+claude-forge check --all
+```
+
+`forge status` prints these two lines for the repository's default branch under `CI:`. Install Forge in the job as on a
+workstation (see [Getting started](../../guide/getting-started/#install)); the pinned tools are downloaded into the
+per-user cache and can be cached between jobs.
+
+| | pull request (`--since`) | full report (`--all`) |
+|---|---|---|
+| judges | the branch's change against the merge base | every project file |
+| a finding only in an unchanged file | counts only if the branch caused it | counts |
+| `advice` rules | not run | run, listed |
+| ratchets (`no-increase`) | compared with the base | matches listed as advice |
+| budget | 300 s | 1800 s |
+
+The full report's text starts with a summary: `Full report: <n> errors, <n> advice, from <n> rules, in <n> files.`,
+which rules ran and passed, what is not covered (missing tools, enforcements not in effect), then the findings by rule.
+
+## Accepting findings
+
+Under a failing run, `forge check` prints, for each failing finding, the `forge.yaml` entry that would accept it:
 
 ```yaml
-- uses: actions/checkout@<sha>
-  with: {fetch-depth: 0, persist-credentials: false}
-- run: curl -LsSf https://github.com/mde-pach/claude-forge/releases/latest/download/install.sh | sh
-- run: claude-forge check --since "origin/$BASE_REF"
-  if: github.event_name == 'pull_request'
-  env: {BASE_REF: "${{ github.base_ref }}"}
-- run: claude-forge check --all
-  if: github.event_name != 'pull_request'
+accept:
+  - {rule: python/ruff, file: "scripts/import.py", reason: "<why>"}
 ```
 
-The installed launcher runs the version `forge.lock` records.
-
-## Audit the whole project
-
-`claude-forge check --all` (the default of `claude-forge check`) runs every active rule on every file of the project, to see where it stands and what to improve first. It needs no `forge apply`: it picks the rules as apply would. Unlike a commit, it reports everything: every step runs even after one fails, no check's list is cut short, and advice (known vulnerabilities in the locks, the matches of the rules that ask for no more of something) is listed too, without failing.
-
-Install the project's dependencies first (`uv sync`, `pnpm install`…): a check whose tool is missing is skipped, and the report lists it under **Not covered**. The report starts with a count per rule, then each rule's findings, a message they share said once with its places:
-
-```
-Audit: 8 errors, 8 advice, from 7 rules, in 4 files.
-
-Not applicable without a change (they hold what a change does): python/config-ratchet, python/pytest/no-fewer-asserts
-
-By rule:
-  python/lint                2 errors in 1 file
-  python/no-dead-code        2 errors in 2 files
-  supply-chain/vuln-audit    8 advice in 1 file
-...
-```
-
-The rules that judge a change against what was there before (the config ratchets, "no fewer asserts") have nothing to say on the whole project: the report names them instead of counting them as passed. The project's checks get 30 minutes in all. It exits 1 when there is an error, 0 otherwise.
+Fill in the reason and add it, or fix the code. See [Configuration](../../guide/configuration/#accepting-a-finding).

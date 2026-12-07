@@ -1,0 +1,808 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "aliases": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "string"
+      }
+    },
+    "versioned": {
+      "enum": [
+        true,
+        null
+      ]
+    },
+    "options": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/OptionClasses"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "does": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Does"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "subcommands": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "$ref": "#/$defs/Subcommand"
+      }
+    },
+    "exec": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Exec"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "bins": {
+      "enum": [
+        true,
+        null
+      ]
+    },
+    "alone": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Alone"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "wrapper": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Wrapper"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "environment": {
+      "enum": [
+        true,
+        null
+      ]
+    },
+    "environment_var": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "managed_by": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "manager": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Manager"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "declared": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "$ref": "#/$defs/Declared"
+      }
+    },
+    "local": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "string"
+      }
+    },
+    "shell": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Shell"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "interprets": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Interprets"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "nested": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Nested"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "stdin": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Stdin"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "description": "What the guard knows about a command line beyond the shell. Its name is the file stem.",
+  "title": "Command",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "OptionClasses": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "dir": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "requirements": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "with": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "interpreter": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "package": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "module": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "files_from": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "editable": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "elsewhere": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "dry_run": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "program": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "writes": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "locked": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "description": "A command's option vocabulary: its options by class (its model's `options`, and those its `wrapper`, `shell`\nand `stdin` name), and how its short options are written."
+    },
+    "Does": {
+      "type": "string",
+      "enum": [
+        "install",
+        "add",
+        "sync",
+        "change",
+        "tool-install",
+        "venv",
+        "run",
+        "exec",
+        "create",
+        "read"
+      ],
+      "description": "What a command or subcommand does (spec 06, `does`)."
+    },
+    "Subcommand": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "sub": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Its names, each split into words (`tool run` → `[tool, run]`).",
+          "minItems": 1
+        },
+        "does": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Does"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What it does."
+        },
+        "options": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OptionClasses"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Its options."
+        },
+        "exec": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Exec"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What it launches."
+        },
+        "elsewhere": {
+          "enum": [
+            true,
+            null
+          ],
+          "description": "It installs into another environment than the project's."
+        },
+        "leading": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0,
+          "description": "Positionals before its paths (`git checkout <ref> <path>`)."
+        }
+      },
+      "required": [
+        "sub"
+      ],
+      "description": "A subcommand (spec 06, `subcommands`)."
+    },
+    "Exec": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "always": {
+          "enum": [
+            true,
+            null
+          ],
+          "description": "Always fetches what it runs."
+        },
+        "installed": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/Installed"
+          },
+          "description": "Where an installed binary is found."
+        },
+        "scoped": {
+          "enum": [
+            true,
+            null
+          ],
+          "description": "`@scope/name` is a name."
+        },
+        "paths": {
+          "enum": [
+            true,
+            null
+          ],
+          "description": "A path runs a local file."
+        },
+        "remote": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "How a spec that is not a bare name is described."
+        },
+        "fetches": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "description": "Module prefixes that are fetched (a module launcher)."
+        },
+        "late_options": {
+          "enum": [
+            true,
+            null
+          ],
+          "description": "Reads its package options after the command name too, up to `--`."
+        },
+        "initializer": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Initializer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The initializer of a `create`."
+        },
+        "templates": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The host `user/repo` templates come from."
+        }
+      },
+      "description": "What a launcher runs and where it finds it (spec 06, `exec`)."
+    },
+    "Installed": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "The path, `{name}` standing for the binary."
+        },
+        "executable": {
+          "enum": [
+            true,
+            null
+          ],
+          "description": "Installed means an executable file there; otherwise any path."
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "description": "A place a launcher's binary is installed in, relative to a directory (`node_modules/.bin/{name}`)."
+    },
+    "Initializer": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "For a bare name."
+        },
+        "scope": {
+          "type": "string",
+          "description": "For `@scope`."
+        },
+        "scoped": {
+          "type": "string",
+          "description": "For `@scope/name`."
+        }
+      },
+      "required": [
+        "name",
+        "scope",
+        "scoped"
+      ],
+      "description": "The initializer package a `create` runs (`create-{name}`, `@{scope}/create`, `@{scope}/create-{name}`)."
+    },
+    "Alone": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "does": {
+          "$ref": "#/$defs/Does",
+          "description": "What it does then."
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The options it may have."
+        }
+      },
+      "required": [
+        "does",
+        "options"
+      ],
+      "description": "The command with no subcommand and only these options (spec 06, `alone`)."
+    },
+    "Wrapper": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "chdir": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "split": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "operand": {
+          "enum": [
+            true,
+            null
+          ]
+        },
+        "lookup": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "Manager": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "fact": {
+          "type": "string",
+          "description": "The fact naming the manager; its value meaning this manager is the command's name."
+        },
+        "reason": {
+          "type": "string",
+          "description": "The reason of a refusal.",
+          "pattern": "^[^\\n\\t]+$"
+        },
+        "detail": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The detail of a refusal (`{command}`, `{other}`)."
+        },
+        "add": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The manager's command that adds packages."
+        },
+        "sync": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The manager's command that installs the project."
+        },
+        "requirements": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The manager's option that takes a requirements file."
+        }
+      },
+      "required": [
+        "fact",
+        "reason"
+      ],
+      "description": "The manager that owns what the commands `managed_by` its fact install (spec 06, `manager`)."
+    },
+    "Declared": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "fact": {
+          "type": "string",
+          "description": "The fact."
+        },
+        "values": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The values that mean \"declared in files\"."
+        },
+        "reason": {
+          "type": "string",
+          "description": "The reason of a refusal.",
+          "pattern": "^[^\\n\\t]+$"
+        },
+        "detail": {
+          "type": "string",
+          "description": "The detail (`{packages}`, `{pinned}`, `{names}`)."
+        },
+        "pin": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The pin operator (`==`)."
+        },
+        "spec": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Where a requirement's version constraint starts."
+        }
+      },
+      "required": [
+        "fact",
+        "values",
+        "reason",
+        "detail"
+      ],
+      "description": "Dependencies declared in files, for the values of a fact (spec 06, `declared`)."
+    },
+    "Shell": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "script": {
+          "$ref": "#/$defs/OneOrMany"
+        },
+        "files": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "applets": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "script"
+      ]
+    },
+    "OneOrMany": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      ],
+      "description": "One value or a list of them."
+    },
+    "Interprets": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "stdin",
+          "description": "What it reads on its input, when given no script (`echo 'rm -rf x' | sh`)."
+        },
+        {
+          "type": "string",
+          "const": "argument",
+          "description": "Its arguments, joined (`eval 'rm -rf x'`)."
+        }
+      ],
+      "description": "What text the command runs as a nested command line besides a `shell` script option (resolution 89)."
+    },
+    "Nested": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "after": {
+          "$ref": "#/$defs/OneOrMany"
+        },
+        "until": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "after",
+        "until"
+      ],
+      "description": "Commands nested in the arguments: the words after `after` up to one of `until` run (`find -exec … ;`)."
+    },
+    "Stdin": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "program": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "reads": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "before": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "clusters": {
+          "enum": [
+            true,
+            null
+          ]
+        }
+      }
+    }
+  }
+}

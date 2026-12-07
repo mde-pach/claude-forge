@@ -1,265 +1,213 @@
-//! The `typescript` pack's ecosystem code (`npm`): package.json's ranges and pinned package
-//! manager, and the locks of npm, pnpm, Yarn and Bun; versions as npm ranges.
+//! The `typescript` pack's ecosystem code (`npm`): package.json's ranges and pinned package manager, the locks of
+//! npm, pnpm, Yarn and Bun, and npm's scoped names; versions as npm ranges.
 
-pub mod tsscan;
-pub mod types;
+mod tsscan;
+mod tsserver;
+mod types;
 
 use std::sync::LazyLock;
 
-use forge_packs::version::{coerce, lowest};
+use forge_sdk::Registry;
+use forge_sdk::ecosystem::{
+    Declared, FormInput, InstallLayout, Locked, NamesCode, Unreadable, Unwritable, WriteDepsInput, WrittenFile,
+};
+use forge_sdk::kind;
+use forge_sdk::version::DepVersion;
 use regex::Regex;
 use serde_json::Value;
 
-use crate::{Pin, Read};
-
-/// Names `scoped`: as written; `@scope/*` names any package of the scope, and a scope's
-/// packages are installed in its directory.
-pub fn scoped() -> crate::Names {
-    crate::Names {
-        wildcard: |name| name.strip_suffix('*').filter(|s| s.ends_with('/')),
-        scoped: true,
-        ..crate::Names::EXACT
-    }
+/// Registers the typescript pack's code.
+pub fn register(r: &mut Registry) {
+    r.add::<kind::Form>("ranges", ranges)
+        .add::<kind::Form>("pin", pin)
+        .add::<kind::LockReader>("npm-lock", npm_lock)
+        .add::<kind::LockReader>("pnpm-lock", pnpm_lock)
+        .add::<kind::LockReader>("yarn-lock", yarn_lock)
+        .add::<kind::LockReader>("bun-lock", bun_lock)
+        .add::<kind::Names>("scoped", SCOPED)
+        .add::<kind::TypeService>("typescript", types::TYPESCRIPT)
+        .add::<kind::WriteDeps>("package-json-deps", package_json_deps);
 }
 
-/// Form `ranges`: name → an npm range (a `*` key: a list of such tables); an entry that is not
-/// a string is no dependency.
-pub fn ranges(v: &Value, star: bool) -> Read {
-    let tables: Vec<&Value> = match v {
-        Value::Array(a) if star => a.iter().collect(),
-        other => vec![other],
-    };
-    let mut deps = Vec::new();
-    for t in tables {
-        for (n, spec) in t.as_object().into_iter().flatten() {
-            if let Some(range) = spec.as_str() {
-                deps.push((n.clone(), lowest(range)));
-            }
-        }
-    }
-    Read { deps, pin: None }
+/// Names `scoped`: as written; `@scope/*` names any package of the scope, installed in the scope's directory.
+const SCOPED: NamesCode = NamesCode { normalise: str::to_owned, wildcard: scope_prefix, layout: InstallLayout::Scoped };
+
+fn scope_prefix(name: &str) -> Option<&str> {
+    name.strip_suffix('*').filter(|s| s.ends_with('/'))
 }
 
-/// Form `pin`: the package manager pinned, `name@version` (`pnpm@9.1.0+sha…`), or
-/// `{name, version}`.
-pub fn pin(v: &Value, _star: bool) -> Read {
-    Read {
-        deps: Vec::new(),
-        pin: read_pin(v).map(|(name, written)| {
-            let v = lowest(&written);
-            let version = if v.is_empty() { coerce(&written) } else { v };
-            Pin {
-                name,
-                written,
-                version,
-            }
-        }),
-    }
+/// Form `ranges`: name → an npm range; an entry that is not a string is no dependency.
+fn ranges(input: &FormInput<'_>) -> Vec<Declared> {
+    input
+        .value
+        .as_object()
+        .into_iter()
+        .flatten()
+        .filter_map(|(name, spec)| {
+            spec.as_str().map(|range| Declared { name: name.clone(), version: DepVersion::npm_lowest(range) })
+        })
+        .collect()
+}
+
+/// Form `pin`: the package manager pinned, `name@version` (`pnpm@9.1.0+sha…`), or `{name, version}`, as a
+/// dependency at its version.
+fn pin(input: &FormInput<'_>) -> Vec<Declared> {
+    read_pin(input.value)
+        .map(|(name, written)| {
+            let version = match DepVersion::npm_lowest(&written) {
+                DepVersion::Unknown => DepVersion::coerce(&written),
+                known => known,
+            };
+            Declared { name, version }
+        })
+        .into_iter()
+        .collect()
 }
 
 fn read_pin(v: &Value) -> Option<(String, String)> {
-    static SPEC: LazyLock<Regex> =
-        LazyLock::new(|| Regex::new(r"^(@?[^@\s]+)@([^+\s]*)").expect("regex"));
+    static SPEC: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^(@?[^@\s]+)@([^+\s]*)").expect("a valid regex"));
     let spec = match v {
         Value::String(s) => s.clone(),
         Value::Object(_) => {
             let name = v.get("name")?.as_str()?;
-            format!(
-                "{name}@{}",
-                v.get("version").and_then(Value::as_str).unwrap_or("")
-            )
+            format!("{name}@{}", v.get("version").and_then(Value::as_str).unwrap_or(""))
         }
         _ => return None,
     };
     let c = SPEC.captures(&spec)?;
-    Some((c[1].to_string(), c[2].to_string()))
+    Some((c[1].to_owned(), c[2].to_owned()))
 }
 
-/// Lock reader `bun-lock`: bun.lock (JSONC), `packages: {name: ["name@1.2.3", …]}`, nested
-/// resolutions skipped.
-pub fn bun_lock(text: &str) -> Vec<(String, String)> {
-    let Ok(v) = forge_packs::jsonc::parse(text) else {
-        return Vec::new();
-    };
+fn locked(name: &str, version: &str) -> Locked {
+    Locked { name: name.to_owned(), version: DepVersion::coerce(version) }
+}
+
+/// Lock reader `bun-lock`: bun.lock (JSONC), `packages: {name: ["name@1.2.3", …]}`, nested resolutions skipped.
+fn bun_lock(text: &str) -> Result<Vec<Locked>, Unreadable> {
+    let v = forge_core::jsonc::parse(text).map_err(|e| Unreadable(e.to_string()))?;
     let mut out = Vec::new();
-    for (name, entry) in v
-        .get("packages")
-        .and_then(Value::as_object)
-        .into_iter()
-        .flatten()
-    {
+    for (name, entry) in v.get("packages").and_then(Value::as_object).into_iter().flatten() {
         if name.contains('/') && !name.starts_with('@') {
             continue;
         }
         let spec = entry.get(0).and_then(Value::as_str).unwrap_or("");
         if let Some(at) = spec.rfind('@').filter(|&at| at > 0) {
-            out.push((name.clone(), spec[at + 1..].to_string()));
+            out.push(locked(name, &spec[at + 1..]));
         }
     }
-    out
+    Ok(out)
 }
 
-/// Lock reader `npm-lock`: package-lock.json, v2/v3 `packages["node_modules/<name>"]`, v1
-/// `dependencies`.
-pub fn npm_lock(text: &str) -> Vec<(String, String)> {
-    let Ok(v) = serde_json::from_str::<Value>(text) else {
-        return Vec::new();
-    };
-    let mut out = Vec::new();
-    for (key, p) in v
+/// Lock reader `npm-lock`: package-lock.json, v2/v3 `packages["node_modules/<name>"]`, else v1 `dependencies`.
+fn npm_lock(text: &str) -> Result<Vec<Locked>, Unreadable> {
+    let v: Value = serde_json::from_str(text).map_err(|e| Unreadable(e.to_string()))?;
+    let version = |p: &Value| p.get("version").and_then(Value::as_str).map(str::to_owned);
+    let mut out: Vec<Locked> = v
         .get("packages")
         .and_then(Value::as_object)
         .into_iter()
         .flatten()
-    {
-        let Some(name) = key.strip_prefix("node_modules/") else {
-            continue;
-        };
-        if name.contains("/node_modules/") {
-            continue;
-        }
-        if let Some(ver) = p.get("version").and_then(Value::as_str) {
-            out.push((name.to_string(), ver.to_string()));
-        }
-    }
+        .filter_map(|(key, p)| {
+            let name = key.strip_prefix("node_modules/").filter(|n| !n.contains("/node_modules/"))?;
+            Some(locked(name, &version(p)?))
+        })
+        .collect();
     if out.is_empty() {
-        for (name, p) in v
+        out = v
             .get("dependencies")
             .and_then(Value::as_object)
             .into_iter()
             .flatten()
-        {
-            if let Some(ver) = p.get("version").and_then(Value::as_str) {
-                out.push((name.clone(), ver.to_string()));
-            }
-        }
+            .filter_map(|(name, p)| Some(locked(name, &version(p)?)))
+            .collect();
     }
-    out
+    Ok(out)
 }
 
-/// Lock reader `pnpm-lock`: pnpm-lock.yaml, each importer's dependencies (`{specifier, version:
-/// "1.2.3(peer@x)"}`, or a plain version in lock format 5), the root importer first.
-pub fn pnpm_lock(text: &str) -> Vec<(String, String)> {
-    let Ok(parsed) = forge_packs::yaml::parse_strict(text) else {
-        return Vec::new();
-    };
-    let v = parsed.value;
+/// Lock reader `pnpm-lock`: pnpm-lock.yaml, each importer's dependencies (`{specifier, version: "1.2.3(peer@x)"}`,
+/// or a plain version in lock format 5), the root importer first.
+fn pnpm_lock(text: &str) -> Result<Vec<Locked>, Unreadable> {
+    let v = forge_core::yaml::parse_strict(text).map_err(|e| Unreadable(e.to_string()))?;
     let mut importers: Vec<&Value> = Vec::new();
-    if let Some(imp) = v.get("importers").and_then(Value::as_object) {
-        importers.extend(imp.get("."));
-        importers.extend(imp.iter().filter(|(k, _)| *k != ".").map(|(_, v)| v));
-    } else {
-        importers.push(&v);
+    match v.get("importers").and_then(Value::as_object) {
+        Some(imp) => {
+            importers.extend(imp.get("."));
+            importers.extend(imp.iter().filter(|(k, _)| *k != ".").map(|(_, v)| v));
+        }
+        None => importers.push(&v),
     }
     let mut out = Vec::new();
     for imp in importers {
         for key in ["dependencies", "devDependencies", "optionalDependencies"] {
-            for (name, d) in imp
-                .get(key)
-                .and_then(Value::as_object)
-                .into_iter()
-                .flatten()
-            {
+            for (name, d) in imp.get(key).and_then(Value::as_object).into_iter().flatten() {
                 let ver = match d {
                     Value::String(s) => s.as_str(),
                     _ => d.get("version").and_then(Value::as_str).unwrap_or(""),
                 };
                 let ver = ver.split('(').next().unwrap_or("");
                 if ver.starts_with(|c: char| c.is_ascii_digit()) {
-                    out.push((name.clone(), ver.to_string()));
+                    out.push(locked(name, ver));
                 }
             }
         }
     }
-    out
+    Ok(out)
 }
 
 /// Lock reader `yarn-lock`: yarn.lock, classic (`version "1.2.3"`) and Berry (`version: 1.2.3`).
-pub fn yarn_lock(text: &str) -> Vec<(String, String)> {
+fn yarn_lock(text: &str) -> Result<Vec<Locked>, Unreadable> {
     let mut out = Vec::new();
     let mut names: Vec<String> = Vec::new();
     for line in text.lines() {
         if line.starts_with('#') || line.trim().is_empty() {
             continue;
         }
-        if !line.starts_with(' ') && line.ends_with(':') {
-            names = line[..line.len() - 1]
+        if let Some(head) = line.strip_suffix(':').filter(|_| !line.starts_with(' ')) {
+            names = head
                 .split(", ")
                 .filter_map(|spec| {
                     let spec = spec.trim().trim_matches('"');
-                    let at = spec[1..].find('@')? + 1;
-                    Some(spec[..at].to_string())
+                    let at = spec.get(1..)?.find('@')? + 1;
+                    Some(spec[..at].to_owned())
                 })
                 .collect();
             continue;
         }
         let t = line.trim_start();
-        if let Some(rest) = t
-            .strip_prefix("version ")
-            .or_else(|| t.strip_prefix("version: "))
-        {
+        if let Some(rest) = t.strip_prefix("version ").or_else(|| t.strip_prefix("version: ")) {
             let ver = rest.trim().trim_matches('"');
-            for n in names.drain(..) {
-                out.push((n, ver.to_string()));
-            }
+            out.extend(names.drain(..).map(|n| locked(&n, ver)));
         }
     }
-    out
+    Ok(out)
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use serde_json::json;
+/// The manifest a rule test's project declares its npm packages in.
+const PACKAGE_JSON: &str = "package.json";
 
-    fn pairs(v: &[(&str, &str)]) -> Vec<(String, String)> {
-        v.iter()
-            .map(|(a, b)| (a.to_string(), b.to_string()))
-            .collect()
+/// Write-deps `package-json-deps` (resolution 156): the case's `package.json` (else a minimal private package)
+/// with each package added to `dependencies` at its exact version.
+pub fn package_json_deps(input: &WriteDepsInput<'_>) -> Result<Vec<WrittenFile>, Unwritable> {
+    let mut doc: Value = match input.files.get(PACKAGE_JSON) {
+        Some(text) => serde_json::from_str(text).map_err(|e| Unwritable(format!("{PACKAGE_JSON}: {e}")))?,
+        None => serde_json::json!({"name": "forge-test", "version": "0.0.0", "private": true}),
+    };
+    let root = doc.as_object_mut().ok_or_else(|| Unwritable(format!("{PACKAGE_JSON} is not an object")))?;
+    // a package the manifest declares already keeps the case's own range (the case may test it)
+    let declared: Vec<String> = ["dependencies", "devDependencies", "optionalDependencies", "peerDependencies"]
+        .iter()
+        .filter_map(|t| root.get(*t).and_then(Value::as_object))
+        .flat_map(|t| t.keys().cloned())
+        .collect();
+    let deps = root
+        .entry("dependencies")
+        .or_insert_with(|| Value::Object(serde_json::Map::new()))
+        .as_object_mut()
+        .ok_or_else(|| Unwritable(format!("{PACKAGE_JSON}: dependencies is not an object")))?;
+    for d in input.deps.iter().filter(|d| !declared.contains(&d.name)) {
+        deps.insert(d.name.clone(), Value::String(d.version.clone()));
     }
-
-    #[test]
-    fn forms() {
-        assert_eq!(
-            ranges(
-                &json!({"next": "^15.1.0", "x": "workspace:*", "y": {}}),
-                false
-            )
-            .deps,
-            pairs(&[("next", "15.1.0"), ("x", "")])
-        );
-        let p = pin(&json!("pnpm@9.1.0+sha256.abc"), false).pin.unwrap();
-        assert_eq!((p.name.as_str(), p.written.as_str()), ("pnpm", "9.1.0"));
-        assert_eq!(p.version, "9.1.0");
-        let p = pin(&json!({"name": "yarn", "version": "4"}), false)
-            .pin
-            .unwrap();
-        assert_eq!((p.name.as_str(), p.version.as_str()), ("yarn", "4.0.0"));
-    }
-
-    #[test]
-    fn locks() {
-        assert_eq!(
-            yarn_lock(
-                "# yarn\n\"@a/b@^1.0.0\", \"@a/b@^1.1\":\n  version \"1.2.3\"\nleft-pad@npm:^1:\n  version: 1.3.0\n"
-            ),
-            pairs(&[("@a/b", "1.2.3"), ("@a/b", "1.2.3"), ("left-pad", "1.3.0")])
-        );
-        assert_eq!(
-            npm_lock(
-                r#"{"packages": {"": {}, "node_modules/next": {"version": "15.1.0"}, "node_modules/a/node_modules/b": {"version": "1.0.0"}}}"#
-            ),
-            pairs(&[("next", "15.1.0")])
-        );
-        assert_eq!(
-            pnpm_lock(
-                "lockfileVersion: '9.0'\nimporters:\n  .:\n    dependencies:\n      react:\n        specifier: ^19\n        version: 19.0.0(x@1)\n  packages/a:\n    devDependencies:\n      vitest:\n        specifier: ^3\n        version: 3.1.0\n"
-            ),
-            pairs(&[("react", "19.0.0"), ("vitest", "3.1.0")])
-        );
-        assert_eq!(
-            bun_lock("{\"packages\": {\"next\": [\"next@15.1.0\", {}],},}"),
-            pairs(&[("next", "15.1.0")])
-        );
-    }
+    let mut text = serde_json::to_string_pretty(&doc).map_err(|e| Unwritable(e.to_string()))?;
+    text.push('\n');
+    Ok(vec![WrittenFile { path: PACKAGE_JSON.to_owned(), text }])
 }

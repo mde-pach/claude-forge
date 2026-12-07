@@ -1,5 +1,0 @@
-# ripgrep, for the guard (§9.7): Forge runs no operation of it; it only reads.
-
-tool: "rg"
-commands:
-  rg: {does: read}

@@ -1,0 +1,7 @@
+description: git push --force-with-lease still rewrites remote history; confirm it.
+guards:
+  - decision: ask
+    command: {name: git, sub: [push], flags_any: [--force-with-lease]}
+tests:
+  match: ["git push --force-with-lease", "git push origin feat --force-with-lease=feat"]
+  no_match: ["git push", "git push origin feat"]

@@ -1,0 +1,666 @@
+//! The compiled [`Plan`]: for one level and one repository, where every pack, rule, policy, norm, capability,
+//! setup and tool switch-off applies, whom it binds, and — for rules — each unit's gate, scope and enforcements in
+//! effect. Built once per command; forge-check, forge-guard, forge-apply, the hooks and the reports read it and
+//! never re-derive it.
+
+mod scope;
+
+use std::collections::BTreeMap;
+
+use forge_core::ids::ToolId;
+use forge_packs::ids::{CapabilityId, Decidable, PackId, RoleName, RuleId, SetupId};
+use forge_packs::model::condition::{Condition, Plan as PlanTime, Run, Time};
+use forge_packs::model::items::{Action, Capability, Enforcement, Level, Norm, Pack, Policy, Rule, Setup, ToolOff};
+use forge_packs::model::{Owner, Provenance};
+pub use scope::{ScopePath, UnitScope};
+
+use crate::activation::Activation;
+use crate::decisions::Audience;
+use crate::decisions::{Binding, Decisions};
+use crate::eval::{Judge, Moment, PerUnit, PlanState, Truth, Verdict};
+use crate::facts::ProjectFacts;
+use crate::inputs::ConditionInputs;
+use crate::ports::{Machine, ToolConfigs};
+use crate::units::{UnitId, Where};
+
+/// How an item's own condition placed it.
+#[derive(Debug, Clone)]
+pub enum Held<'c> {
+    /// It has no `when`: wherever its pack is.
+    Unconditional,
+    /// Its `when`, judged in each of its pack's units (and at the root).
+    Condition(PerUnit<'c>),
+}
+
+/// Another item that takes this one's place in some units (02.20).
+#[derive(Debug, Clone)]
+pub struct Replacement {
+    /// The replacing item.
+    pub by: Decidable,
+    /// Where it replaces this one: where the replacing item's pack is active.
+    pub at: Where,
+}
+
+/// Why an item is active nowhere.
+#[derive(Debug, Clone)]
+pub enum Inactivity<'c> {
+    /// Its pack is not active (02.27).
+    PackInactive(PackId),
+    /// Its `when` holds in none of its pack's units.
+    Condition(PerUnit<'c>),
+    /// Items replacing it cover every unit it would be active in (02.20).
+    Replaced(Vec<Replacement>),
+}
+
+/// Where an item applies.
+#[derive(Debug, Clone)]
+pub enum Placement<'c> {
+    /// Active in these units.
+    Active {
+        /// Where, replacements taken out.
+        at: Where,
+        /// How its condition placed it.
+        held: Held<'c>,
+        /// Items that replace it in other units of its pack.
+        replaced: Vec<Replacement>,
+    },
+    /// Active nowhere.
+    Inactive(Inactivity<'c>),
+}
+
+impl<'c> Placement<'c> {
+    /// Where it is active; `None` when it is not.
+    pub fn at(&self) -> Option<&Where> {
+        match self {
+            Placement::Active { at, .. } => Some(at),
+            Placement::Inactive(_) => None,
+        }
+    }
+
+    /// The verdict of its condition in a unit, when it has a condition.
+    fn verdict(&self, unit: UnitId) -> Option<&Verdict<'c>> {
+        match self {
+            Placement::Active { held: Held::Condition(per_unit), .. } => per_unit.of(unit),
+            _ => None,
+        }
+    }
+}
+
+/// Whether a rule's `when` still has run atoms to judge in a unit (03.9, 03.10).
+#[derive(Debug, Clone)]
+pub enum Gate<'c> {
+    /// It holds here: the rule runs.
+    Holds,
+    /// It is unknown at plan time: a run judges it on this machine ([`Plan::judge_at_run`]) before the rule runs;
+    /// the verdict is the plan-time one, its deferred atoms the ones left.
+    Deferred(Verdict<'c>),
+}
+
+/// A tool code a pack switches off where it is active (`tool_off`, 04.47).
+#[derive(Debug, Clone, Copy)]
+pub struct SwitchedOff<'c> {
+    /// The code.
+    pub code: &'c str,
+    /// The pack switching it off.
+    pub pack: &'c PackId,
+    /// Why.
+    pub reason: &'c str,
+}
+
+/// Why an enforcement of an active rule is not in effect in a unit (04.86), as far as the plan decides it. Whether
+/// a tool is configured there is the tool table's answer, asked through [`crate::ToolConfigs`] (R88); whether the
+/// type service has an enforcement's `needs` is decided at run time. A rule that binds nobody here (07) has no unit
+/// at all ([`PlannedRule::units`]).
+#[derive(Debug, Clone)]
+pub enum NotInEffect<'c> {
+    /// Its tool is not configured in the unit (04.47, 06.20).
+    NotConfigured(&'c ToolId),
+    /// It is a stand-in and the rule's `tool` enforcement of this tool is in effect here (04.42).
+    StandIn(&'c ToolId),
+    /// The roles its scope is made of hold no file here.
+    EmptyRoles(Vec<&'c RoleName>),
+    /// Every code of its `tool` enforcement is switched off by an active pack.
+    CodesOff(Vec<SwitchedOff<'c>>),
+    /// The pack whose code an action calls is not active here.
+    ExtensionInactive(&'c PackId),
+}
+
+/// An enforcement's state in one unit.
+#[derive(Debug, Clone)]
+pub enum Effect<'c> {
+    /// In effect.
+    InEffect,
+    /// A `tool` enforcement with some codes switched off: the codes left on, and those off.
+    SomeCodes {
+        /// The codes in effect.
+        on: Vec<&'c str>,
+        /// The codes switched off.
+        off: Vec<SwitchedOff<'c>>,
+    },
+    /// Not in effect.
+    NotInEffect(NotInEffect<'c>),
+}
+
+/// One enforcement of a rule in one unit.
+#[derive(Debug, Clone)]
+pub struct EnforcementHere<'c> {
+    /// The enforcement, as the catalog holds it.
+    pub enforcement: &'c Enforcement,
+    /// Its state here.
+    pub effect: Effect<'c>,
+}
+
+impl<'c> EnforcementHere<'c> {
+    /// Whether it is in effect here, wholly or with some codes.
+    pub fn in_effect(&self) -> bool {
+        !matches!(self.effect, Effect::NotInEffect(_))
+    }
+
+    /// A `tool` enforcement's codes switched on here; `None` when it is not one, or not in effect.
+    pub fn codes_on(&self) -> Option<Vec<String>> {
+        let t = self.enforcement.tool_check()?;
+        match &self.effect {
+            Effect::InEffect => Some(t.codes.clone()),
+            Effect::SomeCodes { on, .. } => Some(on.iter().map(|c| (*c).to_owned()).collect()),
+            Effect::NotInEffect(_) => None,
+        }
+    }
+}
+
+/// An active rule in one unit.
+#[derive(Debug, Clone)]
+pub struct RuleInUnit<'c> {
+    /// The unit.
+    pub unit: UnitId,
+    /// Whether its `when` is left to judge at run time.
+    pub gate: Gate<'c>,
+    /// Its scope here.
+    pub scope: UnitScope<'c>,
+    /// Its enforcements here, in the rule's order.
+    pub enforcements: Vec<EnforcementHere<'c>>,
+}
+
+impl RuleInUnit<'_> {
+    /// Whether it needs its unit's type service (06.126, 09.29): an enforcement in effect here that asks a code
+    /// question (an `ast-grep` `where`), or a `typecheck` run of a language a type-service tool serves.
+    pub fn asks_types(&self) -> bool {
+        let served = self.scope.language().is_some_and(|l| l.types.is_some());
+        self.enforcements.iter().any(|e| e.in_effect() && e.enforcement.asks_types(served))
+    }
+}
+
+/// A rule in the plan.
+#[derive(Debug, Clone)]
+pub struct PlannedRule<'c> {
+    /// The rule (severity, fix, hint, review, tests are its own).
+    pub rule: &'c Rule,
+    /// Whom it binds.
+    pub binding: Binding,
+    /// Where it is active.
+    pub placement: Placement<'c>,
+    /// Each unit where it is active and runs; empty when it is not active, or when it binds nobody here (decided
+    /// `off`, or `personal` and not taken: 07.14–07.21, 04.86), so no run, hook or report needs to filter again.
+    pub units: Vec<RuleInUnit<'c>>,
+}
+
+impl<'c> PlannedRule<'c> {
+    /// Whether it is active somewhere (its placement holds in a unit), whomever it binds.
+    pub fn is_active(&self) -> bool {
+        self.placement.at().is_some()
+    }
+
+    /// The rule in the unit holding a repository path, if it is active there.
+    pub fn at_path(&self, facts: &ProjectFacts<'c>, path: &str) -> Option<&RuleInUnit<'c>> {
+        let unit = facts.units().of_path(path);
+        self.units.iter().find(|u| u.unit == unit)
+    }
+}
+
+/// A policy in the plan.
+#[derive(Debug, Clone)]
+pub struct PlannedPolicy<'c> {
+    /// The policy.
+    pub policy: &'c Policy,
+    /// Whom it binds.
+    pub binding: Binding,
+    /// Where it is active.
+    pub placement: Placement<'c>,
+}
+
+impl PlannedPolicy<'_> {
+    /// Whether it is active somewhere (its placement holds in a unit), whomever it binds.
+    pub fn is_active(&self) -> bool {
+        self.placement.at().is_some()
+    }
+}
+
+/// A norm in the plan.
+#[derive(Debug, Clone)]
+pub struct PlannedNorm<'c> {
+    /// Its pack.
+    pub pack: &'c Pack,
+    /// Its index in the pack's `norms:`.
+    pub index: usize,
+    /// The norm.
+    pub norm: &'c Norm,
+    /// Where it holds (05.1, 05.2).
+    pub placement: Placement<'c>,
+}
+
+/// A capability in the plan.
+#[derive(Debug, Clone)]
+pub struct PlannedCapability<'c> {
+    /// The capability.
+    pub capability: &'c Capability,
+    /// Whom it binds (05.15).
+    pub binding: Binding,
+    /// Where it is active.
+    pub placement: Placement<'c>,
+}
+
+/// A setup in the plan: where it may be open (05.67); whether an action has something to do is apply's to judge.
+#[derive(Debug, Clone)]
+pub struct PlannedSetup<'c> {
+    /// The setup.
+    pub setup: &'c Setup,
+    /// Whether it is proposed (07.19).
+    pub binding: Binding,
+    /// Where its pack is active and its `when` holds.
+    pub placement: Placement<'c>,
+}
+
+/// A pack's `tool_off` entry, where its pack is active.
+#[derive(Debug, Clone)]
+pub struct PlannedToolOff<'c> {
+    /// The pack.
+    pub pack: &'c PackId,
+    /// The entry.
+    pub entry: &'c ToolOff,
+    /// Where it holds.
+    pub at: Where,
+}
+
+/// The compiled plan of one level.
+#[derive(Debug)]
+pub struct Plan<'f, 'c> {
+    facts: &'f ProjectFacts<'c>,
+    level: Level,
+    activation: Activation<'c>,
+    state: PlanState,
+    rules: BTreeMap<RuleId, PlannedRule<'c>>,
+    policies: BTreeMap<RuleId, PlannedPolicy<'c>>,
+    norms: Vec<PlannedNorm<'c>>,
+    capabilities: BTreeMap<CapabilityId, PlannedCapability<'c>>,
+    setups: BTreeMap<SetupId, PlannedSetup<'c>>,
+    tool_off: Vec<PlannedToolOff<'c>>,
+    inputs: ConditionInputs,
+}
+
+impl<'f, 'c> Plan<'f, 'c> {
+    /// Plans `level` over `facts` with `decisions`, asking `tools` where each tool is configured (04.47, R88). Without
+    /// the tool table (the user level: [`Decisions::none`] and [`ProjectFacts::user_level`]) pass
+    /// [`EveryToolConfigured`](crate::EveryToolConfigured).
+    pub fn build(
+        facts: &'f ProjectFacts<'c>,
+        decisions: &Decisions<'_>,
+        level: Level,
+        tools: &dyn ToolConfigs,
+    ) -> Plan<'f, 'c> {
+        let catalog = facts.catalog();
+        let activation = Activation::compute(facts, decisions.project(), level);
+        let mut state = PlanState { packs: activation.active().clone(), rules: BTreeMap::new() };
+        let placer = Placer { facts, activation: &activation, tools };
+
+        // Rules and policies are one kind for `replaces` (02.22).
+        let items: Vec<Item<'c>> = catalog
+            .rules()
+            .map(|r| Item::new(Decidable::Rule, &r.id, &r.provenance, When::Run(&r.when), &r.replaces))
+            .chain(
+                catalog
+                    .policies()
+                    .map(|p| Item::new(Decidable::Rule, &p.id, &p.provenance, When::Plan(&p.when), &p.replaces)),
+            )
+            .collect();
+        let mut placed = placer.placements(decisions, &facts.judge(Moment::Plan, &state), &items).into_iter();
+        let mut rules: BTreeMap<RuleId, PlannedRule<'c>> = BTreeMap::new();
+        for (rule, (binding, placement)) in catalog.rules().zip(placed.by_ref()) {
+            rules.insert(rule.id.clone(), PlannedRule { rule, binding, placement, units: Vec::new() });
+        }
+        let policies: BTreeMap<RuleId, PlannedPolicy<'c>> = catalog
+            .policies()
+            .zip(placed)
+            .map(|(policy, (binding, placement))| (policy.id.clone(), PlannedPolicy { policy, binding, placement }))
+            .collect();
+        for r in rules.values_mut() {
+            if r.binding.audience() != Audience::Nobody {
+                r.units = placer.rule_units(r);
+            }
+            if let Some(at) = r.placement.at()
+                && r.binding.binds_project()
+            {
+                state.rules.insert(r.rule.id.clone(), at.clone());
+            }
+        }
+
+        // Norms, capabilities and setups may name rules: they are judged with the rules placed.
+        let judge = facts.judge(Moment::Plan, &state);
+        let mut norms = Vec::new();
+        let mut tool_off = Vec::new();
+        for pack in catalog.packs() {
+            for (index, norm) in pack.norms.iter().enumerate() {
+                let placement = placer.place(&Owner::Pack(pack.id.clone()), &norm.when, &judge);
+                norms.push(PlannedNorm { pack, index, norm, placement });
+            }
+            if let Some(at) = activation.at(&pack.id) {
+                tool_off.extend(pack.tool_off.iter().map(|entry| PlannedToolOff {
+                    pack: &pack.id,
+                    entry,
+                    at: at.clone(),
+                }));
+            }
+        }
+        let items: Vec<Item<'c>> = catalog
+            .capabilities()
+            .map(|c| Item::new(Decidable::Capability, &c.id, &c.provenance, When::Plan(&c.when), &c.replaces))
+            .collect();
+        let capabilities = catalog
+            .capabilities()
+            .zip(placer.placements(decisions, &judge, &items))
+            .map(|(capability, (binding, placement))| {
+                (capability.id.clone(), PlannedCapability { capability, binding, placement })
+            })
+            .collect();
+        let items: Vec<Item<'c>> = catalog
+            .setups()
+            .map(|s| Item::new(Decidable::Setup, &s.id, &s.provenance, When::Plan(&s.when), &s.replaces))
+            .collect();
+        let setups = catalog
+            .setups()
+            .zip(placer.placements(decisions, &judge, &items))
+            .map(|(setup, (binding, placement))| (setup.id.clone(), PlannedSetup { setup, binding, placement }))
+            .collect();
+        drop(judge);
+
+        Plan {
+            facts,
+            level,
+            activation,
+            state,
+            rules,
+            policies,
+            norms,
+            capabilities,
+            setups,
+            tool_off,
+            inputs: ConditionInputs::of(catalog, facts.files()),
+        }
+    }
+
+    /// The files the conditions of packs and items read, and those they matched (09.20): a session plan is rebuilt
+    /// when they change.
+    pub fn condition_inputs(&self) -> &ConditionInputs {
+        &self.inputs
+    }
+
+    /// The facts it was planned on.
+    pub fn facts(&self) -> &'f ProjectFacts<'c> {
+        self.facts
+    }
+
+    /// Its level.
+    pub fn level(&self) -> Level {
+        self.level
+    }
+
+    /// Where each pack is active, and why.
+    pub fn activation(&self) -> &Activation<'c> {
+        &self.activation
+    }
+
+    /// Every rule, by id, active or not.
+    pub fn rules(&self) -> impl Iterator<Item = &PlannedRule<'c>> {
+        self.rules.values()
+    }
+
+    /// The directories of the units where a rule `only` keeps ask their type service (06.126), sorted: what a check
+    /// or a session starts.
+    pub fn type_units(&self, only: impl Fn(&RuleId) -> bool) -> Vec<String> {
+        let mut out: Vec<String> = self
+            .rules()
+            .filter(|r| only(&r.rule.id))
+            .flat_map(|r| r.units.iter())
+            .filter(|u| u.asks_types())
+            .map(|u| self.facts.units().get(u.unit).dir().to_owned())
+            .collect();
+        out.sort();
+        out.dedup();
+        out
+    }
+
+    /// The rule `id`, if planned.
+    pub fn rule(&self, id: &RuleId) -> Option<&PlannedRule<'c>> {
+        self.rules.get(id)
+    }
+
+    /// Every policy, by id, active or not.
+    pub fn policies(&self) -> impl Iterator<Item = &PlannedPolicy<'c>> {
+        self.policies.values()
+    }
+
+    /// A policy.
+    pub fn policy(&self, id: &RuleId) -> Option<&PlannedPolicy<'c>> {
+        self.policies.get(id)
+    }
+
+    /// Every norm, by pack id then `norms:` order, holding or not.
+    pub fn norms(&self) -> &[PlannedNorm<'c>] {
+        &self.norms
+    }
+
+    /// Every capability, by id, active or not.
+    pub fn capabilities(&self) -> impl Iterator<Item = &PlannedCapability<'c>> {
+        self.capabilities.values()
+    }
+
+    /// A capability.
+    pub fn capability(&self, id: &CapabilityId) -> Option<&PlannedCapability<'c>> {
+        self.capabilities.get(id)
+    }
+
+    /// Every setup, by id, placed or not.
+    pub fn setups(&self) -> impl Iterator<Item = &PlannedSetup<'c>> {
+        self.setups.values()
+    }
+
+    /// The `tool_off` entries of active packs.
+    pub fn tool_off(&self) -> &[PlannedToolOff<'c>] {
+        &self.tool_off
+    }
+
+    /// What the `packs` and `rules` atoms read in this plan.
+    pub fn state(&self) -> &PlanState {
+        &self.state
+    }
+
+    /// A plan-time judge with this plan's state: for setup actions' `when` (05), `provision.expose.when` (06),
+    /// and `forge explain`.
+    pub fn judge(&self) -> Judge<'_, 'c> {
+        self.facts.judge(Moment::Plan, &self.state)
+    }
+
+    /// A run-time judge on this machine: rules' deferred gates (03.10), enforcement, substitute and reader
+    /// conditions, machine facts.
+    pub fn judge_at_run<'a>(&'a self, machine: &'a dyn Machine) -> Judge<'a, 'c> {
+        self.facts.judge(Moment::Run(machine), &self.state)
+    }
+}
+
+/// One decidable item, as planning places it: its id, owner, condition and the items it replaces.
+struct Item<'c> {
+    id: Decidable,
+    owner: &'c Owner,
+    when: When<'c>,
+    replaces: Vec<Decidable>,
+}
+
+/// An item's condition: rules and policies are judged at run time, capabilities and setups at plan time.
+#[derive(Clone, Copy)]
+enum When<'c> {
+    Plan(&'c Condition<PlanTime>),
+    Run(&'c Condition<Run>),
+}
+
+impl<'c> Item<'c> {
+    fn new<I: Clone>(kind: fn(I) -> Decidable, id: &I, p: &'c Provenance, when: When<'c>, replaces: &[I]) -> Item<'c> {
+        Item { id: kind(id.clone()), owner: &p.owner, when, replaces: replaces.iter().cloned().map(kind).collect() }
+    }
+}
+
+/// Places items with the activation decided.
+struct Placer<'a, 'c> {
+    facts: &'a ProjectFacts<'c>,
+    activation: &'a Activation<'c>,
+    tools: &'a dyn ToolConfigs,
+}
+
+impl<'c> Placer<'_, 'c> {
+    /// Where an owner's items may be: its pack's units, or every unit for the project layer (02.27).
+    fn owner_at(&self, owner: &Owner) -> Result<Where, Inactivity<'c>> {
+        match owner {
+            Owner::Project => Ok(Where::Everywhere),
+            Owner::Pack(p) => self.activation.at(p).cloned().ok_or_else(|| Inactivity::PackInactive(p.clone())),
+        }
+    }
+
+    /// An item's placement: its owner's units where its condition is not false (03.9; holding at the root counts
+    /// for every unit, 03.3).
+    fn place<T: Time>(&self, owner: &Owner, when: &'c Condition<T>, judge: &Judge<'_, 'c>) -> Placement<'c> {
+        let pack_at = match self.owner_at(owner) {
+            Ok(at) => at,
+            Err(why) => return Placement::Inactive(why),
+        };
+        if when.is_always() {
+            return Placement::Active { at: pack_at, held: Held::Unconditional, replaced: Vec::new() };
+        }
+        let mut judged: std::collections::BTreeSet<UnitId> = pack_at.units(self.facts.units()).collect();
+        judged.insert(UnitId::ROOT);
+        let per_unit = judge.eval_units(when, &Where::Units(judged));
+        match per_unit.not_false().and_then(|w| w.intersect(&pack_at)) {
+            Some(at) => Placement::Active { at, held: Held::Condition(per_unit), replaced: Vec::new() },
+            None => Placement::Inactive(Inactivity::Condition(per_unit)),
+        }
+    }
+
+    /// Each item's binding and placement, in order, the replacements among them applied (02.20): an item is
+    /// replaced where the replacing item's owner is active (every unit for a project item).
+    fn placements(
+        &self,
+        decisions: &Decisions<'_>,
+        judge: &Judge<'_, 'c>,
+        items: &[Item<'c>],
+    ) -> Vec<(Binding, Placement<'c>)> {
+        let mut hits: BTreeMap<&Decidable, Vec<Replacement>> = BTreeMap::new();
+        for item in items {
+            let Ok(at) = self.owner_at(item.owner) else {
+                continue;
+            };
+            for target in &item.replaces {
+                hits.entry(target).or_default().push(Replacement { by: item.id.clone(), at: at.clone() });
+            }
+        }
+        items
+            .iter()
+            .map(|item| {
+                let mut placement = match item.when {
+                    When::Plan(c) => self.place(item.owner, c, judge),
+                    When::Run(c) => self.place(item.owner, c, judge),
+                };
+                self.replace(&mut placement, hits.get(&item.id));
+                (decisions.binding(&item.id, item.owner), placement)
+            })
+            .collect()
+    }
+
+    fn replace(&self, placement: &mut Placement<'c>, hits: Option<&Vec<Replacement>>) {
+        let Some(hits) = hits else { return };
+        let Placement::Active { at, replaced, .. } = placement else {
+            return;
+        };
+        let mut left = Some(at.clone());
+        for r in hits {
+            left = left.and_then(|w| w.minus(&r.at, self.facts.units()));
+        }
+        match left {
+            Some(w) => {
+                *at = w;
+                replaced.extend(hits.iter().cloned());
+            }
+            None => *placement = Placement::Inactive(Inactivity::Replaced(hits.clone())),
+        }
+    }
+
+    /// An active rule's units: gate, compiled scope and enforcements in effect, per unit.
+    fn rule_units(&self, planned: &PlannedRule<'c>) -> Vec<RuleInUnit<'c>> {
+        let Some(at) = planned.placement.at() else {
+            return Vec::new();
+        };
+        let rule = planned.rule;
+        let root_holds = planned.placement.verdict(UnitId::ROOT).is_some_and(|v| v.truth == Truth::True);
+        let mut out = Vec::new();
+        for unit in at.units(self.facts.units()) {
+            let gate = match planned.placement.verdict(unit) {
+                Some(v) if v.truth == Truth::Unknown && !root_holds => Gate::Deferred(v.clone()),
+                _ => Gate::Holds,
+            };
+            let dir = self.facts.units().get(unit).dir().to_owned();
+            let scope = UnitScope::compile(&rule.scope, unit, &dir, self.facts);
+            let empty = scope.empty_roles(self.facts);
+            let mut enforcements: Vec<EnforcementHere<'c>> = rule
+                .enforce
+                .iter()
+                .map(|e| EnforcementHere { enforcement: e, effect: self.effect(e, &dir, unit, empty.as_ref()) })
+                .collect();
+            // 04.42: a stand-in applies only where none of the rule's `tool` enforcements is in effect.
+            let tool_in_effect =
+                enforcements.iter().filter(|h| h.in_effect()).find_map(|h| h.enforcement.tool_check()).map(|t| &t.tool);
+            if let Some(tool) = tool_in_effect {
+                for h in enforcements.iter_mut().filter(|h| h.enforcement.stand_in() && h.in_effect()) {
+                    h.effect = Effect::NotInEffect(NotInEffect::StandIn(tool));
+                }
+            }
+            out.push(RuleInUnit { unit, gate, scope, enforcements });
+        }
+        out
+    }
+
+    /// An enforcement's state in a unit (04.86, the plan's part).
+    fn effect(&self, e: &'c Enforcement, dir: &str, unit: UnitId, empty: Option<&Vec<&'c RoleName>>) -> Effect<'c> {
+        if let Some(roles) = empty {
+            return Effect::NotInEffect(NotInEffect::EmptyRoles(roles.clone()));
+        }
+        if let Some(t) = e.tool_check() {
+            if !self.tools.configured(&t.tool, dir) {
+                return Effect::NotInEffect(NotInEffect::NotConfigured(&t.tool));
+            }
+            let catalog = self.facts.catalog();
+            let off: Vec<SwitchedOff<'c>> = catalog
+                .packs()
+                .filter(|p| self.activation.is_active(&p.id, unit))
+                .flat_map(|p| p.tool_off.iter().map(move |o| (p, o)))
+                .filter(|(_, o)| o.tool == t.tool && t.codes.contains(&o.code))
+                .map(|(p, o)| SwitchedOff { code: &o.code, pack: &p.id, reason: &o.reason })
+                .collect();
+            let on: Vec<&'c str> =
+                t.codes.iter().map(String::as_str).filter(|c| !off.iter().any(|o| o.code == *c)).collect();
+            return match (on.is_empty(), off.is_empty()) {
+                (_, true) => Effect::InEffect,
+                (true, false) => Effect::NotInEffect(NotInEffect::CodesOff(off)),
+                (false, false) => Effect::SomeCodes { on, off },
+            };
+        }
+        match e.actions().filter_map(Action::extension_pack).find(|p| !self.activation.is_active(p, unit)) {
+            Some(pack) => Effect::NotInEffect(NotInEffect::ExtensionInactive(pack)),
+            None => Effect::InEffect,
+        }
+    }
+}

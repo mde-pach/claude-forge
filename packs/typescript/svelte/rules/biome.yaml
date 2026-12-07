@@ -1,14 +1,18 @@
-id: typescript/svelte/biome
 description: "The Biome checks switched on in svelte code report as errors: fix what Biome says."
-scope: {"files": ["**/*.svelte"], "language": "any"}
+scope: {"files": ["**/*.svelte"]}
 enforce:
   # An {#each} block has a key ({#each items as item (item.id)}), so Svelte can track each item instead of patching in place.
-  - target: tool
-    tool: biome
-    expects: "lint/nursery/useSvelteRequireEachKey"
-    snippet: "\"html\": {\"experimentalFullSupportEnabled\": true}, \"linter\": {\"rules\": {\"nursery\": {\"useSvelteRequireEachKey\": \"error\"}}}"
-  # No {@debug} tag is left in a .svelte file: it pauses the browser's devtools on every update.
-  - target: tool
-    tool: biome
-    expects: "lint/nursery/noSvelteAtDebugTags"
-    snippet: "\"html\": {\"experimentalFullSupportEnabled\": true}, \"linter\": {\"rules\": {\"nursery\": {\"noSvelteAtDebugTags\": \"error\"}}}"
+  - tool:
+      tool: biome
+      codes: [lint/nursery/useSvelteRequireEachKey, lint/nursery/noSvelteAtDebugTags]
+      settings:
+        html:
+          experimentalFullSupportEnabled: true
+tests:
+  match:
+    - files:
+        src/App.svelte: "<script lang=\"ts\">\n  let n = 1;\n</script>\n\n{@debug n}\n<p>{n}</p>\n"
+  no_match:
+    - files:
+        src/App.svelte: "<script lang=\"ts\">\n  let n = 1;\n</script>\n\n<p>{n}</p>\n"
+  deps: [{ecosystem: npm, name: svelte, version: 5.0.0}, {ecosystem: npm, name: '@biomejs/biome', version: 2.6.3}]

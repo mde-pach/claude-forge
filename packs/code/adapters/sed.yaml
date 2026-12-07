@@ -1,7 +1,0 @@
-# sed, for the guard (§9.7): Forge runs no operation of it; it reads, unless told to edit in place.
-
-tool: "sed"
-commands:
-  sed:
-    does: read
-    options: {writes: [-i, --in-place]}

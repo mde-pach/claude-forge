@@ -1,0 +1,57 @@
+//! `forge internal <function>` (hidden, 04): an engine function or a pack extension for an enforcement, the action
+//! request's JSON on stdin and the response's JSON on stdout (08.56); and `internal download-forge <version>`, the
+//! version launcher's detached download (12.33).
+
+use std::io::Write;
+
+use forge_app::Context;
+use forge_check::{ApprovedTests, Engine, EngineFunctions};
+use forge_packs::{Catalog, Inputs};
+use forge_sdk::Ports;
+use forge_sdk::action::ActionRequest;
+use forge_sdk::tools::NoTools;
+
+use crate::cli::Internal;
+use crate::stdin_request;
+
+/// Runs one internal entry; exit 0 with its answer, 2 when it could not answer.
+pub(crate) fn run(ctx: &Context<'_>, internal: &Internal) -> u8 {
+    let function = match internal {
+        // Detached, with stdio on /dev/null: whatever happens is seen in the cache, not here.
+        Internal::DownloadForge { version } => {
+            return u8::from(forge_launcher::background_download(ctx.world, version).is_err());
+        }
+        Internal::Function(words) => match words.first() {
+            Some(function) => function,
+            None => return 2,
+        },
+    };
+    match call(ctx, function, &stdin_request().unwrap_or_default()) {
+        Ok(bytes) => {
+            let mut out = std::io::stdout().lock();
+            let _ = out.write_all(&bytes).and_then(|()| out.write_all(b"\n"));
+            0
+        }
+        Err(e) => {
+            ctx.out.tell(&e);
+            2
+        }
+    }
+}
+
+/// The function named `function`, as a run calls it (an engine function or a pack check, 04.72), over the packs of
+/// the repository the command runs in (the bundled ones elsewhere).
+fn call(ctx: &Context<'_>, function: &str, request: &[u8]) -> Result<Vec<u8>, String> {
+    let request: ActionRequest = serde_json::from_slice(request).map_err(|e| format!("unreadable request: {e}"))?;
+    let inputs = match forge_app::project::repository(ctx.world) {
+        Ok(root) => Inputs::with_project(&root).map_err(|e| e.to_string())?,
+        Err(_) => Inputs::bundled_only(),
+    }
+    .trusting_bundled();
+    let catalog = Catalog::load(&inputs, &ctx.inventory())
+        .map_err(|issues| issues.into_vec().iter().map(ToString::to_string).collect::<Vec<_>>().join("\n"))?;
+    let approved = ApprovedTests::new();
+    let ports = Ports::of(ctx.world, &NoTools);
+    let response = Engine::new(&catalog, ctx.registry, &approved).call(function, &request, &ports);
+    serde_json::to_vec(&response).map_err(|e| e.to_string())
+}

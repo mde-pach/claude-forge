@@ -1,0 +1,194 @@
+//! `forge apply` (chapter 10, 05.66–05.90, 07.25–07.28, 12.40): decisions asked, the change set written with
+//! consent, setups proposed in rounds, the plan's tools provisioned, the notes printed.
+
+mod ask;
+mod round;
+
+use forge_apply::ChangeSet;
+use forge_core::output::{Note, NoteKind};
+use forge_core::world::env::Switch;
+use forge_tools::provision::NetPolicy;
+
+use self::ask::{ask_decisions, claude_code_refusal, selector_consent, upgrade_refusal};
+use self::round::round;
+use crate::analysis::{Analysis, analyse};
+use crate::context::Context;
+use crate::exit::{AppError, Exit};
+use crate::forge_yaml::{Entry, Recorded, record};
+use crate::hook::NoteStore;
+use crate::port::Terminal;
+use crate::project::{Loaded, PERSONAL_FILE, PROJECT_FILE, Target};
+
+/// At most this many plan-write-setup rounds in one apply (05.80).
+const ROUNDS: usize = 3;
+
+/// What `forge apply` was asked (11's setup-command flags).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[allow(clippy::struct_excessive_bools, reason = "one field per command-line flag (11 Formats)")]
+pub struct ApplyFlags {
+    /// The level.
+    pub target: Target,
+    /// `--dry-run`: print the change set, write nothing, ask nothing (10.58).
+    pub dry_run: bool,
+    /// `--yes`: confirm shared changes and accept proposed setups (not a hook manager's block).
+    pub yes: bool,
+    /// `--force`: overwrite drifted and not-Forge's files (10.6).
+    pub force: bool,
+    /// `--pre-commit`: consent to the commit check.
+    pub pre_commit: bool,
+    /// `--capability-selector` (with `--user`): consent to the selector without a terminal.
+    pub capability_selector: bool,
+    /// `--upgrade`: the installed Forge writes the lock whatever it pins (12.40).
+    pub upgrade: bool,
+}
+
+impl ApplyFlags {
+    fn asks(&self, ctx: &Context<'_>) -> bool {
+        !self.dry_run && !self.yes && ctx.prompt.terminal() == Terminal::Attended
+    }
+}
+
+/// `forge apply`: exit 0 when written or up to date; 1 on a stuck change, a refused consent, a failed write, or a
+/// confirmation needed without a terminal (11.31).
+pub fn apply(ctx: &Context<'_>, flags: ApplyFlags) -> Result<Exit, AppError> {
+    claude_code_refusal(ctx)?;
+    if let Some(exit) = upgrade_refusal(ctx, flags)? {
+        return Ok(exit);
+    }
+    if flags.target == Target::User && !flags.dry_run {
+        selector_consent(ctx, flags)?;
+    }
+    let mut asked_decisions = false;
+    let mut first = true;
+    let mut exit = Exit::Done;
+    let mut totals = Totals::default();
+    for _ in 0..ROUNDS {
+        let loaded = Loaded::load(ctx, flags.target)?;
+        loaded.refuse_unknown_ids()?;
+        let round = analyse(ctx, &loaded, NetPolicy::Allowed, |a| {
+            if !asked_decisions && flags.target != Target::User && flags.asks(ctx) {
+                let entries = ask_decisions(ctx, a.plan);
+                if !entries.is_empty() {
+                    return Ok(Round::Decided(entries));
+                }
+            }
+            round(ctx, flags, a, first, &mut totals)
+        })?;
+        first = false;
+        match round {
+            Round::Decided(entries) => {
+                asked_decisions = true;
+                record_decisions(ctx, &loaded, &entries)?;
+            }
+            Round::Ended { exit: e, declined } => {
+                record_decisions(ctx, &loaded, &declined)?;
+                exit = e;
+                break;
+            }
+            Round::Again { declined } => {
+                record_decisions(ctx, &loaded, &declined)?;
+            }
+        }
+    }
+    totals.say(ctx);
+    Ok(exit)
+}
+
+/// What every round of one apply wrote, said once at its end (05.76).
+#[derive(Debug, Default)]
+struct Totals {
+    written: usize,
+    to_commit: Vec<String>,
+}
+
+impl Totals {
+    fn say(mut self, ctx: &Context<'_>) {
+        self.to_commit.sort();
+        self.to_commit.dedup();
+        if self.written == 0 && self.to_commit.is_empty() {
+            return;
+        }
+        let mut summary = format!("applied {} change(s)", self.written);
+        if !self.to_commit.is_empty() {
+            summary.push_str(&format!("; to commit: {}", self.to_commit.join(", ")));
+        }
+        ctx.out.tell(&summary);
+    }
+}
+
+/// What one round ended with.
+enum Round {
+    /// The person decided: record and plan again (07.26).
+    Decided(Vec<DecidedEntry>),
+    /// Done; with the setups declined.
+    Ended { exit: Exit, declined: Vec<DecidedEntry> },
+    /// A setup was accepted: plan again (05.80).
+    Again { declined: Vec<DecidedEntry> },
+}
+
+/// An entry and the file it goes to.
+#[derive(Debug, Clone)]
+struct DecidedEntry {
+    entry: Entry,
+    personal_too: bool,
+}
+
+/// Records the entries in forge.yaml, and those of each person in the personal file too; a file whose decisions are
+/// a flow mapping gets the lines to add by hand.
+fn record_decisions(ctx: &Context<'_>, loaded: &Loaded<'_>, entries: &[DecidedEntry]) -> Result<(), AppError> {
+    let Some(root) = &loaded.root else {
+        return Ok(());
+    };
+    for (file, personal) in [(PROJECT_FILE, false), (PERSONAL_FILE, true)] {
+        let chosen: Vec<Entry> =
+            entries.iter().filter(|e| !personal || e.personal_too).map(|e| e.entry.clone()).collect();
+        if let Recorded::ByHand(lines) = record(&root.join(file), &chosen)? {
+            ctx.out.tell(&format!("{file}'s decisions are a flow mapping; add these entries to it:"));
+            for l in lines {
+                ctx.out.tell(&format!("  {l}"));
+            }
+        }
+    }
+    Ok(())
+}
+
+/// The drift a write leaves (entries the person overrode, blocks without markers): said, never written (10.11,
+/// 10.49).
+fn say_drift(ctx: &Context<'_>, cs: &ChangeSet) {
+    for d in cs.drift() {
+        ctx.out.tell(&d.to_string());
+    }
+}
+
+/// 06.98, 06.99: installs the pins of every tool an active rule calls.
+fn provision(ctx: &Context<'_>, a: &Analysis<'_, '_, '_>) {
+    if ctx.world.env.downloads() == Switch::Off {
+        ctx.out.note(&Note::new(
+            NoteKind::Machine,
+            "Forge's tools were not installed: downloads are turned off (FORGE_NO_DOWNLOAD)",
+        ));
+        return;
+    }
+    let tools: Vec<_> =
+        a.plan.rules().filter(|r| r.is_active()).flat_map(|r| r.rule.enforce.iter().flat_map(|e| e.tools())).collect();
+    let report = a.resolver.provisioner().ensure_all(tools);
+    if let Some(line) = report.installed_line() {
+        ctx.out.tell(&line);
+    }
+    for (tool, e) in &report.failures {
+        ctx.out.note(&Note::new(NoteKind::Machine, format!("{tool}: {e}")));
+    }
+}
+
+/// The notes of this apply: those hooks recorded (taken, 11.9), the desired state's warnings, the setups'.
+fn print_notes(ctx: &Context<'_>, a: &Analysis<'_, '_, '_>) {
+    for n in NoteStore::of(&ctx.world.home, Some(&a.loaded.repo)).take() {
+        ctx.out.note(&n);
+    }
+    for w in a.prepared.built.warnings.iter().chain(&a.setup_notes) {
+        ctx.out.note(&Note::new(NoteKind::Config, w.clone()));
+    }
+    for n in crate::pipeline::os_notes(a.plan) {
+        ctx.out.note(&n);
+    }
+}

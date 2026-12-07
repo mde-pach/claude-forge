@@ -1,115 +1,74 @@
 ---
-title: Ecosystems and languages
-description: What ecosystem.yaml and languages/*.yaml declare, with python as the example, and what adding an ecosystem or a grammar involves.
+title: Ecosystems, facts and roles
+description: ecosystem.yaml — ecosystems, dependencies, locks, facts and signals, tool runs, workspaces and languages; and file roles.
 ---
 
-Forge reads projects through two kinds of pack data:
+Packs decide where they apply from **project facts**: what Forge reads from the repository, per unit. Everything Forge
+knows about a package world — how manifests declare dependencies, which lock holds the versions, which package manager
+a unit uses, which files are Python — is pack data in `ecosystem.yaml` and `roles/`. The engine names none of it.
 
-- an **ecosystem** (`ecosystem.yaml`) says how a package ecosystem's projects are laid out: where dependencies are declared, which locks resolve them, which package manager a place uses, where its tools are installed and how they run;
-- a **language** (`languages/<name>.yaml`) says which files are a language's, which grammar parses them, and which types engine answers questions about them.
+Every pack's `ecosystem.yaml` is read whether the pack is active or not. The full format is in
+[chapter 03](../../reference/spec/03-conditions-and-facts/) and the
+[`ecosystem`](../../reference/schemas/#ecosystem) and [`role`](../../reference/schemas/#role) schemas.
 
-Detection, the checker and the guard read this data; their Rust holds the evaluators, not the knowledge. The spec is §5.3 and §5.4 (ecosystems, facts), §6.1 (languages).
+## Units
 
-**What exercises it today.** Two ecosystems are declared, `pypi` (the python pack) and `npm` (the typescript pack), and four languages: `python`, `typescript`, `tsx` (the typescript pack) and `yaml` (the code pack). Other language packs (go, rust, java, …) detect projects by their files and carry rules, but declare no ecosystem: Forge does not read their dependencies, and a rule cannot gate on them.
-
-## `ecosystem.yaml`
-
-One file per pack, every key optional. A pack's file adds to the others': the python pack declares the `pypi` ecosystem and the `python.pm` fact, and each package-manager pack (`python/uv`, `python/poetry`, …) adds its own signals, dependency sources, locks and launchers. Entries from several packs are ordered by `rank` (lower first); two entries of one kind with one rank are an error.
-
-| Key | What it declares |
-|---|---|
-| `ecosystems` | the ecosystems, by id: their names, package manager fact, code, environment |
-| `facts` | named values a place has (`python.pm`), each with a `description` and an `otherwise` |
-| `signals` | for each fact, the conditions that set its values, by rank |
-| `dependencies` | where a place declares dependencies: files, format, keys and the form that reads each |
-| `locks` | the lock files that resolve versions, and the reader of each |
-| `launchers` | how a place's tools run where a lock or a package manager says so |
-| `workspaces` | the manifests that make a workspace package, and where members are declared |
-| `libraries` | what makes a place a published library |
-| `publish` | CI or release files that show a library is published |
-
-### `ecosystems`
+A **unit** is the repository root or one workspace package. `workspaces` in `ecosystem.yaml` says how units are found:
+which manifests make a directory a package, and where a project root lists its members.
 
 ```yaml
-# packs/python/ecosystem.yaml
+# packs/python/uv/ecosystem.yaml (excerpt)
+workspaces:
+  members:
+    - {file: pyproject.toml, format: toml, key: tool.uv.workspace.members}
+    - {file: pyproject.toml, format: toml, key: tool.uv.workspace.exclude, exclude: true}
+```
+
+Conditions, facts and dependencies are judged per unit; a pack active in the root unit is active in every unit.
+
+## Ecosystems
+
+An ecosystem is a package world (`pypi`, `npm`):
+
+```yaml
+# packs/python/ecosystem.yaml (excerpt)
 ecosystems:
   pypi:
     description: "Python packages"
     label: PyPI
     names: pep503
     manager: python.pm
-    # the python pack's code (crates/forge-ecosystems/src/python): what reads the entries of
-    # its manifests and its locks; versions as PEP 440 and Poetry write them
-    code:
-      forms:
-        requirements:
-          description: "PEP 508 requirement strings (`fastapi[all]>=0.110 ; python_version>'3'`)"
-          shape: list
-        requirements-file:
-          description: "a requirements file's lines, pip's format (options, includes, editable installs and URLs skipped)"
-          shape: text
-        constraints:
-          description: "name → a Poetry or Pipenv constraint (`^2.0`, `{version = \"~5.3\"}`, or a list of them: the first)"
-          shape: table
-      locks:
-        toml-packages: "`[[package]]` tables with name and version (uv, Poetry, PDM)"
-        pipfile-lock: "Pipfile.lock's `default` and `develop`, `{\"version\": \"==1.2.3\"}`"
-      prepare:
-        python-paths: "a copy's linked virtual environments: the repository paths their .pth files and editable finders add, from the copy (PYTHONPATH); each python imports no project module from the working tree"
-      # the modules a distribution provides: an unresolved import's provider (§10.4)
-      modules:
-        python-modules: "an installed distribution's .dist-info (top_level.txt, else RECORD's top-level entries), else its name (lower case, - and . as _) or the packs' import-names.yaml"
-      # how distribution names compare
-      names:
-        pep503: "PEP 503: lower case, each run of -, _ and . one -"
-      # what the types engine asks `ty server` (ty's adapter's `types_engine`, §15)
-      types:
-        ty: "ty's settings (the environment, the packages without typing as Any, the rules' levels) and questions: …"
-    # the project's environment: a virtualenv (`.venv`, or any directory holding pyvenv.cfg)
+    modules: python-modules
+    import_names:
+      pyyaml: [yaml]
+      pillow: [PIL]
     environment:
-      label: Python
-      rank: 20
       dir: .venv
       bin: bin
       marker: pyvenv.cfg
-      variable: VIRTUAL_ENV
-      runtime: {exe: python, version: "3.12", packages: "lib/python{version}/site-packages"}
-      base: {as: link, prepare: python-paths}
-    # a pinned tool PyPI distributes, without Forge's tool cache: the machine's uvx
-    run_pinned: [uvx, -q, --from, "{package}=={version}", "{tool}"]
-    # an example project's install, with Forge's uv
-    install: [uv, sync, --quiet]
+    install: [uv, sync, --quiet, --managed-python, --python, "3.12"]
+    write_deps: pyproject-deps
 ```
 
-| Field | Meaning |
-|---|---|
-| `description`, `label` | what it is; how docs name it (`PyPI`) |
-| `names` | how its package names compare: one of its `code.names` (`pep503`: lower case, `-`, `_`, `.` alike; npm's `scoped`: as written, `@scope/*` naming a scope) |
-| `manager` | the fact that names a place's package manager of it (`python.pm`, `js.pm`) |
-| `installed` | how an installed package names itself: npm's `{manifest: package.json, format: json, name: name, version: version}`. An adapter reads a tool's version there, and an offer an installed package's |
-| `code` | the parsing code this ecosystem's pack ships, by name (below) |
-| `environment` | the project's environment: its `dir` and `bin` (`.venv/bin`, `node_modules/.bin`), looked in by `rank`; a `marker` file that makes any directory one; the `variable` naming an active one; the `runtime` the types engine assumes; how a copy of the project takes it (`base`: `link` or `packages`, and a `prepare` code) |
-| `run_pinned` | how a pinned tool of this ecosystem runs when Forge's tool cache is not there |
-| `install` | what installs an example project's dependencies (`forge test --engine`), with a tool Forge provisions |
+`names`, `modules` and `write_deps` name pack extensions (code kinds `names`, `modules`, `write-deps`) bound in the
+pack's `code:`. `manager` is the fact that names a unit's package manager. `environment` is where the project's
+installed tools are (`.venv/bin`), which a tool's `project` source looks in.
 
-### `code`: what needs real parsing
+## Dependencies and locks
 
-A PEP 508 requirement, an npm range, a pnpm lock: these are formats, not data. The ecosystem names each piece of code, with one line saying what it reads, and the code is a function of the pack's module in `crates/forge-ecosystems/src/<pack>/` (`packs/python` → `src/python/`):
+`dependencies` lists the manifest keys that declare packages, each read by a `form` extension; `locks` lists the lock
+files and the `lock-reader` that reads resolved versions from each. A dependency's version comes from the lock, else
+the lowest the declaration allows. The `dep` atom of a condition reads them:
 
-| Kind | What the code does | Python's | TypeScript's |
-|---|---|---|---|
-| `forms` | reads one manifest entry; its `shape` (`list`, `table`, `text`, `pin`) tells code that reads manifests without it what the entry holds | `requirements`, `requirements-file`, `constraints` | `ranges`, `pin` |
-| `locks` | reads a lock file's resolved versions | `toml-packages`, `pipfile-lock` | `npm-lock`, `pnpm-lock`, `yarn-lock`, `bun-lock` |
-| `prepare` | readies a copy of the project with the environment linked | `python-paths` | |
-| `modules` | the modules an installed distribution provides | `python-modules` | |
-| `names` | how package names compare | `pep503` | `scoped` |
-| `types` | asks the language's types engine server (§15) | `ty` | `typescript` |
+```yaml
+when:
+  dep: {ecosystem: pypi, name: django, version: ">=5"}
+```
 
-Forge's build indexes the declarations and generates the registry from them: a declared name without its function does not compile, and a function no ecosystem declares is never called. Detection calls the code by name on the hooks' hot paths, before any pack is loaded. A local pack's ecosystem may name only built-in code.
+## Facts and signals
 
-### Facts and signals
-
-A fact is a named value of a place (the root, or a workspace package), read from its files. The ecosystem declares it; packs give it signals.
+A **fact** is a named value per unit, declared by one pack; **signals**, from any pack, set it. The first signal that
+holds, by rank, decides; `otherwise` is the value when none does.
 
 ```yaml
 # packs/python/ecosystem.yaml
@@ -117,175 +76,82 @@ facts:
   python.pm:
     description: "The place's Python package manager, by its packaging files: the first signal that holds, by rank."
     otherwise: none
-signals:
-  python.pm:
-    # a pyproject.toml that declares the project, no manager's mark: any installer's (`pip install -e .`)
-    - rank: 70
-      value: pyproject
-      any:
-        - {file: pyproject.toml, toml: project, is: table}
-        - {file: pyproject.toml, toml: dependency-groups}
-```
 
-```yaml
 # packs/python/uv/ecosystem.yaml
 signals:
   python.pm:
-    - {rank: 10, value: uv, in: [package, root], any: [{file: uv.lock}]}
-    - rank: 60
-      value: uv
-      in: [package, root]
-      any:
-        - {file: uv.toml}
-        - {file: pyproject.toml, toml: tool.uv}
+    - {rank: 10, value: uv, when: {files: {globs: [uv.lock], in: [unit, project]}}}
 ```
 
-The fact's value is the first signal that holds, by rank, else `otherwise`. A signal holds when one of its `any` conditions does (none: always), looked for `in` the package, the root or both, once the `facts` it names hold. A condition is a `file` (that exists; with `toml`, `json` or `yaml` a key in it, with `is` its type, with `regex` its text), `files` (globs), `declares` (a dependency source declares something), `pin` (a pinned package manager in a `version` range), or `env` (an environment variable). A fact that reads the environment or an ignored file (`db.url`) is this machine's: only a rule's `when.facts` may name it.
+Packs, norms and decider policies read facts: `python/uv` is active where `facts: {python.pm: uv}`; the norm "Dependencies
+are declared in pyproject.toml" holds where `python.pm` is `pyproject`; the `package-manager` decider denies installs
+around the manager `python.pm` names. A fact whose signal reads the machine (a run-time atom) is a **machine fact**;
+no pack's activation depends on one.
 
-What reads facts: a pack's `detect.facts_any`, a context item's and a capability's `when.facts`, a rule's `when.facts`, an offer's `when.facts`, an adapter's `session_path`, a guard check's `fact`, and `forge_fact <name>` in a check command.
+## Tool runs
 
-A project overrides a fact with a local pack's signal: a lower rank decides first, the same rank replaces the built-in signal.
-
-### Dependencies, locks and launchers
+`tool_runs` says how a tool the unit declares and no environment holds runs: through the unit's package manager (the
+entry whose `manager` is the value of the ecosystem's manager fact, or that names none).
 
 ```yaml
-# packs/python/ecosystem.yaml
-dependencies:
-  # PEP 621 and PEP 735
-  - rank: 10
+# packs/python/uv/ecosystem.yaml (excerpt)
+tool_runs:
+  - {rank: 30, ecosystem: pypi, manager: uv, run: [uv, run, -q, --frozen, "{tool}"]}
+```
+
+A tool's `project` source uses them (see [Tools](../tools/#source-and-resolution)). An entry with `runtime: node`
+launches only tools whose `project` source names that runtime (Bun runs Playwright with `bun run playwright`, on
+Node); an entry without `runtime` launches only tools that name none.
+
+## Languages
+
+```yaml
+# packs/python/ecosystem.yaml (excerpt)
+languages:
+  python:
+    description: "Python sources and stubs"
+    files: ["*.py", "*.pyi"]
+    grammar: python
+    parses: [py, py3, pyi, bzl, bazel]
+    example: py
     ecosystem: pypi
-    files: pyproject.toml
-    format: toml
-    strict: true
-    read:
-      - {key: project.dependencies, form: requirements}
-      - {key: "project.optional-dependencies.*", form: requirements}
-      - {key: "dependency-groups.*", form: requirements}
+    types: {tool: ty, edits: [py, pyi]}
 ```
+
+A rule's `scope.language` judges the language's files; an `ast-grep` enforcement parses them with its `grammar`.
+`types` names the tool whose type service serves the language, and the extensions type-checked after an edit.
+
+## File roles
+
+A **file role** is a named set of repository files, defined by `roles/<name>.yaml`. Rules use roles as `@role` in
+`scope.files`, `when_changed` and conditions, so a rule follows where the project actually keeps its tests or
+migrations.
 
 ```yaml
-# packs/python/uv/ecosystem.yaml
-dependencies:
-  # read with PEP 621's dependencies: a name here replaces the version they gave it
-  - rank: 20
-    ecosystem: pypi
-    files: pyproject.toml
-    format: toml
-    strict: true
-    replaces: true
-    read:
-      - {key: tool.uv.dev-dependencies, form: requirements}
-locks:
-  - {rank: 10, ecosystem: pypi, lock: uv.lock, reader: toml-packages}
-launchers:
-  # where uv's lock is, the place's tools are its environment's (.venv/bin), never the root's
-  - {rank: 20, ecosystem: pypi, lock: [uv.lock], alone: true}
-  # …
-  - {rank: 30, ecosystem: pypi, manager: uv, declared: pyproject.toml, run: [uv, run, -q, --frozen, "{tool}"]}
-  - {rank: 40, ecosystem: pypi, manager: pyproject, declared: pyproject.toml, run: [uv, run, -q, --isolated, "{tool}"]}
+# packs/python/pytest/roles/python-tests.yaml (excerpt)
+description: pytest test files
+files: ["**/test_*.py", "**/*_test.py", "**/conftest.py"]
+config:
+  - from:
+      - {file: pytest.ini, format: ini, key: pytest, even_empty: true}
+      - {file: pyproject.toml, format: toml, key: [tool.pytest.ini_options, tool.pytest]}
+    values:
+      dirs: {key: testpaths, steps: [{capture: '\S+'}], path: repo, default: [""]}
+      names: {key: python_files, steps: [{capture: '\S+'}], default: ["test_*.py", "*_test.py"]}
+    needs: [dirs, names]
+    patterns: ["{dirs}/**/{names}", "**/conftest.py"]
 ```
 
-- A **dependency source** is read in rank order: `files` (globs, or a plain name), `format` (`toml`, `json`, `text`), `strict` (a root file that does not parse is an error), and `read`, each key read by one of the ecosystem's `code.forms`, optionally skipping names (`skip: [python]` in Poetry's). Across sources the first declaration of a name stays, unless the source `replaces`.
-- A **lock** resolves versions with one of the ecosystem's `code.locks` readers; the first lock that has a package wins. Without one, a dependency's version is the lowest its range allows.
-- A **launcher** says how a place's tools run. With `lock`, where one of those files is, the place's tools are its ecosystem's environment's only (`alone`: never the root's), run through `run` if given (`bun run --bun <tool>`). With `manager`, a tool the place declares in `declared` and its environment lacks runs through `run`, where the manager fact has that value.
+`files` are the default patterns; `config` parts read patterns from the tools' own configuration, each value's items going
+through its `steps` (`capture`, `replace`, `keep`: regular expressions); `part_of` makes a
+role part of an **umbrella role**. Role **markers**, listed in `marks` (`tests`, `vendored`, `excluded`, `non_source`, `prose`,
+`packaging`, …) are what the engine reads — never a role's name: files of an `excluded` role are never part of a change,
+a `tests` role's files are guarded by the test-edit ask. A project changes a role's patterns in `forge.yaml`'s `roles`
+(see [Configuration](../../guide/configuration/#roles)).
 
-### Workspaces and libraries
+## Data the engine reads
 
-```yaml
-# packs/typescript/ecosystem.yaml
-workspaces:
-  packages: [package.json]
-  skip: [node_modules]
-  members:
-    - {file: package.json, json: workspaces}
-    - {file: package.json, json: workspaces.packages}
-    - {file: lerna.json, json: packages, default: ["packages/*"]}
-```
-
-`packages` are the manifests that make a directory a workspace package; `members` where the members are declared (with `exclude` for uv's excludes, `default` when the key is absent). Each package is judged on its own dependencies, files and facts.
-
-```yaml
-# packs/python/ecosystem.yaml
-libraries:
-  # a named project with a build backend, no scripts, not private, not a Django site, and
-  # evidence it is published (classifiers, or CI that uploads)
-  - ecosystem: pypi
-    file: pyproject.toml
-    all:
-      - {key: project, is: table}
-      - {key: project.name, is: string}
-      - {key: build-system}
-      - not: {key: project.scripts}
-      # …
-      - any:
-          - {published: true}
-          - {key: project.classifiers, nonempty: true}
-```
-
-A library test is `key` (with `is`, `equals`, `nonempty`, `item_matches`), `files`, `published` (the `publish` evidence, `packs/release/ecosystem.yaml`), and `not`, `any`, `all`. It makes `detect: {library_any: [pypi]}` hold, for packs of rules about a published API.
-
-## `languages/<name>.yaml`
-
-```yaml
-# packs/python/languages/python.yaml
-name: python
-description: "Python sources and stubs"
-files: ["*.py", "*.pyi"]
-grammar: python
-parses: [py, py3, pyi, bzl, bazel]
-example: py
-ecosystem: pypi
-# app/models/__init__.py, src/app/models.py → app.models
-modules: {strip: '\.pyi?$', index: __init__, roots: [src], separator: "."}
-types:
-  engine: python
-  says: ty
-  edits: [py, pyi]
-```
-
-| Field | Meaning |
-|---|---|
-| `name` | the language, as a rule's `scope.language` names it |
-| `files` | the files a `grep` or `check` target of the language covers |
-| `grammar` | the ast-grep grammar its `ast-grep` targets parse with: one Forge links (`python`, `typescript`, `tsx`, `yaml`) |
-| `parses` | the extensions parsed with that grammar (an extension two grammars parse fails the build) |
-| `example` | the extension of a rule's example file |
-| `ecosystem` | the ecosystem whose packages its code imports: the examples' `deps` of it are installed |
-| `modules` | how a `where` module name is written from a path: `strip` removed, a trailing `/<index>`, a leading `<root>/`, `/` replaced by `separator` |
-| `types` | its types engine: the `engine` slot (an adapter's `types_engine.engine`), `says` (how docs name it), `edits` (extensions whose edit runs the edit-time typecheck), `deprecated` (`where deprecated` is answered) |
-
-TypeScript's has no `index` or `roots` (an import names the file) and answers `deprecated`:
-
-```yaml
-# packs/typescript/languages/typescript.yaml
-name: typescript
-description: "TypeScript and JavaScript sources"
-files: ["*.ts", "*.tsx", "*.mts", "*.cts", "*.js", "*.jsx", "*.mjs", "*.cjs"]
-grammar: tsx
-parses: [ts, mts, cts]
-example: ts
-ecosystem: npm
-# src/db/index.d.ts → src/db/index
-modules: {strip: '(\.d)?\.[cm]?[jt]sx?$'}
-types:
-  engine: typescript
-  says: "the project's TypeScript"
-  edits: [ts, mts, cts]
-  deprecated: true
-```
-
-Languages are built-in pack data, indexed when Forge is built so a hook reads them without parsing a pack. A local pack's `languages/` directory is refused, as its `provision` is: a language needs a grammar the binary links.
-
-## Adding an ecosystem or a language
-
-**A package manager of an existing ecosystem** (a new Python installer) is data only: a new pack with its `ecosystem.yaml` signals at a rank between the others', its dependency sources and locks (reusing a reader if the format is one Forge reads), its launchers, and an adapter with its `commands` for the guard. If its lock is a new format, add a reader to the ecosystem's `code.locks` and write it in `crates/forge-ecosystems/src/<pack>/`.
-
-**A third ecosystem** (Go modules, Cargo, Maven) is data plus code:
-
-1. Declare it in its pack's `ecosystem.yaml`: the id, `names`, `manager` and its fact, `environment`, `dependencies`, `locks`, `launchers`, `workspaces`.
-2. Write its code in a new module of `crates/forge-ecosystems` named after the pack (`src/go/`): a form for each manifest entry format (`go.mod`'s `require`), a reader for each lock, and a `names` normaliser if names do not compare as written. The build then registers them.
-3. Rules, offers and adapters can then name the ecosystem (`when.deps: [{ecosystem: go, …}]`).
-
-**A new grammar** is a Rust change, since the binary parses only what it links: add the tree-sitter grammar through `ast-grep-language`'s features in `crates/forge-check/Cargo.toml` (and `crates/forge-extensions` if extensions parse it), map it in `crates/forge-check/src/astgrep.rs`, and add its name to `GRAMMARS` in `crates/forge-packs/src/language.rs`. Then the language file is data.
-
-**A types engine for a language** needs a server (an adapter's `types_engine`) and the code that asks it (the ecosystem's `code.types`, in `crates/forge-ecosystems/src/<pack>/types.rs`), both built in. See [adapters](../adapters/#types_engine).
+A few data names are read by the engine itself, with entries from packs: `locks`, `comments`, `config-formats`,
+`hook-managers` (the hook managers the commit check can be added to, by rank) and `test-blocks` (how a language's
+tests are found). Their entries live in `data/<name>.yaml` of the packs that know them, such as
+`packs/git/data/hook-managers.yaml`.

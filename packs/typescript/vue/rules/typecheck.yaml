@@ -1,21 +1,18 @@
-id: typescript/vue/typecheck
 description: The project passes vue-tsc, which type-checks .vue files (vue-tsc --build for a tsconfig with references). Skipped until nuxt prepare has written .nuxt/ in a Nuxt project.
-scope: {language: any, files: ["**/*.vue", "**/*.ts", "**/*.tsx", "**/*.mts"]}
+scope: {files: ["**/*.vue", "**/*.ts", "**/*.tsx", "**/*.mts"]}
 enforce:
-  - target: check
-    stage: typecheck
-    run: |
-      if grep -q '\.nuxt/' tsconfig.json 2>/dev/null && [ ! -d .nuxt ]; then
-        printf 'forge:typescript/vue/typecheck skipped: no .nuxt/ (run nuxt prepare)\n'
-      elif grep -q '"references"' tsconfig.json 2>/dev/null; then
-        forge_do vue-tsc typecheck-build
-      else
-        forge_do vue-tsc typecheck
-      fi
-examples:
+  - run:
+      phase: typecheck
+      whole:
+        shell: |
+          if grep -q '\.nuxt/' tsconfig.json 2>/dev/null && [ ! -d .nuxt ]; then echo 'no .nuxt/ (run nuxt prepare)'; exit 77; fi
+          if grep -q '"references"' tsconfig.json 2>/dev/null; then {op:vue-tsc/typecheck-build}; else {op:vue-tsc/typecheck}; fi
+          s=$?; if [ $s -eq 2 ]; then exit 1; fi; exit $s
+tests:
   match:
-    - head: {tsconfig.json: "{\"compilerOptions\": {\"strict\": true, \"noEmit\": true, \"module\": \"esnext\", \"moduleResolution\": \"bundler\", \"target\": \"esnext\"}, \"include\": [\"src/**/*.ts\", \"src/**/*.vue\"]}\n"}
+    - head: {tsconfig.json: "{\"compilerOptions\": {\"strict\": true, \"noEmit\": true, \"module\": \"esnext\", \"moduleResolution\": \"bundler\", \"target\": \"esnext\"}, \"include\": [\"src/**/*.ts\", \"src/**/*.vue\"]}\n", src/Counter.vue: "<script setup lang=\"ts\">\nconst count: number = 1;\n</script>\n\n<template>\n  <p>{{ count }}</p>\n</template>\n"}
       files: {src/Counter.vue: "<script setup lang=\"ts\">\nconst count: number = \"one\";\n</script>\n\n<template>\n  <p>{{ count }}</p>\n</template>\n"}
   no_match:
-    - head: {tsconfig.json: "{\"compilerOptions\": {\"strict\": true, \"noEmit\": true, \"module\": \"esnext\", \"moduleResolution\": \"bundler\", \"target\": \"esnext\"}, \"include\": [\"src/**/*.ts\", \"src/**/*.vue\"]}\n"}
-      files: {src/Counter.vue: "<script setup lang=\"ts\">\nconst count: number = 1;\n</script>\n\n<template>\n  <p>{{ count }}</p>\n</template>\n"}
+    - head: {tsconfig.json: "{\"compilerOptions\": {\"strict\": true, \"noEmit\": true, \"module\": \"esnext\", \"moduleResolution\": \"bundler\", \"target\": \"esnext\"}, \"include\": [\"src/**/*.ts\", \"src/**/*.vue\"]}\n", src/Counter.vue: "<script setup lang=\"ts\">\nconst count: number = 1;\n</script>\n\n<template>\n  <p>{{ count }}</p>\n</template>\n"}
+      files: {src/Counter.vue: "<script setup lang=\"ts\">\nconst count: number = 2;\n</script>\n\n<template>\n  <p>{{ count }}</p>\n</template>\n"}
+  deps: [{ecosystem: npm, name: vue, version: 3.5.47}, {ecosystem: npm, name: typescript, version: 5.9.3}, {ecosystem: npm, name: vue-tsc, version: 3.3.13}]

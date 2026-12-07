@@ -3,32 +3,44 @@ title: Lifecycle
 description: What Forge does at each step, from forge apply to CI.
 ---
 
-import LifecycleSchema from "../../../components/LifecycleSchema.astro";
-
-Forge does not add a lifecycle of its own. It plugs into Claude Code's hook events, plus `forge apply` before the session and git and CI after it. The schema below is Claude Code's lifecycle with every Forge piece attached; grey filled pieces always run, dashed ones run when a rule needs them. Each rule's page shows these steps in one row, lit where the rule acts.
-
-<LifecycleSchema variant="overview" events={[]} />
-
-Forge acts at seven moments:
+Forge adds no lifecycle of its own. `forge apply` writes the setup before sessions; during a session Forge answers
+Claude Code's hook events; at commit time and in CI, `forge check` runs the same rules.
 
 | Step | What runs | What it can do |
 |---|---|---|
-| [**forge apply**](./apply/) | you run `forge apply` (and `forge status`) | detects packs, writes the setup, **audits** your tool configs |
-| [**Session start**](./session/#session-start) | `claude-forge hook session-start`; the rules files | **informs** Claude: the active packs' context |
-| [**Tool call**](./session/#tool-call) | Claude Code permissions and sandbox; `claude-forge hook pre-tool-use` | **blocks** or **asks** before a Bash command, a read or an edit |
-| [**After an edit**](./session/#after-an-edit) | `claude-forge hook post-tool-use` and its async type check | **fixes** formatting, **tells Claude** findings, **wakes Claude** on type errors |
-| [**Claude stops**](./stop/) | `user-prompt-submit` snapshots the tree; `stop` checks what the turn changed | **blocks** the stop until the change passes; hands over after 3 tries |
-| [**git commit**](./commit-ci/#pre-commit) | pre-commit hook → `claude-forge check --changed` | **blocks** the commit |
-| [**CI**](./commit-ci/#ci) | `claude-forge check --since <base>` on a pull request, `--all` on the default branch | **blocks** the build |
+| [**forge apply**](apply/) | you run `forge apply` | plans the repository, asks for decisions, writes norms files, settings and hook entries and tool configs, audits your tool configs, proposes setups |
+| [**Session start**](session/#session-start) | `claude-forge hook session-start`; the norms files | tells Claude the branch and changed files; Claude reads the active packs' norms |
+| [**Prompt**](session/#each-prompt) | `claude-forge hook prompt` | opens the turn and snapshots the tree; asks the capability selector |
+| [**Tool call**](session/#before-a-tool-call) | Claude Code's permissions and sandbox; `claude-forge hook pre-tool` | **denies** or **asks** before a command, a read or an edit |
+| [**After an edit**](session/#after-an-edit) | `claude-forge hook post-tool`, then an asynchronous type check | applies fixes, tells Claude the findings, wakes Claude on type errors |
+| [**Claude stops**](stop/) | `claude-forge hook stop` | runs the turn's change; error findings **block** the stop |
+| [**git commit**](commit-ci/#the-commit-check) | the pre-commit hook: `claude-forge check --changed` | blocks the commit on error findings |
+| [**CI**](commit-ci/#ci) | `claude-forge check --since <ref>`, `claude-forge check --all` | fails the job on error findings |
 
-Effects use the same colours everywhere: <span class="forge-effect" data-effect="blocks">blocks</span><span class="forge-effect" data-effect="asks">asks</span><span class="forge-effect" data-effect="feedback">tells Claude</span><span class="forge-effect" data-effect="wakes">wakes Claude</span><span class="forge-effect" data-effect="fixes">fixes</span><span class="forge-effect" data-effect="audits">audits config</span><span class="forge-effect" data-effect="informs">informs Claude</span>
+## One set of rules, one run policy per trigger
 
-## How the hooks are wired
+Every step that checks code runs the same active rules. What differs between them is the **run policy** of the
+trigger — what the run judges, what it may write, what blocks — and nothing else:
 
-`forge apply` writes the hook entries into `.claude/settings.json`. Each is a short `sh -c` wrapper around `claude-forge hook <event>`, one process per event. When `claude-forge` is not installed, the SessionStart entry shows you one message saying the checks are off and how to install Forge; every other entry exits 0, so Claude sees nothing.
+| | after an edit | Claude stops | commit | pull request | full report |
+|---|---|---|---|---|---|
+| judges | the edited files | the turn's change | the staged index | the branch | the whole project |
+| against | the turn's start | the turn's start | `HEAD` | the merge base | nothing |
+| phases | ratchets, patterns, format, lint (type check asynchronous) | all | all | all | all |
+| fixes | applied | applied | a finding says what to run | a finding says what to run | a finding says what to run |
+| tool downloads | no | yes | yes | yes | yes |
+| advice | once per turn | once per turn | shown, never blocks | not reported | listed |
+| budget | 45 s | 300 s | 300 s | 300 s | 1800 s |
 
-A failure of Forge itself (a tool that could not run, an engine that did not start, a budget that ran out) is a note for you, shown by `forge status`, and never blocks Claude.
+The full table, with every row, is behaviour 08.6 of [chapter 08](../reference/spec/08-runs/).
 
-## How fast the hooks are
+**Phases** run in this order: `format`, `lint`, `codegen`, `typecheck`, `migration`, `test`. In a stop, commit or
+pull-request run, a failing phase stops the later ones.
 
-Every hook runs on Claude's critical path, so each has a budget it is tested against (`FORGE_BUDGETS=1 cargo test --release -p forge-cli --test hook -- --ignored budgets`): a PreToolUse guard decision within 10 ms at p99, Forge's overhead after an edit within 30 ms, a session start within 200 ms, and Forge's own overhead at Stop within 300 ms (the project's own checks are capped separately).
+## Findings, advice and notes
+
+- A **finding** is about Claude's change and is for Claude: `src/calc.py:2 Use of possibly insecure function`.
+  It never names its rule or Forge.
+- **Advice** is a finding that never blocks; Claude reads it as `path:line Advice: …`, once per turn.
+- A **note** is for you, never Claude: a missing tool, a skipped check, a Forge failure. `forge status` and
+  `forge check` print them. A Forge failure is always a note: it never blocks Claude.

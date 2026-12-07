@@ -1,13 +1,21 @@
-//! A copy of the project with its virtual environments linked (a base tree, §10.6): the
-//! project's own code they import (`.pth` files, editable installs' finders) must come from the
-//! copy, through `PYTHONPATH`, and each environment's python must import none of it from the
-//! working tree.
+//! Prepare `python-paths`: a copy of the project with its virtual environments linked (a base tree). The project's
+//! own code those environments import (`.pth` files, editable installs' finders) must come from the copy, through
+//! `PYTHONPATH`, and each environment's python must import none of it from the working tree.
 
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::sync::LazyLock;
 
-/// The project modules a venv's python could import from the working tree.
+use forge_core::world::proc::Invocation;
+use forge_sdk::Ports;
+use forge_sdk::ecosystem::{EnvVar, NotIsolated, PrepareInput};
+use forge_sdk::files::{EntryKind, FileView};
+use regex::Regex;
+
+/// The variable the copy's paths go in.
+const PYTHONPATH: &str = "PYTHONPATH";
+
+/// The project modules a venv's python could import from the working tree (argv: root, venv).
 const PY_LEAKS: &str = r#"import importlib.util, os, sys
 root, venv = os.path.realpath(sys.argv[1]), os.path.realpath(sys.argv[2])
 def real(p):
@@ -35,101 +43,98 @@ for n in sorted(x for x in names if not x.startswith("__")):
 print(" ".join(leak[:5]))
 "#;
 
-/// Prepare `python-paths`: the repository paths the linked venvs (`venvs`, relative to `root`)
-/// add through their .pth files and editable finders, as their copies in `dest`, put first on
-/// `PYTHONPATH`; then each venv's python checks it imports no project module from the working
-/// tree (Err: why the copy is not isolated). No variable when the venvs add no path.
-pub fn python_paths(
-    root: &Path,
-    venvs: &[String],
-    dest: &Path,
-) -> Result<Vec<(String, OsString)>, String> {
+/// The repository paths the venvs add through their `.pth` files and editable finders, as their copies, put first
+/// on `PYTHONPATH`; then each venv's python checks it imports no project module from the working tree. No variable
+/// when the venvs add no path.
+pub(super) fn python_paths(input: &PrepareInput<'_>, ports: &Ports<'_>) -> Result<Vec<EnvVar>, NotIsolated> {
+    let repo = FileView::new(input.root);
     let mut paths: Vec<PathBuf> = Vec::new();
-    let mapping = regex::Regex::new(r#"'(/[^']+)'|"(/[^"]+)""#).expect("regex");
-    for v in venvs {
-        for lib in ["lib", "lib64"] {
-            let Ok(rd) = std::fs::read_dir(root.join(v).join(lib)) else {
-                continue;
-            };
-            for py in rd.flatten() {
-                let sp = py.path().join("site-packages");
-                let Ok(entries) = std::fs::read_dir(&sp) else {
-                    continue;
-                };
-                for e in entries.flatten() {
-                    let n = e.file_name().to_string_lossy().to_string();
-                    let text = std::fs::read_to_string(e.path()).unwrap_or_default();
-                    let mut found: Vec<PathBuf> = Vec::new();
-                    if n.ends_with(".pth") {
-                        found.extend(
-                            text.lines()
-                                .filter(|l| !l.starts_with("import") && !l.starts_with('#'))
-                                .map(PathBuf::from),
-                        );
-                    } else if n.starts_with("__editable__") && n.ends_with("finder.py") {
-                        for l in text.lines().filter(|l| l.starts_with("MAPPING")) {
-                            for c in mapping.captures_iter(l) {
-                                let p = c
-                                    .get(1)
-                                    .or_else(|| c.get(2))
-                                    .map(|m| m.as_str())
-                                    .unwrap_or("");
-                                if let Some(parent) = Path::new(p).parent() {
-                                    found.push(parent.to_path_buf());
-                                }
-                            }
-                        }
-                    }
-                    for p in found {
-                        if let Ok(rel) = p.strip_prefix(root) {
-                            let to = dest.join(rel);
-                            if !paths.contains(&to) {
-                                paths.push(to);
-                            }
-                        }
-                    }
+    for venv in input.environments {
+        for found in added_paths(&repo, venv) {
+            if let Ok(rel) = found.strip_prefix(input.root) {
+                let to = input.copy.join(rel);
+                if !paths.contains(&to) {
+                    paths.push(to);
                 }
             }
         }
     }
-    let pp = std::env::join_paths(
-        paths.iter().chain(
-            std::env::var_os("PYTHONPATH")
-                .map(|p| std::env::split_paths(&p).collect::<Vec<_>>())
-                .unwrap_or_default()
-                .iter(),
-        ),
-    )
-    .unwrap_or_default();
-    for v in venvs {
-        let python = root.join(v).join("bin/python");
-        if !python.exists() {
-            continue;
-        }
-        let venv_real = std::fs::canonicalize(root.join(v)).unwrap_or_else(|_| root.join(v));
-        let out = Command::new(&python)
-            .current_dir(dest)
-            .env("PYTHONPATH", &pp)
-            .args(["-c", PY_LEAKS])
-            .arg(root)
-            .arg(&venv_real)
-            .stdin(Stdio::null())
-            .stderr(Stdio::null())
-            .output()
-            .map_err(|_| format!("could not check which code {v}/bin/python imports"))?;
-        if !out.status.success() {
-            return Err(format!("could not check which code {v}/bin/python imports"));
-        }
-        let leak = String::from_utf8_lossy(&out.stdout).trim().to_string();
-        if !leak.is_empty() {
-            return Err(format!(
-                "{v}/bin/python imports {leak} from the working tree, not from the copy"
-            ));
+    let inherited: Vec<PathBuf> =
+        ports.env.get_os(PYTHONPATH).map(|p| std::env::split_paths(p).collect()).unwrap_or_default();
+    let joined = std::env::join_paths(paths.iter().chain(&inherited)).unwrap_or_default();
+    for venv in input.environments {
+        check_isolated(input, venv, &joined, ports)?;
+    }
+    Ok(if paths.is_empty() { Vec::new() } else { vec![EnvVar { name: PYTHONPATH.to_owned(), value: joined }] })
+}
+
+/// The files of a venv's site-packages directories (`lib*/<python>/site-packages`): (path, name).
+fn site_files(repo: &FileView, venv: &str) -> Vec<(String, String)> {
+    let mut out = Vec::new();
+    for lib in ["lib", "lib64"] {
+        let lib_dir = format!("{venv}/{lib}");
+        for py in repo.entries(&lib_dir).unwrap_or_default().into_iter().filter(|e| e.kind == EntryKind::Dir) {
+            let site = format!("{lib_dir}/{}/site-packages", py.name);
+            let files = repo.entries(&site).unwrap_or_default().into_iter().filter(|e| e.kind == EntryKind::File);
+            out.extend(files.map(|e| (format!("{site}/{}", e.name), e.name)));
         }
     }
-    Ok(if paths.is_empty() {
-        Vec::new()
+    out
+}
+
+/// The paths one site-packages file adds (its text read only when it adds some): a `.pth` file's lines, an editable
+/// finder's mapped packages' parents.
+fn file_paths(name: &str, text: impl FnOnce() -> String) -> Vec<PathBuf> {
+    static MAPPING: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"'(/[^']+)'|"(/[^"]+)""#).expect("a valid regex"));
+    if name.ends_with(".pth") {
+        return text().lines().filter(|l| !l.starts_with("import") && !l.starts_with('#')).map(PathBuf::from).collect();
+    }
+    if !(name.starts_with("__editable__") && name.ends_with("finder.py")) {
+        return Vec::new();
+    }
+    let text = text();
+    let mapped = text.lines().filter(|l| l.starts_with("MAPPING")).flat_map(|l| MAPPING.captures_iter(l));
+    mapped
+        .filter_map(|c| {
+            let p = c.get(1).or_else(|| c.get(2)).map_or("", |m| m.as_str());
+            Path::new(p).parent().map(Path::to_path_buf)
+        })
+        .collect()
+}
+
+/// The absolute paths a venv's site-packages add.
+fn added_paths(repo: &FileView, venv: &str) -> Vec<PathBuf> {
+    let read = |path: &str| repo.read_text(path).ok().flatten().unwrap_or_default();
+    site_files(repo, venv).into_iter().flat_map(|(path, name)| file_paths(&name, || read(&path))).collect()
+}
+
+/// The venv's python, run in the copy with `PYTHONPATH`, imports no project module from the working tree.
+fn check_isolated(
+    input: &PrepareInput<'_>,
+    venv: &str,
+    pythonpath: &OsString,
+    ports: &Ports<'_>,
+) -> Result<(), NotIsolated> {
+    let python = input.root.join(venv).join("bin/python");
+    if !python.exists() {
+        return Ok(());
+    }
+    let venv_real = std::fs::canonicalize(input.root.join(venv)).unwrap_or_else(|_| input.root.join(venv));
+    let inv = Invocation::new(&python)
+        .cwd(input.copy)
+        .env(PYTHONPATH, pythonpath)
+        .args(["-c", PY_LEAKS])
+        .arg(input.root)
+        .arg(&venv_real);
+    let cannot = || NotIsolated(format!("could not check which code {venv}/bin/python imports"));
+    let out = ports.proc.run(&inv).map_err(|_| cannot())?;
+    if !out.status.success() {
+        return Err(cannot());
+    }
+    let leak = out.stdout_text().trim().to_owned();
+    if leak.is_empty() {
+        Ok(())
     } else {
-        vec![("PYTHONPATH".to_string(), pp)]
-    })
+        Err(NotIsolated(format!("{venv}/bin/python imports {leak} from the working tree, not from the copy")))
+    }
 }

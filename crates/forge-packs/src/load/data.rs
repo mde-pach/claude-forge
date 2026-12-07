@@ -1,0 +1,109 @@
+//! Data files: read and merged by top-level key (02.31, 02.37), then checked against their consumers (02.38).
+
+use std::collections::BTreeMap;
+
+use serde_json::{Map, Value};
+
+use super::Ctx;
+use super::items::RELATED_KEY;
+use super::layout::{ItemKind, Layout};
+use crate::ids::DataName;
+use crate::issues::{FileRef, Issues, ptr};
+use crate::model::data::EngineData;
+use crate::model::files::RelatedRule;
+use crate::source::TreeFile;
+use crate::wire;
+
+/// Each data name's files, with their values as read.
+pub(super) type DataFiles = BTreeMap<DataName, Vec<(FileRef, Value)>>;
+
+/// Each data name's entries, by key.
+pub(super) type DataSet = BTreeMap<DataName, BTreeMap<String, Value>>;
+
+/// 02.37, 02.31: data files merged by top-level key; a key twice in packs is refused, the project layer's replaces.
+pub(super) fn read_data(layout: &Layout, ctx: &mut Ctx<'_>) -> (DataSet, DataFiles) {
+    let mut merged: BTreeMap<DataName, BTreeMap<String, (Value, FileRef)>> = BTreeMap::new();
+    let mut files = DataFiles::new();
+    let in_packs = layout.packs.values().flat_map(|dir| dir.items.get(&ItemKind::Data).into_iter().flatten());
+    for (stem, file) in in_packs {
+        let Some((name, map)) = read_file(stem, file, &mut files, ctx) else { continue };
+        let slot = merged.entry(name.clone()).or_default();
+        for (k, v) in map {
+            if let Some((_, prev)) = slot.get(&k) {
+                let m = format!("the data {name} key {k} is already defined in {prev} (02.37)");
+                ctx.issues.error(&file.file, ptr("", &k), m);
+                continue;
+            }
+            slot.insert(k, (v, file.file.clone()));
+        }
+    }
+    for (stem, file) in layout.layer.items.get(&ItemKind::Data).into_iter().flatten() {
+        let Some((name, map)) = read_file(stem, file, &mut files, ctx) else { continue };
+        merged.entry(name).or_default().extend(map.into_iter().map(|(k, v)| (k, (v, file.file.clone()))));
+    }
+    let out = merged.into_iter().map(|(n, m)| (n, m.into_iter().map(|(k, (v, _))| (k, v)).collect())).collect();
+    (out, files)
+}
+
+/// One data file's name and entries, kept in `files` as read.
+fn read_file(
+    stem: &str,
+    file: &TreeFile,
+    files: &mut DataFiles,
+    ctx: &mut Ctx<'_>,
+) -> Option<(DataName, Map<String, Value>)> {
+    let name = DataName::parse(stem).map_err(|e| ctx.issues.error(&file.file, "", e.to_string())).ok()?;
+    let Value::Object(map) = ctx.reader.yaml_of(&file.file, file.content.as_bytes(), &mut ctx.issues)? else {
+        ctx.issues.error(&file.file, "", "a data file is a mapping of entries (02 data/<name>.yaml)");
+        return None;
+    };
+    files.entry(name.clone()).or_default().push((file.file.clone(), Value::Object(map.clone())));
+    Some((name, map))
+}
+
+/// 02.38: every data name has a consumer, and each file matches the consumer's schema.
+pub(super) fn check_data(data: &DataSet, files: &DataFiles, ctx: &mut Ctx<'_>) {
+    // The engine data (03.56): the engine reads it, each name in its type.
+    let engine: BTreeMap<DataName, Value> =
+        EngineData::schemas().into_iter().filter_map(|(n, schema)| Some((DataName::parse(n).ok()?, schema))).collect();
+    ctx.data_consumed.extend(engine.keys().cloned());
+    for name in data.keys() {
+        let list = files.get(name).map(Vec::as_slice).unwrap_or_default();
+        if !ctx.data_consumed.contains(name) {
+            let m = format!("no code entry, rule enforcement or tool reader reads the data {name} (02.38)");
+            list.iter().for_each(|(file, _)| ctx.issues.error(file, "", m.clone()));
+            continue;
+        }
+        if ctx.related_data.contains(name) {
+            check_related(list, &mut ctx.issues);
+        }
+        let schema = engine.get(name).cloned().or_else(|| ctx.inventory.data_schema(name));
+        check_schema(name, schema, list, &mut ctx.issues);
+    }
+}
+
+/// 04.129: the `related` entries of a data `files_via` names are related-file rules.
+fn check_related(list: &[(FileRef, Value)], issues: &mut Issues) {
+    for (file, rules) in list.iter().filter_map(|(file, value)| Some((file, value.get(RELATED_KEY)?))) {
+        if let Err(e) = serde_json::from_value::<Vec<RelatedRule>>(rules.clone()) {
+            issues.error(file, ptr("", RELATED_KEY), format!("{e} (04.129)"));
+        }
+    }
+}
+
+/// Each file of `name` matches its consumer's `schema`; what the schema cannot say (a glob that does not compile),
+/// the engine data's type says.
+fn check_schema(name: &DataName, schema: Option<Value>, list: &[(FileRef, Value)], issues: &mut Issues) {
+    let Some(validator) = schema.and_then(|s| jsonschema::validator_for(&s).ok()) else { return };
+    for (file, value) in list {
+        let mut errors = wire::schema_errors(&validator, value);
+        if errors.is_empty() {
+            let entries = value.as_object().into_iter().flatten();
+            errors =
+                entries.filter_map(|(k, v)| Some((ptr("", k), EngineData::entry_error(name.as_str(), v)?))).collect();
+        }
+        for (at, message) in errors {
+            issues.error(file, at, message);
+        }
+    }
+}

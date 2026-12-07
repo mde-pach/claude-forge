@@ -1,32 +1,30 @@
-name: sql-migrations
 description: plain SQL migrations
-default: ["db/migration/**/*.sql", "supabase/migrations/*.sql", "db/migrations/*.sql"]
+files: ["db/migration/**/*.sql", "supabase/migrations/*.sql", "db/migrations/*.sql"]
 config:
   # Flyway's filesystem: locations replace its default
   - from:
-      - {file: flyway.conf, regex: '(?m)^\s*flyway\.locations\s*=\s*(.+)$'}
-      - {file: conf/flyway.conf, regex: '(?m)^\s*flyway\.locations\s*=\s*(.+)$'}
-      - {file: flyway.toml, toml: flyway.locations}
+      # flyway.locations' comma-separated locations, trimmed (blank ones left out)
+      - {file: flyway.conf, steps: [{capture: '(?m)^\s*flyway\.locations\s*=\s*(.+)$'}, {capture: '[^,\s](?:[^,]*[^,\s])?'}]}
+      - {file: conf/flyway.conf, steps: [{capture: '(?m)^\s*flyway\.locations\s*=\s*(.+)$'}, {capture: '[^,\s](?:[^,]*[^,\s])?'}]}
+      - {file: flyway.toml, format: toml, key: flyway.locations}
     values:
       dirs:
-        list: true
-        split: {sep: ",", in: [flyway.conf, conf/flyway.conf]}
-        skip_empty: true
-        strip_prefix: "filesystem:"
+        # a filesystem: location
+        steps: [{keep: '^filesystem:'}, {replace: ['^filesystem:', '']}]
         path: repo
         note: "{source}: location {value} is not a directory of the repository (set files: sql-migrations in forge.yaml)"
-    when: [dirs]
+    needs: [dirs]
     patterns: ["{dirs}/**/*.sql"]
     otherwise: ["db/migration/**/*.sql"]
   # Supabase, dbmate
   - patterns: ["supabase/migrations/*.sql", "db/migrations/*.sql"]
   # Sqitch: deploy scripts under core.top_dir
-  - from: [{exists: sqitch.plan}]
+  - from: [exists: sqitch.plan]
     values:
-      top: {from: {file: sqitch.conf, ini: core}, key: top_dir, path: repo, default: ""}
+      top: {from: {file: sqitch.conf, format: ini, key: core}, key: top_dir, path: repo, default: ""}
     patterns: ["{top}/deploy/**/*.sql"]
   # Atlas: each migration dir
-  - from: [{file: atlas.hcl, text: true}]
+  - from: [{file: atlas.hcl, format: text}]
     values:
-      dirs: {regex: '\bdir\s*=\s*"file://([^"?]+)', list: true, path: repo, default: [migrations]}
+      dirs: {steps: [{capture: '\bdir\s*=\s*"file://([^"?]+)'}], path: repo, default: [migrations]}
     patterns: ["{dirs}/*.sql"]

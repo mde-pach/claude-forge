@@ -1,87 +1,130 @@
 # Contributing to Forge
 
-Forge is one Rust binary built from the Cargo workspace in `crates/`; the built-in packs are YAML in `packs/`, embedded in it. This page says where each kind of change goes. The specification is [`SPECS.md`](SPECS.md), an index of [`spec/`](spec/); a change to behaviour changes the spec and its tests together.
+Forge is one Rust binary built from the Cargo workspace in `crates/`. The bundled packs are YAML in `packs/`,
+embedded in the binary at build time. The reference for what Forge does is the specification in [`spec/`](spec/): a
+change of behaviour changes the spec and its behaviour tests together. [`ARCHITECTURE.md`](ARCHITECTURE.md) is the
+map of the code: the pipeline, the crates by layer and the invariants each one keeps.
 
 ## Before you push
 
 ```sh
 cargo fmt --all
 cargo clippy --workspace --all-targets --locked -- -D warnings
-cargo test --workspace --locked
+cargo t
 ```
 
-`rust-toolchain.toml` pins the toolchain. What `forge apply` writes for the sample repositories in `fixtures/samples/` is pinned by `insta` snapshots (`crates/forge-cli/tests/snapshots/`): after a change that alters the output, review them with `cargo insta review` (from `cargo install cargo-insta`) and read the diff; it should show only what you meant to change.
+`rust-toolchain.toml` pins the toolchain; `rustfmt.toml` sets the format (width 120).
 
-Generated files have a test that rewrites them:
+## Workspace layout
 
-- `schemas/*.json` come from the loader's types: `UPDATE_SCHEMAS=1 cargo test -p forge-packs --test schemas`.
-- The model ids in the ai-models rules come from `packs/ai-models/models.tsv`: `FORGE_BLESS=1 cargo test -p forge-packs --test models_tsv`.
+```
+crates/            the workspace: one crate per boundary, by layer (ARCHITECTURE.md)
+packs/             the bundled packs, embedded in the binary by crates/forge-packs/build.rs
+spec/              the specification: chapters 01–12, numbered behaviours NN.M
+docs/              the documentation site (Astro, Bun)
+design/adr/        why Forge is built the way it is
+design/rework/     the rework plan, its log, the resolutions log and the pack migration
+install.sh, npm/, python/   the install routes (spec 12)
+```
 
-Tests that need the network or real tools are opt-in and run weekly in `.github/workflows/upstream.yml`: `FORGE_TEST_UPSTREAM=1` (newest npm/PyPI releases against the adapters), `FORGE_TEST_NETWORK=1` (real uv and pinned-tool downloads), `FORGE_TEST_INSTALL_TOOLS=1` with `FORGE_TEST_TOOLS=download` (pack examples with the real pinned tools: `cargo test -p forge-extensions --test code_examples --test data_examples --test infra_examples`). `FORGE_TEST_SANDBOX=1 cargo test -p forge-cli --test sandbox_testcontainers -- --nocapture` runs Testcontainers tests in Python and Node under Claude Code's sandbox runtime (`srt`) with the sandbox entries `forge apply` writes on this machine (needs Docker, `srt`, `uv`, `npm`; not in CI, which has no sandbox). Hook budgets: `FORGE_BUDGETS=1 cargo test --release -p forge-cli --test hook -- --ignored budgets`, on a quiet machine.
-
-The docs site (`docs/`, Astro) is built with Bun: `cd docs && bun install && bun run dev`. It reads `claude-forge packs dump --json`, the commands' `--help` and `schemas/`.
-
-## Where things live
+Where a change goes:
 
 | You want to change | Where |
 |---|---|
-| A rule, or a new one | `packs/<pack>/rules/<name>.yaml` (YAML only) |
-| A pack, or a new one | `packs/<path>/pack.yaml` (`detect`, `context`, `requires`, `tool_off`), `rules/`, `init/`; a sub-pack is a sub-directory with its own `pack.yaml` |
-| A capability (§20), or the capability file format | `packs/<pack>/capabilities/<name>.yaml`; the format and lints in `crates/forge-packs`, the gates and the capability engine in `crates/forge-capabilities` |
-| The pack format, its schema, the content lints | `crates/forge-packs` (`model.rs`, `adapter.rs`, `offer.rs`, `lint.rs`, …); `schemas/*.json` are generated from its types |
-| A file role (`@python-tests`) | `packs/<pack>/roles/<name>.yaml` (and §15.4) |
-| How a release of a tool is invoked, where the project configures it, how its output becomes findings | `packs/<pack>/adapters/<tool>.yaml`, in the pack that owns the tool (§16, §16.5 `findings` and `diagnostics`) |
-| A pinned tool, its version and its downloads | the adapter's `provision:` (§17.2); `crates/forge-tools` is the generic downloader and verifier, and names no tool |
-| What the guard knows of a command (its options, what its subcommands install or run) | the adapter's `commands:` (§9.7); the parser and matcher in `crates/forge-guard` (`checks/`, and `GuardCheck` in `forge-packs/src/model.rs`) |
-| An MCP server every session gets (Serena) | the adapter's `mcp:` (§17.8), `packs/code/adapters/serena.yaml`; the engine in `crates/forge-packs/src/mcp.rs` |
-| A language: its files, grammar, module rule, types engine | `packs/<pack>/languages/<name>.yaml` (§6.1); a new grammar is linked into the binary (`GRAMMARS` in `forge-packs/src/language.rs`, the `ast-grep-language` features in `crates/forge-check`) |
-| An ecosystem: its facts and signals, manifests, locks, environment, launchers | `packs/<pack>/ecosystem.yaml` (§5.3, §5.4); a format that needs real parsing (a lock, a manifest's entries, a version form) is `crates/forge-ecosystems/src/<pack>/`, declared by name in the ecosystem's `code` |
-| The types engine | `crates/forge-engine` (the daemon, LSP, the hub); the servers are adapters' `types_engine` (ty's, tsc's; §15.2), their code `crates/forge-ecosystems/src/<pack>/types.rs`, declared as the ecosystem's `code.types` |
-| Lists and tables a builtin or reader reads (lock files, a tool's config, the comment prefixes) | `packs/<pack>/builtins/<name>.yaml` (§6.4); a project replaces a key in `.forge/builtins/` |
-| A pack's extension (`forge_condor`, `forge_tflint`, …) | declared in its `pack.yaml` `extensions:`, its code a module of `crates/forge-extensions/src/<pack path>/` (§6.4) |
-| A setup offer `forge apply` makes | `packs/<pack>/offers/<name>.yaml` (§3.5); an action the generic forms cannot say is pack code, declared in `pack.yaml` `offer_code:`, in `crates/forge-extensions` (`offer.rs`, the pack's module) |
-| A pack's section of forge.yaml (`python:`, `docker:`) | the pack's `pack.yaml` `settings:`, merged into `schemas/forge.schema.json` |
-| The engine's builtins (`forge_do`, `forge_keys`, `forge_role`, …) | `crates/forge-check/src/builtins/` (the machinery, `forge_packs::extension::MACHINERY`) |
-| Config readers, key assertions, config edits shared by the engine | `crates/forge-helpers` |
-| Project facts, activation, placement | `crates/forge-detect` |
-| What gets written (rules files, settings, the lock, pre-commit) | `crates/forge-render` |
-| The checker: change sets, ast-grep and grep targets, stages, ratchets, `forge_do`, the readers | `crates/forge-check` |
-| Hook behaviour (`claude-forge hook <event>`) | `crates/forge-hooks` |
-| A command or its output | `crates/forge-cli` |
-| The cache and state layout; the launcher | `crates/forge-home`; `crates/forge-launcher` |
+| A rule, policy, capability, setup, tool, command model, role, norm | the pack's YAML under `packs/<pack>/` (layout in spec [02](spec/02-packs.md)); no Rust |
+| The format of a pack file, the loader, validation, the schemas | `crates/forge-packs` (wire types are private to it) |
+| Project facts, the `when:` condition, activation, decisions, the plan | `crates/forge-model` |
+| Bash parsing, command models, policy deciders, behaviour counting | `crates/forge-guard` |
+| The contract pack code is written against | `crates/forge-sdk` |
+| An ecosystem's code (a lock or manifest format), a pack extension | `crates/forge-ecosystems`, `crates/forge-extensions`, declared in the pack's `code:` list |
+| Finding, invoking, reading, configuring and downloading tools | `crates/forge-tools` |
+| The type service, the LSP hub, MCP servers | `crates/forge-services` |
+| Runs: triggers, the run policy, bases, rule runs, dispositions | `crates/forge-check` |
+| Capability triggers, gates, the capability selector port | `crates/forge-capabilities` |
+| What `forge apply` writes, the record, drift, `forge remove` | `crates/forge-apply` |
+| Hook events and the session | `crates/forge-app/src/hook`, Claude Code's side in `crates/forge-app/src/host` |
+| A command's use case (apply, status/explain/diff, remove, pack validate/test/dump, use) | `crates/forge-app` |
+| A command's flags, the composition root | `crates/forge-cli` |
+| The version launcher | `crates/forge-launcher` |
+| A behaviour test | `crates/forge-tests` |
 
-### Data or extension?
+Forge is the engine: no pack, tool, language or role name appears in an engine crate. A new case is pack data, a
+table cell or a variant. When a pack needs something the engine cannot express, say what is missing before changing
+the engine.
 
-Forge is the engine: no tool, framework or rule is named in its Rust. When a pack needs something new:
+### The World ports
 
-- **Logic several tools share is data**, a section of a schema the engine reads: a reader of line or JSON output (`findings`), config places (`config.places`), a fix summary (`diagnostics.fixes`). Add a field only when a second tool needs it, or when the one that does cannot do without it: a new field used by one file needs a reason in its doc comment and the spec.
-- **One tool's quirk, or real parsing, is code** the pack declares: an extension (`pack.yaml` `extensions:`, `crates/forge-extensions`) for a format or protocol no target expresses (Alembic's revision graph, a registry's API), an offer action (`offer_code:`) for a config that is code, or the ecosystem's `code` (`crates/forge-ecosystems`) for a lock or manifest format.
+The outside world enters only through `forge-core`'s ports (`crates/forge-core/src/world/`): `Env` (the environment,
+read once), `Home` (the cache and state roots), `Proc` (processes), `Git`, `Http` and `Clock`. `forge-cli` builds
+one `World` and passes down the parts each use case needs. Library crates never call `std::env::var`,
+`std::process::Command::new`, `SystemTime::now` or `std::env::current_dir`: `clippy.toml` disallows them, and the
+one port implementation that needs each carries an `#[expect(clippy::disallowed_methods)]`.
 
-## Recipes
+## Tests
 
-### A new rule
+Forge has behaviour tests only. They live in `crates/forge-tests`, drive the real `claude-forge` binary through its
+command line and the hook protocol, and never import a `forge_*` crate. Library crates have `test = false` and
+`doctest = false`; do not add `#[test]` or `#[cfg(test)]` to them.
 
-Add `packs/<pack>/rules/<name>.yaml` with `id: <pack>/<name>`, a one-sentence `description`, `scope`, `enforce` and `examples` (`match` and `no_match`, near misses included). Prefer, in order: a `tool` target (the project's linter already has the diagnostic) with an `ast-grep` stand-in, an `ast-grep` target, a `grep` target for text ast-grep cannot parse, a `check`, a `permission`, a `guard`. A guard matches the parsed command (`command: {name: git, sub: [push], flags_any: [--force]}`), never its raw text. The examples are its tests: `cargo test --workspace` runs them through the code that enforces each target. Agent-facing text (descriptions, context, findings) never names Forge's internals; the content lints fail if it does.
+```sh
+cargo t                          # builds forge-cli, then runs every test (behaviours and pack cases)
+cargo t -E 'test(/s09_/)'        # arguments go to nextest, on the behaviours: chapter 09 only
+cargo t -E 'binary(packs)'       # the pack test cases only
+NEXTEST_PROFILE=ci cargo t       # another nextest profile
+```
 
-### A new pack
+`cargo t` is an alias (`.cargo/config.toml`) for the `forge-t` program, which builds the binary under test with
+the optimised `forge-test` profile and then runs `cargo nextest run`. With no argument it runs the whole
+workspace; with arguments it adds `--test forge` unless they select the pack cases. Test names are module paths,
+so a filter never starts with `^`. Install
+[cargo-nextest](https://nexte.st/) first. The profiles are in `.config/nextest.toml`.
 
-Add a directory with a `pack.yaml` (`id` equal to its path, `level`, `detect`, optionally `requires`, `context` and `tool_off`). A child pack is a sub-directory with its own `pack.yaml`; it is active only under an active parent. Context is a list of items, each with an optional `when` (`deps`, `files`, `facts`, `packs`), and true for every machine: it depends only on repository content. Add a sample under `fixtures/samples/` when the pack changes what a typical project gets.
+- **Two test binaries.** `forge` (`tests/forge/`): one module per spec chapter (`s02_packs` … `s12_distribution`),
+  one test per behaviour, named `sNN_M_<slug>` after behaviour `NN.M`. `packs` (`tests/packs/`): one trial per test
+  case of every bundled rule, policy and capability, from `claude-forge pack test --json`.
+- **Real tools, one shared cache.** No tool is faked and nothing is skipped or gated by an environment variable. A
+  test that needs ruff gets the real pinned ruff. Tools are downloaded once into `<target>/forge-test-cache`, shared
+  by every test and every run (`FORGE_TEST_CACHE` moves it, e.g. to a directory CI caches). Every test has its own
+  temporary repository, `HOME` and state root.
+- **The capability selector.** Tests never call the real selector and never need its key. A loopback selector in
+  the test process answers what the test scripts and records each request. `forge pack test` replays each
+  capability's recorded answers (`capabilities/<name>.answers.json`). Recording them,
+  `forge pack test --record <id>…`, calls the real selector with the key: a person runs it by hand when a
+  capability's cases change, and commits the recordings. No test suite runs it.
 
-### A new extension
+How to write a test, and every fixture helper: [`crates/forge-tests/README.md`](crates/forge-tests/README.md).
 
-Declare it in its pack's `pack.yaml` under `extensions:` (`name`, `description`, the builtin `data`, `roles` and `tools` it reads, the `rules` that call it) and write its function in the module of `crates/forge-extensions` named after the pack (`packs/python/sqlalchemy/alembic` → `src/python/sqlalchemy/alembic/`). The build generates the registry from the declarations: a declaration without its function does not compile. A rule's check calls it as `forge_<name>`. Its findings are for the agent (`path:line description`); anything for the person (a tool that could not run, a skip) is a note, which never blocks. A local pack cannot declare one: its code ships with Forge.
+## Packs
 
-### A tool adapter, or a new release of a tool
+The bundled packs in `packs/` are source files: edit them directly. Check a pack change with:
 
-A check asks a tool for an operation (`forge_do <tool> <operation> {files}`), never with a command line of its own. The adapter, `packs/<pack>/adapters/<tool>.yaml` in the pack that owns the tool, lists version ranges, each citing the changelog entry that makes it a range, with the arguments of each operation there (`null`: that range cannot), and `verified`, the newest release it was proven on. When the weekly upstream job reports a newer release, read its changelog, add a range if something changed, and raise `verified`; for an npm or PyPI tool, add it to `REGISTRY` in `crates/forge-check/tests/upstream.rs`.
+```sh
+claude-forge pack validate              # every load issue and warning; exit 1 if the packs do not load
+claude-forge pack test <pack or item>…  # the named items' test cases (all when none)
+```
 
-## Writing specification tests
+Every rule and policy carries `tests` (`match` and `no_match`); every capability carries `tests` (`selected` and
+`not_selected`) and its recorded answers. The writing-packs pages of the site teach the format; the schemas are
+generated from the loader's types and committed in `schemas/`: after changing a wire type, run
+`cargo run -p forge-packs --example schemas -- schemas` (behaviour test `s02_50` fails while they differ).
 
-Behaviour in `spec/` is proven by Rust tests next to the code:
+## The spec and the resolutions log
 
-- Unit behaviour goes in the crate's `#[cfg(test)]` module; behaviour across crates in its `tests/*.rs` integration tests; end-to-end behaviour of the commands in `crates/forge-cli/tests/` (`apply.rs`, `hook.rs`, `check.rs`, `e2e.rs`), which run the built binary on a copy of a sample.
-- A test's name is the requirement, in the present tense (`second_apply_is_up_to_date`); a `//` comment above it explains.
-- Output that is long or easy to get subtly wrong is an `insta` snapshot; review changes with `cargo insta review`.
-- A test that needs a tool which may be missing says so and does not count as passed: it prints why it skipped, or uses a stand-in on PATH that can log its arguments for the test to assert. A test that needs the network or a real tool is opt-in through a `FORGE_TEST_*` variable, and runs in the weekly upstream job.
-- Tests do not depend on each other or on the machine: each works in its own temporary directory, with `FORGE_HOME` pointing into it.
-- Timing tests are `#[ignore]` and opt-in (`FORGE_BUDGETS=1`), run in release on a quiet machine.
+`spec/` is normative and written in the vocabulary of chapter 01's glossary. Each chapter has Definitions, numbered
+behaviours `NN.M` (one observable fact each, one test each), then Formats. Rationale goes to `design/adr/`, never to
+the spec.
+
+When the spec is silent, ambiguous or contradicts itself, the answer is recorded in the resolutions log,
+[`design/rework/R0-resolutions.md`](design/rework/R0-resolutions.md): one numbered line (`R<n>`) per decision, then the
+spec text is changed to match. Progress of the rework is in [`design/rework/LOG.md`](design/rework/LOG.md).
+
+## The documentation site
+
+```sh
+cd docs && bun install && bun run dev      # or: bun run build
+```
+
+The teaching pages are `docs/src/content/docs/`. The reference is generated: `bun run data` (run by `dev` and
+`build`) builds the binary and writes `docs/.data/` from `claude-forge pack dump` and every command's `--help`; the
+schema pages read `schemas/` and the spec pages render `spec/`. `bun run build` fails when a rule, policy or
+capability has no page or an internal link does not resolve.

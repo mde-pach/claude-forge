@@ -1,5 +1,3 @@
-id: python/numpy
 description: NumPy random generators, arrays and files.
-level: project
-detect:
-  deps_any: [{ecosystem: pypi, name: numpy}]
+when:
+  dep: {ecosystem: pypi, name: numpy}

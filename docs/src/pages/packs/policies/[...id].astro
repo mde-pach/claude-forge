@@ -1,0 +1,72 @@
+---
+// One page per policy: its permissions, command guards, sandbox entries or behaviour, its test cases, its file.
+import { Code } from "@astrojs/starlight/components";
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import Cases from "../../../components/Cases.astro";
+import { blobUrl, blockYaml, inlineYaml, leaf, packs, packUrl, policyKinds, REPO_URL, source, url } from "../../../lib/data";
+
+export function getStaticPaths() {
+  return [...packs().values()].flatMap((pack) => pack.policies.map((policy) => ({ params: { id: policy.id }, props: { policy } })));
+}
+
+const { policy: p } = Astro.props;
+const headings = [
+  ...(p.permissions?.length ? [{ depth: 2, slug: "permissions", text: "Permissions" }] : []),
+  ...(p.guards?.length ? [{ depth: 2, slug: "command-guards", text: "Command guards" }] : []),
+  ...(p.sandbox?.length ? [{ depth: 2, slug: "sandbox", text: "Sandbox" }] : []),
+  ...(p.behaviour ? [{ depth: 2, slug: "behaviour", text: "Behaviour" }] : []),
+  ...(p.tests ? [{ depth: 2, slug: "tests", text: "Tests" }] : []),
+  { depth: 2, slug: "file", text: "Policy file" },
+];
+---
+
+<StarlightPage frontmatter={{ title: leaf(p.id), description: p.description, editUrl: `${REPO_URL}/edit/main/${p.file}` }} headings={headings}>
+  <p><code>{p.id}</code> · a policy of the <a href={packUrl(p.pack)}>{p.pack}</a> pack</p>
+  <p>{p.description}</p>
+  <dl class="forge-props">
+    <div><dt>Active when</dt><dd>the <a href={packUrl(p.pack)}>{p.pack}</a> pack is active{p.when !== undefined && <>, and <code>{inlineYaml(p.when)}</code></>}</dd></div>
+    <div><dt>Decides with</dt><dd>{policyKinds(p).join(", ")}</dd></div>
+    {p.review && <div><dt>Review</dt><dd>{p.review}</dd></div>}
+  </dl>
+  <p>How policies decide and which wins: <a href={url("reference/spec/04-rules-and-policies/")}>spec 04</a>; when the session asks them: <a href={url("reference/spec/09-session/")}>spec 09</a>.</p>
+
+  {
+    p.permissions?.length ? (
+      <>
+        <h2 id="permissions">Permissions</h2>
+        <table>
+          <thead><tr><th>Decision</th><th>Rule</th><th>Via</th><th>Reason</th></tr></thead>
+          <tbody>{p.permissions.map((x) => <tr><td>{x.decision}</td><td><code>{x.rule}</code></td><td>{x.via ?? "settings"}</td><td>{x.reason ?? ""}</td></tr>)}</tbody>
+        </table>
+      </>
+    ) : null
+  }
+  {
+    p.guards?.length ? (
+      <>
+        <h2 id="command-guards">Command guards</h2>
+        {p.guards.map((g) => (
+          <>
+            <p><strong>{g.decision}</strong>{g.reason ? <>: {g.reason}</> : ""}</p>
+            <Code code={blockYaml(Object.fromEntries(Object.entries(g).filter(([k]) => k !== "decision" && k !== "reason")))} lang="yaml" />
+          </>
+        ))}
+      </>
+    ) : null
+  }
+  {
+    p.sandbox?.length ? (
+      <>
+        <h2 id="sandbox">Sandbox</h2>
+        <ul>{p.sandbox.map((s) => <li><code>sandbox.{s.key}</code> = <code>{JSON.stringify(s.value)}</code>{s.os ? ` (${s.os} only)` : ""}</li>)}</ul>
+      </>
+    ) : null
+  }
+  {p.behaviour && (<><h2 id="behaviour">Behaviour</h2><Code code={blockYaml(p.behaviour)} lang="yaml" /></>)}
+
+  {p.tests && (<><h2 id="tests">Tests</h2><Cases match={p.tests.match ?? []} noMatch={p.tests.no_match ?? []} /></>)}
+
+  <h2 id="file">Policy file</h2>
+  <p><a href={blobUrl(p.file)}><code>{p.file}</code></a></p>
+  <Code code={source(p.file)} lang="yaml" />
+</StarlightPage>

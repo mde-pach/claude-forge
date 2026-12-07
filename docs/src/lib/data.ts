@@ -1,11 +1,12 @@
-// Everything the site shows comes from here: the packs as Forge's own loader reads them
-// (`claude-forge packs dump --json`), its --help, and schemas/*.json. scripts/data.ts writes the
-// first two into docs/.data/ before every dev or build run. Functions re-read on every call so
-// the dev server follows a new dump.
-import { existsSync, readFileSync } from "node:fs";
+// Everything the reference shows comes from here: the packs (docs/.data/packs.json, in `claude-forge pack dump`'s
+// shape), the CLI's --help (docs/.data/cli.json), the JSON Schemas (the committed schemas/) and the spec (spec/*.md).
+// scripts/data.ts writes docs/.data/ before every dev or build run. Functions re-read on every call so the dev
+// server follows a new dump.
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { marked } from "marked";
-import type { Capability, CliHelp, Detect, Pack, Rule } from "./types";
+import { stringify } from "yaml";
+import type { Capability, CliHelp, DumpPack, Entry, Pack, Policy, Rule, Setup, Tool } from "./types";
 
 /** The repository root: the closest directory up from the working directory with packs/ and Cargo.toml (bundled pages cannot use import.meta.url). */
 function findRoot(): string {
@@ -17,23 +18,59 @@ function findRoot(): string {
 export const ROOT = findRoot();
 export const DATA = join(ROOT, "docs", ".data");
 export const REPO_URL = "https://github.com/mde-pach/claude-forge";
+export const blobUrl = (path: string) => `${REPO_URL}/blob/main/${path}`;
 
 function readData<T>(name: string): T {
   const file = join(DATA, name);
-  if (!existsSync(file)) throw new Error(`forge docs: ${file} is missing; run \`bun run data\` in docs/ (it runs claude-forge packs dump --json)`);
+  if (!existsSync(file)) throw new Error(`forge docs: ${file} is missing; run \`bun run data\` in docs/`);
   return JSON.parse(readFileSync(file, "utf8")) as T;
 }
 
-/** Every pack by id, in the loader's order. */
+const items = <T>(pack: string, entries: Record<string, Entry<T>>) => Object.entries(entries).map(([id, e]) => ({ ...e.value, id, pack, file: e.file }));
+
+/** Every pack by id, parents before their children. */
 export function packs(): Map<string, Pack> {
-  return new Map(readData<Pack[]>("packs.json").map((p) => [p.id, p]));
+  const dump = readData<{ packs: Record<string, DumpPack> }>("packs.json").packs;
+  const ids = Object.keys(dump).sort();
+  const parentOf = (id: string) => (id.includes("/") ? id.slice(0, id.lastIndexOf("/")) : undefined);
+  const out = new Map<string, Pack>();
+  for (const id of ids) {
+    const d = dump[id]!;
+    const m = d.manifest.value;
+    const root = id.split("/")[0]!;
+    out.set(id, {
+      id,
+      description: m.description,
+      level: dump[root]?.manifest.value.level ?? "project",
+      when: m.when,
+      norms: m.norms ?? [],
+      dir: dirname(d.manifest.file),
+      parent: parentOf(id),
+      children: ids.filter((c) => parentOf(c) === id),
+      rules: items(id, d.rules) as Rule[],
+      policies: items(id, d.policies) as Policy[],
+      capabilities: items(id, d.capabilities) as Capability[],
+      setups: items(id, d.setups) as Setup[],
+      tools: items(id, d.tools) as Tool[],
+      roles: Object.keys(d.roles),
+      commands: Object.keys(d.commands),
+    });
+  }
+  return out;
 }
 
 export const cliHelp = (): CliHelp[] => readData<CliHelp[]>("cli.json");
 
-/** A schema of schemas/, parsed. */
-export const schema = (name: "pack" | "rule" | "forge" | "capability" | "offer" | "adapter" | "role" | "language"): unknown =>
-  JSON.parse(readFileSync(join(ROOT, "schemas", `${name}.schema.json`), "utf8"));
+/** The published schemas (02.50): file kinds first, then engine data names (`data/<name>`). */
+export function schemas(): { name: string; schema: unknown }[] {
+  const dir = join(ROOT, "schemas");
+  const read = (sub: string) =>
+    readdirSync(join(dir, sub))
+      .filter((f) => f.endsWith(".schema.json"))
+      .sort()
+      .map((f) => ({ name: join(sub, f.replace(/\.schema\.json$/, "")), schema: JSON.parse(readFileSync(join(dir, sub, f), "utf8")) }));
+  return [...read(""), ...(existsSync(join(dir, "data")) ? read("data") : [])];
+}
 
 /** A site URL under the configured base. */
 export function url(path: string): string {
@@ -42,19 +79,20 @@ export function url(path: string): string {
 }
 
 export const packUrl = (id: string) => url(`packs/${id}/`);
-/** Each rule and capability has its own page, under the index of all of them. */
 export const ruleUrl = (id: string) => url(`packs/rules/${id}/`);
+export const policyUrl = (id: string) => url(`packs/policies/${id}/`);
 export const capabilityUrl = (id: string) => url(`packs/capabilities/${id}/`);
 
 export function markdown(md: string): string {
   return marked.parse(md, { async: false });
 }
 
-/** The rule file's text, as written in packs/. */
-export const ruleSource = (rule: Rule): string => readFileSync(join(ROOT, "packs", rule.file), "utf8");
+/** A file's text, from the repository root. */
+export const source = (file: string): string => readFileSync(join(ROOT, file), "utf8");
 
-/** The capability file's text, as written in packs/. */
-export const capabilitySource = (c: Capability): string => readFileSync(join(ROOT, "packs", c.file), "utf8");
+/** A value as one line of YAML flow style (conditions, matchers). */
+export const inlineYaml = (v: unknown): string => stringify(v, { collectionStyle: "flow", lineWidth: 0 }).trim();
+export const blockYaml = (v: unknown): string => stringify(v, { lineWidth: 0 }).trimEnd();
 
 export function lineage(all: Map<string, Pack>, id: string): Pack[] {
   const out: Pack[] = [];
@@ -66,32 +104,81 @@ export function leaf(id: string): string {
   return id.split("/").pop()!;
 }
 
-const values = (v: string | string[]) => (Array.isArray(v) ? v : [v]).join(" or ");
+/** The first sentence of a description, for one-line lists. */
+export const firstSentence = (s: string) => s.match(/^(.+?[.!?])(\s|$)/)?.[1] ?? s;
 
-/** One chip per way the pack is detected, every kind of `detect` included. */
-export function detectChips(d: Detect | undefined): string[] {
-  if (!d) return [];
-  return [
-    ...(d.always ? ["every project"] : []),
-    ...(d.files_any ?? []).map((f) => `file ${f}`),
-    ...(d.sources_any ?? []).map((f) => `source ${f}`),
-    ...(d.deps_any ?? []).map((x) => `${x.ecosystem} ${x.name}${x.version ? ` ${x.version}` : ""}`),
-    ...(d.library_any ?? []).map((e) => `publishes a ${e} library`),
-    ...(d.content_any ?? []).map((c) => `${c.files.join(", ")} containing /${c.pattern.length > 40 ? `${c.pattern.slice(0, 40)}…` : c.pattern}/`),
-    ...(d.yaml_keys?.length ? [`YAML with keys ${d.yaml_keys.join(", ")}`] : []),
-    ...Object.entries(d.facts_any ?? {}).map(([k, v]) => `${k}: ${values(v)}`),
-  ];
+/** The kind of each enforcement entry (its one key, 04.4). */
+export const enforcementKinds = (r: Rule): string[] => [...new Set(r.enforce.flatMap((e) => Object.keys(e)))];
+
+/** What a policy decides with: permissions, guards, sandbox, behaviour. */
+export const policyKinds = (p: Policy): string[] =>
+  [p.permissions?.length && "permission", p.guards?.length && "command guard", p.sandbox?.length && "sandbox", p.behaviour && "behaviour"].filter((x): x is string => !!x);
+
+// ---- the spec ---------------------------------------------------------------------------------------------------
+
+export interface Chapter {
+  /** The file stem, `02-packs`. */
+  slug: string;
+  /** `02. Packs`. */
+  title: string;
+  html: string;
+  headings: { depth: number; slug: string; text: string }[];
 }
 
-/** A context item's condition, as chips ("deps zod >=4", "packs biome"). */
-export function whenChips(w: { deps?: { ecosystem: string; name: string; version?: string }[]; files?: string[]; facts?: Record<string, string | string[]>; packs?: string[] } | undefined): string[] {
-  if (!w) return [];
-  return [
-    ...(w.deps ?? []).map((x) => `${x.ecosystem} ${x.name}${x.version ? ` ${x.version}` : ""}`),
-    ...(w.files ?? []).map((f) => `file ${f}`),
-    ...Object.entries(w.facts ?? {}).map(([k, v]) => `${k}: ${values(v)}`),
-    ...(w.packs?.length ? [`with ${w.packs.join(" or ")}`] : []),
-  ];
+const slugify = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/<[^>]+>/g, "")
+    .replace(/[`*]/g, "")
+    .replace(/[^a-z0-9 -]/g, "")
+    .trim()
+    .replace(/\s+/g, "-");
+
+/** A link of a spec file, as the site serves it: chapters to their pages, other repository files to GitHub. */
+function specLink(href: string): string {
+  if (/^[a-z]+:|^#/.test(href)) return href;
+  const [path, hash] = href.split("#");
+  const anchor = hash ? `#${hash}` : "";
+  const m = path!.match(/^(?:\.\/)?(\d\d-[a-z0-9-]+)\.md$/);
+  if (m) return url(`reference/spec/${m[1]}/`) + anchor;
+  if (path === "README.md" || path === "./README.md") return url("reference/spec/") + anchor;
+  return blobUrl(join("spec", path!)) + anchor;
 }
 
-export type { Capability, Pack, Rule };
+const chapterFiles = () =>
+  readdirSync(join(ROOT, "spec"))
+    .filter((f) => /^\d\d-.*\.md$/.test(f))
+    .sort();
+
+/** Every chapter's slug and title, in order (for the sidebar). */
+export const specChapters = (): { slug: string; title: string }[] =>
+  chapterFiles().map((f) => ({ slug: f.replace(/\.md$/, ""), title: readFileSync(join(ROOT, "spec", f), "utf8").match(/^# (.+)$/m)?.[1] ?? f }));
+
+/** Every chapter of spec/, in order, rendered; each behaviour `NN.M` gets the anchor `#NN.M`. */
+export const spec = (): Chapter[] => chapterFiles().map((f) => renderSpec(f.replace(/\.md$/, ""), readFileSync(join(ROOT, "spec", f), "utf8")));
+
+export function specReadme(): string {
+  return renderSpec("README", readFileSync(join(ROOT, "spec", "README.md"), "utf8")).html;
+}
+
+function renderSpec(slug: string, text: string): Chapter {
+  const title = text.match(/^# (.+)$/m)?.[1] ?? slug;
+  const body = text.replace(/^# .+\n/, "");
+  const headings: Chapter["headings"] = [];
+  const seen = new Map<string, number>();
+  const renderer = new marked.Renderer();
+  renderer.heading = function ({ tokens, depth, text: raw }) {
+    const inner = this.parser.parseInline(tokens);
+    let s = slugify(raw);
+    const n = seen.get(s) ?? 0;
+    seen.set(s, n + 1);
+    if (n) s = `${s}-${n}`;
+    if (depth <= 3) headings.push({ depth, slug: s, text: raw.replace(/[`*]/g, "") });
+    return `<h${depth} id="${s}">${inner}</h${depth}>\n`;
+  };
+  renderer.link = function ({ href, tokens }) {
+    return `<a href="${specLink(href)}">${this.parser.parseInline(tokens)}</a>`;
+  };
+  const html = (marked.parse(body, { async: false, renderer }) as string).replace(/<strong>(\d\d\.\d+)<\/strong>/g, (_, b) => `<strong id="${b}"><a href="#${b}">${b}</a></strong>`);
+  return { slug, title, html, headings };
+}

@@ -1,611 +1,696 @@
-//! Installing the pinned tools into the cache and finding them again: a generic downloader and
-//! verifier of what the built-in adapters' `provision` sections say (§17, [`crate::catalog`]).
+//! Provisioning (spec 06.84–06.103): Forge's pinned releases installed into the tool cache under a lock, checked
+//! against their sha256 before anything is extracted or run, package pins installed by their ecosystem's
+//! installer, the install state of each pin as a value, the network policy fixed once per invocation, and the
+//! PATH directories that expose pins to a session.
 //!
-//! Layout under `<cache>/tools/<name>/<version>/`:
-//!
-//! | source        | contents                                         | executable              |
-//! |---------------|--------------------------------------------------|-------------------------|
-//! | release asset | its `files` (`uv`, `uvx`; `bun`; the binary)     | the first file          |
-//! | package       | what its installer leaves, a launcher, marker    | `bin/<binary>`, or the installer's `bin` |
-//!
-//! Downloads are built in a temporary sibling and renamed into place, so their directory
-//! exists only when complete. A package install cannot be moved after the fact (installers
-//! record absolute paths), so it is built in place and counts as installed only once its
-//! `.forge-installed` marker is written last. Every install runs under the tool version's lock
-//! file. `<cache>/path/` holds only the pinned tools' `path` executables (uv's `uv` and `uvx`).
+//! Every install holds `<cache>/tools/<tool>/.<version>.lock`, checks the state again once it has the lock, and
+//! builds the release beside its directory before renaming it into place, so `tools/<tool>/<version>/` exists
+//! only when complete (06.86, 06.88). A package install cannot move once built (installers record absolute
+//! paths): it is built in place and counts only once its marker is written, last (06.91).
 
-use std::fs;
+mod path;
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::fmt;
+use std::fs::{self, File};
 use std::io;
+use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::sync::Mutex;
+use std::time::Duration;
 
-use forge_core::{Note, NoteKind};
-use forge_home::Home;
+use forge_core::archive::ArchiveError;
+use forge_core::fs::{is_executable, write_atomic};
+use forge_core::hash::Sha256Hex;
+use forge_core::ids::{ReleaseVersion, ToolId};
+use forge_core::output::{Note, NoteKind, NoteSubject};
+use forge_core::platform::{Libc, Platform};
+use forge_core::release::{self, FetchError};
+use forge_core::world::env::Switch;
+use forge_core::world::home::{Home, LayerAccess, RepoId};
+use forge_core::world::http::{Http, HttpError};
+use forge_core::world::proc::{Invocation, Proc};
+pub use forge_packs::model::tool_provision::{Asset, Installs, Package, PinSource, Provision, Release};
+use serde::{Deserialize, Serialize};
 
-use crate::archive::{self, Kind};
-use crate::catalog::{Catalog, Installs, Package, Pin, Source};
-use crate::env_file::sh_quote;
-use crate::fsutil::{self, FileLock, TempPath};
-use crate::http::{self, Http};
-use crate::platform::Platform;
+use crate::spec::ToolSpecs;
 
-/// Written last into a package install: its presence means the install completed.
+/// Written last into a package install: its presence means the install completed (06.91).
 pub const MARKER: &str = ".forge-installed";
 
-/// One tool after [`Provisioner::ensure_all`].
+// ---------------------------------------------------------------------------------------------------------------
+// The pin
+
+/// The asset keys of `platform`, most specific first (`Linux-x86_64-musl`, then `Linux-x86_64`).
+pub fn platform_keys(platform: Platform) -> Vec<String> {
+    let base = format!("{}-{}", platform.os_name(), platform.arch_name());
+    match platform.libc {
+        Libc::Musl => vec![format!("{base}-musl"), base],
+        Libc::System => vec![base],
+    }
+}
+
+/// Why this invocation may not download (06.96).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Offline {
+    /// `FORGE_NO_DOWNLOAD` is set.
+    Disabled,
+    /// A hook or command on the hot path.
+    HotPath,
+}
+
+/// Whether this invocation of Forge may download anything; fixed once per invocation (06.96).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum NetPolicy {
+    /// Downloads and installs are allowed.
+    Allowed,
+    /// Only what is already in the tool cache.
+    CacheOnly(Offline),
+}
+
+impl NetPolicy {
+    /// The policy of an invocation whose own kind `wants` a policy (06.96's table), overridden by
+    /// `FORGE_NO_DOWNLOAD`.
+    pub fn decide(downloads: Switch, wants: NetPolicy) -> NetPolicy {
+        match downloads {
+            Switch::Off => NetPolicy::CacheOnly(Offline::Disabled),
+            Switch::On => wants,
+        }
+    }
+}
+
+/// How long an installer may run.
+const INSTALL_TIMEOUT: Duration = Duration::from_secs(15 * 60);
+
+/// A failed install, as remembered (06.94) and reported.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct InstallFailure {
+    /// The note kind (06.93).
+    pub kind: NoteKind,
+    /// The note's text.
+    pub text: String,
+}
+
+/// The state of one pin in the tool cache (spec 06 "Install state").
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Provisioned {
-    pub name: String,
-    pub version: String,
-    pub path: PathBuf,
-    /// Installed by this call (rather than found in the cache).
-    pub installed_now: bool,
+pub enum InstallState {
+    /// Nowhere.
+    Absent,
+    /// A package directory without its marker: removed and installed again under `allowed`.
+    Incomplete,
+    /// Installed; the executable, and the layer that holds it.
+    Installed {
+        /// The executable.
+        exe: PathBuf,
+        /// The layer holding it.
+        layer: LayerAccess,
+    },
+    /// The last install failed with this error (06.94).
+    Failed(InstallFailure),
 }
 
-/// What [`Provisioner::ensure_all`] did: the tools it has, and a note for each it has not.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct ProvisionReport {
-    pub tools: Vec<Provisioned>,
-    pub notes: Vec<Note>,
-}
-
-/// Installs and finds the tools of a [`Catalog`] in a [`Home`]'s cache.
-#[derive(Debug)]
-pub struct Provisioner {
-    home: Home,
-    catalog: Catalog,
-    platform: Option<Platform>,
-    http: Http,
-}
-
-/// `{key}` placeholders of an installer's texts replaced by their values; other braces are kept.
-fn fill(text: &str, vars: &[(&str, &str)]) -> String {
-    forge_core::template::fill_with(text, vars)
-}
-
-/// A launcher word, quoted for sh unless it is plain.
-fn sh_word(w: &str) -> String {
-    if !w.is_empty()
-        && w.bytes()
-            .all(|b| b.is_ascii_alphanumeric() || b"_./=-".contains(&b))
-    {
-        w.to_owned()
-    } else {
-        sh_quote(w)
-    }
-}
-
-impl Provisioner {
-    /// Forge's tool table, this machine's platform, HTTPS downloads.
-    pub fn new(home: Home) -> Provisioner {
-        Provisioner::with(home, Catalog::builtin(), Platform::current(), Http::new())
-    }
-
-    pub fn with(
-        home: Home,
-        catalog: Catalog,
+/// An install did not happen. Each is a note and never fails a check (06.93).
+#[derive(Debug, thiserror::Error)]
+pub enum ProvisionError {
+    /// No asset for this platform (or Forge publishes nothing for it).
+    #[error("{}", no_platform(tool, version, &platform_name(*platform)))]
+    NoPlatform {
+        /// The tool.
+        tool: ToolId,
+        /// Its pin.
+        version: ReleaseVersion,
+        /// The machine, when Forge knows it.
         platform: Option<Platform>,
-        http: Http,
-    ) -> Provisioner {
+    },
+    /// The policy forbids downloading.
+    #[error("Forge's {tool} {version} is not installed and downloads are off here")]
+    Offline {
+        /// The tool.
+        tool: ToolId,
+        /// Its pin.
+        version: ReleaseVersion,
+        /// Why.
+        why: Offline,
+    },
+    /// The download failed (network, registry).
+    #[error("could not download {tool} {version} ({url}): {source}")]
+    Download {
+        /// The tool.
+        tool: ToolId,
+        /// Its pin.
+        version: ReleaseVersion,
+        /// The URL.
+        url: String,
+        /// Why.
+        #[source]
+        source: HttpError,
+    },
+    /// The asset's sha256 is not the pin's (06.87).
+    #[error(
+        "The downloaded {tool} {version} ({url}) does not match its pinned sha256 {want} (got {got}), so it was not installed"
+    )]
+    Checksum {
+        /// The tool.
+        tool: ToolId,
+        /// Its pin.
+        version: ReleaseVersion,
+        /// The URL.
+        url: String,
+        /// The pinned sha256.
+        want: Sha256Hex,
+        /// The downloaded sha256.
+        got: Sha256Hex,
+    },
+    /// The verified asset does not hold the pin's files.
+    #[error("could not unpack {tool} {version}: {source}")]
+    Extract {
+        /// The tool.
+        tool: ToolId,
+        /// Its pin.
+        version: ReleaseVersion,
+        /// Why.
+        #[source]
+        source: ArchiveError,
+    },
+    /// No pinned tool installs the package's ecosystem.
+    #[error("{tool} {version} needs an installer of {ecosystem} packages, and Forge pins none")]
+    NoInstaller {
+        /// The tool.
+        tool: ToolId,
+        /// Its pin.
+        version: ReleaseVersion,
+        /// The ecosystem.
+        ecosystem: String,
+    },
+    /// The installer failed.
+    #[error("{by} could not install {tool} {version} ({why})")]
+    Installer {
+        /// The installer.
+        by: ToolId,
+        /// The tool.
+        tool: ToolId,
+        /// Its pin.
+        version: ReleaseVersion,
+        /// The installer's last line, or the reason it could not run.
+        why: String,
+    },
+    /// The install left no executable (06.92).
+    #[error("{by} installed {package} {version} but it has no {binary} executable")]
+    NoExecutable {
+        /// The installer.
+        by: ToolId,
+        /// The package.
+        package: String,
+        /// Its pin.
+        version: ReleaseVersion,
+        /// The executable.
+        binary: String,
+    },
+    /// A repackaged binary is not the upstream one (06.90).
+    #[error(
+        "The {tool} {version} binary {by} installed does not match the upstream sha256 {want} (got {got}), so it was removed"
+    )]
+    Repackaged {
+        /// The installer.
+        by: ToolId,
+        /// The tool.
+        tool: ToolId,
+        /// Its pin.
+        version: ReleaseVersion,
+        /// The upstream sha256.
+        want: Sha256Hex,
+        /// The installed binary's.
+        got: Sha256Hex,
+    },
+    /// The cache cannot be written.
+    #[error("could not install {tool} {version} into Forge's cache: {what} ({source})")]
+    Cache {
+        /// The tool.
+        tool: ToolId,
+        /// Its pin.
+        version: ReleaseVersion,
+        /// What failed.
+        what: String,
+        /// Why.
+        #[source]
+        source: io::Error,
+    },
+    /// The last install failed, and this invocation does not retry (06.94).
+    #[error("{}", .0.text)]
+    Remembered(InstallFailure),
+}
+
+impl ProvisionError {
+    /// Its note kind (06.93).
+    pub fn note_kind(&self) -> NoteKind {
+        match self {
+            ProvisionError::NoPlatform { .. } | ProvisionError::Offline { .. } => NoteKind::MissingTool,
+            ProvisionError::Download { .. } | ProvisionError::Installer { .. } => NoteKind::Machine,
+            ProvisionError::Checksum { .. }
+            | ProvisionError::Extract { .. }
+            | ProvisionError::NoExecutable { .. }
+            | ProvisionError::Repackaged { .. } => NoteKind::Config,
+            ProvisionError::NoInstaller { .. } | ProvisionError::Cache { .. } => NoteKind::ForgeFailure,
+            ProvisionError::Remembered(f) => f.kind,
+        }
+    }
+
+    /// The note it gives, about its tool.
+    pub fn note(&self, tool: &ToolId) -> Note {
+        Note::new(self.note_kind(), self.to_string()).about(NoteSubject::Tool(tool.clone()))
+    }
+
+    /// What is remembered of it; `None` for what is not a failure of the install itself (the policy, a
+    /// remembered failure).
+    fn remembered(&self) -> Option<InstallFailure> {
+        match self {
+            ProvisionError::Offline { .. } | ProvisionError::Remembered(_) => None,
+            e => Some(InstallFailure { kind: e.note_kind(), text: e.to_string() }),
+        }
+    }
+}
+
+/// What [`Provisioner::ensure_all`] did (06.99).
+#[derive(Debug, Default)]
+pub struct ProvisionReport {
+    /// The pins installed by this process.
+    pub installed: Vec<(ToolId, ReleaseVersion)>,
+    /// Each failure, once (a shared installer's failure is reported for the first tool that needed it).
+    pub failures: Vec<(ToolId, ProvisionError)>,
+}
+
+impl ProvisionReport {
+    /// `installed <tool> <version>, …`, when anything was installed.
+    pub fn installed_line(&self) -> Option<String> {
+        (!self.installed.is_empty()).then(|| {
+            let list: Vec<String> = self.installed.iter().map(|(t, v)| format!("{t} {v}")).collect();
+            format!("installed {}", list.join(", "))
+        })
+    }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// The provisioner
+
+/// Installs and finds Forge's pins in the tool cache, under one network policy.
+#[derive(Debug)]
+pub struct Provisioner<'w> {
+    home: &'w Home,
+    repo: &'w RepoId,
+    http: &'w Http,
+    proc: &'w Proc,
+    specs: &'w ToolSpecs,
+    platform: Option<Platform>,
+    net: NetPolicy,
+    /// The pins it installed, whoever asked (a resolution installs a pin first, 06.24): `ensure_all` reports them, so
+    /// `forge apply` says what it installed even when its analysis did the download (06.99).
+    installed: Mutex<Vec<(ToolId, ReleaseVersion)>>,
+}
+
+/// What a provisioner works with: the World's parts it uses and the pins it knows.
+#[derive(Debug, Clone, Copy)]
+pub struct ProvisionWorld<'w> {
+    /// The cache and state roots.
+    pub home: &'w Home,
+    /// The repository whose failure memory it keeps (06.94).
+    pub repo: &'w RepoId,
+    /// Downloads.
+    pub http: &'w Http,
+    /// Installers.
+    pub proc: &'w Proc,
+    /// The tools, with their pins.
+    pub specs: &'w ToolSpecs,
+    /// This machine.
+    pub platform: Option<Platform>,
+}
+
+impl<'w> Provisioner<'w> {
+    /// A provisioner under `net`.
+    pub fn new(world: ProvisionWorld<'w>, net: NetPolicy) -> Provisioner<'w> {
         Provisioner {
-            home,
-            catalog,
-            platform,
-            http,
+            home: world.home,
+            repo: world.repo,
+            http: world.http,
+            proc: world.proc,
+            specs: world.specs,
+            platform: world.platform,
+            net,
+            installed: Mutex::new(Vec::new()),
         }
     }
 
-    pub fn home(&self) -> &Home {
-        &self.home
+    fn installed(&self) -> std::sync::MutexGuard<'_, Vec<(ToolId, ReleaseVersion)>> {
+        self.installed.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
-    pub fn catalog(&self) -> &Catalog {
-        &self.catalog
+    /// The network policy.
+    pub fn net(&self) -> NetPolicy {
+        self.net
     }
 
-    fn spec(&self, name: &str) -> Option<Pin> {
-        self.catalog.get(name).copied()
+    /// The home whose cache it uses.
+    pub fn home(&self) -> &'w Home {
+        self.home
     }
 
-    fn dir(&self, spec: &Pin) -> Option<PathBuf> {
-        self.home.tool_dir(spec.tool, spec.version).ok()
+    fn cache_err(pin: &Provision, what: impl Into<String>) -> impl FnOnce(io::Error) -> ProvisionError + '_ {
+        let what = what.into();
+        move |source| ProvisionError::Cache { tool: pin.tool.clone(), version: pin.version.clone(), what, source }
     }
 
-    /// The installer of a package's ecosystem, and what it installs as.
-    fn installer(&self, p: &Package) -> Option<(Pin, Installs)> {
-        let i = self.catalog.installer(p.ecosystem).copied()?;
-        Some((i, i.installs?))
+    fn installer_of(&self, pin: &Provision, p: &Package) -> Result<(&'w Provision, &'w Installs), ProvisionError> {
+        self.specs
+            .installer(&p.ecosystem)
+            .and_then(|s| s.provision.as_ref())
+            .and_then(|ip| ip.installs.as_ref().map(|i| (ip, i)))
+            .ok_or_else(|| ProvisionError::NoInstaller {
+                tool: pin.tool.clone(),
+                version: pin.version.clone(),
+                ecosystem: p.ecosystem.clone(),
+            })
     }
 
-    /// The placeholders of an installer's texts for a package (`{installer}` and `{bin}` aside).
-    fn vars<'a>(
-        &'a self,
-        spec: &'a Pin,
-        p: &'a Package,
-        i: &'a Installs,
-        dir: &'a str,
-        tools: &'a str,
-    ) -> Vec<(&'a str, &'a str)> {
-        vec![
-            ("dir", dir),
-            ("tools", tools),
-            ("name", spec.tool),
-            ("package", p.name),
-            ("version", spec.version),
-            ("binary", p.binary),
-            ("runtime", i.runtime.map_or("", |r| r.1)),
-        ]
+    /// `{tools}`: the installer's shared cache and runtimes (`tools/.shared/<installer>/`).
+    fn shared(&self, installer: &Provision) -> PathBuf {
+        self.home.tool_shared_dir(&installer.tool)
     }
 
-    fn exe(&self, spec: &Pin, dir: &Path) -> Option<PathBuf> {
-        match spec.source {
-            Source::Release(r) => Some(dir.join(r.files.first().copied().unwrap_or(spec.tool))),
-            Source::Package(p) => {
-                let (_, i) = self.installer(&p)?;
-                if !i.launch.is_empty() {
-                    return Some(dir.join("bin").join(p.binary));
+    /// The executable of `pin` installed in `dir`.
+    fn exe_in(&self, pin: &Provision, dir: &Path) -> Result<PathBuf, ProvisionError> {
+        match &pin.source {
+            PinSource::Release(r) => Ok(dir.join(r.files.first().map_or(pin.tool.as_str(), String::as_str))),
+            PinSource::Package(p) => {
+                let (installer, i) = self.installer_of(pin, p)?;
+                if i.launch.is_some() {
+                    return Ok(dir.join("bin").join(&p.binary));
                 }
-                let d = dir.to_str()?;
-                let tools = self.home.tools_dir();
-                let t = tools.to_str()?;
-                Some(dir.join(fill(i.bin, &self.vars(spec, &p, &i, d, t))))
+                let d = dir.to_string_lossy();
+                let tools = self.shared(installer);
+                let t = tools.to_string_lossy();
+                Ok(dir.join(forge_core::template::fill(&i.bin, &package_vars(pin, p, i, &d, &t))))
             }
         }
     }
 
-    fn complete(&self, spec: &Pin, dir: &Path) -> bool {
-        let Some(exe) = self.exe(spec, dir) else {
-            return false;
+    fn complete(&self, pin: &Provision, dir: &Path) -> Option<PathBuf> {
+        let exe = self.exe_in(pin, dir).ok()?;
+        let done = match &pin.source {
+            PinSource::Release(r) => r.files.iter().all(|f| is_executable(&dir.join(f))),
+            PinSource::Package(_) => dir.join(MARKER).is_file() && is_executable(&exe),
         };
-        match spec.source {
-            Source::Release(r) => {
-                fsutil::is_executable(&exe)
-                    && r.files.iter().all(|f| fsutil::is_executable(&dir.join(f)))
+        done.then_some(exe)
+    }
+
+    /// The repository's failure memory, `<state>/<repo-id>/tools/failures.json` (06.94, chapter 12).
+    fn failures_path(&self) -> PathBuf {
+        self.home.repo_state_dir(self.repo).join("tools").join("failures.json")
+    }
+
+    /// The remembered failures, by `<tool>@<version>`; an absent or unreadable file remembers none.
+    fn failures(&self) -> BTreeMap<String, InstallFailure> {
+        fs::read(self.failures_path()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
+    }
+
+    /// Remembers `failure` for `pin`, or forgets the pin's failure (`None`), under the memory's own lock.
+    fn remember(&self, pin: &Provision, failure: Option<InstallFailure>) {
+        let path = self.failures_path();
+        let Some(dir) = path.parent() else { return };
+        if fs::create_dir_all(dir).is_err() {
+            return;
+        }
+        let Ok(lock) = File::create(dir.join(".failures.lock")) else {
+            return;
+        };
+        if lock.lock().is_err() {
+            return;
+        }
+        let mut all = self.failures();
+        let key = failure_key(pin);
+        let changed = match failure {
+            Some(f) => all.insert(key, f.clone()).is_none_or(|old| old != f),
+            None => all.remove(&key).is_some(),
+        };
+        if changed && let Ok(bytes) = serde_json::to_vec_pretty(&all) {
+            let _ = write_atomic(&path, &bytes);
+        }
+        drop(lock);
+    }
+
+    /// The pin's install state: a few `stat`s and at most one small read, safe on a hook's hot path.
+    pub fn state(&self, pin: &Provision) -> InstallState {
+        for layer in self.home.tool_cache_layers() {
+            let dir = layer.tool_dir(&pin.tool, &pin.version);
+            if let Some(exe) = self.complete(pin, &dir) {
+                return InstallState::Installed { exe, layer: layer.access() };
             }
-            Source::Package(_) => dir.join(MARKER).is_file() && fsutil::is_executable(&exe),
+        }
+        if let Some(f) = self.failures().remove(&failure_key(pin)) {
+            return InstallState::Failed(f);
+        }
+        if self.home.writable_tool_cache().tool_dir(&pin.tool, &pin.version).exists() {
+            return InstallState::Incomplete;
+        }
+        InstallState::Absent
+    }
+
+    /// The pin's executable, installing it first (and its installer) when the policy allows (06.24, 06.86).
+    pub fn ensure(&self, pin: &Provision) -> Result<PathBuf, ProvisionError> {
+        match (self.state(pin), self.net) {
+            (InstallState::Installed { exe, .. }, _) => return Ok(exe),
+            (InstallState::Failed(f), NetPolicy::CacheOnly(_)) => {
+                return Err(ProvisionError::Remembered(f));
+            }
+            (_, NetPolicy::CacheOnly(why)) => {
+                return Err(ProvisionError::Offline { tool: pin.tool.clone(), version: pin.version.clone(), why });
+            }
+            (_, NetPolicy::Allowed) => {}
+        }
+        let layer = self.home.writable_tool_cache();
+        let dir = layer.tool_dir(&pin.tool, &pin.version);
+        let lock = release::lock_file(&layer.tool_lock(&pin.tool, &pin.version))
+            .map_err(Self::cache_err(pin, "cannot create its lock"))?;
+        lock.lock().map_err(Self::cache_err(pin, "cannot lock its directory"))?;
+        // Another process may have installed it while this one waited for the lock.
+        if let Some(exe) = self.complete(pin, &dir) {
+            return Ok(exe);
+        }
+        let result = self.install(pin, &dir);
+        match result.as_ref().map_err(ProvisionError::remembered) {
+            Ok(_) => {
+                self.remember(pin, None);
+                self.installed().push((pin.tool.clone(), pin.version.clone()));
+            }
+            Err(Some(f)) => self.remember(pin, Some(f)),
+            Err(None) => {}
+        }
+        drop(lock);
+        result
+    }
+
+    fn install(&self, pin: &Provision, dir: &Path) -> Result<PathBuf, ProvisionError> {
+        match &pin.source {
+            PinSource::Release(r) => self.install_release(pin, r, dir),
+            PinSource::Package(p) => self.install_package(pin, p, dir),
         }
     }
 
-    /// Makes sure the pinned tool is installed and `<cache>/path` holds its `path` executables,
-    /// and nothing but the pinned tools'. What `forge apply` calls for uv.
-    pub fn ensure_on_path(&self, tool: &str) -> Result<PathBuf, Note> {
-        let spec = self.spec(tool).ok_or_else(|| unknown(tool))?;
-        let exe = self.ensure(spec.tool)?;
-        self.link_path_dir(&spec, &exe).map_err(|e| {
-            io_note(
-                &spec,
-                &format!("cannot link it into {}", self.home.path_dir().display()),
-                e,
-            )
+    fn install_release(&self, pin: &Provision, r: &Release, dir: &Path) -> Result<PathBuf, ProvisionError> {
+        let no_platform = || ProvisionError::NoPlatform {
+            tool: pin.tool.clone(),
+            version: pin.version.clone(),
+            platform: self.platform,
+        };
+        let platform = self.platform.ok_or_else(no_platform)?;
+        let asset = platform_keys(platform).iter().find_map(|k| r.assets.get(k)).ok_or_else(no_platform)?;
+        let v = [("version", pin.version.as_str())];
+        let url = format!("{}{}", forge_core::template::fill(&r.url, &v), forge_core::template::fill(&asset.file, &v));
+        let names: Vec<&str> = r.files.iter().map(String::as_str).collect();
+        let (tool, version) = (pin.tool.clone(), pin.version.clone());
+        let stage = release::fetch(self.http, &url, &asset.sha256, &names, dir).map_err(|e| match e {
+            FetchError::Download(HttpError::Checksum { expected, actual }) => {
+                ProvisionError::Checksum { tool, version, url: url.clone(), want: expected, got: actual }
+            }
+            FetchError::Download(source) => ProvisionError::Download { tool, version, url: url.clone(), source },
+            FetchError::Extract(source) => ProvisionError::Extract { tool, version, source },
+            FetchError::Cache { what, source } => Self::cache_err(pin, what)(source),
         })?;
+        if dir.exists() {
+            fs::remove_dir_all(dir).map_err(Self::cache_err(pin, "cannot remove an incomplete install"))?;
+        }
+        fs::rename(stage.keep(), dir).map_err(Self::cache_err(pin, "cannot move it into place"))?;
+        self.complete(pin, dir).ok_or_else(|| {
+            Self::cache_err(pin, "it is incomplete after its install")(io::Error::other("missing executable"))
+        })
+    }
+
+    fn install_package(&self, pin: &Provision, p: &Package, dir: &Path) -> Result<PathBuf, ProvisionError> {
+        let (installer, i) = self.installer_of(pin, p)?;
+        let installer_exe = self.ensure(installer)?;
+        if dir.exists() {
+            fs::remove_dir_all(dir).map_err(Self::cache_err(pin, "cannot remove an incomplete install"))?;
+        }
+        fs::create_dir_all(dir).map_err(Self::cache_err(pin, "cannot create its directory"))?;
+        let d = dir.to_string_lossy().into_owned();
+        let tools_dir = self.shared(installer);
+        let tools = tools_dir.to_string_lossy().into_owned();
+        let mut vars = package_vars(pin, p, i, &d, &tools);
+        if let Some(m) = &i.manifest {
+            fs::write(dir.join(&m.file), forge_core::template::fill(&m.text, &vars))
+                .map_err(Self::cache_err(pin, format!("cannot write {}", m.file)))?;
+        }
+        // From the tool's directory, so no project's or person's config of the installer applies (06.89).
+        let mut inv = Invocation::new(&installer_exe)
+            .args(i.args.iter().map(|a| forge_core::template::fill(a, &vars)))
+            .cwd(dir)
+            .timeout(INSTALL_TIMEOUT);
+        for (k, v) in &i.env {
+            inv = inv.env(k, forge_core::template::fill(v, &vars));
+        }
+        for k in &i.unset {
+            inv = inv.env_remove(k);
+        }
+        let failed = |why: String| ProvisionError::Installer {
+            by: installer.tool.clone(),
+            tool: pin.tool.clone(),
+            version: pin.version.clone(),
+            why,
+        };
+        let out = self.proc.run(&inv).map_err(|e| failed(e.to_string()))?;
+        if !out.status.success() {
+            let stderr = out.stderr_text();
+            let why = stderr.lines().rev().map(str::trim).find(|l| !l.is_empty()).unwrap_or("no error message");
+            return Err(failed(why.to_owned()));
+        }
+        let built = dir.join(forge_core::template::fill(&i.bin, &vars));
+        let missing = || {
+            let _ = fs::remove_dir_all(dir);
+            ProvisionError::NoExecutable {
+                by: installer.tool.clone(),
+                package: p.name.clone(),
+                version: pin.version.clone(),
+                binary: p.binary.clone(),
+            }
+        };
+        // a launched binary need not be executable itself
+        let present = if i.launch.is_some() { built.exists() } else { is_executable(&built) };
+        if !present {
+            return Err(missing());
+        }
+        let exe = match &i.launch {
+            None => built.clone(),
+            Some(words) => {
+                let inst = installer_exe.to_string_lossy().into_owned();
+                let bin = built.to_string_lossy().into_owned();
+                vars.push(("installer", &inst));
+                vars.push(("bin", &bin));
+                let line: Vec<String> =
+                    words.iter().map(|w| forge_core::shell::quote(&forge_core::template::fill(w, &vars))).collect();
+                let exe = dir.join("bin").join(&p.binary);
+                let script = format!("#!/bin/sh\nexec {} \"$@\"\n", line.join(" "));
+                fs::create_dir_all(dir.join("bin"))
+                    .and_then(|()| fs::write(&exe, script))
+                    .and_then(|()| fs::set_permissions(&exe, fs::Permissions::from_mode(0o755)))
+                    .map_err(Self::cache_err(pin, "cannot write its launcher"))?;
+                exe
+            }
+        };
+        if !p.sha256.is_empty() {
+            let no_platform = || {
+                let _ = fs::remove_dir_all(dir);
+                ProvisionError::NoPlatform {
+                    tool: pin.tool.clone(),
+                    version: pin.version.clone(),
+                    platform: self.platform,
+                }
+            };
+            let platform = self.platform.ok_or_else(no_platform)?;
+            let want = platform_keys(platform).iter().find_map(|k| p.sha256.get(k)).ok_or_else(no_platform)?;
+            let got = Sha256Hex::of_file(&built).map_err(Self::cache_err(pin, "cannot read the installed binary"))?;
+            if &got != want {
+                let _ = fs::remove_dir_all(dir);
+                return Err(ProvisionError::Repackaged {
+                    by: installer.tool.clone(),
+                    tool: pin.tool.clone(),
+                    version: pin.version.clone(),
+                    want: want.clone(),
+                    got,
+                });
+            }
+        }
+        fs::write(dir.join(MARKER), format!("{} {}\n", pin.tool, pin.version))
+            .map_err(Self::cache_err(pin, "cannot finish the install"))?;
         Ok(exe)
     }
 
-    /// Links the tool's `path` executables into its own directory of the PATH directory,
-    /// `<cache>/path/<tool>/`: a session puts on the agent's PATH only the tools it should have
-    /// (ty without uv in a Poetry project).
-    fn link_path_dir(&self, spec: &Pin, exe: &Path) -> io::Result<()> {
-        let path_dir = self.home.path_dir();
-        let dir = path_dir.join(spec.tool);
-        fs::create_dir_all(&dir)?;
-        for name in spec.path {
-            let target = exe.with_file_name(name);
-            let link = dir.join(name);
-            if fs::read_link(&link).is_ok_and(|t| t == target) {
-                continue;
-            }
-            fsutil::replace_symlink(&target, &link)?;
-        }
-        // Only the pinned tools' own: anything else there would also land on the agent's PATH.
-        let keep = self.catalog.path_tools();
-        for entry in fs::read_dir(&path_dir)? {
-            let entry = entry?;
-            let p = entry.path();
-            let own = keep.iter().find(|(t, _)| entry.file_name() == **t);
-            match own {
-                Some((_, names)) if p.is_dir() && !p.is_symlink() => {
-                    for e in fs::read_dir(&p)?.flatten() {
-                        if !names.iter().any(|n| e.file_name() == **n) {
-                            let _ = fs::remove_file(e.path());
-                        }
+    /// Installs the pins of `tools` and of every installer they need (06.99), never stopping at a failure, and
+    /// links the PATH directories. A shared failure (an installer's) is reported once.
+    pub fn ensure_all<'a>(&self, tools: impl IntoIterator<Item = &'a ToolId>) -> ProvisionReport {
+        let mut report = ProvisionReport::default();
+        let mut failed_installers: BTreeSet<ToolId> = BTreeSet::new();
+        let wanted: BTreeSet<&ToolId> = tools.into_iter().collect();
+        for pin in wanted.into_iter().filter_map(|id| self.specs.get(id)?.provision.as_ref()) {
+            match self.ensure(pin) {
+                Ok(_) if self.installed().iter().any(|(t, v)| *t == pin.tool && *v == pin.version) => {
+                    report.installed.push((pin.tool.clone(), pin.version.clone()));
+                }
+                Ok(_) => {}
+                Err(e) => {
+                    let repeated =
+                        matches!(&e, ProvisionError::Installer { by, .. } if !failed_installers.insert(by.clone()));
+                    if !repeated {
+                        report.failures.push((pin.tool.clone(), e));
                     }
                 }
-                _ => {
-                    let _ = fs::remove_dir_all(&p).or_else(|_| fs::remove_file(&p));
-                }
             }
         }
-        Ok(())
-    }
-
-    /// Ensures each tool (for `forge apply`), a tool with `path` executables linked into
-    /// `<cache>/path`. Never stops at the first failure.
-    pub fn ensure_all<'a>(&self, names: impl IntoIterator<Item = &'a str>) -> ProvisionReport {
-        let mut report = ProvisionReport::default();
-        for name in names {
-            let Some(spec) = self.spec(name) else {
-                report.notes.push(unknown(name));
-                continue;
-            };
-            let before = self.resolve(name).is_some();
-            let r = if spec.path.is_empty() {
-                self.ensure(name)
-            } else {
-                self.ensure_on_path(name)
-            };
-            match r {
-                Ok(path) => report.tools.push(Provisioned {
-                    name: spec.tool.to_owned(),
-                    version: spec.version.to_owned(),
-                    path,
-                    installed_now: !before,
-                }),
-                Err(n) => report.notes.push(n),
-            }
+        if let Err(e) = self.link_path_dirs() {
+            report.failures.push(*e);
         }
         report
     }
-
-    fn install(&self, spec: &Pin, dir: &Path) -> Result<(), Note> {
-        match spec.source {
-            Source::Release(r) => {
-                let files: Vec<&str> = if r.files.is_empty() {
-                    vec![spec.tool]
-                } else {
-                    r.files.to_vec()
-                };
-                self.install_asset(spec, dir, &files)
-            }
-            Source::Package(p) => {
-                let (installer, i) = self.installer(&p).ok_or_else(|| {
-                    needs(
-                        spec,
-                        &format!("an installer of {} packages", p.ecosystem),
-                        "Forge's tool table has none",
-                    )
-                })?;
-                let exe = self.ensure(installer.tool)?;
-                self.install_package(spec, dir, &p, &installer, &i, &exe)
-            }
-        }
-    }
-
-    fn install_asset(&self, spec: &Pin, dir: &Path, names: &[&str]) -> Result<(), Note> {
-        let platform = self.platform.ok_or_else(|| no_platform(spec, None))?;
-        let (base, asset) = spec
-            .asset_for(&platform.lookup_keys())
-            .ok_or_else(|| no_platform(spec, Some(platform)))?;
-        let parent = dir.parent().expect("tool dirs have a parent");
-        let url = format!("{base}{}", asset.file);
-        let dl = TempPath::new(fsutil::temp_sibling(parent, "download"));
-        let got = self
-            .http
-            .download(&url, dl.path(), http::MAX_DOWNLOAD)
-            .map_err(|e| {
-                Note::new(
-                    NoteKind::Environment,
-                    format!(
-                        "Could not download {} {} ({url}): {e}. The checks that use it are skipped until it is downloaded; `forge apply` tries again.",
-                        spec.tool, spec.version
-                    ),
-                )
-            })?;
-        if got != asset.sha256 {
-            return Err(Note::new(
-                NoteKind::Setup,
-                format!(
-                    "The downloaded {} {} ({url}) does not match its pinned sha256 {} (got {got}), so it was not installed. The checks that use it are skipped.",
-                    spec.tool, spec.version, asset.sha256
-                ),
-            ));
-        }
-        let stage = TempPath::new(fsutil::temp_sibling(parent, "stage"));
-        fs::create_dir(stage.path())
-            .map_err(|e| io_note(spec, "cannot create its directory", e))?;
-        archive::extract(dl.path(), Kind::of(asset.file), names, stage.path()).map_err(|e| {
-            Note::new(
-                NoteKind::Setup,
-                format!(
-                    "Could not unpack {} {} ({url}): {e}. The checks that use it are skipped.",
-                    spec.tool, spec.version
-                ),
-            )
-        })?;
-        fsutil::replace_dir(stage, dir).map_err(|e| io_note(spec, "cannot move it into place", e))
-    }
-
-    fn fresh_dir(spec: &Pin, dir: &Path) -> Result<(), Note> {
-        if dir.exists() {
-            fs::remove_dir_all(dir)
-                .map_err(|e| io_note(spec, "cannot remove an incomplete install", e))?;
-        }
-        fs::create_dir_all(dir).map_err(|e| io_note(spec, "cannot create its directory", e))
-    }
-
-    /// A package, installed by its ecosystem's installer as the installer's `installs` says.
-    fn install_package(
-        &self,
-        spec: &Pin,
-        dir: &Path,
-        p: &Package,
-        installer: &Pin,
-        i: &Installs,
-        installer_exe: &Path,
-    ) -> Result<(), Note> {
-        Self::fresh_dir(spec, dir)?;
-        let utf8 = |p: &Path| -> Result<String, Note> {
-            p.to_str().map(str::to_owned).ok_or_else(|| {
-                io_note(
-                    spec,
-                    "its path is not UTF-8",
-                    io::Error::other("non-UTF-8 cache path"),
-                )
-            })
-        };
-        let d = utf8(dir)?;
-        let tools = utf8(&self.home.tools_dir())?;
-        let vars = self.vars(spec, p, i, &d, &tools);
-        if let Some((file, text)) = i.manifest {
-            fs::write(dir.join(file), fill(text, &vars))
-                .map_err(|e| io_note(spec, &format!("cannot write its {file}"), e))?;
-        }
-        let mut cmd = Command::new(installer_exe);
-        cmd.args(i.args.iter().map(|a| fill(a, &vars)))
-            // Run from the tool's directory, so no project's configuration applies.
-            .current_dir(dir);
-        for (k, v) in i.env {
-            cmd.env(k, fill(v, &vars));
-        }
-        for k in i.unset {
-            cmd.env_remove(k);
-        }
-        run(spec, installer.tool, cmd)?;
-        let built = dir.join(fill(i.bin, &vars));
-        let missing = || {
-            let _ = fs::remove_dir_all(dir);
-            Note::new(
-                NoteKind::Setup,
-                format!(
-                    "{} installed {} {} but it has no `{}` executable; the checks that use it are skipped.",
-                    installer.tool, p.name, spec.version, p.binary
-                ),
-            )
-        };
-        let exe = if i.launch.is_empty() {
-            if !fsutil::is_executable(&built) {
-                return Err(missing());
-            }
-            built
-        } else {
-            if !built.exists() {
-                return Err(missing());
-            }
-            let inst = utf8(installer_exe)?;
-            let bin = utf8(&built)?;
-            let mut all = vars.clone();
-            all.push(("installer", &inst));
-            all.push(("bin", &bin));
-            let words: Vec<String> = i.launch.iter().map(|w| sh_word(&fill(w, &all))).collect();
-            let wrapper = format!("#!/bin/sh\nexec {} \"$@\"\n", words.join(" "));
-            let exe = dir.join("bin").join(p.binary);
-            fs::create_dir_all(dir.join("bin"))
-                .and_then(|()| fs::write(&exe, wrapper))
-                .and_then(|()| archive::set_executable(&exe))
-                .map_err(|e| io_note(spec, "cannot write its launcher", e))?;
-            exe
-        };
-        if !p.sha256.is_empty() {
-            self.check_binary(spec, dir, &exe, installer.tool, p.sha256)?;
-        }
-        write_marker(spec, dir)
-    }
-
-    /// For a package that repackages an upstream binary: it must be that binary.
-    fn check_binary(
-        &self,
-        spec: &Pin,
-        dir: &Path,
-        exe: &Path,
-        by: &str,
-        shas: &[(&str, &str)],
-    ) -> Result<(), Note> {
-        let platform = self.platform.ok_or_else(|| no_platform(spec, None))?;
-        let keys = platform.lookup_keys();
-        let Some(want) = keys
-            .iter()
-            .find_map(|k| shas.iter().find(|(p, _)| p == k).map(|(_, s)| *s))
-        else {
-            let _ = fs::remove_dir_all(dir);
-            return Err(no_platform(spec, Some(platform)));
-        };
-        let got = http::sha256_file(exe).map_err(|e| io_note(spec, "cannot read it", e))?;
-        if got != want {
-            let _ = fs::remove_dir_all(dir);
-            return Err(Note::new(
-                NoteKind::Setup,
-                format!(
-                    "The {} {} binary {by} installed does not match the upstream release's sha256 {want} (got {got}), so it was removed. The checks that use it are skipped.",
-                    spec.tool, spec.version
-                ),
-            ));
-        }
-        Ok(())
-    }
 }
 
-impl Provisioner {
-    /// The tool's executable when it is already installed. Never downloads: a couple of
-    /// `stat` calls, safe on a hook's hot path.
-    pub fn resolve(&self, tool: &str) -> Option<PathBuf> {
-        let spec = self.spec(tool)?;
-        let dir = self.dir(&spec)?;
-        if self.complete(&spec, &dir) {
-            self.exe(&spec, &dir)
-        } else {
-            None
+/// The text of a pin without an asset for this platform (06.29 `no-platform`, 06.93).
+pub(crate) fn no_platform(tool: &ToolId, version: &ReleaseVersion, platform: &str) -> String {
+    format!("Forge has no pinned {tool} {version} for {platform}; the checks that use it are skipped")
+}
+
+/// How notes name the machine: its platform, else "this platform".
+pub(crate) fn platform_name(platform: Option<Platform>) -> String {
+    platform.map_or_else(|| "this platform".to_owned(), |p| p.to_string())
+}
+
+/// A pin's key in the failure memory.
+fn failure_key(pin: &Provision) -> String {
+    format!("{}@{}", pin.tool, pin.version)
+}
+
+fn package_vars<'a>(
+    pin: &'a Provision,
+    p: &'a Package,
+    i: &'a Installs,
+    dir: &'a str,
+    tools: &'a str,
+) -> Vec<(&'a str, &'a str)> {
+    vec![
+        ("dir", dir),
+        ("tools", tools),
+        ("name", pin.tool.as_str()),
+        ("package", p.name.as_str()),
+        ("version", pin.version.as_str()),
+        ("binary", p.binary.as_str()),
+        ("runtime", i.runtime.as_ref().map_or("", |r| r.version.as_str())),
+    ]
+}
+
+impl fmt::Display for NetPolicy {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            NetPolicy::Allowed => f.write_str("allowed"),
+            NetPolicy::CacheOnly(Offline::Disabled) => f.write_str("cache-only (disabled)"),
+            NetPolicy::CacheOnly(Offline::HotPath) => f.write_str("cache-only (hot-path)"),
         }
-    }
-
-    /// The tool's executable, installing it (and its package's installer first) if
-    /// it is missing. May download: call it only where a person waits anyway (`forge
-    /// apply`, session start in the background, `forge check`). A failure is a note for
-    /// the person: the checks that need the tool are skipped, never failed.
-    pub fn ensure(&self, tool: &str) -> Result<PathBuf, Note> {
-        let spec = self.spec(tool).ok_or_else(|| unknown(tool))?;
-        let dir = self.dir(&spec).ok_or_else(|| {
-            Note::new(
-                NoteKind::ForgeFailure,
-                format!("Forge's tool table pins {tool} to an invalid version."),
-            )
-        })?;
-        let exe = self.exe(&spec, &dir).ok_or_else(|| {
-            needs(
-                &spec,
-                "an installer of its packages",
-                "Forge's tool table has none",
-            )
-        })?;
-        if self.complete(&spec, &dir) {
-            return Ok(exe);
-        }
-        let parent = dir.parent().expect("tool dirs have a parent");
-        let _lock = FileLock::acquire(&parent.join(format!(".{}.lock", spec.version)))
-            .map_err(|e| io_note(&spec, "cannot lock its directory", e))?;
-        // Another process may have installed it while we waited.
-        if !self.complete(&spec, &dir) {
-            self.install(&spec, &dir)?;
-        }
-        Ok(exe)
-    }
-}
-
-fn run(spec: &Pin, by: &str, mut cmd: Command) -> Result<(), Note> {
-    let out = cmd
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::piped())
-        .output()
-        .map_err(|e| {
-            Note::new(
-                NoteKind::ForgeFailure,
-                format!(
-                    "Could not run {by} to install {} {}: {e}.",
-                    spec.tool, spec.version
-                ),
-            )
-        })?;
-    if out.status.success() {
-        return Ok(());
-    }
-    let stderr = String::from_utf8_lossy(&out.stderr);
-    let why = stderr
-        .lines()
-        .rev()
-        .map(str::trim)
-        .find(|l| !l.is_empty())
-        .unwrap_or("no error message");
-    Err(Note::new(
-        NoteKind::Environment,
-        format!(
-            "{by} could not install {} {} ({why}). The checks that use it are skipped until it is installed; `forge apply` tries again.",
-            spec.tool, spec.version
-        ),
-    ))
-}
-
-fn write_marker(spec: &Pin, dir: &Path) -> Result<(), Note> {
-    fs::write(
-        dir.join(MARKER),
-        format!("{} {}\n", spec.tool, spec.version),
-    )
-    .map_err(|e| io_note(spec, "cannot finish the install", e))
-}
-
-fn unknown(name: &str) -> Note {
-    Note::new(
-        NoteKind::ForgeFailure,
-        format!("Forge has no pinned tool named {name}."),
-    )
-}
-
-fn needs(spec: &Pin, what: &str, why: &str) -> Note {
-    Note::new(
-        NoteKind::ForgeFailure,
-        format!("{} {} needs {what}: {why}.", spec.tool, spec.version),
-    )
-}
-
-fn no_platform(spec: &Pin, platform: Option<Platform>) -> Note {
-    let on = platform.map_or_else(|| "this platform".to_owned(), |p| p.to_string());
-    Note::new(
-        NoteKind::MissingTool,
-        format!(
-            "Forge has no pinned {} {} for {on}; the checks that use it are skipped.",
-            spec.tool, spec.version
-        ),
-    )
-}
-
-fn io_note(spec: &Pin, what: &str, e: io::Error) -> Note {
-    Note::new(
-        NoteKind::ForgeFailure,
-        format!(
-            "Could not install {} {} into Forge's cache: {what} ({e}).",
-            spec.tool, spec.version
-        ),
-    )
-}
-
-/// Forge's pinned tools from the cache, as forge-core's [`forge_core::tools::ToolResolver`]
-/// answers them: what the checker and the engine ask. `pinned` never downloads; `ensure`
-/// installs a missing tool only when `download` is set (`forge apply`, `forge check`, Stop).
-#[derive(Debug)]
-pub struct PinnedTools {
-    pub provisioner: Provisioner,
-    pub download: bool,
-}
-
-impl PinnedTools {
-    pub fn new(provisioner: Provisioner, download: bool) -> PinnedTools {
-        PinnedTools {
-            provisioner,
-            download,
-        }
-    }
-
-    /// The tool of this Forge's table at `version`; another version is not Forge's pin.
-    fn spec_at(&self, name: &str, version: &str) -> Result<Pin, String> {
-        let spec = self
-            .provisioner
-            .spec(name)
-            .ok_or_else(|| format!("Forge has no pinned tool named {name}"))?;
-        if spec.version != version {
-            return Err(format!(
-                "{name} {version} is not this Forge's pin ({name} {})",
-                spec.version
-            ));
-        }
-        Ok(spec)
-    }
-}
-
-impl forge_core::tools::ToolResolver for PinnedTools {
-    fn pinned(&self, name: &str, version: &str) -> Result<forge_core::tools::ToolCmd, String> {
-        let spec = self.spec_at(name, version)?;
-        self.provisioner
-            .resolve(spec.tool)
-            .map(forge_core::tools::ToolCmd::exe)
-            .ok_or_else(|| format!("{name} {version} is not installed in Forge's cache"))
-    }
-
-    fn ensure(&self, name: &str, version: &str) -> Result<forge_core::tools::ToolCmd, String> {
-        if !self.download {
-            return self.pinned(name, version);
-        }
-        let spec = self.spec_at(name, version)?;
-        self.provisioner
-            .ensure(spec.tool)
-            .map(forge_core::tools::ToolCmd::exe)
-            .map_err(|n| n.text)
     }
 }

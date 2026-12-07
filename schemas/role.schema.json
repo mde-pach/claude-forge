@@ -2,161 +2,197 @@
   "type": "object",
   "additionalProperties": false,
   "properties": {
-    "name": {
-      "type": "string",
-      "description": "The role's name: its file name.",
-      "pattern": "^[a-z][a-z0-9-]*$"
-    },
     "description": {
       "type": "string",
-      "description": "What the role's files are, in a few words.",
       "pattern": "^[^\\n\\t]+$"
     },
-    "default": {
-      "type": "array",
+    "files": {
+      "type": [
+        "array",
+        "null"
+      ],
       "items": {
-        "type": "string",
-        "minLength": 1
+        "type": "string"
       },
-      "description": "Forge's patterns: what the role is when no config part applies, or without a\nrepository. Globs, `@<role>` and `!@<role>`; may be empty."
+      "description": "Default patterns (`!glob` excludes)."
     },
     "config": {
-      "type": "array",
+      "type": [
+        "array",
+        "null"
+      ],
       "items": {
-        "$ref": "#/$defs/RolePart"
+        "$ref": "#/$defs/Part"
       },
-      "description": "How the patterns are read from the tool's own declarative config, part by part."
+      "description": "Patterns read from a tool's configuration."
     },
     "part_of": {
-      "type": "array",
+      "type": [
+        "array",
+        "null"
+      ],
       "items": {
-        "type": "string",
-        "pattern": "^[a-z][a-z0-9-]*$"
+        "type": "string"
       },
-      "description": "Roles this role's files also belong to: its effective patterns are added to theirs\n(after their own), so several packs can contribute to one role."
+      "description": "Umbrella roles whose patterns include this role's."
+    },
+    "marks": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/RoleMarker"
+      },
+      "description": "What the role's files are, for the engine (03.51)."
     }
   },
   "required": [
-    "name",
-    "description",
-    "default"
+    "description"
   ],
-  "title": "role",
-  "description": "A file role (§15.4): `packs/<pack>/roles/<name>.yaml` or `.forge/roles/<name>.yaml`. Rules\nname a role's files as `@<name>`; role names are global. Its file as written plus what\nloading adds (file, origin, pack).",
-  "$id": "forge:role",
+  "description": "A named set of repository files.",
+  "title": "RoleFile",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$defs": {
-    "RolePart": {
+    "Part": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "from": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/RoleSource"
+            "$ref": "#/$defs/Source"
           },
-          "description": "Sources in order; the first found is read and is the patterns' source."
-        },
-        "nearest": {
-          "description": "Manifests that rule their directory down to the next manifest.",
-          "$ref": "#/$defs/RoleNearest"
+          "description": "The sources, the first found read; empty (with no `nearest`): the part always applies."
         },
         "values": {
           "type": "object",
           "additionalProperties": {
             "$ref": "#/$defs/RoleValue"
           },
-          "description": "Named values read from the source: `{name}` in a pattern."
-        },
-        "when": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "minLength": 1
-          },
-          "description": "The part applies only when one of these values was read non-empty (before defaults)."
-        },
-        "unless": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "minLength": 1
-          },
-          "description": "The part does not apply when one of these values' keys is in the source."
+          "description": "The values read, by name (`{name}` in `patterns`)."
         },
         "patterns": {
           "type": "array",
           "items": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           },
-          "description": "Pattern templates: `{value}`; a list value expands to one pattern per item."
+          "description": "The pattern templates.",
+          "default": []
         },
-        "each": {
-          "description": "Read each of these files in turn (globs over the repository's files, templates of the\npart's values): one result per file, whose source is that file.",
-          "$ref": "#/$defs/RoleEach"
+        "needs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "It applies only when one of these values was read non-empty.",
+          "default": []
         },
         "otherwise": {
           "type": "array",
           "items": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           },
-          "description": "Patterns (source `forge default`) when the part does not apply."
+          "description": "The patterns when it does not apply.",
+          "default": []
+        },
+        "each": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Each"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Each matching file read in turn as the source."
+        },
+        "nearest": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Nearest"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The manifests whose key selects their directory."
         }
       },
-      "description": "A part of a role's config. It reads its first source found (`from`), or every manifest\n(`nearest`), or nothing (a static part, source `forge default`), and gives its `patterns`\nwith its values substituted when it applies."
+      "description": "One part of a role's `config`."
     },
-    "RoleSource": {
+    "Source": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "file": {
-          "type": "string",
-          "description": "The file, relative to the repository.",
-          "minLength": 1
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The file."
         },
         "exists": {
-          "type": "string",
-          "description": "Found when this path exists; the value read is the path.",
-          "minLength": 1
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "A path whose presence (a file, or a directory holding one) is the source."
         },
-        "ini": {
-          "type": "string",
-          "description": "An INI section: found when the file has it.",
-          "minLength": 1
+        "format": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DataFormat"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How the file parses; absent: its text."
         },
-        "toml": {
-          "description": "A dotted TOML key: found when present. A list: the tables found, merged in order\n(later keys win).",
-          "$ref": "#/$defs/OneOrMany"
+        "key": {
+          "$ref": "#/$defs/OneOrMany",
+          "description": "The dotted key; several: the tables found, merged in order; absent: the whole document.",
+          "default": []
         },
-        "json": {
-          "description": "A dotted JSON key, as `toml`.",
-          "$ref": "#/$defs/OneOrMany"
-        },
-        "yaml": {
-          "description": "A dotted YAML key, as `toml` (`.`: the whole document).",
-          "$ref": "#/$defs/OneOrMany"
-        },
-        "text": {
-          "type": "boolean",
-          "description": "The file's text."
-        },
-        "regex": {
-          "type": "string",
-          "description": "The first capture (group 1) of this regular expression in the file's text: found when\nit matches.",
-          "minLength": 1
+        "steps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Step"
+          },
+          "description": "The steps its value goes through; a source they leave no item is not found."
         },
         "even_empty": {
-          "type": "boolean",
-          "description": "An `ini` source found as soon as the file exists, with or without the section."
+          "enum": [
+            true,
+            null
+          ],
+          "description": "A missing key reads as an empty table."
         },
         "is": {
-          "description": "A `toml`, `json` or `yaml` source found only when its value is of this kind.",
-          "$ref": "#/$defs/RoleValueKind"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ValueKind"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The kind the value must be."
         }
       },
-      "description": "A file Forge reads, never runs: `{file, ini | toml | json | yaml | text | regex}` or\n`{exists}`."
+      "description": "Where a part or a value reads: `{exists: path}`, or `{file}` read as its `format` (absent: text) at its `key`,\nthen through its `steps`."
+    },
+    "DataFormat": {
+      "type": "string",
+      "enum": [
+        "toml",
+        "json",
+        "jsonc",
+        "yaml",
+        "ini",
+        "kv-lines",
+        "text"
+      ],
+      "description": "A file format that Forge reads as data (spec 03 `key`, a dependency source's manifests, spec 04 `keys`)."
     },
     "OneOrMany": {
       "anyOf": [
@@ -167,240 +203,271 @@
           "type": "array",
           "items": {
             "type": "string"
-          },
-          "minItems": 1
+          }
         }
       ],
-      "description": "A value or a non-empty list of them, kept in the shape it was written."
+      "description": "One value or a list of them."
     },
-    "RoleValueKind": {
+    "Step": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "capture": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "capture"
+          ],
+          "additionalProperties": false,
+          "description": "Each match's first group (else the whole match) is an item; an item with no match is dropped."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "replace": {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "replace"
+          ],
+          "additionalProperties": false,
+          "description": "Every match is replaced (`$1` names a group)."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "keep": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "keep"
+          ],
+          "additionalProperties": false,
+          "description": "An item that does not match is invalid."
+        }
+      ],
+      "description": "One step an item goes through."
+    },
+    "ValueKind": {
       "type": "string",
       "enum": [
         "string",
         "list",
-        "table"
+        "table",
+        "bool",
+        "number",
+        "null"
       ],
-      "description": "The kind of a value read from TOML or JSON."
-    },
-    "RoleNearest": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "file": {
-          "type": "string",
-          "description": "The manifest's file name (`package.json`).",
-          "minLength": 1
-        },
-        "skip": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "minLength": 1
-          },
-          "description": "Directories never searched for it (`[node_modules]`)."
-        },
-        "json": {
-          "type": "string",
-          "description": "The JSON key read in each manifest (`type`).",
-          "minLength": 1
-        },
-        "equals": {
-          "type": "string",
-          "description": "The value that selects its directory (`module`)."
-        }
-      },
-      "required": [
-        "file",
-        "json",
-        "equals"
-      ],
-      "description": "Every manifest named `file` (outside `skip` directories) whose JSON `key` equals `equals`\nselects its directory (`{dir}`); one below it whose key differs is excluded from it."
+      "description": "The kind of a value a `key` atom tests (`is`)."
     },
     "RoleValue": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "from": {
-          "description": "Read from this source instead of the part's.",
-          "$ref": "#/$defs/RoleSource"
-        },
         "key": {
-          "type": "string",
-          "description": "Dotted key in the source; `*` is every entry, `a|b` the first of them present.\nNone: the source itself.",
-          "minLength": 1
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The dotted key (`*` every entry, `a|b` the first present); absent: the source's value."
         },
-        "regex": {
-          "description": "Captures (group 1) in the text: every match of the first regular expression, then the\nfirst match of each next one within it.",
-          "$ref": "#/$defs/OneOrMany"
+        "from": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Source"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Its own source."
         },
-        "list": {
-          "type": "boolean",
-          "description": "A list: an array's strings, or a string split (whitespace unless `split` says)."
-        },
-        "split": {
-          "description": "How a string is split into a list, when not on whitespace.",
-          "$ref": "#/$defs/RoleSplit"
-        },
-        "skip_empty": {
-          "type": "boolean",
-          "description": "Items are trimmed; blank ones are dropped."
-        },
-        "extract": {
-          "type": "string",
-          "description": "Each item is replaced by what this regular expression's group 1 captured at each of\nits matches in it (`[\"./a.ts\", \"./b.ts\"]` → `./a.ts`, `./b.ts`), before `matches`.",
-          "minLength": 1
-        },
-        "matches": {
-          "type": "string",
-          "description": "An item must match this regular expression, else it is invalid.",
-          "minLength": 1
-        },
-        "strip_prefix": {
-          "type": "string",
-          "description": "An item must start with this prefix, which is removed, else it is invalid.",
-          "minLength": 1
-        },
-        "module_path": {
-          "type": "boolean",
-          "description": "A dotted module name becomes a path (`a.b` → `a/b`)."
-        },
-        "here": {
-          "type": "string",
-          "description": "A path starting with this word (a config format's name for the directory paths start\nfrom: `%(here)s`) has it removed, with the separator after it.",
-          "minLength": 1
-        },
-        "path": {
-          "description": "The item is a path in the repository, relative to it (`repo`) or to the source file's\ndirectory (`file`); one outside it, or absolute, is invalid.",
-          "$ref": "#/$defs/RolePathBase"
-        },
-        "dirname_if": {
-          "type": "string",
-          "description": "A path matching this regular expression is replaced by its directory.",
-          "minLength": 1
-        },
-        "nonempty": {
-          "type": "boolean",
-          "description": "An empty item is dropped."
-        },
-        "default": {
-          "description": "The value when it is absent or an empty list.",
-          "$ref": "#/$defs/OneOrMany"
-        },
-        "invalid": {
-          "$ref": "#/$defs/RoleInvalid",
-          "description": "An invalid item is dropped (`drop`, the default), or the part does not apply (`fail`)."
-        },
-        "note": {
-          "type": "string",
-          "description": "The note an invalid item gives: `{source}`, `{value}` (the item as read, JSON) and\n`{raw}` (the whole value as read, JSON).",
-          "minLength": 1
-        }
-      },
-      "description": "A value read from a source (a boolean or a number as its text), then checked and changed\nitem by item, in this order: `skip_empty`, `extract`, `matches`, `strip_prefix`,\n`module_path`, `path`, `dirname_if`, `nonempty`."
-    },
-    "RoleSplit": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "sep": {
-          "type": "string",
-          "description": "The separator (`\",\"`); `whitespace` is any run of whitespace.",
-          "minLength": 1
-        },
-        "by": {
-          "type": "string",
-          "description": "A key of the source whose value picks the separator from `map`.",
-          "minLength": 1
-        },
-        "map": {
-          "type": "object",
-          "additionalProperties": {
-            "type": "string"
-          },
-          "description": "The separator for each value of the `by` key."
-        },
-        "other": {
-          "type": "string",
-          "description": "The separator when the `by` key's value is not in `map`."
-        },
-        "default": {
-          "type": "string",
-          "description": "The separator when the `by` key is absent."
-        },
-        "in": {
+        "steps": {
           "type": "array",
           "items": {
-            "type": "string"
+            "$ref": "#/$defs/Step"
           },
-          "description": "Split this way only for these source files (`[flyway.conf]`); others split on whitespace."
+          "description": "The steps each item goes through, in order."
+        },
+        "path": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PathBase"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What an item's path is relative to."
+        },
+        "nonempty": {
+          "enum": [
+            true,
+            null
+          ],
+          "description": "Empty items are dropped."
+        },
+        "default": {
+          "$ref": "#/$defs/OneOrMany",
+          "description": "The items when none is read."
+        },
+        "invalid": {
+          "$ref": "#/$defs/Invalid",
+          "description": "What an invalid item does."
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The note an invalid item gives (`{source}`, `{value}`, `{raw}`)."
         }
       },
-      "description": "How a string value is split into a list: by `sep`, or by the separator `map` gives for the\nsource's `by` key (`default` when absent, `other` when not in `map`). `whitespace` is any\nrun of whitespace. With `in`, only for those source files (else whitespace)."
+      "description": "How a value is read and changed, in the field order of the spec."
     },
-    "RolePathBase": {
-      "type": "string",
-      "enum": [
-        "repo",
-        "file"
+    "PathBase": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "repo",
+          "description": "The repository root."
+        },
+        {
+          "type": "string",
+          "const": "file",
+          "description": "The directory of the file it was read from."
+        }
       ],
-      "description": "What a config path is relative to."
+      "description": "What a path read is relative to."
     },
-    "RoleInvalid": {
-      "type": "string",
-      "enum": [
-        "drop",
-        "fail"
+    "Invalid": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "drop",
+          "description": "It is dropped."
+        },
+        {
+          "type": "string",
+          "const": "fail",
+          "description": "The part does not apply."
+        }
       ],
       "description": "What an invalid item does."
     },
-    "RoleEach": {
+    "Each": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "files": {
           "type": "array",
           "items": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           },
-          "description": "Globs over the repository's files; an entry without wildcards names one file.",
-          "minItems": 1
+          "description": "The file templates."
         },
         "matches": {
-          "type": "string",
-          "description": "Only the files whose path matches this regular expression.",
-          "minLength": 1
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The expression a file's path matches."
         },
         "values": {
           "type": "object",
           "additionalProperties": {
             "$ref": "#/$defs/RoleValue"
           },
-          "description": "Named values read from each file: `{name}` in a pattern."
+          "description": "The values read from each file."
         },
-        "when": {
+        "needs": {
           "type": "array",
           "items": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           },
-          "description": "A file gives patterns only when one of these values was read non-empty."
+          "description": "It gives patterns only when one of these values was read non-empty.",
+          "default": []
         },
         "patterns": {
           "type": "array",
           "items": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           },
-          "description": "Pattern templates for each file, `{dir}` its directory and `{value}` its values.",
-          "minItems": 1
+          "description": "The pattern templates."
         }
       },
       "required": [
         "files",
+        "values",
         "patterns"
       ],
-      "description": "Per-file reading: each file's text is the source of `values`."
+      "description": "A part's `each`."
+    },
+    "Nearest": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "type": "string",
+          "description": "The manifest's file name."
+        },
+        "skip": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Directory names whose manifests are not read.",
+          "default": []
+        },
+        "format": {
+          "$ref": "#/$defs/DataFormat",
+          "description": "How it parses."
+        },
+        "key": {
+          "type": "string",
+          "description": "The dotted key."
+        },
+        "equals": {
+          "type": "string",
+          "description": "The value that selects."
+        }
+      },
+      "required": [
+        "file",
+        "format",
+        "key",
+        "equals"
+      ],
+      "description": "A part's `nearest`: each `file` manifest whose `key` equals `equals` gives `{dir}`."
+    },
+    "RoleMarker": {
+      "type": "string",
+      "enum": [
+        "vendored",
+        "non_source",
+        "excluded",
+        "tests",
+        "prose",
+        "tool_cache",
+        "type_environment",
+        "packaging",
+        "formatter_config"
+      ],
+      "description": "What a role's files are, for the engine (spec 03 `roles/<name>.yaml`, 03.51)."
     }
   }
 }

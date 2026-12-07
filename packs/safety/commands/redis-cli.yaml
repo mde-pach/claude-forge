@@ -1,0 +1,2 @@
+options:
+  value: [-n, -h, -p, -a, -u, --user, --pass]

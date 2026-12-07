@@ -1,6 +1,5 @@
 # Adapted from golang-testing, https://github.com/samber/cc-skills-golang (skills/golang-testing),
 # MIT License: its coverage profile as a gap finder.
-id: go/coverage-gaps
 description: Finding the Go code no test executes, from a coverage profile.
 relevant:
   - The task is to add tests for Go code or find what the tests leave untested.
@@ -15,10 +14,3 @@ text: |
   5. Delete `coverage.out` and `coverage.html` at the end.
 
   Coverage shows code that ran, not that its result was checked.
-examples:
-  selected:
-    - "Write tests for the new rate limiter package, cover the error paths."
-    - "Which parts of internal/billing have no tests?"
-  not_selected:
-    - "Rename the Config struct's Timeout field to RequestTimeout."
-    - "The CI coverage badge in the README shows the wrong color, fix the badge URL."

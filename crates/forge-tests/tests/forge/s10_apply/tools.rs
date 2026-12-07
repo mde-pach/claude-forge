@@ -1,0 +1,276 @@
+//! 10 "Tool configs", "Tool servers and plugins", "The reviewer definition" and "The commit-time check":
+//! 10.30–10.44.
+
+use std::fs;
+use std::process::Command;
+
+use forge_tests::Project;
+
+use super::*;
+
+fn python(pyproject: Option<&str>) -> Project {
+    let p = Project::new();
+    match pyproject {
+        Some(text) => {
+            p.file("pyproject.toml", text);
+        }
+        None => {
+            p.file("requirements.txt", "requests==2.32.5\n");
+        }
+    }
+    p.file("shop.py", "def total(xs: list[int]) -> int:\n    return sum(xs)\n");
+    p.commit("init");
+    p
+}
+
+const PYPROJECT_RUFF: &str = "[project]\nname = \"shop\"\nversion = \"0\"\n\n[tool.ruff]\nline-length = 100\n";
+
+#[test]
+fn s10_30_apply_writes_the_owned_tool_config() {
+    let p = python(Some(PYPROJECT_RUFF));
+    p.apply();
+    assert!(recorded_files(&p.path("forge.lock")).contains(&".forge/tools/ruff.toml".to_string()));
+    p.assert_file_has(".forge/tools/ruff.toml", "RUF063");
+}
+
+#[test]
+fn s10_31_the_projects_config_includes_forges() {
+    let p = python(Some(PYPROJECT_RUFF));
+    p.apply();
+    p.assert_file_has("pyproject.toml", "extend = \".forge/tools/ruff.toml\"");
+    p.assert_file_has("pyproject.toml", "line-length = 100");
+    let includes = record_table(&p.path("forge.lock"), "includes");
+    let ruff = includes.iter().find(|i| i.get("tool").map(String::as_str) == Some("ruff")).expect("a ruff include");
+    assert_eq!(ruff.get("file").map(String::as_str), Some("pyproject.toml"));
+    assert_eq!(ruff.get("created").map(String::as_str), Some("false"));
+
+    let p = python(None);
+    p.apply();
+    let includes = record_table(&p.path("forge.lock"), "includes");
+    let ruff = includes.iter().find(|i| i.get("tool").map(String::as_str) == Some("ruff")).expect("a ruff include");
+    assert_eq!(ruff.get("created").map(String::as_str), Some("true"));
+    let file = ruff.get("file").expect("file");
+    p.assert_file_has(file, ".forge/tools/ruff.toml");
+}
+
+#[test]
+fn s10_32_a_server_is_added_to_mcp_json_and_allowed() {
+    let p = served();
+    p.apply();
+    assert!(json_at(&p, ".mcp.json")["mcpServers"]["serena"].is_object());
+    let s = settings(&p);
+    assert!(strings_at(&s, "enabledMcpjsonServers").contains(&"serena".to_string()));
+    assert!(strings_at(&s, "permissions.allow").contains(&"mcp__serena".to_string()));
+    let entries = record_table(&p.path("forge.lock"), "entries");
+    assert!(entries.iter().any(|e| e.get("file").map(String::as_str) == Some(".mcp.json")), "{entries:?}");
+}
+
+#[test]
+fn s10_33_server_files_are_owned_and_its_state_is_runtime() {
+    let p = served();
+    p.apply();
+    assert!(recorded_files(&p.path("forge.lock")).contains(&".serena/project.yml".to_string()));
+    let runtime = record_table(&p.machine_record(), "runtime");
+    assert!(runtime.iter().any(|r| r.get("path").map(String::as_str) == Some(".serena/cache")), "{runtime:?}");
+}
+
+#[test]
+fn s10_34_settings_local_sets_up_no_server() {
+    let p = served();
+    let run = p.forge(["apply", "--yes", "--settings-local"]);
+    run.success();
+    p.assert_absent(".mcp.json");
+    assert!(run.output().contains("serena"), "apply did not say the server is not set up: {run:?}");
+}
+
+#[test]
+fn s10_35_a_conflicting_user_plugin_is_switched_off_here() {
+    let p = served();
+    p.file(
+        &p.user_claude_dir().join("settings.json").display().to_string(),
+        "{\"enabledPlugins\": {\"serena@claude-plugins-official\": true}}\n",
+    );
+    p.apply();
+    assert_eq!(json_at(&p, ".claude/settings.local.json")["enabledPlugins"]["serena@claude-plugins-official"], false);
+    let machine = record_table(&p.machine_record(), "entries");
+    assert!(machine.iter().any(|e| key_path(e).is_some_and(|p| p.starts_with("enabledPlugins."))), "{machine:?}");
+}
+
+#[test]
+fn s10_36_a_plugin_entry_goes_when_the_plugin_does_but_never_the_persons() {
+    let p = served();
+    let user = p.user_claude_dir().join("settings.json").display().to_string();
+    p.file(&user, "{\"enabledPlugins\": {\"serena@claude-plugins-official\": true}}\n");
+    p.file(".claude/settings.local.json", "{\"enabledPlugins\": {\"serena@other\": false}}\n");
+    p.apply();
+    p.file(&user, "{}\n");
+    p.apply();
+    let local = json_at(&p, ".claude/settings.local.json");
+    assert!(local["enabledPlugins"].get("serena@claude-plugins-official").is_none(), "{local}");
+    assert_eq!(local["enabledPlugins"]["serena@other"], false);
+}
+
+/// The reviewer's definition file.
+fn reviewer(p: &Project) -> std::path::PathBuf {
+    p.user_claude_dir().join("agents/quality-reviewer.md")
+}
+
+#[test]
+fn s10_37_apply_writes_the_reviewer_definition() {
+    let p = fresh();
+    p.apply();
+    let text = fs::read_to_string(reviewer(&p)).expect("the reviewer definition");
+    for want in ["model: inherit", "effort: medium", "background: false"] {
+        assert!(text.lines().any(|l| l.trim() == want), "lacks {want}:\n{text}");
+    }
+    assert!(!text.lines().any(|l| l.trim_start().starts_with("tools:")), "{text}");
+    let machine = recorded_files(&p.machine_record());
+    assert!(machine.iter().any(|f| f.ends_with("agents/quality-reviewer.md")), "{machine:?}");
+
+    let p = fresh();
+    p.forge_cmd()
+        .args(["apply", "--yes"])
+        .env("FORGE_REVIEW_MODEL", "opus")
+        .env("FORGE_REVIEW_EFFORT", "high")
+        .run()
+        .success();
+    let text = fs::read_to_string(reviewer(&p)).expect("the reviewer definition");
+    assert!(
+        text.lines().any(|l| l.trim() == "model: opus") && text.lines().any(|l| l.trim() == "effort: high"),
+        "{text}"
+    );
+}
+
+#[test]
+fn s10_38_a_reviewer_definition_forge_did_not_write_stops_apply() {
+    let p = fresh();
+    p.file(&reviewer(&p).display().to_string(), "---\nname: quality-reviewer\n---\nmine\n");
+    p.forge(["apply", "--yes"]).exit(1).stderr_has(STOPPED);
+    assert_eq!(fs::read_to_string(reviewer(&p)).expect("file"), "---\nname: quality-reviewer\n---\nmine\n");
+}
+
+#[test]
+fn s10_39_remove_keeps_the_definition_another_level_records() {
+    let p = fresh();
+    p.apply();
+    p.apply_user();
+    p.forge(["remove", "--yes"]).success();
+    assert!(reviewer(&p).exists(), "removed while the user level records it");
+    p.forge(["remove", "--user", "--yes"]).success();
+    assert!(!reviewer(&p).exists(), "left after the last level was removed");
+}
+
+const GIT_HOOK: &str = "#!/bin/sh\n# Generated by forge. Remove with forge remove.\n[ -z \"$CLAUDECODE\" ] || exit 0\ncommand -v claude-forge >/dev/null 2>&1 || { echo \"forge: claude-forge is not installed, so this commit is not checked\" >&2; exit 0; }\nexec claude-forge check --changed\n";
+
+#[test]
+fn s10_40_apply_proposes_the_commit_check_where_commits_are_hooked() {
+    let p = fresh();
+    p.apply();
+    p.assert_file_eq(".git/hooks/pre-commit", GIT_HOOK);
+
+    let p = fresh();
+    p.file(".pre-commit-config.yaml", PRE_COMMIT_CONFIG).commit("pre-commit");
+    p.forge(["apply", "--yes", "--pre-commit"]).success();
+    p.assert_file_has(".pre-commit-config.yaml", "claude-forge check --changed");
+    p.assert_absent(".git/hooks/pre-commit");
+}
+
+#[test]
+fn s10_41_the_git_hook_is_created_only_when_absent() {
+    let p = fresh();
+    p.file(".git/hooks/pre-commit", "#!/bin/sh\necho mine\n");
+    p.apply();
+    p.assert_file_eq(".git/hooks/pre-commit", "#!/bin/sh\necho mine\n");
+    let p = fresh();
+    p.apply();
+    assert!(recorded_files(&p.machine_record()).contains(&".git/hooks/pre-commit".to_string()));
+}
+
+#[test]
+fn s10_42_a_block_is_marked_and_the_rest_of_the_file_kept() {
+    let p = fresh();
+    p.file(".pre-commit-config.yaml", PRE_COMMIT_CONFIG).commit("pre-commit");
+    p.forge(["apply", "--yes", "--pre-commit"]).success();
+    let text = p.read(".pre-commit-config.yaml");
+    let begin = text.find("# forge: begin (forge remove deletes this block)").expect("begin marker");
+    let end = text.find("# forge: end").expect("end marker");
+    assert!(begin < end);
+    let outside: String = {
+        let mut lines = Vec::new();
+        let mut inside = false;
+        for l in text.lines() {
+            if l.trim_start().starts_with("# forge: begin") {
+                inside = true;
+            } else if l.trim_start().starts_with("# forge: end") {
+                inside = false;
+            } else if !inside {
+                lines.push(format!("{l}\n"));
+            }
+        }
+        lines.concat()
+    };
+    assert_eq!(outside, PRE_COMMIT_CONFIG);
+    let blocks = record_table(&p.path("forge.lock"), "blocks");
+    assert_eq!(blocks.len(), 1, "{blocks:?}");
+    assert_eq!(blocks[0].get("manager").map(String::as_str), Some("pre-commit"));
+    assert!(blocks[0].get("hash").is_some_and(|h| h.len() == 64));
+}
+
+#[test]
+fn s10_43_when_nothing_is_proposed() {
+    let p = fresh();
+    let runs = "repos:\n  - repo: local\n    hooks:\n      - id: check\n        name: check\n        entry: claude-forge check --changed\n        language: system\n";
+    p.file(".pre-commit-config.yaml", runs).commit("pre-commit");
+    p.forge(["apply", "--yes", "--pre-commit"]).success();
+    p.assert_file_eq(".pre-commit-config.yaml", runs);
+
+    let p = fresh();
+    p.file(".pre-commit-config.yaml", PRE_COMMIT_CONFIG).commit("pre-commit");
+    p.apply();
+    p.assert_file_eq(".pre-commit-config.yaml", PRE_COMMIT_CONFIG);
+
+    let p = fresh();
+    let outside = p.sandbox().join("hooks");
+    p.git(["config", "core.hooksPath", &outside.display().to_string()]);
+    p.apply();
+    assert!(!outside.join("pre-commit").exists());
+    p.assert_absent(".git/hooks/pre-commit");
+
+    let p = fresh();
+    p.forge(["apply", "--settings-local"]).success();
+    p.assert_absent(".git/hooks/pre-commit");
+}
+
+#[test]
+fn s10_44_commits_by_claude_or_without_forge_pass_through() {
+    let p = fresh();
+    p.apply();
+    let hook = p.path(".git/hooks/pre-commit");
+    let run = |envs: &[(&str, &str)]| {
+        let mut cmd = Command::new("/bin/sh");
+        cmd.arg(&hook).current_dir(p.root()).env_clear();
+        for (k, v) in envs {
+            cmd.env(k, v);
+        }
+        cmd.output().expect("hook")
+    };
+    let claude = run(&[("PATH", &format!("{}:/usr/bin:/bin", p.sandbox_bin().display())), ("CLAUDECODE", "1")]);
+    assert_eq!(claude.status.code(), Some(0));
+    assert!(claude.stdout.is_empty() && claude.stderr.is_empty());
+    let missing = run(&[("PATH", "/usr/bin:/bin")]);
+    assert_eq!(missing.status.code(), Some(0));
+    assert_eq!(
+        String::from_utf8_lossy(&missing.stderr),
+        "forge: claude-forge is not installed, so this commit is not checked\n"
+    );
+
+    let p = fresh();
+    p.file(".pre-commit-config.yaml", PRE_COMMIT_CONFIG).commit("pre-commit");
+    p.forge(["apply", "--yes", "--pre-commit"]).success();
+    let text = p.read(".pre-commit-config.yaml");
+    assert!(
+        text.contains("[ -z \"$CLAUDECODE\" ] || exit 0") || text.contains("[ -z \\\"$CLAUDECODE\\\" ] || exit 0"),
+        "{text}"
+    );
+    assert!(text.contains("command -v claude-forge >/dev/null 2>&1 || exit 0"), "{text}");
+}

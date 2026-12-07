@@ -1,0 +1,3 @@
+# A snapshot is reviewed (cargo insta review) before it is committed.
+*.snap.new
+*.pending-snap

@@ -1,8 +1,6 @@
-id: typescript/redis
 description: Redis clients (ioredis, node-redis).
-level: project
-detect:
-  deps_any: [{ecosystem: npm, name: ioredis}, {ecosystem: npm, name: redis}, {ecosystem: npm, name: "@redis/client"}]
-context:
+when:
+  dep: {ecosystem: npm, name: [ioredis, redis, '@redis/client']}
+norms:
   - text: |
       Redis: no `KEYS` (`client.keys(pattern)`) in application code; iterate with `scanStream()` (ioredis), `scanIterator()` (node-redis) or `SCAN`.

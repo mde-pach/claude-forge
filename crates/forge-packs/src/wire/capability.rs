@@ -1,0 +1,26 @@
+//! `capabilities/<name>.yaml` (spec 05 Formats).
+
+use schemars::JsonSchema;
+use serde::Deserialize;
+
+use super::condition::Condition;
+use crate::model::items::Deliver;
+
+/// A procedure or tool the agent may use, selected only when the task needs it.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct CapabilityFile {
+    #[schemars(regex(pattern = r"^[^\n\t]+$"))]
+    pub(crate) description: String,
+    /// Statements about the task, read by the selector.
+    #[schemars(length(min = 1), inner(regex(pattern = r"^[^\n\t]+$")))]
+    pub(crate) relevant: Vec<String>,
+    #[schemars(range(min = 0.0, max = 1.0))]
+    pub(crate) threshold: Option<f64>,
+    pub(crate) deliver: Deliver,
+    #[schemars(length(min = 1))]
+    pub(crate) text: String,
+    pub(crate) when: Option<Condition>,
+    pub(crate) yields_to: Option<Vec<String>>,
+    pub(crate) replaces: Option<Vec<String>>,
+}

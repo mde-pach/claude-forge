@@ -1,10 +1,9 @@
-id: typescript/nextjs/revalidate-tag-profile
 description: revalidateTag takes a cacheLife profile (revalidateTag(tag, "max")); use updateTag(tag) in Server Actions for read-your-writes.
 scope: {language: typescript}
 enforce:
-  - target: ast-grep
-    mode: forbid
-    rule: {pattern: "revalidateTag($A)"}
-examples:
-  match: ["revalidateTag(\"posts\");", "revalidateTag(`post-${id}`);"]
-  no_match: ["revalidateTag(\"posts\", \"max\");", "updateTag(\"posts\");"]
+  - ast-grep:
+      rule: {pattern: "revalidateTag($A)"}
+tests:
+  match: [files: {example.ts: "revalidateTag(\"posts\");"}, files: {example.ts: "revalidateTag(`post-${id}`);"}]
+  no_match: [files: {example.ts: "revalidateTag(\"posts\", \"max\");"}, files: {example.ts: "updateTag(\"posts\");"}]
+  deps: [{ecosystem: npm, name: next, version: 16.0.0}]

@@ -1,18 +1,12 @@
-id: typescript/no-eval
 description: No eval(). Parse data with JSON.parse or a schema; never run strings as code.
 scope: {language: typescript}
 enforce:
-  - target: tool
-    tool: biome
-    expects: lint/security/noGlobalEval
-    snippet: '"linter": {"rules": {"security": {"noGlobalEval": "error"}}}'
-  - target: tool
-    tool: oxlint
-    expects: "eslint(no-eval)"
-    snippet: '"rules": {"no-eval": "error"}'
-  - target: ast-grep
-    mode: forbid
-    rule: {any: [{pattern: "eval($$$)"}, {pattern: "globalThis.eval($$$)"}, {pattern: "window.eval($$$)"}]}
-examples:
-  match: ["declare const code: string;\neval(code);\n", "declare const code: string;\nglobalThis.eval(code);\n"]
-  no_match: ["declare const code: string;\nJSON.parse(code);\n", "declare const evaluate: (s: string) => void;\nevaluate(\"x\");\n"]
+  - tool: {tool: biome, codes: [lint/security/noGlobalEval]}
+  - tool: {tool: oxlint, codes: [eslint(no-eval)]}
+  - ast-grep:
+      rule: {any: [pattern: "eval($$$)", pattern: "globalThis.eval($$$)", pattern: "window.eval($$$)"]}
+      stand_in: true
+tests:
+  match: [files: {example.ts: "declare const code: string;\neval(code);\n"}, files: {example.ts: "declare const code: string;\nglobalThis.eval(code);\n"}]
+  no_match: [files: {example.ts: "declare const code: string;\nJSON.parse(code);\n"}, files: {example.ts: "declare const evaluate: (s: string) => void;\nevaluate(\"x\");\n"}]
+  deps: [{ecosystem: npm, name: '@biomejs/biome', version: 2.6.3}, {ecosystem: npm, name: oxlint, version: 1.90.0}, {ecosystem: npm, name: oxlint-tsgolint, version: 7.0.2009}]

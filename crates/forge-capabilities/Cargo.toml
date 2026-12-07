@@ -1,22 +1,25 @@
 [package]
 name = "forge-capabilities"
-description = "Capabilities (§20): whether one is available on this machine, the capability engine and its client, the digest of the task, and the text the agent reads."
+description = "Layer 4 of Forge: capability triggers, the three gates, the capability selector port and its configured implementation, delivery, capability tests and `forge use`."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 repository.workspace = true
 publish = false
 
+[lib]
+test = false
+doctest = false
+
 [dependencies]
 forge-core.workspace = true
 forge-guard.workspace = true
-forge-home.workspace = true
+forge-model.workspace = true
 forge-packs.workspace = true
-forge-tools.workspace = true
 serde.workspace = true
 serde_json.workspace = true
-sha2.workspace = true
-ureq.workspace = true
+thiserror.workspace = true
+strum.workspace = true
 
-[dev-dependencies]
-tempfile.workspace = true
+[lints]
+workspace = true

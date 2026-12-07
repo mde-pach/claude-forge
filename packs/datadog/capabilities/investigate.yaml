@@ -1,6 +1,5 @@
 # Adapted from dd-logs and dd-apm, https://github.com/datadog-labs/agent-skills (dd-logs, dd-apm),
 # MIT License: searching production logs and traces with the pup CLI.
-id: datadog/investigate
 description: Searching a service's production logs, traces and APM stats in Datadog with the pup CLI.
 relevant:
   - The task is to find the cause of an error, an outage or slowness seen in production.
@@ -14,10 +13,3 @@ text: |
   3. Services and their health: `pup apm services list --env <env> --from 1h --to now`, then `pup apm services stats --env <env> --from 1h --to now` for each one's hits, errors and latency.
   4. Traces: `pup traces search --query "service:<svc> status:error" --from 1h`, or `@duration:>1000ms` for slow ones, `@http.url:/api/<path>` for one endpoint; read the spans' errors, durations and the downstream service that took the time.
   5. Compare the time the problem started with deploys (`version:` tag) and widen `--from` only as needed. Quote the queries you ran with what they returned.
-examples:
-  selected:
-    - "Checkout has been throwing 500s since this morning's deploy, find out why."
-    - "The /search endpoint got slow in prod, which downstream call is the problem?"
-  not_selected:
-    - "Add the Datadog tracer to the new worker service."
-    - "Rename the DD_SERVICE value in the Helm chart."

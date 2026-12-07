@@ -1,9 +1,7 @@
-id: python/celery
 description: Celery tasks.
-level: project
-detect:
-  deps_any: [{ecosystem: pypi, name: celery}]
-context:
+when:
+  dep: {ecosystem: pypi, name: celery}
+norms:
   - text: |
       Celery. Tasks take ids and plain JSON values and re-fetch rows when they run: a model instance passed as an argument is serialized when queued and stale when the task runs (rejected for Django and SQLAlchemy models).
   - text: |

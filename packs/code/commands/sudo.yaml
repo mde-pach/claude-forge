@@ -1,0 +1,3 @@
+wrapper:
+  chdir: [-D, --chdir]
+  value: [-u, -g, -p, -C, -r, -t, -U, -h, -R, -T, --user, --group, --prompt, --close-from, --role, --type, --other-user, --host, --command-timeout]

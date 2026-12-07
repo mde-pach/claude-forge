@@ -1,9 +1,7 @@
-id: typescript/typeorm
 description: TypeORM data sources, raw queries, query builders and schema commands.
-level: project
-detect:
-  deps_any: [{ecosystem: npm, name: typeorm}]
-context:
+when:
+  dep: {ecosystem: npm, name: typeorm}
+norms:
   - text: |
       TypeORM: schema changes go through migrations (`migration:generate`, `migration:run`); `synchronize: true` and `dropSchema: true` are not set; `schema:sync`, `schema:drop` and `migration:revert` are the user's decision.
   - text: |

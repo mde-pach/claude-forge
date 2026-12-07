@@ -1,14 +1,19 @@
 [package]
 name = "forge-launcher"
-description = "Runs the exact Forge version pinned in forge.lock (rustup-style launcher)."
+description = "The version launcher: runs the Forge release a repository's lock pins, downloading it when allowed."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 repository.workspace = true
+publish = false
+
+[lib]
+test = false
+doctest = false
 
 [dependencies]
-forge-home.workspace = true
+forge-core.workspace = true
+thiserror.workspace = true
 
-[dev-dependencies]
-tempfile.workspace = true
-toml.workspace = true
+[lints]
+workspace = true

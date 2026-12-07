@@ -1,0 +1,127 @@
+//! The one runner (06.43): every process run of a tool, whatever asks for it (an enforcement, a reader, an audit,
+//! a server, a version question, a pack extension), is built and run here, with the same environment (06.44) and
+//! the same reading of how it ended (06.49, 06.50).
+
+use std::path::PathBuf;
+use std::time::Duration;
+
+use forge_core::ids::ToolId;
+use forge_core::output::{Note, NoteKind, NoteSubject};
+use forge_core::world::proc::{ExitStatus, Invocation, Proc};
+
+use crate::output::ToolOutput;
+use forge_packs::model::support::Tool;
+
+/// The directories executables are looked up in (06.23): Forge's exposed PATH directories, then the `PATH` Forge
+/// read at startup. Forge never changes its own environment; children get this as their `PATH`.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct SearchPath {
+    dirs: Vec<PathBuf>,
+}
+
+impl SearchPath {
+    /// `exposed` before `inherited`, with empty entries dropped.
+    pub fn new(exposed: Vec<PathBuf>, inherited: Vec<PathBuf>) -> SearchPath {
+        let dirs = exposed.into_iter().chain(inherited).filter(|d| !d.as_os_str().is_empty()).collect();
+        SearchPath { dirs }
+    }
+
+    /// The directories, in order.
+    pub fn dirs(&self) -> &[PathBuf] {
+        &self.dirs
+    }
+
+    /// The first executable named `name`.
+    pub fn find(&self, name: &str) -> Option<PathBuf> {
+        if name.contains('/') {
+            return None;
+        }
+        self.dirs.iter().map(|d| d.join(name)).find(|p| forge_core::fs::is_executable(p))
+    }
+
+    /// The value of `PATH` for a child.
+    pub fn value(&self) -> String {
+        self.dirs.iter().map(|d| d.to_string_lossy().into_owned()).collect::<Vec<_>>().join(":")
+    }
+}
+
+/// A run that gave no output to read (06.49, 06.50). Never a finding.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum RunFailure {
+    /// The program could not be started.
+    #[error("skipped: {tool} could not run: {error}")]
+    CouldNotStart {
+        /// The tool.
+        tool: ToolId,
+        /// Why.
+        error: String,
+    },
+    /// A signal ended it.
+    #[error("{tool} was killed by signal {signal}")]
+    Killed {
+        /// The tool.
+        tool: ToolId,
+        /// The signal.
+        signal: i32,
+    },
+    /// It ran past its timeout.
+    #[error("{tool} did not finish within {} s and was stopped", after.as_secs())]
+    TimedOut {
+        /// The tool.
+        tool: ToolId,
+        /// The timeout.
+        after: Duration,
+    },
+}
+
+impl RunFailure {
+    /// The note it gives (06.49: `missing-tool`; 06.50: `forge-failure`).
+    pub fn note(&self) -> Note {
+        let (kind, tool) = match self {
+            RunFailure::CouldNotStart { tool, .. } => (NoteKind::MissingTool, tool),
+            RunFailure::Killed { tool, .. } | RunFailure::TimedOut { tool, .. } => (NoteKind::ForgeFailure, tool),
+        };
+        Note::new(kind, self.to_string()).about(NoteSubject::Tool(tool.clone()))
+    }
+}
+
+/// Builds and runs every tool process.
+#[derive(Debug, Clone, Copy)]
+pub struct ToolRunner<'w> {
+    proc: &'w Proc,
+    search: &'w SearchPath,
+}
+
+impl<'w> ToolRunner<'w> {
+    /// A runner over the Proc port, giving children `search` as their `PATH`.
+    pub fn new(proc: &'w Proc, search: &'w SearchPath) -> ToolRunner<'w> {
+        ToolRunner { proc, search }
+    }
+
+    /// The search path.
+    pub fn search(&self) -> &'w SearchPath {
+        self.search
+    }
+
+    /// The invocation of `argv` (program, then words) for `spec`'s tool: colour off (`NO_COLOR=1`), the tool's
+    /// `env` set, the search path as `PATH`, nothing else changed (06.44).
+    pub fn invocation(&self, spec: &Tool, argv: &[String]) -> Invocation {
+        let (program, words) = argv.split_first().map_or(("", &[][..]), |(p, w)| (p.as_str(), w));
+        let mut inv = Invocation::new(program).args(words).env("PATH", self.search.value());
+        for (k, v) in &spec.env {
+            inv = inv.env(k, v);
+        }
+        inv
+    }
+
+    /// Runs `inv` for `tool`: its cleaned output, or why it gave none.
+    pub fn run(&self, tool: &ToolId, inv: &Invocation) -> Result<ToolOutput, RunFailure> {
+        let out =
+            self.proc.run(inv).map_err(|e| RunFailure::CouldNotStart { tool: tool.clone(), error: e.to_string() })?;
+        match out.status {
+            ExitStatus::Signalled(signal) => Err(RunFailure::Killed { tool: tool.clone(), signal }),
+            ExitStatus::TimedOut => Err(RunFailure::TimedOut { tool: tool.clone(), after: out.took }),
+            ExitStatus::Exited(_) => Ok(ToolOutput::of(&out)),
+        }
+    }
+}

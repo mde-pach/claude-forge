@@ -1,3 +1,2 @@
-name: procfile
 description: "Procfiles"
-default: ["Procfile", "Procfile.*"]
+files: ["Procfile", "Procfile.*"]

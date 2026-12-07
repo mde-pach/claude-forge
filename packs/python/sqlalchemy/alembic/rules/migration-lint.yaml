@@ -1,12 +1,28 @@
-id: python/sqlalchemy/alembic/migration-lint
 description: New revisions do not break the running app during a deploy (no column or table renames, type changes, new required columns or DROP DATABASE); Squawk lints the SQL Alembic renders offline.
 scope: {language: python, files: ["@alembic-migrations"]}
 enforce:
-  - target: check
-    stage: migration
-    # the head revisions' files: alembic heads prints each head's id first
-    run: |
-      _revs=$(forge_role_files @alembic-migrations | grep '\.py$')
-      forge_squawk_alembic $(if [ -n "$_revs" ]; then forge_do alembic heads | while IFS=' ' read -r _id _rest; do [ -z "$_id" ] || grep -lE "^revision[^=]*=[[:space:]]*['\"]$_id['\"]" $_revs; done; fi)
-    changed_run: "forge_squawk_alembic {files}"
-    when_changed: ["@alembic-migrations"]
+  - run:
+      phase: migration
+      whole: {extension: squawk-alembic, with: {revisions: heads}}
+      files: {extension: squawk-alembic}
+      when_changed: ["@alembic-migrations"]
+tests:
+  match:
+    - head:
+        alembic.ini: "[alembic]\nscript_location = migrations\n"
+        migrations/env.py: "from alembic import context\n\ncontext.configure(url=\"postgresql://localhost/shop\", literal_binds=True)\nwith context.begin_transaction():\n    context.run_migrations()\n"
+        migrations/script.py.mako: "${upgrades if upgrades else \"pass\"}\n"
+      files:
+        migrations/versions/a1.py: "import sqlalchemy as sa\nfrom alembic import op\n\nrevision = \"a1\"\ndown_revision = None\n\n\ndef upgrade():\n    op.add_column(\"users\", sa.Column(\"age\", sa.Integer(), nullable=False))\n"
+  no_match:
+    - head:
+        alembic.ini: "[alembic]\nscript_location = migrations\n"
+        migrations/env.py: "from alembic import context\n\ncontext.configure(url=\"postgresql://localhost/shop\", literal_binds=True)\nwith context.begin_transaction():\n    context.run_migrations()\n"
+        migrations/script.py.mako: "${upgrades if upgrades else \"pass\"}\n"
+      files:
+        migrations/versions/a1.py: "import sqlalchemy as sa\nfrom alembic import op\n\nrevision = \"a1\"\ndown_revision = None\n\n\ndef upgrade():\n    op.add_column(\"users\", sa.Column(\"age\", sa.Integer(), nullable=True))\n"
+  deps:
+    - ecosystem: pypi
+      name: alembic
+      version: 1.16.0
+    - {ecosystem: pypi, name: sqlalchemy, version: 2.0.59}

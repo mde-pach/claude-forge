@@ -1,55 +1,66 @@
-//! The project as it was at the base (`forge_base_tree`), in a temporary directory, for running
-//! a typecheck or the failing tests there (§10.1 step 4, §10.6).
-//!
-//! The files git sees now (tracked and untracked, not ignored) are copied, with the change
-//! undone from the base copies (files added by the change left out). Of the ignored paths:
-//! caches test runs rewrite (the role `tool-caches`) are left out; the ecosystems' environments
-//! (§5.3: a directory holding an environment's marker, or named as one) are taken as their
-//! `base` says: linked whole, then readied by their ecosystem's `prepare` code (Python's
-//! virtual environments: the project's own code they import, editable installs, taken from the
-//! copy through `PYTHONPATH`), or rebuilt from links to their packages (each `node_modules`), a
-//! link to a package of the repository pointing to that package in the copy; everything else
-//! (`.env`, a SQLite file, `dist/`) is copied.
-//! The repository, its index and its working tree are never written.
+//! A copy of the base tree (08.44), where an action runs again to tell what the change caused from what was already
+//! there (08.43). It holds the files git sees with the change undone: every tracked and untracked file not ignored
+//! as it is, each changed file as its base copy, a file the change added left out. Of the files git ignores, the
+//! files of roles marked `tool_cache` are left out; each ecosystem's environment is linked whole and readied by its
+//! `prepare` code (`base: {as: link}`), or rebuilt from links to its packages (`base: {as: packages}`); the rest is
+//! copied. The repository, its index and its working tree are never written.
 
+use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
-use forge_packs::ecosystem::BaseAs;
+use forge_core::world::World;
+use forge_core::world::git::{GitRepo, Listed};
+use forge_packs::Catalog;
+use forge_packs::model::code::kind;
+use forge_packs::model::environment::{BaseAs, Environment};
+use forge_sdk::Registry;
+use forge_sdk::ecosystem::PrepareInput;
 
-use crate::change::{ChangeSet, Git, split_z};
+use crate::change::Change;
 
-/// Ignored files over this size in all are not copied: the comparison is not possible.
-pub const COPY_LIMIT_BYTES: u64 = 256 * 1024 * 1024;
+/// The most bytes of ignored files a copy takes: past it the comparison is not made (08.44's `why`).
+const COPY_LIMIT_BYTES: u64 = 256 * 1024 * 1024;
 
-/// The file role of the caches test and lint runs rewrite, left out of the copy.
-pub const TOOL_CACHES: &str = "tool-caches";
-
-/// A base tree.
-pub struct BaseTree {
-    pub dir: tempfile::TempDir,
-    /// The variables a run there sets (the environments' `prepare`: `PYTHONPATH`).
-    pub env: Vec<(String, std::ffi::OsString)>,
+/// A base tree copy, with the variables a run in it sets (its environments' `prepare`).
+#[derive(Debug)]
+pub(crate) struct BaseTree {
+    pub(crate) dir: PathBuf,
+    pub(crate) env: Vec<(String, OsString)>,
 }
 
-impl BaseTree {
-    pub fn path(&self) -> &Path {
-        self.dir.path()
-    }
+/// One ecosystem's environment, with its `prepare` code.
+struct EnvKind<'c> {
+    env: &'c Environment,
+    prepare: Option<&'c forge_packs::model::code::CodeRef<kind::Prepare>>,
 }
 
-fn dir_size(p: &Path) -> u64 {
-    let Ok(m) = std::fs::symlink_metadata(p) else {
-        return 0;
-    };
-    if m.is_file() {
-        return m.len();
-    }
-    if !m.is_dir() {
-        return 0;
-    }
-    std::fs::read_dir(p)
-        .map(|rd| rd.flatten().map(|e| dir_size(&e.path())).sum())
-        .unwrap_or(0)
+/// What building a copy reads.
+pub(crate) struct Ground<'a> {
+    pub(crate) git: &'a GitRepo,
+    pub(crate) catalog: &'a Catalog,
+    pub(crate) registry: &'a Registry,
+    pub(crate) world: &'a World,
+    /// The ports' tools a `prepare` sees (none of its own: it runs the environment's interpreter).
+    pub(crate) tools: &'a dyn forge_sdk::tools::Tools,
+    /// Whether a path is a file of a role marked `tool_cache`.
+    pub(crate) tool_cache: &'a dyn Fn(&str) -> bool,
+}
+
+fn environments(catalog: &Catalog) -> Vec<EnvKind<'_>> {
+    catalog
+        .ecosystems()
+        .ecosystems
+        .values()
+        .filter_map(|e| Some(EnvKind { env: e.environment.as_ref()?, prepare: e.prepare.as_ref() }))
+        .collect()
+}
+
+/// The environment a directory (repository-relative) is, if any: named as one, or holding one's marker.
+fn environment_at<'e, 'c>(envs: &'e [EnvKind<'c>], root: &Path, path: &str) -> Option<(usize, &'e EnvKind<'c>)> {
+    let name = path.rsplit('/').next().unwrap_or(path);
+    envs.iter()
+        .enumerate()
+        .find(|(_, k)| k.env.dir == name || k.env.marker.as_ref().is_some_and(|m| root.join(path).join(m).is_file()))
 }
 
 fn copy_rec(src: &Path, dst: &Path) -> std::io::Result<()> {
@@ -58,8 +69,7 @@ fn copy_rec(src: &Path, dst: &Path) -> std::io::Result<()> {
         std::fs::create_dir_all(d)?;
     }
     if m.file_type().is_symlink() {
-        let to = std::fs::read_link(src)?;
-        std::os::unix::fs::symlink(to, dst)
+        std::os::unix::fs::symlink(std::fs::read_link(src)?, dst)
     } else if m.is_dir() {
         std::fs::create_dir_all(dst)?;
         for e in std::fs::read_dir(src)?.flatten() {
@@ -78,255 +88,129 @@ fn link(to: &Path, at: &Path) -> std::io::Result<()> {
     std::os::unix::fs::symlink(to, at)
 }
 
-/// The files git sees in `root` (tracked, and untracked but not ignored) that `keep` accepts,
-/// as they are in the base, copied into `dest`: a changed file from its base copy (`inbase`,
-/// `base_copy`), a file the change added left out. The first step of [`build`], and the whole
-/// copy for a tool that reads only source files (`forge_condor`).
-pub fn copy_sources(
-    root: &Path,
-    dest: &Path,
-    is_changed: &dyn Fn(&str) -> bool,
-    inbase: &[String],
-    base_copy: &dyn Fn(&str) -> Option<PathBuf>,
-    keep: &dyn Fn(&str) -> bool,
-) -> Result<(), String> {
-    let files = Git::new(root)
-        .run(&[
-            "ls-files",
-            "-z",
-            "--cached",
-            "--others",
-            "--exclude-standard",
-        ])
-        .map_err(|_| "the files of the tree could not be listed".to_string())?;
-    for f in split_z(&files) {
-        if is_changed(&f) || !keep(&f) {
-            continue;
-        }
-        let src = root.join(&f);
-        if src.symlink_metadata().is_ok() {
-            copy_rec(&src, &dest.join(&f)).map_err(|e| format!("{f} could not be copied ({e})"))?;
-        }
+fn size(p: &Path) -> u64 {
+    let Ok(m) = std::fs::symlink_metadata(p) else {
+        return 0;
+    };
+    if m.is_file() {
+        return m.len();
     }
-    for f in inbase.iter().filter(|f| keep(f)) {
-        if let Some(b) = base_copy(f) {
-            copy_rec(&b, &dest.join(f)).map_err(|e| format!("{f} could not be copied ({e})"))?;
-        }
+    if !m.is_dir() {
+        return 0;
     }
-    Ok(())
+    std::fs::read_dir(p).map(|rd| rd.flatten().map(|e| size(&e.path())).sum()).unwrap_or(0)
 }
 
-/// Builds the base tree; `Err` says why the copy cannot be made or isolated (for the person).
-pub fn build(change: &ChangeSet, caches: &[String]) -> Result<BaseTree, String> {
-    build_at(
-        &change.root,
-        &|f| change.is_changed(f),
-        &change.inbase,
-        &|f| change.base_copy(f),
-        caches,
-    )
-}
-
-/// [`build`] from the pieces of a change a builtin has (its root, which files changed, those
-/// in the base and their base copies, the caches' patterns): for a whole-project tool a builtin runs a second time
-/// at the base (a reader's `base: {tree: true}`, §16.5: knip, dependency-cruiser).
-pub fn build_at(
-    root: &Path,
-    is_changed: &dyn Fn(&str) -> bool,
-    inbase: &[String],
-    base_copy: &dyn Fn(&str) -> Option<PathBuf>,
-    caches: &[String],
-) -> Result<BaseTree, String> {
-    let caches = forge_packs::glob::Globs::new(caches);
-    let root = std::fs::canonicalize(root).unwrap_or_else(|_| root.to_path_buf());
-    let git = Git::new(&root);
-    let dir = tempfile::Builder::new()
-        .prefix("forge-base-tree.")
-        .tempdir()
-        .map_err(|e| format!("the copy of the tree could not be made ({e})"))?;
-    let dest = dir.path().to_path_buf();
-    copy_sources(&root, &dest, is_changed, inbase, base_copy, &|_| true)?;
-    let ignored = git
-        .run(&[
-            "ls-files",
-            "-z",
-            "--others",
-            "--ignored",
-            "--exclude-standard",
-            "--directory",
-        ])
-        .unwrap_or_default();
-    // environments linked whole, by ecosystem, for their `prepare`
-    let mut linked: Vec<(&str, Vec<String>)> = Vec::new();
-    let mut copy = Vec::new();
-    for f in split_z(&ignored) {
-        let f = f.trim_end_matches('/').to_string();
-        if f.is_empty() || dest.join(&f).symlink_metadata().is_ok() {
+/// `dest/<rel>` as a directory of links to the entries of `root/<rel>` (an environment taken as `packages`): a link
+/// to a directory of the repository outside the environment (a workspace package) points into the copy; a real
+/// directory holding such links (a scope) is rebuilt the same way.
+fn packages(root: &Path, rel: &str, dest: &Path, tool_cache: &dyn Fn(&str) -> bool) -> std::io::Result<()> {
+    std::fs::create_dir_all(dest.join(rel))?;
+    let env_root = root.join(rel);
+    for e in std::fs::read_dir(&env_root)?.flatten() {
+        let entry = format!("{rel}/{}", e.file_name().to_string_lossy());
+        if tool_cache(&entry) {
             continue;
         }
-        let name = f.rsplit('/').next().unwrap_or(&f);
-        if caches.matches(&f) {
-            continue;
-        }
-        let src = root.join(&f);
-        match crate::environment::environment_at(&src, name) {
-            Some((eco, e)) if e.base.how == BaseAs::Link => {
-                link(&src, &dest.join(&f)).map_err(|e| e.to_string())?;
-                match linked.iter_mut().find(|(x, _)| *x == eco) {
-                    Some((_, dirs)) => dirs.push(f),
-                    None => linked.push((eco, vec![f])),
-                }
-            }
-            Some((eco, e)) => {
-                let scoped = forge_ecosystems::names(crate::environment::data().names(eco)).scoped;
-                modules(&root, &f, &dest, &caches, scoped, &e.dir)
-                    .map_err(|e| format!("{f} could not be linked ({e})"))?;
-            }
-            None => copy.push(f),
-        }
-    }
-    let size: u64 = copy.iter().map(|f| dir_size(&root.join(f))).sum();
-    if size > COPY_LIMIT_BYTES {
-        return Err(format!(
-            "the files git ignores here ({} KiB, e.g. {}) are too large to copy",
-            size / 1024,
-            copy[0]
-        ));
-    }
-    for f in &copy {
-        let _ = copy_rec(&root.join(f), &dest.join(f));
-    }
-    let mut env = Vec::new();
-    for (eco, dirs) in &linked {
-        let prepare = crate::environment::data()
-            .environment(eco)
-            .and_then(|e| e.base.prepare.as_deref())
-            .and_then(forge_ecosystems::prepare);
-        if let Some(prepare) = prepare {
-            env.extend(prepare(&root, dirs, &dest)?);
-        }
-    }
-    Ok(BaseTree { dir, env })
-}
-
-/// `forge_base_modules`: `dest/<nm>` as a directory of links to the packages of `<nm>` (an
-/// environment taken as `packages`), its caches left out; `scoped`: a directory of a scope
-/// (`@scope`) holds packages.
-fn modules(
-    root: &Path,
-    nm: &str,
-    dest: &Path,
-    caches: &forge_packs::glob::Globs,
-    scoped: bool,
-    env_dir: &str,
-) -> std::io::Result<()> {
-    std::fs::create_dir_all(dest.join(nm))?;
-    for e in std::fs::read_dir(root.join(nm))?.flatten() {
-        let name = e.file_name().to_string_lossy().to_string();
-        let rel = format!("{nm}/{name}");
-        if caches.matches(&rel) {
-            continue;
-        }
+        let src = root.join(&entry);
         let ft = e.file_type()?;
-        if scoped && ft.is_dir() && name.starts_with('@') {
-            std::fs::create_dir_all(dest.join(&rel))?;
-            for s in std::fs::read_dir(e.path())?.flatten() {
-                let srel = format!("{rel}/{}", s.file_name().to_string_lossy());
-                link_package(root, &srel, dest, env_dir)?;
+        if ft.is_symlink() {
+            let mut to = src.clone();
+            if let Ok(real) = std::fs::canonicalize(&src)
+                && let Ok(inside) = real.strip_prefix(root)
+                && !real.starts_with(&env_root)
+            {
+                to = dest.join(inside);
             }
-            continue;
+            link(&to, &dest.join(&entry))?;
+        } else if ft.is_dir() && holds_links(&src) {
+            packages(root, &entry, dest, tool_cache)?;
+        } else {
+            link(&src, &dest.join(&entry))?;
         }
-        link_package(root, &rel, dest, env_dir)?;
     }
     Ok(())
 }
 
-/// `forge_base_link`: a link to the package, or, for a link to a directory of the repository
-/// outside an environment of its kind (a workspace package), to that directory in the copy.
-fn link_package(root: &Path, rel: &str, dest: &Path, env_dir: &str) -> std::io::Result<()> {
-    let src = root.join(rel);
-    let mut to = src.clone();
-    if src.symlink_metadata()?.file_type().is_symlink()
-        && let Ok(real) = std::fs::canonicalize(&src)
-        && real.is_dir()
-        && let Ok(inside) = real.strip_prefix(root)
-        && !format!("/{}/", inside.display()).contains(&format!("/{env_dir}/"))
-    {
-        to = dest.join(inside);
-    }
-    link(&to, &dest.join(rel))
+fn holds_links(dir: &Path) -> bool {
+    std::fs::read_dir(dir).map(|rd| rd.flatten().any(|e| e.file_type().is_ok_and(|t| t.is_symlink()))).unwrap_or(false)
 }
 
-#[cfg(test)]
-mod tests {
-    use std::process::Command;
-
-    use super::*;
-
-    #[test]
-    fn environments_are_taken_as_the_ecosystem_data_says() {
-        let d = tempfile::tempdir().unwrap();
-        let root = d.path().canonicalize().unwrap();
-        let w = |f: &str, t: &str| {
-            let p = root.join(f);
-            std::fs::create_dir_all(p.parent().unwrap()).unwrap();
-            std::fs::write(p, t).unwrap();
-        };
-        w(".gitignore", "node_modules/\nenv/\n.vite/\ndist/\n");
-        w("packages/app/package.json", "{}");
-        w("node_modules/left-pad/index.js", "x");
-        w("node_modules/@a/b/index.js", "x");
-        w("node_modules/.vite/deps.json", "{}");
-        w("node_modules/.cache/x", "x");
-        w("node_modules/.vitest/r.json", "{}");
-        w("env/pyvenv.cfg", "home = /usr/bin\n");
-        w(".vite/x", "x");
-        w("dist/out.js", "x");
-        std::os::unix::fs::symlink(root.join("packages/app"), root.join("node_modules/app"))
-            .unwrap();
-        let git = |args: &[&str]| {
-            assert!(
-                Command::new("git")
-                    .args(args)
-                    .current_dir(&root)
-                    .output()
-                    .unwrap()
-                    .status
-                    .success()
-            )
-        };
-        git(&["init", "-q"]);
-        let roles = crate::scope::Roles::defaults();
-        let t = build_at(
-            &root,
-            &|_| false,
-            &[],
-            &|_| None,
-            roles.patterns(TOOL_CACHES),
-        )
-        .unwrap();
-        let dest = t.path();
-        let is_link = |f: &str| {
-            dest.join(f)
-                .symlink_metadata()
-                .is_ok_and(|m| m.file_type().is_symlink())
-        };
-        // a virtualenv (its marker): linked whole; no path to add
-        assert!(is_link("env"));
-        assert!(t.env.is_empty());
-        // node_modules: a directory of links, a scope one level deeper, the caches left out, a
-        // workspace package pointing into the copy
-        assert!(!is_link("node_modules") && dest.join("node_modules").is_dir());
-        assert!(is_link("node_modules/left-pad") && is_link("node_modules/@a/b"));
-        for cache in [".vite", ".cache", ".vitest"] {
-            assert!(!dest.join("node_modules").join(cache).exists(), "{cache}");
+impl Ground<'_> {
+    /// Builds the copy at `dest`; `Err` says why it cannot be made (for 08.44's note).
+    pub(crate) fn build(&self, change: &Change, dest: &Path) -> Result<BaseTree, String> {
+        let _ = std::fs::remove_dir_all(dest);
+        std::fs::create_dir_all(dest).map_err(|e| format!("the copy could not be made ({e})"))?;
+        self.copy_seen(change, dest)?;
+        let envs = environments(self.catalog);
+        let linked = self.place_ignored(&envs, dest)?;
+        let mut env = Vec::new();
+        let ports = forge_sdk::Ports::of(self.world, self.tools);
+        for (i, dirs) in &linked {
+            let Some(code) = envs[*i].prepare else {
+                continue;
+            };
+            let prepare = self.registry.get::<kind::Prepare>(code).map_err(|e| e.to_string())?;
+            let input = PrepareInput { root: self.git.root(), copy: dest, environments: dirs };
+            let vars = prepare(&input, &ports).map_err(|e| e.0)?;
+            env.extend(vars.into_iter().map(|v| (v.name, v.value)));
         }
-        assert_eq!(
-            std::fs::read_link(dest.join("node_modules/app")).unwrap(),
-            dest.join("packages/app")
-        );
-        // other ignored paths: caches left out, the rest copied
-        assert!(!dest.join(".vite").exists());
-        assert!(dest.join("dist/out.js").is_file() && !is_link("dist"));
+        Ok(BaseTree { dir: dest.to_path_buf(), env })
+    }
+
+    /// The files git sees, with the change undone: each unchanged one as it is, each changed one as its base copy.
+    fn copy_seen(&self, change: &Change, dest: &Path) -> Result<(), String> {
+        let root = self.git.root();
+        let seen = self
+            .git
+            .ls_files(Listed::TrackedAndUntracked, &[])
+            .map_err(|e| format!("the files of the tree could not be listed ({e})"))?;
+        let changed = |p: &str| change.changed.iter().any(|c| c == p);
+        let unchanged = seen.iter().filter(|f| !changed(f) && !(self.tool_cache)(f)).map(|f| (root.join(f), f));
+        let base = change.in_base.iter().filter_map(|f| Some((change.base_copy(f)?, f)));
+        for (src, f) in unchanged.filter(|(src, _)| src.symlink_metadata().is_ok()).chain(base) {
+            copy_rec(&src, &dest.join(f)).map_err(|e| format!("{f} could not be copied ({e})"))?;
+        }
+        Ok(())
+    }
+
+    /// The files git ignores: an environment linked whole (grouped by environment, for its `prepare`) or rebuilt
+    /// from links to its packages, the rest copied unless they are too large.
+    fn place_ignored(&self, envs: &[EnvKind<'_>], dest: &Path) -> Result<Vec<(usize, Vec<String>)>, String> {
+        let root = self.git.root();
+        let ignored = self
+            .git
+            .run(&["ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--directory"])
+            .map_err(|e| format!("the ignored files could not be listed ({e})"))?;
+        let mut linked: Vec<(usize, Vec<String>)> = Vec::new();
+        let mut copied = Vec::new();
+        let paths = ignored.split(|b| *b == 0).map(|f| String::from_utf8_lossy(f).trim_end_matches('/').to_owned());
+        for f in paths.filter(|f| !f.is_empty() && !(self.tool_cache)(f) && dest.join(f).symlink_metadata().is_err()) {
+            let not_linked = |e: std::io::Error| format!("{f} could not be linked ({e})");
+            match environment_at(envs, root, &f) {
+                Some((i, k)) if k.env.base.as_ == BaseAs::Link => {
+                    link(&root.join(&f), &dest.join(&f)).map_err(not_linked)?;
+                    match linked.iter_mut().find(|(x, _)| *x == i) {
+                        Some((_, dirs)) => dirs.push(f),
+                        None => linked.push((i, vec![f])),
+                    }
+                }
+                Some(_) => packages(root, &f, dest, self.tool_cache).map_err(not_linked)?,
+                None => copied.push(f),
+            }
+        }
+        let total: u64 = copied.iter().map(|f| size(&root.join(f))).sum();
+        if total > COPY_LIMIT_BYTES {
+            let first = copied.first().map_or("", String::as_str);
+            return Err(format!(
+                "the files git ignores here ({} KiB, {first} among them) are too large to copy",
+                total / 1024
+            ));
+        }
+        for f in &copied {
+            // An ignored file that cannot be copied is one the base tree goes without.
+            let _ = copy_rec(&root.join(f), &dest.join(f));
+        }
+        Ok(linked)
     }
 }

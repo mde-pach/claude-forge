@@ -1,0 +1,209 @@
+---
+title: Rules
+description: Rule files — scope, conditions, severity, the six enforcement kinds, fixes, tests and replacements.
+---
+
+A rule is a file `rules/<name>.yaml` of a pack: a convention the project holds, with the **enforcements** that check
+it, the **tests** that prove it, and optionally a **fix**. Its id is `<pack id>/<name>`. A rule is decided only by
+deterministic facts: the repository, the change, the decisions and the tool releases. Enforcements match structure —
+code, parsed configuration, files — never prose: a word in a comment or a commit message never triggers one.
+
+The full format is in [chapter 04](../../reference/spec/04-rules-and-policies/) and the
+[`rule` schema](../../reference/schemas/#rule). Every bundled rule has its own page under
+[All rules](../../packs/rules/).
+
+## A rule file
+
+```yaml
+# packs/python/rules/hmac-compare.yaml  →  rule python/hmac-compare
+description: "An HMAC digest is compared with hmac.compare_digest(), never == or !=: …"
+scope: {language: python}
+enforce:
+  - ast-grep:
+      rule:
+        kind: comparison_operator
+        has: {field: operators, regex: "^(==|!=)$"}
+        all:
+          - has:
+              any:
+                - pattern: "$H.hexdigest()"
+                - pattern: "$H.digest()"
+      where:
+        H: {type: {module: hmac, name: HMAC}}
+tests:
+  match:
+    - files:
+        example.py: "import hashlib\nimport hmac\n\n\ndef valid(secret: bytes, body: bytes, sig: str) -> bool:\n    mac = hmac.new(secret, body, hashlib.sha256)\n    return mac.hexdigest() == sig\n"
+  no_match:
+    - files:
+        example.py: "import hashlib\nimport hmac\n\n\ndef valid(secret: bytes, body: bytes, sig: str) -> bool:\n    mac = hmac.new(secret, body, hashlib.sha256)\n    return hmac.compare_digest(mac.hexdigest(), sig)\n"
+```
+
+| Field | Meaning |
+|---|---|
+| `description` | One line. Claude reads it with each finding that has no message of its own. Required. |
+| `scope` | `language` (the files a language declares), `files` (globs, `@role`, `!` excludes), `scratch: true` (also judge the session's scratch files). Absent: every file of the unit. |
+| `when` | A condition judged at run time; the rule is active where its pack is and this holds. With a machine atom, `unmet` is the note when it does not hold. |
+| `severity` | `error` (default), `advice` (never blocks), `advice-in-turn` (advice in Claude's turn, an error at commit, in CI and in the full report). |
+| `enforce` | One or more enforcements. Required. |
+| `fix` | An action that repairs what the rule reports. |
+| `hint` | One line Claude reads once after the rule's findings. |
+| `tests` | `match` and `no_match` cases; `deps` the packages the cases' projects declare. |
+| `replaces` | Rule or policy ids of packs this one composes; they are inactive where this rule's pack is. |
+
+## Enforcements
+
+Each entry of `enforce` has exactly one kind key. Prefer them in this order: the project's own tool, then a pattern,
+then a key or file check, then a command.
+
+### `tool`: the project's own tool
+
+The rule names codes of a tool the project already runs. Forge writes them, switched on at a blocking level, into its
+layer of the tool's config (`.forge/tools/<file>`), which the project's config includes; the tool-config audit checks
+that the config the tool runs with reports them as errors.
+
+```yaml
+# packs/python/rules/ruff.yaml (excerpt)
+enforce:
+  - tool:
+      tool: ruff
+      codes: [S307, S102, B006, E722, BLE001, T201]
+      settings:
+        lint:
+          per-file-ignores:
+            scripts/**: [T201]
+```
+
+A `tool` enforcement finds nothing by itself: the codes' diagnostics are findings of the rule whose `run` runs the tool
+(`python/lint` runs ruff). Run alone (`forge check --rules`, its tests), the rule runs the tool as that rule runs it,
+and the diagnostics of its own codes are its findings. It is in effect only where the tool is configured in the unit. One rule holds one tool
+configuration: codes go in one rule only when they are switched on together. `options` gives a code its options
+(ESLint, oxlint, Biome).
+
+### `ast-grep` and `grep`: patterns
+
+`ast-grep` matches code structure in the rule's language; `rule`, `constraints` and `utils` are ast-grep's own objects.
+`where` tests a metavariable's type or declaration through the unit's type service (`{type: {module, name}}`,
+`{declared: …}`, `{deprecated: true}`), so `$H.hexdigest()` matches only an `hmac.HMAC`. `grep` matches one regular
+expression per line, or a table of `patterns` read from `data/`.
+
+Both take a `mode`:
+
+| Mode | A finding for |
+|---|---|
+| `forbid` (default) | each match in a judged file |
+| `no-increase` | a changed file with more matches than at the base (a ratchet: existing matches are tolerated) |
+| `no-decrease` | a changed file with fewer matches than at the base |
+
+On `ast-grep`, `stand_in: true` marks a pattern used only where the rule's `tool` enforcement is not in effect.
+
+### `keys`: configuration values
+
+`keys` reads configuration files by format (or a tool's config locations) and asserts values at key paths, usually
+against the change's base, so a config is not loosened:
+
+```yaml
+# packs/python/rules/config-ratchet.yaml (excerpt)
+hint: Restore it, or ask the user to accept this change.
+enforce:
+  - keys:
+      config: ruff
+      assert:
+        - {key: "{exclude,extend-exclude}", op: no-new-entries, says: "{table}{1} adds {entry}"}
+```
+
+Operations include `no-new-entries`, `no-removed-entries`, `coverage-by-prefix`, `stays-on`, `stays-off`, `unchanged`,
+`no-loosen`, `at-least`, `version-at-least`, `contains-any`, `satisfies`, `same-major` and `in-set`.
+
+### `files`: which files change together
+
+`files` judges the change's files, in one of four forms: `pair` (a file changes with another), `immutable` (files that
+are never modified or deleted), `forbidden` (files that must not exist or be added), `related` (a file and the files
+named after it).
+
+```yaml
+# packs/docker/rules/dockerignore.yaml (excerpt)
+scope: {files: ["@dockerfile"]}
+enforce:
+  - files:
+      pair:
+        changed: {files: ["@dockerfile"]}
+        companion:
+          first: ["{file}.dockerignore", "{dir}/.dockerignore", ".dockerignore"]
+          line: '^\s*((\*\*/)?\.env(\*|\.\*)?|\*\.env|\*|\*\*)\s*$'
+          unmatched: "{companion} does not exclude .env files; add .env* to it"
+      says: "has no .dockerignore (next to it or at the root); add one that excludes .env files"
+```
+
+### `run`: a command
+
+`run` executes an action in a **phase** — `format`, `lint`, `codegen`, `typecheck`, `migration` or `test` — with a
+`whole` action (the project) and optionally a `files` action (given the run's files). An action is one of:
+
+| Action | Runs |
+|---|---|
+| `{tool, op, args?}` | a tool operation, resolved and read through the tool's file (see [Tools](../tools/)) |
+| `{function, with?}` | an engine function: `lock-sync`, `lock-updated`, `test-edits` |
+| `{extension, with?}` | a pack extension bound in the pack's `code:` |
+| `{shell, tools?, read?}` | a shell command, with placeholders such as `{files}`, `{tmp}`, `{role:<name>}`, `{fact:<name>}`, `{op:<tool>/<op>}` |
+
+```yaml
+# packs/python/django/rules/makemigrations.yaml (excerpt)
+enforce:
+  - run:
+      phase: migration
+      whole:
+        shell: |
+          …
+          python "$m" makemigrations --check --dry-run --no-input > {tmp}/makemigrations 2>&1 && exit 0
+          …
+      when_changed: ["**/models.py", "**/models/**", "@django-migrations", "@django-settings"]
+      timeout: 120
+```
+
+A shell command's exit status 0 passes, 1 reports findings (lines `path:line[:col] message`), 77 skips the enforcement
+with a note. A tool the command runs gets on its PATH only through `tools`.
+`when_changed` makes the run due only when a matching file changed.
+
+## Fixes
+
+A `fix` repairs what the rule reports. Runs in Claude's turn apply it before the rule's enforcements and tell Claude
+what changed; the commit, pull-request and full-report runs do not apply it, so the enforcements report what is left.
+
+```yaml
+# packs/python/rules/lint.yaml
+description: Python files pass ruff check.
+scope: {language: python}
+enforce:
+  - run:
+      phase: lint
+      whole: {tool: ruff, op: lint, args: [.]}
+      files: {tool: ruff, op: lint}
+      config_files: ["**/pyproject.toml"]
+fix:
+  apply: {tool: ruff, op: fix}
+  reports: true
+```
+
+`reports: true` makes the fix's result the rule's lint result after an edit, so the lint action does not run twice.
+
+## Tests
+
+Every rule has `tests` with at least one `match` case (except a rule made only of `tool` enforcements without
+`settings`, and a rule whose `when` reads the machine). A case is a fixture: `head` is committed first, `files` is
+written over it as the change, and the rule alone judges it as Claude's turn would, with the real tools. A `match` case
+passes when the rule reports a finding, a `no_match` case when it reports no error. `tests.deps` declares the packages
+the case's project depends on (`{ecosystem, name, version}`), so conditions and the type service see them.
+
+```sh
+forge pack test python/hmac-compare
+```
+
+Where a rule's scope is one literal path, a case may be that file's text alone.
+
+## In effect here
+
+An active rule's enforcement is not in effect in a unit when its role holds no files there, its tool is not configured
+there, its codes are switched off by an active pack (`tool_off`), it is a stand-in and the tool enforcement is in
+effect, or the type service lacks what it `needs`. `forge status` and `forge explain <rule>` list each with its
+reason.

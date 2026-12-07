@@ -1,9 +1,21 @@
-id: typescript/nextjs/react/oxlint
 description: "The oxlint checks switched on in nextjs react code report as errors: fix what oxlint says."
 scope: {"language": "tsx"}
 enforce:
   # No async component in a 'use client' file; Client Components cannot be async. Fetch in a Server Component, or use a hook.
-  - target: tool
-    tool: oxlint
-    expects: "next(no-async-client-component)"
-    snippet: "\"plugins\": [\"typescript\", \"unicorn\", \"oxc\", \"nextjs\"], \"rules\": {\"nextjs/no-async-client-component\": \"error\"}"
+  - tool:
+      tool: oxlint
+      codes: [next(no-async-client-component)]
+      settings:
+        plugins:
+          - typescript
+          - unicorn
+          - oxc
+          - nextjs
+tests:
+  match:
+    - files:
+        app/page.tsx: "\"use client\";\n\nexport default async function Page() {\n  return <div />;\n}\n"
+  no_match:
+    - files:
+        app/page.tsx: "\"use client\";\n\nexport default function Page() {\n  return <div />;\n}\n"
+  deps: [{ecosystem: npm, name: react, version: 19.0.0}, {ecosystem: npm, name: next, version: 16.0.0}, {ecosystem: npm, name: oxlint, version: 1.90.0}, {ecosystem: npm, name: oxlint-tsgolint, version: 7.0.2009}]

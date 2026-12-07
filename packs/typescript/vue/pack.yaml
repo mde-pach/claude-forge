@@ -1,9 +1,7 @@
-id: typescript/vue
 description: Vue 3 single-file components (vue-tsc, v-for keys, v-html).
-level: project
-detect:
-  deps_any: [{ecosystem: npm, name: vue, version: ">=3.0.0"}]
-context:
+when:
+  dep: {ecosystem: npm, name: vue, version: '>=3.0.0'}
+norms:
   - text: |
       Vue 3 with `<script setup lang="ts">` single-file components; `vue-tsc` type-checks `.vue` files (tsc does not).
   - text: |

@@ -1,0 +1,153 @@
+//! `ecosystem.yaml` (spec 03 Formats).
+
+use indexmap::IndexMap;
+
+use crate::model::environment::{Environment, Installed};
+use crate::model::values::DataFormat;
+use crate::model::workspace::Members;
+use schemars::JsonSchema;
+use serde::Deserialize;
+
+use super::OneOrMany;
+use super::condition::{Condition, Place};
+
+/// Ecosystems, facts, signals, dependency sources, locks, tool runs, workspaces, libraries, publishing evidence
+/// and languages a pack declares.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct EcosystemFile {
+    pub(crate) ecosystems: Option<IndexMap<String, Ecosystem>>,
+    pub(crate) facts: Option<IndexMap<String, Fact>>,
+    pub(crate) signals: Option<IndexMap<String, Vec<Signal>>>,
+    pub(crate) dependencies: Option<Vec<DepSource>>,
+    pub(crate) locks: Option<Vec<Lock>>,
+    pub(crate) tool_runs: Option<Vec<ToolRun>>,
+    pub(crate) workspaces: Option<Workspaces>,
+    pub(crate) libraries: Option<Vec<Library>>,
+    pub(crate) publish: Option<Vec<Publish>>,
+    pub(crate) languages: Option<IndexMap<String, Language>>,
+}
+
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Ecosystem {
+    #[schemars(regex(pattern = r"^[^\n\t]+$"))]
+    pub(crate) description: String,
+    pub(crate) label: Option<String>,
+    pub(crate) names: Option<String>,
+    pub(crate) modules: Option<String>,
+    pub(crate) import_names: Option<IndexMap<String, Vec<String>>>,
+    pub(crate) manager: Option<String>,
+    pub(crate) installed: Option<Installed>,
+    pub(crate) environment: Option<Environment>,
+    pub(crate) install: Option<Vec<String>>,
+    pub(crate) write_deps: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Fact {
+    #[schemars(regex(pattern = r"^[^\n\t]+$"))]
+    pub(crate) description: String,
+    pub(crate) otherwise: String,
+}
+
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Signal {
+    pub(crate) rank: u32,
+    pub(crate) value: Option<String>,
+    pub(crate) source: Option<String>,
+    #[serde(rename = "in")]
+    pub(crate) places: Option<Vec<Place>>,
+    pub(crate) when: Option<Condition>,
+}
+
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct DepSource {
+    pub(crate) rank: u32,
+    pub(crate) name: Option<String>,
+    pub(crate) ecosystem: String,
+    pub(crate) files: OneOrMany<String>,
+    pub(crate) format: DataFormat,
+    pub(crate) strict: Option<bool>,
+    pub(crate) replaces: Option<bool>,
+    #[schemars(length(min = 1))]
+    pub(crate) read: Vec<DepRead>,
+}
+
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct DepRead {
+    pub(crate) key: Option<String>,
+    pub(crate) form: String,
+    pub(crate) skip: Option<Vec<String>>,
+}
+
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Lock {
+    pub(crate) rank: u32,
+    pub(crate) ecosystem: String,
+    pub(crate) lock: String,
+    pub(crate) reader: String,
+}
+
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct ToolRun {
+    pub(crate) rank: u32,
+    pub(crate) ecosystem: String,
+    pub(crate) manager: Option<String>,
+    #[schemars(length(min = 1))]
+    pub(crate) run: Vec<String>,
+    /// The runtime a tool's `project` source names for this entry to launch it (06.21); absent: tools naming none.
+    pub(crate) runtime: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Workspaces {
+    pub(crate) packages: Option<Vec<String>>,
+    pub(crate) skip: Option<Vec<String>>,
+    pub(crate) members: Option<Vec<Members>>,
+}
+
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Library {
+    pub(crate) ecosystem: String,
+    pub(crate) file: String,
+    pub(crate) when: Condition,
+}
+
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Publish {
+    pub(crate) ecosystem: String,
+    pub(crate) ci: Vec<String>,
+    pub(crate) matches: String,
+    pub(crate) files: Option<Vec<String>>,
+}
+
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Language {
+    #[schemars(regex(pattern = r"^[^\n\t]+$"))]
+    pub(crate) description: String,
+    #[schemars(length(min = 1))]
+    pub(crate) files: Vec<String>,
+    pub(crate) grammar: Option<String>,
+    pub(crate) parses: Option<Vec<String>>,
+    pub(crate) example: Option<String>,
+    pub(crate) ecosystem: Option<String>,
+    pub(crate) types: Option<Types>,
+}
+
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Types {
+    pub(crate) tool: String,
+    pub(crate) edits: Vec<String>,
+}

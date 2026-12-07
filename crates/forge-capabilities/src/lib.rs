@@ -1,44 +1,43 @@
-//! Capabilities (§20): something the agent is able to use or should use, given to it only when
-//! the task at hand needs it. A capability enforces nothing and grants nothing.
+//! Layer 4 of Forge: capabilities (spec 05 "Capabilities", 09 where they are delivered, 11.11–11.12).
 //!
-//! Three gates, each with one owner: **active** (its pack is active and its `when` holds:
-//! `forge_render::capabilities`), **available** (what it needs is on this machine: [`available`])
-//! and **relevant** (the capability engine says so, per prompt).
+//! A capability reaches the agent only when the task needs it. Two gates, each with one owner:
+//! **active** (the plan, read by [`Capabilities::gather`]) and **relevant** (the [`CapabilitySelector`] port, at a
+//! trigger). It never enforces.
+//!
+//! - [`triggers`]: the embedded capability triggers; [`Triggers::fire`] reads a hook call into requests.
+//! - [`digest`]: what the selector reads about the task ([`Digest`]).
+//! - [`selector`]: the port, its one implementation [`ModelSelector`] (the configured protocol over HTTP), and the
+//!   typed call and answer.
+//! - [`config`]: the selector configuration (shipped, or `<config>/selector.yaml`) and the disclosure.
+//! - [`store`]: this machine's consent and key (`<state>/user/selector/`).
+//! - [`select`]: thresholds and decisions; [`deliver`]: inject and on-demand texts within the budget.
+//! - [`session`]: [`at_trigger`], the pure decision a hook makes at a trigger, returning effects; [`loads`].
+//! - [`log`]: the capability log; [`use_cmd`]: `forge use`.
 
-pub mod answers;
-pub mod available;
+#![warn(missing_docs)]
+
+pub mod config;
+pub mod deliver;
 pub mod digest;
-pub mod duplicates;
-pub mod engine;
-pub mod examples;
-pub mod jev;
+pub mod error;
+pub mod gates;
 pub mod log;
-pub mod machine;
-pub mod render;
-pub mod setup;
+pub mod select;
+pub mod selector;
+pub mod session;
+pub mod store;
+pub mod triggers;
+pub mod use_cmd;
 
-pub use available::{Availability, available};
-pub use digest::{Digest, Places, digest};
-pub use engine::{Candidate, Decision, Engine, EngineError, Scripted};
-
-/// Creates `dir` and its parents, readable by the user only (mode 0700, §8.3).
-pub(crate) fn private_dir(dir: &std::path::Path) -> bool {
-    use std::os::unix::fs::DirBuilderExt;
-    std::fs::DirBuilder::new()
-        .recursive(true)
-        .mode(0o700)
-        .create(dir)
-        .is_ok()
-}
-
-/// Opens `path` for writing, created with mode 0600: appended to, or truncated.
-pub(crate) fn private_file(path: &std::path::Path, append: bool) -> std::io::Result<std::fs::File> {
-    use std::os::unix::fs::OpenOptionsExt;
-    std::fs::OpenOptions::new()
-        .create(true)
-        .write(true)
-        .append(append)
-        .truncate(!append)
-        .mode(0o600)
-        .open(path)
-}
+pub use config::SelectorConfig;
+pub use deliver::{Delivery, DeliveryBudget, deliver};
+pub use digest::{Digest, DigestLimits, LastTurn, Places, RawAction, RawTarget, is_claude_code_message};
+pub use error::{ConfigError, SelectorError, StoreError};
+pub use gates::{ActiveCapability, Capabilities};
+pub use log::{CapabilityLog, Counts, LogEntry};
+pub use select::{DEFAULT_THRESHOLD, Decision, Verdict};
+pub use selector::{CapabilitySelector, ModelSelector, SelectorAnswer, SelectorCall};
+pub use session::{CapabilityEffect, CapabilityMemory, SelectorHere, TriggerOutcome, TriggerScope, at_trigger, loads};
+pub use store::{OffReason, SelectorKey, SelectorState, SelectorStore};
+pub use triggers::{HookCall, Triggers};
+pub use use_cmd::{NotAvailable, use_capability};

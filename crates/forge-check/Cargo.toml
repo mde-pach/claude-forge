@@ -1,34 +1,36 @@
 [package]
 name = "forge-check"
-description = "Claude Forge's checker: the change set, ast-grep and grep rules, check stages, tool adapters and the builtins pack checks call."
+description = "Layer 4 of Forge: runs. The trigger and its run policy, the change and its base, the executors of each enforcement kind, rule runs, attribution and the disposition of every finding."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 repository.workspace = true
 publish = false
 
+[lib]
+test = false
+doctest = false
+
 [dependencies]
 forge-core.workspace = true
-forge-detect.workspace = true
-forge-ecosystems.workspace = true
-forge-engine.workspace = true
-forge-guard.workspace = true
-forge-helpers.workspace = true
-forge-home.workspace = true
 forge-packs.workspace = true
-forge-render.workspace = true
+forge-model.workspace = true
+forge-sdk.workspace = true
+forge-guard.workspace = true
+forge-tools.workspace = true
+# The type service a rule's `where` asks (04.27): only its client.
+forge-services.workspace = true
+# The grammars this Forge parses sources with: the ones the bundled packs' languages name.
 ast-grep-config.workspace = true
 ast-grep-core.workspace = true
 ast-grep-language = { workspace = true, features = ["tree-sitter-python", "tree-sitter-typescript", "tree-sitter-yaml"] }
 fancy-regex.workspace = true
 imara-diff.workspace = true
-indexmap.workspace = true
-libc.workspace = true
-regex.workspace = true
+rayon.workspace = true
 serde.workspace = true
 serde_json.workspace = true
-tempfile.workspace = true
-toml.workspace = true
-wait-timeout.workspace = true
+thiserror.workspace = true
+strum.workspace = true
 
-[dev-dependencies]
+[lints]
+workspace = true

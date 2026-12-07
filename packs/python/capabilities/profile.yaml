@@ -1,6 +1,5 @@
 # Adapted from python-performance-optimization, https://github.com/wshobson/agents
 # (plugins/python-development/skills/python-performance-optimization), MIT License, Copyright (c) 2024 Seth Hobson.
-id: python/profile
 description: Measuring where Python code spends time or memory with cProfile, py-spy and tracemalloc, before optimising it.
 relevant:
   - The task is to make Python code faster or use less memory.
@@ -15,10 +14,3 @@ text: |
   4. Change the hot spot only, rerun the same measurement, and report both numbers.
 
   Run each measurement several times, before and after, and report the spread with the numbers: a difference inside the run-to-run spread is not a result.
-examples:
-  selected:
-    - "The nightly import script got three times slower, find where the time goes."
-    - "Our worker's memory grows until it is killed, find out what allocates."
-  not_selected:
-    - "Add type hints to the import script."
-    - "The import script crashes with a KeyError on empty rows, fix it."

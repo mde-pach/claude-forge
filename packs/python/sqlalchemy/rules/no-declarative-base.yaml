@@ -1,10 +1,9 @@
-id: python/sqlalchemy/no-declarative-base
 description: No declarative_base(). Subclass DeclarativeBase.
 scope: {language: python}
 enforce:
-  - target: ast-grep
-    mode: forbid
-    rule: {pattern: "declarative_base($$$)"}
-examples:
-  match: ["Base = declarative_base()"]
-  no_match: ["class Base(DeclarativeBase):\n    pass\n"]
+  - ast-grep:
+      rule: {pattern: "declarative_base($$$)"}
+tests:
+  match: [files: {example.py: "Base = declarative_base()"}]
+  no_match: [files: {example.py: "class Base(DeclarativeBase):\n    pass\n"}]
+  deps: [{ecosystem: pypi, name: sqlalchemy, version: 2.0.59}]

@@ -1,0 +1,24 @@
+[package]
+name = "forge-model"
+description = "Layer 2 of Forge: project facts, the one condition evaluator, activation, decisions and the compiled plan."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+test = false
+doctest = false
+
+[dependencies]
+forge-core.workspace = true
+forge-packs.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+rstest.workspace = true
+
+[lints]
+workspace = true

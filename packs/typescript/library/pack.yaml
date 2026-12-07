@@ -1,15 +1,14 @@
-id: typescript/library
 description: An npm library's public exports (deprecations).
-level: project
-detect:
-  library_any: [npm]
-context:
+when:
+  library: npm
+norms:
   - text: |
       This project is an npm library: its public API is what the entry points in `package.json` `exports` (and `main`, `module`, `types`) export.
   - text: |
       An exported name is not removed or renamed outright: it stays exported as a `/** @deprecated Use <new name> */` alias; removing it, even in a major version, is the user's decision: ask them. An export turned into an alias of a renamed export carries that JSDoc tag.
-extensions:
-  - name: public_api_ts
-    roles: [test-files]
+code:
+  - kind: check
+    name: public-api-ts
+    runs: [after-edit, turn-end, commit, pull-request]
     description: "Names the package's entry points export keep being exported, or carry @deprecated when they became aliases."
-    rules: [typescript/library/deprecation-shim]
+    roles: [test-files]

@@ -1,5 +1,4 @@
 # Procedure after https://arxiv.org/abs/2603.15401 (its go-swagger task), written from scratch.
-id: go/go-swagger/swagger-generate
 description: Regenerating go-swagger code from the spec and reading what changed.
 relevant:
   - The task changes a Swagger spec that go-swagger generates Go code from.
@@ -13,10 +12,3 @@ text: |
   3. Regenerate (`go generate ./...` when the line exists), then `git diff --stat` and read the generated diff: new operations under `restapi/operations/`, changed models under `models/`, client methods under `client/`.
   4. Implement the new handlers where the project wires them (`configure_<name>.go`, which generation keeps), and never edit the other generated files by hand.
   5. `go build ./... && go test ./...`.
-examples:
-  selected:
-    - "Add a GET /orders/{id} endpoint to the swagger spec and implement it."
-    - "Make the email field required on the User model in swagger.yaml."
-  not_selected:
-    - "Fix the database query in the existing order handler."
-    - "Write a README section about the API's authentication."

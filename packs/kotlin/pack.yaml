@@ -1,6 +1,5 @@
-id: kotlin
 description: Kotlin projects and Gradle Kotlin DSL builds.
-level: project
-detect:
-  files_any: ["**/build.gradle.kts", "**/settings.gradle.kts"]
-  sources_any: ["**/*.kt"]
+when:
+  any:
+    - files: ["**/build.gradle.kts", "**/settings.gradle.kts"]
+    - sources: ["**/*.kt"]

@@ -1,14 +1,13 @@
-id: typescript/vitest/no-test-env-branch
 description: Application code does not branch on whether it runs under Vitest.
 scope: {language: typescript, files: ["**/*", "!@ts-tests", "!@e2e-tests", "!vitest.config.*", "!vitest.setup.*"]}
 enforce:
-  - target: ast-grep
-    mode: forbid
-    rule:
-      any:
-        - {pattern: "process.env.VITEST"}
-        - {pattern: "process.env.NODE_ENV === \"test\""}
-        - {pattern: "process.env.NODE_ENV === 'test'"}
-examples:
-  match: ["if (process.env.VITEST) { mock(); }", "const t = process.env.NODE_ENV === \"test\";"]
-  no_match: ["if (process.env.DEBUG) { log(); }", "const p = process.env.NODE_ENV === \"production\";"]
+  - ast-grep:
+      rule:
+        any:
+          - {pattern: "process.env.VITEST"}
+          - {pattern: "process.env.NODE_ENV === \"test\""}
+          - {pattern: "process.env.NODE_ENV === 'test'"}
+tests:
+  match: [files: {example.ts: "if (process.env.VITEST) { mock(); }"}, files: {example.ts: "const t = process.env.NODE_ENV === \"test\";"}]
+  no_match: [files: {example.ts: "if (process.env.DEBUG) { log(); }"}, files: {example.ts: "const p = process.env.NODE_ENV === \"production\";"}]
+  deps: [{ecosystem: npm, name: vitest, version: 5.1.2}]

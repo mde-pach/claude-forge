@@ -1,22 +1,25 @@
-id: typescript/prisma
 description: Prisma schema, migrations and client (Prisma 7 norms where it is 7 or later).
-level: project
-detect:
-  files_any: [prisma/schema.prisma]
-  deps_any: [{ecosystem: npm, name: prisma, version: ">=7.0.0"}]
-context:
+when:
+  any:
+    - files: [prisma/schema.prisma]
+    - dep: {ecosystem: npm, name: prisma, version: '>=7.0.0'}
+norms:
   - text: |
       Prisma 7. Generator `prisma-client` with an explicit `output`; the client is imported from that path.
-    when: {deps: [{ecosystem: npm, name: prisma, version: ">=7.0.0"}]}
+    when:
+      dep: {ecosystem: npm, name: prisma, version: '>=7.0.0'}
   - text: |
       SQL databases connect through a driver adapter (e.g. `@prisma/adapter-pg`) passed to `new PrismaClient({ adapter })`.
-    when: {deps: [{ecosystem: npm, name: prisma, version: ">=7.0.0"}]}
+    when:
+      dep: {ecosystem: npm, name: prisma, version: '>=7.0.0'}
   - text: |
       CLI configuration and the connection URL live in `prisma.config.ts`; `.env` is not loaded automatically.
-    when: {deps: [{ecosystem: npm, name: prisma, version: ">=7.0.0"}]}
+    when:
+      dep: {ecosystem: npm, name: prisma, version: '>=7.0.0'}
   - text: |
       `prisma migrate dev` does not seed: run `prisma db seed`.
-    when: {deps: [{ecosystem: npm, name: prisma, version: ">=7.0.0"}]}
+    when:
+      dep: {ecosystem: npm, name: prisma, version: '>=7.0.0'}
   - text: |
       Query hooks use Client Extensions (`$extends`), not `$use` middleware.
   - text: |
@@ -27,8 +30,8 @@ context:
       A schema change comes with a migration (`prisma migrate dev`), except in a db push workflow (no `prisma/migrations`, a `prisma db push` script), where none is required.
   - text: |
       Dropping a column or table in a new migration is the user's decision: ask them first, and drop only after a deploy in which no code reads it (expand and contract).
-extensions:
-  - name: prisma_drops
+code:
+  - kind: check
+    name: prisma-drops
     description: "The columns and tables a Prisma migration drops, through Prisma's SQLite table redefinitions."
     roles: [prisma-migration-sql]
-    rules: [typescript/prisma/destructive-migration]

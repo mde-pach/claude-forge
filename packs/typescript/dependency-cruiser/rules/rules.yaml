@@ -1,9 +1,10 @@
-id: typescript/dependency-cruiser/rules
 description: "The change keeps the import rules the project's dependency-cruiser config declares: a rule of `error` severity it breaks (an import the rule forbids, a cycle, an orphan it leaves) fails, one of `warn` severity is advice. Change the imports to follow the rule; the rules are the project's, so change them only if the user asks."
-scope: {language: any, files: ["**/*.ts", "**/*.tsx", "**/*.mts", "**/*.cts", "**/*.js", "**/*.jsx", "**/*.mjs", "**/*.cjs", "**/*.vue", "**/*.svelte", "**/package.json", "**/tsconfig*.json", ".dependency-cruiser.js", ".dependency-cruiser.cjs", ".dependency-cruiser.mjs", ".dependency-cruiser.json"]}
+scope: {files: ["**/*.ts", "**/*.tsx", "**/*.mts", "**/*.cts", "**/*.js", "**/*.jsx", "**/*.mjs", "**/*.cjs", "**/*.vue", "**/*.svelte", "**/package.json", "**/tsconfig*.json", ".dependency-cruiser.js", ".dependency-cruiser.cjs", ".dependency-cruiser.mjs", ".dependency-cruiser.json"]}
 enforce:
-  - {target: check, stage: lint, run: "forge_do depcruise cruise-json"}
-examples:
+  - run:
+      phase: lint
+      whole: {tool: depcruise, op: cruise-json}
+tests:
   match:
     # a UI module now imports the database client, which the project's rule forbids
     - head:
@@ -47,3 +48,4 @@ examples:
         src/ui/legacy.ts: "import { db } from \"../db/client\";\n\nexport const legacy = db;\n"
       files:
         src/services/users.ts: "import { db } from \"../db/client\";\n\nexport function users(): string[] {\n  return db.query(\"select name from users order by name\");\n}\n"
+  deps: [{ecosystem: npm, name: typescript, version: 5.9.3}, {ecosystem: npm, name: dependency-cruiser, version: 18.7.2}]

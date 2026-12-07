@@ -1,25 +1,24 @@
 ---
 import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
-import { packs, ruleUrl } from "../../lib/data";
-import { enforcedBy } from "../../lib/lifecycle";
+import { enforcementKinds, firstSentence, packs, ruleUrl } from "../../lib/data";
 
-const all = [...packs().values()];
+const rules = [...packs().values()].flatMap((p) => p.rules);
 ---
 
-<StarlightPage frontmatter={{ title: "All rules", description: "Every rule Forge ships, with how it is enforced." }}>
+<StarlightPage frontmatter={{ title: "All rules", description: "Every rule of the bundled packs, with its severity and enforcement kinds." }}>
+  <p>{rules.length} rules. A rule is decided only by deterministic facts; its enforcements check it, its tests prove it.</p>
   <table>
-    <thead><tr><th>Rule</th><th>Description</th><th>Enforced by</th></tr></thead>
+    <thead><tr><th>Rule</th><th>Description</th><th>Severity</th><th>Enforced by</th></tr></thead>
     <tbody>
       {
-        all.flatMap((p) =>
-          p.rules.map((x) => (
-            <tr>
-              <td><a href={ruleUrl(x.id)}><code>{x.id}</code></a></td>
-              <td>{x.description}</td>
-              <td>{enforcedBy(x).join(", ")}</td>
-            </tr>
-          )),
-        )
+        rules.map((r) => (
+          <tr>
+            <td><a href={ruleUrl(r.id)}><code>{r.id}</code></a></td>
+            <td>{firstSentence(r.description)}</td>
+            <td>{r.severity ?? "error"}</td>
+            <td>{enforcementKinds(r).join(", ")}</td>
+          </tr>
+        ))
       }
     </tbody>
   </table>

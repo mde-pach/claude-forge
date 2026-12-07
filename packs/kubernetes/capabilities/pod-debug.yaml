@@ -1,6 +1,5 @@
 # Adapted from kubernetes-helm, https://github.com/TerminalSkills/skills (skills/kubernetes-helm),
 # Apache License 2.0, Copyright 2025 Terminal Skills: its workload debugging.
-id: kubernetes/pod-debug
 description: Finding why a workload crashes or misbehaves on a live cluster, with kubectl.
 relevant:
   - The task is to find why a pod, deployment or job crashes, restarts or misbehaves on a cluster.
@@ -15,10 +14,3 @@ text: |
   5. To try the service itself: `kubectl port-forward <pod> <local>:<port>` in the background, then `curl localhost:<local>/…`; stop the forward afterwards.
 
   Tie what you found to the manifest (image, env, probes, resources) and fix it there.
-examples:
-  selected:
-    - "The api deployment is in CrashLoopBackOff on staging, find out why."
-    - "Pods of the worker keep restarting every few minutes."
-  not_selected:
-    - "Add a readiness probe to the api deployment manifest."
-    - "Write a Helm chart for the worker."

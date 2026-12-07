@@ -1,0 +1,132 @@
+---
+title: Setups, extensions and data
+description: Setups and their actions, the include setup, pack extensions bound through code:, engine functions, and data/.
+---
+
+## Setups
+
+A setup is a directory `setups/<name>/` of a pack: a `setup.yaml` and its templates. It is a change Forge proposes to
+the project's own files, under one question, at `forge apply`. Its id is `<pack id>/<name>`. Once accepted, the files
+are the project's: Forge does not record them, `forge diff` does not show them, and `forge remove` does not revert them.
+
+```yaml
+# packs/python/uv/setups/setup/setup.yaml (excerpt)  →  setup python/uv/setup
+title: uv
+order: 10
+when:
+  files: [pyproject.toml]
+  not:
+    files: [uv.toml]
+actions:
+  - id: cooldown
+    when:
+      rules: [python/uv/exclude-newer]
+    toml:
+      file: pyproject.toml
+      table: tool.uv
+      keys:
+        exclude-newer: '7 days'
+        required-version: '>=0.9.17'
+    what: add uv's cooldown to pyproject.toml
+    why: uv then resolves only versions published at least 7 days ago
+  - when:
+      rules: [python/uv/lock-sync]
+      not:
+        files: [uv.lock]
+    operation: {tool: uv, op: lock}
+    what: create uv.lock with `uv lock`
+    failed: run it yourself once pyproject.toml resolves
+```
+
+| Field | Meaning |
+|---|---|
+| `title` | Whose setup, for the person. Required. |
+| `order` | Proposal order (default 100); each setup is made from the repository as earlier ones left it. |
+| `when` | A plan-time condition. A setup's `when` may use the `rules` atom: a rule active and bound to everyone. |
+| `why` | Said in the question; `{why}` joins the actions' `why`. |
+| `actions` | Run in order. Required. |
+| `replaces` | Setups of packs this one composes. |
+
+A setup is **open** in a unit when its pack is active, its decision is not `off`, its `when` holds, and at least one
+action has something to do; an action with nothing to do is left out of the question. Each action has `what` (for the
+person), optional `id`, `when`, `after` (only when those actions made a change), `why` and `failed`, and exactly one
+action key:
+
+| Key | Does |
+|---|---|
+| `toml`, `json`, `yaml`, `ini` | Adds the keys or values the file lacks; never changes a value the project set, keeps formatting and comments. |
+| `ignore` | Appends ignore patterns a file lacks, under a header, in one ignore file per file of a role (`per: {role, file}`). |
+| `add` | Adds a tool's package as a development dependency with the unit's package manager (`{tool}`: at the oldest release its file drives). |
+| `template` | Creates a file from a template beside `setup.yaml`, only where none exists. |
+| `operation` | Runs a tool operation (`creates:` makes it a no-op when that file exists). |
+| `delete` | Deletes a file. |
+| `extension` | A pack extension of kind `setup-action`. |
+
+An action that fails stops its setup and puts back every file the setup changed. Setups never run in hooks. The format
+is in [chapter 05](../../reference/spec/05-norms-capabilities-setups/) and the
+[`setup` schema](../../reference/schemas/#setup).
+
+### The include setup
+
+Forge derives one setup per tool whose file declares an include mechanism (see
+[Tools](../tools/#config-layers-and-the-audit)): the **include line** that makes the project's config of the tool
+include `.forge/tools/<file>`. Its id is `<pack id of the tool>/tools/<tool>`. It is the one setup change Forge owns:
+recorded as `included`, reported as drift when it is removed, and taken out by `forge remove`. Where it is declined,
+the tool's audit is unsatisfied for the rules that need the include, and `forge status` says so.
+
+## Pack extensions
+
+Some checks cannot be data: reading a lock format, finding unused code, normalising package names. They are **pack
+extensions**: Rust functions compiled into Forge, each bound to exactly one bundled pack through its `pack.yaml`'s
+`code:` list.
+
+```yaml
+# packs/python/pack.yaml (excerpt)
+code:
+  - kind: check
+    name: condor
+    description: "Forge's pinned condor now and at the base: the Python code the change leaves unused, by kind and privacy."
+    data: [condor]
+    roles: [installed-dependencies, python-environments]
+    tools: [condor]
+  - kind: form
+    name: requirements
+    description: "PEP 508 requirement strings (`fastapi[all]>=0.110 ; python_version>'3'`)"
+    shape: list
+```
+
+A code entry names a **kind** and a name, and declares the data, roles and tools the code reads; at run time it reads
+nothing else. A `check` entry may name the triggers it runs at (`runs: [turn-end]`); at another its action finds
+nothing and the code is not called. Items reference code structurally, by kind and name, never through text in a shell string:
+
+| Kind | Referenced by |
+|---|---|
+| `check` | a rule's `run` action, `{extension: condor}` |
+| `form` | a dependency source's `read[].form` |
+| `lock-reader` | a lock's `reader` |
+| `names`, `modules`, `write-deps` | an ecosystem's `names`, `modules`, `write_deps` |
+| `prepare` | an environment's `base.prepare` |
+| `type-service` | a tool's `serve.types.code` |
+| `setup-action` | a setup action's `extension` |
+| `sandbox-value` | a sandbox policy value `"{<name>}"` |
+
+An item may reference code of its own pack or of a pack its pack composes. Project packs declare no code; their items
+may reference any bundled code entry. The code itself lives in `crates/forge-ecosystems` and `crates/forge-extensions`,
+written against the `forge-sdk` contract; see [Internals](../internals/).
+
+## Engine functions
+
+An **engine function** is an action Forge itself provides, generic over pack data, called as `{function: <name>,
+with: …}`: `lock-sync` (a unit's lock matches its manifest), `lock-updated` (a changed manifest's lock changed for each
+changed dependency) and `test-edits` (tests that existed at the turn's start, changed or removed without approval).
+Engine functions and pack extensions follow one contract: a typed action request in, a typed action response out
+([chapter 08](../../reference/spec/08-runs/)).
+
+## Data
+
+`data/<name>.yaml` holds data for the code that names it: a code entry's `data`, a `grep` enforcement's `table` or
+`records`, a `run` enforcement's `files_via`, a tool reader's `keep` or `writes`. A data file is a map; the files of
+every loaded pack with the same name are merged by top-level key, and a key defined twice is refused. Each data name's
+schema comes from its consumer, so a data file that does not fit is a load issue. A data name nothing reads is refused.
+
+A project overrides one key of a data name with `.forge/data/<name>.yaml`.

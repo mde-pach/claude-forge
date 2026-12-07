@@ -1,6 +1,5 @@
 # Procedure after gh-fix-ci, https://github.com/openai/skills (skills/.curated/gh-fix-ci),
 # written here from scratch (the repository states no license).
-id: github-actions/ci-failure-logs
 description: Reading the failing GitHub Actions job's logs with gh and reproducing the failing step locally.
 relevant:
   - The task is to fix a failing CI check, workflow run or GitHub Actions job.
@@ -13,10 +12,3 @@ text: |
   4. Once it fails locally the same way, fix it and rerun the command; then push and watch the new run with `gh run watch <run-id>`.
 
   A failure that does not happen locally often comes from what CI has and the machine lacks: a secret, a service container, an OS in the matrix, a cache.
-examples:
-  selected:
-    - "The test job on my PR is red, fix it."
-    - "CI fails on main since the last merge with a lint error, can you look?"
-  not_selected:
-    - "Add a GitHub Actions workflow that runs the tests on every push."
-    - "The tests fail on my machine with a KeyError in parse_config, fix it."

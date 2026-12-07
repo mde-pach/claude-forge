@@ -1,25 +1,34 @@
-id: python/sqlalchemy/fk-index
 description: "A foreign key column of a model or Table() (mapped_column(...) or Column(...) with a ForeignKey(...)) gets index=True, unique=True or primary_key=True, or says why not: PostgreSQL and SQLite do not index referencing columns, and PostgreSQL's documentation calls such an index often a good idea (joins, deletes of the referenced rows), not a requirement; an Index in __table_args__ that leads with the column does it too. Skipped when the database URL is MySQL or MariaDB, which index foreign keys themselves."
-scope: {language: python, files: ["!**/versions/**"]}
+scope: {language: python, files: ['**', "!**/versions/**"]}
 # MySQL and MariaDB (InnoDB) index foreign keys themselves
-when: {facts: {db.url: [none, postgresql, sqlite, other]}}
+when:
+  facts: {db.url: [none, postgresql, sqlite, other]}
+severity: advice
 enforce:
-  - target: ast-grep
-    mode: advise
-    rule:
-      kind: call
-      all:
-        - has: {field: function, regex: "^([A-Za-z_][A-Za-z0-9_]*\\.)*(mapped_column|Column)$"}
-        - has: {field: arguments, has: {kind: call, has: {field: function, regex: "^([A-Za-z_][A-Za-z0-9_]*\\.)*ForeignKey$"}}}
-        - not: {has: {field: arguments, has: {kind: keyword_argument, regex: "^(index|unique|primary_key)[[:space:]]*=[[:space:]]*True$"}}}
-examples:
+  - ast-grep:
+      rule:
+        kind: call
+        all:
+          - has: {field: function, regex: "^([A-Za-z_][A-Za-z0-9_]*\\.)*(mapped_column|Column)$"}
+          - has: {field: arguments, has: {kind: call, has: {field: function, regex: "^([A-Za-z_][A-Za-z0-9_]*\\.)*ForeignKey$"}}}
+          - not: {has: {field: arguments, has: {kind: keyword_argument, regex: "^(index|unique|primary_key)\\s*=\\s*True$"}}}
+tests:
   match:
-    - "class Post(Base):\n    __tablename__ = \"posts\"\n    author_id: Mapped[int] = mapped_column(ForeignKey(\"users.id\", ondelete=\"CASCADE\"))\n"
-    - "class Post(Base):\n    __tablename__ = \"posts\"\n    org_id: Mapped[UUID] = mapped_column(Uuid, sa.ForeignKey(\"orgs.id\"), nullable=False)\n"
-    - "tags = Table(\"post_tags\", Base.metadata, Column(\"post_id\", ForeignKey(\"posts.id\")))\n"
-    - "class Post(Base):\n    __tablename__ = \"posts\"\n    __table_args__ = (Index(\"ix_posts_created_author\", \"created_at\", \"author_id\"),)\n    author_id: Mapped[int] = mapped_column(ForeignKey(\"users.id\"))\n"
+    - files:
+        example.py: "class Post(Base):\n    __tablename__ = \"posts\"\n    author_id: Mapped[int] = mapped_column(ForeignKey(\"users.id\", ondelete=\"CASCADE\"))\n"
+    - files:
+        example.py: "class Post(Base):\n    __tablename__ = \"posts\"\n    org_id: Mapped[UUID] = mapped_column(Uuid, sa.ForeignKey(\"orgs.id\"), nullable=False)\n"
+    - files:
+        example.py: "tags = Table(\"post_tags\", Base.metadata, Column(\"post_id\", ForeignKey(\"posts.id\")))\n"
+    - files:
+        example.py: "class Post(Base):\n    __tablename__ = \"posts\"\n    __table_args__ = (Index(\"ix_posts_created_author\", \"created_at\", \"author_id\"),)\n    author_id: Mapped[int] = mapped_column(ForeignKey(\"users.id\"))\n"
   no_match:
-    - "class Post(Base):\n    __tablename__ = \"posts\"\n    author_id: Mapped[int] = mapped_column(ForeignKey(\"users.id\"), index=True)\n"
-    - "class Profile(Base):\n    __tablename__ = \"profiles\"\n    user_id: Mapped[int] = mapped_column(ForeignKey(\"users.id\"), unique=True)\n"
-    - "class PostTag(Base):\n    __tablename__ = \"post_tags\"\n    post_id: Mapped[int] = mapped_column(ForeignKey(\"posts.id\"), primary_key=True)\n"
-    - "class Post(Base):\n    __tablename__ = \"posts\"\n    author_id: Mapped[int] = mapped_column(nullable=False)\n"
+    - files:
+        example.py: "class Post(Base):\n    __tablename__ = \"posts\"\n    author_id: Mapped[int] = mapped_column(ForeignKey(\"users.id\"), index=True)\n"
+    - files:
+        example.py: "class Profile(Base):\n    __tablename__ = \"profiles\"\n    user_id: Mapped[int] = mapped_column(ForeignKey(\"users.id\"), unique=True)\n"
+    - files:
+        example.py: "class PostTag(Base):\n    __tablename__ = \"post_tags\"\n    post_id: Mapped[int] = mapped_column(ForeignKey(\"posts.id\"), primary_key=True)\n"
+    - files:
+        example.py: "class Post(Base):\n    __tablename__ = \"posts\"\n    author_id: Mapped[int] = mapped_column(nullable=False)\n"
+  deps: [{ecosystem: pypi, name: sqlalchemy, version: 2.0.59}]

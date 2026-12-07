@@ -1,0 +1,79 @@
+# knip, the project's own (§16). What changed between its releases, for what Forge asks of it
+# (typescript/knip/unused: `knip --reporter codeclimate --no-progress`, read as one
+# JSON array of issues on stdout: `check_name`, `description`, `location.path`, the line in
+# `location.positions.begin.line` or `location.lines.begin` (0: none), and `severity`, `major`
+# for an issue type the project's `rules` set to error and `minor` for warn):
+#
+# - 5.46.0 added the codeclimate reporter (dist/reporters/codeclimate.js is new in 5.46.0;
+#   verified: 5.45.0 exits 2, `ERROR: Error loading codeclimate`). Before it the run cannot
+#   report severities in a form Forge reads (the json reporter has none), so the range before
+#   5.46.0 cannot. 5.0.0 is the oldest release this adapter names.
+# - 6.0.0 prefixes each description with the issue (`Unused export: sub`, 5.x: `sub`) and adds
+#   `positions.end`; `check_name`, `location`, `severity` are unchanged (verified 5.46.0, 6.0.0,
+#   6.45.1). Forge compares the descriptions of two runs of one release only.
+# - Exit 0 clean, 1 issues of error severity, 2 a configuration it cannot load (`ERROR: Error
+#   loading ...`). A usage error exits 1 too, with `Unknown option '--x'` before the help.
+
+description: knip, the project's own
+source:
+  - project
+packages: {npm: "knip"}
+versions:
+  verified: "6.45.1"
+  ranges:
+    - from: "5.0.0"
+      to: "5.46.0"
+      source: "knip 5.46.0 dist/reporters/codeclimate.js (the codeclimate reporter is new; 5.45.0 cannot load it)"
+      ops:
+        "unused":
+    - from: "5.46.0"
+      source: "knip 5.46.0 dist/reporters/codeclimate.js (severity major/minor from the issue type's rule); 6.0.0 prefixes descriptions"
+      ops:
+        "unused": [--reporter, codeclimate, --no-progress]
+operations:
+  "unused": {rest: true}
+usage: {exit: [1], pattern: "^Unknown option '"}
+read:
+  unused:
+    files: none
+    exit: {ok: [0, 1]}
+    fails: "not checked: knip could not run (exit {status}: {why})"
+    format: json
+    json:
+      items: "*"
+      fields:
+        path: location.path
+        line: [location.positions.begin.line, location.lines.begin]
+        check: check_name
+        description: description
+        level: severity
+    severity: {error: [major, critical, blocker], advice: [minor]}
+    base: {tree: true}
+    attribute:
+      key: "{check}\t{description}"
+      rerun: true
+    lines:
+      # knip 6 names the issue in its description (`Unused export: sub`), knip 5 does not (`sub`)
+      - {on: "{description}", pattern: ': ', role: adds, sets: {what: "{description}"}}
+      - {on: "", pattern: '', role: adds, sets: {what: "{check}: {description}"}}
+      - on: "{check}"
+        pattern: '(?i)^unused files?'
+        says: "{what} (knip, as the project configures it): nothing imports it: use it where the request needs it, otherwise delete it. If something uses it in a way knip cannot see, ask the user."
+      - on: "{check}"
+        pattern: '(?i)^unused.*dependenc'
+        says: "{what} (knip, as the project configures it): nothing uses it: remove it from package.json, or use it. If something uses it in a way knip cannot see, ask the user."
+      - on: "{check}"
+        pattern: '(?i)^unlisted'
+        says: "{what} (knip, as the project configures it): add it to package.json. If something uses it in a way knip cannot see, ask the user."
+      - on: "{check}"
+        pattern: '(?i)^unresolved'
+        says: "{what} (knip, as the project configures it): fix the import so it resolves. If something uses it in a way knip cannot see, ask the user."
+      - on: "{check}"
+        pattern: '(?i)^duplicate'
+        says: "{what} (knip, as the project configures it): export it once. If something uses it in a way knip cannot see, ask the user."
+      - on: "{check}"
+        pattern: '(?i)^unused'
+        says: "{what} (knip, as the project configures it): nothing uses it: use it where the request needs it, otherwise remove it (or its export). If something uses it in a way knip cannot see, ask the user."
+      - on: "{check}"
+        pattern: ''
+        says: "{what} (knip, as the project configures it): fix it. If something uses it in a way knip cannot see, ask the user."

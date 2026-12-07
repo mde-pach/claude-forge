@@ -1,9 +1,29 @@
-id: typescript/t3-env/oxlint
 description: "The oxlint checks switched on in t3-env code report as errors: fix what oxlint says."
 scope: {"language": "typescript"}
 enforce:
   # No process.env outside the env module (env.ts, env.mjs) and tool config files; import the validated env instead.
-  - target: tool
-    tool: oxlint
-    expects: "node(no-process-env)"
-    snippet: "\"plugins\": [\"typescript\", \"unicorn\", \"oxc\", \"node\"], \"rules\": {\"node/no-process-env\": \"error\"}, \"overrides\": [{\"files\": [\"**/env.ts\", \"**/env.mjs\", \"**/env.js\", \"**/*.config.*\"], \"rules\": {\"node/no-process-env\": \"off\"}}]"
+  - tool:
+      tool: oxlint
+      codes: [node(no-process-env)]
+      settings:
+        plugins:
+          - typescript
+          - unicorn
+          - oxc
+          - node
+        overrides:
+          - files:
+              - '**/env.ts'
+              - '**/env.mjs'
+              - '**/env.js'
+              - '**/*.config.*'
+            rules:
+              node/no-process-env: off
+tests:
+  match:
+    - files:
+        src/db.ts: "export const url = process.env.DATABASE_URL;\n"
+  no_match:
+    - files:
+        src/env.ts: "export const url = process.env.DATABASE_URL;\n"
+  deps: [{ecosystem: npm, name: '@t3-oss/env-core', version: 0.13.11}, {ecosystem: npm, name: oxlint, version: 1.90.0}, {ecosystem: npm, name: oxlint-tsgolint, version: 7.0.2009}]

@@ -1,0 +1,724 @@
+# 04. Rules and policies
+
+A pack's `rules/` hold the conventions Forge checks in code and changes; its `policies/` hold the decisions Forge
+takes on the agent's tool calls and the settings that bound them. To a person both are rules: the same ids, the same
+decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and when rules run is chapter 08.
+
+## Definitions
+
+- **Rule**: a file `rules/<name>.yaml` of a pack: a convention the project holds, decided only by deterministic
+  facts, with the enforcements that check it, the tests that prove it and optionally a fix. Its id is
+  `<pack id>/<name>` (chapter 02).
+- **Policy**: a file `policies/<name>.yaml` of a pack: permissions, command guards, sandbox entries or a behaviour,
+  which decide the agent's tool calls or bound them through Claude Code's settings. Its id is `<pack id>/<name>`.
+  Rule and policy ids share one namespace.
+- **Scope**: the files a rule judges: its language (optional), its file globs and roles, whether it judges scratch
+  files.
+- **Enforcement**: one way a rule is checked. Kinds: `ast-grep`, `grep` (the two **pattern** kinds), `tool`, `keys`,
+  `files`, `run`.
+- **Mode** (pattern kinds): `forbid` (each match is a finding), `no-increase`, `no-decrease` (the change's count of
+  matches against its base's; the two **ratchet** modes).
+- **Base-relative enforcement**: one whose findings exist only against a base: a ratchet mode, a `keys` comparison, a
+  `files` `pair` or `immutable`.
+- **Severity** (of a rule): `error` (its findings block), `advice` (its findings never block), `advice-in-turn`
+  (advice in the agent's turn, an error in commit, pull-request and full-report runs).
+- **Action**: what a `run` enforcement or a fix executes: a **tool operation** (chapter 06), an **engine function**,
+  a **pack extension**, or a **shell command**.
+- **Engine function**: an action Forge itself provides, generic over pack data, named in this chapter.
+- **Pack extension** (chapter 02): as an action, one bound in its pack's `code:` list with kind `check`. Engine
+  functions and pack extensions follow one contract (chapter 08).
+- **Fix**: an action that repairs what a rule reports; runs apply it as their policy allows (chapter 08).
+- **Stand-in**: an `ast-grep` enforcement marked `stand_in`, used only where the rule's `tool` enforcement is not in
+  effect.
+- **In effect here**: an enforcement of an active rule that applies in a unit: none of the reasons of 04.86 holds.
+- **Test case**: one input of a rule's or policy's `tests`; `match` cases must be reported, `no_match` cases must not.
+- **Policy decision**: `deny` or `ask`, what a policy entry decides about a call. **Precedence**: deny wins over ask,
+  ask over allow (04.90).
+- **Permission**: a Claude Code permission rule (`Tool` or `Tool(specifier)`) with a decision, enforced `via`
+  Claude Code's settings or Forge's hook.
+- **Command guard**: a decision on a Bash command line, taken by **command matchers** and/or a **decider** over the
+  parsed command line.
+- **Simple command**: one command the parsed line runs: its assignments, words (quoting removed), redirections, the
+  heredoc or here-string fed to it, the directory it runs in.
+- **Command position**: a place in a simple command where a command runs: the command itself, the command a wrapper
+  runs, the command a runner runs, as the command models (chapter 06, Formats) say.
+- **Decider**: an engine predicate over the parsed command line, the command models and project facts:
+  `ephemeral-exec`, `package-add`, `package-manager`, `pre-turn-changes`.
+- **Sandbox entry**: a key and value under Claude Code's `sandbox` settings.
+- **Behaviour**: a policy that counts the session's tool calls per agent and decides a call when a count is reached,
+  then stays **quiet** for a time.
+- **Call matcher**: `tool: <name>` (wildcards) or `command: <matcher>` (Bash), optionally with `files`.
+
+## Behaviours
+
+### Rules
+
+#### The rule file
+
+- **04.1** A rule's id is its pack's id, `/`, and its file stem; a rule file holding an `id`, `name` or `pack` field
+  is refused at load.
+- **04.2** `description` is one line (no newline, no tab); it is the text the agent reads with each finding of the
+  rule that has no message of its own.
+- **04.3** A rule has at least one enforcement; a rule file with an empty or missing `enforce` is refused.
+- **04.4** An enforcement entry is a map with exactly one kind key (`ast-grep`, `grep`, `tool`, `keys`, `files`,
+  `run`); an entry with none or two is refused, and an unknown field anywhere in a rule is refused.
+
+#### Scope
+
+- **04.5** Without `scope`, a rule judges every file of the unit it is active in.
+- **04.6** With `scope.language`, a rule judges only the files the language declares (chapter 03); a language no
+  loaded pack declares is refused at load.
+- **04.7** `scope.files` globs are relative to each unit the rule is active in; a file is in scope when it matches one
+  entry and no `!` entry. `@<role>` stands for the role's files there (chapter 03); a role with no files there
+  matches nothing.
+- **04.8** A `scope.files` glob starting with `/` is anchored at the repository root and never matches a file outside
+  the repository; a glob not anchored matches a file outside the repository by its absolute path.
+- **04.9** A rule judges scratch files (chapter 09) only with `scope.scratch: true`.
+- **04.10** A finding about a file out of the rule's scope is dropped (chapter 08, disposition `out-of-scope`).
+
+#### When
+
+- **04.11** `when` is a Condition (chapter 03); the rule is active in a unit only where its pack is active and its
+  `when` holds.
+- **04.12** A `when` that reads a machine fact (chapter 03) is evaluated when the rule is about to run, on this
+  machine; the rule stays in the plan, and a run where it does not hold skips the rule (chapter 08) with the note
+  `skipped: <unmet>` when the rule gives `unmet`, else silently.
+- **04.13** `unmet` without a `when` that reads a machine fact is refused at load.
+
+#### Severity, hint and review
+
+- **04.14** Without `severity`, a rule's severity is `error`.
+- **04.15** A rule of severity `advice` gives only advice; one of severity `error` gives errors, and advice where an
+  action's reader classifies a candidate as advice (chapter 06).
+- **04.16** A rule of severity `advice-in-turn` gives advice in after-edit and turn-end runs and errors in every other
+  run (chapter 08).
+- **04.17** The agent reads an advice finding as `<location> Advice: <message>`; a `description` or message that
+  starts with `Advice` is reported by the content lints (chapter 02).
+- **04.18** `hint` is one line the agent reads once, after the rule's findings, in a run where the rule has a
+  finding.
+- **04.20** `review` (one line) is the question a reviewer answers for an ask nobody can answer (chapter 09); on a
+  rule it is accepted only when one of its `run` actions is the engine function `test-edits`.
+
+#### Pattern enforcements: `ast-grep`
+
+- **04.21** An `ast-grep` enforcement needs `scope.language`, and the language a grammar (chapter 03); otherwise
+  refused.
+- **04.22** Its `rule`, `constraints` and `utils` are ast-grep's rule objects, passed as written; a rule that does not
+  compile is refused at load.
+- **04.23** In mode `forbid`, each match in a judged file is a finding at the match's first line, whatever line of
+  the file it is on.
+- **04.24** In a ratchet mode, the count is the number of matches over the change's files in scope, deleted files
+  counted at their base copy; `no-increase` reports when the count rose, `no-decrease` when it fell; moving a match
+  from one file to another changes nothing.
+- **04.25** A ratchet finding's message is `<description> (<before> -> <after>)`; it is located at the file whose
+  count moved, and when several did, at the first of them with the others as related locations (11.1).
+- **04.26** An `ast-grep-ignore` comment in the source suppresses the match it applies to, as ast-grep reads it.
+- **04.27** `where` asks the type service (chapter 06) a question about a metavariable; a match is kept only when the
+  answer confirms it. `needs` names packages the type service needs installed to answer. `where` with a ratchet mode,
+  and `needs` without `where`, are refused.
+- **04.28** Where the type service cannot answer, an enforcement with `where` is skipped with a note (chapter 08).
+- **04.29** A rule has at most one `ast-grep` enforcement.
+
+#### Pattern enforcements: `grep`
+
+- **04.30** A `grep` enforcement matches a regular expression `pattern` (one line; 03's dialect, 03.61), or each of its
+  `patterns`, against each line of a judged file; `ignore_case: true` ignores case. Counts and ratchets are as 04.23–
+  04.25, counting matching lines.
+- **04.31** A grep enforcement never reads a binary file (one holding a NUL byte).
+- **04.32** A grep enforcement does not read the files of any role marked `prose` (chapter 03) unless it says
+  `prose: true`.
+- **04.33** `table: <name>` reads the data `<name>` (chapter 02), a map of records: each key is a record's key and
+  its entry the record's fields (scalars, lists or `null`); each `patterns` entry is rendered once per record that
+  its `rows` selects, `{key}` in its `pattern` being the record's key and `{<field>}` a scalar field's value, both
+  regex-escaped. Without `rows`, the entry is one pattern and names no field. A grep with both `table` and `records`
+  is refused.
+- **04.34** `rows` selects records by field: a value (equal), a list (one of them), `{present: true|false}` (the
+  field is non-null or null).
+- **04.35** An entry's `says` is its finding's message (`{key}` and `{<field>}` the record's, `{<n>}` the match's group
+  `n`); without `says` the message is the description. A line gives one finding per distinct message.
+- **04.36** An entry's `unless: {group, rows?}` drops a match when its group `group` equals the key of a record of
+  `table` that `rows` selects (absent: any record). A match to leave out by its own text is written in the pattern
+  (a look-ahead or look-behind, 03.61).
+- **04.37** A `table` naming an unknown data name, a `{<field>}` no record has, or a placeholder in an entry without
+  `rows`, is refused at load; the data file is part of the rule's content hash (chapter 10).
+- **04.38** `records: <name>` reads logical records instead of lines, with the record syntax `data/<name>.yaml`
+  gives: `continued` (a line it matches goes on with the next, the matched part dropped, joined by a space),
+  `comment` (a line it matches is left out), `head` (a record's start; group 1 its key, the rest its body), `stage`
+  (the key that starts a stage). Patterns read the body.
+- **04.39** With `records`, `key` keeps records of these keys; `after: {key, pattern}` keeps only records after a
+  record of the same stage whose key is one of these and whose body `pattern` matches; a finding is at the line the
+  match starts; `{key}` in `says` is the record's key.
+- **04.40** With `records`, `installs: {which, says}` reads each record body's commands as the command guard parses
+  them (04.98) and reports installs: `which: any`, the record's first install of the project's dependencies;
+  `which: unlocked`, each install that does not take the lock as it is (kinds `packages`, `option`, `instead`, from
+  the command models' `locked` class and `sync` subcommands). `says` gives each kind's message; `{command}`,
+  `{options}`, `{instead}`.
+- **04.41** A rule has at most one `grep` enforcement; a grep with both `pattern` and `patterns`, or with none of
+  `pattern`, `patterns`, `table` and `records`, is refused.
+- **04.42** `stand_in: true` (an `ast-grep` enforcement) makes it apply only in units where none of the rule's
+  `tool` enforcements is in effect; `stand_in` in a rule with no `tool` enforcement is refused.
+
+#### Tool enforcements: `tool`
+
+- **04.43** A `tool` enforcement names a tool (chapter 06) and the `codes` it switches on in that tool's
+  configuration, its `settings`, or both; a tool without an `audit` facet (chapter 06) is refused at load, and so are
+  codes for a tool that declares no place for them (06.145).
+- **04.44** A rule has at most one `tool` enforcement per tool. The grain is one rule per tool configuration: a
+  tool's codes are grouped in one rule, or in a rule per group of codes switched on together
+  (`<language>/<package>/<tool>`).
+- **04.45** `apply` writes each `tool` enforcement in effect into Forge's layer of that tool
+  (chapter 06, chapter 10): its codes switched on at a blocking level, each with its `options` (04.127), and
+  `settings` merged in (maps deeply, lists joined, each item once).
+- **04.46** `settings` is a map in the tool's configuration schema, relative to the tool's own table; codes are never
+  switched on, nor given options, through `settings`.
+- **04.47** A `tool` enforcement is in effect only where its tool is configured in the unit (chapter 06) and its codes
+  are not switched off by an active pack (`tool_off`, chapter 02); whether the configuration really enforces them is
+  the audit (chapter 06).
+- **04.48** A `tool` enforcement produces no finding of its own in a run that takes a rule whose `run` runs the tool
+  in the unit; its codes' diagnostics are findings of that rule (chapter 08), and on scratch files only codes of
+  scratch rules count. A run that takes the rule without one (the rule alone: `forge check --rules`, its tests, 04.84)
+  runs the `whole` action of the first rule whose `run` runs the tool there (not a `format` run); the diagnostics of
+  its codes switched on there (every diagnostic when it names none) are the rule's findings.
+- **04.127** `options: {<code>: <value>}` gives the options of codes that take some (ESLint, oxlint, Biome rules):
+  apply writes the code switched on at a blocking level and its value, as given, where the tool file's
+  `audit.effective.at` entry placing the code says (06.146; ESLint and oxlint `[<level>, <value>]`, Biome
+  `{level, options: <value>}`). A code in `options` that is not in `codes`, or options for a tool that places no
+  options, are refused at load;
+  a code's options never go in `settings`.
+
+#### Key enforcements: `keys`
+
+- **04.49** A `keys` enforcement reads configuration files by format (jsonc, json, yaml, toml, ini, kv-lines, text;
+  without `format`, the `config-formats` data's, 03.59) and asserts values at key paths; it names no tool's semantics, only files, keys, operations and messages.
+- **04.50** Its places are `files` (each `{file, format, table, always}`) or `config: <tool>`, the tool's
+  configuration locations (chapter 06); `pick: each` (default) asserts every matching changed file, `pick: first` only
+  the first place that holds, each side (now, base) on its own; none holds: nothing is asserted.
+- **04.51** Comparison operations (`no-new-entries`, `no-removed-entries`, `coverage-by-prefix`, `stays-on`,
+  `stays-off`, `unchanged`, `no-loosen`) compare each changed file with its base copy, pairing matches by what their
+  wildcards matched; with `absent: empty` a created or deleted file is compared as an empty one, otherwise a file
+  missing on one side asserts nothing.
+- **04.52** A config **ratchet** is a rule of comparison operations over a tool's configuration: it refuses
+  loosening; a stricter value, an added selection, a removed ignore are never findings.
+- **04.53** Requirement operations (`at-least`, `version-at-least`, `contains-any`, `satisfies`, `same-major`,
+  `in-set`) are asked of the file now and at its base: what fails now and did not at the base, or fails in a file the
+  change created, is the change's; what the base lacked already is not.
+- **04.54** With `setup: {setup, action}` (an action's `id`, chapter 05), in an after-edit or turn-end run a file of
+  that action's edit that the change created gets that edit before it is asserted, and the agent reads the advice
+  `<file>: added <key> = <value>.`, one `<key> = <value>` per key the edit added, joined by `, `, in the action's
+  order (`<key>`: a `toml` or `ini` action's key as its `keys` names it, a `json` action's pointer without its
+  leading `/` and with `/` read as `.`, a `yaml` action's `key`; `<value>`: a string as it is, any other value as
+  JSON); the action's value of the asserted key is `{setup}` in `says`, and a `version-at-least` without `version`
+  takes it from there.
+- **04.55** A finding reads `<file>:<line> <says>` at the key's or entry's line, `<file> <says>` when the file lacks
+  it; a changed file that no longer parses is the finding `<file> cannot be parsed (<why>)`.
+- **04.128** An assert with `present: required` in place of `op` reports a key path that holds no value; with
+  `present: forbidden`, one that holds a value. Both are requirement operations (04.53): only what fails now and did
+  not at the base, or fails in a file the change created, is the change's. An assert with both `op` and `present`, or
+  neither, is refused.
+
+#### File enforcements: `files`
+
+- **04.56** A `files` enforcement holds exactly one form: `pair` (files that change together, or a file and its
+  companion), `immutable` (files the base had stay as they were), `forbidden` (files that do not belong in the
+  change), `related` (names a file declares that its related files name). It names file sets, never a tool.
+- **04.57** A file set is `files` (globs, `@role`, `!`), narrowed by `matching` (globs) and `content`
+  (`{pattern, lines}`); `compare` says what counts as a change: `skip` patterns, `comments: true` (lines that are only
+  a comment, per the `comments` data, 03.58), `blocks` (`from` … `through`/`until`/
+  `balance`), `indent`, `only`; two texts read alike are no change.
+- **04.58** `pair` with `needs`: each changed file of `changed` (deleted ones with `deleted: true`) needs a changed
+  file in each `needs` set (`added: true`: created; `key`: that key's value differs from the base's; `any`: one of
+  several sets); with `group: {nearest, unless}` the need is per directory holding `nearest`, `{dir}` in texts; `if`
+  sets must exist in the project for the pair to assert. A need whose roles hold no files here makes the pair assert
+  nothing.
+- **04.59** `pair` with `companion: {first, line, unmatched}`: each file of `changed` has the first existing
+  companion of `first`, holding a line `line` matches; a file with none is `says`, one whose companion lacks the line
+  is `unmatched`, each a finding at the changed file. `first` templates take `{file}` and `{dir}`; `says` takes
+  `{file}`, `unmatched` takes `{file}` and `{companion}` (the companion's repository path).
+- **04.60** `pair` `report: each` (default) gives a finding per changed file (`says` taking `{file}`), or per
+  group with `group` (no location; `{dir}`, the group's directory, `.` for the root, and `{value}`, the value the
+  need's `key` holds now, `unset` when none); `report: once` one finding for all, with no location (`{files}`: the
+  first three files joined by `, `, then ` and <n> more` when there are more; `{groups}`: every group's directory
+  joined by `, `). Every `pair` text also takes `{if}`: the first group of the first `if` set's `content` match
+  (empty when it has no `content` or no group).
+- **04.61** `immutable`: each file of the set the base had and the change modified or deleted is a finding (`{what}`:
+  `modified`, `deleted`); `content` is asked of the base copy; `compare` says what may change.
+- **04.62** `forbidden`: each changed file of `files` (each project file in the full report) is a finding, narrowed
+  by `content`, `attribute` (git sets it; `!` before it: git does not), `added` (created by the change), `size_over`
+  (bytes: a file over it, or taken past it), `copy_of: {pattern, original}` (its name matches `pattern` and the file
+  `original` renders exists, `{original}` in texts); `at` places the finding: `at: {marker: [file name]}` and
+  `at: directory` at the shallowest directory concerned (`<dir>/`), `at: {sibling: <name>}` at the sibling git does
+  not ignore; `depends_on` asks every file of the set in a changed file's directory and below.
+- **04.63** `related`: each changed file of `files` narrowed by `named` declares names (`names.first`: sources tried
+  in order, a `pattern` or a `within` block with `has`; `new: true` only names the base copy lacked); its related
+  files (`templates` with `{file}`, `{dir}`, `{name}`, `{stem}`, `{module}`, or project `files` whose `same` template
+  reads alike) must name each, or, with `mention`, name the file's template; `established: true` asks only where the
+  convention is in use; `comments: true` ignores comment lines. Without `mention`, each related file that lacks
+  some of the names is one finding with no location, `says` taking `{file}`, `{dir}`, `{stem}`, `{related}` (the
+  related file's repository path) and `{missing}` (the names it lacks, in declaration order, joined by `, `); with
+  `mention`, each name of a file whose first related file does not name the file's template is one finding at
+  that name's line, `says` taking `{file}`, `{dir}`, `{stem}`, `{related}` (the first related file) and `{name}`.
+- **04.64** In any text of a `files` enforcement, `{<data>[<fact>].<key>}` is the entry of `data/<data>.yaml` named by
+  the unit's fact `<fact>`, its `<key>`, else the fact's value.
+- **04.65** `phase` (default `lint`) and `base` (`change` or `branch`, chapter 08) apply to the enforcement; a rule's
+  `files` enforcements share one `phase` and one `base`, and do not mix `forbidden` with another form; otherwise
+  refused.
+- **04.66** `pair`, `immutable` and `related` compare with the base themselves: their findings are taken as they are
+  (chapter 08, origin `self-attributed`); a `forbidden` finding is attributed by the file it names, a path placed once
+  per rule, a file under a directory with a finding being that directory's.
+
+#### Run enforcements: `run`
+
+- **04.67** A `run` enforcement has a `phase` (`format`, `lint`, `codegen`, `typecheck`, `migration`, `test`) and a
+  `whole` action, optionally a `files` action; runs choose between them (chapter 08).
+- **04.68** An action is exactly one of: `{tool, op, args}` (a tool operation, chapter 06), `{function, with}` (an
+  engine function), `{extension, with}` (a pack extension), `{shell, tools}` (a shell command).
+- **04.69** A `files` action must be able to receive files: an operation whose definition takes files, a function or
+  extension (files are in its request), or a shell command holding `{files}`; otherwise refused at load.
+- **04.70** A tool operation runs through the tool table (chapter 06); its output is read by the tool's reader, its
+  diagnostics carrying their location, code and severity.
+- **04.71** An `extension` must be bound with kind `check` in the `code:` list of the rule's pack or of a pack the
+  rule's pack composes (its parent chain, the pack its condition names); otherwise refused at load. A project pack
+  binds no code (chapter 02).
+- **04.72** Engine functions: `lock-sync` (a unit's lock matches its manifest, from the `locks` data, 03.57;
+  `with: {tool}`, whose operations `lock-check` and `lock` it runs), `lock-updated` (a changed manifest's lock changed for each changed dependency), `test-edits`
+  (tests in files of roles marked `tests` that existed at the turn's start and were changed or removed without
+  approval, the tests found by the `test-blocks` data, 03.63; it also drives the test-edit ask, 09.50). A `function` naming another is refused at load.
+- **04.73** A shell command runs with `sh -c`, from the unit's directory, with each tool of `tools` (resolved by the
+  tool table) on its PATH; it receives Forge's values only through placeholders, expanded and shell-quoted:
+  `{files}`, `{file}` (format_stdin), `{base}` (a directory holding each changed file's base copy), `{tmp}` (the
+  run scratch directory, 08.63), `{state_dir}` (the rule's own state directory, kept across runs, 04.131),
+  `{role:<name>}` (the role's files, newline-separated), `{fact:<name>}` (the unit's fact), `{setting.<key>}` (the
+  value of `<key>` in the rule's pack's settings, 07.35; empty when unset; a key the pack's `settings` Shape does not
+  declare is refused at load), `{op:<tool>/<op>}` (the operation's resolved command line). No environment variable
+  passes Forge's context.
+- **04.74** A shell command's output is read as lines `path:line[:col] message`,
+  each line naming no location ending the finding before it; exit 0 with no finding is a pass. Its exit statuses are
+  04.130's.
+- **04.76** `when_changed` (globs, `@role`) makes the run due only when a changed file matches, even with no changed
+  file in scope; `config_files` (lint only) adds the tool's configuration files it lints to the run's files;
+  `fail_on_warnings: true` counts warnings as errors; `timeout` is 1–600 seconds (absent: 300, 08.6); `format_stdin` (format and lint
+  only) is the formatter as a filter on `{file}`; `files_via` maps the run's files to those the `files` action
+  gets (04.129); `when` is a Condition on this enforcement alone.
+- **04.77** `base: branch` makes the enforcement's change the branch's (chapter 08); a rule with one and a `fix` is
+  refused.
+- **04.129** `files_via: {data: <name>}` maps each of the run's files through the `related` entry of the data
+  `<name>` (`data/<name>.yaml`, Formats); a data name that is not loaded, or whose data has no `related` entry or a
+  malformed one, is rejected at load. A file takes the first rule of the entry whose `named` matches its name, and is replaced by the files its
+  `related` templates name that exist (a template with a wildcard: the project's files it matches); a file no rule
+  names is dropped. `files_via: tool` gives the `files` action no file: the tool finds the change's files itself; it
+  is accepted only when the `files` action is a tool operation. A run whose mapping leaves no file runs nothing.
+- **04.130** A shell command's exit status: 0 is a pass (04.74), 1 reports its findings (04.74; none read: its output
+  is one finding), 77 skips the enforcement for this run with the note `skipped: <the first non-empty line of its
+  stdout>` (a `not-enforced` note, chapter 11); any other status is the `forge-failure` note `<rule>: the shell
+  command exited <status>`, and no finding.
+- **04.131** A rule's state directory is `<state>/<repo-id>/rules/<rule id>/` (chapter 12): created before the rule's
+  first shell action that names `{state_dir}`, kept across runs, never in the repository; only that rule's actions
+  write it, and deleting it loses nothing but time.
+
+#### Fix
+
+- **04.78** A rule's `fix` has an `apply` action, given the run's files in scope; it applies before the rule's `run`
+  enforcements in every run that applies fixes.
+- **04.80** After applying a fix that changed a file, the agent reads the advice `Forge applied <codes> to <files>.`
+  (the codes the apply action's reader reported, else `safe fixes`).
+- **04.81** `reports: true` (needs a `lint` run enforcement with a `files` action) makes the apply action's result the
+  rule's lint result in an after-edit run; the `files` action is not run again.
+
+#### Tests
+
+- **04.82** A rule has `tests` with at least one `match` case, except: a rule whose enforcements are all `tool`
+  enforcements without `settings`; a rule whose `when` reads a machine fact. A missing `tests` otherwise is refused at
+  load.
+- **04.83** A test case is a fixture `{head, files}`: `head` committed first, `files` written over it as the change;
+  `files` names each path. A plain-text case (a string) is allowed only when the rule's scope is
+  one literal path (a single glob without `*`, `?`, `[` or `{`): it is that file's text. A text case of any other
+  rule is refused at load. `tests.deps` lists the packages (`{ecosystem, name, version}`) the case's project
+  declares, every package its rule's and packs' conditions need: the ecosystem's `write-deps` code (02 Code kinds)
+  declares them in the case's manifest (never the engine). `forge pack test` installs only those its tools or type
+  service read (every declared ecosystem when a tool the project's environment can give runs, a `project` source, since it is looked for in every environment; and the type service's), with the
+  ecosystem's `install` (its first word a tool, run as Forge's pin of it) once per set of manifests, under the cache
+  root's `test-projects/` (chapter 12), linking the installed environment into the case's repository; the rest are
+  declared and not installed.
+- **04.84** A case is judged by a turn-end run (chapter 08) of the rule alone on a temporary repository, the turn
+  opened at the case's head, as `forge check` runs one; the head is committed with the tool configs `forge apply`
+  writes for that project (Forge's layers and their includes, 06.59–06.64). A `match` case passes when the rule reports at least one finding (advice
+  counts), a `no_match` case when it reports no error; a case whose rule run is skipped fails. The cases of one
+  language and one set of declared packages share a repository: each case's files are written, run and removed in
+  turn, and one type service per unit serves them all (started once, told which files changed, never restarted
+  between cases); a group of more than 32 cases is split evenly over several such repositories. The repositories run
+  on a pool of workers, one per core, the largest first. A case with its own `forge.yaml` or packs runs in a
+  repository of its own.
+
+#### In effect here
+
+- **04.86** An enforcement of an active rule is not in effect in a unit, with its reason, when: its role holds no
+  files there; its tool is not configured there; its codes are switched off by an active pack; it is a stand-in and the
+  tool enforcement is in effect; its extension's pack is not active there; the type service lacks its `needs`; the
+  rule is `off` or not this person's (chapter 07). Status lists each with its reason (chapter 11).
+
+### Policies
+
+#### The policy file
+
+- **04.87** A policy's id is its pack's id, `/`, and its file stem; it holds `description`, at least one of
+  `permissions`, `guards`, `sandbox`, or exactly `behaviour` alone; otherwise refused.
+- **04.88** A policy is active where its pack is and its `when` holds; `forge.yaml` decides it as a rule (chapter 07).
+- **04.89** A policy of a `user`-level pack applies at user level, in every directory; a project's policies apply in
+  the project (chapter 09, chapter 10).
+- **04.90** Every active policy that judges a call decides it on its own; the call's answer is deny when any policy
+  decides deny, else ask when any decides ask, else nothing (Claude Code's own permissions decide), whatever the order
+  the policies are evaluated in, behaviours included. The reason is that of the first policy, in id order, whose
+  decision is the answer. One function computes this precedence everywhere (chapter 09).
+- **04.91** The reason the agent reads is the entry's `reason`, else the policy's description, followed by
+  ` Here: <detail>.` when a decider found a detail; it never names a rule id or Forge.
+- **04.92** `review` is accepted only on a policy with an `ask`; an ask nobody can answer goes to the reviewer
+  (chapter 09) with it.
+- **04.93** `os_notes: [{os, says}]`: while the policy is active, apply and status say each note whose `os` is this
+  machine's (note kind `machine`, chapter 11).
+
+#### Permissions
+
+- **04.94** A permission `via: settings` (default) is an entry under `permissions.<decision>` of the settings file of
+  its level (chapter 10); it holds where Forge's hooks do not run and gives no reason. Where Forge judges it (its
+  tests), `Bash(<prefix>:*)` holds for a command line one of whose simple commands, at one of its command positions
+  (04.100), starts with the words of `<prefix>`, as the command models read the line; `Bash(<text>)` without `:*`
+  holds for the command line equal to `<text>` (surrounding whitespace aside); `Bash` alone holds for every command
+  line.
+- **04.95** A permission `via: hook` is decided by Forge's PreToolUse hook and gives its reason; only file tools
+  (`Read`, `NotebookRead`, `Edit`, `MultiEdit`, `Write`, `NotebookEdit`) and the searches `Grep`, `Glob` (on the path
+  they search) are accepted; another tool is refused at load. `reason` is accepted only `via: hook`. A behaviour
+  holds a behaviour alone (04.87): a permission on a search is a permission policy's.
+- **04.96** A hook permission matches a call as Claude Code reads the rule: `Read(…)` covers Read and NotebookRead,
+  `Edit(…)` every tool that edits a file, `Write(…)` Write; paths are gitignore-style (`*`, `?` stop at `/`, `**`
+  crosses), `~/…` under home, `//…` absolute, `**/…` at any depth, anything else relative to the project root.
+- **04.97** A tool server's file reads and edits (chapter 06) are matched as `Read` and `Edit` on the paths its
+  `paths` arguments name.
+
+#### Command guards
+
+- **04.98** The guard parses the command line into simple commands and matches those, never the raw text; a quoted
+  argument, or a heredoc or here-string fed to a command that is not a shell, is one word of that command.
+- **04.99** The guard follows what runs: lists, pipelines, subshells, `$(…)`, backticks, `<(…)`, the bodies of `if`,
+  `while`, `for`, `case` and functions, and what the command models say runs: wrappers (`xargs`, `env -S`), the
+  commands nested in arguments (`nested`: `find -exec … ;`), and the text a command interprets (`shell` script
+  options, `interprets: stdin` — heredocs, here-strings and text piped in —, `interprets: argument` — `eval`), 8
+  levels deep. No command name is known to the guard but the shell's own `cd`, `pushd`, `popd`, `echo` and
+  declarations (`export`, `declare`, `typeset`, `readonly`, `local`).
+- **04.100** Command positions follow the command models' `wrapper`, `run`, `exec` and `bins` (chapter 06, Formats): `sudo -u
+  bob nice -n 5 npx prisma migrate reset` has positions at `sudo`, `nice`, `npx`, `prisma`; `command -v x` runs
+  nothing.
+- **04.101** `cd` and `pushd` move the directory of later commands, a model's `chdir` option the wrapped command's; a
+  target with `$`, `` ` `` or a glob, `cd -` and `popd` leave it unknown.
+- **04.102** The guard reads each simple command through its command model: its options, subcommand and `does`; a
+  command without a model is read by the shell grammar alone.
+- **04.103** The longest `sub` that matches selects a subcommand; a `versioned` command also matches its name
+  followed by a version (`python3.12`, `pip3`).
+- **04.104** An option of a class that takes a word (`value`, `dir`, `requirements`, `with`, `interpreter`,
+  `package`, `module`, `files_from`: 06 Formats, "Option classes") takes the next word; `--x=v` (or `-x=v`) is read as `--x`
+  with the value `v` whatever its class. An option of the other classes (`editable`, `elsewhere`, `dry_run`,
+  `program`, `writes`, `locked`) takes no word, unless it is also listed in a class that takes one. An option no
+  class lists takes no word. The options a model's `wrapper`, `shell` and `stdin` list are read the same way, as
+  the command's own. A single-dash word that is not listed is a two-letter option with its value attached (`-Cdir`)
+  when that option takes a word; else its letters are one-letter options (`-rf`), unless the model has `stdin`
+  without `clusters`, the first that takes a word taking the rest of the word or the next word (`sh -lc 'cmd'`).
+- **04.105** A subcommand or command whose `does` is `run` makes the word after its options a command position; one
+  whose `does` is `exec` runs a package's binary, and fetches it unless it is installed in one of `exec.installed`.
+- **04.106** A command with `shell` parses the value of its `script` option as a nested command line; one that
+  `interprets: stdin` parses the input it reads when it has neither a script option nor a script file (a heredoc, a
+  here-string, the text `echo` or a fed command pipes into it); one that `interprets: argument` parses its arguments,
+  joined, as a command line run in the same shell (a `cd` inside moves later commands).
+- **04.107** A command with `stdin` reads its program from stdin when it is given none, as its `stdin` options say; a
+  command without `stdin` and without a model is taken to read its program from stdin.
+- **04.108** A line with a syntax error is split by a plain tokenizer and judged the same way; no input makes the
+  guard fail.
+- **04.109** A guard entry has `command` (one matcher or a list, any matching), `decider`, or both; with both, the
+  decider judges only the simple commands `command` matched; with `decider` alone, the whole line. Neither is refused.
+- **04.110** A matcher holds when every field it gives holds at one command position (Formats); names and values are
+  matched whole with `*` wildcards; a raw regular expression over the whole line is not a field; an empty
+  matcher (`{}`) holds for any simple command.
+- **04.111** Each decider has its decision: `ephemeral-exec` and `package-add` ask, `package-manager` and
+  `pre-turn-changes` deny; an entry giving the other decision is refused at load.
+- **04.112** `ephemeral-exec` finds a launcher that would fetch what it runs: one that `always` fetches, one given a
+  package option, a spec that is not a bare name, or a command installed in none of its `installed` places from the
+  command's directory up to the repository root; a `create` runs its initializer; a launcher in an unknown directory
+  or a command name expanded at run time holding a launcher is found.
+- **04.113** `package-add` finds an install naming a package (`does: install | add | sync | tool-install`); local
+  paths, requirements files and editable installs name none, `with` options do, `dry_run` installs nothing.
+- **04.114** `package-manager` (needs `fact`) finds packages put into the project around the way the fact names:
+  where it names a manager, every command `managed_by` the fact but that manager's `add`, `sync` and `change`, and an
+  environment made in the repository; where it names declared files, an install naming a package. An install aimed
+  elsewhere (an `elsewhere` option, an interpreter, environment or directory outside the repository) passes. The
+  reason is the manager's, with its detail. `fact` on another decider, or missing here, is refused.
+- **04.115** `pre-turn-changes` (needs `command`) finds a `git checkout`/`git restore` whose pathspecs reach a path
+  with uncommitted changes at the turn's start (the turn snapshot, untracked paths aside), detail naming it; with no
+  turn snapshot or unknowable paths it finds the command with no detail; otherwise it finds nothing.
+
+#### Sandbox
+
+- **04.116** A sandbox entry `{key, value, os}` is written under `sandbox.<key>` of the settings file of its level
+  (chapter 10), only where Claude Code's sandbox runs on `os` when given. Two entries setting one key (for one `os`)
+  merge when both values are lists; otherwise the entry of the deeper pack wins (the project layer deepest), and two
+  from packs at the same depth setting different values are refused at load.
+- **04.117** A value `"{<name>}"` is resolved by the pack extension of kind `sandbox-value` named `<name>` bound in the
+  pack's `code:`; one that resolves to nothing leaves the entry out, with a note.
+
+#### Behaviour
+
+- **04.118** A behaviour counts, per session and per agent (the main agent and each subagent apart), the calls each
+  `count` kind matches; a call counts once, for the first kind it matches.
+- **04.119** A counted call that brings its kind's count to `limit`, or the sum of all counts to `total`, restarts
+  every count at 0, whether or not the behaviour decides it; the behaviour decides that call when it matches
+  `decides` (default: any counted call). A call that does not reach `limit` or `total` is never decided by a
+  behaviour with `count`.
+- **04.120** A `reset` call restarts the counts, even while quiet; a counted call more than `gap` seconds after the
+  previous counted call restarts them before counting.
+- **04.121** A behaviour without `count` decides every call matching `decides`; one with neither `count` nor
+  `decides` is refused at load.
+- **04.122** After deciding a call, the behaviour is quiet for `quiet` seconds, or the rest of the session with
+  `quiet: session`: calls go through and nothing is counted.
+- **04.123** A call matcher's `files` (globs, `@role`) hold when the call names a matching file (a file tool's path
+  argument as written, a word of the matched command that is not a command name); `files` made only of roles holding
+  no files here match nothing.
+- **04.124** A call matching no kind decides nothing and changes no count.
+
+#### Policy tests
+
+- **04.125** Tests are required, except for a policy made only of `sandbox` entries.
+- **04.126** A permission case is a string `Tool` or `Tool(<argument>)`, the call the agent would make: for `Bash`
+  the argument is a command line (`Bash(rm -rf build/x)`), judged as in 04.94; for a file tool (04.95) a path,
+  judged as in 04.96; for any other tool its specifier, compared as written. `match` means a permission of the
+  policy covers the case. A guard case is a
+  command string or `{command, files}` (run from a directory holding `files`, each executable, its repository root); a behaviour case
+  is a list of calls (`{tool, input}`, `{command}`, optional `after: <seconds>`), and `match` means the behaviour
+  decides the last call.
+
+## Formats
+
+### `rules/<name>.yaml`
+
+| Field | Type | Meaning |
+|---|---|---|
+| `description` | string, one line | required |
+| `scope` | `{language?, files?, scratch?}` | 04.5–04.10 |
+| `when` | Condition | chapter 03 |
+| `unmet` | string, one line | 04.12 |
+| `severity` | `error` \| `advice` \| `advice-in-turn` | default `error` |
+| `enforce` | list of enforcement entries | at least one |
+| `fix` | fix | 04.78 |
+| `hint` | string, one line | 04.18 |
+| `review` | string, one line | 04.20 |
+| `replaces` | list of rule or policy ids | 02.20 |
+| `tests` | `{match, no_match, deps}` | 04.82 |
+
+### Pattern entries
+
+| Field | `ast-grep` | `grep` | Meaning |
+|---|---|---|---|
+| `mode` | ✓ | ✓ | `forbid` (default), `no-increase`, `no-decrease` |
+| `rule`, `constraints`, `utils` | ✓ | | ast-grep's objects |
+| `where` | ✓ | | map metavariable → type test (below), 04.27 |
+| `needs` | ✓ | | `[{ecosystem, name}]`: packages the type service needs (04.27) |
+| `pattern` | | ✓ | one regex (03.61) |
+| `ignore_case` | | ✓ | bool |
+| `patterns` | | ✓ | `[{pattern, rows?, says?, unless?}]` (below) |
+| `table` | | ✓ | a data name: a map of records (04.33) |
+| `prose` | | ✓ | `true`: read prose files (04.32) |
+| `records` | | ✓ | a data name: the record syntax (04.38) |
+| `key` | | ✓ | list of record keys (04.39) |
+| `after` | | ✓ | `{key: [record key], pattern}` (04.39) |
+| `installs` | | ✓ | `{which: any \| unlocked, says: {<kind>: text}}` (04.40) |
+| `stand_in` | ✓ | | `true` (04.42) |
+
+A `patterns` entry: `pattern` (required; `{key}`, `{<field>}` with `table`), `rows` (map field → selector: a value, a
+list of values, `{present: true | false}`; 04.34), `says`, `unless` (`{group, rows?}`, 04.36).
+
+A `where` test, keyed by the metavariable's name without `$` (`M` for `$M`):
+
+| Test | Holds when the metavariable's… |
+|---|---|
+| `{type: <spec> \| [<spec>]}` | inferred type is one of the specs |
+| `{declared: <spec> \| [<spec>]}` | symbol is declared as one of the specs |
+| `{deprecated: true}` | symbol is deprecated |
+
+A spec is `{package?, module?, name?}`: each a string or a list (any of them), an absent one matching any; a type the
+service reports as unknown matches no spec.
+
+### `tool`
+
+| Field | Meaning |
+|---|---|
+| `tool` | tool id (chapter 06) |
+| `codes` | list of codes; with `settings`, may be absent (04.43) |
+| `settings` | map merged into Forge's tool configuration |
+| `options` | `{<code>: <value>}`: options of codes of `codes` (04.127) |
+
+### `keys`
+
+| Field | Meaning |
+|---|---|
+| `files` | `[{file, format?, table?, always?}]`; or |
+| `config` | a tool id: its configuration locations |
+| `pick` | `each` (default) \| `first` |
+| `absent` | `empty` |
+| `setup` | `{setup, action}` |
+| `assert` | `[{key, op \| present, says, file?, …op parameters, …entry parameters}]`; `key` a key path, or a list of them whose matches are asserted together; `present: required \| forbidden` (04.128) |
+
+Key path: dot-separated names (quoted when holding a dot), `*`, `/regex/`, `{a,b}`, each optionally `[k=v]` or
+`[k=*]`; `a|b` the first path present; `.` the whole value. Captures are `{1}`, `{2}`… in `says`.
+Entry parameters: `split` (`words`, `lines`, a separator), `value_flags`, `each`, `allowed`, `patterns`, `matching`,
+`ignore_space`, `object_key`, `if: {key, any}`. An operation takes only the parameters the table lists for it; any
+other is a load error.
+
+| `op` | Finding for | Parameters |
+|---|---|---|
+| `no-new-entries` | each entry the base lacked | `by`, `all`, `by_default`, `values_matching` |
+| `no-removed-entries` | each entry the base had (moves within the enforcement's files excepted) | |
+| `coverage-by-prefix` | each base entry no entry of `by` covers (itself, a prefix, `all`) | `by`, `all` |
+| `stays-on` / `stays-off` | a value turned off / turned on | `value` or `unless` |
+| `unchanged` | a value differing from the base's | |
+| `no-loosen` | a value lower than the base's | `levels` or `stricter`, `unset`, `object_key`, `inherit` |
+| `at-least` | a duration below `at_least` (`cooldown` or a duration), or unset | `at_least`, `unit`, `durations` |
+| `version-at-least` | a value allowing below `version` | `version`, `pattern`, `required` |
+| `contains-any` | a list holding none of `values` | `values` |
+| `satisfies` | a version outside the ranges at `of` | `of: {file, key}` |
+| `same-major` | ranges whose lowest majors differ | `with` |
+| `in-set` | an entry of `set` whose value `allowed` does not match | `set`, `allowed` |
+
+`says` placeholders: `{key}`, `{table}`, `{file}`, `{1}`…, `{entry}`, `{entry.<path>}`, `{before}`, `{after}`,
+`{value}`, `{want}`, `{duration}`, `{pins}`, `{range}`, `{range_key}`, `{name}`, `{major}`, `{with}`,
+`{with_value}`, `{with_major}`, `{set}`, `{setup}`.
+
+### `files`
+
+A `files` enforcement is one map: the common fields, and exactly one of the form keys `pair`, `immutable`,
+`forbidden`, `related`, whose value is a map of that form's fields (04.56).
+
+```yaml
+enforce:
+  - files:
+      says: "{file} changed without its migration"
+      pair:
+        changed: {files: ["**/models.py"]}
+        needs: [{files: ["**/migrations/*.py"], added: true}]
+```
+
+| Where | Fields |
+|---|---|
+| common | `says` (required, the finding's text), `phase` (default `lint`), `base` (`change` \| `branch`) |
+| `pair` | `changed: <set>`, `needs: [<set>]`, `if: [<set>]`, `group: {nearest, unless?}`, `companion: {first: [template], line: regex, unmatched: text}`, `report: each \| once` |
+| `immutable` | the file set fields |
+| `forbidden` | `files`, `content`, `attribute`, `added: true`, `size_over` (bytes), `copy_of: {pattern, original}`, `at: directory \| {marker: [file name]} \| {sibling: name}`, `depends_on: [glob]` |
+| `related` | `files`, `named: [glob]`, `names: {first: [{pattern?, within?: <block>, has?}], new?: true, known?: [name]}` (required), `related: {templates?: [template], files?: [glob], same?: template}` (required), `package: [file name]`, `mention`, `established: true`, `comments: true` |
+
+Text placeholders, per form: `pair` `{file}` (per file), `{dir}` and `{value}` (per group), `{files}` and `{groups}`
+(`report: once`), `{if}` (04.60), `companion.unmatched` `{file}`, `{companion}` (04.59); `immutable` `{file}`,
+`{what}` (04.61); `forbidden` `{file}`, `{original}` (`copy_of`) (04.62); `related` `{file}`, `{dir}`, `{stem}`,
+`{related}`, and `{missing}` or (with `mention`) `{name}` (04.63); every form `{<data>[<fact>].<key>}` (04.64).
+
+File set fields: `files` (globs, `@role`, `!`), `matching` (globs), `content: {pattern, lines?}`, `compare`.
+A `<set>` of `pair` is a map of the file set fields plus `added: true`, `deleted: true`, `key` (a key path whose
+value must differ from the base's), and `any: [<set>]` (one of several sets).
+
+`compare`: `skip: [regex]`, `comments: true`, `blocks: [<block>]`, `indent: true`, `only` (regex). A block:
+`{from, through? | until? | balance?}`, each a regex.
+
+### `run`
+
+| Field | Meaning |
+|---|---|
+| `phase` | required |
+| `whole` | action, required |
+| `files` | action given the run's files |
+| `when_changed` | globs, `@role` |
+| `config_files` | globs, `@role` (`lint` only) |
+| `fail_on_warnings` | `true` |
+| `timeout` | seconds, 1–600; absent: 300 (chapter 08's run policy) |
+| `format_stdin` | action taking `{file}` (`format`, `lint` only) |
+| `files_via` | `{data: <data name>}` \| `tool` (04.129) |
+| `when` | Condition |
+
+Action: `{tool, op, args?}` · `{function, with?}` · `{extension, with?}` · `{shell, tools?}`.
+
+Shell placeholders: `{files}`, `{file}`, `{base}`, `{tmp}`, `{state_dir}`, `{role:<name>}`, `{fact:<name>}`,
+`{setting.<key>}`, `{op:<tool>/<op>}` (04.73). Exit statuses: 0 pass, 1 findings, 77 skip (04.130).
+
+`data/<name>.yaml` (read by `files_via: {data: <name>}`): `related: [{named: [glob], related: [template]}]`, rules in
+order, `named` and `related` each non-empty; templates take `{file}`, `{dir}`, `{name}`, `{stem}`.
+
+### `fix`
+
+| Field | Meaning |
+|---|---|
+| `apply` | action, required |
+| `reports` | `true` |
+
+### `tests`
+
+| Field | Meaning |
+|---|---|
+| `match`, `no_match` | lists of cases. Rules: `{head?, files}` (a fixture: `files` at least one path → text); where the rule's scope is one literal path only, a string (that file's text) (04.83). Policies: `Tool(spec)`, command, `{command, files}`, call list |
+| `deps` | `[{ecosystem, name, version}]`, each with a version |
+
+### `policies/<name>.yaml`
+
+| Field | Type | Meaning |
+|---|---|---|
+| `description` | string, one line | required |
+| `when` | Condition | |
+| `review` | string, one line | 04.92 |
+| `permissions` | `[{decision, rule, via?, reason?}]` | |
+| `guards` | `[{decision, command?, decider?, fact?, reason?}]` | |
+| `sandbox` | `[{key, value, os?}]` | |
+| `behaviour` | behaviour | alone |
+| `os_notes` | `[{os, says}]` | |
+| `tests` | `{match, no_match}` | |
+| `replaces` | list of rule or policy ids | 02.20 |
+
+Command matcher fields: `name`, `sub`, `args_any`, `last_arg`, `flags_any`, `flags_all`, `flags_none`, `value_flags`,
+`arg_regex`, `stdin`, `option_values`, `env_any`, `wrapped_by`, `pipe_to`, `pipe_runs_stdin`, `redirect_to`.
+
+| Matcher field | Holds when |
+|---|---|
+| `name` | the command's basename is one of these |
+| `sub` | the first positionals are these (`a\|b` alternatives, `/regex/`) |
+| `args_any` | a positional after `sub` is one of these |
+| `last_arg` | the last positional matches |
+| `flags_any` | an option is one of these (`--force` matches `--force=x`, not `--force-with-lease`; `-f` inside `-uf`) |
+| `flags_all` / `flags_none` | every one / none of these options is given |
+| `value_flags` | (no condition) options that take the next word |
+| `arg_regex` (+ `stdin`) | an argument (or the fed heredoc/here-string) matches |
+| `option_values` | an option's value matches |
+| `env_any` | the command assigns one of these variables (`NAME=value`: that value) |
+| `wrapped_by` | the command is reached through one of these wrappers |
+| `pipe_to` (+ `pipe_runs_stdin`) | the output is piped into one of these (that runs its stdin as a program) |
+| `redirect_to` | a redirection writes a path matching |
+
+Behaviour fields: `count: [{kind, limit?, calls}]`, `total`, `reset: [call]`, `gap` (seconds), `decision`,
+`decides: [call]`, `reason`, `quiet: <seconds> | session`. A call matcher is `{tool}` or `{command}`, with optional
+`files`.
+
+### Example
+
+```yaml
+# packs/code/policies/use-serena.yaml  →  policy code/use-serena
+description: "Several searches and reads of code in a row: use Serena's code tools … You may make this call again if you still need it."
+behaviour:
+  count:
+    - {kind: search, limit: 3, calls: [{tool: Grep}, {command: {name: [grep, rg, ugrep, ag, egrep, fgrep]}}, {command: {name: git, sub: [grep]}}]}
+    - {kind: read, limit: 3, calls: [{tool: Read, files: ["@serena-code"]}, {command: {name: [cat, head, tail, sed, less, more, nl, bat]}, files: ["@serena-code"]}]}
+  total: 4
+  reset: [{tool: "mcp__serena__*"}]
+  gap: 1000
+  decision: deny
+  decides: [{command: {}}, {tool: Read}, {tool: Grep}]
+  quiet: 120
+
+# packs/python/uv/rules/lock-sync.yaml  →  rule python/uv/lock-sync
+description: uv.lock matches pyproject.toml; a stale lock is updated with uv lock.
+enforce:
+  - run: {phase: codegen, whole: {function: lock-sync, with: {tool: uv}}, when_changed: [pyproject.toml, uv.lock]}
+tests:
+  match:
+    - head: {pyproject.toml: "[project]\nname = \"x\"\nversion = \"0\"\n", uv.lock: "<a lock of that project>"}
+      files: {pyproject.toml: "[project]\nname = \"x\"\nversion = \"0\"\ndependencies = [\"attrs==25.3.0\"]\n"}
+```

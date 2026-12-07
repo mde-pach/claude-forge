@@ -1,3 +1,4 @@
-name: vendored
 description: "installed dependencies, environments and other people's code: detection's globs reach them only by naming them"
-default: ["**/vendor/**", "**/vendored/**", "**/_vendor/**", "**/third_party/**", "**/third-party/**"]
+files: ["**/vendor/**", "**/vendored/**", "**/_vendor/**", "**/third_party/**", "**/third-party/**"]
+part_of: [non-sources]
+marks: [vendored]

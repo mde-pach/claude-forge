@@ -1,0 +1,35 @@
+{
+  "type": "object",
+  "additionalProperties": {
+    "$ref": "#/$defs/Comments"
+  },
+  "title": "Map_of_Comments",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "Comments": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Globs of the files' names or paths."
+        },
+        "prefixes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "What starts a comment line."
+        }
+      },
+      "required": [
+        "files",
+        "prefixes"
+      ],
+      "description": "`comments.<language>` (03.58): the files of a language and what starts a line that is only a comment."
+    }
+  }
+}

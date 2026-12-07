@@ -1,10 +1,20 @@
 # Forge
 
-**Guardrails for Claude Code, from rule packs.**
+Forge gives a repository the rules, policies and capabilities of its stack, for Claude Code.
 
-Forge is one binary, `claude-forge` (also installed as `forge`). It detects your stack, then sets up Claude Code for it: context Claude reads, permissions, a guard on Bash commands, checks after each edit, and a check when Claude stops that sends it back to work while something is wrong. The same checks run in your pre-commit hook and in CI.
+It is one binary, `claude-forge` (also installed as `forge`). It reads **packs** (YAML about one technology each:
+Python, Django, Terraform, …), works out which of them apply to your repository and where, and then:
 
-Documentation: https://mde-pach.github.io/claude-forge/ (a page per pack, showing what each rule does at each step of the [lifecycle](https://mde-pach.github.io/claude-forge/lifecycle/)).
+- `forge apply` writes a small Claude Code setup into the repository: norms files the agent reads
+  (`.claude/rules/forge-*.md`), hook and permission entries in `.claude/settings.json`, MCP server entries, and,
+  with your consent, a pre-commit check. It records what it wrote in `forge.lock`.
+- During a session, Claude Code calls `claude-forge hook <event>`. Forge denies or asks about tool calls its
+  policies cover, checks each edit, and blocks the end of a turn while the change breaks a rule.
+- `forge check` runs the same rules on a staged commit (`--changed`), a pull request (`--since <ref>`) or the whole
+  project (`--all`).
+
+Documentation: <https://mde-pach.github.io/claude-forge/> (a guide, a page per pack, rule, policy and capability, and
+the CLI, schemas and specification). The specification is [`spec/`](spec/).
 
 ## Install
 
@@ -17,62 +27,75 @@ npm install -g @maximedepachtere/claude-forge
 cargo install --locked --git https://github.com/mde-pach/claude-forge forge-cli
 ```
 
-You need Claude Code 2.1.295 or later and `git`. Forge needs no Python, Node or Bun of its own. The hook entries call `claude-forge`, so Foundry's `forge` on your PATH never runs in their place.
+You need `git` and Claude Code 2.1.295 or later. Forge needs no Python, Node or Bun of its own: the tools its rules
+run (ruff, ty, Biome, …) are pinned and downloaded into its cache when a plan needs them. Hook entries call
+`claude-forge`, so another program named `forge` on your PATH (Foundry's) never runs in its place.
 
-## Use
+## A first run
 
 ```sh
-forge apply --user          # once per machine: permissions and the sandbox in ~/.claude
-cd my-app && forge apply    # in each repository; --yes answers its questions
-# then commit the files apply lists on its last line (forge: to commit: git add -- …)
+cd my-app
+forge apply            # plans the repository, asks for undecided decisions and proposed setups, writes the setup
+forge status           # what is active where and why, what was written, drift, notes
 ```
+
+`forge apply --dry-run` prints the change set and writes nothing; `--yes` confirms changes to shared settings files
+and accepts proposed setups. Commit the files `forge apply` wrote. Then start Claude Code in the repository: the hook
+entries are in place.
+
+Once per machine, `forge apply --user` sets up the user level in `~/.claude` (user-level packs, which apply in every
+repository).
 
 | Command | Does |
 |---|---|
-| `forge apply` | detects the packs, writes the rules files, the settings entries and the lock, provisions the pinned tools, audits your tool configs. `--dry-run`, `--yes`, `--force`, `--local` (settings in `.claude/settings.local.json`), `--user`, `--pre-commit` |
-| `forge init` | creates the stack's missing tool configs (`ruff.toml`, `ty.toml`, `biome.json`, `tsconfig.json`), then applies |
-| `forge status` | the active packs and rules, how each is enforced here, drift, missing tools, and the notes Forge kept for you. `--json` |
-| `forge check` | runs the checks: `--changed` (pre-commit), `--since <ref>` (a pull request), `--all` (the default branch). Exit 0 passed, 1 failed, 3 unverified, 4 advice only |
-| `forge explain <rule>` | the rule's file and where it is enforced here |
-| `forge diff` | what `apply` would change |
-| `forge remove` | deletes exactly what the lock records |
+| `forge apply` | Plans the level, asks for undecided decisions and proposed setups, writes the change set and the record, provisions the plan's tools. |
+| `forge status` | The whole report: active packs and why, rules and their decisions, what is written, drift, notes. `--json`. |
+| `forge explain <id>` | The report for one pack, rule, policy, capability or setup. |
+| `forge diff` | What `apply` would change, and drift from the record. |
+| `forge remove` | Takes out exactly what the record holds. |
+| `forge check` | Runs the active rules: `--changed` (the staged commit), `--since <ref>` (a pull request), `--all` (every file, the default). `--rules <ids>`, `--json`. |
+| `forge use <name>` | Prints a capability's text (the agent runs it when a capability is offered on demand). |
+| `forge pack validate` / `test` / `dump` | Loads packs and prints load issues; runs their test cases; prints them as JSON. |
+| `forge self update` | Replaces the installed binary with a release. |
 
-A repository set up by the TypeScript Forge (0.5) is migrated by `forge apply`, which lists what it deletes and asks first.
+Every command takes `--help`. Run from Claude Code's own shell (`CLAUDECODE` set), most commands refuse: the checks
+run by themselves.
+
+## The concepts
+
+| Concept | What it is |
+|---|---|
+| **Pack** | A bundle of knowledge about one technology, active in a unit (the repository root or a workspace package) when its condition holds. A child pack (`packs/python/django/`) is active only where its parent is. |
+| **Rule** | A convention the project holds, decided only by deterministic facts: its enforcements check it (`ast-grep`, `grep`, `tool`, `keys`, `files`, `run`), its tests prove it, and it may carry a fix. |
+| **Policy** | A permission, command guard, sandbox entry or behaviour: decides the agent's tool calls. To you it is a rule like the others. |
+| **Norm** | Text every session reads while its pack is active: what is true here. Never checked. |
+| **Capability** | A procedure the agent gets only when the task needs it, chosen by the capability selector. It never enforces anything. |
+| **Setup** | A change Forge proposes to the project's own files (a config, a template); once accepted, the files are yours. |
+| **Tool** | An external program Forge finds or downloads, runs through versioned operations, reads output from, and audits the config of. |
+| **Project facts** | What Forge reads from the repository to decide what applies where: units, dependencies, facts, languages, file roles. |
+| **Decision** | Who a rule binds, in `forge.yaml`: `project`, `personal` or `off` (with a reason). |
+
+The [introduction](https://mde-pach.github.io/claude-forge/guide/introduction/) explains them with examples;
+[spec chapter 01](spec/01-principles.md) has the glossary.
 
 ## What lives where
 
-In the repository, all committed:
+In the repository:
 
 ```
-forge.yaml                 your configuration (optional)
-forge.lock                 Forge version, active rule set, tool pins, settings entries written
-.forge/packs/<id>/         local packs (optional)
-.forge/rules/*.yaml        local rules (optional)
-.claude/settings.json      hook entries (claude-forge hook <event>) and permission entries
-.claude/rules/forge-*.md   the context Claude reads
+forge.yaml                  your decisions and settings (optional)
+forge.lock                  the record: what Forge wrote, the Forge version and tool pins
+.forge/packs/<id>/          project packs (optional)
+.forge/rules/, policies/ …  project rules and other project items (optional)
+.forge/personal/            your personal decisions, not committed
+.claude/settings.json       hook and permission entries
+.claude/rules/forge-*.md    the norms files
 ```
 
-Everything else is in a per-user cache: `$FORGE_HOME`, else `$XDG_CACHE_HOME/forge`, else `~/.cache/forge` (the versioned binaries, uv and the pinned tools, the parsed packs), and state under `$XDG_STATE_HOME/forge`. The installed `forge` is a launcher that runs the version `forge.lock` records. Claude is refused access to the cache and state.
+Everything else is in Forge's cache and state roots (spec [12](spec/12-distribution.md)), never in the repository.
 
-## Packs
+## Contributing
 
-A pack is a directory of YAML, nested language, then package, then sub-package (`typescript/nextjs/react`); a child is active only when its parent is.
-
-- `pack.yaml`: `id` (its path), `description`, `level`, `detect` (how it is detected: files, dependencies, sources, facts such as `python.pm: uv`, …), and `context`, the items Claude reads, each with an optional `when` condition.
-- `rules/<name>.yaml`: one rule each, with `scope`, `enforce` (targets: `tool`, `ast-grep`, `grep`, `check`, `permission`, `guard`, `sandbox`) and `examples` (`match` and `no_match`), which are its tests.
-- `init/`: templates for `forge init`.
-
-Built-in packs are in [`packs/`](packs/) and embedded in the binary. A project adds its own in `.forge/packs/<id>/` (same layout) and `.forge/rules/*.yaml` (a local rule with a built-in rule's id replaces it). The formats are in [`schemas/`](schemas/) and on the [writing packs](https://mde-pach.github.io/claude-forge/contributing/writing-packs/) page.
-
-To test a pack: `cargo test --workspace` (from a clone) validates every built-in pack and runs every example through the code that enforces it; `claude-forge packs lint --repo .` checks a project's local packs and rules.
-
-## Development
-
-```sh
-cargo test --workspace       # all tests
-cargo fmt --all && cargo clippy --workspace --all-targets -- -D warnings
-cargo build --release -p forge-cli   # target/release/forge and claude-forge
-cd docs && bun install && bun run dev   # the site, built from the binary's output
-```
-
-The specification is [`SPECS.md`](SPECS.md), an index of [`spec/`](spec/). [`CONTRIBUTING.md`](CONTRIBUTING.md) says where each kind of change goes.
+[`CONTRIBUTING.md`](CONTRIBUTING.md) covers the workspace, the tests and how packs are edited;
+[`ARCHITECTURE.md`](ARCHITECTURE.md) is the map of the code. Pack authors: the
+[writing packs](https://mde-pach.github.io/claude-forge/contributing/writing-packs/) pages.

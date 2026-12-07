@@ -1,0 +1,85 @@
+//! The contract of a `setup-action` (spec 05, a setup action `{extension: {name, value}}`). The code proposes;
+//! apply writes: every edit it returns becomes a change apply makes (or shows) on the project's files, so the code
+//! itself writes nothing.
+
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+
+use crate::action::UnitRequest;
+use crate::error::SdkError;
+use crate::ports::Ports;
+
+/// What a setup action is called with: what it holds about its unit, and the action's `value`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct SetupRequest {
+    /// What it holds about its unit.
+    #[serde(flatten)]
+    pub at: UnitRequest,
+    /// The action's `value`, typed by the extension.
+    pub value: Value,
+}
+
+impl std::ops::Deref for SetupRequest {
+    type Target = UnitRequest;
+
+    fn deref(&self) -> &UnitRequest {
+        &self.at
+    }
+}
+
+impl SetupRequest {
+    /// The action's value, read as `T`.
+    pub fn value<T: serde::de::DeserializeOwned>(&self) -> Result<T, SdkError> {
+        T::deserialize(&self.value)
+            .map_err(|e| SdkError::DataShape { name: "value".to_owned(), message: e.to_string() })
+    }
+}
+
+/// One file edit a setup action proposes.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "do", rename_all = "kebab-case")]
+pub enum FileEdit {
+    /// The file, unit-relative, gets this content (created when absent).
+    Write {
+        /// The path.
+        path: String,
+        /// Its whole new content.
+        content: String,
+    },
+    /// The file, unit-relative, is deleted.
+    Delete {
+        /// The path.
+        path: String,
+    },
+}
+
+/// A development dependency the action needs, added by the unit's package manager's `add-dev` operation (05.82).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DevPackage {
+    /// The package.
+    pub name: String,
+    /// The version requirement in the ecosystem's syntax; empty: any.
+    pub version: String,
+}
+
+/// What a setup action proposes.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum SetupResponse {
+    /// Nothing to do in this unit: the action is left out of the proposal (05.67).
+    NothingToDo,
+    /// Edits and development dependencies, and what the proposal says of them (`<what>`, 05.70).
+    Proposed {
+        /// One line for the question.
+        what: String,
+        /// The file edits, in order.
+        edits: Vec<FileEdit>,
+        /// The development dependencies to add.
+        packages: Vec<DevPackage>,
+    },
+    /// The action cannot be judged here; the reason is a note.
+    Failed(String),
+}
+
+/// A `setup-action`'s code.
+pub type SetupActionFn = fn(&SetupRequest, &Ports<'_>) -> SetupResponse;

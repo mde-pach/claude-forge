@@ -1,5 +1,3 @@
-id: elixir
 description: Elixir projects built with Mix.
-level: project
-detect:
-  files_any: ["**/mix.exs"]
+when:
+  files: ["**/mix.exs"]

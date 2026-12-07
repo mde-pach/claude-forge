@@ -1,6 +1,11 @@
 signals:
   js.pm:
-    - {rank: 23, value: npm, any: [{file: package-lock.json}, {file: npm-shrinkwrap.json}]}
-    - {rank: 33, value: npm, in: [root], any: [{file: package-lock.json}, {file: npm-shrinkwrap.json}]}
+    - {rank: 23, value: npm, when: {any: [files: [package-lock.json], files: [npm-shrinkwrap.json]]}}
+    - rank: 33
+      value: npm
+      when:
+        any:
+          - files: {globs: [package-lock.json], in: [project]}
+          - files: {globs: [npm-shrinkwrap.json], in: [project]}
 locks:
   - {rank: 40, ecosystem: npm, lock: package-lock.json, reader: npm-lock}

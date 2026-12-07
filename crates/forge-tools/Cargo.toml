@@ -1,23 +1,30 @@
 [package]
 name = "forge-tools"
-description = "Provisioning: the tools the built-in adapters pin and Forge's own releases, downloaded into the cache and checked against their sha256."
+description = "Layer 4 of Forge: every external program runs through it. Tool specs, resolution into a ToolTable, operations, the one runner, readers, config dialects and layers, audits, provisioning."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 repository.workspace = true
 publish = false
 
-[dependencies]
-flate2.workspace = true
-forge-core.workspace = true
-forge-home.workspace = true
-forge-launcher.workspace = true
-forge-packs.workspace = true
-libc.workspace = true
-sha2.workspace = true
-tar.workspace = true
-ureq.workspace = true
-zip.workspace = true
+[lib]
+test = false
+doctest = false
 
-[dev-dependencies]
+[dependencies]
+ast-grep-core.workspace = true
+ast-grep-language = { workspace = true, features = ["tree-sitter-typescript"] }
+fancy-regex.workspace = true
+forge-core.workspace = true
+forge-packs.workspace = true
+forge-sdk.workspace = true
+regex.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+toml_edit.workspace = true
 tempfile.workspace = true
+strum.workspace = true
+
+[lints]
+workspace = true

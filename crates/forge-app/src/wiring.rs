@@ -1,0 +1,299 @@
+//! The adapters between the layers below, built once per command over the World and the registries: the units
+//! forge-tools resolves in over the project facts ([`FactsUnits`], also what forge-cli hands the session), this
+//! machine's sandbox values (`RegistrySandbox`), and the tool resolver of one invocation (`ToolBase`).
+
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+
+use forge_core::platform::Platform;
+use forge_core::version::Version;
+use forge_core::world::World;
+use forge_core::world::home::RepoId;
+use forge_model::ports::{Machine, ThisMachine};
+use forge_model::{FactValue, Judge, Plan, ProjectFacts, Truth, UnitId};
+use forge_packs::model::code::kind;
+use forge_packs::model::condition::{Condition, Run};
+use forge_packs::model::environment::Installed;
+use forge_packs::model::support::SubstituteWhen;
+use forge_packs::model::support::Tool;
+use forge_packs::{Catalog, CodeRef};
+use forge_sdk::Registry;
+use forge_sdk::sandbox::{SandboxRequest, SandboxValue};
+use forge_sdk::tools::NoTools;
+use forge_sdk::{Ports, data::DataSet};
+use forge_tools::provision::{NetPolicy, ProvisionWorld, Provisioner};
+use forge_tools::resolve::ResolverParts;
+use forge_tools::runner::{SearchPath, ToolRunner};
+use forge_tools::versions::VersionCache;
+use forge_tools::{ToolResolver, ToolSpecs, UnitView};
+use serde_json::Value;
+
+/// The data a code entry declares, as forge-sdk hands it to the code.
+pub(crate) fn declared_data(
+    catalog: &Catalog,
+    kind: forge_packs::CodeKind,
+    name: &forge_packs::ids::CodeName,
+) -> DataSet {
+    let mut data = BTreeMap::new();
+    if let Some(entry) = catalog.code_entry(kind, name) {
+        for n in &entry.data {
+            if let Some(d) = catalog.data(n.as_str()) {
+                data.insert(n.as_str().to_owned(), Value::Object(d.entries.clone().into_iter().collect()));
+            }
+        }
+    }
+    DataSet::new(data)
+}
+
+/// This machine's sandbox values (04.117), found by the `sandbox-value` pack code.
+pub(crate) struct RegistrySandbox<'a> {
+    pub(crate) registry: &'a Registry,
+    pub(crate) catalog: &'a Catalog,
+    pub(crate) world: &'a World,
+}
+
+impl forge_apply::desired::SandboxValues for RegistrySandbox<'_> {
+    fn find(&self, code: &CodeRef<kind::SandboxValue>) -> Result<Vec<String>, String> {
+        let f = self.registry.get(code).map_err(|e| e.to_string())?;
+        let request = SandboxRequest { data: declared_data(self.catalog, code.kind(), code.name()) };
+        match f(&request, &Ports::of(self.world, &NoTools)) {
+            Ok(SandboxValue::Found(paths)) => Ok(paths.iter().map(|p| p.to_string_lossy().into_owned()).collect()),
+            Ok(SandboxValue::Missing(why)) => Err(why),
+            Err(e) => Err(e.to_string()),
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Units, as forge-tools resolves in them
+
+/// One unit, with what resolution asks of it worked out from the plan beforehand: forge-tools resolves from
+/// several threads, and the project facts are read on one.
+#[derive(Debug, Clone)]
+pub struct FactsUnit {
+    root: PathBuf,
+    dir: String,
+    bins: Vec<PathBuf>,
+    /// Tool → the words that launch the tool's declared package (an entry names no runtime, so a tool whose source
+    /// names one has none: 06.21).
+    launches: BTreeMap<(String, Option<String>), Vec<String>>,
+    /// Each run-time condition a tool's substitute names, by its form, and whether it holds here.
+    holds: BTreeMap<String, bool>,
+    /// Each ecosystem's `installed` description: the manifest file and its name and version keys (06.15).
+    installed: BTreeMap<String, Installed>,
+}
+
+impl UnitView for FactsUnit {
+    fn root(&self) -> &Path {
+        &self.root
+    }
+
+    fn dir(&self) -> &str {
+        &self.dir
+    }
+
+    fn environment_bins(&self) -> Vec<PathBuf> {
+        self.bins.clone()
+    }
+
+    fn launch(&self, tool: &Tool, runtime: Option<&str>) -> Option<Vec<String>> {
+        self.launches.get(&(tool.id.to_string(), runtime.map(str::to_owned))).cloned()
+    }
+
+    fn holds(&self, when: &Condition<Run>) -> bool {
+        self.holds.get(&format!("{when:?}")).copied().unwrap_or(false)
+    }
+
+    /// 06.15: walking up from the executable's real path, the first directory holding an ecosystem's manifest
+    /// whose name is the tool's package gives the version.
+    fn manifest_version(&self, tool: &Tool, real_exe: &Path) -> Option<Version> {
+        let wanted: Vec<(&Installed, &String)> =
+            tool.packages.iter().filter_map(|(eco, pkg)| self.installed.get(eco.as_str()).map(|i| (i, pkg))).collect();
+        for dir in real_exe.ancestors().skip(1) {
+            for (i, pkg) in &wanted {
+                let Ok(text) = std::fs::read_to_string(dir.join(&i.manifest)) else {
+                    continue;
+                };
+                if let Some(v) = i.version(&text, pkg) {
+                    return Version::parse(&v).ok();
+                }
+            }
+        }
+        None
+    }
+}
+
+/// Every unit of a repository, as forge-tools and forge-check see them.
+#[derive(Debug, Clone)]
+pub struct FactsUnits {
+    units: Vec<FactsUnit>,
+}
+
+impl FactsUnits {
+    /// The units of `plan` in the checkout at `root`, the tools' substitutes judged on `machine`.
+    pub(crate) fn of(plan: &Plan<'_, '_>, root: &Path, machine: &dyn Machine) -> FactsUnits {
+        FactsUnits::build(plan.facts(), &plan.judge_at_run(machine), root)
+    }
+
+    fn build<'c>(facts: &ProjectFacts<'c>, judge: &Judge<'_, 'c>, root: &Path) -> FactsUnits {
+        let catalog = facts.catalog();
+        let eco = catalog.ecosystems();
+        let installed: BTreeMap<String, Installed> =
+            eco.ecosystems.iter().filter_map(|(id, e)| Some((id.as_str().to_owned(), e.installed.clone()?))).collect();
+        let units = facts
+            .units()
+            .all()
+            .iter()
+            .map(|unit| FactsUnit {
+                root: root.to_path_buf(),
+                dir: unit.dir().to_owned(),
+                bins: environment_bins(facts, root, unit.id()),
+                launches: launches(facts, unit.id()),
+                holds: substitutes_hold(facts, judge, unit.id()),
+                installed: installed.clone(),
+            })
+            .collect();
+        FactsUnits { units }
+    }
+
+    /// The unit at `dir`, else the root.
+    pub fn at(&self, dir: &str) -> &FactsUnit {
+        self.units.iter().find(|u| u.dir == dir).unwrap_or(&self.units[0])
+    }
+}
+
+impl forge_check::UnitViews for FactsUnits {
+    fn unit(&self, dir: &str) -> &(dyn UnitView + Sync) {
+        self.at(dir)
+    }
+}
+
+/// The environments' bin directories that exist for a unit and its ancestors, nearest first.
+fn environment_bins(facts: &ProjectFacts<'_>, root: &Path, unit: UnitId) -> Vec<PathBuf> {
+    let units = facts.units();
+    let envs: Vec<_> =
+        facts.catalog().ecosystems().ecosystems.values().filter_map(|e| e.environment.as_ref()).collect();
+    let mut bins = Vec::new();
+    let ancestry = std::iter::successors(Some(unit), |id| units.parent(*id));
+    for p in ancestry.flat_map(|id| envs.iter().map(move |env| env.bins(root, units.get(id).dir()))) {
+        if p.is_dir() && !bins.contains(&p) {
+            bins.push(p);
+        }
+    }
+    bins
+}
+
+/// Each run-time condition a tool's substitute names, by its form, and whether it holds in the unit.
+fn substitutes_hold<'c>(facts: &ProjectFacts<'c>, judge: &Judge<'_, 'c>, unit: UnitId) -> BTreeMap<String, bool> {
+    let conditions = facts.catalog().tools().flat_map(|t| &t.substitutes).filter_map(|s| match &s.when {
+        SubstituteWhen::Holds(c) => Some(c),
+        _ => None,
+    });
+    conditions.map(|c| (format!("{c:?}"), judge.eval(c, unit).truth == Truth::True)).collect()
+}
+
+/// The ecosystem `tool_runs` launches of each tool whose package the unit declares, by tool and the runtime its
+/// entry names (06.18, 06.21).
+fn launches(facts: &ProjectFacts<'_>, unit: UnitId) -> BTreeMap<(String, Option<String>), Vec<String>> {
+    let eco = facts.catalog().ecosystems();
+    let mut out = BTreeMap::new();
+    for tool in facts.catalog().tools() {
+        let declared = tool.packages.iter().filter(|(ecosystem, package)| {
+            facts.deps(unit).of(ecosystem).is_some_and(|deps| deps.contains_key(&facts.normalise(ecosystem, package)))
+        });
+        for (ecosystem, _) in declared {
+            let manager = eco.ecosystems.get(ecosystem).and_then(|e| e.manager.as_ref()).and_then(|m| {
+                match facts.repo_fact(m, unit) {
+                    FactValue::Known { value, .. } => Some(value),
+                    FactValue::Unknown => None,
+                }
+            });
+            let runs = eco.tool_runs.iter().filter(|r| {
+                &r.ecosystem == ecosystem && r.manager.as_ref().is_none_or(|m| Some(m) == manager.as_ref())
+            });
+            for run in runs {
+                let words =
+                    run.run.iter().map(|w| forge_core::template::fill(w, &[("tool", tool.id.as_str())])).collect();
+                out.entry((tool.id.to_string(), run.runtime.clone())).or_insert(words);
+            }
+        }
+    }
+    out
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Tools
+
+/// What the tool resolver of one invocation is built from: the tool specs, the search path, the version cache.
+pub(crate) struct ToolBase<'w> {
+    pub(crate) specs: ToolSpecs,
+    versions: VersionCache,
+    search: SearchPath,
+    repo: RepoId,
+    world: &'w World,
+}
+
+impl<'w> ToolBase<'w> {
+    /// The catalog's tools, for `repo`.
+    pub(crate) fn new(world: &'w World, catalog: &Catalog, repo: RepoId) -> ToolBase<'w> {
+        ToolBase::of_specs(world, ToolSpecs::from_catalog(catalog), repo)
+    }
+
+    /// [`ToolBase::new`] from specs already made, for `repo`.
+    pub(crate) fn of_specs(world: &'w World, specs: ToolSpecs, repo: RepoId) -> ToolBase<'w> {
+        let exposed = provisioner(world, &specs, &repo, NetPolicy::Allowed).path_dirs(specs.iter().map(|s| &s.id));
+        let search = SearchPath::new(exposed, world.env.path_dirs());
+        let versions = VersionCache::new(&world.home);
+        ToolBase { specs, versions, search, repo, world }
+    }
+
+    /// The resolver under `wants` (06.96), `FORGE_NO_DOWNLOAD` applied.
+    pub(crate) fn resolver(&self, wants: NetPolicy) -> ToolResolver<'_> {
+        let net = NetPolicy::decide(self.world.env.downloads(), wants);
+        ToolResolver::new(ResolverParts {
+            specs: &self.specs,
+            provisioner: provisioner(self.world, &self.specs, &self.repo, net),
+            runner: ToolRunner::new(&self.world.proc, &self.search),
+            versions: &self.versions,
+            platform: Platform::current(),
+        })
+    }
+}
+
+/// The provisioner of `specs` for `repo` on this platform, under `net`.
+fn provisioner<'a>(world: &'a World, specs: &'a ToolSpecs, repo: &'a RepoId, net: NetPolicy) -> Provisioner<'a> {
+    let parts = ProvisionWorld {
+        home: &world.home,
+        http: &world.http,
+        proc: &world.proc,
+        specs,
+        platform: Platform::current(),
+        repo,
+    };
+    Provisioner::new(parts, net)
+}
+
+/// This machine, for run-time conditions, over the World's environment snapshot.
+pub(crate) fn machine<'a>(world: &'a World, root: &'a Path) -> ThisMachine<'a> {
+    ThisMachine::new(&world.env, root)
+}
+
+/// The tool table's answer to whether a tool is configured for a unit (06.20, 04.47), as the plan asks it (R88):
+/// a tool forge-tools refuses or does not know counts as configured, so the plan places it and the run reports it.
+pub struct ToolsConfigured<'a> {
+    specs: &'a ToolSpecs,
+    root: &'a Path,
+}
+
+impl<'a> ToolsConfigured<'a> {
+    /// The answer over `specs` for the repository at `root`.
+    pub fn new(specs: &'a ToolSpecs, root: &'a Path) -> ToolsConfigured<'a> {
+        ToolsConfigured { specs, root }
+    }
+}
+
+impl forge_model::ToolConfigs for ToolsConfigured<'_> {
+    fn configured(&self, tool: &forge_core::ids::ToolId, unit_dir: &str) -> bool {
+        self.specs.get(tool).is_none_or(|s| forge_tools::config::configured(s, self.root, unit_dir))
+    }
+}

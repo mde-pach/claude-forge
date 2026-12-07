@@ -1,16 +1,24 @@
-id: python/pydantic/banned-api
 description: "No import or call of the APIs banned here in pydantic code: use the replacement ruff's message names."
 scope: {"language": "python"}
 enforce:
   # No pydantic.v1 imports: the v1 compatibility namespace keeps v1 behaviour; use the pydantic v2 API.
-  - target: tool
-    tool: ruff
-    expects: "TID251"
-    snippet: "[tool.ruff.lint]\nextend-select = [\"TID251\"]\n\n[tool.ruff.lint.flake8-tidy-imports.banned-api]\n\"pydantic.v1\".msg = \"Pydantic v1 API; use pydantic v2\"\n"
-examples:
+  - tool:
+      tool: ruff
+      codes: [TID251]
+      settings:
+        lint:
+          flake8-tidy-imports:
+            banned-api:
+              pydantic.v1:
+                msg: Pydantic v1 API; use pydantic v2
+tests:
   match:
-    - "from pydantic.v1 import BaseModel\n\n\nclass User(BaseModel):\n    name: str\n"
-    - "from pydantic import v1\n\n\nclass User(v1.BaseModel):\n    name: str\n"
-    - "import pydantic.v1 as pv1\n\n\nclass User(pv1.BaseModel):\n    name: str\n"
+    - files:
+        example.py: "from pydantic.v1 import BaseModel\n\n\nclass User(BaseModel):\n    name: str\n"
+    - files:
+        example.py: "from pydantic import v1\n\n\nclass User(v1.BaseModel):\n    name: str\n"
+    - files:
+        example.py: "import pydantic.v1 as pv1\n\n\nclass User(pv1.BaseModel):\n    name: str\n"
   no_match:
-    - "from pydantic import BaseModel\n\n\nclass User(BaseModel):\n    name: str\n"
+    - files:
+        example.py: "from pydantic import BaseModel\n\n\nclass User(BaseModel):\n    name: str\n"

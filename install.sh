@@ -9,6 +9,8 @@
 #   FORGE_VERSION      the version to install (default: the release this script came from)
 #   FORGE_INSTALL_DIR  where to install (default: ~/.local/bin)
 #   FORGE_DOWNLOAD_URL where releases are (default: GitHub releases); <url>/v<version>/<asset>
+#   FORGE_HOME         Forge's root; the install marker goes to its state/ (else $XDG_STATE_HOME/forge,
+#                      else ~/.local/state/forge)
 #
 # To check the archive's build provenance as well: gh attestation verify <archive> --repo mde-pach/claude-forge
 set -eu
@@ -95,6 +97,18 @@ else
   ln -sf claude-forge "$dir/forge"
   say "installed $dir/forge -> claude-forge"
 fi
+
+# The install marker (12.12): the state root of 12.42 names the install method.
+if [ -n "${FORGE_HOME:-}" ]; then
+  state=$FORGE_HOME/state
+elif [ -n "${XDG_STATE_HOME:-}" ]; then
+  state=$XDG_STATE_HOME/forge
+else
+  state=$HOME/.local/state/forge
+fi
+mkdir -p "$state"
+printf 'method = "script"\n' > "$state/install.toml.tmp.$$"
+mv -f "$state/install.toml.tmp.$$" "$state/install.toml"
 
 case :${PATH:-}: in
   *:"$dir":*) ;;

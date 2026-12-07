@@ -1,64 +1,6 @@
-id: python/silent-errors
 description: "No code that runs but computes something other than it says or hides an error: fix what the linter or type checker reports, scratch files included."
 scope: {"language": "python", "scratch": true}
 enforce:
   # Decimal is built from a string or an int (Decimal("0.1")), not from a float literal (Decimal(0.1) is 0.1000000000000000055...).
-  - target: tool
-    tool: ruff
-    expects: "RUF032"
-    snippet: "[tool.ruff.lint] extend-select = [\"RUF032\"]"
-  # No assignment to os.environ (it is a mapping: set keys), os.getenv defaults are strings, and os.environ is copied with .copy(), not copy.copy().
-  - target: tool
-    tool: ruff
-    expects: "B003"
-    snippet: "[tool.ruff.lint] extend-select = [\"B003\"]"
-  - target: tool
-    tool: ruff
-    expects: "PLW1508"
-    snippet: "[tool.ruff.lint] extend-select = [\"PLW1508\"]"
-  - target: tool
-    tool: ruff
-    expects: "PLW1507"
-    snippet: "[tool.ruff.lint] extend-select = [\"PLW1507\"]"
-  # No bidirectional-control or zero-width-space characters in source (they make code read differently from how it runs).
-  - target: tool
-    tool: ruff
-    expects: "PLE2502"
-    snippet: "[tool.ruff.lint] extend-select = [\"PLE2502\"]"
-  - target: tool
-    tool: ruff
-    expects: "PLE2515"
-    snippet: "[tool.ruff.lint] extend-select = [\"PLE2515\"]"
-  # Use os.path.commonpath, not os.path.commonprefix, for paths: commonprefix compares characters (/usr/lib and /usr/local give /usr/l).
-  - target: tool
-    tool: ruff
-    expects: "RUF071"
-    snippet: "[tool.ruff.lint] extend-select = [\"RUF071\"]"
-  # No truthiness test of a method, a callable or an iterable; call the method, compare with None, or use a sequence.
-  - target: tool
-    tool: ty
-    expects: "redundant-condition"
-    snippet: "[tool.ty.rules] redundant-condition = \"error\""
-  - target: tool
-    tool: ty
-    expects: "truthiness-test-of-callable"
-    snippet: "[tool.ty.rules] truthiness-test-of-callable = \"error\""
-  - target: tool
-    tool: ty
-    expects: "truthiness-test-of-iterable"
-    snippet: "[tool.ty.rules] truthiness-test-of-iterable = \"error\""
-  # No return, break or continue inside finally: it swallows the exception in flight.
-  - target: tool
-    tool: ruff
-    expects: "B012"
-    snippet: "[tool.ruff.lint] extend-select = [\"B012\"]"
-  # Every coroutine is awaited or handed to a task API; a call whose awaitable is dropped never runs.
-  - target: tool
-    tool: ty
-    expects: "unused-awaitable"
-    snippet: "[tool.ty.rules] unused-awaitable = \"error\""
-  # A lock is shared, not created in its own with statement (with threading.Lock(): protects nothing).
-  - target: tool
-    tool: ruff
-    expects: "PLW2101"
-    snippet: "[tool.ruff.lint] extend-select = [\"PLW2101\"]"
+  - tool: {tool: ruff, codes: [RUF032, B003, PLW1508, PLW1507, PLE2502, PLE2515, RUF071, B012, PLW2101]}
+  - tool: {tool: ty, codes: [redundant-condition, truthiness-test-of-callable, truthiness-test-of-iterable, unused-awaitable]}

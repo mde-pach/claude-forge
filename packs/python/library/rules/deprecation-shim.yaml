@@ -1,12 +1,11 @@
-id: python/library/deprecation-shim
 description: "A name that a module's __all__ listed in the base and no longer lists (removed or renamed), or a deleted module that had __all__, keeps working with a deprecation, read from the syntax tree: a def or class of that name decorated with @deprecated (typing_extensions, warnings) or calling warnings.warn with DeprecationWarning, FutureWarning, PendingDeprecationWarning or a subclass (directly or through a project function that does), an alias wrapped in deprecated(...)(...), or a module __getattr__ that names it and warns that way. The word \"deprecated\" in a docstring or comment does not count. A major version bump does not allow a removal by itself: removing a name is the user's decision: ask them."
-scope: {language: python, files: ["!**/tests/**", "!**/test_*.py", "!**/conftest.py"]}
+scope: {language: python, files: ['**', "!**/tests/**", "!**/test_*.py", "!**/conftest.py"]}
 enforce:
-  - target: check
-    stage: lint
-    run: "forge_public_api_py"
-    when_changed: ["**/*.py", "pyproject.toml"]
-examples:
+  - run:
+      phase: lint
+      whole: {extension: public-api-py}
+      when_changed: ["**/*.py", "pyproject.toml"]
+tests:
   match:
     - head: {src/acme/client.py: "__all__ = [\"connect\", \"Client\"]\n\n\nclass Client:\n    pass\n\n\ndef connect() -> Client:\n    return Client()\n"}
       files: {src/acme/client.py: "__all__ = [\"open_client\", \"Client\"]\n\n\nclass Client:\n    pass\n\n\ndef open_client() -> Client:\n    return Client()\n"}
@@ -30,4 +29,4 @@ examples:
     - head: {src/acme/client.py: "__all__ = [\"Client\"]\n\n\nclass Client:\n    pass\n"}
       files: {src/acme/client.py: "import warnings\n\n__all__ = [\"AcmeClient\"]\n\n\nclass AcmeClient:\n    pass\n\n\nclass Client(AcmeClient):\n    def __init__(self) -> None:\n        warnings.warn(\"Client is renamed AcmeClient\", category=FutureWarning, stacklevel=2)\n        super().__init__()\n"}
     - head: {src/acme/client.py: "__all__ = [\"connect\"]\n\n\ndef connect() -> None:\n    pass\n"}
-      files: {forge.yaml: "forge: \"0.5\"\naccept:\n  - rule: python/library/deprecation-shim\n    change: \"src/acme/client.py:0 connect left __all__ without a deprecation: keep it importable with warnings.warn(..., DeprecationWarning, stacklevel=2) (a module __getattr__, or @typing_extensions.deprecated on a wrapper); a removal intended for a major version is accepted in forge.yaml (accept)\"\n    reason: removed in 2.0\n", src/acme/client.py: "__all__ = [\"open_client\"]\n\n\ndef open_client() -> None:\n    pass\n"}
+      files: {forge.yaml: "accept:\n- rule: python/library/deprecation-shim\n  reason: removed in 2.0\n  file: src/acme/client.py\n", src/acme/client.py: "__all__ = [\"open_client\"]\n\n\ndef open_client() -> None:\n    pass\n"}

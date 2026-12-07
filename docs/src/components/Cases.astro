@@ -1,0 +1,63 @@
+---
+// A rule's or policy's test cases (04.82): `match` cases are reported, `no_match` cases are not. One-line cases
+// (commands, `Tool(spec)`, one-line snippets) as a list; fixtures one code block per file, titled with its path.
+import { Code } from "@astrojs/starlight/components";
+import { blockYaml } from "../lib/data";
+import type { PolicyCase, RuleCase } from "../lib/types";
+
+interface Props {
+  match: (RuleCase | PolicyCase)[];
+  noMatch: (RuleCase | PolicyCase)[];
+}
+const { match, noMatch } = Astro.props;
+const LANG: [RegExp, string][] = [
+  [/\.py$/, "python"],
+  [/\.(ts|tsx|js|mjs|cjs|jsx)$/, "tsx"],
+  [/\.json$/, "json"],
+  [/\.toml$/, "toml"],
+  [/\.ya?ml$/, "yaml"],
+  [/\.sql$/, "sql"],
+  [/\.rs$/, "rust"],
+  [/\.go$/, "go"],
+  [/(^|\/)(Dockerfile|Containerfile)[^/]*$/, "dockerfile"],
+];
+const lang = (p: string) => LANG.find(([re]) => re.test(p))?.[1] ?? "txt";
+type Block = { code: string; lang: string; title?: string };
+const blocks = (c: RuleCase | PolicyCase): Block[] => {
+  if (typeof c === "string") return [{ code: c || "(empty file)", lang: "txt" }];
+  if (Array.isArray(c) || !("files" in c) || typeof (c as { files?: unknown }).files !== "object") return [{ code: blockYaml(c), lang: "yaml" }];
+  const f = c as { files: Record<string, string>; head?: Record<string, string>; code?: string };
+  return [
+    ...Object.entries(f.head ?? {}).map(([p, t]) => ({ code: t.trim() ? t : "(empty file)", lang: lang(p), title: `${p} (at the base)` })),
+    ...Object.entries(f.files).map(([p, t]) => ({ code: t.trim() ? t : "(empty file)", lang: lang(p), title: f.head && p in f.head ? `${p} (changed)` : p })),
+    ...(f.code ? [{ code: f.code, lang: "txt", title: "expected tool code" }] : []),
+  ];
+};
+const oneLine = (c: RuleCase | PolicyCase) => typeof c === "string" && !c.trimEnd().includes("\n") && c !== "";
+const side = (cs: (RuleCase | PolicyCase)[]) => ({ lines: cs.filter(oneLine) as string[], blocks: cs.filter((c) => !oneLine(c)).flatMap(blocks) });
+const sides = [
+  { title: "Reported (match)", ...side(match) },
+  { title: "Not reported (no_match)", ...side(noMatch) },
+];
+---
+
+{
+  sides.map((s) => (
+    <>
+      <h3>{s.title}</h3>
+      {s.lines.length > 0 && (
+        <ul>
+          {s.lines.map((l) => (
+            <li>
+              <code>{l}</code>
+            </li>
+          ))}
+        </ul>
+      )}
+      {s.blocks.map((b) => (
+        <Code code={b.code} lang={b.lang} title={b.title} />
+      ))}
+      {s.lines.length + s.blocks.length === 0 && <p>None.</p>}
+    </>
+  ))
+}

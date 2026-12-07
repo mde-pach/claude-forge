@@ -1,5 +1,3 @@
-id: dotnet
 description: .NET solutions and projects (C#, F#, Visual Basic).
-level: project
-detect:
-  files_any: ["**/*.csproj", "**/*.fsproj", "**/*.vbproj", "**/*.sln", "**/*.slnx"]
+when:
+  files: ["**/*.csproj", "**/*.fsproj", "**/*.vbproj", "**/*.sln", "**/*.slnx"]

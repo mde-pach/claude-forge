@@ -1,36 +1,13 @@
-id: typescript/library/exports-map
 description: A published package (not private) declares its entry points in package.json exports, not only main, module or types; reported where main, module or types is added.
-scope: {language: any, files: ["**/package.json"]}
+scope: {files: ["**/package.json"]}
 enforce:
-  - target: check
-    stage: lint
-    run: |
-      _em=''
-      for _f in ${FORGE_FILES:-$(git ls-files -- package.json '*/package.json')}; do
-        [ -f "$_f" ] || continue
-        _em="$_em$(forge_do node eval '
-          const f = process.argv[1], t = require("fs").readFileSync(f, "utf8");
-          let pkg; try { pkg = JSON.parse(t); } catch { process.exit(0); }
-          if (!pkg || pkg.private === true || "exports" in pkg) process.exit(0);
-          let d = 0, line = 1;
-          for (let i = 0; i < t.length; i++) {
-            const c = t[i];
-            if (c === "\n") line++;
-            else if (c === "{" || c === "[") d++;
-            else if (c === "}" || c === "]") d--;
-            else if (c === "\"") {
-              let j = i + 1;
-              while (j < t.length && t[j] !== "\"") j += t[j] === "\\" ? 2 : 1;
-              const k = t.slice(i + 1, j);
-              if (d === 1 && ["main", "module", "types", "typings"].includes(k) && /^\s*:/.test(t.slice(j + 1))) console.log(`${f}:${line} ${k} without exports: declare the entry points in exports (types condition first), which also keeps internal files private`);
-              i = j;
-            }
-          }' "$_f")
-      "
-      done
-      _em=$(printf '%s' "$_em" | grep .)
-      [ -z "$_em" ] || { printf '%s\n' "$_em"; false; }
-examples:
+  - run:
+      phase: lint
+      whole:
+        shell: "_em=''\nfor _f in $(git ls-files -co --exclude-standard -- package.json '*/package.json'); do\n  [ -f \"$_f\" ] || continue\n  _em=\"$_em$({op:node/eval} '\n    const f = process.argv[1], t = require(\"fs\").readFileSync(f, \"utf8\");\n    let pkg; try { pkg = JSON.parse(t); } catch { process.exit(0); }\n    if (!pkg || pkg.private === true || \"exports\" in pkg) process.exit(0);\n    let d = 0, line = 1;\n    for (let i = 0; i < t.length; i++) {\n      const c = t[i];\n      if (c === \"\\n\") line++;\n      else if (c === \"{\" || c === \"[\") d++;\n      else if (c === \"}\" || c === \"]\") d--;\n      else if (c === \"\\\"\") {\n        let j = i + 1;\n        while (j < t.length && t[j] !== \"\\\"\") j += t[j] === \"\\\\\" ? 2 : 1;\n        const k = t.slice(i + 1, j);\n        if (d === 1 && [\"main\", \"module\", \"types\", \"typings\"].includes(k) && /^\\s*:/.test(t.slice(j + 1))) console.log(`${f}:${line} ${k} without exports: declare the entry points in exports (types condition first), which also keeps internal files private`);\n        i = j;\n      }\n    }' \"$_f\")\n\"\ndone\n_em=$(printf '%s' \"$_em\" | grep .)\n[ -z \"$_em\" ] || { printf '%s\\n' \"$_em\"; false; }"
+      files:
+        shell: "_em=''\nfor _f in {files}; do\n  [ -f \"$_f\" ] || continue\n  _em=\"$_em$({op:node/eval} '\n    const f = process.argv[1], t = require(\"fs\").readFileSync(f, \"utf8\");\n    let pkg; try { pkg = JSON.parse(t); } catch { process.exit(0); }\n    if (!pkg || pkg.private === true || \"exports\" in pkg) process.exit(0);\n    let d = 0, line = 1;\n    for (let i = 0; i < t.length; i++) {\n      const c = t[i];\n      if (c === \"\\n\") line++;\n      else if (c === \"{\" || c === \"[\") d++;\n      else if (c === \"}\" || c === \"]\") d--;\n      else if (c === \"\\\"\") {\n        let j = i + 1;\n        while (j < t.length && t[j] !== \"\\\"\") j += t[j] === \"\\\\\" ? 2 : 1;\n        const k = t.slice(i + 1, j);\n        if (d === 1 && [\"main\", \"module\", \"types\", \"typings\"].includes(k) && /^\\s*:/.test(t.slice(j + 1))) console.log(`${f}:${line} ${k} without exports: declare the entry points in exports (types condition first), which also keeps internal files private`);\n        i = j;\n      }\n    }' \"$_f\")\n\"\ndone\n_em=$(printf '%s' \"$_em\" | grep .)\n[ -z \"$_em\" ] || { printf '%s\\n' \"$_em\"; false; }"
+tests:
   match:
     - files: {package.json: "{\n  \"name\": \"acme\",\n  \"version\": \"1.0.0\",\n  \"main\": \"./dist/index.js\",\n  \"types\": \"./dist/index.d.ts\"\n}\n"}
     # a file the change touched counts whole, its old findings too (§10.4)

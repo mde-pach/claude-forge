@@ -1,9 +1,7 @@
-id: typescript/hono
 description: Hono routes (request validation, CORS).
-level: project
-detect:
-  deps_any: [{ecosystem: npm, name: hono}]
-context:
+when:
+  dep: {ecosystem: npm, name: hono}
+norms:
   - text: |
       Hono: request data is validated by middleware on the route, `zValidator("json" | "query" | "form" | "param", schema)` from `@hono/zod-validator` or `validator()` from `hono/validator`, and read back with `c.req.valid("json")` etc., which is typed.
   - text: |

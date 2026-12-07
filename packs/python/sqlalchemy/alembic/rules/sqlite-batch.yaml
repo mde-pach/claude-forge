@@ -1,73 +1,85 @@
-id: python/sqlalchemy/alembic/sqlite-batch
 description: "When migrations also run on SQLite (render_as_batch=True in alembic/env.py, or a sqlite URL in alembic.ini), op.alter_column, op.drop_column and the constraint operations go through op.batch_alter_table() (with op.batch_alter_table(\"<table>\") as batch_op: batch_op.alter_column(...)): SQLite's ALTER TABLE cannot run them. Code under an if on the dialect is left alone."
 scope: {language: python, files: ["@alembic-migrations"]}
-when: {facts: {alembic.sqlite: "yes"}}
+when:
+  facts: {alembic.sqlite: "yes"}
 enforce:
-  - target: ast-grep
-    mode: forbid
-    rule:
-      kind: call
+  - ast-grep:
+      rule:
+        kind: call
       # the operations SQLite cannot run as ALTER TABLE
-      has: {field: function, regex: "^op\\.(alter_column|drop_column|create_foreign_key|drop_constraint|create_unique_constraint|create_check_constraint|create_primary_key)$"}
-      not:
-        any:
-          - inside: {stopBy: end, kind: if_statement, has: {field: condition, regex: "dialect|sqlite|postgres|mysql"}}
-          - inside: {stopBy: end, kind: elif_clause, has: {field: condition, regex: "dialect|sqlite|postgres|mysql"}}
-examples:
+        has: {field: function, regex: "^op\\.(alter_column|drop_column|create_foreign_key|drop_constraint|create_unique_constraint|create_check_constraint|create_primary_key)$"}
+        not:
+          any:
+            - inside: {stopBy: end, kind: if_statement, has: {field: condition, regex: "dialect|sqlite|postgres|mysql"}}
+            - inside: {stopBy: end, kind: elif_clause, has: {field: condition, regex: "dialect|sqlite|postgres|mysql"}}
+tests:
   match:
-    - |
-      revision = "0002"
-      down_revision = "0001"
+    - head: {alembic.ini: "[alembic]\nscript_location = alembic\nsqlalchemy.url = sqlite:///app.db\n"}
+      files:
+        alembic/versions/example.py: |
+          revision = "0002"
+          down_revision = "0001"
 
 
-      def upgrade() -> None:
-          op.alter_column("users", "nick", nullable=False)
+          def upgrade() -> None:
+              op.alter_column("users", "nick", nullable=False)
 
 
-      def downgrade() -> None:
-          op.alter_column("users", "nick", nullable=True)
-    - |
-      revision = "0002"
-      down_revision = "0001"
+          def downgrade() -> None:
+              op.alter_column("users", "nick", nullable=True)
+      # op itself inside the batch block still runs a plain ALTER TABLE
+    - head: {alembic.ini: "[alembic]\nscript_location = alembic\nsqlalchemy.url = sqlite:///app.db\n"}
+      files:
+        alembic/versions/example.py: |
+          revision = "0002"
+          down_revision = "0001"
 
 
-      def upgrade() -> None:
-          op.drop_column("users", "legacy")
-    # op itself inside the batch block still runs a plain ALTER TABLE
-    - |
-      def upgrade() -> None:
-          with op.batch_alter_table("users") as batch_op:
+          def upgrade() -> None:
               op.drop_column("users", "legacy")
+    - head: {alembic.ini: "[alembic]\nscript_location = alembic\nsqlalchemy.url = sqlite:///app.db\n"}
+      files:
+        alembic/versions/example.py: |
+          def upgrade() -> None:
+              with op.batch_alter_table("users") as batch_op:
+                  op.drop_column("users", "legacy")
   no_match:
-    - |
-      revision = "0002"
-      down_revision = "0001"
+      # dialect-specific code is left alone
+    - head: {alembic.ini: "[alembic]\nscript_location = alembic\nsqlalchemy.url = sqlite:///app.db\n"}
+      files:
+        alembic/versions/example.py: |
+          revision = "0002"
+          down_revision = "0001"
 
 
-      def upgrade() -> None:
-          op.add_column("users", sa.Column("nick", sa.Text(), nullable=True))
-          with op.batch_alter_table("users") as batch_op:
-              batch_op.alter_column("name", nullable=False)
+          def upgrade() -> None:
+              op.add_column("users", sa.Column("nick", sa.Text(), nullable=True))
+              with op.batch_alter_table("users") as batch_op:
+                  batch_op.alter_column("name", nullable=False)
 
 
-      def downgrade() -> None:
-          with op.batch_alter_table("users") as batch_op:
-              batch_op.drop_column("nick")
-    # dialect-specific code is left alone
-    - |
-      revision = "0002"
-      down_revision = "0001"
+          def downgrade() -> None:
+              with op.batch_alter_table("users") as batch_op:
+                  batch_op.drop_column("nick")
+      # in a comment or a docstring
+    - head: {alembic.ini: "[alembic]\nscript_location = alembic\nsqlalchemy.url = sqlite:///app.db\n"}
+      files:
+        alembic/versions/example.py: |
+          revision = "0002"
+          down_revision = "0001"
 
 
-      def upgrade() -> None:
-          if op.get_bind().dialect.name == "postgresql":
-              op.drop_constraint("fk_old", "users")
-          else:
-              op.create_foreign_key("fk_new", "users", "teams", ["team_id"], ["id"])
-          op.create_index("ix_users_team_id", "users", ["team_id"])
-    # in a comment or a docstring
-    - |
-      def upgrade() -> None:
-          """op.drop_column("users", "legacy") would fail on SQLite."""
-          # op.alter_column("users", "nick", nullable=False)
-          op.create_index("ix_users_team_id", "users", ["team_id"])
+          def upgrade() -> None:
+              if op.get_bind().dialect.name == "postgresql":
+                  op.drop_constraint("fk_old", "users")
+              else:
+                  op.create_foreign_key("fk_new", "users", "teams", ["team_id"], ["id"])
+              op.create_index("ix_users_team_id", "users", ["team_id"])
+    - head: {alembic.ini: "[alembic]\nscript_location = alembic\nsqlalchemy.url = sqlite:///app.db\n"}
+      files:
+        alembic/versions/example.py: |
+          def upgrade() -> None:
+              """op.drop_column("users", "legacy") would fail on SQLite."""
+              # op.alter_column("users", "nick", nullable=False)
+              op.create_index("ix_users_team_id", "users", ["team_id"])
+  deps: [{ecosystem: pypi, name: sqlalchemy, version: 2.0.59}]

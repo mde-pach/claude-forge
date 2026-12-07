@@ -1,0 +1,1164 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "ecosystems": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": {
+        "$ref": "#/$defs/Ecosystem"
+      }
+    },
+    "facts": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": {
+        "$ref": "#/$defs/Fact"
+      }
+    },
+    "signals": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "$ref": "#/$defs/Signal"
+        }
+      }
+    },
+    "dependencies": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "$ref": "#/$defs/DepSource"
+      }
+    },
+    "locks": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "$ref": "#/$defs/Lock"
+      }
+    },
+    "tool_runs": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "$ref": "#/$defs/ToolRun"
+      }
+    },
+    "workspaces": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Workspaces"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "libraries": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "$ref": "#/$defs/Library"
+      }
+    },
+    "publish": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "$ref": "#/$defs/Publish"
+      }
+    },
+    "languages": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": {
+        "$ref": "#/$defs/Language"
+      }
+    }
+  },
+  "description": "Ecosystems, facts, signals, dependency sources, locks, tool runs, workspaces, libraries, publishing evidence\nand languages a pack declares.",
+  "title": "EcosystemFile",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "Ecosystem": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "type": "string",
+          "pattern": "^[^\\n\\t]+$"
+        },
+        "label": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "names": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "modules": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "import_names": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "manager": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "installed": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Installed"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "environment": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Environment"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "install": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "write_deps": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "description"
+      ]
+    },
+    "Installed": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "manifest": {
+          "type": "string",
+          "description": "The manifest's file name in the package's directory."
+        },
+        "format": {
+          "$ref": "#/$defs/DataFormat",
+          "description": "How it parses."
+        },
+        "name": {
+          "type": "string",
+          "description": "The key holding the package's name."
+        },
+        "version": {
+          "type": "string",
+          "description": "The key holding its version."
+        }
+      },
+      "required": [
+        "manifest",
+        "format",
+        "name",
+        "version"
+      ],
+      "description": "How an installed package's manifest names it and gives its version (`installed`)."
+    },
+    "DataFormat": {
+      "type": "string",
+      "enum": [
+        "toml",
+        "json",
+        "jsonc",
+        "yaml",
+        "ini",
+        "kv-lines",
+        "text"
+      ],
+      "description": "A file format that Forge reads as data (spec 03 `key`, a dependency source's manifests, spec 04 `keys`)."
+    },
+    "Environment": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "dir": {
+          "type": "string",
+          "description": "Its directory, in a unit (`node_modules`, `.venv`)."
+        },
+        "bin": {
+          "type": "string",
+          "description": "Its executables' directory, in it (`.bin`, `bin`)."
+        },
+        "marker": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "A file that makes a directory one (`pyvenv.cfg`)."
+        },
+        "runtime": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Runtime"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The interpreter it runs its packages with."
+        },
+        "base": {
+          "$ref": "#/$defs/Base",
+          "description": "How a base tree copy takes it (08.44)."
+        }
+      },
+      "required": [
+        "dir",
+        "bin",
+        "base"
+      ],
+      "description": "The project's installed environment of an ecosystem (`environment`)."
+    },
+    "Runtime": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "exe": {
+          "type": "string",
+          "description": "The interpreter's name in the environment's `bin`."
+        },
+        "version": {
+          "type": "string",
+          "description": "The version assumed when no package directory gives one."
+        },
+        "packages": {
+          "type": "string",
+          "description": "The package directory under the environment (`lib/python{version}/site-packages`)."
+        }
+      },
+      "required": [
+        "exe",
+        "version",
+        "packages"
+      ],
+      "description": "An environment's interpreter (`runtime`)."
+    },
+    "Base": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "as": {
+          "$ref": "#/$defs/BaseAs",
+          "description": "How it is taken."
+        },
+        "prepare": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The `prepare` code that readies a linked one (resolved on the ecosystem as `prepare`)."
+        }
+      },
+      "required": [
+        "as"
+      ],
+      "description": "An environment's `base`."
+    },
+    "BaseAs": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "link",
+          "description": "Linked whole, then readied by its `prepare` code."
+        },
+        {
+          "type": "string",
+          "const": "packages",
+          "description": "Rebuilt from links to its packages."
+        }
+      ],
+      "description": "How a base tree copy takes an environment (`as`)."
+    },
+    "Fact": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "type": "string",
+          "pattern": "^[^\\n\\t]+$"
+        },
+        "otherwise": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "description",
+        "otherwise"
+      ]
+    },
+    "Signal": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "rank": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "value": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "in": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/Place"
+          }
+        },
+        "when": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Condition"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "rank"
+      ]
+    },
+    "Place": {
+      "type": "string",
+      "enum": [
+        "unit",
+        "project"
+      ],
+      "description": "Where an atom or a pin is looked for (spec 03: `in: [unit | project]`)."
+    },
+    "Condition": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "all": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/Condition"
+          },
+          "description": "Holds when every condition holds."
+        },
+        "any": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/Condition"
+          },
+          "description": "Holds when one condition holds."
+        },
+        "not": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Condition"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Holds when the condition does not."
+        },
+        "files": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FilesAtom"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A file of the unit matches one glob; a glob ending in `/` matches a directory holding a file."
+        },
+        "sources": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "description": "A file of the unit matches one glob and is in no role marked `non_source`."
+        },
+        "content": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ContentAtom"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A line of a matching file matches the pattern."
+        },
+        "key": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/KeyAtom"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A file parses and holds a key."
+        },
+        "dep": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DepAtom"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "One of the names is a dependency of the unit, in the range."
+        },
+        "declares": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "That dependency source declares a dependency in the unit."
+        },
+        "library": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The unit publishes a library to that ecosystem."
+        },
+        "published": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The repository shows evidence of publishing to that ecosystem."
+        },
+        "facts": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": {
+            "$ref": "#/$defs/OneOrMany2"
+          },
+          "description": "Each fact has one of its values in the unit."
+        },
+        "packs": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "description": "One of the packs is active in the unit."
+        },
+        "roles": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "description": "One of the roles matches a file of the unit."
+        },
+        "rules": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "description": "One of the rules is active in the unit and decided `project` or undecided (setup sites only)."
+        },
+        "env": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EnvAtom"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The environment variable is set, not empty, and matches (run time)."
+        },
+        "local_file": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LocalFileAtom"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The file exists on this machine and a line matches (run time)."
+        }
+      },
+      "description": "A condition: a mapping of atoms and combinators, holding when each of its keys holds.",
+      "minProperties": 1
+    },
+    "FilesAtom": {
+      "anyOf": [
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        {
+          "$ref": "#/$defs/FilesIn"
+        }
+      ],
+      "description": "Globs, or globs with the places they are matched in."
+    },
+    "FilesIn": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "globs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "in": {
+          "$ref": "#/$defs/OneOrMany",
+          "description": "Where the globs are matched: the unit, the repository root (`project`), or both."
+        }
+      },
+      "required": [
+        "globs",
+        "in"
+      ]
+    },
+    "OneOrMany": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Place"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Place"
+          }
+        }
+      ],
+      "description": "One value or a list of them."
+    },
+    "ContentAtom": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "pattern": {
+          "type": "string"
+        },
+        "in": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/Place"
+          }
+        }
+      },
+      "required": [
+        "files",
+        "pattern"
+      ]
+    },
+    "KeyAtom": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The file; only a library entry's `key` may leave it out (it reads the entry's `file`)."
+        },
+        "at": {
+          "type": "string",
+          "description": "The dotted key; `\"\"`: the file parses."
+        },
+        "is": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ValueKind"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "equals": true,
+        "nonempty": {
+          "enum": [
+            true,
+            null
+          ]
+        },
+        "matches": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "in": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/Place"
+          }
+        }
+      },
+      "required": [
+        "at"
+      ]
+    },
+    "ValueKind": {
+      "type": "string",
+      "enum": [
+        "string",
+        "list",
+        "table",
+        "bool",
+        "number",
+        "null"
+      ],
+      "description": "The kind of a value a `key` atom tests (`is`)."
+    },
+    "DepAtom": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ecosystem": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "One of `ecosystem` and `source`."
+        },
+        "source": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "A named dependency source: what it declares."
+        },
+        "name": {
+          "$ref": "#/$defs/OneOrMany2"
+        },
+        "version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "in": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/Place"
+          }
+        }
+      },
+      "required": [
+        "name"
+      ]
+    },
+    "OneOrMany2": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      ],
+      "description": "One value or a list of them."
+    },
+    "EnvAtom": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "var": {
+          "type": "string"
+        },
+        "matches": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "var"
+      ]
+    },
+    "LocalFileAtom": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "type": "string"
+        },
+        "pattern": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "in": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/Place"
+          }
+        }
+      },
+      "required": [
+        "file"
+      ]
+    },
+    "DepSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "rank": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "ecosystem": {
+          "type": "string"
+        },
+        "files": {
+          "$ref": "#/$defs/OneOrMany2"
+        },
+        "format": {
+          "$ref": "#/$defs/DataFormat"
+        },
+        "strict": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "replaces": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "read": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/DepRead"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "rank",
+        "ecosystem",
+        "files",
+        "format",
+        "read"
+      ]
+    },
+    "DepRead": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "form": {
+          "type": "string"
+        },
+        "skip": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "form"
+      ]
+    },
+    "Lock": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "rank": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "ecosystem": {
+          "type": "string"
+        },
+        "lock": {
+          "type": "string"
+        },
+        "reader": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "rank",
+        "ecosystem",
+        "lock",
+        "reader"
+      ]
+    },
+    "ToolRun": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "rank": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "ecosystem": {
+          "type": "string"
+        },
+        "manager": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "run": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        },
+        "runtime": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The runtime a tool's `project` source names for this entry to launch it (06.21); absent: tools naming none."
+        }
+      },
+      "required": [
+        "rank",
+        "ecosystem",
+        "run"
+      ]
+    },
+    "Workspaces": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "packages": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "skip": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "members": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/Members"
+          }
+        }
+      }
+    },
+    "Members": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "type": "string",
+          "description": "The file, relative to the project root."
+        },
+        "format": {
+          "$ref": "#/$defs/DataFormat",
+          "description": "How it parses."
+        },
+        "key": {
+          "type": "string",
+          "description": "The dotted key of the list."
+        },
+        "exclude": {
+          "type": "boolean",
+          "description": "Whether its globs remove packages instead of adding them.",
+          "default": false
+        },
+        "default": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "description": "The globs when the file is there and the key is not."
+        }
+      },
+      "required": [
+        "file",
+        "format",
+        "key"
+      ],
+      "description": "One workspace declaration: a file of a project root, the key listing its packages (globs)."
+    },
+    "Library": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ecosystem": {
+          "type": "string"
+        },
+        "file": {
+          "type": "string"
+        },
+        "when": {
+          "$ref": "#/$defs/Condition"
+        }
+      },
+      "required": [
+        "ecosystem",
+        "file",
+        "when"
+      ]
+    },
+    "Publish": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ecosystem": {
+          "type": "string"
+        },
+        "ci": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "matches": {
+          "type": "string"
+        },
+        "files": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "ecosystem",
+        "ci",
+        "matches"
+      ]
+    },
+    "Language": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "type": "string",
+          "pattern": "^[^\\n\\t]+$"
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        },
+        "grammar": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "parses": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "example": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "ecosystem": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "types": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Types"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "description",
+        "files"
+      ]
+    },
+    "Types": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "tool": {
+          "type": "string"
+        },
+        "edits": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "tool",
+        "edits"
+      ]
+    }
+  }
+}

@@ -1,15 +1,13 @@
-id: typescript/express/types-match
 description: "@types/express (and @types/express-serve-static-core) has the major version of express in the same package.json: v4 types on Express 5 hide every Express 5 change from the typecheck."
-scope: {language: any}
 enforce:
-  - target: keys
-    files: [{file: "**/package.json"}]
-    assert:
-      - key: "{dependencies,devDependencies,optionalDependencies}.express"
-        op: same-major
-        with: ['{dependencies,devDependencies,optionalDependencies}."@types/express"', '{dependencies,devDependencies,optionalDependencies}."@types/express-serve-static-core"']
-        says: "{with} \"{with_value}\" (major {with_major}) describes another API than {name} \"{value}\" (major {major}): declare {with}@^{major}.0.0 (or the {name} release you run)"
-examples:
+  - keys:
+      files: [file: "**/package.json"]
+      assert:
+        - key: "{dependencies,devDependencies,optionalDependencies}.express"
+          op: same-major
+          with: ['{dependencies,devDependencies,optionalDependencies}."@types/express"', '{dependencies,devDependencies,optionalDependencies}."@types/express-serve-static-core"']
+          says: "{with} \"{with_value}\" (major {with_major}) describes another API than {name} \"{value}\" (major {major}): declare {with}@^{major}.0.0 (or the {name} release you run)"
+tests:
   match:
     - head:
         package.json: "{\"name\": \"api\", \"private\": true, \"dependencies\": {\"express\": \"^4.21.2\"}, \"devDependencies\": {\"@types/express\": \"^4.17.21\"}}\n"
@@ -27,3 +25,4 @@ examples:
         package.json: "{\"name\": \"api\", \"private\": true, \"dependencies\": {\"express\": \">=5.0.0 <6\", \"@types/node\": \"^24.0.0\"}}\n"
     - files:
         package.json: "{\"name\": \"api\", \"private\": true, \"dependencies\": {\"express\": \"5.x\"}, \"devDependencies\": {\"@types/express\": \"5\"}}\n"
+  deps: [{ecosystem: npm, name: express, version: 5.3.0}]

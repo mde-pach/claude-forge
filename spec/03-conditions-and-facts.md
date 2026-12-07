@@ -1,0 +1,336 @@
+# 03. Conditions and project facts
+
+## Definitions
+
+- **Condition**: the one `when:` expression, a tree of `all`, `any` and `not` over atoms.
+- **Atom**: a leaf of a condition that tests one thing about a unit, the plan or the machine.
+- **Site**: a place a condition is written (pack `when`, rule `when`, …), which fixes its evaluation time and the atoms it may use.
+- **Evaluation time**: when a condition is judged: **plan time** (while planning: `forge apply`, `forge status`, the session plan) or **run time** (each time a run, chapter 08, judges a change).
+- **Plan atom**: an atom judged from the repository's tracked and untracked files and the plan.
+- **Run atom**: an atom that reads the machine (environment variables, files git ignores); judged only at run time.
+- **Truth**: a condition's result: `true`, `false`, or `unknown` (it depends on a run atom and is judged at plan time).
+- **Reason tree**: the record of an evaluation: each node's truth and, for each atom, the unit and what was observed.
+- **Project facts**: what Forge reads from the repository, and marked as such, from the machine, to decide what applies where.
+- **Repository files**: the files git lists as tracked, plus untracked files git does not ignore.
+- **Unit**: the root of the repository or one workspace package; conditions and facts are judged per unit.
+- **Root unit**: the unit of the repository's root; its own files are the repository files outside every other unit.
+- **Workspace package**: a directory below the root that a workspace declaration names, or a project of its own beside others (behaviour 03.19).
+- **Project root** (of a unit): the unit whose workspace declaration names it, or the unit itself.
+- **Ecosystem**: a package world (`pypi`, `npm`) with its naming, manifests, locks and environment, declared in an `ecosystem.yaml`.
+- **Dependency**: a package a unit's manifest declares, with the version resolved from a lock, else the lowest the declaration allows.
+- **Dependency source**: an `ecosystem.yaml` entry saying which manifest keys declare dependencies.
+- **Fact**: a named value per unit (`python.pm = uv`), declared in an `ecosystem.yaml`.
+- **Signal**: a ranked way to set a fact to a value when its condition holds.
+- **Repo fact**: a fact none of whose signals uses a run atom or names a machine fact.
+- **Machine fact**: a fact one of whose signals uses a run atom or names a machine fact; its value is this machine's.
+- **Language**: a named set of source files with a grammar, declared in an `ecosystem.yaml` (`python`, `typescript`).
+- **File role**: a named set of repository files (`python-tests`), defined by a role file and changed by tool configs and `forge.yaml`.
+- **Effective patterns**: a role's patterns after its tool-config parts, its part roles and `forge.yaml` are applied.
+- **Umbrella role**: a role other roles declare themselves part of with `part_of`.
+- **Role marker**: a field of a role file (`prose: true`, `excluded: true`, …) that the engine reads; the engine never reads a role's name (03.51).
+- **Hidden directory**: a directory whose name starts with `.`.
+- **Vendored directory**: a directory a path inside which matches the effective patterns of a role marked `vendored`.
+- **Engine data**: the data names (chapter 02) the engine itself reads: `locks`, `comments`, `config-formats`,
+  `hook-managers` and `test-blocks`; packs give their entries, the engine names no entry.
+
+## Behaviours
+
+### Conditions
+
+- **03.1** A condition is a mapping of atoms, or `all: [condition]`, `any: [condition]`, `not: condition`; a mapping with several keys holds when each holds.
+- **03.2** An absent `when` holds.
+- **03.3** A condition is evaluated in one unit at a time; an item whose site is judged per unit applies in the units where its condition holds, and holding in the root unit means every unit.
+- **03.4** Truth combines as Kleene logic: `all` is false if a child is false, else unknown if a child is unknown; `any` is true if a child is true, else unknown if a child is unknown; `not` swaps true and false and keeps unknown.
+- **03.5** A run atom judged at plan time is `unknown` and reads nothing from the machine.
+- **03.6** A condition at a plan-time site containing a run atom, or a fact atom naming a machine fact, is rejected at load with the site and the atom named.
+- **03.7** An atom a site does not allow is rejected at load with the site named.
+- **03.8** A fact atom naming a value the fact cannot take (neither its `otherwise` nor a signal's value) is rejected.
+- **03.9** A rule's `when` judged at plan time to `false` in a unit makes the rule inactive there; `unknown` keeps it active there with its run atoms left to judge.
+- **03.10** A run evaluates a rule's remaining run atoms; a `false` result skips the rule for that run and reports the rule's skip note (chapter 04) with the reason tree.
+- **03.11** `forge status` shows, for each inactive pack and each inactive item, the failing branch of its reason tree in one line (`needs next >=15 (services/web has 14.2)`).
+- **03.12** `forge explain <id>` prints the whole reason tree of the pack's or item's condition, per unit, each atom with what it observed.
+- **03.13** A deferred condition is shown as `judged when it runs: <atoms>`.
+
+### Repository files
+
+- **03.14** Repository files are read once per command from git: tracked files and untracked files that are not ignored.
+- **03.15** A glob wildcard (`*`, `**`, `?`, `[…]`, `{a,b}`) never matches into a hidden directory, a vendored directory, or a hidden file name.
+- **03.16** A glob reaches a hidden or vendored path only by naming its segment literally (`.github/workflows/*.yml` reaches `.github/`; `**/compose*.yaml` does not reach `.forge/rules/compose.yaml`).
+- **03.17** `build/`, `dist/` and `env/` are reachable by wildcards unless a role marked `vendored` matches them.
+- **03.18** These glob rules hold at every site that matches repository files: atoms, roles, scopes, setups and runs.
+
+### Units
+
+- **03.19** The units are the root and every workspace package: directories named by a workspace declaration of a project root (`workspaces.members`), and, under a root that declares none, each directory holding a manifest an ecosystem lists in `workspaces.packages`.
+- **03.20** Under a project root that declares a workspace, a directory it does not name is not a unit.
+- **03.21** A directory under a `workspaces.skip` name, a hidden or vendored directory, or one whose path has characters outside `[A-Za-z0-9._@+/-]` is not a unit.
+- **03.22** Each unit is judged on its own files, dependencies and facts; versions are never merged across units.
+- **03.23** A unit's dependency versions are resolved from the locks of its project root.
+
+### Dependencies
+
+- **03.24** A unit's dependencies are read from its dependency sources in rank order; within a file the last declaration of a name wins; across sources the first stays, unless the later source has `replaces: true`.
+- **03.25** A version is resolved from the project root's locks in rank order, the first lock holding the package winning; without one, it is the lowest version the declaration allows.
+- **03.26** A version that cannot be read (`workspace:*`, a URL) satisfies every range.
+- **03.27** Package names are compared as the ecosystem's `names` code normalises them.
+- **03.28** A manifest of a `strict` source that does not parse at the root unit is an error for every command that plans.
+
+### Facts
+
+- **03.30** A fact's value in a unit is the value of its first signal, by rank, whose `when` holds there, else its `otherwise`.
+- **03.31** A signal's `when` may name other facts; a cycle between facts is rejected.
+- **03.32** A machine fact is `unknown` at plan time and computed at run time on this machine.
+- **03.33** A repo fact has the same value at plan time and at run time on the same files.
+- **03.34** `forge status` and `forge explain` mark a machine fact's value `(this machine)`.
+- **03.35** Signals, dependency sources, locks and tool runs of all `ecosystem.yaml`s are ordered by `rank`. Ranks are unique per fact for signals and per ecosystem for dependency sources, locks and tool runs: two such entries with one rank are rejected, except a project pack's entry, which replaces the bundled entry of its rank.
+- **03.36** A signal with `source` gives the first package that dependency source declares in the unit (or the places `in` names) that is one of the fact's values.
+
+### Libraries
+
+- **03.37** A unit publishes a library to an ecosystem when one of that ecosystem's `libraries` entries holds in it.
+- **03.38** The `published` atom holds when a `publish` entry's CI files contain a line matching its pattern, or one of its `files` exists.
+
+### Languages
+
+- **03.39** A file is of every language whose `files` globs match its name; a wildcard matches a hidden name too
+  (`*.yml` takes `.gitlab-ci.yml`).
+- **03.40** A file is parsed with the grammar of the language whose `parses` lists its extension.
+- **03.41** A language's `grammar` names a grammar the running Forge is built with; another is rejected.
+- **03.42** A language names at most one tool serving its types (chapter 06).
+
+### File roles
+
+- **03.43** A role's effective patterns are, in order: its tool-config parts that apply (each in order), else its `files`; then each role that is `part_of` it, by name; then `forge.yaml`'s `roles.<role>.add` (07.34); `roles.<role>.set` replaces them all.
+- **03.62** A role's own globs (`files`, a part's `otherwise`) are relative to the unit holding the file: a repository file is of the role when the glob matches its path within the deepest unit holding it. Patterns read from a tool's configuration and `forge.yaml`'s `roles` are repository paths. Vendored directories are found before units (03.19), so the roles marked `vendored` are matched from the repository root.
+- **03.44** `part_of` is the only way roles compose: a role's patterns never name another role; a pattern starting with `@` is rejected.
+- **03.45** A `part_of` naming an unknown role, or a cycle through `part_of`, is rejected.
+- **03.46** A role's tool config is read as data (INI, TOML, JSON, YAML, text); a code config gives only what its text, through steps, gives.
+- **03.47** A config value that is not a repository path (absolute, leaving the repository, a package resource) is dropped, or makes its part not apply when the value says `invalid: fail`, and shows its note under the role.
+- **03.48** Roles are computed once per command from the packs, the project layer, the tool configs and `forge.yaml`; every site uses the same effective patterns.
+- **03.49** A role is defined whether its pack is active or not; an item may name any loaded role.
+- **03.50** `forge status` lists each role an active item names, with each pattern's source (`default`, the config file, `forge.yaml`) and `matches no file here` for a role with no file.
+- **03.51** The engine names no role; it reads only these role markers, listed in the `marks` of any number of role files: `vendored` (vendored directories, 03.15), `non_source` (never a source: the `sources` atom), `excluded` (never part of a change, 08.5), `tests` (test files: the engine function `test-edits`, 04.72), `prose` (not read by `grep`, 04.32), `tool_cache` (left out of a base tree copy, 08.44), `type_environment` (a change restarts the type service, 06.128), `packaging` (a change rebuilds the session plan, 09.20) and `formatter_config` (a formatter's configuration: one newer than the formatted base copies drops them, 08.14). A mark outside this closed list is rejected.
+- **03.52** Files under a `.forge/`, `.git/` or `.claude/` directory, at any depth, are never project sources and are
+  not roles.
+
+### `ecosystem.yaml`
+
+- **03.53** An ecosystem id is declared once; a reference to an undeclared ecosystem is rejected.
+- **03.54** An ecosystem's code names (`names`, `modules`, a form, a reader, a prepare) resolve to code entries of its declaring pack or a pack it composes; a project pack's ecosystem (which declares no code, 02.42) may name any bundled code entry of the right kind, whether or not the project pack composes the pack that declares it (02.44).
+- **03.55** A dependency source's `form` is a `form` code entry; a lock's `reader` is a `lock-reader` code entry. Both resolve like every code reference (02.44).
+
+### Data the engine reads
+
+- **03.56** The engine reads five data names, the engine data: `locks`, `comments`, `config-formats`,
+  `hook-managers` and `test-blocks` (Formats); any pack may give their keys, each key once (02.37), and
+  `.forge/data/` overrides a key (02.31). The engine reads no other data name of its own accord; every other data
+  name is read only by the item that names it.
+- **03.57** `locks` holds, per package manager (its key is a value of an ecosystem's `manager` fact), the lock files
+  it reads in order, the one it creates, the manifest the lock derives from and the command that writes it; the engine
+  functions `lock-sync` and `lock-updated` (04.72) read it, and texts name its entries as `{locks[<fact>].<key>}`
+  (04.64).
+- **03.58** `comments` holds, per key, file globs and the prefixes that start a line that is only a comment; a file
+  takes the first entry, by key, whose globs match its name. `compare: {comments: true}` (04.57) and `related`'s
+  `comments: true` (04.63) read it; a file no entry matches has no comment lines.
+- **03.59** `config-formats` maps a file name, or `*.<extension>`, to a `keys` format (04.49); a `keys` place without
+  `format` takes its file name's format, else its extension's, else it is refused at load.
+- **03.60** `hook-managers` holds, per hook manager, its `rank`, how it is found (`detect`), how it is known to be
+  installed (`installed`), the command that installs it, and the form of Forge's block in its file; apply's commit
+  check uses the first manager found by rank (10.40).
+- **03.63** `test-blocks` holds, per language (its key is a language of chapter 03's `languages`), the ast-grep rules
+  that find a test file's blocks: `forge-test` (a test), `forge-test-scope` (a scope around tests) and
+  `forge-test-support` (test support code), each block named by what `$NAME` captures; the engine function
+  `test-edits` (04.72) reads it, and a language without an entry has no test blocks.
+
+### Regular expressions
+
+- **03.61** Every regular expression a pack or `forge.yaml` writes (atoms, signals, grep patterns, ast-grep `regex`,
+  key paths, readers, command matchers) is in the Rust `regex` syntax, with look-around and backreferences
+  (`fancy-regex`). POSIX bracket classes are not written: `\s` for `[[:space:]]`, `[A-Za-z0-9]` for `[[:alnum:]]`;
+  inside a class, `[` and a leading `]` are escaped. A shell enforcement's own `grep`/`sed` text is the shell's, not
+  Forge's. A match that passes the engine's backtracking limit counts as no match.
+
+## Formats
+
+### Condition
+
+Combinators: `all: [Condition]`, `any: [Condition]`, `not: Condition`. A mapping with several keys is their `all`.
+
+| Atom | Value | Time | Holds in a unit when |
+|---|---|---|---|
+| `files` | list of glob, or `{globs, in}` | plan | A file of the unit (of the places `in` names) matches one glob; a glob ending in `/` matches a directory holding a file. |
+| `sources` | list of glob | plan | A file of the unit matches one glob and is in no role marked `non_source`. |
+| `content` | `{files: [glob], pattern: regex}` | plan | A line of a matching file of at most 1 MiB matches the pattern (`^`, `$` anchor lines). |
+| `key` | `{file, at, is?, equals?, nonempty?, matches?}` | plan | `file` parses and holds the key path `at` (chapter 04 Formats; `""`: the file parses), of kind `is` (`string`, `list`, `table`, `bool`, `number`, `null`), equal to `equals`, non-empty, or with an item matching `matches`. |
+| `dep` | `{ecosystem \| source, name: name \| [name], version?: range}` | plan | One of the names is a dependency of the unit (with `source`: one that named dependency source declares, at its declared version), in the range. |
+| `declares` | dependency source name | plan | That source declares a dependency in the unit. |
+| `library` | ecosystem id | plan | The unit publishes a library to that ecosystem. |
+| `published` | ecosystem id | plan | The repository shows evidence of publishing to it (`publish`). |
+| `facts` | map fact → value \| [value] | the facts' | Each fact has one of its values in the unit. |
+| `packs` | list of pack id | plan | One of the packs is active in the unit. |
+| `roles` | list of role | plan | One of the roles matches a file of the unit. |
+| `rules` | list of rule id | plan | One of the rules is active in the unit and decided `project` or undecided (05.68); allowed only in a setup's and a setup action's `when`. |
+| `env` | `{var, matches?: regex}` | run | The variable is set, not empty, and its value matches. |
+| `local_file` | `{file, pattern?: regex}` | run | The file exists on this machine (git may ignore it) and a line matches. |
+
+`files`, `content`, `key`, `dep` and `local_file` take `in: [unit | project]` (default `[unit]`): the places looked in, in order; `unit` is the unit, `project` its project root. `files` takes it in its map form, `files: {globs: [glob], in: [unit | project]}`. `key` reads its file in the format its extension names (`toml`, `json`, `jsonc`, `yaml`, `ini`); another file is refused at load.
+
+### Sites
+
+| Site | Time | Atoms not allowed |
+|---|---|---|
+| `pack.yaml` `when` | plan | run atoms |
+| norm `when` | plan | run atoms |
+| capability `when` | plan | run atoms |
+| policy `when` | plan | run atoms |
+| setup `when` | plan | run atoms |
+| setup action `when` (05) | plan | run atoms |
+| `provision.expose.when` (06.101) | plan | run atoms |
+| rule `when` | run | — |
+| enforcement `when` (04.76) | run | — |
+| substitute `when` (06.26) | run | — |
+| reader `when` (06.71) | run | — |
+| signal `when` | run | `packs`, `roles` |
+| library entry `when` | plan | run atoms, `packs`, `roles`, `facts` |
+
+`rules` is allowed only at the two setup sites. No other condition site exists.
+
+### `ecosystem.yaml`
+
+| Field | Type | Required | Meaning |
+|---|---|---|---|
+| `ecosystems` | map id → Ecosystem | no | The ecosystems this pack declares. |
+| `facts` | map name → `{description, otherwise}` | no | Facts this pack declares; `otherwise` is the value when no signal holds. |
+| `signals` | map fact → list of Signal | no | Ways to set facts (any pack's facts). |
+| `dependencies` | list of Dependency source | no | Manifest keys that declare dependencies. |
+| `locks` | list of `{rank, ecosystem, lock, reader}` | no | Lock files (`lock`, a file name at the project root) and their `lock-reader`. |
+| `tool_runs` | list of Tool run | no | How a unit's installed tools run (chapter 06). |
+| `workspaces` | Workspaces | no | How units are found. |
+| `libraries` | list of `{ecosystem, file, when}` | no | When a unit publishes a library; `key` atoms without `file` read `file`. |
+| `publish` | list of `{ecosystem, ci: [glob], matches: regex, files?: [path]}` | no | Evidence of publishing. |
+| `languages` | map name → Language | no | Languages this pack declares. |
+
+Ecosystem:
+
+| Field | Type | Required | Meaning |
+|---|---|---|---|
+| `description` | string | yes | One line. |
+| `label` | string | no | How outputs name it (`PyPI`). |
+| `names` | `names` code name | no | How package names compare; absent: as written. |
+| `modules` | `modules` code name | no | What modules an installed distribution provides. |
+| `write_deps` | `write-deps` code name | no | Writes a rule test project's manifest declaring its `tests.deps` (04.83). |
+| `import_names` | map distribution → [module] | no | Modules a distribution provides when its metadata does not say. |
+| `manager` | fact name | no | The fact naming a unit's package manager of this ecosystem. |
+| `installed` | `{manifest, format, name, version}` | no | How an installed package names itself and its version. |
+| `environment` | Environment | no | The project's installed environment (chapter 06). |
+| `install` | list of string | no | What installs a test project's dependencies (chapter 06). |
+
+Environment: `dir`, `bin`, `marker` (a file making any directory one), `runtime: {exe, version, packages}`, `base: {as: link | packages, prepare: <prepare code name>}`.
+
+Signal:
+
+| Field | Type | Required | Meaning |
+|---|---|---|---|
+| `rank` | integer | yes | Lower decides first. |
+| `value` | string | one of `value`, `source` | The value set when `when` holds. |
+| `source` | dependency source name | one of `value`, `source` | The value is a package that source declares (behaviour 03.36). |
+| `in` | list of `unit` \| `project` | no | For `source`: where it is read (`project`: the unit's project root). |
+| `when` | Condition | no | Absent: always holds. |
+
+Dependency source:
+
+| Field | Type | Required | Meaning |
+|---|---|---|---|
+| `rank` | integer | yes | Reading order. |
+| `name` | string | no | The name `declares` and `dep` atoms and signals use. |
+| `ecosystem` | ecosystem id | yes | The ecosystem of what it declares. |
+| `files` | glob \| [glob] | yes | The unit's manifests; a name without wildcards is read from disk. |
+| `format` | `toml` \| `json` \| `jsonc` \| `yaml` \| `ini` \| `kv-lines` \| `text` | yes | How the file parses (one data format for every file Forge reads as data: `text` is the whole file as one string; `kv-lines` maps each key to its text, quotes dropped, a key set more than once or as `key[]` to a list). |
+| `strict` | bool | no | At the root unit, a file that does not parse is an error. |
+| `replaces` | bool | no | Its declarations replace earlier sources' of the same name. |
+| `read` | list of `{key, form, skip?: [name]}` | yes | Keys (`*` any entry) and the `form` code reading each; `skip` names left out. |
+
+Tool run: `rank`, `ecosystem`, `manager` (a value of the ecosystem's manager fact; absent: any), `run` (list of string with `{tool}`), `runtime` (a runtime name: the entry launches only tools whose `project` source names that `runtime`, and an entry without it only tools that name none; 06.21).
+
+Workspaces:
+
+| Field | Type | Required | Meaning |
+|---|---|---|---|
+| `packages` | list of file name | no | Manifests that make a directory a workspace package. |
+| `skip` | list of directory name | no | Directories never read for units. |
+| `members` | list of `{file, format, key, exclude?: bool, default?: [glob]}` | no | Where a project root's declaration lists its packages (globs); `exclude` entries remove; `default` when the key is absent. |
+
+Language:
+
+| Field | Type | Required | Meaning |
+|---|---|---|---|
+| `description` | string | yes | One line. |
+| `files` | list of glob | yes | File names of the language. |
+| `grammar` | grammar name | no | The grammar its sources parse with. |
+| `parses` | list of extension | no | Extensions parsed with that grammar. |
+| `example` | extension | no | The extension of a test case's file. |
+| `ecosystem` | ecosystem id | no | Its packages' ecosystem. |
+| `types` | `{tool, edits: [extension]}` | no | The tool serving its types (chapter 06) and the extensions it type-checks after an edit. |
+
+### `roles/<name>.yaml`
+
+| Field | Type | Required | Meaning |
+|---|---|---|---|
+| `description` | string | yes | One line. |
+| `files` | list of glob | no | Default patterns (`!glob` excludes); absent: none. |
+| `config` | list of Part | no | Patterns read from a tool's configuration. |
+| `part_of` | list of role | no | Umbrella roles whose patterns include this role's. |
+| `marks` | list of `vendored`, `non_source`, `excluded`, `tests`, `prose`, `tool_cache`, `type_environment`, `packaging`, `formatter_config` | no | The role markers (03.51). |
+
+Part:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `from` | list of Source | The first source found is read; absent (with no `nearest`): the part always applies, source `default`. |
+| `values` | map name → Value | Values read, used as `{name}` in `patterns`. |
+| `patterns` | list of template | `{name}` replaced by the value; a list value gives one pattern per item; an empty segment collapses. |
+| `needs` | list of value name | Applies only when one of these values was read non-empty. |
+| `otherwise` | list of glob | Patterns (source `default`) when the part does not apply. |
+| `each` | `{files, matches?, values, needs?, patterns}` | Reads each matching file in turn as the source. |
+| `nearest` | `{file, skip, format, key, equals}` | Each `file` manifest whose `key` equals `equals` gives `{dir}`; manifests below that do not are excluded. |
+
+Source: `{file, format?, key?: key | [key], is?, even_empty?, steps?}` (the file as its `format`, absent: text, at its `key`, absent: the whole document; several keys: the tables found, merged; `even_empty`: a missing key reads as an empty table; `steps`: its items through them, not found when none is left), `{exists: path}`.
+
+Value: `key` (a key path, chapter 04 Formats; a wildcard path gives the list of what it reaches), `from` (its own Source), `steps`, `path: repo | file`, `nonempty`, `default`, `invalid: drop | fail`, `note` (template with `{source}`, `{value}`, `{raw}`), applied in that order. A value's items are a list's strings, else the value itself; an empty one is not read.
+
+Step: `{capture: regex}` (each match's first group, else the whole match, is an item; an item with no match is dropped), `{replace: [regex, text]}` (every match replaced; `$1` names a group), `{keep: regex}` (an item that does not match is invalid).
+
+Glob syntax everywhere: `**` spans directories, `*` and `?` one segment, `[0-9]` and `[!x]` one character, `{a,b}` alternatives, a leading `!` excludes.
+
+### Engine data (`data/locks.yaml`, `data/comments.yaml`, `data/config-formats.yaml`, `data/hook-managers.yaml`, `data/test-blocks.yaml`)
+
+`locks.<manager>`:
+
+| Field | Type | Required | Meaning |
+|---|---|---|---|
+| `files` | list of file name | yes | The lock files the manager reads, in order. |
+| `default` | file name | yes | The lock it creates. |
+| `manifest` | file name | yes | The manifest the lock derives from. |
+| `command` | string | yes | The command that writes the lock, said to the agent. |
+| `rank` | integer | no | Where its lock is looked for among the ecosystem's managers (`lock-updated`). |
+| `install` | string | no | The install that updates the lock, said to the agent. |
+| `exec` | string | no | How it runs a package's command (`{locks[js.pm].exec}`). |
+| `kept_by` | rule id | no | The rule that keeps its lock in sync, so `lock-updated` leaves it to that rule. |
+
+`comments.<key>`: `{files: [glob], prefixes: [string]}`.
+
+`test-blocks.<language>`: a list of ast-grep rule objects (`id` one of `forge-test`, `forge-test-scope`,
+`forge-test-support`; `rule`, with `constraints` and `utils`), compiled for the language's grammar (04.22).
+
+`config-formats.<file name | *.<extension>>`: one of `jsonc`, `json`, `yaml`, `toml`, `ini`, `kv-lines`, `text`.
+
+`hook-managers.<manager>`:
+
+| Field | Type | Required | Meaning |
+|---|---|---|---|
+| `rank` | integer | yes | Lower is looked for first. |
+| `detect` | list of path | yes | Files or directories at the root that show the manager is used. |
+| `installed` | `{hook: regex}` \| `{hooks_path: [dir]}` | yes | How this clone shows it installed: git's pre-commit hook matching `hook`, or `core.hooksPath` one of `hooks_path`. |
+| `install` | string | yes | The command that installs it, said to the person. |
+| `name`, `file` | path | no | The manager's directory and the file Forge's block goes in, when not one of `detect`. |
+| `block` | `shell` \| `{yaml: {map \| list, key?, entry \| item, unless?}}` | yes | Forge's block: shell lines, or a YAML entry under the map path `map` at `key`, or an item appended to the list `list`; `{check}` is the commit check's command; not added where one of `unless` is present. |

@@ -1,0 +1,102 @@
+//! 04.78–04.86: fixes, rule tests, and what is in effect here.
+
+use forge_tests::{Pack, Project, Value, json};
+
+use super::{base, grep_files_shell};
+use forge_tests::fixtures::*;
+
+/// A rule whose lint `files` action reports `MARK` in `.txt` files, with this `fix`.
+fn fixable(fix: Value) -> Value {
+    json!({
+        "description": "No MARK in text files.",
+        "scope": {"files": ["**/*.txt"]},
+        "enforce": [{"run": {"phase": "lint", "whole": {"shell": "true"}, "files": {"shell": grep_files_shell("MARK")}}}],
+        "fix": fix,
+        "tests": {"match": [{"files": {"a.txt": "MARK\n"}}]},
+    })
+}
+
+/// The shell command replacing `MARK` by `done` in `{files}`.
+const SED_FIX: &str = "for f in {files}; do sed 's/MARK/done/' \"$f\" > \"$f.tmp\" && mv \"$f.tmp\" \"$f\"; done";
+
+#[test]
+fn s04_78_a_fix_without_check_applies_before_the_rules_run() {
+    let p = Project::new();
+    p.pack(&Pack::new("acme").rule("marks", fixable(json!({"apply": {"shell": SED_FIX}}))));
+    p.file("README.md", "x\n").commit("init");
+    p.apply();
+
+    let cycle = p.session().write_through("a.txt", "MARK\n");
+    p.assert_file_eq("a.txt", "done\n");
+    cycle.batch.context_lacks("MARK found");
+}
+
+#[test]
+fn s04_80_applied_advice() {
+    let p = Project::new();
+    p.pack(&Pack::new("acme").rule("marks", fixable(json!({"apply": {"shell": SED_FIX}}))));
+    p.file("README.md", "x\n").commit("init");
+    p.apply();
+    let cycle = p.session().write_through("a.txt", "MARK\n");
+    cycle.batch.has_context("Advice: Forge applied safe fixes to a.txt.");
+}
+
+#[test]
+fn s04_83_a_fixture_case_commits_head_then_writes_the_change() {
+    let p = Project::new();
+    p.pack(&Pack::new("acme").rule(
+        "few",
+        json!({
+            "description": "No more MARK.",
+            "scope": {"files": ["**/*.txt"]},
+            "enforce": [{"grep": {"pattern": "MARK", "mode": "no-increase"}}],
+            "tests": {
+                "match": [{"head": {"a.txt": "MARK\n"}, "files": {"a.txt": "MARK\nMARK\n"}}],
+                "no_match": [{"head": {"a.txt": "MARK\nMARK\n"}, "files": {"a.txt": "MARK\n"}}],
+            },
+        }),
+    ));
+
+    let run = p.pack_test(&["acme/few"]);
+    run.success();
+    let cases = run.json_lines();
+    assert_eq!(cases.len(), 2, "{run:?}");
+    assert!(cases.iter().all(|c| c["outcome"] == "pass"), "{run:?}");
+}
+
+#[test]
+fn s04_84_a_case_passes_by_its_expectation() {
+    let p = Project::new();
+    let mut rule = marker_rule();
+    let case = |text: &str| json!({"files": {"a.txt": text}});
+    rule["tests"] = json!({"match": [case("MARK\n"), case("fine\n")], "no_match": [case("fine\n"), case("MARK\n")]});
+    p.pack(&Pack::new("acme").rule("marker", rule));
+
+    let run = p.pack_test(&["acme/marker"]);
+    run.exit(1);
+    let outcomes: Vec<(Value, Value)> =
+        run.json_lines().iter().map(|c| (c["expect"].clone(), c["outcome"].clone())).collect();
+    assert_eq!(outcomes.len(), 4, "{run:?}");
+    assert_eq!(outcomes.iter().filter(|(_, o)| o == "pass").count(), 2, "{outcomes:?}");
+    assert!(
+        outcomes.contains(&(json!("match"), json!("pass"))) && outcomes.contains(&(json!("no_match"), json!("pass"))),
+        "{outcomes:?}"
+    );
+}
+
+#[test]
+fn s04_86_status_says_why_an_enforcement_is_not_in_effect() {
+    let p = Project::new();
+    p.role("acme-empty", json!({"description": "Nothing here.", "files": ["nowhere/*.txt"]}));
+    let mut rule = marker_rule();
+    rule["scope"] = json!({"files": ["@acme-empty"]});
+    p.pack(&Pack::new("acme").rule("marker", rule));
+    p.file("a.txt", "MARK\n");
+    base(&p);
+
+    let entry = status_entry(&p, "rules", "acme/marker");
+    // Report JSON (11): each enforcement is `{kind, enforced, why?, audit?}`
+    let enforcement = &entry["enforcements"][0];
+    assert_eq!(enforcement["enforced"], json!(false), "{entry:#}");
+    assert!(enforcement["why"].to_string().contains("acme-empty"), "{entry:#}");
+}

@@ -1,8 +1,30 @@
-id: python/sqlalchemy/alembic/single-head
 description: Alembic has a single head.
 scope: {language: python}
 enforce:
-  - target: check
-    stage: migration
-    run: 'test "$(forge_do alembic heads | wc -l)" -le 1'
-    when_changed: ["@alembic-migrations"]
+  - run:
+      phase: migration
+      whole:
+        shell: test "$({op:alembic/heads} | wc -l)" -le 1
+      when_changed: ["@alembic-migrations"]
+tests:
+  match:
+    - head:
+        alembic.ini: "[alembic]\nscript_location = migrations\n"
+        migrations/env.py: "from alembic import context\n\ncontext.configure(url=\"postgresql://localhost/shop\", literal_binds=True)\nwith context.begin_transaction():\n    context.run_migrations()\n"
+        migrations/script.py.mako: "${upgrades if upgrades else \"pass\"}\n"
+        migrations/versions/a1.py: "import sqlalchemy as sa\nfrom alembic import op\n\nrevision = \"a1\"\ndown_revision = None\n\n\ndef upgrade():\n    pass\n"
+      files:
+        migrations/versions/b2.py: "import sqlalchemy as sa\nfrom alembic import op\n\nrevision = \"b2\"\ndown_revision = None\n\n\ndef upgrade():\n    pass\n"
+  no_match:
+    - head:
+        alembic.ini: "[alembic]\nscript_location = migrations\n"
+        migrations/env.py: "from alembic import context\n\ncontext.configure(url=\"postgresql://localhost/shop\", literal_binds=True)\nwith context.begin_transaction():\n    context.run_migrations()\n"
+        migrations/script.py.mako: "${upgrades if upgrades else \"pass\"}\n"
+        migrations/versions/a1.py: "import sqlalchemy as sa\nfrom alembic import op\n\nrevision = \"a1\"\ndown_revision = None\n\n\ndef upgrade():\n    pass\n"
+      files:
+        migrations/versions/b2.py: "import sqlalchemy as sa\nfrom alembic import op\n\nrevision = \"b2\"\ndown_revision = 'a1'\n\n\ndef upgrade():\n    pass\n"
+  deps:
+    - ecosystem: pypi
+      name: alembic
+      version: 1.16.0
+    - {ecosystem: pypi, name: sqlalchemy, version: 2.0.59}

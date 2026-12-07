@@ -1,23 +1,26 @@
-id: docker/deps-before-copy
 description: "In a build stage, copy the manifest and lock file and install dependencies before COPY . ., so a code change does not rebuild the dependency layer."
-scope: {language: any, files: ["@dockerfile"]}
+scope: {files: ["@dockerfile"]}
+severity: advice
 enforce:
-  - target: grep
-    mode: advise
-    records: dockerfile
-    key: [RUN]
+  - grep:
+      records: dockerfile
+      key: [RUN]
     # after a COPY or ADD of the whole build context (. or ./ among its sources), in the stage
-    after: {key: [COPY, ADD], pattern: '(^|[ \t])\./?[ \t]+[^ \t]'}
+      after: {key: [COPY, ADD], pattern: '(^|[ \t])\./?[ \t]+[^ \t]'}
     # what the package managers' command grammars say (their adapters' commands, §9.7)
-    installs:
-      which: any
-      says:
-        sync: "dependencies are installed after the whole build context is copied, so any code change reinstalls them; copy the manifest and lock file, install, then COPY . ."
-        requirements: "dependencies are installed after the whole build context is copied, so any code change reinstalls them; copy the requirements files, install, then COPY . ."
-examples:
+      installs:
+        which: any
+        says:
+          sync: "dependencies are installed after the whole build context is copied, so any code change reinstalls them; copy the manifest and lock file, install, then COPY . ."
+          requirements: "dependencies are installed after the whole build context is copied, so any code change reinstalls them; copy the requirements files, install, then COPY . ."
+tests:
   match:
-    - "FROM node:24-slim\nWORKDIR /app\nCOPY . .\nRUN npm ci\nUSER node\n"
-    - "FROM python:3.13-slim\nWORKDIR /app\nCOPY --chown=app:app ./ /app/\nRUN pip install --no-cache-dir -r requirements.txt\nUSER app\n"
+    - files:
+        Dockerfile: "FROM node:24-slim\nWORKDIR /app\nCOPY . .\nRUN npm ci\nUSER node\n"
+    - files:
+        Dockerfile: "FROM python:3.13-slim\nWORKDIR /app\nCOPY --chown=app:app ./ /app/\nRUN pip install --no-cache-dir -r requirements.txt\nUSER app\n"
   no_match:
-    - "FROM node:24-slim\nWORKDIR /app\nCOPY package.json package-lock.json ./\nRUN npm ci\nCOPY . .\nRUN npm run build\nUSER node\n"
-    - "FROM node:24-slim AS build\nWORKDIR /app\nCOPY . .\nRUN npm run build\n\nFROM node:24-slim\nWORKDIR /app\nCOPY --from=build /app/dist ./dist\nRUN npm install -g serve\nUSER node\n"
+    - files:
+        Dockerfile: "FROM node:24-slim\nWORKDIR /app\nCOPY package.json package-lock.json ./\nRUN npm ci\nCOPY . .\nRUN npm run build\nUSER node\n"
+    - files:
+        Dockerfile: "FROM node:24-slim AS build\nWORKDIR /app\nCOPY . .\nRUN npm run build\n\nFROM node:24-slim\nWORKDIR /app\nCOPY --from=build /app/dist ./dist\nRUN npm install -g serve\nUSER node\n"

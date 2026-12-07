@@ -1,36 +1,61 @@
 ---
 title: Introduction
-description: What Forge is, the principles it follows, and how this documentation is built.
+description: What Forge is and the concepts it is built from.
 ---
 
-Forge is a single binary, `claude-forge` (also installed as `forge`). It reads **rules**, grouped in a tree of **packs** (language, then package, then sub-package), and sets up Claude Code for your user account (`~/.claude/`) or for one git repository.
+Forge is one installed binary, `claude-forge` (also `forge`). It reads **packs**, works out which of them apply to
+each part of a repository, and generates a Claude Code setup from them: the text Claude reads, the decisions taken on
+its tool calls, and the checks its changes must pass. During a session it runs as Claude Code's hooks. At commit time
+and in CI it runs the same checks with `forge check`.
 
-## What you get
+Everything Forge knows about a technology is in a pack, as data. The engine knows kinds (a rule, a tool, a condition),
+never names: no tool, language or framework is written into Forge's code.
 
-- **User level**, once per machine: permissions that keep Claude away from secrets, a guard that refuses history-destroying git commands with the reason, and the Bash sandbox. See [User level](../user-level/).
-- **Project level**, for the stack Forge detects: context Claude reads, a guard on Bash commands, feedback after every edit, a background type check, a check when Claude stops that sends it back to work if something is wrong, and the same check in your pre-commit hook and CI. [Capabilities](../capabilities/) reach Claude only on the prompts whose task needs them. The [lifecycle](../../lifecycle/) walks through each step.
+## The concepts
 
-## What lives where
-
-The repository holds only inputs and the hook entries, all committed:
-
-| Path | What it is |
+| Concept | What it is |
 |---|---|
-| `forge.yaml` | your configuration (optional) |
-| `forge.lock` | the Forge version, the active rule set, the tool pins, the settings entries written |
-| `.forge/packs/<id>/`, `.forge/rules/*.yaml` | local packs and rules (optional) |
-| `.claude/settings.json` | hook entries that call `claude-forge hook <event>`, and permission entries |
-| `.claude/rules/forge-*.md` | the context Claude reads; it depends only on the repository's content |
+| **Pack** | A named bundle of knowledge about one technology, active in a unit when its condition (and its parent's) holds. `python`, `python/django`, `typescript/astro/react`. |
+| **Rule** | A convention the project holds, decided only by deterministic facts, with the enforcements that check it, the tests that prove it, and optionally a fix. |
+| **Policy** | A rule about Claude's tool calls: a permission, a command guard, a sandbox setting or a behaviour. To you it is a rule: same ids, same decisions, same status. |
+| **Norm** | Text every session reads while its pack is active: what is true here, never what is checked. |
+| **Capability** | A procedure or tool Claude may use, given only when the task needs it. It never enforces. |
+| **Setup** | A change Forge proposes to the project's own files, such as a config file or a development dependency. Once you accept it, the files are yours. |
+| **Tool** | An external program (ruff, Biome, uv, tsc) that Forge finds or supplies, drives through versioned operations, reads output from, and whose configuration it audits. |
+| **Project facts** | What Forge reads from the repository to decide what applies where: units, dependencies, facts such as `python.pm = uv`, languages, file roles. |
 
-Everything else is in a per-user cache (`$FORGE_HOME`, else `$XDG_CACHE_HOME/forge`, else `~/.cache/forge`): the versioned binaries, the pinned tools, the parsed packs, and per-repository state. Claude is refused access to it.
+Four more words come up everywhere:
 
-## Principles
+- **Decision**: who a rule, policy, capability or setup binds: `project` (everyone), `personal` (each person who
+  takes it) or `off` (with a reason). Decisions live in [`forge.yaml`](../configuration/).
+- **Change**: what a run judges: one edit, the agent's turn, the staged commit, a branch, or the whole project,
+  against its base.
+- **Output**: a **finding** (for Claude, about its change; advice is a finding that never blocks), a **note** (for
+  you), or a **capability** (for Claude, before it works). Each has exactly one reader.
+- **Session**: Forge inside one Claude Code session: hook events, turns, the guard, the reviewer, budgets.
 
-1. **The repository holds no machinery.** Checks, guards and helpers live in the binary.
-2. **Forge writes only what it owns.** Tool configs, manifests, git config and `CLAUDE.md` are audited, never written.
-3. **Rules are data.** One YAML file per rule, with examples that are also its tests.
-4. **Enforce in the closest native place:** your own tools, then ast-grep, then Claude Code permissions and the sandbox, then hooks.
-5. **What Claude sees is true and actionable.** Notes for you (missing tools, what is not enforced, Forge's own failures) go to `forge status`, never to Claude, and never block.
-6. **Success is silent.**
+## Principles you will notice
 
-The pack and rule pages are generated from the packs as Forge's own loader reads them; the [CLI](../../reference/cli/) and [schema](../../reference/schemas/) pages come from the binary and from `schemas/`. The behaviour is specified in [`spec/`](https://github.com/mde-pach/claude-forge/tree/main/spec).
+- **Facts decide, not models.** Whether a rule applies and what it finds depends only on the repository, the change,
+  the decisions and the tool releases. The capability selector is the one place a model takes part, and it only picks
+  which capabilities Claude sees.
+- **Your files stay yours.** Forge writes your project's files only through an accepted setup or an include line it
+  owns. Everything else it writes (norms files, `.forge/tools/`, its settings entries, `forge.lock`) is recorded, and
+  `forge remove` takes out exactly that.
+- **Close to the code.** A rule is enforced by your own tools when it can be, then by Forge's structural patterns,
+  then by Claude Code's permissions and sandbox, then by Forge's hooks.
+- **Forge's failures never block.** A tool that is missing or a server that did not start becomes a note for you; it
+  never fails a check or blocks Claude.
+
+## Units
+
+A **unit** is the repository root or one workspace package. Packs are activated per unit: in a monorepo, the
+`python/django` pack can be active in `services/api` and not in `web/`. `forge status` shows each active pack with its
+units and the reason it holds.
+
+## Next
+
+- [Getting started](../getting-started/): install Forge and apply it to a repository.
+- [Configuration](../configuration/): `forge.yaml`.
+- The [specification](../../reference/spec/) defines every behaviour; the
+  [glossary](../../reference/spec/01-principles/) is in its first chapter.

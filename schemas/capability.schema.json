@@ -2,73 +2,72 @@
   "type": "object",
   "additionalProperties": false,
   "properties": {
-    "id": {
-      "type": "string",
-      "description": "`<pack id>/<file name>` (`typescript/nextjs/web-browser`).",
-      "pattern": "^[a-z][a-z0-9-]*(/[a-z][a-z0-9-]*)+$"
-    },
     "description": {
       "type": "string",
-      "description": "One line, for the agent: what it is and what it is for.",
       "pattern": "^[^\\n\\t]+$"
     },
     "relevant": {
       "type": "array",
       "items": {
         "type": "string",
-        "minLength": 1
+        "pattern": "^[^\\n\\t]+$"
       },
-      "description": "Statements about the task, read by the capability engine, never by the agent: any one\nthat holds selects the capability.",
+      "description": "Statements about the task, read by the selector.",
       "minItems": 1
     },
     "threshold": {
-      "type": "number",
+      "type": [
+        "number",
+        "null"
+      ],
       "format": "double",
-      "description": "The engine's value at or above which a statement holds; 0.7 when absent.",
       "minimum": 0.0,
       "maximum": 1.0
     },
     "deliver": {
-      "$ref": "#/$defs/Deliver",
-      "description": "How the agent gets the text: `inject` (in the prompt's context) or `on-demand` (one line, loaded with `claude-forge use`)."
+      "$ref": "#/$defs/Deliver"
     },
     "text": {
       "type": "string",
-      "description": "What the agent gets.",
       "minLength": 1
     },
     "when": {
-      "description": "Exactly a context item's `when` (§5.4): repository facts only.",
-      "$ref": "#/$defs/ContextWhen"
-    },
-    "needs": {
-      "description": "What it needs to be available (`tools`: Forge's pinned tools it uses).",
-      "$ref": "#/$defs/CapabilityNeeds"
-    },
-    "examples": {
-      "description": "Its tests: prompts the capability engine must select it for, and must not (§20.8).",
-      "$ref": "#/$defs/CapabilityExamples"
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Condition"
+        },
+        {
+          "type": "null"
+        }
+      ]
     },
     "yields_to": {
-      "type": "array",
+      "type": [
+        "array",
+        "null"
+      ],
       "items": {
-        "type": "string",
-        "pattern": "^[a-z][a-z0-9-]*(/[a-z][a-z0-9-]*)+$"
-      },
-      "description": "Capabilities for the same job, more specific: when one of them is selected at the same\nmoment, or was given this session, this one is not given (§20.5).",
-      "uniqueItems": true
+        "type": "string"
+      }
+    },
+    "replaces": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "string"
+      }
     }
   },
   "required": [
-    "id",
     "description",
     "relevant",
     "deliver",
     "text"
   ],
-  "title": "capability",
-  "description": "A capability (§20): something the agent is able to use or should use, given to it only when\nthe task at hand needs it. It enforces nothing and grants nothing. Its file as written plus\nwhat loading adds (file, hash, origin, pack).",
-  "$id": "forge:capability",
+  "description": "A procedure or tool the agent may use, selected only when the task needs it.",
+  "title": "CapabilityFile",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$defs": {
     "Deliver": {
@@ -77,76 +76,374 @@
         "inject",
         "on-demand"
       ],
-      "description": "How a selected capability reaches the agent (§20.5): its text in the prompt's context\n(`inject`), or one line naming the command that prints it (`on-demand`). The file\ndecides, never the engine; later kinds are added here."
+      "description": "How a capability reaches the agent (spec 05)."
     },
-    "ContextWhen": {
+    "Condition": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "deps": {
+        "all": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/Condition"
+          },
+          "description": "Holds when every condition holds."
+        },
+        "any": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/Condition"
+          },
+          "description": "Holds when one condition holds."
+        },
+        "not": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Condition"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Holds when the condition does not."
+        },
+        "files": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FilesAtom"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A file of the unit matches one glob; a glob ending in `/` matches a directory holding a file."
+        },
+        "sources": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "description": "A file of the unit matches one glob and is in no role marked `non_source`."
+        },
+        "content": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ContentAtom"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A line of a matching file matches the pattern."
+        },
+        "key": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/KeyAtom"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A file parses and holds a key."
+        },
+        "dep": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DepAtom"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "One of the names is a dependency of the unit, in the range."
+        },
+        "declares": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "That dependency source declares a dependency in the unit."
+        },
+        "library": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The unit publishes a library to that ecosystem."
+        },
+        "published": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The repository shows evidence of publishing to that ecosystem."
+        },
+        "facts": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": {
+            "$ref": "#/$defs/OneOrMany2"
+          },
+          "description": "Each fact has one of its values in the unit."
+        },
+        "packs": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "description": "One of the packs is active in the unit."
+        },
+        "roles": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "description": "One of the roles matches a file of the unit."
+        },
+        "rules": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "description": "One of the rules is active in the unit and decided `project` or undecided (setup sites only)."
+        },
+        "env": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EnvAtom"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The environment variable is set, not empty, and matches (run time)."
+        },
+        "local_file": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LocalFileAtom"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The file exists on this machine and a line matches (run time)."
+        }
+      },
+      "description": "A condition: a mapping of atoms and combinators, holding when each of its keys holds.",
+      "minProperties": 1
+    },
+    "FilesAtom": {
+      "anyOf": [
+        {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/DepSpec"
-          },
-          "description": "Every dependency is declared, in its version range."
+            "type": "string"
+          }
         },
+        {
+          "$ref": "#/$defs/FilesIn"
+        }
+      ],
+      "description": "Globs, or globs with the places they are matched in."
+    },
+    "FilesIn": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "globs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "in": {
+          "$ref": "#/$defs/OneOrMany",
+          "description": "Where the globs are matched: the unit, the repository root (`project`), or both."
+        }
+      },
+      "required": [
+        "globs",
+        "in"
+      ]
+    },
+    "OneOrMany": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Place"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Place"
+          }
+        }
+      ],
+      "description": "One value or a list of them."
+    },
+    "Place": {
+      "type": "string",
+      "enum": [
+        "unit",
+        "project"
+      ],
+      "description": "Where an atom or a pin is looked for (spec 03: `in: [unit | project]`)."
+    },
+    "ContentAtom": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
         "files": {
           "type": "array",
           "items": {
-            "type": "string",
-            "minLength": 1
-          },
-          "description": "A file matches one of the globs."
+            "type": "string"
+          }
         },
-        "facts": {
-          "type": "object",
-          "additionalProperties": {
-            "$ref": "#/$defs/OneOrMany"
-          },
-          "description": "Every named fact has the value (or one of the values): `python.pm: uv`."
+        "pattern": {
+          "type": "string"
         },
-        "packs": {
-          "type": "array",
+        "in": {
+          "type": [
+            "array",
+            "null"
+          ],
           "items": {
-            "type": "string",
-            "pattern": "^[a-z][a-z0-9-]*(/[a-z][a-z0-9-]*)*$"
-          },
-          "description": "One of these packs is active."
+            "$ref": "#/$defs/Place"
+          }
         }
       },
-      "description": "When a context item holds. Every condition given must hold, in one place the pack applies\nto (the root or a workspace package); `packs` is about the whole repository.",
-      "minProperties": 1
+      "required": [
+        "files",
+        "pattern"
+      ]
     },
-    "DepSpec": {
+    "KeyAtom": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The file; only a library entry's `key` may leave it out (it reads the entry's `file`)."
+        },
+        "at": {
+          "type": "string",
+          "description": "The dotted key; `\"\"`: the file parses."
+        },
+        "is": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ValueKind"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "equals": true,
+        "nonempty": {
+          "enum": [
+            true,
+            null
+          ]
+        },
+        "matches": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "in": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/Place"
+          }
+        }
+      },
+      "required": [
+        "at"
+      ]
+    },
+    "ValueKind": {
+      "type": "string",
+      "enum": [
+        "string",
+        "list",
+        "table",
+        "bool",
+        "number",
+        "null"
+      ],
+      "description": "The kind of a value a `key` atom tests (`is`)."
+    },
+    "DepAtom": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "ecosystem": {
-          "$ref": "#/$defs/Ecosystem"
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "One of `ecosystem` and `source`."
+        },
+        "source": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "A named dependency source: what it declares."
         },
         "name": {
-          "type": "string",
-          "description": "The package's name in that ecosystem (`sqlalchemy`, `@prisma/client`).",
-          "minLength": 1
+          "$ref": "#/$defs/OneOrMany2"
         },
         "version": {
-          "type": "string",
-          "description": "The version range, in the ecosystem's syntax (`\">=2.0\"`, `\"^15\"`); any version when absent.",
-          "minLength": 1
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "in": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/Place"
+          }
         }
       },
       "required": [
-        "ecosystem",
         "name"
-      ],
-      "description": "A dependency: by ecosystem and name, in a version range (npm semver, or PEP 440 for PyPI)."
+      ]
     },
-    "Ecosystem": {
-      "type": "string",
-      "pattern": "^[a-z][a-z0-9-]*$",
-      "description": "A package ecosystem (§5.3): an id an `ecosystem.yaml` declares (`ecosystems:`, `pypi`,\n`npm`). Loading checks the id."
-    },
-    "OneOrMany": {
+    "OneOrMany2": {
       "anyOf": [
         {
           "type": "string"
@@ -155,50 +452,55 @@
           "type": "array",
           "items": {
             "type": "string"
-          },
-          "minItems": 1
+          }
         }
       ],
-      "description": "A value or a non-empty list of them, kept in the shape it was written."
+      "description": "One value or a list of them."
     },
-    "CapabilityNeeds": {
+    "EnvAtom": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "tools": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "minLength": 1
-          },
-          "description": "Tools Forge pins (§17.2), each provisioned on this machine.",
-          "uniqueItems": true
-        }
-      },
-      "description": "What a capability needs on this machine to be offered here (§20.2, gate 2)."
-    },
-    "CapabilityExamples": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "selected": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "minLength": 1
-          },
-          "description": "First prompts that must select the capability (`\"Fix this issue in this nextjs project\"`)."
+        "var": {
+          "type": "string"
         },
-        "not_selected": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "minLength": 1
-          },
-          "description": "First prompts that must not select it, near misses included."
+        "matches": {
+          "type": [
+            "string",
+            "null"
+          ]
         }
       },
-      "description": "Prompts the capability engine is expected to select it for, and not to: its tests, run\nagainst the real engine only when opted in (§20.8)."
+      "required": [
+        "var"
+      ]
+    },
+    "LocalFileAtom": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "type": "string"
+        },
+        "pattern": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "in": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/Place"
+          }
+        }
+      },
+      "required": [
+        "file"
+      ]
     }
   }
 }

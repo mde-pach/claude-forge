@@ -1,0 +1,125 @@
+//! Owned files and runtime directories.
+
+use std::collections::BTreeMap;
+
+use super::{DiffError, Differ, replacing, sha};
+use crate::artifact::{Audience, Consent, OwnedFile, Ownership, Proposal, Runtime};
+use crate::change::{After, Change, Drift, Edit, RecordOp};
+use crate::place::ArtifactPath;
+use crate::record::Recorded;
+
+impl Differ<'_> {
+    pub(super) fn files(&mut self, want: &[OwnedFile]) -> Result<(), DiffError> {
+        for f in want {
+            self.file(f)?;
+        }
+        let stale =
+            self.recorded_where(|r| matches!(r, Recorded::File { path, .. } if !want.iter().any(|f| f.path == *path)));
+        for (a, r) in stale {
+            self.stale_file(a, r)?;
+        }
+        Ok(())
+    }
+
+    fn file(&mut self, f: &OwnedFile) -> Result<(), DiffError> {
+        let content = self.written(&f.path, f.audience, f.content.clone());
+        let rec = self.recorded().find_map(|(a, r)| match r {
+            Recorded::File { path, hash } if *path == f.path => Some((a, r.clone(), hash.clone())),
+            _ => None,
+        });
+        let new = Recorded::File { path: f.path.clone(), hash: sha(&content) };
+        let settled = rec.as_ref().is_some_and(|(a, r, _)| *a == f.audience && *r == new);
+        let ops = replacing(rec.as_ref().map(|(a, r, _)| (*a, r.clone())), f.audience, new);
+        let write = |stuck: bool, consent: Consent, before: Option<String>, ops: Vec<RecordOp>| Change {
+            path: f.path.clone(),
+            ownership: Ownership::Owned,
+            audience: f.audience,
+            consent,
+            edits: vec![Edit::WriteFile],
+            before,
+            after: After::Text { text: content.clone(), mode: f.mode },
+            stuck,
+            record: ops,
+        };
+        match (&rec, self.actual.text(&f.path)?) {
+            (Some(_), None) => {
+                self.drift.push(Drift::Missing(f.path.clone()));
+                self.changes.push(write(false, Consent::None, None, ops));
+            }
+            (Some((.., hash)), Some(t)) => {
+                let modified = sha(&t) != *hash;
+                self.drift.extend(modified.then(|| Drift::Modified(f.path.clone())));
+                if t != content {
+                    self.changes.push(write(modified, Consent::None, Some(t), ops));
+                } else if !settled {
+                    self.settle.extend(ops);
+                }
+            }
+            (None, None) => self.changes.push(write(false, f.consent.clone(), None, ops)),
+            (None, Some(t)) if t == content => self.settle.extend(ops),
+            // Git's hook is created only when absent (10.41): someone else's hook stays, unproposed.
+            (None, Some(_)) if f.consent == Consent::Proposal(Proposal::GitHook) => {}
+            (None, Some(t)) => {
+                self.drift.push(Drift::NotForges(f.path.clone()));
+                self.changes.push(write(true, Consent::None, Some(t), ops));
+            }
+        }
+        Ok(())
+    }
+
+    /// A recorded file no longer wanted: deleted (stuck when modified), or settled when it is gone.
+    fn stale_file(&mut self, a: Audience, r: Recorded) -> Result<(), DiffError> {
+        let Recorded::File { path, hash } = &r else {
+            return Ok(());
+        };
+        let Some(t) = self.actual.text(path)? else {
+            self.settle.push(RecordOp::Remove(a, r.clone()));
+            return Ok(());
+        };
+        let modified = sha(&t) != *hash;
+        self.drift.extend(modified.then(|| Drift::Modified(path.clone())));
+        self.changes.push(Change {
+            path: path.clone(),
+            ownership: Ownership::Owned,
+            audience: a,
+            consent: Consent::None,
+            edits: vec![Edit::DeleteFile],
+            before: Some(t),
+            after: After::Deleted,
+            stuck: modified,
+            record: vec![RecordOp::Remove(a, r.clone())],
+        });
+        Ok(())
+    }
+
+    pub(super) fn runtime(&mut self, want: &[Runtime]) {
+        let recorded: BTreeMap<ArtifactPath, Audience> = self
+            .recorded()
+            .filter_map(|(a, r)| match r {
+                Recorded::Runtime { path } => Some((path.clone(), a)),
+                _ => None,
+            })
+            .collect();
+        for w in want.iter().filter(|w| !recorded.contains_key(&w.path)) {
+            self.settle.push(RecordOp::Add(Audience::Machine, Recorded::Runtime { path: w.path.clone() }));
+        }
+        for (path, a) in recorded.into_iter().filter(|(path, _)| !want.iter().any(|w| w.path == *path)) {
+            let remove = RecordOp::Remove(a, Recorded::Runtime { path: path.clone() });
+            if !self.actual.is_dir(&path) {
+                self.settle.push(remove);
+                continue;
+            }
+            self.changes.push(Change {
+                path,
+                ownership: Ownership::Runtime,
+                audience: a,
+                consent: Consent::None,
+                edits: vec![Edit::DeleteRuntime],
+                before: None,
+                after: After::DirDeleted,
+                stuck: false,
+                record: vec![remove],
+            });
+        }
+    }
+}

@@ -1,7 +1,6 @@
 # Procedure after expo-upgrade, https://github.com/expo/skills (plugins/expo/skills/expo-upgrade),
 # MIT License, Copyright (c) 2025-present 650 Industries, Inc. (aka Expo): upgrading through the
 # Expo CLI and reading what it changed.
-id: typescript/expo/expo-sdk-bump
 description: Upgrading the Expo SDK with the Expo CLI, then reading which packages it changed and checking the project with expo-doctor.
 relevant:
   - The task upgrades the Expo SDK, or the React Native version an Expo app uses.
@@ -17,10 +16,3 @@ text: |
   6. Clear caches and start the app: `npx expo start --clear` in the background, and run the tests.
 
   After the codemod or tool finishes, search the repository again for every old API, import and option it targets. The upgrade is done when none remain except those you name in your answer with the reason.
-examples:
-  selected:
-    - "Upgrade the app to the latest Expo SDK."
-    - "Move us from Expo SDK 52 to 53 and fix whatever breaks."
-  not_selected:
-    - "Add a camera screen with expo-camera."
-    - "Fix the layout of the profile screen on small phones."

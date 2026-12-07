@@ -1,31 +1,45 @@
-id: ai-models/model-ids
 description: "No retired model id in a string literal: Anthropic's and OpenAI's retired models fail every call. Use a current model (claude-opus-5-5, claude-sonnet-5-5) or its alias."
-scope: {language: any, files: ["**", "!**/*.{md,mdx,rst,adoc}", "!**/README*", "!**/CHANGELOG*", "!**/docs/**", "!**/doc/**"]}
+scope: {files: ["**", "!**/*.{md,mdx,rst,adoc}", "!**/README*", "!**/CHANGELOG*", "!**/docs/**", "!**/doc/**"]}
 enforce:
-  - target: grep
-    mode: forbid
-    table: models.tsv
-    patterns:
-      - rows: {status: retired, variants: "-"}
-        pattern: '["''`]((anthropic|openai)[:/])?{id}["''`]'
-      - rows: {status: retired, variants: suffixed}
-        pattern: '["''`]((anthropic|openai)[:/])?{id}(-[a-z0-9-]+)?["''`]'
-examples:
+  - grep:
+      table: models
+      patterns:
+        - rows: {status: retired, variants: {present: false}}
+          pattern: '["''`]((anthropic|openai)[:/])?{key}["''`]'
+        - rows: {status: retired, variants: suffixed}
+          pattern: '["''`]((anthropic|openai)[:/])?{key}(-[a-z0-9-]+)?["''`]'
+tests:
   match:
-    - "client.messages.create(model=\"claude-3-5-sonnet-20241022\", max_tokens=1024, messages=msgs)\n"
-    - "const model = 'claude-3-7-sonnet-latest';\n"
-    - "agent = Agent(\"anthropic:claude-sonnet-4-0\")\n"
-    - "completion(model=\"anthropic/claude-3-opus-20240229\", messages=msgs)\n"
-    - "openai.chat.completions.create({ model: \"gpt-4-turbo-preview\", messages })\n"
-    - "model: `o1-pro`\n"
-    - "MODEL=\"gpt-3.5-turbo\"\n"
-    - "llm = ChatAnthropic(model=\"claude-2.1\")\n"
+    - files:
+        example: "client.messages.create(model=\"claude-3-5-sonnet-20241022\", max_tokens=1024, messages=msgs)\n"
+    - files:
+        example: "const model = 'claude-3-7-sonnet-latest';\n"
+    - files:
+        example: "agent = Agent(\"anthropic:claude-sonnet-4-0\")\n"
+    - files:
+        example: "completion(model=\"anthropic/claude-3-opus-20240229\", messages=msgs)\n"
+    - files:
+        example: "openai.chat.completions.create({ model: \"gpt-4-turbo-preview\", messages })\n"
+    - files:
+        example: "model: `o1-pro`\n"
+    - files:
+        example: "MODEL=\"gpt-3.5-turbo\"\n"
+    - files:
+        example: "llm = ChatAnthropic(model=\"claude-2.1\")\n"
   no_match:
-    - "client.messages.create(model=\"claude-opus-5-5\", max_tokens=1024, messages=msgs)\n"
-    - "const model = 'claude-sonnet-5-5';\n"
-    - "openai.chat.completions.create({ model: \"gpt-4o\", messages })\n"
-    - "MODEL=\"gpt-4.1\"\n"
-    - "MODEL=\"gpt-4\"\n"
-    - "model: `o1`\n"
-    - "bedrock_model = \"anthropic.claude-3-5-sonnet-20241022-v2:0\"\n"
-    - "# migrated from claude-3-5-sonnet-20241022 to claude-opus-5-5\n"
+    - files:
+        example: "client.messages.create(model=\"claude-opus-5-5\", max_tokens=1024, messages=msgs)\n"
+    - files:
+        example: "const model = 'claude-sonnet-5-5';\n"
+    - files:
+        example: "openai.chat.completions.create({ model: \"gpt-4o\", messages })\n"
+    - files:
+        example: "MODEL=\"gpt-4.1\"\n"
+    - files:
+        example: "MODEL=\"gpt-4\"\n"
+    - files:
+        example: "model: `o1`\n"
+    - files:
+        example: "bedrock_model = \"anthropic.claude-3-5-sonnet-20241022-v2:0\"\n"
+    - files:
+        example: "# migrated from claude-3-5-sonnet-20241022 to claude-opus-5-5\n"

@@ -1,10 +1,8 @@
-name: chart-testing-charts
 description: "the charts chart-testing versions: ct.yaml's chart-dirs (default charts/), unless check-version-increment is false"
-default: []
 config:
-  - from: [{file: ct.yaml, yaml: .}, {file: ct.yml, yaml: .}]
+  - from: [{file: ct.yaml, format: yaml}, {file: ct.yml, format: yaml}]
     values:
-      dirs: {key: chart-dirs, list: true, path: repo, default: [charts]}
-      # check-version-increment: false leaves the part out (an item `matches` refuses fails it)
-      bump: {key: check-version-increment, matches: '^true$', invalid: fail}
+      dirs: {key: chart-dirs, path: repo, default: [charts]}
+      # check-version-increment: false leaves the part out (an item `keep` refuses fails it)
+      bump: {key: check-version-increment, steps: [{keep: '^true$'}], invalid: fail}
     patterns: ["{dirs}/**"]

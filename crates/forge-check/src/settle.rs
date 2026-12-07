@@ -1,0 +1,219 @@
+//! The disposition of every candidate (08.50–08.53): one function, one fixed order. Nothing else decides whether a
+//! finding blocks, is advice, is accepted, is out of scope, is not the change's, was already said, or is past the
+//! cap; the run status is computed after, never patched.
+
+use std::collections::BTreeSet;
+
+use forge_core::ids::RuleId;
+use forge_core::output::{Finding, Severity};
+use forge_model::Accepts;
+use forge_packs::model::items::Severity as RuleSeverity;
+use serde::{Deserialize, Serialize};
+
+use crate::outcome::{Candidate, Origin};
+use crate::policy::{AdviceShown, Cap, RunPolicy, RunStatus, Weight};
+
+/// The advice shown in the current turn, by rule and message without its location (08.52, R187): one advice is said
+/// once per turn, wherever it is found again. Owned by the turn (chapter 09); a run reads it and
+/// says what it added.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AdviceLedger(BTreeSet<(RuleId, String)>);
+
+impl AdviceLedger {
+    /// An empty ledger.
+    pub fn new() -> AdviceLedger {
+        AdviceLedger::default()
+    }
+
+    /// Whether this advice was shown this turn.
+    pub fn holds(&self, finding: &Finding) -> bool {
+        self.0.contains(&(finding.rule.clone(), finding.message.clone()))
+    }
+
+    /// Records this advice as shown.
+    pub fn add(&mut self, finding: &Finding) {
+        self.0.insert((finding.rule.clone(), finding.message.clone()));
+    }
+
+    /// Adds everything `other` holds.
+    pub fn extend(&mut self, other: &AdviceLedger) {
+        self.0.extend(other.0.iter().cloned());
+    }
+
+    /// Whether it holds nothing.
+    pub fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+}
+
+/// What a candidate becomes (08 Definitions).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Disposition {
+    /// It blocks.
+    Blocks,
+    /// It is shown as advice.
+    Advice,
+    /// An accept entry holds it: dropped (07.32).
+    Accepted,
+    /// It is about a file out of its rule's scope.
+    OutOfScope,
+    /// It is not the change's.
+    NotTheChange,
+    /// Advice the run policy does not report.
+    NotReported,
+    /// Advice the ledger already holds.
+    AlreadySaid,
+    /// Past its rule run's cap.
+    BeyondCap,
+}
+
+impl Disposition {
+    /// Whether the agent reads it.
+    pub fn shown(&self) -> bool {
+        matches!(self, Disposition::Blocks | Disposition::Advice)
+    }
+}
+
+/// The candidates of one rule run, settled together (the cap is per rule run).
+#[derive(Debug, Clone)]
+pub struct RunCandidates {
+    /// Its rule's severity.
+    pub severity: RuleSeverity,
+    /// Its candidates, in the order they were found.
+    pub candidates: Vec<Candidate>,
+}
+
+/// One settled candidate: the finding as the agent reads it (severity after the policy, the cap's count added) and
+/// its disposition.
+#[derive(Debug, Clone)]
+pub struct Settled {
+    /// The finding.
+    pub finding: Finding,
+    /// What it became.
+    pub disposition: Disposition,
+}
+
+/// What settling gave.
+#[derive(Debug, Clone, Default)]
+pub struct Settlement {
+    /// Every candidate, settled, in run order.
+    pub settled: Vec<Settled>,
+    /// The advice this run showed that the ledger did not hold.
+    pub shown_advice: AdviceLedger,
+}
+
+impl Settlement {
+    /// The findings the agent reads, in run order.
+    pub fn shown(&self) -> impl Iterator<Item = &Finding> {
+        self.settled.iter().filter(|s| s.disposition.shown()).map(|s| &s.finding)
+    }
+
+    /// The run status (08.53), before the run policy maps `advice-only`.
+    pub fn status(&self) -> RunStatus {
+        if self.settled.iter().any(|s| s.disposition == Disposition::Blocks) {
+            RunStatus::Fail
+        } else if self.settled.iter().any(|s| s.disposition == Disposition::Advice) {
+            RunStatus::AdviceOnly
+        } else {
+            RunStatus::Pass
+        }
+    }
+}
+
+/// Everything the disposition reads: the run policy, the accept entries, the ledger, and each rule's scope.
+pub struct Dispositions<'a> {
+    /// The run's policy.
+    pub policy: &'a RunPolicy,
+    /// `forge.yaml`'s accept entries.
+    pub accepts: Accepts<'a>,
+    /// The advice already shown this turn.
+    pub ledger: &'a AdviceLedger,
+    /// Whether a path is in a rule's scope (04.10).
+    pub in_scope: &'a dyn Fn(&RuleId, &str) -> bool,
+}
+
+impl std::fmt::Debug for Dispositions<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Dispositions").field("policy", self.policy).finish_non_exhaustive()
+    }
+}
+
+impl Dispositions<'_> {
+    /// Settles every candidate of every rule run, in this order: scope, attribution, accept, severity by policy,
+    /// once, cap (08.50).
+    pub fn settle(&self, runs: Vec<RunCandidates>) -> Settlement {
+        let mut out = Settlement::default();
+        for run in runs {
+            let mut kept = 0usize;
+            let mut capped: Vec<Settled> = Vec::new();
+            for c in run.candidates {
+                let (finding, disposition) = self.one(run.severity, c, &out.shown_advice);
+                let disposition = match (disposition, self.policy.cap) {
+                    (d, Cap::AtMost(n)) if d.shown() && kept >= n => Disposition::BeyondCap,
+                    (d, _) => d,
+                };
+                if disposition.shown() {
+                    kept += 1;
+                }
+                capped.push(Settled { finding, disposition });
+            }
+            Self::count_beyond(&mut capped);
+            for s in &capped {
+                if s.disposition == Disposition::Advice && self.policy.advice == AdviceShown::OncePerTurn {
+                    out.shown_advice.add(&s.finding);
+                }
+            }
+            out.settled.extend(capped);
+        }
+        out
+    }
+
+    fn one(&self, severity: RuleSeverity, c: Candidate, shown: &AdviceLedger) -> (Finding, Disposition) {
+        let Candidate { mut finding, origin } = c;
+        // (1) scope
+        let paths: Vec<String> = finding.paths().map(str::to_owned).collect();
+        if !paths.is_empty() && !paths.iter().any(|p| (self.in_scope)(&finding.rule, p)) {
+            return (finding, Disposition::OutOfScope);
+        }
+        // (2) attribution
+        if origin == Origin::InUnchangedFile {
+            return (finding, Disposition::NotTheChange);
+        }
+        // (3) accept
+        if self.accepts.holding(&finding).is_some() {
+            return (finding, Disposition::Accepted);
+        }
+        // (4) severity by policy
+        let weight = match (severity, finding.severity) {
+            (RuleSeverity::Advice, _) | (RuleSeverity::Error, Severity::Advice) => Weight::Advice,
+            (RuleSeverity::AdviceInTurn, Severity::Error) => self.policy.advice_in_turn,
+            (RuleSeverity::AdviceInTurn, Severity::Advice) => Weight::Advice,
+            (RuleSeverity::Error, Severity::Error) => self.policy.errors,
+        };
+        if weight == Weight::Blocks {
+            finding.severity = Severity::Error;
+            return (finding, Disposition::Blocks);
+        }
+        finding.severity = Severity::Advice;
+        let disposition = match self.policy.advice {
+            AdviceShown::NotReported => Disposition::NotReported,
+            // (5) once
+            AdviceShown::OncePerTurn if self.ledger.holds(&finding) || shown.holds(&finding) => {
+                Disposition::AlreadySaid
+            }
+            AdviceShown::OncePerTurn | AdviceShown::ShownNeverBlocks | AdviceShown::Listed => Disposition::Advice,
+        };
+        (finding, disposition)
+    }
+
+    /// The last shown finding with a location carries `... and <n> more` for the findings past the cap (08.51).
+    fn count_beyond(run: &mut [Settled]) {
+        let beyond = run.iter().filter(|s| s.disposition == Disposition::BeyondCap).count();
+        if beyond == 0 {
+            return;
+        }
+        if let Some(last) = run.iter_mut().rev().find(|s| s.disposition.shown() && s.finding.location.is_some()) {
+            last.finding.message.push_str(&format!("\n... and {beyond} more"));
+        }
+    }
+}

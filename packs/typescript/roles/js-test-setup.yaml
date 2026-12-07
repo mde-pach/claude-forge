@@ -1,6 +1,5 @@
-name: js-test-setup
 description: "JS/TS test runners' setup files by their usual names (vitest setupFiles, jest setupFilesAfterEach, bun preload)"
-default:
+files:
   - "**/{vitest,jest}.setup.{ts,mts,cts,tsx,js,mjs,cjs}"
   - "**/{vitest,jest}.setup.*.{ts,mts,cts,tsx,js,mjs,cjs}"
   - "**/{vitest,jest}.*.setup.{ts,mts,cts,tsx,js,mjs,cjs}"

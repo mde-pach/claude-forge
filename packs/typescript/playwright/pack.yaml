@@ -1,9 +1,7 @@
-id: typescript/playwright
 description: Playwright end-to-end tests.
-level: project
-detect:
-  deps_any: [{ecosystem: npm, name: "@playwright/test"}]
-context:
+when:
+  dep: {ecosystem: npm, name: '@playwright/test'}
+norms:
   - text: |
       Playwright. Locate elements with `getByRole`, `getByLabel`, `getByText` or `getByTestId`; web-first assertions (`await expect(locator)...`) wait on their own.
   - text: |

@@ -1,19 +1,12 @@
-id: typescript/node/no-ts-node
 description: No ts-node, in package.json (scripts or dependencies) or run directly; it is unmaintained since 2023 and breaks on modern ESM. Run TypeScript with node file.ts (type stripping) or tsx.
-scope: {language: any, files: ["**/package.json"]}
+scope: {files: ["**/package.json"]}
 enforce:
-  - target: grep
-    mode: forbid
-    pattern: "(^|[^A-Za-z0-9_@/-])ts-node([^A-Za-z0-9_-]|$)"
-  - target: guard
-    decision: deny
-    command: {name: [ts-node, ts-node-esm, ts-node-script]}
-examples:
+  - grep:
+      pattern: "(^|[^A-Za-z0-9_@/-])ts-node([^A-Za-z0-9_-]|$)"
+tests:
   match:
-    - "{\"scripts\": {\"seed\": \"ts-node prisma/seed.ts\"}}"
-    - "npx ts-node scripts/migrate.ts"
+    - {files: {package.json: "{\"scripts\": {\"seed\": \"ts-node prisma/seed.ts\"}}"}}
   no_match:
-    - "{\"scripts\": {\"seed\": \"tsx prisma/seed.ts\"}}"
-    - "node src/index.ts"
-    - "npx tsx scripts/migrate.ts"
-    - "{\"devDependencies\": {\"@types/ts-nodes\": \"1.0.0\"}}"
+    - {files: {package.json: "{\"scripts\": {\"seed\": \"tsx prisma/seed.ts\"}}"}}
+    - {files: {package.json: "{\"devDependencies\": {\"@types/ts-nodes\": \"1.0.0\"}}"}}
+  deps: [{ecosystem: npm, name: '@types/node', version: 26.6.11}]

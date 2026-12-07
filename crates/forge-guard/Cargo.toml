@@ -1,19 +1,27 @@
 [package]
 name = "forge-guard"
-description = "Claude Forge's PreToolUse Bash guard: commands parsed into simple commands, matched on their structure."
+description = "Layer 2 of Forge: shell command lines parsed into the command model, and the policy deciders (permissions, command guards, behaviours) with their one precedence."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 repository.workspace = true
 publish = false
 
+[lib]
+doctest = false
+
 [dependencies]
 forge-core.workspace = true
-forge-detect.workspace = true
 forge-packs.workspace = true
-regex.workspace = true
 serde.workspace = true
 serde_json.workspace = true
-tempfile.workspace = true
+thiserror.workspace = true
 tree-sitter.workspace = true
 tree-sitter-bash.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
+rstest.workspace = true
+
+[lints]
+workspace = true

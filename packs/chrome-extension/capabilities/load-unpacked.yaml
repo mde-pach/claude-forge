@@ -1,6 +1,5 @@
 # Adapted from chrome-extension and crxjs, https://github.com/samber/cc-skills (skills/chrome-extension, skills/crxjs),
 # MIT License: loading the built extension in Chromium to exercise it, service-worker termination included.
-id: chrome-extension/load-unpacked
 description: Loading the built extension into Chromium with Playwright to exercise its popup, content scripts and service worker.
 relevant:
   - The task changes what a browser extension's popup, options page, content script or service worker does.
@@ -15,10 +14,3 @@ text: |
   4. Popup and options: `page.goto('chrome-extension://' + id + '/<popup path from the manifest>')`. Content scripts: open a page their `matches` cover and check the DOM they change, with `page.on('console', ...)` for their logs.
   5. Termination: the service worker is stopped after 30 s idle; force it with `const cdp = await ctx.newCDPSession(page); await cdp.send('ServiceWorker.enable'); await cdp.send('ServiceWorker.stopAllWorkers')`, then trigger an event and check the state survived (it must come from `chrome.storage`).
   6. Close the context and stop any dev server you started.
-examples:
-  selected:
-    - "The popup's toggle doesn't persist after the browser is idle for a while, fix it."
-    - "Make the content script highlight prices on product pages and check it works."
-  not_selected:
-    - "Write the Chrome Web Store listing description."
-    - "Bump the version number in manifest.json for the release."

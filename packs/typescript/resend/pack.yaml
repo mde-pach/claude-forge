@@ -1,8 +1,6 @@
-id: typescript/resend
 description: Resend email SDK.
-level: project
-detect:
-  deps_any: [{ecosystem: npm, name: resend}]
-context:
+when:
+  dep: {ecosystem: npm, name: resend}
+norms:
   - text: |
       Resend: `send()` returns `{ data, error }` instead of throwing; destructure it and handle `error` (the result is never discarded).

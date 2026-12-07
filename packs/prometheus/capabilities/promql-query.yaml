@@ -1,7 +1,6 @@
 # Procedure after promql, https://github.com/grafana/skills (skills/grafana-core/promql),
 # Apache License 2.0, and promql-cli, https://github.com/samber/cc-skills (skills/promql-cli),
 # MIT License, Copyright (c) 2026 Samuel Berthe: running PromQL against the live backend.
-id: prometheus/promql-query
 description: Running PromQL against the Prometheus-compatible backend to see which metrics and labels exist and what an expression returns.
 relevant:
   - The task writes or changes a PromQL expression in an alert, a recording rule or a dashboard.
@@ -16,10 +15,3 @@ text: |
   4. For a recording rule, run its source expression and then its recorded name, and compare the values. Rule files check offline with `promtool check rules <file>`.
 
   `promql-cli` does the same where it is installed and configured: `promql '<expr>'`, `promql '<expr>' --start 1h`, `promql metrics`, `promql labels <metric>`.
-examples:
-  selected:
-    - "Add an alert when the 5xx error rate of the api job goes above 2% for 10 minutes."
-    - "Which metrics does the payments service expose for queue depth? I want to graph it."
-  not_selected:
-    - "Add a /metrics endpoint to the Express app."
-    - "Raise the scrape interval of the node exporter job to 30s."

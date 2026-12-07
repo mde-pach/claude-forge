@@ -1,9 +1,7 @@
-id: python/structlog
 description: structlog structured logging.
-level: project
-detect:
-  deps_any: [{ecosystem: pypi, name: structlog}]
-context:
+when:
+  dep: {ecosystem: pypi, name: structlog}
+norms:
   - text: |
       structlog. Events are constant strings and the data goes in key/value pairs: `log.info("user_login", user_id=uid)`, never an f-string, `.format()` or `%` in the event.
   - text: |

@@ -1,3 +1,2 @@
-name: docs
 description: "documentation"
-default: ["**/docs/**/*.{md,mdx,rst}", "**/doc/**/*.{md,mdx,rst}", "**/README*"]
+files: ["**/docs/**/*.{md,mdx,rst}", "**/doc/**/*.{md,mdx,rst}", "**/README*"]

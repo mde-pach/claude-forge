@@ -1,62 +1,45 @@
-//! The committed JSON Schemas (`schemas/*.schema.json`) are the ones the Rust model generates.
-//! After a change to the model, rewrite them with
-//! `UPDATE_SCHEMAS=1 cargo test -p forge-packs --test schemas`.
+//! 02.50: the repository's `schemas/` holds exactly the JSON Schema of every file kind and engine data name, as the
+//! loader's types generate them. When they differ this test writes the generated ones there and fails: commit them.
 
-use std::path::Path;
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
 
-use forge_packs::schema::{Kind, file_text, validate};
-use serde_json::json;
-
-#[test]
-fn committed_schemas_are_generated_from_the_model() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let update = std::env::var_os("UPDATE_SCHEMAS").is_some();
-    let mut stale = Vec::new();
-    for kind in Kind::ALL {
-        let path = root.join(kind.file());
-        let want = file_text(kind);
-        let have = std::fs::read_to_string(&path).unwrap_or_default();
-        if have != want {
-            if update {
-                std::fs::write(&path, &want).expect("write schema");
-            } else {
-                stale.push(kind.file());
+fn committed(dir: &Path) -> BTreeMap<String, String> {
+    fn walk(root: &Path, dir: &Path, out: &mut BTreeMap<String, String>) {
+        for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                walk(root, &path, out);
+            } else if let Ok(text) = std::fs::read_to_string(&path) {
+                let rel = path.strip_prefix(root).expect("below the root").to_string_lossy().replace('\\', "/");
+                out.insert(rel, text);
             }
         }
     }
-    assert!(
-        stale.is_empty(),
-        "{stale:?} differ from the model; run UPDATE_SCHEMAS=1 cargo test -p forge-packs --test schemas"
-    );
+    let mut out = BTreeMap::new();
+    walk(dir, dir, &mut out);
+    out
 }
 
 #[test]
-fn schemas_refuse_what_loading_adds_and_null() {
-    let pack = json!({"id": "x", "description": "d", "level": "project"});
-    assert!(validate(Kind::Pack, &pack).is_ok());
-    let mut with_dir = pack.clone();
-    with_dir["dir"] = json!("x");
-    assert!(validate(Kind::Pack, &with_dir).is_err());
-    let mut null_detect = pack.clone();
-    null_detect["detect"] = json!(null);
-    assert!(validate(Kind::Pack, &null_detect).is_err());
-    let mut ctx = pack.clone();
-    ctx["context"] = json!([{"text": "a norm\n", "when": {"facts": {"python.pm": "uv"}}}]);
-    assert!(validate(Kind::Pack, &ctx).is_ok());
-    ctx["context"] = json!([{"text": "a norm\n", "when": {}}]);
-    assert!(validate(Kind::Pack, &ctx).is_err());
-}
-
-#[test]
-fn guard_targets_are_structural() {
-    let rule = |target: serde_json::Value| json!({"id": "x/y", "description": "d", "scope": {"language": "any"}, "enforce": [target]});
-    let ok = rule(json!({"target": "guard", "decision": "deny",
-        "command": {"name": "git", "sub": ["push"], "flags_any": ["--force"]}}));
-    validate(Kind::Rule, &ok).unwrap();
-    let check = rule(
-        json!({"target": "guard", "decision": "deny", "check": "package-manager", "fact": "python.pm"}),
-    );
-    validate(Kind::Rule, &check).unwrap();
-    let raw = rule(json!({"target": "guard", "decision": "deny", "pattern": "git push"}));
-    assert!(validate(Kind::Rule, &raw).is_err());
+fn s02_50_the_committed_schemas_are_the_generated_ones() {
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../schemas");
+    let generated: BTreeMap<String, String> = forge_packs::schemas()
+        .into_iter()
+        .map(|(name, schema)| {
+            let text = serde_json::to_string_pretty(&schema).expect("a schema is JSON");
+            (format!("{name}.schema.json"), format!("{text}\n"))
+        })
+        .collect();
+    let committed = committed(&dir);
+    if committed == generated {
+        return;
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+    for (name, text) in &generated {
+        let file = dir.join(name);
+        std::fs::create_dir_all(file.parent().expect("a file has a parent")).expect("schemas/ is writable");
+        std::fs::write(&file, text).expect("schemas/ is writable");
+    }
+    panic!("schemas/ was not the generated schemas; they are now written there: commit them");
 }

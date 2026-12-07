@@ -1,22 +1,44 @@
 ---
-// One page per rule, under All rules.
+// One page per rule: its scope, condition, severity, enforcements, fix and test cases, then its file.
+import { Code } from "@astrojs/starlight/components";
 import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
-import RulePage from "../../../components/RulePage.astro";
-import { leaf, packs, REPO_URL } from "../../../lib/data";
-import { ITEMS } from "../../../sessions/data.js";
+import Cases from "../../../components/Cases.astro";
+import { blobUrl, blockYaml, enforcementKinds, inlineYaml, leaf, packs, packUrl, REPO_URL, source, url } from "../../../lib/data";
 
 export function getStaticPaths() {
-  return [...packs().values()].flatMap((pack) => pack.rules.map((rule) => ({ params: { id: rule.id }, props: { rule, pack } })));
+  return [...packs().values()].flatMap((pack) => pack.rules.map((rule) => ({ params: { id: rule.id }, props: { rule } })));
 }
 
-const { rule, pack } = Astro.props;
+const { rule } = Astro.props;
+const scope = rule.scope ?? {};
 const headings = [
-  { depth: 2, slug: "when-it-acts", text: "When it acts" },
-  ...(ITEMS.some((x: { id: string }) => x.id === rule.id) ? [{ depth: 2, slug: "in-a-session", text: "In a session" }] : []),
-  ...(rule.examples ? [{ depth: 2, slug: "examples", text: "Examples" }] : []),
+  { depth: 2, slug: "enforcements", text: "Enforcements" },
+  ...(rule.fix ? [{ depth: 2, slug: "fix", text: "Fix" }] : []),
+  ...(rule.tests ? [{ depth: 2, slug: "tests", text: "Tests" }] : []),
+  { depth: 2, slug: "file", text: "Rule file" },
 ];
 ---
 
-<StarlightPage frontmatter={{ title: leaf(rule.id), description: rule.description, editUrl: `${REPO_URL}/edit/main/packs/${rule.file}` }} headings={headings}>
-  <RulePage rule={rule} pack={pack} />
+<StarlightPage frontmatter={{ title: leaf(rule.id), description: rule.description, editUrl: `${REPO_URL}/edit/main/${rule.file}` }} headings={headings}>
+  <p><code>{rule.id}</code> · a rule of the <a href={packUrl(rule.pack)}>{rule.pack}</a> pack</p>
+  <p>{rule.description}</p>
+  <dl class="forge-props">
+    <div><dt>Active when</dt><dd>the <a href={packUrl(rule.pack)}>{rule.pack}</a> pack is active{rule.when !== undefined && <>, and <code>{inlineYaml(rule.when)}</code></>}</dd></div>
+    <div><dt>Scope</dt><dd>{scope.language ? <>language <code>{scope.language}</code></> : "any language"}{scope.files?.length ? <>; files {scope.files.map((f, i) => <>{i > 0 && ", "}<code>{f}</code></>)}</> : ""}{scope.scratch ? "; scratch files too" : ""}</dd></div>
+    <div><dt>Severity</dt><dd><code>{rule.severity ?? "error"}</code></dd></div>
+    <div><dt>Enforced by</dt><dd>{enforcementKinds(rule).map((k, i) => <>{i > 0 && ", "}<code>{k}</code></>)}</dd></div>
+    {rule.replaces?.length ? <div><dt>Replaces</dt><dd>{rule.replaces.map((r, i) => <>{i > 0 && ", "}<code>{r}</code></>)}</dd></div> : null}
+  </dl>
+  <p>How the severity and each enforcement kind act at each trigger: <a href={url("reference/spec/04-rules-and-policies/")}>spec 04</a> and <a href={url("reference/spec/08-runs/")}>spec 08</a>.</p>
+
+  <h2 id="enforcements">Enforcements</h2>
+  {rule.enforce.map((e) => <Code code={blockYaml(e)} lang="yaml" />)}
+
+  {rule.fix !== undefined && (<><h2 id="fix">Fix</h2><Code code={blockYaml(rule.fix)} lang="yaml" /></>)}
+
+  {rule.tests && (<><h2 id="tests">Tests</h2><Cases match={rule.tests.match ?? []} noMatch={rule.tests.no_match ?? []} /></>)}
+
+  <h2 id="file">Rule file</h2>
+  <p><a href={blobUrl(rule.file)}><code>{rule.file}</code></a></p>
+  <Code code={source(rule.file)} lang="yaml" />
 </StarlightPage>

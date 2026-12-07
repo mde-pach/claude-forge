@@ -1,5 +1,3 @@
-id: typescript/puppeteer
 description: Puppeteer, headless Chrome scripted from Node.js.
-level: project
-detect:
-  deps_any: [{ecosystem: npm, name: puppeteer}, {ecosystem: npm, name: puppeteer-core}]
+when:
+  dep: {ecosystem: npm, name: [puppeteer, puppeteer-core]}

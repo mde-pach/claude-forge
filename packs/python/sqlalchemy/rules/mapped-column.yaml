@@ -1,14 +1,13 @@
-id: python/sqlalchemy/mapped-column
 description: Model attributes use Mapped[T] = mapped_column(), not Column().
 scope: {language: python}
 enforce:
-  - target: ast-grep
-    mode: forbid
-    rule:
-      pattern: "$N = Column($$$)"
-      inside:
-        kind: expression_statement
-        inside: {kind: block, inside: {kind: class_definition}}
-examples:
-  match: ["class User(Base):\n    id = Column(Integer, primary_key=True)\n"]
-  no_match: ["class User(Base):\n    id: Mapped[int] = mapped_column(primary_key=True)\n", "users = Table(\"users\", metadata, Column(\"id\", Integer))\n"]
+  - ast-grep:
+      rule:
+        pattern: "$N = Column($$$)"
+        inside:
+          kind: expression_statement
+          inside: {kind: block, inside: {kind: class_definition}}
+tests:
+  match: [files: {example.py: "class User(Base):\n    id = Column(Integer, primary_key=True)\n"}]
+  no_match: [files: {example.py: "class User(Base):\n    id: Mapped[int] = mapped_column(primary_key=True)\n"}, files: {example.py: "users = Table(\"users\", metadata, Column(\"id\", Integer))\n"}]
+  deps: [{ecosystem: pypi, name: sqlalchemy, version: 2.0.59}]

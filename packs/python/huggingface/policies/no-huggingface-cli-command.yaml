@@ -1,0 +1,11 @@
+description: "Scripts, Dockerfiles, CI and commands use the hf CLI (hf auth login, hf download, hf upload), not huggingface-cli: huggingface_hub 0.34 replaced it and 1.0 removed it."
+when:
+  dep: {ecosystem: pypi, name: huggingface-hub, version: '>=0.34.0'}
+guards:
+  - decision: deny
+    command: {name: huggingface-cli}
+tests:
+  match:
+    - "huggingface-cli login --token \"$HF_TOKEN\""
+  no_match:
+    - "hf auth whoami"

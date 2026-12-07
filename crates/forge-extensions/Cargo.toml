@@ -1,32 +1,31 @@
 [package]
 name = "forge-extensions"
-description = "The built-in packs' extensions: the builtins whose code belongs to a pack (§6.4), one module per pack."
+description = "Layer 3 of Forge, pack code: the bundled packs' extensions (every `check` and `setup-action` their `code:` lists bind), one module per extension, written against forge-sdk."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 repository.workspace = true
 publish = false
 
+[lib]
+test = false
+doctest = false
+
 [dependencies]
 forge-core.workspace = true
-forge-check.workspace = true
-forge-detect.workspace = true
-forge-ecosystems.workspace = true
-forge-helpers.workspace = true
-forge-home.workspace = true
-forge-packs.workspace = true
-forge-tools.workspace = true
+forge-sdk.workspace = true
 ast-grep-core.workspace = true
 ast-grep-language = { workspace = true, features = ["tree-sitter-python", "tree-sitter-typescript"] }
-indexmap.workspace = true
-nodejs-semver.workspace = true
 regex.workspace = true
-saphyr.workspace = true
+schemars.workspace = true
 serde.workspace = true
 serde_json.workspace = true
-tempfile.workspace = true
-toml = { workspace = true, features = ["preserve_order"] }
+thiserror.workspace = true
 toml_edit.workspace = true
-ureq.workspace = true
+strum.workspace = true
 
 [dev-dependencies]
+serde_json.workspace = true
+
+[lints]
+workspace = true

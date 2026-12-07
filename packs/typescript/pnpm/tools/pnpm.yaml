@@ -1,0 +1,65 @@
+# pnpm, the project's package manager, found on PATH (§16). Forge asks two things of it, for
+# `typescript/pnpm/lock-sync`: is pnpm-lock.yaml in sync with the package.json files
+# (`lock-check`), and bring it in sync (`lock`), both without linking node_modules. The pnpm policy checks (allow-builds, catalog, overrides,
+# workspace-protocol, settings-location) read files with Forge's own helpers and never run
+# pnpm. What changed between releases, for that:
+#
+# - 8.6.12 made `--frozen-lockfile` hold under `--lockfile-only` (pnpm/CHANGELOG.md 8.6.12:
+#   "`pnpm install --frozen-lockfile --lockfile-only` should fail if the lockfile is not up to
+#   date with the `package.json` files", #6913). Before, the pair resolves again and REWRITES
+#   pnpm-lock.yaml, exit 0 (verified 8.6.11: stale lock → exit 0, lock changed; 8.0.0 also
+#   rewrites it). pnpm 7.4.1 had made that deliberate ("Never skip lockfile resolution when the
+#   lockfile is not up-to-date and `--lockfile-only` is used. Even if `frozen-lockfile` is
+#   `true`", #4951). No other pnpm 8 invocation checks the lock without installing, so older
+#   releases cannot.
+# - `lock`: `install --lockfile-only` resolves and writes pnpm-lock.yaml only ("Dependencies are
+#   not downloaded. Only pnpm-lock.yaml is updated", `pnpm install --help`; verified on 8.15.1:
+#   an added dependency lands in the lock, no node_modules, no lifecycle script), with
+#   `--ignore-scripts` on every covered release. It is not asked where `lock-check` cannot run.
+# - The oldest covered release is 8.0.0 (pnpm 7 and older are end of life and behave as 8.0.0
+#   here). pnpm 8.0.0–8.3.0 cannot reach the registry on Node.js 20+ (ERR_INVALID_THIS, fixed
+#   in 8.3.1, #6424); irrelevant since that range cannot lock-check anyway.
+# - Usage errors: 8.x–10.x print ` ERROR  Unknown option: 'x'` (thin spaces around ERROR),
+#   11.x `[ERROR] Unknown option: 'x'`, both exit 1; pnpm 12 (a native binary,
+#   @pnpm/exe.<platform>) uses clap: exit 2, `For more information, try '--help'.`. One exit
+#   status cannot cover 12 (see the report: ToolAdapter.usage needs a per-range status).
+
+description: pnpm, the project's package manager, from PATH, else Forge's pin
+source:
+  - path
+  - pinned
+provision:
+  version: 12.16.1
+  # pnpm 12 is a native program: its release, never the npm package run on a JavaScript runtime
+  # (Bun 1.4.3 crashes running pnpm 12's package on Linux x64).
+  release:
+    url: "https://github.com/pnpm/pnpm/releases/download/v{version}/"
+    files: [pnpm]
+    assets:
+      Linux-x86_64: {file: "pnpm-linux-x64.tar.gz", sha256: "565ff81174a14f6f7bd5d84c1b17e51031a80230d370a1fe24be5d16bd02a825"}
+      Linux-x86_64-musl: {file: "pnpm-linux-x64-musl.tar.gz", sha256: "2ce798ca1565730137fb9b1871b17297e195a06383de69f3d76041b64a4c4e72"}
+      Linux-aarch64: {file: "pnpm-linux-arm64.tar.gz", sha256: "f5847699e5d528f8f8e9bcfb385e58cb9fba7482af1b1aa7b70737be42277f81"}
+      Linux-aarch64-musl: {file: "pnpm-linux-arm64-musl.tar.gz", sha256: "1bb5df66cef8ec77089167e52111ce4515ea36c465ca3068e1ac96fe0338bcc1"}
+      Darwin-arm64: {file: "pnpm-darwin-arm64.tar.gz", sha256: "6661212a6ec725634b0d3268e5bc9408e3152506dab5997891e38fa1ef22bf9c"}
+      Darwin-x86_64: {file: "pnpm-darwin-x64.tar.gz", sha256: "f2c52f20f631a31011a6e33e3812d136db89c4a5c1d23123b92cbe62ecec82a6"}
+versions:
+  verified: "12.16.1"
+  ranges:
+    - from: "8.0.0"
+      to: "8.6.12"
+      source: "pnpm/CHANGELOG.md 8.6.12 (#6913: --frozen-lockfile --lockfile-only fails on a stale lock); 7.4.1 (#4951)"
+      ops:
+        "lock": [install, --lockfile-only, --ignore-scripts]
+        "lock-check":
+        add-dev: [add, --save-dev]
+    - from: "8.6.12"
+      source: "pnpm/CHANGELOG.md 8.6.12 (#6913)"
+      ops:
+        "lock": [install, --lockfile-only, --ignore-scripts]
+        "lock-check": [install, --frozen-lockfile, --lockfile-only]
+        add-dev: [add, --save-dev]
+operations:
+  "lock": {rest: true}
+  "lock-check": {rest: true}
+  add-dev: {rest: true}
+usage: {exit: [1, 2], pattern: "(ERROR[^A-Za-z]{1,8}Unknown options?: |^For more information, try .--help.)"}

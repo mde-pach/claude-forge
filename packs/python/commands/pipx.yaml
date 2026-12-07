@@ -1,0 +1,15 @@
+local: ["file:"]
+subcommands:
+  - sub: [install]
+    does: tool-install
+    options:
+      value: [--group, -G, --optional, --extra, --package, --index, --rev, --tag, --branch, --source, --python, -p, --directory, --project, -r, --requirements, --constraints, -c, --marker, -m, --bounds, --categories, --suffix, --pip-args, --index-url]
+      requirements: [-r, --requirements]
+      editable: [-e, --editable]
+      interpreter: [--python, -p]
+      dry_run: [--dry-run]
+  - sub: [run]
+    does: exec
+    options:
+      value: [--spec, --python]
+    exec: {always: true}

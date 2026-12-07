@@ -3,7 +3,6 @@
 # Copyright GitHub, Inc., and mcp-builder, https://github.com/anthropics/skills (skills/mcp-builder),
 # Apache License 2.0, Copyright 2026 Anthropic, PBC: testing the server with the MCP Inspector, here
 # in its command-line mode. One capability for every language: only the start command differs.
-id: mcp/inspect
 description: Calling an MCP server's tools, resources and prompts the way a client would, with the MCP Inspector's command-line mode, and reading its answers.
 relevant:
   - The task adds, changes or debugs a tool, resource or prompt of the MCP server whose code is in this project.
@@ -19,14 +18,3 @@ text: |
   5. A server over HTTP: start it in the background, pass its URL instead of the command (`… --cli http://localhost:<port>/mcp --transport http --method tools/list`), and stop it after.
 
   An answer that does not parse often means the server wrote something other than protocol messages to stdout.
-examples:
-  selected:
-    - "Add a search_tickets tool to our FastMCP server."
-    - "Our MCP server's search tool returns nothing in Claude Desktop, debug it."
-    - "Add a get_weather tool to our rmcp server and check that it answers."
-    - "Claude Desktop shows no tools from our Swift MCP server, figure out why."
-  not_selected:
-    - "Add the Linear MCP server to our Claude Code settings."
-    - "Document in the README how to install the server in Claude Desktop."
-    - "Write unit tests for the issue title formatter."
-    - "Bump tokio to the latest version."

@@ -1,0 +1,19 @@
+# Testcontainers for the JavaScript tests, as for Python's: npm's testcontainers and a
+# @testcontainers/<module> package per service that has one.
+title: Testcontainers
+order: 51
+when:
+  roles: [ts-tests]
+  not:
+    dep: {ecosystem: npm, name: testcontainers}
+actions:
+  - extension:
+      name: compose-services
+      value:
+        packages: [testcontainers]
+        services:
+          package: "@testcontainers/{module}"
+          rename: {postgres: postgresql, mssql: mssqlserver}
+          skip: [memcached, opensearch]
+    what: add testcontainers, with the modules of the Compose services, as a development dependency
+    why: the tests then start {services} themselves, in a throwaway container, instead of needing one already running

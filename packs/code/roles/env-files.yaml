@@ -1,3 +1,2 @@
-name: env-files
 description: "dotenv files"
-default: ["**/.env", "**/.env.*", "!@env-template"]
+files: ['**/.env', '**/.env.*', '!**/.env.example', '!**/.env.sample', '!**/.env.template', '!**/.env.dist', '!**/.env.*.example', '!**/.env.*.sample', '!**/.env.*.template', '!**/.env.*.dist']

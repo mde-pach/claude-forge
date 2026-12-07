@@ -1,3 +1,2 @@
-name: django-migrations
 description: "Django migration modules"
-default: ["**/migrations/[0-9]*.py"]
+files: ["**/migrations/[0-9]*.py"]

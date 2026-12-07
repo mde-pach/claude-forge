@@ -1,0 +1,11 @@
+description: Jest 30 filters test files with --testPathPatterns; the old --testPathPattern flag is rejected by it, in package.json scripts and in commands.
+when:
+  dep: {ecosystem: npm, name: jest, version: '>=30.0.0'}
+guards:
+  - decision: deny
+    command: {name: jest, flags_any: [--testPathPattern]}
+tests:
+  match:
+    - "npx jest --testPathPattern=src/auth"
+  no_match:
+    - "npx jest --testPathPatterns=src/auth"

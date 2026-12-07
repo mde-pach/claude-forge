@@ -1,9 +1,11 @@
-id: openapi
 description: OpenAPI documents, whatever the language that serves them.
-level: project
-detect:
-  files_any: ["**/openapi.yaml", "**/openapi.yml", "**/openapi.json", "redocly.yaml", ".spectral.yaml", ".spectral.yml", ".spectral.json"]
-extensions:
-  - name: openapi_specs
-    description: "The repository's OpenAPI documents, read from their content, for forge_do."
-    rules: [openapi/lint, openapi/no-breaking]
+when:
+  files: ["**/openapi.yaml", "**/openapi.yml", "**/openapi.json", "redocly.yaml", ".spectral.yaml", ".spectral.yml", ".spectral.json"]
+code:
+  - kind: check
+    name: openapi-specs
+    description: "The repository's OpenAPI documents, found by their content: `check: lint` runs redocly lint (redocly.yaml, or no Spectral ruleset) and spectral lint (a .spectral.* ruleset); `check: breaking` runs oasdiff on each against its base."
+    tools:
+      - redocly
+      - spectral
+      - oasdiff

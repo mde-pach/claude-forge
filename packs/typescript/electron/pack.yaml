@@ -1,5 +1,3 @@
-id: typescript/electron
 description: Electron desktop apps.
-level: project
-detect:
-  deps_any: [{ecosystem: npm, name: electron}]
+when:
+  dep: {ecosystem: npm, name: electron}

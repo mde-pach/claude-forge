@@ -1,0 +1,48 @@
+# hadolint, Forge's own pinned Dockerfile linter (§16.2 pinned tools): one range, the pin
+# (its `provision`), proven on 2.15.1 (the hadolint-bin wheel through uvx; its binary's sha256 is
+# the upstream release's, `provision.package.sha256`). The docker rules call `forge_do hadolint lint
+# <code>...`: `--disable-ignore-pragma --no-fail --no-color -f tty -c <yaml> <files>`. With
+# --no-fail the exit is 0 whatever it finds; 1 is a usage error or an unreadable file; a config it
+# cannot parse is printed and ignored (exit 0).
+
+description: hadolint, Forge's own pinned Dockerfile linter
+source:
+  - pinned
+packages: {pypi: "hadolint-bin"}
+versions:
+  verified: "2.15.1"
+  ranges:
+    - from: "2.15.1"
+      source: "hadolint 2.15.1: https://github.com/hadolint/hadolint/releases/tag/v2.15.1; hadolint --help"
+      ops:
+        "lint": [--disable-ignore-pragma, --no-fail, --no-color, -f, tty, -c, '{config}', '{files}']
+operations:
+  "lint": {rest: true, files: many}
+usage: {exit: [1], pattern: "^(Invalid (option|argument) |option -.*: cannot parse value )"}
+read:
+  lint:
+    args: codes
+    files: scope
+    role: "@dockerfile"
+    writes:
+      config: {file: hadolint.yaml, text: "ignored: []\n"}
+    shared: true
+    lines:
+      - pattern: '^(?P<path>\S+):(?P<line>[0-9]+):(?P<column>[0-9]+) (?P<message>.*)$'
+        says: "this Dockerfile does not parse (column {column}: {message}); fix its syntax"
+        once: true
+      - pattern: '^(?P<path>\S+):(?P<line>[0-9]+) (?P<code>[A-Z]+[0-9]+) [a-z]+: (?P<message>.*)$'
+        says: "{code}: {message}"
+
+# Forge's pinned copy (§17): the hadolint-bin wheel, whose binary must be the upstream release's
+# (https://github.com/hadolint/hadolint/releases/tag/v2.15.1).
+provision:
+  version: "2.15.1"
+  package:
+    from: pypi
+    name: "hadolint-bin"
+    sha256:
+      Linux-x86_64: "c7187db94eeeeca956519a6af171adc31453941a1e777961f6e680f697c8c507"
+      Linux-aarch64: "f6198ef8090f404dbb771abfee086eb8c48ac177f30da7fd3510aca35b344b5d"
+      Darwin-arm64: "5c09f3213f8e40406abe048233d985eebef336d4a6a20021be47fadb6cf480a2"
+      Darwin-x86_64: "ffe9bb18b23d5ed1eae50237aecdbb523d016e96da0bd4e7aa432040acfc3fde"

@@ -1,0 +1,7 @@
+description: "Project metadata and the build backend live in pyproject.toml ([project], [build-system]): no setup.py or setup.cfg is created."
+permissions:
+  - {decision: deny, rule: "Write(**/setup.py)", via: hook}
+  - {decision: deny, rule: "Write(**/setup.cfg)", via: hook}
+tests:
+  match: ["Write(setup.py)", "Write(packages/core/setup.cfg)"]
+  no_match: ["Write(pyproject.toml)", "Write(app/setup_db.py)"]

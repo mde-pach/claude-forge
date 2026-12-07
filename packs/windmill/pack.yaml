@@ -1,5 +1,3 @@
-id: windmill
 description: Windmill scripts, flows and apps kept in a repository synced with the wmill CLI.
-level: project
-detect:
-  files_any: [wmill.yaml, "*/wmill.yaml"]
+when:
+  files: [wmill.yaml, "*/wmill.yaml"]

@@ -3,67 +3,88 @@ members = ["crates/*"]
 resolver = "3"
 
 [workspace.package]
-version = "0.6.0-dev"
+version = "0.7.0-dev"
 edition = "2024"
-rust-version = "1.85"
+rust-version = "1.89"
 repository = "https://github.com/mde-pach/claude-forge"
 
 [workspace.dependencies]
 forge-core = { path = "crates/forge-core" }
-forge-home = { path = "crates/forge-home" }
-forge-launcher = { path = "crates/forge-launcher" }
 forge-packs = { path = "crates/forge-packs" }
+forge-model = { path = "crates/forge-model" }
+forge-guard = { path = "crates/forge-guard" }
+forge-sdk = { path = "crates/forge-sdk" }
+forge-ecosystems = { path = "crates/forge-ecosystems" }
+forge-extensions = { path = "crates/forge-extensions" }
 forge-tools = { path = "crates/forge-tools" }
+forge-services = { path = "crates/forge-services" }
 forge-check = { path = "crates/forge-check" }
-blake3 = "1.8"
+forge-capabilities = { path = "crates/forge-capabilities" }
+forge-apply = { path = "crates/forge-apply" }
+forge-app = { path = "crates/forge-app" }
+forge-launcher = { path = "crates/forge-launcher" }
+forge-cli = { path = "crates/forge-cli" }
+ast-grep-config = "=0.45.3"
+ast-grep-core = "=0.45.3"
+ast-grep-language = { version = "=0.45.3", default-features = false }
 clap = { version = "4.6", features = ["derive"] }
 fancy-regex = "0.19"
-include_dir = "0.7"
+flate2 = "1.1"
+imara-diff = "0.2"
 indexmap = { version = "2", features = ["serde"] }
-insta = "1.49"
 jsonschema = { version = "0.60", default-features = false }
+nodejs-semver = "7"
+percent-encoding = { version = "2.3", default-features = false, features = ["std"] }
+portable-pty = "0.9"
+proptest = { version = "1.12", default-features = false, features = ["std"] }
+rayon = "1.12"
 regex = "1.11"
-rmp-serde = "1.3"
+rstest = { version = "0.29", default-features = false }
+rustix = { version = "1.1", default-features = false, features = ["std", "process"] }
 saphyr-parser = "0.3"
 schemars = { version = "1.2", features = ["indexmap2"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 sha2 = "0.11"
-tempfile = "3"
+strum = { version = "0.28", default-features = false, features = ["derive"] }
+tar = "0.4"
+tempfile = { version = "3.27", default-features = false }
 thiserror = "2"
 toml = "0.9"
-toml_edit = "0.25"
-flate2 = "1.1"
-libc = "0.2"
-tar = "0.4"
-ureq = { version = "3.5", default-features = false, features = ["rustls", "platform-verifier"] }
-zip = { version = "9.1", default-features = false, features = ["deflate-flate2"] }
-forge-helpers = { path = "crates/forge-helpers" }
-forge-extensions = { path = "crates/forge-extensions" }
-globset = "0.4"
-nodejs-semver = "7"
-saphyr = "0.3"
-forge-engine = { path = "crates/forge-engine" }
-forge-detect = { path = "crates/forge-detect" }
-forge-ecosystems = { path = "crates/forge-ecosystems" }
-forge-render = { path = "crates/forge-render" }
-forge-guard = { path = "crates/forge-guard" }
-forge-hooks = { path = "crates/forge-hooks" }
-forge-capabilities = { path = "crates/forge-capabilities" }
+toml_edit = { version = "0.25", features = ["serde"] }
 tree-sitter = "0.27"
 tree-sitter-bash = "0.25"
-ast-grep-config = "=0.45.3"
-ast-grep-core = "=0.45.3"
-ast-grep-language = { version = "=0.45.3", default-features = false }
-imara-diff = "0.2"
-wait-timeout = "0.2"
+ureq = { version = "3.5", default-features = false, features = ["rustls", "platform-verifier"] }
+zip = { version = "9.1", default-features = false, features = ["deflate-flate2"] }
+anyhow = "1"
+signal-hook = "0.3"
+
+# Every crate opts in with `[lints] workspace = true`. The rules of design/rework/PLAN.md §6 that a lint can check.
+[workspace.lints.rust]
+unreachable_pub = "warn"
+unsafe_code = "deny"
+
+[workspace.lints.clippy]
+unwrap_used = "deny"
+fn_params_excessive_bools = "deny"
+struct_excessive_bools = "deny"
+too_many_arguments = "deny"
+disallowed_methods = "deny"
+disallowed_types = "deny"
 
 # Debug builds keep line tables only, and no incremental cache: the shared build directory of
-# parallel worktrees stays a few GB instead of tens.
+# parallel agents stays a few GB instead of tens.
 [profile.dev]
 debug = "line-tables-only"
 incremental = false
 
-# Dependencies optimised in debug builds: the tests load every pack, which is slow unoptimised.
+# Dependencies optimised in debug builds: the behaviour tests load every pack, which is slow unoptimised.
 [profile.dev.package."*"]
 opt-level = 2
+
+# The binary under test (`cargo t` builds it): every crate optimised, so each of the thousands of `claude-forge`
+# runs of the suite takes a fraction of a debug build's time.
+[profile.forge-test]
+inherits = "dev"
+opt-level = 2
+debug = false

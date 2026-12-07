@@ -1,16 +1,45 @@
-id: python/pandera/banned-api
 description: "No import or call of the APIs banned here in pandera code: use the replacement ruff's message names."
 scope: {"language": "python"}
 enforce:
   # pandas schemas come from pandera.pandas (import pandera.pandas as pa), not the top-level pandera namespace, which pandera deprecated for them: DataFrameSchema, SeriesSchema, Column, Index, MultiIndex, DataFrameModel, infer_schema, check_types, check_input, check_output, check_io. Check, Field, check, dataframe_check and parser stay top-level.
-  - target: tool
-    tool: ruff
-    expects: "TID251"
-    snippet: "[tool.ruff.lint]\nextend-select = [\"TID251\"]\n\n[tool.ruff.lint.flake8-tidy-imports.banned-api]\n\"pandera.DataFrameSchema\".msg = \"import it from pandera.pandas\"\n\"pandera.SeriesSchema\".msg = \"import it from pandera.pandas\"\n\"pandera.Column\".msg = \"import it from pandera.pandas\"\n\"pandera.Index\".msg = \"import it from pandera.pandas\"\n\"pandera.MultiIndex\".msg = \"import it from pandera.pandas\"\n\"pandera.DataFrameModel\".msg = \"import it from pandera.pandas\"\n\"pandera.infer_schema\".msg = \"import it from pandera.pandas\"\n\"pandera.check_types\".msg = \"import it from pandera.pandas\"\n\"pandera.check_input\".msg = \"import it from pandera.pandas\"\n\"pandera.check_output\".msg = \"import it from pandera.pandas\"\n\"pandera.check_io\".msg = \"import it from pandera.pandas\"\n"
-examples:
+  - tool:
+      tool: ruff
+      codes: [TID251]
+      settings:
+        lint:
+          flake8-tidy-imports:
+            banned-api:
+              pandera.DataFrameSchema:
+                msg: import it from pandera.pandas
+              pandera.SeriesSchema:
+                msg: import it from pandera.pandas
+              pandera.Column:
+                msg: import it from pandera.pandas
+              pandera.Index:
+                msg: import it from pandera.pandas
+              pandera.MultiIndex:
+                msg: import it from pandera.pandas
+              pandera.DataFrameModel:
+                msg: import it from pandera.pandas
+              pandera.infer_schema:
+                msg: import it from pandera.pandas
+              pandera.check_types:
+                msg: import it from pandera.pandas
+              pandera.check_input:
+                msg: import it from pandera.pandas
+              pandera.check_output:
+                msg: import it from pandera.pandas
+              pandera.check_io:
+                msg: import it from pandera.pandas
+tests:
   match:
-    - "import pandera as pa\n\nschema = pa.DataFrameSchema({\"price\": pa.Column(float, pa.Check.ge(0))})\n"
-    - "from pandera import DataFrameModel\n\n\nclass Prices(DataFrameModel):\n    price: float\n"
+    - files:
+        example.py: "import pandera as pa\n\nschema = pa.DataFrameSchema({\"price\": pa.Column(float, pa.Check.ge(0))})\n"
+    - files:
+        example.py: "from pandera import DataFrameModel\n\n\nclass Prices(DataFrameModel):\n    price: float\n"
   no_match:
-    - "import pandera.pandas as pa\n\nschema = pa.DataFrameSchema({\"price\": pa.Column(float, pa.Check.ge(0))})\n"
-    - "import pandera as pa\n\npositive = pa.Check.ge(0)\n"
+    - files:
+        example.py: "import pandera.pandas as pa\n\nschema = pa.DataFrameSchema({\"price\": pa.Column(float, pa.Check.ge(0))})\n"
+    - files:
+        example.py: "import pandera as pa\n\npositive = pa.Check.ge(0)\n"
+  deps: [{ecosystem: pypi, name: pandera, version: 0.36.0}]

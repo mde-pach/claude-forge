@@ -1,36 +1,34 @@
 [package]
 name = "forge-packs"
-description = "Claude Forge's pack loader: packs and rules (YAML), validated, linted and cached."
+description = "Layer 1 of Forge: pack files (bundled and the project's) into one validated Catalog, and forge.yaml into decisions."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 repository.workspace = true
 publish = false
+build = "build.rs"
+
+[lib]
+doctest = false
 
 [dependencies]
-forge-core.workspace = true
-blake3.workspace = true
 fancy-regex.workspace = true
-include_dir.workspace = true
+forge-core.workspace = true
 indexmap.workspace = true
 jsonschema.workspace = true
-nodejs-semver.workspace = true
+rayon.workspace = true
 regex.workspace = true
-rmp-serde.workspace = true
-saphyr.workspace = true
-saphyr-parser.workspace = true
+strum.workspace = true
 schemars.workspace = true
 serde.workspace = true
 serde_json.workspace = true
-sha2.workspace = true
 thiserror.workspace = true
-toml.workspace = true
 
 [build-dependencies]
-blake3.workspace = true
 saphyr-parser.workspace = true
 serde_json.workspace = true
+thiserror.workspace = true
 
-[dev-dependencies]
-insta.workspace = true
-tempfile.workspace = true
+
+[lints]
+workspace = true

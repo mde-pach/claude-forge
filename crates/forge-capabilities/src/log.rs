@@ -1,140 +1,128 @@
-//! The capability log (§20.7), `<state>/<repo-id>/capabilities.log`: one tab-separated line per
-//! decision and per load, for the person and for `forge status`.
-//!
-//! ```text
-//! <unix time>\t<session>\tdecision\t<capability id>\t<value>,<value>…\tselected|not-selected
-//! <unix time>\t<session>\tload\t<capability id>
-//! ```
-//!
-//! A decision's values are the engine's, one per `relevant` statement in its order (`-` for a
-//! statement the answer left out). Writes are appends, best effort: a log that cannot be
-//! written loses the line, never the prompt.
+//! The capability log (05.48, 05.60; Formats "Capability log line"), `<state>/<repo-id>/capabilities.log`: one
+//! tab-separated line per selector decision and per load. The one reader and writer of that file.
 
 use std::collections::BTreeMap;
 use std::io::Write;
-use std::path::{Path, PathBuf};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::os::unix::fs::OpenOptionsExt;
+use std::path::PathBuf;
+use std::time::Duration;
 
-pub const LOG_FILE: &str = "capabilities.log";
+use forge_core::ids::{CapabilityId, SessionId};
+use forge_core::world::home::{Home, RepoId};
 
-/// The log of a repository's state directory.
-pub fn log_path(repo_state: &Path) -> PathBuf {
-    repo_state.join(LOG_FILE)
+use crate::error::StoreError;
+use crate::select::{Decision, Verdict};
+
+/// The log file's mode.
+const FILE_MODE: u32 = 0o600;
+
+/// One line of the log.
+#[derive(Debug, Clone, PartialEq)]
+pub enum LogEntry {
+    /// The selector decided on a capability at a trigger.
+    Decision {
+        /// When (since the Unix epoch).
+        at: Duration,
+        /// The session.
+        session: SessionId,
+        /// The decision.
+        decision: Decision,
+    },
+    /// The agent loaded a capability with `claude-forge use`.
+    Load {
+        /// When.
+        at: Duration,
+        /// The session.
+        session: SessionId,
+        /// The capability.
+        capability: CapabilityId,
+    },
 }
 
-fn now() -> u64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_or(0, |d| d.as_secs())
-}
-
-/// One field of a line: no tab, no newline.
-fn field(s: &str) -> String {
-    s.replace(['\t', '\n', '\r'], " ")
-}
-
-fn append(path: &Path, line: &str) {
-    if let Some(dir) = path.parent() {
-        crate::private_dir(dir);
+impl LogEntry {
+    /// The line, without its newline.
+    pub fn line(&self) -> String {
+        match self {
+            LogEntry::Decision { at, session, decision } => format!(
+                "{}\t{session}\tdecision\t{}\t{}\t{}",
+                at.as_secs(),
+                decision.id,
+                decision.values_text(),
+                decision.verdict
+            ),
+            LogEntry::Load { at, session, capability } => format!("{}\t{session}\tload\t{capability}", at.as_secs()),
+        }
     }
-    let file = crate::private_file(path, true);
-    if let Ok(mut f) = file {
-        let _ = writeln!(f, "{line}");
-    }
 }
 
-/// Logs the engine's decision on one capability.
-pub fn decision(path: &Path, session: &str, id: &str, values: &[Option<f64>], selected: bool) {
-    let values: Vec<String> = values
-        .iter()
-        .map(|v| v.map_or_else(|| "-".to_string(), |v| format!("{v:.3}")))
-        .collect();
-    append(
-        path,
-        &format!(
-            "{}\t{}\tdecision\t{}\t{}\t{}",
-            now(),
-            field(session),
-            field(id),
-            values.join(","),
-            if selected { "selected" } else { "not-selected" }
-        ),
-    );
-}
-
-/// Logs that the agent loaded an on-demand capability.
-pub fn load(path: &Path, session: &str, id: &str) {
-    append(
-        path,
-        &format!("{}\t{}\tload\t{}", now(), field(session), field(id)),
-    );
-}
-
-/// How often each capability was selected and loaded, from the log.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, serde::Serialize)]
+/// What the log says of one capability (05.49).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Counts {
-    /// Prompts the engine decided on it.
+    /// Triggers the selector decided on it at.
     pub decided: u64,
+    /// Triggers it was selected at.
     pub selected: u64,
+    /// Loads by the agent.
     pub loaded: u64,
 }
 
-/// The counts per capability id; an absent or unreadable log counts nothing.
-pub fn counts(path: &Path) -> BTreeMap<String, Counts> {
-    let mut out: BTreeMap<String, Counts> = BTreeMap::new();
-    let Ok(text) = std::fs::read_to_string(path) else {
-        return out;
-    };
-    for line in text.lines() {
-        let f: Vec<&str> = line.split('\t').collect();
-        match f.as_slice() {
-            [_, _, "decision", id, _, verdict] => {
-                let c = out.entry((*id).to_string()).or_default();
-                c.decided += 1;
-                c.selected += u64::from(*verdict == "selected");
-            }
-            [_, _, "load", id] => out.entry((*id).to_string()).or_default().loaded += 1,
-            _ => {}
-        }
-    }
-    out
+/// A repository's capability log.
+#[derive(Debug, Clone)]
+pub struct CapabilityLog {
+    path: PathBuf,
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
+impl CapabilityLog {
+    /// The log of repository `repo`.
+    pub fn new(home: &Home, repo: &RepoId) -> CapabilityLog {
+        CapabilityLog { path: home.capability_log(repo) }
+    }
 
-    // Decisions and loads are lines of the log; the counts read them back.
-    #[test]
-    fn decisions_and_loads_are_counted() {
-        let dir = tempfile::tempdir().unwrap();
-        let path = log_path(&dir.path().join("repo"));
-        decision(&path, "s1", "acme/web", &[Some(0.91), None], true);
-        decision(&path, "s1", "acme/db", &[Some(0.02)], false);
-        decision(&path, "s2", "acme/web", &[Some(0.4)], true);
-        load(&path, "s2", "acme/web");
-        let text = std::fs::read_to_string(&path).unwrap();
-        assert!(
-            text.contains("\ts1\tdecision\tacme/web\t0.910,-\tselected\n"),
-            "{text}"
-        );
-        let c = counts(&path);
-        assert_eq!(
-            c["acme/web"],
-            Counts {
-                decided: 2,
-                selected: 2,
-                loaded: 1
+    /// Appends `entries`.
+    pub fn append(&self, entries: &[LogEntry]) -> Result<(), StoreError> {
+        if entries.is_empty() {
+            return Ok(());
+        }
+        let err = |source| StoreError::Write { path: self.path.clone(), source };
+        if let Some(dir) = self.path.parent() {
+            std::fs::create_dir_all(dir).map_err(err)?;
+        }
+        let mut file =
+            std::fs::OpenOptions::new().create(true).append(true).mode(FILE_MODE).open(&self.path).map_err(err)?;
+        let text: String = entries.iter().map(|e| e.line() + "\n").collect();
+        file.write_all(text.as_bytes()).map_err(err)
+    }
+
+    /// The counts per capability; an absent log counts nothing, a line not of the format is skipped.
+    pub fn counts(&self) -> Result<BTreeMap<CapabilityId, Counts>, StoreError> {
+        let text = match std::fs::read_to_string(&self.path) {
+            Ok(t) => t,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(BTreeMap::new()),
+            Err(source) => {
+                return Err(StoreError::Read { path: self.path.clone(), source });
             }
-        );
-        assert_eq!(
-            c["acme/db"],
-            Counts {
-                decided: 1,
-                selected: 0,
-                loaded: 0
+        };
+        let mut out: BTreeMap<CapabilityId, Counts> = BTreeMap::new();
+        for line in text.lines() {
+            let fields: Vec<&str> = line.split('\t').collect();
+            match fields.as_slice() {
+                [_, _, "decision", id, _, verdict] => {
+                    let Ok(id) = CapabilityId::parse(id) else {
+                        continue;
+                    };
+                    let c = out.entry(id).or_default();
+                    c.decided += 1;
+                    c.selected += u64::from(*verdict == <&str>::from(Verdict::Selected));
+                }
+                [_, _, "load", id] => {
+                    let Ok(id) = CapabilityId::parse(id) else {
+                        continue;
+                    };
+                    out.entry(id).or_default().loaded += 1;
+                }
+                _ => {}
             }
-        );
-        assert!(counts(&dir.path().join("none")).is_empty());
+        }
+        Ok(out)
     }
 }

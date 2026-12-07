@@ -1,18 +1,34 @@
-id: python/llamaindex/banned-api
 description: "No import or call of the APIs banned here in llamaindex code: use the replacement ruff's message names."
 scope: {"language": "python"}
 enforce:
   # No llama_index.experimental (PandasQueryEngine, PolarsQueryEngine, JSONalyzeQueryEngine): the package is deprecated and unmaintained, and its pandas and polars engines eval model-written code.
   # No ServiceContext or set_global_service_context: LlamaIndex removed them (constructing one raises). Configure llama_index.core.Settings, or pass llm= / embed_model= to the component.
-  - target: tool
-    tool: ruff
-    expects: "TID251"
-    snippet: "[tool.ruff.lint]\nextend-select = [\"TID251\"]\n\n[tool.ruff.lint.flake8-tidy-imports.banned-api]\n\"llama_index.experimental\".msg = \"deprecated and unmaintained (its query engines eval model-written code)\"\n\"llama_index.core.ServiceContext\".msg = \"removed; use llama_index.core.Settings\"\n\"llama_index.core.service_context.ServiceContext\".msg = \"removed; use llama_index.core.Settings\"\n\"llama_index.core.set_global_service_context\".msg = \"removed; set llama_index.core.Settings.llm / .embed_model\"\n"
-examples:
+  - tool:
+      tool: ruff
+      codes: [TID251]
+      settings:
+        lint:
+          flake8-tidy-imports:
+            banned-api:
+              llama_index.experimental:
+                msg: deprecated and unmaintained (its query engines eval model-written code)
+              llama_index.core.ServiceContext:
+                msg: removed; use llama_index.core.Settings
+              llama_index.core.service_context.ServiceContext:
+                msg: removed; use llama_index.core.Settings
+              llama_index.core.set_global_service_context:
+                msg: removed; set llama_index.core.Settings.llm / .embed_model
+tests:
   match:
-    - "from llama_index.experimental.query_engine import PandasQueryEngine\n\nengine = PandasQueryEngine(df=df)\n"
-    - "from llama_index.core import ServiceContext, set_global_service_context\n\nset_global_service_context(ServiceContext.from_defaults(llm=llm))\n"
-    - "from llama_index.core.service_context import ServiceContext\n\nctx = ServiceContext.from_defaults(chunk_size=512)\n"
+    - files:
+        example.py: "from llama_index.experimental.query_engine import PandasQueryEngine\n\nengine = PandasQueryEngine(df=df)\n"
+    - files:
+        example.py: "from llama_index.core import ServiceContext, set_global_service_context\n\nset_global_service_context(ServiceContext.from_defaults(llm=llm))\n"
+    - files:
+        example.py: "from llama_index.core.service_context import ServiceContext\n\nctx = ServiceContext.from_defaults(chunk_size=512)\n"
   no_match:
-    - "from llama_index.core.query_engine import RetrieverQueryEngine\n\nengine = RetrieverQueryEngine.from_args(retriever)\n"
-    - "from llama_index.core import Settings\n\nSettings.llm = llm\nSettings.chunk_size = 512\n"
+    - files:
+        example.py: "from llama_index.core.query_engine import RetrieverQueryEngine\n\nengine = RetrieverQueryEngine.from_args(retriever)\n"
+    - files:
+        example.py: "from llama_index.core import Settings\n\nSettings.llm = llm\nSettings.chunk_size = 512\n"
+  deps: [{ecosystem: pypi, name: llama-index-core, version: 0.14.26}]

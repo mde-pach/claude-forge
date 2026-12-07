@@ -1,9 +1,7 @@
-id: typescript/node
 description: Node.js runtime APIs and how TypeScript runs on Node.
-level: project
-detect:
-  deps_any: [{ecosystem: npm, name: "@types/node"}]
-context:
+when:
+  dep: {ecosystem: npm, name: '@types/node'}
+norms:
   - text: |
       TypeScript runs through the project's own runner (its package.json scripts), not `ts-node`, which is unmaintained and rejected in package.json.
   - text: |

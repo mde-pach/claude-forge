@@ -1,10 +1,55 @@
 ---
 title: User level
-description: What forge apply --user writes to ~/.claude, once per machine.
+description: forge apply --user — packs for your Claude Code account in every directory, and the capability selector's consent.
 ---
 
-`forge apply --user` appends the [safety](../../packs/safety/) pack's permissions and sandbox settings, and the hook entries for the user-level guard, to `~/.claude/settings.json`, and records them in the user-level lock. These protect every project you open, whether or not it uses Forge. `forge status --user` shows them, and `forge remove --user` takes out exactly what the lock records.
+Forge has two levels. The **project level** is one repository: its packs are judged on the repository's facts, and
+what it writes is committed. The **user level** is your Claude Code account on this machine: its packs apply in every
+directory, with no facts, and nothing it writes goes into a repository.
 
-It also asks, once per machine, for your consent to the capability engine and its key: see [Capabilities](../capabilities/#setting-it-up). Without them, capabilities stay off on this machine.
+```sh
+forge apply --user
+```
 
-When `CLAUDE_CONFIG_DIR` is set, Forge writes to that directory instead of `~/.claude`, as Claude Code reads its user settings from there.
+## What it applies
+
+User-level packs (`level: user` in their `pack.yaml`, such as `safety`) are active in every user-level plan and in no
+project. They hold policies (permissions, command guards, sandbox entries, behaviours) and capabilities; they hold no
+rules, norms, setups or roles.
+
+There is no `forge.yaml` at the user level: every active user-level item binds you, and nothing is asked.
+
+`forge apply --user` writes:
+
+- `~/.claude/settings.json`: the user-level permission and sandbox entries, the user hook entries, and an ask on
+  `Edit(~/.claude/forge-user.lock)`;
+- `~/.claude/agents/quality-reviewer.md`: the reviewer subagent that answers an ask when nobody is there (see
+  [During a session](../../lifecycle/session/#asks-and-the-reviewer));
+- `~/.claude/forge-user.lock`: the user record.
+
+`~/.claude` is `$CLAUDE_CONFIG_DIR` when that is set. The user level writes no norms file, tool config, include or
+server entry.
+
+When both levels run in a session, each runs its own policies. The duties only one level can answer (refusing
+Forge's internals, refusing Forge's commands to the agent, routing an ask to the reviewer) are taken by the user level
+when it is applied on the machine.
+
+## The capability selector's consent
+
+Capabilities reach Claude only through the [capability selector](../capabilities/), which sends a short digest of the
+task to a model service. It runs only on a machine where you consented. `forge apply --user` shows the disclosure,
+the exact list of what each call sends, and asks once:
+
+- `y` at the terminal, or `--capability-selector` without one, consents;
+- anything else leaves capabilities off, and apply goes on.
+
+After consent, apply reads the service's key from the variable the selector configuration names (in apply's own
+environment), else asks for it with echo off. Consent and key are stored under Forge's state root, never in a
+repository or under `~/.claude`. Run `forge apply --user` again with a new key to replace it. A changed disclosure asks
+for consent again.
+
+## The other commands
+
+`forge status --user`, `forge explain --user <id>`, `forge diff --user` and `forge remove --user` work on the user
+level as their project-level forms do on a repository. `forge remove --user` leaves every project's files alone, and
+`forge remove` in a project leaves the user level's.

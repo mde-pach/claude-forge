@@ -1,4 +1,3 @@
-id: python/banned-api
 description: "No import or call of the APIs banned here: use the replacement ruff's message names."
 scope: {"language": "python"}
 enforce:
@@ -11,28 +10,115 @@ enforce:
   # No python-jose (jose), which is unmaintained; use PyJWT or joserfc.
   # Use zoneinfo.ZoneInfo, not pytz.
   # No standard library modules removed in Python 3.12 and 3.13 (distutils, imp, asyncore, cgi, crypt, imghdr, pipes, telnetlib, PEP 594).
-  - target: tool
-    tool: ruff
-    expects: "TID251"
-    snippet: "[tool.ruff.lint]\nextend-select = [\"TID251\"]\n\n[tool.ruff.lint.flake8-tidy-imports.banned-api]\n\"async_timeout\".msg = \"use asyncio.timeout()\"\n\"asyncio.ensure_future\".msg = \"use asyncio.create_task() or a TaskGroup\"\n\"asyncio.get_event_loop\".msg = \"use asyncio.run() at the entry point and asyncio.get_running_loop() inside coroutines\"\n\"nest_asyncio\".msg = \"archived; call async code with await, or run it in a thread\"\n\"passlib\".msg = \"passlib is unmaintained; use pwdlib, argon2-cffi or bcrypt\"\n\"pkg_resources\".msg = \"use importlib.metadata / importlib.resources\"\n\"jose\".msg = \"python-jose is unmaintained; use PyJWT or joserfc\"\n\"pytz\".msg = \"use zoneinfo.ZoneInfo\"\n\"distutils\".msg = \"removed in Python 3.12; use setuptools or packaging\"\n\"imp\".msg = \"removed in Python 3.12; use importlib\"\n\"asynchat\".msg = \"removed in Python 3.12; use asyncio\"\n\"asyncore\".msg = \"removed in Python 3.12; use asyncio\"\n\"smtpd\".msg = \"removed in Python 3.12; use aiosmtpd\"\n\"aifc\".msg = \"removed in Python 3.13 (PEP 594)\"\n\"audioop\".msg = \"removed in Python 3.13 (PEP 594)\"\n\"cgi\".msg = \"removed in Python 3.13 (PEP 594); parse with email.message or a web framework\"\n\"cgitb\".msg = \"removed in Python 3.13 (PEP 594)\"\n\"chunk\".msg = \"removed in Python 3.13 (PEP 594)\"\n\"crypt\".msg = \"removed in Python 3.13 (PEP 594); use hashlib or a password hashing library\"\n\"imghdr\".msg = \"removed in Python 3.13 (PEP 594); use filetype or Pillow\"\n\"mailcap\".msg = \"removed in Python 3.13 (PEP 594); use mimetypes\"\n\"msilib\".msg = \"removed in Python 3.13 (PEP 594)\"\n\"nis\".msg = \"removed in Python 3.13 (PEP 594)\"\n\"nntplib\".msg = \"removed in Python 3.13 (PEP 594)\"\n\"ossaudiodev\".msg = \"removed in Python 3.13 (PEP 594)\"\n\"pipes\".msg = \"removed in Python 3.13 (PEP 594); use shlex.quote and subprocess\"\n\"sndhdr\".msg = \"removed in Python 3.13 (PEP 594)\"\n\"spwd\".msg = \"removed in Python 3.13 (PEP 594)\"\n\"sunau\".msg = \"removed in Python 3.13 (PEP 594)\"\n\"telnetlib\".msg = \"removed in Python 3.13 (PEP 594); use telnetlib3\"\n\"uu\".msg = \"removed in Python 3.13 (PEP 594); use base64\"\n\"xdrlib\".msg = \"removed in Python 3.13 (PEP 594)\"\n\"lib2to3\".msg = \"removed in Python 3.13\"\n"
-examples:
+  - tool:
+      tool: ruff
+      codes: [TID251]
+      settings:
+        lint:
+          flake8-tidy-imports:
+            banned-api:
+              async_timeout:
+                msg: use asyncio.timeout()
+              asyncio.ensure_future:
+                msg: use asyncio.create_task() or a TaskGroup
+              asyncio.get_event_loop:
+                msg: use asyncio.run() at the entry point and asyncio.get_running_loop() inside coroutines
+              nest_asyncio:
+                msg: archived; call async code with await, or run it in a thread
+              passlib:
+                msg: passlib is unmaintained; use pwdlib, argon2-cffi or bcrypt
+              pkg_resources:
+                msg: use importlib.metadata / importlib.resources
+              jose:
+                msg: python-jose is unmaintained; use PyJWT or joserfc
+              pytz:
+                msg: use zoneinfo.ZoneInfo
+              distutils:
+                msg: removed in Python 3.12; use setuptools or packaging
+              imp:
+                msg: removed in Python 3.12; use importlib
+              asynchat:
+                msg: removed in Python 3.12; use asyncio
+              asyncore:
+                msg: removed in Python 3.12; use asyncio
+              smtpd:
+                msg: removed in Python 3.12; use aiosmtpd
+              aifc:
+                msg: removed in Python 3.13 (PEP 594)
+              audioop:
+                msg: removed in Python 3.13 (PEP 594)
+              cgi:
+                msg: removed in Python 3.13 (PEP 594); parse with email.message or a web framework
+              cgitb:
+                msg: removed in Python 3.13 (PEP 594)
+              chunk:
+                msg: removed in Python 3.13 (PEP 594)
+              crypt:
+                msg: removed in Python 3.13 (PEP 594); use hashlib or a password hashing library
+              imghdr:
+                msg: removed in Python 3.13 (PEP 594); use filetype or Pillow
+              mailcap:
+                msg: removed in Python 3.13 (PEP 594); use mimetypes
+              msilib:
+                msg: removed in Python 3.13 (PEP 594)
+              nis:
+                msg: removed in Python 3.13 (PEP 594)
+              nntplib:
+                msg: removed in Python 3.13 (PEP 594)
+              ossaudiodev:
+                msg: removed in Python 3.13 (PEP 594)
+              pipes:
+                msg: removed in Python 3.13 (PEP 594); use shlex.quote and subprocess
+              sndhdr:
+                msg: removed in Python 3.13 (PEP 594)
+              spwd:
+                msg: removed in Python 3.13 (PEP 594)
+              sunau:
+                msg: removed in Python 3.13 (PEP 594)
+              telnetlib:
+                msg: removed in Python 3.13 (PEP 594); use telnetlib3
+              uu:
+                msg: removed in Python 3.13 (PEP 594); use base64
+              xdrlib:
+                msg: removed in Python 3.13 (PEP 594)
+              lib2to3:
+                msg: removed in Python 3.13
+tests:
   match:
-    - "import async_timeout\n\n\nasync def f() -> None:\n    async with async_timeout.timeout(5):\n        pass\n"
-    - "import asyncio\n\n\nasync def main() -> None:\n    task = asyncio.ensure_future(asyncio.sleep(1))\n    await task\n"
-    - "import asyncio\n\n\ndef main() -> None:\n    loop = asyncio.get_event_loop()\n    loop.run_until_complete(asyncio.sleep(0))\n"
-    - "from asyncio import get_event_loop as gel\n\nloop = gel()\n"
-    - "import nest_asyncio\n\nnest_asyncio.apply()\n"
-    - "from passlib.context import CryptContext\n\npwd = CryptContext(schemes=[\"bcrypt\"])\n"
-    - "import pkg_resources\n\nversion = pkg_resources.get_distribution(\"requests\").version\n"
-    - "from jose import jwt\n\n\ndef decode(token: str, key: str) -> dict[str, object]:\n    return jwt.decode(token, key, algorithms=[\"HS256\"])\n"
-    - "from datetime import datetime\n\nimport pytz\n\nnow = datetime.now(pytz.timezone(\"Europe/Paris\"))\n"
-    - "import imp\nfrom distutils.version import LooseVersion\n\nimport cgi\n"
+    - files:
+        example.py: "import async_timeout\n\n\nasync def f() -> None:\n    async with async_timeout.timeout(5):\n        pass\n"
+    - files:
+        example.py: "import asyncio\n\n\nasync def main() -> None:\n    task = asyncio.ensure_future(asyncio.sleep(1))\n    await task\n"
+    - files:
+        example.py: "import asyncio\n\n\ndef main() -> None:\n    loop = asyncio.get_event_loop()\n    loop.run_until_complete(asyncio.sleep(0))\n"
+    - files:
+        example.py: "from asyncio import get_event_loop as gel\n\nloop = gel()\n"
+    - files:
+        example.py: "import nest_asyncio\n\nnest_asyncio.apply()\n"
+    - files:
+        example.py: "from passlib.context import CryptContext\n\npwd = CryptContext(schemes=[\"bcrypt\"])\n"
+    - files:
+        example.py: "import pkg_resources\n\nversion = pkg_resources.get_distribution(\"requests\").version\n"
+    - files:
+        example.py: "from jose import jwt\n\n\ndef decode(token: str, key: str) -> dict[str, object]:\n    return jwt.decode(token, key, algorithms=[\"HS256\"])\n"
+    - files:
+        example.py: "from datetime import datetime\n\nimport pytz\n\nnow = datetime.now(pytz.timezone(\"Europe/Paris\"))\n"
+    - files:
+        example.py: "import imp\nfrom distutils.version import LooseVersion\n\nimport cgi\n"
   no_match:
-    - "import asyncio\n\n\nasync def f() -> None:\n    async with asyncio.timeout(5):\n        pass\n"
-    - "import asyncio\n\n\nasync def main() -> None:\n    task = asyncio.create_task(asyncio.sleep(1))\n    await task\n"
-    - "import asyncio\n\n\nasync def work() -> None:\n    loop = asyncio.get_running_loop()\n    await loop.run_in_executor(None, print)\n\n\nasyncio.run(work())\n"
-    - "from pwdlib import PasswordHash\n\npwd = PasswordHash.recommended()\n"
-    - "from importlib.metadata import version\n\nv = version(\"requests\")\n"
-    - "import jwt\n\n\ndef decode(token: str, key: str) -> dict[str, object]:\n    return jwt.decode(token, key, algorithms=[\"HS256\"])\n"
-    - "from datetime import datetime\nfrom zoneinfo import ZoneInfo\n\nnow = datetime.now(ZoneInfo(\"Europe/Paris\"))\n"
-    - "import importlib\n\nfrom packaging.version import Version\n"
+    - files:
+        example.py: "import asyncio\n\n\nasync def f() -> None:\n    async with asyncio.timeout(5):\n        pass\n"
+    - files:
+        example.py: "import asyncio\n\n\nasync def main() -> None:\n    task = asyncio.create_task(asyncio.sleep(1))\n    await task\n"
+    - files:
+        example.py: "import asyncio\n\n\nasync def work() -> None:\n    loop = asyncio.get_running_loop()\n    await loop.run_in_executor(None, print)\n\n\nasyncio.run(work())\n"
+    - files:
+        example.py: "from pwdlib import PasswordHash\n\npwd = PasswordHash.recommended()\n"
+    - files:
+        example.py: "from importlib.metadata import version\n\nv = version(\"requests\")\n"
+    - files:
+        example.py: "import jwt\n\n\ndef decode(token: str, key: str) -> dict[str, object]:\n    return jwt.decode(token, key, algorithms=[\"HS256\"])\n"
+    - files:
+        example.py: "from datetime import datetime\nfrom zoneinfo import ZoneInfo\n\nnow = datetime.now(ZoneInfo(\"Europe/Paris\"))\n"
+    - files:
+        example.py: "import importlib\n\nfrom packaging.version import Version\n"

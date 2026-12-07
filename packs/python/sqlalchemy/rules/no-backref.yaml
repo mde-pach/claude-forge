@@ -1,14 +1,13 @@
-id: python/sqlalchemy/no-backref
 description: No relationship(backref=...). Declare both sides with back_populates.
 scope: {language: python}
 enforce:
-  - target: ast-grep
-    mode: forbid
-    rule:
-      pattern: "relationship($$$)"
-      has:
-        kind: argument_list
-        has: {kind: keyword_argument, has: {field: name, regex: "^backref$"}}
-examples:
-  match: ["posts = relationship(\"Post\", backref=\"author\")", "x = relationship(\"A\", backref=\"b\", lazy=\"selectin\")"]
-  no_match: ["posts: Mapped[list[Post]] = relationship(back_populates=\"author\")"]
+  - ast-grep:
+      rule:
+        pattern: "relationship($$$)"
+        has:
+          kind: argument_list
+          has: {kind: keyword_argument, has: {field: name, regex: "^backref$"}}
+tests:
+  match: [files: {example.py: "posts = relationship(\"Post\", backref=\"author\")"}, files: {example.py: "x = relationship(\"A\", backref=\"b\", lazy=\"selectin\")"}]
+  no_match: [files: {example.py: "posts: Mapped[list[Post]] = relationship(back_populates=\"author\")"}]
+  deps: [{ecosystem: pypi, name: sqlalchemy, version: 2.0.59}]

@@ -1,0 +1,255 @@
+//! Building the [`Report`] once from the plan, the decisions, the record, the change set and this machine
+//! (11.17). Nothing here decides anything: every value is read from the concept that owns it.
+
+mod machine;
+mod rules;
+mod tools;
+
+use forge_apply::setup::SetupProposal;
+use forge_apply::{Audience as ApplyAudience, ChangeSet, Record};
+use forge_core::FORGE_VERSION;
+use forge_core::output::Note;
+use forge_model::{Binding, Cause, Inactive, PackState, PersonSays, Plan, ProjectSays, Reason, Truth, Verdict};
+use forge_packs::Origin;
+use forge_packs::ids::Decidable;
+use forge_packs::model::condition::Atom;
+use forge_packs::model::items::Level;
+use forge_tools::{ToolSpecs, ToolTable};
+
+use super::unified::unified;
+use super::{ChangeLine, CommitCheck, ForgeLine, PackLine, PersonalLine, Report, Section, WhyLine};
+use crate::context::Context;
+use crate::pipeline::Prepared;
+use crate::project::Loaded;
+
+/// What a report is read from.
+pub(crate) struct Sources<'a, 'f, 'c> {
+    pub(crate) ctx: &'a Context<'a>,
+    pub(crate) loaded: &'a Loaded<'a>,
+    pub(crate) plan: &'a Plan<'f, 'c>,
+    pub(crate) prepared: &'a Prepared,
+    pub(crate) table: &'a ToolTable,
+    pub(crate) specs: &'a ToolSpecs,
+    pub(crate) setups: &'a [SetupProposal],
+    pub(crate) notes: Vec<Note>,
+    /// The audits run for this report (06.104).
+    pub(crate) audits: &'a crate::audit::Audits,
+}
+
+/// A verdict's deciding atoms, in one line (03.11): `<atom>: <what was seen>; …`.
+pub(crate) fn because(v: &Verdict<'_>) -> String {
+    let parts: Vec<String> = v
+        .deciding()
+        .iter()
+        .filter_map(|d| match &d.reason {
+            Reason::Atom { atom, seen, .. } => Some(format!("{}: {seen}", atom_text(atom))),
+            _ => None,
+        })
+        .collect();
+    if parts.is_empty() { "its condition".to_owned() } else { parts.join("; ") }
+}
+
+/// Every atom of a verdict's tree with what it saw.
+fn seen_atoms(v: &Verdict<'_>, out: &mut Vec<(*const Atom, String)>) {
+    match &v.reason {
+        Reason::Atom { atom, seen, .. } => out.push((std::ptr::from_ref(*atom), seen.to_string())),
+        Reason::Not(child) => seen_atoms(child, out),
+        Reason::All(children) | Reason::Any(children) => children.iter().for_each(|c| seen_atoms(c, out)),
+    }
+}
+
+/// An atom with its argument, as written in a condition (03.11): `files [never.flag]`, `env ACME_X`.
+pub(crate) fn atom_text(atom: &Atom) -> String {
+    fn list<T: std::fmt::Display>(items: impl IntoIterator<Item = T>) -> String {
+        format!("[{}]", items.into_iter().map(|i| i.to_string()).collect::<Vec<_>>().join(", "))
+    }
+    fn range(r: Option<&forge_core::version::VersionRange>) -> String {
+        r.map(|r| format!(" {r}")).unwrap_or_default()
+    }
+    let arg = match atom {
+        Atom::Files { globs, .. } | Atom::Sources(globs) => list(globs.patterns()),
+        Atom::Content { files, pattern, .. } => format!("{} /{pattern}/", list(files.patterns())),
+        Atom::Key(k) => {
+            let at = k.at.as_str();
+            if at.is_empty() { k.file.clone() } else { format!("{} {at}", k.file) }
+        }
+        Atom::Dep { names, range: r, .. } => format!("{}{}", names.join(" | "), range(r.as_ref())),
+        Atom::Declares(s) => s.to_string(),
+        Atom::Library(e) | Atom::Published(e) => e.to_string(),
+        Atom::Fact { fact, values, .. } => format!("{fact} = {}", values.join(" | ")),
+        Atom::Packs(p) => list(p),
+        Atom::Roles(r) => list(r),
+        Atom::Rules(r) => list(r),
+        Atom::Env { var, matches } => match matches {
+            Some(m) => format!("{var} /{m}/"),
+            None => var.clone(),
+        },
+        Atom::LocalFile { file, .. } => file.clone(),
+    };
+    format!("{} {arg}", atom.kind().as_str())
+}
+
+impl<'c> Sources<'_, '_, 'c> {
+    fn level(&self) -> Level {
+        self.plan.level()
+    }
+
+    fn packs(&self) -> Vec<PackLine> {
+        let units = self.plan.facts().units();
+        let mut out = Vec::new();
+        for (id, state) in self.plan.activation().states() {
+            match state {
+                PackState::Active { cause, .. } => {
+                    let reasons = match cause {
+                        Cause::UserLevel => vec!["user level".to_owned()],
+                        Cause::Added => vec!["added in forge.yaml".to_owned()],
+                        Cause::AncestorOfAdded(child) => {
+                            vec![format!("{child} is added in forge.yaml")]
+                        }
+                        Cause::Unconditional => vec!["no condition".to_owned()],
+                        Cause::Condition(per_unit) => per_unit
+                            .verdicts()
+                            .iter()
+                            .filter(|(_, v)| v.truth == Truth::True)
+                            .map(|(u, v)| format!("when holds in {}: {}", units.get(*u), because(v)))
+                            .collect(),
+                    };
+                    out.push(PackLine::Active { id: id.to_string(), reasons });
+                }
+                PackState::Inactive(why) => {
+                    // 168: status lists inactive project packs and inactive children of active packs; an inactive
+                    // bundled root pack only in `forge explain`.
+                    let project = self
+                        .plan
+                        .facts()
+                        .catalog()
+                        .pack(id)
+                        .is_some_and(|p| p.provenance.file.origin() == Origin::Project);
+                    let parent_active = id.parent().is_some_and(|p| self.plan.activation().at(&p).is_some());
+                    let why = match why {
+                        Inactive::OtherLevel => continue,
+                        Inactive::Removed => "removed in forge.yaml".to_owned(),
+                        Inactive::UnderRemoved(p) => format!("{p} is removed in forge.yaml"),
+                        Inactive::ParentInactive(p) => format!("{p} is not active"),
+                        Inactive::Condition(per_unit) => {
+                            per_unit.first().map_or_else(|| "its condition does not hold".to_owned(), because)
+                        }
+                    };
+                    let explain_only = !project && !parent_active && id.parent().is_none();
+                    if !project && !parent_active && !explain_only {
+                        continue;
+                    }
+                    out.push(PackLine::Inactive { id: id.to_string(), why, explain_only });
+                }
+            }
+        }
+        out
+    }
+
+    /// Every decided or undecided item, active here (07.12, 07.24).
+    fn decided(&self) -> Vec<(Decidable, &Binding)> {
+        let mut items: Vec<(Decidable, &Binding)> = Vec::new();
+        items.extend(
+            self.plan.rules().filter(|r| r.is_active()).map(|r| (Decidable::Rule(r.rule.id.clone()), &r.binding)),
+        );
+        items.extend(
+            self.plan.policies().filter(|p| p.is_active()).map(|p| (Decidable::Rule(p.policy.id.clone()), &p.binding)),
+        );
+        items.extend(
+            self.plan
+                .capabilities()
+                .filter(|c| c.placement.at().is_some())
+                .map(|c| (Decidable::Capability(c.capability.id.clone()), &c.binding)),
+        );
+        items.extend(
+            self.plan
+                .setups()
+                .filter(|s| s.placement.at().is_some())
+                .map(|s| (Decidable::Setup(s.setup.id.clone()), &s.binding)),
+        );
+        items
+    }
+}
+
+/// The changes of a change set, each as `forge diff` shows it.
+pub(crate) fn change_lines(cs: &ChangeSet) -> Vec<ChangeLine> {
+    cs.changes()
+        .iter()
+        .map(|c| {
+            let kind: Vec<String> = c.edits.iter().map(ToString::to_string).collect();
+            let mut path = c.path.to_string();
+            if c.audience == ApplyAudience::Machine {
+                path.push_str(" (this machine, not committed)");
+            }
+            // The marker is shown in the diff's header too: text output shows it (10.9).
+            ChangeLine {
+                diff: unified(&path, c.before.as_deref(), c.after.text()),
+                path,
+                ownership: c.ownership.into(),
+                kind: kind.join(", "),
+            }
+        })
+        .collect()
+}
+
+/// The report of one level.
+pub(crate) fn build(s: Sources<'_, '_, '_>) -> Report {
+    let (rules, counts) = s.rules();
+    let project = s.level() == Level::Project;
+    let mut undecided = Vec::new();
+    let mut personal = Vec::new();
+    let mut off = Vec::new();
+    if project {
+        for (id, b) in s.decided() {
+            match (&b.project, &b.person) {
+                (ProjectSays::Undecided, _) => undecided.push(id.to_string()),
+                (ProjectSays::Personal(_), p) => {
+                    personal.push(PersonalLine { id: id.to_string(), taken: matches!(p, PersonSays::Takes(_)) });
+                }
+                (ProjectSays::Off { reason, .. }, _) => off.push(WhyLine { id: id.to_string(), why: reason.clone() }),
+                (ProjectSays::Project(_), _) => {}
+            }
+        }
+    }
+    let record: &Record = s.prepared.changes.record_before();
+    let mut notes = s.notes.clone();
+    notes.extend(s.prepared.built.warnings.iter().map(|w| Note::new(forge_core::output::NoteKind::Config, w.clone())));
+    let setups = s.setups();
+    // 05.90: a declined include setup's line is a `config` note too.
+    notes.extend(setups.notes.iter().map(|t| Note::new(forge_core::output::NoteKind::Config, t.clone())));
+    // 11.10: one note per kind, `about` and text, whichever source said it.
+    let mut said = forge_core::output::Output::default();
+    notes.into_iter().for_each(|n| said.note(n));
+    let notes = said.notes;
+    let sections = [
+        Some(Section::Forge(ForgeLine {
+            version: FORGE_VERSION.to_owned(),
+            level: if project { "project" } else { "user" },
+            base: s.loaded.base().display().to_string(),
+            applied_with: record.applied_with().map(str::to_owned),
+        })),
+        Some(Section::Counts(counts)),
+        Some(Section::Packs(s.packs())),
+        Some(Section::Rules(rules)),
+        Some(Section::Undecided(undecided)),
+        Some(Section::Personal(personal)),
+        Some(Section::Off(off)),
+        Some(Section::NotApplicable(s.not_applicable())),
+        Some(Section::Capabilities(s.capabilities())),
+        Some(Section::Setups(setups)),
+        Some(Section::Roles(s.roles())),
+        Some(Section::Audits(s.audits())),
+        Some(Section::Tools(s.tools())),
+        Some(Section::Servers(s.servers())),
+        Some(Section::CommitCheck(if project {
+            s.commit_check()
+        } else {
+            CommitCheck { installed: false, state: "not at user level".to_owned() }
+        })),
+        Some(Section::Ci(s.ci())),
+        Some(Section::Changes(change_lines(&s.prepared.changes))),
+        Some(Section::Drift(s.prepared.changes.drift().iter().map(ToString::to_string).collect())),
+        Some(Section::Notes(notes)),
+    ];
+    Report(sections.into_iter().flatten().collect())
+}

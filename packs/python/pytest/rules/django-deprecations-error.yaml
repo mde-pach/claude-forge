@@ -1,24 +1,21 @@
-id: python/pytest/django-deprecations-error
 description: "When django is a dependency, pytest's filterwarnings turns Django's RemovedInNextVersionWarning (what the next Django release removes) into errors with \"error::django.utils.deprecation.RemovedInNextVersionWarning\" (or a bare \"error\"): as a warning it lets the tests pass on code the next release breaks."
-scope: {language: any}
 enforce:
-  - target: keys
-    # where pytest reads its settings (its adapter's config places), in its order: the first
-    # that holds is the project's
-    config: pytest
-    pick: first
-    assert:
-      - key: "ini_options.filterwarnings|filterwarnings"
-        op: contains-any
-        split: lines
-        ignore_space: true
-        values: ["error::django.utils.deprecation.RemovedInNextVersionWarning", error]
-        says: "pytest filterwarnings has no \"error::django.utils.deprecation.RemovedInNextVersionWarning\": django deprecations only warn, so tests pass on code the next django release breaks; add it"
+  - keys:
+      config: pytest
+      pick: first
+      assert:
+        - key: "ini_options.filterwarnings|filterwarnings"
+          op: contains-any
+          split: lines
+          ignore_space: true
+          values: ["error::django.utils.deprecation.RemovedInNextVersionWarning", error]
+          says: "pytest filterwarnings has no \"error::django.utils.deprecation.RemovedInNextVersionWarning\": django deprecations only warn, so tests pass on code the next django release breaks; add it"
 when:
-  deps: [{ecosystem: pypi, name: django, version: "*"}]
-examples:
+  dep: {ecosystem: pypi, name: django, version: '*'}
+tests:
   match:
     - files: {pyproject.toml: "[project]\nname = \"app\"\nversion = \"0.1.0\"\ndependencies = [\"django\"]\n\n[tool.pytest.ini_options]\nfilterwarnings = [\n    \"ignore::DeprecationWarning:botocore.*\",\n]\n"}
   no_match:
     - files: {pyproject.toml: "[project]\nname = \"app\"\nversion = \"0.1.0\"\ndependencies = [\"django\"]\n\n[tool.pytest.ini_options]\nfilterwarnings = [\n    \"error::django.utils.deprecation.RemovedInNextVersionWarning\",\n]\n"}
     - files: {pyproject.toml: "[project]\nname = \"app\"\nversion = \"0.1.0\"\ndependencies = [\"django\"]\n\n[tool.pytest.ini_options]\nfilterwarnings = [\n    \"ignore::DeprecationWarning:botocore.*\",\n]\n", pytest.ini: "[pytest]\nfilterwarnings =\n    error\n    ignore::DeprecationWarning:botocore.*\n"}
+  deps: [{ecosystem: pypi, name: django, version: 6.1.4}, {ecosystem: pypi, name: pytest, version: 9.2.0}]

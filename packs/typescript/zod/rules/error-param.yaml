@@ -1,21 +1,20 @@
-id: typescript/zod/error-param
 description: Zod 4 custom messages use the single error parameter ({ error }), not message, required_error, invalid_type_error or errorMap.
 scope: {language: typescript}
 enforce:
-  - target: ast-grep
-    mode: forbid
-    rule:
-      kind: pair
-      has: {field: key, regex: "^[\"']?(message|required_error|invalid_type_error|errorMap)[\"']?$"}
-      inside:
-        kind: object
+  - ast-grep:
+      rule:
+        kind: pair
+        has: {field: key, regex: "^[\"']?(message|required_error|invalid_type_error|errorMap)[\"']?$"}
         inside:
-          kind: arguments
+          kind: object
           inside:
-            kind: call_expression
-            has: {field: function, regex: "^z\\."}
+            kind: arguments
+            inside:
+              kind: call_expression
+              has: {field: function, regex: "^z\\."}
 when:
-  deps: [{ecosystem: npm, name: zod, version: ">=4.0.0"}]
-examples:
-  match: ["const S = z.string().min(5, { message: \"too short\" });", "const E = z.email({ message: \"bad email\" });", "const N = z.number({ required_error: \"required\" });"]
-  no_match: ["const S = z.string().min(5, { error: \"too short\" });", "const S = z.string().min(5, \"too short\");", "toast({ message: \"saved\" });", "form.setError(\"email\", { message: \"taken\" });"]
+  dep: {ecosystem: npm, name: zod, version: '>=4.0.0'}
+tests:
+  match: [files: {example.ts: "const S = z.string().min(5, { message: \"too short\" });"}, files: {example.ts: "const E = z.email({ message: \"bad email\" });"}, files: {example.ts: "const N = z.number({ required_error: \"required\" });"}]
+  no_match: [files: {example.ts: "const S = z.string().min(5, { error: \"too short\" });"}, files: {example.ts: "const S = z.string().min(5, \"too short\");"}, files: {example.ts: "toast({ message: \"saved\" });"}, files: {example.ts: "form.setError(\"email\", { message: \"taken\" });"}]
+  deps: [{ecosystem: npm, name: zod, version: 4.0.0}]

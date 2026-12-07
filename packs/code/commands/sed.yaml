@@ -1,0 +1,2 @@
+does: read
+options: {writes: [-i, --in-place]}

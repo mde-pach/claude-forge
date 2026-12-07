@@ -1,34 +1,43 @@
 ---
 import { Code } from "@astrojs/starlight/components";
 import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
-import { REPO_URL, schema } from "../../lib/data";
+import { schemas, url } from "../../lib/data";
 
-const schemas = [
-  { id: "pack", title: "pack.yaml", file: "pack.schema.json" },
-  { id: "rule", title: "Rule file", file: "rule.schema.json" },
-  { id: "forge", title: "forge.yaml", file: "forge.schema.json" },
-  { id: "capability", title: "Capability file", file: "capability.schema.json" },
-  { id: "offer", title: "Offer file", file: "offer.schema.json" },
-  { id: "adapter", title: "Adapter file", file: "adapter.schema.json" },
-  { id: "role", title: "Role file", file: "role.schema.json" },
-  { id: "language", title: "Language file", file: "language.schema.json" },
-] as const;
+const all = schemas();
+const slug = (name: string) => name.replace("/", "-");
+const TITLE: Record<string, string> = {
+  pack: "pack.yaml",
+  ecosystem: "ecosystem.yaml",
+  rule: "rules/<name>.yaml",
+  policy: "policies/<name>.yaml",
+  capability: "capabilities/<name>.yaml",
+  role: "roles/<name>.yaml",
+  tool: "tools/<tool>.yaml",
+  command: "commands/<cmd>.yaml",
+  setup: "setups/<name>/setup.yaml",
+  forge: "forge.yaml",
+  personal: "the personal file",
+};
+const title = (name: string) => TITLE[name] ?? (name.startsWith("data/") ? `${name}.yaml` : name);
 ---
 
 <StarlightPage
-  frontmatter={{ title: "Schemas", description: "The JSON Schemas (2020-12) Forge validates its inputs against: packs, rules, capabilities, offers, adapters, roles, languages and forge.yaml." }}
-  headings={schemas.map((s) => ({ depth: 2, slug: s.id, text: s.title }))}
+  frontmatter={{ title: "Schemas", description: "The JSON Schemas of every pack file kind, forge.yaml, the personal file and the engine's data names." }}
+  headings={all.map((s) => ({ depth: 2, slug: slug(s.name), text: title(s.name) }))}
 >
   <p>
-    These are the schemas Forge validates with. They are generated from the loader's own types in <code>crates/forge-packs</code>, whose tests fail while
-    <a href={`${REPO_URL}/tree/main/schemas`}><code>schemas/</code></a> differs from them. Point your editor's YAML language server at them for completion.
+    One JSON Schema per file kind, generated from the types the loader reads (<code>crates/forge-packs</code>, spec <a href={url("reference/spec/02-packs/")}>02.50</a>), then one per data
+    name the engine reads (<code>data/&lt;name&gt;.yaml</code>). A field a schema does not define is rejected at load. They are committed in <a href={`https://github.com/mde-pach/claude-forge/tree/main/schemas`}><code>schemas/</code></a>; regenerate them with
+    forge-packs' test <code>s02_50</code>, which writes them and fails while they differ. Point your editor's YAML language server at them for completion.
   </p>
   {
-    schemas.map((s) => (
+    all.map((s) => (
       <>
-        <h2 id={s.id}>{s.title}</h2>
-        <p><a href={`${REPO_URL}/blob/main/schemas/${s.file}`}><code>schemas/{s.file}</code></a></p>
-        <Code code={JSON.stringify(schema(s.id), null, 2)} lang="json" />
+        <h2 id={slug(s.name)}>{title(s.name)}</h2>
+        <details>
+          <summary><code>{s.name}.schema.json</code></summary>
+          <Code code={JSON.stringify(s.schema, null, 2)} lang="json" />
+        </details>
       </>
     ))
   }

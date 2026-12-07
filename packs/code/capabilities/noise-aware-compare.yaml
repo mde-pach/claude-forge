@@ -1,6 +1,5 @@
 # Aimed at the run-to-run noise a 2026 replay of performance patches found (arXiv 2607.01211);
 # no with/without measure yet. Wording original.
-id: code/noise-aware-compare
 description: Measure a performance change before and after with repeated runs, and claim only what beats the noise.
 relevant:
   - The task is to make code, a query, a build or a command faster or use less memory.
@@ -21,12 +20,3 @@ text: |
   3. Profile before editing and change what the profile shows is hot.
   4. Measure the changed code the same way and compare means with their spread. A difference inside the spread is not a result; say so.
   5. Run the correctness tests: a faster wrong answer is a regression.
-examples:
-  selected:
-    - "The CSV export takes 40 seconds for 1M rows; make it faster."
-    - "Did my last commit make the parser slower? Check."
-    - "Reduce peak memory of the nightly aggregation job."
-  not_selected:
-    - "Add a progress bar to the CSV export."
-    - "Explain why this query uses a sequential scan."
-    - "Speed up CI by caching the node_modules directory."

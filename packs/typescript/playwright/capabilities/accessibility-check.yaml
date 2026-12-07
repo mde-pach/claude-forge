@@ -1,6 +1,5 @@
 # Procedure after claude-wcag-skill, https://github.com/84emllc/claude-wcag-skill, written here from scratch
 # (its license is not stated in a form GitHub reads): with axe-core and the project's Playwright.
-id: typescript/playwright/accessibility-check
 description: Checking a web page for accessibility problems with axe-core in the project's Playwright, and by keyboard.
 relevant:
   - The task is to audit or fix a web page's accessibility, such as WCAG conformance, screen reader support or keyboard use.
@@ -13,10 +12,3 @@ text: |
   5. Rerun until the violations you fixed are gone; close the browser and stop the server you started.
 
   axe finds part of the problems only: say what was checked by hand and what was not.
-examples:
-  selected:
-    - "Make the signup form accessible, it fails WCAG AA."
-    - "Audit the dashboard for accessibility issues."
-  not_selected:
-    - "Add a signup form with email and password fields."
-    - "Translate the signup form into French."

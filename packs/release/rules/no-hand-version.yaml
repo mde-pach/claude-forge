@@ -1,18 +1,16 @@
-id: release/no-hand-version
 description: "A changed package.json version or pyproject.toml [project] version, which the release tooling sets; revert it unless the change is the release itself."
-scope: {language: any, files: ["**/package.json", "**/pyproject.toml"]}
+scope: {files: ["**/package.json", "**/pyproject.toml"]}
+severity: advice
 enforce:
-  - target: keys
-    files: [{file: "**/package.json"}]
-    advise: true
-    assert:
-      - {key: version, op: unchanged, says: "the version changed ({before} -> {after}); the release tooling sets versions, so revert it unless this change is the release itself"}
-  - target: keys
-    files: [{file: "**/pyproject.toml"}]
-    advise: true
-    assert:
-      - {key: project.version, op: unchanged, says: "the version changed ({before} -> {after}); the release tooling sets versions, so revert it unless this change is the release itself"}
-examples:
+  - keys:
+      files: [file: "**/package.json"]
+      assert:
+        - {key: version, op: unchanged, says: "the version changed ({before} -> {after}); the release tooling sets versions, so revert it unless this change is the release itself"}
+  - keys:
+      files: [file: "**/pyproject.toml"]
+      assert:
+        - {key: project.version, op: unchanged, says: "the version changed ({before} -> {after}); the release tooling sets versions, so revert it unless this change is the release itself"}
+tests:
   match:
     - head: {.changeset/config.json: "{\"baseBranch\": \"main\"}\n", package.json: "{\n  \"name\": \"@acme/sdk\",\n  \"version\": \"1.4.0\"\n}\n"}
       files: {package.json: "{\n  \"name\": \"@acme/sdk\",\n  \"version\": \"1.5.0\"\n}\n"}

@@ -1,0 +1,1 @@
+wrapper: {value: [-s, --signal, -k, --kill-after], operand: true}

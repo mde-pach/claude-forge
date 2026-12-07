@@ -1,12 +1,11 @@
-id: typescript/playwright/locators
 description: Use locators (getByRole, getByLabel, locator()), not element handles or waitForSelector/waitForNavigation.
 scope: {language: typescript, files: ["@e2e-tests", "**/*.spec.*"]}
 enforce:
-  - target: ast-grep
-    mode: forbid
-    rule:
-      kind: call_expression
-      has: {field: function, kind: member_expression, has: {field: property, regex: "^(\\$|\\$\\$|\\$eval|\\$\\$eval|waitForSelector|waitForNavigation)$"}}
-examples:
-  match: ["const btn = await page.$(\"#go\");", "await page.waitForNavigation();", "const n = await page.$$eval(\"li\", (els) => els.length);"]
-  no_match: ["await page.getByRole(\"button\", { name: \"Go\" }).click();", "await page.locator(\"#go\").click();", "const v = $(\"x\");"]
+  - ast-grep:
+      rule:
+        kind: call_expression
+        has: {field: function, kind: member_expression, has: {field: property, regex: "^(\\$|\\$\\$|\\$eval|\\$\\$eval|waitForSelector|waitForNavigation)$"}}
+tests:
+  match: [files: {e2e/example.ts: "const btn = await page.$(\"#go\");"}, files: {e2e/example.ts: "await page.waitForNavigation();"}, files: {e2e/example.ts: "const n = await page.$$eval(\"li\", (els) => els.length);"}]
+  no_match: [files: {e2e/example.ts: "await page.getByRole(\"button\", { name: \"Go\" }).click();"}, files: {e2e/example.ts: "await page.locator(\"#go\").click();"}, files: {e2e/example.ts: "const v = $(\"x\");"}]
+  deps: [{ecosystem: npm, name: '@playwright/test', version: 1.65.2}]

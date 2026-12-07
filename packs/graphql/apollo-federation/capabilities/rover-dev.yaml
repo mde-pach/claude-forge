@@ -1,6 +1,5 @@
 # Adapted from rover, https://github.com/apollographql/skills (skills/rover), MIT License, Copyright (c) 2024 Apollo
 # Graph, Inc.: composing the supergraph locally with rover dev and querying the router it runs.
-id: graphql/apollo-federation/rover-dev
 description: Composing the supergraph locally with rover dev and querying it end to end, to check a federated change.
 relevant:
   - The task changes a subgraph's schema, entities or resolvers in a federated GraphQL graph.
@@ -14,10 +13,3 @@ text: |
   3. Query through the router: `curl -s http://localhost:4000 -H 'Content-Type: application/json' -d '{"query":"{ ... }"}'` with a query that crosses subgraphs (an entity field resolved by another subgraph), and read `data` and `errors` (each error's `extensions.service` names the subgraph).
   4. Before pushing a schema: `rover subgraph check <graph@variant> --name <subgraph> --schema <file>` when the person has a GraphOS key; it reports composition and operation-breaking changes.
   5. Stop rover and the subgraphs you started.
-examples:
-  selected:
-    - "Add a reviews field to the Product entity from the reviews subgraph."
-    - "The federated query for order with its user returns null for user, fix it."
-  not_selected:
-    - "Write a README for the products subgraph."
-    - "Bump the Node version in the products subgraph's Dockerfile."

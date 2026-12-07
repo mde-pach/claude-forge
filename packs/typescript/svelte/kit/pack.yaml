@@ -1,5 +1,3 @@
-id: typescript/svelte/kit
 description: SvelteKit configuration.
-level: project
-detect:
-  deps_any: [{ecosystem: npm, name: "@sveltejs/kit"}]
+when:
+  dep: {ecosystem: npm, name: '@sveltejs/kit'}

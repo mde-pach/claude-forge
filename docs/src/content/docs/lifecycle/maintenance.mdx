@@ -1,28 +1,93 @@
 ---
 title: Status, diff and remove
-description: Inspect the setup, preview changes, and take it out again.
+description: forge status, forge explain, forge diff and forge remove.
 ---
 
-## Inspecting
+`forge status`, `forge explain` and `forge diff` render one report, built from the plan, the decisions, the record and
+the disk; the same state gives the same answer from each. Each takes `--json` and `--user`.
 
-- `forge status` lists the active packs and rules, how each rule is enforced here, drift since the last apply, missing tools, and the notes Forge kept for you (a check that could not run, what is not enforced, environment notes). `--json` prints one JSON object.
-- `forge explain <rule id>` prints the rule's file and where it is enforced here.
-- `forge diff` shows what `forge apply` would change, and exits 1 when anything differs.
+## forge status
 
-## Removing
+```sh
+forge status
+forge status --json
+```
 
-`forge remove` deletes what the lock records: the rules files, exactly the settings entries Forge appended, the pre-commit hook or the hook manager block, and the lock itself. Your own settings entries stay.
+The whole report, section by section:
 
-It also takes out what apply set up for an MCP server: its project files (`.serena/project.yml`, `.serena/.gitignore`), the state the server keeps beside them (what Forge's `.gitignore` there ignores: `.serena/cache/`, `.serena/project.local.yml`), the directory once nothing else is left in it (your own files there, such as Serena memories you wrote, are kept), and the plugin Forge turned off for the project because it duplicated the server (its `false` in `.claude/settings.local.json`), which comes back on.
+| Section | What it says |
+|---|---|
+| `forge` | the running version, the level, and the Forge version that last applied |
+| `counts` | rules active, enforced here, not enforced here |
+| `packs` | each active pack with its units and why (its condition, `forge.yaml`, the user level); for an inactive pack, the part of its condition that failed |
+| `rules` | each rule and policy with its decision and one line per enforcement: in effect here, or why not |
+| `undecided`, `personal`, `off` | the items awaiting a decision, the ones left to each person (and whether you take them), and the ones turned off with their reasons |
+| `not_applicable` | active rules whose run-time condition does not hold on this machine |
+| `capabilities` | whether the selector is on here, and each capability's delivery, availability and counts |
+| `setups` | open setups, or `Setups: complete` |
+| `roles` | each file role's effective patterns and where they came from |
+| `audits` | each tool-config audit: `satisfied`, `unsatisfied`, `skipped` or `unavailable`, with why |
+| `tools` | missing tools, installed releases that cannot do what a rule asks, tool pins |
+| `servers` | the repository's servers (type service, LSP hub, MCP servers) and their state |
+| `commit_check` | whether the commit check is installed |
+| `ci` | the commands to run in CI |
+| `changes` | what `forge apply` would change |
+| `drift` | files and entries changed since Forge wrote them |
+| `notes` | everything else for you: missing tools, skipped checks, Forge failures |
 
-Forge's review agent, `~/.claude/agents/quality-reviewer.md`, is in your Claude Code user config and shared by every project: `forge remove` in a project leaves it, `forge remove --user` deletes it (a file of that name that is not Forge's is left).
+`forge status` exits 0 whenever it can build the report.
 
-### What stays after remove
+## forge explain
 
-The setup offers you accepted during `forge apply` changed the project's own files, and they stay: they are the project's from then on, part of its history, and other tools and people may now rely on them. Forge removes only what it owns. These are, depending on the stack:
+```sh
+forge explain python/django
+forge explain python/django/makemigrations
+```
 
-- dependencies added with your package manager (pytest-socket, pytest-randomly and pytest-timeout; nock; Testcontainers) and the lock files that commands such as `uv lock` or `npm install --package-lock-only` created or updated;
-- settings written into your tool configs: pytest's `addopts`, `timeout`, `xfail_strict` and `filterwarnings` entries; the test runner's setup file (`test/no-network.ts`) and its config keys (Vitest, Jest, bunfig); the package managers' cooldowns (`[tool.uv]`, `.npmrc`, `pnpm-workspace.yaml`, `.yarnrc.yml`, `bunfig.toml`, `devEngines`); Dependabot's cooldown;
-- tool configs Forge created from the packs' templates (`ruff.toml`, `biome.json`).
+One pack, rule, policy, capability or setup: its file, then everything the report says about it. For a rule: its
+decision, its units, each enforcement in effect here or why not, its audit. For a pack: why it is or is not active,
+and its items. An unknown id prints `forge: unknown id <id>` and exits 2.
 
-Undo any of them as you would any other change to your project (`git revert`, or remove the dependency with your package manager).
+## forge diff
+
+```sh
+forge diff
+```
+
+The report's `changes` and `drift`: each change as a unified diff of its file, each drift as one line, such as
+`.forge/tools/ruff.toml: modified since forge wrote it`. It writes
+nothing, and exits 1 when there is a change or a drift, else 0. `forge apply --dry-run` prints the same.
+
+## Drift
+
+Drift is a difference between the disk and the record of the last apply:
+
+| Kind | Example line |
+|---|---|
+| modified | `<path>: modified since forge wrote it` |
+| missing | `<path>: missing` |
+| not Forge's | `<path>: not forge's (forge would create it)` |
+| entry missing | `<file>: <key> <value> is missing` |
+| entry overridden | `<file>: <key> is <actual> (forge wrote <recorded>)` |
+| block modified | `<file>: forge's block was modified` |
+| include missing | `<file>: <key> is absent (forge wrote <recorded>)` |
+
+A missing file or entry is written again by the next `forge apply`. An entry you changed is left as you set it.
+Modified and not-Forge's files stop apply until you pass `--force` or move them away.
+
+## forge remove
+
+```sh
+forge remove --dry-run   # what it would take out
+forge remove
+```
+
+`forge remove` takes out exactly what the record holds and nothing else: it deletes the files Forge owns, removes its
+settings entries, hook-manager block and include lines (deleting a config it created that holds nothing else), then
+deletes the record. After `forge apply` then `forge remove`, every file is as it was before, except the changes of
+setups you accepted: those are yours.
+
+It asks before changing shared files (`--yes` confirms), stops on drifted files as apply does (`--force` deletes them),
+and never removes an entry it did not record. Run in a project it leaves the user level alone; `forge remove --user`
+leaves every project alone. On a machine with no machine record (another clone), it leaves the machine files in place
+and says so.

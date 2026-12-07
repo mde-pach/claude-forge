@@ -1,0 +1,3423 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "description": {
+      "type": "string",
+      "pattern": "^[^\\n\\t]+$"
+    },
+    "label": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "source": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/SourceEntry"
+      },
+      "description": "Where the executable comes from, in order.",
+      "minItems": 1
+    },
+    "packages": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": {
+        "type": "string"
+      },
+      "description": "The tool's package in each ecosystem."
+    },
+    "substitutes": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "$ref": "#/$defs/Substitute"
+      }
+    },
+    "version": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/VersionRead"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "versions": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Versions"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "operations": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": {
+        "$ref": "#/$defs/Operation"
+      }
+    },
+    "usage": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Usage"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The usage error signature; `null`: the tool has none."
+    },
+    "env": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "codes": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Codes"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "config": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Config"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "audit": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Audit"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "read": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": {
+        "$ref": "#/$defs/Reader"
+      }
+    },
+    "diagnostics": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Diagnostics"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "provision": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Provision"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "serve": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Serve"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "description",
+    "source"
+  ],
+  "description": "An external program Forge finds or supplies, drives, reads, audits and may serve. Its id is the file stem.",
+  "title": "ToolFile",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "SourceEntry": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/SourceKind"
+        },
+        {
+          "$ref": "#/$defs/ProjectEntry"
+        },
+        {
+          "$ref": "#/$defs/PathEntry"
+        }
+      ],
+      "description": "A bare kind, or a one-key map with the kind's options."
+    },
+    "SourceKind": {
+      "type": "string",
+      "enum": [
+        "project",
+        "pinned",
+        "path"
+      ]
+    },
+    "ProjectEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "project": {
+          "$ref": "#/$defs/ProjectOptions"
+        }
+      },
+      "required": [
+        "project"
+      ]
+    },
+    "ProjectOptions": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "configured": {
+          "enum": [
+            true,
+            null
+          ]
+        },
+        "runtime": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "PathEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "$ref": "#/$defs/PathOptions"
+        }
+      },
+      "required": [
+        "path"
+      ]
+    },
+    "PathOptions": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "path_names": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "path_names"
+      ]
+    },
+    "Substitute": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "tool": {
+          "type": "string"
+        },
+        "when": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Condition"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "when_unavailable": {
+          "enum": [
+            true,
+            null
+          ]
+        }
+      },
+      "required": [
+        "tool"
+      ]
+    },
+    "Condition": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "all": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/Condition"
+          },
+          "description": "Holds when every condition holds."
+        },
+        "any": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/Condition"
+          },
+          "description": "Holds when one condition holds."
+        },
+        "not": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Condition"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Holds when the condition does not."
+        },
+        "files": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FilesAtom"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A file of the unit matches one glob; a glob ending in `/` matches a directory holding a file."
+        },
+        "sources": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "description": "A file of the unit matches one glob and is in no role marked `non_source`."
+        },
+        "content": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ContentAtom"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A line of a matching file matches the pattern."
+        },
+        "key": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/KeyAtom"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A file parses and holds a key."
+        },
+        "dep": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DepAtom"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "One of the names is a dependency of the unit, in the range."
+        },
+        "declares": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "That dependency source declares a dependency in the unit."
+        },
+        "library": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The unit publishes a library to that ecosystem."
+        },
+        "published": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The repository shows evidence of publishing to that ecosystem."
+        },
+        "facts": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": {
+            "$ref": "#/$defs/OneOrMany2"
+          },
+          "description": "Each fact has one of its values in the unit."
+        },
+        "packs": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "description": "One of the packs is active in the unit."
+        },
+        "roles": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "description": "One of the roles matches a file of the unit."
+        },
+        "rules": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "description": "One of the rules is active in the unit and decided `project` or undecided (setup sites only)."
+        },
+        "env": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EnvAtom"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The environment variable is set, not empty, and matches (run time)."
+        },
+        "local_file": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LocalFileAtom"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The file exists on this machine and a line matches (run time)."
+        }
+      },
+      "description": "A condition: a mapping of atoms and combinators, holding when each of its keys holds.",
+      "minProperties": 1
+    },
+    "FilesAtom": {
+      "anyOf": [
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        {
+          "$ref": "#/$defs/FilesIn"
+        }
+      ],
+      "description": "Globs, or globs with the places they are matched in."
+    },
+    "FilesIn": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "globs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "in": {
+          "$ref": "#/$defs/OneOrMany",
+          "description": "Where the globs are matched: the unit, the repository root (`project`), or both."
+        }
+      },
+      "required": [
+        "globs",
+        "in"
+      ]
+    },
+    "OneOrMany": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Place"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Place"
+          }
+        }
+      ],
+      "description": "One value or a list of them."
+    },
+    "Place": {
+      "type": "string",
+      "enum": [
+        "unit",
+        "project"
+      ],
+      "description": "Where an atom or a pin is looked for (spec 03: `in: [unit | project]`)."
+    },
+    "ContentAtom": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "pattern": {
+          "type": "string"
+        },
+        "in": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/Place"
+          }
+        }
+      },
+      "required": [
+        "files",
+        "pattern"
+      ]
+    },
+    "KeyAtom": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The file; only a library entry's `key` may leave it out (it reads the entry's `file`)."
+        },
+        "at": {
+          "type": "string",
+          "description": "The dotted key; `\"\"`: the file parses."
+        },
+        "is": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ValueKind"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "equals": true,
+        "nonempty": {
+          "enum": [
+            true,
+            null
+          ]
+        },
+        "matches": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "in": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/Place"
+          }
+        }
+      },
+      "required": [
+        "at"
+      ]
+    },
+    "ValueKind": {
+      "type": "string",
+      "enum": [
+        "string",
+        "list",
+        "table",
+        "bool",
+        "number",
+        "null"
+      ],
+      "description": "The kind of a value a `key` atom tests (`is`)."
+    },
+    "DepAtom": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ecosystem": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "One of `ecosystem` and `source`."
+        },
+        "source": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "A named dependency source: what it declares."
+        },
+        "name": {
+          "$ref": "#/$defs/OneOrMany2"
+        },
+        "version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "in": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/Place"
+          }
+        }
+      },
+      "required": [
+        "name"
+      ]
+    },
+    "OneOrMany2": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      ],
+      "description": "One value or a list of them."
+    },
+    "EnvAtom": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "var": {
+          "type": "string"
+        },
+        "matches": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "var"
+      ]
+    },
+    "LocalFileAtom": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "type": "string"
+        },
+        "pattern": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "in": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/Place"
+          }
+        }
+      },
+      "required": [
+        "file"
+      ]
+    },
+    "VersionRead": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "from": {
+          "$ref": "#/$defs/VersionFrom",
+          "description": "Where it is read."
+        },
+        "args": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The words that print the version (`--version` by default).",
+          "default": [
+            "--version"
+          ]
+        },
+        "cached": {
+          "type": "boolean",
+          "description": "Whether the answer is kept in `<state>/facts/` while the executable's identity holds (06.12, 06.13); else\nit is asked once per run.",
+          "default": true
+        },
+        "uncovered": {
+          "$ref": "#/$defs/Uncovered",
+          "description": "What an uncovered version gives."
+        }
+      },
+      "description": "The `version` section."
+    },
+    "VersionFrom": {
+      "type": "string",
+      "enum": [
+        "output",
+        "manifest"
+      ],
+      "description": "Where the version is read."
+    },
+    "Uncovered": {
+      "type": "string",
+      "enum": [
+        "note",
+        "absent"
+      ],
+      "description": "What an uncovered version resolves to (06.28)."
+    },
+    "Versions": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "verified": {
+          "type": "string"
+        },
+        "ranges": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Range"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "verified",
+        "ranges"
+      ]
+    },
+    "Range": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "from": {
+          "type": "string"
+        },
+        "to": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source": {
+          "type": "string",
+          "description": "The changelog or release notes for this boundary.",
+          "minLength": 1
+        },
+        "ops": {
+          "type": "object",
+          "additionalProperties": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "description": "Each declared operation's template on this range: words, or `null` when the range cannot do it."
+        }
+      },
+      "required": [
+        "from",
+        "source",
+        "ops"
+      ]
+    },
+    "Operation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "params": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0,
+          "description": "Its declared parameter count.",
+          "default": 0
+        },
+        "rest": {
+          "type": "boolean",
+          "description": "Whether more arguments may follow.",
+          "default": false
+        },
+        "files": {
+          "$ref": "#/$defs/OpFiles",
+          "description": "The files it takes."
+        },
+        "stdin": {
+          "type": "boolean",
+          "description": "Whether it reads standard input (`stdin: true`); never read as a usage error (06.48).",
+          "default": false
+        },
+        "base": {
+          "type": "boolean",
+          "description": "Whether its template takes the base (`{base}`).",
+          "default": false
+        },
+        "formats": {
+          "enum": [
+            true,
+            null
+          ],
+          "description": "It formats bytes: reads them on standard input, prints them formatted, `{file}` naming their path (06.148).",
+          "default": false
+        }
+      },
+      "description": "A declared operation (spec 06 `operations`)."
+    },
+    "OpFiles": {
+      "type": "string",
+      "enum": [
+        "none",
+        "one",
+        "many"
+      ],
+      "description": "The files an operation takes."
+    },
+    "Usage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "exit": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "minItems": 1
+        },
+        "pattern": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "exit",
+        "pattern"
+      ]
+    },
+    "Codes": {
+      "type": "object",
+      "properties": {
+        "list": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "renames": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/Rename"
+          }
+        }
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/CodeSince"
+      },
+      "description": "`list`, `renames`, and one `{since}` per code."
+    },
+    "Rename": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "since": {
+          "type": "string"
+        },
+        "earlier": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "code",
+        "since",
+        "earlier"
+      ]
+    },
+    "CodeSince": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "since": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "since"
+      ]
+    },
+    "Config": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "locations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Location"
+          },
+          "description": "The locations, in the tool's search order."
+        },
+        "dialect": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Dialect"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The format."
+        },
+        "layering": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Layering"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How Forge's settings reach the tool."
+        },
+        "base": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The text Forge's layer starts with."
+        },
+        "create": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The file created where the tool is called and not configured."
+        },
+        "replaces": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Project keys that replace what Forge's layer sets, with their additive key (06.65).",
+          "default": {}
+        },
+        "personal": {
+          "$ref": "#/$defs/Personal",
+          "description": "The personal layer."
+        }
+      },
+      "description": "The `config` section."
+    },
+    "Location": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "type": "string"
+        },
+        "table": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "section": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "always": {
+          "const": true,
+          "default": false
+        },
+        "ends_search": {
+          "const": true,
+          "default": false
+        }
+      },
+      "required": [
+        "file"
+      ],
+      "description": "A place where the project configures the tool."
+    },
+    "Dialect": {
+      "type": "string",
+      "enum": [
+        "toml",
+        "json",
+        "yaml",
+        "eslint-flat"
+      ],
+      "description": "How Forge reads and edits one config format (spec 06 \"Dialect\")."
+    },
+    "Layering": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "include": {
+              "$ref": "#/$defs/Include"
+            }
+          },
+          "required": [
+            "include"
+          ],
+          "additionalProperties": false,
+          "description": "`include`."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "owned_keys": {
+              "$ref": "#/$defs/OwnedKeys"
+            }
+          },
+          "required": [
+            "owned_keys"
+          ],
+          "additionalProperties": false,
+          "description": "`owned_keys`."
+        }
+      ],
+      "description": "How Forge's settings reach the tool (spec 06 \"Layering\")."
+    },
+    "Include": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "type": "string",
+          "description": "Forge's layer's file name under `.forge/tools/`."
+        },
+        "key": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The key that includes (`extend`, `extends`); `None` for a module import (`eslint-flat`)."
+        },
+        "list": {
+          "const": true,
+          "description": "Whether the key holds a list of paths (else one path).",
+          "default": false
+        },
+        "dot": {
+          "const": true,
+          "description": "Whether the path is written `./.forge/tools/x` at the root.",
+          "default": false
+        }
+      },
+      "required": [
+        "file"
+      ],
+      "description": "The project's config includes Forge's layer with the tool's own mechanism."
+    },
+    "OwnedKeys": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "table": {
+          "type": "string",
+          "description": "The key path of the table holding the codes, relative to the tool's table."
+        },
+        "level": {
+          "description": "The level each code gets."
+        }
+      },
+      "required": [
+        "table",
+        "level"
+      ],
+      "description": "Forge writes owned keys into the project's config (the tool includes nothing)."
+    },
+    "Personal": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "arg": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The option naming a config file, appended with the layer's path."
+        },
+        "env": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The variable set to the root personal layer's path in the agent's session."
+        }
+      },
+      "description": "How a person's personal layer reaches the tool (06.45, 06.69)."
+    },
+    "Audit": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "op": {
+          "type": "string",
+          "description": "The operation run on each test."
+        },
+        "example": {
+          "$ref": "#/$defs/Example",
+          "description": "How a test is handed over."
+        },
+        "report": {
+          "$ref": "#/$defs/AuditReport",
+          "description": "The reader."
+        },
+        "effective": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Effective"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The config reading."
+        },
+        "applies": {
+          "$ref": "#/$defs/Applies",
+          "description": "Where it applies."
+        },
+        "unsatisfied": {
+          "type": "string",
+          "description": "The reason an unsatisfied audit counts under (06.113).",
+          "pattern": "^[^\\n\\t]+$"
+        }
+      },
+      "required": [
+        "op",
+        "example",
+        "report",
+        "applies",
+        "unsatisfied"
+      ],
+      "description": "The `audit` section."
+    },
+    "Example": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ExampleGiven"
+        },
+        {
+          "$ref": "#/$defs/ExampleConfigEntry"
+        }
+      ],
+      "description": "How a test is handed to the tool (`audit.example`, 06.109)."
+    },
+    "ExampleGiven": {
+      "type": "string",
+      "enum": [
+        "stdin",
+        "file",
+        "files"
+      ],
+      "description": "How a test is handed to the tool, as a word (`stdin`, `file`, `files`)."
+    },
+    "ExampleConfigEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "config": {
+          "$ref": "#/$defs/ExampleConfig"
+        }
+      },
+      "required": [
+        "config"
+      ]
+    },
+    "ExampleConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "file",
+        "text"
+      ]
+    },
+    "AuditReport": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "format": {
+          "$ref": "#/$defs/Format",
+          "description": "The format."
+        },
+        "json": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/JsonRead"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How a JSON report is read."
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LinePattern"
+          },
+          "description": "Line patterns."
+        },
+        "severity": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SeverityMap"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Severity; every finding an error when absent."
+        },
+        "skips": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/AuditSkip"
+          },
+          "description": "Skips."
+        }
+      },
+      "description": "The audit's reader (06.110): a reader's line reading, with skips that name their text."
+    },
+    "Format": {
+      "type": "string",
+      "enum": [
+        "lines",
+        "json",
+        "annotations"
+      ],
+      "description": "The output format (`format`)."
+    },
+    "JsonRead": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "type": "string"
+        },
+        "fields": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/JsonField"
+          }
+        }
+      },
+      "required": [
+        "items",
+        "fields"
+      ],
+      "description": "`json: {items, fields}` (06.76)."
+    },
+    "JsonField": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        {
+          "$ref": "#/$defs/FieldSpec"
+        }
+      ]
+    },
+    "FieldSpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OneOrMany2"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "join": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "except": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "quoted": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "lookup": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Lookup"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "Lookup": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "list": {
+          "type": "string",
+          "description": "The list."
+        },
+        "by": {
+          "type": "string",
+          "description": "The key of each element compared."
+        },
+        "is": {
+          "type": "string",
+          "description": "The item's field it is compared with."
+        },
+        "take": {
+          "type": "string",
+          "description": "The element's key taken."
+        }
+      },
+      "required": [
+        "list",
+        "by",
+        "is",
+        "take"
+      ],
+      "description": "A field taken from another list of the document (`lookup`)."
+    },
+    "LinePattern": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "on": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The text matched on a JSON item (`{message}` by default)."
+        },
+        "pattern": {
+          "type": "string",
+          "description": "The pattern; its named groups become fields."
+        },
+        "says": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The message template (`{message}` by default)."
+        },
+        "role": {
+          "$ref": "#/$defs/LineRole",
+          "description": "What it does."
+        },
+        "once": {
+          "const": true,
+          "description": "Only the first enforcement that reads the run reports its findings (06.72).",
+          "default": false
+        },
+        "sets": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Fields set from templates.",
+          "default": {}
+        }
+      },
+      "required": [
+        "pattern"
+      ],
+      "description": "A line pattern (`lines[]`)."
+    },
+    "LineRole": {
+      "type": "string",
+      "enum": [
+        "finding",
+        "start",
+        "adds",
+        "end"
+      ],
+      "description": "What a line pattern does (`role`)."
+    },
+    "SeverityMap": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "field": {
+          "type": "string",
+          "description": "The field holding the level (`level` by default).",
+          "default": "level"
+        },
+        "error": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Levels that block (`*`: every one).",
+          "default": []
+        },
+        "advice": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Levels that never block (`*`: every other).",
+          "default": []
+        }
+      },
+      "description": "`severity`: which levels are errors, which advice, the rest no finding (06.79)."
+    },
+    "AuditSkip": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "on": {
+          "type": "string",
+          "description": "The template over the diagnostic's fields."
+        },
+        "pattern": {
+          "type": "string",
+          "description": "The pattern."
+        },
+        "says": {
+          "type": "string",
+          "description": "The skip's text."
+        }
+      },
+      "required": [
+        "on",
+        "pattern",
+        "says"
+      ],
+      "description": "A skip of the audit's report: a diagnostic matching `pattern` on the `on` template makes the audit `skipped`."
+    },
+    "Effective": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "op": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "An operation printing the effective config (given an empty file in the rule's scope)."
+        },
+        "text": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EffectiveText"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How that operation's text names the codes on."
+        },
+        "at": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CodeAt"
+          },
+          "description": "Where codes sit in the config."
+        },
+        "on": {
+          "type": "array",
+          "items": true,
+          "description": "The levels that count as on (the first is the one Forge writes).",
+          "default": []
+        }
+      },
+      "description": "How the audit reads whether a code is on in the config the tool runs with (06.108)."
+    },
+    "EffectiveText": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "after": {
+          "type": "string",
+          "description": "The line that starts the list."
+        },
+        "until": {
+          "type": "string",
+          "description": "The line that ends it."
+        },
+        "code": {
+          "type": "string",
+          "description": "A code (its `code` group, else the whole match)."
+        }
+      },
+      "required": [
+        "after",
+        "until",
+        "code"
+      ],
+      "description": "Codes on, read from an operation's text: the lines after the line `after`, until the line `until` (both\ntexts, compared with the trimmed line), each code matching `code`."
+    },
+    "CodeAt": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "type": "string",
+          "description": "The code pattern."
+        },
+        "pointers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The pointers, tried in order."
+        },
+        "options": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Where a code it places has its options (06.146): a pointer with `{code}` and the pattern's named groups."
+        }
+      },
+      "required": [
+        "code",
+        "pointers"
+      ],
+      "description": "Where a code sits in the tool's config: codes matching `code` sit at `pointers` (JSON pointers whose `{group}`\nplaceholders are the pattern's named groups)."
+    },
+    "Applies": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The unit configures the tool through one of these files.",
+          "default": []
+        },
+        "sources": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AppliesSources"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A plain-sources unit."
+        },
+        "deps": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "The unit depends on the tool's package, by ecosystem.",
+          "default": {}
+        }
+      },
+      "description": "Where the tool applies (06.105)."
+    },
+    "AppliesSources": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Globs of the sources."
+        },
+        "without": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Top-level files that rule it out."
+        }
+      },
+      "required": [
+        "files",
+        "without"
+      ],
+      "description": "A plain-sources unit: it has one of `files` and none of `without` (06.105)."
+    },
+    "Reader": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "when": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Condition"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "args": {
+          "$ref": "#/$defs/ReaderArgs",
+          "description": "What it appends to the arguments."
+        },
+        "files": {
+          "$ref": "#/$defs/ReaderFiles",
+          "description": "The files it gets."
+        },
+        "role": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The role of those files."
+        },
+        "names": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "File names (`top`, `cannot`).",
+          "default": []
+        },
+        "each": {
+          "$ref": "#/$defs/ReaderEach",
+          "description": "How often it runs."
+        },
+        "writes": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/Written"
+          },
+          "description": "The files it writes, by placeholder."
+        },
+        "copies": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Copies"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Whether it runs on Forge's copies of its files, and what they neutralise."
+        },
+        "base": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BaseCopy"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The base copy it needs."
+        },
+        "report": {
+          "$ref": "#/$defs/ReportFile",
+          "description": "Where its report is."
+        },
+        "cannot": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Cannot"
+          },
+          "description": "File names it cannot check, with the note."
+        },
+        "shared": {
+          "const": true,
+          "description": "Whether one run serves every enforcement that reads it (06.72).",
+          "default": false
+        },
+        "exit": {
+          "$ref": "#/$defs/Exit",
+          "description": "The exit statuses."
+        },
+        "fails": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The note when it could not run."
+        },
+        "fails_on": {
+          "$ref": "#/$defs/FailsOn",
+          "description": "That note's kind."
+        },
+        "skips": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Skip"
+          },
+          "description": "Skips."
+        },
+        "format": {
+          "$ref": "#/$defs/Format",
+          "description": "The format."
+        },
+        "json": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/JsonRead"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How a JSON report is read."
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LinePattern"
+          },
+          "description": "Line patterns."
+        },
+        "severity": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SeverityMap"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Severity; every finding an error when absent."
+        },
+        "unmatched": {
+          "const": true,
+          "description": "Whether lines no pattern matches are findings without a location.",
+          "default": false
+        },
+        "on_file": {
+          "const": true,
+          "description": "Whether a finding without a path is about the run's file.",
+          "default": false
+        },
+        "zero_based": {
+          "const": true,
+          "description": "Whether lines and columns count from 0.",
+          "default": false
+        },
+        "keep": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "A data key of codes kept."
+        },
+        "attribute": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Attribute"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Attribution."
+        }
+      },
+      "description": "A reader (`read.<op>`)."
+    },
+    "ReaderArgs": {
+      "type": "string",
+      "enum": [
+        "files",
+        "codes"
+      ],
+      "description": "What the reader appends to the operation's arguments (`args`)."
+    },
+    "ReaderFiles": {
+      "type": "string",
+      "enum": [
+        "given",
+        "scope",
+        "change",
+        "none",
+        "top"
+      ],
+      "description": "Which files the reader gets (`files`)."
+    },
+    "ReaderEach": {
+      "type": "string",
+      "enum": [
+        "run",
+        "file",
+        "dir"
+      ],
+      "description": "How often the operation runs (`each`)."
+    },
+    "Written": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "type": "string"
+        },
+        "text": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "data": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "blocks": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/KeptBlocks"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "file"
+      ],
+      "description": "A file Forge writes for the run, named by a placeholder (`writes.<name>`)."
+    },
+    "KeptBlocks": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "keep": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "files",
+        "keep"
+      ]
+    },
+    "Copies": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "neutralise": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Texts neutralised in the copies.",
+          "default": {}
+        }
+      },
+      "description": "Forge's copies of the files (`copies`): the operation runs from a directory holding only them, so the\nproject's own files there (an ignore file, a config) are not read."
+    },
+    "BaseCopy": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "files": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "tree": {
+          "const": true,
+          "default": false
+        }
+      },
+      "description": "The base copy a reader needs (`base`)."
+    },
+    "ReportFile": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "const": true
+        }
+      ],
+      "description": "Where the report is read from (`report`)."
+    },
+    "Cannot": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "names": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The file names."
+        },
+        "says": {
+          "type": "string",
+          "description": "The note."
+        }
+      },
+      "required": [
+        "names",
+        "says"
+      ],
+      "description": "File names a reader cannot check, with the note (`cannot[]`)."
+    },
+    "Exit": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ok": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "description": "The statuses meaning it ran (`[0]` by default).",
+          "default": [
+            0
+          ]
+        },
+        "found": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "description": "The statuses meaning it found something.",
+          "default": []
+        }
+      },
+      "description": "The exit statuses (`exit`)."
+    },
+    "FailsOn": {
+      "type": "string",
+      "enum": [
+        "machine"
+      ],
+      "description": "Which note a run that could not run gives (`fails_on`)."
+    },
+    "Skip": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "pattern": {
+          "type": "string",
+          "description": "The pattern."
+        },
+        "says": {
+          "type": "string",
+          "description": "The note's text."
+        }
+      },
+      "required": [
+        "pattern",
+        "says"
+      ],
+      "description": "A skip (`skips[]`): output matching `pattern` on a status other than ok gives a `machine` note."
+    },
+    "Attribute": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "type": "string",
+          "description": "The template that identifies a finding across the base and the change (never its line)."
+        },
+        "rerun": {
+          "const": true,
+          "description": "Whether the same run on the base removes findings it also had.",
+          "default": false
+        },
+        "no_base": {
+          "$ref": "#/$defs/NoBase",
+          "description": "What a finding becomes without a base."
+        }
+      },
+      "required": [
+        "key"
+      ],
+      "description": "How a whole-project reader's findings are attributed to the change (chapter 08 applies it)."
+    },
+    "NoBase": {
+      "type": "string",
+      "enum": [
+        "advice"
+      ],
+      "description": "What a finding without a base becomes (`attribute.no_base`)."
+    },
+    "Diagnostics": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "lines": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/DiagLine"
+          },
+          "description": "Line forms."
+        },
+        "summary": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Summary lines (06.78)."
+        },
+        "unresolved": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Unresolved"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Unresolved imports."
+        },
+        "fixes": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Fixes"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Fix summaries."
+        }
+      },
+      "description": "The `diagnostics` section."
+    },
+    "DiagLine": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "pattern": {
+          "type": "string",
+          "description": "The pattern."
+        },
+        "message": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The message template; the rest of the line when absent."
+        },
+        "header": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "With `header`: the header line's form, its `path` the file of the `pattern` lines below it."
+        }
+      },
+      "required": [
+        "pattern"
+      ],
+      "description": "One form of a line that names a file (its `path` group)."
+    },
+    "Unresolved": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "pattern": {
+          "type": "string",
+          "description": "The line (its `module` group)."
+        },
+        "ecosystem": {
+          "type": "string",
+          "description": "The ecosystem whose declared dependencies may provide it."
+        },
+        "relative": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "A pattern of module names that are relative imports, never dependencies."
+        }
+      },
+      "required": [
+        "pattern",
+        "ecosystem"
+      ],
+      "description": "An unresolved-import line (06.82)."
+    },
+    "Fixes": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "start": {
+          "type": "string",
+          "description": "The line that starts it."
+        },
+        "file": {
+          "type": "string",
+          "description": "A line naming a file (`path` group)."
+        },
+        "code": {
+          "type": "string",
+          "description": "A line naming a code fixed in that file (`code` group)."
+        }
+      },
+      "required": [
+        "start",
+        "file",
+        "code"
+      ],
+      "description": "A fix summary (06.81)."
+    },
+    "Provision": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "type": "string"
+        },
+        "release": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Release"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "package": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PinPackage"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "path": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "expose": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Expose"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "installs": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Installs"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "version"
+      ],
+      "description": "The `provision` section as a file writes it."
+    },
+    "Release": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "url": {
+          "type": "string",
+          "pattern": "^https://.*/$"
+        },
+        "files": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "assets": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/Asset"
+          },
+          "minProperties": 1
+        }
+      },
+      "required": [
+        "url",
+        "assets"
+      ]
+    },
+    "Asset": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "type": "string",
+          "description": "The file name under the release URL (`{version}` substituted when downloading)."
+        },
+        "sha256": {
+          "type": "string",
+          "description": "Its sha256.",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "file",
+        "sha256"
+      ],
+      "description": "One platform's release asset."
+    },
+    "PinPackage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "from": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "binary": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sha256": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {}
+        }
+      },
+      "required": [
+        "from",
+        "name"
+      ]
+    },
+    "Expose": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "when": {
+          "$ref": "#/$defs/Condition"
+        }
+      },
+      "required": [
+        "when"
+      ]
+    },
+    "Installs": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ecosystem": {
+          "type": "string",
+          "description": "The ecosystem whose packages it installs."
+        },
+        "args": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The installer's arguments."
+        },
+        "env": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Variables set for it.",
+          "default": {}
+        },
+        "unset": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Variables removed for it.",
+          "default": []
+        },
+        "manifest": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/InstallManifest"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A manifest written into the tool directory first."
+        },
+        "bin": {
+          "type": "string",
+          "description": "Where the installed executable is, under the tool directory."
+        },
+        "launch": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "description": "A launcher written as `bin/<binary>` when the executable needs one."
+        },
+        "runtime": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/InstallRuntime"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The pinned runtime it installs on."
+        }
+      },
+      "required": [
+        "ecosystem",
+        "args",
+        "bin"
+      ],
+      "description": "What an installer pin installs and how (`provision.installs`, 06.89)."
+    },
+    "InstallManifest": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "type": "string",
+          "description": "Its file name."
+        },
+        "text": {
+          "type": "string",
+          "description": "Its text."
+        }
+      },
+      "required": [
+        "file",
+        "text"
+      ],
+      "description": "A manifest written into the tool directory before the installer runs."
+    },
+    "InstallRuntime": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "The runtime tool."
+        },
+        "version": {
+          "type": "string",
+          "description": "Its version."
+        }
+      },
+      "required": [
+        "name",
+        "version"
+      ],
+      "description": "The pinned runtime an installer installs on."
+    },
+    "Serve": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "types": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TypesServe"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The type service's language (06.125)."
+        },
+        "lsp": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LspServe"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The language server the hub runs (06.133)."
+        },
+        "mcp": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/McpServe"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The MCP server (06.138)."
+        }
+      },
+      "description": "What Forge serves from a bundled tool (spec 06 Formats, `serve`): a type service, a language server for the hub,\nan MCP server.",
+      "minProperties": 1
+    },
+    "TypesServe": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "type": "string",
+          "description": "The `type-service` code entry serving it."
+        },
+        "language": {
+          "type": "string",
+          "description": "The language's name."
+        },
+        "label": {
+          "type": "string",
+          "description": "How notes name it."
+        },
+        "preload": {
+          "enum": [
+            true,
+            null
+          ],
+          "description": "Whether its server loads the project in the background once started.",
+          "default": false
+        },
+        "watch": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The extensions a changed file must have to be re-sent (empty: any).",
+          "default": []
+        },
+        "package": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TypesPackage"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The project package its servers come from."
+        },
+        "runtimes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The runtime tools that may run a script candidate.",
+          "default": []
+        },
+        "servers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TypesServer"
+          },
+          "description": "Its servers, by the package's major version.",
+          "minItems": 1
+        },
+        "tests": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TypesTests"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The project its pack test cases run in."
+        }
+      },
+      "required": [
+        "code",
+        "language",
+        "label",
+        "servers"
+      ],
+      "description": "`serve.types`: a language of the type service."
+    },
+    "TypesPackage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ecosystem": {
+          "type": "string",
+          "description": "The ecosystem."
+        },
+        "name": {
+          "type": "string",
+          "description": "The package."
+        },
+        "missing": {
+          "type": "string",
+          "description": "What is said when no server fits its version (`{version}`)."
+        },
+        "absent": {
+          "type": "string",
+          "description": "What is said when it is not installed."
+        }
+      },
+      "required": [
+        "ecosystem",
+        "name",
+        "missing",
+        "absent"
+      ],
+      "description": "The project package a type service's servers come from."
+    },
+    "TypesServer": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Its name (`ty server`)."
+        },
+        "version": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Majors"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The package majors it serves."
+        },
+        "run": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Candidate"
+          },
+          "description": "Its launch candidates.",
+          "minItems": 1
+        },
+        "missing": {
+          "type": "string",
+          "description": "What is said when no candidate is available (`{version}`).",
+          "default": ""
+        },
+        "args": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Its arguments after the candidate.",
+          "default": []
+        },
+        "protocol": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The protocol, for a `type-service` code that speaks several; absent: the code's own default."
+        },
+        "languages": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Its language ids, by file extension.",
+          "default": {}
+        },
+        "capabilities": {
+          "description": "The text-document capabilities it is initialized with."
+        },
+        "configuration": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "Its answers to `workspace/configuration`, by section (`{settings}`: what its code configured).",
+          "default": {}
+        },
+        "configure": {
+          "description": "What it is configured with once started."
+        },
+        "deprecated": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "description": "Its diagnostic codes that mean a deprecated symbol.",
+          "default": []
+        }
+      },
+      "required": [
+        "name",
+        "run"
+      ],
+      "description": "One server of a type service."
+    },
+    "Majors": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "min": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "minimum": 0,
+          "description": "The lowest major."
+        },
+        "max": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "minimum": 0,
+          "description": "The highest major."
+        }
+      },
+      "description": "A range of major versions, each end optional."
+    },
+    "Candidate": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ToolCandidate"
+        },
+        {
+          "$ref": "#/$defs/ProjectCandidate"
+        },
+        {
+          "$ref": "#/$defs/NativeCandidate"
+        },
+        {
+          "$ref": "#/$defs/ScriptCandidate"
+        }
+      ],
+      "description": "One way to obtain a file or command a server needs (06.123)."
+    },
+    "ToolCandidate": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "tool": {
+          "type": "string"
+        },
+        "file": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "tool"
+      ]
+    },
+    "ProjectCandidate": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "project": {
+          "type": "string"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PackageVersion"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "project"
+      ]
+    },
+    "PackageVersion": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ecosystem": {
+          "type": "string",
+          "description": "The ecosystem."
+        },
+        "package": {
+          "type": "string",
+          "description": "The package."
+        },
+        "min": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "minimum": 0,
+          "description": "The lowest major."
+        },
+        "max": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "minimum": 0,
+          "description": "The highest major."
+        },
+        "absent": {
+          "const": true,
+          "description": "Whether the condition also holds when the package is not installed.",
+          "default": false
+        }
+      },
+      "required": [
+        "ecosystem",
+        "package"
+      ],
+      "description": "A version condition on a project's installed package: its major in `min`..=`max`, or `absent` when it is not\ninstalled."
+    },
+    "NativeCandidate": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "native": {
+          "type": "string"
+        },
+        "platforms": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Names"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "arches": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Names"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "native"
+      ]
+    },
+    "Names": {
+      "anyOf": [
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      ],
+      "description": "Platform or architecture names a native candidate supports, as Forge names them, each with the release's name."
+    },
+    "ScriptCandidate": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "script": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "script"
+      ]
+    },
+    "TypesTests": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "files": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/TestFile"
+          },
+          "description": "Files the case does not write, by path."
+        },
+        "requirement": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "How a package is written in `{requirements}` (`{name}`, `{version}`); absent: `{name}`."
+        },
+        "defaults": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Packages every case gets, with their versions.",
+          "default": {}
+        },
+        "types": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The prefix of type-only packages (`@types/`), listed in `{types}`."
+        }
+      },
+      "required": [
+        "files"
+      ],
+      "description": "The project a type service's pack test cases run in."
+    },
+    "TestFile": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "text": {
+              "type": "string",
+              "description": "The text."
+            }
+          },
+          "required": [
+            "text"
+          ],
+          "description": "Its text."
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "json": {
+              "description": "The JSON."
+            }
+          },
+          "required": [
+            "json"
+          ],
+          "description": "Its JSON."
+        }
+      ],
+      "description": "A file of a type service's test project: a text, or JSON."
+    },
+    "LspServe": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "languages": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The languages it serves.",
+          "minItems": 1
+        },
+        "server": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "A server of the tool's `serve.types` it runs, by name."
+        },
+        "run": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Else its command words (`{name}`: a `paths` entry).",
+          "default": []
+        },
+        "init": {
+          "description": "Its `initializationOptions` (`{name}` filled)."
+        },
+        "paths": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/LspPath"
+          },
+          "description": "Files its words name, by name."
+        }
+      },
+      "required": [
+        "languages"
+      ],
+      "description": "`serve.lsp`: the language server the hub runs."
+    },
+    "LspPath": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "candidates": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Candidate"
+          },
+          "description": "Its launch candidates.",
+          "minItems": 1
+        },
+        "missing": {
+          "type": "string",
+          "description": "What is said when none is available.",
+          "default": ""
+        }
+      },
+      "required": [
+        "candidates"
+      ],
+      "description": "A file a language server's words name."
+    },
+    "McpServe": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "server": {
+          "type": "string",
+          "description": "Its name."
+        },
+        "label": {
+          "type": "string",
+          "description": "How notes name it."
+        },
+        "languages": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/McpLanguage"
+          },
+          "description": "Its languages."
+        },
+        "files": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Its project files, by path (`{name}`, `{languages}`).",
+          "default": {}
+        },
+        "start": {
+          "$ref": "#/$defs/McpStart",
+          "description": "How it starts."
+        },
+        "home": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/McpHome"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Its home and settings file."
+        },
+        "index": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Its index command.",
+          "default": []
+        },
+        "probe": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Its probe."
+        },
+        "paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Paths it keeps.",
+          "default": []
+        },
+        "tools": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/McpTools"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Its tools, as the agent sees them."
+        },
+        "edits": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "Its edit tools' inputs.",
+          "default": {}
+        },
+        "conflicts": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/McpConflicts"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What it conflicts with."
+        },
+        "runtime": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The server's runtime-state directories in the repository (10.33).",
+          "default": []
+        }
+      },
+      "required": [
+        "server",
+        "label",
+        "start"
+      ],
+      "description": "`serve.mcp`: an MCP server for Claude Code sessions."
+    },
+    "McpLanguage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Its id."
+        },
+        "pack": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The pack whose activity makes it hold."
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Root files whose presence makes it hold.",
+          "default": []
+        },
+        "exts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Its file extensions."
+        },
+        "version": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PackageVersion"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A condition on the project's package."
+        },
+        "provider": {
+          "$ref": "#/$defs/Provider",
+          "description": "Who provides its language server."
+        }
+      },
+      "required": [
+        "id",
+        "exts",
+        "provider"
+      ],
+      "description": "A language of an MCP server."
+    },
+    "Provider": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ForgeProvider",
+          "description": "Forge, through these tools."
+        },
+        {
+          "$ref": "#/$defs/ServerProvider",
+          "description": "The server itself."
+        }
+      ],
+      "description": "`{forge: [tool]}` (Forge provides the language server) or `server` (the MCP server's own)."
+    },
+    "ForgeProvider": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "forge": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The tools."
+        }
+      },
+      "required": [
+        "forge"
+      ],
+      "description": "Forge provides the language server, through these tools."
+    },
+    "ServerProvider": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "server",
+          "description": "`server`."
+        }
+      ],
+      "description": "The MCP server provides its own language server."
+    },
+    "McpStart": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "args": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Its arguments (`{project}`: `project` or `from_cwd`)."
+        },
+        "project": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The project words Forge gives (`{root}`).",
+          "default": []
+        },
+        "from_cwd": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The project words without Forge, from the working directory.",
+          "default": []
+        },
+        "without_forge": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Its command without Forge (`{runtime}`, `{package}`, `{version}`, `{tool}`).",
+          "default": []
+        }
+      },
+      "required": [
+        "args"
+      ],
+      "description": "How an MCP server starts."
+    },
+    "McpHome": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "variable": {
+          "type": "string",
+          "description": "The variable naming it."
+        },
+        "settings": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/McpSettings"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Its settings file."
+        }
+      },
+      "required": [
+        "variable"
+      ],
+      "description": "An MCP server's home."
+    },
+    "McpSettings": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "type": "string",
+          "description": "The file, in the home."
+        },
+        "key": {
+          "type": "string",
+          "description": "The key whose section Forge writes."
+        },
+        "entry": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "Each language's entry (`{command}`)."
+        },
+        "required": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "Keys a new file must have.",
+          "default": {}
+        }
+      },
+      "required": [
+        "file",
+        "key",
+        "entry"
+      ],
+      "description": "An MCP server's settings file: the section Forge owns."
+    },
+    "McpTools": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "read": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Tools that read.",
+          "default": []
+        },
+        "edit": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Tools that edit.",
+          "default": []
+        },
+        "own": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Tools of its own.",
+          "default": []
+        },
+        "refused": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Refused"
+          },
+          "description": "Tools refused, with what is said."
+        },
+        "other": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OtherTools"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How its other tools are treated."
+        }
+      },
+      "description": "An MCP server's tools, as the agent sees them."
+    },
+    "Refused": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "tools": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The tools."
+        },
+        "says": {
+          "type": "string",
+          "description": "What is said."
+        }
+      },
+      "required": [
+        "tools",
+        "says"
+      ],
+      "description": "Tools of an MCP server the guard refuses."
+    },
+    "OtherTools": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "multi-edit",
+          "description": "As multi-edits."
+        },
+        {
+          "type": "string",
+          "const": "read",
+          "description": "As reads."
+        },
+        {
+          "type": "string",
+          "const": "own",
+          "description": "As its own."
+        }
+      ],
+      "description": "How the agent's other tools are treated while an MCP server serves."
+    },
+    "McpConflicts": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "plugins": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Claude Code plugins."
+        }
+      },
+      "required": [
+        "plugins"
+      ],
+      "description": "What an MCP server conflicts with."
+    }
+  }
+}

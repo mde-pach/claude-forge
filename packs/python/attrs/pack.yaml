@@ -1,5 +1,3 @@
-id: python/attrs
 description: attrs classes.
-level: project
-detect:
-  deps_any: [{ecosystem: pypi, name: attrs}]
+when:
+  dep: {ecosystem: pypi, name: attrs}

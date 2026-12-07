@@ -1,0 +1,235 @@
+//! 09 "PreToolUse": 09.41–09.54.
+
+use std::fs;
+
+use forge_tests::{Pack, Project, json};
+
+use super::support::*;
+
+const ASK_SHIPIT: &str = r#"
+description: Shipping asks first.
+guards:
+  - decision: ask
+    command: {name: [shipit]}
+    reason: Shipping asks first.
+tests:
+  match: ["shipit now"]
+  no_match: ["ls"]
+"#;
+
+const TWO_READS: &str = r#"
+description: Two reads in a row are enough.
+behaviour:
+  count:
+    - kind: read
+      limit: 2
+      calls: [{tool: Read}]
+  decision: deny
+  reason: Two reads in a row are enough; act on what you read.
+tests:
+  match:
+    - [{tool: Read, input: {file_path: a.txt}}, {tool: Read, input: {file_path: b.txt}}]
+"#;
+
+#[test]
+fn s09_41_deny_wins_over_ask_whatever_the_order() {
+    // `a-…` asks and `z-…` denies; then the other way round: deny wins both times.
+    for (ask, deny) in [("a-ask", "z-deny"), ("z-ask", "a-deny")] {
+        let p = ready(&[Pack::new("acme").policy(ask, ASK_SHIPIT).policy(deny, SHIPIT_DENY)]);
+        let s = p.session();
+        s.pre_tool(&s.bash("shipit now")).denies(SHIPIT_REASON);
+    }
+    // The refusals decide before any policy.
+    let p = ready(&[Pack::new("acme").policy("ask", ASK_SHIPIT)]);
+    let s = p.session();
+    s.pre_tool(&s.bash("shipit now && claude-forge check")).denies(BY_HAND);
+}
+
+#[test]
+fn s09_42_the_cache_state_and_records_are_internal() {
+    let p = ready(&[todo_pack()]);
+    let s = p.session();
+    let state = p.state_root().join("notes").display().to_string();
+    let cache = p.cache_root().join("tools").display().to_string();
+    s.pre_tool(&s.read(&state)).denies(INTERNALS);
+    s.pre_tool(&s.bash(&format!("ls {cache}"))).denies(INTERNALS);
+    s.pre_tool(&s.write(&format!("{cache}/x"), "x")).denies(INTERNALS);
+    s.pre_tool(&s.edit("forge.lock", "forge", "x")).denies(INTERNALS);
+    s.pre_tool(&s.bash("rm forge.lock")).denies(INTERNALS);
+    let user_lock = p.user_claude_dir().join("forge-user.lock").display().to_string();
+    s.pre_tool(&s.write(&user_lock, "x")).denies(INTERNALS);
+}
+
+#[test]
+fn s09_43_reading_a_record_is_not_refused() {
+    let p = ready(&[todo_pack()]);
+    let s = p.session();
+    s.pre_tool(&s.read("forge.lock")).not_refused();
+    s.pre_tool(&s.call("Grep", json!({"pattern": "forge", "path": p.path("forge.lock").display().to_string()})))
+        .not_refused();
+    s.pre_tool(&s.bash("cat forge.lock")).not_refused();
+    s.pre_tool(&s.bash("grep -n rules forge.lock | head -3")).not_refused();
+}
+
+#[test]
+fn s09_44_the_agents_path_dirs_may_be_read_not_changed() {
+    let p = Project::new();
+    p.file("pyproject.toml", "[project]\nname = \"shop\"\nversion = \"0\"\n");
+    p.file("shop.py", "print(1)\n");
+    p.commit("init");
+    p.apply();
+    let dir = p.cache_root().join("path/ruff");
+    let s = p.session();
+    s.pre_tool(&s.read(&dir.join("ruff").display().to_string())).not_refused();
+    s.pre_tool(&s.bash(&format!("ls {}", dir.display()))).not_refused();
+    s.pre_tool(&s.write(&dir.join("ruff").display().to_string(), "x")).denies(INTERNALS);
+    s.pre_tool(&s.read(&format!("{}/../../tools", dir.display()))).denies(INTERNALS);
+}
+
+#[test]
+fn s09_45_internal_paths_match_lexically_and_physically() {
+    let p = ready(&[todo_pack()]);
+    // HOME is <sandbox>/home and the state root <sandbox>/state/forge.
+    let s = p.session();
+    s.pre_tool(&s.bash("cat $HOME/../state/forge/notes")).denies(INTERNALS);
+    s.pre_tool(&s.bash("cat ${HOME}/../state/forge/notes")).denies(INTERNALS);
+    s.pre_tool(&s.bash("cat ~/../state/forge/notes")).denies(INTERNALS);
+    s.pre_tool(&s.read(&format!("{}/../state/forge/notes", p.home().display()))).denies(INTERNALS);
+    fs::create_dir_all(p.state_root()).expect("state root");
+    std::os::unix::fs::symlink(p.state_root(), p.path("st")).expect("link");
+    s.pre_tool(&s.read("st/notes")).denies(INTERNALS);
+}
+
+#[test]
+fn s09_46_running_forge_by_hand_is_denied() {
+    let p = ready(&[todo_pack()]);
+    let s = p.session();
+    for command in ["forge check", "claude-forge status", "cd sub && claude-forge apply --yes"] {
+        s.pre_tool(&s.bash(command)).denies(BY_HAND);
+    }
+    // The commands 11.30 lets the agent run are let through, the same list.
+    for command in ["claude-forge use web-check", "forge pack dump", "claude-forge pack test acme/todo"] {
+        s.pre_tool(&s.bash(command)).not_refused();
+    }
+}
+
+#[test]
+fn s09_47_a_behaviour_counts_each_agent_apart() {
+    let p = ready(&[Pack::new("acme").policy("two-reads", TWO_READS)]);
+    let s = p.session();
+    let helper = s.as_subagent("helper-1", "general-purpose");
+    s.pre_tool(&s.read("a.txt")).not_refused();
+    helper.pre_tool(&helper.read("b.txt")).not_refused();
+    helper.pre_tool(&helper.read("c.txt")).denies("Two reads in a row are enough");
+    s.pre_tool(&s.read("d.txt")).denies("Two reads in a row are enough");
+}
+
+#[test]
+fn s09_48_a_hook_permission_refuses_with_its_own_reason() {
+    let p = ready(&[Pack::new("acme").policy("secrets", READ_SECRETS)]);
+    let s = p.session();
+    let r = s.pre_tool(&s.read("secrets/key.txt"));
+    r.denies("The secrets folder stays out of the session.");
+    assert!(!r.reason().unwrap_or_default().contains("Read(secrets/**)"), "{r:?}");
+    s.pre_tool(&s.read("src/app.txt")).not_refused();
+}
+
+#[test]
+fn s09_49_a_refused_server_tool_is_denied_with_the_facets_reason() {
+    let p = ready(&[todo_pack()]);
+    let s = p.session();
+    s.pre_tool(&s.call("mcp__serena__execute_shell_command", json!({"command": "ls"})))
+        .denies("Run commands with Bash in this project.");
+    s.pre_tool(&s.call("mcp__serena__activate_project", json!({"project": "x"})))
+        .denies("Serena's project and configuration are fixed in this project; use its code tools.");
+}
+
+/// A pytest project with one test, applied and committed.
+pub(crate) fn pytest_project() -> Project {
+    forge_tests::fixtures::python_shop(&[
+        (
+            "pyproject.toml",
+            "[project]\nname = \"shop\"\nversion = \"0\"\nrequires-python = \">=3.12\"\ndependencies = [\"pytest\"]\n",
+        ),
+        (
+            "tests/test_cart.py",
+            "from shop import total\n\n\ndef test_total() -> None:\n    assert total([40, 60]) == 100\n",
+        ),
+    ])
+}
+
+const CHANGED_TEST: &str = "from shop import total\n\n\ndef test_total() -> None:\n    assert total([40, 60]) == 90\n";
+const ADDED_TEST: &str = "from shop import total\n\n\ndef test_total() -> None:\n    assert total([40, 60]) == 100\n\n\ndef test_empty() -> None:\n    assert total([]) == 0\n";
+
+#[test]
+fn s09_50_changing_an_existing_test_asks() {
+    let p = pytest_project();
+    let s = p.session();
+    s.prompt("make the total right");
+    let r = s.pre_tool(&s.write("tests/test_cart.py", CHANGED_TEST));
+    r.asks("tests/test_cart.py");
+    r.asks("test_total");
+    s.pre_tool(&s.write("tests/test_cart.py", ADDED_TEST)).not_refused();
+    s.pre_tool(&s.write("tests/helpers.py", "def make() -> int:\n    return 1\n")).not_refused();
+}
+
+#[test]
+fn s09_51_a_test_edit_that_ran_is_approved_for_the_turn() {
+    let p = pytest_project();
+    let s = p.session();
+    s.prompt("the total changes to 90 for this cart");
+    let call = s.write("tests/test_cart.py", CHANGED_TEST);
+    s.pre_tool(&call).asks("tests/test_cart.py");
+    p.file("tests/test_cart.py", CHANGED_TEST);
+    s.post_tool(&call, json!({"type": "update", "filePath": p.path("tests/test_cart.py").display().to_string()}));
+    s.batch_end(&[&call]);
+    let stop = s.stop();
+    stop.context_lacks("test_cart");
+}
+
+#[test]
+fn s09_52_the_bash_snapshot_leaves_the_index_and_objects_alone() {
+    let p = ready(&[todo_pack()]);
+    let index = fs::read(p.path(".git/index")).expect("index");
+    let objects: Vec<String> = tree(&p.path(".git/objects"), &[]).into_keys().collect();
+    let s = p.session();
+    s.prompt("write a file");
+    s.bash_through("printf 'hello\\n' > made.txt");
+    assert_eq!(fs::read(p.path(".git/index")).expect("index"), index, "the index was written");
+    let after: Vec<String> = tree(&p.path(".git/objects"), &[]).into_keys().collect();
+    assert_eq!(after, objects, "objects were written");
+}
+
+#[test]
+fn s09_53_a_slow_snapshot_is_skipped_and_left_to_stop() {
+    let p = ready(&[todo_pack()]);
+    let s = p.session().env("FORGE_SNAPSHOT_TIMEOUT", "0");
+    s.prompt("write a file");
+    let first = s.bash_through("printf 'TODO\\n' > a.txt");
+    first.batch.context_lacks("a.txt");
+    s.bash_through("printf 'TODO\\n' > b.txt");
+    let machine: Vec<_> = p.take_notes_of("machine");
+    assert_eq!(machine.len(), 1, "one machine note per session: {machine:#?}");
+    s.stop().blocks("a.txt:1");
+}
+
+#[test]
+fn s09_54_reasons_name_no_rule_id_internal_path_or_forge() {
+    let p = ready(&[acme(), Pack::new("acme2").policy("secrets", READ_SECRETS)]);
+    let s = p.session();
+    let reasons = [
+        s.pre_tool(&s.bash("shipit now")).reason(),
+        s.pre_tool(&s.bash("deploy prod")).reason(),
+        s.pre_tool(&s.read("secrets/key.txt")).reason(),
+        s.pre_tool(&s.bash("claude-forge check")).reason(),
+        s.pre_tool(&s.read(&p.state_root().join("x").display().to_string())).reason(),
+    ];
+    for reason in reasons {
+        let reason = reason.expect("a reason");
+        let lower = reason.to_lowercase();
+        for bad in ["acme/", "forge", ".forge", "forge.lock", "forge.yaml"] {
+            assert!(!lower.contains(bad), "the reason names {bad}: {reason}");
+        }
+        assert!(!reason.contains(&p.state_root().display().to_string()), "{reason}");
+    }
+}

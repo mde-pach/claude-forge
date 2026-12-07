@@ -1,0 +1,33 @@
+# Spectral CLI, Forge's own pinned OpenAPI linter (§16.2 pinned tools): one range, the pin
+# (its `provision`), proven on @stoplight/spectral-cli 6.17.0 through bunx. The openapi/lint rule
+# calls `forge_do spectral lint <ruleset> <documents>`: `lint --format text --fail-severity error
+# --ruleset <file> <documents>`. Exit: 0 no result at or above error, 1 such results and also a
+# usage error (yargs), 2 a run that could not lint (no such document, an invalid ruleset).
+
+description: Spectral CLI, Forge's own pinned OpenAPI linter
+source:
+  - pinned
+versions:
+  verified: "6.17.0"
+  ranges:
+    - from: "6.17.0"
+      source: "@stoplight/spectral-cli 6.17.0: https://github.com/stoplightio/spectral/releases/tag/%40stoplight%2Fspectral-cli%406.17.0; spectral lint --help"
+      ops:
+        "lint": [lint, --format, text, --fail-severity, error, --ruleset, '{1}', '{files}']
+operations:
+  "lint": {params: 1, rest: true, files: many}
+usage: {exit: [1], pattern: "^(Unknown arguments?|Invalid values?):"}
+read:
+  lint:
+    exit: {ok: [0], found: [1]}
+    severity: {error: [error]}
+    lines:
+      - pattern: '^(?P<path>\S+):(?P<line>[0-9]+):(?P<column>[0-9]+) (?P<level>error|warning|information|hint) (?P<code>\S+) "?(?P<message>.*?)"?\s*$'
+        says: "{code}: {message}"
+
+# Forge's pinned copy (§17): where it is downloaded from and what it is checked against.
+provision:
+  version: "6.17.0"
+  package:
+    from: npm
+    name: "@stoplight/spectral-cli"

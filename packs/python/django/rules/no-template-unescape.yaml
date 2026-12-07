@@ -1,16 +1,21 @@
-id: python/django/no-template-unescape
 description: "No |safe or |safeseq filter and no {% autoescape off %} in a Django template: the value is printed unescaped, so user input in it is cross-site scripting. Build the HTML in Python with format_html(), or keep autoescaping."
-scope: {language: any, files: ["@django-templates"]}
+scope: {files: ["@django-templates"]}
+severity: advice
 enforce:
-  - target: grep
-    mode: advise
-    pattern: '\|[[:space:]]*safe(seq)?([^A-Za-z_]|$)|\{%-?[[:space:]]*autoescape[[:space:]]+off'
-examples:
+  - grep:
+      pattern: '\|\s*safe(seq)?([^A-Za-z_]|$)|\{%-?\s*autoescape\s+off'
+tests:
   match:
-    - "<div class=\"bio\">{{ profile.bio|safe }}</div>\n"
-    - "<ul>{{ items|safeseq|join:\", \" }}</ul>\n"
-    - "{% autoescape off %}\n{{ body }}\n{% endautoescape %}\n"
+    - files:
+        templates/example.html: "<div class=\"bio\">{{ profile.bio|safe }}</div>\n"
+    - files:
+        templates/example.html: "<ul>{{ items|safeseq|join:\", \" }}</ul>\n"
+    - files:
+        templates/example.html: "{% autoescape off %}\n{{ body }}\n{% endautoescape %}\n"
   no_match:
-    - "<div class=\"bio\">{{ profile.bio }}</div>\n"
-    - "{% autoescape on %}\n{{ body }}\n{% endautoescape %}\n"
-    - "<p>{{ total|floatformat:2 }} {{ name|safe_label }}</p>\n"
+    - files:
+        templates/example.html: "<div class=\"bio\">{{ profile.bio }}</div>\n"
+    - files:
+        templates/example.html: "{% autoescape on %}\n{{ body }}\n{% endautoescape %}\n"
+    - files:
+        templates/example.html: "<p>{{ total|floatformat:2 }} {{ name|safe_label }}</p>\n"

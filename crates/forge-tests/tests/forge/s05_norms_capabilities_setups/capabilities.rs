@@ -1,0 +1,410 @@
+//! Spec chapter 05, capabilities (05.15–05.65).
+//!
+//! Not observable: none.
+//!
+//! The behaviours that need the selector's answer or what it is sent (05.19–05.33, 05.35, 05.44, 05.45, 05.48,
+//! 05.50–05.56) are in `selection`.
+
+use std::path::PathBuf;
+use std::time::{Duration, Instant};
+
+use forge_tests::files::files_below;
+use forge_tests::report::find_id;
+use forge_tests::selector::{KEY_VARIABLE, write_selector_config};
+use forge_tests::{Pack, Project, Value, json};
+
+use forge_tests::fixtures::*;
+
+/// An endpoint nothing listens on.
+const UNREACHABLE: &str = "http://127.0.0.1:1/select";
+/// The text of `acme/alpha`.
+const ALPHA_TEXT: &str = "Step one.\nStep two.";
+/// The opening of the disclosure (05 Formats, "The disclosure").
+const DISCLOSURE: &str = "Forge asks the capability selector";
+
+/// The pack `acme` with the on-demand capability `alpha`.
+fn alpha_pack() -> Pack {
+    Pack::new("acme").capability("alpha", capability("Alpha's procedure.", ALPHA_TEXT))
+}
+
+/// A project holding [`alpha_pack`].
+fn alpha_project() -> Project {
+    let p = Project::new();
+    p.pack(&alpha_pack());
+    p
+}
+
+/// `claude-forge use <name>` as the agent runs it.
+fn use_cap(p: &Project, name: &str) -> forge_tests::Run {
+    p.forge_cmd().from_agent().args(["use", name]).run()
+}
+
+/// Asserts `claude-forge use <name>` refuses with 05.59's message.
+#[track_caller]
+fn assert_not_available(p: &Project, name: &str) {
+    use_cap(p, name).exit(1).stdout_empty().stderr_has(&format!("No capability named \"{name}\" is available here."));
+}
+
+/// Writes the selector configuration `<config>/selector.yaml` (05.47) with `endpoint`, the key read from [`KEY_VARIABLE`].
+fn selector_config(p: &Project, endpoint: &str) {
+    write_selector_config(p, endpoint, KEY_VARIABLE, 500);
+}
+
+/// `forge apply --user --yes`, consenting with `--capability-selector` when `consent`, the key variable set to `key`
+/// when given.
+fn apply_user(p: &Project, consent: bool, key: Option<&str>) -> forge_tests::Run {
+    let mut cmd = p.forge_cmd().args(["apply", "--user", "--yes"]);
+    if consent {
+        cmd = cmd.arg("--capability-selector");
+    }
+    if let Some(key) = key {
+        cmd = cmd.env(KEY_VARIABLE, key);
+    }
+    let run = cmd.run();
+    run.success();
+    run
+}
+
+/// The `capabilities` section's entry of `id` in `forge status --json`.
+#[track_caller]
+fn capability_status(p: &Project, id: &str) -> Value {
+    let report = p.status_json();
+    find_id(&report["capabilities"], id).cloned().unwrap_or_else(|| panic!("no {id} in capabilities:\n{report:#}"))
+}
+
+/// The notes recorded so far whose text mentions the selector.
+fn selector_notes(p: &Project) -> Vec<Value> {
+    p.take_notes().into_iter().filter(|n| n["text"].as_str().is_some_and(|t| t.contains("selector"))).collect()
+}
+
+/// A project with `acme/alpha`, applied, on a machine that consented to a selector at [`UNREACHABLE`] with a key.
+fn unreachable_selector(key: &str) -> Project {
+    let p = alpha_project();
+    selector_config(&p, UNREACHABLE);
+    apply_user(&p, true, Some(key));
+    p.apply();
+    p
+}
+
+// ----- gates -----
+
+#[test]
+fn s05_15_a_capability_is_active_where_its_pack_and_when_hold_and_it_is_not_off() {
+    let p = Project::new();
+    p.pack(
+        &alpha_pack()
+            .capability(
+                "gated",
+                json!({"description": "Gated.", "relevant": ["The task needs gated."], "deliver": "inject",
+                       "text": "Gated text.", "when": {"files": ["gate.txt"]}}),
+            )
+            .capability("mine", capability("Mine.", "Mine's text.")),
+    );
+    p.forge_yaml(json!({"decisions": {"acme/mine": "personal"}}));
+
+    use_cap(&p, "alpha").success().stdout_has("Step one.");
+    assert_not_available(&p, "gated");
+    assert_not_available(&p, "mine");
+
+    p.file("gate.txt", "x\n");
+    p.personal_yaml(json!({"decisions": {"acme/mine": "personal"}}));
+    use_cap(&p, "gated").success();
+    use_cap(&p, "mine").success();
+
+    p.forge_yaml(json!({"decisions": {"acme/alpha": {"off": "not used here"}, "acme/mine": "personal"}}));
+    assert_not_available(&p, "alpha");
+}
+
+#[test]
+fn s05_16_an_active_capability_is_in_the_shared_record() {
+    let p = alpha_project();
+
+    p.apply();
+
+    p.assert_file_has("forge.lock", "acme/alpha");
+}
+
+// ----- triggers and the selector -----
+
+#[test]
+fn s05_34_forge_capabilities_off_makes_no_selector_call() {
+    let p = unreachable_selector("sk-forge-test-34");
+    let s = p.session().env("FORGE_CAPABILITIES", "off");
+    s.session_start("startup");
+
+    s.prompt("Do the procedure.").no_opinion();
+
+    assert!(selector_notes(&p).is_empty(), "a selector call was made");
+}
+
+#[test]
+fn s05_36_without_consent_the_selector_is_never_asked() {
+    let p = alpha_project();
+    p.apply();
+    let s = p.session();
+    s.session_start("startup");
+
+    s.prompt("Do the procedure.");
+    s.prompt("Do it again.");
+
+    assert!(selector_notes(&p).is_empty(), "a note per trigger was left");
+    let selector = p.status_json()["capabilities"]["selector"].clone();
+    assert_ne!(selector, json!("on"));
+    assert!(selector.to_string().contains("consent"), "status does not say why: {selector}");
+}
+
+#[test]
+fn s05_37_apply_user_shows_the_disclosure_and_consents_only_when_told() {
+    let p = Project::new();
+    selector_config(&p, UNREACHABLE);
+
+    let refused = apply_user(&p, false, Some("sk-forge-test-37"));
+    assert!(refused.output().contains(DISCLOSURE), "{refused:?}");
+    assert!(!p.selector_dir().join("consent").exists(), "consent without a yes");
+
+    apply_user(&p, true, Some("sk-forge-test-37"));
+    assert!(p.selector_dir().join("consent").exists(), "--capability-selector did not consent");
+}
+
+#[test]
+fn s05_38_a_changed_disclosure_asks_for_consent_again() {
+    let p = Project::new();
+    selector_config(&p, UNREACHABLE);
+    apply_user(&p, true, Some("sk-forge-test-38"));
+
+    let same = apply_user(&p, false, None);
+    selector_config(&p, "http://127.0.0.1:2/select");
+    let changed = apply_user(&p, false, None);
+
+    assert!(!same.output().contains(DISCLOSURE), "{same:?}");
+    assert!(changed.output().contains(DISCLOSURE), "{changed:?}");
+}
+
+#[test]
+fn s05_39_the_key_is_read_from_the_variable_and_replaced_by_a_later_one() {
+    let p = Project::new();
+    selector_config(&p, UNREACHABLE);
+    let key = || std::fs::read_to_string(p.selector_dir().join("key")).unwrap_or_default().trim().to_string();
+
+    apply_user(&p, true, Some("sk-forge-test-first"));
+    assert_eq!(key(), "sk-forge-test-first");
+
+    apply_user(&p, false, Some("sk-forge-test-second"));
+    assert_eq!(key(), "sk-forge-test-second");
+}
+
+#[test]
+fn s05_40_consent_and_key_are_private_files_of_the_state_root() {
+    use std::os::unix::fs::PermissionsExt;
+    let p = Project::new();
+    selector_config(&p, UNREACHABLE);
+
+    apply_user(&p, true, Some("sk-forge-test-40"));
+
+    let mode = |path: PathBuf| {
+        std::fs::metadata(&path).unwrap_or_else(|e| panic!("cannot read {}: {e}", path.display())).permissions().mode()
+            & 0o777
+    };
+    assert_eq!(mode(p.selector_dir()), 0o700);
+    assert_eq!(mode(p.selector_dir().join("consent")), 0o600);
+    assert_eq!(mode(p.selector_dir().join("key")), 0o600);
+    for dir in [p.root().to_path_buf(), p.user_claude_dir()] {
+        for file in files_below(&dir) {
+            let text = std::fs::read_to_string(&file).unwrap_or_default();
+            assert!(!text.contains("sk-forge-test-40"), "the key is in {}", file.display());
+        }
+    }
+}
+
+#[test]
+fn s05_41_the_key_never_appears_in_logs_notes_or_the_record() {
+    let key = "sk-forge-test-41-secret";
+    let p = unreachable_selector(key);
+    let s = p.session();
+    s.session_start("startup");
+
+    let prompt = s.prompt("Do the procedure.");
+    let report = p.forge(["status", "--json"]);
+
+    assert!(!prompt.run.stdout.contains(key) && !prompt.run.stderr.contains(key), "{prompt:?}");
+    assert!(!report.stdout.contains(key) && !report.stderr.contains(key), "{report:?}");
+    let key_file = p.selector_dir().join("key");
+    for file in files_below(&p.state_root()).into_iter().chain(files_below(p.root())) {
+        if file == key_file {
+            continue;
+        }
+        let text = std::fs::read_to_string(&file).unwrap_or_default();
+        assert!(!text.contains(key), "the key is in {}", file.display());
+    }
+}
+
+#[test]
+fn s05_42_hooks_never_read_the_key_from_the_session_environment() {
+    let p = alpha_project();
+    selector_config(&p, UNREACHABLE);
+    apply_user(&p, true, None); // consent, but no key: none in apply's environment, no terminal
+    p.apply();
+    let s = p.session().env(KEY_VARIABLE, "sk-forge-test-42");
+    s.session_start("startup");
+
+    s.prompt("Do the procedure.");
+
+    assert!(selector_notes(&p).is_empty(), "a selector call was made with the session's key");
+    assert!(
+        p.status_json()["capabilities"]["selector"].to_string().contains("key"),
+        "status does not say the key is missing"
+    );
+}
+
+#[test]
+fn s05_43_an_unreachable_selector_selects_nothing_and_leaves_one_machine_note() {
+    let p = unreachable_selector("sk-forge-test-43");
+    let s = p.session();
+    s.session_start("startup");
+
+    let first = s.prompt("Do the procedure.");
+    s.prompt("Do it again.");
+
+    first.context_lacks("alpha");
+    let notes = selector_notes(&p);
+    assert_eq!(notes.len(), 1, "{notes:#?}");
+    assert_eq!(notes[0]["kind"], "machine");
+}
+
+#[test]
+fn s05_46_a_selector_failure_never_reaches_the_agent_nor_delays_the_hook() {
+    let p = unreachable_selector("sk-forge-test-46");
+    let s = p.session();
+    s.session_start("startup");
+
+    let start = Instant::now();
+    let answer = s.prompt("Do the procedure.");
+
+    assert!(start.elapsed() < Duration::from_secs(10), "the hook waited {:?}", start.elapsed());
+    answer.no_opinion();
+}
+
+#[test]
+fn s05_47_a_selector_configuration_file_replaces_the_shipped_one() {
+    let p = Project::new();
+    selector_config(&p, "http://127.0.0.1:1/forge-test-endpoint");
+
+    let run = apply_user(&p, false, None);
+
+    let out = run.output();
+    assert!(out.contains("http://127.0.0.1:1/forge-test-endpoint"), "{out}");
+    assert!(!out.contains(&forge_tests::selector::shipped("endpoint")), "{out}");
+}
+
+#[test]
+fn s05_49_status_lists_each_active_capability_with_its_delivery() {
+    let p = alpha_project();
+
+    let alpha = capability_status(&p, "acme/alpha");
+
+    assert_eq!(alpha["delivery"], "on-demand");
+}
+
+// ----- `claude-forge use` -----
+
+#[test]
+fn s05_57_use_prints_the_capability_text_and_nothing_else() {
+    let p = alpha_project();
+
+    let run = use_cap(&p, "alpha");
+
+    run.success().stderr_empty();
+    assert_eq!(run.stdout, format!("{ALPHA_TEXT}\n"));
+}
+
+#[test]
+fn s05_58_use_writes_nothing_and_finds_the_project_from_the_working_directory() {
+    let p = alpha_project();
+    p.file("src/app.txt", "x\n").commit("init");
+    let before = p.git(["status", "--porcelain", "--ignored"]);
+
+    let run = p.forge_cmd().from_agent().cwd("src").args(["use", "alpha"]).run();
+
+    run.success().stdout_has("Step one.");
+    assert_eq!(p.git(["status", "--porcelain", "--ignored"]), before);
+}
+
+#[test]
+fn s05_59_use_refuses_a_name_that_is_not_available_here() {
+    let p = Project::new();
+    p.pack(&alpha_pack().capability("review", capability("Review a.", "A.")).capability(
+        "dormant",
+        json!({"description": "Dormant.", "relevant": ["The task needs dormant."], "deliver": "on-demand",
+                       "text": "Dormant.", "when": {"files": ["never-here.txt"]}}),
+    ))
+    .pack(&Pack::new("beta").capability("review", capability("Review b.", "B.")));
+
+    assert_not_available(&p, "no-such-capability");
+    assert_not_available(&p, "dormant");
+    assert_not_available(&p, "review");
+    use_cap(&p, "beta/review").success().stdout_has("B.");
+
+    let outside = Project::without_git();
+    assert_not_available(&outside, "alpha");
+}
+
+#[test]
+fn s05_60_a_bash_call_running_use_logs_a_load() {
+    let p = alpha_project();
+    p.commit("init");
+    p.apply();
+    let s = p.session();
+    s.session_start("startup");
+    s.prompt("Do the procedure.");
+
+    s.bash_through("claude-forge use alpha");
+
+    let log = p.capability_log();
+    assert!(log.lines().any(|l| l.split('\t').skip(2).collect::<Vec<_>>() == ["load", "acme/alpha"]), "{log}");
+}
+
+#[test]
+fn s05_61_capabilities_never_block_ask_or_fail_a_hook() {
+    let p = unreachable_selector("sk-forge-test-61");
+    let s = p.session();
+    s.session_start("startup");
+
+    s.prompt("Do the procedure.").no_opinion();
+    s.pre_tool(
+        &s.call("Agent", json!({"description": "Explore", "prompt": "Do the procedure.", "subagent_type": "Explore"})),
+    )
+    .not_refused();
+    let todo = s.call("TodoWrite", json!({"todos": [{"content": "Do the procedure.", "status": "in_progress"}]}));
+    let answer =
+        s.trigger("PostToolUse", json!({"tool_name": todo.name, "tool_input": todo.input, "tool_use_id": todo.id}));
+
+    answer.not_refused();
+    assert!(answer.block_reason().is_none(), "{answer:?}");
+}
+
+// ----- tests -----
+
+#[test]
+fn s05_65_two_capabilities_with_one_statement_fail_the_duplicate_relevant_lint() {
+    let p = Project::new();
+    p.pack(
+        &Pack::new("acme")
+            .capability("one", capability("One.", "One's text."))
+            .capability("two", capability("Two.", "Two's text.")),
+    );
+
+    let run = p.pack_validate();
+
+    // a lint is a warning (02.60); the spec fixes no message text, so the warning is found by where it points:
+    // the repeated statement of one capability, naming the other
+    run.success();
+    assert!(
+        run.json_lines().iter().any(|i| i["severity"] == "warning"
+            && i["pointer"] == "/relevant/0"
+            && i["file"]
+                .as_str()
+                .is_some_and(|f| f.ends_with("capabilities/two.yaml") || f.ends_with("capabilities/one.yaml"))
+            && i["message"].as_str().is_some_and(|m| m.contains("acme/one") || m.contains("acme/two"))),
+        "{run:?}"
+    );
+}

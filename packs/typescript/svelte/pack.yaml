@@ -1,9 +1,7 @@
-id: typescript/svelte
 description: Svelte 5 components (runes).
-level: project
-detect:
-  deps_any: [{ecosystem: npm, name: svelte, version: ">=5.0.0"}]
-context:
+when:
+  dep: {ecosystem: npm, name: svelte, version: '>=5.0.0'}
+norms:
   - text: |
       Svelte 5 components use runes: `$props()`, `$state()`, `$derived()`, `$effect()`, event attributes (`onclick`), snippets and `{@render}`.
   - text: |

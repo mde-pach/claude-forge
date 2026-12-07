@@ -1,14 +1,5 @@
-id: typescript/solid/biome
 description: "The Biome checks switched on in solid code report as errors: fix what Biome says."
 scope: {"language": "tsx"}
 enforce:
   # Lists in JSX render with <For each={...}>, not .map(): .map() recreates every node when the array changes.
-  - target: tool
-    tool: biome
-    expects: "lint/performance/useSolidForComponent"
-    snippet: "\"linter\": {\"rules\": {\"performance\": {\"useSolidForComponent\": \"error\"}}}"
-  # Solid components do not destructure props: the value is read once and stops updating. Read props.x, or use splitProps / mergeProps.
-  - target: tool
-    tool: biome
-    expects: "lint/correctness/noSolidDestructuredProps"
-    snippet: "\"linter\": {\"rules\": {\"correctness\": {\"noSolidDestructuredProps\": \"error\"}}}"
+  - tool: {tool: biome, codes: [lint/performance/useSolidForComponent, lint/correctness/noSolidDestructuredProps]}

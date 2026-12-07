@@ -3,25 +3,20 @@ import { Code } from "@astrojs/starlight/components";
 import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
 import { cliHelp, url } from "../../lib/data";
 
-const help = cliHelp();
+const help = cliHelp().filter((h) => h.command === "" || !h.help.includes("\nCommands:\n"));
 const slug = (c: string) => (c ? c.replaceAll(" ", "-") : "usage");
 ---
 
 <StarlightPage
-  frontmatter={{ title: "CLI", description: "claude-forge --help and each command's help, from the binary itself." }}
+  frontmatter={{ title: "CLI", description: "claude-forge --help and every command's --help, from the binary." }}
   headings={help.map((h) => ({ depth: 2, slug: slug(h.command), text: h.command ? `claude-forge ${h.command}` : "Usage" }))}
 >
   <p>
-    The output of <code>claude-forge --help</code> and of each command's <code>--help</code>, taken from the binary when the site is built. The binary is installed as both
-    <code>forge</code> and <code>claude-forge</code>; hook entries call <code>claude-forge</code>, so a Foundry <code>forge</code> on PATH never runs in their place. See
-    <a href={url("guide/getting-started/")}>Getting started</a> to install it.
+    The output of <code>claude-forge --help</code> and of each command's <code>--help</code>, taken from the binary when the site is built. The binary runs the same program as
+    <code>forge</code> and <code>claude-forge</code>; hook entries call <code>claude-forge</code>. Run by the agent (<code>CLAUDECODE</code> set), every command except <code>use</code>,
+    <code>pack validate</code>, <code>pack test</code> and the hidden ones refuses and exits 2. Exit codes, environment variables and the report formats:
+    <a href={url("reference/spec/11-outputs-and-cli/")}>spec 11</a>.
   </p>
-  <ul>
-    <li><code>init</code>, <code>apply</code>: <a href={url("guide/getting-started/")}>Getting started</a>, <a href={url("lifecycle/apply/")}>forge apply</a></li>
-    <li><code>status</code>, <code>explain</code>, <code>diff</code>, <code>remove</code>: <a href={url("lifecycle/maintenance/")}>Status, diff and remove</a></li>
-    <li><code>check</code>: <a href={url("lifecycle/commit-ci/")}>Commit and CI</a></li>
-    <li><code>packs</code>: <a href={url("contributing/writing-packs/")}>Writing packs</a></li>
-  </ul>
   {
     help.map((h) => (
       <>

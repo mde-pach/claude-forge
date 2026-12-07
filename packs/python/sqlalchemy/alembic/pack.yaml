@@ -1,24 +1,25 @@
-id: python/sqlalchemy/alembic
 description: Alembic migrations with an async engine.
-level: project
-detect:
-  files_any: [alembic.ini]
-  deps_any: [{ecosystem: pypi, name: alembic}]
-context:
+when:
+  any:
+    - files: [alembic.ini]
+    - dep: {ecosystem: pypi, name: alembic}
+norms:
   - text: |
       Alembic. New revisions: `alembic revision --autogenerate -m "<change>"`. Committed revisions are never edited.
   - text: |
       With an async engine, `alembic/env.py` runs the migrations through `connection.run_sync()` (the async template's `run_async_migrations()`).
-    when: {packs: [python/sqlalchemy/asyncio]}
+    when:
+      packs: [python/sqlalchemy/asyncio]
   - text: |
       Alembic owns the schema: tables are created by revisions, and `metadata.create_all()` is not called outside tests.
-extensions:
-  - name: squawk_alembic
+code:
+  - kind: check
+    name: squawk-alembic
     description: "Squawk on the SQL each changed revision's upgrade renders (alembic upgrade --sql over the revision range, merges included)."
     roles: [alembic-migrations]
     tools: [alembic, squawk]
-    rules: [python/sqlalchemy/alembic/migration-lint]
-  - name: alembic_fk_index
+    data: [squawk]
+  - kind: check
+    name: alembic-fk-index
     description: "A foreign key column of a revision's upgrade() gets an index leading with it (columns correlated across statements)."
     roles: [alembic-migrations]
-    rules: [python/sqlalchemy/alembic/fk-index]

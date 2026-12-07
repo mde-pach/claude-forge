@@ -1,8 +1,6 @@
-id: typescript/bcrypt
 description: bcrypt / bcryptjs password hashing.
-level: project
-detect:
-  deps_any: [{ecosystem: npm, name: bcrypt}, {ecosystem: npm, name: bcryptjs}]
-context:
+when:
+  dep: {ecosystem: npm, name: [bcrypt, bcryptjs]}
+norms:
   - text: |
       bcrypt / bcryptjs: async code awaits `hash()` / `compare()` / `genSalt()`; the `*Sync` variants block the event loop and are not used in async functions.

@@ -1,249 +1,105 @@
-//! The built-in packs' extensions (§6.4): the builtins whose code belongs to a pack, because they
-//! parse a format or speak a protocol no generic target expresses (Alembic's revision graph, a
-//! registry's API, Dockerfiles' stage graph, a tool's report…).
+//! Layer 3 of Forge, pack code: the bundled packs' extensions, written against forge-sdk only.
 //!
-//! Each extension is declared in its pack's `pack.yaml` (`extensions:`): its name, the builtin data,
-//! roles and tools it reads, the rules that call it. Its code is a function of the module named
-//! after the pack (`packs/python/sqlalchemy/alembic` → [`python::sqlalchemy::alembic`]), of type
-//! [`RunFn`]. The registry is built from the declarations at build time
-//! ([`forge_packs::for_each_extension`]): a declaration without its function does not compile, and a
-//! function no pack declares is never called.
+//! Every `check` and `setup-action` a bundled pack's `code:` list binds has its module here, named after the code
+//! entry, under the directory of its pack. [`register`] is their one table: each line names a code entry, its
+//! function and the schema of each data name it reads.
 //!
-//! An extension gets the check's context ([`Ext`]: forge-core's `BuiltinCtx`, the checker's
-//! `CheckCtx`, the options), reads only the builtin data its pack declared for it, already typed by
-//! the extension's own serde types ([`support::data_of`]), runs only the tools declared for it
-//! ([`support::Declared`]), and names no rule: its findings are about the rule that runs it.
-//! What it cannot do (a missing tool, a registry that does not answer) is a note for the person;
-//! the check then passes.
-//!
-//! [`support`] holds what several extensions share.
+//! An extension gets one request and answers one response (spec 08.56): it reads only what its code entry
+//! declared, runs its tools only through the request's resolved command lines and the process port, and never
+//! fails a run by its own failure (08.60). `support` holds what several share.
 
-pub mod docker;
-pub mod docs;
-pub mod kubernetes;
-pub mod offer;
-pub mod openapi;
-pub mod python;
-pub mod supply_chain;
-pub mod support;
-pub mod terraform;
-pub mod typescript;
+#![warn(missing_docs)]
 
-use std::path::PathBuf;
-use std::sync::Arc;
-use std::time::Duration;
-
-use forge_check::builtins::{BuiltinTools, CheckBuiltin, CheckCtx, NoTools};
-use forge_core::Report;
-use forge_core::builtin::BuiltinCtx;
-use forge_packs::extension::BuiltinExtension;
-
-/// How the extensions that ask package registries behave (`new_deps`).
-#[derive(Debug, Clone)]
-pub struct Registries {
-    /// Where registry answers are cached; None: no cache.
-    pub cache_dir: Option<PathBuf>,
-    /// The time one registry request may take.
-    pub timeout: Duration,
-    /// How long a cached registry answer is used.
-    pub cache_ttl: Duration,
-    /// Each ecosystem's registry base URL, by ecosystem id (a mirror; the tests).
-    pub urls: std::collections::BTreeMap<String, String>,
-}
-
-impl Registries {
-    /// The base URL of an ecosystem's registry (`""`: none).
-    pub fn url(&self, ecosystem: &str) -> &str {
-        self.urls.get(ecosystem).map_or("", String::as_str)
+mod docker {
+    pub(crate) mod nonroot;
+    pub(crate) mod compose {
+        pub(crate) mod advice;
+        pub(crate) mod services;
+        pub(crate) mod setup;
     }
 }
-
-/// A registry as the supply-chain pack's data gives it (`builtins/new_deps.yaml`).
-#[derive(serde::Deserialize, Default)]
-struct RegistryData {
-    url: String,
-    env: Option<String>,
+mod docs {
+    pub(crate) mod mentions;
 }
-
-#[derive(serde::Deserialize, Default)]
-struct NewDepsData {
-    #[serde(default)]
-    registries: std::collections::BTreeMap<String, RegistryData>,
-}
-
-impl Default for Registries {
-    /// The registries of the builtin data `new_deps`, each replaced by its environment variable
-    /// when set.
-    fn default() -> Self {
-        let data: NewDepsData =
-            forge_packs::builtin_data::read("new_deps", None).unwrap_or_default();
-        let urls = data
-            .registries
-            .iter()
-            .map(|(eco, r)| {
-                let url = r
-                    .env
-                    .as_deref()
-                    .and_then(|k| std::env::var(k).ok())
-                    .filter(|v| !v.is_empty())
-                    .unwrap_or_else(|| r.url.clone());
-                (eco.clone(), url)
-            })
-            .collect();
-        Registries {
-            cache_dir: None,
-            timeout: Duration::from_secs(5),
-            cache_ttl: Duration::from_secs(3600),
-            urls,
-        }
+mod kubernetes {
+    pub(crate) mod manifests;
+    pub(crate) mod helm {
+        pub(crate) mod lint;
     }
 }
-
-/// What the extensions run with.
-#[derive(Clone)]
-pub struct Options {
-    /// The project's own tools and Forge's pinned ones, through the checker's adapters.
-    pub tools: Arc<dyn BuiltinTools>,
-    /// The minimum age of a version that a cooldown asks for.
-    pub cooldown: Duration,
-    /// A cache directory of Forge's (kubeconform's schemas, trivy's checks); None: a temporary one.
-    pub cache_dir: Option<PathBuf>,
-    /// The package registries.
-    pub registries: Registries,
-    /// The extension running: set by the registry for each call (what its pack declared).
-    pub ext: Option<&'static BuiltinExtension>,
+mod openapi {
+    pub(crate) mod specs;
+}
+mod python {
+    pub(crate) mod alembic;
+    pub(crate) mod condor;
+    pub(crate) mod drf_permissions;
+    pub(crate) mod env_example;
+    pub(crate) mod import_linter;
+    pub(crate) mod pinned_requirements;
+    pub(crate) mod public_api;
+    pub(crate) mod pytest_settings;
+    mod whole;
+}
+mod supply_chain {
+    pub(crate) mod new_deps;
+}
+mod terraform {
+    pub(crate) mod tflint;
+}
+mod typescript {
+    pub(crate) mod env_example;
+    pub(crate) mod prisma_drops;
+    pub(crate) mod public_api;
+    pub(crate) mod snapshot_stale;
+    pub(crate) mod test_runners;
 }
 
-impl Options {
-    pub fn new(tools: Arc<dyn BuiltinTools>) -> Options {
-        Options {
-            tools,
-            ..Options::default()
-        }
-    }
-}
+mod support;
 
-impl Default for Options {
-    /// No tool.
-    fn default() -> Self {
-        Options {
-            tools: Arc::new(NoTools),
-            cooldown: Duration::from_secs(259_200),
-            cache_dir: None,
-            registries: Registries::default(),
-            ext: None,
-        }
-    }
-}
+use forge_sdk::{Registry, kind};
 
-/// One call of an extension: its check's context and its options.
-pub struct Ext<'a> {
-    pub ctx: &'a BuiltinCtx,
-    pub check: &'a CheckCtx,
-    pub opts: &'a Options,
-}
+use docker::compose::{advice, services, setup};
+use kubernetes::helm::lint;
+use python::alembic::{fk_index, squawk};
+use support::{propose, respond};
 
-// What an extension asks of its check: the repository and the change
-// (support::data), roles, scopes, tools and scratch space (support::cx), a project's
-// whole-project tool (support::project_tools).
-
-/// An extension's code.
-pub type RunFn = fn(&Ext<'_>, &[String]) -> Report;
-
-macro_rules! table {
-    ($( ($name:ident, $($seg:ident)::+) ),* $(,)?) => {
-        /// Every extension the packs declare, with its code.
-        const TABLE: &[(&str, RunFn)] = &[
-            $( (stringify!($name), crate::$($seg)::+::$name as RunFn) ),*
-        ];
+/// A check's function as the registry takes it: the request and ports in, the response out.
+macro_rules! check {
+    ($code:path) => {
+        |req, ports| respond(req, ports, $code)
     };
 }
 
-forge_packs::for_each_extension!(table);
-
-/// The names of every extension.
-pub fn names() -> Vec<&'static str> {
-    TABLE.iter().map(|(n, _)| *n).collect()
-}
-
-struct Extension {
-    run: RunFn,
-    decl: &'static BuiltinExtension,
-    opts: Arc<Options>,
-}
-
-impl Extension {
-    fn call(&self, ctx: &BuiltinCtx, check: &CheckCtx, args: &[String]) -> Report {
-        let opts = Options {
-            tools: Arc::new(support::Declared {
-                inner: self.opts.tools.clone(),
-                ext: self.decl,
-            }),
-            ext: Some(self.decl),
-            ..(*self.opts).clone()
-        };
-        (self.run)(
-            &Ext {
-                ctx,
-                check,
-                opts: &opts,
-            },
-            args,
-        )
-    }
-}
-
-impl CheckBuiltin for Extension {
-    fn name(&self) -> &'static str {
-        self.decl.name
-    }
-
-    fn run(&self, ctx: &BuiltinCtx, check: &CheckCtx, args: &[String]) -> Report {
-        self.call(ctx, check, args)
-    }
-}
-
-fn extension(name: &str, run: RunFn, opts: &Arc<Options>) -> Extension {
-    Extension {
-        run,
-        decl: forge_packs::extension::find(name).expect("a declared extension"),
-        opts: opts.clone(),
-    }
-}
-
-/// Every extension, for the checker's registry.
-pub fn builtins(opts: Options) -> Vec<Box<dyn CheckBuiltin>> {
-    let opts = Arc::new(opts);
-    TABLE
-        .iter()
-        .map(|(name, run)| Box::new(extension(name, *run, &opts)) as Box<dyn CheckBuiltin>)
-        .collect()
-}
-
-/// Runs extension `name` in-process (`forge_` prefix optional); None when no pack declares it.
-pub fn run(
-    opts: &Options,
-    name: &str,
-    ctx: &BuiltinCtx,
-    check: &CheckCtx,
-    args: &[String],
-) -> Option<Report> {
-    let name = name.strip_prefix("forge_").unwrap_or(name);
-    let (_, f) = TABLE.iter().find(|(n, _)| *n == name)?;
-    Some(extension(name, *f, &Arc::new(opts.clone())).call(ctx, check, args))
-}
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn every_declaration_has_its_code() {
-        let mut declared: Vec<&str> = forge_packs::extension::builtin()
-            .iter()
-            .map(|e| e.name)
-            .collect();
-        declared.sort();
-        let mut ours = super::names();
-        ours.sort();
-        assert_eq!(declared, ours);
-    }
+/// Registers every extension of this crate: one line each, by pack.
+pub fn register(r: &mut Registry) {
+    r.add::<kind::Check>("docker-nonroot", check!(docker::nonroot::check))
+        .data::<docker::nonroot::DockerData>(docker::nonroot::DATA);
+    r.add::<kind::Check>("testcontainers-advice", check!(advice::check)).data::<services::Data>(services::DATA);
+    r.add::<kind::SetupAction>("compose-services", |req, _| propose(req, setup::code))
+        .data::<services::Data>(services::DATA);
+    r.add::<kind::Check>("docs-mentions", check!(docs::mentions::check))
+        .data::<docs::mentions::Data>(docs::mentions::DATA);
+    r.add::<kind::Check>("kube-manifests", check!(kubernetes::manifests::check));
+    r.add::<kind::Check>("helm", check!(lint::check));
+    r.add::<kind::Check>("openapi-specs", check!(openapi::specs::check));
+    r.add::<kind::Check>("condor", check!(python::condor::check))
+        .data::<python::condor::CondorData>(python::condor::DATA);
+    r.add::<kind::Check>("env-example-py", check!(python::env_example::check));
+    r.add::<kind::Check>("import-linter", check!(python::import_linter::check));
+    r.add::<kind::Check>("public-api-py", check!(python::public_api::check));
+    r.add::<kind::Check>("pinned-requirements", check!(python::pinned_requirements::check));
+    r.add::<kind::Check>("drf-permissions", check!(python::drf_permissions::check));
+    r.add::<kind::Check>("alembic-fk-index", check!(fk_index::check));
+    r.add::<kind::Check>("squawk-alembic", check!(squawk::check)).data::<squawk::SquawkData>(squawk::DATA);
+    r.add::<kind::SetupAction>("settings", |req, _| propose(req, python::pytest_settings::code));
+    r.add::<kind::Check>("new-deps", check!(supply_chain::new_deps::check))
+        .data::<supply_chain::new_deps::Data>(supply_chain::new_deps::DATA);
+    r.add::<kind::Check>("tflint", check!(terraform::tflint::check))
+        .data::<terraform::tflint::TflintData>(terraform::tflint::DATA);
+    r.add::<kind::Check>("env-example-ts", check!(typescript::env_example::check));
+    r.add::<kind::Check>("snapshot-stale", check!(typescript::snapshot_stale::check));
+    r.add::<kind::Check>("public-api-ts", check!(typescript::public_api::check));
+    r.add::<kind::Check>("prisma-drops", check!(typescript::prisma_drops::check));
+    r.add::<kind::SetupAction>("test-runners", |req, _| propose(req, typescript::test_runners::code));
 }

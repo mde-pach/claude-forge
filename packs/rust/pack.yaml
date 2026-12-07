@@ -1,5 +1,3 @@
-id: rust
 description: Rust crates and Cargo workspaces.
-level: project
-detect:
-  files_any: [Cargo.toml, "**/Cargo.toml"]
+when:
+  files: [Cargo.toml, "**/Cargo.toml"]

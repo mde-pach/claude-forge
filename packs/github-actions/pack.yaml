@@ -1,9 +1,7 @@
-id: github-actions
 description: GitHub Actions workflows, audited with zizmor.
-level: project
-detect:
-  files_any: [".github/workflows/*.yml", ".github/workflows/*.yaml"]
-context:
+when:
+  files: [".github/workflows/*.yml", ".github/workflows/*.yaml"]
+norms:
   - text: |
       GitHub Actions. Actions are pinned to a full commit SHA with the version in a comment (`uses: actions/checkout@<sha> # v5`), never a tag or branch, which can be moved.
   - text: |

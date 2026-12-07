@@ -1,133 +1,291 @@
-//! What the extensions share: the views of their check they were written against (`data`'s
-//! [`data::Run`], `cx`'s [`cx::Cx`], `project_tools`' run of a project's whole-project tool, the
-//! checker's context `extra`), readers (`util`, `git`, `pyast`), the `.env` template core of the
-//! two `env_example` extensions (`env`), and the accepted changes of the ones ported from the
-//! engine's helpers (`accepting`).
+//! What the extensions share: one call's view of its request ([`Call`], [`Setup`]), the crate's failures
+//! ([`ExtError`]) and how they become a response, running a declared tool's operation ([`tools`]) and small text
+//! helpers ([`text`]). The project's files are read with forge-core's readers.
 //!
-//! Through here an extension reaches only what its pack declared (§6.4): [`data_of`] reads the
-//! builtin data it lists, and [`Declared`] runs the tools it lists (a tool no adapter knows, a
-//! tflint ruleset, is the extension's own data).
+//! An extension sees only its request: the files, change, roles, data and tools its code entry declared (spec
+//! 08.57). It reads the repository through [`FileView`]s of the unit and of the change's base copies, never outside
+//! them, and reaches processes only through [`Ports`].
 
-pub mod accepting;
-pub mod cx;
-pub mod data;
-pub mod env;
-pub mod project_tools;
-pub mod pyast;
-pub mod util;
+pub(crate) mod env_template;
+pub(crate) mod pyast;
+pub(crate) mod text;
+pub(crate) mod tools;
 
-use std::path::Path;
-use std::sync::Arc;
+use forge_sdk::Ports;
+use forge_sdk::SdkError;
+use forge_sdk::action::{
+    ActionRequest, ActionResponse, Attribution, Candidate, Change, Coverage, Location, Note, NoteKind, Severity,
+};
+use forge_sdk::files::FileView;
+use forge_sdk::setup::{SetupRequest, SetupResponse};
+use serde::de::DeserializeOwned;
 
-use forge_check::builtins::{BuiltinTools, CheckCtx, ToolRun};
-use forge_check::tools::ToolResolver;
-use forge_core::builtin::BuiltinCtx;
-use forge_packs::extension::BuiltinExtension;
+/// A regular expression literal compiled once: `regex!(r"^\s*#")` is a `&'static Regex`.
+macro_rules! regex {
+    ($src:expr) => {{
+        static RE: std::sync::LazyLock<regex::Regex> =
+            std::sync::LazyLock::new(|| regex::Regex::new($src).expect("a valid regex"));
+        &*RE
+    }};
+}
+pub(crate) use regex;
 
-use crate::Options;
-
-/// The file role of test files (§15.4): what extensions leave out of the code they judge.
-pub const TEST_FILES: &str = "test-files";
-
-/// The builtin data `name` for the repository at `root` (§6.4: the packs' `builtins/<name>.yaml`,
-/// the project's `.forge/builtins/<name>.yaml` keys replacing theirs), read as `T`; Err (for a
-/// Forge failure note) when the running extension does not declare it.
-pub fn data_of<T: serde::de::DeserializeOwned>(
-    opts: &Options,
-    root: &Path,
-    name: &str,
-) -> Result<T, String> {
-    if let Some(e) = opts.ext
-        && !e.data.contains(&name)
-    {
-        return Err(format!(
-            "extension {} reads builtin data {name}, which pack {} does not declare for it (§6.4)",
-            e.name, e.pack
-        ));
-    }
-    forge_packs::builtin_data::read(name, Some(root))
+/// Why an extension could not do its work. A check answers it as a skip or a `forge-failure` note (spec 08.60),
+/// a setup action as `Failed`; neither fails the run.
+#[derive(Debug, thiserror::Error)]
+pub(crate) enum ExtError {
+    /// The SDK refused (an undeclared role, data or tool; data of the wrong shape; a file it cannot read).
+    #[error(transparent)]
+    Sdk(#[from] SdkError),
+    /// A declared tool's call gave a note instead of a result (an unavailable release, a usage error, a run its
+    /// reader could not read).
+    #[error("{}", .0.text)]
+    Skipped(Note),
+    /// The code expected an operation with a reader (or without) and the tool file says otherwise.
+    #[error("{tool}'s operation {op} is not read the way its code expects (a tool file and its code disagree)")]
+    NoReader {
+        /// The tool.
+        tool: String,
+        /// The operation.
+        op: String,
+    },
+    /// Pack data or a `with`/`value` the code cannot use (a pattern that does not compile).
+    #[error("{what}: {why}")]
+    Unusable {
+        /// What was read.
+        what: String,
+        /// Why it cannot be used.
+        why: String,
+    },
+    /// A temporary file of the call's own could not be written.
+    #[error("could not write {}: {source}", .path.display())]
+    Write {
+        /// The path.
+        path: std::path::PathBuf,
+        /// The error.
+        source: std::io::Error,
+    },
 }
 
-/// Whether the running extension may run `tool`: it declares it, or no adapter knows the tool.
-fn allowed(ext: Option<&BuiltinExtension>, tool: &str) -> Result<(), String> {
-    match ext {
-        Some(e)
-            if !e.tools.contains(&tool)
-                && forge_packs::adapter::builtin_index()
-                    .iter()
-                    .any(|a| a.tool == tool) =>
-        {
-            Err(format!(
-                "extension {} runs {tool}, which pack {} does not declare for it (§6.4)",
-                e.name, e.pack
-            ))
+impl ExtError {
+    /// The response a check gives for it: a skip for a tool that is not here, else a `forge-failure` note.
+    fn into_response(self) -> ActionResponse {
+        match self {
+            ExtError::Sdk(SdkError::ToolUnavailable { tool, why }) => {
+                ActionResponse::skipped(format!("{tool} is unavailable: {why}"))
+            }
+            ExtError::Skipped(n) => ActionResponse::ran(Vec::new(), Attribution::ByFile).with_note(n),
+            other => ActionResponse::failure(&other),
         }
-        _ => Ok(()),
     }
 }
 
-/// [`forge_check::builtins::read_op`] for the running extension: `op` of a tool it declares.
-pub fn read_op(
-    opts: &Options,
-    ctx: &BuiltinCtx,
-    check: &CheckCtx,
-    tool: &str,
-    op: &str,
-    call: &forge_check::readers::Call,
-) -> forge_check::readers::Read {
-    if let Err(why) = allowed(opts.ext, tool) {
-        return forge_check::readers::Read {
-            hits: Vec::new(),
-            notes: vec![forge_check::builtins::rule_note(
-                ctx,
-                forge_core::NoteKind::ForgeFailure,
-                why,
-            )],
-            ..Default::default()
+/// What a check's own code returns: its response, or why it could not do its work.
+pub(crate) type Answer = Result<ActionResponse, ExtError>;
+
+/// Runs a check's code on its request and answers its response; its failure becomes a skip or a note.
+pub(crate) fn respond(request: &ActionRequest, ports: &Ports<'_>, code: fn(&Call<'_>) -> Answer) -> ActionResponse {
+    code(&Call::new(request, ports)).unwrap_or_else(ExtError::into_response)
+}
+
+/// Runs a setup action's code on its request; its failure becomes `Failed` with the reason.
+pub(crate) fn propose(
+    request: &SetupRequest,
+    code: fn(&Setup<'_>) -> Result<SetupResponse, ExtError>,
+) -> SetupResponse {
+    code(&Setup::new(request)).unwrap_or_else(|e| SetupResponse::Failed(e.to_string()))
+}
+
+/// One call of a check: its request, its ports, and views of the unit and of the base copies.
+pub(crate) struct Call<'a> {
+    /// The request.
+    pub(crate) req: &'a ActionRequest,
+    /// The ports.
+    pub(crate) ports: &'a Ports<'a>,
+    unit: FileView,
+    base: Option<FileView>,
+}
+
+impl<'a> Call<'a> {
+    fn new(req: &'a ActionRequest, ports: &'a Ports<'a>) -> Call<'a> {
+        let base = match &req.change {
+            Coverage::Change(c) => Some(FileView::new(&c.base_copies)),
+            Coverage::Whole => None,
         };
+        Call { req, ports, unit: FileView::new(req.unit_dir()), base }
     }
-    forge_check::builtins::read_op(opts.tools.as_ref(), ctx, check, tool, op, call)
-}
 
-/// The tools of one extension: the ones its pack declares for it.
-pub struct Declared {
-    pub inner: Arc<dyn BuiltinTools>,
-    pub ext: &'static BuiltinExtension,
-}
+    /// The unit's files.
+    pub(crate) fn unit(&self) -> &FileView {
+        &self.unit
+    }
 
-impl BuiltinTools for Declared {
-    fn run(&self, root: &Path, cwd: &Path, tool: &str, op: &str, args: &[String]) -> ToolRun {
-        match allowed(Some(self.ext), tool) {
-            Ok(()) => self.inner.run(root, cwd, tool, op, args),
-            Err(why) => ToolRun::Unsupported(why),
+    /// The run's files for this action, unit-relative: the changed files in scope, or every one in the whole
+    /// project.
+    pub(crate) fn files(&self) -> &'a [String] {
+        &self.req.files
+    }
+
+    /// The change, `None` for the whole project.
+    pub(crate) fn change(&self) -> Option<&'a Change> {
+        match &self.req.change {
+            Coverage::Change(c) => Some(c),
+            Coverage::Whole => None,
         }
     }
 
-    fn run_env(
-        &self,
-        root: &Path,
-        cwd: &Path,
-        tool: &str,
-        op: &str,
-        args: &[String],
-        env: &[(String, String)],
-    ) -> ToolRun {
-        match allowed(Some(self.ext), tool) {
-            Ok(()) => self.inner.run_env(root, cwd, tool, op, args, env),
-            Err(why) => ToolRun::Unsupported(why),
+    /// Whether `rel` is one of the change's paths (deleted ones included).
+    pub(crate) fn is_changed(&self, rel: &str) -> bool {
+        self.change().is_some_and(|c| c.is_changed(rel))
+    }
+
+    /// The text of `rel` now; `None` when there is no such file.
+    pub(crate) fn read(&self, rel: &str) -> Result<Option<String>, ExtError> {
+        Ok(self.unit.read_text(rel)?)
+    }
+
+    /// The text of `rel` at the base: its base copy when the change touched it, the file itself when not; `None`
+    /// when the base has no such file (or there is no base).
+    pub(crate) fn before(&self, rel: &str) -> Result<Option<String>, ExtError> {
+        match (&self.base, self.is_changed(rel)) {
+            (Some(base), true) => Ok(base.read_text(rel)?),
+            (Some(_), false) => self.read(rel),
+            (None, _) => Ok(None),
         }
     }
 
-    fn pinned(&self, tool: &str) -> Result<Vec<String>, String> {
-        allowed(Some(self.ext), tool)?;
-        self.inner.pinned(tool)
+    /// The lines of `rel` the change added (08.12), each with its number from 1; none for the whole project.
+    pub(crate) fn added_lines(&self, rel: &str) -> Result<Vec<(u32, String)>, ExtError> {
+        let Some(change) = self.change() else { return Ok(Vec::new()) };
+        let text = self.read(rel)?.unwrap_or_default();
+        Ok(text
+            .lines()
+            .enumerate()
+            .map(|(i, l)| (text::line_no(i), l))
+            .filter(|(n, _)| change.is_added(rel, *n))
+            .map(|(n, l)| (n, l.to_owned()))
+            .collect())
     }
 
-    fn available(&self, root: &Path, cwd: &Path, tool: &str, op: &str) -> bool {
-        allowed(Some(self.ext), tool).is_ok() && self.inner.available(root, cwd, tool, op)
+    /// The lines of `rel`'s base copy the change removed (every one of a deleted file); none for the whole project.
+    pub(crate) fn removed_lines(&self, rel: &str) -> Result<Vec<String>, ExtError> {
+        if self.change().is_none() {
+            return Ok(Vec::new());
+        }
+        let before = self.before(rel)?.unwrap_or_default();
+        let now = self.read(rel)?.unwrap_or_default();
+        Ok(forge_core::lines::removed(&before, &now).into_iter().map(str::to_owned).collect())
     }
 
-    fn resolver(&self) -> Option<&dyn ToolResolver> {
-        self.inner.resolver()
+    /// The change, for a check whose entry's `runs` leaves the whole project out (08.66).
+    pub(crate) fn the_change(&self) -> Result<&'a Change, ExtError> {
+        self.change().ok_or_else(|| ExtError::Unusable {
+            what: "the request".to_owned(),
+            why: "the check runs on a change and was called for the whole project".to_owned(),
+        })
+    }
+
+    /// The unit's files `keep` takes (the request's listing: excluded files left out), those under a directory of
+    /// `skip` (unit-relative) left out too.
+    pub(crate) fn listed_where(&self, skip: &[String], keep: impl Fn(&str) -> bool) -> Vec<String> {
+        let skipped = |f: &str| skip.iter().any(|d| f.starts_with(&format!("{d}/")));
+        self.req.listing.iter().filter(|f| !skipped(f) && keep(f)).cloned().collect()
+    }
+
+    /// The base copies' view, `None` for the whole project.
+    pub(crate) fn base(&self) -> Option<&FileView> {
+        self.base.as_ref()
+    }
+
+    /// The files of the declared role `name`, unit-relative.
+    pub(crate) fn role(&self, name: &str) -> Result<&'a [String], ExtError> {
+        Ok(self.req.role(name)?)
+    }
+
+    /// Whether `rel` is a file of the declared role `name`.
+    pub(crate) fn in_role(&self, name: &str, rel: &str) -> Result<bool, ExtError> {
+        Ok(self.role(name)?.iter().any(|f| f == rel))
+    }
+
+    /// The declared data `name`, read as `T`.
+    pub(crate) fn data<T: DeserializeOwned>(&self, name: &str) -> Result<T, ExtError> {
+        Ok(self.req.data.get(name)?)
+    }
+
+    /// The action's `with`, read as `T`.
+    pub(crate) fn with<T: DeserializeOwned>(&self) -> Result<T, ExtError> {
+        Ok(self.req.with()?)
+    }
+
+    /// The rule's severity: what a candidate weighs unless the extension says otherwise.
+    pub(crate) fn severity(&self) -> Severity {
+        self.req.rule.severity
+    }
+
+    /// A candidate of the rule's severity at a line of `file` (line 0: the file as a whole).
+    pub(crate) fn at_line(&self, file: &str, line: u32, message: impl Into<String>) -> Candidate {
+        let location = match line {
+            0 => Location::File { file: file.to_owned() },
+            line => Location::Line { file: file.to_owned(), line },
+        };
+        candidate(location, message, self.severity())
+    }
+
+    /// A candidate of the rule's severity about `file` as a whole.
+    pub(crate) fn at_file(&self, file: &str, message: impl Into<String>) -> Candidate {
+        candidate(Location::File { file: file.to_owned() }, message, self.severity())
+    }
+}
+
+/// A candidate at `location`.
+pub(crate) fn candidate(location: Location, message: impl Into<String>, severity: Severity) -> Candidate {
+    Candidate { location, message: message.into(), code: None, severity }
+}
+
+/// A note of `kind`.
+pub(crate) fn note(kind: NoteKind, text: impl Into<String>) -> Note {
+    Note { kind, text: text.into() }
+}
+
+/// One call of a setup action: its request and a view of the unit. Setup actions propose; they run nothing.
+pub(crate) struct Setup<'a> {
+    /// The request.
+    pub(crate) req: &'a SetupRequest,
+    unit: FileView,
+}
+
+impl<'a> Setup<'a> {
+    fn new(req: &'a SetupRequest) -> Setup<'a> {
+        Setup { req, unit: FileView::new(req.unit_dir()) }
+    }
+
+    /// The unit's files.
+    pub(crate) fn unit(&self) -> &FileView {
+        &self.unit
+    }
+
+    /// The text of `rel`; `None` when there is no such file.
+    pub(crate) fn read(&self, rel: &str) -> Result<Option<String>, ExtError> {
+        Ok(self.unit.read_text(rel)?)
+    }
+
+    /// The action's value, read as `T`.
+    pub(crate) fn value<T: DeserializeOwned>(&self) -> Result<T, ExtError> {
+        Ok(self.req.value()?)
+    }
+
+    /// The declared data `name`, read as `T`.
+    pub(crate) fn data<T: DeserializeOwned>(&self, name: &str) -> Result<T, ExtError> {
+        Ok(self.req.data.get(name)?)
+    }
+
+    /// The unit's dependencies of `ecosystem`: name (normalised) → version as written; none when it has none.
+    pub(crate) fn dependencies(&self, ecosystem: &str) -> impl Iterator<Item = (&'a str, &'a str)> {
+        self.req.dependencies.get(ecosystem).into_iter().flatten().map(|(n, v)| (n.as_str(), v.as_str()))
+    }
+
+    /// Whether the unit declares the dependency `name` in `ecosystem`.
+    pub(crate) fn depends_on(&self, ecosystem: &str, name: &str) -> bool {
+        self.req.dependencies.get(ecosystem).is_some_and(|d| d.contains_key(name))
     }
 }

@@ -1,8 +1,7 @@
-name: esm-modules
 description: ES module files
-default: ["**/*.mts", "**/*.mjs"]
+files: ["**/*.mts", "**/*.mjs"]
 config:
   # a package.json with "type": "module" makes its directory's scripts ES modules, down to the
   # next package.json
-  - nearest: {file: package.json, skip: [node_modules], json: type, equals: module}
+  - nearest: {file: package.json, skip: [node_modules], format: jsonc, key: type, equals: module}
     patterns: ["**/*.mts", "**/*.mjs", "{dir}/**/*.{ts,tsx,js,jsx}"]

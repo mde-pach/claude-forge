@@ -1,0 +1,26 @@
+[package]
+name = "forge-services"
+description = "Layer 4 of Forge: supervised long-running servers (the type service per unit, the LSP hub, MCP servers), one lifecycle protocol, their clients and the `forge serve` entry."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+test = false
+doctest = false
+
+[dependencies]
+forge-core.workspace = true
+forge-packs.workspace = true
+forge-sdk.workspace = true
+forge-tools.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+strum.workspace = true
+
+[lints]
+workspace = true

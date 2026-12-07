@@ -1,0 +1,195 @@
+//! Actions (04.67–04.81): a tool operation, an engine function, a pack extension or a shell command, run for a `run`
+//! enforcement or a fix; their output read into candidates (08.41–08.49), their rewrites kept or restored as the run
+//! policy says (08.34, 08.35), their timeouts against the run's budget (08.31, 08.54).
+
+mod check;
+mod code;
+mod fix;
+mod once;
+mod tool;
+
+use std::path::Path;
+use std::time::Duration;
+
+use forge_core::output::{Finding, Note, NoteKind, NoteSubject};
+use forge_packs::model::items::Action;
+use forge_sdk::action::Attribution;
+
+use super::{Exec, Job, shell};
+use crate::outcome::Skip;
+
+pub(crate) use self::check::{attribute_by_key, excerpt, run_check};
+pub(crate) use self::fix::fix;
+
+/// How an action ended, before the run decides what its output means.
+#[derive(Debug)]
+pub(crate) enum Ended {
+    /// It ran: findings read from its output (or answered), and its exit status.
+    Read(Readout),
+    /// It had no file to read: nothing applies, so it passes (06.71).
+    NothingToRead,
+    /// It did not judge.
+    Skipped(Skip),
+    /// Forge's own failure: a note, never a finding (08.33).
+    Failed(Note),
+    /// It ran past its own timeout (08.31).
+    TimedOut {
+        /// Its timeout.
+        after: Duration,
+        /// What it printed until then.
+        output: String,
+    },
+}
+
+impl Ended {
+    /// This run's ending followed by the next group's: readings add up; the first that did not read stands.
+    fn then(self, next: Ended) -> Ended {
+        match (self, next) {
+            (Ended::Read(mut r), Ended::Read(more)) => {
+                r.findings.extend(more.findings);
+                r.output.push_str(&more.output);
+                if let (Some(k), Some(k2)) = (r.keyed.as_mut(), more.keyed) {
+                    k.keys.extend(k2.keys);
+                }
+                if r.status == 0 {
+                    r.status = more.status;
+                }
+                Ended::Read(r)
+            }
+            (Ended::Read(_), other) => other,
+            (first, _) => first,
+        }
+    }
+}
+
+/// What an action that ran gave.
+#[derive(Debug)]
+pub(crate) struct Readout {
+    /// The findings, repository-relative.
+    pub(crate) findings: Vec<Finding>,
+    /// Its exit status (`0` for an answered response).
+    pub(crate) status: i32,
+    /// Its output, for an excerpt.
+    pub(crate) output: String,
+    /// Whether its findings are taken as they are.
+    pub(crate) attribution: Attribution,
+    /// Whether a reader decided (its `ok` statuses read as a pass).
+    pub(crate) read: Reading,
+    /// Each finding's attribution key, when its reader compares with a run on the base (06.83).
+    pub(crate) keyed: Option<Keyed>,
+}
+
+/// The attribution keys of a reader's findings (`attribute.key`, 06.83), in the findings' order.
+#[derive(Debug, Clone)]
+pub(crate) struct Keyed {
+    pub(crate) keys: Vec<String>,
+    pub(crate) no_base: forge_tools::read::NoBase,
+}
+
+/// Who read an action's output.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Reading {
+    /// The tool's reader, or the function's response: its findings are the result.
+    Decided,
+    /// The diagnostics forms (06.80): the exit status says whether it failed.
+    Plain,
+}
+
+/// One performed action: how it ended, the command line it ran (for messages) and its notes.
+#[derive(Debug)]
+pub(crate) struct Performed {
+    pub(crate) ended: Ended,
+    pub(crate) command: String,
+    pub(crate) notes: Vec<Note>,
+}
+
+impl Performed {
+    fn ended(ended: Ended) -> Performed {
+        Performed { ended, command: String::new(), notes: Vec::new() }
+    }
+}
+
+/// Runs `action` for `job`, given `files` (repository-relative) when it takes some.
+pub(crate) fn perform(exec: &Exec<'_>, job: &Job<'_>, action: &Action, files: &[String], own: Duration) -> Performed {
+    let timeout = match exec.timeout(own) {
+        Ok(t) => t,
+        Err(skip) => return Performed::ended(Ended::Skipped(skip)),
+    };
+    let budget = Budget { files, timeout, own };
+    match action {
+        Action::Tool { tool, op, args } => {
+            let call = forge_tools::OpCall { tool: tool.clone(), op: op.clone(), args: args.clone() };
+            tool::tool_op(exec, job, &call, budget)
+        }
+        Action::Shell { script, tools } => shell::run(exec, job, shell::Script { text: script, tools }, budget),
+        Action::Function { function, with } => code::function(exec, job, function, with, files),
+        Action::Extension { code, with } => code::extension(exec, job, code, with, files),
+    }
+}
+
+fn failure(job: &Job<'_>, text: String) -> Note {
+    Note::new(NoteKind::ForgeFailure, text).about(NoteSubject::Rule(job.rule.id.clone()))
+}
+
+/// A path a tool printed, as the repository's: absolute ones under the tree made relative, relative ones joined to
+/// the unit (08.25).
+fn repo_path(exec: &Exec<'_>, job: &Job<'_>, path: &str) -> String {
+    let p = Path::new(path);
+    if p.is_absolute() {
+        for root in [exec.root, exec.repo] {
+            if let Ok(rel) = p.strip_prefix(root) {
+                return rel.to_string_lossy().into_owned();
+            }
+        }
+        return path.to_owned();
+    }
+    job.unit.repo_path(path.trim_start_matches("./"))
+}
+
+/// What an action is given and how long it may take.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Budget<'a> {
+    /// Its files, repository-relative.
+    pub(crate) files: &'a [String],
+    /// Its timeout, cut to the run's budget.
+    pub(crate) timeout: Duration,
+    /// Its own timeout.
+    pub(crate) own: Duration,
+}
+
+/// The data entry `<data>.<key>`.
+fn data_entry(exec: &Exec<'_>, entry: &str) -> serde_json::Value {
+    let (name, key) = entry.split_once('.').unwrap_or((entry, ""));
+    exec.catalog.data(name).and_then(|d| d.entries.get(key).cloned()).unwrap_or(serde_json::Value::Null)
+}
+
+/// The data entry `<data>.<key>` as a list of strings.
+fn data_list(exec: &Exec<'_>, entry: &str) -> Vec<String> {
+    data_entry(exec, entry).as_array().into_iter().flatten().filter_map(|c| c.as_str().map(str::to_owned)).collect()
+}
+
+/// The command line as the person runs it: from the unit's directory when it is not the root (08.35).
+pub(crate) fn command_line(unit: &str, line: &str) -> String {
+    if unit.is_empty() { line.to_owned() } else { format!("(cd {unit} && {line})") }
+}
+
+/// The bytes of each file, to see what an action rewrote.
+fn snapshot(root: &Path, files: &[String]) -> Vec<(String, Option<Vec<u8>>)> {
+    files.iter().map(|f| (f.clone(), std::fs::read(root.join(f)).ok())).collect()
+}
+
+/// Puts back every file an action changed; the paths it put back (08.35).
+fn restore(root: &Path, before: &[(String, Option<Vec<u8>>)]) -> Vec<String> {
+    let mut out = Vec::new();
+    for (path, bytes) in before {
+        let now = std::fs::read(root.join(path)).ok();
+        if now != *bytes {
+            if let Some(b) = bytes {
+                // A file that cannot be put back stays as the action wrote it; the finding still names it.
+                let _ = std::fs::write(root.join(path), b);
+            }
+            out.push(path.clone());
+        }
+    }
+    out
+}

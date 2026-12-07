@@ -1,9 +1,11 @@
-id: docker/compose/tests-use-testcontainers
 description: "Tests start the third-party services they need (a compose service run from someone else's image: database, broker, cache) with Testcontainers, declared as a test dependency and imported by the test suite (a test file, conftest.py or a vitest/jest/bun setup file), so they do not depend on a compose stack someone left running. Advisory: checked at Stop when the turn touched test files; it blocks once per turn."
-scope: {language: any, files: ["@python-tests", "@ts-tests"]}
+scope: {files: ["@python-tests", "@ts-tests"]}
+severity: advice
 enforce:
-  - {target: check, stage: lint, run: "forge_advise forge_testcontainers_advice"}
-examples:
+  - run:
+      phase: lint
+      whole: {extension: testcontainers-advice}
+tests:
   match:
     - head:
         compose.yaml: "services:\n  api:\n    build: .\n    depends_on:\n      db:\n        condition: service_healthy\n  db:\n    image: postgres:17\n    healthcheck:\n      test: [\"CMD\", \"pg_isready\"]\n"
@@ -31,7 +33,7 @@ examples:
         tests/test_prices.py: "def test_round():\n    assert round(2.5) == 2\n"
     - head:
         compose.yaml: "services:\n  mock-api:\n    image: wiremock/wiremock:3.9.1\n"
-        forge.yaml: "forge: \"0.6\"\ndocker:\n  compose:\n    not-dependencies: [mock-api]\n"
+        forge.yaml: "settings:\n  docker/compose:\n    not-dependencies:\n    - mock-api\n"
         pyproject.toml: "[project]\nname = \"shop\"\nversion = \"0.1.0\"\n\n[dependency-groups]\ndev = [\"pytest>=8.3\"]\n"
       files:
         tests/test_prices.py: "def test_round():\n    assert round(2.5) == 2\n"

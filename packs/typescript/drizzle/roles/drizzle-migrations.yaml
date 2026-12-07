@@ -1,16 +1,15 @@
-name: drizzle-migrations
 description: "Drizzle migrations: drizzle-kit's out folder"
-default: ["drizzle/**"]
+files: ["drizzle/**"]
 config:
   # drizzle.config.*'s out (default ./drizzle), read from the text: a code config is never run
   - from:
-      - {file: drizzle.config.ts, text: true}
-      - {file: drizzle.config.mts, text: true}
-      - {file: drizzle.config.cts, text: true}
-      - {file: drizzle.config.js, text: true}
-      - {file: drizzle.config.mjs, text: true}
-      - {file: drizzle.config.cjs, text: true}
-      - {file: drizzle.config.json, text: true}
+      - {file: drizzle.config.ts, format: text}
+      - {file: drizzle.config.mts, format: text}
+      - {file: drizzle.config.cts, format: text}
+      - {file: drizzle.config.js, format: text}
+      - {file: drizzle.config.mjs, format: text}
+      - {file: drizzle.config.cjs, format: text}
+      - {file: drizzle.config.json, format: text}
     values:
-      out: {regex: '(?m)^[ \t]*["'']?out["'']?[ \t]*:[ \t]*["''`]([^"''`]*)["''`]', path: repo, default: drizzle}
+      out: {steps: [{capture: '(?m)^[ \t]*["'']?out["'']?[ \t]*:[ \t]*["''`]([^"''`]*)["''`]'}], path: repo, default: drizzle}
     patterns: ["{out}/**"]

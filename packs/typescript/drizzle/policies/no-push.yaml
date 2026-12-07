@@ -1,0 +1,7 @@
+description: "drizzle-kit push changes the database without a migration; it needs confirmation (it is for prototyping, never for a shared or production database); push --force is refused."
+guards:
+  - decision: ask
+    command: {name: drizzle-kit, sub: [push]}
+tests:
+  match: ["bunx drizzle-kit push", "npx drizzle-kit push --strict", "drizzle-kit push && bun dev"]
+  no_match: ["bunx drizzle-kit generate", "bunx drizzle-kit migrate", "bunx drizzle-kit studio"]

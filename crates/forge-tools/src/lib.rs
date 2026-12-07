@@ -1,36 +1,39 @@
-//! Provisioning: everything Forge downloads into its cache, each download checked against
-//! a pinned sha256.
+//! Layer 4 of Forge: every external program runs through it.
 //!
-//! * [`catalog`]: the pinned tools, as the built-in adapters' `provision` sections say them
-//!   (indexed by forge-packs at build time: no pack is parsed here) — [`catalog::lock_pins`]
-//!   is what `forge apply` writes into `forge.lock`. Nothing here knows a tool: what to
-//!   download, its sha256, and how an installer (uv, Bun) installs a package are that data.
-//! * [`Provisioner`]: `resolve(tool)` finds an installed tool without downloading (hot
-//!   path); `ensure(tool)` installs it first when missing, returning a person-facing
-//!   [`forge_core::Note`] when it cannot. [`PinnedTools`] is that cache as forge-core's
-//!   `ToolResolver`, the one question the checker, the engine and the report ask.
-//! * [`env_file`]: the SessionStart step that puts Forge's PATH directory on the agent's PATH through
-//!   `CLAUDE_ENV_FILE`.
-//! * [`ReleaseFetcher`]: the launcher's downloader for the Forge version `forge.lock` pins.
+//! - [`spec`]: the Catalog's tools by id ([`spec::ToolSpecs`]); their sections are typed in forge-packs `model`.
+//! - [`resolve`]: a tool resolved once per process and unit into a [`resolve::ToolTable`] (project, pinned cache,
+//!   path; substitutes), with typed [`resolve::Unavailable`] reasons.
+//! - [`provision`]: Forge's pins, checksum-verified downloads and installer packages under a lock, PATH
+//!   directories.
+//! - [`ops`]: an operation call bound to the resolved tool ([`ops::bind`]) and run through the one
+//!   [`runner::ToolRunner`].
+//! - [`read`]: readers turning a run's output into findings; diagnostics forms.
+//! - [`config`]: config locations, dialects, and the layers apply writes, rendered as values.
+//! - [`audit`]: judging a tool's audit.
+//! - [`format`]: bytes formatted by the active formatter covering their path (a tool declaring `format`).
+//! - [`serve`]: launch candidates for forge-services.
+//! - [`sdk`]: the SDK's tool port ([`sdk::PackTools`]): pack code's operation calls, run and read here.
 //!
-//! Nothing here writes to stdout or stderr: progress and failures are values (notes,
-//! errors) for `forge apply` and `forge status` to show the person. The agent never sees
-//! them.
+//! Nothing here holds a global cache: the table, the version cache and the provisioner are values.
 
-#![cfg(unix)]
+#![warn(missing_docs)]
 
-pub mod archive;
-pub mod catalog;
-pub mod env_file;
-pub mod forge_release;
-pub mod fsutil;
-pub mod http;
-pub mod platform;
+pub mod audit;
+pub mod config;
+pub mod format;
+pub mod ops;
+pub mod output;
 pub mod provision;
+pub mod read;
+pub mod resolve;
+pub mod runner;
+pub mod sdk;
+pub mod serve;
+pub mod spec;
+pub mod unit;
+pub mod versions;
 
-pub use catalog::{Catalog, Pin, Source, lock_pins, pin_differences};
-pub use env_file::{append_export, append_path_export};
-pub use forge_release::{ReleaseFetcher, run_background_fetch};
-pub use http::Http;
-pub use platform::Platform;
-pub use provision::{PinnedTools, ProvisionReport, Provisioned, Provisioner};
+pub use ops::{BoundOp, OpCall, OpInputs, OpOutcome, Refusal, bind};
+pub use resolve::{Provenance, Resolution, ResolvedTool, ToolResolver, ToolTable, Unavailable};
+pub use spec::ToolSpecs;
+pub use unit::UnitView;

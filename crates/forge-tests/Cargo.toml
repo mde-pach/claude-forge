@@ -1,0 +1,47 @@
+[package]
+name = "forge-tests"
+description = "Forge's behaviour tests: the real `claude-forge` binary, the hook protocol, real pinned tools."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish = false
+
+# The fixture layer both test binaries share. It is test support, not production: nothing else depends on it.
+[lib]
+path = "src/lib.rs"
+test = false
+doctest = false
+
+# `cargo t` (.cargo/config.toml): builds forge-cli, then runs nextest on this crate.
+[[bin]]
+name = "forge-t"
+path = "src/bin/forge-t.rs"
+test = false
+doctest = false
+
+# Behaviours: one module per spec chapter, each test named `sNN_M_<slug>` after spec behaviour NN.M.
+[[test]]
+name = "forge"
+path = "tests/forge/main.rs"
+
+# One trial per test case of every loaded rule, policy and capability (`claude-forge pack test --json`).
+[[test]]
+name = "packs"
+path = "tests/packs/main.rs"
+harness = false
+
+[dependencies]
+portable-pty.workspace = true
+regex.workspace = true
+rustix.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+tempfile.workspace = true
+
+[dev-dependencies]
+libtest-mimic = "0.8"
+rstest.workspace = true
+
+[lints]
+workspace = true

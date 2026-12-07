@@ -1,8 +1,6 @@
-id: python/jupyter
 description: Jupyter notebooks in the repository.
-level: project
-detect:
-  files_any: ["**/*.ipynb"]
-context:
+when:
+  files: ["**/*.ipynb"]
+norms:
   - text: |
       Notebooks are committed with their outputs cleared and execution counts null.

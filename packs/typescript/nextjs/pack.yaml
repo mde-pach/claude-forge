@@ -1,9 +1,7 @@
-id: typescript/nextjs
 description: Next.js 16 App Router.
-level: project
-detect:
-  deps_any: [{ecosystem: npm, name: next, version: ">=16.0.0"}]
-context:
+when:
+  dep: {ecosystem: npm, name: next, version: '>=16.0.0'}
+norms:
   - text: |
       Next.js 16 App Router. Request APIs (`params`, `searchParams`, `cookies()`, `headers()`, `draftMode()`) are async: await them.
   - text: |

@@ -1,18 +1,17 @@
-id: github-actions/no-removed-jobs
 description: "A job removed from a workflow that runs on push or pull_request (the whole workflow deleted included; one moved to another such workflow, or a renamed workflow, is not removed) is reported: restore it rather than switching a check off; removing a check is the user's decision: ask them."
-scope: {language: any, files: [".github/workflows/*.yml", ".github/workflows/*.yaml"]}
+scope: {files: [".github/workflows/*.yml", ".github/workflows/*.yaml"]}
+hint: Restore it, or ask the user to accept this change.
 enforce:
-  - target: keys
-    files: [{file: ".github/workflows/*.yml"}, {file: ".github/workflows/*.yaml"}]
+  - keys:
+      files: [file: ".github/workflows/*.yml", file: ".github/workflows/*.yaml"]
     # a deleted workflow lost its jobs; a created one gained them (a job moved there is not removed)
-    absent: empty
-    hint: accept
-    assert:
-      - key: "jobs.*"
-        op: no-removed-entries
-        if: {key: "on", any: [push, pull_request]}
-        says: "job {entry} was removed from a workflow that runs on push or pull_request"
-examples:
+      absent: empty
+      assert:
+        - key: "jobs.*"
+          op: no-removed-entries
+          if: {key: "on", any: [push, pull_request]}
+          says: "job {entry} was removed from a workflow that runs on push or pull_request"
+tests:
   match:
     - head: {.github/workflows/ci.yml: "name: ci\non:\n  pull_request:\n  push:\n    branches: [main]\njobs:\n  lint:\n    runs-on: ubuntu-latest\n    steps:\n      - run: npm run lint\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: npm test\n"}
       files: {.github/workflows/ci.yml: "name: ci\non:\n  pull_request:\n  push:\n    branches: [main]\njobs:\n  lint:\n    runs-on: ubuntu-latest\n    steps:\n      - run: npm run lint\n"}
@@ -23,5 +22,5 @@ examples:
       files: {.github/workflows/ci.yml: "name: ci\non: pull_request\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: npm test\n  e2e:\n    runs-on: ubuntu-latest\n    steps:\n      - run: npm run e2e\n"}
     - head: {.github/workflows/release.yml: "name: release\non:\n  workflow_dispatch:\njobs:\n  publish:\n    runs-on: ubuntu-latest\n    steps:\n      - run: npm publish\n"}
       files: {.github/workflows/release.yml: "name: release\non:\n  workflow_dispatch:\njobs:\n  release:\n    runs-on: ubuntu-latest\n    steps:\n      - run: npm publish\n"}
-    - head: {.github/workflows/ci.yml: "name: ci\non: push\njobs:\n  lint:\n    runs-on: ubuntu-latest\n    steps:\n      - run: npm run lint\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: npm test\n", forge.yaml: "forge: \"0.5\"\naccept:\n  - rule: github-actions/no-removed-jobs\n    change: \".github/workflows/ci.yml:0 job lint was removed from a workflow that runs on push or pull_request\"\n    reason: lint moved to the pre-commit job\n"}
+    - head: {.github/workflows/ci.yml: "name: ci\non: push\njobs:\n  lint:\n    runs-on: ubuntu-latest\n    steps:\n      - run: npm run lint\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: npm test\n", forge.yaml: "accept:\n- rule: github-actions/no-removed-jobs\n  reason: lint moved to the pre-commit job\n  text: job lint was removed from a workflow that runs on push or pull_request\n"}
       files: {.github/workflows/ci.yml: "name: ci\non: push\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: npm test\n"}

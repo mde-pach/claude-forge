@@ -1,0 +1,263 @@
+//! Loopback HTTP for the tests: one server, [`HttpServer::serve`], whose handler answers each request, and the
+//! release mirror every test's Forge downloads through.
+//!
+//! The server is HTTP/1.1 with `Connection: close`, a thread per connection, and records every request (method,
+//! path, headers, body), so a test can see what Forge sent. It lives as long as the test process.
+//!
+//! The mirror ([`mirror_url`]) is Forge's release mirror (`<config>/downloads.yaml`, 12.54), set for every
+//! [`crate::Project`]: a request for `/<host>/<path>` is answered from `<shared cache>/mirror/<host>/<path>/body`, which is fetched
+//! once from `https://<host>/<path>` when absent. So a pinned release, a uv-managed Python, a PyPI file or an npm
+//! package is downloaded from its host once per shared cache, never on every run. The text of an index page (JSON or
+//! HTML) is served with its `https://` links pointing at the mirror, so uv and Bun fetch the files it names through
+//! it too.
+
+use std::fs;
+use std::io::{BufRead, BufReader, Read, Write};
+use std::net::{TcpListener, TcpStream};
+use std::path::{Path, PathBuf};
+use std::process::Command;
+use std::sync::{Arc, Mutex, OnceLock};
+
+use crate::paths;
+
+/// One request a [`HttpServer`] got.
+#[derive(Debug, Clone, Default)]
+pub struct Request {
+    /// `GET`, `POST`, …
+    pub method: String,
+    /// The request target (`/v1.2.3/SHA256SUMS`).
+    pub path: String,
+    /// The `User-Agent` header (lowercase), empty when absent.
+    pub user_agent: String,
+    /// Every header, names lowercased, in order.
+    pub headers: Vec<(String, String)>,
+    /// The body (per `Content-Length`), as text.
+    pub body: String,
+}
+
+impl Request {
+    /// The value of header `name` (lowercase), when sent.
+    pub fn header(&self, name: &str) -> Option<&str> {
+        self.headers.iter().find(|(n, _)| n == name).map(|(_, v)| v.as_str())
+    }
+}
+
+/// An answer: status, content type and body.
+#[derive(Debug, Clone)]
+pub struct Reply {
+    /// The HTTP status.
+    pub status: u16,
+    /// The `Content-Type`, when any.
+    pub content_type: Option<String>,
+    /// The body.
+    pub body: Vec<u8>,
+}
+
+impl Reply {
+    /// `200` with `body`.
+    pub fn ok(content_type: Option<&str>, body: impl Into<Vec<u8>>) -> Reply {
+        Reply { status: 200, content_type: content_type.map(str::to_string), body: body.into() }
+    }
+
+    /// `status` with an empty body.
+    pub fn status(status: u16) -> Reply {
+        Reply { status, content_type: None, body: Vec::new() }
+    }
+}
+
+/// A loopback HTTP server; see the module.
+pub struct HttpServer {
+    /// `http://127.0.0.1:<port>`.
+    pub url: String,
+    requests: Arc<Mutex<Vec<Request>>>,
+}
+
+impl HttpServer {
+    /// Serves every request with `handler`, recording it first.
+    pub fn serve(handler: impl Fn(&Request) -> Reply + Send + Sync + 'static) -> HttpServer {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap_or_else(|e| panic!("cannot bind loopback: {e}"));
+        let url = format!("http://{}", listener.local_addr().unwrap_or_else(|e| panic!("no local address: {e}")));
+        let requests = Arc::new(Mutex::new(Vec::new()));
+        let seen = Arc::clone(&requests);
+        let handler = Arc::new(handler);
+        std::thread::spawn(move || {
+            for stream in listener.incoming().flatten() {
+                let (seen, handler) = (Arc::clone(&seen), Arc::clone(&handler));
+                std::thread::spawn(move || {
+                    let Some(request) = read_request(&stream) else {
+                        return;
+                    };
+                    seen.lock().unwrap_or_else(|e| e.into_inner()).push(request.clone());
+                    let reply = handler(&request);
+                    let _ = write_reply(stream, &reply);
+                });
+            }
+        });
+        HttpServer { url, requests }
+    }
+
+    /// Serves the files below `root`: a file with 200, anything else 404.
+    pub fn files(root: PathBuf) -> HttpServer {
+        HttpServer::serve(move |r| match fs::read(root.join(r.path.trim_start_matches('/'))) {
+            Ok(bytes) => Reply::ok(None, bytes),
+            Err(_) => Reply::status(404),
+        })
+    }
+
+    /// Every request so far, in order.
+    pub fn requests(&self) -> Vec<Request> {
+        self.requests.lock().unwrap_or_else(|e| e.into_inner()).clone()
+    }
+
+    /// The paths requested so far, in order.
+    pub fn paths(&self) -> Vec<String> {
+        self.requests().into_iter().map(|r| r.path).collect()
+    }
+}
+
+fn write_reply(mut stream: TcpStream, reply: &Reply) -> std::io::Result<()> {
+    let mut head =
+        format!("HTTP/1.1 {} Test\r\nContent-Length: {}\r\nConnection: close\r\n", reply.status, reply.body.len());
+    if let Some(t) = &reply.content_type {
+        head.push_str(&format!("Content-Type: {t}\r\n"));
+    }
+    head.push_str("\r\n");
+    stream.write_all(head.as_bytes())?;
+    stream.write_all(&reply.body)?;
+    stream.flush()
+}
+
+/// Reads one request: its line, headers and body.
+fn read_request(stream: &TcpStream) -> Option<Request> {
+    let mut reader = BufReader::new(stream.try_clone().ok()?);
+    let mut first = String::new();
+    reader.read_line(&mut first).ok()?;
+    let mut parts = first.split_whitespace();
+    let mut request = Request {
+        method: parts.next().unwrap_or_default().to_string(),
+        path: parts.next().unwrap_or("/").to_string(),
+        ..Request::default()
+    };
+    loop {
+        let mut line = String::new();
+        if reader.read_line(&mut line).unwrap_or(0) == 0 || line == "\r\n" || line == "\n" {
+            break;
+        }
+        if let Some((name, value)) = line.split_once(':') {
+            let (name, value) = (name.trim().to_ascii_lowercase(), value.trim().to_string());
+            if name == "user-agent" {
+                request.user_agent = value.to_ascii_lowercase();
+            }
+            request.headers.push((name, value));
+        }
+    }
+    let length = request.header("content-length").and_then(|v| v.parse::<usize>().ok()).unwrap_or(0);
+    let mut body = vec![0u8; length];
+    if reader.read_exact(&mut body).is_ok() {
+        request.body = String::from_utf8_lossy(&body).into_owned();
+    }
+    Some(request)
+}
+
+// ----- the release mirror -----
+
+/// The release mirror of this test process: `http://127.0.0.1:<port>`.
+pub fn mirror_url() -> &'static str {
+    static MIRROR: OnceLock<HttpServer> = OnceLock::new();
+    &MIRROR.get_or_init(|| HttpServer::serve(|r| mirrored("", r))).url
+}
+
+/// The npm registry's own face of the mirror: Bun asks a registry for `/<package>` at its root, whatever path its
+/// URL has, so the registry gets a server of its own, answering for `registry.npmjs.org`.
+fn npm_mirror_url() -> &'static str {
+    static NPM: OnceLock<HttpServer> = OnceLock::new();
+    &NPM.get_or_init(|| HttpServer::serve(|r| mirrored("registry.npmjs.org/", r))).url
+}
+
+/// The variables that send uv's and Bun's own downloads through the mirror: the managed Pythons, the PyPI index and
+/// the npm registry. They are the package managers' settings, not Forge's.
+pub fn package_mirrors() -> Vec<(String, String)> {
+    let m = mirror_url();
+    [
+        ("UV_PYTHON_INSTALL_MIRROR", format!("{m}/github.com/astral-sh/python-build-standalone/releases/download")),
+        ("UV_DEFAULT_INDEX", format!("{m}/pypi.org/simple")),
+        ("BUN_CONFIG_REGISTRY", format!("{}/", npm_mirror_url())),
+    ]
+    .into_iter()
+    .map(|(k, v)| (k.to_string(), v))
+    .collect()
+}
+
+/// Points the Forge of `config_root` at `mirror` (a base URL) as its release mirror: `<config>/downloads.yaml`
+/// (12.54). [`crate::Project`] does it for [`mirror_url`]; a test that wants downloads to fail points it at a dead port.
+#[track_caller]
+pub fn write_mirror_config(config_root: &Path, mirror: &str) {
+    let dir = config_root;
+    fs::create_dir_all(dir).unwrap_or_else(|e| panic!("cannot create {}: {e}", dir.display()));
+    let path = dir.join("downloads.yaml");
+    fs::write(&path, format!("mirror: {mirror}\n")).unwrap_or_else(|e| panic!("cannot write {}: {e}", path.display()));
+}
+
+/// The upstream file `https://<rest>` from the shared cache, fetched once (`curl`, made whole by a rename so
+/// concurrent tests agree): its path. Each URL is a directory `<shared cache>/mirror/<rest>/` holding `body` and its
+/// content `type`, so `…/typescript` and `…/typescript/-/typescript-5.9.2.tgz` both have a place. `accept` is the
+/// request's `Accept` header, passed to the index servers that answer by it. Upstream's refusal is `Err(status)`:
+/// a 4xx (a package that does not exist) is kept as `status` like a file, so it is asked once too; no answer or a
+/// 5xx is `Err(502)` and asked again next time.
+pub fn upstream(rest: &str, accept: Option<&str>) -> Result<PathBuf, u16> {
+    if rest.split('/').any(|s| s == "..") {
+        return Err(404);
+    }
+    let dir = paths::shared_cache().join("mirror").join(rest);
+    let body = dir.join("body");
+    if body.is_file() {
+        return Ok(body);
+    }
+    if let Some(status) = fs::read_to_string(dir.join("status")).ok().and_then(|s| s.trim().parse().ok()) {
+        return Err(status);
+    }
+    fs::create_dir_all(&dir).map_err(|_| 502u16)?;
+    // One name per fetch: the mirror answers each connection on its own thread, so two requests for one file can
+    // fetch it at once; each writes its own file and the rename makes one of them whole.
+    static FETCHES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let n = FETCHES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let tmp = dir.join(format!(".tmp-{}-{n}", std::process::id()));
+    let mut curl = Command::new("curl");
+    curl.args(["-sSL", "-o"]).arg(&tmp).args(["-w", "%{http_code} %{content_type}"]);
+    if let Some(accept) = accept {
+        curl.args(["-H", &format!("Accept: {accept}")]);
+    }
+    let out = curl.arg(format!("https://{rest}")).output().map_err(|_| 502u16)?;
+    let written = String::from_utf8_lossy(&out.stdout).into_owned();
+    let (code, content_type) = written.split_once(' ').unwrap_or((written.as_str(), ""));
+    let code: u16 = code.trim().parse().unwrap_or(0);
+    if !out.status.success() || !(200..300).contains(&code) {
+        let _ = fs::remove_file(&tmp);
+        if (400..500).contains(&code) {
+            let _ = fs::write(dir.join("status"), code.to_string());
+            return Err(code);
+        }
+        return Err(502);
+    }
+    fs::write(dir.join("type"), content_type.trim()).map_err(|_| 502u16)?;
+    fs::rename(&tmp, &body).map_err(|_| 502u16)?;
+    Ok(body)
+}
+
+/// The mirror's answer to `r`: the upstream file, an index's links pointing back at the mirror.
+fn mirrored(host: &str, r: &Request) -> Reply {
+    let rest = format!("{host}{}", r.path.trim_start_matches('/'));
+    let file = match upstream(&rest, r.header("accept")) {
+        Ok(file) => file,
+        Err(status) => return Reply::status(status),
+    };
+    let Ok(body) = fs::read(&file) else { return Reply::status(502) };
+    let content_type = fs::read_to_string(file.with_file_name("type")).ok().filter(|t| !t.is_empty());
+    let is_index = content_type.as_deref().is_some_and(|t| t.contains("json") || t.contains("html"));
+    let body = if is_index {
+        String::from_utf8_lossy(&body).replace("https://", &format!("{}/", mirror_url())).into_bytes()
+    } else {
+        body
+    };
+    Reply { status: 200, content_type, body }
+}

@@ -1,0 +1,176 @@
+//! A `run` enforcement (08.41–08.47): its action performed, what it gave judged into candidates.
+
+use std::time::Duration;
+
+use forge_core::output::{Finding, Note, NoteKind, NoteSubject, Severity};
+use forge_packs::model::items::{Action, RunCheck};
+use forge_sdk::action::Attribution;
+
+use super::{Ended, Reading, Readout, perform, restore, snapshot};
+use crate::exec::{ActionMode, Done, Exec, Job, Rerun, Voice};
+use crate::outcome::{Candidate, Origin, Ran, RuleRun};
+use crate::policy::{ByFile, PhaseTraits, Rewrites, traits};
+
+/// The excerpt of an output: its first non-empty lines, at most `lines` (08.47).
+pub(crate) fn excerpt(output: &str, lines: usize) -> String {
+    let kept: Vec<&str> = output.lines().filter(|l| !l.trim().is_empty()).take(lines).collect();
+    if kept.is_empty() { "(it printed nothing)".to_owned() } else { kept.join("\n") }
+}
+
+/// Runs one action of a `run` enforcement and reads what it means (08.41–08.47).
+pub(crate) fn run_check(exec: &Exec<'_>, job: &Job<'_>, check: &RunCheck, mode: ActionMode, voice: Voice) -> Done {
+    let action = mode.action(check);
+    // A whole tool operation or shell judges the unit itself; a function or extension is given the run's files
+    // either way (08 Formats, action request `files`).
+    let files: &[String] = match (mode, action) {
+        (ActionMode::Whole, Action::Tool { .. } | Action::Shell { .. }) => &[],
+        (ActionMode::Whole | ActionMode::Files, _) => &job.files,
+    };
+    let restores = exec.policy.rewrites == Rewrites::Restored && mode == ActionMode::Files;
+    let before = if restores { snapshot(exec.root, files) } else { Vec::new() };
+    let performed = perform(exec, job, action, files, check.timeout);
+    let judge = Judge { exec, job, check, mode, traits: traits(check.phase) };
+    let restored = if restores { restore(exec.root, &before) } else { Vec::new() };
+    let mut candidates: Vec<Candidate> = restored.iter().map(|p| judge.rewritten(p, &performed.command)).collect();
+    let mut done = Done::of(RuleRun::Ran(Ran::Clean));
+    done.notes = performed.notes;
+    done.run = match performed.ended {
+        Ended::NothingToRead if candidates.is_empty() => RuleRun::Ran(Ran::Clean),
+        Ended::NothingToRead => RuleRun::Ran(Ran::Found(candidates)),
+        Ended::Skipped(skip) => RuleRun::Skipped(skip),
+        Ended::Failed(note) => {
+            done.notes.push(note);
+            RuleRun::Ran(Ran::Clean)
+        }
+        Ended::TimedOut { after, output } => {
+            candidates.push(judge.timed_out(after, &output));
+            RuleRun::Ran(Ran::Found(candidates))
+        }
+        Ended::Read(_) if voice == Voice::Silent => RuleRun::Ran(Ran::Clean),
+        Ended::Read(r) => judge.read(&mut done, candidates, r),
+    };
+    done
+}
+
+/// What a `run` enforcement's action gave, judged.
+struct Judge<'a> {
+    exec: &'a Exec<'a>,
+    job: &'a Job<'a>,
+    check: &'a RunCheck,
+    mode: ActionMode,
+    traits: PhaseTraits,
+}
+
+impl Judge<'_> {
+    /// A candidate about the run as a whole: the whole project's, else placed nowhere.
+    fn about_run(&self, message: String) -> Candidate {
+        let origin = if self.exec.whole() { Origin::WholeProject } else { Origin::Unlocated };
+        Candidate { finding: Finding::new(self.job.rule.id.clone(), Severity::Error, message), origin }
+    }
+
+    /// A file the action rewrote and the run put back (08.35).
+    fn rewritten(&self, path: &str, command: &str) -> Candidate {
+        let message = format!(
+            "This file is not as its formatter or fixer writes it: run `{command}`, then add it and commit again."
+        );
+        Candidate {
+            finding: crate::exec::finding_at(&self.job.rule.id, Severity::Error, path, None, message),
+            origin: self.exec.origin_by_file(Some(path)),
+        }
+    }
+
+    /// An action stopped at its own timeout (08.31).
+    fn timed_out(&self, after: Duration, output: &str) -> Candidate {
+        self.about_run(format!(
+            "timed out after {}s and was stopped (a hung test, or a service that never answers?); its output until then:\n{}",
+            after.as_secs(),
+            excerpt(output, self.traits.excerpt_lines)
+        ))
+    }
+
+    /// Where a finding of the run stands (08.43): by its file when the phase judges by file.
+    fn origin(&self, attribution: Attribution, f: &Finding) -> Origin {
+        let exec = self.exec;
+        let by_file = match self.traits.by_file {
+            ByFile::Yes => true,
+            ByFile::WhenWholeRan => self.mode == ActionMode::Whole || !exec.whole(),
+            ByFile::No => false,
+        };
+        match attribution {
+            Attribution::SelfAttributed => exec.self_origin(),
+            Attribution::ByFile if exec.whole() => Origin::WholeProject,
+            Attribution::ByFile if by_file => exec.origin_by_file(f.location.as_ref().map(|l| l.path.as_str())),
+            Attribution::ByFile => Origin::Unlocated,
+        }
+    }
+
+    /// What a run that read its output means, after `candidates` (the files it rewrote).
+    fn read(&self, done: &mut Done, mut candidates: Vec<Candidate>, r: Readout) -> RuleRun {
+        // `fail_on_warnings`: what it printed fails the run even at exit 0; a run that printed nothing is clean
+        let failed = r.status != 0 || (self.check.fail_on_warnings && !r.findings.is_empty());
+        // 08.47: the unread failure of a phase not judged by file is one candidate, its header and excerpt, unless
+        // its output starts with a location.
+        let unlocated = self.traits.by_file == ByFile::No && r.findings.first().is_some_and(|f| f.location.is_none());
+        let unread_failure = r.read == Reading::Plain && failed && (r.findings.is_empty() || unlocated);
+        if let Some(k) = r.keyed.filter(|_| !unread_failure && !self.exec.whole()) {
+            let mut keys: Vec<Option<String>> = vec![None; candidates.len()];
+            keys.extend(k.keys.into_iter().map(Some));
+            done.rerun = Some(Rerun { keys, no_base: k.no_base });
+        }
+        if !unread_failure {
+            candidates.extend(crate::exec::candidates(r.findings, |f| self.origin(r.attribution, f)));
+        }
+        match (r.read, failed, candidates.is_empty()) {
+            (_, _, true) if unread_failure => {
+                let header = self.traits.header;
+                candidates.push(self.about_run(format!("{header}\n{}", excerpt(&r.output, self.traits.excerpt_lines))));
+                RuleRun::Ran(Ran::Found(candidates))
+            }
+            (_, _, true) => RuleRun::Ran(Ran::Clean),
+            (Reading::Plain, false, false) => {
+                let note = Note::new(NoteKind::NotEnforced, "ok: only warnings");
+                done.notes.push(note.about(NoteSubject::Rule(self.job.rule.id.clone())));
+                RuleRun::Ran(Ran::OnlyWarnings)
+            }
+            (_, _, false) if candidates.iter().all(|c| forge_file(&c.finding)) => RuleRun::Ran(Ran::OnlyForgeFiles),
+            (_, _, false) => RuleRun::Ran(Ran::Found(candidates)),
+        }
+    }
+}
+
+/// 06.83: the candidates of a keyed run lose those whose key the same run on the base also gave (each base finding
+/// removes one, never by line); a candidate about a file the base did not have becomes advice when the reader says
+/// `no_base: advice`. `before` is the base run's result, `None` when it gave nothing.
+pub(crate) fn attribute_by_key(done: &mut Done, before: Option<&Done>, change: &crate::change::Change) {
+    let Some(rerun) = done.rerun.take() else {
+        return;
+    };
+    let RuleRun::Ran(Ran::Found(cands)) = &mut done.run else {
+        return;
+    };
+    let was = before.and_then(|b| b.rerun.as_ref()).into_iter().flat_map(|r| r.keys.iter().flatten().cloned());
+    let mut keys = rerun.keys.into_iter();
+    crate::exec::drop_seen(
+        cands,
+        was,
+        |_| keys.next().flatten(),
+        |c, key| {
+            let no_base = c.finding.location.as_ref().is_some_and(|l| !change.in_base.contains(&l.path));
+            if key.is_some() && no_base && rerun.no_base == forge_tools::read::NoBase::Advice {
+                c.finding.severity = Severity::Advice;
+            }
+            // the base run did not give it: the change caused it, in whatever file it is (06.83, 08.43)
+            if before.is_some_and(|b| matches!(b.run, RuleRun::Ran(_))) && c.origin == Origin::InUnchangedFile {
+                c.origin = Origin::CausedElsewhere;
+            }
+        },
+    );
+    if cands.is_empty() {
+        done.run = RuleRun::Ran(Ran::Clean);
+    }
+}
+
+/// Whether a finding is about a file Forge owns (08.30).
+fn forge_file(f: &Finding) -> bool {
+    f.location.as_ref().is_some_and(|l| forge_model::is_forges_own(&l.path))
+}
