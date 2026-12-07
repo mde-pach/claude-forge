@@ -53,6 +53,11 @@ jobs:
         os: [ubuntu-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
+    # The shared test cache, outside target/: rust-cache saves target/ after deleting the files of every directory in
+    # it that is not a Cargo profile, so a cache under target/ came back from it as empty directories (a uv-managed
+    # Python without its files, which uv then refuses) whenever the cache below missed.
+    env:
+      FORGE_TEST_CACHE: forge-test-cache
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -64,14 +69,13 @@ jobs:
       - uses: taiki-e/install-action@b5eb9569a29786d1a546d194cfecdb4cb75a3814 # v2.90.14
         with:
           tool: cargo-nextest@0.9.152
-      # The shared test cache (<target>/forge-test-cache): the pinned tools Forge downloads, and uv's and bun's
-      # caches. Keyed on the pins; declared after rust-cache so that its save runs before rust-cache cleans target/.
+      # The shared test cache: the pinned tools Forge downloads, and uv's and bun's caches. Keyed on the pins.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
-            target/forge-test-cache/forge/tools
-            target/forge-test-cache/uv
-            target/forge-test-cache/bun
+            forge-test-cache/forge/tools
+            forge-test-cache/uv
+            forge-test-cache/bun
           key: forge-tools-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('packs/**/tools/*.yaml') }}
       # The package managers the packs find on PATH (their tool files' `source: [path]`), at the versions the packs
       # verified: a project brings its own, so CI brings these.
