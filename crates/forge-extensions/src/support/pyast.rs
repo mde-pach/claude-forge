@@ -31,11 +31,7 @@ pub(crate) fn walk<'r>(n: &N<'r>) -> Vec<N<'r>> {
     let mut out = Vec::new();
     let mut q = VecDeque::from([n.clone()]);
     while let Some(x) = q.pop_front() {
-        for c in x.children() {
-            if c.is_named() {
-                q.push_back(c);
-            }
-        }
+        q.extend(x.children().filter(|c| c.is_named()));
         out.push(x);
     }
     out
@@ -47,8 +43,8 @@ pub(crate) fn stmt<'r>(n: N<'r>) -> N<'r> {
     match &*n.kind() {
         "decorated_definition" => n.field("definition").unwrap_or(n),
         "expression_statement" => {
-            let named: Vec<N<'r>> = n.children().filter(|c| c.is_named()).collect();
-            if named.len() == 1 { named.into_iter().next().unwrap_or(n) } else { n }
+            let expr = only(n.children().filter(|c| c.is_named()));
+            expr.unwrap_or(n)
         }
         _ => n,
     }
@@ -172,9 +168,7 @@ pub(crate) fn args<'r>(call: &N<'r>) -> Args<'r> {
     for c in list.children().filter(|c| c.is_named()) {
         match &*c.kind() {
             "keyword_argument" => {
-                if let (Some(k), Some(v)) = (c.field("name"), c.field("value")) {
-                    a.kw.push((k.text().into_owned(), v));
-                }
+                a.kw.extend(c.field("name").zip(c.field("value")).map(|(k, v)| (k.text().into_owned(), v)))
             }
             "comment" | "dictionary_splat" => {}
             _ => a.pos.push(c),
@@ -197,40 +191,34 @@ pub(crate) fn bases<'r>(cls: &N<'r>) -> Vec<N<'r>> {
 /// A string constant's value (not an f-string, not bytes); implicit concatenation included.
 pub(crate) fn string(n: &N) -> Option<String> {
     match &*n.kind() {
-        "string" => {
-            let start = n.children().find(|c| c.kind() == "string_start")?;
-            let prefix = start.text().to_lowercase();
-            if prefix.contains('f') || prefix.contains('b') || prefix.contains('t') {
-                return None;
-            }
-            let raw = prefix.contains('r');
-            let mut s = String::new();
-            for c in n.children() {
-                match &*c.kind() {
-                    "string_content" => s.push_str(&unescape(&c.text(), raw)),
-                    "escape_sequence" => s.push_str(&unescape(&c.text(), raw)),
-                    "interpolation" => return None,
-                    _ => {}
-                }
-            }
-            Some(s)
-        }
-        "concatenated_string" => {
-            let mut s = String::new();
-            for c in n.children().filter(|c| c.is_named()) {
-                s.push_str(&string(&c)?);
-            }
-            Some(s)
-        }
-        "parenthesized_expression" => {
-            let mut named = n.children().filter(|c| c.is_named());
-            match (named.next(), named.next()) {
-                (Some(only), None) => string(&only),
-                _ => None,
-            }
-        }
+        "string" => literal(n),
+        "concatenated_string" => n.children().filter(|c| c.is_named()).map(|c| string(&c)).collect(),
+        "parenthesized_expression" => string(&only(n.children().filter(|c| c.is_named()))?),
         _ => None,
     }
+}
+
+/// One string literal's value; `None` for an f-string, a t-string or bytes.
+fn literal(n: &N) -> Option<String> {
+    let start = n.children().find(|c| c.kind() == "string_start")?;
+    let prefix = start.text().to_lowercase();
+    if prefix.contains(['f', 'b', 't']) {
+        return None;
+    }
+    let raw = prefix.contains('r');
+    n.children()
+        .filter_map(|c| match &*c.kind() {
+            "string_content" | "escape_sequence" => Some(Some(unescape(&c.text(), raw))),
+            "interpolation" => Some(None),
+            _ => None,
+        })
+        .collect()
+}
+
+/// The one node of `nodes`; `None` when there are none or several.
+fn only<'r>(mut nodes: impl Iterator<Item = N<'r>>) -> Option<N<'r>> {
+    let first = nodes.next()?;
+    nodes.next().is_none().then_some(first)
 }
 
 fn unescape(s: &str, raw: bool) -> String {
@@ -267,13 +255,7 @@ pub(crate) fn elements<'r>(n: &N<'r>) -> Option<Vec<N<'r>>> {
         "list" | "tuple" | "set" | "expression_list" => {
             Some(n.children().filter(|c| c.is_named() && c.kind() != "comment").collect())
         }
-        "parenthesized_expression" => {
-            let mut named = n.children().filter(|c| c.is_named() && c.kind() != "comment");
-            match (named.next(), named.next()) {
-                (Some(only), None) => elements(&only),
-                _ => None,
-            }
-        }
+        "parenthesized_expression" => elements(&only(n.children().filter(|c| c.is_named() && c.kind() != "comment"))?),
         _ => None,
     }
 }

@@ -53,10 +53,10 @@ struct Reader {
 }
 
 /// One statement: where it starts (line from 0), its first line as written, its whole text.
-struct Statement<'s> {
+struct Statement {
     line: usize,
-    first: &'s str,
-    text: &'s str,
+    first: String,
+    text: String,
 }
 
 /// One migration file being read.
@@ -79,69 +79,36 @@ impl Reader {
     /// Reads one migration's statements.
     fn file(&mut self, call: &Call<'_>, path: &str, target: Target, text: &str) {
         let mut file = File { call, path, target, pending: BTreeMap::new() };
-        let mut stmt = String::new();
-        let mut sline = 0;
-        let mut first = String::new();
-        let mut in_comment = false;
-        for (i, raw) in text.lines().enumerate() {
-            let mut l = raw;
-            if in_comment {
-                match l.find("*/") {
-                    Some(p) => {
-                        in_comment = false;
-                        l = &l[p + 2..];
-                    }
-                    None => continue,
-                }
-            }
-            if regex!(r"^[ \t]*/\*").is_match(l) && !l.contains("*/") {
-                in_comment = true;
-                continue;
-            }
-            if regex!(r"^[ \t]*--").is_match(l) || (stmt.is_empty() && l.trim().is_empty()) {
-                continue;
-            }
-            if stmt.is_empty() {
-                sline = i;
-                l.trim_start().clone_into(&mut first);
-            }
-            stmt.push(' ');
-            stmt.push_str(l);
-            if l.contains(';') {
-                let text = std::mem::take(&mut stmt);
-                self.statement(&mut file, &Statement { line: sline, first: &first, text: &text });
-            }
+        for s in statements(text) {
+            self.statement(&mut file, &s);
         }
         // a table dropped for a redefinition that never came: a plain drop
-        let pending = std::mem::take(&mut file.pending);
-        for d in pending.values() {
+        for d in std::mem::take(&mut file.pending).values() {
             file.report(&mut self.found, d.line, d.text.clone());
         }
     }
 
-    fn statement(&mut self, file: &mut File<'_>, s: &Statement<'_>) {
+    fn statement(&mut self, file: &mut File<'_>, s: &Statement) {
         let u = s.text.to_uppercase();
         if regex!(r"^[ \t]*CREATE[ \t]+TABLE").is_match(&u) {
             let t = name_after(&u, regex!(r"^[ \t]*CREATE[ \t]+TABLE[ \t]+(?:IF[ \t]+NOT[ \t]+EXISTS[ \t]+)?"));
-            self.cols.insert(t, columns(s.text));
+            self.cols.insert(t, columns(&s.text));
         } else if regex!(r"^[ \t]*ALTER[ \t]+TABLE").is_match(&u) {
             self.alter(file, s, &u);
         } else if regex!(r"^[ \t]*DROP[ \t]+TABLE").is_match(&u) {
             let t = name_after(&u, regex!(r"^[ \t]*DROP[ \t]+TABLE[ \t]+(?:IF[ \t]+EXISTS[ \t]+)?"));
+            let old = self.cols.remove(&t);
             // a redefinition renames "new_<t>" to <t> later in the same file (its old columns unknown without the
             // earlier migrations: not reported)
-            if self.cols.contains_key(&format!("NEW_{t}")) {
-                if let Some(c) = self.cols.get(&t) {
-                    file.pending.insert(t.clone(), Dropped { cols: c.clone(), line: s.line, text: s.first.to_owned() });
-                }
-            } else {
-                file.report(&mut self.found, s.line, s.first.to_owned());
+            if !self.cols.contains_key(&format!("NEW_{t}")) {
+                file.report(&mut self.found, s.line, s.first.clone());
+            } else if let Some(cols) = old {
+                file.pending.insert(t, Dropped { cols, line: s.line, text: s.first.clone() });
             }
-            self.cols.remove(&t);
         }
     }
 
-    fn alter(&mut self, file: &mut File<'_>, s: &Statement<'_>, u: &str) {
+    fn alter(&mut self, file: &mut File<'_>, s: &Statement, u: &str) {
         let t = name_after(u, regex!(r"^[ \t]*ALTER[ \t]+TABLE[ \t]+(?:ONLY[ \t]+)?(?:IF[ \t]+EXISTS[ \t]+)?"));
         if regex!(r"RENAME[ \t]+TO[ \t]").is_match(u) {
             let n = name_after(u, regex!(r".*RENAME[ \t]+TO[ \t]+"));
@@ -190,6 +157,42 @@ impl Reader {
             file.report(&mut self.found, s.line, s.first.to_owned());
         }
     }
+}
+
+/// The statements of a migration, comments left out.
+fn statements(text: &str) -> Vec<Statement> {
+    let mut out = Vec::new();
+    let mut stmt: Option<Statement> = None;
+    let mut in_comment = false;
+    for (i, raw) in text.lines().enumerate() {
+        let Some(l) = code_of(raw, &mut in_comment) else { continue };
+        if stmt.is_none() && l.trim().is_empty() {
+            continue;
+        }
+        let s =
+            stmt.get_or_insert_with(|| Statement { line: i, first: l.trim_start().to_owned(), text: String::new() });
+        s.text.push(' ');
+        s.text.push_str(l);
+        if l.contains(';') {
+            out.extend(stmt.take());
+        }
+    }
+    out
+}
+
+/// The part of a line outside comments; `None` for a line that is all comment. `in_comment`: in a `/* */` block.
+fn code_of<'l>(raw: &'l str, in_comment: &mut bool) -> Option<&'l str> {
+    let mut l = raw;
+    if *in_comment {
+        let p = l.find("*/")?;
+        *in_comment = false;
+        l = &l[p + 2..];
+    }
+    if regex!(r"^[ \t]*/\*").is_match(l) && !l.contains("*/") {
+        *in_comment = true;
+        return None;
+    }
+    (!regex!(r"^[ \t]*--").is_match(l)).then_some(l)
 }
 
 /// An identifier without its quotes, semicolons and spaces.

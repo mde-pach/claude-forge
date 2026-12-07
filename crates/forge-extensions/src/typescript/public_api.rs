@@ -34,33 +34,24 @@ pub(crate) fn check(call: &Call<'_>) -> Answer {
         let now = js.exports_of(&entry, When::Now, &mut HashSet::new())?;
         let now_map: HashMap<&str, &Export> = now.iter().map(|(k, v)| (k.as_str(), v)).collect();
         let was_map: HashMap<&str, &Export> = was.iter().map(|(k, v)| (k.as_str(), v)).collect();
-        for (name, info) in &was {
-            if tests.contains(&info.file) {
-                continue;
-            }
-            match now_map.get(name.as_str()) {
-                None => found.push(call.at_file(
+        for (name, info) in was.iter().filter(|(_, info)| !tests.contains(&info.file)) {
+            let Some(cur) = now_map.get(name.as_str()) else {
+                found.push(call.at_file(
                     &info.file,
                     format!(
                         "{name} was exported by the package entry {entry} and is gone: keep it exported as a /** @deprecated Use <new name> */ alias; {MAJOR}"
                     ),
-                )),
-                Some(cur) => {
-                    let renamed = cur.of.as_deref().is_some_and(|o| now_map.contains_key(o));
-                    let was_alias = info.of.as_deref().is_some_and(|o| was_map.contains_key(o));
-                    let documented = [cur.at, cur.spec].into_iter().flatten().try_fold(false, |doc, at| {
-                        Ok::<bool, ExtError>(doc || js.deprecated_doc(&cur.file, at)?)
-                    })?;
-                    if renamed && !was_alias && !documented {
-                        found.push(call.at_line(
-                            &cur.file,
-                            line_no(cur.line),
-                            format!(
-                                "{name} is now an alias of another export: mark it /** @deprecated Use <new name> */ so its users see the rename"
-                            ),
-                        ));
-                    }
-                }
+                ));
+                continue;
+            };
+            if cur.aliases(&now_map) && !info.aliases(&was_map) && !js.documented(cur)? {
+                found.push(call.at_line(
+                    &cur.file,
+                    line_no(cur.line),
+                    format!(
+                        "{name} is now an alias of another export: mark it /** @deprecated Use <new name> */ so its users see the rename"
+                    ),
+                ));
             }
         }
     }
@@ -86,6 +77,13 @@ struct Export {
     at: Option<usize>,
     spec: Option<usize>,
     of: Option<String>,
+}
+
+impl Export {
+    /// Whether it is an alias of another of `exports`.
+    fn aliases(&self, exports: &HashMap<&str, &Export>) -> bool {
+        self.of.as_deref().is_some_and(|o| exports.contains_key(o))
+    }
 }
 
 /// The package's modules, now and at the base.
@@ -116,30 +114,14 @@ impl Js<'_> {
             }
         }
         let mut targets = Vec::new();
-        for k in ["exports", "source", "main", "module", "types", "typings"] {
-            if let Some(e) = pkg.get(k) {
-                walk(e, &mut targets);
-            }
+        for e in ["exports", "source", "main", "module", "types", "typings"].iter().filter_map(|k| pkg.get(k)) {
+            walk(e, &mut targets);
         }
+        let paths = targets.iter().filter(|t| !t.contains('*')).filter_map(|t| forge_core::relpath::normalize_rel(t));
         let mut out: Vec<String> = Vec::new();
-        for t in targets.iter().filter(|t| !t.contains('*')) {
-            let Some(p) = forge_core::relpath::normalize_rel(t) else { continue };
-            let p = p.as_str();
-            let stem = regex!(r"\.d\.[cm]?ts$|\.[cm]?[jt]sx?$").replace(p, "").into_owned();
-            let build = regex!(r"^(dist|lib|build|out|esm|cjs|es|types)/");
-            let mut stems: Vec<String> = Vec::new();
-            for s in [stem.clone(), build.replace(&stem, "src/").into_owned(), build.replace(&stem, "").into_owned()] {
-                if !stems.contains(&s) {
-                    stems.push(s);
-                }
-            }
-            for s in stems {
-                for ext in SOURCE {
-                    let c = format!("{s}{ext}");
-                    if self.exists(&c) && !regex!(r"\.d\.[cm]?ts$").is_match(&c) && !out.contains(&c) {
-                        out.push(c);
-                    }
-                }
+        for c in paths.flat_map(|p| sources_of(p.as_str())) {
+            if self.exists(&c) && !out.contains(&c) {
+                out.push(c);
             }
         }
         out
@@ -167,47 +149,115 @@ impl Js<'_> {
         when: When,
         seen: &mut HashSet<String>,
     ) -> Result<Vec<(String, Export)>, ExtError> {
-        let mut out: Vec<(String, Export)> = Vec::new();
         if !seen.insert(file.to_owned()) {
-            return Ok(out);
+            return Ok(Vec::new());
         }
         let Some(raw) = self.read(file, when)? else {
-            return Ok(out);
+            return Ok(Vec::new());
         };
-        let text = strip_comments(&raw);
-        let has = |out: &Vec<(String, Export)>, n: &str| out.iter().any(|(k, _)| k == n);
-        let export = |line: usize, at: Option<usize>, spec: Option<usize>, of: Option<String>| Export {
-            file: file.to_owned(),
-            line,
-            at,
-            spec,
-            of,
-        };
+        let module = Module { file, text: strip_comments(&raw) };
+        let mut out: Vec<(String, Export)> = Vec::new();
+        let own = [module.declared(), module.defaults(), module.listed(), module.namespaces()];
+        for (name, e) in own.into_iter().flatten() {
+            add(&mut out, name, e);
+        }
+        for m in regex!(r#"\bexport\s+\*\s+from\s*["']([^"']+)["']"#).captures_iter(&module.text) {
+            let Some(target) = self.resolve(file, &m[1]) else {
+                continue;
+            };
+            for (name, info) in self.exports_of(&target, when, seen)?.into_iter().filter(|(n, _)| n != "default") {
+                add(&mut out, name, info);
+            }
+        }
+        Ok(out)
+    }
+
+    /// Whether a JSDoc block right before its declaration or its specifier (now) has `@deprecated`.
+    fn documented(&self, e: &Export) -> Result<bool, ExtError> {
+        for at in [e.at, e.spec].into_iter().flatten() {
+            if self.deprecated_doc(&e.file, at)? {
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    }
+
+    /// Whether a JSDoc block right before offset `at` of `file` (now) has `@deprecated`.
+    fn deprecated_doc(&self, file: &str, at: usize) -> Result<bool, ExtError> {
+        let raw = self.call.read(file)?.unwrap_or_default();
+        let mut at = at.min(raw.len());
+        while at > 0 && !raw.is_char_boundary(at) {
+            at -= 1;
+        }
+        let before = raw[..at].trim_end();
+        Ok(before.ends_with("*/")
+            && before.rfind("/**").is_some_and(|open| regex!(r"@deprecated\b").is_match(&before[open..])))
+    }
+}
+
+/// Adds an export unless its name is there already.
+fn add(out: &mut Vec<(String, Export)>, name: String, e: Export) {
+    if !out.iter().any(|(k, _)| *k == name) {
+        out.push((name, e));
+    }
+}
+
+/// The source files an entry point's built file `p` may come from: its stem as it is, mapped from a build
+/// directory to `src/`, or to the top, with each source extension (declaration files left out).
+fn sources_of(p: &str) -> Vec<String> {
+    let stem = regex!(r"\.d\.[cm]?ts$|\.[cm]?[jt]sx?$").replace(p, "").into_owned();
+    let build = regex!(r"^(dist|lib|build|out|esm|cjs|es|types)/");
+    let stems = [build.replace(&stem, "src/").into_owned(), build.replace(&stem, "").into_owned()];
+    std::iter::once(stem)
+        .chain(stems)
+        .flat_map(|s| SOURCE.iter().map(move |ext| format!("{s}{ext}")))
+        .filter(|c| !regex!(r"\.d\.[cm]?ts$").is_match(c))
+        .collect()
+}
+
+/// A module's text, comments blanked, to read its exports from; each form of export is one method, in the order
+/// they are added.
+struct Module<'f> {
+    file: &'f str,
+    text: String,
+}
+
+impl Module<'_> {
+    fn export(&self, offset: usize, at: Option<usize>, spec: Option<usize>, of: Option<String>) -> Export {
+        Export { file: self.file.to_owned(), line: line_at(&self.text, offset), at, spec, of }
+    }
+
+    /// `export function f`, `export const a = b` (an alias of `b`), …
+    fn declared(&self) -> Vec<(String, Export)> {
         let decl = regex!(
             r"\bexport\s+(?:default\s+)?(?:declare\s+)?(?:abstract\s+)?(?:async\s+)?(?:function\*?|class|const|let|var|enum|interface|type|namespace)\s+([A-Za-z_$][\w$]*)"
         );
-        for m in decl.captures_iter(&text) {
-            let (Some(whole), Some(name)) = (m.get(0), m.get(1)) else {
-                continue;
-            };
-            let name = name.as_str().to_owned();
-            if has(&out, &name) {
-                continue;
-            }
-            let rest = text[whole.end()..].split('\n').next().unwrap_or("");
-            let of = if regex!(r"\b(const|let|var)\s+[\w$]+$").is_match(whole.as_str()) {
-                regex!(r"^\s*(?::[^=]+)?=\s*([A-Za-z_$][\w$]*)\s*;?\s*$").captures(rest).map(|c| c[1].to_owned())
-            } else {
-                None
-            };
-            out.push((name, export(line_at(&text, whole.start()), Some(whole.start()), None, of)));
-        }
-        for m in regex!(r"\bexport\s+default\b").find_iter(&text) {
-            if !has(&out, "default") {
-                out.push(("default".into(), export(line_at(&text, m.start()), None, None, None)));
-            }
-        }
-        for m in regex!(r#"\bexport\s+(?:type\s+)?\{([^}]*)\}(?:\s*from\s*["']([^"']+)["'])?"#).captures_iter(&text) {
+        decl.captures_iter(&self.text)
+            .filter_map(|m| {
+                let (whole, name) = (m.get(0)?, m.get(1)?);
+                let rest = self.text[whole.end()..].split('\n').next().unwrap_or("");
+                let of = regex!(r"\b(const|let|var)\s+[\w$]+$")
+                    .is_match(whole.as_str())
+                    .then(|| regex!(r"^\s*(?::[^=]+)?=\s*([A-Za-z_$][\w$]*)\s*;?\s*$").captures(rest))
+                    .flatten()
+                    .map(|c| c[1].to_owned());
+                Some((name.as_str().to_owned(), self.export(whole.start(), Some(whole.start()), None, of)))
+            })
+            .collect()
+    }
+
+    /// `export default`.
+    fn defaults(&self) -> Vec<(String, Export)> {
+        let found = regex!(r"\bexport\s+default\b").find_iter(&self.text);
+        found.map(|m| ("default".into(), self.export(m.start(), None, None, None))).collect()
+    }
+
+    /// `export { a, b as c }`, with or without `from`.
+    fn listed(&self) -> Vec<(String, Export)> {
+        let mut out = Vec::new();
+        for m in
+            regex!(r#"\bexport\s+(?:type\s+)?\{([^}]*)\}(?:\s*from\s*["']([^"']+)["'])?"#).captures_iter(&self.text)
+        {
             let (Some(whole), Some(list)) = (m.get(0), m.get(1)) else {
                 continue;
             };
@@ -222,43 +272,19 @@ impl Js<'_> {
                 let mut it = regex!(r"\s+as\s+").splitn(&p, 2);
                 let local = it.next().unwrap_or("").trim().to_owned();
                 let name = it.next().map_or_else(|| local.clone(), |x| x.trim().to_owned());
-                if !has(&out, &name) {
-                    let of = (local != name && name != "default").then(|| local.clone());
-                    out.push((name, export(line_at(&text, whole.start()), Some(whole.start()), Some(spec), of)));
-                }
+                let of = (local != name && name != "default").then_some(local);
+                out.push((name, self.export(whole.start(), Some(whole.start()), Some(spec), of)));
             }
         }
-        for m in regex!(r"\bexport\s+\*\s+as\s+([A-Za-z_$][\w$]*)\s+from").captures_iter(&text) {
-            let (Some(whole), Some(name)) = (m.get(0), m.get(1)) else {
-                continue;
-            };
-            if !has(&out, name.as_str()) {
-                out.push((name.as_str().to_owned(), export(line_at(&text, whole.start()), None, None, None)));
-            }
-        }
-        for m in regex!(r#"\bexport\s+\*\s+from\s*["']([^"']+)["']"#).captures_iter(&text) {
-            let Some(target) = self.resolve(file, &m[1]) else {
-                continue;
-            };
-            for (name, info) in self.exports_of(&target, when, seen)? {
-                if name != "default" && !has(&out, &name) {
-                    out.push((name, info));
-                }
-            }
-        }
-        Ok(out)
+        out
     }
 
-    /// Whether a JSDoc block right before offset `at` of `file` (now) has `@deprecated`.
-    fn deprecated_doc(&self, file: &str, at: usize) -> Result<bool, ExtError> {
-        let raw = self.call.read(file)?.unwrap_or_default();
-        let mut at = at.min(raw.len());
-        while at > 0 && !raw.is_char_boundary(at) {
-            at -= 1;
-        }
-        let before = raw[..at].trim_end();
-        Ok(before.ends_with("*/")
-            && before.rfind("/**").is_some_and(|open| regex!(r"@deprecated\b").is_match(&before[open..])))
+    /// `export * as ns from`.
+    fn namespaces(&self) -> Vec<(String, Export)> {
+        regex!(r"\bexport\s+\*\s+as\s+([A-Za-z_$][\w$]*)\s+from")
+            .captures_iter(&self.text)
+            .filter_map(|m| Some((m.get(1)?.as_str().to_owned(), self.export(m.get(0)?.start(), None, None, None))))
+            .collect()
     }
 }
 
