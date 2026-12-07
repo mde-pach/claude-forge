@@ -54,12 +54,10 @@ pub struct Check<'a, 'f, 'c> {
     pub settings: &'a BTreeMap<PackId, Value>,
     /// The tools the actions run.
     pub tools: &'a dyn Tools,
-    /// The pack extensions compiled into this Forge.
+    /// The pack code compiled into this Forge (the ecosystems' code reads manifests at two moments, 04.79).
     pub registry: &'a Registry,
     /// The engine functions.
     pub functions: &'a dyn EngineFunctions,
-    /// The ecosystems' code, to read manifests at two moments (04.79).
-    pub code: &'a (dyn forge_model::EcosystemCode + Sync),
     /// The world (processes, clock, git).
     pub world: &'a World,
     /// This machine, for deferred gates.
@@ -251,9 +249,8 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
             trigger: seat.trigger,
             tools: self.tools,
             world: self.world,
-            registry: self.registry,
             functions: self.functions,
-            manifests: crate::manifest::Manifests { catalog: self.catalog(), code: self.code },
+            manifests: crate::manifest::Manifests { catalog: self.catalog(), code: self.registry },
             catalog: self.catalog(),
             scratch: seat.scratch,
             rules_state: self.repo_state.join("rules"),

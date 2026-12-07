@@ -24,8 +24,8 @@ crate and forge-core, nothing else (ARCHITECTURE invariant 5). It depends on for
 - `Registry`: `add::<K>(name, code)` (K a kind type, `forge_sdk::kind::Check` …, whose `Contract::Code` is the
   signature above), `data::<T: JsonSchema>(name)` (the schema of a data name the code reads), `get(&CodeRef<K>)`,
   `named::<K>(name)`, `entries()`, `check(&Catalog) -> Vec<RegistryIssue>` (duplicates, data conflicts, unbound
-  functions, entries without a function, data without a schema), `call_check(name, json, ports)` for
-  `forge internal <function>`; `builtins(...)` registers the engine's built-ins (forge-check's `register`, forge-guard's
+  functions, entries without a function, data without a schema, a check named like a built-in);
+  `builtins(...)` registers the engine's built-ins (forge-check's `register`, forge-guard's
   `builtins()`), which `Built` lists to the loader.
 - `Built { registry, grammars }`: the loader's `Inventory`; `Grammars` is what the binary parses sources with.
 - `action`: `ActionRequest` / `ActionResponse` and their parts, exactly spec 08 Formats; `schemas()`.

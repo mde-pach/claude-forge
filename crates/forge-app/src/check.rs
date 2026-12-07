@@ -195,7 +195,6 @@ impl<'a, 'f, 'c> Checker<'a, 'f, 'c> {
             tools: &bench,
             registry: self.ctx.registry,
             functions: &functions,
-            code: loaded.code,
             world,
             machine: self.machine,
             git: &git,

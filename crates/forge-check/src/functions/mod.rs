@@ -7,9 +7,8 @@ mod tests;
 
 use std::path::PathBuf;
 
-use forge_model::EcosystemCode;
 use forge_packs::Catalog;
-use forge_packs::model::code::Builtin;
+use forge_packs::model::code::{Builtin, kind};
 use forge_sdk::Registry;
 use forge_sdk::action::{
     ActionRequest, ActionResponse, Candidate, Coverage, Location, Note, NoteKind, Nowhere, Severity,
@@ -20,12 +19,13 @@ pub use tests::{ApprovedTests, TestBlocks, TestEdit, TestEditKind};
 use crate::exec::EngineFunctions;
 use crate::manifest::Manifests;
 
-/// This Forge's engine functions, given what they read beyond the request: the catalog (languages, role markers),
+/// The functions this Forge calls by name for an action: its engine functions, then the pack checks of the
+/// registry. An engine function is given what it reads beyond the request: the catalog (languages, role markers),
 /// the ecosystems' code (manifests read at two moments) and the test edits the session approved this turn (09.51).
 #[derive(Clone, Copy)]
 pub struct Engine<'a> {
     catalog: &'a Catalog,
-    code: &'a (dyn EcosystemCode + Sync),
+    registry: &'a Registry,
     approved: &'a ApprovedTests,
 }
 
@@ -36,13 +36,13 @@ impl std::fmt::Debug for Engine<'_> {
 }
 
 impl<'a> Engine<'a> {
-    /// The engine functions over `catalog` and `code`, with the test edits `approved` this turn.
-    pub fn new(catalog: &'a Catalog, code: &'a (dyn EcosystemCode + Sync), approved: &'a ApprovedTests) -> Engine<'a> {
-        Engine { catalog, code, approved }
+    /// The functions over `catalog` and the pack code of `registry`, with the test edits `approved` this turn.
+    pub fn new(catalog: &'a Catalog, registry: &'a Registry, approved: &'a ApprovedTests) -> Engine<'a> {
+        Engine { catalog, registry, approved }
     }
 
     fn manifests(&self) -> Manifests<'a> {
-        Manifests { catalog: self.catalog, code: self.code }
+        Manifests { catalog: self.catalog, code: self.registry }
     }
 }
 
@@ -63,9 +63,12 @@ pub fn register(registry: &mut Registry) {
 
 impl EngineFunctions for Engine<'_> {
     fn call(&self, function: &str, request: &ActionRequest, ports: &forge_sdk::Ports<'_>) -> ActionResponse {
-        match FUNCTIONS.iter().find(|(name, _, _)| *name == function) {
-            Some((_, _, f)) => f(self, request, ports),
-            None => ActionResponse::skipped(format!("this Forge has no engine function {function}")),
+        if let Some((_, _, f)) = FUNCTIONS.iter().find(|(name, _, _)| *name == function) {
+            return f(self, request, ports);
+        }
+        match self.registry.named::<kind::Check>(function) {
+            Ok(check) => check(request, ports),
+            Err(issue) => ActionResponse::skipped(issue.to_string()),
         }
     }
 }

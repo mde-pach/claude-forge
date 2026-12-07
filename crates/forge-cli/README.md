@@ -28,7 +28,7 @@ the crate that owns it, and turns the result into output and an exit code.
    | `hook [--user] <event>` | `forge_app::hook::run`, with the same `Context`, the level, the event and stdin |
    | `serve <words>` | `forge_app::servers::serve`, which prepares the server from the project's plan and runs `forge_services::serve` |
    | `internal download-forge <version>` | `forge_launcher::background_download` |
-   | `internal <name>` | a pack extension (`Registry::call_check`), else an engine function (`forge_check::Engine`), with JSON on stdin and stdout |
+   | `internal <name>` | the function of that name as a run calls it (`forge_check::Engine`: an engine function or a pack check), with JSON on stdin and stdout |
 
 6. The exit code follows 11.31. A use case's `Exit` becomes its code. An `AppError` prints `forge: <error>` on
    stderr and exits 2. A closed stdout exits 141 quietly. A clap usage error prints its first line as

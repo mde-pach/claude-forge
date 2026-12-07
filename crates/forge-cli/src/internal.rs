@@ -6,7 +6,6 @@ use std::io::Write;
 
 use forge_app::Context;
 use forge_check::{ApprovedTests, Engine, EngineFunctions};
-use forge_packs::model::code::kind;
 use forge_packs::{Catalog, Inputs};
 use forge_sdk::Ports;
 use forge_sdk::action::ActionRequest;
@@ -27,14 +26,7 @@ pub(crate) fn run(ctx: &Context<'_>, internal: &Internal) -> u8 {
             None => return 2,
         },
     };
-    let request = stdin_request().unwrap_or_default();
-    let ports = Ports::of(ctx.world, &NoTools);
-    let answer = if ctx.registry.named::<kind::Check>(function).is_ok() {
-        ctx.registry.call_check(function, &request, &ports).map_err(|e| e.to_string())
-    } else {
-        engine_function(ctx, function, &request, &ports)
-    };
-    match answer {
+    match call(ctx, function, &stdin_request().unwrap_or_default()) {
         Ok(bytes) => {
             let mut out = std::io::stdout().lock();
             let _ = out.write_all(&bytes).and_then(|()| out.write_all(b"\n"));
@@ -47,8 +39,9 @@ pub(crate) fn run(ctx: &Context<'_>, internal: &Internal) -> u8 {
     }
 }
 
-/// An engine function (04.72) over the packs of the repository the command runs in (the bundled ones elsewhere).
-fn engine_function(ctx: &Context<'_>, function: &str, request: &[u8], ports: &Ports<'_>) -> Result<Vec<u8>, String> {
+/// The function named `function`, as a run calls it (an engine function or a pack check, 04.72), over the packs of
+/// the repository the command runs in (the bundled ones elsewhere).
+fn call(ctx: &Context<'_>, function: &str, request: &[u8]) -> Result<Vec<u8>, String> {
     let request: ActionRequest = serde_json::from_slice(request).map_err(|e| format!("unreadable request: {e}"))?;
     let inputs = match forge_app::project::repository(ctx.world) {
         Ok(root) => Inputs::with_project(&root).map_err(|e| e.to_string())?,
@@ -58,6 +51,7 @@ fn engine_function(ctx: &Context<'_>, function: &str, request: &[u8], ports: &Po
     let catalog = Catalog::load(&inputs, &ctx.inventory())
         .map_err(|issues| issues.into_vec().iter().map(ToString::to_string).collect::<Vec<_>>().join("\n"))?;
     let approved = ApprovedTests::new();
-    let response = Engine::new(&catalog, ctx.registry, &approved).call(function, &request, ports);
+    let ports = Ports::of(ctx.world, &NoTools);
+    let response = Engine::new(&catalog, ctx.registry, &approved).call(function, &request, &ports);
     serde_json::to_vec(&response).map_err(|e| e.to_string())
 }

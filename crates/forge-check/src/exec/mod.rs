@@ -23,7 +23,6 @@ use forge_packs::model::files::FilesCheck;
 use forge_packs::model::grep::Grep;
 use forge_packs::model::items::{Action, AstGrep, Fix, Rule, RunCheck};
 use forge_packs::model::keys::Keys;
-use forge_sdk::Registry;
 use forge_sdk::action::{ActionRequest, ActionResponse};
 use serde_json::Value;
 
@@ -53,7 +52,6 @@ pub(crate) struct Exec<'a> {
     pub(crate) trigger: Trigger,
     pub(crate) tools: &'a dyn Tools,
     pub(crate) world: &'a World,
-    pub(crate) registry: &'a Registry,
     pub(crate) functions: &'a dyn EngineFunctions,
     /// The manifests' declared dependencies, read from texts (04.72).
     pub(crate) manifests: crate::manifest::Manifests<'a>,

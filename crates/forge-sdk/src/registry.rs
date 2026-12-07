@@ -14,10 +14,8 @@ use forge_packs::{Catalog, CodeKind, CodeRef, Inventory};
 use schemars::JsonSchema;
 use serde_json::Value;
 
-use crate::action::{ActionRequest, CheckFn};
+use crate::action::CheckFn;
 use crate::ecosystem::{FormFn, LockReaderFn, ModulesCode, NamesCode, PrepareFn, WriteDepsFn};
-use crate::error::SdkError;
-use crate::ports::Ports;
 use crate::sandbox::SandboxValueFn;
 use crate::setup::SetupActionFn;
 use crate::types::TypeServiceCode;
@@ -271,29 +269,14 @@ impl Registry {
                 out.push(RegistryIssue::Unbound { kind: *kind, name: name.clone() });
             }
         }
+        // Functions and checks are called by name from one table (an action's name, `forge internal`).
+        for (name, _) in &self.builtins {
+            if self.code.contains_key(&(CodeKind::Check, name.clone())) {
+                out.push(RegistryIssue::Duplicate { kind: CodeKind::Check, name: name.clone() });
+            }
+        }
         out
     }
-
-    /// `forge internal <function>` for a pack extension of kind `check`: the request's JSON in, the response's JSON
-    /// out (spec 08.56). A request that does not parse is an error for the caller to report.
-    pub fn call_check(&self, name: &str, request: &[u8], ports: &Ports<'_>) -> Result<Vec<u8>, CallError> {
-        let check = self.named::<kind::Check>(name)?;
-        let request: ActionRequest =
-            serde_json::from_slice(request).map_err(|source| SdkError::Json { what: "action request", source })?;
-        let response = check(&request, ports);
-        Ok(serde_json::to_vec(&response).map_err(|source| SdkError::Json { what: "action response", source })?)
-    }
-}
-
-/// Why `forge internal <function>` answered no response.
-#[derive(Debug, thiserror::Error)]
-pub enum CallError {
-    /// No such function.
-    #[error(transparent)]
-    Registry(#[from] RegistryIssue),
-    /// The request or response is not the contract's JSON.
-    #[error(transparent)]
-    Sdk(#[from] SdkError),
 }
 
 /// What the binary parses sources with, besides its pack code: the grammars and the ast-grep rule check. The

@@ -8,7 +8,7 @@ use std::time::Duration;
 
 use forge_core::ids::ToolId;
 use forge_core::output::{Finding, Location, Note, NoteKind, NoteSubject, Severity};
-use forge_packs::model::code::{RunsAt, kind};
+use forge_packs::model::code::RunsAt;
 use forge_packs::model::items::{Action, Fix, RunCheck};
 use forge_sdk::action::{
     ActionRequest, ActionResponse, Attribution, Coverage as ReqCoverage, Location as ReqLocation, Outcome,
@@ -125,20 +125,12 @@ pub(crate) fn perform(exec: &Exec<'_>, job: &Job<'_>, action: &Action, files: &[
                 tools: e.tools.clone(),
             });
             let request = request(exec, job, files, with, &declared);
-            match exec.registry.get::<kind::Check>(code) {
-                Ok(f) => {
-                    let sdk = pack_tools(exec, job, &request);
-                    let ports = forge_sdk::Ports::of(exec.world, &sdk);
-                    let answer = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| f(&request, &ports)));
-                    match answer {
-                        Ok(r) => response(exec, job, r),
-                        Err(_) => Performed::ended(Ended::Failed(failure(
-                            job,
-                            format!("the extension {} broke", code.name()),
-                        ))),
-                    }
-                }
-                Err(issue) => Performed::ended(Ended::Failed(failure(job, issue.to_string()))),
+            let sdk = pack_tools(exec, job, &request);
+            let ports = forge_sdk::Ports::of(exec.world, &sdk);
+            let call = || exec.functions.call(code.name().as_str(), &request, &ports);
+            match std::panic::catch_unwind(std::panic::AssertUnwindSafe(call)) {
+                Ok(r) => response(exec, job, r),
+                Err(_) => Performed::ended(Ended::Failed(failure(job, format!("the extension {} broke", code.name())))),
             }
         }
     }

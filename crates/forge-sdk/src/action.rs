@@ -1,8 +1,7 @@
 //! The contract of engine functions and pack extensions of kind `check` (spec 08, "The contract with engine
 //! functions and pack extensions"): one [`ActionRequest`] in, one [`ActionResponse`] out, both JSON with a schema
 //! generated from these types (08.56). No environment variable, marker file or stdout text passes between Forge
-//! and the code. `forge internal <function>` carries them across a process boundary
-//! ([`crate::Registry::call_check`]).
+//! and the code. `forge internal <function>` carries them across a process boundary.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;

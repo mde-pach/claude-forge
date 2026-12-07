@@ -137,7 +137,6 @@ pub(crate) fn run(planning: &Planning<'_>, ask: &RunAsk<'_>) -> Result<RunSummar
             tools: &tools,
             registry,
             functions: &functions,
-            code: registry,
             world,
             machine: &machine,
             git: &project.git,
