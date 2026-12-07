@@ -39,6 +39,14 @@ jobs:
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       # The simplification's criteria (design/rework/SIMPLIFY.md): printed on every run, required at the end.
       - run: pip install --quiet pyyaml && python3 design/rework/simplicity.py --schemas schemas --strict
+      # qlty's code smells (.qlty/qlty.toml): any smell not kept in design/rework/qlty-kept.md fails the build.
+      - name: qlty smells
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/qlty.tar.xz" \
+            https://github.com/qltysh/qlty/releases/download/v0.677.0/qlty-x86_64-unknown-linux-gnu.tar.xz
+          echo "ce32911d5751b31d837a01f3c2b3fdd9faaeaddf06ae2f7c9524b6d83ce38b1a  $RUNNER_TEMP/qlty.tar.xz" | sha256sum -c -
+          tar -xf "$RUNNER_TEMP/qlty.tar.xz" -C "$RUNNER_TEMP"
+          python3 design/rework/qlty_gate.py --qlty "$RUNNER_TEMP/qlty-x86_64-unknown-linux-gnu/qlty"
 
   # The behaviour tests and the pack cases (crates/forge-tests, PLAN §7): the real binary with the real pinned
   # tools, which every pack pins for both systems. No selector key: tests answer from a loopback selector.

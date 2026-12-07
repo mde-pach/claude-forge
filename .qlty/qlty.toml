@@ -15,6 +15,7 @@ config_version = "0"
 
 exclude_patterns = [
   "fixtures/**",
+  ".claude/**",
   "*_min.*",
   "*-min.*",
   "*.min.*",
