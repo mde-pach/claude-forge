@@ -224,6 +224,7 @@ rnd() { # prints "<wait seconds> <double 0|1>"
 }
 left_ms=$(awk -v h="$hold" 'BEGIN { printf "%d", h * 1000 }')
 while [ "$hold" = -1 ] || [ "$left_ms" -gt 0 ]; do
+  # shellcheck disable=SC2046 # rnd prints two fields, split into $1 and $2
   set -- $(rnd)
   wait_ms=$(awk -v w="$1" 'BEGIN { printf "%d", w * 1000 }')
   if [ "$hold" != -1 ] && [ "$wait_ms" -ge "$left_ms" ]; then

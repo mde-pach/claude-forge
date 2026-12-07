@@ -221,10 +221,10 @@ def scenario_stopgate(s: Session, d: Path) -> None:
         print(f"       forge said: {f}")
     check(bool(stops) and stops[-1].output.get("decision") != "block", "the last Stop passed")
     diff = (d / f"{s.name}.diff").read_text() if (d / f"{s.name}.diff").exists() else ""
-    added = "\n".join(l for l in diff.splitlines() if l.startswith("+"))
+    added = "\n".join(line for line in diff.splitlines() if line.startswith("+"))
     check("def fuel_required" in added and "NotImplementedError" not in added,
           "the agent replaced the stub with an implementation",
-          short(" | ".join(l for l in added.splitlines() if "fuel_required" in l or "return" in l), 200))
+          short(" | ".join(line for line in added.splitlines() if "fuel_required" in line or "return" in line), 200))
 
 
 def scenario_realistic(s: Session, d: Path) -> None:

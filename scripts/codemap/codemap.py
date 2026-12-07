@@ -710,7 +710,7 @@ def rev_info(repo: str, rev: str | None) -> dict:
     info = {"commit": sha, "short": sha[:8], "date": date, "subject": subject}
     if rev is None:
         status = git(repo, "status", "--porcelain", "--untracked-files=normal").splitlines()
-        changed = sorted(l[3:] for l in status if not excluded(l[3:]))
+        changed = sorted(line[3:] for line in status if not excluded(line[3:]))
         branch = git(repo, "rev-parse", "--abbrev-ref", "HEAD").strip()
         info.update(label=f"local ({branch} {sha[:8]}, {len(changed)} uncommitted)", worktree=True,
                     changed_files=len(changed))
@@ -1146,8 +1146,10 @@ PAGE_DROP = (("rust", "functions"), ("rust", "edges"))
 
 def dumps(obj, indent: int = 0) -> str:
     """Deterministic JSON: sorted keys, one line per row of a table, so two snapshots diff line by line."""
-    flat = lambda v: not isinstance(v, (dict, list)) or (isinstance(v, list) and all(
-        not isinstance(x, (dict, list)) for x in v))
+    def flat(v):
+        return not isinstance(v, (dict, list)) or (isinstance(v, list) and all(
+            not isinstance(x, (dict, list)) for x in v))
+
     pad = " " * (indent + 1)
     if isinstance(obj, dict):
         if not obj:
@@ -1175,7 +1177,7 @@ def read_transient(path: str) -> list[str]:
     if not os.path.exists(path):
         return []
     with open(path, encoding="utf-8") as fh:
-        return [l.split("#", 1)[0].strip() for l in fh if l.split("#", 1)[0].strip()]
+        return [line.split("#", 1)[0].strip() for line in fh if line.split("#", 1)[0].strip()]
 
 
 def build_page(paths: list[str], out: str, transient: str = TRANSIENT):
