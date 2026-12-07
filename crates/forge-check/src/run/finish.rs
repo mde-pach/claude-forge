@@ -1,0 +1,165 @@
+//! The end of a run: attribution of what only unchanged files hold (08.43, 08.44), the disposition of every
+//! candidate (08.50) and the run result.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use forge_core::ids::RuleId;
+use forge_core::output::{Note, NoteKind, NoteSubject, Output};
+use forge_packs::model::items::Phase;
+
+use super::{Check, Planned, RunResult, Steps};
+use crate::change::Coverage;
+use crate::exec::{Done, Job, Work};
+use crate::outcome::{Candidate, Origin, Part, Ran, RuleRun, RuleRunRecord};
+use crate::policy::{BaseComparison, Elsewhere, RunPolicy, Trigger, traits};
+use crate::settle::{Disposition, RunCandidates};
+
+impl<'c> Check<'_, '_, 'c> {
+    /// Attribution of what only unchanged files hold (08.43, 08.44), the disposition, and the run result.
+    pub(super) fn finish(
+        &self,
+        policy: &RunPolicy,
+        trigger: Trigger,
+        coverage: &Coverage,
+        steps: Steps<'c>,
+    ) -> RunResult {
+        let Steps { planned, timings } = steps;
+        let mut output = Output::default();
+        let mut records = Vec::new();
+        let mut runs = Vec::new();
+        let mut rewrote = Vec::new();
+        for Planned { job, done, .. } in planned {
+            let Some(mut done) = done else { continue };
+            rewrote.extend(done.rewrote.iter().map(|r| r.path.clone()));
+            attribute(policy, coverage, &job, &mut done);
+            if let RuleRun::Skipped(skip) = &done.run
+                && let Some(n) = skip.note(&job.rule.id)
+            {
+                output.note(n);
+            }
+            // Every note a rule run gives is about its rule (06.30, 08.33), whatever its action named.
+            for n in &mut done.notes {
+                n.subject = Some(NoteSubject::Rule(job.rule.id.clone()));
+                output.note(n.clone());
+            }
+            if let RuleRun::Ran(Ran::Found(cands)) = &done.run {
+                runs.push(RunCandidates { severity: job.rule.severity, candidates: cands.clone() });
+            }
+            records.push(RuleRunRecord {
+                rule: job.rule.id.clone(),
+                unit: job.unit.dir.clone(),
+                part: job.part,
+                run: done.run,
+                notes: done.notes,
+            });
+        }
+        let checked: BTreeSet<RuleId> =
+            records.iter().filter(|r| r.run.counts_as_checked()).map(|r| r.rule.clone()).collect();
+        let not_applicable = not_applicable(&records);
+        for id in &not_applicable {
+            output.note(Note::new(NoteKind::NotApplicable, NOT_APPLICABLE).about(NoteSubject::Rule(id.clone())));
+        }
+        let settlement = self.settle(policy, runs);
+        // The findings that block, then the advice the policy shows (11.25, R179), each in run order.
+        for wanted in [Disposition::Blocks, Disposition::Advice] {
+            for s in settlement.settled.iter().filter(|s| s.disposition == wanted) {
+                output.finding(s.finding.clone());
+            }
+        }
+        let hints = self.hints(&output);
+        let status = policy.ends(settlement.status());
+        rewrote.sort();
+        rewrote.dedup();
+        RunResult {
+            trigger,
+            status,
+            output,
+            settlement,
+            rule_runs: records,
+            checked,
+            not_applicable,
+            rewrote,
+            hints,
+            timings,
+        }
+    }
+
+    /// Each rule with a shown finding that has a hint, and its hint, in the order the rules' findings are shown
+    /// (04.18).
+    fn hints(&self, output: &Output) -> Vec<(RuleId, String)> {
+        let mut hints: Vec<(RuleId, String)> = Vec::new();
+        for f in &output.findings {
+            let Some(text) = self.plan.rule(&f.rule).and_then(|pr| pr.rule.hint.as_deref()) else {
+                continue;
+            };
+            if !hints.iter().any(|(r, _)| *r == f.rule) {
+                hints.push((f.rule.clone(), text.to_owned()));
+            }
+        }
+        hints
+    }
+}
+
+/// A job's findings after the steps: what names a file a fix rewrote is the change's (08.34), what only unchanged
+/// files hold as the policy says (08.43, 08.44).
+fn attribute(policy: &RunPolicy, coverage: &Coverage, job: &Job<'_>, done: &mut Done) {
+    let RuleRun::Ran(Ran::Found(cands)) = &mut done.run else {
+        return;
+    };
+    // A file a fix rewrote is the change's from then on (08.34): what names it is re-attributed.
+    if let Some(change) = coverage.change() {
+        let changed = |c: &&mut Candidate| c.finding.paths().any(|p| change.changed.iter().any(|x| x == p));
+        let rewritten = cands.iter_mut().filter(|c| c.origin == Origin::InUnchangedFile).filter(changed);
+        rewritten.for_each(|c| c.origin = Origin::InChangedFile);
+    }
+    let phase = match job.work {
+        Work::Run { check, .. } => Some(check.phase),
+        _ => None,
+    };
+    elsewhere(policy, phase, cands, (job, &mut done.notes));
+    if cands.is_empty() {
+        done.run = RuleRun::Ran(Ran::Clean);
+    }
+}
+
+/// The rules whose every enforcement was not applicable (08.28).
+fn not_applicable(records: &[RuleRunRecord]) -> BTreeSet<RuleId> {
+    let mut by_rule: BTreeMap<&RuleId, Vec<&RuleRun>> = BTreeMap::new();
+    for r in records.iter().filter(|r| r.part != Part::Fix) {
+        by_rule.entry(&r.rule).or_default().push(&r.run);
+    }
+    by_rule
+        .into_iter()
+        .filter(|(_, rs)| !rs.is_empty() && rs.iter().all(|r| matches!(r, RuleRun::NotApplicable)))
+        .map(|(id, _)| id.clone())
+        .collect()
+}
+
+/// The note of a rule whose every enforcement was not applicable (08.28).
+const NOT_APPLICABLE: &str =
+    "not applicable to the whole project: it holds what a change does, against what was there before";
+
+/// What becomes of the candidates a run's diagnostics give only in unchanged files (08.43, 08.44): the policy says
+/// whether they are dropped (with a note or not), compared with the base, or all count.
+fn elsewhere(policy: &RunPolicy, phase: Option<Phase>, cands: &mut Vec<Candidate>, done: (&Job<'_>, &mut Vec<Note>)) {
+    let Some(phase) = phase else { return };
+    let (job, notes) = done;
+    let only_elsewhere = !cands.is_empty() && cands.iter().all(|c| c.origin == Origin::InUnchangedFile);
+    if !only_elsewhere {
+        return;
+    }
+    let about = NoteSubject::Rule(job.rule.id.clone());
+    match (policy.elsewhere, traits(phase).elsewhere) {
+        (Elsewhere::AllCount, _) | (_, BaseComparison::None) => {}
+        (Elsewhere::Dropped, _) => cands.clear(),
+        (Elsewhere::DroppedWithNote, _) => {
+            notes.push(
+                Note::new(NoteKind::NotApplicable, "ok for this change: what it reports is in files it did not change")
+                    .about(about),
+            );
+            cands.clear();
+        }
+        // Compared with a run on the base tree as the step ended (`Check::compare_with_base`).
+        (Elsewhere::ComparedWithBase, _) => {}
+    }
+}
