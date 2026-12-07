@@ -2,19 +2,21 @@
 //! the state root and the services.
 
 pub(crate) mod checks;
+mod edits;
+mod effects;
 pub(crate) mod planning;
 mod types;
 
+pub(crate) use effects::perform;
+
 use std::cell::OnceCell;
-use std::io::Write as _;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use forge_apply::desired::norms::Written;
 use forge_capabilities::{
-    Capabilities, CapabilityLog, CapabilityMemory, DeliveryBudget, DigestLimits, HookCall, LogEntry, ModelSelector,
-    OffReason, Places, SelectorConfig, SelectorHere, SelectorState, SelectorStore, TriggerOutcome, TriggerScope,
-    Triggers, at_trigger,
+    Capabilities, CapabilityMemory, DeliveryBudget, DigestLimits, HookCall, LogEntry, ModelSelector, OffReason, Places,
+    SelectorConfig, SelectorHere, SelectorState, SelectorStore, TriggerOutcome, TriggerScope, Triggers, at_trigger,
 };
 use forge_check::TestBlocks;
 use forge_core::ids::ToolId;
@@ -28,14 +30,12 @@ use forge_model::ScopePath;
 use forge_packs::ids::{FactName, RoleName};
 use forge_packs::model::support::RoleMarker;
 
-use self::checks::{Asked, RunAsk};
+use self::checks::Asked;
 use self::planning::Planning;
 use crate::hook::budgets::Budgets;
 use crate::hook::cache::SessionPlan;
 use crate::hook::cache::runs_test_edits;
-use crate::hook::decide::{
-    Effect, Fresh, Internal, Outside, OutsideArea, Ports, ReviewChange, TestEdits, TestText, TurnView, TypeAnswer,
-};
+use crate::hook::decide::{Fresh, Internal, Outside, OutsideArea, Ports, TestEdits, TestText, TurnView, TypeAnswer};
 use crate::hook::error::HookError;
 use crate::hook::event::{Envelope, ToolUseId};
 use crate::hook::scope::Project;
@@ -90,7 +90,7 @@ impl<'a> Live<'a> {
         }
     }
 
-    fn project(&self) -> Result<&'a Project, HookError> {
+    pub(super) fn project(&self) -> Result<&'a Project, HookError> {
         self.planning.scope.project.as_ref().ok_or(HookError::NoPlan)
     }
 
@@ -108,84 +108,8 @@ impl<'a> Live<'a> {
         self.triggers.get_or_init(|| Triggers::embedded().ok()).as_ref()
     }
 
-    fn run(&self, asked: Asked<'_>, turn: TurnView<'_>) -> Result<RunSummary, HookError> {
-        let store = &self.planning.scope.store;
-        let written = match asked {
-            Asked::AfterEdit(files) => self.setup_edits(Some(files), turn.base)?,
-            Asked::TurnEnd => self.setup_edits(None, turn.base)?,
-            Asked::Outside(_) => Vec::new(),
-        };
-        let mut summary = checks::run(
-            self.planning,
-            &RunAsk { asked, turn, bases: &store.bases_dir(), mirror: &store.mirror_dir() },
-        )?;
-        for w in written.iter().rev() {
-            let advice = w.advice();
-            summary.by_file.entry(w.file.clone()).or_default().insert(0, advice.clone());
-            summary.text = if summary.text.is_empty() { advice } else { format!("{advice}\n{}", summary.text) };
-        }
-        Ok(summary)
-    }
-
-    /// The setup edits of 04.54, made before a run asserts: each file of a setup action a `keys` enforcement in
-    /// effect names (`setup`) that the change created (absent at the turn's base, present now; with `only`, one of
-    /// those files) gets that action's edit, written by forge-apply's one writer.
-    fn setup_edits(
-        &self,
-        only: Option<&[String]>,
-        base: Option<&TurnBase>,
-    ) -> Result<Vec<forge_apply::setup::ActionWritten>, HookError> {
-        let project = self.project()?;
-        let plan = self.planning.plan()?;
-        let facts = self.planning.facts()?;
-        let catalog = self.planning.catalog()?;
-        let mut wanted: Vec<(&forge_packs::model::items::Setup, &forge_packs::ids::ActionId, String)> = Vec::new();
-        for rule in plan.rules() {
-            for here in &rule.units {
-                let dir = facts.units().get(here.unit).dir().to_owned();
-                for e in here.enforcements.iter().filter(|e| e.in_effect()) {
-                    let Some((setup, action)) = e.enforcement.keys().and_then(|k| k.setup.as_ref()) else {
-                        continue;
-                    };
-                    let Some(setup) = catalog.setup(setup) else {
-                        continue;
-                    };
-                    if !wanted.iter().any(|(s, a, d)| s.id == setup.id && *a == action && *d == dir) {
-                        wanted.push((setup, action, dir.clone()));
-                    }
-                }
-            }
-        }
-        if wanted.is_empty() {
-            return Ok(Vec::new());
-        }
-        let world = self.planning.world;
-        let Some(claude) = world.env.claude_config_dir() else {
-            return Ok(Vec::new());
-        };
-        let bases = forge_apply::Bases::project(project.root.clone(), claude, world.home.machine_record(&project.repo));
-        let mut out = Vec::new();
-        for (setup, action, dir) in wanted {
-            let Some(file) = forge_apply::setup::action_file(setup, action, &dir) else {
-                continue;
-            };
-            if only.is_some_and(|files| !files.contains(&file))
-                || !project.root.join(&file).is_file()
-                || self.base_text(&file, base)?.is_some()
-            {
-                continue;
-            }
-            match forge_apply::setup::write_action(setup, action, &dir, &bases) {
-                Ok(Some(w)) => out.push(w),
-                Ok(None) => {}
-                Err(e) => return Err(HookError::Plan(format!("{file}: {e}"))),
-            }
-        }
-        Ok(out)
-    }
-
     /// A repository file's text at the turn's base (HEAD without a turn); `None` when the base did not have it.
-    fn base_text(&self, path: &str, base: Option<&TurnBase>) -> Result<Option<Vec<u8>>, HookError> {
+    pub(super) fn base_text(&self, path: &str, base: Option<&TurnBase>) -> Result<Option<Vec<u8>>, HookError> {
         let git = &self.project()?.git;
         let head = match base {
             Some(b) => {
@@ -535,132 +459,5 @@ impl Ports for Live<'_> {
     fn path_dirs(&self, tools: &[String]) -> Vec<PathBuf> {
         let home = &self.planning.world.home;
         tools.iter().filter_map(|t| ToolId::parse(t).ok()).map(|id| home.path_dir(&id)).filter(|d| d.is_dir()).collect()
-    }
-}
-
-/// Performs effects; the notes they make are returned for recording.
-pub(crate) fn perform(live: &Live<'_>, effects: Vec<Effect>) -> Vec<Note> {
-    let mut notes = Vec::new();
-    for effect in effects {
-        if let Err(e) = perform_one(live, effect, &mut notes) {
-            notes.push(Note::new(forge_core::output::NoteKind::ForgeFailure, format!("The session store: {e}")));
-        }
-    }
-    notes
-}
-
-fn append(path: &Path, lines: &[String]) -> Result<(), HookError> {
-    if let Some(dir) = path.parent() {
-        std::fs::create_dir_all(dir).map_err(|e| HookError::state(dir, e))?;
-    }
-    let mut f =
-        std::fs::OpenOptions::new().create(true).append(true).open(path).map_err(|e| HookError::state(path, e))?;
-    for l in lines {
-        writeln!(f, "{l}").map_err(|e| HookError::state(path, e))?;
-    }
-    Ok(())
-}
-
-fn perform_one(live: &Live<'_>, effect: Effect, notes: &mut Vec<Note>) -> Result<(), HookError> {
-    let scope = live.planning.scope;
-    let world = live.planning.world;
-    let store = &scope.store;
-    let secs = live.now.as_secs();
-    match effect {
-        Effect::SetTurn(turn) => store.set_turn(&turn)?,
-        Effect::Advice(ledger) => store.update_turn(|t| t.with_advice(&ledger))?,
-        Effect::DropBase(id) => {
-            let _ = std::fs::remove_dir_all(store.bases_dir().join(id));
-        }
-        Effect::Told(memory) => store.set_told(&memory)?,
-        Effect::NormsTold(told) => store.add_norms_told(&told)?,
-        Effect::CapabilityLog(entries) => {
-            if let Some(p) = &scope.project {
-                CapabilityLog::new(&world.home, &p.repo).append(&entries).map_err(|e| {
-                    HookError::state(world.home.capability_log(&p.repo), std::io::Error::other(e.to_string()))
-                })?;
-            }
-        }
-        Effect::Note(n) => notes.push(n),
-        Effect::Behaviour { agent, policy, state } => store.set_behaviour(&agent, &policy, &state)?,
-        Effect::Review(change) => store.update_reviews(|reviews| match change {
-            ReviewChange::Add(r) => {
-                if !reviews.iter().any(|x| x.key == r.key) {
-                    reviews.push(r);
-                }
-            }
-            ReviewChange::Set(r) => match reviews.iter_mut().find(|x| x.key == r.key) {
-                Some(x) => *x = r,
-                None => reviews.push(r),
-            },
-            ReviewChange::Remove(k) => reviews.retain(|x| x.key != k),
-        })?,
-        Effect::Verdict(key, verdict) => store.add_verdict(&key, &verdict)?,
-        Effect::LogVerdict(line) => {
-            append(&world.home.verdicts_log(scope.project.as_ref().map(|p| &p.repo)), &[line])?;
-        }
-        Effect::Reviewer(id) => store.add_reviewer(&id)?,
-        Effect::Hold(id, held) => store.hold(&id, &held, secs.saturating_sub(live.budgets.held_sweep.as_secs()))?,
-        Effect::Release(ids) => store.release(&ids)?,
-        Effect::Bash(id, snap) => store.set_bash(&id, &snap)?,
-        Effect::DropBash(id) => store.drop_bash(&id),
-        Effect::BashChanged(id, files) => store.bash_changed(&id, &files)?,
-        Effect::Approve { path, tests } => store.update_turn(|t| t.with_approved(&path, &tests))?,
-        Effect::Mirror(path) => store.mirror(&path, live.budgets.copy_bytes)?,
-        Effect::ClearMirror => store.clear_mirror()?,
-        Effect::Export(lines) => {
-            if let Some(file) = world.env.claude_env_file() {
-                append(&file, &lines)?;
-            }
-        }
-        Effect::Types(t) => types::tell(live, &t, notes),
-        Effect::Sweep => sweep(live),
-        Effect::ClearBash => {
-            let _ = std::fs::remove_dir_all(store.bash_dir());
-        }
-    }
-    Ok(())
-}
-
-fn modified(path: &Path) -> Option<Duration> {
-    std::fs::symlink_metadata(path)
-        .and_then(|m| m.modified())
-        .ok()
-        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
-}
-
-fn older_than(path: &Path, age: Duration, now: Duration) -> bool {
-    modified(path).is_some_and(|t| now.saturating_sub(t) > age)
-}
-
-/// When a session store was last touched: the newest of its directory and its entries, the lock file or not.
-fn last_touched(store: &Path) -> Option<Duration> {
-    let entries = std::fs::read_dir(store).into_iter().flatten().flatten().filter_map(|e| modified(&e.path()));
-    modified(store).into_iter().chain(entries).max()
-}
-
-/// The SessionStart sweep (09.31): other sessions' stores and old Bash snapshots.
-fn sweep(live: &Live<'_>) {
-    let store = &live.planning.scope.store;
-    if let Some(parent) = store.dir().parent()
-        && let Ok(rd) = std::fs::read_dir(parent)
-    {
-        for e in rd.flatten() {
-            let p = e.path();
-            if p != store.dir()
-                && p.is_dir()
-                && last_touched(&p).is_some_and(|t| live.now.saturating_sub(t) > live.budgets.session_sweep)
-            {
-                let _ = std::fs::remove_dir_all(&p);
-            }
-        }
-    }
-    if let Ok(rd) = std::fs::read_dir(store.bash_dir()) {
-        for e in rd.flatten() {
-            let p = e.path();
-            if p.is_file() && older_than(&p, live.budgets.bash_sweep, live.now) {
-                let _ = std::fs::remove_file(&p);
-            }
-        }
     }
 }
