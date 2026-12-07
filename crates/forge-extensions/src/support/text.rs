@@ -1,27 +1,6 @@
 //! Small text helpers: repository paths, whole-word matches.
 
-/// The directory part of a unit-relative path (`""` for a file at the unit's top).
-pub(crate) fn dir_of(path: &str) -> &str {
-    path.rsplit_once('/').map_or("", |(d, _)| d)
-}
-
-/// `dir` and each directory above it, the unit's top (`""`) last: where "the nearest X at or above" looks.
-pub(crate) fn ancestors(dir: &str) -> impl Iterator<Item = &str> {
-    let mut next = Some(dir);
-    std::iter::from_fn(move || {
-        let d = next?;
-        next = (!d.is_empty()).then(|| dir_of(d));
-        Some(d)
-    })
-}
-
-/// `dir/name`; `name` alone when `dir` is the unit's top (`""` or `.`).
-pub(crate) fn join(dir: &str, name: &str) -> String {
-    match dir {
-        "" | "." => name.to_owned(),
-        d => format!("{}/{name}", d.trim_end_matches('/')),
-    }
-}
+pub(crate) use forge_core::relpath::{ancestors, dir_of, join};
 
 /// Whether `c` is part of a JavaScript (or Python) identifier.
 fn is_word(c: char) -> bool {

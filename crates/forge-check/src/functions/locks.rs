@@ -11,6 +11,8 @@ use forge_sdk::tools::{RunDir, ToolAnswer, ToolCall};
 use imara_diff::{Algorithm, Diff as LineDiff, InternedInput};
 use serde::Deserialize;
 
+use forge_core::relpath::dir_of;
+
 use super::{Engine, Moments, at_file, failed, nowhere};
 use crate::policy::{Rewrites, TriggerPolicy};
 
@@ -125,11 +127,6 @@ fn changed_lines(before: &str, now: &str) -> Vec<String> {
     }
     out.retain(|l| !l.trim().is_empty());
     out
-}
-
-/// The directory of a unit-relative path (`""`: the unit).
-fn dir_of(path: &str) -> &str {
-    path.rsplit_once('/').map_or("", |(d, _)| d)
 }
 
 /// `lock-updated` (04.72): a changed manifest whose dependencies changed comes with a lock (next to it, else at the

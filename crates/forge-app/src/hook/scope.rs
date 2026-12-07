@@ -14,7 +14,7 @@ use crate::hook::notes::NoteStore;
 use crate::hook::store::SessionStore;
 
 /// The files that make a directory a project (spec 09 "Project of a call"), in preference order.
-const PROJECT_FILES: &[&str] = &[SHARED_RECORD, "forge.yaml"];
+const PROJECT_FILES: &[&str] = &[SHARED_RECORD, crate::project::PROJECT_FILE];
 
 /// The project a call is made in.
 #[derive(Debug, Clone)]

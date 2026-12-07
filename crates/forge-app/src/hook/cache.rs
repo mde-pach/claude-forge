@@ -18,13 +18,10 @@ use serde::{Deserialize, Serialize};
 
 use crate::hook::error::HookError;
 use crate::hook::store::{read_json, write_json};
+use crate::project::{PERSONAL_FILE, PROJECT_FILE};
 
 /// `.forge/` directories that are Forge's outputs, not inputs of the plan.
 const OUTPUT_DIRS: &[&str] = &["tools", "personal"];
-/// `forge.yaml`.
-pub(crate) const PROJECT_CONFIG: &str = "forge.yaml";
-/// The personal file.
-pub(crate) const PERSONAL_FILE: &str = ".forge/personal/forge.yaml";
 
 /// Where an item is active.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -330,7 +327,7 @@ pub(crate) fn fingerprint(inputs: &Inputs<'_>, files: &BTreeSet<&String>) -> Str
         Inputs::Project { root, machine_record } => {
             add_file(&mut text, SHARED_RECORD, &root.join(SHARED_RECORD));
             add_file(&mut text, "machine record", machine_record);
-            add_file(&mut text, PROJECT_CONFIG, &root.join(PROJECT_CONFIG));
+            add_file(&mut text, PROJECT_FILE, &root.join(PROJECT_FILE));
             add_file(&mut text, PERSONAL_FILE, &root.join(PERSONAL_FILE));
             let forge = root.join(".forge");
             if let Ok(rd) = std::fs::read_dir(&forge) {

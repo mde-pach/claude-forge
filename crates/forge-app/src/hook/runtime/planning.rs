@@ -16,9 +16,10 @@ use forge_tools::ToolSpecs;
 use forge_apply::place::USER_RECORD;
 
 use crate::Context;
-use crate::hook::cache::{Inputs as CacheInputs, PERSONAL_FILE, PROJECT_CONFIG, PlanCache, SessionPlan};
+use crate::hook::cache::{Inputs as CacheInputs, PlanCache, SessionPlan};
 use crate::hook::error::HookError;
 use crate::hook::scope::{Level, Scope};
+use crate::project::{PERSONAL_FILE, PROJECT_FILE};
 
 /// Values made once per process. Kept as text when they failed, so every asker gets the same failure.
 #[derive(Default)]
@@ -46,11 +47,7 @@ fn kept<T>(cell: &OnceCell<Result<T, String>>, make: impl FnOnce() -> Result<T, 
 }
 
 fn read_optional(path: &Path) -> Result<Option<Vec<u8>>, HookError> {
-    match std::fs::read(path) {
-        Ok(b) => Ok(Some(b)),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
-        Err(e) => Err(HookError::state(path, e)),
-    }
+    crate::project::read_optional(path).map_err(|e| HookError::state(path, e))
 }
 
 impl<'a> Planning<'a> {
@@ -87,9 +84,9 @@ impl<'a> Planning<'a> {
             let Some(root) = self.project_root() else {
                 return Ok((ProjectConfig::default(), PersonalConfig::default()));
             };
-            let config = match read_optional(&root.join(PROJECT_CONFIG))? {
+            let config = match read_optional(&root.join(PROJECT_FILE))? {
                 Some(b) => {
-                    ProjectConfig::parse(catalog, PROJECT_CONFIG, &b).map_err(|i| HookError::Config(i.to_string()))?
+                    ProjectConfig::parse(catalog, PROJECT_FILE, &b).map_err(|i| HookError::Config(i.to_string()))?
                 }
                 None => ProjectConfig::default(),
             };
@@ -187,7 +184,7 @@ impl<'a> Planning<'a> {
                 plan.config_notes = config
                     .notes
                     .iter()
-                    .map(|n| line(PROJECT_CONFIG, n))
+                    .map(|n| line(PROJECT_FILE, n))
                     .chain(personal.notes.iter().map(|n| line(PERSONAL_FILE, n)))
                     .collect();
             }

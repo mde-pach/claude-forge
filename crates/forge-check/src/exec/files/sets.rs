@@ -11,19 +11,11 @@ use serde_json::Value;
 
 use super::Tree;
 
-/// The directory of a path (`""` at the root).
-pub(super) fn dir_of(p: &str) -> &str {
-    p.trim_end_matches('/').rsplit_once('/').map_or("", |(d, _)| d)
-}
+pub(super) use forge_core::relpath::{dir_of, join};
 
 /// The file name of a path.
 pub(super) fn name_of(p: &str) -> &str {
     p.rsplit_once('/').map_or(p, |(_, n)| n)
-}
-
-/// `a/b` from `a` and `b`, either possibly empty, empty segments collapsed.
-pub(super) fn join(dir: &str, name: &str) -> String {
-    dir.split('/').chain(name.split('/')).filter(|s| !s.is_empty()).collect::<Vec<_>>().join("/")
 }
 
 /// One entry of a glob list.

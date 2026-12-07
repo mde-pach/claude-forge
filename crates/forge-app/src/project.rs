@@ -160,11 +160,12 @@ impl<'r> Loaded<'r> {
         let world = ctx.world;
         let repo = RepoId::of_root(&root).map_err(|e| AppError::io(&root, e))?;
         let bases = Bases::project(root.clone(), claude_dir(world)?, world.home.machine_record(&repo));
-        let (config, config_exists) = match read_optional(&root.join(PROJECT_FILE))? {
+        let read = |file: &str| read_optional(&root.join(file)).map_err(|e| AppError::io(root.join(file), e));
+        let (config, config_exists) = match read(PROJECT_FILE)? {
             Some(bytes) => (ProjectConfig::parse(&catalog, PROJECT_FILE, &bytes).map_err(|i| refused(&i))?, true),
             None => (ProjectConfig::default(), false),
         };
-        let personal = match read_optional(&root.join(PERSONAL_FILE))? {
+        let personal = match read(PERSONAL_FILE)? {
             Some(bytes) => PersonalConfig::parse(&catalog, PERSONAL_FILE, &bytes).map_err(|i| refused(&i))?,
             None => PersonalConfig::default(),
         };
@@ -247,10 +248,10 @@ impl<'r> Loaded<'r> {
 }
 
 /// A file's bytes, `None` when it does not exist.
-pub(crate) fn read_optional(path: &Path) -> Result<Option<Vec<u8>>, AppError> {
+pub(crate) fn read_optional(path: &Path) -> std::io::Result<Option<Vec<u8>>> {
     match std::fs::read(path) {
         Ok(b) => Ok(Some(b)),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
-        Err(e) => Err(AppError::io(path, e)),
+        Err(e) => Err(e),
     }
 }

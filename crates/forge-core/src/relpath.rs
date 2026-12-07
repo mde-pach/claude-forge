@@ -64,3 +64,23 @@ pub fn normalize_lexically(path: &Path) -> PathBuf {
     }
     out
 }
+
+/// The directory part of a `/`-separated relative path (`""` for a top-level one; a trailing `/` is not a part).
+pub fn dir_of(path: &str) -> &str {
+    path.trim_end_matches('/').rsplit_once('/').map_or("", |(d, _)| d)
+}
+
+/// `dir` and each directory above it, the top (`""`) last: where "the nearest X at or above" looks.
+pub fn ancestors(dir: &str) -> impl Iterator<Item = &str> {
+    let mut next = Some(dir);
+    std::iter::from_fn(move || {
+        let d = next?;
+        next = (!d.is_empty()).then(|| dir_of(d));
+        Some(d)
+    })
+}
+
+/// `dir/name`, empty and `.` segments left out (`join("", "a")` and `join(".", "a")` are `a`).
+pub fn join(dir: &str, name: &str) -> String {
+    dir.split('/').chain(name.split('/')).filter(|s| !s.is_empty() && *s != ".").collect::<Vec<_>>().join("/")
+}

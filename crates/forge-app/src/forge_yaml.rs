@@ -99,7 +99,8 @@ pub(crate) fn record(path: &Path, entries: &[Entry]) -> Result<Recorded, AppErro
     if entries.is_empty() {
         return Ok(Recorded::Written);
     }
-    let before = read_optional(path)?.map(|b| String::from_utf8_lossy(&b).into_owned());
+    let before =
+        read_optional(path).map_err(|e| AppError::io(path, e))?.map(|b| String::from_utf8_lossy(&b).into_owned());
     match edit(before.as_deref(), entries) {
         Ok(text) => {
             if let Some(dir) = path.parent() {
