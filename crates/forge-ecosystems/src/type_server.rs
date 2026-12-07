@@ -40,12 +40,15 @@ pub(crate) trait Language: Send + Sized + 'static {
         types: &[Item],
         declared: &[Item],
     ) -> Result<Findings, ServerError>;
+    /// The declarations of the type declared at `loc` and of its supertypes.
+    fn hierarchy(s: &mut TypeService<Self>, loc: &Loc) -> Result<Vec<Decl>, ServerError>;
+    /// Whether a type's declaration says nothing of it (Python's `Any`): a type of only such declarations is unknown.
+    fn says_nothing(_: &Decl) -> bool {
+        false
+    }
     /// What the `deprecated` questions of one file find; none is asked by default (the questions fail).
     fn deprecated(_: &mut TypeService<Self>, _: &Path, items: &[Item]) -> Result<Findings, ServerError> {
-        Ok(items
-            .iter()
-            .map(|(n, v, ..)| ((*n, v.clone()), Found::Decls { decls: vec![], known: Known::Unknown }))
-            .collect())
+        Ok(items.iter().map(|(n, v, ..)| ((*n, v.clone()), decls_found(Vec::new(), |_| false))).collect())
     }
     /// Loads the project of `file`.
     fn warm(s: &mut TypeService<Self>, file: &Path) {
@@ -89,18 +92,54 @@ impl<L: Language> TypeService<L> {
         self.texts.insert(file.to_path_buf(), text.to_owned());
     }
 
-    /// What a hierarchy from `loc` gave before, if it was kept.
-    pub(crate) fn cached(&self, loc: &Loc) -> Option<Vec<Decl>> {
-        self.cache.get(loc).cloned()
-    }
-
-    /// Keeps what a hierarchy from `loc` gave when it cannot change: declared outside the repository or among the
-    /// dependencies.
-    pub(crate) fn remember(&mut self, loc: &Loc, decls: &[Decl]) {
+    /// The declarations of the hierarchy from `loc`, kept when they cannot change: declared outside the repository or
+    /// among the dependencies.
+    fn hierarchy(&mut self, loc: &Loc) -> Result<Vec<Decl>, ServerError> {
+        if let Some(c) = self.cache.get(loc) {
+            return Ok(c.clone());
+        }
+        let decls = L::hierarchy(self, loc)?;
         let inside = std::fs::canonicalize(path_of(&loc.uri)).is_ok_and(|f| f.starts_with(&self.root));
         if !inside || loc.uri.contains(L::DEPENDENCIES) {
-            self.cache.insert(loc.clone(), decls.to_vec());
+            self.cache.insert(loc.clone(), decls.clone());
         }
+        Ok(decls)
+    }
+
+    /// What each of `wanted` finds of its range's type: `types[n]` the type definitions of range `n` (`None`: the
+    /// range cannot be checked), each with its hierarchy; `slot`: each item's range.
+    pub(crate) fn types_found(
+        &mut self,
+        wanted: &[Item],
+        slot: &[usize],
+        types: Vec<Option<Vec<Loc>>>,
+    ) -> Result<Findings, ServerError> {
+        let mut per_range = Vec::new();
+        for locs in types {
+            let Some(locs) = locs else {
+                per_range.push(Found::Unchecked);
+                continue;
+            };
+            let mut decls = Vec::new();
+            for l in &locs {
+                self.hierarchy(l)?.into_iter().for_each(|d| push_new(&mut decls, d));
+            }
+            per_range.push(decls_found(decls, L::says_nothing));
+        }
+        Ok(wanted.iter().zip(slot).map(|(w, &n)| ((w.0, w.1.clone()), per_range[n].clone())).collect())
+    }
+
+    /// The declarations `locs` name (an import the server stopped at names none), read in `shown` for `file`.
+    fn named_by(&self, file: &Path, shown: &str, locs: Vec<(Loc, bool)>) -> Found {
+        let mut decls: Vec<Decl> = Vec::new();
+        for (l, module) in locs {
+            let f = path_of(&l.uri);
+            let body = if same_file(&f, file) { Some(shown.to_owned()) } else { read_text(&f) };
+            // the server stopped at an import it could not resolve
+            let Some(body) = body.filter(|b| !L::in_import(b, index_of(b, l.pos))) else { continue };
+            push_new(&mut decls, L::decl(self, &f, &body, &l, module));
+        }
+        decls_found(decls, |_| false)
     }
 
     /// The declarations each expression's last name refers to, asked on the version the server has (`shown`: the
@@ -119,15 +158,15 @@ impl<L: Language> TypeService<L> {
             let expr = text.get(*s..*e).unwrap_or("");
             let name = last_word(expr, L::DOLLAR).filter(|(i, _)| *i == 0 || expr[..*i].trim_end().ends_with('.'));
             let Some((i, w)) = name else {
-                found.insert((*n, v.clone()), Found::Decls { decls: vec![], known: Known::Unknown });
+                found.insert((*n, v.clone()), decls_found(Vec::new(), |_| false));
                 continue;
             };
             let at = s + i;
             // where the name is in the version shown: past every insert at or before it
-            let shift: usize = events.iter().filter(|(off, _)| *off <= at).map(|(_, p)| p.len()).sum();
+            let shown_at = at + events.iter().filter(|(off, _)| *off <= at).map(|(_, p)| p.len()).sum::<usize>();
             if !asked.iter().any(|a| a.0 == at) {
-                let called = L::called(shown, at + shift + w.len());
-                asked.push((at, called, self.server.locations("definition", file, position(shown, at + shift))));
+                let called = L::called(shown, shown_at + w.len());
+                asked.push((at, called, self.server.locations("definition", file, position(shown, shown_at))));
             }
             at_of.push(((*n, v.clone()), at));
         }
@@ -137,26 +176,17 @@ impl<L: Language> TypeService<L> {
             if called && locs.len() > 1 {
                 locs.pop();
             }
-            let mut decls: Vec<Decl> = Vec::new();
-            for (l, module) in locs {
-                let f = path_of(&l.uri);
-                let body = if same_file(&f, file) { Some(shown.to_owned()) } else { read_text(&f) };
-                let Some(body) = body else { continue };
-                if L::in_import(&body, index_of(&body, l.pos)) {
-                    continue; // the server stopped at an import it could not resolve
-                }
-                push_new(&mut decls, L::decl(self, &f, &body, &l, module));
-            }
-            let known = if decls.is_empty() { Known::Unknown } else { Known::Known };
-            answers.insert(at, Found::Decls { decls, known });
+            answers.insert(at, self.named_by(file, shown, locs));
         }
-        for (k, at) in at_of {
-            if let Some(a) = answers.get(&at) {
-                found.insert(k, a.clone());
-            }
-        }
+        found.extend(at_of.into_iter().filter_map(|(k, at)| Some((k, answers.get(&at)?.clone()))));
         Ok(found)
     }
+}
+
+/// What a question finds of `decls`: unknown when every one `says_nothing` (none: unknown).
+fn decls_found(decls: Vec<Decl>, says_nothing: impl Fn(&Decl) -> bool) -> Found {
+    let known = if decls.iter().all(says_nothing) { Known::Unknown } else { Known::Known };
+    Found::Decls { decls, known }
 }
 
 /// A failure of the server's.
@@ -256,27 +286,26 @@ impl<L: Language> TypeServer for TypeService<L> {
     }
 
     fn find(&mut self, matches: &[Match]) -> Result<Findings, ServerError> {
-        let mut by_file: Vec<(String, [Vec<Item>; 3])> = Vec::new();
-        for (n, m) in matches.iter().enumerate() {
-            for (var, question) in &m.questions {
-                let Some(b) = m.bindings.get(var) else {
-                    continue;
-                };
-                let i = by_file.iter().position(|f| f.0 == m.file).unwrap_or_else(|| {
-                    by_file.push((m.file.clone(), Default::default()));
-                    by_file.len() - 1
-                });
-                let k = match question.asks() {
-                    Ask::Type => 0,
-                    Ask::Declared => 1,
-                    Ask::Deprecated => 2,
-                };
-                by_file[i].1[k].push((n, var.clone(), b.start, b.end));
-            }
+        let mut by_file: Vec<(&str, [Vec<Item>; 3])> = Vec::new();
+        let questions = matches.iter().enumerate().flat_map(|(n, m)| m.questions.iter().map(move |q| (n, m, q)));
+        for (n, m, (var, question)) in questions {
+            let Some(b) = m.bindings.get(var) else {
+                continue;
+            };
+            let i = by_file.iter().position(|f| f.0 == m.file).unwrap_or_else(|| {
+                by_file.push((&m.file, Default::default()));
+                by_file.len() - 1
+            });
+            let k = match question.asks() {
+                Ask::Type => 0,
+                Ask::Declared => 1,
+                Ask::Deprecated => 2,
+            };
+            by_file[i].1[k].push((n, var.clone(), b.start, b.end));
         }
         let mut found = HashMap::new();
         for (f, [types, declared, deprecated]) in by_file {
-            let file = self.root.join(&f);
+            let file = self.root.join(f);
             if !types.is_empty() || !declared.is_empty() {
                 found.extend(L::check(self, &file, &types, &declared)?);
             }

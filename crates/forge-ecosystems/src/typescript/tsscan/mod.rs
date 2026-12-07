@@ -6,7 +6,7 @@ mod members;
 mod names;
 
 pub(crate) use members::{alias_members, heritage, top_level_names};
-pub(crate) use names::{in_import, key_position, name_at};
+pub(crate) use names::{NameAt, in_import, key_position, name_at};
 
 fn at(text: &str, i: usize) -> u8 {
     text.as_bytes().get(i).copied().unwrap_or(0)

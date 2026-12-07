@@ -68,37 +68,44 @@ pub(super) fn python_paths(input: &PrepareInput<'_>, ports: &Ports<'_>) -> Resul
     Ok(if paths.is_empty() { Vec::new() } else { vec![EnvVar { name: PYTHONPATH.to_owned(), value: joined }] })
 }
 
-/// The absolute paths a venv's site-packages add: `.pth` lines and editable finders' mapped packages' parents.
-fn added_paths(repo: &FileView, venv: &str) -> Vec<PathBuf> {
-    static MAPPING: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"'(/[^']+)'|"(/[^"]+)""#).expect("a valid regex"));
-    let mut found = Vec::new();
+/// The files of a venv's site-packages directories (`lib*/<python>/site-packages`): (path, name).
+fn site_files(repo: &FileView, venv: &str) -> Vec<(String, String)> {
+    let mut out = Vec::new();
     for lib in ["lib", "lib64"] {
         let lib_dir = format!("{venv}/{lib}");
         for py in repo.entries(&lib_dir).unwrap_or_default().into_iter().filter(|e| e.kind == EntryKind::Dir) {
             let site = format!("{lib_dir}/{}/site-packages", py.name);
-            for e in repo.entries(&site).unwrap_or_default().into_iter().filter(|e| e.kind == EntryKind::File) {
-                let is_pth = e.name.ends_with(".pth");
-                let is_finder = e.name.starts_with("__editable__") && e.name.ends_with("finder.py");
-                if !is_pth && !is_finder {
-                    continue;
-                }
-                let text = repo.read_text(&format!("{site}/{}", e.name)).ok().flatten().unwrap_or_default();
-                if is_pth {
-                    found.extend(
-                        text.lines().filter(|l| !l.starts_with("import") && !l.starts_with('#')).map(PathBuf::from),
-                    );
-                } else {
-                    for l in text.lines().filter(|l| l.starts_with("MAPPING")) {
-                        for c in MAPPING.captures_iter(l) {
-                            let p = c.get(1).or_else(|| c.get(2)).map_or("", |m| m.as_str());
-                            found.extend(Path::new(p).parent().map(Path::to_path_buf));
-                        }
-                    }
-                }
-            }
+            let files = repo.entries(&site).unwrap_or_default().into_iter().filter(|e| e.kind == EntryKind::File);
+            out.extend(files.map(|e| (format!("{site}/{}", e.name), e.name)));
         }
     }
-    found
+    out
+}
+
+/// The paths one site-packages file adds (its text read only when it adds some): a `.pth` file's lines, an editable
+/// finder's mapped packages' parents.
+fn file_paths(name: &str, text: impl FnOnce() -> String) -> Vec<PathBuf> {
+    static MAPPING: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"'(/[^']+)'|"(/[^"]+)""#).expect("a valid regex"));
+    if name.ends_with(".pth") {
+        return text().lines().filter(|l| !l.starts_with("import") && !l.starts_with('#')).map(PathBuf::from).collect();
+    }
+    if !(name.starts_with("__editable__") && name.ends_with("finder.py")) {
+        return Vec::new();
+    }
+    let text = text();
+    let mapped = text.lines().filter(|l| l.starts_with("MAPPING")).flat_map(|l| MAPPING.captures_iter(l));
+    mapped
+        .filter_map(|c| {
+            let p = c.get(1).or_else(|| c.get(2)).map_or("", |m| m.as_str());
+            Path::new(p).parent().map(Path::to_path_buf)
+        })
+        .collect()
+}
+
+/// The absolute paths a venv's site-packages add.
+fn added_paths(repo: &FileView, venv: &str) -> Vec<PathBuf> {
+    let read = |path: &str| repo.read_text(path).ok().flatten().unwrap_or_default();
+    site_files(repo, venv).into_iter().flat_map(|(path, name)| file_paths(&name, || read(&path))).collect()
 }
 
 /// The venv's python, run in the copy with `PYTHONPATH`, imports no project module from the working tree.

@@ -2,6 +2,7 @@
 //! npm, pnpm, Yarn and Bun, and npm's scoped names; versions as npm ranges.
 
 mod tsscan;
+mod tsserver;
 mod types;
 
 use std::sync::LazyLock;

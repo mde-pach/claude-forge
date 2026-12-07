@@ -1,8 +1,8 @@
 //! The typescript pack's `type-service` code `typescript` (spec 06, "The type service"; resolution 116): what it
 //! asks the project's own TypeScript, started through the SDK's language clients as the tool's `serve.types` entry
 //! says (7 and later: the native compiler's language server, `protocol: lsp`; 5 and 6: tsserver,
-//! `protocol: tsserver`). Its own: the two servers behind one [`TsProtocol`] (tsserver's wire and document sync
-//! included), the declaration scanner ([`super::tsscan`]) for names, heritage and bindings, a declaration's package
+//! `protocol: tsserver`). Its own: the two servers behind one [`TsProtocol`] (tsserver in [`super::tsserver`]),
+//! the declaration scanner ([`super::tsscan`]) for names, heritage and bindings, a declaration's package
 //! and module from its file (`node_modules`, `@types`, TypeScript's lib files), and the deprecated diagnostics.
 
 use std::collections::{HashMap, HashSet};
@@ -11,17 +11,15 @@ use std::path::{Path, PathBuf};
 use forge_core::file_uri::{path_of, uri};
 use forge_sdk::Ports;
 use forge_sdk::types::{
-    ConfigureInput, Configured, Decl, DiagSeverity, Diagnostic, Findings, Found, Incoming, Known, LanguageClients,
-    LanguageConnection, ServerError, ServerLaunch, TypeServer, TypeServiceCode, TypesServer, Wire,
+    ConfigureInput, Configured, Decl, Findings, Found, LanguageClients, ServerError, ServerLaunch, TypeServer,
+    TypeServiceCode,
 };
 use serde_json::{Value, json};
 
-use super::tsscan::{alias_members, heritage, in_import, key_position, name_at, skip_trivia, top_level_names};
-use crate::lsp::{
-    Later, Loc, Locations, Lsp, Pos, Protocol, as_array, index_of, language_id, position, read_text, same_file,
-    utf16_index,
-};
-use crate::type_server::{Item, Language, TypeService, overlay, push_new, slots};
+use super::tsscan::{NameAt, alias_members, heritage, in_import, key_position, name_at, skip_trivia, top_level_names};
+use super::tsserver::TsServer;
+use crate::lsp::{Loc, Locations, Lsp, Pos, Protocol, as_array, index_of, position, read_text, same_file};
+use crate::type_server::{Item, Language, Overlay, TypeService, overlay, push_new, slots};
 
 /// The `type-service` code `typescript`.
 pub(crate) const TYPESCRIPT: TypeServiceCode = TypeServiceCode { start, configure };
@@ -70,13 +68,13 @@ fn preload(root: &Path, files: &[String]) -> Vec<PathBuf> {
 }
 
 /// An inlay hint: where it is and its parts (with the declaration a part names).
-struct Hint {
-    pos: Pos,
-    parts: Vec<(String, Option<Loc>)>,
+pub(super) struct Hint {
+    pub(super) pos: Pos,
+    pub(super) parts: Vec<(String, Option<Loc>)>,
 }
 
 /// What the TypeScript service asks beyond what both languages ask, of either server.
-trait TsProtocol: Protocol {
+pub(super) trait TsProtocol: Protocol {
     /// The inlay hints between `start` and `end` of what it has for `file`.
     fn inlay_hints(&self, file: &Path, start: Pos, end: Pos) -> Result<Vec<Hint>, ServerError>;
     /// The ranges of its diagnostics of `file` whose code is one of `codes`.
@@ -145,221 +143,6 @@ impl TsProtocol for Lsp {
     }
 }
 
-/// tsserver's wire: a JSON line per request (`seq`, `command`, `arguments`), framed answers keyed by
-/// `request_seq`; it asks nothing of its client.
-struct TsserverFraming;
-
-impl Wire for TsserverFraming {
-    fn lines(&self) -> bool {
-        true
-    }
-
-    fn message(&self, id: i64, method: &str, params: Value, _: bool) -> Value {
-        json!({"seq": id, "type": "request", "command": method, "arguments": params})
-    }
-
-    fn incoming(&self, msg: &Value) -> Incoming {
-        let Some(id) = msg["request_seq"].as_i64().filter(|_| msg["type"] == "response") else {
-            return Incoming::Other;
-        };
-        let answer = if msg["success"] == true {
-            Ok(msg.get("body").cloned().unwrap_or(Value::Null))
-        } else {
-            Err(msg["message"].as_str().unwrap_or("failed").to_owned())
-        };
-        Incoming::Answer(id, answer)
-    }
-}
-
-/// tsserver (TypeScript 5 and 6): positions are 1-based lines and offsets.
-struct TsServer {
-    conn: Box<dyn LanguageConnection>,
-    name: String,
-    root: PathBuf,
-    server: TypesServer,
-    /// What it was last shown, by file: its next change is the span that differs.
-    shown: HashMap<PathBuf, String>,
-}
-
-fn ts_pos(p: &Value) -> Pos {
-    let n = |k: &str| u32::try_from(p[k].as_u64().unwrap_or(1).saturating_sub(1)).unwrap_or(u32::MAX);
-    Pos { line: n("line"), character: n("offset") }
-}
-
-fn ts_at(file: &Path, pos: Pos) -> Value {
-    json!({"file": file, "line": pos.line + 1, "offset": pos.character + 1})
-}
-
-fn ts_loc(span: &Value) -> Option<Loc> {
-    Some(Loc { uri: uri(Path::new(span["file"].as_str()?)), pos: ts_pos(&span["start"]) })
-}
-
-impl TsServer {
-    /// Starts tsserver, configured with the entry's `configure`; it is named with the version it says.
-    fn start(launch: &ServerLaunch, clients: &dyn LanguageClients) -> Result<TsServer, ServerError> {
-        let server = &launch.server;
-        let mut name = server.name.split(' ').next().unwrap_or("").to_owned();
-        let did_not_start = |e: ServerError| ServerError::Failed(format!("{name} did not start: {e}"));
-        let conn = clients.start(launch, Box::new(TsserverFraming)).map_err(did_not_start)?;
-        let configure = server.configure.clone().unwrap_or_else(|| json!({}));
-        conn.request("configure", configure).wait().map_err(did_not_start)?;
-        if let Ok(status) = conn.request("status", json!({})).wait()
-            && let Some(v) = status["version"].as_str()
-        {
-            name = format!("{name} {v}");
-        }
-        Ok(TsServer { conn, name, root: launch.root.clone(), server: server.clone(), shown: HashMap::new() })
-    }
-
-    fn ask(&self, command: &str, args: Value) -> Result<Value, ServerError> {
-        self.conn.request(command, args).wait()
-    }
-}
-
-/// tsserver's 1-based line and UTF-16 offset of byte `index` of `text`.
-fn line_offset(text: &str, index: usize) -> Value {
-    let p = position(text, index);
-    json!({"line": p.line + 1, "offset": p.character + 1})
-}
-
-impl Protocol for TsServer {
-    fn describe(&self) -> String {
-        self.name.clone()
-    }
-
-    fn alive(&self) -> bool {
-        self.conn.alive()
-    }
-
-    fn stop(&mut self) {
-        self.conn.stop();
-    }
-
-    /// `open`, then `updateOpen` with the span that differs.
-    fn show(&mut self, file: &Path, text: &str) {
-        let name = file.to_string_lossy();
-        match self.shown.get(file) {
-            None => {
-                let kind = language_id(&self.server, file);
-                let open =
-                    json!({"file": name, "fileContent": text, "scriptKindName": kind, "projectRootPath": self.root});
-                self.conn.notify("open", open);
-            }
-            Some(old) => {
-                let (o, t) = (old.as_bytes(), text.as_bytes());
-                let mut a = 0;
-                while a < o.len() && a < t.len() && o[a] == t[a] {
-                    a += 1;
-                }
-                while a > 0 && !(old.is_char_boundary(a) && text.is_char_boundary(a)) {
-                    a -= 1;
-                }
-                let mut b = 0;
-                while b < o.len() - a && b < t.len() - a && o[o.len() - 1 - b] == t[t.len() - 1 - b] {
-                    b += 1;
-                }
-                while b > 0 && !(old.is_char_boundary(o.len() - b) && text.is_char_boundary(t.len() - b)) {
-                    b -= 1;
-                }
-                let change = json!({"start": line_offset(old, a), "end": line_offset(old, o.len() - b),
-                    "newText": &text[a..t.len() - b]});
-                self.conn.notify("updateOpen", json!({"changedFiles": [{"fileName": name, "textChanges": [change]}]}));
-            }
-        }
-        self.shown.insert(file.to_path_buf(), text.to_owned());
-    }
-
-    fn is_open(&self, file: &Path) -> bool {
-        self.shown.contains_key(file)
-    }
-
-    /// Opened and closed, which makes it read the file again.
-    fn changed_on_disk(&self, file: &Path) {
-        if file.exists() {
-            let name = file.to_string_lossy();
-            self.conn.notify("open", json!({"file": name, "projectRootPath": self.root}));
-            self.conn.notify("close", json!({"file": name}));
-        }
-    }
-
-    fn diagnostics(&self, file: &Path, rel: &str) -> Result<Vec<Diagnostic>, ServerError> {
-        let syn = self.conn.request("syntacticDiagnosticsSync", json!({"file": file}));
-        let sem = self.conn.request("semanticDiagnosticsSync", json!({"file": file}));
-        let mut out = Vec::new();
-        for d in as_array(&syn.wait()?).iter().chain(as_array(&sem.wait()?).iter()) {
-            let p = ts_pos(&d["start"]);
-            let severity = match d["category"].as_str() {
-                Some("warning") => DiagSeverity::Warning,
-                Some("suggestion" | "message") => continue,
-                _ => DiagSeverity::Error,
-            };
-            out.push(Diagnostic {
-                path: rel.to_owned(),
-                line: p.line + 1,
-                column: p.character + 1,
-                severity,
-                code: d["code"].as_i64().map(|c| c.to_string()),
-                message: d["text"].as_str().unwrap_or("").split('\n').collect::<Vec<_>>().join(" "),
-            });
-        }
-        Ok(out)
-    }
-
-    fn syntax_errors(&self, file: &Path) -> Later<Vec<Pos>> {
-        let p = self.conn.request("syntacticDiagnosticsSync", json!({"file": file}));
-        Box::new(move || Ok(as_array(&p.wait()?).iter().map(|d| ts_pos(&d["start"])).collect()))
-    }
-
-    fn locations(&self, method: &str, file: &Path, pos: Pos) -> Locations {
-        let p = self.conn.request(method, ts_at(file, pos));
-        Box::new(move || Ok(as_array(&p.wait()?).iter().filter_map(ts_loc).map(|l| (l, false)).collect()))
-    }
-}
-
-impl TsProtocol for TsServer {
-    fn inlay_hints(&self, file: &Path, start: Pos, end: Pos) -> Result<Vec<Hint>, ServerError> {
-        let text = self.shown.get(file).map_or("", String::as_str);
-        let a = utf16_index(text, index_of(text, start));
-        let b = utf16_index(text, index_of(text, end));
-        let r = self.ask("provideInlayHints", json!({"file": file, "start": a, "length": b.saturating_sub(a)}))?;
-        Ok(as_array(&r)
-            .iter()
-            .map(|h| {
-                let parts = match h["displayParts"].as_array() {
-                    Some(parts) => parts
-                        .iter()
-                        .map(|p| (p["text"].as_str().unwrap_or("").to_owned(), p.get("span").and_then(ts_loc)))
-                        .collect(),
-                    None => vec![(h["text"].as_str().unwrap_or("").to_owned(), None)],
-                };
-                Hint { pos: ts_pos(&h["position"]), parts }
-            })
-            .collect())
-    }
-
-    fn deprecated_ranges(&self, file: &Path, codes: &[i64]) -> Result<Vec<(Pos, Pos)>, ServerError> {
-        let r = self.ask("suggestionDiagnosticsSync", json!({"file": file}))?;
-        Ok(as_array(&r)
-            .iter()
-            .filter(|d| d["code"].as_i64().is_some_and(|c| codes.contains(&c)))
-            .map(|d| (ts_pos(&d["start"]), ts_pos(&d["end"])))
-            .collect())
-    }
-
-    fn deprecated_at(&self, file: &Path, pos: Pos) -> Result<bool, ServerError> {
-        let r = self.ask("quickinfo", ts_at(file, pos))?;
-        Ok(r["kindModifiers"].as_str().unwrap_or("").split(',').any(|m| m == "deprecated"))
-    }
-
-    /// tsserver follows a package's declaration maps to its shipped sources (`src/client.ts`), a file in none of
-    /// its projects ("No Project") until it is opened.
-    fn adopt(&mut self, file: &Path, text: &str) {
-        if !self.is_open(file) {
-            self.show(file, text);
-        }
-    }
-}
-
 /// TypeScript's language: the codes of the diagnostics for a deprecated use (the entry's `deprecated`).
 struct TypeScript {
     deprecated: Vec<i64>,
@@ -398,84 +181,25 @@ impl Language for TypeScript {
         let (ranges, slot) = slots(&text, wanted);
         let mut unchecked: HashSet<usize> = HashSet::new();
         let (shown, results) = loop {
-            // each range is the default of an arrow's parameter, `((__forge_t<n> = (<expr>)) => __forge_t<n>)()`
-            let shown = overlay(
-                &text,
-                &ranges,
-                |n| !unchecked.contains(&n),
-                |n| (format!("((__forge_t{n} = ("), format!(")) => __forge_t{n})()")),
-            );
-            let anchor = |n: usize| shown.opens[n].map(|o| (o + 2, o + 2 + format!("__forge_t{n}").len()));
+            let shown = overlay(&text, &ranges, |n| !unchecked.contains(&n), wrapping);
             // the server keeps this version until the file changes: the wrapping binds no name, so what other
             // files see of this one is unchanged
             s.show(file, &shown.text);
-            let overlay = &shown.text;
-            let waits: Vec<Option<Locations>> = (0..ranges.len())
-                .map(|n| anchor(n).map(|(a, _)| s.server.locations("typeDefinition", file, position(overlay, a + 1))))
-                .collect();
-            let mut results: Vec<Vec<Loc>> = Vec::new();
-            for w in waits {
-                results.push(match w {
-                    Some(w) => w()?.into_iter().map(|l| l.0).collect(),
-                    None => Vec::new(),
-                });
-            }
-            let mut unknown = Vec::new();
-            for (n, r) in results.iter_mut().enumerate() {
-                if !r.is_empty() || unchecked.contains(&n) {
-                    continue;
-                }
-                if let Some(a) = anchor(n) {
-                    *r = type_of_intersection(s, file, overlay, a)?;
-                }
-                if r.is_empty() {
-                    unknown.push(n);
-                }
-            }
-            // a binding the parser rejects: a syntax error in the code it inserts
-            let errors: Vec<usize> = if unknown.is_empty() {
-                Vec::new()
-            } else {
-                s.server.syntax_errors(file)()?.into_iter().map(|p| index_of(overlay, p)).collect()
-            };
-            let inserted = |n: usize| -> Option<[(usize, usize); 2]> {
-                let (open, close) = (shown.opens[n]?, shown.closes[n]?);
-                Some([
-                    (open, open + format!("((__forge_t{n} = (").len()),
-                    (close, close + format!(")) => __forge_t{n})()").len()),
-                ])
-            };
-            let unbound: Vec<usize> = unknown
-                .into_iter()
-                .filter(|&n| {
-                    inserted(n).is_some_and(|spans| errors.iter().any(|&i| spans.iter().any(|&(a, b)| a <= i && i < b)))
-                })
-                .collect();
-            let Some(first) = unbound.into_iter().min_by_key(|&n| ranges[n].0) else {
+            let (results, unknown) = type_definitions(s, file, &shown, &unchecked)?;
+            let Some(first) = first_unbound(s, file, &shown, &ranges, &unknown)? else {
                 break (shown, results);
             };
             unchecked.insert(first);
         };
-        let mut per_range = Vec::new();
-        for (n, r) in results.iter().enumerate() {
-            if unchecked.contains(&n) {
-                per_range.push(Found::Unchecked);
-                continue;
-            }
-            let mut decls: Vec<Decl> = Vec::new();
-            for l in r {
-                for d in hierarchy(s, l)? {
-                    push_new(&mut decls, d);
-                }
-            }
-            let known = if decls.is_empty() { Known::Unknown } else { Known::Known };
-            per_range.push(Found::Decls { decls, known });
-        }
+        let types = results.into_iter().enumerate().map(|(n, r)| (!unchecked.contains(&n)).then_some(r)).collect();
+        let types = s.types_found(wanted, &slot, types)?;
         let mut found = s.declared(file, &text, named, (&shown.text, &shown.events))?;
-        for (i, w) in wanted.iter().enumerate() {
-            found.insert((w.0, w.1.clone()), per_range[slot[i]].clone());
-        }
+        found.extend(types);
         Ok(found)
+    }
+
+    fn hierarchy(s: &mut TypeService<TypeScript>, loc: &Loc) -> Result<Vec<Decl>, ServerError> {
+        hierarchy(s, loc)
     }
 
     /// Whether each name is a use of a deprecated declaration.
@@ -509,84 +233,134 @@ impl Language for TypeScript {
     }
 }
 
+/// What wraps range `n` as the default of an arrow's parameter: `((__forge_t<n> = (<expr>)) => __forge_t<n>)()`.
+fn wrapping(n: usize) -> (String, String) {
+    (format!("((__forge_t{n} = ("), format!(")) => __forge_t{n})()"))
+}
+
+/// Where the parameter of range `n` is named in the overlay.
+fn anchor(shown: &Overlay, n: usize) -> Option<(usize, usize)> {
+    shown.opens[n].map(|o| (o + 2, o + 2 + format!("__forge_t{n}").len()))
+}
+
+/// The type definitions of each range's parameter (its type's members' when it has none of its own), and the
+/// ranges checked with none.
+fn type_definitions(
+    s: &TypeService<TypeScript>,
+    file: &Path,
+    shown: &Overlay,
+    unchecked: &HashSet<usize>,
+) -> Result<(Vec<Vec<Loc>>, Vec<usize>), ServerError> {
+    let at = |a: usize| position(&shown.text, a + 1);
+    let waits: Vec<Option<Locations>> = (0..shown.opens.len())
+        .map(|n| anchor(shown, n).map(|(a, _)| s.server.locations("typeDefinition", file, at(a))))
+        .collect();
+    let mut results: Vec<Vec<Loc>> = Vec::new();
+    for w in waits {
+        results.push(w.map(|w| w()).transpose()?.unwrap_or_default().into_iter().map(|l| l.0).collect());
+    }
+    let mut unknown = Vec::new();
+    for (n, r) in results.iter_mut().enumerate().filter(|(n, r)| r.is_empty() && !unchecked.contains(n)) {
+        if let Some(a) = anchor(shown, n) {
+            *r = type_of_intersection(s, file, &shown.text, a)?;
+        }
+        if r.is_empty() {
+            unknown.push(n);
+        }
+    }
+    Ok((results, unknown))
+}
+
+/// Of the `unknown` ranges, the first whose binding the parser rejects (a syntax error in the code it inserts).
+fn first_unbound(
+    s: &TypeService<TypeScript>,
+    file: &Path,
+    shown: &Overlay,
+    ranges: &[(usize, usize)],
+    unknown: &[usize],
+) -> Result<Option<usize>, ServerError> {
+    if unknown.is_empty() {
+        return Ok(None);
+    }
+    let errors: Vec<usize> = s.server.syntax_errors(file)()?.into_iter().map(|p| index_of(&shown.text, p)).collect();
+    let inserted = |n: usize| -> Option<[(usize, usize); 2]> {
+        let ((open, close), (o, c)) = ((shown.opens[n]?, shown.closes[n]?), wrapping(n));
+        Some([(open, open + o.len()), (close, close + c.len())])
+    };
+    let rejected = |n: &usize| {
+        inserted(*n).is_some_and(|spans| errors.iter().any(|&i| spans.iter().any(|&(a, b)| a <= i && i < b)))
+    };
+    Ok(unknown.iter().copied().filter(rejected).min_by_key(|&n| ranges[n].0))
+}
+
+/// A declaration file's path without its extension.
+fn without_ext(s: &str) -> String {
+    let exts = [".d.ts", ".d.mts", ".d.cts", ".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"];
+    exts.iter().find_map(|e| s.strip_suffix(e)).unwrap_or(s).to_owned()
+}
+
+/// The name of one of TypeScript's own lib files (shipped in typescript or its native `@typescript/*` package), from
+/// its path's segments under `node_modules`.
+fn lib_file<'a>(segs: &[&'a str]) -> Option<&'a str> {
+    let off = match segs {
+        ["typescript", ..] => 1,
+        ["@typescript", _, ..] => 2,
+        _ => return None,
+    };
+    match segs.get(off..)? {
+        ["lib", f] if f.starts_with("lib.") => f.strip_suffix(".d.ts"),
+        _ => None,
+    }
+}
+
 /// [package, module] of a declaration file.
 fn declared_in(root: &Path, file: &Path) -> (Option<String>, Option<String>) {
     let p = file.to_string_lossy().replace('\\', "/");
-    let strip = |s: &str| -> String {
-        for ext in [".d.ts", ".d.mts", ".d.cts", ".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"] {
-            if let Some(x) = s.strip_suffix(ext) {
-                return x.to_owned();
-            }
-        }
-        s.to_owned()
-    };
     let Some(i) = p.rfind("/node_modules/") else {
         let real = std::fs::canonicalize(file).unwrap_or_else(|_| file.to_path_buf());
-        return match real.strip_prefix(root) {
-            Ok(r) => (None, Some(strip(&r.to_string_lossy()))),
-            Err(_) => (None, None),
-        };
+        return (None, real.strip_prefix(root).ok().map(|r| without_ext(&r.to_string_lossy())));
     };
-    let rest = &p[i + "/node_modules/".len()..];
-    let segs: Vec<&str> = rest.split('/').collect();
-    // TypeScript's own lib files (shipped in typescript or its native @typescript/* package)
-    let lib_pkg = segs[0] == "typescript" || (segs[0] == "@typescript" && segs.len() > 1);
-    if lib_pkg {
-        let off = if segs[0] == "typescript" { 1 } else { 2 };
-        if segs.len() == off + 2
-            && segs[off] == "lib"
-            && segs[off + 1].starts_with("lib.")
-            && segs[off + 1].ends_with(".d.ts")
-        {
-            let name = segs[off + 1].strip_suffix(".d.ts").unwrap_or(segs[off + 1]);
-            return (Some("typescript".into()), Some(format!("typescript/lib/{name}")));
-        }
+    let segs: Vec<&str> = p[i + "/node_modules/".len()..].split('/').collect();
+    if let Some(name) = lib_file(&segs) {
+        return (Some("typescript".into()), Some(format!("typescript/lib/{name}")));
     }
-    let mut pkg = if segs[0].starts_with('@') && segs.len() > 1 {
-        format!("{}/{}", segs[0], segs[1])
-    } else {
-        segs[0].to_owned()
+    let n = if segs[0].starts_with('@') && segs.len() > 1 { 2 } else { 1 };
+    let pkg = segs[..n].join("/");
+    // a package's types in `@types`: `@types/<scope>__<name>` for `@<scope>/<name>`
+    let pkg = match pkg.strip_prefix("@types/") {
+        Some(t) => t.split_once("__").map_or_else(|| t.to_owned(), |(a, b)| format!("@{a}/{b}")),
+        None => pkg,
     };
-    let rest = segs[pkg.split('/').count().min(segs.len())..].join("/");
-    if let Some(t) = pkg.strip_prefix("@types/") {
-        pkg = match t.split_once("__") {
-            Some((a, b)) => format!("@{a}/{b}"),
-            None => t.to_owned(),
-        };
-    }
-    let module = format!("{pkg}/{}", strip(&rest));
+    let module = format!("{pkg}/{}", without_ext(&segs[n..].join("/")));
     (Some(pkg), Some(module))
+}
+
+/// The offsets of the names a declaration's type is made of: an alias's members, a class's or interface's heritage.
+fn bases(text: &str, at: &NameAt) -> Vec<usize> {
+    match at.end {
+        None => Vec::new(),
+        Some(e) if at.alias => alias_members(text, e),
+        Some(e) => heritage(text, e),
+    }
 }
 
 /// The declarations of the type declared at `loc` and of its supertypes, transitively.
 fn hierarchy(s: &mut TypeService<TypeScript>, loc: &Loc) -> Result<Vec<Decl>, ServerError> {
-    if let Some(c) = s.cached(loc) {
-        return Ok(c);
-    }
     let mut out: Vec<Decl> = Vec::new();
     let mut seen = HashSet::new();
     let mut todo = vec![loc.clone()];
-    while let Some(l) = todo.pop() {
-        if seen.len() >= 64 {
-            break;
-        }
+    while let Some(l) = todo.pop().filter(|_| seen.len() < 64) {
         if !seen.insert(l.clone()) {
             continue;
         }
         let file = path_of(&l.uri);
+        let Some((at, text)) = read_text(&file).and_then(|text| Some((name_at(&text, index_of(&text, l.pos))?, text)))
+        else {
+            continue;
+        };
         let (package, module) = declared_in(&s.root, &file);
-        let Some(text) = read_text(&file) else {
-            continue;
-        };
-        let Some(at) = name_at(&text, index_of(&text, l.pos)) else {
-            continue;
-        };
         push_new(&mut out, Decl { package, module, name: Some(at.name.clone()) });
-        let bases = match at.end {
-            None => Vec::new(),
-            Some(e) if at.alias => alias_members(&text, e),
-            Some(e) => heritage(&text, e),
-        };
+        let bases = bases(&text, &at);
         if !bases.is_empty() {
             s.server.adopt(&file, &text);
         }
@@ -595,7 +369,6 @@ fn hierarchy(s: &mut TypeService<TypeScript>, loc: &Loc) -> Result<Vec<Decl>, Se
             todo.extend(d()?.into_iter().map(|l| l.0));
         }
     }
-    s.remember(loc, &out);
     Ok(out)
 }
 

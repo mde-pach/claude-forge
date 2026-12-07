@@ -2,7 +2,7 @@
 //! `ty server`, started through the SDK's language clients as the tool's `serve.types` entry says. Its own: ty's
 //! settings (the project's environment), each expression bound to a fresh name to ask its type, the type hierarchy,
 //! a declaration's package and module from its file (site-packages, the standard library, typeshed, `-stubs`),
-//! `typing.Any` and ty's own Unknown, and Python's import statements.
+//! `typing.Any` and ty's own Unknown, and Python's import statements ([`super::imports`]).
 
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
@@ -10,11 +10,11 @@ use std::path::Path;
 use forge_core::file_uri::{path_of, uri};
 use forge_sdk::Ports;
 use forge_sdk::types::{
-    ConfigureInput, Configured, Decl, Findings, Found, Known, LanguageClients, ServerError, ServerLaunch, TypeServer,
-    TypeServiceCode,
+    ConfigureInput, Configured, Decl, Findings, LanguageClients, ServerError, ServerLaunch, TypeServer, TypeServiceCode,
 };
 use serde_json::{Map, Value, json};
 
+use super::imports::import_spans;
 use crate::lsp::{Loc, Lsp, Pos, Protocol, as_array, index_of, next_word, position, read_text};
 use crate::type_server::{Item, Language, Overlay, TypeService, overlay, push_new, slots};
 
@@ -85,145 +85,151 @@ impl Language for Python {
         let (ranges, slot) = slots(&text, wanted);
         let mut unchecked: HashSet<usize> = HashSet::new();
         let mut base_errors: Option<usize> = None;
-        let syntax_errors = |s: &TypeService<Python>| Ok::<_, ServerError>(s.server.syntax_errors(path)()?.len());
         let results = loop {
             let active: Vec<usize> = (0..ranges.len()).filter(|n| !unchecked.contains(n)).collect();
             let shown = bind(&text, &ranges, |n| active.contains(&n));
-            s.server.show(path, &shown.text);
-            // code that is not an expression (a parameter's or a keyword argument's name) makes the binding
-            // unparsable: its type cannot be asked (asked with the types, in one go)
-            let syntax = s.server.syntax_errors(path);
-            let waits: Vec<_> = active
-                .iter()
-                .filter_map(|&n| Some((n, shown.opens[n]?)))
-                .map(|(n, open)| (n, s.server.locations("typeDefinition", path, position(&shown.text, open + 3))))
-                .collect();
-            let errors = syntax()?.len();
-            let mut results: HashMap<usize, Vec<Loc>> = HashMap::new();
-            for (n, w) in waits {
-                results.insert(n, w()?.into_iter().map(|l| l.0).collect());
-            }
+            let (errors, results) = ask_types(s, path, &shown, &active)?;
             if errors == 0 {
                 break results;
             }
             let base = match base_errors {
                 Some(b) => b,
-                None => {
-                    s.server.show(path, &text);
-                    let b = syntax_errors(s)?;
-                    base_errors = Some(b);
-                    b
-                }
+                None => *base_errors.insert(errors_of(s, path, &text)?),
             };
-            let mut more = false;
-            if errors > base {
-                for &n in &active {
-                    s.server.show(path, &bind(&text, &ranges, |m| m == n).text);
-                    if syntax_errors(s)? > base {
-                        unchecked.insert(n);
-                        more = true;
-                    }
-                }
-            }
-            if !more {
+            let unparsable = if errors > base {
+                unparsable(s, path, &active, base, |n| bind(&text, &ranges, |m| m == n).text)?
+            } else {
+                Vec::new()
+            };
+            if unparsable.is_empty() {
                 // the errors are not one binding's: answer with what was found
                 s.server.show(path, &shown.text);
                 break results;
             }
+            unchecked.extend(unparsable);
         };
         s.server.show(path, &text);
-        let mut per_range = Vec::new();
-        for n in 0..ranges.len() {
-            if unchecked.contains(&n) {
-                per_range.push(Found::Unchecked);
-                continue;
-            }
-            let mut decls = Vec::new();
-            for l in results.get(&n).cloned().unwrap_or_default() {
-                for d in hierarchy(s, &l)? {
-                    push_new(&mut decls, d);
-                }
-            }
-            // Any and Unknown (an unannotated parameter, an unresolved import) say nothing
-            let unknown = decls.iter().all(|d| {
-                (d.package.as_deref() == Some("typing") && d.name.as_deref() == Some("Any"))
-                    || d.module.as_deref().unwrap_or("").starts_with("ty_extensions")
-            });
-            let known = if unknown { Known::Unknown } else { Known::Known };
-            per_range.push(Found::Decls { decls, known });
-        }
-        for (i, w) in wanted.iter().enumerate() {
-            found.insert((w.0, w.1.clone()), per_range[slot[i]].clone());
-        }
+        let types =
+            (0..ranges.len()).map(|n| (!unchecked.contains(&n)).then(|| results.get(&n).cloned().unwrap_or_default()));
+        found.extend(s.types_found(wanted, &slot, types.collect())?);
         Ok(found)
     }
+
+    fn hierarchy(s: &mut TypeService<Python>, loc: &Loc) -> Result<Vec<Decl>, ServerError> {
+        hierarchy(s, loc)
+    }
+
+    /// Any and Unknown (an unannotated parameter, an unresolved import) say nothing.
+    fn says_nothing(d: &Decl) -> bool {
+        (d.package.as_deref() == Some("typing") && d.name.as_deref() == Some("Any"))
+            || d.module.as_deref().unwrap_or("").starts_with("ty_extensions")
+    }
+}
+
+/// Shows `shown` and asks the type definition of each `active` binding: the syntax errors of `shown` and what each
+/// binding's type is defined by. Code that is not an expression (a parameter's or a keyword argument's name) makes
+/// the binding unparsable: its type cannot be asked (asked with the types, in one go).
+fn ask_types(
+    s: &mut TypeService<Python>,
+    path: &Path,
+    shown: &Overlay,
+    active: &[usize],
+) -> Result<(usize, HashMap<usize, Vec<Loc>>), ServerError> {
+    s.server.show(path, &shown.text);
+    let syntax = s.server.syntax_errors(path);
+    let waits: Vec<_> = active
+        .iter()
+        .filter_map(|&n| Some((n, shown.opens[n]?)))
+        .map(|(n, open)| (n, s.server.locations("typeDefinition", path, position(&shown.text, open + 3))))
+        .collect();
+    let errors = syntax()?.len();
+    let mut results = HashMap::new();
+    for (n, w) in waits {
+        results.insert(n, w()?.into_iter().map(|l| l.0).collect());
+    }
+    Ok((errors, results))
+}
+
+/// The number of syntax errors of `text` shown as `path`.
+fn errors_of(s: &mut TypeService<Python>, path: &Path, text: &str) -> Result<usize, ServerError> {
+    s.server.show(path, text);
+    Ok(s.server.syntax_errors(path)()?.len())
+}
+
+/// The `active` ranges whose binding alone (the text `alone` gives) has more syntax errors than the file's `base`.
+fn unparsable(
+    s: &mut TypeService<Python>,
+    path: &Path,
+    active: &[usize],
+    base: usize,
+    alone: impl Fn(usize) -> String,
+) -> Result<Vec<usize>, ServerError> {
+    let mut out = Vec::new();
+    for &n in active {
+        if errors_of(s, path, &alone(n))? > base {
+            out.push(n);
+        }
+    }
+    Ok(out)
 }
 
 /// (package, module) of a declaration file.
 fn declared_in(root: &Path, path: &Path) -> (Option<String>, Option<String>) {
+    module_of(root, path).map_or((None, None), |(package, module)| (package, Some(module)))
+}
+
+/// A declaration file's package (none in the project) and dotted module.
+fn module_of(root: &Path, path: &Path) -> Option<(Option<String>, String)> {
     let p = path.to_string_lossy().replace('\\', "/");
-    let mut rel: Option<String> = None;
-    for marker in ["/site-packages/", "/dist-packages/"] {
-        if let Some(i) = p.rfind(marker) {
-            rel = Some(p[i + marker.len()..].to_owned());
-            break;
-        }
-    }
-    if rel.is_none() {
-        // the standard library's own sources: lib/python3.X/
-        let mut from = 0;
-        while let Some(i) = p[from..].find("/lib/python3.") {
-            let at = from + i + "/lib/python3.".len();
-            let digits = p[at..].bytes().take_while(u8::is_ascii_digit).count();
-            if digits > 0 && p[at + digits..].starts_with('/') {
-                rel = Some(p[at + digits + 1..].to_owned());
-            }
-            from = at;
-        }
-    }
-    if rel.is_none()
-        && let Some(i) = p.rfind("/typeshed/")
-    {
-        let rest: Vec<&str> = p[i + "/typeshed/".len()..].split('/').collect();
-        if let Some(s) = rest.iter().position(|s| *s == "stdlib") {
-            rel = Some(rest[s + 1..].join("/"));
-        } else if let Some(s) = rest.iter().position(|s| *s == "stubs") {
-            rel = Some(rest.get(s + 2..).unwrap_or_default().join("/"));
-        }
-    }
-    let mut project = false;
-    let rel = match rel {
-        Some(r) => r,
-        None => {
-            let real = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
-            let Ok(r) = real.strip_prefix(root) else {
-                return (None, None);
-            };
-            project = true;
-            let r = r.to_string_lossy().into_owned();
-            r.strip_prefix("src/").map(str::to_owned).unwrap_or(r)
-        }
+    let (rel, project) = match library_rel(&p) {
+        Some(rel) => (rel, false),
+        None => (project_rel(root, path)?, true),
     };
     let rel = rel.strip_suffix(".pyi").or_else(|| rel.strip_suffix(".py")).unwrap_or(&rel);
-    let mut segs: Vec<String> = rel.split('/').filter(|s| !s.is_empty()).map(str::to_owned).collect();
-    if segs.last().map(String::as_str) == Some("__init__") {
+    let mut segs: Vec<&str> = rel.split('/').filter(|s| !s.is_empty()).collect();
+    if segs.last() == Some(&"__init__") {
         segs.pop();
     }
-    if segs.is_empty() {
-        return (None, None);
+    let top = segs.first()?.strip_suffix("-stubs").unwrap_or(segs[0]);
+    let module = std::iter::once(top).chain(segs[1..].iter().copied()).collect::<Vec<_>>().join(".");
+    Some(((!project).then(|| top.to_owned()), module))
+}
+
+/// A library file's path under its import root: site-packages, the standard library's own sources
+/// (`lib/python3.X/`), typeshed's stdlib or stubs.
+fn library_rel(p: &str) -> Option<String> {
+    let site =
+        ["/site-packages/", "/dist-packages/"].iter().find_map(|m| p.rfind(m).map(|i| p[i + m.len()..].to_owned()));
+    let stdlib = || {
+        let rel = |(i, m): (usize, &str)| {
+            let at = i + m.len();
+            let digits = p[at..].bytes().take_while(u8::is_ascii_digit).count();
+            (digits > 0 && p[at + digits..].starts_with('/')).then(|| p[at + digits + 1..].to_owned())
+        };
+        p.match_indices("/lib/python3.").filter_map(rel).last()
+    };
+    site.or_else(stdlib).or_else(|| typeshed_rel(p))
+}
+
+fn typeshed_rel(p: &str) -> Option<String> {
+    let i = p.rfind("/typeshed/")?;
+    let rest: Vec<&str> = p[i + "/typeshed/".len()..].split('/').collect();
+    if let Some(s) = rest.iter().position(|s| *s == "stdlib") {
+        return Some(rest[s + 1..].join("/"));
     }
-    if let Some(s) = segs[0].strip_suffix("-stubs") {
-        segs[0] = s.to_owned();
-    }
-    let module = segs.join(".");
-    ((!project).then(|| segs[0].clone()), Some(module))
+    let s = rest.iter().position(|s| *s == "stubs")?;
+    Some(rest.get(s + 2..).unwrap_or_default().join("/"))
+}
+
+/// A project file's path in the repository, `src/` left out.
+fn project_rel(root: &Path, path: &Path) -> Option<String> {
+    let real = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+    let r = real.strip_prefix(root).ok()?.to_string_lossy().into_owned();
+    Some(r.strip_prefix("src/").map(str::to_owned).unwrap_or(r))
 }
 
 /// The declarations of the type declared at `loc` and of its supertypes (the server's type hierarchy), at most 64.
 fn hierarchy(s: &mut TypeService<Python>, loc: &Loc) -> Result<Vec<Decl>, ServerError> {
-    if let Some(c) = s.cached(loc) {
-        return Ok(c);
-    }
     let mut out = Vec::new();
     let mut seen = HashSet::new();
     let params = json!({"textDocument": {"uri": loc.uri}, "position": loc.pos.json()});
@@ -234,10 +240,7 @@ fn hierarchy(s: &mut TypeService<Python>, loc: &Loc) -> Result<Vec<Decl>, Server
         push_new(&mut out, Decl { package, module, name: read_text(&file).and_then(|t| word_at(&t, loc.pos)) });
     }
     let mut todo = items;
-    while let Some(item) = todo.pop() {
-        if seen.len() >= 64 {
-            break;
-        }
+    while let Some(item) = todo.pop().filter(|_| seen.len() < 64) {
         let key = (item["uri"].as_str().unwrap_or("").to_owned(), item["selectionRange"]["start"].to_string());
         if !seen.insert(key) {
             continue;
@@ -247,7 +250,6 @@ fn hierarchy(s: &mut TypeService<Python>, loc: &Loc) -> Result<Vec<Decl>, Server
         let sup = s.server.request("typeHierarchy/supertypes", json!({"item": item})).wait()?;
         todo.extend(as_array(&sup));
     }
-    s.remember(loc, &out);
     Ok(out)
 }
 
@@ -267,57 +269,4 @@ fn word_at(text: &str, pos: Pos) -> Option<String> {
         }
         i = at + w.len();
     }
-}
-
-/// The byte spans of the import statements of a Python source (`import …`, `from … import …`), continuation
-/// lines included.
-fn import_spans(text: &str) -> Vec<(usize, usize)> {
-    let b = text.as_bytes();
-    let mut out = Vec::new();
-    let mut line_start = 0;
-    while line_start < b.len() {
-        let mut i = line_start;
-        while i < b.len() && (b[i] == b' ' || b[i] == b'\t') {
-            i += 1;
-        }
-        let rest = &text[i..];
-        let is_import = ["import", "from"]
-            .iter()
-            .any(|k| rest.starts_with(k) && rest[k.len()..].starts_with([' ', '\t', '\\', '(']));
-        // the end of the logical line
-        let mut depth = 0i32;
-        let mut j = i;
-        while j < b.len() {
-            match b[j] {
-                b'(' | b'[' | b'{' => depth += 1,
-                b')' | b']' | b'}' => depth -= 1,
-                b'#' => {
-                    while j < b.len() && b[j] != b'\n' {
-                        j += 1;
-                    }
-                    continue;
-                }
-                b'\\' if b.get(j + 1) == Some(&b'\n') => j += 1,
-                b'\'' | b'"' => {
-                    let q = b[j];
-                    j += 1;
-                    while j < b.len() && b[j] != q && b[j] != b'\n' {
-                        if b[j] == b'\\' {
-                            j += 1;
-                        }
-                        j += 1;
-                    }
-                }
-                b';' if depth <= 0 && is_import => break,
-                b'\n' if depth <= 0 => break,
-                _ => {}
-            }
-            j += 1;
-        }
-        if is_import {
-            out.push((i, j.min(b.len())));
-        }
-        line_start = j + 1;
-    }
-    out
 }
