@@ -265,17 +265,16 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
     /// restarts the unit's servers (06.128).
     fn environment_files(&self, unit: &str) -> Globs {
         let facts = self.facts();
-        let mut patterns = Vec::new();
-        for role in facts.roles().marked(RoleMarker::TypeEnvironment) {
-            for p in role.patterns() {
+        let patterns: Vec<String> = (facts.roles().marked(RoleMarker::TypeEnvironment).flat_map(|r| r.patterns()))
+            .map(|p| {
                 let glob = match p.anchor {
                     forge_packs::model::support::RoleAnchor::Repository => p.glob.clone(),
                     _ if unit.is_empty() => p.glob.clone(),
                     _ => format!("{unit}/{}", p.glob),
                 };
-                patterns.push(if p.polarity == Polarity::Exclude { format!("!{glob}") } else { glob });
-            }
-        }
+                if p.polarity == Polarity::Exclude { format!("!{glob}") } else { glob }
+            })
+            .collect();
         Globs::new(&patterns, Dialect::FILES).unwrap_or_default()
     }
 
@@ -287,12 +286,8 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
 
     /// `dir` and each directory above it up to the root, innermost first.
     fn up(dir: &str) -> Vec<String> {
-        let mut out = vec![dir.to_owned()];
-        let mut at = dir;
-        while let Some((head, _)) = at.rsplit_once('/') {
-            out.push(head.to_owned());
-            at = head;
-        }
+        let above = std::iter::successors(Some(dir), |d| d.rsplit_once('/').map(|(head, _)| head));
+        let mut out: Vec<String> = above.map(str::to_owned).collect();
         if !dir.is_empty() {
             out.push(String::new());
         }
@@ -386,13 +381,9 @@ fn mcp_entry(tool: &ToolId, mcp: &McpServe, specs: &ToolSpecs) -> Value {
     let vars = [("runtime", runtime), ("package", package), ("version", version), ("tool", tool.to_string())];
     let fill = |w: &str| vars.iter().fold(w.to_owned(), |t, (k, v)| t.replace(&format!("{{{k}}}"), v));
     let mut words: Vec<String> = mcp.start.without_forge.iter().map(|w| fill(w)).collect();
-    for a in &mcp.start.args {
-        if a == "{project}" {
-            words.extend(mcp.start.from_cwd.iter().cloned());
-        } else {
-            words.push(a.clone());
-        }
-    }
+    let from_cwd = &mcp.start.from_cwd[..];
+    let args = mcp.start.args.iter().flat_map(|a| if a == "{project}" { from_cwd } else { std::slice::from_ref(a) });
+    words.extend(args.cloned());
     let server = &mcp.server;
     let words: Vec<String> = words.iter().map(|w| shell_word(w)).collect();
     let command = format!(

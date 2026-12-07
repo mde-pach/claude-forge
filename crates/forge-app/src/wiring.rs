@@ -144,35 +144,13 @@ impl FactsUnits {
             .units()
             .all()
             .iter()
-            .map(|unit| {
-                let mut bins = Vec::new();
-                let mut at = Some(unit.id());
-                while let Some(id) = at {
-                    let u = facts.units().get(id);
-                    for env in eco.ecosystems.values().filter_map(|e| e.environment.as_ref()) {
-                        let p = env.bins(root, u.dir());
-                        if p.is_dir() && !bins.contains(&p) {
-                            bins.push(p);
-                        }
-                    }
-                    at = facts.units().parent(id);
-                }
-                let mut holds = BTreeMap::new();
-                for tool in catalog.tools() {
-                    for s in &tool.substitutes {
-                        if let SubstituteWhen::Holds(c) = &s.when {
-                            holds.insert(format!("{c:?}"), judge.eval(c, unit.id()).truth == Truth::True);
-                        }
-                    }
-                }
-                FactsUnit {
-                    root: root.to_path_buf(),
-                    dir: unit.dir().to_owned(),
-                    bins,
-                    launches: launches(facts, unit.id()),
-                    holds,
-                    installed: installed.clone(),
-                }
+            .map(|unit| FactsUnit {
+                root: root.to_path_buf(),
+                dir: unit.dir().to_owned(),
+                bins: environment_bins(facts, root, unit.id()),
+                launches: launches(facts, unit.id()),
+                holds: substitutes_hold(facts, judge, unit.id()),
+                installed: installed.clone(),
             })
             .collect();
         FactsUnits { units }
@@ -190,30 +168,50 @@ impl forge_check::UnitViews for FactsUnits {
     }
 }
 
+/// The environments' bin directories that exist for a unit and its ancestors, nearest first.
+fn environment_bins(facts: &ProjectFacts<'_>, root: &Path, unit: UnitId) -> Vec<PathBuf> {
+    let units = facts.units();
+    let envs: Vec<_> =
+        facts.catalog().ecosystems().ecosystems.values().filter_map(|e| e.environment.as_ref()).collect();
+    let mut bins = Vec::new();
+    let ancestry = std::iter::successors(Some(unit), |id| units.parent(*id));
+    for p in ancestry.flat_map(|id| envs.iter().map(move |env| env.bins(root, units.get(id).dir()))) {
+        if p.is_dir() && !bins.contains(&p) {
+            bins.push(p);
+        }
+    }
+    bins
+}
+
+/// Each run-time condition a tool's substitute names, by its form, and whether it holds in the unit.
+fn substitutes_hold<'c>(facts: &ProjectFacts<'c>, judge: &Judge<'_, 'c>, unit: UnitId) -> BTreeMap<String, bool> {
+    let conditions = facts.catalog().tools().flat_map(|t| &t.substitutes).filter_map(|s| match &s.when {
+        SubstituteWhen::Holds(c) => Some(c),
+        _ => None,
+    });
+    conditions.map(|c| (format!("{c:?}"), judge.eval(c, unit).truth == Truth::True)).collect()
+}
+
 /// The ecosystem `tool_runs` launches of each tool whose package the unit declares, by tool and the runtime its
 /// entry names (06.18, 06.21).
 fn launches(facts: &ProjectFacts<'_>, unit: UnitId) -> BTreeMap<(String, Option<String>), Vec<String>> {
     let eco = facts.catalog().ecosystems();
     let mut out = BTreeMap::new();
     for tool in facts.catalog().tools() {
-        for (ecosystem, package) in &tool.packages {
-            let declared = facts
-                .deps(unit)
-                .of(ecosystem)
-                .is_some_and(|deps| deps.contains_key(&facts.normalise(ecosystem, package)));
-            if !declared {
-                continue;
-            }
+        let declared = tool.packages.iter().filter(|(ecosystem, package)| {
+            facts.deps(unit).of(ecosystem).is_some_and(|deps| deps.contains_key(&facts.normalise(ecosystem, package)))
+        });
+        for (ecosystem, _) in declared {
             let manager = eco.ecosystems.get(ecosystem).and_then(|e| e.manager.as_ref()).and_then(|m| {
                 match facts.repo_fact(m, unit) {
                     FactValue::Known { value, .. } => Some(value),
                     FactValue::Unknown => None,
                 }
             });
-            for run in eco.tool_runs.iter().filter(|r| &r.ecosystem == ecosystem) {
-                if run.manager.as_ref().is_some_and(|m| Some(m) != manager.as_ref()) {
-                    continue;
-                }
+            let runs = eco.tool_runs.iter().filter(|r| {
+                &r.ecosystem == ecosystem && r.manager.as_ref().is_none_or(|m| Some(m) == manager.as_ref())
+            });
+            for run in runs {
                 let words =
                     run.run.iter().map(|w| forge_core::template::fill(w, &[("tool", tool.id.as_str())])).collect();
                 out.entry((tool.id.to_string(), run.runtime.clone())).or_insert(words);
@@ -243,21 +241,7 @@ impl<'w> ToolBase<'w> {
 
     /// [`ToolBase::new`] from specs already made, for `repo`.
     pub(crate) fn of_specs(world: &'w World, specs: ToolSpecs, repo: RepoId) -> ToolBase<'w> {
-        let platform = Platform::current();
-        let exposed = {
-            let p = Provisioner::new(
-                ProvisionWorld {
-                    home: &world.home,
-                    http: &world.http,
-                    proc: &world.proc,
-                    specs: &specs,
-                    platform,
-                    repo: &repo,
-                },
-                NetPolicy::Allowed,
-            );
-            p.path_dirs(specs.iter().map(|s| &s.id))
-        };
+        let exposed = provisioner(world, &specs, &repo, NetPolicy::Allowed).path_dirs(specs.iter().map(|s| &s.id));
         let search = SearchPath::new(exposed, world.env.path_dirs());
         let versions = VersionCache::new(&world.home);
         ToolBase { specs, versions, search, repo, world }
@@ -265,26 +249,28 @@ impl<'w> ToolBase<'w> {
 
     /// The resolver under `wants` (06.96), `FORGE_NO_DOWNLOAD` applied.
     pub(crate) fn resolver(&self, wants: NetPolicy) -> ToolResolver<'_> {
-        let platform = Platform::current();
-        let provisioner = Provisioner::new(
-            ProvisionWorld {
-                home: &self.world.home,
-                http: &self.world.http,
-                proc: &self.world.proc,
-                specs: &self.specs,
-                platform,
-                repo: &self.repo,
-            },
-            NetPolicy::decide(self.world.env.downloads(), wants),
-        );
+        let net = NetPolicy::decide(self.world.env.downloads(), wants);
         ToolResolver::new(ResolverParts {
             specs: &self.specs,
-            provisioner,
+            provisioner: provisioner(self.world, &self.specs, &self.repo, net),
             runner: ToolRunner::new(&self.world.proc, &self.search),
             versions: &self.versions,
-            platform,
+            platform: Platform::current(),
         })
     }
+}
+
+/// The provisioner of `specs` for `repo` on this platform, under `net`.
+fn provisioner<'a>(world: &'a World, specs: &'a ToolSpecs, repo: &'a RepoId, net: NetPolicy) -> Provisioner<'a> {
+    let parts = ProvisionWorld {
+        home: &world.home,
+        http: &world.http,
+        proc: &world.proc,
+        specs,
+        platform: Platform::current(),
+        repo,
+    };
+    Provisioner::new(parts, net)
 }
 
 /// This machine, for run-time conditions, over the World's environment snapshot.

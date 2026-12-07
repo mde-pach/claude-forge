@@ -10,3 +10,5 @@ maps each case to a value in one line. Say why in the reason column.
 | Smell | File | Function | Reason |
 |---|---|---|---|
 | function-parameters | crates/forge-guard/tests/guard.rs | s04_96_a_hook_permission_matches_as_claude_code_reads_the_rule | An rstest case table of three `#[case]` values (tool, path, denied), which qlty counts as six parameters; one tuple per case would read worse |
+| similar-code | crates/forge-apply/src/artifact.rs | Desired | Two unrelated struct definitions (the desired state of a level, and what one capability trigger gives) whose lists of documented `Vec` fields look alike to qlty. They share no code, so there is nothing to merge. |
+| similar-code | crates/forge-capabilities/src/deliver.rs | Delivery | The other side of the `Desired` row above: a struct of documented `Vec` fields, not shared logic. |
