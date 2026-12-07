@@ -8,6 +8,8 @@
 //! only when complete (06.86, 06.88). A package install cannot move once built (installers record absolute
 //! paths): it is built in place and counts only once its marker is written, last (06.91).
 
+mod path;
+
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use std::fs::{self, File};
@@ -475,16 +477,13 @@ impl<'w> Provisioner<'w> {
             return Ok(exe);
         }
         let result = self.install(pin, &dir);
-        match &result {
+        match result.as_ref().map_err(ProvisionError::remembered) {
             Ok(_) => {
                 self.remember(pin, None);
                 self.installed().push((pin.tool.clone(), pin.version.clone()));
             }
-            Err(e) => {
-                if let Some(f) = e.remembered() {
-                    self.remember(pin, Some(f));
-                }
-            }
+            Err(Some(f)) => self.remember(pin, Some(f)),
+            Err(None) => {}
         }
         drop(lock);
         result
@@ -574,17 +573,14 @@ impl<'w> Provisioner<'w> {
                 binary: p.binary.clone(),
             }
         };
+        // a launched binary need not be executable itself
+        let present = if i.launch.is_some() { built.exists() } else { is_executable(&built) };
+        if !present {
+            return Err(missing());
+        }
         let exe = match &i.launch {
-            None => {
-                if !is_executable(&built) {
-                    return Err(missing());
-                }
-                built.clone()
-            }
+            None => built.clone(),
             Some(words) => {
-                if !built.exists() {
-                    return Err(missing());
-                }
                 let inst = installer_exe.to_string_lossy().into_owned();
                 let bin = built.to_string_lossy().into_owned();
                 vars.push(("installer", &inst));
@@ -634,22 +630,15 @@ impl<'w> Provisioner<'w> {
         let mut report = ProvisionReport::default();
         let mut failed_installers: BTreeSet<ToolId> = BTreeSet::new();
         let wanted: BTreeSet<&ToolId> = tools.into_iter().collect();
-        for id in wanted {
-            let Some(pin) = self.specs.get(id).and_then(|s| s.provision.as_ref()) else {
-                continue;
-            };
+        for pin in wanted.into_iter().filter_map(|id| self.specs.get(id)?.provision.as_ref()) {
             match self.ensure(pin) {
-                Ok(_) => {
-                    if self.installed().iter().any(|(t, v)| *t == pin.tool && *v == pin.version) {
-                        report.installed.push((pin.tool.clone(), pin.version.clone()));
-                    }
+                Ok(_) if self.installed().iter().any(|(t, v)| *t == pin.tool && *v == pin.version) => {
+                    report.installed.push((pin.tool.clone(), pin.version.clone()));
                 }
+                Ok(_) => {}
                 Err(e) => {
-                    let installer = match &e {
-                        ProvisionError::Installer { by, .. } => Some(by.clone()),
-                        _ => None,
-                    };
-                    let repeated = installer.is_some_and(|by| !failed_installers.insert(by));
+                    let repeated =
+                        matches!(&e, ProvisionError::Installer { by, .. } if !failed_installers.insert(by.clone()));
                     if !repeated {
                         report.failures.push((pin.tool.clone(), e));
                     }
@@ -660,72 +649,6 @@ impl<'w> Provisioner<'w> {
             report.failures.push(*e);
         }
         report
-    }
-
-    /// Links each installed pin's `provision.path` executables into `<cache>/path/<tool>/`, and removes every
-    /// other entry of `<cache>/path/` (06.100).
-    pub fn link_path_dirs(&self) -> Result<(), Box<(ToolId, ProvisionError)>> {
-        let root = self.home.path_root();
-        let mut keep: BTreeMap<String, Vec<String>> = BTreeMap::new();
-        for spec in self.specs.iter() {
-            let Some(pin) = spec.provision.as_ref().filter(|p| !p.path.is_empty()) else {
-                continue;
-            };
-            let InstallState::Installed { exe, .. } = self.state(pin) else {
-                continue;
-            };
-            let dir = self.home.path_dir(&pin.tool);
-            let fail =
-                |e: io::Error| Box::new((pin.tool.clone(), Self::cache_err(pin, "cannot link its PATH directory")(e)));
-            fs::create_dir_all(&dir).map_err(fail)?;
-            for name in &pin.path {
-                let target = exe.with_file_name(name);
-                let link = dir.join(name);
-                if fs::read_link(&link).is_ok_and(|t| t == target) {
-                    continue;
-                }
-                let tmp =
-                    tempfile::Builder::new().make_in(&dir, |p| std::os::unix::fs::symlink(&target, p)).map_err(fail)?;
-                tmp.persist(&link).map_err(|e| fail(e.error))?;
-            }
-            keep.insert(pin.tool.to_string(), pin.path.clone());
-        }
-        let Ok(entries) = fs::read_dir(&root) else {
-            return Ok(());
-        };
-        for entry in entries.flatten() {
-            let p = entry.path();
-            let name = entry.file_name().to_string_lossy().into_owned();
-            match keep.get(&name) {
-                Some(names) if p.is_dir() && !p.is_symlink() => {
-                    for e in fs::read_dir(&p).into_iter().flatten().flatten() {
-                        if !names.iter().any(|n| e.file_name().to_string_lossy() == n.as_str()) {
-                            let _ = fs::remove_file(e.path());
-                        }
-                    }
-                }
-                _ => {
-                    let _ = fs::remove_dir_all(&p).or_else(|_| fs::remove_file(&p));
-                }
-            }
-        }
-        Ok(())
-    }
-
-    /// The PATH directories of the exposed tools, in tool id order (06.101): only pinned tools whose directory
-    /// exists; a tool whose source has no `pinned` entry is never exposed (06.102).
-    pub fn path_dirs<'a>(&self, exposed: impl IntoIterator<Item = &'a ToolId>) -> Vec<PathBuf> {
-        let ids: BTreeSet<&ToolId> = exposed.into_iter().collect();
-        ids.into_iter()
-            .filter(|id| {
-                self.specs.get(id).is_some_and(|s| {
-                    s.provision.is_some()
-                        && s.sources.iter().any(|src| matches!(src, forge_packs::model::support::SourceSpec::Pinned))
-                })
-            })
-            .map(|id| self.home.path_dir(id))
-            .filter(|d| d.is_dir())
-            .collect()
     }
 }
 

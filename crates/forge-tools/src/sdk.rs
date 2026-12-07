@@ -14,7 +14,7 @@ use forge_sdk::action::{self as sdk, ActionRequest};
 use forge_sdk::error::Slot;
 use forge_sdk::tools::{Passed, RunDir, ToolAnswer, ToolCall, ToolFinding, Tools};
 
-use crate::ops::{OpCall, OpInputs, OpOutcome, bind_resolved};
+use crate::ops::{BoundOp, OpCall, OpInputs, OpOutcome, bind_resolved};
 use crate::read::{ArgsFrom, ReadContext, ReadOutcome, Reader, ReportFile, WrittenFrom};
 use crate::resolve::ResolvedTool;
 use crate::runner::ToolRunner;
@@ -47,21 +47,32 @@ impl Tools for PackTools<'_> {
         let id = ToolId::parse(&call.tool).map_err(|_| undeclared())?;
         let resolved = self.resolved.get(&id).cloned().ok_or_else(undeclared)?;
         let Ok(op) = OpName::parse(&call.op) else {
-            return Ok(ToolAnswer::Skipped(sdk_note(&Note::new(
+            return Ok(skipped(&Note::new(
                 NoteKind::ForgeFailure,
                 format!("{} has no operation {:?}", call.tool, call.op),
-            ))));
+            )));
         };
         // a reader that takes its arguments as codes (`args: codes`) is given the call's codes (06.39)
         let codes_reader =
             self.specs.get(&resolved.tool).and_then(|s| s.readers.get(&op)).is_some_and(|r| r.args == ArgsFrom::Codes);
         let args = if codes_reader && call.args.is_empty() { call.codes.clone() } else { call.args.clone() };
-        let bound = match bind_resolved(self.specs, resolved, &OpCall { tool: id, op: op.clone(), args }) {
-            Ok(b) => b,
-            Err(refusal) => return Ok(ToolAnswer::Skipped(sdk_note(&refusal.note()))),
-        };
+        match bind_resolved(self.specs, resolved, &OpCall { tool: id, op: op.clone(), args }) {
+            Ok(bound) => self.run(req, call, &bound, &op),
+            Err(refusal) => Ok(skipped(&refusal.note())),
+        }
+    }
+}
+
+/// A skipped call's answer: the note.
+fn skipped(note: &Note) -> ToolAnswer {
+    ToolAnswer::Skipped(sdk_note(note))
+}
+
+impl PackTools<'_> {
+    /// Runs a call bound to its tool's operation `op`, and reads its output.
+    fn run(&self, req: &ActionRequest, call: &ToolCall, bound: &BoundOp, op: &OpName) -> Result<ToolAnswer, SdkError> {
         let tool = bound.resolved().tool.clone();
-        let reader = bound.spec().readers.get(&op).cloned();
+        let reader = bound.spec().readers.get(op).cloned();
         let work = req.tmp.join(format!("{tool}-{op}"));
         make_dir(&work)?;
         // paths are read relative to the unit (or the call's own tree), so findings come out unit-relative
@@ -74,7 +85,7 @@ impl Tools for PackTools<'_> {
         let copies = work.join("copies");
         if let Some(r) = &reader {
             if let Some(why) = write_files(req, r, call, &work, &mut placeholders)? {
-                return Ok(ToolAnswer::Skipped(sdk_note(&Note::new(NoteKind::ForgeFailure, why))));
+                return Ok(skipped(&Note::new(NoteKind::ForgeFailure, why)));
             }
             if let Some(c) = r.copies.as_ref().filter(|c| !c.neutralise.is_empty()) {
                 let mirror = copies.join(read_dir.unwrap_or_default());
@@ -100,8 +111,8 @@ impl Tools for PackTools<'_> {
         };
         let out = match bound.run(&self.runner, &inputs) {
             OpOutcome::Ran(out) => out,
-            OpOutcome::Usage(u) => return Ok(ToolAnswer::Skipped(sdk_note(&u.note()))),
-            OpOutcome::Failed(f) => return Ok(ToolAnswer::Skipped(sdk_note(&f.note()))),
+            OpOutcome::Usage(u) => return Ok(skipped(&u.note())),
+            OpOutcome::Failed(f) => return Ok(skipped(&f.note())),
         };
         let Some(reader) = reader else {
             return Ok(ToolAnswer::Passed(Passed { exit: out.code(), stdout: out.stdout, stderr: out.stderr }));
@@ -123,7 +134,7 @@ impl Tools for PackTools<'_> {
         };
         let hits = match crate::read::read(&reader, &out, &ctx) {
             ReadOutcome::Hits(h) => h,
-            ReadOutcome::Skipped(n) => return Ok(ToolAnswer::Skipped(sdk_note(&n))),
+            ReadOutcome::Skipped(n) => return Ok(skipped(&n)),
         };
         let kept = kept_codes(req, &reader)?;
         let found = hits

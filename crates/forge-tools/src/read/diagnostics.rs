@@ -41,50 +41,52 @@ pub fn read_plain(form: &Diagnostics, text: &str) -> Vec<Hit> {
     let mut other = false;
     // the file the last header line named, for the grouped lines below it
     let mut under: Option<String> = None;
-    for raw in text.lines() {
-        if raw.trim().is_empty() {
-            continue;
-        }
+    for raw in text.lines().filter(|raw| !raw.trim().is_empty()) {
         if form.is_summary(raw) {
             summaries.push(raw.trim().to_owned());
             continue;
         }
         other = true;
-        let grouped = form.lines.iter().filter_map(|l| l.header.as_ref().map(|h| (h, l)));
-        let mut header_line = false;
-        let mut in_group = None;
-        for (h, l) in grouped {
-            if let Ok(Some(c)) = h.regex().captures(raw)
-                && let Some(p) = c.name("path")
-            {
-                under = Some(p.as_str().to_owned());
-                header_line = true;
-                break;
-            }
-            if let (Some(path), Ok(Some(c))) = (under.as_deref(), l.pattern.regex().captures(raw)) {
-                in_group = hit_of(&c, Some(path), l.message.as_deref(), raw);
-                break;
-            }
+        match grouped(form, raw, under.as_deref()) {
+            Some(Grouped::Header(path)) => under = Some(path),
+            Some(Grouped::Hit(hit)) => hits.push(hit),
+            None => hits.extend(ungrouped(form, raw)),
         }
-        if header_line {
-            continue;
-        }
-        if let Some(hit) = in_group {
-            hits.push(hit);
-            continue;
-        }
-        let own = form.lines.iter().filter(|l| l.header.is_none()).find_map(|l| {
-            let c = l.pattern.regex().captures(raw).ok()??;
-            hit_of(&c, None, l.message.as_deref(), raw)
-        });
-        let hit = own.or_else(|| {
-            let c = location_form()?.captures(raw).ok()??;
-            hit_of(&c, None, None, raw)
-        });
-        hits.extend(hit);
     }
     if !other && !summaries.is_empty() {
         hits.push(Hit::whole(summaries.join("\n")));
     }
     hits
+}
+
+/// What a line is to the grouped forms.
+enum Grouped {
+    /// A header naming the file of the lines below it.
+    Header(String),
+    /// A hit in the file the last header named.
+    Hit(Hit),
+}
+
+fn grouped(form: &Diagnostics, raw: &str, under: Option<&str>) -> Option<Grouped> {
+    for l in &form.lines {
+        let Some(h) = &l.header else { continue };
+        if let Some(p) = captures(h.regex(), raw).and_then(|c| c.name("path")) {
+            return Some(Grouped::Header(p.as_str().to_owned()));
+        }
+        if let (Some(path), Some(c)) = (under, captures(l.pattern.regex(), raw)) {
+            return hit_of(&c, Some(path), l.message.as_deref(), raw).map(Grouped::Hit);
+        }
+    }
+    None
+}
+
+/// The hit of a line by the first line form of no group that matches it, else by the location form.
+fn ungrouped(form: &Diagnostics, raw: &str) -> Option<Hit> {
+    let mut own = form.lines.iter().filter(|l| l.header.is_none());
+    own.find_map(|l| hit_of(&captures(l.pattern.regex(), raw)?, None, l.message.as_deref(), raw))
+        .or_else(|| hit_of(&captures(location_form()?, raw)?, None, None, raw))
+}
+
+fn captures<'t>(re: &Regex, text: &'t str) -> Option<fancy_regex::Captures<'t, str>> {
+    re.captures(text).ok().flatten()
 }

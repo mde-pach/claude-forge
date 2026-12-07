@@ -122,44 +122,10 @@ struct Reading<'a> {
 }
 
 impl Reading<'_> {
-    fn field(&self, (v, outer): (&Value, &Value), name: &str, s: &FieldSpec, item: &mut Item) {
-        let (doc, clean, line_of) = (self.doc, self.clean, self.line_of);
-        let mut vals: Vec<String> = Vec::new();
-        match &s.source {
-            Source::Quoted(q) => {
-                if let (Some(p), Some(needle)) = (item.fields.get("path"), item.fields.get(q))
-                    && !needle.is_empty()
-                    && let Some(n) = line_of(p, needle)
-                {
-                    vals.push(n.to_string());
-                }
-            }
-            Source::Lookup(l) => {
-                let want = item.fields.get(&l.is).cloned().unwrap_or_default();
-                if let Some(e) = values(doc, &l.list)
-                    .into_iter()
-                    .find(|e| e.get(&l.by).and_then(text).as_deref() == Some(want.as_str()))
-                {
-                    vals.extend(e.get(&l.take).and_then(text));
-                }
-            }
-            Source::At(paths) => {
-                for p in paths {
-                    let (from, p) = match p.strip_prefix('^') {
-                        Some(rest) => (outer, rest),
-                        None => (v, p.as_str()),
-                    };
-                    vals = values(from, p).iter().filter_map(text).map(|t| clean(&t)).collect();
-                    if !vals.is_empty() {
-                        break;
-                    }
-                }
-            }
-        }
-        if let Some(other) = &s.except
-            && vals.len() == 1
-            && item.fields.get(other) == Some(&vals[0])
-        {
+    fn field(&self, at: (&Value, &Value), name: &str, s: &FieldSpec, item: &mut Item) {
+        let mut vals = self.source(at, s, item);
+        // one value equal to the `except` field's is none
+        if s.except.as_ref().is_some_and(|other| vals.len() == 1 && item.fields.get(other) == Some(&vals[0])) {
             vals.clear();
         }
         if vals.is_empty() {
@@ -170,5 +136,29 @@ impl Reading<'_> {
             item.lists.insert(name.to_owned(), vals);
         }
         item.fields.insert(name.to_owned(), joined);
+    }
+
+    /// The values a field's source gives for an item `v` (held by `outer`).
+    fn source(&self, (v, outer): (&Value, &Value), s: &FieldSpec, item: &Item) -> Vec<String> {
+        match &s.source {
+            Source::Quoted(q) => {
+                let needle = item.fields.get(q).filter(|n| !n.is_empty());
+                let line = item.fields.get("path").zip(needle).and_then(|(p, n)| (self.line_of)(p, n));
+                line.map(|n| n.to_string()).into_iter().collect()
+            }
+            Source::Lookup(l) => {
+                let want = item.fields.get(&l.is).cloned().unwrap_or_default();
+                let mut entries = values(self.doc, &l.list).into_iter();
+                let entry = entries.find(|e| e.get(&l.by).and_then(text).as_deref() == Some(want.as_str()));
+                entry.and_then(|e| e.get(&l.take).and_then(text)).into_iter().collect()
+            }
+            Source::At(paths) => {
+                let at = |p: &String| -> Vec<String> {
+                    let (from, p) = p.strip_prefix('^').map_or((v, p.as_str()), |rest| (outer, rest));
+                    values(from, p).iter().filter_map(text).map(|t| (self.clean)(&t)).collect()
+                };
+                paths.iter().map(at).find(|vals| !vals.is_empty()).unwrap_or_default()
+            }
+        }
     }
 }

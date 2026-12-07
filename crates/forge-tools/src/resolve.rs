@@ -214,11 +214,31 @@ struct Found {
     version: Option<Version>,
 }
 
+impl Found {
+    /// The executable `exe`, run as itself.
+    fn at(exe: PathBuf, provenance: Provenance, version: Option<Version>) -> Found {
+        Found { argv: vec![exe.to_string_lossy().into_owned()], exe, provenance, version }
+    }
+}
+
 /// What the sources gave.
 enum Search {
     Found(Found),
     Missing { looked: Vec<Provenance>, pin_missing: Option<Unavailable> },
     Failed(Unavailable),
+}
+
+impl Search {
+    /// What was found, or why nothing was for the tool labelled `label`.
+    fn found(self, label: &str) -> Result<Found, Unavailable> {
+        match self {
+            Search::Found(f) => Ok(f),
+            Search::Failed(u) | Search::Missing { pin_missing: Some(u), .. } => Err(u),
+            Search::Missing { looked, pin_missing: None } => {
+                Err(Unavailable::NotInstalled { label: label.to_owned(), looked })
+            }
+        }
+    }
 }
 
 /// The one place that answers "which executable, which version" (ARCHITECTURE invariant 2).
@@ -310,29 +330,22 @@ impl<'w> ToolResolver<'w> {
 
     /// `nested`: resolving a launcher's program (06.18), whose own launch is not resolved again.
     fn resolve_one(&self, unit: &dyn UnitView, requested: &ToolId, id: &ToolId, nested: bool) -> Resolution {
-        let Some(spec) = self.specs.get(id) else {
-            return Err(Unavailable::NoTool { tool: id.clone() });
-        };
-        let mut found = match self.search(unit, spec, nested) {
-            Search::Found(f) => f,
-            Search::Failed(u) => return Err(u),
-            Search::Missing { pin_missing: Some(u), .. } => return Err(u),
-            Search::Missing { looked, pin_missing: None } => {
-                return Err(Unavailable::NotInstalled { label: spec.label.clone(), looked });
-            }
+        let spec = self.specs.get(id).ok_or_else(|| Unavailable::NoTool { tool: id.clone() })?;
+        let mut found = self.search(unit, spec, nested).found(&spec.label)?;
+        let resolved = |found: Found, version: Option<Version>| ResolvedTool {
+            requested: requested.clone(),
+            tool: id.clone(),
+            argv: found.argv,
+            provenance: found.provenance,
+            version,
+            personal_layer: crate::config::personal_layer(spec, unit.root(), unit.dir()),
+            install: self.install_of(spec, &found.exe),
         };
         // A tool Forge does not drive is found and reported, never asked its version (06 "Tool"): it has the
         // version its pin gives, or none.
         if !spec.is_driven() {
-            return Ok(ResolvedTool {
-                requested: requested.clone(),
-                tool: id.clone(),
-                argv: found.argv,
-                provenance: found.provenance,
-                version: found.version,
-                personal_layer: crate::config::personal_layer(spec, unit.root(), unit.dir()),
-                install: self.install_of(spec, &found.exe),
-            });
+            let version = found.version.clone();
+            return Ok(resolved(found, version));
         }
         let mut version = match found.version.clone() {
             Some(v) => v,
@@ -353,15 +366,7 @@ impl<'w> ToolResolver<'w> {
         if spec.span(&version).is_none() && spec.version.uncovered == Uncovered::Absent {
             return Err(Unavailable::NotCovered { tool: id.clone(), version, oldest: spec.oldest().cloned() });
         }
-        Ok(ResolvedTool {
-            requested: requested.clone(),
-            tool: id.clone(),
-            argv: found.argv,
-            provenance: found.provenance,
-            version: Some(version),
-            personal_layer: crate::config::personal_layer(spec, unit.root(), unit.dir()),
-            install: self.install_of(spec, &found.exe),
-        })
+        Ok(resolved(found, Some(version)))
     }
 
     /// The pin's executable: installed, else installed now when the network is allowed (06.24).
@@ -429,110 +434,94 @@ impl<'w> ToolResolver<'w> {
     fn search(&self, unit: &dyn UnitView, spec: &Tool, nested: bool) -> Search {
         let mut looked = Vec::new();
         let mut pin_missing = None;
-        let names = Self::names(spec);
         for source in &spec.sources {
-            match source {
-                SourceSpec::Project { configured, runtime } => {
+            let searched = match source {
+                SourceSpec::Project { configured: true, .. }
+                    if !crate::config::configured(spec, unit.root(), unit.dir()) =>
+                {
                     looked.push(Provenance::Repo);
-                    if *configured && !crate::config::configured(spec, unit.root(), unit.dir()) {
-                        continue;
-                    }
-                    let root = unit.root();
-                    let in_repo = unit
-                        .environment_bins()
-                        .into_iter()
-                        .filter(|d| d.starts_with(root))
-                        .find_map(|d| names.iter().map(|n| d.join(n)).find(|p| is_executable(p)));
-                    if let Some(exe) = in_repo {
-                        return Search::Found(Found {
-                            argv: vec![exe.to_string_lossy().into_owned()],
-                            exe,
-                            provenance: Provenance::Repo,
-                            version: None,
-                        });
-                    }
-                    looked.push(Provenance::Launcher);
-                    if let Some(argv) = unit
-                        .launch(spec, runtime.as_deref())
-                        .filter(|w| !w.is_empty())
-                        .and_then(|w| self.launch_words(unit, spec, w, nested))
-                    {
-                        let exe = PathBuf::from(&argv[0]);
-                        return Search::Found(Found { argv, exe, provenance: Provenance::Launcher, version: None });
-                    }
+                    None
+                }
+                SourceSpec::Project { runtime, .. } => {
+                    looked.push(Provenance::Repo);
+                    let launched = |looked: &mut Vec<Provenance>| {
+                        looked.push(Provenance::Launcher);
+                        self.launched(unit, spec, runtime.as_deref(), nested)
+                    };
+                    Self::in_repo(unit, spec).or_else(|| launched(&mut looked)).map(Search::Found)
                 }
                 SourceSpec::Pinned => {
                     looked.push(Provenance::Pin);
-                    let Some(pin) = spec.provision.as_ref() else {
-                        continue;
-                    };
-                    let failed = match self.provisioner.ensure(pin) {
-                        Ok(exe) => return Search::Found(Self::pinned(pin, exe, Provenance::Pin)),
-                        Err(e) if self.net() == NetPolicy::Allowed => {
-                            return Search::Failed(Unavailable::from_provision(pin, &e, self.platform));
-                        }
-                        Err(ProvisionError::Remembered(f)) => Some(f),
-                        Err(_) => None,
-                    };
-                    // cache-only: a copy on the search path that reports exactly the pin (06.24, 06.25)
-                    if let Some(exe) = self.on_path(spec) {
-                        let v = self.ask_cached(spec, &exe, &[exe.to_string_lossy().into_owned()]);
-                        match v {
-                            Some(v) if v == *pin.version.version() => {
-                                return Search::Found(Found {
-                                    argv: vec![exe.to_string_lossy().into_owned()],
-                                    exe,
-                                    provenance: Provenance::PinOnPath,
-                                    version: Some(v),
-                                });
-                            }
-                            other => {
-                                pin_missing.get_or_insert(Unavailable::PinMissing {
-                                    tool: pin.tool.clone(),
-                                    pin: pin.version.clone(),
-                                    on_path: other.map(|v| (exe, v.to_string())),
-                                });
-                            }
-                        }
-                    }
-                    if let Some(f) = failed {
-                        return Search::Failed(Unavailable::InstallFailed { tool: pin.tool.clone(), failure: f });
-                    }
-                    pin_missing.get_or_insert(Unavailable::PinMissing {
-                        tool: pin.tool.clone(),
-                        pin: pin.version.clone(),
-                        on_path: None,
-                    });
+                    spec.provision.as_ref().and_then(|pin| self.pin_search(spec, pin, &mut pin_missing))
                 }
                 SourceSpec::Path { names } => {
                     looked.push(Provenance::Machine);
-                    if let Some(exe) = names.iter().find_map(|n| self.runner.search().find(n)) {
-                        let provenance = if exe.starts_with(self.home().path_root()) {
-                            Provenance::Pin
-                        } else {
-                            Provenance::Machine
-                        };
-                        return Search::Found(Found {
-                            argv: vec![exe.to_string_lossy().into_owned()],
+                    names.iter().find_map(|n| self.runner.search().find(n)).map(|exe| {
+                        let from_forge = exe.starts_with(self.home().path_root());
+                        Search::Found(Found::at(
                             exe,
-                            provenance,
-                            version: None,
-                        });
-                    }
+                            if from_forge { Provenance::Pin } else { Provenance::Machine },
+                            None,
+                        ))
+                    })
                 }
+            };
+            if let Some(s) = searched {
+                return s;
             }
         }
         looked.dedup();
         Search::Missing { looked, pin_missing }
     }
 
-    fn pinned(pin: &Provision, exe: PathBuf, provenance: Provenance) -> Found {
-        Found {
-            argv: vec![exe.to_string_lossy().into_owned()],
-            exe,
-            provenance,
-            version: Some(pin.version.version().clone()),
+    /// The tool's executable in one of the project's environments in the repository.
+    fn in_repo(unit: &dyn UnitView, spec: &Tool) -> Option<Found> {
+        let names = Self::names(spec);
+        let mut bins = unit.environment_bins().into_iter().filter(|d| d.starts_with(unit.root()));
+        let exe = bins.find_map(|d| names.iter().map(|n| d.join(n)).find(|p| is_executable(p)))?;
+        Some(Found::at(exe, Provenance::Repo, None))
+    }
+
+    /// The tool run by the project's launcher.
+    fn launched(&self, unit: &dyn UnitView, spec: &Tool, runtime: Option<&str>, nested: bool) -> Option<Found> {
+        let launch = unit.launch(spec, runtime).filter(|w| !w.is_empty());
+        let argv = launch.and_then(|w| self.launch_words(unit, spec, w, nested))?;
+        Some(Found { exe: PathBuf::from(&argv[0]), argv, provenance: Provenance::Launcher, version: None })
+    }
+
+    /// The tool's pin: installed (installed now when the network is allowed); offline, a copy on the search path
+    /// that reports exactly the pin (06.24, 06.25). `None` when there is neither, why kept in `pin_missing`.
+    fn pin_search(&self, spec: &Tool, pin: &Provision, pin_missing: &mut Option<Unavailable>) -> Option<Search> {
+        let failed = match self.provisioner.ensure(pin) {
+            Ok(exe) => return Some(Search::Found(Self::pinned(pin, exe, Provenance::Pin))),
+            Err(e) if self.net() == NetPolicy::Allowed => {
+                return Some(Search::Failed(Unavailable::from_provision(pin, &e, self.platform)));
+            }
+            Err(ProvisionError::Remembered(f)) => Some(f),
+            Err(_) => None,
+        };
+        let on_path = self.on_path(spec).map(|exe| {
+            let v = self.ask_cached(spec, &exe, &[exe.to_string_lossy().into_owned()]);
+            (exe, v)
+        });
+        if let Some((exe, Some(v))) = &on_path
+            && v == pin.version.version()
+        {
+            return Some(Search::Found(Found::at(exe.clone(), Provenance::PinOnPath, Some(v.clone()))));
         }
+        if let Some(failure) = failed {
+            return Some(Search::Failed(Unavailable::InstallFailed { tool: pin.tool.clone(), failure }));
+        }
+        pin_missing.get_or_insert(Unavailable::PinMissing {
+            tool: pin.tool.clone(),
+            pin: pin.version.clone(),
+            on_path: on_path.and_then(|(exe, v)| Some((exe, v?.to_string()))),
+        });
+        None
+    }
+
+    fn pinned(pin: &Provision, exe: PathBuf, provenance: Provenance) -> Found {
+        Found::at(exe, provenance, Some(pin.version.version().clone()))
     }
 
     fn version_of(&self, unit: &dyn UnitView, spec: &Tool, found: &Found) -> Option<Version> {

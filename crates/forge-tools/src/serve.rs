@@ -90,51 +90,56 @@ fn first_match(base: &Path, pattern: &str) -> Option<PathBuf> {
 pub fn choose(candidates: &[Candidate], cx: &mut LaunchContext<'_, '_>) -> Result<Launchable, NoLaunch> {
     let mut unavailable: Option<Unavailable> = None;
     for c in candidates {
-        match c {
+        let found = match c {
             Candidate::Tool { tool, file } => match cx.table.resolve(cx.resolver, cx.unit, tool).clone() {
-                Ok(resolved) => {
-                    let Some(f) = file else {
-                        return Ok(Launchable::Tool { resolved, file: None });
-                    };
-                    if let Some(p) = resolved.install.as_deref().and_then(|d| first_match(d, f)) {
-                        return Ok(Launchable::Tool { resolved, file: Some(p) });
-                    }
-                }
+                Ok(resolved) => in_install(resolved, file.as_deref()),
                 Err(u) => {
                     unavailable.get_or_insert(u);
+                    None
                 }
             },
             Candidate::Project { path, version } => {
                 let holds = version.as_ref().is_none_or(|v| v.holds((cx.installed)(&v.ecosystem, &v.package).as_ref()));
-                if holds && let Some(p) = first_match(cx.unit.root(), path) {
-                    return Ok(Launchable::File(p));
-                }
+                holds.then(|| first_match(cx.unit.root(), path)).flatten().map(Launchable::File)
             }
             Candidate::Native { native, platforms, arches } => {
-                let os = cx.platform.os_name();
-                let arch = cx.platform.arch_name();
-                let pos = platforms.as_ref().map_or(Some(os), |n| n.release_name(os));
-                let arc = arches.as_ref().map_or(Some(arch), |n| n.release_name(arch));
-                let (Some(pos), Some(arc), Some(dir)) = (pos, arc, cx.package_dir) else {
-                    continue;
-                };
-                let file = forge_core::template::fill(native, &[("platform", pos), ("arch", arc)]);
-                if let Some(p) = first_match(dir, &file) {
-                    return Ok(Launchable::File(p));
-                }
+                native_file(cx, native, platforms.as_ref(), arches.as_ref()).map(Launchable::File)
             }
-            Candidate::Script { script } => {
-                let Some(dir) = cx.package_dir else { continue };
-                let Some(p) = first_match(dir, script) else {
-                    continue;
-                };
-                for rt in cx.runtimes {
-                    if let Ok(runtime) = cx.table.resolve(cx.resolver, cx.unit, rt).clone() {
-                        return Ok(Launchable::Script { runtime, script: p });
-                    }
-                }
-            }
+            Candidate::Script { script } => script_run(cx, script),
+        };
+        if let Some(launchable) = found {
+            return Ok(launchable);
         }
     }
     Err(unavailable.map_or(NoLaunch::Missing, NoLaunch::Unavailable))
+}
+
+/// A tool candidate's launch: the tool, with the file of its install the candidate names (none when no file
+/// matches).
+fn in_install(resolved: ResolvedTool, file: Option<&str>) -> Option<Launchable> {
+    let file = match file {
+        Some(f) => Some(resolved.install.as_deref().and_then(|d| first_match(d, f))?),
+        None => None,
+    };
+    Some(Launchable::Tool { resolved, file })
+}
+
+/// A native candidate's file for this machine, under the package's directory.
+fn native_file(
+    cx: &LaunchContext<'_, '_>,
+    native: &str,
+    platforms: Option<&Names>,
+    arches: Option<&Names>,
+) -> Option<PathBuf> {
+    let (os, arch) = (cx.platform.os_name(), cx.platform.arch_name());
+    let platform = platforms.map_or(Some(os), |n| n.release_name(os))?;
+    let arch = arches.map_or(Some(arch), |n| n.release_name(arch))?;
+    first_match(cx.package_dir?, &forge_core::template::fill(native, &[("platform", platform), ("arch", arch)]))
+}
+
+/// A script candidate's launch: the package's script, run by the first runtime that resolves.
+fn script_run(cx: &mut LaunchContext<'_, '_>, script: &str) -> Option<Launchable> {
+    let script = first_match(cx.package_dir?, script)?;
+    let runtime = cx.runtimes.iter().find_map(|rt| cx.table.resolve(cx.resolver, cx.unit, rt).clone().ok())?;
+    Some(Launchable::Script { runtime, script })
 }
