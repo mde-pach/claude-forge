@@ -298,58 +298,51 @@ impl Reader<'_> {
         }
     }
 
+    fn hash(&mut self, at: &str, hash: &str) {
+        if !is_hash(hash) {
+            self.problems.push(format!("{at}: hash is not a lowercase sha256"));
+        }
+    }
+
+    fn file(&mut self, f: WireFile) -> Option<Recorded> {
+        self.hash(&f.path, &f.hash);
+        if f.path == crate::place::SHARED_RECORD || f.path == crate::place::USER_RECORD {
+            self.problems.push(format!("{}: Forge never writes a record as an owned file", f.path));
+        }
+        let path = self.path(&f.path)?;
+        self.owned_place(&path);
+        Some(Recorded::File { path, hash: f.hash })
+    }
+
+    fn entry(&mut self, e: WireEntry, allowed: &[ArtifactPath]) -> Option<Recorded> {
+        let value = self.value(&format!("{} {}", e.file, e.path.join(".")), e.value, e.json);
+        let (file, value) = (self.path(&e.file)?, value?);
+        if !allowed.contains(&file) {
+            self.problems.push(format!("{}: Forge writes no settings entry there", e.file));
+            return None;
+        }
+        Some(Recorded::Entry { file, key: KeyPath::new(e.path), value, file_created: e.file_created })
+    }
+
+    fn block(&mut self, b: WireBlock) -> Option<Recorded> {
+        self.hash(&b.file, &b.hash);
+        let file = self.path(&b.file)?;
+        Some(Recorded::Block { file, manager: b.manager, created: b.created, hash: b.hash })
+    }
+
+    fn include(&mut self, i: WireInclude) -> Option<Recorded> {
+        let value = self.value(&format!("{} {}", i.file, i.path.join(".")), i.value, i.json);
+        let (file, value) = (self.path(&i.file)?, value?);
+        Some(Recorded::Include { file, tool: i.tool, key: KeyPath::new(i.path), value, created: i.created })
+    }
+
     fn read(mut self, w: Wire) -> Result<Store, Vec<String>> {
-        let mut out = Vec::new();
-        for f in w.files {
-            if !is_hash(&f.hash) {
-                self.problems.push(format!("{}: hash is not a lowercase sha256", f.path));
-            }
-            if f.path == crate::place::SHARED_RECORD || f.path == crate::place::USER_RECORD {
-                self.problems.push(format!("{}: Forge never writes a record as an owned file", f.path));
-            }
-            if let Some(path) = self.path(&f.path) {
-                self.owned_place(&path);
-                out.push(Recorded::File { path, hash: f.hash });
-            }
-        }
         let allowed = self.entry_files();
-        for e in w.entries {
-            let at = format!("{} {}", e.file, e.path.join("."));
-            let value = self.value(&at, e.value, e.json);
-            if let (Some(file), Some(value)) = (self.path(&e.file), value) {
-                if allowed.contains(&file) {
-                    out.push(Recorded::Entry { file, key: KeyPath::new(e.path), value, file_created: e.file_created });
-                } else {
-                    self.problems.push(format!("{}: Forge writes no settings entry there", e.file));
-                }
-            }
-        }
-        for b in w.blocks {
-            if !is_hash(&b.hash) {
-                self.problems.push(format!("{}: hash is not a lowercase sha256", b.file));
-            }
-            if let Some(file) = self.path(&b.file) {
-                out.push(Recorded::Block { file, manager: b.manager, created: b.created, hash: b.hash });
-            }
-        }
-        for i in w.includes {
-            let at = format!("{} {}", i.file, i.path.join("."));
-            let value = self.value(&at, i.value, i.json);
-            if let (Some(file), Some(value)) = (self.path(&i.file), value) {
-                out.push(Recorded::Include {
-                    file,
-                    tool: i.tool,
-                    key: KeyPath::new(i.path),
-                    value,
-                    created: i.created,
-                });
-            }
-        }
-        for r in w.runtime {
-            if let Some(path) = self.path(&r.path) {
-                out.push(Recorded::Runtime { path });
-            }
-        }
+        let mut out: Vec<Recorded> = w.files.into_iter().filter_map(|f| self.file(f)).collect();
+        out.extend(w.entries.into_iter().filter_map(|e| self.entry(e, &allowed)));
+        out.extend(w.blocks.into_iter().filter_map(|b| self.block(b)));
+        out.extend(w.includes.into_iter().filter_map(|i| self.include(i)));
+        out.extend(w.runtime.into_iter().filter_map(|r| Some(Recorded::Runtime { path: self.path(&r.path)? })));
         if self.bases.level() == Level::User
             && out.iter().any(|r| matches!(r, Recorded::Include { .. } | Recorded::Block { .. }))
         {

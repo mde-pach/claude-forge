@@ -1,0 +1,293 @@
+//! Proposing setups: each one's actions run on an overlay of the repository, in each unit it is active in.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use forge_model::{Plan, ProjectFacts, UnitId};
+use forge_packs::ids::ActionId;
+use forge_packs::model::items::{Setup, SetupAction, SetupStep};
+use forge_packs::model::setup::IgnoreEdit;
+use forge_sdk::setup::{DevPackage, FileEdit, SetupResponse};
+use forge_tools::format::Format;
+
+use super::edit::file_edit;
+use super::{Command, SetupProposal, SetupRunner, join, setup_written};
+use crate::actual::Actual;
+use crate::change::Change;
+use crate::place::ArtifactPath;
+
+/// The files a proposal is computed on: the actual state with the earlier actions' edits.
+struct Overlay<'a> {
+    actual: &'a Actual,
+    files: BTreeMap<String, Option<String>>,
+}
+
+impl Overlay<'_> {
+    fn get(&self, rel: &str) -> Option<String> {
+        match self.files.get(rel) {
+            Some(t) => t.clone(),
+            None => self.actual.read_rel(rel),
+        }
+    }
+
+    fn exists(&self, rel: &str) -> bool {
+        match self.files.get(rel) {
+            Some(t) => t.is_some(),
+            None => ArtifactPath::base(rel).is_ok_and(|p| self.actual.exists(&p)),
+        }
+    }
+
+    /// Sets a file; whether it changed.
+    fn set(&mut self, rel: &str, text: Option<String>) -> bool {
+        if self.get(rel) == text {
+            return false;
+        }
+        self.files.insert(rel.to_owned(), text);
+        true
+    }
+
+    /// Its edits as changes, each file as `format` leaves it (10.13); a file left as it is makes none.
+    fn changes(&self, format: &dyn Format) -> Vec<Change> {
+        let formatted =
+            |rel: &str, t: &String| String::from_utf8(format.format(t.as_bytes(), rel)).unwrap_or_else(|_| t.clone());
+        self.files
+            .iter()
+            .filter_map(|(rel, after)| {
+                let path = ArtifactPath::base(rel).ok()?;
+                let before = self.actual.text(&path).ok().flatten();
+                let after = after.as_ref().map(|t| formatted(rel, t));
+                (before != after).then(|| setup_written(path, before, after))
+            })
+            .collect()
+    }
+}
+
+/// `text` with the `missing` patterns added at its end, under `header` when it lacks it.
+fn with_patterns(text: &str, header: &str, missing: &[&String]) -> String {
+    let mut new = text.to_owned();
+    if !new.is_empty() && !new.ends_with('\n') {
+        new.push('\n');
+    }
+    if !header.is_empty() && !text.lines().any(|l| l.trim() == header) {
+        if !new.is_empty() {
+            new.push('\n');
+        }
+        new.push_str(header);
+        new.push('\n');
+    }
+    for p in missing {
+        new.push_str(p);
+        new.push('\n');
+    }
+    new
+}
+
+/// One action's edit of the overlay in a unit; the files it changed, or why it cannot be judged.
+struct Doing<'a, 'o> {
+    overlay: &'o mut Overlay<'a>,
+    unit: &'o str,
+    runner: &'o dyn SetupRunner,
+    unit_files: &'o dyn Fn(&str) -> Vec<String>,
+    changed: Vec<String>,
+    commands: Vec<Command>,
+}
+
+impl Doing<'_, '_> {
+    fn put(&mut self, rel: String, text: Option<String>) {
+        if self.overlay.set(&rel, text) {
+            self.changed.push(rel);
+        }
+    }
+
+    /// Adds the `packages` the unit lacks, if any.
+    fn add_packages(&mut self, packages: &[DevPackage]) {
+        let missing = self.runner.missing_packages(self.unit, packages);
+        if !missing.is_empty() {
+            self.commands.push(Command::AddPackages { unit: self.unit.to_owned(), packages: missing });
+        }
+    }
+
+    /// The ignore file of each file of the role: the first of the names that exists, else the last.
+    fn ignore_files(&self, e: &IgnoreEdit) -> Vec<String> {
+        let name = |path: &String| {
+            let dir = path.rsplit_once('/').map_or(String::new(), |(d, _)| format!("{d}/"));
+            let names: Vec<String> =
+                e.per.file.iter().map(|t| t.replace("{path}", path).replace("{dir}", &dir)).collect();
+            names.iter().find(|n| self.overlay.exists(n)).or(names.last()).cloned()
+        };
+        (self.unit_files)(&e.per.role).iter().filter_map(name).collect()
+    }
+
+    /// The patterns each ignore file lacks, added (unless a pattern of `unless` matches it).
+    fn ignore(&mut self, e: &IgnoreEdit) {
+        for file in self.ignore_files(e) {
+            let text = self.overlay.get(&file).unwrap_or_default();
+            let have: BTreeSet<&str> = text.lines().map(str::trim).collect();
+            let missing: Vec<&String> = e.patterns.iter().filter(|p| !have.contains(p.as_str())).collect();
+            if !missing.is_empty() && !e.unless.iter().any(|u| u.is_match(&text)) {
+                self.put(file, Some(with_patterns(&text, &e.header, &missing)));
+            }
+        }
+    }
+
+    fn step(&mut self, setup: &Setup, step: &SetupStep) -> Result<(), String> {
+        let unit = self.unit;
+        match step {
+            SetupStep::Toml(_) | SetupStep::Json(_) | SetupStep::Yaml(_) | SetupStep::Ini(_) => {
+                let file = join(unit, step.file().unwrap_or_default());
+                if let Some(edit) = file_edit(step, self.overlay.get(&file).as_deref()) {
+                    self.put(file.clone(), Some(edit.map_err(|e| format!("{file}: {e}"))?));
+                }
+            }
+            SetupStep::Ignore(e) => self.ignore(e),
+            SetupStep::AddTool(tool) => {
+                if let Some(p) = self.runner.tool_package(unit, tool) {
+                    self.add_packages(&[p]);
+                }
+            }
+            SetupStep::Template { file, .. } if self.overlay.exists(&join(unit, file)) => {}
+            SetupStep::Template { file, template } => {
+                let content = setup.templates.get(template).ok_or(format!("no template {template}"))?;
+                self.put(join(unit, file), Some(String::from_utf8_lossy(content.as_bytes()).into_owned()));
+            }
+            SetupStep::Operation { creates: Some(c), .. } if self.overlay.exists(&join(unit, c)) => {}
+            SetupStep::Operation { tool, op, .. } => {
+                self.commands.push(Command::Operation { unit: unit.to_owned(), tool: tool.clone(), op: op.clone() });
+            }
+            SetupStep::Delete(path) if self.overlay.exists(&join(unit, path)) => self.put(join(unit, path), None),
+            SetupStep::Delete(_) => {}
+            SetupStep::Extension { code, value } => match self.runner.extension(code, unit, value) {
+                SetupResponse::NothingToDo => {}
+                SetupResponse::Failed(why) => return Err(why),
+                SetupResponse::Proposed { edits, packages, .. } => {
+                    for e in edits {
+                        match e {
+                            FileEdit::Write { path, content } => self.put(join(unit, &path), Some(content)),
+                            FileEdit::Delete { path } => self.put(join(unit, &path), None),
+                        }
+                    }
+                    self.add_packages(&packages);
+                }
+            },
+        }
+        Ok(())
+    }
+}
+
+/// A setup's `why` as the question says it (05.70, resolution 162): `{why}` joined from the actions' `why`; a `why`
+/// whose `{why}` no action fills is not said, never shown with the placeholder.
+fn rendered_why(template: Option<&str>, whys: &[String]) -> Option<String> {
+    let joined = whys.join("; ");
+    match template {
+        Some(t) if t.contains("{why}") => (!whys.is_empty()).then(|| t.replace("{why}", &joined)),
+        Some(t) => Some(t.to_owned()),
+        None => (!whys.is_empty()).then_some(joined),
+    }
+}
+
+/// The repository paths of the unit's files of the role named `role`.
+fn role_files(facts: &ProjectFacts<'_>, unit: UnitId, role: &str) -> Vec<String> {
+    let Some(r) = forge_packs::ids::RoleName::parse(role).ok().and_then(|name| facts.roles().get(&name)) else {
+        return Vec::new();
+    };
+    let u = facts.units().get(unit);
+    u.files().iter().map(|f| u.path_of(f)).filter(|p| r.matches(facts.files(), facts.units(), p)).collect()
+}
+
+/// A setup's proposal so far: its edits of the overlay and what its actions with something to do did.
+struct Proposing<'a> {
+    overlay: Overlay<'a>,
+    what: Vec<String>,
+    whys: Vec<String>,
+    commands: Vec<Command>,
+}
+
+impl Proposing<'_> {
+    fn add(&mut self, action: &SetupAction, changed: &[String], commands: Vec<Command>) {
+        let line = action.what.replace("{files}", &changed.join(", "));
+        if !self.what.contains(&line) {
+            self.what.push(line);
+        }
+        if let Some(w) = action.why.as_ref().filter(|w| !self.whys.contains(w)) {
+            self.whys.push(w.clone());
+        }
+        self.commands.extend(commands);
+    }
+
+    /// Runs a setup's actions in one unit, each once its `when` holds and the actions it comes `after` made something;
+    /// the failing action's note, if one fails.
+    fn unit<'c>(
+        &mut self,
+        plan: &Plan<'_, 'c>,
+        setup: &'c Setup,
+        unit: UnitId,
+        runner: &dyn SetupRunner,
+    ) -> Result<(), String> {
+        let facts = plan.facts();
+        let dir = facts.units().get(unit).dir().to_owned();
+        let unit_files = |role: &str| role_files(facts, unit, role);
+        let mut made: BTreeSet<&ActionId> = BTreeSet::new();
+        for action in &setup.actions {
+            let when = action.when.is_always() || plan.judge().eval(&action.when, unit).holds();
+            if !when || !action.after.iter().all(|a| made.contains(a)) {
+                continue;
+            }
+            let mut doing = Doing {
+                overlay: &mut self.overlay,
+                unit: &dir,
+                runner,
+                unit_files: &unit_files,
+                changed: Vec::new(),
+                commands: Vec::new(),
+            };
+            doing
+                .step(setup, &action.step)
+                .map_err(|e| format!("{}: {} ({e})", setup.title, action.failed.as_deref().unwrap_or(&action.what)))?;
+            let (changed, commands) = (doing.changed, doing.commands);
+            if !changed.is_empty() || !commands.is_empty() {
+                made.extend(&action.id);
+                self.add(action, &changed, commands);
+            }
+        }
+        Ok(())
+    }
+}
+
+/// The open setups of a project plan, in `order` then id (05.69), each computed on the repository as it is: after
+/// accepting one, the caller proposes again from the new state.
+/// Each written file is as `format` leaves it (10.13).
+pub fn propose(
+    plan: &Plan<'_, '_>,
+    actual: &Actual,
+    runner: &dyn SetupRunner,
+    format: &dyn Format,
+) -> (Vec<SetupProposal>, Vec<String>) {
+    let mut out = Vec::new();
+    let mut notes = Vec::new();
+    let mut setups: Vec<_> = plan.setups().filter(|s| s.binding.proposes()).collect();
+    setups.sort_by(|a, b| (a.setup.order, &a.setup.id).cmp(&(b.setup.order, &b.setup.id)));
+    for planned in setups {
+        let Some(at) = planned.placement.at() else {
+            continue;
+        };
+        let setup = planned.setup;
+        let overlay = Overlay { actual, files: BTreeMap::new() };
+        let mut proposing = Proposing { overlay, what: Vec::new(), whys: Vec::new(), commands: Vec::new() };
+        let before = notes.len();
+        for unit in at.units(plan.facts().units()) {
+            notes.extend(proposing.unit(plan, setup, unit, runner).err());
+        }
+        if notes.len() > before || (proposing.overlay.files.is_empty() && proposing.commands.is_empty()) {
+            continue;
+        }
+        out.push(SetupProposal {
+            setup: setup.id.clone(),
+            title: setup.title.clone(),
+            what: proposing.what,
+            why: rendered_why(setup.why.as_deref(), &proposing.whys),
+            failed: setup.actions.iter().find_map(|a| a.failed.clone()),
+            changes: proposing.overlay.changes(format),
+            commands: proposing.commands,
+        });
+    }
+    (out, notes)
+}
