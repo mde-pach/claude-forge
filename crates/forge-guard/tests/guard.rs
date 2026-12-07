@@ -426,6 +426,9 @@ fn s04_107_an_interpreter_given_no_program_reads_it_from_stdin(#[case] line: &st
 #[case::heredoc_alone("<<", false)]
 #[case::closing_parens(")))", false)]
 #[case::empty("", false)]
+// tree-sitter-bash's scanner reads these past its tables (SIGSEGV on Linux): the tokenizer reads them
+#[case::brace_then_wide_char("ⁱJ{\u{2F8B9}'", false)]
+#[case::brace_range_then_wide_char("deploy prod {1..\u{10FFFF}}", true)]
 fn s04_108_a_line_with_a_syntax_error_is_still_judged(#[case] line: &str, #[case] denied: bool) {
     if denied {
         assert_eq!(denies(&deploy(), line), DEPLOY);

@@ -19,6 +19,9 @@ thread_local! {
 
 /// The tree of `text`, or `None` when tree-sitter cannot give one (the tokenizer then reads it).
 fn tree(text: &str) -> Option<tree_sitter::Tree> {
+    if brace_scan_overreads(text) {
+        return None;
+    }
     PARSER.with(|p| {
         let mut p = p.borrow_mut();
         if p.is_none() {
@@ -27,6 +30,20 @@ fn tree(text: &str) -> Option<tree_sitter::Tree> {
             *p = Some(parser);
         }
         p.as_mut()?.parse(text, None)
+    })
+}
+
+/// tree-sitter-bash 0.25.1's scanner reads a brace range (`{1..2}`) with C `isdigit` on the code point after `{`
+/// and its digits, and after `..` and its digits; past 255 that reads outside glibc's table and can crash
+/// (tree-sitter/tree-sitter-bash#361, fix in #348). Such text is left to the tokenizer.
+fn brace_scan_overreads(text: &str) -> bool {
+    let wide = |c: Option<char>| c.is_some_and(|c| u32::from(c) > 0xFF);
+    text.match_indices('{').any(|(i, _)| {
+        let rest = text[i + 1..].trim_start_matches(|c: char| c.is_ascii_digit());
+        wide(rest.chars().next())
+            || rest
+                .strip_prefix("..")
+                .is_some_and(|r| wide(r.trim_start_matches(|c: char| c.is_ascii_digit()).chars().next()))
     })
 }
 
