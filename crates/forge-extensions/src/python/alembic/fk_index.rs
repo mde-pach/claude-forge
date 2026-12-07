@@ -33,65 +33,73 @@ pub(crate) fn check(call: &Call<'_>) -> Answer {
 /// The foreign key columns of a body (its lines, the first being line index `first`, from 0) that no index leads
 /// with, with the line of their foreign key.
 fn unindexed(body: &[String], first: usize) -> Vec<(String, u32)> {
-    let mut s = String::new();
-    let mut starts = Vec::new();
-    for l in body {
-        starts.push(s.len());
-        s.push_str(l);
-        s.push('\n');
-    }
-    let line_of = |p: usize| line_no(first + starts.iter().rposition(|&st| st <= p).unwrap_or(0));
-    let bytes = s.as_bytes();
-    let mut fk: Vec<(String, u32)> = Vec::new();
-    let mut covered: BTreeSet<String> = BTreeSet::new();
+    let s: String = body.iter().flat_map(|l| [l.as_str(), "\n"]).collect();
+    let line_of = |p: usize| line_no(first + s[..p].matches('\n').count());
     let call = regex!(
         r"(?:^|[^A-Za-z0-9_])(Column|ForeignKeyConstraint|create_foreign_key|create_index|PrimaryKeyConstraint|UniqueConstraint|Index)\("
     );
+    let mut cols = Columns::default();
     let mut off = 0;
     while let Some(c) = call.captures(&s[off..]) {
-        let name = c[1].to_owned();
         let po = off + c.get(0).map_or(0, |m| m.end()) - 1;
-        let pc = close_of(bytes, po);
-        let args = &s[po + 1..pc.max(po + 1)];
-        let mut add_fk = |col: String| {
-            if !col.is_empty() && !fk.iter().any(|(c, _)| *c == col) {
-                fk.push((col, line_of(po)));
-            }
-        };
-        match name.as_str() {
-            "Column" => {
-                if regex!(r#"^[ \t\n]*["']"#).is_match(args) {
-                    let col = strings(args, Strings::First).pop().unwrap_or_default().to_lowercase();
-                    if regex!(r"(?:^|[^A-Za-z0-9_])ForeignKey\(").is_match(args) {
-                        add_fk(col.clone());
-                    }
-                    if regex!(r"(index|primary_key|unique)[ \t]*=[ \t]*True").is_match(args) {
-                        covered.insert(col);
-                    }
-                }
-            }
-            "ForeignKeyConstraint" | "create_foreign_key" => {
-                add_fk(strings(first_list(args), Strings::First).pop().unwrap_or_default().to_lowercase());
-            }
-            "create_index" => {
-                covered.extend(strings(first_list(args), Strings::First).into_iter().map(|c| c.to_lowercase()))
-            }
-            "Index" => covered.extend(strings(args, Strings::All).get(1).map(|c| c.to_lowercase())),
-            _ => covered.extend(strings(args, Strings::First).into_iter().map(|c| c.to_lowercase())),
-        }
+        let pc = close_of(s.as_bytes(), po);
+        cols.read(&c[1], &s[po + 1..pc.max(po + 1)], line_of(po));
         off = po + 1;
     }
-    let upper = s.to_uppercase();
-    for m in regex!(r"CREATE[ \t\n]+(?:UNIQUE[ \t\n]+)?INDEX[^(]*\([ \t\n]*").find_iter(&upper) {
-        let t: String = upper[m.end()..]
-            .chars()
-            .take_while(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || *c == '_' || *c == '"')
-            .filter(|c| *c != '"')
-            .collect();
-        covered.insert(t.to_lowercase());
-    }
+    cols.covered.extend(sql_indexed(&s));
+    let Columns { mut fk, covered } = cols;
     fk.retain(|(col, _)| !covered.contains(col));
     fk
+}
+
+/// The foreign key columns met, with the line of their foreign key, and the columns an index leads with.
+#[derive(Default)]
+struct Columns {
+    fk: Vec<(String, u32)>,
+    covered: BTreeSet<String>,
+}
+
+impl Columns {
+    fn foreign_key(&mut self, col: String, line: u32) {
+        if !col.is_empty() && !self.fk.iter().any(|(c, _)| *c == col) {
+            self.fk.push((col, line));
+        }
+    }
+
+    /// What one call `name(args)`, at `line`, says.
+    fn read(&mut self, name: &str, args: &str, line: u32) {
+        let lower = |v: Vec<String>| v.into_iter().map(|c| c.to_lowercase());
+        let first = |t: &str| strings(t, Strings::First).pop().unwrap_or_default().to_lowercase();
+        match name {
+            "Column" if regex!(r#"^[ \t\n]*["']"#).is_match(args) => {
+                let col = first(args);
+                if regex!(r"(?:^|[^A-Za-z0-9_])ForeignKey\(").is_match(args) {
+                    self.foreign_key(col.clone(), line);
+                }
+                if regex!(r"(index|primary_key|unique)[ \t]*=[ \t]*True").is_match(args) {
+                    self.covered.insert(col);
+                }
+            }
+            "Column" => {}
+            "ForeignKeyConstraint" | "create_foreign_key" => self.foreign_key(first(first_list(args)), line),
+            "create_index" => self.covered.extend(lower(strings(first_list(args), Strings::First))),
+            "Index" => self.covered.extend(lower(strings(args, Strings::All)).nth(1)),
+            _ => self.covered.extend(lower(strings(args, Strings::First))),
+        }
+    }
+}
+
+/// The columns `CREATE INDEX` statements of `s` lead with, lowercase.
+fn sql_indexed(s: &str) -> Vec<String> {
+    let upper = s.to_uppercase();
+    let lead = |rest: &str| -> String {
+        let name = |c: &char| c.is_ascii_uppercase() || c.is_ascii_digit() || *c == '_' || *c == '"';
+        rest.chars().take_while(name).filter(|c| *c != '"').collect::<String>().to_lowercase()
+    };
+    regex!(r"CREATE[ \t\n]+(?:UNIQUE[ \t\n]+)?INDEX[^(]*\([ \t\n]*")
+        .find_iter(&upper)
+        .map(|m| lead(&upper[m.end()..]))
+        .collect()
 }
 
 /// Which quoted strings [`strings`] gives.

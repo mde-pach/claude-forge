@@ -206,56 +206,9 @@ impl Triggers {
     pub fn fire(&self, call: &HookCall<'_>, memory: &TriggerMemory) -> Fired {
         let mut memory = memory.clone();
         let mut requests = Vec::new();
-        for t in &self.list {
-            if t.event != call.event
-                || !(t.tools.is_empty() || call.tool.is_some_and(|x| t.tools.iter().any(|y| y == x)))
-            {
-                continue;
-            }
-            let items: Vec<&Value> = match &t.each {
-                Some(p) => p.get(call.input).and_then(Value::as_array).map(|a| a.iter().collect()).unwrap_or_default(),
-                None => vec![call.input],
-            };
-            let mut texts = Vec::new();
-            for item in items {
-                if !t.holds_on(item) {
-                    continue;
-                }
-                let once = t.once.as_ref().and_then(|p| p.text(item));
-                if let Some(v) = &once
-                    && memory.once.get(&t.id).is_some_and(|s| s.contains(v))
-                {
-                    continue;
-                }
-                match (&t.keep, &t.request) {
-                    (Some(Keep { key, text }), _) => {
-                        if let (Some(k), Some(v)) = (key.text(item), join(text.iter().filter_map(|p| p.text(item)))) {
-                            memory.kept.entry(t.id.clone()).or_default().insert(k, v);
-                        }
-                    }
-                    (None, alts) => {
-                        let Some(text) = alts.iter().flatten().find_map(|alt| {
-                            join(alt.iter().filter_map(|part| match part {
-                                Part::Path(p) => p.text(item),
-                                Part::Kept { kept, key } => {
-                                    let k = key.text(item)?;
-                                    memory.kept.get(kept).and_then(|m| m.get(&k)).cloned()
-                                }
-                            }))
-                        }) else {
-                            continue;
-                        };
-                        if is_claude_code_message(&text) {
-                            continue;
-                        }
-                        if let Some(v) = once {
-                            memory.once.entry(t.id.clone()).or_default().insert(v);
-                        }
-                        texts.push(text);
-                    }
-                }
-            }
-            if let Some(text) = join(texts.into_iter()) {
+        for t in self.list.iter().filter(|t| t.listens_to(call)) {
+            let texts = t.items(call.input).into_iter().filter_map(|item| t.fire_on(item, &mut memory));
+            if let Some(text) = join(texts) {
                 requests.push(Request { trigger: t.id.clone(), text });
             }
         }
@@ -264,10 +217,55 @@ impl Triggers {
 }
 
 impl Trigger {
+    /// Whether it reads `call`: its event, and one of its tools when it names any.
+    fn listens_to(&self, call: &HookCall<'_>) -> bool {
+        self.event == call.event
+            && (self.tools.is_empty() || call.tool.is_some_and(|x| self.tools.iter().any(|y| y == x)))
+    }
+
+    /// The items it reads in `input`: the array at `each`, or the input itself.
+    fn items<'v>(&self, input: &'v Value) -> Vec<&'v Value> {
+        match &self.each {
+            Some(p) => p.get(input).and_then(Value::as_array).map(|a| a.iter().collect()).unwrap_or_default(),
+            None => vec![input],
+        }
+    }
+
     /// Its `match` on one item (or the input).
     fn holds_on(&self, item: &Value) -> bool {
         let is = |p: &DotPath, want: &str| p.get(item).and_then(Value::as_str) == Some(want);
         self.matches.iter().all(|(p, v)| is(p, v))
+    }
+
+    /// What it does on one item: a keeping trigger keeps its text, a requesting one gives its request text.
+    fn fire_on(&self, item: &Value, memory: &mut TriggerMemory) -> Option<String> {
+        if !self.holds_on(item) {
+            return None;
+        }
+        let once = self.once.as_ref().and_then(|p| p.text(item));
+        if once.as_ref().is_some_and(|v| memory.once.get(&self.id).is_some_and(|s| s.contains(v))) {
+            return None;
+        }
+        if let Some(Keep { key, text }) = &self.keep {
+            if let (Some(k), Some(v)) = (key.text(item), join(text.iter().filter_map(|p| p.text(item)))) {
+                memory.kept.entry(self.id.clone()).or_default().insert(k, v);
+            }
+            return None;
+        }
+        let text = self.request_text(item, memory).filter(|text| !is_claude_code_message(text))?;
+        if let Some(v) = once {
+            memory.once.entry(self.id.clone()).or_default().insert(v);
+        }
+        Some(text)
+    }
+
+    /// The text of its first request alternative that gives one.
+    fn request_text(&self, item: &Value, memory: &TriggerMemory) -> Option<String> {
+        let part = |part: &Part| match part {
+            Part::Path(p) => p.text(item),
+            Part::Kept { kept, key } => memory.kept.get(kept)?.get(&key.text(item)?).cloned(),
+        };
+        self.request.iter().flatten().find_map(|alt| join(alt.iter().filter_map(part)))
     }
 }
 

@@ -43,48 +43,46 @@ pub(super) fn counted<T: Located + Clone>(
     changed: &dyn Fn(&str) -> bool,
     gone: &dyn Fn(&str) -> bool,
 ) -> Vec<T> {
+    let (touched, others): (Vec<&T>, Vec<&T>) = now.iter().partition(|h| touches(*h, changed));
     let mut base_n: BTreeMap<(String, String), usize> = BTreeMap::new();
     for b in base.iter().filter(|b| !touches(*b, changed)) {
         *base_n.entry((b.path().to_owned(), b.key())).or_default() += 1;
     }
-    let mut groups: BTreeMap<(String, String), Vec<&T>> = BTreeMap::new();
-    let mut out: Vec<T> = Vec::new();
-    for h in now {
-        if touches(h, changed) {
-            out.push(h.clone());
-        } else {
-            groups.entry((h.path().to_owned(), h.key())).or_default().push(h);
-        }
-    }
-    let mut elsewhere: Vec<&T> = Vec::new();
-    for (key, mut hs) in groups {
-        let had = base_n.get(&key).copied().unwrap_or(0);
-        if hs.len() <= had {
-            if let Some(n) = base_n.get_mut(&key) {
-                *n -= hs.len();
-            }
-            continue;
-        }
-        base_n.remove(&key);
-        hs.sort_by_key(|h| h.line());
-        let n = hs.len() - had;
-        elsewhere.extend(hs.into_iter().take(n));
-    }
+    let elsewhere = beyond_base(others, &mut base_n);
     // moved code: what is left of the base in files the change deleted or renamed
     let mut moved: BTreeMap<String, usize> = BTreeMap::new();
-    for ((path, key), n) in &base_n {
-        if *n > 0 && gone(path) {
-            *moved.entry(key.clone()).or_default() += n;
-        }
+    for ((_, key), n) in base_n.iter().filter(|((path, _), _)| gone(path)) {
+        *moved.entry(key.clone()).or_default() += n;
     }
+    let mut out: Vec<T> = touched.into_iter().cloned().collect();
     for h in elsewhere {
-        if let Some(n) = moved.get_mut(&h.key()).filter(|n| **n > 0) {
-            *n -= 1;
-            continue;
+        match moved.get_mut(&h.key()).filter(|n| **n > 0) {
+            Some(n) => *n -= 1,
+            None => out.push(h.clone()),
         }
-        out.push(h.clone());
     }
     out.sort_by(|a, b| (a.path(), a.line()).cmp(&(b.path(), b.line())));
+    out
+}
+
+/// Of `found`, by file and key, those beyond as many as the base had (the first by line); `base_n` is left with the
+/// base's counts they did not use.
+fn beyond_base<'t, T: Located>(found: Vec<&'t T>, base_n: &mut BTreeMap<(String, String), usize>) -> Vec<&'t T> {
+    let mut groups: BTreeMap<(String, String), Vec<&T>> = BTreeMap::new();
+    for h in found {
+        groups.entry((h.path().to_owned(), h.key())).or_default().push(h);
+    }
+    let mut out = Vec::new();
+    for (key, mut hs) in groups {
+        let had = base_n.remove(&key).unwrap_or(0);
+        if hs.len() <= had {
+            base_n.insert(key, had - hs.len());
+            continue;
+        }
+        hs.sort_by_key(|h| h.line());
+        let n = hs.len() - had;
+        out.extend(hs.into_iter().take(n));
+    }
     out
 }
 

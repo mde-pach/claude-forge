@@ -85,39 +85,28 @@ pub fn deliver(
 ) -> Delivery {
     let mut out = Delivery::default();
     let selected_ids: BTreeSet<&CapabilityId> = selected.iter().map(|c| c.id()).collect();
-    let mut inject: Vec<&ActiveCapability<'_>> = Vec::new();
-    let mut on_demand: Vec<&ActiveCapability<'_>> = Vec::new();
-    for c in selected {
-        if given_before.contains(c.id()) {
-            continue;
-        }
-        if c.capability.yields_to.iter().any(|y| selected_ids.contains(y) || given_before.contains(y)) {
-            out.yielded.push(c.id().clone());
-            continue;
-        }
-        match c.deliver() {
-            Deliver::Inject => inject.push(c),
-            Deliver::OnDemand => on_demand.push(c),
-        }
-    }
+    let yields = |c: &ActiveCapability<'_>| {
+        c.capability.yields_to.iter().any(|y| selected_ids.contains(y) || given_before.contains(y))
+    };
+    let (yielded, offered): (Vec<_>, Vec<_>) =
+        selected.iter().copied().filter(|c| !given_before.contains(c.id())).partition(|c| yields(c));
+    out.yielded = yielded.iter().map(|c| c.id().clone()).collect();
+    let (inject, on_demand): (Vec<_>, Vec<_>) =
+        offered.into_iter().partition(|c| matches!(c.deliver(), Deliver::Inject));
 
-    let mut texts: Vec<(&ActiveCapability<'_>, String)> = Vec::new();
     let mut lines: Vec<(&ActiveCapability<'_>, String)> = Vec::new();
     for c in on_demand {
-        let mut with = lines.clone();
-        with.push((c, on_demand_line(c)));
-        if section_len(&with) <= budget.chars {
-            lines = with;
-        } else {
+        lines.push((c, on_demand_line(c)));
+        if section_len(&lines) > budget.chars {
+            lines.pop();
             out.left_out.push(c.id().clone());
         }
     }
+    let mut texts: Vec<(&ActiveCapability<'_>, String)> = Vec::new();
     for c in inject {
-        let mut with = texts.clone();
-        with.push((c, c.capability.text.trim_end().to_owned()));
-        if total_len(&with, &lines) <= budget.chars {
-            texts = with;
-        } else {
+        texts.push((c, c.capability.text.trim_end().to_owned()));
+        if total_len(&texts, &lines) > budget.chars {
+            texts.pop();
             out.as_lines.push(c.id().clone());
             lines.push((c, on_demand_line(c)));
         }
@@ -131,20 +120,19 @@ pub fn deliver(
     dropped.reverse();
     out.left_out.extend(dropped);
 
-    let mut parts: Vec<String> = texts.iter().map(|(_, t)| t.clone()).collect();
-    if !lines.is_empty() {
-        let mut s = ON_DEMAND_HEADING.to_owned();
-        for (_, l) in &lines {
-            s.push('\n');
-            s.push_str(l);
-        }
-        parts.push(s);
-    }
-    out.text = parts.join(BLANK_LINE);
+    out.text = render(&texts, &lines);
     out.given = texts.iter().chain(lines.iter()).map(|(c, _)| c.id().clone()).collect();
     out.texts = texts.into_iter().map(|(_, t)| t).collect();
     out.lines = lines.into_iter().map(|(_, l)| l).collect();
     out
+}
+
+/// The injected texts, then the on-demand lines under their heading, a blank line between parts.
+fn render(texts: &Parts<'_, '_>, lines: &Parts<'_, '_>) -> String {
+    let section = (!lines.is_empty()).then(|| {
+        std::iter::once(ON_DEMAND_HEADING).chain(lines.iter().map(|(_, l)| l.as_str())).collect::<Vec<_>>().join("\n")
+    });
+    texts.iter().map(|(_, t)| t.clone()).chain(section).collect::<Vec<_>>().join(BLANK_LINE)
 }
 
 fn len(s: &str) -> usize {

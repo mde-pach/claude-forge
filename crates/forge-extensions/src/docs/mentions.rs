@@ -11,7 +11,7 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 
 use crate::support::text::{has_word, occurrences};
-use crate::support::{Answer, Call, candidate, regex};
+use crate::support::{Answer, Call, ExtError, candidate, regex};
 
 /// The data the code reads.
 pub(crate) const DATA: &str = "docs-mentions";
@@ -54,6 +54,16 @@ impl Lang {
             _ => None,
         }
     }
+
+    /// The definitions of one changed line, read as the language.
+    fn defs(self, side: Side, line: &str, keep: &dyn Fn(&str) -> bool, defs: &mut Defs) {
+        let t = line.trim_start_matches([' ', '\t']).trim_end_matches([' ', '\t', '\r']);
+        match self {
+            _ if t.is_empty() => {}
+            Lang::Python => python_defs(side, line, t, keep, defs),
+            Lang::Script => script_defs(side, t, keep, defs),
+        }
+    }
 }
 
 /// Which side of the change a line is on.
@@ -64,39 +74,45 @@ enum Side {
 }
 
 pub(crate) fn check(call: &Call<'_>) -> Answer {
-    let mut found = Vec::new();
+    let hits = hits(call)?;
+    let found =
+        (!hits.is_empty()).then(|| candidate(Location::Nowhere(Nowhere::Nowhere), message(&hits), call.severity()));
+    Ok(ActionResponse::ran(found.into_iter().collect(), Attribution::SelfAttributed))
+}
+
+/// The doc lines that mention a changed identifier, as `file:line id`; none when a doc changed.
+fn hits(call: &Call<'_>) -> Result<Vec<String>, ExtError> {
     let change = call.the_change()?;
     let docs = call.role(DOCS)?;
     if change.changed.iter().any(|f| docs.contains(f)) {
-        return Ok(ActionResponse::ran(found, Attribution::SelfAttributed));
+        return Ok(Vec::new());
     }
     let data: Data = call.data(DATA)?;
-    let common: HashSet<String> = data.common.into_iter().collect();
-    let ids = changed_ids(call, &common)?;
+    let ids = changed_ids(call, &data.common.into_iter().collect())?;
     if ids.ids.is_empty() {
-        return Ok(ActionResponse::ran(found, Attribution::SelfAttributed));
+        return Ok(Vec::new());
     }
     let mut hits = Vec::new();
     for f in docs {
         let Some(text) = call.read(f)? else { continue };
-        if !ids.ids.iter().any(|id| text.contains(id.as_str())) {
-            continue;
+        if ids.ids.iter().any(|id| text.contains(id.as_str())) {
+            hits.extend(mentions(&text, &ids).into_iter().map(|(line, id)| format!("{f}:{line} {id}")));
         }
-        hits.extend(mentions(&text, &ids).into_iter().map(|(line, id)| format!("{f}:{line} {id}")));
     }
-    if !hits.is_empty() {
-        let mut msg =
-            String::from("These docs mention identifiers you changed; check they still describe the behaviour:");
-        for h in hits.iter().take(SHOWN) {
-            msg.push_str("\n  - ");
-            msg.push_str(h);
-        }
-        if hits.len() > SHOWN {
-            msg.push_str(&format!("\n  (and {} more)", hits.len() - SHOWN));
-        }
-        found.push(candidate(Location::Nowhere(Nowhere::Nowhere), msg, call.severity()));
+    Ok(hits)
+}
+
+/// The candidate's message: the first hits, and how many more.
+fn message(hits: &[String]) -> String {
+    let mut msg = String::from("These docs mention identifiers you changed; check they still describe the behaviour:");
+    for h in hits.iter().take(SHOWN) {
+        msg.push_str("\n  - ");
+        msg.push_str(h);
     }
-    Ok(ActionResponse::ran(found, Attribution::SelfAttributed))
+    if hits.len() > SHOWN {
+        msg.push_str(&format!("\n  (and {} more)", hits.len() - SHOWN));
+    }
+    msg
 }
 
 /// The lines (from 1) of a doc's text that mention a changed identifier, with the identifier.
@@ -108,14 +124,7 @@ fn mentions<'i>(text: &str, ids: &'i ChangedIds) -> Vec<(usize, &'i str)> {
             fence = !fence;
             continue;
         }
-        let hit = ids.ids.iter().find(|id| {
-            if fence {
-                if ids.params.contains(*id) { in_code(l, id) } else { has_word(l, id) }
-            } else {
-                has_word(&split_ticks(l, true), id) || qualified(&split_ticks(l, false), id)
-            }
-        });
-        if let Some(id) = hit {
+        if let Some(id) = ids.ids.iter().find(|id| ids.in_line(l, id, fence)) {
             out.push((i + 1, id.as_str()));
         }
     }
@@ -127,6 +136,17 @@ fn mentions<'i>(text: &str, ids: &'i ChangedIds) -> Vec<(usize, &'i str)> {
 struct ChangedIds {
     ids: BTreeSet<String>,
     params: HashSet<String>,
+}
+
+impl ChangedIds {
+    /// Whether line `l` mentions `id`: in a fenced block (`fence`) as code uses it, else in code spans or qualified.
+    fn in_line(&self, l: &str, id: &str, fence: bool) -> bool {
+        match (fence, self.params.contains(id)) {
+            (true, true) => in_code(l, id),
+            (true, false) => has_word(l, id),
+            (false, _) => has_word(&split_ticks(l, true), id) || qualified(&split_ticks(l, false), id),
+        }
+    }
 }
 
 /// The definitions removed and added by the change, each as `(identifier, line text)`, and the parameters.
@@ -165,23 +185,12 @@ fn changed_ids(call: &Call<'_>, common: &HashSet<String>) -> Result<ChangedIds, 
     let deleted: Vec<String> = call.change().map(|c| c.deleted().cloned().collect()).unwrap_or_default();
     let mut defs = Defs::default();
     let mut seen = BTreeSet::new();
-    for f in call.files().iter().chain(&deleted) {
-        if !seen.insert(f.as_str()) || tests.contains(f) {
-            continue;
-        }
+    for f in call.files().iter().chain(&deleted).filter(|f| seen.insert(f.as_str()) && !tests.contains(*f)) {
         let Some(lang) = Lang::of(f) else { continue };
         let removed = call.removed_lines(f)?.into_iter().map(|l| (Side::Removed, l));
         let added = call.added_lines(f)?.into_iter().map(|(_, l)| (Side::Added, l));
         for (side, line) in removed.chain(added) {
-            let line = line.as_str();
-            let t = line.trim_start_matches([' ', '\t']).trim_end_matches([' ', '\t', '\r']);
-            if t.is_empty() {
-                continue;
-            }
-            match lang {
-                Lang::Python => python_defs(side, line, t, &keep, &mut defs),
-                Lang::Script => script_defs(side, t, &keep, &mut defs),
-            }
+            lang.defs(side, &line, &keep, &mut defs);
         }
     }
     let mut ids: BTreeSet<String> =
@@ -197,37 +206,28 @@ fn python_defs(side: Side, line: &str, t: &str, keep: &dyn Fn(&str) -> bool, def
     if t.starts_with('#') {
         return;
     }
-    let mut def = |id: String| {
-        if keep(&id) {
-            defs.def(side, id, t);
-        }
-    };
-    if let Some(m) = regex!(r"^(?:async[ \t]+)?def[ \t]+").find(t) {
-        let s = &t[m.end()..];
-        def(ident(s));
-        if let Some(i) = s.find('(') {
-            for p in s[i + 1..].split(',') {
-                let p = p.trim_start_matches([' ', '\t', '*']);
-                if regex!(r"^[A-Za-z_]").is_match(p) {
-                    let id = ident(p);
-                    if keep(&id) {
-                        defs.param(side, id);
-                    }
-                }
-            }
-        }
-    } else if let Some(s) = t.strip_prefix("class") {
-        if s.starts_with([' ', '\t']) {
-            def(ident(s));
-        }
-    } else if let Some(c) = regex!(r"^[A-Za-z_][A-Za-z0-9_]*[ \t]*:[ \t]*([^ \t=].*)$").captures(t) {
-        let r = &c[1];
-        if r.contains('=') || regex!(r"^[A-Za-z_][A-Za-z0-9_.]*(\[.*)?([ \t]*\|[ \t]*[^ \t]+)*[ \t]*,?$").is_match(r) {
-            def(ident(t));
-        }
-    } else if regex!(r"^[A-Za-z_][A-Za-z0-9_]*[ \t]*=[^=]").is_match(line) {
-        def(ident(line));
+    let def = regex!(r"^(?:async[ \t]+)?def[ \t]+").find(t).map(|m| &t[m.end()..]);
+    if let Some(id) = def.map(ident).or_else(|| python_name(line, t)).filter(|id| keep(id)) {
+        defs.def(side, id, t);
     }
+    let params = def.and_then(|s| s.split_once('(')).map_or("", |(_, p)| p);
+    let params = params.split(',').map(|p| p.trim_start_matches([' ', '\t', '*']));
+    for id in params.filter(|p| regex!(r"^[A-Za-z_]").is_match(p)).map(ident).filter(|id| keep(id)) {
+        defs.param(side, id);
+    }
+}
+
+/// The name a Python line other than a `def` defines: a class, an annotated name or a module-level assignment.
+fn python_name(line: &str, t: &str) -> Option<String> {
+    if let Some(s) = t.strip_prefix("class") {
+        return s.starts_with([' ', '\t']).then(|| ident(s));
+    }
+    if let Some(c) = regex!(r"^[A-Za-z_][A-Za-z0-9_]*[ \t]*:[ \t]*([^ \t=].*)$").captures(t) {
+        let r = &c[1];
+        let typed = regex!(r"^[A-Za-z_][A-Za-z0-9_.]*(\[.*)?([ \t]*\|[ \t]*[^ \t]+)*[ \t]*,?$").is_match(r);
+        return (r.contains('=') || typed).then(|| ident(t));
+    }
+    regex!(r"^[A-Za-z_][A-Za-z0-9_]*[ \t]*=[^=]").is_match(line).then(|| ident(line))
 }
 
 /// The definitions of one changed TypeScript or JavaScript line (trimmed).

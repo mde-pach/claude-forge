@@ -159,12 +159,12 @@ fn first(s: &str, n: usize) -> String {
 
 /// A word that reads as a subcommand: plain, lowercase letters, digits and dashes.
 fn subcommand(w: &Word) -> Option<&str> {
+    if w.quoted || w.dynamic {
+        return None;
+    }
     let t = w.text.as_str();
-    let ok = !w.quoted
-        && !w.dynamic
-        && (1..=32).contains(&t.len())
-        && t.starts_with(|c: char| c.is_ascii_lowercase())
-        && t.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-');
+    let plain = |c: char| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-';
+    let ok = (1..=32).contains(&t.len()) && t.starts_with(|c: char| c.is_ascii_lowercase()) && t.chars().all(plain);
     ok.then_some(t)
 }
 

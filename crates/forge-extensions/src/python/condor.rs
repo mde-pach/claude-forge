@@ -305,20 +305,21 @@ fn in_class_body(source: &str, line: u32) -> bool {
 /// Whether the unit publishes a Python library: its `pyproject.toml` names a project with a build backend, no
 /// scripts, classifiers, none `Private ::`, and the unit has no `manage.py` at its top.
 fn library(unit: &FileView) -> Result<Use, ExtError> {
-    let Some(doc) = unit.read_text("pyproject.toml")?.and_then(|t| forge_core::toml_doc::parse(&t).ok()) else {
-        return Ok(Use::Application);
-    };
-    let project = doc.get("project");
+    let doc = unit.read_text("pyproject.toml")?.and_then(|t| forge_core::toml_doc::parse(&t).ok());
+    let published = doc.as_ref().is_some_and(publishes) && !unit.is_file("manage.py");
+    Ok(if published { Use::Library } else { Use::Application })
+}
+
+/// Whether a `pyproject.toml` names a project with a build backend, no scripts, and classifiers, none `Private ::`.
+fn publishes(doc: &Value) -> bool {
+    let Some(project) = doc.get("project") else { return false };
     let classifiers: Vec<&str> = project
-        .and_then(|p| p.get("classifiers"))
+        .get("classifiers")
         .and_then(Value::as_array)
         .map(|a| a.iter().filter_map(Value::as_str).collect())
         .unwrap_or_default();
-    let published = project.and_then(|p| p.get("name")).is_some_and(Value::is_string)
-        && doc.get("build-system").is_some()
-        && project.is_some_and(|p| p.get("scripts").is_none() && p.get("gui-scripts").is_none())
-        && !unit.is_file("manage.py")
-        && !classifiers.is_empty()
-        && !classifiers.iter().any(|c| c.starts_with("Private ::"));
-    Ok(if published { Use::Library } else { Use::Application })
+    let built = project.get("name").is_some_and(Value::is_string) && doc.get("build-system").is_some();
+    let scripts = project.get("scripts").is_some() || project.get("gui-scripts").is_some();
+    let public = !classifiers.is_empty() && !classifiers.iter().any(|c| c.starts_with("Private ::"));
+    built && !scripts && public
 }
