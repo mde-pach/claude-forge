@@ -488,28 +488,19 @@ impl NameSource {
         for (a, b) in blocks {
             match &self.pattern {
                 Some(p) => {
-                    for (i, l) in lines.iter().enumerate().take(b + 1).skip(a) {
-                        for c in p.regex().captures_iter(l).filter_map(Result::ok) {
-                            if let Some(m) = c.get(1) {
-                                out.push((m.as_str().to_owned(), line_no(i)));
-                            }
-                        }
-                    }
+                    out.extend((a..=b).flat_map(|i| p.firsts(lines[i]).map(move |n| (n.to_owned(), line_no(i)))))
                 }
-                None => {
-                    let held = self.has.as_ref().is_none_or(|h| lines[a..=b].iter().any(|l| h.is_match(l)));
-                    let name = self
-                        .within
-                        .as_ref()
-                        .and_then(|blk| blk.from.regex().captures(lines[a]).ok().flatten())
-                        .and_then(|c| c.get(1).map(|m| m.as_str().to_owned()));
-                    if let (true, Some(n)) = (held, name) {
-                        out.push((n, line_no(a)));
-                    }
-                }
+                None => out.extend(self.block_name(&lines[a..=b]).map(|n| (n, line_no(a)))),
             }
         }
         Some(out)
+    }
+
+    /// The name a `within` block declares on its first line, when it holds `has`.
+    fn block_name(&self, block: &[&str]) -> Option<String> {
+        let held = self.has.as_ref().is_none_or(|h| block.iter().any(|l| h.is_match(l)));
+        let captures = self.within.as_ref()?.from.regex().captures(block[0]).ok().flatten()?;
+        captures.get(1).filter(|_| held).map(|m| m.as_str().to_owned())
     }
 }
 
@@ -522,22 +513,17 @@ impl Names {
         let mut seen = std::collections::BTreeSet::new();
         let mut names: Vec<(String, u32)> = found.into_iter().filter(|(n, _)| seen.insert(n.clone())).collect();
         if self.new.is_some() {
-            let mut then: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
-            if let Some(b) = base {
-                let lines: Vec<&str> = b.lines().collect();
-                then.extend(self.first.iter().filter_map(|s| s.names(&lines)).flatten().map(|(n, _)| n));
-                for k in self.known.iter().flatten() {
-                    for l in &lines {
-                        for c in k.regex().captures_iter(l).filter_map(Result::ok) {
-                            if let Some(m) = c.get(1) {
-                                then.insert(m.as_str().to_owned());
-                            }
-                        }
-                    }
-                }
-            }
+            let then = base.map(|b| self.had(b)).unwrap_or_default();
             names.retain(|(n, _)| !then.contains(n));
         }
         names
+    }
+
+    /// The names a base copy had, by any source or `known`.
+    fn had(&self, base: &str) -> std::collections::BTreeSet<String> {
+        let lines: Vec<&str> = base.lines().collect();
+        let by_source = self.first.iter().filter_map(|s| s.names(&lines)).flatten().map(|(n, _)| n);
+        let known = self.known.iter().flatten().flat_map(|k| lines.iter().flat_map(|l| k.firsts(l)));
+        by_source.chain(known.map(str::to_owned)).collect()
     }
 }

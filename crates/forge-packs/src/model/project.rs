@@ -118,18 +118,19 @@ impl Parsing<'_> {
 
     /// `packs`: the packs added and removed, loaded, and not both.
     fn packs(&mut self, packs: wire::project::Packs) {
-        for (field, list) in [("add", packs.add), ("remove", packs.remove)] {
-            for (i, id) in list.unwrap_or_default().into_iter().enumerate() {
-                let pointer = ptr(&ptr("/packs", field), i);
-                match PackId::parse(&id) {
-                    Err(e) => self.issues.error(self.file, pointer, e.to_string()),
-                    Ok(id) if self.catalog.pack(&id).is_none() => self.note(pointer, format!("no pack {id} is loaded")),
-                    Ok(id) if field == "add" => {
-                        self.out.add.insert(id);
-                    }
-                    Ok(id) => {
-                        self.out.remove.insert(id);
-                    }
+        let lists = [("add", packs.add), ("remove", packs.remove)];
+        let entries =
+            lists.into_iter().flat_map(|(f, l)| l.unwrap_or_default().into_iter().enumerate().map(move |e| (f, e)));
+        for (field, (i, id)) in entries {
+            let pointer = ptr(&ptr("/packs", field), i);
+            match PackId::parse(&id) {
+                Err(e) => self.issues.error(self.file, pointer, e.to_string()),
+                Ok(id) if self.catalog.pack(&id).is_none() => self.note(pointer, format!("no pack {id} is loaded")),
+                Ok(id) if field == "add" => {
+                    self.out.add.insert(id);
+                }
+                Ok(id) => {
+                    self.out.remove.insert(id);
                 }
             }
         }
@@ -163,27 +164,28 @@ impl Parsing<'_> {
             self.issues.error(self.file, pointer, "give file, text or both");
             return;
         }
-        let rule = match RuleId::parse(&entry.rule) {
-            Ok(r) => r,
-            Err(e) => return self.issues.error(self.file, ptr(&pointer, "rule"), e.to_string()),
-        };
-        if self.catalog.rule(&rule).is_none() {
-            let is_pack = PackId::parse(rule.as_str()).ok().is_some_and(|p| self.catalog.pack(&p).is_some());
-            let message = if is_pack {
-                format!("{rule} is a pack: accept names a rule")
-            } else {
-                format!("no rule {rule} is loaded")
-            };
-            return self.note(ptr(&pointer, "rule"), message);
+        let Some(rule) = self.accepted_rule(ptr(&pointer, "rule"), &entry.rule) else { return };
+        match entry.file.map(|g| crate::load::globs::files(&[g])).transpose() {
+            Ok(file) => self.out.accept.push(Accept { rule, file, text: entry.text, reason: entry.reason }),
+            Err(e) => self.issues.error(self.file, ptr(&pointer, "file"), e),
         }
-        let file = match entry.file.map(|g| crate::load::globs::files(&[g])).transpose() {
-            Ok(g) => g,
-            Err(e) => return self.issues.error(self.file, ptr(&pointer, "file"), e),
-        };
-        if file.is_none() && entry.text.is_none() {
-            return;
+    }
+
+    /// The loaded rule an accept entry names at `pointer`.
+    fn accepted_rule(&mut self, pointer: String, rule: &str) -> Option<RuleId> {
+        let rule =
+            RuleId::parse(rule).map_err(|e| self.issues.error(self.file, pointer.clone(), e.to_string())).ok()?;
+        if self.catalog.rule(&rule).is_some() {
+            return Some(rule);
         }
-        self.out.accept.push(Accept { rule, file, text: entry.text, reason: entry.reason });
+        let is_pack = PackId::parse(rule.as_str()).ok().is_some_and(|p| self.catalog.pack(&p).is_some());
+        let message = if is_pack {
+            format!("{rule} is a pack: accept names a rule")
+        } else {
+            format!("no rule {rule} is loaded")
+        };
+        self.note(pointer, message);
+        None
     }
 
     /// One role change: of a loaded role, `add` or `set`, not both.

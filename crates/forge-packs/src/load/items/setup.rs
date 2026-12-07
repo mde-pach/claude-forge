@@ -1,0 +1,144 @@
+//! Capabilities and setups (spec 05).
+
+use std::collections::BTreeSet;
+
+use super::rule::op;
+use super::{Env, Here};
+use crate::ids::{ActionId, CapabilityId, SetupId, ToolId};
+use crate::issues::ptr;
+use crate::load::{Ctx, Found};
+use crate::model::code::kind;
+use crate::model::condition::{AtomKind, Site};
+use crate::model::items::{Capability, Setup, SetupAction, SetupStep};
+use crate::wire::{capability as wc, setup as ws};
+
+pub(super) fn capability(
+    id: CapabilityId,
+    f: &Found,
+    w: wc::CapabilityFile,
+    env: &Env<'_>,
+    ctx: &mut Ctx<'_>,
+) -> Option<Capability> {
+    let file = &f.file.file.clone();
+    let when = ctx.plan(w.when.as_ref(), file, "/when".into(), Site::Capability);
+    let user_level = f
+        .owner
+        .pack()
+        .and_then(|p| env.packs.get(p))
+        .is_some_and(|p| p.activation.level() == crate::model::items::Level::User);
+    if user_level && when.atoms().iter().any(|a| a.kind() != AtomKind::Packs) {
+        ctx.issues.error(file, "/when", "a user-level pack's capability conditions only on packs (02.19)");
+    }
+    let mut yields_to = Vec::new();
+    for (i, y) in w.yields_to.iter().flatten().enumerate() {
+        yields_to.extend(ctx.resolve::<CapabilityId>(y, file, ptr("/yields_to", i)));
+    }
+    Some(Capability {
+        id,
+        provenance: f.provenance(),
+        description: w.description,
+        relevant: w.relevant,
+        threshold: w.threshold,
+        deliver: w.deliver,
+        text: w.text,
+        when,
+        yields_to,
+        replaces: w.replaces.iter().flatten().filter_map(|r| CapabilityId::parse(r).ok()).collect(),
+    })
+}
+
+pub(super) fn setup(id: SetupId, (f, w): (&Found, ws::SetupFile), env: &Env<'_>, ctx: &mut Ctx<'_>) -> Option<Setup> {
+    let file = &f.file.file;
+    let here = Here { owner: &f.owner, file, env };
+    let when = ctx.plan(w.when.as_ref(), file, "/when".into(), Site::Setup);
+    let mut seen: BTreeSet<ActionId> = BTreeSet::new();
+    let actions = w
+        .actions
+        .iter()
+        .enumerate()
+        .filter_map(|(i, a)| setup_action(a, ptr("/actions", i), (&here, f), &mut seen, ctx))
+        .collect();
+    Some(Setup {
+        id,
+        provenance: f.provenance(),
+        title: w.title,
+        order: w.order.unwrap_or(0),
+        when,
+        why: w.why,
+        actions,
+        templates: f.templates.clone(),
+        replaces: w.replaces.iter().flatten().filter_map(|r| SetupId::parse(r).ok()).collect(),
+    })
+}
+
+/// One action of a setup: its id unique in the setup, its `after` naming earlier actions, its step.
+fn setup_action(
+    a: &ws::Action,
+    p: String,
+    (here, f): (&Here<'_>, &Found),
+    seen: &mut BTreeSet<ActionId>,
+    ctx: &mut Ctx<'_>,
+) -> Option<SetupAction> {
+    let file = here.file;
+    let id = a.id.as_deref().map(ActionId::parse).and_then(|id| match id {
+        Ok(x) => {
+            if !seen.insert(x.clone()) {
+                ctx.issues.error(file, ptr(&p, "id"), format!("two actions are named {x}"));
+            }
+            Some(x)
+        }
+        Err(e) => {
+            ctx.issues.error(file, ptr(&p, "id"), e.to_string());
+            None
+        }
+    });
+    let mut after = Vec::new();
+    for (j, x) in a.after.iter().flatten().enumerate() {
+        match ActionId::parse(x) {
+            Ok(x) if seen.contains(&x) => after.push(x),
+            _ => ctx.issues.error(file, format!("{p}/after/{j}"), format!("no earlier action is named {x}")),
+        }
+    }
+    let when = ctx.plan(a.when.as_ref(), file, ptr(&p, "when"), Site::SetupAction);
+    let step = setup_step(a, &p, (here, f), ctx)?;
+    Some(SetupAction { id, when, after, what: a.what.clone(), why: a.why.clone(), failed: a.failed.clone(), step })
+}
+
+/// An action's one step: a file edit as written, or a step whose tool, template, operation or extension resolves.
+fn setup_step(a: &ws::Action, p: &str, (here, f): (&Here<'_>, &Found), ctx: &mut Ctx<'_>) -> Option<SetupStep> {
+    let file = here.file;
+    let edit = (a.toml.clone().map(SetupStep::Toml))
+        .or_else(|| a.json.clone().map(SetupStep::Json))
+        .or_else(|| a.yaml.clone().map(SetupStep::Yaml))
+        .or_else(|| a.ini.clone().map(SetupStep::Ini))
+        .or_else(|| a.ignore.clone().map(SetupStep::Ignore))
+        .or_else(|| a.delete.clone().map(SetupStep::Delete));
+    if edit.is_some() {
+        return edit;
+    }
+    if let Some(add) = &a.add {
+        return ctx.resolve::<ToolId>(&add.tool, file, format!("{p}/add/tool")).map(SetupStep::AddTool);
+    }
+    if let Some(t) = &a.template {
+        if !f.templates.contains_key(&t.template) {
+            ctx.issues.error(
+                file,
+                format!("{p}/template/template"),
+                format!("the setup has no template {}", t.template),
+            );
+        }
+        return Some(SetupStep::Template { file: t.file.clone(), template: t.template.clone() });
+    }
+    if let Some(o) = &a.operation {
+        let tool = ctx.resolve::<ToolId>(&o.tool, file, format!("{p}/operation/tool"))?;
+        let op = op(&tool, (&o.op, 0), here, format!("{p}/operation/op"), ctx)?;
+        return Some(SetupStep::Operation { tool, op, creates: o.creates.clone() });
+    }
+    if let Some(x) = &a.extension {
+        return ctx
+            .code_ref::<kind::SetupAction>(&x.name, here.owner, file, format!("{p}/extension/name"))
+            .map(|code| SetupStep::Extension { code, value: x.value.clone() });
+    }
+    ctx.issues.error(file, p.to_owned(), "an action gives one step kind");
+    None
+}

@@ -60,30 +60,32 @@ fn one_per_kind(w: &wr::RuleFile, file: &FileRef, ctx: &mut Ctx<'_>) {
         ctx.issues.error(file, "/enforce", "a rule has at most one grep enforcement (04.41)");
     }
     let mut tools = BTreeSet::new();
-    for e in &w.enforce {
-        if let wr::Enforcement::Tool(t) = e
-            && !tools.insert(t.tool.as_str())
-        {
-            ctx.issues.error(
-                file,
-                "/enforce",
-                format!("a rule has one tool enforcement per tool; {} has two (04.44)", t.tool),
-            );
-        }
+    let named = w.enforce.iter().filter_map(|e| match e {
+        wr::Enforcement::Tool(t) => Some(t.tool.as_str()),
+        _ => None,
+    });
+    for twice in named.filter(|t| !tools.insert(*t)) {
+        let m = format!("a rule has one tool enforcement per tool; {twice} has two (04.44)");
+        ctx.issues.error(file, "/enforce", m);
     }
 }
 
 /// 04.65: a rule's `files` enforcements share one phase and one base, and `forbidden` mixes with no other form.
 fn files_agree(w: &wr::RuleFile, file: &FileRef, ctx: &mut Ctx<'_>) {
-    let files: Vec<&FilesCheck> =
-        w.enforce.iter().filter_map(|e| if let wr::Enforcement::Files(f) = e { Some(f) } else { None }).collect();
-    let phases: BTreeSet<Phase> = files.iter().map(|f| f.phase).collect();
-    let bases: BTreeSet<bool> = files.iter().map(|f| f.base == BaseRef::Branch).collect();
-    if phases.len() > 1 || bases.len() > 1 {
+    let files: Vec<&FilesCheck> = w
+        .enforce
+        .iter()
+        .filter_map(|e| match e {
+            wr::Enforcement::Files(f) => Some(f),
+            _ => None,
+        })
+        .collect();
+    let phase_bases: BTreeSet<(Phase, bool)> = files.iter().map(|f| (f.phase, f.base == BaseRef::Branch)).collect();
+    if phase_bases.len() > 1 {
         ctx.issues.error(file, "/enforce", "a rule's files enforcements share one phase and one base (04.65)");
     }
-    let forbidden = files.iter().filter(|f| matches!(f.form, FilesForm::Forbidden(_))).count();
-    if forbidden > 0 && forbidden < files.len() {
+    let forbidden: BTreeSet<bool> = files.iter().map(|f| matches!(f.form, FilesForm::Forbidden(_))).collect();
+    if forbidden.len() > 1 {
         ctx.issues.error(
             file,
             "/enforce",
@@ -138,32 +140,22 @@ fn grep(g: &wr::Grep, p: &str, file: &FileRef, ctx: &mut Ctx<'_>) {
         .ok()
         .and_then(|n| ctx.names.data.get(&n))
         .map(|entries| entries.values().filter_map(Value::as_object).flat_map(|o| o.keys().cloned()).collect());
-    if let Some(pattern) = &g.pattern
-        && let Some(name) = fields_named(pattern).first()
-    {
+    if let Some(name) = g.pattern.as_deref().and_then(|pattern| fields_named(pattern).first().copied()) {
         ctx.issues.error(
             file,
             ptr(p, "pattern"),
             format!("{{{name}}}: a pattern without rows names no placeholder (04.37)"),
         );
     }
-    for (j, entry) in g.patterns.iter().flatten().enumerate() {
-        let at = format!("{p}/patterns/{j}/pattern");
-        for name in fields_named(&entry.pattern) {
-            if entry.rows.is_none() {
-                ctx.issues.error(
-                    file,
-                    at.clone(),
-                    format!("{{{name}}}: an entry without rows names no placeholder (04.37)"),
-                );
-            } else if name != "key" && fields.as_ref().is_some_and(|f| !f.contains(name)) {
-                ctx.issues.error(
-                    file,
-                    at.clone(),
-                    format!("{{{name}}}: no record of {table} has the field {name} (04.37)"),
-                );
-            }
-        }
+    let unknown = |name: &str| name != "key" && fields.as_ref().is_some_and(|f| !f.contains(name));
+    let named = g.patterns.iter().flatten().enumerate();
+    for (j, entry, name) in named.flat_map(|(j, e)| fields_named(&e.pattern).into_iter().map(move |n| (j, e, n))) {
+        let message = match entry.rows {
+            None => format!("{{{name}}}: an entry without rows names no placeholder (04.37)"),
+            Some(_) if unknown(name) => format!("{{{name}}}: no record of {table} has the field {name} (04.37)"),
+            Some(_) => continue,
+        };
+        ctx.issues.error(file, format!("{p}/patterns/{j}/pattern"), message);
     }
 }
 
@@ -211,17 +203,13 @@ fn keys_formats(k: &wr::Keys, p: &str, file: &FileRef, ctx: &mut Ctx<'_>) {
         formats.contains_key(name)
             || name.rsplit_once('.').is_some_and(|(_, ext)| formats.contains_key(&format!("*.{ext}")))
     };
-    for (j, f) in k.files.iter().flatten().enumerate() {
-        if f.format.is_none() && !known(&f.file) {
-            ctx.issues.error(
-                file,
-                format!("{p}/files/{j}"),
-                format!(
-                    "{} has no format: give format, or a config-formats entry for its name or extension (03.59)",
-                    f.file
-                ),
-            );
-        }
+    let formatless = k.files.iter().flatten().enumerate().filter(|(_, f)| f.format.is_none() && !known(&f.file));
+    for (j, f) in formatless {
+        let m = format!(
+            "{} has no format: give format, or a config-formats entry for its name or extension (03.59)",
+            f.file
+        );
+        ctx.issues.error(file, format!("{p}/files/{j}"), m);
     }
 }
 

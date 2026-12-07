@@ -34,6 +34,11 @@ impl Pattern {
         self.0.is_match(text).unwrap_or(false)
     }
 
+    /// The first group of each match in `text` that has one.
+    pub fn firsts<'t>(&'t self, text: &'t str) -> impl Iterator<Item = &'t str> {
+        self.0.captures_iter(text).filter_map(Result::ok).filter_map(|c| c.get(1).map(|m| m.as_str()))
+    }
+
     /// The compiled expression, for captures and replacements.
     pub fn regex(&self) -> &fancy_regex::Regex {
         &self.0
@@ -296,28 +301,25 @@ impl DataFormat {
     }
 }
 
+/// One `key=value` line: the key (without `[]`), whether it was written `key[]`, the value without its quotes;
+/// `None` for a blank line, a comment or a line without `=`.
+fn kv_line(raw: &str) -> Option<(&str, bool, &str)> {
+    let l = raw.trim();
+    if l.starts_with(['#', ';']) {
+        return None;
+    }
+    let (k, v) = l.split_once('=')?;
+    let (k, v) = (k.trim(), v.trim());
+    let unquoted = ['"', '\''].iter().find_map(|q| v.strip_prefix(*q)?.strip_suffix(*q)).filter(|_| v.len() >= 2);
+    Some((k.strip_suffix("[]").unwrap_or(k), k.ends_with("[]"), unquoted.unwrap_or(v)))
+}
+
 /// `key=value` lines: key → text, quotes around a value dropped; a key set more than once (or as `key[]`) → its
 /// texts. Blank lines and `#` or `;` comments are skipped.
 fn kv_lines(text: &str) -> serde_json::Value {
     use serde_json::Value;
     let mut m: Vec<(String, Vec<String>, bool)> = Vec::new();
-    for raw in text.lines() {
-        let l = raw.trim();
-        if l.is_empty() || l.starts_with('#') || l.starts_with(';') {
-            continue;
-        }
-        let Some((k, v)) = l.split_once('=') else {
-            continue;
-        };
-        let k = k.trim();
-        let (k, many) = match k.strip_suffix("[]") {
-            Some(k) => (k, true),
-            None => (k, false),
-        };
-        let v = v.trim();
-        let quoted =
-            v.len() >= 2 && ((v.starts_with('"') && v.ends_with('"')) || (v.starts_with('\'') && v.ends_with('\'')));
-        let v = if quoted { &v[1..v.len() - 1] } else { v };
+    for (k, many, v) in text.lines().filter_map(kv_line) {
         match m.iter_mut().find(|(x, _, _)| x == k) {
             Some(e) => {
                 e.1.push(v.to_owned());

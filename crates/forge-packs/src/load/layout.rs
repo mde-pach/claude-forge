@@ -1,6 +1,8 @@
 //! The pack layout (spec 02 Formats "Layout"): which file is which, before any is read. Checks 02.6–02.8 and
 //! 02.34–02.36.
 
+mod tree;
+
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::ids::PackId;
@@ -132,11 +134,11 @@ impl Layout {
         let mut layout = Layout::default();
         let bundled: BTreeMap<String, TreeFile> =
             inputs.bundled.files().map(|(k, v)| (k.to_owned(), v.clone())).collect();
-        read_packs(&bundled, Origin::Bundled, &BTreeSet::new(), &mut layout, issues);
+        tree::read_packs(&bundled, Origin::Bundled, &BTreeSet::new(), &mut layout, issues);
         tools_in_their_packs(&mut layout, issues);
         let bundled_ids: BTreeSet<PackId> = layout.packs.keys().cloned().collect();
         let (project_packs, layer) = split_project(&inputs.project);
-        read_packs(&project_packs, Origin::Project, &bundled_ids, &mut layout, issues);
+        tree::read_packs(&project_packs, Origin::Project, &bundled_ids, &mut layout, issues);
         read_layer(layer, &mut layout.layer, issues);
         layout
     }
@@ -181,215 +183,41 @@ fn stem_of(name: &str) -> Option<&str> {
     name.strip_suffix(".yaml")
 }
 
-/// The pack directories of one layer and whose ids are grafts (a bundled pack's id a project pack cannot take).
-struct PackDirs<'a> {
-    dirs: BTreeMap<String, TreeFile>,
-    origin: Origin,
-    grafts: &'a BTreeSet<PackId>,
-}
-
-impl PackDirs<'_> {
-    /// Whether `dir` is a bundled pack's directory in the project layer, holding only child packs (02.8).
-    fn is_graft(&self, dir: &str) -> bool {
-        self.origin == Origin::Project && PackId::parse(dir).is_ok_and(|id| self.grafts.contains(&id))
-    }
-}
-
-/// What placing a layer's files collects: directories reported once, and each pack's setup files.
-#[derive(Default)]
-struct Placing {
-    reported: BTreeSet<String>,
-    setup_files: BTreeMap<PackId, Vec<(Vec<String>, TreeFile)>>,
-}
-
-/// Reads one tree of pack directories (`packs/` or `.forge/packs/`). `grafts` are the bundled pack ids a project
-/// tree may hold child packs under (02.8).
-fn read_packs(
-    files: &BTreeMap<String, TreeFile>,
-    origin: Origin,
-    grafts: &BTreeSet<PackId>,
-    layout: &mut Layout,
-    issues: &mut Issues,
-) {
-    let packs = PackDirs { dirs: pack_dirs(files, issues), origin, grafts };
-    for (dir, file) in &packs.dirs {
-        if packs.is_graft(dir) {
-            issues.error(&file.file, "", format!("{dir} is a bundled pack: a project pack cannot take its id (02.7)"));
-        }
-    }
-    let mut placing = Placing::default();
-    for (path, file) in files {
-        place_file((path, file), &packs, &mut placing, layout, issues);
-    }
-    for (id, files) in placing.setup_files {
-        if let Some(entry) = layout.packs.get_mut(&id) {
-            place_setups(files, false, &mut entry.setups, issues);
-        }
-    }
-    for (dir, file) in &packs.dirs {
-        let Some(id) = PackId::parse(dir).ok().filter(|_| !packs.is_graft(dir)) else {
-            continue;
-        };
-        let entry = layout.packs.entry(id).or_insert_with(|| PackDir::new(origin, file.clone()));
-        entry.pack = file.clone();
-        if let Some(eco) = files.get(&format!("{dir}/ecosystem.yaml")) {
-            entry.ecosystem = Some(eco.clone());
-        }
-    }
-}
-
-/// Pack directories: those holding a pack.yaml outside a reserved directory, named as 02.6 says.
-fn pack_dirs(files: &BTreeMap<String, TreeFile>, issues: &mut Issues) -> BTreeMap<String, TreeFile> {
-    let mut dirs = BTreeMap::new();
-    for (path, file) in files {
-        let Some(dir) = path.strip_suffix("/pack.yaml").or_else(|| (path == "pack.yaml").then_some("")) else {
-            continue;
-        };
-        if dir.split('/').any(|s| RESERVED.contains(&s)) {
-            continue;
-        }
-        if dir.is_empty() {
-            issues.error(&file.file, "", "a pack.yaml at the root of the packs directory belongs to no pack");
-        } else if let Some(seg) = dir.split('/').find(|s| !segment_ok(s)) {
-            issues.error(&file.file, "", format!("the pack directory {seg:?} must match [a-z][a-z0-9-]* (02.6)"));
-        } else {
-            dirs.insert(dir.to_owned(), file.clone());
-        }
-    }
-    dirs
-}
-
-/// One file of a layer, walked down its directories: an item of a pack's reserved directory, a pack's own file, or
-/// reported where it stands outside what a pack directory holds (02.34, 02.35, 02.6, 02.8).
-fn place_file(
-    (path, file): (&str, &TreeFile),
-    packs: &PackDirs<'_>,
-    placing: &mut Placing,
-    layout: &mut Layout,
-    issues: &mut Issues,
-) {
-    let segs: Vec<&str> = path.split('/').collect();
-    let graft_only = |dir: &str| format!("{dir}/ is a bundled pack's directory: it holds only child packs (02.8)");
-    for (i, &name) in segs.iter().enumerate() {
-        let dir = segs[..i].join("/");
-        let graft_dir = packs.is_graft(&dir);
-        let here_is_pack = packs.dirs.contains_key(&dir) && !graft_dir;
-        let here_is_graft = graft_dir && !packs.dirs.contains_key(&dir);
-        if i > 0 && !(here_is_pack || graft_dir) {
-            if placing.reported.insert(dir.clone()) {
-                issues.error(&file.file, "", format!("the directory {dir}/ has no pack.yaml (02.35)"));
-            }
-            return;
-        }
-        if i + 1 == segs.len() {
-            if i == 0 {
-                issues.error(&file.file, "", "a file outside any pack directory (02.34)");
-            } else if here_is_graft {
-                issues.error(&file.file, "", graft_only(&dir));
-            } else if name != "pack.yaml" && name != "ecosystem.yaml" {
-                issues.error(&file.file, "", "a pack directory holds only pack.yaml, ecosystem.yaml, reserved directories and child packs (02.34)");
-            }
-            return;
-        }
-        if RESERVED.contains(&name) && i > 0 {
-            if here_is_graft {
-                issues.error(&file.file, "", graft_only(&dir));
-            } else {
-                let rest = &segs[i + 1..];
-                place_item((&dir, name, rest), file, packs.origin, layout, issues);
-                if name == "setups"
-                    && let Ok(id) = PackId::parse(&dir)
-                {
-                    let item = (rest.iter().map(|s| (*s).to_owned()).collect(), file.clone());
-                    placing.setup_files.entry(id).or_default().push(item);
-                }
-            }
-            return;
-        }
-        if RESERVED.contains(&name) {
-            if placing.reported.insert(name.to_owned()) {
-                issues.error(
-                    &file.file,
-                    "",
-                    format!("{name}/ is a reserved directory name: no pack, top-level or child, takes it (02.35)"),
-                );
-            }
-            return;
-        }
-        if !segment_ok(name) {
-            issues.error(&file.file, "", format!("the directory {name:?} must match [a-z][a-z0-9-]* (02.6)"));
-            return;
-        }
-    }
-}
-
-fn place_item(
-    (dir, reserved, rest): (&str, &str, &[&str]),
-    file: &TreeFile,
-    origin: Origin,
-    layout: &mut Layout,
-    issues: &mut Issues,
-) {
-    let Ok(id) = PackId::parse(dir) else { return };
-    let entry = layout.packs.entry(id).or_insert_with(|| PackDir::new(origin, file.clone()));
-    // `setups/` files are placed once every file is read (02.36).
-    let Some(kind) = ItemKind::of_dir(reserved) else {
-        return;
-    };
-    match rest {
-        [name] => match stem_of(name) {
-            Some(stem) if segment_ok(stem) => {
-                entry.items.entry(kind).or_default().insert(stem.to_owned(), file.clone());
-            }
-            Some(stem) => {
-                issues.error(&file.file, "", format!("the file stem {stem:?} must match [a-z][a-z0-9-]* (02.6)"))
-            }
-            None => issues.error(&file.file, "", format!("{reserved}/ holds only <name>.yaml files (02.34)")),
-        },
-        _ => issues.error(&file.file, "", format!("{reserved}/ holds only <name>.yaml files, no directory (02.34)")),
-    }
-}
-
+/// The project layer's files: items by kind and id path, and setups (02 Layout).
 fn read_layer(files: Vec<(String, TreeFile)>, layer: &mut Layer, issues: &mut Issues) {
     let mut setup_files: Vec<(Vec<String>, TreeFile)> = Vec::new();
     for (path, file) in files {
         let segs: Vec<&str> = path.split('/').collect();
-        let Some((dir, rest)) = segs.split_first() else {
-            continue;
-        };
-        if *dir == "setups" {
+        let Some((&dir, rest)) = segs.split_first() else { continue };
+        if dir == "setups" {
             setup_files.push((rest.iter().map(|s| (*s).to_owned()).collect(), file));
             continue;
         }
-        let Some(kind) = ItemKind::of_dir(dir) else {
-            issues.error(&file.file, "", "a file outside the directories .forge/ reads (02 Layout)");
-            continue;
-        };
-        let flat = matches!(kind, ItemKind::Role | ItemKind::Command | ItemKind::Data);
-        let joined = rest.join("/");
-        let Some(id) = stem_of(&joined) else {
-            issues.error(&file.file, "", format!(".forge/{dir}/ holds only .yaml files"));
-            continue;
-        };
-        if flat && rest.len() != 1 {
-            issues.error(&file.file, "", format!(".forge/{dir}/ holds only <name>.yaml files, no directory"));
-            continue;
+        match layer_item(dir, rest) {
+            Ok((kind, id)) => _ = layer.items.entry(kind).or_default().insert(id, file),
+            Err(message) => issues.error(&file.file, "", message),
         }
-        if kind == ItemKind::Tool {
-            issues.error(
-                &file.file,
-                "",
-                "a tool is defined in a project pack's tools/, not in .forge/tools/ (Forge's own output)",
-            );
-            continue;
-        }
-        if !id.split('/').all(segment_ok) {
-            issues.error(&file.file, "", format!("every segment of {id:?} must match [a-z][a-z0-9-]* (02.6)"));
-            continue;
-        }
-        layer.items.entry(kind).or_default().insert(id.to_owned(), file);
     }
     place_setups(setup_files, true, &mut layer.setups, issues);
+}
+
+/// The kind and id path of the layer file `.forge/<dir>/<rest>`, or why it is refused (02 Layout, 02.6).
+fn layer_item(dir: &str, rest: &[&str]) -> Result<(ItemKind, String), String> {
+    let kind = ItemKind::of_dir(dir).ok_or("a file outside the directories .forge/ reads (02 Layout)")?;
+    let joined = rest.join("/");
+    let id = stem_of(&joined).ok_or_else(|| format!(".forge/{dir}/ holds only .yaml files"))?;
+    if matches!(kind, ItemKind::Role | ItemKind::Command | ItemKind::Data) && rest.len() != 1 {
+        return Err(format!(".forge/{dir}/ holds only <name>.yaml files, no directory"));
+    }
+    if kind == ItemKind::Tool {
+        return Err(
+            "a tool is defined in a project pack's tools/, not in .forge/tools/ (Forge's own output)".to_owned()
+        );
+    }
+    if !id.split('/').all(segment_ok) {
+        return Err(format!("every segment of {id:?} must match [a-z][a-z0-9-]* (02.6)"));
+    }
+    Ok((kind, id.to_owned()))
 }
 
 /// Places the files under a `setups/` directory, each as its path's segments (02.36). Setup directories are those
@@ -401,13 +229,12 @@ fn place_setups(
     setups: &mut BTreeMap<String, SetupDir>,
     issues: &mut Issues,
 ) {
-    let mut templates: Vec<(String, Vec<String>, TreeFile)> = Vec::new();
-    for (segs, file) in files {
-        let is_setup = segs.last().is_some_and(|s| s == "setup.yaml") && (segs.len() == 2 || nested && segs.len() > 2);
-        if !is_setup {
-            templates.push((segs.join("/"), segs, file));
-            continue;
-        }
+    let is_setup = |segs: &[String]| match segs.len() {
+        2 => segs[1] == "setup.yaml",
+        n => nested && n > 2 && segs[n - 1] == "setup.yaml",
+    };
+    let (dirs, templates): (Vec<_>, Vec<_>) = files.into_iter().partition(|(segs, _)| is_setup(segs));
+    for (segs, file) in dirs {
         let dir = segs[..segs.len() - 1].join("/");
         if !dir.split('/').all(segment_ok) {
             issues.error(&file.file, "", format!("the setup name {dir:?} must match [a-z][a-z0-9-]* (02.6)"));
@@ -415,12 +242,11 @@ fn place_setups(
         }
         setups.insert(dir, SetupDir { file, templates: BTreeMap::new() });
     }
-    for (path, segs, file) in templates {
-        let dir = (1..segs.len()).rev().map(|n| segs[..n].join("/")).find(|d| setups.contains_key(d));
-        match dir.and_then(|d| setups.get_mut(&d).map(|s| (d.len(), s))) {
-            Some((len, setup)) => {
-                setup.templates.insert(path[len + 1..].to_owned(), file.content.clone());
-            }
+    for (segs, file) in templates {
+        let mut split = (1..segs.len()).rev().map(|n| (segs[..n].join("/"), segs[n..].join("/")));
+        let found = split.find(|(dir, _)| setups.contains_key(dir));
+        match found.and_then(|(dir, path)| Some((setups.get_mut(&dir)?, path))) {
+            Some((setup, path)) => _ = setup.templates.insert(path, file.content.clone()),
             None => issues.error(&file.file, "", "a file under setups/ outside any setup directory (02.36)"),
         }
     }
