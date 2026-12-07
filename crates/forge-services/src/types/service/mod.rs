@@ -5,7 +5,7 @@
 //! slot per language, each under its own [`Supervisor`]) and answers them in order; with nothing to do it loads
 //! the projects of the languages that preload, and checks that it is not idle or orphaned.
 
-use std::collections::{BTreeMap, BTreeSet, VecDeque};
+use std::collections::{BTreeMap, VecDeque};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
@@ -24,8 +24,11 @@ use crate::lifecycle::{Event, Refusal, Runtime, State, Supervisor};
 use crate::policy::{Supervision, Waits};
 use crate::rpc::{ClientWorld, Clients};
 use crate::server::{Log, Place};
-use crate::socket::{self, Bound};
+use crate::socket::Bound;
 use crate::start::save_ended;
+use connections::{Shared, accept};
+
+mod connections;
 
 /// What the service needs from the World.
 #[derive(Debug, Clone, Copy)]
@@ -38,28 +41,6 @@ pub struct ServiceWorld<'a> {
     pub supervision: &'a Supervision,
     /// The waits (a language server's requests).
     pub waits: &'a Waits,
-}
-
-struct Shared {
-    status: Mutex<Status>,
-    sessions: Mutex<BTreeSet<String>>,
-    last: Mutex<Instant>,
-    clients: AtomicUsize,
-    stopping: AtomicBool,
-}
-
-impl Shared {
-    fn touch(&self) {
-        if let Ok(mut l) = self.last.lock() {
-            *l = Instant::now();
-        }
-    }
-
-    fn status(&self) -> Option<Status> {
-        let mut s = self.status.lock().ok()?.clone();
-        s.sessions = self.sessions.lock().map(|s| s.len()).unwrap_or(0);
-        Some(s)
-    }
 }
 
 enum Job {
@@ -95,25 +76,7 @@ pub fn serve(config: TypesConfig, place: &Place, world: ServiceWorld<'_>) -> Res
     let (jobs, rx) = mpsc::channel::<Job>();
     {
         let shared = shared.clone();
-        std::thread::spawn(move || {
-            for conn in listener.incoming() {
-                if shared.stopping.load(Ordering::SeqCst) {
-                    return;
-                }
-                let Ok(conn) = conn else { continue };
-                let (shared, jobs) = (shared.clone(), jobs.clone());
-                std::thread::spawn(move || {
-                    shared.clients.fetch_add(1, Ordering::SeqCst);
-                    socket::serve_lines(
-                        conn,
-                        |q: Request| answer(q, &shared, &jobs),
-                        |why| Response::failed(Failure::Unreadable, format!("unreadable request: {why}")),
-                    );
-                    shared.clients.fetch_sub(1, Ordering::SeqCst);
-                    shared.touch();
-                });
-            }
-        });
+        std::thread::spawn(move || accept(&listener, &shared, &jobs));
     }
     let mut service = Service {
         config,
@@ -133,42 +96,20 @@ pub fn serve(config: TypesConfig, place: &Place, world: ServiceWorld<'_>) -> Res
     Ok(())
 }
 
-/// Answers on the connection's thread what needs no server; hands the rest to the service.
-fn answer(req: Request, shared: &Shared, jobs: &Sender<Job>) -> Response {
-    shared.touch();
-    let stopping = shared.stopping.load(Ordering::SeqCst);
-    match req {
-        Request::Ping => Response { status: shared.status(), stopping, ..Response::default() },
-        Request::Register { session } => {
-            if let Ok(mut s) = shared.sessions.lock() {
-                s.insert(session);
-            }
-            Response { status: shared.status(), stopping, ..Response::default() }
-        }
-        Request::Unregister { session } => {
-            let last = shared.sessions.lock().is_ok_and(|mut s| s.remove(&session) && s.is_empty());
-            if last {
-                shared.stopping.store(true, Ordering::SeqCst);
-                let _ = jobs.send(Job::LastSessionLeft);
-            }
-            Response { status: shared.status(), stopping: last || stopping, ..Response::default() }
-        }
-        req => {
-            let stopped =
-                || Response { stopping: true, ..Response::failed(Failure::Stopping, "the type service is stopping") };
-            let (tx, rx) = mpsc::channel();
-            if jobs.send(Job::Ask(req, tx)).is_err() {
-                return stopped();
-            }
-            rx.recv().unwrap_or_else(|_| stopped())
-        }
-    }
-}
-
 /// One language's server and its lifecycle.
 struct Slot {
     supervisor: Supervisor,
     server: Option<Box<dyn TypeServer>>,
+}
+
+impl Slot {
+    /// Why its server is not running, when its supervisor failed or gave up.
+    fn failure(&self) -> Option<&str> {
+        match (&self.server, &self.supervisor.state) {
+            (None, State::Failed { why, .. } | State::GaveUp { why }) => Some(why),
+            _ => None,
+        }
+    }
 }
 
 struct Service<'w> {
@@ -189,45 +130,68 @@ impl Service<'_> {
     /// Runs until the service ends.
     fn run(&mut self, rx: &Receiver<Job>, bound: &Bound) {
         // The configured languages start at once, so the first question finds them ready (06.125).
-        let langs: Vec<String> = self.config.languages.keys().cloned().collect();
-        for lang in &langs {
-            let _ = self.server(lang);
-        }
+        self.start_all();
         let mut checked = Instant::now();
         loop {
             let wait = if self.preload.is_empty() { self.world.supervision.orphan_check } else { Duration::ZERO };
-            match rx.recv_timeout(wait) {
-                Ok(Job::Ask(Request::Stop, tx)) => {
-                    self.log.line("asked to stop");
-                    self.shared.stopping.store(true, Ordering::SeqCst);
-                    self.stop_all();
-                    let _ = tx.send(Response { stopping: true, ..Response::default() });
-                    return;
+            let go_on = match rx.recv_timeout(wait) {
+                Ok(job) => self.on_job(job),
+                Err(RecvTimeoutError::Timeout) => {
+                    self.preload_one();
+                    true
                 }
-                Ok(Job::LastSessionLeft) => {
-                    self.log.line("the last session left");
-                    return;
-                }
-                Ok(Job::Ask(req, tx)) => {
-                    let r = self.handle(req);
-                    let _ = tx.send(r);
-                }
-                Err(RecvTimeoutError::Timeout) => self.preload_one(),
-                Err(RecvTimeoutError::Disconnected) => return,
-            }
-            let idle = self.shared.clients.load(Ordering::SeqCst) == 0
-                && self.shared.last.lock().is_ok_and(|l| l.elapsed() >= self.world.supervision.idle_stop);
-            if idle {
-                self.log.line("idle: stopping");
+                Err(RecvTimeoutError::Disconnected) => false,
+            };
+            if !go_on || !self.check(&mut checked, bound) {
                 return;
             }
-            if checked.elapsed() >= self.world.supervision.orphan_check {
-                checked = Instant::now();
-                if !self.config.root.is_dir() || !bound.still_ours() {
-                    self.log.line("the repository or the socket is gone: stopping");
-                    return;
-                }
+        }
+    }
+
+    /// Handles one job; `false` when the service ends.
+    fn on_job(&mut self, job: Job) -> bool {
+        match job {
+            Job::Ask(Request::Stop, tx) => {
+                self.log.line("asked to stop");
+                self.shared.stopping.store(true, Ordering::SeqCst);
+                self.stop_all();
+                let _ = tx.send(Response { stopping: true, ..Response::default() });
+                false
             }
+            Job::LastSessionLeft => {
+                self.log.line("the last session left");
+                false
+            }
+            Job::Ask(req, tx) => {
+                let r = self.handle(req);
+                let _ = tx.send(r);
+                true
+            }
+        }
+    }
+
+    /// What is checked after each job and each wait: the idle time, the repository and the socket (every
+    /// `orphan_check`, from `checked`); `false` when the service ends.
+    fn check(&mut self, checked: &mut Instant, bound: &Bound) -> bool {
+        let supervision = self.world.supervision;
+        let idle = self.shared.clients.load(Ordering::SeqCst) == 0
+            && self.shared.last.lock().is_ok_and(|l| l.elapsed() >= supervision.idle_stop);
+        if idle {
+            self.log.line("idle: stopping");
+            return false;
+        }
+        let kept = bound.kept(&self.config.root, checked, supervision.orphan_check);
+        if !kept {
+            self.log.line("the repository or the socket is gone: stopping");
+        }
+        kept
+    }
+
+    /// Starts every configured language's server.
+    fn start_all(&mut self) {
+        let langs: Vec<String> = self.config.languages.keys().cloned().collect();
+        for lang in &langs {
+            let _ = self.server(lang);
         }
     }
 
@@ -235,19 +199,9 @@ impl Service<'_> {
         let Ok(mut s) = self.shared.status.lock() else {
             return;
         };
-        s.servers.clear();
-        s.failed.clear();
-        for (lang, slot) in &self.slots {
-            match (&slot.server, &slot.supervisor.state) {
-                (Some(server), _) => {
-                    s.servers.insert(lang.clone(), server.describe());
-                }
-                (None, State::Failed { why, .. } | State::GaveUp { why }) => {
-                    s.failed.insert(lang.clone(), why.clone());
-                }
-                (None, _) => {}
-            }
-        }
+        let slots = || self.slots.iter().map(|(lang, slot)| (lang.clone(), slot));
+        s.servers = slots().filter_map(|(lang, slot)| Some((lang, slot.server.as_ref()?.describe()))).collect();
+        s.failed = slots().filter_map(|(lang, slot)| Some((lang, slot.failure()?.to_owned()))).collect();
         let mut loading: Vec<String> = self.preload.iter().map(|p| p.0.clone()).collect();
         loading.dedup();
         s.loading = loading;
@@ -266,46 +220,47 @@ impl Service<'_> {
             return Err(format!("the type service has no {lang} language"));
         };
         let label = language.label.clone();
-        let slot = self
-            .slots
-            .entry(lang.to_owned())
-            .or_insert_with(|| Slot { supervisor: Supervisor::new(label.clone()), server: None });
-        let event = match &slot.server {
-            Some(s) if s.alive() => None,
-            Some(_) => {
-                slot.server = None;
-                Some(Event::Exited("its server exited".to_owned()))
-            }
-            None => Some(Event::StartRequested),
-        };
-        let mut refused = None;
-        if let Some(event) = event {
-            // the supervisor is out of its slot while the service performs its effects
-            let mut supervisor = std::mem::replace(&mut slot.supervisor, Supervisor::new(label.clone()));
-            let (clock, policy) = (self.world.clock, self.world.supervision);
-            let result = supervisor.drive(event, clock, policy, &mut SlotRun { service: self, lang });
-            if let Some(slot) = self.slots.get_mut(lang) {
-                slot.supervisor = supervisor;
-            }
-            refused = result.err().map(|r| match r {
-                Refusal::Disabled => "servers are switched off".to_owned(),
-                Refusal::GaveUp(why) | Refusal::Failed(why) => why,
-            });
-        }
+        let refused = self.supervise(lang, &label);
         self.publish();
         if let Some(why) = refused {
             return Err(format!("{label} did not start: {why}"));
         }
         match self.slots.get_mut(lang) {
             Some(Slot { server: Some(s), .. }) => Ok(s),
-            Some(Slot { supervisor, .. }) => Err(match &supervisor.state {
-                State::Failed { why, .. } | State::GaveUp { why } => {
-                    format!("{label} did not start: {why}")
-                }
-                other => format!("{label} is {other}"),
+            Some(slot) => Err(match slot.failure() {
+                Some(why) => format!("{label} did not start: {why}"),
+                None => format!("{label} is {}", slot.supervisor.state),
             }),
             None => Err(format!("{label} has no slot")),
         }
+    }
+
+    /// Steps `lang`'s supervisor when its server is not running (it exited, or never started), performing its
+    /// effects; why it refused, when it did.
+    fn supervise(&mut self, lang: &str, label: &str) -> Option<String> {
+        let slot = self
+            .slots
+            .entry(lang.to_owned())
+            .or_insert_with(|| Slot { supervisor: Supervisor::new(label.to_owned()), server: None });
+        let event = match &slot.server {
+            Some(s) if s.alive() => return None,
+            Some(_) => {
+                slot.server = None;
+                Event::Exited("its server exited".to_owned())
+            }
+            None => Event::StartRequested,
+        };
+        // the supervisor is out of its slot while the service performs its effects
+        let mut supervisor = std::mem::replace(&mut slot.supervisor, Supervisor::new(label.to_owned()));
+        let (clock, policy) = (self.world.clock, self.world.supervision);
+        let result = supervisor.drive(event, clock, policy, &mut SlotRun { service: self, lang });
+        if let Some(slot) = self.slots.get_mut(lang) {
+            slot.supervisor = supervisor;
+        }
+        result.err().map(|r| match r {
+            Refusal::Disabled => "servers are switched off".to_owned(),
+            Refusal::GaveUp(why) | Refusal::Failed(why) => why,
+        })
     }
 
     /// Starts `lang`'s server through its code: the event that ends `starting`.
@@ -333,28 +288,25 @@ impl Service<'_> {
             supervision: self.world.supervision,
             waits: self.world.waits,
         });
-        match (code.start)(&launch, &clients, &self.world.ports) {
-            Ok(server) => {
-                self.log.line(&format!("started {} in {} ms", server.describe(), t.elapsed().as_millis()));
-                if preload {
-                    self.preload.retain(|p| p.0 != lang);
-                    for f in server.preload() {
-                        self.preload.push_back((lang.to_owned(), f));
-                    }
-                }
-                if let Some(slot) = self.slots.get_mut(lang) {
-                    slot.server = Some(server);
-                }
-                for failure in launched.failures {
-                    self.note(failure);
-                }
-                Event::ReadyCheckPassed(self.config.fingerprint.clone())
-            }
+        let server = match (code.start)(&launch, &clients, &self.world.ports) {
+            Ok(server) => server,
             Err(e) => {
                 self.log.line(&format!("{lang} did not start: {e}"));
-                Event::StartFailed(e.to_string())
+                return Event::StartFailed(e.to_string());
             }
+        };
+        self.log.line(&format!("started {} in {} ms", server.describe(), t.elapsed().as_millis()));
+        if preload {
+            self.preload.retain(|p| p.0 != lang);
+            self.preload.extend(server.preload().into_iter().map(|f| (lang.to_owned(), f)));
         }
+        if let Some(slot) = self.slots.get_mut(lang) {
+            slot.server = Some(server);
+        }
+        for failure in launched.failures {
+            self.note(failure);
+        }
+        Event::ReadyCheckPassed(self.config.fingerprint.clone())
     }
 
     fn stop(&mut self, lang: &str) {
@@ -407,23 +359,16 @@ impl Service<'_> {
                 Err(e) => self.unavailable(&lang, e),
                 Ok(s) => {
                     let sep = s.module_separator();
-                    match s.find(&matches) {
-                        Ok(found) => {
-                            Response { verdicts: Some(verdicts(&matches, &found, sep)), ..Response::default() }
-                        }
-                        Err(e) => server_failure(e),
-                    }
+                    let found = s.find(&matches).map(|found| verdicts(&matches, &found, sep));
+                    found.map_or_else(server_failure, |v| Response { verdicts: Some(v), ..Response::default() })
                 }
             },
             Request::Diagnostics { lang, files, warnings } => match self.server(&lang) {
                 Err(e) => self.unavailable(&lang, e),
-                Ok(s) => match s.diagnose(&files) {
-                    Ok(per_file) => {
-                        let d = per_file.iter().flat_map(|f| added(f, warnings)).collect();
-                        Response { diagnostics: Some(d), ..Response::default() }
-                    }
-                    Err(e) => server_failure(e),
-                },
+                Ok(s) => s.diagnose(&files).map_or_else(server_failure, |per_file| {
+                    let d = per_file.iter().flat_map(|f| added(f, warnings)).collect();
+                    Response { diagnostics: Some(d), ..Response::default() }
+                }),
             },
             Request::Ping | Request::Register { .. } | Request::Unregister { .. } | Request::Stop => {
                 Response::default()
@@ -448,10 +393,7 @@ impl Service<'_> {
         if paths.iter().any(|p| self.config.environment.is_match(p)) {
             self.log.line("the type environment changed: restarting the servers");
             self.stop_all();
-            let langs: Vec<String> = self.config.languages.keys().cloned().collect();
-            for lang in &langs {
-                let _ = self.server(lang);
-            }
+            self.start_all();
             return;
         }
         let root = self.config.root.clone();
@@ -460,11 +402,12 @@ impl Service<'_> {
                 continue;
             };
             let watch = self.config.languages.get(lang).map_or(&[][..], |l| l.watch.as_slice());
-            for p in paths {
+            let watched = |p: &&String| {
                 let ext = Path::new(p).extension().and_then(|e| e.to_str());
-                if watch.is_empty() || ext.is_some_and(|e| watch.iter().any(|w| w == e)) {
-                    server.changed(&root.join(p));
-                }
+                watch.is_empty() || ext.is_some_and(|e| watch.iter().any(|w| w == e))
+            };
+            for p in paths.iter().filter(watched) {
+                server.changed(&root.join(p));
             }
         }
     }

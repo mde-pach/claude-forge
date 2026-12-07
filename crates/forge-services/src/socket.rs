@@ -6,7 +6,7 @@ use std::io::{BufRead, BufReader, ErrorKind, Write};
 use std::os::unix::fs::MetadataExt;
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::{Path, PathBuf};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use forge_core::hash::hex;
 use serde::Serialize;
@@ -61,6 +61,16 @@ impl Bound {
     /// Whether the socket file is still the one this server bound (not removed, not taken over by another server).
     pub fn still_ours(&self) -> bool {
         self.identity.is_some() && identity(&self.path) == self.identity
+    }
+
+    /// Whether the repository `root` and the socket are still there, looked at once every `every` (`checked`: when
+    /// last); `true` in between.
+    pub fn kept(&self, root: &Path, checked: &mut Instant, every: Duration) -> bool {
+        if checked.elapsed() < every {
+            return true;
+        }
+        *checked = Instant::now();
+        root.is_dir() && self.still_ours()
     }
 
     /// Removes the socket file when it is still ours, after waking a blocked `accept`.

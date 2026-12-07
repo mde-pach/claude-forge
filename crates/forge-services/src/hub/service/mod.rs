@@ -219,15 +219,11 @@ impl Hub<'_> {
             self.log.line("idle: stopping");
             return false;
         }
-        if checked.elapsed() < supervision.orphan_check {
-            return true;
-        }
-        *checked = Instant::now();
-        let ours = self.config.root.is_dir() && bound.still_ours();
-        if !ours {
+        let kept = bound.kept(&self.config.root, checked, supervision.orphan_check);
+        if !kept {
             self.log.line("the repository or the socket is gone: stopping");
         }
-        ours
+        kept
     }
 
     fn send_client(&self, id: u64, msg: &Value) {
