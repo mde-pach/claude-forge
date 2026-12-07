@@ -113,14 +113,14 @@ fn keypath_matches_carry_captures_and_keys() {
 }
 
 #[rstest]
-#[case::wild_star("a.*", true, true)]
-#[case::wild_regex("a./x/", true, true)]
-#[case::wild_inside("*.a", true, false)]
-#[case::named("a.b", false, false)]
-#[case::set_not_wild("a.{b,c}", false, false)]
-fn keypath_wildness(#[case] path: &str, #[case] wild: bool, #[case] ends_wild: bool) {
+#[case::wild_star("a.*", (true, true))]
+#[case::wild_regex("a./x/", (true, true))]
+#[case::wild_inside("*.a", (true, false))]
+#[case::named("a.b", (false, false))]
+#[case::set_not_wild("a.{b,c}", (false, false))]
+fn keypath_wildness(#[case] path: &str, #[case] wild_and_ends_wild: (bool, bool)) {
     let path = KeyPath::parse(path).expect("a key path");
-    assert_eq!((path.is_wild(), path.ends_wild()), (wild, ends_wild));
+    assert_eq!((path.is_wild(), path.ends_wild()), wild_and_ends_wild);
 }
 
 #[rstest]
@@ -145,25 +145,30 @@ fn keypath_inherited_takes_a_text_met_on_the_way() {
 // ----- globs -----
 
 #[rstest]
-#[case::star_in_segment("*.py", "a.py", true)]
-#[case::star_not_across("*.py", "src/a.py", false)]
-#[case::double_star_zero_dirs("**/*.py", "a.py", true)]
-#[case::double_star_dirs("**/*.py", "src/x/a.py", true)]
-#[case::question("a?.txt", "ab.txt", true)]
-#[case::question_not_slash("a?b", "a/b", false)]
-#[case::class("v[0-9].txt", "v7.txt", true)]
-#[case::negated_class("v[!0-9].txt", "v7.txt", false)]
-#[case::alternatives("*.{js,ts}", "a.ts", true)]
-#[case::nested_alternatives("{src/{a,b},lib}/x", "src/b/x", true)]
-#[case::literal("README.md", "README.md", true)]
-#[case::unclosed_class_is_literal("a[b", "a[b", true)]
-#[case::unclosed_brace_is_literal("a{b", "a{b", true)]
-#[case::literal_other("README.md", "src/README.md", false)]
-#[case::s03_16_hidden_skipped("**/*.yml", ".github/ci.yml", false)]
-#[case::s03_16_hidden_star("*", ".env", false)]
-#[case::s03_16_hidden_named(".github/**/*.yml", ".github/workflows/ci.yml", true)]
-fn glob_files_dialect(#[case] glob: &str, #[case] path: &str, #[case] matches: bool) {
-    assert_eq!(Glob::new(glob, Dialect::FILES).expect("a glob").is_match(path), matches, "{glob} on {path}");
+#[case::star_in_segment("*.py", "a.py")]
+#[case::double_star_zero_dirs("**/*.py", "a.py")]
+#[case::double_star_dirs("**/*.py", "src/x/a.py")]
+#[case::question("a?.txt", "ab.txt")]
+#[case::class("v[0-9].txt", "v7.txt")]
+#[case::alternatives("*.{js,ts}", "a.ts")]
+#[case::nested_alternatives("{src/{a,b},lib}/x", "src/b/x")]
+#[case::literal("README.md", "README.md")]
+#[case::unclosed_class_is_literal("a[b", "a[b")]
+#[case::unclosed_brace_is_literal("a{b", "a{b")]
+#[case::s03_16_hidden_named(".github/**/*.yml", ".github/workflows/ci.yml")]
+fn glob_files_dialect_matches(#[case] glob: &str, #[case] path: &str) {
+    assert!(Glob::new(glob, Dialect::FILES).expect("a glob").is_match(path), "{glob} on {path}");
+}
+
+#[rstest]
+#[case::star_not_across("*.py", "src/a.py")]
+#[case::question_not_slash("a?b", "a/b")]
+#[case::negated_class("v[!0-9].txt", "v7.txt")]
+#[case::literal_other("README.md", "src/README.md")]
+#[case::s03_16_hidden_skipped("**/*.yml", ".github/ci.yml")]
+#[case::s03_16_hidden_star("*", ".env")]
+fn glob_files_dialect_misses(#[case] glob: &str, #[case] path: &str) {
+    assert!(!Glob::new(glob, Dialect::FILES).expect("a glob").is_match(path), "{glob} on {path}");
 }
 
 #[test]
@@ -228,21 +233,30 @@ fn version_coerce_without_a_number() {
 }
 
 #[rstest]
-#[case::caret("^1.2.0", "1.9.0", true)]
-#[case::caret_next_major("^1.2.0", "2.0.0", false)]
-#[case::range(">=0.4 <0.6", "0.5.9", true)]
-#[case::prerelease_excluded(">=1.0.0", "1.1.0-rc.1", false)]
-fn version_range_contains(#[case] range: &str, #[case] version: &str, #[case] holds: bool) {
-    let range = VersionRange::parse(range).expect("a range");
-    assert_eq!(range.contains(&Version::parse(version).expect("a version"), Prerelease::Excluded), holds);
+#[case::caret("^1.2.0", "1.9.0")]
+#[case::range(">=0.4 <0.6", "0.5.9")]
+fn version_range_contains(#[case] range: &str, #[case] version: &str) {
+    assert!(range_holds(range, version));
 }
 
 #[rstest]
-#[case("1.10.0", "1.9.3", std::cmp::Ordering::Greater)]
-#[case("1.2", "1.2.0", std::cmp::Ordering::Equal)]
-#[case("2.x", "2.0.1", std::cmp::Ordering::Less)]
-fn version_compare_dotted(#[case] a: &str, #[case] b: &str, #[case] want: std::cmp::Ordering) {
-    assert_eq!(compare_dotted(a, b), want);
+#[case::caret_next_major("^1.2.0", "2.0.0")]
+#[case::prerelease_excluded(">=1.0.0", "1.1.0-rc.1")]
+fn version_range_excludes(#[case] range: &str, #[case] version: &str) {
+    assert!(!range_holds(range, version));
+}
+
+fn range_holds(range: &str, version: &str) -> bool {
+    let range = VersionRange::parse(range).expect("a range");
+    range.contains(&Version::parse(version).expect("a version"), Prerelease::Excluded)
+}
+
+#[test]
+fn version_compare_dotted() {
+    use std::cmp::Ordering;
+    assert_eq!(compare_dotted("1.10.0", "1.9.3"), Ordering::Greater);
+    assert_eq!(compare_dotted("1.2", "1.2.0"), Ordering::Equal);
+    assert_eq!(compare_dotted("2.x", "2.0.1"), Ordering::Less);
 }
 
 proptest! {
@@ -446,13 +460,12 @@ fn ini_refusals(#[case] text: &str, #[case] want: IniError) {
 
 // ----- line diff (08.12) -----
 
-#[rstest]
-#[case::nothing("a\nb\n", "a\nb\n", &[])]
-#[case::one_changed("a\nb\nc\n", "a\nB\nc\n", &["b"])]
-#[case::removed_block("a\nb\nc\nd\n", "a\nd\n", &["b", "c"])]
-#[case::only_added("a\n", "a\nb\n", &[])]
-fn s08_12_removed_lines(#[case] before: &str, #[case] now: &str, #[case] want: &[&str]) {
-    assert_eq!(lines::removed(before, now), want);
+#[test]
+fn s08_12_removed_lines() {
+    assert!(lines::removed("a\nb\n", "a\nb\n").is_empty());
+    assert_eq!(lines::removed("a\nb\nc\n", "a\nB\nc\n"), ["b"]);
+    assert_eq!(lines::removed("a\nb\nc\nd\n", "a\nd\n"), ["b", "c"]);
+    assert!(lines::removed("a\n", "a\nb\n").is_empty(), "only lines added");
 }
 
 #[test]

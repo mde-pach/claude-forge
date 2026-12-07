@@ -12,13 +12,9 @@ pub fn text(v: &Value) -> String {
     match v {
         Value::String(s) => s.clone(),
         Value::Null => String::new(),
-        Value::Number(n) => match (n.as_i64(), n.as_u64()) {
-            (Some(i), _) => i.to_string(),
-            (_, Some(u)) => u.to_string(),
-            _ => match n.as_f64() {
-                Some(f) if f.fract() == 0.0 && f.abs() < 1e15 => format!("{f:.0}"),
-                _ => n.to_string(),
-            },
+        Value::Number(n) => match n.as_f64() {
+            Some(f) if n.is_f64() && f.fract() == 0.0 && f.abs() < 1e15 => format!("{f:.0}"),
+            _ => n.to_string(),
         },
         other => other.to_string(),
     }
@@ -76,20 +72,11 @@ impl KeyPath {
     /// Parses a key path.
     pub fn parse(s: &str) -> Result<KeyPath, String> {
         let s = s.trim();
-        let mut alts = Vec::new();
-        for alt in split_top(s, '|') {
-            let alt = alt.trim();
-            if alt.is_empty() || alt == "." {
-                alts.push(Vec::new());
-                continue;
-            }
-            let mut segs = Vec::new();
-            for part in split_top(alt, '.') {
-                segs.push(seg(part).map_err(|e| format!("key {s}: {e}"))?);
-            }
-            alts.push(segs);
-        }
-        Ok(KeyPath { alts })
+        let alt = |alt: &str| match alt.trim() {
+            "" | "." => Ok(Vec::new()),
+            alt => split_top(alt, '.').into_iter().map(|part| seg(part).map_err(|e| format!("key {s}: {e}"))).collect(),
+        };
+        Ok(KeyPath { alts: split_top(s, '|').into_iter().map(alt).collect::<Result<_, _>>()? })
     }
 
     /// Whether its last segment is a wildcard (its matches are entries of their own).
@@ -164,15 +151,15 @@ fn seg(part: &str) -> Result<Seg, String> {
         }
         _ => (part, None),
     };
+    let enclosed = |open: char, close: char| body.strip_prefix(open).and_then(|b| b.strip_suffix(close));
     let sel = if body == "*" {
         Sel::Any
-    } else if body.len() >= 2 && body.starts_with('/') && body.ends_with('/') {
-        let re = &body[1..body.len() - 1];
+    } else if let Some(re) = enclosed('/', '/') {
         Sel::Re(Regex::new(re).map_err(|e| format!("/{re}/: {e}"))?)
-    } else if let Some(inner) = body.strip_prefix('{').and_then(|b| b.strip_suffix('}')) {
+    } else if let Some(inner) = enclosed('{', '}') {
         Sel::Set(inner.split(',').map(|n| n.trim().trim_matches('"').to_owned()).collect())
-    } else if body.len() >= 2 && body.starts_with('"') && body.ends_with('"') {
-        Sel::Name(body[1..body.len() - 1].to_owned())
+    } else if let Some(name) = enclosed('"', '"') {
+        Sel::Name(name.to_owned())
     } else if body.is_empty() {
         return Err("an empty segment".into());
     } else {
@@ -184,13 +171,7 @@ fn seg(part: &str) -> Result<Seg, String> {
 fn walk(doc: &Value, segs: &[Seg]) -> Vec<Match> {
     let mut cur = vec![Match { caps: Vec::new(), keys: Vec::new(), value: doc.clone() }];
     for s in segs {
-        let mut next = Vec::new();
-        for m in &cur {
-            for x in step(m, s) {
-                filter(x, s.filter.as_ref(), &mut next);
-            }
-        }
-        cur = next;
+        cur = cur.iter().flat_map(|m| step(m, s)).flat_map(|x| filter(x, s.filter.as_ref())).collect();
     }
     cur
 }
@@ -206,91 +187,73 @@ fn with(m: &Match, key: &str, cap: Option<&str>, v: &Value) -> Match {
 }
 
 fn step(m: &Match, s: &Seg) -> Vec<Match> {
-    let mut out = Vec::new();
     match (&s.sel, &m.value) {
-        (Sel::Name(n), Value::Object(o)) => {
-            if let Some(v) = o.get(n) {
-                out.push(with(m, n, None, v));
-            }
-        }
-        (Sel::Name(n), Value::Array(a)) => {
-            for item in a {
-                if let Some(v) = item.as_object().and_then(|o| o.get(n)) {
-                    out.push(with(m, n, None, v));
-                }
-            }
-        }
-        (Sel::Any, Value::Object(o)) => {
-            for (k, v) in o {
-                out.push(with(m, k, Some(k), v));
-            }
-        }
-        (Sel::Any, Value::Array(a)) => {
-            for (i, item) in a.iter().enumerate() {
-                let t = match item {
-                    Value::Object(_) | Value::Array(_) => i.to_string(),
-                    v => text(v),
-                };
-                out.push(with(m, &t, Some(&t), item));
-            }
-        }
-        (Sel::Re(re), Value::Object(o)) => {
-            for (k, v) in o {
-                if let Ok(Some(c)) = re.captures(k) {
-                    let cap = c.get(1).map_or(k.as_str(), |g| g.as_str());
-                    out.push(with(m, k, Some(cap), v));
-                }
-            }
-        }
+        (Sel::Name(n), Value::Object(o)) => o.get(n).map(|v| with(m, n, None, v)).into_iter().collect(),
+        (Sel::Name(n), Value::Array(a)) => a.iter().filter_map(|i| i.get(n)).map(|v| with(m, n, None, v)).collect(),
+        (Sel::Any, Value::Object(o)) => o.iter().map(|(k, v)| with(m, k, Some(k), v)).collect(),
+        (Sel::Any, Value::Array(a)) => a
+            .iter()
+            .enumerate()
+            .map(|(i, item)| {
+                let t = if item.is_object() || item.is_array() { i.to_string() } else { text(item) };
+                with(m, &t, Some(&t), item)
+            })
+            .collect(),
+        (Sel::Re(re), Value::Object(o)) => o
+            .iter()
+            .filter_map(|(k, v)| {
+                let c = re.captures(k).ok()??;
+                Some(with(m, k, Some(c.get(1).map_or(k.as_str(), |g| g.as_str())), v))
+            })
+            .collect(),
         (Sel::Set(names), Value::Object(o)) => {
-            for n in names {
-                if let Some(v) = o.get(n) {
-                    out.push(with(m, n, Some(n), v));
-                }
-            }
+            names.iter().filter_map(|n| Some(with(m, n, Some(n), o.get(n)?))).collect()
         }
-        _ => {}
+        _ => Vec::new(),
     }
-    out
 }
 
-fn filter(m: Match, f: Option<&Filter>, out: &mut Vec<Match>) {
+/// The matches `m` gives through a filter: itself without one, else those of its maps (it, or its items) the
+/// filter keeps.
+fn filter(m: Match, f: Option<&Filter>) -> Vec<Match> {
     let Some(f) = f else {
-        out.push(m);
-        return;
+        return vec![m];
     };
     let items: Vec<&Value> = match &m.value {
         Value::Array(a) => a.iter().collect(),
         v => vec![v],
     };
-    for item in items {
-        let Some(o) = item.as_object() else { continue };
-        match f {
+    items.into_iter().filter(|i| i.is_object()).flat_map(|item| f.keep(&m, item)).collect()
+}
+
+impl Filter {
+    /// The matches the map `item`, reached by `m`, gives.
+    fn keep(&self, m: &Match, item: &Value) -> Vec<Match> {
+        match self {
             Filter::Eq(k, v) => {
-                if o.get(k).is_some_and(|x| text(x) == *v) {
-                    out.push(Match { value: item.clone(), ..m.clone() });
-                }
+                let hit = item.get(k).is_some_and(|x| text(x) == *v);
+                hit.then(|| Match { value: item.clone(), ..m.clone() }).into_iter().collect()
             }
             Filter::Index(k) => {
-                let values: Vec<String> = match o.get(k) {
+                let values: Vec<String> = match item.get(k) {
                     Some(Value::Array(a)) => a.iter().map(text).collect(),
                     Some(v) => vec![text(v)],
                     None => vec![],
                 };
-                for v in values {
-                    let mut caps = m.caps.clone();
-                    caps.push(v.clone());
+                let indexed = |v: String| {
                     let mut keys = m.keys.clone();
                     if let Some(last) = keys.last_mut() {
                         last.push_str(&format!("[{k}={v}]"));
                     }
-                    out.push(Match { caps, keys, value: item.clone() });
-                }
+                    let mut caps = m.caps.clone();
+                    caps.push(v);
+                    Match { caps, keys, value: item.clone() }
+                };
+                values.into_iter().map(indexed).collect()
             }
         }
     }
 }
-
 /// The value at `keys` in `doc`, a text met on the way holding for every key below it (`inherit`).
 pub fn inherited(doc: &Value, keys: &[String]) -> Option<Value> {
     let mut v = doc;

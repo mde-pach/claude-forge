@@ -54,51 +54,20 @@ pub enum ArchiveError {
 /// Writes each of `names` found in `asset` to `<dest>/<name>`, executable; every name must be found.
 pub fn extract(asset: &Path, kind: ArchiveKind, names: &[&str], dest: &Path) -> Result<(), ArchiveError> {
     let mut found = BTreeSet::new();
+    // A regular file whose last path component is `base`: written if it is a wanted name not seen yet.
+    let mut keep = |base: &str, r: &mut dyn Read| match names.iter().find(|n| **n == base) {
+        Some(name) if found.insert(*name) => write_member(r, &dest.join(name)),
+        _ => Ok(()),
+    };
     match kind {
         ArchiveKind::Raw => {
             let [name] = names else {
                 return Err(ArchiveError::RawNeedsOne(names.len()));
             };
-            fs::copy(asset, dest.join(name))?;
-            found.insert(*name);
+            keep(name, &mut File::open(asset)?)?;
         }
-        ArchiveKind::TarGz => {
-            let mut tar = tar::Archive::new(flate2::read::GzDecoder::new(File::open(asset)?));
-            for entry in tar.entries()? {
-                let mut entry = entry?;
-                if !entry.header().entry_type().is_file() {
-                    continue;
-                }
-                let path = entry.path()?.into_owned();
-                let Some(base) = path.file_name().and_then(|n| n.to_str()) else {
-                    continue;
-                };
-                if let Some(name) = names.iter().find(|n| **n == base)
-                    && found.insert(*name)
-                {
-                    write_member(&mut entry, &dest.join(name))?;
-                }
-            }
-        }
-        ArchiveKind::Zip => {
-            let zip_err = |e: zip::result::ZipError| ArchiveError::Zip(e.to_string());
-            let mut zip = zip::ZipArchive::new(File::open(asset)?).map_err(zip_err)?;
-            for i in 0..zip.len() {
-                let mut file = zip.by_index(i).map_err(zip_err)?;
-                if !file.is_file() {
-                    continue;
-                }
-                let Ok(raw) = file.name().map(std::borrow::Cow::into_owned) else {
-                    continue;
-                };
-                let base = raw.rsplit(['/', '\\']).next().unwrap_or("");
-                if let Some(name) = names.iter().find(|n| **n == base)
-                    && found.insert(*name)
-                {
-                    write_member(&mut file, &dest.join(name))?;
-                }
-            }
-        }
+        ArchiveKind::TarGz => tar_files(asset, &mut keep)?,
+        ArchiveKind::Zip => zip_files(asset, &mut keep)?,
     }
     for n in names {
         if !found.contains(n) {
@@ -109,7 +78,37 @@ pub fn extract(asset: &Path, kind: ArchiveKind, names: &[&str], dest: &Path) -> 
     Ok(())
 }
 
-fn write_member(r: &mut impl Read, to: &Path) -> io::Result<()> {
+/// Takes a regular file of an archive by its last path component.
+type Keep<'a> = dyn FnMut(&str, &mut dyn Read) -> io::Result<()> + 'a;
+
+fn tar_files(asset: &Path, keep: &mut Keep<'_>) -> Result<(), ArchiveError> {
+    let mut tar = tar::Archive::new(flate2::read::GzDecoder::new(File::open(asset)?));
+    for entry in tar.entries()? {
+        let mut entry = entry?;
+        if !entry.header().entry_type().is_file() {
+            continue;
+        }
+        let path = entry.path()?.into_owned();
+        if let Some(base) = path.file_name().and_then(|n| n.to_str()) {
+            keep(base, &mut entry)?;
+        }
+    }
+    Ok(())
+}
+
+fn zip_files(asset: &Path, keep: &mut Keep<'_>) -> Result<(), ArchiveError> {
+    let zip_err = |e: zip::result::ZipError| ArchiveError::Zip(e.to_string());
+    let mut zip = zip::ZipArchive::new(File::open(asset)?).map_err(zip_err)?;
+    for i in 0..zip.len() {
+        let mut file = zip.by_index(i).map_err(zip_err)?;
+        if let (true, Ok(raw)) = (file.is_file(), file.name().map(std::borrow::Cow::into_owned)) {
+            keep(raw.rsplit(['/', '\\']).next().unwrap_or(""), &mut file)?;
+        }
+    }
+    Ok(())
+}
+
+fn write_member(r: &mut dyn Read, to: &Path) -> io::Result<()> {
     let mut out = File::create(to)?;
     io::copy(r, &mut out)?;
     out.sync_all()

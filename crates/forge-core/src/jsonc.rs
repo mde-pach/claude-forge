@@ -86,46 +86,30 @@ impl Node {
     }
 }
 
-/// What is wrong at a [`JsoncError`]'s offset.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// What is wrong at a [`JsoncError`]'s offset; its message says it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+#[allow(missing_docs)]
 pub enum JsoncProblem {
-    /// Text follows the top-level value.
+    #[error("unexpected text after the value")]
     TrailingText,
-    /// Nesting deeper than 256 levels.
+    #[error("nested too deeply")]
     TooDeep,
-    /// `:` missing after a key.
+    #[error("expected ':'")]
     ExpectedColon,
-    /// Neither `,` nor `}` after a member.
+    #[error("expected ',' or '}}'")]
     ExpectedCommaOrBrace,
-    /// Neither a key nor `}` in an object.
+    #[error("expected a key or '}}'")]
     ExpectedKey,
-    /// Neither `,` nor `]` after an item.
+    #[error("expected ',' or ']'")]
     ExpectedCommaOrBracket,
-    /// A token that is not a JSON value.
+    #[error("invalid value")]
     InvalidValue,
-    /// A string with an invalid escape or control character.
+    #[error("invalid string")]
     InvalidString,
-    /// A string not closed on its line.
+    #[error("unterminated string")]
     UnterminatedString,
-    /// The text ends inside a value.
+    #[error("unexpected end of text")]
     UnexpectedEnd,
-}
-
-impl std::fmt::Display for JsoncProblem {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(match self {
-            JsoncProblem::TrailingText => "unexpected text after the value",
-            JsoncProblem::TooDeep => "nested too deeply",
-            JsoncProblem::ExpectedColon => "expected ':'",
-            JsoncProblem::ExpectedCommaOrBrace => "expected ',' or '}'",
-            JsoncProblem::ExpectedKey => "expected a key or '}'",
-            JsoncProblem::ExpectedCommaOrBracket => "expected ',' or ']'",
-            JsoncProblem::InvalidValue => "invalid value",
-            JsoncProblem::InvalidString => "invalid string",
-            JsoncProblem::UnterminatedString => "unterminated string",
-            JsoncProblem::UnexpectedEnd => "unexpected end of text",
-        })
-    }
 }
 
 /// A text that is not JSONC.

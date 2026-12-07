@@ -79,7 +79,9 @@ enum Frame {
 
 struct Builder {
     stack: Vec<Frame>,
-    root: Option<Value>,
+    /// The documents read, and how many have started.
+    docs: Vec<Value>,
+    documents: usize,
     problems: Vec<YamlProblem>,
     /// Lenient: aliases, anchors, tags, several documents and repeated keys are read, not refused.
     lenient: bool,
@@ -102,80 +104,25 @@ pub fn parse_lenient(text: &str) -> Result<Vec<Value>, YamlError> {
 fn parse(text: &str, lenient: bool) -> Result<Vec<Value>, YamlError> {
     let mut b = Builder {
         stack: Vec::new(),
-        root: None,
+        docs: Vec::new(),
+        documents: 0,
         problems: Vec::new(),
         lenient,
         anchors: std::collections::HashMap::new(),
         open: Vec::new(),
     };
-    let mut docs: Vec<Value> = Vec::new();
-    let mut documents = 0usize;
     for item in Parser::new_from_str(text) {
-        let (event, span) = match item {
-            Ok(e) => e,
+        match item {
+            Ok((event, span)) => b.event(event, span.start.line()),
             Err(e) => {
                 let m = e.marker();
-                b.problems.push(YamlProblem::Syntax {
-                    message: e.info().to_owned(),
-                    line: m.line(),
-                    column: m.col() + 1,
-                });
+                let syntax = YamlProblem::Syntax { message: e.info().to_owned(), line: m.line(), column: m.col() + 1 };
+                b.problems.push(syntax);
                 return Err(YamlError { problems: b.problems });
-            }
-        };
-        let line = span.start.line();
-        match event {
-            Event::StreamStart | Event::StreamEnd | Event::Nothing => {}
-            Event::DocumentEnd => docs.extend(b.root.take()),
-            Event::DocumentStart(_) => {
-                documents += 1;
-                if documents > 1 && !lenient {
-                    b.problems.push(YamlProblem::MultipleDocuments { line });
-                }
-            }
-            Event::Alias(id) => {
-                if !lenient {
-                    b.problems.push(YamlProblem::Alias { line });
-                }
-                let v = b.anchors.get(&id).cloned().unwrap_or(Value::Null);
-                b.attach(v, line);
-            }
-            Event::Scalar(value, style, anchor, tag) => {
-                b.check_anchor_and_tag(anchor, tag.as_deref(), line);
-                let typed =
-                    if style == ScalarStyle::Plain { resolve_plain(&value) } else { Value::String(value.to_string()) };
-                if anchor != 0 {
-                    b.anchors.insert(anchor, typed.clone());
-                }
-                b.attach(typed, line);
-            }
-            Event::SequenceStart(anchor, ref tag) | Event::MappingStart(anchor, ref tag) => {
-                b.check_anchor_and_tag(anchor, tag.as_deref(), line);
-                if matches!(b.stack.last(), Some(Frame::Map { key: None, .. })) && !lenient {
-                    b.problems.push(YamlProblem::CollectionKey { line });
-                }
-                b.open.push(anchor);
-                b.stack.push(if matches!(event, Event::SequenceStart(..)) {
-                    Frame::Seq(Vec::new())
-                } else {
-                    Frame::Map { map: Map::new(), key: None, typed_keys: Vec::new() }
-                });
-            }
-            Event::SequenceEnd | Event::MappingEnd => {
-                let done = match b.stack.pop() {
-                    Some(Frame::Seq(items)) => Value::Array(items),
-                    Some(Frame::Map { map, .. }) => Value::Object(map),
-                    None => Value::Null,
-                };
-                if let Some(anchor) = b.open.pop().filter(|a| *a != 0) {
-                    b.anchors.insert(anchor, done.clone());
-                }
-                b.attach(done, line);
             }
         }
     }
-    docs.extend(b.root.take());
-    if b.problems.is_empty() { Ok(docs) } else { Err(YamlError { problems: b.problems }) }
+    if b.problems.is_empty() { Ok(b.docs) } else { Err(YamlError { problems: b.problems }) }
 }
 
 fn tag_name(tag: &saphyr_parser::Tag) -> String {
@@ -186,22 +133,82 @@ fn tag_name(tag: &saphyr_parser::Tag) -> String {
 }
 
 impl Builder {
-    fn check_anchor_and_tag(&mut self, anchor: usize, tag: Option<&saphyr_parser::Tag>, line: usize) {
-        if self.lenient {
-            return;
+    fn event(&mut self, event: Event<'_>, line: usize) {
+        match event {
+            Event::StreamStart | Event::StreamEnd | Event::Nothing | Event::DocumentEnd => {}
+            Event::DocumentStart(_) => {
+                self.documents += 1;
+                if self.documents > 1 {
+                    self.refuse(YamlProblem::MultipleDocuments { line });
+                }
+            }
+            Event::Alias(id) => {
+                self.refuse(YamlProblem::Alias { line });
+                let v = self.anchors.get(&id).cloned().unwrap_or(Value::Null);
+                self.attach(v, line);
+            }
+            Event::Scalar(value, style, anchor, tag) => {
+                self.check_anchor_and_tag(anchor, tag.as_deref(), line);
+                let typed =
+                    if style == ScalarStyle::Plain { resolve_plain(&value) } else { Value::String(value.to_string()) };
+                self.anchor(anchor, &typed);
+                self.attach(typed, line);
+            }
+            Event::SequenceStart(anchor, tag) => self.open(anchor, tag.as_deref(), Frame::Seq(Vec::new()), line),
+            Event::MappingStart(anchor, tag) => {
+                let frame = Frame::Map { map: Map::new(), key: None, typed_keys: Vec::new() };
+                self.open(anchor, tag.as_deref(), frame, line);
+            }
+            Event::SequenceEnd | Event::MappingEnd => {
+                let done = match self.stack.pop() {
+                    Some(Frame::Seq(items)) => Value::Array(items),
+                    Some(Frame::Map { map, .. }) => Value::Object(map),
+                    None => Value::Null,
+                };
+                let anchor = self.open.pop().unwrap_or(0);
+                self.anchor(anchor, &done);
+                self.attach(done, line);
+            }
         }
+    }
+
+    /// A problem in a strict read; a lenient one reads on.
+    fn refuse(&mut self, problem: YamlProblem) {
+        if !self.lenient {
+            self.problems.push(problem);
+        }
+    }
+
+    /// Remembers the value of an anchor (`0` is none).
+    fn anchor(&mut self, anchor: usize, value: &Value) {
         if anchor != 0 {
-            self.problems.push(YamlProblem::Anchor { line });
+            self.anchors.insert(anchor, value.clone());
+        }
+    }
+
+    /// Opens a sequence or mapping.
+    fn open(&mut self, anchor: usize, tag: Option<&saphyr_parser::Tag>, frame: Frame, line: usize) {
+        self.check_anchor_and_tag(anchor, tag, line);
+        if matches!(self.stack.last(), Some(Frame::Map { key: None, .. })) {
+            self.refuse(YamlProblem::CollectionKey { line });
+        }
+        self.open.push(anchor);
+        self.stack.push(frame);
+    }
+
+    fn check_anchor_and_tag(&mut self, anchor: usize, tag: Option<&saphyr_parser::Tag>, line: usize) {
+        if anchor != 0 {
+            self.refuse(YamlProblem::Anchor { line });
         }
         if let Some(tag) = tag {
-            self.problems.push(YamlProblem::Tag { tag: tag_name(tag), line });
+            self.refuse(YamlProblem::Tag { tag: tag_name(tag), line });
         }
     }
 
     /// Places a finished node, as a value or as the key of the next one.
     fn attach(&mut self, node: Value, line: usize) {
         match self.stack.last_mut() {
-            None => self.root = Some(node),
+            None => self.docs.push(node),
             Some(Frame::Seq(items)) => items.push(node),
             Some(Frame::Map { map, key, typed_keys }) => match key.take() {
                 Some(k) => {
@@ -211,15 +218,15 @@ impl Builder {
                     let name = match &node {
                         Value::Null => String::new(),
                         Value::String(s) => s.clone(),
-                        Value::Bool(b) => b.to_string(),
-                        Value::Number(n) => n.to_string(),
                         Value::Array(_) | Value::Object(_) => "?".to_owned(),
+                        other => other.to_string(),
                     };
-                    if !self.lenient && (typed_keys.contains(&node) || map.contains_key(&name)) {
-                        self.problems.push(YamlProblem::DuplicateKey { key: name.clone(), line });
-                    }
+                    let repeated = typed_keys.contains(&node) || map.contains_key(&name);
                     typed_keys.push(node);
-                    *key = Some(name);
+                    *key = Some(name.clone());
+                    if repeated {
+                        self.refuse(YamlProblem::DuplicateKey { key: name, line });
+                    }
                 }
             },
         }
@@ -228,66 +235,57 @@ impl Builder {
 
 /// A plain scalar under the YAML 1.2 core schema, as JSON.
 pub fn resolve_plain(s: &str) -> Value {
-    match s {
-        "" | "~" | "null" | "Null" | "NULL" => return Value::Null,
-        "true" | "True" | "TRUE" => return Value::Bool(true),
-        "false" | "False" | "FALSE" => return Value::Bool(false),
-        ".nan" | ".NaN" | ".NAN" => return Value::Null,
-        _ => {}
-    }
     let unsigned = s.strip_prefix(['-', '+']).unwrap_or(s);
-    if matches!(unsigned, ".inf" | ".Inf" | ".INF") {
-        return Value::Null;
+    match s {
+        "" | "~" | "null" | "Null" | "NULL" | ".nan" | ".NaN" | ".NAN" => Value::Null,
+        _ if matches!(unsigned, ".inf" | ".Inf" | ".INF") => Value::Null,
+        "true" | "True" | "TRUE" => Value::Bool(true),
+        "false" | "False" | "FALSE" => Value::Bool(false),
+        _ => number(s, unsigned).unwrap_or_else(|| Value::String(s.to_owned())),
     }
-    if let Some(oct) = s.strip_prefix("0o")
-        && !oct.is_empty()
-        && oct.bytes().all(|b| (b'0'..=b'7').contains(&b))
-    {
-        return radix(oct, 8);
-    }
-    if let Some(hex) = s.strip_prefix("0x")
-        && !hex.is_empty()
-        && hex.bytes().all(|b| b.is_ascii_hexdigit())
-    {
-        return radix(hex, 16);
+}
+
+/// A plain scalar that is a core-schema number: `0o` octal, `0x` hex, an integer or a float.
+fn number(s: &str, unsigned: &str) -> Option<Value> {
+    let in_radix = |prefix: &str, base: u32| {
+        let digits = s.strip_prefix(prefix).filter(|d| !d.is_empty() && d.chars().all(|c| c.is_digit(base)))?;
+        Some(radix(digits, base))
+    };
+    if let Some(v) = in_radix("0o", 8).or_else(|| in_radix("0x", 16)) {
+        return Some(v);
     }
     if !unsigned.is_empty() && unsigned.bytes().all(|b| b.is_ascii_digit()) {
-        return match s.parse::<i64>() {
+        return Some(match s.parse::<i64>() {
             Ok(i) => Value::Number(i.into()),
             Err(_) => float(s.parse::<f64>().unwrap_or(f64::NAN)),
-        };
+        });
     }
-    if is_core_float(unsigned) {
-        let mut norm = s.to_owned();
-        if norm.ends_with('.') {
-            norm.push('0');
-        }
-        let norm = norm.replace("-.", "-0.").replace("+.", "+0.");
-        let norm = if norm.starts_with('.') { format!("0{norm}") } else { norm };
-        let norm = norm.replace(".e", ".0e").replace(".E", ".0E");
-        if let Ok(f) = norm.parse::<f64>() {
-            return float(f);
-        }
+    if !is_core_float(unsigned) {
+        return None;
     }
-    Value::String(s.to_owned())
+    let mut norm = s.to_owned();
+    if norm.ends_with('.') {
+        norm.push('0');
+    }
+    let norm = norm.replace("-.", "-0.").replace("+.", "+0.");
+    let norm = if norm.starts_with('.') { format!("0{norm}") } else { norm };
+    norm.replace(".e", ".0e").replace(".E", ".0E").parse::<f64>().ok().map(float)
 }
 
 fn is_core_float(s: &str) -> bool {
-    let (mantissa, exp) = match s.find(['e', 'E']) {
-        Some(i) => (&s[..i], Some(&s[i + 1..])),
+    let digits = |t: &str| t.bytes().all(|b| b.is_ascii_digit());
+    let some_digits = |t: &str| !t.is_empty() && digits(t);
+    let (mantissa, exp) = match s.split_once(['e', 'E']) {
+        Some((m, e)) => (m, Some(e.strip_prefix(['-', '+']).unwrap_or(e))),
         None => (s, None),
     };
-    if let Some(e) = exp {
-        let digits = e.strip_prefix(['-', '+']).unwrap_or(e);
-        if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {
-            return false;
-        }
+    if exp.is_some_and(|e| !some_digits(e)) {
+        return false;
     }
-    let digits = |t: &str| t.bytes().all(|b| b.is_ascii_digit());
     match mantissa.split_once('.') {
-        Some(("", frac)) => !frac.is_empty() && digits(frac),
+        Some(("", frac)) => some_digits(frac),
         Some((int, frac)) => digits(int) && digits(frac),
-        None => exp.is_some() && !mantissa.is_empty() && digits(mantissa),
+        None => exp.is_some() && some_digits(mantissa),
     }
 }
 

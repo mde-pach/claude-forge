@@ -222,107 +222,85 @@ impl Compiler {
 
     /// Regex source for `g`; `seg_start` says whether `g` starts at the beginning of a path segment.
     fn source(&self, g: &[char], mut seg_start: bool) -> String {
-        let find = |c: char, from: usize| g.iter().skip(from).position(|&x| x == c).map(|p| p + from);
         let mut out = String::new();
         let mut i = 0;
         while i < g.len() {
-            let c = g[i];
-            match c {
-                '*' => {
-                    let mut j = i;
-                    while j < g.len() && g[j] == '*' {
-                        j += 1;
-                    }
-                    let double = j - i >= 2;
-                    if double && seg_start && g.get(j) == Some(&'/') {
-                        // `**/`: zero or more directories.
-                        out.push_str(&format!("(?:{}/)*", self.any_segment()));
-                        i = j + 1;
-                        continue;
-                    }
-                    out.push_str(self.guard(seg_start));
-                    if double {
-                        // Any run, crossing `/`; a segment it enters must not be hidden.
-                        out.push_str(&format!("(?:[^/]|/{})*", self.guard(true)));
-                    } else {
-                        out.push_str("[^/]*");
-                    }
-                    seg_start = false;
-                    i = j;
-                    continue;
-                }
-                '?' => {
-                    out.push_str(self.guard(seg_start));
-                    out.push_str("[^/]");
-                    seg_start = false;
-                }
-                '[' if find(']', i + 2).is_some() => {
-                    let end = find(']', i + 2).unwrap_or(g.len());
-                    let mut body: String = g[i + 1..end].iter().collect();
-                    let negated = body.starts_with('!') || body.starts_with('^');
-                    if negated {
-                        body.remove(0);
-                    }
-                    let body: String = body
-                        .chars()
-                        .map(|ch| {
-                            if matches!(ch, '\\' | ']' | '^' | '[' | '&' | '~') {
-                                format!("\\{ch}")
-                            } else {
-                                ch.to_string()
-                            }
-                        })
-                        .collect();
-                    out.push_str(self.guard(seg_start));
-                    out.push_str(&format!("(?!/)[{}{body}]", if negated { "^" } else { "" }));
-                    seg_start = false;
-                    i = end;
-                }
-                '{' => {
-                    let mut alts = Vec::new();
-                    let mut depth = 0;
-                    let mut start = i + 1;
-                    let mut end = None;
-                    let mut k = i + 1;
-                    while k < g.len() && end.is_none() {
-                        match g[k] {
-                            '{' => depth += 1,
-                            '}' if depth > 0 => depth -= 1,
-                            '}' => end = Some(k),
-                            ',' if depth == 0 => {
-                                alts.push(&g[start..k]);
-                                start = k + 1;
-                            }
-                            _ => {}
-                        }
-                        k += 1;
-                    }
-                    match end {
-                        None => {
-                            out.push_str(r"\{");
-                            seg_start = false;
-                        }
-                        Some(end) => {
-                            alts.push(&g[start..end]);
-                            let parts: Vec<String> = alts.iter().map(|a| self.source(a, seg_start)).collect();
-                            out.push_str(&format!("(?:{})", parts.join("|")));
-                            seg_start = alts.iter().all(|a| a.last() == Some(&'/'));
-                            i = end;
-                        }
-                    }
-                }
-                '/' => {
-                    out.push('/');
-                    seg_start = true;
-                }
-                other => {
-                    let mut buf = [0u8; 4];
-                    out.push_str(&fancy_regex::escape(other.encode_utf8(&mut buf)));
-                    seg_start = false;
-                }
-            }
-            i += 1;
+            let (regex, len, next_seg_start) = match g[i] {
+                '*' => self.stars(g, i, seg_start),
+                '?' => (format!("{}[^/]", self.guard(seg_start)), 1, false),
+                '[' => self.class(g, i, seg_start).unwrap_or_else(|| literal('[')),
+                '{' => self.alternatives(g, i, seg_start).unwrap_or_else(|| literal('{')),
+                '/' => ("/".to_owned(), 1, true),
+                other => literal(other),
+            };
+            out.push_str(&regex);
+            i += len;
+            seg_start = next_seg_start;
         }
         out
     }
+
+    /// The run of `*` at `i`: `**/` is zero or more directories, `**` any run crossing `/` (a segment it enters
+    /// must not be hidden), `*` any run within the segment.
+    fn stars(&self, g: &[char], i: usize, seg_start: bool) -> Piece {
+        let n = g[i..].iter().take_while(|&&c| c == '*').count();
+        if n >= 2 && seg_start && g.get(i + n) == Some(&'/') {
+            return (format!("(?:{}/)*", self.any_segment()), n + 1, true);
+        }
+        let run = if n >= 2 { format!("(?:[^/]|/{})*", self.guard(true)) } else { "[^/]*".to_owned() };
+        (format!("{}{run}", self.guard(seg_start)), n, false)
+    }
+
+    /// The `[…]` class at `i` (`!` or `^` negates), or `None` when it is not closed.
+    fn class(&self, g: &[char], i: usize, seg_start: bool) -> Option<Piece> {
+        let end = g.iter().skip(i + 2).position(|&x| x == ']')? + i + 2;
+        let body = &g[i + 1..end];
+        let (negated, body) = match body.first() {
+            Some('!' | '^') => ("^", &body[1..]),
+            _ => ("", body),
+        };
+        let body: String = body
+            .iter()
+            .map(
+                |&ch| if matches!(ch, '\\' | ']' | '^' | '[' | '&' | '~') { format!("\\{ch}") } else { ch.to_string() },
+            )
+            .collect();
+        Some((format!("{}(?!/)[{negated}{body}]", self.guard(seg_start)), end + 1 - i, false))
+    }
+
+    /// The `{a,b}` alternatives at `i` (nested braces kept whole), or `None` when it is not closed. The text after
+    /// starts a segment when every alternative ends with `/`.
+    fn alternatives(&self, g: &[char], i: usize, seg_start: bool) -> Option<Piece> {
+        let mut alts = Vec::new();
+        let mut depth = 0;
+        let mut start = i + 1;
+        for (k, &c) in g.iter().enumerate().skip(i + 1) {
+            match c {
+                '{' => depth += 1,
+                '}' if depth > 0 => depth -= 1,
+                '}' => {
+                    alts.push(&g[start..k]);
+                    let parts: Vec<String> = alts.iter().map(|a| self.source(a, seg_start)).collect();
+                    let next_seg_start = alts.iter().all(|a| a.last() == Some(&'/'));
+                    return Some((format!("(?:{})", parts.join("|")), k + 1 - i, next_seg_start));
+                }
+                ',' if depth == 0 => {
+                    alts.push(&g[start..k]);
+                    start = k + 1;
+                }
+                _ => {}
+            }
+        }
+        None
+    }
+}
+
+/// A piece of regex source, the number of glob characters it stands for, and whether the text after it starts a
+/// path segment.
+type Piece = (String, usize, bool);
+
+/// `c` matched as itself.
+fn literal(c: char) -> Piece {
+    let mut buf = [0u8; 4];
+    (fancy_regex::escape(c.encode_utf8(&mut buf)).into_owned(), 1, false)
 }
