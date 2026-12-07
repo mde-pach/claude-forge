@@ -7,6 +7,7 @@
 //! - [`proxy`]: what a client runs (`forge serve lsp <language>`): a stdio proxy to the hub, starting it when no hub
 //!   answers (06.133).
 
+mod docs;
 pub mod proxy;
 pub mod service;
 

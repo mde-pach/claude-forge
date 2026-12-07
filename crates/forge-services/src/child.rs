@@ -30,6 +30,33 @@ pub enum Framing {
     Line,
 }
 
+impl Stderr {
+    /// Where to copy the child's standard error to (nowhere when the log cannot be opened).
+    fn writer(self) -> Box<dyn Write + Send> {
+        match self {
+            Stderr::Inherit => Box::new(std::io::stderr()),
+            Stderr::Log(path) => match crate::server::append(&path) {
+                Some(f) => Box::new(f),
+                None => Box::new(std::io::sink()),
+            },
+        }
+    }
+}
+
+impl Framing {
+    /// The next message of `r`; `None` at its end or on an error.
+    fn read(self, r: &mut impl BufRead) -> Option<String> {
+        match self {
+            Framing::Frame => read_body(r).ok().flatten().map(|b| String::from_utf8_lossy(&b).into_owned()),
+            Framing::Line => {
+                let mut line = String::new();
+                let n = r.read_line(&mut line).ok()?;
+                (n > 0).then(|| line.trim_end_matches(['\n', '\r']).to_owned())
+            }
+        }
+    }
+}
+
 /// A child's standard input, shared with its reader: messages written in its framing.
 #[derive(Debug, Clone)]
 pub struct Input {
@@ -96,13 +123,7 @@ impl Child {
             return Err(ProcError::Spawn { program: spawn.invocation.program().display().to_string(), source });
         };
         if let Some(mut from) = process.take_stderr() {
-            let mut to: Box<dyn Write + Send> = match spawn.stderr {
-                Stderr::Inherit => Box::new(std::io::stderr()),
-                Stderr::Log(path) => match crate::server::append(&path) {
-                    Some(f) => Box::new(f),
-                    None => Box::new(std::io::sink()),
-                },
-            };
+            let mut to = spawn.stderr.writer();
             std::thread::spawn(move || {
                 let _ = std::io::copy(&mut from, &mut to);
             });
@@ -111,20 +132,8 @@ impl Child {
         let (reader, reads) = (input.clone(), spawn.reads);
         std::thread::spawn(move || {
             let mut r = BufReader::new(stdout);
-            loop {
-                let message = match reads {
-                    Framing::Frame => {
-                        read_body(&mut r).ok().flatten().map(|b| String::from_utf8_lossy(&b).into_owned())
-                    }
-                    Framing::Line => {
-                        let mut line = String::new();
-                        match r.read_line(&mut line) {
-                            Ok(n) if n > 0 => Some(line.trim_end_matches(['\n', '\r']).to_owned()),
-                            _ => None,
-                        }
-                    }
-                };
-                if !message.is_some_and(|m| on_message(&reader, m)) {
+            while let Some(m) = reads.read(&mut r) {
+                if !on_message(&reader, m) {
                     break;
                 }
             }
