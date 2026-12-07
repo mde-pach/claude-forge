@@ -34,57 +34,67 @@ fn person_prompt(message: &Value) -> Option<String> {
 /// Record flags whose records the digest never reads (05.32).
 const SKIPPED_RECORDS: &[&str] = &["isSidechain", "isMeta", "isCompactSummary"];
 
+/// The last turn, as far as the records are read.
+#[derive(Default)]
+struct Reading {
+    answer: Option<String>,
+    actions: Vec<RawAction>,
+    /// The ids of the tool calls read: a call recorded twice is one call.
+    seen: Vec<String>,
+}
+
+impl Reading {
+    fn tool_use(&mut self, b: &Value) {
+        let id = b.get("id").and_then(Value::as_str).unwrap_or("");
+        if !id.is_empty() {
+            if self.seen.iter().any(|s| s == id) {
+                return;
+            }
+            self.seen.push(id.to_owned());
+        }
+        let Some(tool) = b.get("name").and_then(Value::as_str).filter(|t| !t.is_empty()) else {
+            return;
+        };
+        let input = b.get("input").unwrap_or(&Value::Null);
+        self.actions.push(RawAction { tool: tool.to_owned(), target: raw_target(tool, input) });
+    }
+
+    /// An assistant record: its tool calls, and its text as the answer when it has some.
+    fn assistant(&mut self, msg: &Value) {
+        let mut text = Vec::new();
+        for b in msg.get("content").and_then(Value::as_array).into_iter().flatten() {
+            match b.get("type").and_then(Value::as_str) {
+                Some("text") => text.extend(b.get("text").and_then(Value::as_str)),
+                Some("tool_use") => self.tool_use(b),
+                _ => {}
+            }
+        }
+        let text = text.join("\n");
+        if !text.trim().is_empty() {
+            self.answer = Some(text);
+        }
+    }
+}
+
 /// The agent's last message and the tool calls since the last person's prompt.
 pub(crate) fn last_turn(transcript: &str) -> LastTurn {
-    let mut answer: Option<String> = None;
-    let mut actions: Vec<RawAction> = Vec::new();
-    let mut seen: Vec<String> = Vec::new();
-    for line in transcript.lines() {
-        let Ok(rec) = serde_json::from_str::<Value>(line) else {
-            continue;
-        };
-        if SKIPPED_RECORDS.iter().any(|f| rec.get(f).and_then(Value::as_bool) == Some(true)) {
-            continue;
-        }
+    let mut r = Reading::default();
+    let records = transcript
+        .lines()
+        .filter_map(|line| serde_json::from_str::<Value>(line).ok())
+        .filter(|rec| !SKIPPED_RECORDS.iter().any(|f| rec.get(f).and_then(Value::as_bool) == Some(true)));
+    for rec in records {
         let Some(msg) = rec.get("message") else {
             continue;
         };
         match rec.get("type").and_then(Value::as_str) {
-            Some("user") => {
-                if person_prompt(msg).is_some() {
-                    answer = None;
-                    actions.clear();
-                }
+            Some("user") if person_prompt(msg).is_some() => {
+                r.answer = None;
+                r.actions.clear();
             }
-            Some("assistant") => {
-                let mut text = Vec::new();
-                for b in msg.get("content").and_then(Value::as_array).into_iter().flatten() {
-                    match b.get("type").and_then(Value::as_str) {
-                        Some("text") => text.extend(b.get("text").and_then(Value::as_str)),
-                        Some("tool_use") => {
-                            let id = b.get("id").and_then(Value::as_str).unwrap_or("");
-                            if !id.is_empty() {
-                                if seen.iter().any(|s| s == id) {
-                                    continue;
-                                }
-                                seen.push(id.to_owned());
-                            }
-                            let Some(tool) = b.get("name").and_then(Value::as_str).filter(|t| !t.is_empty()) else {
-                                continue;
-                            };
-                            let input = b.get("input").unwrap_or(&Value::Null);
-                            actions.push(RawAction { tool: tool.to_owned(), target: raw_target(tool, input) });
-                        }
-                        _ => {}
-                    }
-                }
-                let text = text.join("\n");
-                if !text.trim().is_empty() {
-                    answer = Some(text);
-                }
-            }
+            Some("assistant") => r.assistant(msg),
             _ => {}
         }
     }
-    LastTurn { answer, actions }
+    LastTurn { answer: r.answer, actions: r.actions }
 }
