@@ -124,43 +124,41 @@ impl<'a> Lines<'a> {
             prefixes.iter().any(|p| t.starts_with(p.as_str()))
         };
         let c = self.compare;
+        // A skipped line starts no block.
+        let skipped = |l: &str| l.trim().is_empty() || c.skip.iter().flatten().any(|r| r.is_match(l)) || comment(l);
         let mut out = Vec::new();
         let mut open: Option<(&BlockEnd, i64)> = None;
         for l in text.unwrap_or("").lines() {
-            if let Some((end, depth)) = &mut open {
-                let closed = end.closes(l, depth);
-                let until = matches!(end, BlockEnd::Until(_));
-                if closed {
-                    open = None;
-                }
-                // The line that ends an `until` block is read; any other line of a block is not.
-                if !(closed && until) {
-                    continue;
-                }
-            }
-            // A skipped line starts no block.
-            if l.trim().is_empty() || c.skip.iter().flatten().any(|r| r.is_match(l)) || comment(l) {
+            if in_block(&mut open, l) || skipped(l) {
                 continue;
             }
-            if let Some(b) = c.blocks.iter().flatten().find(|b| b.from.is_match(l)) {
-                open = b.end.opened(l).map(|depth| (&b.end, depth));
-                continue;
+            match c.blocks.iter().flatten().find(|b| b.from.is_match(l)) {
+                Some(b) => open = b.end.opened(l).map(|depth| (&b.end, depth)),
+                None => out.push(if c.indent.is_some() { l.trim() } else { l }.to_owned()),
             }
-            out.push(if c.indent.is_some() { l.trim() } else { l }.to_owned());
         }
         // `only`: what it matches in the lines kept, match by match, spaces as one.
-        match &c.only {
-            Some(re) => {
-                let text = out.join("\n");
-                re.regex()
-                    .find_iter(&text)
-                    .filter_map(Result::ok)
-                    .map(|m| m.as_str().split_whitespace().collect::<Vec<_>>().join(" "))
-                    .collect()
-            }
-            None => out,
-        }
+        let Some(re) = &c.only else {
+            return out;
+        };
+        let text = out.join("\n");
+        let matched = re.regex().find_iter(&text).filter_map(Result::ok);
+        matched.map(|m| m.as_str().split_whitespace().collect::<Vec<_>>().join(" ")).collect()
     }
+}
+
+/// Whether `l` is a line of the open block, which it may close: the line that ends an `until` block is read, any
+/// other line of a block is not.
+fn in_block(open: &mut Option<(&BlockEnd, i64)>, l: &str) -> bool {
+    let Some((end, depth)) = open else {
+        return false;
+    };
+    let until = matches!(end, BlockEnd::Until(_));
+    let closed = end.closes(l, depth);
+    if closed {
+        *open = None;
+    }
+    !(closed && until)
 }
 
 /// A file set ready to judge: its globs (read for the unit), `matching`, its content test and `compare`.

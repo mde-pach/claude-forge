@@ -3,7 +3,7 @@
 //! rewrites, relocks with its `lock` operation; `lock-updated` asks a changed manifest's lock for a changed line
 //! naming each changed dependency.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use forge_packs::model::data::Lock;
 use forge_sdk::action::{ActionRequest, ActionResponse, Attribution, Candidate, Note, NoteKind, Severity};
@@ -14,6 +14,7 @@ use serde::Deserialize;
 use forge_core::relpath::dir_of;
 
 use super::{Engine, Moments, at_file, failed, nowhere};
+use crate::manifest::DepKey;
 use crate::policy::{Rewrites, TriggerPolicy};
 
 /// The operations `lock-sync` asks of the tool its `with: {tool}` names: one that fails on a stale lock and writes
@@ -67,45 +68,40 @@ pub(super) fn lock_sync(engine: &Engine<'_>, request: &ActionRequest, ports: &fo
     }
     let m = Moments::of(request);
     let severity = severity(request);
-    let now = lock.files.iter().find(|f| m.exists(f));
-    let path = now.unwrap_or(&lock.default).clone();
     let ran = |cs: Vec<Candidate>| ActionResponse::ran(cs, Attribution::SelfAttributed);
-    if now.is_none() {
+    let Some(path) = lock.files.iter().find(|f| m.exists(f)) else {
         let had = lock.files.iter().any(|f| m.existed(f));
-        if m.change().is_some() && !had {
-            return ran(Vec::new());
-        }
         let message = format!(
             "is missing: create it with `{}` and commit it, so every install resolves the same versions.",
             lock.command
         );
-        return ran(vec![at_file(&path, message, severity)]);
-    }
+        let held = m.change().is_none() || had;
+        return ran(held.then(|| at_file(&lock.default, message, severity)).into_iter().collect());
+    };
     let call = |op: &str| ports.tools.call(request, &ToolCall::new(&with.tool, op).dir(RunDir::Unit(String::new())));
-    match call(CHECK_OP) {
-        Err(e) => return failed(format!("{}: lock-sync: {e}", request.rule.id)),
-        Ok(ToolAnswer::Skipped(note)) => return ActionResponse::skipped(note.text),
-        Ok(a) if succeeded(&a) => return ran(Vec::new()),
-        Ok(_) => {}
-    }
     let reported = || {
         let message = format!("does not match {}: run `{}` and commit the result.", lock.manifest, lock.command);
-        ran(vec![at_file(&path, message, severity)])
+        ran(vec![at_file(path, message, severity)])
     };
-    if stale == Rewrites::Restored {
-        return reported();
-    }
-    match call(WRITE_OP) {
+    match call(CHECK_OP) {
         Err(e) => failed(format!("{}: lock-sync: {e}", request.rule.id)),
-        Ok(ToolAnswer::Skipped(note)) => reported().with_note(Note { kind: NoteKind::NotEnforced, text: note.text }),
-        Ok(a) if succeeded(&a) => {
-            ran(vec![at_file(&path, format!("was updated to match {}.", lock.manifest), Severity::Advice)])
-        }
-        Ok(a) => {
-            let why = last_line(&a);
-            let message = format!("{} does not resolve, so {path} cannot be updated: {why}", lock.manifest);
-            ran(vec![at_file(&lock.manifest, message, severity)])
-        }
+        Ok(ToolAnswer::Skipped(note)) => ActionResponse::skipped(note.text),
+        Ok(a) if succeeded(&a) => ran(Vec::new()),
+        Ok(_) if stale == Rewrites::Restored => reported(),
+        Ok(_) => match call(WRITE_OP) {
+            Err(e) => failed(format!("{}: lock-sync: {e}", request.rule.id)),
+            Ok(ToolAnswer::Skipped(note)) => {
+                reported().with_note(Note { kind: NoteKind::NotEnforced, text: note.text })
+            }
+            Ok(a) if succeeded(&a) => {
+                ran(vec![at_file(path, format!("was updated to match {}.", lock.manifest), Severity::Advice)])
+            }
+            Ok(a) => {
+                let why = last_line(&a);
+                let message = format!("{} does not resolve, so {path} cannot be updated: {why}", lock.manifest);
+                ran(vec![at_file(&lock.manifest, message, severity)])
+            }
+        },
     }
 }
 
@@ -141,23 +137,14 @@ pub(super) fn lock_updated(engine: &Engine<'_>, request: &ActionRequest, _: &for
     ranked.sort_by_key(|l| l.rank);
     let manifests = engine.manifests();
     let severity = severity(request);
+    let kept_elsewhere =
+        |l: &Lock| l.kept_by.as_deref().is_some_and(|k| request.active_rules.iter().any(|r| r.as_str() == k));
     let mut candidates = Vec::new();
     let mut commands: BTreeSet<String> = BTreeSet::new();
     for f in &change.existing {
-        let name = f.rsplit('/').next().unwrap_or(f);
-        let dir = dir_of(f);
-        let found = ranked.iter().filter(|l| l.manifest == name).find_map(|l| {
-            l.files.iter().find_map(|file| {
-                let near = if dir.is_empty() { file.clone() } else { format!("{dir}/{file}") };
-                [near, file.clone()].into_iter().find(|p| m.exists(p)).map(|p| (p, *l))
-            })
-        });
-        let Some((lock_path, entry)) = found else {
+        let Some((lock_path, entry)) = lock_of(&ranked, f, &m).filter(|(_, l)| !kept_elsewhere(l)) else {
             continue;
         };
-        if entry.kept_by.as_deref().is_some_and(|k| request.active_rules.iter().any(|r| r.as_str() == k)) {
-            continue;
-        }
         let Some(now) = m.now(f).and_then(|t| manifests.declared(f, &t)) else {
             continue;
         };
@@ -170,25 +157,7 @@ pub(super) fn lock_updated(engine: &Engine<'_>, request: &ActionRequest, _: &for
         } else {
             Vec::new()
         };
-        let named = |dep: &str| lines.iter().any(|l| l.contains(dep));
-        let mut missing = Vec::new();
-        for ((_, dep), version) in &now {
-            let what = match then.iter().find(|((_, d), _)| d == dep) {
-                None => format!("{dep} {version} added"),
-                Some((_, old)) if old != version => format!("{dep} {old} -> {version}"),
-                Some(_) => continue,
-            };
-            if !named(dep) {
-                missing.push(what);
-            }
-        }
-        for (_, dep) in then.keys() {
-            if !now.keys().any(|(_, d)| d == dep) && !named(dep) {
-                missing.push(format!("{dep} removed"));
-            }
-        }
-        missing.sort();
-        missing.dedup();
+        let missing = unnamed(&then, &now, &lines);
         if missing.is_empty() {
             continue;
         }
@@ -206,4 +175,37 @@ pub(super) fn lock_updated(engine: &Engine<'_>, request: &ActionRequest, _: &for
         ));
     }
     ActionResponse::ran(candidates, Attribution::SelfAttributed)
+}
+
+/// The lock of a manifest, with its path: of the ranked entries for its name, the first whose file is next to it,
+/// else at the unit's root.
+fn lock_of<'l>(ranked: &[&'l Lock], manifest: &str, m: &Moments<'_>) -> Option<(String, &'l Lock)> {
+    let name = manifest.rsplit('/').next().unwrap_or(manifest);
+    let dir = dir_of(manifest);
+    ranked.iter().filter(|l| l.manifest == name).find_map(|l| {
+        l.files.iter().find_map(|file| {
+            let near = if dir.is_empty() { file.clone() } else { format!("{dir}/{file}") };
+            [near, file.clone()].into_iter().find(|p| m.exists(p)).map(|p| (p, *l))
+        })
+    })
+}
+
+/// Each dependency added, changed or removed between `then` and `now` that no changed line of the lock names,
+/// sorted.
+fn unnamed(then: &BTreeMap<DepKey, String>, now: &BTreeMap<DepKey, String>, lines: &[String]) -> Vec<String> {
+    let named = |dep: &str| lines.iter().any(|l| l.contains(dep));
+    let changed = now.iter().filter_map(|((_, dep), version)| match then.iter().find(|((_, d), _)| d == dep) {
+        None => Some((dep, format!("{dep} {version} added"))),
+        Some((_, old)) if old != version => Some((dep, format!("{dep} {old} -> {version}"))),
+        Some(_) => None,
+    });
+    let removed = then
+        .keys()
+        .filter(|(_, dep)| !now.keys().any(|(_, d)| d == dep))
+        .map(|(_, dep)| (dep, format!("{dep} removed")));
+    let mut missing: Vec<String> =
+        changed.chain(removed).filter(|(dep, _)| !named(dep)).map(|(_, what)| what).collect();
+    missing.sort();
+    missing.dedup();
+    missing
 }

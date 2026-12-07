@@ -139,64 +139,11 @@ fn holds_links(dir: &Path) -> bool {
 impl Ground<'_> {
     /// Builds the copy at `dest`; `Err` says why it cannot be made (for 08.44's note).
     pub(crate) fn build(&self, change: &Change, dest: &Path) -> Result<BaseTree, String> {
-        let root = self.git.root();
         let _ = std::fs::remove_dir_all(dest);
         std::fs::create_dir_all(dest).map_err(|e| format!("the copy could not be made ({e})"))?;
-        let seen = self
-            .git
-            .ls_files(Listed::TrackedAndUntracked, &[])
-            .map_err(|e| format!("the files of the tree could not be listed ({e})"))?;
-        let changed = |p: &str| change.changed.iter().any(|c| c == p);
-        for f in seen.iter().filter(|f| !changed(f) && !(self.tool_cache)(f)) {
-            let src = root.join(f);
-            if src.symlink_metadata().is_ok() {
-                copy_rec(&src, &dest.join(f)).map_err(|e| format!("{f} could not be copied ({e})"))?;
-            }
-        }
-        for f in &change.in_base {
-            if let Some(copy) = change.base_copy(f) {
-                copy_rec(&copy, &dest.join(f)).map_err(|e| format!("{f} could not be copied ({e})"))?;
-            }
-        }
-        let ignored = self
-            .git
-            .run(&["ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--directory"])
-            .map_err(|e| format!("the ignored files could not be listed ({e})"))?;
+        self.copy_seen(change, dest)?;
         let envs = environments(self.catalog);
-        let mut linked: Vec<(usize, Vec<String>)> = Vec::new();
-        let mut copied = Vec::new();
-        for f in ignored.split(|b| *b == 0).filter(|b| !b.is_empty()) {
-            let f = String::from_utf8_lossy(f).trim_end_matches('/').to_owned();
-            if f.is_empty() || (self.tool_cache)(&f) || dest.join(&f).symlink_metadata().is_ok() {
-                continue;
-            }
-            let src = root.join(&f);
-            match environment_at(&envs, root, &f) {
-                Some((i, k)) if k.env.base.as_ == BaseAs::Link => {
-                    link(&src, &dest.join(&f)).map_err(|e| format!("{f} could not be linked ({e})"))?;
-                    match linked.iter_mut().find(|(x, _)| *x == i) {
-                        Some((_, dirs)) => dirs.push(f),
-                        None => linked.push((i, vec![f])),
-                    }
-                }
-                Some(_) => {
-                    packages(root, &f, dest, self.tool_cache).map_err(|e| format!("{f} could not be linked ({e})"))?
-                }
-                None => copied.push(f),
-            }
-        }
-        let total: u64 = copied.iter().map(|f| size(&root.join(f))).sum();
-        if total > COPY_LIMIT_BYTES {
-            return Err(format!(
-                "the files git ignores here ({} KiB, {} among them) are too large to copy",
-                total / 1024,
-                copied.first().map_or("", String::as_str)
-            ));
-        }
-        for f in &copied {
-            // An ignored file that cannot be copied is one the base tree goes without.
-            let _ = copy_rec(&root.join(f), &dest.join(f));
-        }
+        let linked = self.place_ignored(&envs, dest)?;
         let mut env = Vec::new();
         let ports = forge_sdk::Ports::of(self.world, self.tools);
         for (i, dirs) in &linked {
@@ -204,10 +151,66 @@ impl Ground<'_> {
                 continue;
             };
             let prepare = self.registry.get::<kind::Prepare>(code).map_err(|e| e.to_string())?;
-            let input = PrepareInput { root, copy: dest, environments: dirs };
+            let input = PrepareInput { root: self.git.root(), copy: dest, environments: dirs };
             let vars = prepare(&input, &ports).map_err(|e| e.0)?;
             env.extend(vars.into_iter().map(|v| (v.name, v.value)));
         }
         Ok(BaseTree { dir: dest.to_path_buf(), env })
+    }
+
+    /// The files git sees, with the change undone: each unchanged one as it is, each changed one as its base copy.
+    fn copy_seen(&self, change: &Change, dest: &Path) -> Result<(), String> {
+        let root = self.git.root();
+        let seen = self
+            .git
+            .ls_files(Listed::TrackedAndUntracked, &[])
+            .map_err(|e| format!("the files of the tree could not be listed ({e})"))?;
+        let changed = |p: &str| change.changed.iter().any(|c| c == p);
+        let unchanged = seen.iter().filter(|f| !changed(f) && !(self.tool_cache)(f)).map(|f| (root.join(f), f));
+        let base = change.in_base.iter().filter_map(|f| Some((change.base_copy(f)?, f)));
+        for (src, f) in unchanged.filter(|(src, _)| src.symlink_metadata().is_ok()).chain(base) {
+            copy_rec(&src, &dest.join(f)).map_err(|e| format!("{f} could not be copied ({e})"))?;
+        }
+        Ok(())
+    }
+
+    /// The files git ignores: an environment linked whole (grouped by environment, for its `prepare`) or rebuilt
+    /// from links to its packages, the rest copied unless they are too large.
+    fn place_ignored(&self, envs: &[EnvKind<'_>], dest: &Path) -> Result<Vec<(usize, Vec<String>)>, String> {
+        let root = self.git.root();
+        let ignored = self
+            .git
+            .run(&["ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--directory"])
+            .map_err(|e| format!("the ignored files could not be listed ({e})"))?;
+        let mut linked: Vec<(usize, Vec<String>)> = Vec::new();
+        let mut copied = Vec::new();
+        let paths = ignored.split(|b| *b == 0).map(|f| String::from_utf8_lossy(f).trim_end_matches('/').to_owned());
+        for f in paths.filter(|f| !f.is_empty() && !(self.tool_cache)(f) && dest.join(f).symlink_metadata().is_err()) {
+            let not_linked = |e: std::io::Error| format!("{f} could not be linked ({e})");
+            match environment_at(envs, root, &f) {
+                Some((i, k)) if k.env.base.as_ == BaseAs::Link => {
+                    link(&root.join(&f), &dest.join(&f)).map_err(not_linked)?;
+                    match linked.iter_mut().find(|(x, _)| *x == i) {
+                        Some((_, dirs)) => dirs.push(f),
+                        None => linked.push((i, vec![f])),
+                    }
+                }
+                Some(_) => packages(root, &f, dest, self.tool_cache).map_err(not_linked)?,
+                None => copied.push(f),
+            }
+        }
+        let total: u64 = copied.iter().map(|f| size(&root.join(f))).sum();
+        if total > COPY_LIMIT_BYTES {
+            let first = copied.first().map_or("", String::as_str);
+            return Err(format!(
+                "the files git ignores here ({} KiB, {first} among them) are too large to copy",
+                total / 1024
+            ));
+        }
+        for f in &copied {
+            // An ignored file that cannot be copied is one the base tree goes without.
+            let _ = copy_rec(&root.join(f), &dest.join(f));
+        }
+        Ok(linked)
     }
 }

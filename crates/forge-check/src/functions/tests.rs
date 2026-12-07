@@ -10,7 +10,7 @@ use ast_grep_language::SupportLang;
 use forge_packs::Catalog;
 use forge_packs::model::data::TestBlockId;
 use forge_packs::model::support::RoleMarker;
-use forge_sdk::action::{ActionRequest, ActionResponse, Attribution, Note, NoteKind, Severity};
+use forge_sdk::action::{ActionRequest, ActionResponse, Attribution, Candidate, Note, NoteKind, Severity};
 
 use super::{Engine, Moments, at_file, failed, nowhere};
 use crate::exec::astgrep::{compile, grammar};
@@ -225,12 +225,10 @@ impl<'a> TestBlocks<'a> {
 /// `test-edits` (04.72).
 pub(super) fn test_edits(engine: &Engine<'_>, request: &ActionRequest, _: &forge_sdk::Ports<'_>) -> ActionResponse {
     let m = Moments::of(request);
-    let Some(change) = m.change() else {
+    let judged = request.trigger.policy().test_edits != TestEdits::NotJudged;
+    let Some(change) = m.change().filter(|_| judged) else {
         return ActionResponse::ran(Vec::new(), Attribution::SelfAttributed);
     };
-    if request.trigger.policy().test_edits == TestEdits::NotJudged {
-        return ActionResponse::ran(Vec::new(), Attribution::SelfAttributed);
-    }
     let blocks = match TestBlocks::of_catalog(engine.catalog) {
         Ok(b) => b,
         Err(e) => return failed(format!("{}: test-edits: {e}", request.rule.id)),
@@ -248,15 +246,11 @@ pub(super) fn test_edits(engine: &Engine<'_>, request: &ActionRequest, _: &forge
     let severity = request.rule.severity;
     let mut tests = Vec::new();
     let mut support = Vec::new();
-    let mut unparsed = false;
-    for f in change.changed.iter().filter(|f| in_tests_role(f)) {
-        let Some(before) = m.base(f) else { continue };
-        if !blocks.knows(f) {
-            unparsed = true;
-            continue;
-        }
-        let now = m.now(f);
-        for e in blocks.edits(f, &before, now.as_deref()) {
+    let edited: Vec<(&String, String)> =
+        change.changed.iter().filter(|f| in_tests_role(f)).filter_map(|f| Some((f, m.base(f)?))).collect();
+    let unparsed = edited.iter().any(|(f, _)| !blocks.knows(f));
+    for (f, before) in edited.iter().filter(|(f, _)| blocks.knows(f)) {
+        for e in blocks.edits(f, before, m.now(f).as_deref()) {
             let how = e.kind;
             if e.support {
                 support.push(at_file(f, format!("test support `{}` was {how}", e.key), Severity::Advice));
@@ -265,21 +259,16 @@ pub(super) fn test_edits(engine: &Engine<'_>, request: &ActionRequest, _: &forge
             }
         }
     }
-    let mut candidates = Vec::new();
-    if !tests.is_empty() {
-        candidates.extend(tests);
-        candidates.push(nowhere(
-            "These tests existed before this turn and were changed without approval. Restore them. If the task requires the change (it changes the behaviour they assert), make it with Edit or Write, which asks for approval.".to_owned(),
-            severity,
-        ));
-    }
-    if !support.is_empty() {
-        candidates.extend(support);
-        candidates.push(nowhere(
-            "Test doubles, fixtures and helpers encode the interface the code's callers rely on. Keep that interface in production unless the task removes it; if it does, carry on: this is reported once.".to_owned(),
-            Severity::Advice,
-        ));
-    }
+    let mut candidates = advised(
+        tests,
+        "These tests existed before this turn and were changed without approval. Restore them. If the task requires the change (it changes the behaviour they assert), make it with Edit or Write, which asks for approval.",
+        severity,
+    );
+    candidates.extend(advised(
+        support,
+        "Test doubles, fixtures and helpers encode the interface the code's callers rely on. Keep that interface in production unless the task removes it; if it does, carry on: this is reported once.",
+        Severity::Advice,
+    ));
     let response = ActionResponse::ran(candidates, Attribution::SelfAttributed);
     if unparsed {
         response.with_note(Note {
@@ -289,4 +278,12 @@ pub(super) fn test_edits(engine: &Engine<'_>, request: &ActionRequest, _: &forge
     } else {
         response
     }
+}
+
+/// Candidates followed by what to do about them, when there are any.
+fn advised(mut found: Vec<Candidate>, advice: &str, severity: Severity) -> Vec<Candidate> {
+    if !found.is_empty() {
+        found.push(nowhere(advice.to_owned(), severity));
+    }
+    found
 }

@@ -51,104 +51,124 @@ fn has_word(text: &str, name: &str) -> bool {
 
 /// `related` (04.63).
 pub(super) fn related(tree: &Tree<'_>, t: &Related, says: &str) -> Result<Vec<Said>, String> {
-    let globs = Globs::new(tree, t.files.as_deref().unwrap_or_default())?;
-    let named_list = t.named.as_deref().unwrap_or_default();
-    let named = Globs::new(tree, named_list)?;
-    let in_set = |f: &str| {
-        let by_files = if t.files.is_some() { globs.has(tree, f) } else { tree.in_scope(f) };
-        by_files && (named_list.is_empty() || named.has(tree, name_of(f)))
-    };
-    let reader = &t.names;
-    let package = t.package.as_deref().unwrap_or_default();
-    let comments = if t.comments.is_some() { Comments::of(tree) } else { Comments::default() };
-    // A related file's text, its comment lines left out.
-    let text_of = |p: &str| tree.now(p).map(|x| comments.strip(p, &x));
-    let same_globs = Globs::new(tree, t.related.files.as_deref().unwrap_or_default())?;
-    let project = tree.project();
-    let related_of = |f: &str| -> Vec<String> {
-        match &t.related.same {
-            Some(key) => {
-                let mine = template(tree, key, f, package);
-                project
-                    .iter()
-                    .filter(|x| same_globs.has(tree, x) && x.as_str() != f)
-                    .filter(|x| template(tree, key, x, package) == mine)
-                    .cloned()
-                    .collect()
-            }
-            None => t.related.templates.iter().flatten().map(|x| template(tree, x, f, package)).collect(),
-        }
+    let check = Check {
+        tree,
+        t,
+        says,
+        files: Globs::new(tree, t.files.as_deref().unwrap_or_default())?,
+        named: Globs::new(tree, t.named.as_deref().unwrap_or_default())?,
+        same: Globs::new(tree, t.related.files.as_deref().unwrap_or_default())?,
+        comments: if t.comments.is_some() { Comments::of(tree) } else { Comments::default() },
+        project: tree.project(),
     };
     let mut out = Vec::new();
-    for f in tree.existing().into_iter().filter(|f| in_set(f)) {
+    for f in tree.existing().into_iter().filter(|f| check.in_set(f)) {
         let Some(now) = tree.now(&f) else { continue };
         let base = if tree.in_base(&f) { tree.base(&f) } else { None };
-        let names = reader.names(&now, base.as_deref());
+        let names = t.names.names(&now, base.as_deref());
         if names.is_empty() {
             continue;
         }
-        let related = related_of(&f);
-        let file = tree.repo(&f);
-        let stem = stem_of(&f).to_owned();
-        let dir = tree.repo(dir_of(&f));
+        let related = check.related_of(&f);
         match &t.mention {
-            // The file's mention in one of its related files.
-            Some(m) => {
-                let Some(first) = related.first() else {
-                    continue;
-                };
-                if t.established.is_some() {
-                    // The first related file names another file of the set in this directory that declares names.
-                    let Some(text) = text_of(first) else { continue };
-                    let d = dir_of(&f);
-                    let in_use = project.iter().any(|g| {
-                        *g != f
-                            && dir_of(g) == d
-                            && in_set(g)
-                            && has_word(&text, &template(tree, m, g, package))
-                            && tree.now(g).is_some_and(|x| !reader.names(&x, None).is_empty())
-                    });
-                    if !in_use {
-                        continue;
-                    }
-                }
-                let mine = template(tree, m, &f, package);
-                if related.iter().any(|r| text_of(r).is_some_and(|x| has_word(&x, &mine))) {
-                    continue;
-                }
-                let first = tree.repo(first);
-                for (name, line) in names {
-                    let message = forge_core::template::fill(
-                        says,
-                        &[("file", &file), ("dir", &dir), ("stem", &stem), ("related", &first), ("name", &name)],
-                    );
-                    out.push(Said { at: Some(f.clone()), line: Some(line), message });
-                }
-            }
-            // Every name in each related file there.
-            None => {
-                for r in related.iter().filter(|r| tree.exists(r)) {
-                    let text = text_of(r).unwrap_or_default();
-                    let missing: Vec<&str> =
-                        names.iter().filter(|(n, _)| !has_word(&text, n)).map(|(n, _)| n.as_str()).collect();
-                    if !missing.is_empty() {
-                        let message = forge_core::template::fill(
-                            says,
-                            &[
-                                ("file", &file),
-                                ("dir", &dir),
-                                ("stem", &stem),
-                                ("related", &tree.repo(r)),
-                                ("missing", &missing.join(", ")),
-                            ],
-                        );
-                        out.push(Said { at: None, line: None, message });
-                    }
-                }
-            }
+            Some(m) => out.extend(check.mention(&f, m, &related, names)),
+            None => out.extend(check.every_name(&f, &related, &names)),
         }
     }
     Ok(out)
+}
+
+/// One `related` check over a tree: the data, its globs, the project's files.
+struct Check<'r, 'a> {
+    tree: &'r Tree<'a>,
+    t: &'r Related,
+    says: &'r str,
+    files: Globs,
+    named: Globs,
+    /// The files `same` compares.
+    same: Globs,
+    comments: Comments<'a>,
+    project: Vec<String>,
+}
+
+impl Check<'_, '_> {
+    fn template(&self, template_: &str, path: &str) -> String {
+        template(self.tree, template_, path, self.t.package.as_deref().unwrap_or_default())
+    }
+
+    /// Whether the check judges a file: one of its `files` (else in scope) whose name is one of `named`.
+    fn in_set(&self, f: &str) -> bool {
+        let by_files = if self.t.files.is_some() { self.files.has(self.tree, f) } else { self.tree.in_scope(f) };
+        let by_name = self.t.named.as_deref().is_none_or(<[String]>::is_empty) || self.named.has(self.tree, name_of(f));
+        by_files && by_name
+    }
+
+    /// A related file's text, its comment lines left out.
+    fn text_of(&self, p: &str) -> Option<String> {
+        self.tree.now(p).map(|x| self.comments.strip(p, &x))
+    }
+
+    /// A file's related files: the project's files with the same key, or its templates filled.
+    fn related_of(&self, f: &str) -> Vec<String> {
+        let Some(key) = &self.t.related.same else {
+            return self.t.related.templates.iter().flatten().map(|x| self.template(x, f)).collect();
+        };
+        let mine = self.template(key, f);
+        let same = |x: &&String| self.same.has(self.tree, x) && x.as_str() != f && self.template(key, x) == mine;
+        self.project.iter().filter(same).cloned().collect()
+    }
+
+    /// The file's mention (`m` filled) in one of its related files: each name is reported when none has it.
+    fn mention(&self, f: &str, m: &str, related: &[String], names: Vec<(String, u32)>) -> Vec<Said> {
+        let mine = self.template(m, f);
+        let Some(first) = related.first().filter(|first| self.established(f, m, first)) else {
+            return Vec::new();
+        };
+        if related.iter().any(|r| self.text_of(r).is_some_and(|x| has_word(&x, &mine))) {
+            return Vec::new();
+        }
+        let first = self.tree.repo(first);
+        let said = |(name, line): (String, u32)| Said {
+            at: Some(f.to_owned()),
+            line: Some(line),
+            message: self.say(f, &first, ("name", &name)),
+        };
+        names.into_iter().map(said).collect()
+    }
+
+    /// With `established`, whether the first related file names another file of the set in this directory that
+    /// declares names; without it, always.
+    fn established(&self, f: &str, m: &str, first: &str) -> bool {
+        if self.t.established.is_none() {
+            return true;
+        }
+        let Some(text) = self.text_of(first) else {
+            return false;
+        };
+        let declares = |g: &String| self.tree.now(g).is_some_and(|x| !self.t.names.names(&x, None).is_empty());
+        let sibling = |g: &&String| *g != f && dir_of(g) == dir_of(f) && self.in_set(g);
+        self.project.iter().filter(sibling).any(|g| has_word(&text, &self.template(m, g)) && declares(g))
+    }
+
+    /// Every name in each related file there: one finding per file that lacks some.
+    fn every_name(&self, f: &str, related: &[String], names: &[(String, u32)]) -> Vec<Said> {
+        let lacking = |r: &String| {
+            let text = self.text_of(r).unwrap_or_default();
+            let missing: Vec<&str> =
+                names.iter().filter(|(n, _)| !has_word(&text, n)).map(|(n, _)| n.as_str()).collect();
+            let message =
+                (!missing.is_empty()).then(|| self.say(f, &self.tree.repo(r), ("missing", &missing.join(", "))));
+            message.map(|message| Said { at: None, line: None, message })
+        };
+        related.iter().filter(|r| self.tree.exists(r)).filter_map(lacking).collect()
+    }
+
+    /// The data's `says` for a file and a related file, with one more value.
+    fn say(&self, f: &str, related: &str, last: (&str, &str)) -> String {
+        let (file, dir) = (self.tree.repo(f), self.tree.repo(dir_of(f)));
+        let vars = [("file", file.as_str()), ("dir", &dir), ("stem", stem_of(f)), ("related", related), last];
+        forge_core::template::fill(self.says, &vars)
+    }
 }
 
 /// 04.129: the run's files (repository paths) mapped through the `related` rules of a data: each file takes the

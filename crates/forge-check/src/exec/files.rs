@@ -3,7 +3,9 @@
 //! [`Tree`], whose paths are relative to the rule's unit (04.7). Pairs, immutable files and related names compare
 //! with the base themselves (self-attributed); a forbidden file is attributed by the file it names (04.66).
 
-mod forms;
+mod forbidden;
+mod immutable;
+mod pair;
 mod related;
 mod sets;
 
@@ -193,10 +195,10 @@ pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>, check: &FilesCheck) -> Done {
     let tree = Tree::new(exec, job);
     let says = check.says.as_str();
     let found: Result<Vec<Candidate>, String> = match &check.form {
-        FilesForm::Pair(p) => forms::pair(&tree, p, says).map(|s| self_attributed(&tree, s)),
-        FilesForm::Immutable(m) => forms::immutable(&tree, m, says).map(|s| self_attributed(&tree, s)),
+        FilesForm::Pair(p) => pair::pair(&tree, p, says).map(|s| self_attributed(&tree, s)),
+        FilesForm::Immutable(m) => immutable::immutable(&tree, m, says).map(|s| self_attributed(&tree, s)),
         FilesForm::Related(r) => related::related(&tree, r, says).map(|s| self_attributed(&tree, s)),
-        FilesForm::Forbidden(f) => forms::forbidden(&tree, f, says).map(|placed| {
+        FilesForm::Forbidden(f) => forbidden::forbidden(&tree, f, says).map(|placed| {
             placed
                 .into_iter()
                 .map(|(said, judged)| Candidate {
