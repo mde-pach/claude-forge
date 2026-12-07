@@ -74,6 +74,13 @@ Steps: 0 CI green · 1 delete what nothing uses · 2 one typed model · 3 one ow
 | G.6 | 6 | The measuring scripts (scripts/codemap analyse_rust cognitive 223, simplicity.py schema_fields 105) parse Rust with regexes; their numbers bound the trust in the ledger: simplify them or measure with a real parser (qlty report, finding 7) | done (simplified: codemap and simplicity.py split into small named functions, same output; a real parser was more code) |
 | G.7 | 6 | unsafe-libyaml is unmaintained (RUSTSEC-2024-0449), reached only through ast-grep-config → serde_yaml (qlty report, finding 8) | rejected: informational, no known vulnerability; it parses only ast-grep rule bodies, and removing it means forking ast-grep-config (Forge's own YAML is read by saphyr); revisit when ast-grep moves off serde_yaml |
 | G.8 | 6 | Small lint items: `l` variables and a lambda assignment in codemap.py and analyze.py, an unquoted `$(rnd)` in the mascot script, `"use strict"` in the npm shim (qlty report, finding 9) | done: renamed, the lambda is a def, the split in forge-intro.sh is intended and says so; `"use strict"` stays (rejected): the shim is CommonJS, where the directive is not redundant |
+| Q.1 | 6 | qlty smells in forge-check, forge-model, forge-sdk, forge-core (65), and the jsonc.rs / model/command.rs copy (qlty report, rerun on a998c1e9) | open |
+| Q.2 | 6 | qlty smells in forge-extensions, forge-services, forge-capabilities, forge-cli and the tests (56) (qlty report, rerun on a998c1e9) | open |
+| Q.3 | 6 | qlty smells in forge-packs, forge-tools, forge-guard (67; lex.rs `run` cognitive 119) (qlty report, rerun on a998c1e9) | open |
+| Q.4 | 6 | qlty smells in forge-apply, forge-app, forge-ecosystems (73), and the artifact.rs / deliver.rs copy (qlty report, rerun on a998c1e9) | open |
+| Q.5 | 6 | qlty smells in scripts/, design/rework, tests/e2e-cc, docs scripts (38) (qlty report, rerun on a998c1e9) | open |
+| Q.6 | 6 | No gate keeps qlty's smells from coming back: CI runs qlty smells and fails on any smell not in design/rework/qlty-kept.md (qlty report, rerun on a998c1e9) | open |
+| Q.7 | 6 | The qlty report's text still describes the baseline (ef5b3112): rewrite it for the final commit (qlty report, rerun on a998c1e9) | open |
 | 1.14 | 1 | Layout special cases ([report](review/1-packs.md)) | done (recordings skip went with D.1; one setup placement for packs and the layer; `PackDir::new`; graft flag folded) |
 | 1.17 | 1 | Dead or stale code ([report](review/1-packs.md)) | done |
 | 2.12 | 1 | Dead or vestigial code ([report](review/2-check.md)) | done |
