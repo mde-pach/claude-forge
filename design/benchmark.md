@@ -1,7 +1,7 @@
 # Benchmark targets
 
-Latency targets for Forge's hooks. They are benchmark targets, not specification behaviours (R0 resolution 39): the
-behaviour suite asserts behaviours only (D5), and these are measured by the benchmark on a release build, warm (hook
+Latency targets for Forge's hooks. They are benchmark targets, not specification behaviours: the
+behaviour suite asserts behaviours only (ADR 0007), and these are measured by the benchmark on a release build, warm (hook
 cache built, a turn snapshot taken), after `forge apply`, on a quiet machine. "Forge overhead" is the hook process's
 wall time less the time the project's tools ran. The run budgets (45 s after an edit, 300 s at Stop and commit,
 1800 s for the full report) are policy and stay in the specification (spec 08.6).

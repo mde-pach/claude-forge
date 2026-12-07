@@ -278,7 +278,7 @@ pub(crate) fn machine<'a>(world: &'a World, root: &'a Path) -> ThisMachine<'a> {
     ThisMachine::new(&world.env, root)
 }
 
-/// The tool table's answer to whether a tool is configured for a unit (06.20, 04.47), as the plan asks it (R88):
+/// The tool table's answer to whether a tool is configured for a unit (06.20, 04.47), as the plan asks it:
 /// a tool forge-tools refuses or does not know counts as configured, so the plan places it and the run reports it.
 pub struct ToolsConfigured<'a> {
     specs: &'a ToolSpecs,

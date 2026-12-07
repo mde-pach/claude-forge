@@ -1,6 +1,6 @@
 # 23. The Bash guard fails closed
 
-Status: accepted (R0, 2026-12-05)
+Status: accepted (2026-12-05)
 
 ## Context
 Principle: Forge failing never blocks the agent. But a crashed Bash guard would let any command through, the

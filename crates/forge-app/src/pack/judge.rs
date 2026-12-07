@@ -218,7 +218,7 @@ fn skipped(result: &RunResult, rule: &RuleId) -> Option<String> {
 }
 
 /// What the rule found in the case, and how many of them are errors: its findings, and each of the case's files a
-/// turn-end run's formatter or fixer rewrote (08.6), as a commit run's finding would say it (08.35, R209).
+/// turn-end run's formatter or fixer rewrote (08.6), as a commit run's finding would say it (08.35).
 fn found(case: &Prepared<'_>, dir: &Path, result: &RunResult) -> (Vec<String>, usize) {
     let mine = result.settlement.settled.iter().filter(|s| s.finding.rule == case.rule.id);
     let kept = mine.filter(|s| matches!(s.disposition, Disposition::Blocks | Disposition::Advice));

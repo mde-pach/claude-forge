@@ -1,6 +1,6 @@
 //! The type service (spec 06, "The type service"): one per unit, on its socket, keeping the servers of the
 //! languages it is configured for running and answering code questions through each language's `type-service`
-//! code (pack code on the SDK, R83).
+//! code (pack code on the SDK).
 //!
 //! - [`config`]: what a unit's service runs with, prepared the same way by its starters and by the service itself,
 //!   so they agree on its fingerprint.

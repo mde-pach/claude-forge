@@ -149,7 +149,7 @@ struct Installed {
 }
 
 /// A rule case made ready to run: its committed head, its change, its installed environments, and the repository it
-/// shares with the cases of its language and declared packages (R194).
+/// shares with the cases of its language and declared packages.
 struct Prepared<'r> {
     rule: &'r Rule,
     expect: Expect,

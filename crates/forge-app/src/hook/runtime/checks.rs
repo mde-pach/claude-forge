@@ -1,5 +1,4 @@
-//! The runs the session asks for (after-edit, turn-end), composed over forge-check. Tools resolve per process
-//! (R101).
+//! The runs the session asks for (after-edit, turn-end), composed over forge-check. Tools resolve per process.
 
 use std::collections::BTreeMap;
 use std::path::Path;

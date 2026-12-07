@@ -264,7 +264,7 @@ impl Note {
         self
     }
 
-    /// What makes two notes the same note (11.10, R180): its kind, what it is about and its text. A note recorded
+    /// What makes two notes the same note (11.10): its kind, what it is about and its text. A note recorded
     /// again replaces the earlier one; two different failures about one item are two notes.
     pub fn identity(&self) -> (NoteKind, Option<&NoteSubject>, &str) {
         (self.kind, self.subject.as_ref(), &self.text)

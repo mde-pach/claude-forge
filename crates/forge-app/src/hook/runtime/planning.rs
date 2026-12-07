@@ -219,7 +219,7 @@ impl<'a> Planning<'a> {
     }
 }
 
-/// The tool table's answer to whether a tool is configured for a unit (06.20, 04.47), as the plan asks it (R88). A
+/// The tool table's answer to whether a tool is configured for a unit (06.20, 04.47), as the plan asks it. A
 /// tool forge-tools does not accept counts as configured.
 struct ToolsConfigured<'s> {
     specs: &'s ToolSpecs,

@@ -97,7 +97,7 @@ impl RuleCases<'_> {
         tools
     }
 
-    /// The ecosystems whose packages a case's tools or type service read (R196, R239): a tool the project's
+    /// The ecosystems whose packages a case's tools or type service read: a tool the project's
     /// environment can give is looked for in every environment, so it reads every declared ecosystem; the type
     /// service reads its own. Only these are installed.
     pub(super) fn read_ecosystems(

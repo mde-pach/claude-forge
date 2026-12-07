@@ -126,7 +126,7 @@ impl<'c> UnitScope<'c> {
             ScopePath::Outside(p) => (p.trim_start_matches('/'), true),
         };
         let name = path.rsplit('/').next().unwrap_or(path);
-        // R205: a language's globs say which names are its files, hidden names included; reaching the file is the
+        // A language's globs say which names are its files, hidden names included; reaching the file is the
         // scope's job (03.15/03.16).
         if self.language.is_some_and(|l| !l.files.is_match(name)) {
             return false;

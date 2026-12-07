@@ -9,7 +9,7 @@ commits each added a branch and none a type.
 
 ## Decision
 The pipeline Wire → Catalog → ProjectFacts → Activation → Plan → Run → Disposition, with each stage a value built by
-one function; the world through ports built once in forge-cli; the design rules of PLAN.md §6 apply to every crate.
+one function; the world through ports built once in forge-cli; the design rules of ARCHITECTURE.md apply to every crate.
 
 ## Consequences
 Downstream code never re-derives a decision; a new case is a variant, a table cell or pack data. Mechanical checks

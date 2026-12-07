@@ -1,6 +1,6 @@
 # 15. The capability selector is a port configured by data
 
-Status: accepted (R0, 2026-12-05)
+Status: accepted (2026-12-05)
 
 ## Context
 The capability engine had a vendor client, model and endpoint in Rust, its model pinned in the project lock,

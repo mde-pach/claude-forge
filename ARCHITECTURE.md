@@ -72,4 +72,24 @@ Layers point down only: a crate depends only on crates of lower layers.
    tool names, hook JSON and transcript are known only in forge-app's `host` module.
 8. No compatibility code. No unit tests or doctests in library crates: behaviour is tested through the binary.
 
-The full list of design rules is [`design/rework/PLAN.md`](design/rework/PLAN.md) §6.
+## Design rules
+
+Every crate follows them, and every review checks them. The ones a lint or a script can check are enforced: clippy
+(`[workspace.lints]` in `Cargo.toml`, `clippy.toml`) and `scripts/ci/architecture.py` in CI.
+
+1. Parse, don't validate: wire → domain once, at load; downstream never sees a wire type.
+2. One decision, one function, one value; its output carries the reason; nobody re-derives it or branches on reason text.
+3. A new case is a variant, a table cell or pack data — never an inline `if` on a mode, stage or name.
+4. No booleans or `Option`s for meaning (`user: bool` → `Level`; `Option<Vec>` "everywhere" → `Where`).
+5. Make the impossible unrepresentable; no catch-all arms for kinds that "cannot be there".
+6. The world enters through ports, once. No `std::env::var`, `Command::new`, HTTP client, `Home::from_env`, clock in library crates (clippy `disallowed_methods`).
+7. Failures stay typed until rendered at the edge; never match on note kinds or message text.
+8. Processes exchange typed JSON, never prose to re-parse. Text parsing only for third-party tool output, its quirks in tool data.
+9. State has one type and one owner; a file's existence never carries meaning by itself; one reader per on-disk format.
+10. Lifecycles (Run, Turn, Review, Install, Service) are state enums with one transition function.
+11. Every apply write is a `Change` with an `Ownership`; remove has no code of its own.
+12. Decision code returns effects; the runtime performs them.
+13. Numbers are policy (RunPolicy, PhaseTraits, Budgets), never bare literals in logic.
+14. The engine names kinds; packs name things. No pack/tool/language/role literal in engine crates.
+15. A fix goes to the concept that owns the decision; commit messages name the concept.
+16. No compatibility branches, no dead code, `unreachable_pub`; `thiserror` enums per library crate, `anyhow` only in the binary.

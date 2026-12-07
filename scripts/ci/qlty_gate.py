@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Fails when qlty reports a smell that design/rework/qlty-kept.md does not keep, or when a kept row matches no smell.
+"""Fails when qlty reports a smell that scripts/ci/qlty-kept.md does not keep, or when a kept row matches no smell.
 
 A smell is named by its kind, its file and the function it is in (`-` for a file-level smell). Usage:
-    python3 design/rework/qlty_gate.py [--qlty <path to the qlty binary>]
+    python3 scripts/ci/qlty_gate.py [--qlty <path to the qlty binary>]
 """
 
 import argparse
@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-KEPT = ROOT / "design/rework/qlty-kept.md"
+KEPT = ROOT / "scripts/ci/qlty-kept.md"
 DEFINITION = re.compile(r"^\s*(?:pub(?:\([^)]*\))?\s+)?(?:async\s+)?(?:const\s+)?(?:unsafe\s+)?(?:fn|def|struct|enum|trait|class)\s+(\w+)")
 
 

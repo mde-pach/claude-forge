@@ -55,7 +55,7 @@ impl Check<'_, '_> {
     }
 
     /// The set's files: changed ones (every project file in the full report), without `files` the rule's files;
-    /// and those asked because a `depends_on` file changed, each with that file (R206: the change's finding,
+    /// and those asked because a `depends_on` file changed, each with that file (the change's finding,
     /// attributed to it).
     fn domain(&self) -> Result<(BTreeSet<String>, BTreeMap<String, String>), String> {
         let tree = self.tree;

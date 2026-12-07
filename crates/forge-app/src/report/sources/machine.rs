@@ -139,7 +139,7 @@ impl Sources<'_, '_, '_> {
             .map(|dir| (forge_services::types::client::label(&dir), ServerName::Types { unit: dir }))
             .map(|(label, name)| (name, label))
             .collect();
-        // The LSP hubs and MCP servers of the tools the plan resolves (06.119, R134).
+        // The LSP hubs and MCP servers of the tools the plan resolves (06.119).
         let used: BTreeSet<&forge_core::ids::ToolId> = self.table.iter().map(|(t, _, _)| t).collect();
         let mut lsp = BTreeSet::new();
         let mut mcp = BTreeSet::new();

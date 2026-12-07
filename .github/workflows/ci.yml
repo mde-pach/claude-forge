@@ -37,13 +37,13 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
-      # The simplification's criteria (design/rework/SIMPLIFY.md): printed on every run, required at the end.
-      - run: pip install --quiet pyyaml && python3 design/rework/simplicity.py --schemas schemas --strict
-      # qlty's code smells (.qlty/qlty.toml): any smell not kept in design/rework/qlty-kept.md fails the build.
+      # The architecture criteria (ARCHITECTURE.md), measured by a script: each must meet its target.
+      - run: pip install --quiet pyyaml && python3 scripts/ci/architecture.py --schemas schemas --strict
+      # qlty's code smells (.qlty/qlty.toml): any smell not kept in scripts/ci/qlty-kept.md fails the build.
       - uses: qltysh/qlty-action/install@fce2563ad8717eb493d3e387eefe4e262f9cef40 # v2.8.1
-      - run: python3 design/rework/qlty_gate.py
+      - run: python3 scripts/ci/qlty_gate.py
 
-  # The behaviour tests and the pack cases (crates/forge-tests, PLAN §7): the real binary with the real pinned
+  # The behaviour tests and the pack cases (crates/forge-tests, ADR 0007): the real binary with the real pinned
   # tools, which every pack pins for both systems. No selector key: tests answer from a loopback selector.
   test:
     name: test (${{ matrix.os }})

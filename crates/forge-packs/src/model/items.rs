@@ -400,7 +400,7 @@ pub enum Enforcement {
 impl Enforcement {
     /// Whether it compares the change with its base, so that it does not apply where there is no base (04
     /// Definitions, 08.28): a `no-decrease` pattern, a `keys` comparison, a `files` pair or immutable. A
-    /// `no-increase` pattern is not: with no base its matches are listed as advice (08.6 `ratchet_matches`, R184).
+    /// `no-increase` pattern is not: with no base its matches are listed as advice (08.6 `ratchet_matches`).
     pub fn compares_with_base(&self) -> bool {
         match self {
             Enforcement::Grep(g) => g.mode == PatternMode::NoDecrease,

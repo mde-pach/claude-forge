@@ -1,6 +1,6 @@
 # 16. Setups replace offers and init templates
 
-Status: accepted (R0, 2026-12-05)
+Status: accepted (2026-12-05)
 
 ## Context
 Offers, `forge init` templates and raw `run:` steps were three ways to change project files, with their own

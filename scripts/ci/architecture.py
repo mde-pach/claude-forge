@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""The simplification criteria (design/rework/SIMPLIFY.md), measured on the working tree.
+"""Architecture criteria (ARCHITECTURE.md, invariants and design rules), measured on the working tree.
 
-    python3 design/rework/simplicity.py [--schemas <dir>] [--strict]
+    python3 scripts/ci/architecture.py [--schemas <dir>] [--strict]
 
 Prints each criterion with its value and target. `--schemas` names the directory the `schemas` example wrote, for
 the schema-usage criterion (schema_usage.py). `--strict` exits 1 when a target is not met.

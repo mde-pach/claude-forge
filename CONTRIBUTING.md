@@ -23,7 +23,8 @@ packs/             the bundled packs, embedded in the binary by crates/forge-pac
 spec/              the specification: chapters 01–12, numbered behaviours NN.M
 docs/              the documentation site (Astro, Bun)
 design/adr/        why Forge is built the way it is
-design/rework/     the rework plan, its log, the resolutions log and the pack migration
+design/benchmark.md  the hooks' latency targets, measured by the benchmark
+scripts/ci/        the architecture criteria and the qlty gate CI runs
 install.sh, npm/, python/   the install routes (spec 12)
 ```
 
@@ -108,15 +109,14 @@ Every rule and policy carries `tests` (`match` and `no_match`); every capability
 generated from the loader's types and committed in `schemas/`: after changing a wire type, run
 `cargo run -p forge-packs --example schemas -- schemas` (behaviour test `s02_50` fails while they differ).
 
-## The spec and the resolutions log
+## The spec
 
 `spec/` is normative and written in the vocabulary of chapter 01's glossary. Each chapter has Definitions, numbered
 behaviours `NN.M` (one observable fact each, one test each), then Formats. Rationale goes to `design/adr/`, never to
 the spec.
 
-When the spec is silent, ambiguous or contradicts itself, the answer is recorded in the resolutions log,
-[`design/rework/R0-resolutions.md`](design/rework/R0-resolutions.md): one numbered line (`R<n>`) per decision, then the
-spec text is changed to match. Progress of the rework is in [`design/rework/LOG.md`](design/rework/LOG.md).
+When the spec is silent, ambiguous or contradicts itself, change the spec text in the same change as the code. A
+decision that shapes Forge beyond one behaviour gets an ADR in `design/adr/` with the next number.
 
 ## The documentation site
 

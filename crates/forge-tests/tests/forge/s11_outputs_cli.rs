@@ -452,7 +452,7 @@ fn s11_25_check_prints_blocking_findings_advice_then_notes() {
 fn s11_26_check_json_is_one_object() {
     let p = ready(&[pack().rule("hacks", NO_MORE_HACKS)]);
     p.file("h1.txt", "HACK\n").file("h2.txt", "HACK\n").commit("hacks");
-    // R193: the ratchets step that fails ends a commit run (08.20), so the related locations come from a run of
+    // The ratchets step that fails ends a commit run (08.20), so the related locations come from a run of
     // their own.
     p.file("h1.txt", "HACK\nHACK\n").file("h2.txt", "HACK\nHACK\n").stage_all();
     let run = p.forge(["check", "--changed", "--json"]);

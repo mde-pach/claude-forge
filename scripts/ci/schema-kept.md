@@ -1,6 +1,6 @@
 # Schema fields kept though no bundled pack uses them
 
-Each line: `<Type.field>: <why a project pack needs it> (<spec number>)`. `design/rework/simplicity.py` leaves these
+Each line: `<Type.field>: <why a project pack needs it> (<spec number>)`. `scripts/ci/architecture.py` leaves these
 out of its "schema fields used by no bundled pack" count. A field is listed only when a project's own packs need it
 and the spec defines it as such; "might be useful" is not a reason.
 

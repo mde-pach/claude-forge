@@ -53,7 +53,7 @@ impl ServerName {
         }
     }
 
-    /// The arguments of the Forge command that runs this server itself (R37): `serve types <unit>`,
+    /// The arguments of the Forge command that runs this server itself: `serve types <unit>`,
     /// `serve lsp <language> --hub`, `serve mcp <server>`.
     pub fn serve_args(&self) -> Vec<String> {
         match self {

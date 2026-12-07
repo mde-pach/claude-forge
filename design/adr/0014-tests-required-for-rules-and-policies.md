@@ -1,6 +1,6 @@
 # 14. Every rule and policy carries tests
 
-Status: accepted (R0, 2026-12-05)
+Status: accepted (2026-12-05)
 
 ## Context
 Rules shipped with optional `examples`, and many had none, so a regex or a reader change broke them silently.

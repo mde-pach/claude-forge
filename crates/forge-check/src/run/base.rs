@@ -229,7 +229,7 @@ fn compared(comparison: BaseComparison, f: &forge_core::output::Finding) -> Stri
     }
 }
 
-/// Whether the base tree's run is given the change's files the base does not hold (R213): a function or extension
+/// Whether the base tree's run is given the change's files the base does not hold: a function or extension
 /// reads the unit and sees they are not there, and judges the same places (a deleted or added file's directory); a
 /// tool operation or shell is given only files that exist.
 fn keeps_absent(check: &RunCheck, mode: ActionMode) -> bool {

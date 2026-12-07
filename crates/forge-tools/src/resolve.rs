@@ -353,7 +353,7 @@ impl<'w> ToolResolver<'w> {
                 .version_of(unit, spec, &found)
                 .ok_or_else(|| Unavailable::VersionUnreadable { tool: id.clone() })?,
         };
-        // R204: a copy found before the pin whose version no range covers gives way to the pin, when the tool has one.
+        // A copy found before the pin whose version no range covers gives way to the pin, when the tool has one.
         if spec.span(&version).is_none()
             && found.provenance != Provenance::Pin
             && spec.sources.iter().any(|s| matches!(s, SourceSpec::Pinned))

@@ -108,7 +108,7 @@ pub struct SwitchedOff<'c> {
 }
 
 /// Why an enforcement of an active rule is not in effect in a unit (04.86), as far as the plan decides it. Whether
-/// a tool is configured there is the tool table's answer, asked through [`crate::ToolConfigs`] (R88); whether the
+/// a tool is configured there is the tool table's answer, asked through [`crate::ToolConfigs`]; whether the
 /// type service has an enforcement's `needs` is decided at run time. A rule that binds nobody here (07) has no unit
 /// at all ([`PlannedRule::units`]).
 #[derive(Debug, Clone)]
@@ -297,7 +297,7 @@ pub struct Plan<'f, 'c> {
 }
 
 impl<'f, 'c> Plan<'f, 'c> {
-    /// Plans `level` over `facts` with `decisions`, asking `tools` where each tool is configured (04.47, R88). Without
+    /// Plans `level` over `facts` with `decisions`, asking `tools` where each tool is configured (04.47). Without
     /// the tool table (the user level: [`Decisions::none`] and [`ProjectFacts::user_level`]) pass
     /// [`EveryToolConfigured`](crate::EveryToolConfigured).
     pub fn build(

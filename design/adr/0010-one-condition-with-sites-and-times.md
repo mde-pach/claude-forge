@@ -1,6 +1,6 @@
 # 10. One Condition, Kleene truth, sites with a time
 
-Status: accepted (R0, 2026-12-05)
+Status: accepted (2026-12-05)
 
 ## Context
 `detect`, item `when`, offer `when`, signal conditions and `facts_any` were separate mini-languages, and

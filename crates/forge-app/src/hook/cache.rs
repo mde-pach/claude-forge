@@ -1,4 +1,4 @@
-//! The hook cache (09.18–09.20, R45): what the hooks read of the session plan, kept under the state root with the
+//! The hook cache (09.18–09.20): what the hooks read of the session plan, kept under the state root with the
 //! fingerprint of its inputs. A hook reads it without planning while every input is unchanged: the record, the
 //! whole of `forge.yaml`, the personal file, the project packs and items (`.forge/`, Forge's own outputs aside),
 //! and the files of roles marked `packaging`.

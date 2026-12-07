@@ -34,7 +34,7 @@ fn s12_41_the_cache_root() {
     let p = project();
     let home = p.sandbox().join("forge-home");
     apply_with(&p, &[("FORGE_HOME", &home.display().to_string())], &[]).success();
-    // Witness (R195): the tools apply provisions, the cache root's `tools/` (12 Formats).
+    // Witness: the tools apply provisions, the cache root's `tools/` (12 Formats).
     assert!(home.join("tools").is_dir(), "the tool cache is not under FORGE_HOME");
 
     let p = project();

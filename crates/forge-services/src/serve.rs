@@ -1,4 +1,4 @@
-//! `forge serve <server>` (R37, spec 11): the one hidden command that runs every supervised server. forge-cli
+//! `forge serve <server>` (spec 11): the one hidden command that runs every supervised server. forge-cli
 //! parses the words after `serve` with [`ServeTarget::parse`] and calls [`serve`]; what each server runs with comes
 //! from the composition root through [`Prepare`] (it holds the catalog, the plan and the tool table).
 

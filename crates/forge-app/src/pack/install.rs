@@ -51,7 +51,7 @@ pub(super) fn link_environments(dir: &Path, installed: &[Installed]) -> std::io:
 impl RuleCases<'_> {
     /// The case project's declared packages (`tests.deps`, 04.83, resolution 190): each ecosystem's `write-deps`
     /// code declares them in the case's manifest (the head's, and the change's when the case changes it; a manifest
-    /// only the code writes goes in the head); those of the ecosystems in `reads` are installed (R196).
+    /// only the code writes goes in the head); those of the ecosystems in `reads` are installed.
     pub(super) fn declare_deps(
         &self,
         packages: &[(EcosystemId, TestPackage)],

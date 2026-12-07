@@ -1,5 +1,5 @@
 //! The rule cases of `forge pack test`: each prepared, grouped into the repositories they share, run on a pool of
-//! workers (R194).
+//! workers.
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -45,7 +45,7 @@ impl RuleCases<'_> {
     /// The cases of `rules`, each line handed to `emit` as its case ends (in no set order). The cases of one
     /// language and set of declared packages share a repository, run in sequence there with one type service per
     /// unit; a large group is split over several repositories; the repositories run on a pool of workers, one per
-    /// core (R194).
+    /// core.
     pub(super) fn run(&self, rules: &[&Rule], emit: &mut dyn FnMut(CaseLine)) {
         let all: Vec<(&Rule, Expect, usize, &RuleCase)> = rules
             .iter()

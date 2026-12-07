@@ -34,7 +34,7 @@ std::process::exit(result.exit_code());
   - the hints of the rules with a shown finding (04.18), for the caller to show once after their findings;
   - the step timings.
 - Ports:
-  - `Tools`: tool binding and resolution, with `ToolBench` built over forge-tools' resolver and the process's tool table (resolved per process, never stored, R101).
+  - `Tools`: tool binding and resolution, with `ToolBench` built over forge-tools' resolver and the process's tool table (resolved per process, never stored).
   - `UnitViews`.
   - `EngineFunctions`: `Engine` is the real one, the one lookup of a function or check by name: the engine
     functions (`lock-sync`, `lock-updated`, `test-edits`, in `functions/`: one table of name, declaration and

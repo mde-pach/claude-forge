@@ -6,7 +6,7 @@
 //!   evaluation is given one; plan-time evaluation has none to read.
 //! - [`EcosystemCode`]: the pack extensions that read manifests, locks and package names (`form`, `lock-reader`,
 //!   `names`). They live above this layer; the composition root maps each [`CodeRef`] to its function.
-//! - [`ToolConfigs`]: the tool table's answer to whether a tool is configured for a unit (R88). The tool table
+//! - [`ToolConfigs`]: the tool table's answer to whether a tool is configured for a unit. The tool table
 //!   (forge-tools) lives above this layer; the plan asks it when it decides which `tool` enforcements are in effect.
 //!
 //! [`WorkTree`] and [`ThisMachine`] are the real implementations over a checkout's directory.
@@ -45,7 +45,7 @@ impl ReadFile for WorkTree {
     }
 }
 
-/// Whether a tool is configured for a unit (06.20, 04.47): forge-tools' answer, asked through this port (R88).
+/// Whether a tool is configured for a unit (06.20, 04.47): forge-tools' answer, asked through this port.
 pub trait ToolConfigs {
     /// Whether `tool` counts as configured for the unit at `unit_dir` (repository-relative, `""` at the root).
     fn configured(&self, tool: &forge_core::ids::ToolId, unit_dir: &str) -> bool;

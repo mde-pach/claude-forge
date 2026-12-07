@@ -60,7 +60,7 @@ impl<'c> Check<'_, '_, 'c> {
             output.note(Note::new(NoteKind::NotApplicable, NOT_APPLICABLE).about(NoteSubject::Rule(id.clone())));
         }
         let settlement = self.settle(policy, runs);
-        // The findings that block, then the advice the policy shows (11.25, R179), each in run order.
+        // The findings that block, then the advice the policy shows (11.25), each in run order.
         for wanted in [Disposition::Blocks, Disposition::Advice] {
             for s in settlement.settled.iter().filter(|s| s.disposition == wanted) {
                 output.finding(s.finding.clone());

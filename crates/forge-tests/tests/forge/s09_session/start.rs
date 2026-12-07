@@ -79,7 +79,7 @@ fn s09_27_personal_layers_are_given_by_variable_or_by_option() {
     let p = Project::new();
     p.file("pyproject.toml", "[project]\nname = \"shop\"\nversion = \"0\"\nrequires-python = \">=3.12\"\n");
     p.file("shop.py", "def total(xs: list[int]) -> int:\n    return sum(xs)\n");
-    // ty is configured, so its personal rule is in effect and has a layer (04.86, 06.68; R198).
+    // ty is configured, so its personal rule is in effect and has a layer (04.86, 06.68).
     p.file("ty.toml", "[rules]\n");
     p.forge_yaml("decisions:\n  python/ruff: personal\n  python/ty: personal\n");
     p.personal_yaml("decisions:\n  python/ruff: personal\n  python/ty: personal\n");

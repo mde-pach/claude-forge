@@ -1,6 +1,6 @@
 # 13. Actions get context only through placeholders and one typed contract
 
-Status: accepted (R0, 2026-12-05)
+Status: accepted (2026-12-05)
 
 ## Context
 Pack shell scripts read `FORGE_*` variables and called `forge_*` shell helpers; engine functions and pack
@@ -13,5 +13,5 @@ extensions take one action request and return one action response (08.56–08.61
 declared; accept entries are applied by the run, never by the action.
 
 ## Consequences
-Every action's inputs are visible in its definition and testable. R4 rewrites the ≈20 pack scripts that used
-helpers into placeholders, `keys` enforcements or pack extensions.
+Every action's inputs are visible in its definition and testable. Pack scripts that used helpers became
+placeholders, `keys` enforcements or pack extensions.

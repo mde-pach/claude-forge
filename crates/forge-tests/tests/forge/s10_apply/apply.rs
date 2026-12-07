@@ -217,7 +217,7 @@ fn s10_13_written_json_follows_the_formatter_and_hashes_its_bytes() {
         );
         assert!(!text.lines().any(|l| l.starts_with("  ")), "{file}: space indentation left:\n{text}");
     }
-    // `.claude/` is in no scope (03.52, R192): its JSON is written as Forge writes it.
+    // `.claude/` is in no scope (03.52): its JSON is written as Forge writes it.
     let text = p.read(".claude/settings.json");
     assert!(text.lines().any(|l| l.starts_with("  \"")), "not Forge's own format:\n{text}");
     for file in record_table(&p.path("forge.lock"), "files") {

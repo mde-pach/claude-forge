@@ -60,7 +60,7 @@ fn layer_entry(
     })
 }
 
-/// `creates(unit)`: the include creates the tool's config in that unit (06.61, R0 200), so an enforcement not in effect
+/// `creates(unit)`: the include creates the tool's config in that unit (06.61), so an enforcement not in effect
 /// only because the tool is configured nowhere there counts: once the include is written, it is.
 fn uses(
     plan: &Plan<'_, '_>,
@@ -214,7 +214,7 @@ pub(crate) fn artifacts<'s>(
     for spec in specs {
         let Some(cfg) = &spec.config else { continue };
         let Some(layering) = &cfg.layering else { continue };
-        // R0 200: only in a unit where the tool applies (06.105), not merely where a rule is active.
+        // Only in a unit where the tool applies (06.105), not merely where a rule is active.
         let creates = |unit: UnitId| {
             let u = facts.units().get(unit);
             cfg.create.is_some()

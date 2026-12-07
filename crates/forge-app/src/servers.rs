@@ -37,7 +37,7 @@ use crate::exit::{AppError, Exit};
 use crate::project::{Loaded, Target};
 use crate::wiring::FactsUnits;
 
-/// `forge serve <words>` (hidden, R37): runs the server the words name, prepared from the project's plan, until it
+/// `forge serve <words>` (hidden): runs the server the words name, prepared from the project's plan, until it
 /// ends.
 pub fn serve(ctx: &Context<'_>, words: &[String]) -> Result<Exit, AppError> {
     let target = ServeTarget::parse(words)?;

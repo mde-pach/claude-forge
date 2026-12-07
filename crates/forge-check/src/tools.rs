@@ -1,5 +1,5 @@
 //! The tools a run's actions use: one port over forge-tools' resolver and the run's tool table, so executors bind
-//! operations and resolve tools without knowing how the table is kept (06.11; the table is per process and never stored, R101).
+//! operations and resolve tools without knowing how the table is kept (06.11; the table is per process and never stored).
 
 use std::path::Path;
 use std::sync::Mutex;
