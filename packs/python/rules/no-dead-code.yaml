@@ -30,6 +30,13 @@ tests:
         src/acme/api.py: "def area(w, h):\n    return w * h\n"
       files: {src/acme/api.py: "def area(w, h):\n    return w * h\n\n\ndef _check(w):\n    return w > 0\n"}
   no_match:
+    # dead code another unit already had (a nested project): that unit's own run judges it
+    - head:
+        pyproject.toml: "[project]\nname = \"app\"\nversion = \"0\"\n"
+        app/main.py: "def main():\n    return 1\n\n\nmain()\n"
+        tools/pyproject.toml: "[project]\nname = \"tools\"\nversion = \"0\"\n"
+        tools/old.py: "def old_helper():\n    return 1\n"
+      files: {app/main.py: "def main():\n    return 2\n\n\nmain()\n"}
     # dead code the base already had
     - head:
         app/util.py: "def helper():\n    return 1\n"

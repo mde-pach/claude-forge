@@ -185,15 +185,16 @@ pub(crate) fn check(call: &Call<'_>) -> Answer {
 }
 
 /// Whether a finding's file is one the rule judges: in the whole project, one of the run's files; in a change, a
-/// changed file only when it is one of them (an unchanged file's scope is not in the request), never a stub.
+/// changed file only when it is one of them, an unchanged one only when the unit lists it (a nested unit's file, an
+/// excluded or ignored one is not this unit's: 03.22), never a stub.
 fn in_scope(call: &Call<'_>, path: &str) -> bool {
     if path.ends_with(".pyi") {
         return false;
     }
-    let listed = call.files().iter().any(|f| f == path);
+    let run = call.files().iter().any(|f| f == path);
     match call.change() {
-        None => listed,
-        Some(_) => listed || !call.is_changed(path),
+        None => run,
+        Some(_) => run || (!call.is_changed(path) && call.req.listing.iter().any(|f| f == path)),
     }
 }
 
