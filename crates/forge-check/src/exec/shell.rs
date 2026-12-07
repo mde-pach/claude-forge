@@ -12,7 +12,7 @@ use forge_core::shell::quote;
 use forge_core::world::proc::{ExitStatus, Invocation};
 use forge_tools::{OpCall, OpInputs};
 
-use super::action::{Budget, Ended, Performed, Reading, command_line};
+use super::action::{Budget, Ended, Performed, Reading, Readout, command_line};
 use super::{Exec, Job};
 use crate::outcome::Skip;
 
@@ -58,14 +58,14 @@ pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>, script: Script<'_>, budget: Bu
     let ended = match out.status {
         ExitStatus::TimedOut if timeout < own => Ended::Skipped(Skip::BudgetSpent(exec.policy.budget)),
         ExitStatus::TimedOut => Ended::TimedOut { after: own, output: both },
-        ExitStatus::Exited(0) => Ended::Read {
+        ExitStatus::Exited(0) => Ended::Read(Readout {
             findings: Vec::new(),
             status: 0,
             output: both,
             attribution: forge_sdk::action::Attribution::ByFile,
             read: Reading::Decided,
             keyed: None,
-        },
+        }),
         ExitStatus::Exited(SKIP_STATUS) => {
             let why = stdout.lines().map(str::trim).find(|l| !l.is_empty()).unwrap_or("no reason given").to_owned();
             Ended::Skipped(Skip::ByAction(why))
@@ -79,7 +79,7 @@ pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>, script: Script<'_>, budget: Bu
                     super::action::excerpt(&both, usize::MAX),
                 ));
             }
-            Ended::Read {
+            Ended::Read(Readout {
                 findings,
                 status: FOUND_STATUS,
                 output: both,
@@ -87,7 +87,7 @@ pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>, script: Script<'_>, budget: Bu
                 // lines read without a reader are an unread output (08.47)
                 read: Reading::Plain,
                 keyed: None,
-            }
+            })
         }
         ExitStatus::Exited(status) | ExitStatus::Signalled(status) => Ended::Failed(
             Note::new(NoteKind::ForgeFailure, format!("{}: the shell command exited {status}", job.rule.id))
