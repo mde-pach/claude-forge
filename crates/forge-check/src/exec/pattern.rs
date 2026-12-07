@@ -72,11 +72,15 @@ fn patterns(exec: &Exec<'_>, g: &Grep) -> Result<Vec<Compiled>, String> {
         out.push(Compiled { regex: compile(p, g.ignore_case)?, says: None, record: None, unless: None });
     }
     for e in &g.patterns {
-        let records: Vec<(String, Value)> = match (&e.rows, table) {
-            (Some(rows), Some(t)) => {
-                t.entries.iter().filter(|(_, f)| selects(rows, f)).map(|(k, f)| (k.clone(), f.clone())).collect()
-            }
-            _ => vec![],
+        // Without `rows`, the pattern as written; with them, the pattern rendered for each record they select.
+        let records: Vec<Option<(String, Value)>> = match &e.rows {
+            None => vec![None],
+            Some(rows) => table
+                .iter()
+                .flat_map(|t| &t.entries)
+                .filter(|(_, f)| selects(rows, f))
+                .map(|(k, f)| Some((k.clone(), f.clone())))
+                .collect(),
         };
         let unless = || {
             let u = e.unless.as_ref()?;
@@ -91,23 +95,12 @@ fn patterns(exec: &Exec<'_>, g: &Grep) -> Result<Vec<Compiled>, String> {
                 .unwrap_or_default();
             Some((u.group as usize, values))
         };
-        if e.rows.is_some() {
-            for record in records {
-                let p = render(&e.pattern, Some(&record), regex_escape, |_| None);
-                out.push(Compiled {
-                    regex: compile(&p, g.ignore_case)?,
-                    says: e.says.clone(),
-                    unless: unless(),
-                    record: Some(record),
-                });
-            }
-        } else {
-            out.push(Compiled {
-                regex: compile(&e.pattern, g.ignore_case)?,
-                says: e.says.clone(),
-                unless: unless(),
-                record: None,
-            });
+        for record in records {
+            let p = match &record {
+                Some(r) => render(&e.pattern, Some(r), regex_escape, |_| None),
+                None => e.pattern.clone(),
+            };
+            out.push(Compiled { regex: compile(&p, g.ignore_case)?, says: e.says.clone(), unless: unless(), record });
         }
     }
     Ok(out)
@@ -129,19 +122,13 @@ pub(crate) fn dropped(c: &Compiled, caps: &Captures<'_, str>) -> bool {
 fn scan(text: &str, compiled: &[Compiled], description: &str) -> Vec<(u32, String)> {
     let mut out = Vec::new();
     for (i, line) in text.lines().enumerate() {
+        let messages = compiled.iter().filter_map(|c| {
+            let caps = c.regex.captures(line).ok()??;
+            (!dropped(c, &caps)).then(|| message(c, &caps, description))
+        });
         let mut said = BTreeSet::new();
-        for c in compiled {
-            let Ok(Some(caps)) = c.regex.captures(line) else {
-                continue;
-            };
-            if dropped(c, &caps) {
-                continue;
-            }
-            let m = message(c, &caps, description);
-            if said.insert(m.clone()) {
-                out.push((u32::try_from(i + 1).unwrap_or(u32::MAX), m));
-            }
-        }
+        let n = u32::try_from(i + 1).unwrap_or(u32::MAX);
+        out.extend(messages.filter(|m| said.insert(m.clone())).map(|m| (n, m)));
     }
     out
 }
@@ -160,14 +147,18 @@ pub(crate) fn grep(exec: &Exec<'_>, job: &Job<'_>, g: &Grep) -> Done {
         _ => forge_guard::CommandModels::none(),
     };
     let cwd = exec.unit_dir(&job.unit.dir);
-    let asks = g.records.as_ref().map(|records| super::records::Asks { records, models: &models, cwd: &cwd });
-    let scan = |text: &str, compiled: &[Compiled], description: &str| match &asks {
-        // A record syntax that reads nothing gives nothing; its patterns compiled already.
-        Some(a) => super::records::scan(a, text, compiled, description).unwrap_or_default(),
-        None => scan(text, compiled, description),
-    };
     let description = job.rule.description.as_str();
-    run(exec, job, g.mode, |text| scan(text, &compiled, description))
+    let asks = g.records.as_ref().map(|records| super::records::Asks {
+        records,
+        compiled: &compiled,
+        description,
+        models: &models,
+        cwd: &cwd,
+    });
+    run(exec, job, g.mode, |text| match &asks {
+        Some(a) => super::records::scan(a, text),
+        None => scan(text, &compiled, description),
+    })
 }
 
 /// The driver both pattern kinds share: `forbid` (or a ratchet listed as advice with no change) gives a finding per
@@ -187,15 +178,9 @@ pub(crate) fn run(
     match (mode, exec.coverage.change(), listed) {
         (PatternMode::Forbid, _, _) | (PatternMode::NoIncrease, None, true) => {
             let severity = if mode == PatternMode::Forbid { severity } else { Severity::Advice };
-            let mut findings = Vec::new();
-            for f in &job.files {
-                let Some(text) = read(&exec.root.join(f)) else {
-                    continue;
-                };
-                for (line, m) in scan(&text) {
-                    findings.push(super::finding_at(&job.rule.id, severity, f, Some(line), m));
-                }
-            }
+            let at = |f: &String, (line, m): (u32, String)| super::finding_at(&job.rule.id, severity, f, Some(line), m);
+            let texts = job.files.iter().filter_map(|f| Some((f, read(&exec.root.join(f))?)));
+            let findings = texts.flat_map(|(f, text)| scan(&text).into_iter().map(move |hit| at(f, hit))).collect();
             let found =
                 super::candidates(findings, |f| exec.origin_by_file(f.location.as_ref().map(|l| l.path.as_str())));
             Done::of(RuleRun::Ran(if found.is_empty() { Ran::Clean } else { Ran::Found(found) }))
@@ -236,14 +221,8 @@ fn ratchet(
     if !wrong {
         return Done::of(RuleRun::Ran(Ran::Clean));
     }
-    let moved: Vec<&String> = per_file
-        .iter()
-        .filter(|(_, (b, a))| match mode {
-            PatternMode::NoIncrease => a > b,
-            _ => a < b,
-        })
-        .map(|(f, _)| f)
-        .collect();
+    let moved_wrong = |(b, a): &(usize, usize)| if mode == PatternMode::NoIncrease { a > b } else { a < b };
+    let moved: Vec<&String> = per_file.iter().filter(|(_, counts)| moved_wrong(counts)).map(|(f, _)| f).collect();
     let mut finding =
         Finding::new(job.rule.id.clone(), severity, format!("{} ({before} -> {after})", job.rule.description));
     let mut paths = moved.into_iter();
