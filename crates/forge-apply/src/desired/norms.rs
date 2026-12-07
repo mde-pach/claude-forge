@@ -73,8 +73,42 @@ struct NormsFile {
     texts: Vec<String>,
 }
 
-/// The norms files of a project plan: `(repository path, content)`, in path order.
-pub(crate) fn files(plan: &Plan<'_, '_>) -> Vec<(String, String)> {
+impl NormsFile {
+    /// Whether it holds in some units only (the root unit, `""`, is not among them).
+    fn scoped(&self) -> bool {
+        !self.dirs.iter().any(String::is_empty)
+    }
+
+    /// Its content: `paths:` frontmatter when scoped, the defaults line when `defaults`, then its norms.
+    fn render(&self, defaults: bool) -> String {
+        let mut s = String::new();
+        if self.scoped() {
+            let paths: String = self.dirs.iter().map(|d| format!("  - \"{d}/**\"\n")).collect();
+            s.push_str(&format!("---\npaths:\n{paths}---\n"));
+        }
+        if defaults {
+            s.push_str(DEFAULTS);
+            s.push_str("\n\n");
+        }
+        s.push_str(&self.texts.join("\n\n"));
+        s.push('\n');
+        s
+    }
+}
+
+/// The path of a pack's norms file for the units at `dirs`: its own name when they are the pack's (`pack_dirs`), else
+/// with the hash of the unit set.
+fn file_name(stem: &str, dirs: &[String], pack_dirs: &[String]) -> String {
+    if dirs == pack_dirs {
+        return format!("{RULES_DIR}/{stem}.md");
+    }
+    let lines: String = dirs.iter().map(|d| format!("{d}\n")).collect();
+    let hash = Sha256Hex::of_bytes(lines.as_bytes()).to_string();
+    format!("{RULES_DIR}/{stem}-{}.md", &hash[..SET_HASH])
+}
+
+/// The norms of a project plan by file, each text once.
+fn by_file(plan: &Plan<'_, '_>) -> BTreeMap<String, NormsFile> {
     let units = plan.facts().units();
     let mut seen: BTreeSet<String> = BTreeSet::new();
     let mut out: BTreeMap<String, NormsFile> = BTreeMap::new();
@@ -91,37 +125,25 @@ pub(crate) fn files(plan: &Plan<'_, '_>) -> Vec<(String, String)> {
                 continue;
             }
             let dirs = at.dirs(units);
-            let name = if dirs == pack_dirs {
-                format!("{RULES_DIR}/{stem}.md")
-            } else {
-                let lines: String = dirs.iter().map(|d| format!("{d}\n")).collect();
-                let hash = Sha256Hex::of_bytes(lines.as_bytes()).to_string();
-                format!("{RULES_DIR}/{stem}-{}.md", &hash[..SET_HASH])
-            };
+            let name = file_name(&stem, &dirs, &pack_dirs);
             out.entry(name).or_insert_with(|| NormsFile { dirs, texts: Vec::new() }).texts.push(text);
         }
     }
-    let scoped = |f: &NormsFile| !f.dirs.iter().any(String::is_empty);
-    let all_scoped = out.values().all(scoped);
+    out
+}
+
+/// The norms files of a project plan: `(repository path, content)`, in path order. The defaults line is in the
+/// first file holding everywhere, or in every file when all are scoped.
+pub(crate) fn files(plan: &Plan<'_, '_>) -> Vec<(String, String)> {
+    let files = by_file(plan);
+    let all_scoped = files.values().all(NormsFile::scoped);
     let mut defaults_given = false;
-    out.into_iter()
+    files
+        .into_iter()
         .map(|(path, f)| {
-            let mut s = String::new();
-            if scoped(&f) {
-                s.push_str("---\npaths:\n");
-                for d in &f.dirs {
-                    s.push_str(&format!("  - \"{d}/**\"\n"));
-                }
-                s.push_str("---\n");
-            }
-            if all_scoped || (!scoped(&f) && !defaults_given) {
-                s.push_str(DEFAULTS);
-                s.push_str("\n\n");
-                defaults_given = true;
-            }
-            s.push_str(&f.texts.join("\n\n"));
-            s.push('\n');
-            (path, s)
+            let defaults = all_scoped || (!f.scoped() && !defaults_given);
+            defaults_given |= defaults;
+            (path, f.render(defaults))
         })
         .collect()
 }

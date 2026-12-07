@@ -38,21 +38,17 @@ fn called(e: &Enforcement) -> Vec<(&ToolId, &OpName)> {
 
 /// The plan's active formatters, in rule order: shared bytes are formatted only by what binds everyone.
 pub fn formatters<'p, 'c>(plan: &'p Plan<'_, 'c>, specs: &ToolSpecs) -> Vec<ActiveFormatter<'p, 'c>> {
+    let is_format = |tool: &ToolId, op: &OpName| specs.get(tool).and_then(|s| format_op(s)) == Some(op);
     let mut out = Vec::new();
     for r in plan.rules().filter(|r| r.binding.audience() == Binds::Everyone) {
         for u in &r.units {
-            for e in u.enforcements.iter().filter(|e| e.in_effect()) {
-                for (tool, op) in called(e.enforcement) {
-                    if specs.get(tool).and_then(|s| format_op(s)) == Some(op) {
-                        out.push(ActiveFormatter {
-                            tool: tool.clone(),
-                            unit: u.unit,
-                            scope: &u.scope,
-                            facts: plan.facts(),
-                        });
-                    }
-                }
-            }
+            let calls = u.enforcements.iter().filter(|e| e.in_effect()).flat_map(|e| called(e.enforcement));
+            out.extend(calls.filter(|(tool, op)| is_format(tool, op)).map(|(tool, _)| ActiveFormatter {
+                tool: tool.clone(),
+                unit: u.unit,
+                scope: &u.scope,
+                facts: plan.facts(),
+            }));
         }
     }
     out

@@ -5,27 +5,24 @@
 
 pub mod commit;
 pub mod formatters;
+mod meta;
 pub mod norms;
 pub(crate) mod tools;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
-use forge_core::FORGE_VERSION;
-use forge_core::hash::Sha256Hex;
 use forge_core::ids::{RuleId, ToolId};
 use forge_model::{Audience as Binds, Plan};
 use forge_packs::CodeRef;
 use forge_packs::model::code::kind;
-use forge_packs::model::items::{Decision, Level, Os, PolicyBody, SandboxValue, ScopeFiles, Via};
-use forge_packs::model::values::{FilePattern, Polarity};
+use forge_packs::model::items::{Decision, Level, Os, PolicyBody, SandboxEntry, SandboxValue, Via};
 use forge_tools::ToolSpecs;
 use serde_json::Value;
 
 use crate::actual::Actual;
 use crate::artifact::{Audience, Consent, Desired, Entry, EntryForm, FileMode, OwnedFile, Runtime};
 use crate::place::{ArtifactPath, Bases, KeyPath, PathError, SettingsFile};
-use crate::record::Meta;
 pub use commit::HooksDir;
 pub use formatters::{ActiveFormatter, formatters};
 pub use tools::ToolConfigError;
@@ -145,7 +142,7 @@ pub struct Built {
 pub fn build(plan: &Plan<'_, '_>, actual: &Actual, inputs: &Inputs<'_>) -> Result<Built, DesiredError> {
     let bases = actual.bases();
     let mut b = Builder { plan, bases, inputs, out: Desired::empty(plan.level()), warnings: Vec::new() };
-    b.out.meta = Some(b.meta());
+    b.out.meta = Some(meta::meta(plan, inputs.tools));
     b.reviewer()?;
     b.permissions();
     b.policies();
@@ -240,41 +237,31 @@ impl Builder<'_, '_, '_, '_> {
 
     fn permissions(&mut self) {
         let target = self.shared_target();
-        match self.plan.level() {
-            Level::Project => {
-                for ask in PROJECT_ASKS {
-                    self.entry(
-                        target.clone(),
-                        KeyPath::new(["permissions", "ask"]),
-                        Value::Array(vec![Value::String((*ask).to_owned())]),
-                    );
-                }
-            }
+        let asks: Vec<String> = match self.plan.level() {
+            Level::Project => PROJECT_ASKS.iter().map(|a| (*a).to_owned()).collect(),
             Level::User => {
                 let lock = self.bases.shared_record();
                 let shown = match self.inputs.home.and_then(|h| lock.strip_prefix(h).ok()) {
                     Some(rel) => format!("~/{}", rel.display()),
                     None => format!("/{}", lock.display()),
                 };
-                self.entry(
-                    target,
-                    KeyPath::new(["permissions", "ask"]),
-                    Value::Array(vec![Value::String(format!("Edit({shown})"))]),
-                );
+                vec![format!("Edit({shown})")]
             }
-        }
+        };
+        self.entry(
+            target,
+            KeyPath::new(["permissions", "ask"]),
+            Value::Array(asks.into_iter().map(Value::String).collect()),
+        );
     }
 
     /// Permission and sandbox policies (10.22, 10.23, 10.25).
     fn policies(&mut self) {
         // Resolution 93: of two sandbox entries setting one scalar key, the deeper pack's wins; written deepest
         // first, the first scalar written stays (`SetIfAbsent`).
-        let mut policies: Vec<_> = self.plan.policies().collect();
+        let mut policies: Vec<_> = self.plan.policies().filter(|p| p.placement.at().is_some()).collect();
         policies.sort_by_key(|p| std::cmp::Reverse(p.policy.provenance.owner.depth()));
         for p in policies {
-            if p.placement.at().is_none() {
-                continue;
-            }
             let PolicyBody::Controls { permissions, sandbox, .. } = &p.policy.body else {
                 continue;
             };
@@ -282,32 +269,32 @@ impl Builder<'_, '_, '_, '_> {
                 continue;
             };
             for perm in permissions.iter().filter(|x| x.via == Via::Settings) {
-                let key = match perm.decision {
-                    Decision::Deny => KeyPath::new(["permissions", "deny"]),
-                    Decision::Ask => KeyPath::new(["permissions", "ask"]),
+                let list = match perm.decision {
+                    Decision::Deny => "deny",
+                    Decision::Ask => "ask",
                 };
-                self.entry(target.clone(), key, Value::Array(vec![Value::String(perm.rule.clone())]));
+                self.entry(target.clone(), KeyPath::new(["permissions", list]), one(&perm.rule));
             }
-            let machine = self.machine_target();
             for s in sandbox.iter().filter(|s| s.os.is_none_or(|os| os == self.inputs.os)) {
-                // the pack writes the key under Claude Code's `sandbox` settings dotted
-                let key = KeyPath::new(std::iter::once("sandbox").chain(s.key.split('.')));
-                let value = match &s.value {
-                    SandboxValue::Literal(v) => v.clone(),
-                    SandboxValue::Found(code) => match self.inputs.sandbox.find(code) {
-                        Ok(paths) => Value::Array(paths.into_iter().map(Value::String).collect()),
-                        Err(why) => {
-                            self.warnings.push(format!("{}: {key} is left out: {why}", p.policy.id));
-                            continue;
-                        }
-                    },
-                };
-                if !value.is_array() && self.out.entries.iter().any(|e| e.file == machine.0 && e.key == key) {
-                    // A deeper pack's policy set this key already.
-                    continue;
-                }
-                self.entry(machine.clone(), key, value);
+                self.sandbox_entry(&p.policy.id, s);
             }
+        }
+    }
+
+    /// A sandbox entry of `policy`, in this machine's settings, unless a deeper pack's policy set the scalar key.
+    fn sandbox_entry(&mut self, policy: &RuleId, s: &SandboxEntry) {
+        // the pack writes the key under Claude Code's `sandbox` settings dotted
+        let key = KeyPath::new(std::iter::once("sandbox").chain(s.key.split('.')));
+        let value = match &s.value {
+            SandboxValue::Literal(v) => v.clone(),
+            SandboxValue::Found(code) => match self.inputs.sandbox.find(code) {
+                Ok(paths) => Value::Array(paths.into_iter().map(Value::String).collect()),
+                Err(why) => return self.warnings.push(format!("{policy}: {key} is left out: {why}")),
+            },
+        };
+        let machine = self.machine_target();
+        if value.is_array() || !self.out.entries.iter().any(|e| e.file == machine.0 && e.key == key) {
+            self.entry(machine, key, value);
         }
     }
 
@@ -330,11 +317,7 @@ impl Builder<'_, '_, '_, '_> {
             None
         };
         if let Some(t) = target {
-            self.entry(
-                t,
-                KeyPath::new(["permissions", "allow"]),
-                Value::Array(vec![Value::String(USE_ALLOW.to_owned())]),
-            );
+            self.entry(t, KeyPath::new(["permissions", "allow"]), one(USE_ALLOW));
         }
     }
 
@@ -344,115 +327,28 @@ impl Builder<'_, '_, '_, '_> {
         for s in self.inputs.servers {
             let name = &s.tools.server;
             if self.inputs.settings == SettingsTarget::Shared {
-                let mcp = self.bases.settings(SettingsFile::Mcp);
-                self.push_entry(Entry {
-                    file: mcp,
-                    key: KeyPath::new(["mcpServers", name.as_str()]),
-                    value: s.entry.clone(),
-                    form: EntryForm::SetIfAbsent,
-                    audience: Audience::Shared,
-                });
+                let mcp = (self.bases.settings(SettingsFile::Mcp), Audience::Shared);
+                self.entry(mcp, KeyPath::new(["mcpServers", name.as_str()]), s.entry.clone());
             }
-            self.entry(
-                target.clone(),
-                KeyPath::new(["enabledMcpjsonServers"]),
-                Value::Array(vec![Value::String(name.clone())]),
-            );
-            self.entry(
-                target.clone(),
-                KeyPath::new(["permissions", "allow"]),
-                Value::Array(vec![Value::String(format!("mcp__{name}"))]),
-            );
+            self.entry(target.clone(), KeyPath::new(["enabledMcpjsonServers"]), one(name));
+            self.entry(target.clone(), KeyPath::new(["permissions", "allow"]), one(format!("mcp__{name}")));
             for (path, content) in &s.files {
                 self.owned(ArtifactPath::base(path)?, content.clone(), Audience::Shared);
             }
             for dir in &s.runtime {
                 self.out.runtime.push(Runtime { path: ArtifactPath::base(dir)? });
             }
-            for plugin in self.inputs.user_plugins {
-                let base = plugin.split('@').next().unwrap_or(plugin);
-                if s.conflicts.iter().any(|c| c == base) {
-                    self.push_entry(Entry {
-                        file: self.bases.settings(SettingsFile::Local),
-                        key: KeyPath::new(["enabledPlugins", plugin.as_str()]),
-                        value: Value::Bool(false),
-                        form: EntryForm::SetIfAbsent,
-                        audience: Audience::Machine,
-                    });
-                }
+            let conflicts = |plugin: &&String| s.conflicts.iter().any(|c| Some(c.as_str()) == plugin.split('@').next());
+            for plugin in self.inputs.user_plugins.iter().filter(conflicts) {
+                let local = (self.bases.settings(SettingsFile::Local), Audience::Machine);
+                self.entry(local, KeyPath::new(["enabledPlugins", plugin.as_str()]), Value::Bool(false));
             }
         }
         Ok(())
     }
+}
 
-    /// The record's version keys and tables (spec 10 "The record"): only what binds everyone, so the shared record is
-    /// the same on every machine (10.53).
-    fn meta(&self) -> Meta {
-        let plan = self.plan;
-        let facts = plan.facts();
-        let mut rules = BTreeMap::new();
-        let mut roles: BTreeMap<String, Vec<String>> = BTreeMap::new();
-        let mut called: BTreeSet<ToolId> = BTreeSet::new();
-        for r in plan.rules() {
-            if r.placement.at().is_none() || r.binding.audience() != Binds::Everyone {
-                continue;
-            }
-            rules.insert(r.rule.id.to_string(), r.rule.provenance.hash.to_string());
-            if let ScopeFiles::Matching(patterns) = &r.rule.scope.files {
-                for p in patterns.entries() {
-                    if let FilePattern::Role { role, .. } = p {
-                        let globs = facts
-                            .roles()
-                            .get(role)
-                            .map(|eff| {
-                                eff.patterns()
-                                    .iter()
-                                    .map(|x| match x.polarity {
-                                        Polarity::Include => x.glob.clone(),
-                                        Polarity::Exclude => format!("!{}", x.glob),
-                                    })
-                                    .collect()
-                            })
-                            .unwrap_or_default();
-                        roles.insert(role.to_string(), globs);
-                    }
-                }
-            }
-            called.extend(r.rule.enforce.iter().flat_map(|e| e.tools()).cloned());
-        }
-        for p in plan.policies() {
-            if p.is_active() && p.binding.audience() == Binds::Everyone {
-                rules.insert(p.policy.id.to_string(), p.policy.provenance.hash.to_string());
-            }
-        }
-        let capabilities: BTreeMap<String, String> = plan
-            .capabilities()
-            .filter(|c| c.placement.at().is_some() && c.binding.audience() == Binds::Everyone)
-            .map(|c| (c.capability.id.to_string(), c.capability.provenance.hash.to_string()))
-            .collect();
-        let tools: BTreeMap<String, String> = called
-            .iter()
-            .filter_map(|t| self.inputs.tools.get(t))
-            .filter_map(|s| s.provision.as_ref().map(|p| (s.id.to_string(), p.version.to_string())))
-            .collect();
-        let mut fp = String::new();
-        for (id, at) in plan.activation().active() {
-            fp.push_str(&format!("pack {id} {:?}\n", at.dirs(facts.units())));
-        }
-        for (id, h) in &rules {
-            fp.push_str(&format!("rule {id} {h}\n"));
-        }
-        for (role, globs) in &roles {
-            fp.push_str(&format!("role {role} {}\n", globs.join(" ")));
-        }
-        Meta {
-            forge: FORGE_VERSION.to_owned(),
-            claude_code_min: CLAUDE_CODE_MIN.to_owned(),
-            plan: Sha256Hex::of_bytes(fp.as_bytes()).to_string(),
-            rules,
-            capabilities,
-            roles,
-            tools,
-        }
-    }
+/// A list of one string, the value of an appended entry.
+fn one(item: impl ToString) -> Value {
+    Value::Array(vec![Value::String(item.to_string())])
 }

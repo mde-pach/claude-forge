@@ -3,11 +3,12 @@
 //! texts are forge-tools' renderers'; this module decides which, where, and with what ownership.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
 
 use forge_core::ids::{RuleId, ToolId};
-use forge_model::{Audience as Binds, Effect, NotInEffect, Plan, UnitId};
+use forge_model::{Audience as Binds, Effect, EnforcementHere, NotInEffect, Plan, UnitId};
 use forge_packs::model::support::Tool;
-use forge_tools::config::{self, ConfigWrite, LayerEntry, Layering, RenderError, Within};
+use forge_tools::config::{self, ConfigWrite, IncludeEdit, LayerEntry, Layering, RenderError, Within};
 use serde_json::Value;
 
 use crate::actual::Actual;
@@ -37,62 +38,65 @@ struct Uses {
     personal_dirs: BTreeSet<String>,
 }
 
+/// The layer entry of an enforcement of `tool` in effect, each code under the name `rename` gives it. `counts`: one
+/// not in effect only because the tool is configured nowhere there counts.
+fn layer_entry(
+    e: &EnforcementHere<'_>,
+    tool: &ToolId,
+    rename: &dyn Fn(&str) -> String,
+    counts: &dyn Fn() -> bool,
+) -> Option<LayerEntry> {
+    let t = e.enforcement.tool_check().filter(|t| t.tool == *tool)?;
+    let codes: Vec<&str> = match &e.effect {
+        Effect::InEffect => t.codes.iter().map(String::as_str).collect(),
+        Effect::SomeCodes { on, .. } => on.clone(),
+        Effect::NotInEffect(NotInEffect::NotConfigured(_)) if counts() => t.codes.iter().map(String::as_str).collect(),
+        Effect::NotInEffect(_) => return None,
+    };
+    Some(LayerEntry {
+        codes: codes.into_iter().map(rename).collect(),
+        options: t.options.iter().map(|(k, v)| (k.clone(), v.clone())).collect(),
+        settings: Value::Object(t.settings.clone()),
+    })
+}
+
 /// `creates(unit)`: the include creates the tool's config in that unit (06.61, R0 200), so an enforcement not in effect
 /// only because the tool is configured nowhere there counts: once the include is written, it is.
-fn uses<'c>(
-    plan: &Plan<'_, 'c>,
+fn uses(
+    plan: &Plan<'_, '_>,
     rules: &dyn Fn(&RuleId) -> bool,
     tool: &ToolId,
+    rename: &dyn Fn(&str) -> String,
     creates: &dyn Fn(UnitId) -> bool,
 ) -> Uses {
     let units = plan.facts().units();
     let mut u = Uses::default();
     for r in plan.rules().filter(|r| rules(&r.rule.id)) {
         let binds = r.binding.audience();
-        if binds == Binds::Nobody {
-            continue;
-        }
+        let (entries, dirs) = match binds {
+            Binds::Nobody => continue,
+            Binds::Everyone => (&mut u.project, &mut u.project_dirs),
+            Binds::ThisPerson => (&mut u.personal, &mut u.personal_dirs),
+        };
         for here in &r.units {
-            for e in &here.enforcements {
-                let Some(t) = e.enforcement.tool_check() else {
-                    continue;
-                };
-                if t.tool != *tool {
-                    continue;
-                }
-                let dir = units.get(here.unit).dir();
-                let codes: Vec<String> = match &e.effect {
-                    Effect::InEffect => t.codes.clone(),
-                    Effect::SomeCodes { on, .. } => on.iter().map(|c| (*c).to_owned()).collect(),
-                    Effect::NotInEffect(NotInEffect::NotConfigured(_))
-                        if binds == Binds::Everyone && creates(here.unit) =>
-                    {
-                        t.codes.clone()
-                    }
-                    Effect::NotInEffect(_) => continue,
-                };
-                let entry = LayerEntry {
-                    codes,
-                    options: t.options.iter().map(|(k, v)| (k.clone(), v.clone())).collect(),
-                    settings: Value::Object(t.settings.clone()),
-                };
-                let dir = dir.to_owned();
-                let (entries, dirs) = match binds {
-                    Binds::Everyone => (&mut u.project, &mut u.project_dirs),
-                    Binds::ThisPerson | Binds::Nobody => (&mut u.personal, &mut u.personal_dirs),
-                };
-                if !entries.contains(&entry) {
-                    entries.push(entry);
-                }
-                dirs.insert(dir);
+            let counts = || binds == Binds::Everyone && creates(here.unit);
+            for entry in here.enforcements.iter().filter_map(|e| layer_entry(e, tool, rename, &counts)) {
+                push_new(entries, entry);
+                dirs.insert(units.get(here.unit).dir().to_owned());
             }
         }
     }
     u
 }
 
+fn push_new<T: PartialEq>(list: &mut Vec<T>, item: T) {
+    if !list.contains(&item) {
+        list.push(item);
+    }
+}
+
 /// The key path of `rest` under the table the tool's config `file` is found in (a shared file's table).
-fn under(spec: &Tool, root: &std::path::Path, file: &str, rest: impl IntoIterator<Item = String>) -> KeyPath {
+fn under(spec: &Tool, root: &Path, file: &str, rest: impl IntoIterator<Item = String>) -> KeyPath {
     let dir = file.rsplit_once('/').map_or("", |(d, _)| d);
     let table = match config::location(spec, root, dir) {
         Some(found) if found.file == file => match found.within {
@@ -113,6 +117,88 @@ pub(crate) struct ToolArtifacts {
     pub(crate) warnings: Vec<String>,
 }
 
+/// A whole file of Forge's, written as it is.
+fn plain(path: &str, content: String, audience: Audience) -> Result<OwnedFile, PathError> {
+    Ok(OwnedFile { path: ArtifactPath::base(path)?, content, mode: FileMode::Plain, audience, consent: Consent::None })
+}
+
+/// One tool, the repository, and how files of it are read.
+struct ToolAt<'a> {
+    spec: &'a Tool,
+    root: &'a Path,
+    read: &'a dyn Fn(&str) -> Option<String>,
+}
+
+impl ToolAt<'_> {
+    /// The include of `keys` in the project's config `file`, proposed by the tool's include setup.
+    fn include(&self, file: &str, keys: Vec<(KeyPath, Value)>, edit: IncludeEdit) -> Result<Include, ToolConfigError> {
+        let setup = self.spec.include_setup().ok_or_else(|| ToolConfigError::NoPack(self.spec.id.clone()))?;
+        Ok(Include { file: ArtifactPath::base(file)?, tool: self.spec.id.clone(), setup, keys, edit })
+    }
+
+    /// Forge's layer of the project's rules, and the include line in the config of each of `dirs`.
+    fn include_layer(
+        &self,
+        inc: &config::Include,
+        entries: &[LayerEntry],
+        dirs: &[String],
+        out: &mut ToolArtifacts,
+    ) -> Result<(), ToolConfigError> {
+        let (spec, root) = (self.spec, self.root);
+        let layer = format!("{}/{}", config::FORGE_LAYERS, inc.file);
+        for found in dirs.iter().filter_map(|dir| config::location(spec, root, dir)) {
+            let text = (self.read)(&found.file);
+            for line in text.iter().flat_map(|text| config::replaced_keys(spec, &found, text)) {
+                push_new(&mut out.warnings, line);
+            }
+        }
+        out.files.push(plain(&layer, config::render_forge_layer(spec, entries)?, Audience::Shared)?);
+        for ConfigWrite { file, edit } in config::include_edits(spec, root, dirs, self.read)? {
+            let key = under(spec, root, &file, inc.key.clone());
+            let value = Value::String(config::relative(&file, &layer, inc.dot));
+            out.includes.push(self.include(&file, vec![(key, value)], edit)?);
+        }
+        Ok(())
+    }
+
+    /// The project's rules' codes as keys at their level in the config of each of `dirs`.
+    fn owned_keys(
+        &self,
+        owned: &config::OwnedKeys,
+        entries: &[LayerEntry],
+        dirs: &[String],
+        out: &mut ToolArtifacts,
+    ) -> Result<(), ToolConfigError> {
+        let codes: BTreeSet<&String> = entries.iter().flat_map(|e| &e.codes).collect();
+        let codes: Vec<String> = codes.into_iter().cloned().collect();
+        let level = owned_level(&owned.level);
+        for ConfigWrite { file, edit } in config::owned_key_edits(self.spec, self.root, dirs, &codes, self.read)? {
+            let table = under(self.spec, self.root, &file, owned.table.iter().cloned());
+            let keys = codes.iter().map(|c| (table.child(c), level.clone())).collect();
+            out.includes.push(self.include(&file, keys, edit)?);
+        }
+        Ok(())
+    }
+
+    /// The personal layer of each of `dirs` (06.66–06.68), the first one rendered for each path.
+    fn personal_layers(
+        &self,
+        entries: &[LayerEntry],
+        dirs: &BTreeSet<String>,
+        out: &mut ToolArtifacts,
+    ) -> Result<(), ToolConfigError> {
+        let mut written: BTreeMap<String, String> = BTreeMap::new();
+        for dir in dirs {
+            let (path, text) = config::render_personal_layer(self.spec, self.root, dir, entries, self.read)?;
+            written.entry(path).or_insert(text);
+        }
+        for (path, text) in written {
+            out.files.push(plain(&path, text, Audience::Machine)?);
+        }
+        Ok(())
+    }
+}
+
 /// The artifacts of every tool with a config facet the plan's rules use (those `rules` keeps).
 pub(crate) fn artifacts<'s>(
     plan: &Plan<'_, '_>,
@@ -123,14 +209,12 @@ pub(crate) fn artifacts<'s>(
 ) -> Result<ToolArtifacts, ToolConfigError> {
     let root = actual.bases().base().to_path_buf();
     let read = |rel: &str| actual.read_rel(rel);
+    let facts = plan.facts();
     let mut out = ToolArtifacts::default();
     for spec in specs {
         let Some(cfg) = &spec.config else { continue };
-        let Some(layering) = &cfg.layering else {
-            continue;
-        };
+        let Some(layering) = &cfg.layering else { continue };
         // R0 200: only in a unit where the tool applies (06.105), not merely where a rule is active.
-        let facts = plan.facts();
         let creates = |unit: UnitId| {
             let u = facts.units().get(unit);
             cfg.create.is_some()
@@ -140,104 +224,27 @@ pub(crate) fn artifacts<'s>(
                     .as_ref()
                     .is_some_and(|a| a.applies.applies(u.files(), |eco, pkg| facts.depends_on(unit, eco, pkg)))
         };
-        let mut u = uses(plan, rules, &spec.id, &creates);
         // 06.54: each code under the name the installed release uses (a code too new keeps its name; the audit
         // says so, 06.52).
-        if let Some(version) = versions.get(&spec.id) {
-            for e in u.project.iter_mut().chain(u.personal.iter_mut()) {
-                for c in &mut e.codes {
-                    if let Ok(name) = forge_tools::ops::code_on_release(spec, c, version) {
-                        *c = name;
-                    }
-                }
-            }
-        }
-        if !u.project.is_empty() {
-            let dirs: Vec<String> = u.project_dirs.iter().cloned().collect();
-            let setup = spec.include_setup().ok_or_else(|| ToolConfigError::NoPack(spec.id.clone()))?;
-            match layering {
-                Layering::Include(inc) => {
-                    let layer = format!("{}/{}", config::FORGE_LAYERS, inc.file);
-                    for dir in &dirs {
-                        if let Some(found) = config::location(spec, &root, dir)
-                            && let Some(text) = read(&found.file)
-                        {
-                            for line in config::replaced_keys(spec, &found, &text) {
-                                if !out.warnings.contains(&line) {
-                                    out.warnings.push(line);
-                                }
-                            }
-                        }
-                    }
-                    out.files.push(OwnedFile {
-                        path: ArtifactPath::base(&layer)?,
-                        content: config::render_forge_layer(spec, &u.project)?,
-                        mode: FileMode::Plain,
-                        audience: Audience::Shared,
-                        consent: Consent::None,
-                    });
-                    for ConfigWrite { file, edit } in config::include_edits(spec, &root, &dirs, &read)? {
-                        let key = under(spec, &root, &file, inc.key.clone());
-                        let value = Value::String(config::relative(&file, &layer, inc.dot));
-                        out.includes.push(Include {
-                            file: ArtifactPath::base(&file)?,
-                            tool: spec.id.clone(),
-                            setup: setup.clone(),
-                            keys: vec![(key, value)],
-                            edit,
-                        });
-                    }
-                }
-                Layering::OwnedKeys(owned) => {
-                    let codes: Vec<String> = {
-                        let mut all: Vec<String> = u.project.iter().flat_map(|e| e.codes.iter().cloned()).collect();
-                        all.sort();
-                        all.dedup();
-                        all
-                    };
-                    let level = owned_level(&owned.level);
-                    for ConfigWrite { file, edit } in config::owned_key_edits(spec, &root, &dirs, &codes, &read)? {
-                        let table = under(spec, &root, &file, owned.table.iter().cloned());
-                        let keys = codes.iter().map(|c| (table.child(c), level.clone())).collect();
-                        out.includes.push(Include {
-                            file: ArtifactPath::base(&file)?,
-                            tool: spec.id.clone(),
-                            setup: setup.clone(),
-                            keys,
-                            edit,
-                        });
-                    }
-                }
-            }
+        let rename = |code: &str| {
+            let on_release = |v| forge_tools::ops::code_on_release(spec, code, v).ok();
+            versions.get(&spec.id).and_then(on_release).unwrap_or_else(|| code.to_owned())
+        };
+        let u = uses(plan, rules, &spec.id, &rename, &creates);
+        let tool = ToolAt { spec, root: &root, read: &read };
+        let dirs: Vec<String> = u.project_dirs.iter().cloned().collect();
+        match layering {
+            _ if u.project.is_empty() => {}
+            Layering::Include(inc) => tool.include_layer(inc, &u.project, &dirs, &mut out)?,
+            Layering::OwnedKeys(owned) => tool.owned_keys(owned, &u.project, &dirs, &mut out)?,
         }
         // Personal layers (06.66–06.68): written while a rule this person takes needs one.
         if !u.personal.is_empty() && (cfg.personal.arg.is_some() || cfg.personal.env.is_some()) {
-            let mut written: BTreeMap<String, String> = BTreeMap::new();
-            for dir in &u.personal_dirs {
-                let (path, text) = config::render_personal_layer(spec, &root, dir, &u.personal, &read)?;
-                written.entry(path).or_insert(text);
-            }
-            for (path, text) in written {
-                out.files.push(OwnedFile {
-                    path: ArtifactPath::base(&path)?,
-                    content: text,
-                    mode: FileMode::Plain,
-                    audience: Audience::Machine,
-                    consent: Consent::None,
-                });
-            }
+            tool.personal_layers(&u.personal, &u.personal_dirs, &mut out)?;
         }
     }
     // 07.23: the personal directory is kept out of git on every project-level apply.
-    {
-        out.files.push(OwnedFile {
-            path: ArtifactPath::base(PERSONAL_IGNORE)?,
-            content: "*\n".to_owned(),
-            mode: FileMode::Plain,
-            audience: Audience::Machine,
-            consent: Consent::None,
-        });
-    }
+    out.files.push(plain(PERSONAL_IGNORE, "*\n".to_owned(), Audience::Machine)?);
     Ok(out)
 }
 
