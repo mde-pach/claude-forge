@@ -1,23 +1,15 @@
 //! The `python/sqlalchemy/alembic` pack's extensions, and the revision files they share: which revisions a run
 //! examines, and their `revision` and `down_revision`.
 
-mod fk_index;
-mod squawk;
+pub(crate) mod fk_index;
+pub(crate) mod squawk;
 
 use std::collections::{BTreeMap, BTreeSet};
-
-use forge_sdk::Registry;
 
 use crate::support::{Call, ExtError, regex};
 
 /// The role of Alembic's revision files.
 const MIGRATIONS: &str = "alembic-migrations";
-
-/// Registers the `python/sqlalchemy/alembic` pack's extensions.
-pub(super) fn register(r: &mut Registry) {
-    fk_index::register(r);
-    squawk::register(r);
-}
 
 /// The quoted ids of a line's value (`["a", "b"]`, `"a"`).
 fn quoted_ids(s: &str) -> Vec<String> {

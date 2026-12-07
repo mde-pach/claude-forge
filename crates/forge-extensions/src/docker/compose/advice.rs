@@ -6,19 +6,13 @@
 //! The services `forge.yaml` names in the pack's `not-dependencies` setting do not count.
 
 use forge_sdk::action::{ActionResponse, Attribution, Candidate, Location, Nowhere};
-use forge_sdk::{Registry, kind};
 use regex::Regex;
 
 use super::services::{ComposeService, DATA, Data, Settings, TestLanguage};
-use crate::support::{Answer, Call, ExtError, candidate, respond};
+use crate::support::{Answer, Call, ExtError, candidate};
 
 /// The role of compose files.
 const COMPOSE: &str = "compose";
-
-/// Registers `testcontainers-advice`.
-pub(super) fn register(r: &mut Registry) {
-    r.add::<kind::Check>("testcontainers-advice", |req, ports| respond(req, ports, check)).data::<Data>(DATA);
-}
 
 /// Whether a language's tests use Testcontainers, and if not, why not.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -31,7 +25,7 @@ enum Use {
     NotImported,
 }
 
-fn check(call: &Call<'_>) -> Answer {
+pub(crate) fn check(call: &Call<'_>) -> Answer {
     let data: Data = call.data(DATA)?;
     let settings = call.req.settings::<Option<Settings>>()?.unwrap_or_default();
     let mut services: Vec<ComposeService> = Vec::new();

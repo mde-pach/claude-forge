@@ -20,16 +20,15 @@ use forge_core::version::{Prerelease, Version, VersionRange};
 use forge_core::world::http::HttpError;
 use forge_sdk::action::{ActionResponse, Attribution, Candidate, NoteKind};
 use forge_sdk::files::FileView;
-use forge_sdk::{Registry, kind};
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{Map, Value};
 
 use crate::support::text::{dir_of, join};
-use crate::support::{Answer, Call, ExtError, note, regex, respond};
+use crate::support::{Answer, Call, ExtError, note, regex};
 
 /// The data the code reads.
-const DATA: &str = "new-deps";
+pub(crate) const DATA: &str = "new-deps";
 
 /// The largest registry document read (a package with thousands of versions).
 const BODY_LIMIT: u64 = 256 * 1024 * 1024;
@@ -51,15 +50,10 @@ const NOT_PACKAGES: &[&str] = &["python"];
 /// package.json's sections of dependencies, first one first.
 const NPM_SECTIONS: &[&str] = &["dependencies", "devDependencies", "optionalDependencies", "peerDependencies"];
 
-/// Registers `new-deps`.
-pub(super) fn register(r: &mut Registry) {
-    r.add::<kind::Check>("new-deps", |req, ports| respond(req, ports, check)).data::<Data>(DATA);
-}
-
 /// `data/new-deps.yaml`.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-struct Data {
+pub(crate) struct Data {
     /// Each ecosystem's registry, by ecosystem id.
     registries: BTreeMap<String, RegistryData>,
 }
@@ -132,7 +126,7 @@ impl Run<'_> {
     }
 }
 
-fn check(call: &Call<'_>) -> Answer {
+pub(crate) fn check(call: &Call<'_>) -> Answer {
     let with: With = call.with()?;
     let data: Data = call.data(DATA)?;
     let eco: &str = with.ecosystem.into();

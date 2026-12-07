@@ -6,29 +6,23 @@
 
 use forge_sdk::action::{ActionResponse, Attribution, Note, NoteKind};
 use forge_sdk::tools::{RunDir, ToolCall};
-use forge_sdk::{Registry, kind};
 use schemars::JsonSchema;
 use serde::Deserialize;
 
 use super::{MIGRATIONS, down_revision_of, heads, revision_of, targets};
-use crate::support::{Answer, Call, ExtError, note, regex, respond};
+use crate::support::{Answer, Call, ExtError, note, regex};
 
 /// The data the code reads.
-const DATA: &str = "squawk";
+pub(crate) const DATA: &str = "squawk";
 
 /// The tools.
 const ALEMBIC: &str = "alembic";
 const SQUAWK: &str = "squawk";
 
-/// Registers `squawk-alembic`.
-pub(super) fn register(r: &mut Registry) {
-    r.add::<kind::Check>("squawk-alembic", |req, ports| respond(req, ports, check)).data::<SquawkData>(DATA);
-}
-
 /// `data/squawk.yaml`.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-struct SquawkData {
+pub(crate) struct SquawkData {
     /// The Squawk codes that break the running app during a deploy.
     #[expect(
         dead_code,
@@ -57,7 +51,7 @@ enum Revisions {
     Heads,
 }
 
-fn check(call: &Call<'_>) -> Answer {
+pub(crate) fn check(call: &Call<'_>) -> Answer {
     let files = match call.with::<With>()?.revisions {
         Revisions::Heads => heads(call, call.role(MIGRATIONS)?)?,
         Revisions::Run => targets(call)?,

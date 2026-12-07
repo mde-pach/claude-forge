@@ -10,12 +10,11 @@
 use std::collections::{BTreeSet, HashSet};
 
 use forge_sdk::action::{ActionResponse, Attribution, Candidate};
-use forge_sdk::{Registry, kind};
 
 use crate::support::pyast::{
     self, N, Root, args, assign, bases, body, decorators, dotted, ident, is_class, is_def, name_of, string, strings,
 };
-use crate::support::{Answer, Call, ExtError, regex, respond};
+use crate::support::{Answer, Call, ExtError, regex};
 
 /// The role of test files: no module's API.
 const TEST_FILES: &str = "test-files";
@@ -26,12 +25,7 @@ const MAJOR: &str = "if the removal is intended for a major version, ask the use
 /// The standard deprecation warning classes.
 const CATEGORIES: &[&str] = &["DeprecationWarning", "FutureWarning", "PendingDeprecationWarning"];
 
-/// Registers `public-api-py`.
-pub(super) fn register(r: &mut Registry) {
-    r.add::<kind::Check>("public-api-py", |req, ports| respond(req, ports, check));
-}
-
-fn check(call: &Call<'_>) -> Answer {
+pub(crate) fn check(call: &Call<'_>) -> Answer {
     let mut found = Vec::new();
     let (Some(change), Some(base)) = (call.change(), call.base()) else {
         return Ok(ActionResponse::ran(found, Attribution::SelfAttributed));

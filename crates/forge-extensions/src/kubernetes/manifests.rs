@@ -8,11 +8,10 @@ use std::collections::BTreeSet;
 use forge_sdk::action::{ActionResponse, Attribution};
 use forge_sdk::files::EntryKind;
 use forge_sdk::tools::ToolCall;
-use forge_sdk::{Registry, kind};
 use serde::Deserialize;
 
 use crate::support::text::{ancestors, dir_of, join};
-use crate::support::{Answer, Call, ExtError, regex, respond};
+use crate::support::{Answer, Call, ExtError, regex};
 
 /// The tool.
 const KUBE_LINTER: &str = "kube-linter";
@@ -20,11 +19,6 @@ const KUBE_LINTER: &str = "kube-linter";
 /// The roles of Helm charts (`Chart.yaml`) and of their templates.
 const CHARTS: &str = "helm-charts";
 const TEMPLATES: &str = "helm-templates";
-
-/// Registers `kube-manifests`.
-pub(super) fn register(r: &mut Registry) {
-    r.add::<kind::Check>("kube-manifests", |req, ports| respond(req, ports, check));
-}
 
 /// The action's `with`.
 #[derive(Debug, Deserialize)]
@@ -44,7 +38,7 @@ enum Op {
     Lint,
 }
 
-fn check(call: &Call<'_>) -> Answer {
+pub(crate) fn check(call: &Call<'_>) -> Answer {
     let with: With = call.with()?;
     let Op::Lint = with.op;
     let charts: Vec<&str> = call.role(CHARTS)?.iter().map(|c| dir_of(c)).collect();

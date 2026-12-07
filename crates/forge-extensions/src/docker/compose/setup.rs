@@ -8,17 +8,11 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use forge_sdk::setup::{DevPackage, SetupResponse};
-use forge_sdk::{Registry, kind};
 use serde::Deserialize;
 
 use super::services::{ComposeService, DATA, Data, Settings};
 use crate::support::text::and_list;
-use crate::support::{ExtError, Setup, propose};
-
-/// Registers `compose-services`.
-pub(super) fn register(r: &mut Registry) {
-    r.add::<kind::SetupAction>("compose-services", |req, _| propose(req, code)).data::<Data>(DATA);
-}
+use crate::support::{ExtError, Setup};
 
 /// The action's value.
 #[derive(Debug, Clone, Deserialize)]
@@ -47,7 +41,7 @@ struct Modules {
     skip: Vec<String>,
 }
 
-fn code(setup: &Setup<'_>) -> Result<SetupResponse, ExtError> {
+pub(crate) fn code(setup: &Setup<'_>) -> Result<SetupResponse, ExtError> {
     let value: Value = setup.value()?;
     let data: Data = setup.data(DATA)?;
     let settings = setup.req.settings::<Option<Settings>>()?.unwrap_or_default();

@@ -10,7 +10,6 @@
 use std::collections::{HashMap, HashSet, VecDeque};
 
 use forge_sdk::action::{ActionResponse, Attribution, Location, Nowhere};
-use forge_sdk::{Registry, kind};
 
 use super::public_api::python_files;
 use crate::support::pyast::{
@@ -18,7 +17,7 @@ use crate::support::pyast::{
     string, walk,
 };
 use crate::support::text::{dir_of, line_no};
-use crate::support::{Answer, Call, candidate, regex, respond};
+use crate::support::{Answer, Call, candidate, regex};
 
 /// The role of test files: no views of the project's.
 const TEST_FILES: &str = "test-files";
@@ -26,12 +25,7 @@ const TEST_FILES: &str = "test-files";
 /// What the agent reads after the views that let anyone call them.
 const HINT: &str = "Set permission_classes on the view (IsAuthenticated, or the project's permission), or a restrictive REST_FRAMEWORK DEFAULT_PERMISSION_CLASSES in settings; a public endpoint is the user's call";
 
-/// Registers `drf-permissions`.
-pub(super) fn register(r: &mut Registry) {
-    r.add::<kind::Check>("drf-permissions", |req, ports| respond(req, ports, check));
-}
-
-fn check(call: &Call<'_>) -> Answer {
+pub(crate) fn check(call: &Call<'_>) -> Answer {
     let tests = call.role(TEST_FILES)?;
     let is_test = |p: &str| tests.iter().any(|t| t == p) || regex!(r"(^|/)migrations/").is_match(p);
     let paths: Vec<&String> = call.files().iter().filter(|p| p.ends_with(".py") && !is_test(p)).collect();

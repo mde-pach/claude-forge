@@ -10,16 +10,15 @@ use std::path::{Path, PathBuf};
 
 use forge_sdk::action::{ActionResponse, Attribution, Location, Nowhere};
 use forge_sdk::tools::{RunDir, ToolCall};
-use forge_sdk::{Registry, kind};
 use regex::Regex;
 use schemars::JsonSchema;
 use serde::Deserialize;
 
 use crate::support::text::{ancestors, dir_of, join};
-use crate::support::{Answer, Call, ExtError, candidate, respond};
+use crate::support::{Answer, Call, ExtError, candidate};
 
 /// The data the code reads.
-const DATA: &str = "tflint";
+pub(crate) const DATA: &str = "tflint";
 
 /// The tool.
 const TFLINT: &str = "tflint";
@@ -27,15 +26,10 @@ const TFLINT: &str = "tflint";
 /// The lock file Terraform and OpenTofu write in a module's directory.
 const LOCK: &str = ".terraform.lock.hcl";
 
-/// Registers `tflint`.
-pub(super) fn register(r: &mut Registry) {
-    r.add::<kind::Check>("tflint", |req, ports| respond(req, ports, check)).data::<TflintData>(DATA);
-}
-
 /// `data/tflint.yaml`.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-struct TflintData {
+pub(crate) struct TflintData {
     /// Forge's own config, before the provider rulesets.
     config: String,
     /// The provider rulesets Forge pins: by the provider a lock file names (`hashicorp/<provider>`), the declared
@@ -74,7 +68,7 @@ impl Ruleset<'_> {
     }
 }
 
-fn check(call: &Call<'_>) -> Answer {
+pub(crate) fn check(call: &Call<'_>) -> Answer {
     // the rule's scope gives only Terraform files
     let dirs: BTreeSet<&str> = call.files().iter().map(|f| dir_of(f)).collect();
     if dirs.is_empty() {

@@ -6,10 +6,9 @@ use std::collections::BTreeSet;
 
 use forge_sdk::action::{ActionResponse, Attribution, Candidate, Downloads, Location, Note, NoteKind, Nowhere};
 use forge_sdk::tools::{RunDir, ToolCall, ToolFinding};
-use forge_sdk::{Registry, kind};
 
 use crate::support::text::{ancestors, dir_of};
-use crate::support::{Answer, Call, ExtError, candidate, note, regex, respond};
+use crate::support::{Answer, Call, ExtError, candidate, note, regex};
 
 /// The role of chart manifests (`Chart.yaml`): a chart is the directory holding one.
 const CHARTS: &str = "helm-charts";
@@ -17,11 +16,6 @@ const CHARTS: &str = "helm-charts";
 /// The tools.
 const HELM: &str = "helm";
 const KUBECONFORM: &str = "kubeconform";
-
-/// Registers `helm`.
-pub(super) fn register(r: &mut Registry) {
-    r.add::<kind::Check>("helm", |req, ports| respond(req, ports, check));
-}
 
 /// What a chart's checks gave.
 #[derive(Default)]
@@ -36,7 +30,7 @@ impl Found {
     }
 }
 
-fn check(call: &Call<'_>) -> Answer {
+pub(crate) fn check(call: &Call<'_>) -> Answer {
     let chart_dirs: Vec<&str> = call.role(CHARTS)?.iter().map(|c| dir_of(c)).collect();
     let charts: BTreeSet<&str> = call.files().iter().filter_map(|f| chart_of(&chart_dirs, f)).collect();
     let mut found = Found::default();

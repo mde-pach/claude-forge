@@ -14,11 +14,10 @@ use std::collections::BTreeSet;
 use forge_sdk::action::{ActionResponse, Attribution, Candidate, Change, Location};
 use forge_sdk::files::FileView;
 use forge_sdk::tools::ToolCall;
-use forge_sdk::{Registry, kind};
 use serde::Deserialize;
 
 use crate::support::text::{dir_of, join};
-use crate::support::{Answer, Call, ExtError, regex, respond};
+use crate::support::{Answer, Call, ExtError, regex};
 
 /// The tools.
 const REDOCLY: &str = "redocly";
@@ -31,11 +30,6 @@ const SPECTRAL_RULESETS: [&str; 3] = [".spectral.yaml", ".spectral.yml", ".spect
 
 /// How far into a file its OpenAPI version is looked for.
 const HEAD_BYTES: usize = 4096;
-
-/// Registers `openapi-specs`.
-pub(super) fn register(r: &mut Registry) {
-    r.add::<kind::Check>("openapi-specs", |req, ports| respond(req, ports, check));
-}
 
 /// The action's `with`.
 #[derive(Debug, Deserialize)]
@@ -55,7 +49,7 @@ enum Check {
     Breaking,
 }
 
-fn check(call: &Call<'_>) -> Answer {
+pub(crate) fn check(call: &Call<'_>) -> Answer {
     let with: With = call.with()?;
     let found = match with.check {
         Check::Lint => lint(call)?,

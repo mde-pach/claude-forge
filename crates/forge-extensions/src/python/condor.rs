@@ -25,16 +25,15 @@ use std::path::Path;
 use forge_sdk::action::{ActionResponse, Attribution, Location, Severity};
 use forge_sdk::files::FileView;
 use forge_sdk::tools::{RunDir, ToolCall};
-use forge_sdk::{Registry, kind};
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::Value;
 
 use super::whole::{Located, base_tree, counted, role_dirs};
-use crate::support::{Answer, Call, ExtError, candidate, regex, respond};
+use crate::support::{Answer, Call, ExtError, candidate, regex};
 
 /// The data the code reads.
-const DATA: &str = "condor";
+pub(crate) const DATA: &str = "condor";
 
 /// The tool.
 const CONDOR: &str = "condor";
@@ -42,15 +41,10 @@ const CONDOR: &str = "condor";
 /// What the agent reads after a finding of code left unused.
 const UNUSED_HINT: &str = "use it where the request needs it, otherwise remove it. If it is used dynamically (a framework hook, an entry point), ask the user.";
 
-/// Registers `condor`.
-pub(super) fn register(r: &mut Registry) {
-    r.add::<kind::Check>("condor", |req, ports| respond(req, ports, check)).data::<CondorData>(DATA);
-}
-
 /// `data/condor.yaml`.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-struct CondorData {
+pub(crate) struct CondorData {
     /// The kinds of condor that are code.
     kinds: Vec<String>,
     /// The file roles condor does not scan.
@@ -146,7 +140,7 @@ impl Located for Hit {
     }
 }
 
-fn check(call: &Call<'_>) -> Answer {
+pub(crate) fn check(call: &Call<'_>) -> Answer {
     let data: CondorData = call.data(DATA)?;
     let skip = role_dirs(call, &data.excluded_roles)?;
     let unit = call.req.unit_dir();

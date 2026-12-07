@@ -13,12 +13,12 @@ use serde::Deserialize;
 use serde_json::{Map, Value};
 
 /// The data this code reads.
-pub(super) const DATA: &str = "compose-services";
+pub(crate) const DATA: &str = "compose-services";
 
 /// `data/compose-services.yaml`, merged from the `docker/compose` and `testcontainers` packs.
 #[derive(Debug, Clone, Default, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-pub(super) struct Data {
+pub(crate) struct Data {
     /// Docker Compose's own: its default files and the images that are not dependencies.
     #[serde(default)]
     pub(super) compose: Compose,

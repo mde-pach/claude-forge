@@ -7,15 +7,14 @@
 use std::collections::{BTreeSet, HashSet};
 
 use forge_sdk::action::{ActionResponse, Attribution, Location, Nowhere};
-use forge_sdk::{Registry, kind};
 use schemars::JsonSchema;
 use serde::Deserialize;
 
 use crate::support::text::{has_word, occurrences};
-use crate::support::{Answer, Call, candidate, regex, respond};
+use crate::support::{Answer, Call, candidate, regex};
 
 /// The data the code reads.
-const DATA: &str = "docs-mentions";
+pub(crate) const DATA: &str = "docs-mentions";
 
 /// The role of test files: their identifiers are not documented.
 const TESTS: &str = "test-files";
@@ -29,15 +28,10 @@ const SHOWN: usize = 5;
 /// The shortest identifier worth looking for.
 const MIN_LEN: usize = 4;
 
-/// Registers `docs-mentions`.
-pub(super) fn register(r: &mut Registry) {
-    r.add::<kind::Check>("docs-mentions", |req, ports| respond(req, ports, check)).data::<Data>(DATA);
-}
-
 /// `data/docs-mentions.yaml`.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-struct Data {
+pub(crate) struct Data {
     /// The common names that are no identifier worth a mention.
     #[serde(default)]
     common: Vec<String>,
@@ -69,7 +63,7 @@ enum Side {
     Added,
 }
 
-fn check(call: &Call<'_>) -> Answer {
+pub(crate) fn check(call: &Call<'_>) -> Answer {
     let mut found = Vec::new();
     let change = call.the_change()?;
     let docs = call.role(DOCS)?;

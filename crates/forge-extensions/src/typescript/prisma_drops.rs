@@ -7,18 +7,12 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use forge_sdk::action::{ActionResponse, Attribution, Candidate};
-use forge_sdk::{Registry, kind};
 
 use crate::support::text::line_no;
-use crate::support::{Answer, Call, regex, respond};
+use crate::support::{Answer, Call, regex};
 
 /// The role of the migrations' SQL files.
 const MIGRATION_SQL: &str = "prisma-migration-sql";
-
-/// Registers `prisma-drops`.
-pub(super) fn register(r: &mut Registry) {
-    r.add::<kind::Check>("prisma-drops", |req, ports| respond(req, ports, check));
-}
 
 /// A table's columns: upper-cased for comparison, as written for messages.
 type Cols = Vec<(String, String)>;
@@ -39,7 +33,7 @@ struct Dropped {
     text: String,
 }
 
-fn check(call: &Call<'_>) -> Answer {
+pub(crate) fn check(call: &Call<'_>) -> Answer {
     let targets: HashSet<&str> = call.files().iter().map(String::as_str).collect();
     let mut history: BTreeSet<&str> = call.role(MIGRATION_SQL)?.iter().map(String::as_str).collect();
     history.extend(targets.iter().copied().filter(|f| !f.is_empty()));

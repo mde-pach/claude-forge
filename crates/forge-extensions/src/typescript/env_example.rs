@@ -1,16 +1,12 @@
 //! `env-example-ts`: a Zod env schema's keys in a changed file are in the `.env` template next to it (the core:
 //! [`crate::support::env_template`]).
 
-use forge_sdk::{Registry, kind};
-
 use crate::support::env_template::{self, Default, Field, Settings};
-use crate::support::{Call, regex, respond};
+use crate::support::{Answer, Call, regex};
 
-/// Registers `env-example-ts`.
-pub(super) fn register(r: &mut Registry) {
-    r.add::<kind::Check>("env-example-ts", |req, ports| {
-        respond(req, ports, |c: &Call<'_>| env_template::check(c, &SETTINGS))
-    });
+/// The check: the settings fields of a changed file are in its `.env` template.
+pub(crate) fn check(call: &Call<'_>) -> Answer {
+    env_template::check(call, &SETTINGS)
 }
 
 /// t3-env's `createEnv`, or a `z.object(...)` parsed from `process.env`.

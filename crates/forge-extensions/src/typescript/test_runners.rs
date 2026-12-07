@@ -13,18 +13,12 @@ use std::collections::BTreeMap;
 use forge_core::version::VersionRange;
 use forge_sdk::setup::{DevPackage, FileEdit, SetupResponse};
 use forge_sdk::version::DepVersion;
-use forge_sdk::{Registry, kind};
 use regex::Regex;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::support::text::and_list;
-use crate::support::{ExtError, Setup, propose};
-
-/// Registers `test-runners`.
-pub(super) fn register(r: &mut Registry) {
-    r.add::<kind::SetupAction>("test-runners", |req, _| propose(req, code));
-}
+use crate::support::{ExtError, Setup};
 
 /// The action's value (its `network.with`, the package managers' commands, is not read: the unit's package manager
 /// adds the setup file's package).
@@ -144,7 +138,7 @@ struct RunnerEdit {
     order: Order,
 }
 
-fn code(setup: &Setup<'_>) -> Result<SetupResponse, ExtError> {
+pub(crate) fn code(setup: &Setup<'_>) -> Result<SetupResponse, ExtError> {
     let value: RunnersValue = setup.value()?;
     let eco = value.ecosystem.as_str();
     let net = &value.network;

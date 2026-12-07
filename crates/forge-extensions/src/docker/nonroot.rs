@@ -3,15 +3,14 @@
 //! are exempt.
 
 use forge_sdk::action::{ActionResponse, Attribution, Candidate};
-use forge_sdk::{Registry, kind};
 use regex::Regex;
 use schemars::JsonSchema;
 use serde::Deserialize;
 
-use crate::support::{Answer, Call, ExtError, regex, respond};
+use crate::support::{Answer, Call, ExtError, regex};
 
 /// The data the code reads.
-const DATA: &str = "docker";
+pub(crate) const DATA: &str = "docker";
 
 /// The role of Dockerfiles.
 const DOCKERFILE: &str = "dockerfile";
@@ -19,15 +18,10 @@ const DOCKERFILE: &str = "dockerfile";
 /// How many `FROM <stage>` links are followed before giving up (a cycle).
 const MAX_HOPS: usize = 50;
 
-/// Registers `docker-nonroot`.
-pub(super) fn register(r: &mut Registry) {
-    r.add::<kind::Check>("docker-nonroot", |req, ports| respond(req, ports, check)).data::<DockerData>(DATA);
-}
-
 /// `data/docker.yaml`.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-struct DockerData {
+pub(crate) struct DockerData {
     /// Images that run non-root by default: their name (lower-cased) matches this expression.
     nonroot_images: String,
 }
@@ -39,7 +33,7 @@ struct Stage {
     user: String,
 }
 
-fn check(call: &Call<'_>) -> Answer {
+pub(crate) fn check(call: &Call<'_>) -> Answer {
     let data: DockerData = call.data(DATA)?;
     let exempt = Regex::new(&data.nonroot_images)
         .map_err(|e| ExtError::Unusable { what: "the data docker's nonroot_images".to_owned(), why: e.to_string() })?;

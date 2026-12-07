@@ -8,10 +8,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use ast_grep_core::tree_sitter::LanguageExt;
 use ast_grep_language::Tsx;
 use forge_sdk::action::{ActionResponse, Attribution, Change, LineRange, Location, Nowhere};
-use forge_sdk::{Registry, kind};
 
 use crate::support::text::{dir_of, join};
-use crate::support::{Answer, Call, ExtError, candidate, regex, respond};
+use crate::support::{Answer, Call, ExtError, candidate, regex};
 
 /// What the agent reads after the files whose snapshots are stale.
 const HINT: &str = "Output-producing code changed but its snapshots did not: run the snapshot tests with inputs that exercise the new output and update them.";
@@ -32,12 +31,7 @@ const TYPE_CONTEXT: &[&str] = &[
     "type_arguments",
 ];
 
-/// Registers `snapshot-stale`.
-pub(super) fn register(r: &mut Registry) {
-    r.add::<kind::Check>("snapshot-stale", |req, ports| respond(req, ports, check));
-}
-
-fn check(call: &Call<'_>) -> Answer {
+pub(crate) fn check(call: &Call<'_>) -> Answer {
     let mut found = Vec::new();
     let snapshot_file = regex!(r"\.snap$|(^|/)(__snapshots__|testdata|golden|__golden__)/|\.golden(\.|$)");
     let change = call.the_change()?;

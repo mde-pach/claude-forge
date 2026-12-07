@@ -4,16 +4,10 @@
 //! with the base itself, so its candidates are taken as they are.
 
 use forge_sdk::action::{ActionResponse, Attribution};
-use forge_sdk::{Registry, kind};
 
-use crate::support::{Answer, Call, regex, respond};
+use crate::support::{Answer, Call, regex};
 
-/// Registers `pinned-requirements`.
-pub(super) fn register(r: &mut Registry) {
-    r.add::<kind::Check>("pinned-requirements", |req, ports| respond(req, ports, check));
-}
-
-fn check(call: &Call<'_>) -> Answer {
+pub(crate) fn check(call: &Call<'_>) -> Answer {
     let mut found = Vec::new();
     for f in call.files() {
         let base = call.before(f)?;

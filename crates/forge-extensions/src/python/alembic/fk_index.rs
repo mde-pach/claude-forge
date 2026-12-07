@@ -5,18 +5,12 @@
 use std::collections::BTreeSet;
 
 use forge_sdk::action::{ActionResponse, Attribution};
-use forge_sdk::{Registry, kind};
 
 use super::targets;
 use crate::support::text::line_no;
-use crate::support::{Answer, Call, regex, respond};
+use crate::support::{Answer, Call, regex};
 
-/// Registers `alembic-fk-index`.
-pub(super) fn register(r: &mut Registry) {
-    r.add::<kind::Check>("alembic-fk-index", |req, ports| respond(req, ports, check));
-}
-
-fn check(call: &Call<'_>) -> Answer {
+pub(crate) fn check(call: &Call<'_>) -> Answer {
     let mut found = Vec::new();
     for f in targets(call)? {
         let Some(text) = call.read(&f)? else { continue };

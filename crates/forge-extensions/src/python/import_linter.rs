@@ -12,10 +12,9 @@
 
 use forge_sdk::action::{ActionResponse, Attribution, Candidate, ConfigPlace, Location, NoteKind, Nowhere};
 use forge_sdk::tools::{Passed, RunDir, ToolCall};
-use forge_sdk::{Registry, kind};
 
 use super::whole::{Located, base_tree, role_dirs, touches};
-use crate::support::{Answer, Call, ExtError, candidate, note, regex, respond};
+use crate::support::{Answer, Call, ExtError, candidate, note, regex};
 
 /// The tool.
 const TOOL: &str = "lint-imports";
@@ -26,11 +25,6 @@ const TOOL_CACHES: &str = "tool-caches";
 /// lint-imports' exits: every contract kept, a contract broken.
 const EXIT_KEPT: i32 = 0;
 const EXIT_BROKEN: i32 = 1;
-
-/// Registers `import-linter`.
-pub(super) fn register(r: &mut Registry) {
-    r.add::<kind::Check>("import-linter", |req, ports| respond(req, ports, check));
-}
 
 /// The contracts in `text`, a file of one of lint-imports' config places, as they compare between two versions:
 /// an INI section with its `section:…` subsections (forge-core's INI reader), a table, or the whole file.
@@ -124,7 +118,7 @@ impl Located for PlacedChain {
     }
 }
 
-fn check(call: &Call<'_>) -> Answer {
+pub(crate) fn check(call: &Call<'_>) -> Answer {
     let out = lint(call, RunDir::Unit(String::new()))?;
     if out.exited_with(&[EXIT_KEPT]) {
         return Ok(ActionResponse::ran(Vec::new(), Attribution::SelfAttributed));

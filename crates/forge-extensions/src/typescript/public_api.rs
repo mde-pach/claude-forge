@@ -6,11 +6,10 @@
 use std::collections::{HashMap, HashSet};
 
 use forge_sdk::action::{ActionResponse, Attribution};
-use forge_sdk::{Registry, kind};
 use serde_json::Value;
 
 use crate::support::text::{dir_of, line_no};
-use crate::support::{Answer, Call, ExtError, regex, respond};
+use crate::support::{Answer, Call, ExtError, regex};
 
 /// The role of test files: no package's API.
 const TEST_FILES: &str = "test-files";
@@ -21,12 +20,7 @@ const MAJOR: &str = "if the removal is intended for a major version, ask the use
 /// The source extensions an entry point's stem is completed with, in order.
 const SOURCE: &[&str] = &[".ts", ".tsx", ".mts", ".cts", ".js", ".mjs", ".jsx"];
 
-/// Registers `public-api-ts`.
-pub(super) fn register(r: &mut Registry) {
-    r.add::<kind::Check>("public-api-ts", |req, ports| respond(req, ports, check));
-}
-
-fn check(call: &Call<'_>) -> Answer {
+pub(crate) fn check(call: &Call<'_>) -> Answer {
     let mut found = Vec::new();
     let tests = call.role(TEST_FILES)?;
     let js = Js { call };

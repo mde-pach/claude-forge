@@ -11,19 +11,13 @@
 use std::collections::BTreeMap;
 
 use forge_sdk::setup::{DevPackage, FileEdit, SetupResponse};
-use forge_sdk::{Registry, kind};
 use serde::Deserialize;
 
 use crate::support::text::and_list;
-use crate::support::{ExtError, Setup, propose, regex};
+use crate::support::{ExtError, Setup, regex};
 
 /// The ecosystem pytest and its plugins are packages of.
 const ECOSYSTEM: &str = "pypi";
-
-/// Registers `settings`.
-pub(super) fn register(r: &mut Registry) {
-    r.add::<kind::SetupAction>("settings", |req, _| propose(req, code));
-}
 
 /// The action's value. Its `with` (the package managers' commands) is not read: the unit's package manager adds
 /// the plugins.
@@ -223,7 +217,7 @@ enum Brings {
     Nothing,
 }
 
-fn code(setup: &Setup<'_>) -> Result<SetupResponse, ExtError> {
+pub(crate) fn code(setup: &Setup<'_>) -> Result<SetupResponse, ExtError> {
     let value: SettingsValue = setup.value()?;
     let layout = &value.layout;
     let Some(cfg) = read_settings(setup, &value.tool, layout)? else {
