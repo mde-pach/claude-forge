@@ -90,50 +90,37 @@ fn exports_any(m: &CommandMatcher, cmd: &SimpleCommand) -> bool {
 
 fn holds_at(m: &CommandMatcher, cmd: &SimpleCommand, p: usize, models: &CommandModels) -> bool {
     let rest = &cmd.words[p + 1..];
-    if m.needs_args() {
+    let args_hold = !m.needs_args() || {
         let vocab = Read { model: models.get(basename(&cmd.words[p].text)).map(|x| &x.options), matcher: m };
-        let args = Args::read(rest, &vocab);
-        for (i, alts) in m.sub.iter().enumerate() {
-            match args.positionals.get(i) {
-                Some(a) if alts.matches(a) => {}
-                _ => return false,
-            }
-        }
-        let after_sub = &args.positionals[m.sub.len().min(args.positionals.len())..];
-        if !m.args_any.is_empty() && !after_sub.iter().any(|a| m.args_any.iter().any(|g| g.matches(a))) {
-            return false;
-        }
-        if let Some(re) = &m.last_arg
-            && !args.positionals.last().is_some_and(|a| re.is_match(a))
-        {
-            return false;
-        }
-        if !m.flags_any.is_empty() && !m.flags_any.iter().any(|f| args.has(f)) {
-            return false;
-        }
-        if !m.flags_all.iter().all(|f| f.split('|').any(|alt| args.has(alt))) {
-            return false;
-        }
-        if !m.option_values.is_empty()
-            && !m.option_values.iter().any(|(names, re)| {
+        args_hold(m, &Args::read(rest, &vocab))
+    };
+    let input = cmd.input.as_deref().filter(|_| m.stdin);
+    args_hold
+        && m.arg_regex
+            .as_ref()
+            .is_none_or(|re| rest.iter().any(|w| re.is_match(&w.text)) || input.is_some_and(|i| re.is_match(i)))
+}
+
+/// Whether a command's arguments, read with the matcher's vocabulary, meet its argument conditions.
+fn args_hold(m: &CommandMatcher, args: &Args<'_>) -> bool {
+    let pos = &args.positionals;
+    let after_sub = &pos[m.sub.len().min(pos.len())..];
+    [
+        m.sub.iter().enumerate().all(|(i, alts)| pos.get(i).is_some_and(|a| alts.matches(a))),
+        m.args_any.is_empty() || after_sub.iter().any(|a| m.args_any.iter().any(|g| g.matches(a))),
+        m.last_arg.as_ref().is_none_or(|re| pos.last().is_some_and(|a| re.is_match(a))),
+        m.flags_any.is_empty() || m.flags_any.iter().any(|f| args.has(f)),
+        m.flags_all.iter().all(|f| f.split('|').any(|alt| args.has(alt))),
+        m.option_values.is_empty()
+            || m.option_values.iter().any(|(names, re)| {
                 args.options
                     .iter()
                     .any(|o| names.iter().any(|n| n == o.name) && o.value.is_some_and(|v| re.is_match(v)))
-            })
-        {
-            return false;
-        }
-        if m.flags_none.iter().any(|f| args.has(f)) {
-            return false;
-        }
-    }
-    if let Some(re) = &m.arg_regex
-        && !rest.iter().any(|w| re.is_match(&w.text))
-        && !(m.stdin && cmd.input.as_deref().is_some_and(|i| re.is_match(i)))
-    {
-        return false;
-    }
-    true
+            }),
+        !m.flags_none.iter().any(|f| args.has(f)),
+    ]
+    .into_iter()
+    .all(|held| held)
 }
 
 /// How a matcher reads a command's words: its model's vocabulary, and the options whose value it matches take one.

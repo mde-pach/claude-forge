@@ -272,6 +272,18 @@ pub struct Initializer {
     pub scoped: String,
 }
 
+impl Initializer {
+    /// The package `create x` runs.
+    pub fn package(&self, x: &str) -> String {
+        let fill = forge_core::template::fill;
+        match x.strip_prefix('@').map(|scope| scope.split_once('/').ok_or(scope)) {
+            None => fill(&self.name, &[("name", x)]),
+            Some(Err(scope)) => fill(&self.scope, &[("scope", scope)]),
+            Some(Ok((scope, name))) => fill(&self.scoped, &[("scope", scope), ("name", name)]),
+        }
+    }
+}
+
 /// What a launcher runs and where it finds it (spec 06, `exec`).
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]

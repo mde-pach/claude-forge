@@ -9,8 +9,8 @@ use super::{Redirect, Stage, Word};
 
 /// The commands of `text`, and how many pipeline ids they use (from 0).
 pub(crate) fn split(text: &str) -> (Vec<Raw>, u32) {
-    let mut lx = Lexer::default();
-    lx.run(text);
+    let mut lx = Lexer { cs: text.chars().collect(), ..Lexer::default() };
+    lx.run();
     (lx.out, lx.pipelines)
 }
 
@@ -29,6 +29,11 @@ struct Lexer {
     heredocs: Vec<(String, bool, usize)>,
     /// The pipeline stage the current command is.
     pipe: Option<Stage>,
+    /// The text, and the position in it.
+    cs: Vec<char>,
+    i: usize,
+    /// The open quote, if any.
+    quote: Option<char>,
 }
 
 impl Lexer {
@@ -76,167 +81,166 @@ impl Lexer {
         self.in_word = true;
     }
 
-    fn run(&mut self, s: &str) {
-        let cs: Vec<char> = s.chars().collect();
-        let n = cs.len();
-        let at = |i: usize| cs.get(i).copied().unwrap_or('\0');
-        let mut i = 0;
-        let mut quote: Option<char> = None;
-        while i < n {
-            let c = at(i);
-            let nx = at(i + 1);
-            match quote {
-                Some('\'') => {
-                    if c == '\'' {
-                        quote = None;
-                    } else {
-                        self.push(c);
-                    }
-                    i += 1;
-                    continue;
-                }
-                Some(_) => {
-                    if c == '\\' && matches!(nx, '$' | '`' | '"' | '\\') {
-                        self.push(nx);
-                        i += 2;
-                        continue;
-                    }
-                    if c == '"' {
-                        quote = None;
-                    } else {
-                        if c == '$' || c == '`' {
-                            self.word.dynamic = true;
-                        }
-                        self.push(c);
-                    }
-                    i += 1;
-                    continue;
-                }
-                None => {}
-            }
-            match c {
-                '\\' => {
-                    if nx != '\n' && nx != '\0' {
-                        self.push(nx);
-                    }
-                    i += 2;
-                }
-                '\'' | '"' => {
-                    quote = Some(c);
-                    self.word.quoted = true;
-                    self.in_word = true;
-                    i += 1;
-                }
-                ' ' | '\t' => {
-                    self.end_word();
-                    i += 1;
-                }
-                '#' if !self.in_word => {
-                    while i < n && cs[i] != '\n' {
-                        i += 1;
-                    }
-                }
-                '\n' => {
-                    self.end_command(false);
-                    i += 1;
-                    // the heredoc bodies declared on that line
-                    for (delim, strip, idx) in std::mem::take(&mut self.heredocs) {
-                        let mut body = String::new();
-                        while i < n {
-                            let mut j = i;
-                            while j < n && cs[j] != '\n' {
-                                j += 1;
-                            }
-                            let line: String = cs[i..j].iter().collect();
-                            i = (j + 1).min(n);
-                            let line = if strip { line.trim_start_matches('\t').to_owned() } else { line };
-                            if line == delim {
-                                break;
-                            }
-                            body.push_str(&line);
-                            body.push('\n');
-                        }
-                        if let Some(r) = self.out.get_mut(idx) {
-                            r.input = Some(body);
-                        }
-                    }
-                }
-                '&' if nx == '>' => {
-                    self.end_word();
-                    let op = if at(i + 2) == '>' { "&>>" } else { "&>" };
-                    i += op.len();
-                    self.target_of = Some(op.to_owned());
-                }
-                ';' | '&' | '|' | '(' | ')' | '`' => {
-                    let piped = c == '|' && nx != '|';
-                    self.end_command(piped);
-                    i += if ((c == '&' || c == '|') && nx == c) || (c == '|' && nx == '&') { 2 } else { 1 };
-                }
-                '$' if nx == '(' => {
-                    self.end_command(false);
-                    i += 2;
-                }
-                '<' | '>' => {
-                    let mut op = String::new();
-                    if self.in_word && self.word.text.chars().all(|d| d.is_ascii_digit()) {
-                        op = std::mem::take(&mut self.word.text);
-                        self.word = Word::default();
-                        self.in_word = false;
-                    } else {
-                        self.end_word();
-                    }
-                    if c == '<' && nx == '(' {
-                        self.end_command(false);
-                        i += 2;
-                        continue;
-                    }
-                    if c == '<' && nx == '<' {
-                        if at(i + 2) == '<' {
-                            i += 3;
-                            self.target_of = Some("<<<".into());
-                            continue;
-                        }
-                        i += 2;
-                        let strip = at(i) == '-';
-                        if strip {
-                            i += 1;
-                        }
-                        while matches!(at(i), ' ' | '\t') {
-                            i += 1;
-                        }
-                        let mut delim = String::new();
-                        while i < n && !matches!(cs[i], ' ' | '\t' | '\n' | ';' | '&' | '|' | '<' | '>' | '(' | ')') {
-                            if !matches!(cs[i], '\'' | '"' | '\\') {
-                                delim.push(cs[i]);
-                            }
-                            i += 1;
-                        }
-                        if !delim.is_empty() {
-                            self.heredocs.push((delim, strip, self.out.len()));
-                        }
-                        continue;
-                    }
-                    op.push(c);
-                    i += 1;
-                    if matches!(at(i), '>' | '|') && c == '>' {
-                        op.push(at(i));
-                        i += 1;
-                    }
-                    if at(i) == '&' {
-                        op.push('&');
-                        i += 1;
-                    }
-                    self.target_of = Some(op);
-                }
-                _ => {
-                    if c == '$' {
-                        self.word.dynamic = true;
-                    }
-                    self.push(c);
-                    i += 1;
-                }
+    fn run(&mut self) {
+        while self.i < self.cs.len() {
+            match self.quote {
+                Some('\'') => self.single_quoted(),
+                Some(_) => self.double_quoted(),
+                None => self.plain(),
             }
         }
         self.end_command(false);
+    }
+
+    /// The character `k` places ahead, `\0` past the end.
+    fn at(&self, k: usize) -> char {
+        self.cs.get(self.i + k).copied().unwrap_or('\0')
+    }
+
+    /// Where the current line ends: its newline, or the end of the text.
+    fn line_end(&self) -> usize {
+        self.cs[self.i..].iter().position(|&c| c == '\n').map_or(self.cs.len(), |p| self.i + p)
+    }
+
+    fn single_quoted(&mut self) {
+        let c = self.at(0);
+        self.i += 1;
+        if c == '\'' {
+            self.quote = None;
+        } else {
+            self.push(c);
+        }
+    }
+
+    fn double_quoted(&mut self) {
+        let (c, nx) = (self.at(0), self.at(1));
+        self.i += 1;
+        if c == '\\' && matches!(nx, '$' | '`' | '"' | '\\') {
+            self.push(nx);
+            self.i += 1;
+        } else if c == '"' {
+            self.quote = None;
+        } else {
+            self.word.dynamic |= matches!(c, '$' | '`');
+            self.push(c);
+        }
+    }
+
+    fn plain(&mut self) {
+        let (c, nx) = (self.at(0), self.at(1));
+        self.i += 1;
+        match c {
+            '\\' => {
+                if nx != '\n' && nx != '\0' {
+                    self.push(nx);
+                }
+                self.i += 1;
+            }
+            '\'' | '"' => {
+                self.quote = Some(c);
+                self.word.quoted = true;
+                self.in_word = true;
+            }
+            ' ' | '\t' => self.end_word(),
+            '#' if !self.in_word => self.i = self.line_end(),
+            '\n' => {
+                self.end_command(false);
+                self.heredoc_bodies();
+            }
+            '&' if nx == '>' => {
+                self.end_word();
+                let op = if self.at(1) == '>' { "&>>" } else { "&>" };
+                self.i += op.len() - 1;
+                self.target_of = Some(op.to_owned());
+            }
+            ';' | '&' | '|' | '(' | ')' | '`' => {
+                self.end_command(c == '|' && nx != '|');
+                self.i += usize::from(matches!((c, nx), ('&', '&') | ('|', '|' | '&')));
+            }
+            '$' if nx == '(' => {
+                self.end_command(false);
+                self.i += 1;
+            }
+            '<' | '>' => self.redirect(c, nx),
+            _ => {
+                self.word.dynamic |= c == '$';
+                self.push(c);
+            }
+        }
+    }
+
+    /// After `<` or `>`: a redirection operator, a process substitution `<(`, a here-string or a heredoc.
+    fn redirect(&mut self, c: char, nx: char) {
+        // a file descriptor just before the operator (`2>`) is part of it
+        let mut op = if self.in_word && self.word.text.chars().all(|d| d.is_ascii_digit()) {
+            self.in_word = false;
+            std::mem::take(&mut self.word).text
+        } else {
+            self.end_word();
+            String::new()
+        };
+        match (c, nx, self.at(1)) {
+            ('<', '(', _) => {
+                self.end_command(false);
+                self.i += 1;
+            }
+            ('<', '<', '<') => {
+                self.i += 2;
+                self.target_of = Some("<<<".into());
+            }
+            ('<', '<', _) => self.heredoc(),
+            _ => {
+                op.push(c);
+                if c == '>' && matches!(self.at(0), '>' | '|') {
+                    op.push(self.at(0));
+                    self.i += 1;
+                }
+                if self.at(0) == '&' {
+                    op.push('&');
+                    self.i += 1;
+                }
+                self.target_of = Some(op);
+            }
+        }
+    }
+
+    /// After `<<`: a heredoc's `[-]DELIM`; its body is read at the end of the line.
+    fn heredoc(&mut self) {
+        self.i += 1;
+        let strip = self.at(0) == '-';
+        self.i += usize::from(strip);
+        while matches!(self.at(0), ' ' | '\t') {
+            self.i += 1;
+        }
+        let word: String = self.cs[self.i..]
+            .iter()
+            .take_while(|c| !matches!(c, ' ' | '\t' | '\n' | ';' | '&' | '|' | '<' | '>' | '(' | ')'))
+            .collect();
+        self.i += word.chars().count();
+        let delim = word.replace(['\'', '"', '\\'], "");
+        if !delim.is_empty() {
+            self.heredocs.push((delim, strip, self.out.len()));
+        }
+    }
+
+    /// The bodies of the heredocs declared on the line just ended, each up to its delimiter line.
+    fn heredoc_bodies(&mut self) {
+        for (delim, strip, idx) in std::mem::take(&mut self.heredocs) {
+            let mut body = String::new();
+            while self.i < self.cs.len() {
+                let end = self.line_end();
+                let line: String = self.cs[self.i..end].iter().collect();
+                self.i = (end + 1).min(self.cs.len());
+                let line = if strip { line.trim_start_matches('\t') } else { &line };
+                if line == delim {
+                    break;
+                }
+                body.push_str(line);
+                body.push('\n');
+            }
+            if let Some(r) = self.out.get_mut(idx) {
+                r.input = Some(body);
+            }
+        }
     }
 }

@@ -120,13 +120,16 @@ pub struct CommandMatcher {
 impl CommandMatcher {
     /// Whether it reads the command's options and positionals.
     pub fn needs_args(&self) -> bool {
-        !self.sub.is_empty()
-            || !self.args_any.is_empty()
-            || self.last_arg.is_some()
-            || !self.flags_any.is_empty()
-            || !self.flags_all.is_empty()
-            || !self.flags_none.is_empty()
-            || !self.option_values.is_empty()
+        let conditions = [
+            self.sub.len(),
+            self.args_any.len(),
+            usize::from(self.last_arg.is_some()),
+            self.flags_any.len(),
+            self.flags_all.len(),
+            self.flags_none.len(),
+            self.option_values.len(),
+        ];
+        conditions.iter().any(|&n| n > 0)
     }
 
     /// Whether setting the variable `n` to `v` is one `env_any` names.

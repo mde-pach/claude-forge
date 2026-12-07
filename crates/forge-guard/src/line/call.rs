@@ -170,19 +170,20 @@ pub(crate) fn runs_stdin(models: &CommandModels, words: &[Word], at: usize) -> b
     };
     let options = &model.options;
     let mut before = false;
-    for arg in args::tokens(words, at + 1, options) {
-        match arg {
-            // after `--`, the first word is the script
-            Arg::End(i) => return i + 1 >= words.len(),
-            Arg::Positional(i) if words[i].text == "-" => return true,
-            // a word that may come before the script, once (`bun run -`)
-            Arg::Positional(i) if !before && stdin.before.contains(&words[i].text) => before = true,
-            // a script file (or a subcommand)
-            Arg::Positional(_) => return false,
-            Arg::Opt(o) if o.is(options, OptionClass::Program) => return false,
-            Arg::Opt(o) if o.is(options, OptionClass::Reads) => return true,
-            Arg::Opt(_) => {}
+    let decided = args::tokens(words, at + 1, options).into_iter().find_map(|arg| match arg {
+        // after `--`, the first word is the script
+        Arg::End(i) => Some(i + 1 >= words.len()),
+        Arg::Positional(i) if words[i].text == "-" => Some(true),
+        // a word that may come before the script, once (`bun run -`)
+        Arg::Positional(i) if !before && stdin.before.contains(&words[i].text) => {
+            before = true;
+            None
         }
-    }
-    true
+        // a script file (or a subcommand)
+        Arg::Positional(_) => Some(false),
+        Arg::Opt(o) if o.is(options, OptionClass::Program) => Some(false),
+        Arg::Opt(o) if o.is(options, OptionClass::Reads) => Some(true),
+        Arg::Opt(_) => None,
+    });
+    decided.unwrap_or(true)
 }

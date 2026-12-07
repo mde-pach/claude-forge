@@ -52,6 +52,11 @@ impl Install<'_> {
         let opts = self.call.options();
         self.options.iter().any(|o| opts.is(class, o) || self.call.model.options.is(class, o))
     }
+
+    /// Whether it changes the project's packages: it is no dry run and is not aimed elsewhere.
+    fn changes_project(&self) -> bool {
+        self.source != Source::DryRun && !self.elsewhere
+    }
 }
 
 /// Whether `a` names a local package: a path, or one of the model's `local` prefixes.
@@ -59,12 +64,22 @@ fn is_local(a: &str, prefixes: &[String]) -> bool {
     a.starts_with(['.', '/', '~']) || prefixes.iter().any(|p| a.starts_with(p.as_str()))
 }
 
-/// Whether the command at `p` (or a runner before it) is an environment's, run by a path outside the repository.
-fn other_environment(models: &CommandModels, cmd: &SimpleCommand, p: usize, ctx: &Context<'_>) -> bool {
-    cmd.positions.iter().filter(|&&q| q <= p).any(|&q| {
+/// Whether the command at `p` runs in an environment outside the repository: it runs outside the repository, an
+/// environment's command (it or a runner before it) is run by a path outside it, or the environment variable `var`
+/// is set to a path outside it.
+fn other_environment(
+    models: &CommandModels,
+    cmd: &SimpleCommand,
+    p: usize,
+    var: Option<&String>,
+    ctx: &Context<'_>,
+) -> bool {
+    let by_path = cmd.positions.iter().filter(|&&q| q <= p).any(|&q| {
         let word = cmd.words[q].text.as_str();
         word.contains('/') && models.get(cmd.name_at(q)).is_some_and(|m| m.environment) && !inside(ctx, &cmd.dir, word)
-    })
+    });
+    let set = var.and_then(|var| cmd.assigns.iter().find(|(n, _)| n == var));
+    outside_repo(ctx, &cmd.dir) || by_path || set.is_some_and(|(_, v)| !inside(ctx, &cmd.dir, v))
 }
 
 /// The install at command position `p`, if there is one.
@@ -80,59 +95,40 @@ fn install_at<'a>(
     let opts = call.options();
     let model_opts = &call.model.options;
     let args = Args::read(&w[call.rest.min(w.len())..], opts);
-    let pre: Vec<&'a str> = call.pre.iter().map(|&i| w[i].text.as_str()).collect();
+    let mut options: Vec<&'a str> = call.pre.iter().map(|&i| w[i].text.as_str()).collect();
     let mut elsewhere = call.subcommand().is_some_and(|s| s.elsewhere)
-        || pre.iter().any(|o| opts.is(OptionClass::Elsewhere, o) || model_opts.is(OptionClass::Elsewhere, o));
-    let mut source = if args.options.iter().any(|o| opts.is(OptionClass::DryRun, o.name)) {
-        Source::DryRun
-    } else {
-        Source::Registry
-    };
+        || options.iter().any(|o| opts.is(OptionClass::Elsewhere, o) || model_opts.is(OptionClass::Elsewhere, o))
+        || other_environment(models, cmd, p, call.model.environment_var.as_ref(), ctx);
+    let mut local = args.positionals.iter().any(|a| is_local(a, &call.model.local));
     let mut packages = Vec::new();
     let mut requirements = Vec::new();
     for &Opt { name: o, value: v, .. } in &args.options {
-        if let Some(v) = v.filter(|_| opts.is(OptionClass::Requirements, o)) {
-            requirements.push(v);
-        } else if opts.is(OptionClass::Editable, o) {
-            if source == Source::Registry {
-                source = Source::Local;
+        match v {
+            Some(v) if opts.is(OptionClass::Requirements, o) => requirements.push(v),
+            _ if opts.is(OptionClass::Editable, o) => local = true,
+            Some(v) if opts.is(OptionClass::With, o) => packages.push(v),
+            _ if opts.is(OptionClass::Elsewhere, o) => elsewhere = true,
+            Some(v) if opts.is(OptionClass::Interpreter, o) && v.contains('/') => {
+                elsewhere |= !inside(ctx, &cmd.dir, v)
             }
-        } else if let Some(v) = v.filter(|_| opts.is(OptionClass::With, o)) {
-            packages.push(v);
-        } else if opts.is(OptionClass::Elsewhere, o) {
-            elsewhere = true;
-        } else if let Some(v) = v.filter(|v| opts.is(OptionClass::Interpreter, o) && v.contains('/'))
-            && !inside(ctx, &cmd.dir, v)
-        {
-            elsewhere = true;
+            _ => {}
         }
     }
-    for a in &args.positionals {
-        if is_local(a, &call.model.local) {
-            if source == Source::Registry {
-                source = Source::Local;
-            }
-        } else {
-            packages.push(*a);
-        }
-    }
-    if other_environment(models, cmd, p, ctx) {
-        elsewhere = true;
-    }
-    if let Some(var) = &call.model.environment_var
-        && let Some((_, v)) = cmd.assigns.iter().find(|(n, _)| n == var)
-        && !inside(ctx, &cmd.dir, v)
-    {
-        elsewhere = true;
-    }
-    if let Dir::Known(d) = &cmd.dir
-        && !ctx.in_repo(d)
-    {
-        elsewhere = true;
-    }
-    let mut options = pre;
+    packages.extend(args.positionals.iter().filter(|a| !is_local(a, &call.model.local)));
+    let source = if args.options.iter().any(|o| opts.is(OptionClass::DryRun, o.name)) {
+        Source::DryRun
+    } else if local {
+        Source::Local
+    } else {
+        Source::Registry
+    };
     options.extend(args.options.iter().map(|o| o.name));
     Some(Install { call, does, packages, requirements, options, source, elsewhere })
+}
+
+/// Whether the command runs in a directory known to be outside the repository.
+fn outside_repo(ctx: &Context<'_>, dir: &Dir) -> bool {
+    matches!(dir, Dir::Known(d) if !ctx.in_repo(d))
 }
 
 /// Whether `path`, from `dir`, is inside the repository (unknown: assumed inside).
@@ -206,9 +202,7 @@ fn bypass_at(
     (manager, m): (&Command, &Manager),
 ) -> Option<(String, String)> {
     let ctx = inputs.ctx;
-    if let Dir::Known(d) = &cmd.dir
-        && !ctx.in_repo(d)
-    {
+    if outside_repo(ctx, &cmd.dir) {
         return None;
     }
     let call = Call::at(inputs.models, &cmd.words, p, &cmd.dir, ctx.home)?;
@@ -229,7 +223,7 @@ fn bypass_at(
         Does::Install | Does::Add | Does::Sync | Does::Change => {
             let i = install_at(inputs.models, cmd, p, ctx)?;
             let named = !i.packages.is_empty() || !i.requirements.is_empty() || i.source == Source::Local;
-            if i.source == Source::DryRun || i.elsewhere || (does == Does::Install && !named) {
+            if !i.changes_project() || (does == Does::Install && !named) {
                 return None;
             }
             let names: Vec<String> = i.packages.iter().map(|p| forge_core::shell::quote(p)).collect();
@@ -294,12 +288,8 @@ pub(super) fn package_manager(inputs: &Inputs<'_>, fact: &FactName) -> Option<(S
         .managing(fact)
         .flat_map(|(_, c)| c.declared.iter())
         .find(|d| &d.fact == fact && d.values.contains(&value))?;
-    let i = installs(inputs.commands.iter().copied(), inputs.models, inputs.ctx).find(|i| {
-        i.does == Does::Install
-            && i.call.model.managed_by.as_ref() == Some(fact)
-            && i.source != Source::DryRun
-            && !i.elsewhere
-            && !i.packages.is_empty()
-    })?;
+    let i = installs(inputs.commands.iter().copied(), inputs.models, inputs.ctx)
+        .filter(|i| i.call.model.managed_by.as_ref() == Some(fact))
+        .find(|i| i.does == Does::Install && i.changes_project() && !i.packages.is_empty())?;
     Some((declared.reason.clone(), declared_detail(declared, &i.packages)))
 }

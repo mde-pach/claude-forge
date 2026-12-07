@@ -25,49 +25,42 @@ enum Seen {
 }
 
 pub(super) fn decide(inputs: &Inputs<'_>) -> Option<String> {
-    let ctx = inputs.ctx;
-    for cmd in inputs.commands {
-        if let Some(e) = cmd.effective()
-            && cmd.words[e].dynamic
-            && let Some(f) = dynamic_name(cmd, e, inputs)
-        {
-            return Some(f);
-        }
-        let mut seen = Vec::new();
-        for &s in &cmd.positions {
-            if !cmd.words[s].dynamic {
+    inputs.commands.iter().find_map(|cmd| {
+        let e = cmd.effective().filter(|&e| cmd.words[e].dynamic);
+        e.and_then(|e| dynamic_name(cmd, e, inputs)).or_else(|| {
+            let mut seen = Vec::new();
+            for &s in cmd.positions.iter().filter(|&&s| !cmd.words[s].dynamic) {
                 at(inputs, cmd, s, &mut seen);
             }
-        }
-        for f in seen {
-            match f {
-                Seen::Remote(m) => return Some(m),
-                Seen::Lookup { places, dir, name, launcher } => {
-                    let Dir::Known(d) = dir else {
-                        return Some(format!(
-                            "{launcher} {name} runs in a directory that is not known in advance, so whether {name} is installed there is unknown: give `cd` a literal path"
-                        ));
-                    };
-                    if installed(&places, &d, &name, inputs) {
-                        continue;
-                    }
-                    let first = places
-                        .first()
-                        .map(|i| forge_core::template::fill(&i.path, &[("name", &name)]))
-                        .unwrap_or_default();
-                    let place = if d == ctx.root {
-                        "in the repository root".to_owned()
-                    } else {
-                        format!("from {} up to the repository root", ctx.shown(&d))
-                    };
-                    return Some(format!(
-                        "{name} is not installed where the command runs (no {first} {place}), so {launcher} would fetch it from a registry and run it"
-                    ));
-                }
-            }
-        }
+            seen.into_iter().find_map(|f| finding(f, inputs))
+        })
+    })
+}
+
+/// The finding for what a launcher was seen to run: none when it runs a command installed where it runs.
+fn finding(seen: Seen, inputs: &Inputs<'_>) -> Option<String> {
+    let ctx = inputs.ctx;
+    let (places, dir, name, launcher) = match seen {
+        Seen::Remote(m) => return Some(m),
+        Seen::Lookup { places, dir, name, launcher } => (places, dir, name, launcher),
+    };
+    let Dir::Known(d) = dir else {
+        return Some(format!(
+            "{launcher} {name} runs in a directory that is not known in advance, so whether {name} is installed there is unknown: give `cd` a literal path"
+        ));
+    };
+    if installed(&places, &d, &name, inputs) {
+        return None;
     }
-    None
+    let first = places.first().map(|i| forge_core::template::fill(&i.path, &[("name", &name)])).unwrap_or_default();
+    let place = if d == ctx.root {
+        "in the repository root".to_owned()
+    } else {
+        format!("from {} up to the repository root", ctx.shown(&d))
+    };
+    Some(format!(
+        "{name} is not installed where the command runs (no {first} {place}), so {launcher} would fetch it from a registry and run it"
+    ))
 }
 
 /// Whether the line names a launcher somewhere: a launching command, followed (for one whose subcommands launch)
@@ -161,19 +154,17 @@ impl<'a> Launch<'a, '_> {
         for arg in args::tokens(self.w, from, opts) {
             match arg {
                 Arg::Opt(o) if opts.is(OptionClass::Package, o.name) => package = Some(o.name),
-                Arg::Opt(_) => {}
-                Arg::End(i) if operand.is_none() => {
-                    operand = Some(i + 1);
+                Arg::End(i) => {
+                    operand = operand.or(Some(i + 1));
                     break;
                 }
-                Arg::End(_) => break,
                 Arg::Positional(i) if operand.is_none() => {
                     operand = Some(i);
                     if !exec.late_options {
                         break;
                     }
                 }
-                Arg::Positional(_) => {}
+                Arg::Opt(_) | Arg::Positional(_) => {}
             }
         }
         (operand.and_then(|i| self.w.get(i)).map_or("", |w| w.text.as_str()), package)
@@ -232,14 +223,7 @@ impl<'a> Launch<'a, '_> {
             Some(i) => x.split_at(i + 1),
             None => (x, ""),
         };
-        let pkg = if let Some(scope) = x.strip_prefix('@') {
-            match scope.split_once('/') {
-                None => forge_core::template::fill(&init.scope, &[("scope", scope)]),
-                Some((s, rest)) => forge_core::template::fill(&init.scoped, &[("scope", s), ("name", rest)]),
-            }
-        } else {
-            forge_core::template::fill(&init.name, &[("name", x)])
-        };
+        let pkg = init.package(x);
         if exec.always {
             self.out.push(Seen::Remote(format!("{name} fetches {pkg} from a registry and runs it")));
             return;
