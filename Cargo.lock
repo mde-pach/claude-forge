@@ -770,7 +770,6 @@ dependencies = [
 name = "forge-model"
 version = "0.7.0-dev"
 dependencies = [
- "fancy-regex",
  "forge-core",
  "forge-packs",
  "rstest",
