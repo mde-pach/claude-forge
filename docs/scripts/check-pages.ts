@@ -2,7 +2,7 @@
 //  1. every rule, policy and capability of the dump has its own page and a row on its pack's page and its index;
 //  2. every internal link of every page resolves to a built page, and its #fragment to an id on that page.
 // Either failing fails the build.
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, posix, relative } from "node:path";
 import { DATA, ROOT } from "../src/lib/data";
 import type { DumpPack } from "../src/lib/types";
@@ -18,12 +18,20 @@ const problems: string[] = [];
 // ---- 1. every item has its pages ---------------------------------------------------------------------------------
 
 const dump = JSON.parse(readFileSync(join(DATA, "packs.json"), "utf8")) as { packs: Record<string, DumpPack> };
-const kinds = [
-  ["rules", "rules"],
-  ["policies", "policies"],
-  ["capabilities", "capabilities"],
-] as const;
-const indexes = Object.fromEntries(kinds.map(([k, dir]) => [k, page(join("packs", dir))]));
+const kinds = ["rules", "policies", "capabilities"] as const;
+const indexes = Object.fromEntries(kinds.map((k) => [k, page(join("packs", k))]));
+
+/** What an item of `pack` (whose page is `html`) misses: its own page, its row on the pack's page, its index entry. */
+const itemProblems = (pack: string, html: string, kind: (typeof kinds)[number], item: string): string[] => {
+  const link = `/packs/${kind}/${item}/"`;
+  const checks: [boolean, string][] = [
+    [page(join("packs", kind, item)) !== "", `no page at packs/${kind}/${item}/`],
+    [html.includes(link), `no row on packs/${pack}/`],
+    [indexes[kind]!.includes(link), `not in packs/${kind}/`],
+  ];
+  return checks.filter(([ok]) => !ok).map(([, what]) => `${item}: ${what}`);
+};
+
 let items = 0;
 for (const [id, p] of Object.entries(dump.packs)) {
   const html = page(join("packs", id));
@@ -31,54 +39,56 @@ for (const [id, p] of Object.entries(dump.packs)) {
     problems.push(`packs/${id}/: no page`);
     continue;
   }
-  for (const [k, dir] of kinds) {
-    for (const item of Object.keys(p[k])) {
+  for (const kind of kinds) {
+    for (const item of Object.keys(p[kind])) {
       items++;
-      const link = `/packs/${dir}/${item}/"`;
-      if (!page(join("packs", dir, item))) problems.push(`${item}: no page at packs/${dir}/${item}/`);
-      if (!html.includes(link)) problems.push(`${item}: no row on packs/${id}/`);
-      if (!indexes[k]!.includes(link)) problems.push(`${item}: not in packs/${dir}/`);
+      problems.push(...itemProblems(id, html, kind, item));
     }
   }
 }
 
 // ---- 2. internal links ---------------------------------------------------------------------------------------------
 
-const htmlFiles = (dir: string): string[] => readdirSync(dir).flatMap((f) => (statSync(join(dir, f)).isDirectory() ? htmlFiles(join(dir, f)) : f.endsWith(".html") ? [join(dir, f)] : []));
-const files = htmlFiles(dist);
+const htmlFiles = (dir: string): string[] =>
+  readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) return htmlFiles(path);
+    return entry.name.endsWith(".html") ? [path] : [];
+  });
 const ids = new Map<string, Set<string>>();
 const idsOf = (file: string): Set<string> => {
-  let s = ids.get(file);
-  if (!s) {
-    s = new Set([...readFileSync(file, "utf8").matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]!));
-    ids.set(file, s);
-  }
-  return s;
+  if (!ids.has(file)) ids.set(file, new Set([...readFileSync(file, "utf8").matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]!)));
+  return ids.get(file)!;
 };
+
+/** The site path a link's path points to from the page at `from`, or null when it leaves the site base. */
+const sitePath = (from: string, rawPath: string): string | null => {
+  if (rawPath === "") return from;
+  if (!rawPath.startsWith("/")) return posix.join(from, rawPath);
+  if (rawPath !== BASE && !rawPath.startsWith(BASE + "/")) return null;
+  return rawPath.slice(BASE.length) || "/";
+};
+
 let links = 0;
-for (const file of files) {
+/** What is wrong with the internal link `href` of the page at `from`, or "" when it resolves. */
+const linkProblem = (from: string, href: string): string => {
+  const [rawPath, frag] = href.split("#") as [string, string | undefined];
+  const path = sitePath(from, rawPath);
+  if (path === null) return `${href} is outside the site base ${BASE}`;
+  links++;
+  const target = /\.[a-z0-9]+$/i.test(path) ? join(dist, path) : join(dist, path, "index.html");
+  if (!existsSync(target)) return `broken link ${href}`;
+  if (frag && target.endsWith(".html") && !idsOf(target).has(decodeURIComponent(frag))) return `no #${frag} on ${href}`;
+  return "";
+};
+
+for (const file of htmlFiles(dist)) {
   const from = "/" + relative(dist, dirname(file)).split("\\").join("/");
-  const html = readFileSync(file, "utf8");
-  for (const m of html.matchAll(/<a\s[^>]*?href="([^"]*)"/g)) {
+  for (const m of readFileSync(file, "utf8").matchAll(/<a\s[^>]*?href="([^"]*)"/g)) {
     const href = m[1]!.replaceAll("&amp;", "&");
-    if (/^[a-z]+:|^\/\//i.test(href) || href === "") continue;
-    const [rawPath, frag] = href.split("#") as [string, string | undefined];
-    let path: string;
-    if (rawPath === "") path = from;
-    else if (rawPath.startsWith("/")) {
-      if (!rawPath.startsWith(BASE + "/") && rawPath !== BASE) {
-        problems.push(`${relative(dist, file)}: ${href} is outside the site base ${BASE}`);
-        continue;
-      }
-      path = rawPath.slice(BASE.length) || "/";
-    } else path = posix.join(from, rawPath);
-    links++;
-    const target = path.endsWith(".html") || /\.[a-z0-9]+$/i.test(path) ? join(dist, path) : join(dist, path, "index.html");
-    if (!existsSync(target)) {
-      problems.push(`${relative(dist, file)}: broken link ${href}`);
-      continue;
-    }
-    if (frag && target.endsWith(".html") && !idsOf(target).has(decodeURIComponent(frag))) problems.push(`${relative(dist, file)}: no #${frag} on ${href}`);
+    if (href === "" || /^[a-z]+:|^\/\//i.test(href)) continue;
+    const problem = linkProblem(from, href);
+    if (problem) problems.push(`${relative(dist, file)}: ${problem}`);
   }
 }
 

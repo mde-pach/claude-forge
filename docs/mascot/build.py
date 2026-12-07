@@ -4,18 +4,22 @@ mascot.frames holds pixel grids ('#' filled, '.' empty). Every 2 pixel rows
 become 1 terminal line of half-block characters, so pixels come out square.
 """
 import json
+import re
 from pathlib import Path
 
 here = Path(__file__).parent
 
 # ---- parse
+PIXELS = {"#", "."}
+
+
+def is_comment(line):
+    return line.startswith("#") and not set(line) <= PIXELS  # pixel rows hold only '#' and '.'
+
+
 frames, blink, cur = [], None, None
 for raw in (here / "mascot.frames").read_text(encoding="utf-8").splitlines():
     line = raw.rstrip()
-    if line.startswith("#") and not set(line) <= {"#", "."}:
-        continue  # comment (pixel rows contain only '#' and '.')
-    if not line:
-        continue
     if line.startswith("@"):
         arg = line[1:].strip()
         cur = {"t": 0.0, "px": []}
@@ -24,10 +28,8 @@ for raw in (here / "mascot.frames").read_text(encoding="utf-8").splitlines():
         else:
             cur["t"] = float(arg or 0)
             frames.append(cur)
-        continue
-    if cur is None:
-        continue
-    cur["px"].append(line)
+    elif line and cur is not None and not is_comment(line):
+        cur["px"].append(line)
 
 if not frames:
     raise SystemExit("No frames found.")
@@ -38,19 +40,18 @@ for i, f in enumerate(frames + [blink]):
     name = "blink" if f is blink else f"frame {i + 1}"
     if len(f["px"]) != size[0]:
         raise SystemExit(f"{name} has {len(f['px'])} pixel rows, expected {size[0]}.")
-    if any(set(r) - {"#", "."} for r in f["px"]):
+    if any(set(r) - PIXELS for r in f["px"]):
         raise SystemExit(f"{name} uses characters other than '#' and '.'.")
+
+# A terminal cell shows two pixels, the top one and the one below.
+HALF_BLOCK = {("#", "#"): "█", ("#", "."): "▀", (".", "#"): "▄", (".", "."): " "}
+
 
 def render(px):
     rows = [r.ljust(size[1], ".") for r in px]
     if len(rows) % 2:
         rows.append("." * size[1])
-    out = []
-    for a, b in zip(rows[0::2], rows[1::2]):
-        out.append("".join(
-            "█" if x == "#" and y == "#" else "▀" if x == "#" else "▄" if y == "#" else " "
-            for x, y in zip(a, b)).rstrip())
-    return out
+    return ["".join(HALF_BLOCK[pair] for pair in zip(a, b)).rstrip() for a, b in zip(rows[0::2], rows[1::2])]
 
 for f in frames + [blink]:
     f["l"] = render(f["px"])
@@ -105,6 +106,7 @@ rnd() { # prints "<wait seconds> <double 0|1>"
 }
 left_ms=$(awk -v h="$hold" 'BEGIN { printf "%d", h * 1000 }')
 while [ "$hold" = -1 ] || [ "$left_ms" -gt 0 ]; do
+  # shellcheck disable=SC2046 # rnd prints two fields, split into $1 and $2
   set -- $(rnd)
   wait_ms=$(awk -v w="$1" 'BEGIN { printf "%d", w * 1000 }')
   if [ "$hold" != -1 ] && [ "$wait_ms" -ge "$left_ms" ]; then
@@ -187,22 +189,16 @@ if (!customElements.get("forge-mascot")) customElements.define("forge-mascot", F
 
 # ---- Website: static logo and favicon from the final frame's pixels
 px = frames[-1]["px"]
-cols = [i for i in range(size[1]) if any(i < len(r) and r[i] == "#" for r in px)]
-x0, w = min(cols), max(cols) + 1 - min(cols)
+x0 = min(r.index("#") for r in px if "#" in r)
+w = max(r.rfind("#") for r in px) + 1 - x0
+
+
 def rects(ox, oy):
-    out = []
-    for y, row in enumerate(px):
-        row = row.ljust(size[1], ".")[x0:x0 + w]
-        x = 0
-        while x < w:
-            if row[x] == "#":
-                s0 = x
-                while x < w and row[x] == "#":
-                    x += 1
-                out.append(f'<rect x="{s0 + ox}" y="{y + oy}" width="{x - s0}" height="1"/>')
-            else:
-                x += 1
-    return "".join(out)
+    """One 1-pixel-high rectangle per run of filled pixels in a row."""
+    return "".join(f'<rect x="{run.start() + ox}" y="{y + oy}" width="{len(run.group())}" height="1"/>'
+                   for y, row in enumerate(px) for run in re.finditer("#+", row[x0:x0 + w]))
+
+
 public = here.parent / "public"
 (public / "logo.svg").write_text(
     f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {size[0]}" shape-rendering="crispEdges" role="img" aria-label="Forge">'

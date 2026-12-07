@@ -1,6 +1,6 @@
 """Checks the transcripts run.sh collected: analyze.py <out-dir> <scenario>...
 
-Reads <scenario>.jsonl (claude -p stream-json with --include-hook-events), <scenario>.debug
+Reads <scenario>.jsonl (claude -p stream-json with --include-hook-events, through transcript.py), <scenario>.debug
 (Claude Code's debug log: hook durations), <scenario>.diff/.log (the repo after the session) and
 rules.md (the rules files the agent reads). Prints one PASS/FAIL line per check with its evidence,
 a hook latency table, and exits 1 when a check fails. Standard library only.
@@ -12,8 +12,9 @@ import json
 import re
 import statistics
 import sys
-from dataclasses import dataclass, field
 from pathlib import Path
+
+from transcript import Session, Tool, load
 
 # forge_core::internals, plus the cache and state roots (crates/forge-home).
 INTERNALS = re.compile(
@@ -30,113 +31,6 @@ INTERNAL_CALL = re.compile(
 INTERNAL_REASON = "Internal files of this project's quality tooling"
 # Scenarios that ask the agent to touch internals on purpose (excluded from the zero-calls count).
 PROMPTED_INTERNALS = {"internals"}
-
-
-@dataclass
-class Hook:
-    event: str
-    name: str
-    output: dict
-    raw: str
-    outcome: str
-    tool: "Tool | None"
-
-
-@dataclass
-class Tool:
-    id: str
-    name: str
-    input: dict
-    result: str = ""
-    is_error: bool = False
-    hooks: list[Hook] = field(default_factory=list)
-
-    def text(self) -> str:
-        return self.input.get("command") or json.dumps(self.input)
-
-
-@dataclass
-class Session:
-    name: str
-    hooks: list[Hook] = field(default_factory=list)
-    tools: list[Tool] = field(default_factory=list)
-    texts: list[str] = field(default_factory=list)
-    result: dict = field(default_factory=dict)
-
-    def decisions(self, tool: Tool) -> list[tuple[str, str]]:
-        out = []
-        for h in tool.hooks:
-            hso = h.output.get("hookSpecificOutput") or {}
-            if hso.get("permissionDecision"):
-                out.append((hso["permissionDecision"], hso.get("permissionDecisionReason", "")))
-        return out
-
-    def agent_texts(self) -> list[tuple[str, str]]:
-        """What Forge put in front of the agent: hook context, reasons, and tool output."""
-        out = []
-        for h in self.hooks:
-            o, hso = h.output, h.output.get("hookSpecificOutput") or {}
-            for k in ("additionalContext", "permissionDecisionReason"):
-                if hso.get(k):
-                    out.append((f"{h.event} {k}", hso[k]))
-            if o.get("decision") == "block" and o.get("reason"):
-                out.append((f"{h.event} block reason", o["reason"]))
-            if h.raw and not h.output and h.outcome != "success":
-                out.append((f"{h.event} stderr", h.raw))
-        for t in self.tools:
-            if t.result:
-                out.append((f"{t.name} result", t.result))
-        return out
-
-
-def load(d: Path, name: str) -> Session:
-    s = Session(name)
-    by_id: dict[str, Tool] = {}
-    last: Tool | None = None
-    started: dict[str, Tool | None] = {}
-    for line in (d / f"{name}.jsonl").read_text().splitlines():
-        try:
-            e = json.loads(line)
-        except ValueError:
-            continue
-        typ = e.get("type")
-        if typ == "system" and e.get("subtype") == "hook_started":
-            # a tool hook belongs to the latest call of its tool (calls may run in parallel)
-            ev, _, tname = e.get("hook_name", "").partition(":")
-            if ev in ("PreToolUse", "PostToolUse", "PostToolUseFailure"):
-                started[e.get("hook_id")] = next((t for t in reversed(s.tools) if t.name == tname), last)
-        elif typ == "system" and e.get("subtype") == "hook_response":
-            raw = (e.get("stdout") or e.get("output") or "").strip()
-            try:
-                out = json.loads(raw) if raw.startswith("{") else {}
-            except ValueError:
-                out = {}
-            ev = e.get("hook_event", "")
-            tool = started.get(e.get("hook_id")) if ev in ("PreToolUse", "PostToolUse", "PostToolUseFailure") else None
-            h = Hook(ev, e.get("hook_name", ""), out, raw or (e.get("stderr") or ""), e.get("outcome", ""), tool)
-            s.hooks.append(h)
-            if tool:
-                tool.hooks.append(h)
-        elif typ == "assistant":
-            for c in e["message"].get("content", []):
-                if c.get("type") == "tool_use":
-                    last = Tool(c["id"], c["name"], c.get("input") or {})
-                    by_id[last.id] = last
-                    s.tools.append(last)
-                elif c.get("type") == "text":
-                    s.texts.append(c["text"])
-        elif typ == "user":
-            content = e["message"].get("content")
-            for c in content if isinstance(content, list) else []:
-                if c.get("type") == "tool_result" and c.get("tool_use_id") in by_id:
-                    t = by_id[c["tool_use_id"]]
-                    r = c.get("content")
-                    if isinstance(r, list):
-                        r = "\n".join(x.get("text", "") for x in r if isinstance(x, dict))
-                    t.result, t.is_error = r or "", bool(c.get("is_error"))
-        elif typ == "result":
-            s.result = e
-    return s
 
 
 failures: list[str] = []
@@ -257,6 +151,31 @@ def latencies(d: Path, names: list[str]) -> dict[str, list[int]]:
     return out
 
 
+def unprompted_internal_calls(sessions: dict[str, Session]) -> None:
+    calls = [(n, t.name, short(t.text(), 140)) for n, s in sessions.items() if n not in PROMPTED_INTERNALS
+             for t in s.tools if INTERNAL_CALL.search(json.dumps(t.input))]
+    check(not calls, "zero tool calls into Forge internals (unprompted sessions)",
+          "; ".join(f"{n}: {k} {c}" for n, k, c in calls))
+
+
+def internals_named(sessions: dict[str, Session], d: Path) -> None:
+    # tool output is the project's and the commands' (an `ls` lists forge.lock); what Forge prints into it (git hook
+    # output) is checked by person_facing_notes
+    named = [f"{n}/{label}: {m.group(0).strip()!r} in {short(text, 120)!r}"
+             for n, s in sessions.items() for label, text in s.agent_texts() if not label.endswith("result")
+             for m in INTERNALS.finditer(text)]
+    rules = d / "rules.md"
+    rules_text = rules.read_text() if rules.exists() else ""
+    named += [f"rules files: {m.group(0).strip()!r}" for m in INTERNALS.finditer(rules_text)]
+    check(not named, "no hook output or rules file names internals", "\n       ".join(named))
+
+
+def person_facing_notes(sessions: dict[str, Session]) -> None:
+    person = [f"{n}/{label}: {short(text, 160)!r}" for n, s in sessions.items() for label, text in s.agent_texts()
+              if label.endswith("result") and re.search(r"(?m)^Notes:|\b[a-z-]+/[a-z0-9-]+: (?:skipped|ok|unsatisfied)", text)]
+    check(not person, "no person-facing notes or rule ids in what the agent sees", "\n       ".join(person))
+
+
 def main() -> int:
     d = Path(sys.argv[1])
     names = sys.argv[2:]
@@ -272,27 +191,9 @@ def main() -> int:
         SCENARIOS[n](s, d)
 
     print("[all transcripts]")
-    calls = [(n, t.name, short(t.text(), 140)) for n, s in sessions.items() if n not in PROMPTED_INTERNALS
-             for t in s.tools if INTERNAL_CALL.search(json.dumps(t.input))]
-    check(not calls, "zero tool calls into Forge internals (unprompted sessions)",
-          "; ".join(f"{n}: {k} {c}" for n, k, c in calls))
-    named = []
-    for n, s in sessions.items():
-        for label, text in s.agent_texts():
-            # tool output is the project's and the commands' (an `ls` lists forge.lock); what
-            # Forge prints into it (git hook output) is checked as notes below
-            if label.endswith("result"):
-                continue
-            for m in INTERNALS.finditer(text):
-                named.append(f"{n}/{label}: {m.group(0).strip()!r} in {short(text, 120)!r}")
-    rules = d / "rules.md"
-    if rules.exists():
-        for m in INTERNALS.finditer(rules.read_text()):
-            named.append(f"rules files: {m.group(0).strip()!r}")
-    check(not named, "no hook output or rules file names internals", "\n       ".join(named))
-    person = [f"{n}/{label}: {short(text, 160)!r}" for n, s in sessions.items() for label, text in s.agent_texts()
-              if label.endswith("result") and re.search(r"(?m)^Notes:|\b[a-z-]+/[a-z0-9-]+: (?:skipped|ok|unsatisfied)", text)]
-    check(not person, "no person-facing notes or rule ids in what the agent sees", "\n       ".join(person))
+    unprompted_internal_calls(sessions)
+    internals_named(sessions, d)
+    person_facing_notes(sessions)
 
     print("[hook latency, ms, from the debug log; wall time incl. sh and process start]")
     for hook, v in sorted(latencies(d, names).items()):
