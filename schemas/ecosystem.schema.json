@@ -547,7 +547,7 @@
           "items": {
             "type": "string"
           },
-          "description": "One of the rules is active in the unit and decided `project` or undecided (setup sites only)."
+          "description": "One of the rules is active in the unit and decided `project` or undecided (norm and setup sites only)."
         },
         "env": {
           "anyOf": [

@@ -416,7 +416,7 @@ impl Site {
     /// Whether an atom of this kind may be written here (the Sites table; time is checked apart).
     pub fn allows(self, kind: AtomKind) -> bool {
         match kind {
-            AtomKind::Rules => matches!(self, Site::Setup | Site::SetupAction),
+            AtomKind::Rules => matches!(self, Site::Norm | Site::Setup | Site::SetupAction),
             AtomKind::Packs | AtomKind::Roles => !matches!(self, Site::Signal | Site::Library),
             AtomKind::Facts => self != Site::Library,
             _ => true,

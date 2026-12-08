@@ -6,6 +6,10 @@ when:
     - sources: ["**/*.py"]
 norms:
   - text: |
+      Python files are formatted with ruff each time one is edited.
+    when:
+      rules: [python/format]
+  - text: |
       Parameters and return types are annotated.
   - text: |
       Inside `async def`, no blocking calls: sync HTTP clients, `time.sleep`, `open()` and `pathlib` I/O, blocking `subprocess`, `input()`. A caught `asyncio.CancelledError` is re-raised, and a `try` around a task group catches with `except*`.

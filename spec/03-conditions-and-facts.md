@@ -169,7 +169,7 @@ Combinators: `all: [Condition]`, `any: [Condition]`, `not: Condition`. A mapping
 | `facts` | map fact → value \| [value] | the facts' | Each fact has one of its values in the unit. |
 | `packs` | list of pack id | plan | One of the packs is active in the unit. |
 | `roles` | list of role | plan | One of the roles matches a file of the unit. |
-| `rules` | list of rule id | plan | One of the rules is active in the unit and decided `project` or undecided (05.68); allowed only in a setup's and a setup action's `when`. |
+| `rules` | list of rule id | plan | One of the rules is active in the unit and decided `project` or undecided (05.68); allowed only in a norm's, a setup's and a setup action's `when`. |
 | `env` | `{var, matches?: regex}` | run | The variable is set, not empty, and its value matches. |
 | `local_file` | `{file, pattern?: regex}` | run | The file exists on this machine (git may ignore it) and a line matches. |
 

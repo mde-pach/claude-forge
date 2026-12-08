@@ -42,7 +42,7 @@ pub(crate) struct Condition {
     pub(crate) packs: Option<Vec<String>>,
     /// One of the roles matches a file of the unit.
     pub(crate) roles: Option<Vec<String>>,
-    /// One of the rules is active in the unit and decided `project` or undecided (setup sites only).
+    /// One of the rules is active in the unit and decided `project` or undecided (norm and setup sites only).
     pub(crate) rules: Option<Vec<String>>,
     /// The environment variable is set, not empty, and matches (run time).
     pub(crate) env: Option<EnvAtom>,
