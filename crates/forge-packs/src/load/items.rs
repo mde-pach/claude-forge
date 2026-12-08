@@ -11,11 +11,11 @@ use std::collections::BTreeMap;
 
 use serde::de::DeserializeOwned;
 
-use crate::ids::{ActionId, CapabilityId, CatalogueId, LanguageId, PackId, RuleId, SetupId, ToolId};
+use crate::ids::{ActionId, CapabilityId, CatalogueId, LanguageId, RuleId, SetupId, ToolId};
 use crate::issues::{FileRef, ptr};
 use crate::load::{Ctx, Found, globs};
 use crate::model::Owner;
-use crate::model::items::{Capability, Catalogue, Pack, Policy, Rule, Setup};
+use crate::model::items::{Capability, Catalogue, Policy, Rule, Setup};
 use crate::model::support::Tool;
 use crate::model::values::FilePatterns;
 use crate::wire::{Kind, capability as wc, catalogue as wk, policy as wp, rule as wr, setup as ws};
@@ -42,7 +42,6 @@ pub(crate) struct Items {
 /// What a rule's checks need from elsewhere.
 struct Env<'a> {
     tools: &'a BTreeMap<ToolId, Tool>,
-    packs: &'a BTreeMap<PackId, Pack>,
     grammars: BTreeMap<LanguageId, Option<String>>,
 }
 
@@ -57,12 +56,11 @@ struct SetupRef {
 pub(crate) fn compile(
     found: Gathered,
     tools: &BTreeMap<ToolId, Tool>,
-    packs: &BTreeMap<PackId, Pack>,
     grammars: BTreeMap<LanguageId, Option<String>>,
     ctx: &mut Ctx<'_>,
 ) -> Items {
     ctx.names.capabilities = found.capabilities.iter().filter_map(|f| CapabilityId::parse(&f.id).ok()).collect();
-    let env = Env { tools, packs, grammars };
+    let env = Env { tools, grammars };
     let (mut items, mut setup_refs, mut replaces) = (Items::default(), Vec::new(), Vec::new());
     let rules = read::<wr::RuleFile, RuleId>(found.rules, (Kind::Rule, ItemClass::Rule), (&mut replaces, ctx));
     for (id, f, w) in rules {
@@ -73,10 +71,10 @@ pub(crate) fn compile(
     for (id, f, w) in policies {
         items.policies.extend(policy::policy(id.clone(), &f, w, ctx).map(|p| (id, p)));
     }
-    policy::check_sandbox_keys(&items.policies, packs, ctx);
+    policy::check_sandbox_keys(&items.policies, ctx);
     let class = (Kind::Capability, ItemClass::Capability);
     for (id, f, w) in read::<wc::CapabilityFile, CapabilityId>(found.capabilities, class, (&mut replaces, ctx)) {
-        items.capabilities.extend(setup::capability(id.clone(), &f, w, &env, ctx).map(|c| (id, c)));
+        items.capabilities.extend(setup::capability(id.clone(), &f, w, ctx).map(|c| (id, c)));
     }
     let class = (Kind::Catalogue, ItemClass::Catalogue);
     for (id, f, w) in read::<wk::CatalogueFile, CatalogueId>(found.catalogues, class, (&mut replaces, ctx)) {

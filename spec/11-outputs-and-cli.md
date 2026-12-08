@@ -213,7 +213,7 @@ In this order, as text heading and JSON key:
 |---|---|---|
 | `forge` | `forge <version>: <level> level, <base>`, then `applied with forge <v>` or `not applied yet (run forge apply)` | `version`, `level`, `base`, `applied_with` |
 | `counts` | `Rules: <active> active, <enforced> enforced here, <not_enforced> not enforced here` | `active`, `enforced`, `not_enforced` |
-| `packs` | `Packs:` and `<id> (<reasons>)`; inactive ones as `<id>: not active (<why>)` | active packs with reasons (`when` with its units and reason, `forge.yaml`, `user level`); inactive packs that `forge.yaml` removes or whose parent is active |
+| `packs` | `Packs:` and `<id> (<reasons>)`; inactive ones as `<id>: not active (<why>)` | active packs with reasons (`when` with its units and reason, `forge.yaml`); inactive packs that `forge.yaml` removes or whose parent is active |
 | `rules` | `Rules:` and each rule with its decision and one line per enforcement | rules and policies: `id`, `kind`, `origin` (`bundled`, `project`), `decision`, `units`, `enforcements` (each `kind`, `enforced`, `why`, `audit`), `replaces`, `replaced_by`, `overridden_by` |
 | `undecided` | `Undecided:` | item ids |
 | `personal` | `Personal:` | items left to each person, each with `taken` |
@@ -266,7 +266,7 @@ unit's repository-relative directory, `""` for the root.
 
 `<note>` is `{"kind": <note kind>, "about": str \| null, "text": str}` (`about`: the rule, policy, capability, setup
 or tool id the note is about). `decision` is one of `project`, `undecided`, `personal`, `personal, taken`,
-`off: <reason>`, and `user` at user level (07.5). An enforcement's `kind` is its key (`grep`, `ast-grep`, `keys`,
+`off: <reason>`. An enforcement's `kind` is its key (`grep`, `ast-grep`, `keys`,
 `files`, `run`), or `tool <tool>` for a `tool` enforcement; a policy's `units` and `enforcements` are empty lists.
 A change's `path` is the file's path, followed by ` (this machine, not committed)` for a machine artifact;
 `ownership` is one of `owned`, `entry`, `block`, `included`, `runtime`; `kind` is its edits joined by `, `, each

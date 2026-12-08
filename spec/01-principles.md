@@ -535,7 +535,6 @@ chapter that restates a term uses this definition.
 - **Undecided**: an active item with no deciding entry: it binds as `project` and `forge status` lists it (07).
 - **Unit**: the repository root or one workspace package; conditions and facts are judged per unit (03).
 - **Usage error**: a tool's refusal of its own command line; never a finding (06).
-- **User-level pack**: a pack whose level is `user` (02).
 - **Vendored directory**: a directory inside which a path matches a role marked `vendored` (03).
 - **Verdict**: the reviewer's answer to an ask: allow or deny, with a reason (09).
 - **Version launcher**: the step before every command that runs the Forge version the repository's lock pins (12).

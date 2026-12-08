@@ -90,17 +90,13 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
 
 ### Levels
 
-- **09.10** The project-level entries judge the project's policies; the user-level entries judge the user level's
-  policies, in any directory.
-- **09.11** Inside a project, the user-level command guard reads the project's facts and command models, and the
-  project's turn snapshot.
+- **09.10** The project-level entries judge the project's policies; the user-level entries judge none (02.17).
 - **09.12** With the user level applied, a call into Forge's internals is refused once, by the user level; the
   project-level entry gives no opinion on it.
 - **09.13** Without the user level applied, the project level refuses the same call with the same reason.
 - **09.14** With the user level applied, a permission request is reviewed once, by the user level.
-- **09.15** With the user level applied, the reviewer's calls, start and stop are handled by the user level only.
-- **09.16** A level's own deny or ask is given even when the other level gave no opinion; when both levels answer a
-  call, Claude Code takes the stricter (deny over ask over allow).
+- **09.15** With the user level applied, the reviewer's calls, start and stop are handled by the user level only; the
+  project level reads the verdict of a review it asked for.
 - **09.17** A hook resolves its project, its plans and its duties once per process.
 
 ### The session plan

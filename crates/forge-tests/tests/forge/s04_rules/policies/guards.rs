@@ -160,6 +160,8 @@ fn s04_109_a_guard_with_command_and_decider_decides_the_matched_commands_only() 
             "tests": {"match": ["npm exec cowsay"], "no_match": ["true"]},
         }),
     ));
+    // the bundled safety pack guards npx too
+    p.forge_yaml(json!({"packs": {"remove": ["safety"]}}));
     p.file("app.txt", "x\n").commit("init");
     p.apply();
     let s = p.session();

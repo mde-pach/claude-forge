@@ -11,8 +11,6 @@
 - **Project pack**: a pack under the repository's `.forge/packs/`.
 - **Project layer**: the repository's `.forge/` directories that hold project rules and other project items outside any pack (`.forge/rules/`, `.forge/policies/`, `.forge/capabilities/`, `.forge/catalogues/`, `.forge/setups/`, `.forge/roles/`, `.forge/commands/`, `.forge/data/`).
 - **Project rule**: a rule file in `.forge/rules/`; likewise project policy, capability, setup.
-- **Level**: where a pack applies: `project` (a repository, judged on its facts) or `user` (every repository of the person, without facts).
-- **User-level pack**: a pack whose level is `user`.
 - **File kind**: one of the closed list of files a pack may hold (Formats, "Layout").
 - **Item**: one definition in a pack: a rule, policy, capability, setup, role, tool, command model, norm, data key or code entry.
 - **Item id**: `<pack id>/<file stem>` for rules, policies, capabilities and setups; the file stem alone for roles, tools and command models.
@@ -56,9 +54,7 @@
 
 ### Levels
 
-- **02.17** A root pack's `level` defaults to `project`; a child pack takes its root pack's level, and a `level` field in a child's `pack.yaml` is rejected.
-- **02.18** A user-level pack has no `when` (rejected) and is active in every user-level plan; it is never active in a project-level plan.
-- **02.19** A user-level pack holding `rules/`, `setups/`, `roles/`, `ecosystem.yaml` or `norms` is rejected; a capability of a user-level pack whose `when` uses an atom other than `packs` is rejected.
+- **02.17** Every pack is a project's: no pack is active at user level (10.69).
 
 ### Replacement and overrides
 
@@ -167,9 +163,8 @@ packs/<pack>[/<child>…]/              (bundled)    .forge/packs/<pack>[/<child
 | Field | Type | Required | Meaning |
 |---|---|---|---|
 | `description` | string | yes | One line: what the pack knows. |
-| `level` | `project` \| `user` | no (root only; default `project`) | The pack's level; rejected in a child. |
 | `when` | Condition (chapter 03) | no | The pack's own condition, at plan time; absent: always holds. |
-| `norms` | list of Norm | no | Text the agent reads while the pack is active (chapter 05, Formats); rejected in a user-level pack. |
+| `norms` | list of Norm | no | Text the agent reads while the pack is active (chapter 05, Formats). |
 | `code` | list of Code entry | no (bundled only) | The pack extensions bound to this pack. |
 | `settings` | Shape | no | The shape of the pack's section of `forge.yaml`'s `settings` (chapter 07). |
 | `tool_off` | list of Tool off | no | Tool diagnostics the pack switches off where it is active (chapter 04). |

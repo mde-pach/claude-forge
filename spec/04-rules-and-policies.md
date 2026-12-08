@@ -363,8 +363,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 - **04.87** A policy's id is its pack's id, `/`, and its file stem; it holds `description`, at least one of
   `permissions`, `guards`, `sandbox`, or exactly `behaviour` alone; otherwise refused.
 - **04.88** A policy is active where its pack is and its `when` holds; `forge.yaml` decides it as a rule (chapter 07).
-- **04.89** A policy of a `user`-level pack applies at user level, in every directory; a project's policies apply in
-  the project (chapter 09, chapter 10).
+- **04.89** A project's policies apply in the project (chapter 09, chapter 10); no policy applies at user level.
 - **04.90** Every active policy that judges a call decides it on its own; the call's answer is deny when any policy
   decides deny, else ask when any decides ask, else nothing (Claude Code's own permissions decide), whatever the order
   the policies are evaluated in, behaviours included. The reason is that of the first policy, in id order, whose

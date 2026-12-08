@@ -6,7 +6,6 @@ use serde_json::Value;
 
 use super::condition::Condition;
 use crate::model::code::{CodeKind, FormShape, RunsAt};
-use crate::model::items::Level;
 
 /// A pack: a named bundle of knowledge about one technology. Its id is its directory path.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
@@ -15,8 +14,6 @@ pub(crate) struct PackFile {
     /// One line: what the pack knows.
     #[schemars(regex(pattern = r"^[^\n\t]+$"))]
     pub(crate) description: String,
-    /// `project` (default) or `user`; a root pack's only.
-    pub(crate) level: Option<Level>,
     /// The pack's own condition, at plan time; absent: always holds.
     pub(crate) when: Option<Condition>,
     /// Text the agent reads while the pack is active.

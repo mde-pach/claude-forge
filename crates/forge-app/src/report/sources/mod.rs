@@ -101,7 +101,6 @@ impl<'c> Sources<'_, '_, 'c> {
             match state {
                 PackState::Active { cause, .. } => {
                     let reasons = match cause {
-                        Cause::UserLevel => vec!["user level".to_owned()],
                         Cause::Added => vec!["added in forge.yaml".to_owned()],
                         Cause::AncestorOfAdded(child) => {
                             vec![format!("{child} is added in forge.yaml")]

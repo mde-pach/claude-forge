@@ -276,7 +276,6 @@ pub(crate) fn load(inputs: &Inputs, inventory: &dyn Inventory) -> Result<Catalog
             setups: setups_found,
         },
         &tools,
-        &packs,
         grammars,
         &mut ctx,
     );

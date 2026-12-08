@@ -8,27 +8,13 @@ use crate::ids::{ActionId, CapabilityId, SetupId, ToolId};
 use crate::issues::ptr;
 use crate::load::{Ctx, Found};
 use crate::model::code::kind;
-use crate::model::condition::{AtomKind, Site};
+use crate::model::condition::Site;
 use crate::model::items::{Capability, Setup, SetupAction, SetupStep};
 use crate::wire::{capability as wc, setup as ws};
 
-pub(super) fn capability(
-    id: CapabilityId,
-    f: &Found,
-    w: wc::CapabilityFile,
-    env: &Env<'_>,
-    ctx: &mut Ctx<'_>,
-) -> Option<Capability> {
+pub(super) fn capability(id: CapabilityId, f: &Found, w: wc::CapabilityFile, ctx: &mut Ctx<'_>) -> Option<Capability> {
     let file = &f.file.file.clone();
     let when = ctx.plan(w.when.as_ref(), file, "/when".into(), Site::Capability);
-    let user_level = f
-        .owner
-        .pack()
-        .and_then(|p| env.packs.get(p))
-        .is_some_and(|p| p.activation.level() == crate::model::items::Level::User);
-    if user_level && when.atoms().iter().any(|a| a.kind() != AtomKind::Packs) {
-        ctx.issues.error(file, "/when", "a user-level pack's capability conditions only on packs (02.19)");
-    }
     let mut yields_to = Vec::new();
     for (i, y) in w.yields_to.iter().flatten().enumerate() {
         yields_to.extend(ctx.resolve::<CapabilityId>(y, file, ptr("/yields_to", i)));

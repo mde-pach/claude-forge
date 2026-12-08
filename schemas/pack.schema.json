@@ -7,17 +7,6 @@
       "description": "One line: what the pack knows.",
       "pattern": "^[^\\n\\t]+$"
     },
-    "level": {
-      "anyOf": [
-        {
-          "$ref": "#/$defs/Level"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "description": "`project` (default) or `user`; a root pack's only."
-    },
     "when": {
       "anyOf": [
         {
@@ -70,14 +59,6 @@
   "title": "PackFile",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$defs": {
-    "Level": {
-      "type": "string",
-      "enum": [
-        "project",
-        "user"
-      ],
-      "description": "Which plans a pack can be active in (02.17, 02.18)."
-    },
     "Condition": {
       "type": "object",
       "additionalProperties": false,

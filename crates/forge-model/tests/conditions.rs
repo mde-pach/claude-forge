@@ -9,7 +9,6 @@ use forge_model::ports::{CodeFailure, FormEntry, FormInput, Locked};
 use forge_model::{EcosystemCode, Moment, PlanState, ProjectFacts, ReadFile, RepoFiles, Truth, UnitId};
 use forge_packs::ids::{DataName, PackId};
 use forge_packs::model::code::{Builtin, kind};
-use forge_packs::model::items::Activation;
 
 use forge_packs::{BundledChecks, Catalog, CodeKind, CodeRef, FileTree, Inputs, Inventory, ProjectConfig};
 use rstest::rstest;
@@ -76,7 +75,7 @@ fn truth(when: Value, files: &[(&str, &str)]) -> Truth {
     let repo = RepoFiles::new(files.keys().cloned().collect(), Box::new(Files(files)));
     let facts = ProjectFacts::gather(&catalog, &ProjectConfig::default(), &NoCode, repo).expect("the facts read");
     let pack = catalog.pack(&PackId::parse("c").expect("a pack id")).expect("the pack");
-    let Activation::When(condition) = &pack.activation else { panic!("a project pack") };
+    let condition = &pack.when;
     let state = PlanState::default();
     facts.judge(Moment::Plan, &state).eval(condition, UnitId::ROOT).truth
 }

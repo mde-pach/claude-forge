@@ -45,11 +45,6 @@ impl Pack {
         self
     }
 
-    /// `level: user`.
-    pub fn user_level(self) -> Self {
-        self.field("level", json!("user"))
-    }
-
     /// `when:` (a condition, spec 03).
     pub fn when(self, condition: Value) -> Self {
         self.field("when", condition)

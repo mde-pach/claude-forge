@@ -23,34 +23,13 @@ use crate::source::Content;
 // ---------------------------------------------------------------------------------------------------------------
 // Packs
 
-/// Which plans a pack can be active in (02.17, 02.18).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, JsonSchema)]
-#[serde(rename_all = "lowercase")]
-#[schemars(transform = crate::wire::words)]
+/// Which plan: a repository's, or the user level's, where no pack is active (02.17).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Level {
     /// Project-level plans.
     Project,
     /// User-level plans (`~/.claude`).
     User,
-}
-
-/// How a pack becomes active.
-#[derive(Debug, Clone)]
-pub enum Activation {
-    /// A user-level pack: active in every user-level plan, never in a project's (02.18).
-    User,
-    /// A project-level pack: active where its parent is and its own condition holds (02.9–02.11).
-    When(Condition<Plan>),
-}
-
-impl Activation {
-    /// The pack's level.
-    pub fn level(&self) -> Level {
-        match self {
-            Activation::User => Level::User,
-            Activation::When(_) => Level::Project,
-        }
-    }
 }
 
 /// Text the agent reads while the pack is active (spec 05).
@@ -97,8 +76,8 @@ pub struct Pack {
     pub provenance: Provenance,
     /// One line: what it knows.
     pub description: String,
-    /// Its level and own condition.
-    pub activation: Activation,
+    /// Its own condition: active where its parent is and it holds (02.9–02.11).
+    pub when: Condition<Plan>,
     /// Its norms.
     pub norms: Vec<Norm>,
     /// The pack extensions it binds (bundled packs only).

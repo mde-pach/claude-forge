@@ -106,12 +106,6 @@ A pack's, norm's, policy's, capability's and setup's `when` is judged at plan ti
 rule's `when` is judged at run time and may read the machine. The full list of atoms and sites is in
 [chapter 03](../../reference/spec/03-conditions-and-facts/).
 
-## Levels
-
-A root pack is `project` level by default: judged on the repository's facts, per unit. A `level: user` pack has no
-`when`, is active in every user-level plan and never in a project, and holds only policies and capabilities. See
-[User level](../../guide/user-level/).
-
 ## Norms
 
 A norm states what is true in the project, for Claude: "The project is managed with uv: dependencies are added with

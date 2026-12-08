@@ -146,7 +146,7 @@ impl<'c> ProjectFacts<'c> {
         Ok(facts)
     }
 
-    /// The facts of the user level (02.18): no repository, one unit with no file.
+    /// The facts of the user level (02.17): no repository, one unit with no file.
     pub fn user_level(catalog: &'c Catalog, code: &'c dyn EcosystemCode) -> ProjectFacts<'c> {
         let files = RepoFiles::new(Vec::new(), Box::new(NoFiles));
         let units = Units::root_only(&files);

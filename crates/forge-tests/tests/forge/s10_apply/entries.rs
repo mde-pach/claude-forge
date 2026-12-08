@@ -91,6 +91,8 @@ fn s10_18_apply_never_touches_an_entry_it_did_not_record() {
 #[test]
 fn s10_19_an_unwanted_recorded_entry_is_removed_with_what_it_leaves_empty() {
     let p = project_with(Pack::new("acme").policy("no-rm", NO_RM_BUILD).policy("sandbox", SANDBOX_ON));
+    // the bundled safety pack writes entries of its own
+    p.forge_yaml("packs:\n  remove: [safety]\n");
     p.apply();
     assert!(strings_at(&settings(&p), "permissions.deny").contains(&"Bash(rm -rf build:*)".to_string()));
     p.assert_exists(".claude/settings.local.json");
@@ -158,10 +160,6 @@ fn s10_23_sandbox_entries_go_to_the_machine_settings() {
     assert!(settings(&p).get("sandbox").is_none(), "a sandbox entry went to the shared settings");
     let key = format!("sandbox.{SANDBOX_KEY}");
     assert!(record_table(&p.machine_record(), "entries").iter().any(|e| key_path(e).as_deref() == Some(key.as_str())));
-
-    // At user level the project's packs are not read; the bundled user-level pack `safety` sets `sandbox.enabled`.
-    p.apply_user();
-    assert_eq!(user_settings(&p)["sandbox"]["enabled"], true);
 }
 
 #[test]
