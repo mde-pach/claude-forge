@@ -64,6 +64,8 @@ dependencies:
       - {key: "dependency-groups.*", form: requirements}
 workspaces:
   packages: [pyproject.toml]
+  # test data: the sample projects a project's tests build or install are no units
+  skip: [test, tests, testdata, fixtures]
 libraries:
   # a named project with a build backend, no scripts, not private, not a Django site, and
   # evidence it is published (classifiers, or CI that uploads)

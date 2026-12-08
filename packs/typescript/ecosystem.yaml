@@ -48,7 +48,8 @@ dependencies:
       - {key: devEngines.packageManager, form: pin}
 workspaces:
   packages: [package.json]
-  skip: [node_modules]
+  # installed packages, and test data (the sample packages a project's tests build or install)
+  skip: [node_modules, test, tests, testdata, fixtures, __fixtures__]
   members:
     - {file: package.json, format: jsonc, key: workspaces}
     - {file: package.json, format: jsonc, key: workspaces.packages}
