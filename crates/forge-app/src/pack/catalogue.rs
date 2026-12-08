@@ -2,7 +2,7 @@
 
 use forge_check::catalogue::dir_of;
 use forge_model::ports::WorkTree;
-use forge_model::{NoRoleMemory, ProjectFacts, RepoFiles};
+use forge_model::{ProjectFacts, RepoFiles};
 use forge_packs::ProjectConfig;
 use forge_packs::model::items::{Catalogue, CatalogueCase};
 use forge_tools::audit::Expect;
@@ -23,8 +23,8 @@ fn names(
     std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
     write_files(dir, &case.files).map_err(|e| e.to_string())?;
     let repo = RepoFiles::new(case.files.keys().cloned().collect(), Box::new(WorkTree::new(dir)));
-    let facts = ProjectFacts::gather(rc.catalog, &ProjectConfig::default(), ctx.registry, repo, &NoRoleMemory)
-        .map_err(|e| e.to_string())?;
+    let facts =
+        ProjectFacts::gather(rc.catalog, &ProjectConfig::default(), ctx.registry, repo).map_err(|e| e.to_string())?;
     let here = Here { facts: &facts, active: &|_| true };
     // `at` names a file (its directory is the reach's), or a directory when it ends with `/`.
     let from = case.at.strip_suffix('/').unwrap_or_else(|| dir_of(&case.at));

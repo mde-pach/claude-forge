@@ -28,6 +28,7 @@ mod eval;
 mod facts;
 mod files;
 mod inputs;
+mod memory;
 mod plan;
 pub mod ports;
 mod roles;
@@ -43,13 +44,12 @@ pub use eval::{EnvSeen, Judge, KeyFound, Moment, PerUnit, PlanState, Reason, See
 pub use facts::{FactCause, FactOrigin, FactValue, ProjectFacts};
 pub use files::{RepoFiles, is_forges_own};
 pub use inputs::ConditionInputs;
+pub use memory::{Identity, LineAnswer, Trace};
 pub use plan::{
     Effect, EnforcementHere, Gate, Held, Inactivity, NotInEffect, Placement, Plan, PlannedCapability, PlannedCatalogue,
     PlannedNorm, PlannedPolicy, PlannedRule, PlannedSetup, PlannedToolOff, Replacement, RuleInUnit, ScopePath,
     SwitchedOff, UnitScope,
 };
-pub use ports::{
-    EcosystemCode, EveryToolConfigured, Machine, NoRoleMemory, ReadFile, RoleFile, RoleMemory, ToolConfigs,
-};
+pub use ports::{EcosystemCode, EveryToolConfigured, Machine, MemoryFile, ReadFile, RepoMemory, ToolConfigs};
 pub use roles::{EffectiveRole, PatternSource, RolePattern, Roles};
 pub use units::{Unit, UnitId, UnitKind, Units, Where};

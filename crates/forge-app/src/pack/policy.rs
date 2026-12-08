@@ -9,7 +9,7 @@ use forge_guard::{
     Surroundings, ToolCall, TurnChanges,
 };
 use forge_model::ports::WorkTree;
-use forge_model::{FactValue, NoRoleMemory, ProjectFacts, RepoFiles};
+use forge_model::{FactValue, ProjectFacts, RepoFiles};
 use forge_packs::ids::{FactName, RoleName};
 use forge_packs::model::items::{FileTool, Policy, PolicyCase};
 use forge_packs::{Catalog, ProjectConfig};
@@ -133,7 +133,7 @@ impl PolicyRun<'_> {
         write_case(dir, &files)?;
         let paths: Vec<String> = files.keys().cloned().collect();
         let repo = RepoFiles::new(paths, Box::new(WorkTree::new(dir)));
-        let facts = ProjectFacts::gather(self.catalog, &ProjectConfig::default(), self.code, repo, &NoRoleMemory)
+        let facts = ProjectFacts::gather(self.catalog, &ProjectConfig::default(), self.code, repo)
             .map_err(|e| e.to_string())?;
         let world = CaseSurroundings { facts: &facts, root: dir };
         let home = self.home.as_deref();

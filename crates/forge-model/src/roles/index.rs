@@ -13,7 +13,7 @@ use forge_packs::model::support::RoleMarker;
 
 use super::Roles;
 use crate::files::RepoFiles;
-use crate::ports::RoleMemory;
+use crate::memory::KeptRoles;
 use crate::units::Units;
 
 /// A set of roles, by their position in the index.
@@ -58,8 +58,8 @@ pub(crate) struct RoleIndex {
 }
 
 impl RoleIndex {
-    /// The index of `files`: the memberships `memory` kept under the same key, plus the files listed since.
-    pub(crate) fn build(roles: &Roles, files: &RepoFiles, units: &Units, memory: &dyn RoleMemory) -> RoleIndex {
+    /// The index of `files`: the memberships the files' memory kept under the same key, plus the files listed since.
+    pub(crate) fn build(roles: &Roles, files: &RepoFiles, units: &Units) -> RoleIndex {
         let all: Vec<_> = roles.all().collect();
         let position: BTreeMap<RoleName, usize> = all.iter().enumerate().map(|(i, r)| (r.name().clone(), i)).collect();
         let mut marked: BTreeMap<RoleMarker, RoleSet> = BTreeMap::new();
@@ -69,7 +69,7 @@ impl RoleIndex {
             }
         }
         let key = key(roles, files, units);
-        let kept = memory.recall().and_then(|bytes| recalled(&bytes, &key, &position));
+        let kept = files.kept_roles(&key).map(|k| recalled(k, &position));
         let mut of_file = Vec::with_capacity(files.paths().len());
         let mut matched = 0;
         for path in files.paths() {
@@ -94,7 +94,7 @@ impl RoleIndex {
         let index = RoleIndex { position, of_file, members, marked };
         let gone = kept.is_some_and(|k| k.len() + matched != files.paths().len());
         if matched > 0 || gone {
-            memory.keep(index.kept(&key, files).as_bytes());
+            files.keep_roles(index.kept(key, files));
         }
         index
     }
@@ -117,39 +117,38 @@ impl RoleIndex {
         self.position.get(role).map_or(&[], |r| &self.members[*r])
     }
 
-    /// What [`RoleMemory`] keeps: the key, the role names, then each file with its roles' positions.
-    fn kept(&self, key: &str, files: &RepoFiles) -> String {
+    /// What the memory keeps: the key, the role names, then each file with its roles' positions.
+    fn kept(&self, key: String, files: &RepoFiles) -> KeptRoles {
         let mut names: Vec<(&RoleName, usize)> = self.position.iter().map(|(n, i)| (n, *i)).collect();
         names.sort_by_key(|(_, i)| *i);
-        let mut out = format!("{key}\n{}\n", names.iter().map(|(n, _)| n.as_str()).collect::<Vec<_>>().join(" "));
-        for (path, set) in files.paths().iter().zip(&self.of_file) {
-            let roles: Vec<String> = set.ones().map(|r| r.to_string()).collect();
-            let _ = writeln!(out, "{}\t{path}", roles.join(","));
+        let position = |r: usize| u16::try_from(r).unwrap_or(u16::MAX);
+        KeptRoles {
+            key,
+            names: names.iter().map(|(n, _)| n.as_str().to_owned()).collect(),
+            files: files
+                .paths()
+                .iter()
+                .zip(&self.of_file)
+                .map(|(p, s)| (p.clone(), s.ones().map(position).collect()))
+                .collect(),
         }
-        out
     }
 }
 
-/// The memberships `bytes` keeps, when kept under `key`: each file's roles, by path.
-fn recalled(bytes: &[u8], key: &str, position: &BTreeMap<RoleName, usize>) -> Option<BTreeMap<String, RoleSet>> {
-    let text = std::str::from_utf8(bytes).ok()?;
-    let mut lines = text.lines();
-    if lines.next()? != key {
-        return None;
-    }
-    // The key covers the role names; their positions are read back by name all the same.
+/// The memberships kept: each file's roles, by path, the roles read back by name.
+fn recalled(kept: KeptRoles, position: &BTreeMap<RoleName, usize>) -> BTreeMap<String, RoleSet> {
     let names: Vec<Option<usize>> =
-        lines.next()?.split(' ').map(|n| RoleName::parse(n).ok().and_then(|n| position.get(&n).copied())).collect();
-    let mut out = BTreeMap::new();
-    for line in lines {
-        let (roles, path) = line.split_once('\t')?;
-        let mut set = RoleSet::default();
-        for r in roles.split(',').filter(|r| !r.is_empty()) {
-            set.insert((*names.get(r.parse::<usize>().ok()?)?)?);
-        }
-        out.insert(path.to_owned(), set);
-    }
-    Some(out)
+        kept.names.iter().map(|n| RoleName::parse(n).ok().and_then(|n| position.get(&n).copied())).collect();
+    kept.files
+        .into_iter()
+        .map(|(path, roles)| {
+            let mut set = RoleSet::default();
+            for r in roles.into_iter().filter_map(|r| names.get(usize::from(r)).copied().flatten()) {
+                set.insert(r);
+            }
+            (path, set)
+        })
+        .collect()
 }
 
 /// What a file's roles depend on, besides its path: every role's effective patterns and markers, the units and

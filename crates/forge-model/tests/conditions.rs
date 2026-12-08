@@ -73,8 +73,7 @@ fn truth(when: Value, files: &[(&str, &str)]) -> Truth {
     let catalog = Catalog::load(&inputs, &NoCode).unwrap_or_else(|e| panic!("the condition loads: {e:?}"));
     let files: BTreeMap<String, String> = files.iter().map(|(p, t)| ((*p).to_owned(), (*t).to_owned())).collect();
     let repo = RepoFiles::new(files.keys().cloned().collect(), Box::new(Files(files)));
-    let facts = ProjectFacts::gather(&catalog, &ProjectConfig::default(), &NoCode, repo, &forge_model::NoRoleMemory)
-        .expect("the facts read");
+    let facts = ProjectFacts::gather(&catalog, &ProjectConfig::default(), &NoCode, repo).expect("the facts read");
     let pack = catalog.pack(&PackId::parse("c").expect("a pack id")).expect("the pack");
     let condition = &pack.when;
     let state = PlanState::default();

@@ -63,6 +63,8 @@ enum Matcher {
 #[derive(Debug, Clone)]
 pub struct Glob {
     pattern: String,
+    /// The literal text every match ends with (after the last wildcard): checked before the regex runs.
+    tail: usize,
     /// The length of the literal directory it was anchored under ([`Glob::anchored`]); the matcher matches the rest.
     base: usize,
     matcher: Matcher,
@@ -101,13 +103,23 @@ impl Glob {
         } else {
             Matcher::Literal
         };
-        Ok(Glob { pattern: pattern.to_owned(), base: 0, matcher })
+        // `**/` matches no directory at all: the `/` after it is not part of every match.
+        let after = pattern.rfind(['*', '?', '[', ']', '{', '}']).map_or(0, |i| i + 1);
+        let after =
+            if pattern[..after].ends_with("**") && pattern[after..].starts_with('/') { after + 1 } else { after };
+        let tail = pattern.len() - after;
+        Ok(Glob { pattern: pattern.to_owned(), tail, base: 0, matcher })
     }
 
     /// This glob under the directory `dir`, written `dir/<glob>`: `dir` is literal, so it cannot fail.
     pub fn anchored(&self, dir: &str) -> Glob {
         let pattern = format!("{dir}/{}", self.pattern);
-        Glob { base: pattern.len() - self.pattern.len() + self.base, pattern, matcher: self.matcher.clone() }
+        Glob {
+            base: pattern.len() - self.pattern.len() + self.base,
+            pattern,
+            tail: self.tail,
+            matcher: self.matcher.clone(),
+        }
     }
 
     /// Whether `path` matches. A match that exceeds the regex engine's backtracking limit counts as no match.
@@ -116,6 +128,7 @@ impl Glob {
             return false;
         };
         dir == &self.pattern[..self.base]
+            && rest.ends_with(&self.pattern[self.pattern.len() - self.tail..])
             && match &self.matcher {
                 Matcher::Literal => &self.pattern[self.base..] == rest,
                 Matcher::Regex { guarded: Some(g), .. } if has_hidden_segment(rest) => {

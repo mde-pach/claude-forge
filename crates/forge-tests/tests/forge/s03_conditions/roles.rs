@@ -1,8 +1,10 @@
-//! 03.39–03.52, 03.62, 03.64: languages and file roles.
+//! 03.39–03.52, 03.62, 03.64, 03.65: languages, file roles and what is kept of the files.
 
 use forge_tests::{Pack, Project, Value, json};
 
 use forge_tests::fixtures::*;
+
+use super::fixtures::marker_when;
 
 /// A rule flagging `MARK` lines in the files of `@role`, its cases written at `path` (a file of the role).
 fn in_role(role: &str, path: &str) -> Value {
@@ -185,6 +187,73 @@ fn s03_64_kept_roles_follow_new_and_deleted_files_and_changed_definitions() {
     assert_eq!(p.check().finding_paths("acme/in-configured"), ["other/a.txt"]);
     p.forge_yaml("roles:\n  configured:\n    add: [\"spec/**\"]\n");
     assert_eq!(p.check().finding_paths("acme/in-configured"), ["other/a.txt", "spec/b.txt"]);
+}
+
+/// The rules in effect, as `forge status --json` gives them.
+fn pack_states(p: &Project) -> String {
+    let status = p.status_json();
+    ["deploys/marker", "crons/marker", "pinned/marker"]
+        .iter()
+        .map(|id| format!("{id}={} ", forge_tests::report::entry(&status["rules"], id).is_some()))
+        .collect()
+}
+
+#[test]
+fn s03_65_kept_observations_answer_as_reading_the_files_now_would() {
+    // Content conditions over broad globs: their answers are kept between commands.
+    let p = Project::new();
+    p.pack(
+        &Pack::new("deploys")
+            .rule("marker", marker_when(json!({"content": {"files": ["**/*.yaml"], "pattern": "^kind: Deployment"}}))),
+    );
+    p.pack(
+        &Pack::new("crons")
+            .rule("marker", marker_when(json!({"content": {"files": ["**/*.yaml"], "pattern": "^kind: CronJob"}}))),
+    );
+    p.pack(
+        &Pack::new("pinned")
+            .rule("marker", marker_when(json!({"content": {"files": ["**/*.txt"], "pattern": "^pin "}}))),
+    );
+    for i in 0..12 {
+        p.file(&format!("k8s/m{i}.yaml"), "kind: Service\n").file(&format!("notes/n{i}.txt"), "free\n");
+    }
+    p.commit("init");
+    // Each step changes the repository; status is asked with the kept memory, then again without it: the same.
+    let steps: [&dyn Fn(&Project); 7] = [
+        &|p| {
+            p.file("k8s/m3.yaml", "kind: Deployment\n");
+        },
+        &|p| {
+            // The same size, at once: within the racy window, checked by its bytes.
+            p.file("k8s/m3.yaml", "kind: Deplxyment\n");
+        },
+        &|p| {
+            p.file("k8s/m7.yaml", "a: 1\nkind: CronJob\n").file("notes/n2.txt", "pin 3\n");
+        },
+        &|p| {
+            p.remove("k8s/m7.yaml");
+        },
+        &|p| {
+            p.file("k8s/new.yaml", "kind: Deployment\n").file("notes/n2.txt", "pin 4\n");
+        },
+        &|p| {
+            p.file("notes/n2.txt", "unpinned\n").file("k8s/m0.yaml", "kind: CronJob\n");
+        },
+        &|p| {
+            p.remove("k8s/new.yaml").file("k8s/m3.yaml", "kind: Deployment\n");
+        },
+    ];
+    let memory = p.repo_state().join("memory");
+    let mut seen = std::collections::BTreeSet::from([pack_states(&p)]);
+    for (i, step) in steps.iter().enumerate() {
+        step(&p);
+        let kept = pack_states(&p);
+        seen.insert(kept.clone());
+        assert!(memory.exists(), "step {i}: no memory kept at {}", memory.display());
+        std::fs::remove_file(&memory).expect("the memory removed");
+        assert_eq!(kept, pack_states(&p), "step {i}: the kept memory answered otherwise than reading the files");
+    }
+    assert!(seen.len() >= 4, "the steps did not change the answers: {seen:?}");
 }
 
 #[test]

@@ -16,7 +16,7 @@ use crate::deps::{DepReader, FactNote, UnitDeps};
 use crate::error::FactsError;
 use crate::eval::{Judge, Moment, PlanState, Truth, Verdict};
 use crate::files::RepoFiles;
-use crate::ports::{EcosystemCode, NoRoleMemory, ReadFile, RoleMemory};
+use crate::ports::{EcosystemCode, ReadFile};
 use crate::roles::{RoleIndex, Roles};
 use crate::units::{UnitId, Units};
 
@@ -105,20 +105,19 @@ impl std::fmt::Debug for ProjectFacts<'_> {
 
 impl<'c> ProjectFacts<'c> {
     /// Reads the facts of a repository whose files are `files` (03.14), against the catalog, with `forge.yaml`'s
-    /// role changes (07.34) and the ecosystem code; the files' roles kept in `memory` stand while their key holds
-    /// (03.48). Fails only on a strict manifest at the root that does not parse (03.28).
+    /// role changes (07.34) and the ecosystem code; what the files' memory kept stands while it holds (03.64,
+    /// 03.65). Fails only on a strict manifest at the root that does not parse (03.28).
     pub fn gather(
         catalog: &'c Catalog,
         config: &ProjectConfig,
         code: &'c dyn EcosystemCode,
         mut files: RepoFiles,
-        memory: &dyn RoleMemory,
     ) -> Result<ProjectFacts<'c>, FactsError> {
         let roles = Roles::compute(catalog, config, &files);
         // Vendored directories are found before units, so they are matched from the repository root (03.62).
         files.set_vendored(vendored_dirs(&roles, &files, &Units::root_only(&files)));
         let units = Units::discover(catalog.ecosystems(), &files)?;
-        let index = RoleIndex::build(&roles, &files, &units, memory);
+        let index = RoleIndex::build(&roles, &files, &units);
         let mut reader =
             DepReader { eco: catalog.ecosystems(), files: &files, code, locks: BTreeMap::new(), notes: Vec::new() };
         let mut deps = Vec::new();
@@ -155,7 +154,7 @@ impl<'c> ProjectFacts<'c> {
         let files = RepoFiles::new(Vec::new(), Box::new(NoFiles));
         let units = Units::root_only(&files);
         let roles = Roles::compute(catalog, &ProjectConfig::default(), &files);
-        let index = RoleIndex::build(&roles, &files, &units, &NoRoleMemory);
+        let index = RoleIndex::build(&roles, &files, &units);
         ProjectFacts {
             catalog,
             code,
@@ -345,8 +344,8 @@ fn published(catalog: &Catalog, files: &RepoFiles) -> BTreeSet<EcosystemId> {
             out.insert(p.ecosystem.clone());
             continue;
         }
-        let ci = files.paths().iter().filter(|f| p.ci.entries().iter().any(|e| files.hits(&e.glob, "", f)));
-        let found = ci.filter_map(|f| files.text(f)).any(|t| t.lines().any(|l| p.matches.is_match(l)));
+        let mut ci = files.paths().iter().filter(|f| p.ci.entries().iter().any(|e| files.hits(&e.glob, "", f)));
+        let found = ci.any(|f| matches!(files.first_line(f, &p.matches), crate::LineAnswer::At(_)));
         if found {
             out.insert(p.ecosystem.clone());
         }

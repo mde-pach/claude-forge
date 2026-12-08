@@ -1,7 +1,9 @@
-//! The hook cache (09.18–09.20): what the hooks read of the session plan, kept under the state root with the
-//! fingerprint of its inputs. A hook reads it without planning while every input is unchanged: the record, the
-//! whole of `forge.yaml`, the personal file, the project packs and items (`.forge/`, Forge's own outputs aside),
-//! and the files of roles marked `packaging`.
+//! The hook cache (09.18–09.20): what the hooks read of the session plan, kept under the state root with what it was
+//! built from. A hook reads it without planning while every answer it was built from is the same: the record,
+//! `forge.yaml`, the personal file, the project packs and items (`.forge/`, Forge's own outputs aside) and the files
+//! of roles marked `packaging` by their bytes (the fingerprint); the repository files by what the plan read of them
+//! (its trace: each file read and each pattern's answer); the files its conditions' globs match; and the tool table's
+//! answers.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -9,7 +11,7 @@ use std::path::{Path, PathBuf};
 use forge_apply::place::SHARED_RECORD;
 use forge_core::hash::Sha256Hex;
 use forge_core::ids::ToolId;
-use forge_model::{ConditionInputs, FactValue, Plan, UnitId, Where};
+use forge_model::{ConditionInputs, FactValue, Plan, RepoFiles, Trace, UnitId, Where};
 use forge_packs::Catalog;
 use forge_packs::model::code::Builtin;
 use forge_packs::model::items::{Action, Enforcement};
@@ -98,6 +100,17 @@ pub(crate) enum ServerTool<'a> {
     Other,
 }
 
+/// The tool table's answer to whether a tool is configured for a unit, as the plan asked it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) struct ToolAnswer {
+    /// The tool.
+    pub tool: String,
+    /// The unit's directory.
+    pub unit: String,
+    /// The answer.
+    pub configured: bool,
+}
+
 /// What the hooks read of a session plan.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct SessionPlan {
@@ -127,6 +140,12 @@ pub(crate) struct SessionPlan {
     pub config_notes: Vec<String>,
     /// Every pack with norms: whether it is active and its norms that hold now (05.11–05.13).
     pub norms: Vec<PackNorms>,
+    /// What the plan read of the repository's files, with what it found (09.20).
+    #[serde(default)]
+    pub trace: Trace,
+    /// The tool table's answers the plan was built with (09.20).
+    #[serde(default)]
+    pub tool_configs: Vec<ToolAnswer>,
 }
 
 /// A pack's norms as the session plan has them.
@@ -141,9 +160,9 @@ pub(crate) struct PackNorms {
 }
 
 impl SessionPlan {
-    /// The repository files its fingerprint covers: the packaging files and those its conditions matched.
+    /// The repository files its fingerprint covers by their bytes: the packaging files.
     fn files(&self) -> BTreeSet<&String> {
-        self.packaging.iter().chain(&self.condition_files).collect()
+        self.packaging.iter().collect()
     }
 
     /// The paths a server's tool input names: its fields under the server's `paths` keys, the empty ones left out.
@@ -241,6 +260,8 @@ impl SessionPlan {
             packaging,
             config_notes: Vec::new(),
             norms: pack_norms(plan, catalog),
+            trace: facts.files().observed(),
+            tool_configs: Vec::new(),
             condition_globs: plan.condition_inputs().globs(),
             condition_files: plan.condition_inputs().matched().iter().cloned().collect(),
         }
@@ -367,23 +388,25 @@ impl PlanCache {
         PlanCache { file: dir.join(format!("{level}.json")) }
     }
 
-    /// The cached plan when its inputs are unchanged: the same fingerprint, and no repository file (`listed`, read
-    /// only then) newly matching its conditions' globs (09.18, 09.20).
+    /// The cached plan when every answer it was built from is the same (09.18, 09.20): the fingerprint; the files
+    /// its conditions' globs match among those `listed` (read only then); what it read of them (its trace, files
+    /// whose identity changed read again); and the tool table's answers (`tools_same`).
     pub(crate) fn fresh(
         &self,
         inputs: &Inputs<'_>,
-        listed: impl FnOnce() -> Option<Vec<String>>,
+        listed: impl FnOnce() -> Option<RepoFiles>,
+        tools_same: impl FnOnce(&[ToolAnswer]) -> bool,
     ) -> Option<SessionPlan> {
         let cached: SessionPlan = read_json(&self.file).ok().flatten()?;
         if cached.key != fingerprint(inputs, &cached.files()) {
             return None;
         }
-        if cached.condition_globs.is_empty() {
-            return Some(cached);
-        }
+        let files = listed()?;
         let now = ConditionInputs::from_globs(cached.condition_globs.iter().cloned())
-            .matching(listed()?.iter().map(String::as_str));
-        (now.iter().eq(cached.condition_files.iter())).then_some(cached)
+            .matching(files.paths().iter().map(String::as_str));
+        let same = now.iter().eq(cached.condition_files.iter()) && files.still(&cached.trace);
+        drop(files);
+        (same && tools_same(&cached.tool_configs)).then_some(cached)
     }
 
     /// Stores `plan` with its fingerprint.

@@ -221,9 +221,9 @@ impl Home {
         self.state.join(repo.as_str())
     }
 
-    /// `<repo-id>/roles`: the files' roles, kept between commands (03.48).
-    pub fn roles_file(&self, repo: &RepoId) -> PathBuf {
-        self.repo_state_dir(repo).join("roles")
+    /// `<repo-id>/memory`: what Forge observed of the repository's files, kept between commands (03.64, 03.65).
+    pub fn memory_file(&self, repo: &RepoId) -> PathBuf {
+        self.repo_state_dir(repo).join("memory")
     }
 
     /// `<repo-id>/` for a repository's level, `user/` for the user level (`None`).

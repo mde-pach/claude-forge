@@ -57,6 +57,29 @@ fn s09_20_the_plan_is_rebuilt_only_when_an_input_changed() {
 }
 
 #[test]
+fn s09_20_b_an_edit_that_changes_no_answer_leaves_the_plan() {
+    // acme is active where a `.cfg` file says `channel = stable`: a content condition over a broad glob.
+    let acme = acme().when(json!({"content": {"files": ["**/*.cfg"], "pattern": "^channel = stable"}}));
+    let p = ready(&[acme]);
+    p.file("release.cfg", "channel = stable\n").file("other.cfg", "colour = blue\n").commit("cfg");
+    let s = p.session();
+    s.pre_tool(&s.bash("shipit now")).denies(SHIPIT_REASON);
+    let cache = p.repo_state().join("plan");
+    forge_tests::files::files_below(&cache).iter().for_each(|f| forge_tests::files::age(f));
+    let first = mtimes(&cache, &[]);
+
+    // other.cfg is read by the condition, but its answer stays "no line".
+    p.file("other.cfg", "colour = green\n");
+    s.pre_tool(&s.bash("shipit now")).denies(SHIPIT_REASON);
+    assert_eq!(mtimes(&cache, &[]), first, "the plan was rebuilt though no answer changed");
+
+    // release.cfg's answer changes: the plan is rebuilt and the pack is no longer active.
+    p.file("release.cfg", "channel = beta\n");
+    s.pre_tool(&s.bash("shipit now")).no_opinion();
+    assert_ne!(mtimes(&cache, &[]), first, "the plan was not rebuilt after an answer changed");
+}
+
+#[test]
 fn s09_21_without_a_record_no_policy_is_active() {
     let p = Project::new();
     p.pack(&acme());

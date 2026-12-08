@@ -11,10 +11,11 @@ use forge_packs::model::values::{Globs, Pattern, Places, Polarity};
 use serde_json::Value;
 
 use super::{EnvSeen, Judge, KeyFound, Moment, Seen, Truth};
+use crate::LineAnswer;
 use crate::deps::Dependency;
 use crate::doc;
 use crate::facts::FactValue;
-use crate::files::{CONTENT_LIMIT, join};
+use crate::files::join;
 use crate::ports::Machine;
 use crate::units::UnitId;
 
@@ -93,14 +94,17 @@ impl<'a, 'c> Judge<'a, 'c> {
         let read_any = std::cell::Cell::new(false);
         for u in self.places(places, unit) {
             let found = RefCell::new(None);
-            self.first_file(globs, u, &|p| {
-                let Some(text) = files.text(p).filter(|t| t.len() <= CONTENT_LIMIT) else {
-                    return false;
-                };
-                read_any.set(true);
-                let line = text.lines().position(|l| pattern.is_match(l));
-                *found.borrow_mut() = line.map(|i| (p.to_owned(), i + 1));
-                line.is_some()
+            self.first_file(globs, u, &|p| match files.first_line(p, pattern) {
+                LineAnswer::Unreadable => false,
+                LineAnswer::None => {
+                    read_any.set(true);
+                    false
+                }
+                LineAnswer::At(line) => {
+                    read_any.set(true);
+                    *found.borrow_mut() = Some((p.to_owned(), line));
+                    true
+                }
             });
             if let Some((path, line)) = found.into_inner() {
                 return (Truth::True, Seen::Line { path, line });
