@@ -18,7 +18,7 @@ norms:
     when:
       facts: {python.pm: none}
   - text: |
-      Dependencies are declared in pyproject.toml (`[project] dependencies`, tooling in `[dependency-groups]`): a new one goes there first, then the project is installed again.
+      Dependencies are declared in pyproject.toml (`[project] dependencies`, tooling in `[dependency-groups]`), or, when `[project] dynamic` lists `dependencies`, in the file its build backend reads them from (`[tool.setuptools.dynamic]`, often requirements.txt): a new one goes there first, then the project is installed again.
     when:
       facts: {python.pm: pyproject}
   - text: |
