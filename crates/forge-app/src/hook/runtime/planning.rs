@@ -9,7 +9,7 @@ use forge_core::world::World;
 use forge_core::world::git::Listed;
 use forge_guard::{CommandModels, Guard, Permissions};
 use forge_model::ports::WorkTree;
-use forge_model::{Decisions, EveryToolConfigured, Plan, ProjectFacts, RepoFiles};
+use forge_model::{Decisions, EveryToolConfigured, Plan, ProjectFacts, RepoFiles, RoleFile};
 use forge_packs::{Catalog, Inputs, PersonalConfig, ProjectConfig};
 use forge_tools::ToolSpecs;
 
@@ -122,7 +122,9 @@ impl<'a> Planning<'a> {
             let git = self.world.git.repo(root);
             let paths = git.ls_files(Listed::TrackedAndUntracked, &[])?;
             let files = RepoFiles::new(paths, Box::new(WorkTree::new(root)));
-            Ok(ProjectFacts::gather(catalog, config, self.ctx.registry, files)?)
+            let memory =
+                RoleFile::new(self.world.home.roles_file(&self.scope.project.as_ref().ok_or(HookError::NoPlan)?.repo));
+            Ok(ProjectFacts::gather(catalog, config, self.ctx.registry, files, &memory)?)
         })
     }
 

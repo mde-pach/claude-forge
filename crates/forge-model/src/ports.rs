@@ -9,7 +9,10 @@
 //! - [`ToolConfigs`]: the tool table's answer to whether a tool is configured for a unit. The tool table
 //!   (forge-tools) lives above this layer; the plan asks it when it decides which `tool` enforcements are in effect.
 //!
-//! [`WorkTree`] and [`ThisMachine`] are the real implementations over a checkout's directory.
+//! - [`RoleMemory`]: where the files' roles are kept between commands (03.48).
+//!
+//! [`WorkTree`], [`ThisMachine`] and [`RoleFile`] are the real implementations over a checkout's directory and
+//! Forge's state.
 
 use std::path::PathBuf;
 
@@ -42,6 +45,56 @@ impl WorkTree {
 impl ReadFile for WorkTree {
     fn read(&self, path: &str) -> Option<Vec<u8>> {
         std::fs::read(self.root.join(path)).ok()
+    }
+}
+
+/// Where the files' roles are kept between commands (03.48): the bytes of the last index, written whole.
+pub trait RoleMemory {
+    /// What was kept last, if anything.
+    fn recall(&self) -> Option<Vec<u8>>;
+    /// Keeps `bytes` in place of what was kept. Keeping is best effort: a failure costs the next command a full
+    /// match, never a wrong answer.
+    fn keep(&self, bytes: &[u8]);
+}
+
+/// Nothing kept: every command matches every file (the user level, a catalogue's sample repository).
+#[derive(Debug, Clone, Copy, Default)]
+pub struct NoRoleMemory;
+
+impl RoleMemory for NoRoleMemory {
+    fn recall(&self) -> Option<Vec<u8>> {
+        None
+    }
+
+    fn keep(&self, _: &[u8]) {}
+}
+
+/// Roles kept in a file of Forge's state.
+#[derive(Debug, Clone)]
+pub struct RoleFile {
+    path: PathBuf,
+}
+
+impl RoleFile {
+    /// The memory kept at `path`.
+    pub fn new(path: impl Into<PathBuf>) -> RoleFile {
+        RoleFile { path: path.into() }
+    }
+}
+
+impl RoleMemory for RoleFile {
+    fn recall(&self) -> Option<Vec<u8>> {
+        std::fs::read(&self.path).ok()
+    }
+
+    fn keep(&self, bytes: &[u8]) {
+        // Written aside then renamed: a concurrent command reads the old index or the new one, never half of one.
+        let Some(dir) = self.path.parent() else { return };
+        let aside = dir.join(format!(".roles.{}", std::process::id()));
+        let written = std::fs::create_dir_all(dir).and_then(|()| std::fs::write(&aside, bytes));
+        if written.and_then(|()| std::fs::rename(&aside, &self.path)).is_err() {
+            let _ = std::fs::remove_file(&aside);
+        }
     }
 }
 

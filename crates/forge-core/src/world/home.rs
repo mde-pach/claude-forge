@@ -221,6 +221,11 @@ impl Home {
         self.state.join(repo.as_str())
     }
 
+    /// `<repo-id>/roles`: the files' roles, kept between commands (03.48).
+    pub fn roles_file(&self, repo: &RepoId) -> PathBuf {
+        self.repo_state_dir(repo).join("roles")
+    }
+
     /// `<repo-id>/` for a repository's level, `user/` for the user level (`None`).
     pub fn level_state_dir(&self, repo: Option<&RepoId>) -> PathBuf {
         repo.map_or_else(|| self.user_state_dir(), |r| self.repo_state_dir(r))

@@ -682,6 +682,8 @@ fn s11_39_forge_debug_logs_each_command_and_process() {
     let lines: Vec<forge_tests::Value> = text.lines().map(|l| serde_json::from_str(l).expect("a JSON line")).collect();
     let hooks: Vec<&forge_tests::Value> = lines.iter().filter(|l| l["forge"][0] == "hook").collect();
     assert!(hooks.iter().any(|l| l["forge"][1] == "post-tool" && l["exit"] == 0 && l["ms"].is_u64()), "{text}");
+    #[cfg(unix)]
+    assert!(hooks.iter().all(|l| l["cpu_ms"].is_u64()), "{text}");
     assert!(lines.iter().any(|l| l["ran"].as_str().is_some_and(|r| r.ends_with("git")) && l["pid"].is_u64()), "{text}");
     assert_eq!(plain.batch.context().is_some(), debugged.batch.context().is_some(), "the log changed what was said");
 }

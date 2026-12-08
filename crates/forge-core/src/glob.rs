@@ -9,11 +9,13 @@
 //! segment for that glob alone: each glob of a list is judged on its own.
 //!
 //! A glob that fails to compile is an error at construction: it never silently matches nothing (or the empty path).
+//!
+//! A glob compiles to a linear-time regex. The hidden-segment rule needs a lookahead, which only a backtracking
+//! engine runs; it can only refuse a path that has a hidden segment, so such paths alone are matched by a second,
+//! guarded regex.
 
 use std::collections::HashMap;
 use std::sync::{Mutex, OnceLock};
-
-use fancy_regex::Regex;
 
 /// Whether wildcards match into hidden segments.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -49,7 +51,12 @@ pub struct GlobError {
 #[derive(Debug, Clone)]
 enum Matcher {
     Literal,
-    Regex(Regex),
+    Regex {
+        /// The glob without the hidden-segment guards: exact for a path with no hidden segment.
+        plain: regex::Regex,
+        /// The glob with them, when its dialect skips hidden segments and it has a wildcard a guard applies to.
+        guarded: Option<fancy_regex::Regex>,
+    },
 }
 
 /// One compiled glob.
@@ -80,10 +87,17 @@ impl Glob {
 
     fn compile(pattern: &str, dialect: Dialect) -> Result<Glob, GlobError> {
         let matcher = if has_wildcard(pattern) {
-            let source = format!("^{}$", Compiler { dialect }.source(&pattern.chars().collect::<Vec<_>>(), true));
-            Matcher::Regex(
-                Regex::new(&source).map_err(|e| GlobError { pattern: pattern.to_owned(), reason: e.to_string() })?,
-            )
+            let chars: Vec<char> = pattern.chars().collect();
+            let error = |reason: String| GlobError { pattern: pattern.to_owned(), reason };
+            let plain = Compiler { dialect: Dialect { hidden: Hidden::Matched }, guards: false }.source(&chars, true);
+            let plain = regex::Regex::new(&format!("^{plain}$")).map_err(|e| error(e.to_string()))?;
+            let guarded = Compiler { dialect, guards: true }.source(&chars, true);
+            let guarded = if guarded.contains(GUARD) {
+                Some(fancy_regex::Regex::new(&format!("^{guarded}$")).map_err(|e| error(e.to_string()))?)
+            } else {
+                None
+            };
+            Matcher::Regex { plain, guarded }
         } else {
             Matcher::Literal
         };
@@ -104,7 +118,10 @@ impl Glob {
         dir == &self.pattern[..self.base]
             && match &self.matcher {
                 Matcher::Literal => &self.pattern[self.base..] == rest,
-                Matcher::Regex(r) => r.is_match(rest).unwrap_or(false),
+                Matcher::Regex { guarded: Some(g), .. } if has_hidden_segment(rest) => {
+                    g.is_match(rest).unwrap_or(false)
+                }
+                Matcher::Regex { plain, .. } => plain.is_match(rest),
             }
     }
 
@@ -127,6 +144,11 @@ impl Glob {
             self.is_match(path)
         }
     }
+}
+
+/// Whether a path has a segment starting with `.`: the only paths the hidden-segment guards can refuse.
+fn has_hidden_segment(path: &str) -> bool {
+    path.starts_with('.') || path.contains("/.")
 }
 
 /// Whether a pattern has a wildcard (`*`, `?`, a class or alternatives).
@@ -205,14 +227,19 @@ impl Globs {
     }
 }
 
+/// The hidden-segment guard.
+const GUARD: &str = r"(?!\.)";
+
 struct Compiler {
     dialect: Dialect,
+    /// Whether the regex may use lookaheads (the backtracking engine): else a class excludes `/` by intersection.
+    guards: bool,
 }
 
 impl Compiler {
-    /// `(?!\.)` before a wildcard that starts a segment, when hidden segments are skipped.
+    /// [`GUARD`] before a wildcard that starts a segment, when hidden segments are skipped.
     fn guard(&self, seg_start: bool) -> &'static str {
-        if seg_start && self.dialect.hidden == Hidden::Skipped { r"(?!\.)" } else { "" }
+        if seg_start && self.dialect.hidden == Hidden::Skipped { GUARD } else { "" }
     }
 
     /// A segment that is not hidden (when hidden segments are skipped), possibly empty.
@@ -265,7 +292,8 @@ impl Compiler {
                 |&ch| if matches!(ch, '\\' | ']' | '^' | '[' | '&' | '~') { format!("\\{ch}") } else { ch.to_string() },
             )
             .collect();
-        Some((format!("{}(?!/)[{negated}{body}]", self.guard(seg_start)), end + 1 - i, false))
+        let class = if self.guards { format!("(?!/)[{negated}{body}]") } else { format!("[[{negated}{body}]&&[^/]]") };
+        Some((format!("{}{class}", self.guard(seg_start)), end + 1 - i, false))
     }
 
     /// The `{a,b}` alternatives at `i` (nested braces kept whole), or `None` when it is not closed. The text after

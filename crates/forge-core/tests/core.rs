@@ -156,6 +156,8 @@ fn keypath_inherited_takes_a_text_met_on_the_way() {
 #[case::unclosed_class_is_literal("a[b", "a[b")]
 #[case::unclosed_brace_is_literal("a{b", "a{b")]
 #[case::s03_16_hidden_named(".github/**/*.yml", ".github/workflows/ci.yml")]
+#[case::negated_class_other("a[!x]b", "ayb")]
+#[case::hidden_named_then_wildcard(".github/*.yml", ".github/ci.yml")]
 fn glob_files_dialect_matches(#[case] glob: &str, #[case] path: &str) {
     assert!(Glob::new(glob, Dialect::FILES).expect("a glob").is_match(path), "{glob} on {path}");
 }
@@ -164,6 +166,10 @@ fn glob_files_dialect_matches(#[case] glob: &str, #[case] path: &str) {
 #[case::star_not_across("*.py", "src/a.py")]
 #[case::question_not_slash("a?b", "a/b")]
 #[case::negated_class("v[!0-9].txt", "v7.txt")]
+#[case::negated_class_not_slash("a[!x]b", "a/b")]
+#[case::class_not_slash("a[/]b", "a/b")]
+#[case::s03_16_hidden_class("[.a]env", ".env")]
+#[case::s03_16_hidden_under_double_star("src/**", "src/.cache/a")]
 #[case::literal_other("README.md", "src/README.md")]
 #[case::s03_16_hidden_skipped("**/*.yml", ".github/ci.yml")]
 #[case::s03_16_hidden_star("*", ".env")]

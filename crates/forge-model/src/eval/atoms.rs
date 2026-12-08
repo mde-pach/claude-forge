@@ -61,8 +61,7 @@ impl<'a, 'c> Judge<'a, 'c> {
                 hit(file.map(Seen::File), Seen::NoFile)
             }
             Atom::Sources(globs) => {
-                let non_source =
-                    |p: &str| !facts.roles().is_marked(facts.files(), facts.units(), RoleMarker::NonSource, p);
+                let non_source = |p: &str| !facts.is_marked(RoleMarker::NonSource, p);
                 hit(self.first_file(globs, unit, &non_source).map(Seen::File), Seen::NoFile)
             }
             Atom::Content { files: globs, pattern, places } => self.content(globs, pattern, places, unit),
@@ -140,11 +139,8 @@ impl<'a, 'c> Judge<'a, 'c> {
     /// The first file of the unit one of `roles` matches.
     fn roles(&self, roles: &[RoleName], unit: UnitId) -> (Truth, Seen) {
         let facts = self.facts;
-        let u = facts.units().get(unit);
         let role_file = roles.iter().find_map(|name| {
-            let role = facts.roles().get(name)?;
-            let path =
-                u.files().iter().map(|r| u.path_of(r)).find(|p| role.matches(facts.files(), facts.units(), p))?;
+            let path = facts.role_files_in(name, unit).next()?.to_owned();
             Some(Seen::RoleFile { role: name.clone(), path })
         });
         hit(role_file, Seen::NoRoleFile)

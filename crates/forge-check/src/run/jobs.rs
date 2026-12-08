@@ -255,9 +255,7 @@ fn matches_patterns(facts: &ProjectFacts<'_>, patterns: &FilePatterns, unit_dir:
                 };
                 (*polarity, glob.is_match(p))
             }
-            FilePattern::Role { polarity, role } => {
-                (*polarity, facts.roles().get(role).is_some_and(|r| r.matches(facts.files(), facts.units(), path)))
-            }
+            FilePattern::Role { polarity, role } => (*polarity, facts.has_role(path, role)),
         };
         if m {
             hit = polarity == Polarity::Include;

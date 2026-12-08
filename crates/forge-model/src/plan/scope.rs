@@ -163,11 +163,7 @@ impl<'c> UnitScope<'c> {
                 ScopeEntry::Glob { .. } | ScopeEntry::Role { .. } => {}
             }
         }
-        let unit = facts.units().get(self.unit);
-        let holds_file = |name: &&RoleName| {
-            let role = facts.roles().get(name);
-            role.is_some_and(|r| unit.files().iter().any(|f| r.matches(facts.files(), facts.units(), &unit.path_of(f))))
-        };
+        let holds_file = |name: &&RoleName| facts.role_files_in(name, self.unit).next().is_some();
         (!roles.is_empty() && !roles.iter().any(holds_file)).then_some(roles)
     }
 }

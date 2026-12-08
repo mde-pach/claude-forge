@@ -334,17 +334,10 @@ impl SetupRunner for AppSetupRunner<'_, '_, '_> {
         let entry = catalog.code_entry(code.kind(), code.name());
         let mut roles = BTreeMap::new();
         for role in entry.map(|e| e.roles.as_slice()).unwrap_or_default() {
-            let Some(r) = facts.roles().get(role) else {
+            if facts.roles().get(role).is_none() {
                 continue;
-            };
-            let files: Vec<String> = facts
-                .units()
-                .get(id)
-                .files()
-                .iter()
-                .filter(|p| r.matches(facts.files(), facts.units(), p))
-                .cloned()
-                .collect();
+            }
+            let files: Vec<String> = facts.role_files_in(role, id).map(str::to_owned).collect();
             roles.insert(role.as_str().to_owned(), files);
         }
         let facts_map = facts

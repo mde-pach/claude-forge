@@ -696,6 +696,7 @@ dependencies = [
  "nodejs-semver",
  "percent-encoding",
  "proptest",
+ "regex",
  "rstest",
  "rustix",
  "saphyr-parser",

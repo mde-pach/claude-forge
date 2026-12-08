@@ -5,6 +5,7 @@
 //! The parts are pack data (forge-packs `model::role_config`, typed at load); `parts` and `source` are their one
 //! interpreter.
 
+mod index;
 mod parts;
 mod source;
 
@@ -19,6 +20,7 @@ use forge_packs::{Catalog, ProjectConfig};
 
 use crate::files::RepoFiles;
 use crate::units::Units;
+pub(crate) use index::RoleIndex;
 use parts::from_config;
 
 /// Where a role pattern comes from (03.50).

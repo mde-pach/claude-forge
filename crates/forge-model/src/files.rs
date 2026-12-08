@@ -90,22 +90,12 @@ impl RepoFiles {
         if self.vendored.is_empty() {
             return true;
         }
-        let named: Vec<&str> = glob.split('/').collect();
-        let mut dir = String::new();
-        let mut segments = path.split('/').peekable();
-        while let Some(seg) = segments.next() {
-            if segments.peek().is_none() {
-                break;
-            }
-            if !dir.is_empty() {
-                dir.push('/');
-            }
-            dir.push_str(seg);
-            if self.vendored.contains(&dir) && !named.contains(&seg) {
-                return false;
-            }
-        }
-        true
+        // Each directory of the path, as a prefix of it: no allocation on the path every glob of every file takes.
+        path.match_indices('/').all(|(end, _)| {
+            let dir = &path[..end];
+            let seg = &dir[dir.rfind('/').map_or(0, |i| i + 1)..];
+            !self.vendored.contains(dir) || glob.split('/').any(|g| g == seg)
+        })
     }
 
     /// Whether `glob` matches `rel` (a path relative to `base`, a unit's directory) and reaches it: a glob ending in

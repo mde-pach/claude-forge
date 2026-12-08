@@ -52,6 +52,21 @@ fn say(text: &str) {
     let _ = std::io::stderr().lock().write_all(person_lines(text).as_bytes());
 }
 
+/// This process's own CPU time in milliseconds, the processes it ran aside; `None` where it is not read.
+fn cpu_ms() -> Option<u64> {
+    #[cfg(unix)]
+    {
+        let t = rustix::time::clock_gettime(rustix::time::ClockId::ProcessCPUTime);
+        let secs = u64::try_from(t.tv_sec).ok()?;
+        let nanos = u64::try_from(t.tv_nsec).ok()?;
+        Some(secs * 1000 + nanos / 1_000_000)
+    }
+    #[cfg(not(unix))]
+    {
+        None
+    }
+}
+
 fn run(args: &[OsString]) -> u8 {
     let started = std::time::Instant::now();
     let Ok(world) = World::from_process() else {
@@ -68,6 +83,7 @@ fn run(args: &[OsString]) -> u8 {
             "forge": args.iter().skip(1).map(|a| a.to_string_lossy()).collect::<Vec<_>>(),
             "exit": code,
             "ms": started.elapsed().as_millis(),
+            "cpu_ms": cpu_ms(),
         }),
     );
     code

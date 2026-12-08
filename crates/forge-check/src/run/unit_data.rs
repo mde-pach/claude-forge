@@ -100,7 +100,6 @@ impl Check<'_, '_, '_> {
         if every_role {
             names.extend(facts.roles().all().map(|r| r.name().as_str().to_owned()));
         }
-        let u = facts.units().get(unit);
         let unnamed = names
             .iter()
             .filter(|n| facts.roles().all().any(|r| r.name().as_str() == n.as_str() && r.patterns().is_empty()))
@@ -110,12 +109,7 @@ impl Check<'_, '_, '_> {
             .into_iter()
             .filter_map(|n| {
                 let role = facts.roles().all().find(|r| r.name().as_str() == n)?;
-                let files = u
-                    .files()
-                    .iter()
-                    .map(|f| u.path_of(f))
-                    .filter(|p| role.matches(facts.files(), facts.units(), p))
-                    .collect();
+                let files = facts.role_files_in(role.name(), unit).map(str::to_owned).collect();
                 Some((n, files))
             })
             .collect();

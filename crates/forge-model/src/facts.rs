@@ -16,8 +16,8 @@ use crate::deps::{DepReader, FactNote, UnitDeps};
 use crate::error::FactsError;
 use crate::eval::{Judge, Moment, PlanState, Truth, Verdict};
 use crate::files::RepoFiles;
-use crate::ports::{EcosystemCode, ReadFile};
-use crate::roles::Roles;
+use crate::ports::{EcosystemCode, NoRoleMemory, ReadFile, RoleMemory};
+use crate::roles::{RoleIndex, Roles};
 use crate::units::{UnitId, Units};
 
 /// Where a fact's value is true: the repository (the same on every machine, 03.33) or this machine (03.32, 03.34).
@@ -87,6 +87,7 @@ pub struct ProjectFacts<'c> {
     code: &'c dyn EcosystemCode,
     files: RepoFiles,
     roles: Roles,
+    index: RoleIndex,
     units: Units,
     deps: Vec<UnitDeps>,
     published: BTreeSet<EcosystemId>,
@@ -104,18 +105,20 @@ impl std::fmt::Debug for ProjectFacts<'_> {
 
 impl<'c> ProjectFacts<'c> {
     /// Reads the facts of a repository whose files are `files` (03.14), against the catalog, with `forge.yaml`'s
-    /// role changes (07.34) and the ecosystem code. Fails only on a strict manifest at the root that does not parse
-    /// (03.28).
+    /// role changes (07.34) and the ecosystem code; the files' roles kept in `memory` stand while their key holds
+    /// (03.48). Fails only on a strict manifest at the root that does not parse (03.28).
     pub fn gather(
         catalog: &'c Catalog,
         config: &ProjectConfig,
         code: &'c dyn EcosystemCode,
         mut files: RepoFiles,
+        memory: &dyn RoleMemory,
     ) -> Result<ProjectFacts<'c>, FactsError> {
         let roles = Roles::compute(catalog, config, &files);
         // Vendored directories are found before units, so they are matched from the repository root (03.62).
         files.set_vendored(vendored_dirs(&roles, &files, &Units::root_only(&files)));
         let units = Units::discover(catalog.ecosystems(), &files)?;
+        let index = RoleIndex::build(&roles, &files, &units, memory);
         let mut reader =
             DepReader { eco: catalog.ecosystems(), files: &files, code, locks: BTreeMap::new(), notes: Vec::new() };
         let mut deps = Vec::new();
@@ -129,6 +132,7 @@ impl<'c> ProjectFacts<'c> {
             code,
             files,
             roles,
+            index,
             units,
             deps,
             published,
@@ -151,11 +155,13 @@ impl<'c> ProjectFacts<'c> {
         let files = RepoFiles::new(Vec::new(), Box::new(NoFiles));
         let units = Units::root_only(&files);
         let roles = Roles::compute(catalog, &ProjectConfig::default(), &files);
+        let index = RoleIndex::build(&roles, &files, &units, &NoRoleMemory);
         ProjectFacts {
             catalog,
             code,
             files,
             roles,
+            index,
             units,
             deps: vec![UnitDeps::default()],
             published: BTreeSet::new(),
@@ -181,14 +187,33 @@ impl<'c> ProjectFacts<'c> {
         &self.roles
     }
 
-    /// Whether the repository-relative `path` has `role` here.
+    /// Whether the repository-relative `path` has `role` here: a repository file's roles are read from the index,
+    /// any other path (one not listed yet, a directory's probe) is matched.
     pub fn has_role(&self, path: &str, role: &RoleName) -> bool {
-        self.roles.get(role).is_some_and(|r| r.matches(&self.files, &self.units, path))
+        match self.at(path).and_then(|at| self.index.has(at, role)) {
+            Some(has) => has,
+            None => self.roles.get(role).is_some_and(|r| r.matches(&self.files, &self.units, path)),
+        }
     }
 
     /// Whether `role` holds no file here.
     pub fn role_is_empty(&self, role: &RoleName) -> bool {
-        !self.files.paths().iter().any(|p| self.has_role(p, role))
+        self.index.members(role).is_empty()
+    }
+
+    /// The repository files of `role`, sorted.
+    pub fn role_files(&self, role: &RoleName) -> impl Iterator<Item = &str> {
+        self.index.members(role).iter().map(|at| self.files.paths()[*at].as_str())
+    }
+
+    /// The repository files of `role` in `unit` (the deepest unit holding each), sorted.
+    pub fn role_files_in(&self, role: &RoleName, unit: UnitId) -> impl Iterator<Item = &str> {
+        self.role_files(role).filter(move |p| self.units.of_path(p) == unit)
+    }
+
+    /// The position of a repository file in [`RepoFiles::paths`].
+    fn at(&self, path: &str) -> Option<usize> {
+        self.files.paths().binary_search_by(|p| p.as_str().cmp(path)).ok()
     }
 
     /// The units.
@@ -282,7 +307,10 @@ impl<'c> ProjectFacts<'c> {
 
     /// Whether the repository path is a file of a role carrying `marker` (03.51).
     pub fn is_marked(&self, marker: RoleMarker, path: &str) -> bool {
-        self.roles.is_marked(&self.files, &self.units, marker, path)
+        match self.at(path) {
+            Some(at) => self.index.is_marked(at, marker),
+            None => self.roles.is_marked(&self.files, &self.units, marker, path),
+        }
     }
 }
 

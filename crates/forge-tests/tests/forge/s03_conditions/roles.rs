@@ -1,4 +1,4 @@
-//! 03.39–03.52, 03.62: languages and file roles.
+//! 03.39–03.52, 03.62, 03.64: languages and file roles.
 
 use forge_tests::{Pack, Project, Value, json};
 
@@ -162,6 +162,29 @@ fn s03_47_a_value_outside_the_repository_is_dropped_or_fails_its_part() {
     q.file("acme.toml", "[acme]\ndirs = [\"/etc\", \"spec\"]\n");
     q.file("spec/a.txt", "MARK\n").file("default/a.txt", "MARK\n");
     assert_eq!(q.check().finding_paths("acme/in-configured"), ["default/a.txt"]);
+}
+
+#[test]
+fn s03_64_kept_roles_follow_new_and_deleted_files_and_changed_definitions() {
+    let p = Project::new();
+    p.pack(
+        &Pack::new("acme")
+            .role("configured", configured_role("drop"))
+            .rule("in-configured", in_role("configured", "default/a.txt")),
+    );
+    p.file("acme.toml", "[acme]\ndirs = [\"spec\"]\n");
+    p.file("spec/a.txt", "MARK\n").file("other/a.txt", "MARK\n");
+    assert_eq!(p.check().finding_paths("acme/in-configured"), ["spec/a.txt"]);
+
+    // A file listed since is matched; one deleted since is gone.
+    p.file("spec/b.txt", "MARK\n").remove("spec/a.txt");
+    assert_eq!(p.check().finding_paths("acme/in-configured"), ["spec/b.txt"]);
+
+    // The role's definition changed through its tool config, then through `forge.yaml`.
+    p.file("acme.toml", "[acme]\ndirs = [\"other\"]\n");
+    assert_eq!(p.check().finding_paths("acme/in-configured"), ["other/a.txt"]);
+    p.forge_yaml("roles:\n  configured:\n    add: [\"spec/**\"]\n");
+    assert_eq!(p.check().finding_paths("acme/in-configured"), ["other/a.txt", "spec/b.txt"]);
 }
 
 #[test]
