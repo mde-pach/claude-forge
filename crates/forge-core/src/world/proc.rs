@@ -366,12 +366,25 @@ impl Proc {
                 }
             }
         }
-        Ok(ProcOutput {
+        let out = ProcOutput {
             status,
             stdout: stdout.map(|c| c.take()).unwrap_or_default(),
             stderr: stderr.map(|c| c.take()).unwrap_or_default(),
             took: started.elapsed(),
-        })
+        };
+        super::debug::log(
+            &self.env,
+            serde_json::json!({
+                "ran": inv.program.to_string_lossy(),
+                "args": inv.args.iter().map(|a| a.to_string_lossy()).collect::<Vec<_>>(),
+                "cwd": inv.cwd.as_deref().or(self.env.cwd()).map(|d| d.to_string_lossy()),
+                "exit": format!("{:?}", out.status),
+                "ms": out.took.as_millis(),
+                "stdout_bytes": out.stdout.len(),
+                "stderr_bytes": out.stderr.len(),
+            }),
+        );
+        Ok(out)
     }
 
     /// Starts `inv` detached (spec 12): its own process group, stdio on `/dev/null`, not waited for by the caller.

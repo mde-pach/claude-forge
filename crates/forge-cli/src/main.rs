@@ -53,6 +53,7 @@ fn say(text: &str) {
 }
 
 fn run(args: &[OsString]) -> u8 {
+    let started = std::time::Instant::now();
     let Ok(world) = World::from_process() else {
         if is_hook(args) {
             return 0;
@@ -60,6 +61,19 @@ fn run(args: &[OsString]) -> u8 {
         say(&AppError::NoHome.to_string());
         return Exit::CouldNotRun.code();
     };
+    let code = run_in(&world, args);
+    forge_core::world::debug::log(
+        &world.env,
+        serde_json::json!({
+            "forge": args.iter().skip(1).map(|a| a.to_string_lossy()).collect::<Vec<_>>(),
+            "exit": code,
+            "ms": started.elapsed().as_millis(),
+        }),
+    );
+    code
+}
+
+fn run_in(world: &World, args: &[OsString]) -> u8 {
     let name = program(args);
     let parsed = Cli::command()
         .name(name.clone())
@@ -71,7 +85,7 @@ fn run(args: &[OsString]) -> u8 {
     let grammars = AstGrammars;
     let exe = world.env.current_exe().map_or_else(|| PathBuf::from(forge_core::PROGRAM), Path::to_path_buf);
     let ctx = Context {
-        world: &world,
+        world,
         registry: &registry,
         grammars: &grammars,
         out: &Std,
@@ -90,7 +104,7 @@ fn run(args: &[OsString]) -> u8 {
 
     // 11.35: the version launcher runs first; `--user` commands and user-level hooks run the installed Forge (12.51).
     let at_user_level = parsed.as_ref().is_ok_and(|c| c.command.at_user_level());
-    let launched = if at_user_level { Outcome::Run } else { forge_launcher::launch(&world, args) };
+    let launched = if at_user_level { Outcome::Run } else { forge_launcher::launch(world, args) };
     let hook = parsed.as_ref().is_ok_and(|c| matches!(c.command, Command::Hook(_)));
     let launcher_note = match launched {
         Outcome::Run => None,

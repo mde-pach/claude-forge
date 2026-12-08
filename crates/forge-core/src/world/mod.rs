@@ -3,6 +3,7 @@
 //! or reads the clock any other way (ARCHITECTURE.md design rule 6, enforced by clippy's `disallowed_methods`).
 
 pub mod clock;
+pub mod debug;
 pub mod env;
 pub mod git;
 pub mod home;

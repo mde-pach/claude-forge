@@ -149,6 +149,9 @@ report of `forge check`, the exit codes, and every command and flag.
 - **11.37** `--user` and `--settings-local` together are a usage error.
 - **11.38** `forge pack dump` prints the loaded packs (bundled and project) as one JSON object, each pack with its
   manifest and every item of every kind; it is what the documentation site reads.
+- **11.39** With `FORGE_DEBUG` naming an absolute path, every command and hook appends to that file one JSON line
+  for each process it ran (`ran`, `args`, `cwd`, `exit`, `ms`, `stdout_bytes`, `stderr_bytes`) and one for itself
+  when it ends (`forge`: its arguments, `exit`, `ms`), each with its `pid`; what it prints is unchanged.
 
 ## Formats
 
@@ -295,6 +298,7 @@ Forge reads its environment once, at start.
 | `FORGE_ASK_REVIEW` | `always` / `never`: where an ask is routed. | 09 |
 | `FORGE_EDIT_TYPECHECK` | `always` / `never`: the type check after an edit. | 09 |
 | `FORGE_SNAPSHOT_TIMEOUT` | The Bash snapshot's budget. | 09 |
+| `FORGE_DEBUG` | An absolute path: the debug log (11.39). | 11 |
 | `FORGE_SERVERS` | `off`: no server of any kind is started (06.119). | 06, 09 |
 | `HTTPS_PROXY`, `ALL_PROXY`, `NO_PROXY` | Proxies for every download. | 06, 12 |
 | the selector configuration's `key_variable` | Read by `forge apply --user` only, for the capability selector's key (05.39); never by a hook. | 05 |
