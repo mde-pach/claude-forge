@@ -103,6 +103,11 @@ fn give(
     if !run.advice.is_empty() {
         effects.push(Effect::Advice(run.advice.clone()));
     }
+    // After a Bash edit Claude Code says nothing of a file a hook rewrote: the formatter's rewrite is said (09.59).
+    let caps = match &call.tool {
+        Tool::Shell { .. } => join([caps, formatted(&run.formatted)]),
+        _ => caps,
+    };
     let mut by_file: BTreeMap<String, Vec<String>> = files.iter().map(|f| (f.clone(), Vec::new())).collect();
     by_file.extend(run.by_file.clone());
     match &call.id {
@@ -194,11 +199,6 @@ pub(super) fn post_tool(ctx: &Ctx<'_>, call: &Call, ended: Ended) -> Decision {
             effects.push(failed(&e, "The after-edit check could not run"));
             return Decision::of(Response::context(caps)).with(effects);
         }
-    };
-    // After a Bash edit Claude Code says nothing of a file a hook rewrote: the formatter's rewrite is said (09.59).
-    let caps = match &call.tool {
-        Tool::Shell { .. } => join([caps, formatted(&run.formatted)]),
-        _ => caps,
     };
     let (response, more) = give(ctx, call, &files, &run, caps);
     Decision::of(response).with(effects).with(more)
