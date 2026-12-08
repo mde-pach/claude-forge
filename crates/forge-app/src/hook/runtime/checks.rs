@@ -108,5 +108,5 @@ fn summary(r: &RunResult) -> RunSummary {
         }
     }
     let text = lines.join("\n");
-    RunSummary { verdict, text, by_file, advice, notes: r.output.notes.clone() }
+    RunSummary { verdict, text, by_file, advice, notes: r.output.notes.clone(), formatted: r.formatted.clone() }
 }

@@ -195,8 +195,32 @@ pub(super) fn post_tool(ctx: &Ctx<'_>, call: &Call, ended: Ended) -> Decision {
             return Decision::of(Response::context(caps)).with(effects);
         }
     };
+    // After a Bash edit Claude Code says nothing of a file a hook rewrote: the formatter's rewrite is said (09.59).
+    let caps = match &call.tool {
+        Tool::Shell { .. } => join([caps, formatted(&run.formatted)]),
+        _ => caps,
+    };
     let (response, more) = give(ctx, call, &files, &run, caps);
     Decision::of(response).with(effects).with(more)
+}
+
+/// What each formatter rewrote, one line per formatter: "`a.py` and `b.py` were formatted with ruff."
+fn formatted(rewrote: &[(String, String)]) -> Option<String> {
+    let mut by: BTreeMap<&str, Vec<String>> = BTreeMap::new();
+    for (path, tool) in rewrote {
+        by.entry(tool).or_default().push(format!("`{path}`"));
+    }
+    let lines: Vec<String> = by
+        .into_iter()
+        .map(|(tool, mut paths)| {
+            let last = paths.pop().unwrap_or_default();
+            match paths.is_empty() {
+                true => format!("{last} was formatted with {tool}."),
+                false => format!("{} and {last} were formatted with {tool}.", paths.join(", ")),
+            }
+        })
+        .collect();
+    (!lines.is_empty()).then(|| lines.join("\n"))
 }
 
 /// The text a wake starts with (09.66).

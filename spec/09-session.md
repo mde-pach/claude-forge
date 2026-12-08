@@ -228,7 +228,9 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
   never collected.
 - **09.58** At most the edit-files budget of files are judged per call; Stop judges the rest.
 - **09.59** The collected files are judged by an after-edit run against the turn's base (before the first
-  prompt, against HEAD), and the run's fixes are written to the files at once.
+  prompt, against HEAD), and the run's fixes are written to the files at once. After a Bash call, the files its
+  formatters rewrote are said as context, one line per formatter: `` `a.py` was formatted with ruff. `` (its tool,
+  else its rule); after an edit tool, Claude Code says it itself.
 - **09.60** A file an edit tool writes outside the repository is judged by an after-edit run with the project's rules
   (area `outside`, chapter 08), against its previous copy in the session's outside mirror, and its findings are
   given under its real path. The mirror takes the previous copy at the PreToolUse of the turn's first edit-tool call

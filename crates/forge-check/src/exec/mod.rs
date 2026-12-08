@@ -277,6 +277,9 @@ pub(crate) struct Done {
     pub(crate) notes: Vec<Note>,
     /// The files a fix changed (they are part of the change from now on, 08.34).
     pub(crate) rewrote: Vec<Rewrite>,
+    /// The files its silent action rewrote in place (an after-edit run's formatter, 08.24), and what rewrote them:
+    /// its tool, else its rule.
+    pub(crate) formatted: Vec<(String, String)>,
     /// Its candidates' attribution keys, when its reader compares with a run on the base (06.83).
     pub(crate) rerun: Option<Rerun>,
 }
@@ -300,7 +303,7 @@ pub(crate) struct Rewrite {
 
 impl Done {
     pub(crate) fn of(run: RuleRun) -> Done {
-        Done { run, notes: Vec::new(), rewrote: Vec::new(), rerun: None }
+        Done { run, notes: Vec::new(), rewrote: Vec::new(), formatted: Vec::new(), rerun: None }
     }
 
     pub(crate) fn skipped(skip: Skip) -> Done {

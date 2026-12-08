@@ -130,7 +130,7 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
 
 | Phase | Failure header | Diagnostics attributed by file | Findings only elsewhere | In after-edit runs | In scratch runs | Excerpt lines |
 |---|---|---|---|---|---|---|
-| `format` | `The formatting check failed:` | when `whole` ran | base run, lines compared | `files` action, silently, in place; its actions run alone | no | 15 |
+| `format` | `The formatting check failed:` | when `whole` ran | base run, lines compared | `files` action, silently, in place (the files it rewrote are in the result); its actions run alone | no | 15 |
 | `lint` | `The lint check failed:` | yes | base run, lines compared | fixes, then `files` action | yes | 15 |
 | `codegen` | `The generated code is not up to date:` | no | — | not run | no | 15 |
 | `typecheck` | `The type check failed:` | yes | base run, diagnostics compared | asynchronous (chapter 09) | no | 15 |

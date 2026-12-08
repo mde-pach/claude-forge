@@ -117,6 +117,34 @@ fn s09_59_an_after_edit_run_judges_against_the_base_and_writes_fixes() {
     assert_eq!(p.read("b.txt"), "x DONE\n", "the fix was not written at once");
 }
 
+const SPACE_EQUALS: &str = r#"
+description: Assignments have spaces around their equals sign.
+enforce:
+  - run:
+      phase: format
+      whole: {shell: "! grep -l 'x=1' {files}"}
+      files: {shell: "perl -pi -e 's/x=1/x = 1/' {files}"}
+tests:
+  match: [{files: {app.py: "x=1\n"}}]
+"#;
+
+#[test]
+fn s09_59_b_a_formatters_rewrite_is_said_after_a_bash_edit() {
+    // after a Bash edit Claude Code says nothing of what a hook rewrote; after an Edit or Write it says it itself
+    let p = ready(&[Pack::new("acme").rule("spaced", SPACE_EQUALS)]);
+    let s = p.session();
+    s.prompt("write files");
+
+    let bash = s.bash_through("printf 'x=1\\n' > a.py && printf 'y\\n' > b.py");
+    let write = s.write_through("c.py", "x=1\n");
+
+    assert_eq!(p.read("a.py"), "x = 1\n", "the formatter did not run");
+    bash.post.has_context("`a.py` was formatted with acme/spaced.");
+    bash.post.context_lacks("b.py");
+    assert_eq!(p.read("c.py"), "x = 1\n", "the formatter did not run");
+    write.post.context_lacks("formatted");
+}
+
 #[test]
 fn s09_60_outside_and_scratch_files() {
     let p = ready(&[Pack::new("acme").rule("no-todo", TODO_RULE).rule("scratch", SCRATCH_FIXME)]);

@@ -28,9 +28,11 @@ impl<'c> Check<'_, '_, 'c> {
         let mut records = Vec::new();
         let mut runs = Vec::new();
         let mut rewrote = Vec::new();
+        let mut formatted = Vec::new();
         for Planned { job, done, .. } in planned {
             let Some(mut done) = done else { continue };
             rewrote.extend(done.rewrote.iter().map(|r| r.path.clone()));
+            formatted.append(&mut done.formatted);
             attribute(policy, coverage, &job, &mut done);
             if let RuleRun::Skipped(skip) = &done.run
                 && let Some(n) = skip.note(&job.rule.id)
@@ -70,6 +72,8 @@ impl<'c> Check<'_, '_, 'c> {
         let status = policy.ends(settlement.status());
         rewrote.sort();
         rewrote.dedup();
+        formatted.sort();
+        formatted.dedup();
         RunResult {
             trigger,
             status,
@@ -79,6 +83,7 @@ impl<'c> Check<'_, '_, 'c> {
             checked,
             not_applicable,
             rewrote,
+            formatted,
             hints,
             timings,
         }
