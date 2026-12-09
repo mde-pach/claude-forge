@@ -111,6 +111,8 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
   it read of the repository's files (each file read whole, and each pattern's first matching line in each file it
   asked); and the tool table's answer for each tool and unit it asked. An edit that changes none of these answers
   leaves the plan as it is; otherwise a hook reads it without planning.
+- **09.112** A hook's own work after an edit does not grow with the size of the repository: the tools it runs
+  aside, the same edit costs Forge about as much in a repository ten times larger.
 - **09.21** Without a record, the project has no active policy and the project-level hooks give no opinion on tool
   calls.
 - **09.22** The session plan fails to build when the packs do not load (a load error), `forge.yaml` or the personal

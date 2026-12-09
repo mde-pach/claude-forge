@@ -1,7 +1,8 @@
 //! `condor` (rule `python/no-dead-code`): the declared condor on the unit as it is, and every finding in a file the
 //! change touched, old or new; in another file, only what the change left unused there (a function whose last
-//! caller the change removed), from a second run on a copy of the tree as it was at the base, made only when condor
-//! reports something outside the changed files ([`super::whole`]).
+//! caller the change removed), from a second run on the tree as it was at the base, made only when condor reports
+//! something outside the changed files ([`super::whole`]). That run reads the tree in place: each changed file is
+//! given its base copy with `--shadow-file` (an empty file for one the change added), so nothing is copied.
 //!
 //! - With no change (the whole project) every finding counts.
 //! - What fails is decided by kind and name, not by condor's confidence: an unused import, unreachable code, an
@@ -22,14 +23,14 @@
 
 use std::path::Path;
 
-use forge_sdk::action::{ActionResponse, Attribution, Location, Severity};
+use forge_sdk::action::{ActionResponse, Attribution, Change, Location, Severity};
 use forge_sdk::files::FileView;
 use forge_sdk::tools::{RunDir, ToolCall};
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::Value;
 
-use super::whole::{Located, base_tree, counted, role_dirs};
+use super::whole::{Located, counted, role_dirs};
 use crate::support::{Answer, Call, ExtError, candidate, regex};
 
 /// The data the code reads.
@@ -144,13 +145,14 @@ pub(crate) fn check(call: &Call<'_>) -> Answer {
     let data: CondorData = call.data(DATA)?;
     let skip = role_dirs(call, &data.excluded_roles)?;
     let unit = call.req.unit_dir();
-    let now = scan(call, &data, &skip, &RunDir::Unit(String::new()), &unit)?;
+    let config = Config::read(call.read("pyproject.toml")?, &data.config_tables);
+    let now = scan(call, config.args(&unit, &skip))?;
     let mut hits = match call.change() {
         Some(change) if !now.iter().all(|h| call.is_changed(&h.path)) => {
-            let dest = call.req.tmp.join("condor-base");
-            let files = call.listed_where(&skip, is_source);
-            base_tree(call, &dest, &files, &is_source)?;
-            let base = scan(call, &data, &[], &RunDir::Own(dest.clone()), &dest)?;
+            let config = Config::read(call.before("pyproject.toml")?, &data.config_tables);
+            let mut args = shadows(call, change, &skip)?;
+            args.extend(config.args(&unit, &skip));
+            let base = scan(call, args)?;
             let gone = |p: &str| change.deleted().any(|d| d == p);
             counted(&now, &base, &|p| call.is_changed(p), &gone)
         }
@@ -203,11 +205,34 @@ fn is_source(f: &str) -> bool {
     f.ends_with(".py") || f.ends_with(".pyi") || f == "pyproject.toml"
 }
 
-/// condor on the tree at `root` (absolute, where `dir` runs), `skip` the unit-relative directories it does not
-/// scan: the tool file's `dead-code` operation, read by its reader (a run that could not scan is a skip).
-fn scan(call: &Call<'_>, data: &CondorData, skip: &[String], dir: &RunDir, root: &Path) -> Result<Vec<Hit>, ExtError> {
-    let config = Config::read(&FileView::new(root), &data.config_tables)?;
-    let run = ToolCall::new(CONDOR, "dead-code").args(config.args(root, skip)).dir(dir.clone());
+/// The unit as it was at the base, for condor: each changed source of the unit (`skip` aside) read from its base
+/// copy, or from an empty file when the base has none (an added file), as `--shadow-file` arguments.
+fn shadows(call: &Call<'_>, change: &Change, skip: &[String]) -> Result<Vec<String>, ExtError> {
+    let empty = call.req.tmp.join("condor-empty");
+    let skipped = |f: &str| skip.iter().any(|d| f.starts_with(&format!("{d}/")));
+    // a changed file still there is the unit's when the unit lists it; a deleted one is taken as the base had it
+    let ours = |f: &String| !change.existing.contains(f) || call.req.listing.contains(f);
+    let mut out = Vec::new();
+    for f in change.changed.iter().filter(|f| is_source(f) && !skipped(f) && ours(f)) {
+        let shadow = match change.base_copy(f) {
+            Some(copy) => copy,
+            None if change.existing.contains(f) => {
+                if !empty.exists() {
+                    std::fs::write(&empty, "").map_err(|source| ExtError::Write { path: empty.clone(), source })?;
+                }
+                empty.clone()
+            }
+            None => continue,
+        };
+        out.extend(["--shadow-file".to_owned(), f.clone(), shadow.display().to_string()]);
+    }
+    Ok(out)
+}
+
+/// condor on the unit with `args`: the tool file's `dead-code` operation, read by its reader (a run that could not
+/// scan is a skip).
+fn scan(call: &Call<'_>, args: Vec<String>) -> Result<Vec<Hit>, ExtError> {
+    let run = ToolCall::new(CONDOR, "dead-code").args(args).dir(RunDir::Unit(String::new()));
     Ok(call
         .read_tool(&run)?
         .into_iter()
@@ -231,9 +256,10 @@ struct Config {
 }
 
 impl Config {
-    fn read(tree: &FileView, tables: &[String]) -> Result<Config, ExtError> {
-        let Some(doc) = tree.read_text("pyproject.toml")?.and_then(|t| forge_core::toml_doc::parse(&t).ok()) else {
-            return Ok(Config::default());
+    /// The config in `pyproject` (the file's text, `None`: no file).
+    fn read(pyproject: Option<String>, tables: &[String]) -> Config {
+        let Some(doc) = pyproject.and_then(|t| forge_core::toml_doc::parse(&t).ok()) else {
+            return Config::default();
         };
         let tables: Vec<&Value> = tables.iter().filter_map(|n| n.split('.').try_fold(&doc, |t, k| t.get(k))).collect();
         let list = |k: &str| -> Vec<String> {
@@ -243,7 +269,7 @@ impl Config {
                 _ => Vec::new(),
             }
         };
-        Ok(Config { paths: list("paths"), exclude: list("exclude") })
+        Config { paths: list("paths"), exclude: list("exclude") }
     }
 
     /// condor's arguments for the tree at `root` (absolute), `skip` the unit-relative directories not scanned.

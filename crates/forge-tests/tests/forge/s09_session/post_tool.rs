@@ -312,3 +312,60 @@ fn s09_107_concurrent_hooks_never_lose_each_others_updates() {
         batch.has_context(&format!("f{i}.txt:1"));
     }
 }
+
+/// A project of `n` files in the proportions of a real one: Python packages (two thirds), their docs, YAML configs
+/// and shell scripts, under nested directories; applied and committed.
+fn sized_project(n: usize) -> Project {
+    let p = Project::new();
+    p.file("pyproject.toml", "[project]\nname = \"shop\"\nversion = \"0\"\n");
+    // As in a real project, most modules use what they define; one in a hundred has dead code a whole-project tool
+    // reports, so the findings grow with the repository at a realistic rate.
+    for i in 0..n {
+        let (dir, file, text) = match i % 6 {
+            0..4 if i % 100 == 0 => (format!("shop/p{}/m{}", i / 300, i / 20), format!("f{i}.py"), format!("def dead{i}() -> int:\n    return 1\n")),
+            0..4 => (format!("shop/p{}/m{}", i / 300, i / 20), format!("f{i}.py"), "def f() -> int:\n    return 1\n\n\nprint(f())\n".to_owned()),
+            4 => (format!("docs/d{}", i / 50), format!("page{i}.md"), "# Page\n\nText.\n".to_owned()),
+            _ => (format!("deploy/c{}", i / 50), format!("conf{i}.yml"), "key: value\n".to_owned()),
+        };
+        p.file(&format!("{dir}/{file}"), &text);
+    }
+    p.file("shop/__init__.py", "").file("shop/edited.py", "def g() -> int:\n    return 1\n");
+    p.commit("init");
+    p.apply();
+    p.commit("apply");
+    p
+}
+
+/// Forge's own CPU time (the tools it ran aside) in the post-tool of one edit of `shop/edited.py`: the least of
+/// three edits, each after the one before was carried through.
+fn post_tool_cpu(p: &Project) -> u64 {
+    let log = p.tmp().join("debug.log");
+    let s = p.session().env("FORGE_DEBUG", &log.display().to_string());
+    s.session_start("startup");
+    (0..3)
+        .map(|i| {
+            let _ = fs::remove_file(&log);
+            s.write_through("shop/edited.py", &format!("def g() -> int:\n    return {i}\n"));
+            let text = fs::read_to_string(&log).expect("the debug log");
+            text.lines()
+                .map(|l| serde_json::from_str::<forge_tests::Value>(l).expect("a JSON line"))
+                .find(|l| l["forge"][0] == "hook" && l["forge"][1] == "post-tool")
+                .and_then(|l| l["cpu_ms"].as_u64())
+                .expect("the post-tool's CPU time")
+        })
+        .min()
+        .unwrap_or_default()
+}
+
+#[test]
+#[cfg(unix)]
+fn s09_112_a_hooks_own_work_after_an_edit_does_not_grow_with_the_repository() {
+    let (small, large) = (sized_project(500), sized_project(5000));
+
+    let (a, b) = (post_tool_cpu(&small), post_tool_cpu(&large));
+
+    eprintln!("post-tool CPU: {a} ms at 500 files, {b} ms at 5000");
+    // Ten times the files: Forge's own work stays within twice as much (listing the files is the only part that may
+    // grow, and it is small).
+    assert!(b <= 2 * a.max(25), "post-tool CPU: {a} ms at 500 files, {b} ms at 5000");
+}
