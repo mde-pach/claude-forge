@@ -38,7 +38,19 @@ versions:
         "settings": [--print-config, '{args}']
 operations:
   "lint": {rest: true}
-  "lint-files": {rest: true, files: many}
+  # ESLint's language server answers it file by file, written as `eslint --format json` prints
+  # it (exit 1 on any error)
+  "lint-files":
+    rest: true
+    files: many
+    served:
+      by: eslint server
+      ask: textDocument/diagnostic
+      json:
+        file: {filePath: "{path}", messages: ["{diagnostics}"]}
+        diagnostic: {ruleId: "{code}", severity: "{level}", message: "{message}", line: "{line}", column: "{column}"}
+      levels: {"1": "2", "2": "1"}
+      fails: ["2"]
   "lint-json": {rest: true, files: many}
   "settings": {rest: true}
 usage: {exit: [2], pattern: "^Invalid (option .--|value for option )"}
@@ -95,3 +107,36 @@ diagnostics:
   lines:
     - header: '^(?P<path>/\S*)$'
       pattern: '^\s+(?P<line>[0-9]+):(?P<column>[0-9]+)\s+(error|warning)\s+(?P<message>.*?)(\s{2,}(?P<code>[@a-z0-9][@a-z0-9/-]*))?$'
+serve:
+  types:
+    language: typescript
+    label: ESLint
+    watch: [ts, tsx, mts, cts, js, jsx, mjs, cjs]
+    servers:
+      - name: eslint server
+        run:
+          - {tool: eslint-server}
+        args: [--stdio]
+        languages: {ts: typescript, mts: typescript, cts: typescript, tsx: typescriptreact, jsx: javascriptreact, "*": javascript}
+        capabilities: {diagnostic: {}}
+        # the settings VS Code's ESLint extension sends (its server reads them all); `options` are
+        # the ESLint class's, `overrideConfigFile` the personal layer `-c` gives the command line
+        configuration:
+          "":
+            validate: "on"
+            packageManager: npm
+            # ESLint 9's and 10's `ESLint` class reads the flat config; the server's flat-config
+            # switch looks for 8.x's `FlatESLint`, which 10 no longer exports (verified 10.13.0)
+            useESLintClass: true
+            experimental: {useFlatConfig: false}
+            codeAction: {disableRuleComment: {enable: false, location: separateLine}, showDocumentation: {enable: false}}
+            codeActionOnSave: {mode: all}
+            format: false
+            quiet: false
+            onIgnoredFiles: "off"
+            options: {overrideConfigFile: "{personal_layer}"}
+            rulesCustomizations: []
+            run: onType
+            problems: {shortenToSingleLine: false}
+            nodePath: null
+            workingDirectory: {mode: location}

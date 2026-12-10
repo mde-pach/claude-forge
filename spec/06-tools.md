@@ -659,7 +659,10 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   re-sends the files whose text changed since. Each diagnostic of a file under the run's directory becomes one line
   of `line`, and the lines, in path then position order, are the output the operation's reader reads: `{path}` from
   the run's directory, `{line}` and `{column}` from 1, `{level}` the word `levels` gives its severity (`*`: any other;
-  a severity with no word is not printed), `{code}`, `{message}` its first line. The run exits 1 when a diagnostic's
+  a severity with no word is not printed), `{code}`, `{message}` its first line. With `json` instead, the output is
+  a JSON list of one `json.file` per file, rendered with `{path}`, in which a list item `"{diagnostics}"` is the
+  file's diagnostics, each `json.diagnostic` rendered with `line`'s placeholders; a string that is only one
+  placeholder whose value is a whole number is that number. A served operation has one of `line` and `json`. The run exits 1 when a diagnostic's
   level is in `fails`, else 0. A served operation that its type service does not answer runs its command line. A
   `served.by` that is not a server of the tool's `serve.types`, a `served.files` that is not an operation of the tool,
   and a `served.files` with `workspace/diagnostic` are refused at load.
@@ -669,7 +672,7 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 - **06.156** A served operation's run at the base of a change (chapter 08) asks the same server with each changed file
   shown as the base has it, in memory, then shown as it is on disk again: no copy of the base tree is made. A change
   that adds or deletes a file of the server's language (its `watch` extensions) runs at a copy of the base tree, since
-  a server reads the disk for which files exist.
+  a server reads the disk for which files exist; so does a run whose server does not answer.
 - **06.143** `serve.types.code` names the `type-service` code entry (chapter 02) that asks the language's code
   questions: one declared by the tool's pack or a pack it composes (02.44); naming another kind is refused at load. A
   `types` section without it starts its server over LSP and answers only the operations it serves (06.155); a code
@@ -775,7 +778,7 @@ packages: {pypi: ruff}
 | `stdin` | `false` | Reads its input on stdin. Never read as a usage error. |
 | `base` | `false` | Takes `{base}`. |
 | `formats` | `false` | Formats bytes: the tool is a formatter (06.148). |
-| `served` | none | `by` (a `serve.types` server's name), `ask` (an LSP method: `workspace/diagnostic`, `textDocument/diagnostic`, `textDocument/publishDiagnostics`), `files?` (an operation listing a whole run's files, for a file-by-file ask), `line` (a template of `{path}`, `{line}`, `{column}`, `{level}`, `{code}`, `{message}`), `levels` (LSP severity `1`–`4` or `*` → level word), `fails` (levels that make the run exit 1): a server answers it (06.155). |
+| `served` | none | `by` (a `serve.types` server's name), `ask` (an LSP method: `workspace/diagnostic`, `textDocument/diagnostic`, `textDocument/publishDiagnostics`), `files?` (an operation listing a whole run's files, for a file-by-file ask), `json?` (`file`, `diagnostic`: templates of a JSON output, in place of `line`), `line` (a template of `{path}`, `{line}`, `{column}`, `{level}`, `{code}`, `{message}`), `levels` (LSP severity `1`–`4` or `*` → level word), `fails` (levels that make the run exit 1): a server answers it (06.155). |
 
 Reader placeholders (`{config}` and the other names in `writes`, `{report}`, `{scratch}`, `{cache}`, `{dir}`) are
 declared by the operation's reader and validated against it (06.38). `{state_dir}` is the calling rule's state

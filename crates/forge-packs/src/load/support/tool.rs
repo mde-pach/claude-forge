@@ -160,6 +160,10 @@ fn check_served(
             let p = format!("/operations/{op}/served/by");
             ctx.issues.error(file, p, format!("{} is not a server of this tool's serve.types", served.by));
         }
+        if served.line.is_some() == served.json.is_some() {
+            let p = format!("/operations/{op}/served");
+            ctx.issues.error(file, p, "a served operation's output is written by one of line and json".to_owned());
+        }
         match &served.files {
             Some(_) if !served.ask.per_file() => {
                 let p = format!("/operations/{op}/served/files");

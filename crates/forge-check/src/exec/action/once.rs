@@ -65,7 +65,7 @@ impl One<'_> {
             OpOutcome::Ran(out)
         } else if exec.overlay.is_some() {
             let why = "its server did not answer".to_owned();
-            return (Ended::Skipped(Skip::CouldNotStart(why)), command);
+            return (Ended::Skipped(Skip::Unserved(why)), command);
         } else if self.reader.is_some_and(|r| r.shared) {
             let key = format!("{}\0{}\0{command}\0{}", exec.root.display(), job.unit.dir, inputs.files.join("\0"));
             exec.shared.outcome(key, || self.bound.run(&runner, &inputs))

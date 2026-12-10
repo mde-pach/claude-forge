@@ -251,6 +251,21 @@ A file-by-file ask serves a run given no files when `files` names an operation o
 line: `tsc`'s check asks `tsc --lsp` about exactly the files `tsc --listFilesOnly` names. The files asked stay open in
 the server, as in an editor, and later asks re-send only the ones that changed.
 
+A command line that prints JSON is written with `json` instead of `line`: a template of one file's object, whose
+`"{diagnostics}"` item is its diagnostics, and of one diagnostic's. ESLint's `lint-files`:
+
+```yaml
+# packs/typescript/eslint/tools/eslint.yaml (excerpt)
+served:
+  by: eslint server
+  ask: textDocument/diagnostic
+  json:
+    file: {filePath: "{path}", messages: ["{diagnostics}"]}
+    diagnostic: {ruleId: "{code}", severity: "{level}", message: "{message}", line: "{line}", column: "{column}"}
+  levels: {"1": "2", "2": "1"}       # LSP's error is ESLint's 2
+  fails: ["2"]
+```
+
 Each diagnostic is written as one line of `line`, exactly as the command line prints it, so the operation's reader reads
 the served output unchanged; a severity `levels` gives no word is not printed (`tsc` never prints the server's
 suggestions). The server is asked only when the operation runs from the unit's directory with no arguments, and the

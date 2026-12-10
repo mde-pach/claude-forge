@@ -917,8 +917,23 @@
           "default": null
         },
         "line": {
-          "type": "string",
-          "description": "A diagnostic's line: `{path}` (from the run's directory), `{line}`, `{column}` (from 1), `{level}`, `{code}`,\n`{message}` (its first line)."
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "A diagnostic's line: `{path}` (from the run's directory), `{line}`, `{column}` (from 1), `{level}`, `{code}`,\n`{message}` (its first line). Absent: `json` writes the output.",
+          "default": null
+        },
+        "json": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ServedJson"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "For a command line that prints JSON: the output is a list of one `file` per file asked."
         },
         "levels": {
           "type": "object",
@@ -939,7 +954,6 @@
       "required": [
         "by",
         "ask",
-        "line",
         "levels"
       ],
       "description": "How a server of the tool answers an operation (06.155): what it is asked, and each diagnostic it gives as a line\nof the command line's output, which the operation's reader reads as it reads that output."
@@ -952,6 +966,23 @@
         "textDocument/publishDiagnostics"
       ],
       "description": "What a server is asked for an operation (06.155): an LSP method, whose answer the protocol defines."
+    },
+    "ServedJson": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "description": "One file's object."
+        },
+        "diagnostic": {
+          "description": "One diagnostic's object."
+        }
+      },
+      "required": [
+        "file",
+        "diagnostic"
+      ],
+      "description": "The JSON a served operation's output is (06.155): a list of one `file` per file, each the template of the file\n(`{path}`), where a list item `\"{diagnostics}\"` is its diagnostics, each the template `diagnostic` (`line`'s\nplaceholders). A string that is only one placeholder whose value is a whole number is that number."
     },
     "Usage": {
       "type": "object",

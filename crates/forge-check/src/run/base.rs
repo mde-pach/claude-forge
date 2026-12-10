@@ -9,7 +9,7 @@ use super::{Check, Planned};
 use crate::change::{Coverage, Ground};
 use crate::error::CheckError;
 use crate::exec::{self, ActionMode, Done, Exec, Job, Work};
-use crate::outcome::{Candidate, Origin, Part, Ran, RuleRun};
+use crate::outcome::{Candidate, Origin, Part, Ran, RuleRun, Skip};
 use crate::policy::{BaseComparison, BranchBase, Elsewhere, RunPolicy, traits};
 
 impl<'c> Check<'_, '_, 'c> {
@@ -160,11 +160,15 @@ impl<'c> Check<'_, '_, 'c> {
         let Work::Run { check, mode, voice } = job.work else {
             return Err("it is not a run".to_owned());
         };
-        // 06.156: an operation a running server serves is asked again with the base's texts, not run on a copy
+        // 06.156: an operation a running server serves is asked again with the base's texts, not run on a copy;
+        // when its server does not answer, the copy is run after all
         if served(exec, job, mode, check, change) {
             let overlay = overlay(change);
             let at_base = Exec { overlay: Some(&overlay), ..exec.clone() };
-            return Ok(exec::action::run_check(&at_base, job, check, mode, voice));
+            let done = exec::action::run_check(&at_base, job, check, mode, voice);
+            if !matches!(done.run, RuleRun::Skipped(Skip::Unserved(_))) {
+                return Ok(done);
+            }
         }
         let tree = self.base_tree(exec, tree, change).as_ref().map_err(Clone::clone)?;
         if !tree.env.is_empty() && matches!(mode.action(check), Action::Tool { .. }) {

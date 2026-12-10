@@ -372,8 +372,8 @@ impl Service<'_> {
                     Response { diagnostics: Some(d), ..Response::default() }
                 }),
             },
-            Request::Served { slot, by, .. } if !self.runs(&slot, &by) => {
-                Response::failed(Failure::Failed, format!("the {slot} server is not {by}"))
+            Request::Served { slot, by, .. } if self.not_by(&slot, &by).is_some() => {
+                Response::failed(Failure::Failed, self.not_by(&slot, &by).unwrap_or_default())
             }
             Request::Served { slot, asked, .. } => match self.server(&slot) {
                 Err(e) => self.unavailable(&slot, e),
@@ -390,9 +390,14 @@ impl Service<'_> {
         r
     }
 
-    /// Whether `lang`'s server is the one named `by`.
-    fn runs(&self, lang: &str, by: &str) -> bool {
-        self.config.languages.get(lang).and_then(|l| l.launch.as_ref().ok()).is_some_and(|l| l.server.name == by)
+    /// Why `slot`'s server is not the one named `by`, when it is not: it is another, or none can run.
+    fn not_by(&self, slot: &str, by: &str) -> Option<String> {
+        match self.config.languages.get(slot).map(|l| (&l.label, &l.launch)) {
+            None => Some(format!("the type service has no {slot} server")),
+            Some((_, Ok(l))) if l.server.name == by => None,
+            Some((_, Ok(l))) => Some(format!("the {slot} server is {}, not {by}", l.server.name)),
+            Some((label, Err(why))) => Some(format!("{label} cannot run: {why}")),
+        }
     }
 
     fn unavailable(&self, lang: &str, why: String) -> Response {

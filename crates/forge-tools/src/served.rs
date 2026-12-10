@@ -12,15 +12,17 @@ use serde_json::Value;
 use crate::output::ToolOutput;
 
 /// The output of `served` for `files`, as a run from `run_dir` (absolute) prints it: the diagnostics of the files under
-/// it, one line each, in path then position order; exit 1 when one is at a level of `fails`, else 0.
+/// it, one line each in path then position order, or the JSON list of the files; exit 1 when one is at a level of
+/// `fails`, else 0.
 pub fn output(served: &Served, files: &[ServedFile], run_dir: &Path) -> ToolOutput {
-    let mut lines: Vec<((String, u64, u64), String)> = Vec::new();
     let mut fails = false;
+    let mut by_file: Vec<(String, Vec<Values>)> = Vec::new();
     for f in files {
         let Ok(rel) = f.path.strip_prefix(run_dir) else {
             continue;
         };
         let path = rel.to_string_lossy().into_owned();
+        let mut diagnostics = Vec::new();
         for d in &f.items {
             let Some(level) = level(served, d) else {
                 continue;
@@ -35,21 +37,76 @@ pub fn output(served: &Served, files: &[ServedFile], run_dir: &Path) -> ToolOutp
                 _ => String::new(),
             };
             let message = d["message"].as_str().unwrap_or_default().lines().next().unwrap_or_default().to_owned();
-            let text = template::render(&served.line, |name| match name {
-                "path" => Some(path.clone()),
-                "line" => Some(line.to_string()),
-                "column" => Some(column.to_string()),
-                "level" => Some(level.clone()),
-                "code" => Some(code.clone()),
-                "message" => Some(message.clone()),
-                _ => None,
-            });
-            lines.push(((path.clone(), line, column), text));
+            diagnostics.push(Values { path: path.clone(), line, column, level, code, message });
         }
+        diagnostics.sort_by_key(|v| (v.line, v.column));
+        by_file.push((path, diagnostics));
     }
-    lines.sort();
-    let stdout = lines.into_iter().map(|(_, l)| l + "\n").collect();
+    by_file.sort_by(|a, b| a.0.cmp(&b.0));
+    let stdout = match (&served.line, &served.json) {
+        (Some(template), _) => by_file
+            .iter()
+            .flat_map(|(_, ds)| ds.iter().map(|v| template::render(template, |n| v.get(n)) + "\n"))
+            .collect(),
+        (None, Some(json)) => {
+            let files = by_file.iter().map(|(path, ds)| {
+                let diagnostics: Vec<Value> = ds.iter().map(|v| filled(&json.diagnostic, &|n| v.get(n), &[])).collect();
+                filled(&json.file, &|n| (n == "path").then(|| path.clone()), &diagnostics)
+            });
+            Value::Array(files.collect()).to_string()
+        }
+        (None, None) => String::new(),
+    };
     ToolOutput { status: ExitStatus::Exited(i32::from(fails)), stdout, stderr: String::new() }
+}
+
+/// One diagnostic's placeholders.
+struct Values {
+    path: String,
+    line: u64,
+    column: u64,
+    level: String,
+    code: String,
+    message: String,
+}
+
+impl Values {
+    fn get(&self, name: &str) -> Option<String> {
+        Some(match name {
+            "path" => self.path.clone(),
+            "line" => self.line.to_string(),
+            "column" => self.column.to_string(),
+            "level" => self.level.clone(),
+            "code" => self.code.clone(),
+            "message" => self.message.clone(),
+            _ => return None,
+        })
+    }
+}
+
+/// A JSON template filled: each string rendered (one that is only a placeholder with a whole number is that
+/// number), and in a list, an item `"{diagnostics}"` replaced by `diagnostics`.
+fn filled(t: &Value, value: &dyn Fn(&str) -> Option<String>, diagnostics: &[Value]) -> Value {
+    match t {
+        Value::String(s) => {
+            let lone = s.strip_prefix('{').and_then(|r| r.strip_suffix('}')).filter(|n| !n.contains(['{', '}']));
+            match lone.and_then(value) {
+                Some(v) => v.parse::<i64>().map_or(Value::String(v), Value::from),
+                None => Value::String(template::render(s, value)),
+            }
+        }
+        Value::Array(items) => Value::Array(
+            items
+                .iter()
+                .flat_map(|i| match i.as_str() {
+                    Some("{diagnostics}") => diagnostics.to_vec(),
+                    _ => vec![filled(i, value, diagnostics)],
+                })
+                .collect(),
+        ),
+        Value::Object(m) => Value::Object(m.iter().map(|(k, v)| (k.clone(), filled(v, value, diagnostics))).collect()),
+        other => other.clone(),
+    }
 }
 
 /// A diagnostic's level word: its severity's, else `*`'s (a diagnostic with no severity is an error, as LSP says);

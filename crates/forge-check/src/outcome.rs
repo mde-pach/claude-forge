@@ -49,6 +49,9 @@ pub enum Skip {
     NeedsTypeService(String),
     /// Its action skipped itself (a shell command's exit 77, a function's or extension's skip), saying why.
     ByAction(String),
+    /// At a change's base, the server shown the base's texts did not answer: the base tree's copy is run instead
+    /// (06.156).
+    Unserved(String),
 }
 
 impl Skip {
@@ -76,6 +79,7 @@ impl Skip {
                 format!("not enforced: its matches need the type service, which is not available ({why})"),
             ),
             Skip::ByAction(why) => note(NoteKind::NotEnforced, format!("skipped: {why}")),
+            Skip::Unserved(why) => note(NoteKind::ForgeFailure, format!("not checked at the base: {why}")),
         }
     }
 }

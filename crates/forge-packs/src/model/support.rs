@@ -203,13 +203,29 @@ pub struct Served {
     #[serde(default)]
     pub files: Option<String>,
     /// A diagnostic's line: `{path}` (from the run's directory), `{line}`, `{column}` (from 1), `{level}`, `{code}`,
-    /// `{message}` (its first line).
-    pub line: String,
+    /// `{message}` (its first line). Absent: `json` writes the output.
+    #[serde(default)]
+    pub line: Option<String>,
+    /// For a command line that prints JSON: the output is a list of one `file` per file asked.
+    #[serde(default)]
+    pub json: Option<ServedJson>,
     /// The `{level}` of each LSP severity (`"1"` error to `"4"` hint; `"*"`: any other).
     pub levels: BTreeMap<String, String>,
     /// The levels a diagnostic of which makes the run exit 1, as the command line does; else it exits 0.
     #[serde(default)]
     pub fails: Vec<String>,
+}
+
+/// The JSON a served operation's output is (06.155): a list of one `file` per file, each the template of the file
+/// (`{path}`), where a list item `"{diagnostics}"` is its diagnostics, each the template `diagnostic` (`line`'s
+/// placeholders). A string that is only one placeholder whose value is a whole number is that number.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ServedJson {
+    /// One file's object.
+    pub file: serde_json::Value,
+    /// One diagnostic's object.
+    pub diagnostic: serde_json::Value,
 }
 
 /// What a server is asked for an operation (06.155): an LSP method, whose answer the protocol defines.
