@@ -225,12 +225,37 @@ configuration:
         extra-paths: ["{import_folders}"]        # one item per provided folder
 ```
 
+A server that takes its settings at start reads them from `initialization` (its `initializationOptions`), templated
+the same way; `{personal_layer}` names the personal layer the command line gets (`--config` for ruff):
+
+```yaml
+# packs/python/tools/ruff.yaml (excerpt)
+initialization:
+  settings:
+    configuration: "{personal_layer}"
+```
+
 A `serve.types` section without `code` needs no Rust at all: Forge drives its server over LSP and it answers only the
-operations it serves. `code` is for a language whose rules ask code questions (`ast-grep` `where`).
+operations it serves, in a slot of its own, so a linter's server runs beside the language's type checker. `code` is
+for a language whose rules ask code questions (`ast-grep` `where`).
+
+`ask` is the LSP method the server answers with:
+
+| `ask` | Serves | Example |
+|---|---|---|
+| `workspace/diagnostic` | a run given no files: every file's diagnostics | ty |
+| `textDocument/diagnostic` | a run given files, each asked in turn | ruff's `lint` |
+| `textDocument/publishDiagnostics` | the same, for a server that only pushes diagnostics | |
+
+A file-by-file ask serves a run given no files when `files` names an operation of the tool that lists them, one per
+line: `tsc`'s check asks `tsc --lsp` about exactly the files `tsc --listFilesOnly` names. The files asked stay open in
+the server, as in an editor, and later asks re-send only the ones that changed.
 
 Each diagnostic is written as one line of `line`, exactly as the command line prints it, so the operation's reader reads
-the served output unchanged. The server is asked only when the operation runs on the whole unit, with no arguments,
-and the unit's type service is running; otherwise the command line runs. At the base of a change, the server is shown
+the served output unchanged; a severity `levels` gives no word is not printed (`tsc` never prints the server's
+suggestions). The server is asked only when the operation runs from the unit's directory with no arguments, and the
+unit's type service is running; otherwise the command line runs. An operation that keeps state between runs names
+`{state_dir}`, the calling rule's own directory, in its template rather than taking it as an argument. At the base of a change, the server is shown
 the changed files' base texts in memory instead of Forge building a copy of the base tree. When the change adds or
 deletes a file of the server's language, the copy is built after all.
 

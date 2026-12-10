@@ -3,11 +3,11 @@
 //! [`Clients`] is the SDK's `LanguageClients` port over it (resolution 116), which the type service hands each
 //! language's `start`.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 use std::io::{BufRead, Write};
 use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
 use std::sync::mpsc::{self, RecvTimeoutError, Sender};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Condvar, Mutex};
 use std::time::Duration;
 
 use forge_core::world::proc::{Invocation, Proc};
@@ -67,6 +67,12 @@ pub fn write_line(w: &mut (impl Write + ?Sized), msg: &Value) -> std::io::Result
 
 type Waiting = Arc<Mutex<HashMap<i64, Sender<Result<Value, String>>>>>;
 
+/// The server's notifications not yet taken, the oldest dropped past [`NOTICES_KEPT`].
+type Notices = Arc<(Mutex<VecDeque<(String, Value)>>, Condvar)>;
+
+/// How many notifications a connection keeps for its client.
+const NOTICES_KEPT: usize = 10_000;
+
 /// What starting a connection needs beyond the launch.
 #[derive(Clone, Copy)]
 pub struct ClientWorld<'a> {
@@ -83,6 +89,7 @@ pub struct Connection {
     child: Child,
     wire: Arc<dyn Wire>,
     waiting: Waiting,
+    notices: Notices,
     next: AtomicI64,
     alive: Arc<AtomicBool>,
     waits: Waits,
@@ -101,6 +108,7 @@ impl Connection {
         let invocation = Invocation::new(program).args(args).cwd(&launch.root);
         let wire: Arc<dyn Wire> = Arc::from(wire);
         let waiting: Waiting = Arc::default();
+        let notices: Notices = Arc::default();
         let alive = Arc::new(AtomicBool::new(true));
         let spawn = Spawn {
             proc: world.proc,
@@ -110,7 +118,7 @@ impl Connection {
             reads: Framing::Frame,
         };
         let on_message = {
-            let (wire, waiting) = (wire.clone(), waiting.clone());
+            let (wire, waiting, notices) = (wire.clone(), waiting.clone(), notices.clone());
             move |input: &crate::child::Input, body: String| {
                 match wire.incoming(&serde_json::from_str(&body).unwrap_or(Value::Null)) {
                     Incoming::Request(reply) => {
@@ -119,6 +127,16 @@ impl Connection {
                     Incoming::Answer(id, answer) => {
                         if let Some(tx) = waiting.lock().ok().and_then(|mut w| w.remove(&id)) {
                             let _ = tx.send(answer);
+                        }
+                    }
+                    Incoming::Notice(method, params) => {
+                        let (kept, arrived) = &*notices;
+                        if let Ok(mut q) = kept.lock() {
+                            if q.len() == NOTICES_KEPT {
+                                q.pop_front();
+                            }
+                            q.push_back((method, params));
+                            arrived.notify_all();
                         }
                     }
                     Incoming::Other => {}
@@ -140,6 +158,7 @@ impl Connection {
             child,
             wire,
             waiting,
+            notices,
             next: AtomicI64::new(0),
             alive,
             waits: *world.waits,
@@ -184,6 +203,20 @@ impl LanguageConnection for Connection {
 
     fn notify(&self, method: &str, params: Value) {
         self.send(method, params, false);
+    }
+
+    fn notices(&self, wait: Duration) -> Vec<(String, Value)> {
+        let (kept, arrived) = &*self.notices;
+        let Ok(mut q) = kept.lock() else {
+            return Vec::new();
+        };
+        if q.is_empty() && !wait.is_zero() {
+            match arrived.wait_timeout(q, wait) {
+                Ok((guard, _)) => q = guard,
+                Err(_) => return Vec::new(),
+            }
+        }
+        q.drain(..).collect()
     }
 }
 

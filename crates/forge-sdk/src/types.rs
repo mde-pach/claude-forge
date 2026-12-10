@@ -12,6 +12,8 @@ use serde_json::Value;
 
 use crate::ports::Ports;
 
+pub use forge_packs::model::support::ServedAsk;
+
 /// A string or a list of strings, as the YAML gives it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(untagged)]
@@ -294,11 +296,11 @@ pub trait TypeServer: Send {
     fn find(&mut self, matches: &[Match]) -> Result<Findings, ServerError>;
     /// Each file's diagnostics now and with its base text: the `diagnostics` request.
     fn diagnose(&mut self, files: &[DiagFile]) -> Result<Vec<FileDiagnostics>, ServerError>;
-    /// Every file's diagnostics as the server gives them (LSP `workspace/diagnostic`), with each of `overlay`'s
-    /// files read as its text, the files as they are again after (06.155, 06.156).
-    fn workspace_diagnostics(&mut self, overlay: &[Overlaid]) -> Result<Vec<ServedFile>, ServerError> {
-        let _ = overlay;
-        Err(ServerError::Failed("this server does not answer workspace diagnostics".to_owned()))
+    /// The diagnostics a served operation asks (06.155), with each of the overlay's files read as its text, the
+    /// files as they are again after (06.156).
+    fn served(&mut self, asked: &Asked) -> Result<Vec<ServedFile>, ServerError> {
+        let _ = asked;
+        Err(ServerError::Failed("this server answers no served operation".to_owned()))
     }
     /// The separator of module paths in its language (`.`, `/`).
     fn module_separator(&self) -> char;
@@ -317,6 +319,20 @@ pub struct Overlaid {
     pub path: String,
     /// Its text for the question.
     pub text: String,
+}
+
+/// What a served operation asks of its server (06.155): how, of which files, and the files read as other texts.
+#[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+pub struct Asked {
+    /// The LSP method; `None`: `workspace/diagnostic`.
+    #[serde(default)]
+    pub ask: Option<ServedAsk>,
+    /// The files asked of a file-by-file ask, repository-relative.
+    #[serde(default)]
+    pub files: Vec<String>,
+    /// The files read as other texts (06.156).
+    #[serde(default)]
+    pub overlay: Vec<Overlaid>,
 }
 
 /// One file's diagnostics as a server gave them (06.155): the file, absolute, and its LSP diagnostics.
@@ -341,6 +357,8 @@ pub struct ServerLaunch {
     pub server: TypesServer,
     /// Its `configuration`, rendered (06.152): its answers to `workspace/configuration`, by section.
     pub settings: Value,
+    /// Its `initialization`, rendered (06.152): its `initializationOptions`.
+    pub initialization: Value,
     /// Where it logs.
     pub log: PathBuf,
     /// The unit's files, repository-relative.
@@ -375,7 +393,9 @@ pub enum Incoming {
     Answer(i64, Result<Value, String>),
     /// A request of the server's: the message that answers it.
     Request(Value),
-    /// Anything else (notifications, events).
+    /// A notification: its method and params.
+    Notice(String, Value),
+    /// Anything else (events).
     Other,
 }
 
@@ -455,7 +475,10 @@ impl Wire for JsonRpc {
                     None => Ok(msg.get("result").cloned().unwrap_or(Value::Null)),
                 },
             ),
-            None => Incoming::Other,
+            None => match msg.get("method").and_then(Value::as_str) {
+                Some(method) => Incoming::Notice(method.to_owned(), msg.get("params").cloned().unwrap_or_default()),
+                None => Incoming::Other,
+            },
         }
     }
 }
@@ -470,6 +493,11 @@ pub trait LanguageConnection: Send {
     fn request(&self, method: &str, params: Value) -> Pending;
     /// Sends a notification.
     fn notify(&self, method: &str, params: Value);
+    /// The notifications it sent since the last call, waiting up to `wait` for one when there is none.
+    fn notices(&self, wait: std::time::Duration) -> Vec<(String, Value)> {
+        let _ = wait;
+        Vec::new()
+    }
 }
 
 /// Opens language-server clients (resolution 116): the port `type-service` code drives its servers through. The

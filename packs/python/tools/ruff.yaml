@@ -69,7 +69,17 @@ operations:
   "format-files": {rest: true, files: many}
   "format-check": {rest: true}
   "format": {files: one, stdin: true, formats: true}
-  "lint": {rest: true, files: many}
+  # ruff server answers it file by file, written as `ruff check --output-format concise` prints
+  # them (exit 1 on any)
+  "lint":
+    rest: true
+    files: many
+    served:
+      by: ruff server
+      ask: textDocument/diagnostic
+      line: "{path}:{line}:{column}: {code} {message}"
+      levels: {"*": error}
+      fails: [error]
   "lint-json": {rest: true}
   "lint-json-stdin": {files: one, stdin: true}
   "rules": {rest: true}
@@ -258,3 +268,22 @@ provision:
 
 # How its output names files (§16.5): `ruff format --check` lists each file it would change.
   path: [ruff]
+serve:
+  types:
+    language: python
+    label: ruff
+    watch: [py, pyi]
+    servers:
+      # `ruff server`, stable from 0.5.3: an older ruff's server does not start, and its command
+      # line runs
+      - name: ruff server
+        run:
+          - {tool: ruff}
+        args: [server]
+        languages: {"*": python}
+        capabilities: {diagnostic: {}}
+        # what `ruff check` gets on its command line: Forge's layer of its configuration
+        # (`--config`, 06.45), which an editor's configuration is in ruff server
+        initialization:
+          settings:
+            configuration: "{personal_layer}"

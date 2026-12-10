@@ -278,6 +278,7 @@ impl Service<'_> {
             command: launched.command,
             server: launched.server,
             settings: launched.settings,
+            initialization: launched.initialization,
             log: self.log_path.clone(),
             files: self.config.files.clone(),
         };
@@ -371,13 +372,13 @@ impl Service<'_> {
                     Response { diagnostics: Some(d), ..Response::default() }
                 }),
             },
-            Request::Served { lang, by, .. } if !self.runs(&lang, &by) => {
-                Response::failed(Failure::Failed, format!("the {lang} server is not {by}"))
+            Request::Served { slot, by, .. } if !self.runs(&slot, &by) => {
+                Response::failed(Failure::Failed, format!("the {slot} server is not {by}"))
             }
-            Request::Served { lang, overlay, .. } => match self.server(&lang) {
-                Err(e) => self.unavailable(&lang, e),
+            Request::Served { slot, asked, .. } => match self.server(&slot) {
+                Err(e) => self.unavailable(&slot, e),
                 Ok(s) => s
-                    .workspace_diagnostics(&overlay)
+                    .served(&asked)
                     .map_or_else(server_failure, |files| Response { served: Some(files), ..Response::default() }),
             },
             Request::Ping | Request::Register { .. } | Request::Unregister { .. } | Request::Stop => {

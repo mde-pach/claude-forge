@@ -5,17 +5,19 @@
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
 
 use forge_core::file_uri::{path_of, uri};
+use forge_packs::model::support::ServedAsk;
 use forge_packs::model::tool_serve::TypesServer;
 use serde_json::{Value, json};
 
 use crate::types::{
-    DiagFile, FileDiagnostics, Findings, JsonRpc, LanguageClients, LanguageConnection, Match, Overlaid, Pending,
+    Asked, DiagFile, FileDiagnostics, Findings, JsonRpc, LanguageClients, LanguageConnection, Match, Pending,
     ServedFile, ServerError, ServerLaunch, TypeServer,
 };
 
-/// A started language server, with the documents it was shown and their versions.
+/// A started language server, with the documents it was shown: their versions and the hashes of their texts.
 pub struct Lsp {
     conn: Box<dyn LanguageConnection>,
     info: Value,
@@ -23,7 +25,7 @@ pub struct Lsp {
     server: TypesServer,
     /// The repository, and its URI (the workspace folder's).
     root: (PathBuf, String),
-    versions: HashMap<String, i64>,
+    versions: HashMap<String, (i64, u64)>,
 }
 
 impl Lsp {
@@ -35,7 +37,7 @@ impl Lsp {
         let configuration = launch.settings.as_object().into_iter().flatten().map(|(k, v)| (k.clone(), v.clone()));
         let wire = JsonRpc { configuration: configuration.collect(), root: launch.root.clone() };
         let root = uri(&launch.root);
-        let params = json!({
+        let mut params = json!({
             "processId": std::process::id(),
             "rootUri": root,
             "workspaceFolders": [wire.folder()],
@@ -45,6 +47,9 @@ impl Lsp {
                 "workspace": {"configuration": true, "workspaceFolders": true},
             },
         });
+        if launch.initialization.as_object().is_some_and(|o| !o.is_empty()) {
+            params["initializationOptions"] = launch.initialization.clone();
+        }
         let did_not_start = |e: ServerError| ServerError::Failed(format!("{name} did not start: {e}"));
         let conn = clients.start(launch, Box::new(wire)).map_err(did_not_start)?;
         let info = conn.request("initialize", params).wait().map_err(did_not_start)?;
@@ -83,8 +88,8 @@ impl Lsp {
     /// Makes it see `text` as the content of `file`, in memory only.
     pub fn show(&mut self, file: &Path, text: &str) {
         let u = uri(file);
-        let v = self.versions.get(&u).copied().unwrap_or(0) + 1;
-        self.versions.insert(u.clone(), v);
+        let v = self.versions.get(&u).map_or(0, |(v, _)| *v) + 1;
+        self.versions.insert(u.clone(), (v, hash(text)));
         if v == 1 {
             let language = language_id(&self.server, file);
             self.conn.notify(
@@ -107,6 +112,17 @@ impl Lsp {
         }
     }
 
+    /// Makes it see `file` as it is on disk: shown when it was not, or was shown another text; left as it is
+    /// otherwise.
+    pub fn sync(&mut self, file: &Path) -> Result<(), ServerError> {
+        let bytes = std::fs::read(file).map_err(|e| ServerError::Failed(format!("{}: {e}", file.display())))?;
+        let text = String::from_utf8_lossy(&bytes);
+        if self.versions.get(&uri(file)).is_none_or(|(_, h)| *h != hash(&text)) {
+            self.show(file, &text);
+        }
+        Ok(())
+    }
+
     /// Whether `file` was shown.
     pub fn is_open(&self, file: &Path) -> bool {
         self.versions.contains_key(&uri(file))
@@ -118,28 +134,54 @@ impl Lsp {
         self.conn.notify("workspace/didChangeWatchedFiles", json!({"changes": [{"uri": uri(file), "type": kind}]}));
     }
 
-    /// Every file's diagnostics (`workspace/diagnostic`), each of `overlay`'s files (absolute) read as its text, then
-    /// as it was again after (06.155, 06.156).
-    pub fn workspace_diagnostics(&mut self, overlay: &[(PathBuf, String)]) -> Result<Vec<ServedFile>, ServerError> {
-        let shown: Vec<(&PathBuf, bool)> = overlay
+    /// The diagnostics `ask` gives (06.155): every file's (`workspace/diagnostic`), or `files`' (absolute) one by
+    /// one, asked (`textDocument/diagnostic`) or published once each is shown (`textDocument/publishDiagnostics`);
+    /// each of `overlay`'s files (absolute) read as its text, then as it was again after (06.156). A file asked one
+    /// by one is a document, so it is shown as on disk and stays shown, as in an editor: the next ask re-sends only
+    /// the files whose text changed.
+    pub fn diagnostics(
+        &mut self,
+        ask: ServedAsk,
+        files: &[PathBuf],
+        overlay: &[(PathBuf, String)],
+    ) -> Result<Vec<ServedFile>, ServerError> {
+        if ask == ServedAsk::PublishDiagnostics {
+            // what it published before is not the answer
+            let _ = self.conn.notices(Duration::ZERO);
+        }
+        let asked = |f: &Path| ask.per_file() && files.iter().any(|a| a == f);
+        // the overlay's files, and whether each stays shown after: one asked, or shown before
+        let shown: Vec<(PathBuf, bool)> = overlay
             .iter()
             .map(|(file, text)| {
-                let was_open = self.is_open(file);
+                let stays = asked(file) || self.is_open(file);
                 self.show(file, text);
-                (file, was_open)
+                (file.clone(), stays)
             })
             .collect();
+        let synced: Result<(), ServerError> = files
+            .iter()
+            .filter(|f| ask.per_file() && !overlay.iter().any(|(o, _)| o == *f))
+            .try_for_each(|f| self.sync(f));
+        let answer = synced.and_then(|()| match ask {
+            ServedAsk::WorkspaceDiagnostic => self.workspace(),
+            ServedAsk::DocumentDiagnostic => self.asked(files),
+            ServedAsk::PublishDiagnostics => self.published(files),
+        });
+        for (file, stays) in shown {
+            if !stays || self.sync(&file).is_err() {
+                self.close(&file);
+            }
+        }
+        answer
+    }
+
+    /// Every file's diagnostics (`workspace/diagnostic`).
+    fn workspace(&self) -> Result<Vec<ServedFile>, ServerError> {
         // A server may hold the request while nothing changed from the results the client says it has (LSP 3.17
         // long-polling); one result it cannot have given, for the workspace folder, is always a change to report.
         let held = [json!({"uri": self.root.1, "value": "forge"})];
-        let answer = self.request("workspace/diagnostic", json!({"previousResultIds": held})).wait();
-        for (file, was_open) in shown {
-            match std::fs::read(file).ok().filter(|_| was_open) {
-                Some(bytes) => self.show(file, &String::from_utf8_lossy(&bytes)),
-                None => self.close(file),
-            }
-        }
-        let answer = answer?;
+        let answer = self.request("workspace/diagnostic", json!({"previousResultIds": held})).wait()?;
         Ok(list(&answer["items"])
             .iter()
             .filter_map(|item| {
@@ -147,7 +189,57 @@ impl Lsp {
             })
             .collect())
     }
+
+    /// Each file's diagnostics, asked of it (`textDocument/diagnostic`), the requests sent at once.
+    fn asked(&self, files: &[PathBuf]) -> Result<Vec<ServedFile>, ServerError> {
+        let pending: Vec<_> = files
+            .iter()
+            .map(|f| (f, self.request("textDocument/diagnostic", json!({"textDocument": {"uri": uri(f)}}))))
+            .collect();
+        pending.into_iter().map(|(f, p)| Ok(ServedFile { path: f.clone(), items: list(&p.wait()?["items"]) })).collect()
+    }
+
+    /// Each file's diagnostics as it publishes them once shown (`textDocument/publishDiagnostics`): for each, the
+    /// first it publishes for the version shown; a file it publishes nothing for within [`PUBLISHED_WITHIN`] is a
+    /// failure.
+    fn published(&self, files: &[PathBuf]) -> Result<Vec<ServedFile>, ServerError> {
+        let mut got: HashMap<String, Vec<Value>> = HashMap::new();
+        let wanted: HashMap<String, &PathBuf> = files.iter().map(|f| (uri(f), f)).collect();
+        let until = Instant::now() + PUBLISHED_WITHIN;
+        while got.len() < wanted.len() {
+            let left = until.saturating_duration_since(Instant::now());
+            if left.is_zero() {
+                let missing = wanted.iter().find(|(u, _)| !got.contains_key(*u)).map(|(_, f)| f.display());
+                let missing = missing.map(|m| m.to_string()).unwrap_or_default();
+                return Err(ServerError::Failed(format!("{} published nothing for {missing}", self.name)));
+            }
+            for (method, params) in self.conn.notices(left) {
+                let Some(u) = params["uri"].as_str().filter(|_| method == "textDocument/publishDiagnostics") else {
+                    continue;
+                };
+                let current = params["version"].as_i64().is_none_or(|v| self.versions.get(u).is_some_and(|s| s.0 == v));
+                if wanted.contains_key(u) && current && !got.contains_key(u) {
+                    got.insert(u.to_owned(), list(&params["diagnostics"]));
+                }
+            }
+        }
+        Ok(wanted
+            .into_iter()
+            .map(|(u, f)| ServedFile { path: f.clone(), items: got.remove(&u).unwrap_or_default() })
+            .collect())
+    }
 }
+
+/// A text's hash: what tells a document shown again from one shown as it is.
+fn hash(text: &str) -> u64 {
+    use std::hash::{Hash, Hasher};
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    text.hash(&mut h);
+    h.finish()
+}
+
+/// How long a server is given to publish a file's diagnostics once shown it.
+const PUBLISHED_WITHIN: Duration = Duration::from_secs(30);
 
 /// A server without `type-service` code: it answers only the operations it serves (06.155).
 impl TypeServer for Lsp {
@@ -164,7 +256,13 @@ impl TypeServer for Lsp {
     }
 
     fn changed(&mut self, path: &Path) {
-        self.changed_on_disk(path);
+        match (self.is_open(path), path.exists()) {
+            (true, true) => {
+                let _ = self.sync(path);
+            }
+            (true, false) => self.close(path),
+            (false, _) => self.changed_on_disk(path),
+        }
     }
 
     fn find(&mut self, _: &[Match]) -> Result<Findings, ServerError> {
@@ -175,10 +273,9 @@ impl TypeServer for Lsp {
         Err(ServerError::Failed(format!("{} answers no code questions", self.name)))
     }
 
-    fn workspace_diagnostics(&mut self, overlay: &[Overlaid]) -> Result<Vec<ServedFile>, ServerError> {
-        let overlay: Vec<(PathBuf, String)> =
-            overlay.iter().map(|o| (self.root.0.join(&o.path), o.text.clone())).collect();
-        Lsp::workspace_diagnostics(self, &overlay)
+    fn served(&mut self, asked: &Asked) -> Result<Vec<ServedFile>, ServerError> {
+        let (files, overlay) = absolute(&self.root.0, asked);
+        self.diagnostics(asked.ask.unwrap_or(ServedAsk::WorkspaceDiagnostic), &files, &overlay)
     }
 
     fn module_separator(&self) -> char {
@@ -186,6 +283,12 @@ impl TypeServer for Lsp {
     }
 
     fn warm(&mut self, _: &Path) {}
+}
+
+/// A served operation's files and overlay, absolute under `root`.
+pub fn absolute(root: &Path, asked: &Asked) -> (Vec<PathBuf>, Vec<(PathBuf, String)>) {
+    let files = asked.files.iter().map(|f| root.join(f)).collect();
+    (files, asked.overlay.iter().map(|o| (root.join(&o.path), o.text.clone())).collect())
 }
 
 /// The language id of `path` by its extension, from a server entry's `languages` (`*`: any other).

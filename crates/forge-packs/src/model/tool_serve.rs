@@ -287,6 +287,9 @@ pub struct TypesServer {
     /// Its answers to `workspace/configuration`, by section; its strings name values as templates do (06.152).
     #[serde(default)]
     pub configuration: IndexMap<String, Value>,
+    /// Its `initializationOptions`; its strings name values as templates do (06.152).
+    #[serde(default)]
+    pub initialization: IndexMap<String, Value>,
     /// What it is configured with once started.
     pub configure: Option<Value>,
     /// Its diagnostic codes that mean a deprecated symbol.

@@ -161,7 +161,7 @@ impl<'c> Check<'_, '_, 'c> {
             return Err("it is not a run".to_owned());
         };
         // 06.156: an operation a running server serves is asked again with the base's texts, not run on a copy
-        if served(exec, job, mode.action(check), change) {
+        if served(exec, job, mode, check, change) {
             let overlay = overlay(change);
             let at_base = Exec { overlay: Some(&overlay), ..exec.clone() };
             return Ok(exec::action::run_check(&at_base, job, check, mode, voice));
@@ -180,28 +180,33 @@ impl<'c> Check<'_, '_, 'c> {
     }
 }
 
-/// Whether `action` is a whole run of an operation a server serves (06.155), the job's unit's service runs, and
-/// the base can be shown to it (06.156): each changed file of its language was edited in place. One the change added
-/// or deleted cannot be shown: the server reads the disk for which modules exist.
-fn served(exec: &Exec<'_>, job: &Job<'_>, action: &Action, change: &crate::change::Change) -> bool {
-    let Action::Tool { tool, op, args } = action else {
+/// Whether the job's run is of an operation a server serves (06.155), as the router serves it, the job's unit's
+/// service runs, and the base can be shown to it (06.156): each changed file of its language was edited in place.
+/// One the change added or deleted cannot be shown: the server reads the disk for which modules exist.
+fn served(exec: &Exec<'_>, job: &Job<'_>, mode: ActionMode, check: &RunCheck, change: &crate::change::Change) -> bool {
+    let Action::Tool { tool, op, args } = mode.action(check) else {
         return false;
     };
     let Some(spec) = exec.tools.spec(tool) else {
         return false;
     };
-    let Some(types) = spec.serve.as_ref().and_then(|s| s.types.as_ref()) else {
+    let (Some(types), Some(served)) =
+        (spec.serve.as_ref().and_then(|s| s.types.as_ref()), spec.operations.get(op).and_then(|d| d.served.as_ref()))
+    else {
         return false;
     };
+    // a whole run asked file by file needs the tool to name its files; a run given files needs a file-by-file ask
+    let asked = match mode {
+        ActionMode::Whole => !served.ask.per_file() || served.files.is_some(),
+        ActionMode::Files => served.ask.per_file(),
+    };
+    let copies = spec.readers.get(op).is_some_and(|r| r.copies.is_some());
     let watched = |p: &str| {
         std::path::Path::new(p).extension().and_then(|e| e.to_str()).is_some_and(|e| types.watch.iter().any(|w| w == e))
     };
     let moved =
         change.changed.iter().any(|p| watched(p) && !(change.in_base.contains(p) && change.existing.contains(p)));
-    args.is_empty()
-        && spec.operations.get(op).is_some_and(|d| d.served.is_some())
-        && !moved
-        && exec.types.serving(&job.unit.dir)
+    args.is_empty() && asked && !copies && !moved && exec.types.serving(&job.unit.dir)
 }
 
 /// The change's files as the base has them (06.156): each changed one's base text.

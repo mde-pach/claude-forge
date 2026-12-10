@@ -211,6 +211,8 @@ fn declares(decl: &Operation, reader: Option<&Reader>, n: &str) -> bool {
         "files" => decl.files == OpFiles::Many,
         "base" => decl.base,
         "report" => reader.is_some_and(|r| r.report != ReportFile::Output),
+        // the calling rule's state directory (04.131)
+        "state_dir" => true,
         n => n.parse::<u32>().map_or_else(
             |_| reader.is_some_and(|r| READER_NAMES.contains(&n) || r.writes.contains_key(n)),
             |k| k >= 1 && k <= decl.params,

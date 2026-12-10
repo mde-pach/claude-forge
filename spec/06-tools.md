@@ -301,11 +301,12 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   `kept_by` globs match (filled as 06.150; a relative glob is the unit directory's) and run again only when one of them
   changed. A provider that is unavailable, fails or takes more than 60 seconds gives no item, with the note (kind
   `machine`) `<tool>: <provider> gave nothing (<why>); <tool> runs without it`, once per run.
-- **06.152** A server entry's `configuration` answers the server's `workspace/configuration`, by section. Its strings
-  may name the values of 06.150 (`{environment.<value>}`, `{<provided>}`): a string becomes its text with each
-  value's items, and in a list an item that is only `{<name>}` becomes one item per value item. A string naming a
-  value that has none is left out with its key. The rendered configuration is part of the server's fingerprint
-  (06.121).
+- **06.152** A server entry's `configuration` answers the server's `workspace/configuration`, by section, and its
+  `initialization` is its `initializationOptions`. Their strings may name the values of 06.150
+  (`{environment.<value>}`, `{<provided>}`) and `{personal_layer}`, the personal layer an invocation of the tool in the
+  unit gets (06.45): a string becomes its text with each value's items, and in a list an item that is only `{<name>}`
+  becomes one item per value item. A string naming a value that has none is left out with its key. The rendered
+  values, and the personal layer's text, are part of the server's fingerprint (06.121).
 - **06.40** An operation call with fewer arguments than its `params` is refused when its enforcement loads (chapter 04).
 - **06.41** An operation call that names an operation the tool does not declare is refused when its enforcement loads:
   `invalid rule: <tool> has no operation <op>`.
@@ -648,14 +649,23 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 - **06.132** A type service question that times out while its language is loading is `loading`. After an edit this is
   silent. At Stop and in `forge check` it is a note.
 - **06.155** An operation declared with `served` is answered by a server of the tool's `serve.types` (`by`, by name)
-  instead of its command line, when the operation runs on the whole unit with no arguments and the unit's type service
-  runs that server; otherwise its command line runs. `ask: workspace/diagnostic` asks the server every file's
-  diagnostics (the LSP method). Each diagnostic of a file under the run's directory becomes one line of
-  `line`, and the lines, in path then position order, are the output the operation's reader reads: `{path}` from the
-  run's directory, `{line}` and `{column}` from 1, `{level}` the word `levels` gives its severity (`*`: any other),
-  `{code}`, `{message}` its first line. The run exits 1 when a diagnostic's level is in `fails`, else 0. A served
-  operation that its type service does not answer runs its command line. A `served.by` that is not a server of the
-  tool's `serve.types` is refused at load.
+  instead of its command line, when it runs from the unit's directory with no arguments, its reader takes no copies,
+  and the unit's type service runs that server; otherwise its command line runs. `ask` is the LSP method:
+  `workspace/diagnostic` asks every file's diagnostics, for a run given no files; `textDocument/diagnostic` asks each
+  file's, and `textDocument/publishDiagnostics` takes the first diagnostics the server publishes for each file once
+  shown it (none within 30 seconds: the server did not answer), for a run given files, or for a run given none whose
+  `served.files` names an operation of the tool: its output lines are the files (from the run's directory, or
+  absolute). A file asked one by one is shown to the server as a document as on disk, and stays shown: each ask
+  re-sends the files whose text changed since. Each diagnostic of a file under the run's directory becomes one line
+  of `line`, and the lines, in path then position order, are the output the operation's reader reads: `{path}` from
+  the run's directory, `{line}` and `{column}` from 1, `{level}` the word `levels` gives its severity (`*`: any other;
+  a severity with no word is not printed), `{code}`, `{message}` its first line. The run exits 1 when a diagnostic's
+  level is in `fails`, else 0. A served operation that its type service does not answer runs its command line. A
+  `served.by` that is not a server of the tool's `serve.types`, a `served.files` that is not an operation of the tool,
+  and a `served.files` with `workspace/diagnostic` are refused at load.
+- **06.157** A server runs in its unit's type service in a slot of its own: its language's when its `serve.types` has
+  code (the language's code questions go to it), else its tool's; so a language's type checker and its linters each
+  run their server.
 - **06.156** A served operation's run at the base of a change (chapter 08) asks the same server with each changed file
   shown as the base has it, in memory, then shown as it is on disk again: no copy of the base tree is made. A change
   that adds or deletes a file of the server's language (its `watch` extensions) runs at a copy of the base tree, since
@@ -765,10 +775,11 @@ packages: {pypi: ruff}
 | `stdin` | `false` | Reads its input on stdin. Never read as a usage error. |
 | `base` | `false` | Takes `{base}`. |
 | `formats` | `false` | Formats bytes: the tool is a formatter (06.148). |
-| `served` | none | `by` (a `serve.types` server's name), `ask` (an LSP method: `workspace/diagnostic`), `line` (a template of `{path}`, `{line}`, `{column}`, `{level}`, `{code}`, `{message}`), `levels` (LSP severity `1`–`4` or `*` → level word), `fails` (levels that make the run exit 1): a server answers it (06.155). |
+| `served` | none | `by` (a `serve.types` server's name), `ask` (an LSP method: `workspace/diagnostic`, `textDocument/diagnostic`, `textDocument/publishDiagnostics`), `files?` (an operation listing a whole run's files, for a file-by-file ask), `line` (a template of `{path}`, `{line}`, `{column}`, `{level}`, `{code}`, `{message}`), `levels` (LSP severity `1`–`4` or `*` → level word), `fails` (levels that make the run exit 1): a server answers it (06.155). |
 
 Reader placeholders (`{config}` and the other names in `writes`, `{report}`, `{scratch}`, `{cache}`, `{dir}`) are
-declared by the operation's reader and validated against it (06.38).
+declared by the operation's reader and validated against it (06.38). `{state_dir}` is the calling rule's state
+directory (04.131), for any operation.
 
 **`usage`.** `{exit: [int], pattern: <regex>}` (03.61).
 
@@ -852,7 +863,7 @@ Exactly one of `release` and `package` is given. sha256 values are 64 lowercase 
 
 | Key | Fields |
 |---|---|
-| `types` | `code?` (the `type-service` code entry, 06.143), `language`, `label`, `preload`, `watch: [ext]`, `package: {ecosystem, name, missing, absent}`, `runtimes: [tool]`, `servers: [{name, version: {min?, max?}, run: [launch candidate], missing, args, protocol? (read by the type-service code: the typescript code speaks `tsserver` or, absent, LSP), languages: {ext: id}, capabilities, configuration (by section, its strings templates: 06.152), configure (tsserver's `configure` arguments), deprecated: [codes]}]`, `tests: {files, requirement, defaults, types}` (the project that type-checked rule tests run in) |
+| `types` | `code?` (the `type-service` code entry, 06.143), `language`, `label`, `preload`, `watch: [ext]`, `package: {ecosystem, name, missing, absent}`, `runtimes: [tool]`, `servers: [{name, version: {min?, max?}, run: [launch candidate], missing, args, protocol? (read by the type-service code: the typescript code speaks `tsserver` or, absent, LSP), languages: {ext: id}, capabilities, configuration (by section, its strings templates: 06.152), initialization (`initializationOptions`, templates: 06.152), configure (tsserver's `configure` arguments), deprecated: [codes]}]`, `tests: {files, requirement, defaults, types}` (the project that type-checked rule tests run in) |
 | `lsp` | `languages: [id]`, then either `server` (a name from this tool's `types.servers`) or `run: [words]` with `init` and `paths: {<name>: {candidates: [launch candidate], missing}}` |
 | `mcp` | `server`, `label`, `languages: [{id, pack?, files?, exts, version?, provider: {forge: [tool]} \| server}]`, `files`, `start: {args, project, from_cwd, without_forge}`, `home: {variable, settings: {file, key, entry, required}}`, `index`, `probe`, `paths`, `tools: {read, edit, own, refused: [{tools, says}], other}`, `edits`, `conflicts: {plugins}` |
 
@@ -892,7 +903,7 @@ is refused at load (06.38).
 | `changed` | `paths` | nothing (06.128) |
 | `types` | `lang`, `matches` | `verdicts`: `holds` \| `fails` \| `unchecked`, with `why` |
 | `diagnostics` | `lang`, `files` (path, base copy), `warnings` | `diagnostics` that the change added |
-| `served` | `lang`, `by` (the server's name), `overlay` (path, text) | `served`: each file (absolute) with its LSP diagnostics, the overlay's files read as their texts (06.155, 06.156) |
+| `served` | `slot` (06.157), `by` (the server's name), `asked`: `ask` (the LSP method; absent: `workspace/diagnostic`), `files` (repository-relative or absolute), `overlay` (path, text) | `served`: each file (absolute) with its LSP diagnostics, the overlay's files read as their texts (06.155, 06.156) |
 | `restart` | | servers stop; the next question starts them |
 | `stop` | | answered once the servers have exited |
 

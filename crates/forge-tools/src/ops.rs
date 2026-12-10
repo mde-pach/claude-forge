@@ -223,6 +223,12 @@ impl BoundOp {
         &self.decl
     }
 
+    /// Whether its template names the placeholder `name`.
+    pub fn names(&self, name: &str) -> bool {
+        let p = format!("{{{name}}}");
+        self.template.iter().any(|w| w.contains(&p))
+    }
+
     /// The tool's words for this call: the template filled with the call's arguments and `inputs` (06.39), the
     /// personal layer argument appended when a layer applies (06.45).
     pub fn words(&self, inputs: &OpInputs) -> Vec<String> {

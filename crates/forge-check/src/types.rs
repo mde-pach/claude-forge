@@ -9,7 +9,7 @@ use std::sync::Mutex;
 use std::time::Duration;
 
 use forge_core::world::World;
-use forge_sdk::types::{Match, Overlaid, ServedFile, Verdict};
+use forge_sdk::types::{Asked, Match, ServedFile, Verdict};
 use forge_services::policy::WAITS;
 use forge_services::server::{Place, ServerName};
 use forge_services::types::client::{TypesClient, TypesError};
@@ -52,8 +52,8 @@ impl<'a> RunTypes<'a> {
     pub(crate) fn served(
         &self,
         unit: &str,
-        (lang, by): (&str, &str),
-        overlay: &[Overlaid],
+        (slot, by): (&str, &str),
+        asked: Asked,
         left: Duration,
     ) -> Result<Vec<ServedFile>, TypesError> {
         if !self.serves {
@@ -63,7 +63,7 @@ impl<'a> RunTypes<'a> {
         let mut waits = WAITS;
         waits.question = waits.question.min(left);
         waits.ping = waits.ping.min(left);
-        TypesClient::new(&socket, waits).served(lang, by, overlay)
+        TypesClient::new(&socket, waits).served(slot, by, asked)
     }
 
     /// Whether the unit's running service answers served operations.

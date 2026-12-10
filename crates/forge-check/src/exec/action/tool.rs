@@ -37,6 +37,12 @@ pub(super) fn tool_op(exec: &Exec<'_>, job: &Job<'_>, call: &OpCall, budget: Bud
         ("dir".to_owned(), unit.to_string_lossy().into_owned()),
         ("report".to_owned(), report.to_string_lossy().into_owned()),
     ]);
+    if bound.names("state_dir") {
+        match super::super::shell::state_dir(exec, job) {
+            Ok(dir) => placeholders.insert("state_dir".to_owned(), dir.to_string_lossy().into_owned()),
+            Err(skip) => return Performed::ended(Ended::Skipped(skip)),
+        };
+    }
     if let Some(r) = reader
         && let Err(why) = write_files(exec, (r, &unit), &rule_codes(job, &call.tool), &work, &mut placeholders)
     {

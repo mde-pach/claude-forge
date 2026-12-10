@@ -29,6 +29,8 @@ pub struct Launched {
     pub server: TypesServer,
     /// Its `configuration`, rendered (06.152).
     pub settings: Value,
+    /// Its `initialization`, rendered (06.152).
+    pub initialization: Value,
 }
 
 /// One language of a unit's type service.
@@ -56,7 +58,7 @@ pub struct TypesConfig {
     pub root: PathBuf,
     /// The unit, repository-relative.
     pub unit: String,
-    /// Its languages, by `serve.types.language`.
+    /// Its servers, by slot: a language's (`serve.types.language`), or a server without code's tool (06.155).
     pub languages: BTreeMap<String, Language>,
     /// Files of the roles marked `type_environment` (03.51): a change to one restarts the servers (06.128).
     pub environment: Globs,
@@ -121,20 +123,26 @@ fn language(
             .choose(&entry.run, &package, &types.runtimes)
             .map_err(|no| unavailable(no, &entry.missing, package.installed.as_ref()))?;
         let (command, version) = command_of(&launchable, &entry.args);
-        // the values its templates may name (06.150): its unit's environment's and its provided ones
-        let empty = BTreeMap::new();
-        let values = match &launchable {
-            Launchable::Tool { resolved, .. } => &resolved.values,
-            _ => &empty,
-        };
-        let configuration = Value::Object(entry.configuration.clone().into_iter().collect());
-        let settings = render(&configuration, values).unwrap_or(Value::Null);
-        Ok((Launched { command, server: entry.clone(), settings }, version))
+        // the values its templates may name (06.150, 06.152): its unit's environment's, its provided ones, and Forge's
+        // layer of its configuration (06.45), named by the layer's text too, so a new layer is a new server
+        let (mut values, mut layer) = (BTreeMap::new(), Value::Null);
+        if let Launchable::Tool { resolved, .. } = &launchable {
+            values.clone_from(&resolved.values);
+            if let Some(path) = &resolved.personal_layer {
+                values.insert("personal_layer".to_owned(), vec![path.to_string_lossy().into_owned()]);
+                layer = std::fs::read(path)
+                    .map_or(Value::Null, |b| json!(Fingerprint::of(&json!(String::from_utf8_lossy(&b)))));
+            }
+        }
+        let rendered = |m: Value| render(&m, &values).unwrap_or(Value::Null);
+        let settings = rendered(Value::Object(entry.configuration.clone().into_iter().collect()));
+        let initialization = rendered(Value::Object(entry.initialization.clone().into_iter().collect()));
+        Ok((Launched { command, server: entry.clone(), settings, initialization }, (version, layer)))
     })();
     let file = tool.provenance.hash.to_string();
     let covered = match &launch {
-        Ok((l, version)) => json!({"tool": tool.id.as_str(), "file": file, "command": l.command,
-            "version": version, "settings": l.settings}),
+        Ok((l, (version, layer))) => json!({"tool": tool.id.as_str(), "file": file, "command": l.command,
+            "version": version, "settings": l.settings, "initialization": l.initialization, "layer": layer}),
         Err(why) => json!({"tool": tool.id.as_str(), "file": file, "unavailable": why}),
     };
     let language = Language {
@@ -203,8 +211,9 @@ pub fn prepare(mut input: TypesInput<'_, '_>) -> Result<TypesConfig, PrepareErro
             None => None,
         };
         let (language, fp) = language(tool, types, code, &mut input);
-        covered.insert(types.language.clone(), fp);
-        languages.insert(types.language.clone(), language);
+        let slot = tool.server_slot().unwrap_or_else(|| types.language.clone());
+        covered.insert(slot.clone(), fp);
+        languages.insert(slot, language);
     }
     let fingerprint = Fingerprint::of(&json!({"unit": input.unit, "languages": covered}));
     Ok(TypesConfig {

@@ -908,6 +908,14 @@
           "$ref": "#/$defs/ServedAsk",
           "description": "What it is asked."
         },
+        "files": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "For a file-by-file ask, the operation of this tool, run from the same directory, whose output lines name\nthe files a run given none checks (from that directory, or absolute); without it, only a run given files\nis served.",
+          "default": null
+        },
         "line": {
           "type": "string",
           "description": "A diagnostic's line: `{path}` (from the run's directory), `{line}`, `{column}` (from 1), `{level}`, `{code}`,\n`{message}` (its first line)."
@@ -939,7 +947,9 @@
     "ServedAsk": {
       "type": "string",
       "enum": [
-        "workspace/diagnostic"
+        "workspace/diagnostic",
+        "textDocument/diagnostic",
+        "textDocument/publishDiagnostics"
       ],
       "description": "What a server is asked for an operation (06.155): an LSP method, whose answer the protocol defines."
     },
@@ -2762,6 +2772,12 @@
           "type": "object",
           "additionalProperties": true,
           "description": "Its answers to `workspace/configuration`, by section; its strings name values as templates do (06.152).",
+          "default": {}
+        },
+        "initialization": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "Its `initializationOptions`; its strings name values as templates do (06.152).",
           "default": {}
         },
         "configure": {

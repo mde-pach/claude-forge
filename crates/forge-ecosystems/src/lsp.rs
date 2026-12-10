@@ -2,6 +2,7 @@
 //! offsets of UTF-8 text, `file://` URIs, identifiers, an LSP diagnostic in the SDK's terms, the [`Protocol`] a
 //! type service asks its server through, and [`Lsp`], that protocol over a language server.
 
+use forge_sdk::types::ServedAsk;
 use std::path::{Path, PathBuf};
 
 use forge_core::file_uri::uri;
@@ -37,11 +38,16 @@ pub(crate) trait Protocol: Send {
     /// The locations `method` (`typeDefinition`, `definition`) gives at `pos` of `file`, each with whether it is
     /// the file itself (a module).
     fn locations(&self, method: &str, file: &Path, pos: Pos) -> Locations;
-    /// Every file's diagnostics, with each of `overlay`'s files (absolute) read as its text, as they are on disk again
-    /// after (06.155, 06.156).
-    fn workspace_diagnostics(&mut self, overlay: &[(PathBuf, String)]) -> Result<Vec<ServedFile>, ServerError> {
-        let _ = overlay;
-        Err(ServerError::Failed(format!("{} does not answer workspace diagnostics", self.describe())))
+    /// The diagnostics `ask` gives of `files` (absolute), with each of `overlay`'s files (absolute) read as its
+    /// text, as they are on disk again after (06.155, 06.156).
+    fn served(
+        &mut self,
+        ask: ServedAsk,
+        files: &[PathBuf],
+        overlay: &[(PathBuf, String)],
+    ) -> Result<Vec<ServedFile>, ServerError> {
+        let _ = (ask, files, overlay);
+        Err(ServerError::Failed(format!("{} answers no served operation", self.describe())))
     }
 }
 
@@ -100,8 +106,13 @@ impl Protocol for Lsp {
         self.core.is_open(file)
     }
 
-    fn workspace_diagnostics(&mut self, overlay: &[(PathBuf, String)]) -> Result<Vec<ServedFile>, ServerError> {
-        self.core.workspace_diagnostics(overlay)
+    fn served(
+        &mut self,
+        ask: ServedAsk,
+        files: &[PathBuf],
+        overlay: &[(PathBuf, String)],
+    ) -> Result<Vec<ServedFile>, ServerError> {
+        self.core.diagnostics(ask, files, overlay)
     }
 
     fn changed_on_disk(&self, file: &Path) {

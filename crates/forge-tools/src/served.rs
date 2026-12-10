@@ -22,7 +22,9 @@ pub fn output(served: &Served, files: &[ServedFile], run_dir: &Path) -> ToolOutp
         };
         let path = rel.to_string_lossy().into_owned();
         for d in &f.items {
-            let level = level(served, d);
+            let Some(level) = level(served, d) else {
+                continue;
+            };
             fails |= served.fails.contains(&level);
             let start = &d["range"]["start"];
             let (line, column) =
@@ -50,8 +52,9 @@ pub fn output(served: &Served, files: &[ServedFile], run_dir: &Path) -> ToolOutp
     ToolOutput { status: ExitStatus::Exited(i32::from(fails)), stdout, stderr: String::new() }
 }
 
-/// A diagnostic's level word: its severity's, else `*`'s (a diagnostic with no severity is an error, as LSP says).
-fn level(served: &Served, d: &Value) -> String {
+/// A diagnostic's level word: its severity's, else `*`'s (a diagnostic with no severity is an error, as LSP says);
+/// `None`: the command line does not print it.
+fn level(served: &Served, d: &Value) -> Option<String> {
     let severity = d["severity"].as_u64().unwrap_or(1).to_string();
-    served.levels.get(&severity).or_else(|| served.levels.get("*")).cloned().unwrap_or_default()
+    served.levels.get(&severity).or_else(|| served.levels.get("*")).cloned()
 }

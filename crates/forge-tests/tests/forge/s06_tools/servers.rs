@@ -5,6 +5,7 @@ use std::fs;
 use std::path::PathBuf;
 use std::time::Duration;
 
+use forge_tests::report::finding_tuples;
 use forge_tests::serve::ask_socket;
 use forge_tests::{Pack, Project, json};
 
@@ -138,8 +139,8 @@ fn s06_155_a_the_service_answers_every_files_diagnostics_with_files_read_as_othe
         served_project(&[("a.py", "def f() -> int:\n    return 1\n"), ("b.py", "from a import f\n\nx: int = f()\n")]);
     let mut serve = p.serve(["types"]);
     let sock = serve.types_socket();
-    let broken = r#"{"op":"served","lang":"python","by":"ty server","overlay":[{"path":"a.py","text":"def f() -> str:\n    return ''\n"}]}"#;
-    let plain = r#"{"op":"served","lang":"python","by":"ty server"}"#;
+    let broken = r#"{"op":"served","slot":"python","by":"ty server","asked":{"overlay":[{"path":"a.py","text":"def f() -> str:\n    return ''\n"}]}}"#;
+    let plain = r#"{"op":"served","slot":"python","by":"ty server"}"#;
 
     let answers = ask_socket(&sock, &[broken, plain]);
 
@@ -160,6 +161,54 @@ fn s06_155_a_the_service_answers_every_files_diagnostics_with_files_read_as_othe
     };
     assert_eq!(of(&answers[0]), ["b.py invalid-assignment"], "{answers:#?}");
     assert!(of(&answers[1]).is_empty(), "the files are as they are again after: {answers:#?}");
+}
+
+/// A Python project whose rule runs ruff's `lint` (`ruff check`), which ruff server serves file by file (06.155) in
+/// its own slot beside ty's (06.157), with `rules` beside it; `a.py` and `b.py` committed clean, and Forge's layers
+/// applied.
+fn ruff_project(rules: &[(&str, serde_json::Value)]) -> Project {
+    let lint = json!({
+        "description": "The files pass ruff.",
+        "scope": {"files": ["**/*.py"]},
+        "enforce": [{"run": {"phase": "lint", "whole": {"tool": "ruff", "op": "lint", "args": ["."]},
+            "files": {"tool": "ruff", "op": "lint"}}}],
+        "tests": {"match": [{"files": {"x.py": "import os\n"}}]},
+    });
+    let mut pack = Pack::new("t").rule("lint", lint);
+    for (name, rule) in rules {
+        pack = pack.rule(name, rule.clone());
+    }
+    let p = Project::new();
+    p.pack(&pack);
+    p.file("pyproject.toml", "[project]\nname = \"app\"\nversion = \"0\"\n");
+    p.file("a.py", "X = 1\n").file("b.py", "Y = 2\n").commit("init");
+    p.apply();
+    p.commit("apply");
+    p
+}
+
+#[test]
+fn s06_155_b_a_run_given_files_asks_its_server_of_those_files_beside_the_type_checker_s() {
+    let p = ruff_project(&[]);
+    p.file("a.py", "import os\n").file("b.py", "import sys\n").stage(&["b.py"]);
+
+    let run = p.check_changed();
+
+    let found: Vec<(String, u64, String)> = finding_tuples(&run, "t/lint");
+    assert_eq!(found.iter().map(|f| f.0.as_str()).collect::<Vec<_>>(), ["b.py"], "{run:?}");
+    assert!(found[0].2.contains("`sys` imported but unused"), "{run:?}");
+}
+
+#[test]
+fn s06_152_a_a_server_is_given_the_personal_layer_its_command_line_is() {
+    let p = ruff_project(&[]);
+    p.file(".forge/personal/tools/ruff.toml", "extend = \"../../../ruff.toml\"\n[lint]\nextend-select = [\"N801\"]\n");
+    p.file("b.py", "class bad:\n    pass\n").stage(&["b.py"]);
+
+    let run = p.check_changed();
+
+    let messages: Vec<String> = finding_tuples(&run, "t/lint").into_iter().map(|f| f.2).collect();
+    assert!(messages.iter().any(|m| m.contains("CapWords")), "the personal layer's N801 is found: {run:?}");
 }
 
 #[test]

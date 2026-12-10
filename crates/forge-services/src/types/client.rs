@@ -4,7 +4,7 @@
 use std::path::{Path, PathBuf};
 
 use forge_core::output::{Note, NoteKind};
-use forge_sdk::types::{DiagFile, Diagnostic, Match, Overlaid, ServedFile, Verdict};
+use forge_sdk::types::{Asked, DiagFile, Diagnostic, Match, ServedFile, Verdict};
 use serde::Deserialize;
 use serde_json::Value;
 
@@ -152,10 +152,10 @@ impl TypesClient {
         Ok(self.loading_aware(lang, &req)?.diagnostics.unwrap_or_default())
     }
 
-    /// Every file's diagnostics, `overlay`'s files read as their texts (06.155, 06.156).
-    pub fn served(&self, lang: &str, by: &str, overlay: &[Overlaid]) -> Result<Vec<ServedFile>, TypesError> {
-        let req = Request::Served { lang: lang.to_owned(), by: by.to_owned(), overlay: overlay.to_vec() };
-        Ok(self.loading_aware(lang, &req)?.served.unwrap_or_default())
+    /// The diagnostics a served operation asks of the server in `slot` (06.155, 06.156).
+    pub fn served(&self, slot: &str, by: &str, asked: Asked) -> Result<Vec<ServedFile>, TypesError> {
+        let req = Request::Served { slot: slot.to_owned(), by: by.to_owned(), asked };
+        Ok(self.loading_aware(slot, &req)?.served.unwrap_or_default())
     }
 
     /// The servers stop; the next question starts them.

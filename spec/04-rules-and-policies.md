@@ -312,7 +312,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   stdout>` (a `not-enforced` note, chapter 11); any other status is the `forge-failure` note `<rule>: the shell
   command exited <status>`, and no finding.
 - **04.131** A rule's state directory is `<state>/<repo-id>/rules/<rule id>/` (chapter 12): created before the rule's
-  first shell action that names `{state_dir}`, kept across runs, never in the repository; only that rule's actions
+  first action that names `{state_dir}` (a shell command, or an operation's template, chapter 06), kept across runs, never in the repository; only that rule's actions
   write it, and deleting it loses nothing but time.
 
 #### Fix

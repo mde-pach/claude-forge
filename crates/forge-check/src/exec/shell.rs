@@ -153,11 +153,7 @@ fn value(exec: &Exec<'_>, job: &Job<'_>, name: &str, files: &[String]) -> Result
         "file" => files.first().map(|f| quote(&unit.relative(f))),
         "base" => exec.coverage.change().map(|c| quote(&c.base_copies.join(&unit.dir).to_string_lossy())),
         "tmp" => Some(quote(&exec.scratch.to_string_lossy())),
-        "state_dir" => {
-            let dir = exec.rules_state.join(job.rule.id.as_str());
-            std::fs::create_dir_all(&dir).map_err(|e| Skip::CouldNotStart(format!("{}: {e}", dir.display())))?;
-            Some(quote(&dir.to_string_lossy()))
-        }
+        "state_dir" => Some(quote(&state_dir(exec, job)?.to_string_lossy())),
         n => {
             if let Some(role) = n.strip_prefix("role:") {
                 let files = unit.roles.get(role).cloned().unwrap_or_default();
@@ -180,6 +176,13 @@ fn value(exec: &Exec<'_>, job: &Job<'_>, name: &str, files: &[String]) -> Result
     })
 }
 
+/// The rule's state directory (04.131), created.
+pub(crate) fn state_dir(exec: &Exec<'_>, job: &Job<'_>) -> Result<std::path::PathBuf, Skip> {
+    let dir = exec.rules_state.join(job.rule.id.as_str());
+    std::fs::create_dir_all(&dir).map_err(|e| Skip::CouldNotStart(format!("{}: {e}", dir.display())))?;
+    Ok(dir)
+}
+
 /// `{op:<tool>/<op>}`: the operation's resolved command line.
 fn op_line(exec: &Exec<'_>, job: &Job<'_>, text: &str) -> Result<String, Skip> {
     let (tool, op) =
@@ -190,7 +193,11 @@ fn op_line(exec: &Exec<'_>, job: &Job<'_>, text: &str) -> Result<String, Skip> {
         .tools
         .bind(&job.unit.dir, &OpCall { tool, op, args: Vec::new() })
         .map_err(|r| Skip::Unavailable(r.note()))?;
-    let words: Vec<String> = bound.resolved().argv.iter().cloned().chain(bound.words(&OpInputs::default())).collect();
+    let mut inputs = OpInputs::default();
+    if bound.names("state_dir") {
+        inputs.reader.insert("state_dir".to_owned(), state_dir(exec, job)?.to_string_lossy().into_owned());
+    }
+    let words: Vec<String> = bound.resolved().argv.iter().cloned().chain(bound.words(&inputs)).collect();
     Ok(forge_core::shell::join(&words))
 }
 

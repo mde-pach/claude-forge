@@ -197,6 +197,11 @@ pub struct Served {
     pub by: String,
     /// What it is asked.
     pub ask: ServedAsk,
+    /// For a file-by-file ask, the operation of this tool, run from the same directory, whose output lines name
+    /// the files a run given none checks (from that directory, or absolute); without it, only a run given files
+    /// is served.
+    #[serde(default)]
+    pub files: Option<String>,
     /// A diagnostic's line: `{path}` (from the run's directory), `{line}`, `{column}` (from 1), `{level}`, `{code}`,
     /// `{message}` (its first line).
     pub line: String,
@@ -208,12 +213,25 @@ pub struct Served {
 }
 
 /// What a server is asked for an operation (06.155): an LSP method, whose answer the protocol defines.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, Deserialize, JsonSchema)]
 #[schemars(transform = crate::wire::words)]
 pub enum ServedAsk {
-    /// Every file's diagnostics: an operation over the whole project.
+    /// Every file's diagnostics: an operation over the whole project, given no files.
     #[serde(rename = "workspace/diagnostic")]
     WorkspaceDiagnostic,
+    /// Each file's diagnostics asked of it, the file read from disk.
+    #[serde(rename = "textDocument/diagnostic")]
+    DocumentDiagnostic,
+    /// Each file opened, its diagnostics those the server then publishes for it.
+    #[serde(rename = "textDocument/publishDiagnostics")]
+    PublishDiagnostics,
+}
+
+impl ServedAsk {
+    /// Whether it asks file by file.
+    pub fn per_file(self) -> bool {
+        self != ServedAsk::WorkspaceDiagnostic
+    }
 }
 
 /// A version range of a tool, with its operations' templates.
@@ -335,6 +353,13 @@ pub struct Tool {
 }
 
 impl Tool {
+    /// The type service's slot its server runs in (06.155): its language's when its `serve.types` has code (the
+    /// language's code questions go to it), else its own.
+    pub fn server_slot(&self) -> Option<String> {
+        let types = self.serve.as_ref()?.types.as_ref()?;
+        Some(if self.type_service.is_some() { types.language.clone() } else { self.id.to_string() })
+    }
+
     /// The span covering `version`, if any.
     pub fn span(&self, version: &Version) -> Option<&VersionSpan> {
         let v = self.versions.as_ref()?;

@@ -160,6 +160,17 @@ fn check_served(
             let p = format!("/operations/{op}/served/by");
             ctx.issues.error(file, p, format!("{} is not a server of this tool's serve.types", served.by));
         }
+        match &served.files {
+            Some(_) if !served.ask.per_file() => {
+                let p = format!("/operations/{op}/served/files");
+                ctx.issues.error(file, p, "a whole-project ask lists no files".to_owned());
+            }
+            Some(list) if !operations.keys().any(|o| o.as_str() == list) => {
+                let p = format!("/operations/{op}/served/files");
+                ctx.issues.error(file, p, format!("{list} is not an operation of this tool"));
+            }
+            _ => {}
+        }
     }
 }
 

@@ -7,7 +7,8 @@ use std::path::{Path, PathBuf};
 
 use forge_core::file_uri::path_of;
 use forge_sdk::types::{
-    Ask, Decl, DiagFile, FileDiagnostics, Findings, Found, Known, Match, Overlaid, ServedFile, ServerError, TypeServer,
+    Ask, Asked, Decl, DiagFile, FileDiagnostics, Findings, Found, Known, Match, ServedAsk, ServedFile, ServerError,
+    TypeServer,
 };
 
 use crate::lsp::{Loc, Locations, Protocol, index_of, last_word, position, read_text, same_file};
@@ -339,10 +340,9 @@ impl<L: Language> TypeServer for TypeService<L> {
         Ok(out)
     }
 
-    fn workspace_diagnostics(&mut self, overlay: &[Overlaid]) -> Result<Vec<ServedFile>, ServerError> {
-        let overlay: Vec<(PathBuf, String)> =
-            overlay.iter().map(|o| (self.root.join(&o.path), o.text.clone())).collect();
-        self.server.workspace_diagnostics(&overlay)
+    fn served(&mut self, asked: &Asked) -> Result<Vec<ServedFile>, ServerError> {
+        let (files, overlay) = forge_sdk::lsp::absolute(&self.root, asked);
+        self.server.served(asked.ask.unwrap_or(ServedAsk::WorkspaceDiagnostic), &files, &overlay)
     }
 
     fn module_separator(&self) -> char {
