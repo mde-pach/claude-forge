@@ -93,8 +93,8 @@ pub(crate) trait Ports {
     fn only_reads(&self, command: &forge_guard::SimpleCommand) -> bool;
     /// The person's home directory (`~`, `$HOME`).
     fn home_dir(&self) -> Option<&Path>;
-    /// The PATH directories of the exposed tools (09.26).
-    fn path_dirs(&self, tools: &[String]) -> Vec<std::path::PathBuf>;
+    /// The PATH directories of the exposed tools' launchers, written when missing (06.101, 09.26).
+    fn launch_dirs(&self, tools: &[crate::hook::cache::Exposed]) -> Vec<std::path::PathBuf>;
     /// The root personal layers that exist (06.66, 06.69), in tool id order.
     fn personal_layers(&self) -> Vec<PersonalLayer>;
 }

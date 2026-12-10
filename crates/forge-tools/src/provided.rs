@@ -2,11 +2,8 @@
 //! output split into items; kept across runs with the identities of the files its `kept_by` globs match.
 
 use std::collections::BTreeMap;
-use std::os::unix::fs::MetadataExt;
-use std::path::Path;
 use std::time::Duration;
 
-use forge_core::glob::{Dialect, Glob};
 use forge_core::ids::ToolId;
 use forge_core::template;
 use forge_packs::ids::OpName;
@@ -55,13 +52,8 @@ pub(crate) fn items(
     let inputs = OpInputs { cwd: Some(dir.clone()), timeout: Some(LIMIT), ..OpInputs::default() };
     let argv: Vec<String> = bound.resolved().argv.iter().cloned().chain(bound.words(&inputs)).collect();
     // a relative glob is the unit directory's
-    let globs: Vec<String> = provided
-        .kept_by
-        .iter()
-        .flat_map(|g| expand(g, values))
-        .map(|g| dir.join(g).to_string_lossy().into_owned())
-        .collect();
-    let key = format!("provided|{}|{}|{}", dir.display(), argv.join(" "), identities(&globs));
+    let globs: Vec<String> = kept(provided, values).map(|g| dir.join(g).to_string_lossy().into_owned()).collect();
+    let key = format!("provided|{}|{}|{}", dir.display(), argv.join(" "), crate::launch::identities(&globs));
     let text = match resolver.versions().answer(&key) {
         Some(text) => text,
         None => match bound.run(&resolver.runner(), &inputs) {
@@ -114,28 +106,15 @@ fn expand(glob: &str, values: &BTreeMap<String, Vec<String>>) -> Vec<String> {
     }
 }
 
-/// The identities of the files `globs` match (a wildcard only in the last segment), and of their directories:
-/// what keeps an answer (06.151).
-fn identities(globs: &[String]) -> String {
-    let mut out = Vec::new();
-    for g in globs {
-        let path = Path::new(g);
-        let (Some(dir), Some(name)) = (path.parent(), path.file_name().and_then(|n| n.to_str())) else {
-            continue;
-        };
-        let id = |p: &Path| std::fs::metadata(p).map(|m| format!("{}:{}:{}", p.display(), m.size(), m.mtime()));
-        out.push(id(dir).unwrap_or_else(|_| format!("{}:-", dir.display())));
-        let Ok(glob) = Glob::new(name, Dialect::FILES) else { continue };
-        let Ok(entries) = std::fs::read_dir(dir) else { continue };
-        let mut names: Vec<_> = entries.filter_map(Result::ok).map(|e| e.path()).collect();
-        names.sort();
-        for p in names {
-            if p.file_name().and_then(|n| n.to_str()).is_some_and(|n| glob.is_match(n))
-                && let Ok(i) = id(&p)
-            {
-                out.push(i);
-            }
-        }
-    }
-    out.join(",")
+/// The globs keeping `provided`'s answer, given the values (06.151): relative ones are the unit directory's.
+fn kept<'a>(provided: &'a Provided, values: &'a BTreeMap<String, Vec<String>>) -> impl Iterator<Item = String> + 'a {
+    provided.kept_by.iter().flat_map(|g| expand(g, values))
+}
+
+/// The globs keeping every provided value of `spec`, given its values.
+pub(crate) fn kept_globs<'a>(
+    spec: &'a Tool,
+    values: &'a BTreeMap<String, Vec<String>>,
+) -> impl Iterator<Item = String> + 'a {
+    spec.provided.values().flat_map(|p| kept(p, values))
 }

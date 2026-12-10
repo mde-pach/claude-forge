@@ -175,8 +175,11 @@ download, Forge's own included: `~/.config/forge/downloads.yaml` with `mirror: h
 Forge fetch `https://<host>/<path>` as `<mirror>/<host>/<path>` (the layout `wget -x` writes), still checked against
 its sha256. Package pins come from the installer's own index settings (`UV_DEFAULT_INDEX`, Bun's registry).
 
-`path` lists the executables linked into the tool's PATH directory, which a session puts on Claude's PATH where an
-active rule runs the tool (`expose.when` narrows it). Hooks on the per-edit and per-command path never download: a
+`path` lists the tool's executables. Where an active rule runs a tool (or a pin's `expose.when` holds), a session puts
+Forge's launcher of each executable on Claude's PATH: Claude's own `ty check` then runs the copy Forge's rules run in
+that unit (the project's declared one, else the pin), with the words its operation's template fills from the
+environment and provided values (`--python`, `--extra-search-path`), unless Claude passed that flag itself. Nothing
+in the tool file is written for this: it follows from `source`, the templates and `provided`. Hooks on the per-edit and per-command path never download: a
 missing pin is downloaded at `forge apply`, `forge check`, Stop, or in the background at session start.
 
 ## Servers

@@ -274,7 +274,10 @@ impl<'w> ToolBase<'w> {
     /// [`ToolBase::new`] from specs already made, for `repo`.
     pub(crate) fn of_specs(world: &'w World, specs: ToolSpecs, repo: RepoId) -> ToolBase<'w> {
         let exposed = provisioner(world, &specs, &repo, NetPolicy::Allowed).path_dirs(specs.iter().map(|s| &s.id));
-        let search = SearchPath::new(exposed, world.env.path_dirs());
+        // Forge's launchers (06.102) are never what a tool resolves to: they run Forge.
+        let launchers = world.home.launch_root();
+        let inherited = world.env.path_dirs().into_iter().filter(|d| !d.starts_with(&launchers)).collect();
+        let search = SearchPath::new(exposed, inherited);
         let versions = VersionCache::new(&world.home);
         ToolBase { specs, versions, search, repo, world }
     }

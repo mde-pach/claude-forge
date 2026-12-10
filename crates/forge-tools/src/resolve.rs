@@ -414,7 +414,7 @@ impl<'w> ToolResolver<'w> {
     }
 
     /// The executable names a source looks for: the `path` entry's names, else the tool id.
-    fn names(spec: &Tool) -> Vec<String> {
+    pub(crate) fn names(spec: &Tool) -> Vec<String> {
         spec.sources
             .iter()
             .find_map(|s| match s {
@@ -629,6 +629,15 @@ impl<'w> ToolResolver<'w> {
     /// Writes back the cross-run version cache.
     pub fn finish(&self) {
         self.versions.save();
+    }
+}
+
+/// The names the agent calls the tool by (06.101): its pin's `provision.path` executables, else the names a source
+/// looks for.
+pub fn executables(spec: &Tool) -> Vec<String> {
+    match spec.provision.as_ref().filter(|p| !p.path.is_empty()) {
+        Some(p) => p.path.clone(),
+        None => ToolResolver::names(spec),
     }
 }
 

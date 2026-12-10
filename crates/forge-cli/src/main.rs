@@ -193,6 +193,7 @@ fn command(ctx: &Context<'_>, command: Command, reports: bool) -> u8 {
     let result = match command {
         Command::Hook(h) => return hook_call(ctx, &h),
         Command::Internal(i) => return internal::run(ctx, &i),
+        Command::Exec(e) => return forge_app::exec::exec(ctx, &e.tool, &e.name, &e.args),
         Command::Serve(s) => forge_app::servers::serve(ctx, &s.words),
         Command::Apply(a) => forge_app::apply::apply(
             ctx,

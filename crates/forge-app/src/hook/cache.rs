@@ -87,6 +87,15 @@ pub(crate) struct Server {
     pub paths: Vec<String>,
 }
 
+/// A tool on the agent's PATH: Forge's launcher under each of its executables' names (06.101, 06.102).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) struct Exposed {
+    /// The tool.
+    pub tool: String,
+    /// The names the agent calls it by.
+    pub names: Vec<String>,
+}
+
 /// How a server's tool counts.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum ServerTool<'a> {
@@ -124,8 +133,8 @@ pub(crate) struct SessionPlan {
     pub type_units: Vec<String>,
     /// The active rules that run the engine function `test-edits`: the test-edit ask's (09.50).
     pub test_edits: Vec<ActivePolicy>,
-    /// The tools put on the agent's PATH (09.26).
-    pub exposed: Vec<String>,
+    /// The tools whose launchers are put on the agent's PATH (06.101, 09.26).
+    pub exposed: Vec<Exposed>,
     /// The tools' servers.
     pub servers: Vec<Server>,
     /// The files of roles marked `packaging`, an input of the fingerprint.
@@ -229,19 +238,19 @@ impl SessionPlan {
             .filter(|e| e.in_effect())
             .flat_map(|e| e.enforcement.tools())
             .collect();
-        // 06.101: a pinned tool an active rule calls, or whose `expose.when` holds at the root; a project tool
-        // never (06.102). The catalog lists tools in id order.
+        // 06.101: a tool an active rule calls, or whose pin's `expose.when` holds at the root. The catalog lists
+        // tools in id order.
         let exposed = catalog
             .tools()
-            .filter(|t| t.sources.iter().any(|s| matches!(s, SourceSpec::Pinned)))
             .filter(|t| {
                 called.contains(&t.id)
-                    || t.provision
-                        .as_ref()
-                        .and_then(|p| p.expose.as_ref())
-                        .is_some_and(|c| judge.eval(c, UnitId::ROOT).holds())
+                    || t.sources.iter().any(|s| matches!(s, SourceSpec::Pinned))
+                        && t.provision
+                            .as_ref()
+                            .and_then(|p| p.expose.as_ref())
+                            .is_some_and(|c| judge.eval(c, UnitId::ROOT).holds())
             })
-            .map(|t| t.id.to_string())
+            .map(|t| Exposed { tool: t.id.to_string(), names: forge_tools::resolve::executables(t) })
             .collect();
         let servers = catalog
             .tools()

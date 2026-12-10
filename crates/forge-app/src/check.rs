@@ -50,7 +50,7 @@ pub struct CheckFlags {
 }
 
 /// The `forge` commands the agent may run (11.30), by their first words: every other is refused.
-const AGENT_COMMANDS: &[&str] = &["hook", "internal", "serve", "types", "use", "pack"];
+const AGENT_COMMANDS: &[&str] = &["exec", "hook", "internal", "serve", "types", "use", "pack"];
 
 /// Whether the agent may run the `forge` command whose words follow the program name (11.30).
 pub fn agent_may_run<S: AsRef<str>>(words: &[S]) -> bool {

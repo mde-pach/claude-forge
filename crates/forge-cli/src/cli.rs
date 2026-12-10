@@ -57,6 +57,21 @@ pub(crate) enum Command {
     /// Asks the unit's running type service one question, JSON in and out.
     #[command(hide = true)]
     Types(TypesArgs),
+    /// Runs the agent's own call of a tool's executable, as Forge's launcher on the session's PATH does (06.102).
+    #[command(hide = true)]
+    Exec(ExecArgs),
+}
+
+/// `forge exec <tool> <name> [args…]`.
+#[derive(Debug, Args)]
+pub(crate) struct ExecArgs {
+    /// The tool.
+    pub(crate) tool: String,
+    /// The executable the agent called.
+    pub(crate) name: String,
+    /// The call's words, as given.
+    #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
+    pub(crate) args: Vec<String>,
 }
 
 /// The level of a setup command (`--user`, `--settings-local`; together they are a usage error, 11.37).

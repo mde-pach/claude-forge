@@ -386,6 +386,19 @@ impl<'p> Session<'p> {
             .stdin(stdin)
     }
 
+    /// A command line as the agent's Bash tool runs it in this session: by `sh`, after the session's env file (what
+    /// SessionStart exported), with the agent's variables, in the project root.
+    pub fn agent_bash(&self, line: &str) -> Run {
+        let p = self.project;
+        p.program("sh")
+            .arg("-c")
+            .arg(format!(". \"$CLAUDE_ENV_FILE\"; {line}"))
+            .from_agent()
+            .env("CLAUDE_PROJECT_DIR", p.root().display().to_string())
+            .env("CLAUDE_ENV_FILE", p.env_file().display().to_string())
+            .run()
+    }
+
     // ----- whole calls -----
 
     /// A Write carried through as Claude Code would: PreToolUse (which must not deny or ask), the file written on

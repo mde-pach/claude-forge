@@ -132,8 +132,8 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
   spaces, `<short hash> <subject>`.
 - **09.25** The SessionStart context holds repository facts only, besides the lines of 09.27–09.28: no pack, rule,
   tool or Forge state.
-- **09.26** For each tool the session plan puts on the agent's PATH (chapter 06), one `export PATH=<dir>:$PATH`
-  line is appended to `CLAUDE_ENV_FILE`.
+- **09.26** For each tool the session plan exposes (06.101), its launchers are written and one
+  `export PATH=<launcher dir>:$PATH` line is appended to `CLAUDE_ENV_FILE`.
 - **09.27** For each personal layer (chapter 06) of a tool that reads its config path from a variable, one
   `export <variable>='<path>'` line is appended to `CLAUDE_ENV_FILE`; for the other tools, the context tells the
   agent the option Forge passes (`run ruff with --config .forge/personal/tools/ruff.toml`).

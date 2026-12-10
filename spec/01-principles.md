@@ -340,6 +340,8 @@ chapter that restates a term uses this definition.
 - **Language**: a named set of source files with a grammar and a type-serving tool, declared in an `ecosystem.yaml`
   (03).
 - **Launch candidate**: one way to obtain a file or command a server needs; the first available is used (06).
+- **Launcher (of a tool)**: the script on the agent's `PATH`, named as a tool's executable, that runs the agent's own
+  call of the tool as Forge's rules run it (06.102).
 - **Layering**: how Forge's settings reach a tool: `include` or `owned-keys` (06).
 - **Level**: `project` (one repository) or `user` (the person's Claude Code configuration): where a pack applies, which
   hook entries answer, and where apply writes (02, 09, 10).
@@ -386,8 +388,7 @@ chapter that restates a term uses this definition.
 - **Pack settings**: a pack's section of `forge.yaml`'s `settings`, keyed by pack id, in the pack's Shape (07).
 - **Parent chain**: a pack's parent, that parent's parent, and so on to its root pack (02).
 - **Parent pack**: the pack whose directory directly holds a child pack (02).
-- **PATH directory**: `<cache>/path/<tool>/`, the pinned tool's executables a session may put on the agent's `PATH`
-  (06, 12).
+- **PATH directory**: `<cache>/path/<tool>/`, the links to a pinned tool's executables (06, 12).
 - **Permission**: a Claude Code permission rule (`Tool(specifier)`) with a policy decision, enforced through Claude
   Code's settings or Forge's hook (04).
 - **Permission policy**: a policy of `permissions` entries, written to Claude Code's settings or decided by Forge's hook

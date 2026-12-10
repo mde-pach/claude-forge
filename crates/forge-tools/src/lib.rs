@@ -11,6 +11,7 @@
 //! - [`config`]: config locations, dialects, and the layers apply writes, rendered as values.
 //! - [`audit`]: judging a tool's audit.
 //! - [`format`]: bytes formatted by the active formatter covering their path (a tool declaring `format`).
+//! - [`launch`]: a tool as the agent's own calls run it, through Forge's launcher on the session's PATH.
 //! - [`serve`]: launch candidates for forge-services.
 //! - [`sdk`]: the SDK's tool port ([`sdk::PackTools`]): pack code's operation calls, run and read here.
 //!
@@ -21,6 +22,7 @@
 pub mod audit;
 pub mod config;
 pub mod format;
+pub mod launch;
 pub mod ops;
 pub mod output;
 mod provided;

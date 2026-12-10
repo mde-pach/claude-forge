@@ -196,6 +196,17 @@ impl Home {
         self.path_root().join(tool.as_str())
     }
 
+    /// `launch/`: the root of the launchers' PATH directories (06.102).
+    pub fn launch_root(&self) -> PathBuf {
+        self.cache.join("launch")
+    }
+
+    /// `launch/<tool>/`: the directory of one tool's launchers, Forge's own command under each of its executables'
+    /// names.
+    pub fn launch_dir(&self, tool: &ToolId) -> PathBuf {
+        self.launch_root().join(tool.as_str())
+    }
+
     /// `types/<repo-id>-<unit id>.sock`: the socket of one unit's type service (spec 06), where `<unit id>` is
     /// the first 8 hex digits of the sha256 of the unit's repository-relative directory (`""` for the root).
     /// Whether the path is too long for a socket (and its `$TMPDIR` replacement) is the type service's decision.

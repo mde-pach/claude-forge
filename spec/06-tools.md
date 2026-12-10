@@ -139,8 +139,11 @@ its typed error).
 **Network policy.** Whether this invocation of Forge may download anything. It is either `allowed` or
 `cache-only` with a reason (`disabled`, `hot-path`). It is fixed once per invocation and passed to every consumer.
 
-**Path directory.** `<cache>/path/<tool>/`. It holds only the executables that a pin's `provision.path` names. A
-tool is **exposed** to a session when its path directory is on the agent's `PATH`.
+**Path directory.** `<cache>/path/<tool>/`. It holds only the executables that a pin's `provision.path` names.
+
+**Launcher.** A script in `<cache>/launch/<tool>/`, named as one of the tool's executables, that runs
+`forge exec <tool> <name> <words>`: the agent's own call of the tool, run as Forge's rules run it (06.102). A tool is
+**exposed** to a session when its launcher directory is on the agent's `PATH`.
 
 **Server.** A long-lived process that runs a tool on Forge's behalf, started by the hidden command
 `forge serve` (chapter 11). A tool's `serve` section declares its servers. There are three **server kinds**:
@@ -210,7 +213,7 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   tool's first `path_names`), with provenance `launcher`, for a tool installed in the project, or, when the
   environment has no `bin` directory (Yarn's Plug'n'Play), for a tool whose package (`packages.<ecosystem>`) the unit
   declares, in any group. A first word that is a Forge tool (`bun`) runs from that tool's resolution in the unit, else
-  its pin (06.24), else the entry yields nothing; it is never exposed (06.102). Any other first word is looked up on
+  its pin (06.24), else the entry yields nothing. Any other first word is looked up on
   the search path (06.23) when it runs, not when it resolves.
 - **06.19** A `project` entry yields only what 06.17 and 06.18 give. A tool with the source `[project]` and only a
   machine copy available resolves to `not-installed`.
@@ -224,8 +227,8 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   `run.bun = true`), Playwright runs as `node_modules/.bin/playwright`, not `bun run --bun playwright`.
 - **06.22** A `path` entry yields the first executable named `path_names` (default: the tool id) on the search path, with
   provenance `machine`, or `pin` when it is in Forge's path directory.
-- **06.23** The search path is Forge's exposed path directories (06.101), followed by the `PATH` that Forge read once at
-  startup. Forge never changes its own process environment.
+- **06.23** The search path is Forge's path directories (06.100), followed by the `PATH` that Forge read once at
+  startup without Forge's launcher directories (06.102). Forge never changes its own process environment.
 - **06.24** A `pinned` entry yields the installed pin (provenance `pin`). If the pin is absent and the network policy is
   `allowed`, it installs the pin first (06.86). If the pin is absent and the policy is `cache-only`, it yields an
   executable on the search path that reports exactly the pinned version (provenance `pin-on-path`). Otherwise it
@@ -515,9 +518,19 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   anything else at that path (a link, a file) is replaced by the directory. `<cache>/path/` contains nothing else: any
   other entry is removed.
 - **06.101** A tool is exposed to a session (chapter 09) when an active rule calls one of its operations in the session's
-  repository, or when its `provision.expose.when` condition holds at the root. The session's `PATH` gets one
-  directory for each exposed tool, in tool id order, before the inherited `PATH`, and no empty entry.
-- **06.102** A project tool (source without `pinned`) is never exposed.
+  repository, or when it has a pin whose `provision.expose.when` condition holds at the root. Its launcher directory
+  holds one launcher for each of its executables: its pin's `provision.path`, else its `path_names`, else its id. The
+  session's `PATH` gets one launcher directory for each exposed tool, in tool id order, before the inherited `PATH`,
+  and no empty entry.
+- **06.102** A launcher's call resolves the tool in the unit holding the working directory, as a rule's call would
+  (06.11–06.29), and runs that executable with the call's words. A call whose words start with an operation's
+  leading words (its template's words before the first option or placeholder) gets, right after them, the words of
+  each value that template names with a flag (`{<value>:<flag>}`, 06.150), unless the call passes that flag itself.
+  The launch is kept for the session plan it was made under (09.18), with the identities of the executable, the unit's
+  directory, its environment's directories and the files its provided values are kept by (06.151); a later call runs
+  it without planning while they are the same. When Forge cannot run the tool (no repository, the tool unavailable),
+  the next executable of that name on the `PATH` outside Forge's launchers runs with the call's words as given; with
+  none, the call exits 127.
 - **06.103** `forge apply` writes every pin (tool, version, source) and each installer's runtime into the lock (chapter 10).
   `forge status` compares those pins with the running Forge's pins. It prints `Tool pins: as this Forge pins them`,
   or one line for each difference.
