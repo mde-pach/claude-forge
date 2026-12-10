@@ -264,7 +264,6 @@ for a language whose rules ask code questions (`ast-grep` `where`).
 |---|---|---|
 | `workspace/diagnostic` | a run given no files: every file's diagnostics | ty |
 | `textDocument/diagnostic` | a run given files, each asked in turn | ruff's `lint` |
-| `textDocument/publishDiagnostics` | the same, for a server that only pushes diagnostics | |
 
 A file-by-file ask serves a run given no files when `files` names an operation of the tool that lists them, one per
 line: `tsc`'s check asks `tsc --lsp` about exactly the files `tsc --listFilesOnly` names. The files asked stay open in

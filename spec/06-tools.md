@@ -652,8 +652,7 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   instead of its command line, when it runs from the unit's directory with no arguments, its reader takes no copies,
   and the unit's type service runs that server; otherwise its command line runs. `ask` is the LSP method:
   `workspace/diagnostic` asks every file's diagnostics, for a run given no files; `textDocument/diagnostic` asks each
-  file's, and `textDocument/publishDiagnostics` takes the first diagnostics the server publishes for each file once
-  shown it (none within 30 seconds: the server did not answer), for a run given files, or for a run given none whose
+  file's, for a run given files, or for a run given none whose
   `served.files` names an operation of the tool: its output lines are the files (from the run's directory, or
   absolute). A file asked one by one is shown to the server as a document as on disk, and stays shown: each ask
   re-sends the files whose text changed since. Each diagnostic of a file under the run's directory becomes one line
@@ -784,7 +783,7 @@ packages: {pypi: ruff}
 | `stdin` | `false` | Reads its input on stdin. Never read as a usage error. |
 | `base` | `false` | Takes `{base}`. |
 | `formats` | `false` | Formats bytes: the tool is a formatter (06.148). |
-| `served` | none | `by` (a `serve.types` server's name), `ask` (an LSP method: `workspace/diagnostic`, `textDocument/diagnostic`, `textDocument/publishDiagnostics`), `files?` (an operation listing a whole run's files, for a file-by-file ask), `json?` (`file`, `diagnostic`: templates of a JSON output, in place of `line`), `line` (a template of `{path}`, `{line}`, `{column}`, `{level}`, `{code}`, `{message}`), `levels` (LSP severity `1`–`4` or `*` → level word), `fails` (levels that make the run exit 1): a server answers it (06.155). |
+| `served` | none | `by` (a `serve.types` server's name), `ask` (an LSP method: `workspace/diagnostic`, `textDocument/diagnostic`), `files?` (an operation listing a whole run's files, for a file-by-file ask), `json?` (`file`, `diagnostic`: templates of a JSON output, in place of `line`), `line` (a template of `{path}`, `{line}`, `{column}`, `{level}`, `{code}`, `{message}`), `levels` (LSP severity `1`–`4` or `*` → level word), `fails` (levels that make the run exit 1): a server answers it (06.155). |
 
 Reader placeholders (`{config}` and the other names in `writes`, `{report}`, `{scratch}`, `{cache}`, `{dir}`) are
 declared by the operation's reader and validated against it (06.38). `{state_dir}` is the calling rule's state

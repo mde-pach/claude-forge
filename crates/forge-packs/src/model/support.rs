@@ -235,12 +235,9 @@ pub enum ServedAsk {
     /// Every file's diagnostics: an operation over the whole project, given no files.
     #[serde(rename = "workspace/diagnostic")]
     WorkspaceDiagnostic,
-    /// Each file's diagnostics asked of it, the file read from disk.
+    /// Each file's diagnostics asked of it, the file shown as on disk.
     #[serde(rename = "textDocument/diagnostic")]
     DocumentDiagnostic,
-    /// Each file opened, its diagnostics those the server then publishes for it.
-    #[serde(rename = "textDocument/publishDiagnostics")]
-    PublishDiagnostics,
 }
 
 impl ServedAsk {

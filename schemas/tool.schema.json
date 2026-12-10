@@ -962,8 +962,7 @@
       "type": "string",
       "enum": [
         "workspace/diagnostic",
-        "textDocument/diagnostic",
-        "textDocument/publishDiagnostics"
+        "textDocument/diagnostic"
       ],
       "description": "What a server is asked for an operation (06.155): an LSP method, whose answer the protocol defines."
     },

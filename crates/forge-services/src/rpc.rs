@@ -3,11 +3,11 @@
 //! [`Clients`] is the SDK's `LanguageClients` port over it (resolution 116), which the type service hands each
 //! language's `start`.
 
-use std::collections::{HashMap, VecDeque};
+use std::collections::HashMap;
 use std::io::{BufRead, Write};
 use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
 use std::sync::mpsc::{self, RecvTimeoutError, Sender};
-use std::sync::{Arc, Condvar, Mutex};
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use forge_core::world::proc::{Invocation, Proc};
@@ -69,14 +69,8 @@ pub fn write_line(w: &mut (impl Write + ?Sized), msg: &Value) -> std::io::Result
 
 type Waiting = Arc<Mutex<HashMap<i64, Sender<Result<Value, String>>>>>;
 
-/// The server's notifications not yet taken, the oldest dropped past [`NOTICES_KEPT`].
-type Notices = Arc<(Mutex<VecDeque<(String, Value)>>, Condvar)>;
-
 /// Who else hears the server's notifications (relayed clients, 06.133).
 type Listeners = Arc<Mutex<Vec<Listener>>>;
-
-/// How many notifications a connection keeps for its client.
-const NOTICES_KEPT: usize = 10_000;
 
 /// What starting a connection needs beyond the launch.
 #[derive(Clone, Copy)]
@@ -94,7 +88,6 @@ pub struct Connection {
     child: Child,
     wire: Arc<dyn Wire>,
     waiting: Waiting,
-    notices: Notices,
     listeners: Listeners,
     next: AtomicI64,
     alive: Arc<AtomicBool>,
@@ -114,7 +107,6 @@ impl Connection {
         let invocation = Invocation::new(program).args(args).cwd(&launch.root);
         let wire: Arc<dyn Wire> = Arc::from(wire);
         let waiting: Waiting = Arc::default();
-        let notices: Notices = Arc::default();
         let listeners: Listeners = Arc::default();
         let alive = Arc::new(AtomicBool::new(true));
         let spawn = Spawn {
@@ -125,8 +117,7 @@ impl Connection {
             reads: Framing::Frame,
         };
         let on_message = {
-            let (wire, waiting, notices, listeners) =
-                (wire.clone(), waiting.clone(), notices.clone(), listeners.clone());
+            let (wire, waiting, listeners) = (wire.clone(), waiting.clone(), listeners.clone());
             move |input: &crate::child::Input, body: String| {
                 match wire.incoming(&serde_json::from_str(&body).unwrap_or(Value::Null)) {
                     Incoming::Request(reply) => {
@@ -140,14 +131,6 @@ impl Connection {
                     Incoming::Notice(method, params) => {
                         if let Ok(mut l) = listeners.lock() {
                             l.retain(|hear| hear(&method, &params));
-                        }
-                        let (kept, arrived) = &*notices;
-                        if let Ok(mut q) = kept.lock() {
-                            if q.len() == NOTICES_KEPT {
-                                q.pop_front();
-                            }
-                            q.push_back((method, params));
-                            arrived.notify_all();
                         }
                     }
                     Incoming::Other => {}
@@ -169,7 +152,6 @@ impl Connection {
             child,
             wire,
             waiting,
-            notices,
             listeners,
             next: AtomicI64::new(0),
             alive,
@@ -215,20 +197,6 @@ impl LanguageConnection for Connection {
 
     fn notify(&self, method: &str, params: Value) {
         self.send(method, params, false);
-    }
-
-    fn notices(&self, wait: Duration) -> Vec<(String, Value)> {
-        let (kept, arrived) = &*self.notices;
-        let Ok(mut q) = kept.lock() else {
-            return Vec::new();
-        };
-        if q.is_empty() && !wait.is_zero() {
-            match arrived.wait_timeout(q, wait) {
-                Ok((guard, _)) => q = guard,
-                Err(_) => return Vec::new(),
-            }
-        }
-        q.drain(..).collect()
     }
 
     fn listen(&self, listener: Listener) {

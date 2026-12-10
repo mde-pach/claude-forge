@@ -497,11 +497,6 @@ pub trait LanguageConnection: Send {
     fn request(&self, method: &str, params: Value) -> Pending;
     /// Sends a notification.
     fn notify(&self, method: &str, params: Value);
-    /// The notifications it sent since the last call, waiting up to `wait` for one when there is none.
-    fn notices(&self, wait: std::time::Duration) -> Vec<(String, Value)> {
-        let _ = wait;
-        Vec::new()
-    }
     /// Hands each notification it sends from now on to `listener` too, until the listener returns `false`.
     fn listen(&self, listener: Listener) {
         let _ = listener;

@@ -5,7 +5,6 @@
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::time::{Duration, Instant};
 
 use forge_core::file_uri::{path_of, uri};
 use forge_packs::model::support::ServedAsk;
@@ -150,8 +149,7 @@ impl Lsp {
     }
 
     /// The diagnostics `ask` gives (06.155): every file's (`workspace/diagnostic`), or `files`' (absolute) one by
-    /// one, asked (`textDocument/diagnostic`) or published once each is shown (`textDocument/publishDiagnostics`);
-    /// each of `overlay`'s files (absolute) read as its text, then as it was again after (06.156). A file asked one
+    /// one (`textDocument/diagnostic`); each of `overlay`'s files (absolute) read as its text, then as it was again after (06.156). A file asked one
     /// by one is a document, so it is shown as on disk and stays shown, as in an editor: the next ask re-sends only
     /// the files whose text changed.
     pub fn diagnostics(
@@ -160,10 +158,6 @@ impl Lsp {
         files: &[PathBuf],
         overlay: &[(PathBuf, String)],
     ) -> Result<Vec<ServedFile>, ServerError> {
-        if ask == ServedAsk::PublishDiagnostics {
-            // what it published before is not the answer
-            let _ = self.conn.notices(Duration::ZERO);
-        }
         let asked = |f: &Path| ask.per_file() && files.iter().any(|a| a == f);
         // the overlay's files, and whether each stays shown after: one asked, or shown before
         let shown: Vec<(PathBuf, bool)> = overlay
@@ -181,7 +175,6 @@ impl Lsp {
         let answer = synced.and_then(|()| match ask {
             ServedAsk::WorkspaceDiagnostic => self.workspace(),
             ServedAsk::DocumentDiagnostic => self.asked(files),
-            ServedAsk::PublishDiagnostics => self.published(files),
         });
         for (file, stays) in shown {
             if !stays || self.sync(&file).is_err() {
@@ -213,36 +206,6 @@ impl Lsp {
             .collect();
         pending.into_iter().map(|(f, p)| Ok(ServedFile { path: f.clone(), items: list(&p.wait()?["items"]) })).collect()
     }
-
-    /// Each file's diagnostics as it publishes them once shown (`textDocument/publishDiagnostics`): for each, the
-    /// first it publishes for the version shown; a file it publishes nothing for within [`PUBLISHED_WITHIN`] is a
-    /// failure.
-    fn published(&self, files: &[PathBuf]) -> Result<Vec<ServedFile>, ServerError> {
-        let mut got: HashMap<String, Vec<Value>> = HashMap::new();
-        let wanted: HashMap<String, &PathBuf> = files.iter().map(|f| (uri(f), f)).collect();
-        let until = Instant::now() + PUBLISHED_WITHIN;
-        while got.len() < wanted.len() {
-            let left = until.saturating_duration_since(Instant::now());
-            if left.is_zero() {
-                let missing = wanted.iter().find(|(u, _)| !got.contains_key(*u)).map(|(_, f)| f.display());
-                let missing = missing.map(|m| m.to_string()).unwrap_or_default();
-                return Err(ServerError::Failed(format!("{} published nothing for {missing}", self.name)));
-            }
-            for (method, params) in self.conn.notices(left) {
-                let Some(u) = params["uri"].as_str().filter(|_| method == "textDocument/publishDiagnostics") else {
-                    continue;
-                };
-                let current = params["version"].as_i64().is_none_or(|v| self.versions.get(u).is_some_and(|s| s.0 == v));
-                if wanted.contains_key(u) && current && !got.contains_key(u) {
-                    got.insert(u.to_owned(), list(&params["diagnostics"]));
-                }
-            }
-        }
-        Ok(wanted
-            .into_iter()
-            .map(|(u, f)| ServedFile { path: f.clone(), items: got.remove(&u).unwrap_or_default() })
-            .collect())
-    }
 }
 
 /// A text's hash: what tells a document shown again from one shown as it is.
@@ -252,9 +215,6 @@ fn hash(text: &str) -> u64 {
     text.hash(&mut h);
     h.finish()
 }
-
-/// How long a server is given to publish a file's diagnostics once shown it.
-const PUBLISHED_WITHIN: Duration = Duration::from_secs(30);
 
 /// A server without `type-service` code: it answers only the operations it serves (06.155).
 impl TypeServer for Lsp {
