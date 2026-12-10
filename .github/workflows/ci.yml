@@ -40,7 +40,7 @@ jobs:
       # The simplification's criteria (design/rework/SIMPLIFY.md): printed on every run, required at the end.
       - run: pip install --quiet pyyaml && python3 design/rework/simplicity.py --schemas schemas --strict
       # qlty's code smells (.qlty/qlty.toml): any smell not kept in design/rework/qlty-kept.md fails the build.
-      - uses: qltysh/qlty-action/install@fce2563ad8717eb493d3e387eefe4e262f9cef40 # v2.8.1
+      - uses: qltysh/qlty-action/install@56bee2d751c94b7bd8de22f64c9b5f398048e13f # v2.8.1
       - run: python3 design/rework/qlty_gate.py
 
   # The behaviour tests and the pack cases (crates/forge-tests, PLAN §7): the real binary with the real pinned
@@ -115,7 +115,7 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.4.2
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24.11.1
       - run: bun install --frozen-lockfile
