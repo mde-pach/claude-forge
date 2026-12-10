@@ -17,7 +17,7 @@ use forge_sdk::kind::TypeService;
 use forge_sdk::types::TypeServiceCode;
 use serde_json::{Value, json};
 
-use crate::launch::{Package, Resolution, command_of, unavailable};
+use crate::launch::{Package, Resolution, command_of, path_of, unavailable};
 use crate::server::Fingerprint;
 
 /// The server a language runs, as resolved: its command line and its rendered configuration.
@@ -49,6 +49,8 @@ pub struct Language {
     pub preload: bool,
     /// The extensions a changed file must have to be re-sent to it (`watch`; empty: any).
     pub watch: Vec<String>,
+    /// Whether it starts only when an LSP client is relayed to it (06.133): no rule of the unit asks it.
+    pub lazy: bool,
 }
 
 /// A unit's type service configuration.
@@ -60,6 +62,8 @@ pub struct TypesConfig {
     pub unit: String,
     /// Its servers, by slot: a language's (`serve.types.language`), or a server without code's tool (06.155).
     pub languages: BTreeMap<String, Language>,
+    /// The slot each LSP language (`serve.lsp.languages`) is relayed to (06.133).
+    pub relays: BTreeMap<String, String>,
     /// Files of the roles marked `type_environment` (03.51): a change to one restarts the servers (06.128).
     pub environment: Globs,
     /// The unit's files, repository-relative: what its servers' code is handed (not part of the fingerprint).
@@ -76,6 +80,9 @@ pub struct TypesInput<'a, 'w> {
     pub unit: &'a str,
     /// The tools whose `serve.types` the unit's active rules ask.
     pub tools: Vec<&'a Tool>,
+    /// The tools whose `serve.lsp` languages the project's MCP servers are given (06.141): their clients are
+    /// relayed to the unit's service (06.133).
+    pub relayed: Vec<&'a Tool>,
     /// The pack-code registry (each tool's `serve.types.code`).
     pub registry: &'a Registry,
     /// Tools and packages.
@@ -122,10 +129,17 @@ fn language(
             .resolution
             .choose(&entry.run, &package, &types.runtimes)
             .map_err(|no| unavailable(no, &entry.missing, package.installed.as_ref()))?;
-        let (command, version) = command_of(&launchable, &entry.args);
-        // the values its templates may name (06.150, 06.152): its unit's environment's, its provided ones, and Forge's
-        // layer of its configuration (06.45), named by the layer's text too, so a new layer is a new server
+        // the values its templates may name (06.150, 06.152): its unit's environment's, its provided ones, the files
+        // its `paths` name, and Forge's layer of its configuration (06.45), named by the layer's text too, so a new
+        // layer is a new server
         let (mut values, mut layer) = (BTreeMap::new(), Value::Null);
+        for (name, path) in &entry.paths {
+            let file = input
+                .resolution
+                .choose(&path.candidates, &package, &types.runtimes)
+                .map_err(|no| unavailable(no, &path.missing, package.installed.as_ref()))?;
+            values.insert(name.clone(), vec![path_of(&file)]);
+        }
         if let Launchable::Tool { resolved, .. } = &launchable {
             values.clone_from(&resolved.values);
             if let Some(path) = &resolved.personal_layer {
@@ -135,6 +149,12 @@ fn language(
             }
         }
         let rendered = |m: Value| render(&m, &values).unwrap_or(Value::Null);
+        let args: Vec<String> = entry
+            .args
+            .iter()
+            .filter_map(|a| render(&Value::String(a.clone()), &values)?.as_str().map(str::to_owned))
+            .collect();
+        let (command, version) = command_of(&launchable, &args);
         let settings = rendered(Value::Object(entry.configuration.clone().into_iter().collect()));
         let initialization = rendered(Value::Object(entry.initialization.clone().into_iter().collect()));
         Ok((Launched { command, server: entry.clone(), settings, initialization }, (version, layer)))
@@ -152,6 +172,7 @@ fn language(
         launch: launch.map(|(l, _)| l),
         preload: types.preload,
         watch: types.watch.clone(),
+        lazy: false,
     };
     (language, covered)
 }
@@ -195,9 +216,18 @@ fn lone_placeholder(s: &str) -> Option<&str> {
 
 /// Prepares a unit's type service.
 pub fn prepare(mut input: TypesInput<'_, '_>) -> Result<TypesConfig, PrepareError> {
-    let mut languages = BTreeMap::new();
+    let (mut languages, mut relays) = (BTreeMap::new(), BTreeMap::new());
     let mut covered = serde_json::Map::new();
-    for tool in std::mem::take(&mut input.tools) {
+    let asked = std::mem::take(&mut input.tools);
+    let relayed = std::mem::take(&mut input.relayed);
+    let lazy: Vec<&Tool> = relayed.iter().copied().filter(|t| !asked.iter().any(|a| a.id == t.id)).collect();
+    for tool in &relayed {
+        let (Some(slot), Some(lsp)) = (tool.server_slot(), tool.serve.as_ref().and_then(|s| s.lsp.as_ref())) else {
+            continue;
+        };
+        relays.extend(lsp.languages.iter().map(|l| (l.clone(), slot.clone())));
+    }
+    for (tool, lazy) in asked.into_iter().map(|t| (t, false)).chain(lazy.into_iter().map(|t| (t, true))) {
         let Some(types) = tool.serve.as_ref().and_then(|s| s.types.as_ref()) else {
             continue;
         };
@@ -210,16 +240,18 @@ pub fn prepare(mut input: TypesInput<'_, '_>) -> Result<TypesConfig, PrepareErro
             ),
             None => None,
         };
-        let (language, fp) = language(tool, types, code, &mut input);
+        let (mut language, fp) = language(tool, types, code, &mut input);
+        language.lazy = lazy;
         let slot = tool.server_slot().unwrap_or_else(|| types.language.clone());
-        covered.insert(slot.clone(), fp);
+        covered.insert(slot.clone(), json!({"server": fp, "lazy": lazy}));
         languages.insert(slot, language);
     }
-    let fingerprint = Fingerprint::of(&json!({"unit": input.unit, "languages": covered}));
+    let fingerprint = Fingerprint::of(&json!({"unit": input.unit, "languages": covered, "relays": relays}));
     Ok(TypesConfig {
         root: input.root.to_path_buf(),
         unit: input.unit.to_owned(),
         languages,
+        relays,
         environment: input.environment_files,
         files: input.files,
         fingerprint,

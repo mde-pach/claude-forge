@@ -171,7 +171,7 @@ impl TryFrom<CandidateFile> for Candidate {
 pub struct Serve {
     /// The type service's language (06.125).
     pub types: Option<TypesServe>,
-    /// The language server the hub runs (06.133).
+    /// The languages editors and MCP servers reach one of its servers for (06.133).
     pub lsp: Option<LspServe>,
     /// The MCP server (06.138).
     pub mcp: Option<McpServe>,
@@ -290,6 +290,10 @@ pub struct TypesServer {
     /// Its `initializationOptions`; its strings name values as templates do (06.152).
     #[serde(default)]
     pub initialization: IndexMap<String, Value>,
+    /// Files its `args`, `configuration` and `initialization` name (`{<name>}`), each its first available
+    /// launch candidate (06.123).
+    #[serde(default)]
+    pub paths: IndexMap<String, ServerPath>,
     /// What it is configured with once started.
     pub configure: Option<Value>,
     /// Its diagnostic codes that mean a deprecated symbol.
@@ -328,29 +332,21 @@ pub enum TestFile {
     },
 }
 
-/// `serve.lsp`: the language server the hub runs.
+/// `serve.lsp`: the languages an LSP client is relayed to one of the tool's servers for.
 #[derive(Debug, Clone, PartialEq, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct LspServe {
     /// The languages it serves.
     #[schemars(length(min = 1))]
     pub languages: Vec<String>,
-    /// A server of the tool's `serve.types` it runs, by name.
-    pub server: Option<String>,
-    /// Else its command words (`{name}`: a `paths` entry).
-    #[serde(default)]
-    pub run: Vec<String>,
-    /// Its `initializationOptions` (`{name}` filled).
-    pub init: Option<Value>,
-    /// Files its words name, by name.
-    #[serde(default)]
-    pub paths: IndexMap<String, LspPath>,
+    /// The server of the tool's `serve.types` its clients are relayed to, by name.
+    pub server: String,
 }
 
-/// A file a language server's words name.
+/// A file a server's templates name.
 #[derive(Debug, Clone, PartialEq, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-pub struct LspPath {
+pub struct ServerPath {
     /// Its launch candidates.
     #[schemars(length(min = 1))]
     pub candidates: Vec<Candidate>,

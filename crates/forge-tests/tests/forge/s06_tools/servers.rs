@@ -242,3 +242,65 @@ fn s06_156_c_what_an_unchanged_file_already_had_is_not_the_changes() {
 
     run.success().no_finding("t/types");
 }
+
+#[test]
+fn s06_133_a_an_lsp_client_is_answered_by_the_server_the_type_service_runs_for_the_rules() {
+    let p = typed_project();
+    let mut serve = p.serve(["types"]);
+    let sock = serve.types_socket();
+    let root = p.root().canonicalize().expect("test setup");
+    let uri = format!("file://{}/app.py", root.display());
+
+    let mut lsp = p.forge_cmd().args(["serve", "lsp", "python_ty"]).lsp();
+    let init = lsp.initialize(&root);
+    lsp.notify(
+        "textDocument/didOpen",
+        json!({"textDocument": {"uri": uri, "languageId": "python", "version": 1, "text": "x: int = 'a'\n"}}),
+    );
+    let report = lsp.request("textDocument/diagnostic", json!({"textDocument": {"uri": uri}}), 60);
+
+    assert!(init["result"]["capabilities"].is_object(), "{init}");
+    let codes: Vec<&str> =
+        report["result"]["items"].as_array().into_iter().flatten().filter_map(|d| d["code"].as_str()).collect();
+    assert!(codes.contains(&"invalid-assignment"), "the text in memory is checked: {report}");
+    assert!(serve.running().is_running(), "the running type service served it");
+    let status = ask_socket(&sock, &[r#"{"op": "ping"}"#]);
+    let servers = status[0]["status"]["servers"].as_object().cloned().unwrap_or_default();
+    let ty = servers.values().filter(|v| v.as_str().is_some_and(|v| v.starts_with("ty "))).count();
+    assert_eq!(ty, 1, "one ty: {servers:?}");
+}
+
+#[test]
+fn s06_137_a_restarted_server_is_shown_the_documents_its_clients_have_open() {
+    let p = typed_project();
+    let mut serve = p.serve(["types"]);
+    let sock = serve.types_socket();
+    let root = p.root().canonicalize().expect("test setup");
+    let uri = format!("file://{}/app.py", root.display());
+    let mut lsp = p.forge_cmd().args(["serve", "lsp", "python_ty"]).lsp();
+    lsp.initialize(&root);
+    lsp.notify(
+        "textDocument/didOpen",
+        json!({"textDocument": {"uri": uri, "languageId": "python", "version": 1, "text": "x: int = 'a'\n"}}),
+    );
+    lsp.request("textDocument/diagnostic", json!({"textDocument": {"uri": uri}}), 60);
+
+    ask_socket(&sock, &[r#"{"op": "restart"}"#]);
+    let report = lsp.request("textDocument/diagnostic", json!({"textDocument": {"uri": uri}}), 60);
+
+    let codes: Vec<&str> =
+        report["result"]["items"].as_array().into_iter().flatten().filter_map(|d| d["code"].as_str()).collect();
+    assert!(codes.contains(&"invalid-assignment"), "the open text, not the file on disk: {report}");
+}
+
+#[test]
+fn s06_133_b_an_lsp_client_starts_the_root_unit_s_type_service_when_none_answers() {
+    let p = typed_project();
+    let root = p.root().canonicalize().expect("test setup");
+
+    let mut lsp = p.forge_cmd().args(["serve", "lsp", "python_ty"]).lsp();
+    let init = lsp.initialize(&root);
+
+    assert_eq!(init["result"]["serverInfo"]["name"], "ty", "{init}");
+    assert!(p.types_socket().is_some(), "the type service was started");
+}

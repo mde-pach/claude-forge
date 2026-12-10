@@ -1,6 +1,8 @@
 //! Asking a unit's type service: what forge-check, forge-hooks and `forge types` use. Every answer is typed; a
 //! failure is a [`TypesError`], never text to re-parse (ARCHITECTURE.md design rule 7).
 
+use std::io::{BufRead, BufReader, Read, Write};
+use std::os::unix::net::UnixStream;
 use std::path::{Path, PathBuf};
 
 use forge_core::output::{Note, NoteKind};
@@ -9,7 +11,7 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use super::{Failure, Request, Response, Status};
-use crate::error::CallError;
+use crate::error::{CallError, ServiceError};
 use crate::policy::Waits;
 use crate::socket;
 
@@ -91,9 +93,11 @@ impl TypesClient {
     /// One request and its raw answer: `forge types <op>`.
     pub fn ask(&self, req: &Request) -> Result<Response, TypesError> {
         let wait = match req {
-            Request::Ping | Request::Register { .. } | Request::Unregister { .. } | Request::Changed { .. } => {
-                self.waits.ping
-            }
+            Request::Ping
+            | Request::Register { .. }
+            | Request::Unregister { .. }
+            | Request::Changed { .. }
+            | Request::Relay { .. } => self.waits.ping,
             Request::Types { .. } | Request::Diagnostics { .. } | Request::Served { .. } => self.waits.question,
             Request::Restart | Request::Stop => self.waits.question,
         };
@@ -214,4 +218,43 @@ pub fn ensure(
     let name = crate::server::ServerName::Types { unit: config.unit.clone() };
     let running = starter.ensure(&name, place, &label(&config.unit), &config.fingerprint)?;
     Ok((TypesClient::new(&running.socket, *starter.waits), running.notes))
+}
+
+/// `forge serve lsp <language>` (06.133): this process's stdin and stdout relayed, as an LSP client's, to the server
+/// the service relays `language` to, until the client or the service closes.
+pub fn relay(client: &TypesClient, language: &str) -> Result<(), ServiceError> {
+    let unavailable = |e: std::io::Error| ServiceError::Unavailable(format!("the type service does not answer: {e}"));
+    let stream = UnixStream::connect(&client.socket).map_err(unavailable)?;
+    let mut to_service = stream.try_clone().map_err(unavailable)?;
+    crate::rpc::write_line(&mut to_service, &serde_json::json!(Request::Relay { language: language.to_owned() }))
+        .map_err(unavailable)?;
+    let mut from_service = BufReader::new(stream);
+    let mut line = String::new();
+    from_service.read_line(&mut line).map_err(unavailable)?;
+    let answer: Response =
+        serde_json::from_str(&line).map_err(|e| ServiceError::Unavailable(format!("unreadable answer: {e}")))?;
+    if let Some(why) = answer.error {
+        return Err(ServiceError::Unavailable(why));
+    }
+    std::thread::spawn(move || {
+        pump(std::io::stdin().lock(), &to_service);
+        let _ = to_service.shutdown(std::net::Shutdown::Write);
+    });
+    pump(from_service, std::io::stdout().lock());
+    Ok(())
+}
+
+/// Copies bytes from `from` to `to` until either side closes.
+fn pump(mut from: impl Read, mut to: impl Write) {
+    let mut buf = [0u8; 8192];
+    loop {
+        match from.read(&mut buf) {
+            Ok(0) | Err(_) => return,
+            Ok(n) => {
+                if to.write_all(&buf[..n]).and_then(|()| to.flush()).is_err() {
+                    return;
+                }
+            }
+        }
+    }
 }

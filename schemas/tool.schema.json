@@ -2614,7 +2614,7 @@
               "type": "null"
             }
           ],
-          "description": "The language server the hub runs (06.133)."
+          "description": "The languages editors and MCP servers reach one of its servers for (06.133)."
         },
         "mcp": {
           "anyOf": [
@@ -2810,6 +2810,13 @@
           "additionalProperties": true,
           "description": "Its `initializationOptions`; its strings name values as templates do (06.152).",
           "default": {}
+        },
+        "paths": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/ServerPath"
+          },
+          "description": "Files its `args`, `configuration` and `initialization` name (`{<name>}`), each its first available\nlaunch candidate (06.123)."
         },
         "configure": {
           "description": "What it is configured with once started."
@@ -3015,6 +3022,29 @@
         "script"
       ]
     },
+    "ServerPath": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "candidates": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Candidate"
+          },
+          "description": "Its launch candidates.",
+          "minItems": 1
+        },
+        "missing": {
+          "type": "string",
+          "description": "What is said when none is available.",
+          "default": ""
+        }
+      },
+      "required": [
+        "candidates"
+      ],
+      "description": "A file a server's templates name."
+    },
     "TypesTests": {
       "type": "object",
       "additionalProperties": false,
@@ -3099,58 +3129,15 @@
           "minItems": 1
         },
         "server": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "A server of the tool's `serve.types` it runs, by name."
-        },
-        "run": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "Else its command words (`{name}`: a `paths` entry).",
-          "default": []
-        },
-        "init": {
-          "description": "Its `initializationOptions` (`{name}` filled)."
-        },
-        "paths": {
-          "type": "object",
-          "additionalProperties": {
-            "$ref": "#/$defs/LspPath"
-          },
-          "description": "Files its words name, by name."
-        }
-      },
-      "required": [
-        "languages"
-      ],
-      "description": "`serve.lsp`: the language server the hub runs."
-    },
-    "LspPath": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "candidates": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/Candidate"
-          },
-          "description": "Its launch candidates.",
-          "minItems": 1
-        },
-        "missing": {
           "type": "string",
-          "description": "What is said when none is available.",
-          "default": ""
+          "description": "The server of the tool's `serve.types` its clients are relayed to, by name."
         }
       },
       "required": [
-        "candidates"
+        "languages",
+        "server"
       ],
-      "description": "A file a language server's words name."
+      "description": "`serve.lsp`: the languages an LSP client is relayed to one of the tool's servers for."
     },
     "McpServe": {
       "type": "object",

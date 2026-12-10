@@ -349,7 +349,7 @@ chapter that restates a term uses this definition.
   command (02).
 - **Location**: where a candidate is: a file (with a line or whole), several files, or nowhere (08).
 - **Lock**: `forge.lock` (project) or `forge-user.lock` (user), the file of the shared record (10).
-- **LSP hub**: the server that shares one language server between every client of a repository (06).
+- **Relayed client**: an LSP client (an MCP server's language support) that `forge serve lsp` relays to a language server the type service runs, the one Forge's own checks ask (06).
 - **Machine copy**: a tool executable found outside the repository; never the project's own (06).
 - **Machine fact**: a fact one of whose signals uses a run atom or names a machine fact; its value is this machine's
   (03).

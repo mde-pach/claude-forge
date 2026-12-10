@@ -148,13 +148,21 @@ fn tool(t: ReadTool, provisioned: &BTreeSet<ToolId>, ctx: &mut Ctx<'_>) -> Tool 
     }
 }
 
-/// 06.155: an operation's `served.by` names a server of the tool's `serve.types`.
+/// 06.155: an operation's `served.by` names a server of the tool's `serve.types`; so does `serve.lsp.server`
+/// (06.133).
 fn check_served(
     operations: &BTreeMap<OpName, Operation>,
     serve: Option<&crate::model::tool_serve::Serve>,
     file: &crate::issues::FileRef,
     ctx: &mut Ctx<'_>,
 ) {
+    let types = serve.and_then(|s| s.types.as_ref());
+    if let Some(lsp) = serve.and_then(|s| s.lsp.as_ref())
+        && types.and_then(|t| t.server(&lsp.server)).is_none()
+    {
+        let why = format!("{} is not a server of this tool's serve.types", lsp.server);
+        ctx.issues.error(file, "/serve/lsp/server".to_owned(), why);
+    }
     for (op, served) in operations.iter().filter_map(|(op, o)| Some((op, o.served.as_ref()?))) {
         if serve.and_then(|s| s.types.as_ref()).and_then(|t| t.server(&served.by)).is_none() {
             let p = format!("/operations/{op}/served/by");

@@ -13,7 +13,7 @@ use forge_packs::model::tool_serve::TypesServer;
 use serde_json::{Value, json};
 
 use crate::types::{
-    Asked, DiagFile, FileDiagnostics, Findings, JsonRpc, LanguageClients, LanguageConnection, Match, Pending,
+    Asked, DiagFile, FileDiagnostics, Findings, JsonRpc, LanguageClients, LanguageConnection, Listener, Match, Pending,
     ServedFile, ServerError, ServerLaunch, TypeServer,
 };
 
@@ -61,6 +61,21 @@ impl Lsp {
     /// Sends a request.
     pub fn request(&self, method: &str, params: Value) -> Pending {
         self.conn.request(method, params)
+    }
+
+    /// Sends a notification.
+    pub fn notify(&self, method: &str, params: Value) {
+        self.conn.notify(method, params);
+    }
+
+    /// Hands each notification it sends from now on to `listener` too, until the listener returns `false`.
+    pub fn listen(&self, listener: Listener) {
+        self.conn.listen(listener);
+    }
+
+    /// Its `initialize` answer.
+    pub fn info(&self) -> &Value {
+        &self.info
     }
 
     /// Its name and version (`ty 0.0.86`).
@@ -283,6 +298,10 @@ impl TypeServer for Lsp {
     }
 
     fn warm(&mut self, _: &Path) {}
+
+    fn relay(&mut self) -> Option<&mut Lsp> {
+        Some(self)
+    }
 }
 
 /// A served operation's files and overlay, absolute under `root`.

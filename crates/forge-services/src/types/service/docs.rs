@@ -1,63 +1,52 @@
-//! The hub's one copy of each open document (06.136): open on the server while any client has it open, each
-//! change applied and sent whole. Each method gives the message the server is sent, if any.
+//! The documents relayed clients have open (06.136): one text per document, open while any client has it open,
+//! each change applied to it; the server is shown the whole text.
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use serde_json::{Value, json};
+use serde_json::Value;
 
 struct Doc {
     text: String,
-    version: i64,
-    language: String,
     clients: BTreeSet<u64>,
 }
 
-/// The open documents, by URI.
+/// The open documents of one slot's clients, by URI.
 #[derive(Default)]
 pub(super) struct Docs(BTreeMap<String, Doc>);
 
 impl Docs {
-    /// A client's `didOpen`: the document opened, or its new text when another client has it open.
-    pub(super) fn open(&mut self, client: u64, msg: &Value) -> Option<Value> {
+    /// A client's `didOpen`: the document's URI and text.
+    pub(super) fn open(&mut self, client: u64, msg: &Value) -> Option<(String, String)> {
         let td = &msg["params"]["textDocument"];
         let uri = td["uri"].as_str()?.to_owned();
         let text = td["text"].as_str().unwrap_or_default().to_owned();
-        let language = td["languageId"].as_str().unwrap_or_default().to_owned();
-        let Some(doc) = self.0.get_mut(&uri) else {
-            let doc = Doc { text, version: 1, language, clients: BTreeSet::from([client]) };
-            let open = doc.opened(&uri);
-            self.0.insert(uri, doc);
-            return Some(open);
-        };
+        let doc = self.0.entry(uri.clone()).or_insert_with(|| Doc { text: String::new(), clients: BTreeSet::new() });
         doc.clients.insert(client);
-        if doc.text == text {
-            return None;
-        }
-        doc.text = text;
-        doc.version += 1;
-        Some(doc.changed(&uri))
+        doc.text.clone_from(&text);
+        Some((uri, text))
     }
 
-    /// A client's `didChange`, applied: the whole new text.
-    pub(super) fn change(&mut self, msg: &Value, utf8: bool) -> Option<Value> {
+    /// A client's `didChange`, applied: the document's URI and whole new text.
+    pub(super) fn change(&mut self, msg: &Value, utf8: bool) -> Option<(String, String)> {
         let uri = msg["params"]["textDocument"]["uri"].as_str()?;
         let doc = self.0.get_mut(uri)?;
         for change in msg["params"]["contentChanges"].as_array().into_iter().flatten() {
             doc.apply(change, utf8);
         }
-        doc.version += 1;
-        Some(doc.changed(uri))
+        Some((uri.to_owned(), doc.text.clone()))
     }
 
-    /// `client` no longer has `uri` open: the server's copy closes with its last client.
-    pub(super) fn release(&mut self, client: u64, uri: &str) -> Option<Value> {
-        let doc = self.0.get_mut(uri)?;
+    /// `client` no longer has `uri` open: whether that was its last client.
+    pub(super) fn release(&mut self, client: u64, uri: &str) -> bool {
+        let Some(doc) = self.0.get_mut(uri) else {
+            return false;
+        };
         doc.clients.remove(&client);
         if !doc.clients.is_empty() {
-            return None;
+            return false;
         }
         self.0.remove(uri);
-        Some(json!({"jsonrpc": "2.0", "method": "textDocument/didClose", "params": {"textDocument": {"uri": uri}}}))
+        true
     }
 
     /// The documents `client` has open.
@@ -65,23 +54,13 @@ impl Docs {
         self.0.iter().filter(|(_, d)| d.clients.contains(&client)).map(|(u, _)| u.clone()).collect()
     }
 
-    /// Every document's `didOpen`, for a restarted server.
-    pub(super) fn opens(&self) -> Vec<Value> {
-        self.0.iter().map(|(uri, d)| d.opened(uri)).collect()
+    /// Every document, with its text: what a restarted server is shown again (06.137).
+    pub(super) fn all(&self) -> impl Iterator<Item = (&str, &str)> {
+        self.0.iter().map(|(u, d)| (u.as_str(), d.text.as_str()))
     }
 }
 
 impl Doc {
-    fn opened(&self, uri: &str) -> Value {
-        json!({"jsonrpc": "2.0", "method": "textDocument/didOpen", "params": {
-            "textDocument": {"uri": uri, "languageId": self.language, "version": self.version, "text": self.text}}})
-    }
-
-    fn changed(&self, uri: &str) -> Value {
-        json!({"jsonrpc": "2.0", "method": "textDocument/didChange", "params": {
-            "textDocument": {"uri": uri, "version": self.version}, "contentChanges": [{"text": self.text}]}})
-    }
-
     /// One content change: a range replaced, or the whole text.
     fn apply(&mut self, change: &Value, utf8: bool) {
         let Some(text) = change["text"].as_str() else {

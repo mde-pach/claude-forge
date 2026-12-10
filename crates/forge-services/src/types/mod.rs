@@ -75,6 +75,12 @@ pub enum Request {
     Restart,
     /// The service stops; answered once its servers have exited.
     Stop,
+    /// The connection becomes an LSP client of the server `language` is relayed to (06.133): answered, then
+    /// `Content-Length` framed messages both ways.
+    Relay {
+        /// A `serve.lsp.languages` id.
+        language: String,
+    },
 }
 
 /// What kind of failure an answer's `error` is, for the client to type it (ARCHITECTURE.md design rule 8).

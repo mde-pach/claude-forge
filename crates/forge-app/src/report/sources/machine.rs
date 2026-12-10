@@ -161,21 +161,11 @@ impl Sources<'_, '_, '_> {
             .map(|dir| (forge_services::types::client::label(&dir), ServerName::Types { unit: dir }))
             .map(|(label, name)| (name, label))
             .collect();
-        // The LSP hubs and MCP servers of the tools the plan resolves (06.119).
+        // The MCP servers of the tools the plan resolves (06.119).
         let used: BTreeSet<&forge_core::ids::ToolId> = self.table.iter().map(|(t, _, _)| t).collect();
-        let mut lsp = BTreeSet::new();
         let mut mcp = BTreeSet::new();
         for tool in facts.catalog().tools().filter(|t| used.contains(&t.id)) {
-            let Some(serve) = tool.serve.as_ref() else {
-                continue;
-            };
-            lsp.extend(serve.lsp.iter().flat_map(|l| l.languages.iter().cloned()));
-            mcp.extend(serve.mcp.as_ref().map(|m| m.server.clone()));
-        }
-        for l in lsp {
-            if let Ok(language) = forge_core::ids::PathComponent::parse(&l) {
-                names.push((ServerName::Lsp { language }, format!("the {l} language server")));
-            }
+            mcp.extend(tool.serve.as_ref().and_then(|s| s.mcp.as_ref()).map(|m| m.server.clone()));
         }
         for m in mcp {
             if let Ok(server) = forge_core::ids::PathComponent::parse(&m) {

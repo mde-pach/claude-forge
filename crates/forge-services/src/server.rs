@@ -23,11 +23,6 @@ pub enum ServerName {
         /// The unit's repository-relative directory (`""`: the root).
         unit: String,
     },
-    /// The hub of a language (an id of a tool's `serve.lsp.languages`).
-    Lsp {
-        /// The language.
-        language: PathComponent,
-    },
     /// The MCP server a tool's `serve.mcp.server` names.
     Mcp {
         /// The server.
@@ -48,13 +43,11 @@ impl ServerName {
     pub fn stem(&self) -> String {
         match self {
             ServerName::Types { unit } => format!("{TYPES_STEM}{}", unit_id(unit)),
-            ServerName::Lsp { language } => format!("lsp-{language}"),
             ServerName::Mcp { server } => format!("mcp-{server}"),
         }
     }
 
-    /// The arguments of the Forge command that runs this server itself: `serve types <unit>`,
-    /// `serve lsp <language> --hub`, `serve mcp <server>`.
+    /// The arguments of the Forge command that runs this server itself: `serve types <unit>`, `serve mcp <server>`.
     pub fn serve_args(&self) -> Vec<String> {
         match self {
             ServerName::Types { unit } => {
@@ -64,18 +57,12 @@ impl ServerName {
                 }
                 args
             }
-            ServerName::Lsp { language } => {
-                vec!["serve".to_owned(), "lsp".to_owned(), language.to_string(), HUB_FLAG.to_owned()]
-            }
             ServerName::Mcp { server } => {
                 vec!["serve".to_owned(), "mcp".to_owned(), server.to_string()]
             }
         }
     }
 }
-
-/// The flag that makes `forge serve lsp <language>` the hub itself rather than a client's proxy to it.
-pub const HUB_FLAG: &str = "--hub";
 
 impl fmt::Display for ServerName {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -108,7 +95,6 @@ impl Place {
         let state = home.repo_state_dir(&repo);
         let socket = match name {
             ServerName::Types { unit } => Some(home.types_socket(&repo, unit)),
-            ServerName::Lsp { language } => Some(home.lsp_socket(&repo, language)),
             ServerName::Mcp { .. } => None,
         };
         Ok(Place {

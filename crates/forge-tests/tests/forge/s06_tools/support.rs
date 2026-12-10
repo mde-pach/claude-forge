@@ -23,12 +23,18 @@ pub(crate) fn ruff_rule(codes: &[&str], fields: Value) -> Value {
     })
 }
 
-/// The bundled tool `id` without its `provision` and `serve` sections: what a project pack may hold to replace it.
+/// The bundled tool `id` without its `provision` and `serve` sections, nor its operations' `served` (which name its
+/// servers): what a project pack may hold to replace it.
 pub(crate) fn bundled_without_provision(id: &str) -> Value {
     let mut tool = bundled_tool(id);
     let fields = tool.as_object_mut().expect("a tool is a map");
     fields.remove("provision");
     fields.remove("serve");
+    for op in fields.get_mut("operations").and_then(Value::as_object_mut).into_iter().flat_map(|o| o.values_mut()) {
+        if let Some(op) = op.as_object_mut() {
+            op.remove("served");
+        }
+    }
     tool
 }
 

@@ -277,11 +277,6 @@ impl Home {
         self.repo_state_dir(repo).join(format!("{server}.log"))
     }
 
-    /// `<repo-id>/lsp-<language>.sock`: the socket of the repository's language-server hub for one language.
-    pub fn lsp_socket(&self, repo: &RepoId, language: &PathComponent) -> PathBuf {
-        self.repo_state_dir(repo).join(format!("lsp-{language}.sock"))
-    }
-
     /// `facts/`: what each tool executable is and reports, shared by every repository.
     pub fn facts_dir(&self) -> PathBuf {
         self.state.join("facts")

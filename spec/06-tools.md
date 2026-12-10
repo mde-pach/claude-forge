@@ -146,9 +146,9 @@ its typed error).
 **exposed** to a session when its launcher directory is on the agent's `PATH`.
 
 **Server.** A long-lived process that runs a tool on Forge's behalf, started by the hidden command
-`forge serve` (chapter 11). A tool's `serve` section declares its servers. There are three **server kinds**:
-- `types`: the **type service**, one per unit, which answers code questions (chapter 04) and settles operations.
-- `lsp`: the **LSP hub**, one language server shared by every client of a repository.
+`forge serve` (chapter 11). A tool's `serve` section declares its servers. There are two **server kinds**:
+- `types`: the **type service**, one per unit, which runs the tools' language servers: it answers code questions
+  (chapter 04), the operations they serve, and the LSP clients relayed to them (`serve.lsp`).
 - `mcp`: an MCP server that each session of the project gets (Serena).
 
 **Supervision.** The one lifecycle that every server follows. Its states are `absent`, `starting`, `ready`,
@@ -612,11 +612,11 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   session. A server's notes are part of its state: there is no separate note store, and `forge status` shows them in
   its `servers` section (chapter 11). They are the notes of its supervision record (the newest ten), then those a
   running server gives in its `ping` status (`notes`).
-- **06.119** `FORGE_SERVERS=off` switches every server off. No type service, LSP hub, MCP server or language server is
+- **06.119** `FORGE_SERVERS=off` switches every server off. No type service, MCP server or language server is
   started by any Forge process, and each one that would have been started is reported `disabled` in `forge status`.
   The servers that would have been started are the plan's: a type service per unit where an active pack's language
-  has a type-service tool, named `types-<unit id>` (`<unit id>` as in 06.124); an LSP hub per language of an active
-  tool's `serve.lsp`, named `lsp-<language>`; an MCP server per active tool's `serve.mcp`, named `mcp-<server>`.
+  has a type-service tool, named `types-<unit id>` (`<unit id>` as in 06.124); an MCP server per active tool's
+  `serve.mcp`, named `mcp-<server>`.
   `forge status` itself never starts a server, with or without `FORGE_SERVERS`.
 - **06.120** A server's executables are resolved through the tool table (06.11) and its launch candidates (06.123), under
   the invocation's network policy. A server that cannot be resolved stays `failed` with the unavailable reason's note.
@@ -678,20 +678,26 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   `types` section without it starts its server over LSP and answers only the operations it serves (06.155); a code
   question to it fails.
 
-#### The LSP hub
+#### LSP clients
 
-- **06.133** `forge serve lsp <language>` is a stdio proxy to the repository's hub for that language. When no hub
-  answers on `<state>/<repo-id>/lsp-<language>.sock`, it starts the hub (06.115), as `forge serve lsp <language> --hub`.
-- **06.134** The hub runs one language server for every client of the repository. The first client's `initialize` starts
-  the server with the hub's process id. Later clients get the same `initialize` answer, and their `initialized`,
-  `shutdown` and `exit` are not passed on.
-- **06.135** The hub maps request ids between each client and the server, including `$/cancelRequest`. It answers the
-  server's own requests itself: `workspace/configuration` gets none, `workspace/workspaceFolders` gets the root, and
-  others get null. It sends the server's notifications to every client.
-- **06.136** The hub keeps one copy of each open document. A document stays open while any client has it open. A change
-  is applied and sent whole.
-- **06.137** When the language server exits while clients remain, the hub starts it again, replays the handshake and the
-  open documents, and answers requests in flight with an error.
+- **06.133** `forge serve lsp <language>` relays its stdin and stdout, as an LSP client's, to the root unit's type
+  service, which it starts (06.115) when none answers. The service relays the client to the server of the tool whose
+  `serve.lsp.languages` holds `<language>`: the `serve.types` server `serve.lsp.server` names. The root unit's service
+  runs the servers of the languages the project's MCP servers are given (06.141), and starts one that no rule of the
+  unit asks only when a client is relayed to it. A `serve.lsp.server` that is not a server of the tool's
+  `serve.types` is refused at load.
+- **06.134** A client's `initialize` starts the server when it does not run, and gets the server's `initialize` answer;
+  the server was initialized by the service, with its entry's `capabilities`, `initialization` and settings. A
+  client's `initialized`, `shutdown`, `exit` and `$/cancelRequest` are not passed on.
+- **06.135** A client's requests are sent to the server as the service's own, and each answer goes back to it with its
+  id. The server's own requests are answered by the service (`workspace/configuration` from its entry's
+  `configuration`). Its notifications go to every client that has initialized. A client's messages are taken in turn
+  with the service's own questions, so none is answered while the server is shown a change's base (06.156).
+- **06.136** The service keeps one text of each document its clients have open: open while any client has it open, a
+  change applied, the server shown the whole text. A file it asks of the server itself is shown as on disk (06.155).
+- **06.137** A server that stops while clients are relayed to it (it exited, or its type environment changed, 06.128)
+  starts again at the next message, is shown the open documents, and sends its notifications to the clients; the
+  requests in flight are answered with an error.
 
 #### MCP servers
 
@@ -866,8 +872,8 @@ Exactly one of `release` and `package` is given. sha256 values are 64 lowercase 
 
 | Key | Fields |
 |---|---|
-| `types` | `code?` (the `type-service` code entry, 06.143), `language`, `label`, `preload`, `watch: [ext]`, `package: {ecosystem, name, missing, absent}`, `runtimes: [tool]`, `servers: [{name, version: {min?, max?}, run: [launch candidate], missing, args, protocol? (read by the type-service code: the typescript code speaks `tsserver` or, absent, LSP), languages: {ext: id}, capabilities, configuration (by section, its strings templates: 06.152), initialization (`initializationOptions`, templates: 06.152), configure (tsserver's `configure` arguments), deprecated: [codes]}]`, `tests: {files, requirement, defaults, types}` (the project that type-checked rule tests run in) |
-| `lsp` | `languages: [id]`, then either `server` (a name from this tool's `types.servers`) or `run: [words]` with `init` and `paths: {<name>: {candidates: [launch candidate], missing}}` |
+| `types` | `code?` (the `type-service` code entry, 06.143), `language`, `label`, `preload`, `watch: [ext]`, `package: {ecosystem, name, missing, absent}`, `runtimes: [tool]`, `servers: [{name, version: {min?, max?}, run: [launch candidate], missing, args, protocol? (read by the type-service code: the typescript code speaks `tsserver` or, absent, LSP), languages: {ext: id}, capabilities, configuration (by section, its strings templates: 06.152), initialization (`initializationOptions`, templates: 06.152), paths (`{<name>: {candidates: [launch candidate], missing}}`: the file its first available candidate names, a value its `args`, `configuration` and `initialization` name as `{<name>}`), configure (tsserver's `configure` arguments), deprecated: [codes]}]`, `tests: {files, requirement, defaults, types}` (the project that type-checked rule tests run in) |
+| `lsp` | `languages: [id]`, `server` (a name from this tool's `types.servers`: the server its clients are relayed to, 06.133) |
 | `mcp` | `server`, `label`, `languages: [{id, pack?, files?, exts, version?, provider: {forge: [tool]} \| server}]`, `files`, `start: {args, project, from_cwd, without_forge}`, `home: {variable, settings: {file, key, entry, required}}`, `index`, `probe`, `paths`, `tools: {read, edit, own, refused: [{tools, says}], other}`, `edits`, `conflicts: {plugins}` |
 
 **Launch candidate.** `{tool, file?}` | `{project: <path>, version: {ecosystem, package, min?, max?, absent?}}` |
@@ -909,6 +915,7 @@ is refused at load (06.38).
 | `served` | `slot` (06.157), `by` (the server's name), `asked`: `ask` (the LSP method; absent: `workspace/diagnostic`), `files` (repository-relative or absolute), `overlay` (path, text) | `served`: each file (absolute) with its LSP diagnostics, the overlay's files read as their texts (06.155, 06.156) |
 | `restart` | | servers stop; the next question starts them |
 | `stop` | | answered once the servers have exited |
+| `relay` | `language` (a `serve.lsp.languages` id) | nothing; then the connection carries `Content-Length` framed LSP messages both ways (06.133) |
 
 An answer that fails has `error` (for the person) and `failure`, its kind: `unreadable` (06.127), `loading`
 (06.132), `failed` (the language's server failed or did not start), `unknown-language` (the service is not configured

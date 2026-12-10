@@ -49,6 +49,10 @@ pub(crate) trait Protocol: Send {
         let _ = (ask, files, overlay);
         Err(ServerError::Failed(format!("{} answers no served operation", self.describe())))
     }
+    /// Its LSP connection, when it speaks LSP (06.133).
+    fn relay(&mut self) -> Option<&mut forge_sdk::lsp::Lsp> {
+        None
+    }
 }
 
 /// A language server a type service asks its code questions of: the SDK's [`forge_sdk::lsp::Lsp`] (the protocol),
@@ -113,6 +117,10 @@ impl Protocol for Lsp {
         overlay: &[(PathBuf, String)],
     ) -> Result<Vec<ServedFile>, ServerError> {
         self.core.diagnostics(ask, files, overlay)
+    }
+
+    fn relay(&mut self) -> Option<&mut forge_sdk::lsp::Lsp> {
+        Some(&mut self.core)
     }
 
     fn changed_on_disk(&self, file: &Path) {

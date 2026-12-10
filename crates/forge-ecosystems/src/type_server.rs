@@ -345,6 +345,10 @@ impl<L: Language> TypeServer for TypeService<L> {
         self.server.served(asked.ask.unwrap_or(ServedAsk::WorkspaceDiagnostic), &files, &overlay)
     }
 
+    fn relay(&mut self) -> Option<&mut forge_sdk::lsp::Lsp> {
+        self.server.relay()
+    }
+
     fn module_separator(&self) -> char {
         L::SEPARATOR
     }

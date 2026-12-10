@@ -27,8 +27,11 @@ use crate::server::{Log, Place};
 use crate::socket::Bound;
 use crate::start::save_ended;
 use connections::{Shared, accept};
+use relay::{Out, Relays};
 
 mod connections;
+mod docs;
+mod relay;
 
 /// What the service needs from the World.
 #[derive(Debug, Clone, Copy)]
@@ -45,6 +48,12 @@ pub struct ServiceWorld<'a> {
 
 enum Job {
     Ask(Request, Sender<Response>),
+    /// An LSP client asks to be relayed to the server of a language (06.133).
+    RelayOpen(u64, String, Out, Sender<Response>),
+    /// One of its messages.
+    Relay(u64, serde_json::Value),
+    /// It left.
+    RelayGone(u64),
     /// The last session left.
     LastSessionLeft,
 }
@@ -84,6 +93,7 @@ pub fn serve(config: TypesConfig, place: &Place, world: ServiceWorld<'_>) -> Res
         world,
         slots: BTreeMap::new(),
         preload: VecDeque::new(),
+        relays: Relays::default(),
         log,
         log_path: place.log.clone(),
     };
@@ -118,6 +128,7 @@ struct Service<'w> {
     world: ServiceWorld<'w>,
     slots: BTreeMap<String, Slot>,
     preload: VecDeque<(String, PathBuf)>,
+    relays: Relays,
     log: Log,
     log_path: PathBuf,
 }
@@ -167,6 +178,26 @@ impl Service<'_> {
                 let _ = tx.send(r);
                 true
             }
+            Job::RelayOpen(client, language, out, tx) => {
+                let r = match self.config.relays.get(&language) {
+                    Some(slot) => {
+                        self.relay_open(client, slot.clone(), out);
+                        Response::default()
+                    }
+                    None => Response::failed(Failure::UnknownLanguage, format!("no server serves {language} here")),
+                };
+                let _ = tx.send(r);
+                true
+            }
+            Job::Relay(client, msg) => {
+                self.relay(client, msg);
+                self.shared.touch();
+                true
+            }
+            Job::RelayGone(client) => {
+                self.relay_gone(client);
+                true
+            }
         }
     }
 
@@ -187,9 +218,15 @@ impl Service<'_> {
         kept
     }
 
-    /// Starts every configured language's server.
+    /// Starts every configured language's server but those only relayed clients use, unless one is relayed to.
     fn start_all(&mut self) {
-        let langs: Vec<String> = self.config.languages.keys().cloned().collect();
+        let langs: Vec<String> = self
+            .config
+            .languages
+            .iter()
+            .filter(|(slot, l)| !l.lazy || self.relayed(slot))
+            .map(|(slot, _)| slot.clone())
+            .collect();
         for lang in &langs {
             let _ = self.server(lang);
         }
@@ -308,6 +345,7 @@ impl Service<'_> {
         if let Some(slot) = self.slots.get_mut(lang) {
             slot.server = Some(server);
         }
+        self.relay_restarted(lang);
         Event::ReadyCheckPassed(self.config.fingerprint.clone())
     }
 
@@ -381,9 +419,11 @@ impl Service<'_> {
                     .served(&asked)
                     .map_or_else(server_failure, |files| Response { served: Some(files), ..Response::default() }),
             },
-            Request::Ping | Request::Register { .. } | Request::Unregister { .. } | Request::Stop => {
-                Response::default()
-            }
+            Request::Ping
+            | Request::Register { .. }
+            | Request::Unregister { .. }
+            | Request::Stop
+            | Request::Relay { .. } => Response::default(),
         };
         self.log.line(&format!("answered in {:.1} ms", t.elapsed().as_secs_f64() * 1000.0));
         self.shared.touch();

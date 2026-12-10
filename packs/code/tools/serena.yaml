@@ -20,7 +20,7 @@ serve:
 
   # A language is the project's when its pack is active, else when one of its files is at the
   # root; `typescript` picks the server by the project's TypeScript (up to 6, or none: tsserver;
-  # 7 and later: the native compiler's). The server: Forge's hub, which installs these pinned
+  # 7 and later: the native compiler's). The server: one Forge's root type service runs, which installs these pinned
   # tools of Forge's (their adapters' `provision`), or Serena's own download. `exts`: its source
   # files' extensions (a server is checked on one of them); the role serena-code lists the same
   # files for the code each language's server reads.

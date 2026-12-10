@@ -1,4 +1,4 @@
-//! The starter side of a socket server (the type service, the LSP hub): make sure the server with the wanted
+//! The starter side of a socket server (the type service): make sure the server with the wanted
 //! fingerprint answers, starting it detached through `forge serve …` when it does not (06.114–06.116).
 //!
 //! The socket is the truth; the server's supervision record (`<state>/<repo-id>/<server>.supervision.json`) keeps

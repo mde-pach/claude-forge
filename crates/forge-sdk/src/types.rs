@@ -310,6 +310,10 @@ pub trait TypeServer: Send {
     }
     /// Loads the project of `file`.
     fn warm(&mut self, file: &Path);
+    /// Its LSP connection, when it speaks LSP: what the type service relays an editor's client to (06.133).
+    fn relay(&mut self) -> Option<&mut crate::lsp::Lsp> {
+        None
+    }
 }
 
 /// A file read as another text for one question (06.156): repository-relative, and its text.
@@ -498,7 +502,14 @@ pub trait LanguageConnection: Send {
         let _ = wait;
         Vec::new()
     }
+    /// Hands each notification it sends from now on to `listener` too, until the listener returns `false`.
+    fn listen(&self, listener: Listener) {
+        let _ = listener;
+    }
 }
+
+/// What hears a server's notifications (its method and params): `false` when it no longer listens.
+pub type Listener = Box<dyn Fn(&str, &Value) -> bool + Send>;
 
 /// Opens language-server clients (resolution 116): the port `type-service` code drives its servers through. The
 /// client starts the launch's command in the repository, with its stderr in the launch's log, and speaks `wire`.

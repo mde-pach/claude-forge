@@ -25,7 +25,7 @@ The examples below are from `packs/python/tools/ruff.yaml`.
 | `audit` | How Forge checks that the config reports a rule's codes as errors. |
 | `read`, `diagnostics` | How an operation's output becomes findings. |
 | `provision` | Forge's pinned release (bundled packs only). |
-| `serve` | Servers: the type service, an LSP hub, an MCP server (bundled packs only). |
+| `serve` | Servers: the type service's language servers, the LSP clients relayed to them, an MCP server (bundled packs only). |
 
 ## Source and resolution
 
@@ -188,7 +188,26 @@ missing pin is downloaded at `forge apply`, `forge check`, Stop, or in the backg
 
 - `types`: the **type service**, one per unit, which answers the code questions of `ast-grep` `where` tests and the type
   check after an edit (`forge types <op>` asks it one question by hand).
-- `lsp`: the **LSP hub**, one language server shared by every client.
+- `lsp`: the languages an MCP server's language support (Serena's) gets one of the type service's servers for:
+  `forge serve lsp <language>` relays it to that server, the very process Forge's own checks ask, with the same
+  settings. A server only these clients use starts when the first one comes.
+
+```yaml
+# packs/python/tools/ty.yaml (excerpt)
+serve:
+  types:
+    servers:
+      - name: ty server
+        run: [{tool: ty}]
+        args: [server]
+  lsp:
+    languages: [python_ty]   # Serena's language id
+    server: ty server
+```
+
+A server entry's `paths` names files by launch candidates, for its `args`, `configuration` and `initialization` to
+use: `typescript-language-server` runs on Node with `args: ["{server}", --stdio]` and tells its tsserver with
+`initialization: {tsserver: {path: "{tsserver}"}}`.
 - `mcp`: an MCP server each session gets (Serena), written to `.mcp.json` by apply.
 
 Every server follows one supervised lifecycle (`starting`, `ready`, `failed`, …) shown in `forge status`.

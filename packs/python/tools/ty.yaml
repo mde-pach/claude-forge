@@ -85,7 +85,7 @@ serve:
           - {tool: ty}
         args: [server]
         languages: {"*": python}
-        capabilities: {typeDefinition: {linkSupport: true}, definition: {linkSupport: true}, typeHierarchy: {}, diagnostic: {}}
+        capabilities: {typeDefinition: {linkSupport: true}, definition: {linkSupport: true}, typeHierarchy: {}, diagnostic: {}, documentSymbol: {hierarchicalDocumentSymbolSupport: true}, references: {}, hover: {contentFormat: [markdown, plaintext]}}
         # what `ty check` gets on its command line: every file's diagnostics, the project's environment
         # (--python) and the folders editable installs serve (--extra-search-path)
         configuration:

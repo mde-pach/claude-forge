@@ -1,15 +1,19 @@
 //! The service's socket: each connection served on a thread of its own, where `ping`, `register` and `unregister`
-//! are answered at once and the rest is handed to the service.
+//! are answered at once and the rest is handed to the service; a `relay` request makes the connection an LSP
+//! client's, whose messages the service relays (06.133).
 
 use std::collections::BTreeSet;
-use std::os::unix::net::UnixListener;
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::io::{BufRead, BufReader};
+use std::os::unix::net::{UnixListener, UnixStream};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::mpsc::{self, Sender};
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
+use serde_json::json;
+
 use super::Job;
-use crate::socket;
+use crate::rpc::{read_frame, write_line};
 use crate::types::{Failure, Request, Response, Status};
 
 /// What the connections share with the service.
@@ -45,15 +49,65 @@ pub(super) fn accept(listener: &UnixListener, shared: &Arc<Shared>, jobs: &Sende
         let (shared, jobs) = (shared.clone(), jobs.clone());
         std::thread::spawn(move || {
             shared.clients.fetch_add(1, Ordering::SeqCst);
-            socket::serve_lines(
-                conn,
-                |q: Request| answer(q, &shared, &jobs),
-                |why| Response::failed(Failure::Unreadable, format!("unreadable request: {why}")),
-            );
+            serve(conn, &shared, &jobs);
             shared.clients.fetch_sub(1, Ordering::SeqCst);
             shared.touch();
         });
     }
+}
+
+/// Answers one JSON request per line, until the connection closes or a `relay` request makes it an LSP client's.
+fn serve(conn: UnixStream, shared: &Shared, jobs: &Sender<Job>) {
+    let Ok(mut out) = conn.try_clone() else {
+        return;
+    };
+    let mut reader = BufReader::new(conn);
+    let mut line = String::new();
+    loop {
+        line.clear();
+        if reader.read_line(&mut line).map_or(true, |n| n == 0) {
+            return;
+        }
+        if line.trim().is_empty() {
+            continue;
+        }
+        let response = match serde_json::from_str::<Request>(&line) {
+            Ok(Request::Relay { language }) => return relay(reader, out, language, shared, jobs),
+            Ok(q) => answer(q, shared, jobs),
+            Err(e) => Response::failed(Failure::Unreadable, format!("unreadable request: {e}")),
+        };
+        if write_line(&mut out, &json!(response)).is_err() {
+            return;
+        }
+    }
+}
+
+/// An LSP client relayed to its language's server (06.133): once the service takes it, its messages go to the
+/// service until it closes.
+fn relay(mut reader: BufReader<UnixStream>, out: UnixStream, language: String, shared: &Shared, jobs: &Sender<Job>) {
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+    let client = NEXT.fetch_add(1, Ordering::SeqCst) + 1;
+    let out = Arc::new(Mutex::new(out));
+    let (tx, rx) = mpsc::channel();
+    if jobs.send(Job::RelayOpen(client, language, out.clone(), tx)).is_err() {
+        return;
+    }
+    let Ok(response) = rx.recv() else {
+        return;
+    };
+    let taken = response.error.is_none();
+    let written = out.lock().is_ok_and(|mut o| write_line(&mut *o, &json!(response)).is_ok());
+    if !taken || !written {
+        let _ = jobs.send(Job::RelayGone(client));
+        return;
+    }
+    while let Ok(Some(msg)) = read_frame(&mut reader) {
+        shared.touch();
+        if jobs.send(Job::Relay(client, msg)).is_err() {
+            return;
+        }
+    }
+    let _ = jobs.send(Job::RelayGone(client));
 }
 
 /// Answers on the connection's thread what needs no server; hands the rest to the service.

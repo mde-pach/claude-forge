@@ -19,7 +19,6 @@ use forge_packs::model::tool_serve::McpServe;
 use forge_packs::model::values::Polarity;
 use forge_sdk::Registry;
 use forge_sdk::tools::NoTools;
-use forge_services::hub::{self, HubConfig};
 use forge_services::launch::Resolution;
 use forge_services::mcp::{self, McpConfig, McpInput};
 use forge_services::server::{Place, ServerName};
@@ -72,10 +71,6 @@ struct Prepared<'s, 'a, 'f, 'c> {
 impl Prepare for Prepared<'_, '_, '_, '_> {
     fn types(&mut self, unit: &str) -> Result<TypesConfig, ServiceError> {
         self.servers.types(&mut self.table, unit)
-    }
-
-    fn hub(&mut self, language: &PathComponent) -> Result<HubConfig, ServiceError> {
-        self.servers.hub(&mut self.table, language)
     }
 
     fn mcp(&mut self, server: &PathComponent) -> Result<McpConfig, ServiceError> {
@@ -156,6 +151,7 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
                 root: self.root,
                 unit,
                 tools,
+                relayed: if id == UnitId::ROOT { self.relayed() } else { Vec::new() },
                 registry: self.registry,
                 resolution,
                 environment_files: self.environment_files(&dir),
@@ -165,13 +161,22 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
         })
     }
 
-    /// A language's LSP hub (06.133), at the root.
-    fn hub(&self, table: &mut ToolTable, language: &PathComponent) -> Result<HubConfig, ServiceError> {
-        let tool = hub::tool_for(self.facts().catalog().tools(), language.as_str())
-            .ok_or_else(|| ServiceError::Unknown(language.to_string()))?;
-        self.resolving(table, (UnitId::ROOT, ""), |mut resolution| {
-            hub::prepare(self.root.to_path_buf(), tool, language, &mut resolution)
-        })
+    /// The tools whose `serve.lsp` serves a language the project's MCP servers are given (06.141): the root unit's
+    /// type service relays their clients (06.133).
+    fn relayed(&self) -> Vec<&'f Tool> {
+        let catalog = self.facts().catalog();
+        let mut tools: Vec<&Tool> = Vec::new();
+        for language in catalog.tools().filter_map(mcp::mcp_of).flat_map(|m| self.holding(m)) {
+            let serves = |t: &&Tool| {
+                t.serve.as_ref().and_then(|s| s.lsp.as_ref()).is_some_and(|l| l.languages.contains(&language))
+            };
+            if let Some(tool) = catalog.tools().find(serves)
+                && !tools.iter().any(|t| t.id == tool.id)
+            {
+                tools.push(tool);
+            }
+        }
+        tools
     }
 
     /// An MCP server (06.138), with the languages that hold in the project (06.141).

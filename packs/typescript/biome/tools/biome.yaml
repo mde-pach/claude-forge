@@ -29,6 +29,9 @@ description: Biome, the project's own
 source:
   - project
 packages: {npm: '@biomejs/biome'}
+# Not served: Biome's daemon (`biome start`, then `--use-server`) is slower than its command
+# line, which is native (verified 2.6.3, `ci` on 4,000 files: 0.87 s through the daemon,
+# 0.42 s cold; on 300: 0.10 s and 0.07 s), and its LSP server only pushes diagnostics.
 versions:
   verified: "2.6.3"
   ranges:
