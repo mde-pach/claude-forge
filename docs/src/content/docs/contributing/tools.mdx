@@ -194,6 +194,34 @@ missing pin is downloaded at `forge apply`, `forge check`, Stop, or in the backg
 Every server follows one supervised lifecycle (`starting`, `ready`, `failed`, …) shown in `forge status`.
 `FORGE_SERVERS=off` starts none.
 
+### Served operations
+
+An operation can say that a `serve.types` server answers it instead of its command line. The server already holds
+the project in memory, so a check over the whole project costs a question, not a cold run:
+
+```yaml
+# packs/python/tools/ty.yaml (excerpt)
+operations:
+  "typecheck":
+    rest: true
+    served:
+      by: ty server                    # one of serve.types.servers, by name
+      ask: workspace-diagnostics       # every file's diagnostics (LSP workspace/diagnostic)
+      line: "{path}:{line}:{column}: {level}[{code}] {message}"
+      levels: {"1": error, "2": warning, "*": info}
+      fails: [error, warning]          # the levels that make the command line exit 1
+```
+
+Each diagnostic is written as one line of `line`, exactly as the command line prints it, so the operation's reader reads
+the served output unchanged. The server is asked only when the operation runs on the whole unit, with no arguments,
+and the unit's type service is running; otherwise the command line runs. At the base of a change, the server is shown
+the changed files' base texts in memory instead of Forge building a copy of the base tree. When the change adds or
+deletes a file of the server's language, the copy is built after all.
+
+`forge pack test` runs every passing case of a rule that calls a served operation a second time with the command line,
+and the case passes only when both runs find the same. A `line` that does not match the command line's format fails
+there.
+
 ## Command models
 
 A command model, `commands/<cmd>.yaml`, is what the guard knows about a command line: options, subcommands and what

@@ -6,7 +6,9 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use forge_core::file_uri::path_of;
-use forge_sdk::types::{Ask, Decl, DiagFile, FileDiagnostics, Findings, Found, Known, Match, ServerError, TypeServer};
+use forge_sdk::types::{
+    Ask, Decl, DiagFile, FileDiagnostics, Findings, Found, Known, Match, Overlaid, ServedFile, ServerError, TypeServer,
+};
 
 use crate::lsp::{Loc, Locations, Protocol, index_of, last_word, position, read_text, same_file};
 
@@ -335,6 +337,12 @@ impl<L: Language> TypeServer for TypeService<L> {
             out.push(FileDiagnostics { path: f.path.clone(), now: self.server.diagnostics(&path, &f.path)?, base });
         }
         Ok(out)
+    }
+
+    fn workspace_diagnostics(&mut self, overlay: &[Overlaid]) -> Result<Vec<ServedFile>, ServerError> {
+        let overlay: Vec<(PathBuf, String)> =
+            overlay.iter().map(|o| (self.root.join(&o.path), o.text.clone())).collect();
+        self.server.workspace_diagnostics(&overlay)
     }
 
     fn module_separator(&self) -> char {

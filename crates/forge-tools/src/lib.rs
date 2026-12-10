@@ -12,6 +12,7 @@
 //! - [`audit`]: judging a tool's audit.
 //! - [`format`]: bytes formatted by the active formatter covering their path (a tool declaring `format`).
 //! - [`launch`]: a tool as the agent's own calls run it, through Forge's launcher on the session's PATH.
+//! - [`served`]: an operation a server answers, written as the command line's output.
 //! - [`serve`]: launch candidates for forge-services.
 //! - [`sdk`]: the SDK's tool port ([`sdk::PackTools`]): pack code's operation calls, run and read here.
 //!
@@ -32,6 +33,7 @@ pub mod resolve;
 pub mod runner;
 pub mod sdk;
 pub mod serve;
+pub mod served;
 pub mod spec;
 pub mod unit;
 pub mod versions;

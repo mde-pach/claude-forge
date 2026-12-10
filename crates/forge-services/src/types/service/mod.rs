@@ -370,6 +370,15 @@ impl Service<'_> {
                     Response { diagnostics: Some(d), ..Response::default() }
                 }),
             },
+            Request::Served { lang, by, .. } if !self.runs(&lang, &by) => {
+                Response::failed(Failure::Failed, format!("the {lang} server is not {by}"))
+            }
+            Request::Served { lang, overlay, .. } => match self.server(&lang) {
+                Err(e) => self.unavailable(&lang, e),
+                Ok(s) => s
+                    .workspace_diagnostics(&overlay)
+                    .map_or_else(server_failure, |files| Response { served: Some(files), ..Response::default() }),
+            },
             Request::Ping | Request::Register { .. } | Request::Unregister { .. } | Request::Stop => {
                 Response::default()
             }
@@ -377,6 +386,11 @@ impl Service<'_> {
         self.log.line(&format!("answered in {:.1} ms", t.elapsed().as_secs_f64() * 1000.0));
         self.shared.touch();
         r
+    }
+
+    /// Whether `lang`'s server is the one named `by`.
+    fn runs(&self, lang: &str, by: &str) -> bool {
+        self.config.languages.get(lang).and_then(|l| l.launch.as_ref().ok()).is_some_and(|l| l.server.name == by)
     }
 
     fn unavailable(&self, lang: &str, why: String) -> Response {

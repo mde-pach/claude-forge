@@ -16,7 +16,7 @@ pub mod service;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
-use forge_sdk::types::{DiagFile, Diagnostic, Match, Verdict};
+use forge_sdk::types::{DiagFile, Diagnostic, Match, Overlaid, ServedFile, Verdict};
 use serde::{Deserialize, Serialize};
 
 use crate::server::Fingerprint;
@@ -60,6 +60,17 @@ pub enum Request {
         /// Whether warnings count too (errors always do).
         #[serde(default)]
         warnings: bool,
+    },
+    /// Every file's diagnostics, as a served operation asks them (06.155), with `overlay`'s files read as their
+    /// texts (06.156).
+    Served {
+        /// The language.
+        lang: String,
+        /// The server the operation names (`served.by`): the language's must be it.
+        by: String,
+        /// The files read as other texts.
+        #[serde(default)]
+        overlay: Vec<Overlaid>,
     },
     /// The servers stop; the next question starts them.
     Restart,
@@ -125,6 +136,9 @@ pub struct Response {
     /// The diagnostics of a `diagnostics` request.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub diagnostics: Option<Vec<Diagnostic>>,
+    /// The files and their diagnostics of a `served` request.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub served: Option<Vec<ServedFile>>,
     /// The service is stopping (a `stop`, or the last session left).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub stopping: bool,

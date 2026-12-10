@@ -66,6 +66,9 @@ pub(crate) struct Exec<'a> {
     pub(crate) types: &'a crate::types::RunTypes<'a>,
     /// The outputs of shared readers' operations, run once per run (06.72).
     pub(crate) shared: &'a SharedRuns,
+    /// At a base its server is asked at (06.156): the files read as their base texts. A served operation is then
+    /// only answered by its server.
+    pub(crate) overlay: Option<&'a [forge_sdk::types::Overlaid]>,
 }
 
 /// The operations whose reader is `shared`, each run once per run for the same invocation (06.72): every

@@ -184,6 +184,36 @@ pub struct Operation {
     #[serde(deserialize_with = "crate::wire::marker")]
     #[schemars(with = "Option<crate::wire::True>")]
     pub formats: bool,
+    /// How a running server answers it instead of its command line (06.155).
+    pub served: Option<Served>,
+}
+
+/// How a server of the tool answers an operation (06.155): what it is asked, and each diagnostic it gives as a line
+/// of the command line's output, which the operation's reader reads as it reads that output.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Served {
+    /// The server: one of `serve.types.servers`, by name.
+    pub by: String,
+    /// What it is asked.
+    pub ask: ServedAsk,
+    /// A diagnostic's line: `{path}` (from the run's directory), `{line}`, `{column}` (from 1), `{level}`, `{code}`,
+    /// `{message}` (its first line).
+    pub line: String,
+    /// The `{level}` of each LSP severity (`"1"` error to `"4"` hint; `"*"`: any other).
+    pub levels: BTreeMap<String, String>,
+    /// The levels a diagnostic of which makes the run exit 1, as the command line does; else it exits 0.
+    #[serde(default)]
+    pub fails: Vec<String>,
+}
+
+/// What a server is asked for an operation (06.155).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(rename_all = "kebab-case")]
+#[schemars(transform = crate::wire::words)]
+pub enum ServedAsk {
+    /// Every file's diagnostics (LSP `workspace/diagnostic`): an operation over the whole project.
+    WorkspaceDiagnostics,
 }
 
 /// A version range of a tool, with its operations' templates.

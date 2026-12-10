@@ -9,7 +9,7 @@ use std::sync::Mutex;
 use std::time::Duration;
 
 use forge_core::world::World;
-use forge_sdk::types::{Match, Verdict};
+use forge_sdk::types::{Match, Overlaid, ServedFile, Verdict};
 use forge_services::policy::WAITS;
 use forge_services::server::{Place, ServerName};
 use forge_services::types::client::{TypesClient, TypesError};
@@ -20,12 +20,15 @@ pub(crate) struct RunTypes<'a> {
     root: &'a Path,
     /// Each unit's service, once looked up: where it answers, or why there is none.
     units: Mutex<BTreeMap<String, Result<std::path::PathBuf, TypesError>>>,
+    /// Whether served operations are asked to the services (06.155).
+    serves: bool,
 }
 
 impl<'a> RunTypes<'a> {
-    /// The type services of the repository at `root`, none looked up yet.
-    pub(crate) fn new(world: &'a World, root: &'a Path) -> RunTypes<'a> {
-        RunTypes { world, root, units: Mutex::new(BTreeMap::new()) }
+    /// The type services of the repository at `root`, none looked up yet; `serves`: whether served operations are
+    /// asked to them.
+    pub(crate) fn new(world: &'a World, root: &'a Path, serves: bool) -> RunTypes<'a> {
+        RunTypes { world, root, units: Mutex::new(BTreeMap::new()), serves }
     }
 
     /// The verdict of each of `matches` (in language `lang`) from the type service of the unit at `unit`, asked
@@ -42,6 +45,30 @@ impl<'a> RunTypes<'a> {
         waits.question = waits.question.min(left);
         waits.ping = waits.ping.min(left);
         TypesClient::new(&socket, waits).types(lang, matches)
+    }
+
+    /// Every file's diagnostics from the server `by` of `lang` in the unit's running service, `overlay`'s files read as
+    /// their texts (06.155, 06.156), asked within `left`.
+    pub(crate) fn served(
+        &self,
+        unit: &str,
+        (lang, by): (&str, &str),
+        overlay: &[Overlaid],
+        left: Duration,
+    ) -> Result<Vec<ServedFile>, TypesError> {
+        if !self.serves {
+            return Err(TypesError::NotRunning("served operations run their command lines".to_owned()));
+        }
+        let socket = self.socket(unit)?;
+        let mut waits = WAITS;
+        waits.question = waits.question.min(left);
+        waits.ping = waits.ping.min(left);
+        TypesClient::new(&socket, waits).served(lang, by, overlay)
+    }
+
+    /// Whether the unit's running service answers served operations.
+    pub(crate) fn serving(&self, unit: &str) -> bool {
+        self.serves && self.socket(unit).is_ok()
     }
 
     /// The socket of the unit's running service; looked up once per run.

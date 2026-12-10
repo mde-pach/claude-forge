@@ -634,7 +634,8 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   server is the first entry of `serve.types.servers` whose `version` range holds for the project's package major
   version.
 - **06.126** `forge check` and the Stop hook start a unit's type service when no service answers and an active rule asks a code
-  question (chapter 04). SessionStart starts it, detached, when an active rule asks a code question. After an edit, the type service is only queried, never started.
+  question (chapter 04) or calls an operation a server serves (06.155). SessionStart starts it, detached, in the same
+  cases. After an edit, the type service is only queried, never started.
 - **06.127** The type service answers one JSON object per line on each connection, and a connection may carry several
   requests. An unreadable request gets `{"error": "unreadable request: …"}`. Requests are listed in the Formats
   section.
@@ -643,6 +644,19 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 - **06.129** SessionEnd unregisters its session. The last session to leave a type service stops it.
 - **06.132** A type service question that times out while its language is loading is `loading`. After an edit this is
   silent. At Stop and in `forge check` it is a note.
+- **06.155** An operation declared with `served` is answered by a server of the tool's `serve.types` (`by`, by name)
+  instead of its command line, when the operation runs on the whole unit with no arguments and the unit's type service
+  runs that server; otherwise its command line runs. `ask: workspace-diagnostics` asks the server every file's
+  diagnostics (LSP `workspace/diagnostic`). Each diagnostic of a file under the run's directory becomes one line of
+  `line`, and the lines, in path then position order, are the output the operation's reader reads: `{path}` from the
+  run's directory, `{line}` and `{column}` from 1, `{level}` the word `levels` gives its severity (`*`: any other),
+  `{code}`, `{message}` its first line. The run exits 1 when a diagnostic's level is in `fails`, else 0. A served
+  operation that its type service does not answer runs its command line. A `served.by` that is not a server of the
+  tool's `serve.types` is refused at load.
+- **06.156** A served operation's run at the base of a change (chapter 08) asks the same server with each changed file
+  shown as the base has it, in memory, then shown as it is on disk again: no copy of the base tree is made. A change
+  that adds or deletes a file of the server's language (its `watch` extensions) runs at a copy of the base tree, since
+  a server reads the disk for which files exist.
 - **06.143** `serve.types.code` names the `type-service` code entry (chapter 02) that serves the language: one declared
   by the tool's pack or a pack it composes (02.44); a `types` section without it, or naming another kind, is refused at
   load.
@@ -747,6 +761,7 @@ packages: {pypi: ruff}
 | `stdin` | `false` | Reads its input on stdin. Never read as a usage error. |
 | `base` | `false` | Takes `{base}`. |
 | `formats` | `false` | Formats bytes: the tool is a formatter (06.148). |
+| `served` | none | `by` (a `serve.types` server's name), `ask` (`workspace-diagnostics`), `line` (a template of `{path}`, `{line}`, `{column}`, `{level}`, `{code}`, `{message}`), `levels` (LSP severity `1`–`4` or `*` → level word), `fails` (levels that make the run exit 1): a server answers it (06.155). |
 
 Reader placeholders (`{config}` and the other names in `writes`, `{report}`, `{scratch}`, `{cache}`, `{dir}`) are
 declared by the operation's reader and validated against it (06.38).
@@ -873,6 +888,7 @@ is refused at load (06.38).
 | `changed` | `paths` | nothing (06.128) |
 | `types` | `lang`, `matches` | `verdicts`: `holds` \| `fails` \| `unchecked`, with `why` |
 | `diagnostics` | `lang`, `files` (path, base copy), `warnings` | `diagnostics` that the change added |
+| `served` | `lang`, `by` (the server's name), `overlay` (path, text) | `served`: each file (absolute) with its LSP diagnostics, the overlay's files read as their texts (06.155, 06.156) |
 | `restart` | | servers stop; the next question starts them |
 | `stop` | | answered once the servers have exited |
 

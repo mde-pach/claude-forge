@@ -202,8 +202,31 @@ impl RuleCases<'_> {
         }
         let mut result = result.map_err(|e| e.to_string())?;
         result.output.notes.splice(0..0, started);
-        Ok(verdict(case, shared.dir, &result))
+        let judged = verdict(case, shared.dir, &result);
+        if !served(c, rule) || !judged.0 {
+            return Ok(judged);
+        }
+        // 06.155: an operation a server serves finds what its command line finds; the case is run again with every
+        // operation's command line, and both runs must find the same
+        let unserved = c.run_unserved(request, Some(&only)).map_err(|e| e.to_string())?;
+        let (by_server, by_command) = (found(case, shared.dir, &result).0, found(case, shared.dir, &unserved).0);
+        if by_server == by_command {
+            return Ok(judged);
+        }
+        let say = |f: &[String]| if f.is_empty() { "nothing".to_owned() } else { f.join("; ") };
+        Ok((false, format!("its server found {}, its command line {}", say(&by_server), say(&by_command))))
     }
+}
+
+/// Whether one of the rule's enforcements calls an operation a server serves (06.155).
+fn served(c: &Checker<'_, '_, '_>, rule: &forge_packs::model::items::Rule) -> bool {
+    let catalog = c.plan.facts().catalog();
+    rule.enforce.iter().flat_map(forge_packs::model::items::Enforcement::actions).any(|a| match a {
+        forge_packs::model::items::Action::Tool { tool, op, .. } => {
+            catalog.tool(tool).and_then(|t| t.operations.get(op)).is_some_and(|o| o.served.is_some())
+        }
+        _ => false,
+    })
 }
 
 /// The text of the rule's run when it was skipped: the note's own text (it says "skipped: …" or "not enforced: …"),

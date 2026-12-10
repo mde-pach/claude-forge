@@ -160,6 +160,12 @@ impl<'c> Check<'_, '_, 'c> {
         let Work::Run { check, mode, voice } = job.work else {
             return Err("it is not a run".to_owned());
         };
+        // 06.156: an operation a running server serves is asked again with the base's texts, not run on a copy
+        if served(exec, job, mode.action(check), change) {
+            let overlay = overlay(change);
+            let at_base = Exec { overlay: Some(&overlay), ..exec.clone() };
+            return Ok(exec::action::run_check(&at_base, job, check, mode, voice));
+        }
         let tree = self.base_tree(exec, tree, change).as_ref().map_err(Clone::clone)?;
         if !tree.env.is_empty() && matches!(mode.action(check), Action::Tool { .. }) {
             return Err(format!(
@@ -172,6 +178,42 @@ impl<'c> Check<'_, '_, 'c> {
         base_job.files.retain(|f| keeps_absent(check, mode) || tree.dir.join(f).exists());
         Ok(exec::action::run_check(&at_base, &base_job, check, mode, voice))
     }
+}
+
+/// Whether `action` is a whole run of an operation a server serves (06.155), the job's unit's service runs, and
+/// the base can be shown to it (06.156): each changed file of its language was edited in place. One the change added
+/// or deleted cannot be shown: the server reads the disk for which modules exist.
+fn served(exec: &Exec<'_>, job: &Job<'_>, action: &Action, change: &crate::change::Change) -> bool {
+    let Action::Tool { tool, op, args } = action else {
+        return false;
+    };
+    let Some(spec) = exec.tools.spec(tool) else {
+        return false;
+    };
+    let Some(types) = spec.serve.as_ref().and_then(|s| s.types.as_ref()) else {
+        return false;
+    };
+    let watched = |p: &str| {
+        std::path::Path::new(p).extension().and_then(|e| e.to_str()).is_some_and(|e| types.watch.iter().any(|w| w == e))
+    };
+    let moved =
+        change.changed.iter().any(|p| watched(p) && !(change.in_base.contains(p) && change.existing.contains(p)));
+    args.is_empty()
+        && spec.operations.get(op).is_some_and(|d| d.served.is_some())
+        && !moved
+        && exec.types.serving(&job.unit.dir)
+}
+
+/// The change's files as the base has them (06.156): each changed one's base text.
+fn overlay(change: &crate::change::Change) -> Vec<forge_sdk::types::Overlaid> {
+    change
+        .changed
+        .iter()
+        .filter_map(|path| {
+            let text = std::fs::read_to_string(change.base_copy(path)?).ok()?;
+            Some(forge_sdk::types::Overlaid { path: path.clone(), text })
+        })
+        .collect()
 }
 
 /// Whether a job is of a `base: branch` enforcement.

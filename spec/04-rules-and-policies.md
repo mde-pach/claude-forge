@@ -342,7 +342,9 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 - **04.84** A case is judged by a turn-end run (chapter 08) of the rule alone on a temporary repository, the turn
   opened at the case's head, as `forge check` runs one; the head is committed with the tool configs `forge apply`
   writes for that project (Forge's layers and their includes, 06.59–06.64). A `match` case passes when the rule reports at least one finding (advice
-  counts), a `no_match` case when it reports no error; a case whose rule run is skipped fails. The cases of one
+  counts), a `no_match` case when it reports no error; a case whose rule run is skipped fails. A passing case of a
+  rule that calls an operation a server serves (06.155) is run again with every operation's command line, and passes
+  only when both runs find the same. The cases of one
   language and one set of declared packages share a repository: each case's files are written, run and removed in
   turn, and one type service per unit serves them all (started once, told which files changed, never restarted
   between cases); a group of more than 32 cases is split evenly over several such repositories. The repositories run

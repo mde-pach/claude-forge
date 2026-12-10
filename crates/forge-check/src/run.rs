@@ -62,6 +62,8 @@ pub struct Check<'a, 'f, 'c> {
     pub only: Option<&'a BTreeSet<RuleId>>,
     /// The advice already shown this turn (09).
     pub ledger: &'a AdviceLedger,
+    /// Whether an operation a running server serves is asked to it (06.155); else its command line runs.
+    pub served: bool,
 }
 
 impl std::fmt::Debug for Check<'_, '_, '_> {
@@ -206,6 +208,7 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
             deadline: seat.deadline,
             types: seat.types,
             shared: seat.shared,
+            overlay: None,
         }
     }
 
@@ -223,7 +226,7 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
         let branch = self.branch_coverage(policy, &ground, &coverage)?;
         let mut planned = self.prepare(policy, &coverage, branch.as_ref().and_then(|b| b.as_ref().ok()));
         let deadline = std::time::Instant::now() + policy.budget;
-        let types = crate::types::RunTypes::new(self.world, root);
+        let types = crate::types::RunTypes::new(self.world, root, self.served);
         let shared = SharedRuns::default();
         let seat = Seat { root, scratch, policy, trigger: request.trigger(), deadline, types: &types, shared: &shared };
         if let Coverage::Change(change) = &mut coverage {

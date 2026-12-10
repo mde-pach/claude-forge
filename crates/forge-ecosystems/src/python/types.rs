@@ -21,11 +21,13 @@ use crate::type_server::{Item, Language, Overlay, TypeService, overlay, push_new
 /// The `type-service` code `ty`.
 pub(crate) const TY: TypeServiceCode = TypeServiceCode { start, configure };
 
-/// ty's settings (answered to its `workspace/configuration` as `{settings}`): the project's environment as the
-/// active one, when it has one (03.70), and the folders its editable installs' import hooks serve
-/// (`import_folders`, 06.152) as extra search paths, as `ty check --extra-search-path` gets them.
+/// ty's settings (answered to its `workspace/configuration` as `{settings}`): every file's diagnostics, as
+/// `ty check` gives them (its `typecheck` is served, 06.155); the project's environment as the active one, when it
+/// has one (03.70), and the folders its editable installs' import hooks serve (`import_folders`, 06.152) as extra
+/// search paths, as `ty check --extra-search-path` gets them.
 fn configure(input: &ConfigureInput<'_>, _: &Ports<'_>) -> Configured {
     let mut ty = Map::new();
+    ty.insert("diagnosticMode".into(), json!("workspace"));
     if let Some(env) = input.environment {
         ty.insert(
             "pythonExtension".into(),
@@ -35,8 +37,7 @@ fn configure(input: &ConfigureInput<'_>, _: &Ports<'_>) -> Configured {
     if let Some(folders) = input.provided.get("import_folders").filter(|f| !f.is_empty()) {
         ty.insert("configuration".into(), json!({"environment": {"extra-paths": folders}}));
     }
-    let settings = if ty.is_empty() { Value::Null } else { Value::Object(ty) };
-    Configured { settings, failures: Vec::new() }
+    Configured { settings: Value::Object(ty), failures: Vec::new() }
 }
 
 fn start(

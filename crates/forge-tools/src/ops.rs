@@ -213,6 +213,11 @@ impl BoundOp {
         &self.op
     }
 
+    /// The call's arguments (a reader's codes aside).
+    pub fn args(&self) -> &[String] {
+        &self.args
+    }
+
     /// Its declaration.
     pub fn decl(&self) -> &Operation {
         &self.decl

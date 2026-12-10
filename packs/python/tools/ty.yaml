@@ -24,7 +24,16 @@ versions:
         "typecheck": [check, --output-format, concise, '{environment.interpreter:--python}', '{import_folders:--extra-search-path}']
         "typecheck-gitlab": [check, --output-format, gitlab, '{environment.interpreter:--python}', '{import_folders:--extra-search-path}']
 operations:
-  "typecheck": {rest: true}
+  # ty server answers it with every file's diagnostics, written as `ty check --output-format concise`
+  # prints them (exit 1 on any error or warning, as ty check does)
+  "typecheck":
+    rest: true
+    served:
+      by: ty server
+      ask: workspace-diagnostics
+      line: "{path}:{line}:{column}: {level}[{code}] {message}"
+      levels: {"1": error, "2": warning, "*": info}
+      fails: [error, warning]
   "typecheck-gitlab": {rest: true}
 usage: {exit: [2], pattern: "^For more information, try .--help."}
 config:

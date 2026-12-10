@@ -144,11 +144,15 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
         let mut tools: Vec<&Tool> = Vec::new();
         let mut asked = BTreeSet::new();
         for rule in self.plan.rules() {
-            for u in rule.units.iter().filter(|u| u.unit == id && u.asks_types()) {
-                if let Some(tool) = u.scope.language().and_then(|l| l.types.as_ref()).and_then(|(t, _)| catalog.tool(t))
-                    && !tools.iter().any(|t| t.id == tool.id)
-                {
-                    tools.push(tool);
+            for u in rule.units.iter().filter(|u| u.unit == id) {
+                let needed = u.type_tools(catalog);
+                if needed.is_empty() {
+                    continue;
+                }
+                for tool in needed.into_iter().filter_map(|t| catalog.tool(t)) {
+                    if !tools.iter().any(|t| t.id == tool.id) {
+                        tools.push(tool);
+                    }
                 }
                 asked.extend(u.enforcements.iter().flat_map(|e| e.enforcement.needs()).map(|n| n.name.clone()));
             }

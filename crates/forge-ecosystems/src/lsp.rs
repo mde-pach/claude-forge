@@ -3,12 +3,12 @@
 //! type service asks its server through, and [`Lsp`], that protocol over a language server.
 
 use std::collections::HashMap;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
-use forge_core::file_uri::uri;
+use forge_core::file_uri::{path_of, uri};
 use forge_sdk::types::{
-    DiagSeverity, Diagnostic, JsonRpc, LanguageClients, LanguageConnection, Pending, ServerError, ServerLaunch,
-    TypesServer,
+    DiagSeverity, Diagnostic, JsonRpc, LanguageClients, LanguageConnection, Pending, ServedFile, ServerError,
+    ServerLaunch, TypesServer,
 };
 use serde_json::{Value, json};
 
@@ -40,6 +40,12 @@ pub(crate) trait Protocol: Send {
     /// The locations `method` (`typeDefinition`, `definition`) gives at `pos` of `file`, each with whether it is
     /// the file itself (a module).
     fn locations(&self, method: &str, file: &Path, pos: Pos) -> Locations;
+    /// Every file's diagnostics, with each of `overlay`'s files (absolute) read as its text, as they are on disk again
+    /// after (06.155, 06.156).
+    fn workspace_diagnostics(&mut self, overlay: &[(PathBuf, String)]) -> Result<Vec<ServedFile>, ServerError> {
+        let _ = overlay;
+        Err(ServerError::Failed(format!("{} does not answer workspace diagnostics", self.describe())))
+    }
 }
 
 /// The language id of `path` by its extension, from a server entry's `languages` (`*`: any other).
@@ -55,6 +61,8 @@ pub(crate) struct Lsp {
     info: Value,
     name: String,
     server: TypesServer,
+    /// The workspace folder's URI.
+    root: String,
     versions: HashMap<String, i64>,
     /// Whether one of its diagnostics is a syntax error.
     syntax: fn(&Value) -> bool,
@@ -93,7 +101,7 @@ impl Lsp {
         let conn = clients.start(launch, Box::new(wire)).map_err(did_not_start)?;
         let info = conn.request("initialize", params).wait().map_err(did_not_start)?;
         conn.notify("initialized", json!({}));
-        Ok(Lsp { conn, info, name, server: server.clone(), versions: HashMap::new(), syntax })
+        Ok(Lsp { conn, info, name, server: server.clone(), root, versions: HashMap::new(), syntax })
     }
 
     /// Sends a request.
@@ -152,6 +160,39 @@ impl Protocol for Lsp {
 
     fn is_open(&self, file: &Path) -> bool {
         self.versions.contains_key(&uri(file))
+    }
+
+    fn workspace_diagnostics(&mut self, overlay: &[(PathBuf, String)]) -> Result<Vec<ServedFile>, ServerError> {
+        let shown: Vec<(&PathBuf, bool)> = overlay
+            .iter()
+            .map(|(file, text)| {
+                let was_open = self.is_open(file);
+                self.show(file, text);
+                (file, was_open)
+            })
+            .collect();
+        // A server may hold the request while nothing changed from the results the client says it has (LSP 3.17
+        // long-polling); one result it cannot have given, for the workspace folder, is always a change to report.
+        let held = [json!({"uri": self.root, "value": "forge"})];
+        let answer = self.request("workspace/diagnostic", json!({"previousResultIds": held})).wait();
+        for (file, was_open) in shown {
+            match read_text(file) {
+                Some(text) if was_open => self.show(file, &text),
+                _ => {
+                    let u = uri(file);
+                    self.versions.remove(&u);
+                    self.conn.notify("textDocument/didClose", json!({"textDocument": {"uri": u}}));
+                }
+            }
+        }
+        let answer = answer?;
+        Ok(as_array(&answer["items"])
+            .iter()
+            .filter_map(|item| {
+                let path = path_of(item["uri"].as_str()?);
+                Some(ServedFile { path, items: as_array(&item["items"]).to_vec() })
+            })
+            .collect())
     }
 
     fn changed_on_disk(&self, file: &Path) {

@@ -54,12 +54,17 @@ impl One<'_> {
             base: exec.coverage.change().map(|c| c.base_copies.to_string_lossy().into_owned()),
             reader: placeholders,
             stdin: None,
-            cwd: Some(cwd),
+            cwd: Some(cwd.clone()),
             timeout: Some(self.timeout),
         };
         let runner = exec.tools.runner();
         let command = command_line(&job.unit.dir, &self.bound.invocation(&runner, &inputs).display());
-        let outcome = if self.reader.is_some_and(|r| r.shared) {
+        let outcome = if let Some(out) = self.served(&inputs, &cwd) {
+            OpOutcome::Ran(out)
+        } else if exec.overlay.is_some() {
+            let why = "its server did not answer".to_owned();
+            return (Ended::Skipped(Skip::CouldNotStart(why)), command);
+        } else if self.reader.is_some_and(|r| r.shared) {
             let key = format!("{}\0{}\0{command}\0{}", exec.root.display(), job.unit.dir, inputs.files.join("\0"));
             exec.shared.outcome(key, || self.bound.run(&runner, &inputs))
         } else {
@@ -74,6 +79,26 @@ impl One<'_> {
             OpOutcome::Failed(f) => self.failed(f),
         };
         (ended, command)
+    }
+
+    /// What the operation's server answers in place of its command line (06.155): a whole run of an operation it
+    /// serves, when the unit's type service runs it; `cwd`: where the command line would run.
+    fn served(&self, inputs: &OpInputs, cwd: &Path) -> Option<ToolOutput> {
+        let served = self.bound.decl().served.as_ref()?;
+        if !inputs.files.is_empty() || self.sub.is_some() || !self.bound.args().is_empty() {
+            return None;
+        }
+        let types = self.bound.spec().serve.as_ref()?.types.as_ref()?;
+        let left = self.exec.deadline.saturating_duration_since(std::time::Instant::now());
+        // the files of its language only: the others are not the server's to read
+        let watched = |p: &str| {
+            Path::new(p).extension().and_then(|e| e.to_str()).is_some_and(|e| types.watch.iter().any(|w| w == e))
+        };
+        let overlay: Vec<_> =
+            self.exec.overlay.unwrap_or_default().iter().filter(|o| watched(&o.path)).cloned().collect();
+        let asked = (types.language.as_str(), served.by.as_str());
+        let files = self.exec.types.served(&self.job.unit.dir, asked, &overlay, left).ok()?;
+        Some(forge_tools::served::output(served, &files, cwd))
     }
 
     /// The directory it runs from: the run's, or with `copies` one holding only Forge's copies of the files, at

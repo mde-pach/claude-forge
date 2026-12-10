@@ -214,6 +214,16 @@ impl<'a, 'f, 'c> Checker<'a, 'f, 'c> {
         self.run_in(request, only, &ApprovedTests::new(), &AdviceLedger::new())
     }
 
+    /// One run on `request` where every operation runs its command line, none asked to a server (04.84: a served
+    /// rule's case is judged both ways).
+    pub(crate) fn run_unserved(
+        &self,
+        request: &Request,
+        only: Option<&BTreeSet<RuleId>>,
+    ) -> Result<RunResult, CheckError> {
+        self.running(request, only, (&ApprovedTests::new(), &AdviceLedger::new()), false)
+    }
+
     /// One run on `request`, given the test edits approved and the advice shown this turn (a session's, 09).
     pub(crate) fn run_in(
         &self,
@@ -221,6 +231,16 @@ impl<'a, 'f, 'c> Checker<'a, 'f, 'c> {
         only: Option<&BTreeSet<RuleId>>,
         approved: &ApprovedTests,
         ledger: &AdviceLedger,
+    ) -> Result<RunResult, CheckError> {
+        self.running(request, only, (approved, ledger), true)
+    }
+
+    fn running(
+        &self,
+        request: &Request,
+        only: Option<&BTreeSet<RuleId>>,
+        (approved, ledger): (&ApprovedTests, &AdviceLedger),
+        served: bool,
     ) -> Result<RunResult, CheckError> {
         let world = self.ctx.world;
         let bench = ToolBench::new(self.resolver, self.units, self.root);
@@ -240,6 +260,7 @@ impl<'a, 'f, 'c> Checker<'a, 'f, 'c> {
             repo_state: &repo_state,
             only,
             ledger,
+            served,
         }
         .run(request)
     }

@@ -4,7 +4,7 @@
 use std::path::{Path, PathBuf};
 
 use forge_core::output::{Note, NoteKind};
-use forge_sdk::types::{DiagFile, Diagnostic, Match, Verdict};
+use forge_sdk::types::{DiagFile, Diagnostic, Match, Overlaid, ServedFile, Verdict};
 use serde::Deserialize;
 use serde_json::Value;
 
@@ -94,7 +94,7 @@ impl TypesClient {
             Request::Ping | Request::Register { .. } | Request::Unregister { .. } | Request::Changed { .. } => {
                 self.waits.ping
             }
-            Request::Types { .. } | Request::Diagnostics { .. } => self.waits.question,
+            Request::Types { .. } | Request::Diagnostics { .. } | Request::Served { .. } => self.waits.question,
             Request::Restart | Request::Stop => self.waits.question,
         };
         Ok(socket::call(&self.socket, req, wait)?)
@@ -150,6 +150,12 @@ impl TypesClient {
     pub fn diagnostics(&self, lang: &str, files: &[DiagFile], warnings: bool) -> Result<Vec<Diagnostic>, TypesError> {
         let req = Request::Diagnostics { lang: lang.to_owned(), files: files.to_vec(), warnings };
         Ok(self.loading_aware(lang, &req)?.diagnostics.unwrap_or_default())
+    }
+
+    /// Every file's diagnostics, `overlay`'s files read as their texts (06.155, 06.156).
+    pub fn served(&self, lang: &str, by: &str, overlay: &[Overlaid]) -> Result<Vec<ServedFile>, TypesError> {
+        let req = Request::Served { lang: lang.to_owned(), by: by.to_owned(), overlay: overlay.to_vec() };
+        Ok(self.loading_aware(lang, &req)?.served.unwrap_or_default())
     }
 
     /// The servers stop; the next question starts them.

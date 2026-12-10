@@ -116,6 +116,7 @@ fn tool(t: ReadTool, provisioned: &BTreeSet<ToolId>, ctx: &mut Ctx<'_>) -> Tool 
         (Some(pv), Origin::Bundled) => compile_provision(pv, &id, &file, ctx),
         _ => bundled_pin,
     };
+    check_served(&operations, w.serve.as_ref(), &file, ctx);
     let type_service = w
         .serve
         .as_ref()
@@ -143,6 +144,21 @@ fn tool(t: ReadTool, provisioned: &BTreeSet<ToolId>, ctx: &mut Ctx<'_>) -> Tool 
         type_service,
         provided: w.provided.clone().unwrap_or_default().into_iter().collect(),
         id,
+    }
+}
+
+/// 06.155: an operation's `served.by` names a server of the tool's `serve.types`.
+fn check_served(
+    operations: &BTreeMap<OpName, Operation>,
+    serve: Option<&crate::model::tool_serve::Serve>,
+    file: &crate::issues::FileRef,
+    ctx: &mut Ctx<'_>,
+) {
+    for (op, served) in operations.iter().filter_map(|(op, o)| Some((op, o.served.as_ref()?))) {
+        if serve.and_then(|s| s.types.as_ref()).and_then(|t| t.server(&served.by)).is_none() {
+            let p = format!("/operations/{op}/served/by");
+            ctx.issues.error(file, p, format!("{} is not a server of this tool's serve.types", served.by));
+        }
     }
 }
 

@@ -872,6 +872,17 @@
           ],
           "description": "It formats bytes: reads them on standard input, prints them formatted, `{file}` naming their path (06.148).",
           "default": false
+        },
+        "served": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Served"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How a running server answers it instead of its command line (06.155)."
         }
       },
       "description": "A declared operation (spec 06 `operations`)."
@@ -884,6 +895,53 @@
         "many"
       ],
       "description": "The files an operation takes."
+    },
+    "Served": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "by": {
+          "type": "string",
+          "description": "The server: one of `serve.types.servers`, by name."
+        },
+        "ask": {
+          "$ref": "#/$defs/ServedAsk",
+          "description": "What it is asked."
+        },
+        "line": {
+          "type": "string",
+          "description": "A diagnostic's line: `{path}` (from the run's directory), `{line}`, `{column}` (from 1), `{level}`, `{code}`,\n`{message}` (its first line)."
+        },
+        "levels": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "The `{level}` of each LSP severity (`\"1\"` error to `\"4\"` hint; `\"*\"`: any other)."
+        },
+        "fails": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The levels a diagnostic of which makes the run exit 1, as the command line does; else it exits 0.",
+          "default": []
+        }
+      },
+      "required": [
+        "by",
+        "ask",
+        "line",
+        "levels"
+      ],
+      "description": "How a server of the tool answers an operation (06.155): what it is asked, and each diagnostic it gives as a line\nof the command line's output, which the operation's reader reads as it reads that output."
+    },
+    "ServedAsk": {
+      "type": "string",
+      "enum": [
+        "workspace-diagnostics"
+      ],
+      "description": "What a server is asked for an operation (06.155)."
     },
     "Usage": {
       "type": "object",

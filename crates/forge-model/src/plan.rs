@@ -182,12 +182,30 @@ pub struct RuleInUnit<'c> {
     pub enforcements: Vec<EnforcementHere<'c>>,
 }
 
-impl RuleInUnit<'_> {
+impl<'c> RuleInUnit<'c> {
     /// Whether it needs its unit's type service (06.126, 09.29): an enforcement in effect here that asks a code
     /// question (an `ast-grep` `where`), or a `typecheck` run of a language a type-service tool serves.
     pub fn asks_types(&self) -> bool {
         let served = self.scope.language().is_some_and(|l| l.types.is_some());
         self.enforcements.iter().any(|e| e.in_effect() && e.enforcement.asks_types(served))
+    }
+
+    /// The tools whose type service it needs here: its language's when it asks types, and each tool an enforcement
+    /// in effect calls an operation of that a server serves (06.155).
+    pub fn type_tools(&self, catalog: &'c forge_packs::Catalog) -> Vec<&'c ToolId> {
+        let language = self.scope.language().and_then(|l| l.types.as_ref()).map(|(t, _)| t);
+        let served =
+            self.enforcements.iter().filter(|e| e.in_effect()).flat_map(|e| e.enforcement.actions()).filter_map(|a| {
+                match a {
+                    Action::Tool { tool, op, .. } => {
+                        catalog.tool(tool).and_then(|t| t.operations.get(op)?.served.as_ref()).map(|_| tool)
+                    }
+                    _ => None,
+                }
+            });
+        let mut out: Vec<&ToolId> = language.filter(|_| self.asks_types()).into_iter().chain(served).collect();
+        out.dedup();
+        out
     }
 }
 
@@ -455,7 +473,7 @@ impl<'f, 'c> Plan<'f, 'c> {
             .rules()
             .filter(|r| only(&r.rule.id))
             .flat_map(|r| r.units.iter())
-            .filter(|u| u.asks_types())
+            .filter(|u| !u.type_tools(self.facts.catalog()).is_empty())
             .map(|u| self.facts.units().get(u.unit).dir().to_owned())
             .collect();
         out.sort();

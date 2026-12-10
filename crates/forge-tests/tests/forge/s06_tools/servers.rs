@@ -119,3 +119,80 @@ fn s06_129_the_last_session_to_leave_stops_the_type_service() {
     assert_eq!(answers[1]["stopping"], true, "{answers:#?}");
     assert!(serve.exited_within(Duration::from_secs(30)), "the service exits");
 }
+
+/// A project whose active rule runs ty's `typecheck`, an operation ty's server serves (06.155), over `files`.
+fn served_project(files: &[(&str, &str)]) -> Project {
+    let p = Project::new();
+    p.pack(&Pack::new("t").rule("types", forge_tests::fixtures::ty_rule()));
+    p.file("pyproject.toml", "[project]\nname = \"app\"\nversion = \"0\"\n");
+    for (path, text) in files {
+        p.file(path, text);
+    }
+    p.commit("init");
+    p
+}
+
+#[test]
+fn s06_155_a_the_service_answers_every_files_diagnostics_with_files_read_as_other_texts() {
+    let p =
+        served_project(&[("a.py", "def f() -> int:\n    return 1\n"), ("b.py", "from a import f\n\nx: int = f()\n")]);
+    let mut serve = p.serve(["types"]);
+    let sock = serve.types_socket();
+    let broken = r#"{"op":"served","lang":"python","by":"ty server","overlay":[{"path":"a.py","text":"def f() -> str:\n    return ''\n"}]}"#;
+    let plain = r#"{"op":"served","lang":"python","by":"ty server"}"#;
+
+    let answers = ask_socket(&sock, &[broken, plain]);
+
+    let of = |a: &serde_json::Value| -> Vec<String> {
+        a["served"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .flat_map(|f| {
+                let path = f["path"].as_str().unwrap_or_default().rsplit('/').next().unwrap_or_default().to_owned();
+                f["items"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .map(move |d| format!("{path} {}", d["code"].as_str().unwrap_or_default()))
+            })
+            .collect()
+    };
+    assert_eq!(of(&answers[0]), ["b.py invalid-assignment"], "{answers:#?}");
+    assert!(of(&answers[1]).is_empty(), "the files are as they are again after: {answers:#?}");
+}
+
+#[test]
+fn s06_156_a_an_unchanged_file_a_change_breaks_is_found_against_the_base_its_server_is_shown() {
+    let p =
+        served_project(&[("a.py", "def f() -> int:\n    return 1\n"), ("b.py", "from a import f\n\nx: int = f()\n")]);
+    p.file("a.py", "def f() -> str:\n    return ''\n").stage(&["a.py"]);
+
+    let run = p.check_changed();
+
+    run.exit(1).has_finding_at("t/types", "b.py");
+}
+
+#[test]
+fn s06_156_b_a_file_the_change_deletes_is_shown_to_the_server_as_the_base_has_it() {
+    let p = served_project(&[
+        ("a.py", "def f() -> int:\n    return 1\n"),
+        ("b.py", "from a import f\n\nx: int = f()\n"),
+        ("c.py", "y = 1\n"),
+    ]);
+    p.remove("a.py").file("c.py", "y = 2\n").stage_all();
+
+    let run = p.check_changed();
+
+    run.exit(1).has_finding_at("t/types", "b.py");
+}
+
+#[test]
+fn s06_156_c_what_an_unchanged_file_already_had_is_not_the_changes() {
+    let p = served_project(&[("old.py", "x: int = \"a\"\n"), ("app.py", "y = 1\n")]);
+    p.file("app.py", "y = 2\n").stage(&["app.py"]);
+
+    let run = p.check_changed();
+
+    run.success().no_finding("t/types");
+}

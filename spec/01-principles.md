@@ -480,6 +480,8 @@ chapter that restates a term uses this definition.
 - **Self update**: `forge self update`, replacing the installed binary with a release (12).
 - **Server**: a long-lived process that runs a tool for Forge or Claude Code, of a server kind `types`, `lsp` or
   `mcp`, started by `forge serve` (06).
+- **Served operation**: a tool operation a running server answers instead of its command line, its diagnostics
+  written as the command line's output lines (06.155).
 - **Session**: Forge inside one Claude Code session: hook events, turns, the guard, the reviewer and budgets (09).
 - **Session plan**: the plan the hooks decide with, rebuilt when one of its inputs changes (09).
 - **Session store**: everything Forge keeps about one session, under the state root (09).

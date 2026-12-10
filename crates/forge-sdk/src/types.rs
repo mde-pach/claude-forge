@@ -294,6 +294,12 @@ pub trait TypeServer: Send {
     fn find(&mut self, matches: &[Match]) -> Result<Findings, ServerError>;
     /// Each file's diagnostics now and with its base text: the `diagnostics` request.
     fn diagnose(&mut self, files: &[DiagFile]) -> Result<Vec<FileDiagnostics>, ServerError>;
+    /// Every file's diagnostics as the server gives them (LSP `workspace/diagnostic`), with each of `overlay`'s
+    /// files read as its text, the files as they are again after (06.155, 06.156).
+    fn workspace_diagnostics(&mut self, overlay: &[Overlaid]) -> Result<Vec<ServedFile>, ServerError> {
+        let _ = overlay;
+        Err(ServerError::Failed("this server does not answer workspace diagnostics".to_owned()))
+    }
     /// The separator of module paths in its language (`.`, `/`).
     fn module_separator(&self) -> char;
     /// Files to load in the background once started (the section's `preload`).
@@ -302,6 +308,24 @@ pub trait TypeServer: Send {
     }
     /// Loads the project of `file`.
     fn warm(&mut self, file: &Path);
+}
+
+/// A file read as another text for one question (06.156): repository-relative, and its text.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct Overlaid {
+    /// The file, repository-relative.
+    pub path: String,
+    /// Its text for the question.
+    pub text: String,
+}
+
+/// One file's diagnostics as a server gave them (06.155): the file, absolute, and its LSP diagnostics.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct ServedFile {
+    /// The file, absolute.
+    pub path: PathBuf,
+    /// Its diagnostics, as LSP objects (`range`, `severity`, `code`, `message`).
+    pub items: Vec<Value>,
 }
 
 /// How a server is started: what the type service resolved for it.
