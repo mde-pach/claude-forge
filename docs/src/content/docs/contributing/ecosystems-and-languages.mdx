@@ -100,6 +100,9 @@ environment:
     - var: {name: VIRTUAL_ENV}
     - dir: {path: .venv, holds: pyvenv.cfg}
     - var: {name: CONDA_PREFIX}
+    # the python3 on PATH, only where the project is installed in it: a short script finds a
+    # package whose direct_url.json names the unit's folder and prints the interpreter
+    - ask: {run: [python3, -I, -S, -c, "…"], inputs: {files: [pyproject.toml, setup.py, setup.cfg], vars: [PATH]}}
   bin: bin
   probe: python-sysconfig
 ```

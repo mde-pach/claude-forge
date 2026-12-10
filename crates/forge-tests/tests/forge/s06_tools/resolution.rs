@@ -424,3 +424,43 @@ fn s06_151_c_ty_resolves_modules_an_editable_installs_import_hook_serves() {
 
     run.success().no_finding("t/types");
 }
+
+#[test]
+fn s06_151_d_the_python_on_path_the_project_is_installed_in_is_its_environment() {
+    // a pip project (setup.py), with no .venv and no VIRTUAL_ENV: installed (editable, through setuptools' import
+    // hook) into a Python outside the repository that is first on PATH, as in a container's system Python
+    let p = Project::new();
+    p.pack(&forge_tests::Pack::new("t").rule("types", forge_tests::fixtures::ty_rule()));
+    p.file("setup.py", "from setuptools import setup\n\nsetup(name=\"app\", packages=[\"mylib\"], package_dir={\"mylib\": \"code\"})\n");
+    p.file("code/__init__.py", "thing = 1\n");
+    p.file("app.py", "from mylib import thing\n\nprint(thing)\n").commit("init");
+    p.file("app.py", "from mylib import thing\n\nprint(thing + 1)\n").stage(&["app.py"]);
+    let python = p.tmp().join("system-python");
+    let python_arg = python.display().to_string();
+    p.uv(["venv", "--quiet", "--seed", "--python", "3.12", &python_arg]).run().success();
+    p.uv(["pip", "install", "--quiet", "--python", &python_arg, "-e", "."]).run().success();
+    let bin = python.join("bin");
+    p.env("PATH", &format!("{}:{}:{}", bin.display(), p.sandbox_bin().display(), forge_tests::paths::base_path()));
+
+    let run = p.check_changed();
+
+    run.success().no_finding("t/types");
+}
+
+#[test]
+fn s06_151_e_a_python_on_path_the_project_is_not_installed_in_is_no_environment() {
+    let p = Project::new();
+    p.file("setup.py", "from setuptools import setup\n\nsetup(name=\"app\", packages=[\"mylib\"])\n");
+    p.file("mylib/__init__.py", "thing = 1\n").commit("init");
+    let python = p.tmp().join("system-python");
+    let python_arg = python.display().to_string();
+    p.uv(["venv", "--quiet", "--python", "3.12", &python_arg]).run().success();
+    p.env(
+        "PATH",
+        &format!("{}:{}:{}", python.join("bin").display(), p.sandbox_bin().display(), forge_tests::paths::base_path()),
+    );
+
+    let run = p.forge(["status"]);
+
+    run.success().stdout_has(". (pypi): no environment found");
+}

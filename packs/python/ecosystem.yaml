@@ -35,8 +35,46 @@ ecosystems:
         - var: {name: VIRTUAL_ENV}
         - dir: {path: .venv, holds: pyvenv.cfg}
         - var: {name: CONDA_PREFIX}
-        # no interpreter on PATH: a machine's Python is not the project's environment (a macOS
-        # system python3 is a shim from which ty cannot find a site-packages); ty then finds its own
+        # the python3 on PATH, only where the project is installed in it (a container's system
+        # Python after `pip install -e .`): one of its packages' direct_url.json (PEP 610, which
+        # every installer writes for a local folder) names the unit's folder or one above it.
+        # Any other machine Python is not the project's environment (a macOS python3 is a shim
+        # from which ty cannot find a site-packages); ty then finds its own. Run without site
+        # (-S, so no .pth code runs): the package folders are those under the prefix a
+        # pyvenv.cfg beside the interpreter's folder names, else sys.prefix. Prints the
+        # interpreter, which the probe reads.
+        - ask:
+            run:
+              - python3
+              - -I
+              - -S
+              - -c
+              - |
+                import json, os, sys, sysconfig
+                from urllib.parse import unquote, urlparse
+                exe = os.path.abspath(sys.executable)
+                venv = os.path.dirname(os.path.dirname(exe))
+                prefix = venv if os.path.isfile(os.path.join(venv, "pyvenv.cfg")) else sys.prefix
+                paths = sysconfig.get_paths(vars={"base": prefix, "platbase": prefix})
+                here = os.path.realpath(os.getcwd())
+                for site in {paths["purelib"], paths["platlib"]}:
+                    try:
+                        names = os.listdir(site)
+                    except OSError:
+                        continue
+                    for name in names:
+                        try:
+                            with open(os.path.join(site, name, "direct_url.json")) as f:
+                                url = urlparse(json.load(f)["url"])
+                        except Exception:
+                            continue
+                        where = os.path.realpath(unquote(url.path)) if url.scheme == "file" else None
+                        if where and (here == where or here.startswith(where.rstrip(os.sep) + os.sep)):
+                            print(exe)
+                            sys.exit()
+            inputs:
+              files: [pyproject.toml, setup.py, setup.cfg]
+              vars: [PATH]
       bin: bin
       # asks the interpreter its prefix, package directories and version
       probe: python-sysconfig
