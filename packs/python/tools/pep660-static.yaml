@@ -3,15 +3,17 @@
 # time, which no static tool runs. `pep660-static path --python <interpreter>` prints the folders
 # that expose those modules (built into its per-user cache, nothing written in the project or the
 # environment), one per line, for ty's `--extra-search-path` and its server's
-# `environment.extra-paths` (ty.yaml `provided`). Exit 0 with the folders; argparse's 2 for bad
-# options (`pep660-static: error:`). pep660-static 0.1.0 README; `pep660-static --help`.
+# `environment.extra-paths` (ty.yaml `provided`). Exit 0 with the folders, and with nothing when
+# no editable install adds any; 1 when the interpreter does not run, or another process still
+# rebuilds the same folders after two minutes; argparse's 2 for bad options
+# (`pep660-static: error:`). pep660-static 0.2.0 README; `pep660-static --help`.
 
 description: pep660-static, Forge's own pinned reader of editable installs' import hooks
 source:
   - pinned
 packages: {pypi: "pep660-static"}
 versions:
-  verified: "0.1.0"
+  verified: "0.2.0"
   ranges:
     - from: "0.1.0"
       source: "pep660-static 0.1.0: pep660-static path [--python X]; README"
@@ -21,7 +23,7 @@ operations:
   "folders": {params: 1}
 usage: {exit: [2], pattern: "^pep660-static: error: "}
 provision:
-  version: "0.1.0"
+  version: "0.2.0"
   package:
     from: pypi
     name: "pep660-static"
