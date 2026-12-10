@@ -174,13 +174,10 @@ fn s06_156_a_an_unchanged_file_a_change_breaks_is_found_against_the_base_its_ser
 }
 
 #[test]
-fn s06_156_b_a_file_the_change_deletes_is_shown_to_the_server_as_the_base_has_it() {
-    let p = served_project(&[
-        ("a.py", "def f() -> int:\n    return 1\n"),
-        ("b.py", "from a import f\n\nx: int = f()\n"),
-        ("c.py", "y = 1\n"),
-    ]);
-    p.remove("a.py").file("c.py", "y = 2\n").stage_all();
+fn s06_156_b_a_file_the_change_deletes_runs_at_a_copy_of_the_base_tree() {
+    let p =
+        served_project(&[("a.py", "def f() -> int:\n    return 1\n"), ("b.py", "from a import f\n\nx: int = f()\n")]);
+    p.remove("a.py").stage(&["a.py"]);
 
     let run = p.check_changed();
 

@@ -53,6 +53,28 @@ fn s08_22_a_run_is_due_for_a_changed_file_in_scope_or_when_changed() {
 }
 
 #[test]
+fn s08_22_b_a_deleted_file_in_scope_makes_a_run_due() {
+    let p = grep_project(&[("lint", shell_rule("lint", CLEAN_SHELL))]);
+    p.file("app.txt", "x\n").file("old.txt", "o\n").commit("init");
+    p.remove("old.txt").stage(&["old.txt"]);
+
+    let run = p.check_changed();
+
+    run.ran("t/lint");
+}
+
+#[test]
+fn s08_22_c_a_files_action_given_no_file_there_does_not_run() {
+    let p = one_rule(files_rule("lint", r#"for f in {files}; do echo "$f:1 judged"; done; exit 1"#));
+    p.file("a.txt", "a\n").file("b.txt", "b\n").commit("init");
+    p.remove("b.txt").stage(&["b.txt"]);
+
+    let run = p.check_changed();
+
+    run.success().not_ran(RULE);
+}
+
+#[test]
 fn s08_23_a_files_action_gets_the_changed_files_in_scope() {
     let p = one_rule(files_rule("lint", r#"for f in {files}; do echo "$f:1 judged"; done; exit 1"#));
     p.file("a.txt", "a\n").file("b.txt", "b\n").file("c.md", "c\n").commit("init");

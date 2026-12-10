@@ -122,8 +122,9 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
   never ends a step.
 - **08.21** The rule runs of one phase run concurrently, at most one per core; their results are taken in rule-id
   order, so the run result equals a sequential run's.
-- **08.22** In a change, a `run` enforcement is due when a changed file in its scope exists, or with `when_changed`
-  when a changed file matches it (even with none in scope); in the full report, every enforcement is due.
+- **08.22** In a change, a `run` enforcement is due when its scope holds a changed file, there or deleted (a deleted
+  file can break the files that used it), or with `when_changed` when a changed file matches it (even with none in
+  scope); in the full report, every enforcement is due. A `files` action given no file that is there does not run.
 - **08.23** In a change, a due `run` enforcement with a `files` action runs it on its changed files in scope (plus
   changed `config_files`), mapped through `files_via` when given; otherwise it runs `whole`.
 - **08.24** Phase traits:

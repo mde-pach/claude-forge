@@ -153,7 +153,8 @@ impl<'c> Check<'_, '_, 'c> {
         if !at.judge.eval(&r.when, unit.ru.unit).holds() {
             return KindJob::skipped(Skip::Unmet(None));
         }
-        let (mode, voice, mut files, mut due) = self.run_mode(at.policy, at.coverage, r, (&unit.data.dir, &unit.files));
+        let in_scope = (unit.data.dir.as_str(), unit.files.as_slice(), unit.deleted.as_slice());
+        let (mode, voice, mut files, mut due) = self.run_mode(at.policy, at.coverage, r, in_scope);
         if mode == ActionMode::Files {
             match &r.files_via {
                 FilesVia::Changed => {}
@@ -202,13 +203,13 @@ impl<'c> Check<'_, '_, 'c> {
     }
 
     /// Which action a due `run` enforcement runs, how its output is taken, its files, and whether it is due (08.22,
-    /// 08.23, 08.24).
+    /// 08.23, 08.24); `files` and `deleted`: the changed files in its scope, there and deleted.
     fn run_mode(
         &self,
         policy: &RunPolicy,
         coverage: &Coverage,
         r: &RunCheck,
-        (unit_dir, files): (&str, &[String]),
+        (unit_dir, files, deleted): (&str, &[String], &[String]),
     ) -> (ActionMode, Voice, Vec<String>, bool) {
         let facts = self.facts();
         let Some(change) = coverage.change() else {
@@ -224,7 +225,7 @@ impl<'c> Check<'_, '_, 'c> {
             .collect();
         let triggered = !r.when_changed.is_empty()
             && change.changed.iter().any(|p| matches_patterns(facts, &r.when_changed, unit_dir, p));
-        let due = !files.is_empty() || triggered || !configs.is_empty();
+        let due = !files.is_empty() || !deleted.is_empty() || triggered || !configs.is_empty();
         let in_edit = policy.phase_mode == PhaseMode::AfterEdit;
         let voice =
             if in_edit && traits(r.phase).in_edit == InEdit::Silently { Voice::Silent } else { Voice::Reported };
