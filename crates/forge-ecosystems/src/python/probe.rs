@@ -1,8 +1,9 @@
 //! Probe `python-sysconfig` (spec 03.69): the environment at a path a way found (a virtual environment's directory,
 //! a prefix, or an interpreter), as the interpreter itself says: its prefix, its package directories and its
 //! `major.minor` version. The interpreter runs isolated and without `site` (`-I -S`), so none of the environment's
-//! start-up code (`.pth` files) runs; `sys.prefix` is the virtual environment's all the same (the interpreter reads
-//! `pyvenv.cfg` before `site`).
+//! start-up code (`.pth` files) runs. Without `site`, `sys.prefix` and `sysconfig`'s paths are the base
+//! interpreter's (`site` makes them the virtual environment's), so the snippet takes the prefix from the
+//! `pyvenv.cfg` beside the interpreter's folder, as `site` would, and the package directories under it.
 
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -11,12 +12,16 @@ use forge_core::world::proc::Invocation;
 use forge_sdk::Ports;
 use forge_sdk::ecosystem::{ProbeInput, Probed};
 
-/// Prints the prefix, the version and the package directories, one per line.
-const PY_PATHS: &str = r#"import sys, sysconfig
-print(sys.prefix)
+/// Prints the prefix (a virtual environment's: the folder holding `pyvenv.cfg` above the interpreter's), the
+/// version and the package directories, one per line.
+const PY_PATHS: &str = r#"import os, sys, sysconfig
+venv = os.path.dirname(os.path.dirname(os.path.abspath(sys.executable)))
+prefix = venv if os.path.isfile(os.path.join(venv, "pyvenv.cfg")) else sys.prefix
+print(prefix)
 print("%d.%d" % sys.version_info[:2])
+paths = sysconfig.get_paths(vars={"base": prefix, "platbase": prefix})
 for k in ("purelib", "platlib"):
-    print(sysconfig.get_path(k))
+    print(paths[k])
 "#;
 
 /// An interpreter answers in well under this; one that does not is none.

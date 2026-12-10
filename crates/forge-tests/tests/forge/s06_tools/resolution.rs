@@ -57,6 +57,18 @@ fn s06_17_a_project_entry_finds_the_tool_in_the_units_environment() {
 }
 
 #[test]
+fn s06_17_b_the_environment_is_the_virtual_environment_its_interpreter_runs_in() {
+    let p = with_tool(project_only(json!(null)));
+    p.file("pyproject.toml", "[project]\nname = \"app\"\nversion = \"0\"\n");
+    p.uv(["venv", "--quiet", "--python", "3.12"]).run().success();
+    copy_exe(&p, &real_git(), ".venv/bin/gg");
+
+    let run = p.check_all();
+
+    run.exit(1).has_finding_at(RULE, "app.txt");
+}
+
+#[test]
 fn s06_19_a_project_entry_never_takes_a_machine_copy() {
     let p = Project::new();
     let tool = unavailable();
