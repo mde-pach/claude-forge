@@ -3,18 +3,26 @@
 # gitlab`, docs.astral.sh/ty/reference/cli/). Where the project does not configure ty, forge_do
 # appends `--error <rule>` for the active rules' ty levels (§11.1; `ty check --error <RULE>`).
 
-description: ty, Forge's own pinned type checker
+description: "ty, the type checker: the project's when it declares it (06.20), else Forge's pin"
 source:
+  - project: {declared: true}
   - pinned
 packages: {pypi: "ty"}
+# the folders editable installs' import hooks serve (PEP 660), which ty cannot run: pep660-static
+# reads them from the environment's interpreter; kept until a .pth or editable finder changes
+provided:
+  import_folders:
+    from: {tool: pep660-static, op: folders, args: ['{environment.interpreter}']}
+    each: line
+    kept_by: ['{environment.packages}/*.pth', '{environment.packages}/__editable__*']
 versions:
   verified: "0.0.86"
   ranges:
     - from: "0.0.86"
       source: "ty 0.0.86: ty check --help"
       ops:
-        "typecheck": [check, --output-format, concise]
-        "typecheck-gitlab": [check, --output-format, gitlab]
+        "typecheck": [check, --output-format, concise, '{environment.interpreter:--python}', '{import_folders:--extra-search-path}']
+        "typecheck-gitlab": [check, --output-format, gitlab, '{environment.interpreter:--python}', '{import_folders:--extra-search-path}']
 operations:
   "typecheck": {rest: true}
   "typecheck-gitlab": {rest: true}
@@ -53,8 +61,8 @@ provision:
   package:
     from: pypi
     name: "ty"
-  # on the agent's PATH in a session where an active check runs it (§8.2): the agent runs the
-  # ty Forge runs (Forge's own: ty is no project's dependency)
+  # on the agent's PATH in a session where an active check runs it (§8.2): Forge's ty, where the
+  # project declares none of its own
   path: [ty]
 serve:
   types:

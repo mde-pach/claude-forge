@@ -11,7 +11,8 @@ use crate::model::Owner;
 use crate::model::code::{FormShape, kind};
 use crate::model::condition::{EvalTime, Site};
 use crate::model::ecosystem::{
-    DepRead, DepSource, Ecosystem, EcosystemIndex, Fact, Language, Library, Lock, Publish, Signal, SignalValue, ToolRun,
+    DepRead, DepSource, Ecosystem, EcosystemIndex, EnvEntry, Fact, Language, Library, Lock, Publish, Signal,
+    SignalValue,
 };
 use crate::model::values::Pattern;
 use crate::wire::Kind;
@@ -262,7 +263,7 @@ pub(crate) fn compile(files: Vec<EcoFile>, ctx: &mut Ctx<'_>) -> EcosystemIndex 
         }
         deps.extend(each(wire.dependencies.as_ref(), "/dependencies", |d, p| dep_source(d, f, p, ctx)));
         locks.extend(each(wire.locks.as_ref(), "/locks", |l, p| lock(l, f, p, ctx)));
-        runs.extend(each(wire.tool_runs.as_ref(), "/tool_runs", |r, p| tool_run(r, f, p, ctx)));
+        runs.extend(each(wire.environments.as_ref(), "/environments", |r, p| env_entry(r, f, p, ctx)));
         if let Some(ws) = &wire.workspaces {
             index.workspace_packages.extend(ws.packages.iter().flatten().cloned());
             index.workspace_skip.extend(ws.skip.iter().flatten().cloned());
@@ -283,7 +284,7 @@ pub(crate) fn compile(files: Vec<EcoFile>, ctx: &mut Ctx<'_>) -> EcosystemIndex 
     check_managers(&index, &runs, ctx);
     index.dependencies = per_ecosystem(deps, |d: &DepSource| d.ecosystem.clone(), "dependency sources", ctx);
     index.locks = per_ecosystem(locks, |l: &Lock| l.ecosystem.clone(), "locks", ctx);
-    index.tool_runs = per_ecosystem(runs, |r: &ToolRun| r.ecosystem.clone(), "tool runs", ctx);
+    index.environments = runs.into_iter().map(|r| r.0).collect();
     index
 }
 
@@ -301,7 +302,7 @@ fn each<T, U>(list: Option<&Vec<T>>, section: &str, mut one: impl FnMut(&T, Stri
     list.into_iter().flatten().enumerate().filter_map(|(i, x)| one(x, ptr(section, i))).collect()
 }
 
-/// One ecosystem: its code (names, modules, prepare, write_deps) and its manager fact resolve.
+/// One ecosystem: its code (names, modules, prepare, probe, write_deps) and its manager fact resolve.
 fn ecosystem(id: EcosystemId, e: &w::Ecosystem, f: &EcoFile, p: String, ctx: &mut Ctx<'_>) -> Ecosystem {
     let (owner, file) = (&Owner::Pack(f.pack.clone()), &f.file);
     let names = e.names.as_deref().and_then(|n| ctx.code_ref::<kind::Names>(n, owner, file, ptr(&p, "names")));
@@ -311,6 +312,11 @@ fn ecosystem(id: EcosystemId, e: &w::Ecosystem, f: &EcoFile, p: String, ctx: &mu
         .as_ref()
         .and_then(|env| env.base.prepare.as_deref())
         .and_then(|n| ctx.code_ref::<kind::Prepare>(n, owner, file, format!("{p}/environment/base/prepare")));
+    let probe = e
+        .environment
+        .as_ref()
+        .and_then(|env| env.probe.as_deref())
+        .and_then(|n| ctx.code_ref::<kind::Probe>(n, owner, file, format!("{p}/environment/probe")));
     let write_deps =
         e.write_deps.as_deref().and_then(|n| ctx.code_ref::<kind::WriteDeps>(n, owner, file, ptr(&p, "write_deps")));
     let manager = e.manager.as_deref().and_then(|m| ctx.resolve(m, file, ptr(&p, "manager")));
@@ -327,6 +333,7 @@ fn ecosystem(id: EcosystemId, e: &w::Ecosystem, f: &EcoFile, p: String, ctx: &mu
         environment: e.environment.clone(),
         install: e.install.clone().unwrap_or_default(),
         prepare,
+        probe,
         write_deps,
     }
 }
@@ -386,26 +393,32 @@ fn lock(l: &w::Lock, f: &EcoFile, p: String, ctx: &mut Ctx<'_>) -> Option<Ranked
     Some(Ranked::of(f, l.rank, p, Lock { rank: l.rank, ecosystem, lock: l.lock.clone(), reader }))
 }
 
-/// One tool run; its manager is checked once every ecosystem is known ([`check_managers`]).
-fn tool_run(r: &w::ToolRun, f: &EcoFile, p: String, ctx: &mut Ctx<'_>) -> Option<Ranked<ToolRun>> {
+/// One environment entry, with where it was written; its manager is checked once every ecosystem is known
+/// ([`check_managers`]).
+fn env_entry(r: &w::EnvEntry, f: &EcoFile, p: String, ctx: &mut Ctx<'_>) -> Option<(EnvEntry, FileRef, String)> {
     let ecosystem = ctx.resolve::<EcosystemId>(&r.ecosystem, &f.file, ptr(&p, "ecosystem"))?;
-    let entry =
-        ToolRun { rank: r.rank, ecosystem, manager: r.manager.clone(), run: r.run.clone(), runtime: r.runtime.clone() };
-    Some(Ranked::of(f, r.rank, p, entry))
+    let when = ctx.run(r.when.as_ref(), &f.file, ptr(&p, "when"), Site::Environment);
+    let entry = EnvEntry {
+        ecosystem,
+        manager: r.manager.clone(),
+        when,
+        find: r.find.clone(),
+        otherwise: r.otherwise,
+        launch: r.launch.clone(),
+        runtime: r.runtime.clone(),
+    };
+    Some((entry, f.file.clone(), p))
 }
 
-/// 03.8: a tool run's `manager` is a value of its ecosystem's manager fact.
-fn check_managers(index: &EcosystemIndex, runs: &[Ranked<ToolRun>], ctx: &mut Ctx<'_>) {
-    for run in runs {
-        let Some(value) = &run.entry.manager else {
-            continue;
-        };
-        let (eco, pointer) = (&run.entry.ecosystem, ptr(&run.pointer, "manager"));
+/// 03.8: an environment entry's `manager` is a value of its ecosystem's manager fact.
+fn check_managers(index: &EcosystemIndex, runs: &[(EnvEntry, FileRef, String)], ctx: &mut Ctx<'_>) {
+    for (entry, file, at) in runs {
+        let (eco, value, pointer) = (&entry.ecosystem, &entry.manager, ptr(at, "manager"));
         let fact = index.ecosystems.get(eco).and_then(|e| e.manager.clone());
         match fact.and_then(|f| index.facts.get(&f)) {
             Some(f) if f.values().contains(&value.as_str()) => {}
-            Some(f) => ctx.issues.error(&run.file, pointer, format!("the fact {} cannot take {value} (03.8)", f.name)),
-            None => ctx.issues.error(&run.file, pointer, format!("the ecosystem {eco} names no manager fact")),
+            Some(f) => ctx.issues.error(file, pointer, format!("the fact {} cannot take {value} (03.8)", f.name)),
+            None => ctx.issues.error(file, pointer, format!("the ecosystem {eco} names no manager fact")),
         }
     }
 }

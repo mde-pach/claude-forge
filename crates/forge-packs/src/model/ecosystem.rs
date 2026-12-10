@@ -7,7 +7,7 @@ use crate::ids::{EcosystemId, FactName, LanguageId, PackId, SourceName, ToolId};
 use crate::issues::FileRef;
 use crate::model::code::{CodeRef, FormShape, kind};
 use crate::model::condition::{Condition, EvalTime, Plan, Run};
-use crate::model::environment::{Environment, Installed};
+use crate::model::environment::{Environment, Installed, Otherwise, Way};
 use crate::model::values::Globs;
 use crate::model::workspace::Members;
 
@@ -38,6 +38,8 @@ pub struct Ecosystem {
     pub install: Vec<String>,
     /// The `prepare` code of its environment's base.
     pub prepare: Option<CodeRef<kind::Prepare>>,
+    /// The `probe` code of its environment (03.69).
+    pub probe: Option<CodeRef<kind::Probe>>,
     /// The code writing the manifest that declares a rule test project's packages (`tests.deps`, 04.83).
     pub write_deps: Option<CodeRef<kind::WriteDeps>>,
 }
@@ -145,18 +147,22 @@ pub struct Lock {
     pub reader: CodeRef<kind::LockReader>,
 }
 
-/// A way to run an ecosystem's tools (spec 03 `tool_runs`).
+/// How one package manager's environment is found and its tools run (spec 03 `environments`, 03.66).
 #[derive(Debug, Clone)]
-pub struct ToolRun {
-    /// Its rank.
-    pub rank: u32,
+pub struct EnvEntry {
     /// The ecosystem.
     pub ecosystem: EcosystemId,
-    /// The value of the ecosystem's manager fact it is for; `None`: every value.
-    pub manager: Option<String>,
-    /// The command words (`{tool}`: the tool).
-    pub run: Vec<String>,
-    /// The runtime a tool's `project` source names for this entry to launch it; `None`: tools naming none (06.21).
+    /// The value of the ecosystem's manager fact it is for.
+    pub manager: String,
+    /// Where it applies: judged in the unit and the units above it.
+    pub when: Condition<Run>,
+    /// Its ways, in order.
+    pub find: Vec<Way>,
+    /// When none finds one.
+    pub otherwise: Otherwise,
+    /// How the unit's project tools run (`{tool}`), instead of from the environment's `bin` (06.18).
+    pub launch: Option<Vec<String>>,
+    /// The runtime `launch` runs tools on (06.21).
     pub runtime: Option<String>,
 }
 
@@ -218,8 +224,8 @@ pub struct EcosystemIndex {
     pub dependencies: Vec<DepSource>,
     /// Locks, by rank.
     pub locks: Vec<Lock>,
-    /// Tool runs, by rank.
-    pub tool_runs: Vec<ToolRun>,
+    /// Environment entries, in load order.
+    pub environments: Vec<EnvEntry>,
     /// Manifest names marking a workspace package.
     pub workspace_packages: Vec<String>,
     /// Directory names never units.

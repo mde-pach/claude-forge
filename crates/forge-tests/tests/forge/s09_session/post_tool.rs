@@ -322,8 +322,16 @@ fn sized_project(n: usize) -> Project {
     // reports, so the findings grow with the repository at a realistic rate.
     for i in 0..n {
         let (dir, file, text) = match i % 6 {
-            0..4 if i % 100 == 0 => (format!("shop/p{}/m{}", i / 300, i / 20), format!("f{i}.py"), format!("def dead{i}() -> int:\n    return 1\n")),
-            0..4 => (format!("shop/p{}/m{}", i / 300, i / 20), format!("f{i}.py"), "def f() -> int:\n    return 1\n\n\nprint(f())\n".to_owned()),
+            0..4 if i % 100 == 0 => (
+                format!("shop/p{}/m{}", i / 300, i / 20),
+                format!("f{i}.py"),
+                format!("def dead{i}() -> int:\n    return 1\n"),
+            ),
+            0..4 => (
+                format!("shop/p{}/m{}", i / 300, i / 20),
+                format!("f{i}.py"),
+                "def f() -> int:\n    return 1\n\n\nprint(f())\n".to_owned(),
+            ),
             4 => (format!("docs/d{}", i / 50), format!("page{i}.md"), "# Page\n\nText.\n".to_owned()),
             _ => (format!("deploy/c{}", i / 50), format!("conf{i}.yml"), "key: value\n".to_owned()),
         };

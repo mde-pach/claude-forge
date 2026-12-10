@@ -1,8 +1,6 @@
 //! An ecosystem's installed packages and environment (spec 03 Formats, `ecosystems.<id>.installed` and
 //! `.environment`): the file format and the model are one type.
 
-use std::path::{Path, PathBuf};
-
 use schemars::JsonSchema;
 use serde::Deserialize;
 
@@ -31,49 +29,88 @@ impl Installed {
     }
 }
 
-/// The project's installed environment of an ecosystem (`environment`).
+/// The project's installed environment of an ecosystem (`environment`, spec 03.66–03.69).
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Environment {
-    /// Its directory, in a unit (`node_modules`, `.venv`).
-    pub dir: String,
-    /// Its executables' directory, in it (`.bin`, `bin`).
+    /// The ecosystem's own lookup: tried where no manager's entry applies, or one says `otherwise: default`.
+    #[serde(default)]
+    pub find: Vec<Way>,
+    /// Its executables' directory, under its root (`.bin`, `bin`).
     pub bin: String,
-    /// A file that makes a directory one (`pyvenv.cfg`).
-    pub marker: Option<String>,
-    /// The interpreter it runs its packages with.
-    pub runtime: Option<Runtime>,
+    /// The `probe` code that turns the path a way found into the root and its values (resolved on the ecosystem).
+    pub probe: Option<String>,
     /// How a base tree copy takes it (08.44).
     pub base: Base,
 }
 
 impl Environment {
-    /// Its directory in the directory `dir` of the checkout at `root`.
-    pub fn prefix(&self, root: &Path, dir: &str) -> PathBuf {
-        root.join(dir).join(&self.dir)
-    }
-
-    /// Its executables' directory in the directory `dir` of the checkout at `root`.
-    pub fn bins(&self, root: &Path, dir: &str) -> PathBuf {
-        self.prefix(root, dir).join(&self.bin)
-    }
-
-    /// Whether `prefix` is one: a directory, holding its marker when it has one.
-    pub fn is_at(&self, prefix: &Path) -> bool {
-        prefix.is_dir() && self.marker.as_ref().is_none_or(|m| prefix.join(m).is_file())
+    /// The directory its first `dir` way names (`.venv`, `node_modules`): where Forge's own install of a rule test
+    /// project's packages puts it (04.83).
+    pub fn default_dir(&self) -> Option<&str> {
+        self.find.iter().find_map(|w| match w {
+            Way::Dir { path, .. } => Some(path.as_str()),
+            _ => None,
+        })
     }
 }
 
-/// An environment's interpreter (`runtime`).
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
+/// One way of finding an environment (spec 03.67).
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case", deny_unknown_fields)]
+pub enum Way {
+    /// The directory a variable names.
+    Var {
+        /// The variable.
+        name: String,
+    },
+    /// A directory in the unit or the nearest unit above it.
+    Dir {
+        /// Its path, relative to the unit.
+        path: String,
+        /// A file it must hold.
+        holds: Option<String>,
+    },
+    /// The path written on a file's first line.
+    File {
+        /// The file, relative to the unit.
+        path: String,
+    },
+    /// The path a command prints, kept across runs with its inputs (03.68).
+    Ask {
+        /// The command.
+        #[schemars(length(min = 1))]
+        run: Vec<String>,
+        /// What its answer depends on.
+        #[serde(default)]
+        inputs: AskInputs,
+    },
+}
+
+/// What an environment entry does when none of its ways finds one (spec 03.66).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum Otherwise {
+    /// No environment.
+    #[default]
+    None,
+    /// The ecosystem's own lookup.
+    Default,
+}
+
+/// What an `ask` answer depends on (spec 03.68).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-pub struct Runtime {
-    /// The interpreter's name in the environment's `bin`.
-    pub exe: String,
-    /// The version assumed when no package directory gives one.
-    pub version: String,
-    /// The package directory under the environment (`lib/python{version}/site-packages`).
-    pub packages: String,
+pub struct AskInputs {
+    /// Files of the unit and the units above it.
+    #[serde(default)]
+    pub files: Vec<String>,
+    /// Files of the machine (`~`, `{config_dir}`).
+    #[serde(default)]
+    pub machine: Vec<String>,
+    /// Variables (`NAME*`: every variable it starts).
+    #[serde(default)]
+    pub vars: Vec<String>,
 }
 
 /// How a base tree copy takes an environment (`as`).

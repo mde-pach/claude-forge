@@ -157,7 +157,7 @@ pub(crate) fn ready<R>(
     let tools = ToolBase::new(world, level.plan.facts().catalog(), level.repo.clone());
     let resolver = tools.resolver(net);
     let here = machine(world, level.root);
-    let units = FactsUnits::of(level.plan, level.root, &here);
+    let units = FactsUnits::of(level.plan, level.root, &here, ctx, tools.kept());
     let out = f(&Checker {
         ctx,
         plan: level.plan,

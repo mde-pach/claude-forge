@@ -419,7 +419,7 @@ chapter that restates a term uses this definition.
 - **Project pack**: a pack under the repository's `.forge/packs/` (02).
 - **Project root**: of a unit, the unit whose workspace declaration names it, or the unit itself (03).
 - **Project rule**: a rule file in `.forge/rules/`; likewise project policy, capability, setup (02).
-- **Provenance**: where a resolved tool's executable came from: `repo`, `launcher`, `machine`, `pin`,
+- **Provenance**: where a resolved tool's executable came from: `repo`, `environment`, `launcher`, `machine`, `pin`,
   `pin-on-path` (06).
 - **Provisioning**: Forge downloading and installing a pin into its tool cache (06).
 - **Ratchet**: a pattern mode, or a `keys` comparison, that judges the change's count or value against its base's (04).
@@ -518,7 +518,7 @@ chapter that restates a term uses this definition.
 - **Tool config**: a tool's configuration: the project's own, Forge's layer, and a person's personal layer (06).
 - **Tool kind**: the class a hook gives each tool call: shell, read, edit, server-other, agent, handback, message,
   other (09).
-- **Tool runs**: how a unit's ecosystem runs its installed tools (`tool_runs` in `ecosystem.yaml`) (03).
+- **Environment**: where a unit's package manager installed its packages and tools, found as that manager finds it (`environment`, `environments` in `ecosystem.yaml`) (03).
 - **Tool source**: the ordered list of where a tool's executable comes from: `project`, `pinned`, `path` (06).
 - **Tool table**: the resolutions of one run (06).
 - **Tree hash**: a hash of HEAD and the content of every uncommitted path, ignored files aside (09).

@@ -2,7 +2,7 @@
 
 use indexmap::IndexMap;
 
-use crate::model::environment::{Environment, Installed};
+use crate::model::environment::{Environment, Installed, Otherwise, Way};
 use crate::model::values::DataFormat;
 use crate::model::workspace::Members;
 use schemars::JsonSchema;
@@ -11,7 +11,7 @@ use serde::Deserialize;
 use super::OneOrMany;
 use super::condition::{Condition, Place};
 
-/// Ecosystems, facts, signals, dependency sources, locks, tool runs, workspaces, libraries, publishing evidence
+/// Ecosystems, facts, signals, dependency sources, locks, environments, workspaces, libraries, publishing evidence
 /// and languages a pack declares.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -21,7 +21,7 @@ pub(crate) struct EcosystemFile {
     pub(crate) signals: Option<IndexMap<String, Vec<Signal>>>,
     pub(crate) dependencies: Option<Vec<DepSource>>,
     pub(crate) locks: Option<Vec<Lock>>,
-    pub(crate) tool_runs: Option<Vec<ToolRun>>,
+    pub(crate) environments: Option<Vec<EnvEntry>>,
     pub(crate) workspaces: Option<Workspaces>,
     pub(crate) libraries: Option<Vec<Library>>,
     pub(crate) publish: Option<Vec<Publish>>,
@@ -96,13 +96,16 @@ pub(crate) struct Lock {
 
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-pub(crate) struct ToolRun {
-    pub(crate) rank: u32,
+pub(crate) struct EnvEntry {
     pub(crate) ecosystem: String,
-    pub(crate) manager: Option<String>,
+    pub(crate) manager: String,
+    pub(crate) when: Option<Condition>,
+    #[serde(default)]
+    pub(crate) find: Vec<Way>,
+    #[serde(default)]
+    pub(crate) otherwise: Otherwise,
     #[schemars(length(min = 1))]
-    pub(crate) run: Vec<String>,
-    /// The runtime a tool's `project` source names for this entry to launch it (06.21); absent: tools naming none.
+    pub(crate) launch: Option<Vec<String>>,
     pub(crate) runtime: Option<String>,
 }
 

@@ -207,14 +207,15 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
   nothing new: it passes with the note `ok for this change: what it reports was already there at <base>`.
 - **08.44** The base tree copy holds the files git sees with the change undone; the files of roles marked
   `tool_cache` are left out, and each
-  ecosystem's environments are linked or rebuilt as their data says (chapter 03); when it cannot be made or run, the
+  unit's environment (03.66) whose root is inside the repository is linked or rebuilt as its ecosystem's data says
+  (chapter 03); one outside it is used where it is; when it cannot be made or run, the
   note `could not be compared with <base>: <why>; all of it counts` (typecheck: `… only those in the changed files
   count`) and the stated candidates count.
 - **08.45** A `typecheck` diagnostic the tool's reader marks unresolved-import (chapter 06) for a module a declared
   dependency of that ecosystem provides is the machine's state, not the change's: it is dropped, and the note
   `dependencies are not installed in the environment Forge type-checks with: <dist> (<module>), …; their imports are
   not checked until they are` (kind `machine`) is given; a module of an undeclared package, or of a declared one
-  installed in the project's environment, stays.
+  installed in the unit's environment (03.66), stays.
 - **08.46** A failure not attributed by file (codegen, migration, test, a crash, a run naming no file) counts as it is,
   whatever the base had (`unlocated`).
 - **08.47** An unattributed failure's output becomes candidates: for `format`, `lint`, `typecheck`, one per line naming

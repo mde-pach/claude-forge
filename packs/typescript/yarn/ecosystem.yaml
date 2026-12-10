@@ -15,3 +15,15 @@ signals:
     - {rank: 20, value: classic, when: {facts: {js.pm: yarn}}}
 locks:
   - {rank: 30, ecosystem: npm, lock: yarn.lock, reader: yarn-lock}
+environments:
+  # Yarn 2 and later link with Plug'n'Play unless .yarnrc.yml says otherwise: no node_modules/.bin
+  # ("the PnP installs don't generate [it] at all", yarnpkg.com/migration/pnp); the project's
+  # tools run through Yarn, from the workspace that declares them (yarnpkg.com/cli/run)
+  - ecosystem: npm
+    manager: yarn
+    when:
+      all:
+        - facts: {js.yarn: berry}
+        - not: {key: {file: .yarnrc.yml, at: nodeLinker, equals: node-modules}}
+        - not: {key: {file: .yarnrc.yml, at: nodeLinker, equals: pnpm}}
+    launch: [yarn, run, "{tool}"]

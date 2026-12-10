@@ -110,6 +110,8 @@ pub(crate) struct KeyAtom {
     pub(crate) file: Option<String>,
     /// The dotted key; `""`: the file parses.
     pub(crate) at: String,
+    /// How the file parses; absent: as its extension says.
+    pub(crate) format: Option<crate::model::values::DataFormat>,
     pub(crate) is: Option<ValueKind>,
     pub(crate) equals: Option<Value>,
     pub(crate) nonempty: Option<True>,

@@ -54,6 +54,7 @@ pub(crate) fn report_of(a: &Analysis<'_, '_, '_>, take_notes: bool, audits: &cra
         setups: &a.setups,
         notes: extra_notes(a, take_notes),
         audits,
+        environments: a.runner.units.environment_lines(),
     })
 }
 

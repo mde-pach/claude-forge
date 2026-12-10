@@ -88,20 +88,41 @@ are declared in pyproject.toml" holds where `python.pm` is `pyproject`; the `pac
 around the manager `python.pm` names. A fact whose signal reads the machine (a run-time atom) is a **machine fact**;
 no pack's activation depends on one.
 
-## Tool runs
+## Environments
 
-`tool_runs` says how a tool the unit declares and no environment holds runs: through the unit's package manager (the
-entry whose `manager` is the value of the ecosystem's manager fact, or that names none).
+An ecosystem's `environment.find` is its own way to find a unit's environment: the ways are tried in order, the
+first that finds a path wins.
 
 ```yaml
-# packs/python/uv/ecosystem.yaml (excerpt)
-tool_runs:
-  - {rank: 30, ecosystem: pypi, manager: uv, run: [uv, run, -q, --frozen, "{tool}"]}
+# packs/python/ecosystem.yaml (excerpt)
+environment:
+  find:
+    - var: {name: VIRTUAL_ENV}
+    - dir: {path: .venv, holds: pyvenv.cfg}
+    - var: {name: CONDA_PREFIX}
+  bin: bin
+  probe: python-sysconfig
 ```
 
-A tool's `project` source uses them (see [Tools](../tools/#source-and-resolution)). An entry with `runtime: node`
-launches only tools whose `project` source names that runtime (Bun runs Playwright with `bun run playwright`, on
-Node); an entry without `runtime` launches only tools that name none.
+Each package manager says where *its* environment is with an `environments` entry, chosen where the ecosystem's
+manager fact names it and its `when` holds. A manager that decides the place itself is asked (`ask`); what it
+answers is kept until one of its `inputs` changes. A check never installs or syncs anything.
+
+```yaml
+# packs/python/poetry/ecosystem.yaml (excerpt)
+environments:
+  - ecosystem: pypi
+    manager: poetry
+    find:
+      - ask:
+          run: [poetry, env, info, --path]
+          inputs: {files: [pyproject.toml, poetry.toml, poetry.lock], vars: [VIRTUAL_ENV, "POETRY_*"]}
+    otherwise: default   # where Poetry is not on this machine, the ecosystem's own lookup
+```
+
+An entry with `launch` runs the project's tools through the manager where there is no executable to run (Yarn's
+Plug'n'Play: `[yarn, run, "{tool}"]`); one with `runtime` launches only tools whose `project` source names that
+runtime. `forge status` shows each unit's environment and the way that found it.
 
 ## Languages
 

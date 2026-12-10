@@ -80,6 +80,8 @@ code_kinds! {
     Modules,
     /// Prepares a copy of the project's environment (an environment's `base.prepare`).
     Prepare,
+    /// Turns a path found into an environment's root and values (an environment's `probe`).
+    Probe,
     /// Answers type questions through a language server (a tool's `serve`).
     TypeService,
     /// Performs a setup step (a setup action's `extension`).

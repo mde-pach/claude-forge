@@ -44,6 +44,7 @@ pub mod serve;
 pub mod session;
 pub mod state;
 pub mod terminal;
+pub mod uv;
 pub mod yaml;
 
 pub use serde_json::{Value, json};

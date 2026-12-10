@@ -391,6 +391,9 @@ pub enum Site {
     /// An ecosystem signal's `when`.
     #[strum(to_string = "signal when")]
     Signal,
+    /// An ecosystem environment entry's `when`.
+    #[strum(to_string = "environment entry when")]
+    Environment,
     /// An ecosystem library entry's `when`.
     #[strum(to_string = "library entry when")]
     Library,
@@ -400,7 +403,9 @@ impl Site {
     /// When the site's condition is judged.
     pub fn time(self) -> EvalTime {
         match self {
-            Site::Rule | Site::Enforcement | Site::Substitute | Site::Reader | Site::Signal => EvalTime::Run,
+            Site::Rule | Site::Enforcement | Site::Substitute | Site::Reader | Site::Signal | Site::Environment => {
+                EvalTime::Run
+            }
             Site::Pack
             | Site::Norm
             | Site::Capability
@@ -417,7 +422,7 @@ impl Site {
     pub fn allows(self, kind: AtomKind) -> bool {
         match kind {
             AtomKind::Rules => matches!(self, Site::Norm | Site::Setup | Site::SetupAction),
-            AtomKind::Packs | AtomKind::Roles => !matches!(self, Site::Signal | Site::Library),
+            AtomKind::Packs | AtomKind::Roles => !matches!(self, Site::Signal | Site::Environment | Site::Library),
             AtomKind::Facts => self != Site::Library,
             _ => true,
         }

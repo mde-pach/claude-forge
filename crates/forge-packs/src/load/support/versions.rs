@@ -158,7 +158,8 @@ pub(super) fn check_templates(w: &wt::ToolFile, file: &crate::issues::FileRef, c
         for (name, words) in r.ops.iter().filter_map(|(n, w)| Some((n, w.as_ref()?))) {
             let decl = w.operations.as_ref().and_then(|o| o.get(name)).unwrap_or(&none);
             let reader = w.read.as_ref().and_then(|rd| rd.get(name));
-            for y in template_problems(name, words, decl, reader) {
+            let provided: Vec<&str> = w.provided.iter().flatten().map(|(k, _)| k.as_str()).collect();
+            for y in template_problems(name, words, decl, reader, &provided) {
                 ctx.issues.error(file, ptr(&ptr(&ptr("/versions/ranges", i), "ops"), name), format!("{y} (06.38)"));
             }
         }
@@ -167,8 +168,20 @@ pub(super) fn check_templates(w: &wt::ToolFile, file: &crate::issues::FileRef, c
 
 /// What one template of the operation `name` uses that `decl` or its reader does not declare, then what they declare
 /// that it does not use.
-fn template_problems(name: &str, words: &[String], decl: &Operation, reader: Option<&Reader>) -> Vec<String> {
-    let used: Vec<&str> = words.iter().flat_map(|x| forge_core::template::placeholders(x)).collect();
+fn template_problems(
+    name: &str,
+    words: &[String],
+    decl: &Operation,
+    reader: Option<&Reader>,
+    provided: &[&str],
+) -> Vec<String> {
+    // `{name:--flag}` names `name`; an environment value (03.69) and a provided value (06.151) are always declared
+    let used: Vec<&str> = words
+        .iter()
+        .flat_map(|x| forge_core::template::placeholders(x))
+        .map(|n| n.split_once(':').map_or(n, |(n, _)| n))
+        .filter(|n| !n.starts_with("environment.") && !provided.contains(n))
+        .collect();
     let file = match decl.files {
         OpFiles::One => Some("file"),
         OpFiles::Many => Some("files"),

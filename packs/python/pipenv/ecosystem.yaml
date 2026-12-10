@@ -11,3 +11,16 @@ dependencies:
       - {key: dev-packages, form: constraints}
 locks:
   - {rank: 40, ecosystem: pypi, lock: Pipfile.lock, reader: pipfile-lock}
+environments:
+  # Pipenv decides: a hashed folder under WORKON_HOME, a .venv folder or file, an activated
+  # environment first (pipenv.pypa.io/en/latest/virtualenv.html); where Pipenv is not on this
+  # machine, the ecosystem's own lookup.
+  - ecosystem: pypi
+    manager: pipenv
+    find:
+      - ask:
+          run: [pipenv, --venv]
+          inputs:
+            files: [Pipfile, Pipfile.lock, .venv]
+            vars: [VIRTUAL_ENV, WORKON_HOME, "PIPENV_*"]
+    otherwise: default

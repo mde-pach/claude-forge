@@ -42,6 +42,7 @@ pub(crate) struct ToolFile {
     pub(crate) diagnostics: Option<Diagnostics>,
     pub(crate) provision: Option<ProvisionFile>,
     pub(crate) serve: Option<Serve>,
+    pub(crate) provided: Option<IndexMap<String, crate::model::support::Provided>>,
 }
 
 /// A field given (even as `null`) is `Some`; absent stays `None` through `#[serde(default)]`.
@@ -75,7 +76,7 @@ pub(crate) struct ProjectEntry {
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct ProjectOptions {
-    pub(crate) configured: Option<True>,
+    pub(crate) declared: Option<True>,
     pub(crate) runtime: Option<String>,
 }
 

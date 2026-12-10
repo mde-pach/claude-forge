@@ -34,6 +34,8 @@ pub(crate) struct Sources<'a, 'f, 'c> {
     pub(crate) notes: Vec<Note>,
     /// The audits run for this report (06.104).
     pub(crate) audits: &'a crate::audit::Audits,
+    /// Each unit's environment (03.70).
+    pub(crate) environments: Vec<String>,
 }
 
 /// A verdict's deciding atoms, in one line (03.11): `<atom>: <what was seen>; …`.

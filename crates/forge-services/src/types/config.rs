@@ -3,6 +3,8 @@
 //! starters and the service prepare it the same way, so they agree on the fingerprint (06.121).
 
 use std::collections::{BTreeMap, BTreeSet};
+
+use forge_tools::serve::Launchable;
 use std::path::{Path, PathBuf};
 
 use forge_core::glob::Globs;
@@ -128,13 +130,26 @@ fn language(
             .choose(&entry.run, &package, &types.runtimes)
             .map_err(|no| unavailable(no, &entry.missing, package.installed.as_ref()))?;
         let (command, version) = command_of(&launchable, &entry.args);
-        let environment = (input.environment)(declared.map_or("", |p| p.ecosystem.as_str()));
+        // the environment of the language's package's ecosystem, else of the tool's own package's (ty: pypi)
+        let ecosystem =
+            declared.map(|p| p.ecosystem.as_str()).or_else(|| tool.packages.keys().next().map(|e| e.as_str()));
+        let environment = (input.environment)(ecosystem.unwrap_or(""));
+        let provided: BTreeMap<String, Vec<String>> = match &launchable {
+            Launchable::Tool { resolved, .. } => resolved
+                .values
+                .iter()
+                .filter(|(k, _)| tool.provided.contains_key(*k))
+                .map(|(k, v)| (k.clone(), v.clone()))
+                .collect(),
+            _ => BTreeMap::new(),
+        };
         let configured = (code.configure)(
             &ConfigureInput {
                 root: input.root,
                 server: entry,
                 command: &command,
                 environment: environment.as_ref(),
+                provided: &provided,
                 asked: input.asked,
             },
             &input.ports,

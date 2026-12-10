@@ -156,6 +156,15 @@
           "type": "null"
         }
       ]
+    },
+    "provided": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": {
+        "$ref": "#/$defs/Provided"
+      }
     }
   },
   "required": [
@@ -204,7 +213,7 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "configured": {
+        "declared": {
           "enum": [
             true,
             null
@@ -549,6 +558,17 @@
           "type": "string",
           "description": "The dotted key; `\"\"`: the file parses."
         },
+        "format": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DataFormat"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How the file parses; absent: as its extension says."
+        },
         "is": {
           "anyOf": [
             {
@@ -585,6 +605,19 @@
       "required": [
         "at"
       ]
+    },
+    "DataFormat": {
+      "type": "string",
+      "enum": [
+        "toml",
+        "json",
+        "jsonc",
+        "yaml",
+        "ini",
+        "kv-lines",
+        "text"
+      ],
+      "description": "A file format that Forge reads as data (spec 03 `key`, a dependency source's manifests, spec 04 `keys`)."
     },
     "ValueKind": {
       "type": "string",
@@ -3418,6 +3451,75 @@
         "plugins"
       ],
       "description": "What an MCP server conflicts with."
+    },
+    "Provided": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "from": {
+          "$ref": "#/$defs/ProvidedFrom",
+          "description": "The operation that gives them."
+        },
+        "each": {
+          "$ref": "#/$defs/Each",
+          "description": "How its output splits into items."
+        },
+        "kept_by": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The files whose identities keep the answer across runs (filled as templates).",
+          "default": []
+        }
+      },
+      "required": [
+        "from",
+        "each"
+      ],
+      "description": "Values a tool takes from another tool's operation (spec 06 `provided`, 06.151)."
+    },
+    "ProvidedFrom": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "tool": {
+          "type": "string",
+          "description": "The tool."
+        },
+        "op": {
+          "type": "string",
+          "description": "Its operation."
+        },
+        "args": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The operation's arguments (filled as templates).",
+          "default": []
+        }
+      },
+      "required": [
+        "tool",
+        "op"
+      ],
+      "description": "The operation a provided value comes from."
+    },
+    "Each": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "line",
+          "description": "Each non-empty line."
+        },
+        {
+          "type": "string",
+          "const": "whole",
+          "description": "The whole output, trimmed."
+        }
+      ],
+      "description": "How a provider's output splits into items."
     }
   }
 }

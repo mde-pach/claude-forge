@@ -345,8 +345,10 @@ pub struct ConfigureInput<'a> {
     pub server: &'a TypesServer,
     /// The resolved command line.
     pub command: &'a [String],
-    /// The project's environment, when it has one.
+    /// The project's environment, when it has one (03.70).
     pub environment: Option<&'a Environment>,
+    /// The server tool's provided values (06.151, 06.152), by name.
+    pub provided: &'a BTreeMap<String, Vec<String>>,
     /// The packages the active rules' questions name (`needs`).
     pub asked: &'a BTreeSet<String>,
 }

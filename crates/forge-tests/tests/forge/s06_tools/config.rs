@@ -1,6 +1,6 @@
 //! 06.56–06.69 and 06.145–06.147: config locations, dialects and layers.
 
-use forge_tests::{Pack, Project, Value, json};
+use forge_tests::{Pack, Project, json};
 
 use super::support::*;
 
@@ -12,51 +12,53 @@ fn python_with(pack: Pack) -> Project {
     p
 }
 
-/// A project whose gg is the repository's own copy (`.venv/bin/gg`), found only where it is configured.
-fn configured_gg(locations: Value) -> Project {
+/// A project whose pack `t` switches on ty's `unresolved-reference`: Forge writes it into ty's config location
+/// (`ty.toml`, else `pyproject.toml`'s `[tool.ty]`, which ends the search), or creates `ty.toml` where none is found.
+fn ty_rule_project() -> Project {
     let p = Project::new();
-    let mut tool = gg();
-    tool["source"] = json!([{"project": {"configured": true}}]);
-    if !locations.is_null() {
-        tool["config"] = json!({"locations": locations, "dialect": "toml"});
-    }
-    p.pack(&Pack::new("t").tool("gg", tool).rule("no-todo", run_rule("gg", "lint")));
-    p.file(".venv/pyvenv.cfg", "home = /usr/bin\n");
-    copy_exe(&p, &real_git(), ".venv/bin/gg");
-    p.file("app.txt", "TODO\n");
+    p.pack(&Pack::new("t").rule(
+        "ty",
+        json!({
+            "description": "ty's unresolved references block.",
+            "enforce": [{"tool": {"tool": "ty", "codes": ["unresolved-reference"]}}]
+        }),
+    ));
     p
 }
 
+const OWNED: &str = "unresolved-reference = \"error\"";
+const PYPROJECT: &str = "[project]\nname = \"a\"\nversion = \"0\"\n";
+
 #[test]
 fn s06_56_a_config_location_is_a_file_a_table_or_ends_the_search() {
-    let locations = json!([
-        {"file": "gg.toml"},
-        {"file": "pyproject.toml", "table": "tool.gg", "ends_search": true}
-    ]);
-    let table = configured_gg(locations.clone());
-    table.file("pyproject.toml", "[project]\nname = \"a\"\nversion = \"0\"\n\n[tool.gg]\nx = 1\n");
-    let ended = configured_gg(locations.clone());
-    ended.file("pyproject.toml", "[project]\nname = \"a\"\nversion = \"0\"\n");
-    let file = configured_gg(locations);
-    file.file("pyproject.toml", "[project]\nname = \"a\"\nversion = \"0\"\n");
-    file.file("gg.toml", "x = 1\n");
+    let table = ty_rule_project();
+    table.file("pyproject.toml", &format!("{PYPROJECT}\n[tool.ty]\n"));
+    table.file("app.py", "x = 1\n");
+    let file = ty_rule_project();
+    file.file("pyproject.toml", PYPROJECT);
+    file.file("ty.toml", "");
+    file.file("app.py", "x = 1\n");
+    // the root's ty.toml is not reached from sub: sub's pyproject.toml ends the search
+    let ended = ty_rule_project();
+    ended.file("ty.toml", "");
+    ended.file("sub/pyproject.toml", PYPROJECT);
+    ended.file("sub/app.py", "x = 1\n");
 
-    let by_table = table.check_all();
-    let by_end = ended.check_all();
-    let by_file = file.check_all();
+    table.apply();
+    file.apply();
+    ended.apply();
 
-    by_table.exit(1).has_finding_at(RULE, "app.txt");
-    // The bundled python pack is active here too (pyproject.toml, .venv), and its type check fails on this
-    // made-up environment: only pack `t`'s rule is judged.
-    by_end.no_finding(RULE);
-    assert_note_starts(&by_end, "missing-tool", "skipped: gg is not installed");
-    by_file.exit(1).has_finding_at(RULE, "app.txt");
+    table.assert_file_has("pyproject.toml", OWNED).assert_absent("ty.toml");
+    file.assert_file_has("ty.toml", OWNED);
+    ended.assert_file_has("sub/ty.toml", OWNED);
 }
 
 #[test]
 fn s06_58_a_tool_without_config_is_configured_wherever_it_runs() {
-    let p = configured_gg(Value::Null);
+    let p = Project::new();
+    p.pack(&Pack::new("t").tool("gg", gg()).rule("no-todo", run_rule("gg", "lint")));
     p.file("pyproject.toml", "[project]\nname = \"a\"\nversion = \"0\"\n");
+    p.file("app.txt", "TODO\n");
 
     let run = p.check_all();
 

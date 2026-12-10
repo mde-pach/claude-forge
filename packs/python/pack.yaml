@@ -67,6 +67,9 @@ code:
   - kind: lock-reader
     name: pipfile-lock
     description: "Pipfile.lock's `default` and `develop`, `{\"version\": \"==1.2.3\"}`"
+  - kind: probe
+    name: python-sysconfig
+    description: "an environment's interpreter (in a directory's bin, or the path itself), its sys.prefix, sysconfig's purelib and platlib and its major.minor version, asked with -I -S"
   - kind: prepare
     name: python-paths
     description: "a copy's linked virtual environments: the repository paths their .pth files and editable finders add, from the copy (PYTHONPATH); each python imports no project module from the working tree"

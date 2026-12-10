@@ -29,6 +29,9 @@ pub trait Tools: Sync {
     /// Whether `tool` is configured in the unit at `unit` (06.56): a `tool` enforcement is in effect only there,
     /// and a stand-in only where it is not (04.42, 04.47).
     fn configured(&self, unit: &str, tool: &ToolId) -> bool;
+
+    /// Every unit's environment, each once (03.66).
+    fn environments(&self) -> Vec<forge_tools::unit::EnvironmentRecord>;
 }
 
 /// The units of a repository as tool resolution sees them: the composition root builds them from the project
@@ -36,6 +39,9 @@ pub trait Tools: Sync {
 pub trait UnitViews: Sync {
     /// The unit at `dir` (repository-relative, `""`: the root).
     fn unit(&self, dir: &str) -> &(dyn UnitView + Sync);
+
+    /// Every unit's environment, each once (03.66).
+    fn environments(&self) -> Vec<forge_tools::unit::EnvironmentRecord>;
 }
 
 /// The port over a resolver and the run's tool table.
@@ -70,6 +76,10 @@ impl Tools for ToolBench<'_> {
 
     fn resolve(&self, unit: &str, tool: &ToolId) -> Resolution {
         self.table().resolve(self.resolver, self.units.unit(unit), tool).clone()
+    }
+
+    fn environments(&self) -> Vec<forge_tools::unit::EnvironmentRecord> {
+        self.units.environments()
     }
 
     fn runner(&self) -> ToolRunner<'_> {

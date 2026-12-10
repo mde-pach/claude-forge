@@ -134,7 +134,7 @@
 ```
 packs/<pack>[/<child>…]/              (bundled)    .forge/packs/<pack>[/<child>…]/   (project)
   pack.yaml                 required
-  ecosystem.yaml            ecosystems, facts, signals, dependency sources, locks, tool runs, workspaces, languages (chapter 03)
+  ecosystem.yaml            ecosystems, facts, signals, dependency sources, locks, environments, workspaces, languages (chapter 03)
   rules/<name>.yaml         one rule (chapter 04)
   policies/<name>.yaml      one policy (chapter 04)
   capabilities/<name>.yaml  one capability (chapter 05)
@@ -202,6 +202,7 @@ Tool off:
 | `names` | an ecosystem's `names` (chapter 03) | Normalises package names for comparison. |
 | `modules` | an ecosystem's `modules` (chapter 03) | Lists the modules an installed distribution provides. |
 | `prepare` | an environment's `base.prepare` (chapter 03) | Prepares a copy of the project's environment. |
+| `probe` | an environment's `probe` (chapter 03) | Turns the path a way found into an environment's root and values (03.69). |
 | `type-service` | a tool's `serve.types.code` (chapter 06) | Answers type questions through a language server it opens with the engine's language client. |
 | `setup-action` | a setup step (chapter 05) | Performs a setup step. |
 | `sandbox-value` | a sandbox policy value (chapter 04) | Finds a machine value a sandbox setting needs. |
@@ -221,7 +222,7 @@ Each item file's fields are defined in its chapter; the fields below are common.
 | `roles/<name>.yaml` | `description` (required), `files`, `config`, `part_of` | chapter 03 |
 | `tools/<tool>.yaml` | `description` (required), `source`, `versions`, `config`, `audit`, `read`, `provision`, `serve` | chapter 06 |
 | `commands/<cmd>.yaml` | the command's model for the guard | chapter 06 |
-| `ecosystem.yaml` | `ecosystems`, `facts`, `signals`, `dependencies`, `locks`, `tool_runs`, `workspaces`, `libraries`, `publish`, `languages` | chapter 03 |
+| `ecosystem.yaml` | `ecosystems`, `facts`, `signals`, `dependencies`, `locks`, `environments`, `workspaces`, `libraries`, `publish`, `languages` | chapter 03 |
 
 `replaces`: list of ids of items of the same kind, each of a pack the item's pack composes (02.20–02.22).
 

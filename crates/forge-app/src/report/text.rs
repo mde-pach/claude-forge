@@ -136,6 +136,7 @@ impl ServerLine {
 impl ToolsSection {
     fn text(&self, out: &mut String) {
         heading_list(out, "Missing tools", self.missing.iter().map(MissingTool::text));
+        heading_list(out, "Environments", self.environments.iter().cloned());
         heading_list(out, "Tool versions", self.versions.iter().cloned());
         if self.pins.is_empty() {
             out.push_str("Tool pins: as this Forge pins them\n");

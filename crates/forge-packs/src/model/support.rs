@@ -83,8 +83,8 @@ pub enum RoleAnchor {
 pub enum SourceSpec {
     /// The project's environments.
     Project {
-        /// Whether it counts only where one of the tool's config locations exists.
-        configured: bool,
+        /// Whether it counts only where the unit declares the tool's package (06.20).
+        declared: bool,
         /// The runtime that launches it (`node`), if any.
         runtime: Option<String>,
     },
@@ -95,6 +95,42 @@ pub enum SourceSpec {
         /// The executable names looked for.
         names: Vec<String>,
     },
+}
+
+/// Values a tool takes from another tool's operation (spec 06 `provided`, 06.151).
+#[derive(Debug, Clone, PartialEq, Eq, serde::Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Provided {
+    /// The operation that gives them.
+    pub from: ProvidedFrom,
+    /// How its output splits into items.
+    pub each: Each,
+    /// The files whose identities keep the answer across runs (filled as templates).
+    #[serde(default)]
+    pub kept_by: Vec<String>,
+}
+
+/// The operation a provided value comes from.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ProvidedFrom {
+    /// The tool.
+    pub tool: String,
+    /// Its operation.
+    pub op: String,
+    /// The operation's arguments (filled as templates).
+    #[serde(default)]
+    pub args: Vec<String>,
+}
+
+/// How a provider's output splits into items.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize, schemars::JsonSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum Each {
+    /// Each non-empty line.
+    Line,
+    /// The whole output, trimmed.
+    Whole,
 }
 
 /// When a substitute replaces the tool.
@@ -262,6 +298,8 @@ pub struct Tool {
     pub provision: Option<Provision>,
     /// What Forge serves from it (types, LSP, MCP), as validated; `None`: nothing (bundled tools only).
     pub serve: Option<crate::model::tool_serve::Serve>,
+    /// Values it takes from other tools' operations, by name (06.151).
+    pub provided: BTreeMap<String, Provided>,
     /// The `type-service` code serving types (`serve.types.code`).
     pub type_service: Option<crate::model::code::CodeRef<crate::model::code::kind::TypeService>>,
 }

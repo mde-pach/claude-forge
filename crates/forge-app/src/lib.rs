@@ -28,6 +28,7 @@ pub mod capability;
 mod catalogue;
 pub mod check;
 pub mod context;
+mod environments;
 pub mod exit;
 mod forge_yaml;
 pub mod hook;

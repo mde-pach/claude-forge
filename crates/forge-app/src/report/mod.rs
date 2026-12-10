@@ -243,6 +243,8 @@ pub struct ToolsSection {
     pub pins: Vec<PinLine>,
     /// Bundled tools a project file replaces (186).
     pub replaced_tools: Vec<ReplacedTool>,
+    /// Each unit's environment, or that it has none (03.70).
+    pub environments: Vec<String>,
 }
 
 /// A bundled tool a project tool file replaces whole (02.24, 186).

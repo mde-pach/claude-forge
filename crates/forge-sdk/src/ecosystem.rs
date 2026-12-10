@@ -5,7 +5,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::ffi::OsString;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -130,6 +130,25 @@ pub struct NotIsolated(pub String);
 
 /// A `prepare`'s code (an environment's `base.prepare`): the variables runs in the copy set.
 pub type PrepareFn = fn(&PrepareInput<'_>, &Ports<'_>) -> Result<Vec<EnvVar>, NotIsolated>;
+
+/// What a probe is given: the path an environment way found (a directory, or an executable), absolute.
+#[derive(Debug, Clone, Copy)]
+pub struct ProbeInput<'a> {
+    /// The path.
+    pub path: &'a Path,
+}
+
+/// What a probe says of an environment (spec 03.69).
+#[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct Probed {
+    /// The environment's root.
+    pub root: PathBuf,
+    /// Its values by name (`interpreter`, `packages`, `version`), each a list of items.
+    pub values: std::collections::BTreeMap<String, Vec<String>>,
+}
+
+/// A `probe`'s code (an environment's `probe`): the environment at a path, `None` when the path is none.
+pub type ProbeFn = fn(&ProbeInput<'_>, &Ports<'_>) -> Option<Probed>;
 
 /// A package a rule test's project declares (a `tests.deps` entry of this ecosystem, 04.83).
 #[derive(Debug, Clone, PartialEq, Eq)]

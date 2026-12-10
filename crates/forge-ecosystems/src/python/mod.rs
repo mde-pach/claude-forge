@@ -6,6 +6,7 @@
 mod environment;
 mod imports;
 mod modules;
+mod probe;
 mod requirements;
 mod types;
 
@@ -32,6 +33,7 @@ pub fn register(r: &mut Registry) {
         .add::<kind::Names>("pep503", PEP503)
         .add::<kind::Modules>("python-modules", modules::PYTHON_MODULES)
         .add::<kind::Prepare>("python-paths", environment::python_paths)
+        .add::<kind::Probe>("python-sysconfig", probe::python_sysconfig)
         .add::<kind::TypeService>("ty", types::TY)
         .add::<kind::WriteDeps>("pyproject-deps", pyproject_deps);
 }

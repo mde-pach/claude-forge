@@ -11,6 +11,7 @@
 //! | `names` | [`ecosystem::NamesCode`]: how package names compare |
 //! | `modules` | [`ecosystem::ModulesCode`]: the modules installed distributions provide |
 //! | `prepare` | [`ecosystem::PrepareFn`]: a base-tree copy's environment variables |
+//! | `probe` | [`ecosystem::ProbeFn`]: an environment's root and values (03.69) |
 //! | `type-service` | [`types::TypeServiceCode`]: starts (through [`types::LanguageClients`]) and configures a [`types::TypeServer`] |
 //! | `setup-action` | [`setup::SetupActionFn`]: a [`setup::SetupRequest`] → a [`setup::SetupResponse`] |
 //! | `sandbox-value` | [`sandbox::SandboxValueFn`]: declared data → a [`sandbox::SandboxValue`] |

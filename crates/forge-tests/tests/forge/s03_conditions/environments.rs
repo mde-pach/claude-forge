@@ -1,0 +1,132 @@
+//! 03.66–03.70: environments. A test ecosystem `acmeeco` whose manager `acmepm` is named by `acme.lock`; its tool is
+//! `gg` (git), found in an environment's `bin` only (`source: [project]`), so a finding of `t/no-todo` says gg was
+//! found there and the note `skipped: gg is not installed` says no environment holding it was. The manager asked is
+//! `sh`, a real local program.
+
+use std::fs;
+use std::os::unix::fs::PermissionsExt;
+use std::path::Path;
+
+use forge_tests::gg::{gg, real_git, run_rule};
+use forge_tests::report::assert_note_starts;
+use forge_tests::{Pack, Project, Value, json};
+
+const RULE: &str = "t/no-todo";
+
+/// A project of `acmeeco` (its `acme.lock`), whose ecosystem finds its environment with `find`, and whose manager's
+/// `environments` are `entries`; pack `t` runs gg from the project's environment on `app.txt`'s TODO.
+fn acme(find: Value, entries: Value) -> Project {
+    let mut tool = gg();
+    tool["source"] = json!(["project"]);
+    let p = Project::new();
+    p.pack(
+        &Pack::new("t")
+            .ecosystem(json!({
+                "ecosystems": {"acmeeco": {
+                    "description": "Test packages.",
+                    "manager": "acme.pm",
+                    "environment": {"find": find, "bin": "bin", "base": {"as": "link"}}
+                }},
+                "facts": {"acme.pm": {"description": "The package manager.", "otherwise": "none"}},
+                "signals": {"acme.pm": [{"rank": 10, "value": "acmepm", "when": {"files": ["acme.lock"]}}]},
+                "environments": entries,
+            }))
+            .tool("gg", tool)
+            .rule("no-todo", run_rule("gg", "lint")),
+    );
+    p.file("acme.lock", "").file("app.txt", "TODO\n");
+    p
+}
+
+/// An environment at `dir` whose `bin` holds gg.
+fn env_with_gg(dir: &Path) {
+    let to = dir.join("bin/gg");
+    fs::create_dir_all(to.parent().expect("test setup")).expect("test setup");
+    fs::copy(real_git(), &to).expect("test setup");
+    fs::set_permissions(&to, fs::Permissions::from_mode(0o755)).expect("test setup");
+}
+
+#[test]
+fn s03_66_a_the_managers_entry_finds_the_environment_where_its_when_holds() {
+    let entry = json!([{"ecosystem": "acmeeco", "manager": "acmepm", "when": {"files": ["acme.cfg"]},
+        "find": [{"dir": {"path": "managed-env"}}]}]);
+    let p = acme(json!([{"dir": {"path": "acme-env"}}]), entry);
+    env_with_gg(&p.path("managed-env"));
+    fs::create_dir_all(p.path("acme-env/bin")).expect("test setup");
+
+    let own = p.check_all();
+    p.file("acme.cfg", "");
+    let managed = p.check_all();
+
+    own.no_finding(RULE);
+    assert_note_starts(&own, "missing-tool", "skipped: gg is not installed");
+    managed.exit(1).has_finding_at(RULE, "app.txt");
+}
+
+#[test]
+fn s03_66_b_an_entry_that_finds_nothing_falls_back_only_with_otherwise_default() {
+    let entry = |otherwise: &str| {
+        json!([{"ecosystem": "acmeeco", "manager": "acmepm", "otherwise": otherwise,
+            "find": [{"ask": {"run": ["false"]}}]}])
+    };
+    let fallback = acme(json!([{"dir": {"path": "acme-env"}}]), entry("default"));
+    env_with_gg(&fallback.path("acme-env"));
+    let none = acme(json!([{"dir": {"path": "acme-env"}}]), entry("none"));
+    env_with_gg(&none.path("acme-env"));
+
+    let by_default = fallback.check_all();
+    let by_none = none.check_all();
+
+    by_default.exit(1).has_finding_at(RULE, "app.txt");
+    by_none.no_finding(RULE);
+    assert_note_starts(&by_none, "missing-tool", "skipped: gg is not installed");
+}
+
+#[test]
+fn s03_67_a_var_way_finds_the_directory_its_variable_names() {
+    let p = acme(json!([{"var": {"name": "ACME_ENV"}}]), json!([]));
+    let outside = p.tmp().join("acme-env");
+    env_with_gg(&outside);
+
+    let unset = p.check_all();
+    p.env("ACME_ENV", &outside.to_string_lossy());
+    let set = p.check_all();
+
+    unset.no_finding(RULE);
+    set.exit(1).has_finding_at(RULE, "app.txt");
+}
+
+#[test]
+fn s03_68_an_ask_answer_is_kept_until_one_of_its_inputs_changes() {
+    // the log is kept in .git, outside the tree Forge reads
+    let p = acme(
+        json!([]),
+        json!([{"ecosystem": "acmeeco", "manager": "acmepm", "find": [{"ask": {
+            "run": ["sh", "-c", "echo asked >> .git/asked.log; cat where.txt"],
+            "inputs": {"files": ["where.txt"]}
+        }}]}]),
+    );
+    let outside = p.tmp().join("asked-env");
+    env_with_gg(&outside);
+    p.file("where.txt", &format!("{}\n", outside.display()));
+    let asked = || p.read(".git/asked.log").lines().count();
+
+    p.check_all().exit(1).has_finding_at(RULE, "app.txt");
+    p.check_all().exit(1);
+    let kept = asked();
+    p.file("where.txt", &format!("{}/\n", outside.display()));
+    p.check_all().exit(1).has_finding_at(RULE, "app.txt");
+
+    assert_eq!(kept, 1, "the second run asked again");
+    assert_eq!(asked(), 2, "a changed input was not asked again");
+}
+
+#[test]
+fn s03_70_status_says_where_each_units_environment_is_and_what_found_it() {
+    let p = acme(json!([{"dir": {"path": "acme-env"}}]), json!([]));
+    env_with_gg(&p.path("acme-env"));
+
+    let status = p.forge(["status"]);
+
+    status.success().stdout_has(". (acmeeco): acme-env (found by ");
+}

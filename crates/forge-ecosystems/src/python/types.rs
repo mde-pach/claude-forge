@@ -22,7 +22,8 @@ use crate::type_server::{Item, Language, Overlay, TypeService, overlay, push_new
 pub(crate) const TY: TypeServiceCode = TypeServiceCode { start, configure };
 
 /// ty's settings (answered to its `workspace/configuration` as `{settings}`): the project's environment as the
-/// active one, when it has one.
+/// active one, when it has one (03.70), and the folders its editable installs' import hooks serve
+/// (`import_folders`, 06.152) as extra search paths, as `ty check --extra-search-path` gets them.
 fn configure(input: &ConfigureInput<'_>, _: &Ports<'_>) -> Configured {
     let mut ty = Map::new();
     if let Some(env) = input.environment {
@@ -30,6 +31,9 @@ fn configure(input: &ConfigureInput<'_>, _: &Ports<'_>) -> Configured {
             "pythonExtension".into(),
             json!({"activeEnvironment": {"executable": {"uri": uri(&env.exe), "sysPrefix": env.prefix}}}),
         );
+    }
+    if let Some(folders) = input.provided.get("import_folders").filter(|f| !f.is_empty()) {
+        ty.insert("configuration".into(), json!({"environment": {"extra-paths": folders}}));
     }
     let settings = if ty.is_empty() { Value::Null } else { Value::Object(ty) };
     Configured { settings, failures: Vec::new() }

@@ -33,7 +33,24 @@ pub(crate) fn compile_tools(found: Vec<Found>, ctx: &mut Ctx<'_>) -> BTreeMap<To
         .filter(|t| (t.origin == Origin::Bundled && t.wire.provision.is_some()) || t.bundled_pin.is_some())
         .map(|t| t.id.clone())
         .collect();
+    check_providers(&read, ctx);
     read.into_iter().map(|t| (t.id.clone(), tool(t, &provisioned, ctx))).collect()
+}
+
+/// 06.151: a `provided` value names a loaded tool and one of its operations, as an operation call must (06.40, 06.41).
+fn check_providers(read: &[ReadTool], ctx: &mut Ctx<'_>) {
+    for t in read {
+        for (name, p) in t.wire.provided.iter().flatten() {
+            let from = read.iter().find(|o| o.id.as_str() == p.from.tool);
+            let has = |o: &ReadTool| o.wire.operations.as_ref().is_some_and(|ops| ops.contains_key(&p.from.op));
+            let why = match from {
+                None => format!("invalid tool: {} provides {name} from {}, which no pack defines", t.id, p.from.tool),
+                Some(o) if !has(o) => format!("invalid tool: {} has no operation {}", o.id, p.from.op),
+                Some(_) => continue,
+            };
+            ctx.issues.error(&t.found.file.file, ptr(&ptr("/provided", name), "from"), why);
+        }
+    }
 }
 
 /// A tool file, read; `None` when its id or content does not read.
@@ -124,6 +141,7 @@ fn tool(t: ReadTool, provisioned: &BTreeSet<ToolId>, ctx: &mut Ctx<'_>) -> Tool 
         provision,
         serve: w.serve.take(),
         type_service,
+        provided: w.provided.clone().unwrap_or_default().into_iter().collect(),
         id,
     }
 }
@@ -137,7 +155,7 @@ fn source(
     ctx: &mut Ctx<'_>,
 ) -> SourceSpec {
     match s {
-        wt::SourceEntry::Bare(wt::SourceKind::Project) => SourceSpec::Project { configured: false, runtime: None },
+        wt::SourceEntry::Bare(wt::SourceKind::Project) => SourceSpec::Project { declared: false, runtime: None },
         wt::SourceEntry::Bare(wt::SourceKind::Pinned) => {
             if origin == Origin::Project && !provisioned {
                 ctx.issues.error(file, p.clone(), format!("invalid tool: {id} pins a release no bundled pack pins"));
@@ -149,7 +167,7 @@ fn source(
         }
         wt::SourceEntry::Bare(wt::SourceKind::Path) => SourceSpec::Path { names: vec![id.to_string()] },
         wt::SourceEntry::Project(p) => {
-            SourceSpec::Project { configured: p.project.configured.is_some(), runtime: p.project.runtime.clone() }
+            SourceSpec::Project { declared: p.project.declared.is_some(), runtime: p.project.runtime.clone() }
         }
         wt::SourceEntry::Path(p) => SourceSpec::Path { names: p.path.path_names.clone() },
     }

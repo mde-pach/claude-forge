@@ -17,7 +17,7 @@
 
 description: ruff, the project's own
 source:
-  - {project: {configured: true}}
+  - {project: {declared: true}}
   - pinned
 packages: {pypi: "ruff"}
 versions:

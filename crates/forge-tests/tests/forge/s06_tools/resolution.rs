@@ -69,21 +69,48 @@ fn s06_19_a_project_entry_never_takes_a_machine_copy() {
     assert_note_starts(&run, "missing-tool", "skipped: git is not installed (looked in ");
 }
 
+/// `gg` from the project only where the unit declares its PyPI package `gg` (06.20), then `rest`.
+fn declared_gg(rest: &[forge_tests::Value]) -> forge_tests::Value {
+    let mut tool = gg();
+    let mut source = vec![json!({"project": {"declared": true}})];
+    source.extend(rest.iter().cloned());
+    tool["source"] = json!(source);
+    tool["packages"] = json!({"pypi": "gg"});
+    tool
+}
+
+const DECLARES_GG: &str = "[project]\nname = \"app\"\nversion = \"0\"\ndependencies = [\"gg\"]\n";
+
 #[test]
-fn s06_20_a_configured_project_entry_yields_nothing_where_the_tool_is_not_configured() {
-    let mut tool = project_only(json!({"configured": true}));
-    tool["config"] = json!({"locations": [{"file": "gg.toml"}], "dialect": "toml"});
-    let p = with_tool(tool);
+fn s06_20_a_a_declared_project_entry_yields_nothing_where_the_unit_does_not_declare_the_tool() {
+    let p = with_tool(declared_gg(&[]));
     venv_with_gg(&p);
 
-    let unconfigured = p.check_all();
-    p.file("gg.toml", "# gg's settings\n");
-    let configured = p.check_all();
+    let undeclared = p.check_all();
+    p.file("pyproject.toml", DECLARES_GG);
+    let declared = p.check_all();
 
     // The bundled python pack is active too, and its type check fails on the made-up .venv: only `t` is judged.
-    unconfigured.no_finding(RULE);
-    assert_note_starts(&unconfigured, "missing-tool", "skipped: gg is not installed");
-    configured.exit(1).has_finding_at(RULE, "app.txt");
+    undeclared.no_finding(RULE);
+    assert_note_starts(&undeclared, "missing-tool", "skipped: gg is not installed");
+    declared.exit(1).has_finding_at(RULE, "app.txt");
+}
+
+#[test]
+fn s06_20_b_a_declared_tool_its_environment_lacks_runs_from_the_next_entry_with_a_note() {
+    let p = with_tool(declared_gg(&[json!("path")]));
+    p.file("pyproject.toml", DECLARES_GG);
+    p.file(".venv/pyvenv.cfg", "home = /usr/bin\n");
+    on_path(&p, "extra-bin", "gg", &real_git());
+
+    let run = p.check_all();
+
+    run.exit(1).has_finding_at(RULE, "app.txt");
+    assert_note_starts(
+        &run,
+        "machine",
+        "the project declares gg but its environment (.venv) does not have it; Forge's gg ",
+    );
 }
 
 #[test]
@@ -282,4 +309,106 @@ fn s06_31_a_missing_tool_is_named_by_its_label() {
     let run = p.check_all();
 
     assert_note_starts(&run, "missing-tool", "skipped: gg 9 or later is not installed (looked in ");
+}
+
+/// A project of the test ecosystem `acmeeco` (manager `acmepm`, by `acme.lock`) whose environment is `acme-env`,
+/// holding gg, and whose manager's entry runs the project's tools with `launch`; gg is the project's own.
+fn launched(launch: forge_tests::Value) -> Project {
+    let mut tool = gg();
+    tool["source"] = json!(["project"]);
+    let p = Project::new();
+    p.pack(
+        &Pack::new("t")
+            .ecosystem(json!({
+                "ecosystems": {"acmeeco": {
+                    "description": "Test packages.",
+                    "manager": "acme.pm",
+                    "environment": {"find": [{"dir": {"path": "acme-env"}}], "bin": "bin", "base": {"as": "link"}}
+                }},
+                "facts": {"acme.pm": {"description": "The package manager.", "otherwise": "none"}},
+                "signals": {"acme.pm": [{"rank": 10, "value": "acmepm", "when": {"files": ["acme.lock"]}}]},
+                "environments": [{"ecosystem": "acmeeco", "manager": "acmepm", "launch": launch}],
+            }))
+            .tool("gg", tool)
+            .rule("no-todo", run_rule("gg", "lint")),
+    );
+    p.file("acme.lock", "").file("app.txt", "TODO\n");
+    copy_exe(&p, &real_git(), "acme-env/bin/gg");
+    p
+}
+
+#[test]
+fn s06_18_a_managers_launch_runs_the_project_tool_it_has() {
+    // the launch logs each run in .git (outside the tree Forge reads), then runs git as the tool
+    let p = launched(json!(["sh", "-c", "echo \"$0\" >> .git/launched.log; exec git \"$@\"", "{tool}"]));
+
+    let run = p.check_all();
+
+    run.exit(1).has_finding_at(RULE, "app.txt");
+    assert_eq!(p.read(".git/launched.log").lines().next(), Some("gg"));
+}
+
+/// `gg` matching the lines its provided `patterns` name (`-e <pattern>` each), which `lister` (git) reads from
+/// `patterns.cfg`'s `acme.pattern` keys, one per line.
+fn with_patterns() -> Project {
+    let mut lister = gg();
+    lister["versions"]["ranges"][0]["ops"] = json!({"list": ["config", "--file", "{1}", "--get-all", "acme.pattern"]});
+    lister["operations"] = json!({"list": {"params": 1}});
+    lister.as_object_mut().expect("a tool is a map").remove("read");
+    let mut tool = gg();
+    tool["versions"]["ranges"][0]["ops"] =
+        json!({"lint": ["grep", "--no-index", "-n", "{patterns:-e}", "--", "{files}"]});
+    tool["provided"] = json!({"patterns": {
+        "from": {"tool": "lister", "op": "list", "args": ["patterns.cfg"]},
+        "each": "line",
+        "kept_by": ["patterns.cfg"]
+    }});
+    let p = Project::new();
+    p.pack(&Pack::new("t").tool("gg", tool).tool("lister", lister).rule("no-todo", run_rule("gg", "lint")));
+    p.file("app.txt", "x\nFIXME here\n");
+    p
+}
+
+#[test]
+fn s06_151_a_a_provided_value_is_its_providers_output_one_item_per_line() {
+    let p = with_patterns();
+    p.file("patterns.cfg", "[acme]\n\tpattern = FIXME\n");
+
+    let run = p.check_all();
+
+    run.exit(1).has_finding_at(RULE, "app.txt");
+}
+
+#[test]
+fn s06_151_b_a_provider_that_fails_gives_nothing_with_a_note() {
+    let p = with_patterns();
+
+    let run = p.check_all();
+
+    assert_note_starts(&run, "machine", "gg: lister gave nothing (exit 1");
+}
+
+#[test]
+fn s06_151_c_ty_resolves_modules_an_editable_installs_import_hook_serves() {
+    // setuptools maps `mylib` to the folder `code`: no .pth path can serve that, so its editable install writes an
+    // import hook (a finder), which ty cannot run; pep660-static gives ty the folder it serves
+    let p = forge_tests::uv::six_project(
+        "t",
+        "\n[build-system]\nrequires = [\"setuptools>=64\"]\nbuild-backend = \"setuptools.build_meta\"\n\n\
+         [tool.setuptools]\npackages = [\"mylib\"]\npackage-dir = {\"mylib\" = \"code\"}\n",
+    );
+    p.file("code/__init__.py", "thing = 1\n");
+    p.file("app.py", "import six\nfrom mylib import thing\n\nsix.ensure_text(str(thing))\n")
+        .stage(&["app.py", "code/__init__.py"]);
+    p.uv(["sync", "--quiet", "--python", "3.12"]).run().success();
+    let site = p.path(".venv/lib/python3.12/site-packages");
+    let finder = std::fs::read_dir(&site).into_iter().flatten().flatten().any(|e| {
+        let name = e.file_name().to_string_lossy().into_owned();
+        name.starts_with("__editable__") && name.ends_with("_finder.py")
+    });
+    assert!(finder, "setuptools wrote no editable finder in {}", site.display());
+
+    let run = p.check_changed();
+
+    run.success().no_finding("t/types");
 }

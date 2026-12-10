@@ -1,12 +1,48 @@
 //! What resolution needs to know about the unit a tool runs in: a port, implemented by the project facts
-//! (forge-model), so forge-tools decides nothing about ecosystems, package managers or conditions itself.
+//! (forge-app), so forge-tools decides nothing about ecosystems, package managers or conditions itself.
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use forge_core::version::Version;
 use forge_packs::model::condition::{Condition, Run};
+use serde::{Deserialize, Serialize};
 
 use forge_packs::model::support::Tool;
+
+/// A unit's environment of one ecosystem, as its package manager made it (spec 03.66–03.70): found once per run,
+/// read by every consumer.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct EnvironmentRecord {
+    /// The ecosystem.
+    pub ecosystem: String,
+    /// Its root; `None` when it has none (a launch-only entry with no directory found).
+    pub root: Option<PathBuf>,
+    /// Its executables' directory, when it exists.
+    pub bin: Option<PathBuf>,
+    /// Whether its root is inside the repository.
+    pub inside: bool,
+    /// How the unit's project tools run instead of from `bin` (`{tool}`), 06.18.
+    pub launch: Option<Vec<String>>,
+    /// The runtime `launch` runs tools on (06.21).
+    pub runtime: Option<String>,
+    /// The probe's values (`interpreter`, `packages`, `version`), 03.69.
+    pub values: BTreeMap<String, Vec<String>>,
+    /// The way that found it, as `forge status` says it (`VIRTUAL_ENV`, `.venv`, `poetry env info --path`).
+    pub found_by: String,
+}
+
+impl EnvironmentRecord {
+    /// Where it is, for notes: its root (from the repository `repo` when inside it) and how its tools run.
+    pub fn place(&self, repo: &Path) -> String {
+        match (&self.root, &self.launch) {
+            (Some(r), Some(l)) => format!("{}, run by {}", r.strip_prefix(repo).unwrap_or(r).display(), l.join(" ")),
+            (Some(r), None) => r.strip_prefix(repo).unwrap_or(r).display().to_string(),
+            (None, Some(l)) => l.join(" "),
+            (None, None) => self.found_by.clone(),
+        }
+    }
+}
 
 /// One unit of the repository (the root or a workspace package), as resolution sees it (spec 06 "Unit").
 pub trait UnitView {
@@ -16,14 +52,11 @@ pub trait UnitView {
     /// The unit's repository-relative directory (`""` for the root): with the tool, the key of a resolution.
     fn dir(&self) -> &str;
 
-    /// The `bin` directories of the unit's ecosystem environments, then of the units above it up to the root
-    /// (06.17), in that order. Only directories inside the repository.
-    fn environment_bins(&self) -> Vec<PathBuf>;
+    /// The unit's environments (03.66), one per ecosystem: the unit's own, else the nearest unit's above it.
+    fn environments(&self) -> &[EnvironmentRecord];
 
-    /// The words that launch the tool's declared package through the unit's package manager (`uv run -q --frozen
-    /// ruff`, 06.18), for the `runtime` a source names (06.21); `None` when the unit does not declare the package,
-    /// or its manager has no `tool_runs` entry.
-    fn launch(&self, tool: &Tool, runtime: Option<&str>) -> Option<Vec<String>>;
+    /// Whether the unit declares one of the tool's packages, in any group (06.18, 06.20).
+    fn declares(&self, tool: &Tool) -> bool;
 
     /// Whether a run-time condition holds in the unit (a substitute's `when`, a reader's `when`).
     fn holds(&self, when: &Condition<Run>) -> bool;
@@ -31,4 +64,12 @@ pub trait UnitView {
     /// The version in the manifest of the installed package that holds `real_exe` (06.15), read with the
     /// ecosystem's `installed` description; `None` when none is found.
     fn manifest_version(&self, tool: &Tool, real_exe: &Path) -> Option<Version>;
+}
+
+/// The environments of a unit a tool is looked for in: those of the ecosystems it names a package of, else all.
+pub fn environments_of<'u>(unit: &'u dyn UnitView, tool: &Tool) -> Vec<&'u EnvironmentRecord> {
+    unit.environments()
+        .iter()
+        .filter(|e| tool.packages.is_empty() || tool.packages.keys().any(|k| k.as_str() == e.ecosystem))
+        .collect()
 }

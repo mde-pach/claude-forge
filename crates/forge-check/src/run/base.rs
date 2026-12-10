@@ -114,6 +114,7 @@ impl<'c> Check<'_, '_, 'c> {
             let facts = self.facts();
             let tool_cache = |p: &str| facts.is_marked(RoleMarker::ToolCache, p);
             let sdk = forge_tools::sdk::PackTools::new(self.tools.specs(), self.tools.runner(), std::iter::empty());
+            let environments = self.tools.environments();
             let ground = crate::base_tree::Ground {
                 git: self.git,
                 catalog: self.catalog(),
@@ -121,6 +122,7 @@ impl<'c> Check<'_, '_, 'c> {
                 world: self.world,
                 tools: &sdk,
                 tool_cache: &tool_cache,
+                environments: &environments,
             };
             ground.build(change, &exec.scratch.join("base-tree"))
         })

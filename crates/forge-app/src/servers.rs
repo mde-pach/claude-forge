@@ -314,14 +314,23 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
         out
     }
 
-    /// The directory of an installed package (`node_modules/<name>`): under the ecosystem's environment of the unit
-    /// or a directory above it, holding the package's manifest.
+    /// The directory of an installed package (`node_modules/<name>`): in the unit's environment of the ecosystem
+    /// (03.70), its package directories when its probe gives some, else its root; then under the ecosystem's default
+    /// directory in each directory above the unit (a hoisted install).
     fn package_dir(&self, unit: &str, eco: &str, name: &str) -> Option<PathBuf> {
         let e = self.ecosystem(eco)?;
         let (env, installed) = (e.environment.as_ref()?, e.installed.as_ref()?);
-        Self::up(unit)
-            .into_iter()
-            .map(|d| env.prefix(self.root, &d).join(name))
+        let record = self.units.environments(unit).iter().find(|r| r.ecosystem == eco);
+        let own: Vec<PathBuf> = record
+            .map(|r| match r.values.get("packages") {
+                Some(dirs) => dirs.iter().map(PathBuf::from).collect(),
+                None => r.root.iter().cloned().collect(),
+            })
+            .unwrap_or_default();
+        let above = env.default_dir().map(|d| Self::up(unit).into_iter().map(move |u| self.root.join(u).join(d)));
+        own.into_iter()
+            .chain(above.into_iter().flatten())
+            .map(|d| d.join(name))
             .find(|p| p.join(&installed.manifest).is_file())
     }
 
@@ -345,38 +354,18 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
         }
     }
 
-    /// The project's installed environment of an ecosystem (its `environment` with a `runtime`), in the unit or a
-    /// directory above it: the interpreter, the prefix, the package directory and the version its name gives.
+    /// The unit's environment of an ecosystem (03.70), as the type service's settings code takes it: its probe's
+    /// interpreter, root, package directories and version; `None` without a probed interpreter.
     fn environment(&self, unit: &str, eco: &str) -> Option<Environment> {
-        let env = self.ecosystem(eco)?.environment.as_ref()?;
-        let runtime = env.runtime.as_ref()?;
-        let prefix = Self::up(unit).into_iter().map(|d| env.prefix(self.root, &d)).find(|p| env.is_at(p))?;
-        let exe = prefix.join(&env.bin).join(&runtime.exe);
-        let pattern = &runtime.packages;
-        let (version, packages) = installed_packages(&prefix, pattern)
-            .unwrap_or_else(|| (runtime.version.clone(), prefix.join(pattern.replace("{version}", &runtime.version))));
-        Some(Environment { exe, prefix, packages: vec![packages], version })
-    }
-}
-
-/// The package directory `pattern` names under `prefix` (`lib/python{version}/site-packages`), with the version
-/// its existing directory gives.
-fn installed_packages(prefix: &Path, pattern: &str) -> Option<(String, PathBuf)> {
-    let (head, tail) = pattern.split_once("{version}")?;
-    let (parent, before) = head.rsplit_once('/').unwrap_or(("", head));
-    let (after, rest) = tail.split_once('/').unwrap_or((tail, ""));
-    let entries = std::fs::read_dir(prefix.join(parent)).ok()?;
-    let mut found: Vec<(String, PathBuf)> = entries
-        .filter_map(Result::ok)
-        .filter_map(|e| {
-            let name = e.file_name().to_string_lossy().into_owned();
-            let version = name.strip_prefix(before)?.strip_suffix(after)?.to_owned();
-            let path = e.path().join(rest);
-            path.is_dir().then_some((version, path))
+        let r = self.units.environments(unit).iter().find(|r| r.ecosystem == eco)?;
+        let first = |k: &str| r.values.get(k).and_then(|v| v.first()).cloned();
+        Some(Environment {
+            exe: PathBuf::from(first("interpreter")?),
+            prefix: r.root.clone()?,
+            packages: r.values.get("packages").into_iter().flatten().map(PathBuf::from).collect(),
+            version: first("version").unwrap_or_default(),
         })
-        .collect();
-    found.sort();
-    found.pop()
+    }
 }
 
 /// A server's `.mcp.json` entry (10.32): Forge's `serve mcp` where Forge is installed, else the pinned server run

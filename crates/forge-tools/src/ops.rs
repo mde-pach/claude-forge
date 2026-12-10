@@ -232,6 +232,7 @@ impl BoundOp {
                     took_rest = true;
                 }
                 "{files}" => out.extend(inputs.files.iter().cloned()),
+                _ if self.value_words(w).is_some() => out.extend(self.value_words(w).unwrap_or_default()),
                 _ => {
                     if template::placeholders(w).contains(&"args") {
                         took_rest = true;
@@ -252,8 +253,24 @@ impl BoundOp {
         out
     }
 
+    /// A whole word naming a value (06.150): `{name}` gives each item, `{name:flag}` the flag before each; `None`
+    /// for any other word.
+    fn value_words(&self, word: &str) -> Option<Vec<String>> {
+        let inner = word.strip_prefix('{')?.strip_suffix('}')?;
+        let (name, flag) = inner.split_once(':').map_or((inner, None), |(n, f)| (n, Some(f)));
+        if !name.starts_with("environment.") && !self.spec.provided.contains_key(name) {
+            return None;
+        }
+        let items = self.resolved.values.get(name).cloned().unwrap_or_default();
+        Some(match flag {
+            Some(f) => items.into_iter().flat_map(|i| [f.to_owned(), i]).collect(),
+            None => items,
+        })
+    }
+
     fn fill(&self, word: &str, positional: &[String], rest: &[String], inputs: &OpInputs) -> String {
         template::render(word, |name| match name {
+            n if self.resolved.values.contains_key(n) => self.resolved.values.get(n).and_then(|v| v.first().cloned()),
             "args" => Some(rest.join(" ")),
             "file" => inputs.files.first().cloned(),
             "files" => Some(inputs.files.join(" ")),

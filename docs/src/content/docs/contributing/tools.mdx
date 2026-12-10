@@ -31,7 +31,7 @@ The examples below are from `packs/python/tools/ruff.yaml`.
 
 ```yaml
 source:
-  - {project: {configured: true}}
+  - {project: {declared: true}}
   - pinned
 packages: {pypi: "ruff"}
 ```
@@ -39,15 +39,29 @@ packages: {pypi: "ruff"}
 Each source entry yields an executable or nothing; the first that yields wins:
 
 - `project`: the project's own install — an executable in the unit's environment (`.venv/bin/ruff`,
-  `node_modules/.bin/eslint`), or its declared package run through the unit's package manager (the ecosystem's
-  `tool_runs`, such as `uv run --frozen ruff`). `configured: true` yields nothing where the project does not configure
-  the tool.
+  `node_modules/.bin/eslint`), or run through the manager's `launch` where its environment has none (see
+  [Ecosystems](../ecosystems-and-languages/#environments)). `declared: true` yields nothing where the unit does not
+  declare the tool's package; where it does and the environment lacks it, the next entry runs, with a note.
 - `pinned`: Forge's pinned release, from its tool cache.
 - `path`: an executable of the tool's name on the search path.
 
-A tool is resolved once per unit per run, with its **provenance** (`repo`, `launcher`, `machine`, `pin`,
-`pin-on-path`), or an **unavailable** reason (`not-installed`, `pin-missing`, `not-covered`, …) that becomes one note.
+A tool is resolved once per unit per run, with its **provenance** (`repo`, `environment`, `launcher`, `machine`,
+`pin`, `pin-on-path`), or an **unavailable** reason (`not-installed`, `pin-missing`, `not-covered`, …) that becomes one note.
 `substitutes` lets another tool stand in where a condition holds (OpenTofu for Terraform).
+
+A tool's templates may name its environment's values (`{environment.interpreter}`) and values another tool
+**provides**: ty gets the folders editable installs' import hooks serve from pinned pep660-static, kept until a
+`.pth` file or editable finder changes. `{name:--flag}` repeats the flag before each item and disappears when there
+is none.
+
+```yaml
+# packs/python/tools/ty.yaml (excerpt)
+provided:
+  import_folders:
+    from: {tool: pep660-static, op: folders, args: ['{environment.interpreter}']}
+    each: line
+    kept_by: ['{environment.packages}/*.pth', '{environment.packages}/__editable__*']
+```
 
 ## Versions and operations
 

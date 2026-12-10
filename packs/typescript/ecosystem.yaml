@@ -8,7 +8,10 @@ ecosystems:
     # an installed package (node_modules/<name>/package.json) names itself and its version
     installed: {manifest: package.json, format: json, name: name, version: version}
     environment:
-      dir: node_modules
+      # node_modules in the unit, else the nearest above it (a hoisted install); the project's
+      # tools are its .bin files, run on Node as their own lines say, whatever installed them
+      find:
+        - dir: {path: node_modules}
       bin: .bin
       base: {as: packages}
     # an example project's install, with Forge's Bun

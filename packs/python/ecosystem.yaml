@@ -28,10 +28,18 @@ ecosystems:
       pymupdf: [fitz, pymupdf]
       pycryptodome: [Crypto]
     environment:
-      dir: .venv
+      # where no package manager says otherwise (03.66): the order Python's static tools look
+      # in (docs.astral.sh/ty/modules), an activated conda environment after the project's
+      # .venv
+      find:
+        - var: {name: VIRTUAL_ENV}
+        - dir: {path: .venv, holds: pyvenv.cfg}
+        - var: {name: CONDA_PREFIX}
+        # no interpreter on PATH: a machine's Python is not the project's environment (a macOS
+        # system python3 is a shim from which ty cannot find a site-packages); ty then finds its own
       bin: bin
-      marker: pyvenv.cfg
-      runtime: {exe: python, version: "3.12", packages: "lib/python{version}/site-packages"}
+      # asks the interpreter its prefix, package directories and version
+      probe: python-sysconfig
       base: {as: link, prepare: python-paths}
     # an example project's install, with Forge's uv and the Python uv manages at the runtime's
     # version above: never a system one older than the case's packages need, nor one newer than

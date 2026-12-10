@@ -114,7 +114,7 @@ impl RuleCases<'_> {
         resolver: &ToolResolver<'_>,
     ) -> Result<Installed, String> {
         let words = &eco.install;
-        let env_dir = eco.environment.as_ref().map(|e| e.dir.as_str());
+        let env_dir = eco.environment.as_ref().and_then(|e| e.default_dir());
         let (Some((tool, args)), Some(env_dir)) = (words.split_first(), env_dir) else {
             return Err(format!(
                 "the ecosystem {id} gives no install and environment: the case's tests.deps cannot be installed"
