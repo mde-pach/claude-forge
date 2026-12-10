@@ -1,0 +1,21 @@
+# Paradev workspace config: https://docs.paradev.com/setup-teardown-scripts
+# Forge is a Rust workspace (toolchain pinned by rust-toolchain.toml) plus an Astro/Bun docs site in docs/.
+# No services and no .env: a workspace needs only its dependencies. Build output stays in the worktree's own
+# target/ (never a shared CARGO_TARGET_DIR) and goes away with the worktree, so there is nothing to archive.
+
+[install]
+run = [
+  # Installs the pinned toolchain through rustup on first use, then the crates into the shared ~/.cargo registry.
+  "cargo fetch --locked",
+  "cd docs && bun install --frozen-lockfile",
+]
+
+# The docs site: `bun run dev` first builds claude-forge (debug) and dumps its packs into docs/.data/.
+[terminals.docs]
+run = "cd docs && bun run dev"
+default = true
+
+[ports.docs]
+default = 4321
+label = "Docs"
+preview = true
