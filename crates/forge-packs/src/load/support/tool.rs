@@ -121,7 +121,8 @@ fn tool(t: ReadTool, provisioned: &BTreeSet<ToolId>, ctx: &mut Ctx<'_>) -> Tool 
         .serve
         .as_ref()
         .and_then(|s| s.types.as_ref())
-        .and_then(|t| ctx.code_ref::<kind::TypeService>(&t.code, &f.owner, &file, "/serve/types/code".into()));
+        .and_then(|t| t.code.as_ref())
+        .and_then(|code| ctx.code_ref::<kind::TypeService>(code, &f.owner, &file, "/serve/types/code".into()));
     Tool {
         label: w.label.clone().unwrap_or_else(|| id.to_string()),
         provenance: f.provenance(),

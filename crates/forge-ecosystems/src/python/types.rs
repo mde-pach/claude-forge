@@ -7,38 +7,17 @@
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
-use forge_core::file_uri::{path_of, uri};
+use forge_core::file_uri::path_of;
 use forge_sdk::Ports;
-use forge_sdk::types::{
-    ConfigureInput, Configured, Decl, Findings, LanguageClients, ServerError, ServerLaunch, TypeServer, TypeServiceCode,
-};
-use serde_json::{Map, Value, json};
+use forge_sdk::types::{Decl, Findings, LanguageClients, ServerError, ServerLaunch, TypeServer, TypeServiceCode};
+use serde_json::{Value, json};
 
 use super::imports::import_spans;
 use crate::lsp::{Loc, Lsp, Pos, Protocol, as_array, index_of, next_word, position, read_text};
 use crate::type_server::{Item, Language, Overlay, TypeService, overlay, push_new, slots};
 
 /// The `type-service` code `ty`.
-pub(crate) const TY: TypeServiceCode = TypeServiceCode { start, configure };
-
-/// ty's settings (answered to its `workspace/configuration` as `{settings}`): every file's diagnostics, as
-/// `ty check` gives them (its `typecheck` is served, 06.155); the project's environment as the active one, when it
-/// has one (03.70), and the folders its editable installs' import hooks serve (`import_folders`, 06.152) as extra
-/// search paths, as `ty check --extra-search-path` gets them.
-fn configure(input: &ConfigureInput<'_>, _: &Ports<'_>) -> Configured {
-    let mut ty = Map::new();
-    ty.insert("diagnosticMode".into(), json!("workspace"));
-    if let Some(env) = input.environment {
-        ty.insert(
-            "pythonExtension".into(),
-            json!({"activeEnvironment": {"executable": {"uri": uri(&env.exe), "sysPrefix": env.prefix}}}),
-        );
-    }
-    if let Some(folders) = input.provided.get("import_folders").filter(|f| !f.is_empty()) {
-        ty.insert("configuration".into(), json!({"environment": {"extra-paths": folders}}));
-    }
-    Configured { settings: Value::Object(ty), failures: Vec::new() }
-}
+pub(crate) const TY: TypeServiceCode = TypeServiceCode { start };
 
 fn start(
     launch: &ServerLaunch,

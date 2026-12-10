@@ -12,7 +12,7 @@
 //! | `modules` | [`ecosystem::ModulesCode`]: the modules installed distributions provide |
 //! | `prepare` | [`ecosystem::PrepareFn`]: a base-tree copy's environment variables |
 //! | `probe` | [`ecosystem::ProbeFn`]: an environment's root and values (03.69) |
-//! | `type-service` | [`types::TypeServiceCode`]: starts (through [`types::LanguageClients`]) and configures a [`types::TypeServer`] |
+//! | `type-service` | [`types::TypeServiceCode`]: starts (through [`types::LanguageClients`]) a [`types::TypeServer`] answering code questions |
 //! | `setup-action` | [`setup::SetupActionFn`]: a [`setup::SetupRequest`] → a [`setup::SetupResponse`] |
 //! | `sandbox-value` | [`sandbox::SandboxValueFn`]: declared data → a [`sandbox::SandboxValue`] |
 //! | `write-deps` | [`ecosystem::WriteDepsFn`]: a rule test's packages → the manifest files declaring them |
@@ -21,6 +21,8 @@
 //! [`forge_packs::Catalog`] ([`Registry::check`]) and hands the loader an [`Inventory`](forge_packs::Inventory)
 //! made from it ([`registry::Built`]). The engine reaches a function only through a resolved
 //! [`CodeRef<K>`](forge_packs::CodeRef) ([`Registry::get`]).
+//!
+//! Protocols, for any server a tool file declares: [`lsp::Lsp`] (the Language Server Protocol).
 //!
 //! Helpers pack code legitimately needs: [`files::FileView`] (reading a directory's files, never outside it),
 //! [`version`] (dependency versions, npm ranges, PEP 440 and PEP 508, Poetry constraints), [`data::DataSet`]
@@ -34,6 +36,7 @@ pub mod data;
 pub mod ecosystem;
 pub mod error;
 pub mod files;
+pub mod lsp;
 pub mod ports;
 pub mod registry;
 pub mod sandbox;

@@ -939,9 +939,9 @@
     "ServedAsk": {
       "type": "string",
       "enum": [
-        "workspace-diagnostics"
+        "workspace/diagnostic"
       ],
-      "description": "What a server is asked for an operation (06.155)."
+      "description": "What a server is asked for an operation (06.155): an LSP method, whose answer the protocol defines."
     },
     "Usage": {
       "type": "object",
@@ -2595,8 +2595,11 @@
       "additionalProperties": false,
       "properties": {
         "code": {
-          "type": "string",
-          "description": "The `type-service` code entry serving it."
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The `type-service` code entry asking its code questions; absent: its server only answers the operations it\nserves (06.155)."
         },
         "language": {
           "type": "string",
@@ -2662,7 +2665,6 @@
         }
       },
       "required": [
-        "code",
         "language",
         "label",
         "servers"
@@ -2759,7 +2761,7 @@
         "configuration": {
           "type": "object",
           "additionalProperties": true,
-          "description": "Its answers to `workspace/configuration`, by section (`{settings}`: what its code configured).",
+          "description": "Its answers to `workspace/configuration`, by section; its strings name values as templates do (06.152).",
           "default": {}
         },
         "configure": {

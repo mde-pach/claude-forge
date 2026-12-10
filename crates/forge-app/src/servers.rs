@@ -17,9 +17,8 @@ use forge_packs::model::ecosystem::Ecosystem;
 use forge_packs::model::support::{RoleMarker, Tool};
 use forge_packs::model::tool_serve::McpServe;
 use forge_packs::model::values::Polarity;
+use forge_sdk::Registry;
 use forge_sdk::tools::NoTools;
-use forge_sdk::types::Environment;
-use forge_sdk::{Ports, Registry};
 use forge_services::hub::{self, HubConfig};
 use forge_services::launch::Resolution;
 use forge_services::mcp::{self, McpConfig, McpInput};
@@ -142,23 +141,16 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
         let catalog = facts.catalog();
         let id = self.facts().units().owning(unit);
         let mut tools: Vec<&Tool> = Vec::new();
-        let mut asked = BTreeSet::new();
         for rule in self.plan.rules() {
             for u in rule.units.iter().filter(|u| u.unit == id) {
-                let needed = u.type_tools(catalog);
-                if needed.is_empty() {
-                    continue;
-                }
-                for tool in needed.into_iter().filter_map(|t| catalog.tool(t)) {
+                for tool in u.type_tools(catalog).into_iter().filter_map(|t| catalog.tool(t)) {
                     if !tools.iter().any(|t| t.id == tool.id) {
                         tools.push(tool);
                     }
                 }
-                asked.extend(u.enforcements.iter().flat_map(|e| e.enforcement.needs()).map(|n| n.name.clone()));
             }
         }
         let dir = facts.units().get(id).dir().to_owned();
-        let environment = |eco: &str| self.environment(&dir, eco);
         self.resolving(table, (id, &dir), |resolution| {
             let input = TypesInput {
                 root: self.root,
@@ -166,11 +158,8 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
                 tools,
                 registry: self.registry,
                 resolution,
-                environment: &environment,
-                asked: &asked,
                 environment_files: self.environment_files(&dir),
                 files: facts.units().get(id).files().iter().map(|f| facts.units().get(id).path_of(f)).collect(),
-                ports: Ports::of(self.world, &NoTools),
             };
             types_config::prepare(input).map_err(|e| ServiceError::Unavailable(e.to_string()))
         })
@@ -356,19 +345,6 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
             DepVersion::Known(v) => Some(v.clone()),
             DepVersion::Unreadable => None,
         }
-    }
-
-    /// The unit's environment of an ecosystem (03.70), as the type service's settings code takes it: its probe's
-    /// interpreter, root, package directories and version; `None` without a probed interpreter.
-    fn environment(&self, unit: &str, eco: &str) -> Option<Environment> {
-        let r = self.units.environments(unit).iter().find(|r| r.ecosystem == eco)?;
-        let first = |k: &str| r.values.get(k).and_then(|v| v.first()).cloned();
-        Some(Environment {
-            exe: PathBuf::from(first("interpreter")?),
-            prefix: r.root.clone()?,
-            packages: r.values.get("packages").into_iter().flatten().map(PathBuf::from).collect(),
-            version: first("version").unwrap_or_default(),
-        })
     }
 }
 

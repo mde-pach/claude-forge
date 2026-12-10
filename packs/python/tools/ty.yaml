@@ -30,7 +30,7 @@ operations:
     rest: true
     served:
       by: ty server
-      ask: workspace-diagnostics
+      ask: workspace/diagnostic
       line: "{path}:{line}:{column}: {level}[{code}] {message}"
       levels: {"1": error, "2": warning, "*": info}
       fails: [error, warning]
@@ -86,7 +86,15 @@ serve:
         args: [server]
         languages: {"*": python}
         capabilities: {typeDefinition: {linkSupport: true}, definition: {linkSupport: true}, typeHierarchy: {}, diagnostic: {}}
-        configuration: {ty: "{settings}"}
+        # what `ty check` gets on its command line: every file's diagnostics, the project's environment
+        # (--python) and the folders editable installs serve (--extra-search-path)
+        configuration:
+          ty:
+            diagnosticMode: workspace
+            configuration:
+              environment:
+                python: "{environment.interpreter}"
+                extra-paths: ["{import_folders}"]
     tests:
       files:
         pyproject.toml:

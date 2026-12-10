@@ -206,11 +206,27 @@ operations:
     rest: true
     served:
       by: ty server                    # one of serve.types.servers, by name
-      ask: workspace-diagnostics       # every file's diagnostics (LSP workspace/diagnostic)
+      ask: workspace/diagnostic        # the LSP method: every file's diagnostics
       line: "{path}:{line}:{column}: {level}[{code}] {message}"
       levels: {"1": error, "2": warning, "*": info}
       fails: [error, warning]          # the levels that make the command line exit 1
 ```
+
+The server's settings are data too: a server entry's `configuration` answers its `workspace/configuration`, and its
+strings name the same values as operation templates, so the server sees what the command line gets:
+
+```yaml
+configuration:
+  ty:
+    diagnosticMode: workspace
+    configuration:
+      environment:
+        python: "{environment.interpreter}"      # left out when the project has no environment
+        extra-paths: ["{import_folders}"]        # one item per provided folder
+```
+
+A `serve.types` section without `code` needs no Rust at all: Forge drives its server over LSP and it answers only the
+operations it serves. `code` is for a language whose rules ask code questions (`ast-grep` `where`).
 
 Each diagnostic is written as one line of `line`, exactly as the command line prints it, so the operation's reader reads
 the served output unchanged. The server is asked only when the operation runs on the whole unit, with no arguments,

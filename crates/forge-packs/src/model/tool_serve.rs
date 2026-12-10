@@ -181,8 +181,9 @@ pub struct Serve {
 #[derive(Debug, Clone, PartialEq, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct TypesServe {
-    /// The `type-service` code entry serving it.
-    pub code: String,
+    /// The `type-service` code entry asking its code questions; absent: its server only answers the operations it
+    /// serves (06.155).
+    pub code: Option<String>,
     /// The language's name.
     pub language: String,
     /// How notes name it.
@@ -283,7 +284,7 @@ pub struct TypesServer {
     pub languages: IndexMap<String, String>,
     /// The text-document capabilities it is initialized with.
     pub capabilities: Option<Value>,
-    /// Its answers to `workspace/configuration`, by section (`{settings}`: what its code configured).
+    /// Its answers to `workspace/configuration`, by section; its strings name values as templates do (06.152).
     #[serde(default)]
     pub configuration: IndexMap<String, Value>,
     /// What it is configured with once started.

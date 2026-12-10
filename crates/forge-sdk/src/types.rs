@@ -3,7 +3,7 @@
 //! requests"). The service itself (sockets, sessions, restarts, the JSON-lines protocol) is forge-services'; the
 //! code answers in the engine's terms, and [`verdicts`] judges a rule's `where` (04.27) from what it found.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 
 pub use forge_packs::model::tool_serve::TypesServer;
@@ -339,51 +339,12 @@ pub struct ServerLaunch {
     pub command: Vec<String>,
     /// The server entry (its protocol and settings), as the tool file gives it.
     pub server: TypesServer,
-    /// The settings its code configured.
+    /// Its `configuration`, rendered (06.152): its answers to `workspace/configuration`, by section.
     pub settings: Value,
     /// Where it logs.
     pub log: PathBuf,
     /// The unit's files, repository-relative.
     pub files: Vec<String>,
-}
-
-/// The project's installed environment of the language's ecosystem.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Environment {
-    /// Its interpreter.
-    pub exe: PathBuf,
-    /// Its prefix.
-    pub prefix: PathBuf,
-    /// Its package directories.
-    pub packages: Vec<PathBuf>,
-    /// Its version.
-    pub version: String,
-}
-
-/// What a server's configuration is computed from.
-#[derive(Debug, Clone, Copy)]
-pub struct ConfigureInput<'a> {
-    /// The repository, absolute.
-    pub root: &'a Path,
-    /// The server entry, as the tool file gives it.
-    pub server: &'a TypesServer,
-    /// The resolved command line.
-    pub command: &'a [String],
-    /// The project's environment, when it has one (03.70).
-    pub environment: Option<&'a Environment>,
-    /// The server tool's provided values (06.151, 06.152), by name.
-    pub provided: &'a BTreeMap<String, Vec<String>>,
-    /// The packages the active rules' questions name (`needs`).
-    pub asked: &'a BTreeSet<String>,
-}
-
-/// What a server's code configured: its settings, and what it could not set up (notes).
-#[derive(Debug, Clone, Default, PartialEq)]
-pub struct Configured {
-    /// The settings, part of the service's fingerprint (06.121).
-    pub settings: Value,
-    /// What could not be set up.
-    pub failures: Vec<String>,
 }
 
 /// An answer a language server owes: requests are sent at once and waited for later, so they can be pipelined.
@@ -521,14 +482,9 @@ pub trait LanguageClients {
 /// Starts a server, its connections opened through `clients`.
 pub type StartFn = fn(&ServerLaunch, &dyn LanguageClients, &Ports<'_>) -> Result<Box<dyn TypeServer>, ServerError>;
 
-/// Computes a server's settings.
-pub type ConfigureFn = fn(&ConfigureInput<'_>, &Ports<'_>) -> Configured;
-
 /// A `type-service`'s code.
 #[derive(Debug, Clone, Copy)]
 pub struct TypeServiceCode {
     /// Starts the server.
     pub start: StartFn,
-    /// Computes its settings.
-    pub configure: ConfigureFn,
 }

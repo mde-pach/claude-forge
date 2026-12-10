@@ -1,8 +1,8 @@
 //! What a unit's type service runs with ([`TypesConfig`]), prepared from the tools whose `serve.types` the unit's
-//! active rules ask (06.125, 06.120, 06.123), with each language's server chosen and configured by its code. Its
-//! starters and the service prepare it the same way, so they agree on the fingerprint (06.121).
+//! active rules ask (06.125, 06.120, 06.123), with each language's server chosen and its `configuration` rendered
+//! (06.152). Its starters and the service prepare it the same way, so they agree on the fingerprint (06.121).
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 use forge_tools::serve::Launchable;
 use std::path::{Path, PathBuf};
@@ -12,26 +12,23 @@ use forge_core::ids::ToolId;
 use forge_core::version::Version;
 use forge_packs::model::support::Tool;
 use forge_packs::model::tool_serve::{TypesServe, TypesServer};
-use forge_sdk::Ports;
 use forge_sdk::Registry;
 use forge_sdk::kind::TypeService;
-use forge_sdk::types::{ConfigureInput, Environment, TypeServiceCode};
+use forge_sdk::types::TypeServiceCode;
 use serde_json::{Value, json};
 
 use crate::launch::{Package, Resolution, command_of, unavailable};
 use crate::server::Fingerprint;
 
-/// The server a language runs, as resolved: its command line and what its code configured.
+/// The server a language runs, as resolved: its command line and its rendered configuration.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Launched {
     /// The command line (the launch candidate that resolved, then the entry's `args`).
     pub command: Vec<String>,
     /// The server entry.
     pub server: TypesServer,
-    /// The settings its code configured.
+    /// Its `configuration`, rendered (06.152).
     pub settings: Value,
-    /// What its code could not set up: notes for the person.
-    pub failures: Vec<String>,
 }
 
 /// One language of a unit's type service.
@@ -41,8 +38,8 @@ pub struct Language {
     pub tool: ToolId,
     /// How notes name it (`serve.types.label`).
     pub label: String,
-    /// Its `type-service` code.
-    pub code: TypeServiceCode,
+    /// Its `type-service` code; `None`: the server only answers its served operations (06.155).
+    pub code: Option<TypeServiceCode>,
     /// Its server, or why none can run (the note's text: 06.120, 06.123).
     pub launch: Result<Launched, String>,
     /// Whether its server loads the project in the background once started (`preload`); else it waits for the
@@ -81,16 +78,10 @@ pub struct TypesInput<'a, 'w> {
     pub registry: &'a Registry,
     /// Tools and packages.
     pub resolution: Resolution<'a, 'w>,
-    /// The project's environment of an ecosystem, when it has one.
-    pub environment: &'a dyn Fn(&str) -> Option<Environment>,
-    /// The packages the active rules' questions name (`needs`).
-    pub asked: &'a BTreeSet<String>,
     /// The files of the `type_environment` roles.
     pub environment_files: Globs,
     /// The unit's files, repository-relative.
     pub files: Vec<String>,
-    /// The ports pack code may use.
-    pub ports: Ports<'a>,
 }
 
 /// Why preparing failed outright.
@@ -110,7 +101,7 @@ pub enum PrepareError {
 fn language(
     tool: &Tool,
     types: &TypesServe,
-    code: TypeServiceCode,
+    code: Option<TypeServiceCode>,
     input: &mut TypesInput<'_, '_>,
 ) -> (Language, Value) {
     let declared = types.package.as_ref();
@@ -130,33 +121,15 @@ fn language(
             .choose(&entry.run, &package, &types.runtimes)
             .map_err(|no| unavailable(no, &entry.missing, package.installed.as_ref()))?;
         let (command, version) = command_of(&launchable, &entry.args);
-        // the environment of the language's package's ecosystem, else of the tool's own package's (ty: pypi)
-        let ecosystem =
-            declared.map(|p| p.ecosystem.as_str()).or_else(|| tool.packages.keys().next().map(|e| e.as_str()));
-        let environment = (input.environment)(ecosystem.unwrap_or(""));
-        let provided: BTreeMap<String, Vec<String>> = match &launchable {
-            Launchable::Tool { resolved, .. } => resolved
-                .values
-                .iter()
-                .filter(|(k, _)| tool.provided.contains_key(*k))
-                .map(|(k, v)| (k.clone(), v.clone()))
-                .collect(),
-            _ => BTreeMap::new(),
+        // the values its templates may name (06.150): its unit's environment's and its provided ones
+        let empty = BTreeMap::new();
+        let values = match &launchable {
+            Launchable::Tool { resolved, .. } => &resolved.values,
+            _ => &empty,
         };
-        let configured = (code.configure)(
-            &ConfigureInput {
-                root: input.root,
-                server: entry,
-                command: &command,
-                environment: environment.as_ref(),
-                provided: &provided,
-                asked: input.asked,
-            },
-            &input.ports,
-        );
-        let launched =
-            Launched { command, server: entry.clone(), settings: configured.settings, failures: configured.failures };
-        Ok((launched, version))
+        let configuration = Value::Object(entry.configuration.clone().into_iter().collect());
+        let settings = render(&configuration, values).unwrap_or(Value::Null);
+        Ok((Launched { command, server: entry.clone(), settings }, version))
     })();
     let file = tool.provenance.hash.to_string();
     let covered = match &launch {
@@ -175,19 +148,60 @@ fn language(
     (language, covered)
 }
 
+/// A `configuration` value with the values its strings name (06.152): a string naming one (`{name}`,
+/// `{environment.<value>}`) with that value's items, and in a list, an item that is only `{name}` with each of its
+/// items. A string naming a value that has none is left out, as is the key holding it.
+fn render(v: &Value, values: &BTreeMap<String, Vec<String>>) -> Option<Value> {
+    match v {
+        Value::String(s) => {
+            let missing = std::cell::Cell::new(false);
+            let text = forge_core::template::render(s, |name| match values.get(name) {
+                Some(items) if !items.is_empty() => Some(items.join(" ")),
+                _ => {
+                    missing.set(true);
+                    None
+                }
+            });
+            (!missing.get()).then_some(Value::String(text))
+        }
+        Value::Array(items) => Some(Value::Array(
+            items
+                .iter()
+                .flat_map(|i| match i.as_str().and_then(lone_placeholder) {
+                    Some(name) => values.get(name).into_iter().flatten().map(|x| Value::String(x.clone())).collect(),
+                    None => render(i, values).into_iter().collect::<Vec<_>>(),
+                })
+                .collect(),
+        )),
+        Value::Object(map) => {
+            Some(Value::Object(map.iter().filter_map(|(k, v)| Some((k.clone(), render(v, values)?))).collect()))
+        }
+        other => Some(other.clone()),
+    }
+}
+
+/// The name of a string that is only one placeholder (`{name}`).
+fn lone_placeholder(s: &str) -> Option<&str> {
+    s.strip_prefix('{').and_then(|s| s.strip_suffix('}')).filter(|n| !n.contains(['{', '}']))
+}
+
 /// Prepares a unit's type service.
 pub fn prepare(mut input: TypesInput<'_, '_>) -> Result<TypesConfig, PrepareError> {
     let mut languages = BTreeMap::new();
     let mut covered = serde_json::Map::new();
     for tool in std::mem::take(&mut input.tools) {
-        let (Some(code_ref), Some(types)) = (&tool.type_service, tool.serve.as_ref().and_then(|s| s.types.as_ref()))
-        else {
+        let Some(types) = tool.serve.as_ref().and_then(|s| s.types.as_ref()) else {
             continue;
         };
-        let code = input
-            .registry
-            .get::<TypeService>(code_ref)
-            .map_err(|e| PrepareError::Code { tool: tool.id.clone(), why: e.to_string() })?;
+        let code = match &tool.type_service {
+            Some(code_ref) => Some(
+                input
+                    .registry
+                    .get::<TypeService>(code_ref)
+                    .map_err(|e| PrepareError::Code { tool: tool.id.clone(), why: e.to_string() })?,
+            ),
+            None => None,
+        };
         let (language, fp) = language(tool, types, code, &mut input);
         covered.insert(types.language.clone(), fp);
         languages.insert(types.language.clone(), language);

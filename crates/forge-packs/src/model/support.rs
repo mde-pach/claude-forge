@@ -207,13 +207,13 @@ pub struct Served {
     pub fails: Vec<String>,
 }
 
-/// What a server is asked for an operation (06.155).
+/// What a server is asked for an operation (06.155): an LSP method, whose answer the protocol defines.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, JsonSchema)]
-#[serde(rename_all = "kebab-case")]
 #[schemars(transform = crate::wire::words)]
 pub enum ServedAsk {
-    /// Every file's diagnostics (LSP `workspace/diagnostic`): an operation over the whole project.
-    WorkspaceDiagnostics,
+    /// Every file's diagnostics: an operation over the whole project.
+    #[serde(rename = "workspace/diagnostic")]
+    WorkspaceDiagnostic,
 }
 
 /// A version range of a tool, with its operations' templates.

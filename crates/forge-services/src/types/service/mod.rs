@@ -288,7 +288,11 @@ impl Service<'_> {
             supervision: self.world.supervision,
             waits: self.world.waits,
         });
-        let server = match (code.start)(&launch, &clients, &self.world.ports) {
+        let started = match code {
+            Some(code) => (code.start)(&launch, &clients, &self.world.ports),
+            None => forge_sdk::lsp::Lsp::start(&launch, &clients).map(|s| Box::new(s) as Box<dyn TypeServer>),
+        };
+        let server = match started {
             Ok(server) => server,
             Err(e) => {
                 self.log.line(&format!("{lang} did not start: {e}"));
@@ -302,9 +306,6 @@ impl Service<'_> {
         }
         if let Some(slot) = self.slots.get_mut(lang) {
             slot.server = Some(server);
-        }
-        for failure in launched.failures {
-            self.note(failure);
         }
         Event::ReadyCheckPassed(self.config.fingerprint.clone())
     }
