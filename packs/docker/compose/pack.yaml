@@ -20,8 +20,8 @@ settings:
       type: array
       items: {type: string, minLength: 1}
       description: "Compose services that run from an image but that no test depends on (a mock server\nthe developers browse, a log shipper): not third-party services to start with\nTestcontainers."
-# The offers' code (§3.5): the services the code depends on, the third-party services the root's
-# Compose files run (when.services, {services}, add.services).
+# The offers' code (§3.5): the third-party services the root's Compose files run that a language's
+# code uses, for the Testcontainers advice and setups.
 code:
   - kind: check
     name: testcontainers-advice
