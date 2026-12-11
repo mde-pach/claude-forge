@@ -124,10 +124,15 @@
   `environment.find`, and one with `otherwise: none` (the default) finds no environment.
 - **03.67** A `var` way finds the directory its variable names, in the environment Forge read at startup; a relative
   value is taken against the unit's directory, then each unit's above it, the first existing one. A `dir` way finds
-  the directory `path` in the unit, else in the nearest unit above it, holding `holds` when it names a file. A `file`
+  the directory `path` in the unit, else in the nearest unit above it, holding `holds` when it names a file; a
+  `path` with `*`, `?` or `[` is a pattern of folder names (hidden ones too), each match tried in name order. A `file`
   way finds the path written on the first line of the file `path` of the unit or a unit above it (relative to that
   file's directory). An `ask` way runs `run` in the unit's directory and finds the path on the first line it prints;
-  a failure, an empty output, a missing program or a path that does not exist finds nothing.
+  a failure, an empty output, a missing program or a path that does not exist finds nothing. Where the ecosystem's
+  `environment` says `holds_project: true`, a path its own `find` gives is taken only where the unit's project, or a
+  package the unit declares, is installed in it (by the ecosystem's `modules` code, in the package directories the
+  probe gives: a distribution installed from the unit's directory or one above it, or one of the unit's declared
+  dependencies); otherwise the next path is tried. A manager entry's ways are not checked.
 - **03.68** An `ask` answer is kept across runs in `<state>/facts/` with the identities of its `inputs` (the `files`
   of the unit and the units above it, the `machine` files, the values of the `vars`); it is run again only when one
   of them changed. Forge never runs a manager's install, sync or lock command to find an environment.
@@ -253,10 +258,10 @@ Ecosystem:
 | `manager` | fact name | no | The fact naming a unit's package manager of this ecosystem. |
 | `installed` | `{manifest, format, name, version}` | no | How an installed package names itself and its version. |
 | `environment` | Environment | no | The project's installed environment (chapter 06). |
-| `install` | list of string | no | What installs a test project's dependencies (chapter 06). |
+| `install` | `{run: [string], into: path}` | no | What installs a test project's dependencies (`run`, its first word a tool Forge pins) and the directory it makes the environment in (04.83). |
 
-Environment: `find` (list of Way: the ecosystem's own lookup, 03.66), `bin` (its executables' directory under the
-root), `probe` (a `probe` code name, 03.69), `base: {as: link | packages, prepare: <prepare code name>}`.
+Environment: `find` (list of Way: the ecosystem's own lookup, 03.66), `holds_project` (boolean, default false:
+03.67), `bin` (its executables' directory under the root), `probe` (a `probe` code name, 03.69), `base: {as: link | packages, prepare: <prepare code name>}`.
 
 Way (one key): `var: {name}`, `dir: {path, holds?: file name}`, `file: {path}`,
 `ask: {run: [string], inputs?: {files?: [path], machine?: [path], vars?: [name]}}` (a `machine` path may start

@@ -43,16 +43,18 @@ ecosystems:
       pyyaml: [yaml]
       pillow: [PIL]
     environment:
-      dir: .venv
+      find: [...]   # see Environments below
+      holds_project: true
       bin: bin
-      marker: pyvenv.cfg
-    install: [uv, sync, --quiet, --managed-python, --python, "3.12"]
+      probe: python-sysconfig
+    install: {run: [uv, sync, --quiet, --managed-python, --python, "3.12"], into: .venv}
     write_deps: pyproject-deps
 ```
 
 `names`, `modules` and `write_deps` name pack extensions (code kinds `names`, `modules`, `write-deps`) bound in the
 pack's `code:`. `manager` is the fact that names a unit's package manager. `environment` is where the project's
-installed tools are (`.venv/bin`), which a tool's `project` source looks in.
+installed tools are (`<venv>/bin`), which a tool's `project` source looks in. `install` installs a rule test case's
+packages, and `into` is the folder it makes the environment in.
 
 ## Dependencies and locks
 
@@ -91,18 +93,21 @@ no pack's activation depends on one.
 ## Environments
 
 An ecosystem's `environment.find` is its own way to find a unit's environment: the ways are tried in order, the
-first that finds a path wins.
+first that finds a path wins. With `holds_project: true`, a path counts only where the unit's project, or a package
+it declares, is installed in it (read by the ecosystem's `modules` code); otherwise the next one is tried. No folder
+name is assumed: a `dir` path can be a pattern, and the file it must hold says what it is.
 
 ```yaml
 # packs/python/ecosystem.yaml (excerpt)
 environment:
   find:
     - var: {name: VIRTUAL_ENV}
-    - dir: {path: .venv, holds: pyvenv.cfg}
+    - dir: {path: "*", holds: pyvenv.cfg}   # any virtual environment in the project (PEP 405)
     - var: {name: CONDA_PREFIX}
-    # the python3 on PATH, only where the project is installed in it: a short script finds a
-    # package whose direct_url.json names the unit's folder and prints the interpreter
-    - ask: {run: [python3, -I, -S, -c, "…"], inputs: {files: [pyproject.toml, setup.py, setup.cfg], vars: [PATH]}}
+    - ask:                                  # the python3 on PATH: a container's or CI's Python
+        run: [python3, -I, -S, -c, "import sys; print(sys.executable)"]
+        inputs: {vars: [PATH]}
+  holds_project: true
   bin: bin
   probe: python-sysconfig
 ```

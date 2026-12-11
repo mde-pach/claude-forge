@@ -166,13 +166,14 @@
           ]
         },
         "install": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": {
-            "type": "string"
-          }
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Install"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "write_deps": {
           "type": [
@@ -237,6 +238,11 @@
             "$ref": "#/$defs/Way"
           },
           "description": "The ecosystem's own lookup: tried where no manager's entry applies, or one says `otherwise: default`."
+        },
+        "holds_project": {
+          "type": "boolean",
+          "description": "A path its own lookup finds is the unit's environment only where the unit's project, or one of the\npackages it declares, is installed in it (03.67); the next way is tried otherwise.",
+          "default": false
         },
         "bin": {
           "type": "string",
@@ -438,6 +444,29 @@
         }
       ],
       "description": "How a base tree copy takes an environment (`as`)."
+    },
+    "Install": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "run": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The command, its first word a tool Forge pins.",
+          "minItems": 1
+        },
+        "into": {
+          "type": "string",
+          "description": "The directory it makes the environment in, relative to the project (`.venv`, `node_modules`)."
+        }
+      },
+      "required": [
+        "run",
+        "into"
+      ],
+      "description": "What installs a rule test project's packages (04.83)."
     },
     "Fact": {
       "type": "object",

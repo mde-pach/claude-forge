@@ -34,8 +34,8 @@ pub struct Ecosystem {
     pub installed: Option<Installed>,
     /// The project's installed environment.
     pub environment: Option<Environment>,
-    /// The command installing a rule test project's packages (its first word a tool Forge pins).
-    pub install: Vec<String>,
+    /// What installs a rule test project's packages.
+    pub install: Option<crate::model::environment::Install>,
     /// The `prepare` code of its environment's base.
     pub prepare: Option<CodeRef<kind::Prepare>>,
     /// The `probe` code of its environment (03.69).

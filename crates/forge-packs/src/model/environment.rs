@@ -36,6 +36,10 @@ pub struct Environment {
     /// The ecosystem's own lookup: tried where no manager's entry applies, or one says `otherwise: default`.
     #[serde(default)]
     pub find: Vec<Way>,
+    /// A path its own lookup finds is the unit's environment only where the unit's project, or one of the
+    /// packages it declares, is installed in it (03.67); the next way is tried otherwise.
+    #[serde(default)]
+    pub holds_project: bool,
     /// Its executables' directory, under its root (`.bin`, `bin`).
     pub bin: String,
     /// The `probe` code that turns the path a way found into the root and its values (resolved on the ecosystem).
@@ -45,14 +49,30 @@ pub struct Environment {
 }
 
 impl Environment {
-    /// The directory its first `dir` way names (`.venv`, `node_modules`): where Forge's own install of a rule test
-    /// project's packages puts it (04.83).
+    /// The directory its first `dir` way names by a name, not a pattern (`node_modules`): where a unit above
+    /// holds packages hoisted from the unit.
     pub fn default_dir(&self) -> Option<&str> {
         self.find.iter().find_map(|w| match w {
-            Way::Dir { path, .. } => Some(path.as_str()),
+            Way::Dir { path, .. } if !is_pattern(path) => Some(path.as_str()),
             _ => None,
         })
     }
+}
+
+/// Whether a `dir` way's path is a pattern of folder names (`*`, `?`, `[`).
+pub fn is_pattern(path: &str) -> bool {
+    path.contains(['*', '?', '['])
+}
+
+/// What installs a rule test project's packages (04.83).
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Install {
+    /// The command, its first word a tool Forge pins.
+    #[schemars(length(min = 1))]
+    pub run: Vec<String>,
+    /// The directory it makes the environment in, relative to the project (`.venv`, `node_modules`).
+    pub into: String,
 }
 
 /// One way of finding an environment (spec 03.67).

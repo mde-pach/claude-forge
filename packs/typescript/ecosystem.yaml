@@ -15,7 +15,7 @@ ecosystems:
       bin: .bin
       base: {as: packages}
     # an example project's install, with Forge's Bun
-    install: [bun, install, --silent]
+    install: {run: [bun, install, --silent], into: node_modules}
     write_deps: package-json-deps
 facts:
   js.pm:

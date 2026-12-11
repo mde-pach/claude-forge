@@ -28,53 +28,20 @@ ecosystems:
       pymupdf: [fitz, pymupdf]
       pycryptodome: [Crypto]
     environment:
-      # where no package manager says otherwise (03.66): the order Python's static tools look
-      # in (docs.astral.sh/ty/modules), an activated conda environment after the project's
-      # .venv
+      # where no package manager says otherwise (03.66): the active virtual environment, any
+      # virtual environment in the project (a folder holding pyvenv.cfg, PEP 405, whatever its
+      # name), an activated conda environment, then the python3 on PATH (a container's or CI's
+      # Python). Each counts only where the project, or a package it declares, is installed in
+      # it: an unrelated activated environment, a stale venv beside the current one, or a
+      # machine's python3 without the project's packages (a macOS shim) is passed over.
       find:
         - var: {name: VIRTUAL_ENV}
-        - dir: {path: .venv, holds: pyvenv.cfg}
+        - dir: {path: "*", holds: pyvenv.cfg}
         - var: {name: CONDA_PREFIX}
-        # the python3 on PATH, only where the project is installed in it (a container's system
-        # Python after `pip install -e .`): one of its packages' direct_url.json (PEP 610, which
-        # every installer writes for a local folder) names the unit's folder or one above it.
-        # Any other machine Python is not the project's environment (a macOS python3 is a shim
-        # from which ty cannot find a site-packages); ty then finds its own. Run without site
-        # (-S, so no .pth code runs): the package folders are those under the prefix a
-        # pyvenv.cfg beside the interpreter's folder names, else sys.prefix. Prints the
-        # interpreter, which the probe reads.
         - ask:
-            run:
-              - python3
-              - -I
-              - -S
-              - -c
-              - |
-                import json, os, sys, sysconfig
-                from urllib.parse import unquote, urlparse
-                exe = os.path.abspath(sys.executable)
-                venv = os.path.dirname(os.path.dirname(exe))
-                prefix = venv if os.path.isfile(os.path.join(venv, "pyvenv.cfg")) else sys.prefix
-                paths = sysconfig.get_paths(vars={"base": prefix, "platbase": prefix})
-                here = os.path.realpath(os.getcwd())
-                for site in {paths["purelib"], paths["platlib"]}:
-                    try:
-                        names = os.listdir(site)
-                    except OSError:
-                        continue
-                    for name in names:
-                        try:
-                            with open(os.path.join(site, name, "direct_url.json")) as f:
-                                url = urlparse(json.load(f)["url"])
-                        except Exception:
-                            continue
-                        where = os.path.realpath(unquote(url.path)) if url.scheme == "file" else None
-                        if where and (here == where or here.startswith(where.rstrip(os.sep) + os.sep)):
-                            print(exe)
-                            sys.exit()
-            inputs:
-              files: [pyproject.toml, setup.py, setup.cfg]
-              vars: [PATH]
+            run: [python3, -I, -S, -c, "import sys; print(sys.executable)"]
+            inputs: {vars: [PATH]}
+      holds_project: true
       bin: bin
       # asks the interpreter its prefix, package directories and version
       probe: python-sysconfig
@@ -82,7 +49,7 @@ ecosystems:
     # an example project's install, with Forge's uv and the Python uv manages at the runtime's
     # version above: never a system one older than the case's packages need, nor one newer than
     # their wheels (resolution 225)
-    install: [uv, sync, --quiet, --managed-python, --python, "3.12"]
+    install: {run: [uv, sync, --quiet, --managed-python, --python, "3.12"], into: .venv}
     write_deps: pyproject-deps
 facts:
   python.pm:

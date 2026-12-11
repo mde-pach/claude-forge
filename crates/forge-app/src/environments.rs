@@ -10,13 +10,15 @@ use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
+use forge_core::glob::{Dialect, Glob, Hidden};
 use forge_core::world::World;
 use forge_core::world::proc::Invocation;
 use forge_model::{FactValue, Judge, ProjectFacts, Truth, UnitId};
 use forge_packs::ids::EcosystemId;
 use forge_packs::model::ecosystem::{Ecosystem, EnvEntry};
-use forge_packs::model::environment::{AskInputs, Otherwise, Way};
+use forge_packs::model::environment::{AskInputs, Otherwise, Way, is_pattern};
 use forge_sdk::ecosystem::{ProbeInput, Probed};
+use forge_sdk::files::FileView;
 use forge_sdk::tools::NoTools;
 use forge_sdk::{Ports, Registry};
 use forge_tools::unit::EnvironmentRecord;
@@ -99,9 +101,15 @@ impl Finder<'_, '_> {
     ) -> Option<EnvironmentRecord> {
         let entry = manager.and_then(|m| self.entry(unit, eco, m));
         let own = entry.map(|e| &e.find).filter(|f| !f.is_empty());
-        let (mut found, mut by) = self.first(unit, own.unwrap_or(&env.find));
+        // a manager's answer is its environment; the ecosystem's own lookup, where it says so, only one the unit's
+        // project or a package it declares is installed in
+        let checked = |p: &Path| !env.holds_project || self.holds_project(unit, eco, p);
+        let (mut found, mut by) = match own {
+            Some(ways) => self.first(unit, ways, |_| true),
+            None => self.first(unit, &env.find, checked),
+        };
         if found.is_none() && own.is_some() && entry.is_some_and(|e| e.otherwise == Otherwise::Default) {
-            (found, by) = self.first(unit, &env.find);
+            (found, by) = self.first(unit, &env.find, checked);
         }
         let launch = entry.and_then(|e| e.launch.clone());
         if found.is_none() && launch.is_none() {
@@ -147,12 +155,64 @@ impl Finder<'_, '_> {
         })
     }
 
-    /// The path the first way that finds one gives, with how it was found (03.67).
-    fn first(&self, unit: UnitId, ways: &[Way]) -> (Option<PathBuf>, String) {
-        ways.iter().find_map(|w| self.way(unit, w)).map_or((None, String::new()), |(p, by)| (Some(p), by))
+    /// The first path a way finds that `takes`, with how it was found (03.67).
+    fn first(&self, unit: UnitId, ways: &[Way], takes: impl Fn(&Path) -> bool) -> (Option<PathBuf>, String) {
+        ways.iter()
+            .flat_map(|w| self.way(unit, w))
+            .find(|(p, _)| takes(p))
+            .map_or((None, String::new()), |(p, by)| (Some(p), by))
     }
 
-    fn way(&self, unit: UnitId, way: &Way) -> Option<(PathBuf, String)> {
+    /// Whether the unit's project, or a package it declares, is installed in the environment at `path`: one of
+    /// its package directories' distributions was installed from the unit's directory or one above it, or is one
+    /// the unit declares (03.67 `holds_project`).
+    fn holds_project(&self, unit: UnitId, eco: &Ecosystem, path: &Path) -> bool {
+        let Some(code) = eco.modules.as_ref().and_then(|c| self.registry.get(c).ok()) else {
+            return false;
+        };
+        let Some(probed) = self.probe(eco, path) else {
+            return false;
+        };
+        let dirs: Vec<FileView> = probed.values.get("packages").into_iter().flatten().map(FileView::new).collect();
+        let held = (code.holding)(&dirs);
+        let real = |p: &Path| std::fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf());
+        let dir = real(&self.root.join(self.facts.units().get(unit).dir()));
+        if held.folders.iter().any(|f| dir.starts_with(real(f))) {
+            return true;
+        }
+        let declared = self.facts.deps(unit).of(&eco.id);
+        held.names.iter().any(|n| declared.is_some_and(|d| d.contains_key(&self.facts.normalise(&eco.id, n))))
+    }
+
+    /// The paths a way finds, in order, with how each was found.
+    fn way(&self, unit: UnitId, way: &Way) -> Vec<(PathBuf, String)> {
+        let holding =
+            |p: &Path, holds: &Option<String>| p.is_dir() && holds.as_ref().is_none_or(|h| p.join(h).is_file());
+        match way {
+            Way::Dir { path, holds } if is_pattern(path) => {
+                // a folder is known by the file it holds, whatever its name: hidden ones (`.venv`) too
+                let Ok(glob) = Glob::new(path, Dialect { hidden: Hidden::Matched }) else { return Vec::new() };
+                self.up(unit)
+                    .into_iter()
+                    .flat_map(|d| {
+                        let mut names: Vec<String> = std::fs::read_dir(&d)
+                            .into_iter()
+                            .flatten()
+                            .flatten()
+                            .filter_map(|e| e.file_name().into_string().ok())
+                            .filter(|n| glob.is_match(n))
+                            .collect();
+                        names.sort();
+                        names.into_iter().map(move |n| (d.join(&n), n))
+                    })
+                    .filter(|(p, _)| holding(p, holds))
+                    .collect()
+            }
+            _ => self.one(unit, way).into_iter().collect(),
+        }
+    }
+
+    fn one(&self, unit: UnitId, way: &Way) -> Option<(PathBuf, String)> {
         let env = &self.world.env;
         match way {
             Way::Var { name } => {

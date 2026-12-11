@@ -101,6 +101,18 @@ pub struct ModulesCode {
     /// The modules a distribution provides by its name alone (not installed), the ecosystem's `import_names`
     /// first.
     pub guess: fn(&str, &ImportNames) -> Vec<String>,
+    /// What an environment's package directories hold: the distributions installed and the local folders they
+    /// were installed from.
+    pub holding: fn(&[FileView]) -> Holding,
+}
+
+/// What an environment's package directories hold (03.67 `holds_project`).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Holding {
+    /// The distributions installed, by their names as written.
+    pub names: Vec<String>,
+    /// The local folders distributions were installed from, absolute.
+    pub folders: Vec<std::path::PathBuf>,
 }
 
 /// What a prepare is called with: a copy of the repository with environments of its ecosystem linked.

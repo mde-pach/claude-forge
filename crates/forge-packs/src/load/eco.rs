@@ -320,6 +320,10 @@ fn ecosystem(id: EcosystemId, e: &w::Ecosystem, f: &EcoFile, p: String, ctx: &mu
     let write_deps =
         e.write_deps.as_deref().and_then(|n| ctx.code_ref::<kind::WriteDeps>(n, owner, file, ptr(&p, "write_deps")));
     let manager = e.manager.as_deref().and_then(|m| ctx.resolve(m, file, ptr(&p, "manager")));
+    if e.environment.as_ref().is_some_and(|env| env.holds_project) && e.modules.is_none() {
+        let msg = "holds_project needs the ecosystem's modules code: it reads what an environment holds (03.67)";
+        ctx.issues.error(file, format!("{p}/environment/holds_project"), msg.to_owned());
+    }
     Ecosystem {
         label: e.label.clone().unwrap_or_else(|| id.to_string()),
         id,
@@ -331,7 +335,7 @@ fn ecosystem(id: EcosystemId, e: &w::Ecosystem, f: &EcoFile, p: String, ctx: &mu
         manager,
         installed: e.installed.clone(),
         environment: e.environment.clone(),
-        install: e.install.clone().unwrap_or_default(),
+        install: e.install.clone(),
         prepare,
         probe,
         write_deps,

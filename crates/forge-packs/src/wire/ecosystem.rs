@@ -40,7 +40,7 @@ pub(crate) struct Ecosystem {
     pub(crate) manager: Option<String>,
     pub(crate) installed: Option<Installed>,
     pub(crate) environment: Option<Environment>,
-    pub(crate) install: Option<Vec<String>>,
+    pub(crate) install: Option<crate::model::environment::Install>,
     pub(crate) write_deps: Option<String>,
 }
 

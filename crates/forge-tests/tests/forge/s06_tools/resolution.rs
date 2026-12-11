@@ -21,9 +21,15 @@ fn project_only(options: forge_tests::Value) -> forge_tests::Value {
 
 /// A Python project root with a virtual environment holding a copy of git as `.venv/bin/gg`.
 fn venv_with_gg(p: &Project) {
-    p.file("pyproject.toml", "[project]\nname = \"app\"\nversion = \"0\"\n");
-    p.file(".venv/pyvenv.cfg", "home = /usr/bin\n");
+    venv_with_app(p, ".venv");
     copy_exe(p, &real_git(), ".venv/bin/gg");
+}
+
+/// A virtual environment at `dir` with the project `app` (setup.py) installed in it, editable.
+fn venv_with_app(p: &Project, dir: &str) {
+    p.file("setup.py", "from setuptools import setup\n\nsetup(name=\"app\", py_modules=[])\n");
+    p.uv(["venv", "--quiet", "--python", "3.12", dir]).run().success();
+    p.uv(["pip", "install", "--quiet", "--python", dir, "-e", "."]).run().success();
 }
 
 #[test]
@@ -59,9 +65,8 @@ fn s06_17_a_project_entry_finds_the_tool_in_the_units_environment() {
 #[test]
 fn s06_17_b_the_environment_is_the_virtual_environment_its_interpreter_runs_in() {
     let p = with_tool(project_only(json!(null)));
-    p.file("pyproject.toml", "[project]\nname = \"app\"\nversion = \"0\"\n");
-    p.uv(["venv", "--quiet", "--python", "3.12"]).run().success();
-    copy_exe(&p, &real_git(), ".venv/bin/gg");
+    venv_with_app(&p, "env");
+    copy_exe(&p, &real_git(), "env/bin/gg");
 
     let run = p.check_all();
 
@@ -463,4 +468,40 @@ fn s06_151_e_a_python_on_path_the_project_is_not_installed_in_is_no_environment(
     let run = p.forge(["status"]);
 
     run.success().stdout_has(". (pypi): no environment found");
+}
+
+#[test]
+fn s06_151_f_the_python_on_path_a_declared_package_is_installed_in_is_its_environment() {
+    // a requirements.txt project never installed itself: its packages installed into the Python first on PATH, as
+    // a container image's `pip install -r requirements.txt` does
+    let p = Project::new();
+    p.pack(&forge_tests::Pack::new("t").rule("types", forge_tests::fixtures::ty_rule()));
+    p.file("requirements.txt", "six\n");
+    p.file("app.py", "import six\n\nsix.ensure_text(b\"a\")\n").commit("init");
+    p.file("app.py", "import six\n\nsix.ensure_text(b\"b\")\n").stage(&["app.py"]);
+    let python = p.tmp().join("system-python");
+    let python_arg = python.display().to_string();
+    p.uv(["venv", "--quiet", "--python", "3.12", &python_arg]).run().success();
+    p.uv(["pip", "install", "--quiet", "--python", &python_arg, "six"]).run().success();
+    p.env(
+        "PATH",
+        &format!("{}:{}:{}", python.join("bin").display(), p.sandbox_bin().display(), forge_tests::paths::base_path()),
+    );
+
+    let run = p.check_changed();
+
+    run.success().no_finding("t/types");
+}
+
+#[test]
+fn s06_17_c_a_virtual_environment_the_project_is_not_installed_in_is_passed_over() {
+    // `.venv` comes first by name but holds nothing of the project; `venv` holds it, whatever its name
+    let p = with_tool(project_only(json!(null)));
+    p.uv(["venv", "--quiet", "--python", "3.12", ".venv"]).run().success();
+    venv_with_app(&p, "venv");
+    copy_exe(&p, &real_git(), "venv/bin/gg");
+
+    let run = p.forge(["status"]);
+
+    run.success().stdout_has("found by venv");
 }
