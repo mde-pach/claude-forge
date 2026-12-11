@@ -1,0 +1,5 @@
+# A service pack: the JS/TS code talks to AWS services (Testcontainers' localstack module,
+# packs/testcontainers/data/compose-services.yaml).
+description: The JS/TS code uses AWS services, which LocalStack emulates where the project's Compose files run it, through a client it declares.
+when:
+  dep: {ecosystem: npm, name: ["@aws-sdk/*", aws-sdk]}

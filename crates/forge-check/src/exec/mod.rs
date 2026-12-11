@@ -160,6 +160,8 @@ pub(crate) struct UnitData {
     pub(crate) dependencies: BTreeMap<String, BTreeMap<String, String>>,
     /// The ids of the rules active in the run for the unit (08 Formats, "Action request"), sorted.
     pub(crate) active_rules: Vec<RuleId>,
+    /// The packs active in the unit, sorted.
+    pub(crate) active_packs: Vec<String>,
 }
 
 impl UnitData {

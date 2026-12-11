@@ -1,7 +1,8 @@
-//! `testcontainers-advice`: where a compose file runs a third-party service, each language whose tests exist (the
-//! data's `testcontainers.languages`) declares Testcontainers as a dependency and its test suite imports it (a file
-//! of its tests' role, or of its setup role: a vitest/jest/bun setup file). One candidate per language that does
-//! not, at the first of the run's files (a test file the change touched).
+//! `testcontainers-advice`: where a compose file runs a third-party service a language's code uses (its service pack
+//! active), that language's tests, where they exist (the data's `testcontainers.languages`), declare Testcontainers
+//! as a dependency and the suite imports it (a file of its tests' role, or of its setup role: a vitest/jest/bun
+//! setup file). One candidate per language that does not, at the first of the run's files (a test file the change
+//! touched).
 //!
 //! The services `forge.yaml` names in the pack's `not-dependencies` setting do not count.
 
@@ -36,16 +37,14 @@ pub(crate) fn check(call: &Call<'_>) -> Answer {
             }
         }
     }
-    if services.is_empty() {
-        return Ok(ActionResponse::ran(Vec::new(), Attribution::ByFile));
-    }
-    let list = services.iter().map(|s| format!("{} ({})", s.name, s.image)).collect::<Vec<_>>().join(", ");
     let mut found = Vec::new();
     for lang in &data.testcontainers.languages {
+        let used = data.used_by(&services, lang, &call.req.active_packs);
         let tests = call.role(&lang.tests)?;
-        if tests.is_empty() {
+        if used.is_empty() || tests.is_empty() {
             continue;
         }
+        let list = used.iter().map(|(s, _)| format!("{} ({})", s.name, s.image)).collect::<Vec<_>>().join(", ");
         let why = match usage(call, lang, tests)? {
             Use::Used => continue,
             Use::Undeclared => "it is not a declared test dependency",

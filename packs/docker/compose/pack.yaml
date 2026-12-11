@@ -25,10 +25,10 @@ settings:
 code:
   - kind: check
     name: testcontainers-advice
-    description: "Where compose runs third-party services, each language's tests use Testcontainers (compose services read; images and languages: builtin data compose_services)."
+    description: "Where compose runs third-party services a language's code uses (its service pack <language>/<module> active), that language's tests use Testcontainers (compose services read; images and languages: builtin data compose_services)."
     data: [compose-services]
     roles: [compose, python-tests, ts-tests, js-test-setup]
   - kind: setup-action
     name: compose-services
-    description: "the root's Compose services that run a third-party image the code depends on (builtin data compose_services), less forge.yaml's docker.compose.not-dependencies, each with its Testcontainers module"
+    description: "the root's Compose services that run a third-party image the language's code uses (its service pack <language>/<module> active; builtin data compose_services), less forge.yaml's docker.compose.not-dependencies, each with its Testcontainers module"
     data: [compose-services]

@@ -161,6 +161,7 @@ fn request(
                 })
                 .collect(),
             active_rules: unit.active_rules.clone(),
+            active_packs: unit.active_packs.clone(),
             settings: unit.settings.clone().unwrap_or(Value::Null),
         },
         rule: RuleRef {

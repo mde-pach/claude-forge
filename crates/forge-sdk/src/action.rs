@@ -311,6 +311,9 @@ pub struct UnitRequest {
     /// The ids of the rules active for the unit, sorted.
     #[schemars(with = "Vec<String>")]
     pub active_rules: Vec<RuleId>,
+    /// The ids of the packs active in the unit, sorted: an extension reads which packs are active together.
+    #[serde(default)]
+    pub active_packs: Vec<String>,
     /// The code entry's pack's section of `forge.yaml`'s `settings` (07.35); `null` when it has none.
     pub settings: Value,
 }

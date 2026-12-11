@@ -1,0 +1,5 @@
+# A service pack: the JS/TS code talks to ClickHouse (Testcontainers' clickhouse module,
+# packs/testcontainers/data/compose-services.yaml).
+description: The JS/TS code uses ClickHouse, through a client it declares.
+when:
+  dep: {ecosystem: npm, name: ["@clickhouse/client"]}

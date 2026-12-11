@@ -303,6 +303,7 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
 | `tools` | id → resolved invocation or unavailable reason | the declared tools (chapter 06) |
 | `config` | id → list of `{file, table, section, always}` | every declared tool's config places, in its search order (its tool file's `config.locations`, 06.56) |
 | `active_rules` | list of rule ids, sorted | the rules active in the run for the unit (the engine passes the list; an extension's own data says what it does with it) |
+| `active_packs` | list of pack ids, sorted | the packs active in the unit: which packs are active together (a service pack of a language beside the packs reading a service) |
 | `listing` | list of unit-relative paths | the unit's files, sorted (08.65) |
 | `settings` | value \| `null` | the extension's pack's section of `forge.yaml`'s `settings` (08.65) |
 | `with` | map | the action's `with` |
@@ -310,7 +311,7 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
 | `tmp` | absolute path | a directory of the call's own |
 
 A pack extension of kind `setup-action` (chapter 05) is called with the same unit fields (`root`, `unit`,
-`roles`, `dependencies`, `facts`, `data`, `tools`, `active_rules`, `settings`) and its action's `value`.
+`roles`, `dependencies`, `facts`, `data`, `tools`, `active_rules`, `active_packs`, `settings`) and its action's `value`.
 
 ### Action response
 

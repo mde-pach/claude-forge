@@ -10,6 +10,7 @@ actions:
   - extension:
       name: compose-services
       value:
+        language: typescript
         packages: [testcontainers]
         services:
           package: "@testcontainers/{module}"

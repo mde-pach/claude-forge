@@ -509,3 +509,27 @@ fn s05_93_an_ignore_action_per_role_edits_one_file_per_role_file() {
     p.assert_file_has("b/.lastignore", "cache/");
     p.assert_absent("b/.acmeignore");
 }
+
+#[test]
+fn s05_67_b_a_setup_extension_reads_which_packs_are_active_together() {
+    // the Compose stack runs PostgreSQL; the Python code talks to it (python/postgres active), the TypeScript code
+    // does not: Testcontainers is offered to the Python tests alone (the docker/compose pack's setups)
+    let p = Project::new();
+    p.file("compose.yaml", "services:\n  db:\n    image: postgres:17\n");
+    p.file(
+        "pyproject.toml",
+        "[project]\nname = \"shop\"\nversion = \"0.1.0\"\ndependencies = [\"psycopg2>=2.9\"]\n\n[dependency-groups]\ndev = [\"pytest>=8.3\"]\n",
+    );
+    p.file("tests/test_orders.py", "def test_count():\n    assert True\n");
+    p.file(
+        "package.json",
+        "{\n  \"name\": \"web\",\n  \"devDependencies\": {\"typescript\": \"^5.9.2\", \"vitest\": \"^3.2.4\"}\n}\n",
+    );
+    p.file("src/sum.test.ts", "import { expect, it } from \"vitest\";\n\nit(\"adds\", () => expect(1 + 1).toBe(2));\n");
+    p.commit("init");
+
+    let status = p.status_text();
+
+    assert!(status.contains("docker/compose/python-testcontainers: add testcontainers"), "{status}");
+    assert!(!status.contains("docker/compose/typescript-testcontainers: "), "{status}");
+}

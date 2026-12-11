@@ -58,8 +58,11 @@ impl<'c> Check<'_, '_, 'c> {
                 }
             }
         }
+        let packs = self.plan.activation().active();
         for p in &mut out {
             p.job.unit.active_rules = active.get(&p.unit).map(|s| s.iter().cloned().collect()).unwrap_or_default();
+            p.job.unit.active_packs =
+                packs.iter().filter(|(_, w)| w.contains(p.unit)).map(|(id, _)| id.to_string()).collect();
         }
         out
     }

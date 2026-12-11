@@ -33,6 +33,7 @@ impl Check<'_, '_, '_> {
                 settings: pack_of(rule).and_then(|p| self.settings.get(p)).cloned(),
                 dependencies: BTreeMap::new(),
                 active_rules: Vec::new(),
+                active_packs: Vec::new(),
             }
         } else {
             UnitData { dir, ..UnitData::default() }
