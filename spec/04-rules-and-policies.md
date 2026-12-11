@@ -340,7 +340,8 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   root's `test-projects/` (chapter 12), linking the installed environment into the case's repository; the rest are
   declared and not installed.
 - **04.84** A case is judged by a turn-end run (chapter 08) of the rule alone on a temporary repository, the turn
-  opened at the case's head, as `forge check` runs one; the head is committed with the tool configs `forge apply`
+  opened at the case's head, as `forge check` runs one. The case's `forge.yaml` adds the rule's pack and the packs its
+  conditions name outside a `not` (`packs.add`), and decides the rule `project`. The head is committed with the tool configs `forge apply`
   writes for that project (Forge's layers and their includes, 06.59–06.64). A `match` case passes when the rule reports at least one finding (advice
   counts), a `no_match` case when it reports no error; a case whose rule run is skipped fails. A passing case of a
   rule that calls an operation a server serves (06.155) is run again with every operation's command line, and passes

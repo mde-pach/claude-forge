@@ -95,6 +95,13 @@ impl<T: Time> Condition<T> {
         self.node.collect_atoms(&mut out);
         out
     }
+
+    /// The atoms that hold where the condition does: every atom under no `not`, depth first.
+    pub fn affirmed_atoms(&self) -> Vec<&Atom> {
+        let mut out = Vec::new();
+        self.node.collect_affirmed(&mut out);
+        out
+    }
 }
 
 impl Condition<Plan> {
@@ -143,6 +150,14 @@ impl Node {
         match self {
             Node::All(c) | Node::Any(c) => c.iter().for_each(|n| n.collect_atoms(out)),
             Node::Not(c) => c.collect_atoms(out),
+            Node::Atom(a) => out.push(a),
+        }
+    }
+
+    fn collect_affirmed<'a>(&'a self, out: &mut Vec<&'a Atom>) {
+        match self {
+            Node::All(c) | Node::Any(c) => c.iter().for_each(|n| n.collect_affirmed(out)),
+            Node::Not(_) => {}
             Node::Atom(a) => out.push(a),
         }
     }

@@ -1,0 +1,50 @@
+# black, the project's own (§16), else Forge's pin. What changed between its releases, for what
+# Forge asks of it (`--check`, `--quiet`, `--stdin-filename`):
+#
+# - 22.1.0, the first stable release, is the oldest covered. `--check`, `--quiet` and
+#   `--stdin-filename` (added in 21.5b1) behave alike from 22.1.0 to 26.12.0 (verified 22.1.0,
+#   23.1.0, 24.8.0, 25.12.0, 26.12.0 on Python 3.11): unformatted files are `would reformat
+#   <path>` lines on stderr, a file it cannot parse `error: cannot format <path>: <why>` (exit
+#   123), and stdin's code comes back formatted on stdout.
+# - 23.1.0 and later print the path absolute when run on a directory (`black --check .`); 22.x
+#   prints it relative to the working directory.
+# - An unknown option is click's usage error: `Error: No such option '--x'.` on stderr, exit 2.
+# - Releases before 22.12 need click < 8.1 and fail to start on Python 3.12 and later; that is
+#   the project's environment's matter, not a flag change.
+
+description: black, the project's own
+source:
+  - {project: {declared: true}}
+  - pinned
+packages: {pypi: black}
+versions:
+  verified: "26.12.0"
+  ranges:
+    - from: "22.1.0"
+      source: "black CHANGES.md 22.1.0 (first stable release); `--stdin-filename` from 21.5b1"
+      ops:
+        "format-files": [--quiet, '{files}']
+        "format-check": [--check]
+        "format": [--quiet, --stdin-filename, '{file}', '-']
+operations:
+  "format-files": {rest: true, files: many}
+  "format-check": {rest: true}
+  "format": {files: one, stdin: true, formats: true}
+usage: {exit: [2], pattern: "^Error: (No such option|Invalid value|Got unexpected extra argument)"}
+diagnostics:
+  # lines about the whole run, not one finding: dropped from the findings
+  summary:
+    - '^All done!'
+    - '^Oh no!'
+    - '^[0-9]+ files? (would be |would fail to )?(reformatted|left unchanged|reformat|failed to reformat)'
+  lines:
+    - {pattern: '^would reformat (?P<path>.+)$', message: "This file is not formatted as black formats it."}
+    - {pattern: '^error: cannot format (?P<path>.+?): (?P<message>.*)$'}
+provision:
+  version: "26.12.0"
+  package:
+    from: pypi
+    name: "black"
+  # on the agent's PATH in a session where an active check runs it (§8.2): Forge's black, where
+  # the project declares none of its own
+  path: [black]

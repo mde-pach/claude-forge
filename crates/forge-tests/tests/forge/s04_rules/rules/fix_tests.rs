@@ -85,6 +85,21 @@ fn s04_84_a_case_passes_by_its_expectation() {
 }
 
 #[test]
+fn s04_84_b_a_case_project_adds_only_the_packs_its_rule_needs() {
+    // a rule that steps aside where another pack is active: its case project does not turn that pack on
+    let p = Project::new();
+    let mut rule = marker_rule();
+    rule["when"] = json!({"not": {"packs": ["rival"]}});
+    rule["tests"] = json!({"match": [{"files": {"a.txt": "MARK\n"}}]});
+    p.pack(&Pack::new("acme").rule("marker", rule));
+    p.pack(&Pack::new("rival").when(json!({"files": ["rival.txt"]})));
+
+    let run = p.pack_test(&["acme/marker"]);
+    run.success();
+    assert_eq!(run.json_lines()[0]["outcome"], json!("pass"), "{run:?}");
+}
+
+#[test]
 fn s04_86_status_says_why_an_enforcement_is_not_in_effect() {
     let p = Project::new();
     p.role("acme-empty", json!({"description": "Nothing here.", "files": ["nowhere/*.txt"]}));

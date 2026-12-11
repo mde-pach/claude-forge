@@ -1,0 +1,14 @@
+description: black formats the project's Python (black --check).
+# Where the project formats with black: its settings in pyproject.toml, its pre-commit hook, or a
+# declared black. Ruff's formatter (python/format) then steps aside, so the project's own style
+# (`skip-string-normalization`, `line-length`) is the one written.
+when:
+  any:
+    - key: {file: pyproject.toml, at: tool.black}
+    - content: {files: [.pre-commit-config.yaml], pattern: 'repo:\s*https://github\.com/psf/black(-pre-commit-mirror)?(\.git)?\s*$'}
+    - dep: {ecosystem: pypi, name: black}
+norms:
+  - text: |
+      Python files are formatted with black, with the project's black settings, each time one is edited.
+    when:
+      rules: [python/black/format]
