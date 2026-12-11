@@ -228,7 +228,9 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
   never collected.
 - **09.58** At most the edit-files budget of files are judged per call; Stop judges the rest.
 - **09.59** The collected files are judged by an after-edit run against the turn's base (before the first
-  prompt, against HEAD), and the run's fixes are written to the files at once. After a Bash call, the files its
+  prompt, against HEAD), and the run's fixes are written to the files at once. A `files` check that judges a file
+  against the change's other files (`pair`, `related`) is not run there: the turn's other edits are not made yet, so
+  Stop judges it. After a Bash call, the files its
   formatters rewrote are said as context, one line per formatter: `` `a.py` was formatted with ruff. `` (its tool,
   else its rule); after an edit tool, Claude Code says it itself.
 - **09.60** A file an edit tool writes outside the repository is judged by an after-edit run with the project's rules

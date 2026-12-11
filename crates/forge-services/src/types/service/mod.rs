@@ -5,7 +5,7 @@
 //! slot per language, each under its own [`Supervisor`]) and answers them in order; with nothing to do it loads
 //! the projects of the languages that preload, and checks that it is not idle or orphaned.
 
-use std::collections::{BTreeMap, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
@@ -386,6 +386,10 @@ impl Service<'_> {
 
     fn handle(&mut self, req: Request) -> Response {
         let t = Instant::now();
+        let asked = asked(&req);
+        if let Some(a) = &asked {
+            self.log.line(&format!("asked {a}"));
+        }
         let r = match req {
             Request::Changed { paths } => {
                 self.changed(&paths);
@@ -425,7 +429,9 @@ impl Service<'_> {
             | Request::Stop
             | Request::Relay { .. } => Response::default(),
         };
-        self.log.line(&format!("answered in {:.1} ms", t.elapsed().as_secs_f64() * 1000.0));
+        let ms = t.elapsed().as_secs_f64() * 1000.0;
+        self.log
+            .line(&asked.map_or_else(|| format!("answered in {ms:.1} ms"), |a| format!("answered {a} in {ms:.1} ms")));
         self.shared.touch();
         r
     }
@@ -492,6 +498,23 @@ impl Runtime for SlotRun<'_, '_> {
     fn note(&mut self, note: Note) {
         self.service.note(note.text);
     }
+}
+
+/// What a question that makes a server work asks, for the log: a slow answer, or one never given in time, says which
+/// question it was and how big.
+fn asked(req: &Request) -> Option<String> {
+    let count = |paths: &mut dyn Iterator<Item = &String>| paths.collect::<BTreeSet<_>>().len();
+    Some(match req {
+        Request::Types { lang, matches } => {
+            let rules: BTreeSet<&str> = matches.iter().map(|m| m.rule.as_str()).collect();
+            let rules: Vec<&str> = rules.into_iter().collect();
+            let files = count(&mut matches.iter().map(|m| &m.file));
+            format!("{lang} types: {} matches in {files} files ({})", matches.len(), rules.join(", "))
+        }
+        Request::Diagnostics { lang, files, .. } => format!("{lang} diagnostics: {} files", files.len()),
+        Request::Served { slot, by, asked } => format!("{slot} served by {by}: {} files", asked.files.len()),
+        _ => return None,
+    })
 }
 
 fn server_failure(e: ServerError) -> Response {

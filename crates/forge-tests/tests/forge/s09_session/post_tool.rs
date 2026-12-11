@@ -377,3 +377,55 @@ fn s09_112_a_hooks_own_work_after_an_edit_does_not_grow_with_the_repository() {
     // grow, and it is small).
     assert!(b <= 2 * a.max(25), "post-tool CPU: {a} ms at 500 files, {b} ms at 5000");
 }
+
+/// A pair: a changed `.py` file outside `tests/` needs a changed file under `tests/`.
+const UNTESTED: &str = r#"
+description: A change to code comes with a test.
+scope:
+  files: ['**/*.py', '!**/tests/**']
+severity: advice
+enforce:
+  - files:
+      pair:
+        changed: {compare: {comments: true}}
+        needs: [files: ["**/tests/**"]]
+        report: once
+      says: "UNTESTED {files}"
+tests:
+  match: [{files: {app.py: "x = 1\n"}}]
+  no_match: [{files: {app.py: "x = 1\n", tests/test_app.py: "def test_x():\n    pass\n"}}]
+"#;
+
+#[test]
+fn s09_59_c_a_check_across_the_changes_files_waits_for_stop() {
+    let p = ready(&[Pack::new("acme").rule("untested", UNTESTED)]);
+    p.file("app.py", "x = 1\n").file("tests/test_app.py", "def test_x():\n    assert True\n").commit("init");
+    let s = p.session();
+    s.prompt("change");
+    let edit = s.edit("app.py", "x = 1", "x = 2");
+    s.pre_tool(&edit);
+    p.file("app.py", "x = 2\n");
+    s.post_tool(&edit, json!({}));
+    s.batch_end(&[&edit]).context_lacks("UNTESTED");
+    let test = s.bash_through("printf '\\n\\ndef test_y():\\n    assert True\\n' >> tests/test_app.py");
+    test.batch.context_lacks("UNTESTED");
+
+    s.stop().context_lacks("UNTESTED");
+}
+
+#[test]
+fn s09_59_d_stop_judges_a_check_across_the_changes_files() {
+    let p = ready(&[Pack::new("acme").rule("untested", UNTESTED)]);
+    p.file("app.py", "x = 1\n").file("tests/test_app.py", "def test_x():\n    assert True\n").commit("init");
+    let s = p.session();
+    s.prompt("change");
+    s.write_through("app.py", "x = 2\n").batch.context_lacks("UNTESTED");
+
+    let stop = s.stop();
+
+    assert!(
+        stop.run.stdout.contains("UNTESTED app.py"),
+        "Stop does not report the untested change:\n{}",
+        stop.run.stdout
+    );
+}

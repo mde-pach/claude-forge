@@ -44,6 +44,12 @@ impl FilesForm {
     pub fn compares_with_base(&self) -> bool {
         matches!(self, FilesForm::Pair(_) | FilesForm::Immutable(_))
     }
+
+    /// Whether the form judges a file against the change's other files (a pair, related files): only the whole
+    /// turn's change can answer it, never one edit's (09.59).
+    pub fn across_files(&self) -> bool {
+        matches!(self, FilesForm::Pair(_) | FilesForm::Related(_))
+    }
 }
 
 /// A `files` enforcement as written: the four forms as fields, exactly one given.

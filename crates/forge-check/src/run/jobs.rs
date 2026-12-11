@@ -184,7 +184,9 @@ impl<'c> Check<'_, '_, 'c> {
     fn files_job(&self, unit: &UnitJobs<'_, 'c>, f: &'c FilesCheck, at: &EnforcementAt<'_, '_, 'c>) -> KindJob<'c> {
         let mut files = unit.files.clone();
         files.extend(unit.deleted.iter().cloned());
-        let not_due = (files.is_empty() && at.coverage.change().is_some()).then(|| Done::of(RuleRun::NotDue));
+        let one_edit = at.policy.phase_mode == PhaseMode::AfterEdit && f.form.across_files();
+        let not_due =
+            ((files.is_empty() && at.coverage.change().is_some()) || one_edit).then(|| Done::of(RuleRun::NotDue));
         let mut on_branch = false;
         if let (Some(bc), BaseRef::Branch) = (at.branch, f.base) {
             files = self.files_in_scope(unit.ru, bc);
