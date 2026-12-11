@@ -67,10 +67,26 @@ impl Language for Python {
             return Ok(found);
         }
         let (ranges, slot) = slots(&text, wanted);
+        // a name or a dotted name is asked where its last name is, in the file the server has checked; any other
+        // expression is bound to a fresh name in a rewritten copy, which the server checks again
+        let named_at: HashMap<usize, usize> =
+            ranges.iter().enumerate().filter_map(|(n, &(a, b))| last_name(&text, a, b).map(|at| (n, at))).collect();
+        let direct: Vec<_> = named_at
+            .iter()
+            .map(|(&n, &at)| (n, s.server.locations("typeDefinition", path, position(&text, at))))
+            .collect();
+        let mut by_name: HashMap<usize, Vec<Loc>> = HashMap::new();
+        for (n, w) in direct {
+            by_name.insert(n, w()?.into_iter().map(|l| l.0).collect());
+        }
         let mut unchecked: HashSet<usize> = HashSet::new();
         let mut base_errors: Option<usize> = None;
+        let rest = || (0..ranges.len()).filter(|n| !named_at.contains_key(n));
         let results = loop {
-            let active: Vec<usize> = (0..ranges.len()).filter(|n| !unchecked.contains(n)).collect();
+            let active: Vec<usize> = rest().filter(|n| !unchecked.contains(n)).collect();
+            if active.is_empty() {
+                break HashMap::new();
+            }
             let shown = bind(&text, &ranges, |n| active.contains(&n));
             let (errors, results) = ask_types(s, path, &shown, &active)?;
             if errors == 0 {
@@ -92,7 +108,11 @@ impl Language for Python {
             }
             unchecked.extend(unparsable);
         };
-        s.server.show(path, &text);
+        if rest().next().is_some() {
+            s.server.show(path, &text);
+        }
+        let mut results = results;
+        results.extend(by_name);
         let types =
             (0..ranges.len()).map(|n| (!unchecked.contains(&n)).then(|| results.get(&n).cloned().unwrap_or_default()));
         found.extend(s.types_found(wanted, &slot, types.collect())?);
@@ -241,6 +261,32 @@ fn hierarchy(s: &mut TypeService<Python>, loc: &Loc) -> Result<Vec<Decl>, Server
 /// (`(__forge_t<n> := (<expr>))`).
 fn bind(text: &str, ranges: &[(usize, usize)], active: impl Fn(usize) -> bool) -> Overlay {
     overlay(text, ranges, active, |n| (format!("(__forge_t{n} := ("), "))".to_owned()))
+}
+
+/// Where the last name of `text[start..end]` starts, when that range is a name or a dotted name used as an
+/// expression (`log`, `self.logger`, `pydantic.TypeAdapter`): not a target or a keyword argument (`= …` after it),
+/// an annotated name (`: …` after it), nor a name a statement declares (`def`, `class`, `import`, `as`, `for` …
+/// before it).
+fn last_name(text: &str, start: usize, end: usize) -> Option<usize> {
+    let range = text.get(start..end)?;
+    let names = range.split('.').collect::<Vec<_>>();
+    let is_name = |w: &str| {
+        let mut c = w.chars();
+        c.next().is_some_and(|f| f.is_alphabetic() || f == '_') && c.all(|ch| ch.is_alphanumeric() || ch == '_')
+    };
+    if !names.iter().all(|w| is_name(w)) {
+        return None;
+    }
+    let after = text[end..].trim_start_matches([' ', '\t']);
+    if (after.starts_with('=') && !after.starts_with("==")) || after.starts_with(':') {
+        return None;
+    }
+    let before = text[..start].trim_end_matches([' ', '\t']);
+    let word = before.rsplit(|c: char| !(c.is_alphanumeric() || c == '_')).next().unwrap_or("");
+    if ["def", "class", "import", "from", "as", "for", "global", "nonlocal", "lambda"].contains(&word) {
+        return None;
+    }
+    Some(end - names.last().map_or(0, |w| w.len()))
 }
 
 /// The declared name at `pos` of `text` (`class`, `def`, `type`, `async` skipped).
