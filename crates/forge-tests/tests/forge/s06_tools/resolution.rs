@@ -117,7 +117,10 @@ fn s06_20_a_a_declared_project_entry_yields_nothing_where_the_unit_does_not_decl
 fn s06_20_b_a_declared_tool_its_environment_lacks_runs_from_the_next_entry_with_a_note() {
     let p = with_tool(declared_gg(&[json!("path")]));
     p.file("pyproject.toml", DECLARES_GG);
-    p.file(".venv/pyvenv.cfg", "home = /usr/bin\n");
+    // the project's environment: the project installed in it, its declared gg not
+    p.file("setup.py", "from setuptools import setup\n\nsetup(py_modules=[])\n");
+    p.uv(["venv", "--quiet", "--python", "3.12", ".venv"]).run().success();
+    p.uv(["pip", "install", "--quiet", "--no-deps", "--python", ".venv", "-e", "."]).run().success();
     on_path(&p, "extra-bin", "gg", &real_git());
 
     let run = p.check_all();
