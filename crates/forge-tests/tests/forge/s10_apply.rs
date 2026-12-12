@@ -66,8 +66,7 @@ pub(crate) fn key_path(entry: &forge_tests::record::RecordEntry) -> Option<Strin
     Some(inner.split(',').map(|s| s.trim().trim_matches('"')).filter(|s| !s.is_empty()).collect::<Vec<_>>().join("."))
 }
 
-/// The project-pack sandbox policy of the tests. Its key is one the bundled `safety/sandbox` policy does not set, so
-/// the two do not set one key from packs at the same depth (resolution 93).
+/// The project-pack sandbox policy of the tests.
 pub(crate) const SANDBOX_ON: &str =
     "description: Sandboxed commands run without asking.\nsandbox:\n  - {key: autoAllowBashIfSandboxed, value: true}\n";
 /// The settings key `SANDBOX_ON` sets.

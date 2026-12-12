@@ -463,6 +463,8 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   (chapter 10), only where Claude Code's sandbox runs on `os` when given. Two entries setting one key (for one `os`)
   merge when both values are lists; otherwise the entry of the deeper pack wins (the project layer deepest), and two
   from packs at the same depth setting different values are refused at load.
+  No bundled pack sets `enabled`: whether Claude's commands run in Claude Code's sandbox is the person's choice
+  (`/sandbox`); a bundled pack's entries say only what its stack needs to work inside one.
 - **04.117** A value `"{<name>}"` is resolved by the pack extension of kind `sandbox-value` named `<name>` bound in the
   pack's `code:`; one that resolves to nothing leaves the entry out, with a note.
 

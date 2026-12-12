@@ -25,6 +25,18 @@ fn sandbox_policy(entries: Value) -> Value {
 }
 
 #[test]
+fn s04_116_a_no_bundled_pack_turns_the_sandbox_on() {
+    let p = Project::new();
+    p.file("pyproject.toml", "[project]\nname = \"shop\"\nversion = \"0\"\n");
+    p.file("package.json", "{\"name\": \"web\", \"dependencies\": {\"react\": \"19.0.0\"}}\n");
+    p.file("shop.py", "x = 1\n").commit("init");
+    p.apply();
+
+    let local = std::fs::read_to_string(p.root().join(".claude/settings.local.json")).unwrap_or_default();
+    assert!(!local.contains("\"enabled\""), "{local}");
+}
+
+#[test]
 fn s04_116_sandbox_entries_go_under_sandbox_merging_lists_and_the_deeper_pack_winning() {
     let (_, other) = here_and_other();
     let p = Project::new();
@@ -44,8 +56,6 @@ fn s04_116_sandbox_entries_go_under_sandbox_merging_lists_and_the_deeper_pack_wi
         &Pack::new("beta")
             .policy("sandbox", sandbox_policy(json!([{"key": "network.allowedDomains", "value": ["github.com"]}]))),
     );
-    // the bundled safety pack sets sandbox entries too
-    p.forge_yaml(json!({"packs": {"remove": ["safety"]}}));
     p.file("app.txt", "x\n").commit("init");
     p.apply();
 

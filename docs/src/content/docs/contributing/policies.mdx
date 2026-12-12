@@ -112,12 +112,16 @@ file kinds on [Schemas](../../reference/schemas/#command); their format is in
 ## Sandbox
 
 ```yaml
-# packs/safety/policies/sandbox.yaml (excerpt)
+# packs/testcontainers/policies/sandbox-docker.yaml (excerpt)
 sandbox:
-  - {key: enabled, value: true}
-  - key: network.allowedDomains
-    value: [registry.npmjs.org, pypi.org, files.pythonhosted.org, github.com]
+  - key: network.allowUnixSockets
+    value: ["{docker-socket}"]
+    os: macos
+  - {key: network.allowLocalBinding, value: true, os: macos}
 ```
+
+No bundled pack turns the sandbox on: that is the person's choice (Claude Code's `/sandbox`). A pack's entries say what
+its stack needs to work inside one.
 
 Each entry is written under `sandbox.<key>` of the level's settings (at project level in
 `.claude/settings.local.json`, since sandbox values are this machine's). `os` limits an entry to one system. Two lists
