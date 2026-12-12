@@ -1,0 +1,85 @@
+description: "Manifests use no apiVersion that Kubernetes stopped serving (Deprecated API Migration Guide): extensions/v1beta1 and apps/v1beta1|v1beta2 workloads -> apps/v1, NetworkPolicy -> networking.k8s.io/v1 (1.16); v1beta1 Ingress, IngressClass, CRD, webhooks, RBAC, PriorityClass, Lease, CSR, storage, APIService, reviews -> v1 (1.22); batch/v1beta1 CronJob, policy/v1beta1 PDB, discovery/events/node v1beta1 -> v1, autoscaling/v2beta1 -> autoscaling/v2, PodSecurityPolicy removed -> Pod Security Admission (1.25); autoscaling/v2beta2 (1.26); storage v1beta1 CSIStorageCapacity (1.27); flowcontrol v1beta1-v1beta3 -> flowcontrol.apiserver.k8s.io/v1 (1.26-1.32). kubectl convert -f <file> --output-version <group>/<version> rewrites an object."
+scope: {language: yaml, files: ["**/*.yaml", "**/*.yml", "!**/templates/**"]}
+enforce:
+  - ast-grep:
+      rule:
+        kind: block_mapping_pair
+        has: {field: key, regex: "^[\"']?apiVersion[\"']?$"}
+        inside: {kind: block_mapping, inside: {kind: block_node, inside: {kind: document}}}
+        any:
+          # 1.16 and 1.22 (Ingress)
+          - all:
+              - has: {field: value, regex: "^[\"']?extensions/v1beta1[\"']?$"}
+              - inside: {kind: block_mapping, has: {kind: block_mapping_pair, all: [has: {field: key, regex: "^[\"']?kind[\"']?$"}, has: {field: value, regex: "^[\"']?(DaemonSet|Deployment|ReplicaSet|NetworkPolicy|PodSecurityPolicy|Ingress)[\"']?$"}]}}
+          - all:
+              - has: {field: value, regex: "^[\"']?apps/v1beta[12][\"']?$"}
+              - inside: {kind: block_mapping, has: {kind: block_mapping_pair, all: [has: {field: key, regex: "^[\"']?kind[\"']?$"}, has: {field: value, regex: "^[\"']?(DaemonSet|Deployment|StatefulSet|ReplicaSet)[\"']?$"}]}}
+          # 1.22
+          - all:
+              - has: {field: value, regex: "^[\"']?networking\\.k8s\\.io/v1beta1[\"']?$"}
+              - inside: {kind: block_mapping, has: {kind: block_mapping_pair, all: [has: {field: key, regex: "^[\"']?kind[\"']?$"}, has: {field: value, regex: "^[\"']?(Ingress|IngressClass)[\"']?$"}]}}
+          - all:
+              - has: {field: value, regex: "^[\"']?admissionregistration\\.k8s\\.io/v1beta1[\"']?$"}
+              - inside: {kind: block_mapping, has: {kind: block_mapping_pair, all: [has: {field: key, regex: "^[\"']?kind[\"']?$"}, has: {field: value, regex: "^[\"']?(MutatingWebhookConfiguration|ValidatingWebhookConfiguration)[\"']?$"}]}}
+          - all:
+              - has: {field: value, regex: "^[\"']?apiextensions\\.k8s\\.io/v1beta1[\"']?$"}
+              - inside: {kind: block_mapping, has: {kind: block_mapping_pair, all: [has: {field: key, regex: "^[\"']?kind[\"']?$"}, has: {field: value, regex: "^[\"']?CustomResourceDefinition[\"']?$"}]}}
+          - all:
+              - has: {field: value, regex: "^[\"']?apiregistration\\.k8s\\.io/v1beta1[\"']?$"}
+              - inside: {kind: block_mapping, has: {kind: block_mapping_pair, all: [has: {field: key, regex: "^[\"']?kind[\"']?$"}, has: {field: value, regex: "^[\"']?APIService[\"']?$"}]}}
+          - all:
+              - has: {field: value, regex: "^[\"']?authentication\\.k8s\\.io/v1beta1[\"']?$"}
+              - inside: {kind: block_mapping, has: {kind: block_mapping_pair, all: [has: {field: key, regex: "^[\"']?kind[\"']?$"}, has: {field: value, regex: "^[\"']?TokenReview[\"']?$"}]}}
+          - all:
+              - has: {field: value, regex: "^[\"']?authorization\\.k8s\\.io/v1beta1[\"']?$"}
+              - inside: {kind: block_mapping, has: {kind: block_mapping_pair, all: [has: {field: key, regex: "^[\"']?kind[\"']?$"}, has: {field: value, regex: "^[\"']?(LocalSubjectAccessReview|SelfSubjectAccessReview|SubjectAccessReview|SelfSubjectRulesReview)[\"']?$"}]}}
+          - all:
+              - has: {field: value, regex: "^[\"']?certificates\\.k8s\\.io/v1beta1[\"']?$"}
+              - inside: {kind: block_mapping, has: {kind: block_mapping_pair, all: [has: {field: key, regex: "^[\"']?kind[\"']?$"}, has: {field: value, regex: "^[\"']?CertificateSigningRequest[\"']?$"}]}}
+          - all:
+              - has: {field: value, regex: "^[\"']?coordination\\.k8s\\.io/v1beta1[\"']?$"}
+              - inside: {kind: block_mapping, has: {kind: block_mapping_pair, all: [has: {field: key, regex: "^[\"']?kind[\"']?$"}, has: {field: value, regex: "^[\"']?Lease[\"']?$"}]}}
+          - all:
+              - has: {field: value, regex: "^[\"']?rbac\\.authorization\\.k8s\\.io/v1beta1[\"']?$"}
+              - inside: {kind: block_mapping, has: {kind: block_mapping_pair, all: [has: {field: key, regex: "^[\"']?kind[\"']?$"}, has: {field: value, regex: "^[\"']?(ClusterRole|ClusterRoleBinding|Role|RoleBinding)[\"']?$"}]}}
+          - all:
+              - has: {field: value, regex: "^[\"']?scheduling\\.k8s\\.io/v1beta1[\"']?$"}
+              - inside: {kind: block_mapping, has: {kind: block_mapping_pair, all: [has: {field: key, regex: "^[\"']?kind[\"']?$"}, has: {field: value, regex: "^[\"']?PriorityClass[\"']?$"}]}}
+          # 1.22 and 1.27 (CSIStorageCapacity)
+          - all:
+              - has: {field: value, regex: "^[\"']?storage\\.k8s\\.io/v1beta1[\"']?$"}
+              - inside: {kind: block_mapping, has: {kind: block_mapping_pair, all: [has: {field: key, regex: "^[\"']?kind[\"']?$"}, has: {field: value, regex: "^[\"']?(CSIDriver|CSINode|StorageClass|VolumeAttachment|CSIStorageCapacity)[\"']?$"}]}}
+          # 1.25
+          - all:
+              - has: {field: value, regex: "^[\"']?batch/v1beta1[\"']?$"}
+              - inside: {kind: block_mapping, has: {kind: block_mapping_pair, all: [has: {field: key, regex: "^[\"']?kind[\"']?$"}, has: {field: value, regex: "^[\"']?CronJob[\"']?$"}]}}
+          - all:
+              - has: {field: value, regex: "^[\"']?discovery\\.k8s\\.io/v1beta1[\"']?$"}
+              - inside: {kind: block_mapping, has: {kind: block_mapping_pair, all: [has: {field: key, regex: "^[\"']?kind[\"']?$"}, has: {field: value, regex: "^[\"']?EndpointSlice[\"']?$"}]}}
+          - all:
+              - has: {field: value, regex: "^[\"']?events\\.k8s\\.io/v1beta1[\"']?$"}
+              - inside: {kind: block_mapping, has: {kind: block_mapping_pair, all: [has: {field: key, regex: "^[\"']?kind[\"']?$"}, has: {field: value, regex: "^[\"']?Event[\"']?$"}]}}
+          - all:
+              - has: {field: value, regex: "^[\"']?policy/v1beta1[\"']?$"}
+              - inside: {kind: block_mapping, has: {kind: block_mapping_pair, all: [has: {field: key, regex: "^[\"']?kind[\"']?$"}, has: {field: value, regex: "^[\"']?(PodDisruptionBudget|PodSecurityPolicy)[\"']?$"}]}}
+          - all:
+              - has: {field: value, regex: "^[\"']?node\\.k8s\\.io/v1beta1[\"']?$"}
+              - inside: {kind: block_mapping, has: {kind: block_mapping_pair, all: [has: {field: key, regex: "^[\"']?kind[\"']?$"}, has: {field: value, regex: "^[\"']?RuntimeClass[\"']?$"}]}}
+          # 1.25 (v2beta1) and 1.26 (v2beta2)
+          - all:
+              - has: {field: value, regex: "^[\"']?autoscaling/v2beta[12][\"']?$"}
+              - inside: {kind: block_mapping, has: {kind: block_mapping_pair, all: [has: {field: key, regex: "^[\"']?kind[\"']?$"}, has: {field: value, regex: "^[\"']?HorizontalPodAutoscaler[\"']?$"}]}}
+          # 1.26 (v1beta1), 1.29 (v1beta2), 1.32 (v1beta3)
+          - all:
+              - has: {field: value, regex: "^[\"']?flowcontrol\\.apiserver\\.k8s\\.io/v1beta[123][\"']?$"}
+              - inside: {kind: block_mapping, has: {kind: block_mapping_pair, all: [has: {field: key, regex: "^[\"']?kind[\"']?$"}, has: {field: value, regex: "^[\"']?(FlowSchema|PriorityLevelConfiguration)[\"']?$"}]}}
+tests:
+  match:
+    - files: {deploy/ingress.yaml: "apiVersion: extensions/v1beta1\nkind: Ingress\nmetadata:\n  name: web\n"}
+    - files: {deploy/cron.yaml: "apiVersion: batch/v1beta1\nkind: CronJob\nmetadata:\n  name: nightly\n"}
+    - files: {deploy/all.yaml: "apiVersion: v1\nkind: Service\nmetadata:\n  name: web\n---\napiVersion: policy/v1beta1\nkind: PodDisruptionBudget\nmetadata:\n  name: web\n"}
+    - files: {deploy/hpa.yaml: "kind: HorizontalPodAutoscaler\napiVersion: \"autoscaling/v2beta2\"\nmetadata:\n  name: web\n"}
+  no_match:
+    - files: {deploy/ingress.yaml: "apiVersion: networking.k8s.io/v1\nkind: Ingress\nmetadata:\n  name: web\n"}
+    - files: {deploy/hpa.yaml: "apiVersion: autoscaling/v2\nkind: HorizontalPodAutoscaler\nmetadata:\n  name: web\nspec:\n  scaleTargetRef:\n    apiVersion: apps/v1beta2\n    kind: Deployment\n    name: web\n"}
+    - files: {deploy/crd.yaml: "apiVersion: batch/v1beta1\nkind: Widget\nmetadata:\n  name: custom\n"}

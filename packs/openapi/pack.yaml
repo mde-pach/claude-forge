@@ -1,6 +1,10 @@
 description: OpenAPI documents, whatever the language that serves them.
 when:
-  files: ["**/openapi.yaml", "**/openapi.yml", "**/openapi.json", "redocly.yaml", ".spectral.yaml", ".spectral.yml", ".spectral.json"]
+  any:
+    - files: ["**/openapi.yaml", "**/openapi.yml", "**/openapi.json", "**/swagger.json", "redocly.yaml", ".spectral.yaml", ".spectral.yml", ".spectral.json"]
+    # any other name (api.yaml, *.openapi.yaml, swagger.yaml): the document's own version field
+    - content: {files: ["**/*.yaml", "**/*.yml"], pattern: '^(openapi:\s*["'']?3\.|swagger:\s*["'']?2\.0)'}
+    - content: {files: ["**/*.json"], pattern: '"(openapi"\s*:\s*"3\.[0-9]+\.[0-9]+|swagger"\s*:\s*"2\.0)"'}
 code:
   - kind: check
     name: openapi-specs

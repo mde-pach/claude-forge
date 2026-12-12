@@ -1,0 +1,14 @@
+description: "image:, services:, cache:, before_script: and after_script: shared by all jobs go under default:, not at the top level (GitLab deprecated the global form)."
+scope: {language: yaml, files: [".gitlab-ci.yml", ".gitlab/ci/**/*.yml", ".gitlab/ci/**/*.yaml"]}
+enforce:
+  - ast-grep:
+      rule:
+        kind: block_mapping_pair
+        has: {field: key, regex: "^[\"']?(image|services|cache|before_script|after_script)[\"']?$"}
+        inside: {kind: block_mapping, inside: {kind: block_node, inside: {kind: document}}}
+tests:
+  match:
+    - files: {.gitlab-ci.yml: "image: python:3.13\ntest:\n  script: pytest\n"}
+    - files: {.gitlab-ci.yml: "before_script:\n  - pip install -r requirements.txt\ntest:\n  script: pytest\n"}
+  no_match:
+    - files: {.gitlab-ci.yml: "default:\n  image: python:3.13\n  before_script:\n    - pip install -r requirements.txt\ntest:\n  image: python:3.12\n  script: pytest\n"}

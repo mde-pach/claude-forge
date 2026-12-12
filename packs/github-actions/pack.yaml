@@ -4,6 +4,12 @@ when:
 norms:
   - text: |
       GitHub Actions. Actions are pinned to a full commit SHA with the version in a comment (`uses: actions/checkout@<sha> # v5`), never a tag or branch, which can be moved.
+    when:
+      not: {files: [".github/workflows/actions.lock"]}
+  - text: |
+      GitHub Actions. The workflows' actions are locked in `.github/workflows/actions.lock`, which `gh actions-lock` writes (never by hand): a workflow on the lockfile names actions by tag, and after adding, removing or bumping a `uses:` dependency, `gh actions-lock` runs again. Reusable workflow calls (`jobs.<id>.uses`) are not covered by the lockfile: they take a full commit SHA.
+    when:
+      files: [".github/workflows/actions.lock"]
   - text: |
       Workflows set `permissions: {}` at the top and grant each job only what it needs.
   - text: |

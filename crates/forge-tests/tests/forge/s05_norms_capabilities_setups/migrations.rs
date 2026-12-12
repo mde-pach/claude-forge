@@ -382,4 +382,21 @@ fn s05_107_j_a_move_keyed_on_a_detected_fact_or_a_file_line_reaches_only_the_pro
 
     use_guide(&berry, "migrate-yarn-berry").exit(1).stderr_has("No capability named");
     use_guide(&berry, "migrate-node-lts").exit(1).stderr_has("No capability named");
+
+    // Ecosystems whose versions Forge does not read get their moves from file lines: a Compose file with a top-level
+    // version, a golangci-lint config without version "2", a Laravel 10 constraint, a tfsec:ignore comment
+    let files = Project::new();
+    files.file("compose.yaml", "version: \"3.8\"\nservices:\n  web:\n    image: nginx\n");
+    files.file("go.mod", "module example.com/app\n\ngo 1.25\n");
+    files.file(".golangci.yml", "linters:\n  disable-all: true\n");
+    files.file("composer.json", "{\n  \"require\": {\n    \"laravel/framework\": \"^10.48\"\n  }\n}\n");
+    files.file("main.tf", "resource \"aws_s3_bucket\" \"b\" { # tfsec:ignore:aws-s3-enable-versioning\n}\n");
+
+    files.apply();
+
+    use_guide(&files, "migrate-compose-specification").success().stdout_has("compose-file/version-and-name");
+    use_guide(&files, "migrate-golangci-lint-v2").success().stdout_has("golangci-lint migrate");
+    use_guide(&files, "migrate-laravel-11").success().stdout_has("laravel.com/docs/11.x/upgrade");
+    use_guide(&files, "migrate-tfsec-to-trivy").success().stdout_has("tfsec-to-trivy-migration-guide");
+    use_guide(&files, "migrate-laravel-12").exit(1).stderr_has("No capability named");
 }

@@ -1,0 +1,18 @@
+description: "stages: and default_stages: name pre-commit, pre-push and pre-merge-commit, not the deprecated commit, push and merge-commit. pre-commit migrate-config renames them."
+scope: {language: yaml, files: [".pre-commit-config.yaml"]}
+severity: advice
+enforce:
+  - ast-grep:
+      rule:
+        kind: flow_node
+        regex: "^[\"']?(commit|push|merge-commit)[\"']?$"
+        inside:
+          kind: block_mapping_pair
+          stopBy: end
+          has: {field: key, regex: "^[\"']?(default_)?stages[\"']?$"}
+tests:
+  match:
+    - files: {.pre-commit-config.yaml: "default_stages: [commit]\nrepos:\n  - repo: https://github.com/pre-commit/pre-commit-hooks\n    rev: v6.0.0\n    hooks:\n      - id: trailing-whitespace\n"}
+    - files: {.pre-commit-config.yaml: "repos:\n  - repo: local\n    hooks:\n      - id: tests\n        name: tests\n        entry: make test\n        language: system\n        stages:\n          - push\n"}
+  no_match:
+    - files: {.pre-commit-config.yaml: "default_stages: [pre-commit, pre-push]\nrepos:\n  - repo: local\n    hooks:\n      - id: commit\n        name: commit\n        entry: ./commit.sh\n        language: script\n"}

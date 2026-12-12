@@ -1,0 +1,14 @@
+description: "Scripts, Makefiles and CI run `docker compose` (the Compose plugin), not `docker-compose`: Compose v1 is retired, and Docker supports the standalone docker-compose binary only for backward compatibility."
+scope: {files: ["Makefile", "**/Makefile", "**/*.mk", "**/*.sh", ".github/workflows/*.yml", ".github/workflows/*.yaml", ".gitlab-ci.yml"]}
+severity: advice
+enforce:
+  - grep:
+      pattern: '(^|[\s;&|(`"''])docker-compose\s+[-a-z]'
+tests:
+  match:
+    - files: {Makefile: "up:\n\tdocker-compose up -d\n"}
+    - files: {scripts/test.sh: "#!/bin/sh\nset -e\ndocker-compose -f compose.ci.yaml run --rm api pytest\n"}
+    - files: {.github/workflows/ci.yml: "jobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: docker-compose build\n"}
+  no_match:
+    - files: {Makefile: "up:\n\tdocker compose up -d\n"}
+    - files: {scripts/test.sh: "#!/bin/sh\ndocker compose -f docker-compose.yml config --quiet\n"}

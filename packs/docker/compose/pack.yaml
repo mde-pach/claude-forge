@@ -22,6 +22,25 @@ settings:
       description: "Compose services that run from an image but that no test depends on (a mock server\nthe developers browse, a log shipper): not third-party services to start with\nTestcontainers."
 # The offers' code (§3.5): the third-party services the root's Compose files run that a language's
 # code uses, for the Testcontainers advice and setups.
+migrations:
+  - name: compose-specification
+    from: Compose file format 2.x/3.x (top-level version:, docker-compose)
+    to: the Compose Specification (docker compose, Compose v2/v5)
+    when:
+      content: {files: ["**/compose*.yml", "**/compose*.yaml", "**/docker-compose*.yml", "**/docker-compose*.yaml"], pattern: '^version:\s*["'']?[0-9]'}
+    guide: |
+      Compose v2 and v5 (`docker compose`) read every Compose file as the Compose Specification; Compose v1
+      (`docker-compose`, Python) is no longer maintained.
+      - Run `docker compose <command>` in scripts, Makefiles and CI. Docker keeps the standalone `docker-compose`
+        binary only for backward compatibility.
+      - Remove the top-level `version:`. Compose ignores it, warns that it is obsolete, and validates against the
+        most recent schema.
+      - A file in format 1 (no top-level `services:`) does not run on v2 or v5: put the services under `services:`.
+    sources:
+      - "https://docs.docker.com/compose/intro/history/"
+      - "https://docs.docker.com/reference/compose-file/version-and-name/"
+      - "https://docs.docker.com/compose/install/standalone/"
+      - "https://docs.docker.com/retired/"
 code:
   - kind: check
     name: testcontainers-advice

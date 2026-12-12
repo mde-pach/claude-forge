@@ -1,0 +1,20 @@
+description: "A GitLab Pages job sets the folder with pages: publish:, not the job-level publish: keyword (deprecated)."
+scope: {language: yaml, files: [".gitlab-ci.yml", ".gitlab/ci/**/*.yml", ".gitlab/ci/**/*.yaml"]}
+enforce:
+  - ast-grep:
+      rule:
+        kind: block_mapping_pair
+        has: {field: key, regex: "^[\"']?publish[\"']?$"}
+        inside:
+          kind: block_mapping
+          inside:
+            kind: block_node
+            inside:
+              kind: block_mapping_pair
+              not: {has: {field: key, regex: "^[\"']?(variables|workflow|default|include|stages|spec)[\"']?$"}}
+              inside: {kind: block_mapping, inside: {kind: block_node, inside: {kind: document}}}
+tests:
+  match:
+    - files: {.gitlab-ci.yml: "pages:\n  script: make site\n  publish: site\n"}
+  no_match:
+    - files: {.gitlab-ci.yml: "deploy-site:\n  script: make site\n  pages:\n    publish: site\n"}

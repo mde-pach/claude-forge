@@ -1,6 +1,27 @@
 description: Helm charts, linted and rendered.
 when:
   files: ["**/Chart.yaml"]
+migrations:
+  - name: helm-4
+    from: Helm 3
+    to: Helm 4
+    when:
+      any:
+        - content: {files: [".github/workflows/*.yml", ".github/workflows/*.yaml", ".gitlab-ci.yml", "Makefile", "**/Makefile", "**/*.mk", "**/*.sh"], pattern: 'helm\s.*\s--(atomic|force)(\s|=|$)'}
+        - content: {files: [".github/workflows/*.yml", ".github/workflows/*.yaml", ".gitlab-ci.yml", "Makefile", "**/Makefile", "**/*.sh", "**/Dockerfile", "**/*.Dockerfile"], pattern: 'get\.helm\.sh/helm-v3\.'}
+    guide: |
+      Helm 4 manages existing Helm 3 releases and v2 charts without migration steps. Helm 3 gets security fixes
+      only, and none after February 10th, 2027.
+      - In scripts and CI, `--atomic` is `--rollback-on-failure` and `--force` is `--force-replace` (the old flags
+        still work but print a deprecation warning).
+      - `--post-renderer` takes the name of a post-renderer plugin, not an executable path.
+      - `helm registry login` takes a domain name only, not a full URL.
+      - New releases default to server-side apply; upgrades and rollbacks keep the release's previous apply
+        method (`--server-side` overrides it).
+      - `helm template --hide-notes` and `--render-subchart-notes` do nothing and go away in Helm 5: drop them.
+    sources:
+      - "https://helm.sh/docs/overview/"
+      - "https://helm.sh/blog/helm-v3-end-of-life"
 code:
   - kind: check
     name: helm

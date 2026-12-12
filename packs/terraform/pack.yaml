@@ -10,6 +10,43 @@ norms:
       Inline scanner suppressions (`#trivy:ignore:`, `#tfsec:ignore:`, `#checkov:skip=`, `# tflint-ignore:`) may not increase.
   - text: |
       State (`*.tfstate`, `*.tfstate.backup`), `.terraform/` and `crash.log` are never committed; `.terraform.lock.hcl` is.
+migrations:
+  - name: tfsec-to-trivy
+    from: tfsec
+    to: Trivy's misconfiguration scan (trivy config)
+    when:
+      any:
+        - files: ["**/.tfsec/config.yml", "**/.tfsec/config.json", "**/.tfsec/*_tfchecks.yaml", "**/.tfsec/*_tfchecks.json"]
+        - content: {files: ["**/*.tf"], pattern: '(#|//)\s*tfsec:ignore:'}
+        - content: {files: [".github/workflows/*.yml", ".github/workflows/*.yaml"], pattern: 'uses:\s*["'']?aquasecurity/tfsec-action@'}
+    guide: |
+      tfsec's maintainers direct its users to Trivy, which runs the same Terraform checks; Forge already runs it
+      (terraform/misconfig).
+      - `tfsec <dir>` is `trivy config <dir>`; `--tf-vars-file <file>` is `--tf-vars <file>`; `--format` works as
+        before.
+      - Inline ignores are `#trivy:ignore:<id>` comments, with the check's ID, long ID or alias.
+      - Trivy's custom checks are Rego files given with `--config-check`.
+      - Replace the tfsec step in CI and pre-commit, then remove `.tfsec/` once nothing reads it.
+    sources:
+      - "https://github.com/aquasecurity/tfsec/blob/master/tfsec-to-trivy-migration-guide.md"
+      - "https://github.com/aquasecurity/tfsec/blob/master/README.md"
+      - "https://github.com/aquasecurity/trivy/blob/main/docs/guide/scanner/misconfiguration/config/config.md"
+  - name: terraform-1
+    from: Terraform 0.x
+    to: Terraform 1.x
+    when:
+      content: {files: ["**/*.tf"], pattern: 'required_version\s*=\s*"\s*(=|~>)?\s*0\.|required_version\s*=\s*"[^"]*<\s*(0\.|1\.0(\.0)?\s*("|,))'}
+    guide: |
+      Terraform 1.0 is a direct continuation of 0.15 and needs no special step from 0.15. From 0.14 it is one
+      step, following the 0.15 upgrade guide.
+      - On 0.13 or older, upgrade one major at a time to 0.14 first, on each line's latest patch release. 0.12
+        and 0.13 have `terraform 0.12upgrade` and `terraform 0.13upgrade` to rewrite the configuration.
+      - Then raise `required_version` (and CI's Terraform version) to a 1.x constraint.
+    sources:
+      - "https://developer.hashicorp.com/terraform/language/v1.1.x/upgrade-guides/1-0"
+      - "https://developer.hashicorp.com/terraform/language/v1.1.x/upgrade-guides/0-15"
+      - "https://developer.hashicorp.com/terraform/language/v1.1.x/upgrade-guides/0-13"
+      - "https://developer.hashicorp.com/terraform/language/v1.1.x/upgrade-guides/0-12"
 code:
   - kind: check
     name: tflint

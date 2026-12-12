@@ -1,0 +1,13 @@
+description: "Workflows use the majors of GitHub's own actions that run on Node 24: checkout, setup-node, setup-java and cache v5+, setup-python and setup-go v6+, upload-artifact v6+, download-artifact v7+, github-script v8+. Node 20 left the runners on September 23rd, 2026, and GitHub asks users to update to the action versions that run on Node 24."
+scope: {files: [".github/workflows/*.yml", ".github/workflows/*.yaml", ".github/actions/**/action.yml", ".github/actions/**/action.yaml"]}
+severity: advice
+enforce:
+  - grep:
+      pattern: 'uses:\s*["'']?actions/((checkout|setup-node|setup-java|cache)@(v[1-4](\.[0-9]+)*["'']?(\s|$)|[0-9a-f]{40}["'']?\s+#\s*v?[1-4](\.|\s|$))|(setup-python|setup-go)@(v[1-5](\.[0-9]+)*["'']?(\s|$)|[0-9a-f]{40}["'']?\s+#\s*v?[1-5](\.|\s|$))|upload-artifact@(v[45](\.[0-9]+)*["'']?(\s|$)|[0-9a-f]{40}["'']?\s+#\s*v?[45](\.|\s|$))|download-artifact@(v[4-6](\.[0-9]+)*["'']?(\s|$)|[0-9a-f]{40}["'']?\s+#\s*v?[4-6](\.|\s|$))|github-script@(v[1-7](\.[0-9]+)*["'']?(\s|$)|[0-9a-f]{40}["'']?\s+#\s*v?[1-7](\.|\s|$)))'
+tests:
+  match:
+    - files: {.github/workflows/ci.yml: "jobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n"}
+    - files: {.github/workflows/ci.yml: "jobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0\n"}
+    - files: {.github/workflows/ci.yml: "jobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/download-artifact@v6\n"}
+  no_match:
+    - files: {.github/workflows/ci.yml: "jobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v5\n      - uses: actions/setup-python@v6\n      - uses: actions/download-artifact@v7\n      - uses: actions/github-script@v8\n"}

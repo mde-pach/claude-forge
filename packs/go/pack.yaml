@@ -1,3 +1,25 @@
 description: Go modules.
 when:
   files: ["**/go.mod"]
+migrations:
+  - name: golangci-lint-v2
+    from: golangci-lint v1 configuration
+    to: golangci-lint v2 configuration
+    when:
+      all:
+        - files: ["**/.golangci.yml", "**/.golangci.yaml", "**/.golangci.toml", "**/.golangci.json"]
+        - not:
+            content: {files: ["**/.golangci.yml", "**/.golangci.yaml", "**/.golangci.toml", "**/.golangci.json"], pattern: '^(version\s*[:=]\s*["'']?2|\s*"version"\s*:\s*"2")'}
+    guide: |
+      `golangci-lint migrate` (run with a v2 binary) rewrites the config and saves the old one as
+      `<name>.bck.<ext>`. It does not carry over comments, deprecated options or unknown fields: put the comments
+      back by hand.
+      - The file declares `version: "2"`.
+      - `linters.disable-all: true` is `linters.default: none`, and `enable-all: true` is `linters.default: all`.
+      - gci, gofmt, gofumpt and goimports move to `formatters`; gosimple and stylecheck are merged into
+        staticcheck.
+      - `linters-settings` splits into `linters.settings` and `formatters.settings`; `issues.exclude-rules` is
+        `linters.exclusions.rules`; `issues.exclude-dirs` and `run.skip-dirs` become `linters.exclusions.paths`.
+      - Removed linters (deadcode, golint, scopelint, structcheck, varcheck, ...) go; in scripts and CI,
+        `--out-format` is replaced by `--output.<format>.path` flags.
+    sources: ["https://golangci-lint.run/docs/product/migration-guide/"]

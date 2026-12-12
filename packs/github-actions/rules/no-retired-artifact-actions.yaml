@@ -1,0 +1,11 @@
+description: "Workflows use actions/upload-artifact and actions/download-artifact v4 or later: v1 and v2 fail since June 30th, 2024 and v3 since January 30th, 2025. v4 artifacts are immutable (jobs upload under distinct names, or overwrite: true; actions/upload-artifact/merge combines them), and hidden files are left out unless include-hidden-files: true."
+scope: {files: [".github/workflows/*.yml", ".github/workflows/*.yaml", ".github/actions/**/action.yml", ".github/actions/**/action.yaml"]}
+enforce:
+  - grep:
+      pattern: 'uses:\s*["'']?actions/(upload|download)-artifact@(v[1-3](\.[0-9]+)*["'']?(\s|$)|[0-9a-f]{40}["'']?\s+#\s*v?[1-3](\.|\s|$))'
+tests:
+  match:
+    - files: {.github/workflows/ci.yml: "jobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/upload-artifact@v3\n        with:\n          name: dist\n          path: dist\n"}
+    - files: {.github/workflows/ci.yml: "jobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/download-artifact@9bc31d5ccc31df68ecc42ccf4149144866c47d8a # v3.0.2\n"}
+  no_match:
+    - files: {.github/workflows/ci.yml: "jobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2\n      - uses: actions/upload-artifact/merge@v4\n"}
