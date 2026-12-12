@@ -4,6 +4,32 @@ when:
 norms:
   - tools: [vitest]
     text: |
-      Vitest 4. Several test setups are `test.projects` in `vitest.config.*`; a `vitest.workspace.*` file is ignored. Parallelism is set with `maxWorkers`.
+      Vitest 4 and later. Several test setups are `test.projects` in `vitest.config.*`; a `vitest.workspace.*` file is ignored. Parallelism is set with `maxWorkers`.
     when:
       dep: {ecosystem: npm, name: vitest, version: '>=4.0.0'}
+migrations:
+  - name: vitest-4
+    from: a Vitest older than 4
+    to: Vitest 4
+    when:
+      dep: {ecosystem: npm, name: vitest, version: "<4.0.0"}
+    guide: |
+      Vitest 4 needs Vite 6 and Node 20 at least. There is no codemod.
+      - `vitest.workspace.*` is ignored: declare the setups as `test.projects` in `vitest.config.*`.
+      - `poolOptions` is removed: `maxThreads` and `maxForks` are `maxWorkers`.
+      - `coverage.all` and `coverage.extensions` are removed: list the files in `coverage.include`.
+      - Browser providers are separate packages (`@vitest/browser-playwright`, …).
+    sources: ["https://v4.vitest.dev/guide/migration"]
+  - name: vitest-5
+    from: Vitest 4
+    to: Vitest 5
+    when:
+      dep: {ecosystem: npm, name: vitest, version: ">=4.0.0 <5.0.0"}
+    guide: |
+      Vitest 5 needs Vite 6.4 and Node 22.12 at least; `vite` is a peer dependency. There is no codemod.
+      - `clearMocks` is on by default.
+      - `vi.mock` and `vi.hoisted` are at the top level of the file.
+      - An async assertion that is not awaited fails the test.
+      - `test.sequential` is removed (`concurrent: false`).
+      - Config files are not searched in parent directories.
+    sources: ["https://vitest.dev/guide/migration"]
