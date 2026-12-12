@@ -1,3 +1,16 @@
 description: MCP Python SDK servers.
 when:
   dep: {ecosystem: pypi, name: mcp}
+migrations:
+  - name: mcp-2
+    from: the MCP Python SDK 1
+    to: the MCP Python SDK 2
+    when:
+      dep: {ecosystem: pypi, name: mcp, version: "<2.0.0"}
+    guide: |
+      - `FastMCP` is `MCPServer`, imported from `mcp.server.mcpserver` (`mcp.server.fastmcp` no longer exists).
+      - Transport parameters move from the server's constructor to `run()` and the app methods; `mount_path` is removed.
+      - Protocol type fields are snake_case (`model_dump(by_alias=True)` gives the wire form); the types live in the
+        `mcp-types` package (`mcp.types` still imports them).
+      - `McpError` is `MCPError`; `httpx2` replaces `httpx` and `httpx-sse`; `streamablehttp_client` is removed.
+    sources: ["https://py.sdk.modelcontextprotocol.io/v2/migration/"]

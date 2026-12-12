@@ -86,7 +86,8 @@ migrations:
       - `parse_obj_as(T, x)` → `TypeAdapter(T).validate_python(x)`; settings move to the pydantic-settings package.
       - Optional fields with no default are required in v2: give `= None` where None is meant to be the default.
       - The `pydantic.v1` namespace keeps v1 code running while it is moved module by module.
-    sources: ["https://docs.pydantic.dev/latest/migration/"]
+      - Pydantic 1 does not support Python 3.14 and later: the move comes before that Python upgrade.
+    sources: ["https://pydantic.dev/docs/validation/latest/get-started/migration/", "https://pydantic.dev/docs/validation/latest/get-started/version-policy/"]
 settings:
   properties:
     untyped-packages:
