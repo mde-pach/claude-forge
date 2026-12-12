@@ -67,22 +67,9 @@ const ROWS: &[Row] = &[
         60,
     ),
     row("PostToolUse", Matcher::Kinds(&[K::Agent]), "post-tool", Levels::User, 30),
-    Row {
-        extra: Extra::AsyncRewake,
-        ..row(
-            "PostToolUse",
-            Matcher::Kinds(&[K::Edit, K::Shell, K::ServerOther]),
-            "post-tool-types",
-            Levels::Project,
-            300,
-        )
-    },
     row("PostToolUseFailure", Matcher::Kinds(&[K::Shell]), "post-tool", Levels::Project, 60),
-    Row {
-        extra: Extra::AsyncRewake,
-        ..row("PostToolUseFailure", Matcher::Kinds(&[K::Shell]), "post-tool-types", Levels::Project, 300)
-    },
     row("PostToolBatch", Matcher::None, "batch-end", Levels::Project, 30),
+    Row { extra: Extra::AsyncRewake, ..row("PostToolBatch", Matcher::None, "post-tool-types", Levels::Project, 300) },
     row("Stop", Matcher::None, "stop", Levels::Project, 600),
     row("PermissionRequest", Matcher::None, "permission", Levels::Both, 180),
     row("SubagentStart", Matcher::Fixed(REVIEWER), "subagent-start", Levels::Both, 30),

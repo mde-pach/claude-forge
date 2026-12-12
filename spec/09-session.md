@@ -259,9 +259,10 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
 
 ### Asynchronous type check (`post-tool-types`)
 
-- **09.66** The files a call changed (09.55: an edit tool's file; for a shell or server edit call, the files its
-  `post-tool` collected, waited for within the post-tool wait budget), collected as 09.57 and 09.58 say, are type
-  checked when an active rule's `typecheck` run judges them with the tool that serves their language's types (a
+- **09.66** Once a batch of calls has ended (PostToolBatch, so one call's error that a later call of the batch fixes
+  is never reported), the files its calls changed (09.55: an edit tool's file; for a shell or server edit call, the
+  files its `post-tool` collected, waited for within the post-tool wait budget), collected as 09.57 and 09.58 say,
+  each once, are type checked when an active rule's `typecheck` run judges them with the tool that serves their language's types (a
   run of another type checker, such as mypy where ty serves the types, gives no after-edit check): the hook asks
   the type service of each file's unit, with the language the tool serves (`serve.types.language`), for the
   errors the edit added against the file's text at the turn's base (HEAD before the first prompt; a file the base
@@ -397,10 +398,9 @@ Matchers named in angle brackets are generated from the tool-kind table and the 
 | PreToolUse | `<read>\|<edit>\|<server-other>\|<agent>\|<handback>\|<message>` | `pre-tool` | project, user | 180 s | |
 | PostToolUse | `<edit>\|Bash\|<server-other>\|<agent>` | `post-tool` | project | 60 s | |
 | PostToolUse | `<agent>` | `post-tool` | user | 30 s | |
-| PostToolUse | `<edit>\|Bash\|<server-other>` | `post-tool-types` | project | 300 s | `asyncRewake: true` |
 | PostToolUseFailure | `Bash` | `post-tool` | project | 60 s | |
-| PostToolUseFailure | `Bash` | `post-tool-types` | project | 300 s | `asyncRewake: true` |
 | PostToolBatch | | `batch-end` | project | 30 s | |
+| PostToolBatch | | `post-tool-types` | project | 300 s | `asyncRewake: true` |
 | Stop | | `stop` | project | 600 s | |
 | PermissionRequest | | `permission` | project, user | 180 s | |
 | SubagentStart | `quality-reviewer` | `subagent-start` | project, user | 30 s | |

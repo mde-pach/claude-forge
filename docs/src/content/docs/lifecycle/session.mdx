@@ -63,8 +63,10 @@ changed between snapshots taken before and after it — and runs an **after-edit
 ratchets and patterns, then the format and lint phases. Fixes (a formatter, safe lint fixes, a stale lock) are written
 at once. Findings are held until the batch of tool calls ends, then given to Claude as `path:line message`.
 
-Type errors come separately: the `post-tool-types` hook, which runs asynchronously, asks the unit's running type
-service for the errors the edit added against the turn's base, and wakes Claude with them. It never starts the
+Type errors come separately: once the batch of tool calls ends, the `post-tool-types` hook, which runs
+asynchronously, asks the unit's running type service for the errors the batch's edits added against the turn's base,
+and wakes Claude with them. Two edits of one batch are checked together, so an error the second one fixes is never
+reported. It never starts the
 service or runs a type checker itself.
 
 A file Claude writes outside the repository is judged with the project's rules, but its errors become advice; a file

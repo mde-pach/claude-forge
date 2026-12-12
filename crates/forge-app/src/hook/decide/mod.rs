@@ -448,7 +448,7 @@ pub(crate) fn decide(ctx: &Ctx<'_>) -> Decision {
         HookEvent::Prompt(p) => events::prompt(ctx, p),
         HookEvent::PreTool(call) => pre::pre_tool(ctx, call),
         HookEvent::PostTool(call, ended) => post::post_tool(ctx, call, *ended),
-        HookEvent::PostToolTypes(call) => post::post_tool_types(ctx, call),
+        HookEvent::PostToolTypes(calls) => post::post_tool_types(ctx, calls),
         HookEvent::BatchEnd(ids) => events::batch_end(ctx, ids),
         HookEvent::Stop(continuing) => stop::stop(ctx, *continuing),
         HookEvent::Permission(call) => agents::permission(ctx, call),

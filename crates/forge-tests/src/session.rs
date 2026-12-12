@@ -194,9 +194,10 @@ impl<'p> Session<'p> {
         self.hook("post-tool", "PostToolUseFailure", fields)
     }
 
-    /// The asynchronous type check after a call (`post-tool-types`).
-    pub fn post_tool_types(&self, call: &ToolCall, response: Value) -> HookResponse {
-        self.hook("post-tool-types", "PostToolUse", call_fields(call, Some(response)))
+    /// The asynchronous type check after a batch of `calls` (`post-tool-types` on PostToolBatch).
+    pub fn post_tool_types(&self, calls: &[&ToolCall]) -> HookResponse {
+        let calls: Vec<Value> = calls.iter().map(|c| call_fields(c, Some(json!({})))).collect();
+        self.hook("post-tool-types", "PostToolBatch", json!({"tool_calls": calls}))
     }
 
     /// PostToolBatch of `calls`, in the order they ran.

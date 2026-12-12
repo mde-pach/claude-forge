@@ -133,14 +133,19 @@ fn edit_change(input: &Value) -> EditChange {
 }
 
 fn call(input: &Input) -> Option<Call> {
-    let name = input.tool_name.clone().filter(|n| !n.is_empty())?;
-    let tool_input = if input.tool_input.is_object() { input.tool_input.clone() } else { json!({}) };
-    Some(Call {
-        id: input.tool_use_id.as_deref().and_then(safe).map(ToolUseId),
-        tool: tool_of(&name, &tool_input),
-        name,
-        input: tool_input,
-    })
+    call_from(input.tool_name.as_deref(), &input.tool_input, input.tool_use_id.as_deref())
+}
+
+/// One call of a PostToolBatch's `tool_calls`.
+fn batch_call(v: &Value) -> Option<Call> {
+    let text = |k: &str| v.get(k).and_then(Value::as_str);
+    call_from(text("tool_name"), v.get("tool_input").unwrap_or(&Value::Null), text("tool_use_id"))
+}
+
+fn call_from(name: Option<&str>, input: &Value, id: Option<&str>) -> Option<Call> {
+    let name = name.filter(|n| !n.is_empty())?.to_owned();
+    let tool_input = if input.is_object() { input.clone() } else { json!({}) };
+    Some(Call { id: id.and_then(safe).map(ToolUseId), tool: tool_of(&name, &tool_input), name, input: tool_input })
 }
 
 fn call_of(v: &Value) -> Option<ToolUseId> {
@@ -185,7 +190,7 @@ fn event(name: EventName, input: &Input, claude_event: &str) -> HookEvent {
             };
             call(input).map_or(incomplete, |c| HookEvent::PostTool(c, ended))
         }
-        EventName::PostToolTypes => call(input).map_or(incomplete, HookEvent::PostToolTypes),
+        EventName::PostToolTypes => HookEvent::PostToolTypes(input.tool_calls.iter().filter_map(batch_call).collect()),
         EventName::BatchEnd => HookEvent::BatchEnd(input.tool_calls.iter().filter_map(call_of).collect()),
         EventName::Stop => {
             HookEvent::Stop(if input.stop_hook_active { Continuing::AfterBlock } else { Continuing::Fresh })

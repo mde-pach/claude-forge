@@ -264,33 +264,36 @@ fn types_run(ctx: &Ctx<'_>) -> bool {
     }
 }
 
-/// The asynchronous type check after a call (09.66–09.68): the running type services' new errors in the files
-/// the call changed wake the agent.
-pub(super) fn post_tool_types(ctx: &Ctx<'_>, call: &Call) -> Decision {
+/// The asynchronous type check after a batch of calls (09.66–09.68): the running type services' errors in the
+/// files the batch's calls changed wake the agent, once the whole batch has landed.
+pub(super) fn post_tool_types(ctx: &Ctx<'_>, calls: &[Call]) -> Decision {
     let Some(project) = applied_project(ctx) else {
         return Decision::none();
     };
-    let snapshot = snapshot_id(ctx, call);
+    let snapshots: Vec<&ToolUseId> = calls.iter().filter_map(|c| snapshot_id(ctx, c)).collect();
     let planned = ctx.ports.plan().is_ok_and(|p| !p.type_units.is_empty());
     if !planned || !types_run(ctx) {
-        let collected = snapshot.filter(|id| matches!(ctx.ports.bash(id), Ok(Some(BashSnap::Changed { .. }))));
+        let collected =
+            snapshots.into_iter().filter(|id| matches!(ctx.ports.bash(id), Ok(Some(BashSnap::Changed { .. }))));
         return Decision::none().with(collected.map(|id| Effect::DropBash(id.clone())));
     }
     let mut effects = Vec::new();
-    let files = match (&call.tool, snapshot) {
-        (Tool::Edit { path: Some(p), .. }, _) => repo_path(ctx, &project.root, p).into_iter().collect(),
-        (_, Some(id)) => {
-            effects.push(Effect::DropBash(id.clone()));
-            match ctx.ports.collected(id) {
-                Ok(files) => files.unwrap_or_default(),
-                Err(e) => {
-                    effects.push(failed(&e, "The files the call changed could not be read"));
-                    Vec::new()
+    let mut files = Vec::new();
+    for call in calls {
+        match (&call.tool, snapshot_id(ctx, call)) {
+            (Tool::Edit { path: Some(p), .. }, _) => files.extend(repo_path(ctx, &project.root, p)),
+            (_, Some(id)) => {
+                effects.push(Effect::DropBash(id.clone()));
+                match ctx.ports.collected(id) {
+                    Ok(found) => files.extend(found.unwrap_or_default()),
+                    Err(e) => effects.push(failed(&e, "The files the call changed could not be read")),
                 }
             }
+            _ => {}
         }
-        _ => Vec::new(),
-    };
+    }
+    files.sort();
+    files.dedup();
     let files = judged(ctx, files);
     if files.is_empty() {
         return Decision::none().with(effects);

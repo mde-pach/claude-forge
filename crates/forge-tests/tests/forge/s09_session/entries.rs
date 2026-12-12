@@ -51,10 +51,9 @@ fn s09_1_apply_registers_exactly_the_hook_entries_of_its_level() {
         row(("PreToolUse", Some("Bash"), "pre-tool", 180, Some("block"), false)),
         row(("PreToolUse", Some("*"), "pre-tool", 180, None, false)),
         row(("PostToolUse", Some("*"), "post-tool", 60, None, false)),
-        row(("PostToolUse", Some("*"), "post-tool-types", 300, None, true)),
         row(("PostToolUseFailure", Some("Bash"), "post-tool", 60, None, false)),
-        row(("PostToolUseFailure", Some("Bash"), "post-tool-types", 300, None, true)),
         row(("PostToolBatch", None, "batch-end", 30, None, false)),
+        row(("PostToolBatch", None, "post-tool-types", 300, None, true)),
         row(("Stop", None, "stop", 600, None, false)),
         row(("PermissionRequest", None, "permission", 180, None, false)),
         row(("SubagentStart", Some("quality-reviewer"), "subagent-start", 30, None, false)),
@@ -99,10 +98,6 @@ fn s09_2_matchers_come_from_the_tool_kind_table() {
     let post = matcher_of("PostToolUse", "post-tool", None);
     for name in edit.iter().chain(&agent).chain(&["Bash"]) {
         assert!(post.iter().any(|m| m == name), "PostToolUse post-tool lacks {name}: {post:?}");
-    }
-    let types = matcher_of("PostToolUse", "post-tool-types", None);
-    for name in edit.iter().chain(&["Bash"]) {
-        assert!(types.iter().any(|m| m == name), "post-tool-types lacks {name}: {types:?}");
     }
 
     let known: Vec<&str> =

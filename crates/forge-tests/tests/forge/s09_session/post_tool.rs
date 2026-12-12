@@ -266,7 +266,7 @@ fn wake(s: &Session, p: &Project, secs: u64) -> Option<HookResponse> {
     let call = s.write("shop.py", "x: int = \"one\"\n");
     let mut got = None;
     wait_until(secs, || {
-        let r = s.post_tool_types(&call, json!({"type": "update"}));
+        let r = s.post_tool_types(&[&call]);
         let woke = r.run.code == 2;
         if woke {
             got = Some(r);
@@ -285,6 +285,27 @@ fn s09_66_the_type_check_wakes_the_agent_on_new_errors() {
     r.wakes("The edited files have type errors:");
     assert!(r.run.stderr.contains("shop.py"), "{r:?}");
     assert!(r.run.stderr.lines().count() <= 21, "{r:?}");
+    s.session_end("other");
+}
+
+#[test]
+fn s09_66_c_a_batch_is_checked_once_its_calls_have_all_landed() {
+    let p = forge_tests::fixtures::python_shop(&[("shop.py", "x: int = 1\n"), ("cart.py", "y: int = 1\n")]);
+    let s = p.session();
+    s.session_start("startup");
+    wake(&s, &p, 180).expect("the type check never woke the agent");
+    // Two calls of one batch: the first file's error stays, the second's is fixed by its own later edit.
+    p.file("shop.py", "x: int = \"one\"\n");
+    let broken = s.write("shop.py", "x: int = \"one\"\n");
+    let cart_bad = s.write("cart.py", "y: int = \"one\"\n");
+    p.file("cart.py", "y: int = 1\n");
+    let cart_fixed = s.write("cart.py", "y: int = 1\n");
+
+    let r = s.post_tool_types(&[&broken, &cart_bad, &cart_fixed]);
+
+    r.wakes("The edited files have type errors:");
+    assert!(r.run.stderr.contains("shop.py"), "{r:?}");
+    assert!(!r.run.stderr.contains("cart.py"), "an error a later call of the batch fixed was reported: {r:?}");
     s.session_end("other");
 }
 
@@ -313,7 +334,7 @@ fn s09_67_the_type_check_never_starts_the_service() {
     let s = p.session();
     p.file("shop.py", "x: int = \"one\"\n");
     let call = s.write("shop.py", "x: int = \"one\"\n");
-    s.post_tool_types(&call, json!({"type": "update"})).no_opinion();
+    s.post_tool_types(&[&call]).no_opinion();
     // A service started in the background shows its socket within the wait.
     let started = forge_tests::files::wait_until(2, || p.types_socket().is_some());
     assert!(!started, "the type check started a type service");
@@ -331,8 +352,8 @@ fn s09_68_unattended_sdk_sessions_and_the_typecheck_switch() {
     let sdk = s.clone().unattended();
     let call = sdk.write("shop.py", "x: int = \"one\"\n");
     p.file("shop.py", "x: int = \"one\"\n");
-    sdk.post_tool_types(&call, json!({})).no_opinion();
-    s.clone().env("FORGE_EDIT_TYPECHECK", "never").post_tool_types(&call, json!({})).no_opinion();
+    sdk.post_tool_types(&[&call]).no_opinion();
+    s.clone().env("FORGE_EDIT_TYPECHECK", "never").post_tool_types(&[&call]).no_opinion();
     p.file("shop.py", "x: int = 1\n");
     let always = sdk.clone().env("FORGE_EDIT_TYPECHECK", "always");
     wake(&always, &p, 60).expect("FORGE_EDIT_TYPECHECK=always did not run the check");

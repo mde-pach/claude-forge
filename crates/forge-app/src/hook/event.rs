@@ -295,8 +295,8 @@ pub(crate) enum HookEvent {
     PreTool(Call),
     /// PostToolUse / PostToolUseFailure.
     PostTool(Call, Ended),
-    /// The asynchronous type check after a call.
-    PostToolTypes(Call),
+    /// The asynchronous type check after a batch of calls (PostToolBatch): the batch's calls, in order.
+    PostToolTypes(Vec<Call>),
     /// PostToolBatch: the ids of the batch's calls, in order.
     BatchEnd(Vec<ToolUseId>),
     /// Stop.
