@@ -195,6 +195,35 @@ fn s09_63_a_clean_run_gives_nothing() {
     c.batch.no_opinion();
 }
 
+/// A rule whose check fails (exit 3, a Forge failure, 08.33) while `broken` exists, saying why on stderr.
+const BREAKS_RULE: &str = r#"
+description: Text files are checked.
+scope: {files: ["**/*.txt"]}
+enforce:
+  - run:
+      phase: lint
+      whole: {shell: "if [ -f broken ]; then echo 'config unreadable' >&2; exit 3; fi"}
+tests:
+  match: [{files: {a.txt: "x\n"}}]
+"#;
+
+#[test]
+fn s09_63_b_the_agent_is_told_once_which_rules_are_not_enforced_and_when_they_are_again() {
+    let p = ready(&[Pack::new("acme").rule("checked", BREAKS_RULE)]);
+    p.file("broken", "").commit("broken");
+    let s = p.session();
+    s.prompt("write");
+
+    let first = s.write_through("a.txt", "one\n");
+    first.post.has_context("Forge is not checking these rules now: acme/checked (");
+    first.post.has_context("config unreadable");
+    s.write_through("b.txt", "two\n").post.context_lacks("Forge is not checking");
+
+    fs::remove_file(p.path("broken")).expect("remove");
+    s.write_through("c.txt", "three\n").post.has_context("Forge checks every rule again.");
+    s.write_through("d.txt", "four\n").post.context_lacks("Forge checks every rule again.");
+}
+
 #[test]
 fn s09_64_the_batch_gives_the_last_run_per_file_within_the_lines_budget() {
     let p = ready(&[Pack::new("acme").rule("no-todo", TODO_RULE).rule("no-fixme", FIXME_RULE)]);

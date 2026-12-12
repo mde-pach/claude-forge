@@ -241,7 +241,12 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
   temporary directories) is judged with area `scratch`: only by rules with `scope.scratch`, and never rewritten.
 - **09.61** A call with a `tool_use_id` gives no findings itself: they are held for its batch.
 - **09.62** A call without a `tool_use_id` gives its findings at once, as context.
-- **09.63** A clean run, a run skipped for a missing tool, and a Forge failure give nothing to the agent.
+- **09.63** A clean run gives nothing to the agent. A rule an after-edit run was due to judge and could not (its tool
+  cannot run here, its machine condition does not hold, its check could not start, its type service did not answer,
+  its tool failed: the note it gives, 08.29, 08.33) is not enforced; one it judged is enforced again. When a run
+  changes which rules are not enforced, the agent is told at once, as context, in one line: `Forge is not checking
+  these rules now: <rule> (<why>); ….`, or `Forge checks every rule again.` when none is left. The session store
+  keeps what it was last told.
 
 ### PostToolBatch (`batch-end`)
 
@@ -426,7 +431,7 @@ permission prompt of an `ask`, terminal sequences, and the notes `forge status` 
 | reviews | each review: key, prompt, state, reviewer id, start time, answers refused | until closed or the session's sweep |
 | verdicts | per ask key: verdict, reason | the session |
 | reviewers | the ids of the session's reviewers | the session |
-| told | norms given and retracted, capabilities given, the turn's capabilities, trigger memory (kept task texts, once keys) | the session |
+| told | norms given and retracted, capabilities given, the turn's capabilities, trigger memory (kept task texts, once keys), the rules told as not enforced and why (09.63) | the session |
 | behaviour counts | per agent and behaviour policy: counts by kind, last counted call, quiet period end | the session |
 | held findings | per `tool_use_id`: files judged, findings | until its batch ends, or the held-findings sweep |
 | Bash snapshots | per `tool_use_id`: before tree, or skipped (until its post-tool); the files its post-tool collected, when the plan has a type check and `FORGE_EDIT_TYPECHECK` is not `never` (until its post-tool-types) | as said, or the Bash sweep |

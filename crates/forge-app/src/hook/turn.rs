@@ -299,6 +299,8 @@ pub(crate) struct RunSummary {
     pub notes: Vec<Note>,
     /// The files its formatter rewrote in place, and what rewrote them (08.24).
     pub formatted: Vec<(String, String)>,
+    /// Each rule the run was due to judge: `None` when it judged, else why it did not (09.63).
+    pub enforced: BTreeMap<String, Option<String>>,
 }
 
 /// What Stop decided.

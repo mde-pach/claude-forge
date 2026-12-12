@@ -48,6 +48,7 @@ fn perform_one(live: &Live<'_>, effect: Effect, notes: &mut Vec<Note>) -> Result
         }
         Effect::Told(memory) => store.set_told(&memory)?,
         Effect::NormsTold(told) => store.add_norms_told(&told)?,
+        Effect::NotEnforced(told) => store.set_not_enforced(&told)?,
         Effect::CapabilityLog(entries) => {
             if let Some(p) = &scope.project {
                 CapabilityLog::new(&world.home, &p.repo).append(&entries).map_err(|e| {

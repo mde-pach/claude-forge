@@ -10,7 +10,7 @@ mod post;
 mod pre;
 mod stop;
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use forge_capabilities::{CapabilityMemory, HookCall, LogEntry, TriggerOutcome};
@@ -284,6 +284,8 @@ pub(crate) enum Effect {
     Told(CapabilityMemory),
     /// Remember norm updates as told (05.11–05.13).
     NormsTold(Vec<String>),
+    /// Replace the rules told as not enforced (09.63).
+    NotEnforced(BTreeMap<String, String>),
     /// Append to the capability log.
     CapabilityLog(Vec<LogEntry>),
     /// Record a note.

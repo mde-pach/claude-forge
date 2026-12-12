@@ -103,6 +103,9 @@ fn give(
     if !run.advice.is_empty() {
         effects.push(Effect::Advice(run.advice.clone()));
     }
+    let (unenforced, told) = not_enforced(&ctx.state.not_enforced, run);
+    effects.extend(told);
+    let caps = join([unenforced, caps]);
     // After a Bash edit Claude Code says nothing of a file a hook rewrote: the formatter's rewrite is said (09.59).
     let caps = match &call.tool {
         Tool::Shell { .. } => join([caps, formatted(&run.formatted)]),
@@ -120,6 +123,28 @@ fn give(
             (Response::context(join([findings, caps])), effects)
         }
     }
+}
+
+/// What the agent is told of the rules not enforced (09.63), when this run changes it: the rules it judged leave
+/// the list, the ones it could not judge join it with why. One line, and the effect remembering it.
+fn not_enforced(told: &BTreeMap<String, String>, run: &RunSummary) -> (Option<String>, Option<Effect>) {
+    let mut now = told.clone();
+    for (rule, why) in &run.enforced {
+        match why {
+            Some(why) => now.insert(rule.clone(), why.clone()),
+            None => now.remove(rule),
+        };
+    }
+    if &now == told {
+        return (None, None);
+    }
+    let line = if now.is_empty() {
+        "Forge checks every rule again.".to_owned()
+    } else {
+        let each: Vec<String> = now.iter().map(|(rule, why)| format!("{rule} ({why})")).collect();
+        format!("Forge is not checking these rules now: {}.", each.join("; "))
+    };
+    (Some(line), Some(Effect::NotEnforced(now)))
 }
 
 /// A file an edit tool wrote outside the repository, judged with the project's rules against its mirrored copy
