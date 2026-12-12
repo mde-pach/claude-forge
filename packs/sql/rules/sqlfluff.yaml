@@ -6,8 +6,9 @@ enforce:
       whole: {tool: sqlfluff, op: lint}
       files: {tool: sqlfluff, op: lint}
       when_changed: ["**/*.sql", .sqlfluff, pyproject.toml, setup.cfg, tox.ini]
+# any declared sqlfluff: the tool file's ranges say which releases it runs (1.3.0 on)
 when:
-  dep: {ecosystem: pypi, name: sqlfluff, version: '>=2'}
+  dep: {ecosystem: pypi, name: sqlfluff}
 tests:
   fails:
     - head: {".sqlfluff": "[sqlfluff]\ndialect = not_a_dialect\n"}
