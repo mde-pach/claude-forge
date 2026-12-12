@@ -231,6 +231,43 @@ fn s06_52_d_the_config_forge_writes_for_each_bundled_ruff_code_is_one_older_ruff
     }
 }
 
+#[test]
+fn s06_52_g_the_config_forge_writes_for_each_bundled_ty_code_is_one_older_ty_releases_accept() {
+    // 06.52/06.54 on the real tool: a project's own ty is configured with each dated code under the name its release
+    // knows (ty 1.4.0 renamed unused-awaitable to unused-coroutine); an unknown name would only warn and check nothing.
+    let codes = bundled_dated_codes("ty");
+    for version in ["0.0.86", "1.3.0", "1.4.0"] {
+        let p = Project::new();
+        p.pack(&Pack::new("t").rule(
+            "ty",
+            json!({
+                "description": "ty's checks hold.",
+                "scope": {"language": "python"},
+                "enforce": [{"tool": {"tool": "ty", "codes": codes}}],
+                "tests": {"match": [{"files": {"a.py": "x: int = 1\n"}}]}
+            }),
+        ));
+        p.file(".gitignore", ".venv/\n");
+        p.file(
+            "pyproject.toml",
+            &format!("[project]\nname = \"app\"\nversion = \"0.1.0\"\n\n[dependency-groups]\ndev = [\"ty=={version}\"]\n\n[tool.ty]\n"),
+        );
+        p.file("app.py", "x = 1\n");
+        p.uv(["venv", "--quiet", "--python", "3.12", ".venv"]).run().success();
+        p.uv(["pip", "install", "--quiet", "--python", ".venv", &format!("ty=={version}")]).run().success();
+
+        p.apply();
+
+        let run = p.program(p.path(".venv/bin/ty")).args(["check", "--output-format", "concise", "app.py"]).run();
+        let out = format!("{}{}", run.stdout, run.stderr);
+        assert!(
+            !out.contains("unknown-rule") && !out.contains("Unknown") && run.code == 0,
+            "ty {version} does not take Forge's config as it is:\n{out}\n{}",
+            p.read("pyproject.toml"),
+        );
+    }
+}
+
 /// Every code the bundled tool `id` dates (`codes.<code>.since`, `codes.renames`).
 fn bundled_dated_codes(id: &str) -> Vec<String> {
     let codes = bundled_tool(id)["codes"].clone();

@@ -16,10 +16,10 @@ provided:
     each: line
     kept_by: ['{environment.packages}/*.pth', '{environment.packages}/__editable__*']
 versions:
-  verified: "0.0.86"
+  verified: "1.4.0"
   ranges:
     - from: "0.0.86"
-      source: "ty 0.0.86: ty check --help"
+      source: "ty 0.0.86 and 1.4.0: ty check --help"
       ops:
         "typecheck": [check, --output-format, concise, '{environment.interpreter:--python}', '{import_folders:--extra-search-path}']
         "typecheck-gitlab": [check, --output-format, gitlab, '{environment.interpreter:--python}', '{import_folders:--extra-search-path}']
@@ -39,6 +39,11 @@ usage: {exit: [2], pattern: "^For more information, try .--help."}
 errors: {stream: stderr}
 # it parses Python 3 only: a Python 2 project is outside it (06.158)
 needs: [{ecosystem: pypi, name: python, from: "3.0.0"}]
+# The rules Forge writes, as each release names them: read from `ty explain rule` ("Stable (since …)")
+# of every release 0.0.86 to 1.4.0; every other code Forge writes is stable on all of them.
+codes:
+  renames:
+    - {code: unused-coroutine, since: 1.4.0, earlier: ["unused-awaitable"]}
 config:
   locations:
     - {file: ty.toml}
@@ -67,9 +72,10 @@ diagnostics:
   summary:
     - '^Found [0-9]+ diagnostics?$'
     - '^All checks passed!$'
-  unresolved: {pattern: '\[unresolved-import\] Cannot resolve imported module `(?P<module>[^`]+)`', ecosystem: pypi, relative: "^\\."}
+  # unresolved-import until 0.0.96, import-not-found from 0.0.97
+  unresolved: {pattern: '\[(?:unresolved-import|import-not-found)\] Cannot resolve imported module `(?P<module>[^`]+)`', ecosystem: pypi, relative: "^\\."}
 provision:
-  version: "0.0.86"
+  version: "1.4.0"
   package:
     from: pypi
     name: "ty"
@@ -103,7 +109,7 @@ serve:
         pyproject.toml:
           text: "[project]\nname = \"examples\"\nversion = \"0\"\nrequires-python = \">=3.12\"\ndependencies = [{requirements}]\n"
       requirement: '"{name}=={version}"'
-# An import ty cannot resolve (`error[unresolved-import] Cannot resolve imported module `bs4``):
+# An import ty cannot resolve (`error[import-not-found] Cannot resolve imported module `bs4``):
 # a module of a PyPI dependency the project declares is the environment's to install, a note
 # (§10.4); a relative import never is.
   lsp:
