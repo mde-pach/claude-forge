@@ -50,6 +50,21 @@ chapter 06.
 - **10.74** An apply that wrote changes or accepted setups ends with one line, `forge: applied <n> change(s)`, where
   `<n>` counts the change set's changes written; when accepted setups changed project files, the line goes on with
   `; to commit: <file>, <file>…`, those files repository-relative, sorted, each once.
+- **10.75** At a terminal, apply names each of its stages before the stage's first question or line, as
+  `forge: ▸ <stage>` on a line of its own: `Who the rules bind` (07.25), `Rules new since the last apply` (10.77),
+  `Changes to your files` (the consent of 10.7, the proposals of 10.40 and the setups of 05.70), `Tools` (06.98).
+  A stage with nothing to ask or say is not named. Without a terminal, stages are not named.
+- **10.76** At a terminal, an apply that wrote changes or accepted setups ends, after 10.74's line, with one line
+  `forge: next: sessions started from now on use these rules`, and, when active rules are not enforced here,
+  `; <n> are not enforced here (forge status says why)`.
+- **10.77** A rule new since the last apply is an active rule or policy whose id the record's `rules` table does not
+  hold, whose deciding entry is a pack's (07.10), and that is not undecided. With a record holding a `rules`
+  table, apply lists these before writing anything: `forge: <n> rules new since the last apply, bound by their
+  pack's decision:` and one line each, `  <id> (<pack>: <decision>): <description>`.
+- **10.78** At a terminal, apply then asks `forge: Keep their pack's decision? [y]es / [c]hoose per rule`; `c`
+  asks 07.25's question for each rule, and each answer is recorded under the rule's own id (07.26). Without a
+  terminal, with `--yes` or `--dry-run`, nothing is asked and the pack's decision binds them. The list ends with
+  `forge: forge check --all --rules <ids> shows what they find`.
 - **10.3** The desired state depends only on the repository, the decisions, and this machine's facts; two runs
   on the same inputs give the same change set.
 - **10.4** Shared artifacts depend only on the repository's content: two clones with the same commit and the same
@@ -100,7 +115,10 @@ chapter 06.
 
 - **10.26** Each row of chapter 09's hook entries for the level is one matcher group appended to `hooks.<Event>`,
   recorded as one entry.
-- **10.27** Each command is the hook wrapper (Formats) for its hook event, with its timeout and options.
+- **10.27** Each command is the hook wrapper (Formats) for its hook event, with its timeout and options, and the
+  `statusMessage` of its hook event: `forge: preparing the session` (`session-start`), `forge: checking the call`
+  (`pre-tool`), `forge: checking the change` (`post-tool`), `forge: checking the turn's change` (`stop`); the other
+  hook events have none.
 - **10.28** With `claude-forge` not on PATH, the wrapper exits 0 silently, except for `session-start`, whose
   wrapper prints the not-installed message (Formats) and exits 0; it runs alike under `sh`, `dash` and
   `bash --posix`.

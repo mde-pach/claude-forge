@@ -152,8 +152,10 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
 - **09.30** When the version launcher ran this Forge instead of the version the record pins, the person receives,
   as the SessionStart message, the launcher's note (12.26–12.29) with exactly its text, also outside a project
   (12.52); for example `This project pins Forge 0.8.0, which is not downloaded yet, so Forge 0.7.0 ran instead.
-  Forge 0.8.0 is downloading in the background. Run `forge apply` to get it now.` Without such a note, SessionStart
-  gives no message.
+  Forge 0.8.0 is downloading in the background. Run `forge apply` to get it now.`
+- **09.113** When the notes file holds notes other than `not-applicable`, the SessionStart message holds the
+  session line (11.42) after the launcher's note, if any. Reading the notes for it clears none of them. Without a
+  launcher note and without such notes, SessionStart gives no message.
 - **09.31** The hook removes this session's Bash snapshots older than the sweep budget and other sessions' stores
   untouched for longer than the session sweep budget.
 
@@ -299,7 +301,8 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
 
 - **09.80** An ask is routed to the reviewer when the session is unattended or `FORGE_ASK_REVIEW=always`, and the
   session's permission mode is not `dontAsk`; `FORGE_ASK_REVIEW=never` routes every ask to the person.
-- **09.81** An ask routed to the person is answered `ask` with its reason.
+- **09.81** An ask routed to the person is answered `ask` with its reason; in an attended session the reason is
+  the concern, then the rule's `review` question on a line of its own when it has one, then a line `forge: <rule id>`.
 - **09.82** An ask whose verdict is already recorded for the same rule, tool input (whitespace aside), concern and
   turn request is settled: answered `allow` or `deny` with `Reviewed by an independent session, nobody being there to
   answer: <reason>`.
@@ -374,7 +377,7 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
   capability selector failing, a run crashing) answers no opinion and leaves a `forge-failure` note; it never
   denies, asks or blocks.
 - **09.109** A panic in a hook is caught and answered with no opinion and a `forge-failure` note.
-- **09.110** Hooks never print notes: they record them for `forge status` (chapter 11), keeping the newest
+- **09.110** Hooks never print notes (the session line of 09.113 aside): they record them for `forge status` (chapter 11), keeping the newest
   notes-budget of them, each note once (11.10: its kind, `about` and text).
 - **09.111** The `pre-tool` entry for Bash fails closed (`onFailure: block`): only a hook process that does not
   answer at all (killed, timed out) blocks the command.

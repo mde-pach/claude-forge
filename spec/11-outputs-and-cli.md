@@ -54,11 +54,22 @@ report of `forge check`, the exit codes, and every command and flag.
   `forge: note: <text>` for a note about no item. The version launcher's note (12.26–12.29) goes with the command it
   ran: in the report of a report command, on stderr for the others, and as the SessionStart message for a hook
   (09.30).
-- **11.9** A hook records its notes in the repository's state (chapter 12); `forge status` and `forge apply` print
-  them and then clear them.
+- **11.9** A hook records its notes in the repository's state (chapter 12); `forge status` (text) and `forge apply` print
+  them and then clear them; a report printed as JSON, the SessionStart message (09.113) and `forge statusline`
+  read them and clear none.
 - **11.10** A note recorded again with the same kind, `about` and text replaces the earlier one: a hook repeated a
   hundred times leaves one note, and two different failures about one item are two notes.
 
+- **11.40** A note may carry a next step: `claude`, with the sentence the person can give Claude to fix it, or
+  `person`, with the command the person runs. A `missing-tool` note about a tool the project's environment lacks
+  (06's `<label> is not installed`) carries `claude`: `install this project's development dependencies (<label> is
+  missing here)`; one about a Forge pin not installed carries `person`: `forge apply`. Every other note carries
+  none. A report prints a note's step on the line under it: `  next: tell Claude: "<sentence>"` or
+  `  next: run <command>`.
+- **11.41** Forge never sends a next step to the agent: the person gives the sentence, or runs the command.
+- **11.42** The session line is `Forge: <text>` for each of the first two notes (newest first, `not-applicable`
+  left out), each followed by its next step as `forge status` prints it, then `Forge: and <n> more (forge status)`
+  when more wait.
 ### Capabilities
 
 - **11.11** A capability reaches the agent only as added context at a trigger (chapter 05): its text (`inject`), or
@@ -82,6 +93,10 @@ report of `forge check`, the exit codes, and every command and flag.
   object; a section the text shows the JSON holds, and the reverse.
 - **11.19** `forge status` renders every section, in the order of the section table (Formats). A section with
   nothing to say is one line (`Drift: none`).
+- **11.45** The named states, in this order, each holding when: `every rule decided` (nothing undecided),
+  `every setup complete` (no open setup), `every audit satisfied` (no audit `unsatisfied`), `every move taken or
+  declined` (no open move), `commit check on` (the commit check is installed). One that does not hold says why:
+  the count of what is left (`18 undecided`, `2 open`), or the commit check's state.
 - **11.20** `forge status` exits 0 whenever it can build the report.
 - **11.21** `forge explain <id>` takes a pack, rule, policy, capability or setup id. It prints the item's file, then
   every section's entries about that item: for a rule, its decision, the units it is active in, each enforcement
@@ -118,7 +133,7 @@ report of `forge check`, the exit codes, and every command and flag.
 
 ### Refusal to the agent
 
-- **11.30** Run from an agent's command (`CLAUDECODE` set, non-empty), every command except `exec`, `hook`,
+- **11.30** Run from an agent's command (`CLAUDECODE` set, non-empty), every command except `exec`, `hook`, `statusline`,
   `internal`, `serve`, `types`, `use`, `pack validate`, `pack test` and `pack dump` prints `forge: This project's checks run by
   themselves after each edit and when you stop; they are not run by hand.` on stderr (11.13) and exits 2, before doing
   anything else.
@@ -155,6 +170,15 @@ report of `forge check`, the exit codes, and every command and flag.
   when it ends (`forge`: its arguments, `exit`, `ms`, and `cpu_ms`, its own CPU time without the processes it ran,
   where the system gives it), each with its `pid`; what it prints is unchanged.
 
+- **11.43** `forge statusline` reads Claude Code's status line input on stdin (its `session_id` and
+  `workspace.current_dir`) and prints one line for the person, the first that holds: `forge ✗ stop blocked` (the
+  session's turn is open with blocked stops), `forge ✗ findings left (forge check)` (a note of 09.72 or 09.73
+  waits), `forge ⚠ failed (forge status)` (a `forge-failure` note waits), `forge ◐ <n> not checked here` (`<n>`
+  distinct items of waiting `missing-tool` and `not-enforced` notes), else `forge ●`. Outside a project Forge
+  applied, it prints nothing. It reads only the session store and the notes file, never plans, clears nothing,
+  and exits 0.
+- **11.44** Forge never writes Claude Code's `statusLine` setting: it is the person's; `forge statusline` is a
+  segment their own status line command prints.
 ## Formats
 
 ### Commands
@@ -167,6 +191,7 @@ report of `forge check`, the exit codes, and every command and flag.
 | `forge explain <id>` | Renders the report for one item (11.21). | 11 |
 | `forge remove` | Applies an empty desired state: takes out exactly what the record holds. | 10 |
 | `forge check [--changed \| --since <ref> \| --all] [--rules <ids>] [--json]` | Runs the active rules on a change, or on the whole project (`--all`, the default), and prints the run report. | 08 |
+| `forge statusline` | Prints Forge's status line segment for Claude Code (11.43). | 11 |
 | `forge use <name> [<path>]` | Prints an active capability's text (05.57), or an active catalogue's entries in reach of a path (05.99). | 05 |
 | `forge pack validate [<dir>] [--json]` | Loads the bundled and project packs (or `<dir>` as a packs directory) and prints every load issue and warning (02.58–02.61). | 02 |
 | `forge pack test [<id>…] [--json]` | Runs the test cases of every loaded rule, policy and catalogue, or of the packs and items named (02.62–02.67). | 02 |
@@ -216,6 +241,7 @@ In this order, as text heading and JSON key:
 |---|---|---|
 | `forge` | `forge <version>: <level> level, <base>`, then `applied with forge <v>` or `not applied yet (run forge apply)` | `version`, `level`, `base`, `applied_with` |
 | `counts` | `Rules: <active> active, <enforced> enforced here, <not_enforced> not enforced here` | `active`, `enforced`, `not_enforced` |
+| `progress` | `Recommended setup: <n> of 5 hold` and `  ✓ <state>` or `  ○ <state>: <why>` | the named states (11.45), each holding or not, with why |
 | `packs` | `Packs:` and `<id> (<reasons>)`; inactive ones as `<id>: not active (<why>)` | active packs with reasons (`when` with its units and reason, `forge.yaml`); inactive packs that `forge.yaml` removes or whose parent is active |
 | `rules` | `Rules:` and each rule with its decision and one line per enforcement | rules and policies: `id`, `kind`, `origin` (`bundled`, `project`), `decision`, `units`, `enforcements` (each `kind`, `enforced`, `why`, `audit`), `replaces`, `replaced_by`, `overridden_by` |
 | `undecided` | `Undecided:` | item ids |
@@ -224,6 +250,7 @@ In this order, as text heading and JSON key:
 | `not_applicable` | `Not applicable here:` and `<id>: <why>` | active rules whose run-time condition does not hold here, with the condition's reason |
 | `capabilities` | `Capabilities (<selector state>):` and one line per capability | `selector` (`on` or why not), each active capability's `id`, `delivery`, `selected`, `decided`, `loaded`; inactive ones with `why` |
 | `catalogues` | `Catalogues:` and `<id> (<reach>): <n> entries` | each active catalogue's `id`, `reach`, `entries` (05.105) |
+| `moves` | `Moves:` and `<from> → <to> (claude-forge use <name>)`, or `<from> → <to>: declined: <reason>` | each move whose capability is active (open) or decided `off` (declined) |
 | `setups` | `Setups (forge apply proposes them):` and `<id>: <what>`, or `Setups: complete` | open setups; a declined include setup's `config` note (05.90) |
 | `roles` | `Roles:` and `<role>: <patterns>` | effective patterns and where each came from (pack, tool config, `forge.yaml`) |
 | `audits` | `Audits:` | each audited enforcement: its audit status (`satisfied`, `unsatisfied`, `skipped`, `unavailable`), with why |
@@ -248,6 +275,7 @@ unit's repository-relative directory, `""` for the root.
 |---|---|
 | `forge` | `{"version": str, "level": "project" \| "user", "base": str, "applied_with": str \| null}` (`null`: not applied yet) |
 | `counts` | `{"active": int, "enforced": int, "not_enforced": int}` |
+| `progress` | list of `{"state": str, "holds": bool, "why"?: str}` |
 | `packs` | list of `{"state": "active", "id": str, "reasons": [str]}` or `{"state": "inactive", "id": str, "why": str}` |
 | `rules` | list of `{"id": str, "kind": "rule" \| "policy", "origin": "bundled" \| "project", "decision": str, "units": [<unit>], "enforcements": [{"kind": str, "enforced": bool, "why"?: str, "audit"?: str}], "replaces": [id], "replaced_by": [id], "overridden_by"?: str}` |
 | `undecided` | list of item ids |
@@ -256,6 +284,7 @@ unit's repository-relative directory, `""` for the root.
 | `not_applicable` | list of `{"id": str, "why": str}` |
 | `capabilities` | `{"selector": str, "active": [{"id": str, "delivery": "inject" \| "on-demand", "selected": int, "decided": int, "loaded": int}], "inactive": [{"id": str, "why": str}]}` |
 | `catalogues` | `[{"id": str, "reach": "project" \| "inherited", "entries": int}]` |
+| `moves` | list of `{"id": str, "from": str, "to": str, "state": "open" \| "declined", "why"?: str}` (`id`: the move's capability) |
 | `setups` | `{"open": [{"id": str, "why": str}], "notes": [str]}` (`why`: the setup's `<what>`; `notes`: the `config` notes' texts, 05.90) |
 | `roles` | list of `{"role": str, "patterns": [{"pattern": str, "from": str}]}` |
 | `audits` | list of `{"rule": str, "tool": str, "status": "satisfied" \| "unsatisfied" \| "skipped" \| "unavailable", "why"?: str}` |
@@ -267,7 +296,7 @@ unit's repository-relative directory, `""` for the root.
 | `drift` | list of drift lines (10.73) |
 | `notes` | list of `<note>` |
 
-`<note>` is `{"kind": <note kind>, "about": str \| null, "text": str}` (`about`: the rule, policy, capability, setup
+`<note>` is `{"kind": <note kind>, "about": str \| null, "text": str, "next"?: {"by": "claude" \| "person", "say": str}}` (`about`: the rule, policy, capability, setup
 or tool id the note is about). `decision` is one of `project`, `undecided`, `personal`, `personal, taken`,
 `off: <reason>`. An enforcement's `kind` is its key (`grep`, `ast-grep`, `keys`,
 `files`, `run`), or `tool <tool>` for a `tool` enforcement; a policy's `units` and `enforcements` are empty lists.
