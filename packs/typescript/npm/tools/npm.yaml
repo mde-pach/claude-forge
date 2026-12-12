@@ -45,16 +45,13 @@ versions:
       ops:
         "lock": [install, --package-lock-only, --ignore-scripts, --no-audit, --no-fund]
         "lock-check": [ls, --package-lock-only, --all]
-        add-dev: [install, --save-dev]
     - from: "10.5.1"
       source: "release/v10 CHANGELOG v10.5.1 (added check for dry-run, #7274); CHANGELOG 12.0.0-pre.1 (#9276: unknown flags are errors)"
       ops:
         "lock": [install, --package-lock-only, --ignore-scripts, --no-audit, --no-fund]
         "lock-check": [ci, --dry-run, --ignore-scripts, --no-audit, --no-fund]
-        add-dev: [install, --save-dev]
 operations:
   "lock": {rest: true}
   "lock-check": {rest: true}
-  add-dev: {rest: true}
 usage: {exit: [1], pattern: "^(npm (error|ERR!) code EUNKNOWNCONFIG|Unknown command: )"}
 errors: {stream: stderr, lines: '^npm (error|ERR!)'}

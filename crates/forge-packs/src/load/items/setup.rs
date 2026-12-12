@@ -43,7 +43,18 @@ pub(super) fn setup(id: SetupId, (f, w): (&Found, ws::SetupFile), env: &Env<'_>,
         .iter()
         .enumerate()
         .filter_map(|(i, a)| setup_action(a, ptr("/actions", i), (&here, f), &mut seen, ctx))
-        .collect();
+        .collect::<Vec<SetupAction>>();
+    let needs = w.needs.as_ref().and_then(|n| {
+        let ecosystem = ctx.resolve(&n.ecosystem, file, "/needs/ecosystem".into())?;
+        Some(crate::model::items::Needs { ecosystem, role: n.role })
+    });
+    if needs.is_none() && actions.iter().any(|a| matches!(a.step, SetupStep::AddTool(_))) {
+        ctx.issues.error(
+            file,
+            "/needs",
+            "a setup that adds a tool's package declares `needs: {ecosystem, role}`: the dependencies the project adds (05.82)",
+        );
+    }
     Some(Setup {
         id,
         provenance: f.provenance(),
@@ -54,6 +65,7 @@ pub(super) fn setup(id: SetupId, (f, w): (&Found, ws::SetupFile), env: &Env<'_>,
         actions,
         templates: f.templates.clone(),
         replaces: w.replaces.iter().flatten().filter_map(|r| SetupId::parse(r).ok()).collect(),
+        needs,
     })
 }
 

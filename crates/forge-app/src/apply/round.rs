@@ -109,15 +109,8 @@ fn propose(ctx: &Context<'_>, flags: ApplyFlags, yes_accepts: bool, question: &s
     }
 }
 
-fn command_line(c: &Command) -> String {
-    let (what, unit) = match c {
-        Command::AddPackages { unit, packages } => {
-            let names: Vec<String> = packages.iter().map(|p| format!("{}{}", p.name, p.version)).collect();
-            (format!("add development packages {}", names.join(" ")), unit)
-        }
-        Command::Operation { unit, tool, op } => (format!("{tool} {op}"), unit),
-    };
-    if unit.is_empty() { what } else { format!("{what} (in {unit})") }
+fn command_line(Command { unit, tool, op }: &Command) -> String {
+    if unit.is_empty() { format!("{tool} {op}") } else { format!("{tool} {op} (in {unit})") }
 }
 
 /// A setup's proposal as shown before it is asked: its changes as a diff, then its commands.

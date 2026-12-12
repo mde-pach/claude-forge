@@ -45,6 +45,17 @@
       "items": {
         "type": "string"
       }
+    },
+    "needs": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Needs"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The kind of dependencies its packages are (05.82): the project adds and installs them."
     }
   },
   "required": [
@@ -932,6 +943,37 @@
         "name",
         "value"
       ]
+    },
+    "Needs": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ecosystem": {
+          "type": "string"
+        },
+        "role": {
+          "$ref": "#/$defs/NeedRole"
+        }
+      },
+      "required": [
+        "ecosystem",
+        "role"
+      ]
+    },
+    "NeedRole": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "test",
+          "description": "Test dependencies."
+        },
+        {
+          "type": "string",
+          "const": "dev",
+          "description": "Development dependencies."
+        }
+      ],
+      "description": "What a setup's packages are to the project."
     }
   }
 }

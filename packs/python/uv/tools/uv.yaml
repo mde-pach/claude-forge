@@ -41,7 +41,6 @@ versions:
         "lock": [lock, --quiet]
         "lock-check": [lock, --locked]
         "run-python": [run, --no-project, --quiet, python, -I, -c]
-        add-dev: [add, --dev]
     - from: "0.4.5"
       to: "0.5.8"
       source: "uv changelogs/0.4.x.md 0.4.5 (Implement uv build, #6895; uv run reflects the exit code)"
@@ -50,7 +49,6 @@ versions:
         "lock": [lock, --quiet]
         "lock-check": [lock, --locked]
         "run-python": [run, --no-project, --quiet, python, -I, -c]
-        add-dev: [add, --dev]
     - from: "0.5.8"
       source: "uv changelogs/0.5.x.md 0.5.8 (--locked/--frozen reframed as --check for uv lock); changelogs/0.8.x.md 0.8.0 (#14167: stale lock exits 1)"
       ops:
@@ -58,13 +56,11 @@ versions:
         "lock": [lock, --quiet]
         "lock-check": [lock, --check]
         "run-python": [run, --no-project, --quiet, python, -I, -c]
-        add-dev: [add, --dev]
 operations:
   "build-wheel": {rest: true}
   "lock": {rest: true}
   "lock-check": {rest: true}
   "run-python": {rest: true}
-  add-dev: {rest: true}
 usage: {exit: [2], pattern: "^For more information, try .--help."}
 errors: {stream: stderr, lines: '^error: '}
 provision:

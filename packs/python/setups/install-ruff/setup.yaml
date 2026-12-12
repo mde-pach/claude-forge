@@ -1,13 +1,14 @@
 # ruff as a development dependency of the project (§3.5), where a rule the project enforces runs
 # it (python/lint, python/format) and the project does not declare it: everyone then lints with
-# the same ruff, at a release its adapter drives. Not where the project's package manager is
-# unknown: Forge's pinned ruff runs there (the adapter's `fallback`).
+# the same ruff, at a release its adapter drives. The setup waits until the project declares it
+# (05.82): the project adds it its own way.
 title: ruff
 order: 15
 when:
   rules: [python/lint, python/format]
   not:
     dep: {ecosystem: pypi, name: ruff}
+needs: {ecosystem: pypi, role: dev}
 actions:
   - add: {tool: ruff}
     what: add ruff as a development dependency

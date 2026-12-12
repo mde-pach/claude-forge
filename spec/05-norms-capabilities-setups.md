@@ -335,12 +335,15 @@ setup is decided `off` in `forge.yaml` with the person's reason.
   in one apply.
 - **05.81** An edit action adds only what the file lacks: a key, value or item the project set is never
   changed, and the file's formatting and comments outside the edit are kept.
-- **05.82** `add` adds its package when the unit does not declare it, with the unit's package manager's `add-dev`
-  operation (chapter 06); a declared package is left as it is.
-- **05.83** `add: {tool}` adds that tool's package at the oldest release its tool file drives
-  (`<package>>=<first>` in the ecosystem's syntax).
-- **05.84** In a unit whose package manager is unknown or has no `add-dev` operation, `add` has nothing
-  to do.
+- **05.82** Forge never installs a package. The packages a setup needs (`add`'s, an extension's) that the unit
+  does not declare make it wait: it is not proposed, writes nothing and runs nothing, and `forge status` and
+  `forge apply` say `<setup>: waiting for <test|development> dependencies: <package><version>, …; add them where this
+  project keeps its <test|development> dependencies, install them, then run forge apply`. Once the unit declares
+  them all, it is proposed as any other; declining it stays `off: <reason>` (05.77).
+- **05.83** `add: {tool}` needs that tool's package of the setup's `needs.ecosystem`, at the oldest release its tool
+  file drives (`<package>>=<first>` in the ecosystem's syntax).
+- **05.84** A setup with an `add` action declares `needs: {ecosystem, role}` (`role`: `test` or `dev`, the words of
+  its waiting line); the loader refuses one without.
 - **05.85** `template` creates its file from the template beside `setup.yaml` only when no file exists
   at that path.
 - **05.86** `operation` runs a tool operation (chapter 06); with `creates:`, it has nothing to do when
@@ -488,6 +491,7 @@ command's arguments or a tool's output.
 | `why` | string | no | Said in the question; `{why}` joins the actions' `why`. |
 | `actions` | list of actions | yes | In order. |
 | `replaces` | list of setup ids | no | Setups of packs this one composes (02.20). |
+| `needs` | `{ecosystem, role}` | with `add` | What its packages are to the project: their ecosystem and `test` or `dev` (05.82–05.84). |
 
 Each action has exactly one action key and these fields:
 
@@ -509,7 +513,7 @@ Action keys:
 | `yaml` | `{file, list?, key, value}` | Adds the key to each item of the list that lacks it; without `list`, the top-level key (05.92). |
 | `ini` | `{file, section, keys}` | Adds the keys the section lacks; `section: ''` is the keys before the first section header (`.npmrc`'s `key=value` lines). |
 | `ignore` | `{per: {role, file: [template]}, header, patterns, unless?: [regex]}` | Appends the ignore patterns the file lacks under the header, in one file per file of a role (05.93); nothing to do in a file whose text matches one of `unless`. |
-| `add` | `{tool}` | The tool's package as a development dependency, with the unit's package manager. |
+| `add` | `{tool}` | The tool's package, which the setup waits for until the project declares it (05.82). |
 | `template` | `{file, template}` | Creates the file from the template beside `setup.yaml`. |
 | `operation` | `{tool, op, creates?}` | Runs a tool operation. |
 | `delete` | path | Deletes the file. |

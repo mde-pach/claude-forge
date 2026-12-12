@@ -1093,4 +1093,36 @@ pub struct Setup {
     pub templates: BTreeMap<String, Content>,
     /// Items it replaces.
     pub replaces: Vec<SetupId>,
+    /// The kind of dependencies the packages it needs are (05.82).
+    pub needs: Option<Needs>,
+}
+
+/// The dependencies a setup needs (05.82): the project adds them its own way and installs them; the setup waits
+/// until it declares them.
+#[derive(Debug, Clone)]
+pub struct Needs {
+    /// Their ecosystem: where `add: {tool}` takes the tool's package from.
+    pub ecosystem: crate::ids::EcosystemId,
+    /// What they are to the project.
+    pub role: NeedRole,
+}
+
+/// What a setup's packages are to the project.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize, schemars::JsonSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum NeedRole {
+    /// Test dependencies.
+    Test,
+    /// Development dependencies.
+    Dev,
+}
+
+impl NeedRole {
+    /// How the waiting note names them: `test dependencies`.
+    pub fn words(self) -> &'static str {
+        match self {
+            NeedRole::Test => "test dependencies",
+            NeedRole::Dev => "development dependencies",
+        }
+    }
 }

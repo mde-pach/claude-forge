@@ -8,6 +8,7 @@ when:
   roles: [python-tests]
   not:
     dep: {ecosystem: pypi, name: testcontainers}
+needs: {ecosystem: pypi, role: test}
 actions:
   - extension:
       name: compose-services

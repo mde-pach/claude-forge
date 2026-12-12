@@ -6,6 +6,7 @@ when:
   roles: [ts-tests]
   not:
     dep: {ecosystem: npm, name: testcontainers}
+needs: {ecosystem: npm, role: test}
 actions:
   - extension:
       name: compose-services

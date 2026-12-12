@@ -48,23 +48,19 @@ versions:
       ops:
         "lock":
         "lock-check":
-        add-dev: [add, --dev]
     - from: "2.4.0"
       to: "3.0.0"
       source: "yarnpkg/berry CHANGELOG.md 2.4.0 (new --skip-builds option on yarn install)"
       ops:
         "lock":
         "lock-check": [install, --immutable, --skip-builds]
-        add-dev: [add, --dev]
     - from: "3.0.0"
       source: "yarnpkg/berry CHANGELOG.md 3.0.0 (--skip-builds renamed into --mode=skip-build; --mode=update-lockfile); @yarnpkg/cli-dist 3.0.0 and 4.12.0 binaries"
       ops:
         "lock": [install, --mode=update-lockfile]
         "lock-check": [install, --immutable, --mode=skip-build]
-        add-dev: [add, --dev]
 operations:
   "lock": {rest: true}
   "lock-check": {rest: true}
-  add-dev: {rest: true}
 usage: {exit: [1], pattern: "(Unknown Syntax Error|Usage Error)"}
 errors: {stream: stdout, lines: '(Usage Error|YN[0-9]{4}.*Error|Internal Error)'}
