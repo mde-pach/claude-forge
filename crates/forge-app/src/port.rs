@@ -23,6 +23,9 @@ pub trait Out: Sync {
     /// Writes a note on stderr as `forge: note: <note>` (11.8).
     fn note(&self, note: &Note) {
         self.tell(&format!("note: {note}"));
+        if let Some(step) = &note.next {
+            self.tell(&format!("  {step}"));
+        }
     }
 }
 

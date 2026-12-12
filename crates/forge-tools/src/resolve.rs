@@ -11,7 +11,7 @@ use std::time::Duration;
 
 use forge_core::fs::is_executable;
 use forge_core::ids::{ReleaseVersion, ToolId};
-use forge_core::output::{Note, NoteKind, NoteSubject};
+use forge_core::output::{NextBy, Note, NoteKind, NoteSubject};
 use forge_core::platform::Platform;
 use forge_core::version::Version;
 use forge_core::world::home::Home;
@@ -159,7 +159,15 @@ impl Unavailable {
 
     /// Its one note (06.29). The caller attaches it to the rule that needs the tool (06.30).
     pub fn note(&self) -> Note {
-        Note::new(self.note_kind(), self.to_string())
+        let note = Note::new(self.note_kind(), self.to_string());
+        match self {
+            Unavailable::NotInstalled { label, .. } => note.next(
+                NextBy::Claude,
+                format!("install this project's development dependencies ({label} is missing here)"),
+            ),
+            Unavailable::PinMissing { .. } => note.next(NextBy::Person, "forge apply"),
+            _ => note,
+        }
     }
 
     fn from_provision(pin: &Provision, e: &ProvisionError, platform: Option<Platform>) -> Unavailable {

@@ -83,12 +83,31 @@ fn session_env(ctx: &Ctx<'_>, plan: &SessionPlan, effects: &mut Vec<Effect>) -> 
     told
 }
 
-/// SessionStart (09.23–09.31).
-pub(super) fn session_start(ctx: &Ctx<'_>, source: StartSource) -> Decision {
-    let message = ctx.fixed.settings.launcher_note.clone();
-    if applied_project(ctx).is_none() {
-        return Decision::of(Response::Start { context: None, message });
+/// The session line (11.42): the newest two waiting notes (`not-applicable` aside), each with its next step, and how
+/// many more wait; `None` when none waits.
+fn session_line(notes: Vec<forge_core::output::Note>) -> Option<String> {
+    let waiting: Vec<_> =
+        notes.into_iter().rev().filter(|n| n.kind != forge_core::output::NoteKind::NotApplicable).collect();
+    let mut lines = Vec::new();
+    for n in waiting.iter().take(2) {
+        lines.push(format!("Forge: {n}"));
+        if let Some(step) = &n.next {
+            lines.push(format!("  {step}"));
+        }
     }
+    if waiting.len() > 2 {
+        lines.push(format!("Forge: and {} more (forge status)", waiting.len() - 2));
+    }
+    (!lines.is_empty()).then(|| lines.join("\n"))
+}
+
+/// SessionStart (09.23–09.31, 09.113).
+pub(super) fn session_start(ctx: &Ctx<'_>, source: StartSource) -> Decision {
+    let launcher = ctx.fixed.settings.launcher_note.clone();
+    if applied_project(ctx).is_none() {
+        return Decision::of(Response::Start { context: None, message: launcher });
+    }
+    let message = join_lines([launcher, session_line(ctx.ports.waiting_notes())]);
     let mut effects = vec![Effect::Sweep];
     let facts = match ctx.ports.summary() {
         Ok(s) => Some(git_facts(&s, ctx.fixed.budgets)),
@@ -201,4 +220,10 @@ pub(super) fn notification(ctx: &Ctx<'_>, message: &str) -> Decision {
 /// A note of kind `machine`.
 pub(super) fn machine(text: impl Into<String>) -> Effect {
     Effect::Note(Note::new(NoteKind::Machine, text))
+}
+
+/// The texts given, one after the other on their own lines; `None` when none is.
+fn join_lines(parts: [Option<String>; 2]) -> Option<String> {
+    let parts: Vec<String> = parts.into_iter().flatten().collect();
+    (!parts.is_empty()).then(|| parts.join("\n"))
 }

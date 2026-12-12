@@ -148,11 +148,25 @@ fn wrapper(level: Level, hook: &str) -> String {
     format!("sh -c 'command -v {PROGRAM} >/dev/null 2>&1 || {missing}; exec {PROGRAM} {call}'")
 }
 
+/// The spinner text Claude Code shows while a hook event runs (10.27); `None`: Claude Code's own.
+fn spinner(hook: &str) -> Option<&'static str> {
+    match hook {
+        "session-start" => Some("forge: preparing the session"),
+        "pre-tool" => Some("forge: checking the call"),
+        "post-tool" => Some("forge: checking the change"),
+        "stop" => Some("forge: checking the turn's change"),
+        _ => None,
+    }
+}
+
 fn group(level: Level, event_matcher: Option<String>, hook: &str, timeout: u32, extra: Extra) -> Value {
     let mut h = Map::new();
     h.insert("type".into(), json!("command"));
     h.insert("command".into(), json!(wrapper(level, hook)));
     h.insert("timeout".into(), json!(timeout));
+    if let Some(text) = spinner(hook) {
+        h.insert("statusMessage".into(), json!(text));
+    }
     match extra {
         Extra::None => {}
         Extra::FailClosed => {

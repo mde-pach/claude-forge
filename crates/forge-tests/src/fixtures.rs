@@ -421,6 +421,8 @@ pub struct Entry {
     pub on_failure: Option<String>,
     /// `asyncRewake`.
     pub async_rewake: bool,
+    /// `statusMessage`: the spinner text.
+    pub status_message: Option<String>,
     /// The command.
     pub command: String,
 }
@@ -446,6 +448,7 @@ pub fn forge_entries(settings: &Value) -> Vec<Entry> {
                     timeout: hook["timeout"].as_u64(),
                     on_failure: hook["onFailure"].as_str().map(str::to_string),
                     async_rewake: hook["asyncRewake"].as_bool().unwrap_or(false),
+                    status_message: hook["statusMessage"].as_str().map(str::to_string),
                     command,
                 });
             }

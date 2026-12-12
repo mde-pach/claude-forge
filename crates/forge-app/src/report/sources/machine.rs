@@ -39,6 +39,23 @@ impl Sources<'_, '_, '_> {
             .collect()
     }
 
+    /// The moves (05.107) whose capability is active (open) or decided `off` (declined); a move taken has none.
+    pub(super) fn moves(&self) -> Vec<super::super::MoveLine> {
+        let caps = Capabilities::gather(self.plan);
+        self.plan
+            .capabilities()
+            .filter_map(|c| {
+                let (from, to) = c.capability.moves.clone()?;
+                let (state, why) = match &c.binding.project {
+                    ProjectSays::Off { reason, .. } => ("declined", Some(reason.clone())),
+                    _ if caps.get(&c.capability.id).is_some() => ("open", None),
+                    _ => return None,
+                };
+                Some(super::super::MoveLine { id: c.capability.id.to_string(), from, to, state, why })
+            })
+            .collect()
+    }
+
     pub(super) fn capabilities(&self) -> CapabilitiesSection {
         let caps = Capabilities::gather(self.plan);
         let world = self.ctx.world;

@@ -30,16 +30,28 @@ pub(super) fn route(ctx: &Ctx<'_>, call: &Call, verdict: &Verdict, effects: &mut
         return Response::Pre(Pre::Deny(reason));
     }
     let policy = AskPolicy::of(ctx.fixed.settings.ask_review, ctx.fixed.settings.attendance, ctx.env.permission_mode);
-    if policy == AskPolicy::Person {
-        return Response::Pre(Pre::Ask(reason));
-    }
     let rule = verdict.origin.to_string();
+    if policy == AskPolicy::Person {
+        return Response::Pre(Pre::Ask(person_reason(ctx, &reason, verdict.review.as_deref(), &rule)));
+    }
     let asked = Asked::Rule { rule: &rule, concern: &reason, question: verdict.review.as_deref() };
     Response::Pre(match ask_reviewer(ctx, call, &asked, || turn_files(ctx), effects) {
         Some((AllowDeny::Allow, text)) => Pre::Allow(text),
         Some((AllowDeny::Deny, text)) => Pre::Deny(text),
         None => Pre::Deny(texts::review_needed()),
     })
+}
+
+/// An ask's reason (09.81): the concern alone where the agent may read it (no person there); for a person, the
+/// concern, the review question and the rule that asks, each on its line.
+fn person_reason(ctx: &Ctx<'_>, concern: &str, review: Option<&str>, rule: &str) -> String {
+    if ctx.fixed.settings.attendance != crate::hook::review::Attendance::Attended {
+        return concern.to_owned();
+    }
+    let mut lines = vec![concern.to_owned()];
+    lines.extend(review.map(str::to_owned));
+    lines.push(format!("forge: {rule}"));
+    lines.join("\n")
 }
 
 /// An ask routed to the reviewer (09.82–09.85, 09.86): the settled verdict and its text when one is kept for its

@@ -270,6 +270,34 @@ pub struct ServerLine {
     pub notes: Vec<Note>,
 }
 
+/// One named state of `progress` (11.45).
+#[derive(Debug, Clone, Serialize)]
+pub struct ProgressLine {
+    /// Its name.
+    pub state: &'static str,
+    /// Whether it holds.
+    pub holds: bool,
+    /// Why not, when it does not.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub why: Option<String>,
+}
+
+/// One move of `moves` (05.107): open, or declined with its reason.
+#[derive(Debug, Clone, Serialize)]
+pub struct MoveLine {
+    /// The move's capability.
+    pub id: String,
+    /// What the project is on.
+    pub from: String,
+    /// What Forge prefers.
+    pub to: String,
+    /// `open` or `declined`.
+    pub state: &'static str,
+    /// The reason it was declined.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub why: Option<String>,
+}
+
 /// `commit_check`.
 #[derive(Debug, Clone, Serialize)]
 pub struct CommitCheck {
@@ -301,6 +329,8 @@ pub enum Section {
     Forge(ForgeLine),
     /// `counts`.
     Counts(Counts),
+    /// `progress`: the named states (11.45).
+    Progress(Vec<ProgressLine>),
     /// `packs`.
     Packs(Vec<PackLine>),
     /// `rules`.
@@ -317,6 +347,8 @@ pub enum Section {
     Capabilities(CapabilitiesSection),
     /// `catalogues`: only when one is active.
     Catalogues(Vec<CatalogueLine>),
+    /// `moves`.
+    Moves(Vec<MoveLine>),
     /// `setups`.
     Setups(SetupsSection),
     /// `roles`.
@@ -369,6 +401,7 @@ impl Section {
                 notes: keep(&s.notes, |x| x.starts_with(item)),
             }),
             Section::Audits(v) => Section::Audits(keep(v, |x| is(&x.rule))),
+            Section::Moves(v) => Section::Moves(keep(v, |x| is(&x.id))),
             Section::Notes(v) => Section::Notes(keep(v, |n| n.subject.as_ref().is_some_and(|s| is(s.as_str())))),
             _ => return None,
         };
@@ -383,6 +416,17 @@ impl Section {
 }
 
 impl Report {
+    /// Its count of active rules not enforced here (`counts`).
+    pub fn not_enforced(&self) -> usize {
+        self.0
+            .iter()
+            .find_map(|s| match s {
+                Section::Counts(c) => Some(c.not_enforced),
+                _ => None,
+            })
+            .unwrap_or(0)
+    }
+
     /// The sections as text, each under its heading.
     pub fn text(&self) -> String {
         let mut out = String::new();

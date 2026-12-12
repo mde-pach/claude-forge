@@ -17,6 +17,7 @@ mod review;
 mod runtime;
 mod scope;
 mod snapshot;
+mod statusline;
 pub(crate) mod store;
 mod turn;
 
@@ -33,6 +34,7 @@ pub use crate::hook::decide::{EnvFile, Rewake, Settings, Terminal};
 pub use crate::hook::error::HookError;
 pub use crate::hook::event::EventName;
 pub use crate::hook::notes::NoteStore;
+pub use crate::hook::statusline::statusline;
 pub use crate::hook::scope::Level;
 pub use crate::host::wire::Emitted;
 

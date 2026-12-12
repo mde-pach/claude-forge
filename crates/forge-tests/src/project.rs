@@ -466,11 +466,13 @@ impl Project {
         run.json()
     }
 
-    /// The notes recorded so far (hooks record them, spec 11.9), read through `forge status --json`, which clears
-    /// them.
+    /// The notes recorded so far (hooks record them, spec 11.9), read through `forge status --json`, then cleared by
+    /// `forge status` as text (a JSON report keeps them).
     #[track_caller]
     pub fn take_notes(&self) -> Vec<Value> {
-        crate::run::array_at(&self.status_json(), "notes")
+        let notes = crate::run::array_at(&self.status_json(), "notes");
+        self.forge(["status"]).success();
+        notes
     }
 
     /// Asserts a note of `kind` was recorded (and clears the notes).

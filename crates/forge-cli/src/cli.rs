@@ -43,6 +43,8 @@ pub(crate) enum Command {
     /// Manages this Forge install.
     #[command(name = "self", subcommand)]
     SelfCmd(SelfCommand),
+    /// Prints Forge's status line segment for Claude Code: Claude Code's status line input on stdin.
+    Statusline,
     /// Answers one Claude Code hook call, at project level or (`--user`) user level: input on stdin, response on
     /// stdout.
     #[command(hide = true)]

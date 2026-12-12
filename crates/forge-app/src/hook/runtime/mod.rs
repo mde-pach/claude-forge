@@ -206,6 +206,10 @@ impl Ports for Live<'_> {
         self.planning.session()
     }
 
+    fn waiting_notes(&self) -> Vec<forge_core::output::Note> {
+        self.planning.scope.notes.read()
+    }
+
     fn personal_layers(&self) -> Vec<crate::hook::decide::PersonalLayer> {
         use crate::hook::decide::PersonalLayer;
         let (Some(p), Ok(catalog)) = (&self.planning.scope.project, self.planning.catalog()) else {

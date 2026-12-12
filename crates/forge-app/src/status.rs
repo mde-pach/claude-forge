@@ -28,12 +28,26 @@ pub enum Render {
 /// The network policy of a command that only reads (06.96: every other command is cache-only on the hot path).
 pub(crate) const READ_ONLY: NetPolicy = NetPolicy::CacheOnly(Offline::HotPath);
 
-/// The notes a report shows beyond the plan's: recorded by hooks (taken when `take`), ids that name nothing, setups
+/// What a report does with the notes hooks recorded (11.9).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum HookNotes {
+    /// Shown, then cleared: `forge status` as text.
+    Take,
+    /// Shown, kept: a report printed as JSON.
+    Read,
+    /// Not shown.
+    Leave,
+}
+
+/// The notes a report shows beyond the plan's: recorded by hooks (as `hooks` says), ids that name nothing, setups
 /// that could not be judged.
-fn extra_notes(a: &Analysis<'_, '_, '_>, take: bool) -> Vec<Note> {
+fn extra_notes(a: &Analysis<'_, '_, '_>, hooks: HookNotes) -> Vec<Note> {
     let mut notes: Vec<Note> = a.ctx.launcher.cloned().into_iter().collect();
-    if take {
-        notes.extend(NoteStore::of(&a.ctx.world.home, Some(&a.loaded.repo)).take());
+    let store = NoteStore::of(&a.ctx.world.home, Some(&a.loaded.repo));
+    match hooks {
+        HookNotes::Take => notes.extend(store.take()),
+        HookNotes::Read => notes.extend(store.read()),
+        HookNotes::Leave => {}
     }
     let config = a.loaded.unknown_ids().into_iter();
     notes.extend(config.map(|t| Note::new(NoteKind::Config, t)));
@@ -43,7 +57,7 @@ fn extra_notes(a: &Analysis<'_, '_, '_>, take: bool) -> Vec<Note> {
 }
 
 /// The report of one analysed level.
-pub(crate) fn report_of(a: &Analysis<'_, '_, '_>, take_notes: bool, audits: &crate::audit::Audits) -> Report {
+pub(crate) fn report_of(a: &Analysis<'_, '_, '_>, hooks: HookNotes, audits: &crate::audit::Audits) -> Report {
     build(Sources {
         ctx: a.ctx,
         loaded: a.loaded,
@@ -52,7 +66,7 @@ pub(crate) fn report_of(a: &Analysis<'_, '_, '_>, take_notes: bool, audits: &cra
         table: a.table,
         specs: &a.tools.specs,
         setups: &a.setups,
-        notes: extra_notes(a, take_notes),
+        notes: extra_notes(a, hooks),
         audits,
         environments: a.runner.units.environment_lines(),
     })
@@ -71,10 +85,11 @@ pub(crate) fn pretty(v: &serde_json::Value) -> String {
 }
 
 /// `forge status`: every section of the level's report (11.19); exit 0 whenever the report is built (11.20). The
-/// notes hooks recorded are printed and cleared (11.9).
+/// notes hooks recorded are printed, and cleared when printed as text (11.9).
 pub fn status(ctx: &Context<'_>, target: Target, render: Render) -> Result<Exit, AppError> {
     let loaded = Loaded::load(ctx, target)?;
-    let report = analyse(ctx, &loaded, READ_ONLY, |a| Ok(report_of(&a, true, &crate::audit::run(&a))))?.for_status();
+    let hooks = if render == Render::Text { HookNotes::Take } else { HookNotes::Read };
+    let report = analyse(ctx, &loaded, READ_ONLY, |a| Ok(report_of(&a, hooks, &crate::audit::run(&a))))?.for_status();
     print_report(ctx, &report, render)?;
     Ok(Exit::Done)
 }
@@ -87,7 +102,7 @@ pub fn diff(ctx: &Context<'_>, target: Target, render: Render) -> Result<Exit, A
     let (report, text, differs) = analyse(ctx, &loaded, READ_ONLY, |a| {
         let cs = &a.prepared.changes;
         let differs = !cs.changes().is_empty() || !cs.drift().is_empty();
-        Ok((report_of(&a, false, &crate::audit::Audits::new()).diff(), diff_text(cs), differs))
+        Ok((report_of(&a, HookNotes::Leave, &crate::audit::Audits::new()).diff(), diff_text(cs), differs))
     })?;
     match render {
         Render::Text => ctx.out.print(&text)?,
@@ -124,7 +139,7 @@ pub fn explain(ctx: &Context<'_>, target: Target, id: &str, render: Render) -> R
     };
     let p = provenance(&loaded.catalog, id).ok_or_else(|| AppError::UnknownId(id.to_owned()))?;
     let text = p.file.read(loaded.root.as_deref()).unwrap_or_default();
-    let report = analyse(ctx, &loaded, READ_ONLY, |a| Ok(report_of(&a, false, &crate::audit::run(&a))))?.about(id);
+    let report = analyse(ctx, &loaded, READ_ONLY, |a| Ok(report_of(&a, HookNotes::Leave, &crate::audit::run(&a))))?.about(id);
     print_file(ctx, p, &text, Some(&report), render)?;
     Ok(Exit::Done)
 }

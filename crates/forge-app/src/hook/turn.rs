@@ -101,6 +101,19 @@ pub(crate) enum StopOutcome {
     Advised,
 }
 
+/// How the turn's last stop went, for the person's status line (11.43).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub(crate) enum LastStop {
+    /// No stop yet, or one let through with nothing left.
+    #[default]
+    Clear,
+    /// Blocked: the agent keeps working.
+    Blocked,
+    /// Let through with the findings left (09.72, 09.73).
+    Left,
+}
+
 /// The turn's blocked stops and the outcome per tree hash.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct StopRecord {
@@ -108,6 +121,9 @@ pub(crate) struct StopRecord {
     pub blocks: u32,
     /// The last outcome for each tree hash.
     pub outcomes: BTreeMap<String, StopOutcome>,
+    /// How the last stop went.
+    #[serde(default)]
+    pub last: LastStop,
 }
 
 /// An open or ended turn's data.
@@ -151,6 +167,14 @@ impl Default for Turn {
 }
 
 impl Turn {
+    /// How the last stop went (11.43).
+    pub(crate) fn last_stop(&self) -> LastStop {
+        match self {
+            Turn::None { stops } => stops.last,
+            Turn::Open(d) | Turn::Ended(d) => d.stops.last,
+        }
+    }
+
     /// The turn's data, when a turn is open or ended.
     fn data(&self) -> Option<&TurnData> {
         match self {
@@ -363,8 +387,12 @@ pub(crate) fn on_stop(
         }
     };
     let mut advice = data.as_ref().map(|d| d.advice.clone()).unwrap_or_default();
+    stops.last = LastStop::Clear;
     let block = match settled {
         Some(note) => {
+            if note.is_some() {
+                stops.last = LastStop::Left;
+            }
             notes.extend(note.map(|n| Note::new(NoteKind::NotEnforced, n)));
             None
         }
@@ -396,6 +424,7 @@ pub(crate) fn on_stop(
     };
     if block.is_some() {
         stops.blocks += 1;
+        stops.last = LastStop::Blocked;
     }
     let turn = match data {
         None => Turn::None { stops },

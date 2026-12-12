@@ -955,6 +955,8 @@ pub struct Capability {
     pub yields_to: Vec<CapabilityId>,
     /// Items it replaces.
     pub replaces: Vec<CapabilityId>,
+    /// The move it guides (05.107), `(from, to)`; `None` for every capability a pack file declares.
+    pub moves: Option<(String, String)>,
 }
 
 // ---------------------------------------------------------------------------------------------------------------

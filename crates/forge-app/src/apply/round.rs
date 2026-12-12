@@ -189,10 +189,20 @@ pub(super) fn round(
         ctx.out.print(&diff_text(&a.prepared.changes))?;
         return Ok(answers.ended(Exit::Done));
     }
+    if flags.asks(ctx) {
+        // 10.76: the report's own count, audits as this apply's plan judges them.
+        let report = crate::status::report_of(&a, crate::status::HookNotes::Leave, &crate::audit::run(&a));
+        totals.not_enforced = report.not_enforced();
+    }
+    let asks_here = a.prepared.changes.changes().iter().any(|c| matches!(c.consent, Consent::Proposal(_) | Consent::Confirm))
+        || !a.setups.is_empty();
+    if asks_here {
+        totals.stage(ctx, flags, super::ask::YOUR_FILES);
+    }
     let cs = answers.consented(ctx, flags, &a);
     if first && cs.is_up_to_date() && a.setups.is_empty() {
         say_drift(ctx, &cs);
-        provision(ctx, &a);
+        provision(ctx, flags, &a, totals);
         print_notes(ctx, &a);
         if !answers.unanswered {
             ctx.out.tell("up to date");
@@ -222,7 +232,7 @@ pub(super) fn round(
     if accepted_any && exit == Exit::Done {
         return Ok(Round::Again { declined: answers.declined });
     }
-    provision(ctx, &a);
+    provision(ctx, flags, &a, totals);
     print_notes(ctx, &a);
     Ok(answers.ended(exit))
 }

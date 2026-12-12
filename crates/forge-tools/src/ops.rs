@@ -84,7 +84,10 @@ impl Refusal {
 
     /// The one note it gives.
     pub fn note(&self) -> Note {
-        Note::new(self.note_kind(), self.to_string())
+        match self {
+            Refusal::Unavailable(u) => u.note(),
+            _ => Note::new(self.note_kind(), self.to_string()),
+        }
     }
 }
 

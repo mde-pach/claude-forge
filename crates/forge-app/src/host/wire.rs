@@ -65,7 +65,7 @@ fn safe(s: &str) -> Option<String> {
 const DEFAULT_SESSION: &str = "default";
 
 /// The session's id as a directory name; `default` when absent (09.105).
-fn session(id: Option<&str>) -> Option<SessionId> {
+pub(crate) fn session(id: Option<&str>) -> Option<SessionId> {
     let id = id.and_then(safe).unwrap_or_else(|| DEFAULT_SESSION.to_owned());
     SessionId::parse(&id).ok()
 }

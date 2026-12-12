@@ -9,7 +9,7 @@ use forge_core::output::{Note, NoteKind};
 use forge_core::world::env::Switch;
 use forge_tools::provision::NetPolicy;
 
-use self::ask::{ask_decisions, claude_code_refusal, selector_consent, upgrade_refusal};
+use self::ask::{ask_decisions, claude_code_refusal, review_new_rules, selector_consent, upgrade_refusal};
 use self::round::round;
 use crate::analysis::{Analysis, analyse};
 use crate::context::Context;
@@ -59,6 +59,7 @@ pub fn apply(ctx: &Context<'_>, flags: ApplyFlags) -> Result<Exit, AppError> {
         selector_consent(ctx, flags)?;
     }
     let mut asked_decisions = false;
+    let reviewed_new = std::cell::Cell::new(false);
     let mut first = true;
     let mut exit = Exit::Done;
     let mut totals = Totals::default();
@@ -68,6 +69,14 @@ pub fn apply(ctx: &Context<'_>, flags: ApplyFlags) -> Result<Exit, AppError> {
         let round = analyse(ctx, &loaded, NetPolicy::Allowed, |a| {
             if !asked_decisions && flags.target != Target::User && flags.asks(ctx) {
                 let entries = ask_decisions(ctx, a.plan);
+                if !entries.is_empty() {
+                    return Ok(Round::Decided(entries));
+                }
+            }
+            if !reviewed_new.get() && flags.target != Target::User && !flags.dry_run {
+                reviewed_new.set(true);
+                let recorded = a.prepared.changes.record_before().meta.as_ref().map(|m| &m.rules);
+                let entries = review_new_rules(ctx, flags.asks(ctx), a.plan, recorded);
                 if !entries.is_empty() {
                     return Ok(Round::Decided(entries));
                 }
@@ -90,19 +99,30 @@ pub fn apply(ctx: &Context<'_>, flags: ApplyFlags) -> Result<Exit, AppError> {
             }
         }
     }
-    totals.say(ctx);
+    totals.say(ctx, flags);
     Ok(exit)
 }
 
-/// What every round of one apply wrote, said once at its end (05.76).
+/// What every round of one apply wrote, said once at its end (05.76), and the stages already named (10.75).
 #[derive(Debug, Default)]
 struct Totals {
     written: usize,
     to_commit: Vec<String>,
+    named: Vec<&'static str>,
+    /// Active rules not enforced here, as the last round planned them (10.76).
+    not_enforced: usize,
 }
 
 impl Totals {
-    fn say(mut self, ctx: &Context<'_>) {
+    /// Names a stage once, at a terminal (10.75).
+    fn stage(&mut self, ctx: &Context<'_>, flags: ApplyFlags, name: &'static str) {
+        if flags.asks(ctx) && !self.named.contains(&name) {
+            self.named.push(name);
+            ctx.out.tell(&ask::stage(name));
+        }
+    }
+
+    fn say(mut self, ctx: &Context<'_>, flags: ApplyFlags) {
         self.to_commit.sort();
         self.to_commit.dedup();
         if self.written == 0 && self.to_commit.is_empty() {
@@ -113,6 +133,14 @@ impl Totals {
             summary.push_str(&format!("; to commit: {}", self.to_commit.join(", ")));
         }
         ctx.out.tell(&summary);
+        // 10.76: at a terminal, what comes next.
+        if flags.asks(ctx) {
+            let mut next = "next: sessions started from now on use these rules".to_owned();
+            if self.not_enforced > 0 {
+                next.push_str(&format!("; {} are not enforced here (forge status says why)", self.not_enforced));
+            }
+            ctx.out.tell(&next);
+        }
     }
 }
 
@@ -161,7 +189,7 @@ fn say_drift(ctx: &Context<'_>, cs: &ChangeSet) {
 }
 
 /// 06.98, 06.99: installs the pins of every tool an active rule calls and of the tools its MCP servers run on.
-fn provision(ctx: &Context<'_>, a: &Analysis<'_, '_, '_>) {
+fn provision(ctx: &Context<'_>, flags: ApplyFlags, a: &Analysis<'_, '_, '_>, totals: &mut Totals) {
     if ctx.world.env.downloads() == Switch::Off {
         ctx.out.note(&Note::new(
             NoteKind::Machine,
@@ -172,6 +200,9 @@ fn provision(ctx: &Context<'_>, a: &Analysis<'_, '_, '_>) {
     let rules = a.plan.rules().filter(|r| r.is_active()).flat_map(|r| r.rule.enforce.iter().flat_map(|e| e.tools()));
     let tools: Vec<_> = rules.chain(&a.server_pins).collect();
     let report = a.resolver.provisioner().ensure_all(tools);
+    if report.installed_line().is_some() || !report.failures.is_empty() {
+        totals.stage(ctx, flags, ask::TOOLS);
+    }
     if let Some(line) = report.installed_line() {
         ctx.out.tell(&line);
     }

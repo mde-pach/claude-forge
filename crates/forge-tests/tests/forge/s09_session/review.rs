@@ -27,7 +27,8 @@ fn s09_80_where_an_ask_is_routed() {
 
     let s = p.session().unattended().env("FORGE_ASK_REVIEW", "never");
     s.prompt("deploy");
-    call(&s).asks(DEPLOY_REASON);
+    // Nobody is there: the agent may read the reason, so it is the concern alone (09.81).
+    assert_eq!(call(&s).asks(DEPLOY_REASON).reason().unwrap_or_default(), DEPLOY_REASON);
 }
 
 #[test]
@@ -35,7 +36,12 @@ fn s09_81_an_ask_routed_to_the_person_is_an_ask() {
     let p = ready(&[acme()]);
     let s = p.session();
     s.prompt("deploy");
-    s.pre_tool(&s.bash("deploy prod")).asks(DEPLOY_REASON);
+    let r = s.pre_tool(&s.bash("deploy prod"));
+    // The concern, then the review question, then the rule.
+    assert_eq!(
+        r.asks(DEPLOY_REASON).reason().unwrap_or_default(),
+        format!("{DEPLOY_REASON}\nDoes the request ask for a deploy?\nforge: acme/deploy")
+    );
 }
 
 #[test]

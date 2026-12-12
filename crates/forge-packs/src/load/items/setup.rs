@@ -30,6 +30,7 @@ pub(super) fn capability(id: CapabilityId, f: &Found, w: wc::CapabilityFile, ctx
         when,
         yields_to,
         replaces: w.replaces.iter().flatten().filter_map(|r| CapabilityId::parse(r).ok()).collect(),
+        moves: None,
     })
 }
 

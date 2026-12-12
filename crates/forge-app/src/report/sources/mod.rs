@@ -17,7 +17,10 @@ use forge_packs::model::items::Level;
 use forge_tools::{ToolSpecs, ToolTable};
 
 use super::unified::unified;
-use super::{ChangeLine, CommitCheck, ForgeLine, PackLine, PersonalLine, Report, Section, WhyLine};
+use super::{
+    AuditLine, ChangeLine, CommitCheck, ForgeLine, MoveLine, PackLine, PersonalLine, ProgressLine, Report, Section,
+    SetupsSection, WhyLine,
+};
 use crate::context::Context;
 use crate::pipeline::Prepared;
 use crate::project::Loaded;
@@ -102,20 +105,7 @@ impl<'c> Sources<'_, '_, 'c> {
         for (id, state) in self.plan.activation().states() {
             match state {
                 PackState::Active { cause, .. } => {
-                    let reasons = match cause {
-                        Cause::Added => vec!["added in forge.yaml".to_owned()],
-                        Cause::AncestorOfAdded(child) => {
-                            vec![format!("{child} is added in forge.yaml")]
-                        }
-                        Cause::Unconditional => vec!["no condition".to_owned()],
-                        Cause::Condition(per_unit) => per_unit
-                            .verdicts()
-                            .iter()
-                            .filter(|(_, v)| v.truth == Truth::True)
-                            .map(|(u, v)| format!("when holds in {}: {}", units.get(*u), because(v)))
-                            .collect(),
-                    };
-                    out.push(PackLine::Active { id: id.to_string(), reasons });
+                    out.push(PackLine::Active { id: id.to_string(), reasons: active_reasons(units, cause) });
                 }
                 PackState::Inactive(why) => {
                     // 168: status lists inactive project packs and inactive children of active packs; an inactive
@@ -228,6 +218,13 @@ pub(crate) fn build(s: Sources<'_, '_, '_>) -> Report {
     let mut said = forge_core::output::Output::default();
     notes.into_iter().for_each(|n| said.note(n));
     let notes = said.notes;
+    let moves = s.moves();
+    let audits = s.audits();
+    let commit_check = if project {
+        s.commit_check()
+    } else {
+        CommitCheck { installed: false, state: "not at user level".to_owned() }
+    };
     let sections = [
         Some(Section::Forge(ForgeLine {
             version: FORGE_VERSION.to_owned(),
@@ -236,6 +233,7 @@ pub(crate) fn build(s: Sources<'_, '_, '_>) -> Report {
             applied_with: record.applied_with().map(str::to_owned),
         })),
         Some(Section::Counts(counts)),
+        project.then(|| Section::Progress(progress(&undecided, &moves, &setups, &audits, &commit_check))),
         Some(Section::Packs(s.packs())),
         Some(Section::Rules(rules)),
         Some(Section::Undecided(undecided)),
@@ -244,20 +242,53 @@ pub(crate) fn build(s: Sources<'_, '_, '_>) -> Report {
         Some(Section::NotApplicable(s.not_applicable())),
         Some(Section::Capabilities(s.capabilities())),
         Some(s.catalogues()).filter(|c| !c.is_empty()).map(Section::Catalogues),
+        Some(Section::Moves(moves)),
         Some(Section::Setups(setups)),
         Some(Section::Roles(s.roles())),
-        Some(Section::Audits(s.audits())),
+        Some(Section::Audits(audits)),
         Some(Section::Tools(s.tools())),
         Some(Section::Servers(s.servers())),
-        Some(Section::CommitCheck(if project {
-            s.commit_check()
-        } else {
-            CommitCheck { installed: false, state: "not at user level".to_owned() }
-        })),
+        Some(Section::CommitCheck(commit_check)),
         Some(Section::Ci(s.ci())),
         Some(Section::Changes(change_lines(&s.prepared.changes))),
         Some(Section::Drift(s.prepared.changes.drift().iter().map(ToString::to_string).collect())),
         Some(Section::Notes(notes)),
     ];
     Report(sections.into_iter().flatten().collect())
+}
+
+/// The named states (11.45), in order, each with why it does not hold.
+fn progress(
+    undecided: &[String],
+    moves: &[MoveLine],
+    setups: &SetupsSection,
+    audits: &[AuditLine],
+    commit_check: &CommitCheck,
+) -> Vec<ProgressLine> {
+    let left = |n: usize, what: &str| (n > 0).then(|| format!("{n} {what}"));
+    let open_moves = moves.iter().filter(|m| m.state == "open").count();
+    let unsatisfied = audits.iter().filter(|a| a.status == "unsatisfied").count();
+    let states = [
+        ("every rule decided", left(undecided.len(), "undecided")),
+        ("every setup complete", left(setups.open.len(), "open")),
+        ("every audit satisfied", left(unsatisfied, "unsatisfied")),
+        ("every move taken or declined", left(open_moves, "open")),
+        ("commit check on", (!commit_check.installed).then(|| commit_check.state.clone())),
+    ];
+    states.into_iter().map(|(state, why)| ProgressLine { state, holds: why.is_none(), why }).collect()
+}
+
+/// Why an active pack is active, as the `packs` section says it (also apply's `w`, 07.38).
+pub(crate) fn active_reasons(units: &forge_model::Units, cause: &Cause) -> Vec<String> {
+    match cause {
+        Cause::Added => vec!["added in forge.yaml".to_owned()],
+        Cause::AncestorOfAdded(child) => vec![format!("{child} is added in forge.yaml")],
+        Cause::Unconditional => vec!["no condition".to_owned()],
+        Cause::Condition(per_unit) => per_unit
+            .verdicts()
+            .iter()
+            .filter(|(_, v)| v.truth == Truth::True)
+            .map(|(u, v)| format!("when holds in {}: {}", units.get(*u), because(v)))
+            .collect(),
+    }
 }

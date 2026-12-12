@@ -5,7 +5,7 @@
 
 use std::path::PathBuf;
 
-use forge_core::output::{Note, NoteKind};
+use forge_core::output::{NextStep, Note, NoteKind};
 use forge_core::world::home::{Home, RepoId};
 use serde::{Deserialize, Serialize};
 
@@ -23,6 +23,8 @@ struct StoredNote {
     #[serde(default)]
     about: Option<String>,
     text: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    next: Option<NextStep>,
 }
 
 impl StoredNote {
@@ -52,20 +54,26 @@ impl NoteStore {
     /// kind this Forge does not know is left out; `about` stays in the text, where a note's line shows it anyway
     /// (`<about>: <text>`).
     pub fn take(&self) -> Vec<Note> {
-        let notes = self
-            .stored()
+        let notes = self.read();
+        let _ = std::fs::remove_file(&self.file);
+        notes
+    }
+
+    /// The notes, oldest first, the file left as it is (a JSON report, the session line, the statusline: 11.9).
+    pub fn read(&self) -> Vec<Note> {
+        self.stored()
             .unwrap_or_default()
             .into_iter()
             .filter_map(|s| {
                 let kind: NoteKind = s.kind.parse().ok()?;
-                Some(match s.about {
+                let mut note = match s.about {
                     Some(about) => Note::new(kind, format!("{about}: {}", s.text)),
                     None => Note::new(kind, s.text),
-                })
+                };
+                note.next = s.next;
+                Some(note)
             })
-            .collect();
-        let _ = std::fs::remove_file(&self.file);
-        notes
+            .collect()
     }
 
     /// Records `notes` at `at`, keeping the newest `keep`, each note once: one recorded again with the same kind,
@@ -81,6 +89,7 @@ impl NoteStore {
                 kind: n.kind.to_string(),
                 about: n.subject.as_ref().map(|s| s.as_str().to_owned()),
                 text: n.text.clone(),
+                next: n.next.clone(),
             };
             all.retain(|s| !s.same_note(&new));
             all.push(new);

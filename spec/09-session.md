@@ -192,7 +192,7 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
   with `..`, is.
 - **09.45** A path matches the internals lexically (after `..` and `~`, `$HOME`, `${HOME}` expansion) and
   physically (through symbolic links).
-- **09.46** A Bash command that runs a Forge command 11.30 refuses is denied with: `This project's checks run by
+- **09.46** A Bash command that runs a Forge command 11.30 refuses, or `forge statusline` (the person's, 11.44), is denied with: `This project's checks run by
   themselves after each edit and when you stop; they are not run by hand.`, followed, where capabilities are on, by
   the on-demand capabilities offered so far and how to load each.
 - **09.47** A behaviour policy is decided from the counts of the agent that made the call (the main agent and
@@ -455,6 +455,7 @@ outside any project. It is one JSON array, oldest first, of at most the notes bu
 | `kind` | the note's kind (chapter 11 "Note kinds": `missing-tool`, `not-enforced`, `not-applicable`, `machine`, `config`, `forge-failure`) |
 | `about` | the id of the rule, capability or tool it is about, or `null` |
 | `text` | what it says; no two notes of the file have the same kind, `about` and text (one recorded again moves to the end, 11.10) |
+| `next` | its next step (11.40), `{"by": "claude" \| "person", "say": str}`; absent when it has none |
 
 It is written privately (0600) through a temporary file and a rename. `forge status` and `forge apply` read it and
 remove it (11.9); a missing file holds no note.

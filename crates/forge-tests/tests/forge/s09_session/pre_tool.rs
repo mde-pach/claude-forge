@@ -104,7 +104,7 @@ fn s09_45_internal_paths_match_lexically_and_physically() {
 fn s09_46_running_forge_by_hand_is_denied() {
     let p = ready(&[todo_pack()]);
     let s = p.session();
-    for command in ["forge check", "claude-forge status", "cd sub && claude-forge apply --yes"] {
+    for command in ["forge check", "claude-forge status", "cd sub && claude-forge apply --yes", "forge statusline"] {
         s.pre_tool(&s.bash(command)).denies(BY_HAND);
     }
     // The commands 11.30 lets the agent run are let through, the same list.

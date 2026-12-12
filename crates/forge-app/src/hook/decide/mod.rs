@@ -97,6 +97,8 @@ pub(crate) trait Ports {
     fn launch_dirs(&self, tools: &[crate::hook::cache::Exposed]) -> Vec<std::path::PathBuf>;
     /// The root personal layers that exist (06.66, 06.69), in tool id order.
     fn personal_layers(&self) -> Vec<PersonalLayer>;
+    /// The notes waiting in the notes file, oldest first, left there (09.113).
+    fn waiting_notes(&self) -> Vec<forge_core::output::Note>;
 }
 
 /// What a run reads of the turn: its base, its advice ledger, its approved test edits.

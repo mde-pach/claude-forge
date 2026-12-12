@@ -130,12 +130,20 @@ pub(super) fn ask_decisions(ctx: &Context<'_>, plan: &Plan<'_, '_>) -> Vec<Decid
     let mut packs: Vec<(String, Vec<RuleId>)> = by_pack.into_iter().collect();
     packs.sort_by(|(a, _), (b, _)| b.matches('/').count().cmp(&a.matches('/').count()).then(a.cmp(b)));
     let mut out = Vec::new();
+    if !packs.is_empty() {
+        ctx.out.tell(&stage(WHO_BINDS));
+    }
     for (pack, ids) in packs {
         let question = format!(
-            "{pack}: {} rules undecided. Enforce them? [p]roject / [e]ach person / [o]ff / [c]hoose per rule",
+            "{pack}: {} rules undecided. Enforce them? [p]roject / [e]ach person / [o]ff / [c]hoose per rule / [w]hat are they",
             ids.len()
         );
-        match ask_one(ctx, &question, &['p', 'e', 'o', 'c']) {
+        let mut key = ask_one(ctx, &question, &['p', 'e', 'o', 'c', 'w']);
+        while key == Some('w') {
+            ctx.out.tell(&what_they_are(plan, &pack, &ids));
+            key = ask_one(ctx, &question, &['p', 'e', 'o', 'c', 'w']);
+        }
+        match key {
             Some('c') => {
                 for id in &ids {
                     let q = format!("{id}: Enforce it? [p]roject / [e]ach person / [o]ff");
@@ -174,4 +182,98 @@ fn answer(ctx: &Context<'_>, key: char, ids: &[RuleId]) -> Vec<DecidedEntry> {
             }
         })
         .collect()
+}
+
+/// Apply's stages, in order (10.75).
+pub(super) const WHO_BINDS: &str = "Who the rules bind";
+/// The rules new since the last apply (10.77).
+pub(super) const NEW_RULES: &str = "Rules new since the last apply";
+/// Consent, proposals and setups.
+pub(super) const YOUR_FILES: &str = "Changes to your files";
+/// Provisioning.
+pub(super) const TOOLS: &str = "Tools";
+
+/// A stage's line (10.75).
+pub(super) fn stage(name: &str) -> String {
+    format!("▸ {name}")
+}
+
+/// 07.38: why the pack is active, then each undecided rule with its description.
+fn what_they_are(plan: &Plan<'_, '_>, pack: &str, ids: &[RuleId]) -> String {
+    let units = plan.facts().units();
+    let reasons = plan
+        .activation()
+        .states()
+        .into_iter()
+        .find(|(id, _)| id.to_string() == pack)
+        .and_then(|(_, state)| match state {
+            forge_model::PackState::Active { cause, .. } => {
+                Some(crate::report::sources::active_reasons(units, cause))
+            }
+            forge_model::PackState::Inactive(_) => None,
+        })
+        .unwrap_or_default();
+    let mut lines = vec![format!("{pack} is active: {}", reasons.join("; "))];
+    for id in ids {
+        let description = plan
+            .rules()
+            .find(|r| &r.rule.id == id)
+            .map(|r| r.rule.description.clone())
+            .or_else(|| plan.policies().find(|p| &p.policy.id == id).map(|p| p.policy.description.clone()))
+            .unwrap_or_default();
+        lines.push(format!("  {id}: {description}"));
+    }
+    lines.join("\n")
+}
+
+/// 10.77, 10.78: the active rules and policies the record does not hold, bound by their pack's entry. Listed once;
+/// at a terminal, the person keeps the pack's decision or decides each (recorded under its own id).
+pub(super) fn review_new_rules(
+    ctx: &Context<'_>,
+    asks: bool,
+    plan: &Plan<'_, '_>,
+    recorded: Option<&std::collections::BTreeMap<String, String>>,
+) -> Vec<DecidedEntry> {
+    let Some(recorded) = recorded.filter(|r| !r.is_empty()) else {
+        return Vec::new();
+    };
+    let by_pack = |says: &ProjectSays| match says {
+        ProjectSays::Project(forge_packs::ids::Decidable::Pack(p)) => Some((p.to_string(), "project".to_owned())),
+        ProjectSays::Personal(forge_packs::ids::Decidable::Pack(p)) => Some((p.to_string(), "personal".to_owned())),
+        ProjectSays::Off { by: forge_packs::ids::Decidable::Pack(p), reason } => {
+            Some((p.to_string(), format!("off: {reason}")))
+        }
+        _ => None,
+    };
+    let rules = plan.rules().filter(|r| r.is_active()).map(|r| (&r.rule.id, &r.binding.project, &r.rule.description));
+    let policies =
+        plan.policies().filter(|p| p.is_active()).map(|p| (&p.policy.id, &p.binding.project, &p.policy.description));
+    let new: Vec<(RuleId, String, String, String)> = rules
+        .chain(policies)
+        .filter(|(id, ..)| !recorded.contains_key(id.as_str()))
+        .filter_map(|(id, says, description)| {
+            by_pack(says).map(|(pack, decision)| (id.clone(), pack, decision, description.clone()))
+        })
+        .collect();
+    if new.is_empty() {
+        return Vec::new();
+    }
+    if asks {
+        ctx.out.tell(&stage(NEW_RULES));
+    }
+    let mut lines = vec![format!("{} rules new since the last apply, bound by their pack's decision:", new.len())];
+    lines.extend(new.iter().map(|(id, pack, decision, description)| format!("  {id} ({pack}: {decision}): {description}")));
+    ctx.out.tell(&lines.join("\n"));
+    let ids: Vec<String> = new.iter().map(|(id, ..)| id.to_string()).collect();
+    let mut out = Vec::new();
+    if asks && ask_one(ctx, "Keep their pack's decision? [y]es / [c]hoose per rule", &['y', 'c']) == Some('c') {
+        for (id, ..) in &new {
+            let q = format!("{id}: Enforce it? [p]roject / [e]ach person / [o]ff");
+            if let Some(k) = ask_one(ctx, &q, &['p', 'e', 'o']) {
+                out.extend(answer(ctx, k, std::slice::from_ref(id)));
+            }
+        }
+    }
+    ctx.out.tell(&format!("forge check --all --rules {} shows what they find", ids.join(",")));
+    out
 }

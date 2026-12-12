@@ -172,9 +172,9 @@ report of `forge check`, the exit codes, and every command and flag.
 
 - **11.43** `forge statusline` reads Claude Code's status line input on stdin (its `session_id` and
   `workspace.current_dir`) and prints one line for the person, the first that holds: `forge ✗ stop blocked` (the
-  session's turn is open with blocked stops), `forge ✗ findings left (forge check)` (a note of 09.72 or 09.73
-  waits), `forge ⚠ failed (forge status)` (a `forge-failure` note waits), `forge ◐ <n> not checked here` (`<n>`
-  distinct items of waiting `missing-tool` and `not-enforced` notes), else `forge ●`. Outside a project Forge
+  session's last Stop blocked), `forge ✗ findings left (forge check)` (its last Stop let the turn end with
+  findings, 09.72 or 09.73), `forge ⚠ failed (forge status)` (a `forge-failure` note waits), `forge ◐ <n> not
+  checked here` (`<n>` distinct items of waiting `missing-tool` and `not-enforced` notes), else `forge ●`. Outside a project Forge
   applied, it prints nothing. It reads only the session store and the notes file, never plans, clears nothing,
   and exits 0.
 - **11.44** Forge never writes Claude Code's `statusLine` setting: it is the person's; `forge statusline` is a
@@ -304,7 +304,7 @@ A change's `path` is the file's path, followed by ` (this machine, not committed
 `ownership` is one of `owned`, `entry`, `block`, `included`, `runtime`; `kind` is its edits joined by `, `, each
 `write`, `delete`, `add <key>`, `remove <key>`, `add <manager> block`, `remove <manager> block`, `add <tool>
 include`, `remove <tool> include` or `delete runtime directory`; `diff` is the file's unified diff. `forge check --json`'s notes are
-`{"kind", "rule", "text"}` (11.26), `rule` being the same id as `about`.
+`{"kind", "rule", "text", "next"?}` (11.26), `rule` being the same id as `about`.
 
 ### Environment
 

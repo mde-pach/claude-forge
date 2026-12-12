@@ -63,7 +63,9 @@ fn s07_24_status_lists_the_items_this_person_takes() {
 
 /// 07.25's question for `pack` with `n` undecided rules.
 fn pack_question(pack: &str, n: usize) -> String {
-    format!("forge: {pack}: {n} rules undecided. Enforce them? [p]roject / [e]ach person / [o]ff / [c]hoose per rule")
+    format!(
+        "forge: {pack}: {n} rules undecided. Enforce them? [p]roject / [e]ach person / [o]ff / [c]hoose per rule / [w]hat are they"
+    )
 }
 
 /// `forge apply` at a terminal in the committed [`project`].
@@ -105,6 +107,24 @@ fn s07_25_b_choose_per_rule_asks_each_rule() {
 
     run.success();
     p.assert_file_has("forge.yaml", CHILD).assert_file_has("forge.yaml", RULE);
+}
+
+#[test]
+fn s07_38_w_says_why_the_pack_is_active_and_what_its_rules_are() {
+    let p = project();
+    p.forge_yaml(bundled_off());
+    let mut t = apply_at_terminal(&p);
+
+    t.answer(&pack_question("t/child", 1), "w");
+    t.expect("forge: t/child is active: ");
+    t.expect(&format!("  {CHILD}: No TODO is left in the text files."));
+    // Then the same question again.
+    t.answer(&pack_question("t/child", 1), "p");
+    t.answer(&pack_question("t", 1), "p");
+    let run = t.answer_each("[y/N]", "y");
+
+    run.success();
+    p.assert_file_has("forge.yaml", &format!("{CHILD}: project"));
 }
 
 #[test]

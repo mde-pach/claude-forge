@@ -146,6 +146,7 @@ pub(crate) fn desugar(
                 when: m.when.clone(),
                 yields_to: Vec::new(),
                 replaces: Vec::new(),
+                moves: Some((m.from.to_string(), m.to.to_string())),
             },
         );
         if let Some(pack) = packs.get_mut(&pack_id) {

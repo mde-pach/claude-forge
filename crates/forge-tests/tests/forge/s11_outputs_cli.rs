@@ -180,6 +180,11 @@ fn s11_8_a_command_prints_its_notes_on_stderr() {
 fn s11_9_hook_notes_are_printed_by_status_then_cleared() {
     let p = ready(&[pack()]);
     p.with_broken_index(|| p.session().prompt("go"));
+    // A JSON report reads them and keeps them.
+    for _ in 0..2 {
+        let json = p.forge(["status", "--json"]);
+        assert!(json.notes().iter().any(|n| n["kind"] == "forge-failure"), "{json:?}");
+    }
     let first = p.forge(["status"]);
     first.success();
     assert!(first.stdout.contains("Notes:") && !first.stdout.contains("Notes: none"), "{first:?}");
@@ -686,4 +691,121 @@ fn s11_39_forge_debug_logs_each_command_and_process() {
     assert!(hooks.iter().all(|l| l["cpu_ms"].is_u64()), "{text}");
     assert!(lines.iter().any(|l| l["ran"].as_str().is_some_and(|r| r.ends_with("git")) && l["pid"].is_u64()), "{text}");
     assert_eq!(plain.batch.context().is_some(), debugged.batch.context().is_some(), "the log changed what was said");
+}
+
+// ----- next steps, the session line, the status line, progress -----
+
+/// A pack whose `n` rules each run a tool found nowhere (06.19).
+fn unchecked(n: usize) -> Pack {
+    let mut pack = Pack::new("t");
+    for i in 1..=n {
+        let tool = format!("g{i}");
+        pack = pack.tool(&tool, forge_tests::gg::unavailable()).rule(&format!("r{i}"), forge_tests::gg::run_rule(&tool, "lint"));
+    }
+    pack
+}
+
+#[test]
+fn s11_40_a_missing_tool_note_carries_its_next_step() {
+    let p = Project::new();
+    p.pack(&unchecked(1));
+    p.file("app.txt", "TODO\n");
+
+    let text = p.forge(["check", "--all"]);
+    // The report prints the step on the line under its note.
+    text.success().stdout_has(
+        "  t/r1: skipped: g1 is not installed (looked in repo)\n    next: tell Claude: \"install this project's development dependencies (g1 is missing here)\"",
+    );
+
+    let json = p.forge(["check", "--all", "--json"]);
+    let notes = json.notes();
+    assert_eq!(notes[0]["next"]["by"], "claude", "{notes:?}");
+    assert!(notes[0]["next"]["say"].as_str().unwrap_or_default().contains("g1 is missing here"), "{notes:?}");
+}
+
+#[test]
+fn s11_41_the_agent_never_gets_a_next_step() {
+    let p = ready(&[unchecked(1)]);
+    let s = p.session();
+    let cycle = s.write_through("app.txt", "TODO\n");
+    for r in [&cycle.pre, &cycle.post, &cycle.batch, &s.stop()] {
+        let said = format!("{:?} {:?}", r.context(), r.block_reason());
+        assert!(!said.contains("next:") && !said.contains("tell Claude"), "{said}");
+    }
+}
+
+#[test]
+fn s11_42_the_session_line_names_two_notes_then_how_many_more() {
+    let p = ready(&[unchecked(3)]);
+    p.session().write_through("app.txt", "TODO\n");
+
+    let message = p.session().session_start("startup").system_message().unwrap_or_default();
+    assert_eq!(message.matches(": skipped: g").count(), 2, "{message}");
+    assert!(message.contains("Forge: and 1 more (forge status)"), "{message}");
+}
+
+/// `forge statusline` with Claude Code's input for session `id` in the project.
+fn statusline(p: &Project, id: &str) -> String {
+    let input = json!({"session_id": id, "workspace": {"current_dir": p.root()}}).to_string();
+    let run = p.forge_cmd().arg("statusline").stdin(input).run();
+    run.success();
+    run.stdout.trim_end().to_owned()
+}
+
+#[test]
+fn s11_43_a_the_status_line_says_all_is_well() {
+    let p = ready(&[pack()]);
+    let s = p.session();
+    s.session_start("startup");
+    assert_eq!(statusline(&p, s.id()), "forge ●");
+
+    // Outside a project Forge applied, nothing.
+    let bare = Project::new();
+    assert_eq!(statusline(&bare, "a-session"), "");
+}
+
+#[test]
+fn s11_43_b_the_status_line_counts_what_is_not_checked() {
+    let p = ready(&[unchecked(2)]);
+    let s = p.session();
+    s.write_through("app.txt", "TODO\n");
+    assert_eq!(statusline(&p, s.id()), "forge ◐ 2 not checked here");
+    // It clears nothing.
+    assert_eq!(statusline(&p, s.id()), "forge ◐ 2 not checked here");
+}
+
+#[test]
+fn s11_43_c_a_blocked_stop_comes_first() {
+    let p = ready(&[pack()]);
+    let s = p.session();
+    s.write_through("app.txt", "TODO\n");
+    s.stop().blocks("TODO");
+    assert_eq!(statusline(&p, s.id()), "forge ✗ stop blocked");
+}
+
+#[test]
+fn s11_44_apply_never_writes_the_status_line_setting() {
+    let p = ready(&[pack()]);
+    for file in [".claude/settings.json", ".claude/settings.local.json"] {
+        if p.exists(file) {
+            p.assert_file_lacks(file, "statusLine");
+        }
+    }
+}
+
+#[test]
+fn s11_45_progress_names_the_states_in_order() {
+    let p = ready(&[pack()]);
+    let status = p.status_json();
+    let states: Vec<&str> = status["progress"].as_array().map(|a| a.iter().filter_map(|s| s["state"].as_str()).collect()).unwrap_or_default();
+    assert_eq!(
+        states,
+        ["every rule decided", "every setup complete", "every audit satisfied", "every move taken or declined", "commit check on"]
+    );
+    let decided = &status["progress"][0];
+    assert_eq!(decided["holds"], false, "{decided}");
+    assert!(decided["why"].as_str().unwrap_or_default().ends_with(" undecided"), "{decided}");
+
+    let text = p.forge(["status"]);
+    text.success().stdout_has("Recommended setup: ").stdout_has(" of 5 hold").stdout_has("  ○ every rule decided: ");
 }

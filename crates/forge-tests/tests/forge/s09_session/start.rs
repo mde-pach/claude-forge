@@ -158,3 +158,26 @@ fn s09_31_old_snapshots_and_other_sessions_stores_are_swept() {
     assert!(!old.exists(), "a store untouched for years was kept");
     assert!(fresh.exists(), "a fresh store was removed");
 }
+
+/// A pack whose `n` rules each run a tool found nowhere (06.19): a session's write of a text file records `n`
+/// missing-tool notes, one per tool.
+pub(crate) fn unchecked(n: usize) -> forge_tests::Pack {
+    let mut pack = forge_tests::Pack::new("t");
+    for i in 1..=n {
+        let tool = format!("g{i}");
+        pack = pack.tool(&tool, forge_tests::gg::unavailable()).rule(&format!("r{i}"), forge_tests::gg::run_rule(&tool, "lint"));
+    }
+    pack
+}
+
+#[test]
+fn s09_113_the_session_start_message_holds_the_session_line() {
+    let p = ready(&[unchecked(1)]);
+    p.session().write_through("app.txt", "TODO\n");
+
+    let r = p.session().session_start("startup");
+    r.has_message("Forge: t/r1: skipped: g1 is not installed (looked in ");
+    r.has_message("  next: tell Claude: \"install this project's development dependencies (g1 is missing here)\"");
+    // Reading clears nothing: the next session shows it again.
+    p.session().session_start("startup").has_message("Forge: t/r1: skipped: g1 is not installed");
+}

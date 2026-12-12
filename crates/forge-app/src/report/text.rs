@@ -159,6 +159,27 @@ impl Section {
                 let (a, e, n) = (c.active, c.enforced, c.not_enforced);
                 let _ = writeln!(out, "Rules: {a} active, {e} enforced here, {n} not enforced here");
             }
+            Section::Progress(states) => {
+                let holding = states.iter().filter(|p| p.holds).count();
+                let _ = writeln!(out, "Recommended setup: {holding} of {} hold", states.len());
+                for p in states {
+                    let _ = match &p.why {
+                        None => writeln!(out, "  ✓ {}", p.state),
+                        Some(why) => writeln!(out, "  ○ {}: {why}", p.state),
+                    };
+                }
+            }
+            Section::Moves(moves) => heading_list(
+                out,
+                "Moves",
+                moves.iter().map(|m| {
+                    let name = m.id.rsplit('/').next().unwrap_or(&m.id);
+                    match &m.why {
+                        None => format!("{} → {} (claude-forge use {name})", m.from, m.to),
+                        Some(why) => format!("{} → {}: declined: {why}", m.from, m.to),
+                    }
+                }),
+            ),
             Section::Packs(packs) => heading_list(out, "Packs", packs.iter().map(PackLine::text)),
             Section::Rules(rules) => heading_list(out, "Rules", rules.iter().map(RuleLine::text)),
             Section::Undecided(ids) => heading_list(out, "Undecided", ids.iter().cloned()),
@@ -197,7 +218,14 @@ impl Section {
                 let _ = writeln!(out, "{} file(s) differ from what apply would write (forge diff)", changes.len());
             }
             Section::Drift(drift) => out.push_str(&diff_text([], drift.iter().cloned())),
-            Section::Notes(notes) => heading_list(out, "Notes", notes.iter().map(ToString::to_string)),
+            Section::Notes(notes) => heading_list(
+                out,
+                "Notes",
+                notes.iter().map(|n| match &n.next {
+                    Some(step) => format!("{n}\n{step}"),
+                    None => n.to_string(),
+                }),
+            ),
         }
     }
 }

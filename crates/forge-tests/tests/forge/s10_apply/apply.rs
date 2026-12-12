@@ -238,3 +238,83 @@ fn s10_14_apply_deletes_the_directories_it_emptied() {
     p.forge(["apply", "--yes", "--force"]).success();
     p.assert_absent(".forge/tools");
 }
+
+/// `fresh()` with forge.yaml leaving `acme` undecided (bundled packs off), committed.
+fn undecided() -> Project {
+    let p = fresh();
+    p.forge_yaml(bundled_off()).commit("bundled off");
+    p
+}
+
+#[test]
+fn s10_75_at_a_terminal_apply_names_its_stages() {
+    let p = undecided();
+    let mut t = p.forge_cmd().arg("apply").terminal();
+    t.expect("forge: ▸ Who the rules bind");
+    t.answer("rules undecided. Enforce them?", "p");
+    t.expect("forge: ▸ Changes to your files");
+    let run = t.answer_each("[y/N]", "y");
+    run.success();
+
+    // Without a terminal, no stage is named.
+    let p = undecided();
+    let run = p.forge(["apply", "--yes"]);
+    run.success();
+    assert!(!run.stdout.contains('▸') && !run.stderr.contains('▸'), "{run:?}");
+}
+
+#[test]
+fn s10_76_at_a_terminal_apply_ends_with_what_comes_next() {
+    let p = undecided();
+    let mut t = p.forge_cmd().arg("apply").terminal();
+    t.answer("rules undecided. Enforce them?", "p");
+    let run = t.answer_each("[y/N]", "y");
+    run.success().stdout_has("forge: next: sessions started from now on use these rules");
+
+    let p = undecided();
+    let run = p.forge(["apply", "--yes"]);
+    run.success();
+    assert!(!run.stderr.contains("forge: next:"), "{run:?}");
+}
+
+/// `fresh()` applied with `acme` decided `project` by its pack entry, then a rule added to `acme`.
+fn with_a_new_rule() -> Project {
+    let p = fresh();
+    p.forge_yaml(format!("{}decisions:\n  acme: project\n", bundled_off())).commit("decide");
+    p.forge(["apply", "--yes"]).success();
+    p.pack(&normed().rule("no-fixme", forge_tests::gg::grep_rule("FIXME")));
+    p.commit("a new rule");
+    p
+}
+
+#[test]
+fn s10_77_rules_new_since_the_last_apply_are_listed() {
+    let p = with_a_new_rule();
+    let run = p.forge(["apply", "--yes"]);
+    run.success()
+        .stderr_has("forge: 1 rules new since the last apply, bound by their pack's decision:")
+        .stderr_has("  acme/no-fixme (acme: project): No TODO is left in the text files.")
+        .stderr_has("forge: forge check --all --rules acme/no-fixme shows what they find");
+    // Recorded now: the next apply lists nothing.
+    let again = p.forge(["apply", "--yes"]);
+    assert!(!again.stderr.contains("new since the last apply"), "{again:?}");
+
+    // A first apply has no record to compare with.
+    let p = fresh();
+    p.forge_yaml(format!("{}decisions:\n  acme: project\n", bundled_off())).commit("decide");
+    let first = p.forge(["apply", "--yes"]);
+    assert!(!first.stderr.contains("new since the last apply"), "{first:?}");
+}
+
+#[test]
+fn s10_78_at_a_terminal_each_new_rule_can_be_decided() {
+    let p = with_a_new_rule();
+    let mut t = p.forge_cmd().arg("apply").terminal();
+    t.expect("forge: ▸ Rules new since the last apply");
+    t.answer("forge: Keep their pack's decision? [y]es / [c]hoose per rule", "c");
+    t.answer("acme/no-fixme: Enforce it? [p]roject / [e]ach person / [o]ff", "o");
+    t.answer("Why off?", "FIXME is how we plan");
+    let run = t.answer_each("[y/N]", "y");
+    run.success();
+    p.assert_file_has("forge.yaml", "acme/no-fixme").assert_file_has("forge.yaml", "FIXME is how we plan");
+}

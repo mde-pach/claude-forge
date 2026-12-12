@@ -57,10 +57,13 @@ pub fn agent_may_run<S: AsRef<str>>(words: &[S]) -> bool {
     words.first().is_some_and(|w| AGENT_COMMANDS.contains(&w.as_ref()))
 }
 
-/// Refuses a command the agent ran (11.30), given the words after the program name.
+/// Refuses a command run with `CLAUDECODE` set (11.30), given the words after the program name. `statusline` runs:
+/// Claude Code sets the variable for the person's status line too; the agent's own call of it is denied before it
+/// runs (09.46).
 pub fn refuse_agent<S: AsRef<str>>(ctx: &Context<'_>, words: &[S]) -> Result<(), AppError> {
+    let statusline = words.first().is_some_and(|w| w.as_ref() == "statusline");
     match ctx.world.env.caller() {
-        Caller::Agent if !agent_may_run(words) => Err(AppError::RunByAgent),
+        Caller::Agent if !agent_may_run(words) && !statusline => Err(AppError::RunByAgent),
         Caller::Agent | Caller::Person => Ok(()),
     }
 }
@@ -279,6 +282,14 @@ fn ran(r: &RunResult) -> BTreeSet<&RuleId> {
     r.rule_runs.iter().filter(|x| matches!(x.run, RuleRun::Ran(_))).map(|x| &x.rule).collect()
 }
 
+/// A note's line, and its next step on the line under it (11.40).
+fn with_step(n: &Note) -> String {
+    match &n.next {
+        Some(step) => format!("{n}\n    {step}"),
+        None => n.to_string(),
+    }
+}
+
 fn notes_text(out: &mut String, notes: impl IntoIterator<Item = String>) {
     let notes: Vec<String> = notes.into_iter().collect();
     if !notes.is_empty() {
@@ -295,7 +306,7 @@ fn person_report(r: &RunResult) -> String {
     for f in blocking(r).chain(advice(r)) {
         let _ = writeln!(out, "{}", f.person_text());
     }
-    notes_text(&mut out, r.output.notes.iter().map(ToString::to_string));
+    notes_text(&mut out, r.output.notes.iter().map(with_step));
     out
 }
 
@@ -378,6 +389,9 @@ fn full_report(r: &RunResult) -> String {
         out.push_str("Not covered (install what is missing, then run it again):\n");
         for n in &not_covered {
             let _ = writeln!(out, "  {n}");
+            if let Some(step) = &n.next {
+                let _ = writeln!(out, "    {step}");
+            }
         }
     }
     if !r.not_applicable.is_empty() {
@@ -385,7 +399,7 @@ fn full_report(r: &RunResult) -> String {
         let _ = writeln!(out, "Not applicable without a change: {}", na.join(", "));
     }
     by_rule(&mut out, &shown);
-    notes_text(&mut out, other.iter().map(ToString::to_string));
+    notes_text(&mut out, other.iter().map(|n| with_step(n)));
     out
 }
 
@@ -421,7 +435,13 @@ fn json_report(r: &RunResult) -> Value {
         .output
         .notes
         .iter()
-        .map(|n| json!({"kind": n.kind, "rule": n.subject.as_ref().map(|s| s.as_str()), "text": n.text}))
+        .map(|n| {
+            let mut v = json!({"kind": n.kind, "rule": n.subject.as_ref().map(|s| s.as_str()), "text": n.text});
+            if let Some(step) = &n.next {
+                v["next"] = json!(step);
+            }
+            v
+        })
         .collect();
     let ms = |steps: &mut dyn Iterator<Item = &(Step, std::time::Duration)>| -> u128 {
         steps.map(|(_, d)| d.as_millis()).sum()

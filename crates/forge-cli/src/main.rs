@@ -192,6 +192,12 @@ fn render_as(json: bool) -> Render {
 fn command(ctx: &Context<'_>, command: Command, reports: bool) -> u8 {
     let result = match command {
         Command::Hook(h) => return hook_call(ctx, &h),
+        Command::Statusline => {
+            let input = stdin_request().unwrap_or_default();
+            let line = forge_app::hook::statusline(ctx.world, &input);
+            let _ = std::io::stdout().lock().write_all(line.as_bytes());
+            return 0;
+        }
         Command::Internal(i) => return internal::run(ctx, &i),
         Command::Exec(e) => return forge_app::exec::exec(ctx, &e.tool, &e.name, &e.args),
         Command::Serve(s) => forge_app::servers::serve(ctx, &s.words),

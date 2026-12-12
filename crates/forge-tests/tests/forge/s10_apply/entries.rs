@@ -245,6 +245,14 @@ fn s10_27_each_command_is_the_hook_wrapper() {
                 assert_eq!(e.command, wrapper(&e.hook_event, user));
             }
             assert!(e.timeout.is_some(), "{e:?}");
+            let spinner = match e.hook_event.as_str() {
+                "session-start" => Some("forge: preparing the session"),
+                "pre-tool" => Some("forge: checking the call"),
+                "post-tool" => Some("forge: checking the change"),
+                "stop" => Some("forge: checking the turn's change"),
+                _ => None,
+            };
+            assert_eq!(e.status_message.as_deref(), spinner, "{e:?}");
         }
     }
 }

@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 use forge_apply::place::{SHARED_RECORD, USER_RECORD};
 use forge_core::world::World;
 use forge_core::world::git::GitRepo;
+use forge_core::ids::SessionId;
 use forge_core::world::home::RepoId;
 pub use forge_packs::model::items::Level;
 
@@ -99,9 +100,12 @@ fn nearest(start: &Path, top: &Path) -> Option<PathBuf> {
 
 /// Resolves the scope of `envelope` at `level` (09.17), once.
 pub(crate) fn resolve(world: &World, envelope: &Envelope, level: Level) -> Scope {
-    let cwd = envelope
-        .cwd
-        .clone()
+    resolve_at(world, envelope.cwd.clone(), &envelope.session, level)
+}
+
+/// The scope of a session `session` run from `cwd` (else Claude Code's project directory, else the process's).
+pub(crate) fn resolve_at(world: &World, cwd: Option<PathBuf>, session: &SessionId, level: Level) -> Scope {
+    let cwd = cwd
         .or_else(|| world.env.claude_project_dir())
         .or_else(|| world.env.cwd().map(Path::to_path_buf))
         .unwrap_or_else(|| PathBuf::from("/"));
@@ -122,7 +126,7 @@ pub(crate) fn resolve(world: &World, envelope: &Envelope, level: Level) -> Scope
         _ => Applied::No,
     };
     let repo = project.as_ref().map(|p| &p.repo);
-    let store = SessionStore::at(world.home.session_dir(repo, &envelope.session));
+    let store = SessionStore::at(world.home.session_dir(repo, session));
     let notes = NoteStore::of(&world.home, repo);
     Scope { level, project, duties: Duties::of(user), store, notes, cwd }
 }

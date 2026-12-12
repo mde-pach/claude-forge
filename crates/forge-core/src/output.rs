@@ -240,6 +240,34 @@ impl Serialize for NoteSubject {
     }
 }
 
+/// Who takes a note's next step (11.40).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum NextBy {
+    /// Claude, given the sentence by the person.
+    Claude,
+    /// The person, running the command.
+    Person,
+}
+
+/// A note's next step (11.40): never sent to the agent (11.41).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct NextStep {
+    /// Who takes it.
+    pub by: NextBy,
+    /// The sentence to give Claude, or the command to run.
+    pub say: String,
+}
+
+impl fmt::Display for NextStep {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self.by {
+            NextBy::Claude => write!(f, "next: tell Claude: \"{}\"", self.say),
+            NextBy::Person => write!(f, "next: run {}", self.say),
+        }
+    }
+}
+
 /// A message for the person (spec 11): never reaches the agent, never fails a run, never denies a command.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Note {
@@ -250,12 +278,21 @@ pub struct Note {
     pub subject: Option<NoteSubject>,
     /// What it says.
     pub text: String,
+    /// What to do about it, when Forge knows (11.40).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub next: Option<NextStep>,
 }
 
 impl Note {
     /// A note about no item.
     pub fn new(kind: NoteKind, text: impl Into<String>) -> Note {
-        Note { kind, subject: None, text: text.into() }
+        Note { kind, subject: None, text: text.into(), next: None }
+    }
+
+    /// The same note with its next step.
+    pub fn next(mut self, by: NextBy, say: impl Into<String>) -> Note {
+        self.next = Some(NextStep { by, say: say.into() });
+        self
     }
 
     /// The same note about `subject`.
