@@ -7,4 +7,28 @@ norms:
       pytest-asyncio. Async tests are marked `@pytest.mark.asyncio` (or run in `asyncio_mode = "auto"`); async fixtures use `@pytest_asyncio.fixture`.
   - tools: [pytest]
     text: |
-      The loop's lifetime is set with `loop_scope=` (`@pytest.mark.asyncio(loop_scope="session")`, `@pytest_asyncio.fixture(loop_scope=...)`) or `asyncio_default_fixture_loop_scope`; no `event_loop` fixture and no test requesting it (use `asyncio.get_running_loop()`); a custom loop comes from the `pytest_asyncio_loop_factories` hook, not an `event_loop_policy` fixture.
+      The loop's lifetime is set with `loop_scope=` (`@pytest.mark.asyncio(loop_scope="session")`, `@pytest_asyncio.fixture(loop_scope=...)`) or `asyncio_default_fixture_loop_scope`; no `event_loop` fixture and no test requesting it (use `asyncio.get_running_loop()`).
+    # pytest-asyncio 1.0 removed the event_loop fixture; before, it is the mechanism
+    when:
+      dep: {ecosystem: pypi, name: pytest-asyncio, version: ">=1.0.0"}
+  - tools: [pytest]
+    text: |
+      A custom event loop comes from the `pytest_asyncio_loop_factories` hook, not an `event_loop_policy` fixture.
+    # the hook exists from pytest-asyncio 1.4.0, which deprecated overriding event_loop_policy
+    when:
+      dep: {ecosystem: pypi, name: pytest-asyncio, version: ">=1.4.0"}
+migrations:
+  - name: pytest-asyncio-1
+    from: pytest-asyncio 0.x
+    to: pytest-asyncio 1
+    when:
+      dep: {ecosystem: pypi, name: pytest-asyncio, version: "<1.0.0"}
+    guide: |
+      Move to 0.23 or later first and fix its deprecation warnings, then:
+      - Give each async fixture a `loop_scope` equal to its `scope`, and set `asyncio_default_fixture_loop_scope`
+        (`function` if unsure) in the pytest configuration.
+      - `@pytest.mark.asyncio(scope=...)` is `loop_scope=...`.
+      - Remove custom `event_loop` fixtures: choose the loop's lifetime with `loop_scope`, and get it with
+        `asyncio.get_running_loop()`.
+    sources: ["https://pytest-asyncio.readthedocs.io/en/stable/how-to-guides/migrate_from_0_23.html"]
+

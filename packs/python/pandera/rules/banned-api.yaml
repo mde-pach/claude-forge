@@ -1,4 +1,7 @@
 description: "No import or call of the APIs banned here in pandera code: use the replacement ruff's message names."
+# pandera.pandas exists from pandera 0.24.0
+when:
+  dep: {ecosystem: pypi, name: pandera, version: ">=0.24.0"}
 scope: {"language": "python"}
 enforce:
   # pandas schemas come from pandera.pandas (import pandera.pandas as pa), not the top-level pandera namespace, which pandera deprecated for them: DataFrameSchema, SeriesSchema, Column, Index, MultiIndex, DataFrameModel, infer_schema, check_types, check_input, check_output, check_io. Check, Field, check, dataframe_check and parser stay top-level.

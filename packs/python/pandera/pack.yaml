@@ -1,3 +1,15 @@
 description: pandera dataframe schemas.
 when:
   dep: {ecosystem: pypi, name: pandera}
+migrations:
+  - name: pandera-pandas
+    from: a pandera older than 0.24
+    to: pandera's pandas namespace (0.24 and later)
+    when:
+      dep: {ecosystem: pypi, name: pandera, version: "<0.24.0"}
+    guide: |
+      Upgrade pandera, then import pandas schemas from `pandera.pandas` (`import pandera.pandas as pa`): the top-level
+      `DataFrameSchema`, `Column`, `DataFrameModel`, `check_types`, … warn and are deprecated. `Check`, `Field` and
+      `check` stay top-level.
+    sources: ["https://pandera.readthedocs.io/en/stable/"]
+
