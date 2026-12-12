@@ -1,4 +1,7 @@
 description: "A zustand store hook's selector does not return a new object or array literal (useStore((s) => ({ a: s.a })), (s) => [s.a, s.b]): zustand 5 compares with Object.is, so every render gets a new value and the component re-renders until React gives up (Maximum update depth exceeded). Select one value per call or wrap the selector in useShallow()."
+# zustand 5 compares with Object.is (the pack holds for any zustand)
+when:
+  dep: {ecosystem: npm, name: zustand, version: ">=5.0.0"}
 scope: {language: typescript}
 enforce:
   - ast-grep:

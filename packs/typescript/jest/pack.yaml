@@ -5,3 +5,15 @@ norms:
   - tools: [jest]
     text: |
       Jest. A change to its tests adds no `.skip`, `.only`, `.todo`, `.failing`, `xit`/`xtest`/`xdescribe`, `fit`/`fdescribe` and no mocks (`jest.mock`, `jest.doMock`, `jest.spyOn`, `jest.fn`), and does not reduce their `expect` calls.
+migrations:
+  - name: jest-30
+    from: Jest 29 or older
+    to: Jest 30
+    when:
+      dep: {ecosystem: npm, name: jest, version: "<30.0.0"}
+    guide: |
+      Jest 30 needs Node 18 and TypeScript 5.4; jest-environment-jsdom runs JSDOM 26. There is no codemod.
+      - Matcher aliases are removed: `toBeCalled` is `toHaveBeenCalled`, `toBeCalledWith` `toHaveBeenCalledWith`,
+        `toThrowError` `toThrow`, … (eslint-plugin-jest's `no-alias-methods` fixes them).
+      - `--testPathPattern` is `--testPathPatterns`; `jest.genMockFromModule` is `jest.createMockFromModule`.
+    sources: ["https://jestjs.io/docs/upgrading-to-jest30"]
