@@ -4,5 +4,36 @@ when:
 norms:
   - text: |
       SolidJS: a component runs once; props are reactive getters, so they are read as `props.x` (or split with `splitProps`), never destructured.
+    when:
+      dep: {ecosystem: npm, name: solid-js, version: "<2.0.0"}
   - text: |
       Lists render with `<For each={...}>` (or `<Index>`), not `.map()` in JSX.
+    when:
+      dep: {ecosystem: npm, name: solid-js, version: "<2.0.0"}
+  # Solid 2 (solid-js 2.0.5's CHEATSHEET.md)
+  - text: |
+      Solid 2: a component runs once; props are reactive getters, so they are read as `props.x` (or narrowed with `omit`, combined with `merge`), never destructured.
+    when:
+      dep: {ecosystem: npm, name: solid-js, version: ">=2.0.0"}
+  - text: |
+      Solid 2: lists render with `<For each={...}>` (`keyed={false}` instead of `<Index>`), not `.map()` in JSX; async data is an async `createMemo` under `<Loading>` (no `createResource`); classes are `class={{...}}` (no `classList`).
+    when:
+      dep: {ecosystem: npm, name: solid-js, version: ">=2.0.0"}
+migrations:
+  - name: solid-2
+    from: Solid 1
+    to: Solid 2
+    when:
+      dep: {ecosystem: npm, name: solid-js, version: "<2.0.0"}
+    guide: |
+      Read the migration guide through, then move one area at a time and run the app's tests after each:
+      - `mergeProps` is `merge` (an explicit `undefined` now overrides), `splitProps` is `omit`.
+      - `createResource` is gone: an async `createMemo(() => fetchX(id()))` under `<Loading>`.
+      - `batch` and `createComputed` are gone: updates batch on the microtask (`flush()` applies now).
+      - `<Index>` is `<For keyed={false}>`; `classList` is `class={{...}}`; attribute names are lowercase.
+      - Store setters take a draft callback that mutates in place.
+      Solid 1 stays maintained on the `1.x` branch (`solid-js@v1-latest`).
+    sources:
+      - "https://github.com/solidjs/solid/blob/main/documentation/solid-2.0/MIGRATION.md"
+      - "https://cdn.jsdelivr.net/npm/solid-js@2.0.5/CHEATSHEET.md"
+
