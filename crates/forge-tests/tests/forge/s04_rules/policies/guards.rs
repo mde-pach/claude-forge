@@ -207,6 +207,23 @@ fn s04_113_package_add_finds_installs_naming_a_package() {
 }
 
 #[test]
+fn s04_113_b_an_edit_adding_a_package_to_a_manifest_asks_naming_it() {
+    let p = Project::new();
+    p.pack(&Pack::new("acme").policy("adds", decider_policy("Adding a package needs a yes.", "ask", "package-add")));
+    let manifest = "[project]\nname = \"shop\"\nversion = \"0\"\ndependencies = [\"django>=5\"]\n";
+    p.file("pyproject.toml", manifest).commit("init");
+    p.apply();
+    let s = p.session();
+
+    let added = manifest.replace("[\"django>=5\"]", "[\"django>=5\", \"django-stubs>=5\"]");
+    s.pre_tool(&s.write("pyproject.toml", &added)).asks("Adding a package needs a yes.").asks("django-stubs");
+    s.pre_tool(&s.edit("pyproject.toml", "\"django>=5\"", "\"django>=5\", \"httpx\"")).asks("httpx");
+    // A version bump or another key adds nothing
+    s.pre_tool(&s.edit("pyproject.toml", "django>=5", "django>=5.1")).not_refused();
+    s.pre_tool(&s.edit("pyproject.toml", "version = \"0\"", "version = \"1\"")).not_refused();
+}
+
+#[test]
 fn s04_114_package_manager_finds_packages_put_in_around_the_manager() {
     let p = Project::new();
     p.pack(&Pack::new("acme").policy(

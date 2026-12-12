@@ -215,6 +215,16 @@ impl Guard {
                 }
             }
             let Act::Command(line) = &call.act else {
+                // 04.111: `package-add` alone also judges an edit that adds packages to a dependency manifest
+                let adding = guards.iter().filter(|g| g.decision == want).find(|g| {
+                    g.commands.is_none() && g.decider.as_ref().is_some_and(|d| d.decider.as_str() == "package-add")
+                });
+                if let (Some(g), false) = (adding, call.adds.is_empty()) {
+                    let text = g.reason.clone().unwrap_or_else(|| p.description.clone());
+                    let names: Vec<&str> = call.adds.iter().map(String::as_str).collect();
+                    let detail = format!("it adds {}", decider::list(&names));
+                    return Some((want, Reason { text, detail: Some(detail) }));
+                }
                 continue;
             };
             for g in guards.iter().filter(|g| g.decision == want) {

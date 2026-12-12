@@ -149,7 +149,7 @@ impl PolicyRun<'_> {
                 (None, Some(p), Some(ft)) => Act::Files(ft, vec![p.as_str()]),
                 _ => Act::Other(call.path.as_deref()),
             };
-            let d = self.guard.decide(&ToolCall { tool: &call.tool, act }, &gctx, &NoCounts(&states), now);
+            let d = self.guard.decide(&ToolCall { tool: &call.tool, act, adds: &[] }, &gctx, &NoCounts(&states), now);
             states.extend(d.effects.into_iter().map(|e| (e.policy.to_string(), e.state)));
             decided = d.answer != Answer::NoOpinion;
             now = now.after(1);

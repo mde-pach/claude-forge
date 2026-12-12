@@ -192,7 +192,7 @@ fn ephemeral() -> Acme {
 /// The answer on `call`, judged from the root.
 fn answer(guard: &Guard, world: &World, act: Act<'_>, tool: &str) -> Answer {
     let ctx = Context { root: Path::new(ROOT), cwd: Path::new(ROOT), home: Some(Path::new(HOME)), world };
-    guard.decide(&ToolCall { tool, act }, &ctx, &FreshSession, Moment(0)).answer
+    guard.decide(&ToolCall { tool, act, adds: &[] }, &ctx, &FreshSession, Moment(0)).answer
 }
 
 /// The reason of the answer on the Bash line `line`, `None` for no opinion; panics when the decision is not `want`.

@@ -149,7 +149,7 @@ pub(super) fn installs<'a>(
     commands.into_iter().flat_map(move |c| c.positions.iter().filter_map(move |&p| install_at(models, c, p, ctx)))
 }
 
-fn list(names: &[&str]) -> String {
+pub(crate) fn list(names: &[&str]) -> String {
     match names {
         [] => String::new(),
         [a] => (*a).to_owned(),

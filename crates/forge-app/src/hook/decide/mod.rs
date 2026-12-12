@@ -67,6 +67,9 @@ pub(crate) trait Ports {
         text: TestText<'_>,
         base: Option<&TurnBase>,
     ) -> Result<Option<TestEdits>, HookError>;
+    /// The packages a proposed edit adds to a dependency manifest (04.111): the names the file declares after
+    /// `change` that it does not now; `path` is repository-relative. None when the text after cannot be told.
+    fn manifest_adds(&self, path: &str, change: &EditChange) -> Result<Vec<String>, HookError>;
     /// The files a shell or server edit call changed, once its `post-tool` collected them (waiting for it within
     /// the budget); `None` when they will not be collected (skipped, or no snapshot).
     fn collected(&self, id: &ToolUseId) -> Result<Option<Vec<String>>, HookError>;

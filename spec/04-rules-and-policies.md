@@ -42,7 +42,8 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   heredoc or here-string fed to it, the directory it runs in.
 - **Command position**: a place in a simple command where a command runs: the command itself, the command a wrapper
   runs, the command a runner runs, as the command models (chapter 06, Formats) say.
-- **Decider**: an engine predicate over the parsed command line, the command models and project facts:
+- **Decider**: an engine predicate over the parsed command line (and, for `package-add`, an edit to a manifest), the
+  command models and project facts:
   `ephemeral-exec`, `package-add`, `package-manager`, `pre-turn-changes`.
 - **Sandbox entry**: a key and value under Claude Code's `sandbox` settings.
 - **Behaviour**: a policy that counts the session's tool calls per agent and decides a call when a count is reached,
@@ -451,6 +452,10 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   or a command name expanded at run time holding a launcher is found.
 - **04.113** `package-add` finds an install naming a package (`does: install | add | sync | tool-install`); local
   paths, requirements files and editable installs name none, `with` options do, `dry_run` installs nothing.
+  A `package-add` entry without `command` also judges an edit tool's call on a file a dependency source reads
+  (03.24): it finds the packages the file declares once edited that it does not declare now, and its detail names
+  them (`it adds <names>`). An edit whose text afterwards cannot be told before it runs finds none; a shell command
+  that edits a manifest is judged by what it runs, not by the file it writes.
 - **04.114** `package-manager` (needs `fact`) finds packages put into the project around the way the fact names:
   where it names a manager, every command `managed_by` the fact but that manager's `add`, `sync` and `change`, and an
   environment made in the repository; where it names declared files, an install naming a package. An install aimed

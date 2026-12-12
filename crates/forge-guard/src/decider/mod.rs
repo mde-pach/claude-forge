@@ -14,6 +14,7 @@ use crate::line::{Line, SimpleCommand};
 use crate::model::CommandModels;
 
 pub use package::Install;
+pub(crate) use package::list;
 
 /// What a decider found.
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -41,7 +41,7 @@ use crate::hook::decide::{
     CatalogueAnswer, Fresh, Internal, Outside, OutsideArea, Ports, TestEdits, TestText, TurnView, TypeAnswer,
 };
 use crate::hook::error::HookError;
-use crate::hook::event::{Envelope, ToolUseId};
+use crate::hook::event::{EditChange, Envelope, ToolUseId};
 use crate::hook::scope::Project;
 use crate::hook::snapshot::{self, BashTrees, RepoSummary, Status};
 use crate::hook::store::{BashSnap, SessionState};
@@ -294,6 +294,18 @@ impl Ports for Live<'_> {
 
     fn turn_end(&self, turn: TurnView<'_>) -> Result<RunSummary, HookError> {
         self.run(Asked::TurnEnd, turn)
+    }
+
+    fn manifest_adds(&self, path: &str, change: &EditChange) -> Result<Vec<String>, HookError> {
+        let before = std::fs::read_to_string(self.planning.scope.root().join(path)).ok();
+        let Some(after) = change.apply(before.as_deref()) else {
+            return Ok(Vec::new());
+        };
+        let facts = self.planning.facts()?;
+        let unit = facts.units().get(facts.units().of_path(path));
+        let within = path.strip_prefix(unit.dir()).map_or(path, |p| p.trim_start_matches('/'));
+        let had = before.map(|b| facts.declared_in(within, &b)).unwrap_or_default();
+        Ok(facts.declared_in(within, &after).into_iter().filter(|d| !had.contains(d)).map(|(_, name)| name).collect())
     }
 
     fn test_edits(

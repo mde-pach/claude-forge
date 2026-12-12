@@ -136,8 +136,9 @@ fn policies(ctx: &Ctx<'_>, call: &Call, line: Option<&Line>, effects: &mut Vec<E
     let plan = ctx.ports.plan()?;
     let agent = ctx.env.actor.key();
     let counts = Counts(ctx.state.behaviour.get(&agent));
+    let adds = manifest_adds(ctx, call)?;
     let decided = ctx.ports.guard(
-        &ToolCall { tool: &call.name, act: act(ctx, call, line) },
+        &ToolCall { tool: &call.name, act: act(ctx, call, line), adds: &adds },
         &counts,
         Moment(ctx.fixed.now.saturating_mul(1000)),
     )?;
@@ -161,6 +162,18 @@ fn policies(ctx: &Ctx<'_>, call: &Call, line: Option<&Line>, effects: &mut Vec<E
         });
     }
     Ok(forge_guard::precedence(verdicts))
+}
+
+/// The packages an edit tool's call adds to a dependency manifest of the project (04.111): empty for any other
+/// call, or when the text after the edit cannot be told before it runs.
+fn manifest_adds(ctx: &Ctx<'_>, call: &Call) -> Result<Vec<String>, HookError> {
+    let (Some(project), Tool::Edit { path: Some(written), change, .. }) = (applied_project(ctx), &call.tool) else {
+        return Ok(Vec::new());
+    };
+    let Some(path) = repo_path(ctx, &project.root, written) else {
+        return Ok(Vec::new());
+    };
+    ctx.ports.manifest_adds(&path, change)
 }
 
 /// The test-edit ask (09.50): at project level, an edit tool's change to a test file an active rule running

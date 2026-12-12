@@ -26,7 +26,7 @@ through the caller's `Surroundings`; the moment comes as a `Moment`; behaviour s
 - `CommandModels::from_catalog(&Catalog)` / `new(iter of (CommandId, Command))`.
 - `Guard::new(models, active_policies, Permissions::{Hooked, All})` — `Hooked` for PreToolUse (only `via: hook`
   permissions), `All` for `forge explain` and policy tests.
-- `guard.parse(text, cwd, home) -> Line`; then `guard.decide(&ToolCall { tool, act }, &Context, &dyn BehaviourCounts,
+- `guard.parse(text, cwd, home) -> Line`; then `guard.decide(&ToolCall { tool, act, adds }, &Context, &dyn BehaviourCounts,
   Moment) -> CallDecision`. `act` is `Act::Command(&Line)`, `Act::Files(FileTool, paths)` (a file tool, or a tool
   server's read/edit as `Read`/`Edit`, 04.97) or `Act::Other(specifier)`. `tool` is the host's tool name; the
   guard knows no tool name of its own. `BehaviourCounts::state` is called only for a

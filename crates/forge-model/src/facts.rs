@@ -241,6 +241,22 @@ impl<'c> ProjectFacts<'c> {
         crate::deps::normalise(self.catalog.ecosystems(), self.code, ecosystem, name)
     }
 
+    /// The packages a manifest's text declares (03.24), as `<ecosystem>:<name>` normalised: every dependency source
+    /// whose files name `path` (relative to its unit) read from `text`; none when no source reads it or it does not
+    /// parse.
+    pub fn declared_in(&self, path: &str, text: &str) -> BTreeSet<(EcosystemId, String)> {
+        let eco = self.catalog.ecosystems();
+        eco.dependencies
+            .iter()
+            .filter(|source| crate::deps::reads_file(source, path))
+            .filter_map(|source| Some((source, source.format.parse(text).ok()?)))
+            .flat_map(|(source, value)| {
+                let (found, _) = crate::deps::declarations(eco, self.code, source, &value);
+                found.into_iter().map(move |d| (source.ecosystem.clone(), d.name))
+            })
+            .collect()
+    }
+
     /// The ecosystem of the named dependency source.
     pub(crate) fn source_ecosystem(&self, source: &SourceName) -> Option<&EcosystemId> {
         let sources = &self.catalog.ecosystems().dependencies;

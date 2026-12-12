@@ -66,6 +66,8 @@ pub struct ToolCall<'a> {
     pub tool: &'a str,
     /// What it does.
     pub act: Act<'a>,
+    /// The packages an edit adds to a dependency manifest, as `<name>` (04.111 `package-add`); empty otherwise.
+    pub adds: &'a [String],
 }
 
 /// What a tool call does.
