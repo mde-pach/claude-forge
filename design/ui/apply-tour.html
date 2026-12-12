@@ -40,7 +40,7 @@ p{margin:0 0 10px;max-width:72ch}.lede{color:var(--mut);font-size:17px}
 
 <section class="band"><div class="wrap">
   <h1>Forge apply as a guided tour</h1>
-  <p class="lede">One pack per screen: what it catches, why it's here, and who it binds. Forge takes the whole terminal while it runs: the progress bar on top, every step in the sidebar with its answer, and the current one on the right. When it ends, the screen gives way to a short summary. Click the terminal, then use <b>↑ ↓</b> to move through the steps and a pack's rules, answered ones included, <b>← →</b> to choose, <b>enter</b> to go on and <b>tab</b> to accept the rest.</p>
+  <p class="lede">One pack per screen: what it catches, why it's here, and who it binds. Forge takes the whole terminal while it runs: the progress bar on top, every step in the sidebar with its answer, and the current one on the right. When it ends, the screen gives way to a short summary. Click the terminal, then use <b>↑ ↓</b> to move through the steps and a pack's rules, answered ones included, <b>space</b> to open a pack's rules, <b>← →</b> to choose, <b>enter</b> to go on and <b>tab</b> to accept the rest.</p>
   <div id="term" tabindex="0" role="application" aria-label="forge apply terminal mock"><div class="hd"><i></i><i></i><i></i><span>~/project/forge-ui-demo · 100 × 26, full screen while it runs</span></div><pre id="out"></pre></div>
   <div class="bar" id="keys"></div>
 </div></section>
@@ -52,7 +52,7 @@ p{margin:0 0 10px;max-width:72ch}.lede{color:var(--mut);font-size:17px}
     <div><b>Sub-packs follow</b><span>Django, mypy and black come right after Python, already set to Python's answer. A pack's decision covers the packs under it, so enter keeps that.</span></div>
     <div><b>Off asks why</b><span>The spec wants a reason for off, so choosing it opens a one-line answer with a default you can keep.</span></div>
     <div><b>Every answer stays open</b><span>↑ ↓ walk the sidebar, answered steps included; ← → change an answer in place, and enter returns to the first unanswered step. Tab accepts the rest as recommended.</span></div>
-    <div><b>Rules are steps you can read</b><span>Under the pack you're on, a "▸ n rules" row opens its list with enter. A rule's dot shows its answer: green project, blue me, red off. Each rule shows what it checks, how, and the file it comes from, with the pack files' own descriptions. ← → there sets that one rule apart from its pack.</span></div>
+    <div><b>Rules are steps you can read</b><span>A pack is its own dropdown: space opens its rules under it (▾) and closes them (▸). A rule's dot shows its answer: green project, blue me, red off. Each rule shows what it checks, how, and the file it comes from, with the pack files' own descriptions. ← → there sets that one rule apart from its pack.</span></div>
     <div><b>No evidence line yet</b><span>A "what it finds in your code today" line needs apply to run the checks before asking. If it comes, each finding shows file, line and message as forge check does.</span></div>
     <div><b>Same flow after the rules</b><span>Each file change gets the same screen, then Forge's own tools download, then the screen gives way to the summary.</span></div>
     <div><b>Two ruffs, told apart</b><span>"Ruff for everyone" declares ruff in your project, so you, your editor and CI run the same one. "Forge's own tools" are copies Forge's checks run, kept in ~/.cache/forge.</span></div>
@@ -92,7 +92,7 @@ const packK=i=>st.pick[i]?st.pick[i].k:defaultOf(i);
 const ruleK=(i,j)=>st.rd[i][j]?st.rd[i][j].k:packK(i);
 function focus(f){st.f=f;st.ask=false;if(f.t==='g'){st.cur=packK(f.i);return;}if(f.t==='r')st.cur=ruleK(f.i,f.j);else{const n=stepOf(f),a=answerOf(n);st.cur=a?a.k:defaultOf(n);}}
 const here=()=>st.f.t==='p'||st.f.t==='r'||st.f.t==='g'?st.f.i:-1;
-function items(){const L=[];L.push({t:'h',s:'RULES',k:0});P.forEach((p,i)=>{L.push({t:'p',i});if(i===here()||st.open[i])L.push({t:'g',i});if(st.open[i])p.r.forEach((_,j)=>L.push({t:'r',i,j}));});
+function items(){const L=[];L.push({t:'h',s:'RULES',k:0});P.forEach((p,i)=>{L.push({t:'p',i});if(st.open[i])p.r.forEach((_,j)=>L.push({t:'r',i,j}));});
  L.push({t:'b'},{t:'h',s:'YOUR FILES',k:1});S.forEach((_,n)=>L.push({t:'s',n}));L.push({t:'b'},{t:'h',s:'FORGE\'S TOOLS',k:2});T.forEach((_,n)=>L.push({t:'t',n}));return L;}
 const same=(a,b)=>a.t===b.t&&a.i===b.i&&a.j===b.j&&a.n===b.n;
 const reachable=x=>'prsg'.includes(x.t)&&x.t!==''&&stepOf(x)<=st.front;
@@ -112,13 +112,12 @@ function frame(){
   if(x.t==='h'){const stage=st.tools?2:(st.front>=NP?1:0);put(2,y,x.s,x.k===stage?'eb':x.k<stage?'g':'d');return;}
   if(x.t==='b')return;
   if(x.t==='t'){const f=st.tool[x.n];put(2,y,f>=1?'✓':st.tools?'●':'○',f>=1?'g':st.tools?'e':'d');put(4,y,pad(T[x.n][0],15),st.tools?'':'d');if(f>=1)put(20,y,T[x.n][1],'d');return;}
-  if(x.t==='g'){const n=P[x.i].r.length;put(4,y,(st.open[x.i]?'▾ ':'▸ ')+`${n} rule${n>1?'s':''}`,viewed?'cur':'d');return;}
-  if(x.t==='r'){const k2=ruleK(x.i,x.j);put(6,y,'•',CH[k2][2]+'B');put(8,y,pad(P[x.i].r[x.j],SW-10),viewed?'cur':'');if(viewed)fill(6,y,1,CH[k2][2]+'B');return;}
+  if(x.t==='r'){const k2=ruleK(x.i,x.j);const ind=P[x.i].up!==undefined?2:0;put(6+ind,y,'•',CH[k2][2]+'B');put(8+ind,y,pad(P[x.i].r[x.j],SW-10-ind),viewed?'cur':'');if(viewed)fill(6+ind,y,1,CH[k2][2]+'B');return;}
   const n=stepOf(x),a=answerOf(n),front=n===st.front&&!st.tools;
-  const name=x.t==='p'?(P[x.i].up!==undefined?'› ':'')+P[x.i].name:S[x.n].id;
+  const name=x.t==='p'?(P[x.i].up!==undefined?'  ':'')+(st.open[x.i]?'▾ ':'▸ ')+P[x.i].name:S[x.n].id;
   const ans=a?(n<NP?CH[a.k][0]:(a.k===0?(S[n-NP].proposal?'added':'accepted'):'skipped')):'';
   const mark=a?(n>=NP&&a.k===1?'–':'✓'):front?'●':'○',mc=a?(n>=NP&&a.k===1?'d':'g'):front?'e':'d';
-  put(2,y,mark,viewed?'cur':mc);put(4,y,pad(name,15),viewed?'cur':(a||front?'':'d'));if(ans)put(20,y,pad(ans,9),viewed?'cur':(n<NP?CH[a.k][2]:mc));});
+  put(2,y,mark,viewed?'cur':mc);put(4,y,pad(name,17),viewed?'cur':(a||front?'':'d'));if(ans)put(22,y,pad(ans,7),viewed?'cur':(n<NP?CH[a.k][2]:mc));});
  const real=x=>'prstg'.includes(x.t),above=L.slice(0,st.top+1).filter(real).length,below=L.slice(st.top+h-1).filter(real).length;if(above){fill(1,4,SW-2,'');put(1,4,pad(`  ▲ ${above} more`,SW-2),'d');}if(below){fill(1,3+h,SW-2,'');put(1,3+h,pad(`  ▼ ${below} more`,SW-2),'d');}}
 function choices(x,y,sel,labels){labels.forEach((l,k)=>{const t=` ${l} `;put(x,y,t,k===sel?'sel':'opt');x+=t.length+2;});}
 function askBlock(x,y,W){choices(x,y,2,CH.map(c=>c[1]));y+=2;put(x,y,'Why off? ','y');put(x+9,y,st.reason+'▍','w');put(x,y+1,'kept in forge.yaml beside the decision','d');}
@@ -134,15 +133,15 @@ function render(){blank();frame();const x=MX+2,W=MW-4,f=st.f;
   put(x,y,'More','d');put(x+8,y++,pad('examples: forge explain '+id,W-8),'d');y++;
   put(x,y++,'Who should this rule bind?','w');
   if(st.ask)askBlock(x,y,W);else{choices(x,y,st.cur,CH.map(c=>c[1]));y+=2;put(x,y,st.rd[f.i][f.j]?'Set on this rule; its pack says '+CH[packK(f.i)][0]+'.':'Follows '+p.name+' ('+CH[packK(f.i)][0]+'). ← → sets this rule alone.','d');}
-  keys='↑↓ steps and rules   ← → choose   enter next rule';}
+  keys='↑↓ steps and rules   ← → choose   space hide the rules   enter next rule';}
  else if(f.t==='p'||f.t==='g'){const p=P[f.i],k=st.cur;
   box(MX,2,MW,VH-3,(p.up!==undefined?P[p.up].name+' › ':'')+p.name,'e',`pack ${f.i+1} of ${NP}`);let y=4;
   wrap(p.does,W).forEach(l=>put(x,y++,l,''));y++;put(x,y,'Here because','d');put(x+14,y++,pad(p.why,W-14),'');
-  put(x,y,'Rules','d');put(x+14,y++,pad(`${p.r.length} · ${st.open[f.i]?'listed under it, on the left':'open them under the pack, on the left'}`,W-14),'');
+  put(x,y,'Rules','d');put(x+14,y++,pad(`${p.r.length} · space ${st.open[f.i]?'hides them':'shows them under the pack'}`,W-14),'');
   const own=st.rd[f.i].filter(Boolean).length;if(own)put(x+14,y++,`${own} set on their own`,'y');y++;
   put(x,y++,'Who should these rules bind?','w');
   if(st.ask)askBlock(x,y,W);else{choices(x,y,k,CH.map(c=>c[1]));y+=2;wrap(CH[k][3],W).forEach(l=>put(x,y++,l,'d'));const pp=parentPick(f.i);if(pp&&k===pp.k)put(x,y,`Same as ${P[p.up].name}, which already covers it.`,'d');}
-  keys=f.t==='g'?(st.open[f.i]?'enter close the rules   ↑↓ steps and rules':'enter open the rules   ↑↓ steps'):again?'↑↓ steps and rules   ← → change   enter back to where you were':'↑↓ steps and rules   ← → choose   enter next   tab accept the rest';}
+  keys=again?'↑↓ steps   ← → change   space rules   enter back to where you were':'↑↓ steps   ← → choose   space rules   enter next   tab accept the rest';}
  else{const s=S[f.n];box(MX,2,MW,VH-3,s.id,'e',`change ${f.n+1} of ${S.length}`);let y=4;wrap(s.what,W).forEach(l=>put(x,y++,l,''));y++;
   s.diff.forEach(([l,c])=>put(x+1,y++,pad(l,W-1),c));y++;put(x,y++,s.q,'w');choices(x,y,st.cur,s.opts);y+=2;if(s.proposal)put(x,y,'Proposed: today Forge only waits here for you (D5).','y');
   keys=again?'↑↓ steps   ← → change   enter back to where you were':'↑↓ steps   ← → choose   enter next   tab accept the rest';}
@@ -174,13 +173,12 @@ function key(k){if(st.done){if(k==='Enter')init();return true;}if(st.tools)retur
  else if(k==='ArrowUp')move(-1);else if(k==='ArrowDown')move(1);
  else if(k==='ArrowRight'||k==='ArrowLeft'){st.cur=Math.max(0,Math.min(max,st.cur+(k==='ArrowRight'?1:-1)));const answered=f.t==='r'||stepOf(f)<st.front;
   if(answered&&!(max===2&&st.cur===2)){if(f.t==='r')setRule(f.i,f.j,st.cur);else setAnswer(stepOf(f),st.cur);}}
- else if(k==='Enter'&&f.t==='g'){st.open[f.i]=!st.open[f.i];}
- else if(f.t==='g'&&(k==='ArrowLeft'||k==='ArrowRight'))return true;
+ else if(k===' '&&(f.t==='p'||f.t==='r')){st.open[f.i]=!st.open[f.i];if(f.t==='r')focus({t:'p',i:f.i});}
  else if(k==='Enter'){if(max===2&&st.cur===2&&!isOffNow){st.ask=true;st.reason='';}else confirm(f.t==='r'?st.rd[f.i][f.j]?.why:st.pick[f.i]?.why);}
  else if(k==='Tab')acceptRest();else return false;
  draw();return true;}
 term.addEventListener('keydown',e=>{if(key(e.key))e.preventDefault();});
-const KB=[['↑','ArrowUp'],['↓','ArrowDown'],['←','ArrowLeft'],['→','ArrowRight'],['enter','Enter'],['tab','Tab']];
+const KB=[['↑','ArrowUp'],['↓','ArrowDown'],['←','ArrowLeft'],['→','ArrowRight'],['space',' '],['enter','Enter'],['tab','Tab']];
 const kb=document.getElementById('keys');
 function keysBar(){if(kb.childElementCount)return;kb.innerHTML=KB.map(([l,k])=>`<button data-k="${k}">${l}</button>`).join('')+'<button data-r="1">Start over</button><span class="hint">or click the terminal and use your keyboard</span>';}
 kb.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.r)init();else key(b.dataset.k);});
