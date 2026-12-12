@@ -1,0 +1,163 @@
+<title>Forge apply, the guided tour</title>
+<meta name="claude:search" content="An interactive terminal mock of Forge's setup command as a guided tour: one rule pack per screen with what it catches, why it is active and who it binds, a progress bar across rules, file changes and tools, and every finished step left above as history. Like a setup wizard or an installer walkthrough in a terminal.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a mock to judge an experience by using it
+   IDEA an installer walkthrough in the terminal: one thing per screen, the trail of done steps above it
+   PICTURE a real-size terminal you drive with the keyboard, progress always on its top line
+   COLOUR page white or near-black; terminal near-black; Forge ember for focus and progress, green done, amber waiting
+   TYPE Schibsted Grotesk for the page, JetBrains Mono in the terminal
+   LAYOUT title and how to drive it; the terminal full width; the decisions behind it below */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121110);--ink:light-dark(#1b1917,#ece8e3);--mut:light-dark(#6b6560,#a39d96);--line:light-dark(#e4e0db,#2e2a27);--panel:light-dark(#f6f4f1,#1b1918);--em:light-dark(#c2410c,#f97316)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto}
+.alt{background:var(--panel)}
+h1{font-size:clamp(28px,3.6vw,42px);line-height:1.05;letter-spacing:-.02em;margin:0 0 8px;font-weight:800}
+h2{font-size:22px;margin:0 0 8px;font-weight:800}
+p{margin:0 0 10px;max-width:72ch}.lede{color:var(--mut);font-size:17px}
+#term{background:#0e0d0c;color:#d9d3ca;border-radius:12px;overflow:hidden;outline:none}
+#term:focus-visible{box-shadow:0 0 0 3px var(--em)}
+#term .hd{display:flex;gap:6px;align-items:center;padding:7px 12px;border-bottom:1px solid #2a2725;color:#8a847c;font-size:12px}
+#term .hd i{width:9px;height:9px;border-radius:50%;background:#3a3633}
+#out{margin:0;padding:12px 14px;font:var(--fs,13px)/1.42 "JetBrains Mono",ui-monospace,monospace;white-space:pre;overflow:auto;max-height:78vh}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.bar button{font:inherit;font-size:14px;font-weight:600;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:6px 12px;min-height:40px;cursor:pointer}
+.bar .hint{color:var(--mut);font-size:14px;margin-left:auto}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px}
+.cols div{border-left:3px solid var(--em);padding-left:12px}
+.cols b{display:block}
+.cols span{color:var(--mut);font-size:15px}
+.e{color:#fb923c}.eb{color:#fb923c;font-weight:700}.g{color:#4ade80}.y{color:#fbbf24}.d{color:#7d776f}.w{color:#fff;font-weight:700}.b{color:#93c5fd}.r{color:#f87171}
+.sel{background:#fb923c;color:#1a0d05;font-weight:700}.opt{background:#2a2725;color:#d9d3ca}
+.cur{background:#3a2416;color:#fff}
+</style>
+
+<section class="band"><div class="wrap">
+  <h1>Forge apply as a guided tour</h1>
+  <p class="lede">One pack per screen: what it catches, why it's here, and who it binds. The progress line at the top always shows where you are, and each finished step stays above it. Click the terminal, then use <b>← →</b> to choose, <b>enter</b> to go on, <b>↓</b> for a pack's rules, <b>tab</b> to accept the rest and <b>esc</b> to go back.</p>
+  <div id="term" tabindex="0" role="application" aria-label="forge apply terminal mock"><div class="hd"><i></i><i></i><i></i><span>~/project/forge-ui-demo · 96 × 23</span></div><pre id="out"></pre></div>
+  <div class="bar" id="keys"></div>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+  <h2>What the tour settles</h2>
+  <div class="cols">
+    <div><b>Plain words first</b><span>"Everyone working here", "Just me" and "Off" are Forge's project, each person and off. The line under the choices says what each one writes.</span></div>
+    <div><b>Sub-packs follow</b><span>Django, mypy and black come right after Python, already set to Python's answer. A pack's decision covers the packs under it, so enter keeps that.</span></div>
+    <div><b>Off asks why</b><span>The spec wants a reason for off, so choosing it opens a one-line answer with a default you can keep.</span></div>
+    <div><b>A way out at every step</b><span>Tab accepts the rest as recommended and goes straight to your files. Esc goes back one step and takes its line out of the trail.</span></div>
+    <div><b>Today's evidence</b><span>The "Today" line needs apply to run the checks before asking, which is engine work. Its numbers here are illustrative.</span></div>
+    <div><b>Same flow after the rules</b><span>Each file change gets the same screen with Accept or Skip, then the tools download with progress, then the summary.</span></div>
+  </div>
+</div></section>
+
+<script>
+{
+const COLS=96,VH=23;
+const P=[
+ {id:'python',name:'Python',why:'pyproject.toml, and Python sources in shop/',does:'Catches what Python code often gets wrong: money held in floats, swallowed errors, unsafe paths and URLs, logging secrets.',today:['Nothing to catch today.','g'],r:['no-float-money','no-silent-fallback','path-traversal','ssrf-user-url','log-pii','insecure-random','no-ssl-verify-off','hmac-compare','no-swallowed-cancel','archive-extract','boolean-trap','contextmanager-finally','env-example','exhaustive-match','lazy-log-args','llm-client-timeout','log-exception','no-float-amount','no-localhost-in-src','no-new-suppressions','no-parent-relative-imports','no-stub','project-table','taskgroup-except-star','typeis-over-typeguard']},
+ {id:'python/django',up:0,name:'Django',why:'django 4.2 is a dependency',does:'Keeps Django code safe across async views and migrations: no ORM calls blocking async code, no csrf_exempt, migrations made and applied.',today:['1 model change without a migration','y'],r:['async-orm','csrf-exempt','no-atomic-in-async','no-index-together','queryset-len','user-model-ref','makemigrations','applied-migrations']},
+ {id:'python/mypy',up:0,name:'mypy',why:'[tool.mypy] in pyproject.toml, mypy 1.10',does:'The code type-checks with your mypy settings before Claude ends a turn.',today:['3 type errors in shop/models.py','y'],r:['typecheck']},
+ {id:'python/black',up:0,name:'black',why:'[tool.black] in pyproject.toml, black 24',does:'Python files stay formatted as black would format them.',today:['1 file not formatted: shop/models.py','y'],r:['format']},
+ {id:'code',name:'Code',why:'every project',does:'Leftovers that should never ship: debug tags, file_v2 copies of a file, mutation-test output.',today:['Nothing to catch today.','g'],r:['no-debug-tags-left','no-versioned-duplicates','stryker-output-ignored']},
+ {id:'git',name:'Git',why:'every repository',does:'What should not be committed: conflict markers, large files, build output, generated files.',today:['Nothing to catch today.','g'],r:['no-conflict-markers','large-files','no-build-artifacts','generated-files']},
+ {id:'secrets',name:'Secrets',why:'every project',does:'No key, token or .env file reaches a commit.',today:['Nothing to catch today.','g'],r:['gitleaks','env-not-committed','no-credential-files']},
+ {id:'supply-chain',name:'Supply chain',why:'the project declares dependencies',does:'New dependencies exist and are what they claim to be, and known vulnerable versions are flagged.',today:['2 known vulnerabilities in django 4.2.0','y'],r:['vuln-audit','new-pypi-dep-exists','new-npm-dep-exists','no-dependency-confusion','no-tls-disable']},
+ {id:'demo',name:'Your demo pack',why:'this project\'s own pack, .forge/packs/demo',does:'Your own rules: no TODO left in Python files, and deploying needs a yes.',today:['1 TODO in shop/models.py','y'],r:['no-todo','deploy']}];
+const S=[
+ {id:'Ruff settings',what:'Forge\'s ruff settings reach ruff',diff:[['ruff.toml','w'],['+ extend = ".forge/tools/ruff.toml"','g'],['',''],['.forge/tools/ruff.toml (new, Forge\'s)','w'],['+ [lint]','g'],['+ select = ["E", "F", "B", "S", "UP", …]','g']]},
+ {id:'Commit check',what:'Your own commits are checked too, not only Claude\'s',diff:[['.git/hooks/pre-commit (new)','w'],['+ claude-forge check --changed','g'],['',''],['Runs on your commits. Claude is checked anyway.','d']]},
+ {id:'Ruff installed',what:'ruff>=0.1.4 is not in your dev dependencies',wait:true,diff:[['Forge can\'t install it for you.','w'],['',''],['Add ruff>=0.1.4 to your dev dependencies and install it,',''],['then run forge apply again.',''],['',''],['Or leave it: when you open claude here, Forge reminds you','d'],['and says what to ask Claude.','d']]}];
+const T=[['ruff','0.17.1',6],['gitleaks','8.30.1',4],['osv-scanner','2.7.0',5]];
+const CH=[['everyone','Everyone working here','g','Written to forge.yaml and committed: these rules bind everyone\'s sessions here.'],['me','Just me','b','Written to your own settings: these rules bind only your sessions.'],['off','Off','r','Written to forge.yaml with your reason: nobody\'s sessions get these rules.']];
+const STAGES=['Rules','Your files','Tools'];
+let st;
+function init(){st={stage:0,i:0,pick:P.map(()=>null),view:'main',scroll:0,reason:'',ask:false,sp:S.map(s=>s.wait?2:0),tool:T.map(()=>0),trail:['<span class="d">~/project/forge-ui-demo</span> <span class="g">git:(main)</span> forge apply'],done:false,cur:0};draw();}
+const parentPick=i=>P[i].up!==undefined?st.pick[P[i].up]:null;
+const defaultPick=i=>{const pp=parentPick(i);return pp?pp.k:0;};
+// grid
+let G;const blank=()=>{G=Array.from({length:VH},()=>Array.from({length:COLS},()=>[' ','']));};
+const put=(x,y,s,c='')=>{if(y<0||y>=VH)return;[...s].forEach((ch,i)=>{if(x+i>=0&&x+i<COLS)G[y][x+i]=[ch,c];});};
+const fill=(x,y,w,c)=>{for(let i=0;i<w;i++)if(x+i<COLS&&y<VH)G[y][x+i][1]=c;};
+function box(x,y,w,h,title,c='d',right){put(x,y,'╭'+'─'.repeat(w-2)+'╮',c);for(let j=1;j<h-1;j++){put(x,y+j,'│',c);put(x+w-1,y+j,'│',c);}put(x,y+h-1,'╰'+'─'.repeat(w-2)+'╯',c);if(title)put(x+2,y,' '+title+' ','w');if(right)put(x+w-3-right.length,y,' '+right+' ','d');}
+const pad=(s,n)=>(s.length>n?s.slice(0,n-1)+'…':s+' '.repeat(n-s.length));
+function wrap(t,w){const out=[];let l='';t.split(' ').forEach(x=>{if((l+' '+x).trim().length>w){out.push(l);l=x;}else l=(l+' '+x).trim();});if(l)out.push(l);return out;}
+function progress(){
+ put(0,0,' forge apply ','sel');put(14,0,'Setting up Forge for forge-ui-demo','w');put(COLS-33,0,'nothing is written until the end','d');
+ let x=1;STAGES.forEach((s,k)=>{const done=k<st.stage,now=k===st.stage;const n=k===0?`${now?st.i+(st.ask?0:0):P.length}/${P.length}`:k===1?`${now?st.i:(done?S.length:0)}/${S.length}`:'';
+  const label=(done?'✓ ':now?'● ':'○ ')+s+(n?' '+n:'');put(x,2,label,done?'g':now?'eb':'d');x+=label.length+4;});
+ const tot=P.length+S.length+1,pos=st.stage===0?st.i:st.stage===1?P.length+st.i:st.stage===2?P.length+S.length+st.tool.reduce((a,b)=>a+b,0)/T.length:tot;
+ const w=COLS-x-8,f=Math.round(w*pos/tot);put(x,2,'━'.repeat(f),'e');put(x+f,2,'━'.repeat(w-f),'d');put(x+w+1,2,Math.round(100*pos/tot)+'%','d');}
+function choices(y,sel,labels){let x=4;labels.forEach((l,k)=>{const t=` ${l} `;put(x,y,t,k===sel?'sel':'opt');x+=t.length+2;});}
+function render(){blank();progress();
+ if(st.stage===0){const p=P[st.i],k=st.cur;
+  box(0,4,COLS,VH-6,(p.up!==undefined?P[p.up].name+' › ':'')+p.name+` · ${p.r.length} rule${p.r.length>1?'s':''}`,'e',`pack ${st.i+1} of ${P.length}`);
+  if(st.view==='rules'){const h=VH-10;put(3,6,p.id+'  ·  ↑↓ scroll, ← back','d');p.r.slice(st.scroll,st.scroll+h).forEach((r,j)=>put(4,7+j,'· '+p.id+'/'+r,''));if(p.r.length>h)put(COLS-12,VH-4,`${st.scroll+1}–${Math.min(p.r.length,st.scroll+h)} of ${p.r.length}`,'d');}
+  else{let y=6;wrap(p.does,COLS-8).forEach(l=>put(3,y++,l,''));y++;
+   put(3,y,'Why it\'s here  ','d');put(18,y++,p.why,'');put(3,y,'Today          ','d');put(18,y++,p.today[0],p.today[1]);
+   put(3,y,'Rules          ','d');put(18,y++,pad(p.r.slice(0,4).join(' · ')+(p.r.length>4?` · +${p.r.length-4}`:''),COLS-24),'');put(18,y++,'↓ see them all','d');
+   y++;put(3,y++,'Who should these rules bind?','w');
+   if(st.ask){choices(y,2,CH.map(c=>c[1]));y+=2;put(4,y,'Why off? ','y');put(13,y,st.reason+'▍','w');put(4,y+1,'kept in forge.yaml beside the decision · enter to confirm, esc to choose again','d');}
+   else{choices(y,k,CH.map(c=>c[1]));y+=2;const pp=parentPick(st.i);
+    put(4,y++,pad(CH[k][3],COLS-8),'d');if(pp&&k===pp.k)put(4,y,pad(`Same as ${P[P[st.i].up].name}, which already covers it.`,COLS-8),'d');}}
+  put(1,VH-1,st.view==='rules'?'↑↓ scroll   ← back':st.ask?'type a reason   enter confirm   esc back':'← → choose   enter next   ↓ its rules   tab accept the rest   esc back','d');}
+ else if(st.stage===1){const s=S[st.i],k=st.sp[st.i];
+  box(0,4,COLS,VH-6,s.id,s.wait?'y':'e',`change ${st.i+1} of ${S.length}`);put(3,6,s.what,s.wait?'y':'');let y=8;
+  s.diff.forEach(([l,c])=>put(5,y++,l,c));y+=2;
+  if(s.wait){choices(y,0,['Continue']);put(4,y+2,'Nothing to choose: this one waits for you.','d');}
+  else{put(3,y++,'Make this change?','w');choices(y,k,['Accept','Skip']);}
+  put(1,VH-1,s.wait?'enter continue   esc back':'← → choose   enter next   tab accept the rest   esc back','d');}
+ else if(st.stage===2){box(0,4,COLS,T.length+5,'Downloading Forge\'s tools','e');
+  T.forEach((t,i)=>{const y=6+i,f=st.tool[i],w=44,d=Math.round(f*w);put(3,y,pad(t[0]+' '+t[1],22),'');put(26,y,'█'.repeat(d),'e');put(26+d,y,'░'.repeat(w-d),'d');put(73,y,f>=1?'✓ installed':`${(f*t[2]).toFixed(1)} / ${t[2]} MB`,f>=1?'g':'d');});
+  put(1,VH-1,'downloads run by themselves','d');}}
+const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+function html(){return G.map(row=>{let s='',cur=null,buf='';const flush=()=>{if(buf)s+=cur?`<span class="${cur}">${esc(buf)}</span>`:esc(buf);buf='';};row.forEach(([ch,c])=>{if(c!==cur){flush();cur=c;}buf+=ch;});flush();return s.replace(/\s+$/,'');}).join('\n');}
+const out=document.getElementById('out'),term=document.getElementById('term');
+function draw(){let b=st.trail.join('\n');if(!st.done){render();b+='\n'+html();}out.innerHTML=b;out.scrollTop=out.scrollHeight;fit();keysBar();}
+function fit(){const w=term.clientWidth-30;term.style.setProperty('--fs',Math.max(7,Math.min(14,w/(COLS*0.61)))+'px');}
+new ResizeObserver(fit).observe(term);
+// trail lines
+const who=k=>CH[k];
+function packLine(i){const p=P[i],c=st.pick[i],ch=who(c.k);return `<span class="g">✓</span> ${(p.up!==undefined?'  └ ':'')}<span class="w">${esc(p.name)}</span>  <span class="d">${p.r.length} rule${p.r.length>1?'s':''}</span>  <span class="${ch[2]}">${ch[1].toLowerCase()}</span>${c.why?` <span class="d">(${esc(c.why)})</span>`:''}`;}
+function enterPack(){st.cur=st.pick[st.i]?st.pick[st.i].k:defaultPick(st.i);st.view='main';st.scroll=0;st.ask=false;}
+function nextPack(pick){st.pick[st.i]=pick;st.trail.push(packLine(st.i));st.i++;if(st.i>=P.length)toFiles();else enterPack();}
+function acceptRest(){while(st.i<P.length){st.pick[st.i]={k:defaultPick(st.i)};st.trail.push(packLine(st.i));st.i++;}toFiles();}
+function toFiles(){const c={};P.forEach((p,i)=>{const n=who(st.pick[i].k)[1].toLowerCase();c[n]=(c[n]||0)+p.r.length;});st.trail.push(`  <span class="d">rules:</span> ${Object.entries(c).map(([k,v])=>`${v} ${k}`).join(' · ')}`,'');st.stage=1;st.i=0;}
+function fileLine(i){const s=S[i];return s.wait?`<span class="y">…</span> <span class="w">${s.id}</span>  <span class="y">waiting: ruff&gt;=0.1.4 in your dev dependencies</span>`:(st.sp[i]===0?`<span class="g">✓</span> <span class="w">${s.id}</span>  <span class="d">${esc(s.what)}</span>`:`<span class="d">– ${s.id}  skipped</span>`);}
+function nextFile(){st.trail.push(fileLine(st.i));st.i++;if(st.i>=S.length){st.trail.push('');st.stage=2;tick();}}
+function tick(){const t=setInterval(()=>{if(st.stage!==2){clearInterval(t);return;}st.tool=st.tool.map((f,i)=>Math.min(1,f+.045+i*.012));draw();if(st.tool.every(f=>f>=1)){clearInterval(t);setTimeout(end,450);}},110);}
+function end(){st.stage=3;st.done=true;const acc=S.filter((s,i)=>!s.wait&&st.sp[i]===0).length;
+ st.trail.push(`<span class="g">✓</span> <span class="w">Tools</span>  <span class="d">${T.map(t=>t[0]+' '+t[1]).join(' · ')}</span>`,'',
+ `<span class="eb">Forge is set up.</span> <span class="w">${12+acc} files written.</span>`,
+ `  <span class="d">commit</span>   <span class="w">git add -A &amp;&amp; git commit -m "Forge"</span>`,
+ `  <span class="d">waiting</span>  ruff&gt;=0.1.4 in your dev dependencies <span class="d">(Forge reminds you in claude)</span>`,
+ `  <span class="d">later</span>    Forge prefers ruff over black, ty over mypy, Pydantic 2, Django 6 <span class="d">(forge status)</span>`,
+ `  <span class="d">next</span>     <span class="w">claude</span>`,'','<span class="d">~/project/forge-ui-demo</span> <span class="g">git:(main)</span> <span class="d">▍</span>');draw();}
+function back(){if(st.stage===0){if(st.ask){st.ask=false;return;}if(st.view==='rules'){st.view='main';return;}if(st.i>0){st.i--;st.trail.pop();enterPack();}}
+ else if(st.stage===1){if(st.i>0){st.i--;st.trail.pop();}else{st.stage=0;st.trail.pop();st.trail.pop();st.trail.pop();st.i=P.length-1;enterPack();}}}
+function key(k){if(st.done){if(k==='Enter')init();return true;}
+ if(st.stage===0){
+  if(st.ask){if(k==='Enter'){nextPack({k:2,why:st.reason||'off at forge apply'});}else if(k==='Escape')st.ask=false;else if(k==='Backspace')st.reason=st.reason.slice(0,-1);else if(k.length===1&&st.reason.length<60)st.reason+=k;else return false;}
+  else if(st.view==='rules'){const h=VH-10,p=P[st.i];if(k==='ArrowDown')st.scroll=Math.min(Math.max(0,p.r.length-h),st.scroll+1);else if(k==='ArrowUp'){if(st.scroll===0)st.view='main';else st.scroll--;}else if(k==='ArrowLeft'||k==='Escape')st.view='main';else return false;}
+  else if(k==='ArrowRight')st.cur=Math.min(2,st.cur+1);else if(k==='ArrowLeft')st.cur=Math.max(0,st.cur-1);
+  else if(k==='ArrowDown'){st.view='rules';st.scroll=0;}
+  else if(k==='Enter'){if(st.cur===2){st.ask=true;st.reason='';}else nextPack({k:st.cur});}
+  else if(k==='Tab')acceptRest();else if(k==='Escape')back();else return false;}
+ else if(st.stage===1){const s=S[st.i];
+  if(!s.wait&&(k==='ArrowRight'||k==='ArrowLeft'))st.sp[st.i]=k==='ArrowRight'?1:0;
+  else if(k==='Enter')nextFile();else if(k==='Tab'){while(st.stage===1)nextFile();}else if(k==='Escape')back();else return false;}
+ else return false;
+ draw();return true;}
+term.addEventListener('keydown',e=>{if(key(e.key))e.preventDefault();});
+const KB=[['←','ArrowLeft'],['→','ArrowRight'],['↓','ArrowDown'],['↑','ArrowUp'],['enter','Enter'],['tab','Tab'],['esc','Escape']];
+const kb=document.getElementById('keys');
+function keysBar(){if(kb.childElementCount)return;kb.innerHTML=KB.map(([l,k])=>`<button data-k="${k}">${l}</button>`).join('')+'<button data-r="1">Start over</button><span class="hint">or click the terminal and use your keyboard</span>';}
+kb.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.r)init();else key(b.dataset.k);});
+init();
+}
+</script>

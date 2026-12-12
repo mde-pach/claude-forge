@@ -1,0 +1,216 @@
+<title>Forge apply approaches</title>
+<meta name="claude:search" content="Six ways to design the setup experience of Forge, a command-line tool that gives repositories rules for Claude Code: a recommendation to accept, decisions led by what the rules would find, a short interview, deciding later in context, a plan to edit, and a guided tour. Each is a stepped terminal mock with what the person does, what it costs and what it needs. Like a UX options review or a design crit board.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: an options review for the owner, to pick the setup experience
+   IDEA a design crit wall: each approach pinned up as a strip of real screens with its trade-offs beside it
+   PICTURE each approach's terminal, stepped frame by frame, the person's keystrokes counted
+   COLOUR white or near-black page; the terminals near-black; Forge ember for the person's choice, green done, amber evidence
+   TYPE Schibsted Grotesk + JetBrains Mono in the terminals
+   LAYOUT a verdict band first; then one band per approach: terminal left, the case for and against right; stacked on a phone */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121110);--ink:light-dark(#1b1917,#ece8e3);--mut:light-dark(#6b6560,#a39d96);--line:light-dark(#e4e0db,#2e2a27);--panel:light-dark(#f6f4f1,#1b1918);--em:light-dark(#c2410c,#f97316);--ok:light-dark(#15803d,#4ade80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(22px,3vw,44px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.alt{background:var(--panel)}
+h1{font-size:clamp(28px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0 0 8px;font-weight:800}
+h2{font-size:clamp(22px,2.4vw,28px);line-height:1.15;margin:0 0 4px;font-weight:800}
+h3{font-size:15px;margin:14px 0 4px}
+p{margin:0 0 10px;max-width:70ch}
+.lede{color:var(--mut);font-size:17px;max-width:78ch}
+.verdict{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px;margin-top:14px}
+.v{border-left:3px solid var(--em);padding:2px 0 2px 12px}
+.v b{display:block}.v span{color:var(--mut);font-size:15px}
+.ap{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:26px;align-items:start}
+.tag{display:inline-block;font-size:13px;font-weight:700;color:var(--em);margin-bottom:2px}
+.ks{font-variant-numeric:tabular-nums;font-weight:700}
+.term{background:#0e0d0c;color:#d9d3ca;border-radius:12px;overflow:hidden}
+.term .hd{display:flex;gap:6px;align-items:center;padding:7px 12px;border-bottom:1px solid #2a2725;color:#8a847c;font-size:12px}
+.term .hd i{width:9px;height:9px;border-radius:50%;background:#3a3633}
+.term pre{margin:0;padding:14px 16px;min-height:330px;font:12.5px/1.5 "JetBrains Mono",ui-monospace,monospace;white-space:pre;overflow-x:auto}
+.cap{display:flex;gap:10px;align-items:center;margin-top:8px;flex-wrap:wrap}
+.cap button{font:inherit;font-size:14px;font-weight:600;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:6px 12px;min-height:38px;cursor:pointer}
+.cap .t{font-size:15px;flex:1 1 220px}
+.cap .n{font-weight:800;color:var(--em);font-variant-numeric:tabular-nums}
+ul{margin:0;padding-left:18px}li{margin-bottom:5px}
+.pc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.e{color:#fb923c}.eb{color:#fb923c;font-weight:700}.g{color:#4ade80}.y{color:#fbbf24}.d{color:#7d776f}.w{color:#fff;font-weight:700}.b{color:#93c5fd}.r{color:#f87171}.sel{background:#3a2416;color:#fff}
+table.m{border-collapse:collapse;width:100%;font-size:14.5px}
+table.m th,table.m td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--line);vertical-align:top}
+table.m th{font-size:13px;color:var(--mut);font-weight:600}
+.scroll{overflow-x:auto}
+@media(max-width:900px){.ap,.pc{grid-template-columns:1fr}}
+</style>
+
+<section class="band"><div class="wrap">
+  <h1>Six ways to set Forge up, designed from what the person wants</h1>
+  <p class="lede">What someone running <code>forge apply</code> wants is protection that fits their project, without learning Forge's vocabulary first. Packs, "project" and "each person" are Forge's words, not theirs. Each approach below answers one question differently: <b>when, and from what, does the person decide?</b> Step through each terminal with Next.</p>
+  <div class="verdict">
+    <div class="v"><b>My pick: A, with B's evidence inside it, and D for every apply after the first.</b><span>One keypress for most people, decisions backed by what the rules find in their own code, and later questions only when a rule starts to matter.</span></div>
+    <div class="v"><b>What all six share</b><span>Forge's words come last. Every choice shows its consequence. Nothing is written until the person says yes.</span></div>
+    <div class="v"><b>What none of them needs</b><span>A new kind of decision. All six write the same <code>forge.yaml</code> entries apply writes today.</span></div>
+  </div>
+</div></section>
+
+<div id="aps"></div>
+
+<section class="band alt"><div class="wrap">
+  <h2>Side by side</h2>
+  <div class="scroll"><table class="m">
+    <thead><tr><th>Approach</th><th>Keys, first apply</th><th>Decides from</th><th>Best for</th><th>Forge needs</th></tr></thead>
+    <tbody id="cmp"></tbody>
+  </table></div>
+</div></section>
+
+<script>
+{
+const A=[
+{k:'A',t:'Recommend, then let them adjust',sub:'Like rustup\'s "1) Proceed with standard installation". One screen says what Forge will do, in the person\'s terms, with one default.',keys:'1',from:'trust in a sensible default',best:'first apply, solo or team',needs:'a summary screen; the tree from the earlier mock behind "Adjust"',
+ frames:[
+ ['The whole setup on one screen, in plain words. Forge\'s vocabulary is behind "Adjust".',
+`<span class="d">~/forge-ui-demo $</span> forge apply
+
+  Forge found a <span class="w">Python project</span> with Django, mypy and black.
+
+  <span class="eb">Recommended</span>
+    <span class="g">✓</span> 52 rules for everyone who works here
+    <span class="g">✓</span> Claude is checked while it edits, and before it ends a turn
+    <span class="g">✓</span> your own commits are checked too
+    <span class="g">✓</span> 13 files added to commit; nothing else of yours changes
+
+  <span class="y">Today these rules find 4 things in your code</span> <span class="d">(you'll see them in claude)</span>
+
+  <span class="sel"> › Use the recommendation </span>
+     Adjust it
+     Cancel`],
+ ['Enter. Everything else happens without a question.',
+`<span class="d">~/forge-ui-demo $</span> forge apply
+  <span class="g">✓</span> 52 rules for everyone
+  <span class="g">✓</span> 13 files written
+  <span class="g">✓</span> ruff 0.17.1 · gitleaks 8.30.1 · osv-scanner 2.7.0 installed
+  <span class="y">…</span> ruff>=0.1.4 is missing from your dev dependencies <span class="d">(Forge reminds you in claude)</span>
+
+  <span class="eb">Done.</span> Commit:  <span class="w">git add -A && git commit -m "Forge"</span>
+        Then:    <span class="w">claude</span>`],
+ ['Or "Adjust": the same summary opens into the parts, each with its own default already set.',
+`  <span class="eb">Adjust</span>   <span class="d">↑↓ move · space change · enter done</span>
+
+  <span class="sel"> Rules              52 for everyone             › </span>
+    Commit check       on
+    ruff settings      Forge's settings reach ruff
+    Tools              download 3 (about 15 MB)
+
+  <span class="d">Rules opens the pack tree from the earlier mock.</span>`]]},
+{k:'B',t:'Decide from what the rules would find',sub:'Forge runs the rules on the code first, then shows each pack by its effect: "12 files not formatted" rather than "python/black, 1 rule".',keys:'1–5',from:'the consequence in their own code',best:'an existing codebase with history',needs:'apply runs check --all before asking (tools installed first); a sample finding per pack',
+ frames:[
+ ['Forge checks first. That takes a few seconds, and it shows them.',
+`<span class="d">~/forge-ui-demo $</span> forge apply
+
+  Checking your code with the rules Forge suggests…
+  <span class="e">██████████████████████░░░░░░░░</span>  7 of 9 packs`],
+ ['Packs sorted by what they find. The ones that find nothing are already on and folded away.',
+`  <span class="w">What Forge would catch in your code today</span>
+
+  <span class="sel"> black        12 files not formatted            on for everyone </span>
+    mypy          3 type errors in shop/            on for everyone
+    demo          1 TODO in shop/models.py          on for everyone
+    <span class="d">6 more packs  nothing to catch today          on for everyone</span>
+
+  <span class="d">space: for everyone · just for me · off      enter: continue</span>`],
+ ['The focused one shows a real example, so the choice is about this code, not a rule name.',
+`  black  12 files not formatted
+
+    shop/models.py
+    <span class="r">-    class Config: allow_mutation=False</span>
+    <span class="g">+    class Config:</span>
+    <span class="g">+        allow_mutation = False</span>
+
+  Claude would format files as it edits them.
+  <span class="sel"> on for everyone </span>   just for me    off`]]},
+{k:'C',t:'Ask about the team, not the rules',sub:'Three questions a person can answer without knowing Forge. Their answers decide project versus each person, and the commit check.',keys:'3–4',from:'how the team works',best:'a shared repository, first apply',needs:'a fixed mapping from answers to decisions, written in the spec',
+ frames:[
+ ['Questions about people and habits. Each has a default.',
+`<span class="d">~/forge-ui-demo $</span> forge apply
+
+  <span class="w">Who works in this repository?</span>
+  <span class="sel"> › Just me </span>
+     A team
+
+  <span class="w">Does everyone on it use Claude Code?</span>
+     Yes
+  <span class="sel"> › Some do </span>`],
+ ['The answers turn into a plan, said back in those same words.',
+`  <span class="w">Should your own commits be checked, not only Claude's?</span>
+  <span class="sel"> › Yes </span>
+     No
+
+  <span class="eb">So:</span> 52 rules for anyone who turns Forge on here,
+      since only some of you use Claude Code.
+      Commits are checked for everyone.
+
+  <span class="sel"> › Good </span>   Adjust`]]},
+{k:'D',t:'Nothing to decide now; decide when it matters',sub:'Apply asks nothing: undecided rules already bind as project (07.12). A question comes later, about one rule, once it has stopped Claude a few times.',keys:'0, later 1 per rule',from:'what a rule did in real sessions',best:'every apply after the first; people who just want it on',needs:'a count of blocks per rule; apply asks only about rules that blocked',
+ frames:[
+ ['The first apply only says what it did.',
+`<span class="d">~/forge-ui-demo $</span> forge apply
+  <span class="g">✓</span> 52 rules on for everyone <span class="d">(you'll be asked about any that gets in the way)</span>
+  <span class="g">✓</span> 13 files written · tools installed
+
+  <span class="eb">Done.</span> Then: <span class="w">claude</span>`],
+ ['A week later, the next apply asks about the one rule that got in the way.',
+`<span class="d">~/forge-ui-demo $</span> forge apply
+
+  <span class="w">no-float-money</span> stopped Claude 6 times this week
+    "Money is never held in a float."   last: shop/cart.py:41
+
+  <span class="sel"> › Keep it for everyone </span>
+     Only for people who want it
+     Turn it off <span class="d">(you'll say why)</span>`]]},
+{k:'E',t:'A plan to review and edit',sub:'Like terraform plan or git add -p. Developers know how to read a plan with + and ~, and to answer yes.',keys:'1, or edit',from:'reading the full plan',best:'people who want to see every change',needs:'the plan view; an edit mode per line',
+ frames:[
+ ['Every change as a plan line. One yes applies all of it.',
+`<span class="d">~/forge-ui-demo $</span> forge apply
+
+  Forge will:
+    <span class="g">+</span> enforce 52 rules for everyone           <span class="d">9 packs</span>
+    <span class="g">+</span> check your commits                      <span class="d">.git/hooks/pre-commit</span>
+    <span class="g">+</span> point ruff at Forge's settings          <span class="d">ruff.toml</span>
+    <span class="g">+</span> add 12 files Forge owns                 <span class="d">.claude/, .forge/</span>
+    <span class="y">~</span> wait for ruff>=0.1.4 in dev dependencies
+
+  Apply this plan? <span class="w">[Y]es</span> / [e]dit / [n]o`],
+ ['e: the cursor walks the plan, and space toggles a line.',
+`  <span class="sel"> + enforce 52 rules for everyone       › opens the rules </span>
+    + check your commits                   <span class="g">on</span>
+    + point ruff at Forge's settings       <span class="g">on</span>
+    + add 12 files Forge owns              <span class="d">needed</span>
+
+  <span class="d">space toggle · → open · enter apply</span>`]]},
+{k:'F',t:'A guided tour, one pack at a time',sub:'A wizard, but each step shows the pack\'s effect on this code, and "accept the rest" ends it at any point.',keys:'1 per pack, or 2',from:'learning what each pack does',best:'people new to Forge who want to understand it',needs:'the per-pack sample from B; a "rest as recommended" exit',
+ frames:[
+ ['One pack per screen, with its effect and a way out.',
+`  <span class="d">1 of 9</span>  <span class="w">Python</span>  25 rules
+  Catches what Python code often gets wrong: floats for money,
+  swallowed errors, unsafe paths. <span class="y">Today: nothing to catch.</span>
+
+  <span class="sel"> › Everyone </span>   Just me    Off
+  <span class="d">tab: accept the rest as recommended</span>`]]}];
+const aps=document.getElementById('aps');
+aps.innerHTML=A.map((a,i)=>`<section class="band ${i%2?'alt':''}"><div class="wrap ap">
+ <div><div class="term"><div class="hd"><i></i><i></i><i></i><span>approach ${a.k}</span></div><pre id="f${i}"></pre></div>
+  <div class="cap"><button data-a="${i}" data-d="-1">Back</button><button data-a="${i}" data-d="1">Next</button><span class="n" id="n${i}"></span><span class="t" id="c${i}"></span></div></div>
+ <div><span class="tag">Approach ${a.k}</span><h2>${a.t}</h2><p>${a.sub}</p>
+  <div class="pc"><div><h3>Keys on a first apply</h3><p class="ks">${a.keys}</p><h3>Decides from</h3><p>${a.from}</p></div>
+  <div><h3>Best for</h3><p>${a.best}</p><h3>Forge needs</h3><p>${a.needs}</p></div></div></div>
+</div></section>`).join('');
+const at=A.map(()=>0);
+function show(i){const a=A[i],f=a.frames[at[i]];document.getElementById('f'+i).innerHTML=f[1];document.getElementById('c'+i).textContent=f[0];document.getElementById('n'+i).textContent=(at[i]+1)+' / '+a.frames.length;}
+A.forEach((_,i)=>show(i));
+aps.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.a;at[i]=Math.max(0,Math.min(A[i].frames.length-1,at[i]+(+b.dataset.d)));show(i);});
+document.getElementById('cmp').innerHTML=A.map(a=>`<tr><td><b>${a.k}.</b> ${a.t}</td><td>${a.keys}</td><td>${a.from}</td><td>${a.best}</td><td>${a.needs}</td></tr>`).join('');
+}
+</script>
