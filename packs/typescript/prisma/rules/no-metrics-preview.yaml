@@ -13,3 +13,4 @@ tests:
     - files:
         example.prisma: "generator client {\n  provider        = \"prisma-client\"\n  output          = \"../src/generated/prisma\"\n  previewFeatures = [\"relationJoins\"]\n}\n"
   deps: [{ecosystem: npm, name: prisma, version: 7.0.0}]
+tools: [prisma]

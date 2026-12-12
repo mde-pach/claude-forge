@@ -1,0 +1,5 @@
+# A service pack: the Python code talks to Kafka (Testcontainers' kafka module,
+# packs/testcontainers/data/compose-services.yaml).
+description: The Python code uses Kafka, through a client it declares.
+when:
+  dep: {ecosystem: pypi, name: [kafka-python, confluent-kafka, aiokafka]}

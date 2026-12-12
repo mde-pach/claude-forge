@@ -1,6 +1,7 @@
 //! The runtime: the ports decision code asks, and the effects it returns, performed against the session store,
 //! the state root and the services.
 
+mod catalogues;
 pub(crate) mod checks;
 mod edits;
 mod effects;
@@ -10,6 +11,7 @@ mod types;
 pub(crate) use effects::perform;
 
 use std::cell::OnceCell;
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -33,9 +35,11 @@ use forge_packs::model::support::RoleMarker;
 use self::checks::Asked;
 use self::planning::Planning;
 use crate::hook::budgets::Budgets;
-use crate::hook::cache::SessionPlan;
 use crate::hook::cache::runs_test_edits;
-use crate::hook::decide::{Fresh, Internal, Outside, OutsideArea, Ports, TestEdits, TestText, TurnView, TypeAnswer};
+use crate::hook::cache::{Exposed, SessionPlan};
+use crate::hook::decide::{
+    CatalogueAnswer, Fresh, Internal, Outside, OutsideArea, Ports, TestEdits, TestText, TurnView, TypeAnswer,
+};
 use crate::hook::error::HookError;
 use crate::hook::event::{Envelope, ToolUseId};
 use crate::hook::scope::Project;
@@ -425,6 +429,16 @@ impl Ports for Live<'_> {
             .unwrap_or_default()
     }
 
+    fn catalogues(&self, files: &[String], base: Option<&TurnBase>, given: &BTreeSet<String>) -> CatalogueAnswer {
+        self.catalogues_after(files, base, given).unwrap_or_else(|e| CatalogueAnswer {
+            notes: vec![Note::new(
+                forge_core::output::NoteKind::Machine,
+                format!("The catalogues could not be read after an edit: {e}"),
+            )],
+            ..CatalogueAnswer::default()
+        })
+    }
+
     fn excluded(&self, path: &str) -> bool {
         self.planning.facts().is_ok_and(|f| f.is_marked(RoleMarker::Excluded, path))
     }
@@ -432,7 +446,7 @@ impl Ports for Live<'_> {
     fn internal(&self, path: &Path) -> Internal {
         let world = self.planning.world;
         let home = &world.home;
-        if path.starts_with(home.path_root()) {
+        if path.starts_with(home.path_root()) || path.starts_with(home.launch_root()) {
             return Internal::PathDir;
         }
         let mut records = Vec::new();
@@ -456,8 +470,13 @@ impl Ports for Live<'_> {
         self.home_dir.as_deref()
     }
 
-    fn path_dirs(&self, tools: &[String]) -> Vec<PathBuf> {
+    fn launch_dirs(&self, tools: &[Exposed]) -> Vec<PathBuf> {
         let home = &self.planning.world.home;
-        tools.iter().filter_map(|t| ToolId::parse(t).ok()).map(|id| home.path_dir(&id)).filter(|d| d.is_dir()).collect()
+        let forge = self.planning.ctx.exe;
+        tools
+            .iter()
+            .filter_map(|t| Some((ToolId::parse(&t.tool).ok()?, t)))
+            .filter_map(|(id, t)| crate::exec::write_launchers(&home.launch_dir(&id), forge, &t.tool, &t.names).ok())
+            .collect()
     }
 }

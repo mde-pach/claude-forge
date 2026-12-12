@@ -6,7 +6,7 @@ use forge_core::output::{Finding, Note, NoteKind, NoteSubject, Severity};
 use forge_packs::model::items::{Action, RunCheck};
 use forge_sdk::action::Attribution;
 
-use super::{Ended, Reading, Readout, perform, restore, snapshot};
+use super::{Ended, Reading, Readout, perform, restore, rewritten, snapshot};
 use crate::exec::{ActionMode, Done, Exec, Job, Rerun, Voice};
 use crate::outcome::{Candidate, Origin, Ran, RuleRun};
 use crate::policy::{ByFile, PhaseTraits, Rewrites, traits};
@@ -27,12 +27,21 @@ pub(crate) fn run_check(exec: &Exec<'_>, job: &Job<'_>, check: &RunCheck, mode: 
         (ActionMode::Whole | ActionMode::Files, _) => &job.files,
     };
     let restores = exec.policy.rewrites == Rewrites::Restored && mode == ActionMode::Files;
-    let before = if restores { snapshot(exec.root, files) } else { Vec::new() };
+    // A silent action keeps what it rewrites (08.24): which files it rewrote is said after a Bash edit (09.59).
+    let keeps = !restores && voice == Voice::Silent && mode == ActionMode::Files;
+    let before = if restores || keeps { snapshot(exec.root, files) } else { Vec::new() };
     let performed = perform(exec, job, action, files, check.timeout);
     let judge = Judge { exec, job, check, mode, traits: traits(check.phase) };
     let restored = if restores { restore(exec.root, &before) } else { Vec::new() };
     let mut candidates: Vec<Candidate> = restored.iter().map(|p| judge.rewritten(p, &performed.command)).collect();
     let mut done = Done::of(RuleRun::Ran(Ran::Clean));
+    if keeps {
+        let by = match action {
+            Action::Tool { tool, .. } => tool.to_string(),
+            _ => job.rule.id.to_string(),
+        };
+        done.formatted = rewritten(exec.root, &before).into_iter().map(|p| (p, by.clone())).collect();
+    }
     done.notes = performed.notes;
     done.run = match performed.ended {
         Ended::NothingToRead if candidates.is_empty() => RuleRun::Ran(Ran::Clean),

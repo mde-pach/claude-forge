@@ -3,7 +3,7 @@
 //! requests"). The service itself (sockets, sessions, restarts, the JSON-lines protocol) is forge-services'; the
 //! code answers in the engine's terms, and [`verdicts`] judges a rule's `where` (04.27) from what it found.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 
 pub use forge_packs::model::tool_serve::TypesServer;
@@ -11,6 +11,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::ports::Ports;
+
+pub use forge_packs::model::support::ServedAsk;
 
 /// A string or a list of strings, as the YAML gives it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -294,6 +296,12 @@ pub trait TypeServer: Send {
     fn find(&mut self, matches: &[Match]) -> Result<Findings, ServerError>;
     /// Each file's diagnostics now and with its base text: the `diagnostics` request.
     fn diagnose(&mut self, files: &[DiagFile]) -> Result<Vec<FileDiagnostics>, ServerError>;
+    /// The diagnostics a served operation asks (06.155), with each of the overlay's files read as its text, the
+    /// files as they are again after (06.156).
+    fn served(&mut self, asked: &Asked) -> Result<Vec<ServedFile>, ServerError> {
+        let _ = asked;
+        Err(ServerError::Failed("this server answers no served operation".to_owned()))
+    }
     /// The separator of module paths in its language (`.`, `/`).
     fn module_separator(&self) -> char;
     /// Files to load in the background once started (the section's `preload`).
@@ -302,6 +310,42 @@ pub trait TypeServer: Send {
     }
     /// Loads the project of `file`.
     fn warm(&mut self, file: &Path);
+    /// Its LSP connection, when it speaks LSP: what the type service relays an editor's client to (06.133).
+    fn relay(&mut self) -> Option<&mut crate::lsp::Lsp> {
+        None
+    }
+}
+
+/// A file read as another text for one question (06.156): repository-relative, and its text.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct Overlaid {
+    /// The file, repository-relative.
+    pub path: String,
+    /// Its text for the question.
+    pub text: String,
+}
+
+/// What a served operation asks of its server (06.155): how, of which files, and the files read as other texts.
+#[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+pub struct Asked {
+    /// The LSP method; `None`: `workspace/diagnostic`.
+    #[serde(default)]
+    pub ask: Option<ServedAsk>,
+    /// The files asked of a file-by-file ask, repository-relative.
+    #[serde(default)]
+    pub files: Vec<String>,
+    /// The files read as other texts (06.156).
+    #[serde(default)]
+    pub overlay: Vec<Overlaid>,
+}
+
+/// One file's diagnostics as a server gave them (06.155): the file, absolute, and its LSP diagnostics.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct ServedFile {
+    /// The file, absolute.
+    pub path: PathBuf,
+    /// Its diagnostics, as LSP objects (`range`, `severity`, `code`, `message`).
+    pub items: Vec<Value>,
 }
 
 /// How a server is started: what the type service resolved for it.
@@ -315,49 +359,14 @@ pub struct ServerLaunch {
     pub command: Vec<String>,
     /// The server entry (its protocol and settings), as the tool file gives it.
     pub server: TypesServer,
-    /// The settings its code configured.
+    /// Its `configuration`, rendered (06.152): its answers to `workspace/configuration`, by section.
     pub settings: Value,
+    /// Its `initialization`, rendered (06.152): its `initializationOptions`.
+    pub initialization: Value,
     /// Where it logs.
     pub log: PathBuf,
     /// The unit's files, repository-relative.
     pub files: Vec<String>,
-}
-
-/// The project's installed environment of the language's ecosystem.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Environment {
-    /// Its interpreter.
-    pub exe: PathBuf,
-    /// Its prefix.
-    pub prefix: PathBuf,
-    /// Its package directories.
-    pub packages: Vec<PathBuf>,
-    /// Its version.
-    pub version: String,
-}
-
-/// What a server's configuration is computed from.
-#[derive(Debug, Clone, Copy)]
-pub struct ConfigureInput<'a> {
-    /// The repository, absolute.
-    pub root: &'a Path,
-    /// The server entry, as the tool file gives it.
-    pub server: &'a TypesServer,
-    /// The resolved command line.
-    pub command: &'a [String],
-    /// The project's environment, when it has one.
-    pub environment: Option<&'a Environment>,
-    /// The packages the active rules' questions name (`needs`).
-    pub asked: &'a BTreeSet<String>,
-}
-
-/// What a server's code configured: its settings, and what it could not set up (notes).
-#[derive(Debug, Clone, Default, PartialEq)]
-pub struct Configured {
-    /// The settings, part of the service's fingerprint (06.121).
-    pub settings: Value,
-    /// What could not be set up.
-    pub failures: Vec<String>,
 }
 
 /// An answer a language server owes: requests are sent at once and waited for later, so they can be pipelined.
@@ -388,7 +397,9 @@ pub enum Incoming {
     Answer(i64, Result<Value, String>),
     /// A request of the server's: the message that answers it.
     Request(Value),
-    /// Anything else (notifications, events).
+    /// A notification: its method and params.
+    Notice(String, Value),
+    /// Anything else (events).
     Other,
 }
 
@@ -468,7 +479,10 @@ impl Wire for JsonRpc {
                     None => Ok(msg.get("result").cloned().unwrap_or(Value::Null)),
                 },
             ),
-            None => Incoming::Other,
+            None => match msg.get("method").and_then(Value::as_str) {
+                Some(method) => Incoming::Notice(method.to_owned(), msg.get("params").cloned().unwrap_or_default()),
+                None => Incoming::Other,
+            },
         }
     }
 }
@@ -483,7 +497,14 @@ pub trait LanguageConnection: Send {
     fn request(&self, method: &str, params: Value) -> Pending;
     /// Sends a notification.
     fn notify(&self, method: &str, params: Value);
+    /// Hands each notification it sends from now on to `listener` too, until the listener returns `false`.
+    fn listen(&self, listener: Listener) {
+        let _ = listener;
+    }
 }
+
+/// What hears a server's notifications (its method and params): `false` when it no longer listens.
+pub type Listener = Box<dyn Fn(&str, &Value) -> bool + Send>;
 
 /// Opens language-server clients (resolution 116): the port `type-service` code drives its servers through. The
 /// client starts the launch's command in the repository, with its stderr in the launch's log, and speaks `wire`.
@@ -495,14 +516,9 @@ pub trait LanguageClients {
 /// Starts a server, its connections opened through `clients`.
 pub type StartFn = fn(&ServerLaunch, &dyn LanguageClients, &Ports<'_>) -> Result<Box<dyn TypeServer>, ServerError>;
 
-/// Computes a server's settings.
-pub type ConfigureFn = fn(&ConfigureInput<'_>, &Ports<'_>) -> Configured;
-
 /// A `type-service`'s code.
 #[derive(Debug, Clone, Copy)]
 pub struct TypeServiceCode {
     /// Starts the server.
     pub start: StartFn,
-    /// Computes its settings.
-    pub configure: ConfigureFn,
 }

@@ -44,6 +44,8 @@ fn s04_116_sandbox_entries_go_under_sandbox_merging_lists_and_the_deeper_pack_wi
         &Pack::new("beta")
             .policy("sandbox", sandbox_policy(json!([{"key": "network.allowedDomains", "value": ["github.com"]}]))),
     );
+    // the bundled safety pack sets sandbox entries too
+    p.forge_yaml(json!({"packs": {"remove": ["safety"]}}));
     p.file("app.txt", "x\n").commit("init");
     p.apply();
 

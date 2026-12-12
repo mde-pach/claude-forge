@@ -1,12 +1,11 @@
-//! The runs the session asks for (after-edit, turn-end), composed over forge-check. Tools resolve per process
-//! (R101).
+//! The runs the session asks for (after-edit, turn-end), composed over forge-check. Tools resolve per process.
 
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use forge_check::{AdviceLedger, Area, Edited, Request, RunResult, RunStatus};
+use forge_check::{AdviceLedger, Area, Edited, Request, RuleRun, RunResult, RunStatus, Skip};
 use forge_core::ids::RuleId;
-use forge_core::output::Severity;
+use forge_core::output::{NoteKind, Severity};
 use forge_tools::provision::{NetPolicy, Offline};
 
 use super::planning::Planning;
@@ -109,5 +108,28 @@ fn summary(r: &RunResult) -> RunSummary {
         }
     }
     let text = lines.join("\n");
-    RunSummary { verdict, text, by_file, advice, notes: r.output.notes.clone() }
+    let (notes, formatted) = (r.output.notes.clone(), r.formatted.clone());
+    RunSummary { verdict, text, by_file, advice, notes, formatted, enforced: enforced(r) }
+}
+
+/// Each rule the run was due to judge, and why it did not when it did not (09.63): its tool cannot run here, its
+/// machine condition does not hold, it could not start, its type service did not answer, or its tool failed. A rule
+/// with several parts is not enforced when one of them is not.
+fn enforced(r: &RunResult) -> BTreeMap<String, Option<String>> {
+    let mut out: BTreeMap<String, Option<String>> = BTreeMap::new();
+    for rec in &r.rule_runs {
+        let why = match &rec.run {
+            RuleRun::NotDue | RuleRun::NotApplicable => continue,
+            RuleRun::Skipped(Skip::ByAction(_) | Skip::BudgetSpent(_) | Skip::Unserved(_) | Skip::Unmet(None)) => {
+                continue;
+            }
+            RuleRun::Skipped(skip) => skip.note(&rec.rule).map(|n| n.text),
+            RuleRun::Ran(_) => rec.notes.iter().find(|n| n.kind == NoteKind::ForgeFailure).map(|n| n.text.clone()),
+        };
+        let entry = out.entry(rec.rule.to_string()).or_default();
+        if entry.is_none() {
+            *entry = why;
+        }
+    }
+    out
 }

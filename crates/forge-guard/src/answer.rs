@@ -1,5 +1,4 @@
-//! What a policy says about a call, and the one function combining every answer (spec 04.90, 09.41; R0
-//! resolution 19): deny wins over ask, ask over no opinion, whatever the order the answers come in; the reason is
+//! What a policy says about a call, and the one function combining every answer (spec 04.90, 09.41): deny wins over ask, ask over no opinion, whatever the order the answers come in; the reason is
 //! that of the first answer, in id order, whose decision is the answer.
 
 use std::fmt;

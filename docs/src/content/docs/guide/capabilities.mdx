@@ -80,3 +80,44 @@ text: |
 `yields_to` names more specific capabilities for the same job. A capability has no test cases: which prompts select it
 is the selector's judgement. The format is in [chapter 05](../../reference/spec/05-norms-capabilities-setups/) and the
 [`capability` schema](../../reference/schemas/#capability).
+
+## Catalogues
+
+A catalogue lists what a project already has of one kind (its helpers, its pytest fixtures, its React hooks), so that
+Claude reuses one before writing a near-duplicate. Like a capability it enforces nothing; unlike one, nobody selects
+it: it is active where its pack and its `when` hold, and it is read from the code itself.
+
+After an edit adds an entry to one of a catalogue's files, Claude is shown the entries already in reach of that file,
+nearest first, at most 40 of them, once per turn:
+
+```text
+billing/invoices/helpers.py adds format_total. Helper functions, each in the helper module of the directory it serves; reuse one before writing another. Already in reach of this file:
+billing/helpers.py:3  def to_cents(amount: Decimal) -> int:
+helpers.py:12  def slugify(text: str) -> str:
+```
+
+`claude-forge use <name> [<path>]` prints the same list for a path at any time (the working directory without one).
+A catalogue's reach is `inherited` (the file's directory and those above it, never a sibling's) or `project` (every
+entry of the unit). `forge status` shows each active catalogue with its number of entries.
+
+```yaml
+# packs/python/catalogues/helpers.yaml  →  catalogue python/helpers
+description: "Helper functions, each in the helper module of the directory it serves; reuse one before writing another."
+scope: {language: python, files: ["@python-helpers"]}
+entry:
+  rule:
+    kind: function_definition
+    has: {field: name, pattern: $NAME}
+  constraints: {NAME: {regex: "^[^_]"}}
+  name: NAME
+reach: inherited
+tests:
+  - files: {helpers.py: "def slugify(text):\n    return text\n", billing/invoices/create.py: ""}
+    at: billing/invoices/create.py
+    lists: [slugify]
+```
+
+`entry.rule` is an ast-grep rule; `entry.name` is the metavariable that names an entry. Each case of `tests` writes
+its files and checks the names listed at `at`, in order. The format is in
+[chapter 05](../../reference/spec/05-norms-capabilities-setups/) and the
+[`catalogue` schema](../../reference/schemas/#catalogue).

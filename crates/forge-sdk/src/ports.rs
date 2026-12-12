@@ -1,5 +1,5 @@
 //! The World's ports pack code may use. Pack code never reads the environment, starts a process, opens an HTTP
-//! connection or reads the clock any other way (PLAN §6 rule 6). It gets no `Home` and no `Git`: what it needs of
+//! connection or reads the clock any other way (ARCHITECTURE.md design rule 6). It gets no `Home` and no `Git`: what it needs of
 //! the repository comes in its request.
 
 use forge_core::world::World;

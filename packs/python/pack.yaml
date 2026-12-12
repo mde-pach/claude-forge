@@ -5,11 +5,17 @@ when:
     - files: [pyproject.toml, setup.py, setup.cfg, "requirements*.txt", Pipfile]
     - sources: ["**/*.py"]
 norms:
+  - tools: [ruff]
+    text: |
+      Python files are formatted with ruff each time one is edited.
+    when:
+      rules: [python/format]
   - text: |
       Parameters and return types are annotated.
   - text: |
       Inside `async def`, no blocking calls: sync HTTP clients, `time.sleep`, `open()` and `pathlib` I/O, blocking `subprocess`, `input()`. A caught `asyncio.CancelledError` is re-raised, and a `try` around a task group catches with `except*`.
-  - text: |
+  - tools: [ty]
+    text: |
       Ignore comments name their rule (`# ty: ignore[rule-name]`), and a changed file does not gain suppression comments.
   - text: |
       A change leaves no code unused: when it removes the last use of a function, class, import or private name, it removes that too, in whichever file it is. Code that a framework calls by name and nothing imports is not removed; marking it as used is the user's decision: ask them.
@@ -18,7 +24,7 @@ norms:
     when:
       facts: {python.pm: none}
   - text: |
-      Dependencies are declared in pyproject.toml (`[project] dependencies`, tooling in `[dependency-groups]`): a new one goes there first, then the project is installed again.
+      Dependencies are declared in pyproject.toml (`[project] dependencies`, tooling in `[dependency-groups]`), or, when `[project] dynamic` lists `dependencies`, in the file its build backend reads them from (`[tool.setuptools.dynamic]`, often requirements.txt): a new one goes there first, then the project is installed again.
     when:
       facts: {python.pm: pyproject}
   - text: |
@@ -27,6 +33,60 @@ norms:
       facts: {python.pm: pyproject}
 # forge.yaml's `python:` section (§5.1): how the types engine takes the installed packages
 # without typing (§15.2).
+migrations:
+  - name: isort-to-ruff
+    from: isort
+    to: ruff's import sorting (I)
+    when:
+      any:
+        - dep: {ecosystem: pypi, name: isort}
+        - content: {files: [.pre-commit-config.yaml], pattern: 'repo:\s*https://github\.com/(pycqa|PyCQA)/isort(\.git)?\s*$'}
+    guide: |
+      ruff's I rules sort imports near-equivalently to isort with `profile = "black"`; the official FAQ lists
+      the few differences (aliased imports, inline comments).
+      - Settings: `[tool.isort] known_first_party` becomes `[tool.ruff.lint.isort] known-first-party`, and so
+        on for the keys ruff supports; select I under `[tool.ruff.lint] extend-select`.
+      - Swap isort for ruff in the dev dependencies, pre-commit and CI together, then remove [tool.isort].
+    sources: ["https://docs.astral.sh/ruff/faq/"]
+  - name: pyupgrade-to-ruff
+    from: pyupgrade
+    to: ruff's UP rules
+    when:
+      any:
+        - dep: {ecosystem: pypi, name: pyupgrade}
+        - content: {files: [.pre-commit-config.yaml], pattern: 'repo:\s*https://github\.com/asottile/pyupgrade(\.git)?\s*$'}
+    guide: |
+      ruff's UP rules implement pyupgrade's rewrites. pyupgrade's `--py3X-plus` becomes `[tool.ruff]
+      target-version = "py3X"`; select UP under `[tool.ruff.lint] extend-select`. Remove the pyupgrade hook
+      and dependency in the same change.
+    sources: ["https://docs.astral.sh/ruff/faq/", "https://docs.astral.sh/ruff/linter/"]
+  - name: autoflake-to-ruff
+    from: autoflake
+    to: ruff's F401 and F841 fixes
+    when:
+      any:
+        - dep: {ecosystem: pypi, name: autoflake}
+        - content: {files: [.pre-commit-config.yaml], pattern: 'repo:\s*https://github\.com/(pycqa|PyCQA|myint)/autoflake(\.git)?\s*$'}
+    guide: |
+      ruff check --fix removes unused imports (F401) and unused variables (F841), what autoflake does.
+      Remove the autoflake hook and dependency in the same change.
+    sources: ["https://docs.astral.sh/ruff/faq/", "https://docs.astral.sh/ruff/linter/"]
+  - name: pydantic-2
+    from: Pydantic 1
+    to: Pydantic 2
+    when:
+      dep: {ecosystem: pypi, name: pydantic, version: '<2.0.0'}
+    guide: |
+      - bump-pydantic (`uvx bump-pydantic <package>`) rewrites most of the code; review what it leaves.
+      - Methods: `parse_obj` → `model_validate`, `dict()` → `model_dump()`, `json()` → `model_dump_json()`,
+        `parse_raw` → `model_validate_json`, `copy()` → `model_copy()`, `update_forward_refs` → `model_rebuild`.
+      - `class Config:` → `model_config = ConfigDict(...)` (`orm_mode` → `from_attributes`,
+        `allow_population_by_field_name` → `populate_by_name`).
+      - `@validator` → `@field_validator`, `@root_validator` → `@model_validator`; `Field(regex=)` → `pattern=`.
+      - `parse_obj_as(T, x)` → `TypeAdapter(T).validate_python(x)`; settings move to the pydantic-settings package.
+      - Optional fields with no default are required in v2: give `= None` where None is meant to be the default.
+      - The `pydantic.v1` namespace keeps v1 code running while it is moved module by module.
+    sources: ["https://docs.pydantic.dev/latest/migration/"]
 settings:
   properties:
     untyped-packages:
@@ -54,6 +114,18 @@ code:
     description: "a requirements file's lines, pip's format (options, includes, editable installs and URLs skipped)"
     shape: text
   - kind: form
+    name: python-requires
+    description: "the Python a project runs on, a PEP 440 specifier (`requires-python`, `python_requires`): the dependency `python` at its lowest version"
+    shape: value
+  - kind: form
+    name: python-classifiers
+    description: "trove classifiers, a list or one per line: the dependency `python` at the lowest `Programming Language :: Python :: <version>`"
+    shape: list
+  - kind: form
+    name: setup-py-python
+    description: "a setup.py's `python_requires`, else its Python classifiers: the dependency `python`"
+    shape: text
+  - kind: form
     name: constraints
     description: "name → a Poetry or Pipenv constraint (`^2.0`, `{version = \"~5.3\"}`, or a list of them: the first)"
     shape: table
@@ -63,6 +135,9 @@ code:
   - kind: lock-reader
     name: pipfile-lock
     description: "Pipfile.lock's `default` and `develop`, `{\"version\": \"==1.2.3\"}`"
+  - kind: probe
+    name: python-sysconfig
+    description: "an environment's interpreter (in a directory's bin, or the path itself), its sys.prefix, sysconfig's purelib and platlib and its major.minor version, asked with -I -S"
   - kind: prepare
     name: python-paths
     description: "a copy's linked virtual environments: the repository paths their .pth files and editable finders add, from the copy (PYTHONPATH); each python imports no project module from the working tree"
@@ -74,7 +149,7 @@ code:
     description: "PEP 503: lower case, each run of -, _ and . one -"
   - kind: type-service
     name: ty
-    description: "ty's settings (the environment, the packages without typing as Any, the rules' levels) and questions: each expression bound to a fresh name, the type hierarchy, a declaration's package from site-packages, the standard library, typeshed or a -stubs package; typing.Any and ty's Unknown say nothing"
+    description: "ty's code questions: each expression bound to a fresh name, the type hierarchy, a declaration's package from site-packages, the standard library, typeshed or a -stubs package; typing.Any and ty's Unknown say nothing"
   - kind: write-deps
     name: pyproject-deps
     description: a rule test project's pyproject.toml (the case's, else a minimal project) with each package in [project] dependencies as name==version

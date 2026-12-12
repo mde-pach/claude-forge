@@ -79,6 +79,17 @@
       ],
       "description": "The usage error signature; `null`: the tool has none."
     },
+    "errors": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Errors"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The lines of its output that say why it failed (06.73)."
+    },
     "env": {
       "type": [
         "object",
@@ -156,6 +167,36 @@
           "type": "null"
         }
       ]
+    },
+    "provided": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": {
+        "$ref": "#/$defs/Provided"
+      }
+    },
+    "needs": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "$ref": "#/$defs/Need"
+      },
+      "description": "The dependencies (a language) it needs from a version (06.158)."
+    },
+    "preferred": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Preferred"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The tool Forge prefers to this one for the same job, and the move to it (05.107)."
     }
   },
   "required": [
@@ -204,7 +245,7 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "configured": {
+        "declared": {
           "enum": [
             true,
             null
@@ -422,7 +463,7 @@
           "items": {
             "type": "string"
           },
-          "description": "One of the rules is active in the unit and decided `project` or undecided (setup sites only)."
+          "description": "One of the rules is active in the unit and decided `project` or undecided (norm and setup sites only)."
         },
         "env": {
           "anyOf": [
@@ -549,6 +590,17 @@
           "type": "string",
           "description": "The dotted key; `\"\"`: the file parses."
         },
+        "format": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DataFormat"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How the file parses; absent: as its extension says."
+        },
         "is": {
           "anyOf": [
             {
@@ -585,6 +637,19 @@
       "required": [
         "at"
       ]
+    },
+    "DataFormat": {
+      "type": "string",
+      "enum": [
+        "toml",
+        "json",
+        "jsonc",
+        "yaml",
+        "ini",
+        "kv-lines",
+        "text"
+      ],
+      "description": "A file format that Forge reads as data (spec 03 `key`, a dependency source's manifests, spec 04 `keys`)."
     },
     "ValueKind": {
       "type": "string",
@@ -751,6 +816,17 @@
         "verified": {
           "type": "string"
         },
+        "before": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Before"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The config files of the releases before the first range: the project's config, which Forge does not attach\nto (06.159)."
+        },
         "ranges": {
           "type": "array",
           "items": {
@@ -763,6 +839,98 @@
         "verified",
         "ranges"
       ]
+    },
+    "Before": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "type": "string",
+          "description": "Where the change of config files was read (a migration guide).",
+          "minLength": 1
+        },
+        "locations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Location"
+          },
+          "description": "The config files, in the old releases' search order.",
+          "minItems": 1
+        },
+        "migration": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Guide"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The move from these releases to the first range (05.107)."
+        }
+      },
+      "required": [
+        "source",
+        "locations"
+      ],
+      "description": "The config files of the releases before a tool's first range (06.159): found, they are the project's config,\nwhich Forge does not attach to."
+    },
+    "Location": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "type": "string"
+        },
+        "table": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "section": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "always": {
+          "const": true,
+          "default": false
+        },
+        "ends_search": {
+          "const": true,
+          "default": false
+        }
+      },
+      "required": [
+        "file"
+      ],
+      "description": "A place where the project configures the tool."
+    },
+    "Guide": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "guide": {
+          "type": "string",
+          "description": "The move, step by step: what changes, how the old settings map to the new, what has no equivalent.",
+          "minLength": 1
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The official documentation it is written from (URLs).",
+          "minItems": 1
+        }
+      },
+      "required": [
+        "guide",
+        "sources"
+      ],
+      "description": "What the agent needs to move a project to what Forge prefers (05.107): written from the official migration\ndocumentation, which `sources` names."
     },
     "Range": {
       "type": "object",
@@ -794,143 +962,34 @@
             }
           },
           "description": "Each declared operation's template on this range: words, or `null` when the range cannot do it."
+        },
+        "config": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Config"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The tool's `config` on this range, when it differs from the top-level one (06.159)."
+        },
+        "migration": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Guide"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The move from this range to the last one (05.107)."
         }
       },
       "required": [
         "from",
         "source",
         "ops"
-      ]
-    },
-    "Operation": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "params": {
-          "type": "integer",
-          "format": "uint32",
-          "minimum": 0,
-          "description": "Its declared parameter count.",
-          "default": 0
-        },
-        "rest": {
-          "type": "boolean",
-          "description": "Whether more arguments may follow.",
-          "default": false
-        },
-        "files": {
-          "$ref": "#/$defs/OpFiles",
-          "description": "The files it takes."
-        },
-        "stdin": {
-          "type": "boolean",
-          "description": "Whether it reads standard input (`stdin: true`); never read as a usage error (06.48).",
-          "default": false
-        },
-        "base": {
-          "type": "boolean",
-          "description": "Whether its template takes the base (`{base}`).",
-          "default": false
-        },
-        "formats": {
-          "enum": [
-            true,
-            null
-          ],
-          "description": "It formats bytes: reads them on standard input, prints them formatted, `{file}` naming their path (06.148).",
-          "default": false
-        }
-      },
-      "description": "A declared operation (spec 06 `operations`)."
-    },
-    "OpFiles": {
-      "type": "string",
-      "enum": [
-        "none",
-        "one",
-        "many"
-      ],
-      "description": "The files an operation takes."
-    },
-    "Usage": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "exit": {
-          "type": "array",
-          "items": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "minItems": 1
-        },
-        "pattern": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "exit",
-        "pattern"
-      ]
-    },
-    "Codes": {
-      "type": "object",
-      "properties": {
-        "list": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "renames": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": {
-            "$ref": "#/$defs/Rename"
-          }
-        }
-      },
-      "additionalProperties": {
-        "$ref": "#/$defs/CodeSince"
-      },
-      "description": "`list`, `renames`, and one `{since}` per code."
-    },
-    "Rename": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "code": {
-          "type": "string"
-        },
-        "since": {
-          "type": "string"
-        },
-        "earlier": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "minItems": 1
-        }
-      },
-      "required": [
-        "code",
-        "since",
-        "earlier"
-      ]
-    },
-    "CodeSince": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "since": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "since"
       ]
     },
     "Config": {
@@ -994,39 +1053,6 @@
         }
       },
       "description": "The `config` section."
-    },
-    "Location": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "file": {
-          "type": "string"
-        },
-        "table": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "section": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "always": {
-          "const": true,
-          "default": false
-        },
-        "ends_search": {
-          "const": true,
-          "default": false
-        }
-      },
-      "required": [
-        "file"
-      ],
-      "description": "A place where the project configures the tool."
     },
     "Dialect": {
       "type": "string",
@@ -1138,6 +1164,269 @@
         }
       },
       "description": "How a person's personal layer reaches the tool (06.45, 06.69)."
+    },
+    "Operation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "params": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0,
+          "description": "Its declared parameter count.",
+          "default": 0
+        },
+        "rest": {
+          "type": "boolean",
+          "description": "Whether more arguments may follow.",
+          "default": false
+        },
+        "files": {
+          "$ref": "#/$defs/OpFiles",
+          "description": "The files it takes."
+        },
+        "stdin": {
+          "type": "boolean",
+          "description": "Whether it reads standard input (`stdin: true`); never read as a usage error (06.48).",
+          "default": false
+        },
+        "base": {
+          "type": "boolean",
+          "description": "Whether its template takes the base (`{base}`).",
+          "default": false
+        },
+        "formats": {
+          "enum": [
+            true,
+            null
+          ],
+          "description": "It formats bytes: reads them on standard input, prints them formatted, `{file}` naming their path (06.148).",
+          "default": false
+        },
+        "served": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Served"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How a running server answers it instead of its command line (06.155)."
+        }
+      },
+      "description": "A declared operation (spec 06 `operations`)."
+    },
+    "OpFiles": {
+      "type": "string",
+      "enum": [
+        "none",
+        "one",
+        "many"
+      ],
+      "description": "The files an operation takes."
+    },
+    "Served": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "by": {
+          "type": "string",
+          "description": "The server: one of `serve.types.servers`, by name."
+        },
+        "ask": {
+          "$ref": "#/$defs/ServedAsk",
+          "description": "What it is asked."
+        },
+        "files": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "For a file-by-file ask, the operation of this tool, run from the same directory, whose output lines name\nthe files a run given none checks (from that directory, or absolute); without it, only a run given files\nis served.",
+          "default": null
+        },
+        "line": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "A diagnostic's line: `{path}` (from the run's directory), `{line}`, `{column}` (from 1), `{level}`, `{code}`,\n`{message}` (its first line). Absent: `json` writes the output.",
+          "default": null
+        },
+        "json": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ServedJson"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "For a command line that prints JSON: the output is a list of one `file` per file asked."
+        },
+        "levels": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "The `{level}` of each LSP severity (`\"1\"` error to `\"4\"` hint; `\"*\"`: any other)."
+        },
+        "fails": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The levels a diagnostic of which makes the run exit 1, as the command line does; else it exits 0.",
+          "default": []
+        }
+      },
+      "required": [
+        "by",
+        "ask",
+        "levels"
+      ],
+      "description": "How a server of the tool answers an operation (06.155): what it is asked, and each diagnostic it gives as a line\nof the command line's output, which the operation's reader reads as it reads that output."
+    },
+    "ServedAsk": {
+      "type": "string",
+      "enum": [
+        "workspace/diagnostic",
+        "textDocument/diagnostic"
+      ],
+      "description": "What a server is asked for an operation (06.155): an LSP method, whose answer the protocol defines."
+    },
+    "ServedJson": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "description": "One file's object."
+        },
+        "diagnostic": {
+          "description": "One diagnostic's object."
+        }
+      },
+      "required": [
+        "file",
+        "diagnostic"
+      ],
+      "description": "The JSON a served operation's output is (06.155): a list of one `file` per file, each the template of the file\n(`{path}`), where a list item `\"{diagnostics}\"` is its diagnostics, each the template `diagnostic` (`line`'s\nplaceholders). A string that is only one placeholder whose value is a whole number is that number."
+    },
+    "Usage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "exit": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "minItems": 1
+        },
+        "pattern": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "exit",
+        "pattern"
+      ]
+    },
+    "Errors": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "stream": {
+          "$ref": "#/$defs/Stream"
+        },
+        "lines": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "stream"
+      ],
+      "description": "How a failure reads: the pattern of the lines that say why."
+    },
+    "Stream": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "stdout",
+          "description": "Standard output."
+        },
+        {
+          "type": "string",
+          "const": "stderr",
+          "description": "Standard error."
+        }
+      ],
+      "description": "One of a process's output streams."
+    },
+    "Codes": {
+      "type": "object",
+      "properties": {
+        "list": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "renames": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/Rename"
+          }
+        }
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/CodeSince"
+      },
+      "description": "`list`, `renames`, and one `{since}` per code."
+    },
+    "Rename": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "since": {
+          "type": "string"
+        },
+        "earlier": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "code",
+        "since",
+        "earlier"
+      ]
+    },
+    "CodeSince": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "since": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "since"
+      ]
     },
     "Audit": {
       "type": "object",
@@ -2482,7 +2771,7 @@
               "type": "null"
             }
           ],
-          "description": "The language server the hub runs (06.133)."
+          "description": "The languages editors and MCP servers reach one of its servers for (06.133)."
         },
         "mcp": {
           "anyOf": [
@@ -2504,8 +2793,11 @@
       "additionalProperties": false,
       "properties": {
         "code": {
-          "type": "string",
-          "description": "The `type-service` code entry serving it."
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The `type-service` code entry asking its code questions; absent: its server only answers the operations it\nserves (06.155)."
         },
         "language": {
           "type": "string",
@@ -2571,7 +2863,6 @@
         }
       },
       "required": [
-        "code",
         "language",
         "label",
         "servers"
@@ -2668,8 +2959,21 @@
         "configuration": {
           "type": "object",
           "additionalProperties": true,
-          "description": "Its answers to `workspace/configuration`, by section (`{settings}`: what its code configured).",
+          "description": "Its answers to `workspace/configuration`, by section; its strings name values as templates do (06.152).",
           "default": {}
+        },
+        "initialization": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "Its `initializationOptions`; its strings name values as templates do (06.152).",
+          "default": {}
+        },
+        "paths": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/ServerPath"
+          },
+          "description": "Files its `args`, `configuration` and `initialization` name (`{<name>}`), each its first available\nlaunch candidate (06.123)."
         },
         "configure": {
           "description": "What it is configured with once started."
@@ -2875,6 +3179,29 @@
         "script"
       ]
     },
+    "ServerPath": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "candidates": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Candidate"
+          },
+          "description": "Its launch candidates.",
+          "minItems": 1
+        },
+        "missing": {
+          "type": "string",
+          "description": "What is said when none is available.",
+          "default": ""
+        }
+      },
+      "required": [
+        "candidates"
+      ],
+      "description": "A file a server's templates name."
+    },
     "TypesTests": {
       "type": "object",
       "additionalProperties": false,
@@ -2959,58 +3286,15 @@
           "minItems": 1
         },
         "server": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "A server of the tool's `serve.types` it runs, by name."
-        },
-        "run": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "Else its command words (`{name}`: a `paths` entry).",
-          "default": []
-        },
-        "init": {
-          "description": "Its `initializationOptions` (`{name}` filled)."
-        },
-        "paths": {
-          "type": "object",
-          "additionalProperties": {
-            "$ref": "#/$defs/LspPath"
-          },
-          "description": "Files its words name, by name."
-        }
-      },
-      "required": [
-        "languages"
-      ],
-      "description": "`serve.lsp`: the language server the hub runs."
-    },
-    "LspPath": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "candidates": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/Candidate"
-          },
-          "description": "Its launch candidates.",
-          "minItems": 1
-        },
-        "missing": {
           "type": "string",
-          "description": "What is said when none is available.",
-          "default": ""
+          "description": "The server of the tool's `serve.types` its clients are relayed to, by name."
         }
       },
       "required": [
-        "candidates"
+        "languages",
+        "server"
       ],
-      "description": "A file a language server's words name."
+      "description": "`serve.lsp`: the languages an LSP client is relayed to one of the tool's servers for."
     },
     "McpServe": {
       "type": "object",
@@ -3418,6 +3702,121 @@
         "plugins"
       ],
       "description": "What an MCP server conflicts with."
+    },
+    "Provided": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "from": {
+          "$ref": "#/$defs/ProvidedFrom",
+          "description": "The operation that gives them."
+        },
+        "each": {
+          "$ref": "#/$defs/Each",
+          "description": "How its output splits into items."
+        },
+        "kept_by": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The files whose identities keep the answer across runs (filled as templates).",
+          "default": []
+        }
+      },
+      "required": [
+        "from",
+        "each"
+      ],
+      "description": "Values a tool takes from another tool's operation (spec 06 `provided`, 06.151)."
+    },
+    "ProvidedFrom": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "tool": {
+          "type": "string",
+          "description": "The tool."
+        },
+        "op": {
+          "type": "string",
+          "description": "Its operation."
+        },
+        "args": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The operation's arguments (filled as templates).",
+          "default": []
+        }
+      },
+      "required": [
+        "tool",
+        "op"
+      ],
+      "description": "The operation a provided value comes from."
+    },
+    "Each": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "line",
+          "description": "Each non-empty line."
+        },
+        {
+          "type": "string",
+          "const": "whole",
+          "description": "The whole output, trimmed."
+        }
+      ],
+      "description": "How a provider's output splits into items."
+    },
+    "Need": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ecosystem": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "from": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "ecosystem",
+        "name",
+        "from"
+      ]
+    },
+    "Preferred": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "tool": {
+          "type": "string"
+        },
+        "guide": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "tool",
+        "guide",
+        "sources"
+      ],
+      "description": "The tool Forge prefers, and the move to it."
     }
   }
 }

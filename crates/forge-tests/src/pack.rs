@@ -45,11 +45,6 @@ impl Pack {
         self
     }
 
-    /// `level: user`.
-    pub fn user_level(self) -> Self {
-        self.field("level", json!("user"))
-    }
-
     /// `when:` (a condition, spec 03).
     pub fn when(self, condition: Value) -> Self {
         self.field("when", condition)
@@ -88,6 +83,11 @@ impl Pack {
     /// `capabilities/<name>.yaml`.
     pub fn capability(self, name: &str, doc: impl Into<Doc>) -> Self {
         self.file(&format!("capabilities/{name}.yaml"), doc)
+    }
+
+    /// `catalogues/<name>.yaml`.
+    pub fn catalogue(self, name: &str, doc: impl Into<Doc>) -> Self {
+        self.file(&format!("catalogues/{name}.yaml"), doc)
     }
 
     /// `roles/<name>.yaml`.

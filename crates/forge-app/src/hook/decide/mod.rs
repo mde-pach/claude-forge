@@ -1,5 +1,5 @@
 //! `decide`: one hook event → a [`Response`] and the [`Effect`]s the runtime performs (ARCHITECTURE invariant 7,
-//! PLAN §6 rule 12). Decision code reads the session state and asks the narrow [`Ports`]; it never writes a file,
+//! design rule 12, ARCHITECTURE.md). Decision code reads the session state and asks the narrow [`Ports`]; it never writes a file,
 //! the store or the state root itself.
 
 mod agents;
@@ -10,6 +10,7 @@ mod post;
 mod pre;
 mod stop;
 
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use forge_capabilities::{CapabilityMemory, HookCall, LogEntry, TriggerOutcome};
@@ -82,6 +83,8 @@ pub(crate) trait Ports {
     fn loads(&self, line: &Line) -> Vec<LogEntry>;
     /// Whether a repository path is never collected after an edit (09.57: a role marked `excluded`).
     fn excluded(&self, path: &str) -> bool;
+    /// The catalogues an edit of `files` gives (05.101–05.104), those in `given` left out.
+    fn catalogues(&self, files: &[String], base: Option<&TurnBase>, given: &BTreeSet<String>) -> CatalogueAnswer;
     /// The project's norms files as written (`.claude/rules/forge-*.md`): file name and content.
     fn norms_files(&self) -> Written;
     /// What a path is to Forge's internals (09.42–09.45).
@@ -90,8 +93,8 @@ pub(crate) trait Ports {
     fn only_reads(&self, command: &forge_guard::SimpleCommand) -> bool;
     /// The person's home directory (`~`, `$HOME`).
     fn home_dir(&self) -> Option<&Path>;
-    /// The PATH directories of the exposed tools (09.26).
-    fn path_dirs(&self, tools: &[String]) -> Vec<std::path::PathBuf>;
+    /// The PATH directories of the exposed tools' launchers, written when missing (06.101, 09.26).
+    fn launch_dirs(&self, tools: &[crate::hook::cache::Exposed]) -> Vec<std::path::PathBuf>;
     /// The root personal layers that exist (06.66, 06.69), in tool id order.
     fn personal_layers(&self) -> Vec<PersonalLayer>;
 }
@@ -255,6 +258,17 @@ pub(crate) enum PersonalLayer {
     Option(String, String, String),
 }
 
+/// What the catalogues give after an edit (05.101–05.104).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct CatalogueAnswer {
+    /// Each catalogue's text, in catalogue-id order.
+    pub(crate) texts: Vec<String>,
+    /// The catalogues given.
+    pub(crate) given: Vec<String>,
+    /// What could not be read.
+    pub(crate) notes: Vec<Note>,
+}
+
 /// What the runtime performs after a decision.
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) enum Effect {
@@ -262,12 +276,16 @@ pub(crate) enum Effect {
     SetTurn(Turn),
     /// Add advice shown to the current turn's ledger.
     Advice(AdviceLedger),
+    /// Remember catalogues as given in the current turn (05.102).
+    Catalogues(Vec<String>),
     /// Remove a turn base's copies.
     DropBase(String),
     /// Replace the capability memory.
     Told(CapabilityMemory),
     /// Remember norm updates as told (05.11–05.13).
     NormsTold(Vec<String>),
+    /// Replace the rules told as not enforced (09.63).
+    NotEnforced(BTreeMap<String, String>),
     /// Append to the capability log.
     CapabilityLog(Vec<LogEntry>),
     /// Record a note.

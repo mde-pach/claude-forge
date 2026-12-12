@@ -1,0 +1,15 @@
+description: The project type-checks with its own mypy; Forge prefers ty, and the move is a guide.
+# Where the project type-checks with mypy: its settings ([tool.mypy], mypy.ini, .mypy.ini, setup.cfg
+# [mypy]), its pre-commit hook, or a declared mypy. Its mypy checks the code in place of ty
+# (python/typecheck, python/ty); mypy's `preferred` gives the move to ty (05.107).
+when:
+  any:
+    - key: {file: pyproject.toml, at: tool.mypy}
+    - files: [mypy.ini, .mypy.ini]
+    - content: {files: [setup.cfg], pattern: '^\[mypy\]'}
+    - content: {files: [.pre-commit-config.yaml], pattern: 'repo:\s*https://github\.com/pre-commit/mirrors-mypy(\.git)?\s*$'}
+    - dep: {ecosystem: pypi, name: mypy}
+norms:
+  - tools: [mypy]
+    text: |
+      Python is type-checked with mypy and the project's mypy settings: a change type-checks clean under mypy.

@@ -54,12 +54,24 @@ operations:
   "lint-json": {rest: true}
   "settings": {rest: true}
 usage: {exit: [1], pattern: "^Error: "}
+errors: {stream: stderr}
 diagnostics:
   # `--format unix`: `path:line:column: message [Level/code]`
   summary: ['^[0-9]+ problems?$']
   lines:
     - pattern: '^(?P<path>[^\s:]+):(?P<line>[0-9]+):(?P<column>[0-9]+): (?P<message>.*) \[(Error|Warning)/(?P<code>[^\]]+)\]$'
 codes:
+  # the first release whose `oxlint --rules -f json` lists the rule (every release 1.11.2-1.97.0 read); before it
+  # oxlint ignores the rule without a word (a config naming it parses, the rule checks nothing), and from 1.58.0
+  # refuses the config ("Rule 'refs' not found in plugin 'react'")
+  eslint(no-shadow): {since: 1.48.0}
+  eslint(preserve-caught-error): {since: 1.16.0}
+  node(no-process-env): {since: 1.23.0}
+  typescript(await-thenable): {since: 1.12.0}
+  typescript(consistent-type-exports): {since: 1.49.0}
+  typescript(only-throw-error): {since: 1.12.0}
+  typescript(require-array-sort-compare): {since: 1.12.0}
+  typescript(switch-exhaustiveness-check): {since: 1.12.0}
   react(no-unstable-nested-components): {since: 1.66.0}
   react(no-object-type-as-default-prop): {since: 1.66.0}
   react(set-state-in-effect): {since: 1.79.0}

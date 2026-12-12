@@ -5,6 +5,10 @@ enforce:
       phase: lint
       whole: {tool: knip, op: unused}
 tests:
+  fails:
+    - head: {"package.json": "{\n  \"name\": \"app\",\n  \"private\": true,\n  \"type\": \"module\",\n  \"devDependencies\": {\n    \"knip\": \"6.45.1\",\n    \"typescript\": \"5.9.3\"\n  }\n}\n", "tsconfig.json": "{\"compilerOptions\": {\"strict\": true, \"module\": \"esnext\", \"moduleResolution\": \"bundler\", \"target\": \"es2022\"}, \"include\": [\"src\"]}\n", "src/index.ts": "import { add } from \"./math\";\n\nconsole.log(add(1, 2));\n", "src/math.ts": "export function add(a: number, b: number): number {\n  return a + b;\n}\n"}
+      files: {"knip.json": "{\"entry\": \n", "src/math.ts": "export function add(a: number, b: number): number {\n  return a + b;\n}\n"}
+      says: "knip could not run (exit 2: ERROR: Error loading"
   match:
     # a new export nothing imports
     - head:

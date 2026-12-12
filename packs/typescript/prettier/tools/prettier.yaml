@@ -34,6 +34,7 @@ operations:
   "format-check": {rest: true}
   "format": {files: one, stdin: true, formats: true}
 usage: {exit: [1, 2], pattern: "^\\[error\\] Invalid --[a-zA-Z-]+ value"}
+errors: {stream: stderr, lines: '^\[error\]'}
 diagnostics:
   # lines about the whole run, not one finding: dropped from the findings
   summary:

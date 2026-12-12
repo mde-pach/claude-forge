@@ -1,4 +1,4 @@
-//! Norms files (spec 05.3–05.9, R29): one file per active pack for the norms holding in all of its units, one per
+//! Norms files (spec 05.3–05.9): one file per active pack for the norms holding in all of its units, one per
 //! distinct narrower unit set, with `paths:` frontmatter where the root unit is not among them.
 
 use std::collections::{BTreeMap, BTreeSet};

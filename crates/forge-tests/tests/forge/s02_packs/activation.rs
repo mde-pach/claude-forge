@@ -1,4 +1,4 @@
-//! 02.1–02.19, 02.69: sources and identity, nesting and activation, levels.
+//! 02.1–02.16, 02.69: sources and identity, nesting and activation.
 
 use forge_tests::{Pack, Project, json};
 
@@ -191,25 +191,4 @@ fn s02_16_status_shows_why_each_pack_is_or_is_not_active() {
     let inactive =
         text.lines().find(|l| l.trim_start().starts_with("acme/sub: not active (")).unwrap_or_else(|| panic!("{text}"));
     assert!(inactive.contains("never.flag"), "{inactive}");
-}
-
-// ----- Levels -----
-
-#[test]
-fn s02_17_a_childs_level_is_its_roots() {
-    // a child naming its own level is refused (crates/forge-cli/tests/refusals.rs); the child of a user-level root is a user-level pack: listed by the user level, not by the project's
-    let q = Project::new();
-    q.pack(&Pack::new("mine").user_level().child(Pack::new("sub")));
-    let report = q.status_json();
-    assert!(!pack_active(&report, "mine/sub"), "{report:#}");
-}
-
-#[test]
-fn s02_18_a_user_level_pack_is_active_only_in_user_plans() {
-    // a user-level pack's `when` is refused (crates/forge-cli/tests/refusals.rs); the bundled user-level pack `safety`
-    let q = Project::new();
-    assert!(!pack_active(&q.status_json(), "safety"));
-    let user = q.forge(["status", "--user", "--json"]);
-    user.success();
-    assert!(pack_active(&user.json(), "safety"), "{user:?}");
 }

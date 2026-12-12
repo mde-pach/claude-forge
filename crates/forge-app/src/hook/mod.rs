@@ -17,7 +17,7 @@ mod review;
 mod runtime;
 mod scope;
 mod snapshot;
-mod store;
+pub(crate) mod store;
 mod turn;
 
 use std::panic::AssertUnwindSafe;

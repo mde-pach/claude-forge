@@ -18,7 +18,8 @@ pub use crate::wire::True;
 pub struct Pattern(fancy_regex::Regex);
 
 impl Pattern {
-    pub(crate) fn new(source: &str) -> Result<Pattern, String> {
+    /// Compiles `source`.
+    pub fn new(source: &str) -> Result<Pattern, String> {
         fancy_regex::Regex::new(source)
             .map(Pattern)
             .map_err(|e| format!("the regular expression {source:?} does not compile: {e}"))

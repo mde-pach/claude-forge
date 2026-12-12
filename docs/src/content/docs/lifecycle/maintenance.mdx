@@ -19,7 +19,7 @@ The whole report, section by section:
 |---|---|
 | `forge` | the running version, the level, and the Forge version that last applied |
 | `counts` | rules active, enforced here, not enforced here |
-| `packs` | each active pack with its units and why (its condition, `forge.yaml`, the user level); for an inactive pack, the part of its condition that failed |
+| `packs` | each active pack with its units and why (its condition, `forge.yaml`); for an inactive pack, the part of its condition that failed |
 | `rules` | each rule and policy with its decision and one line per enforcement: in effect here, or why not |
 | `undecided`, `personal`, `off` | the items awaiting a decision, the ones left to each person (and whether you take them), and the ones turned off with their reasons |
 | `not_applicable` | active rules whose run-time condition does not hold on this machine |
@@ -28,7 +28,7 @@ The whole report, section by section:
 | `roles` | each file role's effective patterns and where they came from |
 | `audits` | each tool-config audit: `satisfied`, `unsatisfied`, `skipped` or `unavailable`, with why |
 | `tools` | missing tools, installed releases that cannot do what a rule asks, tool pins |
-| `servers` | the repository's servers (type service, LSP hub, MCP servers) and their state |
+| `servers` | the repository's servers (type services, MCP servers) and their state |
 | `commit_check` | whether the commit check is installed |
 | `ci` | the commands to run in CI |
 | `changes` | what `forge apply` would change |

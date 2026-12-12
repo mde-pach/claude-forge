@@ -64,19 +64,6 @@ fn s04_88_a_policy_is_active_where_its_pack_and_when_hold_and_is_decided_as_a_ru
 }
 
 #[test]
-fn s04_89_a_user_level_policy_applies_in_every_directory() {
-    // The bundled `safety` pack is user level; its chmod-777 policy denies world-writable permissions.
-    let p = Project::without_git();
-    p.apply_user();
-    let s = p.session().user_level();
-    s.pre_tool(&s.bash("chmod 777 uploads")).denies("world-writable");
-
-    // The project-level hook outside a project judges no policy.
-    let s = p.session();
-    s.pre_tool(&s.bash("chmod 777 uploads")).no_opinion();
-}
-
-#[test]
 fn s04_90_deny_wins_over_ask_and_the_reason_is_the_first_policy_in_id_order() {
     let p = Project::new();
     p.pack(

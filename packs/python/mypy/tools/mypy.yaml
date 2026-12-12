@@ -1,0 +1,59 @@
+# mypy, the project's own, else Forge's pin. What Forge asks of it (`mypy --python-executable <env> .`):
+#
+# - 1.0.0 is the oldest covered: error codes are shown by default from 0.990, and the line format
+#   `<path>:<line>: error: <message>  [<code>]`, the summary `Found <n> errors in <m> files (checked
+#   <k> source files)` / `Success: no issues found in <k> source files` and exit 1 on errors are
+#   alike from 1.0.0 to 2.4.1 (verified 1.0.0, 1.5.1, 2.4.1 on Python 3.11).
+# - An unknown option is argparse's usage error: `mypy: error: unrecognized arguments: ...` on
+#   stderr, exit 2; so is a run with no target.
+# - A mypy older than the interpreter it runs on falls back to typed_ast and fails to start: that is
+#   the project's environment's matter, not a flag change.
+
+description: mypy, the project's own
+source:
+  - {project: {declared: true}}
+  - pinned
+packages: {pypi: mypy}
+preferred:
+  tool: ty
+  guide: |
+    ty is Astral's type checker; it reads [tool.ty] in pyproject.toml or ty.toml.
+    - Settings: mypy's `disable_error_code = ["<code>"]` becomes `<rule> = "ignore"` under `[tool.ty.rules]`;
+      the official page has the table from mypy error codes (and pyright diagnostics) to ty rules.
+    - Suppressions: `# type: ignore[<mypy-code>]` comments are not read as ty's; review each one, remove it,
+      and add `# ty: ignore[<rule>]` only on the lines ty still reports.
+    - `check_untyped_defs` has no ty rule: ty always checks unannotated function bodies.
+    - `--strict` has no single ty switch: turn on the stricter rules the page lists (for example
+      missing-type-argument) and Ruff's ANN and PYI rules for required annotations.
+    - Some mypy settings have no ty rule (for example `implicit_reexport = false`): say so in the change.
+    - Swap mypy for ty in the dev dependencies, pre-commit and CI together, then remove the mypy settings.
+  sources: ["https://docs.astral.sh/ty/coming-from-mypy-or-pyright/"]
+versions:
+  verified: "2.4.1"
+  ranges:
+    - from: "1.0.0"
+      source: "mypy 1.0.0 (error codes shown by default since 0.990); verified 1.0.0, 1.5.1, 2.4.1"
+      ops:
+        "typecheck": ['{environment.interpreter:--python-executable}', '.']
+operations:
+  "typecheck": {rest: true}
+usage: {exit: [2], pattern: "^mypy: error: "}
+errors: {stream: stderr, lines: '^mypy: error: '}
+# it parses Python 3 only: a Python 2 project is outside it (06.158)
+needs: [{ecosystem: pypi, name: python, from: "3.0.0"}]
+diagnostics:
+  # lines about the whole run, not one finding: dropped from the findings
+  summary:
+    - '^Found [0-9]+ errors? in [0-9]+ files? \(checked [0-9]+ source files?\)$'
+    - '^Success: no issues found in [0-9]+ source files?$'
+    - '^[^:]+:[0-9]+: note: '
+  lines:
+    - {pattern: '^(?P<path>[^\s:][^:]*):(?P<line>[0-9]+): error: (?P<message>.*?)(?:  \[(?P<code>[a-z0-9-]+)\])?$'}
+provision:
+  version: "2.4.1"
+  package:
+    from: pypi
+    name: "mypy"
+  # on the agent's PATH in a session where an active check runs it (§8.2): Forge's mypy, where the
+  # project declares none of its own
+  path: [mypy]

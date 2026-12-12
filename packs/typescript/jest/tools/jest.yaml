@@ -36,6 +36,7 @@ operations:
   "test": {rest: true}
   "test-changed": {rest: true}
 usage: {exit: [1], pattern: "Unrecognized CLI Parameter"}
+errors: {stream: stderr}
 diagnostics:
   lines:
     - {pattern: '^\s*FAIL +(?P<path>[^\s]+\.[A-Za-z]+)( |::|$)'}

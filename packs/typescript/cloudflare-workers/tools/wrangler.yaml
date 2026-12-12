@@ -37,3 +37,4 @@ versions:
 operations:
   "codegen-check": {rest: true}
 usage: {exit: [1], pattern: "ERROR.*Unknown arguments?: "}
+errors: {stream: stderr}

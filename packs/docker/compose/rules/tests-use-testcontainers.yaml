@@ -15,11 +15,18 @@ tests:
         tests/test_orders.py: "import os\n\nimport psycopg\n\nfrom app.orders import count\n\n\ndef test_count():\n    with psycopg.connect(os.environ[\"DATABASE_URL\"]) as conn:\n        assert count(conn) == 0\n"
     - head:
         docker-compose.yml: "services:\n  cache:\n    image: redis:7.4\n  proxy:\n    image: nginx:1.27\n"
-        package.json: "{\n  \"name\": \"web\",\n  \"type\": \"module\",\n  \"dependencies\": {\"ioredis\": \"^5.4.1\"},\n  \"devDependencies\": {\"vitest\": \"^3.2.4\", \"@testcontainers/redis\": \"^11.5.1\"}\n}\n"
+        package.json: "{\n  \"name\": \"web\",\n  \"type\": \"module\",\n  \"dependencies\": {\"ioredis\": \"^5.4.1\"},\n  \"devDependencies\": {\"typescript\": \"^5.9.2\", \"vitest\": \"^3.2.4\", \"@testcontainers/redis\": \"^11.5.1\"}\n}\n"
         src/cache.ts: "import { Redis } from \"ioredis\";\n\nexport const remember = (r: Redis, k: string, v: string) => r.set(k, v);\n"
       files:
         src/cache.test.ts: "import { Redis } from \"ioredis\";\nimport { expect, it } from \"vitest\";\nimport { remember } from \"./cache\";\n\nit(\"remembers\", async () => {\n  const r = new Redis(\"redis://localhost:6379\");\n  await remember(r, \"a\", \"1\");\n  expect(await r.get(\"a\")).toBe(\"1\");\n});\n"
   no_match:
+    # the compose stack runs PostgreSQL for another part of the project: the Python code has no
+    # PostgreSQL client, so its tests need no container of it
+    - head:
+        compose.yaml: "services:\n  db:\n    image: postgres:17\n"
+        pyproject.toml: "[project]\nname = \"shop\"\nversion = \"0.1.0\"\ndependencies = [\"httpx>=0.27\"]\n\n[dependency-groups]\ndev = [\"pytest>=8.3\"]\n"
+      files:
+        tests/test_prices.py: "def test_round():\n    assert round(2.5) == 2\n"
     - head:
         compose.yaml: "services:\n  db:\n    image: postgres:17\n"
         pyproject.toml: "[project]\nname = \"shop\"\nversion = \"0.1.0\"\ndependencies = [\"psycopg>=3.2\"]\n\n[dependency-groups]\ndev = [\"pytest>=8.3\", \"testcontainers[postgres]>=4.10\"]\n"
@@ -39,7 +46,7 @@ tests:
         tests/test_prices.py: "def test_round():\n    assert round(2.5) == 2\n"
     - head:
         compose.yaml: "services:\n  cache:\n    image: redis:7.4\n"
-        package.json: "{\n  \"name\": \"web\",\n  \"type\": \"module\",\n  \"devDependencies\": {\"vitest\": \"^3.2.4\", \"@testcontainers/redis\": \"^11.5.1\"}\n}\n"
+        package.json: "{\n  \"name\": \"web\",\n  \"type\": \"module\",\n  \"devDependencies\": {\"typescript\": \"^5.9.2\", \"vitest\": \"^3.2.4\", \"@testcontainers/redis\": \"^11.5.1\"}\n}\n"
         vitest.setup.ts: "import { RedisContainer } from \"@testcontainers/redis\";\n\nexport async function setup() {\n  const redis = await new RedisContainer(\"redis:7.4\").start();\n  process.env.REDIS_URL = redis.getConnectionUrl();\n  return () => redis.stop();\n}\n"
       files:
         src/cache.test.ts: "import { Redis } from \"ioredis\";\nimport { expect, it } from \"vitest\";\n\nit(\"remembers\", async () => {\n  const r = new Redis(process.env.REDIS_URL!);\n  await r.set(\"a\", \"1\");\n  expect(await r.get(\"a\")).toBe(\"1\");\n});\n"

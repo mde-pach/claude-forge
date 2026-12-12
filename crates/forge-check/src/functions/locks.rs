@@ -32,10 +32,10 @@ fn severity(request: &ActionRequest) -> Severity {
     request.rule.severity
 }
 
-/// The last non-empty line of a failure's output.
-fn last_line(answer: &ToolAnswer) -> String {
+/// What a failed operation says (06.73).
+fn failure(answer: &ToolAnswer) -> String {
     match answer {
-        ToolAnswer::Passed(p) => p.last_line().to_owned(),
+        ToolAnswer::Passed(p) => p.failure().to_owned(),
         ToolAnswer::Read(f) => f.first().map_or_else(String::new, |f| f.message.clone()),
         ToolAnswer::Skipped(n) => n.text.clone(),
     }
@@ -97,7 +97,7 @@ pub(super) fn lock_sync(engine: &Engine<'_>, request: &ActionRequest, ports: &fo
                 ran(vec![at_file(path, format!("was updated to match {}.", lock.manifest), Severity::Advice)])
             }
             Ok(a) => {
-                let why = last_line(&a);
+                let why = failure(&a);
                 let message = format!("{} does not resolve, so {path} cannot be updated: {why}", lock.manifest);
                 ran(vec![at_file(&lock.manifest, message, severity)])
             }

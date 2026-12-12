@@ -1,16 +1,20 @@
-description: "No black, isort, flake8, autopep8, pyupgrade or autoflake as a dependency or pre-commit hook: ruff format and ruff check cover them, and two tools fight over the same lines."
+description: "No isort, flake8, autopep8, pyupgrade or autoflake as a dependency or pre-commit hook: ruff check covers them (a project that formats with black keeps it: python/black), and two tools fight over the same lines."
+# Where the project lints with its own flake8 (python/flake8), its plugins are its linter's: the move to
+# ruff is a guide (05.107), not a finding.
+when:
+  not:
+    packs: [python/flake8]
 scope: {files: ["**/pyproject.toml", ".pre-commit-config.yaml"]}
 enforce:
   - grep:
       ignore_case: true
-      pattern: "\"(black|isort|flake8|autopep8|pyupgrade|autoflake)(\\s*[\\]<>=!~;\\[]|\")|repo:\\s*https://github\\.com/(psf/black(-pre-commit-mirror)?|pycqa/(isort|flake8|autoflake)|asottile/pyupgrade|hhatto/autopep8)([.]git)?\\s*$"
+      pattern: "\"(isort|flake8|autopep8|pyupgrade|autoflake)(\\s*[\\]<>=!~;\\[]|\")|repo:\\s*https://github\\.com/(pycqa/(isort|flake8|autoflake)|asottile/pyupgrade|hhatto/autopep8)([.]git)?\\s*$"
 tests:
   match:
     - files:
-        pyproject.toml: "[dependency-groups]\ndev = [\"pytest>=8\", \"black>=24.1\"]\n"
+        pyproject.toml: "[dependency-groups]\ndev = [\"pytest>=8\", \"isort>=5.13\"]\n"
     - files:
-        pyproject.toml: "[project.optional-dependencies]\nlint = [\"flake8\", \"isort[colors]\"]\n"
-    - {files: {.pre-commit-config.yaml: "repos:\n  - repo: https://github.com/psf/black-pre-commit-mirror\n    rev: 24.10.0\n    hooks:\n      - id: black\n"}}
+        pyproject.toml: "[project.optional-dependencies]\nlint = [\"autoflake\", \"isort[colors]\"]\n"
     - {files: {.pre-commit-config.yaml: "repos:\n  - repo: https://github.com/PyCQA/isort\n    rev: 5.13.2\n    hooks:\n      - id: isort\n"}}
   no_match:
     - files:
@@ -18,3 +22,5 @@ tests:
     - {files: {.pre-commit-config.yaml: "repos:\n  - repo: https://github.com/astral-sh/ruff-pre-commit\n    rev: v0.8.0\n    hooks:\n      - id: ruff-check\n      - id: ruff-format\n"}}
     - files:
         pyproject.toml: "[tool.ruff.lint]\nselect = [\"E\", \"I\", \"UP\"]\n"
+    - {files: {.pre-commit-config.yaml: "repos:\n  - repo: https://github.com/psf/black-pre-commit-mirror\n    rev: 24.10.0\n    hooks:\n      - id: black\n"}}
+tools: [ruff]

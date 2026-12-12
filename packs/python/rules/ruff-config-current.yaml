@@ -13,3 +13,4 @@ tests:
   no_match:
     - files: {pyproject.toml: "[project]\nname = \"app\"\nversion = \"0.1.0\"\n\n[tool.ruff]\nline-length = 100\n\n[tool.ruff.lint]\nselect = [\"E\"]\n"}
     - files: {ruff.toml: "line-length = 100\n\n[lint]\nselect = [\"E\"]\n"}
+tools: [ruff]

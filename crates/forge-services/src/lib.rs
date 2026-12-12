@@ -1,7 +1,7 @@
-//! Layer 4 of Forge: supervised long-running servers (spec 06, "Servers"): the type service per unit, the LSP hub
-//! per repository and language, and MCP servers per session.
+//! Layer 4 of Forge: supervised long-running servers (spec 06, "Servers"): the type service per unit, which also
+//! serves the LSP clients relayed to its servers, and MCP servers per session.
 //!
-//! One lifecycle protocol for every kind (06.114, R33):
+//! One lifecycle protocol for every kind (06.114):
 //!
 //! - [`lifecycle`]: the states and the one transition function ([`lifecycle::Supervisor::step`]), returning effects.
 //! - [`policy`]: the one supervision table (start wait, restart limit and window, retry, idle stop) and the waits.
@@ -13,15 +13,14 @@
 //! - [`child`]: the supervised child every server kind relays through (started through forge-core's
 //!   `Proc::spawn_piped`, read on its own thread, ended gracefully).
 //!
-//! The servers: [`types`] (the type service and its client), [`hub`] (the LSP hub and its stdio proxy), [`mcp`]
+//! The servers: [`types`] (the type service, its client and an LSP client's relay to it), [`mcp`]
 //! (an MCP server's pass-through). [`serve`] is the `forge serve <server>` entry. [`rpc`] is the language-server
-//! client the type-service code drives its server through, in the wire that code gives (R83).
+//! client the type-service code drives its server through, in the wire that code gives.
 #![warn(missing_docs)]
 
 pub mod child;
 pub mod control;
 pub mod error;
-pub mod hub;
 pub mod launch;
 pub mod lifecycle;
 pub mod lock;

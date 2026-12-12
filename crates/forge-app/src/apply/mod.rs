@@ -160,7 +160,7 @@ fn say_drift(ctx: &Context<'_>, cs: &ChangeSet) {
     }
 }
 
-/// 06.98, 06.99: installs the pins of every tool an active rule calls.
+/// 06.98, 06.99: installs the pins of every tool an active rule calls and of the tools its MCP servers run on.
 fn provision(ctx: &Context<'_>, a: &Analysis<'_, '_, '_>) {
     if ctx.world.env.downloads() == Switch::Off {
         ctx.out.note(&Note::new(
@@ -169,8 +169,8 @@ fn provision(ctx: &Context<'_>, a: &Analysis<'_, '_, '_>) {
         ));
         return;
     }
-    let tools: Vec<_> =
-        a.plan.rules().filter(|r| r.is_active()).flat_map(|r| r.rule.enforce.iter().flat_map(|e| e.tools())).collect();
+    let rules = a.plan.rules().filter(|r| r.is_active()).flat_map(|r| r.rule.enforce.iter().flat_map(|e| e.tools()));
+    let tools: Vec<_> = rules.chain(&a.server_pins).collect();
     let report = a.resolver.provisioner().ensure_all(tools);
     if let Some(line) = report.installed_line() {
         ctx.out.tell(&line);

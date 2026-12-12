@@ -50,13 +50,13 @@
         "$ref": "#/$defs/Lock"
       }
     },
-    "tool_runs": {
+    "environments": {
       "type": [
         "array",
         "null"
       ],
       "items": {
-        "$ref": "#/$defs/ToolRun"
+        "$ref": "#/$defs/EnvEntry"
       }
     },
     "workspaces": {
@@ -97,7 +97,7 @@
       }
     }
   },
-  "description": "Ecosystems, facts, signals, dependency sources, locks, tool runs, workspaces, libraries, publishing evidence\nand languages a pack declares.",
+  "description": "Ecosystems, facts, signals, dependency sources, locks, environments, workspaces, libraries, publishing evidence\nand languages a pack declares.",
   "title": "EcosystemFile",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$defs": {
@@ -166,13 +166,14 @@
           ]
         },
         "install": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": {
-            "type": "string"
-          }
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Install"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "write_deps": {
           "type": [
@@ -231,31 +232,28 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "dir": {
-          "type": "string",
-          "description": "Its directory, in a unit (`node_modules`, `.venv`)."
+        "find": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Way"
+          },
+          "description": "The ecosystem's own lookup: tried where no manager's entry applies, or one says `otherwise: default`."
+        },
+        "holds_project": {
+          "type": "boolean",
+          "description": "A path its own lookup finds is the unit's environment only where the unit's project, or one of the\npackages it declares, is installed in it (03.67); the next way is tried otherwise.",
+          "default": false
         },
         "bin": {
           "type": "string",
-          "description": "Its executables' directory, in it (`.bin`, `bin`)."
+          "description": "Its executables' directory, under its root (`.bin`, `bin`)."
         },
-        "marker": {
+        "probe": {
           "type": [
             "string",
             "null"
           ],
-          "description": "A file that makes a directory one (`pyvenv.cfg`)."
-        },
-        "runtime": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Runtime"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The interpreter it runs its packages with."
+          "description": "The `probe` code that turns the path a way found into the root and its values (resolved on the ecosystem)."
         },
         "base": {
           "$ref": "#/$defs/Base",
@@ -263,35 +261,153 @@
         }
       },
       "required": [
-        "dir",
         "bin",
         "base"
       ],
-      "description": "The project's installed environment of an ecosystem (`environment`)."
+      "description": "The project's installed environment of an ecosystem (`environment`, spec 03.66–03.69)."
     },
-    "Runtime": {
+    "Way": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "var": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "description": "The variable.",
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "name"
+              ]
+            }
+          },
+          "required": [
+            "var"
+          ],
+          "additionalProperties": false,
+          "description": "The directory a variable names."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "dir": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "description": "Its path, relative to the unit.",
+                  "type": "string"
+                },
+                "holds": {
+                  "description": "A file it must hold.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "path"
+              ]
+            }
+          },
+          "required": [
+            "dir"
+          ],
+          "additionalProperties": false,
+          "description": "A directory in the unit or the nearest unit above it."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "file": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "description": "The file, relative to the unit.",
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "path"
+              ]
+            }
+          },
+          "required": [
+            "file"
+          ],
+          "additionalProperties": false,
+          "description": "The path written on a file's first line."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "ask": {
+              "type": "object",
+              "properties": {
+                "run": {
+                  "description": "The command.",
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "minItems": 1
+                },
+                "inputs": {
+                  "description": "What its answer depends on.",
+                  "$ref": "#/$defs/AskInputs"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "run"
+              ]
+            }
+          },
+          "required": [
+            "ask"
+          ],
+          "additionalProperties": false,
+          "description": "The path a command prints, kept across runs with its inputs (03.68)."
+        }
+      ],
+      "description": "One way of finding an environment (spec 03.67)."
+    },
+    "AskInputs": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "exe": {
-          "type": "string",
-          "description": "The interpreter's name in the environment's `bin`."
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Files of the unit and the units above it.",
+          "default": []
         },
-        "version": {
-          "type": "string",
-          "description": "The version assumed when no package directory gives one."
+        "machine": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Files of the machine (`~`, `{config_dir}`).",
+          "default": []
         },
-        "packages": {
-          "type": "string",
-          "description": "The package directory under the environment (`lib/python{version}/site-packages`)."
+        "vars": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Variables (`NAME*`: every variable it starts).",
+          "default": []
         }
       },
-      "required": [
-        "exe",
-        "version",
-        "packages"
-      ],
-      "description": "An environment's interpreter (`runtime`)."
+      "description": "What an `ask` answer depends on (spec 03.68)."
     },
     "Base": {
       "type": "object",
@@ -328,6 +444,29 @@
         }
       ],
       "description": "How a base tree copy takes an environment (`as`)."
+    },
+    "Install": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "run": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The command, its first word a tool Forge pins.",
+          "minItems": 1
+        },
+        "into": {
+          "type": "string",
+          "description": "The directory it makes the environment in, relative to the project (`.venv`, `node_modules`)."
+        }
+      },
+      "required": [
+        "run",
+        "into"
+      ],
+      "description": "What installs a rule test project's packages (04.83)."
     },
     "Fact": {
       "type": "object",
@@ -547,7 +686,7 @@
           "items": {
             "type": "string"
           },
-          "description": "One of the rules is active in the unit and decided `project` or undecided (setup sites only)."
+          "description": "One of the rules is active in the unit and decided `project` or undecided (norm and setup sites only)."
         },
         "env": {
           "anyOf": [
@@ -665,6 +804,17 @@
         "at": {
           "type": "string",
           "description": "The dotted key; `\"\"`: the file parses."
+        },
+        "format": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DataFormat"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How the file parses; absent: as its extension says."
         },
         "is": {
           "anyOf": [
@@ -920,26 +1070,40 @@
         "reader"
       ]
     },
-    "ToolRun": {
+    "EnvEntry": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "rank": {
-          "type": "integer",
-          "format": "uint32",
-          "minimum": 0
-        },
         "ecosystem": {
           "type": "string"
         },
         "manager": {
-          "type": [
-            "string",
-            "null"
+          "type": "string"
+        },
+        "when": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Condition"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
-        "run": {
+        "find": {
           "type": "array",
+          "items": {
+            "$ref": "#/$defs/Way"
+          }
+        },
+        "otherwise": {
+          "$ref": "#/$defs/Otherwise"
+        },
+        "launch": {
+          "type": [
+            "array",
+            "null"
+          ],
           "items": {
             "type": "string"
           },
@@ -949,15 +1113,28 @@
           "type": [
             "string",
             "null"
-          ],
-          "description": "The runtime a tool's `project` source names for this entry to launch it (06.21); absent: tools naming none."
+          ]
         }
       },
       "required": [
-        "rank",
         "ecosystem",
-        "run"
+        "manager"
       ]
+    },
+    "Otherwise": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "none",
+          "description": "No environment."
+        },
+        {
+          "type": "string",
+          "const": "default",
+          "description": "The ecosystem's own lookup."
+        }
+      ],
+      "description": "What an environment entry does when none of its ways finds one (spec 03.66)."
     },
     "Workspaces": {
       "type": "object",

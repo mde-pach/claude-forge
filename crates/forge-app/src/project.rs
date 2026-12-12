@@ -215,7 +215,8 @@ impl<'r> Loaded<'r> {
                     .repo(root)
                     .ls_files(Listed::TrackedAndUntracked, &[])
                     .map_err(|e| AppError::Other(e.to_string()))?;
-                let files = RepoFiles::new(paths, Box::new(WorkTree::new(root)));
+                let memory = forge_model::MemoryFile::new(world.home.memory_file(&self.repo));
+                let files = RepoFiles::new(paths, Box::new(WorkTree::new(root))).with_memory(Box::new(memory));
                 ProjectFacts::gather(&self.catalog, &self.config, self.code, files)
                     .map_err(|e| AppError::Facts(e.to_string()))
             }

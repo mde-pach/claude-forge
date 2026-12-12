@@ -17,6 +17,7 @@ versions:
 operations:
   "lint": {params: 1, rest: true, files: many}
 usage: {exit: [1], pattern: "^(Unknown arguments?|Invalid values?):"}
+errors: {stream: stderr}
 read:
   lint:
     exit: {ok: [0], found: [1]}

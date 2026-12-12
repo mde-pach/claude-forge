@@ -1,12 +1,12 @@
 # 26. Vocabulary renames
 
-Status: accepted (R0, 2026-12-05)
+Status: accepted (2026-12-05)
 
 ## Context
 Old names hid concepts (adapter, offer, place) or gave one word two meanings across chapters (change, review, verdict).
 
 ## Decision
-One word per concept (PLAN §3, R0-consistency §1.2); the glossary in spec/01 is normative. Old → new:
+One word per concept; the glossary in spec/01 is normative. Old → new:
 
 | Old | New |
 |---|---|

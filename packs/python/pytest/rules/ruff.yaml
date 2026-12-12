@@ -3,3 +3,4 @@ scope: {"files": ["@python-tests", "!**/conftest.py"], "language": "python"}
 enforce:
   # No assert inside an except block of a test: when nothing raises, the assert never runs and the test passes. Use pytest.raises(…, match=…).
   - tool: {tool: ruff, codes: [PT017, B017, PT012]}
+tools: [pytest]

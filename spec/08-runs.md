@@ -122,15 +122,17 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
   never ends a step.
 - **08.21** The rule runs of one phase run concurrently, at most one per core; their results are taken in rule-id
   order, so the run result equals a sequential run's.
-- **08.22** In a change, a `run` enforcement is due when a changed file in its scope exists, or with `when_changed`
-  when a changed file matches it (even with none in scope); in the full report, every enforcement is due.
+- **08.22** In a change, a `run` enforcement is due when its scope holds a changed file, there or deleted (a deleted
+  file can break the files that used it), or with `when_changed` when a changed file matches it (even with none in
+  scope); a rule with no scope and a `when_changed` judges only the files `when_changed` names, so only their change
+  makes it due. In the full report, every enforcement is due. A `files` action given no file that is there does not run.
 - **08.23** In a change, a due `run` enforcement with a `files` action runs it on its changed files in scope (plus
   changed `config_files`), mapped through `files_via` when given; otherwise it runs `whole`.
 - **08.24** Phase traits:
 
 | Phase | Failure header | Diagnostics attributed by file | Findings only elsewhere | In after-edit runs | In scratch runs | Excerpt lines |
 |---|---|---|---|---|---|---|
-| `format` | `The formatting check failed:` | when `whole` ran | base run, lines compared | `files` action, silently, in place; its actions run alone | no | 15 |
+| `format` | `The formatting check failed:` | when `whole` ran | base run, lines compared | `files` action, silently, in place (the files it rewrote are in the result); its actions run alone | no | 15 |
 | `lint` | `The lint check failed:` | yes | base run, lines compared | fixes, then `files` action | yes | 15 |
 | `codegen` | `The generated code is not up to date:` | no | — | not run | no | 15 |
 | `typecheck` | `The type check failed:` | yes | base run, diagnostics compared | asynchronous (chapter 09) | no | 15 |
@@ -173,8 +175,8 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
 - **08.32** The rules counted as checked are those with at least one `ran` rule run; skipped and not-applicable runs
   are never counted as checked.
 - **08.33** A failure of Forge itself is a note of kind `forge-failure` about the rule and never fails a run: a shell
-  action that exits other than 0, 1 or 77, or is killed by a signal (`<rule>: the shell command exited <n>`, `<n>`
-  the status or the signal), a tool operation killed by a signal (06.50's text), a tool operation that could not be read (06.73's `fails` note), a type service that did not
+  action that exits other than 0, 1 or 77, or is killed by a signal (`<rule>: the shell command exited <n> (<why>)`,
+  `<n>` the status or the signal, `<why>` its output's last lines as 06.73 reads them without `errors`), a tool operation killed by a signal (06.50's text), a tool operation that could not be read (06.73's `fails` note), a type service that did not
   start. The rule run is then `clean`: it counts as checked (08.32), and the run's status and exit are what its other
   rule runs make them.
 
@@ -207,14 +209,15 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
   nothing new: it passes with the note `ok for this change: what it reports was already there at <base>`.
 - **08.44** The base tree copy holds the files git sees with the change undone; the files of roles marked
   `tool_cache` are left out, and each
-  ecosystem's environments are linked or rebuilt as their data says (chapter 03); when it cannot be made or run, the
+  unit's environment (03.66) whose root is inside the repository is linked or rebuilt as its ecosystem's data says
+  (chapter 03); one outside it is used where it is; when it cannot be made or run, the
   note `could not be compared with <base>: <why>; all of it counts` (typecheck: `… only those in the changed files
   count`) and the stated candidates count.
 - **08.45** A `typecheck` diagnostic the tool's reader marks unresolved-import (chapter 06) for a module a declared
   dependency of that ecosystem provides is the machine's state, not the change's: it is dropped, and the note
   `dependencies are not installed in the environment Forge type-checks with: <dist> (<module>), …; their imports are
   not checked until they are` (kind `machine`) is given; a module of an undeclared package, or of a declared one
-  installed in the project's environment, stays.
+  installed in the unit's environment (03.66), stays.
 - **08.46** A failure not attributed by file (codegen, migration, test, a crash, a run naming no file) counts as it is,
   whatever the base had (`unlocated`).
 - **08.47** An unattributed failure's output becomes candidates: for `format`, `lint`, `typecheck`, one per line naming
@@ -301,6 +304,7 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
 | `tools` | id → resolved invocation or unavailable reason | the declared tools (chapter 06) |
 | `config` | id → list of `{file, table, section, always}` | every declared tool's config places, in its search order (its tool file's `config.locations`, 06.56) |
 | `active_rules` | list of rule ids, sorted | the rules active in the run for the unit (the engine passes the list; an extension's own data says what it does with it) |
+| `active_packs` | list of pack ids, sorted | the packs active in the unit: which packs are active together (a service pack of a language beside the packs reading a service) |
 | `listing` | list of unit-relative paths | the unit's files, sorted (08.65) |
 | `settings` | value \| `null` | the extension's pack's section of `forge.yaml`'s `settings` (08.65) |
 | `with` | map | the action's `with` |
@@ -308,7 +312,7 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
 | `tmp` | absolute path | a directory of the call's own |
 
 A pack extension of kind `setup-action` (chapter 05) is called with the same unit fields (`root`, `unit`,
-`roles`, `dependencies`, `facts`, `data`, `tools`, `active_rules`, `settings`) and its action's `value`.
+`roles`, `dependencies`, `facts`, `data`, `tools`, `active_rules`, `active_packs`, `settings`) and its action's `value`.
 
 ### Action response
 

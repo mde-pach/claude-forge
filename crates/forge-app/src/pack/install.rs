@@ -51,7 +51,7 @@ pub(super) fn link_environments(dir: &Path, installed: &[Installed]) -> std::io:
 impl RuleCases<'_> {
     /// The case project's declared packages (`tests.deps`, 04.83, resolution 190): each ecosystem's `write-deps`
     /// code declares them in the case's manifest (the head's, and the change's when the case changes it; a manifest
-    /// only the code writes goes in the head); those of the ecosystems in `reads` are installed (R196).
+    /// only the code writes goes in the head); those of the ecosystems in `reads` are installed.
     pub(super) fn declare_deps(
         &self,
         packages: &[(EcosystemId, TestPackage)],
@@ -113,9 +113,12 @@ impl RuleCases<'_> {
         manifests: &[WrittenFile],
         resolver: &ToolResolver<'_>,
     ) -> Result<Installed, String> {
-        let words = &eco.install;
-        let env_dir = eco.environment.as_ref().map(|e| e.dir.as_str());
-        let (Some((tool, args)), Some(env_dir)) = (words.split_first(), env_dir) else {
+        let Some((words, env_dir)) = eco.install.as_ref().map(|i| (&i.run, i.into.as_str())) else {
+            return Err(format!(
+                "the ecosystem {id} gives no install and environment: the case's tests.deps cannot be installed"
+            ));
+        };
+        let Some((tool, args)) = words.split_first() else {
             return Err(format!(
                 "the ecosystem {id} gives no install and environment: the case's tests.deps cannot be installed"
             ));

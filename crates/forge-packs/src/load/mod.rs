@@ -13,6 +13,7 @@ mod found;
 pub(crate) mod globs;
 mod items;
 mod layout;
+mod migrations;
 mod packs;
 mod support;
 
@@ -242,10 +243,11 @@ pub(crate) fn load(inputs: &Inputs, inventory: &dyn Inventory) -> Result<Catalog
     // Every other file, found.
     let mut found = |kind| gather(&layout, kind, &mut ctx.issues);
     let (rules_found, policies_found) = (found(ItemKind::Rule), found(ItemKind::Policy));
-    let (capabilities_found, setups_found) = (found(ItemKind::Capability), found(ItemKind::Setup));
+    let (capabilities_found, catalogues_found, setups_found) =
+        (found(ItemKind::Capability), found(ItemKind::Catalogue), found(ItemKind::Setup));
     let (roles_found, tools_found, commands_found) =
         (found(ItemKind::Role), found(ItemKind::Tool), found(ItemKind::Command));
-    let items = [&rules_found, &policies_found, &capabilities_found, &setups_found];
+    let items = [&rules_found, &policies_found, &capabilities_found, &catalogues_found, &setups_found];
     found::check_id_collisions(&layout, items, &mut ctx.issues);
 
     // Names.
@@ -264,6 +266,16 @@ pub(crate) fn load(inputs: &Inputs, inventory: &dyn Inventory) -> Result<Catalog
     let ecosystems = eco::compile(eco_wire, &mut ctx);
     let roles = support::compile_roles(roles_found, &mut ctx);
     let tools = support::compile_tools(tools_found, &mut ctx);
+    for pack in packs.values() {
+        for (i, norm) in pack.norms.iter().enumerate() {
+            let named: Vec<&ToolId> = norm.tools.iter().collect();
+            let missing = checks::unnamed_tools(&norm.text, &named, Some(&pack.id), &tools);
+            if !missing.is_empty() {
+                let at = crate::issues::ptr(&crate::issues::ptr("/norms", i), "tools");
+                ctx.issues.error(&pack.provenance.file, at, checks::unnamed_issue(&missing));
+            }
+        }
+    }
     let commands = support::compile_commands(commands_found, &mut ctx);
     let grammars = ecosystems.languages.iter().map(|(id, l)| (id.clone(), l.grammar.clone())).collect();
     let catalog_items = items::compile(
@@ -271,13 +283,15 @@ pub(crate) fn load(inputs: &Inputs, inventory: &dyn Inventory) -> Result<Catalog
             rules: rules_found,
             policies: policies_found,
             capabilities: capabilities_found,
+            catalogues: catalogues_found,
             setups: setups_found,
         },
         &tools,
-        &packs,
         grammars,
         &mut ctx,
     );
+    let mut catalog_items = catalog_items;
+    migrations::desugar(&mut packs, &tools, &mut catalog_items.capabilities, &mut ctx.issues);
     check_ast_grep(&mut ctx);
     data::check_data(&data, &data_files, &mut ctx);
     packs::link_children(&mut packs);
@@ -294,6 +308,7 @@ pub(crate) fn load(inputs: &Inputs, inventory: &dyn Inventory) -> Result<Catalog
         rules: catalog_items.rules,
         policies: catalog_items.policies,
         capabilities: catalog_items.capabilities,
+        catalogues: catalog_items.catalogues,
         setups: catalog_items.setups,
         roles,
         tools,

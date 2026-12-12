@@ -13,6 +13,7 @@ doctest = false
 
 [dependencies]
 fancy-regex.workspace = true
+regex.workspace = true
 imara-diff.workspace = true
 flate2.workspace = true
 nodejs-semver.workspace = true

@@ -4,13 +4,16 @@ when:
     - files: [alembic.ini]
     - dep: {ecosystem: pypi, name: alembic}
 norms:
-  - text: |
+  - tools: [alembic]
+    text: |
       Alembic. New revisions: `alembic revision --autogenerate -m "<change>"`. Committed revisions are never edited.
-  - text: |
+  - tools: [alembic]
+    text: |
       With an async engine, `alembic/env.py` runs the migrations through `connection.run_sync()` (the async template's `run_async_migrations()`).
     when:
       packs: [python/sqlalchemy/asyncio]
-  - text: |
+  - tools: [alembic]
+    text: |
       Alembic owns the schema: tables are created by revisions, and `metadata.create_all()` is not called outside tests.
 code:
   - kind: check

@@ -2,7 +2,8 @@ description: Vue 3 single-file components (vue-tsc, v-for keys, v-html).
 when:
   dep: {ecosystem: npm, name: vue, version: '>=3.0.0'}
 norms:
-  - text: |
+  - tools: [tsc, vue-tsc]
+    text: |
       Vue 3 with `<script setup lang="ts">` single-file components; `vue-tsc` type-checks `.vue` files (tsc does not).
   - text: |
       Templates: an element with `v-for` binds a `:key` that uses its item, no `v-if` with `v-for` on one element, directives have their value.

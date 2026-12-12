@@ -1,4 +1,6 @@
 description: No /* eslint-env */ comments; flat config ignores them (ESLint 10 reports them as errors). Declare globals in the config's languageOptions.globals.
+# about ESLint 9 and later: set aside where the project's ESLint is older (06.158)
+tools: [eslint]
 scope: {language: typescript}
 enforce:
   - grep:

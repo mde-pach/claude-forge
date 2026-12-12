@@ -2,7 +2,7 @@
 
 Layer 4 of Forge: supervised long-running servers (spec 06, "Servers"). There are three kinds: the **type service**
 (one per unit), the **LSP hub** (one per repository and language), and **MCP servers** (one per session). They all
-follow **one lifecycle** (06.114, R33) and are all started by `forge serve <server>` (R37). The crate holds no tool,
+follow **one lifecycle** (06.114) and are all started by `forge serve <server>`. The crate holds no tool,
 language or server name. Everything it runs comes from a tool's `serve` section, through the Catalog and
 forge-tools.
 

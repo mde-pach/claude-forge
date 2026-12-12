@@ -71,7 +71,7 @@ pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>, script: Script<'_>, budget: Bu
             Ended::Skipped(Skip::ByAction(why))
         }
         ExitStatus::Exited(FOUND_STATUS) => {
-            let mut findings = lines(job, &both);
+            let mut findings = lines(job, &both, |p| exec.unit_dir(&job.unit.dir).join(p).is_file());
             if findings.is_empty() {
                 findings.push(Finding::new(
                     job.rule.id.clone(),
@@ -89,10 +89,17 @@ pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>, script: Script<'_>, budget: Bu
                 keyed: None,
             })
         }
-        ExitStatus::Exited(status) | ExitStatus::Signalled(status) => Ended::Failed(
-            Note::new(NoteKind::ForgeFailure, format!("{}: the shell command exited {status}", job.rule.id))
+        ExitStatus::Exited(status) | ExitStatus::Signalled(status) => {
+            // what its output says, never a line picked by position (06.73)
+            let why = forge_core::failure::reason(&out.stderr_text(), &stdout, None);
+            Ended::Failed(
+                Note::new(
+                    NoteKind::ForgeFailure,
+                    format!("{}: the shell command exited {status} ({why})", job.rule.id),
+                )
                 .about(NoteSubject::Rule(job.rule.id.clone())),
-        ),
+            )
+        }
     };
     Performed { ended, command, notes: Vec::new() }
 }
@@ -105,13 +112,29 @@ fn location_line() -> Option<&'static Regex> {
     .as_ref()
 }
 
-fn lines(job: &Job<'_>, text: &str) -> Vec<Finding> {
+/// A line `path: message` about a whole file, when `path` is a file of the unit (04.74).
+fn file_line() -> Option<&'static Regex> {
+    static RE: OnceLock<Option<Regex>> = OnceLock::new();
+    RE.get_or_init(|| Regex::new(r"^(?P<path>[^:\s][^:]*?): (?P<message>.*)$").ok()).as_ref()
+}
+
+/// The findings of a shell command's output (04.74): `path:line[:col] message` lines, and `path: message` lines whose
+/// path `is_file`; any other line ends the finding before it.
+fn lines(job: &Job<'_>, text: &str, is_file: impl Fn(&str) -> bool) -> Vec<Finding> {
     let mut out: Vec<Finding> = Vec::new();
     for raw in text.lines() {
         if raw.trim().is_empty() {
             continue;
         }
         let caps = location_line().and_then(|re| re.captures(raw).ok().flatten());
+        let whole_file = caps.is_none().then(|| file_line().and_then(|re| re.captures(raw).ok().flatten())).flatten();
+        if let Some(c) = whole_file.filter(|c| c.name("path").is_some_and(|m| is_file(m.as_str()))) {
+            let path = c.name("path").map_or("", |m| m.as_str());
+            let message = c.name("message").map_or("", |m| m.as_str()).trim().to_owned();
+            let location = Location { path: job.unit.repo_path(path.trim_start_matches("./")), position: None };
+            out.push(Finding::new(job.rule.id.clone(), Severity::Error, message).at(location));
+            continue;
+        }
         match caps {
             Some(c) => {
                 let path = c.name("path").map_or("", |m| m.as_str());
@@ -153,11 +176,7 @@ fn value(exec: &Exec<'_>, job: &Job<'_>, name: &str, files: &[String]) -> Result
         "file" => files.first().map(|f| quote(&unit.relative(f))),
         "base" => exec.coverage.change().map(|c| quote(&c.base_copies.join(&unit.dir).to_string_lossy())),
         "tmp" => Some(quote(&exec.scratch.to_string_lossy())),
-        "state_dir" => {
-            let dir = exec.rules_state.join(job.rule.id.as_str());
-            std::fs::create_dir_all(&dir).map_err(|e| Skip::CouldNotStart(format!("{}: {e}", dir.display())))?;
-            Some(quote(&dir.to_string_lossy()))
-        }
+        "state_dir" => Some(quote(&state_dir(exec, job)?.to_string_lossy())),
         n => {
             if let Some(role) = n.strip_prefix("role:") {
                 let files = unit.roles.get(role).cloned().unwrap_or_default();
@@ -180,6 +199,13 @@ fn value(exec: &Exec<'_>, job: &Job<'_>, name: &str, files: &[String]) -> Result
     })
 }
 
+/// The rule's state directory (04.131), created.
+pub(crate) fn state_dir(exec: &Exec<'_>, job: &Job<'_>) -> Result<std::path::PathBuf, Skip> {
+    let dir = exec.rules_state.join(job.rule.id.as_str());
+    std::fs::create_dir_all(&dir).map_err(|e| Skip::CouldNotStart(format!("{}: {e}", dir.display())))?;
+    Ok(dir)
+}
+
 /// `{op:<tool>/<op>}`: the operation's resolved command line.
 fn op_line(exec: &Exec<'_>, job: &Job<'_>, text: &str) -> Result<String, Skip> {
     let (tool, op) =
@@ -190,7 +216,11 @@ fn op_line(exec: &Exec<'_>, job: &Job<'_>, text: &str) -> Result<String, Skip> {
         .tools
         .bind(&job.unit.dir, &OpCall { tool, op, args: Vec::new() })
         .map_err(|r| Skip::Unavailable(r.note()))?;
-    let words: Vec<String> = bound.resolved().argv.iter().cloned().chain(bound.words(&OpInputs::default())).collect();
+    let mut inputs = OpInputs::default();
+    if bound.names("state_dir") {
+        inputs.reader.insert("state_dir".to_owned(), state_dir(exec, job)?.to_string_lossy().into_owned());
+    }
+    let words: Vec<String> = bound.resolved().argv.iter().cloned().chain(bound.words(&inputs)).collect();
     Ok(forge_core::shell::join(&words))
 }
 

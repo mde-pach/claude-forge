@@ -19,6 +19,7 @@ versions:
 operations:
   "diff": {rest: true, files: one, base: true}
 usage: {exit: [100], pattern: "^Error: (unknown (shorthand )?flag|unknown command|invalid argument)"}
+errors: {stream: stderr, lines: '^Error: '}
 read:
   diff:
     each: file

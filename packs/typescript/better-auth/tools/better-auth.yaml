@@ -46,3 +46,4 @@ versions:
 operations:
   "schema-check": {rest: true}
 usage: {exit: [1], pattern: "^error: (unknown option|unknown command|too many arguments|option .* argument missing|missing required argument)"}
+errors: {stream: stderr}

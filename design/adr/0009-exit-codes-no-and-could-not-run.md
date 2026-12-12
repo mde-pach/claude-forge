@@ -1,6 +1,6 @@
 # 9. Exit 1 means no, exit 2 means could not run
 
-Status: accepted (R0, 2026-12-05)
+Status: accepted (2026-12-05)
 
 ## Context
 Old Forge mixed "refused", "failed" and "could not check" across codes 1–4, and README documented an exit 3 that no

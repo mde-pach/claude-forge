@@ -20,6 +20,7 @@ versions:
 operations:
   "scan": {rest: true}
 usage: {exit: [1], pattern: "FATAL\\s+Fatal error\\s+(unknown (shorthand )?flag|unknown command|flag error)"}
+errors: {stream: stderr, lines: '\tFATAL\t'}
 read:
   scan:
     files: change

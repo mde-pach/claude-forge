@@ -1,9 +1,10 @@
 //! Compose files' third-party services, and whether a project's tests use Testcontainers: what
 //! `testcontainers-advice` and the `compose-services` setup action read.
 //!
-//! A third-party service is one the project runs from someone else's image (`image:` and no `build:`) that its code
-//! depends on: a database, a broker, a cache. A reverse proxy, an admin UI or an observability stack also runs from
-//! an image, but no test needs it. Which images are which, Testcontainers' modules by image and the languages whose
+//! A third-party service is one the project runs from someone else's image (`image:` and no `build:`). It is a
+//! dependency of a language's code where its image is a Testcontainers module's and that module's service pack of
+//! the language is active (`python/postgres`: the Python code talks to PostgreSQL): a reverse proxy, an admin UI or
+//! a database only another language's code uses is none. Testcontainers' modules by image and the languages whose
 //! tests use it are the data [`DATA`].
 
 use std::collections::BTreeMap;
@@ -35,9 +36,6 @@ pub(super) struct Compose {
     /// The files Compose reads by default, at a directory's top level.
     #[serde(default)]
     pub(super) files: Vec<String>,
-    /// Images no test needs.
-    #[serde(default)]
-    pub(super) not_dependencies: Vec<Image>,
 }
 
 /// An image by name: its repository's last segment, or its whole repository; with `contains`, only when the image
@@ -115,6 +113,9 @@ pub(super) struct TestLanguage {
     /// `imports` is matched line by line.
     #[serde(default)]
     pub(super) by_line: bool,
+    /// The pack, with `{module}`, active where this language's code uses the module's service
+    /// (`python/{module}`).
+    pub(super) service_pack: String,
 }
 
 impl TestLanguage {
@@ -146,8 +147,8 @@ pub(super) struct Settings {
 }
 
 impl Data {
-    /// The third-party services of a compose file's text: `image:` and no `build:`, not a non-dependency image, not
-    /// one the project's settings name (`not_dependencies`). A file that does not parse has none.
+    /// The third-party services of a compose file's text: `image:` and no `build:`, not one the project's settings
+    /// name (`not_dependencies`). A file that does not parse has none.
     pub(super) fn third_party_services(&self, text: &str, settings: &Settings) -> Vec<ComposeService> {
         let Some(doc) = forge_core::yaml::parse_lenient(text).ok().and_then(|d| d.into_iter().next()) else {
             return Vec::new();
@@ -161,15 +162,30 @@ impl Data {
             let Some(image) = s.get("image").and_then(Value::as_str) else {
                 continue;
             };
-            if s.contains_key("build")
-                || self.compose.not_dependencies.iter().any(|n| n.matches(image))
-                || settings.not_dependencies.contains(name)
-            {
+            if s.contains_key("build") || settings.not_dependencies.contains(name) {
                 continue;
             }
             out.push(ComposeService { name: name.clone(), image: image.to_owned() });
         }
         out
+    }
+
+    /// The services of `services` `lang`'s code depends on, each with its module: those whose module's service pack
+    /// of the language is among the unit's `active` packs.
+    pub(super) fn used_by<'s>(
+        &self,
+        services: &'s [ComposeService],
+        lang: &TestLanguage,
+        active: &[String],
+    ) -> Vec<(&'s ComposeService, String)> {
+        services
+            .iter()
+            .filter_map(|s| {
+                let module = self.module_of(&s.image)?;
+                let pack = forge_core::template::fill(&lang.service_pack, &[("module", module)]);
+                active.contains(&pack).then(|| (s, module.to_owned()))
+            })
+            .collect()
     }
 
     /// The Testcontainers module a service's image is started by; `None` for any other (a generic container).

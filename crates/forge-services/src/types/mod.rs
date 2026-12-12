@@ -1,6 +1,6 @@
 //! The type service (spec 06, "The type service"): one per unit, on its socket, keeping the servers of the
 //! languages it is configured for running and answering code questions through each language's `type-service`
-//! code (pack code on the SDK, R83).
+//! code (pack code on the SDK).
 //!
 //! - [`config`]: what a unit's service runs with, prepared the same way by its starters and by the service itself,
 //!   so they agree on its fingerprint.
@@ -16,7 +16,7 @@ pub mod service;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
-use forge_sdk::types::{DiagFile, Diagnostic, Match, Verdict};
+use forge_sdk::types::{Asked, DiagFile, Diagnostic, Match, ServedFile, Verdict};
 use serde::{Deserialize, Serialize};
 
 use crate::server::Fingerprint;
@@ -61,13 +61,29 @@ pub enum Request {
         #[serde(default)]
         warnings: bool,
     },
+    /// The diagnostics a served operation asks (06.155), its overlay's files read as their texts (06.156).
+    Served {
+        /// The slot of the server: its language's, or for a server without code its tool's.
+        slot: String,
+        /// The server the operation names (`served.by`): the slot's must be it.
+        by: String,
+        /// What it asks.
+        #[serde(default)]
+        asked: Asked,
+    },
     /// The servers stop; the next question starts them.
     Restart,
     /// The service stops; answered once its servers have exited.
     Stop,
+    /// The connection becomes an LSP client of the server `language` is relayed to (06.133): answered, then
+    /// `Content-Length` framed messages both ways.
+    Relay {
+        /// A `serve.lsp.languages` id.
+        language: String,
+    },
 }
 
-/// What kind of failure an answer's `error` is, for the client to type it (PLAN §6 rule 8).
+/// What kind of failure an answer's `error` is, for the client to type it (ARCHITECTURE.md design rule 8).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Failure {
@@ -125,6 +141,9 @@ pub struct Response {
     /// The diagnostics of a `diagnostics` request.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub diagnostics: Option<Vec<Diagnostic>>,
+    /// The files and their diagnostics of a `served` request.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub served: Option<Vec<ServedFile>>,
     /// The service is stopping (a `stop`, or the last session left).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub stopping: bool,

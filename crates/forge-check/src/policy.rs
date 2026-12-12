@@ -1,6 +1,6 @@
 //! The run policy (spec 08.6) and the phase traits (08.24): every power a run has follows from its trigger through
 //! one table, and every difference between phases through another. Nothing else in Forge decides by the kind of
-//! run or by the phase (PLAN §6 rules 2, 3, 13).
+//! run or by the phase (design rules 2, 3, 13, ARCHITECTURE.md).
 
 use std::time::Duration;
 

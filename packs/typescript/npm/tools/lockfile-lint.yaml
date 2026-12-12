@@ -19,6 +19,7 @@ versions:
 operations:
   "lint": {rest: true, files: one}
 usage: {exit: [1], pattern: "^Missing required argument"}
+errors: {stream: stderr, lines: '^(Unable to |\w*Error: )'}
 read:
   lint:
     files: scope

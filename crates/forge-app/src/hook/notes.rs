@@ -69,7 +69,7 @@ impl NoteStore {
     }
 
     /// Records `notes` at `at`, keeping the newest `keep`, each note once: one recorded again with the same kind,
-    /// `about` and text replaces the earlier one and moves to the end (11.10, R180).
+    /// `about` and text replaces the earlier one and moves to the end (11.10).
     pub(crate) fn record(&self, notes: &[Note], at: u64, keep: usize) -> Result<(), HookError> {
         if notes.is_empty() {
             return Ok(());

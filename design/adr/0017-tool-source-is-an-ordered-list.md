@@ -1,6 +1,6 @@
 # 17. A tool's source is an ordered list of kinds
 
-Status: accepted (R0, 2026-12-05)
+Status: accepted (2026-12-05)
 
 ## Context
 Where a tool's executable came from was decided by `runner`, `pinned`, `fallback`, `verified`, `present` and a
@@ -13,4 +13,4 @@ repository. No cache root is fatal at startup; there is no `uvx` fallback. Singl
 their concepts (substitutes with `when`, `version.cached`, `source.runtime`).
 
 ## Consequences
-Tools that used a machine copy list `[project, path]` explicitly (decided per tool in R4).
+Tools that used a machine copy list `[project, path]` explicitly (decided per tool).

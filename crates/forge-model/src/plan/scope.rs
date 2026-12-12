@@ -101,6 +101,11 @@ impl<'c> UnitScope<'c> {
         UnitScope { unit, dir: dir.to_owned(), language, entries, scratch: scope.scratch }
     }
 
+    /// `scope` in `unit` (a catalogue's, 05.95; a rule's are compiled by the plan).
+    pub fn of(scope: &'c Scope, unit: UnitId, facts: &ProjectFacts<'c>) -> UnitScope<'c> {
+        UnitScope::compile(scope, unit, facts.units().get(unit).dir(), facts)
+    }
+
     /// The unit.
     pub fn unit(&self) -> UnitId {
         self.unit
@@ -126,7 +131,7 @@ impl<'c> UnitScope<'c> {
             ScopePath::Outside(p) => (p.trim_start_matches('/'), true),
         };
         let name = path.rsplit('/').next().unwrap_or(path);
-        // R205: a language's globs say which names are its files, hidden names included; reaching the file is the
+        // A language's globs say which names are its files, hidden names included; reaching the file is the
         // scope's job (03.15/03.16).
         if self.language.is_some_and(|l| !l.files.is_match(name)) {
             return false;
@@ -158,11 +163,7 @@ impl<'c> UnitScope<'c> {
                 ScopeEntry::Glob { .. } | ScopeEntry::Role { .. } => {}
             }
         }
-        let unit = facts.units().get(self.unit);
-        let holds_file = |name: &&RoleName| {
-            let role = facts.roles().get(name);
-            role.is_some_and(|r| unit.files().iter().any(|f| r.matches(facts.files(), facts.units(), &unit.path_of(f))))
-        };
+        let holds_file = |name: &&RoleName| facts.role_files_in(name, self.unit).next().is_some();
         (!roles.is_empty() && !roles.iter().any(holds_file)).then_some(roles)
     }
 }

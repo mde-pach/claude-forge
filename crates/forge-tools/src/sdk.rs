@@ -115,7 +115,8 @@ impl PackTools<'_> {
             OpOutcome::Failed(f) => return Ok(skipped(&f.note())),
         };
         let Some(reader) = reader else {
-            return Ok(ToolAnswer::Passed(Passed { exit: out.code(), stdout: out.stdout, stderr: out.stderr }));
+            let reason = bound.spec().failure(&out.stdout, &out.stderr);
+            return Ok(ToolAnswer::Passed(Passed { exit: out.code(), stdout: out.stdout, stderr: out.stderr, reason }));
         };
         let report = match placeholders.get("report") {
             Some(p) if reader.report != ReportFile::Output => std::fs::read_to_string(p).ok(),
@@ -131,6 +132,7 @@ impl PackTools<'_> {
             file: None,
             report: report.as_deref(),
             diagnostics: Some(&bound.spec().diagnostics),
+            errors: bound.spec().errors.as_ref(),
         };
         let hits = match crate::read::read(&reader, &out, &ctx) {
             ReadOutcome::Hits(h) => h,
@@ -221,14 +223,8 @@ fn neutralised(
         } else {
             (run_dir.join(p), mirror.join(p))
         };
-        let mut text = std::fs::read_to_string(&src).map_err(|source| SdkError::Io { path: src.clone(), source })?;
-        for (from, to) in texts {
-            text = text.replace(from, to);
-        }
-        if let Some(d) = dst.parent() {
-            make_dir(d)?;
-        }
-        std::fs::write(&dst, text).map_err(|source| SdkError::Io { path: dst.clone(), source })?;
+        let texts = texts.iter().map(|(a, b)| (a.as_str(), b.as_str()));
+        forge_core::fs::copy_replacing(&src, &dst, texts).map_err(|(path, source)| SdkError::Io { path, source })?;
         out.push(dst.display().to_string());
     }
     Ok(out)

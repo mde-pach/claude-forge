@@ -9,14 +9,14 @@ use forge_core::world::World;
 use forge_core::world::git::Listed;
 use forge_guard::{CommandModels, Guard, Permissions};
 use forge_model::ports::WorkTree;
-use forge_model::{Decisions, EveryToolConfigured, Plan, ProjectFacts, RepoFiles};
+use forge_model::{Decisions, EveryToolConfigured, MemoryFile, Plan, ProjectFacts, RepoFiles};
 use forge_packs::{Catalog, Inputs, PersonalConfig, ProjectConfig};
 use forge_tools::ToolSpecs;
 
 use forge_apply::place::USER_RECORD;
 
 use crate::Context;
-use crate::hook::cache::{Inputs as CacheInputs, PlanCache, SessionPlan};
+use crate::hook::cache::{Inputs as CacheInputs, PlanCache, SessionPlan, ToolAnswer};
 use crate::hook::error::HookError;
 use crate::hook::scope::{Level, Scope};
 use crate::project::{PERSONAL_FILE, PROJECT_FILE};
@@ -30,6 +30,10 @@ pub(crate) struct Cells<'a> {
     decisions: OnceCell<Result<Decisions<'a>, String>>,
     plan: OnceCell<Result<Plan<'a, 'a>, String>>,
     session: OnceCell<Result<SessionPlan, String>>,
+    /// The repository's files as git lists them, once per process.
+    listing: OnceCell<Result<Vec<String>, String>>,
+    /// The tool table's answers the plan was built with (09.20).
+    asked: std::sync::Mutex<Vec<ToolAnswer>>,
     guard: OnceCell<Result<Guard, String>>,
     models: OnceCell<Result<CommandModels, String>>,
 }
@@ -119,10 +123,18 @@ impl<'a> Planning<'a> {
                 return Ok(ProjectFacts::user_level(catalog, self.ctx.registry));
             };
             let (config, _) = self.configs()?;
-            let git = self.world.git.repo(root);
-            let paths = git.ls_files(Listed::TrackedAndUntracked, &[])?;
-            let files = RepoFiles::new(paths, Box::new(WorkTree::new(root)));
-            Ok(ProjectFacts::gather(catalog, config, self.ctx.registry, files)?)
+            Ok(ProjectFacts::gather(catalog, config, self.ctx.registry, self.repo_files(root)?)?)
+        })
+    }
+
+    /// The repository's files as git lists them, with what Forge observed of them kept between commands (03.65).
+    fn repo_files(&self, root: &Path) -> Result<RepoFiles, HookError> {
+        let paths =
+            kept(&self.cells.listing, || Ok(self.world.git.repo(root).ls_files(Listed::TrackedAndUntracked, &[])?))?;
+        let files = RepoFiles::new(paths.clone(), Box::new(WorkTree::new(root)));
+        Ok(match &self.scope.project {
+            Some(p) => files.with_memory(Box::new(MemoryFile::new(self.world.home.memory_file(&p.repo)))),
+            None => files,
         })
     }
 
@@ -135,7 +147,8 @@ impl<'a> Planning<'a> {
                 Some(root) => {
                     let catalog = self.catalog()?;
                     let specs = ToolSpecs::from_catalog(catalog);
-                    Ok(Plan::build(facts, decisions, level, &ToolsConfigured { specs: &specs, root }))
+                    let tools = ToolsConfigured { specs: &specs, root, asked: Some(&self.cells.asked) };
+                    Ok(Plan::build(facts, decisions, level, &tools))
                 }
             }
         })
@@ -163,19 +176,26 @@ impl<'a> Planning<'a> {
             };
             // The repository files as the plan reads them (03.52 leaves Forge's own trees out).
             let listed = || match self.project_root() {
-                Some(root) => self
-                    .world
-                    .git
-                    .repo(root)
-                    .ls_files(Listed::TrackedAndUntracked, &[])
-                    .ok()
-                    .map(|paths| RepoFiles::new(paths, Box::new(WorkTree::new(root))).paths().to_vec()),
-                None => Some(Vec::new()),
+                Some(root) => self.repo_files(root).ok(),
+                None => Some(RepoFiles::new(Vec::new(), Box::new(WorkTree::new(".")))),
             };
-            if let Some(fresh) = cache.fresh(&inputs, listed) {
+            // The tool table answers as it did (09.20).
+            let tools_same = |answers: &[ToolAnswer]| match self.project_root() {
+                None => true,
+                Some(root) => self.catalog().is_ok_and(|catalog| {
+                    let specs = ToolSpecs::from_catalog(catalog);
+                    let tools = ToolsConfigured { specs: &specs, root, asked: None };
+                    answers.iter().all(|a| {
+                        forge_core::ids::ToolId::parse(&a.tool)
+                            .is_ok_and(|t| forge_model::ToolConfigs::configured(&tools, &t, &a.unit) == a.configured)
+                    })
+                }),
+            };
+            if let Some(fresh) = cache.fresh(&inputs, listed, tools_same) {
                 return Ok(fresh);
             }
             let mut plan = SessionPlan::of(self.plan()?, self.catalog()?);
+            plan.tool_configs = self.cells.asked.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clone();
             if self.project_root().is_some() {
                 let (config, personal) = self.configs()?;
                 let line = |file: &str, n: &forge_packs::model::project::ConfigNote| {
@@ -219,15 +239,25 @@ impl<'a> Planning<'a> {
     }
 }
 
-/// The tool table's answer to whether a tool is configured for a unit (06.20, 04.47), as the plan asks it (R88). A
+/// The tool table's answer to whether a tool is configured for a unit (06.20, 04.47), as the plan asks it. A
 /// tool forge-tools does not accept counts as configured.
 struct ToolsConfigured<'s> {
     specs: &'s ToolSpecs,
     root: &'s Path,
+    /// Where the answers are recorded, for the session plan's check (09.20).
+    asked: Option<&'s std::sync::Mutex<Vec<ToolAnswer>>>,
 }
 
 impl forge_model::ToolConfigs for ToolsConfigured<'_> {
     fn configured(&self, tool: &forge_core::ids::ToolId, unit_dir: &str) -> bool {
-        self.specs.get(tool).is_none_or(|s| forge_tools::config::configured(s, self.root, unit_dir))
+        let configured = self.specs.get(tool).is_none_or(|s| forge_tools::config::configured(s, self.root, unit_dir));
+        if let Some(asked) = self.asked {
+            let answer = ToolAnswer { tool: tool.to_string(), unit: unit_dir.to_owned(), configured };
+            let mut asked = asked.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+            if !asked.contains(&answer) {
+                asked.push(answer);
+            }
+        }
+        configured
     }
 }

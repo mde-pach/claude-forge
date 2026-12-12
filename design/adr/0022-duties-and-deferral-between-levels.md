@@ -1,6 +1,6 @@
 # 22. Duties and the deferral rule between levels
 
-Status: accepted (R0, 2026-12-05)
+Status: accepted (2026-12-05)
 
 ## Context
 With both the user level and a project level installed, cross-cutting concerns (refusing internals, ask review,

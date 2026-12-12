@@ -452,7 +452,7 @@ fn s11_25_check_prints_blocking_findings_advice_then_notes() {
 fn s11_26_check_json_is_one_object() {
     let p = ready(&[pack().rule("hacks", NO_MORE_HACKS)]);
     p.file("h1.txt", "HACK\n").file("h2.txt", "HACK\n").commit("hacks");
-    // R193: the ratchets step that fails ends a commit run (08.20), so the related locations come from a run of
+    // The ratchets step that fails ends a commit run (08.20), so the related locations come from a run of
     // their own.
     p.file("h1.txt", "HACK\nHACK\n").file("h2.txt", "HACK\nHACK\n").stage_all();
     let run = p.forge(["check", "--changed", "--json"]);
@@ -663,4 +663,27 @@ fn s11_38_pack_dump_prints_the_loaded_packs_as_json() {
     for want in ["acme", "no-todo", "No TODO left in code.", "python", "ruff"] {
         assert!(text.contains(want), "the dump lacks {want}");
     }
+}
+
+#[test]
+fn s11_39_forge_debug_logs_each_command_and_process() {
+    let p = ready(&[todo_pack()]);
+    let log = p.tmp().join("forge-debug.log");
+    let quiet = p.session();
+    quiet.prompt("write");
+    let plain = quiet.bash_through("printf 'TODO\\n' > a.txt");
+    assert!(!log.exists(), "a log was written without FORGE_DEBUG");
+
+    let s = p.session().env("FORGE_DEBUG", &log.display().to_string());
+    s.prompt("write");
+    let debugged = s.bash_through("printf 'TODO\\n' > b.txt");
+
+    let text = std::fs::read_to_string(&log).expect("the debug log");
+    let lines: Vec<forge_tests::Value> = text.lines().map(|l| serde_json::from_str(l).expect("a JSON line")).collect();
+    let hooks: Vec<&forge_tests::Value> = lines.iter().filter(|l| l["forge"][0] == "hook").collect();
+    assert!(hooks.iter().any(|l| l["forge"][1] == "post-tool" && l["exit"] == 0 && l["ms"].is_u64()), "{text}");
+    #[cfg(unix)]
+    assert!(hooks.iter().all(|l| l["cpu_ms"].is_u64()), "{text}");
+    assert!(lines.iter().any(|l| l["ran"].as_str().is_some_and(|r| r.ends_with("git")) && l["pid"].is_u64()), "{text}");
+    assert_eq!(plain.batch.context().is_some(), debugged.batch.context().is_some(), "the log changed what was said");
 }

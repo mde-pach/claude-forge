@@ -21,3 +21,4 @@ enforce:
           {op:prisma/migrations-check}
           case $? in 0) exit 0 ;; 2) exit 1 ;; *) echo 'prisma migrate diff could not compare the migrations with the schema'; exit 77 ;; esac
       when_changed: [prisma/schema.prisma]
+tools: [prisma]

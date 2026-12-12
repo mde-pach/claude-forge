@@ -212,3 +212,99 @@ fn s06_144_a_two_part_version_reads_as_its_patch_zero() {
         "git {v} is in the range from {two} ({two}.0)\n{run:?}"
     );
 }
+
+#[test]
+fn s06_158_a_rule_about_a_tool_the_project_has_outside_its_span_is_set_aside() {
+    // gg's tool file covers 1.0.0 and later; the project depends on its package at 0.9.0
+    let project = |version: &str| {
+        let p = Project::new();
+        let mut tool = gg();
+        tool["packages"] = json!({"npm": "gg-lint"});
+        let mut rule = run_rule("gg", "lint");
+        rule["tools"] = json!(["gg"]);
+        p.pack(&Pack::new("t").tool("gg", tool).rule("no-todo", rule));
+        p.file(
+            "package.json",
+            &format!("{{\"name\": \"app\", \"devDependencies\": {{\"gg-lint\": \"{version}\"}}}}\n"),
+        );
+        p.file("app.txt", "TODO\n");
+        p
+    };
+
+    let old = project("0.9.0");
+    old.check_all().success().no_finding("t/no-todo");
+    old.forge(["status"]).stdout_has("the project's gg is 0.9.0; Forge covers 1.0.0 and later");
+
+    let covered = project("1.2.0");
+    covered.check_all().has_finding("t/no-todo");
+}
+
+#[test]
+fn s06_158_b_a_norm_about_a_tool_outside_its_span_does_not_hold() {
+    let p = Project::new();
+    let mut tool = gg();
+    tool["packages"] = json!({"npm": "gg-lint"});
+    let norm = json!({"text": "gg 1 reads only gg.toml.", "tools": ["gg"]});
+    p.pack(&Pack::new("t").tool("gg", tool).norm("Text files end with a newline.").norm_with(norm));
+    p.file("package.json", "{\"name\": \"app\", \"devDependencies\": {\"gg-lint\": \"0.9.0\"}}\n");
+
+    p.apply();
+
+    p.assert_file_has(".claude/rules/forge-t.md", "Text files end with a newline.");
+    p.assert_file_lacks(".claude/rules/forge-t.md", "gg 1 reads only gg.toml.");
+}
+
+#[test]
+fn s06_158_c_a_tool_that_needs_a_newer_language_than_the_project_s_is_set_aside() {
+    let project = |pyproject: &str| {
+        let p = Project::new();
+        let mut tool = gg();
+        tool["needs"] = json!([{"ecosystem": "pypi", "name": "python", "from": "3.0.0"}]);
+        p.pack(&Pack::new("t").tool("gg", tool).rule("no-todo", run_rule("gg", "lint")));
+        p.file("pyproject.toml", pyproject);
+        p.file("app.txt", "TODO\n");
+        p
+    };
+
+    let old = project("[project]\nname = \"app\"\nversion = \"1\"\nrequires-python = \">=2.7\"\n");
+    old.check_all().success().no_finding("t/no-todo");
+    old.forge(["status"]).stdout_has("the project's python is 2.7.0; Forge's gg needs 3.0.0 and later");
+
+    let classifiers = "[project]\nname = \"app\"\nversion = \"1\"\nclassifiers = [\"Programming Language :: Python :: 2.7\", \"Programming Language :: Python :: 3.6\"]\n";
+    project(classifiers).check_all().no_finding("t/no-todo");
+
+    project("[project]\nname = \"app\"\nversion = \"1\"\nrequires-python = \">=3.10\"\n")
+        .check_all()
+        .has_finding("t/no-todo");
+}
+
+#[test]
+fn s06_158_d_an_item_of_a_tool_s_pack_that_talks_about_it_names_it() {
+    let p = Project::new();
+    let mut tool = gg();
+    tool["packages"] = json!({"npm": "gg-lint"});
+    let mut rule = forge_tests::gg::grep_rule("TODO");
+    rule["description"] = json!("No TODO lines, as gg would report them.");
+    p.pack(&Pack::new("t").tool("gg", tool).rule("no-todo", rule));
+
+    p.forge(["status"]).exit(2).stderr_has("/tools: it talks about gg: it names them in `tools`");
+}
+
+#[test]
+fn s06_158_e_a_setup_that_runs_a_tool_outside_its_span_is_not_proposed() {
+    let project = |version: &str| {
+        let p = Project::new();
+        let mut tool = gg();
+        tool["packages"] = json!({"npm": "gg-lint"});
+        let setup = json!({"title": "gg", "actions": [{"operation": {"tool": "gg", "op": "lint"}, "what": "run gg"}]});
+        p.pack(&Pack::new("t").tool("gg", tool).setup("run-gg", setup));
+        p.file(
+            "package.json",
+            &format!("{{\"name\": \"app\", \"devDependencies\": {{\"gg-lint\": \"{version}\"}}}}\n"),
+        );
+        p
+    };
+
+    assert!(!project("0.9.0").status_json()["setups"].to_string().contains("t/run-gg"));
+    assert!(project("1.2.0").status_json()["setups"].to_string().contains("t/run-gg"));
+}

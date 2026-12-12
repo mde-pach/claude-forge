@@ -132,7 +132,7 @@ fn s07_26_answers_are_recorded_and_each_person_is_taken_in_the_personal_file() {
 #[test]
 fn s07_27_a_flow_style_decisions_mapping_is_printed_not_edited() {
     let p = project();
-    let file = "decisions: {t/child: project, code: project, git: project, secrets: project}\n";
+    let file = "decisions: {t/child: project, code: project, git: project, secrets: project, safety: project}\n";
     p.forge_yaml(file);
     let mut t = apply_at_terminal(&p);
 

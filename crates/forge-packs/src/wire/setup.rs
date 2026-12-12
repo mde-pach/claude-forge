@@ -20,6 +20,15 @@ pub(crate) struct SetupFile {
     #[schemars(length(min = 1))]
     pub(crate) actions: Vec<Action>,
     pub(crate) replaces: Option<Vec<String>>,
+    /// The kind of dependencies its packages are (05.82): the project adds and installs them.
+    pub(crate) needs: Option<Needs>,
+}
+
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Needs {
+    pub(crate) ecosystem: String,
+    pub(crate) role: crate::model::items::NeedRole,
 }
 
 /// One step: common fields and exactly one action key.

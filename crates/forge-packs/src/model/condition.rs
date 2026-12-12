@@ -95,6 +95,13 @@ impl<T: Time> Condition<T> {
         self.node.collect_atoms(&mut out);
         out
     }
+
+    /// The atoms that hold where the condition does: every atom under no `not`, depth first.
+    pub fn affirmed_atoms(&self) -> Vec<&Atom> {
+        let mut out = Vec::new();
+        self.node.collect_affirmed(&mut out);
+        out
+    }
 }
 
 impl Condition<Plan> {
@@ -143,6 +150,14 @@ impl Node {
         match self {
             Node::All(c) | Node::Any(c) => c.iter().for_each(|n| n.collect_atoms(out)),
             Node::Not(c) => c.collect_atoms(out),
+            Node::Atom(a) => out.push(a),
+        }
+    }
+
+    fn collect_affirmed<'a>(&'a self, out: &mut Vec<&'a Atom>) {
+        match self {
+            Node::All(c) | Node::Any(c) => c.iter().for_each(|n| n.collect_affirmed(out)),
+            Node::Not(_) => {}
             Node::Atom(a) => out.push(a),
         }
     }
@@ -361,6 +376,9 @@ pub enum Site {
     /// A capability's `when`.
     #[strum(to_string = "capability when")]
     Capability,
+    /// A catalogue's `when`.
+    #[strum(to_string = "catalogue when")]
+    Catalogue,
     /// A policy's `when`.
     #[strum(to_string = "policy when")]
     Policy,
@@ -388,6 +406,9 @@ pub enum Site {
     /// An ecosystem signal's `when`.
     #[strum(to_string = "signal when")]
     Signal,
+    /// An ecosystem environment entry's `when`.
+    #[strum(to_string = "environment entry when")]
+    Environment,
     /// An ecosystem library entry's `when`.
     #[strum(to_string = "library entry when")]
     Library,
@@ -397,10 +418,13 @@ impl Site {
     /// When the site's condition is judged.
     pub fn time(self) -> EvalTime {
         match self {
-            Site::Rule | Site::Enforcement | Site::Substitute | Site::Reader | Site::Signal => EvalTime::Run,
+            Site::Rule | Site::Enforcement | Site::Substitute | Site::Reader | Site::Signal | Site::Environment => {
+                EvalTime::Run
+            }
             Site::Pack
             | Site::Norm
             | Site::Capability
+            | Site::Catalogue
             | Site::Policy
             | Site::Setup
             | Site::SetupAction
@@ -412,8 +436,8 @@ impl Site {
     /// Whether an atom of this kind may be written here (the Sites table; time is checked apart).
     pub fn allows(self, kind: AtomKind) -> bool {
         match kind {
-            AtomKind::Rules => matches!(self, Site::Setup | Site::SetupAction),
-            AtomKind::Packs | AtomKind::Roles => !matches!(self, Site::Signal | Site::Library),
+            AtomKind::Rules => matches!(self, Site::Norm | Site::Setup | Site::SetupAction),
+            AtomKind::Packs | AtomKind::Roles => !matches!(self, Site::Signal | Site::Environment | Site::Library),
             AtomKind::Facts => self != Site::Library,
             _ => true,
         }

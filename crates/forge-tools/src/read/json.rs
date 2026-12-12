@@ -58,21 +58,15 @@ fn split_holder<'p>(doc: &Value, items: &'p str) -> (&'p str, &'p str) {
 /// The first JSON document of `output` that has the shape of `items`: tried at the first `[` or `{`, and at each
 /// line that begins with one.
 pub fn document(output: &str, items: &str) -> Result<Value, String> {
-    let mut starts: Vec<usize> = Vec::new();
-    if let Some(i) = output.find(['[', '{']) {
-        starts.push(i);
-    }
-    let mut at = 0;
-    for l in output.split_inclusive('\n') {
+    // the line starts are found only when the first start does not hold the document
+    let first = output.find(['[', '{']);
+    let lines = output.split_inclusive('\n').scan(0, |at, l| {
+        let start = *at;
+        *at += l.len();
         let t = l.trim_start();
-        if t.starts_with(['[', '{']) {
-            let i = at + (l.len() - t.len());
-            if !starts.contains(&i) {
-                starts.push(i);
-            }
-        }
-        at += l.len();
-    }
+        Some(t.starts_with(['[', '{']).then(|| start + (l.len() - t.len())))
+    });
+    let starts = first.into_iter().chain(lines.flatten().filter(move |i| Some(*i) != first));
     let mut first_error: Option<String> = None;
     for s in starts {
         let mut de = serde_json::Deserializer::from_str(&output[s..]).into_iter::<Value>();

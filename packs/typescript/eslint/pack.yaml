@@ -1,10 +1,14 @@
-description: ESLint 9 and later (flat config) with typescript-eslint.
+description: ESLint (flat config, ESLint 9 and later) with typescript-eslint; an older ESLint is pointed to 9.
 when:
   any:
     - files: [eslint.config.js, eslint.config.mjs, eslint.config.cjs, eslint.config.ts, eslint.config.mts, eslint.config.cts]
-    - dep: {ecosystem: npm, name: eslint, version: '>=9.0.0'}
+    # any ESLint: before 9, what is about ESLint 9 steps aside (06.158) and the move is a guide (05.107)
+    - dep: {ecosystem: npm, name: eslint}
 norms:
-  - text: |
+  # about ESLint 9 and later: not where the project's ESLint is older (06.158)
+  - tools: [eslint]
+    text: |
       ESLint 9+ reads only the flat config `eslint.config.*`: ignores go in its `ignores`, globals in `languageOptions.globals`; `.eslintrc*`, `.eslintignore` and `/* eslint-env */` comments are not used.
-  - text: |
+  - tools: [eslint]
+    text: |
       ESLint warnings on added lines are fixed like errors. The type-aware typescript-eslint rules (`no-unsafe-*`, `no-unnecessary-condition`, …) need `parserOptions.projectService`.

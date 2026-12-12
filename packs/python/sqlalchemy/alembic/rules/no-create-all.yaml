@@ -17,3 +17,4 @@ tests:
     - files:
         example.py: "from sqlalchemy import MetaData, create_engine\n\nmetadata = MetaData()\nmetadata.reflect(create_engine(\"sqlite://\"))\n"
   deps: [{ecosystem: pypi, name: sqlalchemy, version: "2.0.44"}]
+tools: [alembic]

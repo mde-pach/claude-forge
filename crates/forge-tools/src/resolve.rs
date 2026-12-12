@@ -24,7 +24,7 @@ use forge_packs::model::support::Tool;
 use forge_packs::model::tool_version::{Uncovered, VersionFrom};
 
 use crate::spec::ToolSpecs;
-use crate::unit::UnitView;
+use crate::unit::{EnvironmentRecord, UnitView, environments_of};
 use crate::versions::{Identity, VersionCache, version_in};
 
 /// Where a resolved executable came from; recorded with it, never worked out again from its path.
@@ -32,9 +32,11 @@ use crate::versions::{Identity, VersionCache, version_in};
 #[serde(rename_all = "kebab-case")]
 #[strum(serialize_all = "kebab-case")]
 pub enum Provenance {
-    /// Inside the repository, in an ecosystem environment of the unit or a unit above it.
+    /// In the unit's environment, inside the repository.
     Repo,
-    /// The project's declared package, run through the unit's package manager.
+    /// In the unit's environment, outside the repository (03.66).
+    Environment,
+    /// The project's tool, run by its environment's `launch` (06.18).
     Launcher,
     /// Outside the repository, on the search path.
     Machine,
@@ -62,6 +64,13 @@ pub struct ResolvedTool {
     /// The directory of Forge's install of its pin, when the executable is there: where a `tool` launch candidate's
     /// `file` is (06.123).
     pub install: Option<PathBuf>,
+    /// The values its templates may name (06.150): its unit's environment's (`environment.<value>`) and its
+    /// provided ones (06.151), each a list of items.
+    #[serde(default)]
+    pub values: BTreeMap<String, Vec<String>>,
+    /// What the resolution says beside it (06.20, 06.151), given with the rule that runs it.
+    #[serde(default)]
+    pub notes: Vec<String>,
 }
 
 /// Why a tool cannot run in a unit (spec 06 "Unavailable"); each reason gives exactly one note (06.29).
@@ -290,6 +299,11 @@ impl<'w> ToolResolver<'w> {
         self.runner
     }
 
+    /// The cross-run cache of versions and other kept answers.
+    pub fn versions(&self) -> &'w VersionCache {
+        self.versions
+    }
+
     /// The provisioner.
     pub fn provisioner(&self) -> &Provisioner<'w> {
         &self.provisioner
@@ -331,15 +345,28 @@ impl<'w> ToolResolver<'w> {
     /// `nested`: resolving a launcher's program (06.18), whose own launch is not resolved again.
     fn resolve_one(&self, unit: &dyn UnitView, requested: &ToolId, id: &ToolId, nested: bool) -> Resolution {
         let spec = self.specs.get(id).ok_or_else(|| Unavailable::NoTool { tool: id.clone() })?;
-        let mut found = self.search(unit, spec, nested).found(&spec.label)?;
-        let resolved = |found: Found, version: Option<Version>| ResolvedTool {
-            requested: requested.clone(),
-            tool: id.clone(),
-            argv: found.argv,
-            provenance: found.provenance,
-            version,
-            personal_layer: crate::config::personal_layer(spec, unit.root(), unit.dir()),
-            install: self.install_of(spec, &found.exe),
+        let mut declared_missing = None;
+        let mut found = self.search(unit, spec, nested, &mut declared_missing).found(&spec.label)?;
+        let resolved = |found: Found, version: Option<Version>| {
+            let mut notes = Vec::new();
+            if let Some(missing) = &declared_missing
+                && found.provenance != Provenance::Launcher
+            {
+                let v = version.as_ref().map(|v| format!(" {v}")).unwrap_or_default();
+                notes.push(format!("{missing}; Forge's {id}{v} runs instead"));
+            }
+            let values = if nested { BTreeMap::new() } else { self.values(unit, spec, &mut notes) };
+            ResolvedTool {
+                requested: requested.clone(),
+                tool: id.clone(),
+                argv: found.argv,
+                provenance: found.provenance,
+                version,
+                personal_layer: crate::config::personal_layer(spec, unit.root(), unit.dir()),
+                install: self.install_of(spec, &found.exe),
+                values,
+                notes,
+            }
         };
         // A tool Forge does not drive is found and reported, never asked its version (06 "Tool"): it has the
         // version its pin gives, or none.
@@ -353,7 +380,7 @@ impl<'w> ToolResolver<'w> {
                 .version_of(unit, spec, &found)
                 .ok_or_else(|| Unavailable::VersionUnreadable { tool: id.clone() })?,
         };
-        // R204: a copy found before the pin whose version no range covers gives way to the pin, when the tool has one.
+        // A copy found before the pin whose version no range covers gives way to the pin, when the tool has one.
         if spec.span(&version).is_none()
             && found.provenance != Provenance::Pin
             && spec.sources.iter().any(|s| matches!(s, SourceSpec::Pinned))
@@ -387,7 +414,7 @@ impl<'w> ToolResolver<'w> {
     }
 
     /// The executable names a source looks for: the `path` entry's names, else the tool id.
-    fn names(spec: &Tool) -> Vec<String> {
+    pub(crate) fn names(spec: &Tool) -> Vec<String> {
         spec.sources
             .iter()
             .find_map(|s| match s {
@@ -431,24 +458,23 @@ impl<'w> ToolResolver<'w> {
         Some(argv)
     }
 
-    fn search(&self, unit: &dyn UnitView, spec: &Tool, nested: bool) -> Search {
+    /// `declared_missing`: set when a `declared: true` entry found nothing in a unit that declares the tool (06.20).
+    fn search(&self, unit: &dyn UnitView, spec: &Tool, nested: bool, declared_missing: &mut Option<String>) -> Search {
         let mut looked = Vec::new();
         let mut pin_missing = None;
         for source in &spec.sources {
             let searched = match source {
-                SourceSpec::Project { configured: true, .. }
-                    if !crate::config::configured(spec, unit.root(), unit.dir()) =>
-                {
+                SourceSpec::Project { declared: true, .. } if !unit.declares(spec) => {
                     looked.push(Provenance::Repo);
                     None
                 }
-                SourceSpec::Project { runtime, .. } => {
+                SourceSpec::Project { declared, runtime } => {
                     looked.push(Provenance::Repo);
-                    let launched = |looked: &mut Vec<Provenance>| {
-                        looked.push(Provenance::Launcher);
-                        self.launched(unit, spec, runtime.as_deref(), nested)
-                    };
-                    Self::in_repo(unit, spec).or_else(|| launched(&mut looked)).map(Search::Found)
+                    let found = self.in_environment(unit, spec, runtime.as_deref(), nested);
+                    if found.is_none() && *declared {
+                        *declared_missing = Some(Self::declared_missing(unit, spec));
+                    }
+                    found.map(Search::Found)
                 }
                 SourceSpec::Pinned => {
                     looked.push(Provenance::Pin);
@@ -474,19 +500,55 @@ impl<'w> ToolResolver<'w> {
         Search::Missing { looked, pin_missing }
     }
 
-    /// The tool's executable in one of the project's environments in the repository.
-    fn in_repo(unit: &dyn UnitView, spec: &Tool) -> Option<Found> {
+    /// The tool in the unit's environment (06.17), or run by its `launch` (06.18).
+    fn in_environment(&self, unit: &dyn UnitView, spec: &Tool, runtime: Option<&str>, nested: bool) -> Option<Found> {
         let names = Self::names(spec);
-        let mut bins = unit.environment_bins().into_iter().filter(|d| d.starts_with(unit.root()));
-        let exe = bins.find_map(|d| names.iter().map(|n| d.join(n)).find(|p| is_executable(p)))?;
-        Some(Found::at(exe, Provenance::Repo, None))
+        for env in environments_of(unit, spec) {
+            let installed = env.bin.as_ref().and_then(|d| names.iter().map(|n| d.join(n)).find(|p| is_executable(p)));
+            let same_runtime = env.runtime.is_none() || runtime.is_none() || env.runtime.as_deref() == runtime;
+            if let Some(launch) = env.launch.as_ref().filter(|_| same_runtime)
+                && (installed.is_some() || (env.bin.is_none() && unit.declares(spec)))
+            {
+                let words = launch.iter().map(|w| forge_core::template::fill(w, &[("tool", &names[0])])).collect();
+                if let Some(argv) = self.launch_words(unit, spec, words, nested) {
+                    return Some(Found {
+                        exe: PathBuf::from(&argv[0]),
+                        argv,
+                        provenance: Provenance::Launcher,
+                        version: None,
+                    });
+                }
+            }
+            if let Some(exe) = installed {
+                let provenance = if env.inside { Provenance::Repo } else { Provenance::Environment };
+                return Some(Found::at(exe, provenance, None));
+            }
+        }
+        None
     }
 
-    /// The tool run by the project's launcher.
-    fn launched(&self, unit: &dyn UnitView, spec: &Tool, runtime: Option<&str>, nested: bool) -> Option<Found> {
-        let launch = unit.launch(spec, runtime).filter(|w| !w.is_empty());
-        let argv = launch.and_then(|w| self.launch_words(unit, spec, w, nested))?;
-        Some(Found { exe: PathBuf::from(&argv[0]), argv, provenance: Provenance::Launcher, version: None })
+    /// The first half of 06.20's note: where the declared tool was looked for.
+    fn declared_missing(unit: &dyn UnitView, spec: &Tool) -> String {
+        match environments_of(unit, spec).first() {
+            Some(env) => format!(
+                "the project declares {} but its environment ({}) does not have it",
+                spec.id,
+                env.place(unit.root())
+            ),
+            None => format!("the project declares {} but no environment of it was found", spec.id),
+        }
+    }
+
+    /// The values the tool's templates may name in the unit (06.150): its environment's, then its provided ones.
+    fn values(&self, unit: &dyn UnitView, spec: &Tool, notes: &mut Vec<String>) -> BTreeMap<String, Vec<String>> {
+        let env: Option<&EnvironmentRecord> = environments_of(unit, spec).into_iter().next();
+        let mut values: BTreeMap<String, Vec<String>> =
+            env.iter().flat_map(|e| &e.values).map(|(k, v)| (format!("environment.{k}"), v.clone())).collect();
+        for (name, provided) in &spec.provided {
+            let items = crate::provided::items(self, unit, (spec, provided), &values, notes);
+            values.insert(name.clone(), items);
+        }
+        values
     }
 
     /// The tool's pin: installed (installed now when the network is allowed); offline, a copy on the search path
@@ -567,6 +629,15 @@ impl<'w> ToolResolver<'w> {
     /// Writes back the cross-run version cache.
     pub fn finish(&self) {
         self.versions.save();
+    }
+}
+
+/// The names the agent calls the tool by (06.101): its pin's `provision.path` executables, else the names a source
+/// looks for.
+pub fn executables(spec: &Tool) -> Vec<String> {
+    match spec.provision.as_ref().filter(|p| !p.path.is_empty()) {
+        Some(p) => p.path.clone(),
+        None => ToolResolver::names(spec),
     }
 }
 

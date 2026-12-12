@@ -2,7 +2,7 @@
 //! forge-tools resolves in over the project facts ([`FactsUnits`], also what forge-cli hands the session), this
 //! machine's sandbox values (`RegistrySandbox`), and the tool resolver of one invocation (`ToolBase`).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use forge_core::platform::Platform;
@@ -10,7 +10,7 @@ use forge_core::version::Version;
 use forge_core::world::World;
 use forge_core::world::home::RepoId;
 use forge_model::ports::{Machine, ThisMachine};
-use forge_model::{FactValue, Judge, Plan, ProjectFacts, Truth, UnitId};
+use forge_model::{Judge, Plan, ProjectFacts, Truth, UnitId};
 use forge_packs::model::code::kind;
 use forge_packs::model::condition::{Condition, Run};
 use forge_packs::model::environment::Installed;
@@ -24,8 +24,11 @@ use forge_sdk::{Ports, data::DataSet};
 use forge_tools::provision::{NetPolicy, ProvisionWorld, Provisioner};
 use forge_tools::resolve::ResolverParts;
 use forge_tools::runner::{SearchPath, ToolRunner};
+use forge_tools::unit::EnvironmentRecord;
 use forge_tools::versions::VersionCache;
 use forge_tools::{ToolResolver, ToolSpecs, UnitView};
+
+use crate::environments::Finder;
 use serde_json::Value;
 
 /// The data a code entry declares, as forge-sdk hands it to the code.
@@ -73,10 +76,10 @@ impl forge_apply::desired::SandboxValues for RegistrySandbox<'_> {
 pub struct FactsUnit {
     root: PathBuf,
     dir: String,
-    bins: Vec<PathBuf>,
-    /// Tool → the words that launch the tool's declared package (an entry names no runtime, so a tool whose source
-    /// names one has none: 06.21).
-    launches: BTreeMap<(String, Option<String>), Vec<String>>,
+    /// Its environments, one per ecosystem (03.66): its own, else the nearest unit's above it.
+    environments: Vec<EnvironmentRecord>,
+    /// The tools one of whose packages it declares (06.18, 06.20).
+    declared: BTreeSet<String>,
     /// Each run-time condition a tool's substitute names, by its form, and whether it holds here.
     holds: BTreeMap<String, bool>,
     /// Each ecosystem's `installed` description: the manifest file and its name and version keys (06.15).
@@ -92,12 +95,12 @@ impl UnitView for FactsUnit {
         &self.dir
     }
 
-    fn environment_bins(&self) -> Vec<PathBuf> {
-        self.bins.clone()
+    fn environments(&self) -> &[EnvironmentRecord] {
+        &self.environments
     }
 
-    fn launch(&self, tool: &Tool, runtime: Option<&str>) -> Option<Vec<String>> {
-        self.launches.get(&(tool.id.to_string(), runtime.map(str::to_owned))).cloned()
+    fn declares(&self, tool: &Tool) -> bool {
+        self.declared.contains(tool.id.as_str())
     }
 
     fn holds(&self, when: &Condition<Run>) -> bool {
@@ -127,15 +130,38 @@ impl UnitView for FactsUnit {
 #[derive(Debug, Clone)]
 pub struct FactsUnits {
     units: Vec<FactsUnit>,
+    /// The units (by directory) where an ecosystem they use has no environment (03.70).
+    missing: Vec<(String, String)>,
 }
 
 impl FactsUnits {
-    /// The units of `plan` in the checkout at `root`, the tools' substitutes judged on `machine`.
-    pub(crate) fn of(plan: &Plan<'_, '_>, root: &Path, machine: &dyn Machine) -> FactsUnits {
-        FactsUnits::build(plan.facts(), &plan.judge_at_run(machine), root)
+    /// The units of `plan` in the checkout at `root`, the tools' substitutes and the environment entries judged on
+    /// `machine`, their environments found with the context's world and registry, the answers kept in `kept`
+    /// (03.66–03.69).
+    pub(crate) fn of(
+        plan: &Plan<'_, '_>,
+        root: &Path,
+        machine: &dyn Machine,
+        ctx: &crate::context::Context<'_>,
+        kept: &VersionCache,
+    ) -> FactsUnits {
+        let judge = plan.judge_at_run(machine);
+        let (world, registry) = (ctx.world, ctx.registry);
+        let finder = Finder { facts: plan.facts(), judge: &judge, world, registry, kept, root };
+        let (environments, missing) = finder.all();
+        let mut units = FactsUnits::build(plan.facts(), &judge, root, environments);
+        let units_of = plan.facts().units();
+        units.missing =
+            missing.into_iter().map(|(u, eco)| (units_of.get(u).dir().to_owned(), eco.to_string())).collect();
+        units
     }
 
-    fn build<'c>(facts: &ProjectFacts<'c>, judge: &Judge<'_, 'c>, root: &Path) -> FactsUnits {
+    fn build<'c>(
+        facts: &ProjectFacts<'c>,
+        judge: &Judge<'_, 'c>,
+        root: &Path,
+        mut environments: BTreeMap<UnitId, Vec<EnvironmentRecord>>,
+    ) -> FactsUnits {
         let catalog = facts.catalog();
         let eco = catalog.ecosystems();
         let installed: BTreeMap<String, Installed> =
@@ -147,13 +173,43 @@ impl FactsUnits {
             .map(|unit| FactsUnit {
                 root: root.to_path_buf(),
                 dir: unit.dir().to_owned(),
-                bins: environment_bins(facts, root, unit.id()),
-                launches: launches(facts, unit.id()),
+                environments: environments.remove(&unit.id()).unwrap_or_default(),
+                declared: declared(facts, unit.id()),
                 holds: substitutes_hold(facts, judge, unit.id()),
                 installed: installed.clone(),
             })
             .collect();
-        FactsUnits { units }
+        FactsUnits { units, missing: Vec::new() }
+    }
+
+    /// What `forge status` says of the units' environments (03.70): per unit and ecosystem, where it is and the way
+    /// that found it, or that none was found.
+    pub(crate) fn environment_lines(&self) -> Vec<String> {
+        let shown = |dir: &str| if dir.is_empty() { ".".to_owned() } else { dir.to_owned() };
+        let mut lines = Vec::new();
+        let mut seen: Vec<&EnvironmentRecord> = Vec::new();
+        for u in &self.units {
+            for r in &u.environments {
+                if seen.contains(&r) {
+                    continue;
+                }
+                seen.push(r);
+                lines.push(format!(
+                    "{} ({}): {} (found by {})",
+                    shown(&u.dir),
+                    r.ecosystem,
+                    r.place(&u.root),
+                    r.found_by
+                ));
+            }
+        }
+        lines.extend(self.missing.iter().map(|(d, eco)| format!("{} ({eco}): no environment found", shown(d))));
+        lines
+    }
+
+    /// The environments of the unit at `dir` (03.70).
+    pub(crate) fn environments(&self, dir: &str) -> &[EnvironmentRecord] {
+        &self.at(dir).environments
     }
 
     /// The unit at `dir`, else the root.
@@ -166,21 +222,16 @@ impl forge_check::UnitViews for FactsUnits {
     fn unit(&self, dir: &str) -> &(dyn UnitView + Sync) {
         self.at(dir)
     }
-}
 
-/// The environments' bin directories that exist for a unit and its ancestors, nearest first.
-fn environment_bins(facts: &ProjectFacts<'_>, root: &Path, unit: UnitId) -> Vec<PathBuf> {
-    let units = facts.units();
-    let envs: Vec<_> =
-        facts.catalog().ecosystems().ecosystems.values().filter_map(|e| e.environment.as_ref()).collect();
-    let mut bins = Vec::new();
-    let ancestry = std::iter::successors(Some(unit), |id| units.parent(*id));
-    for p in ancestry.flat_map(|id| envs.iter().map(move |env| env.bins(root, units.get(id).dir()))) {
-        if p.is_dir() && !bins.contains(&p) {
-            bins.push(p);
+    fn environments(&self) -> Vec<EnvironmentRecord> {
+        let mut out: Vec<EnvironmentRecord> = Vec::new();
+        for r in self.units.iter().flat_map(|u| &u.environments) {
+            if !out.contains(r) {
+                out.push(r.clone());
+            }
         }
+        out
     }
-    bins
 }
 
 /// Each run-time condition a tool's substitute names, by its form, and whether it holds in the unit.
@@ -192,33 +243,14 @@ fn substitutes_hold<'c>(facts: &ProjectFacts<'c>, judge: &Judge<'_, 'c>, unit: U
     conditions.map(|c| (format!("{c:?}"), judge.eval(c, unit).truth == Truth::True)).collect()
 }
 
-/// The ecosystem `tool_runs` launches of each tool whose package the unit declares, by tool and the runtime its
-/// entry names (06.18, 06.21).
-fn launches(facts: &ProjectFacts<'_>, unit: UnitId) -> BTreeMap<(String, Option<String>), Vec<String>> {
-    let eco = facts.catalog().ecosystems();
-    let mut out = BTreeMap::new();
-    for tool in facts.catalog().tools() {
-        let declared = tool.packages.iter().filter(|(ecosystem, package)| {
+/// The tools one of whose packages the unit declares, in any group (06.18, 06.20).
+fn declared(facts: &ProjectFacts<'_>, unit: UnitId) -> BTreeSet<String> {
+    let declares = |tool: &&Tool| {
+        tool.packages.iter().any(|(ecosystem, package)| {
             facts.deps(unit).of(ecosystem).is_some_and(|deps| deps.contains_key(&facts.normalise(ecosystem, package)))
-        });
-        for (ecosystem, _) in declared {
-            let manager = eco.ecosystems.get(ecosystem).and_then(|e| e.manager.as_ref()).and_then(|m| {
-                match facts.repo_fact(m, unit) {
-                    FactValue::Known { value, .. } => Some(value),
-                    FactValue::Unknown => None,
-                }
-            });
-            let runs = eco.tool_runs.iter().filter(|r| {
-                &r.ecosystem == ecosystem && r.manager.as_ref().is_none_or(|m| Some(m) == manager.as_ref())
-            });
-            for run in runs {
-                let words =
-                    run.run.iter().map(|w| forge_core::template::fill(w, &[("tool", tool.id.as_str())])).collect();
-                out.entry((tool.id.to_string(), run.runtime.clone())).or_insert(words);
-            }
-        }
-    }
-    out
+        })
+    };
+    facts.catalog().tools().filter(declares).map(|t| t.id.to_string()).collect()
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -242,9 +274,17 @@ impl<'w> ToolBase<'w> {
     /// [`ToolBase::new`] from specs already made, for `repo`.
     pub(crate) fn of_specs(world: &'w World, specs: ToolSpecs, repo: RepoId) -> ToolBase<'w> {
         let exposed = provisioner(world, &specs, &repo, NetPolicy::Allowed).path_dirs(specs.iter().map(|s| &s.id));
-        let search = SearchPath::new(exposed, world.env.path_dirs());
+        // Forge's launchers (06.102) are never what a tool resolves to: they run Forge.
+        let launchers = world.home.launch_root();
+        let inherited = world.env.path_dirs().into_iter().filter(|d| !d.starts_with(&launchers)).collect();
+        let search = SearchPath::new(exposed, inherited);
         let versions = VersionCache::new(&world.home);
         ToolBase { specs, versions, search, repo, world }
+    }
+
+    /// The cross-run cache of versions and other kept answers.
+    pub(crate) fn kept(&self) -> &VersionCache {
+        &self.versions
     }
 
     /// The resolver under `wants` (06.96), `FORGE_NO_DOWNLOAD` applied.
@@ -278,7 +318,7 @@ pub(crate) fn machine<'a>(world: &'a World, root: &'a Path) -> ThisMachine<'a> {
     ThisMachine::new(&world.env, root)
 }
 
-/// The tool table's answer to whether a tool is configured for a unit (06.20, 04.47), as the plan asks it (R88):
+/// The tool table's answer to whether a tool is configured for a unit (06.20, 04.47), as the plan asks it:
 /// a tool forge-tools refuses or does not know counts as configured, so the plan places it and the run reports it.
 pub struct ToolsConfigured<'a> {
     specs: &'a ToolSpecs,

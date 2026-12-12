@@ -83,8 +83,8 @@ pub enum RoleAnchor {
 pub enum SourceSpec {
     /// The project's environments.
     Project {
-        /// Whether it counts only where one of the tool's config locations exists.
-        configured: bool,
+        /// Whether it counts only where the unit declares the tool's package (06.20).
+        declared: bool,
         /// The runtime that launches it (`node`), if any.
         runtime: Option<String>,
     },
@@ -95,6 +95,42 @@ pub enum SourceSpec {
         /// The executable names looked for.
         names: Vec<String>,
     },
+}
+
+/// Values a tool takes from another tool's operation (spec 06 `provided`, 06.151).
+#[derive(Debug, Clone, PartialEq, Eq, serde::Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Provided {
+    /// The operation that gives them.
+    pub from: ProvidedFrom,
+    /// How its output splits into items.
+    pub each: Each,
+    /// The files whose identities keep the answer across runs (filled as templates).
+    #[serde(default)]
+    pub kept_by: Vec<String>,
+}
+
+/// The operation a provided value comes from.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ProvidedFrom {
+    /// The tool.
+    pub tool: String,
+    /// Its operation.
+    pub op: String,
+    /// The operation's arguments (filled as templates).
+    #[serde(default)]
+    pub args: Vec<String>,
+}
+
+/// How a provider's output splits into items.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize, schemars::JsonSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum Each {
+    /// Each non-empty line.
+    Line,
+    /// The whole output, trimmed.
+    Whole,
 }
 
 /// When a substitute replaces the tool.
@@ -148,6 +184,67 @@ pub struct Operation {
     #[serde(deserialize_with = "crate::wire::marker")]
     #[schemars(with = "Option<crate::wire::True>")]
     pub formats: bool,
+    /// How a running server answers it instead of its command line (06.155).
+    pub served: Option<Served>,
+}
+
+/// How a server of the tool answers an operation (06.155): what it is asked, and each diagnostic it gives as a line
+/// of the command line's output, which the operation's reader reads as it reads that output.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Served {
+    /// The server: one of `serve.types.servers`, by name.
+    pub by: String,
+    /// What it is asked.
+    pub ask: ServedAsk,
+    /// For a file-by-file ask, the operation of this tool, run from the same directory, whose output lines name
+    /// the files a run given none checks (from that directory, or absolute); without it, only a run given files
+    /// is served.
+    #[serde(default)]
+    pub files: Option<String>,
+    /// A diagnostic's line: `{path}` (from the run's directory), `{line}`, `{column}` (from 1), `{level}`, `{code}`,
+    /// `{message}` (its first line). Absent: `json` writes the output.
+    #[serde(default)]
+    pub line: Option<String>,
+    /// For a command line that prints JSON: the output is a list of one `file` per file asked.
+    #[serde(default)]
+    pub json: Option<ServedJson>,
+    /// The `{level}` of each LSP severity (`"1"` error to `"4"` hint; `"*"`: any other).
+    pub levels: BTreeMap<String, String>,
+    /// The levels a diagnostic of which makes the run exit 1, as the command line does; else it exits 0.
+    #[serde(default)]
+    pub fails: Vec<String>,
+}
+
+/// The JSON a served operation's output is (06.155): a list of one `file` per file, each the template of the file
+/// (`{path}`), where a list item `"{diagnostics}"` is its diagnostics, each the template `diagnostic` (`line`'s
+/// placeholders). A string that is only one placeholder whose value is a whole number is that number.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ServedJson {
+    /// One file's object.
+    pub file: serde_json::Value,
+    /// One diagnostic's object.
+    pub diagnostic: serde_json::Value,
+}
+
+/// What a server is asked for an operation (06.155): an LSP method, whose answer the protocol defines.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, Deserialize, JsonSchema)]
+#[schemars(transform = crate::wire::words)]
+pub enum ServedAsk {
+    /// Every file's diagnostics: an operation over the whole project, given no files.
+    #[serde(rename = "workspace/diagnostic")]
+    WorkspaceDiagnostic,
+    /// Each file's diagnostics asked of it, the file shown as on disk.
+    #[serde(rename = "textDocument/diagnostic")]
+    DocumentDiagnostic,
+}
+
+impl ServedAsk {
+    /// Whether it asks file by file.
+    pub fn per_file(self) -> bool {
+        self != ServedAsk::WorkspaceDiagnostic
+    }
 }
 
 /// A version range of a tool, with its operations' templates.
@@ -161,6 +258,47 @@ pub struct VersionSpan {
     pub source: String,
     /// Each operation's words on this span; `None`: it cannot do it.
     pub ops: BTreeMap<OpName, Option<Vec<String>>>,
+    /// Its `config`, when it differs from the tool's (06.159).
+    pub config: Option<crate::model::tool_config::Config>,
+    /// The move from this span to the last one, which Forge prefers (05.107).
+    pub migration: Option<Guide>,
+}
+
+/// What the agent needs to move a project to what Forge prefers (05.107): written from the official migration
+/// documentation, which `sources` names.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Guide {
+    /// The move, step by step: what changes, how the old settings map to the new, what has no equivalent.
+    #[schemars(length(min = 1))]
+    pub guide: String,
+    /// The official documentation it is written from (URLs).
+    #[schemars(length(min = 1))]
+    pub sources: Vec<String>,
+}
+
+/// The tool Forge prefers to this one for the same job, and the move to it (05.107).
+#[derive(Debug, Clone)]
+pub struct Preferred {
+    /// The preferred tool.
+    pub tool: ToolId,
+    /// The move.
+    pub guide: Guide,
+}
+
+/// The config files of the releases before a tool's first range (06.159): found, they are the project's config,
+/// which Forge does not attach to.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Before {
+    /// Where the change of config files was read (a migration guide).
+    #[schemars(length(min = 1))]
+    pub source: String,
+    /// The config files, in the old releases' search order.
+    #[schemars(length(min = 1))]
+    pub locations: Vec<crate::model::tool_config::Location>,
+    /// The move from these releases to the first range (05.107).
+    pub migration: Option<Guide>,
 }
 
 /// Where a rule's `tool` enforcement writes into the tool's config (04.43, 04.127, 06.145, 06.146).
@@ -180,6 +318,8 @@ pub struct Versions {
     pub verified: Version,
     /// The spans, in order.
     pub spans: Vec<VersionSpan>,
+    /// The config files of the releases before the first span.
+    pub before: Option<Before>,
 }
 
 /// A tool's usage error signature.
@@ -220,6 +360,48 @@ pub struct Codes {
     pub renames: Vec<Rename>,
 }
 
+/// A dependency a tool needs from a version (`needs`, 06.158): the project's language, as its ecosystem declares it.
+#[derive(Debug, Clone)]
+pub struct Need {
+    /// Its ecosystem.
+    pub ecosystem: EcosystemId,
+    /// Its name.
+    pub name: String,
+    /// The first version the tool works with.
+    pub from: Version,
+}
+
+/// One of a process's output streams.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize, schemars::JsonSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum Stream {
+    /// Standard output.
+    Stdout,
+    /// Standard error.
+    Stderr,
+}
+
+/// How a tool's failure reads (`errors`, 06.73): the stream its errors are on, and the lines that say why.
+#[derive(Debug, Clone)]
+pub struct Errors {
+    /// The stream its errors are on.
+    pub stream: Stream,
+    /// The lines that say why it failed; `None`: that stream's last lines.
+    pub lines: Option<Pattern>,
+}
+
+impl Errors {
+    /// Why a run failed, read as `errors` says (standard error first without a declaration).
+    pub fn failure(errors: Option<&Errors>, stdout: &str, stderr: &str) -> String {
+        let (on, other) = match errors.map(|e| e.stream) {
+            Some(Stream::Stdout) => (stdout, stderr),
+            Some(Stream::Stderr) | None => (stderr, stdout),
+        };
+        let declared = errors.and_then(|e| e.lines.as_ref()).map(|p| move |l: &str| p.is_match(l));
+        forge_core::failure::reason(on, other, declared.as_ref().map(|f| f as &dyn Fn(&str) -> bool))
+    }
+}
+
 /// A tool (spec 06).
 #[derive(Debug, Clone)]
 pub struct Tool {
@@ -245,6 +427,8 @@ pub struct Tool {
     pub operations: BTreeMap<OpName, Operation>,
     /// Its usage error signature.
     pub usage: Usage,
+    /// How its failure reads (`errors`, 06.73); `None` only for a tool without operations.
+    pub errors: Option<Errors>,
     /// The variables every invocation is launched with (`env`, 06.44).
     pub env: BTreeMap<String, String>,
     /// Its diagnostic codes.
@@ -262,15 +446,47 @@ pub struct Tool {
     pub provision: Option<Provision>,
     /// What Forge serves from it (types, LSP, MCP), as validated; `None`: nothing (bundled tools only).
     pub serve: Option<crate::model::tool_serve::Serve>,
+    /// Values it takes from other tools' operations, by name (06.151).
+    pub provided: BTreeMap<String, Provided>,
+    /// The dependencies (a language) it needs, each from a version (`needs`, 06.158).
+    pub needs: Vec<Need>,
+    /// The tool Forge prefers to it for the same job (05.107).
+    pub preferred: Option<Preferred>,
     /// The `type-service` code serving types (`serve.types.code`).
     pub type_service: Option<crate::model::code::CodeRef<crate::model::code::kind::TypeService>>,
 }
 
 impl Tool {
+    /// Why a run of it failed, as its output says (06.73).
+    pub fn failure(&self, stdout: &str, stderr: &str) -> String {
+        Errors::failure(self.errors.as_ref(), stdout, stderr)
+    }
+
+    /// The type service's slot its server runs in (06.155): its language's when its `serve.types` has code (the
+    /// language's code questions go to it), else its own.
+    pub fn server_slot(&self) -> Option<String> {
+        let types = self.serve.as_ref()?.types.as_ref()?;
+        Some(if self.type_service.is_some() { types.language.clone() } else { self.id.to_string() })
+    }
+
     /// The span covering `version`, if any.
     pub fn span(&self, version: &Version) -> Option<&VersionSpan> {
         let v = self.versions.as_ref()?;
         v.spans.iter().find(|s| *version >= s.from && s.to.as_ref().is_none_or(|t| version < t))
+    }
+
+    /// The tool as `release` sees it (06.159): the `config` of the span covering it, when that span gives one; the
+    /// tool's own for any other release, or when the release is not known.
+    pub fn at_release(&self, release: Option<&Version>) -> std::borrow::Cow<'_, Tool> {
+        match release.and_then(|r| self.span(r)).and_then(|s| s.config.as_ref()) {
+            Some(config) => std::borrow::Cow::Owned(Tool { config: Some(config.clone()), ..self.clone() }),
+            None => std::borrow::Cow::Borrowed(self),
+        }
+    }
+
+    /// The config files of the releases before its first range (06.159).
+    pub fn before(&self) -> &[crate::model::tool_config::Location] {
+        self.versions.as_ref().and_then(|v| v.before.as_ref()).map_or(&[], |b| b.locations.as_slice())
     }
 
     /// The oldest release a range covers.

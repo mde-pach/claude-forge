@@ -19,19 +19,21 @@ The examples below are from `packs/python/tools/ruff.yaml`.
 | `packages` | The tool's package in each ecosystem (`{pypi: ruff}`). |
 | `version` | How its version is read (`--version` output, or the installed package's manifest). |
 | `versions`, `operations` | What each release range runs for each operation. Without them, Forge finds and reports the tool but does not drive it. |
+| `needs` | The language release it works from: `[{ecosystem: pypi, name: python, from: "3.0.0"}]`. A project whose language is older has everything about the tool set aside. |
 | `usage` | How the tool says its command line is wrong. |
+| `errors` | Required with `operations`. `{stream: stdout \| stderr, lines?: <regex>}`: the stream the tool writes its errors to, and the lines that say why a run failed. Without `lines`, a failure shows the last lines of that stream. |
 | `codes` | Which release has each diagnostic code, and renames. |
 | `config` | Where the project configures it, the dialect, and how Forge's layer is included. |
 | `audit` | How Forge checks that the config reports a rule's codes as errors. |
 | `read`, `diagnostics` | How an operation's output becomes findings. |
 | `provision` | Forge's pinned release (bundled packs only). |
-| `serve` | Servers: the type service, an LSP hub, an MCP server (bundled packs only). |
+| `serve` | Servers: the type service's language servers, the LSP clients relayed to them, an MCP server (bundled packs only). |
 
 ## Source and resolution
 
 ```yaml
 source:
-  - {project: {configured: true}}
+  - {project: {declared: true}}
   - pinned
 packages: {pypi: "ruff"}
 ```
@@ -39,15 +41,29 @@ packages: {pypi: "ruff"}
 Each source entry yields an executable or nothing; the first that yields wins:
 
 - `project`: the project's own install — an executable in the unit's environment (`.venv/bin/ruff`,
-  `node_modules/.bin/eslint`), or its declared package run through the unit's package manager (the ecosystem's
-  `tool_runs`, such as `uv run --frozen ruff`). `configured: true` yields nothing where the project does not configure
-  the tool.
+  `node_modules/.bin/eslint`), or run through the manager's `launch` where its environment has none (see
+  [Ecosystems](../ecosystems-and-languages/#environments)). `declared: true` yields nothing where the unit does not
+  declare the tool's package; where it does and the environment lacks it, the next entry runs, with a note.
 - `pinned`: Forge's pinned release, from its tool cache.
 - `path`: an executable of the tool's name on the search path.
 
-A tool is resolved once per unit per run, with its **provenance** (`repo`, `launcher`, `machine`, `pin`,
-`pin-on-path`), or an **unavailable** reason (`not-installed`, `pin-missing`, `not-covered`, …) that becomes one note.
+A tool is resolved once per unit per run, with its **provenance** (`repo`, `environment`, `launcher`, `machine`,
+`pin`, `pin-on-path`), or an **unavailable** reason (`not-installed`, `pin-missing`, `not-covered`, …) that becomes one note.
 `substitutes` lets another tool stand in where a condition holds (OpenTofu for Terraform).
+
+A tool's templates may name its environment's values (`{environment.interpreter}`) and values another tool
+**provides**: ty gets the folders editable installs' import hooks serve from pinned pep660-static, kept until a
+`.pth` file or editable finder changes. `{name:--flag}` repeats the flag before each item and disappears when there
+is none.
+
+```yaml
+# packs/python/tools/ty.yaml (excerpt)
+provided:
+  import_folders:
+    from: {tool: pep660-static, op: folders, args: ['{environment.interpreter}']}
+    each: line
+    kept_by: ['{environment.packages}/*.pth', '{environment.packages}/__editable__*']
+```
 
 ## Versions and operations
 
@@ -75,10 +91,62 @@ usage: {exit: [2], pattern: "^For more information, try .--help."}
 A range `[from, to)` gives each operation's argument words for the releases it covers; `null` means that range cannot
 do it, and a call is refused with the first release that can. `source` says where the difference was read (a
 changelog entry). `verified` is the newest release the file has been proven on. Releases older than the first range
-are not covered. An operation declared with `formats: true` (it reads stdin and takes one file) makes the tool a **formatter**, which Forge also uses to
+are not covered.
+
+The ranges also make the tool's **span**: from the first range's `from` to the last's `to`. In a unit whose dependency
+on the tool's package resolves to a release outside it (its lock, else the lowest its declaration allows), every rule
+that runs or names the tool, its fix, and every pack norm that names it (`tools:`) is inactive, with the reason
+`the project's <tool> is <version>; Forge covers <from> and later`. A rule or norm that talks about a tool without
+running it (a `grep` for its config file) names it in `tools:` for that reason. The same goes for `needs`: below the
+language release it names, the tool is set aside the same way. An operation declared with `formats: true` (it reads stdin and takes one file) makes the tool a **formatter**, which Forge also uses to
 format the files it writes in the project.
 
 Output that matches `usage` means the tool file does not fit the installed release; it is a note, never a finding.
+
+A range can carry its own `config` when the tool's config changed with that release (TypeScript before 5.0 takes one
+path in `extends`); apply uses the one of the release the project's tool resolves to. Config files of releases older
+than the first range go in `versions.before`:
+
+```yaml
+versions:
+  before:
+    source: "eslint.org/docs/v8.x/use/configure/configuration-files"
+    locations: [{file: .eslintrc.js}, {file: .eslintrc.json}, {file: package.json, table: eslintConfig}]
+```
+
+Found, they are the project's config: Forge creates no config next to them and writes nothing into them, and
+`forge apply` says so. List every config file the tool has had, so an older project's config is never mistaken for
+none.
+
+## Preferred tools and migrations
+
+Forge prefers one tool per job (ruff over black, ty over mypy) and the latest release of each tool, but it keeps
+working with what a project already uses. The move is declared where the old thing is described:
+
+```yaml
+# black.yaml: the tool Forge prefers for black's job
+preferred:
+  tool: ruff
+  guide: |
+    ruff format is designed as a drop-in replacement for black. Carry the settings over:
+    [tool.black] line-length → [tool.ruff] line-length; skip-string-normalization → [tool.ruff.format] quote-style = "preserve".
+  sources: [https://docs.astral.sh/ruff/formatter/#black-compatibility]
+
+versions:
+  before:                      # the releases before the first range
+    locations: [...]
+    migration: {guide: ..., sources: [...]}
+  ranges:
+    - from: "4.0.2"
+      to: "5.0.0"
+      migration: {guide: ..., sources: [...]}   # from this range to the last one
+```
+
+Where the project depends on the old tool (or an older release) and not on the preferred one, the pack gets a norm
+naming both, and the guide becomes the on-demand capability `migrate-<tool>-to-<preferred>` (or
+`migrate-<tool>-before-<major>`, `migrate-<tool>-<from>`), printed by `claude-forge use`. Write the guide from the
+official migration documentation and list it in `sources`. Moves that no tool file holds (a library's major
+release, a package manager) go in the pack's `migrations` with an explicit `when` (spec 05.107).
 
 ## Codes
 
@@ -161,8 +229,11 @@ download, Forge's own included: `~/.config/forge/downloads.yaml` with `mirror: h
 Forge fetch `https://<host>/<path>` as `<mirror>/<host>/<path>` (the layout `wget -x` writes), still checked against
 its sha256. Package pins come from the installer's own index settings (`UV_DEFAULT_INDEX`, Bun's registry).
 
-`path` lists the executables linked into the tool's PATH directory, which a session puts on Claude's PATH where an
-active rule runs the tool (`expose.when` narrows it). Hooks on the per-edit and per-command path never download: a
+`path` lists the tool's executables. Where an active rule runs a tool (or a pin's `expose.when` holds), a session puts
+Forge's launcher of each executable on Claude's PATH: Claude's own `ty check` then runs the copy Forge's rules run in
+that unit (the project's declared one, else the pin), with the words its operation's template fills from the
+environment and provided values (`--python`, `--extra-search-path`), unless Claude passed that flag itself. Nothing
+in the tool file is written for this: it follows from `source`, the templates and `provided`. Hooks on the per-edit and per-command path never download: a
 missing pin is downloaded at `forge apply`, `forge check`, Stop, or in the background at session start.
 
 ## Servers
@@ -171,11 +242,113 @@ missing pin is downloaded at `forge apply`, `forge check`, Stop, or in the backg
 
 - `types`: the **type service**, one per unit, which answers the code questions of `ast-grep` `where` tests and the type
   check after an edit (`forge types <op>` asks it one question by hand).
-- `lsp`: the **LSP hub**, one language server shared by every client.
+- `lsp`: the languages an MCP server's language support (Serena's) gets one of the type service's servers for:
+  `forge serve lsp <language>` relays it to that server, the very process Forge's own checks ask, with the same
+  settings. A server only these clients use starts when the first one comes.
+
+```yaml
+# packs/python/tools/ty.yaml (excerpt)
+serve:
+  types:
+    servers:
+      - name: ty server
+        run: [{tool: ty}]
+        args: [server]
+  lsp:
+    languages: [python_ty]   # Serena's language id
+    server: ty server
+```
+
+A server entry's `paths` names files by launch candidates, for its `args`, `configuration` and `initialization` to
+use: `typescript-language-server` runs on Node with `args: ["{server}", --stdio]` and tells its tsserver with
+`initialization: {tsserver: {path: "{tsserver}"}}`.
 - `mcp`: an MCP server each session gets (Serena), written to `.mcp.json` by apply.
 
 Every server follows one supervised lifecycle (`starting`, `ready`, `failed`, …) shown in `forge status`.
 `FORGE_SERVERS=off` starts none.
+
+### Served operations
+
+An operation can say that a `serve.types` server answers it instead of its command line. The server already holds
+the project in memory, so a check over the whole project costs a question, not a cold run:
+
+```yaml
+# packs/python/tools/ty.yaml (excerpt)
+operations:
+  "typecheck":
+    rest: true
+    served:
+      by: ty server                    # one of serve.types.servers, by name
+      ask: workspace/diagnostic        # the LSP method: every file's diagnostics
+      line: "{path}:{line}:{column}: {level}[{code}] {message}"
+      levels: {"1": error, "2": warning, "*": info}
+      fails: [error, warning]          # the levels that make the command line exit 1
+```
+
+The server's settings are data too: a server entry's `configuration` answers its `workspace/configuration`, and its
+strings name the same values as operation templates, so the server sees what the command line gets:
+
+```yaml
+configuration:
+  ty:
+    diagnosticMode: workspace
+    configuration:
+      environment:
+        python: "{environment.interpreter}"      # left out when the project has no environment
+        extra-paths: ["{import_folders}"]        # one item per provided folder
+```
+
+A server that takes its settings at start reads them from `initialization` (its `initializationOptions`), templated
+the same way; `{personal_layer}` names the personal layer the command line gets (`--config` for ruff):
+
+```yaml
+# packs/python/tools/ruff.yaml (excerpt)
+initialization:
+  settings:
+    configuration: "{personal_layer}"
+```
+
+A `serve.types` section without `code` needs no Rust at all: Forge drives its server over LSP and it answers only the
+operations it serves, in a slot of its own, so a linter's server runs beside the language's type checker. `code` is
+for a language whose rules ask code questions (`ast-grep` `where`).
+
+`ask` is the LSP method the server answers with:
+
+| `ask` | Serves | Example |
+|---|---|---|
+| `workspace/diagnostic` | a run given no files: every file's diagnostics | ty |
+| `textDocument/diagnostic` | a run given files, each asked in turn | ruff's `lint` |
+
+A file-by-file ask serves a run given no files when `files` names an operation of the tool that lists them, one per
+line: `tsc`'s check asks `tsc --lsp` about exactly the files `tsc --listFilesOnly` names. The files asked stay open in
+the server, as in an editor, and later asks re-send only the ones that changed.
+
+A command line that prints JSON is written with `json` instead of `line`: a template of one file's object, whose
+`"{diagnostics}"` item is its diagnostics, and of one diagnostic's. ESLint's `lint-files`:
+
+```yaml
+# packs/typescript/eslint/tools/eslint.yaml (excerpt)
+served:
+  by: eslint server
+  ask: textDocument/diagnostic
+  json:
+    file: {filePath: "{path}", messages: ["{diagnostics}"]}
+    diagnostic: {ruleId: "{code}", severity: "{level}", message: "{message}", line: "{line}", column: "{column}"}
+  levels: {"1": "2", "2": "1"}       # LSP's error is ESLint's 2
+  fails: ["2"]
+```
+
+Each diagnostic is written as one line of `line`, exactly as the command line prints it, so the operation's reader reads
+the served output unchanged; a severity `levels` gives no word is not printed (`tsc` never prints the server's
+suggestions). The server is asked only when the operation runs from the unit's directory with no arguments, and the
+unit's type service is running; otherwise the command line runs. An operation that keeps state between runs names
+`{state_dir}`, the calling rule's own directory, in its template rather than taking it as an argument. At the base of a change, the server is shown
+the changed files' base texts in memory instead of Forge building a copy of the base tree. When the change adds or
+deletes a file of the server's language, the copy is built after all.
+
+`forge pack test` runs every passing case of a rule that calls a served operation a second time with the command line,
+and the case passes only when both runs find the same. A `line` that does not match the command line's format fails
+there.
 
 ## Command models
 

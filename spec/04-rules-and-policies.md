@@ -291,11 +291,11 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   value of `<key>` in the rule's pack's settings, 07.35; empty when unset; a key the pack's `settings` Shape does not
   declare is refused at load), `{op:<tool>/<op>}` (the operation's resolved command line). No environment variable
   passes Forge's context.
-- **04.74** A shell command's output is read as lines `path:line[:col] message`,
-  each line naming no location ending the finding before it; exit 0 with no finding is a pass. Its exit statuses are
+- **04.74** A shell command's output is read as lines `path:line[:col] message`, and lines `path: message` about a
+  whole file where `path` is a file of the unit; each line naming no location ends the finding before it; exit 0 with no finding is a pass. Its exit statuses are
   04.130's.
-- **04.76** `when_changed` (globs, `@role`) makes the run due only when a changed file matches, even with no changed
-  file in scope; `config_files` (lint only) adds the tool's configuration files it lints to the run's files;
+- **04.76** `when_changed` (globs, `@role`) makes the run due when a changed file matches, even with no changed
+  file in scope; in a rule with no scope, only then (08.22); `config_files` (lint only) adds the tool's configuration files it lints to the run's files;
   `fail_on_warnings: true` counts warnings as errors; `timeout` is 1–600 seconds (absent: 300, 08.6); `format_stdin` (format and lint
   only) is the formatter as a filter on `{file}`; `files_via` maps the run's files to those the `files` action
   gets (04.129); `when` is a Condition on this enforcement alone.
@@ -312,7 +312,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   stdout>` (a `not-enforced` note, chapter 11); any other status is the `forge-failure` note `<rule>: the shell
   command exited <status>`, and no finding.
 - **04.131** A rule's state directory is `<state>/<repo-id>/rules/<rule id>/` (chapter 12): created before the rule's
-  first shell action that names `{state_dir}`, kept across runs, never in the repository; only that rule's actions
+  first action that names `{state_dir}` (a shell command, or an operation's template, chapter 06), kept across runs, never in the repository; only that rule's actions
   write it, and deleting it loses nothing but time.
 
 #### Fix
@@ -338,11 +338,16 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   service read (every declared ecosystem when a tool the project's environment can give runs, a `project` source, since it is looked for in every environment; and the type service's), with the
   ecosystem's `install` (its first word a tool, run as Forge's pin of it) once per set of manifests, under the cache
   root's `test-projects/` (chapter 12), linking the installed environment into the case's repository; the rest are
-  declared and not installed.
+  declared and not installed. A `fails` case `{head?, files, says}` is a fixture where the rule's tool fails: it
+  passes when the rule's run says `says`: its skip note, a note of the run (06.73), or a finding (a failure no reader
+  reads, 08.47).
 - **04.84** A case is judged by a turn-end run (chapter 08) of the rule alone on a temporary repository, the turn
-  opened at the case's head, as `forge check` runs one; the head is committed with the tool configs `forge apply`
+  opened at the case's head, as `forge check` runs one. The case's `forge.yaml` adds the rule's pack and the packs its
+  conditions name outside a `not` (`packs.add`), and decides the rule `project`. The head is committed with the tool configs `forge apply`
   writes for that project (Forge's layers and their includes, 06.59–06.64). A `match` case passes when the rule reports at least one finding (advice
-  counts), a `no_match` case when it reports no error; a case whose rule run is skipped fails. The cases of one
+  counts), a `no_match` case when it reports no error; a case whose rule run is skipped fails. A passing case of a
+  rule that calls an operation a server serves (06.155) is run again with every operation's command line, and passes
+  only when both runs find the same. The cases of one
   language and one set of declared packages share a repository: each case's files are written, run and removed in
   turn, and one type service per unit serves them all (started once, told which files changed, never restarted
   between cases); a group of more than 32 cases is split evenly over several such repositories. The repositories run
@@ -363,8 +368,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 - **04.87** A policy's id is its pack's id, `/`, and its file stem; it holds `description`, at least one of
   `permissions`, `guards`, `sandbox`, or exactly `behaviour` alone; otherwise refused.
 - **04.88** A policy is active where its pack is and its `when` holds; `forge.yaml` decides it as a rule (chapter 07).
-- **04.89** A policy of a `user`-level pack applies at user level, in every directory; a project's policies apply in
-  the project (chapter 09, chapter 10).
+- **04.89** A project's policies apply in the project (chapter 09, chapter 10); no policy applies at user level.
 - **04.90** Every active policy that judges a call decides it on its own; the call's answer is deny when any policy
   decides deny, else ask when any decides ask, else nothing (Claude Code's own permissions decide), whatever the order
   the policies are evaluated in, behaviours included. The reason is that of the first policy, in id order, whose
@@ -508,6 +512,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 | `hint` | string, one line | 04.18 |
 | `review` | string, one line | 04.20 |
 | `replaces` | list of rule or policy ids | 02.20 |
+| `tools` | list of tool ids | the tools it is about without running them (a `grep` for a tool's config file): bounded by their span as the tools it runs (06.158). A rule about a tool names it. |
 | `tests` | `{match, no_match, deps}` | 04.82 |
 
 ### Pattern entries
@@ -656,6 +661,7 @@ order, `named` and `related` each non-empty; templates take `{file}`, `{dir}`, `
 
 | Field | Meaning |
 |---|---|
+| `fails` | rules: `[{head?, files, says}]`, cases where the rule's tool fails, and what its failure says (04.83, 06.73) |
 | `match`, `no_match` | lists of cases. Rules: `{head?, files}` (a fixture: `files` at least one path → text); where the rule's scope is one literal path only, a string (that file's text) (04.83). Policies: `Tool(spec)`, command, `{command, files}`, call list |
 | `deps` | `[{ecosystem, name, version}]`, each with a version |
 

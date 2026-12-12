@@ -7,17 +7,6 @@
       "description": "One line: what the pack knows.",
       "pattern": "^[^\\n\\t]+$"
     },
-    "level": {
-      "anyOf": [
-        {
-          "$ref": "#/$defs/Level"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "description": "`project` (default) or `user`; a root pack's only."
-    },
     "when": {
       "anyOf": [
         {
@@ -61,6 +50,16 @@
         "$ref": "#/$defs/ToolOff"
       },
       "description": "Tool diagnostics the pack switches off where it is active."
+    },
+    "migrations": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "$ref": "#/$defs/Migration"
+      },
+      "description": "Moves to what Forge prefers that no tool file holds (a library's releases, a package manager) (05.107)."
     }
   },
   "required": [
@@ -70,14 +69,6 @@
   "title": "PackFile",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$defs": {
-    "Level": {
-      "type": "string",
-      "enum": [
-        "project",
-        "user"
-      ],
-      "description": "Which plans a pack can be active in (02.17, 02.18)."
-    },
     "Condition": {
       "type": "object",
       "additionalProperties": false,
@@ -226,7 +217,7 @@
           "items": {
             "type": "string"
           },
-          "description": "One of the rules is active in the unit and decided `project` or undecided (setup sites only)."
+          "description": "One of the rules is active in the unit and decided `project` or undecided (norm and setup sites only)."
         },
         "env": {
           "anyOf": [
@@ -353,6 +344,17 @@
           "type": "string",
           "description": "The dotted key; `\"\"`: the file parses."
         },
+        "format": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DataFormat"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How the file parses; absent: as its extension says."
+        },
         "is": {
           "anyOf": [
             {
@@ -389,6 +391,19 @@
       "required": [
         "at"
       ]
+    },
+    "DataFormat": {
+      "type": "string",
+      "enum": [
+        "toml",
+        "json",
+        "jsonc",
+        "yaml",
+        "ini",
+        "kv-lines",
+        "text"
+      ],
+      "description": "A file format that Forge reads as data (spec 03 `key`, a dependency source's manifests, spec 04 `keys`)."
     },
     "ValueKind": {
       "type": "string",
@@ -519,6 +534,16 @@
               "type": "null"
             }
           ]
+        },
+        "tools": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "description": "The tools it is about: outside their tool files' span it does not hold (06.158)."
         }
       },
       "required": [
@@ -607,6 +632,7 @@
         "names",
         "modules",
         "prepare",
+        "probe",
         "type-service",
         "setup-action",
         "sandbox-value",
@@ -620,6 +646,7 @@
         "list",
         "table",
         "text",
+        "value",
         "pin"
       ],
       "description": "What a manifest entry read by a `form` looks like."
@@ -657,6 +684,51 @@
         "reason"
       ],
       "description": "A tool diagnostic switched off where the pack is active."
+    },
+    "Migration": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Its name: the capability `<pack>/migrate-<name>` holds the guide.",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+        },
+        "from": {
+          "type": "string",
+          "description": "What the project uses (`pydantic 1`, `poetry`).",
+          "minLength": 1
+        },
+        "to": {
+          "type": "string",
+          "description": "What Forge prefers (`pydantic 2`, `uv`).",
+          "minLength": 1
+        },
+        "when": {
+          "$ref": "#/$defs/Condition",
+          "description": "Where the project is on `from`, at plan time."
+        },
+        "guide": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "name",
+        "from",
+        "to",
+        "when",
+        "guide",
+        "sources"
+      ],
+      "description": "A move to what Forge prefers, where its `when` holds (05.107)."
     }
   }
 }

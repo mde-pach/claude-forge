@@ -20,6 +20,7 @@ versions:
 operations:
   "scan": {rest: true, files: one}
 usage: {exit: [127], pattern: "^Incorrect Usage: "}
+errors: {stream: stderr}
 read:
   scan:
     files: change

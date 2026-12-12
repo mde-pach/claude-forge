@@ -13,11 +13,15 @@
 # - Rule codes come and go, and are renamed: TCH to TC in 0.8.0 (changelogs/0.8.x.md:
 #   "`flake8-type-checking`: `TCH` to `TC`"), flake8-trio merged into flake8-async in 0.5.0
 #   (TRIO100 is ASYNC100, the old ASYNC100 is ASYNC210). Their history is ruff's own rule
-#   tables.
+#   tables: `ruff rule --all --output-format json` of every release from 0.1.4. A code's `since`
+#   is the first release from which it is a stable rule (a preview rule selected without
+#   `preview` checks nothing), under the name a rename gives it before then; some are later,
+#   from when the behaviour a project rule needs arrived. A rename is listed only where the old
+#   name was a stable rule (AIR3xx and RUF035 were preview before their codes moved).
 
 description: ruff, the project's own
 source:
-  - {project: {configured: true}}
+  - {project: {declared: true}}
   - pinned
 packages: {pypi: "ruff"}
 versions:
@@ -69,15 +73,31 @@ operations:
   "format-files": {rest: true, files: many}
   "format-check": {rest: true}
   "format": {files: one, stdin: true, formats: true}
-  "lint": {rest: true, files: many}
+  # ruff server answers it file by file, written as `ruff check --output-format concise` prints
+  # them (exit 1 on any)
+  "lint":
+    rest: true
+    files: many
+    served:
+      by: ruff server
+      ask: textDocument/diagnostic
+      line: "{path}:{line}:{column}: {code} {message}"
+      levels: {"*": error}
+      fails: [error]
   "lint-json": {rest: true}
   "lint-json-stdin": {files: one, stdin: true}
   "rules": {rest: true}
   "settings": {rest: true}
   "settings-warnings": {rest: true}
 usage: {exit: [2], pattern: "^For more information, try .--help."}
+errors: {stream: stderr}
+# it parses Python 3 only: a Python 2 project is outside it (06.158)
+needs: [{ecosystem: pypi, name: python, from: "3.0.0"}]
 codes:
   list: "rules"
+  AIR002: {since: 0.13.0}
+  AIR301: {since: 0.13.0}
+  AIR302: {since: 0.13.0}
   AIR303: {since: 0.16.0}
   AIR311: {since: 0.14.14}
   AIR312: {since: 0.13.0}
@@ -181,6 +201,7 @@ codes:
   S608: {since: 0.1.4}
   S610: {since: 0.5.0}
   S611: {since: 0.2.0}
+  S704: {since: 0.10.0}
   S701: {since: 0.1.4}
   SIM115: {since: 0.1.4}
   T100: {since: 0.1.4}
@@ -190,16 +211,12 @@ codes:
   TRY002: {since: 0.1.4}
   TRY201: {since: 0.1.4}
   renames:
-    - {code: AIR002, since: 0.13.0, earlier: ["AIR301"]}
-    - {code: AIR301, since: 0.13.0, earlier: ["AIR302"]}
-    - {code: AIR302, since: 0.13.0, earlier: ["AIR303"]}
     - {code: ASYNC100, since: 0.5.0, earlier: ["TRIO100"]}
     - {code: ASYNC105, since: 0.5.0, earlier: ["TRIO105"]}
     - {code: ASYNC110, since: 0.5.0, earlier: ["TRIO110"]}
     - {code: ASYNC210, since: 0.5.0, earlier: ["ASYNC100"]}
-    - {code: S704, since: 0.10.0, earlier: ["RUF035"]}
     - {code: TC004, since: 0.8.0, earlier: ["TCH004"]}
-    - {code: TRY203, since: 0.1.4, earlier: ["TRY302"]}
+    - {code: TRY203, since: 0.7.0, earlier: ["TRY302"]}
 config:
   locations:
     - {file: .ruff.toml}
@@ -258,3 +275,22 @@ provision:
 
 # How its output names files (§16.5): `ruff format --check` lists each file it would change.
   path: [ruff]
+serve:
+  types:
+    language: python
+    label: ruff
+    watch: [py, pyi]
+    servers:
+      # `ruff server`, stable from 0.5.3: an older ruff's server does not start, and its command
+      # line runs
+      - name: ruff server
+        run:
+          - {tool: ruff}
+        args: [server]
+        languages: {"*": python}
+        capabilities: {diagnostic: {}}
+        # what `ruff check` gets on its command line: Forge's layer of its configuration
+        # (`--config`, 06.45), which an editor's configuration is in ruff server
+        initialization:
+          settings:
+            configuration: "{personal_layer}"

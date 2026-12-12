@@ -1,0 +1,5 @@
+# A service pack: the JS/TS code talks to RabbitMQ (Testcontainers' rabbitmq module,
+# packs/testcontainers/data/compose-services.yaml).
+description: The JS/TS code uses RabbitMQ, over AMQP, through a client it declares.
+when:
+  dep: {ecosystem: npm, name: [amqplib, amqp-connection-manager]}

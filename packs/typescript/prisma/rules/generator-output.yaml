@@ -11,3 +11,4 @@ tests:
   no_match:
     - files: {prisma/schema.prisma: "generator client {\n  provider = \"prisma-client\"\n  output   = \"../src/generated/prisma\"\n}\n\ndatasource db {\n  provider = \"postgresql\"\n}\n"}
     - files: {prisma/schema.prisma: "generator erd {\n  provider = \"prisma-erd-generator\"\n}\n"}
+tools: [prisma]

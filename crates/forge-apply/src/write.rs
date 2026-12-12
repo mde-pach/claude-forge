@@ -1,4 +1,4 @@
-//! The one writer (PLAN §6 rule 11): it performs a change set's changes, each atomically, then writes the record
+//! The one writer (design rule 11, ARCHITECTURE.md): it performs a change set's changes, each atomically, then writes the record
 //! last (10.54). Nothing else in Forge writes a file Forge owns.
 
 use std::io;

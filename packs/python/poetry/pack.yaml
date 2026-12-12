@@ -4,3 +4,18 @@ when:
 norms:
   - text: |
       The project is managed with Poetry: dependencies are added with `poetry add <pkg>` (`poetry add --group dev <pkg>` for tooling), and tools run through the project's environment (`poetry run <tool>`).
+migrations:
+  - name: poetry-to-uv
+    from: Poetry
+    to: uv
+    when:
+      facts: {python.pm: poetry}
+    guide: |
+      `uvx migrate-to-uv` converts a Poetry project to uv: its dependencies and groups, package indexes and
+      markers go to pyproject.toml, and uv.lock is written. Poetry 2 projects with [project] metadata are supported too.
+      - Review the converted pyproject.toml, then run `uv sync` and the tests.
+      - CI and the Dockerfile use `uv sync --locked` and `uv run <tool>` instead of `poetry install` and
+        `poetry run`; commit uv.lock and remove the Poetry lock file.
+    sources:
+      - "https://osprey-oss.github.io/migrate-to-uv/supported-package-managers"
+      - "https://docs.astral.sh/uv/concepts/projects/"

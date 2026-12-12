@@ -5,7 +5,7 @@
 //! slot per language, each under its own [`Supervisor`]) and answers them in order; with nothing to do it loads
 //! the projects of the languages that preload, and checks that it is not idle or orphaned.
 
-use std::collections::{BTreeMap, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
@@ -27,8 +27,11 @@ use crate::server::{Log, Place};
 use crate::socket::Bound;
 use crate::start::save_ended;
 use connections::{Shared, accept};
+use relay::{Out, Relays};
 
 mod connections;
+mod docs;
+mod relay;
 
 /// What the service needs from the World.
 #[derive(Debug, Clone, Copy)]
@@ -45,6 +48,12 @@ pub struct ServiceWorld<'a> {
 
 enum Job {
     Ask(Request, Sender<Response>),
+    /// An LSP client asks to be relayed to the server of a language (06.133).
+    RelayOpen(u64, String, Out, Sender<Response>),
+    /// One of its messages.
+    Relay(u64, serde_json::Value),
+    /// It left.
+    RelayGone(u64),
     /// The last session left.
     LastSessionLeft,
 }
@@ -84,6 +93,7 @@ pub fn serve(config: TypesConfig, place: &Place, world: ServiceWorld<'_>) -> Res
         world,
         slots: BTreeMap::new(),
         preload: VecDeque::new(),
+        relays: Relays::default(),
         log,
         log_path: place.log.clone(),
     };
@@ -118,6 +128,7 @@ struct Service<'w> {
     world: ServiceWorld<'w>,
     slots: BTreeMap<String, Slot>,
     preload: VecDeque<(String, PathBuf)>,
+    relays: Relays,
     log: Log,
     log_path: PathBuf,
 }
@@ -167,6 +178,26 @@ impl Service<'_> {
                 let _ = tx.send(r);
                 true
             }
+            Job::RelayOpen(client, language, out, tx) => {
+                let r = match self.config.relays.get(&language) {
+                    Some(slot) => {
+                        self.relay_open(client, slot.clone(), out);
+                        Response::default()
+                    }
+                    None => Response::failed(Failure::UnknownLanguage, format!("no server serves {language} here")),
+                };
+                let _ = tx.send(r);
+                true
+            }
+            Job::Relay(client, msg) => {
+                self.relay(client, msg);
+                self.shared.touch();
+                true
+            }
+            Job::RelayGone(client) => {
+                self.relay_gone(client);
+                true
+            }
         }
     }
 
@@ -187,9 +218,15 @@ impl Service<'_> {
         kept
     }
 
-    /// Starts every configured language's server.
+    /// Starts every configured language's server but those only relayed clients use, unless one is relayed to.
     fn start_all(&mut self) {
-        let langs: Vec<String> = self.config.languages.keys().cloned().collect();
+        let langs: Vec<String> = self
+            .config
+            .languages
+            .iter()
+            .filter(|(slot, l)| !l.lazy || self.relayed(slot))
+            .map(|(slot, _)| slot.clone())
+            .collect();
         for lang in &langs {
             let _ = self.server(lang);
         }
@@ -278,6 +315,7 @@ impl Service<'_> {
             command: launched.command,
             server: launched.server,
             settings: launched.settings,
+            initialization: launched.initialization,
             log: self.log_path.clone(),
             files: self.config.files.clone(),
         };
@@ -288,7 +326,11 @@ impl Service<'_> {
             supervision: self.world.supervision,
             waits: self.world.waits,
         });
-        let server = match (code.start)(&launch, &clients, &self.world.ports) {
+        let started = match code {
+            Some(code) => (code.start)(&launch, &clients, &self.world.ports),
+            None => forge_sdk::lsp::Lsp::start(&launch, &clients).map(|s| Box::new(s) as Box<dyn TypeServer>),
+        };
+        let server = match started {
             Ok(server) => server,
             Err(e) => {
                 self.log.line(&format!("{lang} did not start: {e}"));
@@ -303,9 +345,7 @@ impl Service<'_> {
         if let Some(slot) = self.slots.get_mut(lang) {
             slot.server = Some(server);
         }
-        for failure in launched.failures {
-            self.note(failure);
-        }
+        self.relay_restarted(lang);
         Event::ReadyCheckPassed(self.config.fingerprint.clone())
     }
 
@@ -346,6 +386,10 @@ impl Service<'_> {
 
     fn handle(&mut self, req: Request) -> Response {
         let t = Instant::now();
+        let asked = asked(&req);
+        if let Some(a) = &asked {
+            self.log.line(&format!("asked {a}"));
+        }
         let r = match req {
             Request::Changed { paths } => {
                 self.changed(&paths);
@@ -370,13 +414,36 @@ impl Service<'_> {
                     Response { diagnostics: Some(d), ..Response::default() }
                 }),
             },
-            Request::Ping | Request::Register { .. } | Request::Unregister { .. } | Request::Stop => {
-                Response::default()
+            Request::Served { slot, by, .. } if self.not_by(&slot, &by).is_some() => {
+                Response::failed(Failure::Failed, self.not_by(&slot, &by).unwrap_or_default())
             }
+            Request::Served { slot, asked, .. } => match self.server(&slot) {
+                Err(e) => self.unavailable(&slot, e),
+                Ok(s) => s
+                    .served(&asked)
+                    .map_or_else(server_failure, |files| Response { served: Some(files), ..Response::default() }),
+            },
+            Request::Ping
+            | Request::Register { .. }
+            | Request::Unregister { .. }
+            | Request::Stop
+            | Request::Relay { .. } => Response::default(),
         };
-        self.log.line(&format!("answered in {:.1} ms", t.elapsed().as_secs_f64() * 1000.0));
+        let ms = t.elapsed().as_secs_f64() * 1000.0;
+        self.log
+            .line(&asked.map_or_else(|| format!("answered in {ms:.1} ms"), |a| format!("answered {a} in {ms:.1} ms")));
         self.shared.touch();
         r
+    }
+
+    /// Why `slot`'s server is not the one named `by`, when it is not: it is another, or none can run.
+    fn not_by(&self, slot: &str, by: &str) -> Option<String> {
+        match self.config.languages.get(slot).map(|l| (&l.label, &l.launch)) {
+            None => Some(format!("the type service has no {slot} server")),
+            Some((_, Ok(l))) if l.server.name == by => None,
+            Some((_, Ok(l))) => Some(format!("the {slot} server is {}, not {by}", l.server.name)),
+            Some((label, Err(why))) => Some(format!("{label} cannot run: {why}")),
+        }
     }
 
     fn unavailable(&self, lang: &str, why: String) -> Response {
@@ -431,6 +498,23 @@ impl Runtime for SlotRun<'_, '_> {
     fn note(&mut self, note: Note) {
         self.service.note(note.text);
     }
+}
+
+/// What a question that makes a server work asks, for the log: a slow answer, or one never given in time, says which
+/// question it was and how big.
+fn asked(req: &Request) -> Option<String> {
+    let count = |paths: &mut dyn Iterator<Item = &String>| paths.collect::<BTreeSet<_>>().len();
+    Some(match req {
+        Request::Types { lang, matches } => {
+            let rules: BTreeSet<&str> = matches.iter().map(|m| m.rule.as_str()).collect();
+            let rules: Vec<&str> = rules.into_iter().collect();
+            let files = count(&mut matches.iter().map(|m| &m.file));
+            format!("{lang} types: {} matches in {files} files ({})", matches.len(), rules.join(", "))
+        }
+        Request::Diagnostics { lang, files, .. } => format!("{lang} diagnostics: {} files", files.len()),
+        Request::Served { slot, by, asked } => format!("{slot} served by {by}: {} files", asked.files.len()),
+        _ => return None,
+    })
 }
 
 fn server_failure(e: ServerError) -> Response {

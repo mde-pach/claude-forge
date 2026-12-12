@@ -28,3 +28,4 @@ versions:
 operations:
   "test": {rest: true}
 usage: {exit: [1], pattern: "^error: unknown option "}
+errors: {stream: stderr}

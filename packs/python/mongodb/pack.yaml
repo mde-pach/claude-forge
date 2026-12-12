@@ -1,0 +1,5 @@
+# A service pack: the Python code talks to MongoDB (Testcontainers' mongodb module,
+# packs/testcontainers/data/compose-services.yaml).
+description: The Python code uses MongoDB, through a driver or an ODM, through a client it declares.
+when:
+  dep: {ecosystem: pypi, name: [pymongo, motor, mongoengine, beanie, odmantic]}

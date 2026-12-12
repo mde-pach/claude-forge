@@ -18,3 +18,4 @@ tests:
     - files:
         test_example.py: "import pytest\n\n\ndef pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:\n    print(session.exitstatus)\n"
   deps: [{ecosystem: pypi, name: pytest, version: "8.4.2"}]
+tools: [pytest]

@@ -1,6 +1,6 @@
 # 21. Policy precedence: deny over ask over allow
 
-Status: accepted (R0, 2026-12-05)
+Status: accepted (2026-12-05)
 
 ## Context
 The guard answered with the first policy in a fixed order, so a behaviour's `ask` could hide another policy's

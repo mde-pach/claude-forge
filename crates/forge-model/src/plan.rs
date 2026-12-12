@@ -8,9 +8,11 @@ mod scope;
 use std::collections::BTreeMap;
 
 use forge_core::ids::ToolId;
-use forge_packs::ids::{CapabilityId, Decidable, PackId, RoleName, RuleId, SetupId};
+use forge_packs::ids::{CapabilityId, CatalogueId, Decidable, PackId, RoleName, RuleId, SetupId};
 use forge_packs::model::condition::{Condition, Plan as PlanTime, Run, Time};
-use forge_packs::model::items::{Action, Capability, Enforcement, Level, Norm, Pack, Policy, Rule, Setup, ToolOff};
+use forge_packs::model::items::{
+    Action, Capability, Catalogue, Enforcement, Level, Norm, Pack, Policy, Rule, Setup, ToolOff,
+};
 use forge_packs::model::{Owner, Provenance};
 pub use scope::{ScopePath, UnitScope};
 
@@ -50,6 +52,8 @@ pub enum Inactivity<'c> {
     Condition(PerUnit<'c>),
     /// Items replacing it cover every unit it would be active in (02.20).
     Replaced(Vec<Replacement>),
+    /// A tool it is about is, in every unit it would hold in, at a version outside its tool file's span (06.158).
+    OutsideSpan(SpanMiss<'c>),
 }
 
 /// Where an item applies.
@@ -108,7 +112,7 @@ pub struct SwitchedOff<'c> {
 }
 
 /// Why an enforcement of an active rule is not in effect in a unit (04.86), as far as the plan decides it. Whether
-/// a tool is configured there is the tool table's answer, asked through [`crate::ToolConfigs`] (R88); whether the
+/// a tool is configured there is the tool table's answer, asked through [`crate::ToolConfigs`]; whether the
 /// type service has an enforcement's `needs` is decided at run time. A rule that binds nobody here (07) has no unit
 /// at all ([`PlannedRule::units`]).
 #[derive(Debug, Clone)]
@@ -123,6 +127,42 @@ pub enum NotInEffect<'c> {
     CodesOff(Vec<SwitchedOff<'c>>),
     /// The pack whose code an action calls is not active here.
     ExtensionInactive(&'c PackId),
+}
+
+/// A unit's version of a tool, by its dependency on the tool's package, that the tool file's span does not cover
+/// (06.158).
+#[derive(Debug, Clone)]
+pub struct SpanMiss<'c> {
+    /// The tool, or the dependency a tool needs (`needed_by`).
+    pub tool: &'c str,
+    /// The unit's version of it.
+    pub version: forge_core::version::Version,
+    /// The first version the tool file covers.
+    pub from: &'c forge_core::version::Version,
+    /// The first version past what it covers; `None`: every later one.
+    pub to: Option<&'c forge_core::version::Version>,
+    /// The tool that needs this one (a language) from `from` (`needs`); `None`: the span is the tool's own.
+    pub needed_by: Option<&'c ToolId>,
+    /// The codes a rule runs of the tool, all of them newer than the unit's version (06.52): `from` is the oldest
+    /// release that has the first; empty: the span is the tool's.
+    pub codes: Vec<&'c str>,
+}
+
+impl std::fmt::Display for SpanMiss<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let (tool, version, from) = (self.tool, &self.version, self.from);
+        if let [first, rest @ ..] = self.codes.as_slice() {
+            let more = if rest.is_empty() { String::new() } else { format!(" (and {} more)", rest.len()) };
+            return write!(f, "the project's {tool} is {version}; {first}{more} needs {tool} {from} or later");
+        }
+        if let Some(by) = self.needed_by {
+            return write!(f, "the project's {tool} is {version}; Forge's {by} needs {from} and later");
+        }
+        match self.to {
+            None => write!(f, "the project's {tool} is {version}; Forge covers {from} and later"),
+            Some(to) => write!(f, "the project's {tool} is {version}; Forge covers {from} to before {to}"),
+        }
+    }
 }
 
 /// An enforcement's state in one unit.
@@ -180,12 +220,30 @@ pub struct RuleInUnit<'c> {
     pub enforcements: Vec<EnforcementHere<'c>>,
 }
 
-impl RuleInUnit<'_> {
+impl<'c> RuleInUnit<'c> {
     /// Whether it needs its unit's type service (06.126, 09.29): an enforcement in effect here that asks a code
     /// question (an `ast-grep` `where`), or a `typecheck` run of a language a type-service tool serves.
     pub fn asks_types(&self) -> bool {
         let served = self.scope.language().is_some_and(|l| l.types.is_some());
         self.enforcements.iter().any(|e| e.in_effect() && e.enforcement.asks_types(served))
+    }
+
+    /// The tools whose type service it needs here: its language's when it asks types, and each tool an enforcement
+    /// in effect calls an operation of that a server serves (06.155).
+    pub fn type_tools(&self, catalog: &'c forge_packs::Catalog) -> Vec<&'c ToolId> {
+        let language = self.scope.language().and_then(|l| l.types.as_ref()).map(|(t, _)| t);
+        let served =
+            self.enforcements.iter().filter(|e| e.in_effect()).flat_map(|e| e.enforcement.actions()).filter_map(|a| {
+                match a {
+                    Action::Tool { tool, op, .. } => {
+                        catalog.tool(tool).and_then(|t| t.operations.get(op)?.served.as_ref()).map(|_| tool)
+                    }
+                    _ => None,
+                }
+            });
+        let mut out: Vec<&ToolId> = language.filter(|_| self.asks_types()).into_iter().chain(served).collect();
+        out.dedup();
+        out
     }
 }
 
@@ -258,6 +316,17 @@ pub struct PlannedCapability<'c> {
     pub placement: Placement<'c>,
 }
 
+/// A catalogue in the plan.
+#[derive(Debug, Clone)]
+pub struct PlannedCatalogue<'c> {
+    /// The catalogue.
+    pub catalogue: &'c Catalogue,
+    /// Whom it binds (05.94).
+    pub binding: Binding,
+    /// Where it is active.
+    pub placement: Placement<'c>,
+}
+
 /// A setup in the plan: where it may be open (05.67); whether an action has something to do is apply's to judge.
 #[derive(Debug, Clone)]
 pub struct PlannedSetup<'c> {
@@ -291,13 +360,14 @@ pub struct Plan<'f, 'c> {
     policies: BTreeMap<RuleId, PlannedPolicy<'c>>,
     norms: Vec<PlannedNorm<'c>>,
     capabilities: BTreeMap<CapabilityId, PlannedCapability<'c>>,
+    catalogues: BTreeMap<CatalogueId, PlannedCatalogue<'c>>,
     setups: BTreeMap<SetupId, PlannedSetup<'c>>,
     tool_off: Vec<PlannedToolOff<'c>>,
     inputs: ConditionInputs,
 }
 
 impl<'f, 'c> Plan<'f, 'c> {
-    /// Plans `level` over `facts` with `decisions`, asking `tools` where each tool is configured (04.47, R88). Without
+    /// Plans `level` over `facts` with `decisions`, asking `tools` where each tool is configured (04.47). Without
     /// the tool table (the user level: [`Decisions::none`] and [`ProjectFacts::user_level`]) pass
     /// [`EveryToolConfigured`](crate::EveryToolConfigured).
     pub fn build(
@@ -323,7 +393,10 @@ impl<'f, 'c> Plan<'f, 'c> {
             .collect();
         let mut placed = placer.placements(decisions, &facts.judge(Moment::Plan, &state), &items).into_iter();
         let mut rules: BTreeMap<RuleId, PlannedRule<'c>> = BTreeMap::new();
-        for (rule, (binding, placement)) in catalog.rules().zip(placed.by_ref()) {
+        for (rule, (binding, mut placement)) in catalog.rules().zip(placed.by_ref()) {
+            // 06.158: not where a tool it runs or is about is outside its span
+            within_spans(facts, &mut placement, &rule.all_tools().collect::<Vec<_>>());
+            within_codes(facts, &mut placement, rule);
             rules.insert(rule.id.clone(), PlannedRule { rule, binding, placement, units: Vec::new() });
         }
         let policies: BTreeMap<RuleId, PlannedPolicy<'c>> = catalog
@@ -348,7 +421,9 @@ impl<'f, 'c> Plan<'f, 'c> {
         let mut tool_off = Vec::new();
         for pack in catalog.packs() {
             for (index, norm) in pack.norms.iter().enumerate() {
-                let placement = placer.place(&Owner::Pack(pack.id.clone()), &norm.when, &judge);
+                let mut placement = placer.place(&Owner::Pack(pack.id.clone()), &norm.when, &judge);
+                // 06.158: not where a tool it is about is outside its span
+                within_spans(facts, &mut placement, &norm.tools.iter().collect::<Vec<_>>());
                 norms.push(PlannedNorm { pack, index, norm, placement });
             }
             if let Some(at) = activation.at(&pack.id) {
@@ -371,13 +446,28 @@ impl<'f, 'c> Plan<'f, 'c> {
             })
             .collect();
         let items: Vec<Item<'c>> = catalog
+            .catalogues()
+            .map(|c| Item::new(Decidable::Catalogue, &c.id, &c.provenance, When::Plan(&c.when), &c.replaces))
+            .collect();
+        let catalogues = catalog
+            .catalogues()
+            .zip(placer.placements(decisions, &judge, &items))
+            .map(|(catalogue, (binding, placement))| {
+                (catalogue.id.clone(), PlannedCatalogue { catalogue, binding, placement })
+            })
+            .collect();
+        let items: Vec<Item<'c>> = catalog
             .setups()
             .map(|s| Item::new(Decidable::Setup, &s.id, &s.provenance, When::Plan(&s.when), &s.replaces))
             .collect();
         let setups = catalog
             .setups()
             .zip(placer.placements(decisions, &judge, &items))
-            .map(|(setup, (binding, placement))| (setup.id.clone(), PlannedSetup { setup, binding, placement }))
+            .map(|(setup, (binding, mut placement))| {
+                // 06.158: not where a tool it adds or runs is outside its span
+                within_spans(facts, &mut placement, &setup.tools());
+                (setup.id.clone(), PlannedSetup { setup, binding, placement })
+            })
             .collect();
         drop(judge);
 
@@ -390,6 +480,7 @@ impl<'f, 'c> Plan<'f, 'c> {
             policies,
             norms,
             capabilities,
+            catalogues,
             setups,
             tool_off,
             inputs: ConditionInputs::of(catalog, facts.files()),
@@ -429,7 +520,7 @@ impl<'f, 'c> Plan<'f, 'c> {
             .rules()
             .filter(|r| only(&r.rule.id))
             .flat_map(|r| r.units.iter())
-            .filter(|u| u.asks_types())
+            .filter(|u| !u.type_tools(self.facts.catalog()).is_empty())
             .map(|u| self.facts.units().get(u.unit).dir().to_owned())
             .collect();
         out.sort();
@@ -465,6 +556,11 @@ impl<'f, 'c> Plan<'f, 'c> {
     /// A capability.
     pub fn capability(&self, id: &CapabilityId) -> Option<&PlannedCapability<'c>> {
         self.capabilities.get(id)
+    }
+
+    /// Every catalogue, by id, active or not.
+    pub fn catalogues(&self) -> impl Iterator<Item = &PlannedCatalogue<'c>> {
+        self.catalogues.values()
     }
 
     /// Every setup, by id, placed or not.
@@ -662,5 +758,122 @@ impl<'c> Placer<'_, 'c> {
             Some(pack) => Effect::NotInEffect(NotInEffect::ExtensionInactive(pack)),
             None => Effect::InEffect,
         }
+    }
+}
+
+/// `placement` without the units where one of `tools` is outside its span (06.158); inactive, with the first miss,
+/// when none is left.
+fn within_spans<'c>(facts: &ProjectFacts<'c>, placement: &mut Placement<'c>, tools: &[&'c ToolId]) {
+    let Placement::Active { at, .. } = placement else { return };
+    let missed: Vec<(UnitId, SpanMiss<'c>)> = at
+        .units(facts.units())
+        .filter_map(|u| tools.iter().find_map(|t| outside_span(facts, t, u)).map(|m| (u, m)))
+        .collect();
+    let Some((_, first)) = missed.first() else { return };
+    let out = Where::Units(missed.iter().map(|(u, _)| *u).collect());
+    match at.minus(&out, facts.units()) {
+        Some(left) => *at = left,
+        None => *placement = Placement::Inactive(Inactivity::OutsideSpan(first.clone())),
+    }
+}
+
+/// The unit's version of `tool` when its tool file's span does not cover it (06.158): the version the unit's
+/// dependency on the tool's package resolves to (03.25); none when the unit does not depend on it, or its version
+/// cannot be read.
+fn outside_span<'c>(facts: &ProjectFacts<'c>, tool: &'c ToolId, unit: UnitId) -> Option<SpanMiss<'c>> {
+    let catalog = facts.catalog();
+    let spec = catalog.tool(tool)?;
+    // the tools it needs (a language) first: below their floor, it does not apply at all
+    let needed = spec.needs.iter().find_map(|n| {
+        let version = dep_version(facts, unit, &n.ecosystem, &n.name)?;
+        (version < n.from).then(|| SpanMiss {
+            tool: &n.name,
+            version,
+            from: &n.from,
+            to: None,
+            needed_by: Some(&spec.id),
+            codes: Vec::new(),
+        })
+    });
+    if needed.is_some() {
+        return needed;
+    }
+    let spans = &spec.versions.as_ref()?.spans;
+    let (first, last) = (spans.first()?, spans.last()?);
+    let version = unit_version(facts, spec, unit)?;
+    let covered = version >= first.from && last.to.as_ref().is_none_or(|to| version < *to);
+    (!covered).then(|| SpanMiss {
+        tool: tool.as_str(),
+        version,
+        from: &first.from,
+        to: last.to.as_ref(),
+        needed_by: None,
+        codes: Vec::new(),
+    })
+}
+
+/// 06.52: a rule whose every enforcement is a tool's codes, all of them newer than a unit's version of the tool,
+/// is not in that unit.
+fn within_codes<'c>(
+    facts: &ProjectFacts<'c>,
+    placement: &mut Placement<'c>,
+    rule: &'c forge_packs::model::items::Rule,
+) {
+    let Placement::Active { at, .. } = placement else { return };
+    let checks: Vec<_> = rule.enforce.iter().map(|e| e.tool_check()).collect();
+    if checks.is_empty() || checks.iter().any(Option::is_none) {
+        return;
+    }
+    let catalog = facts.catalog();
+    let miss = |unit: UnitId| -> Option<SpanMiss<'c>> {
+        let mut found = None;
+        for check in checks.iter().flatten() {
+            let spec = catalog.tool(&check.tool)?;
+            let version = unit_version(facts, spec, unit)?;
+            let too_new: Vec<(&'c str, &'c forge_core::version::Version)> = check
+                .codes
+                .iter()
+                .map(|c| spec.codes.since.get(c).filter(|s| version < **s).map(|s| (c.as_str(), s)))
+                .collect::<Option<_>>()?;
+            let (_, from) = *too_new.first()?;
+            found = Some(SpanMiss {
+                tool: spec.id.as_str(),
+                version,
+                from,
+                to: None,
+                needed_by: None,
+                codes: too_new.iter().map(|(c, _)| *c).collect(),
+            });
+        }
+        found
+    };
+    let missed: Vec<(UnitId, SpanMiss<'c>)> = at.units(facts.units()).filter_map(|u| miss(u).map(|m| (u, m))).collect();
+    let Some((_, first)) = missed.first() else { return };
+    let out = Where::Units(missed.iter().map(|(u, _)| *u).collect());
+    match at.minus(&out, facts.units()) {
+        Some(left) => *at = left,
+        None => *placement = Placement::Inactive(Inactivity::OutsideSpan(first.clone())),
+    }
+}
+
+/// The version a unit's dependency on `tool`'s package resolves to (03.25); `None` without one, or unreadable.
+fn unit_version(
+    facts: &ProjectFacts<'_>,
+    tool: &forge_packs::model::support::Tool,
+    unit: UnitId,
+) -> Option<forge_core::version::Version> {
+    tool.packages.iter().find_map(|(eco, name)| dep_version(facts, unit, eco, name))
+}
+
+/// The version a unit's dependency `name` of `ecosystem` resolves to; `None` without one, or unreadable.
+fn dep_version(
+    facts: &ProjectFacts<'_>,
+    unit: UnitId,
+    ecosystem: &forge_packs::ids::EcosystemId,
+    name: &str,
+) -> Option<forge_core::version::Version> {
+    match &facts.deps(unit).of(ecosystem)?.get(&facts.normalise(ecosystem, name))?.version {
+        crate::deps::DepVersion::Known(v) => Some(v.clone()),
+        crate::deps::DepVersion::Unreadable => None,
     }
 }

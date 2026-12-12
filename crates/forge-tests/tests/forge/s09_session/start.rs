@@ -65,13 +65,13 @@ fn s09_26_each_exposed_tool_dir_is_added_to_the_path_in_the_env_file() {
     let p = forge_tests::fixtures::python_shop(&[]);
     p.session().session_start("startup");
     let env = fs::read_to_string(p.env_file()).unwrap_or_default();
-    let prefix = format!("export PATH={}/path/", p.cache_root().display());
+    let prefix = format!("export PATH={}/launch/", p.cache_root().display());
     let path_lines: Vec<&str> = env.lines().filter(|l| l.starts_with("export PATH=")).collect();
     assert!(!path_lines.is_empty(), "no PATH line in the env file:\n{env}");
     for line in &path_lines {
         assert!(line.starts_with(&prefix) && line.ends_with(":$PATH"), "unexpected PATH line {line}");
     }
-    assert!(path_lines.iter().any(|l| l.contains("/path/ruff:")), "ruff is not exposed:\n{env}");
+    assert!(path_lines.iter().any(|l| l.contains("/launch/ruff:")), "ruff is not exposed:\n{env}");
 }
 
 #[test]
@@ -79,7 +79,7 @@ fn s09_27_personal_layers_are_given_by_variable_or_by_option() {
     let p = Project::new();
     p.file("pyproject.toml", "[project]\nname = \"shop\"\nversion = \"0\"\nrequires-python = \">=3.12\"\n");
     p.file("shop.py", "def total(xs: list[int]) -> int:\n    return sum(xs)\n");
-    // ty is configured, so its personal rule is in effect and has a layer (04.86, 06.68; R198).
+    // ty is configured, so its personal rule is in effect and has a layer (04.86, 06.68).
     p.file("ty.toml", "[rules]\n");
     p.forge_yaml("decisions:\n  python/ruff: personal\n  python/ty: personal\n");
     p.personal_yaml("decisions:\n  python/ruff: personal\n  python/ty: personal\n");
@@ -113,7 +113,7 @@ fn s09_28_without_an_env_file_the_variables_go_in_the_context() {
     let r = p.session().env_remove("CLAUDE_ENV_FILE").session_start("startup");
     let context = r.context().unwrap_or_default();
     assert!(context.contains("TY_CONFIG_FILE"), "{context}");
-    assert!(context.contains(&format!("{}/path/", p.cache_root().display())), "{context}");
+    assert!(context.contains(&format!("{}/launch/", p.cache_root().display())), "{context}");
 }
 
 #[test]

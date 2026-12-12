@@ -62,6 +62,8 @@ pub struct Check<'a, 'f, 'c> {
     pub only: Option<&'a BTreeSet<RuleId>>,
     /// The advice already shown this turn (09).
     pub ledger: &'a AdviceLedger,
+    /// Whether an operation a running server serves is asked to it (06.155); else its command line runs.
+    pub served: bool,
 }
 
 impl std::fmt::Debug for Check<'_, '_, '_> {
@@ -89,6 +91,8 @@ pub struct RunResult {
     pub not_applicable: BTreeSet<RuleId>,
     /// The files fixes changed (they are the agent's change from now on).
     pub rewrote: Vec<String>,
+    /// The files a silent action rewrote in place (an after-edit run's formatter, 08.24), and what rewrote them.
+    pub formatted: Vec<(String, String)>,
     /// Each rule with a shown finding that has a hint, and its hint, in the order the rules' findings are shown:
     /// the agent reads it once, after the rule's findings (04.18).
     pub hints: Vec<(RuleId, String)>,
@@ -115,6 +119,7 @@ impl RunResult {
             checked: BTreeSet::new(),
             not_applicable: BTreeSet::new(),
             rewrote: Vec::new(),
+            formatted: Vec::new(),
             hints: Vec::new(),
             timings: Vec::new(),
         }
@@ -203,6 +208,7 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
             deadline: seat.deadline,
             types: seat.types,
             shared: seat.shared,
+            overlay: None,
         }
     }
 
@@ -220,7 +226,7 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
         let branch = self.branch_coverage(policy, &ground, &coverage)?;
         let mut planned = self.prepare(policy, &coverage, branch.as_ref().and_then(|b| b.as_ref().ok()));
         let deadline = std::time::Instant::now() + policy.budget;
-        let types = crate::types::RunTypes::new(self.world, root);
+        let types = crate::types::RunTypes::new(self.world, root, self.served);
         let shared = SharedRuns::default();
         let seat = Seat { root, scratch, policy, trigger: request.trigger(), deadline, types: &types, shared: &shared };
         if let Coverage::Change(change) = &mut coverage {

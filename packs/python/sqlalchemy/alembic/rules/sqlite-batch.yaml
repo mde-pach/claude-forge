@@ -83,3 +83,4 @@ tests:
               # op.alter_column("users", "nick", nullable=False)
               op.create_index("ix_users_team_id", "users", ["team_id"])
   deps: [{ecosystem: pypi, name: sqlalchemy, version: 2.0.59}]
+tools: [alembic]

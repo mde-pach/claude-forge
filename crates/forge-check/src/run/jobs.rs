@@ -3,7 +3,9 @@
 use forge_model::{EnforcementHere, Judge, ProjectFacts, RuleInUnit};
 use forge_packs::model::files::FilesCheck;
 use forge_packs::model::grep::Grep;
-use forge_packs::model::items::{Action, AstGrep, BaseRef, Enforcement, FilesVia, PatternMode, Phase, Rule, RunCheck};
+use forge_packs::model::items::{
+    Action, AstGrep, BaseRef, Enforcement, FilesVia, PatternMode, Phase, Rule, RunCheck, ScopeFiles,
+};
 use forge_packs::model::keys::Keys;
 use forge_packs::model::support::RoleMarker;
 use forge_packs::model::values::{FilePattern, FilePatterns, Polarity};
@@ -153,7 +155,19 @@ impl<'c> Check<'_, '_, 'c> {
         if !at.judge.eval(&r.when, unit.ru.unit).holds() {
             return KindJob::skipped(Skip::Unmet(None));
         }
-        let (mode, voice, mut files, mut due) = self.run_mode(at.policy, at.coverage, r, (&unit.data.dir, &unit.files));
+        // a rule with no scope and a `when_changed` judges only those files: it is due when one changes (04.76)
+        let unscoped = unit.rule.scope.language.is_none() && matches!(unit.rule.scope.files, ScopeFiles::All);
+        let dir = unit.data.dir.as_str();
+        let watched = |fs: &[String]| -> Vec<String> {
+            fs.iter().filter(|p| matches_patterns(self.facts(), &r.when_changed, dir, p)).cloned().collect()
+        };
+        let (files, deleted) = if unscoped && !r.when_changed.is_empty() {
+            (watched(&unit.files), watched(&unit.deleted))
+        } else {
+            (unit.files.clone(), unit.deleted.clone())
+        };
+        let in_scope = (dir, files.as_slice(), deleted.as_slice());
+        let (mode, voice, mut files, mut due) = self.run_mode(at.policy, at.coverage, r, in_scope);
         if mode == ActionMode::Files {
             match &r.files_via {
                 FilesVia::Changed => {}
@@ -183,7 +197,9 @@ impl<'c> Check<'_, '_, 'c> {
     fn files_job(&self, unit: &UnitJobs<'_, 'c>, f: &'c FilesCheck, at: &EnforcementAt<'_, '_, 'c>) -> KindJob<'c> {
         let mut files = unit.files.clone();
         files.extend(unit.deleted.iter().cloned());
-        let not_due = (files.is_empty() && at.coverage.change().is_some()).then(|| Done::of(RuleRun::NotDue));
+        let one_edit = at.policy.phase_mode == PhaseMode::AfterEdit && f.form.across_files();
+        let not_due =
+            ((files.is_empty() && at.coverage.change().is_some()) || one_edit).then(|| Done::of(RuleRun::NotDue));
         let mut on_branch = false;
         if let (Some(bc), BaseRef::Branch) = (at.branch, f.base) {
             files = self.files_in_scope(unit.ru, bc);
@@ -202,13 +218,13 @@ impl<'c> Check<'_, '_, 'c> {
     }
 
     /// Which action a due `run` enforcement runs, how its output is taken, its files, and whether it is due (08.22,
-    /// 08.23, 08.24).
+    /// 08.23, 08.24); `files` and `deleted`: the changed files in its scope, there and deleted.
     fn run_mode(
         &self,
         policy: &RunPolicy,
         coverage: &Coverage,
         r: &RunCheck,
-        (unit_dir, files): (&str, &[String]),
+        (unit_dir, files, deleted): (&str, &[String], &[String]),
     ) -> (ActionMode, Voice, Vec<String>, bool) {
         let facts = self.facts();
         let Some(change) = coverage.change() else {
@@ -224,7 +240,7 @@ impl<'c> Check<'_, '_, 'c> {
             .collect();
         let triggered = !r.when_changed.is_empty()
             && change.changed.iter().any(|p| matches_patterns(facts, &r.when_changed, unit_dir, p));
-        let due = !files.is_empty() || triggered || !configs.is_empty();
+        let due = !files.is_empty() || !deleted.is_empty() || triggered || !configs.is_empty();
         let in_edit = policy.phase_mode == PhaseMode::AfterEdit;
         let voice =
             if in_edit && traits(r.phase).in_edit == InEdit::Silently { Voice::Silent } else { Voice::Reported };
@@ -255,9 +271,7 @@ fn matches_patterns(facts: &ProjectFacts<'_>, patterns: &FilePatterns, unit_dir:
                 };
                 (*polarity, glob.is_match(p))
             }
-            FilePattern::Role { polarity, role } => {
-                (*polarity, facts.roles().get(role).is_some_and(|r| r.matches(facts.files(), facts.units(), path)))
-            }
+            FilePattern::Role { polarity, role } => (*polarity, facts.has_role(path, role)),
         };
         if m {
             hit = polarity == Polarity::Include;

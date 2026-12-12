@@ -2,7 +2,7 @@
 
 Forge's behaviour tests. They run the real `claude-forge` binary through its command line and the hook protocol,
 with real pinned tools. They never import a `forge_*` crate, so changing Forge's internals never changes a test
-(ADR 0007, PLAN §7).
+(ADR 0007).
 
 ## Running
 
@@ -44,7 +44,7 @@ cannot be had, the case fails (spec 02.67).
 
 ## The capability selector
 
-Tests never call the real capability selector and never need its key (R0 164). `Selector::start()` runs a loopback
+Tests never call the real capability selector and never need its key. `Selector::start()` runs a loopback
 selector in the test process: it speaks the protocol the shipped configuration names
 (`crates/forge-capabilities/data/selector.yaml`), answers each statement the value the test scripts (`answers`,
 `always`, `omits`; 0 otherwise; `status` and `body` for failures) and records every request (`calls`, `one_call`).

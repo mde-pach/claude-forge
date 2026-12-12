@@ -232,7 +232,7 @@ fn nonroot_rule() -> Value {
 #[test]
 fn s02_44_code_of_a_composed_pack_only() {
     // the composition limit binds bundled packs only: a project pack's item may name any bundled code entry,
-    // whether or not its pack composes the declaring pack (02.44, R125)
+    // whether or not its pack composes the declaring pack (02.44)
     let p = Project::new();
     p.pack(&Pack::new("acme").rule("nonroot", nonroot_rule()));
     p.assert_loads();

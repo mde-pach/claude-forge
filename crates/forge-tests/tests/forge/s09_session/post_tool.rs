@@ -117,6 +117,34 @@ fn s09_59_an_after_edit_run_judges_against_the_base_and_writes_fixes() {
     assert_eq!(p.read("b.txt"), "x DONE\n", "the fix was not written at once");
 }
 
+const SPACE_EQUALS: &str = r#"
+description: Assignments have spaces around their equals sign.
+enforce:
+  - run:
+      phase: format
+      whole: {shell: "! grep -l 'x=1' {files}"}
+      files: {shell: "perl -pi -e 's/x=1/x = 1/' {files}"}
+tests:
+  match: [{files: {app.py: "x=1\n"}}]
+"#;
+
+#[test]
+fn s09_59_b_a_formatters_rewrite_is_said_after_a_bash_edit() {
+    // after a Bash edit Claude Code says nothing of what a hook rewrote; after an Edit or Write it says it itself
+    let p = ready(&[Pack::new("acme").rule("spaced", SPACE_EQUALS)]);
+    let s = p.session();
+    s.prompt("write files");
+
+    let bash = s.bash_through("printf 'x=1\\n' > a.py && printf 'y\\n' > b.py");
+    let write = s.write_through("c.py", "x=1\n");
+
+    assert_eq!(p.read("a.py"), "x = 1\n", "the formatter did not run");
+    bash.post.has_context("`a.py` was formatted with acme/spaced.");
+    bash.post.context_lacks("b.py");
+    assert_eq!(p.read("c.py"), "x = 1\n", "the formatter did not run");
+    write.post.context_lacks("formatted");
+}
+
 #[test]
 fn s09_60_outside_and_scratch_files() {
     let p = ready(&[Pack::new("acme").rule("no-todo", TODO_RULE).rule("scratch", SCRATCH_FIXME)]);
@@ -165,6 +193,35 @@ fn s09_63_a_clean_run_gives_nothing() {
     let c = s.write_through("a.txt", "all good\n");
     c.post.no_opinion();
     c.batch.no_opinion();
+}
+
+/// A rule whose check fails (exit 3, a Forge failure, 08.33) while `broken` exists, saying why on stderr.
+const BREAKS_RULE: &str = r#"
+description: Text files are checked.
+scope: {files: ["**/*.txt"]}
+enforce:
+  - run:
+      phase: lint
+      whole: {shell: "if [ -f broken ]; then echo 'config unreadable' >&2; exit 3; fi"}
+tests:
+  match: [{files: {a.txt: "x\n"}}]
+"#;
+
+#[test]
+fn s09_63_b_the_agent_is_told_once_which_rules_are_not_enforced_and_when_they_are_again() {
+    let p = ready(&[Pack::new("acme").rule("checked", BREAKS_RULE)]);
+    p.file("broken", "").commit("broken");
+    let s = p.session();
+    s.prompt("write");
+
+    let first = s.write_through("a.txt", "one\n");
+    first.post.has_context("Forge is not checking these rules now: acme/checked (");
+    first.post.has_context("config unreadable");
+    s.write_through("b.txt", "two\n").post.context_lacks("Forge is not checking");
+
+    fs::remove_file(p.path("broken")).expect("remove");
+    s.write_through("c.txt", "three\n").post.has_context("Forge checks every rule again.");
+    s.write_through("d.txt", "four\n").post.context_lacks("Forge checks every rule again.");
 }
 
 #[test]
@@ -283,4 +340,121 @@ fn s09_107_concurrent_hooks_never_lose_each_others_updates() {
     for i in 0..6 {
         batch.has_context(&format!("f{i}.txt:1"));
     }
+}
+
+/// A project of `n` files in the proportions of a real one: Python packages (two thirds), their docs, YAML configs
+/// and shell scripts, under nested directories; applied and committed.
+fn sized_project(n: usize) -> Project {
+    let p = Project::new();
+    p.file("pyproject.toml", "[project]\nname = \"shop\"\nversion = \"0\"\n");
+    // As in a real project, most modules use what they define; one in a hundred has dead code a whole-project tool
+    // reports, so the findings grow with the repository at a realistic rate.
+    for i in 0..n {
+        let (dir, file, text) = match i % 6 {
+            0..4 if i % 100 == 0 => (
+                format!("shop/p{}/m{}", i / 300, i / 20),
+                format!("f{i}.py"),
+                format!("def dead{i}() -> int:\n    return 1\n"),
+            ),
+            0..4 => (
+                format!("shop/p{}/m{}", i / 300, i / 20),
+                format!("f{i}.py"),
+                "def f() -> int:\n    return 1\n\n\nprint(f())\n".to_owned(),
+            ),
+            4 => (format!("docs/d{}", i / 50), format!("page{i}.md"), "# Page\n\nText.\n".to_owned()),
+            _ => (format!("deploy/c{}", i / 50), format!("conf{i}.yml"), "key: value\n".to_owned()),
+        };
+        p.file(&format!("{dir}/{file}"), &text);
+    }
+    p.file("shop/__init__.py", "").file("shop/edited.py", "def g() -> int:\n    return 1\n");
+    p.commit("init");
+    p.apply();
+    p.commit("apply");
+    p
+}
+
+/// Forge's own CPU time (the tools it ran aside) in the post-tool of one edit of `shop/edited.py`: the least of
+/// three edits, each after the one before was carried through.
+fn post_tool_cpu(p: &Project) -> u64 {
+    let log = p.tmp().join("debug.log");
+    let s = p.session().env("FORGE_DEBUG", &log.display().to_string());
+    s.session_start("startup");
+    (0..3)
+        .map(|i| {
+            let _ = fs::remove_file(&log);
+            s.write_through("shop/edited.py", &format!("def g() -> int:\n    return {i}\n"));
+            let text = fs::read_to_string(&log).expect("the debug log");
+            text.lines()
+                .map(|l| serde_json::from_str::<forge_tests::Value>(l).expect("a JSON line"))
+                .find(|l| l["forge"][0] == "hook" && l["forge"][1] == "post-tool")
+                .and_then(|l| l["cpu_ms"].as_u64())
+                .expect("the post-tool's CPU time")
+        })
+        .min()
+        .unwrap_or_default()
+}
+
+#[test]
+#[cfg(unix)]
+fn s09_112_a_hooks_own_work_after_an_edit_does_not_grow_with_the_repository() {
+    let (small, large) = (sized_project(500), sized_project(5000));
+
+    let (a, b) = (post_tool_cpu(&small), post_tool_cpu(&large));
+
+    eprintln!("post-tool CPU: {a} ms at 500 files, {b} ms at 5000");
+    // Ten times the files: Forge's own work stays within twice as much (listing the files is the only part that may
+    // grow, and it is small).
+    assert!(b <= 2 * a.max(25), "post-tool CPU: {a} ms at 500 files, {b} ms at 5000");
+}
+
+/// A pair: a changed `.py` file outside `tests/` needs a changed file under `tests/`.
+const UNTESTED: &str = r#"
+description: A change to code comes with a test.
+scope:
+  files: ['**/*.py', '!**/tests/**']
+severity: advice
+enforce:
+  - files:
+      pair:
+        changed: {compare: {comments: true}}
+        needs: [files: ["**/tests/**"]]
+        report: once
+      says: "UNTESTED {files}"
+tests:
+  match: [{files: {app.py: "x = 1\n"}}]
+  no_match: [{files: {app.py: "x = 1\n", tests/test_app.py: "def test_x():\n    pass\n"}}]
+"#;
+
+#[test]
+fn s09_59_c_a_check_across_the_changes_files_waits_for_stop() {
+    let p = ready(&[Pack::new("acme").rule("untested", UNTESTED)]);
+    p.file("app.py", "x = 1\n").file("tests/test_app.py", "def test_x():\n    assert True\n").commit("init");
+    let s = p.session();
+    s.prompt("change");
+    let edit = s.edit("app.py", "x = 1", "x = 2");
+    s.pre_tool(&edit);
+    p.file("app.py", "x = 2\n");
+    s.post_tool(&edit, json!({}));
+    s.batch_end(&[&edit]).context_lacks("UNTESTED");
+    let test = s.bash_through("printf '\\n\\ndef test_y():\\n    assert True\\n' >> tests/test_app.py");
+    test.batch.context_lacks("UNTESTED");
+
+    s.stop().context_lacks("UNTESTED");
+}
+
+#[test]
+fn s09_59_d_stop_judges_a_check_across_the_changes_files() {
+    let p = ready(&[Pack::new("acme").rule("untested", UNTESTED)]);
+    p.file("app.py", "x = 1\n").file("tests/test_app.py", "def test_x():\n    assert True\n").commit("init");
+    let s = p.session();
+    s.prompt("change");
+    s.write_through("app.py", "x = 2\n").batch.context_lacks("UNTESTED");
+
+    let stop = s.stop();
+
+    assert!(
+        stop.run.stdout.contains("UNTESTED app.py"),
+        "Stop does not report the untested change:\n{}",
+        stop.run.stdout
+    );
 }

@@ -91,8 +91,8 @@ chapter 06.
   (`//<path>` when the base is outside the home directory).
 - **10.22** Each permission policy decided by settings (chapter 04) adds its `permissions.deny` or
   `permissions.ask` entry; one decided by the hook adds none.
-- **10.23** At user level, sandbox policies add their entries to `~/.claude/settings.json`; at project level, to
-  `.claude/settings.local.json` as machine entries, whatever `--settings-local` says.
+- **10.23** Sandbox policies add their entries to `.claude/settings.local.json` as machine entries, whatever
+  `--settings-local` says.
 - **10.24** At project level, with an active capability, apply adds `permissions.allow` `Bash(claude-forge use *)`.
 - **10.25** A personal rule's entries are machine entries; a rule decided off adds none.
 
@@ -233,10 +233,9 @@ chapter 06.
 
 ### User level
 
-- **10.69** `forge apply --user` writes `~/.claude/settings.json` (the user level's permission and sandbox entries,
-  the always-written ask, the user hook entries), the reviewer definition, and `~/.claude/forge-user.lock`.
-- **10.70** The user level writes no norms file, tool config, include, block or server entry; a user-level pack
-  with an enforcement only the project level runs is reported with a warning.
+- **10.69** `forge apply --user` writes `~/.claude/settings.json` (the always-written ask and the user hook entries),
+  the reviewer definition, and `~/.claude/forge-user.lock`; no pack is active there (02.17).
+- **10.70** The user level writes no norms file, tool config, include, block, server, permission or sandbox entry.
 - **10.71** The user record's paths are relative to `~/.claude`.
 - **10.72** The launcher never reads the user record.
 

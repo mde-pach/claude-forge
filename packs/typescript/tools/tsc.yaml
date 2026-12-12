@@ -19,10 +19,9 @@
 #   not take TS6046), on every covered release. Type errors and tsconfig errors always start
 #   with the file (`src/a.ts(1,14): error TS2322`, `tsconfig.json(1,22): error TS5023`).
 #   NOTE: tsc prints them on stdout, not stderr.
-# - engine: a change's typecheck asks the repository's running types engine (§15) instead:
-#   tsserver's `fileReferences` names the files that import the changed ones (5.x and 6.x; the
-#   native server of 7.0 has no such request, so 7.0 runs tsc). A declaration file or a
-#   tsconfig/package.json change reaches the whole project: tsc. Lines as tsc prints them.
+# - served: 7.0's language server (`tsc --lsp`) answers typecheck-incremental file by file, for
+#   the files `--listFilesOnly` names; it has no `workspace/diagnostic` (`workspaceDiagnostics:
+#   false`, verified on 7.0.2). 6.x and earlier serve tsserver, not LSP: tsc runs.
 
 description: tsc, the TypeScript compiler of the project's `typescript` package
 source:
@@ -32,14 +31,42 @@ versions:
   verified: "7.0.2"
   ranges:
     - from: "4.0.2"
+      to: "5.0.0"
       source: "TypeScript 4.0 release notes: `--incremental` with `--noEmit` (typescriptlang.org/docs/handbook/release-notes/typescript-4-0.html)"
       ops:
         "typecheck": [--noEmit, -p, '{args}', --pretty, 'false']
-        "typecheck-incremental": [--noEmit, -p, tsconfig.json, --pretty, 'false', --incremental, --tsBuildInfoFile, '{args}']
+        "typecheck-incremental": [--noEmit, -p, tsconfig.json, --pretty, 'false', --incremental, --tsBuildInfoFile, '{state_dir}/tsc.tsbuildinfo']
+        "list-files": [-p, tsconfig.json, --listFilesOnly]
+      # one path in `extends`: Forge's layer goes in only where the project extends nothing
+      config:
+        locations:
+          - {file: tsconfig.json}
+        dialect: json
+        layering:
+          include: {file: tsconfig.json, key: extends, dot: true}
+        create: tsconfig.json
+    - from: "5.0.0"
+      source: "TypeScript 5.0 release notes: `extends` takes several configuration files (typescriptlang.org/docs/handbook/release-notes/typescript-5-0.html)"
+      ops:
+        "typecheck": [--noEmit, -p, '{args}', --pretty, 'false']
+        "typecheck-incremental": [--noEmit, -p, tsconfig.json, --pretty, 'false', --incremental, --tsBuildInfoFile, '{state_dir}/tsc.tsbuildinfo']
+        "list-files": [-p, tsconfig.json, --listFilesOnly]
 operations:
   "typecheck": {rest: true}
-  "typecheck-incremental": {rest: true}
+  # the native compiler's language server answers it file by file, the files those tsc checks (06.155): its
+  # suggestions (severity 4) are not tsc's diagnostics
+  "typecheck-incremental":
+    served:
+      by: tsc --lsp
+      ask: textDocument/diagnostic
+      files: list-files
+      line: "{path}({line},{column}): {level} TS{code}: {message}"
+      levels: {"1": error, "2": warning, "3": message}
+      fails: [error]
+  # the files a run checks, one absolute path per line
+  "list-files": {}
 usage: {exit: [1], pattern: "^error TS(5023|5025|6044|6046): "}
+errors: {stream: stdout, lines: 'error TS[0-9]+'}
 config:
   locations:
     - {file: tsconfig.json}

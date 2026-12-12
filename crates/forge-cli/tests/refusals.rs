@@ -190,34 +190,6 @@ mod s02_packs_activation {
         assert!(message.contains("flask"), "{issue:#}");
     }
     #[test]
-    fn s02_19_a_user_level_pack_holds_no_project_kinds() {
-        let rules = Project::new();
-        rules.pack(&Pack::new("mine").user_level().rule("marker", marker_rule()));
-        // the issue may be about the pack (its `rules/`) or the rule file: the spec names no file
-        rules.assert_refused_at(".forge/packs/mine/", "");
-
-        let norms = Project::new();
-        norms.pack(&Pack::new("mine").user_level().norm("Be kind."));
-        norms.assert_refused_at(".forge/packs/mine/pack.yaml", "/norms");
-
-        let roles = Project::new();
-        roles.pack(&Pack::new("mine").user_level().role("stuff", json!({"description": "Stuff.", "files": ["s/**"]})));
-        roles.assert_refused_at(".forge/packs/mine/", "");
-
-        let capability_when = Project::new();
-        let mut helper = capability("A helper procedure.", "Do it this way.\n");
-        helper["when"] = json!({"files": ["x"]});
-        capability_when.pack(&Pack::new("mine").user_level().capability("helper", helper));
-        capability_when.assert_refused_at(".forge/packs/mine/capabilities/helper.yaml", "/when");
-
-        // a `packs` atom is the one a user-level capability may use
-        let packs_atom = Project::new();
-        let mut helper = capability("A helper procedure.", "Do it this way.\n");
-        helper["when"] = json!({"packs": ["safety"]});
-        packs_atom.pack(&Pack::new("mine").user_level().capability("helper", helper));
-        packs_atom.assert_loads();
-    }
-    #[test]
     fn s02_6_ids_and_stems_are_lower_kebab_case() {
         let p = Project::new();
         p.pack(&marked("Acme"));
@@ -236,18 +208,6 @@ mod s02_packs_activation {
         let subtree = Project::new();
         subtree.pack(&Pack::new("one").when(json!({"packs": ["one/sub"]})).child(Pack::new("sub")));
         subtree.assert_refused_at(".forge/packs/one/pack.yaml", "/when");
-    }
-    #[test]
-    fn s02_17_a_child_naming_its_own_level_is_refused() {
-        let p = Project::new();
-        p.pack(&Pack::new("acme").child(Pack::new("sub").field("level", json!("project"))));
-        p.assert_refused_at(".forge/packs/acme/sub/pack.yaml", "/level");
-    }
-    #[test]
-    fn s02_18_a_user_level_pack_with_a_when_is_refused() {
-        let p = Project::new();
-        p.pack(&Pack::new("mine").user_level().when(json!({"files": ["x"]})));
-        p.assert_refused_at(".forge/packs/mine/pack.yaml", "/when");
     }
 }
 

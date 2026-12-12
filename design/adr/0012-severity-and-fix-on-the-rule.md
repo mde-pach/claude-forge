@@ -1,6 +1,6 @@
 # 12. Severity is the rule's, and `fix` is the one repair
 
-Status: accepted (R0, 2026-12-05)
+Status: accepted (2026-12-05)
 
 ## Context
 Whether a rule blocked depended on `advise` mode and on `forge_advise`/`forge_once` wrappers sniffed in shell text;

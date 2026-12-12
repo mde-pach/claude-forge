@@ -30,3 +30,4 @@ tests:
     - files:
         test_example.py: "import asyncio\n\nimport pytest\n\n\n@pytest.fixture\ndef loop_factory():\n    return asyncio.new_event_loop\n\n\ndef helper(event_loop) -> None:\n    pass\n"
   deps: [{ecosystem: pypi, name: pytest-asyncio, version: 1.5.0}, {ecosystem: pypi, name: pytest, version: 9.2.0}]
+tools: [pytest]

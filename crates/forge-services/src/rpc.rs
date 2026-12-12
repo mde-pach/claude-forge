@@ -11,7 +11,9 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use forge_core::world::proc::{Invocation, Proc};
-use forge_sdk::types::{self as sdk, Incoming, LanguageClients, LanguageConnection, ServerError, ServerLaunch, Wire};
+use forge_sdk::types::{
+    self as sdk, Incoming, LanguageClients, LanguageConnection, Listener, ServerError, ServerLaunch, Wire,
+};
 use serde_json::Value;
 
 use crate::child::{Child, Framing, Spawn, Stderr};
@@ -67,6 +69,9 @@ pub fn write_line(w: &mut (impl Write + ?Sized), msg: &Value) -> std::io::Result
 
 type Waiting = Arc<Mutex<HashMap<i64, Sender<Result<Value, String>>>>>;
 
+/// Who else hears the server's notifications (relayed clients, 06.133).
+type Listeners = Arc<Mutex<Vec<Listener>>>;
+
 /// What starting a connection needs beyond the launch.
 #[derive(Clone, Copy)]
 pub struct ClientWorld<'a> {
@@ -83,6 +88,7 @@ pub struct Connection {
     child: Child,
     wire: Arc<dyn Wire>,
     waiting: Waiting,
+    listeners: Listeners,
     next: AtomicI64,
     alive: Arc<AtomicBool>,
     waits: Waits,
@@ -101,6 +107,7 @@ impl Connection {
         let invocation = Invocation::new(program).args(args).cwd(&launch.root);
         let wire: Arc<dyn Wire> = Arc::from(wire);
         let waiting: Waiting = Arc::default();
+        let listeners: Listeners = Arc::default();
         let alive = Arc::new(AtomicBool::new(true));
         let spawn = Spawn {
             proc: world.proc,
@@ -110,7 +117,7 @@ impl Connection {
             reads: Framing::Frame,
         };
         let on_message = {
-            let (wire, waiting) = (wire.clone(), waiting.clone());
+            let (wire, waiting, listeners) = (wire.clone(), waiting.clone(), listeners.clone());
             move |input: &crate::child::Input, body: String| {
                 match wire.incoming(&serde_json::from_str(&body).unwrap_or(Value::Null)) {
                     Incoming::Request(reply) => {
@@ -119,6 +126,11 @@ impl Connection {
                     Incoming::Answer(id, answer) => {
                         if let Some(tx) = waiting.lock().ok().and_then(|mut w| w.remove(&id)) {
                             let _ = tx.send(answer);
+                        }
+                    }
+                    Incoming::Notice(method, params) => {
+                        if let Ok(mut l) = listeners.lock() {
+                            l.retain(|hear| hear(&method, &params));
                         }
                     }
                     Incoming::Other => {}
@@ -140,6 +152,7 @@ impl Connection {
             child,
             wire,
             waiting,
+            listeners,
             next: AtomicI64::new(0),
             alive,
             waits: *world.waits,
@@ -184,6 +197,12 @@ impl LanguageConnection for Connection {
 
     fn notify(&self, method: &str, params: Value) {
         self.send(method, params, false);
+    }
+
+    fn listen(&self, listener: Listener) {
+        if let Ok(mut l) = self.listeners.lock() {
+            l.push(listener);
+        }
     }
 }
 

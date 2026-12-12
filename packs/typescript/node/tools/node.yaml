@@ -24,3 +24,4 @@ versions:
         "eval": [-e]
 operations:
   "eval": {rest: true}
+errors: {stream: stderr}

@@ -5,14 +5,12 @@ use std::collections::BTreeMap;
 
 use serde_json::Value;
 
-use crate::ids::{PackId, RuleId};
+use crate::ids::RuleId;
 use crate::issues::{FileRef, ptr};
 use crate::load::{Ctx, Found};
 use crate::model::code::{Builtin, kind};
 use crate::model::condition::Site;
-use crate::model::items::{
-    DeciderRef, Decision, FileTool, Guard, Level, Pack, Policy, PolicyBody, SandboxEntry, SandboxValue, Via,
-};
+use crate::model::items::{DeciderRef, Decision, FileTool, Guard, Policy, PolicyBody, SandboxEntry, SandboxValue, Via};
 use crate::wire::policy as wp;
 
 pub(super) fn policy(id: RuleId, f: &Found, w: wp::PolicyFile, ctx: &mut Ctx<'_>) -> Option<Policy> {
@@ -146,14 +144,7 @@ fn sandbox_entry(s: &wp::SandboxEntry, p: String, f: &Found, ctx: &mut Ctx<'_>) 
 /// Two sandbox entries setting one key from packs at the same depth of one level (resolutions 93, 175): which
 /// one wins is not decided, unless both are lists (merged) or both set the same value. Entries of two levels go to two
 /// settings files.
-pub(super) fn check_sandbox_keys(
-    policies: &BTreeMap<RuleId, Policy>,
-    packs: &BTreeMap<PackId, Pack>,
-    ctx: &mut Ctx<'_>,
-) {
-    let level = |p: &Policy| {
-        p.provenance.owner.pack().and_then(|id| packs.get(id)).map_or(Level::Project, |pk| pk.activation.level())
-    };
+pub(super) fn check_sandbox_keys(policies: &BTreeMap<RuleId, Policy>, ctx: &mut Ctx<'_>) {
     let entries: Vec<(&RuleId, &Policy, &SandboxEntry)> = policies
         .iter()
         .filter_map(|(id, p)| match &p.body {
@@ -170,7 +161,7 @@ pub(super) fn check_sandbox_keys(
                 (SandboxValue::Literal(Value::Array(_)), SandboxValue::Literal(Value::Array(_)))
             );
             let differ = !lists && e.value != o.value;
-            let same_place = level(p) == level(other) && p.provenance.owner.depth() == other.provenance.owner.depth();
+            let same_place = p.provenance.owner.depth() == other.provenance.owner.depth();
             if same_os && differ && same_place {
                 ctx.issues.error(
                     &p.provenance.file,

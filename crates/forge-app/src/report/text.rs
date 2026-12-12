@@ -136,6 +136,7 @@ impl ServerLine {
 impl ToolsSection {
     fn text(&self, out: &mut String) {
         heading_list(out, "Missing tools", self.missing.iter().map(MissingTool::text));
+        heading_list(out, "Environments", self.environments.iter().cloned());
         heading_list(out, "Tool versions", self.versions.iter().cloned());
         if self.pins.is_empty() {
             out.push_str("Tool pins: as this Forge pins them\n");
@@ -173,6 +174,11 @@ impl Section {
                 let lines = c.active.iter().map(CapabilityLine::text).chain(inactive);
                 heading_list(out, &format!("Capabilities ({})", c.selector), lines);
             }
+            Section::Catalogues(v) => heading_list(
+                out,
+                "Catalogues",
+                v.iter().map(|c| format!("{} ({}): {} entries", c.id, c.reach, c.entries)),
+            ),
             Section::Setups(s) if s.open.is_empty() && s.notes.is_empty() => out.push_str("Setups: complete\n"),
             Section::Setups(s) => heading_list(
                 out,

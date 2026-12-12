@@ -38,3 +38,4 @@ versions:
 operations:
   "build": {rest: true}
 usage: {exit: [1], pattern: "^[Ee]rror: (unknown (shorthand )?flag|invalid argument .+ flag|flag needs an argument|specify one path to kustomization)"}
+errors: {stream: stderr, lines: '^Error: '}

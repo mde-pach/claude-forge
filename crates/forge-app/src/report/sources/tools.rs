@@ -38,7 +38,7 @@ impl Sources<'_, '_, '_> {
             .collect();
         let mut versions = self.table.version_lines(self.specs);
         versions.extend(self.unenforced_by_version());
-        ToolsSection { missing, versions, pins, replaced_tools }
+        ToolsSection { missing, versions, pins, replaced_tools, environments: self.environments.clone() }
     }
 
     /// 06.42: each installed release that no tool file covers, or that cannot do an operation an active rule

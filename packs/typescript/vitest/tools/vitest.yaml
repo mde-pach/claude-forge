@@ -36,6 +36,7 @@ operations:
   "test-changed": {rest: true}
   "test-files": {rest: true}
 usage: {exit: [1], pattern: "^CACError: Unknown option "}
+errors: {stream: stderr}
 diagnostics:
   lines:
     - {pattern: '^\s*FAIL +(\|[^|]*\| )?(?P<path>[^\s]+\.[A-Za-z]+)( |::|$)'}

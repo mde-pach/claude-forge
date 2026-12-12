@@ -82,7 +82,7 @@
 - **03.32** A machine fact is `unknown` at plan time and computed at run time on this machine.
 - **03.33** A repo fact has the same value at plan time and at run time on the same files.
 - **03.34** `forge status` and `forge explain` mark a machine fact's value `(this machine)`.
-- **03.35** Signals, dependency sources, locks and tool runs of all `ecosystem.yaml`s are ordered by `rank`. Ranks are unique per fact for signals and per ecosystem for dependency sources, locks and tool runs: two such entries with one rank are rejected, except a project pack's entry, which replaces the bundled entry of its rank.
+- **03.35** Signals, dependency sources and locks of all `ecosystem.yaml`s are ordered by `rank`. Ranks are unique per fact for signals and per ecosystem for dependency sources and locks: two such entries with one rank are rejected, except a project pack's entry, which replaces the bundled entry of its rank.
 - **03.36** A signal with `source` gives the first package that dependency source declares in the unit (or the places `in` names) that is one of the fact's values.
 
 ### Libraries
@@ -106,12 +106,46 @@
 - **03.45** A `part_of` naming an unknown role, or a cycle through `part_of`, is rejected.
 - **03.46** A role's tool config is read as data (INI, TOML, JSON, YAML, text); a code config gives only what its text, through steps, gives.
 - **03.47** A config value that is not a repository path (absolute, leaving the repository, a package resource) is dropped, or makes its part not apply when the value says `invalid: fail`, and shows its note under the role.
-- **03.48** Roles are computed once per command from the packs, the project layer, the tool configs and `forge.yaml`; every site uses the same effective patterns.
+- **03.48** Roles are computed once per command from the packs, the project layer, the tool configs and `forge.yaml`; every site uses the same effective patterns, and reads each file's roles from one index.
+- **03.64** A file's roles depend only on its path, the roles' effective patterns, the units and the vendored directories. The index is kept between commands under those inputs: while they are unchanged a command matches only the files listed since, drops the deleted ones, and answers exactly as matching every file would.
+- **03.65** What Forge observed of a repository file (its text's hash, and the first line each pattern matches) is kept between commands under the file's identity: its size, modification and change times, inode and mode. A file whose identity changed is read again, and its answers stand when its bytes did not change; a file modified within two seconds of when the memory was written is checked by its bytes. Every answer is the one reading the file now would give.
 - **03.49** A role is defined whether its pack is active or not; an item may name any loaded role.
 - **03.50** `forge status` lists each role an active item names, with each pattern's source (`default`, the config file, `forge.yaml`) and `matches no file here` for a role with no file.
 - **03.51** The engine names no role; it reads only these role markers, listed in the `marks` of any number of role files: `vendored` (vendored directories, 03.15), `non_source` (never a source: the `sources` atom), `excluded` (never part of a change, 08.5), `tests` (test files: the engine function `test-edits`, 04.72), `prose` (not read by `grep`, 04.32), `tool_cache` (left out of a base tree copy, 08.44), `type_environment` (a change restarts the type service, 06.128), `packaging` (a change rebuilds the session plan, 09.20) and `formatter_config` (a formatter's configuration: one newer than the formatted base copies drops them, 08.14). A mark outside this closed list is rejected.
 - **03.52** Files under a `.forge/`, `.git/` or `.claude/` directory, at any depth, are never project sources and are
   not roles.
+
+### Environments
+
+- **03.66** A unit's environment of an ecosystem is found once per run by the first `environments` entry for that
+  ecosystem whose `manager` is the value of the ecosystem's manager fact in the unit and whose `when` holds in the
+  unit or a unit above it (none: the ecosystem's own `environment.find`). Its ways are tried in order; the first that
+  finds a path gives the environment. When none does, an entry with `otherwise: default` tries the ecosystem's
+  `environment.find`, and one with `otherwise: none` (the default) finds no environment.
+- **03.67** A `var` way finds the directory its variable names, in the environment Forge read at startup; a relative
+  value is taken against the unit's directory, then each unit's above it, the first existing one. A `dir` way finds
+  the directory `path` in the unit, else in the nearest unit above it, holding `holds` when it names a file; a
+  `path` with `*`, `?` or `[` is a pattern of folder names (hidden ones too), each match tried in name order. A `file`
+  way finds the path written on the first line of the file `path` of the unit or a unit above it (relative to that
+  file's directory). An `ask` way runs `run` in the unit's directory and finds the path on the first line it prints;
+  a failure, an empty output, a missing program or a path that does not exist finds nothing. Where the ecosystem's
+  `environment` says `holds_project: true`, a path its own `find` gives is taken only where the unit's project, or a
+  package the unit declares, is installed in it (by the ecosystem's `modules` code, in the package directories the
+  probe gives: a distribution installed from the unit's directory or one above it, or one of the unit's declared
+  dependencies); otherwise the next path is tried. A manager entry's ways are not checked.
+- **03.68** An `ask` answer is kept across runs in `<state>/facts/` with the identities of its `inputs` (the `files`
+  of the unit and the units above it, the `machine` files, the values of the `vars`); it is run again only when one
+  of them changed. Forge never runs a manager's install, sync or lock command to find an environment.
+- **03.69** The ecosystem's `probe` (a `probe` code entry) turns the path found into the environment's root and its
+  values (the python pack's: the interpreter, its package directories and its `major.minor` version, asked of the
+  interpreter itself and kept by the interpreter's identity, as 06.12); without a probe, or where it answers nothing,
+  a directory found is the root, with no values, and a file found is no environment. The
+  environment's tools are in `<root>/<bin>`; an entry's `launch` (with `{tool}`) runs the unit's project tools
+  instead (06.18).
+- **03.70** An environment found is the one every reader of the project's environment uses in that run: tool
+  resolution (06.17), the type service's settings (06.121), installed versions (08.45), base copies (08.44), tool
+  templates (`{environment.<value>}`, 06.39) and providers (06.150). `forge status` names, per unit and ecosystem,
+  where it is and the way that found it, or `no environment found`.
 
 ### `ecosystem.yaml`
 
@@ -161,7 +195,7 @@ Combinators: `all: [Condition]`, `any: [Condition]`, `not: Condition`. A mapping
 | `files` | list of glob, or `{globs, in}` | plan | A file of the unit (of the places `in` names) matches one glob; a glob ending in `/` matches a directory holding a file. |
 | `sources` | list of glob | plan | A file of the unit matches one glob and is in no role marked `non_source`. |
 | `content` | `{files: [glob], pattern: regex}` | plan | A line of a matching file of at most 1 MiB matches the pattern (`^`, `$` anchor lines). |
-| `key` | `{file, at, is?, equals?, nonempty?, matches?}` | plan | `file` parses and holds the key path `at` (chapter 04 Formats; `""`: the file parses), of kind `is` (`string`, `list`, `table`, `bool`, `number`, `null`), equal to `equals`, non-empty, or with an item matching `matches`. |
+| `key` | `{file, at, format?, is?, equals?, nonempty?, matches?}` | plan | `file` parses (as `format`, absent: as its extension says) and holds the key path `at` (chapter 04 Formats; `""`: the file parses), of kind `is` (`string`, `list`, `table`, `bool`, `number`, `null`), equal to `equals`, non-empty, or with an item matching `matches`. |
 | `dep` | `{ecosystem \| source, name: name \| [name], version?: range}` | plan | One of the names is a dependency of the unit (with `source`: one that named dependency source declares, at its declared version), in the range. |
 | `declares` | dependency source name | plan | That source declares a dependency in the unit. |
 | `library` | ecosystem id | plan | The unit publishes a library to that ecosystem. |
@@ -169,11 +203,11 @@ Combinators: `all: [Condition]`, `any: [Condition]`, `not: Condition`. A mapping
 | `facts` | map fact → value \| [value] | the facts' | Each fact has one of its values in the unit. |
 | `packs` | list of pack id | plan | One of the packs is active in the unit. |
 | `roles` | list of role | plan | One of the roles matches a file of the unit. |
-| `rules` | list of rule id | plan | One of the rules is active in the unit and decided `project` or undecided (05.68); allowed only in a setup's and a setup action's `when`. |
+| `rules` | list of rule id | plan | One of the rules is active in the unit and decided `project` or undecided (05.68); allowed only in a norm's, a setup's and a setup action's `when`. |
 | `env` | `{var, matches?: regex}` | run | The variable is set, not empty, and its value matches. |
 | `local_file` | `{file, pattern?: regex}` | run | The file exists on this machine (git may ignore it) and a line matches. |
 
-`files`, `content`, `key`, `dep` and `local_file` take `in: [unit | project]` (default `[unit]`): the places looked in, in order; `unit` is the unit, `project` its project root. `files` takes it in its map form, `files: {globs: [glob], in: [unit | project]}`. `key` reads its file in the format its extension names (`toml`, `json`, `jsonc`, `yaml`, `ini`); another file is refused at load.
+`files`, `content`, `key`, `dep` and `local_file` take `in: [unit | project]` (default `[unit]`): the places looked in, in order; `unit` is the unit, `project` its project root. `files` takes it in its map form, `files: {globs: [glob], in: [unit | project]}`. `key` reads its file in its `format`, else the format its extension names (`toml`, `json`, `jsonc`, `yaml`, `ini`); a file with neither is refused at load.
 
 ### Sites
 
@@ -191,6 +225,7 @@ Combinators: `all: [Condition]`, `any: [Condition]`, `not: Condition`. A mapping
 | substitute `when` (06.26) | run | — |
 | reader `when` (06.71) | run | — |
 | signal `when` | run | `packs`, `roles` |
+| environment entry `when` (03.66) | run | `packs`, `roles` |
 | library entry `when` | plan | run atoms, `packs`, `roles`, `facts` |
 
 `rules` is allowed only at the two setup sites. No other condition site exists.
@@ -204,7 +239,7 @@ Combinators: `all: [Condition]`, `any: [Condition]`, `not: Condition`. A mapping
 | `signals` | map fact → list of Signal | no | Ways to set facts (any pack's facts). |
 | `dependencies` | list of Dependency source | no | Manifest keys that declare dependencies. |
 | `locks` | list of `{rank, ecosystem, lock, reader}` | no | Lock files (`lock`, a file name at the project root) and their `lock-reader`. |
-| `tool_runs` | list of Tool run | no | How a unit's installed tools run (chapter 06). |
+| `environments` | list of Environment entry | no | How each package manager's environment is found and its tools run (03.66). |
 | `workspaces` | Workspaces | no | How units are found. |
 | `libraries` | list of `{ecosystem, file, when}` | no | When a unit publishes a library; `key` atoms without `file` read `file`. |
 | `publish` | list of `{ecosystem, ci: [glob], matches: regex, files?: [path]}` | no | Evidence of publishing. |
@@ -223,9 +258,15 @@ Ecosystem:
 | `manager` | fact name | no | The fact naming a unit's package manager of this ecosystem. |
 | `installed` | `{manifest, format, name, version}` | no | How an installed package names itself and its version. |
 | `environment` | Environment | no | The project's installed environment (chapter 06). |
-| `install` | list of string | no | What installs a test project's dependencies (chapter 06). |
+| `install` | `{run: [string], into: path}` | no | What installs a test project's dependencies (`run`, its first word a tool Forge pins) and the directory it makes the environment in (04.83). |
 
-Environment: `dir`, `bin`, `marker` (a file making any directory one), `runtime: {exe, version, packages}`, `base: {as: link | packages, prepare: <prepare code name>}`.
+Environment: `find` (list of Way: the ecosystem's own lookup, 03.66), `holds_project` (boolean, default false:
+03.67), `bin` (its executables' directory under the root), `probe` (a `probe` code name, 03.69), `base: {as: link | packages, prepare: <prepare code name>}`.
+
+Way (one key): `var: {name}`, `dir: {path, holds?: file name}`, `file: {path}`,
+`ask: {run: [string], inputs?: {files?: [path], machine?: [path], vars?: [name]}}` (a `machine` path may start
+with `~` or `{config_dir}`, the machine's per-user configuration directory; a `vars` name ending in `*` names every
+variable it starts) (03.67).
 
 Signal:
 
@@ -250,7 +291,10 @@ Dependency source:
 | `replaces` | bool | no | Its declarations replace earlier sources' of the same name. |
 | `read` | list of `{key, form, skip?: [name]}` | yes | Keys (`*` any entry) and the `form` code reading each; `skip` names left out. |
 
-Tool run: `rank`, `ecosystem`, `manager` (a value of the ecosystem's manager fact; absent: any), `run` (list of string with `{tool}`), `runtime` (a runtime name: the entry launches only tools whose `project` source names that `runtime`, and an entry without it only tools that name none; 06.21).
+Environment entry: `ecosystem`, `manager` (a value of the ecosystem's manager fact, 03.8), `when` (Condition),
+`find` (list of Way), `otherwise` (`default` \| `none`; default `none`), `launch` (list of string with `{tool}`:
+how the unit's project tools run, 06.18), `runtime` (the runtime `launch` runs tools on; a tool whose `project`
+source names another runtime is never launched with it, 06.21).
 
 Workspaces:
 

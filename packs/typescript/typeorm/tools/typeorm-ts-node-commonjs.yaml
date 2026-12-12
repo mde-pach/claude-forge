@@ -40,3 +40,4 @@ operations:
   "migrate": {rest: true}
   "migrations-check": {rest: true}
 usage: {exit: [1], pattern: "^(Unknown arguments?|Missing required arguments?): "}
+errors: {stream: stderr}

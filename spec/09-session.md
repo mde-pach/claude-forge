@@ -90,17 +90,13 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
 
 ### Levels
 
-- **09.10** The project-level entries judge the project's policies; the user-level entries judge the user level's
-  policies, in any directory.
-- **09.11** Inside a project, the user-level command guard reads the project's facts and command models, and the
-  project's turn snapshot.
+- **09.10** The project-level entries judge the project's policies; the user-level entries judge none (02.17).
 - **09.12** With the user level applied, a call into Forge's internals is refused once, by the user level; the
   project-level entry gives no opinion on it.
 - **09.13** Without the user level applied, the project level refuses the same call with the same reason.
 - **09.14** With the user level applied, a permission request is reviewed once, by the user level.
-- **09.15** With the user level applied, the reviewer's calls, start and stop are handled by the user level only.
-- **09.16** A level's own deny or ask is given even when the other level gave no opinion; when both levels answer a
-  call, Claude Code takes the stricter (deny over ask over allow).
+- **09.15** With the user level applied, the reviewer's calls, start and stop are handled by the user level only; the
+  project level reads the verdict of a review it asked for.
 - **09.17** A hook resolves its project, its plans and its duties once per process.
 
 ### The session plan
@@ -109,10 +105,14 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
   active during the session applies from the next call.
 - **09.19** A project moved from one package manager to another during the session gets the new manager's command
   guard and loses the old one's at the next call.
-- **09.20** The session plan is rebuilt only when one of its inputs changed: the record, the whole of `forge.yaml`,
-  the personal file, a project pack or project item (`.forge/`), a file of a role marked `packaging`, or the files an
-  activation condition matched (a file the plan was built without that now matches counts as a change); otherwise
-  a hook reads it without planning.
+- **09.20** The session plan is rebuilt only when an answer it was built from changed: the bytes of the record,
+  `forge.yaml`, the personal file, a project pack or project item (`.forge/`) and the files of roles marked
+  `packaging`; the files a condition's globs match (a file the plan was built without that now matches counts); what
+  it read of the repository's files (each file read whole, and each pattern's first matching line in each file it
+  asked); and the tool table's answer for each tool and unit it asked. An edit that changes none of these answers
+  leaves the plan as it is; otherwise a hook reads it without planning.
+- **09.112** A hook's own work after an edit does not grow with the size of the repository: the tools it runs
+  aside, the same edit costs Forge about as much in a repository ten times larger.
 - **09.21** Without a record, the project has no active policy and the project-level hooks give no opinion on tool
   calls.
 - **09.22** The session plan fails to build when the packs do not load (a load error), `forge.yaml` or the personal
@@ -132,8 +132,8 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
   spaces, `<short hash> <subject>`.
 - **09.25** The SessionStart context holds repository facts only, besides the lines of 09.27–09.28: no pack, rule,
   tool or Forge state.
-- **09.26** For each tool the session plan puts on the agent's PATH (chapter 06), one `export PATH=<dir>:$PATH`
-  line is appended to `CLAUDE_ENV_FILE`.
+- **09.26** For each tool the session plan exposes (06.101), its launchers are written and one
+  `export PATH=<launcher dir>:$PATH` line is appended to `CLAUDE_ENV_FILE`.
 - **09.27** For each personal layer (chapter 06) of a tool that reads its config path from a variable, one
   `export <variable>='<path>'` line is appended to `CLAUDE_ENV_FILE`; for the other tools, the context tells the
   agent the option Forge passes (`run ruff with --config .forge/personal/tools/ruff.toml`).
@@ -228,7 +228,11 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
   never collected.
 - **09.58** At most the edit-files budget of files are judged per call; Stop judges the rest.
 - **09.59** The collected files are judged by an after-edit run against the turn's base (before the first
-  prompt, against HEAD), and the run's fixes are written to the files at once.
+  prompt, against HEAD), and the run's fixes are written to the files at once. A `files` check that judges a file
+  against the change's other files (`pair`, `related`) is not run there: the turn's other edits are not made yet, so
+  Stop judges it. After a Bash call, the files its
+  formatters rewrote are said as context, one line per formatter: `` `a.py` was formatted with ruff. `` (its tool,
+  else its rule); after an edit tool, Claude Code says it itself.
 - **09.60** A file an edit tool writes outside the repository is judged by an after-edit run with the project's rules
   (area `outside`, chapter 08), against its previous copy in the session's outside mirror, and its findings are
   given under its real path. The mirror takes the previous copy at the PreToolUse of the turn's first edit-tool call
@@ -237,7 +241,12 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
   temporary directories) is judged with area `scratch`: only by rules with `scope.scratch`, and never rewritten.
 - **09.61** A call with a `tool_use_id` gives no findings itself: they are held for its batch.
 - **09.62** A call without a `tool_use_id` gives its findings at once, as context.
-- **09.63** A clean run, a run skipped for a missing tool, and a Forge failure give nothing to the agent.
+- **09.63** A clean run gives nothing to the agent. A rule an after-edit run was due to judge and could not (its tool
+  cannot run here, its machine condition does not hold, its check could not start, its type service did not answer,
+  its tool failed: the note it gives, 08.29, 08.33) is not enforced; one it judged is enforced again. When a run
+  changes which rules are not enforced, the agent is told at once, as context, in one line: `Forge is not checking
+  these rules now: <rule> (<why>); ….`, or `Forge checks every rule again.` when none is left. The session store
+  keeps what it was last told.
 
 ### PostToolBatch (`batch-end`)
 
@@ -422,7 +431,7 @@ permission prompt of an `ask`, terminal sequences, and the notes `forge status` 
 | reviews | each review: key, prompt, state, reviewer id, start time, answers refused | until closed or the session's sweep |
 | verdicts | per ask key: verdict, reason | the session |
 | reviewers | the ids of the session's reviewers | the session |
-| told | norms given and retracted, capabilities given, the turn's capabilities, trigger memory (kept task texts, once keys) | the session |
+| told | norms given and retracted, capabilities given, the turn's capabilities, trigger memory (kept task texts, once keys), the rules told as not enforced and why (09.63) | the session |
 | behaviour counts | per agent and behaviour policy: counts by kind, last counted call, quiet period end | the session |
 | held findings | per `tool_use_id`: files judged, findings | until its batch ends, or the held-findings sweep |
 | Bash snapshots | per `tool_use_id`: before tree, or skipped (until its post-tool); the files its post-tool collected, when the plan has a type check and `FORGE_EDIT_TYPECHECK` is not `never` (until its post-tool-types) | as said, or the Bash sweep |

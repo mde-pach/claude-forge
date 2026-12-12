@@ -8,11 +8,14 @@ ecosystems:
     # an installed package (node_modules/<name>/package.json) names itself and its version
     installed: {manifest: package.json, format: json, name: name, version: version}
     environment:
-      dir: node_modules
+      # node_modules in the unit, else the nearest above it (a hoisted install); the project's
+      # tools are its .bin files, run on Node as their own lines say, whatever installed them
+      find:
+        - dir: {path: node_modules}
       bin: .bin
       base: {as: packages}
     # an example project's install, with Forge's Bun
-    install: [bun, install, --silent]
+    install: {run: [bun, install, --silent], into: node_modules}
     write_deps: package-json-deps
 facts:
   js.pm:
@@ -48,7 +51,8 @@ dependencies:
       - {key: devEngines.packageManager, form: pin}
 workspaces:
   packages: [package.json]
-  skip: [node_modules]
+  # installed packages, and test data (the sample packages a project's tests build or install)
+  skip: [node_modules, test, tests, testdata, fixtures, __fixtures__]
   members:
     - {file: package.json, format: jsonc, key: workspaces}
     - {file: package.json, format: jsonc, key: workspaces.packages}

@@ -52,6 +52,83 @@ fn s08_22_a_run_is_due_for_a_changed_file_in_scope_or_when_changed() {
     due.ran("t/lint");
 }
 
+/// A rule with no scope that runs when `legacy.cfg` changes, and reports it whenever it is there (the shape of
+/// typescript/eslint/flat-config-only).
+fn legacy_config_rule() -> Value {
+    json!({
+        "description": "No legacy.cfg.",
+        "enforce": [{"run": {
+            "phase": "lint",
+            "whole": {"shell": "[ ! -f legacy.cfg ] || { printf 'legacy.cfg: legacy config, move what it sets\\n'; false; }"},
+            "when_changed": ["legacy.cfg"],
+        }}],
+        "tests": {"match": [file_case("legacy.cfg", "x\n")]},
+    })
+}
+
+#[test]
+fn s08_22_d_a_rule_without_scope_is_due_only_when_its_when_changed_files_change() {
+    let p = grep_project(&[("legacy", legacy_config_rule())]);
+    p.file("app.txt", "x\n").file("legacy.cfg", "x\n").commit("init");
+    p.file("app.txt", "y\n").stage(&["app.txt"]);
+    p.check_changed().not_ran("t/legacy");
+
+    p.file("legacy.cfg", "y\n").stage(&["legacy.cfg"]);
+    p.check_changed().ran("t/legacy");
+}
+
+#[test]
+fn s08_22_e_an_edit_elsewhere_does_not_repeat_a_finding_about_an_untouched_file() {
+    let p = grep_project(&[("legacy", legacy_config_rule())]);
+    p.file("app.txt", "x\n").file("legacy.cfg", "x\n").commit("init");
+    p.apply();
+
+    let s = p.session();
+    s.prompt("edit");
+    for text in ["y\n", "z\n"] {
+        let cycle = s.write_through("app.txt", text);
+        cycle.batch.context_lacks("legacy config");
+    }
+}
+
+#[test]
+fn s08_22_f_a_whole_file_finding_about_an_untouched_file_is_dropped_after_an_edit() {
+    // due on any text file (its scope), it reports a file the edit did not touch, as `path: message` (04.74)
+    let mut rule = legacy_config_rule();
+    rule["scope"] = json!({"files": ["**/*.txt", "legacy.cfg"]});
+    rule["enforce"][0]["run"].as_object_mut().map(|r| r.remove("when_changed"));
+    let p = grep_project(&[("legacy", rule)]);
+    p.file("app.txt", "x\n").file("legacy.cfg", "x\n").commit("init");
+    p.apply();
+
+    let s = p.session();
+    s.prompt("edit");
+    let cycle = s.write_through("app.txt", "y\n");
+    cycle.batch.context_lacks("legacy config");
+}
+
+#[test]
+fn s08_22_b_a_deleted_file_in_scope_makes_a_run_due() {
+    let p = grep_project(&[("lint", shell_rule("lint", CLEAN_SHELL))]);
+    p.file("app.txt", "x\n").file("old.txt", "o\n").commit("init");
+    p.remove("old.txt").stage(&["old.txt"]);
+
+    let run = p.check_changed();
+
+    run.ran("t/lint");
+}
+
+#[test]
+fn s08_22_c_a_files_action_given_no_file_there_does_not_run() {
+    let p = one_rule(files_rule("lint", r#"for f in {files}; do echo "$f:1 judged"; done; exit 1"#));
+    p.file("a.txt", "a\n").file("b.txt", "b\n").commit("init");
+    p.remove("b.txt").stage(&["b.txt"]);
+
+    let run = p.check_changed();
+
+    run.success().not_ran(RULE);
+}
+
 #[test]
 fn s08_23_a_files_action_gets_the_changed_files_in_scope() {
     let p = one_rule(files_rule("lint", r#"for f in {files}; do echo "$f:1 judged"; done; exit 1"#));

@@ -8,7 +8,7 @@ use crate::issues::{Origin, ptr};
 use crate::load::{Ctx, Found};
 use crate::model::code::kind;
 use crate::model::condition::Site;
-use crate::model::support::{Codes, Operation, Rename, SourceSpec, Substitute, SubstituteWhen, Tool, Usage};
+use crate::model::support::{Codes, Errors, Operation, Rename, SourceSpec, Substitute, SubstituteWhen, Tool, Usage};
 use crate::model::tool_provision::{Provision, ProvisionFile};
 use crate::model::tool_reader::WrittenFrom;
 use crate::model::values::Pattern;
@@ -33,7 +33,24 @@ pub(crate) fn compile_tools(found: Vec<Found>, ctx: &mut Ctx<'_>) -> BTreeMap<To
         .filter(|t| (t.origin == Origin::Bundled && t.wire.provision.is_some()) || t.bundled_pin.is_some())
         .map(|t| t.id.clone())
         .collect();
+    check_providers(&read, ctx);
     read.into_iter().map(|t| (t.id.clone(), tool(t, &provisioned, ctx))).collect()
+}
+
+/// 06.151: a `provided` value names a loaded tool and one of its operations, as an operation call must (06.40, 06.41).
+fn check_providers(read: &[ReadTool], ctx: &mut Ctx<'_>) {
+    for t in read {
+        for (name, p) in t.wire.provided.iter().flatten() {
+            let from = read.iter().find(|o| o.id.as_str() == p.from.tool);
+            let has = |o: &ReadTool| o.wire.operations.as_ref().is_some_and(|ops| ops.contains_key(&p.from.op));
+            let why = match from {
+                None => format!("invalid tool: {} provides {name} from {}, which no pack defines", t.id, p.from.tool),
+                Some(o) if !has(o) => format!("invalid tool: {} has no operation {}", o.id, p.from.op),
+                Some(_) => continue,
+            };
+            ctx.issues.error(&t.found.file.file, ptr(&ptr("/provided", name), "from"), why);
+        }
+    }
 }
 
 /// A tool file, read; `None` when its id or content does not read.
@@ -92,6 +109,15 @@ fn tool(t: ReadTool, provisioned: &BTreeSet<ToolId>, ctx: &mut Ctx<'_>) -> Tool 
     let versions = w.versions.as_ref().and_then(|v| versions(v, &operations, &file, ctx));
     check_templates(&w, &file, ctx);
     let usage = usage(w.usage.as_ref(), &file, ctx);
+    // 06.73: a tool that runs says how its failure reads
+    let errors = w.errors.take().map(|e| Errors { stream: e.stream, lines: e.lines });
+    if errors.is_none() && !operations.is_empty() {
+        ctx.issues.error(
+            &file,
+            "",
+            "a tool with operations declares `errors: {stream, lines?}`: where and how its failure reads (06.73)",
+        );
+    }
     let codes = w.codes.as_ref().map(|c| codes(c, &file, ctx)).unwrap_or_default();
     let readers =
         w.read.take().into_iter().flatten().filter_map(|(name, r)| reader(&name, r, &operations, &file, ctx)).collect();
@@ -99,11 +125,25 @@ fn tool(t: ReadTool, provisioned: &BTreeSet<ToolId>, ctx: &mut Ctx<'_>) -> Tool 
         (Some(pv), Origin::Bundled) => compile_provision(pv, &id, &file, ctx),
         _ => bundled_pin,
     };
+    check_served(&operations, w.serve.as_ref(), &file, ctx);
+    let needs = (w.needs.iter().flatten().enumerate())
+        .filter_map(|(i, n)| {
+            let ecosystem = ctx.resolve(&n.ecosystem, &file, format!("/needs/{i}/ecosystem"))?;
+            let from = version(&n.from, &file, format!("/needs/{i}/from"), ctx)?;
+            Some(crate::model::support::Need { ecosystem, name: n.name.clone(), from })
+        })
+        .collect();
+    let preferred = w.preferred.as_ref().and_then(|p| {
+        let tool = ctx.resolve::<ToolId>(&p.tool, &file, "/preferred/tool".into())?;
+        let guide = crate::model::support::Guide { guide: p.guide.clone(), sources: p.sources.clone() };
+        Some(crate::model::support::Preferred { tool, guide })
+    });
     let type_service = w
         .serve
         .as_ref()
         .and_then(|s| s.types.as_ref())
-        .and_then(|t| ctx.code_ref::<kind::TypeService>(&t.code, &f.owner, &file, "/serve/types/code".into()));
+        .and_then(|t| t.code.as_ref())
+        .and_then(|code| ctx.code_ref::<kind::TypeService>(code, &f.owner, &file, "/serve/types/code".into()));
     Tool {
         label: w.label.clone().unwrap_or_else(|| id.to_string()),
         provenance: f.provenance(),
@@ -115,6 +155,7 @@ fn tool(t: ReadTool, provisioned: &BTreeSet<ToolId>, ctx: &mut Ctx<'_>) -> Tool 
         versions,
         operations,
         usage,
+        errors,
         env: w.env.take().into_iter().flatten().collect(),
         codes,
         config: w.config.take(),
@@ -124,7 +165,48 @@ fn tool(t: ReadTool, provisioned: &BTreeSet<ToolId>, ctx: &mut Ctx<'_>) -> Tool 
         provision,
         serve: w.serve.take(),
         type_service,
+        provided: w.provided.clone().unwrap_or_default().into_iter().collect(),
+        needs,
+        preferred,
         id,
+    }
+}
+
+/// 06.155: an operation's `served.by` names a server of the tool's `serve.types`; so does `serve.lsp.server`
+/// (06.133).
+fn check_served(
+    operations: &BTreeMap<OpName, Operation>,
+    serve: Option<&crate::model::tool_serve::Serve>,
+    file: &crate::issues::FileRef,
+    ctx: &mut Ctx<'_>,
+) {
+    let types = serve.and_then(|s| s.types.as_ref());
+    if let Some(lsp) = serve.and_then(|s| s.lsp.as_ref())
+        && types.and_then(|t| t.server(&lsp.server)).is_none()
+    {
+        let why = format!("{} is not a server of this tool's serve.types", lsp.server);
+        ctx.issues.error(file, "/serve/lsp/server".to_owned(), why);
+    }
+    for (op, served) in operations.iter().filter_map(|(op, o)| Some((op, o.served.as_ref()?))) {
+        if serve.and_then(|s| s.types.as_ref()).and_then(|t| t.server(&served.by)).is_none() {
+            let p = format!("/operations/{op}/served/by");
+            ctx.issues.error(file, p, format!("{} is not a server of this tool's serve.types", served.by));
+        }
+        if served.line.is_some() == served.json.is_some() {
+            let p = format!("/operations/{op}/served");
+            ctx.issues.error(file, p, "a served operation's output is written by one of line and json".to_owned());
+        }
+        match &served.files {
+            Some(_) if !served.ask.per_file() => {
+                let p = format!("/operations/{op}/served/files");
+                ctx.issues.error(file, p, "a whole-project ask lists no files".to_owned());
+            }
+            Some(list) if !operations.keys().any(|o| o.as_str() == list) => {
+                let p = format!("/operations/{op}/served/files");
+                ctx.issues.error(file, p, format!("{list} is not an operation of this tool"));
+            }
+            _ => {}
+        }
     }
 }
 
@@ -137,7 +219,7 @@ fn source(
     ctx: &mut Ctx<'_>,
 ) -> SourceSpec {
     match s {
-        wt::SourceEntry::Bare(wt::SourceKind::Project) => SourceSpec::Project { configured: false, runtime: None },
+        wt::SourceEntry::Bare(wt::SourceKind::Project) => SourceSpec::Project { declared: false, runtime: None },
         wt::SourceEntry::Bare(wt::SourceKind::Pinned) => {
             if origin == Origin::Project && !provisioned {
                 ctx.issues.error(file, p.clone(), format!("invalid tool: {id} pins a release no bundled pack pins"));
@@ -149,7 +231,7 @@ fn source(
         }
         wt::SourceEntry::Bare(wt::SourceKind::Path) => SourceSpec::Path { names: vec![id.to_string()] },
         wt::SourceEntry::Project(p) => {
-            SourceSpec::Project { configured: p.project.configured.is_some(), runtime: p.project.runtime.clone() }
+            SourceSpec::Project { declared: p.project.declared.is_some(), runtime: p.project.runtime.clone() }
         }
         wt::SourceEntry::Path(p) => SourceSpec::Path { names: p.path.path_names.clone() },
     }

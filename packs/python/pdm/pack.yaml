@@ -4,3 +4,18 @@ when:
 norms:
   - text: |
       The project is managed with PDM: dependencies are added with `pdm add <pkg>` (`pdm add --dev <pkg>` for tooling), and tools run through the project's environment (`pdm run <tool>`).
+migrations:
+  - name: pdm-to-uv
+    from: PDM
+    to: uv
+    when:
+      facts: {python.pm: pdm}
+    guide: |
+      migrate-to-uv does not convert PDM projects; the move is by hand. The [project] table stays as it is.
+      - `[tool.pdm.dev-dependencies]` groups become `[dependency-groups]` (PEP 735) with the same names.
+      - `[tool.pdm.source]` entries become `[[tool.uv.index]]`; `[tool.pdm.scripts]` has no uv equivalent:
+        keep them as plain commands (a Makefile or the README).
+      - `uv lock`, then `uv sync` and the tests; commit uv.lock and remove pdm.lock; CI uses `uv sync --locked`.
+    sources:
+      - "https://docs.astral.sh/uv/concepts/projects/dependencies/"
+      - "https://osprey-oss.github.io/migrate-to-uv/supported-package-managers"

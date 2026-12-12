@@ -15,7 +15,7 @@
 //!   mismatch), 06.90 (a repackaged binary with another sha256), 06.92 (an install without its executable), 06.110
 //!   (an audit report that cannot be read), 06.143 (a `types` section without its code entry).
 //! - Need a package manager's installed project, which no small real tool gives: 06.14 (`launcher` provenance),
-//!   06.15 (`version.from: manifest`), 06.18 (`tool_runs` launch), 06.21 (a runtime's `tool_runs`), 06.82
+//!   06.15 (`version.from: manifest`), 06.82
 //!   (`diagnostics.unresolved`, exercised by 08.45).
 //! - 06.49 (a tool that cannot be started): its version is asked first, so it is `version-unreadable` (06.29).
 //! - Servers beyond the type service's socket protocol and `FORGE_SERVERS=off` need language servers and MCP clients

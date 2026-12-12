@@ -20,6 +20,7 @@ versions:
 operations:
   "lint": {params: 2, rest: true}
 usage: {exit: [1], pattern: "^Failed to parse CLI options; "}
+errors: {stream: stderr}
 read:
   lint:
     files: none

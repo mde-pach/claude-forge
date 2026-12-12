@@ -25,6 +25,9 @@ pub enum IdKind {
     /// A capability id.
     #[strum(to_string = "capability id")]
     Capability,
+    /// A catalogue id.
+    #[strum(to_string = "catalogue id")]
+    Catalogue,
     /// A setup id.
     #[strum(to_string = "setup id")]
     Setup,
@@ -276,6 +279,15 @@ id_type!(
 );
 path_methods!(CapabilityId);
 item_methods!(CapabilityId);
+
+id_type!(
+    /// A catalogue's id (`<pack id>/<file stem>`).
+    CatalogueId,
+    IdKind::Catalogue,
+    |s| check_path(IdKind::Catalogue, s)
+);
+path_methods!(CatalogueId);
+item_methods!(CatalogueId);
 
 id_type!(
     /// A setup's id (`<pack id>/<directory name>`).
