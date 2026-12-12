@@ -133,6 +133,11 @@ fn tool(t: ReadTool, provisioned: &BTreeSet<ToolId>, ctx: &mut Ctx<'_>) -> Tool 
             Some(crate::model::support::Need { ecosystem, name: n.name.clone(), from })
         })
         .collect();
+    let preferred = w.preferred.as_ref().and_then(|p| {
+        let tool = ctx.resolve::<ToolId>(&p.tool, &file, "/preferred/tool".into())?;
+        let guide = crate::model::support::Guide { guide: p.guide.clone(), sources: p.sources.clone() };
+        Some(crate::model::support::Preferred { tool, guide })
+    });
     let type_service = w
         .serve
         .as_ref()
@@ -162,6 +167,7 @@ fn tool(t: ReadTool, provisioned: &BTreeSet<ToolId>, ctx: &mut Ctx<'_>) -> Tool 
         type_service,
         provided: w.provided.clone().unwrap_or_default().into_iter().collect(),
         needs,
+        preferred,
         id,
     }
 }

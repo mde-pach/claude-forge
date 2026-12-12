@@ -8,6 +8,7 @@
 
 mod capabilities;
 mod catalogues;
+mod migrations;
 mod norms;
 mod selection;
 mod setups;

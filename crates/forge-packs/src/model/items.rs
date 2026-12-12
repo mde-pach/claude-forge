@@ -94,6 +94,26 @@ pub struct Pack {
     pub children: Vec<PackId>,
     /// The packs it composes: its parent chain and the packs its own `when` names positively (02.21, 02.44).
     pub composes: Vec<PackId>,
+    /// Its moves to what Forge prefers that no tool file holds (05.107); the loader has made each a norm and a
+    /// capability.
+    pub migrations: Vec<Migration>,
+}
+
+/// A move to what Forge prefers (05.107): where `when` holds, the project is on `from`.
+#[derive(Debug, Clone)]
+pub struct Migration {
+    /// Its name: the guide is the capability `<pack>/migrate-<name>`.
+    pub name: String,
+    /// What the project uses.
+    pub from: String,
+    /// What Forge prefers.
+    pub to: String,
+    /// Where the project is on `from`.
+    pub when: Condition<Plan>,
+    /// The tools it is about (a tool file's move): outside their span it does not hold (06.158).
+    pub tools: Vec<ToolId>,
+    /// The move.
+    pub guide: crate::model::support::Guide,
 }
 
 // ---------------------------------------------------------------------------------------------------------------

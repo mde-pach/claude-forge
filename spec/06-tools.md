@@ -760,9 +760,10 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 | `source` | list of source entries | Where the executable comes from, in order (06.17–06.24). Required. |
 | `substitutes` | list | Tools that stand in for this one (06.26). |
 | `version` | map | How the version is read. |
-| `versions` | map | `verified`, `ranges` (each may give its own `config`, 06.159) and `before` (the config files of older releases, 06.159). Without it, the tool is found and reported but not driven. |
+| `versions` | map | `verified`, `ranges` (each may give its own `config`, 06.159, and a `migration` `{guide, sources}` to the last range, 05.107) and `before` (the config files of older releases, 06.159, and their `migration`). Without it, the tool is found and reported but not driven. |
 | `operations` | map op → declaration | Required with `versions`. |
 | `needs` | list | `{ecosystem, name, from}`: a dependency (the project's language) it works from `from` on; below it, the tool is outside its span (06.158). |
+| `preferred` | map | `{tool, guide, sources}`: the tool Forge prefers to this one for the same job, and the move to it (05.107). |
 | `usage` | map or `null` | Usage error signature (06.47). `null`: the tool has none. |
 | `errors` | map | `{stream: stdout \| stderr, lines?: <regex>}`: the stream its errors are on, and the lines that say why it failed (06.73). Required with `operations`. |
 | `env` | map | Variables set for every invocation (06.44). |

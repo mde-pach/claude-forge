@@ -298,6 +298,21 @@ setup is decided `off` in `forge.yaml` with the person's reason.
   `{files, at, lists}` passes when the names of the entries in reach of `at`, in order, are `lists`.
   `forge pack test` runs every case.
 
+
+### Migrations
+
+- **05.107** A move to what Forge prefers is declared where the old thing is described: a tool's `preferred`
+  (another tool for the same job), a range's `migration` (from that range to the tool's last range), the
+  `migration` of a tool's `versions.before` (from the releases before its first range to its last range), and a
+  pack's `migrations` (a library's releases, a package manager: `name`, `from`, `to`, `when`). Each gives a `guide`,
+  written from the official migration documentation its `sources` name. Where the project is on the old thing (a
+  tool's: the unit depends on its package, in the range, and not on the preferred tool's package; a pack's: its
+  `when`), the pack holding it has the norm `This project uses <from>; Forge prefers <to>. Keep to <from> in this
+  task; before a change that moves to <to>, read \`claude-forge use migrate-<name>\`.`, and the on-demand capability
+  `<pack>/migrate-<name>` holds `<from> → <to>`, the guide, and its sources. A tool's moves are named
+  `<tool>-to-<preferred>`, `<tool>-before-<first range's major>` and `<tool>-<range's from, dots as dashes>`. Forge
+  never makes the move: the project's tool stays the one Forge runs until the project declares the other. A tool with
+  a migration and no `packages`, or two moves of one name, are refused at load.
 ### Setups
 
 - **05.66** A setup is proposed only at project level, by `forge apply`, in the setup stage.

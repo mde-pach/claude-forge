@@ -13,6 +13,7 @@ mod found;
 pub(crate) mod globs;
 mod items;
 mod layout;
+mod migrations;
 mod packs;
 mod support;
 
@@ -289,6 +290,8 @@ pub(crate) fn load(inputs: &Inputs, inventory: &dyn Inventory) -> Result<Catalog
         grammars,
         &mut ctx,
     );
+    let mut catalog_items = catalog_items;
+    migrations::desugar(&mut packs, &tools, &mut catalog_items.capabilities, &mut ctx.issues);
     check_ast_grep(&mut ctx);
     data::check_data(&data, &data_files, &mut ctx);
     packs::link_children(&mut packs);

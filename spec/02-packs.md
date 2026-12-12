@@ -168,6 +168,7 @@ packs/<pack>[/<child>…]/              (bundled)    .forge/packs/<pack>[/<child
 | `code` | list of Code entry | no (bundled only) | The pack extensions bound to this pack. |
 | `settings` | Shape | no | The shape of the pack's section of `forge.yaml`'s `settings` (chapter 07). |
 | `tool_off` | list of Tool off | no | Tool diagnostics the pack switches off where it is active (chapter 04). |
+| `migrations` | list | no | `{name, from, to, when, guide, sources}`: moves to what Forge prefers that no tool file holds (05.107). |
 
 Code entry:
 

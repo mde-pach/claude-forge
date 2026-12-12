@@ -260,6 +260,30 @@ pub struct VersionSpan {
     pub ops: BTreeMap<OpName, Option<Vec<String>>>,
     /// Its `config`, when it differs from the tool's (06.159).
     pub config: Option<crate::model::tool_config::Config>,
+    /// The move from this span to the last one, which Forge prefers (05.107).
+    pub migration: Option<Guide>,
+}
+
+/// What the agent needs to move a project to what Forge prefers (05.107): written from the official migration
+/// documentation, which `sources` names.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Guide {
+    /// The move, step by step: what changes, how the old settings map to the new, what has no equivalent.
+    #[schemars(length(min = 1))]
+    pub guide: String,
+    /// The official documentation it is written from (URLs).
+    #[schemars(length(min = 1))]
+    pub sources: Vec<String>,
+}
+
+/// The tool Forge prefers to this one for the same job, and the move to it (05.107).
+#[derive(Debug, Clone)]
+pub struct Preferred {
+    /// The preferred tool.
+    pub tool: ToolId,
+    /// The move.
+    pub guide: Guide,
 }
 
 /// The config files of the releases before a tool's first range (06.159): found, they are the project's config,
@@ -273,6 +297,8 @@ pub struct Before {
     /// The config files, in the old releases' search order.
     #[schemars(length(min = 1))]
     pub locations: Vec<crate::model::tool_config::Location>,
+    /// The move from these releases to the first range (05.107).
+    pub migration: Option<Guide>,
 }
 
 /// Where a rule's `tool` enforcement writes into the tool's config (04.43, 04.127, 06.145, 06.146).
@@ -424,6 +450,8 @@ pub struct Tool {
     pub provided: BTreeMap<String, Provided>,
     /// The dependencies (a language) it needs, each from a version (`needs`, 06.158).
     pub needs: Vec<Need>,
+    /// The tool Forge prefers to it for the same job (05.107).
+    pub preferred: Option<Preferred>,
     /// The `type-service` code serving types (`serve.types.code`).
     pub type_service: Option<crate::model::code::CodeRef<crate::model::code::kind::TypeService>>,
 }

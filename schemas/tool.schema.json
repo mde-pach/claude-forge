@@ -186,6 +186,17 @@
         "$ref": "#/$defs/Need"
       },
       "description": "The dependencies (a language) it needs from a version (06.158)."
+    },
+    "preferred": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Preferred"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The tool Forge prefers to this one for the same job, and the move to it (05.107)."
     }
   },
   "required": [
@@ -845,6 +856,17 @@
           },
           "description": "The config files, in the old releases' search order.",
           "minItems": 1
+        },
+        "migration": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Guide"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The move from these releases to the first range (05.107)."
         }
       },
       "required": [
@@ -885,6 +907,30 @@
         "file"
       ],
       "description": "A place where the project configures the tool."
+    },
+    "Guide": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "guide": {
+          "type": "string",
+          "description": "The move, step by step: what changes, how the old settings map to the new, what has no equivalent.",
+          "minLength": 1
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The official documentation it is written from (URLs).",
+          "minItems": 1
+        }
+      },
+      "required": [
+        "guide",
+        "sources"
+      ],
+      "description": "What the agent needs to move a project to what Forge prefers (05.107): written from the official migration\ndocumentation, which `sources` names."
     },
     "Range": {
       "type": "object",
@@ -927,6 +973,17 @@
             }
           ],
           "description": "The tool's `config` on this range, when it differs from the top-level one (06.159)."
+        },
+        "migration": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Guide"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The move from this range to the last one (05.107)."
         }
       },
       "required": [
@@ -3734,6 +3791,32 @@
         "name",
         "from"
       ]
+    },
+    "Preferred": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "tool": {
+          "type": "string"
+        },
+        "guide": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "tool",
+        "guide",
+        "sources"
+      ],
+      "description": "The tool Forge prefers, and the move to it."
     }
   }
 }

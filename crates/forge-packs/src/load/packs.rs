@@ -86,6 +86,16 @@ fn compile_pack(id: PackId, w: PackFile, dir: &PackDir, ctx: &mut Ctx<'_>) -> Pa
         Some(ToolOff { tool, code: t.code.clone(), reason: t.reason.clone() })
     });
     let tool_off = tool_off.collect();
+    let migrations = (w.migrations.iter().flatten().enumerate())
+        .map(|(i, m)| crate::model::items::Migration {
+            name: m.name.clone(),
+            from: m.from.clone(),
+            to: m.to.clone(),
+            when: ctx.plan(Some(&m.when), file, ptr(&ptr("/migrations", i), "when"), Site::Norm),
+            tools: Vec::new(),
+            guide: crate::model::support::Guide { guide: m.guide.clone(), sources: m.sources.clone() },
+        })
+        .collect();
     let code = ctx.code.values().filter(|c| c.pack == id).cloned().collect();
     let provenance = Provenance {
         file: file.clone(),
@@ -106,6 +116,7 @@ fn compile_pack(id: PackId, w: PackFile, dir: &PackDir, ctx: &mut Ctx<'_>) -> Pa
         tool_off,
         children: Vec::new(),
         composes,
+        migrations,
     }
 }
 

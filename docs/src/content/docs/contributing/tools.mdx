@@ -118,6 +118,36 @@ Found, they are the project's config: Forge creates no config next to them and w
 `forge apply` says so. List every config file the tool has had, so an older project's config is never mistaken for
 none.
 
+## Preferred tools and migrations
+
+Forge prefers one tool per job (ruff over black, ty over mypy) and the latest release of each tool, but it keeps
+working with what a project already uses. The move is declared where the old thing is described:
+
+```yaml
+# black.yaml: the tool Forge prefers for black's job
+preferred:
+  tool: ruff
+  guide: |
+    ruff format is designed as a drop-in replacement for black. Carry the settings over:
+    [tool.black] line-length → [tool.ruff] line-length; skip-string-normalization → [tool.ruff.format] quote-style = "preserve".
+  sources: [https://docs.astral.sh/ruff/formatter/#black-compatibility]
+
+versions:
+  before:                      # the releases before the first range
+    locations: [...]
+    migration: {guide: ..., sources: [...]}
+  ranges:
+    - from: "4.0.2"
+      to: "5.0.0"
+      migration: {guide: ..., sources: [...]}   # from this range to the last one
+```
+
+Where the project depends on the old tool (or an older release) and not on the preferred one, the pack gets a norm
+naming both, and the guide becomes the on-demand capability `migrate-<tool>-to-<preferred>` (or
+`migrate-<tool>-before-<major>`, `migrate-<tool>-<from>`), printed by `claude-forge use`. Write the guide from the
+official migration documentation and list it in `sources`. Moves that no tool file holds (a library's major
+release, a package manager) go in the pack's `migrations` with an explicit `when` (spec 05.107).
+
 ## Codes
 
 ```yaml

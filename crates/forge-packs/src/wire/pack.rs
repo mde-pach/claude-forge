@@ -24,6 +24,29 @@ pub(crate) struct PackFile {
     pub(crate) settings: Option<Value>,
     /// Tool diagnostics the pack switches off where it is active.
     pub(crate) tool_off: Option<Vec<ToolOff>>,
+    /// Moves to what Forge prefers that no tool file holds (a library's releases, a package manager) (05.107).
+    pub(crate) migrations: Option<Vec<Migration>>,
+}
+
+/// A move to what Forge prefers, where its `when` holds (05.107).
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Migration {
+    /// Its name: the capability `<pack>/migrate-<name>` holds the guide.
+    #[schemars(regex(pattern = r"^[a-z0-9]+(-[a-z0-9]+)*$"))]
+    pub(crate) name: String,
+    /// What the project uses (`pydantic 1`, `poetry`).
+    #[schemars(length(min = 1))]
+    pub(crate) from: String,
+    /// What Forge prefers (`pydantic 2`, `uv`).
+    #[schemars(length(min = 1))]
+    pub(crate) to: String,
+    /// Where the project is on `from`, at plan time.
+    pub(crate) when: Condition,
+    #[schemars(length(min = 1))]
+    pub(crate) guide: String,
+    #[schemars(length(min = 1))]
+    pub(crate) sources: Vec<String>,
 }
 
 /// What is true in a project where the pack is active.

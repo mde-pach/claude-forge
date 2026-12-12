@@ -47,6 +47,19 @@ pub(crate) struct ToolFile {
     pub(crate) provided: Option<IndexMap<String, crate::model::support::Provided>>,
     /// The dependencies (a language) it needs from a version (06.158).
     pub(crate) needs: Option<Vec<Need>>,
+    /// The tool Forge prefers to this one for the same job, and the move to it (05.107).
+    pub(crate) preferred: Option<Preferred>,
+}
+
+/// The tool Forge prefers, and the move to it.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Preferred {
+    pub(crate) tool: String,
+    #[schemars(length(min = 1))]
+    pub(crate) guide: String,
+    #[schemars(length(min = 1))]
+    pub(crate) sources: Vec<String>,
 }
 
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
@@ -136,6 +149,8 @@ pub(crate) struct Range {
     pub(crate) ops: IndexMap<String, Option<Vec<String>>>,
     /// The tool's `config` on this range, when it differs from the top-level one (06.159).
     pub(crate) config: Option<crate::model::tool_config::Config>,
+    /// The move from this range to the last one (05.107).
+    pub(crate) migration: Option<crate::model::support::Guide>,
 }
 
 /// How a failure reads: the pattern of the lines that say why.
