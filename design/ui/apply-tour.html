@@ -39,7 +39,7 @@ p{margin:0 0 10px;max-width:72ch}.lede{color:var(--mut);font-size:17px}
 
 <section class="band"><div class="wrap">
   <h1>Forge apply as a guided tour</h1>
-  <p class="lede">One pack per screen: what it catches, why it's here, and who it binds. Forge takes the whole terminal while it runs: the progress bar on top, every step in the sidebar with its answer, and the current one on the right. When it ends, the screen gives way to a short summary. Click the terminal, then use <b>← →</b> to choose, <b>enter</b> to go on, <b>↓</b> for a pack's rules, <b>tab</b> to accept the rest and <b>esc</b> to go back.</p>
+  <p class="lede">One pack per screen: what it catches, why it's here, and who it binds. Forge takes the whole terminal while it runs: the progress bar on top, every step in the sidebar with its answer, and the current one on the right. When it ends, the screen gives way to a short summary. Click the terminal, then use <b>↑ ↓</b> to move through the steps, answered ones included, <b>← →</b> to choose, <b>enter</b> to go on and <b>tab</b> to accept the rest.</p>
   <div id="term" tabindex="0" role="application" aria-label="forge apply terminal mock"><div class="hd"><i></i><i></i><i></i><span>~/project/forge-ui-demo · 100 × 26, full screen while it runs</span></div><pre id="out"></pre></div>
   <div class="bar" id="keys"></div>
 </div></section>
@@ -50,8 +50,8 @@ p{margin:0 0 10px;max-width:72ch}.lede{color:var(--mut);font-size:17px}
     <div><b>Plain words first</b><span>"Everyone working here", "Just me" and "Off" are Forge's project, each person and off. The line under the choices says what each one writes.</span></div>
     <div><b>Sub-packs follow</b><span>Django, mypy and black come right after Python, already set to Python's answer. A pack's decision covers the packs under it, so enter keeps that.</span></div>
     <div><b>Off asks why</b><span>The spec wants a reason for off, so choosing it opens a one-line answer with a default you can keep.</span></div>
-    <div><b>A way out at every step</b><span>Tab accepts the rest as recommended and goes straight to your files. Esc goes back one step and takes its line out of the trail.</span></div>
-    <div><b>Today's evidence</b><span>The "Today" line needs apply to run the checks before asking, which is engine work. Its numbers here are illustrative.</span></div>
+    <div><b>Every answer stays open</b><span>↑ ↓ walk the sidebar, answered steps included; ← → change an answer in place, and enter returns to the first unanswered step. Tab accepts the rest as recommended.</span></div>
+    <div><b>No evidence line yet</b><span>A "what it finds in your code today" line needs apply to run the checks before asking. If it comes, each finding shows file, line and message as forge check does.</span></div>
     <div><b>Same flow after the rules</b><span>Each file change gets the same screen, then Forge's own tools download, then the screen gives way to the summary.</span></div>
     <div><b>Two ruffs, told apart</b><span>"Ruff for everyone" declares ruff in your project, so you, your editor and CI run the same one. "Forge's own tools" are copies Forge's checks run, kept in ~/.cache/forge.</span></div>
     <div><b>Proposed: Forge adds the package</b><span>The demo already lists dev tools in one place, so Forge adds ruff there and installs it, once you accept. Today Forge only waits for you (D5); this needs your go.</span></div>
@@ -62,15 +62,15 @@ p{margin:0 0 10px;max-width:72ch}.lede{color:var(--mut);font-size:17px}
 {
 const COLS=100,VH=26,SW=31,MX=SW+1,MW=COLS-SW-1;
 const P=[
- {id:'python',name:'Python',why:'pyproject.toml, and Python sources in shop/',does:'Catches what Python code often gets wrong: money held in floats, swallowed errors, unsafe paths and URLs, logging secrets.',today:['Nothing to catch today.','g'],r:['no-float-money','no-silent-fallback','path-traversal','ssrf-user-url','log-pii','insecure-random','no-ssl-verify-off','hmac-compare','no-swallowed-cancel','archive-extract','boolean-trap','contextmanager-finally','env-example','exhaustive-match','lazy-log-args','llm-client-timeout','log-exception','no-float-amount','no-localhost-in-src','no-new-suppressions','no-parent-relative-imports','no-stub','project-table','taskgroup-except-star','typeis-over-typeguard']},
- {id:'python/django',up:0,name:'Django',why:'django 4.2 is a dependency',does:'Keeps Django code safe across async views and migrations: no ORM calls blocking async code, no csrf_exempt, migrations made and applied.',today:['1 model change without a migration','y'],r:['async-orm','csrf-exempt','no-atomic-in-async','no-index-together','queryset-len','user-model-ref','makemigrations','applied-migrations']},
- {id:'python/mypy',up:0,name:'mypy',why:'[tool.mypy] in pyproject.toml, mypy 1.10',does:'The code type-checks with your mypy settings before Claude ends a turn.',today:['3 type errors in shop/models.py','y'],r:['typecheck']},
- {id:'python/black',up:0,name:'black',why:'[tool.black] in pyproject.toml, black 24',does:'Python files stay formatted as black would format them.',today:['1 file not formatted: shop/models.py','y'],r:['format']},
- {id:'code',name:'Code',why:'every project',does:'Leftovers that should never ship: debug tags, file_v2 copies of a file, mutation-test output.',today:['Nothing to catch today.','g'],r:['no-debug-tags-left','no-versioned-duplicates','stryker-output-ignored']},
- {id:'git',name:'Git',why:'every repository',does:'What should not be committed: conflict markers, large files, build output, generated files.',today:['Nothing to catch today.','g'],r:['no-conflict-markers','large-files','no-build-artifacts','generated-files']},
- {id:'secrets',name:'Secrets',why:'every project',does:'No key, token or .env file reaches a commit.',today:['Nothing to catch today.','g'],r:['gitleaks','env-not-committed','no-credential-files']},
- {id:'supply-chain',name:'Supply chain',why:'the project declares dependencies',does:'New dependencies exist and are what they claim to be; known vulnerable versions are flagged.',today:['2 known vulnerabilities in django 4.2.0','y'],r:['vuln-audit','new-pypi-dep-exists','new-npm-dep-exists','no-dependency-confusion','no-tls-disable']},
- {id:'demo',name:'Your demo pack',why:'this project\'s own pack, .forge/packs/demo',does:'Your own rules: no TODO left in Python files, and deploying needs a yes.',today:['1 TODO in shop/models.py','y'],r:['no-todo','deploy']}];
+ {id:'python',name:'Python',why:'pyproject.toml, and Python sources in shop/',does:'Catches what Python code often gets wrong: money held in floats, swallowed errors, unsafe paths and URLs, logging secrets.',r:['no-float-money','no-silent-fallback','path-traversal','ssrf-user-url','log-pii','insecure-random','no-ssl-verify-off','hmac-compare','no-swallowed-cancel','archive-extract','boolean-trap','contextmanager-finally','env-example','exhaustive-match','lazy-log-args','llm-client-timeout','log-exception','no-float-amount','no-localhost-in-src','no-new-suppressions','no-parent-relative-imports','no-stub','project-table','taskgroup-except-star','typeis-over-typeguard']},
+ {id:'python/django',up:0,name:'Django',why:'django 4.2 is a dependency',does:'Keeps Django code safe across async views and migrations: no ORM calls blocking async code, no csrf_exempt, migrations made and applied.',r:['async-orm','csrf-exempt','no-atomic-in-async','no-index-together','queryset-len','user-model-ref','makemigrations','applied-migrations']},
+ {id:'python/mypy',up:0,name:'mypy',why:'[tool.mypy] in pyproject.toml, mypy 1.10',does:'The code type-checks with your mypy settings before Claude ends a turn.',r:['typecheck']},
+ {id:'python/black',up:0,name:'black',why:'[tool.black] in pyproject.toml, black 24',does:'Python files stay formatted as black would format them.',r:['format']},
+ {id:'code',name:'Code',why:'every project',does:'Leftovers that should never ship: debug tags, file_v2 copies of a file, mutation-test output.',r:['no-debug-tags-left','no-versioned-duplicates','stryker-output-ignored']},
+ {id:'git',name:'Git',why:'every repository',does:'What should not be committed: conflict markers, large files, build output, generated files.',r:['no-conflict-markers','large-files','no-build-artifacts','generated-files']},
+ {id:'secrets',name:'Secrets',why:'every project',does:'No key, token or .env file reaches a commit.',r:['gitleaks','env-not-committed','no-credential-files']},
+ {id:'supply-chain',name:'Supply chain',why:'the project declares dependencies',does:'New dependencies exist and are what they claim to be; known vulnerable versions are flagged.',r:['vuln-audit','new-pypi-dep-exists','new-npm-dep-exists','no-dependency-confusion','no-tls-disable']},
+ {id:'demo',name:'Your demo pack',why:'this project\'s own pack, .forge/packs/demo',does:'Your own rules: no TODO left in Python files, and deploying needs a yes.',r:['no-todo','deploy']}];
 const S=[
  {id:'Ruff settings',what:'Forge\'s ruff settings reach your ruff, so your editor and Claude agree.',diff:[['ruff.toml','w'],['+ extend = ".forge/tools/ruff.toml"','g'],['',''],['.forge/tools/ruff.toml (new, Forge\'s)','w'],['+ [lint]','g'],['+ select = ["E", "F", "B", "S", "UP", …]','g']],q:'Make this change?',opts:['Accept','Skip']},
  {id:'Commit check',what:'Your own commits are checked too. Claude\'s work is checked anyway.',diff:[['.git/hooks/pre-commit (new)','w'],['+ claude-forge check --changed','g']],q:'Make this change?',opts:['Accept','Skip']},
@@ -78,84 +78,77 @@ const S=[
 const T=[['ruff','0.17.1',6],['gitleaks','8.30.1',4],['osv-scanner','2.7.0',5]];
 const CH=[['everyone','Everyone working here','g','Written to forge.yaml and committed: these rules bind everyone\'s sessions here.'],['me','Just me','b','Written to your own settings: these rules bind only your sessions.'],['off','Off','r','Written to forge.yaml with your reason: nobody\'s sessions get these rules.']];
 let st;
-function init(){st={stage:0,i:0,cur:0,pick:P.map(()=>null),view:'main',scroll:0,reason:'',ask:false,sp:S.map(()=>null),tool:T.map(()=>0),done:false};enterPack();draw();}
+const NP=P.length,N=NP+S.length;
+function init(){st={front:0,at:0,cur:0,pick:P.map(()=>null),sp:S.map(()=>null),reason:'',ask:false,tools:false,tool:T.map(()=>0),done:false};show(0);draw();}
 const parentPick=i=>P[i].up!==undefined?st.pick[P[i].up]:null;
-const defaultPick=i=>{const pp=parentPick(i);return pp?pp.k:0;};
+const answerOf=n=>n<NP?st.pick[n]:(st.sp[n-NP]===null?null:{k:st.sp[n-NP]});
+const defaultOf=n=>{if(n>=NP)return 0;const pp=parentPick(n);return pp?pp.k:0;};
+function show(n){st.at=n;st.ask=false;const a=answerOf(n);st.cur=a?a.k:defaultOf(n);}
 let G;const blank=()=>{G=Array.from({length:VH},()=>Array.from({length:COLS},()=>[' ','']));};
 const put=(x,y,s,c='')=>{if(y<0||y>=VH)return;[...s].forEach((ch,i)=>{if(x+i>=0&&x+i<COLS)G[y][x+i]=[ch,c];});};
 const fill=(x,y,w,c)=>{for(let i=0;i<w;i++)if(x+i<COLS&&y<VH)G[y][x+i][1]=c;};
 function box(x,y,w,h,title,c='d',right){put(x,y,'╭'+'─'.repeat(w-2)+'╮',c);for(let j=1;j<h-1;j++){put(x,y+j,'│',c);put(x+w-1,y+j,'│',c);}put(x,y+h-1,'╰'+'─'.repeat(w-2)+'╯',c);if(title)put(x+2,y,' '+title+' ','w');if(right)put(x+w-3-right.length,y,' '+right+' ','d');}
 const pad=(s,n)=>(s.length>n?s.slice(0,n-1)+'…':s+' '.repeat(n-s.length));
 function wrap(t,w){const out=[];let l='';t.split(' ').forEach(x=>{if((l+' '+x).trim().length>w){out.push(l);l=x;}else l=(l+' '+x).trim();});if(l)out.push(l);return out;}
-// the frame: header, progress, sidebar of every step
 function frame(){
  put(0,0,' forge apply ','sel');put(14,0,'Setting up Forge for forge-ui-demo','w');put(COLS-33,0,'nothing is written until the end','d');
- const tot=P.length+S.length+1,pos=st.stage===0?st.i:st.stage===1?P.length+st.i:P.length+S.length+st.tool.reduce((a,b)=>a+b,0)/T.length;
+ const tot=N+1,pos=st.tools?N+st.tool.reduce((a,b)=>a+b,0)/T.length:st.front;
  const w=COLS-8,f=Math.round(w*pos/tot);put(1,1,'━'.repeat(f),'e');put(1+f,1,'━'.repeat(w-f),'d');put(w+3,1,String(Math.round(100*pos/tot)).padStart(3)+'%','d');
  box(0,2,SW,VH-3,'Steps');let y=4;
- const sec=(t,k)=>{put(2,y++,t,st.stage===k?'eb':st.stage>k?'g':'d');};
- const row=(mark,mc,name,ans,ac,now)=>{if(now){fill(1,y,SW-2,'cur');}put(2,y,mark,now?'cur':mc);put(4,y,pad(name,15),now?'cur':(mark==='○'?'d':''));if(ans)put(20,y,pad(ans,9),now?'cur':ac);y++;};
- sec('RULES',0);P.forEach((p,i)=>{const c=st.pick[i],now=st.stage===0&&i===st.i;const name=(p.up!==undefined?'› ':'')+p.name;
-  if(c){const ch=CH[c.k];row('✓','g',name,ch[0],ch[2],now);}else row(now?'●':'○',now?'e':'d',name,'','',now);});
- y++;sec('YOUR FILES',1);S.forEach((s,i)=>{const now=st.stage===1&&i===st.i,v=st.sp[i];
-  if(v===null)row(now?'●':'○',now?'e':'d',s.id,'','',now);else row(v===0?'✓':'–',v===0?'g':'d',s.id,v===0?(s.proposal?'added':'accepted'):'skipped',v===0?'g':'d',now);});
- y++;sec('FORGE\'S TOOLS',2);T.forEach((t,i)=>{const f=st.tool[i],now=st.stage===2;row(f>=1?'✓':now?'●':'○',f>=1?'g':now?'e':'d',t[0],f>=1?t[1]:'','d',false);});}
+ const sec=(t,on,done)=>put(2,y++,t,on?'eb':done?'g':'d');
+ const row=(n,name)=>{const a=answerOf(n),viewed=!st.tools&&n===st.at,front=n===st.front;
+  const ans=a?(n<NP?CH[a.k][0]:(a.k===0?(S[n-NP].proposal?'added':'accepted'):'skipped')):'';
+  const mark=a?(n>=NP&&a.k===1?'–':'✓'):front?'●':'○',mc=a?(n>=NP&&a.k===1?'d':'g'):front?'e':'d';
+  if(viewed)fill(1,y,SW-2,'cur');put(2,y,mark,viewed?'cur':mc);put(4,y,pad(name,15),viewed?'cur':(a||front?'':'d'));
+  if(ans)put(20,y,pad(ans,9),viewed?'cur':(n<NP?CH[a.k][2]:mc));y++;};
+ sec('RULES',!st.tools&&st.at<NP,st.front>=NP);P.forEach((p,i)=>row(i,(p.up!==undefined?'› ':'')+p.name));
+ y++;sec('YOUR FILES',!st.tools&&st.at>=NP,st.front>=N);S.forEach((s,i)=>row(NP+i,s.id));
+ y++;sec('FORGE\'S TOOLS',st.tools,false);T.forEach((t,i)=>{const f=st.tool[i];put(2,y,f>=1?'✓':st.tools?'●':'○',f>=1?'g':st.tools?'e':'d');put(4,y,pad(t[0],15),st.tools?'':'d');if(f>=1)put(20,y,t[1],'d');y++;});}
 function choices(x,y,sel,labels){labels.forEach((l,k)=>{const t=` ${l} `;put(x,y,t,k===sel?'sel':'opt');x+=t.length+2;});}
+function rulesGrid(x,y,W,p){const cw=Math.floor(W/3),rows=Math.ceil(p.r.length/3);p.r.forEach((r,k)=>put(x+Math.floor(k/rows)*cw,y+k%rows,pad('· '+r,cw-1),''));return rows;}
 function render(){blank();frame();const x=MX+2,W=MW-4;
- if(st.stage===0){const p=P[st.i],k=st.cur;
-  box(MX,2,MW,VH-3,(p.up!==undefined?P[p.up].name+' › ':'')+p.name+` · ${p.r.length} rule${p.r.length>1?'s':''}`,'e',`${st.i+1} of ${P.length}`);
-  if(st.view==='rules'){const h=VH-8;put(x,4,p.id+' · ↑↓ scroll · ← back','d');p.r.slice(st.scroll,st.scroll+h).forEach((r,j)=>put(x+1,5+j,'· '+p.id+'/'+r,''));if(p.r.length>h)put(x,VH-3,`${st.scroll+1}–${Math.min(p.r.length,st.scroll+h)} of ${p.r.length}`,'d');}
-  else{let y=4;wrap(p.does,W).forEach(l=>put(x,y++,l,''));y++;
-   put(x,y,'Why it\'s here','d');wrap(p.why,W-15).forEach(l=>put(x+15,y++,l,''));put(x,y,'Today','d');put(x+15,y++,pad(p.today[0],W-15),p.today[1]);
-   put(x,y,'Rules','d');put(x+15,y++,pad(p.r.slice(0,3).join(' · ')+(p.r.length>3?` · +${p.r.length-3}`:''),W-15),'');put(x+15,y++,'↓ see them all','d');
-   y++;put(x,y++,'Who should these rules bind?','w');
-   if(st.ask){choices(x,y,2,CH.map(c=>c[1]));y+=2;put(x,y,'Why off? ','y');put(x+9,y,st.reason+'▍','w');put(x,y+1,'kept in forge.yaml beside the decision','d');}
-   else{choices(x,y,k,CH.map(c=>c[1]));y+=2;wrap(CH[k][3],W).forEach(l=>put(x,y++,l,'d'));const pp=parentPick(st.i);if(pp&&k===pp.k)put(x,y,`Same as ${P[P[st.i].up].name}, which already covers it.`,'d');}}
-  put(1,VH-1,st.view==='rules'?'↑↓ scroll   ← back':st.ask?'type a reason   enter confirm   esc choose again':'← → choose   enter next   ↓ its rules   tab accept the rest   esc back','d');}
- else if(st.stage===1){const s=S[st.i],k=st.cur;
-  box(MX,2,MW,VH-3,s.id,'e',`${st.i+1} of ${S.length}`);let y=4;wrap(s.what,W).forEach(l=>put(x,y++,l,''));y++;
-  s.diff.forEach(([l,c])=>put(x+1,y++,pad(l,W-1),c));y++;
-  put(x,y++,s.q,'w');choices(x,y,k,s.opts);y+=2;if(s.proposal)put(x,y,'Proposed: today Forge only waits here for you (D5).','y');
-  put(1,VH-1,'← → choose   enter next   tab accept the rest   esc back','d');}
- else if(st.stage===2){box(MX,2,MW,VH-3,'Forge\'s own tools','e');let y=4;wrap('Forge\'s checks run these copies, kept in ~/.cache/forge. Your project\'s own tools are not touched.',W).forEach(l=>put(x,y++,l,'d'));y++;
+ if(st.tools){box(MX,2,MW,VH-3,'Forge\'s own tools','e');let y=4;wrap('Forge\'s checks run these copies, kept in ~/.cache/forge. Your project\'s own tools are not touched.',W).forEach(l=>put(x,y++,l,'d'));y++;
   T.forEach((t,i)=>{const f=st.tool[i],w=30,d=Math.round(f*w);put(x,y,pad(t[0]+' '+t[1],20),'');put(x+21,y,'█'.repeat(d),'e');put(x+21+d,y,'░'.repeat(w-d),'d');put(x+53,y,f>=1?'✓':`${(f*t[2]).toFixed(1)} MB`,f>=1?'g':'d');y+=2;});
-  put(1,VH-1,'downloads run by themselves','d');}}
+  put(1,VH-1,'downloads run by themselves','d');return;}
+ const n=st.at,k=st.cur,again=n<st.front;
+ if(n<NP){const p=P[n];
+  box(MX,2,MW,VH-3,(p.up!==undefined?P[p.up].name+' › ':'')+p.name,'e',`pack ${n+1} of ${NP}`);let y=4;
+  wrap(p.does,W).forEach(l=>put(x,y++,l,''));put(x,y++,'Here because '+p.why,'d');y++;
+  put(x,y++,`${p.r.length} rule${p.r.length>1?'s':''}`,'w');y+=rulesGrid(x,y,W,p)+1;
+  put(x,y++,'Who should these rules bind?','w');
+  if(st.ask){choices(x,y,2,CH.map(c=>c[1]));y+=2;put(x,y,'Why off? ','y');put(x+9,y,st.reason+'▍','w');put(x,y+1,'kept in forge.yaml beside the decision','d');}
+  else{choices(x,y,k,CH.map(c=>c[1]));y+=2;wrap(CH[k][3],W).forEach(l=>put(x,y++,l,'d'));const pp=parentPick(n);if(pp&&k===pp.k)put(x,y,`Same as ${P[p.up].name}, which already covers it.`,'d');}}
+ else{const s=S[n-NP];box(MX,2,MW,VH-3,s.id,'e',`change ${n-NP+1} of ${S.length}`);let y=4;wrap(s.what,W).forEach(l=>put(x,y++,l,''));y++;
+  s.diff.forEach(([l,c])=>put(x+1,y++,pad(l,W-1),c));y++;put(x,y++,s.q,'w');choices(x,y,k,s.opts);y+=2;if(s.proposal)put(x,y,'Proposed: today Forge only waits here for you (D5).','y');}
+ put(1,VH-1,st.ask?'type a reason   enter confirm   ← → choose again':(again?'↑↓ steps   ← → change   enter back to where you were':'↑↓ steps   ← → choose   enter next   tab accept the rest'),'d');}
 const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 function html(){return G.map(row=>{let s='',cur=null,buf='';const flush=()=>{if(buf)s+=cur?`<span class="${cur}">${esc(buf)}</span>`:esc(buf);buf='';};row.forEach(([ch,c])=>{if(c!==cur){flush();cur=c;}buf+=ch;});flush();return s.replace(/\s+$/,'');}).join('\n');}
 const out=document.getElementById('out'),term=document.getElementById('term');
 function draw(){if(st.done)out.innerHTML=summary();else{render();out.innerHTML=html();}fit();keysBar();}
 function fit(){const w=term.clientWidth-30;term.style.setProperty('--fs',Math.max(7,Math.min(14,w/(COLS*0.61)))+'px');}
 new ResizeObserver(fit).observe(term);
-function enterPack(){st.cur=st.pick[st.i]?st.pick[st.i].k:defaultPick(st.i);st.view='main';st.scroll=0;st.ask=false;}
-function nextPack(pick){st.pick[st.i]=pick;st.i++;if(st.i>=P.length){st.stage=1;st.i=0;st.cur=st.sp[0]??0;}else enterPack();}
-function acceptRest(){while(st.stage===0)nextPack({k:defaultPick(st.i)});}
-function nextFile(){st.sp[st.i]=st.cur;st.i++;if(st.i>=S.length){st.stage=2;tick();}else st.cur=st.sp[st.i]??0;}
-function tick(){const t=setInterval(()=>{if(st.stage!==2){clearInterval(t);return;}st.tool=st.tool.map((f,i)=>Math.min(1,f+.045+i*.012));draw();if(st.tool.every(f=>f>=1)){clearInterval(t);setTimeout(()=>{st.done=true;draw();},500);}},110);}
+function setAnswer(n,k,why){if(n<NP)st.pick[n]=why?{k,why}:{k};else st.sp[n-NP]=k;}
+function confirm(why){setAnswer(st.at,st.cur,why);while(st.front<N&&answerOf(st.front))st.front++;if(st.front>=N){st.tools=true;tick();}else show(st.front);}
+function acceptRest(){for(let n=st.front;n<N;n++)if(!answerOf(n))setAnswer(n,defaultOf(n));st.front=N;st.tools=true;tick();}
+function tick(){const t=setInterval(()=>{st.tool=st.tool.map((f,i)=>Math.min(1,f+.045+i*.012));draw();if(st.tool.every(f=>f>=1)){clearInterval(t);setTimeout(()=>{st.done=true;draw();},500);}},110);}
 function summary(){const c={};P.forEach((p,i)=>{const n=CH[st.pick[i].k][1].toLowerCase();c[n]=(c[n]||0)+p.r.length;});const off=P.filter((p,i)=>st.pick[i].k===2);
  const acc=S.filter((s,i)=>st.sp[i]===0).map(s=>s.id.toLowerCase()),sk=S.filter((s,i)=>st.sp[i]!==0).map(s=>s.id.toLowerCase());
  return ['<span class="d">~/project/forge-ui-demo</span> <span class="g">git:(main)</span> forge apply',
- `<span class="g">✓</span> <span class="w">Forge is set up</span>  <span class="d">${P.length} packs · ${S.length} changes · ${T.length} tools</span>`,
+ `<span class="g">✓</span> <span class="w">Forge is set up</span>  <span class="d">${NP} packs · ${S.length} changes · ${T.length} tools</span>`,
  `  <span class="d">rules</span>    ${Object.entries(c).map(([k,v])=>`${v} ${k}`).join(' · ')}${off.length?` <span class="d">(off: ${off.map(p=>p.name).join(', ')})</span>`:''}`,
  `  <span class="d">files</span>    ${acc.length?acc.join(', '):'none'}${sk.length?` <span class="d">· skipped: ${sk.join(', ')}</span>`:''}`,
  `  <span class="d">commit</span>   <span class="w">git add -A &amp;&amp; git commit -m "Forge"</span>`,
  `  <span class="d">next</span>     <span class="w">claude</span>`,'','<span class="d">~/project/forge-ui-demo</span> <span class="g">git:(main)</span> <span class="d">▍</span>'].join('\n');}
-function back(){if(st.stage===0){if(st.ask){st.ask=false;return;}if(st.view==='rules'){st.view='main';return;}if(st.i>0){st.i--;st.pick[st.i]=null;enterPack();}}
- else if(st.stage===1){if(st.i>0){st.i--;st.cur=st.sp[st.i]??0;st.sp[st.i]=null;}else{st.stage=0;st.i=P.length-1;st.pick[st.i]=null;enterPack();}}}
-function key(k){if(st.done){if(k==='Enter')init();return true;}
- if(st.stage===0){
-  if(st.ask){if(k==='Enter')nextPack({k:2,why:st.reason||'off at forge apply'});else if(k==='Escape')st.ask=false;else if(k==='Backspace')st.reason=st.reason.slice(0,-1);else if(k.length===1&&st.reason.length<40)st.reason+=k;else return false;}
-  else if(st.view==='rules'){const h=VH-8,p=P[st.i];if(k==='ArrowDown')st.scroll=Math.min(Math.max(0,p.r.length-h),st.scroll+1);else if(k==='ArrowUp'){if(st.scroll===0)st.view='main';else st.scroll--;}else if(k==='ArrowLeft'||k==='Escape')st.view='main';else return false;}
-  else if(k==='ArrowRight')st.cur=Math.min(2,st.cur+1);else if(k==='ArrowLeft')st.cur=Math.max(0,st.cur-1);
-  else if(k==='ArrowDown'){st.view='rules';st.scroll=0;}
-  else if(k==='Enter'){if(st.cur===2){st.ask=true;st.reason='';}else nextPack({k:st.cur});}
-  else if(k==='Tab')acceptRest();else if(k==='Escape')back();else return false;}
- else if(st.stage===1){
-  if(k==='ArrowRight')st.cur=1;else if(k==='ArrowLeft')st.cur=0;
-  else if(k==='Enter')nextFile();else if(k==='Tab'){while(st.stage===1){st.cur=0;nextFile();}}else if(k==='Escape')back();else return false;}
- else return false;
+function key(k){if(st.done){if(k==='Enter')init();return true;}if(st.tools)return false;
+ const max=st.at<NP?2:1;
+ if(st.ask){if(k==='Enter')confirm(st.reason||'off at forge apply');else if(k==='ArrowLeft'||k==='ArrowRight'||k==='Escape'){st.ask=false;st.cur=k==='ArrowRight'?2:1;}else if(k==='Backspace')st.reason=st.reason.slice(0,-1);else if(k.length===1&&st.reason.length<40)st.reason+=k;else return false;}
+ else if(k==='ArrowUp')show(Math.max(0,st.at-1));else if(k==='ArrowDown')show(Math.min(st.front,st.at+1));
+ else if(k==='ArrowRight'||k==='ArrowLeft'){st.cur=Math.max(0,Math.min(max,st.cur+(k==='ArrowRight'?1:-1)));if(st.at<st.front&&!(st.at<NP&&st.cur===2))setAnswer(st.at,st.cur);}
+ else if(k==='Enter'){if(st.at<NP&&st.cur===2&&!(st.pick[st.at]&&st.pick[st.at].k===2)){st.ask=true;st.reason='';}else confirm(st.pick[st.at]?.why);}
+ else if(k==='Tab')acceptRest();else return false;
  draw();return true;}
 term.addEventListener('keydown',e=>{if(key(e.key))e.preventDefault();});
-const KB=[['←','ArrowLeft'],['→','ArrowRight'],['↓','ArrowDown'],['↑','ArrowUp'],['enter','Enter'],['tab','Tab'],['esc','Escape']];
+const KB=[['↑','ArrowUp'],['↓','ArrowDown'],['←','ArrowLeft'],['→','ArrowRight'],['enter','Enter'],['tab','Tab']];
 const kb=document.getElementById('keys');
 function keysBar(){if(kb.childElementCount)return;kb.innerHTML=KB.map(([l,k])=>`<button data-k="${k}">${l}</button>`).join('')+'<button data-r="1">Start over</button><span class="hint">or click the terminal and use your keyboard</span>';}
 kb.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.r)init();else key(b.dataset.k);});
