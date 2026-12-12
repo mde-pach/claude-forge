@@ -45,6 +45,7 @@ versions:
 operations:
   "lint": {rest: true, files: many}
 usage: {exit: [2], pattern: "^Try .[^ ]+ [a-z-]+ (-h|--help). for help"}
+errors: {stream: stderr, lines: '^(\w+Error|User Error): '}
 read:
   lint:
     names: ["*.sql"]

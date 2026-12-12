@@ -201,5 +201,17 @@ fn rule_tests(t: &wr::RuleTests, scope: &Scope, file: &FileRef, ctx: &mut Ctx<'_
             deps.push(TestDep { ecosystem: e, name: d.name.clone(), version: d.version.clone() });
         }
     }
-    RuleTests { matching, not_matching, deps }
+    let failing = t
+        .fails
+        .iter()
+        .flatten()
+        .map(|f| {
+            let case = RuleCase::Fixture {
+                head: f.head.clone().unwrap_or_default().into_iter().collect(),
+                files: f.files.clone().into_iter().collect(),
+            };
+            (case, f.says.clone())
+        })
+        .collect();
+    RuleTests { matching, not_matching, failing, deps }
 }

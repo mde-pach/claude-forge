@@ -585,6 +585,8 @@ pub struct RuleTests {
     pub matching: Vec<RuleCase>,
     /// Cases that must give none.
     pub not_matching: Vec<RuleCase>,
+    /// Cases where its tool fails, each with what the failure must say (06.73).
+    pub failing: Vec<(RuleCase, String)>,
     /// Dependencies installed for the cases.
     pub deps: Vec<TestDep>,
 }

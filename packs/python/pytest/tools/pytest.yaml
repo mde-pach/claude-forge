@@ -37,6 +37,7 @@ operations:
   "test-changed": {rest: true}
   "test-files": {rest: true}
 usage: {exit: [4], pattern: "^(ERROR|UsageError): usage: "}
+errors: {stream: stdout, lines: '^(ERROR|INTERNALERROR>|E   )'}
 config:
   locations:
     - {file: pytest.ini, section: pytest, always: true}

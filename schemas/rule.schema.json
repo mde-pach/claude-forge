@@ -2697,6 +2697,16 @@
             "$ref": "#/$defs/Case"
           }
         },
+        "fails": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/FailCase"
+          },
+          "description": "Cases where the rule's tool fails, and what the failure must say (06.73)."
+        },
         "deps": {
           "type": [
             "array",
@@ -2742,6 +2752,36 @@
       },
       "required": [
         "files"
+      ]
+    },
+    "FailCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "head": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "files": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "minProperties": 1
+        },
+        "says": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "files",
+        "says"
       ]
     },
     "TestDep": {

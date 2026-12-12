@@ -30,6 +30,7 @@ operations:
   "format-check": {rest: true}
   "validate": {rest: true}
 usage: {exit: [1], pattern: "flag provided but not defined: |invalid ([a-z]+ )?value .+ for (flag )?-"}
+errors: {stream: stderr, lines: '^(Error|│ Error): '}
 read:
   validate:
     files: scope

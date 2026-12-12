@@ -18,6 +18,7 @@ versions:
 operations:
   "lint": {rest: true, files: many}
 usage: {exit: [2], pattern: "^For more information, try .--help."}
+errors: {stream: stderr}
 read:
   lint:
     args: codes

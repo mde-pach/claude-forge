@@ -7,6 +7,10 @@ enforce:
       files: {tool: black, op: format-files}
       format_stdin: {tool: black, op: format}
 tests:
+  fails:
+    - head: {"pyproject.toml": "[tool.black]\nrequired-version = \"99\"\n"}
+      files: {"app.py": "x = 1\n"}
+      says: "The required version `99` does not match the running version"
   match:
     - files:
         pyproject.toml: "[tool.black]\nskip-string-normalization = true\n"

@@ -127,7 +127,8 @@ pub(crate) struct Range {
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct Errors {
-    pub(crate) lines: crate::model::values::Pattern,
+    pub(crate) stream: crate::model::support::Stream,
+    pub(crate) lines: Option<crate::model::values::Pattern>,
 }
 
 #[derive(Debug, Clone, Deserialize, JsonSchema)]

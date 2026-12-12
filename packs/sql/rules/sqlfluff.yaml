@@ -9,6 +9,10 @@ enforce:
 when:
   dep: {ecosystem: pypi, name: sqlfluff, version: '>=2'}
 tests:
+  fails:
+    - head: {".sqlfluff": "[sqlfluff]\ndialect = not_a_dialect\n"}
+      files: {"queries/orders.sql": "SELECT id FROM orders\n"}
+      says: "KeyError: 'Unknown dialect'"
   match:
     - head: {.sqlfluff: "[sqlfluff]\ndialect = postgres\n"}
       files: {queries/orders.sql: "SELECT id,total FROM orders\n"}

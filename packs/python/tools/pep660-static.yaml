@@ -22,6 +22,7 @@ versions:
 operations:
   "folders": {params: 1}
 usage: {exit: [2], pattern: "^pep660-static: error: "}
+errors: {stream: stderr}
 provision:
   version: "0.2.0"
   package:

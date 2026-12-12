@@ -86,6 +86,7 @@ operations:
   "settings": {rest: true}
   "settings-warnings": {rest: true}
 usage: {exit: [2], pattern: "^For more information, try .--help."}
+errors: {stream: stderr}
 codes:
   list: "rules"
   AIR303: {since: 0.16.0}

@@ -54,6 +54,7 @@ operations:
   "lint-json": {rest: true}
   "settings": {rest: true}
 usage: {exit: [1], pattern: "^Error: "}
+errors: {stream: stderr}
 diagnostics:
   # `--format unix`: `path:line:column: message [Level/code]`
   summary: ['^[0-9]+ problems?$']

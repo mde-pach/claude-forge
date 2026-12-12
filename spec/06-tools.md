@@ -431,8 +431,10 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 - **06.73** `exit.ok` (default `[0]`) means the tool ran: its output is read, and it may contain nothing. `exit.found`
   means the tool found something; when nothing is read in that case, the tool could not run. Any other status means
   the tool could not run, which gives the `fails` note (`forge-failure`, or `machine` with `fails_on: machine`).
-  Its `{why}` is what the tool's output says: the lines its `errors.lines` pattern matches (stdout, then stderr; at
-  most 10), else the last 5 non-empty lines of its stderr, or of its stdout when stderr is empty, joined by ` | `.
+  Its `{why}` is what the tool's output says, read as its `errors` declares: the lines `errors.lines` matches (on
+  the `errors.stream`, then on the other; at most 10), else the last 5 non-empty lines of `errors.stream`, or of the
+  other stream when it is empty, joined by ` | `. A tool with operations declares `errors`, else it is refused at
+  load. A rule whose tool a project can make fail has a `fails` case (04.83) checking what that failure says.
   Every failure of a tool's run that Forge reports (an operation without a reader, a setup's command) reads the same
   way.
 - **06.74** Output that matches `skips` on a status other than `ok` gives the `machine` note `says` and no finding.
@@ -734,7 +736,7 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 | `versions` | map | `verified` and `ranges`. Without it, the tool is found and reported but not driven. |
 | `operations` | map op → declaration | Required with `versions`. |
 | `usage` | map or `null` | Usage error signature (06.47). `null`: the tool has none. |
-| `errors` | map | `{lines: <regex>}`: the lines of its output that say why it failed (06.73). |
+| `errors` | map | `{stream: stdout \| stderr, lines?: <regex>}`: the stream its errors are on, and the lines that say why it failed (06.73). Required with `operations`. |
 | `env` | map | Variables set for every invocation (06.44). |
 | `codes` | map | Code availability and renames. |
 | `config` | map | Locations, dialect, layering, personal layer. |

@@ -64,6 +64,7 @@ pub fn gg() -> Value {
         },
         "operations": {"lint": {"files": "many"}},
         "usage": {"exit": [129], "pattern": "^error: unknown (option|switch)"},
+        "errors": {"stream": "stderr"},
         "read": {
             "lint": {
                 "files": "scope",

@@ -338,7 +338,9 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   service read (every declared ecosystem when a tool the project's environment can give runs, a `project` source, since it is looked for in every environment; and the type service's), with the
   ecosystem's `install` (its first word a tool, run as Forge's pin of it) once per set of manifests, under the cache
   root's `test-projects/` (chapter 12), linking the installed environment into the case's repository; the rest are
-  declared and not installed.
+  declared and not installed. A `fails` case `{head?, files, says}` is a fixture where the rule's tool fails: it
+  passes when the rule's run says `says`: its skip note, a note of the run (06.73), or a finding (a failure no reader
+  reads, 08.47).
 - **04.84** A case is judged by a turn-end run (chapter 08) of the rule alone on a temporary repository, the turn
   opened at the case's head, as `forge check` runs one. The case's `forge.yaml` adds the rule's pack and the packs its
   conditions name outside a `not` (`packs.add`), and decides the rule `project`. The head is committed with the tool configs `forge apply`
@@ -658,6 +660,7 @@ order, `named` and `related` each non-empty; templates take `{file}`, `{dir}`, `
 
 | Field | Meaning |
 |---|---|
+| `fails` | rules: `[{head?, files, says}]`, cases where the rule's tool fails, and what its failure says (04.83, 06.73) |
 | `match`, `no_match` | lists of cases. Rules: `{head?, files}` (a fixture: `files` at least one path → text); where the rule's scope is one literal path only, a string (that file's text) (04.83). Policies: `Tool(spec)`, command, `{command, files}`, call list |
 | `deps` | `[{ecosystem, name, version}]`, each with a version |
 

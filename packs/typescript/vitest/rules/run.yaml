@@ -8,6 +8,10 @@ enforce:
       timeout: 300
       files_via: tool
 tests:
+  fails:
+    - head: {"vitest.config.ts": "export default {\n"}
+      files: {"src/sum.test.ts": "import { expect, test } from \"vitest\";\n\ntest(\"sum\", () => {\n  expect(1 + 1).toBe(2);\n});\n"}
+      says: "vitest.config.ts:2 ERROR: Expected identifier but found end of file"
   match:
     - files:
         src/sum.test.ts: "import { expect, test } from \"vitest\";\n\ntest(\"sum\", () => {\n  expect(1 + 1).toBe(3);\n});\n"

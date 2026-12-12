@@ -52,7 +52,8 @@ impl RuleCases<'_> {
             .flat_map(|&rule| {
                 let matching = rule.tests.matching.iter().enumerate().map(move |(i, c)| (rule, Expect::Match, i, c));
                 let not = rule.tests.not_matching.iter().enumerate().map(move |(i, c)| (rule, Expect::NoMatch, i, c));
-                matching.chain(not)
+                let fails = rule.tests.failing.iter().enumerate().map(move |(i, (c, _))| (rule, Expect::Fails, i, c));
+                matching.chain(not).chain(fails)
             })
             .collect();
         // Prepared on the pool too: a case's installs may take a while.

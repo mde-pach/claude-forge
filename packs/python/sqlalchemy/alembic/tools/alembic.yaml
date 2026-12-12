@@ -40,3 +40,4 @@ operations:
   "migrations-check": {rest: true}
   "upgrade-sql": {rest: true}
 usage: {exit: [2], pattern: "^[^ ]+: error: (unrecognized arguments|argument |the following arguments are required)"}
+errors: {stream: stderr, lines: '^(FAILED|ERROR)'}

@@ -150,7 +150,8 @@ report of `forge check`, the exit codes, and every command and flag.
 - **11.38** `forge pack dump` prints the loaded packs (bundled and project) as one JSON object, each pack with its
   manifest and every item of every kind; it is what the documentation site reads.
 - **11.39** With `FORGE_DEBUG` naming an absolute path, every command and hook appends to that file one JSON line
-  for each process it ran (`ran`, `args`, `cwd`, `exit`, `ms`, `stdout_bytes`, `stderr_bytes`) and one for itself
+  for each process it ran (`ran`, `args`, `cwd`, `exit`, `ms`, `stdout_bytes`, `stderr_bytes`, and the full `stdout`
+  and `stderr` of one that did not exit 0) and one for itself
   when it ends (`forge`: its arguments, `exit`, `ms`, and `cpu_ms`, its own CPU time without the processes it ran,
   where the system gives it), each with its `pid`; what it prints is unchanged.
 

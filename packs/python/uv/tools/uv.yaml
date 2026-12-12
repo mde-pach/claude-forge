@@ -66,6 +66,7 @@ operations:
   "run-python": {rest: true}
   add-dev: {rest: true}
 usage: {exit: [2], pattern: "^For more information, try .--help."}
+errors: {stream: stderr, lines: '^error: '}
 provision:
   version: "0.13.1"
   release:

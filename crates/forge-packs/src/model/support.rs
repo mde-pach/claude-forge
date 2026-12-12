@@ -317,6 +317,37 @@ pub struct Codes {
     pub renames: Vec<Rename>,
 }
 
+/// One of a process's output streams.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize, schemars::JsonSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum Stream {
+    /// Standard output.
+    Stdout,
+    /// Standard error.
+    Stderr,
+}
+
+/// How a tool's failure reads (`errors`, 06.73): the stream its errors are on, and the lines that say why.
+#[derive(Debug, Clone)]
+pub struct Errors {
+    /// The stream its errors are on.
+    pub stream: Stream,
+    /// The lines that say why it failed; `None`: that stream's last lines.
+    pub lines: Option<Pattern>,
+}
+
+impl Errors {
+    /// Why a run failed, read as `errors` says (standard error first without a declaration).
+    pub fn failure(errors: Option<&Errors>, stdout: &str, stderr: &str) -> String {
+        let (on, other) = match errors.map(|e| e.stream) {
+            Some(Stream::Stdout) => (stdout, stderr),
+            Some(Stream::Stderr) | None => (stderr, stdout),
+        };
+        let declared = errors.and_then(|e| e.lines.as_ref()).map(|p| move |l: &str| p.is_match(l));
+        forge_core::failure::reason(on, other, declared.as_ref().map(|f| f as &dyn Fn(&str) -> bool))
+    }
+}
+
 /// A tool (spec 06).
 #[derive(Debug, Clone)]
 pub struct Tool {
@@ -342,8 +373,8 @@ pub struct Tool {
     pub operations: BTreeMap<OpName, Operation>,
     /// Its usage error signature.
     pub usage: Usage,
-    /// The lines of its output that say why it failed (`errors.lines`, 06.73); `None`: its error output's last lines.
-    pub errors: Option<Pattern>,
+    /// How its failure reads (`errors`, 06.73); `None` only for a tool without operations.
+    pub errors: Option<Errors>,
     /// The variables every invocation is launched with (`env`, 06.44).
     pub env: BTreeMap<String, String>,
     /// Its diagnostic codes.
@@ -370,8 +401,7 @@ pub struct Tool {
 impl Tool {
     /// Why a run of it failed, as its output says (06.73).
     pub fn failure(&self, stdout: &str, stderr: &str) -> String {
-        let declared = self.errors.as_ref().map(|p| move |l: &str| p.is_match(l));
-        forge_core::failure::reason(stdout, stderr, declared.as_ref().map(|f| f as &dyn Fn(&str) -> bool))
+        Errors::failure(self.errors.as_ref(), stdout, stderr)
     }
 
     /// The type service's slot its server runs in (06.155): its language's when its `serve.types` has code (the

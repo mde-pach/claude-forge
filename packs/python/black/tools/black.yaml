@@ -31,6 +31,7 @@ operations:
   "format-check": {rest: true}
   "format": {files: one, stdin: true, formats: true}
 usage: {exit: [2], pattern: "^Error: (No such option|Invalid value|Got unexpected extra argument)"}
+errors: {stream: stderr, lines: '^error: '}
 diagnostics:
   # lines about the whole run, not one finding: dropped from the findings
   summary:

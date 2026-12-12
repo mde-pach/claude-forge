@@ -8,7 +8,7 @@ use crate::issues::{Origin, ptr};
 use crate::load::{Ctx, Found};
 use crate::model::code::kind;
 use crate::model::condition::Site;
-use crate::model::support::{Codes, Operation, Rename, SourceSpec, Substitute, SubstituteWhen, Tool, Usage};
+use crate::model::support::{Codes, Errors, Operation, Rename, SourceSpec, Substitute, SubstituteWhen, Tool, Usage};
 use crate::model::tool_provision::{Provision, ProvisionFile};
 use crate::model::tool_reader::WrittenFrom;
 use crate::model::values::Pattern;
@@ -109,6 +109,15 @@ fn tool(t: ReadTool, provisioned: &BTreeSet<ToolId>, ctx: &mut Ctx<'_>) -> Tool 
     let versions = w.versions.as_ref().and_then(|v| versions(v, &operations, &file, ctx));
     check_templates(&w, &file, ctx);
     let usage = usage(w.usage.as_ref(), &file, ctx);
+    // 06.73: a tool that runs says how its failure reads
+    let errors = w.errors.take().map(|e| Errors { stream: e.stream, lines: e.lines });
+    if errors.is_none() && !operations.is_empty() {
+        ctx.issues.error(
+            &file,
+            "",
+            "a tool with operations declares `errors: {stream, lines?}`: where and how its failure reads (06.73)",
+        );
+    }
     let codes = w.codes.as_ref().map(|c| codes(c, &file, ctx)).unwrap_or_default();
     let readers =
         w.read.take().into_iter().flatten().filter_map(|(name, r)| reader(&name, r, &operations, &file, ctx)).collect();
@@ -134,7 +143,7 @@ fn tool(t: ReadTool, provisioned: &BTreeSet<ToolId>, ctx: &mut Ctx<'_>) -> Tool 
         versions,
         operations,
         usage,
-        errors: w.errors.take().map(|e| e.lines),
+        errors,
         env: w.env.take().into_iter().flatten().collect(),
         codes,
         config: w.config.take(),

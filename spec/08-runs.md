@@ -175,8 +175,8 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
 - **08.32** The rules counted as checked are those with at least one `ran` rule run; skipped and not-applicable runs
   are never counted as checked.
 - **08.33** A failure of Forge itself is a note of kind `forge-failure` about the rule and never fails a run: a shell
-  action that exits other than 0, 1 or 77, or is killed by a signal (`<rule>: the shell command exited <n>`, `<n>`
-  the status or the signal), a tool operation killed by a signal (06.50's text), a tool operation that could not be read (06.73's `fails` note), a type service that did not
+  action that exits other than 0, 1 or 77, or is killed by a signal (`<rule>: the shell command exited <n> (<why>)`,
+  `<n>` the status or the signal, `<why>` its output's last lines as 06.73 reads them without `errors`), a tool operation killed by a signal (06.50's text), a tool operation that could not be read (06.73's `fails` note), a type service that did not
   start. The rule run is then `clean`: it counts as checked (08.32), and the run's status and exit are what its other
   rule runs make them.
 

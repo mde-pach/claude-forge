@@ -76,6 +76,8 @@ pub enum Expect {
     Match,
     /// A `no_match` test: it should not.
     NoMatch,
+    /// A `fails` test: the tool fails, and says why (06.73).
+    Fails,
 }
 
 /// One test's run, read.
@@ -135,7 +137,7 @@ pub fn judge(expected: &Expected<'_>, effective: Option<AuditStatus>, runs: &[Te
             Expect::NoMatch if gets(r, Severity::Error) || gets(r, Severity::Advice) => {
                 return AuditStatus::Unsatisfied(format!("{expects} reported for a no_match test: {}", cut(&r.text)));
             }
-            Expect::NoMatch => {}
+            Expect::NoMatch | Expect::Fails => {}
         }
     }
     AuditStatus::Satisfied

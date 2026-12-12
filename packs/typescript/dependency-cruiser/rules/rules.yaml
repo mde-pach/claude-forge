@@ -5,6 +5,10 @@ enforce:
       phase: lint
       whole: {tool: depcruise, op: cruise-json}
 tests:
+  fails:
+    - head: {"package.json": "{\n  \"name\": \"app\",\n  \"private\": true,\n  \"type\": \"module\",\n  \"devDependencies\": {\n    \"dependency-cruiser\": \"18.7.2\",\n    \"typescript\": \"5.9.3\"\n  }\n}\n", ".dependency-cruiser.cjs": "module.exports = {\n  forbidden: [\n", "tsconfig.json": "{\"compilerOptions\": {\"strict\": true, \"module\": \"esnext\", \"moduleResolution\": \"bundler\", \"target\": \"es2022\"}, \"include\": [\"src\"]}\n", "src/db/client.ts": "export const db = { query: (sql: string): string[] => [sql] };\n", "src/services/users.ts": "import { db } from \"../db/client\";\n\nexport function users(): string[] {\n  return db.query(\"select name from users\");\n}\n", "src/ui/page.ts": "import { users } from \"../services/users\";\n\nexport function render(): string {\n  return users().join(\", \");\n}\n"}
+      files: {"src/ui/page.ts": "export function render(): string {\n  return \"\";\n}\n"}
+      says: "ERROR: Unexpected end of input"
   match:
     # a UI module now imports the database client, which the project's rule forbids
     - head:

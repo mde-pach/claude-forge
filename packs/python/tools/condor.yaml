@@ -25,6 +25,7 @@ versions:
 operations:
   "dead-code": {rest: true}
 usage: {exit: [2], pattern: "^condor: error: "}
+errors: {stream: stderr, lines: '^Error: '}
 provision:
   version: "0.4.0"
   package:

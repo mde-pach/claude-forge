@@ -89,10 +89,17 @@ pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>, script: Script<'_>, budget: Bu
                 keyed: None,
             })
         }
-        ExitStatus::Exited(status) | ExitStatus::Signalled(status) => Ended::Failed(
-            Note::new(NoteKind::ForgeFailure, format!("{}: the shell command exited {status}", job.rule.id))
+        ExitStatus::Exited(status) | ExitStatus::Signalled(status) => {
+            // what its output says, never a line picked by position (06.73)
+            let why = forge_core::failure::reason(&out.stderr_text(), &stdout, None);
+            Ended::Failed(
+                Note::new(
+                    NoteKind::ForgeFailure,
+                    format!("{}: the shell command exited {status} ({why})", job.rule.id),
+                )
                 .about(NoteSubject::Rule(job.rule.id.clone())),
-        ),
+            )
+        }
     };
     Performed { ended, command, notes: Vec::new() }
 }

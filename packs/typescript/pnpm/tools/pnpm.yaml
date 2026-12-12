@@ -63,3 +63,4 @@ operations:
   "lock-check": {rest: true}
   add-dev: {rest: true}
 usage: {exit: [1, 2], pattern: "(ERROR[^A-Za-z]{1,8}Unknown options?: |^For more information, try .--help.)"}
+errors: {stream: stdout, lines: 'ERR_PNPM_'}

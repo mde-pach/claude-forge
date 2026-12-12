@@ -51,6 +51,7 @@ operations:
   # the files a run checks, one absolute path per line
   "list-files": {}
 usage: {exit: [1], pattern: "^error TS(5023|5025|6044|6046): "}
+errors: {stream: stdout, lines: 'error TS[0-9]+'}
 config:
   locations:
     - {file: tsconfig.json}

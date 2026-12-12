@@ -82,6 +82,7 @@ operations:
   "text-lock": {rest: true}
   add-dev: {rest: true}
 usage: {exit: [1], pattern: "^error: bun [a-z]+ has no .* flag"}
+errors: {stream: stderr, lines: '^error: '}
 diagnostics:
   summary:
     - '^error: "[^"]+" exited with code [0-9]+$'

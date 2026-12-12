@@ -67,3 +67,4 @@ operations:
   "lock-check": {rest: true}
   add-dev: {rest: true}
 usage: {exit: [1], pattern: "(Unknown Syntax Error|Usage Error)"}
+errors: {stream: stdout, lines: '(Usage Error|YN[0-9]{4}.*Error|Internal Error)'}

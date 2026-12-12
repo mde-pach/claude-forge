@@ -57,3 +57,4 @@ operations:
   "lock-check": {rest: true}
   add-dev: {rest: true}
 usage: {exit: [1], pattern: "^(npm (error|ERR!) code EUNKNOWNCONFIG|Unknown command: )"}
+errors: {stream: stderr, lines: '^npm (error|ERR!)'}

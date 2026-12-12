@@ -65,6 +65,27 @@ fn s04_83_a_fixture_case_commits_head_then_writes_the_change() {
 }
 
 #[test]
+fn s04_83_b_a_fails_case_passes_when_the_failure_says_what_it_expects() {
+    // the tool fails when the change holds `broken.txt`, saying why on stderr
+    let script = "if [ -f broken.txt ]; then printf 'reading\\nbroken.txt: no closing quote\\n' >&2; exit 4; fi";
+    let p = Project::new();
+    let mut rule = forge_tests::gg::run_rule("gg", "out");
+    rule["tests"]["fails"] = json!([
+        {"files": {"broken.txt": "x\n"}, "says": "reading | broken.txt: no closing quote"},
+        {"files": {"broken.txt": "x\n"}, "says": "something else"},
+    ]);
+    let reader = json!({"files": "none", "lines": [{"pattern": "^(?P<path>[^:]+):(?P<line>[0-9]+):(?P<message>.*)$"}]});
+    p.pack(&Pack::new("acme").tool("gg", forge_tests::gg::gg_out(script, Some(reader))).rule("todo", rule));
+
+    let run = p.pack_test(&["acme/todo"]);
+
+    run.exit(1);
+    let fails: Vec<Value> =
+        run.json_lines().into_iter().filter(|c| c["expect"] == "fails").map(|c| c["outcome"].clone()).collect();
+    assert_eq!(fails, [json!("pass"), json!("fail")], "{run:?}");
+}
+
+#[test]
 fn s04_84_a_case_passes_by_its_expectation() {
     let p = Project::new();
     let mut rule = marker_rule();

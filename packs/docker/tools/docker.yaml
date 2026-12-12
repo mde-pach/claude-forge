@@ -49,3 +49,4 @@ versions:
 operations:
   "validate": {rest: true}
 usage: {exit: [1, 16], pattern: "^unknown (shorthand )?flag: |^invalid argument .+ flag|^flag needs an argument"}
+errors: {stream: stderr}

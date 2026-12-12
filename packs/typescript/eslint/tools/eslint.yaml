@@ -54,6 +54,7 @@ operations:
   "lint-json": {rest: true, files: many}
   "settings": {rest: true}
 usage: {exit: [2], pattern: "^Invalid (option .--|value for option )"}
+errors: {stream: stderr}
 config:
   locations:
     - {file: eslint.config.js}

@@ -43,3 +43,4 @@ operations:
   "migrations-check": {rest: true}
   "validate": {rest: true}
 usage: {exit: [1], pattern: "^(! )?unknown or unexpected option: "}
+errors: {stream: stderr}

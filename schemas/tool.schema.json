@@ -1019,14 +1019,35 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
+        "stream": {
+          "$ref": "#/$defs/Stream"
+        },
         "lines": {
-          "type": "string"
+          "type": [
+            "string",
+            "null"
+          ]
         }
       },
       "required": [
-        "lines"
+        "stream"
       ],
       "description": "How a failure reads: the pattern of the lines that say why."
+    },
+    "Stream": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "stdout",
+          "description": "Standard output."
+        },
+        {
+          "type": "string",
+          "const": "stderr",
+          "description": "Standard error."
+        }
+      ],
+      "description": "One of a process's output streams."
     },
     "Codes": {
       "type": "object",

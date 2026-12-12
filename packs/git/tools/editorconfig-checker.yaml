@@ -17,6 +17,7 @@ versions:
 operations:
   "lint": {rest: true, files: many}
 usage: {exit: [2], pattern: "^(flag provided but not defined: |invalid (boolean )?value )"}
+errors: {stream: stdout}
 read:
   lint:
     files: scope
