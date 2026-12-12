@@ -2,4 +2,15 @@
 # packs/testcontainers/data/compose-services.yaml).
 description: The Python code uses OpenSearch, through a client it declares.
 when:
-  dep: {ecosystem: pypi, name: [opensearch-py]}
+  dep: {ecosystem: pypi, name: [opensearch-py, opensearch-dsl]}
+migrations:
+  - name: opensearch-py-dsl
+    from: the opensearch-dsl package
+    to: opensearch-py's high-level DSL
+    when:
+      dep: {ecosystem: pypi, name: opensearch-dsl}
+    guide: |
+      opensearch-dsl (last release 2.1.0) is deprecated; its functionality was merged into opensearch-py 2.2.0.
+      - Remove the `opensearch-dsl` dependency and depend on `opensearch-py>=2.2.0`.
+      - Import the DSL classes from `opensearchpy` (the official example: `from opensearchpy import OpenSearch, Search`).
+    sources: ["https://pypi.org/project/opensearch-dsl/", "https://github.com/opensearch-project/opensearch-py/blob/main/guides/dsl.md", "https://github.com/opensearch-project/opensearch-py/blob/main/CHANGELOG.md"]

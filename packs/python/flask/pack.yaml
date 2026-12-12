@@ -1,3 +1,23 @@
 description: Flask applications.
 when:
   dep: {ecosystem: pypi, name: flask}
+migrations:
+  - name: flask-3
+    from: Flask 2
+    to: Flask 3
+    when:
+      dep: {ecosystem: pypi, name: flask, version: "<3.0.0"}
+    guide: |
+      Flask 2.3 removed what 2.2 deprecated, and 3.0 removes what 2.3 deprecated. Go to the latest 2.3, fix every
+      DeprecationWarning there, then move to 3.0 (it needs Werkzeug 3.0 or later).
+      - Removed in 2.3: `app.before_first_request` and `bp.before_app_first_request`; `FLASK_ENV`, the `ENV` config
+        key and `app.env`; the `JSON_AS_ASCII`, `JSON_SORT_KEYS`, `JSONIFY_MIMETYPE` and `JSONIFY_PRETTYPRINT_REGULAR`
+        keys; `app.json_encoder`/`json_decoder` with `json.JSONEncoder`/`JSONDecoder`; `json.htmlsafe_dumps`; the
+        `push`/`pop` of `_app_ctx_stack` and `_request_ctx_stack`.
+      - Also removed in 2.3: the app properties `session_cookie_name`, `send_file_max_age_default`, `use_x_sendfile`,
+        `propagate_exceptions` and `templates_auto_reload`. Calling a blueprint's setup methods after registration
+        is an error.
+      - Deprecated in 2.3: importing `escape` and `Markup` from `flask` (import them from `markupsafe`),
+        `app.got_first_request`, `locked_cached_property` and `signals_available`.
+      - 3.0 deprecates `flask.__version__`: use `importlib.metadata.version("flask")`.
+    sources: ["https://flask.palletsprojects.com/en/stable/changes/"]

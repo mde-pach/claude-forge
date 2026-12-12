@@ -9,6 +9,9 @@ enforce:
     # a Tortoise field constructor, whatever it is imported as
       where:
         C: {type: {package: tortoise}}
+# primary_key= exists from 0.21.0 (pk= before)
+when:
+  dep: {ecosystem: pypi, name: tortoise-orm, version: ">=0.21.0"}
 tests:
   match:
     - files:

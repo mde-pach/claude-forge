@@ -1,3 +1,20 @@
 description: Agents built with Google's Agent Development Kit (ADK).
 when:
   dep: {ecosystem: pypi, name: google-adk}
+migrations:
+  - name: google-adk-2
+    from: ADK Python 1.x
+    to: ADK Python 2
+    when:
+      dep: {ecosystem: pypi, name: google-adk, version: "<2.0.0"}
+    guide: |
+      ADK 2.0 runs agents, tools and functions as nodes of a workflow graph; read the "ADK Python 1.x compatibility
+      with 2.x" section first.
+      - Events gain `node_info` and `output`: a custom `BaseSessionService` that maps events to fixed columns, and
+        strict JSON validators downstream, must accept them before any 2.0 session is written.
+      - `BaseAgent` subclasses `BaseNode`: overrides of `_run_async_impl()` or `generate_content()` are bypassed;
+        move that logic to `BeforeAgentCallback`/`AfterAgentCallback`.
+      - Do not append to `context.session.events` or call `enqueue_event`: yield the event from the node or agent.
+      - Let exceptions leave tools so `RetryConfig` retries them; never catch `BaseException` without re-raising
+        (it traps `NodeInterruptedError` and breaks human-in-the-loop pauses).
+    sources: ["https://adk.dev/2.0/adk-python/"]

@@ -88,6 +88,19 @@ migrations:
       - The `pydantic.v1` namespace keeps v1 code running while it is moved module by module.
       - Pydantic 1 does not support Python 3.14 and later: the move comes before that Python upgrade.
     sources: ["https://pydantic.dev/docs/validation/latest/get-started/migration/", "https://pydantic.dev/docs/validation/latest/get-started/version-policy/"]
+  # the bound moves when the oldest supported line reaches end of life: 3.11 in 2027-10 (devguide.python.org/versions)
+  - name: python-eol
+    from: a Python that has reached end of life (3.10 or older)
+    to: a supported Python (3.11 or later)
+    when:
+      dep: {ecosystem: pypi, name: python, version: "<3.11.0"}
+    guide: |
+      The project still declares a Python that gets no fixes anymore (devguide: 3.10 ended 2026-10-01, 3.9 2025-10-31).
+      - Raise `requires-python` (and the `Programming Language :: Python :: 3.x` classifiers) to `>=3.11`; ruff takes
+        its target version from `requires-python` (or set `[tool.ruff] target-version = "py311"`).
+      - Run `ruff check --select UP --fix .` to rewrite code for the new minimum (pyupgrade's rules).
+      - Move the same version in CI matrices, the Dockerfile base image and `.python-version` in the same change.
+    sources: ["https://devguide.python.org/versions/", "https://docs.astral.sh/ruff/settings/", "https://docs.astral.sh/ruff/rules/"]
 settings:
   properties:
     untyped-packages:
