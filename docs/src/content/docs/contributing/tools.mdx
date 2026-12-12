@@ -20,6 +20,7 @@ The examples below are from `packs/python/tools/ruff.yaml`.
 | `version` | How its version is read (`--version` output, or the installed package's manifest). |
 | `versions`, `operations` | What each release range runs for each operation. Without them, Forge finds and reports the tool but does not drive it. |
 | `usage` | How the tool says its command line is wrong. |
+| `errors` | `{lines: <regex>}`: the lines of its output that say why a run failed. Without it, a failure shows the last lines of the tool's error output. |
 | `codes` | Which release has each diagnostic code, and renames. |
 | `config` | Where the project configures it, the dialect, and how Forge's layer is included. |
 | `audit` | How Forge checks that the config reports a rule's codes as errors. |

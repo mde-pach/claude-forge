@@ -21,6 +21,7 @@ pub use forge_packs::model::tool_reader::{
     ArgsFrom, Attribute, BaseCopy, Each, FailsOn, FilesFrom, Format, LinePattern, LineRead, LineRole, Locating, NoBase,
     Reader, ReportFile, Written, WrittenFrom,
 };
+use forge_packs::model::values::Pattern;
 
 use crate::output::ToolOutput;
 
@@ -43,9 +44,14 @@ pub fn read(reader: &Reader, out: &ToolOutput, ctx: &ReadContext<'_>) -> ReadOut
         return ReadOutcome::Skipped(ctx.note(NoteKind::Machine, ctx.render(&s.says, &BTreeMap::new())));
     }
     let could_not = || {
-        let first = both.lines().map(str::trim).find(|l| !l.is_empty()).unwrap_or("no output").to_owned();
+        let declared = ctx.errors.map(|p| move |l: &str| p.is_match(l));
+        let why = forge_core::failure::reason(
+            &out.stdout,
+            &out.stderr,
+            declared.as_ref().map(|f| f as &dyn Fn(&str) -> bool),
+        );
         let mut fields = BTreeMap::new();
-        fields.insert("why".to_owned(), first);
+        fields.insert("why".to_owned(), why);
         fields.insert("status".to_owned(), status.to_string());
         let kind = match reader.fails_on {
             FailsOn::Forge => NoteKind::ForgeFailure,
@@ -181,6 +187,8 @@ pub struct ReadContext<'a> {
     pub report: Option<&'a str>,
     /// The diagnostics forms whose summary lines are dropped (06.78).
     pub diagnostics: Option<&'a Diagnostics>,
+    /// The tool's declared error lines (`errors.lines`, 06.73).
+    pub errors: Option<&'a Pattern>,
 }
 
 impl ReadContext<'_> {

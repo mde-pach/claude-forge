@@ -134,6 +134,7 @@ fn tool(t: ReadTool, provisioned: &BTreeSet<ToolId>, ctx: &mut Ctx<'_>) -> Tool 
         versions,
         operations,
         usage,
+        errors: w.errors.take().map(|e| e.lines),
         env: w.env.take().into_iter().flatten().collect(),
         codes,
         config: w.config.take(),

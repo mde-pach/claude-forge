@@ -172,6 +172,7 @@ impl One<'_> {
             file: files.first().filter(|_| r.each == Each::File).map(String::as_str),
             report: report.as_deref(),
             diagnostics: Some(&self.bound.spec().diagnostics),
+            errors: self.bound.spec().errors.as_ref(),
         };
         let hits = match forge_tools::read::read(r, out, &ctx) {
             ReadOutcome::Hits(hits) => hits,

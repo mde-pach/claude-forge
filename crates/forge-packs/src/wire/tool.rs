@@ -34,6 +34,8 @@ pub(crate) struct ToolFile {
     /// The usage error signature; `null`: the tool has none.
     #[serde(default, deserialize_with = "present")]
     pub(crate) usage: Option<Option<Usage>>,
+    /// The lines of its output that say why it failed (06.73).
+    pub(crate) errors: Option<Errors>,
     pub(crate) env: Option<IndexMap<String, String>>,
     pub(crate) codes: Option<Codes>,
     pub(crate) config: Option<Config>,
@@ -119,6 +121,13 @@ pub(crate) struct Range {
     pub(crate) source: String,
     /// Each declared operation's template on this range: words, or `null` when the range cannot do it.
     pub(crate) ops: IndexMap<String, Option<Vec<String>>>,
+}
+
+/// How a failure reads: the pattern of the lines that say why.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Errors {
+    pub(crate) lines: crate::model::values::Pattern,
 }
 
 #[derive(Debug, Clone, Deserialize, JsonSchema)]

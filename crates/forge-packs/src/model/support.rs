@@ -342,6 +342,8 @@ pub struct Tool {
     pub operations: BTreeMap<OpName, Operation>,
     /// Its usage error signature.
     pub usage: Usage,
+    /// The lines of its output that say why it failed (`errors.lines`, 06.73); `None`: its error output's last lines.
+    pub errors: Option<Pattern>,
     /// The variables every invocation is launched with (`env`, 06.44).
     pub env: BTreeMap<String, String>,
     /// Its diagnostic codes.
@@ -366,6 +368,12 @@ pub struct Tool {
 }
 
 impl Tool {
+    /// Why a run of it failed, as its output says (06.73).
+    pub fn failure(&self, stdout: &str, stderr: &str) -> String {
+        let declared = self.errors.as_ref().map(|p| move |l: &str| p.is_match(l));
+        forge_core::failure::reason(stdout, stderr, declared.as_ref().map(|f| f as &dyn Fn(&str) -> bool))
+    }
+
     /// The type service's slot its server runs in (06.155): its language's when its `serve.types` has code (the
     /// language's code questions go to it), else its own.
     pub fn server_slot(&self) -> Option<String> {

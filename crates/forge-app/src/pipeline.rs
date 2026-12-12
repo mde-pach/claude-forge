@@ -273,7 +273,7 @@ impl AppSetupRunner<'_, '_, '_> {
         let inputs = OpInputs { cwd: Some(root.join(dir)), ..OpInputs::default() };
         match bound.run(&self.resolver.runner(), &inputs) {
             OpOutcome::Ran(out) if out.status.success() => Ok(()),
-            OpOutcome::Ran(out) => Err(out.both().lines().last().unwrap_or("it failed").to_owned()),
+            OpOutcome::Ran(out) => Err(bound.spec().failure(&out.stdout, &out.stderr)),
             OpOutcome::Usage(u) => Err(u.to_string()),
             OpOutcome::Failed(f) => Err(f.to_string()),
         }

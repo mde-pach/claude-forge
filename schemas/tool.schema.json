@@ -79,6 +79,17 @@
       ],
       "description": "The usage error signature; `null`: the tool has none."
     },
+    "errors": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Errors"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The lines of its output that say why it failed (06.73)."
+    },
     "env": {
       "type": [
         "object",
@@ -1003,6 +1014,19 @@
         "exit",
         "pattern"
       ]
+    },
+    "Errors": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "lines": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "lines"
+      ],
+      "description": "How a failure reads: the pattern of the lines that say why."
     },
     "Codes": {
       "type": "object",

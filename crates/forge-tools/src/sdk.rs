@@ -115,7 +115,8 @@ impl PackTools<'_> {
             OpOutcome::Failed(f) => return Ok(skipped(&f.note())),
         };
         let Some(reader) = reader else {
-            return Ok(ToolAnswer::Passed(Passed { exit: out.code(), stdout: out.stdout, stderr: out.stderr }));
+            let reason = bound.spec().failure(&out.stdout, &out.stderr);
+            return Ok(ToolAnswer::Passed(Passed { exit: out.code(), stdout: out.stdout, stderr: out.stderr, reason }));
         };
         let report = match placeholders.get("report") {
             Some(p) if reader.report != ReportFile::Output => std::fs::read_to_string(p).ok(),
@@ -131,6 +132,7 @@ impl PackTools<'_> {
             file: None,
             report: report.as_deref(),
             diagnostics: Some(&bound.spec().diagnostics),
+            errors: bound.spec().errors.as_ref(),
         };
         let hits = match crate::read::read(&reader, &out, &ctx) {
             ReadOutcome::Hits(h) => h,

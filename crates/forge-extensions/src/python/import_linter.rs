@@ -126,7 +126,7 @@ pub(crate) fn check(call: &Call<'_>) -> Answer {
     let Some(broken) = report(&out).filter(|_| out.exited_with(&[EXIT_BROKEN])) else {
         return Ok(ActionResponse::ran(Vec::new(), Attribution::SelfAttributed).with_note(note(
             NoteKind::ForgeFailure,
-            format!("not checked: {TOOL} could not run ({})", out.last_line()),
+            format!("not checked: {TOOL} could not run ({})", out.failure()),
         )));
     };
     let every = call.change().is_none() || contracts_changed(call)?;
@@ -195,7 +195,7 @@ fn base_entries(
     }
     Ok(report(&out)
         .map(|b| b.other.iter().map(|(c, t)| (c.clone(), dependency(t))).collect())
-        .ok_or_else(|| format!("{TOOL} could not run ({})", out.last_line())))
+        .ok_or_else(|| format!("{TOOL} could not run ({})", out.failure())))
 }
 
 /// The candidate of a placed chain: at its importer's line, else nowhere.

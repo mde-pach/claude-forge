@@ -85,6 +85,33 @@ fn s06_73_c_a_found_status_with_nothing_read_could_not_run() {
 }
 
 #[test]
+fn s06_73_d_a_failure_says_what_its_error_output_says() {
+    // condor's shape on element-web: an empty result on stdout, the reason on stderr
+    let p =
+        out_project("printf '[]\\n'; printf 'reading src\\nno such path: lib\\n' >&2; exit 4", Some(reader(json!({}))));
+
+    let run = p.check_all();
+
+    let notes = note_texts(&run, "forge-failure");
+    assert!(notes.iter().any(|t| t.contains("reading src | no such path: lib")), "{run:?}");
+    assert!(!notes.iter().any(|t| t.contains("([])")), "{run:?}");
+}
+
+#[test]
+fn s06_73_e_a_tool_declares_the_lines_that_say_why_it_failed() {
+    let mut tool = gg_out("printf 'step 1\\nfatal: bad config\\nstep 2\\n'; exit 4", Some(reader(json!({}))));
+    tool["errors"] = json!({"lines": "^fatal: "});
+    let p = Project::new();
+    p.pack(&Pack::new("t").tool("gg", tool).rule("no-todo", run_rule("gg", "out")));
+    p.file("app.txt", "a\n");
+
+    let run = p.check_all();
+
+    let notes = note_texts(&run, "forge-failure");
+    assert!(notes.iter().any(|t| t.contains("(fatal: bad config)")), "{run:?}");
+}
+
+#[test]
 fn s06_74_output_matching_skips_is_a_machine_note() {
     let p = out_project(
         "printf 'no network here\\n'; exit 2",
