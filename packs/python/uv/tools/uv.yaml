@@ -25,13 +25,17 @@
 #   #14167). Before 0.8.0 it is 2 like a usage error, told apart by the line: a stale lock says
 #   `error: The lockfile at `uv.lock` needs to be updated, but `--locked` was provided.`, never
 #   clap's `For more information, try '--help'.` (checked on 0.3.0 and 0.7.22).
+# - 0.13.14 takes `uv build`'s exit code from the underlying failure (#23590): a failing backend
+#   exits 1 instead of 2, with the same `error: Failed to build` line; py-typed treats any non-zero
+#   exit as the failure (checked on 0.13.6 and 0.13.15). 0.13.10 adds a `cause:` line to a stale
+#   `lock --check`, still exit 1 with its `error:` line.
 
 description: uv as the project's package manager, found on PATH
 source:
   - path
   - pinned
 versions:
-  verified: "0.13.6"
+  verified: "0.13.15"
   ranges:
     - from: "0.3.0"
       to: "0.4.5"
