@@ -199,3 +199,119 @@ fn s05_107_h_a_pip_tools_project_adds_dependencies_to_its_in_file_and_compiles()
     p.assert_file_has(norms, "a new dependency goes in the `.in` file, then `pip-compile")
         .assert_file_lacks(norms, "with the version to use");
 }
+
+#[test]
+fn s05_107_i_bundled_packs_hold_for_older_releases_and_give_their_move() {
+    // Each bundled pack whose items are dated holds for the older releases too, and its migration is the move: a
+    // project one major behind gets the guide named after the next major, with its official source.
+    let npm = Project::new();
+    npm.file(
+        "package.json",
+        &package_json(&[
+            ("@angular/core", "19.2.0"),
+            ("@apollo/client", "3.13.0"),
+            ("@apollo/server", "4.11.0"),
+            ("@sveltejs/kit", "2.20.0"),
+            ("ai", "4.3.0"),
+            ("astro", "5.0.0"),
+            ("express", "4.21.2"),
+            ("fastify", "4.28.1"),
+            ("jest", "29.7.0"),
+            ("langchain", "0.3.37"),
+            ("mongoose", "8.9.0"),
+            ("msw", "2.7.0"),
+            ("next", "14.2.0"),
+            ("prisma", "6.19.3"),
+            ("react", "18.3.1"),
+            ("react-dom", "18.3.1"),
+            ("react-router-dom", "6.30.0"),
+            ("storybook", "8.6.0"),
+            ("svelte", "4.2.19"),
+            ("tailwindcss", "3.4.17"),
+            ("turbo", "1.13.4"),
+            ("typescript", "5.9.2"),
+            ("vitest", "3.0.0"),
+            ("wrangler", "3.114.0"),
+            ("zustand", "4.5.5"),
+        ]),
+    );
+    npm.file("tsconfig.json", "{}\n");
+    npm.file("turbo.json", "{\"pipeline\": {}}\n");
+    npm.file("prisma/schema.prisma", "datasource db {\n  provider = \"postgresql\"\n}\n");
+
+    npm.apply();
+
+    for (name, source) in [
+        ("angular-22", "https://angular.dev/update-guide"),
+        ("apollo-client-4", "apollo-client-4-migration"),
+        ("apollo-server-5", "migration-from-v4"),
+        ("sveltekit-3", "migrating-to-sveltekit-3"),
+        ("ai-sdk-5", "migration-guide-5-0"),
+        ("astro-6", "upgrade-to/v6"),
+        ("express-5", "migrating-5"),
+        ("fastify-5", "Migration-Guide-V5"),
+        ("jest-30", "upgrading-to-jest30"),
+        ("langchain-1", "langchain-v1"),
+        ("mongoose-9", "migrating_to_9"),
+        ("msw-3", "2.x-to-3.x"),
+        ("next-15", "version-15"),
+        ("prisma-7", "upgrading-to-prisma-7"),
+        ("react-router-7", "upgrading/future"),
+        ("storybook-9", "9/migration-guide"),
+        ("svelte-5", "v5-migration-guide"),
+        ("tailwind-4", "upgrade-guide"),
+        ("turbo-2", "turbo-2-0"),
+        ("typescript-6", "announcing-typescript-6-0"),
+        ("vitest-4", "v4.vitest.dev"),
+        ("wrangler-4", "update-v3-to-v4"),
+        ("zustand-5", "migrating-to-v5"),
+    ] {
+        use_guide(&npm, &format!("migrate-{name}")).success().stdout_has(source);
+    }
+
+    let pypi = Project::new();
+    let deps = [
+        "anthropic==0.40.0",
+        "apache-airflow==2.10.0",
+        "django==5.2",
+        "fastapi==0.99.1",
+        "huggingface-hub==0.30.0",
+        "mcp==1.20.0",
+        "pandas==2.2.3",
+        "pandera==0.23.0",
+        "prefect==2.20.0",
+        "pytest==8.3.5",
+        "pytest-asyncio==0.23.8",
+        "redis==7.0.0",
+        "sentry-sdk==2.20.0",
+        "sqlalchemy==1.4.54",
+        "transformers==4.50.0",
+    ];
+    let deps: Vec<String> = deps.iter().map(|d| format!("\"{d}\"")).collect();
+    pypi.file(
+        "pyproject.toml",
+        &format!("[project]\nname = \"app\"\nversion = \"0.1.0\"\ndependencies = [{}]\n", deps.join(", ")),
+    );
+    pypi.file("app.py", "x = 1\n");
+
+    pypi.apply();
+
+    for (name, source) in [
+        ("anthropic-1", "anthropic-sdk-python/blob/main/MIGRATION.md"),
+        ("airflow-3", "upgrading_to_airflow3"),
+        ("django-6-1", "releases/6.1"),
+        ("fastapi-pydantic-2", "migrate-from-pydantic-v1-to-pydantic-v2"),
+        ("huggingface-hub-1", "concepts/migration"),
+        ("mcp-2", "v2/migration"),
+        ("pandas-3", "user_guide/migration"),
+        ("pandera-pandas", "pandera.readthedocs.io"),
+        ("prefect-3", "upgrade-to-prefect-3"),
+        ("pytest-asyncio-1", "migrate_from_0_23"),
+        ("redis-8", "v8.0.0"),
+        ("sentry-3", "2.x-to-3.x"),
+        ("sqlalchemy-2", "migration_20"),
+        ("transformers-5", "MIGRATION_GUIDE_V5"),
+    ] {
+        use_guide(&pypi, &format!("migrate-{name}")).success().stdout_has(source);
+    }
+}
