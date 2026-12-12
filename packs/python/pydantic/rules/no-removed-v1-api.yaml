@@ -1,0 +1,68 @@
+description: "No Pydantic v1 name that Pydantic 2 removed (importing one raises PydanticImportError): BaseSettings is in pydantic-settings, Constrained* types are Annotated[T, Field(...)], parse_raw_as / parse_file_as are TypeAdapter(T).validate_json(), PydanticValueError / PydanticTypeError are a plain ValueError / AssertionError raised in a validator (or PydanticCustomError)."
+# pydantic/_migration.py of 2.0 and 2.14.1: REMOVED_IN_V2 and the BaseSettings case raise PydanticImportError
+# (docs.pydantic.dev/latest/migration/, "Removed in Pydantic V2")
+scope: {language: python}
+when:
+  dep: {ecosystem: pypi, name: pydantic, version: '>=2.0.0'}
+enforce:
+  - tool:
+      tool: ruff
+      codes: [TID251]
+      settings:
+        lint:
+          flake8-tidy-imports:
+            banned-api:
+              pydantic.BaseSettings:
+                msg: 'removed in Pydantic 2: from pydantic_settings import BaseSettings (package pydantic-settings)'
+              pydantic.ConstrainedStr:
+                msg: 'removed in Pydantic 2: use Annotated[str, Field(min_length=..., pattern=...)] or constr()'
+              pydantic.ConstrainedInt:
+                msg: 'removed in Pydantic 2: use Annotated[int, Field(ge=..., le=...)] or conint()'
+              pydantic.ConstrainedFloat:
+                msg: 'removed in Pydantic 2: use Annotated[float, Field(ge=..., le=...)] or confloat()'
+              pydantic.ConstrainedDecimal:
+                msg: 'removed in Pydantic 2: use Annotated[Decimal, Field(max_digits=..., decimal_places=...)]'
+              pydantic.ConstrainedList:
+                msg: 'removed in Pydantic 2: use Annotated[list[T], Field(min_length=..., max_length=...)]'
+              pydantic.ConstrainedSet:
+                msg: 'removed in Pydantic 2: use Annotated[set[T], Field(min_length=..., max_length=...)]'
+              pydantic.ConstrainedBytes:
+                msg: 'removed in Pydantic 2: use Annotated[bytes, Field(...)] or conbytes()'
+              pydantic.types.ConstrainedStr:
+                msg: 'removed in Pydantic 2: use Annotated[str, Field(min_length=..., pattern=...)] or constr()'
+              pydantic.types.ConstrainedInt:
+                msg: 'removed in Pydantic 2: use Annotated[int, Field(ge=..., le=...)] or conint()'
+              pydantic.NoneStr:
+                msg: 'removed in Pydantic 2: use str | None'
+              pydantic.Required:
+                msg: 'removed in Pydantic 2: a field with no default is required (Field(...) works too)'
+              pydantic.parse_raw_as:
+                msg: 'removed in Pydantic 2: use TypeAdapter(T).validate_json(data)'
+              pydantic.parse_file_as:
+                msg: 'removed in Pydantic 2: read the file and use TypeAdapter(T).validate_json(data)'
+              pydantic.stricturl:
+                msg: 'removed in Pydantic 2: use Annotated[AnyUrl, UrlConstraints(...)]'
+              pydantic.create_model_from_typeddict:
+                msg: 'removed in Pydantic 2: use TypeAdapter(MyTypedDict)'
+              pydantic.validate_model:
+                msg: 'removed in Pydantic 2: use Model.model_validate(data)'
+              pydantic.error_wrappers.ErrorWrapper:
+                msg: 'removed in Pydantic 2: raise ValueError or PydanticCustomError in a validator'
+              pydantic.errors.PydanticValueError:
+                msg: 'removed in Pydantic 2: raise ValueError or pydantic_core.PydanticCustomError in a validator'
+              pydantic.errors.PydanticTypeError:
+                msg: 'removed in Pydantic 2: raise ValueError or pydantic_core.PydanticCustomError in a validator'
+tests:
+  match:
+    - files:
+        example.py: "from pydantic import BaseSettings\n\n\nclass Settings(BaseSettings):\n    debug: bool = False\n"
+    - files:
+        example.py: "from pydantic import BaseModel, ConstrainedStr\n\n\nclass Code(ConstrainedStr):\n    max_length = 8\n\n\nclass Item(BaseModel):\n    code: Code\n"
+    - files:
+        example.py: "import pydantic\n\nitems = pydantic.parse_raw_as(list[int], \"[1, 2]\")\n"
+    - files:
+        example.py: "from pydantic.errors import PydanticValueError\n\n\nclass NotEvenError(PydanticValueError):\n    msg_template = \"value is not even\"\n"
+  no_match:
+    - files:
+        example.py: "from typing import Annotated\n\nfrom pydantic import BaseModel, Field, TypeAdapter\nfrom pydantic_settings import BaseSettings\n\nCode = Annotated[str, Field(max_length=8)]\n\n\nclass Item(BaseModel):\n    code: Code\n\n\nclass Settings(BaseSettings):\n    debug: bool = False\n\n\nitems = TypeAdapter(list[int]).validate_json(\"[1, 2]\")\n"
+  deps: [{ecosystem: pypi, name: pydantic, version: "2.14.1"}, {ecosystem: pypi, name: pydantic-settings, version: "2.16.1"}]

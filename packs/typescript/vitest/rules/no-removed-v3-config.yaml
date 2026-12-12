@@ -1,0 +1,26 @@
+description: "No Vitest 3 config options that Vitest 4 removed: test.poolOptions (its options are top-level now; maxThreads / maxForks are maxWorkers), test.minWorkers, test.poolMatchGlobs and test.environmentMatchGlobs (use test.projects), test.workspace (test.projects), and coverage.all / coverage.extensions (list the files in coverage.include)."
+scope: {language: typescript, files: ["**/vitest.config.*", "**/vite.config.*"]}
+enforce:
+  - ast-grep:
+      rule:
+        kind: pair
+        any:
+          - all:
+              - has: {field: key, regex: "^[\"']?(poolOptions|poolMatchGlobs|environmentMatchGlobs|minWorkers|workspace)[\"']?$"}
+              - inside: {kind: object, inside: {kind: pair, has: {field: key, regex: "^[\"']?test[\"']?$"}}}
+          - all:
+              - has: {field: key, regex: "^[\"']?(all|extensions)[\"']?$"}
+              - inside: {kind: object, inside: {kind: pair, has: {field: key, regex: "^[\"']?coverage[\"']?$"}}}
+when:
+  dep: {ecosystem: npm, name: vitest, version: '>=4.0.0'}
+tests:
+  match:
+    - files:
+        vitest.config.ts: "import { defineConfig } from \"vitest/config\";\n\nexport default defineConfig({\n  test: { poolOptions: { threads: { maxThreads: 4 } } },\n});\n"
+    - files:
+        vitest.config.ts: "import { defineConfig } from \"vitest/config\";\n\nexport default defineConfig({\n  test: { coverage: { provider: \"v8\", all: true, extensions: [\".ts\"] } },\n});\n"
+  no_match:
+    - files:
+        vitest.config.ts: "import { defineConfig } from \"vitest/config\";\n\nexport default defineConfig({\n  test: {\n    maxWorkers: 4,\n    projects: [\"packages/*\"],\n    coverage: { provider: \"v8\", include: [\"src/**/*.ts\"] },\n  },\n});\n"
+  deps: [{ecosystem: npm, name: vitest, version: 4.0.0}]
+tools: [vitest]

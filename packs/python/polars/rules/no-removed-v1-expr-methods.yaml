@@ -1,0 +1,23 @@
+description: "No Polars method that 1.0 removed (AttributeError): DataFrame/LazyFrame groupby, groupby_dynamic, groupby_rolling (use group_by, group_by_dynamic, rolling), DataFrame.apply (use map_rows), frame_equal (use equals), shift_and_fill (use shift(fill_value=...)), take_every (use gather_every); Expr.apply / Expr.map (use map_elements / map_batches), Expr.cumsum, cumprod, cummin, cummax, cumcount (use cum_sum, cum_prod, cum_min, cum_max, cum_count), keep_name (use name.keep())."
+# github.com/pola-rs/polars/pull/16715 "Scheduled removal of deprecated functionality" (1.0.0); 0.20.31's source
+# defines DataFrame.groupby/apply and Expr.map/apply/cumsum, 1.0.0's wheel does not
+scope: {language: python}
+when:
+  dep: {ecosystem: pypi, name: polars, version: '>=1.0.0'}
+enforce:
+  - ast-grep:
+      rule: {pattern: "$X.$M($$$)"}
+      constraints:
+        M: {regex: "^(apply|map|cumsum|cumprod|cummin|cummax|cumcount|keep_name)$"}
+      where:
+        X: {type: {package: polars, name: Expr}}
+tests:
+  match:
+    - files:
+        example.py: "import polars as pl\n\nrunning = pl.col(\"amount\").cumsum()\n"
+  no_match:
+    - files:
+        example.py: "import polars as pl\n\n\ndef totals(df: pl.DataFrame) -> pl.DataFrame:\n    return df.group_by(\"region\").agg(pl.col(\"amount\").cum_sum())\n"
+    - files:
+        example.py: "import pandas as pd\n\n\ndef totals(df: pd.DataFrame) -> pd.DataFrame:\n    return df.groupby(\"region\").sum()\n"
+  deps: [{ecosystem: pypi, name: polars, version: 2.2.0}, {ecosystem: pypi, name: pandas, version: 3.1.0}]

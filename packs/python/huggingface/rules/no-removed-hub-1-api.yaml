@@ -1,0 +1,46 @@
+description: "No huggingface_hub name that 1.0 removed: Repository (use HfApi: upload_folder, create_commit, snapshot_download), HfFolder (use login, logout, get_token), InferenceApi (use InferenceClient), configure_http_backend (use set_client_factory / set_async_client_factory), update_repo_visibility (use update_repo_settings), and the Keras 2 helpers (KerasModelHubMixin, from_pretrained_keras, push_to_hub_keras, save_pretrained_keras)."
+# huggingface_hub docs/source/en/concepts/migration.md at v1.0.0; none of these names is exported by the 1.0.0,
+# 2.0.0 or 2.7.0 wheel, all are in 0.36.0's __init__.py
+scope: {language: python}
+when:
+  dep: {ecosystem: pypi, name: huggingface-hub, version: '>=1.0.0'}
+enforce:
+  - tool:
+      tool: ruff
+      codes: [TID251]
+      settings:
+        lint:
+          flake8-tidy-imports:
+            banned-api:
+              huggingface_hub.Repository:
+                msg: removed in huggingface_hub 1.0; use HfApi (upload_folder, create_commit, snapshot_download)
+              huggingface_hub.repository:
+                msg: removed in huggingface_hub 1.0; use HfApi (upload_folder, create_commit, snapshot_download)
+              huggingface_hub.HfFolder:
+                msg: removed in huggingface_hub 1.0; use huggingface_hub.login, logout or get_token
+              huggingface_hub.InferenceApi:
+                msg: removed in huggingface_hub 1.0; use huggingface_hub.InferenceClient
+              huggingface_hub.inference_api:
+                msg: removed in huggingface_hub 1.0; use huggingface_hub.InferenceClient
+              huggingface_hub.configure_http_backend:
+                msg: removed in huggingface_hub 1.0; use set_client_factory / set_async_client_factory
+              huggingface_hub.update_repo_visibility:
+                msg: removed in huggingface_hub 1.0; use update_repo_settings(private=...)
+              huggingface_hub.KerasModelHubMixin:
+                msg: removed in huggingface_hub 1.0 with Keras 2 support; use Keras 3's own Hub integration
+              huggingface_hub.from_pretrained_keras:
+                msg: removed in huggingface_hub 1.0 with Keras 2 support; use Keras 3's own Hub integration
+              huggingface_hub.push_to_hub_keras:
+                msg: removed in huggingface_hub 1.0 with Keras 2 support; use Keras 3's own Hub integration
+              huggingface_hub.save_pretrained_keras:
+                msg: removed in huggingface_hub 1.0 with Keras 2 support; use Keras 3's own Hub integration
+tests:
+  match:
+    - files:
+        example.py: "from huggingface_hub import Repository\n\nrepo = Repository(local_dir=\"model\", clone_from=\"acme/model\")\n"
+    - files:
+        example.py: "from huggingface_hub import HfFolder\n\ntoken = HfFolder.get_token()\n"
+  no_match:
+    - files:
+        example.py: "from huggingface_hub import HfApi, get_token\n\ntoken = get_token()\nHfApi().upload_folder(folder_path=\"model\", repo_id=\"acme/model\")\n"
+  deps: [{ecosystem: pypi, name: huggingface-hub, version: 2.7.0}]

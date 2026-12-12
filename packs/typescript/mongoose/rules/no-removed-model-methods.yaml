@@ -1,0 +1,29 @@
+description: "No Model or Query methods that Mongoose 7 and 8 removed: count() is countDocuments() (or estimatedDocumentCount()), remove() is deleteOne() / deleteMany(), update() is updateOne() / updateMany(), findOneAndRemove() is findOneAndDelete(), findByIdAndRemove() is findByIdAndDelete()."
+scope: {language: typescript}
+enforce:
+  - ast-grep:
+      rule:
+        kind: call_expression
+        has:
+          field: function
+          kind: member_expression
+          all:
+            - has: {field: object, pattern: $M}
+            - has: {field: property, regex: "^(count|remove|update|findOneAndRemove|findByIdAndRemove)$"}
+    # a model, a query or a document
+      where:
+        M: {type: {package: mongoose, name: [Model, Query, Document]}}
+when:
+  dep: {ecosystem: npm, name: mongoose, version: '>=8.0.0'}
+tests:
+  match:
+    - files:
+        example.ts: "import { Schema, model } from \"mongoose\";\n\nconst User = model(\"User\", new Schema({ email: String, active: Boolean }));\nexport const total = () => User.count({ active: true });\n"
+    - files:
+        example.ts: "import { Schema, model } from \"mongoose\";\n\nconst User = model(\"User\", new Schema({ email: String }));\nexport const drop = (email: string) => User.findOneAndRemove({ email });\nexport const rename = (email: string) => User.update({ email }, { email: email.toLowerCase() });\n"
+  no_match:
+    - files:
+        example.ts: "import { Schema, model } from \"mongoose\";\n\nconst User = model(\"User\", new Schema({ email: String, active: Boolean }));\nexport const total = () => User.countDocuments({ active: true });\nexport const drop = (email: string) => User.findOneAndDelete({ email });\nexport const rename = (email: string) => User.updateOne({ email }, { email: email.toLowerCase() });\n"
+    - files:
+        example.ts: "const counter = { count: () => 1, remove: () => 0 };\nexport const n = counter.count() + counter.remove();\n"
+  deps: [{ecosystem: npm, name: mongoose, version: 8.0.0}]

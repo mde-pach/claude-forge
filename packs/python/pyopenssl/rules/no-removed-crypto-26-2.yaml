@@ -1,0 +1,23 @@
+description: "No OpenSSL.crypto.X509Extension: pyOpenSSL 26.2.0 removed it (with the add_extensions / get_extensions methods). Build extensions with cryptography.x509 (CertificateBuilder.add_extension, x509.BasicConstraints, x509.SubjectAlternativeName, ...)."
+# pyopenssl CHANGELOG.rst 26.2.0 "Backward-incompatible changes"; 26.2.0's OpenSSL/crypto.py has no X509Extension
+scope: {language: python}
+when:
+  dep: {ecosystem: pypi, name: pyopenssl, version: '>=26.2.0'}
+enforce:
+  - tool:
+      tool: ruff
+      codes: [TID251]
+      settings:
+        lint:
+          flake8-tidy-imports:
+            banned-api:
+              OpenSSL.crypto.X509Extension:
+                msg: removed in pyOpenSSL 26.2; use cryptography.x509 extensions with x509.CertificateBuilder
+tests:
+  match:
+    - files:
+        example.py: "from OpenSSL import crypto\n\nbasic = crypto.X509Extension(b\"basicConstraints\", True, b\"CA:FALSE\")\n"
+  no_match:
+    - files:
+        example.py: "from cryptography import x509\n\nbasic = x509.BasicConstraints(ca=False, path_length=None)\n"
+  deps: [{ecosystem: pypi, name: pyopenssl, version: 26.5.1}]

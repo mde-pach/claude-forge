@@ -1,0 +1,23 @@
+description: "No @angular/core APIs that Angular 20 removed or renamed: InjectFlags (inject() and Injector.get() take an options object instead), provideExperimentalZonelessChangeDetection (provideZonelessChangeDetection), provideExperimentalCheckNoChangesForDebug (provideCheckNoChangesConfig), afterRender (afterEveryRender)."
+scope: {language: typescript}
+enforce:
+  - ast-grep:
+      rule:
+        any: [kind: import_specifier, kind: export_specifier]
+        has: {field: name, regex: "^(InjectFlags|provideExperimentalZonelessChangeDetection|provideExperimentalCheckNoChangesForDebug|afterRender)$"}
+        inside:
+          stopBy: end
+          any: [kind: import_statement, kind: export_statement]
+          has: {field: source, regex: "^[\"']@angular/core[\"']$"}
+when:
+  dep: {ecosystem: npm, name: '@angular/core', version: '>=20.0.0'}
+tests:
+  match:
+    - files:
+        example.ts: "import { provideExperimentalZonelessChangeDetection } from \"@angular/core\";\n\nexport const appConfig = { providers: [provideExperimentalZonelessChangeDetection()] };\n"
+    - files:
+        example.ts: "import { InjectFlags, inject } from \"@angular/core\";\n\nexport const optional = <T>(token: never) => inject<T>(token, InjectFlags.Optional);\n"
+  no_match:
+    - files:
+        example.ts: "import { afterEveryRender, afterRenderEffect, provideZonelessChangeDetection } from \"@angular/core\";\n\nexport const appConfig = { providers: [provideZonelessChangeDetection()] };\nexport { afterEveryRender, afterRenderEffect };\n"
+  deps: [{ecosystem: npm, name: '@angular/core', version: 20.0.0}]

@@ -1,0 +1,19 @@
+description: "React Router 8 has no react-router-dom: import from react-router (and react-router/dom for the DOM-only RouterProvider / HydratedRouter)."
+scope: {language: typescript}
+enforce:
+  - ast-grep:
+      rule:
+        any: [kind: import_statement, kind: export_statement]
+        has: {field: source, regex: "^[\"']react-router-dom(/.*)?[\"']$"}
+when:
+  dep: {ecosystem: npm, name: react-router, version: '>=8.0.0'}
+tests:
+  match:
+    - files:
+        example.ts: "import { BrowserRouter, Route, Routes } from \"react-router-dom\";\n\nexport { BrowserRouter, Route, Routes };\n"
+    - files:
+        example.ts: "export { useNavigate } from \"react-router-dom\";\n"
+  no_match:
+    - files:
+        example.ts: "import { BrowserRouter, Route, Routes } from \"react-router\";\nimport { RouterProvider } from \"react-router/dom\";\n\nexport { BrowserRouter, Route, Routes, RouterProvider };\n"
+  deps: [{ecosystem: npm, name: react-router, version: 8.0.0}]

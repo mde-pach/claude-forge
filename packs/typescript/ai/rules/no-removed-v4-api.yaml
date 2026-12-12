@@ -1,0 +1,24 @@
+description: "No AI SDK 4 names that AI SDK 5 removed: StreamData (stream custom data with createUIMessageStream), Message / CreateMessage (UIMessage / CreateUIMessage), ToolExecutionError (tool errors are tool-error parts of the steps), and the ai/rsc and ai/react entry points (@ai-sdk/rsc, @ai-sdk/react)."
+scope: {language: typescript}
+enforce:
+  - ast-grep:
+      rule:
+        any:
+          - kind: import_specifier
+            has: {field: name, regex: "^(StreamData|Message|CreateMessage|ToolExecutionError)$"}
+            inside: {stopBy: end, kind: import_statement, has: {field: source, regex: "^[\"']ai[\"']$"}}
+          - {kind: import_statement, has: {field: source, regex: "^[\"']ai/(rsc|react)[\"']$"}}
+when:
+  dep: {ecosystem: npm, name: ai, version: '>=5.0.0'}
+tests:
+  match:
+    - files:
+        example.ts: "import { StreamData } from \"ai\";\n\nexport const data = new StreamData();\n"
+    - files:
+        example.ts: "import type { Message } from \"ai\";\n\nexport const greet: Message = { id: \"1\", role: \"user\", content: \"Hi\" };\n"
+    - files:
+        example.ts: "import { createStreamableValue } from \"ai/rsc\";\n\nexport const v = createStreamableValue(\"\");\n"
+  no_match:
+    - files:
+        example.ts: "import { createUIMessageStream, type UIMessage } from \"ai\";\n\nexport const greet: UIMessage = { id: \"1\", role: \"user\", parts: [{ type: \"text\", text: \"Hi\" }] };\nexport const stream = createUIMessageStream({ execute: () => {} });\n"
+  deps: [{ecosystem: npm, name: ai, version: 5.0.0}]

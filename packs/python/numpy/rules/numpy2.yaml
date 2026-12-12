@@ -1,0 +1,20 @@
+description: "No NumPy name that NumPy 2 removed or moved (ruff NPY201: np.NaN, np.Inf, np.float_, np.complex_, np.string_, np.unicode_, np.product, np.cumproduct, np.alltrue, np.sometrue, np.round_, np.asfarray, np.find_common_type, np.AxisError and the other exceptions now in np.exceptions, ...): use the replacement ruff names (np.nan, np.inf, np.float64, np.prod, np.all, np.exceptions.AxisError, ...)."
+# numpy 2.0 raises AttributeError for these (numpy/_expired_attrs_2_0.py, __former_attrs__); NPY201 also names
+# np.trapz, np.in1d and np.row_stack, deprecated in 2.0 and gone from 2.5.5
+scope: {language: python}
+when:
+  dep: {ecosystem: pypi, name: numpy, version: '>=2.0.0'}
+enforce:
+  - tool: {tool: ruff, codes: [NPY201]}
+tests:
+  match:
+    - files:
+        example.py: "import numpy as np\n\nmissing = np.NaN\n"
+    - files:
+        example.py: "import numpy as np\n\nvalues = np.array([1.5, 2.5], dtype=np.float_)\n"
+    - files:
+        example.py: "import numpy as np\n\ntotal = np.product(np.array([1, 2, 3]))\n"
+  no_match:
+    - files:
+        example.py: "import numpy as np\n\nmissing = np.nan\nvalues = np.array([1.5, 2.5], dtype=np.float64)\ntotal = np.prod(values)\n"
+  deps: [{ecosystem: pypi, name: numpy, version: 2.5.5}]

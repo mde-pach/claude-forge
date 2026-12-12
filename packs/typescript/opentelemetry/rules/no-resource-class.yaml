@@ -1,0 +1,39 @@
+description: "@opentelemetry/resources 2 exports no Resource class (Resource is only a type): new Resource(attrs) is resourceFromAttributes(attrs), Resource.default() is defaultResource(), Resource.empty() / Resource.EMPTY is emptyResource(), the *Sync detectors and detectResourcesSync lose the Sync suffix, and IResource is Resource."
+scope: {language: typescript}
+enforce:
+  - ast-grep:
+      rule:
+        any:
+          - kind: import_specifier
+            has: {field: name, regex: "^(detectResourcesSync|envDetectorSync|hostDetectorSync|osDetectorSync|processDetectorSync|serviceInstanceIdDetectorSync|browserDetector|browserDetectorSync|IResource)$"}
+            inside: {stopBy: end, kind: import_statement, has: {field: source, regex: "^[\"']@opentelemetry/resources[\"']$"}}
+          - all:
+              - any:
+                  - {kind: new_expression, has: {field: constructor, regex: "^Resource$"}}
+                  - kind: member_expression
+                    all:
+                      - has: {field: object, regex: "^Resource$"}
+                      - has: {field: property, regex: "^(default|empty|EMPTY)$"}
+              # Resource is the one imported from @opentelemetry/resources
+              - inside:
+                  stopBy: end
+                  kind: program
+                  has:
+                    kind: import_statement
+                    all:
+                      - has: {field: source, regex: "^[\"']@opentelemetry/resources[\"']$"}
+                      - has: {stopBy: end, kind: import_specifier, has: {field: name, regex: "^Resource$"}}
+when:
+  dep: {ecosystem: npm, name: '@opentelemetry/resources', version: '>=2.0.0'}
+tests:
+  match:
+    - files:
+        example.ts: "import { Resource } from \"@opentelemetry/resources\";\n\nexport const resource = new Resource({ \"service.name\": \"api\" });\n"
+    - files:
+        example.ts: "import { Resource, detectResourcesSync, envDetectorSync } from \"@opentelemetry/resources\";\n\nexport const resource = Resource.default().merge(detectResourcesSync({ detectors: [envDetectorSync] }));\n"
+  no_match:
+    - files:
+        example.ts: "import { defaultResource, resourceFromAttributes, type Resource } from \"@opentelemetry/resources\";\n\nexport const resource: Resource = defaultResource().merge(resourceFromAttributes({ \"service.name\": \"api\" }));\n"
+    - files:
+        example.ts: "class Resource {\n  static default() {\n    return new Resource();\n  }\n}\nexport const r = Resource.default();\n"
+  deps: [{ecosystem: npm, name: '@opentelemetry/resources', version: 2.0.0}, {ecosystem: npm, name: '@opentelemetry/api', version: 1.9.0}]

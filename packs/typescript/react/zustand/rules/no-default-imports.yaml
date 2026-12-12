@@ -1,0 +1,28 @@
+description: "zustand 5 has no default exports and no zustand/context: import { create } from \"zustand\", { createStore } from \"zustand/vanilla\", and { shallow } or { useShallow } from \"zustand/shallow\"."
+scope: {language: typescript}
+enforce:
+  - ast-grep:
+      rule:
+        kind: import_statement
+        any:
+          - all:
+              - has: {field: source, regex: "^[\"']zustand(/vanilla|/shallow)?[\"']$"}
+              # a default import: an identifier directly in the import clause
+              - has: {kind: import_clause, has: {kind: identifier}}
+          - has: {field: source, regex: "^[\"']zustand/context[\"']$"}
+when:
+  dep: {ecosystem: npm, name: zustand, version: '>=5.0.0'}
+tests:
+  match:
+    - files:
+        example.ts: "import create from \"zustand\";\n\nexport const useBear = create(() => ({ bears: 0 }));\n"
+    - files:
+        example.ts: "import shallow from \"zustand/shallow\";\n\nexport const same = (a: object, b: object) => shallow(a, b);\n"
+    - files:
+        example.ts: "import createContext from \"zustand/context\";\n\nexport const { Provider, useStore } = createContext();\n"
+  no_match:
+    - files:
+        example.ts: "import { create } from \"zustand\";\nimport { useShallow } from \"zustand/shallow\";\n\nexport const useBear = create(() => ({ bears: 0, fish: 0 }));\nexport const usePair = () => useBear(useShallow((s) => [s.bears, s.fish]));\n"
+    - files:
+        example.ts: "import React from \"react\";\n\nexport const el = React.createElement(\"div\");\n"
+  deps: [{ecosystem: npm, name: zustand, version: 5.0.0}]

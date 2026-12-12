@@ -1,0 +1,20 @@
+description: "OpenTelemetry JS SDK 2 tracer providers have no addSpanProcessor(): pass the processors to the constructor, new NodeTracerProvider({ spanProcessors: [new BatchSpanProcessor(exporter)] })."
+scope: {language: typescript}
+enforce:
+  - ast-grep:
+      rule: {pattern: "$P.addSpanProcessor($$$)"}
+    # a tracer provider of the trace SDK
+      where:
+        P: {type: {package: ["@opentelemetry/sdk-trace-base", "@opentelemetry/sdk-trace-node", "@opentelemetry/sdk-trace-web", "@opentelemetry/sdk-trace"]}}
+when:
+  dep: {ecosystem: npm, name: ['@opentelemetry/sdk-trace-base', '@opentelemetry/sdk-trace-node', '@opentelemetry/sdk-trace-web'], version: '>=2.0.0'}
+tests:
+  match:
+    - files:
+        example.ts: "import { BatchSpanProcessor, ConsoleSpanExporter } from \"@opentelemetry/sdk-trace-base\";\nimport { NodeTracerProvider } from \"@opentelemetry/sdk-trace-node\";\n\nconst provider = new NodeTracerProvider();\nprovider.addSpanProcessor(new BatchSpanProcessor(new ConsoleSpanExporter()));\nprovider.register();\n"
+  no_match:
+    - files:
+        example.ts: "import { BatchSpanProcessor, ConsoleSpanExporter } from \"@opentelemetry/sdk-trace-base\";\nimport { NodeTracerProvider } from \"@opentelemetry/sdk-trace-node\";\n\nconst provider = new NodeTracerProvider({ spanProcessors: [new BatchSpanProcessor(new ConsoleSpanExporter())] });\nprovider.register();\n"
+    - files:
+        example.ts: "const bus = { addSpanProcessor: (p: unknown) => p };\nbus.addSpanProcessor(1);\n"
+  deps: [{ecosystem: npm, name: '@opentelemetry/sdk-trace-node', version: 2.0.0}, {ecosystem: npm, name: '@opentelemetry/sdk-trace-base', version: 2.0.0}, {ecosystem: npm, name: '@opentelemetry/api', version: 1.9.0}]

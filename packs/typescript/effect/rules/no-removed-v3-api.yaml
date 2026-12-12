@@ -1,0 +1,42 @@
+description: "No Effect 3 APIs that Effect 4 removed: Context.Tag, Context.GenericTag, Effect.Tag and Effect.Service are Context.Service; Effect.catchAll is Effect.catch, catchAllCause catchCause, catchAllDefect catchDefect, catchSome catchFilter; Effect.either is Effect.result; Effect.fork is forkChild, forkDaemon forkDetach (forkAll and forkWithErrorHandler are gone); Effect.zipRight is andThen; Effect.async is Effect.callback."
+scope: {language: typescript}
+enforce:
+  - ast-grep:
+      rule:
+        kind: member_expression
+        any:
+          - all:
+              - has: {field: object, regex: "^Effect$"}
+              - has: {field: property, regex: "^(catchAll|catchAllCause|catchAllDefect|catchSome|catchSomeCause|either|fork|forkDaemon|forkAll|forkWithErrorHandler|zipRight|zipLeft|async|Tag|Service)$"}
+          - all:
+              - has: {field: object, regex: "^Context$"}
+              - has: {field: property, regex: "^(Tag|GenericTag)$"}
+        # Effect / Context are effect's modules: imported from "effect" or as the "effect/Effect" / "effect/Context" namespace
+        inside:
+          kind: program
+          stopBy: end
+          has:
+            kind: import_statement
+            any:
+              - all:
+                  - has: {field: source, regex: "^[\"']effect[\"']$"}
+                  - has: {stopBy: end, kind: import_specifier, has: {field: name, regex: "^(Effect|Context)$"}}
+              - all:
+                  - has: {field: source, regex: "^[\"']effect/(Effect|Context)[\"']$"}
+                  - has: {stopBy: end, kind: namespace_import, has: {kind: identifier, regex: "^(Effect|Context)$"}}
+when:
+  dep: {ecosystem: npm, name: effect, version: '>=4.0.0'}
+tests:
+  match:
+    - files:
+        example.ts: "import { Effect } from \"effect\";\n\nexport const safe = Effect.fail(\"boom\").pipe(Effect.catchAll(() => Effect.succeed(0)));\n"
+    - files:
+        example.ts: "import { Context, Effect } from \"effect\";\n\nexport class Db extends Context.Tag(\"Db\")<Db, { query: (sql: string) => Effect.Effect<unknown> }>() {}\n"
+    - files:
+        example.ts: "import * as Effect from \"effect/Effect\";\n\nexport const run = (job: Effect.Effect<void>) => Effect.forkDaemon(job);\n"
+  no_match:
+    - files:
+        example.ts: "import { Context, Effect } from \"effect\";\n\nexport class Db extends Context.Service<Db, { query: (sql: string) => Effect.Effect<unknown> }>()(\"Db\") {}\nexport const safe = Effect.fail(\"boom\").pipe(Effect.catch(() => Effect.succeed(0)));\nexport const run = (job: Effect.Effect<void>) => Effect.forkChild(job);\n"
+    - files:
+        example.ts: "const Effect = { catchAll: (f: () => number) => f() };\nexport const x = Effect.catchAll(() => 1);\n"
+  deps: [{ecosystem: npm, name: effect, version: 4.2.1}]

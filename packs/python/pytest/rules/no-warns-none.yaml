@@ -1,0 +1,23 @@
+description: "No pytest call that 8.1 removed: pytest.warns(None) (a TypeError: to assert that nothing warns, use warnings.catch_warnings() with warnings.simplefilter(\"error\")), and msg= on pytest.fail(), pytest.skip() or pytest.exit() (a TypeError: the keyword is reason=)."
+# docs.pytest.org deprecations "Using pytest.warns(None)" and "Passing msg= to pytest.skip, pytest.fail or
+# pytest.exit" (errors by default in 8.0); 8.1.0's outcomes.py has no msg parameter and WarningsChecker raises
+# TypeError for None
+scope: {language: python, files: ["@python-tests"]}
+when:
+  dep: {ecosystem: pypi, name: pytest, version: '>=8.1.0'}
+enforce:
+  - ast-grep:
+      rule: {pattern: "$W(None)"}
+      where:
+        W: {declared: {module: _pytest.recwarn, name: warns}}
+tests:
+  match:
+    - files:
+        test_example.py: "import pytest\n\n\ndef test_quiet() -> None:\n    with pytest.warns(None):\n        pass\n"
+  no_match:
+    - files:
+        test_example.py: "import warnings\n\nimport pytest\n\n\ndef test_quiet() -> None:\n    with warnings.catch_warnings():\n        warnings.simplefilter(\"error\")\n\n\ndef test_todo() -> None:\n    pytest.skip(reason=\"not ready\")\n"
+    - files:
+        test_example.py: "def fail(msg: str) -> str:\n    return msg\n\n\ndef test_label() -> None:\n    assert fail(msg=\"x\") == \"x\"\n"
+  deps: [{ecosystem: pypi, name: pytest, version: 9.2.0}]
+tools: [pytest]

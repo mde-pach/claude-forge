@@ -1,0 +1,25 @@
+description: "No json, defer or AbortedDeferredError from react-router (or react-router-dom): React Router 7 removed them. Return plain objects, data(value, { status, headers }) when the response needs a status or headers, Response.json() when a real Response is needed, and raw promises instead of defer()."
+scope: {language: typescript}
+enforce:
+  - ast-grep:
+      rule:
+        any: [kind: import_specifier, kind: export_specifier]
+        has: {field: name, regex: "^(json|defer|AbortedDeferredError|TypedDeferredData|UNSAFE_DeferredData|UNSAFE_DEFERRED_SYMBOL)$"}
+        inside:
+          stopBy: end
+          any: [kind: import_statement, kind: export_statement]
+          has: {field: source, regex: "^[\"']react-router(-dom)?[\"']$"}
+when:
+  dep: {ecosystem: npm, name: [react-router, react-router-dom], version: '>=7.0.0'}
+tests:
+  match:
+    - files:
+        example.ts: "import { json } from \"react-router\";\n\nexport async function loader() {\n  return json({ ok: true });\n}\n"
+    - files:
+        example.ts: "import { defer } from \"react-router-dom\";\n\nexport async function loader() {\n  return defer({ user: fetch(\"/api/user\").then((r) => r.json()) });\n}\n"
+  no_match:
+    - files:
+        example.ts: "import { data } from \"react-router\";\n\nexport async function loader() {\n  return data({ ok: true }, { status: 201 });\n}\n"
+    - files:
+        example.ts: "import { json } from \"./http\";\n\nexport const body = json({ ok: true });\n"
+  deps: [{ecosystem: npm, name: react-router, version: 7.0.0}]

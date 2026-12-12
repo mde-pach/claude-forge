@@ -1,0 +1,33 @@
+description: "No Express 4 two-argument response forms: in Express 5, res.send, res.json and res.jsonp take one argument, so res.json(obj, status) or res.send(status, body) sends the wrong status or the wrong body. Use res.status(status).json(obj). res.redirect(url, status) is res.redirect(status, url)."
+scope: {language: typescript}
+enforce:
+  - ast-grep:
+      rule:
+        kind: call_expression
+        all:
+          - has: {field: function, kind: member_expression, has: {field: object, pattern: $R}}
+          - any:
+              - all:
+                  - has: {field: function, has: {field: property, regex: "^(send|json|jsonp)$"}}
+                  - has: {field: arguments, has: {nthChild: 2}}
+              - all:
+                  - has: {field: function, has: {field: property, regex: "^redirect$"}}
+                  - has: {field: arguments, has: {nthChild: 2, kind: number}}
+      where:
+        R: {type: {package: express-serve-static-core, name: Response}}
+when:
+  dep: {ecosystem: npm, name: express, version: '>=5.0.0'}
+tests:
+  match:
+    - files:
+        example.ts: "import type { Response } from \"express\";\n\nexport function created(res: Response, user: { id: string }) {\n  res.json(user, 201);\n}\n"
+    - files:
+        example.ts: "import type { Response } from \"express\";\n\nexport function fail(res: Response) {\n  res.send(500, \"Something broke\");\n}\n"
+    - files:
+        example.ts: "import type { Response } from \"express\";\n\nexport function moved(res: Response) {\n  res.redirect(\"/login\", 301);\n}\n"
+  no_match:
+    - files:
+        example.ts: "import type { Response } from \"express\";\n\nexport function done(res: Response, user: { id: string }) {\n  res.status(201).json(user);\n  res.redirect(301, \"/login\");\n  res.send(\"ok\");\n}\n"
+    - files:
+        example.ts: "const socket = { send: (data: string, flags: number) => data.length + flags };\nsocket.send(\"ping\", 1);\n"
+  deps: [{ecosystem: npm, name: "@types/express", version: "5.0.6"}, {ecosystem: npm, name: express, version: 5.0.0}]

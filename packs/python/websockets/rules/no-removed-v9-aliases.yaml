@@ -1,0 +1,32 @@
+description: "No websockets alias that 17.0 removed (deprecated since 9.0): the websockets.http, websockets.framing and websockets.handshake modules and websockets.parse_uri / websockets.WebSocketURI. Import Headers from websockets.datastructures, and parse_uri / WebSocketURI from websockets.uri."
+# websockets changelog 17.0 "Aliases for modules moved or deprecated in 9.0 are removed"; 14.0's wheel has
+# websockets/http.py and these deprecated_aliases, 17.4's has neither
+scope: {language: python}
+when:
+  dep: {ecosystem: pypi, name: websockets, version: '>=17.0'}
+enforce:
+  - tool:
+      tool: ruff
+      codes: [TID251]
+      settings:
+        lint:
+          flake8-tidy-imports:
+            banned-api:
+              websockets.http:
+                msg: removed in websockets 17; use websockets.datastructures (Headers) or websockets.http11
+              websockets.framing:
+                msg: removed in websockets 17; use websockets.frames
+              websockets.handshake:
+                msg: removed in websockets 17; the handshake is part of the connection API
+              websockets.parse_uri:
+                msg: removed in websockets 17; use websockets.uri.parse_uri
+              websockets.WebSocketURI:
+                msg: removed in websockets 17; use websockets.uri.WebSocketURI
+tests:
+  match:
+    - files:
+        example.py: "from websockets.http import Headers\n\nheaders = Headers()\n"
+  no_match:
+    - files:
+        example.py: "from websockets.datastructures import Headers\nfrom websockets.uri import parse_uri\n\nheaders = Headers()\nuri = parse_uri(\"ws://localhost:8765\")\n"
+  deps: [{ecosystem: pypi, name: websockets, version: '17.4'}]
