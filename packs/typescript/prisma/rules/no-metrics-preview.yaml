@@ -4,7 +4,7 @@ enforce:
   - grep:
       pattern: "previewFeatures\\s*=.*\"metrics\""
 when:
-  dep: {ecosystem: npm, name: prisma, version: '>=7.0.0'}
+  dep: {ecosystem: npm, name: prisma, version: '>=7.0.0 <8.0.0-0'}
 tests:
   match:
     - files:

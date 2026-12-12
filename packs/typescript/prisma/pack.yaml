@@ -1,29 +1,31 @@
-description: Prisma schema, migrations and client (Prisma 7 norms where it is 7 or later).
+description: Prisma schema, migrations and client (Prisma 7 norms where it is 7; older releases are pointed to 7).
 when:
   any:
     - files: [prisma/schema.prisma]
-    - dep: {ecosystem: npm, name: prisma, version: '>=7.0.0'}
+    # any Prisma: Prisma 7's items are gated, an older Prisma gets the move to 7 (05.107); Prisma 8 (a release
+    # candidate as npm's `latest`, 2026-12) is outside the tool's span until it is out and covered
+    - dep: {ecosystem: npm, name: prisma}
 norms:
   - tools: [prisma]
     text: |
       Prisma 7. Generator `prisma-client` with an explicit `output`; the client is imported from that path.
     when:
-      dep: {ecosystem: npm, name: prisma, version: '>=7.0.0'}
+      dep: {ecosystem: npm, name: prisma, version: '>=7.0.0 <8.0.0-0'}
   - tools: [prisma]
     text: |
       SQL databases connect through a driver adapter (e.g. `@prisma/adapter-pg`) passed to `new PrismaClient({ adapter })`.
     when:
-      dep: {ecosystem: npm, name: prisma, version: '>=7.0.0'}
+      dep: {ecosystem: npm, name: prisma, version: '>=7.0.0 <8.0.0-0'}
   - tools: [prisma]
     text: |
       CLI configuration and the connection URL live in `prisma.config.ts`; `.env` is not loaded automatically.
     when:
-      dep: {ecosystem: npm, name: prisma, version: '>=7.0.0'}
+      dep: {ecosystem: npm, name: prisma, version: '>=7.0.0 <8.0.0-0'}
   - tools: [prisma]
     text: |
       `prisma migrate dev` does not seed: run `prisma db seed`.
     when:
-      dep: {ecosystem: npm, name: prisma, version: '>=7.0.0'}
+      dep: {ecosystem: npm, name: prisma, version: '>=7.0.0 <8.0.0-0'}
   - text: |
       Query hooks use Client Extensions (`$extends`), not `$use` middleware.
   - tools: [prisma]
@@ -36,6 +38,36 @@ norms:
       A schema change comes with a migration (`prisma migrate dev`), except in a db push workflow (no `prisma/migrations`, a `prisma db push` script), where none is required.
   - text: |
       Dropping a column or table in a new migration is the user's decision: ask them first, and drop only after a deploy in which no code reads it (expand and contract).
+migrations:
+  - name: prisma-6
+    from: Prisma 5
+    to: Prisma 6
+    when:
+      dep: {ecosystem: npm, name: prisma, version: "<6.0.0"}
+    guide: |
+      Upgrade `prisma` and `@prisma/client` together (Node 18.18, 20.9 or 22.11 and TypeScript 5.1 at least).
+      - `Bytes` fields are `Uint8Array`, not `Buffer`.
+      - `NotFoundError` is gone: catch `PrismaClientKnownRequestError` with code `P2025`.
+      - On PostgreSQL, implicit many-to-many tables get a primary key: create and apply the migration Prisma
+        generates for it before deploying.
+      - Full-text search on PostgreSQL needs the `fullTextSearchPostgres` preview feature.
+      - `async`, `await` and `using` are reserved model names.
+    sources: ["https://www.prisma.io/docs/orm/more/upgrade-guides/upgrading-versions/upgrading-to-prisma-6"]
+  - name: prisma-7
+    from: Prisma 6
+    to: Prisma 7
+    when:
+      dep: {ecosystem: npm, name: prisma, version: ">=6.0.0 <7.0.0"}
+    guide: |
+      Prisma 7 needs Node 20.19 and TypeScript 5.4 at least, and ships ES modules. There is no codemod.
+      - Generator `prisma-client` with an explicit `output`; import the client from that path.
+      - SQL databases connect through a driver adapter (`@prisma/adapter-pg`, …) passed to
+        `new PrismaClient({ adapter })`.
+      - CLI settings and the connection URL move to `prisma.config.ts`; `.env` is not loaded automatically.
+      - `$use` middleware and metrics are removed: use Client Extensions (`$extends`).
+      - `prisma migrate dev` no longer seeds nor generates: run `prisma db seed` and `prisma generate`.
+      - MongoDB projects do not move to 7 (it has no MongoDB support): stay on 6.
+    sources: ["https://www.prisma.io/docs/guides/upgrade-guides/upgrading-versions/upgrading-to-prisma-7"]
 code:
   - kind: check
     name: prisma-drops

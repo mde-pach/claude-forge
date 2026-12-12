@@ -4,7 +4,7 @@ enforce:
   - ast-grep:
       rule: {kind: import_statement, has: {field: source, regex: "^[\"']@prisma/client[\"']$"}}
 when:
-  dep: {ecosystem: npm, name: prisma, version: '>=7.0.0'}
+  dep: {ecosystem: npm, name: prisma, version: '>=7.0.0 <8.0.0-0'}
 tests:
   match: [files: {example.ts: "import { PrismaClient } from \"@prisma/client\";"}]
   no_match: [files: {example.ts: "import { PrismaClient } from \"@/generated/prisma/client\";"}]

@@ -145,3 +145,30 @@ fn s05_107_e_a_mypy_project_type_checks_with_its_mypy_and_is_pointed_to_ty() {
         .stdout_has("# ty: ignore[<rule>]")
         .stdout_has("- https://docs.astral.sh/ty/coming-from-mypy-or-pyright/");
 }
+
+#[test]
+fn s05_107_f_a_prisma_release_candidate_of_the_next_major_gets_no_prisma_7_norm_and_prisma_6_gets_the_move() {
+    // npm's `latest` for prisma is a Prisma 8 release candidate: a version range admits it unless capped (`<8.0.0-0`)
+    let rc = Project::new();
+    rc.file("package.json", &package_json(&[("prisma", "8.0.0-rc.43"), ("typescript", "5.9.2")]));
+    rc.file("tsconfig.json", "{}\n");
+    rc.file("prisma/schema.prisma", "datasource db {\n  provider = \"postgresql\"\n}\n");
+
+    rc.apply();
+
+    rc.assert_file_lacks(".claude/rules/forge-typescript-prisma.md", "Prisma 7. Generator");
+    rc.assert_file_lacks(".claude/rules/forge-typescript-prisma.md", "migrate-prisma");
+
+    let six = Project::new();
+    six.file("package.json", &package_json(&[("prisma", "6.19.3"), ("typescript", "5.9.2")]));
+    six.file("tsconfig.json", "{}\n");
+    six.file("prisma/schema.prisma", "datasource db {\n  provider = \"postgresql\"\n}\n");
+
+    six.apply();
+
+    six.assert_file_has(
+        ".claude/rules/forge-typescript-prisma.md",
+        "This project uses Prisma 6; Forge prefers Prisma 7.",
+    );
+    use_guide(&six, "migrate-prisma-7").success().stdout_has("driver adapter").stdout_has("upgrading-to-prisma-7");
+}
