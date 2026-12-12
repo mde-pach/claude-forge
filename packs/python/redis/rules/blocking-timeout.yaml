@@ -1,4 +1,4 @@
-description: "Blocking pops (blpop, brpop, bzpopmin, bzpopmax, brpoplpush) pass a timeout above 0: timeout 0, the default, blocks for ever, so the worker never notices a shutdown or a dead connection. Pass timeout=<seconds> and loop."
+description: "Blocking pops (blpop, brpop, bzpopmin, bzpopmax, brpoplpush) pass a timeout above 0: timeout 0, the default, blocks for ever, so the worker never notices a shutdown or a dead connection. Pass timeout=<seconds> and loop (on redis-py 8, below the client's socket_timeout, 5 s by default)."
 scope: {language: python}
 enforce:
   - ast-grep:
@@ -26,11 +26,11 @@ tests:
         example.py: "import redis\n\nr = redis.Redis()\nr.brpoplpush(\"jobs\", \"working\")\n"
   no_match:
     - files:
-        example.py: "import redis\n\nr = redis.Redis()\nitem = r.blpop([\"jobs\"], timeout=5)\n"
+        example.py: "import redis\n\nr = redis.Redis()\nitem = r.blpop([\"jobs\"], timeout=4)\n"
     - files:
-        example.py: "import redis\n\nr = redis.Redis()\nr.brpoplpush(\"jobs\", \"working\", timeout=5)\n"
+        example.py: "import redis\n\nr = redis.Redis()\nr.brpoplpush(\"jobs\", \"working\", timeout=4)\n"
     - files:
-        example.py: "import redis\n\nr = redis.Redis()\nitem = r.brpop([\"jobs\"], 5)\n"
+        example.py: "import redis\n\nr = redis.Redis()\nitem = r.brpop([\"jobs\"], 4)\n"
     - files:
         example.py: "class Queue:\n    def blpop(self, keys):\n        return keys\n\n\nq = Queue()\nq.blpop([\"jobs\"])\n"
   deps: [{ecosystem: pypi, name: redis, version: "8.1.0"}]

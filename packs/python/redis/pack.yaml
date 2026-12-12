@@ -4,3 +4,37 @@ when:
 norms:
   - text: |
       redis-py. Iterate keys with `scan_iter(match=...)`, never `KEYS`; asyncio clients (`redis.asyncio`) are closed with `await r.aclose()`.
+  # redis-py 8 times a socket read out after socket_timeout (5 s by default), blocking commands included
+  # (github.com/redis/redis-py/releases/tag/v8.0.0)
+  - text: |
+      redis-py 8: a blocking command (`blpop`, `brpop`, `bzpopmin`, …) waiting longer than the client's `socket_timeout`
+      (5 s by default) raises `TimeoutError`: keep its `timeout` below it, or give the worker's client a larger
+      `socket_timeout`.
+    when:
+      dep: {ecosystem: pypi, name: redis, version: ">=8.0.0"}
+migrations:
+  - name: redis-py
+    from: aioredis
+    to: redis-py's asyncio client
+    when:
+      dep: {ecosystem: pypi, name: aioredis}
+    guide: |
+      aioredis is archived (last release 2.0.1); its API lives on in redis-py 4.2 and later as `redis.asyncio`.
+      - Replace the `aioredis` dependency with `redis` and `import aioredis` with `from redis import asyncio as aioredis`
+        (or `redis.asyncio.Redis`); aioredis 2's calls keep their names.
+      - Close clients with `await r.aclose()`.
+    sources: ["https://github.com/aio-libs-abandoned/aioredis-py#readme"]
+  - name: redis-8
+    from: a redis-py older than 8
+    to: redis-py 8
+    when:
+      dep: {ecosystem: pypi, name: redis, version: "<8.0.0"}
+    guide: |
+      redis-py 8 changes the defaults of every client:
+      - RESP3 is the protocol: pass `protocol=2` where code reads RESP2 reply shapes (lists for hashes, …) until it is
+        adapted.
+      - `socket_timeout` and `socket_connect_timeout` default to 5 s: a blocking command waiting longer raises
+        `TimeoutError`, so lower its `timeout` or raise that client's `socket_timeout`.
+      - Pools default to `max_connections=100`; retries are 10 attempts with exponential backoff; TCP keepalive is on.
+    sources: ["https://github.com/redis/redis-py/releases/tag/v8.0.0"]
+
