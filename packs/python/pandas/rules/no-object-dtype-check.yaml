@@ -1,4 +1,7 @@
 description: "Strings are not found with dtype == object (or \"O\", np.object_) nor select_dtypes(\"object\"): pandas 3 stores strings in the str dtype, so the comparison is False and select_dtypes includes them only for backward compatibility. Use pd.api.types.is_string_dtype() or select_dtypes(\"string\")."
+# the str dtype is pandas 3's default
+when:
+  dep: {ecosystem: pypi, name: pandas, version: ">=3.0.0"}
 scope: {language: python}
 enforce:
   - ast-grep:

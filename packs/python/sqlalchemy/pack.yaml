@@ -1,8 +1,42 @@
-description: SQLAlchemy 2.0 typed APIs.
+description: SQLAlchemy (2.0 typed APIs where it is 2.0 or later; older releases are pointed to 2.0).
 when:
-  dep: {ecosystem: pypi, name: sqlalchemy, version: '>=2.0.0'}
+  # any SQLAlchemy: 2.0's items are gated, the version-neutral ones hold, older releases get the move (05.107)
+  dep: {ecosystem: pypi, name: sqlalchemy}
 norms:
   - text: |
       SQLAlchemy 2.0. Models: `class Base(DeclarativeBase)`, `Mapped[T]`, `mapped_column()`, `relationship(back_populates=...)`. Queries: `select()` with `session.execute()` or `session.scalars()` (not `session.query()`). Large collections are `WriteOnlyMapped[...]` (not `lazy="dynamic"`).
+    when:
+      dep: {ecosystem: pypi, name: sqlalchemy, version: ">=2.0.0"}
   - text: |
       Values reach `text()` SQL as bound parameters (`:id`): no f-string, `.format()`, `%` or `+` inside `text()`, and no string literal passed to `.execute()`. Statements that cannot take parameters (`SET`, `SET LOCAL`) may embed a validated value such as an int.
+migrations:
+  - name: sqlalchemy-2
+    from: SQLAlchemy 1.x
+    to: SQLAlchemy 2.0
+    when:
+      dep: {ecosystem: pypi, name: sqlalchemy, version: "<2.0.0"}
+    guide: |
+      The official path goes through 1.4:
+      1. On 1.3, run the tests with warnings shown and fix every `SADeprecationWarning`; then move to the latest 1.4.
+      2. On 1.4, set `SQLALCHEMY_WARN_20=1`, run the tests with `-W always::DeprecationWarning`, and fix every
+         `RemovedIn20Warning`: no library-level autocommit, no connectionless execution or bound `MetaData`,
+         `execute()` takes `text()` (not a string), `select()` takes its columns positionally, `Query.get()` is
+         `Session.get()`.
+      3. Turn on `create_engine(..., future=True)` and `Session(..., future=True)`; mark untyped mapped classes with
+         `__allow_unmapped__ = True` where they are not yet `Mapped[...]`.
+      4. Move to 2.0, then adopt `DeclarativeBase`, `Mapped[T]` and `select()` with `session.scalars()`.
+    sources: ["https://docs.sqlalchemy.org/en/20/changelog/migration_20.html"]
+  - name: sqlalchemy-2-1
+    from: SQLAlchemy 2.0
+    to: SQLAlchemy 2.1
+    when:
+      dep: {ecosystem: pypi, name: sqlalchemy, version: ">=2.0.0 <2.1.0"}
+    guide: |
+      SQLAlchemy 2.1 needs Python 3.11.
+      - greenlet is no longer installed by default: asyncio code needs the `sqlalchemy[asyncio]` extra declared.
+      - Autoflush runs before every statement the session executes, Core and `text()` included.
+      - Mapped dataclasses no longer put defaults in `__dict__`; `mapped_column()` cannot set both `default` and
+        `insert_default`.
+      - `select().filter_by()` searches every FROM entity and raises `AmbiguousColumnError` on an ambiguous name.
+      - A composite whose columns are all NULL is an object with `None` fields, not `None`.
+    sources: ["https://docs.sqlalchemy.org/en/21/changelog/migration_21.html"]

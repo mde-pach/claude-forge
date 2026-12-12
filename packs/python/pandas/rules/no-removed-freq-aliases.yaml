@@ -1,4 +1,7 @@
 description: "No frequency aliases pandas 3 removed (they raise ValueError): BM, SM, CBM, BQ, BY, A, AS, BA, BAS, H, BH, CBH, T, L, U, N, S (with a number or a -JAN anchor), and M, Q, Y as offsets (resample, date_range, Grouper, rolling); M, Q and Y stay valid periods (to_period, period_range, Period, PeriodIndex). Use ME, QE, YE, h, min, s, ms, us, ns."
+# pandas 3 removed these aliases (2.2 deprecated them)
+when:
+  dep: {ecosystem: pypi, name: pandas, version: ">=3.0.0"}
 scope: {language: python}
 enforce:
   - ast-grep:

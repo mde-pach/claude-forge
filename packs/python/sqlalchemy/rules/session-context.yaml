@@ -1,4 +1,7 @@
 description: "A Session or AsyncSession (Session(engine), a sessionmaker's call) is opened in a with / async with block, or returned or yielded to the code that closes it (a framework dependency): a session left open keeps its connection. A try/finally that calls close() is also right."
+# Session as a context manager and sqlalchemy.ext.asyncio exist from 1.4
+when:
+  dep: {ecosystem: pypi, name: sqlalchemy, version: ">=1.4.0"}
 scope: {language: python}
 severity: advice
 enforce:

@@ -1,4 +1,7 @@
 description: No legacy session.query(). Use select() with session.execute() or session.scalars().
+# SQLAlchemy 2.0's API (the pack holds for any SQLAlchemy)
+when:
+  dep: {ecosystem: pypi, name: sqlalchemy, version: ">=2.0.0"}
 scope: {language: python}
 enforce:
   - ast-grep:
