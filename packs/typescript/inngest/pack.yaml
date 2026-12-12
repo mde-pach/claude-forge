@@ -1,3 +1,19 @@
 description: Inngest functions, events and their durable steps.
 when:
   dep: {ecosystem: npm, name: inngest}
+migrations:
+  - name: inngest-4
+    from: Inngest TypeScript SDK 3
+    to: Inngest TypeScript SDK 4
+    when:
+      dep: {ecosystem: npm, name: inngest, version: "<4.0.0-0"}
+    guide: |
+      Install the latest `inngest` 4 and type-check. Then go through the breaking changes:
+      - The default mode is `cloud`, which needs a signing key. For local development set `isDev: true` or `INNGEST_DEV=1`.
+      - Triggers move into the first argument: `createFunction({ id, triggers: … }, handler)`. `EventSchemas` is replaced by
+        `eventType()` and `staticSchema()`. `event.user` is removed (move the fields into `event.data`).
+      - Serve options (`signingKey`, `baseUrl`, …) move to the `Inngest` client. `serveHost` is `serveOrigin`, and `logLevel` is removed.
+      - `step.invoke()` no longer takes a string ID: pass the imported function or `referenceFunction()`.
+      - Middleware is rewritten. Checkpointing is on: on serverless, set `checkpointing.maxRuntime` below the platform's limit.
+        `Promise.race` over steps waits for all of them (use `group.parallel()`).
+    sources: ["https://www.inngest.com/docs/reference/typescript/v4/migrations/v3-to-v4", "https://www.inngest.com/changelog/2026-03-17-typescript-sdk-v4-ga"]

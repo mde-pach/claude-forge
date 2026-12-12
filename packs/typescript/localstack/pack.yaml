@@ -1,5 +1,20 @@
 # A service pack: the JS/TS code talks to AWS services (Testcontainers' localstack module,
 # packs/testcontainers/data/compose-services.yaml).
-description: The JS/TS code uses AWS services, which LocalStack emulates where the project's Compose files run it, through a client it declares.
+description: The JS/TS code uses AWS services, which LocalStack emulates where the project's Compose files run it, through a client it declares (and the move from the end-of-support AWS SDK v2 to v3).
 when:
   dep: {ecosystem: npm, name: ["@aws-sdk/*", aws-sdk]}
+migrations:
+  - name: aws-sdk-v3
+    from: AWS SDK for JavaScript v2 (aws-sdk)
+    to: AWS SDK for JavaScript v3 (@aws-sdk/client-*)
+    when:
+      dep: {ecosystem: npm, name: aws-sdk}
+    guide: |
+      AWS SDK for JavaScript v2 reached end-of-support on 2025-09-08 and gets no more updates.
+      Run `npx aws-sdk-js-codemod@latest -t v2-to-v3 PATH...` (add `--dry --print` to preview), then review every changed call.
+      - One package per service (`@aws-sdk/client-s3`, `@aws-sdk/client-dynamodb`, …); calls return promises, so drop `.promise()`.
+      - Credentials come from `@aws-sdk/credential-providers` (`fromIni`, `fromTemporaryCredentials`, …).
+      - S3: `upload()` is `Upload` from `@aws-sdk/lib-storage`, and presigned URLs come from `@aws-sdk/s3-request-presigner`.
+        `GetObject`'s `Body` is a stream: consume it (`await Body.transformToString()`) or the socket stays busy.
+      - `DynamoDB.DocumentClient` is `@aws-sdk/lib-dynamodb`. Error fields such as the status code moved under `error.$metadata`.
+    sources: ["https://docs.aws.amazon.com/sdk-for-javascript/v3/developer-guide/migrating.html", "https://github.com/aws/aws-sdk-js-v3/blob/main/UPGRADING.md", "https://github.com/aws/aws-sdk-js-codemod#readme", "https://aws.amazon.com/blogs/developer/announcing-end-of-support-for-aws-sdk-for-javascript-v2/"]

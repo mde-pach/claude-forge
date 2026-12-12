@@ -3,3 +3,18 @@
 description: The JS/TS code uses NATS, through a client it declares.
 when:
   dep: {ecosystem: npm, name: [nats, "@nats-io/transport-node"]}
+migrations:
+  - name: nats-io-transport-node
+    from: nats (nats.js 2, deprecated)
+    to: "@nats-io/transport-node"
+    when:
+      dep: {ecosystem: npm, name: nats}
+    guide: |
+      The `nats` package is deprecated on npm ("Package moved. Use @nats-io/transport-node"). nats.js is now split into packages.
+      - Replace `nats` with `@nats-io/transport-node`. It has all of nats.js's functionality and re-exports `@nats-io/nats-core`.
+      - JetStream, KV, object store and services are separate packages: `@nats-io/jetstream`, `@nats-io/kv`, `@nats-io/obj`,
+        `@nats-io/services`. Call `jetstream(nc)` / `jetstreamManager(nc)`, because `nc.jetstream()` is removed.
+      - `JSONCodec` and `StringCodec` are removed. Publish a string or `JSON.stringify(...)`, and read with `msg.string()` / `msg.json()`.
+      - `NatsError` is replaced by specific errors (`RequestError`, `TimeoutError`, …). JetStream `subscribe()`, `fetch()` and `pull()`
+        are removed in favour of the Consumers API (`get()` a consumer, then `next()`).
+    sources: ["https://registry.npmjs.org/nats", "https://github.com/nats-io/nats.js/blob/main/migration.md"]

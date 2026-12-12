@@ -2,7 +2,22 @@ description: Prometheus metrics, PromQL alerting and recording rules.
 when:
   any:
     - files: ["**/prometheus.yml", "**/prometheus.yaml"]
-    - dep: {ecosystem: npm, name: prom-client}
+    - dep: {ecosystem: npm, name: [prom-client, '@prometheus-io/client']}
     - dep: {ecosystem: pypi, name: prometheus-client}
     - content: {files: ["**/*.yaml", "**/*.yml"], pattern: "^kind:[ \\t]*[\"']?PrometheusRule[\"']?[ \\t]*$"}
     - content: {files: ["**/*.rules.yml", "**/*.rules.yaml", "**/rules/*.yml", "**/rules/*.yaml", "**/alerts/*.yml", "**/alerts/*.yaml"], pattern: '^[ \t]*-?[ \t]*(alert|record):[ \t]*\S'}
+migrations:
+  - name: prometheus-io-client
+    from: prom-client
+    to: "@prometheus-io/client"
+    when:
+      dep: {ecosystem: npm, name: prom-client}
+    guide: |
+      `prom-client` is deprecated; it is now published as `@prometheus-io/client` (0.16.0 is the first release under the new name).
+      - Replace the dependency and every `require('prom-client')` / `import … from 'prom-client'` with `@prometheus-io/client`.
+      - 0.16 drops Node 16, 18, 20, 21 and 23. Cluster and worker IPC messages are renamed, so a cluster primary and its workers
+        must run the same version.
+      - `MetricType` is a string union (`'counter' | 'gauge' | …`), not an enum. Counter exemplars report the value, not the delta.
+        Subclasses of the built-in metrics may need changes (storage is a `LabelMap`).
+      - `AggregatorRegistry` is renamed `ClusterRegistry` (the old name is deprecated).
+    sources: ["https://registry.npmjs.org/prom-client", "https://github.com/prometheus/client_js/blob/main/CHANGELOG.md", "https://github.com/prometheus/client_js#readme"]

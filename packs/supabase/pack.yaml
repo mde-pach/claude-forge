@@ -2,5 +2,31 @@ description: Supabase projects, their local stack, database migrations and clien
 when:
   any:
     - files: [supabase/config.toml, "*/supabase/config.toml"]
-    - dep: {ecosystem: npm, name: ['@supabase/supabase-js', '@supabase/ssr', supabase]}
+    - dep: {ecosystem: npm, name: ['@supabase/supabase-js', '@supabase/ssr', supabase, '@supabase/auth-helpers-nextjs', '@supabase/auth-helpers-react', '@supabase/auth-helpers-remix', '@supabase/auth-helpers-sveltekit', '@supabase/auth-helpers-shared']}
     - dep: {ecosystem: pypi, name: supabase}
+migrations:
+  - name: supabase-cli-3
+    from: Supabase CLI 2
+    to: Supabase CLI 3
+    when:
+      dep: {ecosystem: npm, name: supabase, version: "<3.0.0-0"}
+    guide: |
+      Update to the latest v2 (2.122 or later warns about what v3 removes) and fix its warnings. Then `npm install supabase@latest --save-dev`.
+      Before upgrading, rename `[inbucket]` to `[local_smtp]` in `supabase/config.toml`: v3 cannot load it.
+      - Database commands (`db push`/`pull`/`dump`, `migration list`/`repair`, …) target the local stack: add `--remote` (last on the line,
+        `--remote=<ref>` with `=`) to reach the hosted project. `--linked`, `--project-ref`, `--db-url` and `--local` still work but warn.
+      - Commands that change a hosted project ask for confirmation: CI needs `--yes`.
+      - Flags and env vars override `config.toml`. pg-delta is the default diff engine: `supabase/schemas` edits are no longer
+        picked up by `db diff`. Use `supabase db schema declarative sync`.
+      - To stay on v2: `npm install supabase@v2.stable --save-dev` (security and bug fixes only).
+    sources: ["https://supabase.com/docs/guides/local-development/cli/migrating-to-v3"]
+  - name: supabase-ssr
+    from: "@supabase/auth-helpers-*"
+    to: "@supabase/ssr"
+    when:
+      dep: {ecosystem: npm, name: ['@supabase/auth-helpers-nextjs', '@supabase/auth-helpers-react', '@supabase/auth-helpers-remix', '@supabase/auth-helpers-sveltekit', '@supabase/auth-helpers-shared']}
+    guide: |
+      All `@supabase/auth-helpers-*` packages are deprecated and unmaintained; `@supabase/ssr` replaces them for every framework.
+      - Uninstall the auth-helpers package and `npm install @supabase/ssr`.
+      - Create clients with `createBrowserClient` (browser) and `createServerClient` (server), following the "Creating a client" page for your framework.
+    sources: ["https://supabase.com/docs/guides/auth/server-side/migrating-to-ssr-from-auth-helpers", "https://github.com/supabase/auth-helpers#readme"]

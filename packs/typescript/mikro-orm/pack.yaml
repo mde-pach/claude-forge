@@ -6,3 +6,38 @@ norms:
       MikroORM: each request works in its own context (`RequestContext` middleware or `em.fork()`); `allowGlobalContext: true` is set only in tests.
   - text: |
       Schema changes go through migrations (`migration:create`, `migration:up`); `schema:drop --run`, `schema:fresh --run`, `schema:update --run` and `migration:fresh` need confirmation.
+migrations:
+  - name: mikro-orm-6
+    from: MikroORM 5
+    to: MikroORM 6
+    when:
+      dep: {ecosystem: npm, name: '@mikro-orm/core', version: "<6.0.0-0"}
+    guide: |
+      MikroORM 6 needs Node 18.12 and TypeScript 5.0. Upgrade one major at a time, then continue to 7.
+      - Data: on PostgreSQL a `Date` property without `length` now maps to `timestamptz` (microseconds), where 5 used precision 0.
+        Keep 5's columns with `@Property({ length: 0 })`, or review the migration that `migration:create` generates.
+      - Data: `bigint` columns map to a native `BigInt` by default; `DateType` (a `date` column) maps to a string, not a `Date`.
+      - The `type` option is removed: use `defineConfig` or `MikroORM` from the driver package (`@mikro-orm/postgresql`, …).
+        Migrator, Seeder and EntityGenerator are registered under `extensions`.
+      - `persistAndFlush`/`removeAndFlush`/`flush` are gone from repositories: use the `EntityManager`.
+        Raw SQL fragments need `raw()` or `sql` (`expr`, `em.raw`, `qb.raw` are removed).
+      - `toObject()`/`toJSON()` serialize only what the populate and `fields` hints loaded.
+        `.env` files are no longer loaded automatically.
+    sources: ["https://mikro-orm.io/docs/upgrading-v5-to-v6"]
+  - name: mikro-orm-7
+    from: MikroORM 6
+    to: MikroORM 7
+    when:
+      dep: {ecosystem: npm, name: '@mikro-orm/core', version: ">=6.0.0 <7.0.0-0"}
+    guide: |
+      MikroORM 7 is native ESM and needs Node 22.17, TypeScript 5.8, and `moduleResolution` `node20`, `nodenext` or `bundler`.
+      - Data: `forceUtcTimezone` is now on for every SQL driver. Datetime columns without a timezone (MySQL/MSSQL `datetime`,
+        PostgreSQL `timestamp`) are read and written as UTC. If existing rows hold local time, set `forceUtcTimezone: false`
+        or migrate the data before deploying.
+      - Schema: FK `deleteRule`/`updateRule` are no longer inferred from `cascade`. Set them on the relation or under
+        `schemaGenerator.defaultDeleteRule`/`defaultUpdateRule`, or the next generated migration changes your FKs.
+      - Decorators come from `@mikro-orm/decorators/legacy` (or `/es`). `ReflectMetadataProvider` is no longer the default.
+      - knex is replaced by kysely: `@mikro-orm/knex` is `@mikro-orm/sql`, and `em.getKnex()` is `em.getKysely()`.
+        `persistAndFlush` is `em.persist(e).flush()`, and a QueryBuilder is run with `execute()`/`getResult()`, not awaited.
+      - The CLI loads TypeScript with swc, tsx, oxc, jiti or tsimp, not ts-node. `useTsNode` is `preferTs`, and `mikro-orm-esm` is removed.
+    sources: ["https://mikro-orm.io/docs/upgrading-v6-to-v7"]

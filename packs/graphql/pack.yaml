@@ -3,3 +3,22 @@ when:
   any:
     - files: ["**/*.graphql", "**/*.graphqls", "**/*.gql", "**/supergraph.yaml", "**/supergraph-config.yaml", "**/router.yaml", "**/router.yml"]
     - content: {files: ["**/Dockerfile", "**/compose*.yaml", "**/compose*.yml", "**/docker-compose*.yaml", "**/docker-compose*.yml", "**/*.yaml", "**/*.yml", ".mcp.json"], pattern: apollographql/(router|apollo-mcp-server)|\bapollo-mcp-server\b}
+    # a code-first schema (graphql-js) has no .graphql file
+    - dep: {ecosystem: npm, name: graphql}
+migrations:
+  - name: graphql-js-17
+    from: GraphQL.js 16
+    to: GraphQL.js 17
+    when:
+      dep: {ecosystem: npm, name: graphql, version: "<17.0.0-0"}
+    guide: |
+      Upgrade Node first: GraphQL.js 17 needs Node 22, 24, 25 or 26+. Update the latest 16 first, then follow the guide's order.
+      - Import from public entry points (`graphql`, `graphql/execution`, …). `graphql/subscription` is gone (use `graphql/execution`).
+      - Removed: the positional `GraphQLError` constructor (pass `(message, { nodes, source, positions, path, originalError })`),
+        `printError`/`formatError` (use `error.toString()`), `getOperationRootType`, `assertValidName`, and `getVisitFn`.
+        The `KindEnum` type aliases are removed too.
+      - Resolver `args` and coerced inputs are null-prototype objects: use `Object.hasOwn(args, k)`, not `args.hasOwnProperty`.
+      - `getVariableValues()` returns `{ variableValues }`. Read runtime values from `info.variableValues.coerced`.
+      - Schema validation is stricter (argument defaults, duplicate root types, `@deprecated(reason: null)`): `validateSchema()` reports them.
+        Development mode is off unless enabled (`enableDevMode()`).
+    sources: ["https://www.graphql-js.org/upgrade-guides/v16-v17/"]
