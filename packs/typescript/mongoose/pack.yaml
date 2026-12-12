@@ -10,3 +10,39 @@ norms:
       Mongoose 9: an update pipeline (an array) needs `{ updatePipeline: true }` on the call or `mongoose.set("updatePipeline", true)`.
     when:
       dep: {ecosystem: npm, name: mongoose, version: '>=9.0.0'}
+migrations:
+  # one major at a time, as the guides ask (each starts from the previous major)
+  - name: mongoose-7
+    from: Mongoose 6 or older
+    to: Mongoose 7
+    when:
+      dep: {ecosystem: npm, name: mongoose, version: "<7.0.0"}
+    guide: |
+      Mongoose 6 is out of maintenance on 2027-02-01 (5 already is); from 5, move to 6 first with its guide.
+      - Callbacks are removed from every API: await the promises.
+      - `remove()` and `update()` are removed: `deleteOne()`/`deleteMany()` and `updateOne()`/`updateMany()`.
+      - `strictQuery` is false by default; `mapReduce` and custom promise libraries are removed; ObjectId needs `new`.
+    sources: ["https://mongoosejs.com/docs/migrating_to_7.html", "https://mongoosejs.com/docs/version-support.html"]
+  - name: mongoose-8
+    from: Mongoose 7
+    to: Mongoose 8
+    when:
+      dep: {ecosystem: npm, name: mongoose, version: ">=7.0.0 <8.0.0"}
+    guide: |
+      Mongoose 8 runs on MongoDB Node driver 6: read the driver's 6.0 release notes too.
+      - `findOneAndRemove()` and `count()` are removed: `findOneAndDelete()` and `countDocuments()`.
+      - The `rawResult` option of `findOneAndUpdate()` is removed (`includeResultMetadata`).
+      - `Document.prototype.deleteOne()` returns a query; `null` is valid for non-required string enums.
+    sources: ["https://mongoosejs.com/docs/migrating_to_8.html"]
+  - name: mongoose-9
+    from: Mongoose 8
+    to: Mongoose 9
+    when:
+      dep: {ecosystem: npm, name: mongoose, version: ">=8.0.0 <9.0.0"}
+    guide: |
+      Mongoose 9 needs Node 20.19.
+      - Pre middleware gets no `next()`: make it async (or return a promise).
+      - Update pipelines (an array update) throw unless the call sets `updatePipeline: true`.
+      - `new` and `returnOriginal` are deprecated for `returnDocument: "after"`; the index `background` option is gone.
+      - UUIDs are `bson.UUID` objects; TypeScript's `FilterQuery` is `QueryFilter`.
+    sources: ["https://mongoosejs.com/docs/migrating_to_9.html"]
