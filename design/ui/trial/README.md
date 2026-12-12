@@ -19,7 +19,7 @@ The demo is a small Python shop (black, mypy, isort, Pydantic 1, Django 4) with 
     FORGE_NO_DOWNLOAD=1 forge apply
 
 - `forge: ▸ Who the rules bind`, then one question per pack. Press `w` once: why the pack is active and its rules.
-  Answer `p` for `demo` (step 6 needs it decided by its pack).
+  Answer `p` for `demo` (step 5 needs it decided by its pack).
 - `forge: ▸ Changes to your files`: the setups and the write consent. `forge: ▸ Tools` only when a tool is installed.
 - Last line: `forge: next: sessions started from now on use these rules; <n> are not enforced here (forge status says why)`.
 - `git add -A && git commit -m apply`
