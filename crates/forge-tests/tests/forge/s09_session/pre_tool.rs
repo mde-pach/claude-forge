@@ -217,9 +217,11 @@ fn s09_53_a_slow_snapshot_is_skipped_and_left_to_stop() {
 fn s09_54_reasons_name_no_rule_id_internal_path_or_forge() {
     let p = ready(&[acme(), Pack::new("acme2").policy("secrets", READ_SECRETS)]);
     let s = p.session();
+    // An attended ask's reason is the person's (09.81); the agent reads it where nobody attends.
+    let unattended = p.session().unattended().env("FORGE_ASK_REVIEW", "never");
     let reasons = [
         s.pre_tool(&s.bash("shipit now")).reason(),
-        s.pre_tool(&s.bash("deploy prod")).reason(),
+        unattended.pre_tool(&unattended.bash("deploy prod")).reason(),
         s.pre_tool(&s.read("secrets/key.txt")).reason(),
         s.pre_tool(&s.bash("claude-forge check")).reason(),
         s.pre_tool(&s.read(&p.state_root().join("x").display().to_string())).reason(),

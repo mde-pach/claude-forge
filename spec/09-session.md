@@ -219,7 +219,7 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
   whole number of seconds written in decimal digits alone (`0` included: every snapshot is then skipped); any other
   value is ignored and the budget stays 3 s.
 - **09.54** A reason the agent reads names no rule id, no path or command of Forge's internals, and does not name
-  Forge.
+  Forge. An ask's reason in an attended session is the person's (09.81), not the agent's.
 
 ### PostToolUse and PostToolUseFailure (`post-tool`)
 

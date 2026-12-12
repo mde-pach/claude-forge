@@ -314,6 +314,7 @@ fn s11_17_status_explain_and_diff_render_one_report() {
 const SECTIONS: &[&str] = &[
     "forge",
     "counts",
+    "progress",
     "packs",
     "rules",
     "undecided",
@@ -321,6 +322,7 @@ const SECTIONS: &[&str] = &[
     "off",
     "not_applicable",
     "capabilities",
+    "moves",
     "setups",
     "roles",
     "audits",
