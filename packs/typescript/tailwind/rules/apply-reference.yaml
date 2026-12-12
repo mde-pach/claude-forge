@@ -1,4 +1,7 @@
 description: "A .vue, .svelte or .astro file, or a CSS module, that uses @apply also has @reference (or @import \"tailwindcss\"): Tailwind 4 builds these stylesheets on their own, and @apply fails with 'Cannot apply unknown utility class'."
+# Tailwind CSS 4's (the pack holds for any Tailwind)
+when:
+  dep: {ecosystem: npm, name: tailwindcss, version: ">=4.0.0"}
 scope: {files: ["**/*.vue", "**/*.svelte", "**/*.astro", "**/*.module.css"]}
 enforce:
   - run:

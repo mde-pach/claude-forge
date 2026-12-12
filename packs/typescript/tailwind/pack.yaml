@@ -1,10 +1,35 @@
-description: Tailwind CSS 4 utilities and configuration.
+description: Tailwind CSS utilities and configuration (Tailwind CSS 4's where it is 4; Tailwind 3 is pointed to 4).
 when:
-  dep: {ecosystem: npm, name: tailwindcss, version: '>=4.0.0'}
+  # any Tailwind: 4's items are gated, 3 gets the move
+  dep: {ecosystem: npm, name: tailwindcss}
 norms:
   - text: |
       Tailwind CSS 4: configuration lives in CSS (`@import "tailwindcss"`, `@theme`); a `tailwind.config.*` is read only when a CSS file loads it with `@config`.
+    when:
+      dep: {ecosystem: npm, name: tailwindcss, version: ">=4.0.0"}
   - text: |
       Utilities removed in v4 generate nothing and are not used: `bg-opacity-*` and the other `*-opacity-*` (use `bg-black/50`), `flex-shrink-*` / `flex-grow-*` (`shrink-*` / `grow-*`), `overflow-ellipsis` (`text-ellipsis`), `decoration-slice` / `decoration-clone` (`box-decoration-*`).
+    when:
+      dep: {ecosystem: npm, name: tailwindcss, version: ">=4.0.0"}
   - text: |
       A `<style>` block in a `.vue`, `.svelte` or `.astro` file, or a CSS module, that uses `@apply` starts with `@reference "<path to the main CSS>"`.
+    when:
+      dep: {ecosystem: npm, name: tailwindcss, version: ">=4.0.0"}
+migrations:
+  - name: tailwind-4
+    from: Tailwind CSS 3
+    to: Tailwind CSS 4
+    when:
+      dep: {ecosystem: npm, name: tailwindcss, version: "<4.0.0"}
+    guide: |
+      Tailwind CSS 4 targets Safari 16.4, Chrome 111 and Firefox 128: a project that supports older browsers stays on 3.4.
+      `npx @tailwindcss/upgrade` (Node 20) does most of the move on a clean branch; review its diff, then:
+      - The build plugin is `@tailwindcss/postcss`, `@tailwindcss/vite` or `@tailwindcss/cli`; the CSS starts with
+        `@import "tailwindcss"` (not the `@tailwind` directives).
+      - A `tailwind.config.js` is read only when a CSS file loads it with `@config`.
+      - Scales are renamed and still compile, so check the rendering: `shadow-sm` is `shadow-xs` and `shadow`
+        `shadow-sm` (the same for `rounded`, `blur` and `drop-shadow`), `outline-none` is `outline-hidden`, `ring` is
+        1px (`ring-3` for the old width); borders and rings default to `currentColor`.
+      - `*-opacity-*` and `flex-shrink-*`/`flex-grow-*` are removed; the `!` important modifier goes at the end.
+      - Sass, Less and Stylus are not supported alongside it.
+    sources: ["https://tailwindcss.com/docs/upgrade-guide"]

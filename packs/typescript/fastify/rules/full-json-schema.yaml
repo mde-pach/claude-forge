@@ -1,4 +1,7 @@
 description: "In a Fastify route schema, body, querystring, params, headers and each response status are a full JSON Schema ({type: \"object\", properties: …}) or a schema builder's result, not a v4 shorthand map of properties: Fastify 5 removed the shorthand, and the route fails at ready() (FST_ERR_SCH_VALIDATION_BUILD … unknown keyword), which tsc does not see."
+# Fastify 5's (the pack holds for any Fastify)
+when:
+  dep: {ecosystem: npm, name: fastify, version: ">=5.0.0"}
 scope: {language: typescript}
 enforce:
   - ast-grep:

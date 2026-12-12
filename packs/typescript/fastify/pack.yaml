@@ -1,10 +1,29 @@
-description: Fastify 5 plugins and route schemas.
+description: Fastify plugins and route schemas (Fastify 5's where it is 5; older releases are pointed to 5).
 when:
-  dep: {ecosystem: npm, name: fastify, version: '>=5.0.0'}
+  # any Fastify: trustProxy holds everywhere, 5's plugin and schema items are gated
+  dep: {ecosystem: npm, name: fastify}
 norms:
   - text: |
       Fastify 5: a plugin is `async (instance, opts)` or `(instance, opts, done)`, never async with `done`.
+    when:
+      dep: {ecosystem: npm, name: fastify, version: ">=5.0.0"}
   - text: |
       Route schemas (`body`, `querystring`, `params`, `headers`, `response.<code>`) are full JSON Schemas (`{ type: "object", properties: … }`) or a schema builder's output; the v4 shorthand property map is removed.
+    when:
+      dep: {ecosystem: npm, name: fastify, version: ">=5.0.0"}
   - text: |
       `trustProxy` is a hop count, the proxy addresses or a function, not `true`.
+migrations:
+  - name: fastify-5
+    from: Fastify 4 or older
+    to: Fastify 5
+    when:
+      dep: {ecosystem: npm, name: fastify, version: "<5.0.0"}
+    guide: |
+      Fastify 5 needs Node 20 and removes every v4 deprecation: fix the deprecation warnings on 4 first.
+      - `querystring`, `params`, `body` and response schemas are full JSON Schemas (`jsonShortHand` is removed).
+      - A custom logger is passed as `loggerInstance`, not `logger`.
+      - `reply.sent = true` is `reply.hijack()`; `request.connection` is `request.socket`; `reply.redirect(url, code)`
+        takes the URL first.
+      - Semicolons are no longer query-string delimiters.
+    sources: ["https://fastify.dev/docs/latest/Guides/Migration-Guide-V5/"]
