@@ -1,24 +1,75 @@
-description: Next.js 16 App Router.
+description: Next.js App Router (13.4 and later; Next.js 16's items where it is 16, older releases pointed to the next major).
 when:
-  dep: {ecosystem: npm, name: next, version: '>=16.0.0'}
+  # the App Router is stable from 13.4: the security and App Router items hold there, 15's and 16's are gated
+  dep: {ecosystem: npm, name: next, version: '>=13.4.0'}
 norms:
   - text: |
-      Next.js 16 App Router. Request APIs (`params`, `searchParams`, `cookies()`, `headers()`, `draftMode()`) are async: await them.
+      Next.js App Router: request APIs (`params`, `searchParams`, `cookies()`, `headers()`, `draftMode()`) are async: await them.
+    # request APIs are async from Next.js 15 (sync access removed in 16)
+    when:
+      dep: {ecosystem: npm, name: next, version: ">=15.0.0"}
   - text: |
       Components are Server Components unless the file starts with `'use client'`.
   - text: |
       Request interception lives in `proxy.ts` (not `middleware.ts`).
+    when:
+      dep: {ecosystem: npm, name: next, version: ">=16.0.0"}
   - text: |
       `revalidateTag(tag, "max")` takes a cacheLife profile; `updateTag(tag)` in a Server Action gives read-your-writes.
+    when:
+      dep: {ecosystem: npm, name: next, version: ">=16.0.0"}
   - text: |
       Remote images are allowed with `images.remotePatterns` naming the hosts (no `*` / `**` hostname); `dangerouslyAllowSVG` needs a `contentSecurityPolicy`.
   - text: |
       `next lint` no longer exists and `next build` does not lint: run the project's own linter.
+    when:
+      dep: {ecosystem: npm, name: next, version: ">=16.0.0"}
   - text: |
       Server Actions and route handlers (`app/**/route.ts`) are public endpoints: validate their input with a schema and check who is calling.
   - text: |
       `NEXT_PUBLIC_` variables are inlined into the browser bundle; none is named like `*SECRET*`, `*PRIVATE*`, `*PASSWORD*`, `*SERVICE_ROLE*` or `*DATABASE_URL*`.
   - text: |
       `'use cache'` code never calls `cookies()`, `headers()` or `draftMode()`; `redirect()`, `notFound()` and friends are not called inside `try` unless the catch calls `unstable_rethrow(e)`.
+    when:
+      dep: {ecosystem: npm, name: next, version: ">=16.0.0"}
   - text: |
       `typescript.ignoreBuildErrors` is never set; every parallel route `@slot` has a `default.tsx`; metadata uses the Metadata API, not `next/head`.
+migrations:
+  - name: next-14
+    from: Next.js 13
+    to: Next.js 14
+    when:
+      dep: {ecosystem: npm, name: next, version: "<14.0.0"}
+    guide: |
+      Next.js 14 needs Node 18.17.
+      - `next export` is removed: set `output: "export"` in next.config.
+      - `ImageResponse` is imported from `next/og` (codemod `npx @next/codemod@latest next-og-import .`).
+      - `@next/font` is removed: `next/font` (codemod `built-in-next-font`).
+    sources: ["https://nextjs.org/docs/app/guides/upgrading/version-14"]
+  - name: next-15
+    from: Next.js 14
+    to: Next.js 15
+    when:
+      dep: {ecosystem: npm, name: next, version: ">=14.0.0 <15.0.0"}
+    guide: |
+      `npx @next/codemod@canary upgrade latest` upgrades and runs the codemods; review its diff. The App Router needs React 19.
+      - `cookies()`, `headers()`, `draftMode()`, `params` and `searchParams` are async: await them (codemod
+        `next-async-request-api`).
+      - `fetch` requests and GET route handlers are no longer cached by default: opt in where a cache was relied on.
+      - `serverComponentsExternalPackages` is `serverExternalPackages`; `NextRequest.geo` and `.ip` are removed.
+    sources: ["https://nextjs.org/docs/app/guides/upgrading/version-15"]
+  - name: next-16
+    from: Next.js 15
+    to: Next.js 16
+    when:
+      dep: {ecosystem: npm, name: next, version: ">=15.0.0 <16.0.0"}
+    guide: |
+      `npx @next/codemod@canary upgrade latest` upgrades and migrates the config; run `next-async-request-api` too where
+      request APIs are still read synchronously. Next.js 16 needs Node 20.9 and TypeScript 5.1.
+      - Turbopack is the default: a custom webpack config fails the build (migrate it, or build with `--webpack`).
+      - `middleware.ts` is `proxy.ts` (Node.js runtime).
+      - `revalidateTag(tag, profile)` takes a cacheLife profile; `updateTag(tag)` in Server Actions.
+      - `next lint` is removed: run ESLint directly (codemod `next-lint-to-eslint-cli`).
+      - Every parallel route slot needs a `default.js`.
+      - Image defaults change: `minimumCacheTTL` is 4 hours, local IPs are blocked.
+    sources: ["https://nextjs.org/docs/app/guides/upgrading/version-16"]

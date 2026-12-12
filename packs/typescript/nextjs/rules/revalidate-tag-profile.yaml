@@ -1,4 +1,7 @@
 description: revalidateTag takes a cacheLife profile (revalidateTag(tag, "max")); use updateTag(tag) in Server Actions for read-your-writes.
+# Next.js 16's (the pack holds from 13.4, the App Router's first stable release)
+when:
+  dep: {ecosystem: npm, name: next, version: ">=16.0.0"}
 scope: {language: typescript}
 enforce:
   - ast-grep:
