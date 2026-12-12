@@ -1,5 +1,7 @@
-description: "svelte.config does not turn off SvelteKit's CSRF protection: no csrf.checkOrigin: false, no \"*\" in csrf.trustedOrigins. Name the trusted origins."
-scope: {language: typescript, files: ["svelte.config.*"]}
+description: "The SvelteKit config (svelte.config, or the sveltekit() Vite plugin options in vite.config from SvelteKit 3) does not turn off SvelteKit's CSRF protection: no csrf.checkOrigin: false, no \"*\" in csrf.trustedOrigins. Name the trusted origins."
+# SvelteKit 3 reads its options from the sveltekit() plugin in vite.config, not svelte.config
+# (svelte.dev/docs/kit/migrating-to-sveltekit-3); Vite itself has no csrf option
+scope: {language: typescript, files: ["svelte.config.*", "vite.config.*"]}
 enforce:
   - ast-grep:
       rule:
@@ -9,6 +11,6 @@ enforce:
           - all: [has: {field: key, regex: "^[\"']?checkOrigin[\"']?$"}, has: {field: value, kind: "false"}]
           - all: [has: {field: key, regex: "^[\"']?trustedOrigins[\"']?$"}, has: {field: value, kind: array, has: {kind: string, regex: "^[\"']\\*[\"']$"}}]
 tests:
-  match: [files: {svelte.config.ts: "export default { kit: { csrf: { checkOrigin: false } } };\n"}, files: {svelte.config.ts: "const config = { kit: { csrf: { trustedOrigins: ['*'] } } };\nexport default config;\n"}]
-  no_match: [files: {svelte.config.ts: "export default { kit: { csrf: { trustedOrigins: ['https://pay.example.com'] } } };\n"}, files: {svelte.config.ts: "export default { kit: { csrf: { checkOrigin: true } } };\n"}]
+  match: [files: {svelte.config.ts: "export default { kit: { csrf: { checkOrigin: false } } };\n"}, files: {svelte.config.ts: "const config = { kit: { csrf: { trustedOrigins: ['*'] } } };\nexport default config;\n"}, files: {vite.config.ts: "import { sveltekit } from '@sveltejs/kit/vite';\nimport { defineConfig } from 'vite';\n\nexport default defineConfig({ plugins: [sveltekit({ csrf: { trustedOrigins: ['*'] } })] });\n"}]
+  no_match: [files: {svelte.config.ts: "export default { kit: { csrf: { trustedOrigins: ['https://pay.example.com'] } } };\n"}, files: {svelte.config.ts: "export default { kit: { csrf: { checkOrigin: true } } };\n"}, files: {vite.config.ts: "import { sveltekit } from '@sveltejs/kit/vite';\nimport { defineConfig } from 'vite';\n\nexport default defineConfig({ plugins: [sveltekit({ csrf: { trustedOrigins: ['https://pay.example.com'] } })] });\n"}]
   deps: [{ecosystem: npm, name: '@sveltejs/kit', version: 3.5.0}, {ecosystem: npm, name: svelte, version: 5.0.0}]
