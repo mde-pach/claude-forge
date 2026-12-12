@@ -3,7 +3,9 @@
 use forge_model::{EnforcementHere, Judge, ProjectFacts, RuleInUnit};
 use forge_packs::model::files::FilesCheck;
 use forge_packs::model::grep::Grep;
-use forge_packs::model::items::{Action, AstGrep, BaseRef, Enforcement, FilesVia, PatternMode, Phase, Rule, RunCheck};
+use forge_packs::model::items::{
+    Action, AstGrep, BaseRef, Enforcement, FilesVia, PatternMode, Phase, Rule, RunCheck, ScopeFiles,
+};
 use forge_packs::model::keys::Keys;
 use forge_packs::model::support::RoleMarker;
 use forge_packs::model::values::{FilePattern, FilePatterns, Polarity};
@@ -153,7 +155,18 @@ impl<'c> Check<'_, '_, 'c> {
         if !at.judge.eval(&r.when, unit.ru.unit).holds() {
             return KindJob::skipped(Skip::Unmet(None));
         }
-        let in_scope = (unit.data.dir.as_str(), unit.files.as_slice(), unit.deleted.as_slice());
+        // a rule with no scope and a `when_changed` judges only those files: it is due when one changes (04.76)
+        let unscoped = unit.rule.scope.language.is_none() && matches!(unit.rule.scope.files, ScopeFiles::All);
+        let dir = unit.data.dir.as_str();
+        let watched = |fs: &[String]| -> Vec<String> {
+            fs.iter().filter(|p| matches_patterns(self.facts(), &r.when_changed, dir, p)).cloned().collect()
+        };
+        let (files, deleted) = if unscoped && !r.when_changed.is_empty() {
+            (watched(&unit.files), watched(&unit.deleted))
+        } else {
+            (unit.files.clone(), unit.deleted.clone())
+        };
+        let in_scope = (dir, files.as_slice(), deleted.as_slice());
         let (mode, voice, mut files, mut due) = self.run_mode(at.policy, at.coverage, r, in_scope);
         if mode == ActionMode::Files {
             match &r.files_via {

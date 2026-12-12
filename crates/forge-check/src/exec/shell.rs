@@ -71,7 +71,7 @@ pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>, script: Script<'_>, budget: Bu
             Ended::Skipped(Skip::ByAction(why))
         }
         ExitStatus::Exited(FOUND_STATUS) => {
-            let mut findings = lines(job, &both);
+            let mut findings = lines(job, &both, |p| exec.unit_dir(&job.unit.dir).join(p).is_file());
             if findings.is_empty() {
                 findings.push(Finding::new(
                     job.rule.id.clone(),
@@ -105,13 +105,29 @@ fn location_line() -> Option<&'static Regex> {
     .as_ref()
 }
 
-fn lines(job: &Job<'_>, text: &str) -> Vec<Finding> {
+/// A line `path: message` about a whole file, when `path` is a file of the unit (04.74).
+fn file_line() -> Option<&'static Regex> {
+    static RE: OnceLock<Option<Regex>> = OnceLock::new();
+    RE.get_or_init(|| Regex::new(r"^(?P<path>[^:\s][^:]*?): (?P<message>.*)$").ok()).as_ref()
+}
+
+/// The findings of a shell command's output (04.74): `path:line[:col] message` lines, and `path: message` lines whose
+/// path `is_file`; any other line ends the finding before it.
+fn lines(job: &Job<'_>, text: &str, is_file: impl Fn(&str) -> bool) -> Vec<Finding> {
     let mut out: Vec<Finding> = Vec::new();
     for raw in text.lines() {
         if raw.trim().is_empty() {
             continue;
         }
         let caps = location_line().and_then(|re| re.captures(raw).ok().flatten());
+        let whole_file = caps.is_none().then(|| file_line().and_then(|re| re.captures(raw).ok().flatten())).flatten();
+        if let Some(c) = whole_file.filter(|c| c.name("path").is_some_and(|m| is_file(m.as_str()))) {
+            let path = c.name("path").map_or("", |m| m.as_str());
+            let message = c.name("message").map_or("", |m| m.as_str()).trim().to_owned();
+            let location = Location { path: job.unit.repo_path(path.trim_start_matches("./")), position: None };
+            out.push(Finding::new(job.rule.id.clone(), Severity::Error, message).at(location));
+            continue;
+        }
         match caps {
             Some(c) => {
                 let path = c.name("path").map_or("", |m| m.as_str());

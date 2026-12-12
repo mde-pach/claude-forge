@@ -291,11 +291,11 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   value of `<key>` in the rule's pack's settings, 07.35; empty when unset; a key the pack's `settings` Shape does not
   declare is refused at load), `{op:<tool>/<op>}` (the operation's resolved command line). No environment variable
   passes Forge's context.
-- **04.74** A shell command's output is read as lines `path:line[:col] message`,
-  each line naming no location ending the finding before it; exit 0 with no finding is a pass. Its exit statuses are
+- **04.74** A shell command's output is read as lines `path:line[:col] message`, and lines `path: message` about a
+  whole file where `path` is a file of the unit; each line naming no location ends the finding before it; exit 0 with no finding is a pass. Its exit statuses are
   04.130's.
-- **04.76** `when_changed` (globs, `@role`) makes the run due only when a changed file matches, even with no changed
-  file in scope; `config_files` (lint only) adds the tool's configuration files it lints to the run's files;
+- **04.76** `when_changed` (globs, `@role`) makes the run due when a changed file matches, even with no changed
+  file in scope; in a rule with no scope, only then (08.22); `config_files` (lint only) adds the tool's configuration files it lints to the run's files;
   `fail_on_warnings: true` counts warnings as errors; `timeout` is 1–600 seconds (absent: 300, 08.6); `format_stdin` (format and lint
   only) is the formatter as a filter on `{file}`; `files_via` maps the run's files to those the `files` action
   gets (04.129); `when` is a Condition on this enforcement alone.
