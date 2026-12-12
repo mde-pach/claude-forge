@@ -172,3 +172,16 @@ fn s05_107_f_a_prisma_release_candidate_of_the_next_major_gets_no_prisma_7_norm_
     );
     use_guide(&six, "migrate-prisma-7").success().stdout_has("driver adapter").stdout_has("upgrading-to-prisma-7");
 }
+
+#[test]
+fn s05_107_g_a_react_18_project_gets_the_version_neutral_react_items_and_the_upgrade_to_19() {
+    let p = Project::new();
+    p.file("package.json", &package_json(&[("react", "18.3.1"), ("react-dom", "18.3.1"), ("typescript", "5.9.2")]));
+    p.file("tsconfig.json", "{}\n");
+
+    p.apply();
+
+    let norms = ".claude/rules/forge-typescript-react.md";
+    p.assert_file_has(norms, "React Compiler's rules").assert_file_lacks(norms, "`forwardRef` is not needed");
+    p.forge(["status"]).success().stdout_has("typescript/react/react-19-upgrade (on-demand)");
+}

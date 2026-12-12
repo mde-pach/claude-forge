@@ -1,4 +1,7 @@
 description: "A project animating with React's <ViewTransition> has a prefers-reduced-motion rule for its ::view-transition-* animations in its CSS (@media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none } })."
+# React 19's (the pack holds for any React)
+when:
+  dep: {ecosystem: npm, name: react, version: '>=19.0.0'}
 enforce:
   - run:
       phase: lint

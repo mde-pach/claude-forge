@@ -1,5 +1,8 @@
 description: act comes from react, not react-dom/test-utils (deprecated in React 19).
 scope: {language: typescript}
+# React 19's (the pack holds for any React)
+when:
+  dep: {ecosystem: npm, name: react, version: '>=19.0.0'}
 enforce:
   - ast-grep:
       rule: {kind: import_statement, has: {field: source, regex: "^[\"']react-dom/test-utils[\"']$"}}

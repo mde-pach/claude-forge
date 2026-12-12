@@ -1,14 +1,40 @@
-description: React 19 components, shared by every React setup (Next.js, Astro islands, SPAs).
+description: React components, shared by every React setup (Next.js, Astro islands, SPAs); React 19's items where it is 19, older releases pointed to it.
 when:
-  dep: {ecosystem: npm, name: react, version: '>=19.0.0'}
+  # any React: an older one gets the version-neutral items and the move to 19 (05.107)
+  dep: {ecosystem: npm, name: react}
 norms:
   - text: |
       React 19: `ref` is a regular prop of function components; `forwardRef` is not needed.
+    when:
+      dep: {ecosystem: npm, name: react, version: '>=19.0.0'}
   - text: |
       Form actions use `useActionState` from `react` (not `useFormState` from `react-dom`); `act` comes from `react`, not `react-dom/test-utils`.
+    when:
+      dep: {ecosystem: npm, name: react, version: '>=19.0.0'}
   - text: |
       Function components have no `propTypes` or `defaultProps`: use TypeScript types and default parameter values; an object, array or function default is hoisted to a module constant.
+    when:
+      dep: {ecosystem: npm, name: react, version: '>=19.0.0'}
   - text: |
       `ReactDOM.render` is removed: use `createRoot` from `react-dom/client`.
+    when:
+      dep: {ecosystem: npm, name: react, version: '>=19.0.0'}
   - text: |
       Components follow the React Compiler's rules: no `setState` called synchronously in an effect, no ref read or written while rendering, no `Date.now()` / `Math.random()` while rendering; props are never assigned to.
+migrations:
+  - name: react-18
+    from: React 17
+    to: React 18
+    when:
+      dep: {ecosystem: npm, name: react, version: "<18.0.0"}
+    guide: |
+      - Upgrade `react` and `react-dom` (and `@types/react`, `@types/react-dom`) to 18 together.
+      - Render with `createRoot` from `react-dom/client` (and `hydrateRoot` for server rendering): `ReactDOM.render`
+        keeps React 17's behaviour and warns.
+      - Updates are batched everywhere, also in promises, timeouts and native handlers: code that read the DOM right
+        after a `setState` outside a React event may need `flushSync`.
+      - In development, Strict Mode mounts, unmounts and remounts each component once: effects need a cleanup.
+      - The TypeScript types require `children` to be declared in props.
+    sources: ["https://react.dev/blog/2022/03/08/react-18-upgrade-guide"]
+# React 18 -> 19 is the capability react-19-upgrade (the codemods and their review), which other capabilities
+# yield to by name

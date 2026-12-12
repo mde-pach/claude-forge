@@ -1,5 +1,8 @@
 description: Form action state comes from useActionState in react, not useFormState from react-dom.
 scope: {language: tsx}
+# React 19's (the pack holds for any React)
+when:
+  dep: {ecosystem: npm, name: react, version: '>=19.0.0'}
 enforce:
   - ast-grep:
       rule:
