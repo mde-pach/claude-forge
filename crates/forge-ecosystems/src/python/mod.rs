@@ -28,6 +28,9 @@ pub fn register(r: &mut Registry) {
     r.add::<kind::Form>("requirements", requirements)
         .add::<kind::Form>("requirements-file", requirements_file)
         .add::<kind::Form>("constraints", constraints)
+        .add::<kind::Form>("python-requires", python_requires)
+        .add::<kind::Form>("python-classifiers", python_classifiers)
+        .add::<kind::Form>("setup-py-python", setup_py_python)
         .add::<kind::LockReader>("toml-packages", toml_packages)
         .add::<kind::LockReader>("pipfile-lock", pipfile_lock)
         .add::<kind::Names>("pep503", PEP503)
@@ -60,6 +63,54 @@ fn requirements(input: &FormInput<'_>) -> Vec<Declared> {
 /// Form `requirements-file`: a requirements file's text.
 fn requirements_file(input: &FormInput<'_>) -> Vec<Declared> {
     input.value.as_str().map(requirements_lines).unwrap_or_default().into_iter().map(declared).collect()
+}
+
+/// The language as a dependency (06.158): `python`, at the lowest version the project says it runs on.
+const LANGUAGE: &str = "python";
+
+/// Form `python-requires`: a PEP 440 specifier of the Python the project runs on (`requires-python`,
+/// `python_requires`), as the dependency `python` at its lowest version.
+fn python_requires(input: &FormInput<'_>) -> Vec<Declared> {
+    let Some(spec) = input.value.as_str() else { return Vec::new() };
+    vec![Declared { name: LANGUAGE.to_owned(), version: requirements::pep440_lowest(spec) }]
+}
+
+/// Form `python-classifiers`: trove classifiers (a list, or one per line), as the dependency `python` at the lowest
+/// `Programming Language :: Python :: <version>` they name; nothing without one.
+fn python_classifiers(input: &FormInput<'_>) -> Vec<Declared> {
+    let lines: Vec<&str> = match input.value {
+        Value::Array(a) => a.iter().filter_map(Value::as_str).collect(),
+        Value::String(s) => s.lines().collect(),
+        _ => Vec::new(),
+    };
+    lowest_named(lines.iter().filter_map(|l| l.trim().strip_prefix("Programming Language :: Python :: ")))
+}
+
+/// Form `setup-py-python`: a `setup.py`'s `python_requires="…"`, else its Python classifiers, as the dependency
+/// `python`.
+fn setup_py_python(input: &FormInput<'_>) -> Vec<Declared> {
+    static REQUIRES: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r#"python_requires\s*=\s*['"]([^'"]+)['"]"#).expect("a valid regex"));
+    static CLASSIFIER: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r#"['"]Programming Language :: Python :: ([0-9][0-9.]*)['"]"#).expect("a valid regex")
+    });
+    let Some(text) = input.value.as_str() else { return Vec::new() };
+    if let Some(c) = REQUIRES.captures(text) {
+        return vec![Declared { name: LANGUAGE.to_owned(), version: requirements::pep440_lowest(&c[1]) }];
+    }
+    lowest_named(CLASSIFIER.captures_iter(text).filter_map(|c| c.get(1)).map(|m| m.as_str()))
+}
+
+/// The lowest of `versions` (`2.7`, `3`; anything else skipped) as the dependency `python`.
+fn lowest_named<'a>(versions: impl Iterator<Item = &'a str>) -> Vec<Declared> {
+    let lowest = versions
+        .filter(|v| v.starts_with(|c: char| c.is_ascii_digit()))
+        .filter_map(forge_core::version::Version::coerce)
+        .min();
+    lowest
+        .map(|v| Declared { name: LANGUAGE.to_owned(), version: DepVersion::coerce(&v.to_string()) })
+        .into_iter()
+        .collect()
 }
 
 /// Form `constraints`: name → a Poetry or Pipenv constraint.
@@ -140,4 +191,30 @@ pub fn pyproject_deps(input: &WriteDepsInput<'_>) -> Result<Vec<WrittenFile>, Un
         deps.push(format!("{}=={}", d.name, d.version));
     }
     Ok(vec![WrittenFile { path: PYPROJECT.to_owned(), text: doc.to_string() }])
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+
+    fn python(form: fn(&FormInput<'_>) -> Vec<Declared>, value: Value) -> Vec<String> {
+        form(&FormInput { value: &value }).into_iter().map(|d| format!("{}={:?}", d.name, d.version)).collect()
+    }
+
+    #[test]
+    fn the_language_is_read_from_requires_python_classifiers_and_setup_py() {
+        let v = |s: &str| vec![format!("python={:?}", DepVersion::coerce(s))];
+        assert_eq!(python(python_requires, json!(">=2.7, !=3.0.*")), v("2.7"));
+        let classifiers = json!(["Programming Language :: Python :: 3.6", "Programming Language :: Python :: 2.7"]);
+        assert_eq!(python(python_classifiers, classifiers), v("2.7"));
+        let cfg = json!("\nProgramming Language :: Python\nProgramming Language :: Python :: 3.8\n");
+        assert_eq!(python(python_classifiers, cfg), v("3.8"));
+        let setup = "setup(name='a', python_requires='>=3.9', classifiers=['Programming Language :: Python :: 2.7'])";
+        assert_eq!(python(setup_py_python, json!(setup)), v("3.9"));
+        let setup = "classifiers=[\"Programming Language :: Python :: 3\", 'Programming Language :: Python :: 2.6']";
+        assert_eq!(python(setup_py_python, json!(setup)), v("2.6"));
+        assert!(python(setup_py_python, json!("setup(name='a')")).is_empty());
+    }
 }

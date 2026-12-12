@@ -90,6 +90,9 @@ pub(super) fn rule(
     let fix = w.fix.as_ref().and_then(|fx| fix(fx, &here, ctx));
     let replaces = w.replaces.iter().flatten().filter_map(|r| RuleId::parse(r).ok()).collect();
     let tests = w.tests.as_ref().map(|t| rule_tests(t, &scope, file, ctx)).unwrap_or_default();
+    let tools = (w.tools.iter().flatten().enumerate())
+        .filter_map(|(i, t)| ctx.resolve::<ToolId>(t, file, ptr("/tools", i)))
+        .collect();
     Some(Rule {
         id,
         provenance: f.provenance(),
@@ -103,6 +106,7 @@ pub(super) fn rule(
         hint: w.hint.clone(),
         review: w.review,
         replaces,
+        tools,
         tests,
     })
 }

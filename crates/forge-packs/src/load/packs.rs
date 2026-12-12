@@ -71,11 +71,15 @@ fn check_lineage(id: &PackId, layout: &Layout, file: &FileRef, issues: &mut Issu
 fn compile_pack(id: PackId, w: PackFile, dir: &PackDir, ctx: &mut Ctx<'_>) -> Pack {
     let file = &dir.pack.file;
     let when = ctx.plan(w.when.as_ref(), file, "/when".into(), Site::Pack);
-    let norms = w.norms.iter().flatten().enumerate().map(|(i, n)| Norm {
-        text: n.text.clone(),
-        when: ctx.plan(n.when.as_ref(), file, ptr(&ptr("/norms", i), "when"), Site::Norm),
-    });
-    let norms = norms.collect();
+    let mut norms = Vec::new();
+    for (i, n) in w.norms.iter().flatten().enumerate() {
+        let at = ptr("/norms", i);
+        let tools = (n.tools.iter().flatten().enumerate())
+            .filter_map(|(j, t)| ctx.resolve::<ToolId>(t, file, ptr(&ptr(&at, "tools"), j)))
+            .collect();
+        let when = ctx.plan(n.when.as_ref(), file, ptr(&at, "when"), Site::Norm);
+        norms.push(Norm { text: n.text.clone(), when, tools });
+    }
     let settings = w.settings.as_ref().filter(|s| check_shape(s, "/settings", file, &mut ctx.issues));
     let tool_off = w.tool_off.iter().flatten().enumerate().filter_map(|(i, t)| {
         let tool = ctx.resolve::<ToolId>(&t.tool, file, ptr(&ptr("/tool_off", i), "tool"))?;

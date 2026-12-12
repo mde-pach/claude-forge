@@ -512,6 +512,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 | `hint` | string, one line | 04.18 |
 | `review` | string, one line | 04.20 |
 | `replaces` | list of rule or policy ids | 02.20 |
+| `tools` | list of tool ids | the tools it is about without running them (a `grep` for a tool's config file): bounded by their span as the tools it runs (06.158). A rule about a tool names it. |
 | `tests` | `{match, no_match, deps}` | 04.82 |
 
 ### Pattern entries

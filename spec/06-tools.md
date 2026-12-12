@@ -310,6 +310,16 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 - **06.40** An operation call with fewer arguments than its `params` is refused when its enforcement loads (chapter 04).
 - **06.41** An operation call that names an operation the tool does not declare is refused when its enforcement loads:
   `invalid rule: <tool> has no operation <op>`.
+- **06.158** A tool's **span** is what its ranges cover, from the first range's `from` to the last's `to` (open: every
+  later version). A unit's version of a tool, at plan time, is the version its dependency on the tool's package
+  (`packages`) resolves to (03.25); a unit that does not depend on it, or whose version cannot be read, is inside.
+  Every rule that runs the tool or names it (`tools`), its fix with it, and every norm that names it (`tools`), is
+  inactive in the units outside the span; inactive everywhere, its reason is `the project's <tool> is <version>;
+  Forge covers <from> and later` (`… <from> to before <to>`). A tool's `needs` widen it: where a unit's version of a
+  dependency it needs is below its `from`, the tool is outside its span, with the reason `the project's <name> is
+  <version>; Forge's <tool> needs <from> and later`. Python's floor is the dependency `python` (pypi), read from
+  `requires-python`, `python_requires` and the Python classifiers. What names those rules (a setup's or norm's `rules`
+  condition, the tool's config layer, 06.59) follows them.
 - **06.42** `forge apply` and `forge status` print one line for each problem with the version of a tool that an active
   rule calls in a unit. The hooks print nothing about this:
   - `<tool>: its version could not be read`
@@ -735,6 +745,7 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 | `version` | map | How the version is read. |
 | `versions` | map | `verified` and `ranges`. Without it, the tool is found and reported but not driven. |
 | `operations` | map op → declaration | Required with `versions`. |
+| `needs` | list | `{ecosystem, name, from}`: a dependency (the project's language) it works from `from` on; below it, the tool is outside its span (06.158). |
 | `usage` | map or `null` | Usage error signature (06.47). `null`: the tool has none. |
 | `errors` | map | `{stream: stdout \| stderr, lines?: <regex>}`: the stream its errors are on, and the lines that say why it failed (06.73). Required with `operations`. |
 | `env` | map | Variables set for every invocation (06.44). |

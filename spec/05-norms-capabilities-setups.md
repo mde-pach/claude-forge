@@ -12,7 +12,8 @@ enforces anything: what must hold is a rule (chapter 04).
 is true in a project where its pack is active, never what is checked.
 
 **Norm holds.** A norm holds in a unit when its pack is active in that unit and its `when` (if any)
-holds there. Its Condition is judged at plan time, on repo facts only (chapter 03).
+holds there, and no tool it names in `tools` is outside its tool file's span there (06.158). Its Condition is judged at
+plan time, on repo facts only (chapter 03).
 
 **Norms file.** A file of Claude Code's rules directory, `.claude/rules/forge-<pack id, "/" replaced
 by "-">[-<unit set>].md`, holding the norms of one pack that hold in one set of units (05.3). An owned
@@ -371,6 +372,7 @@ A list; each entry:
 |---|---|---|---|
 | `text` | string | yes | What is true here, for the agent. Agent-facing lints apply (chapter 02). |
 | `when` | Condition | no | Where it holds (chapter 03); plan-time facts only. |
+| `tools` | list of tool ids | no | The tools it is about: it does not hold where one is outside its span (06.158). A norm about a tool names it. |
 
 ### Norms file
 

@@ -126,6 +126,13 @@ fn tool(t: ReadTool, provisioned: &BTreeSet<ToolId>, ctx: &mut Ctx<'_>) -> Tool 
         _ => bundled_pin,
     };
     check_served(&operations, w.serve.as_ref(), &file, ctx);
+    let needs = (w.needs.iter().flatten().enumerate())
+        .filter_map(|(i, n)| {
+            let ecosystem = ctx.resolve(&n.ecosystem, &file, format!("/needs/{i}/ecosystem"))?;
+            let from = version(&n.from, &file, format!("/needs/{i}/from"), ctx)?;
+            Some(crate::model::support::Need { ecosystem, name: n.name.clone(), from })
+        })
+        .collect();
     let type_service = w
         .serve
         .as_ref()
@@ -154,6 +161,7 @@ fn tool(t: ReadTool, provisioned: &BTreeSet<ToolId>, ctx: &mut Ctx<'_>) -> Tool 
         serve: w.serve.take(),
         type_service,
         provided: w.provided.clone().unwrap_or_default().into_iter().collect(),
+        needs,
         id,
     }
 }

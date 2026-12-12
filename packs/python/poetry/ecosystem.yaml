@@ -10,7 +10,7 @@ dependencies:
     format: toml
     strict: true
     read:
-      - {key: tool.poetry.dependencies, form: constraints, skip: [python]}
+      - {key: tool.poetry.dependencies, form: constraints}
       - {key: tool.poetry.dev-dependencies, form: constraints, skip: [python]}
       - {key: "tool.poetry.group.*.dependencies", form: constraints, skip: [python]}
 locks:

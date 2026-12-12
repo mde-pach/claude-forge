@@ -78,7 +78,7 @@ norms:
 | `description` | One line: what the pack knows. Required. |
 | `when` | The pack's own condition; absent, it always holds (where its parent is active). |
 | `level` | `project` (default) or `user`; root packs only. |
-| `norms` | Text every session reads while the pack is active, each with an optional `when`. |
+| `norms` | Text every session reads while the pack is active, each with an optional `when`, and `tools` when it is about a tool (it does not hold where the project's release of one is outside its span). |
 | `code` | The pack extensions bound to this pack (bundled packs only); see [Setups and extensions](../setups-and-extensions/). |
 | `settings` | The shape of the pack's section of `forge.yaml`'s `settings`. |
 | `tool_off` | Tool diagnostics the pack switches off where it is active, each with a reason. |

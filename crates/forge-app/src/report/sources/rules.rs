@@ -245,6 +245,7 @@ impl<'c> Sources<'_, '_, 'c> {
                 Placement::Inactive(Inactivity::Condition(per_unit)) => {
                     per_unit.first().map_or_else(|| "its condition does not hold".to_owned(), because)
                 }
+                Placement::Inactive(Inactivity::OutsideSpan(m)) => m.to_string(),
                 Placement::Inactive(Inactivity::Replaced(_)) | Placement::Active { .. } => return None,
             };
             Some(WhyLine { id, why })

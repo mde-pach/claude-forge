@@ -75,6 +75,22 @@ dependencies:
       - {key: project.dependencies, form: requirements}
       - {key: "project.optional-dependencies.*", form: requirements}
       - {key: "dependency-groups.*", form: requirements}
+      # the language, as the dependency `python` at the lowest version the project runs on (06.158)
+      - {key: project.requires-python, form: python-requires}
+      - {key: project.classifiers, form: python-classifiers}
+  - rank: 11
+    ecosystem: pypi
+    files: setup.cfg
+    format: ini
+    read:
+      - {key: options.python_requires, form: python-requires}
+      - {key: metadata.classifiers, form: python-classifiers}
+  - rank: 12
+    ecosystem: pypi
+    files: setup.py
+    format: text
+    read:
+      - {form: setup-py-python}
 workspaces:
   packages: [pyproject.toml]
   # test data: the sample projects a project's tests build or install are no units

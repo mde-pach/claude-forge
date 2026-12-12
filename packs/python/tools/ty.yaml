@@ -37,6 +37,8 @@ operations:
   "typecheck-gitlab": {rest: true}
 usage: {exit: [2], pattern: "^For more information, try .--help."}
 errors: {stream: stderr}
+# it parses Python 3 only: a Python 2 project is outside it (06.158)
+needs: [{ecosystem: pypi, name: python, from: "3.0.0"}]
 config:
   locations:
     - {file: ty.toml}

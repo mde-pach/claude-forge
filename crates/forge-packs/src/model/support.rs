@@ -317,6 +317,17 @@ pub struct Codes {
     pub renames: Vec<Rename>,
 }
 
+/// A dependency a tool needs from a version (`needs`, 06.158): the project's language, as its ecosystem declares it.
+#[derive(Debug, Clone)]
+pub struct Need {
+    /// Its ecosystem.
+    pub ecosystem: EcosystemId,
+    /// Its name.
+    pub name: String,
+    /// The first version the tool works with.
+    pub from: Version,
+}
+
 /// One of a process's output streams.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "lowercase")]
@@ -394,6 +405,8 @@ pub struct Tool {
     pub serve: Option<crate::model::tool_serve::Serve>,
     /// Values it takes from other tools' operations, by name (06.151).
     pub provided: BTreeMap<String, Provided>,
+    /// The dependencies (a language) it needs, each from a version (`needs`, 06.158).
+    pub needs: Vec<Need>,
     /// The `type-service` code serving types (`serve.types.code`).
     pub type_service: Option<crate::model::code::CodeRef<crate::model::code::kind::TypeService>>,
 }

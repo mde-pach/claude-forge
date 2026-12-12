@@ -36,6 +36,9 @@ pub(crate) struct RuleFile {
     #[schemars(regex(pattern = r"^[^\n\t]+$"))]
     pub(crate) review: Option<String>,
     pub(crate) replaces: Option<Vec<String>>,
+    /// The tools it is about without running them (a `grep`'s config file, a norm's flag): their versions' span
+    /// bounds it as the tools it runs do (06.158).
+    pub(crate) tools: Option<Vec<String>>,
     pub(crate) tests: Option<RuleTests>,
 }
 

@@ -42,6 +42,7 @@ fn inactive(plan: &Plan<'_, '_>, id: &RuleId) -> Option<String> {
         Placement::Inactive(Inactivity::PackInactive(p)) => Some(format!("its pack {p} is not active")),
         Placement::Inactive(Inactivity::Condition(_)) => Some("its pack's condition holds in no unit".to_owned()),
         Placement::Inactive(Inactivity::Replaced(_)) => Some("items replacing it cover every unit".to_owned()),
+        Placement::Inactive(Inactivity::OutsideSpan(m)) => Some(m.to_string()),
     }
 }
 

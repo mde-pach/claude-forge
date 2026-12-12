@@ -524,6 +524,16 @@
               "type": "null"
             }
           ]
+        },
+        "tools": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "description": "The tools it is about: outside their tool files' span it does not hold (06.158)."
         }
       },
       "required": [
@@ -626,6 +636,7 @@
         "list",
         "table",
         "text",
+        "value",
         "pin"
       ],
       "description": "What a manifest entry read by a `form` looks like."

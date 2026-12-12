@@ -45,6 +45,16 @@ pub(crate) struct ToolFile {
     pub(crate) provision: Option<ProvisionFile>,
     pub(crate) serve: Option<Serve>,
     pub(crate) provided: Option<IndexMap<String, crate::model::support::Provided>>,
+    /// The dependencies (a language) it needs from a version (06.158).
+    pub(crate) needs: Option<Vec<Need>>,
+}
+
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Need {
+    pub(crate) ecosystem: String,
+    pub(crate) name: String,
+    pub(crate) from: String,
 }
 
 /// A field given (even as `null`) is `Some`; absent stays `None` through `#[serde(default)]`.

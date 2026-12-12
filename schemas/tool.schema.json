@@ -176,6 +176,16 @@
       "additionalProperties": {
         "$ref": "#/$defs/Provided"
       }
+    },
+    "needs": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "$ref": "#/$defs/Need"
+      },
+      "description": "The dependencies (a language) it needs from a version (06.158)."
     }
   },
   "required": [
@@ -3658,6 +3668,26 @@
         }
       ],
       "description": "How a provider's output splits into items."
+    },
+    "Need": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ecosystem": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "from": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "ecosystem",
+        "name",
+        "from"
+      ]
     }
   }
 }

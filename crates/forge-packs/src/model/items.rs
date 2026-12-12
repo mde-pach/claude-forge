@@ -39,6 +39,8 @@ pub struct Norm {
     pub text: String,
     /// Where in the pack's units it applies; absent `when`: everywhere the pack is.
     pub when: Condition<Plan>,
+    /// The tools it is about: outside their tool files' span it does not hold (06.158).
+    pub tools: Vec<ToolId>,
 }
 
 /// A tool diagnostic a pack switches off where it is active (spec 04).
@@ -618,11 +620,19 @@ pub struct Rule {
     pub review: Option<String>,
     /// Items it replaces.
     pub replaces: Vec<RuleId>,
+    /// The tools it is about without running them (`tools`, 06.158).
+    pub tools: Vec<ToolId>,
     /// Its tests.
     pub tests: RuleTests,
 }
 
 impl Rule {
+    /// Every tool it runs or is about: its enforcements', its fix's, and its `tools` (06.158).
+    pub fn all_tools(&self) -> impl Iterator<Item = &ToolId> {
+        let enforced = self.enforce.iter().flat_map(Enforcement::tools);
+        enforced.chain(self.fix.iter().flat_map(Fix::actions).flat_map(Action::tools)).chain(&self.tools)
+    }
+
     /// Every action it runs: its `run` enforcements' and its fix's.
     pub fn actions(&self) -> impl Iterator<Item = &Action> {
         self.enforce.iter().flat_map(Enforcement::actions).chain(self.fix.iter().flat_map(Fix::actions))

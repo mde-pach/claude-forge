@@ -52,6 +52,8 @@ pub enum Inactivity<'c> {
     Condition(PerUnit<'c>),
     /// Items replacing it cover every unit it would be active in (02.20).
     Replaced(Vec<Replacement>),
+    /// A tool it is about is, in every unit it would hold in, at a version outside its tool file's span (06.158).
+    OutsideSpan(SpanMiss<'c>),
 }
 
 /// Where an item applies.
@@ -125,6 +127,35 @@ pub enum NotInEffect<'c> {
     CodesOff(Vec<SwitchedOff<'c>>),
     /// The pack whose code an action calls is not active here.
     ExtensionInactive(&'c PackId),
+}
+
+/// A unit's version of a tool, by its dependency on the tool's package, that the tool file's span does not cover
+/// (06.158).
+#[derive(Debug, Clone)]
+pub struct SpanMiss<'c> {
+    /// The tool, or the dependency a tool needs (`needed_by`).
+    pub tool: &'c str,
+    /// The unit's version of it.
+    pub version: forge_core::version::Version,
+    /// The first version the tool file covers.
+    pub from: &'c forge_core::version::Version,
+    /// The first version past what it covers; `None`: every later one.
+    pub to: Option<&'c forge_core::version::Version>,
+    /// The tool that needs this one (a language) from `from` (`needs`); `None`: the span is the tool's own.
+    pub needed_by: Option<&'c ToolId>,
+}
+
+impl std::fmt::Display for SpanMiss<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let (tool, version, from) = (self.tool, &self.version, self.from);
+        if let Some(by) = self.needed_by {
+            return write!(f, "the project's {tool} is {version}; Forge's {by} needs {from} and later");
+        }
+        match self.to {
+            None => write!(f, "the project's {tool} is {version}; Forge covers {from} and later"),
+            Some(to) => write!(f, "the project's {tool} is {version}; Forge covers {from} to before {to}"),
+        }
+    }
 }
 
 /// An enforcement's state in one unit.
@@ -355,7 +386,9 @@ impl<'f, 'c> Plan<'f, 'c> {
             .collect();
         let mut placed = placer.placements(decisions, &facts.judge(Moment::Plan, &state), &items).into_iter();
         let mut rules: BTreeMap<RuleId, PlannedRule<'c>> = BTreeMap::new();
-        for (rule, (binding, placement)) in catalog.rules().zip(placed.by_ref()) {
+        for (rule, (binding, mut placement)) in catalog.rules().zip(placed.by_ref()) {
+            // 06.158: not where a tool it runs or is about is outside its span
+            within_spans(facts, &mut placement, &rule.all_tools().collect::<Vec<_>>());
             rules.insert(rule.id.clone(), PlannedRule { rule, binding, placement, units: Vec::new() });
         }
         let policies: BTreeMap<RuleId, PlannedPolicy<'c>> = catalog
@@ -380,7 +413,9 @@ impl<'f, 'c> Plan<'f, 'c> {
         let mut tool_off = Vec::new();
         for pack in catalog.packs() {
             for (index, norm) in pack.norms.iter().enumerate() {
-                let placement = placer.place(&Owner::Pack(pack.id.clone()), &norm.when, &judge);
+                let mut placement = placer.place(&Owner::Pack(pack.id.clone()), &norm.when, &judge);
+                // 06.158: not where a tool it is about is outside its span
+                within_spans(facts, &mut placement, &norm.tools.iter().collect::<Vec<_>>());
                 norms.push(PlannedNorm { pack, index, norm, placement });
             }
             if let Some(at) = activation.at(&pack.id) {
@@ -711,5 +746,76 @@ impl<'c> Placer<'_, 'c> {
             Some(pack) => Effect::NotInEffect(NotInEffect::ExtensionInactive(pack)),
             None => Effect::InEffect,
         }
+    }
+}
+
+/// `placement` without the units where one of `tools` is outside its span (06.158); inactive, with the first miss,
+/// when none is left.
+fn within_spans<'c>(facts: &ProjectFacts<'c>, placement: &mut Placement<'c>, tools: &[&'c ToolId]) {
+    let Placement::Active { at, .. } = placement else { return };
+    let missed: Vec<(UnitId, SpanMiss<'c>)> = at
+        .units(facts.units())
+        .filter_map(|u| tools.iter().find_map(|t| outside_span(facts, t, u)).map(|m| (u, m)))
+        .collect();
+    let Some((_, first)) = missed.first() else { return };
+    let out = Where::Units(missed.iter().map(|(u, _)| *u).collect());
+    match at.minus(&out, facts.units()) {
+        Some(left) => *at = left,
+        None => *placement = Placement::Inactive(Inactivity::OutsideSpan(first.clone())),
+    }
+}
+
+/// The unit's version of `tool` when its tool file's span does not cover it (06.158): the version the unit's
+/// dependency on the tool's package resolves to (03.25); none when the unit does not depend on it, or its version
+/// cannot be read.
+fn outside_span<'c>(facts: &ProjectFacts<'c>, tool: &'c ToolId, unit: UnitId) -> Option<SpanMiss<'c>> {
+    let catalog = facts.catalog();
+    let spec = catalog.tool(tool)?;
+    // the tools it needs (a language) first: below their floor, it does not apply at all
+    let needed = spec.needs.iter().find_map(|n| {
+        let version = dep_version(facts, unit, &n.ecosystem, &n.name)?;
+        (version < n.from).then(|| SpanMiss {
+            tool: &n.name,
+            version,
+            from: &n.from,
+            to: None,
+            needed_by: Some(&spec.id),
+        })
+    });
+    if needed.is_some() {
+        return needed;
+    }
+    let spans = &spec.versions.as_ref()?.spans;
+    let (first, last) = (spans.first()?, spans.last()?);
+    let version = unit_version(facts, spec, unit)?;
+    let covered = version >= first.from && last.to.as_ref().is_none_or(|to| version < *to);
+    (!covered).then(|| SpanMiss {
+        tool: tool.as_str(),
+        version,
+        from: &first.from,
+        to: last.to.as_ref(),
+        needed_by: None,
+    })
+}
+
+/// The version a unit's dependency on `tool`'s package resolves to (03.25); `None` without one, or unreadable.
+fn unit_version(
+    facts: &ProjectFacts<'_>,
+    tool: &forge_packs::model::support::Tool,
+    unit: UnitId,
+) -> Option<forge_core::version::Version> {
+    tool.packages.iter().find_map(|(eco, name)| dep_version(facts, unit, eco, name))
+}
+
+/// The version a unit's dependency `name` of `ecosystem` resolves to; `None` without one, or unreadable.
+fn dep_version(
+    facts: &ProjectFacts<'_>,
+    unit: UnitId,
+    ecosystem: &forge_packs::ids::EcosystemId,
+    name: &str,
+) -> Option<forge_core::version::Version> {
+    match &facts.deps(unit).of(ecosystem)?.get(&facts.normalise(ecosystem, name))?.version {
+        crate::deps::DepVersion::Known(v) => Some(v.clone()),
+        crate::deps::DepVersion::Unreadable => None,
     }
 }

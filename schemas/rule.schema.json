@@ -88,6 +88,16 @@
         "type": "string"
       }
     },
+    "tools": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "string"
+      },
+      "description": "The tools it is about without running them (a `grep`'s config file, a norm's flag): their versions' span\nbounds it as the tools it runs do (06.158)."
+    },
     "tests": {
       "anyOf": [
         {

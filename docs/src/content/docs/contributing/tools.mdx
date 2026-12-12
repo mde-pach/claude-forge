@@ -19,6 +19,7 @@ The examples below are from `packs/python/tools/ruff.yaml`.
 | `packages` | The tool's package in each ecosystem (`{pypi: ruff}`). |
 | `version` | How its version is read (`--version` output, or the installed package's manifest). |
 | `versions`, `operations` | What each release range runs for each operation. Without them, Forge finds and reports the tool but does not drive it. |
+| `needs` | The language release it works from: `[{ecosystem: pypi, name: python, from: "3.0.0"}]`. A project whose language is older has everything about the tool set aside. |
 | `usage` | How the tool says its command line is wrong. |
 | `errors` | Required with `operations`. `{stream: stdout \| stderr, lines?: <regex>}`: the stream the tool writes its errors to, and the lines that say why a run failed. Without `lines`, a failure shows the last lines of that stream. |
 | `codes` | Which release has each diagnostic code, and renames. |
@@ -90,7 +91,14 @@ usage: {exit: [2], pattern: "^For more information, try .--help."}
 A range `[from, to)` gives each operation's argument words for the releases it covers; `null` means that range cannot
 do it, and a call is refused with the first release that can. `source` says where the difference was read (a
 changelog entry). `verified` is the newest release the file has been proven on. Releases older than the first range
-are not covered. An operation declared with `formats: true` (it reads stdin and takes one file) makes the tool a **formatter**, which Forge also uses to
+are not covered.
+
+The ranges also make the tool's **span**: from the first range's `from` to the last's `to`. In a unit whose dependency
+on the tool's package resolves to a release outside it (its lock, else the lowest its declaration allows), every rule
+that runs or names the tool, its fix, and every pack norm that names it (`tools:`) is inactive, with the reason
+`the project's <tool> is <version>; Forge covers <from> and later`. A rule or norm that talks about a tool without
+running it (a `grep` for its config file) names it in `tools:` for that reason. The same goes for `needs`: below the
+language release it names, the tool is set aside the same way. An operation declared with `formats: true` (it reads stdin and takes one file) makes the tool a **formatter**, which Forge also uses to
 format the files it writes in the project.
 
 Output that matches `usage` means the tool file does not fit the installed release; it is a note, never a finding.

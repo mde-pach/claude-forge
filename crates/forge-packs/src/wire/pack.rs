@@ -33,6 +33,8 @@ pub(crate) struct Norm {
     #[schemars(length(min = 1))]
     pub(crate) text: String,
     pub(crate) when: Option<Condition>,
+    /// The tools it is about: outside their tool files' span it does not hold (06.158).
+    pub(crate) tools: Option<Vec<String>>,
 }
 
 /// A pack extension bound to the pack.

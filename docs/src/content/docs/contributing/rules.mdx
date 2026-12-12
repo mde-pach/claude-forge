@@ -50,6 +50,7 @@ tests:
 | `hint` | One line Claude reads once after the rule's findings. |
 | `tests` | `match` and `no_match` cases; `fails` cases (`{head?, files, says}`) where the rule's tool fails, with what its failure must say; `deps` the packages the cases' projects declare. |
 | `replaces` | Rule or policy ids of packs this one composes; they are inactive where this rule's pack is. |
+| `tools` | Tools the rule is about without running them (a `grep` for a tool's config file). Like the tools it runs, they set it aside where the project's release is outside their span. |
 
 ## Enforcements
 

@@ -83,6 +83,7 @@ impl Sources<'_, '_, '_> {
                     (Placement::Inactive(Inactivity::Replaced(r)), _) => {
                         format!("replaced by {}", r.iter().map(|x| x.by.to_string()).collect::<Vec<_>>().join(", "))
                     }
+                    (Placement::Inactive(Inactivity::OutsideSpan(m)), _) => m.to_string(),
                     (Placement::Inactive(Inactivity::PackInactive(_)), _) => return None,
                 };
                 Some(WhyLine { id: c.capability.id.to_string(), why })

@@ -152,6 +152,8 @@ pub enum FormShape {
     Table,
     /// A text (a requirements file).
     Text,
+    /// One value at its key (a version specifier).
+    Value,
     /// A pinned package manager.
     Pin,
 }
