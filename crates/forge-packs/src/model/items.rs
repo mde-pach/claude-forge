@@ -1097,6 +1097,19 @@ pub struct Setup {
     pub needs: Option<Needs>,
 }
 
+impl Setup {
+    /// The tools its actions add or run (`add`, `operation`): their spans bound it (06.158).
+    pub fn tools(&self) -> Vec<&ToolId> {
+        self.actions
+            .iter()
+            .filter_map(|a| match &a.step {
+                SetupStep::AddTool(t) | SetupStep::Operation { tool: t, .. } => Some(t),
+                _ => None,
+            })
+            .collect()
+    }
+}
+
 /// The dependencies a setup needs (05.82): the project adds them its own way and installs them; the setup waits
 /// until it declares them.
 #[derive(Debug, Clone)]

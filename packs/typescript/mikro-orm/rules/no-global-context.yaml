@@ -43,3 +43,4 @@ tests:
     - files:
         example.ts: "import { defineConfig } from \"./config\";\n\nexport default defineConfig({ allowGlobalContext: true });\n"
   deps: [{ecosystem: npm, name: '@mikro-orm/core', version: 7.2.13}]
+tools: [mikro-orm]

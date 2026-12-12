@@ -30,3 +30,4 @@ tests:
     - {ecosystem: npm, name: better-auth, version: 1.7.14}
     - {ecosystem: npm, name: drizzle-orm, version: 0.45.4}
     - {ecosystem: npm, name: auth, version: 1.7.14}
+tools: [better-auth]

@@ -13,3 +13,4 @@ tests:
   no_match:
     - files: {package.json: "{\"name\": \"site\", \"dependencies\": {\"astro\": \"^5.14.0\", \"tailwindcss\": \"^4.1.0\", \"@tailwindcss/vite\": \"^4.1.0\"}}\n"}
   deps: [{ecosystem: npm, name: tailwindcss, version: 4.0.0}, {ecosystem: npm, name: astro, version: 7.4.14}]
+tools: [astro]

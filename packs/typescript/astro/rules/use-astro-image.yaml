@@ -16,3 +16,4 @@ tests:
     - files:
         example.astro: "---\nconst { avatar } = Astro.props;\n---\n<img src=\"/favicon.svg\" alt=\"\" width=\"32\" height=\"32\" />\n<img src={avatar} alt=\"\" />\n<img src=\"https://cdn.example.com/a.png\" alt=\"\" />\n"
   deps: [{ecosystem: npm, name: astro, version: 7.4.14}]
+tools: [astro]

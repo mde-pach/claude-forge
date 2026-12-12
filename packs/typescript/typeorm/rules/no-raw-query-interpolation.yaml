@@ -38,3 +38,4 @@ tests:
     - files:
         example.ts: "const client = { query: (sql: string) => sql };\n\nexport const r = (t: string) => client.query(`SELECT * FROM ${t}`);\n"
   deps: [{ecosystem: npm, name: typeorm, version: "1.1.2"}, {ecosystem: npm, name: reflect-metadata, version: "0.2.2"}]
+tools: [typeorm]

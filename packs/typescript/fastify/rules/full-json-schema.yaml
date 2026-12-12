@@ -60,3 +60,4 @@ tests:
     - files:
         example.ts: "const router = { post: (u: string, o: object) => [u, o] };\n\nexport const r = router.post(\"/x\", { schema: { body: { name: { type: \"string\" } } } });\n"
   deps: [{ecosystem: npm, name: fastify, version: "5.12.5"}]
+tools: [tsc]

@@ -277,3 +277,34 @@ fn s06_158_c_a_tool_that_needs_a_newer_language_than_the_project_s_is_set_aside(
         .check_all()
         .has_finding("t/no-todo");
 }
+
+#[test]
+fn s06_158_d_an_item_of_a_tool_s_pack_that_talks_about_it_names_it() {
+    let p = Project::new();
+    let mut tool = gg();
+    tool["packages"] = json!({"npm": "gg-lint"});
+    let mut rule = forge_tests::gg::grep_rule("TODO");
+    rule["description"] = json!("No TODO lines, as gg would report them.");
+    p.pack(&Pack::new("t").tool("gg", tool).rule("no-todo", rule));
+
+    p.forge(["status"]).exit(2).stderr_has("/tools: it talks about gg: it names them in `tools`");
+}
+
+#[test]
+fn s06_158_e_a_setup_that_runs_a_tool_outside_its_span_is_not_proposed() {
+    let project = |version: &str| {
+        let p = Project::new();
+        let mut tool = gg();
+        tool["packages"] = json!({"npm": "gg-lint"});
+        let setup = json!({"title": "gg", "actions": [{"operation": {"tool": "gg", "op": "lint"}, "what": "run gg"}]});
+        p.pack(&Pack::new("t").tool("gg", tool).setup("run-gg", setup));
+        p.file(
+            "package.json",
+            &format!("{{\"name\": \"app\", \"devDependencies\": {{\"gg-lint\": \"{version}\"}}}}\n"),
+        );
+        p
+    };
+
+    assert!(!project("0.9.0").status_json()["setups"].to_string().contains("t/run-gg"));
+    assert!(project("1.2.0").status_json()["setups"].to_string().contains("t/run-gg"));
+}

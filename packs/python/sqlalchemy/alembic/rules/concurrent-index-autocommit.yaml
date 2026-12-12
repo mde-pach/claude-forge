@@ -74,3 +74,4 @@ tests:
               op.create_index("ix_orders_status", "orders", ["status"])
               op.execute("CREATE INDEX ix_orders_paid ON orders (paid)")
   deps: [{ecosystem: pypi, name: sqlalchemy, version: 2.0.59}]
+tools: [alembic]

@@ -41,3 +41,4 @@ tests:
     - files:
         example.ts: "import { defineAction } from \"astro:actions\";\nimport { z } from \"astro/zod\";\n\nexport const server = {\n  update: defineAction({\n    input: z.object({ id: z.string() }),\n    handler: async ({ id }, { locals }) => {\n      if (!locals.session) return null;\n      return locals.db.posts.update({ where: { id }, data: { seen: true } });\n    },\n  }),\n};\n"
   deps: [{ecosystem: npm, name: astro, version: 7.4.14}]
+tools: [astro]

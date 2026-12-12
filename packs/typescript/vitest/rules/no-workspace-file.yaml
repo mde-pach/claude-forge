@@ -11,3 +11,4 @@ tests:
   no_match:
     - files: {vitest.config.ts: "import { defineConfig } from \"vitest/config\";\n\nexport default defineConfig({ test: { projects: [\"packages/*\"] } });\n"}
   deps: [{ecosystem: npm, name: vitest, version: 5.1.2}]
+tools: [vitest]

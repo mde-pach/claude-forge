@@ -34,3 +34,4 @@ tests:
         example.py: "HELP = \"add # noqa to silence ruff\"\n"
     - files:
         example.py: "def f() -> None:\n    \"\"\"Never add # type: ignore here.\"\"\"\n"
+tools: [ty]

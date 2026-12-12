@@ -8,7 +8,8 @@ when:
     - content: {files: [.pre-commit-config.yaml], pattern: 'repo:\s*https://github\.com/psf/black(-pre-commit-mirror)?(\.git)?\s*$'}
     - dep: {ecosystem: pypi, name: black}
 norms:
-  - text: |
+  - tools: [black]
+    text: |
       Python files are formatted with black, with the project's black settings, each time one is edited.
     when:
       rules: [python/black/format]

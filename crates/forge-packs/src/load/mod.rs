@@ -265,6 +265,16 @@ pub(crate) fn load(inputs: &Inputs, inventory: &dyn Inventory) -> Result<Catalog
     let ecosystems = eco::compile(eco_wire, &mut ctx);
     let roles = support::compile_roles(roles_found, &mut ctx);
     let tools = support::compile_tools(tools_found, &mut ctx);
+    for pack in packs.values() {
+        for (i, norm) in pack.norms.iter().enumerate() {
+            let named: Vec<&ToolId> = norm.tools.iter().collect();
+            let missing = checks::unnamed_tools(&norm.text, &named, Some(&pack.id), &tools);
+            if !missing.is_empty() {
+                let at = crate::issues::ptr(&crate::issues::ptr("/norms", i), "tools");
+                ctx.issues.error(&pack.provenance.file, at, checks::unnamed_issue(&missing));
+            }
+        }
+    }
     let commands = support::compile_commands(commands_found, &mut ctx);
     let grammars = ecosystems.languages.iter().map(|(id, l)| (id.clone(), l.grammar.clone())).collect();
     let catalog_items = items::compile(

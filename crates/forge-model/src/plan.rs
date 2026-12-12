@@ -455,7 +455,11 @@ impl<'f, 'c> Plan<'f, 'c> {
         let setups = catalog
             .setups()
             .zip(placer.placements(decisions, &judge, &items))
-            .map(|(setup, (binding, placement))| (setup.id.clone(), PlannedSetup { setup, binding, placement }))
+            .map(|(setup, (binding, mut placement))| {
+                // 06.158: not where a tool it adds or runs is outside its span
+                within_spans(facts, &mut placement, &setup.tools());
+                (setup.id.clone(), PlannedSetup { setup, binding, placement })
+            })
             .collect();
         drop(judge);
 

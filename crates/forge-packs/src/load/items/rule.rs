@@ -93,7 +93,7 @@ pub(super) fn rule(
     let tools = (w.tools.iter().flatten().enumerate())
         .filter_map(|(i, t)| ctx.resolve::<ToolId>(t, file, ptr("/tools", i)))
         .collect();
-    Some(Rule {
+    let rule = Rule {
         id,
         provenance: f.provenance(),
         description: w.description,
@@ -108,7 +108,14 @@ pub(super) fn rule(
         replaces,
         tools,
         tests,
-    })
+    };
+    let named: Vec<&ToolId> = rule.all_tools().collect();
+    let pack = rule.provenance.owner.pack();
+    let missing = crate::load::checks::unnamed_tools(&rule.description, &named, pack, env.tools);
+    if !missing.is_empty() {
+        ctx.issues.error(file, "/tools", crate::load::checks::unnamed_issue(&missing));
+    }
+    Some(rule)
 }
 
 /// A rule's `scope`: its language, files and whether it judges scratch files.

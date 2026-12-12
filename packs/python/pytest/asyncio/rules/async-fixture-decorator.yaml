@@ -21,3 +21,4 @@ tests:
     - files:
         test_example.py: "import pytest\n\n\n@pytest.fixture\ndef settings():\n    return {\"debug\": True}\n"
   deps: [{ecosystem: pypi, name: pytest-asyncio, version: 1.5.0}, {ecosystem: pypi, name: pytest, version: 9.2.0}]
+tools: [pytest]

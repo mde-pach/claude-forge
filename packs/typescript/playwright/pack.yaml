@@ -2,9 +2,11 @@ description: Playwright end-to-end tests.
 when:
   dep: {ecosystem: npm, name: '@playwright/test'}
 norms:
-  - text: |
+  - tools: [playwright]
+    text: |
       Playwright. Locate elements with `getByRole`, `getByLabel`, `getByText` or `getByTestId`; web-first assertions (`await expect(locator)...`) wait on their own.
   - text: |
       End-to-end tests do not use `waitForTimeout` (a fixed wait).
-  - text: |
+  - tools: [playwright]
+    text: |
       Accessibility: `@axe-core/playwright` (`new AxeBuilder({ page }).analyze()`) checks pages for WCAG violations in end-to-end tests.

@@ -313,12 +313,15 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 - **06.158** A tool's **span** is what its ranges cover, from the first range's `from` to the last's `to` (open: every
   later version). A unit's version of a tool, at plan time, is the version its dependency on the tool's package
   (`packages`) resolves to (03.25); a unit that does not depend on it, or whose version cannot be read, is inside.
-  Every rule that runs the tool or names it (`tools`), its fix with it, and every norm that names it (`tools`), is
-  inactive in the units outside the span; inactive everywhere, its reason is `the project's <tool> is <version>;
+  Every rule that runs the tool or names it (`tools`), its fix with it, every norm that names it (`tools`), and
+  every setup that adds or runs it (`add`, `operation`), is inactive in the units outside the span; inactive everywhere, its reason is `the project's <tool> is <version>;
   Forge covers <from> and later` (`… <from> to before <to>`). A tool's `needs` widen it: where a unit's version of a
   dependency it needs is below its `from`, the tool is outside its span, with the reason `the project's <name> is
   <version>; Forge's <tool> needs <from> and later`. Python's floor is the dependency `python` (pypi), read from
-  `requires-python`, `python_requires` and the Python classifiers. What names those rules (a setup's or norm's `rules`
+  `requires-python`, `python_requires` and the Python classifiers. An item of the pack holding a tool file, or of a
+  pack below it, that talks about the tool (its id as a word in a rule's `description` or a norm's text) without
+  running it names it in `tools`; the loader refuses it otherwise. Only tools with `packages` and `versions` count:
+  no other span can set an item aside. What names those rules (a setup's or norm's `rules`
   condition, the tool's config layer, 06.59) follows them.
 - **06.159** A tool's config is described per release. A range's `config` replaces the tool's own `config` for the
   releases it covers; apply writes with the `config` of the release the tool resolves to here, the tool's own when no
