@@ -310,12 +310,15 @@ fn s05_107_i_bundled_packs_hold_for_older_releases_and_give_their_move() {
         "prefect==2.20.0",
         "psycopg2-binary==2.9.10",
         "pyjwt==1.7.1",
+        "pyopenssl==24.2.1",
+        "PyPDF2==3.0.1",
         "pytest==8.3.5",
         "pytest-asyncio==0.23.8",
         "redis==7.0.0",
         "sentry-sdk==2.20.0",
         "sqlalchemy==1.4.54",
         "transformers==4.50.0",
+        "ujson==5.10.0",
         "websockets==12.0",
     ];
     let deps: Vec<String> = deps.iter().map(|d| format!("\"{d}\"")).collect();
@@ -347,12 +350,15 @@ fn s05_107_i_bundled_packs_hold_for_older_releases_and_give_their_move() {
         ("prefect-3", "upgrade-to-prefect-3"),
         ("psycopg-3", "from_pg2"),
         ("pyjwt-2", "pyjwt.readthedocs.io"),
+        ("cryptography-from-pyopenssl", "pypi.org/project/pyOpenSSL"),
+        ("pypdf", "GHSA-4vvm-4w3v-6mr8"),
         ("pytest-asyncio-1", "migrate_from_0_23"),
         ("redis-8", "v8.0.0"),
         ("sentry-3", "2.x-to-3.x"),
         ("sqlalchemy-2", "migration_20"),
         ("transformers-5", "MIGRATION_GUIDE_V5"),
         ("websockets-14", "howto/upgrade"),
+        ("json-from-ujson", "ultrajson"),
     ] {
         use_guide(&pypi, &format!("migrate-{name}")).success().stdout_has(source);
     }

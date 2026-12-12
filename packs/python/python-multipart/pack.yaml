@@ -1,0 +1,17 @@
+description: python-multipart, whose import name is python_multipart (the old `multipart` name is deprecated).
+when:
+  dep: {ecosystem: pypi, name: python-multipart}
+migrations:
+  - name: python-multipart-import
+    from: "`import multipart` (python-multipart before 0.0.13)"
+    to: "`import python_multipart`"
+    when:
+      all:
+        - dep: {ecosystem: pypi, name: python-multipart}
+        - content: {files: ["**/*.py"], pattern: '(^|\n)\s*(import multipart\b|from multipart(\.| import))'}
+    guide: |
+      python-multipart 0.0.13 renamed its import to `python_multipart`; the old `multipart` name still works through a shim
+      that warns (PendingDeprecationWarning). Upgrade to the latest python-multipart and replace `import multipart` /
+      `from multipart…` with `python_multipart`. The shim also clashes with the separate `multipart` package.
+    sources:
+      - "https://github.com/Kludex/python-multipart/blob/master/CHANGELOG.md"

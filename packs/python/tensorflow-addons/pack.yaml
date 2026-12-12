@@ -1,0 +1,16 @@
+description: TensorFlow Addons, archived after its end of life in May 2024.
+when:
+  dep: {ecosystem: pypi, name: tensorflow-addons}
+migrations:
+  - name: keras-from-tensorflow-addons
+    from: tensorflow-addons
+    to: the equivalent in Keras or the Keras-maintained libraries
+    when:
+      dep: {ecosystem: pypi, name: tensorflow-addons}
+    guide: |
+      TensorFlow Addons ended development, reached its planned end of life in May 2024, and is archived. Its maintainers ask
+      downstream code to take each layer, loss, optimizer or metric from the Keras project repositories instead. Replace
+      each `tfa.*` use with its Keras equivalent, then remove `tensorflow-addons`.
+    sources:
+      - "https://github.com/tensorflow/addons#readme"
+      - "https://github.com/tensorflow/addons/issues/2807"

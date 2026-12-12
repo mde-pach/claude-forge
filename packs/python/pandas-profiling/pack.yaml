@@ -1,0 +1,15 @@
+description: pandas-profiling, renamed to ydata-profiling (the old name now errors).
+when:
+  dep: {ecosystem: pypi, name: pandas-profiling}
+migrations:
+  - name: ydata-profiling
+    from: pandas-profiling
+    to: ydata-profiling
+    when:
+      dep: {ecosystem: pypi, name: pandas-profiling}
+    guide: |
+      The package was renamed: installing `pandas-profiling` and importing `pandas_profiling` now raise errors.
+      `uv add ydata-profiling`, `uv remove pandas-profiling`; `from pandas_profiling import ProfileReport` becomes
+      `from ydata_profiling import ProfileReport`.
+    sources:
+      - "https://pypi.org/project/pandas-profiling/"

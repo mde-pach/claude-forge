@@ -1,0 +1,18 @@
+description: appdirs, officially deprecated in favour of its fork platformdirs.
+when:
+  dep: {ecosystem: pypi, name: appdirs}
+migrations:
+  - name: platformdirs
+    from: appdirs
+    to: platformdirs
+    when:
+      dep: {ecosystem: pypi, name: appdirs}
+    guide: |
+      appdirs is officially deprecated; its maintainers point to platformdirs, the active fork.
+      - `uv add platformdirs`, `uv remove appdirs`; `from appdirs import user_data_dir` becomes
+        `from platformdirs import user_data_dir` (same function names: `user_config_dir`, `user_cache_dir`, `site_data_dir`, …).
+      - platformdirs also has `PlatformDirs("App", "Org")` and `*_path` variants returning `pathlib.Path`.
+      - Check the resulting paths on each OS in tests: the fork follows platform conventions that may differ from appdirs.
+    sources:
+      - "https://github.com/ActiveState/appdirs#readme"
+      - "https://github.com/tox-dev/platformdirs#readme"

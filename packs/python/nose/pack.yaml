@@ -1,0 +1,19 @@
+description: nose, in maintenance mode for years (pytest dropped nose support in 8.0).
+when:
+  dep: {ecosystem: pypi, name: nose}
+migrations:
+  - name: pytest-from-nose
+    from: nose
+    to: pytest (or nose2, or plain unittest)
+    when:
+      dep: {ecosystem: pypi, name: nose}
+    guide: |
+      nose has been in maintenance mode for years; its docs point new projects to nose2, pytest or unittest. pytest 8 no
+      longer runs nose-specific tests.
+      - Move to pytest: run `pytest`, then fix what was nose-only. Yield-based test generators become
+        `@pytest.mark.parametrize`. Plain `setup`/`teardown` methods are not pytest-native (use `setup_method`/`teardown_method`
+        or fixtures).
+      - Drop `nose` and its plugins from the test dependencies.
+    sources:
+      - "https://nose.readthedocs.io/en/latest/"
+      - "https://docs.pytest.org/en/stable/deprecations.html"

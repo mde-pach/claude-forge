@@ -1,0 +1,18 @@
+description: ADAL for Python, replaced by Microsoft's MSAL.
+when:
+  dep: {ecosystem: pypi, name: adal}
+migrations:
+  - name: msal
+    from: adal
+    to: msal
+    when:
+      dep: {ecosystem: pypi, name: adal}
+    guide: |
+      ADAL is replaced by MSAL Python and gets no new features. MSAL works with the Microsoft identity platform (v2.0)
+      endpoint.
+      - `uv add msal`, `uv remove adal`; follow Microsoft's ADAL-to-MSAL guide for each `acquire_token*` call.
+      - MSAL acquires tokens for scopes, not resources: there is no `resource` parameter. A v1 resource becomes the scope
+        `<resource>/.default` (for example `https://graph.microsoft.com/.default`).
+    sources:
+      - "https://learn.microsoft.com/en-us/entra/msal/python/advanced/migrate-python-adal-msal"
+      - "https://pypi.org/project/adal/"

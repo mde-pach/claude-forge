@@ -1,0 +1,20 @@
+description: The legacy Google AI SDK for the Gemini API (google-generativeai), end of life since 2025-11-30.
+when:
+  dep: {ecosystem: pypi, name: google-generativeai}
+migrations:
+  - name: google-genai
+    from: google-generativeai
+    to: the Google Gen AI SDK (google-genai)
+    when:
+      dep: {ecosystem: pypi, name: google-generativeai}
+    guide: |
+      google-generativeai is deprecated; all support ended on November 30, 2025. Google's migration guide covers the move.
+      - `uv add google-genai`, `uv remove google-generativeai`.
+      - `import google.generativeai as genai; genai.configure(api_key=...)` becomes
+        `from google import genai; client = genai.Client()` (reads `GEMINI_API_KEY`, or pass `api_key=`).
+      - Model objects are gone: `genai.GenerativeModel(m).generate_content(...)` becomes
+        `client.models.generate_content(model=m, contents=...)`; chats, files, caches and tunings are
+        `client.chats.create`, `client.files.upload`, `client.caches`, `client.tunings.tune`.
+    sources:
+      - "https://ai.google.dev/gemini-api/docs/migrate"
+      - "https://github.com/google-gemini/deprecated-generative-ai-python#readme"

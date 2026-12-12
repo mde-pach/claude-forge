@@ -1,0 +1,18 @@
+description: oauth2client, deprecated by Google in favour of google-auth.
+when:
+  dep: {ecosystem: pypi, name: oauth2client}
+migrations:
+  - name: google-auth
+    from: oauth2client
+    to: google-auth (and google-auth-oauthlib for user OAuth flows)
+    when:
+      dep: {ecosystem: pypi, name: oauth2client}
+    guide: |
+      oauth2client is deprecated; its long-term replacement is google-auth, owned by the Cloud client library teams.
+      - `uv add google-auth`, remove oauth2client; service-account and default credentials come from
+        `google.oauth2.service_account` and `google.auth.default()`.
+      - google-auth is transport-agnostic (requests, urllib3, gRPC) and keeps legacy httplib2 support only to ease
+        migration: move HTTP calls to an authorized requests session.
+    sources:
+      - "https://google-auth.readthedocs.io/en/latest/oauth2client-deprecation.html"
+      - "https://pypi.org/project/oauth2client/"

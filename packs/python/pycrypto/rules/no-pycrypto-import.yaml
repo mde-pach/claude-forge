@@ -1,0 +1,22 @@
+description: "No new import of PyCrypto's `Crypto` package while pycrypto is a dependency: it is unmaintained with unpatched vulnerabilities (CVE-2013-7459, CVE-2018-6594). Move to pycryptodome or cryptography; `claude-forge use migrate-pycryptodome` has the steps."
+# pycrypto.org: "unmaintained, obsolete, and contains security vulnerabilities"; OSV: no fixed release
+# The ban is in this pack because pycryptodome uses the same `Crypto` import name: it fires only while pycrypto is declared.
+scope: {language: python}
+enforce:
+  - tool:
+      tool: ruff
+      codes: [TID251]
+      settings:
+        lint:
+          flake8-tidy-imports:
+            banned-api:
+              Crypto:
+                msg: pycrypto is unmaintained with unpatched CVEs; replace the dependency with pycryptodome or use cryptography
+tests:
+  match:
+    - files:
+        example.py: "from Crypto.Cipher import AES\n\ncipher = AES.new(b\"0\" * 16, AES.MODE_ECB)\n"
+  no_match:
+    - files:
+        example.py: "from cryptography.fernet import Fernet\n\nkey = Fernet.generate_key()\n"
+  deps: [{ecosystem: pypi, name: pycrypto, version: 2.6.1}]

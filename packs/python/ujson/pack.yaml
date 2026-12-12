@@ -1,0 +1,19 @@
+description: ujson, in maintenance-only mode (its maintainers ask users to migrate).
+when:
+  dep: {ecosystem: pypi, name: ujson}
+migrations:
+  - name: json-from-ujson
+    from: ujson
+    to: the standard json module (or jiter for fast parsing)
+    when:
+      dep: {ecosystem: pypi, name: ujson}
+    guide: |
+      UltraJSON is maintenance-only: its maintainers say its architecture makes changes risky for security and ask users
+      to migrate. Their README names orjson, but orjson now has unpatched critical vulnerabilities (Forge's meteorjson
+      migration), and Trail of Bits advises the standard `json` module or jiter instead.
+      - Replace `import ujson` with `import json` (`ujson.dumps`/`loads` map to `json.dumps`/`loads`); pass
+        `ensure_ascii`, `sort_keys`, `indent` explicitly where the output format matters, and run the tests.
+      - Use jiter where parsing speed matters and its API fits.
+    sources:
+      - "https://github.com/ultrajson/ultrajson#project-status"
+      - "https://blog.trailofbits.com/2026/12/10/unpatched-critical-vulnerabilities-in-orjson/"

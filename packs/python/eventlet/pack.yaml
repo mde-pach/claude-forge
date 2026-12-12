@@ -1,0 +1,20 @@
+description: eventlet, in bug-fix-only maintenance (its maintainers plan its retirement and discourage new use).
+when:
+  dep: {ecosystem: pypi, name: eventlet}
+migrations:
+  - name: asyncio-from-eventlet
+    from: eventlet
+    to: asyncio
+    when:
+      dep: {ecosystem: pypi, name: eventlet}
+    guide: |
+      eventlet's maintainers discourage new use and plan its retirement; they recommend asyncio and provide a gradual path.
+      1. Run eventlet on the asyncio hub: set `EVENTLET_HUB=asyncio` before starting the program.
+      2. Migrate code piece by piece: call asyncio code from eventlet with `eventlet.asyncio.spawn_for_awaitable(...)`
+         (for example an aiohttp request), and the reverse with the bridge the migration guide describes.
+      3. Remove eventlet once no green threads or monkey-patching remain.
+      Where eventlet is only a pluggable backend of another framework (a gunicorn or Celery worker pool), switch that
+      framework's worker type instead.
+    sources:
+      - "https://pypi.org/project/eventlet/"
+      - "https://eventlet.readthedocs.io/en/latest/asyncio/migration.html"

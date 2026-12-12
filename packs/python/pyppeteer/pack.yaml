@@ -1,0 +1,14 @@
+description: pyppeteer, unmaintained (its maintainers point to playwright-python).
+when:
+  dep: {ecosystem: pypi, name: pyppeteer}
+migrations:
+  - name: playwright-from-pyppeteer
+    from: pyppeteer
+    to: playwright (playwright-python)
+    when:
+      dep: {ecosystem: pypi, name: pyppeteer}
+    guide: |
+      pyppeteer is unmaintained; its README points to playwright-python. `uv add playwright`, `playwright install chromium`,
+      then port each launch/page script to Playwright's async API and remove pyppeteer.
+    sources:
+      - "https://pypi.org/project/pyppeteer/"

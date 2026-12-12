@@ -37,3 +37,25 @@ migrations:
       - "https://docs.djangoproject.com/en/stable/howto/upgrade-version/"
       - "https://docs.djangoproject.com/en/6.1/releases/6.1/"
       - "https://docs.djangoproject.com/en/stable/releases/"
+  - name: dj-rest-auth
+    from: django-rest-auth
+    to: dj-rest-auth
+    when:
+      dep: {ecosystem: pypi, name: django-rest-auth}
+    guide: |
+      django-rest-auth is deprecated and unmaintained; its maintainers point to dj-rest-auth. `uv add dj-rest-auth`,
+      `uv remove django-rest-auth`; in settings `rest_auth` becomes `dj_rest_auth` (and `rest_auth.registration` becomes
+      `dj_rest_auth.registration`); the URL includes become `dj_rest_auth.urls` and `dj_rest_auth.registration.urls`.
+    sources:
+      - "https://github.com/Tivix/django-rest-auth#readme"
+      - "https://github.com/iMerica/dj-rest-auth#readme"
+  - name: drf-yasg-from-django-rest-swagger
+    from: django-rest-swagger
+    to: drf-yasg
+    when:
+      dep: {ecosystem: pypi, name: django-rest-swagger}
+    guide: |
+      django-rest-swagger is deprecated (2019) and no longer maintained; its author names drf-yasg as the successor.
+      Replace the schema view with drf-yasg's and remove django-rest-swagger.
+    sources:
+      - "https://github.com/marcgibbons/django-rest-swagger#readme"

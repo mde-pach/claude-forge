@@ -2,4 +2,26 @@
 # packs/testcontainers/data/compose-services.yaml).
 description: The Python code uses Neo4j, through a client it declares.
 when:
-  dep: {ecosystem: pypi, name: [neo4j, neomodel, py2neo]}
+  dep: {ecosystem: pypi, name: [neo4j, neo4j-driver, neomodel, py2neo]}
+migrations:
+  - name: neo4j-from-neo4j-driver
+    from: neo4j-driver
+    to: neo4j
+    when:
+      dep: {ecosystem: pypi, name: neo4j-driver}
+    guide: |
+      `neo4j-driver` is the deprecated old name of the official driver and gets no updates from 6.0.0. Depend on `neo4j`
+      instead (a drop-in alias, same `import neo4j`); then upgrade across majors with the driver's changelog.
+    sources:
+      - "https://pypi.org/project/neo4j-driver/"
+  - name: neo4j-from-py2neo
+    from: py2neo
+    to: the official neo4j driver
+    when:
+      dep: {ecosystem: pypi, name: py2neo}
+    guide: |
+      py2neo is end of life with no more updates; its maintainers recommend the official Neo4j drivers. Rewrite
+      `Graph`/OGM calls as Cypher run through `neo4j.GraphDatabase.driver(...)` sessions (or neomodel for an OGM), then
+      remove py2neo.
+    sources:
+      - "https://pypi.org/project/py2neo/"

@@ -1,0 +1,21 @@
+description: marshmallow schemas (the move to marshmallow 4).
+when:
+  dep: {ecosystem: pypi, name: marshmallow}
+migrations:
+  - name: marshmallow-4
+    from: marshmallow 3
+    to: marshmallow 4
+    when:
+      dep: {ecosystem: pypi, name: marshmallow, version: "<4.0.0"}
+    guide: |
+      First upgrade to the latest 3.x and fix its deprecation warnings: 4.0 removes the APIs deprecated in 3.x.
+      - `default=`/`missing=` on fields are gone: use `dump_default=`/`load_default=`; field metadata goes in `metadata={...}`.
+      - `Schema.context` is removed: pass context with `contextvars.ContextVar` (or `marshmallow.experimental.context.Context`).
+      - Implicit fields are removed: declare every field (`class Meta: fields`/`additional` no longer create them).
+      - Custom validators must raise `ValidationError`; returning `False` is no longer supported.
+      - `pass_many=` becomes `pass_collection=` on `pre_load`/`post_load`/`pre_dump`/`post_dump`; the `ordered` Meta option
+        is removed (order is preserved); `fields.Number` cannot be used as a schema field.
+      - `marshmallow.utils` date helpers (`from_iso_*`, `isoformat`, `rfcformat`, …) are removed: use the standard library.
+    sources:
+      - "https://marshmallow.readthedocs.io/en/latest/upgrading.html"
+      - "https://github.com/marshmallow-code/marshmallow/blob/dev/CHANGELOG.rst"

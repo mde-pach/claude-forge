@@ -1,0 +1,21 @@
+description: cx_Oracle, obsolete and renamed to python-oracledb.
+when:
+  dep: {ecosystem: pypi, name: cx-oracle}
+migrations:
+  - name: oracledb
+    from: cx_Oracle 8.3
+    to: python-oracledb
+    when:
+      dep: {ecosystem: pypi, name: cx-oracle}
+    guide: |
+      python-oracledb is the renamed successor to cx_Oracle, which is obsolete. Both can be installed during the move.
+      - `uv add oracledb`; `import cx_Oracle` becomes `import oracledb` (or `import oracledb as cx_Oracle` for a minimal diff).
+        It runs in Thin mode (no Oracle Client libraries) by default; Thick mode equals cx_Oracle.
+      - Connection and pool calls take keyword arguments: `oracledb.connect(user=..., password=..., dsn=...)`
+        (`"un/pw@cs"` alone still works).
+      - Remove `encoding`/`nencoding` (UTF-8 only) and `threaded`; replace `Cursor.fetchraw()` and
+        `Cursor.executemanyprepared()`; use `oracledb.create_pool()` over `SessionPool()`, whose `getmode` now waits by default.
+      - IS JSON VARCHAR2/LOB columns now come back as Python objects, and connection errors are DPY-* codes (DPY-1001,
+        DPY-4011, DPY-4024): update the error handling.
+    sources:
+      - "https://python-oracledb.readthedocs.io/en/latest/user_guide/appendix_c.html"

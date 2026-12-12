@@ -1,0 +1,16 @@
+description: duckduckgo_search, renamed to ddgs.
+when:
+  dep: {ecosystem: pypi, name: duckduckgo-search}
+migrations:
+  - name: ddgs
+    from: duckduckgo-search
+    to: ddgs
+    when:
+      dep: {ecosystem: pypi, name: duckduckgo-search}
+    guide: |
+      The package was renamed to ddgs. `uv add ddgs`, `uv remove duckduckgo-search`;
+      `from duckduckgo_search import DDGS` becomes `from ddgs import DDGS` (for example `DDGS().text(query, max_results=5)`).
+      AI chat moved to the separate `duckai` package.
+    sources:
+      - "https://pypi.org/project/duckduckgo-search/"
+      - "https://github.com/deedy5/ddgs#readme"
