@@ -18,3 +18,18 @@ norms:
       Tests that assert what a `transaction.on_commit()` callback does run it with `django_capture_on_commit_callbacks(execute=True)` (pytest-django) or `TestCase.captureOnCommitCallbacks(execute=True)`, not with `django_db(transaction=True)` / `TransactionTestCase` for that alone.
   - text: |
       In `async def` code the ORM is used through its async API (`aget()`, `acount()`, `asave()`, `async for`); async code makes no sync ORM calls and no `transaction.atomic`: put transactional work in a sync function called through `sync_to_async`.
+migrations:
+  - name: django-6
+    from: a Django older than 6.0
+    to: Django 6.0 or later
+    when:
+      dep: {ecosystem: pypi, name: django, version: '<6.0.0'}
+    guide: |
+      Upgrade one feature release at a time (or LTS to LTS), reading each release's notes on the way.
+      - Before each step, run the tests with deprecation warnings shown (`python -Wa manage.py test`) and fix
+        every warning: what is deprecated in one release is removed two releases later.
+      - Check the third-party packages support the target release before moving.
+      - Run `python manage.py makemigrations --check` after each step.
+    sources:
+      - "https://docs.djangoproject.com/en/stable/howto/upgrade-version/"
+      - "https://docs.djangoproject.com/en/stable/releases/"

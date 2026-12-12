@@ -110,7 +110,7 @@ pub struct Migration {
     pub to: String,
     /// Where the project is on `from`.
     pub when: Condition<Plan>,
-    /// The tools it is about (a tool file's move): outside their span it does not hold (06.158).
+    /// The tools its norm is about; a move is not gated by a span (it is for the releases outside it too).
     pub tools: Vec<ToolId>,
     /// The move.
     pub guide: crate::model::support::Guide,

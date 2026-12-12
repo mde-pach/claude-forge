@@ -39,6 +39,20 @@ versions:
       - {file: .eslintrc.json}
       - {file: .eslintrc}
       - {file: package.json, table: eslintConfig}
+    migration:
+      guide: |
+        ESLint 9 reads a flat config, eslint.config.js (or .mjs, .cjs, .ts), instead of .eslintrc*.
+        - `npx @eslint/migrate-config .eslintrc.json` writes a first eslint.config.mjs from the old config;
+          review it, it does not convert everything.
+        - `extends` of shareable configs become imported config objects; `plugins` become objects keyed by
+          namespace; `env` becomes `languageOptions.globals` (the `globals` package); `parser` and
+          `parserOptions` move under `languageOptions`; `.eslintignore` becomes an `ignores` entry.
+        - `/* eslint-env */` comments are not read anymore: declare the globals in the config.
+        - Rules changed defaults and some were removed: read the v9 migration guide's breaking changes.
+        - Delete .eslintrc* and .eslintignore once eslint.config.* replaces them.
+      sources:
+        - "https://eslint.org/docs/latest/use/configure/migration-guide"
+        - "https://eslint.org/docs/latest/use/migrate-to-9.0.0"
   ranges:
     - from: "9.0.0"
       source: "eslint CHANGELOG.md v9.0.0: flat config is default (#17748); v10.0.0: remove eslintrc support (#20037)"

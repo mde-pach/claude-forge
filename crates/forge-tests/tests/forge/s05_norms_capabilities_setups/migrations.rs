@@ -102,3 +102,46 @@ fn s05_107_c_a_pack_s_migration_holds_where_its_condition_does() {
     p.assert_file_has(NORMS, "This project uses widgets 1; Forge prefers widgets 2.");
     use_guide(&p, "migrate-widgets-2").success().stdout_has("widgets 2 renames make() to build().");
 }
+
+#[test]
+fn s05_107_d_an_eslint_8_project_is_pointed_to_eslint_9_and_its_flat_config_rules_step_aside() {
+    let p = Project::new();
+    p.file("package.json", &package_json(&[("eslint", "8.57.0"), ("typescript", "5.6.3")]));
+    p.file("tsconfig.json", "{}\n");
+    p.file(".eslintrc.json", "{\"root\": true}\n");
+
+    p.apply();
+
+    let norms = ".claude/rules/forge-typescript-eslint.md";
+    p.assert_file_has(norms, "This project uses eslint before 9.0.0; Forge prefers eslint 9.0.0.");
+    p.assert_file_has(norms, "claude-forge use migrate-eslint-before-9");
+    use_guide(&p, "migrate-eslint-before-9")
+        .success()
+        .stdout_has("@eslint/migrate-config")
+        .stdout_has("- https://eslint.org/docs/latest/use/configure/migration-guide");
+    // ESLint 9's own rules are outside eslint's span here (06.158): not among the active rules
+    p.forge(["status"])
+        .success()
+        .stdout_has("typescript/eslint/ts-version (undecided)")
+        .stdout_lacks("typescript/eslint/flat-config-only")
+        .stdout_lacks("typescript/eslint/no-eslint-env");
+}
+
+#[test]
+fn s05_107_e_a_mypy_project_type_checks_with_its_mypy_and_is_pointed_to_ty() {
+    let p = Project::new();
+    p.file(
+        "pyproject.toml",
+        "[project]\nname = \"app\"\nversion = \"0.1.0\"\n\n[dependency-groups]\ndev = [\"mypy==1.11.2\"]\n\n[tool.mypy]\nstrict = true\n",
+    );
+    p.file("app.py", "x: int = 1\n");
+
+    p.apply();
+
+    p.forge(["status"]).success().stdout_has("replaced by python/mypy/typecheck");
+    p.assert_file_has(".claude/rules/forge-python-mypy.md", "This project uses mypy; Forge prefers ty.");
+    use_guide(&p, "migrate-mypy-to-ty")
+        .success()
+        .stdout_has("# ty: ignore[<rule>]")
+        .stdout_has("- https://docs.astral.sh/ty/coming-from-mypy-or-pyright/");
+}

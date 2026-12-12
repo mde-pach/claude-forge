@@ -1,4 +1,9 @@
 description: "No isort, flake8, autopep8, pyupgrade or autoflake as a dependency or pre-commit hook: ruff check covers them (a project that formats with black keeps it: python/black), and two tools fight over the same lines."
+# Where the project lints with its own flake8 (python/flake8), its plugins are its linter's: the move to
+# ruff is a guide (05.107), not a finding.
+when:
+  not:
+    packs: [python/flake8]
 scope: {files: ["**/pyproject.toml", ".pre-commit-config.yaml"]}
 enforce:
   - grep:

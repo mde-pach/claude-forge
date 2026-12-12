@@ -53,7 +53,8 @@ fn of_tool(tool: &Tool, tools: &BTreeMap<ToolId, Tool>, issues: &mut Issues) -> 
     let Some(pack) = tool.provenance.owner.pack().cloned() else { return Vec::new() };
     let mut out = Vec::new();
     let mut push = |name: String, from: String, to: String, when: Condition<Plan>, guide: &Guide| {
-        let migration = Migration { name, from, to, when, tools: vec![tool.id.clone()], guide: guide.clone() };
+        // not gated by the tool's span (06.158): the move is for the releases outside it too
+        let migration = Migration { name, from, to, when, tools: Vec::new(), guide: guide.clone() };
         out.push(Move { pack: pack.clone(), migration, provenance: tool.provenance.clone() });
     };
     let declares = tool.preferred.is_some()

@@ -17,6 +17,21 @@ source:
   - {project: {declared: true}}
   - pinned
 packages: {pypi: black}
+preferred:
+  tool: ruff
+  guide: |
+    ruff format is designed as a drop-in replacement for black: on black-formatted code more than 99.9% of
+    lines come out the same; the known deviations are listed on the official page (f-string expressions,
+    trailing end-of-line comments, some tuple and call-chain layouts).
+    - Settings: `[tool.black] line-length` becomes `[tool.ruff] line-length`; `skip-string-normalization`
+      becomes `[tool.ruff.format] quote-style = "preserve"`; `skip-magic-trailing-comma` becomes
+      `skip-magic-trailing-comma` under `[tool.ruff.format]`; `target-version` becomes `[tool.ruff] target-version`.
+    - Run the formatter once over the whole project in a change of its own, so the few deviations are
+      reviewed apart from other work; do not run black and ruff format on the same files afterwards.
+    - Swap black for ruff in the dev dependencies, pre-commit and CI together, then remove [tool.black].
+  sources:
+    - "https://docs.astral.sh/ruff/formatter/"
+    - "https://docs.astral.sh/ruff/formatter/black/"
 versions:
   verified: "26.12.0"
   ranges:

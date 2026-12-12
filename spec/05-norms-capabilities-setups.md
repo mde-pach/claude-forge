@@ -311,7 +311,8 @@ setup is decided `off` in `forge.yaml` with the person's reason.
   task; before a change that moves to <to>, read \`claude-forge use migrate-<name>\`.`, and the on-demand capability
   `<pack>/migrate-<name>` holds `<from> → <to>`, the guide, and its sources. A tool's moves are named
   `<tool>-to-<preferred>`, `<tool>-before-<first range's major>` and `<tool>-<range's from, dots as dashes>`. Forge
-  never makes the move: the project's tool stays the one Forge runs until the project declares the other. A tool with
+  never makes the move: the project's tool stays the one Forge runs until the project declares the other. A move's
+  norm and capability are not set aside by the tool's span (06.158): the move is for the releases outside it. A tool with
   a migration and no `packages`, or two moves of one name, are refused at load.
 ### Setups
 

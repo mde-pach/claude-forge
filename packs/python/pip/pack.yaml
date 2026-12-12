@@ -10,6 +10,23 @@ norms:
       Dependencies are listed in the requirements files: a new dependency goes there, written as the file writes its other entries, then `pip install -r <file>` installs it.
     when:
       facts: {python.requirements: unpinned}
+migrations:
+  - name: pip-to-uv
+    from: pip and requirements files
+    to: uv
+    when:
+      facts: {python.pm: pip}
+    guide: |
+      A uv project keeps its dependencies in pyproject.toml and locks them in uv.lock.
+      - `uv init --bare` if there is no pyproject.toml; then `uv add -r requirements.txt` (and
+        `uv add --dev -r requirements-dev.txt`) imports the requirements; a requirements file with pinned
+        versions can be passed with `-c` to keep those versions in the lock.
+      - `uvx migrate-to-uv` does the same for pip and pip-tools projects (requirements.in, requirements-dev.in).
+      - Commit pyproject.toml and uv.lock; CI and the Dockerfile use `uv sync --locked`; remove the
+        requirements files once nothing reads them.
+    sources:
+      - "https://docs.astral.sh/uv/guides/migration/pip-to-project/"
+      - "https://osprey-oss.github.io/migrate-to-uv/supported-package-managers"
 code:
   - kind: check
     name: pinned-requirements
