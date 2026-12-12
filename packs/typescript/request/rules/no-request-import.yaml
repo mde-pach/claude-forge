@@ -1,0 +1,24 @@
+description: "No new import of request, request-promise or request-promise-native: request is deprecated and 2.88.2 has an SSRF advisory with no fix (GHSA-p8p7-x288-28g6). Use the global fetch; `claude-forge use migrate-fetch-from-request` has the steps."
+# osv.dev GHSA-p8p7-x288-28g6: request last_affected 2.88.2, no patched request release
+scope: {language: typescript}
+enforce:
+  - ast-grep:
+      rule:
+        any:
+          - {kind: import_statement, has: {field: source, regex: "^[\"'](request|request-promise|request-promise-native)(/.*)?[\"']$"}}
+          - kind: call_expression
+            all:
+              - has: {field: function, regex: "^(require|import)$"}
+              - has: {field: arguments, has: {kind: string, regex: "^[\"'](request|request-promise|request-promise-native)(/.*)?[\"']$"}}
+tests:
+  match:
+    - files:
+        example.ts: "import request from \"request\";\n\nrequest(\"https://example.com\", () => {});\n"
+    - files:
+        example.ts: "const rp = require(\"request-promise\");\n\nexport const get = (u: string) => rp(u);\n"
+  no_match:
+    - files:
+        example.ts: "export const get = async (u: string) => (await fetch(u)).json();\n"
+    - files:
+        example.ts: "import { request } from \"undici\";\n\nexport { request };\n"
+  deps: [{ecosystem: npm, name: request, version: 2.88.2}]

@@ -1,0 +1,24 @@
+description: Auth.js (NextAuth.js), now maintained by the Better Auth team, who recommend Better Auth (the move, on demand).
+when:
+  dep: {ecosystem: npm, name: [next-auth, '@auth/core', '@auth/sveltekit', '@auth/express']}
+migrations:
+  - name: better-auth-from-authjs
+    from: Auth.js / NextAuth.js
+    to: Better Auth
+    when:
+      dep: {ecosystem: npm, name: [next-auth, '@auth/core', '@auth/sveltekit', '@auth/express']}
+    guide: |
+      Auth.js is now maintained by the Better Auth team. It keeps getting security patches and urgent fixes, so there
+      is no urgency for a setup that works; they strongly recommend Better Auth for new projects and for setups with
+      problems.
+      - Set up Better Auth next to Auth.js (its installation guide) and create the client with
+        `createAuthClient()` from `better-auth/react`.
+      - Rename `app/api/auth/[...nextauth]` to `app/api/auth/[...all]` and serve Better Auth's handler there.
+      - Replace `signIn`/`signOut`/`useSession` from `next-auth/react` and the server `auth()` with the auth client's
+        and server instance's equivalents (the guide maps each one).
+      - Database sessions: migrate the tables to Better Auth's core schema (User, Session, Account, Verification);
+        the guide compares the fields.
+      - Check auth on each page or route, not only in Proxy (Middleware).
+    sources:
+      - "https://better-auth.com/blog/authjs-joins-better-auth"
+      - "https://www.better-auth.com/docs/guides/next-auth-migration-guide"

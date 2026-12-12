@@ -21,3 +21,17 @@ migrations:
       migration schematics (standalone components, control flow, `inject()`, signal inputs and queries, …), and
       `ng generate @angular/core:<migration>` runs one on demand.
     sources: ["https://angular.dev/update-guide", "https://angular.dev/reference/migrations", "https://angular.dev/reference/releases"]
+  - name: e2e-from-protractor
+    from: Protractor
+    to: Playwright, Cypress, Nightwatch, WebdriverIO or Puppeteer (through ng e2e)
+    when:
+      dep: {ecosystem: npm, name: protractor}
+    guide: |
+      Protractor is deprecated and reached end-of-life in summer 2023.
+      - Remove the Protractor `e2e` target. `ng e2e` then asks which e2e package to set up, or add one directly:
+        `ng add playwright-ng-schematics`, `ng add @cypress/schematic`, `ng add @nightwatch/schematics`,
+        `ng add @wdio/schematics`, `ng add @puppeteer/ng-schematics`.
+      - Port the specs to the chosen runner, then remove `protractor` and its config.
+    sources:
+      - "https://registry.npmjs.org/protractor"
+      - "https://angular.dev/tools/cli/end-to-end"

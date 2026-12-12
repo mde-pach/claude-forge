@@ -1,0 +1,24 @@
+description: Vuex, replaced by Pinia as Vue's official store (the move).
+when:
+  dep: {ecosystem: npm, name: vuex}
+migrations:
+  - name: pinia-from-vuex
+    from: Vuex 3 or 4
+    to: Pinia
+    when:
+      dep: {ecosystem: npm, name: vuex}
+    guide: |
+      Pinia is now Vue's official state management library. Vuex 3 and 4 are maintained but unlikely to gain features.
+      Both can be installed together, so the move can go one module at a time.
+      - Install Pinia (latest needs Vue 3.5; on Vue 2.7 use pinia 3.0, whose peer range still includes `vue ^2.7.0`).
+      - Each Vuex module becomes a store; its namespace becomes the store id (camelCase helps `mapStores()`). Nested
+        modules become their own stores and import each other.
+      - `state` becomes a function; getters that only return state go away; other getters use `this`. Replace
+        `rootState`/`rootGetters` with an import of the other store.
+      - Actions drop the `context` argument and use `this`. Mutations go away: turn them into actions or assign on the
+        store. A reset mutation becomes `$reset()` (option stores only).
+      - Components: `useStore()` from vuex becomes the store's own `useXStore()`. Outside components, call it inside
+        the function (e.g. inside a router guard), never at module top level.
+    sources:
+      - "https://vuex.vuejs.org/"
+      - "https://pinia.vuejs.org/cookbook/migration-vuex.html"

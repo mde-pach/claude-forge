@@ -1,0 +1,22 @@
+description: Material UI v4 (@material-ui/*), deprecated (the move to v5, @mui/*).
+when:
+  dep: {ecosystem: npm, name: ['@material-ui/core', '@material-ui/lab', '@material-ui/styles', '@material-ui/icons']}
+migrations:
+  - name: mui-5
+    from: Material UI 4 (@material-ui/*)
+    to: Material UI 5 (@mui/*)
+    when:
+      dep: {ecosystem: npm, name: ['@material-ui/core', '@material-ui/lab', '@material-ui/styles', '@material-ui/icons']}
+    guide: |
+      Material UI v4 has had no active development since September 2021. v5 renames every package from
+      `@material-ui/*` to `@mui/*` and replaces JSS with Emotion as the default styling engine.
+      - First, on v4: `@material-ui/core@^4.11.2` with React 17, TypeScript 3.5 or later, and `ThemeProvider` at the
+        root (also in tests) before any `useStyles`.
+      - Install `@mui/material @mui/styles` (plus `@mui/lab`, `@mui/icons-material` if used) and
+        `@emotion/react @emotion/styled`. Date pickers move to `@mui/x-date-pickers`.
+      - Run `npx @mui/codemod@latest v5.0.0/preset-safe <path>` once per folder. It also removes the old packages.
+        Run `variant-prop` only if the theme does not already default to `outlined`.
+      - JSS helpers (`makeStyles`, `withStyles`) keep working through the deprecated `@mui/styles`; move them to
+        Emotion afterwards (the "migrating from JSS" guide).
+      - One major at a time: v5, then the later majors' guides.
+    sources: ["https://mui.com/material-ui/migration/migration-v4/"]

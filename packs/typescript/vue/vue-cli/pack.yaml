@@ -1,0 +1,16 @@
+description: Vue CLI, in maintenance mode (the move to a Vite project scaffolded by create-vue).
+when:
+  dep: {ecosystem: npm, name: ['@vue/cli-service', '@vue/cli']}
+migrations:
+  - name: vite-from-vue-cli
+    from: Vue CLI (@vue/cli-service, webpack)
+    to: Vite (create-vue)
+    when:
+      dep: {ecosystem: npm, name: ['@vue/cli-service', '@vue/cli']}
+    guide: |
+      Vue CLI is in maintenance mode; Vue's tooling guide recommends starting Vite-powered projects with `create-vue`
+      (`npm create vue@latest`). Scaffold a reference project with it, carry the app over to its Vite setup, and remove
+      `@vue/cli-service` and the `@vue/cli-plugin-*` packages once the Vite build and the tests pass.
+    sources:
+      - "https://github.com/vuejs/vue-cli#readme"
+      - "https://vuejs.org/guide/scaling-up/tooling.html"

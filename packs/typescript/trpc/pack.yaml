@@ -23,3 +23,18 @@ migrations:
     sources:
       - "https://trpc.io/docs/migrate-from-v10-to-v11"
       - "https://tanstack.com/query/v5/docs/framework/react/guides/migrating-to-v5"
+  - name: trpc-tanstack-react-query
+    from: "@trpc/react-query (classic React client)"
+    to: "@trpc/tanstack-react-query"
+    when:
+      dep: {ecosystem: npm, name: '@trpc/react-query', version: ">=11.0.0"}
+    guide: |
+      `@trpc/react-query` only gets bug fixes and will be removed in tRPC's next major.
+      - `npx @trpc/upgrade --yes` (from the folder with tsconfig.json, clean git tree) rewrites the setup
+        (`createTRPCReact` -> `createTRPCContext`, `trpc.Provider` -> `TRPCProvider`) and the hooks
+        (`useQuery(trpc.a.queryOptions(input))`, `trpc.useUtils()` -> `useQueryClient()`). It then swaps the
+        packages and leaves `TODO(@trpc/upgrade)` comments where it cannot move code safely. Run `npx tsc --noEmit`
+        and resolve the TODOs.
+      - Or migrate gradually: both clients can run side by side and share the cache (same query keys). Give
+        `trpc.Provider` and `TRPCProvider` the same QueryClient and tRPC client.
+    sources: ["https://trpc.io/docs/client/tanstack-react-query/migrating"]

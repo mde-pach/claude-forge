@@ -18,3 +18,32 @@ migrations:
     sources:
       - "https://reactnative.dev/blog/2025/10/08/react-native-0.82"
       - "https://docs.expo.dev/guides/new-architecture/"
+  - name: react-native-vector-icons-scoped
+    from: react-native-vector-icons (single package)
+    to: "@react-native-vector-icons/* (one package per icon family)"
+    when:
+      dep: {ecosystem: npm, name: react-native-vector-icons}
+    guide: |
+      react-native-vector-icons moved to one package per icon family.
+      - Commit first, then run `npx @react-native-vector-icons/codemod`. It rewrites imports, adds only the families
+        the code imports and updates package.json.
+      - The codemod does not rename icons: run the type-checker afterwards to find names that changed upstream.
+    sources: ["https://github.com/oblador/react-native-vector-icons/blob/master/MIGRATION.md"]
+  - name: async-storage-scoped
+    from: "@react-native-community/async-storage"
+    to: "@react-native-async-storage/async-storage"
+    when:
+      dep: {ecosystem: npm, name: '@react-native-community/async-storage'}
+    guide: |
+      Async Storage moved to its own organization: replace the package and its imports with
+      `@react-native-async-storage/async-storage`, then follow its changelog for the majors in between.
+    sources: ["https://github.com/react-native-async-storage/async-storage"]
+  - name: rntl-jest-matchers
+    from: "@testing-library/jest-native"
+    to: the built-in Jest matchers of @testing-library/react-native 12.4+
+    when:
+      dep: {ecosystem: npm, name: '@testing-library/jest-native'}
+    guide: |
+      @testing-library/jest-native is no longer maintained. @testing-library/react-native 12.4 and later ship the
+      Jest matchers: upgrade it, switch the matcher setup to RNTL's own, and remove jest-native.
+    sources: ["https://registry.npmjs.org/@testing-library/jest-native"]

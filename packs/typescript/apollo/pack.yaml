@@ -1,8 +1,8 @@
 description: Apollo Server and Apollo Client (CSRF prevention, error responses, imports, client lifetime).
 when:
   # the legacy apollo-server packages (v2/v3, EOL) too: their CSRF and stack trace options are the same, and they
-  # get the move to @apollo/server
-  dep: {ecosystem: npm, name: ['@apollo/server', '@apollo/client', apollo-server, apollo-server-express, apollo-server-koa, apollo-server-fastify, apollo-server-hapi, apollo-server-lambda, apollo-server-micro, apollo-server-cloud-functions, apollo-server-azure-functions]}
+  # get the move to @apollo/server; so do Apollo Client 2 and subscriptions-transport-ws, to theirs
+  dep: {ecosystem: npm, name: ['@apollo/server', '@apollo/client', apollo-server, apollo-server-express, apollo-server-koa, apollo-server-fastify, apollo-server-hapi, apollo-server-lambda, apollo-server-micro, apollo-server-cloud-functions, apollo-server-azure-functions, apollo-boost, react-apollo, '@apollo/react-hooks', apollo-client, apollo-link, apollo-link-http, apollo-cache-inmemory, subscriptions-transport-ws]}
 norms:
   - text: |
       Apollo Server: `csrfPrevention` stays on (no `csrfPrevention: false`), and `includeStacktraceInErrorResponses` is never set to a literal `true`.
@@ -63,3 +63,34 @@ migrations:
       - `ApolloError` is replaced by `CombinedGraphQLErrors` and related classes; `useLazyQuery` is rewritten and the
         hooks lose `onCompleted`/`onError`.
     sources: ["https://www.apollographql.com/docs/react/migrating/apollo-client-4-migration"]
+  - name: apollo-client-3
+    from: Apollo Client 2 (apollo-client, apollo-boost, react-apollo, @apollo/react-hooks, apollo-link*)
+    to: Apollo Client 3 (@apollo/client)
+    when:
+      dep: {ecosystem: npm, name: [apollo-boost, react-apollo, '@apollo/react-hooks', apollo-client, apollo-link, apollo-link-http, apollo-cache-inmemory]}
+    guide: |
+      Apollo Client 3 ships as the single `@apollo/client` package, which includes the React hooks, links and cache
+      that used to be separate packages. apollo-boost and apollo-client are retired.
+      - `npm install @apollo/client`; Apollo provides a jscodeshift transform that moves import specifiers to
+        `@apollo/client`. It does not check usage, so review its output and fix what TypeScript reports.
+      - Hooks come from `@apollo/client`. React Apollo components and HOCs come from
+        `@apollo/client/react/components` and `@apollo/client/react/hoc`, SSR helpers from
+        `@apollo/client/react/ssr`, and `MockedProvider` from `@apollo/client/testing`.
+      - Replace apollo-boost's constructor with `new ApolloClient(...)` from `@apollo/client`. Remove apollo-boost,
+        apollo-client, react-apollo, @apollo/react-hooks and apollo-link* once nothing imports them.
+      - Then `apollo-client-4`.
+    sources: ["https://www.apollographql.com/docs/react/v3/migrating/apollo-client-3-migration"]
+  - name: graphql-ws-from-subscriptions-transport-ws
+    from: subscriptions-transport-ws
+    to: graphql-ws
+    when:
+      dep: {ecosystem: npm, name: subscriptions-transport-ws}
+    guide: |
+      subscriptions-transport-ws is no longer maintained; use `graphql-ws`. The two speak different protocols, so the
+      server, the clients and tools (Apollo Sandbox) must switch together.
+      - Server: `npm install graphql-ws ws @graphql-tools/schema` and serve with `useServer` from `graphql-ws/use/ws`.
+      - Client: `createClient` from `graphql-ws` (Apollo Client: its GraphQLWsLink).
+      - Connection parameters move to graphql-ws's `onConnect`/`ctx.connectionParams`.
+    sources:
+      - "https://www.apollographql.com/docs/apollo-server/data/subscriptions/"
+      - "https://github.com/enisdenjo/graphql-ws#readme"

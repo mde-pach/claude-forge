@@ -1,0 +1,22 @@
+description: "No new import of faker: 6.6.6 has no code (GHSA-5w9c-rv96-fr7g) and the project is abandoned. Import @faker-js/faker; `claude-forge use migrate-faker-js` has the steps."
+# osv.dev GHSA-5w9c-rv96-fr7g: functional code removed, no fixed faker release; continuation at @faker-js/faker
+scope: {language: typescript}
+enforce:
+  - ast-grep:
+      rule:
+        any:
+          - {kind: import_statement, has: {field: source, regex: "^[\"']faker(/.*)?[\"']$"}}
+          - kind: call_expression
+            all:
+              - has: {field: function, regex: "^(require|import)$"}
+              - has: {field: arguments, has: {kind: string, regex: "^[\"']faker(/.*)?[\"']$"}}
+tests:
+  match:
+    - files:
+        example.ts: "import faker from \"faker\";\n\nexport const name = faker.name.findName();\n"
+    - files:
+        example.ts: "const faker = require(\"faker/locale/de\");\n\nexport { faker };\n"
+  no_match:
+    - files:
+        example.ts: "import { faker } from \"@faker-js/faker\";\n\nexport const name = faker.person.fullName();\n"
+  deps: [{ecosystem: npm, name: faker, version: 5.5.3}]

@@ -30,3 +30,17 @@ migrations:
       - `req.query` is a read-only getter with the "simple" parser; `req.body` is undefined until a parser runs;
         `express.urlencoded` defaults to `extended: false`.
     sources: ["https://expressjs.com/en/guide/migrating-5"]
+  - name: graphql-http-from-express-graphql
+    from: express-graphql
+    to: graphql-http
+    when:
+      dep: {ecosystem: npm, name: express-graphql}
+    guide: |
+      express-graphql is no longer maintained; the GraphQL foundation recommends graphql-http.
+      - `graphqlHTTP({ schema })` from `express-graphql` becomes `createHandler({ schema })` from
+        `graphql-http/lib/use/express`.
+      - Per-request context: `createHandler({ schema, context: async (req) => ... })`; returning
+        `[null, { status: 401, statusText: 'Unauthorized' }]` rejects the request.
+      - graphql-http serves no GraphiQL; its README serves GraphiQL with ruru instead of `graphiql: true`.
+    sources:
+      - "https://github.com/graphql/graphql-http#migrating-express-grpahql"
