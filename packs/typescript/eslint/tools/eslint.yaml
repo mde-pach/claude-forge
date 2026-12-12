@@ -28,6 +28,17 @@ source:
 packages: {npm: eslint}
 versions:
   verified: "10.13.0"
+  # the project's config on the releases before 9: found, the project is configured, and Forge writes nothing to it
+  before:
+    source: "eslint.org/docs/v8.x/use/configure/configuration-files: .eslintrc.js, .eslintrc.cjs, .eslintrc.yaml, .eslintrc.yml, .eslintrc.json, package.json eslintConfig"
+    locations:
+      - {file: .eslintrc.js}
+      - {file: .eslintrc.cjs}
+      - {file: .eslintrc.yaml}
+      - {file: .eslintrc.yml}
+      - {file: .eslintrc.json}
+      - {file: .eslintrc}
+      - {file: package.json, table: eslintConfig}
   ranges:
     - from: "9.0.0"
       source: "eslint CHANGELOG.md v9.0.0: flat config is default (#17748); v10.0.0: remove eslintrc support (#20037)"

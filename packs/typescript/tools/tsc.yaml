@@ -31,7 +31,22 @@ versions:
   verified: "7.0.2"
   ranges:
     - from: "4.0.2"
+      to: "5.0.0"
       source: "TypeScript 4.0 release notes: `--incremental` with `--noEmit` (typescriptlang.org/docs/handbook/release-notes/typescript-4-0.html)"
+      ops:
+        "typecheck": [--noEmit, -p, '{args}', --pretty, 'false']
+        "typecheck-incremental": [--noEmit, -p, tsconfig.json, --pretty, 'false', --incremental, --tsBuildInfoFile, '{state_dir}/tsc.tsbuildinfo']
+        "list-files": [-p, tsconfig.json, --listFilesOnly]
+      # one path in `extends`: Forge's layer goes in only where the project extends nothing
+      config:
+        locations:
+          - {file: tsconfig.json}
+        dialect: json
+        layering:
+          include: {file: tsconfig.json, key: extends, dot: true}
+        create: tsconfig.json
+    - from: "5.0.0"
+      source: "TypeScript 5.0 release notes: `extends` takes several configuration files (typescriptlang.org/docs/handbook/release-notes/typescript-5-0.html)"
       ops:
         "typecheck": [--noEmit, -p, '{args}', --pretty, 'false']
         "typecheck-incremental": [--noEmit, -p, tsconfig.json, --pretty, 'false', --incremental, --tsBuildInfoFile, '{state_dir}/tsc.tsbuildinfo']

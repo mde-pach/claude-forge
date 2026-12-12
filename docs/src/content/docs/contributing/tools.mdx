@@ -103,6 +103,21 @@ format the files it writes in the project.
 
 Output that matches `usage` means the tool file does not fit the installed release; it is a note, never a finding.
 
+A range can carry its own `config` when the tool's config changed with that release (TypeScript before 5.0 takes one
+path in `extends`); apply uses the one of the release the project's tool resolves to. Config files of releases older
+than the first range go in `versions.before`:
+
+```yaml
+versions:
+  before:
+    source: "eslint.org/docs/v8.x/use/configure/configuration-files"
+    locations: [{file: .eslintrc.js}, {file: .eslintrc.json}, {file: package.json, table: eslintConfig}]
+```
+
+Found, they are the project's config: Forge creates no config next to them and writes nothing into them, and
+`forge apply` says so. List every config file the tool has had, so an older project's config is never mistaken for
+none.
+
 ## Codes
 
 ```yaml

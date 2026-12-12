@@ -258,6 +258,21 @@ pub struct VersionSpan {
     pub source: String,
     /// Each operation's words on this span; `None`: it cannot do it.
     pub ops: BTreeMap<OpName, Option<Vec<String>>>,
+    /// Its `config`, when it differs from the tool's (06.159).
+    pub config: Option<crate::model::tool_config::Config>,
+}
+
+/// The config files of the releases before a tool's first range (06.159): found, they are the project's config,
+/// which Forge does not attach to.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Before {
+    /// Where the change of config files was read (a migration guide).
+    #[schemars(length(min = 1))]
+    pub source: String,
+    /// The config files, in the old releases' search order.
+    #[schemars(length(min = 1))]
+    pub locations: Vec<crate::model::tool_config::Location>,
 }
 
 /// Where a rule's `tool` enforcement writes into the tool's config (04.43, 04.127, 06.145, 06.146).
@@ -277,6 +292,8 @@ pub struct Versions {
     pub verified: Version,
     /// The spans, in order.
     pub spans: Vec<VersionSpan>,
+    /// The config files of the releases before the first span.
+    pub before: Option<Before>,
 }
 
 /// A tool's usage error signature.
@@ -428,6 +445,20 @@ impl Tool {
     pub fn span(&self, version: &Version) -> Option<&VersionSpan> {
         let v = self.versions.as_ref()?;
         v.spans.iter().find(|s| *version >= s.from && s.to.as_ref().is_none_or(|t| version < t))
+    }
+
+    /// The tool as `release` sees it (06.159): the `config` of the span covering it, when that span gives one; the
+    /// tool's own for any other release, or when the release is not known.
+    pub fn at_release(&self, release: Option<&Version>) -> std::borrow::Cow<'_, Tool> {
+        match release.and_then(|r| self.span(r)).and_then(|s| s.config.as_ref()) {
+            Some(config) => std::borrow::Cow::Owned(Tool { config: Some(config.clone()), ..self.clone() }),
+            None => std::borrow::Cow::Borrowed(self),
+        }
+    }
+
+    /// The config files of the releases before its first range (06.159).
+    pub fn before(&self) -> &[crate::model::tool_config::Location] {
+        self.versions.as_ref().and_then(|v| v.before.as_ref()).map_or(&[], |b| b.locations.as_slice())
     }
 
     /// The oldest release a range covers.

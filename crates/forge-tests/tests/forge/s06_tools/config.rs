@@ -287,3 +287,66 @@ fn s06_69_b_a_personal_variable_is_exported_to_the_session() {
         "{env}"
     );
 }
+
+/// `gg` configured in `gg.toml` (created where none is found), Forge's layer reaching it through `extend`, and a
+/// rule of pack `t` setting `x` in that layer; `tune` edits the tool.
+fn configured_gg(tune: impl FnOnce(&mut forge_tests::Value)) -> Project {
+    let mut tool = forge_tests::gg::gg();
+    tool["config"] = json!({
+        "locations": [{"file": "gg.toml"}],
+        "dialect": "toml",
+        "layering": {"include": {"file": "gg.toml", "key": "extend"}},
+        "create": "gg.toml"
+    });
+    tool["audit"] = json!({
+        "op": "lint",
+        "example": "stdin",
+        "report": {"format": "lines", "lines": [{"pattern": "^(?P<path>[^:]+):(?P<line>[0-9]+):(?P<message>.*)$"}]},
+        "unsatisfied": "gg lines not found",
+        "applies": {"files": ["gg.toml"], "sources": {"files": ["**/*.txt"], "without": []}}
+    });
+    tune(&mut tool);
+    let mut rule = forge_tests::gg::run_rule("gg", "lint");
+    rule["enforce"].as_array_mut().expect("a list").push(json!({"tool": {"tool": "gg", "settings": {"x": 1}}}));
+    let p = Project::new();
+    p.pack(&Pack::new("t").tool("gg", tool).rule("x", rule));
+    p.file("app.txt", "hello\n");
+    p
+}
+
+#[test]
+fn s06_159_a_the_config_of_an_older_release_is_the_projects_and_forge_writes_nothing_to_it() {
+    let before = |t: &mut forge_tests::Value| {
+        t["versions"]["before"] = json!({"source": "gg 0.x reads .ggrc", "locations": [{"file": ".ggrc"}]});
+    };
+    let p = configured_gg(before);
+    p.file(".ggrc", "x = 0\n");
+
+    p.forge(["apply", "--yes"])
+        .success()
+        .stderr_has("gg: .ggrc is the config of gg before 1.0.0, which Forge does not attach its settings to");
+    p.assert_absent("gg.toml").assert_absent(".forge/tools/gg.toml").assert_file_eq(".ggrc", "x = 0\n");
+
+    let fresh = configured_gg(before);
+    fresh.apply();
+    fresh.assert_file_has("gg.toml", "extend = \".forge/tools/gg.toml\"");
+}
+
+#[test]
+fn s06_159_b_the_config_of_the_range_covering_the_installed_release_is_the_one_written() {
+    let p = configured_gg(|t| {
+        let mut newer = t["config"].clone();
+        newer["create"] = json!("gg2.toml");
+        newer["locations"] = json!([{"file": "gg2.toml"}]);
+        newer["layering"]["include"]["file"] = json!("gg2.toml");
+        let ops = t["versions"]["ranges"][0]["ops"].clone();
+        t["versions"]["ranges"] = json!([
+            {"from": "1.0.0", "to": "2.0.0", "source": "git 1", "ops": ops},
+            {"from": "2.0.0", "source": "git 2", "ops": ops, "config": newer}
+        ]);
+    });
+
+    p.apply();
+
+    p.assert_file_has("gg2.toml", "extend = \".forge/tools/gg2.toml\"").assert_absent("gg.toml");
+}

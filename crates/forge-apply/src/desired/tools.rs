@@ -212,6 +212,9 @@ pub(crate) fn artifacts<'s>(
     let facts = plan.facts();
     let mut out = ToolArtifacts::default();
     for spec in specs {
+        // 06.159: the config the release here takes
+        let at_release = spec.at_release(versions.get(&spec.id));
+        let spec: &Tool = &at_release;
         let Some(cfg) = &spec.config else { continue };
         let Some(layering) = &cfg.layering else { continue };
         // Only in a unit where the tool applies (06.105), not merely where a rule is active.
@@ -230,7 +233,32 @@ pub(crate) fn artifacts<'s>(
             let on_release = |v| forge_tools::ops::code_on_release(spec, code, v).ok();
             versions.get(&spec.id).and_then(on_release).unwrap_or_else(|| code.to_owned())
         };
-        let u = uses(plan, rules, &spec.id, &rename, &creates);
+        let mut u = uses(plan, rules, &spec.id, &rename, &creates);
+        // 06.159: the config of releases before the tool's first range is the project's; Forge writes nothing to it
+        let mut before = |dirs: &mut BTreeSet<String>| {
+            dirs.retain(|dir| match config::location(spec, &root, dir) {
+                Some(found) if found.before => {
+                    let from = spec.oldest().map_or_else(String::new, ToString::to_string);
+                    push_new(
+                        &mut out.warnings,
+                        format!(
+                            "{}: {} is the config of {} before {from}, which Forge does not attach its settings to; nothing is written to it",
+                            spec.id, found.file, spec.id
+                        ),
+                    );
+                    false
+                }
+                _ => true,
+            });
+        };
+        before(&mut u.project_dirs);
+        before(&mut u.personal_dirs);
+        if u.project_dirs.is_empty() {
+            u.project.clear();
+        }
+        if u.personal_dirs.is_empty() {
+            u.personal.clear();
+        }
         let tool = ToolAt { spec, root: &root, read: &read };
         let dirs: Vec<String> = u.project_dirs.iter().cloned().collect();
         match layering {

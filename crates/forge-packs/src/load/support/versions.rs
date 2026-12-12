@@ -70,7 +70,7 @@ pub(super) fn versions(
     if spans.len() == v.ranges.len() {
         check_ranges(&spans, operations, file, ctx);
     }
-    Some(Versions { verified, spans })
+    Some(Versions { verified, spans, before: v.before.clone() })
 }
 
 /// One version range; `None` when a bound does not parse.
@@ -99,7 +99,7 @@ fn version_span(
             ),
         }
     }
-    Some(VersionSpan { from, to, source: r.source.clone(), ops })
+    Some(VersionSpan { from, to, source: r.source.clone(), ops, config: r.config.clone() })
 }
 
 /// The placeholder names a reader declares for its operation's template (06.38): its `writes`, `{report}` when it

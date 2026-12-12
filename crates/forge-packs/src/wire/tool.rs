@@ -117,6 +117,9 @@ pub(crate) struct Substitute {
 #[serde(deny_unknown_fields)]
 pub(crate) struct Versions {
     pub(crate) verified: String,
+    /// The config files of the releases before the first range: the project's config, which Forge does not attach
+    /// to (06.159).
+    pub(crate) before: Option<crate::model::support::Before>,
     #[schemars(length(min = 1))]
     pub(crate) ranges: Vec<Range>,
 }
@@ -131,6 +134,8 @@ pub(crate) struct Range {
     pub(crate) source: String,
     /// Each declared operation's template on this range: words, or `null` when the range cannot do it.
     pub(crate) ops: IndexMap<String, Option<Vec<String>>>,
+    /// The tool's `config` on this range, when it differs from the top-level one (06.159).
+    pub(crate) config: Option<crate::model::tool_config::Config>,
 }
 
 /// How a failure reads: the pattern of the lines that say why.

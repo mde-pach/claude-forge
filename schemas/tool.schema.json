@@ -805,6 +805,17 @@
         "verified": {
           "type": "string"
         },
+        "before": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Before"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The config files of the releases before the first range: the project's config, which Forge does not attach\nto (06.159)."
+        },
         "ranges": {
           "type": "array",
           "items": {
@@ -817,6 +828,63 @@
         "verified",
         "ranges"
       ]
+    },
+    "Before": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "type": "string",
+          "description": "Where the change of config files was read (a migration guide).",
+          "minLength": 1
+        },
+        "locations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Location"
+          },
+          "description": "The config files, in the old releases' search order.",
+          "minItems": 1
+        }
+      },
+      "required": [
+        "source",
+        "locations"
+      ],
+      "description": "The config files of the releases before a tool's first range (06.159): found, they are the project's config,\nwhich Forge does not attach to."
+    },
+    "Location": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "type": "string"
+        },
+        "table": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "section": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "always": {
+          "const": true,
+          "default": false
+        },
+        "ends_search": {
+          "const": true,
+          "default": false
+        }
+      },
+      "required": [
+        "file"
+      ],
+      "description": "A place where the project configures the tool."
     },
     "Range": {
       "type": "object",
@@ -848,6 +916,17 @@
             }
           },
           "description": "Each declared operation's template on this range: words, or `null` when the range cannot do it."
+        },
+        "config": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Config"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The tool's `config` on this range, when it differs from the top-level one (06.159)."
         }
       },
       "required": [
@@ -855,6 +934,179 @@
         "source",
         "ops"
       ]
+    },
+    "Config": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "locations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Location"
+          },
+          "description": "The locations, in the tool's search order."
+        },
+        "dialect": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Dialect"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The format."
+        },
+        "layering": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Layering"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How Forge's settings reach the tool."
+        },
+        "base": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The text Forge's layer starts with."
+        },
+        "create": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The file created where the tool is called and not configured."
+        },
+        "replaces": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Project keys that replace what Forge's layer sets, with their additive key (06.65).",
+          "default": {}
+        },
+        "personal": {
+          "$ref": "#/$defs/Personal",
+          "description": "The personal layer."
+        }
+      },
+      "description": "The `config` section."
+    },
+    "Dialect": {
+      "type": "string",
+      "enum": [
+        "toml",
+        "json",
+        "yaml",
+        "eslint-flat"
+      ],
+      "description": "How Forge reads and edits one config format (spec 06 \"Dialect\")."
+    },
+    "Layering": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "include": {
+              "$ref": "#/$defs/Include"
+            }
+          },
+          "required": [
+            "include"
+          ],
+          "additionalProperties": false,
+          "description": "`include`."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "owned_keys": {
+              "$ref": "#/$defs/OwnedKeys"
+            }
+          },
+          "required": [
+            "owned_keys"
+          ],
+          "additionalProperties": false,
+          "description": "`owned_keys`."
+        }
+      ],
+      "description": "How Forge's settings reach the tool (spec 06 \"Layering\")."
+    },
+    "Include": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "type": "string",
+          "description": "Forge's layer's file name under `.forge/tools/`."
+        },
+        "key": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The key that includes (`extend`, `extends`); `None` for a module import (`eslint-flat`)."
+        },
+        "list": {
+          "const": true,
+          "description": "Whether the key holds a list of paths (else one path).",
+          "default": false
+        },
+        "dot": {
+          "const": true,
+          "description": "Whether the path is written `./.forge/tools/x` at the root.",
+          "default": false
+        }
+      },
+      "required": [
+        "file"
+      ],
+      "description": "The project's config includes Forge's layer with the tool's own mechanism."
+    },
+    "OwnedKeys": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "table": {
+          "type": "string",
+          "description": "The key path of the table holding the codes, relative to the tool's table."
+        },
+        "level": {
+          "description": "The level each code gets."
+        }
+      },
+      "required": [
+        "table",
+        "level"
+      ],
+      "description": "Forge writes owned keys into the project's config (the tool includes nothing)."
+    },
+    "Personal": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "arg": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The option naming a config file, appended with the layer's path."
+        },
+        "env": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The variable set to the root personal layer's path in the agent's session."
+        }
+      },
+      "description": "How a person's personal layer reaches the tool (06.45, 06.69)."
     },
     "Operation": {
       "type": "object",
@@ -1118,212 +1370,6 @@
       "required": [
         "since"
       ]
-    },
-    "Config": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "locations": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/Location"
-          },
-          "description": "The locations, in the tool's search order."
-        },
-        "dialect": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Dialect"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The format."
-        },
-        "layering": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Layering"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "How Forge's settings reach the tool."
-        },
-        "base": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The text Forge's layer starts with."
-        },
-        "create": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The file created where the tool is called and not configured."
-        },
-        "replaces": {
-          "type": "object",
-          "additionalProperties": {
-            "type": "string"
-          },
-          "description": "Project keys that replace what Forge's layer sets, with their additive key (06.65).",
-          "default": {}
-        },
-        "personal": {
-          "$ref": "#/$defs/Personal",
-          "description": "The personal layer."
-        }
-      },
-      "description": "The `config` section."
-    },
-    "Location": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "file": {
-          "type": "string"
-        },
-        "table": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "section": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "always": {
-          "const": true,
-          "default": false
-        },
-        "ends_search": {
-          "const": true,
-          "default": false
-        }
-      },
-      "required": [
-        "file"
-      ],
-      "description": "A place where the project configures the tool."
-    },
-    "Dialect": {
-      "type": "string",
-      "enum": [
-        "toml",
-        "json",
-        "yaml",
-        "eslint-flat"
-      ],
-      "description": "How Forge reads and edits one config format (spec 06 \"Dialect\")."
-    },
-    "Layering": {
-      "oneOf": [
-        {
-          "type": "object",
-          "properties": {
-            "include": {
-              "$ref": "#/$defs/Include"
-            }
-          },
-          "required": [
-            "include"
-          ],
-          "additionalProperties": false,
-          "description": "`include`."
-        },
-        {
-          "type": "object",
-          "properties": {
-            "owned_keys": {
-              "$ref": "#/$defs/OwnedKeys"
-            }
-          },
-          "required": [
-            "owned_keys"
-          ],
-          "additionalProperties": false,
-          "description": "`owned_keys`."
-        }
-      ],
-      "description": "How Forge's settings reach the tool (spec 06 \"Layering\")."
-    },
-    "Include": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "file": {
-          "type": "string",
-          "description": "Forge's layer's file name under `.forge/tools/`."
-        },
-        "key": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The key that includes (`extend`, `extends`); `None` for a module import (`eslint-flat`)."
-        },
-        "list": {
-          "const": true,
-          "description": "Whether the key holds a list of paths (else one path).",
-          "default": false
-        },
-        "dot": {
-          "const": true,
-          "description": "Whether the path is written `./.forge/tools/x` at the root.",
-          "default": false
-        }
-      },
-      "required": [
-        "file"
-      ],
-      "description": "The project's config includes Forge's layer with the tool's own mechanism."
-    },
-    "OwnedKeys": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "table": {
-          "type": "string",
-          "description": "The key path of the table holding the codes, relative to the tool's table."
-        },
-        "level": {
-          "description": "The level each code gets."
-        }
-      },
-      "required": [
-        "table",
-        "level"
-      ],
-      "description": "Forge writes owned keys into the project's config (the tool includes nothing)."
-    },
-    "Personal": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "arg": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The option naming a config file, appended with the layer's path."
-        },
-        "env": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The variable set to the root personal layer's path in the agent's session."
-        }
-      },
-      "description": "How a person's personal layer reaches the tool (06.45, 06.69)."
     },
     "Audit": {
       "type": "object",

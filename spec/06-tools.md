@@ -320,6 +320,15 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   <version>; Forge's <tool> needs <from> and later`. Python's floor is the dependency `python` (pypi), read from
   `requires-python`, `python_requires` and the Python classifiers. What names those rules (a setup's or norm's `rules`
   condition, the tool's config layer, 06.59) follows them.
+- **06.159** A tool's config is described per release. A range's `config` replaces the tool's own `config` for the
+  releases it covers; apply writes with the `config` of the release the tool resolves to here, the tool's own when no
+  range gives one or the release is not known. `versions.before.locations` are the config files of the releases
+  before the first range: a location search (06.56) looks for them after the tool's own in each directory, and one
+  found is the project's config (the tool counts as configured, 06.58, and nothing is created, 06.61), which Forge
+  does not attach to: apply writes neither Forge's layer nor an include for that directory, and warns
+  `<tool>: <file> is the config of <tool> before <from>, which Forge does not attach its settings to; nothing is
+  written to it`. A config Forge does not know is never taken for no config: a tool file lists the config files of
+  every release it knows of.
 - **06.42** `forge apply` and `forge status` print one line for each problem with the version of a tool that an active
   rule calls in a unit. The hooks print nothing about this:
   - `<tool>: its version could not be read`
@@ -743,7 +752,7 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 | `source` | list of source entries | Where the executable comes from, in order (06.17–06.24). Required. |
 | `substitutes` | list | Tools that stand in for this one (06.26). |
 | `version` | map | How the version is read. |
-| `versions` | map | `verified` and `ranges`. Without it, the tool is found and reported but not driven. |
+| `versions` | map | `verified`, `ranges` (each may give its own `config`, 06.159) and `before` (the config files of older releases, 06.159). Without it, the tool is found and reported but not driven. |
 | `operations` | map op → declaration | Required with `versions`. |
 | `needs` | list | `{ecosystem, name, from}`: a dependency (the project's language) it works from `from` on; below it, the tool is outside its span (06.158). |
 | `usage` | map or `null` | Usage error signature (06.47). `null`: the tool has none. |
