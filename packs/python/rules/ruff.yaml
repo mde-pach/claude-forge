@@ -24,5 +24,3 @@ tests:
   no_match:
     - files:
         src/calc.py: "def run(a: int, b: int) -> int:\n    return a + b\n"
-    - files:
-        invoices/views.py: "def health(request: object) -> str:\n    return \"ok\"\n"

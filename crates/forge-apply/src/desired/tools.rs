@@ -68,8 +68,9 @@ fn layer_entry(
     })
 }
 
-/// `creates(unit)`: the include creates the tool's config in that unit (06.61), so an enforcement not in effect
-/// only because the tool is configured nowhere there counts: once the include is written, it is.
+/// `creates(unit)`: apply makes the tool configured in that unit (06.61: the include creates its config, or Forge's
+/// layer is the tool's there), so an enforcement not in effect only because the tool is configured nowhere there
+/// counts: once apply has written, it is.
 fn uses(
     plan: &Plan<'_, '_>,
     rules: &dyn Fn(&RuleId) -> bool,
@@ -242,16 +243,26 @@ pub(crate) fn artifacts<'s>(
         let spec: &Tool = &at_release;
         let Some(cfg) = &spec.config else { continue };
         let Some(layering) = &cfg.layering else { continue };
-        // Only in a unit that uses the tool itself (06.61): it depends on the tool's package. Elsewhere the tool is
-        // Forge's: no project config is created, and Forge's runs are given its layer.
+        // 06.61: a tool whose runs Forge can give its layer is created only in a unit that uses it itself (it
+        // depends on the tool's package); elsewhere it is Forge's, its runs given its layer. Any other tool is
+        // created where it applies (06.105).
+        let forges = config::forge_runs_layer(spec);
         let creates = |unit: UnitId| {
             let u = facts.units().get(unit);
+            let depends = |eco: &str, pkg: &str| facts.depends_on(unit, eco, pkg);
             cfg.create.is_some()
                 && config::location(spec, &root, u.dir()).is_none()
-                && spec
-                    .audit
-                    .as_ref()
-                    .is_some_and(|a| a.applies.deps.iter().any(|(eco, pkg)| facts.depends_on(unit, eco, pkg)))
+                && spec.audit.as_ref().is_some_and(|a| {
+                    if forges {
+                        a.applies.deps.iter().any(|(eco, pkg)| depends(eco, pkg))
+                    } else {
+                        a.applies.applies(u.files(), depends)
+                    }
+                })
+        };
+        // What Forge's layer carries: the units that get the project's config, and those where the tool is Forge's.
+        let counts = |unit: UnitId| {
+            creates(unit) || (forges && config::location(spec, &root, facts.units().get(unit).dir()).is_none())
         };
         let project_config = |dir: &String| {
             config::location(spec, &root, dir).is_some() || facts.units().of_dir(dir).is_some_and(&creates)
@@ -270,7 +281,7 @@ pub(crate) fn artifacts<'s>(
                 }
             },
         };
-        let mut u = uses(plan, rules, &spec.id, &rename, &creates);
+        let mut u = uses(plan, rules, &spec.id, &rename, &counts);
         if let (Some(version), false) = (versions.get(&spec.id), too_new.borrow().is_empty()) {
             let left: Vec<String> = too_new.borrow().iter().map(|(c, s)| format!("{c} ≥ {s}")).collect();
             push_new(

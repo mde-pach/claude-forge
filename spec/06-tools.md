@@ -397,16 +397,17 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 - **06.57** Every consumer of "where does the project configure tool T for directory D" gets the same answer from one
   function: setups, audits, readers, the session's personal layer, and pack extensions.
 - **06.58** A tool without `config` is treated as configured wherever it runs; so is a tool whose `config` has a layering
-  and a `personal.arg`, where the project has no config location for it (06.61).
+  and a `personal.arg`, where the project has no config location for it and Forge's layer is written (06.61).
 - **06.59** Forge's layer `.forge/tools/<file>` holds the tool's `config.base`, followed by the settings snippets of the
   active enforcements of every rule that the project enforces (chapter 07). Snippets are merged: tables and objects deeply,
   arrays joined with each item once. Forge writes the layer only through its dialect.
 - **06.60** Forge's layer is written, and recorded with its hash, by apply (chapter 10). It is never written by a run or a hook.
 - **06.61** With `layering: include`, the include line is the edit that the dialect makes to the project's config in each
   config location where an active rule's enforcement calls the tool. Under `create`, it creates the file that
-  `config.create` names with only the include, in a unit that calls the tool, has no location and uses the tool itself
-  (it depends on the tool's package, `audit.applies.deps`). In a unit that has no location and does not use the tool,
-  the tool is Forge's: no project config is created or edited, Forge's layer `.forge/tools/<file>` holds what the
+  `config.create` names with only the include, in a unit that calls the tool and has no location: for a tool with
+  `config.personal.arg`, only where the unit uses the tool itself (it depends on the tool's package,
+  `audit.applies.deps`); for any other tool, where it applies (06.105). In a unit that has no location and does not
+  use a tool with `config.personal.arg`, the tool is Forge's: no project config is created or edited, Forge's layer `.forge/tools/<file>` holds what the
   rules need (with `owned-keys`, their codes at `level` under `table`), and Forge's runs, audits and type service
   there are given it with `config.personal.arg` when no personal layer applies. The project's own tools are never
   displaced: a tool Forge prefers reaches the project only through its move (05).

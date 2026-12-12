@@ -109,16 +109,16 @@ pub fn places(spec: &Tool) -> Vec<forge_sdk::action::ConfigPlace> {
 }
 
 /// Whether the tool counts as configured for `dir`: the tool has no `config` (06.58), a location is found, or
-/// Forge gives its runs its own layer there (06.61: a tool the project does not configure, with a config option).
+/// Forge's layer, which its runs are given there, has been written (06.61).
 pub fn configured(spec: &Tool, root: &Path, dir: &str) -> bool {
     spec.config.as_ref().is_none_or(|c| c.locations.is_empty())
         || location(spec, root, dir).is_some()
-        || forge_runs_layer(spec)
+        || (forge_runs_layer(spec) && own_layer(spec).is_some_and(|l| root.join(l).is_file()))
 }
 
 /// Whether Forge can give its own runs its layer where the project has no config for the tool (06.61): the tool
 /// takes a config file option and Forge writes a layer of it.
-fn forge_runs_layer(spec: &Tool) -> bool {
+pub fn forge_runs_layer(spec: &Tool) -> bool {
     spec.config.as_ref().is_some_and(|c| c.personal.arg.is_some() && c.layering.is_some() && layer_file(c).is_some())
 }
 
