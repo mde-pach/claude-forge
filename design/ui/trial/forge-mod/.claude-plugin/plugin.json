@@ -1,0 +1,1 @@
+{ "name": "forge", "version": "0.1.0", "description": "/forge: what Forge needs from you here, one thing at a time", "types": "./types/index.d.ts" }
