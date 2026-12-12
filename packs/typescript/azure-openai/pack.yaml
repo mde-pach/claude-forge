@@ -1,0 +1,19 @@
+description: "@azure/openai 1.x (OpenAIClient), superseded by AzureOpenAI from the openai package (the move)."
+when:
+  dep: {ecosystem: npm, name: '@azure/openai', version: "<2.0.0"}
+migrations:
+  - name: openai-azure-client
+    from: "@azure/openai 1.x (OpenAIClient)"
+    to: "openai's AzureOpenAI"
+    when:
+      dep: {ecosystem: npm, name: '@azure/openai', version: "<2.0.0"}
+    guide: |
+      `AzureOpenAI` from the `openai` package is now the preferred JavaScript client for Azure OpenAI.
+      - Construct `new AzureOpenAI({ azureADTokenProvider, deployment, apiVersion })`. The API version is required.
+        For Entra ID, build the token provider with `getBearerTokenProvider` from `@azure/identity`; an API key is
+        highly discouraged.
+      - Calls are grouped: `client.getChatCompletions(deployment, messages, { maxTokens })` becomes
+        `client.chat.completions.create({ messages, model: "", max_tokens })`; `streamChatCompletions` becomes
+        `chat.completions.create({ ..., stream: true })`.
+      - Option and field names follow the service API (snake_case), not 1.x's camelCase.
+    sources: ["https://github.com/Azure/azure-sdk-for-js/blob/main/sdk/openai/openai/MIGRATION.md"]

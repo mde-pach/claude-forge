@@ -1,6 +1,8 @@
 # The testcontainers pack's part of the builtin data `compose_services` (§6.4), read by the
 # docker/compose pack's code: the Testcontainers module a compose service maps to, and how each
-# language's tests use Testcontainers.
+# language's tests use Testcontainers. A module's service is a language's dependency where the
+# service pack `<language>/<module>` is active (packs/python/postgres: the Python code talks to
+# PostgreSQL); a module without one is never offered.
 testcontainers:
   # Testcontainers' modules, by the images a compose service runs them from
   modules:
@@ -28,6 +30,8 @@ testcontainers:
       package: testcontainers (PyPI)
       tests: python-tests
       ecosystem: pypi
+      # a service is the Python code's dependency where its service pack is active
+      service_pack: "python/{module}"
       declares: [testcontainers]
       imports: '(?m)^\s*(from\s+testcontainers(\.|\s)|import\s+testcontainers\b)'
     - language: typescript
@@ -36,6 +40,7 @@ testcontainers:
       tests: ts-tests
       setup: js-test-setup
       ecosystem: npm
+      service_pack: "typescript/{module}"
       declares: [testcontainers, "@testcontainers/*"]
       imports: '(\bfrom\s*|\brequire\s*\(\s*|\bimport\s*\(\s*|^\s*import\s+)["''](testcontainers|@testcontainers/[^"'']+)["'']'
       by_line: true

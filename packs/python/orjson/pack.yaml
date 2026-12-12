@@ -1,0 +1,25 @@
+description: orjson, whose known vulnerabilities upstream does not fix (the move to meteorjson, then off it).
+when:
+  dep: {ecosystem: pypi, name: orjson}
+migrations:
+  - name: meteorjson
+    from: orjson
+    to: meteorjson (Trail of Bits' patched fork), then the standard json module or jiter
+    when:
+      dep: {ecosystem: pypi, name: orjson}
+    guide: |
+      orjson has unpatched critical vulnerabilities (PYSEC-2026-4403 to 4406: code execution when serializing untrusted
+      data, forged keys when parsing untrusted JSON) in 3.13.0 and back to at least 3.10.6; do not downgrade. Trail of
+      Bits advises the standard `json` module or jiter where they fit; meteorjson, their drop-in fork with the orjson
+      3.13 API, is the stop-gap, maintained until 2027-05-31 only.
+      - Dependencies: `uv add meteorjson` and `uv remove orjson` (requirements: `meteorjson>=3.12,<4`).
+      - Imports: `import orjson` becomes `import meteorjson as orjson`, `from orjson import` becomes
+        `from meteorjson import`; fix aliased and multi-module imports by hand, then run the whole test suite.
+      - Transitive users: `uv tree --frozen --invert --package orjson` lists the packages that still need it; update
+        them, or install `meteorjson[orjson]` (an import hook redirecting `orjson` imports) and set
+        `[tool.uv] exclude-dependencies = ["orjson"]` so orjson itself is not installed.
+      - Plan the move off meteorjson (to `json` or jiter) before 2027-05-31.
+    sources:
+      - "https://blog.trailofbits.com/2026/12/10/unpatched-critical-vulnerabilities-in-orjson/"
+      - "https://github.com/trailofbits/meteorjson#readme"
+      - "https://osv.dev/vulnerability/PYSEC-2026-4403"

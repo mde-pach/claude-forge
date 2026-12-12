@@ -17,3 +17,4 @@ tests:
     - files:
         src/example.astro: "---\nconst html = await view.render(data);\n---\n<div set:html={html} />\n"
   deps: [{ecosystem: npm, name: astro, version: 5.0.0}]
+tools: [astro]

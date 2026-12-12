@@ -29,6 +29,7 @@ versions:
 operations:
   "duplicates-json": {rest: true}
 usage: {exit: [1, 2], pattern: "^error: (unknown option|unexpected argument) "}
+errors: {stream: stderr}
 read:
   duplicates-json:
     files: none

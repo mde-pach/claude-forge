@@ -29,6 +29,8 @@ pub struct FoundConfig {
     pub dir: String,
     /// The part of it.
     pub within: Within,
+    /// Whether it is the config of releases before the tool's first range, which Forge does not attach to (06.159).
+    pub before: bool,
 }
 
 /// `name` under `dir`; an empty part is no segment (the root directory, or no name).
@@ -63,9 +65,12 @@ fn holds_part(file: &str, text: &str, within: &Within) -> bool {
 /// in `dir` or the nearest directory above it, up to the root. The one answer every consumer gets (06.57).
 pub fn location(spec: &Tool, root: &Path, dir: &str) -> Option<FoundConfig> {
     let cfg = spec.config.as_ref()?;
+    // 06.159: the files of releases before the first range are the project's config too, after the tool's own
+    let current = cfg.locations.iter().map(|l| (l, false));
+    let all: Vec<(&Location, bool)> = current.chain(spec.before().iter().map(|l| (l, true))).collect();
     let mut d = Some(dir);
     while let Some(at) = d {
-        for l in &cfg.locations {
+        for &(l, before) in &all {
             let rel = join(at, &l.file);
             let path = root.join(&rel);
             if !path.is_file() {
@@ -75,7 +80,7 @@ pub fn location(spec: &Tool, root: &Path, dir: &str) -> Option<FoundConfig> {
                 || l.always
                 || std::fs::read_to_string(&path).is_ok_and(|s| holds_part(&l.file, &s, &l.within));
             if holds {
-                return Some(FoundConfig { file: rel, dir: at.to_owned(), within: l.within.clone() });
+                return Some(FoundConfig { file: rel, dir: at.to_owned(), within: l.within.clone(), before });
             }
             if l.ends_search {
                 return None;

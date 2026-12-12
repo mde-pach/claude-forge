@@ -1,0 +1,10 @@
+description: "The project passes mypy, with the project's environment and its mypy config."
+scope: {language: python}
+replaces: [python/typecheck, python/ty]
+enforce:
+  - run:
+      phase: typecheck
+      whole: {tool: mypy, op: typecheck}
+tests:
+  match: [files: {example.py: "x: int = \"one\"\n"}]
+  no_match: [files: {example.py: "x: int = 1\n"}]

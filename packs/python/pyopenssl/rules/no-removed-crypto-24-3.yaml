@@ -1,0 +1,33 @@
+description: "No OpenSSL.crypto CRL or signature API: pyOpenSSL 24.3.0 removed CRL, Revoked, dump_crl, load_crl, sign and verify. Use cryptography.x509 (CertificateRevocationListBuilder, load_pem_x509_crl) and the sign / verify methods of cryptography's keys."
+# pyopenssl CHANGELOG.rst 24.3.0 "Backward-incompatible changes"; 24.3.0's OpenSSL/crypto.py defines none of them
+scope: {language: python}
+when:
+  dep: {ecosystem: pypi, name: pyopenssl, version: '>=24.3.0'}
+enforce:
+  - tool:
+      tool: ruff
+      codes: [TID251]
+      settings:
+        lint:
+          flake8-tidy-imports:
+            banned-api:
+              OpenSSL.crypto.CRL:
+                msg: removed in pyOpenSSL 24.3; use cryptography.x509.CertificateRevocationListBuilder
+              OpenSSL.crypto.Revoked:
+                msg: removed in pyOpenSSL 24.3; use cryptography.x509.RevokedCertificateBuilder
+              OpenSSL.crypto.dump_crl:
+                msg: removed in pyOpenSSL 24.3; use the CRL's public_bytes() (cryptography.x509)
+              OpenSSL.crypto.load_crl:
+                msg: removed in pyOpenSSL 24.3; use cryptography.x509.load_pem_x509_crl / load_der_x509_crl
+              OpenSSL.crypto.sign:
+                msg: removed in pyOpenSSL 24.3; use the private key's sign() (cryptography.hazmat.primitives.asymmetric)
+              OpenSSL.crypto.verify:
+                msg: removed in pyOpenSSL 24.3; use the public key's verify() (cryptography.hazmat.primitives.asymmetric)
+tests:
+  match:
+    - files:
+        example.py: "from OpenSSL import crypto\n\n\ndef revoked(pem: bytes) -> object:\n    return crypto.load_crl(crypto.FILETYPE_PEM, pem)\n"
+  no_match:
+    - files:
+        example.py: "from cryptography import x509\n\n\ndef revoked(pem: bytes) -> x509.CertificateRevocationList:\n    return x509.load_pem_x509_crl(pem)\n"
+  deps: [{ecosystem: pypi, name: pyopenssl, version: 26.5.1}]

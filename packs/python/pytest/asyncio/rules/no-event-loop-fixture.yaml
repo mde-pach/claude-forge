@@ -1,4 +1,7 @@
 description: "No event_loop fixture (removed in pytest-asyncio 1.0) and no test requesting event_loop: choose the loop with @pytest.mark.asyncio(loop_scope=...), @pytest_asyncio.fixture(loop_scope=...) or asyncio_default_fixture_loop_scope, and get it with asyncio.get_running_loop()."
+# removed in pytest-asyncio 1.0; before, it is the mechanism
+when:
+  dep: {ecosystem: pypi, name: pytest-asyncio, version: ">=1.0.0"}
 scope: {language: python, files: ["**/test_*.py", "**/*_test.py", "**/conftest.py"]}
 enforce:
   - ast-grep:
@@ -30,3 +33,4 @@ tests:
     - files:
         test_example.py: "import asyncio\n\nimport pytest\n\n\n@pytest.fixture\ndef loop_factory():\n    return asyncio.new_event_loop\n\n\ndef helper(event_loop) -> None:\n    pass\n"
   deps: [{ecosystem: pypi, name: pytest-asyncio, version: 1.5.0}, {ecosystem: pypi, name: pytest, version: 9.2.0}]
+tools: [pytest]

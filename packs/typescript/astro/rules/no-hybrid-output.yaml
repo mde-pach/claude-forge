@@ -15,3 +15,4 @@ tests:
     - files:
         astro.config.example: "import { defineConfig } from \"astro/config\";\n\nexport default defineConfig({ site: \"https://example.com\" });\n"
   deps: [{ecosystem: npm, name: astro, version: 5.0.0}]
+tools: [astro]

@@ -1,0 +1,21 @@
+# A service pack: the Python code talks to MongoDB (Testcontainers' mongodb module,
+# packs/testcontainers/data/compose-services.yaml).
+description: The Python code uses MongoDB, through a driver or an ODM, through a client it declares.
+when:
+  dep: {ecosystem: pypi, name: [pymongo, motor, mongoengine, beanie, odmantic]}
+migrations:
+  - name: pymongo-async
+    from: Motor
+    to: PyMongo's async API (AsyncMongoClient)
+    when:
+      dep: {ecosystem: pypi, name: motor}
+    guide: |
+      Motor is deprecated in favour of PyMongo's async API (stable from pymongo 4.13); it gets only critical fixes
+      until support ends on 2027-05-14.
+      - Depend on `pymongo>=4.13` instead of motor; `from motor.motor_asyncio import AsyncIOMotorClient` becomes
+        `from pymongo import AsyncMongoClient`.
+      - `AsyncMongoClient()` takes no `io_loop`; `cursor.each()` and `MotorGridOut.stream_to_handler()` do not exist;
+        `to_list(0)` becomes `to_list(None)`.
+      - `find()` is synchronous and returns an `AsyncCursor`: iterate it with `async for`.
+      - An `AsyncMongoClient` is not thread-safe: one client per event loop, never shared across threads or loops.
+    sources: ["https://www.mongodb.com/docs/languages/python/pymongo-driver/current/reference/migration/", "https://github.com/mongodb/motor#readme"]

@@ -1,0 +1,23 @@
+description: xmldom, no longer published under that name and with unfixed advisories (the move to @xmldom/xmldom).
+when:
+  dep: {ecosystem: npm, name: xmldom}
+migrations:
+  - name: xmldom-scoped
+    from: xmldom (0.6.0 or older)
+    to: "@xmldom/xmldom"
+    when:
+      dep: {ecosystem: npm, name: xmldom}
+    guide: |
+      Since 0.7.0 the project publishes only as `@xmldom/xmldom`; its maintainers can no longer publish `xmldom`.
+      xmldom 0.6.0 and older carry 16 advisories with no fixed `xmldom` release (GHSA-crh6-fp67-6883, critical:
+      multiple root nodes accepted; plus 2026 injection and DoS advisories). They are fixed only in @xmldom/xmldom
+      0.8.15 / 0.9.12.
+      - Replace `xmldom` with `@xmldom/xmldom` and change `require('xmldom')` / `from 'xmldom'` to the new name.
+      - Read the CHANGELOG's BREAKING CHANGE entries for each minor you cross: 0.7.0 (namespaces, features),
+        0.8.0 (line-break normalization), 0.9.0 (non-well-formed documents are a fatalError, `parseFromString` can
+        return `undefined`, HTML rules need the `text/html` mimeType).
+      - Parse untrusted XML only on a fixed release, and run the tests that parse real documents.
+    sources:
+      - "https://github.com/xmldom/xmldom#readme"
+      - "https://github.com/xmldom/xmldom/blob/master/CHANGELOG.md"
+      - "https://osv.dev/vulnerability/GHSA-crh6-fp67-6883"

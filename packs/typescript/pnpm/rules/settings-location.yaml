@@ -1,4 +1,9 @@
 description: "pnpm settings are in pnpm-workspace.yaml: no pnpm field in package.json, and no pnpm settings in .npmrc (it keeps registry and auth only); pnpm 11 reads neither."
+# pnpm-workspace.yaml takes package.json's pnpm settings from 10.5.0 and .npmrc's from 10.6.0 (pnpm's release notes):
+# not where the project pins an older pnpm
+when:
+  not:
+    dep: {ecosystem: npm, name: pnpm, version: "<10.6.0"}
 scope: {files: ["**/package.json", "**/.npmrc"]}
 enforce:
   - run:

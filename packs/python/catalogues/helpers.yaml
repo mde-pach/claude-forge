@@ -1,0 +1,19 @@
+description: "Helper functions, each in the helper module of the directory it serves; reuse one before writing another."
+scope: {language: python, files: ["@python-helpers"]}
+entry:
+  rule:
+    kind: function_definition
+    has: {field: name, pattern: $NAME}
+    not: {inside: {any: [{kind: class_definition}, {kind: function_definition}], stopBy: end}}
+  constraints: {NAME: {regex: "^[^_]"}}
+  name: NAME
+reach: inherited
+tests:
+  - files:
+      helpers.py: "def slugify(text: str) -> str:\n    return text.lower()\n"
+      billing/helpers.py: "def to_cents(amount: float) -> int:\n    return round(amount * 100)\n\n\ndef _private() -> None:\n    pass\n"
+      billing/invoices/utils.py: "class Totals:\n    def add(self, n: int) -> None:\n        pass\n\n\ndef format_total(cents: int) -> str:\n    def inner() -> str:\n        return ''\n    return f'{cents / 100:.2f}'\n"
+      billing/refunds/helpers.py: "def refund_window() -> int:\n    return 30\n"
+      billing/invoices/create.py: "def create() -> None:\n    pass\n"
+    at: billing/invoices/create.py
+    lists: [format_total, to_cents, slugify]

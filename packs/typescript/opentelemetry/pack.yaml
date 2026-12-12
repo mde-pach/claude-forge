@@ -6,3 +6,37 @@ norms:
       OpenTelemetry (Node): the SDK starts in its own file, loaded before the app (`node --import ./instrumentation.mjs`); importing instrumented libraries in that file is advised against (ES imports load them before the SDK patches them).
   - text: |
       Span attributes use the stable semantic conventions (`http.request.method`, `http.response.status_code`, `url.full`, `server.address`, `db.query.text`, `db.system.name`), not the old keys.
+migrations:
+  - name: otel-js-sdk-2
+    from: OpenTelemetry JS SDK 1 (stable 1.x, experimental 0.x below 0.200)
+    to: OpenTelemetry JS SDK 2
+    when:
+      any:
+        - dep: {ecosystem: npm, name: '@opentelemetry/sdk-node', version: "<0.200.0-0"}
+        - dep: {ecosystem: npm, name: ['@opentelemetry/resources', '@opentelemetry/sdk-trace-base', '@opentelemetry/sdk-trace-node', '@opentelemetry/sdk-metrics', '@opentelemetry/core'], version: "<2.0.0-0"}
+    guide: |
+      SDK 2 moves the stable packages to 2.x and the experimental ones to 0.200.x together (`@opentelemetry/api` stays 1.x).
+      It needs Node ^18.19 or >=20.6, TypeScript 5.0.4 and an ES2022 target. Then go on to SDK 3.
+      - `new Resource(...)` is `resourceFromAttributes(...)`, and `Resource.default()`/`empty()` are `defaultResource()`/`emptyResource()`.
+        The `…Sync` detectors and `detectResourcesSync` lose the suffix.
+      - Tracer providers take span processors in the constructor (`addSpanProcessor` is removed). `BasicTracerProvider#register()`
+        is removed (use `NodeTracerProvider#register()`), and env-based exporters and propagators are only read by `NodeSDK`.
+      - `span.parentSpanId` is `span.parentSpanContext?.spanId`, and `instrumentationLibrary` is `instrumentationScope`.
+    sources: ["https://github.com/open-telemetry/opentelemetry-js/blob/main/doc/upgrade-to-2.x.md"]
+  - name: otel-js-sdk-3
+    from: OpenTelemetry JS SDK 2 (stable 2.x, experimental 0.2xx)
+    to: OpenTelemetry JS SDK 3
+    when:
+      any:
+        - dep: {ecosystem: npm, name: '@opentelemetry/sdk-node', version: ">=0.200.0 <0.300.0-0"}
+        - dep: {ecosystem: npm, name: ['@opentelemetry/resources', '@opentelemetry/sdk-metrics', '@opentelemetry/core'], version: ">=2.0.0 <3.0.0-0"}
+        - dep: {ecosystem: npm, name: ['@opentelemetry/sdk-trace-base', '@opentelemetry/sdk-trace-node', '@opentelemetry/sdk-trace-web', '@opentelemetry/api-logs']}
+    guide: |
+      SDK 3 (stable 3.x, experimental 0.300.x) needs Node 22.15. `@opentelemetry/api` 1.10 works only with SDK 3, and
+      SDK 2 is supported for a year after 3.0 (October 2026).
+      - `sdk-trace-base`, `sdk-trace-node` and `sdk-trace-web` are replaced by `@opentelemetry/sdk-trace`: `BasicTracerProvider`
+        is `TracerProvider`, and it reads no env vars. Register context and propagators yourself, or use `NodeSDK` for env config.
+      - `@opentelemetry/api-logs` is removed: import `logs`, `SeverityNumber` and the types from `@opentelemetry/api`.
+      - Packages define `exports`, so deep imports and `/package.json` imports break (use `SDK_INFO` from `@opentelemetry/core`).
+      - `NodeSDK` takes `logRecordProcessors` and `metricReaders` (arrays). The Jaeger exporter and propagator and the OpenTracing shim are removed.
+    sources: ["https://github.com/open-telemetry/opentelemetry-js/blob/main/doc/3.x/migration-guide.md"]

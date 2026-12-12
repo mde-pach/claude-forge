@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use forge_model::{Plan, ProjectFacts, UnitId};
 use forge_packs::ids::ActionId;
-use forge_packs::model::items::{Setup, SetupAction, SetupStep};
+use forge_packs::model::items::{NeedRole, Setup, SetupAction, SetupStep};
 use forge_packs::model::setup::IgnoreEdit;
 use forge_sdk::setup::{DevPackage, FileEdit, SetupResponse};
 use forge_tools::format::Format;
@@ -89,6 +89,8 @@ struct Doing<'a, 'o> {
     unit_files: &'o dyn Fn(&str) -> Vec<String>,
     changed: Vec<String>,
     commands: Vec<Command>,
+    /// The packages it needs that the unit does not declare (05.82).
+    waiting: Vec<DevPackage>,
 }
 
 impl Doing<'_, '_> {
@@ -98,12 +100,9 @@ impl Doing<'_, '_> {
         }
     }
 
-    /// Adds the `packages` the unit lacks, if any.
-    fn add_packages(&mut self, packages: &[DevPackage]) {
-        let missing = self.runner.missing_packages(self.unit, packages);
-        if !missing.is_empty() {
-            self.commands.push(Command::AddPackages { unit: self.unit.to_owned(), packages: missing });
-        }
+    /// Waits for the `packages` the unit does not declare, if any (05.82).
+    fn need(&mut self, packages: &[DevPackage]) {
+        self.waiting.extend(self.runner.missing_packages(self.unit, packages));
     }
 
     /// The ignore file of each file of the role: the first of the names that exists, else the last.
@@ -140,9 +139,8 @@ impl Doing<'_, '_> {
             }
             SetupStep::Ignore(e) => self.ignore(e),
             SetupStep::AddTool(tool) => {
-                if let Some(p) = self.runner.tool_package(unit, tool) {
-                    self.add_packages(&[p]);
-                }
+                let package = setup.needs.as_ref().and_then(|n| self.runner.tool_package(&n.ecosystem, tool));
+                self.need(&package.into_iter().collect::<Vec<_>>());
             }
             SetupStep::Template { file, .. } if self.overlay.exists(&join(unit, file)) => {}
             SetupStep::Template { file, template } => {
@@ -151,7 +149,7 @@ impl Doing<'_, '_> {
             }
             SetupStep::Operation { creates: Some(c), .. } if self.overlay.exists(&join(unit, c)) => {}
             SetupStep::Operation { tool, op, .. } => {
-                self.commands.push(Command::Operation { unit: unit.to_owned(), tool: tool.clone(), op: op.clone() });
+                self.commands.push(Command { unit: unit.to_owned(), tool: tool.clone(), op: op.clone() });
             }
             SetupStep::Delete(path) if self.overlay.exists(&join(unit, path)) => self.put(join(unit, path), None),
             SetupStep::Delete(_) => {}
@@ -165,7 +163,7 @@ impl Doing<'_, '_> {
                             FileEdit::Delete { path } => self.put(join(unit, &path), None),
                         }
                     }
-                    self.add_packages(&packages);
+                    self.need(&packages);
                 }
             },
         }
@@ -199,6 +197,7 @@ struct Proposing<'a> {
     what: Vec<String>,
     whys: Vec<String>,
     commands: Vec<Command>,
+    waiting: Vec<DevPackage>,
 }
 
 impl Proposing<'_> {
@@ -238,11 +237,17 @@ impl Proposing<'_> {
                 unit_files: &unit_files,
                 changed: Vec::new(),
                 commands: Vec::new(),
+                waiting: Vec::new(),
             };
             doing
                 .step(setup, &action.step)
                 .map_err(|e| format!("{}: {} ({e})", setup.title, action.failed.as_deref().unwrap_or(&action.what)))?;
             let (changed, commands) = (doing.changed, doing.commands);
+            for p in doing.waiting {
+                if !self.waiting.contains(&p) {
+                    self.waiting.push(p);
+                }
+            }
             if !changed.is_empty() || !commands.is_empty() {
                 made.extend(&action.id);
                 self.add(action, &changed, commands);
@@ -250,6 +255,17 @@ impl Proposing<'_> {
         }
         Ok(())
     }
+}
+
+/// A waiting setup's note (05.82): `<setup>: waiting for test dependencies: a>=1, b; add them …`.
+fn waiting(setup: &Setup, packages: &[DevPackage]) -> String {
+    let kind = setup.needs.as_ref().map_or(NeedRole::Dev, |n| n.role).words();
+    let list: Vec<String> = packages.iter().map(|p| format!("{}{}", p.name, p.version)).collect();
+    format!(
+        "{}: waiting for {kind}: {}; add them where this project keeps its {kind}, install them, then run forge apply",
+        setup.id,
+        list.join(", ")
+    )
 }
 
 /// The open setups of a project plan, in `order` then id (05.69), each computed on the repository as it is: after
@@ -271,12 +287,21 @@ pub fn propose(
         };
         let setup = planned.setup;
         let overlay = Overlay { actual, files: BTreeMap::new() };
-        let mut proposing = Proposing { overlay, what: Vec::new(), whys: Vec::new(), commands: Vec::new() };
+        let mut proposing =
+            Proposing { overlay, what: Vec::new(), whys: Vec::new(), commands: Vec::new(), waiting: Vec::new() };
         let before = notes.len();
         for unit in at.units(plan.facts().units()) {
             notes.extend(proposing.unit(plan, setup, unit, runner).err());
         }
-        if notes.len() > before || (proposing.overlay.files.is_empty() && proposing.commands.is_empty()) {
+        if notes.len() > before {
+            continue;
+        }
+        // 05.82: nothing is written before the project declares every package the setup needs
+        if !proposing.waiting.is_empty() {
+            notes.push(waiting(setup, &proposing.waiting));
+            continue;
+        }
+        if proposing.overlay.files.is_empty() && proposing.commands.is_empty() {
             continue;
         }
         out.push(SetupProposal {

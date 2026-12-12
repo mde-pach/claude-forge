@@ -1,3 +1,24 @@
 description: Expo apps (React Native with the Expo SDK).
 when:
   dep: {ecosystem: npm, name: expo}
+migrations:
+  # the floor is the latest SDK: raise it (and the name) when expo's npm `latest` moves to 59
+  - name: expo-sdk-58
+    from: an Expo SDK before 58
+    to: Expo SDK 58
+    when:
+      dep: {ecosystem: npm, name: expo, version: "<58.0.0"}
+    guide: |
+      Upgrade one SDK at a time (SDK N to N+1), each a working app before the next (the expo-sdk-bump capability
+      holds the full procedure):
+      - Install the next SDK with the project's package manager (`npm install expo@^<N+1>.0.0`), then
+        `npx expo install --fix` to align the Expo-managed packages, then `npx expo-doctor`.
+      - With Continuous Native Generation, delete the generated `android` and `ios` directories; without it,
+        `npx pod-install` and apply the native upgrade helper's changes.
+      - Read that SDK's release notes (expo.dev/changelog/sdk-<N+1>), "Upgrading your app" included.
+      - SDK 55 and later run only on the New Architecture: an app with `newArchEnabled: false` moves to it on SDK 54 first.
+      - SDK 58 tooling needs Node 22.13+, 24.3+ or 26+ (odd lines are not supported).
+    sources:
+      - "https://docs.expo.dev/workflow/upgrading-expo-sdk-walkthrough/"
+      - "https://docs.expo.dev/guides/new-architecture/"
+      - "https://expo.dev/changelog/sdk-58"

@@ -29,6 +29,9 @@ The crate does no I/O of its own. The caller builds these at the edge, with the 
 - `Units`: the root, project roots and workspace members (spec 03), discovered from the ecosystems' workspace
   sections. `Where` is a set of units, or everywhere.
 - `Roles`: each role's effective patterns — defaults, the config parts that apply, `part_of`, `forge.yaml` `roles`.
+  Each file's roles are read from one index (03.64). What was observed of the files (their identity, hash,
+  pattern answers and roles) is kept between commands through the `RepoMemory` port (03.65); `RepoFiles` records
+  what a computation read as a `Trace`, which the session plan replays to know whether it still holds (09.20).
 - `ProjectFacts::gather`: units, dependencies (rank order, locks at the project root), libraries, publishing
   evidence and repository facts. `FactValue::Unknown` for machine facts at plan time. `FactNote`s list what could
   not be read; only a strict root manifest that does not parse is an error.

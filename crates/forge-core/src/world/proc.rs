@@ -366,12 +366,30 @@ impl Proc {
                 }
             }
         }
-        Ok(ProcOutput {
+        let out = ProcOutput {
             status,
             stdout: stdout.map(|c| c.take()).unwrap_or_default(),
             stderr: stderr.map(|c| c.take()).unwrap_or_default(),
             took: started.elapsed(),
-        })
+        };
+        let failed = out.status != ExitStatus::Exited(0);
+        let text = |b: &[u8]| failed.then(|| String::from_utf8_lossy(b).into_owned());
+        super::debug::log(
+            &self.env,
+            serde_json::json!({
+                "ran": inv.program.to_string_lossy(),
+                "args": inv.args.iter().map(|a| a.to_string_lossy()).collect::<Vec<_>>(),
+                "cwd": inv.cwd.as_deref().or(self.env.cwd()).map(|d| d.to_string_lossy()),
+                "exit": format!("{:?}", out.status),
+                "ms": out.took.as_millis(),
+                "stdout_bytes": out.stdout.len(),
+                "stderr_bytes": out.stderr.len(),
+                // what a failure said, in full: a note shows only its reason (06.73)
+                "stdout": text(&out.stdout),
+                "stderr": text(&out.stderr),
+            }),
+        );
+        Ok(out)
     }
 
     /// Starts `inv` detached (spec 12): its own process group, stdio on `/dev/null`, not waited for by the caller.

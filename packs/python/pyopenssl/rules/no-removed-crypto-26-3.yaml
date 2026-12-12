@@ -1,0 +1,27 @@
+description: "No OpenSSL.crypto CSR API: pyOpenSSL 26.3.0 removed X509Req, dump_certificate_request and load_certificate_request. Use cryptography.x509 (CertificateSigningRequestBuilder, load_pem_x509_csr, the CSR's public_bytes())."
+# pyopenssl CHANGELOG.rst 26.3.0 "Backward-incompatible changes"; 26.3.0's OpenSSL/crypto.py defines none of them
+scope: {language: python}
+when:
+  dep: {ecosystem: pypi, name: pyopenssl, version: '>=26.3.0'}
+enforce:
+  - tool:
+      tool: ruff
+      codes: [TID251]
+      settings:
+        lint:
+          flake8-tidy-imports:
+            banned-api:
+              OpenSSL.crypto.X509Req:
+                msg: removed in pyOpenSSL 26.3; use cryptography.x509.CertificateSigningRequestBuilder
+              OpenSSL.crypto.dump_certificate_request:
+                msg: removed in pyOpenSSL 26.3; use the CSR's public_bytes() (cryptography.x509)
+              OpenSSL.crypto.load_certificate_request:
+                msg: removed in pyOpenSSL 26.3; use cryptography.x509.load_pem_x509_csr / load_der_x509_csr
+tests:
+  match:
+    - files:
+        example.py: "from OpenSSL import crypto\n\nrequest = crypto.X509Req()\n"
+  no_match:
+    - files:
+        example.py: "from cryptography import x509\n\nbuilder = x509.CertificateSigningRequestBuilder()\n"
+  deps: [{ecosystem: pypi, name: pyopenssl, version: 26.5.1}]

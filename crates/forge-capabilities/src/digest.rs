@@ -9,7 +9,7 @@ use forge_guard::CommandModels;
 use forge_guard::line::{Line, Start, Word};
 use serde::Serialize;
 
-/// The numbers of the digest (PLAN §6 rule 13).
+/// The numbers of the digest (design rule 13, ARCHITECTURE.md).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct DigestLimits {
     /// Characters of the request kept.

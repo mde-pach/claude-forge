@@ -1,0 +1,18 @@
+description: Emotion 10 packages, renamed in Emotion 11 (the move).
+when:
+  dep: {ecosystem: npm, name: ['@emotion/core', emotion, emotion-theming, emotion-server, create-emotion, babel-plugin-emotion, jest-emotion]}
+migrations:
+  - name: emotion-11
+    from: Emotion 10 (@emotion/core, emotion, emotion-theming, …)
+    to: Emotion 11 (@emotion/react, @emotion/css, …)
+    when:
+      dep: {ecosystem: npm, name: ['@emotion/core', emotion, emotion-theming, emotion-server, create-emotion, babel-plugin-emotion, jest-emotion]}
+    guide: |
+      Emotion 11 renamed most user-facing packages: `@emotion/core` -> `@emotion/react`, `emotion` -> `@emotion/css`,
+      `emotion-theming` -> `@emotion/react`, `emotion-server` -> `@emotion/server`, `create-emotion` ->
+      `@emotion/css/create-instance`, `babel-plugin-emotion` -> `@emotion/babel-plugin`, `jest-emotion` ->
+      `@emotion/jest`.
+      - Install `@emotion/eslint-plugin`, add its Emotion 11 codemod rule, and run ESLint with `--fix` to rewrite
+        the imports.
+      - Install the new packages and remove the old ones once nothing imports them.
+    sources: ["https://emotion.sh/docs/emotion-11"]

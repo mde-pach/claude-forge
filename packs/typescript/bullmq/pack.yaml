@@ -1,6 +1,35 @@
-description: BullMQ queues and workers.
+description: BullMQ queues and workers (and the legacy Bull, for its move to BullMQ).
 when:
-  dep: {ecosystem: npm, name: bullmq}
+  # bull (maintenance mode per its README) too: it gets the move to BullMQ
+  dep: {ecosystem: npm, name: [bullmq, bull]}
 norms:
   - text: |
       BullMQ: the ioredis connection of a `Worker` is created with `maxRetriesPerRequest: null` (blocking commands must not fail after retries).
+    when:
+      dep: {ecosystem: npm, name: bullmq}
+migrations:
+  - name: bullmq-from-bull
+    from: Bull
+    to: BullMQ
+    when:
+      dep: {ecosystem: npm, name: bull}
+    guide: |
+      Bull is in maintenance mode (bug fixes only), and BullMQ is its rewrite. They are not compatible, so do not point BullMQ at Bull's queues.
+      - Create new queues for BullMQ (different queue names or a custom `prefix`). Run Bull and BullMQ workers side by side,
+        with producers adding only to the BullMQ queues, until the Bull queues are drained. Then remove them.
+      - `job.attemptsMade` counts every finished attempt in BullMQ (a first-try success is 1), only failures in Bull.
+    sources: ["https://docs.bullmq.io/guide/migrations/bull-to-bullmq", "https://github.com/OptimalBits/bull#readme"]
+  - name: bullmq-6
+    from: BullMQ 5
+    to: BullMQ 6
+    when:
+      dep: {ecosystem: npm, name: bullmq, version: "<6.0.0-0"}
+    guide: |
+      BullMQ 6 removes repeatable jobs and fails on their Redis data. Move to Job Schedulers while still on the latest 5.x:
+      - Replace `add(…, { repeat })`, `addBulk` with `repeat`, `getRepeatableJobs`, `removeRepeatable(ByKey)` and `Repeat`
+        with `upsertJobScheduler` / `getJobSchedulers` / `removeJobScheduler`. `repeat.utc: true` becomes `{ tz: 'UTC' }`.
+      - On v5, recreate each repeatable job as a scheduler, check it with `getJobSchedulers()`, remove the old entry,
+        and deploy v6 only when no legacy entries remain and every producer and worker uses schedulers.
+      - `debounce` is removed (use `deduplication`). `await queue.resume()`. Flow jobs without `jobId` get UUIDs.
+      - A custom telemetry implementation must provide `createGauge`. Job metrics say `state`, not `status`.
+    sources: ["https://docs.bullmq.io/guide/migrations/migrate-from-v5-to-v6"]

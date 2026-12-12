@@ -30,8 +30,9 @@ forge-sdk.workspace = true
 serde_json.workspace = true
 
 [target.'cfg(unix)'.dependencies]
-# Echo off while the person types a secret (the capability selector's key, 05.39).
-rustix = { workspace = true, features = ["termios"] }
+# Echo off while the person types a secret (the capability selector's key, 05.39); Forge's own CPU time in the debug
+# log (11.39).
+rustix = { workspace = true, features = ["termios", "time"] }
 
 [dev-dependencies]
 forge-tests = { path = "../forge-tests" }

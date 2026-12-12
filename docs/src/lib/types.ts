@@ -13,6 +13,7 @@ export interface DumpPack {
   rules: Record<string, Entry<RuleFile>>;
   policies: Record<string, Entry<PolicyFile>>;
   capabilities: Record<string, Entry<CapabilityFile>>;
+  catalogues: Record<string, Entry<CatalogueFile>>;
   setups: Record<string, Entry<SetupFile>>;
   roles: Record<string, Entry<Record<string, unknown>>>;
   tools: Record<string, Entry<ToolFile>>;
@@ -76,6 +77,15 @@ export interface CapabilityFile {
   threshold?: number;
 }
 
+export interface CatalogueFile {
+  description: string;
+  scope: { language: string; files?: string[] };
+  entry: { rule: unknown; name: string; constraints?: unknown };
+  reach: "project" | "inherited";
+  when?: Condition;
+  tests: { files: Record<string, string>; at: string; lists: string[] }[];
+}
+
 export interface SetupFile {
   title: string;
   why?: string;
@@ -93,6 +103,7 @@ export type Item<T> = T & { id: string; pack: string; file: string };
 export type Rule = Item<RuleFile>;
 export type Policy = Item<PolicyFile>;
 export type Capability = Item<CapabilityFile>;
+export type Catalogue = Item<CatalogueFile>;
 export type Setup = Item<SetupFile>;
 export type Tool = Item<ToolFile>;
 
@@ -109,6 +120,7 @@ export interface Pack {
   rules: Rule[];
   policies: Policy[];
   capabilities: Capability[];
+  catalogues: Catalogue[];
   setups: Setup[];
   tools: Tool[];
   roles: string[];

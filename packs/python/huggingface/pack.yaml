@@ -1,3 +1,35 @@
 description: Hugging Face model and dataset loading.
 when:
   dep: {ecosystem: pypi, name: [transformers, datasets, huggingface-hub, sentence-transformers, diffusers, peft, vllm]}
+migrations:
+  - name: huggingface-hub-1
+    from: huggingface_hub 0.x
+    to: huggingface_hub 1
+    when:
+      dep: {ecosystem: pypi, name: huggingface-hub, version: "<1.0.0"}
+    guide: |
+      - HTTP goes through `httpx`, not `requests`: catch `HfHubHTTPError` (not `requests` exceptions).
+      - `huggingface-cli` is removed: the `hf` command.
+      - `use_auth_token` is `token`; `resume_download`, `force_filename` and `local_dir_use_symlinks` are removed.
+      - `Repository` (use the HTTP API: `upload_folder`, `create_commit`), `HfFolder` (`login`/`get_token`) and
+        `InferenceApi` (`InferenceClient`) are removed; TensorFlow support is removed.
+    sources: ["https://huggingface.co/docs/huggingface_hub/concepts/migration"]
+  - name: huggingface-hub-2
+    from: huggingface_hub 1
+    to: huggingface_hub 2
+    when:
+      dep: {ecosystem: pypi, name: huggingface-hub, version: ">=1.0.0 <2.0.0"}
+    guide: |
+      huggingface_hub 2 uses `httpx2` and removes the APIs 1.x deprecated: fix 1.x's deprecation warnings first. Code that
+      handles HTTP errors imports them from `huggingface_hub.utils` (`get_session`, `httpx`), which works on 1.30 and 2.
+    sources: ["https://github.com/huggingface/huggingface_hub/blob/v2.0.0/docs/source/en/concepts/migration_v2.md"]
+  - name: transformers-5
+    from: transformers 4
+    to: transformers 5
+    when:
+      dep: {ecosystem: pypi, name: transformers, version: "<5.0.0"}
+    guide: |
+      - TensorFlow and Jax are removed: PyTorch only.
+      - Slow and fast tokenizers are one backend; `decode` decodes batches too (`batch_decode` merged into it);
+        `encode_plus` is deprecated for calling the tokenizer; `apply_chat_template` returns a `BatchEncoding`.
+    sources: ["https://github.com/huggingface/transformers/blob/main/MIGRATION_GUIDE_V5.md"]

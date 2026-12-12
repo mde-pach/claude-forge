@@ -1,0 +1,13 @@
+description: "FastAPI routers: add an endpoint to the router of its resource before creating another router."
+scope: {language: python}
+entry:
+  rule: {pattern: $NAME = APIRouter($$$)}
+  name: NAME
+reach: project
+tests:
+  - files:
+      app/users.py: "from fastapi import APIRouter\n\nrouter = APIRouter(prefix=\"/users\")\n"
+      app/billing/invoices.py: "from fastapi import APIRouter\n\ninvoices = APIRouter(prefix=\"/invoices\", tags=[\"billing\"])\n"
+      app/main.py: "from fastapi import FastAPI\n\napp = FastAPI()\n"
+    at: app/main.py
+    lists: [router, invoices]

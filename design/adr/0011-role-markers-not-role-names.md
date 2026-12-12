@@ -1,6 +1,6 @@
 # 11. The engine reads role markers, never role names
 
-Status: accepted (R0, 2026-12-05)
+Status: accepted (2026-12-05)
 
 ## Context
 The engine named roles (`tests`, `prose`, `excluded`, `env-files`, …) and rules like `forge/deleted-test` were

@@ -12,11 +12,33 @@ use forge_services::server::{Place, ServerName};
 use forge_services::start::Starter;
 
 use super::{Sources, because};
+use crate::catalogue::{Here, active};
 use crate::report::{
-    CapabilitiesSection, CapabilityLine, CommitCheck, RoleLine, RolePatternLine, ServerLine, SetupsSection, WhyLine,
+    CapabilitiesSection, CapabilityLine, CatalogueLine, CommitCheck, RoleLine, RolePatternLine, ServerLine,
+    SetupsSection, WhyLine,
 };
 
 impl Sources<'_, '_, '_> {
+    /// Each active catalogue with its reach and entry count (05.105).
+    pub(super) fn catalogues(&self) -> Vec<CatalogueLine> {
+        let Some(root) = self.loaded.root.as_deref() else {
+            return Vec::new();
+        };
+        let read = |p: &str| std::fs::read_to_string(root.join(p)).ok();
+        active(self.plan)
+            .into_iter()
+            .map(|c| {
+                let in_units = Here::active_in(self.plan, c.catalogue);
+                let here = Here { facts: self.plan.facts(), active: &in_units };
+                CatalogueLine {
+                    id: c.catalogue.id.to_string(),
+                    reach: c.catalogue.reach.into(),
+                    entries: here.count(c.catalogue, &read).unwrap_or(0),
+                }
+            })
+            .collect()
+    }
+
     pub(super) fn capabilities(&self) -> CapabilitiesSection {
         let caps = Capabilities::gather(self.plan);
         let world = self.ctx.world;
@@ -61,6 +83,7 @@ impl Sources<'_, '_, '_> {
                     (Placement::Inactive(Inactivity::Replaced(r)), _) => {
                         format!("replaced by {}", r.iter().map(|x| x.by.to_string()).collect::<Vec<_>>().join(", "))
                     }
+                    (Placement::Inactive(Inactivity::OutsideSpan(m)), _) => m.to_string(),
                     (Placement::Inactive(Inactivity::PackInactive(_)), _) => return None,
                 };
                 Some(WhyLine { id: c.capability.id.to_string(), why })
@@ -139,21 +162,11 @@ impl Sources<'_, '_, '_> {
             .map(|dir| (forge_services::types::client::label(&dir), ServerName::Types { unit: dir }))
             .map(|(label, name)| (name, label))
             .collect();
-        // The LSP hubs and MCP servers of the tools the plan resolves (06.119, R134).
+        // The MCP servers of the tools the plan resolves (06.119).
         let used: BTreeSet<&forge_core::ids::ToolId> = self.table.iter().map(|(t, _, _)| t).collect();
-        let mut lsp = BTreeSet::new();
         let mut mcp = BTreeSet::new();
         for tool in facts.catalog().tools().filter(|t| used.contains(&t.id)) {
-            let Some(serve) = tool.serve.as_ref() else {
-                continue;
-            };
-            lsp.extend(serve.lsp.iter().flat_map(|l| l.languages.iter().cloned()));
-            mcp.extend(serve.mcp.as_ref().map(|m| m.server.clone()));
-        }
-        for l in lsp {
-            if let Ok(language) = forge_core::ids::PathComponent::parse(&l) {
-                names.push((ServerName::Lsp { language }, format!("the {l} language server")));
-            }
+            mcp.extend(tool.serve.as_ref().and_then(|s| s.mcp.as_ref()).map(|m| m.server.clone()));
         }
         for m in mcp {
             if let Ok(server) = forge_core::ids::PathComponent::parse(&m) {

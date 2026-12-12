@@ -1,0 +1,52 @@
+description: "No transformers name that 5.0 removed: the TensorFlow and Flax classes (TFAutoModel*, TFPreTrainedModel, FlaxAutoModel*, FlaxPreTrainedModel: transformers is PyTorch only), AutoModelWithLMHead (use AutoModelForCausalLM, AutoModelForMaskedLM or AutoModelForSeq2SeqLM), AutoModelForVision2Seq (use AutoModelForImageTextToText), the Text2TextGeneration, Summarization and Translation pipelines (use a chat model with TextGenerationPipeline), and TRANSFORMERS_CACHE (use HF_HOME / huggingface_hub.constants.HF_HUB_CACHE)."
+# transformers MIGRATION_GUIDE_V5.md (v5.0.0); none of these names is in the 5.0.0 or 5.27.1 wheel, all are in
+# 4.57.1's source
+scope: {language: python}
+when:
+  dep: {ecosystem: pypi, name: transformers, version: '>=5.0.0'}
+enforce:
+  - tool:
+      tool: ruff
+      codes: [TID251]
+      settings:
+        lint:
+          flake8-tidy-imports:
+            banned-api:
+              transformers.TFAutoModel:
+                msg: removed in transformers 5 (PyTorch only); use transformers.AutoModel
+              transformers.TFAutoModelForSequenceClassification:
+                msg: removed in transformers 5 (PyTorch only); use transformers.AutoModelForSequenceClassification
+              transformers.TFAutoModelForCausalLM:
+                msg: removed in transformers 5 (PyTorch only); use transformers.AutoModelForCausalLM
+              transformers.TFAutoModelForSeq2SeqLM:
+                msg: removed in transformers 5 (PyTorch only); use transformers.AutoModelForSeq2SeqLM
+              transformers.TFPreTrainedModel:
+                msg: removed in transformers 5 (PyTorch only); use transformers.PreTrainedModel
+              transformers.FlaxAutoModel:
+                msg: removed in transformers 5 (PyTorch only); use transformers.AutoModel
+              transformers.FlaxAutoModelForCausalLM:
+                msg: removed in transformers 5 (PyTorch only); use transformers.AutoModelForCausalLM
+              transformers.FlaxPreTrainedModel:
+                msg: removed in transformers 5 (PyTorch only); use transformers.PreTrainedModel
+              transformers.AutoModelWithLMHead:
+                msg: removed in transformers 5; use AutoModelForCausalLM, AutoModelForMaskedLM or AutoModelForSeq2SeqLM
+              transformers.AutoModelForVision2Seq:
+                msg: removed in transformers 5; use transformers.AutoModelForImageTextToText
+              transformers.Text2TextGenerationPipeline:
+                msg: removed in transformers 5; use TextGenerationPipeline with a chat model
+              transformers.SummarizationPipeline:
+                msg: removed in transformers 5; use TextGenerationPipeline with a chat model
+              transformers.TranslationPipeline:
+                msg: removed in transformers 5; use TextGenerationPipeline with a chat model
+              transformers.TRANSFORMERS_CACHE:
+                msg: removed in transformers 5; use HF_HOME or huggingface_hub.constants.HF_HUB_CACHE
+tests:
+  match:
+    - files:
+        example.py: "from transformers import AutoModelWithLMHead\n\nmodel = AutoModelWithLMHead.from_pretrained(\"gpt2\")\n"
+    - files:
+        example.py: "from transformers import TFAutoModelForSequenceClassification\n\nmodel = TFAutoModelForSequenceClassification.from_pretrained(\"bert-base-uncased\")\n"
+  no_match:
+    - files:
+        example.py: "from transformers import AutoModelForCausalLM, AutoModelForImageTextToText\n\nmodel = AutoModelForCausalLM.from_pretrained(\"gpt2\")\nvlm = AutoModelForImageTextToText\n"
+  deps: [{ecosystem: pypi, name: transformers, version: 5.27.1}]

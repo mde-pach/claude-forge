@@ -1,4 +1,8 @@
 description: Python files are formatted with ruff.
+# Where the project formats with black, its black does (python/black/format).
+when:
+  not:
+    packs: [python/black]
 scope: {language: python}
 enforce:
   - run:

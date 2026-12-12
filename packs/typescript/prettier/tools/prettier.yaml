@@ -24,7 +24,22 @@ versions:
   verified: "3.9.10"
   ranges:
     - from: "2.1.0"
+      to: "3.0.0"
       source: "prettier CHANGELOG.md 2.1.0 / prettier.io/blog/2020/08/24/2.1.0.html: `--ignore-unknown` (#8829)"
+      ops:
+        "format-files": [--write, --ignore-unknown, '{files}']
+        "format-check": [--check]
+        "format": [--stdin-filepath, '{file}']
+      migration:
+        guide: |
+          Prettier 3 reformats most files: `trailingComma` defaults to `"all"`. Set `"trailingComma": "es5"` in the
+          Prettier config to keep 2.x output, or reformat the whole project in one commit of its own. Then:
+          - Files ignored by `.gitignore` are no longer formatted (`--ignore-path=.prettierignore` for the old behaviour).
+          - Plugins load with `import()`: `--plugin-search-dir` and `pluginSearchDirs` are removed; list them in `plugins`.
+          - `--loglevel` is `--log-level`; the API (`format`, `check`, …) returns promises; Node 14+.
+        sources: ["https://prettier.io/blog/2023/07/05/3.0.0.html"]
+    - from: "3.0.0"
+      source: "prettier.io/blog/2023/07/05/3.0.0.html: ESM, new defaults, `--loglevel` renamed `--log-level` (#13204); the flags Forge passes are unchanged"
       ops:
         "format-files": [--write, --ignore-unknown, '{files}']
         "format-check": [--check]
@@ -34,6 +49,7 @@ operations:
   "format-check": {rest: true}
   "format": {files: one, stdin: true, formats: true}
 usage: {exit: [1, 2], pattern: "^\\[error\\] Invalid --[a-zA-Z-]+ value"}
+errors: {stream: stderr, lines: '^\[error\]'}
 diagnostics:
   # lines about the whole run, not one finding: dropped from the findings
   summary:

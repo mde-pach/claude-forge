@@ -4,3 +4,17 @@ when:
     - files: ["firebase.json", ".firebaserc", "**/firebase.json"]
     - dep: {ecosystem: npm, name: [firebase, firebase-admin, firebase-functions, firebase-tools]}
     - dep: {ecosystem: pypi, name: [firebase-admin, firebase-functions]}
+migrations:
+  - name: firebase-functions-params
+    from: functions.config() (Runtime Config)
+    to: params and Cloud Secret Manager
+    when:
+      content: {files: ["**/*.js", "**/*.ts", "**/*.mjs", "**/*.cjs"], pattern: '\bfunctions\.config\(\)'}
+    guide: |
+      `functions.config()` is deprecated and removed in firebase-functions 7. After March 2027, deployments that use it fail.
+      - Run `firebase functions:config:export` to copy the Runtime Config into a Secret Manager secret (for example `RUNTIME_CONFIG`).
+      - In code, `const config = defineJsonSecret("RUNTIME_CONFIG")` (from `firebase-functions/params`). Bind it with
+        `{ secrets: [config] }` on every function that reads it, and read `config.value().someapi.key`.
+      - Non-secret values can be `defineString` / `defineInt` params instead.
+      - firebase-functions 7 also needs Node 18 and TypeScript 5 (ES2022 target), and renames the v1 `Event` type to `LegacyEvent`.
+    sources: ["https://firebase.google.com/docs/functions/config-env", "https://github.com/firebase/firebase-functions/releases/tag/v7.0.0"]

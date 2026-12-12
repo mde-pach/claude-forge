@@ -1,4 +1,4 @@
-# The world enters through forge-core's ports only (PLAN §6 rule 6). forge-core's port implementations allow these
+# The world enters through forge-core's ports only (ARCHITECTURE.md design rule 6). forge-core's port implementations allow these
 # with `#[expect(clippy::disallowed_methods)]` at the one place each is used.
 disallowed-methods = [
   { path = "std::env::var", reason = "read the environment once, in forge-core's Env port" },

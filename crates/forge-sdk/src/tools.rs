@@ -122,6 +122,8 @@ pub struct Passed {
     pub stdout: String,
     /// Its standard error.
     pub stderr: String,
+    /// Why it failed, as its output says (06.73), when it did.
+    pub reason: String,
 }
 
 impl Passed {
@@ -130,12 +132,9 @@ impl Passed {
         self.exit.is_some_and(|c| codes.contains(&c))
     }
 
-    /// Its last non-empty line of output, standard error first: what a failure says.
-    pub fn last_line(&self) -> &str {
-        [&self.stderr, &self.stdout]
-            .into_iter()
-            .find_map(|t| t.lines().rev().map(str::trim).find(|l| !l.is_empty()))
-            .unwrap_or("no output")
+    /// What a failure says: the tool's declared error lines, or its error output's last lines (06.73).
+    pub fn failure(&self) -> &str {
+        &self.reason
     }
 }
 

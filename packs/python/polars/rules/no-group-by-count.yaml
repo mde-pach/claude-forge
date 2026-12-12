@@ -1,0 +1,20 @@
+description: "No Polars method that 2.0 removed (AttributeError): DataFrame/LazyFrame melt (use unpivot(index=..., on=...)), with_row_count (use with_row_index; the column is \"index\"), approx_n_unique (use select(pl.all().approx_n_unique())), LazyFrame.fetch (use head(n).collect()), LazyFrame.profile, and group_by(...).count() (use len())."
+# docs.pola.rs/releases/upgrade/2/ "Removed" table; 1.0.0's wheel defines these methods, 2.0.0's and 2.2.0's do not
+scope: {language: python}
+when:
+  dep: {ecosystem: pypi, name: polars, version: '>=2.0.0'}
+enforce:
+  - ast-grep:
+      rule: {pattern: "$G.count()"}
+      where:
+        G: {type: {package: polars, name: [GroupBy, LazyGroupBy]}}
+tests:
+  match:
+    - files:
+        example.py: "import polars as pl\n\n\ndef sizes(df: pl.DataFrame) -> pl.DataFrame:\n    return df.group_by(\"region\").count()\n"
+  no_match:
+    - files:
+        example.py: "import polars as pl\n\n\ndef reshape(df: pl.DataFrame) -> pl.DataFrame:\n    return df.unpivot(index=[\"id\"], on=[\"a\", \"b\"]).with_row_index()\n\n\ndef sizes(df: pl.DataFrame) -> pl.DataFrame:\n    return df.group_by(\"region\").len()\n"
+    - files:
+        example.py: "import pandas as pd\n\n\ndef long(df: pd.DataFrame) -> pd.DataFrame:\n    return df.melt(id_vars=[\"id\"])\n"
+  deps: [{ecosystem: pypi, name: polars, version: 2.2.0}, {ecosystem: pypi, name: pandas, version: 3.1.0}]

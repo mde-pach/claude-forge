@@ -17,10 +17,8 @@ use forge_packs::model::ecosystem::Ecosystem;
 use forge_packs::model::support::{RoleMarker, Tool};
 use forge_packs::model::tool_serve::McpServe;
 use forge_packs::model::values::Polarity;
+use forge_sdk::Registry;
 use forge_sdk::tools::NoTools;
-use forge_sdk::types::Environment;
-use forge_sdk::{Ports, Registry};
-use forge_services::hub::{self, HubConfig};
 use forge_services::launch::Resolution;
 use forge_services::mcp::{self, McpConfig, McpInput};
 use forge_services::server::{Place, ServerName};
@@ -37,7 +35,7 @@ use crate::exit::{AppError, Exit};
 use crate::project::{Loaded, Target};
 use crate::wiring::FactsUnits;
 
-/// `forge serve <words>` (hidden, R37): runs the server the words name, prepared from the project's plan, until it
+/// `forge serve <words>` (hidden): runs the server the words name, prepared from the project's plan, until it
 /// ends.
 pub fn serve(ctx: &Context<'_>, words: &[String]) -> Result<Exit, AppError> {
     let target = ServeTarget::parse(words)?;
@@ -73,10 +71,6 @@ struct Prepared<'s, 'a, 'f, 'c> {
 impl Prepare for Prepared<'_, '_, '_, '_> {
     fn types(&mut self, unit: &str) -> Result<TypesConfig, ServiceError> {
         self.servers.types(&mut self.table, unit)
-    }
-
-    fn hub(&mut self, language: &PathComponent) -> Result<HubConfig, ServiceError> {
-        self.servers.hub(&mut self.table, language)
     }
 
     fn mcp(&mut self, server: &PathComponent) -> Result<McpConfig, ServiceError> {
@@ -142,43 +136,47 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
         let catalog = facts.catalog();
         let id = self.facts().units().owning(unit);
         let mut tools: Vec<&Tool> = Vec::new();
-        let mut asked = BTreeSet::new();
         for rule in self.plan.rules() {
-            for u in rule.units.iter().filter(|u| u.unit == id && u.asks_types()) {
-                if let Some(tool) = u.scope.language().and_then(|l| l.types.as_ref()).and_then(|(t, _)| catalog.tool(t))
-                    && !tools.iter().any(|t| t.id == tool.id)
-                {
-                    tools.push(tool);
+            for u in rule.units.iter().filter(|u| u.unit == id) {
+                for tool in u.type_tools(catalog).into_iter().filter_map(|t| catalog.tool(t)) {
+                    if !tools.iter().any(|t| t.id == tool.id) {
+                        tools.push(tool);
+                    }
                 }
-                asked.extend(u.enforcements.iter().flat_map(|e| e.enforcement.needs()).map(|n| n.name.clone()));
             }
         }
         let dir = facts.units().get(id).dir().to_owned();
-        let environment = |eco: &str| self.environment(&dir, eco);
         self.resolving(table, (id, &dir), |resolution| {
             let input = TypesInput {
                 root: self.root,
                 unit,
                 tools,
+                relayed: if id == UnitId::ROOT { self.relayed() } else { Vec::new() },
                 registry: self.registry,
                 resolution,
-                environment: &environment,
-                asked: &asked,
                 environment_files: self.environment_files(&dir),
                 files: facts.units().get(id).files().iter().map(|f| facts.units().get(id).path_of(f)).collect(),
-                ports: Ports::of(self.world, &NoTools),
             };
             types_config::prepare(input).map_err(|e| ServiceError::Unavailable(e.to_string()))
         })
     }
 
-    /// A language's LSP hub (06.133), at the root.
-    fn hub(&self, table: &mut ToolTable, language: &PathComponent) -> Result<HubConfig, ServiceError> {
-        let tool = hub::tool_for(self.facts().catalog().tools(), language.as_str())
-            .ok_or_else(|| ServiceError::Unknown(language.to_string()))?;
-        self.resolving(table, (UnitId::ROOT, ""), |mut resolution| {
-            hub::prepare(self.root.to_path_buf(), tool, language, &mut resolution)
-        })
+    /// The tools whose `serve.lsp` serves a language the project's MCP servers are given (06.141): the root unit's
+    /// type service relays their clients (06.133).
+    fn relayed(&self) -> Vec<&'f Tool> {
+        let catalog = self.facts().catalog();
+        let mut tools: Vec<&Tool> = Vec::new();
+        for language in catalog.tools().filter_map(mcp::mcp_of).flat_map(|m| self.holding(m)) {
+            let serves = |t: &&Tool| {
+                t.serve.as_ref().and_then(|s| s.lsp.as_ref()).is_some_and(|l| l.languages.contains(&language))
+            };
+            if let Some(tool) = catalog.tools().find(serves)
+                && !tools.iter().any(|t| t.id == tool.id)
+            {
+                tools.push(tool);
+            }
+        }
+        tools
     }
 
     /// An MCP server (06.138), with the languages that hold in the project (06.141).
@@ -226,25 +224,45 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
         out
     }
 
-    /// The MCP servers of the active tools with a server facet (10.32): their `.mcp.json` entry, files, tools and
-    /// plugin conflicts.
-    pub(crate) fn mcp_servers(&self, specs: &ToolSpecs) -> Vec<Server> {
-        let facts = self.facts();
+    /// The active tools with an MCP server facet whose server is set up (10.32: at least one of its languages
+    /// holds), with those languages.
+    fn mcp_holding(&self) -> Vec<(&'c Tool, &'c McpServe, Vec<String>)> {
         let active = self.plan.activation().active();
-        let name = self.root.file_name().map_or_else(|| "project".to_owned(), |n| n.to_string_lossy().into_owned());
-        facts
+        self.facts()
             .catalog()
             .tools()
             .filter(|t| t.provenance.owner.pack().is_none_or(|p| active.contains_key(p)))
             .filter_map(|tool| {
                 let section = tool.serve.as_ref()?.mcp.as_ref()?;
-                // 10.32 (177): set up only when at least one of its languages holds.
                 let holding = self.holding(section);
-                if holding.is_empty() {
-                    return None;
-                }
+                (!holding.is_empty()).then_some((tool, section, holding))
+            })
+            .collect()
+    }
+
+    /// The tools the MCP servers set up run on (06.99): each server's tool, and the tools Forge provides its holding
+    /// languages through.
+    pub(crate) fn mcp_pins(&self) -> Vec<ToolId> {
+        let mut out = Vec::new();
+        for (tool, section, holding) in self.mcp_holding() {
+            out.push(tool.id.clone());
+            let provided = section.languages.iter().filter(|l| holding.contains(&l.id));
+            out.extend(
+                provided.flat_map(|l| l.provider.forge().unwrap_or_default()).filter_map(|t| ToolId::parse(t).ok()),
+            );
+        }
+        out
+    }
+
+    /// The MCP servers of the active tools with a server facet (10.32): their `.mcp.json` entry, files, tools and
+    /// plugin conflicts.
+    pub(crate) fn mcp_servers(&self, specs: &ToolSpecs) -> Vec<Server> {
+        let name = self.root.file_name().map_or_else(|| "project".to_owned(), |n| n.to_string_lossy().into_owned());
+        self.mcp_holding()
+            .into_iter()
+            .map(|(tool, section, holding)| {
                 let tools = section.tools.as_ref();
-                Some(Server {
+                Server {
                     tool: tool.id.clone(),
                     tools: ServerTools {
                         server: section.server.clone(),
@@ -256,7 +274,7 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
                     // 10.33 (176): the runtime-state directories the facet names.
                     runtime: section.runtime.clone(),
                     conflicts: section.conflicts.as_ref().map(|c| c.plugins.clone()).unwrap_or_default(),
-                })
+                }
             })
             .collect()
     }
@@ -294,14 +312,23 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
         out
     }
 
-    /// The directory of an installed package (`node_modules/<name>`): under the ecosystem's environment of the unit
-    /// or a directory above it, holding the package's manifest.
+    /// The directory of an installed package (`node_modules/<name>`): in the unit's environment of the ecosystem
+    /// (03.70), its package directories when its probe gives some, else its root; then under the ecosystem's default
+    /// directory in each directory above the unit (a hoisted install).
     fn package_dir(&self, unit: &str, eco: &str, name: &str) -> Option<PathBuf> {
         let e = self.ecosystem(eco)?;
         let (env, installed) = (e.environment.as_ref()?, e.installed.as_ref()?);
-        Self::up(unit)
-            .into_iter()
-            .map(|d| env.prefix(self.root, &d).join(name))
+        let record = self.units.environments(unit).iter().find(|r| r.ecosystem == eco);
+        let own: Vec<PathBuf> = record
+            .map(|r| match r.values.get("packages") {
+                Some(dirs) => dirs.iter().map(PathBuf::from).collect(),
+                None => r.root.iter().cloned().collect(),
+            })
+            .unwrap_or_default();
+        let above = env.default_dir().map(|d| Self::up(unit).into_iter().map(move |u| self.root.join(u).join(d)));
+        own.into_iter()
+            .chain(above.into_iter().flatten())
+            .map(|d| d.join(name))
             .find(|p| p.join(&installed.manifest).is_file())
     }
 
@@ -324,39 +351,6 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
             DepVersion::Unreadable => None,
         }
     }
-
-    /// The project's installed environment of an ecosystem (its `environment` with a `runtime`), in the unit or a
-    /// directory above it: the interpreter, the prefix, the package directory and the version its name gives.
-    fn environment(&self, unit: &str, eco: &str) -> Option<Environment> {
-        let env = self.ecosystem(eco)?.environment.as_ref()?;
-        let runtime = env.runtime.as_ref()?;
-        let prefix = Self::up(unit).into_iter().map(|d| env.prefix(self.root, &d)).find(|p| env.is_at(p))?;
-        let exe = prefix.join(&env.bin).join(&runtime.exe);
-        let pattern = &runtime.packages;
-        let (version, packages) = installed_packages(&prefix, pattern)
-            .unwrap_or_else(|| (runtime.version.clone(), prefix.join(pattern.replace("{version}", &runtime.version))));
-        Some(Environment { exe, prefix, packages: vec![packages], version })
-    }
-}
-
-/// The package directory `pattern` names under `prefix` (`lib/python{version}/site-packages`), with the version
-/// its existing directory gives.
-fn installed_packages(prefix: &Path, pattern: &str) -> Option<(String, PathBuf)> {
-    let (head, tail) = pattern.split_once("{version}")?;
-    let (parent, before) = head.rsplit_once('/').unwrap_or(("", head));
-    let (after, rest) = tail.split_once('/').unwrap_or((tail, ""));
-    let entries = std::fs::read_dir(prefix.join(parent)).ok()?;
-    let mut found: Vec<(String, PathBuf)> = entries
-        .filter_map(Result::ok)
-        .filter_map(|e| {
-            let name = e.file_name().to_string_lossy().into_owned();
-            let version = name.strip_prefix(before)?.strip_suffix(after)?.to_owned();
-            let path = e.path().join(rest);
-            path.is_dir().then_some((version, path))
-        })
-        .collect();
-    found.sort();
-    found.pop()
 }
 
 /// A server's `.mcp.json` entry (10.32): Forge's `serve mcp` where Forge is installed, else the pinned server run

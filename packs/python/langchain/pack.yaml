@@ -1,3 +1,22 @@
 description: LangChain loaders, tools and serialization.
 when:
-  dep: {ecosystem: pypi, name: langchain-core}
+  # a project that declares only langchain (its langchain-core is transitive) is seen too
+  dep: {ecosystem: pypi, name: [langchain-core, langchain]}
+migrations:
+  - name: langchain-python-1
+    from: LangChain 0.x
+    to: LangChain 1
+    when:
+      any:
+        - dep: {ecosystem: pypi, name: langchain, version: "<1.0.0"}
+        - dep: {ecosystem: pypi, name: langchain-core, version: "<1.0.0"}
+    guide: |
+      langchain 1.0 and langchain-core 1.0 need Python 3.10 (3.11 from langchain 1.5 / langchain-core 1.8).
+      - The `langchain` namespace keeps only agents, messages, tools, chat models and embeddings. Legacy chains
+        (`LLMChain`, `ConversationChain`), retrievers, the indexing API, `hub` and the community re-exports move to
+        the `langchain-classic` package: install it and import from `langchain_classic` (e.g.
+        `from langchain_classic.chains import LLMChain`).
+      - Agents: `langgraph.prebuilt.create_react_agent` is replaced by `langchain.agents.create_agent`.
+      - APIs already deprecated for 1.0 are deleted. `message.text()` is a property (`message.text`).
+      - Custom chat models' `bind_tools` returns `Runnable[LanguageModelInput, AIMessage]`.
+    sources: ["https://docs.langchain.com/oss/python/migrate/langchain-v1"]

@@ -1,14 +1,121 @@
-description: React 19 components, shared by every React setup (Next.js, Astro islands, SPAs).
+description: React components, shared by every React setup (Next.js, Astro islands, SPAs); React 19's items where it is 19, older releases pointed to it.
 when:
-  dep: {ecosystem: npm, name: react, version: '>=19.0.0'}
+  # any React: an older one gets the version-neutral items and the move to 19 (05.107)
+  dep: {ecosystem: npm, name: react}
 norms:
   - text: |
       React 19: `ref` is a regular prop of function components; `forwardRef` is not needed.
+    when:
+      dep: {ecosystem: npm, name: react, version: '>=19.0.0'}
   - text: |
       Form actions use `useActionState` from `react` (not `useFormState` from `react-dom`); `act` comes from `react`, not `react-dom/test-utils`.
+    when:
+      dep: {ecosystem: npm, name: react, version: '>=19.0.0'}
   - text: |
       Function components have no `propTypes` or `defaultProps`: use TypeScript types and default parameter values; an object, array or function default is hoisted to a module constant.
+    when:
+      dep: {ecosystem: npm, name: react, version: '>=19.0.0'}
   - text: |
       `ReactDOM.render` is removed: use `createRoot` from `react-dom/client`.
+    when:
+      dep: {ecosystem: npm, name: react, version: '>=19.0.0'}
   - text: |
       Components follow the React Compiler's rules: no `setState` called synchronously in an effect, no ref read or written while rendering, no `Date.now()` / `Math.random()` while rendering; props are never assigned to.
+migrations:
+  - name: react-18
+    from: React 17
+    to: React 18
+    when:
+      dep: {ecosystem: npm, name: react, version: "<18.0.0"}
+    guide: |
+      - Upgrade `react` and `react-dom` (and `@types/react`, `@types/react-dom`) to 18 together.
+      - Render with `createRoot` from `react-dom/client` (and `hydrateRoot` for server rendering): `ReactDOM.render`
+        keeps React 17's behaviour and warns.
+      - Updates are batched everywhere, also in promises, timeouts and native handlers: code that read the DOM right
+        after a `setState` outside a React event may need `flushSync`.
+      - In development, Strict Mode mounts, unmounts and remounts each component once: effects need a cleanup.
+      - The TypeScript types require `children` to be declared in props.
+    sources: ["https://react.dev/blog/2022/03/08/react-18-upgrade-guide"]
+# React 18 -> 19 is the capability react-19-upgrade (the codemods and their review), which other capabilities
+# yield to by name
+  - name: enzyme-to-testing-library
+    from: Enzyme
+    to: React Testing Library
+    when:
+      dep: {ecosystem: npm, name: enzyme}
+    guide: |
+      Migrate incrementally: install `@testing-library/react` and `@testing-library/jest-dom` next to Enzyme and port
+      the tests one by one; there is no one-to-one mapping of Enzyme's API.
+      - `render` replaces `mount` (it renders sub-components; `shallow` has no equivalent); query through `screen`
+        (`getByRole`, `getByLabelText`), not `wrapper.find(selector)`.
+      - No `wrapper.update()`, and `act()` is rarely needed: Testing Library wraps its calls in `act()`.
+      - Events: `@testing-library/user-event` (`userEvent.setup()`), else `fireEvent`.
+      - Tests that use `instance()` or `state()` are rewritten to drive the component as a user would.
+      - Remove `enzyme` and its adapter once no test imports them.
+    sources: ["https://testing-library.com/docs/react-testing-library/migrate-from-enzyme"]
+  - name: from-create-react-app
+    from: Create React App (react-scripts)
+    to: a React framework (Next.js, React Router, Expo) or a build tool (Vite, Parcel, Rsbuild)
+    when:
+      dep: {ecosystem: npm, name: react-scripts}
+    guide: |
+      Create React App is deprecated and has no active maintainers. React recommends a framework; a build tool is the
+      choice when a framework does not fit. Every framework React recommends can still ship a client-only SPA.
+      - Next.js keeps a static SPA with `output: 'export'` in next.config: `public/index.html` becomes the root layout
+        (`<div id="root">{children}</div>`), and `REACT_APP_` variables become `NEXT_PUBLIC_`.
+      - Rsbuild: `npm remove react-scripts`, add `rsbuild.config.ts` with `pluginReact()` from
+        `@rsbuild/plugin-react`, and replace the `react-scripts start/build` scripts. `react-scripts test` has no
+        replacement; run Jest or Vitest directly.
+      - Remove `react-scripts` from package.json once the new build and tests pass.
+    sources:
+      - "https://react.dev/blog/2025/02/14/sunsetting-create-react-app"
+      - "https://nextjs.org/docs/app/guides/migrating/from-create-react-app"
+      - "https://rsbuild.dev/guide/migration/cra"
+  - name: tanstack-react-query-4
+    from: react-query 3
+    to: "@tanstack/react-query 4 (then 5)"
+    when:
+      dep: {ecosystem: npm, name: react-query}
+    guide: |
+      react-query was renamed: v4 and later ship only as `@tanstack/react-query` (devtools: `@tanstack/react-query-devtools`).
+      - Install `@tanstack/react-query`, then run the v4 import codemod:
+        `npx jscodeshift ./src --extensions=ts,tsx --parser=tsx --transform=./node_modules/@tanstack/react-query/codemods/v4/replace-import-specifier.js`
+        (TypeScript needs the tsx parser). It changes only imports; install the devtools package yourself and re-run
+        the formatter.
+      - Query and mutation keys must be arrays (the guide has a codemod for this too).
+      - The `idle` status is gone: a disabled query is `status: 'loading'` with `fetchStatus: 'idle'`.
+      - `undefined` is not a valid result for a successful query. By default queries and mutations need a network
+        connection to run.
+      - Remove `react-query` once nothing imports it; then follow TanStack's v5 guide.
+    sources: ["https://tanstack.com/query/v4/docs/framework/react/guides/migrating-to-react-query-4"]
+  - name: pragmatic-dnd-from-react-beautiful-dnd
+    from: react-beautiful-dnd 12 or 13
+    to: Pragmatic drag and drop (Atlassian)
+    when:
+      dep: {ecosystem: npm, name: react-beautiful-dnd}
+    guide: |
+      react-beautiful-dnd is deprecated on npm and its repository is archived. Atlassian moved to Pragmatic drag and
+      drop and lists the options: a fork of react-beautiful-dnd, another library (dnd-kit), a manual move to
+      Pragmatic drag and drop, or the automatic route below.
+      - Install `@atlaskit/pragmatic-drag-and-drop-react-beautiful-dnd-migration` (the react-beautiful-dnd@13 API on
+        top of Pragmatic drag and drop). The package does not support React 19 yet.
+      - Run `npx @atlaskit/codemod-cli --parser tsx --extensions ts,tsx,js <path>` and pick `adoption-from-rbd-12` or
+        `adoption-from-rbd-13`. Then resolve and remove the comments the codemod leaves.
+      - New drag and drop features use `@atlaskit/pragmatic-drag-and-drop` directly. A manual move gives the best result.
+    sources:
+      - "https://github.com/atlassian/react-beautiful-dnd/issues/2672"
+      - "https://atlassian.design/components/pragmatic-drag-and-drop/optional-packages/react-beautiful-dnd-migration/about"
+  - name: testing-library-from-react-test-renderer
+    from: react-test-renderer
+    to: React Testing Library (or React Native Testing Library)
+    when:
+      all:
+        - dep: {ecosystem: npm, name: react-test-renderer}
+        - dep: {ecosystem: npm, name: react, version: ">=19.0.0"}
+    guide: |
+      react-test-renderer is deprecated from React 19: `ReactTestRenderer.create()` and `ReactShallowRender.render()`
+      warn, and the package is no longer maintained and may break with new React features.
+      - Port tests to `@testing-library/react` (React Native: `@testing-library/react-native`), one file at a time.
+      - `react-test-renderer/shallow` is gone. Code that still needs the shallow renderer installs
+        `react-shallow-renderer` directly.
+    sources: ["https://react.dev/warnings/react-test-renderer"]

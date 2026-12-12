@@ -9,10 +9,8 @@
 - **Parent chain**: a pack's parent, that parent's parent, and so on up to its root pack.
 - **Bundled pack**: a pack of Forge's own `packs/` directory, built into the binary.
 - **Project pack**: a pack under the repository's `.forge/packs/`.
-- **Project layer**: the repository's `.forge/` directories that hold project rules and other project items outside any pack (`.forge/rules/`, `.forge/policies/`, `.forge/capabilities/`, `.forge/setups/`, `.forge/roles/`, `.forge/commands/`, `.forge/data/`).
+- **Project layer**: the repository's `.forge/` directories that hold project rules and other project items outside any pack (`.forge/rules/`, `.forge/policies/`, `.forge/capabilities/`, `.forge/catalogues/`, `.forge/setups/`, `.forge/roles/`, `.forge/commands/`, `.forge/data/`).
 - **Project rule**: a rule file in `.forge/rules/`; likewise project policy, capability, setup.
-- **Level**: where a pack applies: `project` (a repository, judged on its facts) or `user` (every repository of the person, without facts).
-- **User-level pack**: a pack whose level is `user`.
 - **File kind**: one of the closed list of files a pack may hold (Formats, "Layout").
 - **Item**: one definition in a pack: a rule, policy, capability, setup, role, tool, command model, norm, data key or code entry.
 - **Item id**: `<pack id>/<file stem>` for rules, policies, capabilities and setups; the file stem alone for roles, tools and command models.
@@ -34,7 +32,7 @@
 
 - **02.1** Forge loads every bundled pack and every project pack on each command that plans, checks or validates; the bundled set is the one built into the running binary.
 - **02.2** A pack's id is its directory path relative to `packs/` (bundled) or `.forge/packs/` (project); `pack.yaml` has no `id` field.
-- **02.3** A rule's id is `<pack id>/<file stem>` of `rules/<stem>.yaml`; the same holds for `policies/`, `capabilities/`, and `setups/<stem>/setup.yaml`.
+- **02.3** A rule's id is `<pack id>/<file stem>` of `rules/<stem>.yaml`; the same holds for `policies/`, `capabilities/`, `catalogues/`, and `setups/<stem>/setup.yaml`.
 - **02.4** A role's name, a tool's id and a command model's id are their file stems; each is defined in one pack only across all loaded packs. Ids are per kind: a role, a tool and a command model may share a stem.
 - **02.5** A rule and a policy with the same id are rejected: rules and policies share one namespace.
 - **02.6** Every id segment and every file stem matches `^[a-z][a-z0-9-]*$`; another is rejected.
@@ -56,9 +54,7 @@
 
 ### Levels
 
-- **02.17** A root pack's `level` defaults to `project`; a child pack takes its root pack's level, and a `level` field in a child's `pack.yaml` is rejected.
-- **02.18** A user-level pack has no `when` (rejected) and is active in every user-level plan; it is never active in a project-level plan.
-- **02.19** A user-level pack holding `rules/`, `setups/`, `roles/`, `ecosystem.yaml` or `norms` is rejected; a capability of a user-level pack whose `when` uses an atom other than `packs` is rejected.
+- **02.17** Every pack is a project's: no pack is active at user level (10.69).
 
 ### Replacement and overrides
 
@@ -70,7 +66,7 @@
 - **02.25** A project rule whose directory part names no loaded pack is rejected; a project-owned rule whose name equals a pack id is rejected.
 - **02.26** A project rule with a pack rule's id overrides it whole wherever that pack is active; `forge status` shows it as `overridden by .forge/rules/<path>`.
 - **02.27** A project rule belonging to a pack is active only where that pack is active, and `forge status` says why where it is not; a project-owned rule is active in every unit where its own `when` holds.
-- **02.28** Behaviours 02.24–02.27 hold alike for `.forge/policies/`, `.forge/capabilities/` and `.forge/setups/<path>/setup.yaml`.
+- **02.28** Behaviours 02.24–02.27 hold alike for `.forge/policies/`, `.forge/capabilities/`, `.forge/catalogues/` and `.forge/setups/<path>/setup.yaml`.
 - **02.29** `.forge/roles/<name>.yaml` and `.forge/commands/<id>.yaml` add a role or command model, or override the loaded one of that name.
 - **02.30** A project pack's `tools/<tool>.yaml` with a bundled tool's id overrides the bundled definition; two project packs defining one tool id are rejected.
 - **02.31** A key of `.forge/data/<name>.yaml` overrides that key of the packs' `data/<name>.yaml`, whole.
@@ -82,7 +78,7 @@
 
 ### Layout
 
-- **02.34** A pack directory holds only `pack.yaml`, `ecosystem.yaml`, the reserved directories `rules/`, `policies/`, `capabilities/`, `roles/`, `tools/`, `commands/`, `setups/`, `data/`, and child pack directories; any other file is rejected. `capabilities/` also holds each capability's recorded answers, `<name>.answers.json` (05.64), which the loader does not read.
+- **02.34** A pack directory holds only `pack.yaml`, `ecosystem.yaml`, the reserved directories `rules/`, `policies/`, `capabilities/`, `catalogues/`, `roles/`, `tools/`, `commands/`, `setups/`, `data/`, and child pack directories; any other file is rejected. `capabilities/` also holds each capability's recorded answers, `<name>.answers.json` (05.64), which the loader does not read.
 - **02.35** A non-reserved subdirectory without a `pack.yaml` is rejected; no pack, top-level or child, can be named after a reserved directory.
 - **02.36** Each `setups/<name>/` holds one `setup.yaml`; its other files are that setup's templates, read only by it.
 - **02.37** `data/<name>.yaml` of every loaded pack, active or not, are merged by top-level key into one value per data name; a key defined by two packs is rejected. A data file is a map (key → entry), and merging maps by key is the only way data combines: a table of records is a map keyed by each record's key (04.33), never a list.
@@ -138,10 +134,11 @@
 ```
 packs/<pack>[/<child>…]/              (bundled)    .forge/packs/<pack>[/<child>…]/   (project)
   pack.yaml                 required
-  ecosystem.yaml            ecosystems, facts, signals, dependency sources, locks, tool runs, workspaces, languages (chapter 03)
+  ecosystem.yaml            ecosystems, facts, signals, dependency sources, locks, environments, workspaces, languages (chapter 03)
   rules/<name>.yaml         one rule (chapter 04)
   policies/<name>.yaml      one policy (chapter 04)
   capabilities/<name>.yaml  one capability (chapter 05)
+  catalogues/<name>.yaml    one catalogue (chapter 05)
   roles/<name>.yaml         one file role (chapter 03)
   tools/<tool>.yaml         one tool (chapter 06)
   commands/<cmd>.yaml       one command model (chapter 06)
@@ -153,6 +150,7 @@ packs/<pack>[/<child>…]/              (bundled)    .forge/packs/<pack>[/<child
   rules/[<pack id>/]<name>.yaml
   policies/[<pack id>/]<name>.yaml
   capabilities/[<pack id>/]<name>.yaml
+  catalogues/[<pack id>/]<name>.yaml
   setups/[<pack id>/]<name>/setup.yaml
   roles/<name>.yaml
   commands/<cmd>.yaml
@@ -165,12 +163,12 @@ packs/<pack>[/<child>…]/              (bundled)    .forge/packs/<pack>[/<child
 | Field | Type | Required | Meaning |
 |---|---|---|---|
 | `description` | string | yes | One line: what the pack knows. |
-| `level` | `project` \| `user` | no (root only; default `project`) | The pack's level; rejected in a child. |
 | `when` | Condition (chapter 03) | no | The pack's own condition, at plan time; absent: always holds. |
-| `norms` | list of Norm | no | Text the agent reads while the pack is active (chapter 05, Formats); rejected in a user-level pack. |
+| `norms` | list of Norm | no | Text the agent reads while the pack is active (chapter 05, Formats). |
 | `code` | list of Code entry | no (bundled only) | The pack extensions bound to this pack. |
 | `settings` | Shape | no | The shape of the pack's section of `forge.yaml`'s `settings` (chapter 07). |
 | `tool_off` | list of Tool off | no | Tool diagnostics the pack switches off where it is active (chapter 04). |
+| `migrations` | list | no | `{name, from, to, when, guide, sources}`: moves to what Forge prefers that no tool file holds (05.107). |
 
 Code entry:
 
@@ -182,7 +180,7 @@ Code entry:
 | `data` | list of data name | no | Data the code reads. |
 | `roles` | list of role | no | File roles the code reads. |
 | `tools` | list of tool id | no | Tools the code runs. |
-| `shape` | `list` \| `table` \| `text` \| `pin` | `form` only | What a manifest entry read by this form looks like, for readers without the code. |
+| `shape` | `list` \| `table` \| `text` \| `value` \| `pin` | `form` only | What a manifest entry read by this form looks like, for readers without the code. |
 | `runs` | list of `after-edit` \| `turn-end` \| `commit` \| `pull-request` \| `full-report` | `check` only, no | The triggers the check runs at (08.66); absent: every one. |
 
 Shape (`settings`): a JSON Schema subset: `type` (`object`, `array`, `string`, `boolean`, `integer`), `description`, `enum`, `properties`, `items`, `minLength`. An object with `properties` takes no other key than `type: object` and `description`; its `type` is implied.
@@ -205,6 +203,7 @@ Tool off:
 | `names` | an ecosystem's `names` (chapter 03) | Normalises package names for comparison. |
 | `modules` | an ecosystem's `modules` (chapter 03) | Lists the modules an installed distribution provides. |
 | `prepare` | an environment's `base.prepare` (chapter 03) | Prepares a copy of the project's environment. |
+| `probe` | an environment's `probe` (chapter 03) | Turns the path a way found into an environment's root and values (03.69). |
 | `type-service` | a tool's `serve.types.code` (chapter 06) | Answers type questions through a language server it opens with the engine's language client. |
 | `setup-action` | a setup step (chapter 05) | Performs a setup step. |
 | `sandbox-value` | a sandbox policy value (chapter 04) | Finds a machine value a sandbox setting needs. |
@@ -219,11 +218,12 @@ Each item file's fields are defined in its chapter; the fields below are common.
 | `rules/<name>.yaml` | `description` (required), `scope`, `when` (run time), `unmet`, `severity`, `enforce` (required), `fix`, `hint`, `review`, `tests` (`match`, `no_match`, `deps`), `replaces` | chapter 04 |
 | `policies/<name>.yaml` | `description` (required), `when` (plan time), at least one of `permissions`, `guards`, `sandbox`, or `behaviour` alone, `review`, `os_notes`, `tests`, `replaces` | chapter 04 |
 | `capabilities/<name>.yaml` | `description` (required), `when` (plan time), `relevant`, `threshold`, `deliver`, `text`, `yields_to`, `replaces` | chapter 05 |
+| `catalogues/<name>.yaml` | `description` (required), `when` (plan time), `scope`, `entry`, `reach`, `tests`, `replaces` | chapter 05 |
 | `setups/<name>/setup.yaml` | `title` (required), `order`, `when` (plan time), `why`, `actions` (required), `replaces` | chapter 05 |
 | `roles/<name>.yaml` | `description` (required), `files`, `config`, `part_of` | chapter 03 |
 | `tools/<tool>.yaml` | `description` (required), `source`, `versions`, `config`, `audit`, `read`, `provision`, `serve` | chapter 06 |
 | `commands/<cmd>.yaml` | the command's model for the guard | chapter 06 |
-| `ecosystem.yaml` | `ecosystems`, `facts`, `signals`, `dependencies`, `locks`, `tool_runs`, `workspaces`, `libraries`, `publish`, `languages` | chapter 03 |
+| `ecosystem.yaml` | `ecosystems`, `facts`, `signals`, `dependencies`, `locks`, `environments`, `workspaces`, `libraries`, `publish`, `languages` | chapter 03 |
 
 `replaces`: list of ids of items of the same kind, each of a pack the item's pack composes (02.20–02.22).
 

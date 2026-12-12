@@ -30,6 +30,7 @@ versions:
 operations:
   "cruise-json": {rest: true, files: many}
 usage: {exit: [1], pattern: "^error: (unknown option|too many arguments|option .* argument missing|missing required argument)"}
+errors: {stream: stderr}
 read:
   cruise-json:
     files: top

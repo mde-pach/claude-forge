@@ -35,6 +35,7 @@ operations:
   "typecheck": {rest: true}
   "typecheck-build": {rest: true}
 usage: {exit: [1], pattern: "^error TS(5023|5025|5072|5073|6044|6046): "}
+errors: {stream: stdout, lines: 'error TS[0-9]+'}
 diagnostics:
   lines:
     - {pattern: '^(?P<path>[^\s:(]+)\((?P<line>[0-9]+),(?P<column>[0-9]+)\)'}

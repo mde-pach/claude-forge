@@ -3,11 +3,13 @@
 
 use std::collections::BTreeMap;
 
-use crate::ids::{CapabilityId, CodeName, CommandId, DataName, Decidable, PackId, RoleName, RuleId, SetupId, ToolId};
+use crate::ids::{
+    CapabilityId, CatalogueId, CodeName, CommandId, DataName, Decidable, PackId, RoleName, RuleId, SetupId, ToolId,
+};
 use crate::issues::Issues;
 use crate::model::code::{CodeEntry, CodeKind, Inventory};
 use crate::model::ecosystem::EcosystemIndex;
-use crate::model::items::{Capability, Pack, Policy, Rule, Setup};
+use crate::model::items::{Capability, Catalogue, Pack, Policy, Rule, Setup};
 use crate::model::support::{CommandModel, Data, Role, Tool};
 use crate::source::Inputs;
 
@@ -18,6 +20,7 @@ pub struct Catalog {
     pub(crate) rules: BTreeMap<RuleId, Rule>,
     pub(crate) policies: BTreeMap<RuleId, Policy>,
     pub(crate) capabilities: BTreeMap<CapabilityId, Capability>,
+    pub(crate) catalogues: BTreeMap<CatalogueId, Catalogue>,
     pub(crate) setups: BTreeMap<SetupId, Setup>,
     pub(crate) roles: BTreeMap<RoleName, Role>,
     pub(crate) tools: BTreeMap<ToolId, Tool>,
@@ -65,6 +68,10 @@ by_id! {
     capability,
     /// Every capability, by id.
     capabilities: CapabilityId => Capability;
+    /// A catalogue.
+    catalogue,
+    /// Every catalogue, by id.
+    catalogues: CatalogueId => Catalogue;
     /// A setup.
     setup,
     /// Every setup, by id.
@@ -137,6 +144,11 @@ impl Catalog {
             && self.capabilities.contains_key(&id)
         {
             return Ok(Some(Decidable::Capability(id)));
+        }
+        if let Ok(id) = CatalogueId::parse(text)
+            && self.catalogues.contains_key(&id)
+        {
+            return Ok(Some(Decidable::Catalogue(id)));
         }
         if let Ok(id) = SetupId::parse(text)
             && (self.setups.contains_key(&id) || self.tools.values().any(|t| t.include_setup().as_ref() == Some(&id)))

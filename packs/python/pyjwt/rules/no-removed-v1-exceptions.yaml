@@ -1,0 +1,34 @@
+description: "No PyJWT 1 exception alias that 2.0 removed: ExpiredSignature, InvalidAudience and InvalidIssuer are ExpiredSignatureError, InvalidAudienceError and InvalidIssuerError (catching the old name is an AttributeError when the except clause runs)."
+# PyJWT CHANGELOG.rst v2.0.0 "Dropped deprecated errors"; 1.7.1's jwt/exceptions.py defines the aliases, 2.0.0's
+# and 2.15.1's do not
+scope: {language: python}
+when:
+  dep: {ecosystem: pypi, name: pyjwt, version: '>=2.0.0'}
+enforce:
+  - tool:
+      tool: ruff
+      codes: [TID251]
+      settings:
+        lint:
+          flake8-tidy-imports:
+            banned-api:
+              jwt.ExpiredSignature:
+                msg: removed in PyJWT 2; use jwt.ExpiredSignatureError
+              jwt.InvalidAudience:
+                msg: removed in PyJWT 2; use jwt.InvalidAudienceError
+              jwt.InvalidIssuer:
+                msg: removed in PyJWT 2; use jwt.InvalidIssuerError
+              jwt.exceptions.ExpiredSignature:
+                msg: removed in PyJWT 2; use jwt.exceptions.ExpiredSignatureError
+              jwt.exceptions.InvalidAudience:
+                msg: removed in PyJWT 2; use jwt.exceptions.InvalidAudienceError
+              jwt.exceptions.InvalidIssuer:
+                msg: removed in PyJWT 2; use jwt.exceptions.InvalidIssuerError
+tests:
+  match:
+    - files:
+        example.py: "import jwt\n\n\ndef claims(token: str, key: str) -> dict:\n    try:\n        return jwt.decode(token, key, algorithms=[\"HS256\"])\n    except jwt.ExpiredSignature:\n        return {}\n"
+  no_match:
+    - files:
+        example.py: "import jwt\n\n\ndef claims(token: str, key: str) -> dict:\n    try:\n        return jwt.decode(token, key, algorithms=[\"HS256\"])\n    except jwt.ExpiredSignatureError:\n        return {}\n"
+  deps: [{ecosystem: pypi, name: pyjwt, version: 2.15.1}]

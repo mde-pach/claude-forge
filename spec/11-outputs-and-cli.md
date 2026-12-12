@@ -118,8 +118,8 @@ report of `forge check`, the exit codes, and every command and flag.
 
 ### Refusal to the agent
 
-- **11.30** Run from an agent's command (`CLAUDECODE` set, non-empty), every command except `hook`, `internal`,
-  `serve`, `types`, `use`, `pack validate`, `pack test` and `pack dump` prints `forge: This project's checks run by
+- **11.30** Run from an agent's command (`CLAUDECODE` set, non-empty), every command except `exec`, `hook`,
+  `internal`, `serve`, `types`, `use`, `pack validate`, `pack test` and `pack dump` prints `forge: This project's checks run by
   themselves after each edit and when you stop; they are not run by hand.` on stderr (11.13) and exits 2, before doing
   anything else.
 
@@ -141,14 +141,19 @@ report of `forge check`, the exit codes, and every command and flag.
 ### The command line
 
 - **11.34** The binary runs the same program as `forge` and as `claude-forge`.
-- **11.35** Every command first runs the version launcher (chapter 12), `serve` included, except `internal` and
-  `types`, which the running binary started for itself; `forge self …`, `--user` commands and user-level hooks run
+- **11.35** Every command first runs the version launcher (chapter 12), `serve` included, except `exec`, `internal`
+  and `types`, which the running binary started for itself; `forge self …`, `--user` commands and user-level hooks run
   the installed Forge (12.50, 12.51).
 - **11.36** A project-level command outside a git repository fails: `forge: not inside a git repository (use --user
   for the user-level setup)`, exit 2.
 - **11.37** `--user` and `--settings-local` together are a usage error.
 - **11.38** `forge pack dump` prints the loaded packs (bundled and project) as one JSON object, each pack with its
   manifest and every item of every kind; it is what the documentation site reads.
+- **11.39** With `FORGE_DEBUG` naming an absolute path, every command and hook appends to that file one JSON line
+  for each process it ran (`ran`, `args`, `cwd`, `exit`, `ms`, `stdout_bytes`, `stderr_bytes`, and the full `stdout`
+  and `stderr` of one that did not exit 0) and one for itself
+  when it ends (`forge`: its arguments, `exit`, `ms`, and `cpu_ms`, its own CPU time without the processes it ran,
+  where the system gives it), each with its `pid`; what it prints is unchanged.
 
 ## Formats
 
@@ -162,15 +167,16 @@ report of `forge check`, the exit codes, and every command and flag.
 | `forge explain <id>` | Renders the report for one item (11.21). | 11 |
 | `forge remove` | Applies an empty desired state: takes out exactly what the record holds. | 10 |
 | `forge check [--changed \| --since <ref> \| --all] [--rules <ids>] [--json]` | Runs the active rules on a change, or on the whole project (`--all`, the default), and prints the run report. | 08 |
-| `forge use <name>` | Prints an active capability's text (05.57). | 05 |
+| `forge use <name> [<path>]` | Prints an active capability's text (05.57), or an active catalogue's entries in reach of a path (05.99). | 05 |
 | `forge pack validate [<dir>] [--json]` | Loads the bundled and project packs (or `<dir>` as a packs directory) and prints every load issue and warning (02.58–02.61). | 02 |
-| `forge pack test [<id>…] [--json]` | Runs the test cases of every loaded rule and policy, or of the packs and items named (02.62–02.67). | 02 |
+| `forge pack test [<id>…] [--json]` | Runs the test cases of every loaded rule, policy and catalogue, or of the packs and items named (02.62–02.67). | 02 |
 | `forge pack dump` | Prints the loaded packs as JSON (11.38). | 02 |
 | `forge self update [--version <v>]` | Replaces the installed binary with a release. | 12 |
 | `forge hook [--user] <event>` | Hidden. Answers one Claude Code hook call, at project level or (`--user`) user level: input on stdin, response on stdout. | 09 |
 | `forge internal <function>` | Hidden. Runs an engine function or pack extension for an enforcement, typed JSON in and out. | 04 |
+| `forge exec <tool> <name> [<words>]` | Hidden. The agent's own call of a tool's executable `name`, as its launcher on the session's `PATH` runs it (06.102). | 06 |
 | `forge serve types [<unit>]` | Hidden. Runs a unit's type service (06.124); no `<unit>` is the repository root. `forge serve` is the one command that starts every supervised server. | 06 |
-| `forge serve lsp <language> [--hub]` | Hidden. The stdio proxy to the repository's language-server hub (06.133); with `--hub`, the hub itself, as the proxy starts it. | 06 |
+| `forge serve lsp <language>` | Hidden. An LSP client's stdio relay to the server the root unit's type service runs for the language (06.133). | 06 |
 | `forge serve mcp <server>` | Hidden. A bundled tool's MCP server for Claude Code, as `.mcp.json` names it (06.138). | 06 |
 | `forge types <op>` | Hidden. Asks the unit's running type service one question (06 Formats, "Type service requests"), JSON in and out. | 06 |
 
@@ -210,13 +216,14 @@ In this order, as text heading and JSON key:
 |---|---|---|
 | `forge` | `forge <version>: <level> level, <base>`, then `applied with forge <v>` or `not applied yet (run forge apply)` | `version`, `level`, `base`, `applied_with` |
 | `counts` | `Rules: <active> active, <enforced> enforced here, <not_enforced> not enforced here` | `active`, `enforced`, `not_enforced` |
-| `packs` | `Packs:` and `<id> (<reasons>)`; inactive ones as `<id>: not active (<why>)` | active packs with reasons (`when` with its units and reason, `forge.yaml`, `user level`); inactive packs that `forge.yaml` removes or whose parent is active |
+| `packs` | `Packs:` and `<id> (<reasons>)`; inactive ones as `<id>: not active (<why>)` | active packs with reasons (`when` with its units and reason, `forge.yaml`); inactive packs that `forge.yaml` removes or whose parent is active |
 | `rules` | `Rules:` and each rule with its decision and one line per enforcement | rules and policies: `id`, `kind`, `origin` (`bundled`, `project`), `decision`, `units`, `enforcements` (each `kind`, `enforced`, `why`, `audit`), `replaces`, `replaced_by`, `overridden_by` |
 | `undecided` | `Undecided:` | item ids |
 | `personal` | `Personal:` | items left to each person, each with `taken` |
 | `off` | `Off:` and `<id>: <reason>` | item ids with reasons |
 | `not_applicable` | `Not applicable here:` and `<id>: <why>` | active rules whose run-time condition does not hold here, with the condition's reason |
 | `capabilities` | `Capabilities (<selector state>):` and one line per capability | `selector` (`on` or why not), each active capability's `id`, `delivery`, `selected`, `decided`, `loaded`; inactive ones with `why` |
+| `catalogues` | `Catalogues:` and `<id> (<reach>): <n> entries` | each active catalogue's `id`, `reach`, `entries` (05.105) |
 | `setups` | `Setups (forge apply proposes them):` and `<id>: <what>`, or `Setups: complete` | open setups; a declined include setup's `config` note (05.90) |
 | `roles` | `Roles:` and `<role>: <patterns>` | effective patterns and where each came from (pack, tool config, `forge.yaml`) |
 | `audits` | `Audits:` | each audited enforcement: its audit status (`satisfied`, `unsatisfied`, `skipped`, `unavailable`), with why |
@@ -231,8 +238,9 @@ In this order, as text heading and JSON key:
 ### Report JSON
 
 `forge status --json` prints one object holding every section's key, in the order above (`capabilities` only when a
-capability is active); `forge explain <id> --json` prints `file` (the item's file, as shown), `text` (its content)
-and then only the sections that have an entry about the item; `forge diff --json` prints `changes` and `drift`.
+capability is active, `catalogues` only when a catalogue is); `forge explain <id> --json` prints `file` (the item's
+file, as shown), `text` (its content) and then only the sections that have an entry about the item; `forge diff
+--json` prints `changes` and `drift`.
 Fields marked `?` are left out when they have no value; `null` is written where the shape says so. `<unit>` is a
 unit's repository-relative directory, `""` for the root.
 
@@ -247,6 +255,7 @@ unit's repository-relative directory, `""` for the root.
 | `off` | list of `{"id": str, "why": str}` |
 | `not_applicable` | list of `{"id": str, "why": str}` |
 | `capabilities` | `{"selector": str, "active": [{"id": str, "delivery": "inject" \| "on-demand", "selected": int, "decided": int, "loaded": int}], "inactive": [{"id": str, "why": str}]}` |
+| `catalogues` | `[{"id": str, "reach": "project" \| "inherited", "entries": int}]` |
 | `setups` | `{"open": [{"id": str, "why": str}], "notes": [str]}` (`why`: the setup's `<what>`; `notes`: the `config` notes' texts, 05.90) |
 | `roles` | list of `{"role": str, "patterns": [{"pattern": str, "from": str}]}` |
 | `audits` | list of `{"rule": str, "tool": str, "status": "satisfied" \| "unsatisfied" \| "skipped" \| "unavailable", "why"?: str}` |
@@ -260,7 +269,7 @@ unit's repository-relative directory, `""` for the root.
 
 `<note>` is `{"kind": <note kind>, "about": str \| null, "text": str}` (`about`: the rule, policy, capability, setup
 or tool id the note is about). `decision` is one of `project`, `undecided`, `personal`, `personal, taken`,
-`off: <reason>`, and `user` at user level (07.5). An enforcement's `kind` is its key (`grep`, `ast-grep`, `keys`,
+`off: <reason>`. An enforcement's `kind` is its key (`grep`, `ast-grep`, `keys`,
 `files`, `run`), or `tool <tool>` for a `tool` enforcement; a policy's `units` and `enforcements` are empty lists.
 A change's `path` is the file's path, followed by ` (this machine, not committed)` for a machine artifact;
 `ownership` is one of `owned`, `entry`, `block`, `included`, `runtime`; `kind` is its edits joined by `, `, each
@@ -292,6 +301,7 @@ Forge reads its environment once, at start.
 | `FORGE_ASK_REVIEW` | `always` / `never`: where an ask is routed. | 09 |
 | `FORGE_EDIT_TYPECHECK` | `always` / `never`: the type check after an edit. | 09 |
 | `FORGE_SNAPSHOT_TIMEOUT` | The Bash snapshot's budget. | 09 |
+| `FORGE_DEBUG` | An absolute path: the debug log (11.39). | 11 |
 | `FORGE_SERVERS` | `off`: no server of any kind is started (06.119). | 06, 09 |
 | `HTTPS_PROXY`, `ALL_PROXY`, `NO_PROXY` | Proxies for every download. | 06, 12 |
 | the selector configuration's `key_variable` | Read by `forge apply --user` only, for the capability selector's key (05.39); never by a hook. | 05 |

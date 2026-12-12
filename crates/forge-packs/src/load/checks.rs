@@ -305,3 +305,38 @@ fn tests(w: &wr::RuleFile, s: &Subject<'_>, ctx: &mut Ctx<'_>) {
         Some(_) => {}
     }
 }
+
+/// 06.158: an item that talks about a tool of its pack without running it names it. The tools whose id `text` holds
+/// as a word (any case) that `named` lacks, of those held by `pack` or a pack above it whose release a project's
+/// dependencies give (`packages` and `versions`: the tools whose span can set an item aside).
+pub(crate) fn unnamed_tools<'t>(
+    text: &str,
+    named: &[&ToolId],
+    pack: Option<&crate::ids::PackId>,
+    tools: &'t BTreeMap<ToolId, Tool>,
+) -> Vec<&'t ToolId> {
+    let Some(pack) = pack.map(|p| format!("{p}/")) else { return Vec::new() };
+    let of_pack = |t: &Tool| t.provenance.owner.pack().is_some_and(|tp| pack.starts_with(&format!("{tp}/")));
+    let lower = text.to_lowercase();
+    let word = |id: &str| {
+        let edge = |c: Option<char>| c.is_none_or(|c| !(c.is_alphanumeric() || c == '-' || c == '_'));
+        lower
+            .match_indices(id)
+            .any(|(at, _)| edge(lower[..at].chars().next_back()) && edge(lower[at + id.len()..].chars().next()))
+    };
+    tools
+        .values()
+        .filter(|t| !t.packages.is_empty() && t.versions.is_some() && of_pack(t))
+        .filter(|t| !named.contains(&&t.id) && word(t.id.as_str()))
+        .map(|t| &t.id)
+        .collect()
+}
+
+/// The issue of an item that names `missing` in its text without naming them in `tools` (06.158).
+pub(crate) fn unnamed_issue(missing: &[&ToolId]) -> String {
+    let list: Vec<&str> = missing.iter().map(|t| t.as_str()).collect();
+    format!(
+        "it talks about {}: it names them in `tools`, so the tools' version spans apply to it (06.158)",
+        list.join(", ")
+    )
+}

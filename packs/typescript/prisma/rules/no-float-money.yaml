@@ -18,3 +18,4 @@ tests:
         example.prisma: "model Rating {\n  id         Int   @id\n  taxRate    Float\n  totalScore Float\n  weight     Float\n}\n"
     - files:
         example.prisma: "model Product {\n  id    Int   @id\n  // price Float was replaced by priceCents\n  priceCents Int\n}\n"
+tools: [prisma]

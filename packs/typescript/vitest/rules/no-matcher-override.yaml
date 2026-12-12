@@ -31,3 +31,4 @@ tests:
     - files:
         example.test.ts: "const registry = { extend(o: object) { return o; } };\n\nregistry.extend({ toEqual: () => true });\n"
   deps: [{ecosystem: npm, name: vitest, version: "5.0.4"}]
+tools: [vitest]

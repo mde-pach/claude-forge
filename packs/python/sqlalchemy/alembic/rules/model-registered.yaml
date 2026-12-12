@@ -45,3 +45,4 @@ tests:
       files:
         app/models/mixins.py: "class TimestampMixin:\n    created_at: Mapped[datetime] = mapped_column(server_default=func.now())\n"
   deps: [{ecosystem: pypi, name: sqlalchemy, version: 2.0.59}]
+tools: [alembic]

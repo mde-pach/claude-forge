@@ -9,3 +9,4 @@ enforce:
       whole:
         shell: '{op:mikro-orm/migrate} && {op:mikro-orm/migrations-check}'
       timeout: 180
+tools: [mikro-orm]

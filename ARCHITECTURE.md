@@ -20,10 +20,10 @@ Wire ─► Catalog ─► ProjectFacts ─► Activation ─► Plan ─► Run
 | Catalog | Every loaded pack and item, validated once: interned ids, the one Condition AST, typed code references. Load issues carry file and JSON pointer. | `forge-packs` |
 | ProjectFacts | Units (the root and workspace packages), repository files, file roles, dependencies, facts, each with the time it may be read. | `forge-model` |
 | Activation | Where each pack is active and why, as a reason tree (nested packs: a child only where its parent is). | `forge-model` |
-| Plan | Compiled rules and policies with their decisions (`project`, `personal`, `off`) and placement per unit. | `forge-model` |
+| Plan | Compiled rules, policies, capabilities and catalogues with their decisions (`project`, `personal`, `off`) and placement per unit. | `forge-model` |
 | Run | One trigger (after an edit, the end of a turn, a commit, a pull request, the full report) under its run policy: the change and its base, one rule run per rule, phases in order. | `forge-check` |
 | Disposition | What each candidate finding becomes, decided in one place: blocking, advice, accepted, attributed elsewhere, dropped. | `forge-check` |
-| Output | A finding (for the agent), a note (for the person) or a capability (for the agent, before work), rendered at the edge: hook JSON, the report, the terminal. | `forge-app`, `forge-cli` |
+| Output | A finding (for the agent), a note (for the person), a capability (for the agent, before work) or a catalogue (for the agent, after an edit adds to it), rendered at the edge: hook JSON, the report, the terminal. | `forge-app`, `forge-cli` |
 
 Beside the pipeline:
 
@@ -49,10 +49,10 @@ Layers point down only: a crate depends only on crates of lower layers.
 | 3 | `forge-ecosystems`, `forge-extensions` | Pack code: ecosystem readers (locks, manifests), pack extensions. | Depend on `forge-sdk` and `forge-core` only. |
 | 4 | `forge-tools` | ToolSpec → ToolResolver → ToolTable, invocation, readers, config dialects and layers, provisioning. | Every external tool runs through it. |
 | 4 | `forge-services` | Supervised servers: the type service, the LSP hub, MCP servers. | One lifecycle for every server. |
-| 4 | `forge-check` | The Run: triggers, the run policy, bases and turn snapshots, executors, rule runs, attribution, dispositions. | |
+| 4 | `forge-check` | The Run: triggers, the run policy, bases and turn snapshots, executors, rule runs, attribution, dispositions; a catalogue's entries (`catalogue`: the entry reader on the linked ast-grep, reach and order). | |
 | 4 | `forge-capabilities` | Triggers, gates, the capability selector port and its configured implementation. | No vendor client or model pin in code. |
 | 4 | `forge-apply` | Desired, Actual, Record, ChangeSet, Ownership, the one writer, the generated files. | The only writer of files Forge owns. |
-| 5 | `forge-app` | Use cases: apply, status/explain/diff (one report model), remove, setups, pack validate/test/dump, use, and the session (`hook`: HookEvent, scope, the session store, the turn, `decide` → response and effects, budgets). | Claude Code is known only in its `host` module: tool names, hook JSON, hook entries, transcript. |
+| 5 | `forge-app` | Use cases: apply, status/explain/diff (one report model), remove, setups, pack validate/test/dump, use (a capability's text or a catalogue's listing), and the session (`hook`: HookEvent, scope, the session store, the turn, `decide` → response and effects, budgets). | Claude Code is known only in its `host` module: tool names, hook JSON, hook entries, transcript. |
 | — | `forge-launcher` | The version launcher: runs the Forge version the record pins. | A small separate binary. |
 | 6 | `forge-cli` | clap and the composition root: builds the World and the registries. | No logic of its own. |
 | — | `forge-tests` | The behaviour suite. | Only the binary and the hook protocol. |
@@ -72,4 +72,24 @@ Layers point down only: a crate depends only on crates of lower layers.
    tool names, hook JSON and transcript are known only in forge-app's `host` module.
 8. No compatibility code. No unit tests or doctests in library crates: behaviour is tested through the binary.
 
-The full list of design rules is [`design/rework/PLAN.md`](design/rework/PLAN.md) §6.
+## Design rules
+
+Every crate follows them, and every review checks them. The ones a lint or a script can check are enforced: clippy
+(`[workspace.lints]` in `Cargo.toml`, `clippy.toml`) and `scripts/ci/architecture.py` in CI.
+
+1. Parse, don't validate: wire → domain once, at load; downstream never sees a wire type.
+2. One decision, one function, one value; its output carries the reason; nobody re-derives it or branches on reason text.
+3. A new case is a variant, a table cell or pack data — never an inline `if` on a mode, stage or name.
+4. No booleans or `Option`s for meaning (`user: bool` → `Level`; `Option<Vec>` "everywhere" → `Where`).
+5. Make the impossible unrepresentable; no catch-all arms for kinds that "cannot be there".
+6. The world enters through ports, once. No `std::env::var`, `Command::new`, HTTP client, `Home::from_env`, clock in library crates (clippy `disallowed_methods`).
+7. Failures stay typed until rendered at the edge; never match on note kinds or message text.
+8. Processes exchange typed JSON, never prose to re-parse. Text parsing only for third-party tool output, its quirks in tool data.
+9. State has one type and one owner; a file's existence never carries meaning by itself; one reader per on-disk format.
+10. Lifecycles (Run, Turn, Review, Install, Service) are state enums with one transition function.
+11. Every apply write is a `Change` with an `Ownership`; remove has no code of its own.
+12. Decision code returns effects; the runtime performs them.
+13. Numbers are policy (RunPolicy, PhaseTraits, Budgets), never bare literals in logic.
+14. The engine names kinds; packs name things. No pack/tool/language/role literal in engine crates.
+15. A fix goes to the concept that owns the decision; commit messages name the concept.
+16. No compatibility branches, no dead code, `unreachable_pub`; `thiserror` enums per library crate, `anyhow` only in the binary.

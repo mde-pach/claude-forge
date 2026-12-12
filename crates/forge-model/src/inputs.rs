@@ -7,7 +7,6 @@ use std::collections::BTreeSet;
 use forge_core::glob::{Dialect, Glob};
 use forge_packs::Catalog;
 use forge_packs::model::condition::Atom;
-use forge_packs::model::items::Activation;
 use forge_packs::model::values::Polarity;
 
 use crate::files::RepoFiles;
@@ -43,9 +42,7 @@ impl ConditionInputs {
             }
         };
         for pack in catalog.packs() {
-            if let Activation::When(c) = &pack.activation {
-                add(c.atoms());
-            }
+            add(pack.when.atoms());
             for norm in &pack.norms {
                 add(norm.when.atoms());
             }

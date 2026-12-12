@@ -1,3 +1,49 @@
 description: Laravel applications, run through artisan.
 when:
   content: {files: [composer.json], pattern: '"laravel/framework"\s*:'}
+migrations:
+  - name: laravel-11
+    from: Laravel 10
+    to: Laravel 11
+    when:
+      content: {files: [composer.json], pattern: '"laravel/framework"\s*:\s*"[\^~]?10\.'}
+    guide: |
+      Laravel 11 needs PHP 8.2.0 and curl 7.34.0 or later.
+      - composer.json: `laravel/framework` ^11.0, `nunomaduro/collision` ^8.1 (and the other packages the upgrade
+        guide lists).
+      - Keep the Laravel 10 application structure: Laravel 11 supports it, and the guide advises against moving it.
+      - A migration that modifies a column restates every modifier it keeps (`unsigned`, `default`, `comment`);
+        the missing ones are dropped.
+      - Doctrine DBAL is gone: use `Schema::getTables()`, `getColumns()`, `getIndexes()`, `getForeignKeys()`.
+    sources: ["https://laravel.com/docs/11.x/upgrade"]
+  - name: laravel-12
+    from: Laravel 11
+    to: Laravel 12
+    when:
+      content: {files: [composer.json], pattern: '"laravel/framework"\s*:\s*"[\^~]?11\.'}
+    guide: |
+      Laravel 12 runs on PHP 8.2 to 8.5.
+      - composer.json: `laravel/framework` ^12.0, `phpunit/phpunit` ^11.0, `pestphp/pest` ^3.0; Carbon 2 is no
+        longer supported (Carbon 3).
+      - `HasUuids` now makes UUIDv7; models that need the old UUIDv4 strings use `HasVersion4Uuids`.
+      - Without an explicit `local` disk, `Storage::disk('local')` is rooted at `storage/app/private`.
+      - The `image` validation rule rejects SVG unless allowed (`image:allow_svg`).
+    sources: ["https://laravel.com/docs/12.x/upgrade", "https://laravel.com/docs/13.x/releases"]
+  - name: laravel-13
+    from: Laravel 12
+    to: Laravel 13
+    when:
+      content: {files: [composer.json], pattern: '"laravel/framework"\s*:\s*"[\^~]?12\.'}
+    guide: |
+      Laravel 13 runs on PHP 8.3 to 8.6. With Laravel Boost ^2.0 installed, its `/upgrade-laravel-v13` command
+      guides the upgrade.
+      - composer.json: `laravel/framework` ^13.0, `laravel/tinker` ^3.0, `phpunit/phpunit` ^12.0,
+        `pestphp/pest` ^4.0.
+      - The CSRF middleware is `PreventRequestForgery`; `VerifyCsrfToken` and `ValidateCsrfToken` remain as
+        deprecated aliases: update direct references (route and test exclusions).
+      - The cache config's `serializable_classes` defaults to false: list the classes the app stores in cache as
+        PHP objects.
+      - Default cache, Redis and session-cookie names are now hyphenated; set CACHE_PREFIX, REDIS_PREFIX and
+        SESSION_COOKIE to keep the old ones.
+      - On MySQL and MariaDB, `upsert` throws when `uniqueBy` is empty.
+    sources: ["https://laravel.com/docs/13.x/upgrade", "https://laravel.com/docs/13.x/releases"]

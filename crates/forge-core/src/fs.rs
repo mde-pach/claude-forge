@@ -1,4 +1,4 @@
-//! File writes that readers never see half-done: a temporary sibling, then a rename.
+//! File writes that readers never see half-done: a temporary sibling, then a rename; copies with texts replaced.
 
 use std::fs;
 use std::io::{self, Write};
@@ -57,4 +57,40 @@ pub fn write_atomic_mode(path: &Path, bytes: &[u8], mode: Mode) -> Result<(), Wr
 /// Whether `path` is a regular file with an execute bit.
 pub fn is_executable(path: &Path) -> bool {
     fs::metadata(path).is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
+}
+
+/// Copies `src` to `dst` (its directory made) with each `from` of `texts` replaced by its `to`, on the file's bytes:
+/// a file that is not UTF-8 is copied as well, its matching bytes replaced the same way.
+pub fn copy_replacing<'t>(
+    src: &Path,
+    dst: &Path,
+    texts: impl IntoIterator<Item = (&'t str, &'t str)>,
+) -> Result<(), (PathBuf, io::Error)> {
+    let mut bytes = fs::read(src).map_err(|e| (src.to_path_buf(), e))?;
+    for (from, to) in texts {
+        bytes = replace_bytes(&bytes, from.as_bytes(), to.as_bytes());
+    }
+    if let Some(d) = dst.parent() {
+        fs::create_dir_all(d).map_err(|e| (d.to_path_buf(), e))?;
+    }
+    fs::write(dst, bytes).map_err(|e| (dst.to_path_buf(), e))
+}
+
+/// `haystack` with every non-overlapping `from`, left to right, replaced by `to`.
+fn replace_bytes(haystack: &[u8], from: &[u8], to: &[u8]) -> Vec<u8> {
+    if from.is_empty() {
+        return haystack.to_vec();
+    }
+    let mut out = Vec::with_capacity(haystack.len());
+    let mut i = 0;
+    while i < haystack.len() {
+        if haystack[i..].starts_with(from) {
+            out.extend_from_slice(to);
+            i += from.len();
+        } else {
+            out.push(haystack[i]);
+            i += 1;
+        }
+    }
+    out
 }

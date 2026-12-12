@@ -77,7 +77,7 @@ pub fn command_of(launchable: &Launchable, args: &[String]) -> (Vec<String>, Val
     (cmd, version)
 }
 
-/// The one path an available candidate names (a hub `paths` entry): the file, or the tool's executable.
+/// The one path an available candidate names (a server's `paths` entry): the file, or the tool's executable.
 pub fn path_of(launchable: &Launchable) -> String {
     match launchable {
         Launchable::Tool { file: Some(f), .. } | Launchable::File(f) => f.to_string_lossy().into_owned(),
@@ -101,14 +101,4 @@ pub fn unavailable(no: NoLaunch, missing: &str, version: Option<&Version>) -> St
 /// `{name}` placeholders of `template` filled from `values`; unknown ones kept.
 pub(crate) fn fill(template: &str, values: &[(String, String)]) -> String {
     forge_core::template::render(template, |n| values.iter().find(|(k, _)| k == n).map(|(_, v)| v.clone()))
-}
-
-/// [`fill`] through every string of a JSON value.
-pub(crate) fn fill_json(v: &Value, values: &[(String, String)]) -> Value {
-    match v {
-        Value::String(s) => Value::String(fill(s, values)),
-        Value::Array(a) => Value::Array(a.iter().map(|x| fill_json(x, values)).collect()),
-        Value::Object(m) => Value::Object(m.iter().map(|(k, x)| (k.clone(), fill_json(x, values))).collect()),
-        x => x.clone(),
-    }
 }

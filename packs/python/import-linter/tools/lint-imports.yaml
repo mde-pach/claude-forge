@@ -32,6 +32,7 @@ versions:
 operations:
   "lint": {rest: true}
 usage: {exit: [2], pattern: "^Try .[^ ]+ (-h|--help). for help"}
+errors: {stream: stderr}
 config:
   locations:
     - {file: .importlinter, always: true}

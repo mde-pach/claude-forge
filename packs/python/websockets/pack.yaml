@@ -1,3 +1,23 @@
 description: The websockets library.
 when:
   dep: {ecosystem: pypi, name: websockets}
+migrations:
+  - name: websockets-14
+    from: websockets older than 14 (the original asyncio implementation)
+    to: websockets 14 and later (the new asyncio implementation)
+    when:
+      dep: {ecosystem: pypi, name: websockets, version: "<14.0.0"}
+    guide: |
+      In 14.0, `websockets.connect`, `serve`, `unix_connect`, `unix_serve` and `broadcast` switch to the new asyncio
+      implementation, and the original one (`websockets.legacy`) is deprecated (kept until November 2029). On 13.x the
+      new one is already in `websockets.asyncio`. Follow the official upgrade guide:
+      1. Run with warnings on and remove deprecated uses: the handler's second `path` argument (read
+         `connection.request.path`), `loop=`, `legacy_recv=`, `timeout=` (now `close_timeout=`), `klass=`.
+      2. Imports: `websockets.asyncio.client.connect`, `websockets.asyncio.server.serve` (and `broadcast`).
+      3. API: `extra_headers=` on `connect()` becomes `additional_headers=` (`user_agent_header=` for the User-Agent);
+         `serve(ws_handler=...)` is `handler=`; `process_request` and `select_subprotocol` have new signatures and
+         `process_response` replaces `extra_headers` on the server; `connection.path`/`request_headers`/
+         `response_headers` become `connection.request.path`/`.request.headers`/`.response.headers`;
+         `open`/`closed` become `connection.state is State.OPEN`/`State.CLOSED`.
+      4. Reconnecting with `async for ... in connect(...)` retries only network and 5xx errors by default.
+    sources: ["https://websockets.readthedocs.io/en/stable/howto/upgrade.html", "https://websockets.readthedocs.io/en/stable/project/changelog.html"]

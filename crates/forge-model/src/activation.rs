@@ -1,4 +1,4 @@
-//! Activation (spec 02.9–02.19, 07.6–07.7): where each pack is active and why, computed once. A root pack is
+//! Activation (spec 02.9–02.17, 07.6–07.7): where each pack is active and why, computed once. A root pack is
 //! active where its own condition holds; a child pack where its parent is and its own condition holds; `forge.yaml`
 //! adds and removes packs whatever their conditions.
 
@@ -7,7 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use forge_packs::ProjectConfig;
 use forge_packs::ids::PackId;
 use forge_packs::model::condition::{Atom, Condition, Plan};
-use forge_packs::model::items::{Activation as PackActivation, Level, Pack};
+use forge_packs::model::items::{Level, Pack};
 
 use crate::eval::{Moment, PerUnit, PlanState};
 use crate::facts::ProjectFacts;
@@ -16,8 +16,6 @@ use crate::units::{UnitId, Where};
 /// Why a pack is active.
 #[derive(Debug, Clone)]
 pub enum Cause<'c> {
-    /// A user-level pack, in a user-level plan (02.18).
-    UserLevel,
     /// `packs.add` names it (07.6).
     Added,
     /// It is an ancestor of a pack `packs.add` names (07.6).
@@ -31,7 +29,7 @@ pub enum Cause<'c> {
 /// Why a pack is not active.
 #[derive(Debug, Clone)]
 pub enum Inactive<'c> {
-    /// It is of the other level than the plan's (02.18).
+    /// The plan is the user level's, where no pack is active (02.17).
     OtherLevel,
     /// `packs.remove` names it (07.7).
     Removed,
@@ -120,15 +118,11 @@ struct Activator<'a, 'c> {
 
 impl<'c> Activator<'_, 'c> {
     fn decide(&self, pack: &'c Pack) -> PackState<'c> {
-        let when = match (&pack.activation, self.level) {
-            (PackActivation::User, Level::User) => {
-                return PackState::Active { at: Where::Everywhere, cause: Cause::UserLevel };
-            }
-            (PackActivation::User, Level::Project) | (PackActivation::When(_), Level::User) => {
-                return PackState::Inactive(Inactive::OtherLevel);
-            }
-            (PackActivation::When(when), Level::Project) => when,
-        };
+        // Every pack is a project's: the user level has none (10.69).
+        if self.level == Level::User {
+            return PackState::Inactive(Inactive::OtherLevel);
+        }
+        let when = &pack.when;
         if let Some(state) = self.configured(pack) {
             return state;
         }
@@ -191,11 +185,9 @@ fn order(packs: Vec<&Pack>) -> Vec<&Pack> {
             return;
         }
         let mut before: Vec<&PackId> = p.parent.iter().collect();
-        if let PackActivation::When(when) = &p.activation {
-            for a in when.atoms() {
-                if let Atom::Packs(ids) = a {
-                    before.extend(ids.iter());
-                }
+        for a in p.when.atoms() {
+            if let Atom::Packs(ids) = a {
+                before.extend(ids.iter());
             }
         }
         for id in before {

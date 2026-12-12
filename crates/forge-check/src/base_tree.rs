@@ -1,7 +1,8 @@
 //! A copy of the base tree (08.44), where an action runs again to tell what the change caused from what was already
 //! there (08.43). It holds the files git sees with the change undone: every tracked and untracked file not ignored
 //! as it is, each changed file as its base copy, a file the change added left out. Of the files git ignores, the
-//! files of roles marked `tool_cache` are left out; each ecosystem's environment is linked whole and readied by its
+//! files of roles marked `tool_cache` are left out; each unit's environment inside the repository (03.66) is linked
+//! whole and readied by its ecosystem's
 //! `prepare` code (`base: {as: link}`), or rebuilt from links to its packages (`base: {as: packages}`); the rest is
 //! copied. The repository, its index and its working tree are never written.
 
@@ -30,6 +31,7 @@ pub(crate) struct BaseTree {
 
 /// One ecosystem's environment, with its `prepare` code.
 struct EnvKind<'c> {
+    id: &'c str,
     env: &'c Environment,
     prepare: Option<&'c forge_packs::model::code::CodeRef<kind::Prepare>>,
 }
@@ -44,6 +46,8 @@ pub(crate) struct Ground<'a> {
     pub(crate) tools: &'a dyn forge_sdk::tools::Tools,
     /// Whether a path is a file of a role marked `tool_cache`.
     pub(crate) tool_cache: &'a dyn Fn(&str) -> bool,
+    /// The units' environments (03.66): those inside the repository are linked or rebuilt.
+    pub(crate) environments: &'a [forge_tools::unit::EnvironmentRecord],
 }
 
 fn environments(catalog: &Catalog) -> Vec<EnvKind<'_>> {
@@ -51,16 +55,20 @@ fn environments(catalog: &Catalog) -> Vec<EnvKind<'_>> {
         .ecosystems()
         .ecosystems
         .values()
-        .filter_map(|e| Some(EnvKind { env: e.environment.as_ref()?, prepare: e.prepare.as_ref() }))
+        .filter_map(|e| Some(EnvKind { id: e.id.as_str(), env: e.environment.as_ref()?, prepare: e.prepare.as_ref() }))
         .collect()
 }
 
-/// The environment a directory (repository-relative) is, if any: named as one, or holding one's marker.
-fn environment_at<'e, 'c>(envs: &'e [EnvKind<'c>], root: &Path, path: &str) -> Option<(usize, &'e EnvKind<'c>)> {
-    let name = path.rsplit('/').next().unwrap_or(path);
-    envs.iter()
-        .enumerate()
-        .find(|(_, k)| k.env.dir == name || k.env.marker.as_ref().is_some_and(|m| root.join(path).join(m).is_file()))
+/// The environment a directory (repository-relative) is, if any: the root of a unit's environment.
+fn environment_at<'e, 'c>(
+    envs: &'e [EnvKind<'c>],
+    found: &[forge_tools::unit::EnvironmentRecord],
+    root: &Path,
+    path: &str,
+) -> Option<(usize, &'e EnvKind<'c>)> {
+    let at = root.join(path);
+    let record = found.iter().find(|r| r.inside && r.root.as_deref() == Some(at.as_path()))?;
+    envs.iter().enumerate().find(|(_, k)| k.id == record.ecosystem)
 }
 
 fn copy_rec(src: &Path, dst: &Path) -> std::io::Result<()> {
@@ -187,7 +195,7 @@ impl Ground<'_> {
         let paths = ignored.split(|b| *b == 0).map(|f| String::from_utf8_lossy(f).trim_end_matches('/').to_owned());
         for f in paths.filter(|f| !f.is_empty() && !(self.tool_cache)(f) && dest.join(f).symlink_metadata().is_err()) {
             let not_linked = |e: std::io::Error| format!("{f} could not be linked ({e})");
-            match environment_at(envs, root, &f) {
+            match environment_at(envs, self.environments, root, &f) {
                 Some((i, k)) if k.env.base.as_ == BaseAs::Link => {
                     link(&root.join(&f), &dest.join(&f)).map_err(not_linked)?;
                     match linked.iter_mut().find(|(x, _)| *x == i) {

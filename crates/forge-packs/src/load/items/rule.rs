@@ -90,7 +90,10 @@ pub(super) fn rule(
     let fix = w.fix.as_ref().and_then(|fx| fix(fx, &here, ctx));
     let replaces = w.replaces.iter().flatten().filter_map(|r| RuleId::parse(r).ok()).collect();
     let tests = w.tests.as_ref().map(|t| rule_tests(t, &scope, file, ctx)).unwrap_or_default();
-    Some(Rule {
+    let tools = (w.tools.iter().flatten().enumerate())
+        .filter_map(|(i, t)| ctx.resolve::<ToolId>(t, file, ptr("/tools", i)))
+        .collect();
+    let rule = Rule {
         id,
         provenance: f.provenance(),
         description: w.description,
@@ -103,8 +106,16 @@ pub(super) fn rule(
         hint: w.hint.clone(),
         review: w.review,
         replaces,
+        tools,
         tests,
-    })
+    };
+    let named: Vec<&ToolId> = rule.all_tools().collect();
+    let pack = rule.provenance.owner.pack();
+    let missing = crate::load::checks::unnamed_tools(&rule.description, &named, pack, env.tools);
+    if !missing.is_empty() {
+        ctx.issues.error(file, "/tools", crate::load::checks::unnamed_issue(&missing));
+    }
+    Some(rule)
 }
 
 /// A rule's `scope`: its language, files and whether it judges scratch files.
@@ -201,5 +212,17 @@ fn rule_tests(t: &wr::RuleTests, scope: &Scope, file: &FileRef, ctx: &mut Ctx<'_
             deps.push(TestDep { ecosystem: e, name: d.name.clone(), version: d.version.clone() });
         }
     }
-    RuleTests { matching, not_matching, deps }
+    let failing = t
+        .fails
+        .iter()
+        .flatten()
+        .map(|f| {
+            let case = RuleCase::Fixture {
+                head: f.head.clone().unwrap_or_default().into_iter().collect(),
+                files: f.files.clone().into_iter().collect(),
+            };
+            (case, f.says.clone())
+        })
+        .collect();
+    RuleTests { matching, not_matching, failing, deps }
 }

@@ -1,11 +1,11 @@
 ---
 title: User level
-description: forge apply --user — packs for your Claude Code account in every directory, and the capability selector's consent.
+description: forge apply --user — Forge's hooks for your Claude Code account in every directory, and the capability selector's consent.
 ---
 
 Forge has two levels. The **project level** is one repository: its packs are judged on the repository's facts, and
-what it writes is committed. The **user level** is your Claude Code account on this machine: its packs apply in every
-directory, with no facts, and nothing it writes goes into a repository.
+what it writes is committed. The **user level** is your Claude Code account on this machine: it holds no pack, and
+nothing it writes goes into a repository. Every pack, `safety` included, is a project's.
 
 ```sh
 forge apply --user
@@ -13,24 +13,19 @@ forge apply --user
 
 ## What it applies
 
-User-level packs (`level: user` in their `pack.yaml`, such as `safety`) are active in every user-level plan and in no
-project. They hold policies (permissions, command guards, sandbox entries, behaviours) and capabilities; they hold no
-rules, norms, setups or roles.
-
-There is no `forge.yaml` at the user level: every active user-level item binds you, and nothing is asked.
+No pack is active at the user level, and there is no `forge.yaml` there: nothing is asked.
 
 `forge apply --user` writes:
 
-- `~/.claude/settings.json`: the user-level permission and sandbox entries, the user hook entries, and an ask on
-  `Edit(~/.claude/forge-user.lock)`;
+- `~/.claude/settings.json`: the user hook entries, and an ask on `Edit(~/.claude/forge-user.lock)`;
 - `~/.claude/agents/quality-reviewer.md`: the reviewer subagent that answers an ask when nobody is there (see
   [During a session](../../lifecycle/session/#asks-and-the-reviewer));
 - `~/.claude/forge-user.lock`: the user record.
 
-`~/.claude` is `$CLAUDE_CONFIG_DIR` when that is set. The user level writes no norms file, tool config, include or
-server entry.
+`~/.claude` is `$CLAUDE_CONFIG_DIR` when that is set. The user level writes no norms file, tool config, include,
+server, permission or sandbox entry.
 
-When both levels run in a session, each runs its own policies. The duties only one level can answer (refusing
+When both levels run in a session, the project level runs the project's policies. The duties only one level can answer (refusing
 Forge's internals, refusing Forge's commands to the agent, routing an ask to the reviewer) are taken by the user level
 when it is applied on the machine.
 

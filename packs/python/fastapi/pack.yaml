@@ -12,3 +12,19 @@ norms:
       `FastAPI(debug=True)` is used only in tests. Tests enter `with TestClient(app) as client:` so the lifespan runs; async tests use `httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test")` (not TestClient in an `async def`).
   - text: |
       HTTP Basic credentials (`HTTPBasicCredentials.username` / `.password`) are compared with `secrets.compare_digest`, never `==`.
+migrations:
+  # FastAPI before 0.100 runs on Pydantic 1 only; pydantic-2 (python pack) is the models' own move
+  - name: fastapi-pydantic-2
+    from: a FastAPI older than 0.100 (Pydantic 1)
+    to: the latest FastAPI on Pydantic 2
+    when:
+      dep: {ecosystem: pypi, name: fastapi, version: "<0.100.0"}
+    guide: |
+      FastAPI 0.128 and later require Pydantic 2; the move goes in steps:
+      1. Upgrade FastAPI to 0.119-0.125, which runs Pydantic 2 and still accepts `pydantic.v1` models, and Pydantic to 2.
+      2. Change every model's import to `pydantic.v1`, then migrate the models to v2 in groups (`bump-pydantic` does
+         the mechanical part), running the tests after each group.
+      3. With no `pydantic.v1` import left, upgrade FastAPI to the latest release.
+    sources:
+      - "https://fastapi.tiangolo.com/how-to/migrate-from-pydantic-v1-to-pydantic-v2/"
+      - "https://docs.pydantic.dev/latest/migration/"

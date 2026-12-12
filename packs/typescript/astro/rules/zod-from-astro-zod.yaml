@@ -22,3 +22,4 @@ tests:
     - files:
         example.ts: "import { z } from \"zod\";\n\nexport const S = z.string();\n"
   deps: [{ecosystem: npm, name: astro, version: 6.0.0}]
+tools: [astro]

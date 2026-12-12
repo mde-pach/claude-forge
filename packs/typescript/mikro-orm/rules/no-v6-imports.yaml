@@ -1,0 +1,23 @@
+description: "MikroORM 7: decorators (Entity, PrimaryKey, Property, ManyToOne, …) and ReflectMetadataProvider come from @mikro-orm/decorators/legacy (or @mikro-orm/decorators/es), not from @mikro-orm/core or a driver package; @mikro-orm/knex is @mikro-orm/sql."
+scope: {language: typescript}
+tools: [mikro-orm]
+enforce:
+  - ast-grep:
+      rule:
+        any:
+          - kind: import_specifier
+            has: {field: name, regex: "^(Entity|PrimaryKey|SerializedPrimaryKey|Property|ManyToOne|OneToMany|ManyToMany|OneToOne|Enum|Index|Unique|Embeddable|Embedded|Formula|Filter|Check|BeforeCreate|AfterCreate|BeforeUpdate|AfterUpdate|BeforeUpsert|AfterUpsert|BeforeDelete|AfterDelete|OnInit|OnLoad|CreateRequestContext|EnsureRequestContext|Transactional|ReflectMetadataProvider)$"}
+            inside: {stopBy: end, kind: import_statement, has: {field: source, regex: "^[\"']@mikro-orm/(core|sql|postgresql|mysql|mariadb|sqlite|libsql|mssql|mongodb)[\"']$"}}
+          - {kind: import_statement, has: {field: source, regex: "^[\"']@mikro-orm/knex[\"']$"}}
+when:
+  dep: {ecosystem: npm, name: '@mikro-orm/core', version: '>=7.0.0'}
+tests:
+  match:
+    - files:
+        example.ts: "import { Entity, PrimaryKey, Property } from \"@mikro-orm/core\";\n\n@Entity()\nexport class User {\n  @PrimaryKey() id!: number;\n  @Property() email!: string;\n}\n"
+    - files:
+        example.ts: "import { EntityManager } from \"@mikro-orm/knex\";\n\nexport type Em = EntityManager;\n"
+  no_match:
+    - files:
+        example.ts: "import { Entity, PrimaryKey, Property } from \"@mikro-orm/decorators/legacy\";\nimport { MikroORM } from \"@mikro-orm/core\";\n\n@Entity()\nexport class User {\n  @PrimaryKey() id!: number;\n  @Property() email!: string;\n}\nexport { MikroORM };\n"
+  deps: [{ecosystem: npm, name: '@mikro-orm/core', version: 7.0.0}]

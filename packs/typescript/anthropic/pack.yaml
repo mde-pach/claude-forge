@@ -1,3 +1,29 @@
 description: Anthropic TypeScript SDK.
 when:
   dep: {ecosystem: npm, name: '@anthropic-ai/sdk'}
+migrations:
+  - name: anthropic-sdk-1
+    from: "@anthropic-ai/sdk 0.x (API version 2023-06-01)"
+    to: "@anthropic-ai/sdk 1 (API version 2026-10-21)"
+    when:
+      dep: {ecosystem: npm, name: '@anthropic-ai/sdk', version: "<1.0.0"}
+    guide: |
+      SDK 1.0.0 sends API version 2026-10-21. Upgrade it together with the code fixes, and test against it before release.
+      - Remove `temperature`, `top_p` and `top_k` from Messages and Batch requests: 2026-10-21 answers 400 even at default values.
+      - Send document blocks only in user messages, and drop non-empty `citations` from user-message text blocks: both are 400 errors.
+      - `MessageParam` is a union (`UserMessageParam | AssistantMessageParam | SystemMessageParam`, same for `Beta…`): build each message for one role.
+      - Text Completions and the tool runner's `compactionControl` are removed (use Messages and server-side compaction).
+      - The API key is sent as `Authorization: Bearer`: update proxies, gateways and test stubs that read `X-Api-Key`.
+      - `@anthropic-ai/bedrock-sdk`, `vertex-sdk`, `foundry-sdk`, `aws-sdk` and `google-cloud-sdk` must move to v1 in the same upgrade.
+    sources: ["https://platform.claude.com/docs/en/api/migration-2026-10-21", "https://github.com/anthropics/anthropic-sdk-typescript/blob/main/MIGRATION.md"]
+  - name: anthropic-platform-sdk-1
+    from: an Anthropic platform SDK older than 1 beside @anthropic-ai/sdk 1
+    to: the platform SDK's 1.x
+    when:
+      all:
+        - dep: {ecosystem: npm, name: '@anthropic-ai/sdk', version: ">=1.0.0"}
+        - dep: {ecosystem: npm, name: ['@anthropic-ai/bedrock-sdk', '@anthropic-ai/vertex-sdk', '@anthropic-ai/foundry-sdk', '@anthropic-ai/aws-sdk', '@anthropic-ai/google-cloud-sdk'], version: "<1.0.0"}
+    guide: |
+      A platform SDK below 1 needs `@anthropic-ai/sdk` below 1, so the package manager installs a second, older copy of the SDK for it.
+      Upgrade the platform package to its 1.x (`npm install @anthropic-ai/bedrock-sdk@1`, …).
+    sources: ["https://platform.claude.com/docs/en/api/migration-2026-10-21"]

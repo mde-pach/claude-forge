@@ -1,0 +1,18 @@
+# A service pack: the Python code talks to Elasticsearch (Testcontainers' elasticsearch module,
+# packs/testcontainers/data/compose-services.yaml).
+description: The Python code uses Elasticsearch, through a client it declares.
+when:
+  dep: {ecosystem: pypi, name: [elasticsearch, elasticsearch-dsl]}
+migrations:
+  - name: elasticsearch-dsl-module
+    from: the elasticsearch-dsl package
+    to: the elasticsearch client's dsl module (elasticsearch.dsl)
+    when:
+      dep: {ecosystem: pypi, name: elasticsearch-dsl}
+    guide: |
+      elasticsearch-dsl is deprecated: from 8.18.0 the DSL is part of the `elasticsearch` client.
+      - Remove the `elasticsearch-dsl` dependency and depend on `elasticsearch>=8.18.0`.
+      - Change every `elasticsearch_dsl` import to `elasticsearch.dsl`: `from elasticsearch_dsl import Document`
+        becomes `from elasticsearch.dsl import Document`; `import elasticsearch_dsl as dsl` becomes
+        `from elasticsearch import dsl`.
+    sources: ["https://www.elastic.co/docs/reference/elasticsearch/clients/python/dsl_migrating", "https://pypi.org/project/elasticsearch-dsl/"]

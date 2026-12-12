@@ -14,6 +14,60 @@ norms:
       Type-only imports and re-exports use `import type` / `export type`. `JSON.parse` and `res.json()` results stay `unknown` until a schema validates them; literals take `satisfies T` or an annotation, not `as T`.
 # The offers' code (§3.5): the JavaScript test runners' configs (typescript/test-runner's
 # `test_runners` step).
+migrations:
+  - name: typescript-6
+    from: TypeScript 5
+    to: TypeScript 6
+    when:
+      dep: {ecosystem: npm, name: typescript, version: "<6.0.0"}
+    guide: |
+      TypeScript 6.0 changes defaults and deprecates options that 7.0 turns into errors. The experimental `ts5to6` tool
+      adjusts `baseUrl` and `rootDir` across the codebase; then:
+      - New defaults: `strict: true`, `module: esnext`, `rootDir` is the tsconfig's directory, and `types` is empty:
+        most projects set `"types": ["node"]` (and the test framework's) explicitly.
+      - Deprecated: `target: es5`, `downlevelIteration`, `moduleResolution: node`/`node10` (use `bundler` or
+        `nodenext`), `baseUrl` (write its prefix into `paths`), `esModuleInterop: false`, `module`-keyword namespaces.
+      - Removed: `outFile`, `moduleResolution: classic`, `module: amd/umd/systemjs/none`; import `asserts` is `with`.
+      - `tsc file.ts` beside a tsconfig.json is an error (TS5112): pass `--ignoreConfig`.
+      `"ignoreDeprecations": "6.0"` silences the deprecations for now only: 7.0 does not accept them.
+    sources: ["https://devblogs.microsoft.com/typescript/announcing-typescript-6-0/"]
+  - name: typescript-7
+    from: TypeScript 6
+    to: TypeScript 7 (the native compiler)
+    when:
+      dep: {ecosystem: npm, name: typescript, version: ">=6.0.0 <7.0.0"}
+    guide: |
+      Code that compiles on 6.0 without `ignoreDeprecations` (and with `stableTypeOrdering`) compiles the same on 7.0,
+      which makes every 6.0 deprecation an error: fix them first.
+      - TypeScript 7 has no JavaScript API. Where tools import `typescript` (typescript-eslint, vue-tsc, astro check,
+        Angular's compiler), keep 6.0 under that name and 7.0 beside it with two aliases in devDependencies:
+        `"typescript": "npm:@typescript/typescript6@^6.0.2"` and `"@typescript/native": "npm:typescript@^7.0.2"`;
+        `npx tsc` is then 7.0 and `tsc6` is 6.0.
+      - Template literal types keep Unicode code points.
+    sources: ["https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/"]
+  # EOL lines on 2026-12-12 (nodejs/Release schedule.json): 0-21, 23 and 25; 22 ends 2027-04-30 (then add 22)
+  - name: node-lts
+    from: an end-of-life Node.js line
+    to: a supported Node.js LTS line (22, 24 or 26)
+    when:
+      any:
+        # .nvmrc / .node-version naming an EOL line (20, v20.11.1, 18.x) or its LTS codename
+        - content: {files: [.nvmrc, .node-version], pattern: '^\s*v?([0-9]|1[0-9]|2[0135])(\.[0-9x*]+){0,2}\s*$'}
+        - content: {files: [.nvmrc, .node-version], pattern: '^\s*lts/(argon|boron|carbon|dubnium|erbium|fermium|gallium|hydrogen|iron)\s*$'}
+        # package.json engines.node pinned to an EOL line (20, ^20.11, ~18, 20.x); ">=20" is a floor, not a pin
+        - content: {files: [package.json], pattern: '^\s*"node"\s*:\s*"\s*[\^~=]?\s*v?([0-9]|1[0-9]|2[0135])(\.[0-9x*]+){0,2}\s*"'}
+    guide: |
+      The project pins a Node.js line that gets no more security fixes; production runs Active or Maintenance LTS only.
+      - Move one LTS at a time (20 → 22 → 24 → 26) with nodejs.org's migration guides; their codemods run as
+        `npx codemod run @nodejs/<name>` (20 → 22: `import-assertions-to-attributes`, `crypto-createcipheriv-migration`).
+      - 22 → 24: OpenSSL 3.5 at security level 2 rejects RSA/DSA/DH keys under 2048 bits; native addons rebuild for V8 13.6.
+      - Update `.nvmrc` / `.node-version`, `engines.node` and the CI matrix together (the node-version-file rule
+        checks they agree).
+    sources:
+      - "https://nodejs.org/en/about/previous-releases"
+      - "https://github.com/nodejs/Release"
+      - "https://nodejs.org/en/blog/migrations/v20-to-v22"
+      - "https://nodejs.org/en/blog/migrations/v22-to-v24"
 code:
   - kind: check
     name: snapshot-stale

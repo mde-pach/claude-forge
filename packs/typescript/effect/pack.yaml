@@ -6,3 +6,19 @@ norms:
       Effect: inside `Effect.gen`, effects are composed with `yield*`; `Effect.runPromise` / `runSync` / `runFork` run only at the edge of the program, never inside a generator.
   - text: |
       Failures are typed: `yield* Effect.fail(new MyError())` (a `Data.TaggedError`), not `throw`, inside `Effect.gen`.
+migrations:
+  - name: effect-4
+    from: Effect 3
+    to: Effect 4
+    when:
+      dep: {ecosystem: npm, name: effect, version: "<4.0.0-0"}
+    guide: |
+      Effect 4 versions the whole ecosystem together. Bump `effect` and every `@effect/*` package to the same 4.x.
+      `@effect/platform`, `@effect/rpc` and `@effect/cluster` are merged into `effect`.
+      - Imports from `effect/unstable/...` drop the `unstable` segment (`effect/http`, `effect/ai/...`). There are no compatibility paths.
+      - Services: `Context.Tag`, `Context.GenericTag`, `Effect.Tag` and `Effect.Service` are replaced by `Context.Service`.
+      - Renames: `Effect.catchAll` is `Effect.catch` (also `catchCause`, `catchDefect`). `catchSome` is `catchFilter`.
+        `Effect.fork` is `forkChild`, `forkDaemon` is `forkDetach`, and `Effect.either` is `Effect.result` (`Either` is `Result`).
+      - `Runtime` values are removed: carry a `Context` and use `Effect.runForkWith(services)` (and the other `run*With`).
+      - Use the guide's rename maps (migration/v3-to-v4.md) for each API it removes; Schema has its own v4 guide.
+    sources: ["https://github.com/Effect-TS/effect/blob/main/MIGRATION.md", "https://github.com/Effect-TS/effect/blob/main/migration/v3-to-v4.md"]

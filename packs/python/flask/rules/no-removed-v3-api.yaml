@@ -1,0 +1,36 @@
+description: "No Flask name that 3.0 removed: escape and Markup imported from flask (import them from markupsafe), _app_ctx_stack and _request_ctx_stack (use flask.g, flask.current_app, flask.request or flask.globals' contexts), signals_available (signals are always available), and flask.helpers.locked_cached_property (use a lock inside the function)."
+# flask CHANGES.rst, 2.3.0 "Deprecated" and 3.0.0 "Remove previously deprecated code"; Flask 3.0.0's
+# flask/__init__.py __getattr__ handles only __version__
+scope: {language: python}
+when:
+  dep: {ecosystem: pypi, name: flask, version: '>=3.0.0'}
+enforce:
+  - tool:
+      tool: ruff
+      codes: [TID251]
+      settings:
+        lint:
+          flake8-tidy-imports:
+            banned-api:
+              flask.escape:
+                msg: removed in Flask 3.0; from markupsafe import escape
+              flask.Markup:
+                msg: removed in Flask 3.0; from markupsafe import Markup
+              flask._app_ctx_stack:
+                msg: removed in Flask 3.0; use flask.g or flask.current_app
+              flask._request_ctx_stack:
+                msg: removed in Flask 3.0; use flask.request or flask.g
+              flask.signals_available:
+                msg: removed in Flask 3.0; signals are always available
+              flask.helpers.locked_cached_property:
+                msg: removed in Flask 3.0; use functools.cached_property with a lock inside the function
+tests:
+  match:
+    - files:
+        example.py: "from flask import Markup, escape\n\nhtml = Markup(\"<b>\") + escape(\"<i>\")\n"
+    - files:
+        example.py: "import flask\n\nctx = flask._app_ctx_stack.top\n"
+  no_match:
+    - files:
+        example.py: "from markupsafe import Markup, escape\n\nhtml = Markup(\"<b>\") + escape(\"<i>\")\n"
+  deps: [{ecosystem: pypi, name: flask, version: 3.1.3}]

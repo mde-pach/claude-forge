@@ -1,4 +1,7 @@
 description: "When code imports sqlalchemy.ext.asyncio, the project declares sqlalchemy[asyncio] (or greenlet) as a dependency in pyproject.toml or a requirements*.txt: SQLAlchemy installs greenlet only through that extra (2.1), and without it the async engine fails at run time."
+# Session as a context manager and sqlalchemy.ext.asyncio exist from 1.4
+when:
+  dep: {ecosystem: pypi, name: sqlalchemy, version: ">=1.4.0"}
 enforce:
   - run:
       phase: lint

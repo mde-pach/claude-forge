@@ -1,0 +1,19 @@
+description: "No Text Completions (client.completions.create) with @anthropic-ai/sdk 1: the SDK removed the legacy API. Use client.messages.create."
+scope: {language: typescript}
+enforce:
+  - ast-grep:
+      rule: {pattern: "$C.completions.create($$$)"}
+      where:
+        C: {type: {package: "@anthropic-ai/sdk", name: [Anthropic, BaseAnthropic]}}
+when:
+  dep: {ecosystem: npm, name: '@anthropic-ai/sdk', version: ">=1.0.0"}
+tests:
+  match:
+    - files:
+        example.ts: "import Anthropic from \"@anthropic-ai/sdk\";\n\nconst client = new Anthropic();\nexport const reply = await client.completions.create({\n  model: \"claude-2.1\",\n  max_tokens_to_sample: 256,\n  prompt: \"\\n\\nHuman: Hi\\n\\nAssistant:\",\n});\n"
+  no_match:
+    - files:
+        example.ts: "import Anthropic from \"@anthropic-ai/sdk\";\n\nconst client = new Anthropic();\nexport const reply = await client.messages.create({\n  model: \"claude-opus-5-5\",\n  max_tokens: 256,\n  messages: [{ role: \"user\", content: \"Hi\" }],\n});\n"
+    - files:
+        example.ts: "const openai = { completions: { create: (o: object) => o } };\nexport const r = openai.completions.create({ prompt: \"Hi\" });\n"
+  deps: [{ecosystem: npm, name: "@anthropic-ai/sdk", version: "1.20.0"}]

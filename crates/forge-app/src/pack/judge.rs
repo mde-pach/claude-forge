@@ -42,6 +42,7 @@ fn inactive(plan: &Plan<'_, '_>, id: &RuleId) -> Option<String> {
         Placement::Inactive(Inactivity::PackInactive(p)) => Some(format!("its pack {p} is not active")),
         Placement::Inactive(Inactivity::Condition(_)) => Some("its pack's condition holds in no unit".to_owned()),
         Placement::Inactive(Inactivity::Replaced(_)) => Some("items replacing it cover every unit".to_owned()),
+        Placement::Inactive(Inactivity::OutsideSpan(m)) => Some(m.to_string()),
     }
 }
 
@@ -202,8 +203,31 @@ impl RuleCases<'_> {
         }
         let mut result = result.map_err(|e| e.to_string())?;
         result.output.notes.splice(0..0, started);
-        Ok(verdict(case, shared.dir, &result))
+        let judged = verdict(case, shared.dir, &result);
+        if !served(c, rule) || !judged.0 {
+            return Ok(judged);
+        }
+        // 06.155: an operation a server serves finds what its command line finds; the case is run again with every
+        // operation's command line, and both runs must find the same
+        let unserved = c.run_unserved(request, Some(&only)).map_err(|e| e.to_string())?;
+        let (by_server, by_command) = (found(case, shared.dir, &result).0, found(case, shared.dir, &unserved).0);
+        if by_server == by_command {
+            return Ok(judged);
+        }
+        let say = |f: &[String]| if f.is_empty() { "nothing".to_owned() } else { f.join("; ") };
+        Ok((false, format!("its server found {}, its command line {}", say(&by_server), say(&by_command))))
     }
+}
+
+/// Whether one of the rule's enforcements calls an operation a server serves (06.155).
+fn served(c: &Checker<'_, '_, '_>, rule: &forge_packs::model::items::Rule) -> bool {
+    let catalog = c.plan.facts().catalog();
+    rule.enforce.iter().flat_map(forge_packs::model::items::Enforcement::actions).any(|a| match a {
+        forge_packs::model::items::Action::Tool { tool, op, .. } => {
+            catalog.tool(tool).and_then(|t| t.operations.get(op)).is_some_and(|o| o.served.is_some())
+        }
+        _ => false,
+    })
 }
 
 /// The text of the rule's run when it was skipped: the note's own text (it says "skipped: …" or "not enforced: …"),
@@ -218,7 +242,7 @@ fn skipped(result: &RunResult, rule: &RuleId) -> Option<String> {
 }
 
 /// What the rule found in the case, and how many of them are errors: its findings, and each of the case's files a
-/// turn-end run's formatter or fixer rewrote (08.6), as a commit run's finding would say it (08.35, R209).
+/// turn-end run's formatter or fixer rewrote (08.6), as a commit run's finding would say it (08.35).
 fn found(case: &Prepared<'_>, dir: &Path, result: &RunResult) -> (Vec<String>, usize) {
     let mine = result.settlement.settled.iter().filter(|s| s.finding.rule == case.rule.id);
     let kept = mine.filter(|s| matches!(s.disposition, Disposition::Blocks | Disposition::Advice));
@@ -238,11 +262,22 @@ fn found(case: &Prepared<'_>, dir: &Path, result: &RunResult) -> (Vec<String>, u
 }
 
 /// A case's verdict from its run (04.84): a `match` case passes when the rule reports a finding (advice counts), a
-/// `no_match` case when it reports no error; a case whose rule run is skipped fails.
+/// `no_match` case when it reports no error; a case whose rule run is skipped fails, except a `fails` case, which
+/// passes when the rule's run says what it `says`: its skip note, a note, or a finding (06.73, 08.47).
 fn verdict(case: &Prepared<'_>, dir: &Path, result: &RunResult) -> (bool, String) {
     let notes: Vec<String> = result.output.notes.iter().map(ToString::to_string).collect();
     let notes = if notes.is_empty() { "none".to_owned() } else { notes.join("; ") };
-    if let Some(skip) = skipped(result, &case.rule.id) {
+    let skip = skipped(result, &case.rule.id);
+    if case.expect == Expect::Fails {
+        // a tool without a reader fails as a finding holding its output (08.47)
+        let found = found(case, dir, result).0.join("; ");
+        let says = case.rule.tests.failing.get(case.index).map_or("", |(_, s)| s.as_str());
+        let said = skip.iter().chain([&notes, &found]).any(|t| t.contains(says));
+        let what = skip.map_or_else(|| format!("notes: {notes}"), |s| format!("{s}; notes: {notes}"));
+        let what = if found.is_empty() { what } else { format!("{what}; found: {found}") };
+        return (said, if said { what } else { format!("not said {says:?}; {what}") });
+    }
+    if let Some(skip) = skip {
         return (false, format!("{skip}; notes: {notes}"));
     }
     let (found, errors) = found(case, dir, result);
@@ -250,6 +285,8 @@ fn verdict(case: &Prepared<'_>, dir: &Path, result: &RunResult) -> (bool, String
         Expect::Match => {
             (!found.is_empty(), if found.is_empty() { format!("no finding; notes: {notes}") } else { found.join("; ") })
         }
-        Expect::NoMatch => (errors == 0, if errors == 0 { "no error".to_owned() } else { found.join("; ") }),
+        Expect::NoMatch | Expect::Fails => {
+            (errors == 0, if errors == 0 { "no error".to_owned() } else { found.join("; ") })
+        }
     }
 }

@@ -1,0 +1,20 @@
+description: TSLint, deprecated in favor of ESLint with typescript-eslint (the move).
+when:
+  dep: {ecosystem: npm, name: [tslint, tslint-react, typescript-tslint-plugin]}
+migrations:
+  - name: eslint-from-tslint
+    from: TSLint
+    to: ESLint with typescript-eslint
+    when:
+      dep: {ecosystem: npm, name: [tslint, tslint-react, typescript-tslint-plugin]}
+    guide: |
+      TSLint is deprecated in favor of ESLint; tslint-react and typescript-tslint-plugin are deprecated with it.
+      - `npx tslint-to-eslint-config` reads tslint.json, tsconfig and package.json and writes an `.eslintrc.js`.
+        Rules with an ESLint equivalent are mapped; the rest are wrapped in eslint-plugin-tslint. Read its FAQ first.
+      - `npx tslint-to-eslint-config --comments` turns `// tslint:disable` comments into `// eslint-disable` ones.
+      - The output is a legacy `.eslintrc.js`: then move it to a flat `eslint.config.*` (the eslint pack's move to
+        ESLint 9), and drop the eslint-plugin-tslint wrappers rule by rule.
+      - Remove `tslint`, `tslint.json`, tslint-react and typescript-tslint-plugin once ESLint runs clean.
+    sources:
+      - "https://github.com/palantir/tslint/issues/4534"
+      - "https://github.com/typescript-eslint/tslint-to-eslint-config#readme"

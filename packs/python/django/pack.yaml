@@ -18,3 +18,44 @@ norms:
       Tests that assert what a `transaction.on_commit()` callback does run it with `django_capture_on_commit_callbacks(execute=True)` (pytest-django) or `TestCase.captureOnCommitCallbacks(execute=True)`, not with `django_db(transaction=True)` / `TransactionTestCase` for that alone.
   - text: |
       In `async def` code the ORM is used through its async API (`aget()`, `acount()`, `asave()`, `async for`); async code makes no sync ORM calls and no `transaction.atomic`: put transactional work in a sync function called through `sync_to_async`.
+migrations:
+  - name: django-6-1
+    from: a Django older than 6.1
+    to: Django 6.1
+    when:
+      dep: {ecosystem: pypi, name: django, version: '<6.1.0'}
+    guide: |
+      Upgrade one feature release at a time, or LTS to LTS (4.2 -> 5.2, then 6.1; 6.2 is the next LTS), reading
+      each release's notes on the way.
+      - Before each step, run the tests with deprecation warnings shown (`python -Wa manage.py test`) and fix
+        every warning: what is deprecated in one release is removed two releases later.
+      - Check the third-party packages support the target release before moving.
+      - Set `DEFAULT_AUTO_FIELD` explicitly before upgrading: a changed default otherwise creates migrations for
+        every model.
+      - Run `python manage.py makemigrations --check` after each step.
+    sources:
+      - "https://docs.djangoproject.com/en/stable/howto/upgrade-version/"
+      - "https://docs.djangoproject.com/en/6.1/releases/6.1/"
+      - "https://docs.djangoproject.com/en/stable/releases/"
+  - name: dj-rest-auth
+    from: django-rest-auth
+    to: dj-rest-auth
+    when:
+      dep: {ecosystem: pypi, name: django-rest-auth}
+    guide: |
+      django-rest-auth is deprecated and unmaintained; its maintainers point to dj-rest-auth. `uv add dj-rest-auth`,
+      `uv remove django-rest-auth`; in settings `rest_auth` becomes `dj_rest_auth` (and `rest_auth.registration` becomes
+      `dj_rest_auth.registration`); the URL includes become `dj_rest_auth.urls` and `dj_rest_auth.registration.urls`.
+    sources:
+      - "https://github.com/Tivix/django-rest-auth#readme"
+      - "https://github.com/iMerica/dj-rest-auth#readme"
+  - name: drf-yasg-from-django-rest-swagger
+    from: django-rest-swagger
+    to: drf-yasg
+    when:
+      dep: {ecosystem: pypi, name: django-rest-swagger}
+    guide: |
+      django-rest-swagger is deprecated (2019) and no longer maintained; its author names drf-yasg as the successor.
+      Replace the schema view with drf-yasg's and remove django-rest-swagger.
+    sources:
+      - "https://github.com/marcgibbons/django-rest-swagger#readme"

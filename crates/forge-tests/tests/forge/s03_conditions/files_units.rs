@@ -169,3 +169,23 @@ fn s03_23_versions_come_from_the_project_roots_locks() {
 
     assert_eq!(p.check().finding_paths("acme/marker"), ["api/a.txt"]);
 }
+
+#[test]
+fn s03_21_b_the_bundled_ecosystems_skip_test_data_directories() {
+    // a project's test data (a sample project its tests install) is no unit; a package elsewhere is one
+    let p = Project::new();
+    p.pack(&unit_probe());
+    p.file("pyproject.toml", "[project]\nname = \"app\"\nversion = \"0\"\n");
+    p.file("package.json", r#"{"name": "app"}"#);
+    let python = "[project]\nname = \"sample\"\nversion = \"0\"\n";
+    for dir in ["test/integration/targets/pip/files/sample", "tests/fixtures/py", "src/testdata/py"] {
+        p.file(&format!("{dir}/pyproject.toml"), python);
+        probe(&p, dir);
+    }
+    for dir in ["tests/fixtures/web", "packages/web"] {
+        p.file(&format!("{dir}/package.json"), r#"{"name": "web"}"#);
+        probe(&p, dir);
+    }
+
+    assert_eq!(p.check().finding_paths("probe/marker"), ["packages/web/a.txt"]);
+}

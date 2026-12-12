@@ -31,3 +31,4 @@ tests:
     - files:
         example.mts: "import { createRequire } from \"node:module\";\n\nconst require = createRequire(import.meta.url);\n\nexport const pkg = require(\"./package.json\");\n"
   deps: [{ecosystem: npm, name: "@types/node", version: "24.10.1"}]
+tools: [tsc]

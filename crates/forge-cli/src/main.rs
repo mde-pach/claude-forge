@@ -52,7 +52,23 @@ fn say(text: &str) {
     let _ = std::io::stderr().lock().write_all(person_lines(text).as_bytes());
 }
 
+/// This process's own CPU time in milliseconds, the processes it ran aside; `None` where it is not read.
+fn cpu_ms() -> Option<u64> {
+    #[cfg(unix)]
+    {
+        let t = rustix::time::clock_gettime(rustix::time::ClockId::ProcessCPUTime);
+        let secs = u64::try_from(t.tv_sec).ok()?;
+        let nanos = u64::try_from(t.tv_nsec).ok()?;
+        Some(secs * 1000 + nanos / 1_000_000)
+    }
+    #[cfg(not(unix))]
+    {
+        None
+    }
+}
+
 fn run(args: &[OsString]) -> u8 {
+    let started = std::time::Instant::now();
     let Ok(world) = World::from_process() else {
         if is_hook(args) {
             return 0;
@@ -60,6 +76,20 @@ fn run(args: &[OsString]) -> u8 {
         say(&AppError::NoHome.to_string());
         return Exit::CouldNotRun.code();
     };
+    let code = run_in(&world, args);
+    forge_core::world::debug::log(
+        &world.env,
+        serde_json::json!({
+            "forge": args.iter().skip(1).map(|a| a.to_string_lossy()).collect::<Vec<_>>(),
+            "exit": code,
+            "ms": started.elapsed().as_millis(),
+            "cpu_ms": cpu_ms(),
+        }),
+    );
+    code
+}
+
+fn run_in(world: &World, args: &[OsString]) -> u8 {
     let name = program(args);
     let parsed = Cli::command()
         .name(name.clone())
@@ -71,7 +101,7 @@ fn run(args: &[OsString]) -> u8 {
     let grammars = AstGrammars;
     let exe = world.env.current_exe().map_or_else(|| PathBuf::from(forge_core::PROGRAM), Path::to_path_buf);
     let ctx = Context {
-        world: &world,
+        world,
         registry: &registry,
         grammars: &grammars,
         out: &Std,
@@ -90,7 +120,7 @@ fn run(args: &[OsString]) -> u8 {
 
     // 11.35: the version launcher runs first; `--user` commands and user-level hooks run the installed Forge (12.51).
     let at_user_level = parsed.as_ref().is_ok_and(|c| c.command.at_user_level());
-    let launched = if at_user_level { Outcome::Run } else { forge_launcher::launch(&world, args) };
+    let launched = if at_user_level { Outcome::Run } else { forge_launcher::launch(world, args) };
     let hook = parsed.as_ref().is_ok_and(|c| matches!(c.command, Command::Hook(_)));
     let launcher_note = match launched {
         Outcome::Run => None,
@@ -163,6 +193,7 @@ fn command(ctx: &Context<'_>, command: Command, reports: bool) -> u8 {
     let result = match command {
         Command::Hook(h) => return hook_call(ctx, &h),
         Command::Internal(i) => return internal::run(ctx, &i),
+        Command::Exec(e) => return forge_app::exec::exec(ctx, &e.tool, &e.name, &e.args),
         Command::Serve(s) => forge_app::servers::serve(ctx, &s.words),
         Command::Apply(a) => forge_app::apply::apply(
             ctx,
@@ -194,7 +225,7 @@ fn command(ctx: &Context<'_>, command: Command, reports: bool) -> u8 {
             };
             forge_app::check::check(ctx, &CheckFlags { scope, rules: a.rules, json: a.json })
         }
-        Command::Use(u) => forge_app::capability::use_named(ctx, &u.name),
+        Command::Use(u) => forge_app::capability::use_named(ctx, &u.name, u.path.as_deref()),
         Command::Pack(PackCommand::Validate { dir, json }) => forge_app::pack::validate(ctx, dir.as_deref(), json),
         Command::Pack(PackCommand::Test { ids, json }) => forge_app::pack::test(ctx, &ids, json),
         Command::Pack(PackCommand::Dump) => forge_app::pack::dump(ctx),

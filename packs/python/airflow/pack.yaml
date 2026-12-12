@@ -1,3 +1,26 @@
 description: Apache Airflow DAGs.
 when:
   dep: {ecosystem: pypi, name: apache-airflow}
+migrations:
+  # the airflow3 rule (ruff AIR301/302/303/311/312) stays on Airflow 3: the names it asks for (airflow.sdk, the
+  # standard provider) do not all exist on 2, so on 2 the same checks are a step of the move, not a rule
+  - name: airflow-3
+    from: Airflow 2
+    to: Airflow 3
+    when:
+      dep: {ecosystem: pypi, name: apache-airflow, version: "<3.0.0"}
+    guide: |
+      Airflow 2 reached end of life on 2026-04-22. Be on the latest 2.x first (2.7 at least).
+      1. Check the DAGs with ruff (0.13.1 or later): `ruff check --select AIR301,AIR302 dags/` lists what
+         breaks on Airflow 3 (`--fix` rewrites part of it), AIR311 and AIR312 what is deprecated.
+      2. `airflow config update` (then `--fix`) makes the configuration Airflow 3's.
+      3. Install `apache-airflow-providers-standard` (it also runs on 2.x) and import the standard operators and sensors
+         from it.
+      4. Task code no longer reaches the metadata database directly: go through the Task SDK and the API.
+      5. SubDAGs, the SequentialExecutor and SLAs are removed; `execution_date` and the `*_ds` context keys are gone;
+         `catchup_by_default` is False; the REST API is `/api/v2`.
+      6. Run `airflow api-server` and `airflow dag-processor` as their own processes.
+    sources:
+      - "https://airflow.apache.org/docs/apache-airflow/stable/installation/upgrading_to_airflow3.html"
+      - "https://airflow.apache.org/docs/apache-airflow/stable/installation/supported-versions.html"
+

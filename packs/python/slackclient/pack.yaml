@@ -1,0 +1,18 @@
+description: slackclient, in maintenance mode (slack_sdk is the successor).
+when:
+  dep: {ecosystem: pypi, name: slackclient}
+migrations:
+  - name: slack-sdk
+    from: slackclient 2.x
+    to: slack_sdk 3
+    when:
+      dep: {ecosystem: pypi, name: slackclient}
+    guide: |
+      slackclient is in maintenance mode and slack_sdk is its successor.
+      - Remove `slackclient` and add `slack_sdk` to the dependencies; import from `slack_sdk.*` (`slack.*` still works with
+        deprecation warnings).
+      - slack_sdk has no required dependencies, so aiohttp is no longer pulled in. `WebClient` lost `run_async` and the
+        aiohttp options: use `AsyncWebClient` (or `LegacyWebClient` for v2 behaviour).
+    sources:
+      - "https://docs.slack.dev/tools/python-slack-sdk/v3-migration/"
+      - "https://pypi.org/project/slackclient/"

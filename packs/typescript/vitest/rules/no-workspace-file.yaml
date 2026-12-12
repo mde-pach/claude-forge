@@ -1,4 +1,7 @@
 description: No vitest.workspace file. Vitest 4 ignores it silently; declare test.projects in vitest.config instead.
+# test.projects exists from Vitest 3.2 (which deprecated the workspace file); before, the file is the only way
+when:
+  dep: {ecosystem: npm, name: vitest, version: ">=3.2.0"}
 enforce:
   - run:
       phase: lint
@@ -11,3 +14,4 @@ tests:
   no_match:
     - files: {vitest.config.ts: "import { defineConfig } from \"vitest/config\";\n\nexport default defineConfig({ test: { projects: [\"packages/*\"] } });\n"}
   deps: [{ecosystem: npm, name: vitest, version: 5.1.2}]
+tools: [vitest]

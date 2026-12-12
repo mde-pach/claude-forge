@@ -4,8 +4,12 @@ signals:
     - {rank: 30, value: bun, when: {any: [files: {globs: [bun.lock], in: [project]}, files: {globs: [bun.lockb], in: [project]}]}}
 locks:
   - {rank: 10, ecosystem: npm, lock: bun.lock, reader: bun-lock}
-tool_runs:
-  # a tool the project declares and no environment holds: run by Bun
-  - {rank: 10, ecosystem: npm, run: [bun, run, --bun, "{tool}"]}
-  # one whose source names the Node runtime (Playwright): run by Bun on Node (06.21)
-  - {rank: 20, ecosystem: npm, runtime: node, run: [bun, run, "{tool}"]}
+environments:
+  # a Bun project that asks for Bun's runtime in place of Node (bunfig.toml `run.bun = true`,
+  # bun.com/docs/runtime/bunfig): its tools run on Bun, except one whose source names Node
+  # (Playwright, 06.21), which runs from node_modules/.bin
+  - ecosystem: npm
+    manager: bun
+    when: {key: {file: bunfig.toml, at: run.bun, equals: true}}
+    launch: [bun, run, --bun, "{tool}"]
+    runtime: bun

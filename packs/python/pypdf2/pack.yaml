@@ -1,0 +1,22 @@
+description: PyPDF2, merged back into pypdf (no more releases, an unpatched advisory).
+when:
+  dep: {ecosystem: pypi, name: [PyPDF2, pypdf2]}
+migrations:
+  - name: pypdf
+    from: PyPDF2
+    to: pypdf
+    when:
+      dep: {ecosystem: pypi, name: [PyPDF2, pypdf2]}
+    guide: |
+      PyPDF2 3.0.x is its last version; development continues as pypdf. CVE-2023-36464 (an infinite loop on a crafted PDF)
+      has no PyPDF2 fix, and the advisory says PyPDF2 users should migrate to pypdf.
+      - `uv add pypdf`, `uv remove PyPDF2`; replace `PyPDF2` with `pypdf` in imports. From PyPDF2 3.0 the package name is
+        the only difference with pypdf 3.1.0.
+      - From PyPDF2 1.x, first apply the 1.x-to-2.x renames: `PdfFileReader`→`PdfReader`, `PdfFileWriter`→`PdfWriter`,
+        `reader.getPage(n)`→`reader.pages[n]`, `getNumPages()`→`len(reader.pages)`, `getDocumentInfo`→`metadata`.
+        `PyPDF2.pdf` and `PyPDF2.utils` no longer exist.
+      - pypdf 5.0 removed `PdfMerger`: merge with `PdfWriter`.
+    sources:
+      - "https://github.com/py-pdf/pypdf/blob/main/CHANGELOG.md"
+      - "https://pypdf.readthedocs.io/en/stable/meta/migration-1-to-2.html"
+      - "https://github.com/advisories/GHSA-4vvm-4w3v-6mr8"

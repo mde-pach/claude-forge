@@ -1,0 +1,22 @@
+# A service pack: the Python code talks to PostgreSQL (Testcontainers' postgres module,
+# packs/testcontainers/data/compose-services.yaml).
+description: The Python code uses PostgreSQL, through a client it declares.
+when:
+  dep: {ecosystem: pypi, name: [psycopg, psycopg2, psycopg2-binary, asyncpg, pg8000, aiopg]}
+migrations:
+  - name: psycopg-3
+    from: psycopg2
+    to: psycopg 3
+    when:
+      dep: {ecosystem: pypi, name: [psycopg2, psycopg2-binary]}
+    guide: |
+      psycopg 3 is the package `psycopg` (import `psycopg`): `psycopg2-binary` becomes `psycopg[binary]`, `psycopg2`
+      (built locally) `psycopg[c]`. Read the official "Differences from psycopg2" page; most code ports as is.
+      - Parameters are bound server-side: `%s` fails in `SET`, `NOTIFY` and DDL (use `set_config()`, `pg_notify()`,
+        `psycopg.sql`, or a `ClientCursor`), and one `execute()` with parameters cannot run several statements.
+      - `IN %s` with a tuple fails: use `= ANY(%s)` with a list. `IS %s` fails: use `IS NOT DISTINCT FROM %s`.
+      - `with conn:` closes the connection; use `with conn.transaction():` for a transaction block.
+      - `RealDictCursor`/`NamedTupleCursor` become `row_factory=dict_row`/`namedtuple_row`; `callproc()` is gone
+        (`SELECT f(...)` or `CALL p(...)`); COPY is one `cursor.copy()`.
+      - Infinity dates overflow instead of mapping to `date.max` (see `register_infinity_adapters()`).
+    sources: ["https://www.psycopg.org/psycopg3/docs/basic/from_pg2.html", "https://www.psycopg.org/"]

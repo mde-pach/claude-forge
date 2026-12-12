@@ -9,6 +9,7 @@
 #![warn(missing_docs)]
 
 pub mod archive;
+pub mod failure;
 pub mod file_uri;
 pub mod fs;
 pub mod glob;

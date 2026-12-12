@@ -178,7 +178,7 @@ pub enum Drift {
         /// How.
         state: BlockState,
     },
-    /// A recorded include (or owned key) is gone or changed, per key (10.50, R57).
+    /// A recorded include (or owned key) is gone or changed, per key (10.50).
     IncludeMissing {
         /// The project's config.
         file: ArtifactPath,

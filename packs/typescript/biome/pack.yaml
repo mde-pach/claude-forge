@@ -1,1 +1,17 @@
 description: "Biome, the project's formatter and linter for TypeScript and JavaScript: its tool, the rules that run it and its setups."
+migrations:
+  - name: biome-2
+    from: Biome 1
+    to: Biome 2
+    when:
+      dep: {ecosystem: npm, name: "@biomejs/biome", version: "<2.0.0"}
+    guide: |
+      Forge's Biome checks and their settings are Biome 2's; on Biome 1 only `biome ci` runs.
+      - Install @biomejs/biome 2.0.x first and run `npx @biomejs/biome migrate --write`: it rewrites biome.json
+        (`include`/`ignore` become `includes`, the style rules you had on stay errors, and so on). Only then move
+        to the latest 2.x and run `biome migrate --write` again: a later migrate no longer carries Biome 1's
+        defaults over.
+      - Run `biome check --write .` and review what it changes; commit the config and the fixes together.
+    sources:
+      - "https://biomejs.dev/guides/upgrade-to-biome-v2"
+      - "https://biomejs.dev/blog/biome-v2/"

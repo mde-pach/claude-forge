@@ -1,4 +1,7 @@
 description: "Svelte components use runes, not legacy syntax that silently switches the component to legacy mode: no export let ($props()), $: ($derived / $effect), on:event (onevent), <slot> or $$slots ({@render}), $$props / $$restProps, createEventDispatcher (callback props), beforeUpdate / afterUpdate ($effect.pre / $effect), svelte/legacy."
+# Svelte 5's runes (the pack holds for any Svelte)
+when:
+  dep: {ecosystem: npm, name: svelte, version: ">=5.0.0"}
 scope: {files: ["**/*.svelte"]}
 enforce:
   - grep:

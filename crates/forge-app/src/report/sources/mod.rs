@@ -34,6 +34,8 @@ pub(crate) struct Sources<'a, 'f, 'c> {
     pub(crate) notes: Vec<Note>,
     /// The audits run for this report (06.104).
     pub(crate) audits: &'a crate::audit::Audits,
+    /// Each unit's environment (03.70).
+    pub(crate) environments: Vec<String>,
 }
 
 /// A verdict's deciding atoms, in one line (03.11): `<atom>: <what was seen>; …`.
@@ -101,7 +103,6 @@ impl<'c> Sources<'_, '_, 'c> {
             match state {
                 PackState::Active { cause, .. } => {
                     let reasons = match cause {
-                        Cause::UserLevel => vec!["user level".to_owned()],
                         Cause::Added => vec!["added in forge.yaml".to_owned()],
                         Cause::AncestorOfAdded(child) => {
                             vec![format!("{child} is added in forge.yaml")]
@@ -160,6 +161,12 @@ impl<'c> Sources<'_, '_, 'c> {
                 .capabilities()
                 .filter(|c| c.placement.at().is_some())
                 .map(|c| (Decidable::Capability(c.capability.id.clone()), &c.binding)),
+        );
+        items.extend(
+            self.plan
+                .catalogues()
+                .filter(|c| c.placement.at().is_some())
+                .map(|c| (Decidable::Catalogue(c.catalogue.id.clone()), &c.binding)),
         );
         items.extend(
             self.plan
@@ -236,6 +243,7 @@ pub(crate) fn build(s: Sources<'_, '_, '_>) -> Report {
         Some(Section::Off(off)),
         Some(Section::NotApplicable(s.not_applicable())),
         Some(Section::Capabilities(s.capabilities())),
+        Some(s.catalogues()).filter(|c| !c.is_empty()).map(Section::Catalogues),
         Some(Section::Setups(setups)),
         Some(Section::Roles(s.roles())),
         Some(Section::Audits(s.audits())),

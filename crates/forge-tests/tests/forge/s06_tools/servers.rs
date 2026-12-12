@@ -5,6 +5,7 @@ use std::fs;
 use std::path::PathBuf;
 use std::time::Duration;
 
+use forge_tests::report::finding_tuples;
 use forge_tests::serve::ask_socket;
 use forge_tests::{Pack, Project, json};
 
@@ -118,4 +119,188 @@ fn s06_129_the_last_session_to_leave_stops_the_type_service() {
 
     assert_eq!(answers[1]["stopping"], true, "{answers:#?}");
     assert!(serve.exited_within(Duration::from_secs(30)), "the service exits");
+}
+
+/// A project whose active rule runs ty's `typecheck`, an operation ty's server serves (06.155), over `files`.
+fn served_project(files: &[(&str, &str)]) -> Project {
+    let p = Project::new();
+    p.pack(&Pack::new("t").rule("types", forge_tests::fixtures::ty_rule()));
+    p.file("pyproject.toml", "[project]\nname = \"app\"\nversion = \"0\"\n");
+    for (path, text) in files {
+        p.file(path, text);
+    }
+    p.commit("init");
+    p
+}
+
+#[test]
+fn s06_155_a_the_service_answers_every_files_diagnostics_with_files_read_as_other_texts() {
+    let p =
+        served_project(&[("a.py", "def f() -> int:\n    return 1\n"), ("b.py", "from a import f\n\nx: int = f()\n")]);
+    let mut serve = p.serve(["types"]);
+    let sock = serve.types_socket();
+    let broken = r#"{"op":"served","slot":"python","by":"ty server","asked":{"overlay":[{"path":"a.py","text":"def f() -> str:\n    return ''\n"}]}}"#;
+    let plain = r#"{"op":"served","slot":"python","by":"ty server"}"#;
+
+    let answers = ask_socket(&sock, &[broken, plain]);
+
+    let of = |a: &serde_json::Value| -> Vec<String> {
+        a["served"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .flat_map(|f| {
+                let path = f["path"].as_str().unwrap_or_default().rsplit('/').next().unwrap_or_default().to_owned();
+                f["items"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .map(move |d| format!("{path} {}", d["code"].as_str().unwrap_or_default()))
+            })
+            .collect()
+    };
+    assert_eq!(of(&answers[0]), ["b.py invalid-assignment"], "{answers:#?}");
+    assert!(of(&answers[1]).is_empty(), "the files are as they are again after: {answers:#?}");
+}
+
+/// A Python project whose rule runs ruff's `lint` (`ruff check`), which ruff server serves file by file (06.155) in
+/// its own slot beside ty's (06.157), with `rules` beside it; `a.py` and `b.py` committed clean, and Forge's layers
+/// applied.
+fn ruff_project(rules: &[(&str, serde_json::Value)]) -> Project {
+    let lint = json!({
+        "description": "The files pass ruff.",
+        "scope": {"files": ["**/*.py"]},
+        "enforce": [{"run": {"phase": "lint", "whole": {"tool": "ruff", "op": "lint", "args": ["."]},
+            "files": {"tool": "ruff", "op": "lint"}}}],
+        "tests": {"match": [{"files": {"x.py": "import os\n"}}]},
+    });
+    let mut pack = Pack::new("t").rule("lint", lint);
+    for (name, rule) in rules {
+        pack = pack.rule(name, rule.clone());
+    }
+    let p = Project::new();
+    p.pack(&pack);
+    p.file("pyproject.toml", "[project]\nname = \"app\"\nversion = \"0\"\n");
+    p.file("a.py", "X = 1\n").file("b.py", "Y = 2\n").commit("init");
+    p.apply();
+    p.commit("apply");
+    p
+}
+
+#[test]
+fn s06_155_b_a_run_given_files_asks_its_server_of_those_files_beside_the_type_checker_s() {
+    let p = ruff_project(&[]);
+    p.file("a.py", "import os\n").file("b.py", "import sys\n").stage(&["b.py"]);
+
+    let run = p.check_changed();
+
+    let found: Vec<(String, u64, String)> = finding_tuples(&run, "t/lint");
+    assert_eq!(found.iter().map(|f| f.0.as_str()).collect::<Vec<_>>(), ["b.py"], "{run:?}");
+    assert!(found[0].2.contains("`sys` imported but unused"), "{run:?}");
+}
+
+#[test]
+fn s06_152_a_a_server_is_given_the_personal_layer_its_command_line_is() {
+    let p = ruff_project(&[]);
+    p.file(".forge/personal/tools/ruff.toml", "extend = \"../../../ruff.toml\"\n[lint]\nextend-select = [\"N801\"]\n");
+    p.file("b.py", "class bad:\n    pass\n").stage(&["b.py"]);
+
+    let run = p.check_changed();
+
+    let messages: Vec<String> = finding_tuples(&run, "t/lint").into_iter().map(|f| f.2).collect();
+    assert!(messages.iter().any(|m| m.contains("CapWords")), "the personal layer's N801 is found: {run:?}");
+}
+
+#[test]
+fn s06_156_a_an_unchanged_file_a_change_breaks_is_found_against_the_base_its_server_is_shown() {
+    let p =
+        served_project(&[("a.py", "def f() -> int:\n    return 1\n"), ("b.py", "from a import f\n\nx: int = f()\n")]);
+    p.file("a.py", "def f() -> str:\n    return ''\n").stage(&["a.py"]);
+
+    let run = p.check_changed();
+
+    run.exit(1).has_finding_at("t/types", "b.py");
+}
+
+#[test]
+fn s06_156_b_a_file_the_change_deletes_runs_at_a_copy_of_the_base_tree() {
+    let p =
+        served_project(&[("a.py", "def f() -> int:\n    return 1\n"), ("b.py", "from a import f\n\nx: int = f()\n")]);
+    p.remove("a.py").stage(&["a.py"]);
+
+    let run = p.check_changed();
+
+    run.exit(1).has_finding_at("t/types", "b.py");
+}
+
+#[test]
+fn s06_156_c_what_an_unchanged_file_already_had_is_not_the_changes() {
+    let p = served_project(&[("old.py", "x: int = \"a\"\n"), ("app.py", "y = 1\n")]);
+    p.file("app.py", "y = 2\n").stage(&["app.py"]);
+
+    let run = p.check_changed();
+
+    run.success().no_finding("t/types");
+}
+
+#[test]
+fn s06_133_a_an_lsp_client_is_answered_by_the_server_the_type_service_runs_for_the_rules() {
+    let p = typed_project();
+    let mut serve = p.serve(["types"]);
+    let sock = serve.types_socket();
+    let root = p.root().canonicalize().expect("test setup");
+    let uri = format!("file://{}/app.py", root.display());
+
+    let mut lsp = p.forge_cmd().args(["serve", "lsp", "python_ty"]).lsp();
+    let init = lsp.initialize(&root);
+    lsp.notify(
+        "textDocument/didOpen",
+        json!({"textDocument": {"uri": uri, "languageId": "python", "version": 1, "text": "x: int = 'a'\n"}}),
+    );
+    let report = lsp.request("textDocument/diagnostic", json!({"textDocument": {"uri": uri}}), 60);
+
+    assert!(init["result"]["capabilities"].is_object(), "{init}");
+    let codes: Vec<&str> =
+        report["result"]["items"].as_array().into_iter().flatten().filter_map(|d| d["code"].as_str()).collect();
+    assert!(codes.contains(&"invalid-assignment"), "the text in memory is checked: {report}");
+    assert!(serve.running().is_running(), "the running type service served it");
+    let status = ask_socket(&sock, &[r#"{"op": "ping"}"#]);
+    let servers = status[0]["status"]["servers"].as_object().cloned().unwrap_or_default();
+    let ty = servers.values().filter(|v| v.as_str().is_some_and(|v| v.starts_with("ty "))).count();
+    assert_eq!(ty, 1, "one ty: {servers:?}");
+}
+
+#[test]
+fn s06_137_a_restarted_server_is_shown_the_documents_its_clients_have_open() {
+    let p = typed_project();
+    let mut serve = p.serve(["types"]);
+    let sock = serve.types_socket();
+    let root = p.root().canonicalize().expect("test setup");
+    let uri = format!("file://{}/app.py", root.display());
+    let mut lsp = p.forge_cmd().args(["serve", "lsp", "python_ty"]).lsp();
+    lsp.initialize(&root);
+    lsp.notify(
+        "textDocument/didOpen",
+        json!({"textDocument": {"uri": uri, "languageId": "python", "version": 1, "text": "x: int = 'a'\n"}}),
+    );
+    lsp.request("textDocument/diagnostic", json!({"textDocument": {"uri": uri}}), 60);
+
+    ask_socket(&sock, &[r#"{"op": "restart"}"#]);
+    let report = lsp.request("textDocument/diagnostic", json!({"textDocument": {"uri": uri}}), 60);
+
+    let codes: Vec<&str> =
+        report["result"]["items"].as_array().into_iter().flatten().filter_map(|d| d["code"].as_str()).collect();
+    assert!(codes.contains(&"invalid-assignment"), "the open text, not the file on disk: {report}");
+}
+
+#[test]
+fn s06_133_b_an_lsp_client_starts_the_root_unit_s_type_service_when_none_answers() {
+    let p = typed_project();
+    let root = p.root().canonicalize().expect("test setup");
+
+    let mut lsp = p.forge_cmd().args(["serve", "lsp", "python_ty"]).lsp();
+    let init = lsp.initialize(&root);
+
+    assert_eq!(init["result"]["serverInfo"]["name"], "ty", "{init}");
+    assert!(p.types_socket().is_some(), "the type service was started");
 }

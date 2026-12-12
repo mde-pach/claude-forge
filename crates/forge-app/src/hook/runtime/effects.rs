@@ -42,11 +42,13 @@ fn perform_one(live: &Live<'_>, effect: Effect, notes: &mut Vec<Note>) -> Result
     match effect {
         Effect::SetTurn(turn) => store.set_turn(&turn)?,
         Effect::Advice(ledger) => store.update_turn(|t| t.with_advice(&ledger))?,
+        Effect::Catalogues(ids) => store.update_turn(|t| t.with_catalogues(&ids))?,
         Effect::DropBase(id) => {
             let _ = std::fs::remove_dir_all(store.bases_dir().join(id));
         }
         Effect::Told(memory) => store.set_told(&memory)?,
         Effect::NormsTold(told) => store.add_norms_told(&told)?,
+        Effect::NotEnforced(told) => store.set_not_enforced(&told)?,
         Effect::CapabilityLog(entries) => {
             if let Some(p) = &scope.project {
                 CapabilityLog::new(&world.home, &p.repo).append(&entries).map_err(|e| {

@@ -305,17 +305,21 @@ fn s06_98_apply_without_downloads_says_so() {
 }
 
 #[test]
-fn s06_99_apply_installs_the_pins_active_rules_call() {
-    let p = actionlint_project();
-    let pin = bundled_pin(ACTIONLINT);
-
-    let run = p.cold(["apply", "--yes"]).run();
-
+fn s06_99_apply_installs_the_pins_active_rules_and_mcp_servers_run_on() {
+    let installed = |run: &forge_tests::Run, tool: &str| {
+        let pin = bundled_pin(tool);
+        run.stderr.lines().any(|l| l.starts_with("forge: installed ") && l.contains(&format!("{tool} {pin}")))
+    };
+    let run = actionlint_project().cold(["apply", "--yes"]).run();
     run.success();
-    assert!(
-        run.stderr.lines().any(|l| l.starts_with("forge: installed ") && l.contains(&format!("actionlint {pin}"))),
-        "{run:?}"
-    );
+    assert!(installed(&run, ACTIONLINT), "{run:?}");
+
+    // Serena, the MCP server a Python project gets
+    let p = Project::new();
+    p.file("app.py", "x: int = 1\n");
+    let run = p.cold(["apply", "--yes"]).run();
+    run.success();
+    assert!(installed(&run, "serena"), "{run:?}");
 }
 
 #[test]
@@ -323,12 +327,22 @@ fn s06_100_the_path_directory_holds_only_the_pins_path_executables() {
     let p = ty_project();
     p.private_cache();
     fs::create_dir_all(p.cache_root().join("path/junk")).expect("test setup");
+    // an earlier layout's link where ty's directory goes
+    std::os::unix::fs::symlink("/bin/sh", p.cache_root().join("path/ty")).expect("test setup");
 
     p.cold(["apply", "--yes"]).run().success();
 
     let path = p.cache_root().join("path");
+    assert!(path.join("ty").is_dir() && !path.join("ty").is_symlink(), "the link gave way to ty's PATH directory");
     assert!(path.join("ty/ty").exists(), "ty is linked into its PATH directory");
     assert!(!path.join("junk").exists(), "any other entry is removed");
+}
+
+/// Whether the session's env file puts `tool`'s launchers on PATH (several directories may share a line).
+fn launched(p: &Project, tool: &str) -> bool {
+    let env = fs::read_to_string(p.env_file()).unwrap_or_default();
+    let dir = p.cache_root().join("launch").join(tool).display().to_string();
+    env.lines().any(|l| l.starts_with("export PATH=") && l.ends_with(":$PATH") && l.split([':', '=']).any(|d| d == dir))
 }
 
 #[test]
@@ -338,26 +352,85 @@ fn s06_101_a_tool_an_active_rule_calls_is_on_the_sessions_path() {
 
     p.session().session_start("startup");
 
-    // Other exposed tools (ty's installer uv, by its `expose.when`) may share the line: ty's directory is on it.
-    let env = fs::read_to_string(p.env_file()).unwrap_or_default();
-    let ty_dir = p.cache_root().join("path/ty").display().to_string();
-    assert!(
-        env.lines().any(|l| l.starts_with("export PATH=")
-            && l.ends_with(":$PATH")
-            && l.split([':', '=']).any(|d| d == ty_dir)),
-        "{env}"
-    );
+    // ty, which a rule calls; uv, by its `expose.when` (a pyproject project)
+    assert!(launched(&p, "ty"), "{}", fs::read_to_string(p.env_file()).unwrap_or_default());
+    assert!(launched(&p, "uv"), "{}", fs::read_to_string(p.env_file()).unwrap_or_default());
+    assert!(p.cache_root().join("launch/ty/ty").is_file(), "ty's launcher is named as its executable");
 }
 
 #[test]
-fn s06_102_a_project_tool_is_never_exposed() {
+fn s06_102_a_a_project_tool_an_active_rule_calls_is_on_the_sessions_path() {
     let p = gg_project();
     p.apply();
 
     p.session().session_start("startup");
 
-    let env = fs::read_to_string(p.env_file()).unwrap_or_default();
-    assert!(!env.contains("path/gg"), "{env}");
+    assert!(launched(&p, "gg"), "{}", fs::read_to_string(p.env_file()).unwrap_or_default());
+}
+
+/// A project whose package `mylib` is the folder `code`, installed editable by setuptools: an import hook serves it,
+/// which ty finds only with the folder pep660-static gives it (06.151).
+fn editable_project() -> Project {
+    let p = forge_tests::uv::six_project(
+        "t",
+        "\n[build-system]\nrequires = [\"setuptools>=64\"]\nbuild-backend = \"setuptools.build_meta\"\n\n\
+         [tool.setuptools]\npackages = [\"mylib\"]\npackage-dir = {\"mylib\" = \"code\"}\n",
+    );
+    p.file("code/__init__.py", "thing = 1\n");
+    p.file("app.py", "import six\nfrom mylib import thing\n\nsix.ensure_text(str(thing))\n");
+    p.uv(["sync", "--quiet", "--python", "3.12"]).run().success();
+    p
+}
+
+#[test]
+fn s06_102_b_the_agents_call_gets_the_value_words_of_the_operation_it_starts_with() {
+    let p = editable_project();
+    p.apply();
+    let s = p.session();
+    s.session_start("startup");
+
+    let launched = s.agent_bash("ty check app.py");
+    let bare = p.program(p.cache_root().join("path/ty/ty")).args(["check", "app.py"]).run();
+
+    launched.success();
+    bare.exit(1).stdout_has("mylib");
+}
+
+#[test]
+fn s06_102_c_a_flag_the_agent_passes_stays_as_written() {
+    let p = editable_project();
+    p.apply();
+    let s = p.session();
+    s.session_start("startup");
+
+    let run = s.agent_bash("ty check --extra-search-path . app.py");
+
+    run.exit(1).stdout_has("mylib");
+}
+
+#[test]
+fn s06_102_d_a_call_forge_cannot_run_runs_the_next_on_path_as_given() {
+    let p = ty_project();
+    p.apply();
+    let s = p.session();
+    s.session_start("startup");
+    p.file("elsewhere/ty", "#!/bin/sh\necho \"machine ty: $*\"\n");
+    fs::set_permissions(p.path("elsewhere/ty"), fs::Permissions::from_mode(0o755)).expect("test setup");
+    let outside = p.tmp().join("outside");
+    fs::create_dir_all(&outside).expect("test setup");
+
+    // outside any repository, with the machine's ty after Forge's launchers
+    let line =
+        format!("export PATH=\"$PATH:{}\"; cd {} && ty check --flag", p.path("elsewhere").display(), outside.display());
+    let run = p
+        .program("sh")
+        .arg("-c")
+        .arg(format!(". \"$CLAUDE_ENV_FILE\"; {line}"))
+        .from_agent()
+        .env("CLAUDE_ENV_FILE", p.env_file().display().to_string())
+        .run();
+
+    run.success().stdout_has("machine ty: check --flag");
 }
 
 #[test]

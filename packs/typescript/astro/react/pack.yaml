@@ -2,7 +2,8 @@ description: React components as Astro islands.
 when:
   dep: {ecosystem: npm, name: '@astrojs/react'}
 norms:
-  - text: |
+  - tools: [astro]
+    text: |
       React components in Astro render to static HTML; they become interactive only with a `client:*` directive (`client:load`, `client:idle`, `client:visible`, `client:only="react"`).
   - text: |
       Hooks and event handlers run only in hydrated islands.

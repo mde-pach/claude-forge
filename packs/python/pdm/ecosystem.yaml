@@ -3,3 +3,17 @@ signals:
     - {rank: 30, value: pdm, when: {files: {globs: [pdm.lock], in: [unit, project]}}}
 locks:
   - {rank: 30, ecosystem: pypi, lock: pdm.lock, reader: toml-packages}
+environments:
+  # PDM's saved interpreter first, then what PDM says (pdm-project.org/latest/usage/venv); where
+  # PDM is not on this machine, the ecosystem's own lookup.
+  - ecosystem: pypi
+    manager: pdm
+    find:
+      - file: {path: .pdm-python}
+      - ask:
+          run: [pdm, info, --python]
+          inputs:
+            files: [pyproject.toml, pdm.toml, .pdm-python]
+            machine: ["{config_dir}/pdm/config.toml"]
+            vars: [VIRTUAL_ENV, "PDM_*"]
+    otherwise: default

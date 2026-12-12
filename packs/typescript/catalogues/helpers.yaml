@@ -1,0 +1,22 @@
+description: "Exported helper functions, each in the helper module of the directory it serves; reuse one before writing another."
+scope: {language: typescript, files: ["@ts-helpers"]}
+entry:
+  rule:
+    inside: {kind: export_statement, stopBy: end}
+    any:
+      - kind: function_declaration
+        has: {field: name, pattern: $NAME}
+      - kind: variable_declarator
+        all:
+          - has: {field: name, pattern: $NAME}
+          - has: {field: value, any: [{kind: arrow_function}, {kind: function_expression}]}
+  name: NAME
+reach: inherited
+tests:
+  - files:
+      src/utils.ts: "export function slugify(text: string): string {\n  return text.toLowerCase();\n}\n"
+      src/billing/helpers.ts: "export const toCents = (amount: number): number => Math.round(amount * 100);\n\nconst internal = () => 1;\n"
+      src/billing/invoices/create.ts: "export function create() {}\n"
+      src/accounts/helpers.ts: "export function initials(name: string) {\n  return name[0];\n}\n"
+    at: src/billing/invoices/create.ts
+    lists: [toCents, slugify]

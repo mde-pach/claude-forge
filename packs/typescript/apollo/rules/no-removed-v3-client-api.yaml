@@ -1,0 +1,30 @@
+description: "No Apollo Client 3 APIs that Apollo Client 4 removed: ApolloError and isApolloError (errors are CombinedGraphQLErrors, ServerError, … from @apollo/client/errors), fromPromise / toPromise / fromError (rxjs from / firstValueFrom / throwError), MockedProvider from @apollo/client/testing (it is in @apollo/client/testing/react), and the react/hoc, react/components, react/parser, react/context, react/hooks, link/core, testing/core, testing/experimental and utilities/globals entry points (react/context and react/hooks are @apollo/client/react, link/core is @apollo/client/link)."
+scope: {language: typescript}
+enforce:
+  - ast-grep:
+      rule:
+        any:
+          - kind: import_specifier
+            has: {field: name, regex: "^(ApolloError|isApolloError|fromPromise|toPromise|fromError)$"}
+            inside: {stopBy: end, kind: import_statement, has: {field: source, regex: "^[\"']@apollo/client(/core|/errors|/link/utils|/utilities)?[\"']$"}}
+          - kind: import_specifier
+            has: {field: name, regex: "^MockedProvider$"}
+            inside: {stopBy: end, kind: import_statement, has: {field: source, regex: "^[\"']@apollo/client/testing[\"']$"}}
+          - kind: import_statement
+            has: {field: source, regex: "^[\"']@apollo/client/(react/(hoc|components|parser|context|hooks)|link/core|testing/(core|experimental)|utilities/globals)(/.*)?[\"']$"}
+when:
+  dep: {ecosystem: npm, name: '@apollo/client', version: '>=4.0.0'}
+tests:
+  match:
+    - files:
+        example.ts: "import { ApolloError } from \"@apollo/client\";\n\nexport const isGqlError = (e: unknown) => e instanceof ApolloError;\n"
+    - files:
+        example.ts: "import { MockedProvider } from \"@apollo/client/testing\";\n\nexport { MockedProvider };\n"
+    - files:
+        example.ts: "import { graphql } from \"@apollo/client/react/hoc\";\n\nexport { graphql };\n"
+  no_match:
+    - files:
+        example.ts: "import { CombinedGraphQLErrors } from \"@apollo/client/errors\";\nimport { MockedProvider } from \"@apollo/client/testing/react\";\nimport { useQuery } from \"@apollo/client/react\";\n\nexport { CombinedGraphQLErrors, MockedProvider, useQuery };\n"
+    - files:
+        example.ts: "import { from } from \"rxjs\";\n\nexport const one = from(Promise.resolve(1));\n"
+  deps: [{ecosystem: npm, name: '@apollo/client', version: 4.0.0}]

@@ -15,7 +15,7 @@ use schemars::JsonSchema;
 use serde_json::Value;
 
 use crate::action::CheckFn;
-use crate::ecosystem::{FormFn, LockReaderFn, ModulesCode, NamesCode, PrepareFn, WriteDepsFn};
+use crate::ecosystem::{FormFn, LockReaderFn, ModulesCode, NamesCode, PrepareFn, ProbeFn, WriteDepsFn};
 use crate::sandbox::SandboxValueFn;
 use crate::setup::SetupActionFn;
 use crate::types::TypeServiceCode;
@@ -75,6 +75,7 @@ contracts!(
     Names => NamesCode,
     Modules => ModulesCode,
     Prepare => PrepareFn,
+    Probe => ProbeFn,
     TypeService => TypeServiceCode,
     SetupAction => SetupActionFn,
     SandboxValue => SandboxValueFn,

@@ -1,4 +1,4 @@
-//! 09 "Entries and dispatch" and "Levels": 09.1–09.16.
+//! 09 "Entries and dispatch" and "Levels": 09.1–09.15.
 
 use forge_tests::{Project, json};
 
@@ -218,45 +218,20 @@ fn s09_9_the_reviewer_is_judged_by_refusals_and_guards_but_never_by_runs() {
 }
 
 #[test]
-fn s09_10_each_level_judges_its_own_policies() {
+fn s09_10_the_project_level_judges_the_policies_the_user_level_none() {
     let p = ready(&[acme()]);
     p.apply_user();
     let s = p.session();
+    let u = s.clone().user_level();
     s.pre_tool(&s.bash("shipit now")).denies(SHIPIT_REASON);
-    s.clone().user_level().pre_tool(&s.bash("shipit now")).no_opinion();
-    s.clone().user_level().pre_tool(&s.bash("git reset --hard")).denies("git reset --hard");
-    s.pre_tool(&s.bash("git reset --hard")).no_opinion();
+    s.pre_tool(&s.bash("git reset --hard")).denies("git reset --hard");
+    u.pre_tool(&u.bash("shipit now")).no_opinion();
+    u.pre_tool(&u.bash("git reset --hard")).no_opinion();
 
     let elsewhere = Project::without_git();
     elsewhere.apply_user();
-    let s = elsewhere.session().user_level();
-    s.pre_tool(&s.bash("git reset --hard")).denies("git reset --hard");
-}
-
-#[test]
-fn s09_11_the_user_guard_reads_the_projects_facts_and_turn_snapshot() {
-    let p = Project::new();
-    p.file("a.txt", "one\n").file("b.txt", "two\n");
-    p.file("node_modules/.bin/prettier", "#!/bin/sh\n");
-    p.file(".gitignore", "node_modules/\n");
-    p.pack(&todo_pack());
-    p.commit("init");
-    p.apply();
-    p.apply_user();
-    p.commit("apply");
-
-    let s = p.session();
-    let u = s.clone().user_level();
-    u.pre_tool(&u.bash("npx prettier --check .")).not_refused();
-    u.pre_tool(&u.bash("npx cowsay hi")).asks("");
-
-    p.file("a.txt", "one, the user's own change\n");
-    s.prompt("tidy the project");
-    p.file("b.txt", "two, changed in the turn\n");
-    let pre_turn = u.pre_tool(&u.bash("git checkout -- a.txt"));
-    pre_turn.denies("a.txt");
-    let in_turn = u.pre_tool(&u.bash("git checkout -- b.txt"));
-    assert_ne!(in_turn.decision().as_deref(), Some("deny"), "{in_turn:?}");
+    let u = elsewhere.session().user_level();
+    u.pre_tool(&u.bash("git reset --hard")).no_opinion();
 }
 
 #[test]
@@ -290,32 +265,27 @@ fn s09_14_with_the_user_level_a_permission_request_is_reviewed_by_it() {
 
 #[test]
 fn s09_15_with_the_user_level_the_reviewer_is_handled_by_it_only() {
-    let p = ready(&[todo_pack()]);
+    // the project's ask is routed to a review; the user level carries the review, and the project reads its verdict
+    let p = ready(&[acme()]);
     p.apply_user();
     let s = p.session().unattended();
     let u = s.clone().user_level();
-    s.prompt("make a greeting");
-    u.pre_tool(&u.bash("npx -y cowsay hi")).denies(REVIEW_NEEDED);
+    s.prompt("deploy the app to production");
+    s.pre_tool(&s.bash("deploy prod")).denies(REVIEW_NEEDED);
 
     let agent = reviewer_call(&s);
     s.pre_tool(&agent).no_opinion();
     assert!(u.pre_tool(&agent).updated_input().is_some(), "the user level did not rewrite the reviewer call");
     s.subagent_start("rev-1", "quality-reviewer").no_opinion();
     u.subagent_start("rev-1", "quality-reviewer");
-    s.subagent_stop("rev-1", "quality-reviewer", "no json here").no_opinion();
-    u.subagent_stop("rev-1", "quality-reviewer", "no json here").blocks_subagent("");
-}
+    s.subagent_stop("rev-1", "quality-reviewer", &answer("allow", "asked for")).no_opinion();
+    u.subagent_stop("rev-1", "quality-reviewer", &answer("allow", "asked for")).blocks_subagent(ANSWER_RECORDED);
+    u.subagent_stop("rev-1", "quality-reviewer", "done");
+    let done = json!({"content": [{"type": "text", "text": "done"}]});
+    s.post_tool(&agent, done.clone()).no_opinion();
+    u.post_tool(&agent, done).has_context(REVIEW_RECORDED);
 
-#[test]
-fn s09_16_a_levels_own_deny_or_ask_is_given_whatever_the_other_says() {
-    let p = ready(&[acme()]);
-    p.apply_user();
-    let s = p.session();
-    let u = s.clone().user_level();
-    s.pre_tool(&s.bash("shipit now")).denies(SHIPIT_REASON);
-    u.pre_tool(&u.bash("shipit now")).no_opinion();
-    s.pre_tool(&s.bash("deploy prod")).asks(DEPLOY_REASON);
+    let retry = s.pre_tool(&s.bash("deploy prod"));
+    assert_eq!(retry.decision().as_deref(), Some("allow"), "{retry:?}");
     u.pre_tool(&u.bash("deploy prod")).no_opinion();
-    u.pre_tool(&u.bash("git clean -fd")).denies("git clean");
-    s.pre_tool(&s.bash("git clean -fd")).no_opinion();
 }

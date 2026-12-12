@@ -1,3 +1,23 @@
 description: Clerk authentication in web and mobile apps.
 when:
   dep: {ecosystem: npm, name: ['@clerk/nextjs', '@clerk/clerk-react', '@clerk/react', '@clerk/react-router', '@clerk/remix', '@clerk/tanstack-react-start', '@clerk/astro', '@clerk/vue', '@clerk/nuxt', '@clerk/express', '@clerk/fastify', '@clerk/backend', '@clerk/clerk-js', '@clerk/expo', '@clerk/clerk-expo']}
+migrations:
+  - name: clerk-core-3
+    from: Clerk Core 2
+    to: Clerk Core 3
+    when:
+      any:
+        - dep: {ecosystem: npm, name: '@clerk/nextjs', version: "<7.0.0-0"}
+        - dep: {ecosystem: npm, name: '@clerk/backend', version: "<3.0.0-0"}
+        - dep: {ecosystem: npm, name: ['@clerk/clerk-react', '@clerk/clerk-expo']}
+    guide: |
+      Update to the latest Core 2 release first (for example `npm install @clerk/nextjs@6`) and fix its deprecation warnings.
+      Then run `npx @clerk/upgrade`. It edits .ts/.tsx/.js/.jsx files (update `.astro` templates by hand).
+      Core 3 needs Node 20.9, and `@clerk/nextjs` needs Next.js 15.2.8 (or 16.0.10).
+      - `@clerk/clerk-react` is `@clerk/react`, and `@clerk/clerk-expo` is `@clerk/expo`.
+      - `<SignedIn>`, `<SignedOut>` and `<Protect>` are replaced by `<Show when="signed-in">` / `"signed-out"` / `{ role, permission, … }`.
+      - `appearance.layout` is `appearance.options`.
+      - `afterSignInUrl`, `afterSignUpUrl` and `redirectUrl` are removed: use `fallbackRedirectUrl` / `forceRedirectUrl`
+        (and their `signUp…` variants).
+      - `getToken()` throws `ClerkOfflineError` when offline. Satellite apps no longer redirect automatically on first visit.
+    sources: ["https://clerk.com/docs/guides/development/upgrading/upgrade-guides/core-3"]

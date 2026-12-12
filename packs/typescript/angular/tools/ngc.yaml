@@ -36,6 +36,7 @@ versions:
 operations:
   "typecheck": {rest: true}
 usage: {exit: [1], pattern: "error.* TS(5023|5025): .*Unknown compiler option .--|error.* TS6044: "}
+errors: {stream: stderr}
 diagnostics:
   lines:
     - {pattern: '^(?P<path>[^\s:(]+)\((?P<line>[0-9]+),(?P<column>[0-9]+)\)'}

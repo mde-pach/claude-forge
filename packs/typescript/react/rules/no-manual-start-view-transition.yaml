@@ -1,5 +1,8 @@
 description: "A file using React's <ViewTransition> does not call document.startViewTransition() itself: React starts the transition for updates in startTransition, useDeferredValue or Suspense, and a manual call races it."
 scope: {language: typescript}
+# React 19's (the pack holds for any React)
+when:
+  dep: {ecosystem: npm, name: react, version: '>=19.0.0'}
 enforce:
   - ast-grep:
       rule:

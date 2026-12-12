@@ -19,6 +19,7 @@ versions:
 operations:
   "lint": {rest: true, files: many}
 usage: {exit: [1], pattern: "^(Invalid (option|argument) |option -.*: cannot parse value )"}
+errors: {stream: stderr}
 read:
   lint:
     args: codes

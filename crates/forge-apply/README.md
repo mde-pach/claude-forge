@@ -23,7 +23,7 @@ Record (forge.lock …) ───┘
 
   Server facets (`Server`) and triggers (`TriggerEvent`) come in already resolved by the caller.
 - `Record::read(bases)` reads the record from the shared `forge.lock` (the user-level one at `~/.claude/forge-user.lock`) and the machine record `<state>/<repo-id>/record.toml`. It refuses unknown keys, bad paths and entries that are not allowed.
-- `diff(desired, actual, record, format) -> ChangeSet` gives typed `Change`s, each with its `Ownership`, `Audience` and `Consent` and the exact before and after text. It also reports `Drift` per key (R57) and `Notice`s. A stuck change needs `Force::Yes`. Shared JSON and include lines are written as `format` (forge-tools' `Format`) leaves them (10.13); `desired::formatters(plan, specs)` lists the active formatters, which the caller resolves into forge-tools' `Formatters`.
+- `diff(desired, actual, record, format) -> ChangeSet` gives typed `Change`s, each with its `Ownership`, `Audience` and `Consent` and the exact before and after text. It also reports `Drift` per key and `Notice`s. A stuck change needs `Force::Yes`. Shared JSON and include lines are written as `format` (forge-tools' `Format`) leaves them (10.13); `desired::formatters(plan, specs)` lists the active formatters, which the caller resolves into forge-tools' `Formatters`.
 - `write(changeset, bases, force)` is the one atomic writer:
   - It checks that every file still holds the text the diff saw.
   - It writes each file with temp-file-and-rename.
@@ -34,7 +34,7 @@ Record (forge.lock …) ───┘
 
 ## Setups
 
-`setup::propose(plan, actual, specs, runner, format)` simulates each setup's steps on an overlay and returns `SetupProposal`s: a question, the file changes, and the commands. `setup::accept(proposal, bases, runner)` writes the changes and runs the commands through the `SetupRunner` port (forge-sdk). It puts the files back if a step fails. Once a setup has run, its files belong to the project. Include lines are the exception: they stay recorded (R38).
+`setup::propose(plan, actual, specs, runner, format)` simulates each setup's steps on an overlay and returns `SetupProposal`s: a question, the file changes, and the commands. `setup::accept(proposal, bases, runner)` writes the changes and runs the commands through the `SetupRunner` port (forge-sdk). It puts the files back if a step fails. Once a setup has run, its files belong to the project. Include lines are the exception: they stay recorded.
 
 ## Editing
 

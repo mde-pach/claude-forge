@@ -1,0 +1,14 @@
+# ESLint's language server, VS Code's ESLint extension's as vscode-langservers-extracted packages
+# it (`bin/vscode-eslint-language-server`, run by its `node` shebang). It lints with the
+# project's own ESLint, the one `eslint` runs (node_modules/eslint), so it answers what the
+# command line prints (§16). Forge's pin, installed when a server runs it.
+
+description: ESLint's language server, which lints with the project's ESLint
+source:
+  - pinned
+provision:
+  version: "4.10.0"
+  package:
+    from: npm
+    name: "vscode-langservers-extracted"
+    binary: "vscode-eslint-language-server"

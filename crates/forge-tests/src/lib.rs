@@ -1,4 +1,4 @@
-//! The fixture layer of Forge's behaviour tests (design/rework/PLAN.md §7, ADR 0007).
+//! The fixture layer of Forge's behaviour tests (ADR 0007).
 //!
 //! Tests drive the real `claude-forge` binary through its command line and the hook protocol, with real pinned tools
 //! from a shared cache: no fakes, no skips. Nothing here imports a `forge_*` crate.
@@ -12,7 +12,7 @@
 //! - [`Running`]: a command in the background, to interrupt it mid-run ([`Forge::spawn`]).
 //! - [`Served`]: `forge serve <…>` for one test, and its socket ([`Project::serve`]).
 //! - [`state`]: where Forge keeps a project's state (spec 12), and `status`/`pack validate` JSON accessors.
-//! - [`Selector`]: a loopback capability selector with scripted answers, recording each request (R0 164).
+//! - [`Selector`]: a loopback capability selector with scripted answers, recording each request.
 //! - [`http`]: one loopback HTTP server with a handler ([`HttpServer`]), and the release mirror every project's Forge
 //!   downloads through (12.54), which fetches each upstream file once into the shared cache.
 //! - [`release`]: local releases over loopback HTTP, launcher stubs.
@@ -29,6 +29,7 @@ pub mod files;
 pub mod fixtures;
 pub mod gg;
 pub mod http;
+pub mod lsp;
 pub mod npm;
 pub mod pack;
 pub mod pack_test;
@@ -44,6 +45,7 @@ pub mod serve;
 pub mod session;
 pub mod state;
 pub mod terminal;
+pub mod uv;
 pub mod yaml;
 
 pub use serde_json::{Value, json};

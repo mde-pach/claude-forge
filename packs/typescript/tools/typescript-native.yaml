@@ -12,16 +12,29 @@ provision:
     name: "typescript"
     binary: "tsc"
 
-# Forge's language-server hub runs it as Serena's `typescript_tsgo` server: the project's own
-# native compiler (its `@typescript/<platform>` package), else Forge's pinned one.
+# The root unit's type service runs it for Serena's `typescript_tsgo` language, started when
+# Serena first asks (06.133): the project's own native compiler (its `@typescript/<platform>`
+# package), else Forge's pinned one. It serves Serena alone, so its capabilities are an
+# editor's: the symbols Serena reads come as a tree.
 serve:
-  lsp:
-    languages: [typescript_tsgo]
-    run: ["{tsc}", --lsp, --stdio]
-    paths:
-      tsc:
-        candidates:
+  types:
+    language: typescript
+    label: TypeScript 7's language server
+    watch: [ts, tsx, mts, cts, js, jsx, mjs, cjs]
+    servers:
+      - name: tsc --lsp
+        run:
           - {project: "node_modules/@typescript/*/lib/tsc"}
           - {tool: typescript-native, file: "node_modules/typescript/node_modules/@typescript/*/lib/tsc"}
           - {tool: typescript-native, file: "node_modules/@typescript/*/lib/tsc"}
         missing: "TypeScript 7's native compiler was not found"
+        args: [--lsp, --stdio]
+        languages: {ts: typescript, mts: typescript, cts: typescript, tsx: typescriptreact, jsx: javascriptreact, "*": javascript}
+        capabilities:
+          documentSymbol: {hierarchicalDocumentSymbolSupport: true}
+          definition: {linkSupport: true}
+          references: {}
+          hover: {contentFormat: [markdown, plaintext]}
+  lsp:
+    languages: [typescript_tsgo]
+    server: tsc --lsp

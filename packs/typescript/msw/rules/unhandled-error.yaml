@@ -1,4 +1,4 @@
-description: "An msw server is started with onUnhandledRequest: \"error\" (or a function deciding it), so a request no handler covers fails the test instead of passing through to the network."
+description: "An msw server is started with onUnhandledRequest: \"error\" (onUnhandledFrame from MSW 3, or a function deciding it), so a request no handler covers fails the test instead of passing through to the network."
 scope: {language: typescript}
 severity: advice
 enforce:
@@ -13,7 +13,7 @@ enforce:
               has:
                 kind: pair
                 all:
-                  - has: {field: key, regex: "^[\"']?onUnhandledRequest[\"']?$"}
+                  - has: {field: key, regex: "^[\"']?onUnhandled(Request|Frame)[\"']?$"}
                   - has: {field: value, any: [{kind: string, regex: "^[\"']error[\"']$"}, kind: arrow_function, kind: function_expression]}
     # the receiver is msw's Node server, by its type (§15.1)
       where:
@@ -25,6 +25,8 @@ tests:
     - files:
         example.ts: "import { setupServer } from \"msw/node\";\n\nexport const server = setupServer();\nserver.listen({ onUnhandledRequest: \"bypass\" });\n"
   no_match:
+    - files:
+        example.ts: "import { setupServer } from \"msw/node\";\n\nexport const server = setupServer();\nserver.listen({ onUnhandledFrame: \"error\" });\n"
     - files:
         example.ts: "import { setupServer } from \"msw/node\";\n\nexport const server = setupServer();\nserver.listen({ onUnhandledRequest: \"error\" });\n"
     - files:

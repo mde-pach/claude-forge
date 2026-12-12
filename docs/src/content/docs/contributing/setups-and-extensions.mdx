@@ -46,6 +46,7 @@ actions:
 | `why` | Said in the question; `{why}` joins the actions' `why`. |
 | `actions` | Run in order. Required. |
 | `replaces` | Setups of packs this one composes. |
+| `needs` | `{ecosystem, role: test \| dev}`: what the packages it needs are to the project. Required with `add`. |
 
 A setup is **open** in a unit when its pack is active, its decision is not `off`, its `when` holds, and at least one
 action has something to do; an action with nothing to do is left out of the question. Each action has `what` (for the
@@ -56,11 +57,17 @@ action key:
 |---|---|
 | `toml`, `json`, `yaml`, `ini` | Adds the keys or values the file lacks; never changes a value the project set, keeps formatting and comments. |
 | `ignore` | Appends ignore patterns a file lacks, under a header, in one ignore file per file of a role (`per: {role, file}`). |
-| `add` | Adds a tool's package as a development dependency with the unit's package manager (`{tool}`: at the oldest release its file drives). |
+| `add` | Needs a tool's package (`{tool}`: at the oldest release its file drives). |
 | `template` | Creates a file from a template beside `setup.yaml`, only where none exists. |
 | `operation` | Runs a tool operation (`creates:` makes it a no-op when that file exists). |
 | `delete` | Deletes a file. |
 | `extension` | A pack extension of kind `setup-action`. |
+
+Forge installs nothing. A setup whose packages (`add`'s, or an extension's) the project does not declare **waits**:
+it writes nothing, and `forge status` and `forge apply` say `<setup>: waiting for test dependencies: pytest-socket>=0.7,
+…; add them where this project keeps its test dependencies, install them, then run forge apply`. The project adds them
+its own way (a requirements file, a dependency group, the right `package.json`), and the next `forge apply` proposes
+the setup. Settings that need a package are never written before it.
 
 An action that fails stops its setup and puts back every file the setup changed. Setups never run in hooks. The format
 is in [chapter 05](../../reference/spec/05-norms-capabilities-setups/) and the

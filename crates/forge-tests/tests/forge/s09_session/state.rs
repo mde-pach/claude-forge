@@ -67,7 +67,7 @@ fn s09_103_the_store_lives_under_the_state_root() {
     let outside = Project::without_git();
     outside.apply_user();
     let u = outside.session().unattended().user_level();
-    u.pre_tool(&u.bash("npx -y cowsay hi")).denies(REVIEW_NEEDED);
+    u.pre_tool(&u.bash("ls")).no_opinion();
     assert!(outside.user_session_store(u.id()).is_dir(), "no user-level store");
 }
 

@@ -1,3 +1,37 @@
 description: SvelteKit configuration.
 when:
   dep: {ecosystem: npm, name: '@sveltejs/kit'}
+norms:
+  # SvelteKit 3's renames (migrating-to-sveltekit-3): code written from 2.x memory imports what 3 removed
+  - text: |
+      SvelteKit 3: the configuration is passed to the `sveltekit()` Vite plugin in `vite.config` (no `svelte.config.js`); `src/lib` is imported as `#lib` (package.json `imports`), not `$lib`; `$app/environment` is `$app/env`, `$app/stores` is `$app/state`, and environment variables come from `$app/env/private` / `$app/env/public`.
+    when:
+      dep: {ecosystem: npm, name: '@sveltejs/kit', version: ">=3.0.0"}
+migrations:
+  - name: sveltekit-2
+    from: SvelteKit 1
+    to: SvelteKit 2
+    when:
+      dep: {ecosystem: npm, name: '@sveltejs/kit', version: "<2.0.0"}
+    guide: |
+      Update to the latest 1.x first, then `npx sv migrate sveltekit-2` (Node 18.13, Svelte 4, Vite 5, TypeScript 5):
+      - `error()` and `redirect()` are no longer thrown by you: call them.
+      - `cookies.set()` and `cookies.delete()` need a `path`.
+      - Top-level promises returned from `load` are no longer awaited: `await` them (with `Promise.all`).
+      - `goto()` refuses external URLs; `resolvePath` is removed (`resolveRoute`).
+    sources: ["https://svelte.dev/docs/kit/migrating-to-sveltekit-2"]
+  - name: sveltekit-3
+    from: SvelteKit 2
+    to: SvelteKit 3
+    when:
+      dep: {ecosystem: npm, name: '@sveltejs/kit', version: ">=2.0.0 <3.0.0"}
+    guide: |
+      Update to the latest 2.x and fix its deprecation warnings, then `npx sv migrate sveltekit-3`. SvelteKit 3 needs
+      Node 22.17, TypeScript 6, Svelte 5.57.1, Vite 8.0.12 and vite-plugin-svelte 7.
+      - `svelte.config.js` is gone: its `kit` options are the `sveltekit()` Vite plugin's options in `vite.config`.
+      - `$lib` is `#lib`, declared in package.json `imports` (`"#lib/*": "./src/lib/*"`).
+      - `$app/environment` is `$app/env`; `$app/stores` is removed (`$app/state`); `$env/*` modules are deprecated for
+        `$app/env/private` and `$app/env/public`.
+      - `csrf.checkOrigin` is replaced by `csrf.trustedOrigins`; `redirect()` to another origin needs `{ external: true }`.
+      - `$app/paths` drops `base`, `assets` and `resolveRoute`; param matchers move to one `src/params.ts`.
+    sources: ["https://svelte.dev/docs/kit/migrating-to-sveltekit-3"]

@@ -13,3 +13,4 @@ tests:
   no_match:
     - head: {prisma/schema.prisma: "datasource db {\n  provider = \"postgresql\"\n}\n", prisma/migrations/20260101000000_init/migration.sql: "CREATE TABLE \"User\" (\"id\" SERIAL NOT NULL);\n"}
       files: {prisma/migrations/20260102000000_name/migration.sql: "ALTER TABLE \"User\" ADD COLUMN \"name\" TEXT;\n", prisma/schema.prisma: "datasource db {\n  provider = \"postgresql\"\n}\n\nmodel User {\n  id   Int     @id @default(autoincrement())\n  name String?\n}\n"}
+tools: [prisma]

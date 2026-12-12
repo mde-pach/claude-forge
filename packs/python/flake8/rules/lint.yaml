@@ -1,0 +1,10 @@
+description: Python files pass the project's flake8.
+scope: {language: python}
+replaces: [python/lint]
+enforce:
+  - run:
+      phase: lint
+      whole: {tool: flake8, op: lint}
+tests:
+  match: [files: {example.py: "import os\n"}]
+  no_match: [files: {example.py: "X = 1\n"}]

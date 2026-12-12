@@ -1,4 +1,5 @@
-//! The version cache (06.12): what each executable identity reports, kept in `<state>/facts/tool-versions.json`
+//! The version cache (06.12): what each executable identity reports (and the other answers kept by identity:
+//! environments' asks and probes, 03.68, 03.69, and provided values, 06.151), kept in `<state>/facts/tool-versions.json`
 //! across runs until the identity changes, the most recently used entries kept. A value with an owner: the
 //! resolver holds it, [`VersionCache::save`] writes it back.
 
@@ -99,13 +100,29 @@ impl VersionCache {
 
     /// Remembers what `identity` reported for `args`.
     pub fn put(&self, identity: &Identity, args: &[String], version: &Version) {
+        self.keep(&Self::key(identity, args), &version.to_string());
+    }
+
+    /// The text kept under `key` (an environment's or a provider's answer, 03.68, 06.151), when known.
+    pub fn answer(&self, key: &str) -> Option<String> {
+        self.load();
+        let mut st = self.stored.lock().ok()?;
+        st.counter += 1;
+        let now = st.counter;
+        let e = st.entries.get_mut(key)?;
+        e.used = now;
+        Some(e.version.clone())
+    }
+
+    /// Keeps `text` under `key`.
+    pub fn keep(&self, key: &str, text: &str) {
         self.load();
         let Ok(mut st) = self.stored.lock() else {
             return;
         };
         st.counter += 1;
         let used = st.counter;
-        st.entries.insert(Self::key(identity, args), Entry { version: version.to_string(), used });
+        st.entries.insert(key.to_owned(), Entry { version: text.to_owned(), used });
         let over = st.entries.len().saturating_sub(ENTRIES);
         if over > 0 {
             let mut by_age: Vec<(u64, String)> = st.entries.iter().map(|(k, e)| (e.used, k.clone())).collect();

@@ -59,7 +59,7 @@ zip = { version = "9.1", default-features = false, features = ["deflate-flate2"]
 anyhow = "1"
 signal-hook = "0.3"
 
-# Every crate opts in with `[lints] workspace = true`. The rules of design/rework/PLAN.md §6 that a lint can check.
+# Every crate opts in with `[lints] workspace = true`. The design rules of ARCHITECTURE.md that a lint can check.
 [workspace.lints.rust]
 unreachable_pub = "warn"
 unsafe_code = "deny"

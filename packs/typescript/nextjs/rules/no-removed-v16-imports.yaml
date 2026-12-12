@@ -1,0 +1,16 @@
+description: "No next/amp (useAmp), next/config (getConfig) or unstable_rootParams from next/server: Next.js 16 removed them. Drop AMP; read process.env instead of runtime config (NEXT_PUBLIC_ variables for the client); use next/root-params for root params."
+scope: {language: typescript}
+enforce:
+  - ast-grep:
+      rule:
+        any:
+          - {kind: import_statement, has: {field: source, regex: "^[\"']next/(amp|config)[\"']$"}}
+          - kind: import_specifier
+            has: {field: name, regex: "^unstable_rootParams$"}
+            inside: {kind: import_statement, stopBy: end, has: {field: source, regex: "^[\"']next/server[\"']$"}}
+when:
+  dep: {ecosystem: npm, name: next, version: ">=16.0.0"}
+tests:
+  match: [files: {example.ts: "import getConfig from \"next/config\";\n\nexport const apiUrl = () => getConfig().publicRuntimeConfig.apiUrl;\n"}, files: {example.ts: "import { useAmp } from 'next/amp';\n\nexport const isAmp = () => useAmp();\n"}, files: {example.ts: "import { unstable_rootParams } from \"next/server\";\n\nexport const params = () => unstable_rootParams();\n"}]
+  no_match: [files: {example.ts: "import { connection } from \"next/server\";\n\nexport async function apiUrl() {\n  await connection();\n  return process.env.NEXT_PUBLIC_API_URL;\n}\n"}, files: {example.ts: "import config from \"./config\";\n\nexport default config;\n"}]
+  deps: [{ecosystem: npm, name: next, version: 16.0.0}]

@@ -1,6 +1,6 @@
 //! The setup action `settings` (pack `python/pytest`): a tool's settings in the file it reads them from, as the
-//! action's `layout` says it keeps them, and the plugins they need, proposed as development packages (the unit's
-//! package manager's `add-dev` operation adds them, spec 05.82). Each edit only adds: a value the project set is
+//! action's `layout` says it keeps them, and the plugins they need, which the setup waits for until the project
+//! declares them (spec 05.82). Each edit only adds: a value the project set is
 //! never changed, and a file whose shape these edits do not understand is left alone.
 //!
 //! The tool's config places are the request's (its tool file's `config.locations`). What the request does not
@@ -23,8 +23,7 @@ use file::{Settings, read_settings, with_settings};
 /// The ecosystem pytest and its plugins are packages of.
 const ECOSYSTEM: &str = "pypi";
 
-/// The action's value. Its `with` (the package managers' commands) is not read: the unit's package manager adds
-/// the plugins.
+/// The action's value.
 #[derive(Debug, Clone, Deserialize)]
 struct SettingsValue {
     /// The tool (declared by the code entry) whose config places hold the settings.
@@ -69,6 +68,9 @@ struct PluginOff {
 #[derive(Debug, Clone, Deserialize)]
 struct Plugin {
     package: String,
+    /// The oldest release whose settings these are, as a PEP 440 requirement (`>=0.7`); empty: any.
+    #[serde(default)]
+    version: String,
     plugin: String,
     #[serde(default)]
     unless_opts: Vec<String>,
@@ -188,7 +190,7 @@ pub(crate) fn code(setup: &Setup<'_>) -> Result<SetupResponse, ExtError> {
     // The request's names are normalised, as the data's are written (PEP 503).
     let declared = |n: &str| setup.depends_on(ECOSYSTEM, n);
     let local = value.local.iter().any(|d| declared(d));
-    let mut add: Vec<(String, Brings)> = Vec::new();
+    let mut add: Vec<(DevPackage, Brings)> = Vec::new();
     let mut want = Want::default();
     let offered = value.plugins.iter().filter(|p| !p.unless_deps.iter().any(|d| declared(d)));
     for p in offered.filter(|p| !cfg.disables(layout, &p.plugin)) {
@@ -198,7 +200,8 @@ pub(crate) fn code(setup: &Setup<'_>) -> Result<SetupResponse, ExtError> {
             want.plugin(p, local)?;
         }
         if !declared(&p.package) {
-            add.push((p.package.clone(), if alone { Brings::Nothing } else { p.brings() }));
+            let package = DevPackage { name: p.package.clone(), version: p.version.clone() };
+            add.push((package, if alone { Brings::Nothing } else { p.brings() }));
         }
     }
     for st in value.strict.iter().filter(|st| !cfg.has(&st.set)) {
@@ -219,16 +222,11 @@ pub(crate) fn code(setup: &Setup<'_>) -> Result<SetupResponse, ExtError> {
     Ok(proposal(add.into_iter().map(|(a, _)| a).collect(), edit))
 }
 
-/// What the action proposes: the packages to add, the settings edit and its words.
-fn proposal(packages: Vec<String>, edit: Option<(String, FileEdit)>) -> SetupResponse {
+/// What the action proposes: the packages it needs (05.82), the settings edit and its words.
+fn proposal(packages: Vec<DevPackage>, edit: Option<(String, FileEdit)>) -> SetupResponse {
     if packages.is_empty() && edit.is_none() {
         return SetupResponse::NothingToDo;
     }
-    let add = (!packages.is_empty()).then(|| format!("add {}", and_list(&packages)));
     let (set, edit) = edit.unzip();
-    SetupResponse::Proposed {
-        what: add.into_iter().chain(set).collect::<Vec<_>>().join("; "),
-        edits: edit.into_iter().collect(),
-        packages: packages.into_iter().map(|name| DevPackage { name, version: String::new() }).collect(),
-    }
+    SetupResponse::Proposed { what: set.unwrap_or_default(), edits: edit.into_iter().collect(), packages }
 }

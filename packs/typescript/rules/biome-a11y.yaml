@@ -1,0 +1,27 @@
+description: "Biome's accessibility checks hold in JSX and in Vue, Svelte, Astro and HTML templates: fix what Biome says."
+# html.experimentalFullSupportEnabled, which lints templates, is Biome 2.3.0's (its configuration schema); an older
+# Biome refuses the key (06.158): on Biome 2.0-2.2 these checks are not switched on
+when:
+  dep: {ecosystem: npm, name: "@biomejs/biome", version: ">=2.3.0"}
+scope: {"files": ["**/*.ts", "**/*.tsx", "**/*.jsx", "**/*.vue", "**/*.svelte", "**/*.astro", "**/*.html"]}
+enforce:
+  # images have alt text and buttons a type, in JSX as in templates (the European Accessibility Act applies to
+  # e-commerce since June 2025)
+  - tool:
+      tool: biome
+      codes: [lint/a11y/useAltText, lint/a11y/useButtonType]
+      settings:
+        html:
+          experimentalFullSupportEnabled: true
+tests:
+  match:
+    - files:
+        src/logo.tsx: "export const Logo = () => <img src=\"logo.png\" />;\n"
+    - files:
+        src/index.html: "<!doctype html>\n<html lang=\"en\">\n  <body>\n    <img src=\"logo.png\">\n  </body>\n</html>\n"
+  no_match:
+    - files:
+        src/logo.tsx: "export const Logo = () => <img src=\"logo.png\" alt=\"Logo\" />;\n"
+    - files:
+        src/index.html: "<!doctype html>\n<html lang=\"en\">\n  <body>\n    <img src=\"logo.png\" alt=\"Logo\">\n  </body>\n</html>\n"
+  deps: [{ecosystem: npm, name: '@biomejs/biome', version: 2.6.3}]

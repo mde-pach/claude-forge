@@ -1,0 +1,21 @@
+description: faker, emptied by its author (GHSA-5w9c-rv96-fr7g); continued by the community as @faker-js/faker (the move).
+when:
+  dep: {ecosystem: npm, name: faker}
+migrations:
+  - name: faker-js
+    from: faker
+    to: "@faker-js/faker"
+    when:
+      dep: {ecosystem: npm, name: faker}
+    guide: |
+      faker 6.6.6 (still npm's latest) has its functional code removed on purpose (GHSA-5w9c-rv96-fr7g), and the
+      original project is abandoned. The community continues it as `@faker-js/faker`, which republished all earlier
+      faker versions.
+      - Swap to the same version first: `faker@5.5.3` becomes `@faker-js/faker@5.5.3`; change `require("faker")` /
+        `import faker from "faker"` to the new package name and run the tests.
+      - Then upgrade one major at a time with fakerjs.dev's upgrade guides. Current versions import
+        `import { faker } from '@faker-js/faker'` and per-locale instances such as `fakerDE`.
+    sources:
+      - "https://fakerjs.dev/about/announcements/2022-01-14"
+      - "https://github.com/faker-js/faker#readme"
+      - "https://osv.dev/vulnerability/GHSA-5w9c-rv96-fr7g"

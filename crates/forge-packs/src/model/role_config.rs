@@ -192,7 +192,7 @@ fn some_one_or_many<'de, D: Deserializer<'de>>(d: D) -> Result<Option<Vec<String
     one_or_many(d).map(Some)
 }
 
-/// A marker's schema (`true` or absent, R78) and an optional list's: no `default` beside it.
+/// A marker's schema (`true` or absent) and an optional list's: no `default` beside it.
 fn no_default(schema: &mut Schema) {
     schema.remove("default");
 }

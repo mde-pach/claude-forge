@@ -18,3 +18,4 @@ tests:
     - files:
         test_example.py: "def pytest_configure(config):\n    config.addinivalue_line(\"markers\", \"slow: slow tests\")\n"
   deps: [{ecosystem: pypi, name: pytest, version: 9.2.0}]
+tools: [pytest]

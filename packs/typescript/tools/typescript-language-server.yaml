@@ -1,8 +1,8 @@
-# TypeScript's language server for Serena, through Forge's hub (§17.8): it drives tsserver, the
+# TypeScript's language server for Serena, through Forge's type service (§17.8): it drives tsserver, the
 # project's own (TypeScript 5 or 6) or Forge's pinned `typescript` when the project has none.
 # Only where Forge's pinned copy comes from.
 
-description: TypeScript's language server for Serena, through Forge's hub
+description: TypeScript's language server for Serena, through Forge's type service
 source:
   - project
 provision:
@@ -11,24 +11,37 @@ provision:
     from: npm
     name: "typescript-language-server"
 
-# Forge's language-server hub runs it as Serena's `typescript` server, on Node, driving the
-# project's own tsserver (TypeScript 6 or earlier, or a version the project only declares),
-# else Forge's pinned `typescript`'s.
+# The root unit's type service runs it for Serena's `typescript` language, started when Serena
+# first asks (06.133), on Node, driving the project's own tsserver (TypeScript 6 or earlier, or a
+# version the project only declares), else Forge's pinned `typescript`'s. It serves Serena alone,
+# so its capabilities are an editor's: the symbols Serena reads come as a tree.
 serve:
-  lsp:
-    languages: [typescript]
-    run: ["{node}", "{server}", --stdio]
-    init: {tsserver: {path: "{tsserver}"}}
-    paths:
-      node:
-        candidates:
+  types:
+    language: typescript
+    label: TypeScript's language server
+    watch: [ts, tsx, mts, cts, js, jsx, mjs, cjs]
+    servers:
+      - name: typescript-language-server
+        run:
           - {tool: node}
         missing: "node is not installed (TypeScript's server runs on it)"
-      server:
-        candidates:
-          - {tool: typescript-language-server, file: node_modules/typescript-language-server/lib/cli.mjs}
-      tsserver:
-        candidates:
-          - project: node_modules/typescript/lib/tsserver.js
-            version: {ecosystem: npm, package: typescript, max: 6, absent: true}
-          - {tool: typescript, file: node_modules/typescript/lib/tsserver.js}
+        args: ["{server}", --stdio]
+        paths:
+          server:
+            candidates:
+              - {tool: typescript-language-server, file: node_modules/typescript-language-server/lib/cli.mjs}
+          tsserver:
+            candidates:
+              - project: node_modules/typescript/lib/tsserver.js
+                version: {ecosystem: npm, package: typescript, max: 6, absent: true}
+              - {tool: typescript, file: node_modules/typescript/lib/tsserver.js}
+        initialization: {tsserver: {path: "{tsserver}"}}
+        languages: {ts: typescript, mts: typescript, cts: typescript, tsx: typescriptreact, jsx: javascriptreact, "*": javascript}
+        capabilities:
+          documentSymbol: {hierarchicalDocumentSymbolSupport: true}
+          definition: {linkSupport: true}
+          references: {}
+          hover: {contentFormat: [markdown, plaintext]}
+  lsp:
+    languages: [typescript]
+    server: typescript-language-server

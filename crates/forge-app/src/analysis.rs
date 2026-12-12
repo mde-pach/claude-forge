@@ -6,6 +6,7 @@ use std::sync::Mutex;
 use forge_apply::Actual;
 use forge_apply::desired::formatters;
 use forge_apply::setup::{SetupProposal, propose};
+use forge_core::ids::ToolId;
 use forge_model::Plan;
 use forge_tools::format::Formatters;
 use forge_tools::provision::NetPolicy;
@@ -34,6 +35,8 @@ pub(crate) struct Analysis<'a, 'f, 'c> {
     pub(crate) table: &'a ToolTable,
     /// The desired state, the record and the change set.
     pub(crate) prepared: Prepared,
+    /// The tools the project's MCP servers run on (06.99).
+    pub(crate) server_pins: Vec<ToolId>,
     /// The open setups.
     pub(crate) setups: Vec<SetupProposal>,
     /// What judging the setups noted.
@@ -60,6 +63,7 @@ pub(crate) fn analyse<R>(
         let covering = coverings(plan, &actives, &mut table, resolver, units);
         let format = Formatters::new(&tools.specs, resolver.runner(), covering);
         let side = MachineSide::read(ctx, loaded, plan, c.servers().mcp_servers(&tools.specs))?;
+        let server_pins = c.servers().mcp_pins();
         let sandbox = RegistrySandbox { registry: ctx.registry, catalog: &loaded.catalog, world };
         // 06.54: the release each tool resolves to at the root, so codes are written under the names it uses.
         let versions = table
@@ -87,6 +91,7 @@ pub(crate) fn analyse<R>(
             resolver,
             table: &table,
             prepared,
+            server_pins,
             setups,
             setup_notes,
             runner: &runner,

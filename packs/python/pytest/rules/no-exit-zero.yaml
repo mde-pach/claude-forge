@@ -22,3 +22,4 @@ tests:
     - files:
         test_example.py: "import pytest\n\n\ndef pytest_sessionstart(session):\n    pytest.exit(\"no database\", returncode=3)\n"
   deps: [{ecosystem: pypi, name: pytest, version: 9.2.0}]
+tools: [pytest]

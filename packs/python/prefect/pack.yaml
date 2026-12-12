@@ -1,3 +1,17 @@
 description: Prefect flows and deployments.
 when:
   dep: {ecosystem: pypi, name: prefect}
+migrations:
+  - name: prefect-3
+    from: Prefect 2
+    to: Prefect 3
+    when:
+      dep: {ecosystem: pypi, name: prefect, version: "<3.0.0"}
+    guide: |
+      - Parameters and blocks are Pydantic 2 models.
+      - A synchronous flow cannot call an async task.
+      - A flow's final state comes from its return value or an uncaught exception only.
+      - `.submit()` is synchronous: do not await it. Tasks are cached automatically; an `unmapped()` object is shared,
+        not copied, between mapped runs.
+      - Agents are replaced by workers; `Flow.deploy(schedule=...)` is `schedules=[...]`.
+    sources: ["https://www.prefect.io/docs/v3/how-to-guides/migrate/upgrade-to-prefect-3"]

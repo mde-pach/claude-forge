@@ -10,3 +10,23 @@ norms:
       Retries use `autoretry_for` with `max_retries` and `retry_backoff`, or `self.retry(exc=exc)`; `max_retries=None` is not set on a task, its `retry_kwargs`, `self.retry()` or `apply_async()`. A task never waits on another task's result (no `.get()` in a task): use chains and chord callbacks.
   - text: |
       Celery messages use the json serializer: `pickle` is not in `task_serializer`, `result_serializer`, `event_serializer`, `serializer` or `accept_content`.
+migrations:
+  - name: celery-5
+    from: Celery 4
+    to: Celery 5
+    when:
+      dep: {ecosystem: pypi, name: celery, version: "<5.0.0"}
+    guide: |
+      Follow the 5.0 upgrade steps in order, on Celery 4:
+      1. CLI: global options go before the subcommand (`celery --app proj worker`, not `celery worker --app proj`);
+         gevent/eventlet workers must pass `--pool=gevent` (or `eventlet`) explicitly. Revisit daemonization scripts.
+      2. Settings: move to the lowercase names of 4.0 with `celery upgrade settings proj/settings.py` (add `--django`
+         for Django settings read with `namespace='CELERY'`): `CELERYD_*` become `worker_*`, `CELERYBEAT_*` `beat_*`,
+         most `CELERY_*` `task_*`. Old names are read only until 6.0.
+      3. Code: Python 3 only; `celery.task` is gone (`from celery import Task`, `@shared_task`), and so is
+         `celery.utils.encoding` (use `kombu.utils.encoding`); the AMQP and Riak result backends are removed.
+      4. Tests: the pytest plugin is no longer enabled by default.
+      Then upgrade workers and clients to 5.
+    sources:
+      - "https://docs.celeryq.dev/en/stable/history/whatsnew-5.0.html"
+      - "https://docs.celeryq.dev/en/stable/history/whatsnew-4.0.html"

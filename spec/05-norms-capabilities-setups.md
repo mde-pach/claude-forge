@@ -1,9 +1,10 @@
-# 05. Norms, capabilities, setups
+# 05. Norms, capabilities, catalogues, setups
 
-Three kinds a pack provides besides rules and policies. A **norm** is text every session reads. A
-**capability** is a procedure or tool given to the agent only when the task needs it. A **setup** is
-a change Forge proposes to the project's own files. None of them enforces anything: what must hold is
-a rule (chapter 04).
+Four kinds a pack provides besides rules and policies. A **norm** is text every session reads. A
+**capability** is a procedure or tool given to the agent only when the task needs it. A **catalogue**
+is the list of what the project already holds of one kind, read from its files, so the agent reuses
+rather than re-creates. A **setup** is a change Forge proposes to the project's own files. None of them
+enforces anything: what must hold is a rule (chapter 04).
 
 ## Definitions
 
@@ -11,7 +12,8 @@ a rule (chapter 04).
 is true in a project where its pack is active, never what is checked.
 
 **Norm holds.** A norm holds in a unit when its pack is active in that unit and its `when` (if any)
-holds there. Its Condition is judged at plan time, on repo facts only (chapter 03).
+holds there, and no tool it names in `tools` is outside its tool file's span there (06.158). Its Condition is judged at
+plan time, on repo facts only (chapter 03).
 
 **Norms file.** A file of Claude Code's rules directory, `.claude/rules/forge-<pack id, "/" replaced
 by "-">[-<unit set>].md`, holding the norms of one pack that hold in one set of units (05.3). An owned
@@ -71,6 +73,24 @@ variable its key is read from, and the time it is waited for. Forge ships a defa
 
 **Capability log.** The repository's record, in Forge's state, of each selector decision and each
 load of a capability.
+
+**Catalogue.** A file `catalogues/<name>.yaml` of a pack; id `<pack id>/<name>`. What the project
+holds of one kind (helpers, fixtures, hooks, routers), read from the files of its scope. It never
+enforces, never blocks and is never a finding.
+
+**Entry.** One match of a catalogue's `entry.rule` (an ast-grep rule, 04.21) in a file of its scope,
+named by the text its `entry.name` metavariable binds. An entry is shown as its **entry line**:
+`<path>:<line>  <signature>`, the signature being the match's first line, trimmed.
+
+**Reach.** Which entries a catalogue lists for one path: `project`, every entry of the catalogue in
+the path's unit; `inherited`, the entries of the files whose directory is the path's directory or one
+above it, in the path's unit.
+
+**Distance.** Between a path and an entry: the directories climbed from the path's directory to the
+deepest directory both are under, plus the directories descended from there to the entry's file.
+
+**Added entry.** An entry of a file whose name the file's turn-base copy (chapter 09) holds no entry
+of; every entry of a file absent from the base is added.
 
 **Setup.** A directory `setups/<name>/` of a pack with a `setup.yaml` and its templates; id
 `<pack id>/<name>`. A change Forge proposes to the project's own files: setup actions run in order,
@@ -240,6 +260,60 @@ setup is decided `off` in `forge.yaml` with the person's reason.
 - **05.65** Two capabilities with a `relevant` statement of the same text fail the pack lint
   `duplicate-relevant`.
 
+### Catalogues
+
+- **05.94** A catalogue is active as a capability is (05.15): its pack is active, its `when` holds in a unit
+  where the pack is active, and its decision is not `off`.
+- **05.95** A catalogue's entries are the matches of `entry.rule` in each repository file its scope holds
+  (04.5–04.8) in a unit where it is active; a match whose `entry.name` metavariable binds nothing is not an
+  entry. Two matches with the same file, line and name are one entry.
+- **05.96** A catalogue whose `entry.rule` does not compile for its scope's language, or whose scope names no
+  language, is refused at load; a catalogue whose `entry.name` is not a metavariable of `entry.rule` is
+  refused at load.
+- **05.97** The entries in reach of a path are listed by distance, then path, then line: nearest first.
+- **05.98** An `inherited` catalogue never lists the entries of a directory beside the path's directory or
+  below it.
+- **05.99** `claude-forge use <name> [<path>]` prints, for an active catalogue, its description, then each
+  entry line in reach of `<path>` (a repository path, file or directory, relative to the working directory;
+  the working directory without one), and nothing else; a catalogue with no entry in reach prints its
+  description and `(none yet)`.
+- **05.100** A catalogue's name is the last segment of its id when no other active catalogue has that
+  segment, else its whole id. `claude-forge use <name>` names a capability when an active capability has that
+  name (05.57), else a catalogue; neither is 05.59. A capability and a catalogue with the same id are refused
+  at load.
+- **05.101** After a call that changes repository files (the files the after-edit run judges, 09.57), each
+  active catalogue whose scope holds one of them, and that has not been given in the current turn, is given
+  when the file has an added entry and other entries of the catalogue are in reach of the file: one text
+  `<path> adds <names>. <description> Already in reach of this file:`, then the entry lines in reach
+  (the added entries left out), at most 40, then `(<n> more: claude-forge use <name> <directory>)` when some
+  are left out.
+- **05.102** A catalogue given in a turn is not given again in that turn; a new turn may give it again.
+- **05.103** The catalogues given after a call follow the call's capability text in the hook's additional
+  context, in catalogue-id order, separated by one blank line.
+- **05.104** A catalogue that cannot be read (a file that does not parse, a turn-base copy that cannot be
+  read) gives nothing for that file and leaves a `machine` note; it never blocks or fails a hook.
+- **05.105** `forge status` lists each active catalogue with its reach and the number of its entries in the
+  repository.
+- **05.106** A catalogue has at least one test case; one without is refused at load. A case
+  `{files, at, lists}` passes when the names of the entries in reach of `at`, in order, are `lists`.
+  `forge pack test` runs every case.
+
+
+### Migrations
+
+- **05.107** A move to what Forge prefers is declared where the old thing is described: a tool's `preferred`
+  (another tool for the same job), a range's `migration` (from that range to the tool's last range), the
+  `migration` of a tool's `versions.before` (from the releases before its first range to its last range), and a
+  pack's `migrations` (a library's releases, a package manager: `name`, `from`, `to`, `when`). Each gives a `guide`,
+  written from the official migration documentation its `sources` name. Where the project is on the old thing (a
+  tool's: the unit depends on its package, in the range, and not on the preferred tool's package; a pack's: its
+  `when`), the pack holding it has the norm `This project uses <from>; Forge prefers <to>. Keep to <from> in this
+  task; before a change that moves to <to>, read \`claude-forge use migrate-<name>\`.`, and the on-demand capability
+  `<pack>/migrate-<name>` holds `<from> → <to>`, the guide, and its sources. A tool's moves are named
+  `<tool>-to-<preferred>`, `<tool>-before-<first range's major>` and `<tool>-<range's from, dots as dashes>`. Forge
+  never makes the move: the project's tool stays the one Forge runs until the project declares the other. A move's
+  norm and capability are not set aside by the tool's span (06.158): the move is for the releases outside it. A tool with
+  a migration and no `packages`, or two moves of one name, are refused at load.
 ### Setups
 
 - **05.66** A setup is proposed only at project level, by `forge apply`, in the setup stage.
@@ -277,12 +351,15 @@ setup is decided `off` in `forge.yaml` with the person's reason.
   in one apply.
 - **05.81** An edit action adds only what the file lacks: a key, value or item the project set is never
   changed, and the file's formatting and comments outside the edit are kept.
-- **05.82** `add` adds its package when the unit does not declare it, with the unit's package manager's `add-dev`
-  operation (chapter 06); a declared package is left as it is.
-- **05.83** `add: {tool}` adds that tool's package at the oldest release its tool file drives
-  (`<package>>=<first>` in the ecosystem's syntax).
-- **05.84** In a unit whose package manager is unknown or has no `add-dev` operation, `add` has nothing
-  to do.
+- **05.82** Forge never installs a package. The packages a setup needs (`add`'s, an extension's) that the unit
+  does not declare make it wait: it is not proposed, writes nothing and runs nothing, and `forge status` and
+  `forge apply` say `<setup>: waiting for <test|development> dependencies: <package><version>, …; add them where this
+  project keeps its <test|development> dependencies, install them, then run forge apply`. Once the unit declares
+  them all, it is proposed as any other; declining it stays `off: <reason>` (05.77).
+- **05.83** `add: {tool}` needs that tool's package of the setup's `needs.ecosystem`, at the oldest release its tool
+  file drives (`<package>>=<first>` in the ecosystem's syntax).
+- **05.84** A setup with an `add` action declares `needs: {ecosystem, role}` (`role`: `test` or `dev`, the words of
+  its waiting line); the loader refuses one without.
 - **05.85** `template` creates its file from the template beside `setup.yaml` only when no file exists
   at that path.
 - **05.86** `operation` runs a tool operation (chapter 06); with `creates:`, it has nothing to do when
@@ -314,6 +391,7 @@ A list; each entry:
 |---|---|---|---|
 | `text` | string | yes | What is true here, for the agent. Agent-facing lints apply (chapter 02). |
 | `when` | Condition | no | Where it holds (chapter 03); plan-time facts only. |
+| `tools` | list of tool ids | no | The tools it is about: it does not hold where one is outside its span (06.158). A norm about a tool names it. |
 
 ### Norms file
 
@@ -345,6 +423,22 @@ The frontmatter only as 05.6 says; the defaults line only as 05.7 says.
 | `tests.selected` | list of prompts | no | Prompts that must select it. |
 | `tests.not_selected` | list of prompts | no | Prompts that must not. |
 | `replaces` | list of capability ids | no | Capabilities of packs this one composes (02.20). |
+
+Unknown fields are refused.
+
+### `catalogues/<name>.yaml`
+
+| Field | Type | Required | Meaning |
+|---|---|---|---|
+| `description` | string, one line | yes | Agent-facing: what one entry is and where they live. |
+| `scope` | `{language, files?}` | yes | As a rule's (04.5–04.8); `language` is required. |
+| `entry.rule` | ast-grep rule object | yes | What one entry is (04.21). |
+| `entry.name` | metavariable name | yes | The metavariable that names the entry. |
+| `entry.constraints` | map: metavariable → rule object | no | ast-grep's `constraints` on the rule's metavariables. |
+| `reach` | `project` \| `inherited` | yes | Which entries a path lists (05.97, 05.98). |
+| `when` | Condition | no | Active gate; plan-time facts only. |
+| `tests` | list of `{files, at, lists}`, ≥1 | yes | `files`: path → content; `at`: a file path, or a directory ending with `/`; `lists`: entry names, in order. |
+| `replaces` | list of catalogue ids | no | Catalogues of packs this one composes (02.20). |
 
 Unknown fields are refused.
 
@@ -413,6 +507,7 @@ command's arguments or a tool's output.
 | `why` | string | no | Said in the question; `{why}` joins the actions' `why`. |
 | `actions` | list of actions | yes | In order. |
 | `replaces` | list of setup ids | no | Setups of packs this one composes (02.20). |
+| `needs` | `{ecosystem, role}` | with `add` | What its packages are to the project: their ecosystem and `test` or `dev` (05.82–05.84). |
 
 Each action has exactly one action key and these fields:
 
@@ -434,7 +529,7 @@ Action keys:
 | `yaml` | `{file, list?, key, value}` | Adds the key to each item of the list that lacks it; without `list`, the top-level key (05.92). |
 | `ini` | `{file, section, keys}` | Adds the keys the section lacks; `section: ''` is the keys before the first section header (`.npmrc`'s `key=value` lines). |
 | `ignore` | `{per: {role, file: [template]}, header, patterns, unless?: [regex]}` | Appends the ignore patterns the file lacks under the header, in one file per file of a role (05.93); nothing to do in a file whose text matches one of `unless`. |
-| `add` | `{tool}` | The tool's package as a development dependency, with the unit's package manager. |
+| `add` | `{tool}` | The tool's package, which the setup waits for until the project declares it (05.82). |
 | `template` | `{file, template}` | Creates the file from the template beside `setup.yaml`. |
 | `operation` | `{tool, op, creates?}` | Runs a tool operation. |
 | `delete` | path | Deletes the file. |

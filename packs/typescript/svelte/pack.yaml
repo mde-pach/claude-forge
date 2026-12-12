@@ -1,12 +1,31 @@
-description: Svelte 5 components (runes).
+description: Svelte components (runes where it is Svelte 5; Svelte 4 is pointed to 5).
 when:
-  dep: {ecosystem: npm, name: svelte, version: '>=5.0.0'}
+  # any Svelte (SvelteKit under it included): runes are gated, {@html} and keyed each hold everywhere
+  dep: {ecosystem: npm, name: svelte}
 norms:
   - text: |
       Svelte 5 components use runes: `$props()`, `$state()`, `$derived()`, `$effect()`, event attributes (`onclick`), snippets and `{@render}`.
+    when:
+      dep: {ecosystem: npm, name: svelte, version: ">=5.0.0"}
   - text: |
       Legacy syntax (`export let`, `$:`, `on:click`, `<slot>`, `$$props`, `createEventDispatcher`, `beforeUpdate` / `afterUpdate`, `svelte/legacy`) is not used: it compiles silently in legacy mode.
+    when:
+      dep: {ecosystem: npm, name: svelte, version: ">=5.0.0"}
   - text: |
       `{@html}` renders unescaped HTML and is not used; render text, or sanitise in one component.
   - text: |
       `{#each}` blocks have a key (`{#each items as item (item.id)}`); no `{@debug}` tag is left in.
+migrations:
+  - name: svelte-5
+    from: Svelte 4
+    to: Svelte 5
+    when:
+      dep: {ecosystem: npm, name: svelte, version: "<5.0.0"}
+    guide: |
+      `npx sv migrate svelte-5` bumps the dependencies and moves components to runes; review its diff. Legacy syntax
+      still compiles and old and new components mix, so the rest can go component by component:
+      - `export let` is `$props()`; `$:` is `$derived()` or `$effect()`; `on:click` is `onclick`.
+      - `createEventDispatcher` is deprecated: callback props; slots are snippets rendered with `{@render}`.
+      - Components are functions: `mount()` / `hydrate()`, not `new Component()`; `beforeUpdate` / `afterUpdate` are
+        not allowed in runes mode.
+    sources: ["https://svelte.dev/docs/svelte/v5-migration-guide"]

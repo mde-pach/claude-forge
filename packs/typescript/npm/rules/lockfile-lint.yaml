@@ -6,6 +6,9 @@ enforce:
       whole: {tool: lockfile-lint, op: lint}
       when_changed: ["@lockfiles"]
 tests:
+  fails:
+    - files: {"package-lock.json": "{\"name\": \n"}
+      says: "Unable to parse npm lockfile \"package-lock.json\" | SyntaxError: JSON Parse error: Unexpected EOF"
   match:
     - files: {package-lock.json: "{\"name\": \"shop\", \"lockfileVersion\": 3, \"packages\": {\"\": {\"name\": \"shop\"}, \"node_modules/left-pad\": {\"version\": \"1.3.0\", \"resolved\": \"https://evil.example.com/left-pad-1.3.0.tgz\", \"integrity\": \"sha512-XI5MPzVNApjAyhQzphX8BkmKsKUxD4LdyK24iZeQuQyQqBRUKpBq8TtrjZ8GZIqdZDw3aQ9LsfHKjVf+7obxSA==\"}}}\n"}
     - files: {package-lock.json: "{\"name\": \"shop\", \"lockfileVersion\": 3, \"packages\": {\"\": {\"name\": \"shop\"}, \"node_modules/left-pad\": {\"version\": \"1.3.0\", \"resolved\": \"http://registry.npmjs.org/left-pad/-/left-pad-1.3.0.tgz\", \"integrity\": \"sha512-XI5MPzVNApjAyhQzphX8BkmKsKUxD4LdyK24iZeQuQyQqBRUKpBq8TtrjZ8GZIqdZDw3aQ9LsfHKjVf+7obxSA==\"}}}\n"}

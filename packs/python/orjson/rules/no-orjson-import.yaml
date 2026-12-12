@@ -1,0 +1,25 @@
+description: "No new import of orjson: it has unpatched critical vulnerabilities (PYSEC-2026-4403 to 4406, every release from at least 3.10.6 to 3.13.0). Use the standard json module or jiter, or meteorjson (`import meteorjson as orjson`) until the project moves off it; `claude-forge use migrate-meteorjson` has the steps."
+# blog.trailofbits.com/2026/12/10/unpatched-critical-vulnerabilities-in-orjson: no patched upstream release
+scope: {language: python}
+enforce:
+  - tool:
+      tool: ruff
+      codes: [TID251]
+      settings:
+        lint:
+          flake8-tidy-imports:
+            banned-api:
+              orjson:
+                msg: orjson has unpatched critical vulnerabilities (PYSEC-2026-4403..4406); use json, jiter or meteorjson
+tests:
+  match:
+    - files:
+        example.py: "import orjson\n\npayload = orjson.loads(b\"{}\")\n"
+    - files:
+        example.py: "from orjson import dumps\n\nbody = dumps({\"ok\": True})\n"
+  no_match:
+    - files:
+        example.py: "import meteorjson as orjson\n\npayload = orjson.loads(b\"{}\")\n"
+    - files:
+        example.py: "import json\n\npayload = json.loads(\"{}\")\n"
+  deps: [{ecosystem: pypi, name: orjson, version: 3.13.0}]

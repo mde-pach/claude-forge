@@ -40,7 +40,7 @@ pub(crate) fn fix(exec: &Exec<'_>, job: &Job<'_>, fix: &Fix) -> Done {
         let finding = Finding::new(job.rule.id.clone(), Severity::Advice, message);
         Ran::Found(vec![Candidate { finding, origin: exec.self_origin() }])
     };
-    Done { run: RuleRun::Ran(run), notes, rewrote, rerun: None }
+    Done { run: RuleRun::Ran(run), notes, rewrote, formatted: Vec::new(), rerun: None }
 }
 
 /// The codes a fix run fixed, as its tool's fix summary says (06.81); `safe fixes` when it says none.

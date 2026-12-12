@@ -37,13 +37,13 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
-      # The simplification's criteria (design/rework/SIMPLIFY.md): printed on every run, required at the end.
-      - run: pip install --quiet pyyaml && python3 design/rework/simplicity.py --schemas schemas --strict
-      # qlty's code smells (.qlty/qlty.toml): any smell not kept in design/rework/qlty-kept.md fails the build.
+      # The architecture criteria (ARCHITECTURE.md), measured by a script: each must meet its target.
+      - run: pip install --quiet pyyaml && python3 scripts/ci/architecture.py --schemas schemas --strict
+      # qlty's code smells (.qlty/qlty.toml): any smell not kept in scripts/ci/qlty-kept.md fails the build.
       - uses: qltysh/qlty-action/install@fce2563ad8717eb493d3e387eefe4e262f9cef40 # v2.8.1
-      - run: python3 design/rework/qlty_gate.py
+      - run: python3 scripts/ci/qlty_gate.py
 
-  # The behaviour tests and the pack cases (crates/forge-tests, PLAN §7): the real binary with the real pinned
+  # The behaviour tests and the pack cases (crates/forge-tests, ADR 0007): the real binary with the real pinned
   # tools, which every pack pins for both systems. No selector key: tests answer from a loopback selector.
   test:
     name: test (${{ matrix.os }})
@@ -53,6 +53,11 @@ jobs:
         os: [ubuntu-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
+    # The shared test cache, outside target/: rust-cache saves target/ after deleting the files of every directory in
+    # it that is not a Cargo profile, so a cache under target/ came back from it as empty directories (a uv-managed
+    # Python without its files, which uv then refuses) whenever the cache below missed.
+    env:
+      FORGE_TEST_CACHE: forge-test-cache
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -64,14 +69,13 @@ jobs:
       - uses: taiki-e/install-action@b5eb9569a29786d1a546d194cfecdb4cb75a3814 # v2.90.14
         with:
           tool: cargo-nextest@0.9.152
-      # The shared test cache (<target>/forge-test-cache): the pinned tools Forge downloads, and uv's and bun's
-      # caches. Keyed on the pins; declared after rust-cache so that its save runs before rust-cache cleans target/.
+      # The shared test cache: the pinned tools Forge downloads, and uv's and bun's caches. Keyed on the pins.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
-            target/forge-test-cache/forge/tools
-            target/forge-test-cache/uv
-            target/forge-test-cache/bun
+            forge-test-cache/forge/tools
+            forge-test-cache/uv
+            forge-test-cache/bun
           key: forge-tools-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('packs/**/tools/*.yaml') }}
       # The package managers the packs find on PATH (their tool files' `source: [path]`), at the versions the packs
       # verified: a project brings its own, so CI brings these.

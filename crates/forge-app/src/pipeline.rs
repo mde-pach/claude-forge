@@ -33,9 +33,6 @@ use crate::exit::AppError;
 use crate::project::{Loaded, claude_dir};
 use crate::wiring::{FactsUnits, declared_data};
 
-/// The development-package operation of a package manager's tool file (05.82).
-const ADD_DEV: &str = "add-dev";
-
 /// What this machine adds to a level's desired state: servers, triggers, the person's plugins and home, the
 /// reviewer's settings, git's hooks directory, the OS.
 pub(crate) struct MachineSide {
@@ -250,20 +247,6 @@ impl AppSetupRunner<'_, '_, '_> {
         self.plan.facts().units().owning(dir)
     }
 
-    /// The unit's package manager that has `add-dev`, by the ecosystems' manager facts, and its ecosystem.
-    fn manager(&self, dir: &str) -> Option<(&EcosystemId, ToolId)> {
-        let facts = self.plan.facts();
-        let unit = self.unit(dir);
-        let add_dev = OpName::parse(ADD_DEV).ok()?;
-        facts.catalog().ecosystems().ecosystems.iter().find_map(|(id, e)| {
-            let FactValue::Known { value, .. } = facts.repo_fact(e.manager.as_ref()?, unit) else {
-                return None;
-            };
-            let tool = ToolId::parse(&value).ok()?;
-            self.resolver.specs().get(&tool).filter(|s| s.operations.contains_key(&add_dev)).map(|_| (id, tool))
-        })
-    }
-
     fn run_op(&self, dir: &str, tool: &ToolId, op: &OpName, args: Vec<String>) -> Result<(), String> {
         let call = OpCall { tool: tool.clone(), op: op.clone(), args };
         let mut table = self.table.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
@@ -273,7 +256,7 @@ impl AppSetupRunner<'_, '_, '_> {
         let inputs = OpInputs { cwd: Some(root.join(dir)), ..OpInputs::default() };
         match bound.run(&self.resolver.runner(), &inputs) {
             OpOutcome::Ran(out) if out.status.success() => Ok(()),
-            OpOutcome::Ran(out) => Err(out.both().lines().last().unwrap_or("it failed").to_owned()),
+            OpOutcome::Ran(out) => Err(bound.spec().failure(&out.stdout, &out.stderr)),
             OpOutcome::Usage(u) => Err(u.to_string()),
             OpOutcome::Failed(f) => Err(f.to_string()),
         }
@@ -282,9 +265,6 @@ impl AppSetupRunner<'_, '_, '_> {
 
 impl SetupRunner for AppSetupRunner<'_, '_, '_> {
     fn missing_packages(&self, unit: &str, packages: &[DevPackage]) -> Vec<DevPackage> {
-        if self.manager(unit).is_none() {
-            return Vec::new();
-        }
         let facts = self.plan.facts();
         let deps = facts.deps(self.unit(unit));
         packages
@@ -294,19 +274,11 @@ impl SetupRunner for AppSetupRunner<'_, '_, '_> {
             .collect()
     }
 
-    fn tool_package(&self, unit: &str, tool: &ToolId) -> Option<DevPackage> {
-        let (ecosystem, _) = self.manager(unit)?;
+    fn tool_package(&self, ecosystem: &EcosystemId, tool: &ToolId) -> Option<DevPackage> {
         let spec = self.resolver.specs().get(tool)?;
         let name = spec.packages.get(ecosystem)?.clone();
         let version = spec.oldest().map(|v| format!(">={v}")).unwrap_or_default();
         Some(DevPackage { name, version })
-    }
-
-    fn add_packages(&self, unit: &str, packages: &[DevPackage]) -> Result<(), String> {
-        let (_, manager) = self.manager(unit).ok_or("the unit's package manager cannot add packages")?;
-        let op = OpName::parse(ADD_DEV).map_err(|e| e.to_string())?;
-        let args = packages.iter().map(|p| format!("{}{}", p.name, p.version)).collect();
-        self.run_op(unit, &manager, &op, args)
     }
 
     fn operation(&self, unit: &str, tool: &ToolId, op: &OpName) -> Result<(), String> {
@@ -334,17 +306,10 @@ impl SetupRunner for AppSetupRunner<'_, '_, '_> {
         let entry = catalog.code_entry(code.kind(), code.name());
         let mut roles = BTreeMap::new();
         for role in entry.map(|e| e.roles.as_slice()).unwrap_or_default() {
-            let Some(r) = facts.roles().get(role) else {
+            if facts.roles().get(role).is_none() {
                 continue;
-            };
-            let files: Vec<String> = facts
-                .units()
-                .get(id)
-                .files()
-                .iter()
-                .filter(|p| r.matches(facts.files(), facts.units(), p))
-                .cloned()
-                .collect();
+            }
+            let files: Vec<String> = facts.role_files_in(role, id).map(str::to_owned).collect();
             roles.insert(role.as_str().to_owned(), files);
         }
         let facts_map = facts
@@ -365,6 +330,14 @@ impl SetupRunner for AppSetupRunner<'_, '_, '_> {
         let settings = self.loaded.config.settings.get(code.pack()).cloned().unwrap_or(Value::Null);
         let active_rules =
             self.plan.rules().filter(|r| r.units.iter().any(|u| u.unit == id)).map(|r| r.rule.id.clone()).collect();
+        let active_packs = self
+            .plan
+            .activation()
+            .active()
+            .iter()
+            .filter(|(_, w)| w.contains(id))
+            .map(|(p, _)| p.to_string())
+            .collect();
         let request = SetupRequest {
             at: UnitRequest {
                 root: self.loaded.base().to_path_buf(),
@@ -384,6 +357,7 @@ impl SetupRunner for AppSetupRunner<'_, '_, '_> {
                     })
                     .collect(),
                 active_rules,
+                active_packs,
                 settings,
             },
             value: value.clone(),

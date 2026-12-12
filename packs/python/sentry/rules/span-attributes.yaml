@@ -1,4 +1,7 @@
 description: sentry_sdk.update_current_span() takes attributes=, not the deprecated data= (deprecated in sentry-sdk 2.35, a runtime warning only).
+# attributes= from 2.35 (data= deprecated there); update_current_span is gone in 3
+when:
+  dep: {ecosystem: pypi, name: sentry-sdk, version: '>=2.35.0 <3.0.0'}
 scope: {language: python}
 enforce:
   - ast-grep:

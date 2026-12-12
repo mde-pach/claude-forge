@@ -1,0 +1,37 @@
+---
+// One page per catalogue: what an entry is, where it reaches, its test cases and its file.
+import { Code } from "@astrojs/starlight/components";
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import { blobUrl, inlineYaml, leaf, packs, packUrl, REPO_URL, source, url } from "../../../lib/data";
+
+export function getStaticPaths() {
+  return [...packs().values()].flatMap((pack) => pack.catalogues.map((c) => ({ params: { id: c.id }, props: { c } })));
+}
+
+const { c } = Astro.props;
+const headings = [
+  { depth: 2, slug: "given", text: "When it is given" },
+  { depth: 2, slug: "tests", text: "Test cases" },
+  { depth: 2, slug: "file", text: "Catalogue file" },
+];
+---
+
+<StarlightPage frontmatter={{ title: leaf(c.id), description: c.description, editUrl: `${REPO_URL}/edit/main/${c.file}` }} headings={headings}>
+  <p><code>{c.id}</code> · a catalogue of the <a href={packUrl(c.pack)}>{c.pack}</a> pack</p>
+  <p>{c.description}</p>
+  <dl class="forge-props">
+    <div><dt>Active when</dt><dd>the <a href={packUrl(c.pack)}>{c.pack}</a> pack is active{c.when !== undefined && <>, and <code>{inlineYaml(c.when)}</code></>}</dd></div>
+    <div><dt>Files</dt><dd>{c.scope.language} files{c.scope.files && <> matching <code>{inlineYaml(c.scope.files)}</code></>}</dd></div>
+    <div><dt>Reach</dt><dd>{c.reach === "inherited" ? <>inherited: a file reaches the entries of its own directory and of the directories above it</> : <>project: a file reaches every entry of its unit</>}</dd></div>
+  </dl>
+
+  <h2 id="given">When it is given</h2>
+  <p>After an edit adds an entry to one of its files, the agent is shown the entries already in reach of that file, nearest first, once per turn. The agent can list them at any time with <code>claude-forge use {leaf(c.id)} [path]</code>. See <a href={url("guide/capabilities/#catalogues")}>Catalogues</a>.</p>
+
+  <h2 id="tests">Test cases</h2>
+  <ul>{c.tests.map((t) => <li>at <code>{t.at}</code>, lists <code>{t.lists.join(", ")}</code> from {Object.keys(t.files).length} files</li>)}</ul>
+
+  <h2 id="file">Catalogue file</h2>
+  <p><a href={blobUrl(c.file)}><code>{c.file}</code></a></p>
+  <Code code={source(c.file)} lang="yaml" />
+</StarlightPage>

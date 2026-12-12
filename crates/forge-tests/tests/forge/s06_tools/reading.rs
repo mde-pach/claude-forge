@@ -85,6 +85,58 @@ fn s06_73_c_a_found_status_with_nothing_read_could_not_run() {
 }
 
 #[test]
+fn s06_73_d_a_failure_says_what_its_error_output_says() {
+    // condor's shape on element-web: an empty result on stdout, the reason on stderr
+    let p =
+        out_project("printf '[]\\n'; printf 'reading src\\nno such path: lib\\n' >&2; exit 4", Some(reader(json!({}))));
+
+    let run = p.check_all();
+
+    let notes = note_texts(&run, "forge-failure");
+    assert!(notes.iter().any(|t| t.contains("reading src | no such path: lib")), "{run:?}");
+    assert!(!notes.iter().any(|t| t.contains("([])")), "{run:?}");
+}
+
+#[test]
+fn s06_73_e_a_tool_declares_the_lines_that_say_why_it_failed() {
+    let mut tool = gg_out("printf 'step 1\\nfatal: bad config\\nstep 2\\n'; exit 4", Some(reader(json!({}))));
+    tool["errors"] = json!({"stream": "stdout", "lines": "^fatal: "});
+    let p = Project::new();
+    p.pack(&Pack::new("t").tool("gg", tool).rule("no-todo", run_rule("gg", "out")));
+    p.file("app.txt", "a\n");
+
+    let run = p.check_all();
+
+    let notes = note_texts(&run, "forge-failure");
+    assert!(notes.iter().any(|t| t.contains("(fatal: bad config)")), "{run:?}");
+}
+
+#[test]
+fn s06_73_f_the_debug_log_holds_a_failure_s_whole_output() {
+    let p = out_project("printf 'first\\n' >&2; printf 'second\\n' >&2; exit 4", Some(reader(json!({}))));
+    let log = p.tmp().join("forge-debug.log");
+
+    let run = p.forge_cmd().args(["check", "--all", "--json"]).env("FORGE_DEBUG", log.display().to_string()).run();
+
+    run.success();
+    let text = std::fs::read_to_string(&log).expect("the debug log");
+    assert!(text.lines().any(|l| l.contains(r#""stderr":"first\nsecond\n""#)), "{text}");
+}
+
+#[test]
+fn s06_73_g_a_tool_with_operations_must_say_how_its_failure_reads() {
+    let mut tool = gg();
+    tool.as_object_mut().expect("a tool").remove("errors");
+    let p = Project::new();
+    p.pack(&Pack::new("t").tool("gg", tool).rule("no-todo", run_rule("gg", "lint")));
+
+    let run = p.forge(["pack", "validate"]);
+
+    run.exit(1);
+    assert!(run.output().contains("declares `errors: {stream, lines?}`"), "{run:?}");
+}
+
+#[test]
 fn s06_74_output_matching_skips_is_a_machine_note() {
     let p = out_project(
         "printf 'no network here\\n'; exit 2",

@@ -14,3 +14,33 @@ norms:
       Express 5: `req.query` is a getter (keep parsed input in `res.locals`); async handlers need no wrapper (not `express-async-errors`); `res.sendStatus(n)`, not `res.send(n)`; no `res.redirect("back")`.
     when:
       dep: {ecosystem: npm, name: express, version: '>=5.0.0'}
+migrations:
+  - name: express-5
+    from: Express 4
+    to: Express 5
+    when:
+      dep: {ecosystem: npm, name: express, version: "<5.0.0"}
+    guide: |
+      Express 4 is maintained until December 2027. Express 5 needs Node 18; `npx codemod@latest @expressjs/v5-migration-recipe`
+      runs the official codemods, then review:
+      - Route path syntax changed (path-to-regexp 8): wildcards are named (`/*splat`), optional segments use braces.
+      - A rejected promise from a handler goes to the error middleware (`next(err)`).
+      - Removed: `res.send(status)` (`res.sendStatus`), `res.json(obj, status)` and `res.redirect(url, status)` forms,
+        `res.redirect("back")`, `app.del`, `req.param()`.
+      - `req.query` is a read-only getter with the "simple" parser; `req.body` is undefined until a parser runs;
+        `express.urlencoded` defaults to `extended: false`.
+    sources: ["https://expressjs.com/en/guide/migrating-5"]
+  - name: graphql-http-from-express-graphql
+    from: express-graphql
+    to: graphql-http
+    when:
+      dep: {ecosystem: npm, name: express-graphql}
+    guide: |
+      express-graphql is no longer maintained; the GraphQL foundation recommends graphql-http.
+      - `graphqlHTTP({ schema })` from `express-graphql` becomes `createHandler({ schema })` from
+        `graphql-http/lib/use/express`.
+      - Per-request context: `createHandler({ schema, context: async (req) => ... })`; returning
+        `[null, { status: 401, statusText: 'Unauthorized' }]` rejects the request.
+      - graphql-http serves no GraphiQL; its README serves GraphiQL with ruru instead of `graphiql: true`.
+    sources:
+      - "https://github.com/graphql/graphql-http#migrating-express-grpahql"

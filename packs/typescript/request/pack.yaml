@@ -1,0 +1,23 @@
+description: request and its promise wrappers, deprecated with an unfixed SSRF advisory (the move to fetch).
+when:
+  dep: {ecosystem: npm, name: [request, request-promise, request-promise-native]}
+migrations:
+  - name: fetch-from-request
+    from: request (request-promise, request-promise-native)
+    to: the global fetch (Node 18 or later)
+    when:
+      dep: {ecosystem: npm, name: [request, request-promise, request-promise-native]}
+    guide: |
+      request is deprecated and its last release, 2.88.2, has an SSRF advisory with no fixed version
+      (GHSA-p8p7-x288-28g6: a redirect that switches between HTTP and HTTPS bypasses SSRF mitigations). The promise
+      wrappers are deprecated with it.
+      - Node has a global, browser-compatible `fetch()`: no flag from Node 18, stable from Node 21. Rewrite each call
+        site to `await fetch(url, { method, headers, body })` and check `res.ok` and the status yourself.
+      - Remove `request`, `request-promise` and `request-promise-native` once nothing imports them. Then run the
+        tests that cover each converted call.
+      - `npm ls request` (or `pnpm why request`) lists the dependencies that still pull request in. Update them;
+        the advisory applies to them too.
+    sources:
+      - "https://github.com/request/request/issues/3142"
+      - "https://osv.dev/vulnerability/GHSA-p8p7-x288-28g6"
+      - "https://nodejs.org/api/globals.html#fetch"

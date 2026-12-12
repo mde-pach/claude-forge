@@ -1,4 +1,4 @@
-//! `Selector`: a loopback capability selector for one test (chapter 05, "the selector"; R0 164). Tests never call
+//! `Selector`: a loopback capability selector for one test (chapter 05, "the selector"). Tests never call
 //! the real selector and never need its key: the harness serves the protocol the shipped selector configuration
 //! names (`crates/forge-capabilities/data/selector.yaml`) on 127.0.0.1, answers each statement with the value the
 //! test scripted, and records every request. The test's Forge is pointed at it through `<config>/selector.yaml`

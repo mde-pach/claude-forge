@@ -1,0 +1,24 @@
+description: pyOpenSSL, whose maintainers send everything but TLS connections to cryptography.
+when:
+  dep: {ecosystem: pypi, name: pyopenssl}
+migrations:
+  - name: cryptography-from-pyopenssl
+    from: pyOpenSSL used for keys, certificates, CSRs, CRLs or signatures (OpenSSL.crypto)
+    to: pyca/cryptography (keep pyOpenSSL only for OpenSSL.SSL connections, if at all)
+    when:
+      dep: {ecosystem: pypi, name: pyopenssl}
+    guide: |
+      The Python Cryptographic Authority asks you to move to `cryptography` and drop pyOpenSSL unless you use it to make
+      TLS connections. `OpenSSL.crypto` is being removed piece by piece:
+      - Removed in 24.3.0: `crypto.CRL`, `Revoked`, `dump_crl`, `load_crl`, `crypto.sign`, `crypto.verify`. Removed in 26.2.0:
+        `X509Extension` and the `add_extension`/`get_extensions` methods. Removed in 26.3.0: `X509Req`,
+        `dump_certificate_request`, `load_certificate_request`.
+      - Replace them with `cryptography.x509` (certificates, CSRs via `CertificateSigningRequestBuilder`, CRLs, extensions)
+        and with signatures from `cryptography.hazmat.primitives.asymmetric`.
+      - Deprecated now: `PKey.generate_key`, `PKey.check`, `dump_privatekey`, `X509Name`, the mutating `X509` setters
+        (use `x509.CertificateBuilder`), and `OpenSSL.rand` (use `os.urandom()`).
+      - Where pyOpenSSL stays for TLS, pass `cryptography` keys and certificates to `use_privatekey`/`use_certificate`.
+        Pass `as_cryptography=True` to `get_peer_certificate`, `get_peer_cert_chain` and `get_verified_chain`.
+    sources:
+      - "https://pypi.org/project/pyOpenSSL/"
+      - "https://github.com/pyca/pyopenssl/blob/main/CHANGELOG.rst"

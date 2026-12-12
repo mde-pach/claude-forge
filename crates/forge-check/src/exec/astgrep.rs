@@ -56,14 +56,16 @@ impl Grammars for AstGrammars {
     }
 }
 
-/// One match: its 1-based first line and the code each of `vars` is bound to.
-struct Hit {
-    line: u32,
-    bindings: BTreeMap<String, Binding>,
+/// One match: its 1-based first line, the text of that line within the match, and the code each of `vars` is
+/// bound to.
+pub(crate) struct Hit {
+    pub(crate) line: u32,
+    pub(crate) first: String,
+    pub(crate) bindings: BTreeMap<String, Binding>,
 }
 
 /// Each match of `config` in `source`, in line order, with what the metavariables `vars` (names without `$`) bound.
-fn hits(config: &RuleConfig<SupportLang>, lang: SupportLang, source: &str, vars: &[&str]) -> Vec<Hit> {
+pub(crate) fn hits(config: &RuleConfig<SupportLang>, lang: SupportLang, source: &str, vars: &[&str]) -> Vec<Hit> {
     let root = lang.ast_grep(source);
     let scan = CombinedScan::new(vec![config]);
     let result = scan.scan(&root, false);
@@ -84,7 +86,8 @@ fn hits(config: &RuleConfig<SupportLang>, lang: SupportLang, source: &str, vars:
                     ))
                 })
                 .collect();
-            Hit { line: u32::try_from(m.start_pos().line() + 1).unwrap_or(u32::MAX), bindings }
+            let first = m.text().lines().next().unwrap_or_default().trim().to_owned();
+            Hit { line: u32::try_from(m.start_pos().line() + 1).unwrap_or(u32::MAX), first, bindings }
         })
         .collect();
     hits.sort_by_key(|h| h.line);

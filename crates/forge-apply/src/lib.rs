@@ -1,4 +1,4 @@
-//! Layer 4 of Forge: the only writer of the files Forge owns (spec 10, PLAN §2 "Apply").
+//! Layer 4 of Forge: the only writer of the files Forge owns (spec 10).
 //!
 //! ```text
 //! Desired (from the Plan + decisions + this machine) × Actual (the files) × Record ─► diff ─► ChangeSet

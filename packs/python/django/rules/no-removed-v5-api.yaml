@@ -1,0 +1,31 @@
+description: "No Django name that 5.0 removed: django.utils.timezone.utc (use datetime.timezone.utc), the django.utils.baseconv and django.utils.datetime_safe modules (use the standard library), and django.contrib.sessions.serializers.PickleSerializer (sessions are JSON-serialized)."
+# docs.djangoproject.com/en/stable/releases/5.0/ "Features removed in 5.0"; none of them is in Django 6.0's wheel
+scope: {language: python}
+when:
+  dep: {ecosystem: pypi, name: django, version: '>=5.0.0'}
+enforce:
+  - tool:
+      tool: ruff
+      codes: [TID251]
+      settings:
+        lint:
+          flake8-tidy-imports:
+            banned-api:
+              django.utils.timezone.utc:
+                msg: removed in Django 5.0; use datetime.timezone.utc
+              django.utils.baseconv:
+                msg: removed in Django 5.0; use the standard library
+              django.utils.datetime_safe:
+                msg: removed in Django 5.0; use datetime
+              django.contrib.sessions.serializers.PickleSerializer:
+                msg: removed in Django 5.0; use the default JSONSerializer
+tests:
+  match:
+    - files:
+        example.py: "from datetime import datetime\n\nfrom django.utils.timezone import utc\n\nnow = datetime.now(tz=utc)\n"
+    - files:
+        example.py: "from datetime import datetime\n\nfrom django.utils import timezone\n\nnow = datetime.now(tz=timezone.utc)\n"
+  no_match:
+    - files:
+        example.py: "from datetime import datetime, timezone\n\nfrom django.utils import timezone as dj_timezone\n\nnow = datetime.now(tz=timezone.utc)\nlocal = dj_timezone.now()\n"
+  deps: [{ecosystem: pypi, name: django, version: "6.1.2"}]

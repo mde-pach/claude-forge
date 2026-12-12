@@ -1,3 +1,22 @@
 description: Electron desktop apps.
 when:
   dep: {ecosystem: npm, name: electron}
+migrations:
+  # Electron supports its latest three stable majors (43, 44, 45 on 2026-12-12); raise the floor when a
+  # major ships (46 is due 2027-01-05, tentative: then 44)
+  - name: electron-supported
+    from: an Electron major out of support (before 43)
+    to: a supported Electron major (43, 44 or 45)
+    when:
+      dep: {ecosystem: npm, name: electron, version: "<43.0.0"}
+    guide: |
+      Electron supports its latest three stable majors (a major every 8 weeks); older ones get no security fixes.
+      Read the breaking-changes page section by section for every major between the current one and the target:
+      - 42: the `electron` package no longer downloads its binary in postinstall; it does so on first run.
+      - 44: the `clipboard` module is removed from renderer processes; macOS 12, Windows ia32 and Linux armv7l are dropped.
+      - 45: sandboxed preloads lose the `events`/`timers`/`url` shims and the `Buffer`, `setImmediate` globals.
+      - Older moves: the `remote` module was removed in 14 (`@electron/remote`).
+    sources:
+      - "https://www.electronjs.org/docs/latest/breaking-changes"
+      - "https://releases.electronjs.org/schedule"
+      - "https://www.electronjs.org/docs/latest/tutorial/electron-timelines"

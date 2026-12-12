@@ -1,0 +1,210 @@
+//! 03.66–03.69 with the package managers the bundled packs name. The Python ones are real (uv pinned, Poetry, PDM and
+//! Pipenv installed by it): each finds the environment its manager made where the manager put it, and ty type-checks
+//! with it. A dependency the project declares that ty cannot resolve is the note `dependencies are not installed in
+//! the environment Forge type-checks with` (08.45): its absence says ty ran with the environment that holds it. The
+//! JavaScript ones are judged from their files, as `forge status` says (a launch runs as 06.18's test shows).
+
+use forge_tests::report::note_texts;
+use forge_tests::uv::{pypi_mirror, python312, tool_bin};
+use forge_tests::{Pack, Project};
+
+const RULE: &str = "t/types";
+const RULE_PACK: &str = "t";
+const NOT_INSTALLED: &str = "dependencies are not installed in the environment Forge type-checks with";
+
+fn installed_note(run: &forge_tests::Run) -> bool {
+    note_texts(run, "machine").iter().any(|t| t.starts_with(NOT_INSTALLED))
+}
+
+#[test]
+fn s03_66_c_uv_s_environment_is_where_uv_project_environment_puts_it() {
+    let p = forge_tests::uv::six_project(RULE_PACK, "");
+    let outside = p.tmp().join("uv-env");
+    let at = outside.display().to_string();
+    p.uv(["sync", "--quiet", "--python", "3.12"]).env("UV_PROJECT_ENVIRONMENT", at.clone()).run().success();
+
+    let unset = p.check_changed();
+    p.env("UV_PROJECT_ENVIRONMENT", &at);
+    let set = p.check_changed();
+
+    assert!(installed_note(&unset), "without the variable, no environment holds six: {unset:?}");
+    set.success().no_finding(RULE);
+    assert!(!installed_note(&set), "ty ran without uv's environment: {set:?}");
+}
+
+/// A project declaring `six` whose `app.py` uses it (committed, then changed and staged), with ty's rule; `manifest`
+/// is its manager's file (`pyproject.toml`, `Pipfile`).
+fn six_app(manifest: &str, text: &str) -> Project {
+    let p = Project::new();
+    p.pack(&Pack::new("t").rule("types", forge_tests::fixtures::ty_rule()));
+    p.file(manifest, text);
+    p.file("app.py", "import six\n\nsix.ensure_text(b\"a\")\n").commit("init");
+    p.file("app.py", "import six\n\nsix.ensure_text(b\"b\")\n").stage(&["app.py"]);
+    p
+}
+
+/// `PATH` with the manager's `bin` first.
+fn path_with(bin: &std::path::Path) -> String {
+    format!("{}:{}", bin.display(), forge_tests::paths::base_path())
+}
+
+#[test]
+fn s03_68_b_poetry_is_asked_where_its_environment_is() {
+    let bin = tool_bin("poetry==2.5.3");
+    let p = six_app(
+        "pyproject.toml",
+        &format!(
+            "[project]\nname = \"app\"\nversion = \"0\"\nrequires-python = \">=3.12\"\ndependencies = [\"six\"]\n\n\
+             [tool.poetry]\npackage-mode = false\n\n[[tool.poetry.source]]\nname = \"mirror\"\nurl = \"{}\"\npriority = \"primary\"\n",
+            pypi_mirror()
+        ),
+    );
+    // Poetry keeps its environments in a folder of its own, outside the repository
+    let envs = p.tmp().join("poetry-envs").display().to_string();
+    let cache = forge_tests::paths::shared_cache().join("harness/poetry-cache").display().to_string();
+    let poetry = |args: &[&str]| {
+        p.program(bin.join("poetry"))
+            .args(args)
+            .env("POETRY_VIRTUALENVS_PATH", envs.clone())
+            .env("POETRY_CACHE_DIR", cache.clone())
+            .run()
+            .success();
+    };
+    poetry(&["env", "use", &python312().display().to_string()]);
+    poetry(&["lock"]);
+    poetry(&["install", "--quiet"]);
+    p.env("POETRY_VIRTUALENVS_PATH", &envs).env("POETRY_CACHE_DIR", &cache);
+
+    let without = p.check_changed();
+    p.env("PATH", &path_with(&bin));
+    let asked = p.check_changed();
+
+    assert!(
+        installed_note(&without),
+        "without Poetry, the ecosystem's lookup finds no environment holding six: {without:?}"
+    );
+    asked.success();
+    assert!(!installed_note(&asked), "ty ran without Poetry's environment: {asked:?}");
+}
+
+#[test]
+fn s03_67_b_pdm_s_saved_interpreter_file_names_its_environment() {
+    let bin = tool_bin("pdm==2.29.8");
+    let p = six_app(
+        "pyproject.toml",
+        "[project]\nname = \"app\"\nversion = \"0\"\nrequires-python = \">=3.12\"\ndependencies = [\"six\"]\n\n\
+         [tool.pdm]\ndistribution = false\n",
+    );
+    p.file(".gitignore", ".pdm-python\n");
+    // PDM's environment outside the repository, named in .pdm-python by `pdm use`
+    let at = p.tmp().join("pdm-envs").display().to_string();
+    let pdm = |args: &[&str]| {
+        p.program(bin.join("pdm"))
+            .args(args)
+            .env("PDM_VENV_IN_PROJECT", "false")
+            .env("PDM_VENV_LOCATION", at.clone())
+            .env("PDM_PYPI_URL", pypi_mirror())
+            .env("PDM_CACHE_DIR", forge_tests::paths::shared_cache().join("harness/pdm-cache").display().to_string())
+            .run()
+            .success();
+    };
+    pdm(&["use", "-f", &python312().display().to_string()]);
+    pdm(&["install", "--quiet"]);
+
+    let run = p.check_changed();
+
+    assert!(p.exists(".pdm-python"), "PDM saved no interpreter");
+    run.success();
+    assert!(!installed_note(&run), "ty ran without PDM's environment: {run:?}");
+}
+
+#[test]
+fn s03_68_c_pipenv_is_asked_where_its_environment_is() {
+    let bin = tool_bin("pipenv==2026.12.6");
+    let p = six_app(
+        "Pipfile",
+        &format!(
+            "[[source]]\nurl = \"{}\"\nverify_ssl = true\nname = \"mirror\"\n\n[packages]\nsix = \"*\"\n",
+            pypi_mirror()
+        ),
+    );
+    // Pipenv keeps its environments in a hashed folder of WORKON_HOME, outside the repository
+    let home = p.tmp().join("pipenv-envs").display().to_string();
+    p.program(bin.join("pipenv"))
+        .args(["install", "--python", &python312().display().to_string()])
+        .env("WORKON_HOME", home.clone())
+        .env("PIPENV_CACHE_DIR", forge_tests::paths::shared_cache().join("harness/pipenv-cache").display().to_string())
+        .env("PATH", path_with(&bin))
+        .run()
+        .success();
+    p.env("WORKON_HOME", &home);
+
+    let without = p.check_changed();
+    p.env("PATH", &path_with(&bin));
+    let asked = p.check_changed();
+
+    assert!(installed_note(&without), "without Pipenv, the ecosystem's lookup finds no environment holding six");
+    asked.success();
+    assert!(!installed_note(&asked), "ty ran without Pipenv's environment: {asked:?}");
+}
+
+/// `forge status`'s environment line of the root, for a JavaScript project of `files`.
+fn js_environment(files: &[(&str, &str)]) -> forge_tests::Run {
+    let p = Project::new();
+    for (path, text) in files {
+        p.file(path, text);
+    }
+    let status = p.forge(["status"]);
+    status.success();
+    status
+}
+
+const PACKAGE: (&str, &str) =
+    ("package.json", "{\"name\": \"a\", \"version\": \"0.0.0\", \"devDependencies\": {\"x\": \"1\"}}\n");
+
+#[test]
+fn s03_66_d_yarn_berry_runs_the_projects_tools_unless_it_links_node_modules() {
+    let pinned = (
+        "package.json",
+        "{\"name\": \"a\", \"packageManager\": \"yarn@4.5.0\", \"devDependencies\": {\"x\": \"1\"}}\n",
+    );
+    let lock = ("yarn.lock", "__metadata:\n  version: 8\n");
+
+    let pnp = js_environment(&[pinned, lock]);
+    let linked =
+        js_environment(&[pinned, lock, (".yarnrc.yml", "nodeLinker: node-modules\n"), ("node_modules/.bin/.keep", "")]);
+
+    pnp.stdout_has(". (npm): yarn run {tool} (found by its manager's launch)");
+    linked.stdout_has(". (npm): node_modules (found by node_modules)");
+}
+
+#[test]
+fn s03_66_e_pnpm_s_plug_n_play_linker_runs_the_projects_tools_through_pnpm() {
+    let lock = ("pnpm-lock.yaml", "lockfileVersion: '9.0'\n");
+
+    let pnp = js_environment(&[PACKAGE, lock, ("pnpm-workspace.yaml", "nodeLinker: pnp\n")]);
+    let npmrc = js_environment(&[PACKAGE, lock, (".npmrc", "node-linker=pnp\n")]);
+
+    pnp.stdout_has(". (npm): pnpm exec {tool} (found by its manager's launch)");
+    npmrc.stdout_has(". (npm): pnpm exec {tool} (found by its manager's launch)");
+}
+
+#[test]
+fn s03_66_f_npm_without_bin_links_runs_the_projects_tools_through_npm() {
+    let lock = ("package-lock.json", "{\"lockfileVersion\": 3, \"packages\": {}}\n");
+
+    let unlinked = js_environment(&[PACKAGE, lock, (".npmrc", "bin-links=false\n"), ("node_modules/.keep", "")]);
+
+    unlinked.stdout_has(". (npm): node_modules, run by npm exec --no -- {tool} (found by node_modules)");
+}
+
+#[test]
+fn s03_66_g_bun_asked_for_its_runtime_runs_the_projects_tools_on_bun() {
+    let lock = ("bun.lock", "{\"lockfileVersion\": 1, \"workspaces\": {\"\": {}}, \"packages\": {}}\n");
+
+    let on_bun = js_environment(&[PACKAGE, lock, ("bunfig.toml", "[run]\nbun = true\n"), ("node_modules/.keep", "")]);
+    let on_node = js_environment(&[PACKAGE, lock, ("node_modules/.keep", "")]);
+
+    on_bun.stdout_has(". (npm): node_modules, run by bun run --bun {tool} (found by node_modules)");
+    on_node.stdout_has(". (npm): node_modules (found by node_modules)");
+}

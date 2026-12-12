@@ -1,0 +1,18 @@
+description: "Django models: extend or relate to an existing model before defining a new one for the same data."
+scope: {language: python, files: ["**/models.py", "**/models/*.py"]}
+entry:
+  rule:
+    kind: class_definition
+    has: {field: name, pattern: $NAME}
+    any:
+      - has: {field: superclasses, has: {pattern: models.Model}}
+      - has: {field: superclasses, has: {pattern: Model}}
+  name: NAME
+reach: project
+tests:
+  - files:
+      shop/models.py: "from django.db import models\n\n\nclass Order(models.Model):\n    total = models.IntegerField()\n\n\nclass Meta:\n    pass\n"
+      accounts/models/user.py: "from django.db.models import Model\n\n\nclass Profile(Model):\n    pass\n"
+      shop/views.py: "def index(request):\n    return None\n"
+    at: shop/views.py
+    lists: [Order, Profile]

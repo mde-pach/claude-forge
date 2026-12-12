@@ -6,10 +6,13 @@
 //!   evaluation is given one; plan-time evaluation has none to read.
 //! - [`EcosystemCode`]: the pack extensions that read manifests, locks and package names (`form`, `lock-reader`,
 //!   `names`). They live above this layer; the composition root maps each [`CodeRef`] to its function.
-//! - [`ToolConfigs`]: the tool table's answer to whether a tool is configured for a unit (R88). The tool table
+//! - [`ToolConfigs`]: the tool table's answer to whether a tool is configured for a unit. The tool table
 //!   (forge-tools) lives above this layer; the plan asks it when it decides which `tool` enforcements are in effect.
 //!
-//! [`WorkTree`] and [`ThisMachine`] are the real implementations over a checkout's directory.
+//! - [`RepoMemory`]: where what Forge observed of the files is kept between commands (03.64, 03.65).
+//!
+//! [`WorkTree`], [`ThisMachine`] and [`MemoryFile`] are the real implementations over a checkout's directory and
+//! Forge's state.
 
 use std::path::PathBuf;
 
@@ -24,6 +27,12 @@ pub trait ReadFile: Send + Sync {
     /// The bytes of the file at `path` (repository-relative, `/`-separated); `None` when it does not exist or
     /// cannot be read.
     fn read(&self, path: &str) -> Option<Vec<u8>>;
+
+    /// What the file system says of the file at `path` without reading it (03.65); `None` when it does not exist or
+    /// the reader has no such answer, and then nothing observed of it is kept.
+    fn identity(&self, _path: &str) -> Option<crate::Identity> {
+        None
+    }
 }
 
 /// The files of a checkout, read from its directory.
@@ -43,9 +52,71 @@ impl ReadFile for WorkTree {
     fn read(&self, path: &str) -> Option<Vec<u8>> {
         std::fs::read(self.root.join(path)).ok()
     }
+
+    fn identity(&self, path: &str) -> Option<crate::Identity> {
+        let m = std::fs::metadata(self.root.join(path)).ok().filter(std::fs::Metadata::is_file)?;
+        let ns = |t: std::io::Result<std::time::SystemTime>| {
+            t.ok()
+                .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+                .map_or(0, |d| u64::try_from(d.as_nanos()).unwrap_or(u64::MAX))
+        };
+        #[cfg(unix)]
+        let (changed_ns, inode, mode) = {
+            use std::os::unix::fs::MetadataExt;
+            let changed =
+                u64::try_from(m.ctime()).unwrap_or(0) * 1_000_000_000 + u64::try_from(m.ctime_nsec()).unwrap_or(0);
+            (changed, m.ino(), m.mode())
+        };
+        #[cfg(not(unix))]
+        let (changed_ns, inode, mode) = (ns(m.created()), 0, 0);
+        Some(crate::Identity { len: m.len(), modified_ns: ns(m.modified()), changed_ns, inode, mode })
+    }
 }
 
-/// Whether a tool is configured for a unit (06.20, 04.47): forge-tools' answer, asked through this port (R88).
+/// Where what Forge observed of the repository's files is kept between commands (03.64, 03.65): the bytes of the
+/// last memory, written whole.
+pub trait RepoMemory: Send + Sync {
+    /// What was kept last, if anything, with when it was written (nanoseconds since the epoch, by the clock that
+    /// stamps the repository's files).
+    fn recall(&self) -> Option<(Vec<u8>, u64)>;
+    /// Keeps `bytes` in place of what was kept. Keeping is best effort: a failure costs the next command a read,
+    /// never a wrong answer.
+    fn keep(&self, bytes: &[u8]);
+}
+
+/// The memory kept in a file of Forge's state.
+#[derive(Debug, Clone)]
+pub struct MemoryFile {
+    path: PathBuf,
+}
+
+impl MemoryFile {
+    /// The memory kept at `path`.
+    pub fn new(path: impl Into<PathBuf>) -> MemoryFile {
+        MemoryFile { path: path.into() }
+    }
+}
+
+impl RepoMemory for MemoryFile {
+    fn recall(&self) -> Option<(Vec<u8>, u64)> {
+        let bytes = std::fs::read(&self.path).ok()?;
+        let modified = std::fs::metadata(&self.path).and_then(|m| m.modified()).ok()?;
+        let ns = modified.duration_since(std::time::UNIX_EPOCH).ok()?.as_nanos();
+        Some((bytes, u64::try_from(ns).unwrap_or(u64::MAX)))
+    }
+
+    fn keep(&self, bytes: &[u8]) {
+        // Written aside then renamed: a concurrent command reads the old memory or the new one, never half of one.
+        let Some(dir) = self.path.parent() else { return };
+        let aside = dir.join(format!(".memory.{}", std::process::id()));
+        let written = std::fs::create_dir_all(dir).and_then(|()| std::fs::write(&aside, bytes));
+        if written.and_then(|()| std::fs::rename(&aside, &self.path)).is_err() {
+            let _ = std::fs::remove_file(&aside);
+        }
+    }
+}
+
+/// Whether a tool is configured for a unit (06.20, 04.47): forge-tools' answer, asked through this port.
 pub trait ToolConfigs {
     /// Whether `tool` counts as configured for the unit at `unit_dir` (repository-relative, `""` at the root).
     fn configured(&self, tool: &forge_core::ids::ToolId, unit_dir: &str) -> bool;

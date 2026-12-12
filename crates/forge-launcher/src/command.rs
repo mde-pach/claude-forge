@@ -38,7 +38,7 @@ impl Command {
     pub fn classify(args: &[OsString]) -> Command {
         let mut words = args.iter().skip(1).map(OsString::as_os_str).filter(|a| !is_flag(a));
         match words.next().and_then(OsStr::to_str) {
-            Some("internal" | "serve" | "types" | "self") => Command::Exempt,
+            Some("exec" | "internal" | "serve" | "types" | "self") => Command::Exempt,
             Some("hook") if words.next() == Some(OsStr::new(SESSION_START)) => Command::SessionStart,
             Some("apply") if args.iter().any(|a| a == "--upgrade") => Command::ApplyUpgrade,
             Some("apply") => Command::Apply,

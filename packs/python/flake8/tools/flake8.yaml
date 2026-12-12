@@ -1,0 +1,50 @@
+# flake8, the project's own, else Forge's pin. What Forge asks of it (`flake8`, the working
+# directory by default):
+#
+# - 5.0.4 is the oldest covered: the line format `<path>:<line>:<column>: <code> <message>` and exit 1
+#   on a finding are alike from 5.0.4 to 7.5.0 (verified 5.0.4, 6.1.0, 7.3.0, 7.5.0 on Python 3.11).
+# - An unknown option is argparse's usage error: `flake8: error: unrecognized arguments: ...` on
+#   stderr, exit 2.
+
+description: flake8, the project's own
+source:
+  - {project: {declared: true}}
+  - pinned
+packages: {pypi: flake8}
+preferred:
+  tool: ruff
+  guide: |
+    ruff check reimplements flake8 and many of its plugins; used without many plugins it is a drop-in.
+    - Codes keep their names: flake8's `select`/`extend-select`/`ignore`/`per-file-ignores` become
+      `[tool.ruff.lint] select`, `extend-select`, `ignore`, `per-file-ignores`; `max-line-length` becomes
+      `[tool.ruff] line-length`.
+    - Plugins: each flake8 plugin the project uses maps to a ruff rule prefix (flake8-bugbear → B,
+      flake8-comprehensions → C4, …); a plugin ruff does not implement has no equivalent: say so in the change.
+    - isort, pyupgrade and autoflake are covered too: I (with `profile = "black"` behaviour), UP, F401/F841.
+    - `# noqa: <code>` comments are read by ruff as they are.
+    - Swap flake8 (and its plugins) for ruff in the dev dependencies, pre-commit and CI together, then
+      remove .flake8 or the [flake8] section.
+  sources:
+    - "https://docs.astral.sh/ruff/faq/"
+    - "https://docs.astral.sh/ruff/linter/"
+versions:
+  verified: "7.5.0"
+  ranges:
+    - from: "5.0.4"
+      source: "flake8 5.0.4; verified 5.0.4, 6.1.0, 7.3.0, 7.5.0"
+      ops:
+        "lint": []
+operations:
+  "lint": {rest: true}
+usage: {exit: [2], pattern: "^flake8: error: "}
+errors: {stream: stderr, lines: '^flake8: error: '}
+needs: [{ecosystem: pypi, name: python, from: "3.0.0"}]
+diagnostics:
+  lines:
+    - {pattern: '^(?P<path>[^\s:][^:]*):(?P<line>[0-9]+):(?P<column>[0-9]+): (?P<code>[A-Z]+[0-9]+) (?P<message>.*)$'}
+provision:
+  version: "7.5.0"
+  package:
+    from: pypi
+    name: "flake8"
+  path: [flake8]

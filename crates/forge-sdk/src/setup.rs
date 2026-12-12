@@ -53,7 +53,7 @@ pub enum FileEdit {
     },
 }
 
-/// A development dependency the action needs, added by the unit's package manager's `add-dev` operation (05.82).
+/// A package the action needs: the setup waits until the unit declares it (05.82).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DevPackage {
     /// The package.
@@ -68,13 +68,13 @@ pub struct DevPackage {
 pub enum SetupResponse {
     /// Nothing to do in this unit: the action is left out of the proposal (05.67).
     NothingToDo,
-    /// Edits and development dependencies, and what the proposal says of them (`<what>`, 05.70).
+    /// Edits and the packages they need, and what the proposal says of them (`<what>`, 05.70).
     Proposed {
         /// One line for the question.
         what: String,
         /// The file edits, in order.
         edits: Vec<FileEdit>,
-        /// The development dependencies to add.
+        /// The packages the edits need: while the unit lacks one, the setup waits (05.82).
         packages: Vec<DevPackage>,
     },
     /// The action cannot be judged here; the reason is a note.

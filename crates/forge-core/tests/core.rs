@@ -156,6 +156,8 @@ fn keypath_inherited_takes_a_text_met_on_the_way() {
 #[case::unclosed_class_is_literal("a[b", "a[b")]
 #[case::unclosed_brace_is_literal("a{b", "a{b")]
 #[case::s03_16_hidden_named(".github/**/*.yml", ".github/workflows/ci.yml")]
+#[case::negated_class_other("a[!x]b", "ayb")]
+#[case::hidden_named_then_wildcard(".github/*.yml", ".github/ci.yml")]
 fn glob_files_dialect_matches(#[case] glob: &str, #[case] path: &str) {
     assert!(Glob::new(glob, Dialect::FILES).expect("a glob").is_match(path), "{glob} on {path}");
 }
@@ -164,6 +166,10 @@ fn glob_files_dialect_matches(#[case] glob: &str, #[case] path: &str) {
 #[case::star_not_across("*.py", "src/a.py")]
 #[case::question_not_slash("a?b", "a/b")]
 #[case::negated_class("v[!0-9].txt", "v7.txt")]
+#[case::negated_class_not_slash("a[!x]b", "a/b")]
+#[case::class_not_slash("a[/]b", "a/b")]
+#[case::s03_16_hidden_class("[.a]env", ".env")]
+#[case::s03_16_hidden_under_double_star("src/**", "src/.cache/a")]
 #[case::literal_other("README.md", "src/README.md")]
 #[case::s03_16_hidden_skipped("**/*.yml", ".github/ci.yml")]
 #[case::s03_16_hidden_star("*", ".env")]
@@ -481,4 +487,19 @@ proptest! {
         prop_assert!(lines::hunks(&text, &text).is_empty());
         prop_assert_eq!(lines::removed(&text, ""), text_lines.iter().map(String::as_str).collect::<Vec<_>>());
     }
+}
+
+// ----- copies with texts replaced (06 Formats, "Runs": `copies`) -----
+
+#[rstest]
+#[case::text(b"a gitleaks:allow b\n".as_slice(), b"a gitleaks:off b\n".as_slice())]
+#[case::not_utf8(b"\xc4\xe3 gitleaks:allow \xba\xc3\n".as_slice(), b"\xc4\xe3 gitleaks:off \xba\xc3\n".as_slice())]
+#[case::overlapping(b"aaa".as_slice(), b"ba".as_slice())]
+fn copy_replacing_replaces_on_bytes(#[case] content: &[u8], #[case] want: &[u8]) {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let (src, dst) = (dir.path().join("in"), dir.path().join("out/sub/in"));
+    std::fs::write(&src, content).expect("write");
+    let texts = [("gitleaks:allow", "gitleaks:off"), ("aa", "b")];
+    forge_core::fs::copy_replacing(&src, &dst, texts).expect("copied");
+    assert_eq!(std::fs::read(&dst).expect("read"), want);
 }

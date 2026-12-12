@@ -15,21 +15,22 @@ The core concepts. Every other term is in the [Glossary](#glossary).
 | **Rule** | A convention the project holds, decided only by deterministic facts, with the enforcements that check it, the tests that prove it and optionally a fix; policies are rules too. |
 | **Norm** | Text every session reads while its pack is active: what is true here, never what is checked. |
 | **Capability** | A procedure or tool the agent may use, selected at a trigger only when the task needs it; it never enforces. |
+| **Catalogue** | What the project already holds of one kind, read from its files, listed for the agent so it reuses rather than re-creates; it never enforces. |
 | **Setup** | A change Forge proposes to the project's own files (setup actions, setup templates, the tool-config include line); once accepted the files are the project's, except the include line, which Forge owns and `forge remove` takes out. |
 | **Tool** | An external program Forge finds or supplies, drives through versioned operations, reads output from, audits the configuration of, and may run as a server. |
 | **Project facts** | What Forge reads from the repository, and, marked as such, from the machine, to decide what applies where. |
 | **Decision** | Who a rule, capability or setup binds: `project`, `personal` or `off` with a reason; `accept` sets one finding aside. |
 | **Change** | What a run judges: an edit, a turn, a staged commit, a branch, or the whole project, against its base. |
-| **Output** | What Forge says, typed by its reader: a finding or a capability for the agent, a note for the person. |
+| **Output** | What Forge says, typed by its reader: a finding, a capability or a catalogue for the agent, a note for the person. |
 | **Session** | Forge inside one Claude Code session: hook events, turns, the guard, the reviewer and budgets. |
 
 ## Behaviours
 
 ### Readers and outputs
 
-- **01.1** Every output has exactly one reader: a finding (the agent, about its change), a capability (the agent,
-  before it works) or a note (the person). No output is shown to both.
-- **01.2** A note never reaches the agent: no hook response, deny or ask reason, Stop reason or capability holds a
+- **01.1** Every output has exactly one reader: a finding (the agent, about its change), a capability or a
+  catalogue (the agent, as it works) or a note (the person). No output is shown to both.
+- **01.2** A note never reaches the agent: no hook response, deny or ask reason, Stop reason, capability or catalogue holds a
   note's text.
 - **01.3** A finding never carries a rule id; the agent reads `path:line message` (chapter 11).
 - **01.4** Forge's own failures never block: a failure of Forge itself (a service that did not start, a pack
@@ -52,7 +53,7 @@ The core concepts. Every other term is in the [Glossary](#glossary).
 
 ### Capabilities never enforce
 
-- **01.11** A capability never produces a finding, never denies or asks, never blocks Stop and never grants a
+- **01.11** A capability or a catalogue never produces a finding, never denies or asks, never blocks Stop and never grants a
   permission. Whatever must hold is a rule; whatever is allowed is a policy.
 - **01.12** The capability selector is the only place a model takes part, and it decides only which active,
   available capabilities reach the agent at a trigger.
@@ -161,6 +162,7 @@ What a pack provides (its **kinds**) and where each is specified:
 | Rule | `rules/<name>.yaml` | 04 |
 | Policy (permission, command guard, sandbox, behaviour) | `policies/<name>.yaml` | 04 |
 | Capability | `capabilities/<name>.yaml` | 05 |
+| Catalogue | `catalogues/<name>.yaml` | 05 |
 | Setup | `setups/<name>/setup.yaml` and templates | 05 |
 | File role | `roles/<name>.yaml` | 03 |
 | Tool | `tools/<tool>.yaml` | 06 |
@@ -225,6 +227,7 @@ chapter that restates a term uses this definition.
 - **Capability name**: a capability id's last segment when no other active capability has it, else the whole id (05).
 - **Capability selector**: the port, with its configured implementation, that answers at a trigger how far each
   statement of each candidate capability holds for the task (05).
+- **Catalogue**: a pack's list of what the project holds of one kind, read from its files, for the agent (05).
 - **Catalog**: the set of every loaded pack and item, after validation (02).
 - **Change set**: the artifact changes, the drift and the resulting record, computed by one diff of a desired state
   against the actual state and the record (10).
@@ -286,6 +289,7 @@ chapter that restates a term uses this definition.
   (03).
 - **Engine function**: an action Forge itself provides, generic over pack data, from a closed list (`lock-sync`,
   `lock-updated`, `test-edits`) (04).
+- **Entry** (of a catalogue): one match of a catalogue's entry rule, named by its name metavariable (05).
 - **Evaluation time**: when a condition is judged: plan time (while planning) or run time (each time a run judges a
   change) (03).
 - **Exit code**: the status a command ends with: 0, 1, 2 or 141 (11).
@@ -336,6 +340,8 @@ chapter that restates a term uses this definition.
 - **Language**: a named set of source files with a grammar and a type-serving tool, declared in an `ecosystem.yaml`
   (03).
 - **Launch candidate**: one way to obtain a file or command a server needs; the first available is used (06).
+- **Launcher (of a tool)**: the script on the agent's `PATH`, named as a tool's executable, that runs the agent's own
+  call of the tool as Forge's rules run it (06.102).
 - **Layering**: how Forge's settings reach a tool: `include` or `owned-keys` (06).
 - **Level**: `project` (one repository) or `user` (the person's Claude Code configuration): where a pack applies, which
   hook entries answer, and where apply writes (02, 09, 10).
@@ -343,7 +349,7 @@ chapter that restates a term uses this definition.
   command (02).
 - **Location**: where a candidate is: a file (with a line or whole), several files, or nowhere (08).
 - **Lock**: `forge.lock` (project) or `forge-user.lock` (user), the file of the shared record (10).
-- **LSP hub**: the server that shares one language server between every client of a repository (06).
+- **Relayed client**: an LSP client (an MCP server's language support) that `forge serve lsp` relays to a language server the type service runs, the one Forge's own checks ask (06).
 - **Machine copy**: a tool executable found outside the repository; never the project's own (06).
 - **Machine fact**: a fact one of whose signals uses a run atom or names a machine fact; its value is this machine's
   (03).
@@ -367,7 +373,7 @@ chapter that restates a term uses this definition.
   arguments; an **operation call** is `{tool, op, args}` (06).
 - **Origin**: why a candidate is the change's: in a changed file, caused elsewhere, self-attributed, unlocated, or
   the whole project (08).
-- **Output**: anything Forge says, typed by its reader: a finding, a capability or a note (11).
+- **Output**: anything Forge says, typed by its reader: a finding, a capability, a catalogue or a note (11).
 - **Outside mirror**: the session's copies of files the agent writes outside the repository, the base they are judged
   against (09).
 - **Override**: a project item with the id of a bundled or project-pack item, which takes its place whole (02).
@@ -382,8 +388,7 @@ chapter that restates a term uses this definition.
 - **Pack settings**: a pack's section of `forge.yaml`'s `settings`, keyed by pack id, in the pack's Shape (07).
 - **Parent chain**: a pack's parent, that parent's parent, and so on to its root pack (02).
 - **Parent pack**: the pack whose directory directly holds a child pack (02).
-- **PATH directory**: `<cache>/path/<tool>/`, the pinned tool's executables a session may put on the agent's `PATH`
-  (06, 12).
+- **PATH directory**: `<cache>/path/<tool>/`, the links to a pinned tool's executables (06, 12).
 - **Permission**: a Claude Code permission rule (`Tool(specifier)`) with a policy decision, enforced through Claude
   Code's settings or Forge's hook (04).
 - **Permission policy**: a policy of `permissions` entries, written to Claude Code's settings or decided by Forge's hook
@@ -415,7 +420,7 @@ chapter that restates a term uses this definition.
 - **Project pack**: a pack under the repository's `.forge/packs/` (02).
 - **Project root**: of a unit, the unit whose workspace declaration names it, or the unit itself (03).
 - **Project rule**: a rule file in `.forge/rules/`; likewise project policy, capability, setup (02).
-- **Provenance**: where a resolved tool's executable came from: `repo`, `launcher`, `machine`, `pin`,
+- **Provenance**: where a resolved tool's executable came from: `repo`, `environment`, `launcher`, `machine`, `pin`,
   `pin-on-path` (06).
 - **Provisioning**: Forge downloading and installing a pin into its tool cache (06).
 - **Ratchet**: a pattern mode, or a `keys` comparison, that judges the change's count or value against its base's (04).
@@ -475,6 +480,8 @@ chapter that restates a term uses this definition.
 - **Self update**: `forge self update`, replacing the installed binary with a release (12).
 - **Server**: a long-lived process that runs a tool for Forge or Claude Code, of a server kind `types`, `lsp` or
   `mcp`, started by `forge serve` (06).
+- **Served operation**: a tool operation a running server answers instead of its command line, its diagnostics
+  written as the command line's output lines (06.155).
 - **Session**: Forge inside one Claude Code session: hook events, turns, the guard, the reviewer and budgets (09).
 - **Session plan**: the plan the hooks decide with, rebuilt when one of its inputs changes (09).
 - **Session store**: everything Forge keeps about one session, under the state root (09).
@@ -514,7 +521,7 @@ chapter that restates a term uses this definition.
 - **Tool config**: a tool's configuration: the project's own, Forge's layer, and a person's personal layer (06).
 - **Tool kind**: the class a hook gives each tool call: shell, read, edit, server-other, agent, handback, message,
   other (09).
-- **Tool runs**: how a unit's ecosystem runs its installed tools (`tool_runs` in `ecosystem.yaml`) (03).
+- **Environment**: where a unit's package manager installed its packages and tools, found as that manager finds it (`environment`, `environments` in `ecosystem.yaml`) (03).
 - **Tool source**: the ordered list of where a tool's executable comes from: `project`, `pinned`, `path` (06).
 - **Tool table**: the resolutions of one run (06).
 - **Tree hash**: a hash of HEAD and the content of every uncommitted path, ignored files aside (09).
@@ -531,7 +538,6 @@ chapter that restates a term uses this definition.
 - **Undecided**: an active item with no deciding entry: it binds as `project` and `forge status` lists it (07).
 - **Unit**: the repository root or one workspace package; conditions and facts are judged per unit (03).
 - **Usage error**: a tool's refusal of its own command line; never a finding (06).
-- **User-level pack**: a pack whose level is `user` (02).
 - **Vendored directory**: a directory inside which a path matches a role marked `vendored` (03).
 - **Verdict**: the reviewer's answer to an ask: allow or deny, with a reason (09).
 - **Version launcher**: the step before every command that runs the Forge version the repository's lock pins (12).

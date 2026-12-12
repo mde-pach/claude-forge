@@ -11,10 +11,11 @@ use forge_packs::model::values::{Globs, Pattern, Places, Polarity};
 use serde_json::Value;
 
 use super::{EnvSeen, Judge, KeyFound, Moment, Seen, Truth};
+use crate::LineAnswer;
 use crate::deps::Dependency;
 use crate::doc;
 use crate::facts::FactValue;
-use crate::files::{CONTENT_LIMIT, join};
+use crate::files::join;
 use crate::ports::Machine;
 use crate::units::UnitId;
 
@@ -61,8 +62,7 @@ impl<'a, 'c> Judge<'a, 'c> {
                 hit(file.map(Seen::File), Seen::NoFile)
             }
             Atom::Sources(globs) => {
-                let non_source =
-                    |p: &str| !facts.roles().is_marked(facts.files(), facts.units(), RoleMarker::NonSource, p);
+                let non_source = |p: &str| !facts.is_marked(RoleMarker::NonSource, p);
                 hit(self.first_file(globs, unit, &non_source).map(Seen::File), Seen::NoFile)
             }
             Atom::Content { files: globs, pattern, places } => self.content(globs, pattern, places, unit),
@@ -94,14 +94,17 @@ impl<'a, 'c> Judge<'a, 'c> {
         let read_any = std::cell::Cell::new(false);
         for u in self.places(places, unit) {
             let found = RefCell::new(None);
-            self.first_file(globs, u, &|p| {
-                let Some(text) = files.text(p).filter(|t| t.len() <= CONTENT_LIMIT) else {
-                    return false;
-                };
-                read_any.set(true);
-                let line = text.lines().position(|l| pattern.is_match(l));
-                *found.borrow_mut() = line.map(|i| (p.to_owned(), i + 1));
-                line.is_some()
+            self.first_file(globs, u, &|p| match files.first_line(p, pattern) {
+                LineAnswer::Unreadable => false,
+                LineAnswer::None => {
+                    read_any.set(true);
+                    false
+                }
+                LineAnswer::At(line) => {
+                    read_any.set(true);
+                    *found.borrow_mut() = Some((p.to_owned(), line));
+                    true
+                }
             });
             if let Some((path, line)) = found.into_inner() {
                 return (Truth::True, Seen::Line { path, line });
@@ -140,11 +143,8 @@ impl<'a, 'c> Judge<'a, 'c> {
     /// The first file of the unit one of `roles` matches.
     fn roles(&self, roles: &[RoleName], unit: UnitId) -> (Truth, Seen) {
         let facts = self.facts;
-        let u = facts.units().get(unit);
         let role_file = roles.iter().find_map(|name| {
-            let role = facts.roles().get(name)?;
-            let path =
-                u.files().iter().map(|r| u.path_of(r)).find(|p| role.matches(facts.files(), facts.units(), p))?;
+            let path = facts.role_files_in(name, unit).next()?.to_owned();
             Some(Seen::RoleFile { role: name.clone(), path })
         });
         hit(role_file, Seen::NoRoleFile)

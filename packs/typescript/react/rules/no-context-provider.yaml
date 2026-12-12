@@ -1,5 +1,8 @@
 description: "In React 19 a context is rendered as its own provider, <ThemeContext value={theme}>, not <ThemeContext.Provider value={theme}> (to be deprecated)."
 scope: {language: tsx}
+# React 19's (the pack holds for any React)
+when:
+  dep: {ecosystem: npm, name: react, version: '>=19.0.0'}
 enforce:
   - ast-grep:
       rule:

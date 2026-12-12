@@ -1,4 +1,4 @@
-//! The numbers of supervision (06.117) and of the clients' waits: policy, one table for every server kind (R33).
+//! The numbers of supervision (06.117) and of the clients' waits: policy, one table for every server kind.
 //! Logic never writes a bare duration; it reads it here.
 
 use std::time::Duration;

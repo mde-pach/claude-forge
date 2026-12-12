@@ -1,6 +1,22 @@
 description: zustand stores in React.
 when:
-  dep: {ecosystem: npm, name: zustand, version: '>=5.0.0'}
+  # any zustand: 5's selector items are gated, 4 gets the move
+  dep: {ecosystem: npm, name: zustand}
 norms:
   - text: |
       zustand 5: a store hook compares selector results with `Object.is`; a selector returning a new object or array (`useStore((s) => ({ a: s.a }))`) re-renders forever ("Maximum update depth"). Select one value per call, or wrap the selector in `useShallow` from `zustand/react/shallow`.
+    when:
+      dep: {ecosystem: npm, name: zustand, version: ">=5.0.0"}
+migrations:
+  - name: zustand-5
+    from: zustand 4
+    to: zustand 5
+    when:
+      dep: {ecosystem: npm, name: zustand, version: "<5.0.0"}
+    guide: |
+      zustand 5 needs React 18 and TypeScript 4.5, and drops default exports and the deprecated features.
+      - `create` no longer takes an equality function: use `createWithEqualityFn` from `zustand/traditional` (with the
+        `use-sync-external-store` peer dependency), or wrap the selector in `useShallow`.
+      - A selector returning a new object or array on each call loops ("Maximum update depth exceeded"): select one
+        value per call, or use `useShallow`.
+    sources: ["https://zustand.docs.pmnd.rs/reference/migrations/migrating-to-v5"]

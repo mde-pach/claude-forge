@@ -22,6 +22,7 @@ operations:
   "scan": {rest: true}
   "scan-meta": {rest: true}
 usage: {exit: [2], pattern: "^For more information, try .--help."}
+errors: {stream: stderr, lines: '^(error|Error)'}
 provision:
   version: "0.45.3"
   package:

@@ -1,0 +1,16 @@
+description: fuzzywuzzy, renamed to thefuzz.
+when:
+  dep: {ecosystem: pypi, name: fuzzywuzzy}
+migrations:
+  - name: thefuzz
+    from: fuzzywuzzy
+    to: thefuzz
+    when:
+      dep: {ecosystem: pypi, name: fuzzywuzzy}
+    guide: |
+      fuzzywuzzy has been renamed and moved to thefuzz (the old repository is archived).
+      - `uv add thefuzz`, `uv remove fuzzywuzzy` (and `python-Levenshtein` if only fuzzywuzzy needed it: thefuzz uses
+        rapidfuzz); `from fuzzywuzzy import fuzz, process` becomes `from thefuzz import fuzz, process`.
+    sources:
+      - "https://github.com/seatgeek/fuzzywuzzy#readme"
+      - "https://github.com/seatgeek/thefuzz#readme"

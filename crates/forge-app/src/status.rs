@@ -54,6 +54,7 @@ pub(crate) fn report_of(a: &Analysis<'_, '_, '_>, take_notes: bool, audits: &cra
         setups: &a.setups,
         notes: extra_notes(a, take_notes),
         audits,
+        environments: a.runner.units.environment_lines(),
     })
 }
 
@@ -103,6 +104,7 @@ fn provenance<'c>(catalog: &'c Catalog, id: &str) -> Option<&'c Provenance> {
             catalog.rule(&r).map(|r| &r.provenance).or_else(|| catalog.policy(&r).map(|p| &p.provenance))
         }
         Decidable::Capability(c) => catalog.capability(&c).map(|c| &c.provenance),
+        Decidable::Catalogue(c) => catalog.catalogue(&c).map(|c| &c.provenance),
         Decidable::Setup(s) => catalog.setup(&s).map(|s| &s.provenance),
     }
 }

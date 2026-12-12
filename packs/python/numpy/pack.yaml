@@ -1,3 +1,19 @@
 description: NumPy random generators, arrays and files.
 when:
   dep: {ecosystem: pypi, name: numpy}
+migrations:
+  - name: numpy-2
+    from: NumPy 1
+    to: NumPy 2
+    when:
+      dep: {ecosystem: pypi, name: numpy, version: "<2.0.0"}
+    guide: |
+      1. Run ruff's NumPy 2 rule on the code while still on 1.x: `ruff check --select NPY201 .` (ruff 0.4.8 or later);
+         it rewrites most removed names.
+      2. About 100 members of the main namespace were removed (for example `np.NaN` → `np.nan`); `np.core` is
+         private (`np._core`): use the main namespace.
+      3. `np.array(x, copy=False)` becomes `np.asarray(x)`; an `__array__` method takes `dtype=None, copy=None`.
+      4. Promotion follows NEP 50: scalar precision is kept (`np.float32(3) + 3.` is float32); cast explicitly, or
+         use Python scalars, where precision matters.
+      5. The default integer is 64-bit on Windows too. Packages built against the NumPy C API need rebuilding for 2.0.
+    sources: ["https://numpy.org/devdocs/numpy_2_0_migration_guide.html"]

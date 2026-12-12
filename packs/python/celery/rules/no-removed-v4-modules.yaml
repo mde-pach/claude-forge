@@ -1,0 +1,28 @@
+description: "No celery.task or celery.utils.encoding: Celery 5.0 removed both modules. Import Task from celery (from celery import Task), declare tasks with @app.task or @shared_task, and use kombu.utils.encoding."
+# docs.celeryq.dev/en/stable/history/whatsnew-5.0.html "Removed Deprecated Modules"; 5.0.0's and 5.7.0's wheels
+# have no celery/task and no celery/utils/encoding.py
+scope: {language: python}
+when:
+  dep: {ecosystem: pypi, name: celery, version: '>=5.0.0'}
+enforce:
+  - tool:
+      tool: ruff
+      codes: [TID251]
+      settings:
+        lint:
+          flake8-tidy-imports:
+            banned-api:
+              celery.task:
+                msg: removed in Celery 5; from celery import Task, shared_task (or @app.task)
+              celery.utils.encoding:
+                msg: removed in Celery 5; use kombu.utils.encoding
+tests:
+  match:
+    - files:
+        example.py: "from celery.task import Task\n\n\nclass SendEmail(Task):\n    name = \"send_email\"\n"
+    - files:
+        example.py: "from celery.task import periodic_task\n\n\n@periodic_task(run_every=60)\ndef tick() -> None:\n    pass\n"
+  no_match:
+    - files:
+        example.py: "from celery import Celery, Task, shared_task\n\napp = Celery(\"shop\")\n\n\n@shared_task\ndef send_email(to: str) -> None:\n    pass\n\n\n@app.task(base=Task)\ndef tick() -> None:\n    pass\n"
+  deps: [{ecosystem: pypi, name: celery, version: 5.7.0}]

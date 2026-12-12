@@ -1,6 +1,42 @@
-description: Storybook 9 and later.
+description: Storybook (9's consolidated packages where it is 9 or later; 7 and later are pointed to the next major).
 when:
-  dep: {ecosystem: npm, name: storybook, version: '>=9.0.0'}
+  # from Storybook 7, the first with the storybook package: 9's items are gated, older majors get the move
+  dep: {ecosystem: npm, name: storybook, version: '>=7.0.0'}
 norms:
   - text: |
       Storybook 9+ ships its test, actions, viewport, manager and preview APIs and theming in the `storybook` package: import `storybook/test`, `storybook/actions`, `storybook/viewport`, `storybook/manager-api`, `storybook/preview-api`, `storybook/theming`, and doc blocks from `@storybook/addon-docs/blocks`. The old `@storybook/*` packages for them, and `@storybook/addon-essentials` / `addon-interactions`, are not used.
+    when:
+      dep: {ecosystem: npm, name: storybook, version: ">=9.0.0"}
+migrations:
+  # one major at a time: each upgrade command runs that major's automigrations
+  - name: storybook-9
+    from: Storybook 7 or 8
+    to: Storybook 9
+    when:
+      dep: {ecosystem: npm, name: storybook, version: "<9.0.0"}
+    guide: |
+      From 7, run `npx storybook@^8 upgrade` first. Then `npx storybook@^9 upgrade` (Node 20) runs the automigrations:
+      the essential addons, `@storybook/test` and the other folded packages move into `storybook` (imports
+      `storybook/test`, `storybook/actions`, …), and the test addon is `@storybook/addon-vitest`.
+    sources: ["https://storybook.js.org/docs/9/migration-guide"]
+  - name: storybook-10
+    from: Storybook 9
+    to: Storybook 10
+    when:
+      dep: {ecosystem: npm, name: storybook, version: ">=9.0.0 <10.0.0"}
+    guide: |
+      `npx storybook@^10 upgrade`. Storybook 10 is ESM only: `.storybook/main.js|ts` and other presets are valid ES
+      modules; Node 20.19 or 22.12.
+    sources: ["https://storybook.js.org/docs/releases/migration-guide-from-older-version"]
+  - name: storybook-11
+    from: Storybook 10
+    to: Storybook 11
+    when:
+      dep: {ecosystem: npm, name: storybook, version: ">=10.0.0 <11.0.0"}
+    guide: |
+      Raise the dependencies first: Node 22.12, TypeScript 5.9 or 6 (docgen cannot use TypeScript 7), Vite 6.3,
+      Webpack 5.101, React 18, Next.js 15, Angular 21, SvelteKit 3. Then `npx storybook@^11 upgrade`.
+      - `@storybook/test-runner` does not work with 11: move to `@storybook/addon-vitest` (Vitest 4).
+      - The Create React App preset is removed (`@storybook/react-vite`); Yarn PnP needs `nodeLinker: node-modules`.
+    sources: ["https://storybook.js.org/docs/releases/migration-guide"]
+

@@ -6,12 +6,14 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use forge_core::output::Finding;
+use forge_packs::ids::OpName;
 use forge_sdk::action::Attribution;
+use forge_sdk::types::Asked;
 use forge_tools::output::ToolOutput;
 use forge_tools::read::diagnostics::read_plain;
 use forge_tools::read::{Each, Hit, Once, ReadContext, ReadOutcome, Reader, ReportFile};
 use forge_tools::runner::RunFailure;
-use forge_tools::{BoundOp, OpInputs, OpOutcome};
+use forge_tools::{BoundOp, OpCall, OpInputs, OpOutcome};
 
 use super::{Ended, Keyed, Reading, Readout, command_line, data_list, repo_path};
 use crate::exec::{Exec, Job, Reads};
@@ -54,12 +56,17 @@ impl One<'_> {
             base: exec.coverage.change().map(|c| c.base_copies.to_string_lossy().into_owned()),
             reader: placeholders,
             stdin: None,
-            cwd: Some(cwd),
+            cwd: Some(cwd.clone()),
             timeout: Some(self.timeout),
         };
         let runner = exec.tools.runner();
         let command = command_line(&job.unit.dir, &self.bound.invocation(&runner, &inputs).display());
-        let outcome = if self.reader.is_some_and(|r| r.shared) {
+        let outcome = if let Some(out) = self.served(&inputs, &cwd) {
+            OpOutcome::Ran(out)
+        } else if exec.overlay.is_some() {
+            let why = "its server did not answer".to_owned();
+            return (Ended::Skipped(Skip::Unserved(why)), command);
+        } else if self.reader.is_some_and(|r| r.shared) {
             let key = format!("{}\0{}\0{command}\0{}", exec.root.display(), job.unit.dir, inputs.files.join("\0"));
             exec.shared.outcome(key, || self.bound.run(&runner, &inputs))
         } else {
@@ -74,6 +81,55 @@ impl One<'_> {
             OpOutcome::Failed(f) => self.failed(f),
         };
         (ended, command)
+    }
+
+    /// What the operation's server answers in place of its command line (06.155): a run of an operation it serves,
+    /// from the unit's directory, with no arguments, when the unit's type service runs that server. A whole-project
+    /// ask serves a run given no files; a file-by-file ask, the files given, or those its `files` operation names.
+    fn served(&self, inputs: &OpInputs, cwd: &Path) -> Option<ToolOutput> {
+        let served = self.bound.decl().served.as_ref()?;
+        let copies = self.reader.is_some_and(|r| r.copies.is_some());
+        if self.sub.is_some() || copies || !self.bound.args().is_empty() {
+            return None;
+        }
+        let spec = self.bound.spec();
+        let types = spec.serve.as_ref()?.types.as_ref()?;
+        let unit = &self.job.unit.dir;
+        let in_unit = |f: &str| if unit.is_empty() { f.to_owned() } else { format!("{unit}/{f}") };
+        let files: Vec<String> = match (served.ask.per_file(), inputs.files.is_empty()) {
+            (false, true) => Vec::new(),
+            (false, false) => return None,
+            (true, false) => inputs.files.iter().map(|f| in_unit(f)).collect(),
+            (true, true) => self.listed(served.files.as_deref()?, cwd)?,
+        };
+        let left = self.exec.deadline.saturating_duration_since(std::time::Instant::now());
+        // the files of its language only: the others are not the server's to read
+        let watched = |p: &str| {
+            Path::new(p).extension().and_then(|e| e.to_str()).is_some_and(|e| types.watch.iter().any(|w| w == e))
+        };
+        let overlay = self.exec.overlay.unwrap_or_default().iter().filter(|o| watched(&o.path)).cloned().collect();
+        let asked = Asked { ask: Some(served.ask), files, overlay };
+        let answer = self.exec.types.served(unit, (&spec.server_slot()?, &served.by), asked, left).ok()?;
+        Some(forge_tools::served::output(served, &answer, cwd))
+    }
+
+    /// The files the tool's operation `op` names, one per line of its output (from `cwd`, or absolute), as the
+    /// repository has them (relative, or absolute outside it); `None` when it does not run.
+    fn listed(&self, op: &str, cwd: &Path) -> Option<Vec<String>> {
+        let tool = self.bound.resolved().tool.clone();
+        let call = OpCall { tool, op: OpName::parse(op).ok()?, args: Vec::new() };
+        let bound = self.exec.tools.bind(&self.job.unit.dir, &call).ok()?;
+        let inputs = OpInputs { cwd: Some(cwd.to_path_buf()), timeout: Some(self.timeout), ..OpInputs::default() };
+        let OpOutcome::Ran(out) = bound.run(&self.exec.tools.runner(), &inputs) else {
+            return None;
+        };
+        let root = self.exec.root;
+        let named = |l: &str| {
+            let at = cwd.join(l.trim());
+            at.strip_prefix(root)
+                .map_or_else(|_| at.to_string_lossy().into_owned(), |r| r.to_string_lossy().into_owned())
+        };
+        Some(out.stdout.lines().filter(|l| !l.trim().is_empty()).map(named).collect())
     }
 
     /// The directory it runs from: the run's, or with `copies` one holding only Forge's copies of the files, at
@@ -116,6 +172,7 @@ impl One<'_> {
             file: files.first().filter(|_| r.each == Each::File).map(String::as_str),
             report: report.as_deref(),
             diagnostics: Some(&self.bound.spec().diagnostics),
+            errors: self.bound.spec().errors.as_ref(),
         };
         let hits = match forge_tools::read::read(r, out, &ctx) {
             ReadOutcome::Hits(hits) => hits,
@@ -194,16 +251,9 @@ fn neutralised(
 ) -> Result<Vec<String>, String> {
     let mut out = Vec::new();
     for f in files {
-        let src = run_dir.join(f);
-        let dst = mirror.join(f);
-        let mut text = std::fs::read_to_string(&src).map_err(|e| format!("{}: {e}", src.display()))?;
-        for (from, to) in texts {
-            text = text.replace(from, to);
-        }
-        if let Some(d) = dst.parent() {
-            std::fs::create_dir_all(d).map_err(|e| format!("{}: {e}", d.display()))?;
-        }
-        std::fs::write(&dst, text).map_err(|e| format!("{}: {e}", dst.display()))?;
+        let (src, dst) = (run_dir.join(f), mirror.join(f));
+        let texts = texts.iter().map(|(a, b)| (a.as_str(), b.as_str()));
+        forge_core::fs::copy_replacing(&src, &dst, texts).map_err(|(p, e)| format!("{}: {e}", p.display()))?;
         out.push(dst.display().to_string());
     }
     Ok(out)

@@ -103,6 +103,14 @@ fn give(
     if !run.advice.is_empty() {
         effects.push(Effect::Advice(run.advice.clone()));
     }
+    let (unenforced, told) = not_enforced(&ctx.state.not_enforced, run);
+    effects.extend(told);
+    let caps = join([unenforced, caps]);
+    // After a Bash edit Claude Code says nothing of a file a hook rewrote: the formatter's rewrite is said (09.59).
+    let caps = match &call.tool {
+        Tool::Shell { .. } => join([caps, formatted(&run.formatted)]),
+        _ => caps,
+    };
     let mut by_file: BTreeMap<String, Vec<String>> = files.iter().map(|f| (f.clone(), Vec::new())).collect();
     by_file.extend(run.by_file.clone());
     match &call.id {
@@ -115,6 +123,28 @@ fn give(
             (Response::context(join([findings, caps])), effects)
         }
     }
+}
+
+/// What the agent is told of the rules not enforced (09.63), when this run changes it: the rules it judged leave
+/// the list, the ones it could not judge join it with why. One line, and the effect remembering it.
+fn not_enforced(told: &BTreeMap<String, String>, run: &RunSummary) -> (Option<String>, Option<Effect>) {
+    let mut now = told.clone();
+    for (rule, why) in &run.enforced {
+        match why {
+            Some(why) => now.insert(rule.clone(), why.clone()),
+            None => now.remove(rule),
+        };
+    }
+    if &now == told {
+        return (None, None);
+    }
+    let line = if now.is_empty() {
+        "Forge checks every rule again.".to_owned()
+    } else {
+        let each: Vec<String> = now.iter().map(|(rule, why)| format!("{rule} ({why})")).collect();
+        format!("Forge is not checking these rules now: {}.", each.join("; "))
+    };
+    (Some(line), Some(Effect::NotEnforced(now)))
 }
 
 /// A file an edit tool wrote outside the repository, judged with the project's rules against its mirrored copy
@@ -135,7 +165,7 @@ fn outside_edit(ctx: &Ctx<'_>, call: &Call, written: &str, caps: Option<String>)
     }
 }
 
-/// PostToolUse / PostToolUseFailure (09.51, 09.55–09.63, 09.95, 05.60).
+/// PostToolUse / PostToolUseFailure (09.51, 09.55–09.63, 09.95, 05.60, 05.101–05.104).
 pub(super) fn post_tool(ctx: &Ctx<'_>, call: &Call, ended: Ended) -> Decision {
     if matches!(&call.tool, Tool::Agent { kind: AgentKind::Reviewer }) {
         return if ctx.scope.holds_duties() {
@@ -170,8 +200,14 @@ pub(super) fn post_tool(ctx: &Ctx<'_>, call: &Call, ended: Ended) -> Decision {
     if files.is_empty() {
         return Decision::of(Response::context(caps)).with(effects);
     }
-    let approve = approvals(ctx, &project.root, call, ended);
     let turn = &ctx.state.turn;
+    let cats = ctx.ports.catalogues(&files, turn.base(), &turn.catalogues());
+    effects.extend(cats.notes.into_iter().map(Effect::Note));
+    if !cats.given.is_empty() {
+        effects.push(Effect::Catalogues(cats.given));
+    }
+    let caps = join([caps, (!cats.texts.is_empty()).then(|| cats.texts.join("\n\n"))]);
+    let approve = approvals(ctx, &project.root, call, ended);
     let (advice, mut approved) = (turn.advice(), turn.approved());
     for a in &approve {
         if let Effect::Approve { path, tests } = a {
@@ -191,6 +227,25 @@ pub(super) fn post_tool(ctx: &Ctx<'_>, call: &Call, ended: Ended) -> Decision {
     };
     let (response, more) = give(ctx, call, &files, &run, caps);
     Decision::of(response).with(effects).with(more)
+}
+
+/// What each formatter rewrote, one line per formatter: "`a.py` and `b.py` were formatted with ruff."
+fn formatted(rewrote: &[(String, String)]) -> Option<String> {
+    let mut by: BTreeMap<&str, Vec<String>> = BTreeMap::new();
+    for (path, tool) in rewrote {
+        by.entry(tool).or_default().push(format!("`{path}`"));
+    }
+    let lines: Vec<String> = by
+        .into_iter()
+        .map(|(tool, mut paths)| {
+            let last = paths.pop().unwrap_or_default();
+            match paths.is_empty() {
+                true => format!("{last} was formatted with {tool}."),
+                false => format!("{} and {last} were formatted with {tool}.", paths.join(", ")),
+            }
+        })
+        .collect();
+    (!lines.is_empty()).then(|| lines.join("\n"))
 }
 
 /// The text a wake starts with (09.66).

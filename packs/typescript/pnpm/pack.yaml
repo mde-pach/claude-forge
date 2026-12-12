@@ -6,7 +6,37 @@ norms:
       pnpm is the package manager: `pnpm add`, `pnpm install`; npm, yarn and bun installs ask.
   - text: |
       pnpm settings (overrides, allowBuilds, minimumReleaseAge, nodeLinker, …) go in `pnpm-workspace.yaml`, not in a `pnpm` field of package.json nor in `.npmrc` (registry and auth only).
+    # read there from pnpm 10.6.0 (release notes): not where the project pins an older pnpm
+    when:
+      not:
+        dep: {ecosystem: npm, name: pnpm, version: "<10.6.0"}
   - when:
       dep: {ecosystem: npm, name: pnpm, version: '>=11.0.0'}
     text: |
       pnpm 11: `allowBuilds` replaces `onlyBuiltDependencies` / `neverBuiltDependencies` / `ignoredBuiltDependencies` / `ignoreDepScripts`, `allowUnusedPatches` replaces `allowNonAppliedPatches`, `auditConfig.ignoreGhsas` replaces `ignoreCves`.
+migrations:
+  - name: pnpm-11
+    from: pnpm 10 or older
+    to: pnpm 11
+    when:
+      dep: {ecosystem: npm, name: pnpm, version: "<11.0.0"}
+    guide: |
+      pnpm 11 needs Node 22. `pnx codemod run pnpm-v10-to-v11` (`pnpx` on pnpm 10) moves the settings out of
+      package.json's `pnpm` field and `.npmrc` into `pnpm-workspace.yaml` and merges `onlyBuiltDependencies` and the
+      other build settings into `allowBuilds`; review its diff, then:
+      - `npm_config_*` environment variables are no longer read: rename them `pnpm_config_*` (CI, Docker, shells).
+      - New defaults: `minimumReleaseAge` 1440 (a day), `blockExoticSubdeps` and `strictDepBuilds` true.
+    sources: ["https://pnpm.io/migration", "https://pnpm.io/blog/releases/11.0"]
+  - name: pnpm-12
+    from: pnpm 11
+    to: pnpm 12
+    when:
+      dep: {ecosystem: npm, name: pnpm, version: ">=11.0.0 <12.0.0"}
+    guide: |
+      `pnpm self-update latest-12`, then:
+      - `--frozen-lockfile false` is `--no-frozen-lockfile`.
+      - An unknown `pnpm-workspace.yaml` key fails the command (`ERR_PNPM_UNRECOGNIZED_WORKSPACE_SETTINGS`) where the
+        project pins its pnpm version: fix the misspelt setting it names.
+      - Git dependencies on known hosts resolve through HTTPS; global commands refuse to run under sudo.
+    sources: ["https://pnpm.io/blog/releases/12.0"]
+

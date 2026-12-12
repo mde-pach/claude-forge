@@ -33,6 +33,7 @@ versions:
 operations:
   "unused": {rest: true}
 usage: {exit: [1], pattern: "^Unknown option '"}
+errors: {stream: stderr}
 read:
   unused:
     files: none

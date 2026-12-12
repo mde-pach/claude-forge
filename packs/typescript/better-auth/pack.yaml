@@ -1,6 +1,70 @@
 description: Better Auth server configuration (CSRF, cookies, trusted origins).
 when:
-  dep: {ecosystem: npm, name: better-auth}
+  # the deprecated CLI package too: it gets the move to the auth CLI
+  dep: {ecosystem: npm, name: [better-auth, '@better-auth/cli']}
 norms:
   - text: |
       Better Auth: CSRF / origin checks and Secure cookies stay on (no `disableCSRFCheck: true`, no `useSecureCookies: false`); `trustedOrigins` lists real origins, never `"*"` or the request's own `Origin` header.
+    when:
+      dep: {ecosystem: npm, name: better-auth}
+migrations:
+  - name: better-auth-cli-auth
+    from: "@better-auth/cli"
+    to: the `auth` CLI
+    when:
+      dep: {ecosystem: npm, name: '@better-auth/cli'}
+    guide: |
+      `@better-auth/cli` is no longer supported on npm. Since Better Auth 1.5 its replacement is the standalone `auth` package.
+      - Replace the `@better-auth/cli` dev dependency with `auth` at the same version as `better-auth`.
+      - `npx auth generate`, `npx auth migrate` and `npx auth init` replace the old commands; `npx auth upgrade` updates Better Auth.
+    sources: ["https://better-auth.com/blog/1-5", "https://better-auth.com/docs/concepts/cli", "https://registry.npmjs.org/@better-auth/cli"]
+  - name: better-auth-1-4
+    from: Better Auth 1.3 or older
+    to: Better Auth 1.4
+    when:
+      dep: {ecosystem: npm, name: better-auth, version: "<1.4.0-0"}
+    guide: |
+      Better Auth 1.4 is ESM only and lists breaking changes:
+      - `authClient.forgotPassword` is `requestPasswordReset`. `accountInfo` is `GET` (`auth.api.accountInfo({ query })`).
+        `sendChangeEmailVerification` is removed from `changeEmail`.
+      - Plugin callbacks that took `request` take `ctx` (`ctx.request`). The passkey plugin is `@better-auth/passkey`.
+      - The OIDC plugin's `redirectURLs` field is `redirectUrls`, which needs a database migration.
+      - `advanced.generateId` is removed (use `advanced.database.generateId`). `reactStartCookies` is `tanstackStartCookies`.
+    sources: ["https://better-auth.com/blog/1-4"]
+  - name: better-auth-1-5
+    from: Better Auth 1.4
+    to: Better Auth 1.5
+    when:
+      dep: {ecosystem: npm, name: better-auth, version: ">=1.4.0 <1.5.0-0"}
+    guide: |
+      `npx auth upgrade` updates the packages. The `auth` CLI replaces `@better-auth/cli`.
+      - The API key plugin is `@better-auth/api-key`. Its table's `userId` is `referenceId` and gains `configId`: generate and run the migration.
+      - All `@deprecated` APIs are removed (for example `onEmailVerification` is `afterEmailVerification`, and
+        `advanced.database.useNumberId` is `generateId: "serial"`).
+      - `/forget-password/email-otp` is removed, and `better-auth/adapters/test` is `@better-auth/test-utils/adapter`.
+    sources: ["https://better-auth.com/blog/1-5"]
+  - name: better-auth-1-6
+    from: Better Auth 1.5
+    to: Better Auth 1.6
+    when:
+      dep: {ecosystem: npm, name: better-auth, version: ">=1.5.0 <1.6.0-0"}
+    guide: |
+      `npx auth upgrade` updates the packages. 1.6 lists two breaking changes:
+      - `freshAge` counts from the session's `createdAt`, not `updatedAt`: sensitive operations ask for a recent sign-in more often.
+      - SAML `InResponseTo` validation is on by default for SP-initiated flows (`enableInResponseToValidation: false` opts out).
+      - The in-core `oidcProvider` plugin is deprecated for `@better-auth/oauth-provider` and is removed in 1.7.
+    sources: ["https://better-auth.com/blog/1-6"]
+  - name: better-auth-1-7
+    from: Better Auth 1.6
+    to: Better Auth 1.7
+    when:
+      dep: {ecosystem: npm, name: better-auth, version: ">=1.6.0 <1.7.0-0"}
+    guide: |
+      `npx auth upgrade` (the `auth` CLI needs Node 22.12) upgrades `better-auth` and every `@better-auth/*` package together.
+      Prepare data before applying the 1.7 schema, because the CLI does not copy it:
+      - Microsoft accounts are keyed by `oid`, not `sub`: rewrite those `accountId` rows before taking production traffic.
+      - `oidcProvider` is removed: copy each `oauthApplication` to an `oauthClient` for `@better-auth/oauth-provider`.
+        MCP moves to `@better-auth/mcp`.
+      - SCIM needs full reprovisioning. Device Authorization adds unique indexes (deduplicate first).
+      - `getIp` is `getIP`. SSO `mapping.id` options are removed.
+    sources: ["https://better-auth.com/docs/guides/1-7-upgrade-guide"]

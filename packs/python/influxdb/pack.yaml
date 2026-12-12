@@ -1,0 +1,15 @@
+description: influxdb-python (the InfluxDB 1.x client), no longer in development.
+when:
+  dep: {ecosystem: pypi, name: influxdb}
+migrations:
+  - name: influxdb-client-from-influxdb
+    from: influxdb (v1 client)
+    to: influxdb3-python for InfluxDB 3, influxdb-client for InfluxDB 2.x with Flux
+    when:
+      dep: {ecosystem: pypi, name: influxdb}
+    guide: |
+      The v1 Python client is no longer in development. Choose by server: InfluxDB 3 uses the v3 client library
+      (`influxdb3-python`), InfluxDB 2.x with Flux uses `influxdb-client`. InfluxData advises InfluxDB 3 and the v3 client for
+      new projects.
+    sources:
+      - "https://github.com/influxdata/influxdb-python#readme"

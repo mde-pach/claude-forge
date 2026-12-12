@@ -1,4 +1,7 @@
 description: Import cacheLife and cacheTag from next/cache, not unstable_cacheLife or unstable_cacheTag (to be removed; no @deprecated tag shows it).
+# Next.js 16's (the pack holds from 13.4, the App Router's first stable release)
+when:
+  dep: {ecosystem: npm, name: next, version: ">=16.0.0"}
 scope: {language: typescript}
 enforce:
   - ast-grep:

@@ -1,8 +1,43 @@
-description: pandas 3 (Copy-on-Write, the str dtype, the new frequency aliases).
+description: pandas (pandas 3's Copy-on-Write, str dtype and frequency aliases where it is 3; older releases are pointed to 3).
 when:
-  dep: {ecosystem: pypi, name: pandas, version: '>=3.0.0'}
+  # any pandas: chained assignment and row loops are wrong on every release (they warn before 3); 3's items are gated
+  dep: {ecosystem: pypi, name: pandas}
 norms:
   - text: |
       pandas 3: Copy-on-Write. Assign through one indexer (`df.loc[row, col] = v`), never a chain (`df["a"][0] = v`); assign results (`df = df.rename(...)`) instead of `inplace=True` on a selection or on the methods that deprecate it.
+    when:
+      dep: {ecosystem: pypi, name: pandas, version: ">=3.0.0"}
   - text: |
       Strings have the `str` dtype: test with `pd.api.types.is_string_dtype()` or `select_dtypes("string")`, not `dtype == object`. Offsets are `ME`, `QE`, `YE`, `h`, `min`, `s`, `ms`, `us`, `ns` (`M`, `H`, `T`, `S`, `A`, ... raise). Prefer column operations to row loops.
+    when:
+      dep: {ecosystem: pypi, name: pandas, version: ">=3.0.0"}
+migrations:
+  - name: pandas-2
+    from: pandas 1.x
+    to: pandas 2
+    when:
+      dep: {ecosystem: pypi, name: pandas, version: "<2.0.0"}
+    guide: |
+      Move to the latest 1.5 first and fix its `FutureWarning`s, then:
+      - `DataFrame.append` and `Series.append` are removed: `pd.concat([...])`.
+      - `Int64Index`, `UInt64Index` and `Float64Index` are removed: `pd.Index` with a dtype.
+      - Datetime strings are parsed with one format, inferred from the first value: pass `format=` (or
+        `format="mixed"`) to `to_datetime` where the values vary.
+    sources: ["https://pandas.pydata.org/docs/whatsnew/v2.0.0.html"]
+  - name: pandas-3
+    from: pandas 2
+    to: pandas 3
+    when:
+      dep: {ecosystem: pypi, name: pandas, version: ">=2.0.0 <3.0.0"}
+    guide: |
+      Upgrade to pandas 2.3 first and make the code run without warnings; pandas 3 needs Python 3.11 and NumPy 1.26.
+      - Opt in on 2.3 to check early: `pd.options.future.infer_string = True` and `pd.options.mode.copy_on_write = "warn"`.
+      - Copy-on-Write is always on: chained assignment (`df["a"][0] = v`) no longer writes; assign through one indexer.
+      - Strings are the `str` dtype: replace `dtype == object` tests with `pd.api.types.is_string_dtype()`.
+      - Offsets `M`, `Q`, `Y`, `BM`, … are `ME`, `QE`, `YE`, `BME`, …; `H`, `T`, `S` are `h`, `min`, `s`.
+      - The default datetime resolution is microseconds: `astype("int64")` on datetimes gives values 1000x smaller.
+      - Time zones are `zoneinfo`, not `pytz`.
+    sources:
+      - "https://pandas.pydata.org/docs/user_guide/migration.html"
+      - "https://pandas.pydata.org/docs/whatsnew/v3.0.0.html"
+

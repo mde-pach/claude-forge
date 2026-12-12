@@ -1,0 +1,39 @@
+description: Vercel storage SDKs that were renamed or retired (@vercel/edge-config, @vercel/kv, @vercel/postgres).
+when:
+  dep: {ecosystem: npm, name: ['@vercel/edge-config', '@vercel/kv', '@vercel/postgres']}
+migrations:
+  - name: vercel-global-config
+    from: "@vercel/edge-config"
+    to: "@vercel/global-config"
+    when:
+      dep: {ecosystem: npm, name: '@vercel/edge-config'}
+    guide: |
+      Edge Config is now Global Config; the store is unchanged and `@vercel/global-config` is a drop-in replacement.
+      - Install `@vercel/global-config` and change the imports (`import { get } from '@vercel/global-config'`).
+      - The new SDK reads `GLOBAL_CONFIG` and falls back to `EDGE_CONFIG`. The old SDK reads only `EDGE_CONFIG`, so
+        a project on `@vercel/edge-config` cannot read a newly connected store: upgrade before connecting one.
+      - `createClient` with a custom variable keeps working in both packages.
+    sources: ["https://vercel.com/docs/global-config/migration-guide"]
+  - name: upstash-redis-from-vercel-kv
+    from: "@vercel/kv"
+    to: a Redis integration (existing KV stores were moved to Upstash Redis)
+    when:
+      dep: {ecosystem: npm, name: '@vercel/kv'}
+    guide: |
+      Vercel KV is no longer available; existing stores were moved to Upstash Redis in December 2024.
+      - Replace `@vercel/kv` with the Upstash client (`import { Redis } from "@upstash/redis"`,
+        `Redis.fromEnv()` or `new Redis({ url, token })`). Point it at the store's REST URL and token.
+      - `@vercel/kv` deserialized values with `JSON.parse` by default; check each read after the switch.
+    sources:
+      - "https://vercel.com/docs/redis"
+      - "https://upstash.com/docs/redis/sdks/ts/deployment"
+  - name: neon-from-vercel-postgres
+    from: "@vercel/postgres"
+    to: Neon (existing Vercel Postgres databases were migrated to Neon)
+    when:
+      dep: {ecosystem: npm, name: '@vercel/postgres'}
+    guide: |
+      @vercel/postgres is deprecated; existing Vercel Postgres databases were migrated to Neon as a native Vercel
+      integration, and Vercel points to Neon's SDKs. Move the `sql`/`createPool`/`createClient` calls to Neon's
+      serverless driver (or another Postgres client), then remove `@vercel/postgres`.
+    sources: ["https://registry.npmjs.org/@vercel/postgres"]

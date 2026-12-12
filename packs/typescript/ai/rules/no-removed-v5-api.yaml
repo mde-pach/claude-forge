@@ -1,0 +1,21 @@
+description: "No CoreMessage types or convertToCoreMessages from ai: AI SDK 6 removed them. CoreMessage is ModelMessage (CoreUserMessage UserModelMessage, …), and convertToCoreMessages is convertToModelMessages (async in 6: await it)."
+scope: {language: typescript}
+enforce:
+  - ast-grep:
+      rule:
+        any: [kind: import_specifier, kind: export_specifier]
+        has: {field: name, regex: "^(CoreMessage|CoreUserMessage|CoreAssistantMessage|CoreSystemMessage|CoreToolMessage|convertToCoreMessages)$"}
+        inside:
+          stopBy: end
+          any: [kind: import_statement, kind: export_statement]
+          has: {field: source, regex: "^[\"']ai[\"']$"}
+when:
+  dep: {ecosystem: npm, name: ai, version: '>=6.0.0'}
+tests:
+  match:
+    - files:
+        example.ts: "import { convertToCoreMessages, type CoreMessage } from \"ai\";\n\nexport const toCore = (messages: never[]): CoreMessage[] => convertToCoreMessages(messages);\n"
+  no_match:
+    - files:
+        example.ts: "import { convertToModelMessages, type ModelMessage, type UIMessage } from \"ai\";\n\nexport const toModel = async (messages: UIMessage[]): Promise<ModelMessage[]> => convertToModelMessages(messages);\n"
+  deps: [{ecosystem: npm, name: ai, version: 6.0.0}]

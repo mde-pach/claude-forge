@@ -1,0 +1,27 @@
+description: Python files are formatted with the project's black (black --check; a changed file is written with black).
+scope: {language: python}
+enforce:
+  - run:
+      phase: format
+      whole: {tool: black, op: format-check, args: [.]}
+      files: {tool: black, op: format-files}
+      format_stdin: {tool: black, op: format}
+tests:
+  fails:
+    - head: {"pyproject.toml": "[tool.black]\nrequired-version = \"99\"\n"}
+      files: {"app.py": "x = 1\n"}
+      says: "The required version `99` does not match the running version"
+  match:
+    - files:
+        pyproject.toml: "[tool.black]\nskip-string-normalization = true\n"
+        app.py: "x='a'\n"
+    - files:
+        pyproject.toml: "[tool.black]\nline-length = 20\n"
+        app.py: "total = first_value + second_value\n"
+  no_match:
+    - files:
+        pyproject.toml: "[tool.black]\nskip-string-normalization = true\n"
+        app.py: "x = 'a'\n"
+    - files:
+        pyproject.toml: "[tool.black]\n"
+        app.py: "x = \"a\"\n"

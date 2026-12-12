@@ -5,6 +5,10 @@ enforce:
       whole: {tool: playwright, op: test}
       when_changed: ["@e2e-tests", "playwright.config.*"]
 tests:
+  fails:
+    - head: {"playwright.config.ts": "export default { testDir: \n"}
+      files: {"e2e/sum.spec.ts": "import { expect, test } from \"@playwright/test\";\n\ntest(\"sum\", () => {\n  expect(1 + 1).toBe(2);\n});\n"}
+      says: "playwright.config.ts: Unexpected token"
   match:
     - head:
         playwright.config.ts: "export default { testDir: \"e2e\" };\n"

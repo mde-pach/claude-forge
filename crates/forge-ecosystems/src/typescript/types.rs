@@ -11,8 +11,7 @@ use std::path::{Path, PathBuf};
 use forge_core::file_uri::{path_of, uri};
 use forge_sdk::Ports;
 use forge_sdk::types::{
-    ConfigureInput, Configured, Decl, Findings, Found, LanguageClients, ServerError, ServerLaunch, TypeServer,
-    TypeServiceCode,
+    Decl, Findings, Found, LanguageClients, ServerError, ServerLaunch, TypeServer, TypeServiceCode,
 };
 use serde_json::{Value, json};
 
@@ -22,13 +21,9 @@ use crate::lsp::{Loc, Locations, Lsp, Pos, Protocol, as_array, index_of, positio
 use crate::type_server::{Item, Language, Overlay, TypeService, overlay, push_new, slots};
 
 /// The `type-service` code `typescript`.
-pub(crate) const TYPESCRIPT: TypeServiceCode = TypeServiceCode { start, configure };
+pub(crate) const TYPESCRIPT: TypeServiceCode = TypeServiceCode { start };
 
 /// The servers take no settings of this code's (`configuration` and `configure` are the entry's).
-fn configure(_: &ConfigureInput<'_>, _: &Ports<'_>) -> Configured {
-    Configured::default()
-}
-
 fn start(
     launch: &ServerLaunch,
     clients: &dyn LanguageClients,

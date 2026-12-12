@@ -1,4 +1,4 @@
-//! `forge serve <server>` (R37, spec 11): the one hidden command that runs every supervised server. forge-cli
+//! `forge serve <server>` (spec 11): the one hidden command that runs every supervised server. forge-cli
 //! parses the words after `serve` with [`ServeTarget::parse`] and calls [`serve`]; what each server runs with comes
 //! from the composition root through [`Prepare`] (it holds the catalog, the plan and the tool table).
 
@@ -11,10 +11,9 @@ use forge_core::world::env::Switch;
 use forge_sdk::Ports;
 
 use crate::error::ServiceError;
-use crate::hub::{self, HubConfig};
 use crate::mcp::{self, McpConfig};
 use crate::policy::{SUPERVISION, WAITS};
-use crate::server::{HUB_FLAG, Place, ServerName};
+use crate::server::{Place, ServerName};
 use crate::start::Starter;
 use crate::types::config::TypesConfig;
 use crate::types::service::{self, ServiceWorld};
@@ -27,13 +26,8 @@ pub enum ServeTarget {
         /// The unit, repository-relative.
         unit: String,
     },
-    /// `forge serve lsp <language>`: a client's stdio proxy to the hub (06.133).
+    /// `forge serve lsp <language>`: a client's stdio relay to the root unit's type service (06.133).
     LspProxy {
-        /// The language.
-        language: PathComponent,
-    },
-    /// `forge serve lsp <language> --hub`: the hub itself, as the proxy starts it.
-    Hub {
         /// The language.
         language: PathComponent,
     },
@@ -55,9 +49,6 @@ impl ServeTarget {
                 _ => Err(ServiceError::Name("usage: forge serve types [<unit>]".to_owned())),
             },
             [kind, language] if kind == "lsp" => Ok(ServeTarget::LspProxy { language: name(language)? }),
-            [kind, language, flag] if kind == "lsp" && flag == HUB_FLAG => {
-                Ok(ServeTarget::Hub { language: name(language)? })
-            }
             [kind, server] if kind == "mcp" => Ok(ServeTarget::Mcp { server: name(server)? }),
             _ => {
                 Err(ServiceError::Name("usage: forge serve types [<unit>] | lsp <language> | mcp <server>".to_owned()))
@@ -67,12 +58,10 @@ impl ServeTarget {
 }
 
 /// What each server runs with, prepared by the composition root from the catalog, the plan and the tool table
-/// (with [`crate::types::config::prepare`], [`crate::hub::prepare`], [`crate::mcp::prepare`]).
+/// (with [`crate::types::config::prepare`], [`crate::mcp::prepare`]).
 pub trait Prepare {
     /// A unit's type service.
     fn types(&mut self, unit: &str) -> Result<TypesConfig, ServiceError>;
-    /// A language's hub.
-    fn hub(&mut self, language: &PathComponent) -> Result<HubConfig, ServiceError>;
     /// An MCP server.
     fn mcp(&mut self, server: &PathComponent) -> Result<McpConfig, ServiceError>;
 }
@@ -84,7 +73,7 @@ pub struct ServeWorld<'a> {
     pub world: &'a World,
     /// The declared tools' operations pack code runs through.
     pub tools: &'a dyn forge_sdk::tools::Tools,
-    /// This Forge's executable (what starts a hub).
+    /// This Forge's executable (what starts a type service).
     pub forge: &'a Path,
     /// The repository, absolute.
     pub root: &'a Path,
@@ -121,23 +110,15 @@ pub fn serve(target: &ServeTarget, prepare: &mut dyn Prepare, sw: ServeWorld<'_>
             };
             service::serve(config, &place, world)
         }
-        ServeTarget::Hub { language } => {
-            let config = prepare.hub(language)?;
-            let place = sw.place(&ServerName::Lsp { language: language.clone() })?;
-            let world = hub::service::HubWorld {
-                proc: &sw.world.proc,
-                clock: &sw.world.clock,
-                supervision: &SUPERVISION,
-                waits: &WAITS,
-            };
-            hub::service::serve(config, &place, world)
-        }
         ServeTarget::LspProxy { language } => {
-            let config = prepare.hub(language)?;
-            let place = sw.place(&ServerName::Lsp { language: language.clone() })?;
-            let running = hub::proxy::run(&config, &place, &sw.starter())?;
-            running.notes.into_iter().for_each(|n| (sw.notes)(n));
-            Ok(())
+            let config = prepare.types("")?;
+            if !config.relays.contains_key(language.as_str()) {
+                return Err(ServiceError::Unknown(language.to_string()));
+            }
+            let place = sw.place(&ServerName::Types { unit: String::new() })?;
+            let (client, notes) = crate::types::client::ensure(&config, &place, &sw.starter())?;
+            notes.into_iter().for_each(|n| (sw.notes)(n));
+            crate::types::client::relay(&client, language.as_str())
         }
         ServeTarget::Mcp { server } => {
             let config = prepare.mcp(server)?;

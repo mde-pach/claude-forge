@@ -30,3 +30,4 @@ versions:
 operations:
   "check": {rest: true}
 usage:
+errors: {stream: stdout}

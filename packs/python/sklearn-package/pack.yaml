@@ -1,0 +1,16 @@
+description: The `sklearn` PyPI name, a deprecated placeholder that fails to install (the package is scikit-learn).
+when:
+  dep: {ecosystem: pypi, name: sklearn}
+migrations:
+  - name: scikit-learn
+    from: the sklearn PyPI package
+    to: scikit-learn
+    when:
+      dep: {ecosystem: pypi, name: sklearn}
+    guide: |
+      `sklearn` on PyPI is a deprecated placeholder: since 2023-12-01 installing it raises an error. Replace `sklearn` with
+      `scikit-learn` in every requirements file (pyproject.toml, requirements*.txt, setup.py, setup.cfg, Pipfile). The import
+      name stays `sklearn`. If a dependency still requires `sklearn`, report it upstream.
+      `SKLEARN_ALLOW_DEPRECATED_SKLEARN_PACKAGE_INSTALL=True` is a last resort only.
+    sources:
+      - "https://pypi.org/project/sklearn/"

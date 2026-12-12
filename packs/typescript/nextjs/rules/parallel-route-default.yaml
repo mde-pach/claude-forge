@@ -1,4 +1,7 @@
 description: "Every parallel route slot (an @folder under app/) has a default.tsx (or .ts, .jsx, .js); next build fails without it in Next.js 16."
+# Next.js 16's (the pack holds from 13.4, the App Router's first stable release)
+when:
+  dep: {ecosystem: npm, name: next, version: ">=16.0.0"}
 scope: {files: ["app/**", "src/app/**"]}
 enforce:
   - run:

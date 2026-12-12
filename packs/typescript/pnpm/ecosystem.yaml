@@ -9,3 +9,14 @@ locks:
 workspaces:
   members:
     - {file: pnpm-workspace.yaml, format: yaml, key: packages}
+environments:
+  # pnpm's Plug'n'Play linker makes no node_modules (pnpm.io/settings/node-modules): the project's
+  # tools run through pnpm. The setting is in pnpm-workspace.yaml (current docs) or .npmrc (10.x
+  # and older).
+  - ecosystem: npm
+    manager: pnpm
+    when:
+      any:
+        - key: {file: pnpm-workspace.yaml, at: nodeLinker, equals: pnp}
+        - key: {file: .npmrc, format: kv-lines, at: node-linker, equals: pnp}
+    launch: [pnpm, exec, "{tool}"]

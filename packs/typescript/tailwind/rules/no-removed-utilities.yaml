@@ -1,4 +1,7 @@
 description: "No Tailwind 3 utilities removed in v4, which generate nothing: *-opacity-N (bg-black/50), flex-shrink-* and flex-grow-* (shrink-*, grow-*), overflow-ellipsis (text-ellipsis), decoration-slice and decoration-clone (box-decoration-*)."
+# Tailwind CSS 4's (the pack holds for any Tailwind)
+when:
+  dep: {ecosystem: npm, name: tailwindcss, version: ">=4.0.0"}
 scope: {files: ["**/*.tsx", "**/*.jsx", "**/*.vue", "**/*.svelte", "**/*.astro", "**/*.html", "**/*.css"]}
 enforce:
   - grep:

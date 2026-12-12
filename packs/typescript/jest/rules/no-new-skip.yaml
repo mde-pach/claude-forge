@@ -32,3 +32,4 @@ tests:
     - files:
         example.test.ts: "import { it } from \"vitest\";\n\nit.skip(\"vitest owns this file\", () => {});\n"
   deps: [{ecosystem: npm, name: jest, version: 30.5.2}]
+tools: [jest]

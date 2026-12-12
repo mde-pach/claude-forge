@@ -35,6 +35,9 @@ versions:
         "migrations-check":
         "validate": [validate]
     - from: "7.0.0"
+      # Prisma 8 (release candidates as npm's `latest`, 2026-12) removes `migrate dev/deploy` and
+      # `prisma/migrations/`: not covered until it is out
+      to: "8.0.0-0"
       source: "github.com/prisma/prisma/releases/tag/7.0.0: `--[from/to]-schema`; `datasource.shadowDatabaseUrl` in prisma.config.ts"
       ops:
         "migrations-check": [migrate, diff, --from-migrations, prisma/migrations, --to-schema, prisma/schema.prisma, --exit-code]
@@ -43,3 +46,4 @@ operations:
   "migrations-check": {rest: true}
   "validate": {rest: true}
 usage: {exit: [1], pattern: "^(! )?unknown or unexpected option: "}
+errors: {stream: stderr}

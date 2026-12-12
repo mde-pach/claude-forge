@@ -1,0 +1,23 @@
+description: "pytest fixtures a test can request by name: those of its own file's conftest.py and of every conftest.py above it."
+scope: {language: python, files: ["@python-tests"]}
+entry:
+  rule:
+    kind: function_definition
+    has: {field: name, pattern: $NAME}
+    inside:
+      kind: decorated_definition
+      has:
+        kind: decorator
+        any:
+          - has: {pattern: pytest.fixture, stopBy: end}
+          - has: {pattern: fixture, stopBy: end}
+  name: NAME
+reach: inherited
+tests:
+  - files:
+      conftest.py: "import pytest\n\n\n@pytest.fixture\ndef db():\n    return {}\n"
+      tests/api/conftest.py: "from pytest import fixture\n\n\n@fixture(scope=\"module\")\ndef client(db):\n    return db\n\n\ndef helper():\n    return 1\n"
+      tests/jobs/conftest.py: "import pytest\n\n\n@pytest.fixture\ndef queue():\n    return []\n"
+      tests/api/test_users.py: "def test_list(client):\n    assert client == {}\n"
+    at: tests/api/test_users.py
+    lists: [client, db]

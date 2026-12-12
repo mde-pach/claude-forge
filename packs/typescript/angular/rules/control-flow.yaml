@@ -1,4 +1,7 @@
 description: "Templates use built-in control flow (@if, @for (...; track ...), @switch), not the deprecated *ngIf, *ngFor, [ngSwitch], *ngSwitchCase or *ngSwitchDefault. ng generate @angular/core:control-flow migrates them."
+# *ngIf and friends are deprecated from Angular 20 (control flow exists from 17)
+when:
+  dep: {ecosystem: npm, name: '@angular/core', version: ">=20.0.0"}
 scope: {files: ["**/*.html", "**/*.ts"]}
 enforce:
   - grep:

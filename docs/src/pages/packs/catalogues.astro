@@ -1,0 +1,24 @@
+---
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import { catalogueUrl, firstSentence, packs } from "../../lib/data";
+
+const cats = [...packs().values()].flatMap((p) => p.catalogues);
+---
+
+<StarlightPage frontmatter={{ title: "All catalogues", description: "Every catalogue of the bundled packs: lists of what already exists, given after an edit adds to them." }}>
+  <p>{cats.length} catalogues. A catalogue never enforces anything; after an edit adds an entry, the agent is shown the entries already in reach of the file.</p>
+  <table>
+    <thead><tr><th>Catalogue</th><th>Description</th><th>Reach</th></tr></thead>
+    <tbody>
+      {
+        cats.map((c) => (
+          <tr>
+            <td><a href={catalogueUrl(c.id)}><code>{c.id}</code></a></td>
+            <td>{firstSentence(c.description)}</td>
+            <td>{c.reach}</td>
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+</StarlightPage>

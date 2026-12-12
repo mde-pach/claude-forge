@@ -4,5 +4,23 @@ when:
 norms:
   - text: |
       Turborepo 2: tasks are under `tasks` in `turbo.json` (not `pipeline`), and env mode stays strict.
+    # Turborepo 2's: not where the project declares an older turbo (a turbo run from elsewhere counts as 2)
+    when:
+      not:
+        dep: {ecosystem: npm, name: turbo, version: "<2.0.0"}
   - text: |
       Every environment variable the code reads is declared in `turbo.json` `env` (per task) or `globalEnv`, so it is part of the cache key.
+migrations:
+  - name: turbo-2
+    from: Turborepo 1
+    to: Turborepo 2
+    when:
+      dep: {ecosystem: npm, name: turbo, version: "<2.0.0"}
+    guide: |
+      `npx @turbo/codemod migrate` upgrades turbo and rewrites turbo.json; review its diff.
+      - `pipeline` is `tasks`; `outputMode` is `outputLogs`.
+      - Env mode is strict by default: declare every variable a task reads in `env` or `globalEnv`.
+      - The root package.json needs `packageManager`, and every workspace package a `name`.
+      - `dotEnv` and `globalDotEnv` are removed: list the .env files in `inputs`.
+      - `--scope` and `--ignore` are removed: use `--filter`.
+    sources: ["https://turborepo.dev/blog/turbo-2-0"]

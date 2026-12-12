@@ -1,3 +1,73 @@
 description: Flask applications.
 when:
   dep: {ecosystem: pypi, name: flask}
+migrations:
+  - name: flask-3
+    from: Flask 2
+    to: Flask 3
+    when:
+      dep: {ecosystem: pypi, name: flask, version: "<3.0.0"}
+    guide: |
+      Flask 2.3 removed what 2.2 deprecated, and 3.0 removes what 2.3 deprecated. Go to the latest 2.3, fix every
+      DeprecationWarning there, then move to 3.0 (it needs Werkzeug 3.0 or later).
+      - Removed in 2.3: `app.before_first_request` and `bp.before_app_first_request`; `FLASK_ENV`, the `ENV` config
+        key and `app.env`; the `JSON_AS_ASCII`, `JSON_SORT_KEYS`, `JSONIFY_MIMETYPE` and `JSONIFY_PRETTYPRINT_REGULAR`
+        keys; `app.json_encoder`/`json_decoder` with `json.JSONEncoder`/`JSONDecoder`; `json.htmlsafe_dumps`; the
+        `push`/`pop` of `_app_ctx_stack` and `_request_ctx_stack`.
+      - Also removed in 2.3: the app properties `session_cookie_name`, `send_file_max_age_default`, `use_x_sendfile`,
+        `propagate_exceptions` and `templates_auto_reload`. Calling a blueprint's setup methods after registration
+        is an error.
+      - Deprecated in 2.3: importing `escape` and `Markup` from `flask` (import them from `markupsafe`),
+        `app.got_first_request`, `locked_cached_property` and `signals_available`.
+      - 3.0 deprecates `flask.__version__`: use `importlib.metadata.version("flask")`.
+    sources: ["https://flask.palletsprojects.com/en/stable/changes/"]
+  - name: flask-cli-from-flask-script
+    from: Flask-Script
+    to: Flask's built-in `flask` CLI (Click)
+    when:
+      dep: {ecosystem: pypi, name: flask-script}
+    guide: |
+      Flask-Script is deprecated and archived; Flask ships a built-in CLI. Replace `Manager` commands with Click commands on
+      the app: `@app.cli.command("create-user")` plus `@click.argument("name")`, or groups added with `app.cli.add_command(...)`.
+      Run them as `flask --app <module> <command>`, and `flask --app <module> run --debug` for the server. Remove flask-script.
+    sources:
+      - "https://github.com/smurfix/flask-script#readme"
+      - "https://flask.palletsprojects.com/en/stable/cli/"
+  - name: authlib-from-flask-oauthlib
+    from: Flask-OAuthlib
+    to: Authlib (its Flask integration)
+    when:
+      dep: {ecosystem: pypi, name: flask-oauthlib}
+    guide: |
+      Flask-OAuthlib's author says to use Authlib instead. For clients: `from authlib.integrations.flask_client import OAuth`,
+      `oauth = OAuth(app)`, `oauth.register(...)` per provider, then `authorize_redirect(redirect_uri)` and the token call in
+      the callback. Providers move to Authlib's Flask authorization-server and resource-server modules. Remove flask-oauthlib.
+    sources:
+      - "https://github.com/lepture/flask-oauthlib#readme"
+      - "https://docs.authlib.org/en/latest/oauth2/client/web/flask.html"
+  - name: flask-restx
+    from: Flask-RESTPlus
+    to: Flask-RESTX (the community fork)
+    when:
+      dep: {ecosystem: pypi, name: flask-restplus}
+    guide: |
+      Flask-RESTPlus is unmaintained and was forked to Flask-RESTX by the community. `uv add flask-restx`,
+      `uv remove flask-restplus`; `from flask_restplus import Api, Resource, fields` becomes
+      `from flask_restx import Api, Resource, fields`. Run the tests and check the generated Swagger.
+    sources:
+      - "https://github.com/noirbizarre/flask-restplus#readme"
+      - "https://github.com/python-restx/flask-restx#readme"
+  - name: flask-security-5
+    from: Flask-Security 3.x (the archived original) or the Flask-Security-Too name
+    to: Flask-Security 5 (the continued project, published as Flask-Security)
+    when:
+      any:
+        - dep: {ecosystem: pypi, name: flask-security, version: "<4.0.0"}
+        - dep: {ecosystem: pypi, name: flask-security-too}
+    guide: |
+      The original Flask-Security (3.0) is archived; Flask-Security-Too replaced it and is published as both names; point the
+      requirements to `flask-security`. Flask-Security 3.0.0 has an open-redirect advisory (CVE-2021-23385) fixed only in
+      the continued releases (5.5.1+). Upgrade one major at a time following the changelog's backwards-compatibility notes.
+    sources:
+      - "https://pypi.org/project/Flask-Security/"
+      - "https://osv.dev/vulnerability/GHSA-cg8c-gc2j-2wf7"

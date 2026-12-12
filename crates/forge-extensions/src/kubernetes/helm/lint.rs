@@ -70,7 +70,7 @@ fn lint(call: &Call<'_>, chart: &str, found: &mut Found) -> Result<(), ExtError>
     }
     let rendered = call.pass_tool(&ToolCall::new(HELM, "template").args(["."]).dir(at))?;
     if !rendered.exited_with(&[0]) {
-        found.finding(call, format!("{chart}: helm template: {}", rendered.last_line()));
+        found.finding(call, format!("{chart}: helm template: {}", rendered.failure()));
         return Ok(());
     }
     let work = call.req.tmp.join("helm");

@@ -43,8 +43,8 @@ forge status           # what is active where and why, what was written, drift, 
 and accepts proposed setups. Commit the files `forge apply` wrote. Then start Claude Code in the repository: the hook
 entries are in place.
 
-Once per machine, `forge apply --user` sets up the user level in `~/.claude` (user-level packs, which apply in every
-repository).
+Once per machine, `forge apply --user` sets up the user level in `~/.claude`: its hooks, the reviewer and the
+capability selector's consent.
 
 | Command | Does |
 |---|---|

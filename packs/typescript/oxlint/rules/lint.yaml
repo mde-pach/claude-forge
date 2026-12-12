@@ -7,6 +7,10 @@ enforce:
       files: {tool: oxlint, op: lint}
       fail_on_warnings: true
 tests:
+  fails:
+    - head: {".oxlintrc.json": "{\"rules\": \n"}
+      files: {"src/sync.ts": "export const one = 1;\n"}
+      says: "Failed to parse oxlint config"
   match:
     - head: {tsconfig.json: "{\"compilerOptions\": {\"strict\": true, \"module\": \"esnext\", \"moduleResolution\": \"bundler\", \"target\": \"es2022\"}, \"include\": [\"src\"]}\n"}
       files: {src/sync.ts: "async function save(): Promise<void> {}\n\nexport function sync(): void {\n  save();\n}\n"}

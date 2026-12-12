@@ -1,7 +1,7 @@
 //! The one supervision lifecycle every server follows, whatever its kind (06.114): a state enum and one transition
 //! function, [`Supervisor::step`]. It decides; it performs nothing. [`Supervisor::drive`] is the one loop that has
 //! a [`Runtime`] (a starter, the type service's language slots, the hub, the MCP proxy) perform the [`Effect`]s
-//! (PLAN §6 rules 10 and 12).
+//! (design rules 10 and 12, ARCHITECTURE.md).
 
 use std::collections::VecDeque;
 use std::time::Duration;

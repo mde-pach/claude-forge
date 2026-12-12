@@ -1,0 +1,26 @@
+description: httpx, continued by Pydantic as httpx2 (the move to it).
+when:
+  dep: {ecosystem: pypi, name: [httpx, httpx-sse, httpx-ws]}
+migrations:
+  - name: httpx2
+    from: httpx
+    to: httpx2
+    when:
+      dep: {ecosystem: pypi, name: [httpx, httpx-sse, httpx-ws]}
+    guide: |
+      httpx sees limited activity; Pydantic maintains it as httpx2, a fork of httpx 0.28.1 with the same API (Python
+      3.11 or later). The two install side by side, so the move can go module by module.
+      - Replace `httpx` with `httpx2` in the dependencies and `import httpx` with `import httpx2` (or
+        `import httpx2 as httpx` for a smaller diff); `httpcore` is `httpcore2`.
+      - Objects do not cross: an `httpx2.Client` is not an `httpx.Client`, and `except httpx2.HTTPError` does not catch
+        httpx's errors. Give a dependency still on httpx the httpx objects it expects; an application (never a library)
+        may call `httpx2.alias_httpx()` first thing in its entry point to make `import httpx` resolve to httpx2.
+      - Differences: TLS verification uses the OS trust store (truststore), not certifi (`SSL_CERT_FILE`/`SSL_CERT_DIR`
+        still apply); the User-Agent is `python-httpx2/<version>`; loggers are `httpx2` and `httpcore2.*`;
+        deprecation warnings show by default.
+      - `httpx-sse` and `httpx-ws` are built in (`client.sse()`, the `httpx2[ws]` extra): drop them.
+      - A library that cannot release a major version imports `httpx2` first and falls back to `httpx` with a
+        deprecation warning (the guide's Starlette pattern).
+    sources:
+      - "https://pydantic.dev/docs/httpx2/get-started/migration/"
+      - "https://github.com/pydantic/httpx2#readme"

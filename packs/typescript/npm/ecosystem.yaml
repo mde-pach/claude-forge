@@ -9,3 +9,11 @@ signals:
           - files: {globs: [npm-shrinkwrap.json], in: [project]}
 locks:
   - {rank: 40, ecosystem: npm, lock: package-lock.json, reader: npm-lock}
+environments:
+  # bin-links=false in .npmrc: npm links no node_modules/.bin (docs.npmjs.com/cli/v11/using-npm/config);
+  # the project's tools then run through npm, which never installs with --no
+  # (docs.npmjs.com/cli/v11/commands/npm-exec)
+  - ecosystem: npm
+    manager: npm
+    when: {key: {file: .npmrc, format: kv-lines, at: bin-links, equals: "false"}}
+    launch: [npm, exec, --no, --, "{tool}"]

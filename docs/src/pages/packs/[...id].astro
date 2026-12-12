@@ -1,10 +1,11 @@
 ---
-// A pack's page: when it is active, then an index of what it holds (rules, policies, capabilities, setups, tools,
-// child packs) and its norms. Each rule, policy and capability has its own page.
+// A pack's page: when it is active, then an index of what it holds (rules, policies, capabilities, catalogues, setups,
+// tools, child packs) and its norms. Each rule, policy, capability and catalogue has its own page.
 import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
 import {
   blobUrl,
   capabilityUrl,
+  catalogueUrl,
   enforcementKinds,
   firstSentence,
   inlineYaml,
@@ -31,6 +32,7 @@ const sections = [
   ["rules", "Rules", pack.rules.length],
   ["policies", "Policies", pack.policies.length],
   ["capabilities", "Capabilities", pack.capabilities.length],
+  ["catalogues", "Catalogues", pack.catalogues.length],
   ["setups", "Setups", pack.setups.length],
   ["tools", "Tools", pack.tools.length],
   ["child-packs", "Child packs", pack.children.length],
@@ -104,6 +106,21 @@ const normsFile = `.claude/rules/forge-${pack.id.replaceAll("/", "-")}.md`;
           <tbody>
             {pack.capabilities.map((c) => (
               <tr><td><a href={capabilityUrl(c.id)}>{leaf(c.id)}</a></td><td>{firstSentence(c.description)}</td><td>{c.deliver}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </>
+    )
+  }
+  {
+    pack.catalogues.length > 0 && (
+      <>
+        <h2 id="catalogues">Catalogues</h2>
+        <table>
+          <thead><tr><th>Catalogue</th><th>Description</th><th>Reach</th></tr></thead>
+          <tbody>
+            {pack.catalogues.map((c) => (
+              <tr><td><a href={catalogueUrl(c.id)}>{leaf(c.id)}</a></td><td>{firstSentence(c.description)}</td><td>{c.reach}</td></tr>
             ))}
           </tbody>
         </table>

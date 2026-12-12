@@ -1,0 +1,22 @@
+description: "No new import of xmldom: 0.6.0 and older have 16 advisories with no fixed xmldom release (GHSA-crh6-fp67-6883 and others); the project publishes as @xmldom/xmldom. `claude-forge use migrate-xmldom-scoped` has the steps."
+# api.osv.dev query npm/xmldom@0.6.0: 16 advisories, every one last_affected 0.6.0 for xmldom, fixed only in @xmldom/xmldom
+scope: {language: typescript}
+enforce:
+  - ast-grep:
+      rule:
+        any:
+          - {kind: import_statement, has: {field: source, regex: "^[\"']xmldom(/.*)?[\"']$"}}
+          - kind: call_expression
+            all:
+              - has: {field: function, regex: "^(require|import)$"}
+              - has: {field: arguments, has: {kind: string, regex: "^[\"']xmldom(/.*)?[\"']$"}}
+tests:
+  match:
+    - files:
+        example.ts: "import { DOMParser } from \"xmldom\";\n\nexport const doc = new DOMParser().parseFromString(\"<a/>\", \"text/xml\");\n"
+    - files:
+        example.ts: "const { DOMParser } = require(\"xmldom\");\n\nexport { DOMParser };\n"
+  no_match:
+    - files:
+        example.ts: "import { DOMParser } from \"@xmldom/xmldom\";\n\nexport const doc = new DOMParser().parseFromString(\"<a/>\", \"text/xml\");\n"
+  deps: [{ecosystem: npm, name: xmldom, version: 0.6.0}]

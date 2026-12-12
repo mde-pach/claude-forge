@@ -36,3 +36,4 @@ versions:
 operations:
   "codegen-check": {rest: true}
 usage:
+errors: {stream: stderr}

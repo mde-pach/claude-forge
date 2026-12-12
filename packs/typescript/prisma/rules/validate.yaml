@@ -5,6 +5,10 @@ enforce:
       whole: {tool: prisma, op: validate}
       when_changed: [prisma/schema.prisma]
 tests:
+  fails:
+    - head: {"prisma.config.ts": "export default {\n"}
+      files: {"prisma/schema.prisma": "datasource db {\n  provider = \"sqlite\"\n  url = \"file:dev.db\"\n}\n"}
+      says: "Failed to load config file"
   match:
     - files:
         prisma/schema.prisma: "datasource db {\n  provider = \"sqlite\"\n  url = \"file:dev.db\"\n}\n\nmodel User {\n  id    Int    @id\n  posts Post[]\n}\n"

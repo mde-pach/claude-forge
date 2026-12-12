@@ -10,7 +10,7 @@ chapter gives its Definitions, numbered behaviours `NN.M` (each one observable f
 | [02 Packs](spec/02-packs.md) | Layout, identity by path, nested composition, levels, replacements, code entries, data, validation, `forge pack`. |
 | [03 Conditions and project facts](spec/03-conditions-and-facts.md) | The `when:` condition, units, dependencies, facts, languages, file roles, `ecosystem.yaml`. |
 | [04 Rules and policies](spec/04-rules-and-policies.md) | Rules, scope, severity, enforcements, actions, fixes, tests; permissions, command guards, sandbox, behaviours. |
-| [05 Norms, capabilities, setups](spec/05-norms-capabilities-setups.md) | Norms files; capabilities, triggers, the selector, `forge use`; setups. |
+| [05 Norms, capabilities, catalogues, setups](spec/05-norms-capabilities-setups.md) | Norms files; capabilities, triggers, the selector, `forge use`; catalogues; setups. |
 | [06 Tools](spec/06-tools.md) | Tool files, resolution, operations, configs, readers, provisioning, the audit, servers. |
 | [07 Decisions](spec/07-decisions.md) | `forge.yaml`, `project` / `personal` / `off`, the personal file, accept entries. |
 | [08 Runs](spec/08-runs.md) | Triggers, the run policy, change and base, phases, attribution, disposition, the action contract. |

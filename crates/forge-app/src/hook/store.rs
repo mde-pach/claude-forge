@@ -87,6 +87,8 @@ pub(crate) struct SessionState {
     pub mirror: BTreeMap<String, Mirrored>,
     /// The norm updates told this session (05.11–05.13), each once.
     pub norms_told: BTreeSet<String>,
+    /// The rules the agent was last told are not enforced, with why (09.63).
+    pub not_enforced: BTreeMap<String, String>,
 }
 
 /// One item of the store and its file.
@@ -103,6 +105,7 @@ enum Item {
     Mirror,
     #[strum(serialize = "norms")]
     NormsTold,
+    NotEnforced,
 }
 
 /// The exclusive lock on a session's store, released when dropped.
@@ -228,6 +231,7 @@ impl SessionStore {
             held: held.into_iter().collect(),
             mirror: mirror.into_iter().collect(),
             norms_told: self.read(Item::NormsTold)?,
+            not_enforced: self.read(Item::NotEnforced)?,
         })
     }
 
@@ -260,6 +264,11 @@ impl SessionStore {
         self.update(Item::Reviewers, |r: &mut BTreeSet<String>| {
             r.insert(agent.to_owned());
         })
+    }
+
+    /// Replaces the rules told as not enforced.
+    pub(crate) fn set_not_enforced(&self, told: &BTreeMap<String, String>) -> Result<(), HookError> {
+        self.write(Item::NotEnforced, told)
     }
 
     /// Remembers norm updates as told.

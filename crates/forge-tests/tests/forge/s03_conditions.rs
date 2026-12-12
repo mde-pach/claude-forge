@@ -9,7 +9,9 @@
 
 mod conditions;
 mod ecosystem_data;
+mod environments;
 mod facts;
 mod files_units;
 mod fixtures;
+mod managers;
 mod roles;

@@ -1,0 +1,31 @@
+description: "AI SDK 5 call options: maxTokens is maxOutputTokens and maxSteps is stopWhen (stopWhen: stepCountIs(n)) in generateText / streamText / generateObject / streamObject, and tool() takes inputSchema, not parameters. The old keys no longer exist."
+scope: {language: typescript}
+enforce:
+  - ast-grep:
+      rule:
+        kind: call_expression
+        all:
+          - has: {field: function, pattern: $F}
+          - has:
+              field: arguments
+              has:
+                nthChild: 1
+                kind: object
+                has: {kind: pair, has: {field: key, regex: "^[\"']?(maxTokens|maxSteps|parameters)[\"']?$"}}
+    # the callee is the AI SDK's, however it was imported (tool is declared in @ai-sdk/provider-utils)
+      where:
+        F: {declared: [{package: ai, name: [generateText, streamText, generateObject, streamObject]}, {package: "@ai-sdk/provider-utils", name: tool}]}
+when:
+  dep: {ecosystem: npm, name: ai, version: '>=5.0.0'}
+tests:
+  match:
+    - files:
+        example.ts: "import { generateText, type LanguageModel } from \"ai\";\n\nexport const answer = (model: LanguageModel, prompt: string) => generateText({ model, prompt, maxTokens: 1024, maxSteps: 5 });\n"
+    - files:
+        example.ts: "import { tool } from \"ai\";\nimport { z } from \"zod\";\n\nexport const weather = tool({\n  description: \"Get the weather for a city\",\n  parameters: z.object({ city: z.string() }),\n  execute: async ({ city }) => `Weather in ${city}`,\n});\n"
+  no_match:
+    - files:
+        example.ts: "import { generateText, stepCountIs, tool, type LanguageModel } from \"ai\";\nimport { z } from \"zod\";\n\nconst weather = tool({ description: \"Weather\", inputSchema: z.object({ city: z.string() }), execute: async ({ city }) => city });\nexport const answer = (model: LanguageModel, prompt: string) => generateText({ model, prompt, maxOutputTokens: 1024, stopWhen: stepCountIs(5), tools: { weather } });\n"
+    - files:
+        example.ts: "const call = (o: { parameters: object; maxTokens: number }) => o;\nexport const c = call({ parameters: {}, maxTokens: 1 });\n"
+  deps: [{ecosystem: npm, name: ai, version: 5.0.0}, {ecosystem: npm, name: zod, version: 4.1.12}]

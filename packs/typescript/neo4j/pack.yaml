@@ -1,0 +1,5 @@
+# A service pack: the JS/TS code talks to Neo4j (Testcontainers' neo4j module,
+# packs/testcontainers/data/compose-services.yaml).
+description: The JS/TS code uses Neo4j, through a client it declares.
+when:
+  dep: {ecosystem: npm, name: [neo4j-driver]}

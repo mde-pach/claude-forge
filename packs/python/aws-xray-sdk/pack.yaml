@@ -1,0 +1,22 @@
+description: The AWS X-Ray SDK, in maintenance mode since 2026-02-25 (AWS recommends OpenTelemetry).
+when:
+  dep: {ecosystem: pypi, name: aws-xray-sdk}
+migrations:
+  - name: opentelemetry-from-xray
+    from: aws-xray-sdk
+    to: OpenTelemetry (or AWS Distro for OpenTelemetry) sending traces to X-Ray
+    when:
+      dep: {ecosystem: pypi, name: aws-xray-sdk}
+    guide: |
+      The X-Ray SDKs are in maintenance mode since February 25, 2026 (security fixes only). AWS recommends migrating to
+      ADOT or OpenTelemetry instrumentation.
+      - Manual setup: `opentelemetry-api`, `opentelemetry-sdk`, `opentelemetry-exporter-otlp`,
+        `opentelemetry-propagator-aws-xray` (plus `opentelemetry-sdk-extension-aws` for AWS resource detectors); register the
+        global TracerProvider before instrumenting.
+      - Framework middleware becomes the OpenTelemetry instrumentation package (for example
+        `opentelemetry-instrumentation-flask`); zero-code instrumentation is available in OTel and ADOT for Python.
+      - Follow AWS's Python migration page for segments/subsegments, annotations, metadata and sampling.
+    sources:
+      - "https://docs.aws.amazon.com/xray/latest/devguide/migrate-xray-to-opentelemetry-python.html"
+      - "https://docs.aws.amazon.com/xray/latest/devguide/xray-sdk-migration.html"
+      - "https://github.com/aws/aws-xray-sdk-python#readme"

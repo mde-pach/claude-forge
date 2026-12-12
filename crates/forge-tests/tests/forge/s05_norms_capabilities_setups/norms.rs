@@ -65,6 +65,22 @@ fn s05_2_a_norm_with_when_holds_only_where_its_condition_holds() {
 }
 
 #[test]
+fn s05_2_b_a_norm_naming_a_rule_holds_while_the_rule_binds_the_project() {
+    // the norm says what the rule does: it is written while the rule is active, and not once the project switches
+    // the rule off
+    let p = Project::new();
+    p.file("app.txt", "x\n");
+    p.pack(&marked("acme").norm_with(json!({"text": "Marked files are marked.", "when": {"rules": ["acme/marker"]}})));
+
+    p.apply();
+    p.assert_file_has(".claude/rules/forge-acme.md", "Marked files are marked.");
+
+    p.forge_yaml(json!({"decisions": {"acme/marker": {"off": "not here"}}}));
+    p.apply();
+    assert!(norms_files(&p, "acme").iter().all(|(_, text)| !text.contains("Marked files are marked.")));
+}
+
+#[test]
 fn s05_3_one_norms_file_per_pack_and_unit_set() {
     let p = two_units(
         Pack::new("acme")

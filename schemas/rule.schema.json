@@ -88,6 +88,16 @@
         "type": "string"
       }
     },
+    "tools": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "string"
+      },
+      "description": "The tools it is about without running them (a `grep`'s config file, a norm's flag): their versions' span\nbounds it as the tools it runs do (06.158)."
+    },
     "tests": {
       "anyOf": [
         {
@@ -283,7 +293,7 @@
           "items": {
             "type": "string"
           },
-          "description": "One of the rules is active in the unit and decided `project` or undecided (setup sites only)."
+          "description": "One of the rules is active in the unit and decided `project` or undecided (norm and setup sites only)."
         },
         "env": {
           "anyOf": [
@@ -410,6 +420,17 @@
           "type": "string",
           "description": "The dotted key; `\"\"`: the file parses."
         },
+        "format": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DataFormat"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How the file parses; absent: as its extension says."
+        },
         "is": {
           "anyOf": [
             {
@@ -446,6 +467,19 @@
       "required": [
         "at"
       ]
+    },
+    "DataFormat": {
+      "type": "string",
+      "enum": [
+        "toml",
+        "json",
+        "jsonc",
+        "yaml",
+        "ini",
+        "kv-lines",
+        "text"
+      ],
+      "description": "A file format that Forge reads as data (spec 03 `key`, a dependency source's manifests, spec 04 `keys`)."
     },
     "ValueKind": {
       "type": "string",
@@ -1202,19 +1236,6 @@
         "file"
       ],
       "description": "A file a `keys` enforcement reads: a glob or path relative to the unit, its format, the table holding the\nsettings, and whether it holds for `pick: first` without its table."
-    },
-    "DataFormat": {
-      "type": "string",
-      "enum": [
-        "toml",
-        "json",
-        "jsonc",
-        "yaml",
-        "ini",
-        "kv-lines",
-        "text"
-      ],
-      "description": "A file format that Forge reads as data (spec 03 `key`, a dependency source's manifests, spec 04 `keys`)."
     },
     "Pick": {
       "type": "string",
@@ -2686,6 +2707,16 @@
             "$ref": "#/$defs/Case"
           }
         },
+        "fails": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/FailCase"
+          },
+          "description": "Cases where the rule's tool fails, and what the failure must say (06.73)."
+        },
         "deps": {
           "type": [
             "array",
@@ -2731,6 +2762,36 @@
       },
       "required": [
         "files"
+      ]
+    },
+    "FailCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "head": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "files": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "minProperties": 1
+        },
+        "says": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "files",
+        "says"
       ]
     },
     "TestDep": {

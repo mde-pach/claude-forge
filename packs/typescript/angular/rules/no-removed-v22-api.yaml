@@ -1,0 +1,21 @@
+description: "No ComponentFactoryResolver, ComponentFactory or createNgModuleRef: Angular 22 removed them. Pass the component class to ViewContainerRef.createComponent (or the standalone createComponent function), and use createNgModule."
+scope: {language: typescript}
+enforce:
+  - ast-grep:
+      rule:
+        any: [kind: import_specifier, kind: export_specifier]
+        has: {field: name, regex: "^(ComponentFactoryResolver|ComponentFactory|createNgModuleRef)$"}
+        inside:
+          stopBy: end
+          any: [kind: import_statement, kind: export_statement]
+          has: {field: source, regex: "^[\"']@angular/core[\"']$"}
+when:
+  dep: {ecosystem: npm, name: '@angular/core', version: '>=22.0.0'}
+tests:
+  match:
+    - files:
+        example.ts: "import { ComponentFactoryResolver, inject } from \"@angular/core\";\n\nexport const resolver = () => inject(ComponentFactoryResolver);\n"
+  no_match:
+    - files:
+        example.ts: "import { ViewContainerRef, createComponent, createNgModule, inject } from \"@angular/core\";\n\nexport const host = () => inject(ViewContainerRef);\nexport { createComponent, createNgModule };\n"
+  deps: [{ecosystem: npm, name: '@angular/core', version: 22.0.0}]

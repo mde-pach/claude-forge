@@ -45,6 +45,17 @@
       "items": {
         "type": "string"
       }
+    },
+    "needs": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Needs"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The kind of dependencies its packages are (05.82): the project adds and installs them."
     }
   },
   "required": [
@@ -203,7 +214,7 @@
           "items": {
             "type": "string"
           },
-          "description": "One of the rules is active in the unit and decided `project` or undecided (setup sites only)."
+          "description": "One of the rules is active in the unit and decided `project` or undecided (norm and setup sites only)."
         },
         "env": {
           "anyOf": [
@@ -330,6 +341,17 @@
           "type": "string",
           "description": "The dotted key; `\"\"`: the file parses."
         },
+        "format": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DataFormat"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How the file parses; absent: as its extension says."
+        },
         "is": {
           "anyOf": [
             {
@@ -366,6 +388,19 @@
       "required": [
         "at"
       ]
+    },
+    "DataFormat": {
+      "type": "string",
+      "enum": [
+        "toml",
+        "json",
+        "jsonc",
+        "yaml",
+        "ini",
+        "kv-lines",
+        "text"
+      ],
+      "description": "A file format that Forge reads as data (spec 03 `key`, a dependency source's manifests, spec 04 `keys`)."
     },
     "ValueKind": {
       "type": "string",
@@ -908,6 +943,37 @@
         "name",
         "value"
       ]
+    },
+    "Needs": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ecosystem": {
+          "type": "string"
+        },
+        "role": {
+          "$ref": "#/$defs/NeedRole"
+        }
+      },
+      "required": [
+        "ecosystem",
+        "role"
+      ]
+    },
+    "NeedRole": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "test",
+          "description": "Test dependencies."
+        },
+        {
+          "type": "string",
+          "const": "dev",
+          "description": "Development dependencies."
+        }
+      ],
+      "description": "What a setup's packages are to the project."
     }
   }
 }

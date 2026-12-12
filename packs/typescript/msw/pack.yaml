@@ -4,3 +4,33 @@ when:
 norms:
   - text: |
       The msw server of the tests starts with `server.listen({ onUnhandledRequest: "error" })`, so a request no handler covers fails the test instead of reaching the network.
+    when:
+      dep: {ecosystem: npm, name: msw, version: "<3.0.0"}
+  # MSW 3 renamed the option (its shared options type has onUnhandledFrame only)
+  - text: |
+      The msw server of the tests starts with `server.listen({ onUnhandledFrame: "error" })`, so a request no handler covers fails the test instead of reaching the network.
+    when:
+      dep: {ecosystem: npm, name: msw, version: ">=3.0.0"}
+migrations:
+  - name: msw-2
+    from: MSW 1
+    to: MSW 2
+    when:
+      dep: {ecosystem: npm, name: msw, version: "<2.0.0"}
+    guide: |
+      The MSW codemods (go.codemod.com/msw-codemods) rewrite most handlers; MSW 2 needs Node 18 at least.
+      - `rest` is `http`; a resolver returns an `HttpResponse` (no `res` and `ctx`).
+      - The request body is read with `await request.json()` (or `.text()`), not `req.body`.
+      - `setupWorker` is imported from `msw/browser`, `setupServer` from `msw/node`.
+    sources: ["https://mswjs.io/docs/migrations/1.x-to-2.x"]
+  - name: msw-3
+    from: MSW 2
+    to: MSW 3
+    when:
+      dep: {ecosystem: npm, name: msw, version: ">=2.0.0 <3.0.0"}
+    guide: |
+      The `@mswjs/v3` codemod (codemod registry) does most of it; MSW 3 needs Node 22 at least.
+      - `onUnhandledRequest` is `onUnhandledFrame` (a function gets `{ frame, defaults }`).
+      - Handlers are imported from `msw/http`, `msw/graphql` and `msw/ws`.
+      - `worker.stop()` returns a promise; calling `listen()` twice throws.
+    sources: ["https://mswjs.io/docs/migrations/2.x-to-3.x"]

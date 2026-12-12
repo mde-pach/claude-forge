@@ -43,6 +43,7 @@ operations:
   "lint": {rest: true}
   "template": {rest: true}
 usage: {exit: [1], pattern: "^Error: (unknown (shorthand )?flag|invalid argument .+ flag|flag needs an argument)"}
+errors: {stream: stderr, lines: '^Error: '}
 read:
   lint:
     exit: {ok: [0], found: [1]}

@@ -5,6 +5,9 @@ enforce:
       phase: lint
       whole: {tool: osv-scanner, op: scan}
 tests:
+  fails:
+    - files: {"package-lock.json": "{\"name\": \n"}
+      says: "could not extract: unexpected end of JSON input"
   match:
     - head: {package-lock.json: "{\n  \"name\": \"app\",\n  \"version\": \"1.0.0\",\n  \"lockfileVersion\": 3,\n  \"requires\": true,\n  \"packages\": {\n    \"\": {\"name\": \"app\", \"version\": \"1.0.0\", \"dependencies\": {\"lodash\": \"4.17.21\"}},\n    \"node_modules/lodash\": {\"version\": \"4.17.21\", \"resolved\": \"https://registry.npmjs.org/lodash/-/lodash-4.17.21.tgz\"}\n  }\n}\n"}
       files: {package-lock.json: "{\n  \"name\": \"app\",\n  \"version\": \"1.0.0\",\n  \"lockfileVersion\": 3,\n  \"requires\": true,\n  \"packages\": {\n    \"\": {\"name\": \"app\", \"version\": \"1.0.0\", \"dependencies\": {\"lodash\": \"4.17.20\"}},\n    \"node_modules/lodash\": {\"version\": \"4.17.20\", \"resolved\": \"https://registry.npmjs.org/lodash/-/lodash-4.17.20.tgz\"}\n  }\n}\n"}

@@ -8,7 +8,7 @@ use std::borrow::Borrow;
 use std::fmt;
 use std::sync::Arc;
 
-pub use forge_core::ids::{CapabilityId, CommandId, IdError, PackId, RoleName, RuleId, SetupId, ToolId};
+pub use forge_core::ids::{CapabilityId, CatalogueId, CommandId, IdError, PackId, RoleName, RuleId, SetupId, ToolId};
 
 /// What kind of pack name failed to parse.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, strum::Display)]
@@ -161,6 +161,8 @@ pub enum Decidable {
     Rule(RuleId),
     /// A capability.
     Capability(CapabilityId),
+    /// A catalogue.
+    Catalogue(CatalogueId),
     /// A setup.
     Setup(SetupId),
 }
@@ -172,6 +174,7 @@ impl Decidable {
             Decidable::Pack(id) => id.as_str(),
             Decidable::Rule(id) => id.as_str(),
             Decidable::Capability(id) => id.as_str(),
+            Decidable::Catalogue(id) => id.as_str(),
             Decidable::Setup(id) => id.as_str(),
         }
     }

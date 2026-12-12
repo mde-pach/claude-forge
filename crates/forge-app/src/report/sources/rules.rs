@@ -7,7 +7,7 @@ use forge_model::{
 use forge_packs::Origin;
 use forge_packs::model::Provenance;
 use forge_packs::model::condition::Atom;
-use forge_packs::model::items::{Enforcement, Level, ToolCheck};
+use forge_packs::model::items::{Enforcement, ToolCheck};
 use forge_tools::audit::AuditStatus;
 
 use super::{Sources, atom_text, because, seen_atoms};
@@ -22,10 +22,7 @@ impl Counts {
     }
 }
 
-fn decision(b: &Binding, level: Level) -> String {
-    if level == Level::User {
-        return "user".to_owned();
-    }
+fn decision(b: &Binding) -> String {
     match (&b.project, &b.person) {
         (ProjectSays::Undecided, _) => "undecided".to_owned(),
         (ProjectSays::Project(_), _) => "project".to_owned(),
@@ -134,7 +131,7 @@ impl<'c> Sources<'_, '_, 'c> {
                 id: r.rule.id.to_string(),
                 kind: "rule",
                 origin: r.rule.provenance.file.origin().into(),
-                decision: decision(&r.binding, self.level()),
+                decision: decision(&r.binding),
                 units: r.units.iter().map(|u| units.get(u.unit).dir().to_owned()).collect(),
                 enforcements,
                 replaces: r.rule.replaces.iter().map(ToString::to_string).collect(),
@@ -153,7 +150,7 @@ impl<'c> Sources<'_, '_, 'c> {
             id: p.policy.id.to_string(),
             kind: "policy",
             origin: p.policy.provenance.file.origin().into(),
-            decision: decision(&p.binding, self.level()),
+            decision: decision(&p.binding),
             units: Vec::new(),
             enforcements: Vec::new(),
             replaces: p.policy.replaces.iter().map(ToString::to_string).collect(),
@@ -248,6 +245,7 @@ impl<'c> Sources<'_, '_, 'c> {
                 Placement::Inactive(Inactivity::Condition(per_unit)) => {
                     per_unit.first().map_or_else(|| "its condition does not hold".to_owned(), because)
                 }
+                Placement::Inactive(Inactivity::OutsideSpan(m)) => m.to_string(),
                 Placement::Inactive(Inactivity::Replaced(_)) | Placement::Active { .. } => return None,
             };
             Some(WhyLine { id, why })

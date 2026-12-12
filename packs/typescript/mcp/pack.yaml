@@ -4,3 +4,19 @@ when:
 norms:
   - text: |
       MCP: a server on the stdio transport writes only JSON-RPC to stdout; logs go to stderr (`console.error`), and a file importing `StdioServerTransport` has no `console.log` / `info` / `debug` or `process.stdout.write`.
+migrations:
+  - name: mcp-sdk-2
+    from: MCP TypeScript SDK 1 (@modelcontextprotocol/sdk)
+    to: MCP TypeScript SDK 2 (@modelcontextprotocol/server, /client)
+    when:
+      dep: {ecosystem: npm, name: '@modelcontextprotocol/sdk'}
+    guide: |
+      Run `npx @modelcontextprotocol/codemod@latest v1-to-v2 .` on a clean tree. Then fix each `@mcp-codemod-error` marker
+      (`grep -rn '@mcp-codemod-error' .`) and run your formatter. v2 needs Node 20.
+      - The codemod rewrites imports to `@modelcontextprotocol/server`/`client`/`core`, renames (`McpError` → `ProtocolError`, …)
+        and `.tool()`/`.prompt()`/`.resource()` → `registerTool`/`registerPrompt`/`registerResource`.
+      - v2 needs zod ^4.2.0. A zod 3 range type-checks but fails at runtime: bump the declared range, not just the install.
+      - `SSEServerTransport` is removed. Move to Streamable HTTP (`@modelcontextprotocol/server-legacy/sse` is a temporary bridge).
+      - Framework adapters (`@modelcontextprotocol/express`, `hono`, `fastify`) take the framework as a peer: install it yourself.
+        In a monorepo, each member declares the v2 packages its own sources import.
+    sources: ["https://ts.sdk.modelcontextprotocol.io/v2/migration/upgrade-to-v2"]

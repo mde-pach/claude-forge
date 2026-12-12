@@ -1,6 +1,6 @@
 # 24. Two records, one format; remove is a diff against nothing
 
-Status: accepted (R0, 2026-12-05)
+Status: accepted (2026-12-05)
 
 ## Context
 What Forge wrote was recorded in the committed lock, including per-clone artifacts like git's pre-commit hook,

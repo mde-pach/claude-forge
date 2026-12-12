@@ -40,7 +40,7 @@ fn uv_project(extra_pyproject: &str) -> Project {
         ),
     );
     p.file("app.py", "x = 1\n").commit("init");
-    // The person of a uv project has uv: Forge's own uv pin, linked onto the project's PATH (05.82 runs uv's `add-dev`).
+    // The person of a uv project has uv: Forge's own uv pin, linked onto the project's PATH (05.86 runs uv's `lock`).
     on_path(&p, "uv-bin", "uv", &uv_exe());
     p
 }
@@ -339,43 +339,66 @@ fn s05_81_an_edit_adds_only_what_the_file_lacks_and_keeps_its_formatting() {
         .assert_file_lacks("conf.toml", "\"low\"");
 }
 
-#[test]
-fn s05_82_add_leaves_a_declared_package_as_it_is() {
-    let p = uv_project("\n[dependency-groups]\ndev = [\"ruff>=0.1\"]\n");
-    p.pack(
-        &Pack::new("acme")
-            .setup("add-ruff", json!({"title": "ruff", "actions": [{"add": {"tool": "ruff"}, "what": "add ruff"}]})),
-    );
+/// A Python project of pack `acme`, whose setup `add-ruff` needs ruff as a development dependency and, after it,
+/// sets `ok` in `conf.toml`; `pyproject` is the project's own.
+fn add_ruff_project(pyproject: &str) -> Project {
+    let p = Project::new();
+    let setup = json!({
+        "title": "ruff",
+        "needs": {"ecosystem": "pypi", "role": "dev"},
+        "actions": [
+            {"add": {"tool": "ruff"}, "what": "add ruff"},
+            {"toml": {"file": "conf.toml", "table": "acme", "keys": {"ok": true}}, "what": "set ok"}
+        ]
+    });
+    p.pack(&Pack::new("acme").setup("add-ruff", setup));
+    p.file("pyproject.toml", pyproject).commit("init");
+    p
+}
 
+const PYPROJECT: &str = "[project]\nname = \"shop\"\nversion = \"0.1.0\"\n";
+
+#[test]
+fn s05_82_a_setup_waits_for_the_packages_the_project_does_not_declare_and_forge_installs_none() {
+    let p = add_ruff_project(PYPROJECT);
+
+    p.forge(["apply", "--yes"])
+        .success()
+        .stderr_has("acme/add-ruff: waiting for development dependencies: ruff>=")
+        .stderr_has(
+            "add them where this project keeps its development dependencies, install them, then run forge apply",
+        );
+
+    p.assert_file_eq("pyproject.toml", PYPROJECT).assert_absent("conf.toml");
+    let status = p.status_text();
+    assert!(status.contains("acme/add-ruff: waiting for development dependencies"), "{status}");
+
+    // a ruff Forge covers: below its span the setup, which adds ruff, is set aside (06.158)
+    p.file("pyproject.toml", &format!("{PYPROJECT}\n[dependency-groups]\ndev = [\"ruff>=0.6\"]\n"));
     p.apply();
 
-    p.assert_file_has("pyproject.toml", "\"ruff>=0.1\"");
-    assert_eq!(p.read("pyproject.toml").matches("ruff>=").count(), 1, "{}", p.read("pyproject.toml"));
+    p.assert_file_has("conf.toml", "ok = true");
 }
 
 #[test]
-fn s05_83_add_a_tool_adds_its_package_at_the_oldest_driven_release() {
-    let p = uv_project("");
-    p.pack(
-        &Pack::new("acme")
-            .setup("add-ruff", json!({"title": "ruff", "actions": [{"add": {"tool": "ruff"}, "what": "add ruff"}]})),
-    );
+fn s05_83_add_a_tool_needs_its_package_at_the_oldest_driven_release() {
+    let p = add_ruff_project(PYPROJECT);
+    let tool = bundled_tool("ruff");
+    let oldest = tool["versions"]["ranges"][0]["from"].as_str().unwrap_or("?");
 
-    p.apply();
-
-    p.assert_file_has("pyproject.toml", "ruff>=");
+    let status = p.status_text();
+    assert!(status.contains(&format!("waiting for development dependencies: ruff>={oldest}")), "{status}");
 }
 
 #[test]
-fn s05_84_add_has_nothing_to_do_without_a_known_package_manager() {
+fn s05_84_a_setup_that_adds_a_package_declares_what_it_needs() {
     let p = Project::new();
     p.pack(
         &Pack::new("acme")
             .setup("add-ruff", json!({"title": "ruff", "actions": [{"add": {"tool": "ruff"}, "what": "add ruff"}]})),
     );
-    p.file("app.txt", "x\n").commit("init");
 
-    assert!(!setups_json(&p).contains("acme/add-ruff"));
+    p.forge(["status"]).exit(2).stderr_has("a setup that adds a tool's package declares `needs: {ecosystem, role}`");
 }
 
 #[test]
@@ -508,4 +531,59 @@ fn s05_93_an_ignore_action_per_role_edits_one_file_per_role_file() {
     p.assert_absent("a/.lastignore");
     p.assert_file_has("b/.lastignore", "cache/");
     p.assert_absent("b/.acmeignore");
+}
+
+#[test]
+fn s05_67_b_a_setup_extension_reads_which_packs_are_active_together() {
+    // the Compose stack runs PostgreSQL; the Python code talks to it (python/postgres active), the TypeScript code
+    // does not: Testcontainers is offered to the Python tests alone (the docker/compose pack's setups)
+    let p = Project::new();
+    p.file("compose.yaml", "services:\n  db:\n    image: postgres:17\n");
+    p.file(
+        "pyproject.toml",
+        "[project]\nname = \"shop\"\nversion = \"0.1.0\"\ndependencies = [\"psycopg2>=2.9\"]\n\n[dependency-groups]\ndev = [\"pytest>=8.3\"]\n",
+    );
+    p.file("tests/test_orders.py", "def test_count():\n    assert True\n");
+    p.file(
+        "package.json",
+        "{\n  \"name\": \"web\",\n  \"devDependencies\": {\"typescript\": \"^5.9.2\", \"vitest\": \"^3.2.4\"}\n}\n",
+    );
+    p.file("src/sum.test.ts", "import { expect, it } from \"vitest\";\n\nit(\"adds\", () => expect(1 + 1).toBe(2));\n");
+    p.commit("init");
+
+    let status = p.status_text();
+
+    assert!(
+        status.contains("docker/compose/python-testcontainers: waiting for test dependencies: testcontainers"),
+        "{status}"
+    );
+    assert!(!status.contains("docker/compose/typescript-testcontainers: "), "{status}");
+}
+
+#[test]
+fn s05_82_b_pytest_s_setup_waits_for_its_plugins_then_writes_their_settings() {
+    let p = Project::new();
+    let pyproject =
+        "[project]\nname = \"shop\"\nversion = \"0.1.0\"\n\n[dependency-groups]\ntest = [\"pytest>=8.3\"]\n";
+    p.file("pyproject.toml", pyproject);
+    p.file("tests/test_orders.py", "def test_count():\n    assert True\n").commit("init");
+
+    let status = p.status_text();
+    assert!(
+        status.contains(
+            "python/pytest/setup: waiting for test dependencies: pytest-socket>=0.7, pytest-randomly>=3.15, pytest-timeout>=2.3"
+        ),
+        "{status}"
+    );
+    p.apply();
+    p.assert_file_eq("pyproject.toml", pyproject);
+
+    let declared = pyproject.replace(
+        "\"pytest>=8.3\"",
+        "\"pytest>=8.3\", \"pytest-socket>=0.7\", \"pytest-randomly>=3.15\", \"pytest-timeout>=2.3\"",
+    );
+    p.file("pyproject.toml", &declared);
+    p.apply();
+
+    p.assert_file_has("pyproject.toml", "--disable-socket").assert_file_has("pyproject.toml", "timeout = 120");
 }

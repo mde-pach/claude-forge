@@ -1,4 +1,7 @@
 description: "A tailwind.config.js, .ts, .mjs or .cjs at the root is loaded by a CSS file with @config: Tailwind 4 ignores it otherwise, without a word. Add @config, or move the theme to @theme and delete the file."
+# Tailwind CSS 4's (the pack holds for any Tailwind)
+when:
+  dep: {ecosystem: npm, name: tailwindcss, version: ">=4.0.0"}
 scope: {files: ["tailwind.config.*", "**/*.css"]}
 enforce:
   - run:

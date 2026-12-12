@@ -1,0 +1,20 @@
+description: Node Sass, end-of-life (the move to Dart Sass, the sass package).
+when:
+  dep: {ecosystem: npm, name: node-sass}
+migrations:
+  - name: sass-from-node-sass
+    from: node-sass (LibSass)
+    to: sass (Dart Sass) or sass-embedded
+    when:
+      dep: {ecosystem: npm, name: node-sass}
+    guide: |
+      Node Sass is end-of-life: no more releases, even for security fixes. Its npm package is deprecated and its
+      repository archived.
+      - Replace `node-sass` with `sass` (or `sass-embedded`) in package.json; the two expose the same JavaScript API.
+        Bundler loaders (e.g. sass-loader) pick up the installed implementation.
+      - LibSass had bugs and differed from the Sass spec, so some stylesheets may need small fixes to compile under
+        Dart Sass. Build every entry stylesheet and compare the output.
+    sources:
+      - "https://sass-lang.com/blog/node-sass-is-end-of-life/"
+      - "https://sass-lang.com/blog/libsass-is-deprecated/"
+      - "https://github.com/sass/node-sass#readme"

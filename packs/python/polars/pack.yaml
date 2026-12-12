@@ -1,3 +1,34 @@
 description: Polars expressions.
 when:
   dep: {ecosystem: pypi, name: polars}
+migrations:
+  - name: polars-1
+    from: Polars 0.x
+    to: Polars 1
+    when:
+      dep: {ecosystem: pypi, name: polars, version: "<1.0.0"}
+    guide: |
+      Upgrade to the latest 0.20 first and fix its deprecation warnings, then move to 1.0.
+      - `pl.Series(...)` is strict: mixed types raise unless `strict=False`.
+      - `replace` keeps the column's dtype; use `replace_strict` for a mapping that changes it or needs a `default`.
+      - `read_parquet`/`scan_parquet` on files (and globs, lists) no longer infer Hive partitions:
+        pass `hive_partitioning=True`.
+      - get/gather operations raise on out-of-bounds indices (`null_on_oob=True` for the old result).
+      - `group_by_dynamic`'s default `offset` is zero; `read_excel` defaults to the calamine engine (fastexcel).
+    sources: ["https://docs.pola.rs/releases/upgrade/1/", "https://docs.pola.rs/releases/upgrade/"]
+  - name: polars-2
+    from: Polars 1
+    to: Polars 2
+    when:
+      dep: {ecosystem: pypi, name: polars, version: ">=1.0.0 <2.0.0"}
+    guide: |
+      Upgrade to the latest 1.x first and fix its deprecation warnings, then move to 2.0.
+      - Lazy queries collect on the streaming engine, which does not keep row order for joins, group_by, unpivot…:
+        sort explicitly or pass `maintain_order` (e.g. `join(..., maintain_order="left")`); `pl.sql(..., eager=True)`
+        too. `pl.Config.set_engine_affinity("in-memory")` restores the old engine.
+      - `read_csv` is `scan_csv().collect()`: it loses `n_threads`, `batch_size`, `sample_size`, `rechunk`, and a
+        `schema_overrides` list must cover every column. `read_ipc` is `scan_ipc().collect()`.
+      - Removed: `melt` (use `unpivot` with `index`/`on`), `with_row_count` (`with_row_index`), `LazyFrame.profile()`,
+        `LazyFrame.fetch()`, `group_by(...).count()` (`len()`), the DataFrame interchange protocol (`__dataframe__`).
+      - `explode()` keeps empty lists as zero rows (`empty_as_null=False` by default).
+    sources: ["https://docs.pola.rs/releases/upgrade/2/", "https://docs.pola.rs/releases/upgrade/"]

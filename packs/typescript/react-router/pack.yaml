@@ -1,10 +1,51 @@
-description: React Router framework mode (route module actions).
+description: React Router (framework mode's route modules where it is 7 or later; v6, v7 and Remix 2 are pointed to the next one).
 when:
-  dep: {ecosystem: npm, name: '@react-router/dev', version: '>=7.0.0'}
+  # any React Router or Remix 2: framework mode's items are gated on @react-router/dev 7, the rest get the move
+  dep: {ecosystem: npm, name: ['@react-router/dev', react-router, react-router-dom, '@remix-run/react']}
 norms:
   - text: |
       React Router framework mode: route modules export `loader` (GET data) and `action` (mutations), typed with `Route.LoaderArgs` / `Route.ActionArgs` from `./+types/<route>`.
+    when:
+      dep: {ecosystem: npm, name: '@react-router/dev', version: ">=7.0.0"}
   - text: |
       An `action` is a public POST endpoint: validate what it reads from `request.formData()` or `request.json()` with a schema and check who is calling.
+    when:
+      dep: {ecosystem: npm, name: '@react-router/dev', version: ">=7.0.0"}
   - text: |
       Responses use `data()` and `redirect()`; `json()` and `defer()` are gone.
+    when:
+      dep: {ecosystem: npm, name: '@react-router/dev', version: ">=7.0.0"}
+migrations:
+  - name: react-router-from-remix
+    from: Remix 2
+    to: React Router 7 (framework mode)
+    when:
+      dep: {ecosystem: npm, name: '@remix-run/react'}
+    guide: |
+      React Router 7 is the next major of Remix 2. Adopt every Remix 2 future flag first, commit, then run
+      `npx codemod remix/2/react-router/upgrade`, which moves the `@remix-run/*` packages and imports to
+      `react-router` and `@react-router/*`; then install, add `app/routes.ts` and `react-router.config.ts`, and rename
+      `RemixServer`/`RemixBrowser` to `ServerRouter`/`HydratedRouter` in the entry files.
+    sources: ["https://reactrouter.com/upgrading/remix"]
+  - name: react-router-7
+    from: React Router 6
+    to: React Router 7
+    when:
+      dep: {ecosystem: npm, name: [react-router, react-router-dom], version: "<7.0.0"}
+    guide: |
+      Update to the latest 6.x and turn on its future flags one at a time (`v7_relativeSplatPath`, `v7_startTransition`,
+      `v7_fetcherPersist`, `v7_normalizeFormMethod`, `v7_partialHydration`, `v7_skipActionErrorRevalidation`), fixing
+      what each changes; then upgrade, replacing the `react-router-dom` dependency and imports with `react-router`.
+    sources: ["https://reactrouter.com/6.30.0/upgrading/future"]
+  - name: react-router-8
+    from: React Router 7
+    to: React Router 8
+    when:
+      dep: {ecosystem: npm, name: [react-router, react-router-dom, '@react-router/dev'], version: ">=7.0.0 <8.0.0"}
+    guide: |
+      React Router 8 needs Node 22.22 and React 19.2.7 (framework mode: Vite 7). Update to the latest 7.x and adopt its
+      `future.v8_*` flags one at a time (`v8_middleware`, `v8_splitRouteModules`, `v8_viteEnvironmentApi`, …), shipping
+      each; then upgrade. `react-router-dom` has no v8: import from `react-router` (and `react-router/dom`); `meta`
+      and `useMatches()` read `loaderData`, not `data`.
+    sources: ["https://reactrouter.com/upgrading/v7"]
+

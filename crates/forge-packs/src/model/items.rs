@@ -7,7 +7,9 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{Map, Value};
 
-use crate::ids::{ActionId, CapabilityId, DataName, EcosystemId, LanguageId, OpName, PackId, RuleId, SetupId, ToolId};
+use crate::ids::{
+    ActionId, CapabilityId, CatalogueId, DataName, EcosystemId, LanguageId, OpName, PackId, RuleId, SetupId, ToolId,
+};
 use crate::model::Provenance;
 use crate::model::code::{BuiltinRef, CodeEntry, CodeRef, kind};
 use crate::model::condition::{Condition, Plan, Run};
@@ -21,34 +23,13 @@ use crate::source::Content;
 // ---------------------------------------------------------------------------------------------------------------
 // Packs
 
-/// Which plans a pack can be active in (02.17, 02.18).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, JsonSchema)]
-#[serde(rename_all = "lowercase")]
-#[schemars(transform = crate::wire::words)]
+/// Which plan: a repository's, or the user level's, where no pack is active (02.17).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Level {
     /// Project-level plans.
     Project,
     /// User-level plans (`~/.claude`).
     User,
-}
-
-/// How a pack becomes active.
-#[derive(Debug, Clone)]
-pub enum Activation {
-    /// A user-level pack: active in every user-level plan, never in a project's (02.18).
-    User,
-    /// A project-level pack: active where its parent is and its own condition holds (02.9–02.11).
-    When(Condition<Plan>),
-}
-
-impl Activation {
-    /// The pack's level.
-    pub fn level(&self) -> Level {
-        match self {
-            Activation::User => Level::User,
-            Activation::When(_) => Level::Project,
-        }
-    }
 }
 
 /// Text the agent reads while the pack is active (spec 05).
@@ -58,6 +39,8 @@ pub struct Norm {
     pub text: String,
     /// Where in the pack's units it applies; absent `when`: everywhere the pack is.
     pub when: Condition<Plan>,
+    /// The tools it is about: outside their tool files' span it does not hold (06.158).
+    pub tools: Vec<ToolId>,
 }
 
 /// A tool diagnostic a pack switches off where it is active (spec 04).
@@ -95,8 +78,8 @@ pub struct Pack {
     pub provenance: Provenance,
     /// One line: what it knows.
     pub description: String,
-    /// Its level and own condition.
-    pub activation: Activation,
+    /// Its own condition: active where its parent is and it holds (02.9–02.11).
+    pub when: Condition<Plan>,
     /// Its norms.
     pub norms: Vec<Norm>,
     /// The pack extensions it binds (bundled packs only).
@@ -111,6 +94,26 @@ pub struct Pack {
     pub children: Vec<PackId>,
     /// The packs it composes: its parent chain and the packs its own `when` names positively (02.21, 02.44).
     pub composes: Vec<PackId>,
+    /// Its moves to what Forge prefers that no tool file holds (05.107); the loader has made each a norm and a
+    /// capability.
+    pub migrations: Vec<Migration>,
+}
+
+/// A move to what Forge prefers (05.107): where `when` holds, the project is on `from`.
+#[derive(Debug, Clone)]
+pub struct Migration {
+    /// Its name: the guide is the capability `<pack>/migrate-<name>`.
+    pub name: String,
+    /// What the project uses.
+    pub from: String,
+    /// What Forge prefers.
+    pub to: String,
+    /// Where the project is on `from`.
+    pub when: Condition<Plan>,
+    /// The tools its norm is about; a move is not gated by a span (it is for the releases outside it too).
+    pub tools: Vec<ToolId>,
+    /// The move.
+    pub guide: crate::model::support::Guide,
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -400,7 +403,7 @@ pub enum Enforcement {
 impl Enforcement {
     /// Whether it compares the change with its base, so that it does not apply where there is no base (04
     /// Definitions, 08.28): a `no-decrease` pattern, a `keys` comparison, a `files` pair or immutable. A
-    /// `no-increase` pattern is not: with no base its matches are listed as advice (08.6 `ratchet_matches`, R184).
+    /// `no-increase` pattern is not: with no base its matches are listed as advice (08.6 `ratchet_matches`).
     pub fn compares_with_base(&self) -> bool {
         match self {
             Enforcement::Grep(g) => g.mode == PatternMode::NoDecrease,
@@ -604,6 +607,8 @@ pub struct RuleTests {
     pub matching: Vec<RuleCase>,
     /// Cases that must give none.
     pub not_matching: Vec<RuleCase>,
+    /// Cases where its tool fails, each with what the failure must say (06.73).
+    pub failing: Vec<(RuleCase, String)>,
     /// Dependencies installed for the cases.
     pub deps: Vec<TestDep>,
 }
@@ -635,11 +640,19 @@ pub struct Rule {
     pub review: Option<String>,
     /// Items it replaces.
     pub replaces: Vec<RuleId>,
+    /// The tools it is about without running them (`tools`, 06.158).
+    pub tools: Vec<ToolId>,
     /// Its tests.
     pub tests: RuleTests,
 }
 
 impl Rule {
+    /// Every tool it runs or is about: its enforcements', its fix's, and its `tools` (06.158).
+    pub fn all_tools(&self) -> impl Iterator<Item = &ToolId> {
+        let enforced = self.enforce.iter().flat_map(Enforcement::tools);
+        enforced.chain(self.fix.iter().flat_map(Fix::actions).flat_map(Action::tools)).chain(&self.tools)
+    }
+
     /// Every action it runs: its `run` enforcements' and its fix's.
     pub fn actions(&self) -> impl Iterator<Item = &Action> {
         self.enforce.iter().flat_map(Enforcement::actions).chain(self.fix.iter().flat_map(Fix::actions))
@@ -945,6 +958,64 @@ pub struct Capability {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
+// Catalogues
+
+/// Which entries a catalogue lists for one path (spec 05).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, JsonSchema, strum::IntoStaticStr)]
+#[serde(rename_all = "kebab-case")]
+#[strum(serialize_all = "kebab-case")]
+#[schemars(transform = crate::wire::words)]
+pub enum Reach {
+    /// Every entry of the path's unit.
+    Project,
+    /// The entries of the path's directory and of every directory above it, in the path's unit.
+    Inherited,
+}
+
+/// What one entry of a catalogue is (spec 05).
+#[derive(Debug, Clone)]
+pub struct EntryRule {
+    /// The rule object (`rule`, `constraints`), as ast-grep reads it.
+    pub rule: Map<String, Value>,
+    /// The metavariable that names an entry, without `$`.
+    pub name: String,
+}
+
+/// One test case of a catalogue (05.106).
+#[derive(Debug, Clone)]
+pub struct CatalogueCase {
+    /// The files written, by repository path.
+    pub files: BTreeMap<String, String>,
+    /// The path whose reach is listed.
+    pub at: String,
+    /// The entry names in reach of `at`, in order.
+    pub lists: Vec<String>,
+}
+
+/// A catalogue (spec 05).
+#[derive(Debug, Clone)]
+pub struct Catalogue {
+    /// Its id.
+    pub id: CatalogueId,
+    /// Where it was read.
+    pub provenance: Provenance,
+    /// One line, agent-facing: what one entry is.
+    pub description: String,
+    /// The files it reads; its language is always set.
+    pub scope: Scope,
+    /// What one entry is.
+    pub entry: EntryRule,
+    /// Which entries a path lists.
+    pub reach: Reach,
+    /// Where it applies, at plan time.
+    pub when: Condition<Plan>,
+    /// Its test cases, at least one.
+    pub tests: Vec<CatalogueCase>,
+    /// Items it replaces.
+    pub replaces: Vec<CatalogueId>,
+}
+
+// ---------------------------------------------------------------------------------------------------------------
 // Setups
 
 /// What one setup action does (spec 05): exactly one kind.
@@ -1042,4 +1113,49 @@ pub struct Setup {
     pub templates: BTreeMap<String, Content>,
     /// Items it replaces.
     pub replaces: Vec<SetupId>,
+    /// The kind of dependencies the packages it needs are (05.82).
+    pub needs: Option<Needs>,
+}
+
+impl Setup {
+    /// The tools its actions add or run (`add`, `operation`): their spans bound it (06.158).
+    pub fn tools(&self) -> Vec<&ToolId> {
+        self.actions
+            .iter()
+            .filter_map(|a| match &a.step {
+                SetupStep::AddTool(t) | SetupStep::Operation { tool: t, .. } => Some(t),
+                _ => None,
+            })
+            .collect()
+    }
+}
+
+/// The dependencies a setup needs (05.82): the project adds them its own way and installs them; the setup waits
+/// until it declares them.
+#[derive(Debug, Clone)]
+pub struct Needs {
+    /// Their ecosystem: where `add: {tool}` takes the tool's package from.
+    pub ecosystem: crate::ids::EcosystemId,
+    /// What they are to the project.
+    pub role: NeedRole,
+}
+
+/// What a setup's packages are to the project.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize, schemars::JsonSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum NeedRole {
+    /// Test dependencies.
+    Test,
+    /// Development dependencies.
+    Dev,
+}
+
+impl NeedRole {
+    /// How the waiting note names them: `test dependencies`.
+    pub fn words(self) -> &'static str {
+        match self {
+            NeedRole::Test => "test dependencies",
+            NeedRole::Dev => "development dependencies",
+        }
+    }
 }

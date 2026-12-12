@@ -2,14 +2,12 @@
 //! offsets of UTF-8 text, `file://` URIs, identifiers, an LSP diagnostic in the SDK's terms, the [`Protocol`] a
 //! type service asks its server through, and [`Lsp`], that protocol over a language server.
 
-use std::collections::HashMap;
-use std::path::Path;
+use forge_sdk::types::ServedAsk;
+use std::path::{Path, PathBuf};
 
 use forge_core::file_uri::uri;
-use forge_sdk::types::{
-    DiagSeverity, Diagnostic, JsonRpc, LanguageClients, LanguageConnection, Pending, ServerError, ServerLaunch,
-    TypesServer,
-};
+pub(crate) use forge_sdk::lsp::language_id;
+use forge_sdk::types::{DiagSeverity, Diagnostic, LanguageClients, Pending, ServedFile, ServerError, ServerLaunch};
 use serde_json::{Value, json};
 
 /// An answer to come.
@@ -40,28 +38,30 @@ pub(crate) trait Protocol: Send {
     /// The locations `method` (`typeDefinition`, `definition`) gives at `pos` of `file`, each with whether it is
     /// the file itself (a module).
     fn locations(&self, method: &str, file: &Path, pos: Pos) -> Locations;
+    /// The diagnostics `ask` gives of `files` (absolute), with each of `overlay`'s files (absolute) read as its
+    /// text, as they are on disk again after (06.155, 06.156).
+    fn served(
+        &mut self,
+        ask: ServedAsk,
+        files: &[PathBuf],
+        overlay: &[(PathBuf, String)],
+    ) -> Result<Vec<ServedFile>, ServerError> {
+        let _ = (ask, files, overlay);
+        Err(ServerError::Failed(format!("{} answers no served operation", self.describe())))
+    }
+    /// Its LSP connection, when it speaks LSP (06.133).
+    fn relay(&mut self) -> Option<&mut forge_sdk::lsp::Lsp> {
+        None
+    }
 }
 
-/// The language id of `path` by its extension, from a server entry's `languages` (`*`: any other).
-pub(crate) fn language_id(server: &TypesServer, path: &Path) -> String {
-    let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("");
-    server.languages.get(ext).or_else(|| server.languages.get("*")).cloned().unwrap_or_default()
-}
-
-/// A language server, started as its entry says: initialized with its `capabilities`, its `configuration` answered
-/// (`{settings}`: the settings the code configured), the documents it was shown kept with their versions.
+/// A language server a type service asks its code questions of: the SDK's [`forge_sdk::lsp::Lsp`] (the protocol),
+/// with what its language counts as a syntax error.
 pub(crate) struct Lsp {
-    conn: Box<dyn LanguageConnection>,
-    info: Value,
-    name: String,
-    server: TypesServer,
-    versions: HashMap<String, i64>,
+    core: forge_sdk::lsp::Lsp,
     /// Whether one of its diagnostics is a syntax error.
     syntax: fn(&Value) -> bool,
 }
-
-/// The placeholder of a `configuration` value that stands for the settings the code configured.
-const SETTINGS: &str = "{settings}";
 
 impl Lsp {
     /// Starts and initializes the server `launch` resolved; `syntax` tells its syntax errors.
@@ -70,35 +70,12 @@ impl Lsp {
         clients: &dyn LanguageClients,
         syntax: fn(&Value) -> bool,
     ) -> Result<Lsp, ServerError> {
-        let server = &launch.server;
-        let name = server.name.clone();
-        let configuration = server
-            .configuration
-            .iter()
-            .map(|(k, v)| (k.clone(), if v.as_str() == Some(SETTINGS) { launch.settings.clone() } else { v.clone() }))
-            .collect();
-        let wire = JsonRpc { configuration, root: launch.root.clone() };
-        let root = uri(&launch.root);
-        let params = json!({
-            "processId": std::process::id(),
-            "rootUri": root,
-            "workspaceFolders": [wire.folder()],
-            "capabilities": {
-                "general": {"positionEncodings": ["utf-16"]},
-                "textDocument": server.capabilities.clone().unwrap_or_else(|| json!({})),
-                "workspace": {"configuration": true, "workspaceFolders": true},
-            },
-        });
-        let did_not_start = |e: ServerError| ServerError::Failed(format!("{name} did not start: {e}"));
-        let conn = clients.start(launch, Box::new(wire)).map_err(did_not_start)?;
-        let info = conn.request("initialize", params).wait().map_err(did_not_start)?;
-        conn.notify("initialized", json!({}));
-        Ok(Lsp { conn, info, name, server: server.clone(), versions: HashMap::new(), syntax })
+        Ok(Lsp { core: forge_sdk::lsp::Lsp::start(launch, clients)?, syntax })
     }
 
     /// Sends a request.
     pub(crate) fn request(&self, method: &str, params: Value) -> Pending {
-        self.conn.request(method, params)
+        self.core.request(method, params)
     }
 
     /// Its pull diagnostics of what it has for `file`.
@@ -114,49 +91,40 @@ impl Lsp {
 
 impl Protocol for Lsp {
     fn describe(&self) -> String {
-        let fallback = self.name.split(' ').next().unwrap_or("");
-        let name = self.info["serverInfo"]["name"].as_str().unwrap_or(fallback);
-        let version = self.info["serverInfo"]["version"].as_str().unwrap_or("").split(' ').next().unwrap_or("");
-        format!("{name} {version}").trim().to_owned()
+        self.core.describe()
     }
 
     fn alive(&self) -> bool {
-        self.conn.alive()
+        self.core.alive()
     }
 
     fn stop(&mut self) {
-        if self.conn.alive() {
-            let _ = self.request("shutdown", Value::Null);
-            self.conn.notify("exit", Value::Null);
-        }
-        self.conn.stop();
+        self.core.stop();
     }
 
     fn show(&mut self, file: &Path, text: &str) {
-        let u = uri(file);
-        let v = self.versions.get(&u).copied().unwrap_or(0) + 1;
-        self.versions.insert(u.clone(), v);
-        if v == 1 {
-            let language = language_id(&self.server, file);
-            self.conn.notify(
-                "textDocument/didOpen",
-                json!({"textDocument": {"uri": u, "languageId": language, "version": v, "text": text}}),
-            );
-        } else {
-            self.conn.notify(
-                "textDocument/didChange",
-                json!({"textDocument": {"uri": u, "version": v}, "contentChanges": [{"text": text}]}),
-            );
-        }
+        self.core.show(file, text);
     }
 
     fn is_open(&self, file: &Path) -> bool {
-        self.versions.contains_key(&uri(file))
+        self.core.is_open(file)
+    }
+
+    fn served(
+        &mut self,
+        ask: ServedAsk,
+        files: &[PathBuf],
+        overlay: &[(PathBuf, String)],
+    ) -> Result<Vec<ServedFile>, ServerError> {
+        self.core.diagnostics(ask, files, overlay)
+    }
+
+    fn relay(&mut self) -> Option<&mut forge_sdk::lsp::Lsp> {
+        Some(&mut self.core)
     }
 
     fn changed_on_disk(&self, file: &Path) {
-        let kind = if file.exists() { 2 } else { 3 };
-        self.conn.notify("workspace/didChangeWatchedFiles", json!({"changes": [{"uri": uri(file), "type": kind}]}));
+        self.core.changed_on_disk(file);
     }
 
     fn diagnostics(&self, file: &Path, rel: &str) -> Result<Vec<Diagnostic>, ServerError> {

@@ -1,4 +1,7 @@
 description: "Do not override the event_loop_policy fixture (event loop policies are deprecated in Python 3.14): implement the pytest_asyncio_loop_factories hook instead."
+# the pytest_asyncio_loop_factories hook exists from 1.4.0
+when:
+  dep: {ecosystem: pypi, name: pytest-asyncio, version: ">=1.4.0"}
 scope: {language: python, files: ["**/test_*.py", "**/*_test.py", "**/conftest.py"]}
 enforce:
   - ast-grep:

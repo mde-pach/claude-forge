@@ -23,8 +23,7 @@ mod edit;
 
 use edit::{Load, Order, RunnerEdit, with_runner_setup};
 
-/// The action's value (its `network.with`, the package managers' commands, is not read: the unit's package manager
-/// adds the setup file's package).
+/// The action's value; the setup file's package is one the setup waits for until the project declares it (05.82).
 #[derive(Debug, Clone, Deserialize)]
 struct RunnersValue {
     /// The ecosystem the runners and the setup file's package are packages of (`npm`).

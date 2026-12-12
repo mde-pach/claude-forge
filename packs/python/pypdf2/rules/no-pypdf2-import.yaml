@@ -1,0 +1,23 @@
+description: "No new import of PyPDF2: it gets no more releases and CVE-2023-36464 has no PyPDF2 fix. Use pypdf (`claude-forge use migrate-pypdf` has the steps)."
+# github.com/advisories/GHSA-4vvm-4w3v-6mr8: PyPDF2 >= 2.2.0, <= 3.0.1, patched versions: none
+scope: {language: python}
+enforce:
+  - tool:
+      tool: ruff
+      codes: [TID251]
+      settings:
+        lint:
+          flake8-tidy-imports:
+            banned-api:
+              PyPDF2:
+                msg: PyPDF2 is dead and has an unpatched advisory (CVE-2023-36464); use pypdf
+tests:
+  match:
+    - files:
+        example.py: "from PyPDF2 import PdfReader\n\nreader = PdfReader(\"a.pdf\")\n"
+    - files:
+        example.py: "import PyPDF2\n\nreader = PyPDF2.PdfReader(\"a.pdf\")\n"
+  no_match:
+    - files:
+        example.py: "from pypdf import PdfReader\n\nreader = PdfReader(\"a.pdf\")\n"
+  deps: [{ecosystem: pypi, name: PyPDF2, version: 3.0.1}]

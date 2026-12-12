@@ -7,3 +7,4 @@ tests:
   match: [files: {example.vue: "<script setup lang=\"ts\">\nif (process.client) { window.scrollTo(0, 0); }\n</script>\n"}, files: {example.vue: "<template>\n  <p v-if=\"process.dev\">debug</p>\n</template>\n"}]
   no_match: [files: {example.vue: "<script setup lang=\"ts\">\nif (import.meta.client) { window.scrollTo(0, 0); }\nconst e = process.env.NODE_ENV;\nconst d = process.development;\n</script>\n"}]
   deps: [{ecosystem: npm, name: nuxt, version: 3.0.0}, {ecosystem: npm, name: vue, version: 3.0.0}]
+tools: [tsc]

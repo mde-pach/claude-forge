@@ -1,6 +1,6 @@
 # 19. Tool configs are edited through format dialects
 
-Status: accepted (R0, 2026-12-05)
+Status: accepted (2026-12-05)
 
 ## Context
 Forge edited tool configs by text search and inserted lines, which broke on computed or unusual configs.

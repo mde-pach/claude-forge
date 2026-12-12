@@ -1,7 +1,8 @@
 //! Setups (spec 05.66–05.93): what Forge proposes to change in the project's own files. A proposal is made from
 //! the repository as it is ([`propose`]); once accepted ([`accept`]) its edits are written by the one writer as
 //! [`Ownership::SetupWritten`] changes, its commands run through the caller's [`SetupRunner`], and everything it
-//! changed is put back when an action fails (05.75). Nothing records an accepted setup's changes (05.78); the
+//! changed is put back when an action fails (05.75). A setup whose packages the project does not declare waits for
+//! them (05.82): Forge never installs a package. Nothing records an accepted setup's changes (05.78); the
 //! include line, Forge's only setup-made artifact, is the change set's ([`crate::diff`]), not this module's.
 
 mod edit;
@@ -11,6 +12,7 @@ use std::collections::BTreeSet;
 
 use forge_core::ids::{SetupId, ToolId};
 use forge_packs::CodeRef;
+use forge_packs::ids::EcosystemId;
 use forge_packs::ids::{ActionId, OpName};
 use forge_packs::model::code::kind;
 use forge_packs::model::items::Setup;
@@ -25,16 +27,14 @@ use crate::write::perform_all;
 use edit::{file_edit, lacking};
 pub use propose::propose;
 
-/// What the caller runs for setups: package managers, tool operations and pack extensions, through forge-tools and
-/// forge-sdk with the World.
+/// What the caller runs for setups: tool operations and pack extensions, through forge-tools and forge-sdk with the
+/// World.
 pub trait SetupRunner {
-    /// The packages of `packages` the unit does not declare yet (05.82); empty when its package manager is unknown
-    /// or has no `add-dev` operation (05.84).
+    /// The packages of `packages` the unit does not declare yet (05.82).
     fn missing_packages(&self, unit: &str, packages: &[DevPackage]) -> Vec<DevPackage>;
-    /// The package `add: {tool}` adds: the tool's package at the oldest release its tool file drives (05.83).
-    fn tool_package(&self, unit: &str, tool: &ToolId) -> Option<DevPackage>;
-    /// Adds development packages with the unit's package manager.
-    fn add_packages(&self, unit: &str, packages: &[DevPackage]) -> Result<(), String>;
+    /// The package `add: {tool}` needs: the tool's package of `ecosystem` at the oldest release its tool file drives
+    /// (05.83).
+    fn tool_package(&self, ecosystem: &EcosystemId, tool: &ToolId) -> Option<DevPackage>;
     /// Runs a tool operation in the unit.
     fn operation(&self, unit: &str, tool: &ToolId, op: &OpName) -> Result<(), String>;
     /// The files a command in the unit may change (manifests, locks), repository-relative: put back on failure.
@@ -43,34 +43,15 @@ pub trait SetupRunner {
     fn extension(&self, code: &CodeRef<kind::SetupAction>, unit: &str, value: &Value) -> SetupResponse;
 }
 
-/// A command an accepted setup runs.
+/// A command an accepted setup runs: a tool operation in a unit.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Command {
-    /// Development packages, with the unit's package manager.
-    AddPackages {
-        /// The unit's directory.
-        unit: String,
-        /// The packages.
-        packages: Vec<DevPackage>,
-    },
-    /// A tool operation.
-    Operation {
-        /// The unit's directory.
-        unit: String,
-        /// The tool.
-        tool: ToolId,
-        /// The operation.
-        op: OpName,
-    },
-}
-
-impl Command {
-    /// The directory of the unit it runs in.
-    pub fn unit(&self) -> &str {
-        match self {
-            Command::AddPackages { unit, .. } | Command::Operation { unit, .. } => unit,
-        }
-    }
+pub struct Command {
+    /// The unit's directory.
+    pub unit: String,
+    /// The tool.
+    pub tool: ToolId,
+    /// The operation.
+    pub op: OpName,
 }
 
 /// One open setup, as it would change the repository now.
@@ -149,7 +130,7 @@ pub fn accept(p: &SetupProposal, bases: &Bases, runner: &dyn SetupRunner) -> Res
     };
     let mut watched: BTreeSet<ArtifactPath> = p.changes.iter().map(|c| c.path.clone()).collect();
     for c in &p.commands {
-        watched.extend(runner.touches(c.unit()).iter().filter_map(|f| ArtifactPath::base(f).ok()));
+        watched.extend(runner.touches(&c.unit).iter().filter_map(|f| ArtifactPath::base(f).ok()));
     }
     let snapshot: Vec<(ArtifactPath, Option<String>)> = watched
         .into_iter()
@@ -173,11 +154,7 @@ pub fn accept(p: &SetupProposal, bases: &Bases, runner: &dyn SetupRunner) -> Res
         return Err(fail(e.to_string()));
     }
     for c in &p.commands {
-        let res = match c {
-            Command::AddPackages { unit, packages } => runner.add_packages(unit, packages),
-            Command::Operation { unit, tool, op } => runner.operation(unit, tool, op),
-        };
-        if let Err(e) = res {
+        if let Err(e) = runner.operation(&c.unit, &c.tool, &c.op) {
             put_back();
             return Err(fail(e));
         }

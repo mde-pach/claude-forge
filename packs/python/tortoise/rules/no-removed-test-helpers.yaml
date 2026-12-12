@@ -1,0 +1,40 @@
+description: "No tortoise.contrib.test helper that Tortoise ORM 1.0 removed: TestCase, IsolatedTestCase, TruncationTestCase, SimpleTestCase, initializer(), finalizer(), env_initializer() and getDBConfig(). Write pytest tests with a fixture that enters tortoise_test_context()."
+# tortoise.github.io/migration_guide.html "Removed APIs"; 1.0.0's tortoise/contrib/test/__init__.py __all__ has none
+# of them, 0.25.4's defines them all
+scope: {language: python}
+when:
+  dep: {ecosystem: pypi, name: tortoise-orm, version: '>=1.0.0'}
+enforce:
+  - tool:
+      tool: ruff
+      codes: [TID251]
+      settings:
+        lint:
+          flake8-tidy-imports:
+            banned-api:
+              tortoise.contrib.test.TestCase:
+                msg: removed in Tortoise ORM 1.0; use pytest with tortoise_test_context()
+              tortoise.contrib.test.IsolatedTestCase:
+                msg: removed in Tortoise ORM 1.0; use pytest with tortoise_test_context()
+              tortoise.contrib.test.TruncationTestCase:
+                msg: removed in Tortoise ORM 1.0; use pytest with tortoise_test_context()
+              tortoise.contrib.test.SimpleTestCase:
+                msg: removed in Tortoise ORM 1.0; use pytest with tortoise_test_context()
+              tortoise.contrib.test.initializer:
+                msg: removed in Tortoise ORM 1.0; use tortoise_test_context() in a pytest fixture
+              tortoise.contrib.test.finalizer:
+                msg: removed in Tortoise ORM 1.0; use tortoise_test_context() in a pytest fixture
+              tortoise.contrib.test.env_initializer:
+                msg: removed in Tortoise ORM 1.0; use tortoise_test_context() in a pytest fixture
+              tortoise.contrib.test.getDBConfig:
+                msg: removed in Tortoise ORM 1.0; pass the config to tortoise_test_context()
+tests:
+  match:
+    - files:
+        tests/test_users.py: "from tortoise.contrib import test\n\n\nclass TestUsers(test.TestCase):\n    async def test_count(self) -> None:\n        self.assertEqual(1, 1)\n"
+    - files:
+        tests/conftest.py: "from tortoise.contrib.test import finalizer, initializer\n\n\ndef pytest_sessionstart() -> None:\n    initializer([\"app.models\"])\n\n\ndef pytest_sessionfinish() -> None:\n    finalizer()\n"
+  no_match:
+    - files:
+        tests/conftest.py: "import pytest\nfrom tortoise.contrib.test import tortoise_test_context\n\n\n@pytest.fixture\nasync def db():\n    async with tortoise_test_context([\"app.models\"]) as ctx:\n        yield ctx\n"
+  deps: [{ecosystem: pypi, name: tortoise-orm, version: 1.1.9}]

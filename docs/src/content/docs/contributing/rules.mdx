@@ -48,8 +48,9 @@ tests:
 | `enforce` | One or more enforcements. Required. |
 | `fix` | An action that repairs what the rule reports. |
 | `hint` | One line Claude reads once after the rule's findings. |
-| `tests` | `match` and `no_match` cases; `deps` the packages the cases' projects declare. |
+| `tests` | `match` and `no_match` cases; `fails` cases (`{head?, files, says}`) where the rule's tool fails, with what its failure must say; `deps` the packages the cases' projects declare. |
 | `replaces` | Rule or policy ids of packs this one composes; they are inactive where this rule's pack is. |
+| `tools` | Tools the rule is about without running them (a `grep` for a tool's config file). Like the tools it runs, they set it aside where the project's release is outside their span. |
 
 ## Enforcements
 
@@ -192,7 +193,9 @@ fix:
 Every rule has `tests` with at least one `match` case (except a rule made only of `tool` enforcements without
 `settings`, and a rule whose `when` reads the machine). A case is a fixture: `head` is committed first, `files` is
 written over it as the change, and the rule alone judges it as Claude's turn would, with the real tools. A `match` case
-passes when the rule reports a finding, a `no_match` case when it reports no error. `tests.deps` declares the packages
+passes when the rule reports a finding, a `no_match` case when it reports no error. A `fails` case breaks the rule's
+tool (a broken config, say) and passes when what the run says holds its `says`: give one whenever a project can make
+the tool fail, so its failure is known to read well. `tests.deps` declares the packages
 the case's project depends on (`{ecosystem, name, version}`), so conditions and the type service see them.
 
 ```sh

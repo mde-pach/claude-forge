@@ -696,6 +696,7 @@ dependencies = [
  "nodejs-semver",
  "percent-encoding",
  "proptest",
+ "regex",
  "rstest",
  "rustix",
  "saphyr-parser",
@@ -773,6 +774,7 @@ dependencies = [
  "forge-core",
  "forge-packs",
  "rstest",
+ "serde",
  "serde_json",
  "thiserror 2.0.21",
 ]

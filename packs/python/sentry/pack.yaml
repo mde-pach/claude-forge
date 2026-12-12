@@ -1,3 +1,37 @@
 description: Sentry's Python SDK.
 when:
   dep: {ecosystem: pypi, name: sentry-sdk}
+norms:
+  # sentry-sdk 3 left logging out of the default integrations (integrations/__init__.py of 3.1.0 against 2.73.0)
+  - text: |
+      Sentry SDK 3: logging, Loguru and Strawberry are not integrated by default: list them in `sentry_sdk.init(integrations=[LoggingIntegration(), …])`
+      where log records should become breadcrumbs or events.
+    when:
+      dep: {ecosystem: pypi, name: sentry-sdk, version: ">=3.0.0"}
+migrations:
+  - name: sentry-2
+    from: Sentry SDK 1
+    to: Sentry SDK 2
+    when:
+      dep: {ecosystem: pypi, name: sentry-sdk, version: "<2.0.0"}
+    guide: |
+      - The Hub API is deprecated: `configure_scope` is `get_current_scope()` / `get_isolation_scope()`, `push_scope` is
+        `new_scope()` / `isolation_scope()`.
+      - `init` options: `with_locals` is `include_local_variables`, `request_bodies` is `max_request_body_size`.
+      - A self-hosted Sentry must be 20.6.0 or later.
+    sources: ["https://docs.sentry.io/platforms/python/migration/1.x-to-2.x"]
+  - name: sentry-3
+    from: Sentry SDK 2
+    to: Sentry SDK 3
+    when:
+      dep: {ecosystem: pypi, name: sentry-sdk, version: ">=2.0.0 <3.0.0"}
+    guide: |
+      Fix the SDK 2 deprecation warnings first: SDK 3 removes what they name.
+      - `Hub`, `configure_scope` and `push_scope` are gone; set the user with `set_user`, not `scope.user =`.
+      - `start_transaction` and `before_send_transaction` are gone: spans are `start_span()` and stream as they end.
+      - `set_measurement` and `update_current_span` are gone: `sentry_sdk.set_attribute()` or
+        `get_current_span().set_attribute()`.
+      - Logging, Loguru and Strawberry are no longer integrated by default: list them in `integrations`.
+      - The OpenTelemetry `SentrySpanProcessor` is replaced by `OTLPIntegration`; `sentry-sdk[django]`-style extras are gone.
+    sources: ["https://docs.sentry.io/platforms/python/migration/2.x-to-3.x"]
+

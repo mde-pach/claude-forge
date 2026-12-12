@@ -70,3 +70,4 @@ tests:
     - files:
         test_example.py: "from requests import Session as S\n\n\ndef test_session() -> None:\n    s = S()\n    assert s.patch is not None\n"
   deps: [{ecosystem: pypi, name: pytest, version: 9.2.0}]
+tools: [pytest]

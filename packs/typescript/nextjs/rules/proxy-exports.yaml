@@ -1,4 +1,7 @@
 description: "proxy.ts exports proxy (or a default export), not middleware, and no runtime segment config: Next.js 16 looks for the proxy export, and a proxy always runs on Node.js."
+# Next.js 16's (the pack holds from 13.4, the App Router's first stable release)
+when:
+  dep: {ecosystem: npm, name: next, version: ">=16.0.0"}
 scope: {language: typescript, files: ["proxy.ts", "src/proxy.ts"]}
 enforce:
   - ast-grep:

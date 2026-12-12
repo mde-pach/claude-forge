@@ -11,6 +11,9 @@ enforce:
             banned-api:
               websockets.legacy:
                 msg: deprecated; use websockets.asyncio.server / websockets.asyncio.client
+# 14.0 is where websockets.legacy is deprecated and websockets.asyncio the default (it exists from 13.0)
+when:
+  dep: {ecosystem: pypi, name: websockets, version: ">=14.0.0"}
 tests:
   match:
     - files:

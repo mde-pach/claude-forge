@@ -1,6 +1,30 @@
-description: Yarn (Berry, 2 and later) is the package manager.
+description: Yarn is the package manager (Berry, 2 and later, gets the checks; Yarn 1 is pointed to Berry).
 when:
-  facts: {js.yarn: berry}
+  # any Yarn: Yarn 1 (classic) gets the norm and the move to Berry
+  facts: {js.pm: yarn}
 norms:
   - text: |
       Yarn (Berry) is the package manager: `yarn add`, `yarn install`; npm, pnpm and bun installs ask.
+    when:
+      facts: {js.yarn: berry}
+  - text: |
+      Yarn 1 (classic) is the package manager: `yarn add`, `yarn install`; npm, pnpm and bun installs ask.
+    when:
+      facts: {js.yarn: classic}
+migrations:
+  - name: yarn-berry
+    from: Yarn 1 (classic)
+    to: Yarn Berry (Yarn 4)
+    when:
+      facts: {js.yarn: classic}
+    guide: |
+      Yarn 1 only gets security fixes. With Node 18+, once for the whole project: `corepack enable`,
+      `yarn set version berry`, convert `.npmrc`/`.yarnrc` into `.yarnrc.yml`, then `yarn install` (migrates the lock).
+      - `.yarnrc.yml` is the only config read (not `.npmrc`): registry `npmRegistryServer`, token `npmAuthToken`;
+        `nodeLinker: node-modules` keeps a node_modules install (Plug'n'Play is the default).
+      - CI: `--frozen-lockfile` is `--immutable`.
+      - Custom `pre*`/`post*` scripts no longer run: call them (`"start": "yarn prestart && …"`).
+      - `yarn global` is gone (use `yarn dlx`); `nohoist` becomes `nmHoistingLimits` in `.yarnrc.yml`; drop `bundleDependencies`.
+    sources:
+      - "https://yarnpkg.com/migration/guide"
+      - "https://github.com/yarnpkg/yarn"

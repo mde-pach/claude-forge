@@ -1,4 +1,7 @@
 description: "A Fastify plugin is either async (instance, opts) or (instance, opts, done), never an async function with a third parameter: Fastify 5 rejects it at ready() (FST_ERR_PLUGIN_INVALID_ASYNC_HANDLER), which tsc does not see."
+# Fastify 5's (the pack holds for any Fastify)
+when:
+  dep: {ecosystem: npm, name: fastify, version: ">=5.0.0"}
 scope: {language: typescript}
 enforce:
   - ast-grep:
@@ -53,3 +56,4 @@ tests:
     - files:
         example.ts: "const bus = { register: (f: (a: number, b: number, c: number) => Promise<void>) => f };\n\nexport const r = bus.register(async (a, b, c) => {});\n"
   deps: [{ecosystem: npm, name: fastify, version: "5.12.5"}, {ecosystem: npm, name: fastify-plugin, version: "6.0.1"}]
+tools: [tsc]

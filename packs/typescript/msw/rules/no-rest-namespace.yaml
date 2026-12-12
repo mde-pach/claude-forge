@@ -1,0 +1,23 @@
+description: "MSW 2 has no rest namespace: request handlers are http.get(path, ({ request, params }) => HttpResponse.json(...)) with http and HttpResponse from msw (msw/http on MSW 3); the (req, res, ctx) resolver and the RestRequest / RestContext / ResponseComposition types are gone."
+scope: {language: typescript}
+enforce:
+  - ast-grep:
+      rule:
+        any: [kind: import_specifier, kind: export_specifier]
+        has: {field: name, regex: "^(rest|RestRequest|RestContext|ResponseComposition|RestHandler)$"}
+        inside:
+          stopBy: end
+          any: [kind: import_statement, kind: export_statement]
+          has: {field: source, regex: "^[\"']msw[\"']$"}
+when:
+  dep: {ecosystem: npm, name: msw, version: '>=2.0.0'}
+tests:
+  match:
+    - files:
+        example.ts: "import { rest } from \"msw\";\n\nexport const handlers = [rest.get(\"/user\", (req, res, ctx) => res(ctx.json({ id: 1 })))];\n"
+  no_match:
+    - files:
+        example.ts: "import { http, HttpResponse } from \"msw\";\n\nexport const handlers = [http.get(\"/user\", () => HttpResponse.json({ id: 1 }))];\n"
+    - files:
+        example.ts: "import { rest } from \"./api\";\n\nexport const r = rest;\n"
+  deps: [{ecosystem: npm, name: msw, version: 2.0.0}]

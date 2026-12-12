@@ -1,6 +1,6 @@
 # 18. Tool resolution and network policy are fixed once
 
-Status: accepted (R0, 2026-12-05)
+Status: accepted (2026-12-05)
 
 ## Context
 Tools were re-resolved per call, `FORGE_TOOL_DOWNLOAD` was passed down to children, and the process PATH was

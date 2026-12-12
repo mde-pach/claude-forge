@@ -1,6 +1,6 @@
 //! Capabilities in a session (05.21–05.61, 09.37, 09.40, 09.99): what a hook call gives the agent at a trigger,
 //! decided purely from the call, the session's capability memory and the selector port. The hook runtime
-//! performs the returned effects (PLAN §6 rule 12).
+//! performs the returned effects (design rule 12, ARCHITECTURE.md).
 
 use std::collections::BTreeSet;
 use std::time::Duration;

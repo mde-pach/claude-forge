@@ -19,6 +19,7 @@ versions:
 operations:
   "lint": {rest: true, files: many}
 usage: {exit: [1], pattern: "^Error: (unknown (shorthand )?flag|unknown command|invalid argument|invalid format)"}
+errors: {stream: stderr, lines: '^Error: '}
 read:
   lint:
     args: codes

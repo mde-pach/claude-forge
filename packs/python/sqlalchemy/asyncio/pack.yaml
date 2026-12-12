@@ -1,8 +1,11 @@
 description: SQLAlchemy's asyncio extension.
+# async_sessionmaker is SQLAlchemy 2.0's
 when:
-  any:
-    - dep: {ecosystem: pypi, name: [asyncpg, aiosqlite, aiomysql, asyncmy]}
-    - content: {files: ["**/pyproject.toml", "**/requirements*.txt", "**/setup.cfg", "**/setup.py", "**/Pipfile"], pattern: '(?i)sqlalchemy\[[^\]]*asyncio'}
+  all:
+    - dep: {ecosystem: pypi, name: sqlalchemy, version: ">=2.0.0"}
+    - any:
+        - dep: {ecosystem: pypi, name: [asyncpg, aiosqlite, aiomysql, asyncmy]}
+        - content: {files: ["**/pyproject.toml", "**/requirements*.txt", "**/setup.cfg", "**/setup.py", "**/Pipfile"], pattern: '(?i)sqlalchemy\[[^\]]*asyncio'}
 norms:
   - text: |
       SQLAlchemy asyncio: sessions come from `async_sessionmaker(engine, expire_on_commit=False)` and are opened with `async with`.

@@ -1,6 +1,6 @@
 # 25. The lock pins the version; self update owns the install
 
-Status: accepted (R0, 2026-12-05)
+Status: accepted (2026-12-05)
 
 ## Context
 `forge.yaml` carried a `forge:` version, nothing moved a project's pin forward, and `self update` guessed how

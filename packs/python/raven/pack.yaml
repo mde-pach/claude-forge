@@ -1,0 +1,19 @@
+description: raven, the legacy Sentry client, deprecated for sentry-sdk.
+when:
+  dep: {ecosystem: pypi, name: raven}
+migrations:
+  - name: sentry-sdk-from-raven
+    from: raven
+    to: sentry-sdk
+    when:
+      dep: {ecosystem: pypi, name: raven}
+    guide: |
+      Raven is deprecated in favour of sentry-sdk. Follow Sentry's Raven migration page:
+      - `uv add sentry-sdk`, `uv remove raven`; `raven.Client(dsn, ...)` and the per-framework setups become one
+        `sentry_sdk.init(dsn=..., release=...)` plus the framework's integration.
+      - `client.captureException()` becomes `sentry_sdk.capture_exception(e)`; `client.tags_context(...)` becomes
+        `sentry_sdk.set_tag(key, value)`.
+      - The page's examples use the 1.x scope API; then apply the sentry-2 and sentry-3 migrations (sentry pack).
+    sources:
+      - "https://docs.sentry.io/platforms/python/migration/raven-to-sentry-sdk/"
+      - "https://github.com/getsentry/raven-python#readme"

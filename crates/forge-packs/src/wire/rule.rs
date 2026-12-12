@@ -36,6 +36,9 @@ pub(crate) struct RuleFile {
     #[schemars(regex(pattern = r"^[^\n\t]+$"))]
     pub(crate) review: Option<String>,
     pub(crate) replaces: Option<Vec<String>>,
+    /// The tools it is about without running them (a `grep`'s config file, a norm's flag): their versions' span
+    /// bounds it as the tools it runs do (06.158).
+    pub(crate) tools: Option<Vec<String>>,
     pub(crate) tests: Option<RuleTests>,
 }
 
@@ -267,7 +270,19 @@ pub(crate) struct RuleTests {
     #[serde(rename = "match")]
     pub(crate) match_: Option<Vec<Case>>,
     pub(crate) no_match: Option<Vec<Case>>,
+    /// Cases where the rule's tool fails, and what the failure must say (06.73).
+    pub(crate) fails: Option<Vec<FailCase>>,
     pub(crate) deps: Option<Vec<TestDep>>,
+}
+
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct FailCase {
+    pub(crate) head: Option<IndexMap<String, String>>,
+    #[schemars(extend("minProperties" = 1))]
+    pub(crate) files: IndexMap<String, String>,
+    #[schemars(length(min = 1))]
+    pub(crate) says: String,
 }
 
 /// A rule test case: a file's text, or a fixture (`head` committed first, `files` written over it).

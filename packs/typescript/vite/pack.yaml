@@ -6,3 +6,36 @@ norms:
       `VITE_` variables are inlined into the client bundle: secrets never get the prefix (no name with SECRET, PRIVATE, PASSWORD, SERVICE_ROLE or DATABASE_URL gets it, in code or `.env` files).
   - text: |
       `define` in `vite.config.*` never inlines the whole `process.env`, and `server.allowedHosts` / `preview.allowedHosts` list hosts instead of `true`.
+migrations:
+  - name: vite-7
+    from: Vite 6 or older
+    to: Vite 7
+    when:
+      dep: {ecosystem: npm, name: vite, version: "<7.0.0"}
+    guide: |
+      Vite 7 needs Node 20.19+ or 22.12+. From Vite 5 or older, apply the Vite 6 guide (v6.vite.dev/guide/migration) first.
+      - The default `build.target` is `'baseline-widely-available'` (Chrome 107, Firefox 104, Safari 16.0).
+      - The Sass legacy API is removed: drop `css.preprocessorOptions.sass.api` / `.scss.api`.
+      - `splitVendorChunkPlugin` is removed (use `build.rollupOptions.output.manualChunks`).
+      - `transformIndexHtml` hooks use `order` and `handler`, not `enforce` and `transform`.
+    sources:
+      - "https://v7.vite.dev/guide/migration"
+      - "https://v6.vite.dev/guide/migration"
+  - name: vite-8
+    from: Vite 7
+    to: Vite 8
+    when:
+      dep: {ecosystem: npm, name: vite, version: ">=7.0.0 <8.0.0"}
+    guide: |
+      Vite 8 bundles with Rolldown and transforms with Oxc instead of Rollup and esbuild (same Node floor as 7).
+      - `build.rollupOptions` / `worker.rollupOptions` are renamed `rolldownOptions`, `esbuild` is `oxc` and
+        `optimizeDeps.esbuildOptions` is `optimizeDeps.rolldownOptions`; the old names still convert but are deprecated.
+      - The object form of `output.manualChunks` and `build.rollupOptions.watch.chokidar` are removed.
+      - CommonJS default imports are handled one way in dev and build; code that breaks can set the deprecated
+        `legacy.inconsistentCjsInterop: true` while the package is fixed.
+      - Oxc does not lower native decorators (use `@rolldown/plugin-babel` or SWC); `esbuild` is optional, so a
+        plugin calling `transformWithEsbuild` needs it as a dev dependency.
+      - The default browser target rises to Chrome 111, Firefox 114, Safari 16.4.
+    sources:
+      - "https://vite.dev/guide/migration"
+      - "https://vite.dev/blog/announcing-vite8"

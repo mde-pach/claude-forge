@@ -1,0 +1,41 @@
+description: "No Django API that 6.0 removed: CheckConstraint(check=...) (the keyword is condition=; check= is a TypeError), the DjangoDivFormRenderer and Jinja2DivFormRenderer transitional renderers (use DjangoTemplates or Jinja2 from django.forms.renderers), the ChoicesMeta alias (use django.db.models.enums.ChoicesType), and django.utils.itercompat (use isinstance(x, collections.abc.Iterable))."
+# docs.djangoproject.com/en/6.0/releases/6.0/ "Features removed in 6.0"; Django 6.0's CheckConstraint.__init__ is
+# keyword-only (condition, name, violation_error_code, violation_error_message)
+scope: {language: python}
+when:
+  dep: {ecosystem: pypi, name: django, version: '>=6.0.0'}
+enforce:
+  - tool:
+      tool: ruff
+      codes: [TID251]
+      settings:
+        lint:
+          flake8-tidy-imports:
+            banned-api:
+              django.forms.renderers.DjangoDivFormRenderer:
+                msg: removed in Django 6.0; use django.forms.renderers.DjangoTemplates
+              django.forms.renderers.Jinja2DivFormRenderer:
+                msg: removed in Django 6.0; use django.forms.renderers.Jinja2
+              django.db.models.enums.ChoicesMeta:
+                msg: removed in Django 6.0; use django.db.models.enums.ChoicesType
+              django.utils.itercompat:
+                msg: removed in Django 6.0; use isinstance(x, collections.abc.Iterable)
+  - ast-grep:
+      rule:
+        pattern: "$CC($$$)"
+        has: {field: arguments, has: {kind: keyword_argument, has: {field: name, regex: "^check$"}}}
+      where:
+        CC: {declared: {package: django, name: CheckConstraint}}
+      needs: [{ecosystem: pypi, name: django-stubs}]
+tests:
+  match:
+    - files:
+        example.py: "from django.db import models\nfrom django.db.models import Q\n\n\nclass Order(models.Model):\n    quantity = models.IntegerField()\n\n    class Meta:\n        constraints = [models.CheckConstraint(check=Q(quantity__gte=0), name=\"quantity_gte_0\")]\n"
+    - files:
+        example.py: "from django.utils.itercompat import is_iterable\n\nok = is_iterable([1])\n"
+  no_match:
+    - files:
+        example.py: "from django.db import models\nfrom django.db.models import Q\n\n\nclass Order(models.Model):\n    quantity = models.IntegerField()\n\n    class Meta:\n        constraints = [models.CheckConstraint(condition=Q(quantity__gte=0), name=\"quantity_gte_0\")]\n"
+    - files:
+        example.py: "def CheckConstraint(check: str, name: str) -> str:\n    return check + name\n\n\nrule = CheckConstraint(check=\"a\", name=\"b\")\n"
+  deps: [{ecosystem: pypi, name: django, version: "6.1.2"}, {ecosystem: pypi, name: django-stubs, version: "6.1.2"}]

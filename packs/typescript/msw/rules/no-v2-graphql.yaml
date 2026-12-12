@@ -1,0 +1,30 @@
+description: "MSW 3 has no graphql in msw and no graphql.query / mutation / operation: import graphql from msw/graphql and put the handlers on a link, graphql.link(url).query(name, resolver)."
+scope: {language: typescript}
+enforce:
+  - ast-grep:
+      rule:
+        any:
+          - kind: import_specifier
+            has: {field: name, regex: "^graphql$"}
+            inside: {stopBy: end, kind: import_statement, has: {field: source, regex: "^[\"']msw[\"']$"}}
+          - kind: call_expression
+            has:
+              field: function
+              kind: member_expression
+              all:
+                - has: {field: object, regex: "^graphql$"}
+                - has: {field: property, regex: "^(query|mutation|operation)$"}
+            # graphql is msw's: the file imports from msw
+            inside: {stopBy: end, kind: program, has: {kind: import_statement, has: {field: source, regex: "^[\"']msw(/graphql)?[\"']$"}}}
+when:
+  dep: {ecosystem: npm, name: msw, version: '>=3.0.0'}
+tests:
+  match:
+    - files:
+        example.ts: "import { graphql, HttpResponse } from \"msw\";\n\nexport const handlers = [graphql.query(\"GetUser\", () => HttpResponse.json({ data: { user: { name: \"John\" } } }))];\n"
+    - files:
+        example.ts: "import { graphql } from \"msw/graphql\";\nimport { HttpResponse } from \"msw/http\";\n\nexport const handlers = [graphql.mutation(\"Login\", () => HttpResponse.json({ data: { ok: true } }))];\n"
+  no_match:
+    - files:
+        example.ts: "import { graphql } from \"msw/graphql\";\nimport { HttpResponse } from \"msw/http\";\n\nconst api = graphql.link(\"https://api.example.com/graphql\");\nexport const handlers = [api.query(\"GetUser\", () => HttpResponse.json({ data: { user: { name: \"John\" } } }))];\n"
+  deps: [{ecosystem: npm, name: msw, version: 3.0.0}]

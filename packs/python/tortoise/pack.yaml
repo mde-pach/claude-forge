@@ -1,3 +1,21 @@
 description: Tortoise ORM models.
 when:
   dep: {ecosystem: pypi, name: tortoise-orm}
+migrations:
+  - name: tortoise-1
+    from: Tortoise ORM 0.x
+    to: Tortoise ORM 1.0
+    when:
+      dep: {ecosystem: pypi, name: tortoise-orm, version: "<1.0.0"}
+    guide: |
+      Read the official "Migration Guide: Tortoise 1.0"; most application code (Tortoise.init, models, queries)
+      is unchanged.
+      - Python 3.10 or later. `use_tz` defaults to True: set `use_tz=False` where naive datetimes are wanted.
+      - Tests: `tortoise.contrib.test.TestCase` (and the other test classes), `initializer()`, `finalizer()`,
+        `env_initializer()` and `getDBConfig()` are removed; use pytest with `tortoise_test_context()`.
+      - `from tortoise import connections` is deprecated: use `Tortoise.get_connection(alias)` or
+        `tortoise.connection.get_connection()`, and `await Tortoise.close_connections()`.
+      - Several `asyncio.run()` calls in one process need explicit context management (`TortoiseContext`).
+      - pytz is gone: timezones are `zoneinfo.ZoneInfo`. Shell extras are optional (`tortoise-orm[ipython]`).
+      - Schema changes go through the built-in `tortoise makemigrations` and `tortoise migrate`.
+    sources: ["https://tortoise.github.io/migration_guide.html", "https://tortoise.github.io/CHANGELOG.html"]

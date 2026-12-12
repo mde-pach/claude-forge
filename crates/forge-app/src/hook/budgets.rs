@@ -47,6 +47,8 @@ pub struct Budgets {
     pub stop_text: TextCap,
     /// Characters of capabilities per event.
     pub capability_chars: usize,
+    /// Entry lines of one catalogue given after an edit (05.101).
+    pub catalogue_lines: usize,
     /// Characters kept per prompt.
     pub prompt_chars: usize,
     /// Bytes of one file copied into a snapshot.
@@ -102,6 +104,7 @@ impl Budgets {
         edit_lines: TextCap { lines: 20, chars: None },
         stop_text: TextCap { lines: 40, chars: Some(6000) },
         capability_chars: 8000,
+        catalogue_lines: 40,
         prompt_chars: 8000,
         copy_bytes: 1 << 20,
         bash_snapshot: Duration::from_secs(3),

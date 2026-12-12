@@ -13,7 +13,7 @@ use serde::{Deserialize, Serialize};
 use crate::outcome::{Candidate, Origin};
 use crate::policy::{AdviceShown, Cap, RunPolicy, RunStatus, Weight};
 
-/// The advice shown in the current turn, by rule and message without its location (08.52, R187): one advice is said
+/// The advice shown in the current turn, by rule and message without its location (08.52): one advice is said
 /// once per turn, wherever it is found again. Owned by the turn (chapter 09); a run reads it and
 /// says what it added.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]

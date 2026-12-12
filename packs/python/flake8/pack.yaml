@@ -1,0 +1,14 @@
+description: The project lints with its own flake8; Forge prefers ruff, and the move is a guide.
+# Where the project lints with flake8: its settings (.flake8, setup.cfg or tox.ini [flake8]), its
+# pre-commit hook, or a declared flake8. Its flake8 lints in place of ruff check (python/lint);
+# flake8's `preferred` gives the move to ruff (05.107).
+when:
+  any:
+    - files: [.flake8]
+    - content: {files: [setup.cfg, tox.ini], pattern: '^\[flake8\]'}
+    - content: {files: [.pre-commit-config.yaml], pattern: 'repo:\s*https://github\.com/(pycqa|PyCQA)/flake8(\.git)?\s*$'}
+    - dep: {ecosystem: pypi, name: flake8}
+norms:
+  - tools: [flake8]
+    text: |
+      Python is linted with flake8 and the project's flake8 settings: a change passes flake8.

@@ -11,3 +11,4 @@ tests:
   match: [files: {example.py: "if os.environ.get(\"PYTEST_CURRENT_TEST\"):\n    pass\n"}, files: {example.py: "if \"pytest\" in sys.modules:\n    pass\n"}]
   no_match: [files: {example.py: "if os.environ.get(\"DEBUG\"):\n    pass\n"}, files: {example.py: "if \"json\" in sys.modules:\n    pass\n"}]
   deps: [{ecosystem: pypi, name: pytest, version: 9.2.0}]
+tools: [pytest]

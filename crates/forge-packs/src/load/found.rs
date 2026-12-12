@@ -62,15 +62,19 @@ fn layer_owner(id: &str, layout: &Layout, file: &FileRef, issues: &mut Issues) -
     None
 }
 
-/// 02.69: no pack id is also a rule, policy, capability or setup id (decision keys stay unambiguous); 02.5: no rule
-/// and policy share a name.
-pub(super) fn check_id_collisions(layout: &Layout, items: [&Vec<Found>; 4], issues: &mut Issues) {
+/// 02.69: no pack id is also a rule, policy, capability, catalogue or setup id (decision keys stay unambiguous);
+/// 02.5: no rule and policy share a name; 05.100: no capability and catalogue share an id.
+pub(super) fn check_id_collisions(layout: &Layout, items: [&Vec<Found>; 5], issues: &mut Issues) {
     for f in items.into_iter().flatten().filter(|f| layout.packs.keys().any(|p| p.as_str() == f.id)) {
         issues.error(&f.file.file, "", format!("{} is both a pack id and an item id (02.69)", f.id));
     }
-    let [rules, policies, ..] = items;
+    let [rules, policies, capabilities, catalogues, _] = items;
     let rule_ids: BTreeSet<&str> = rules.iter().map(|f| f.id.as_str()).collect();
     for f in policies.iter().filter(|f| rule_ids.contains(f.id.as_str())) {
         issues.error(&f.file.file, "", format!("a rule and a policy are both named {} (02.5)", f.id));
+    }
+    let capability_ids: BTreeSet<&str> = capabilities.iter().map(|f| f.id.as_str()).collect();
+    for f in catalogues.iter().filter(|f| capability_ids.contains(f.id.as_str())) {
+        issues.error(&f.file.file, "", format!("a capability and a catalogue are both named {} (05.100)", f.id));
     }
 }

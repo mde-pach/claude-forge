@@ -6,6 +6,10 @@ enforce:
       when: {dep: {ecosystem: npm, name: ["@astrojs/check", typescript]}}
       whole: {tool: astro, op: check}
 tests:
+  fails:
+    - head: {"astro.config.mjs": "export default {\n"}
+      files: {"src/pages/index.astro": "---\nconst n: number = 1;\n---\n<p>{n}</p>\n"}
+      says: "astro.config.mjs: Failed to parse source"
   match:
     - files:
         src/pages/index.astro: "---\nconst n: number = \"x\";\n---\n<p>{n}</p>\n"

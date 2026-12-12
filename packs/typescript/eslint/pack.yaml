@@ -1,10 +1,42 @@
-description: ESLint 9 and later (flat config) with typescript-eslint.
+description: ESLint (flat config, ESLint 9 and later) with typescript-eslint; an older ESLint is pointed to 9.
 when:
   any:
     - files: [eslint.config.js, eslint.config.mjs, eslint.config.cjs, eslint.config.ts, eslint.config.mts, eslint.config.cts]
-    - dep: {ecosystem: npm, name: eslint, version: '>=9.0.0'}
+    # any ESLint: before 9, what is about ESLint 9 steps aside (06.158) and the move is a guide (05.107)
+    - dep: {ecosystem: npm, name: eslint}
 norms:
-  - text: |
+  # about ESLint 9 and later: not where the project's ESLint is older (06.158)
+  - tools: [eslint]
+    text: |
       ESLint 9+ reads only the flat config `eslint.config.*`: ignores go in its `ignores`, globals in `languageOptions.globals`; `.eslintrc*`, `.eslintignore` and `/* eslint-env */` comments are not used.
-  - text: |
+  - tools: [eslint]
+    text: |
       ESLint warnings on added lines are fixed like errors. The type-aware typescript-eslint rules (`no-unsafe-*`, `no-unnecessary-condition`, …) need `parserOptions.projectService`.
+migrations:
+  - name: babel-eslint-parser
+    from: babel-eslint
+    to: "@babel/eslint-parser"
+    when:
+      dep: {ecosystem: npm, name: babel-eslint}
+    guide: |
+      babel-eslint is now @babel/eslint-parser and gets no more updates.
+      - `npm install --save-dev @babel/core @babel/eslint-parser` and remove `babel-eslint`.
+      - Flat config: `import babelParser from "@babel/eslint-parser"` and set `languageOptions.parser: babelParser`;
+        legacy config: `parser: "@babel/eslint-parser"`.
+      - Files without a Babel config need `parserOptions.requireConfigFile: false`. For core rules that break on
+        experimental syntax, use the companion `@babel/eslint-plugin`.
+    sources: ["https://babeljs.io/docs/babel-eslint-parser"]
+  - name: eslint-plugin-n
+    from: eslint-plugin-node
+    to: eslint-plugin-n
+    when:
+      dep: {ecosystem: npm, name: eslint-plugin-node}
+    guide: |
+      eslint-plugin-node is no longer maintained; eslint-plugin-n is its maintained fork with compatible rule options.
+      - `npm uninstall eslint-plugin-node && npm install --save-dev eslint-plugin-n`.
+      - Flat config: `import n from "eslint-plugin-n"`, register `plugins: { n }` and extend `n/recommended-module`
+        (or `-script`). Legacy config: `plugin:node/recommended*` becomes `plugin:n/recommended*`.
+      - Rename the `node/` rule prefix to `n/` everywhere, inline `eslint-disable` comments included.
+    sources:
+      - "https://github.com/mysticatea/eslint-plugin-node#readme"
+      - "https://github.com/eslint-community/eslint-plugin-n/blob/master/docs/migration.md"

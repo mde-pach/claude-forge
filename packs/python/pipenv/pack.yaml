@@ -4,3 +4,18 @@ when:
 norms:
   - text: |
       The project is managed with Pipenv: dependencies are added with `pipenv install <pkg>` (`pipenv install --dev <pkg>` for tooling), and tools run through the project's environment (`pipenv run <tool>`).
+migrations:
+  - name: pipenv-to-uv
+    from: Pipenv
+    to: uv
+    when:
+      facts: {python.pm: pipenv}
+    guide: |
+      `uvx migrate-to-uv` converts a Pipenv project to uv: its dependencies and groups, package indexes and
+      markers go to pyproject.toml, and uv.lock is written. The Pipfile packages and dev-packages become dependencies and the dev dependency group.
+      - Review the converted pyproject.toml, then run `uv sync` and the tests.
+      - CI and the Dockerfile use `uv sync --locked` and `uv run <tool>` instead of `pipenv install` and
+        `pipenv run`; commit uv.lock and remove the Pipenv lock file.
+    sources:
+      - "https://osprey-oss.github.io/migrate-to-uv/supported-package-managers"
+      - "https://docs.astral.sh/uv/concepts/projects/"

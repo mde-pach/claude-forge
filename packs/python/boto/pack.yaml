@@ -1,0 +1,17 @@
+description: boto (2.x), no longer maintained and replaced by Boto3.
+when:
+  dep: {ecosystem: pypi, name: boto}
+migrations:
+  - name: boto3
+    from: boto 2.x
+    to: boto3
+    when:
+      dep: {ecosystem: pypi, name: boto}
+    guide: |
+      boto is no longer maintained and is replaced by Boto3. The two can live side by side, so migrate module by module:
+      new code in Boto3, existing calls moved piece by piece, then remove `boto`.
+      - Boto3 has low-level clients (`boto3.client("s3")`) and resources (`boto3.resource("s3")`). Follow the S3 and EC2
+        sections of the Boto3 migration guide for the common calls.
+    sources:
+      - "https://github.com/boto/boto#readme"
+      - "https://docs.aws.amazon.com/boto3/latest/guide/migration.html"

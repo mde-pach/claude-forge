@@ -1,0 +1,68 @@
+# black, the project's own (§16), else Forge's pin. What changed between its releases, for what
+# Forge asks of it (`--check`, `--quiet`, `--stdin-filename`):
+#
+# - 22.1.0, the first stable release, is the oldest covered. `--check`, `--quiet` and
+#   `--stdin-filename` (added in 21.5b1) behave alike from 22.1.0 to 26.12.0 (verified 22.1.0,
+#   23.1.0, 24.8.0, 25.12.0, 26.12.0 on Python 3.11): unformatted files are `would reformat
+#   <path>` lines on stderr, a file it cannot parse `error: cannot format <path>: <why>` (exit
+#   123), and stdin's code comes back formatted on stdout.
+# - 23.1.0 and later print the path absolute when run on a directory (`black --check .`); 22.x
+#   prints it relative to the working directory.
+# - An unknown option is click's usage error: `Error: No such option '--x'.` on stderr, exit 2.
+# - Releases before 22.12 need click < 8.1 and fail to start on Python 3.12 and later; that is
+#   the project's environment's matter, not a flag change.
+
+description: black, the project's own
+source:
+  - {project: {declared: true}}
+  - pinned
+packages: {pypi: black}
+preferred:
+  tool: ruff
+  guide: |
+    ruff format is designed as a drop-in replacement for black: on black-formatted code more than 99.9% of
+    lines come out the same; the known deviations are listed on the official page (f-string expressions,
+    trailing end-of-line comments, some tuple and call-chain layouts).
+    - Settings: `[tool.black] line-length` becomes `[tool.ruff] line-length`; `skip-string-normalization`
+      becomes `[tool.ruff.format] quote-style = "preserve"`; `skip-magic-trailing-comma` becomes
+      `skip-magic-trailing-comma` under `[tool.ruff.format]`; `target-version` becomes `[tool.ruff] target-version`.
+    - Run the formatter once over the whole project in a change of its own, so the few deviations are
+      reviewed apart from other work; do not run black and ruff format on the same files afterwards.
+    - Swap black for ruff in the dev dependencies, pre-commit and CI together, then remove [tool.black].
+  sources:
+    - "https://docs.astral.sh/ruff/formatter/"
+    - "https://docs.astral.sh/ruff/formatter/black/"
+versions:
+  verified: "26.12.0"
+  ranges:
+    - from: "22.1.0"
+      source: "black CHANGES.md 22.1.0 (first stable release); `--stdin-filename` from 21.5b1"
+      ops:
+        "format-files": [--quiet, '{files}']
+        "format-check": [--check]
+        "format": [--quiet, --stdin-filename, '{file}', '-']
+operations:
+  "format-files": {rest: true, files: many}
+  "format-check": {rest: true}
+  "format": {files: one, stdin: true, formats: true}
+usage: {exit: [2], pattern: "^Error: (No such option|Invalid value|Got unexpected extra argument)"}
+errors: {stream: stderr, lines: '^error: '}
+# it parses Python 3 only: a Python 2 project is outside it (06.158)
+needs: [{ecosystem: pypi, name: python, from: "3.0.0"}]
+diagnostics:
+  # lines about the whole run, not one finding: dropped from the findings
+  summary:
+    - '^All done!'
+    - '^Oh no!'
+    - '^[0-9]+ files? (would be |would fail to )?(reformatted|left unchanged|reformat|failed to reformat)'
+  lines:
+    - {pattern: '^would reformat (?P<path>.+)$', message: "This file is not formatted as black formats it."}
+    - {pattern: '^error: cannot format (?P<path>.+?): (?P<message>.*)$'}
+provision:
+  version: "26.12.0"
+  package:
+    from: pypi
+    name: "black"
+  # on the agent's PATH in a session where an active check runs it (§8.2): Forge's black, where
+  # the project declares none of its own
+  path: [black]

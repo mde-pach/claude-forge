@@ -6,7 +6,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { marked } from "marked";
 import { stringify } from "yaml";
-import type { Capability, CliHelp, DumpPack, Entry, Pack, Policy, Rule, Setup, Tool } from "./types";
+import type { Capability, Catalogue, CliHelp, DumpPack, Entry, Pack, Policy, Rule, Setup, Tool } from "./types";
 
 /** The repository root: the closest directory up from the working directory with packs/ and Cargo.toml (bundled pages cannot use import.meta.url). */
 function findRoot(): string {
@@ -50,6 +50,7 @@ export function packs(): Map<string, Pack> {
       rules: items(id, d.rules) as Rule[],
       policies: items(id, d.policies) as Policy[],
       capabilities: items(id, d.capabilities) as Capability[],
+      catalogues: items(id, d.catalogues ?? {}) as Catalogue[],
       setups: items(id, d.setups) as Setup[],
       tools: items(id, d.tools) as Tool[],
       roles: Object.keys(d.roles),
@@ -82,6 +83,7 @@ export const packUrl = (id: string) => url(`packs/${id}/`);
 export const ruleUrl = (id: string) => url(`packs/rules/${id}/`);
 export const policyUrl = (id: string) => url(`packs/policies/${id}/`);
 export const capabilityUrl = (id: string) => url(`packs/capabilities/${id}/`);
+export const catalogueUrl = (id: string) => url(`packs/catalogues/${id}/`);
 
 export function markdown(md: string): string {
   return marked.parse(md, { async: false });

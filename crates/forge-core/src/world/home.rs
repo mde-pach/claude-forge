@@ -196,6 +196,17 @@ impl Home {
         self.path_root().join(tool.as_str())
     }
 
+    /// `launch/`: the root of the launchers' PATH directories (06.102).
+    pub fn launch_root(&self) -> PathBuf {
+        self.cache.join("launch")
+    }
+
+    /// `launch/<tool>/`: the directory of one tool's launchers, Forge's own command under each of its executables'
+    /// names.
+    pub fn launch_dir(&self, tool: &ToolId) -> PathBuf {
+        self.launch_root().join(tool.as_str())
+    }
+
     /// `types/<repo-id>-<unit id>.sock`: the socket of one unit's type service (spec 06), where `<unit id>` is
     /// the first 8 hex digits of the sha256 of the unit's repository-relative directory (`""` for the root).
     /// Whether the path is too long for a socket (and its `$TMPDIR` replacement) is the type service's decision.
@@ -219,6 +230,11 @@ impl Home {
     /// `<repo-id>/`: one repository's state.
     pub fn repo_state_dir(&self, repo: &RepoId) -> PathBuf {
         self.state.join(repo.as_str())
+    }
+
+    /// `<repo-id>/memory`: what Forge observed of the repository's files, kept between commands (03.64, 03.65).
+    pub fn memory_file(&self, repo: &RepoId) -> PathBuf {
+        self.repo_state_dir(repo).join("memory")
     }
 
     /// `<repo-id>/` for a repository's level, `user/` for the user level (`None`).
@@ -259,11 +275,6 @@ impl Home {
     /// `<repo-id>/<server>.log`: the log of one of the repository's servers.
     pub fn server_log(&self, repo: &RepoId, server: &PathComponent) -> PathBuf {
         self.repo_state_dir(repo).join(format!("{server}.log"))
-    }
-
-    /// `<repo-id>/lsp-<language>.sock`: the socket of the repository's language-server hub for one language.
-    pub fn lsp_socket(&self, repo: &RepoId, language: &PathComponent) -> PathBuf {
-        self.repo_state_dir(repo).join(format!("lsp-{language}.sock"))
     }
 
     /// `facts/`: what each tool executable is and reports, shared by every repository.

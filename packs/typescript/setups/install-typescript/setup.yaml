@@ -1,12 +1,14 @@
 # TypeScript as a development dependency of the project (§3.5), where a rule the project enforces
 # runs tsc (typescript/typecheck) and the project does not declare it: everyone then type-checks
-# with the same compiler, at a release its adapter drives.
+# with the same compiler, at a release its adapter drives. The setup waits until the project
+# declares it (05.82).
 title: TypeScript
 order: 15
 when:
   rules: [typescript/typecheck]
   not:
     dep: {ecosystem: npm, name: typescript}
+needs: {ecosystem: npm, role: dev}
 actions:
   - add: {tool: tsc}
     what: add tsc as a development dependency

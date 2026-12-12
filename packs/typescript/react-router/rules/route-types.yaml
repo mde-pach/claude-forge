@@ -1,4 +1,7 @@
 description: "Route modules type their exports with the generated Route types (Route.LoaderArgs, Route.ActionArgs, Route.MetaArgs, ... from ./+types/<route>), not the generic LoaderFunctionArgs, ActionFunctionArgs, MetaFunction or LinksFunction, which lose the route's params and loader data."
+# framework mode's (the pack also holds for library mode and Remix 2)
+when:
+  dep: {ecosystem: npm, name: '@react-router/dev', version: ">=7.0.0"}
 scope: {language: typescript, files: ["app/routes/**", "app/root.tsx"]}
 severity: advice
 enforce:

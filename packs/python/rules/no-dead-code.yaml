@@ -30,6 +30,19 @@ tests:
         src/acme/api.py: "def area(w, h):\n    return w * h\n"
       files: {src/acme/api.py: "def area(w, h):\n    return w * h\n\n\ndef _check(w):\n    return w > 0\n"}
   no_match:
+    # the only use is in a file git tracks under a directory .gitignore names (ansible's commands/env/): it counts
+    - head:
+        app/provider.py: "class Provider:\n    def details(self):\n        return 1\n"
+        app/env/run.py: "from app.provider import Provider\n\nprint(Provider().details())\n"
+        app/main.py: "print(1)\n"
+      files: {.gitignore: "env/\n", app/main.py: "print(2)\n"}
+    # dead code another unit already had (a nested project): that unit's own run judges it
+    - head:
+        pyproject.toml: "[project]\nname = \"app\"\nversion = \"0\"\n"
+        app/main.py: "def main():\n    return 1\n\n\nmain()\n"
+        tools/pyproject.toml: "[project]\nname = \"tools\"\nversion = \"0\"\n"
+        tools/old.py: "def old_helper():\n    return 1\n"
+      files: {app/main.py: "def main():\n    return 2\n\n\nmain()\n"}
     # dead code the base already had
     - head:
         app/util.py: "def helper():\n    return 1\n"

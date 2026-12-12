@@ -1,4 +1,7 @@
 description: "No inplace=True on the DataFrame and Series methods pandas 3.1 deprecates it for (rename, rename_axis, reset_index, set_index, drop, drop_duplicates, dropna, sort_values, sort_index, query, eval): a Pandas4Warning now, removed in pandas 4. Assign the result: df = df.rename(...). fillna, replace, where, mask, clip, interpolate, ffill and bfill keep inplace."
+# pandas 3.1 deprecated inplace= on these methods (whatsnew v3.1.0, PDEP-8)
+when:
+  dep: {ecosystem: pypi, name: pandas, version: ">=3.1.0"}
 scope: {language: python}
 enforce:
   - ast-grep:

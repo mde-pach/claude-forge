@@ -16,6 +16,7 @@ packs/<pack>[/<child>…]/
   rules/<name>.yaml         one rule
   policies/<name>.yaml      one policy: permissions, command guards, sandbox, or a behaviour
   capabilities/<name>.yaml  one capability
+  catalogues/<name>.yaml    one catalogue
   roles/<name>.yaml         one file role
   tools/<tool>.yaml         one tool
   commands/<cmd>.yaml       one command model, for the guard
@@ -77,7 +78,7 @@ norms:
 | `description` | One line: what the pack knows. Required. |
 | `when` | The pack's own condition; absent, it always holds (where its parent is active). |
 | `level` | `project` (default) or `user`; root packs only. |
-| `norms` | Text every session reads while the pack is active, each with an optional `when`. |
+| `norms` | Text every session reads while the pack is active, each with an optional `when`, and `tools` when it is about a tool (it does not hold where the project's release of one is outside its span). |
 | `code` | The pack extensions bound to this pack (bundled packs only); see [Setups and extensions](../setups-and-extensions/). |
 | `settings` | The shape of the pack's section of `forge.yaml`'s `settings`. |
 | `tool_off` | Tool diagnostics the pack switches off where it is active, each with a reason. |
@@ -104,12 +105,6 @@ Every `when:` in Forge is one condition language: `all`, `any`, `not` over **ato
 A pack's, norm's, policy's, capability's and setup's `when` is judged at plan time, on the repository's files only. A
 rule's `when` is judged at run time and may read the machine. The full list of atoms and sites is in
 [chapter 03](../../reference/spec/03-conditions-and-facts/).
-
-## Levels
-
-A root pack is `project` level by default: judged on the repository's facts, per unit. A `level: user` pack has no
-`when`, is active in every user-level plan and never in a project, and holds only policies and capabilities. See
-[User level](../../guide/user-level/).
 
 ## Norms
 

@@ -1,0 +1,27 @@
+description: "MikroORM 7 has no persistAndFlush / removeAndFlush (em.persist(entity).flush(), em.remove(entity).flush()), no em.getKnex() (em.getKysely()) and no qb.getKnexQuery()."
+scope: {language: typescript}
+enforce:
+  - ast-grep:
+      rule:
+        kind: call_expression
+        has:
+          field: function
+          kind: member_expression
+          all:
+            - has: {field: object, pattern: $EM}
+            - has: {field: property, regex: "^(persistAndFlush|removeAndFlush|getKnex|getKnexQuery)$"}
+    # an entity manager, repository or query builder of MikroORM
+      where:
+        EM: {type: {package: ["@mikro-orm/core", "@mikro-orm/sql", "@mikro-orm/postgresql", "@mikro-orm/mysql", "@mikro-orm/mariadb", "@mikro-orm/sqlite", "@mikro-orm/libsql", "@mikro-orm/mssql", "@mikro-orm/mongodb"]}}
+when:
+  dep: {ecosystem: npm, name: '@mikro-orm/core', version: '>=7.0.0'}
+tests:
+  match:
+    - files:
+        example.ts: "import type { EntityManager } from \"@mikro-orm/core\";\n\nexport async function save(em: EntityManager, user: object) {\n  await em.persistAndFlush(user);\n}\n"
+  no_match:
+    - files:
+        example.ts: "import type { EntityManager } from \"@mikro-orm/core\";\n\nexport async function save(em: EntityManager, user: object) {\n  await em.persist(user).flush();\n}\n"
+    - files:
+        example.ts: "const repo = { persistAndFlush: (u: object) => u };\nexport const r = repo.persistAndFlush({});\n"
+  deps: [{ecosystem: npm, name: '@mikro-orm/core', version: 7.0.0}]

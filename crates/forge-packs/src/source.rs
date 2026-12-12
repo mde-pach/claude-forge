@@ -18,7 +18,8 @@ mod embedded {
 
 /// The directories of `.forge/` the loader reads (spec 02, Layout); `.forge/tools/` and `.forge/personal/` are
 /// Forge's own outputs and are not read.
-const PROJECT_DIRS: &[&str] = &["packs", "rules", "policies", "capabilities", "setups", "roles", "commands", "data"];
+const PROJECT_DIRS: &[&str] =
+    &["packs", "rules", "policies", "capabilities", "catalogues", "setups", "roles", "commands", "data"];
 
 /// A file's bytes: borrowed from the binary for a bundled file, shared otherwise.
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -1,0 +1,11 @@
+description: ".pre-commit-config.yaml uses no form pre-commit removed: sha: (rev: since 3.0), a top-level list of repos (repos: since 3.0), language: python_venv (python since 4.0). pre-commit migrate-config rewrites them."
+scope: {files: [".pre-commit-config.yaml"]}
+enforce:
+  - grep:
+      pattern: '^\s*-?\s*sha:\s|^-\s+repo:|^\s*-?\s*language:\s*["'']?python_venv["'']?\s*(#.*)?$'
+tests:
+  match:
+    - "-   repo: https://github.com/pre-commit/pre-commit-hooks\n    sha: v4.4.0\n    hooks:\n    -   id: trailing-whitespace\n"
+    - "repos:\n  - repo: local\n    hooks:\n      - id: check\n        name: check\n        entry: check\n        language: python_venv\n"
+  no_match:
+    - "repos:\n  - repo: https://github.com/pre-commit/pre-commit-hooks\n    rev: v6.0.0\n    hooks:\n      - id: trailing-whitespace\n"

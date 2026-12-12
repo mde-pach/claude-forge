@@ -1,7 +1,7 @@
 //! Spec chapter 05, capabilities: what the selector is asked and what its answers deliver (05.19–05.35, 05.44,
 //! 05.45, 05.48, 05.50–05.56).
 //!
-//! The selector is the harness's loopback one (`forge_tests::Selector`, R0 164): it answers the values each test
+//! The selector is the harness's loopback one (`forge_tests::Selector`): it answers the values each test
 //! scripts and records every call, so what Forge *sends* (05.29–05.32, 05.35) is read from its requests. No test
 //! calls the real selector or needs its key.
 

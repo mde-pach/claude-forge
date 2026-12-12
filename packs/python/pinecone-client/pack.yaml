@@ -1,0 +1,17 @@
+description: pinecone-client, renamed to pinecone.
+when:
+  dep: {ecosystem: pypi, name: pinecone-client}
+migrations:
+  - name: pinecone
+    from: pinecone-client
+    to: pinecone
+    when:
+      dep: {ecosystem: pypi, name: pinecone-client}
+    guide: |
+      The official package was renamed from `pinecone-client` to `pinecone`. Remove `pinecone-client` before installing
+      `pinecone` (the two interact badly side by side): `uv remove pinecone-client && uv add pinecone` (or
+      `"pinecone[grpc]"`). The import stays `from pinecone import Pinecone`. Read the release notes for the majors between
+      the old version and the new one.
+    sources:
+      - "https://pypi.org/project/pinecone-client/"
+      - "https://github.com/pinecone-io/pinecone-python-client#readme"

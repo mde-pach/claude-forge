@@ -1,6 +1,6 @@
 //! 06.56–06.69 and 06.145–06.147: config locations, dialects and layers.
 
-use forge_tests::{Pack, Project, Value, json};
+use forge_tests::{Pack, Project, json};
 
 use super::support::*;
 
@@ -12,51 +12,53 @@ fn python_with(pack: Pack) -> Project {
     p
 }
 
-/// A project whose gg is the repository's own copy (`.venv/bin/gg`), found only where it is configured.
-fn configured_gg(locations: Value) -> Project {
+/// A project whose pack `t` switches on ty's `unresolved-reference`: Forge writes it into ty's config location
+/// (`ty.toml`, else `pyproject.toml`'s `[tool.ty]`, which ends the search), or creates `ty.toml` where none is found.
+fn ty_rule_project() -> Project {
     let p = Project::new();
-    let mut tool = gg();
-    tool["source"] = json!([{"project": {"configured": true}}]);
-    if !locations.is_null() {
-        tool["config"] = json!({"locations": locations, "dialect": "toml"});
-    }
-    p.pack(&Pack::new("t").tool("gg", tool).rule("no-todo", run_rule("gg", "lint")));
-    p.file(".venv/pyvenv.cfg", "home = /usr/bin\n");
-    copy_exe(&p, &real_git(), ".venv/bin/gg");
-    p.file("app.txt", "TODO\n");
+    p.pack(&Pack::new("t").rule(
+        "ty",
+        json!({
+            "description": "ty's unresolved references block.",
+            "enforce": [{"tool": {"tool": "ty", "codes": ["unresolved-reference"]}}]
+        }),
+    ));
     p
 }
 
+const OWNED: &str = "unresolved-reference = \"error\"";
+const PYPROJECT: &str = "[project]\nname = \"a\"\nversion = \"0\"\n";
+
 #[test]
 fn s06_56_a_config_location_is_a_file_a_table_or_ends_the_search() {
-    let locations = json!([
-        {"file": "gg.toml"},
-        {"file": "pyproject.toml", "table": "tool.gg", "ends_search": true}
-    ]);
-    let table = configured_gg(locations.clone());
-    table.file("pyproject.toml", "[project]\nname = \"a\"\nversion = \"0\"\n\n[tool.gg]\nx = 1\n");
-    let ended = configured_gg(locations.clone());
-    ended.file("pyproject.toml", "[project]\nname = \"a\"\nversion = \"0\"\n");
-    let file = configured_gg(locations);
-    file.file("pyproject.toml", "[project]\nname = \"a\"\nversion = \"0\"\n");
-    file.file("gg.toml", "x = 1\n");
+    let table = ty_rule_project();
+    table.file("pyproject.toml", &format!("{PYPROJECT}\n[tool.ty]\n"));
+    table.file("app.py", "x = 1\n");
+    let file = ty_rule_project();
+    file.file("pyproject.toml", PYPROJECT);
+    file.file("ty.toml", "");
+    file.file("app.py", "x = 1\n");
+    // the root's ty.toml is not reached from sub: sub's pyproject.toml ends the search
+    let ended = ty_rule_project();
+    ended.file("ty.toml", "");
+    ended.file("sub/pyproject.toml", PYPROJECT);
+    ended.file("sub/app.py", "x = 1\n");
 
-    let by_table = table.check_all();
-    let by_end = ended.check_all();
-    let by_file = file.check_all();
+    table.apply();
+    file.apply();
+    ended.apply();
 
-    by_table.exit(1).has_finding_at(RULE, "app.txt");
-    // The bundled python pack is active here too (pyproject.toml, .venv), and its type check fails on this
-    // made-up environment: only pack `t`'s rule is judged.
-    by_end.no_finding(RULE);
-    assert_note_starts(&by_end, "missing-tool", "skipped: gg is not installed");
-    by_file.exit(1).has_finding_at(RULE, "app.txt");
+    table.assert_file_has("pyproject.toml", OWNED).assert_absent("ty.toml");
+    file.assert_file_has("ty.toml", OWNED);
+    ended.assert_file_has("sub/ty.toml", OWNED);
 }
 
 #[test]
 fn s06_58_a_tool_without_config_is_configured_wherever_it_runs() {
-    let p = configured_gg(Value::Null);
+    let p = Project::new();
+    p.pack(&Pack::new("t").tool("gg", gg()).rule("no-todo", run_rule("gg", "lint")));
     p.file("pyproject.toml", "[project]\nname = \"a\"\nversion = \"0\"\n");
+    p.file("app.txt", "TODO\n");
 
     let run = p.check_all();
 
@@ -284,4 +286,67 @@ fn s06_69_b_a_personal_variable_is_exported_to_the_session() {
         env.lines().any(|l| l.starts_with("export TY_CONFIG_FILE='") && l.ends_with(".forge/personal/tools/ty.toml'")),
         "{env}"
     );
+}
+
+/// `gg` configured in `gg.toml` (created where none is found), Forge's layer reaching it through `extend`, and a
+/// rule of pack `t` setting `x` in that layer; `tune` edits the tool.
+fn configured_gg(tune: impl FnOnce(&mut forge_tests::Value)) -> Project {
+    let mut tool = forge_tests::gg::gg();
+    tool["config"] = json!({
+        "locations": [{"file": "gg.toml"}],
+        "dialect": "toml",
+        "layering": {"include": {"file": "gg.toml", "key": "extend"}},
+        "create": "gg.toml"
+    });
+    tool["audit"] = json!({
+        "op": "lint",
+        "example": "stdin",
+        "report": {"format": "lines", "lines": [{"pattern": "^(?P<path>[^:]+):(?P<line>[0-9]+):(?P<message>.*)$"}]},
+        "unsatisfied": "gg lines not found",
+        "applies": {"files": ["gg.toml"], "sources": {"files": ["**/*.txt"], "without": []}}
+    });
+    tune(&mut tool);
+    let mut rule = forge_tests::gg::run_rule("gg", "lint");
+    rule["enforce"].as_array_mut().expect("a list").push(json!({"tool": {"tool": "gg", "settings": {"x": 1}}}));
+    let p = Project::new();
+    p.pack(&Pack::new("t").tool("gg", tool).rule("x", rule));
+    p.file("app.txt", "hello\n");
+    p
+}
+
+#[test]
+fn s06_159_a_the_config_of_an_older_release_is_the_projects_and_forge_writes_nothing_to_it() {
+    let before = |t: &mut forge_tests::Value| {
+        t["versions"]["before"] = json!({"source": "gg 0.x reads .ggrc", "locations": [{"file": ".ggrc"}]});
+    };
+    let p = configured_gg(before);
+    p.file(".ggrc", "x = 0\n");
+
+    p.forge(["apply", "--yes"])
+        .success()
+        .stderr_has("gg: .ggrc is the config of gg before 1.0.0, which Forge does not attach its settings to");
+    p.assert_absent("gg.toml").assert_absent(".forge/tools/gg.toml").assert_file_eq(".ggrc", "x = 0\n");
+
+    let fresh = configured_gg(before);
+    fresh.apply();
+    fresh.assert_file_has("gg.toml", "extend = \".forge/tools/gg.toml\"");
+}
+
+#[test]
+fn s06_159_b_the_config_of_the_range_covering_the_installed_release_is_the_one_written() {
+    let p = configured_gg(|t| {
+        let mut newer = t["config"].clone();
+        newer["create"] = json!("gg2.toml");
+        newer["locations"] = json!([{"file": "gg2.toml"}]);
+        newer["layering"]["include"]["file"] = json!("gg2.toml");
+        let ops = t["versions"]["ranges"][0]["ops"].clone();
+        t["versions"]["ranges"] = json!([
+            {"from": "1.0.0", "to": "2.0.0", "source": "git 1", "ops": ops},
+            {"from": "2.0.0", "source": "git 2", "ops": ops, "config": newer}
+        ]);
+    });
+
+    p.apply();
+
+    p.assert_file_has("gg2.toml", "extend = \".forge/tools/gg2.toml\"").assert_absent("gg.toml");
 }

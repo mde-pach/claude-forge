@@ -51,15 +51,13 @@ versions:
       ops:
         "lock": [install, --lockfile-only, --ignore-scripts]
         "lock-check":
-        add-dev: [add, --save-dev]
     - from: "8.6.12"
       source: "pnpm/CHANGELOG.md 8.6.12 (#6913)"
       ops:
         "lock": [install, --lockfile-only, --ignore-scripts]
         "lock-check": [install, --frozen-lockfile, --lockfile-only]
-        add-dev: [add, --save-dev]
 operations:
   "lock": {rest: true}
   "lock-check": {rest: true}
-  add-dev: {rest: true}
 usage: {exit: [1, 2], pattern: "(ERROR[^A-Za-z]{1,8}Unknown options?: |^For more information, try .--help.)"}
+errors: {stream: stdout, lines: 'ERR_PNPM_'}

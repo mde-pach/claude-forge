@@ -1,0 +1,24 @@
+description: "Celery settings use the names of Celery 4.0 and later: worker_* and beat_* (CELERY_WORKER_* and CELERY_BEAT_* in Django settings read with namespace='CELERY'), not CELERYD_* or CELERYBEAT_*. Celery reads the old names only until 6.0; `celery upgrade settings <module>` (with --django for Django settings) renames them."
+scope: {language: python}
+enforce:
+  - grep:
+      # an old-style worker or beat setting being set: an assignment, a keyword argument or a dict key
+      pattern: "\\b(CELERYD|CELERYBEAT)_[A-Z][A-Z0-9_]*[\"']?\\s*(=[^=]|:)"
+when:
+  dep: {ecosystem: pypi, name: celery, version: ">=4.0.0"}
+tests:
+  match:
+    - files:
+        example.py: "CELERYD_CONCURRENCY = 4\nCELERYBEAT_SCHEDULE = {}\n"
+    - files:
+        example.py: "from celery import Celery\n\napp = Celery(\"shop\")\napp.conf.update(CELERYD_PREFETCH_MULTIPLIER=1)\n"
+    - files:
+        example.py: "CONFIG = {\"CELERYD_MAX_TASKS_PER_CHILD\": 100}\n"
+  no_match:
+    - files:
+        example.py: "CELERY_WORKER_CONCURRENCY = 4\nCELERY_BEAT_SCHEDULE = {}\n"
+    - files:
+        example.py: "from celery import Celery\n\napp = Celery(\"shop\")\napp.conf.worker_concurrency = 4\n"
+    - files:
+        example.py: "import os\n\nif os.environ.get(\"CELERYD_NODES\") == \"w1\":\n    pass\n"
+  deps: [{ecosystem: pypi, name: celery, version: 5.7.0}]

@@ -2,7 +2,23 @@ description: TypeORM data sources, raw queries, query builders and schema comman
 when:
   dep: {ecosystem: npm, name: typeorm}
 norms:
-  - text: |
+  - tools: [typeorm]
+    text: |
       TypeORM: schema changes go through migrations (`migration:generate`, `migration:run`); `synchronize: true` and `dropSchema: true` are not set; `schema:sync`, `schema:drop` and `migration:revert` are the user's decision.
   - text: |
       Raw `.query()` takes its values as parameters (`query(sql, [values])`); query builder conditions and orderings use `:name` parameters, never `${}` or concatenation.
+migrations:
+  - name: typeorm-1
+    from: TypeORM 0.3
+    to: TypeORM 1
+    when:
+      dep: {ecosystem: npm, name: typeorm, version: "<1.0.0-0"}
+    guide: |
+      Run `npx @typeorm/codemod v1 src/` (`--dry` previews). It renames imports and methods, rewrites find options, bumps
+      `@nestjs/typeorm` to 11.0.1+ and the drivers, and leaves TODO comments for the rest. TypeORM 1 needs Node 20 (ES2023).
+      - `Connection` is `DataSource`. The global `getRepository`/`getManager`/`createConnection` are gone: use `dataSource.getRepository(...)`.
+        `@EntityRepository` is gone too.
+      - `null`/`undefined` in a `find*` `where` now throws: use `IsNull()`. QueryBuilder `.where()` is unchanged.
+      - Relations with `nullable: false` load with INNER JOIN: check for orphaned rows first, because they now drop out of results.
+      - The `mysql` and `sqlite3` drivers are removed (use `mysql2`, `better-sqlite3`). `TYPEORM_*` env vars and `ormconfig.env` are no longer read.
+    sources: ["https://typeorm.io/docs/releases/1.0/upgrading-from-0.3/", "https://typeorm.io/blog/typeorm-1-0"]

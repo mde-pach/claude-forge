@@ -1,6 +1,6 @@
 # 20. One server lifecycle, switch and start command
 
-Status: accepted (R0, 2026-12-05)
+Status: accepted (2026-12-05)
 
 ## Context
 The type service, the LSP hub and MCP servers each had their own start command, idle and restart numbers, and

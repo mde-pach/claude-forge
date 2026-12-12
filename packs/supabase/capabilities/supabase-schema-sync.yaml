@@ -12,7 +12,7 @@ text: |
   Iterate on the local database, then let the CLI write the migration. Use the project's CLI (`npx supabase` where it is a dev dependency). The CLI changes between versions: `supabase <group> <command> --help` lists a command's flags before using one.
 
   1. `supabase status`: the local stack runs (else `supabase start`), with its database URL.
-  2. With declarative schemas (`supabase/schemas/` exists, or `schema_paths` in `config.toml`), edit those files and run `supabase db diff -f <name>` to generate the migration; skip to step 5.
+  2. With declarative schemas (`supabase/schemas/` exists, or `schema_paths` in `config.toml`), edit those files and generate the migration: CLI 3 and later `supabase db schema declarative sync`, CLI 2 `supabase db diff -f <name>`; skip to step 5.
   3. Otherwise, try the change on the local database directly, as many times as needed: `supabase db query "<sql>"` (CLI 2.79 and later), else `psql "$(supabase status -o env | sed -n 's/^DB_URL=//p' | tr -d '"')" -c "<sql>"`.
   4. Generate the migration from what the database now has: `supabase db pull <descriptive name> --local --yes`.
   5. Read the generated file in `supabase/migrations/`: it is what will run. Then `supabase migration list --local` shows it applied locally, and `supabase db advisors` (CLI 2.81.3 and later) reports security and performance problems to fix.

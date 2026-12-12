@@ -1,0 +1,42 @@
+description: OpenCensus and OpenTracing, both archived in favour of OpenTelemetry.
+when:
+  dep: {ecosystem: pypi, name: [opencensus, opencensus-ext-azure, opentracing]}
+migrations:
+  - name: opentelemetry-from-opencensus
+    from: OpenCensus
+    to: OpenTelemetry
+    when:
+      dep: {ecosystem: pypi, name: opencensus}
+    guide: |
+      OpenTelemetry has reached feature parity with OpenCensus in Python and the OpenCensus repositories are archived;
+      users are asked to migrate to OpenTelemetry.
+      - Replace the OpenCensus tracer, exporters and integrations with `opentelemetry-sdk`, an exporter and the
+        `opentelemetry-instrumentation-*` packages; remove every `opencensus-*` package.
+    sources:
+      - "https://opentelemetry.io/docs/migration/opencensus/"
+      - "https://github.com/census-instrumentation/opencensus-python#readme"
+  - name: azure-monitor-opentelemetry
+    from: OpenCensus Azure Monitor exporters (opencensus-ext-azure)
+    to: the Azure Monitor OpenTelemetry Distro
+    when:
+      dep: {ecosystem: pypi, name: opencensus-ext-azure}
+    guide: |
+      The OpenCensus Azure Monitor exporters are unsupported since September 2024. Microsoft's only migration plan:
+      1. Uninstall every `opencensus-*` package (`pip freeze | grep opencensus | xargs pip uninstall -y`, or `uv remove` each).
+      2. Remove all OpenCensus SDK and Azure Monitor OpenCensus exporter code.
+      3. Install the Azure Monitor OpenTelemetry Distro and configure it with the connection string
+         (`APPLICATIONINSIGHTS_CONNECTION_STRING`).
+    sources:
+      - "https://learn.microsoft.com/en-us/azure/azure-monitor/app/opentelemetry-python-opencensus-migrate"
+      - "https://pypi.org/project/opencensus-ext-azure/"
+  - name: opentelemetry-from-opentracing
+    from: OpenTracing
+    to: OpenTelemetry
+    when:
+      dep: {ecosystem: pypi, name: opentracing}
+    guide: |
+      The OpenTracing Python API is deprecated and archived; OpenTelemetry is its successor. Move the instrumentation to
+      the OpenTelemetry tracing API and SDK; OpenTelemetry's migration page covers a gradual move.
+    sources:
+      - "https://opentelemetry.io/docs/migration/opentracing/"
+      - "https://github.com/opentracing/opentracing-python"

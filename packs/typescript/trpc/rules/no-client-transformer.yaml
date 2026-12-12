@@ -1,0 +1,33 @@
+description: "tRPC 11 takes the data transformer on each HTTP or WebSocket link (httpBatchLink({ url, transformer: superjson })), not on createTRPCClient / createTRPCProxyClient / trpc.createClient: the client options reject it (\"The transformer property has moved to httpLink/httpBatchLink/wsLink\")."
+scope: {language: typescript}
+enforce:
+  - ast-grep:
+      rule:
+        kind: call_expression
+        all:
+          - has: {field: function, pattern: $F}
+          - has:
+              field: arguments
+              has:
+                nthChild: 1
+                kind: object
+                any:
+                  - has: {kind: pair, has: {field: key, regex: "^[\"']?transformer[\"']?$"}}
+                  - has: {kind: shorthand_property_identifier, regex: "^transformer$"}
+    # the callee is a tRPC client factory, however it was imported
+      where:
+        F: {declared: {package: ["@trpc/client", "@trpc/react-query", "@trpc/next"], name: [createTRPCClient, createTRPCProxyClient, createTRPCUntypedClient, createClient]}}
+when:
+  dep: {ecosystem: npm, name: '@trpc/client', version: '>=11.0.0'}
+tests:
+  match:
+    - files:
+        example.ts: "import { createTRPCClient, httpBatchLink } from \"@trpc/client\";\nimport type { AnyRouter } from \"@trpc/server\";\n\nexport const client = createTRPCClient<AnyRouter>({\n  transformer: JSON,\n  links: [httpBatchLink({ url: \"/api/trpc\" })],\n});\n"
+    - files:
+        example.ts: "import { createTRPCProxyClient, httpBatchLink } from \"@trpc/client\";\nimport type { AnyRouter } from \"@trpc/server\";\n\nexport const client = createTRPCProxyClient<AnyRouter>({ transformer: JSON, links: [httpBatchLink({ url: \"/api/trpc\" })] });\n"
+  no_match:
+    - files:
+        example.ts: "import { createTRPCClient, httpBatchLink } from \"@trpc/client\";\nimport type { AnyRouter } from \"@trpc/server\";\n\nexport const client = createTRPCClient<AnyRouter>({\n  links: [httpBatchLink({ url: \"/api/trpc\", transformer: JSON })],\n});\n"
+    - files:
+        example.ts: "const make = (o: { transformer: unknown }) => o;\nexport const opts = make({ transformer: JSON });\n"
+  deps: [{ecosystem: npm, name: '@trpc/client', version: 11.0.0}, {ecosystem: npm, name: '@trpc/server', version: 11.0.0}]

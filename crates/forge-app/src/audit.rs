@@ -208,6 +208,7 @@ impl Auditor<'_, '_> {
             file: None,
             report: None,
             diagnostics: None,
+            errors: None,
         };
         let status = out.code().unwrap_or(-1);
         let hits = read_items(&audit.report.read, Locating::default(), &out.stdout, status, &ctx)

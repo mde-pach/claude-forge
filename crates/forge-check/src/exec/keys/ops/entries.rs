@@ -159,7 +159,7 @@ pub(crate) fn entries_hits(
     let counts = counted(a, from, new);
     let values_matching = new.and_then(|n| n.values_matching.as_ref());
     // with `values_matching`, an entry is new when its value newly matches: one the base held with a value that did
-    // not match is new too (R208)
+    // not match is new too
     let matches = |m: &Match| values_matching.is_none_or(|vm| vm.is_match(&text(read(a, &m.value))));
     let bm = all_matches(&a.paths, from);
     let mut out = Vec::new();

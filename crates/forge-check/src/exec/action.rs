@@ -178,18 +178,28 @@ fn snapshot(root: &Path, files: &[String]) -> Vec<(String, Option<Vec<u8>>)> {
     files.iter().map(|f| (f.clone(), std::fs::read(root.join(f)).ok())).collect()
 }
 
+/// The files an action changed, with what they held before.
+fn changed<'b>(
+    root: &Path,
+    before: &'b [(String, Option<Vec<u8>>)],
+) -> impl Iterator<Item = (&'b String, &'b Option<Vec<u8>>)> {
+    before.iter().filter(move |(path, bytes)| std::fs::read(root.join(path)).ok() != *bytes).map(|(p, b)| (p, b))
+}
+
 /// Puts back every file an action changed; the paths it put back (08.35).
 fn restore(root: &Path, before: &[(String, Option<Vec<u8>>)]) -> Vec<String> {
     let mut out = Vec::new();
-    for (path, bytes) in before {
-        let now = std::fs::read(root.join(path)).ok();
-        if now != *bytes {
-            if let Some(b) = bytes {
-                // A file that cannot be put back stays as the action wrote it; the finding still names it.
-                let _ = std::fs::write(root.join(path), b);
-            }
-            out.push(path.clone());
+    for (path, bytes) in changed(root, before) {
+        if let Some(b) = bytes {
+            // A file that cannot be put back stays as the action wrote it; the finding still names it.
+            let _ = std::fs::write(root.join(path), b);
         }
+        out.push(path.clone());
     }
     out
+}
+
+/// The paths of the files an action changed in place.
+fn rewritten(root: &Path, before: &[(String, Option<Vec<u8>>)]) -> Vec<String> {
+    changed(root, before).map(|(p, _)| p.clone()).collect()
 }

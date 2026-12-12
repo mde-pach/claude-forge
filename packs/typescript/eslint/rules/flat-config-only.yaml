@@ -1,4 +1,6 @@
 description: No .eslintrc* or .eslintignore files; ESLint 9 reads only eslint.config.*, so they configure nothing (move ignores to the config's ignores).
+# about ESLint 9 and later: set aside where the project's ESLint is older (06.158)
+tools: [eslint]
 enforce:
   - run:
       phase: lint

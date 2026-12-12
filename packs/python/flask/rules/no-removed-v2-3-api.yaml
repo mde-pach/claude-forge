@@ -1,0 +1,42 @@
+description: "No Flask API that 2.3 removed: app.before_first_request and bp.before_app_first_request (run setup code in the app factory, inside with app.app_context()), and flask.json.JSONEncoder / JSONDecoder / htmlsafe_dumps / htmlsafe_dump (subclass flask.json.provider.DefaultJSONProvider and set app.json)."
+# flask CHANGES.rst, 2.3.0 "Remove previously deprecated code"; Flask 2.3.0's flask/json/__init__.py defines only
+# dumps, dump, loads, load and jsonify, and its app has no before_first_request
+scope: {language: python}
+when:
+  dep: {ecosystem: pypi, name: flask, version: '>=2.3.0'}
+enforce:
+  - tool:
+      tool: ruff
+      codes: [TID251]
+      settings:
+        lint:
+          flake8-tidy-imports:
+            banned-api:
+              flask.json.JSONEncoder:
+                msg: removed in Flask 2.3; subclass flask.json.provider.DefaultJSONProvider and set app.json
+              flask.json.JSONDecoder:
+                msg: removed in Flask 2.3; subclass flask.json.provider.DefaultJSONProvider and set app.json
+              flask.json.htmlsafe_dumps:
+                msg: removed in Flask 2.3; use markupsafe or the |tojson template filter
+              flask.json.htmlsafe_dump:
+                msg: removed in Flask 2.3; use markupsafe or the |tojson template filter
+  - ast-grep:
+      rule:
+        any:
+          - pattern: "$A.before_first_request"
+          - pattern: "$A.before_app_first_request"
+    # the object is a Flask app or Blueprint by its type: other classes may have such an attribute
+      where:
+        A: {type: {package: flask, name: [Flask, Blueprint]}}
+tests:
+  match:
+    - files:
+        example.py: "from flask import Flask\n\napp = Flask(__name__)\n\n\n@app.before_first_request\ndef warm_cache() -> None:\n    pass\n"
+    - files:
+        example.py: "from flask.json import JSONEncoder\n\n\nclass Encoder(JSONEncoder):\n    pass\n"
+  no_match:
+    - files:
+        example.py: "from flask import Flask\nfrom flask.json.provider import DefaultJSONProvider\n\n\nclass Provider(DefaultJSONProvider):\n    sort_keys = False\n\n\ndef create_app() -> Flask:\n    app = Flask(__name__)\n    app.json = Provider(app)\n    with app.app_context():\n        pass\n    return app\n"
+    - files:
+        example.py: "class Hooks:\n    before_first_request: list[str] = []\n\n\nhooks = Hooks().before_first_request\n"
+  deps: [{ecosystem: pypi, name: flask, version: 3.1.3}]

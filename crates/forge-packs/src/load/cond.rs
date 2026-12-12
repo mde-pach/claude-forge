@@ -312,7 +312,7 @@ fn key_atom(k: &w::KeyAtom, at: &At<'_>, issues: &mut Issues) -> Option<KeyAtom>
             return None;
         }
     };
-    let Some(format) = DataFormat::from_extension(&file) else {
+    let Some(format) = k.format.or_else(|| DataFormat::from_extension(&file)) else {
         issues.error(at.file, at.pointer.clone(), format!("the format of {file} is not implied by its extension"));
         return None;
     };

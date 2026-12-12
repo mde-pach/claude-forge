@@ -4,8 +4,9 @@ severity: advice
 enforce:
   - ast-grep:
       rule:
+        # the callee is asked about: a name or a dotted name, which the type service answers where it is written
         kind: call
-        pattern: $C
+        has: {field: function, pattern: $C}
         inside: {kind: function_definition, stopBy: end}
         not:
           inside:
@@ -18,6 +19,8 @@ tests:
   match:
     - files:
         example.py: "from pydantic import TypeAdapter\n\n\ndef parse_ids(raw: bytes) -> list[int]:\n    return TypeAdapter(list[int]).validate_json(raw)\n"
+    - files:
+        example.py: "from pydantic import TypeAdapter as TA\n\n\ndef parse_ids(raw: bytes) -> list[int]:\n    return TA(list[int]).validate_json(raw)\n"
   no_match:
     - files:
         example.py: "from pydantic import TypeAdapter\n\nIDS = TypeAdapter(list[int])\n\n\ndef parse_ids(raw: bytes) -> list[int]:\n    return IDS.validate_json(raw)\n"

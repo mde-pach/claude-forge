@@ -11,3 +11,4 @@ tests:
   match: [files: {example.ts: "if (process.env.JEST_WORKER_ID) { mock(); }"}, files: {example.ts: "const t = process.env.NODE_ENV === \"test\";"}]
   no_match: [files: {example.ts: "if (process.env.DEBUG) { log(); }"}, files: {example.ts: "const p = process.env.NODE_ENV === \"production\";"}]
   deps: [{ecosystem: npm, name: jest, version: 30.5.2}]
+tools: [jest]

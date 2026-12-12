@@ -8,27 +8,13 @@ use crate::ids::{ActionId, CapabilityId, SetupId, ToolId};
 use crate::issues::ptr;
 use crate::load::{Ctx, Found};
 use crate::model::code::kind;
-use crate::model::condition::{AtomKind, Site};
+use crate::model::condition::Site;
 use crate::model::items::{Capability, Setup, SetupAction, SetupStep};
 use crate::wire::{capability as wc, setup as ws};
 
-pub(super) fn capability(
-    id: CapabilityId,
-    f: &Found,
-    w: wc::CapabilityFile,
-    env: &Env<'_>,
-    ctx: &mut Ctx<'_>,
-) -> Option<Capability> {
+pub(super) fn capability(id: CapabilityId, f: &Found, w: wc::CapabilityFile, ctx: &mut Ctx<'_>) -> Option<Capability> {
     let file = &f.file.file.clone();
     let when = ctx.plan(w.when.as_ref(), file, "/when".into(), Site::Capability);
-    let user_level = f
-        .owner
-        .pack()
-        .and_then(|p| env.packs.get(p))
-        .is_some_and(|p| p.activation.level() == crate::model::items::Level::User);
-    if user_level && when.atoms().iter().any(|a| a.kind() != AtomKind::Packs) {
-        ctx.issues.error(file, "/when", "a user-level pack's capability conditions only on packs (02.19)");
-    }
     let mut yields_to = Vec::new();
     for (i, y) in w.yields_to.iter().flatten().enumerate() {
         yields_to.extend(ctx.resolve::<CapabilityId>(y, file, ptr("/yields_to", i)));
@@ -57,7 +43,18 @@ pub(super) fn setup(id: SetupId, (f, w): (&Found, ws::SetupFile), env: &Env<'_>,
         .iter()
         .enumerate()
         .filter_map(|(i, a)| setup_action(a, ptr("/actions", i), (&here, f), &mut seen, ctx))
-        .collect();
+        .collect::<Vec<SetupAction>>();
+    let needs = w.needs.as_ref().and_then(|n| {
+        let ecosystem = ctx.resolve(&n.ecosystem, file, "/needs/ecosystem".into())?;
+        Some(crate::model::items::Needs { ecosystem, role: n.role })
+    });
+    if needs.is_none() && actions.iter().any(|a| matches!(a.step, SetupStep::AddTool(_))) {
+        ctx.issues.error(
+            file,
+            "/needs",
+            "a setup that adds a tool's package declares `needs: {ecosystem, role}`: the dependencies the project adds (05.82)",
+        );
+    }
     Some(Setup {
         id,
         provenance: f.provenance(),
@@ -68,6 +65,7 @@ pub(super) fn setup(id: SetupId, (f, w): (&Found, ws::SetupFile), env: &Env<'_>,
         actions,
         templates: f.templates.clone(),
         replaces: w.replaces.iter().flatten().filter_map(|r| SetupId::parse(r).ok()).collect(),
+        needs,
     })
 }
 

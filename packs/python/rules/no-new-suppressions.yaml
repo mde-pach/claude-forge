@@ -16,7 +16,7 @@ tests:
     - files:
         example.py: "y = g()  # pyright: ignore[reportUnknownVariableType]\n"
     - files:
-        example.py: "w = k()  # ty: ignore[unresolved-attribute]\n"
+        example.py: "w = k()  # ty: ignore[missing-attribute]\n"
     - files:
         example.py: "z = h()  #noqa\n"
     - files:
@@ -34,3 +34,4 @@ tests:
         example.py: "HELP = \"add # noqa to silence ruff\"\n"
     - files:
         example.py: "def f() -> None:\n    \"\"\"Never add # type: ignore here.\"\"\"\n"
+tools: [ty]

@@ -1,0 +1,28 @@
+description: "Before torch 2.6, torch.load() unpickles the file (weights_only defaults to False), which runs any code it holds: pass weights_only=True (allow the checkpoint's own classes with torch.serialization.add_safe_globals()). From 2.6 it is the default when pickle_module is not passed."
+scope: {language: python}
+enforce:
+  - ast-grep:
+      rule:
+        all:
+          - any:
+              - pattern: "torch.load($$$)"
+              - pattern: "$L($$$)"
+          - not: {has: {field: arguments, has: {kind: keyword_argument, regex: "^weights_only\\s*="}}}
+          - not: {has: {field: arguments, has: {kind: dictionary_splat}}}
+      # torch's own load by what the name refers to, whatever the import calls it
+      where:
+        L: {declared: {package: torch, name: load}}
+when:
+  dep: {ecosystem: pypi, name: torch, version: ">=1.13.0 <2.6.0"}
+tests:
+  match:
+    - files:
+        example.py: "import torch\n\nstate = torch.load(\"model.pt\")\n"
+    - files:
+        example.py: "from torch import load\n\nstate = load(\"model.pt\", map_location=\"cpu\")\n"
+  no_match:
+    - files:
+        example.py: "import torch\n\nstate = torch.load(\"model.pt\", weights_only=True)\n"
+    - files:
+        example.py: "import json\n\nwith open(\"config.json\") as f:\n    config = json.load(f)\n"
+  deps: [{ecosystem: pypi, name: torch, version: "2.5.1"}]

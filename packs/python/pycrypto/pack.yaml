@@ -1,0 +1,18 @@
+description: PyCrypto, unmaintained with unpatched vulnerabilities (the move to cryptography or PyCryptodome).
+when:
+  dep: {ecosystem: pypi, name: pycrypto}
+migrations:
+  - name: pycryptodome
+    from: PyCrypto 2.x
+    to: PyCryptodome (existing code) or cryptography (new code)
+    when:
+      dep: {ecosystem: pypi, name: pycrypto}
+    guide: |
+      PyCrypto 2.x is unmaintained, obsolete and has unpatched vulnerabilities (CVE-2013-7459, CVE-2018-6594).
+      - Existing code: replace `pycrypto` with `pycryptodome`, a PyCrypto fork under the same `Crypto` import name; most
+        applications run unmodified. Run the tests.
+      - New code: use `cryptography`, which PyCrypto's site recommends for new applications.
+      - Never install both: they share the `Crypto` package.
+    sources:
+      - "https://www.pycrypto.org/"
+      - "https://osv.dev/vulnerability/GHSA-cq27-v7xp-c356"

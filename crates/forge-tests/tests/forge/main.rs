@@ -25,7 +25,7 @@ fn smoke_version() {
     p.forge(["--version"]).success().stdout_has("claude-forge");
 }
 
-/// The crate map (PLAN §5): layers point down only. A crate depends (normal dependencies) on crates of a lower layer,
+/// The crate map (ARCHITECTURE.md): layers point down only. A crate depends (normal dependencies) on crates of a lower layer,
 /// or of its own layer listed before it in the map; pack code (forge-ecosystems, forge-extensions) only on forge-sdk
 /// and forge-core; the launcher only on forge-core; this suite on no Forge crate. A new crate must be placed here.
 #[test]
@@ -69,7 +69,7 @@ fn crates_depend_down_the_layers_only() {
     for package in meta["packages"].as_array().into_iter().flatten() {
         let name = package["name"].as_str().unwrap_or_default();
         let Some((layer, order)) = place(name) else {
-            wrong.push(format!("{name}: not in the crate map (PLAN §5); place it in this test"));
+            wrong.push(format!("{name}: not in the crate map (ARCHITECTURE.md); place it in this test"));
             continue;
         };
         let only = ONLY.iter().find(|(c, _)| *c == name).map(|(_, deps)| *deps);
@@ -88,5 +88,5 @@ fn crates_depend_down_the_layers_only() {
             }
         }
     }
-    assert!(wrong.is_empty(), "dependencies the crate map (PLAN §5) forbids:\n{}", wrong.join("\n"));
+    assert!(wrong.is_empty(), "dependencies the crate map (ARCHITECTURE.md) forbids:\n{}", wrong.join("\n"));
 }

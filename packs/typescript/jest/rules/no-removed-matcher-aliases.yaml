@@ -1,0 +1,38 @@
+description: "No matcher aliases and no jest.genMockFromModule: Jest 30 removed them. toBeCalled is toHaveBeenCalled, toBeCalledTimes toHaveBeenCalledTimes, toBeCalledWith toHaveBeenCalledWith, lastCalledWith toHaveBeenLastCalledWith, nthCalledWith toHaveBeenNthCalledWith, toReturn toHaveReturned, toReturnTimes toHaveReturnedTimes, toReturnWith toHaveReturnedWith, lastReturnedWith toHaveLastReturnedWith, nthReturnedWith toHaveNthReturnedWith, toThrowError toThrow; jest.genMockFromModule is jest.createMockFromModule."
+scope: {language: typescript}
+enforce:
+  - ast-grep:
+      rule:
+        kind: call_expression
+        any:
+          - has: {field: function, pattern: jest.genMockFromModule}
+          - has:
+              field: function
+              kind: member_expression
+              all:
+                - has: {field: property, regex: "^(toBeCalled|toBeCalledTimes|toBeCalledWith|lastCalledWith|nthCalledWith|toReturn|toReturnTimes|toReturnWith|lastReturnedWith|nthReturnedWith|toThrowError)$"}
+                # on expect(...), directly or through .not / .resolves / .rejects
+                - has:
+                    field: object
+                    any:
+                      - {kind: call_expression, has: {field: function, regex: "^expect$"}}
+                      - {has: {stopBy: end, kind: call_expression, has: {field: function, regex: "^expect$"}}}
+        # a file on Vitest's expect is not Jest's (Vitest keeps the aliases)
+        not: {inside: {stopBy: end, kind: program, has: {kind: import_statement, has: {field: source, regex: "^[\"']vitest[\"']$"}}}}
+when:
+  dep: {ecosystem: npm, name: jest, version: '>=30.0.0'}
+tests:
+  match:
+    - files:
+        example.test.ts: "test(\"saves\", () => {\n  const save = jest.fn();\n  save(1);\n  expect(save).toBeCalledWith(1);\n});\n"
+    - files:
+        example.test.ts: "const parse = (s: string) => {\n  if (!s) throw new Error(\"empty\");\n  return s;\n};\n\ntest(\"rejects empty\", () => {\n  expect(() => parse(\"\")).toThrowError(\"empty\");\n  expect(() => parse(\"a\")).not.toThrowError();\n});\n"
+    - files:
+        example.test.ts: "const fs = jest.genMockFromModule(\"fs\");\n\ntest(\"mocked\", () => {\n  expect(fs).toBeDefined();\n});\n"
+  no_match:
+    - files:
+        example.test.ts: "test(\"saves\", () => {\n  const save = jest.fn();\n  save(1);\n  expect(save).toHaveBeenCalledWith(1);\n  expect(save).toHaveReturned();\n  expect(() => { throw new Error(\"x\"); }).toThrow(\"x\");\n  expect(jest.createMockFromModule(\"fs\")).toBeDefined();\n});\n"
+    - files:
+        example.test.ts: "import { expect, test, vi } from \"vitest\";\n\ntest(\"saves\", () => {\n  const save = vi.fn();\n  save(1);\n  expect(save).toBeCalledWith(1);\n});\n"
+  deps: [{ecosystem: npm, name: jest, version: 30.0.0}]
+tools: [jest]

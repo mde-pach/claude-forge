@@ -15,3 +15,4 @@ tests:
     - files: {src/pages/index.astro: "---\nconst title = \"Home\";\n---\n<h1>{title}</h1>\n"}
     - files: {astro.config.mjs: "import { defineConfig } from \"astro/config\";\nexport default defineConfig({ output: \"server\" });\n", src/pages/account.astro: "---\nconst session = Astro.cookies.get(\"session\");\n---\n<p>{session?.value}</p>\n"}
   deps: [{ecosystem: npm, name: astro, version: 7.4.14}]
+tools: [astro]

@@ -59,7 +59,7 @@ fn git_facts(s: &RepoSummary, b: &Budgets) -> String {
 /// env file when there is one, else told; the type services started.
 fn session_env(ctx: &Ctx<'_>, plan: &SessionPlan, effects: &mut Vec<Effect>) -> Option<String> {
     let mut exports: Vec<String> =
-        ctx.ports.path_dirs(&plan.exposed).iter().map(|d| format!("export PATH={}:$PATH", d.display())).collect();
+        ctx.ports.launch_dirs(&plan.exposed).iter().map(|d| format!("export PATH={}:$PATH", d.display())).collect();
     // 09.27: a personal layer is a variable when the tool reads one, else the option the agent passes.
     let mut options = Vec::new();
     for layer in ctx.ports.personal_layers() {

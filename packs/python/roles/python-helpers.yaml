@@ -1,0 +1,2 @@
+description: "Python helper modules: the helpers of the directory they sit in and of every directory below it"
+files: ["**/helpers.py", "**/helpers/*.py", "**/utils.py", "**/utils/*.py"]

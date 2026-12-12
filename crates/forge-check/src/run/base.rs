@@ -9,7 +9,7 @@ use super::{Check, Planned};
 use crate::change::{Coverage, Ground};
 use crate::error::CheckError;
 use crate::exec::{self, ActionMode, Done, Exec, Job, Work};
-use crate::outcome::{Candidate, Origin, Part, Ran, RuleRun};
+use crate::outcome::{Candidate, Origin, Part, Ran, RuleRun, Skip};
 use crate::policy::{BaseComparison, BranchBase, Elsewhere, RunPolicy, traits};
 
 impl<'c> Check<'_, '_, 'c> {
@@ -114,6 +114,7 @@ impl<'c> Check<'_, '_, 'c> {
             let facts = self.facts();
             let tool_cache = |p: &str| facts.is_marked(RoleMarker::ToolCache, p);
             let sdk = forge_tools::sdk::PackTools::new(self.tools.specs(), self.tools.runner(), std::iter::empty());
+            let environments = self.tools.environments();
             let ground = crate::base_tree::Ground {
                 git: self.git,
                 catalog: self.catalog(),
@@ -121,6 +122,7 @@ impl<'c> Check<'_, '_, 'c> {
                 world: self.world,
                 tools: &sdk,
                 tool_cache: &tool_cache,
+                environments: &environments,
             };
             ground.build(change, &exec.scratch.join("base-tree"))
         })
@@ -158,6 +160,16 @@ impl<'c> Check<'_, '_, 'c> {
         let Work::Run { check, mode, voice } = job.work else {
             return Err("it is not a run".to_owned());
         };
+        // 06.156: an operation a running server serves is asked again with the base's texts, not run on a copy;
+        // when its server does not answer, the copy is run after all
+        if served(exec, job, mode, check, change) {
+            let overlay = overlay(change);
+            let at_base = Exec { overlay: Some(&overlay), ..exec.clone() };
+            let done = exec::action::run_check(&at_base, job, check, mode, voice);
+            if !matches!(done.run, RuleRun::Skipped(Skip::Unserved(_))) {
+                return Ok(done);
+            }
+        }
         let tree = self.base_tree(exec, tree, change).as_ref().map_err(Clone::clone)?;
         if !tree.env.is_empty() && matches!(mode.action(check), Action::Tool { .. }) {
             return Err(format!(
@@ -170,6 +182,47 @@ impl<'c> Check<'_, '_, 'c> {
         base_job.files.retain(|f| keeps_absent(check, mode) || tree.dir.join(f).exists());
         Ok(exec::action::run_check(&at_base, &base_job, check, mode, voice))
     }
+}
+
+/// Whether the job's run is of an operation a server serves (06.155), as the router serves it, the job's unit's
+/// service runs, and the base can be shown to it (06.156): each changed file of its language was edited in place.
+/// One the change added or deleted cannot be shown: the server reads the disk for which modules exist.
+fn served(exec: &Exec<'_>, job: &Job<'_>, mode: ActionMode, check: &RunCheck, change: &crate::change::Change) -> bool {
+    let Action::Tool { tool, op, args } = mode.action(check) else {
+        return false;
+    };
+    let Some(spec) = exec.tools.spec(tool) else {
+        return false;
+    };
+    let (Some(types), Some(served)) =
+        (spec.serve.as_ref().and_then(|s| s.types.as_ref()), spec.operations.get(op).and_then(|d| d.served.as_ref()))
+    else {
+        return false;
+    };
+    // a whole run asked file by file needs the tool to name its files; a run given files needs a file-by-file ask
+    let asked = match mode {
+        ActionMode::Whole => !served.ask.per_file() || served.files.is_some(),
+        ActionMode::Files => served.ask.per_file(),
+    };
+    let copies = spec.readers.get(op).is_some_and(|r| r.copies.is_some());
+    let watched = |p: &str| {
+        std::path::Path::new(p).extension().and_then(|e| e.to_str()).is_some_and(|e| types.watch.iter().any(|w| w == e))
+    };
+    let moved =
+        change.changed.iter().any(|p| watched(p) && !(change.in_base.contains(p) && change.existing.contains(p)));
+    args.is_empty() && asked && !copies && !moved && exec.types.serving(&job.unit.dir)
+}
+
+/// The change's files as the base has them (06.156): each changed one's base text.
+fn overlay(change: &crate::change::Change) -> Vec<forge_sdk::types::Overlaid> {
+    change
+        .changed
+        .iter()
+        .filter_map(|path| {
+            let text = std::fs::read_to_string(change.base_copy(path)?).ok()?;
+            Some(forge_sdk::types::Overlaid { path: path.clone(), text })
+        })
+        .collect()
 }
 
 /// Whether a job is of a `base: branch` enforcement.
@@ -229,7 +282,7 @@ fn compared(comparison: BaseComparison, f: &forge_core::output::Finding) -> Stri
     }
 }
 
-/// Whether the base tree's run is given the change's files the base does not hold (R213): a function or extension
+/// Whether the base tree's run is given the change's files the base does not hold: a function or extension
 /// reads the unit and sees they are not there, and judges the same places (a deleted or added file's directory); a
 /// tool operation or shell is given only files that exist.
 fn keeps_absent(check: &RunCheck, mode: ActionMode) -> bool {

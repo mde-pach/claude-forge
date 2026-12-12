@@ -1,0 +1,20 @@
+description: "environment: kubernetes: puts namespace: and flux_resource_path: under dashboard: (directly under kubernetes: they are deprecated)."
+scope: {language: yaml, files: [".gitlab-ci.yml", ".gitlab/ci/**/*.yml", ".gitlab/ci/**/*.yaml"]}
+enforce:
+  - ast-grep:
+      rule:
+        kind: block_mapping_pair
+        has: {field: key, regex: "^[\"']?(namespace|flux_resource_path)[\"']?$"}
+        inside:
+          kind: block_mapping
+          inside:
+            kind: block_node
+            inside:
+              kind: block_mapping_pair
+              has: {field: key, regex: "^[\"']?kubernetes[\"']?$"}
+              inside: {kind: block_mapping, inside: {kind: block_node, inside: {kind: block_mapping_pair, has: {field: key, regex: "^[\"']?environment[\"']?$"}}}}
+tests:
+  match:
+    - files: {.gitlab-ci.yml: "deploy:\n  script: ./deploy.sh\n  environment:\n    name: production\n    kubernetes:\n      agent: group/agents:prod\n      namespace: shop\n"}
+  no_match:
+    - files: {.gitlab-ci.yml: "deploy:\n  script: ./deploy.sh\n  environment:\n    name: production\n    kubernetes:\n      agent: group/agents:prod\n      dashboard:\n        namespace: shop\n"}

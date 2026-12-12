@@ -31,3 +31,4 @@ tests:
     - ecosystem: npm
       name: typescript
       version: 5.9.2
+tools: [ngc, tsc]

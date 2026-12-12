@@ -28,9 +28,11 @@ impl<'c> Check<'_, '_, 'c> {
         let mut records = Vec::new();
         let mut runs = Vec::new();
         let mut rewrote = Vec::new();
+        let mut formatted = Vec::new();
         for Planned { job, done, .. } in planned {
             let Some(mut done) = done else { continue };
             rewrote.extend(done.rewrote.iter().map(|r| r.path.clone()));
+            formatted.append(&mut done.formatted);
             attribute(policy, coverage, &job, &mut done);
             if let RuleRun::Skipped(skip) = &done.run
                 && let Some(n) = skip.note(&job.rule.id)
@@ -60,7 +62,7 @@ impl<'c> Check<'_, '_, 'c> {
             output.note(Note::new(NoteKind::NotApplicable, NOT_APPLICABLE).about(NoteSubject::Rule(id.clone())));
         }
         let settlement = self.settle(policy, runs);
-        // The findings that block, then the advice the policy shows (11.25, R179), each in run order.
+        // The findings that block, then the advice the policy shows (11.25), each in run order.
         for wanted in [Disposition::Blocks, Disposition::Advice] {
             for s in settlement.settled.iter().filter(|s| s.disposition == wanted) {
                 output.finding(s.finding.clone());
@@ -70,6 +72,8 @@ impl<'c> Check<'_, '_, 'c> {
         let status = policy.ends(settlement.status());
         rewrote.sort();
         rewrote.dedup();
+        formatted.sort();
+        formatted.dedup();
         RunResult {
             trigger,
             status,
@@ -79,6 +83,7 @@ impl<'c> Check<'_, '_, 'c> {
             checked,
             not_applicable,
             rewrote,
+            formatted,
             hints,
             timings,
         }
