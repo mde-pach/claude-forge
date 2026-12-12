@@ -25,6 +25,7 @@ Invoices for small studios: clients, invoices with their lines, and the totals w
     python -m venv .venv && . .venv/bin/activate
     pip install -e ".[dev]"
     python manage.py migrate
+    python manage.py loaddata sample
     python manage.py runserver
 
 Tests: `pytest`. Formatting and types: `black .`, `isort .`, `mypy .`.
@@ -93,6 +94,7 @@ INSTALLED_APPS = [
 
 ROOT_URLCONF = "ledgerly.urls"
 DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": BASE_DIR / "db.sqlite3"}}
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 USE_TZ = True
 PY
 
@@ -128,6 +130,65 @@ class Line(models.Model):
     quantity = models.PositiveIntegerField(default=1)
     unit_price_cents = models.PositiveIntegerField()
 PY
+mkdir -p invoices/migrations invoices/fixtures
+: > invoices/migrations/__init__.py
+cat > invoices/migrations/0001_initial.py <<'PY'
+import django.db.models.deletion
+from django.db import migrations, models
+
+
+class Migration(migrations.Migration):
+    initial = True
+    dependencies: list[tuple[str, str]] = []
+
+    operations = [
+        migrations.CreateModel(
+            name="Client",
+            fields=[
+                ("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name="ID")),
+                ("name", models.CharField(max_length=200)),
+                ("vat_number", models.CharField(blank=True, max_length=32)),
+            ],
+        ),
+        migrations.CreateModel(
+            name="Invoice",
+            fields=[
+                ("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name="ID")),
+                ("number", models.CharField(max_length=20, unique=True)),
+                ("issued_on", models.DateField()),
+                (
+                    "client",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT, related_name="invoices", to="invoices.client"
+                    ),
+                ),
+            ],
+        ),
+        migrations.CreateModel(
+            name="Line",
+            fields=[
+                ("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name="ID")),
+                ("label", models.CharField(max_length=200)),
+                ("quantity", models.PositiveIntegerField(default=1)),
+                ("unit_price_cents", models.PositiveIntegerField()),
+                (
+                    "invoice",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, related_name="lines", to="invoices.invoice"
+                    ),
+                ),
+            ],
+        ),
+    ]
+PY
+cat > invoices/fixtures/sample.json <<'JSON'
+[
+  {"model": "invoices.client", "pk": 1, "fields": {"name": "Atelier Nord", "vat_number": "FR40123456789"}},
+  {"model": "invoices.invoice", "pk": 1, "fields": {"client": 1, "number": "2026-0001", "issued_on": "2026-10-01"}},
+  {"model": "invoices.line", "pk": 1, "fields": {"invoice": 1, "label": "Logo design", "quantity": 1, "unit_price_cents": 120000}},
+  {"model": "invoices.line", "pk": 2, "fields": {"invoice": 1, "label": "Business cards", "quantity": 3, "unit_price_cents": 4500}}
+]
+JSON
 commit "2026-10-02T10:12:00+02:00" "Clients, invoices and their lines"
 
 cat > invoices/totals.py <<'PY'
