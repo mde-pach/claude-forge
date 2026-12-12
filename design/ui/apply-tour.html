@@ -106,7 +106,7 @@ function frame(){
  const tot=N+1,pos=st.tools?N+st.tool.reduce((a,b)=>a+b,0)/T.length:st.front;
  const w=COLS-8,fl=Math.round(w*pos/tot);put(1,1,'━'.repeat(fl),'e');put(1+fl,1,'━'.repeat(w-fl),'d');put(w+3,1,String(Math.round(100*pos/tot)).padStart(3)+'%','d');
  box(0,2,SW,VH-3,'Steps');const L=items(),h=VH-6,at=L.findIndex(x=>same(x,st.f));
- if(at<st.top+1)st.top=Math.max(0,at-1);if(at>st.top+h-2)st.top=Math.min(L.length-h,at-h+2);st.top=Math.max(0,Math.min(st.top,Math.max(0,L.length-h)));
+ if(at<st.top+2)st.top=Math.max(0,at-2);if(at>st.top+h-3)st.top=Math.min(L.length-h,at-h+3);st.top=Math.max(0,Math.min(st.top,Math.max(0,L.length-h)));
  L.slice(st.top,st.top+h).forEach((x,k)=>{const y=4+k,viewed=!st.tools&&same(x,st.f);if(viewed)fill(1,y,SW-2,'cur');
   if(x.t==='h'){const stage=st.tools?2:(st.front>=NP?1:0);put(2,y,x.s,x.k===stage?'eb':x.k<stage?'g':'d');return;}
   if(x.t==='b')return;
@@ -117,7 +117,7 @@ function frame(){
   const ans=a?(n<NP?CH[a.k][0]:(a.k===0?(S[n-NP].proposal?'added':'accepted'):'skipped')):'';
   const mark=a?(n>=NP&&a.k===1?'–':'✓'):front?'●':'○',mc=a?(n>=NP&&a.k===1?'d':'g'):front?'e':'d';
   put(2,y,mark,viewed?'cur':mc);put(4,y,pad(name,15),viewed?'cur':(a||front?'':'d'));if(ans)put(20,y,pad(ans,9),viewed?'cur':(n<NP?CH[a.k][2]:mc));});
- if(L.length>h){const b=Math.max(1,Math.round(h*h/L.length)),o=Math.round((h-b)*st.top/(L.length-h));for(let k=0;k<h;k++)put(SW-1,4+k,k>=o&&k<o+b?'█':'│',k>=o&&k<o+b?'e':'d');}}
+ const real=x=>'prst'.includes(x.t),above=L.slice(0,st.top+1).filter(real).length,below=L.slice(st.top+h-1).filter(real).length;if(above){fill(1,4,SW-2,'');put(1,4,pad(`  ▲ ${above} more`,SW-2),'d');}if(below){fill(1,3+h,SW-2,'');put(1,3+h,pad(`  ▼ ${below} more`,SW-2),'d');}}
 function choices(x,y,sel,labels){labels.forEach((l,k)=>{const t=` ${l} `;put(x,y,t,k===sel?'sel':'opt');x+=t.length+2;});}
 function askBlock(x,y,W){choices(x,y,2,CH.map(c=>c[1]));y+=2;put(x,y,'Why off? ','y');put(x+9,y,st.reason+'▍','w');put(x,y+1,'kept in forge.yaml beside the decision','d');}
 function render(){blank();frame();const x=MX+2,W=MW-4,f=st.f;
@@ -131,8 +131,8 @@ function render(){blank();frame();const x=MX+2,W=MW-4,f=st.f;
   put(x,y,'How','d');put(x+8,y++,pad(HOW[d.how]||d.how,W-8),'');put(x,y,'From','d');put(x+8,y++,pad(d.f,W-8),'d');
   put(x,y,'More','d');put(x+8,y++,pad('examples: forge explain '+id,W-8),'d');y++;
   put(x,y++,'Who should this rule bind?','w');
-  if(st.ask)askBlock(x,y,W);else{choices(x,y,st.cur,CH.map(c=>c[1]));y+=2;put(x,y,st.rd[f.i][f.j]?'Set on this rule; its pack says '+CH[packK(f.i)][0]+'.':'Follows '+p.name+' ('+CH[packK(f.i)][0]+'). Choosing another sets this rule alone.','d');}
-  keys='↑↓ steps and rules   ← → choose   enter back to where you were';}
+  if(st.ask)askBlock(x,y,W);else{choices(x,y,st.cur,CH.map(c=>c[1]));y+=2;put(x,y,st.rd[f.i][f.j]?'Set on this rule; its pack says '+CH[packK(f.i)][0]+'.':'Follows '+p.name+' ('+CH[packK(f.i)][0]+'). ← → sets this rule alone.','d');}
+  keys='↑↓ steps and rules   ← → choose   enter next rule';}
  else if(f.t==='p'){const p=P[f.i],k=st.cur;
   box(MX,2,MW,VH-3,(p.up!==undefined?P[p.up].name+' › ':'')+p.name,'e',`pack ${f.i+1} of ${NP}`);let y=4;
   wrap(p.does,W).forEach(l=>put(x,y++,l,''));y++;put(x,y,'Here because','d');put(x+14,y++,pad(p.why,W-14),'');
@@ -154,7 +154,7 @@ new ResizeObserver(fit).observe(term);
 function setAnswer(n,k,why){if(n<NP)st.pick[n]=why?{k,why}:{k};else st.sp[n-NP]=k;}
 function setRule(i,j,k,why){st.rd[i][j]=k===packK(i)?null:(why?{k,why}:{k});}
 function goFront(){if(st.front>=N){st.tools=true;tick();}else focus(st.front<NP?{t:'p',i:st.front}:{t:'s',n:st.front-NP});}
-function confirm(why){const f=st.f;if(f.t==='r'){setRule(f.i,f.j,st.cur,why);goFront();return;}setAnswer(stepOf(f),st.cur,why);while(st.front<N&&answerOf(st.front))st.front++;goFront();}
+function confirm(why){const f=st.f;if(f.t==='r'){setRule(f.i,f.j,st.cur,why);focus(f.j+1<P[f.i].r.length?{t:'r',i:f.i,j:f.j+1}:{t:'p',i:f.i});return;}setAnswer(stepOf(f),st.cur,why);while(st.front<N&&answerOf(st.front))st.front++;goFront();}
 function acceptRest(){for(let n=st.front;n<N;n++)if(!answerOf(n))setAnswer(n,defaultOf(n));st.front=N;goFront();}
 function tick(){const t=setInterval(()=>{st.tool=st.tool.map((f,i)=>Math.min(1,f+.045+i*.012));draw();if(st.tool.every(f=>f>=1)){clearInterval(t);setTimeout(()=>{st.done=true;draw();},500);}},110);}
 function summary(){const c={};P.forEach((p,i)=>p.r.forEach((_,j)=>{const n=CH[ruleK(i,j)][1].toLowerCase();c[n]=(c[n]||0)+1;}));
