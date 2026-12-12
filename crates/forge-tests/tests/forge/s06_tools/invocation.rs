@@ -196,3 +196,55 @@ fn s06_52_c_a_rule_whose_codes_are_all_newer_than_the_projects_release_is_inacti
 
     p.forge(["status"]).success().stdout_has("the project's ruff is 0.6.2; S307 needs ruff 99.0.0 or later");
 }
+
+/// Every code the bundled ruff dates (`codes.<code>.since`, `codes.renames`): the ones whose name or presence
+/// depends on the release.
+fn bundled_ruff_dated_codes() -> Vec<String> {
+    let codes = bundled_tool(RUFF)["codes"].clone();
+    let mut out: Vec<String> = codes
+        .as_object()
+        .into_iter()
+        .flat_map(|m| m.keys())
+        .filter(|k| !matches!(k.as_str(), "list" | "renames"))
+        .cloned()
+        .collect();
+    let renamed = codes["renames"].as_array().into_iter().flatten().filter_map(|r| r["code"].as_str());
+    out.extend(renamed.map(str::to_owned));
+    out.sort();
+    out.dedup();
+    out
+}
+
+#[test]
+fn s06_52_d_the_config_forge_writes_for_each_bundled_ruff_code_is_one_older_ruff_releases_accept() {
+    // 06.52/06.54 on the real tool: whatever release a project has, each dated code Forge writes is a stable rule
+    // of that release under that release's name (a preview one would only warn and check nothing), or is left out.
+    // Releases around the boundaries the codes are dated by.
+    let codes = bundled_ruff_dated_codes();
+    let codes: Vec<&str> = codes.iter().map(String::as_str).collect();
+    for version in ["0.1.4", "0.4.10", "0.6.2", "0.7.4", "0.9.10", "0.11.13", "0.12.12", "0.14.10"] {
+        let p = Project::new();
+        p.pack(&Pack::new("t").rule("ruff", ruff_rule(&codes, json!({}))));
+        p.file(".gitignore", ".venv/\n");
+        p.file(
+            "pyproject.toml",
+            &format!(
+                "[project]\nname = \"app\"\nversion = \"0.1.0\"\n\n[dependency-groups]\ndev = [\"ruff=={version}\"]\n"
+            ),
+        );
+        p.file("ruff.toml", "line-length = 100\n");
+        p.file("app.py", "x = 1\n");
+        p.uv(["venv", "--quiet", "--python", "3.12", ".venv"]).run().success();
+        p.uv(["pip", "install", "--quiet", "--python", ".venv", &format!("ruff=={version}")]).run().success();
+
+        p.apply();
+
+        let run = p.program(p.path(".venv/bin/ruff")).args(["check", "--no-cache", "."]).run();
+        assert!(
+            !run.stderr.contains("error") && !run.stderr.contains("warning:") && matches!(run.code, 0 | 1),
+            "ruff {version} does not take Forge's config as it is:\n{}\n{}",
+            run.stderr,
+            p.read(".forge/tools/ruff.toml"),
+        );
+    }
+}
