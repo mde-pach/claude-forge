@@ -2,3 +2,33 @@ description: UI built from shadcn/ui components copied into the project.
 when:
   # the shadcn CLI's configuration
   content: {files: [components.json, "*/components.json", "*/*/components.json"], pattern: 'ui\.shadcn\.com/schema|^\s*"tailwind"\s*:\s*\{'}
+migrations:
+  - name: shadcn-tailwind-4
+    from: shadcn/ui components on Tailwind CSS 3
+    to: shadcn/ui components on Tailwind CSS 4
+    when:
+      dep: {ecosystem: npm, name: tailwindcss, version: "<4.0.0"}
+    guide: |
+      First move Tailwind itself (the tailwind pack's `tailwind-4` guide, `npx @tailwindcss/upgrade`), then the
+      components; the old components keep working until they are changed:
+      - CSS variables: move `:root` and `.dark` out of `@layer base`, wrap their values in `hsl()`, make the block
+        `@theme inline` and drop the `hsl()` wrappers inside it; charts then use `var(--chart-1)`, not `hsl(var(--chart-1))`.
+      - `w-4 h-4` becomes `size-4`; update `@radix-ui/*`, cmdk, lucide-react, recharts, tailwind-merge and clsx.
+      - With React 19, the `remove-forward-ref` codemod (reactjs/react-codemod) turns `React.forwardRef` into
+        `React.ComponentProps` props; each primitive gets a `data-slot` attribute.
+      - `tailwindcss-animate` is replaced by `tw-animate-css` (`@import "tw-animate-css";` in the global CSS).
+    sources:
+      - "https://ui.shadcn.com/docs/tailwind-v4"
+      - "https://tailwindcss.com/docs/upgrade-guide"
+  - name: tw-animate-css
+    from: tailwindcss-animate
+    to: tw-animate-css
+    when:
+      all:
+        - dep: {ecosystem: npm, name: tailwindcss-animate}
+        - dep: {ecosystem: npm, name: tailwindcss, version: ">=4.0.0"}
+    guide: |
+      shadcn/ui deprecated `tailwindcss-animate` in favour of `tw-animate-css`:
+      - Remove `tailwindcss-animate` from the dependencies and `@plugin 'tailwindcss-animate';` from the global CSS.
+      - Install `tw-animate-css` as a dev dependency and add `@import "tw-animate-css";` to the global CSS.
+    sources: ["https://ui.shadcn.com/docs/tailwind-v4"]

@@ -3,3 +3,36 @@ when:
   any:
     - files: [nx.json]
     - dep: {ecosystem: npm, name: nx}
+norms:
+  - text: |
+      Nx and its `@nx/*` plugins are upgraded with `nx migrate` then `nx migrate --run-migrations`, never by editing their versions by hand; they stay on one version, and a plugin is added with `nx add <plugin>`.
+migrations:
+  - name: nx-23
+    from: Nx 22 or older
+    to: Nx 23
+    when:
+      dep: {ecosystem: npm, name: nx, version: "<23.0.0"}
+    guide: |
+      Upgrade one major at a time (what Nx recommends): `nx migrate <next major>` updates package.json and writes
+      migrations.json without touching code; install, review migrations.json, then `nx migrate --run-migrations`;
+      delete migrations.json when every branch has it. Community plugins: `nx migrate <plugin>`.
+      Nx 23 deprecates per-tool executors (`@nx/jest:jest`, `@nx/cypress:cypress`, …) for inferred plugins, the
+      `composePlugins`/`withNx` helpers, `'self'`/`'dependencies'` in `dependsOn` and ESLint 8.
+    sources:
+      - "https://nx.dev/docs/features/automate-updating-dependencies"
+      - "https://nx.dev/blog/nx-23-release"
+  - name: nx-24
+    from: Nx 23
+    to: Nx 24
+    when:
+      dep: {ecosystem: npm, name: nx, version: ">=23.0.0 <24.0.0"}
+    guide: |
+      `nx migrate latest`, install, then `nx migrate --run-migrations`; most removals ship with a migration.
+      - Nx 24 removes the 35 executors deprecated in 23: the migration converts their targets to inferred tasks
+        (or run `npx nx g infer-targets` on 23 first, at your pace).
+      - `composePlugins`, `withNx`, `withWeb`, `withReact`, `nxViteTsPaths` and `nxCopyAssetsPlugin` are removed
+        (the migrations rewrite the configs); Nx's own Module Federation support is removed.
+      - `nx watch --includeDependentProjects` is `--includeDependencies`; `@nx/remix` is deprecated (gone in 25).
+    sources:
+      - "https://nx.dev/blog/nx-24-release"
+      - "https://nx.dev/docs/features/automate-updating-dependencies"

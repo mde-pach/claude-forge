@@ -104,7 +104,7 @@ fn s05_107_c_a_pack_s_migration_holds_where_its_condition_does() {
 }
 
 #[test]
-fn s05_107_d_an_eslint_8_project_is_pointed_to_eslint_9_and_its_flat_config_rules_step_aside() {
+fn s05_107_d_an_eslint_8_project_is_pointed_to_the_current_eslint_and_its_flat_config_rules_step_aside() {
     let p = Project::new();
     p.file("package.json", &package_json(&[("eslint", "8.57.0"), ("typescript", "5.6.3")]));
     p.file("tsconfig.json", "{}\n");
@@ -113,7 +113,7 @@ fn s05_107_d_an_eslint_8_project_is_pointed_to_eslint_9_and_its_flat_config_rule
     p.apply();
 
     let norms = ".claude/rules/forge-typescript-eslint.md";
-    p.assert_file_has(norms, "This project uses eslint before 9.0.0; Forge prefers eslint 9.0.0.");
+    p.assert_file_has(norms, "This project uses eslint before 9.0.0; Forge prefers eslint 10.0.0.");
     p.assert_file_has(norms, "claude-forge use migrate-eslint-before-9");
     use_guide(&p, "migrate-eslint-before-9")
         .success()
@@ -216,6 +216,7 @@ fn s05_107_i_bundled_packs_hold_for_older_releases_and_give_their_move() {
             ("astro", "5.0.0"),
             ("express", "4.21.2"),
             ("fastify", "4.28.1"),
+            ("hono", "4.7.0"),
             ("jest", "29.7.0"),
             ("langchain", "0.3.37"),
             ("mongoose", "8.9.0"),
@@ -228,8 +229,10 @@ fn s05_107_i_bundled_packs_hold_for_older_releases_and_give_their_move() {
             ("storybook", "8.6.0"),
             ("svelte", "4.2.19"),
             ("tailwindcss", "3.4.17"),
+            ("@trpc/server", "10.45.2"),
             ("turbo", "1.13.4"),
             ("typescript", "5.9.2"),
+            ("vite", "7.1.0"),
             ("vitest", "3.0.0"),
             ("wrangler", "3.114.0"),
             ("zustand", "4.5.5"),
@@ -250,6 +253,7 @@ fn s05_107_i_bundled_packs_hold_for_older_releases_and_give_their_move() {
         ("astro-6", "upgrade-to/v6"),
         ("express-5", "migrating-5"),
         ("fastify-5", "Migration-Guide-V5"),
+        ("hono-5", "docs/MIGRATION.md"),
         ("jest-30", "upgrading-to-jest30"),
         ("langchain-1", "langchain-v1"),
         ("mongoose-9", "migrating_to_9"),
@@ -260,8 +264,10 @@ fn s05_107_i_bundled_packs_hold_for_older_releases_and_give_their_move() {
         ("storybook-9", "9/migration-guide"),
         ("svelte-5", "v5-migration-guide"),
         ("tailwind-4", "upgrade-guide"),
+        ("trpc-11", "migrate-from-v10-to-v11"),
         ("turbo-2", "turbo-2-0"),
         ("typescript-6", "announcing-typescript-6-0"),
+        ("vite-8", "vite.dev/guide/migration"),
         ("vitest-4", "v4.vitest.dev"),
         ("wrangler-4", "update-v3-to-v4"),
         ("zustand-5", "migrating-to-v5"),
@@ -314,4 +320,34 @@ fn s05_107_i_bundled_packs_hold_for_older_releases_and_give_their_move() {
     ] {
         use_guide(&pypi, &format!("migrate-{name}")).success().stdout_has(source);
     }
+}
+
+#[test]
+fn s05_107_j_a_move_keyed_on_a_detected_fact_or_a_file_line_reaches_only_the_projects_that_have_it() {
+    // Yarn 1 (a yarn.lock, no .yarnrc.yml) is pointed to Berry; a Berry project is not. An end-of-life line in .nvmrc
+    // and a Manifest V2 extension get their moves from file content alone.
+    let classic = Project::new();
+    classic.file("package.json", &package_json(&[("typescript", "5.9.2")]));
+    classic.file("yarn.lock", "# yarn lockfile v1\n");
+    classic.file("tsconfig.json", "{}\n");
+    classic.file(".nvmrc", "18\n");
+    classic.file("manifest.json", "{\n  \"manifest_version\": 2,\n  \"name\": \"x\"\n}\n");
+
+    classic.apply();
+
+    use_guide(&classic, "migrate-yarn-berry").success().stdout_has("yarn set version berry");
+    use_guide(&classic, "migrate-node-lts").success().stdout_has("https://nodejs.org/en/about/previous-releases");
+    use_guide(&classic, "migrate-mv2-to-mv3").success().stdout_has("background.service_worker");
+
+    let berry = Project::new();
+    berry.file("package.json", &package_json(&[("typescript", "5.9.2")]));
+    berry.file("yarn.lock", "__metadata:\n  version: 8\n");
+    berry.file(".yarnrc.yml", "nodeLinker: node-modules\n");
+    berry.file("tsconfig.json", "{}\n");
+    berry.file(".nvmrc", "24\n");
+
+    berry.apply();
+
+    use_guide(&berry, "migrate-yarn-berry").exit(1).stderr_has("No capability named");
+    use_guide(&berry, "migrate-node-lts").exit(1).stderr_has("No capability named");
 }

@@ -8,3 +8,21 @@ norms:
       Peer dependency conflicts are resolved, not hidden: `--legacy-peer-deps` and `--force` are not set in `.npmrc`; as install flags, like `npm audit fix --force`, they are the user's decision.
   - text: |
       Dependencies come from the registry: no git, GitHub or tarball URL specs, and no `allow-git=all` / `allow-remote=all`.
+migrations:
+  - name: npm-12
+    from: npm 11 or older (the packageManager pin)
+    to: npm 12
+    when:
+      dep: {ecosystem: npm, name: npm, version: "<12.0.0"}
+    guide: |
+      npm 12 needs Node ^22.22.2, ^24.15.0 or 26+. Prepare on npm 11.16+, where its changes are warnings:
+      `npm approve-scripts --allow-scripts-pending` lists the dependencies with install scripts; which to approve
+      is the user's decision (committed to package.json `allowScripts`). On 12:
+      - Dependency install scripts (and node-gyp builds) are blocked unless allowed.
+      - `allow-git` and `allow-remote` default to `none`: git and tarball-URL dependencies need an explicit allow.
+      - Unknown, abbreviated and single-hyphen multi-letter CLI flags are errors (unknown `.npmrc` keys still warn).
+      - `npm-shrinkwrap.json` is ignored (rename it `package-lock.json`); `npm view --json` always prints an array;
+        the root `preinstall` runs before dependencies are installed.
+    sources:
+      - "https://github.blog/changelog/2026-06-24-upcoming-breaking-changes-for-npm-v12/"
+      - "https://github.com/npm/cli/releases/tag/v12.0.0"

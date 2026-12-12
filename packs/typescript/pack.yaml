@@ -45,6 +45,29 @@ migrations:
         `npx tsc` is then 7.0 and `tsc6` is 6.0.
       - Template literal types keep Unicode code points.
     sources: ["https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/"]
+  # EOL lines on 2026-12-12 (nodejs/Release schedule.json): 0-21, 23 and 25; 22 ends 2027-04-30 (then add 22)
+  - name: node-lts
+    from: an end-of-life Node.js line
+    to: a supported Node.js LTS line (22, 24 or 26)
+    when:
+      any:
+        # .nvmrc / .node-version naming an EOL line (20, v20.11.1, 18.x) or its LTS codename
+        - content: {files: [.nvmrc, .node-version], pattern: '^\s*v?([0-9]|1[0-9]|2[0135])(\.[0-9x*]+){0,2}\s*$'}
+        - content: {files: [.nvmrc, .node-version], pattern: '^\s*lts/(argon|boron|carbon|dubnium|erbium|fermium|gallium|hydrogen|iron)\s*$'}
+        # package.json engines.node pinned to an EOL line (20, ^20.11, ~18, 20.x); ">=20" is a floor, not a pin
+        - content: {files: [package.json], pattern: '^\s*"node"\s*:\s*"\s*[\^~=]?\s*v?([0-9]|1[0-9]|2[0135])(\.[0-9x*]+){0,2}\s*"'}
+    guide: |
+      The project pins a Node.js line that gets no more security fixes; production runs Active or Maintenance LTS only.
+      - Move one LTS at a time (20 → 22 → 24 → 26) with nodejs.org's migration guides; their codemods run as
+        `npx codemod run @nodejs/<name>` (20 → 22: `import-assertions-to-attributes`, `crypto-createcipheriv-migration`).
+      - 22 → 24: OpenSSL 3.5 at security level 2 rejects RSA/DSA/DH keys under 2048 bits; native addons rebuild for V8 13.6.
+      - Update `.nvmrc` / `.node-version`, `engines.node` and the CI matrix together (the node-version-file rule
+        checks they agree).
+    sources:
+      - "https://nodejs.org/en/about/previous-releases"
+      - "https://github.com/nodejs/Release"
+      - "https://nodejs.org/en/blog/migrations/v20-to-v22"
+      - "https://nodejs.org/en/blog/migrations/v22-to-v24"
 code:
   - kind: check
     name: snapshot-stale

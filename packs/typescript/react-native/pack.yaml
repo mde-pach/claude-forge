@@ -1,3 +1,20 @@
 description: React Native apps.
 when:
   dep: {ecosystem: npm, name: react-native}
+migrations:
+  - name: rn-new-architecture
+    from: React Native before 0.82 (Legacy Architecture available)
+    to: React Native 0.82 or later (New Architecture only)
+    when:
+      dep: {ecosystem: npm, name: react-native, version: "<0.82.0"}
+    guide: |
+      From 0.82 the New Architecture is the only one: `newArchEnabled=false` (Android) and `RCT_NEW_ARCH_ENABLED=0`
+      (iOS) are ignored. The official path:
+      - Move to React Native 0.81 (Expo SDK 54) first, the last releases with the Legacy Architecture; apply each
+        version's template diff (the rn-upgrade-helper-diff capability; in an Expo app, upgrade the SDK instead).
+      - Enable the New Architecture on 0.81 and check the app works; `npx expo-doctor` checks the dependencies
+        against React Native Directory.
+      - Then upgrade to 0.82 or later. A third-party library that blocks the move is raised with its maintainers.
+    sources:
+      - "https://reactnative.dev/blog/2025/10/08/react-native-0.82"
+      - "https://docs.expo.dev/guides/new-architecture/"

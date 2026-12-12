@@ -55,7 +55,29 @@ versions:
         - "https://eslint.org/docs/latest/use/migrate-to-9.0.0"
   ranges:
     - from: "9.0.0"
-      source: "eslint CHANGELOG.md v9.0.0: flat config is default (#17748); v10.0.0: remove eslintrc support (#20037)"
+      to: "10.0.0"
+      source: "eslint CHANGELOG.md v9.0.0: flat config is default (#17748)"
+      ops:
+        "lint": [--max-warnings=0, --ignore-pattern, .forge/]
+        "lint-files": [--format, json, --no-warn-ignored, --no-error-on-unmatched-pattern, '{files}']
+        "lint-json": [--format, json, --no-warn-ignored, '{files}']
+        "settings": [--print-config, '{args}']
+      # ESLint 9 is EOL since 2026-08-06 (eslint.org/version-support)
+      migration:
+        guide: |
+          ESLint 10 needs Node 20.19+, 22.13+ or 24+. `npx codemod @eslint/v9-to-v10` removes the legacy flags and
+          fixes custom rules and API use; review it, then:
+          - eslint.config.* is looked up from each linted file's directory upwards, not from the cwd: pass
+            `--config` for the old behaviour; eslintrc (`ESLINT_USE_FLAT_CONFIG=false`) is gone.
+          - `/* eslint-env */` comments are errors: remove them, declare globals in the config.
+          - `eslint:recommended` adds `no-unassigned-vars`, `no-useless-assignment` and `preserve-caught-error`;
+            JSX references are tracked, so `no-unused-vars`/`no-undef` may report new findings in JSX files.
+          - A TypeScript config file needs jiti 2.2+; `no-shadow-restricted-names` reports `globalThis`.
+        sources:
+          - "https://eslint.org/docs/latest/use/migrate-to-10.0.0"
+          - "https://eslint.org/version-support/"
+    - from: "10.0.0"
+      source: "eslint CHANGELOG.md v10.0.0: remove eslintrc support (#20037); eslint.org/docs/latest/use/migrate-to-10.0.0"
       ops:
         "lint": [--max-warnings=0, --ignore-pattern, .forge/]
         "lint-files": [--format, json, --no-warn-ignored, --no-error-on-unmatched-pattern, '{files}']

@@ -1,5 +1,32 @@
-description: Chrome and Chromium browser extensions (Manifest V3), plain or built with CRXJS, WXT or Plasmo.
+description: Chrome and Chromium browser extensions (Manifest V3; a Manifest V2 one is pointed to V3), plain or built with CRXJS, WXT or Plasmo.
 when:
   any:
     - content: {files: ["manifest.json", "src/manifest.json", "public/manifest.json", "extension/manifest.json"], pattern: ^\s*"manifest_version"\s*:\s*3\b}
+    # Manifest V2: Chrome no longer runs it; the move to V3 is a guide
+    - content: {files: ["manifest.json", "src/manifest.json", "public/manifest.json", "extension/manifest.json"], pattern: ^\s*"manifest_version"\s*:\s*2\b}
     - dep: {ecosystem: npm, name: ['@crxjs/vite-plugin', wxt, plasmo]}
+migrations:
+  - name: mv2-to-mv3
+    from: Manifest V2
+    to: Manifest V3
+    when:
+      content: {files: ["manifest.json", "src/manifest.json", "public/manifest.json", "extension/manifest.json"], pattern: ^\s*"manifest_version"\s*:\s*2\b}
+    guide: |
+      Chrome 139 removed Manifest V2 support and the Web Store removed the remaining V2 extensions; migrate
+      without adding features (new permissions disable the extension until accepted). The Extension Manifest
+      Converter gives a start. Then:
+      - Manifest: `"manifest_version": 3`; host match patterns move from `permissions` to `host_permissions`;
+        `web_accessible_resources` becomes objects mapping resources to `matches`; `browser_action`/`page_action` become `action`.
+      - Background: `background.scripts` becomes one `background.service_worker` (drop `persistent`); state is
+        persisted, not kept in globals; timers become alarms; DOM and `window` work moves to an offscreen document.
+      - `tabs.executeScript()`/`insertCSS()` move to `scripting.*` (with host permissions or `activeTab`).
+      - Blocking `webRequest` listeners become `declarativeNetRequest` rules (`webRequestBlocking` becomes `declarativeNetRequest`).
+      - No remotely hosted code and no `eval()`/`new Function()`: bundle all JS, Wasm and CSS (eval only in sandboxed iframes).
+    sources:
+      - "https://developer.chrome.com/docs/extensions/develop/migrate"
+      - "https://developer.chrome.com/docs/extensions/develop/migrate/mv2-deprecation-timeline"
+      - "https://developer.chrome.com/docs/extensions/develop/migrate/manifest"
+      - "https://developer.chrome.com/docs/extensions/develop/migrate/to-service-workers"
+      - "https://developer.chrome.com/docs/extensions/develop/migrate/api-calls"
+      - "https://developer.chrome.com/docs/extensions/develop/migrate/blocking-web-requests"
+      - "https://developer.chrome.com/docs/extensions/develop/migrate/improve-security"

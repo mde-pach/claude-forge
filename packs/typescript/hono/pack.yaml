@@ -10,3 +10,26 @@ norms:
       `cors()` with `credentials: true` names its origins; never `origin: "*"` or a function returning the origin it receives (`(origin) => origin`, `o => o ?? ""`) with credentials.
   - text: |
       `raw()` from `hono/html` is not built from a template or concatenation (or a variable built from one); the `html` tag escapes values.
+  - text: |
+      Hono 5: runtime adapters come from their own packages (`@hono/bun`, `@hono/aws-lambda`, `@hono/cloudflare-workers`, `@hono/vercel`, …), not `hono/<runtime>` subpaths.
+    when:
+      dep: {ecosystem: npm, name: hono, version: ">=5.0.0"}
+migrations:
+  - name: hono-5
+    from: Hono 4
+    to: Hono 5
+    when:
+      dep: {ecosystem: npm, name: hono, version: "<5.0.0"}
+    guide: |
+      Hono 5 is ESM only and needs Node 22.12+ on Node; TypeScript needs `moduleResolution` `bundler`, `node16` or
+      `nodenext` (`node`/`node10` cannot resolve `hono/cookie` and the other subpaths).
+      - Runtime adapters moved out: `hono/bun`, `hono/aws-lambda`, `hono/cloudflare-workers`, `hono/vercel`, … are
+        imported from `@hono/bun`, `@hono/aws-lambda`, … (installed separately); `hono/cloudflare-pages` is removed.
+      - `c.req.json()` returns `unknown` and `c.req.query()` values may be `undefined`; `c.json(undefined)` throws.
+      - A non-Error thrown in a handler goes to `onError` (500) with the value in `err.cause`.
+      - Signed cookies now sign the cookie name: v4-signed cookies fail verification and are set again.
+      - Removed: `app.mount()` (use `mount()` from `hono/mount`), `app.fire()`, `req.matchedRoutes`/`req.routePath`
+        (use `hono/route`); `/x*y` mid-segment wildcards and `/files/*/:name?` routes changed.
+    sources:
+      - "https://github.com/honojs/hono/blob/main/docs/MIGRATION.md"
+      - "https://github.com/honojs/hono/releases/tag/v5.0.0"
