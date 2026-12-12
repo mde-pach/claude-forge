@@ -373,7 +373,8 @@ fn s05_82_a_setup_waits_for_the_packages_the_project_does_not_declare_and_forge_
     let status = p.status_text();
     assert!(status.contains("acme/add-ruff: waiting for development dependencies"), "{status}");
 
-    p.file("pyproject.toml", &format!("{PYPROJECT}\n[dependency-groups]\ndev = [\"ruff>=0.1\"]\n"));
+    // a ruff Forge covers: below its span the setup, which adds ruff, is set aside (06.158)
+    p.file("pyproject.toml", &format!("{PYPROJECT}\n[dependency-groups]\ndev = [\"ruff>=0.6\"]\n"));
     p.apply();
 
     p.assert_file_has("conf.toml", "ok = true");
