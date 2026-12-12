@@ -700,7 +700,9 @@ fn unchecked(n: usize) -> Pack {
     let mut pack = Pack::new("t");
     for i in 1..=n {
         let tool = format!("g{i}");
-        pack = pack.tool(&tool, forge_tests::gg::unavailable()).rule(&format!("r{i}"), forge_tests::gg::run_rule(&tool, "lint"));
+        pack = pack
+            .tool(&tool, forge_tests::gg::unavailable())
+            .rule(&format!("r{i}"), forge_tests::gg::run_rule(&tool, "lint"));
     }
     pack
 }
@@ -797,10 +799,19 @@ fn s11_44_apply_never_writes_the_status_line_setting() {
 fn s11_45_progress_names_the_states_in_order() {
     let p = ready(&[pack()]);
     let status = p.status_json();
-    let states: Vec<&str> = status["progress"].as_array().map(|a| a.iter().filter_map(|s| s["state"].as_str()).collect()).unwrap_or_default();
+    let states: Vec<&str> = status["progress"]
+        .as_array()
+        .map(|a| a.iter().filter_map(|s| s["state"].as_str()).collect())
+        .unwrap_or_default();
     assert_eq!(
         states,
-        ["every rule decided", "every setup complete", "every audit satisfied", "every move taken or declined", "commit check on"]
+        [
+            "every rule decided",
+            "every setup complete",
+            "every audit satisfied",
+            "every move taken or declined",
+            "commit check on"
+        ]
     );
     let decided = &status["progress"][0];
     assert_eq!(decided["holds"], false, "{decided}");

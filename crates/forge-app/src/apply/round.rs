@@ -194,8 +194,9 @@ pub(super) fn round(
         let report = crate::status::report_of(&a, crate::status::HookNotes::Leave, &crate::audit::run(&a));
         totals.not_enforced = report.not_enforced();
     }
-    let asks_here = a.prepared.changes.changes().iter().any(|c| matches!(c.consent, Consent::Proposal(_) | Consent::Confirm))
-        || !a.setups.is_empty();
+    let asks_here =
+        a.prepared.changes.changes().iter().any(|c| matches!(c.consent, Consent::Proposal(_) | Consent::Confirm))
+            || !a.setups.is_empty();
     if asks_here {
         totals.stage(ctx, flags, super::ask::YOUR_FILES);
     }

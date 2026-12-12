@@ -165,7 +165,9 @@ pub(crate) fn unchecked(n: usize) -> forge_tests::Pack {
     let mut pack = forge_tests::Pack::new("t");
     for i in 1..=n {
         let tool = format!("g{i}");
-        pack = pack.tool(&tool, forge_tests::gg::unavailable()).rule(&format!("r{i}"), forge_tests::gg::run_rule(&tool, "lint"));
+        pack = pack
+            .tool(&tool, forge_tests::gg::unavailable())
+            .rule(&format!("r{i}"), forge_tests::gg::run_rule(&tool, "lint"));
     }
     pack
 }

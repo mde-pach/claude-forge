@@ -207,9 +207,7 @@ fn what_they_are(plan: &Plan<'_, '_>, pack: &str, ids: &[RuleId]) -> String {
         .into_iter()
         .find(|(id, _)| id.to_string() == pack)
         .and_then(|(_, state)| match state {
-            forge_model::PackState::Active { cause, .. } => {
-                Some(crate::report::sources::active_reasons(units, cause))
-            }
+            forge_model::PackState::Active { cause, .. } => Some(crate::report::sources::active_reasons(units, cause)),
             forge_model::PackState::Inactive(_) => None,
         })
         .unwrap_or_default();
@@ -262,7 +260,9 @@ pub(super) fn review_new_rules(
         ctx.out.tell(&stage(NEW_RULES));
     }
     let mut lines = vec![format!("{} rules new since the last apply, bound by their pack's decision:", new.len())];
-    lines.extend(new.iter().map(|(id, pack, decision, description)| format!("  {id} ({pack}: {decision}): {description}")));
+    lines.extend(
+        new.iter().map(|(id, pack, decision, description)| format!("  {id} ({pack}: {decision}): {description}")),
+    );
     ctx.out.tell(&lines.join("\n"));
     let ids: Vec<String> = new.iter().map(|(id, ..)| id.to_string()).collect();
     let mut out = Vec::new();

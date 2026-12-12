@@ -34,8 +34,8 @@ pub use crate::hook::decide::{EnvFile, Rewake, Settings, Terminal};
 pub use crate::hook::error::HookError;
 pub use crate::hook::event::EventName;
 pub use crate::hook::notes::NoteStore;
-pub use crate::hook::statusline::statusline;
 pub use crate::hook::scope::Level;
+pub use crate::hook::statusline::statusline;
 pub use crate::host::wire::Emitted;
 
 use crate::hook::decide::{Ctx, Fixed, decide};
