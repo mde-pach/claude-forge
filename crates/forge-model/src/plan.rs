@@ -143,11 +143,18 @@ pub struct SpanMiss<'c> {
     pub to: Option<&'c forge_core::version::Version>,
     /// The tool that needs this one (a language) from `from` (`needs`); `None`: the span is the tool's own.
     pub needed_by: Option<&'c ToolId>,
+    /// The codes a rule runs of the tool, all of them newer than the unit's version (06.52): `from` is the oldest
+    /// release that has the first; empty: the span is the tool's.
+    pub codes: Vec<&'c str>,
 }
 
 impl std::fmt::Display for SpanMiss<'_> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let (tool, version, from) = (self.tool, &self.version, self.from);
+        if let [first, rest @ ..] = self.codes.as_slice() {
+            let more = if rest.is_empty() { String::new() } else { format!(" (and {} more)", rest.len()) };
+            return write!(f, "the project's {tool} is {version}; {first}{more} needs {tool} {from} or later");
+        }
         if let Some(by) = self.needed_by {
             return write!(f, "the project's {tool} is {version}; Forge's {by} needs {from} and later");
         }
@@ -389,6 +396,7 @@ impl<'f, 'c> Plan<'f, 'c> {
         for (rule, (binding, mut placement)) in catalog.rules().zip(placed.by_ref()) {
             // 06.158: not where a tool it runs or is about is outside its span
             within_spans(facts, &mut placement, &rule.all_tools().collect::<Vec<_>>());
+            within_codes(facts, &mut placement, rule);
             rules.insert(rule.id.clone(), PlannedRule { rule, binding, placement, units: Vec::new() });
         }
         let policies: BTreeMap<RuleId, PlannedPolicy<'c>> = catalog
@@ -784,6 +792,7 @@ fn outside_span<'c>(facts: &ProjectFacts<'c>, tool: &'c ToolId, unit: UnitId) ->
             from: &n.from,
             to: None,
             needed_by: Some(&spec.id),
+            codes: Vec::new(),
         })
     });
     if needed.is_some() {
@@ -799,7 +808,52 @@ fn outside_span<'c>(facts: &ProjectFacts<'c>, tool: &'c ToolId, unit: UnitId) ->
         from: &first.from,
         to: last.to.as_ref(),
         needed_by: None,
+        codes: Vec::new(),
     })
+}
+
+/// 06.52: a rule whose every enforcement is a tool's codes, all of them newer than a unit's version of the tool,
+/// is not in that unit.
+fn within_codes<'c>(
+    facts: &ProjectFacts<'c>,
+    placement: &mut Placement<'c>,
+    rule: &'c forge_packs::model::items::Rule,
+) {
+    let Placement::Active { at, .. } = placement else { return };
+    let checks: Vec<_> = rule.enforce.iter().map(|e| e.tool_check()).collect();
+    if checks.is_empty() || checks.iter().any(Option::is_none) {
+        return;
+    }
+    let catalog = facts.catalog();
+    let miss = |unit: UnitId| -> Option<SpanMiss<'c>> {
+        let mut found = None;
+        for check in checks.iter().flatten() {
+            let spec = catalog.tool(&check.tool)?;
+            let version = unit_version(facts, spec, unit)?;
+            let too_new: Vec<(&'c str, &'c forge_core::version::Version)> = check
+                .codes
+                .iter()
+                .map(|c| spec.codes.since.get(c).filter(|s| version < **s).map(|s| (c.as_str(), s)))
+                .collect::<Option<_>>()?;
+            let (_, from) = *too_new.first()?;
+            found = Some(SpanMiss {
+                tool: spec.id.as_str(),
+                version,
+                from,
+                to: None,
+                needed_by: None,
+                codes: too_new.iter().map(|(c, _)| *c).collect(),
+            });
+        }
+        found
+    };
+    let missed: Vec<(UnitId, SpanMiss<'c>)> = at.units(facts.units()).filter_map(|u| miss(u).map(|m| (u, m))).collect();
+    let Some((_, first)) = missed.first() else { return };
+    let out = Where::Units(missed.iter().map(|(u, _)| *u).collect());
+    match at.minus(&out, facts.units()) {
+        Some(left) => *at = left,
+        None => *placement = Placement::Inactive(Inactivity::OutsideSpan(first.clone())),
+    }
 }
 
 /// The version a unit's dependency on `tool`'s package resolves to (03.25); `None` without one, or unreadable.

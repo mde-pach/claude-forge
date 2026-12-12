@@ -173,3 +173,26 @@ fn s06_55_a_code_the_tool_does_not_list_is_available_everywhere() {
 
     p.assert_file_has(".forge/tools/ruff.toml", "\"F401\"");
 }
+
+#[test]
+fn s06_52_b_a_code_newer_than_the_installed_release_is_left_out_of_forges_layer() {
+    let p = ruff_project(ruff_s307_too_new(), &["S307", "F401"]);
+    let pin = bundled_pin(RUFF);
+
+    p.forge(["apply", "--yes"]).success().stderr_has(&format!(
+        "ruff {pin}: 1 of Forge's codes need a newer ruff, left out of its config: S307 ≥ 99.0.0"
+    ));
+
+    p.assert_file_has(".forge/tools/ruff.toml", "\"F401\"").assert_file_lacks(".forge/tools/ruff.toml", "S307");
+}
+
+#[test]
+fn s06_52_c_a_rule_whose_codes_are_all_newer_than_the_projects_release_is_inactive() {
+    let p = ruff_project(ruff_s307_too_new(), &["S307"]);
+    p.file(
+        "pyproject.toml",
+        "[project]\nname = \"app\"\nversion = \"0.1.0\"\n\n[dependency-groups]\ndev = [\"ruff==0.6.2\"]\n",
+    );
+
+    p.forge(["status"]).success().stdout_has("the project's ruff is 0.6.2; S307 needs ruff 99.0.0 or later");
+}

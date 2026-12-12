@@ -371,7 +371,12 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 
 - **06.52** `codes.<code>.since` is the oldest release that has the code. An audit or an operation call that expects a
   code on an older release is refused with `code-too-new`:
-  `<code> needs <tool> ≥ <since>; this project has <version>`. The tool's other codes are still enforced.
+  `<code> needs <tool> ≥ <since>; this project has <version>`. The tool's other codes are still enforced. Forge's
+  layer (06.59) leaves out a code the installed release does not have, with its options, since that release refuses
+  a config naming it; `forge apply` and `forge status` say once per tool `<tool> <version>: <n> of Forge's codes need
+  a newer <tool>, left out of its config: <code> ≥ <since>, …`. A rule whose every enforcement is a tool's codes, all
+  newer than a unit's version of the tool (its dependency on the tool's package), is inactive there with the reason
+  `the project's <tool> is <version>; <code> needs <tool> <since> or later` (06.158).
 - **06.53** An audit that is refused with `code-too-new` is `unavailable` with the `code-too-new` text alone: neither
   `forge apply` nor `forge status` shows a configuration snippet for it (no text of the tool's settings, such as the
   key `audit.effective.at` names, to add to the config).

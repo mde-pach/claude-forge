@@ -43,7 +43,7 @@ struct Uses {
 fn layer_entry(
     e: &EnforcementHere<'_>,
     tool: &ToolId,
-    rename: &dyn Fn(&str) -> String,
+    rename: &dyn Fn(&str) -> Option<String>,
     counts: &dyn Fn() -> bool,
 ) -> Option<LayerEntry> {
     let t = e.enforcement.tool_check().filter(|t| t.tool == *tool)?;
@@ -53,9 +53,15 @@ fn layer_entry(
         Effect::NotInEffect(NotInEffect::NotConfigured(_)) if counts() => t.codes.iter().map(String::as_str).collect(),
         Effect::NotInEffect(_) => return None,
     };
+    // 06.52: a code the installed release does not have is left out, its options with it
+    let codes: Vec<String> = codes.into_iter().filter_map(rename).collect();
+    if codes.is_empty() {
+        return None;
+    }
+    let kept = |k: &String| !t.codes.contains(k) || rename(k).is_some();
     Some(LayerEntry {
-        codes: codes.into_iter().map(rename).collect(),
-        options: t.options.iter().map(|(k, v)| (k.clone(), v.clone())).collect(),
+        codes,
+        options: t.options.iter().filter(|(k, _)| kept(k)).map(|(k, v)| (k.clone(), v.clone())).collect(),
         settings: Value::Object(t.settings.clone()),
     })
 }
@@ -66,7 +72,7 @@ fn uses(
     plan: &Plan<'_, '_>,
     rules: &dyn Fn(&RuleId) -> bool,
     tool: &ToolId,
-    rename: &dyn Fn(&str) -> String,
+    rename: &dyn Fn(&str) -> Option<String>,
     creates: &dyn Fn(UnitId) -> bool,
 ) -> Uses {
     let units = plan.facts().units();
@@ -227,13 +233,33 @@ pub(crate) fn artifacts<'s>(
                     .as_ref()
                     .is_some_and(|a| a.applies.applies(u.files(), |eco, pkg| facts.depends_on(unit, eco, pkg)))
         };
-        // 06.54: each code under the name the installed release uses (a code too new keeps its name; the audit
-        // says so, 06.52).
-        let rename = |code: &str| {
-            let on_release = |v| forge_tools::ops::code_on_release(spec, code, v).ok();
-            versions.get(&spec.id).and_then(on_release).unwrap_or_else(|| code.to_owned())
+        // 06.54: each code under the name the installed release uses; 06.52: a code it does not have yet is left
+        // out (the release refuses a config naming it), and said once per tool.
+        let too_new = std::cell::RefCell::new(std::collections::BTreeMap::<String, String>::new());
+        let rename = |code: &str| match versions.get(&spec.id) {
+            None => Some(code.to_owned()),
+            Some(v) => match forge_tools::ops::code_on_release(spec, code, v) {
+                Ok(name) => Some(name),
+                Err(_) => {
+                    let since = spec.codes.since.get(code).map(ToString::to_string).unwrap_or_default();
+                    too_new.borrow_mut().insert(code.to_owned(), since);
+                    None
+                }
+            },
         };
         let mut u = uses(plan, rules, &spec.id, &rename, &creates);
+        if let (Some(version), false) = (versions.get(&spec.id), too_new.borrow().is_empty()) {
+            let left: Vec<String> = too_new.borrow().iter().map(|(c, s)| format!("{c} ≥ {s}")).collect();
+            push_new(
+                &mut out.warnings,
+                format!(
+                    "{tool} {version}: {n} of Forge's codes need a newer {tool}, left out of its config: {list}",
+                    tool = spec.id,
+                    n = left.len(),
+                    list = left.join(", ")
+                ),
+            );
+        }
         // 06.159: the config of releases before the tool's first range is the project's; Forge writes nothing to it
         let mut before = |dirs: &mut BTreeSet<String>| {
             dirs.retain(|dir| match config::location(spec, &root, dir) {
