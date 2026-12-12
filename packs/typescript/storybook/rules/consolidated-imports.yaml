@@ -1,4 +1,7 @@
 description: "No imports from the packages Storybook 9 folded into storybook (@storybook/test, addon-actions, addon-viewport, addon-essentials, addon-interactions, manager-api, preview-api, theming, blocks): import storybook/test, storybook/actions, storybook/viewport, storybook/manager-api, storybook/preview-api, storybook/theming, @storybook/addon-docs/blocks."
+# Storybook 9 folded these packages into storybook (the pack holds from 7)
+when:
+  dep: {ecosystem: npm, name: storybook, version: ">=9.0.0"}
 scope: {language: typescript}
 enforce:
   - ast-grep:
