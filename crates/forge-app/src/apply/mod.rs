@@ -207,14 +207,18 @@ fn provision(ctx: &Context<'_>, a: &Analysis<'_, '_, '_>, tour: Option<&mut (dyn
     }
     let rules = a.plan.rules().filter(|r| r.is_active()).flat_map(|r| r.rule.enforce.iter().flat_map(|e| e.tools()));
     let tools: Vec<_> = rules.chain(&a.server_pins).collect();
-    if let Some(t) = tour {
-        // 10.84.
-        let mut names: Vec<String> = tools.iter().map(|t| t.to_string()).collect();
-        names.sort();
-        names.dedup();
-        t.tools(&names);
+    let provisioner = a.resolver.provisioner();
+    // 10.84: the tour shows each pinned tool as it is looked for and installed.
+    let pinned = provisioner.pinned(tools.iter().copied());
+    let mut tour = tour.filter(|_| !pinned.is_empty());
+    if let Some(t) = tour.as_deref_mut() {
+        t.tools(&pinned.iter().map(|t| t.to_string()).collect::<Vec<_>>());
     }
-    let report = a.resolver.provisioner().ensure_all(tools);
+    let report = provisioner.ensure_all(tools, &mut |tool, now| {
+        if let (Some(t), Some(i)) = (tour.as_deref_mut(), pinned.iter().position(|p| *p == tool)) {
+            t.tool(i, now);
+        }
+    });
     if let Some(line) = report.installed_line() {
         ctx.out.tell(&line);
     }

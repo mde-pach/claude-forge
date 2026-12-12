@@ -230,8 +230,8 @@ chapter 06.
   `←`/`→` choose an answer; `Enter` confirms it and moves to the next unanswered step; `Tab` answers every
   remaining step of the stage with its default; `Esc` or `Ctrl-C` ends apply: what the earlier stages recorded or
   wrote stays, nothing more is, apply prints `forge: cancelled; nothing written` and exits 1.
-- **10.80** The Rules stage opens when an active rule or policy is undecided (07.12) or new since the last apply
-  (10.77). Its steps are the packs of the active rules and policies and the packs enclosing them, a parent before
+- **10.80** The Rules stage opens whenever a rule or policy is active, so that any answer can be changed; it opens
+  on the first unanswered pack, else the first with a rule new since the last apply (10.77), else the first. Its steps are the packs of the active rules and policies and the packs enclosing them, a parent before
   its children; each shows the pack's description, why it is active (as the `packs` section gives it), its number of
   rules, and the answers `Project (default)`, `Me` and `Off`. A pack decided by its own entry or an enclosing pack's
   is answered with that decision; another is unanswered, its default its parent's answer, else `Project`. `Off`
@@ -246,7 +246,9 @@ chapter 06.
   changed, answered `Write them` or `Cancel` (10.8); the commit check (10.40) and each include (05.72), answered
   `Accept` or `Skip`; each setup (05.70), with its diff and commands, answered `Accept` or `Skip`, `Skip` asking the
   reason in place (05.77). A setup proposed again in a later round (05.80) keeps its answer.
-- **10.84** While the tools of 06.98 install, the tour's Tools stage names them.
+- **10.84** While the tools of 06.98 are looked for and installed, the tour's Tools stage lists those with a pin,
+  each `waiting`, `installing…`, then `installed`, `already here` or `failed` (its note printed after the tour), and
+  how many are done; the progress bar counts them.
 
 ### `forge diff` and `--dry-run`
 

@@ -72,6 +72,19 @@ fn s10_80_b_a_pack_decided_before_is_answered() {
 }
 
 #[test]
+fn s10_80_c_the_stage_opens_with_everything_decided() {
+    let p = with_a_new_rule();
+    let mut t = tour(&p);
+    t.expect_screen(" acme ").press(&[Key::Enter]);
+    t.finish().success();
+    // Nothing undecided nor new now: the stage still opens, so an answer can be changed.
+    let mut t = tour(&p);
+    t.expect_screen(" acme ").press(&[Key::Right, Key::Enter]);
+    t.finish().success();
+    p.assert_file_has("forge.yaml", "  acme: personal");
+}
+
+#[test]
 fn s10_81_space_lists_a_packs_rules_each_with_its_description() {
     let p = tree();
     let mut t = tour(&p);
@@ -127,13 +140,13 @@ fn s10_83_b_a_skipped_setup_asks_its_reason() {
 }
 
 #[test]
-fn s10_84_the_tools_stage_names_the_tools_installing() {
+fn s10_84_the_tools_stage_shows_each_tool_as_it_installs() {
     let p = Project::new();
     p.file("pyproject.toml", "[project]\nname = \"shop\"\nversion = \"0\"\n\n[tool.ruff]\nline-length = 100\n");
     p.file("shop.py", "def total(xs: list[int]) -> int:\n    return sum(xs)\n");
     p.commit("init");
     let mut t = tour(&p);
     t.press(&[Key::Tab]).expect_screen("YOUR FILES").press(&[Key::Tab]);
-    t.expect("Forge's checks run these copies").expect("ruff");
+    t.expect("Forge's checks run these copies").expect("of ").expect("ready").expect("ruff").expect("waiting");
     t.finish().success();
 }

@@ -6,6 +6,7 @@
 //! - [`Tour`]: apply's questions at a terminal, asked on the whole terminal (10.79–10.84).
 
 use forge_core::output::Note;
+pub use forge_tools::provision::Progress;
 
 /// stdout was closed before the report was written (`forge status | head`): the command ends quietly, exit 141
 /// (11.16).
@@ -174,8 +175,11 @@ pub trait Tour {
     /// The Your files stage, these steps after those of earlier calls (10.83).
     fn files(&mut self, steps: &[FileStep]) -> Option<Vec<StepAnswer>>;
 
-    /// The Tools stage: these tools are installing (10.84).
+    /// The Tools stage: these tools are looked for and installed when missing, in order (10.84).
     fn tools(&mut self, names: &[String]);
+
+    /// Where the Tools stage's tool `i` stands now.
+    fn tool(&mut self, i: usize, now: Progress);
 }
 
 /// No terminal: nobody is ever asked.
@@ -209,4 +213,6 @@ impl Tour for NoTour {
     }
 
     fn tools(&mut self, _: &[String]) {}
+
+    fn tool(&mut self, _: usize, _: Progress) {}
 }

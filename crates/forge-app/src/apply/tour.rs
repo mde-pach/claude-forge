@@ -58,7 +58,7 @@ pub(super) fn rules_stage(plan: &Plan<'_, '_>, recorded: Option<&BTreeMap<String
     let is_new = |id: &forge_core::ids::RuleId, says: &ProjectSays| {
         recorded.is_some_and(|r| !r.contains_key(id.as_str())) && matches!(by(says), Some(Decidable::Pack(_)))
     };
-    if !items.iter().any(|(id, _, says)| **says == ProjectSays::Undecided || is_new(id, says)) {
+    if items.is_empty() {
         return None;
     }
     let ids: BTreeSet<String> = items.iter().flat_map(|(id, ..)| with_parents(&pack_of(id))).collect();

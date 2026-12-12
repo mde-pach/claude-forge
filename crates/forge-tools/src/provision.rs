@@ -624,14 +624,35 @@ impl<'w> Provisioner<'w> {
         Ok(exe)
     }
 
+    /// The tools among `tools` that `ensure_all` installs or finds: those with a pin, each once, in order.
+    pub fn pinned<'a>(&self, tools: impl IntoIterator<Item = &'a ToolId>) -> Vec<&'a ToolId> {
+        let wanted: BTreeSet<&ToolId> = tools.into_iter().collect();
+        wanted.into_iter().filter(|id| self.specs.get(id).is_some_and(|s| s.provision.is_some())).collect()
+    }
+
     /// Installs the pins of `tools` and of every installer they need (06.99), never stopping at a failure, and
-    /// links the PATH directories. A shared failure (an installer's) is reported once.
-    pub fn ensure_all<'a>(&self, tools: impl IntoIterator<Item = &'a ToolId>) -> ProvisionReport {
+    /// links the PATH directories. A shared failure (an installer's) is reported once. `on` hears each pin's progress.
+    pub fn ensure_all<'a>(
+        &self,
+        tools: impl IntoIterator<Item = &'a ToolId>,
+        on: &mut dyn FnMut(&ToolId, Progress),
+    ) -> ProvisionReport {
         let mut report = ProvisionReport::default();
         let mut failed_installers: BTreeSet<ToolId> = BTreeSet::new();
         let wanted: BTreeSet<&ToolId> = tools.into_iter().collect();
         for pin in wanted.into_iter().filter_map(|id| self.specs.get(id)?.provision.as_ref()) {
-            match self.ensure(pin) {
+            let before = self.installed().len();
+            on(&pin.tool, Progress::Installing);
+            let result = self.ensure(pin);
+            on(
+                &pin.tool,
+                match &result {
+                    Ok(_) if self.installed().len() > before => Progress::Installed,
+                    Ok(_) => Progress::Ready,
+                    Err(_) => Progress::Failed,
+                },
+            );
+            match result {
                 Ok(_) if self.installed().iter().any(|(t, v)| *t == pin.tool && *v == pin.version) => {
                     report.installed.push((pin.tool.clone(), pin.version.clone()));
                 }
@@ -650,6 +671,19 @@ impl<'w> Provisioner<'w> {
         }
         report
     }
+}
+
+/// Where `ensure_all` stands with a tool: told before (`Installing`) and after each pin (10.84).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Progress {
+    /// Being looked for, and downloaded when missing.
+    Installing,
+    /// Downloaded and installed now.
+    Installed,
+    /// Already in place.
+    Ready,
+    /// Not installed: the report says why.
+    Failed,
 }
 
 /// The text of a pin without an asset for this platform (06.29 `no-platform`, 06.93).

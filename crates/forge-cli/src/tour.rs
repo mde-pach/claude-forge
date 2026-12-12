@@ -5,7 +5,7 @@
 use std::collections::BTreeSet;
 use std::io::Stderr;
 
-use forge_app::port::{Bind, FileStep, RulesAnswers, StepAnswer, StepKind, Tour, TourPack};
+use forge_app::port::{Bind, FileStep, Progress, RulesAnswers, StepAnswer, StepKind, Tour, TourPack};
 use ratatui::backend::CrosstermBackend;
 use ratatui::crossterm::event::{self, Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 use ratatui::crossterm::execute;
@@ -72,7 +72,7 @@ pub(crate) struct Screen {
     files: Vec<(FileStep, Option<StepAnswer>)>,
     /// The first file step of the current call.
     files_from: usize,
-    tools: Vec<String>,
+    tools: Vec<(String, Option<Progress>)>,
     stage: Stage,
     focus: Row,
     choice: usize,
@@ -384,10 +384,11 @@ impl Screen {
     }
 
     fn progress(&self, width: u16) -> Line<'static> {
-        let total = self.packs.len() + self.files.len() + 1;
+        let total = self.packs.len() + self.files.len() + self.tools.len().max(1);
+        let tools_done = self.tools.iter().filter(|(_, n)| n.is_some_and(|n| n != Progress::Installing)).count();
         let done = self.answered.iter().filter(|a| **a).count()
             + self.files.iter().filter(|(_, a)| a.is_some()).count()
-            + usize::from(self.stage == Stage::Tools);
+            + tools_done;
         let w = usize::from(width.saturating_sub(7));
         let filled = w * done / total.max(1);
         Line::from(vec![
@@ -512,8 +513,11 @@ impl Screen {
                 spans.push(Span::styled(format!("{label:>answer_col$}"), ms));
             }
             Row::Tool(t) => {
-                spans.push(Span::styled(" ● ", Style::new().fg(Color::Rgb(251, 146, 60))));
-                spans.push(Span::raw(self.tools[t].clone()));
+                let (name, now) = &self.tools[t];
+                let (mark, ms, label) = tool_look(*now);
+                spans.push(Span::styled(format!(" {mark} "), ms));
+                spans.push(Span::styled(fit(name, w.saturating_sub(3 + answer_col)), base));
+                spans.push(Span::styled(format!("{label:>answer_col$}"), ms));
             }
         }
         let used: usize = spans.iter().map(|s| s.content.chars().count()).sum();
@@ -595,11 +599,18 @@ impl Screen {
                     Line::styled("Forge's checks run these copies; your project's own tools are not touched.", dim),
                     Line::raw(""),
                 ];
-                lines.extend(
-                    self.tools
-                        .iter()
-                        .map(|t| Line::from(vec![Span::styled("● ", accent), Span::raw(format!("{t}  installing…"))])),
-                );
+                let done = self.tools.iter().filter(|(_, n)| n.is_some_and(|n| n != Progress::Installing)).count();
+                lines.push(Line::styled(format!("{done} of {} ready", self.tools.len()), bold));
+                lines.push(Line::raw(""));
+                let width = self.tools.iter().map(|(n, _)| n.chars().count()).max().unwrap_or(0);
+                lines.extend(self.tools.iter().map(|(name, now)| {
+                    let (mark, ms, label) = tool_look(*now);
+                    Line::from(vec![
+                        Span::styled(format!("{mark} "), ms),
+                        Span::raw(format!("{name:<width$}  ")),
+                        Span::styled(label, ms),
+                    ])
+                }));
                 ("Forge's own tools".to_owned(), lines)
             }
         };
@@ -655,7 +666,10 @@ impl Tour for Screen {
             self.answered.push(decided);
         }
         self.stage = Stage::Rules;
-        let first = (0..packs.len()).find(|i| !self.answered[*i] || packs[*i].rules.iter().any(|r| r.new)).unwrap_or(0);
+        let first = (0..packs.len())
+            .find(|i| !self.answered[*i])
+            .or_else(|| (0..packs.len()).find(|i| packs[*i].rules.iter().any(|r| r.new)))
+            .unwrap_or(0);
         self.focus_on(Row::Pack(first));
         if !self.run() {
             return None;
@@ -675,10 +689,17 @@ impl Tour for Screen {
     }
 
     fn tools(&mut self, names: &[String]) {
-        self.tools = names.to_vec();
+        self.tools = names.iter().map(|n| (n.clone(), None)).collect();
         self.stage = Stage::Tools;
         self.focus = Row::Blank;
         self.draw();
+    }
+
+    fn tool(&mut self, i: usize, now: Progress) {
+        if let Some(t) = self.tools.get_mut(i) {
+            t.1 = Some(now);
+            self.draw();
+        }
     }
 }
 
@@ -689,6 +710,17 @@ impl Drop for Screen {
             let _ = disable_raw_mode();
         }
         release();
+    }
+}
+
+/// A tool's mark, its style and its word (10.84).
+fn tool_look(now: Option<Progress>) -> (&'static str, Style, &'static str) {
+    match now {
+        None => ("○", Style::new().fg(Color::DarkGray), "waiting"),
+        Some(Progress::Installing) => ("●", Style::new().fg(Color::Rgb(251, 146, 60)), "installing…"),
+        Some(Progress::Installed) => ("✓", Style::new().fg(Color::Green), "installed"),
+        Some(Progress::Ready) => ("✓", Style::new().fg(Color::Green), "already here"),
+        Some(Progress::Failed) => ("✗", Style::new().fg(Color::Red), "failed"),
     }
 }
 

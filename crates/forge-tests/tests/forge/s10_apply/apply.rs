@@ -124,12 +124,13 @@ fn s10_7_a_change_needing_consent_fails_without_it() {
 #[test]
 fn s10_8_answering_no_cancels_and_writes_nothing() {
     let p = fresh();
-    // Decided, so the only question is the consent to write.
+    // Decided: the Rules stage opens all answered (10.80), then the consent to write.
     p.forge_yaml(format!("{}decisions:\n  acme: project\n", bundled_off())).commit("decide");
     let before = tree(p.root(), &[".git"]);
 
-    // The tour's first step is the consent to write (10.83): its files are listed first; Cancel.
+    // Past the rules, the first step is the consent to write (10.83): its files are listed first; Cancel.
     let mut t = p.forge_cmd().arg("apply").terminal();
+    t.expect_screen(" acme ").press(&[Key::Tab]);
     t.expect_screen(".claude/settings.json").press(&[Key::Right, Key::Enter]);
     let run = t.finish();
 
