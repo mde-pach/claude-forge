@@ -14,7 +14,7 @@ tests:
     - files:
         pyproject.toml: "[dependency-groups]\ndev = [\"pytest>=8\", \"isort>=5.13\"]\n"
     - files:
-        pyproject.toml: "[project.optional-dependencies]\nlint = [\"flake8\", \"isort[colors]\"]\n"
+        pyproject.toml: "[project.optional-dependencies]\nlint = [\"autoflake\", \"isort[colors]\"]\n"
     - {files: {.pre-commit-config.yaml: "repos:\n  - repo: https://github.com/PyCQA/isort\n    rev: 5.13.2\n    hooks:\n      - id: isort\n"}}
   no_match:
     - files:

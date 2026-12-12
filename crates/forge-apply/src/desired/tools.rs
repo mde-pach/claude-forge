@@ -53,9 +53,11 @@ fn layer_entry(
         Effect::NotInEffect(NotInEffect::NotConfigured(_)) if counts() => t.codes.iter().map(String::as_str).collect(),
         Effect::NotInEffect(_) => return None,
     };
-    // 06.52: a code the installed release does not have is left out, its options with it
+    // 06.52: a code the installed release does not have is left out, its options with it; an entry whose codes
+    // were all left out is gone (one with settings only stays)
+    let asked = !codes.is_empty();
     let codes: Vec<String> = codes.into_iter().filter_map(rename).collect();
-    if codes.is_empty() {
+    if asked && codes.is_empty() {
         return None;
     }
     let kept = |k: &String| !t.codes.contains(k) || rename(k).is_some();
