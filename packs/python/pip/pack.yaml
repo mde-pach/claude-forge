@@ -5,11 +5,20 @@ norms:
   - text: |
       Dependencies are listed in the requirements files with exact versions (`name==1.2.3`): a new dependency goes there with the version to use, then `pip install -r <file>` installs it.
     when:
-      facts: {python.requirements: pinned}
+      all:
+        - facts: {python.requirements: pinned}
+        # a compiled requirements file is pip-compile's output, rewritten on each compile
+        - not: {files: ["**/requirements*.in", "**/requirements/*.in"]}
+  - text: |
+      The requirements files are compiled (pip-tools): a new dependency goes in the `.in` file, then `pip-compile <file>.in` (or `uv pip compile <file>.in -o <file>.txt`) rewrites its `.txt` with the pinned versions, and `pip-sync` (or `pip install -r`) installs it; the `.txt` is never edited by hand.
+    when:
+      files: ["**/requirements*.in", "**/requirements/*.in"]
   - text: |
       Dependencies are listed in the requirements files: a new dependency goes there, written as the file writes its other entries, then `pip install -r <file>` installs it.
     when:
-      facts: {python.requirements: unpinned}
+      all:
+        - facts: {python.requirements: unpinned}
+        - not: {files: ["**/requirements*.in", "**/requirements/*.in"]}
 migrations:
   - name: pip-to-uv
     from: pip and requirements files
