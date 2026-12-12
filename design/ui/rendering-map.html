@@ -185,7 +185,7 @@ svg text{font-family:"Schibsted Grotesk",sans-serif}
 
 <section class="band"><div class="wrap">
   <h1>Forge in the terminal and Claude Code: the rendering map</h1>
-  <p class="lede">Every moment of using Forge, from first install to upgrading Forge, mapped to one surface, one sentence and one next step. It covers the terminal and Claude Code only. The PR, CI and editor are left for later. Nothing here is built yet; this page is what gets settled before the worktree trial. The scenes show the feel: <a href="https://claude.ai/artifact/UNKC1SRRL6bbZXzmWJBKRR">realistic scenes</a>, <a href="https://claude.ai/artifact/7p3FQDBnRBfxbeH7Z2JFWM">first eight scenes</a>.</p>
+  <p class="lede">Every moment of using Forge, from first install to upgrading Forge, mapped to one surface, one sentence and one next step. It covers the terminal and Claude Code only. The PR, CI and editor are left for later. F1–F9 are now built on the trial branch; the end of this page says what the trial found. The scenes show the feel: <a href="https://claude.ai/artifact/UNKC1SRRL6bbZXzmWJBKRR">realistic scenes</a>, <a href="https://claude.ai/artifact/7p3FQDBnRBfxbeH7Z2JFWM">first eight scenes</a>.</p>
 </div></section>
 
 <section class="band" id="decided"><div class="wrap">
@@ -195,7 +195,7 @@ svg text{font-family:"Schibsted Grotesk",sans-serif}
     <tr><td><b>Hand-off</b></td><td>A sentence Forge writes and the person gives Claude (typed, pasted, or <code>h</code> in the pane). Forge never sends it. No <code>!</code> commands (Q1).</td></tr>
     <tr><td><b>Statusline</b></td><td>One state by priority, calm dot otherwise. Never moves, undecided rules or finding counts during a turn.</td></tr>
     <tr><td><b>In Claude Code</b></td><td>A <code>/forge</code> mod pane. No turn-end rows and no deny or rewrite rows for now.</td></tr>
-    <tr><td><b>Forge changes</b></td><td>F1–F10 are all in this design, each written into the spec first, then coded, in the trial worktree.</td></tr>
+    <tr><td><b>Forge changes</b></td><td>F1–F9 are built in the trial worktree (branch <code>forge/ui</code>), spec first, each with its test; F10 was already in Forge (10.28).</td></tr>
     <tr><td><b>Teammate without Forge</b></td><td>One person-only line at session start (“This project uses Forge; install it: …”); every other hook exits quietly (F10).</td></tr>
   </tbody></table></div>
 </div></section>
@@ -392,15 +392,15 @@ bump ruff to 0.8 in the dev dependencies</span>
     <thead><tr><th>#</th><th>Change</th><th>Use cases</th><th>Spec</th></tr></thead>
     <tbody>
       <tr><td>F1</td><td><b>Apply prints stages</b>, <code>w</code> for why, a closing “To commit” and “Next”; remove and <code>--upgrade</code> use the same shape</td><td>A1–A4, D1–D5</td><td>10, 11</td></tr>
-      <tr><td>F2</td><td><b>Session line</b>: waiting notes with their next step, in the SessionStart message</td><td>B2, G1–G3</td><td>09.30, 11.6</td></tr>
+      <tr><td>F2</td><td><b>Session line</b> (built, 09.113, 11.42): the two newest waiting notes with their next step, then “and n more (forge status)”, in the SessionStart message</td><td>B2, G1–G3</td><td>09.30, 11.6</td></tr>
       <tr><td>F3</td><td><b>Spinner text</b>: apply writes a <code>statusMessage</code> on each hook entry</td><td>B4</td><td>09 hook table</td></tr>
-      <tr><td>F4</td><td><b><code>forge statusline</code></b>: reads the session store and notes, never the plan; exempt from 11.30 like <code>hook</code></td><td>B6–B8</td><td>11, 09</td></tr>
+      <tr><td>F4</td><td><b><code>forge statusline</code></b> (built, 11.43, 11.44): reads the session store and notes, never the plan; exempt from 11.30, but still denied to the agent's Bash (09.46). A segment the person adds to their own status line: Forge never writes <code>statusLine</code></td><td>B6–B8</td><td>11, 09</td></tr>
       <tr><td>F5</td><td><b>Reads keep notes</b>: <code>--json</code> reports don't clear them</td><td>every pane use</td><td>11.9</td></tr>
       <tr><td>F6</td><td><b>Next step on each note</b>: the branch (Claude can / you decide / just so you know) and the hand-off sentence, as report fields; the session line and the pane print the same sentence</td><td>G1–G3, pane</td><td>11.6</td></tr>
-      <tr><td>F7</td><td><b>Named states</b>: six conditions in the report, each holding or not, with why</td><td>C4</td><td>11.17</td></tr>
-      <tr><td>F8</td><td><b>Upgrade review</b>: <code>apply --upgrade</code> lists new rules with today's findings before they bind (closes the 07.10 hole)</td><td>F2</td><td>07.10, 12</td></tr>
-      <tr><td>F9</td><td><b>Ask reason on three lines</b>: rule, concern, question</td><td>B5</td><td>09 Ask</td></tr>
-      <tr><td>F10</td><td><b>Hooks without Forge installed</b>: the entries apply writes check for <code>claude-forge</code>; SessionStart prints one install line, the others exit quietly</td><td>A6</td><td>09 hook table, 10</td></tr>
+      <tr><td>F7</td><td><b>Named states</b> (built, 11.45): five conditions in the report (every rule decided, every setup complete, every audit satisfied, every move taken or declined, commit check on), each holding or not, with why; CI left out with the PR and CI surfaces. Plus a <code>moves</code> section, open or declined</td><td>C4</td><td>11.45</td></tr>
+      <tr><td>F8</td><td><b>New rules reviewed</b> (built, 10.77, 10.78): any apply lists the rules absent from the record that a pack's decision binds; at a terminal, keep or choose per rule; ends with the <code>forge check --all --rules</code> that shows what they find</td><td>F2</td><td>07.10, 12</td></tr>
+      <tr><td>F9</td><td><b>Ask reason on three lines</b> (built, 09.81): concern, review question, <code>forge: &lt;rule&gt;</code>, when someone attends; the concern alone otherwise</td><td>B5</td><td>09 Ask</td></tr>
+      <tr><td>F10</td><td><b>Hooks without Forge installed</b>: already in Forge (10.28): the hook wrappers print one install line at session start and exit quietly elsewhere. No change needed</td><td>A6</td><td>09 hook table, 10</td></tr>
     </tbody>
   </table></div>
   <p style="margin-top:10px">Renderer-only, no engine change: the <code>/forge</code> pane, the turn-end row, the deny and rewrite rows, the hand-off button. They wait only for Q2 and Q3.</p>
@@ -408,12 +408,12 @@ bump ruff to 0.8 in the dev dependencies</span>
 
 <section class="band" id="questions"><div class="wrap">
   <h2>Questions</h2>
-  <p class="sub">Q1, Q5 and Q6 are settled. Q2 and Q4 can only be answered by the trial; Q3 waits until rows come back.</p>
+  <p class="sub">Q1, Q2, Q5 and Q6 are settled. Q4 needs a real project; Q3 waits until rows come back.</p>
   <div class="q"><b>Q1. Settled 12 Dec: <code>!</code> commands get <code>CLAUDECODE=1</code>.</b><span>So <code>! forge …</code> is refused by 11.30, and Forge cannot tell it from Claude's own Bash, so no exception is possible without letting the agent read notes (01.2). The hand-off is a sentence the person says (session line) or the pane's <code>h</code>. No command is handed over.</span></div>
-  <div class="q"><b>Q2. Do processes a mod starts get <code>CLAUDECODE</code>, and can the mod clear it?</b><span>Not documented. The pane depends on it. Settled by the throwaway mod, first step of the trial.</span></div>
+  <div class="q"><b>Q2. Settled 12 Dec: the pane passes <code>CLAUDECODE=""</code>.</b><span><code>$.process.run</code> sets variables over the host's environment and cannot unset one. Forge reads an empty <code>CLAUDECODE</code> as unset, so whatever the host has, the pane runs Forge as the person.</span></div>
   <div class="q"><b>Q3. What can a mod observe of Forge's hooks?</b><span>Documented for PreToolUse decisions (deny, ask, rewrite). Not documented for the Stop block, SessionStart messages or added context. If not observable, rows about stops come from <code>forge statusline</code>'s data instead.</span></div>
   <div class="q"><b>Q4. How long does <code>status --json</code> take on a real project?</b><span>The pane can show a loading line; the turn-end row runs in the background. Above a few seconds, the pane needs a lighter report.</span></div>
-  <div class="q"><b>Q5. Settled 12 Dec (F10). What does a teammate without Forge installed see?</b><span>The hooks in <code>.claude/settings.json</code> call <code>claude-forge</code>. If it is missing, Claude Code shows a hook error on every event: that is the first impression of Forge for them. It needs a designed answer, probably in the hook entries apply writes.</span></div>
+  <div class="q"><b>Q5. Settled 12 Dec: already in Forge (10.28).</b><span>The hook wrappers apply writes print one install line at session start when <code>claude-forge</code> is missing, and exit quietly elsewhere.</span></div>
   <div class="q"><b>Q6. Settled 12 Dec: “Claude can” is allowed.</b><span>As a sentence the person gives Claude; Forge never sends it.</span></div>
 </div></section>
 
@@ -426,6 +426,14 @@ bump ruff to 0.8 in the dev dependencies</span>
     <li><b>Forge changes F1–F5</b> in the worktree, in order, each with its spec text first.</li>
     <li><b>Walk the map:</b> each use case played on the test repo and checked against its line here.</li>
   </ol>
+  <h3 style="margin-top:22px">Trial, 12 Dec: what holds and what it found</h3>
+  <ul>
+    <li><b>Built:</b> F1–F9 on <code>forge/ui</code>, each with its test. Q2 is settled by reading Forge: an empty <code>CLAUDECODE</code> counts as unset, so the pane runs <code>claude-forge</code> with <code>CLAUDECODE=""</code> and acts for the person. The <code>/forge</code> pane is written as a session mod: a list in priority order; Enter opens a row (<code>forge explain</code> for an item); <code>h</code> hands the sentence to Claude as the person's own words.</li>
+    <li><b>Walked on the test repo:</b> status opens with “Recommended setup: 3 of 5 hold”, then 146 undecided and 5 open moves (black → ruff, Django 6, isort → ruff, Pydantic 2, mypy → ty). Check prints <code>next: run forge apply</code> under each Forge pin not installed. A session start shows two notes and “and 1 more”. The statusline goes from <code>forge ●</code> to <code>forge ✗ stop blocked</code> to <code>forge ✗ findings left</code> as the Stop blocks, then lets the turn end.</li>
+    <li><b>Finding 1, the extension boundary:</b> a check in a pack extension (condor's dead-code check) reports a missing tool as a plain skip string, so its note has no next step (“condor is unavailable: skipped: Forge's condor 0.4.0 is not installed”). Carrying the step means a structured skip in the SDK's action response.</li>
+    <li><b>Finding 2, “ok: only warnings” under Not covered:</b> black's format check puts a note under the check report's “Not covered” that says it ran fine. This was already there before the trial, but the report now reads as a list of things to fix, so it stands out.</li>
+    <li><b>Finding 3, the count reads raw:</b> “146 undecided” is true but gives no way in. The first apply at a terminal asks pack by pack, so the pane's row should say “146 rules in how many packs hold them (“146 rules in &lt;n&gt; packs wait for your decision”)lt;nhow many packs hold them (“146 rules in &lt;n&gt; packs wait for your decision”)gt; packs wait for your decision” and send the person to <code>forge apply</code>.</li>
+  </ul>
 </div></section>
 
 <script>

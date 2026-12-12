@@ -258,17 +258,16 @@ const S=[
   },marks:[0,2,7,13]}},
 {t:'A session opens',sub:'Claude Code · start',tier:['t2','small Forge change'],
  src:'Notes the hooks recorded (missing tool, rules not enforced) and the SessionStart <code>systemMessage</code> Forge already uses for its version note (09.30). <code>systemMessage</code> is shown to the person, not the model.',
- need:'Two changes. (1) The SessionStart message names the problem and the <code>! forge explain &lt;id&gt;</code> that hands it over. Forge never sends the note to Claude itself (01.2); running <code>!</code> is the person\'s choice. (2) <code>explain</code> must run when the person runs it from Claude Code: 11.30 refuses it if <code>!</code> commands get <code>CLAUDECODE</code>, which the docs don\'t say. One check settles it: <code>! env | grep CLAUDECODE</code>. Not for <code>apply</code>: <code>!</code> has no documented way to answer questions, and <code>apply --yes</code> would accept every setup unseen, so apply stays in a terminal.',
+ need:'Built (09.113, 11.42). The SessionStart message holds the session line: the newest notes, each with its next step. A missing tool the project declares carries a sentence the person can give Claude. Forge never sends it to Claude (11.41). <code>!</code> commands get <code>CLAUDECODE=1</code>, so they are refused (11.30) and no command is handed over: the person says the sentence, or presses <code>h</code> in the <code>/forge</code> pane.',
  today:{caps:['Claude opens. Unless the Forge version changed, Forge says nothing, even when it can\'t check some rules on this machine.','The person learns only if they run forge status.'],
   run:async a=>{const w=cc(SL0);await a.sleep(700);
    await a.type(w.tx,'','add an endpoint that exports orders as CSV','you');
    await a.add(w.tx,'I\'ll add a view in api/orders/views.py.','cl');
   },marks:[0,1]},
- next:{caps:['Claude opens. Forge shows one line, to the person only, with the command that hands the problem over.','The person runs it with !. Its output lands in the conversation: the person chose to share it, not Forge.','Claude reads it and answers by itself: it fixes the machine. The type rules apply from the next edit.'],
+ next:{caps:['Claude opens. Forge shows one line, to the person only, with the sentence that hands the problem over.','The person says it to Claude, in their own words if they like. Forge sent nothing.','Claude fixes the machine. The type rules apply from the next edit.'],
   run:async a=>{const w=cc(SL0);
-   await a.add(w.tx,'forge: mypy is missing on this machine, so 6 type rules are not checked here.\n  to let Claude fix it:  <span class="w">! forge explain python/mypy/typecheck</span>','warn',1400);
-   await a.type(w.tx,'<span class="o">! </span>','forge explain python/mypy/typecheck','l');
-   await a.add(w.tx,'python/mypy/typecheck in api/: active (project)\n  not enforced on this machine: mypy is not installed\n  the project declares it: pyproject.toml [dependency-groups] dev: mypy&gt;=1.13','res',1000);
+   await a.add(w.tx,'Forge: python/mypy/typecheck: skipped: mypy is not installed (looked in .venv)\n  next: tell Claude: <span class="w">"install this project\'s development dependencies (mypy is missing here)"</span>','warn',1400);
+   await a.type(w.tx,'','install this project\'s development dependencies (mypy is missing here)','you');
    await a.add(w.tx,'mypy is declared but not installed here. I\'ll sync the dev group.','cl');
    await a.add(w.tx,'<b>Bash</b> uv sync --group dev  <span class="d">+ mypy 1.13.0</span>','tool');
    await a.add(w.tx,'Done: mypy is installed, so Forge checks types again from the next edit.','cl');
