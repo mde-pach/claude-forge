@@ -79,17 +79,104 @@ operations:
 usage: {exit: [1], pattern: "^(flags/invalid|Error: )"}
 errors: {stream: stderr}
 codes:
+  # From each release's configuration_schema.json (every release 1.1.0-2.6.11 read): `since` is the first release
+  # with the rule in any group, a rename the release it reached its group (most start in nursery). A biome.json
+  # naming a rule its release does not have is refused ("Found an unknown key").
+  lint/correctness/noComponentHookFactories: {since: 2.4.12}
+  lint/correctness/noNestedComponentDefinitions: {since: 2.0.0}
+  lint/correctness/noNextAsyncClientComponent: {since: 2.2.0}
+  lint/correctness/noReactPropAssignments: {since: 2.2.0}
+  lint/correctness/noSolidDestructuredProps: {since: 2.2.0}
+  lint/correctness/noUndeclaredDependencies: {since: 1.6.0}
+  lint/correctness/noUnusedFunctionParameters: {since: 1.8.0}
+  lint/correctness/noUnusedImports: {since: 1.3.0}
+  lint/correctness/noVueRefAsOperand: {since: 2.4.5}
+  lint/correctness/noVueSetupPropsReactivityLoss: {since: 2.3.9}
+  lint/correctness/noVueVIfWithVFor: {since: 2.3.6}
+  lint/correctness/useVueVForKey: {since: 2.3.11}
+  lint/correctness/useVueValidTemplateRoot: {since: 2.3.11}
+  lint/correctness/useVueValidVBind: {since: 2.3.6}
+  lint/correctness/useVueValidVElse: {since: 2.3.6}
+  lint/correctness/useVueValidVElseIf: {since: 2.3.6}
+  lint/correctness/useVueValidVFor: {since: 2.4.15}
+  lint/correctness/useVueValidVHtml: {since: 2.3.6}
+  lint/correctness/useVueValidVIf: {since: 2.3.6}
+  lint/correctness/useVueValidVOn: {since: 2.3.6}
+  lint/correctness/useVueValidVText: {since: 2.3.7}
   lint/nursery/noFloatingPromises: {since: 2.0.0}
   lint/nursery/noMisusedPromises: {since: 2.1.0}
+  lint/nursery/noReactObjectTypeAsDefaultProp: {since: 2.5.15}
+  lint/nursery/noSvelteAtDebugTags: {since: 2.5.14}
+  lint/nursery/noUnsafeIframeSandbox: {since: 2.5.13}
   lint/nursery/useAwaitThenable: {since: 2.3.9}
   lint/nursery/useExhaustiveSwitchCases: {since: 2.0.0}
+  lint/nursery/useReactCompiler: {since: 2.5.8}
+  lint/nursery/useSvelteRequireEachKey: {since: 2.5.0}
+  lint/performance/noImgElement: {since: 1.9.4}
+  lint/performance/noSyncScripts: {since: 2.3.6}
+  lint/performance/useSolidForComponent: {since: 2.2.0}
+  lint/security/noGlobalEval: {since: 1.5.0}
+  lint/security/noSecrets: {since: 1.9.0}
+  lint/style/noProcessEnv: {since: 1.9.1}
+  lint/style/useErrorCause: {since: 2.3.12}
+  lint/style/useExportType: {since: 1.5.0}
+  lint/style/useImportType: {since: 1.5.0}
+  lint/style/useThrowOnlyError: {since: 1.8.0}
+  lint/suspicious/noConsole: {since: 1.6.0}
+  lint/suspicious/noEmptyBlockStatements: {since: 1.3.0}
+  lint/suspicious/noFocusedTests: {since: 1.6.0}
+  lint/suspicious/noImportCycles: {since: 2.0.0}
+  lint/suspicious/noProto: {since: 2.3.8}
+  lint/suspicious/noReactForwardRef: {since: 2.2.5}
+  lint/suspicious/noShadow: {since: 2.0.0}
+  lint/suspicious/noTsIgnore: {since: 2.0.0}
+  lint/suspicious/noUndeclaredEnvVars: {since: 2.3.10}
+  lint/suspicious/useArraySortCompare: {since: 2.3.5}
+  lint/suspicious/useErrorMessage: {since: 1.8.0}
   renames:
-    - {code: lint/suspicious/noImportCycles, since: 2.4.0, earlier: ["lint/nursery/noImportCycles"]}
-    - {code: lint/performance/noImgElement, since: 2.0.0, earlier: ["lint/nursery/noImgElement"]}
-    - {code: lint/suspicious/noShadow, since: 2.5.0, earlier: ["lint/nursery/noShadow"]}
+    - {code: lint/complexity/noBannedTypes, since: 1.2.0, earlier: [lint/nursery/noBannedTypes]}
     - {code: lint/correctness/noComponentHookFactories, since: 2.6.0, earlier: [lint/nursery/noComponentHookFactories]}
+    - {code: lint/correctness/noNestedComponentDefinitions, since: 2.2.0, earlier: [lint/nursery/noNestedComponentDefinitions]}
+    - {code: lint/correctness/noNextAsyncClientComponent, since: 2.4.0, earlier: [lint/nursery/noNextAsyncClientComponent]}
+    - {code: lint/correctness/noUndeclaredDependencies, since: 1.9.0, earlier: [lint/nursery/noUndeclaredDependencies]}
+    - {code: lint/correctness/noUnusedFunctionParameters, since: 1.9.0, earlier: [lint/nursery/noUnusedFunctionParameters]}
+    - {code: lint/correctness/noUnusedImports, since: 1.6.0, earlier: [lint/nursery/noUnusedImports]}
     - {code: lint/correctness/noVueRefAsOperand, since: 2.6.0, earlier: [lint/nursery/noVueRefAsOperand]}
+    - {code: lint/correctness/noVueSetupPropsReactivityLoss, since: 2.4.0, earlier: [lint/nursery/noVueSetupPropsReactivityLoss]}
+    - {code: lint/correctness/noVueVIfWithVFor, since: 2.5.0, earlier: [lint/nursery/noVueVIfWithVFor]}
+    - {code: lint/correctness/useExhaustiveDependencies, since: 1.3.0, earlier: [lint/nursery/useExhaustiveDependencies]}
+    - {code: lint/correctness/useHookAtTopLevel, since: 1.3.0, earlier: [lint/nursery/useHookAtTopLevel]}
+    - {code: lint/correctness/useVueVForKey, since: 2.5.0, earlier: [lint/nursery/useVueVForKey]}
+    - {code: lint/correctness/useVueValidTemplateRoot, since: 2.5.0, earlier: [lint/nursery/useVueValidTemplateRoot]}
+    - {code: lint/correctness/useVueValidVBind, since: 2.5.0, earlier: [lint/nursery/useVueValidVBind]}
+    - {code: lint/correctness/useVueValidVElse, since: 2.5.0, earlier: [lint/nursery/useVueValidVElse]}
+    - {code: lint/correctness/useVueValidVElseIf, since: 2.5.0, earlier: [lint/nursery/useVueValidVElseIf]}
     - {code: lint/correctness/useVueValidVFor, since: 2.6.0, earlier: [lint/nursery/useVueValidVFor]}
+    - {code: lint/correctness/useVueValidVHtml, since: 2.5.0, earlier: [lint/nursery/useVueValidVHtml]}
+    - {code: lint/correctness/useVueValidVIf, since: 2.5.0, earlier: [lint/nursery/useVueValidVIf]}
+    - {code: lint/correctness/useVueValidVOn, since: 2.5.0, earlier: [lint/nursery/useVueValidVOn]}
+    - {code: lint/correctness/useVueValidVText, since: 2.5.0, earlier: [lint/nursery/useVueValidVText]}
+    - {code: lint/performance/noAccumulatingSpread, since: 1.3.0, earlier: [lint/nursery/noAccumulatingSpread]}
+    - {code: lint/performance/noImgElement, since: 2.0.0, earlier: [lint/nursery/noImgElement]}
+    - {code: lint/performance/noSyncScripts, since: 2.5.0, earlier: [lint/nursery/noSyncScripts]}
+    - {code: lint/security/noGlobalEval, since: 1.6.0, earlier: [lint/nursery/noGlobalEval]}
+    - {code: lint/security/noSecrets, since: 2.3.0, earlier: [lint/nursery/noSecrets]}
+    - {code: lint/style/noProcessEnv, since: 2.0.0, earlier: [lint/nursery/noProcessEnv]}
+    - {code: lint/style/useErrorCause, since: 2.5.0, earlier: [lint/nursery/useErrorCause]}
+    - {code: lint/style/useExportType, since: 1.6.0, earlier: [lint/nursery/useExportType]}
+    - {code: lint/style/useImportType, since: 1.6.0, earlier: [lint/nursery/useImportType]}
+    - {code: lint/style/useThrowOnlyError, since: 1.9.0, earlier: [lint/nursery/useThrowOnlyError]}
+    - {code: lint/suspicious/noConsole, since: 1.9.0, earlier: [lint/nursery/noConsole]}
+    - {code: lint/suspicious/noEmptyBlockStatements, since: 1.6.0, earlier: [lint/nursery/noEmptyBlockStatements]}
+    - {code: lint/suspicious/noFocusedTests, since: 1.7.0, earlier: [lint/nursery/noFocusedTests]}
+    - {code: lint/suspicious/noImportCycles, since: 2.4.0, earlier: [lint/nursery/noImportCycles]}
+    - {code: lint/suspicious/noProto, since: 2.5.0, earlier: [lint/nursery/noProto]}
+    - {code: lint/suspicious/noReactForwardRef, since: 2.4.0, earlier: [lint/nursery/noReactForwardRef]}
+    - {code: lint/suspicious/noShadow, since: 2.5.0, earlier: [lint/nursery/noShadow]}
+    - {code: lint/suspicious/noTsIgnore, since: 2.2.0, earlier: [lint/nursery/noTsIgnore]}
+    - {code: lint/suspicious/noUndeclaredEnvVars, since: 2.5.0, earlier: [lint/nursery/noUndeclaredEnvVars]}
+    - {code: lint/suspicious/useArraySortCompare, since: 2.5.0, earlier: [lint/nursery/useArraySortCompare]}
+    - {code: lint/suspicious/useErrorMessage, since: 1.9.0, earlier: [lint/nursery/useErrorMessage]}
 config:
   locations:
     - {file: biome.json}
@@ -128,4 +215,4 @@ diagnostics:
   lines:
     - pattern: '^(?P<path>[^\s:(]+) format( |:|$)'
     # a diagnostic's first line: its location and its rule (`lint/<group>/<rule>`), the message on the next lines
-    - pattern: '^(?P<path>[^\s:(]+):(?P<line>[0-9]+):(?P<column>[0-9]+) (?P<code>lint/[A-Za-z]+/[A-Za-z]+)'
+    - pattern: '^(?P<path>[^\s:(]+):(?P<line>[0-9]+):(?P<column>[0-9]+) (?P<code>lint/[A-Za-z0-9]+/[A-Za-z0-9]+)'

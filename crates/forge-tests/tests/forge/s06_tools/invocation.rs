@@ -197,30 +197,12 @@ fn s06_52_c_a_rule_whose_codes_are_all_newer_than_the_projects_release_is_inacti
     p.forge(["status"]).success().stdout_has("the project's ruff is 0.6.2; S307 needs ruff 99.0.0 or later");
 }
 
-/// Every code the bundled ruff dates (`codes.<code>.since`, `codes.renames`): the ones whose name or presence
-/// depends on the release.
-fn bundled_ruff_dated_codes() -> Vec<String> {
-    let codes = bundled_tool(RUFF)["codes"].clone();
-    let mut out: Vec<String> = codes
-        .as_object()
-        .into_iter()
-        .flat_map(|m| m.keys())
-        .filter(|k| !matches!(k.as_str(), "list" | "renames"))
-        .cloned()
-        .collect();
-    let renamed = codes["renames"].as_array().into_iter().flatten().filter_map(|r| r["code"].as_str());
-    out.extend(renamed.map(str::to_owned));
-    out.sort();
-    out.dedup();
-    out
-}
-
 #[test]
 fn s06_52_d_the_config_forge_writes_for_each_bundled_ruff_code_is_one_older_ruff_releases_accept() {
     // 06.52/06.54 on the real tool: whatever release a project has, each dated code Forge writes is a stable rule
     // of that release under that release's name (a preview one would only warn and check nothing), or is left out.
     // Releases around the boundaries the codes are dated by.
-    let codes = bundled_ruff_dated_codes();
+    let codes = bundled_dated_codes(RUFF);
     let codes: Vec<&str> = codes.iter().map(String::as_str).collect();
     for version in ["0.1.4", "0.4.10", "0.6.2", "0.7.4", "0.9.10", "0.11.13", "0.12.12", "0.14.10"] {
         let p = Project::new();
@@ -245,6 +227,84 @@ fn s06_52_d_the_config_forge_writes_for_each_bundled_ruff_code_is_one_older_ruff
             "ruff {version} does not take Forge's config as it is:\n{}\n{}",
             run.stderr,
             p.read(".forge/tools/ruff.toml"),
+        );
+    }
+}
+
+/// Every code the bundled tool `id` dates (`codes.<code>.since`, `codes.renames`).
+fn bundled_dated_codes(id: &str) -> Vec<String> {
+    let codes = bundled_tool(id)["codes"].clone();
+    let mut out: Vec<String> = codes
+        .as_object()
+        .into_iter()
+        .flat_map(|m| m.keys())
+        .filter(|k| !matches!(k.as_str(), "list" | "renames"))
+        .cloned()
+        .collect();
+    out.extend(codes["renames"].as_array().into_iter().flatten().filter_map(|r| r["code"].as_str()).map(str::to_owned));
+    out.sort();
+    out.dedup();
+    out
+}
+
+/// A TypeScript project whose npm `package` is at `version`, installed, with a pack rule switching on every code
+/// the bundled tool `tool` dates; applied.
+fn npm_project_with_dated_codes(tool: &str, package: &str, version: &str) -> Project {
+    let codes = bundled_dated_codes(tool);
+    let codes: Vec<&str> = codes.iter().map(String::as_str).collect();
+    let p = Project::new();
+    let rule = json!({
+        "description": "the tool's checks hold.",
+        "scope": {"files": ["**/*.ts"]},
+        "enforce": [{"tool": {"tool": tool, "codes": codes}}],
+        "tests": {"match": [{"files": {"a.ts": "eval('1');\n"}}]}
+    });
+    p.pack(&Pack::new("t").rule("dated", rule));
+    p.file(
+        "package.json",
+        &format!(
+            "{{\"name\": \"app\", \"devDependencies\": {{\"{package}\": \"{version}\", \"typescript\": \"5.9.2\"}}}}\n"
+        ),
+    );
+    p.file("tsconfig.json", "{}\n");
+    p.file("a.ts", "export const x = 1;\n");
+    p.file(".gitignore", "node_modules/\n");
+    p.install_npm_tools();
+    p.commit("init");
+    p.apply();
+    p
+}
+
+#[test]
+fn s06_52_e_the_config_forge_writes_for_each_bundled_biome_code_is_one_older_biome_releases_accept() {
+    // Biome refuses a config naming a rule its release does not have ("Found an unknown key"); most rules start in
+    // nursery and move to their group (a rename). Releases around those moves.
+    for version in ["1.5.3", "1.8.3", "1.9.4", "2.0.0", "2.2.0", "2.3.5", "2.4.11", "2.5.0"] {
+        let p = npm_project_with_dated_codes("biome", "@biomejs/biome", version);
+
+        let run = p.program(p.path("node_modules/.bin/biome")).args(["lint", "."]).run();
+
+        let out = format!("{}{}", run.stdout, run.stderr);
+        assert!(
+            !out.contains("unknown key") && !out.contains("deserialize") && matches!(run.code, 0 | 1),
+            "biome {version} does not take Forge's config as it is:\n{out}"
+        );
+    }
+}
+
+#[test]
+fn s06_52_f_the_config_forge_writes_for_each_bundled_oxlint_code_is_one_older_oxlint_releases_accept() {
+    // Before a rule's release oxlint ignores it without a word, and from 1.58.0 refuses the config ("Rule … not
+    // found"): releases around the dated codes, where an early date would be refused.
+    for version in ["1.58.0", "1.65.0", "1.78.0"] {
+        let p = npm_project_with_dated_codes("oxlint", "oxlint", version);
+
+        let run = p.program(p.path("node_modules/.bin/oxlint")).args(["a.ts"]).run();
+
+        let out = format!("{}{}", run.stdout, run.stderr);
+        assert!(
+            !out.contains("not found") && !out.contains("Failed to parse") && matches!(run.code, 0 | 1),
+            "oxlint {version} does not take Forge's config as it is:\n{out}"
         );
     }
 }

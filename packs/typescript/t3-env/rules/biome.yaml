@@ -1,5 +1,9 @@
 description: "The Biome checks switched on in t3-env code report as errors: fix what Biome says."
 scope: {"language": "typescript"}
+# its settings are Biome 2's (`html`, `overrides[].includes`): a Biome 1 config refuses them (06.158; the move to
+# Biome 2 is typescript/biome's migration biome-2, 05.107)
+when:
+  dep: {ecosystem: npm, name: "@biomejs/biome", version: ">=2.0.0"}
 enforce:
   # No process.env outside the env module (env.ts, env.mjs) and tool config files; import the validated env instead.
   - tool:
