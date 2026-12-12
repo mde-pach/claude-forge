@@ -188,6 +188,23 @@ impl ToolAt<'_> {
         Ok(())
     }
 
+    /// Forge's own layer of an owned-keys tool (06.61): the project's rules' codes at their level, for its runs where
+    /// the project has no config for the tool.
+    fn owned_layer(
+        &self,
+        owned: &config::OwnedKeys,
+        entries: &[LayerEntry],
+        out: &mut ToolArtifacts,
+    ) -> Result<(), ToolConfigError> {
+        let Some(layer) = config::own_layer(self.spec) else { return Ok(()) };
+        let codes: BTreeSet<&String> = entries.iter().flat_map(|e| &e.codes).collect();
+        let level = owned_level(&owned.level);
+        let keys: Vec<(String, Value)> = codes.into_iter().map(|c| (c.clone(), level.clone())).collect();
+        let text = config::render_owned(self.spec, &owned.table, &keys)?;
+        out.files.push(plain(&layer, text, Audience::Shared)?);
+        Ok(())
+    }
+
     /// The personal layer of each of `dirs` (06.66–06.68), the first one rendered for each path.
     fn personal_layers(
         &self,
@@ -225,7 +242,8 @@ pub(crate) fn artifacts<'s>(
         let spec: &Tool = &at_release;
         let Some(cfg) = &spec.config else { continue };
         let Some(layering) = &cfg.layering else { continue };
-        // Only in a unit where the tool applies (06.105), not merely where a rule is active.
+        // Only in a unit that uses the tool itself (06.61): it depends on the tool's package. Elsewhere the tool is
+        // Forge's: no project config is created, and Forge's runs are given its layer.
         let creates = |unit: UnitId| {
             let u = facts.units().get(unit);
             cfg.create.is_some()
@@ -233,7 +251,10 @@ pub(crate) fn artifacts<'s>(
                 && spec
                     .audit
                     .as_ref()
-                    .is_some_and(|a| a.applies.applies(u.files(), |eco, pkg| facts.depends_on(unit, eco, pkg)))
+                    .is_some_and(|a| a.applies.deps.iter().any(|(eco, pkg)| facts.depends_on(unit, eco, pkg)))
+        };
+        let project_config = |dir: &String| {
+            config::location(spec, &root, dir).is_some() || facts.units().of_dir(dir).is_some_and(&creates)
         };
         // 06.54: each code under the name the installed release uses; 06.52: a code it does not have yet is left
         // out (the release refuses a config naming it), and said once per tool.
@@ -288,11 +309,18 @@ pub(crate) fn artifacts<'s>(
             u.personal.clear();
         }
         let tool = ToolAt { spec, root: &root, read: &read };
-        let dirs: Vec<String> = u.project_dirs.iter().cloned().collect();
+        // The include or owned keys go only where the project has (or gets) its own config (06.61); Forge's layer
+        // carries the codes everywhere else.
+        let (dirs, forge_only): (Vec<String>, Vec<String>) = u.project_dirs.iter().cloned().partition(project_config);
         match layering {
             _ if u.project.is_empty() => {}
             Layering::Include(inc) => tool.include_layer(inc, &u.project, &dirs, &mut out)?,
-            Layering::OwnedKeys(owned) => tool.owned_keys(owned, &u.project, &dirs, &mut out)?,
+            Layering::OwnedKeys(owned) => {
+                tool.owned_keys(owned, &u.project, &dirs, &mut out)?;
+                if !forge_only.is_empty() {
+                    tool.owned_layer(owned, &u.project, &mut out)?;
+                }
+            }
         }
         // Personal layers (06.66–06.68): written while a rule this person takes needs one.
         if !u.personal.is_empty() && (cfg.personal.arg.is_some() || cfg.personal.env.is_some()) {

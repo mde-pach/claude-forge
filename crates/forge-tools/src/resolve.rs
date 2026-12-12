@@ -59,7 +59,8 @@ pub struct ResolvedTool {
     pub provenance: Provenance,
     /// Its version: read only for a tool Forge drives (a tool file with `versions`); one it only finds has none.
     pub version: Option<Version>,
-    /// The person's personal layer for the unit, when one applies (06.45, 06.66).
+    /// The config file its runs are given: the person's personal layer for the unit when one applies (06.45,
+    /// 06.66), else Forge's layer where the project has no config for the tool (06.61).
     pub personal_layer: Option<PathBuf>,
     /// The directory of Forge's install of its pin, when the executable is there: where a `tool` launch candidate's
     /// `file` is (06.123).
@@ -370,7 +371,7 @@ impl<'w> ToolResolver<'w> {
                 argv: found.argv,
                 provenance: found.provenance,
                 version,
-                personal_layer: crate::config::personal_layer(spec, unit.root(), unit.dir()),
+                personal_layer: crate::config::run_layer(spec, unit.root(), unit.dir()),
                 install: self.install_of(spec, &found.exe),
                 values,
                 notes,

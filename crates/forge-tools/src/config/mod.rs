@@ -108,9 +108,35 @@ pub fn places(spec: &Tool) -> Vec<forge_sdk::action::ConfigPlace> {
         .collect()
 }
 
-/// Whether the tool counts as configured for `dir`: a location is found, or the tool has no `config` (06.58).
+/// Whether the tool counts as configured for `dir`: the tool has no `config` (06.58), a location is found, or
+/// Forge gives its runs its own layer there (06.61: a tool the project does not configure, with a config option).
 pub fn configured(spec: &Tool, root: &Path, dir: &str) -> bool {
-    spec.config.as_ref().is_none_or(|c| c.locations.is_empty()) || location(spec, root, dir).is_some()
+    spec.config.as_ref().is_none_or(|c| c.locations.is_empty())
+        || location(spec, root, dir).is_some()
+        || forge_runs_layer(spec)
+}
+
+/// Whether Forge can give its own runs its layer where the project has no config for the tool (06.61): the tool
+/// takes a config file option and Forge writes a layer of it.
+fn forge_runs_layer(spec: &Tool) -> bool {
+    spec.config.as_ref().is_some_and(|c| c.personal.arg.is_some() && c.layering.is_some() && layer_file(c).is_some())
+}
+
+/// Forge's own layer file of the tool, repository-relative (`.forge/tools/<file>`), whatever its layering.
+pub fn own_layer(spec: &Tool) -> Option<String> {
+    Some(join(FORGE_LAYERS, layer_file(spec.config.as_ref()?)?))
+}
+
+/// The config file an invocation in `dir` is given (06.45, 06.61): the personal layer when one applies, else
+/// Forge's layer where the project has no config for the tool (when the file exists).
+pub fn run_layer(spec: &Tool, root: &Path, dir: &str) -> Option<PathBuf> {
+    personal_layer(spec, root, dir).or_else(|| {
+        if !forge_runs_layer(spec) || location(spec, root, dir).is_some() {
+            return None;
+        }
+        let path = root.join(own_layer(spec)?);
+        path.is_file().then_some(path)
+    })
 }
 
 /// The file name of the tool's layers: the include's file, else the file Forge creates, else the first location.
@@ -434,6 +460,12 @@ pub fn include_edits(
     Ok(writes.collect())
 }
 
+/// A file of owned keys alone (06.61: Forge's layer of an owned-keys tool): `keys` under `table`.
+pub fn render_owned(spec: &Tool, table: &[String], keys: &[(String, Value)]) -> Result<String, RenderError> {
+    let (_, dialect) = dialect_of(spec)?;
+    Ok(dialect.set("", table, keys)?)
+}
+
 /// Owned keys (06.64): each code at `level` under `table` in the project's config location for each directory.
 pub fn owned_key_edits(
     spec: &Tool,
@@ -478,7 +510,9 @@ pub fn render_personal_layer(
     let found = location(spec, root, dir);
     match &cfg.layering {
         Some(Layering::OwnedKeys(owned)) => {
-            let text = found.as_ref().and_then(|f| read(&f.file)).unwrap_or_default();
+            // Without a project location, the person's levels go on Forge's layer (06.61, 06.67).
+            let own = || own_layer(spec).and_then(|l| read(&l));
+            let text = found.as_ref().map_or_else(own, |f| read(&f.file)).unwrap_or_default();
             let table = [found.as_ref().map_or(&[][..], |f| f.within.table()), &owned.table].concat();
             let keys: Vec<(String, Value)> =
                 entries.iter().flat_map(|e| e.codes.iter().map(|c| (c.clone(), owned.level.clone()))).collect();
@@ -490,10 +524,15 @@ pub fn render_personal_layer(
                 Some(Layering::Include(i)) => i,
                 _ => return Ok((layer, body)),
             };
-            let Some(f) = found else {
-                return Ok((layer, body));
+            // Without a project location, the personal layer includes Forge's layer (06.61, 06.67).
+            let included = match found {
+                Some(f) => f.file,
+                None => match own_layer(spec) {
+                    Some(l) => l,
+                    None => return Ok((layer, body)),
+                },
             };
-            let path = relative(&layer, &f.file, inc.dot);
+            let path = relative(&layer, &included, inc.dot);
             let at = IncludeAt { table: &[], key: inc.key.as_deref(), list: ListForm::of(inc.list) };
             let text = match dialect.include(&body, &at, &path) {
                 IncludeEdit::Edited(t) | IncludeEdit::Created(t) => t,

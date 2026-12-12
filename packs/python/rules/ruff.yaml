@@ -10,10 +10,19 @@ enforce:
           per-file-ignores:
             scripts/**:
               - T201
+            # a view takes the request its framework passes (Django, DRF, Pyramid), read or not
+            "**/views.py":
+              - ARG001
+            "**/views/*.py":
+              - ARG001
 tests:
   match:
     - files:
         src/calc.py: "def run(text):\n    return eval(text)\n"
+    - files:
+        invoices/totals.py: "def health(request: object) -> str:\n    return \"ok\"\n"
   no_match:
     - files:
         src/calc.py: "def run(a: int, b: int) -> int:\n    return a + b\n"
+    - files:
+        invoices/views.py: "def health(request: object) -> str:\n    return \"ok\"\n"

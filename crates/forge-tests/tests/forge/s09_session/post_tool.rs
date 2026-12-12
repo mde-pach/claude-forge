@@ -289,6 +289,25 @@ fn s09_66_the_type_check_wakes_the_agent_on_new_errors() {
 }
 
 #[test]
+fn s09_66_b_a_project_checked_by_mypy_gets_no_errors_from_ty() {
+    // mypy is the project's type checker: ty's service may run for Forge's own type questions, never to report errors.
+    let p = Project::new();
+    p.file(
+        "pyproject.toml",
+        "[project]\nname = \"shop\"\nversion = \"0\"\nrequires-python = \">=3.12\"\n\n\
+         [project.optional-dependencies]\ndev = [\"mypy>=1.10\"]\n\n[tool.mypy]\nstrict = true\n",
+    );
+    p.file("shop.py", "x: int = 1\n").commit("init");
+    p.apply();
+    p.commit("apply");
+    let s = p.session();
+    s.session_start("startup");
+    assert!(forge_tests::files::wait_until(30, || p.types_socket().is_some()), "ty's service did not start");
+    assert!(wake(&s, &p, 30).is_none(), "ty's errors woke the agent in a mypy project");
+    s.session_end("other");
+}
+
+#[test]
 fn s09_67_the_type_check_never_starts_the_service() {
     let p = forge_tests::fixtures::python_shop(&[("shop.py", "x: int = 1\n")]);
     let s = p.session();

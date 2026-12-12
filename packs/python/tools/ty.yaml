@@ -67,6 +67,7 @@ audit:
   applies:
     files: [pyproject.toml, ty.toml]
     sources: {files: ["**/*.py"], without: [pyproject.toml, setup.py, setup.cfg, Pipfile]}
+    deps: {pypi: ty}
 diagnostics:
   # lines about the whole run, not one finding: dropped from the findings
   summary:

@@ -1,4 +1,21 @@
 description: Python files pass ruff check.
+# Ruff lints as the project's linter where the project uses ruff, or has no Python linter or formatter of its own.
+# Where it has one (black, isort, pylint; flake8 replaces this rule), ruff is Forge's recommendation, reached by
+# the tool's move (05.107), never run over the project's tools.
+when:
+  any:
+      # the project uses ruff itself
+      - files: [ruff.toml, .ruff.toml]
+      - key: {file: pyproject.toml, at: tool.ruff}
+      - dep: {ecosystem: pypi, name: ruff}
+      - content: {files: [.pre-commit-config.yaml], pattern: 'repo:\s*https://github\.com/astral-sh/ruff-pre-commit(\.git)?\s*$'}
+      - not:
+          any:
+            - packs: [python/black]
+            - key: {file: pyproject.toml, at: tool.isort}
+            - key: {file: pyproject.toml, at: tool.pylint}
+            - files: [.isort.cfg, .pylintrc, pylintrc]
+            - dep: {ecosystem: pypi, name: [isort, pylint]}
 scope: {language: python}
 enforce:
   - run:

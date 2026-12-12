@@ -41,7 +41,8 @@ fn s06_56_a_config_location_is_a_file_a_table_or_ends_the_search() {
     // the root's ty.toml is not reached from sub: sub's pyproject.toml ends the search
     let ended = ty_rule_project();
     ended.file("ty.toml", "");
-    ended.file("sub/pyproject.toml", PYPROJECT);
+    // sub uses ty itself (06.61): its config is created there
+    ended.file("sub/pyproject.toml", &format!("{PYPROJECT}\n[project.optional-dependencies]\ndev = [\"ty\"]\n"));
     ended.file("sub/app.py", "x = 1\n");
 
     table.apply();
@@ -118,6 +119,8 @@ fn s06_61_a_the_include_line_is_added_to_the_projects_config() {
 #[test]
 fn s06_61_b_a_unit_without_config_gets_the_created_file_with_only_the_include() {
     let p = python_with(Pack::new("t").rule("eval", ruff_rule(&["S307"], json!({}))));
+    // the project uses ruff itself: it depends on it
+    p.file("pyproject.toml", &format!("{PYPROJECT}\n[project.optional-dependencies]\ndev = [\"ruff\"]\n"));
 
     p.apply();
 
@@ -125,6 +128,29 @@ fn s06_61_b_a_unit_without_config_gets_the_created_file_with_only_the_include() 
     let lines: Vec<&str> =
         created.lines().filter(|l| !l.trim().is_empty() && !l.trim_start().starts_with('#')).collect();
     assert_eq!(lines, vec!["extend = \".forge/tools/ruff.toml\""], "{created}");
+}
+
+#[test]
+fn s06_61_c_a_tool_the_project_does_not_use_stays_forges() {
+    // Neither ruff nor ty is the project's, which formats with black: no config of theirs is created at its root
+    // (ruff is not its linter, python/lint), and Forge's rules that run them still find what they look for,
+    // through Forge's own layers.
+    let p = python_with(Pack::new("t").rule("eval", ruff_rule(&["S307"], json!({}))).rule(
+        "ty",
+        json!({
+            "description": "ty's unresolved references block.",
+            "enforce": [{"tool": {"tool": "ty", "codes": ["unresolved-reference"]}}]
+        }),
+    ));
+    p.file("pyproject.toml", &format!("{PYPROJECT}\n[tool.black]\nline-length = 100\n"));
+    p.file("app.py", "def run(text: str) -> object:\n    return eval(text)\n");
+    p.commit("init");
+
+    p.apply();
+
+    p.assert_absent("ruff.toml").assert_absent("ty.toml").assert_file_lacks("pyproject.toml", "tool.ty");
+    p.assert_file_has(".forge/tools/ruff.toml", "S307").assert_file_has(".forge/tools/ty.toml", OWNED);
+    p.forge(["check", "--all"]).stdout_has("app.py:2");
 }
 
 #[test]

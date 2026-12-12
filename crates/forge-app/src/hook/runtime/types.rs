@@ -170,13 +170,14 @@ fn asked(live: &Live<'_>, files: &[String]) -> Result<BTreeMap<(String, String),
             .rules()
             .filter(|r| r.binding.audience() != Audience::Nobody)
             .filter_map(|r| r.at_path(facts, f))
-            .filter(|u| {
-                u.scope.contains(facts, at)
-                    && u.enforcements.iter().any(|e| e.in_effect() && e.enforcement.runs_phase(Phase::Typecheck))
-            })
+            .filter(|u| u.scope.contains(facts, at))
             .filter_map(|u| {
                 let (tool, _) = u.scope.language()?.types.as_ref()?;
-                Some((facts.units().get(u.unit).dir().to_owned(), service_language(catalog, tool)?))
+                // Only the project's own type checker's errors (09.66): a typecheck run of the tool the service runs.
+                let checks = u.enforcements.iter().any(|e| {
+                    e.in_effect() && e.enforcement.runs_phase(Phase::Typecheck) && e.enforcement.tools().contains(&tool)
+                });
+                checks.then(|| Some((facts.units().get(u.unit).dir().to_owned(), service_language(catalog, tool)?)))?
             });
         for key in langs {
             let list = out.entry(key).or_default();

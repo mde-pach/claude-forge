@@ -396,14 +396,20 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   - `ends_search: true`: the file exists without the table, and the search stops there with no location found.
 - **06.57** Every consumer of "where does the project configure tool T for directory D" gets the same answer from one
   function: setups, audits, readers, the session's personal layer, and pack extensions.
-- **06.58** A tool without `config` is treated as configured wherever it runs.
+- **06.58** A tool without `config` is treated as configured wherever it runs; so is a tool whose `config` has a layering
+  and a `personal.arg`, where the project has no config location for it (06.61).
 - **06.59** Forge's layer `.forge/tools/<file>` holds the tool's `config.base`, followed by the settings snippets of the
   active enforcements of every rule that the project enforces (chapter 07). Snippets are merged: tables and objects deeply,
   arrays joined with each item once. Forge writes the layer only through its dialect.
 - **06.60** Forge's layer is written, and recorded with its hash, by apply (chapter 10). It is never written by a run or a hook.
 - **06.61** With `layering: include`, the include line is the edit that the dialect makes to the project's config in each
   config location where an active rule's enforcement calls the tool. Under `create`, it creates the file that
-  `config.create` names with only the include, in a unit that calls the tool and has no location.
+  `config.create` names with only the include, in a unit that calls the tool, has no location and uses the tool itself
+  (it depends on the tool's package, `audit.applies.deps`). In a unit that has no location and does not use the tool,
+  the tool is Forge's: no project config is created or edited, Forge's layer `.forge/tools/<file>` holds what the
+  rules need (with `owned-keys`, their codes at `level` under `table`), and Forge's runs, audits and type service
+  there are given it with `config.personal.arg` when no personal layer applies. The project's own tools are never
+  displaced: a tool Forge prefers reaches the project only through its move (05).
 - **06.62** The dialect reports, for each location, one of: `already-included`, `edited`, `created`, or `manual` (with
   the reason it cannot edit structurally, such as a computed value in an `eslint-flat` module). A `manual` result is a `config`
   note that shows the line to add.
@@ -438,7 +444,8 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   session all use this same lookup.
 - **06.67** With `layering: include`, the personal layer includes the project's config at that location, written by the
   dialect with a path relative to the layer. With `owned-keys`, the personal layer is a copy of the project's config
-  with the person's levels added. Apply writes it again on every run.
+  with the person's levels added. Where the project has no location (06.61), Forge's layer stands for the project's
+  config. Apply writes it again on every run.
 - **06.68** Apply writes a personal layer only while some rule that the person enforces (chapter 07) needs it, and removes the
   layer otherwise.
 - **06.69** A tool that declares `config.personal.env` gets that variable set to the root personal layer's path in the

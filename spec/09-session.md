@@ -261,7 +261,8 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
 
 - **09.66** The files a call changed (09.55: an edit tool's file; for a shell or server edit call, the files its
   `post-tool` collected, waited for within the post-tool wait budget), collected as 09.57 and 09.58 say, are type
-  checked when an active rule's `typecheck` run judges them in a language a type-service tool serves: the hook asks
+  checked when an active rule's `typecheck` run judges them with the tool that serves their language's types (a
+  run of another type checker, such as mypy where ty serves the types, gives no after-edit check): the hook asks
   the type service of each file's unit, with the language the tool serves (`serve.types.language`), for the
   errors the edit added against the file's text at the turn's base (HEAD before the first prompt; a file the base
   did not have: all its errors), within the type question budget. When there are any, it exits 2 with

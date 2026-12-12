@@ -20,7 +20,8 @@ impl<'c> Check<'_, '_, 'c> {
     /// A `tool` enforcement runs nothing while a rule the run takes runs its tool in the unit: that rule reports the
     /// tool's diagnostics. Run without one (the rule alone, 04.84), the tool runs the `whole` action of the first
     /// rule that runs it there (a formatter's run reports layout, not the tool's checks), and the job is the rule's: its
-    /// codes switched on here are the candidates, every diagnostic when it names none.
+    /// codes switched on here are the candidates, every diagnostic when it names none. Where no active rule runs the
+    /// tool, an enforcement that names codes borrows the first rule of the catalog that runs it (04.48).
     fn tool_job(
         &self,
         unit: &UnitJobs<'_, 'c>,
@@ -43,8 +44,19 @@ impl<'c> Check<'_, '_, 'c> {
         if self.plan.rules().any(|pr| self.selected(pr.rule) && runs(pr).is_some()) {
             return None;
         }
-        let r = self.plan.rules().find_map(runs)?;
         let codes = here.codes_on().filter(|c| !c.is_empty());
+        // No rule runs the tool here (its run is the project's linter elsewhere, such as ruff where the project
+        // lints or formats with its own tools): the first rule that runs it lends its action, and only the
+        // enforcement's codes count.
+        let lent = || {
+            codes.as_ref()?;
+            self.plan
+                .rules()
+                .flat_map(|pr| &pr.rule.enforce)
+                .filter_map(Enforcement::run)
+                .find(|r| r.phase != Phase::Format && r.actions().any(|a| a.tools().contains(tool)))
+        };
+        let r = self.plan.rules().find_map(runs).or_else(lent)?;
         let mut data = unit.data.clone();
         data.dependencies = self.dependencies(unit.ru.unit);
         let alone = UnitJobs {
