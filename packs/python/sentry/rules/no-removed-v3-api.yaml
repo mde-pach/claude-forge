@@ -1,0 +1,40 @@
+description: "No Hub, configure_scope, push_scope, start_transaction, set_measurement or update_current_span: Sentry SDK 3 removed them. Use get_isolation_scope() / get_current_scope(), new_scope() / isolation_scope(), start_span(), and sentry_sdk.set_attribute() or get_current_span().set_attribute()."
+# The names sentry-sdk 3.0 removed (sentry_sdk/api.py of 3.1.0 has none of them;
+# docs.sentry.io/platforms/python/migration/2.x-to-3.x)
+scope: {language: python}
+when:
+  dep: {ecosystem: pypi, name: sentry-sdk, version: '>=3.0.0'}
+enforce:
+  - tool:
+      tool: ruff
+      codes: [TID251]
+      settings:
+        lint:
+          flake8-tidy-imports:
+            banned-api:
+              sentry_sdk.configure_scope:
+                msg: removed in Sentry SDK 3; use sentry_sdk.get_isolation_scope() or get_current_scope()
+              sentry_sdk.push_scope:
+                msg: removed in Sentry SDK 3; use sentry_sdk.new_scope() or isolation_scope()
+              sentry_sdk.Hub:
+                msg: removed in Sentry SDK 3; use the sentry_sdk top-level API and scopes
+              sentry_sdk.hub.Hub:
+                msg: removed in Sentry SDK 3; use the sentry_sdk top-level API and scopes
+              sentry_sdk.start_transaction:
+                msg: removed in Sentry SDK 3; use sentry_sdk.start_span()
+              sentry_sdk.set_measurement:
+                msg: removed in Sentry SDK 3; use sentry_sdk.set_attribute()
+              sentry_sdk.update_current_span:
+                msg: removed in Sentry SDK 3; use sentry_sdk.get_current_span().set_attribute()
+tests:
+  match:
+    - files:
+        example.py: "import sentry_sdk\n\nwith sentry_sdk.start_transaction(name=\"job\"):\n    pass\n"
+    - files:
+        example.py: "from sentry_sdk import update_current_span\n\nupdate_current_span(attributes={\"rows\": 3})\n"
+    - files:
+        example.py: "import sentry_sdk\n\nwith sentry_sdk.push_scope() as scope:\n    scope.set_tag(\"job\", \"1\")\n"
+  no_match:
+    - files:
+        example.py: "import sentry_sdk\n\nwith sentry_sdk.start_span(name=\"job\"):\n    sentry_sdk.set_attribute(\"rows\", 3)\nsentry_sdk.get_isolation_scope().set_tag(\"tenant\", \"a\")\n"
+  deps: [{ecosystem: pypi, name: sentry-sdk, version: 3.1.0}]
