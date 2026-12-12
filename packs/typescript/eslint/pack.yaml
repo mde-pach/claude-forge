@@ -4,7 +4,10 @@ when:
     - files: [eslint.config.js, eslint.config.mjs, eslint.config.cjs, eslint.config.ts, eslint.config.mts, eslint.config.cts]
     - dep: {ecosystem: npm, name: eslint, version: '>=9.0.0'}
 norms:
-  - text: |
+  # about ESLint 9 and later: not where the project's ESLint is older (06.158)
+  - tools: [eslint]
+    text: |
       ESLint 9+ reads only the flat config `eslint.config.*`: ignores go in its `ignores`, globals in `languageOptions.globals`; `.eslintrc*`, `.eslintignore` and `/* eslint-env */` comments are not used.
-  - text: |
+  - tools: [eslint]
+    text: |
       ESLint warnings on added lines are fixed like errors. The type-aware typescript-eslint rules (`no-unsafe-*`, `no-unnecessary-condition`, …) need `parserOptions.projectService`.
