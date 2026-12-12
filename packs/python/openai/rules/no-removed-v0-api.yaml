@@ -1,0 +1,32 @@
+description: "No openai 0.x module-level API, which openai 1.0 removed (AttributeError / ModuleNotFoundError): openai.ChatCompletion, openai.Completion, openai.Embedding and the openai.error module. Create a client (OpenAI() / AsyncOpenAI()) and call client.chat.completions.create, client.completions.create or client.embeddings.create; exceptions are top-level (openai.APIError, openai.RateLimitError)."
+# openai 0.28.1's openai/__init__.py exports these; the 1.0.0 wheel has none of them and no openai/error.py
+# (github.com/openai/openai-python/discussions/742)
+scope: {language: python}
+when:
+  dep: {ecosystem: pypi, name: openai, version: '>=1.0.0'}
+enforce:
+  - tool:
+      tool: ruff
+      codes: [TID251]
+      settings:
+        lint:
+          flake8-tidy-imports:
+            banned-api:
+              openai.ChatCompletion:
+                msg: removed in openai 1.0; use OpenAI().chat.completions.create
+              openai.Completion:
+                msg: removed in openai 1.0; use OpenAI().completions.create
+              openai.Embedding:
+                msg: removed in openai 1.0; use OpenAI().embeddings.create
+              openai.error:
+                msg: removed in openai 1.0; the exceptions are top-level (openai.APIError, openai.RateLimitError, ...)
+tests:
+  match:
+    - files:
+        example.py: "import openai\n\nreply = openai.ChatCompletion.create(model=\"gpt-4o\", messages=[{\"role\": \"user\", \"content\": \"hi\"}])\n"
+    - files:
+        example.py: "from openai.error import RateLimitError\n\nRETRY_ON = (RateLimitError,)\n"
+  no_match:
+    - files:
+        example.py: "from openai import OpenAI, RateLimitError\n\nclient = OpenAI()\nreply = client.chat.completions.create(model=\"gpt-4o\", messages=[{\"role\": \"user\", \"content\": \"hi\"}])\nRETRY_ON = (RateLimitError,)\n"
+  deps: [{ecosystem: pypi, name: openai, version: 3.68.0}]
