@@ -43,7 +43,17 @@ requires-python = ">=3.11"
 dependencies = ["django>=4.2,<5", "pydantic>=1.10,<2"]
 
 [project.optional-dependencies]
-dev = ["black>=24", "mypy>=1.10", "isort>=5", "pytest>=8", "pytest-django>=4.8"]
+dev = [
+    "black>=24",
+    "mypy>=1.10",
+    "django-stubs>=4.2,<5",
+    "isort>=5",
+    "pytest>=8",
+    "pytest-django>=4.8",
+]
+
+[tool.setuptools]
+packages = ["ledgerly", "invoices", "invoices.migrations"]
 
 [tool.black]
 line-length = 100
@@ -53,6 +63,10 @@ profile = "black"
 
 [tool.mypy]
 strict = true
+plugins = ["mypy_django_plugin.main"]
+
+[tool.django-stubs]
+django_settings_module = "ledgerly.settings"
 
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "ledgerly.settings"
@@ -89,7 +103,17 @@ ALLOWED_HOSTS: list[str] = ["localhost", "ledgerly.example"]
 INSTALLED_APPS = [
     "django.contrib.contenttypes",
     "django.contrib.auth",
+    "django.contrib.sessions",
     "invoices",
+]
+
+MIDDLEWARE = [
+    "django.middleware.security.SecurityMiddleware",
+    "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.common.CommonMiddleware",
+    "django.middleware.csrf.CsrfViewMiddleware",
+    "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
 ROOT_URLCONF = "ledgerly.urls"
@@ -145,7 +169,12 @@ class Migration(migrations.Migration):
         migrations.CreateModel(
             name="Client",
             fields=[
-                ("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name="ID")),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True, primary_key=True, serialize=False, verbose_name="ID"
+                    ),
+                ),
                 ("name", models.CharField(max_length=200)),
                 ("vat_number", models.CharField(blank=True, max_length=32)),
             ],
@@ -153,13 +182,20 @@ class Migration(migrations.Migration):
         migrations.CreateModel(
             name="Invoice",
             fields=[
-                ("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name="ID")),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True, primary_key=True, serialize=False, verbose_name="ID"
+                    ),
+                ),
                 ("number", models.CharField(max_length=20, unique=True)),
                 ("issued_on", models.DateField()),
                 (
                     "client",
                     models.ForeignKey(
-                        on_delete=django.db.models.deletion.PROTECT, related_name="invoices", to="invoices.client"
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="invoices",
+                        to="invoices.client",
                     ),
                 ),
             ],
@@ -167,14 +203,21 @@ class Migration(migrations.Migration):
         migrations.CreateModel(
             name="Line",
             fields=[
-                ("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name="ID")),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True, primary_key=True, serialize=False, verbose_name="ID"
+                    ),
+                ),
                 ("label", models.CharField(max_length=200)),
                 ("quantity", models.PositiveIntegerField(default=1)),
                 ("unit_price_cents", models.PositiveIntegerField()),
                 (
                     "invoice",
                     models.ForeignKey(
-                        on_delete=django.db.models.deletion.CASCADE, related_name="lines", to="invoices.invoice"
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="lines",
+                        to="invoices.invoice",
                     ),
                 ),
             ],
