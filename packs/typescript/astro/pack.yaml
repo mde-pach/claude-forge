@@ -16,3 +16,27 @@ norms:
     when: {dep: {ecosystem: npm, name: astro, version: '>=5.0.0'}}
     text: |
       `Astro.glob()` is removed: use `getCollection()` or `import.meta.glob()`. View transitions use `<ClientRouter />`.
+migrations:
+  - name: astro-6
+    from: an Astro older than 6
+    to: Astro 6
+    when:
+      dep: {ecosystem: npm, name: astro, version: "<6.0.0"}
+    guide: |
+      From 4 or older, follow each major's upgrade guide first. `npx @astrojs/upgrade` upgrades Astro and the official
+      integrations together (Node 22, Vite 7, Zod 4); then:
+      - Legacy content collections, `Astro.glob()`, `<ViewTransitions />` (`<ClientRouter />`) and `emitESMImage()` are
+        removed.
+      - Zod comes from `astro/zod` (Zod 4).
+    sources: ["https://docs.astro.build/en/guides/upgrade-to/v6/"]
+  - name: astro-7
+    from: Astro 6
+    to: Astro 7
+    when:
+      dep: {ecosystem: npm, name: astro, version: ">=6.0.0 <7.0.0"}
+    guide: |
+      `npx @astrojs/upgrade` (Vite 8, the Rust compiler), then:
+      - Markdown and MDX render with Sätteri instead of remark/rehype: port remark and rehype plugins to Sätteri's
+        MDAST/HAST plugins (or keep the unified pipeline as the guide shows).
+      - `compressHTML` handles whitespace as JSX does; `@astrojs/db` is removed; `src/fetch.ts` is a reserved file name.
+    sources: ["https://docs.astro.build/en/guides/upgrade-to/v7/"]

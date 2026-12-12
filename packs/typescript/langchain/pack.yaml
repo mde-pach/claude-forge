@@ -10,3 +10,15 @@ norms:
       LangChain 1: agents are built with `createAgent` from `langchain` (and LangGraph); `LLMChain`, `ConversationChain`, `RetrievalQAChain`, `AgentExecutor` and the like are legacy (`@langchain/classic`).
     when:
       dep: {ecosystem: npm, name: '@langchain/core', version: '>=1.0.0'}
+migrations:
+  - name: langchain-1
+    from: LangChain.js 0.x
+    to: LangChain.js 1
+    when:
+      dep: {ecosystem: npm, name: [langchain, '@langchain/core'], version: "<1.0.0"}
+    guide: |
+      LangChain.js 1 needs Node 22.
+      - Legacy chains and retrievers move to `@langchain/classic`.
+      - Agents are `createAgent` from `langchain` (not LangGraph's `createReactAgent`); its `prompt` is `systemPrompt`,
+        and pre- and post-model hooks are middleware.
+    sources: ["https://docs.langchain.com/oss/javascript/migrate/langchain-v1", "https://docs.langchain.com/oss/javascript/migrate/langgraph-v1"]

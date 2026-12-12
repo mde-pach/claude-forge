@@ -3,3 +3,15 @@ when:
   any:
     - files: [wrangler.toml, wrangler.json, wrangler.jsonc]
     - dep: {ecosystem: npm, name: wrangler}
+migrations:
+  - name: wrangler-4
+    from: Wrangler 3 or older
+    to: Wrangler 4
+    when:
+      dep: {ecosystem: npm, name: wrangler, version: "<4.0.0"}
+    guide: |
+      - Commands that run locally or remotely (KV, R2, D1) default to local: pass `--remote` to reach the account.
+      - `node_compat` is the `nodejs_compat` compatibility flag; legacy assets are Workers Static Assets.
+      - `wrangler publish` is `wrangler deploy`, `wrangler generate` is `npm create cloudflare@latest`,
+        `getBindingsProxy()` is `getPlatformProxy()`.
+    sources: ["https://developers.cloudflare.com/workers/wrangler/migration/update-v3-to-v4/"]
