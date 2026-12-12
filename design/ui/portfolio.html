@@ -1,0 +1,636 @@
+<title>Forge UI ideas</title>
+<meta name="claude:search" content="A product conception portfolio for the person-facing side of Forge, a tool that gives repositories rules and policies for Claude Code. It maps about forty interface concepts by moment and surface (terminal, Claude Code, editor, pull request, local page), each with its inspiration, a small sketch, the data it reads, what it would need from the engine, a challenge and a verdict. Also compares metaphors, lists rejected ideas, sources and a roadmap. Like a design research board or product discovery deck.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a product-conception portfolio the owner explores and discusses
+   IDEA a design studio's research wall: a map of concepts pinned by moment and surface, each with its card
+   PICTURE the portfolio map: moments × surfaces grid, every concept a chip coloured by verdict, click to open its card
+   COLOUR white / near-black; Forge ember orange leads (core), outline ember (strong), slate (maybe), violet (poster)
+   TYPE Schibsted Grotesk + JetBrains Mono for terminal sketches and ids
+   LAYOUT title + finding over the full-width map; findings strip; filterable card grid; tables; phone stacks everything */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121110);--ink:light-dark(#1b1917,#ece8e3);--mut:light-dark(#6b6560,#a39d96);--line:light-dark(#e4e0db,#2e2a27);--panel:light-dark(#f6f4f1,#1b1918);--ember:light-dark(#c2410c,#f97316);--emberbg:light-dark(#fff1e8,#2a1a10);--ok:light-dark(#15803d,#4ade80);--okbg:light-dark(#ecf8ef,#13241a);--vio:light-dark(#6d28d9,#a78bfa);--viobg:light-dark(#f4effe,#201a2e);--teal:light-dark(#0f766e,#2dd4bf);--term:light-dark(#1b1917,#0b0a09);--termink:#e9e4dc}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,4.4vw,50px);line-height:1.05;letter-spacing:-.02em;margin:0 0 12px;font-weight:800;max-width:20ch}
+h2{font-size:clamp(24px,2.6vw,32px);line-height:1.12;letter-spacing:-.015em;margin:0 0 8px;font-weight:800;max-width:30ch}
+h3{font-size:18px;margin:0 0 4px;font-weight:700;line-height:1.25}
+p{margin:0 0 12px;max-width:72ch}
+a{color:var(--ember)}
+code,.id{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.85em}
+.lede{font-size:18px;max-width:68ch}
+.mut{color:var(--mut)}
+.sub{font-size:15px;color:var(--mut);max-width:72ch}
+nav.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:6}
+nav.top div{max-width:1240px;margin:0 auto;display:flex;gap:4px 16px;overflow-x:auto;padding:10px 0;font-size:14px;white-space:nowrap}
+nav.top a{color:var(--ink);text-decoration:none;font-weight:600;flex:none}
+nav.top a:hover{color:var(--ember)}
+.map{margin-top:22px;overflow-x:auto;border:1px solid var(--line);border-radius:14px}
+.mgrid{display:grid;grid-template-columns:118px repeat(7,minmax(108px,1fr));min-width:900px}
+.mgrid>div{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:8px;display:flex;flex-wrap:wrap;gap:5px;align-content:flex-start;min-height:58px}
+.mgrid>div:nth-child(8n){border-right:0}
+.mgrid .mh{font-weight:700;font-size:14px;background:var(--panel);min-height:0}
+.mgrid .mh small{display:block;font-weight:500;color:var(--mut);font-size:12.5px;width:100%}
+.mgrid .rh{font-weight:700;font-size:14px;background:var(--panel)}
+.mgrid .rh small{display:block;font-weight:500;color:var(--mut);font-size:12.5px;width:100%}
+.chip{font-size:12.5px;line-height:1.25;border-radius:6px;padding:3px 7px;cursor:pointer;border:1.5px solid transparent;text-decoration:none;color:inherit;display:inline-block}
+.v-core{background:var(--ember);color:#fff}
+.v-strong{border-color:var(--ember);color:var(--ember);background:var(--emberbg)}
+.v-maybe{border-color:var(--line);color:var(--mut);background:var(--bg)}
+.v-poster{border-color:var(--vio);color:var(--vio);background:var(--viobg)}
+.v-call{border-color:var(--teal);color:var(--teal);border-style:dashed;background:var(--bg)}
+.chip:hover{filter:brightness(1.08);text-decoration:underline}
+.legend{display:flex;gap:8px 14px;flex-wrap:wrap;font-size:13px;color:var(--mut);align-items:center;margin-top:12px}
+.finds{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:20px 26px;margin-top:18px}
+.finds div{border-top:3px solid var(--ink);padding-top:10px}
+.finds b{display:block;font-size:16px;line-height:1.3;margin-bottom:4px}
+.finds p{font-size:14.5px;margin:0;color:var(--mut)}
+.finds .was{font-size:13px;color:var(--ember);margin-top:6px;display:block}
+.filters{display:flex;flex-wrap:wrap;gap:8px 18px;margin:16px 0 18px;align-items:center}
+.fg{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.fg>span{font-size:13px;color:var(--mut);margin-right:2px}
+.fb{font:inherit;font-size:13.5px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:99px;padding:4px 11px;cursor:pointer;min-height:32px}
+.fb[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.count{font-size:14px;color:var(--mut)}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.card{border:1px solid var(--line);border-radius:12px;padding:16px 18px;background:var(--bg);display:flex;flex-direction:column;scroll-margin-top:70px}
+.card:target{outline:3px solid var(--ember);outline-offset:2px}
+.card .hd{display:flex;gap:8px;align-items:flex-start;justify-content:space-between;margin-bottom:4px}
+.card .tags{display:flex;gap:5px;flex-wrap:wrap;font-size:12.5px;color:var(--mut);margin-bottom:8px}
+.card .tags span{background:var(--panel);border-radius:5px;padding:1px 7px}
+.card .q{font-size:15px;color:var(--ember);font-weight:600;margin-bottom:6px}
+.card p{font-size:15px;margin-bottom:8px}
+.card dl{display:grid;grid-template-columns:96px minmax(0,1fr);gap:4px 10px;font-size:14px;margin:8px 0 0;padding-top:10px;border-top:1px dashed var(--line)}
+.card dt{color:var(--mut)}
+.card dd{margin:0}
+.card .ch{background:var(--panel);border-left:3px solid var(--vio);padding:7px 10px;border-radius:0 6px 6px 0;font-size:14px;margin-top:8px}
+.sk{border-radius:8px;margin:4px 0 10px;font-size:13px;overflow-x:auto}
+.term{background:var(--term);color:var(--termink);font-family:"JetBrains Mono",monospace;font-size:12.5px;line-height:1.55;padding:10px 12px;white-space:pre}
+.term .g{color:#4ade80}.term .r{color:#f87171}.term .y{color:#fbbf24}.term .o{color:#fb923c}.term .d{color:#8a847c}.term .b{color:#93c5fd}
+.box{background:var(--panel);padding:10px 12px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:3px 0}
+.pill{border-radius:99px;padding:1px 8px;font-weight:600;font-size:12px;white-space:nowrap;display:inline-block}
+.p-ok{background:var(--okbg);color:var(--ok)}.p-em{background:var(--emberbg);color:var(--ember)}.p-vi{background:var(--viobg);color:var(--vio)}.p-mu{background:var(--line);color:var(--mut)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mut);font-size:13px}
+td b{font-weight:700}
+.yes{color:var(--ok);font-weight:700}.no{color:var(--ember);font-weight:700}
+.arch{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:28px;align-items:center}
+.fig{position:relative;min-height:380px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.road{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.road>div{border-top:3px solid var(--ink);padding-top:10px}
+.road>div:first-child{border-color:var(--ember)}
+.road h3 small{display:block;color:var(--mut);font-weight:500;font-size:13px}
+.road ul{padding-left:18px;margin:6px 0;font-size:15px}
+.road li{margin-bottom:5px}
+.eng{font-size:13px;color:var(--teal);font-weight:600}
+.rej{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 28px}
+.rej div{border-left:3px solid var(--line);padding-left:12px}
+.rej b{display:block}
+.rej p{font-size:14.5px;margin:0;color:var(--mut)}
+.qs li{margin-bottom:10px;max-width:78ch}
+.src{columns:2;column-gap:32px;font-size:14px}
+.src h4{margin:10px 0 4px;font-size:14px;break-after:avoid}
+.src ul{margin:0 0 8px;padding-left:16px}
+.src li{break-inside:avoid;margin-bottom:2px;overflow-wrap:anywhere}
+.alt{background:var(--panel)}
+.story{display:grid;gap:0;margin-top:18px}
+.step{display:grid;grid-template-columns:120px minmax(0,1fr) minmax(0,1.15fr);gap:22px;padding:18px 0;border-top:1px solid var(--line);align-items:start}
+.step .when{font-weight:800;font-size:22px;line-height:1.1;color:var(--ember)}
+.step .when small{display:block;font-size:13px;color:var(--mut);font-weight:500;margin-top:4px}
+.step h3{font-size:19px}
+.step p{font-size:15px}
+.step .uses{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.step .sk{margin:0}
+#concepts .card{background:var(--bg)}
+@media(max-width:860px){.step{grid-template-columns:1fr;gap:8px}}
+@media(max-width:1100px){.finds{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:900px){.finds{grid-template-columns:repeat(2,minmax(0,1fr))}.arch{grid-template-columns:1fr}.road{grid-template-columns:1fr}}
+@media(max-width:720px){.cards,.rej{grid-template-columns:1fr}.src{columns:1}}
+@media(max-width:600px){.finds{grid-template-columns:1fr}table{font-size:13px}th,td{padding:6px 4px}.card dl{grid-template-columns:1fr}.card dt{margin-top:4px}}
+</style>
+
+<nav class="top"><div>
+<a href="#map">Map</a><a href="#findings">What changed</a><a href="#story">Your scenario</a><a href="#concepts">Concepts</a><a href="#metaphors">Metaphors</a><a href="#channels">Who reads what</a><a href="#architecture">Architecture</a><a href="#rejected">Rejected</a><a href="#roadmap">Roadmap</a><a href="#questions">Questions</a><a href="#sources">Sources</a>
+</div></nav>
+
+<section class="band" id="map"><div class="wrap">
+  <h1>Forge, for the person: a UI portfolio</h1>
+  <p class="lede">The best interface for Forge is probably not a dashboard. It is <b>one report, shown wherever the person already looks</b>: the terminal, Claude Code's statusline, the pull request, the editor. Then a few deeper pages for the decisions that need room, like upgrades, exceptions and rule authoring. Below are <b id="ncon">40</b> concepts from eight research tracks, each with its challenge and a verdict.</p>
+  <div class="map"><div class="mgrid" id="mgrid"></div></div>
+  <div class="legend">
+    <span class="chip v-core">core</span> build first
+    <span class="chip v-strong">strong</span> worth it, later
+    <span class="chip v-maybe">maybe</span> depends on a choice
+    <span class="chip v-call">your call</span> needs an engine decision
+    <span class="chip v-poster">poster</span> for fun, never the daily view
+    <span>· Click a chip for its card.</span>
+  </div>
+</div></section>
+
+<section class="band alt" id="findings"><div class="wrap">
+  <h2>What the research changed in my first proposal</h2>
+  <p class="sub">The first page put a tech tree at the centre. Eight research tracks covered about 120 tools, and an independent review then checked v2 against the spec (sources at the bottom; raw notes and the review in <code>design/ui/research/</code>). They pushed back on most of it.</p>
+  <div class="finds">
+    <div><b>A rule needs several facts at once, not a sequence of tiers.</b><p>For a rule to be enforced, its pack must be active, the tool present, the version in span, the config including Forge's settings and the setup accepted, all at once. That makes a checklist per rule. A tree invents an order. Factorio removed its research queue because unlocks went unnoticed and it felt like a chore.</p><span class="was">Was: the tech tree as the home view. Now: a drill-down.</span></div>
+    <div><b>“Unlock” misstates the product.</b><p>Forge enforces whatever the facts allow. Saying a person “unlocks” rules suggests Forge holds them back. Engineers respond to typed status, deltas (+38 enforced, −22 retired) and silence when all is well.</p><span class="was">Was: “+12 unlocked”. Now: “+12 enforced once…”.</span></div>
+    <div><b>Declining is a finished state.</b><p>Any count or ratio can be raised by accepting every setup, or by turning rules off. OpenSSF says its own aggregate score “tells you nothing”, and Lighthouse has to tell people not to chase 100. “Decided to stay”, with its reason, is shown as resolved.</p><span class="was">Was: two counts. Now: typed states, no score anywhere.</span></div>
+    <div><b>Every action names who acts.</b><p>Renovate, ng update, Moderne and Amazon Q all change the code themselves. Forge plans, guides, guards and verifies, and changes project files only through a setup the person accepts (01.20). So each button says <i>you</i>, <i>the agent</i> or <i>Forge, after your yes</i>.</p><span class="was">New.</span></div>
+    <div><b>Drift is often what the person meant.</b><p>Argo CD's self-heal is wrong for Forge. Forge owns fragments of files (an include line, a block), so a diff shows the fragment. Drift should offer keep, restore or merge, and never fix itself.</p><span class="was">New.</span></div>
+    <div><b>Who reads a channel is the hardest constraint.</b><p>The statusline and mod panes are seen by the person only. Monitors, <code>systemMessage</code> on async hooks, and LSP diagnostics registered in Claude Code all reach the agent. Outputs are already typed by reader (01.1). What is missing is a written list of which surfaces count as the agent, for every renderer to follow. An HTML report inside the repo is one: the agent can read it.</p><span class="was">New: see the channel table below.</span></div>
+    <div><b>History comes from git, and only shared facts are in it.</b><p>The lock holds the project's rule set and decisions per commit, so a journal of rules added, decisions and moves can be rebuilt. Enforced counts and installed tools are machine facts and never enter the lock (01.28). Reviewer verdicts and the capability log are kept (09.97, 05.48); denies and Stop blocks are not.</p><span class="was">Corrected after review: v2 put machine facts in the journal.</span></div>
+    <div><b>A Forge upgrade can bind new rules silently.</b><p>A pack-level decision (07.10) binds every rule a later Forge version adds to that pack, and nobody is asked. The update review is therefore the most important governance view, not a nice-to-have.</p><span class="was">Found by the independent review. Question 5 below.</span></div>
+    <div><b>Moves already reach the agent.</b><p>Since <code>d21fdf4a</code>, a move is a norm plus an on-demand <code>migrate-&lt;name&gt;</code> capability (05.107). Staying is <code>off</code> on that capability with a reason. The UI's job is to show moves, record the person's choice and check the result. The agent's brief already exists.</p><span class="was">Was: a new hand-off command and a new “stay” value.</span></div>
+    <div><b>Start with a static file, not a server.</b><p>The workspace has no async runtime or HTTP stack. A static HTML file (like Rover's or Qodana's) gives most of the value: it can be a CI artifact and opens over <code>file://</code>. A live local page waits for a reason a static one can't cover.</p><span class="was">Confirmed and sharpened.</span></div>
+  </div>
+</div></section>
+
+<section class="band" id="story"><div class="wrap">
+  <h2>Your scenario, told with the concepts</h2>
+  <p class="sub">A first visit to <span class="id">acme-api</span> (pip, black, mypy, ruff 0.6.2, pydantic 1.10), up to the project running on the preferred setup. Each step uses the cards below; click a name to open its card.</p>
+  <div class="story" id="storyline"></div>
+</div></section>
+
+<section class="band alt" id="concepts"><div class="wrap">
+  <h2>The concepts</h2>
+  <p class="sub">Each card: the question it answers, a sketch with invented sample data, where the idea comes from, what Forge data it reads, what it would need from the engine, my challenge to it, and a verdict. Engine needs follow your rule: if it isn't in packs or config, it is said here and waits for your go.</p>
+  <div class="filters" id="filters"></div>
+  <div class="cards" id="cards"></div>
+</div></section>
+
+<section class="band alt" id="metaphors"><div class="wrap">
+  <h2>Which metaphor fits Forge's shape</h2>
+  <p class="sub">Forge's state is a set of rules, each needing several facts at once, spread over units and files, with real choices only at a few points (accept or decline a setup, take a preferred move or stay). A metaphor fits when it matches that shape.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Metaphor</th><th>What it gets right</th><th>Where it lies</th><th>Use it for</th></tr></thead>
+    <tbody>
+      <tr><td><b>Checklist / preflight</b><br><span class="mut">flutter doctor, Lighthouse</span></td><td>Exactly the shape: a list of facts, each one ✓ or a typed reason with its fix.</td><td>Flat; it doesn't show what matters most.</td><td>Doctor, the path-to-enforced card, the report's sections. <span class="yes">Default.</span></td></tr>
+      <tr><td><b>Plan / diff</b><br><span class="mut">Terraform, Argo CD</span></td><td>It is what apply really does: desired vs disk vs record.</td><td>Only covers what Forge writes, not what it enforces.</td><td>Status, apply, PR comments. <span class="yes">Default.</span></td></tr>
+      <tr><td><b>Ledger / journal</b><br><span class="mut">accounting, quest log</span></td><td>Dated facts can't be gamed. Exceptions and progress both become entries.</td><td>Needs history; dull without a trend line.</td><td>Exceptions, progress. <span class="yes">Yes.</span></td></tr>
+      <tr><td><b>Radar</b><br><span class="mut">Thoughtworks</span></td><td>Shows a recommendation's strength without a score; Hold means “no harm on existing projects”.</td><td>Rings need an opinion, which only packs may hold.</td><td>Preferred chains. <span class="yes">Yes.</span></td></tr>
+      <tr><td><b>Map</b><br><span class="mut">treemap, sunburst, CodeScene</span></td><td>Forge decides per path, and a map shows where.</td><td>Pretty and slow to read; with 260 packs it gets dense.</td><td>Path explorer, monorepos. <span class="mut">Supporting.</span></td></tr>
+      <tr><td><b>Loadout</b><br><span class="mut">Hades mirror</span></td><td>Slots (formatter, linter, type checker, package manager) where both options are valid and the choice can be undone.</td><td>Only fits the toolchain part.</td><td>An alternative skin for the radar. <span class="mut">Maybe.</span></td></tr>
+      <tr><td><b>Tech tree</b><br><span class="mut">Civ, Factorio, PoE</span></td><td>The feeling of a direction and payoffs.</td><td>Invents an order; most of it is chores, not choices; “unlock”.</td><td>A drill-down for one move, or a poster. <span class="no">Not the home view.</span></td></tr>
+      <tr><td><b>Achievements / score</b><br><span class="mut">Steam, GitHub, OpenSSF</span></td><td>Celebration.</td><td>Goodhart; badge spam; after GitHub removed streak counters, long streaks and weekend work dropped.</td><td>Milestones written as dated facts. <span class="no">No badges, no streaks, no rank.</span></td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="band" id="channels"><div class="wrap">
+  <h2>Who reads what: the channel table every UI obeys</h2>
+  <p class="sub">Forge's rule that a note never reaches the agent (01.2) decides the surfaces. Checked against Claude Code's docs today by the in-flow research track.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Channel</th><th>Person</th><th>Agent</th><th>Safe for notes?</th></tr></thead>
+    <tbody>
+      <tr><td>Statusline script output</td><td>yes (hidden during permission prompts)</td><td>no</td><td class="yes">yes</td></tr>
+      <tr><td>Mod pane, band, toast, transcript row</td><td>yes</td><td>no (“Claude doesn't see it”)</td><td class="yes">yes</td></tr>
+      <tr><td>Hook display-only content</td><td>yes</td><td>no</td><td class="yes">yes</td></tr>
+      <tr><td><code>ask</code> reason</td><td>yes</td><td>no, except in <code>-p</code> (headless)</td><td class="no">no: it reaches the agent headless</td></tr>
+      <tr><td><code>systemMessage</code></td><td>depends on the event</td><td>yes for async hooks</td><td class="no">no</td></tr>
+      <tr><td>Plugin monitor output</td><td>task panel</td><td>yes, as notifications</td><td class="no">no</td></tr>
+      <tr><td>LSP diagnostics registered in Claude Code</td><td>—</td><td>yes, pushed after edits</td><td class="no">no (an editor-only LSP is fine)</td></tr>
+      <tr><td>MCP Apps (<code>ui://</code>)</td><td>not drawn by Claude Code</td><td>—</td><td class="mut">not available there</td></tr>
+      <tr><td>PR comment, job summary, issue</td><td>yes</td><td>AI review bots read them</td><td class="mut">your call (question 4)</td></tr>
+      <tr><td>Terminal, static report, editor-only LSP</td><td>yes</td><td>no</td><td class="yes">yes</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="band alt" id="architecture"><div class="wrap">
+  <div class="arch">
+    <div>
+      <h2>One model, many renderers</h2>
+      <p>Every concept here reads one thing: the <b>report</b> that <code>status</code>, <code>explain</code> and <code>diff</code> already share. Each output in it is tagged with its <b>audience</b>. Renderers hold no state and decide nothing. Writes go back through <code>forge apply</code> or as edits to <code>forge.yaml</code>. That is Forge's own least-code shape, used for the person's side.</p>
+      <p>Four additions would serve most of the portfolio. Each one is an engine change and waits for your go:</p>
+      <ul style="font-size:15px;padding-left:18px">
+        <li><b>Moves section</b>: the report's “why not enforced”, grouped by cause, with what each change would enforce (concepts 17, 18, 21, 23).</li>
+        <li><b>Surface policy</b>: outputs are already typed by reader (01.1); what is missing is the written list of surfaces that count as the agent (the channel table), which every renderer follows.</li>
+        <li><b>Saved plan</b>: <code>forge plan</code> writes the pending set with an inputs hash, so terminal, page, PR and Claude review the same thing.</li>
+        <li><b>Event log</b>, optional: what the hooks did, kept local and short. Only if session views are wanted.</li>
+      </ul>
+    </div>
+    <div class="fig" id="archfig"></div>
+  </div>
+</div></section>
+
+<section class="band" id="rejected"><div class="wrap">
+  <h2>Rejected, and why</h2>
+  <div class="rej" id="rej"></div>
+</div></section>
+
+<section class="band alt" id="roadmap"><div class="wrap">
+  <h2>If I had to ship it: three bets</h2>
+  <p class="sub">The heart of bet 1, mocked and clickable with sample data: <a href="https://claude.ai/artifact/EfXfq1S8QywQCfVGr68j5B">the Forge report mock</a> (overview, rules with their checklist, stack and moves, decisions, trust, journal, shared vs this machine).</p>
+  <div class="road">
+    <div><h3>1 · The minimal product <small>five pieces; one engine ask</small></h3>
+      <ul><li><code>forge status</code> re-laid out as a plan, with its machine part as doctor</li><li><code>forge explain &lt;id|path&gt;</code> as the path-to-enforced checklist and path explorer</li><li>A moves section in the report (opportunities, moves, named states)</li><li>Static <code>forge report --html</code>, written outside the repo</li><li>A PR renderer: summary + decision review + Forge update review</li></ul>
+      <p class="eng">Engine: moves section; explain by path.</p></div>
+    <div><h3>2 · Make first contact and improving easy <small>moves already exist (05.107)</small></h3>
+      <ul><li>Decision assistant in apply; trust sheet</li><li>Move cards, stack radar and ladder</li><li>Before/after plan check for a move</li><li>Journal and named states, from git</li><li>Statusline segment at user level</li></ul>
+      <p class="eng">Engine: plan comparison, session summary file, saved plan.</p></div>
+    <div><h3>3 · Live and author <small>after 1 and 2 prove themselves</small></h3>
+      <ul><li>Claude Code mod pane + evidence above the permission dialog</li><li>Impact preview (rules part first)</li><li>Pack studio and condition debugger</li><li>Event log and session report, if you want them</li></ul>
+      <p class="eng">Engine: maybe an event log; a served page only if a static one falls short.</p></div>
+  </div>
+</div></section>
+
+<section class="band" id="questions"><div class="wrap">
+  <h2>To discuss</h2>
+  <ol class="qs">
+    <li><b>Tree or checklist at the centre?</b> The research says checklist (the path-to-enforced card and the opportunities report), with the tree as a drill-down or poster. You wanted the video-game feel: is the radar and the moves list enough of it?</li>
+    <li><b>Is the minimal product right?</b> Five pieces (roadmap bet 1), all renderers of what exists, plus a moves section and explain by path. Everything else waits until those prove themselves.</li>
+    <li><b>Event log.</b> Session report, statusline “last intervention”, rule stats and the guard part of the impact preview all need Forge to keep what its hooks did. Worth a new state item, kept local and short?</li>
+    <li><b>AI readers on PRs.</b> Do notes in a PR comment break “notes never reach the agent” once AI reviewers read PRs? Option: PR surfaces carry findings and decisions only, and notes stay local.</li>
+    <li><b>New rules after a Forge upgrade.</b> Should a pack-level decision bind rules that a later Forge version adds to that pack, or should they arrive undecided and be asked? Today they bind silently (07.10). This is a governance question more than a UI one.</li>
+    <li><b>A move you declined.</b> When <code>migrate-&lt;name&gt;</code> is decided <code>off</code>, does the move's norm (“Forge prefers ty”) stay in the agent's context? If it does, the agent keeps being told about a move the team refused.</li>
+    <li><b>Who sees fleet views.</b> Across a team's repos, from CI artifacts only (no phoning home)? Or out of scope for Forge?</li>
+  </ol>
+</div></section>
+
+<section class="band alt" id="sources"><div class="wrap">
+  <h2>Sources</h2>
+  <p class="sub">Raw notes, with a challenge for each tool: <code>design/ui/research/</code> in the repo. Pages that could not be fetched are marked there as unverified.</p>
+  <div class="src" id="srcs"></div>
+</div></section>
+
+<script>
+{
+const MO=[['arrive','Arrive','first apply, first look'],['live','Live','during a session'],['review','Review','commit and PR'],['improve','Improve','toward the recommended setup'],['govern','Govern','decisions and exceptions'],['author','Author','writing packs'],['fleet','Fleet','many repos']];
+const SU=[['term','Terminal','CLI, TUI'],['cc','Claude Code','statusline, mod'],['editor','Editor','LSP, gutter'],['pr','PR & CI','comment, summary, issue'],['page','Report page','static HTML, served later'],['out','Elsewhere','OTel, Claude-built, poster']];
+const VL={core:'core',strong:'strong',maybe:'maybe',call:'your call',poster:'poster'};
+const T=s=>`<div class="sk term">${s}</div>`, B=s=>`<div class="sk box">${s}</div>`;
+const C=[
+{id:'plan-status',n:'Plan-shaped status',m:'arrive',s:'term',v:'core',q:'What is Forge doing here, and what changed?',
+ d:'<code>forge status</code> in three fixed parts, the way Terraform shows a plan: <i>changed outside Forge</i> (drift), <i>Forge would do</i> (the change set, with fixed signs and one summary line), <i>health</i> (tools, spans, audits). It ends with the one command to run next, as Atlantis does.',
+ sk:T(`<span class="d">Changed outside Forge</span>
+  <span class="y">~</span> .forge/tools/ruff.toml      modified since forge wrote it
+<span class="d">Forge would do</span>
+  <span class="g">+</span> .claude/settings.json      add hooks.PostToolUse
+  <span class="o">?</span> pyproject.toml             include ruff settings  <span class="d">(setup, needs your yes)</span>
+<span class="d">Health</span>
+  ruff 0.6.2  <span class="d">repo</span>   <span class="y">12 codes need 0.8</span>
+  ty          <span class="r">missing on this machine</span>
+<span class="g">2 to add</span>, <span class="y">1 drifted</span>, <span class="o">1 setup</span> · next: <span class="b">forge apply</span>`),
+ i:'Terraform plan, Atlantis, chezmoi diff',data:'report: changes, drift, tools, audits',eng:'Renderer only (text layout of the existing report).',ch:'Risk of one more wall of text. The fixed order and the one summary line are what make it readable; anything without a fix goes to doctor.'},
+{id:'apply-steps',n:'Step-through apply',m:'arrive',s:'term',v:'core',q:'Can I say yes or no to each thing, and ask why?',
+ d:'Each setup and shared-file change is a prompt with <code>y n d w m a q</code>: details, <b>why</b> (prints the reason tree), <b>merge</b> (three-way between record, disk and desired for a fragment the person edited). The header says “round 1 of up to 3: accepting may open more”.',
+ sk:T(`<span class="d">round 1 of up to 3</span>
+<span class="o">python/tools/ruff</span>: add ruff's include to pyproject.toml
+  [tool.ruff]
+<span class="g">+ extend = ".forge/tools/ruff.toml"</span>
+Apply? [y]es [n]o [d]etails [w]hy [m]erge [a]ll [q]uit <span class="b">w</span>
+  ruff is active in "" because files: pyproject.toml has [tool.ruff]`),
+ i:'Pulumi preview, chezmoi, git add -p',data:'apply stages (10, 05.66–05.93)',eng:'Apply prompt changes: why/merge keys.',ch:'Merge for a fragment needs care: Forge owns only the line or block, so the three-way merge must never touch the rest of the file.'},
+{id:'doctor',n:'forge doctor',m:'arrive',s:'term',v:'strong',q:'Is everything set up on my machine, and what do I fix?',
+ d:'A flutter-doctor checklist by area (packs, tools, served tools, hooks, commit check, CI, machine): ✓ / ! / ✗, each problem with its fix taken from pack data. <b>This is where notes go</b>, instead of scrolling past on stderr.',
+ sk:T(`<span class="g">[✓]</span> Packs        14 active in 3 units
+<span class="y">[!]</span> Tools        ty missing on this machine
+      <span class="d">→ install ty (python/ty rules are skipped here)</span>
+<span class="g">[✓]</span> Hooks        8 entries, Claude Code 2.1.301
+<span class="r">[✗]</span> Commit check not installed  <span class="d">→ forge apply --pre-commit</span>
+<span class="g">[✓]</span> Servers      ty types: running`),
+ i:'flutter doctor, brew doctor, rustup',data:'notes, tools, servers, commit_check',eng:'One command rendering report sections; maybe just a status view.',ch:'Notes already print in <code>forge status</code> (11.8), so doctor is a view, not a new home: status = the repo (shared), doctor = this machine. A fix is never a decision change: making a rule personal to cover one machine\'s missing tool would change what binds the whole team.'},
+{id:'two-badges',n:'Two badges per item',m:'arrive',s:'page',v:'strong',q:'Is it written right, and is it working?',
+ d:'Argo CD never merges <i>sync</i> and <i>health</i> into one colour. Forge has the same pair: <b>written</b> (matches the record, or drifted) and <b>enforced</b> (audit satisfied, tool resolved, or the typed reason). Every item in every view carries both.',
+ sk:B(`<div class="row"><b style="width:150px">.forge/tools/ruff.toml</b><span class="pill p-em">drifted</span><span class="pill p-ok">enforced</span></div><div class="row"><b style="width:150px">python/ty/*</b><span class="pill p-ok">written</span><span class="pill p-mu">not enforced: ty missing</span></div><div class="row"><b style="width:150px">hooks.Stop</b><span class="pill p-ok">written</span><span class="pill p-ok">enforced</span></div>`),
+ i:'Argo CD sync + health',data:'drift + rules[].enforcements[].enforced/why',eng:'None.',ch:'Two badges double the visual noise if applied to 700 rules; show them per artifact and per pack, and per rule only on drill-down.'},
+{id:'path-explorer',n:'Path explorer',m:'arrive',s:'page',v:'core',q:'What applies to this file, and what almost does?',
+ d:'Type a path: the packs active there and why, near-misses (a pack whose condition failed on one check), and the merged result the agent gets there: rules, policies, norms, capabilities. This is the ESLint Config Inspector\'s best tab, applied to Forge.',
+ sk:B(`<div class="row"><code>services/api/models.py</code></div><div class="row"><span class="pill p-ok">python</span><span class="pill p-ok">django</span><span class="pill p-ok">pydantic</span><span class="pill p-mu">pydantic v2: pydantic is 1.10</span><span class="pill p-mu">uv: no uv.lock</span></div><div class="mut">31 rules · 4 policies · 6 norms · 2 capabilities can be selected here</div>`),
+ i:'ESLint Config Inspector, git check-ignore -v, Firefox inactive CSS',data:'activation reason trees, roles, plan per unit',eng:'A per-path query (<code>forge why &lt;path&gt;</code>, terse like check-ignore -v).',ch:'“Why not” can flood: limit to near-misses (one failing atom), never list all 260 packs.'},
+{id:'source-map',n:'Source map for every value',m:'arrive',s:'page',v:'strong',q:'Where did this line in my settings come from?',
+ d:'Every value Forge writes links to the pack file and line that asked for it, the condition that held and what it saw. Settings keys show active, overridden (struck through) or inactive, as Chrome DevTools does for CSS, and every source of the key can be listed.',
+ sk:B(`<div class="row"><code>permissions.deny: Bash(pip install*)</code></div><div class="row mut">← packs/python/uv/policies/no-pip.yaml:4 · uv is the package manager (uv.lock at "")</div><div class="row"><code style="text-decoration:line-through">env.PYTHONPATH</code><span class="mut">overridden by settings.local.json</span></div>`),
+ i:'Nx project details, Chrome Computed styles',data:'record + plan provenance',eng:'Provenance kept per artifact (pack item id; line numbers are extra).',ch:'Modelling Claude Code\'s own settings precedence is fragile; label it as “as Forge reads it” and keep it to Forge-written keys.'},
+{id:'handbook',n:'Project handbook',m:'arrive',s:'page',v:'strong',q:'How does this project do things, as enforced?',
+ d:'For a newcomer: one page per unit built from the lock. Facts specific to this repo and catalogues come first, generic pack wording last. One toggle shows <b>what the person reads</b> next to <b>what the agent was told</b>, because they come from the same build. Each page is stamped with the lock hash and shows a drift badge.',
+ sk:B(`<div class="row"><b>api/</b><span class="pill p-ok">built from forge.lock 3f2a91c</span></div><div class="mut">uses uv · tests in tests/ with fixtures from conftest.py · 14 helpers in app/utils · migrations via alembic · CI runs 212 rules</div><div class="row"><span class="pill p-mu">person</span><span class="pill p-em">agent's view</span></div>`),
+ i:'Backstage TechDocs, DeepWiki (and its critics), VS Code walkthroughs',data:'norms files, catalogues, rules, lock',eng:'Renderer only.',ch:'DeepWiki maintainers report confident hallucinations and pages never regenerated. Forge avoids both only if the page is a projection of the lock, never a document. Generic norms (“use pytest”) are noise to a human.'},
+{id:'statusline',n:'Statusline segment',m:'live',s:'cc',v:'core',q:'Is Forge holding, right now, without asking me?',
+ d:'<code>forge statusline</code> prints a short segment from a cache the hooks write: open Stop block, notes waiting, missing tools, the last intervention. Nothing when all is calm. The person sees it and the agent never does. It must only read the cache, because a new trigger cancels the running script.',
+ sk:T(`<span class="d">~/acme-api</span>  <span class="o">forge</span> <span class="g">●</span> <span class="r">✗1</span> <span class="y">⚠2</span>  <span class="d">last: denied pip install · 2m</span>`),
+ i:'ccstatusline, ccusage',data:'session store, notes file',eng:'Hooks write a small summary file; a <code>statusline</code> command reads it.',ch:'It is hidden during permission prompts, exactly when Forge asks, so the ask reason must explain itself. The statusline is the person\'s own setting: it belongs to the user level or an opt-in, never to the project\'s shared settings.'},
+{id:'mod-pane',n:'Forge pane in Claude Code',m:'live',s:'cc',v:'strong',q:'Can I see Forge inside my session without leaving it?',
+ d:'A Claude Code mod: a <code>/forge</code> pane (Rules · Notes · Tools · Session) that opens without a Claude turn, and note rows in the transcript at the moment they happen, which Claude does not see. A thin renderer of Forge JSON that knows nothing about packs.',
+ sk:T(`┌ forge ─ Rules  <span class="o">Notes(2)</span>  Tools  Session ┐
+│ <span class="y">!</span> ty missing on this machine        │
+│ <span class="y">!</span> ruff 0.6.2: 12 codes need 0.8      │
+└────────────────────────────────────┘`),
+ i:'Claude Code mods, blast-radius sample mod',data:'report JSON, notes',eng:'None in Rust; a JS mod beside the binary.',ch:'JS next to a Rust engine attracts logic. Rule: the mod renders, it never decides. Also version-gated: declare the minimum Claude Code version, add no fallbacks.'},
+{id:'ask-evidence',n:'Evidence above the permission dialog',m:'live',s:'cc',v:'strong',q:'Why is Forge asking me about this command?',
+ d:'When the guard asks, a mod shows up to 12 lines above Claude Code\'s permission dialog: the policy, its concern, what the parsed command would do (the command model), and the earlier verdict if there was one.',
+ sk:T(`<span class="o">forge asks</span> · python/alembic/no-downgrade-on-shared
+  alembic downgrade -1   <span class="d">→ rolls back 1 migration on DATABASE_URL</span>
+  <span class="d">concern:</span> shared database in .env
+<span class="d">─ Allow this command? (y/n) ─</span>`),
+ i:'blast-radius mod, Claude Code /permissions',data:'guard answer, command models',eng:'None beyond JSON for the mod.',ch:'Must stay evidence, not a second opinion: the decision stays the policy\'s.'},
+{id:'context-budget',n:'What Forge adds to the agent',m:'live',s:'cc',v:'strong',q:'How much of Claude\'s context is Forge, and is it worth it?',
+ d:'A <code>/context</code>-style breakdown: norms per pack, catalogue entries, capabilities given and which task brought them, findings returned. Lets the person trim packs that cost much and give little. It also shows the agent\'s view, which no person sees today.',
+ sk:B(`<div class="row"><span style="width:120px">norms</span><span style="display:inline-block;height:10px;width:38%;background:var(--ember);border-radius:2px"></span><span class="mut">2.1k tokens · 9 packs</span></div><div class="row"><span style="width:120px">capabilities</span><span style="display:inline-block;height:10px;width:14%;background:var(--ember);opacity:.6;border-radius:2px"></span><span class="mut">0.8k · 2 given</span></div><div class="row"><span style="width:120px">findings</span><span style="display:inline-block;height:10px;width:9%;background:var(--ember);opacity:.4;border-radius:2px"></span><span class="mut">0.5k · 6 returned</span></div>`),
+ i:'Claude Code /context',data:'session store told, capability log',eng:'Token estimate per norms file (deterministic count).',ch:'Token counts are an estimate; say “about”. And it shows agent text to the person, which is fine: the rule only forbids the reverse.'},
+{id:'session-report',n:'Session report',m:'live',s:'page',v:'call',q:'What did Forge do while I was away?',
+ d:'After an unattended session: a timeline of Forge\'s interventions only. Denies and asks and who answered them (the reviewer\'s verdicts), Stop blocks and what cleared them, findings fixed or accepted, notes raised. It ends with proposed file edits.',
+ sk:T(`<span class="d">14:02</span> <span class="r">deny</span>   pip install requests  <span class="d">(uv project)</span>
+<span class="d">14:05</span> <span class="b">cap</span>    alembic-migration given, loaded
+<span class="d">14:11</span> <span class="y">stop</span>   blocked: 3 findings · cleared 14:13
+<span class="d">14:20</span> <span class="o">ask</span>    alembic downgrade → reviewer: deny`),
+ i:'Devin session insights, Langfuse, disler hooks dashboard',data:'verdict log (09.97), capability log (05.48), notes; denies, findings and Stop blocks are not kept today',eng:'Reviewer verdicts and capability loads: nothing new. The rest: an event log, new state, kept local, short and redacted.',ch:'Agent command logs are sensitive, and the session store forgets by design. This is the clearest case of “does the person want Forge to remember?”'},
+{id:'pr-summary',n:'PR summary from one renderer',m:'review',s:'pr',v:'core',q:'Did this PR break any rule, and is it new?',
+ d:'<code>forge check --since</code> rendered for GitHub: annotations (with “+N more” past GitHub\'s cap of 10), a job summary table, an optional sticky comment. Findings are grouped by <b>the line this PR touched</b>, <b>elsewhere in a file it touched</b> (Forge\'s attribution counts the whole changed file, 08.41) and <b>caused elsewhere</b>. It posts only when there is something to say.',
+ sk:B(`<b>forge</b> · <span class="pill p-em">2 on changed lines</span> <span class="pill p-mu">5 elsewhere in changed files</span><div class="mut" style="margin-top:4px">python/insecure-random · app/jobs.py:41 · <i>changed line</i><br>python/django/no-raw-sql · app/report.py:88 · <i>same file</i></div>`),
+ i:'Codecov patch comment, Danger, GitHub job summaries',data:'run report (check --json)',eng:'A <code>--format github</code> renderer.',ch:'A true “new in this PR” split needs the base\'s findings in touched files, which runs only re-check for unchanged files (08.43); splitting by touched line is a renderer choice and cheap. The cap silently drops annotations, so Forge must print “+N more”.'},
+{id:'decision-review',n:'Decision-review comment',m:'review',s:'pr',v:'core',q:'Who turned which rule off, and why?',
+ d:'Shown only when <code>forge.yaml</code>, <code>forge.lock</code> or an include changes: each decision change with its reason, rules newly enforced or dropped, packs added or removed. People\'s decisions become reviewable. It shows nothing about any one machine.',
+ sk:B(`<div class="row"><span class="pill p-vi">off</span><code>python/pytest/no-sleep</code><span class="mut">“integration tests poll a real queue”</span></div><div class="row"><span class="pill p-ok">+9 enforced</span><span class="mut">ruff include accepted</span></div><div class="row"><span class="pill p-em">pack</span><span class="mut">python/uv now active: uv.lock added</span></div>`),
+ i:'Atlantis, Spacelift, nix-diff',data:'diff of two reports (base vs head)',eng:'Report diff between two refs (reason-tree diff is a bonus).',ch:'Must hold only shared facts, or two people building the comment get different text.'},
+{id:'pack-update',n:'Forge update review',m:'review',s:'term',v:'core',q:'What will a new Forge version change on my repo?',
+ d:'On <code>forge apply --upgrade</code>: new, changed and removed rules and policies, each with what it would find on this repo today. Today a pack-level decision binds the new rules on arrival and nobody is asked (07.10). This view is where that becomes visible and, if you decide so, where new rules get decided one by one (question 5). Cloudflare ships managed rules in log mode first for the same reason.',
+ sk:T(`forge 0.9 → 0.10 on acme-api
+  <span class="g">new</span>      python/fastapi/no-sync-in-async   <span class="y">4 findings today</span>
+  <span class="y">changed</span>  python/no-bare-except (adds except BaseException) <span class="y">+1</span>
+  <span class="r">removed</span>  python/black/line-length
+Decide new rules now? [p]roject [o]ff [l]ater`),
+ i:'Cloudflare managed rules, Renovate changelogs',data:'two catalogs (pinned vs installed) + check --rules',eng:'Compare two pack catalogs; run the new rules.',ch:'Needs the old Forge\'s catalog at hand: the version launcher already has both binaries.'},
+{id:'impact',n:'Impact preview',m:'review',s:'term',v:'strong',q:'If I change this decision or policy, what flips?',
+ d:'Rules: run the edited rule set and the current one on the tree and list findings added or removed. Policies: replay recorded commands against both and list those whose answer flips. Also works as a CI check on PRs that touch packs.',
+ sk:T(`forge diff --impact
+  rules   <span class="g">−7</span> findings  python/pytest/no-sleep → off
+  guard   <span class="y">2 commands flip</span>  ask → allow   <span class="d">(from 30 sessions)</span>`),
+ i:'Styra/OPA log replay, OpsLevel what-if',data:'check --rules, recorded guard inputs',eng:'Rules part: none new. Guard part: needs the event log.',ch:'The replay is only as good as what was recorded. Start with the rules part, which is exact.'},
+{id:'opportunities',n:'Opportunities report',m:'improve',s:'page',v:'core',q:'What is not enforced here, why, and what would change it?',
+ d:'Lighthouse\'s shape, with no score. Counts by state, then fixed sections: <b>Fixable</b> (sorted by how many rules each change would enforce), <b>Out of reach</b> (version, waiting setup), <b>This machine only</b>, <b>Decided</b> (off, accept, stay: resolved), and Enforced and Not applicable folded away.',
+ sk:B(`<div class="row"><b>612</b> enforced · <b>41</b> fixable · <b>23</b> out of reach · <b>6</b> this machine · <b>38</b> decided</div><div class="row"><span class="pill p-em">fixable</span>Include Forge's settings in [tool.ruff] <span class="mut">→ 23 rules enforced at edit</span></div><div class="row"><span class="pill p-mu">out of reach</span>ruff 0.6.2 <span class="mut">12 codes need 0.8</span></div><div class="row"><span class="pill p-vi">decided</span>mypy kept <span class="mut">“type stubs not ready for ty”</span></div>`),
+ i:'Lighthouse, Renovate dashboard, OpenSSF \'?\'',data:'rules[].enforcements[].why, setups, tools, decisions',eng:'Moves section (group why-nots by cause, count rules each would enforce).',ch:'“Sorted by rules enforced” rewards breadth over value. Packs could weight nothing (no engine judgement), so the order must stay explained: count, then pack order.'},
+{id:'path-to-enforced',n:'Path-to-enforced card',m:'improve',s:'term',v:'core',q:'Why exactly is this rule not enforced here?',
+ d:'For one rule in one unit, the facts it needs, each ✓ or a typed reason with its fix. This is the honest checklist the tree pretended to be. It is <code>forge explain</code> laid out as a checklist.',
+ sk:T(`python/ruff  in ""   <span class="d">(one rule, its ruff config)</span>
+  <span class="g">✓</span> pack python active        pyproject.toml
+  <span class="g">✓</span> ruff resolved              repo · 0.6.2
+  <span class="y">◐</span> codes in this release      12 of 140 need 0.8  <span class="d">→ upgrade ruff</span>
+  <span class="y">○</span> config includes settings  setup declined 12 Nov
+  <span class="g">✓</span> decision                   project`),
+ i:'Path of Exile path-to-node, Gradle dependencyInsight',data:'explain sections',eng:'Renderer only.',ch:'None serious. It is the core of explain; the question is only whether it is the default text.'},
+{id:'radar',n:'Stack radar',m:'improve',s:'page',v:'core',q:'Where does my stack stand against what Forge recommends?',
+ d:'The repo\'s tools placed in rings by the packs\' preference: <b>Preferred</b> · <b>Supported</b> · <b>Moving away</b>. A “moving away” tool points to its successor with the rules the move would enforce and a link to the guide. Hold uses Thoughtworks\' wording: no harm on existing code.',
+ sk:`<div class="sk box"><svg viewBox="0 0 320 130" width="100%" height="130" role="img" aria-label="radar sketch"><g fill="none" stroke="var(--line)"><circle cx="160" cy="130" r="40"/><circle cx="160" cy="130" r="80"/><circle cx="160" cy="130" r="120"/></g><g font-size="11" fill="var(--mut)"><text x="160" y="102" text-anchor="middle">preferred</text><text x="160" y="62" text-anchor="middle">supported</text><text x="160" y="22" text-anchor="middle">moving away</text></g><g font-size="12" font-weight="600"><circle cx="138" cy="112" r="4" fill="var(--ok)"/><text x="130" y="116" text-anchor="end" fill="var(--ink)">ruff</text><circle cx="200" cy="82" r="4" fill="var(--mut)"/><text x="208" y="86" fill="var(--ink)">pytest</text><circle cx="82" cy="40" r="4" fill="var(--ember)"/><text x="74" y="44" text-anchor="end" fill="var(--ink)">mypy → ty</text><circle cx="236" cy="36" r="4" fill="var(--ember)"/><text x="244" y="40" fill="var(--ink)">pip → uv</text><circle cx="160" cy="28" r="4" fill="var(--ember)"/><text x="168" y="32" fill="var(--ink)">black</text></g></svg></div>`,
+ i:'Thoughtworks Tech Radar, Backstage radar',data:'tool files\' preferred pointers, resolved tools',eng:'None beyond the preferred-tools design.',ch:'The rings are an opinion. Only pack data may hold it, never the engine, and it has to read as “Forge\'s map”, not a verdict on the team.'},
+{id:'loadout',n:'Toolchain loadout',m:'improve',s:'page',v:'maybe',q:'Which tool fills each slot, and what does switching change?',
+ d:'Slots (formatter, linter, type checker, package manager, validation library), each with the current tool and the preferred one side by side and the rules each enforces. Switching can be undone, and staying is a valid end state. Another skin for the radar.',
+ sk:B(`<div class="row"><b style="width:120px">formatter</b><span class="pill p-mu">black 24</span>→<span class="pill p-ok">ruff format</span><span class="mut">+2</span></div><div class="row"><b style="width:120px">type checker</b><span class="pill p-vi">mypy (staying)</span></div><div class="row"><b style="width:120px">packages</b><span class="pill p-mu">pip</span>→<span class="pill p-ok">uv</span><span class="mut">+7</span></div>`),
+ i:'Hades mirror, Supabase/Vercel integrations pages',data:'as radar',eng:'None.',ch:'Slots are a fixed taxonomy, and Forge forbids naming kinds of tools in the engine. The slots must come from pack data.'},
+{id:'moves-issue',n:'Upgrade dashboard issue',m:'improve',s:'pr',v:'strong',q:'Can the team see and pick up the next moves without a new app?',
+ d:'One issue in the repo, rebuilt by CI from Forge\'s plan: Waiting setups · Preferred moves · Release moves · Done · Decided to stay · Detected stack. Ticking a box never changes code. It asks for work, such as “hand to agent”.',
+ sk:B(`<b>Forge dashboard</b><div class="mut" style="margin-top:4px">Preferred moves<br>☐ black → ruff format · +2 · <i>you or agent</i><br>☐ pip → uv · +7<br>Decided to stay<br>· mypy, “type stubs not ready” (since 12 Nov)</div>`),
+ i:'Renovate Dependency Dashboard',data:'plan JSON in CI',eng:'A markdown renderer; the CI job is the user\'s.',ch:'Checkboxes acting as an API need a bot to act on them, and Forge has none. Keep the boxes as requests a person or Claude Code action handles.'},
+{id:'handoff',n:'Move card: take it, then check it',m:'improve',s:'cc',v:'strong',q:'How do I get this migration done properly, and know it is done?',
+ d:'One card per move, for the person: from → to, the guide and its sources, and the state (<i>open · staying · in progress · done</i>). The agent already gets the guide on demand through the move\'s <code>migrate-&lt;name&gt;</code> capability (05.107), so “take it” just means asking Claude for the move. After the work, Forge re-plans and compares: what the move should change in the plan, what did change, which project values were changed, and the new packs, rules and setups the next <code>forge apply</code> will propose.',
+ sk:T(`<span class="o">move</span> black → ruff format       <span class="d">state: done 14 Dec</span>
+  guide   ruff formatter, black compatibility <span class="d">(sources: 2)</span>
+<span class="d">check:</span> <span class="g">✓</span> black no longer a dependency · <span class="g">✓</span> python/black inactive
+       <span class="y">!</span> project value changed: line-length 88 → 100  <span class="d">(review)</span>
+       <span class="b">forge apply</span> will propose 1 setup the move opened`),
+ i:'Copilot app modernization plan.md, Amazon Q transformation summary, Witcher quest card',data:'05.107 moves, plan before and after',eng:'A before/after plan comparison; the moves themselves exist.',ch:'Forge verifies the setup, not behaviour: an upgrade can pass every check and still fail in production. The card says so. Text for the agent stays the capability\'s: the card is the person\'s and never names Forge\'s internals to Claude (01.25).'},
+{id:'ladder',n:'Move ladder and span ruler',m:'improve',s:'term',v:'core',q:'How far is my tool or library from where Forge is proven?',
+ d:'For a tool or library, each release step from the project\'s version to the verified one, with what each step enforces and its guide. Only the next step can be acted on. The span ruler shows the same thing for one tool: Forge\'s ranges, verified, the project\'s marker and when each code arrives.',
+ sk:T(`django   <span class="d">4.2 ──●── 5.0 ──○── 5.1 ──○── 5.2 (verified)</span>
+         you are here   <span class="y">next: 5.0 · +3 rules · guide ↗</span>
+ruff     <span class="d">[0.4───0.6)[0.6────0.8)[0.8───→</span>  <span class="o">▲0.6.2</span>  <span class="d">verified 0.9</span>`),
+ i:'Rector levels, django-upgrade targets, Angular update guide',data:'tool ranges, verified, dependencies',eng:'None beyond spans (already designed).',ch:'Library ladders need version data per pack; only where a pack has ranges.'},
+{id:'dual-run',n:'Dual-run readiness',m:'improve',s:'term',v:'maybe',q:'What would the preferred tool say, before I switch?',
+ d:'During a move you opted into, run the preferred tool alongside the current one, advisory only: “ty: 37 findings mypy didn\'t report, 4 it misses”. Evidence before committing.',
+ sk:T(`ty vs mypy on 212 files   <span class="y">+37 only ty</span>  <span class="r">−4 only mypy</span>  <span class="g">118 both</span>`),
+ i:'GitHub ruleset Evaluate, Semgrep monitor',data:'check --rules on the preferred tool\'s rules',eng:'Close to the shadow decision; maybe just <code>check --rules</code>.',ch:'Comparing findings between tools is apples to oranges (different codes). A count by file is honest; a mapping is not.'},
+{id:'journal',n:'Progress journal',m:'improve',s:'term',v:'strong',q:'Are we getting better, and what happened?',
+ d:'Progress as dated events read from the history of <code>forge.lock</code> and <code>forge.yaml</code>: packs that became active, rules the project now holds, decisions and their reasons, moves done, setups accepted. Milestones are lines with a date, nothing else.',
+ sk:T(`<span class="d">14 Dec</span>  move black → ruff format · <span class="g">+2 rules</span>, python/black inactive
+<span class="d">12 Dec</span>  ruff include accepted (setup)
+<span class="d"> 4 Dec</span>  <span class="o">off</span> python/pytest/no-sleep  “integration tests poll a queue”
+<span class="d"> 1 Dec</span>  milestone: every rule decided`),
+ i:'CodeScene improvement alerts, ADR viewers, quest logs',data:'git history of forge.lock (rule set per commit) and forge.yaml',eng:'None for shared events: the lock already holds the rule set per commit.',ch:'Only shared facts. “ty installed” or enforced counts are machine facts and never enter the lock (01.28), so the journal shows what the project holds, not what one laptop enforces.'},
+{id:'tree',n:'Move tree (drill-down)',m:'improve',s:'page',v:'maybe',q:'What depends on what, for one move?',
+ d:'The first proposal\'s tree, kept for where it is true: one move with real prerequisites (Python floor → ty; ruff 0.8 → ruff format), never as the home view.',
+ sk:B(`<span class="mut">requires-python ≥3.9 ──▶ mypy → ty (+6)<br>ruff 0.8 ──▶ black → ruff format (+2)</span>`),
+ i:'Factorio, Civilization (with the Factorio queue lesson)',data:'tool needs, spans',eng:'Moves section.',ch:'Shown only where edges are real (a tool\'s needs). Otherwise it invents an order.'},
+{id:'poster',n:'Poster view',m:'improve',s:'out',v:'poster',q:'Can I show off the project\'s setup?',
+ d:'A one-off render: packs as city districts (height = rules, colour = enforced), or a Gource-style replay of enforcement over history. For a README or a talk. It satisfies the video-game urge and keeps it out of the daily tool.',
+ sk:`<div class="sk box"><svg viewBox="0 0 320 90" width="100%" height="90" role="img" aria-label="city sketch"><g>${[[10,50],[40,70],[70,30],[100,62],[130,80],[160,40],[190,55],[220,25],[250,66],[280,45]].map(([x,h],i)=>`<rect x="${x}" y="${88-h}" width="24" height="${h}" fill="${i%4==2?'var(--ember)':'var(--ok)'}" opacity="${.45+(h/160)}"/>`).join('')}</g></svg></div>`,
+ i:'CodeCity, Gource',data:'report, journal',eng:'None (a renderer).',ch:'Fun once. If it ever becomes the daily view, it has failed.'},
+{id:'ledger',n:'Exceptions ledger',m:'govern',s:'page',v:'core',q:'What have we set aside, who did it, and is it still needed?',
+ d:'Every <code>off</code> and <code>accept</code> in one table: rule, scope, reason, author and date from <code>git blame</code>, how many findings it hides today, and stale entries flagged (an accept that hides nothing). An optional review-by date only raises a note and never starts blocking.',
+ sk:B(`<div class="row"><b style="width:28px">31</b><code>python/no-bare-except</code><span class="mut">legacy/** · M. · 3 Oct</span></div><div class="row"><b style="width:28px">off</b><code>python/pytest/no-sleep</code><span class="mut">“polls a queue” · 4 Dec</span></div><div class="row"><b style="width:28px;color:var(--ok)">0</b><code>python/ruff/S608</code><span class="mut">db/raw.py · hides nothing, can go</span></div>`),
+ i:'Checkov/Prisma suppressions, Kyverno exceptions, LaunchDarkly “ready to archive”',data:'forge.yaml + full-report counts + git blame',eng:'Count of findings held per accept entry (the run knows it).',ch:'An expiry that starts enforcing on a date would be a non-deterministic rule. Dates only make notes.'},
+{id:'rule-page',n:'Rule page with field data',m:'govern',s:'page',v:'maybe',q:'Is this rule worth what it costs?',
+ d:'Where the rule stands (off, personal, project; advice or error) and where that comes from, plus tiles: fired, fixed in the next edit, accepted, Stop blocks caused, time added, last fired, with a few sample findings. Actions produce a <code>forge.yaml</code> diff.',
+ sk:B(`<div class="row"><span class="pill p-em">project · error</span><code>python/no-bare-except</code></div><div class="row mut">30 sessions: fired 22 · fixed next edit 19 · accepted 2 · blocked Stop 4 · +0.3 s/edit</div>`),
+ i:'Semgrep policies and fix rate, LaunchDarkly flag status',data:'needs the event log',eng:'Event log.',ch:'With one developer the numbers are small and misleading: show counts and examples, never rates. Fix rate alone flatters trivial rules.'},
+{id:'stay',n:'“Staying” shown as resolved',m:'govern',s:'term',v:'core',q:'How do I say “we keep mypy” and stop being asked?',
+ d:'It already exists: decide the move\'s <code>migrate-&lt;name&gt;</code> capability <code>off</code> with a reason (05.107, 07.18). The UI\'s job is to show it everywhere as resolved, never as a gap, with what the project forgoes.',
+ sk:T(`decisions:
+  python/mypy/migrate-ty: {<span class="o">off</span>: "stubs not ready for ty"}
+<span class="d">→ shown under Decided, with: 6 ty checks not used</span>`),
+ i:'Renovate ignore with reason, Snyk ignore',data:'forge.yaml decisions',eng:'None. (Open: does the move\'s norm stay while its capability is off? Question 6.)',ch:'Must not become a silent mute: it stays visible in the report\'s Decided section. Deciding the pack (<code>python/mypy: off</code>) would turn off far more than the move.'},
+{id:'lsp',n:'Config files that explain themselves',m:'govern',s:'editor',v:'strong',q:'What does Forge think of this config, right where I edit it?',
+ d:'An editor-only <code>forge lsp</code>: CodeLens above <code>[tool.ruff]</code> (“3 rules · 1 code left out: newer than ruff 0.6 · prefers ruff over black → guide”), gutter marks on lines Forge owns, hovers with the source map, rule ids as diagnostic codes.',
+ sk:T(`<span class="d">┊ 3 rules · S608 needs ruff 0.8 · Forge owns 1 line</span>
+[tool.ruff]
+<span class="o">▍</span>extend = ".forge/tools/ruff.toml"   <span class="d">← forge: python/tools/ruff</span>
+line-length = 100`),
+ i:'VS Code CodeLens, Qodana, Renovate config validator',data:'report + source map',eng:'An LSP server (Forge already runs servers).',ch:'Must never be registered as a Claude Code LSP, or its notes would be pushed to the agent. Even editor-only, Claude Code\'s IDE link may pass editor diagnostics to Claude: to verify before building.'},
+{id:'report-html',n:'The static report',m:'govern',s:'page',v:'core',q:'Where do all the deep views live without a server?',
+ d:'<code>forge report --html</code>: one file holding opportunities, path-to-enforced, radar, ledger, path explorer data and each rule\'s pass/fail examples from its tests (like Storybook stories). It opens over <code>file://</code>, can be a CI artifact, and needs no server or build step.',
+ sk:B(`<div class="row"><span class="pill p-em">Opportunities</span><span class="pill p-mu">Rules</span><span class="pill p-mu">Stack</span><span class="pill p-mu">Exceptions</span><span class="pill p-mu">Paths</span><span class="pill p-mu">Owned</span></div><div class="mut">acme-api · forge 0.10 · built from forge status --json at 3f2a91c</div>`),
+ i:'Rover --static, Qodana HTML report, vitest HTML reporter',data:'status/explain/check JSON',eng:'One embedded template.',ch:'A static file goes stale the moment it is made, so it says its commit and Forge version at the top. And it holds notes: written inside the repo, the agent can read it. It goes to the state root or a CI artifact, never the working tree.'},
+{id:'tui',n:'forge tui',m:'govern',s:'term',v:'maybe',q:'Can I browse all of it from the keyboard?',
+ d:'k9s grammar: <code>:packs :rules :drift :tools :setups :notes</code>, a tree on the left and explain on the right, both badges per row. <code>w</code> why, <code>y</code> the pack YAML, <code>o</code> off with reason.',
+ sk:T(`<span class="o">:rules</span> python ▸ ruff              <span class="d">&lt;w&gt;why &lt;o&gt;off &lt;p&gt;personal</span>
+  S608   <span class="g">written</span> <span class="y">needs 0.8</span>
+  E722   <span class="g">written</span> <span class="g">enforced</span>`),
+ i:'k9s, lazygit, Ratatui apps',data:'report JSON',eng:'A Ratatui crate.',ch:'A second interactive app to maintain. Worth it only if the static report proves too limited.'},
+{id:'claude-built',n:'A page Claude builds on demand',m:'govern',s:'out',v:'maybe',q:'Can I just ask for the view I need?',
+ d:'Your original idea: a UI “built on the fly with real project data”. Claude picks a view from a fixed set (the cards of this portfolio) and fills it from <code>forge status --json</code>. It never retypes a value, and the raw reason is always shown under its prose.',
+ sk:B(`<span class="mut">“show me what blocks ty in api/” → page from status --json</span>`),
+ i:'Google A2UI, Vercel AI SDK generative UI, HashiCorp Terraform MCP (“the agent proposes, Terraform governs”)',data:'report JSON',eng:'None. Optionally a fixed set of view templates Claude fills.',ch:'DeepWiki shows the failure: confident wrong explanations, pages never regenerated. Rule: Claude picks the view, Forge supplies every value, and the raw reason sits under any prose. A static report with no model stays the baseline. Harder still: <code>forge status</code> refuses to run under Claude Code (11.30) and the report holds notes (01.2), so the coding session can never build it. Only a separate Claude, given JSON the person ran, could.'},
+{id:'decide',n:'Decision assistant',m:'arrive',s:'term',v:'core',q:'Twelve packs ask me to decide their rules: what am I agreeing to?',
+ d:'The heaviest part of a first apply is the per-pack question (07.25). For each pack: how many rules, one sample finding per rule from this repo today, which ones block and which only advise. It also says plainly that <b>deciding later means the rules bind as project now</b> (07.12).',
+ sk:T(`<span class="o">python/django</span>: 14 rules · today on this repo: <span class="y">6 would report</span>, 8 quiet
+  no-raw-sql        <span class="y">2</span>  app/report.py:88 cursor.execute(f"…")
+  no-null-charfield <span class="g">0</span>
+<span class="d">later = they bind everyone now, listed under Undecided</span>
+[p]roject [e]ach person [o]ff [c]hoose per rule`),
+ i:'Semgrep policy modes, Lighthouse “passed audits”',data:'rules + check --rules on the repo',eng:'Apply runs the pack\'s rules once to show samples: a cost at first apply.',ch:'Running every pack\'s rules at first apply is slow on a big repo. Samples can be capped, or shown only on <code>c</code>.'},
+{id:'user-level',n:'This machine\'s Forge',m:'arrive',s:'term',v:'strong',q:'What does Forge do on my machine, across all my repos?',
+ d:'The user level gets its own view: what <code>forge apply --user</code> wrote in <code>~/.claude</code>, the reviewer subagent and its model, the capability selector with the exact disclosure consented to, and every repo on this machine with its pinned Forge version and last apply.',
+ sk:T(`user level  forge 0.10 · applied 12 Dec
+  reviewer          quality-reviewer · model inherit · effort medium
+  selector          <span class="g">on</span> · consented to disclosure v2 · 1500 ms
+  repos             acme-api (0.10) · billing (0.9, <span class="y">pinned older</span>) · web (0.10)`),
+ i:'Claude Code /config, Homebrew info',data:'user record, selector config, state root per repo',eng:'Listing repos from the state root: they are already there per repo id.',ch:'Repo ids are path hashes; showing paths needs them recorded. Keep it local, never sent anywhere.'},
+{id:'trust',n:'Trust sheet',m:'arrive',s:'page',v:'core',q:'What exactly may Forge do here? (for a security review)',
+ d:'One page a security reviewer can sign off: the permissions Forge grants and denies, the hook entries, the one hook that blocks if it fails to answer (the Bash guard, 09.111), user plugins it disables, what it downloads and from where, where it writes outside the repo, and <code>forge remove</code> as the exact inverse, preview included.',
+ sk:B(`<div class="row"><b style="width:130px">grants</b><span class="mut">Bash(claude-forge use *) · mcp__ty</span></div><div class="row"><b style="width:130px">asks</b><span class="mut">Edit(forge.yaml), Edit(forge.lock), Edit(.forge/**)</span></div><div class="row"><b style="width:130px">fails closed</b><span class="mut">Bash guard only</span></div><div class="row"><b style="width:130px">downloads</b><span class="mut">ruff 0.8.4, ty 0.0.5: pinned, checksummed</span></div><div class="row"><b style="width:130px">remove</b><span class="mut">takes out 11 files, 14 entries, 1 include, 1 block</span></div>`),
+ i:'Mobile app permission sheets, Terraform plan for audits, SBOMs',data:'record, plan, tool pins, hook table',eng:'Renderer only.',ch:'It must be complete or it is worse than nothing: generated from the same desired state apply uses, never written by hand.'},
+{id:'target',n:'The recommended setup, as named states',m:'improve',s:'page',v:'core',q:'What does “done” look like for this project, and how close are we?',
+ d:'The honest answer to “achievements”: a short list of named states the report can check. Each one is a condition, not a counter, and shows since when it holds: <i>every rule decided · every audit satisfied · no setup open or waiting · every move taken or declined with a reason · commit check on · CI runs forge</i>. The “recommended setup” is when all of them hold.',
+ sk:B(`<div class="row"><span class="pill p-ok">✓ every rule decided</span><span class="mut">since 1 Dec</span></div><div class="row"><span class="pill p-ok">✓ commit check on</span><span class="pill p-ok">✓ CI runs forge</span></div><div class="row"><span class="pill p-em">○ every move taken or declined</span><span class="mut">pip → uv open</span></div><div class="row"><span class="pill p-em">○ every audit satisfied</span><span class="mut">2 left</span></div>`),
+ i:'Soundcheck levels (with “declined” as a pass), VS Code walkthroughs that tick themselves, Lighthouse',data:'report sections; “since” from the journal',eng:'None, or a small <code>milestones</code> section in the report.',ch:'“CI runs forge” is not something Forge can see in the repo for every CI; only where a CI file names it. A state Forge can\'t check is left out, not guessed.'},
+{id:'workbench',n:'Rule workbench',m:'author',s:'page',v:'strong',q:'Does my rule catch what I mean, and nothing else?',
+ d:'Semgrep\'s layout, but saving writes the YAML file. The rule on the left. On the right, one card per <code>match</code>/<code>no_match</code> case, each a small file tree so <code>files</code>/<code>keys</code> checks work, showing pass or fail, which enforcement fired, and the tool and version. Load issues are underlined at their JSON pointer.',
+ sk:B(`<div class="row"><code>rules/no-raw-sql.yaml</code><span class="pill p-ok">6/6 cases</span></div><div class="row"><span class="pill p-ok">match ✓</span><span class="mut">cursor.execute(f"…") · ast-grep</span></div><div class="row"><span class="pill p-ok">no_match ✓</span><span class="mut">Model.objects.filter(…)</span></div><div class="row"><span class="pill p-em">load</span><span class="mut">/enforce/0/pattern: unknown metavariable $Q</span></div>`),
+ i:'Semgrep editor, ast-grep playground, Vale (same engine, edits your repo\'s files)',data:'pack test, pack validate',eng:'None: drives the local binary. Needs a small local process or a TUI.',ch:'It needs Forge\'s real local tools, so a browser-only playground is impossible. There is nothing to save but the file, and nothing to share but a git ref.'},
+{id:'repo-preview',n:'Draft rule on the real repo',m:'author',s:'term',v:'core',q:'What would my draft rule say on this repo today?',
+ d:'<code>forge check --rules</code> runs the committed rule and the draft. The output lists new, gone and unchanged findings. Any finding becomes a <code>match</code> or <code>no_match</code> case in one key. With a list of local repos, the same comparison runs across them, like CodeQL\'s variant analysis, with a “not run, and why” row for each repo.',
+ sk:T(`draft python/django/no-raw-sql on acme-api
+  <span class="g">+3 new</span>    app/report.py:88  app/export.py:12  …
+  <span class="r">−1 gone</span>   app/raw.py:4 <span class="d">(was a false positive)</span>
+  <span class="d">[m] add as match  [n] add as no_match</span>`),
+ i:'CodeQL MRVA, Elastic rule preview, Grafana alert preview',data:'check --rules on two rule versions',eng:'Run a rule from a file path (draft) rather than the catalog: small.',ch:'Elastic users are confused by previews that silently return nothing. When a tool is missing or out of span, the preview has to say “not run, and why”.'},
+{id:'when-tree',n:'Condition debugger',m:'author',s:'term',v:'core',q:'Why is my pack active here, or not?',
+ d:'The <code>when</code> reason tree drawn: each fact read, its value in this repo, the verdict, and the branches evaluation never reached greyed out. It is <code>forge explain</code> as a tree, in the style of OPA\'s <code>--var-values</code>.',
+ sk:T(`python/django  <span class="g">true</span>  in api/
+  all
+  ├ <span class="g">✓</span> dep django   <span class="d">5.0.3 (uv.lock)</span>
+  └ any
+    ├ <span class="g">✓</span> files manage.py
+    └ <span class="d">· files */settings.py  (not reached)</span>`),
+ i:'OPA --var-values and coverage, git check-ignore -v',data:'reason trees (03)',eng:'None: reason trees exist.',ch:'<code>when</code> conditions have no test cases (only rules and policies do), so this is “what happened here”, not coverage. Testing conditions would be a pack-format change.'},
+{id:'guard-tester',n:'Command-guard tester',m:'author',s:'term',v:'strong',q:'Does my policy catch this command, and its variants?',
+ d:'Type a bash line: see it parsed through the command models, each policy\'s matching clause and verdict, and “pin as test case”. It also tries near-variants (<code>rm -r -f</code>, <code>bash -c "…"</code>, <code>env X=1 …</code>) to show bypasses.',
+ sk:T(`$ <span class="b">bash -c "pip install requests"</span>
+  parsed: bash -c ▸ pip install requests
+  python/uv/no-pip   <span class="r">deny</span>   matched: pip install (inside bash -c)
+  variants: python -m pip install <span class="r">deny</span> · uv pip install <span class="g">allow</span>`),
+ i:'Regex101 tests, OPA playground',data:'command models, policies',eng:'A small command that answers the guard for a given line.',ch:'Generating variants is a list kept as data (packs), or it becomes engine knowledge of specific commands.'},
+{id:'reader-debug',n:'Output-reader debugger',m:'author',s:'term',v:'maybe',q:'Does Forge read this tool\'s output right, across its versions?',
+ d:'Raw tool output on one side, the findings Forge reads from it on the other, unparsed lines in red. A slider moves across the tool\'s version span, and a matrix shows cases × versions with the config fragment written for each.',
+ sk:T(`ruff 0.6.2 output            → findings
+app.py:3:1: E722 bare except  → <span class="g">app.py:3 E722</span>
+<span class="r">Found 1 error.</span>                 → <span class="d">summary line</span>`),
+ i:'jq play, Datadog detection testing layers',data:'tool files, readers',eng:'Expose the reader on given text.',ch:'For Forge maintainers only. Valuable while adding tools and spans; invisible to a project team.'},
+{id:'relevance',n:'Capability relevance tuner',m:'author',s:'page',v:'maybe',q:'Is my capability given when it should be, and only then?',
+ d:'Logged task texts against the current and draft <code>relevant</code> statements, with a “changed” filter and which capability each task got. The selector is the only part of Forge that a model decides, so it gets its own surface, clearly marked as such and kept out of pass/fail.',
+ sk:B(`<div class="row"><span class="mut">“add a migration for the orders table”</span></div><div class="row"><span class="pill p-ok">alembic-migration 0.91</span><span class="pill p-mu">draft 0.88</span></div><div class="row"><span class="mut">“rename the README title”</span><span class="pill p-em">changed: draft selects django-admin 0.71</span></div>`),
+ i:'Promptfoo web UI, LangSmith playground with datasets',data:'capability log (task texts kept?)',eng:'Replay selector calls offline; needs kept task texts.',ch:'Task texts are the person\'s prompts: sensitive. Replaying them sends them to the selector again, outside the disclosure the person consented to (05). It needs its own consent, local only, short-lived, never in a shared file.'},
+{id:'pack-lsp',n:'Pack files that test themselves',m:'author',s:'editor',v:'strong',q:'Can I author packs in my editor with no new app?',
+ d:'A language server for pack YAML: load issues as diagnostics at their pointer, completion from schemas, and a “▶ run 6 cases” CodeLens over <code>tests:</code>. It adds the least new UI of any authoring idea.',
+ sk:T(`<span class="d">▶ run 6 cases · ✓ 6</span>
+tests:
+  match:
+    - <span class="o">cursor.execute(f"select {x}")</span>`),
+ i:'YAML language server, Rust analyzer runnables',data:'pack validate, pack test',eng:'An LSP over the existing loader.',ch:'Overlaps with the workbench. The workbench is for reading results; the LSP is for writing. Pick one first: probably the LSP.'},
+{id:'fleet',n:'Fleet table',m:'fleet',s:'out',v:'call',q:'Across our 30 repos: which Forge, which packs, what is off and why?',
+ d:'<code>forge fleet</code> reads committed <code>forge.lock</code> and <code>forge.yaml</code> files (through the git host\'s API or local clones). For each repo it shows Forge version, packs, tool pins, rules off with their reasons, and preferred moves done. Nothing phones home.',
+ sk:B(`<div class="row"><b style="width:90px">acme-api</b><span class="mut">0.10 · 14 packs · ruff 0.6.2 · 3 off</span></div><div class="row"><b style="width:90px">billing</b><span class="mut">0.9 · 11 packs · ruff 0.8.4 · 1 off</span></div><div class="row"><b style="width:90px">web</b><span class="mut">0.10 · 9 packs · eslint 9 · 0 off</span></div>`),
+ i:'Backstage discovery, Sourcegraph Code Insights, Turborepo run summaries',data:'committed files only',eng:'A new command, or out of scope.',ch:'Hosted fleet services don\'t last: OpenSSF Scorecard\'s BigQuery dataset and the hosted Allstar app were retired, and only their CLIs remain. If built, it reads files only. Is it Forge\'s job at all?'},
+{id:'fleet-sync',n:'Fleet-wide moves',m:'fleet',s:'pr',v:'maybe',q:'Can we roll a move across many repos safely?',
+ d:'A preferred move (or a Forge upgrade) proposed as one PR per repo, each with its plan preview, a small first group before the rest, and a burndown from those PRs\' states.',
+ sk:B(`<span class="mut">black → ruff format · 3 first repos ✓ · 11 open · 16 to go</span>`),
+ i:'Spotify Fleetshift, Sourcegraph Batch Changes, Google Rosie',data:'handoff briefs per repo',eng:'None in Forge if a separate tool opens the PRs.',ch:'Spotify reported an automated upgrade that passed and broke production. Forge plans and verifies setup; opening PRs across an org is another product.'}
+];
+const ST=[
+{w:'Minute 0',ws:'once per machine',h:'Set up this machine, and know what it allows',p:'<code>forge apply --user</code> writes the reviewer subagent and asks for consent to the capability selector, showing exactly what it would send. Whoever reviews security reads the trust sheet before anyone commits.',u:['user-level','trust'],
+ sk:T(`selector: sends the task text and recent tool names to <span class="b">api.anthropic.com</span>
+consent? [y/N] <span class="b">y</span>
+<span class="g">✓</span> reviewer written · <span class="g">✓</span> user hooks`)},
+{w:'Minute 1',ws:'first contact',h:'See what Forge sees, before it writes anything',p:'<code>forge status</code> already works before the first apply: what it found (Python with pip, ruff, pytest, Django in <code>api/</code>), what applies where and why, and what is out of reach. Nothing is written yet.',u:['plan-status','path-explorer'],
+ sk:T(`<span class="d">Found</span>  python · django (api/) · pytest · ruff 0.6.2 · pydantic 1.10
+<span class="d">Forge would do</span>  <span class="g">+11</span> owned files  <span class="g">+8</span> settings entries  <span class="o">3 setups</span>
+<span class="d">Out of reach</span>   12 ruff codes need 0.8 · pydantic v2 rules (pydantic 1.10)
+next: <span class="b">forge apply</span>`)},
+{w:'Minute 3',ws:'set up',h:'Decide, then say yes or no to each part',p:'The apply first asks per pack, with sample findings from this repo, and says that “later” means binding now. Then each setup with its diff: <code>w</code> shows why, and declining asks for a reason. Round 2 proposes what round 1 opened. To prove it works, the first session\'s statusline and doctor show every hook answered.',u:['decide','apply-steps','two-badges'],
+ sk:T(`<span class="o">python/pytest</span>: 9 rules undecided. Enforce them? [p]roject [e]ach person [o]ff [c]hoose  <span class="b">p</span>
+<span class="o">python/tools/ruff</span>: add include to pyproject.toml? [y/n/d/w/m]  <span class="b">y</span>
+<span class="o">python/pytest/coverage</span>: <span class="y">waiting for dev dependencies: pytest-cov</span>
+forge: applied 22 change(s); to commit: pyproject.toml`)},
+{w:'Minute 5',ws:'this machine',h:'Fix what only this machine lacks',p:'<code>forge doctor</code> collects the notes that used to scroll past on stderr: ty is missing on this laptop, the commit check is not installed. These never count against the project.',u:['doctor'],
+ sk:T(`<span class="y">[!]</span> Tools         ty missing on this machine <span class="d">→ install ty</span>
+<span class="r">[✗]</span> Commit check  not installed <span class="d">→ forge apply --pre-commit</span>
+<span class="g">[✓]</span> Hooks, servers, packs`)},
+{w:'Hour 1',ws:'working',h:'Work with Claude; Forge stays quiet unless it matters',p:'The statusline stays a dot. A Stop block shows as <span class="mono">✗1</span> until it clears. When the guard asks, the evidence above the dialog says why. Nothing about notes reaches the agent.',u:['statusline','ask-evidence','mod-pane'],
+ sk:T(`<span class="d">acme-api</span>  <span class="o">forge</span> <span class="g">●</span>            <span class="d">← calm</span>
+<span class="d">acme-api</span>  <span class="o">forge</span> <span class="r">✗1</span> <span class="d">stop: 3 findings</span>`)},
+{w:'Day 2',ws:'improve',h:'See what is not enforced, how far “done” is, and the moves',p:'The report opens on counts by state, the named states of the recommended setup, and the fixable list. Each item opens its path-to-enforced card. The radar shows black, mypy, pip and pydantic 1 under “moving away”, each with its guide.',u:['opportunities','target','path-to-enforced','radar'],
+ sk:B(`<div class="row"><b>612</b> enforced · <b>41</b> fixable · <b>23</b> out of reach · <b>38</b> decided</div><div class="row"><span class="pill p-em">fixable</span>declare pytest-cov <span class="mut">→ coverage setup proposed, +3</span></div><div class="row"><span class="pill p-em">move</span>black → ruff format <span class="mut">+2 · guide</span></div>`)},
+{w:'Day 3',ws:'upgrade',h:'Take one move, decline another, then check',p:'You ask Claude to move from black to ruff format; it reads the move\'s guide on demand. Afterwards the move card compares the plan before and after, lists the project values that changed, and names what the next <code>forge apply</code> will propose. mypy → ty is declined with a reason and leaves the list.',u:['handoff','stay','ladder'],
+ sk:T(`<span class="g">✓</span> black → ruff format: python/black inactive, +2 rules
+<span class="y">!</span> project value changed: line-length 88 → 100  <span class="d">(review)</span>
+mypy → ty: <span class="o">off</span> “stubs not ready” <span class="d">(forge.yaml)</span>
+next <span class="b">forge apply</span>: 1 setup opened by the move`)},
+{w:'Day 3',ws:'review',h:'The team reviews decisions, not just code',p:'The PR shows new findings apart from existing ones, plus a short comment listing decision changes with their reasons and the rules newly enforced.',u:['pr-summary','decision-review'],
+ sk:B(`<div class="row"><span class="pill p-ok">+2 enforced</span><span class="mut">black → ruff format</span></div><div class="row"><span class="pill p-vi">stay</span><code>python/mypy</code><span class="mut">“stubs not ready”</span></div><div class="row"><span class="pill p-mu">0 new findings</span></div>`)},
+{w:'Month 1',ws:'looking back',h:'Progress is a journal; a Forge update is reviewed; the next newcomer gets a handbook',p:'The journal lists what the project now holds, with dates. A Forge upgrade shows its new rules and what they find before the team accepts it. The teammate who clones gets the same shared setup from the lock, and the handbook to read.',u:['journal','target','pack-update','handbook'],
+ sk:T(`<span class="d">12 Jan</span>  move pip → uv · <span class="g">+7 rules</span>
+<span class="d"> 3 Jan</span>  move pydantic 1 → 2 · python/pydantic v2 rules active
+<span class="d">14 Dec</span>  move black → ruff format
+<span class="d">12 Dec</span>  set up · milestone: every rule decided`)}
+];
+document.getElementById('storyline').innerHTML=ST.map(s=>`<div class="step"><div class="when">${s.w}<small>${s.ws}</small></div><div><h3>${s.h}</h3><p>${s.p}</p><div class="uses">${s.u.map(id=>{const c=C.find(x=>x.id===id);return c?`<a class="chip v-${c.v}" href="#c-${c.id}">${c.n}</a>`:''}).join('')}</div></div>${s.sk}</div>`).join('');
+const msel=document.getElementById('mgrid');
+let h='<div class="mh"></div>'+MO.map(m=>`<div class="mh">${m[1]}<small>${m[2]}</small></div>`).join('');
+SU.forEach(s=>{h+=`<div class="rh">${s[1]}<small>${s[2]}</small></div>`+MO.map(m=>`<div>${C.filter(c=>c.m===m[0]&&c.s===s[0]).map(c=>`<a class="chip v-${c.v}" href="#c-${c.id}">${c.n}</a>`).join('')}</div>`).join('')});
+msel.innerHTML=h;
+document.getElementById('ncon').textContent=C.length;
+const st={m:'all',s:'all',v:'all'};
+const fgs=[['m','Moment',MO],['s','Surface',SU],['v','Verdict',Object.entries(VL).map(([k,l])=>[k,l])]];
+document.getElementById('filters').innerHTML=fgs.map(([k,l,arr])=>`<div class="fg"><span>${l}</span><button class="fb" data-k="${k}" data-v="all" aria-pressed="true">all</button>${arr.map(a=>`<button class="fb" data-k="${k}" data-v="${a[0]}" aria-pressed="false">${a[1]}</button>`).join('')}</div>`).join('')+'<span class="count" id="cnt"></span>';
+const render=()=>{const list=C.filter(c=>(st.m==='all'||c.m===st.m)&&(st.s==='all'||c.s===st.s)&&(st.v==='all'||c.v===st.v));
+document.getElementById('cnt').textContent=list.length+' of '+C.length;
+document.getElementById('cards').innerHTML=list.map(c=>`<article class="card" id="c-${c.id}"><div class="hd"><h3>${c.n}</h3><span class="chip v-${c.v}">${VL[c.v]}</span></div><div class="tags"><span>${MO.find(m=>m[0]===c.m)[1]}</span><span>${SU.find(s=>s[0]===c.s)[1]}</span></div><div class="q">${c.q}</div><p>${c.d}</p>${c.sk}<dl><dt>Inspired by</dt><dd>${c.i}</dd><dt>Reads</dt><dd>${c.data}</dd><dt>Engine</dt><dd>${c.eng}</dd></dl><div class="ch"><b>Challenge.</b> ${c.ch}</div></article>`).join('')||'<p class="mut">No concept matches these filters.</p>';};
+document.getElementById('filters').addEventListener('click',e=>{const b=e.target.closest('.fb');if(!b)return;st[b.dataset.k]=b.dataset.v;document.querySelectorAll(`.fb[data-k=${b.dataset.k}]`).forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));render();});
+document.getElementById('storyline').addEventListener('click',e=>{if(!e.target.closest('.chip'))return;st.m=st.s=st.v='all';document.querySelectorAll('.fb').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v==='all'?'true':'false'));render();});
+msel.addEventListener('click',e=>{const a=e.target.closest('.chip');if(!a)return;st.m=st.s=st.v='all';document.querySelectorAll('.fb').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v==='all'?'true':'false'));render();});
+render();
+const go=()=>{const t=location.hash&&document.getElementById(location.hash.slice(1));if(t&&t.classList.contains('card'))t.scrollIntoView();};
+window.addEventListener('hashchange',go);go();
+
+const R=[
+['A single score, gauge or badge','Every ratio rises fastest by turning rules off. OpenSSF and Lighthouse both had to warn people off their own numbers.'],
+['Leaderboards across projects or people','Different stacks have different rule sets; ranking people (“top bypassers”) is surveillance. Rank rules, never people.'],
+['Streaks, rarity, XP, badges','After GitHub removed streak counters, long streaks and weekend work dropped. Badges turned into spam. Milestones stay as dated facts.'],
+['Self-healing drift','Argo-style overwrite ignores that drift is usually intent. Keep, restore or merge, asked each time.'],
+['A model or metric changing enforcement','Auto-rollback on noise, AI triage of findings, ML “breakability” labels: all break “rules are decided by facts”. At most they produce a note and a proposed file edit.'],
+['State held in the UI','Triage on a server (Semgrep), toggles in the tool (Cline), drafts (Styra) all make a second source of truth. Everything is written to forge.yaml or applied by forge apply.'],
+['Notes in agent channels','Monitors, async systemMessage, Claude Code LSP diagnostics and ask reasons under -p all reach the agent.'],
+['A live web server first','No async runtime or HTTP stack in the workspace; a token-guarded loopback server plus a frontend build is a project of its own. Static first.'],
+['Expiry dates that start blocking','Time would decide whether a rule applies. Dates only raise notes.'],
+['A shadow decision value','Proposed in v2 (a rule that runs and only reports to the person). <code>forge check --rules</code> already runs inactive rules, and the impact preview shows what a rule would say. A fourth decision is not worth explaining.'],
+['OpenTelemetry export','Network on the hook path, for a minority who run trace tools. Forge never phones home; a local file the person exports is enough if ever needed.'],
+['Decision changes to fix one machine','Proposed in v2 doctor (“decide personal” for a missing tool). A decision binds the team; a machine problem is fixed on the machine.'],
+['Random or weighted “next move” cards','A Stellaris-style draw, or weights the engine picks, is a hidden judgement. Order by an explained key only.']
+];
+document.getElementById('rej').innerHTML=R.map(r=>`<div><b>${r[0]}</b><p>${r[1]}</p></div>`).join('');
+
+const S=[
+['Scorecards & reports',['docs.opslevel.com/docs/maturity-report','docs.cortex.io/standardize/scorecards','github.com/ossf/scorecard','developer.chrome.com/docs/lighthouse/performance/performance-scoring','docs.sonarsource.com/sonarqube-server/latest/user-guide/about-new-code','backstage.spotify.com/discover/blog/soundcheck-healthier-tech-culture','buttondown.com/hillelwayne/archive/goodharts-law-in-software-engineering']],
+['Plan, apply, drift, inspectors',['eslint.org/blog/2024/04/eslint-config-inspector','nx.dev/docs/features/explore-graph','argo-cd.readthedocs.io/en/stable/user-guide/diffing','developer.hashicorp.com/terraform/cloud-docs/run/states','www.pulumi.com/docs/iac/cli/commands/pulumi_preview','docs.gradle.org/current/userguide/viewing_debugging_dependencies.html','git-scm.com/docs/git-check-ignore','www.runatlantis.io/docs/using-atlantis']],
+['Upgrades & migrations',['docs.renovatebot.com/key-concepts/dashboard','docs.renovatebot.com/merge-confidence','docs.moderne.io/hands-on-learning/introduction/module-4-devcenter','learn.microsoft.com/java/upgrade/quickstart-upgrade','docs.aws.amazon.com/amazonq/latest/qdeveloper-ug/how-CT-works.html','abseil.io/resources/swe-book/html/ch22.html','backstage.spotify.com/docs/plugins/soundcheck/core-concepts/campaigns','libyear.com']],
+['Policy & agent observability',['docs.semgrep.dev/semgrep-code/policies','docs.styra.com/observability-and-audit/decision-logs/log-replay','developers.cloudflare.com/firewall/cf-firewall-rules/actions','launchdarkly.com/docs/home/flags/flag-status','github.com/disler/claude-code-hooks-multi-agent-observability','docs.devin.ai/product-guides/session-insights','github.com/ryoppippi/ccusage']],
+['Games & metaphors',['factorio.com/blog/post/fff-254','www.thoughtworks.com/insights/blog/build-your-own-technology-radar','www.bogost.com/blog/gamification_is_bullshit.shtml','arxiv.org/pdf/2006.02371v3.pdf','blog.duolingo.com/new-duolingo-home-screen-design','www.pathofexile.com/forum/view-thread/3596912']],
+['Authoring studios',['docs.semgrep.dev/semgrep-code/editor','ast-grep.github.io/reference/playground.html','docs.github.com/code-security/codeql-for-vs-code/running-codeql-queries-at-scale-with-mrva','www.openpolicyagent.org/docs/latest/policy-testing','vale.sh/cms','www.elastic.co/docs/solutions/security/detect-and-alert/validate-and-test-rules','www.promptfoo.dev/docs/usage/web-ui']],
+['Onboarding, fleet, AI-native',['docs.devin.ai/work-with-devin/deepwiki','forum.openwrt.org/t/important-consideration-deepwiki-ai-generated-docs-may-contain-inaccuracies/249471','developers.googleblog.com/en/introducing-a2ui-an-open-project-for-agent-driven-interfaces','sourcegraph.com/docs/code-insights','backstage.io/docs/integrations/github/discovery','engineering.atspotify.com/2023/5/fleet-management-at-spotify-part-3-fleet-wide-refactoring','hashicorp.com/blog/terraform-mcp-server-is-now-generally-available','code.visualstudio.com/api/ux-guidelines/walkthroughs']],
+['In-flow surfaces',['code.claude.com/docs/en/statusline','code.claude.com/docs/en/plugins/mods/overview.md','code.claude.com/docs/en/hooks','code.claude.com/docs/en/plugins/components.md','docs.codecov.com/docs/pull-request-comments','www.jetbrains.com/help/qodana/html-report.html','vitest.dev/guide/ui','ratatui.rs/showcase/apps']]
+];
+document.getElementById('srcs').innerHTML=S.map(([t,l])=>`<h4>${t}</h4><ul>${l.map(u=>`<li><a href="https://${u}">${u}</a></li>`).join('')}</ul>`).join('');
+
+const fig=document.getElementById('archfig');
+const draw=()=>{const W=fig.clientWidth,H=fig.clientHeight;const narrow=W<520;
+const L=[{t:'Packs + repo + forge.yaml',x:.02,y:.06,w:.44},{t:'Plan & report',x:.02,y:.36,w:.44,k:1},{t:'+ moves · audience',x:.02,y:.52,w:.44,n:1},{t:'+ saved plan · event log?',x:.02,y:.68,w:.44,n:1}];
+const Rr=['terminal: status · doctor · apply','statusline · mod pane','PR summary · decisions · issue','static report (+ served later)','editor LSP (not Claude Code\'s)','handoff brief → Claude Code'];
+const bh=Math.min(44,H*.1);let s='';
+L.forEach(b=>{const x=b.x*W,y=b.y*H,w=b.w*W;s+=`<rect x="${x}" y="${y}" width="${w}" height="${bh}" rx="8" fill="${b.k?'var(--ember)':'var(--bg)'}" stroke="${b.n?'var(--teal)':'var(--line)'}" stroke-dasharray="${b.n?'5 4':''}" stroke-width="1.5"/><text x="${x+12}" y="${y+bh/2+5}" font-size="${narrow?12:14}" font-weight="600" fill="${b.k?'#fff':b.n?'var(--teal)':'var(--ink)'}">${b.t}</text>`});
+s+=`<path d="M${.24*W},${.06*H+bh} V${.36*H}" stroke="var(--mut)" stroke-width="1.5" marker-end="url(#ah)"/>`;
+const rx=.56*W,rw=.42*W,gap=(H*.9)/Rr.length;
+Rr.forEach((t,i)=>{const y=.05*H+i*gap;s+=`<path d="M${.46*W},${.36*H+bh/2} C${.51*W},${.36*H+bh/2} ${.51*W},${y+bh/2-4} ${rx},${y+bh/2-4}" fill="none" stroke="var(--ember)" stroke-width="1.3" opacity=".6"/><rect x="${rx}" y="${y}" width="${rw}" height="${bh-8}" rx="6" fill="var(--panel)" stroke="var(--line)"/><text x="${rx+10}" y="${y+(bh-8)/2+4}" font-size="${narrow?11:13}" fill="var(--ink)">${t}</text>`});
+s+=`<text x="${.02*W}" y="${.9*H}" font-size="13" fill="var(--mut)">writes go back only through</text><text x="${.02*W}" y="${.9*H+18}" font-size="13" font-weight="600" fill="var(--ink)">forge apply · forge.yaml</text>`;
+fig.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="One report feeding many renderers"><defs><marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="var(--mut)"/></marker></defs><style>text{paint-order:stroke;stroke:var(--bg);stroke-width:3px}</style>${s}</svg>`;};
+const ro=new ResizeObserver(draw);ro.observe(fig);
+}
+</script>

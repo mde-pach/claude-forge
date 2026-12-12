@@ -1,0 +1,491 @@
+<title>Forge rendering map</title>
+<meta name="claude:search" content="Design map for how Forge, a tool that gives repositories rules for Claude Code, should appear to people in the terminal and in Claude Code: rendering rules, surfaces, the three next steps, a statusline grammar, a filterable map of forty use cases, components, the data contract, needed engine changes, open questions and a trial plan. Like a UX specification.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a demo reel for the owner, to judge relevance and feel
+   IDEA a screening room: one large stage playing each scene, the scene list as a reel beside it
+   PICTURE the stage itself, playing a real surface (terminal, Claude Code, PR, editor), captioned step by step
+   COLOUR near-black stage in both themes; page white / near-black; Forge ember leads, green ok, red block, teal person-only
+   TYPE Schibsted Grotesk + JetBrains Mono inside the stage
+   LAYOUT title line; reel (left) + stage (right) on laptop; reel as a horizontal strip above the stage on phone; interface and verdict under the stage */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121110);--ink:light-dark(#1b1917,#ece8e3);--mut:light-dark(#6b6560,#a39d96);--line:light-dark(#e4e0db,#2e2a27);--panel:light-dark(#f6f4f1,#1b1918);--em:light-dark(#c2410c,#f97316);--ok:light-dark(#15803d,#4ade80);--te:light-dark(#0f766e,#2dd4bf);--st:#0e0d0c;--sti:#e9e4dc;--stm:#8a847c;--stl:#2a2725}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(22px,3vw,44px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(30px,3.8vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0 0 8px;font-weight:800}
+h2{font-size:clamp(22px,2.4vw,28px);line-height:1.15;letter-spacing:-.015em;margin:0 0 8px;font-weight:800}
+p{margin:0 0 12px;max-width:72ch}
+.lede{font-size:17px;max-width:76ch;color:var(--mut)}
+code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.86em}
+.room{display:grid;grid-template-columns:260px minmax(0,1fr);gap:22px;margin-top:18px}
+.reel{display:flex;flex-direction:column;gap:6px}
+.reel button{font:inherit;text-align:left;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:9px 12px;cursor:pointer;display:grid;grid-template-columns:24px minmax(0,1fr);gap:2px 8px;align-items:baseline}
+.reel button b{font-size:15px;line-height:1.25}
+.reel button small{grid-column:2;color:var(--mut);font-size:12.5px;line-height:1.3}
+.reel button i{font-style:normal;font-weight:800;color:var(--mut);font-variant-numeric:tabular-nums}
+.reel button[aria-selected=true]{border-color:var(--em);background:color-mix(in srgb,var(--em) 9%,var(--bg))}
+.reel button[aria-selected=true] i{color:var(--em)}
+.screen{display:flex;flex-direction:column;gap:12px}
+.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.bar h2{margin:0;font-size:22px}
+.surf{font-size:12.5px;border:1px solid var(--line);border-radius:99px;padding:2px 9px;color:var(--mut)}
+.ctl{margin-left:auto;display:flex;gap:6px}
+.ctl button{font:inherit;font-size:14px;font-weight:600;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:6px 14px;cursor:pointer;min-height:38px}
+.ctl button.play{background:var(--em);border-color:var(--em);color:#fff}
+.stage{background:var(--st);color:var(--sti);border-radius:14px;min-height:460px;position:relative;overflow:hidden;font-family:"JetBrains Mono",monospace;font-size:13px;line-height:1.6}
+.cap{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start;background:var(--panel);border-radius:10px;padding:10px 14px;min-height:62px}
+.cap .n{font-weight:800;color:var(--em);font-variant-numeric:tabular-nums;white-space:nowrap}
+.cap .t{font-size:15.5px}
+.dots{display:flex;gap:4px;margin-top:6px}
+.dots span{width:18px;height:4px;border-radius:2px;background:var(--line)}
+.dots span.on{background:var(--em)}
+.under{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.box{border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:14.5px}
+.box h3{font-size:13px;color:var(--mut);font-weight:600;margin:0 0 6px}
+.box ul{margin:0;padding-left:16px}
+.box li{margin-bottom:3px}
+.k-doc{color:var(--em);font-weight:700}.k-ev{color:var(--te);font-weight:700}.k-act{color:var(--ok);font-weight:700}
+.verdict{font-weight:700}
+/* stage surfaces */
+.term{padding:16px 18px;white-space:pre-wrap;overflow-wrap:anywhere}
+.term .l{min-height:1.6em}
+.g{color:#4ade80}.r{color:#f87171}.y{color:#fbbf24}.o{color:#fb923c}.d{color:#8a847c}.b{color:#93c5fd}.w{color:#fff;font-weight:700}.tl{color:#2dd4bf}
+.cur::after{content:"▍";color:#fb923c;animation:bl 1s steps(1) infinite}
+@keyframes bl{50%{opacity:0}}
+.hd{display:flex;gap:8px;align-items:center;padding:8px 14px;border-bottom:1px solid var(--stl);color:var(--stm);font-size:12px}
+.hd i{width:10px;height:10px;border-radius:50%;background:#3a3633;display:inline-block}
+.cc{display:flex;flex-direction:column;min-height:460px}
+.cc .tx{flex:1;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.cc .you{color:#fff}
+.cc .you::before{content:"> ";color:#fb923c}
+.cc .cl::before{content:"⏺ ";color:#e9e4dc}
+.cc .tool{border-left:2px solid #3a3633;padding-left:10px;color:#cfc8bf}
+.cc .tool b{color:#fff}
+.cc .res{color:#8a847c;padding-left:12px}
+.cc .agent-in{border:1px dashed #7a3b1a;border-radius:6px;padding:6px 10px;color:#fbbf24;font-size:12.5px}
+.cc .agent-in::before{content:"sent to Claude · ";color:#8a847c}
+.mod{border:1px solid #155e57;background:#0f2220;border-radius:6px;padding:6px 10px;color:#99f6e4;font-size:12.5px}
+.mod::before{content:"forge · only you see this · ";color:#2dd4bf;font-weight:700}
+.prompt{margin:0 16px 6px;border:1px solid #3a3633;border-radius:8px;padding:8px 12px;color:#8a847c}
+.sl{padding:4px 16px 10px;color:#8a847c;font-size:12px;display:flex;gap:12px;flex-wrap:wrap}
+.sl .f{color:#fb923c;font-weight:700}
+.perm{margin:0 16px 10px;border:1px solid #fb923c;border-radius:8px;padding:10px 12px}
+.perm .q{color:#fff;font-weight:700}
+.perm .opt{color:#cfc8bf}
+.perm .opt.sel{color:#fb923c}
+.evi{margin:0 16px 8px;border:1px solid #155e57;background:#0f2220;border-radius:8px;padding:8px 12px;color:#ccfbf1;font-size:12.5px}
+.evi b{color:#2dd4bf}
+/* PR */
+.pr{background:#f6f8fa;color:#1f2328;min-height:460px;font-family:"Schibsted Grotesk",system-ui,sans-serif;font-size:14px;padding:16px}
+.pr .ti{font-size:19px;font-weight:700}
+.pr .sub{color:#59636e;font-size:13px;margin-bottom:12px}
+.pr .cm{background:#fff;border:1px solid #d1d9e0;border-radius:8px;margin-bottom:10px;overflow:hidden}
+.pr .cm .ch{background:#f6f8fa;border-bottom:1px solid #d1d9e0;padding:6px 12px;font-size:13px;color:#59636e}
+.pr .cm .cb{padding:10px 12px}
+.pr .cm .cb h4{margin:0 0 6px;font-size:15px}
+.pr table{border-collapse:collapse;width:100%;font-size:13px}
+.pr td{border-top:1px solid #eaeef2;padding:5px 6px;vertical-align:top}
+.pr code{background:#eff1f3;border-radius:4px;padding:0 4px;font-size:12px}
+.pr .pill{font-size:12px;border-radius:99px;padding:1px 8px;font-weight:600}
+.pr .pr-r{background:#ffebe9;color:#cf222e}.pr .pr-g{background:#dafbe1;color:#1a7f37}.pr .pr-v{background:#fbefff;color:#8250df}
+.pr .gone{text-decoration:line-through;color:#8c959f}
+.pr .ev{font-size:13px;color:#59636e;padding:6px 4px}
+/* editor */
+.ed{display:grid;grid-template-columns:44px 14px minmax(0,1fr);padding:12px 0;font-size:13px;position:relative}
+.ed .ln{color:#5c5753;text-align:right;padding-right:8px}
+.ed .gt{position:relative}
+.ed .gt.own::after{content:"";position:absolute;left:4px;top:3px;bottom:3px;width:3px;background:#fb923c;border-radius:2px}
+.ed .cd{white-space:pre;overflow:hidden}
+.ed .lens{color:#8a847c;font-size:11.5px;font-family:"Schibsted Grotesk",sans-serif}
+.ed .lens a{color:#93c5fd;text-decoration:underline}
+.ed .k{color:#93c5fd}.ed .s{color:#a5d6a7}.ed .n{color:#fbbf24}.ed .c{color:#6b6560}
+.hov{position:absolute;left:90px;width:min(380px,75%);background:#1f1c1a;border:1px solid #3a3633;border-radius:8px;padding:10px 12px;font-family:"Schibsted Grotesk",sans-serif;font-size:13px;color:#e9e4dc;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.hov b{color:#fb923c}
+/* progress */
+.prog{padding:20px 22px;font-family:"Schibsted Grotesk",sans-serif}
+.prog h4{margin:0 0 4px;font-size:18px;color:#fff}
+.prog .when{color:#8a847c;font-size:13px;margin-bottom:14px}
+.prog .row{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:10px;padding:9px 0;border-bottom:1px solid #2a2725;align-items:baseline;font-size:15px}
+.prog .row i{font-style:normal;font-weight:800;color:#5c5753}
+.prog .row.done i{color:#4ade80}
+.prog .row small{color:#8a847c;font-size:12.5px;white-space:nowrap}
+.prog .row .why{grid-column:2/4;color:#8a847c;font-size:13px}
+.prog .row.flash{animation:fl 1.2s ease-out}
+@keyframes fl{0%{background:rgba(74,222,128,.18)}100%{background:transparent}}
+.tlx{display:flex;gap:0;margin-top:16px;align-items:center}
+.tlx span{flex:1;height:4px;background:#2a2725}
+.tlx span.on{background:#fb923c}
+.tlx b{font-size:12px;color:#8a847c;font-weight:500;padding:0 6px;white-space:nowrap}
+.fade{animation:fi .35s ease-out}
+@keyframes fi{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.fade,.prog .row.flash,.cur::after{animation:none}}
+/* interface section */
+.arch{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:12px}
+.col{border-top:3px solid var(--ink);padding-top:10px}
+.col.mid{border-color:var(--em)}
+.col h3{margin:0 0 6px;font-size:17px}
+.col ul{padding-left:16px;margin:0;font-size:15px}
+.col li{margin-bottom:6px}
+.scroll{overflow-x:auto}
+table.m{border-collapse:collapse;width:100%;font-size:14.5px;margin-top:10px}
+table.m th,table.m td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+table.m th{font-size:13px;color:var(--mut);font-weight:600}
+.alt{background:var(--panel)}
+@media(max-width:900px){.room{grid-template-columns:1fr}.reel{flex-direction:row;overflow-x:auto;padding-bottom:4px}.reel button{min-width:200px}.under,.arch{grid-template-columns:1fr}}
+@media(max-width:600px){.stage{font-size:12px}.ctl{margin-left:0}table.m{font-size:13px}table.m th,table.m td{padding:6px 4px}}
+</style><style>
+/* VOICE work: a design spec the owner settles before any trial
+   IDEA a map: every moment of using Forge, routed to one surface, one sentence and one next step
+   PICTURE the routing diagram (engine → contract → surfaces) and the use-case map filtered by moment
+   COLOUR as the scenes pages; ember for Forge changes, teal for renderer-only, green for today
+   TYPE Schibsted Grotesk + JetBrains Mono for every on-screen string
+   LAYOUT sticky contents; sections in reading order: rules, surfaces, verbs, statusline, map, components, contract, changes, questions, trial */
+nav.toc{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);display:flex;gap:4px;overflow-x:auto;padding:8px max(4vw,16px)}
+nav.toc a{flex:none;color:var(--mut);text-decoration:none;font-size:14px;padding:4px 10px;border-radius:7px}
+nav.toc a:hover{background:var(--panel);color:var(--ink)}
+section{scroll-margin-top:52px}
+.sub{color:var(--mut);margin-bottom:14px}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px}
+.rule{border-left:3px solid var(--em);padding:4px 0 4px 12px}
+.rule b{display:block;font-size:16.5px;margin-bottom:2px}
+.rule span{font-size:15px;color:var(--mut)}
+.mono{font-family:"JetBrains Mono",monospace;font-size:12.5px;background:var(--panel);border-radius:6px;padding:6px 9px;display:block;white-space:pre-wrap;margin-top:4px;color:var(--ink)}
+.tier{font-size:12px;font-weight:700;border-radius:99px;padding:1px 8px;white-space:nowrap;display:inline-block}
+.t0{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.t1{background:color-mix(in srgb,var(--te) 16%,transparent);color:var(--te)}
+.t2{background:color-mix(in srgb,var(--em) 16%,transparent);color:var(--em)}
+.t3{background:var(--panel);color:var(--mut)}
+.verb{font-size:12px;font-weight:700;white-space:nowrap}
+.vc{color:var(--te)}.vy{color:var(--em)}.vk{color:var(--mut)}
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}
+.filters button{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:99px;padding:5px 12px;cursor:pointer;min-height:36px}
+.filters button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+table.m td .mono{font-size:12px}
+table.m td:first-child{white-space:nowrap;color:var(--mut);font-variant-numeric:tabular-nums}
+.moment td{background:var(--panel);font-weight:800;font-size:15px;color:var(--ink)!important}
+.verbs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.vb{border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.vb h3{margin:0 0 4px;font-size:17px}
+.comp{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px}
+.cp{border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.cp h3{margin:0 0 6px;font-size:16.5px}
+.cp p{font-size:14.5px;color:var(--mut);margin:6px 0 0}
+.q{border-left:3px solid var(--te);padding:2px 0 2px 12px;margin-bottom:12px}
+.q b{display:block}
+.q span{color:var(--mut);font-size:15px}
+svg text{font-family:"Schibsted Grotesk",sans-serif}
+@media(max-width:800px){.verbs{grid-template-columns:1fr}}
+</style>
+
+<nav class="toc" aria-label="Contents"><a href="#decided">Decided</a><a href="#rules">Rules</a><a href="#routing">Routing</a><a href="#surfaces">Surfaces</a><a href="#verbs">Next steps</a><a href="#statusline">Statusline</a><a href="#map">Use-case map</a><a href="#components">Components</a><a href="#contract">Contract</a><a href="#changes">Forge changes</a><a href="#questions">Open questions</a><a href="#trial">Trial plan</a></nav>
+
+<section class="band"><div class="wrap">
+  <h1>Forge in the terminal and Claude Code: the rendering map</h1>
+  <p class="lede">Every moment of using Forge, from first install to upgrading Forge, mapped to one surface, one sentence and one next step. It covers the terminal and Claude Code only. The PR, CI and editor are left for later. Nothing here is built yet; this page is what gets settled before the worktree trial. The scenes show the feel: <a href="https://claude.ai/artifact/UNKC1SRRL6bbZXzmWJBKRR">realistic scenes</a>, <a href="https://claude.ai/artifact/7p3FQDBnRBfxbeH7Z2JFWM">first eight scenes</a>.</p>
+</div></section>
+
+<section class="band" id="decided"><div class="wrap">
+  <h2>Decided, 12 Dec</h2>
+  <div class="scroll"><table class="m"><tbody>
+    <tr><td><b>Next steps</b></td><td>Three: Claude can do it · You decide · Just so you know. The note's facts pick the branch.</td></tr>
+    <tr><td><b>Hand-off</b></td><td>A sentence Forge writes and the person gives Claude (typed, pasted, or <code>h</code> in the pane). Forge never sends it. No <code>!</code> commands (Q1).</td></tr>
+    <tr><td><b>Statusline</b></td><td>One state by priority, calm dot otherwise. Never moves, undecided rules or finding counts during a turn.</td></tr>
+    <tr><td><b>In Claude Code</b></td><td>A <code>/forge</code> mod pane. No turn-end rows and no deny or rewrite rows for now.</td></tr>
+    <tr><td><b>Forge changes</b></td><td>F1–F10 are all in this design, each written into the spec first, then coded, in the trial worktree.</td></tr>
+    <tr><td><b>Teammate without Forge</b></td><td>One person-only line at session start (“This project uses Forge; install it: …”); every other hook exits quietly (F10).</td></tr>
+  </tbody></table></div>
+</div></section>
+
+<section class="band alt" id="rules"><div class="wrap">
+  <h2>Six rules every rendering follows</h2>
+  <div class="rules">
+    <div class="rule"><b>Silence is the success state.</b><span>When everything holds, Forge shows one calm dot and nothing else. Anything said must be something the person can act on or needs to know now.</span></div>
+    <div class="rule"><b>Who reads it is part of the design.</b><span>Each line is either for Claude (findings, denies, capabilities) or for the person (notes, progress, decisions). No line serves both. A note never reaches Claude unless the person hands it over themselves (01.2).</span></div>
+    <div class="rule"><b>One thing, where the person already looks.</b><span>Forge goes into the prompt, the statusline, the transcript, or a pane opened on request. No page that shows everything at once.</span></div>
+    <div class="rule"><b>Every line ends with one next step.</b><span>“Claude can do it”, “you decide” or “just so you know”. Never a bare state.</span></div>
+    <div class="rule"><b>Decisions are written in one place.</b><span>Who a rule binds, setups and accepted findings change only through <code>forge apply</code> in a terminal, or <code>forge.yaml</code>. Renderers read; they never write.</span></div>
+    <div class="rule"><b>Renderers know the report, never the packs.</b><span>A client reads Forge's JSON reports. It never reads pack files, Forge's state or the session store. That keeps every renderer outside the engine.</span></div>
+  </div>
+</div></section>
+
+<section class="band" id="routing"><div class="wrap">
+  <h2>Routing: from the engine to the person</h2>
+  <p class="sub">Forge already emits everything on the left. The middle is the contract renderers may rely on. The right is where it appears.</p>
+  <svg viewBox="0 0 1000 330" role="img" aria-label="Forge's outputs flow through hook responses and JSON reports to the agent's context or to person-only surfaces" style="width:100%;height:auto">
+    <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker></defs>
+    <g style="color:var(--mut)" fill="none" stroke="currentColor" stroke-width="1.5">
+      <path d="M210 80 H330" marker-end="url(#ar)"/><path d="M210 240 H330" marker-end="url(#ar)"/>
+      <path d="M560 60 H680" marker-end="url(#ar)"/><path d="M560 100 C620 100 620 150 680 150" marker-end="url(#ar)"/>
+      <path d="M560 220 C620 220 620 150 680 150" marker-end="url(#ar)"/><path d="M560 260 H680" marker-end="url(#ar)"/>
+    </g>
+    <rect x="20" y="40" width="190" height="250" rx="12" fill="var(--panel)" stroke="var(--line)"/>
+    <text x="40" y="72" font-size="18" font-weight="800" fill="var(--ink)">Forge</text>
+    <text x="40" y="98" font-size="14" fill="var(--mut)">hooks (each event)</text>
+    <text x="40" y="120" font-size="14" fill="var(--mut)">apply, remove</text>
+    <text x="40" y="142" font-size="14" fill="var(--mut)">status, explain, diff</text>
+    <text x="40" y="164" font-size="14" fill="var(--mut)">check (git hook)</text>
+    <text x="40" y="186" font-size="14" fill="var(--mut)">session store, notes</text>
+    <text x="40" y="208" font-size="14" fill="var(--ink)">+ statusline (new)</text>
+    <rect x="330" y="30" width="230" height="110" rx="12" fill="none" stroke="var(--em)" stroke-width="2"/>
+    <text x="350" y="60" font-size="16" font-weight="800" fill="var(--em)">Hook responses</text>
+    <text x="350" y="84" font-size="13.5" fill="var(--mut)">context, Stop block, deny</text>
+    <text x="350" y="104" font-size="13.5" fill="var(--mut)">ask reason, systemMessage</text>
+    <text x="350" y="124" font-size="13.5" fill="var(--mut)">statusMessage (new)</text>
+    <rect x="330" y="190" width="230" height="110" rx="12" fill="none" stroke="var(--te)" stroke-width="2"/>
+    <text x="350" y="220" font-size="16" font-weight="800" fill="var(--te)">JSON reports</text>
+    <text x="350" y="244" font-size="13.5" fill="var(--mut)">status, explain, diff, check</text>
+    <text x="350" y="264" font-size="13.5" fill="var(--mut)">versioned, read-only</text>
+    <text x="350" y="284" font-size="13.5" fill="var(--mut)">reads never clear notes</text>
+    <rect x="680" y="30" width="300" height="60" rx="12" fill="var(--panel)" stroke="var(--line)"/>
+    <text x="700" y="56" font-size="15" font-weight="800" fill="var(--ink)">Claude's context</text>
+    <text x="700" y="76" font-size="13" fill="var(--mut)">findings, denies, capabilities</text>
+    <rect x="680" y="115" width="300" height="70" rx="12" fill="var(--panel)" stroke="var(--line)"/>
+    <text x="700" y="142" font-size="15" font-weight="800" fill="var(--ink)">Claude Code, person only</text>
+    <text x="700" y="164" font-size="13" fill="var(--mut)">prompt, statusline, spinner, mod pane, rows</text>
+    <rect x="680" y="230" width="300" height="60" rx="12" fill="var(--panel)" stroke="var(--line)"/>
+    <text x="700" y="256" font-size="15" font-weight="800" fill="var(--ink)">Terminal</text>
+    <text x="700" y="276" font-size="13" fill="var(--mut)">apply stages, reports, commit check</text>
+  </svg>
+</div></section>
+
+<section class="band alt" id="surfaces"><div class="wrap">
+  <h2>The surfaces, and what each is for</h2>
+  <p class="sub">Only surfaces Claude Code documents. “Reader” is who sees the text.</p>
+  <div class="scroll"><table class="m">
+    <thead><tr><th>Surface</th><th>Reader</th><th>When</th><th>Forge uses it for</th><th>Status</th></tr></thead>
+    <tbody>
+      <tr><td><b>Terminal: <code>forge apply</code></b></td><td>person</td><td>adopting, changing, upgrading</td><td>every decision and every write</td><td><span class="tier t2">reworded</span></td></tr>
+      <tr><td><b>Terminal: reports</b></td><td>person</td><td>on request</td><td>reference: status, explain, diff</td><td><span class="tier t0">today</span></td></tr>
+      <tr><td><b>Terminal: git commit check</b></td><td>person</td><td>person's commits</td><td>findings on the commit</td><td><span class="tier t0">today</span></td></tr>
+      <tr><td><b>SessionStart message</b></td><td>person</td><td>session opens</td><td>launcher note; waiting notes, with a next step</td><td><span class="tier t2">extended</span></td></tr>
+      <tr><td><b>Hook spinner</b> (<code>statusMessage</code>)</td><td>person</td><td>while a hook runs</td><td>“forge: checking the edit…”</td><td><span class="tier t2">new</span></td></tr>
+      <tr><td><b>Statusline</b></td><td>person</td><td>always (hidden during prompts)</td><td>one state, see the grammar below</td><td><span class="tier t2">new command</span></td></tr>
+      <tr><td><b>Permission prompt</b> (ask reason)</td><td>person</td><td>an ask</td><td>rule, concern, the review question</td><td><span class="tier t0">today</span></td></tr>
+      <tr><td><b>“Stop hook says”</b></td><td>both</td><td>a blocked stop</td><td>the findings that block</td><td><span class="tier t0">today</span></td></tr>
+      <tr><td><b>Desktop notification</b> (<code>terminalSequence</code>)</td><td>person</td><td>Claude waits on the person</td><td>attention, nothing more</td><td><span class="tier t0">today</span></td></tr>
+      <tr><td><b><code>!</code> command</b></td><td>both</td><td>the person runs it</td><td>not used: it runs with <code>CLAUDECODE=1</code> (Q1), so Forge refuses it</td><td><span class="tier t3">ruled out</span></td></tr>
+      <tr><td><b>Mod: <code>/forge</code> pane</b></td><td>person</td><td>on request, no turn</td><td>needs you, moves, this machine, this session</td><td><span class="tier t1">renderer</span></td></tr>
+      <tr><td><b>Mod: transcript row</b></td><td>person</td><td>after a turn or a hook decision</td><td>not for now (decided 12 Dec)</td><td><span class="tier t3">deferred</span></td></tr>
+      <tr><td><b>Mod: prompt submit</b> (as the person)</td><td>Claude</td><td>the person presses <code>h</code></td><td>handing a move or a fix to Claude</td><td><span class="tier t1">renderer</span></td></tr>
+    </tbody>
+  </table></div>
+  <p style="margin-top:12px">Not used: mod toasts and bands (attention Forge has no reason to take), OS notifications for findings, anything a mod draws that Claude could read (a command's text without <code>isTextDisplayOnly</code>).</p>
+</div></section>
+
+<section class="band" id="verbs"><div class="wrap">
+  <h2>The three next steps</h2>
+  <p class="sub">Every person-facing line ends with exactly one. They are what make the experience self-guiding.</p>
+  <div class="verbs">
+    <div class="vb"><h3 class="vc">Claude can do it</h3><p>The fix is a project change Claude may make: a dependency, a version pin, a config file, a move.</p>
+      <span class="mono">in Claude: /forge, then h
+or say it: “install the dev dependencies”</span>
+      <p style="font-size:14px;color:var(--mut);margin-top:6px">The person hands it over, as their own message. Forge only writes the sentence; it never sends it.</p></div>
+    <div class="vb"><h3 class="vy">You decide</h3><p>Who a rule binds, setups, accepted findings, drift, staying on an old tool. Claude never makes these.</p>
+      <span class="mono">in a terminal: forge apply</span>
+      <p style="font-size:14px;color:var(--mut);margin-top:6px">Not as a <code>!</code> command: apply asks questions, and <code>--yes</code> would accept everything unseen.</p></div>
+    <div class="vb"><h3 class="vk">Just so you know</h3><p>Something on this machine, or a Forge failure, that needs no action now: a download failed, a service is down.</p>
+      <span class="mono">forge status · /forge → This machine</span>
+      <p style="font-size:14px;color:var(--mut);margin-top:6px">Shown once, then kept in the pane until it clears.</p></div>
+  </div>
+  <h3 style="margin-top:20px">Note kinds to next steps</h3>
+  <div class="scroll"><table class="m">
+    <thead><tr><th>Note kind (11.6)</th><th>Next step</th><th>Example line</th></tr></thead>
+    <tbody>
+      <tr><td><code>missing-tool</code>, tool declared by the project</td><td><span class="verb vc">Claude can</span></td><td><span class="mono">mypy is declared but not installed here: 6 type rules are not checked.</span></td></tr>
+      <tr><td><code>missing-tool</code>, not declared</td><td><span class="verb vy">You decide</span></td><td><span class="mono">mypy is not on this machine and the project does not declare it.</span></td></tr>
+      <tr><td><code>not-enforced</code>, release too old</td><td><span class="verb vc">Claude can</span></td><td><span class="mono">12 ruff codes need ruff 0.8; the project pins 0.6.2.</span></td></tr>
+      <tr><td><code>not-enforced</code>, config lacks what it needs</td><td><span class="verb vy">You decide</span></td><td><span class="mono">23 rules don't reach ruff: the include setup was declined.</span></td></tr>
+      <tr><td><code>not-enforced</code>, service unavailable</td><td><span class="verb vk">Just so you know</span></td><td><span class="mono">The type service did not start: type rules are skipped this session.</span></td></tr>
+      <tr><td><code>not-applicable</code></td><td>never shown</td><td>—</td></tr>
+      <tr><td><code>machine</code></td><td><span class="verb vk">Just so you know</span></td><td><span class="mono">ty 0.0.5 could not be downloaded; retried on the next apply.</span></td></tr>
+      <tr><td><code>config</code>, a project file</td><td><span class="verb vc">Claude can</span></td><td><span class="mono">forge.yaml line 14: unknown rule id python/pytest/no-mocks.</span></td></tr>
+      <tr><td><code>config</code>, a decision or a checksum</td><td><span class="verb vy">You decide</span></td><td><span class="mono">ruff's checksum does not match the lock.</span></td></tr>
+      <tr><td><code>forge-failure</code></td><td><span class="verb vk">Just so you know</span></td><td><span class="mono">Forge failed: a pack extension broke (python/django). Nothing was blocked.</span></td></tr>
+    </tbody>
+  </table></div>
+  <p style="margin-top:10px">Which branch a note takes is a fact Forge already has (declared or not, release or config), so the choice is structural, never a judgement.</p>
+</div></section>
+
+<section class="band alt" id="statusline"><div class="wrap">
+  <h2>Statusline grammar</h2>
+  <p class="sub">One state at a time, the most urgent first. It goes back to the dot as soon as the cause clears.</p>
+  <div class="scroll"><table class="m">
+    <thead><tr><th>Priority</th><th>Shows</th><th>When</th><th>Clears when</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td><span class="mono">forge ✗ stop blocked · 1</span></td><td>the last Stop was blocked</td><td>a Stop passes</td></tr>
+      <tr><td>2</td><td><span class="mono">forge ✗ 1 finding left</span></td><td>the stop-block budget let a turn end with findings (09.73)</td><td>the next Stop passes</td></tr>
+      <tr><td>3</td><td><span class="mono">forge ⚠ failed · /forge</span></td><td>a <code>forge-failure</code> note waits</td><td>the note is read in status or the pane</td></tr>
+      <tr><td>4</td><td><span class="mono">forge ◐ 6 not checked here</span></td><td>rules not enforced on this machine</td><td>they are enforced again</td></tr>
+      <tr><td>5</td><td><span class="mono">forge ●</span></td><td>otherwise</td><td>—</td></tr>
+    </tbody>
+  </table></div>
+  <p style="margin-top:10px">Never shown: finding counts during a turn (Claude is handling them), moves, undecided rules, Forge updates. Those live in the pane: the statusline is for “now”, not for “someday”. The command reads the session store and the notes only, never builds the plan, so it stays fast.</p>
+</div></section>
+
+<section class="band" id="map"><div class="wrap">
+  <h2>The use-case map</h2>
+  <p class="sub">Every use case Forge's spec gives rise to, with where it renders and the exact kind of line. Filter by moment.</p>
+  <div class="filters" id="flt" role="group" aria-label="Filter by moment"></div>
+  <div class="scroll"><table class="m" id="ucm">
+    <thead><tr><th>#</th><th>Use case</th><th>Rendering</th><th>Next step</th><th>Cost</th></tr></thead>
+    <tbody></tbody>
+  </table></div>
+</div></section>
+
+<section class="band alt" id="components"><div class="wrap">
+  <h2>Components</h2>
+  <p class="sub">Five shapes cover the whole map. Each is specified once, so every use case renders the same way.</p>
+  <div class="comp">
+    <div class="cp"><h3>Apply stage</h3>
+      <span class="mono">Found 14 packs in 3 units. Nothing is written before the last step.
+1/4 Who the rules bind (12 packs)
+2/4 Changes to your files (1 setup, 1 waiting)
+3/4 Check commits too?
+4/4 Tools
+Done. 22 changes. To commit: forge.lock forge.yaml pyproject.toml
+Next: open Claude Code here.</span>
+      <p>Stages appear only when they have something; <code>w</code> at any question prints the reason <code>explain</code> already has. The same shape serves remove and <code>--upgrade</code>.</p></div>
+    <div class="cp"><h3>Session line</h3>
+      <span class="mono">forge: mypy is declared but not installed here: 6 type rules are not checked.
+  Claude can fix it; tell it: “install the dev dependencies”</span>
+      <p>At most two notes, the rest counted (“and 2 more: /forge”). Only when a note waits; nothing otherwise. The quoted sentence is the hand-off: the person types or pastes it. It works with no mod at all.</p></div>
+    <div class="cp"><h3>The <code>/forge</code> pane</h3>
+      <span class="mono">4 of 6 hold · Needs you (4) · Moves (4) · This machine (1) · This session
+› ruff settings not included   23 rules   you decide: forge apply
+  ↑↓ select · enter why · h hand to Claude · esc close</span>
+      <p>Opens on the first tab that has something. Enter shows explain's reason in place. <code>h</code> exists only on “Claude can” items.</p></div>
+    <div class="cp" style="opacity:.55"><h3>Transcript row (deferred)</h3>
+      <span class="mono">forge · after this turn: python/black no longer active · move done
+  forge apply would change 2 files: run it in a terminal</span>
+      <p>Only when Forge's picture changed in the turn, or to explain a deny or a rewrite. One or two lines, never findings.</p></div>
+    <div class="cp"><h3>Hand-off message</h3>
+      <span class="mono">take the move black → ruff format
+add pytest-cov&gt;=5.0 to the test dependencies
+bump ruff to 0.8 in the dev dependencies</span>
+      <p>Written as the person would say it, sent as their message. Claude finds the guide or the rule through what Forge already gives it.</p></div>
+  </div>
+</div></section>
+
+<section class="band" id="contract"><div class="wrap">
+  <h2>The contract renderers rely on</h2>
+  <div class="scroll"><table class="m">
+    <thead><tr><th>Rule</th><th>Why</th><th>Today</th></tr></thead>
+    <tbody>
+      <tr><td><b>Read only <code>status</code>, <code>explain</code>, <code>diff</code>, <code>check</code> with <code>--json</code></b></td><td>One stable surface; packs and state can change freely behind it.</td><td>all four exist (11 Report JSON)</td></tr>
+      <tr><td><b>A read changes nothing</b></td><td>The pane must not eat the notes that the next <code>forge status</code> should print.</td><td>no: status and apply clear notes (11.9)</td></tr>
+      <tr><td><b>The JSON says its version</b></td><td>A renderer refuses a report it does not know rather than misreading it.</td><td>to check</td></tr>
+      <tr><td><b>Renderers never write</b></td><td>Decisions stay in apply and <code>forge.yaml</code>.</td><td>by design</td></tr>
+      <tr><td><b>Everything drawn is invisible to Claude</b></td><td>01.2; and the agent gets findings its own way.</td><td>panes and rows: yes (documented)</td></tr>
+      <tr><td><b>Renderers run as the person</b></td><td>11.30 refuses reports to the agent; a renderer is not the agent.</td><td>see Q1, Q2</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="band alt" id="changes"><div class="wrap">
+  <h2>Forge changes this needs</h2>
+  <p class="sub">All in, decided 12 Dec. Ordered by value for the least code; spec text first for each.</p>
+  <div class="scroll"><table class="m">
+    <thead><tr><th>#</th><th>Change</th><th>Use cases</th><th>Spec</th></tr></thead>
+    <tbody>
+      <tr><td>F1</td><td><b>Apply prints stages</b>, <code>w</code> for why, a closing “To commit” and “Next”; remove and <code>--upgrade</code> use the same shape</td><td>A1–A4, D1–D5</td><td>10, 11</td></tr>
+      <tr><td>F2</td><td><b>Session line</b>: waiting notes with their next step, in the SessionStart message</td><td>B2, G1–G3</td><td>09.30, 11.6</td></tr>
+      <tr><td>F3</td><td><b>Spinner text</b>: apply writes a <code>statusMessage</code> on each hook entry</td><td>B4</td><td>09 hook table</td></tr>
+      <tr><td>F4</td><td><b><code>forge statusline</code></b>: reads the session store and notes, never the plan; exempt from 11.30 like <code>hook</code></td><td>B6–B8</td><td>11, 09</td></tr>
+      <tr><td>F5</td><td><b>Reads keep notes</b>: <code>--json</code> reports don't clear them</td><td>every pane use</td><td>11.9</td></tr>
+      <tr><td>F6</td><td><b>Next step on each note</b>: the branch (Claude can / you decide / just so you know) and the hand-off sentence, as report fields; the session line and the pane print the same sentence</td><td>G1–G3, pane</td><td>11.6</td></tr>
+      <tr><td>F7</td><td><b>Named states</b>: six conditions in the report, each holding or not, with why</td><td>C4</td><td>11.17</td></tr>
+      <tr><td>F8</td><td><b>Upgrade review</b>: <code>apply --upgrade</code> lists new rules with today's findings before they bind (closes the 07.10 hole)</td><td>F2</td><td>07.10, 12</td></tr>
+      <tr><td>F9</td><td><b>Ask reason on three lines</b>: rule, concern, question</td><td>B5</td><td>09 Ask</td></tr>
+      <tr><td>F10</td><td><b>Hooks without Forge installed</b>: the entries apply writes check for <code>claude-forge</code>; SessionStart prints one install line, the others exit quietly</td><td>A6</td><td>09 hook table, 10</td></tr>
+    </tbody>
+  </table></div>
+  <p style="margin-top:10px">Renderer-only, no engine change: the <code>/forge</code> pane, the turn-end row, the deny and rewrite rows, the hand-off button. They wait only for Q2 and Q3.</p>
+</div></section>
+
+<section class="band" id="questions"><div class="wrap">
+  <h2>Questions</h2>
+  <p class="sub">Q1, Q5 and Q6 are settled. Q2 and Q4 can only be answered by the trial; Q3 waits until rows come back.</p>
+  <div class="q"><b>Q1. Settled 12 Dec: <code>!</code> commands get <code>CLAUDECODE=1</code>.</b><span>So <code>! forge …</code> is refused by 11.30, and Forge cannot tell it from Claude's own Bash, so no exception is possible without letting the agent read notes (01.2). The hand-off is a sentence the person says (session line) or the pane's <code>h</code>. No command is handed over.</span></div>
+  <div class="q"><b>Q2. Do processes a mod starts get <code>CLAUDECODE</code>, and can the mod clear it?</b><span>Not documented. The pane depends on it. Settled by the throwaway mod, first step of the trial.</span></div>
+  <div class="q"><b>Q3. What can a mod observe of Forge's hooks?</b><span>Documented for PreToolUse decisions (deny, ask, rewrite). Not documented for the Stop block, SessionStart messages or added context. If not observable, rows about stops come from <code>forge statusline</code>'s data instead.</span></div>
+  <div class="q"><b>Q4. How long does <code>status --json</code> take on a real project?</b><span>The pane can show a loading line; the turn-end row runs in the background. Above a few seconds, the pane needs a lighter report.</span></div>
+  <div class="q"><b>Q5. Settled 12 Dec (F10). What does a teammate without Forge installed see?</b><span>The hooks in <code>.claude/settings.json</code> call <code>claude-forge</code>. If it is missing, Claude Code shows a hook error on every event: that is the first impression of Forge for them. It needs a designed answer, probably in the hook entries apply writes.</span></div>
+  <div class="q"><b>Q6. Settled 12 Dec: “Claude can” is allowed.</b><span>As a sentence the person gives Claude; Forge never sends it.</span></div>
+</div></section>
+
+<section class="band alt" id="trial"><div class="wrap">
+  <h2>Trial plan, once this is settled</h2>
+  <ol>
+    <li><b>Worktree and test repo.</b> A Forge worktree; a small Python project with black, mypy, pip, Pydantic 1 and Django, so every move and note in the map appears.</li>
+    <li><b>Settle Q2</b> with a throwaway mod, no Forge change: the environment its processes get. (Q3 matters only once rows come back.)</li>
+    <li><b>Renderer-only first:</b> the <code>/forge</code> pane on today's JSON. This proves the contract.</li>
+    <li><b>Forge changes F1–F5</b> in the worktree, in order, each with its spec text first.</li>
+    <li><b>Walk the map:</b> each use case played on the test repo and checked against its line here.</li>
+  </ol>
+</div></section>
+
+<script>
+{
+const U=[
+['A','Adopting'],
+['A1','First forge apply on a new project','Terminal, apply stages 1–4; samples per pack; ends with To commit and Next','y','t2','F1'],
+['A2','A setup waits for packages (05.82)','Apply stage 2, “waiting” line with the exact package; pane Needs you','c','t2','F1, h: “add pytest-cov>=5.0 to the test dependencies”'],
+['A3','Apply stops on changed files (10.5)','Apply, before stage 1: each file with its diff, and the two ways out in plain words','y','t2','F1'],
+['A4','A tool download fails during apply','One line in stage 4; machine note kept for the pane','k','t2','F1'],
+['A5','A teammate clones, Forge pinned newer than installed','SessionStart message: the launcher note','k','t0','09.30'],
+['A6','A teammate clones without Forge installed','SessionStart: one line saying the project uses Forge and how to install it; other hooks quiet','y','t2','F10'],
+['B','Working with Claude'],
+['B1','Nothing to say','Statusline dot; nothing else','k','t2','F4'],
+['B2','A session opens with notes waiting','Session line, at most two notes, each with its next step','c','t2','F2, F6'],
+['B3','Findings after an edit','Claude\'s context only; the person sees nothing (Claude is on it)','k','t0','09.64'],
+['B4','A hook is running','Spinner: “forge: checking the edit…”, “checking the turn\'s change…”','k','t2','F3'],
+['B5','An ask','Permission prompt: rule, concern, question on three lines','y','t0','F9 for the layout'],
+['B6','A deny','Claude reads the reason and changes course; the person sees the denied call in the transcript','k','t0','09 deny'],
+['B7','A command rewritten (e.g. through a launcher)','Nothing extra for now; rows deferred','k','t3','deferred'],
+['B8','A stop blocked, then cleared','“Stop hook says” (today); statusline ✗ until a stop passes','k','t2','F4'],
+['B9','The stop-block budget runs out (09.73)','Statusline “✗ 1 finding left”; pane Needs you','c','t2','F4'],
+['B10','Rules stop being enforced mid-session','Claude told in one line (09.63); statusline ◐; pane This machine','k','t2','F4'],
+['B11','Capabilities given to Claude','Pane “This session”: which guides Claude loaded','k','t1','capabilities.loaded'],
+['B12','Claude waits for the person','Desktop notification','k','t0','09 Notification'],
+['C','Understanding'],
+['C1','What needs me in this repo?','/forge, Needs you; terminal: forge status','y','t1','mod'],
+['C2','Why is this rule (not) enforced, why is this active?','Pane: enter on the item; terminal: forge explain','k','t0','explain'],
+['C3','What did Forge change in my files?','forge diff; pane item shows owned entries','k','t0','diff'],
+['C4','How far toward the recommended setup?','Pane header “4 of 6 hold”, list with why each doesn\'t','y','t2','F7'],
+['D','Changing decisions'],
+['D1','Decide undecided rules','Apply stage 1; pane says how many and points to apply','y','t2','F1'],
+['D2','Turn a rule off, or make it personal, with a reason','Apply (choose per rule) or forge.yaml','y','t2','F1'],
+['D3','Accept a finding','forge.yaml accept entry; pane points to it from the finding\'s rule','y','t0','07.29'],
+['D4','Someone edited a line Forge owns (drift)','Pane Needs you with the diff; apply restores or stops','y','t1','diff --json'],
+['D5','Remove Forge','forge remove, same stage shape: what goes, what stays','y','t2','F1'],
+['E','Upgrading the project'],
+['E1','Which moves are open?','Pane Moves tab: from → to, rules gained, guide name','k','t1','capabilities migrate-*'],
+['E2','Take a move','Pane h: “take the move black → ruff format”; Claude loads the guide','c','t1','mod + 05.107'],
+['E3','What changed for Forge after the move','/forge: the move leaves Moves; what apply now proposes shows in Needs you','y','t1','mod'],
+['E4','Stay on the old tool','Apply or forge.yaml: off on the migrate capability, with a reason','y','t0','05.107'],
+['E5','Tool release too old for some rules','Pane Needs you: “12 codes need ruff 0.8”; h: bump the pin','c','t1','F6 for the branch'],
+['E6','A tool missing on this machine','Session line with the sentence to tell Claude; or pane h','c','t2','F2, F6'],
+['F','Upgrading Forge'],
+['F1','Forge pinned to a release not downloaded','SessionStart message (launcher note)','k','t0','09.30'],
+['F2','A new Forge brings new rules','apply --upgrade: new, changed, removed, with today\'s findings; decided before the lock moves','y','t2','F8'],
+['G','Commits and failures'],
+['G1','The person\'s commit has findings','git hook output: path:line message; then “forge explain &lt;rule&gt; for why”','k','t0','check'],
+['G2','A config error (forge.yaml, project pack)','Session line + pane; Claude can fix a file, you decide a checksum','c','t2','F2, F6'],
+['G3','Forge itself failed','Statusline ⚠; session line once; pane This machine; nothing blocked','k','t2','F2, F4']
+];
+const VB={c:['Claude can','vc'],y:['You decide','vy'],k:['Just so you know','vk']};
+const TR={t0:'today',t1:'renderer',t2:'Forge change',t3:'to design'};
+const tb=document.querySelector('#ucm tbody');
+const moments=U.filter(r=>r.length===2);
+let f='all';
+function draw(){tb.innerHTML=U.map(r=>{if(r.length===2)return (f==='all'||f===r[0])?`<tr class="moment"><td colspan="5">${r[1]}</td></tr>`:'';if(f!=='all'&&r[0][0]!==f)return'';const v=VB[r[3]];return `<tr><td>${r[0]}</td><td><b>${r[1]}</b></td><td>${r[2]}</td><td><span class="verb ${v[1]}">${v[0]}</span></td><td><span class="tier ${r[4]}">${TR[r[4]]}</span><div style="font-size:12.5px;color:var(--mut);margin-top:3px">${r[5]}</div></td></tr>`;}).join('');}
+const fl=document.getElementById('flt');
+fl.innerHTML=`<button data-m="all" aria-pressed="true">All (${U.length-moments.length})</button>`+moments.map(m=>`<button data-m="${m[0]}" aria-pressed="false">${m[1]}</button>`).join('');
+fl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;f=b.dataset.m;fl.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));draw();});
+draw();
+}
+</script>

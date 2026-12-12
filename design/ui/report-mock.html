@@ -1,0 +1,212 @@
+<title>Forge report mock</title>
+<meta name="claude:search" content="A clickable mock of a static report page that the Forge command line would generate for one repository. Tabs show an overview of what is enforced and why not, rules with a per-rule checklist, the toolchain stack with preferred moves, decisions and exceptions, a trust sheet and a journal. Sample data for a Python project. Like a Lighthouse report or a config inspector.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a generated tool report, read by a tech lead
+   IDEA what `forge report --html` would actually be: a quiet, dense, honest inspection report
+   PICTURE the overview's state bar: every active rule as one segment, coloured by state
+   COLOUR white / near-black; ember for fixable, green enforced, slate out of reach, teal this machine, violet decided
+   TYPE Schibsted Grotesk + JetBrains Mono for ids
+   LAYOUT slim header with repo facts; tab row; each tab one dense composition; drawer on the right for a rule (bottom sheet on phone) */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121110);--ink:light-dark(#1b1917,#ece8e3);--mut:light-dark(#6b6560,#a39d96);--line:light-dark(#e4e0db,#2e2a27);--panel:light-dark(#f6f4f1,#1b1918);--em:light-dark(#c2410c,#f97316);--ok:light-dark(#15803d,#4ade80);--sl:light-dark(#94a3b8,#64748b);--te:light-dark(#0f766e,#2dd4bf);--vi:light-dark(#6d28d9,#a78bfa)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip;margin:0}
+.pad{padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+code,.id{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.86em}
+.mut{color:var(--mut)}
+header{border-bottom:1px solid var(--line);padding-block:18px 0}
+.hrow{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:flex-end}
+h1{font-size:clamp(28px,3.4vw,40px);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:800}
+.meta{font-size:13px;color:var(--mut);display:flex;gap:4px 14px;flex-wrap:wrap;margin-top:6px}
+.scope{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.scope button{font:inherit;font-size:13px;border:0;background:var(--bg);color:var(--ink);padding:7px 12px;cursor:pointer;min-height:36px}
+.scope button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.tabs{display:flex;gap:2px;overflow-x:auto;margin-top:14px}
+.tabs button{font:inherit;font-weight:600;border:0;background:none;color:var(--mut);padding:10px 12px;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
+.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--em)}
+main{padding-block:22px 48px}
+h2{font-size:22px;letter-spacing:-.01em;margin:0 0 6px;line-height:1.2}
+h3{font-size:16px;margin:18px 0 8px}
+.lead{font-size:16px;max-width:70ch;margin:0 0 14px}
+.bar{display:flex;height:34px;border-radius:6px;overflow:hidden;margin:10px 0 8px}
+.bar span{display:block;height:100%}
+.legend{display:flex;gap:6px 16px;flex-wrap:wrap;font-size:13px}
+.legend b{font-variant-numeric:tabular-nums;font-size:20px;display:block;line-height:1.1}
+.legend div{border-left:4px solid;padding-left:8px}
+.s-en{background:var(--ok);border-color:var(--ok)!important}.s-fx{background:var(--em);border-color:var(--em)!important}.s-or{background:var(--sl);border-color:var(--sl)!important}.s-ma{background:var(--te);border-color:var(--te)!important}.s-de{background:var(--vi);border-color:var(--vi)!important}
+.legend .s-en,.legend .s-fx,.legend .s-or,.legend .s-ma,.legend .s-de{background:none}
+.two{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px;margin-top:18px}
+.list{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:11px 14px;border-bottom:1px solid var(--line);cursor:pointer;align-items:center}
+.li:last-child{border-bottom:0}
+.li:hover{background:var(--panel)}
+.li .t{font-weight:600}
+.li .s{font-size:13px;color:var(--mut);grid-column:1}
+.gain{font-size:13px;font-weight:700;color:var(--ok);white-space:nowrap;text-align:right}
+.who{font-size:12px;border-radius:99px;padding:1px 8px;border:1px solid var(--line);white-space:nowrap;justify-self:end}
+.states .st{display:flex;gap:10px;align-items:baseline;padding:7px 0;border-bottom:1px dashed var(--line)}
+.states .st i{font-style:normal;width:18px;font-weight:700}
+.states .ok i{color:var(--ok)}.states .no i{color:var(--em)}
+.states small{margin-left:auto;color:var(--mut);font-size:13px;white-space:nowrap}
+.note{background:var(--panel);border-radius:8px;padding:10px 12px;font-size:13.5px;margin-top:12px}
+.filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:4px 0 12px}
+.filters input{font:inherit;font-size:16px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:min(320px,100%)}
+.chipf{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:99px;padding:4px 10px;cursor:pointer;min-height:32px}
+.chipf[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12.5px;color:var(--mut);font-weight:600}
+tr.r{cursor:pointer}tr.r:hover td{background:var(--panel)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(460px,100%);background:var(--bg);border-left:1px solid var(--line);box-shadow:-8px 0 24px rgba(0,0,0,.12);padding:20px 22px calc(20px + env(safe-area-inset-bottom,0px));overflow-y:auto;z-index:10}
+.drawer h2{font-size:18px;font-family:"JetBrains Mono",monospace;overflow-wrap:anywhere}
+.close{float:right;font:inherit;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:6px;padding:4px 10px;cursor:pointer;min-height:36px}
+.chk{list-style:none;padding:0;margin:12px 0}
+.chk li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.chk b{display:block}
+.chk span{font-size:13px;color:var(--mut)}
+.fix{font-size:13px;color:var(--em);font-weight:600}
+.ex{font-family:"JetBrains Mono",monospace;font-size:12.5px;background:var(--panel);border-radius:6px;padding:8px 10px;white-space:pre;overflow-x:auto;margin:4px 0}
+.stack{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.slot{border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.slot .k{font-size:12.5px;color:var(--mut)}
+.slot .v{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-weight:700;font-size:16px;margin:2px 0 6px}
+.arrow{color:var(--em)}
+.lad{display:flex;align-items:center;gap:0;margin:8px 0 2px;font-size:12px;overflow-x:auto}
+.lad span{white-space:nowrap;padding:3px 7px;border:1px solid var(--line);border-radius:5px}
+.lad i{width:16px;border-top:1px solid var(--mut);flex:none}
+.lad .me{border-color:var(--em);color:var(--em);font-weight:700}
+.lad .vf{background:var(--panel)}
+.tag{font-size:12px;border-radius:99px;padding:1px 8px;font-weight:600;white-space:nowrap}
+.tag.open{background:color-mix(in srgb,var(--em) 15%,transparent);color:var(--em)}
+.tag.done{background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}
+.tag.stay{background:color-mix(in srgb,var(--vi) 15%,transparent);color:var(--vi)}
+.tl{display:grid;grid-template-columns:70px minmax(0,1fr);gap:0 14px}
+.tl div{padding:9px 0;border-bottom:1px solid var(--line)}
+.tl .d{color:var(--mut);font-variant-numeric:tabular-nums}
+.foot{font-size:12.5px;color:var(--mut);border-top:1px solid var(--line);padding-top:12px;margin-top:28px}
+@media(max-width:860px){.two,.stack{grid-template-columns:1fr}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.drawer{top:auto;height:82%;border-left:0;border-top:1px solid var(--line);border-radius:14px 14px 0 0}}
+</style>
+
+<header class="pad"><div class="wrap">
+  <div class="hrow">
+    <div>
+      <h1>acme-api</h1>
+      <div class="meta"><span>forge 0.10.2</span><span>commit 3f2a91c</span><span>built 12 Dec 16:40 from <code>forge status --json</code></span><span>3 units: <code>""</code> <code>api/</code> <code>worker/</code></span></div>
+    </div>
+    <div class="scope" role="group" aria-label="Scope">
+      <button id="sc-shared" aria-pressed="true">Shared (every clone)</button><button id="sc-machine" aria-pressed="false">+ this machine</button>
+    </div>
+  </div>
+  <nav class="tabs" role="tablist" id="tabs"></nav>
+</div></header>
+
+<main class="pad"><div class="wrap" id="view"></div>
+<div class="wrap foot">Mock with sample data, to discuss the shape of <code>forge report --html</code>. Written to Forge's state root or a CI artifact, never into the working tree, because it holds notes the agent must not read.</div></main>
+<aside class="drawer" id="drawer" hidden></aside>
+
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SC={en:['Enforced','var(--ok)'],fx:['Fixable','var(--em)'],or:['Out of reach','var(--sl)'],ma:['This machine only','var(--te)'],de:['Decided','var(--vi)']};
+let machine=false;
+const COUNTS={en:612,fx:41,or:23,ma:6,de:38};
+const FIX=[
+ {t:'Include Forge\'s settings in pyproject [tool.ruff]',s:'setup python/tools/ruff, declined 12 Nov · ruff audits unsatisfied',g:23,who:'you, then forge apply',id:'python/ruff'},
+ {t:'Declare pytest-cov in the test dependencies',s:'setup python/pytest/coverage is waiting for it',g:3,who:'you or the agent',id:'python/pytest/no-fewer-asserts'},
+ {t:'Decide 18 undecided rules',s:'python/django: 11 · python/pytest: 7 · binding as project until decided',g:0,who:'you',id:'python/django/csrf-exempt'},
+ {t:'Turn on the commit check',s:'pre-commit hook (no hook manager found)',g:0,who:'you',id:null}
+];
+const MOVES=[
+ {from:'black 24.10',to:'ruff format',slot:'Formatter',state:'open',g:2,cap:'python/black/migrate-ruff',lad:null},
+ {from:'mypy 1.13',to:'ty',slot:'Type checker',state:'stay',why:'type stubs not ready for ty',g:6,cap:'python/mypy/migrate-ty'},
+ {from:'pip + requirements.txt',to:'uv',slot:'Packages',state:'open',g:7,cap:'python/pip/migrate-uv'},
+ {from:'pydantic 1.10',to:'pydantic 2',slot:'Validation',state:'open',g:11,cap:'python/pydantic/migrate-v2',lad:['1.10','2.0','2.5','2.10 verified']},
+ {from:'ruff 0.6.2',to:'ruff 0.8+',slot:'Linter',state:'open',g:12,cap:null,lad:['0.6.2','0.8','0.9 verified']},
+ {from:'django 4.2',to:'django 5.2',slot:'Framework',state:'open',g:3,cap:'python/django/migrate-5',lad:['4.2','5.0','5.1','5.2 verified']}
+];
+const RULES=[
+ {id:'python/ruff',k:'tool ruff',st:'fx',units:['""','api/','worker/'],why:'audit unsatisfied: the project\'s ruff config does not include Forge\'s settings',dec:'project',
+  chk:[[1,'pack python active','pyproject.toml at ""'],[1,'ruff resolved','repo · 0.6.2'],[2,'codes in this release','128 of 140; 12 need ruff 0.8'],[0,'config includes Forge\'s settings','setup declined 12 Nov','accept the include setup: forge apply'],[1,'decision','project']],
+  ex:['match','except:\n    pass'],paths:['app/','api/','worker/']},
+ {id:'python/insecure-random',k:'ast-grep',st:'en',units:['""','api/','worker/'],why:'',dec:'project',chk:[[1,'pack python active','pyproject.toml'],[1,'structural pattern','no tool needed'],[1,'decision','project']],ex:['match','token = random.randint(0, 10**6)'],paths:['app/','api/','worker/']},
+ {id:'python/django/migration-reversible',k:'ast-grep',st:'en',units:['api/'],why:'',dec:'undecided (binds as project)',chk:[[1,'pack python/django active in api/','dep django 4.2 (uv.lock)'],[1,'role django-migrations','api/*/migrations/*.py'],[2,'decision','undecided: binds as project']],ex:['match','migrations.RunPython(forwards)'],paths:['api/']},
+ {id:'python/django/csrf-exempt',k:'ast-grep',st:'en',units:['api/'],why:'',dec:'undecided (binds as project)',chk:[[1,'pack python/django active in api/','dep django'],[2,'decision','undecided: binds as project']],ex:['match','@csrf_exempt\ndef hook(request): ...'],paths:['api/']},
+ {id:'python/mypy/typecheck',k:'tool mypy',st:'ma',units:['""'],why:'mypy not found on this machine',dec:'project',chk:[[1,'pack python/mypy active','mypy in dev dependencies'],[0,'mypy resolved','not in the environment, not on PATH','install the project\'s dev dependencies'],[1,'decision','project']],ex:['match','def f(x: int) -> str:\n    return x'],paths:['app/','api/','worker/']},
+ {id:'python/pydantic/v2-api',k:'ast-grep',st:'or',units:[],why:'the project\'s pydantic is 1.10; this rule holds from pydantic 2',dec:'project',chk:[[1,'pack python/pydantic active','dep pydantic 1.10'],[0,'version in span','pydantic 1.10; rule needs 2.0','take the move pydantic 1 → 2']],ex:['match','class M(BaseModel):\n    class Config: ...'],paths:['app/','api/']},
+ {id:'python/uv/lock-sync',k:'run lock-sync',st:'or',units:[],why:'python/uv not active: no uv.lock',dec:'project',chk:[[0,'pack python/uv active','no uv.lock, no [tool.uv]','take the move pip → uv']],ex:['match','pyproject.toml changed, uv.lock not'],paths:[]},
+ {id:'python/pytest/no-conditional-assert',k:'ast-grep',st:'de',units:['""'],why:'accepted in tests/legacy/** (31 findings held)',dec:'project + accept',chk:[[1,'pack python/pytest active','dep pytest'],[3,'accept entry','tests/legacy/**: “old importer, rewrite Q1” · 31 held']],ex:['match','if ok:\n    assert x'],paths:['tests/']},
+ {id:'python/pytest/no-mock-increase',k:'ast-grep ratchet',st:'de',units:[],why:'off: “we mock the payment gateway on purpose”',dec:'off',chk:[[3,'decision','off: “we mock the payment gateway on purpose” · 4 Dec']],ex:['match','+ mocker.patch("app.pay")'],paths:[]},
+ {id:'python/black/format',k:'tool black',st:'en',units:['""','api/','worker/'],why:'',dec:'project',chk:[[1,'black resolved','repo · 24.10'],[1,'decision','project'],[2,'preferred','ruff format (move open)']],ex:['match','x=1'],paths:['app/','api/','worker/']}
+];
+const DEC=[
+ ['off','python/pytest/no-mock-increase','—','“we mock the payment gateway on purpose”','M. · 4 Dec','—'],
+ ['off','python/mypy/migrate-ty','—','“type stubs not ready for ty”','M. · 10 Dec','—'],
+ ['accept','python/pytest/no-conditional-assert','tests/legacy/**','“old importer, rewrite Q1”','A. · 3 Oct','31'],
+ ['accept','python/insecure-random','scripts/seed.py','“test data only”','A. · 18 Sep','2'],
+ ['accept','python/django/csrf-exempt','api/hooks/stripe.py','“signed webhook”','M. · 2 Dec','0 · can go'],
+ ['personal','python/log-pii','—','left to each person','—','taken by you']
+];
+const JR=[
+ ['12 Dec','ruff include declined → 23 rules not enforced (audit)'],['10 Dec','move mypy → ty declined: “type stubs not ready for ty”'],['4 Dec','python/pytest/no-mock-increase off'],['2 Dec','pack python/django active in api/ (django added)'],['1 Dec','first apply · forge 0.10.0 · 14 packs']
+];
+const TABS=[['overview','Overview'],['rules','Rules'],['stack','Stack and moves'],['decisions','Decisions'],['trust','Trust'],['journal','Journal']];
+let tab='overview';
+const tabsEl=document.getElementById('tabs'),view=document.getElementById('view'),dr=document.getElementById('drawer');
+const drawTabs=()=>{tabsEl.innerHTML=TABS.map(([k,l])=>`<button role="tab" data-t="${k}" aria-selected="${k===tab}">${l}</button>`).join('');};
+const counts=()=>{const c={...COUNTS};if(!machine){c.en+=c.ma;c.ma=0;}return c;};
+const ov=()=>{const c=counts(),tot=Object.values(c).reduce((a,b)=>a+b,0);
+return `<h2>${c.en} of ${tot} active rules enforced here${machine?' on this machine':''}</h2>
+<p class="lead mut">${c.fx} can be fixed by a decision, an accepted setup or a declared dependency. ${c.or} wait for a version or a move. ${c.de} were set aside with a reason, and count as resolved.${machine?'':' Rules only this machine fails are counted as enforced in the shared view.'}</p>
+<div class="bar" role="img" aria-label="rule states">${Object.keys(SC).filter(k=>c[k]).map(k=>`<span class="s-${k}" style="width:${c[k]/tot*100}%" title="${SC[k][0]}: ${c[k]}"></span>`).join('')}</div>
+<div class="legend">${Object.keys(SC).filter(k=>c[k]||k!=='ma').map(k=>`<div class="s-${k}"><b>${c[k]}</b>${SC[k][0]}</div>`).join('')}</div>
+<div class="two"><div><h3>Fixable, by how many rules it would enforce</h3><div class="list">${FIX.map((f,i)=>`<div class="li" data-r="${f.id||''}"><span class="t">${esc(f.t)}</span><span class="gain">${f.g?'+'+f.g+' rules':'—'}</span><span class="s">${esc(f.s)}</span><span class="who">${esc(f.who)}</span></div>`).join('')}</div>
+<h3>Moves Forge prefers</h3><div class="list">${MOVES.filter(m=>m.state==='open').map(m=>`<div class="li" data-tab="stack"><span class="t">${esc(m.from)} → ${esc(m.to)}</span><span class="gain">+${m.g} rules</span><span class="s">${m.slot} · ${m.cap?'guide on demand for the agent':'upgrade it the project\'s way'}</span><span class="who">you or the agent</span></div>`).join('')}</div></div>
+<div><h3>The recommended setup</h3><div class="states">${[[1,'Every rule decided','',''],[0,'Every rule decided','18 undecided',''],[0,'Every audit satisfied','ruff include declined',''],[0,'No setup open or waiting','1 waiting'],[0,'Every move taken or declined','5 open'],[0,'Commit check on','not installed'],[1,'CI runs forge','.github/workflows/ci.yml','since 1 Dec']].slice(1).map(s=>`<div class="st ${s[0]?'ok':'no'}"><i>${s[0]?'✓':'○'}</i><span>${s[1]}${s[2]?` <span class="mut">· ${s[2]}</span>`:''}</span><small>${s[3]||''}</small></div>`).join('')}</div>
+${machine?`<div class="note"><b>This machine</b><br>mypy not found: 6 rules skipped here (python/mypy/typecheck…). Install the project's dev dependencies.<br>ty server: not started (ty not installed).</div>`:''}
+<div class="note"><b>Forge 0.10.2 → 0.11.0 available.</b> It adds 4 rules to python/django; your pack-level decision would bind them without asking. Review them before <code>forge apply --upgrade</code>.</div></div></div>`;};
+const rf={q:'',st:'all'};
+const rules=()=>{const L=RULES.filter(r=>(rf.st==='all'||r.st===rf.st)&&(!machine?r.st!=='ma'||true:true)&&(!rf.q||r.id.includes(rf.q)||r.paths.some(p=>rf.q.startsWith(p))));
+return `<h2>Rules</h2><p class="lead mut">Type a rule id, or a path such as <code>api/orders/views.py</code>, to see what applies there. Click a rule for its checklist.</p>
+<div class="filters"><input id="rq" placeholder="rule id or path" value="${esc(rf.q)}" aria-label="Filter by rule id or path">${['all',...Object.keys(SC)].map(k=>`<button class="chipf" data-st="${k}" aria-pressed="${rf.st===k}">${k==='all'?'all':SC[k][0]}</button>`).join('')}</div>
+<div class="scroll"><table><thead><tr><th>Rule</th><th>State</th><th>Checks with</th><th>Units</th><th>Decision</th></tr></thead><tbody>${L.map(r=>{const s=(!machine&&r.st==='ma')?'en':r.st;return `<tr class="r" data-r="${r.id}"><td><span class="id">${r.id}</span>${r.why&&!(s==='en')?`<div class="mut" style="font-size:12.5px">${esc(r.why)}</div>`:''}</td><td style="white-space:nowrap"><span class="dot s-${s}"></span>${SC[s][0]}</td><td>${r.k}</td><td>${r.units.map(u=>`<code>${u}</code>`).join(' ')||'—'}</td><td>${esc(r.dec)}</td></tr>`}).join('')||'<tr><td colspan="5" class="mut">Nothing matches.</td></tr>'}</tbody></table></div>
+<p class="mut" style="font-size:13px">Sample of 10 rules out of 720 active.</p>`;};
+const stack=()=>`<h2>Stack and moves</h2><p class="lead mut">One slot per job, from pack data. A move is open until it is taken (Forge sees the result) or declined with a reason (<code>off</code> on its migrate capability). Both are finished states.</p>
+<div class="stack">${MOVES.map(m=>`<div class="slot"><div class="k">${m.slot}</div><div class="v">${esc(m.from)} <span class="arrow">→</span> ${esc(m.to)} <span class="tag ${m.state}">${m.state==='stay'?'staying':m.state}</span></div>
+<div class="mut" style="font-size:13px">${m.state==='stay'?`Declined: “${esc(m.why)}”. Forgoes ${m.g} rules.`:`Would enforce ${m.g} more rules.`} ${m.cap?`Guide for the agent: <code>${m.cap}</code>`:'Upgrade the tool the project\'s way.'}</div>
+${m.lad?`<div class="lad">${m.lad.map((r,i)=>`${i?'<i></i>':''}<span class="${i===0?'me':''} ${r.includes('verified')?'vf':''}">${r}</span>`).join('')}</div>`:''}</div>`).join('')}</div>`;
+const decisions=()=>`<h2>Decisions and exceptions</h2><p class="lead mut">Everything set aside, from <code>forge.yaml</code>, with author and date from <code>git blame</code>. “Held” is how many findings the entry hides today; an entry holding nothing can go.</p>
+<div class="scroll"><table><thead><tr><th>Kind</th><th>Item</th><th>Where</th><th>Reason</th><th>By</th><th>Held</th></tr></thead><tbody>${DEC.map(d=>`<tr><td><span class="tag ${d[0]==='off'?'stay':d[0]==='accept'?'open':'done'}">${d[0]}</span></td><td class="id">${d[1]}</td><td><code>${esc(d[2])}</code></td><td>${esc(d[3])}</td><td style="white-space:nowrap">${d[4]}</td><td style="white-space:nowrap">${d[5]}</td></tr>`).join('')}</tbody></table></div>`;
+const trust=()=>`<h2>What Forge may do here</h2><p class="lead mut">Generated from the same desired state <code>forge apply</code> writes. For a security review.</p>
+<div class="scroll"><table><tbody>
+<tr><th>Allows the agent</th><td><code>Bash(claude-forge use *)</code> · <code>mcp__ty</code></td></tr>
+<tr><th>Asks before</th><td><code>Edit(forge.yaml)</code> · <code>Edit(forge.lock)</code> · <code>Edit(.forge/**)</code> · <code>Edit(.claude/rules/forge-*.md)</code></td></tr>
+<tr><th>Denies</th><td>7 permission policies · 23 command guards (e.g. <code>pip install</code> in a uv project once uv is active)</td></tr>
+<tr><th>Hooks</th><td>8 entries. Only the Bash guard blocks when it fails to answer (09.111); every other failure lets the agent through and leaves a note.</td></tr>
+<tr><th>Downloads</th><td>ruff 0.8.4, ty 0.0.5: pinned with checksums, into Forge's cache, only during apply, check or Stop</td></tr>
+<tr><th>Outside the repo</th><td><code>~/.claude/agents/quality-reviewer.md</code> · state and cache roots</td></tr>
+<tr><th>Project files</th><td>Only through accepted setups: <code>pyproject.toml</code> (1 include line)</td></tr>
+<tr><th>forge remove</th><td>Takes out 11 owned files, 14 settings entries, 1 include line, 1 hook block. Nothing else.</td></tr>
+</tbody></table></div>`;
+const journal=()=>`<h2>Journal</h2><p class="lead mut">From the history of <code>forge.lock</code> and <code>forge.yaml</code>. Shared facts only: what the project holds, never what one machine enforces.</p><div class="tl">${JR.map(j=>`<div class="d">${j[0]}</div><div>${esc(j[1])}</div>`).join('')}</div>`;
+const V={overview:ov,rules,stack,decisions,trust,journal};
+const draw=()=>{drawTabs();view.innerHTML=V[tab]();const q=document.getElementById('rq');if(q){q.addEventListener('input',e=>{rf.q=e.target.value.trim();const pos=e.target.selectionStart;draw();const n=document.getElementById('rq');n.focus();n.setSelectionRange(pos,pos);});}};
+const openRule=id=>{const r=RULES.find(x=>x.id===id);if(!r)return;const ic=['<span style="color:var(--em)">✗</span>','<span style="color:var(--ok)">✓</span>','<span style="color:var(--mut)">◐</span>','<span style="color:var(--vi)">◆</span>'];
+dr.innerHTML=`<button class="close" id="cl">Close</button><h2>${r.id}</h2><div class="mut">${r.k} · ${r.units.length?'units '+r.units.join(' '):'not active in any unit'}</div>
+<ul class="chk">${r.chk.map(c=>`<li>${ic[c[0]]}<div><b>${esc(c[1])}</b><span>${esc(c[2])}</span>${c[3]?`<div class="fix">→ ${esc(c[3])}</div>`:''}</div></li>`).join('')}</ul>
+<h3>What it catches</h3><div class="mut" style="font-size:13px">${r.ex[0]} case from the rule's tests</div><div class="ex">${esc(r.ex[1])}</div>
+<p class="mut" style="font-size:13px">CLI: <code>forge explain ${r.id}</code></p>`;dr.hidden=false;document.getElementById('cl').onclick=()=>{dr.hidden=true};};
+tabsEl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;dr.hidden=true;draw();});
+view.addEventListener('click',e=>{const st=e.target.closest('[data-st]');if(st){rf.st=st.dataset.st;draw();return;}const t=e.target.closest('[data-tab]');if(t){tab=t.dataset.tab;draw();return;}const r=e.target.closest('[data-r]');if(r&&r.dataset.r)openRule(r.dataset.r);});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')dr.hidden=true;});
+const sc=m=>{machine=m;document.getElementById('sc-shared').setAttribute('aria-pressed',!m);document.getElementById('sc-machine').setAttribute('aria-pressed',m);draw();};
+document.getElementById('sc-shared').onclick=()=>sc(false);document.getElementById('sc-machine').onclick=()=>sc(true);
+draw();
+}
+</script>

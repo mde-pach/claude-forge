@@ -1,0 +1,387 @@
+<title>Forge in use</title>
+<meta name="claude:search" content="Eight animated scenes showing how Forge, a tool that gives repositories rules for Claude Code, could look in real use: a guided first setup in the terminal, a Claude Code session with a quiet statusline, a permission prompt with evidence, a tool migration checked by Forge, a pull request comment, a config file that explains itself in the editor, an upgrade review and progress toward a recommended setup. Each scene names the small interface it reads. Like a product demo reel or storyboard player.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a demo reel for the owner, to judge relevance and feel
+   IDEA a screening room: one large stage playing each scene, the scene list as a reel beside it
+   PICTURE the stage itself, playing a real surface (terminal, Claude Code, PR, editor), captioned step by step
+   COLOUR near-black stage in both themes; page white / near-black; Forge ember leads, green ok, red block, teal person-only
+   TYPE Schibsted Grotesk + JetBrains Mono inside the stage
+   LAYOUT title line; reel (left) + stage (right) on laptop; reel as a horizontal strip above the stage on phone; interface and verdict under the stage */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121110);--ink:light-dark(#1b1917,#ece8e3);--mut:light-dark(#6b6560,#a39d96);--line:light-dark(#e4e0db,#2e2a27);--panel:light-dark(#f6f4f1,#1b1918);--em:light-dark(#c2410c,#f97316);--ok:light-dark(#15803d,#4ade80);--te:light-dark(#0f766e,#2dd4bf);--st:#0e0d0c;--sti:#e9e4dc;--stm:#8a847c;--stl:#2a2725}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(22px,3vw,44px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(30px,3.8vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0 0 8px;font-weight:800}
+h2{font-size:clamp(22px,2.4vw,28px);line-height:1.15;letter-spacing:-.015em;margin:0 0 8px;font-weight:800}
+p{margin:0 0 12px;max-width:72ch}
+.lede{font-size:17px;max-width:76ch;color:var(--mut)}
+code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.86em}
+.room{display:grid;grid-template-columns:260px minmax(0,1fr);gap:22px;margin-top:18px}
+.reel{display:flex;flex-direction:column;gap:6px}
+.reel button{font:inherit;text-align:left;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:9px 12px;cursor:pointer;display:grid;grid-template-columns:24px minmax(0,1fr);gap:2px 8px;align-items:baseline}
+.reel button b{font-size:15px;line-height:1.25}
+.reel button small{grid-column:2;color:var(--mut);font-size:12.5px;line-height:1.3}
+.reel button i{font-style:normal;font-weight:800;color:var(--mut);font-variant-numeric:tabular-nums}
+.reel button[aria-selected=true]{border-color:var(--em);background:color-mix(in srgb,var(--em) 9%,var(--bg))}
+.reel button[aria-selected=true] i{color:var(--em)}
+.screen{display:flex;flex-direction:column;gap:12px}
+.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.bar h2{margin:0;font-size:22px}
+.surf{font-size:12.5px;border:1px solid var(--line);border-radius:99px;padding:2px 9px;color:var(--mut)}
+.ctl{margin-left:auto;display:flex;gap:6px}
+.ctl button{font:inherit;font-size:14px;font-weight:600;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:6px 14px;cursor:pointer;min-height:38px}
+.ctl button.play{background:var(--em);border-color:var(--em);color:#fff}
+.stage{background:var(--st);color:var(--sti);border-radius:14px;min-height:460px;position:relative;overflow:hidden;font-family:"JetBrains Mono",monospace;font-size:13px;line-height:1.6}
+.cap{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start;background:var(--panel);border-radius:10px;padding:10px 14px;min-height:62px}
+.cap .n{font-weight:800;color:var(--em);font-variant-numeric:tabular-nums;white-space:nowrap}
+.cap .t{font-size:15.5px}
+.dots{display:flex;gap:4px;margin-top:6px}
+.dots span{width:18px;height:4px;border-radius:2px;background:var(--line)}
+.dots span.on{background:var(--em)}
+.under{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.box{border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:14.5px}
+.box h3{font-size:13px;color:var(--mut);font-weight:600;margin:0 0 6px}
+.box ul{margin:0;padding-left:16px}
+.box li{margin-bottom:3px}
+.k-doc{color:var(--em);font-weight:700}.k-ev{color:var(--te);font-weight:700}.k-act{color:var(--ok);font-weight:700}
+.verdict{font-weight:700}
+/* stage surfaces */
+.term{padding:16px 18px;white-space:pre-wrap;overflow-wrap:anywhere}
+.term .l{min-height:1.6em}
+.g{color:#4ade80}.r{color:#f87171}.y{color:#fbbf24}.o{color:#fb923c}.d{color:#8a847c}.b{color:#93c5fd}.w{color:#fff;font-weight:700}.tl{color:#2dd4bf}
+.cur::after{content:"▍";color:#fb923c;animation:bl 1s steps(1) infinite}
+@keyframes bl{50%{opacity:0}}
+.hd{display:flex;gap:8px;align-items:center;padding:8px 14px;border-bottom:1px solid var(--stl);color:var(--stm);font-size:12px}
+.hd i{width:10px;height:10px;border-radius:50%;background:#3a3633;display:inline-block}
+.cc{display:flex;flex-direction:column;min-height:460px}
+.cc .tx{flex:1;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.cc .you{color:#fff}
+.cc .you::before{content:"> ";color:#fb923c}
+.cc .cl::before{content:"⏺ ";color:#e9e4dc}
+.cc .tool{border-left:2px solid #3a3633;padding-left:10px;color:#cfc8bf}
+.cc .tool b{color:#fff}
+.cc .res{color:#8a847c;padding-left:12px}
+.cc .agent-in{border:1px dashed #7a3b1a;border-radius:6px;padding:6px 10px;color:#fbbf24;font-size:12.5px}
+.cc .agent-in::before{content:"sent to Claude · ";color:#8a847c}
+.mod{border:1px solid #155e57;background:#0f2220;border-radius:6px;padding:6px 10px;color:#99f6e4;font-size:12.5px}
+.mod::before{content:"forge · only you see this · ";color:#2dd4bf;font-weight:700}
+.prompt{margin:0 16px 6px;border:1px solid #3a3633;border-radius:8px;padding:8px 12px;color:#8a847c}
+.sl{padding:4px 16px 10px;color:#8a847c;font-size:12px;display:flex;gap:12px;flex-wrap:wrap}
+.sl .f{color:#fb923c;font-weight:700}
+.perm{margin:0 16px 10px;border:1px solid #fb923c;border-radius:8px;padding:10px 12px}
+.perm .q{color:#fff;font-weight:700}
+.perm .opt{color:#cfc8bf}
+.perm .opt.sel{color:#fb923c}
+.evi{margin:0 16px 8px;border:1px solid #155e57;background:#0f2220;border-radius:8px;padding:8px 12px;color:#ccfbf1;font-size:12.5px}
+.evi b{color:#2dd4bf}
+/* PR */
+.pr{background:#f6f8fa;color:#1f2328;min-height:460px;font-family:"Schibsted Grotesk",system-ui,sans-serif;font-size:14px;padding:16px}
+.pr .ti{font-size:19px;font-weight:700}
+.pr .sub{color:#59636e;font-size:13px;margin-bottom:12px}
+.pr .cm{background:#fff;border:1px solid #d1d9e0;border-radius:8px;margin-bottom:10px;overflow:hidden}
+.pr .cm .ch{background:#f6f8fa;border-bottom:1px solid #d1d9e0;padding:6px 12px;font-size:13px;color:#59636e}
+.pr .cm .cb{padding:10px 12px}
+.pr .cm .cb h4{margin:0 0 6px;font-size:15px}
+.pr table{border-collapse:collapse;width:100%;font-size:13px}
+.pr td{border-top:1px solid #eaeef2;padding:5px 6px;vertical-align:top}
+.pr code{background:#eff1f3;border-radius:4px;padding:0 4px;font-size:12px}
+.pr .pill{font-size:12px;border-radius:99px;padding:1px 8px;font-weight:600}
+.pr .pr-r{background:#ffebe9;color:#cf222e}.pr .pr-g{background:#dafbe1;color:#1a7f37}.pr .pr-v{background:#fbefff;color:#8250df}
+.pr .gone{text-decoration:line-through;color:#8c959f}
+.pr .ev{font-size:13px;color:#59636e;padding:6px 4px}
+/* editor */
+.ed{display:grid;grid-template-columns:44px 14px minmax(0,1fr);padding:12px 0;font-size:13px;position:relative}
+.ed .ln{color:#5c5753;text-align:right;padding-right:8px}
+.ed .gt{position:relative}
+.ed .gt.own::after{content:"";position:absolute;left:4px;top:3px;bottom:3px;width:3px;background:#fb923c;border-radius:2px}
+.ed .cd{white-space:pre;overflow:hidden}
+.ed .lens{color:#8a847c;font-size:11.5px;font-family:"Schibsted Grotesk",sans-serif}
+.ed .lens a{color:#93c5fd;text-decoration:underline}
+.ed .k{color:#93c5fd}.ed .s{color:#a5d6a7}.ed .n{color:#fbbf24}.ed .c{color:#6b6560}
+.hov{position:absolute;left:90px;width:min(380px,75%);background:#1f1c1a;border:1px solid #3a3633;border-radius:8px;padding:10px 12px;font-family:"Schibsted Grotesk",sans-serif;font-size:13px;color:#e9e4dc;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.hov b{color:#fb923c}
+/* progress */
+.prog{padding:20px 22px;font-family:"Schibsted Grotesk",sans-serif}
+.prog h4{margin:0 0 4px;font-size:18px;color:#fff}
+.prog .when{color:#8a847c;font-size:13px;margin-bottom:14px}
+.prog .row{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:10px;padding:9px 0;border-bottom:1px solid #2a2725;align-items:baseline;font-size:15px}
+.prog .row i{font-style:normal;font-weight:800;color:#5c5753}
+.prog .row.done i{color:#4ade80}
+.prog .row small{color:#8a847c;font-size:12.5px;white-space:nowrap}
+.prog .row .why{grid-column:2/4;color:#8a847c;font-size:13px}
+.prog .row.flash{animation:fl 1.2s ease-out}
+@keyframes fl{0%{background:rgba(74,222,128,.18)}100%{background:transparent}}
+.tlx{display:flex;gap:0;margin-top:16px;align-items:center}
+.tlx span{flex:1;height:4px;background:#2a2725}
+.tlx span.on{background:#fb923c}
+.tlx b{font-size:12px;color:#8a847c;font-weight:500;padding:0 6px;white-space:nowrap}
+.fade{animation:fi .35s ease-out}
+@keyframes fi{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.fade,.prog .row.flash,.cur::after{animation:none}}
+/* interface section */
+.arch{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:12px}
+.col{border-top:3px solid var(--ink);padding-top:10px}
+.col.mid{border-color:var(--em)}
+.col h3{margin:0 0 6px;font-size:17px}
+.col ul{padding-left:16px;margin:0;font-size:15px}
+.col li{margin-bottom:6px}
+.scroll{overflow-x:auto}
+table.m{border-collapse:collapse;width:100%;font-size:14.5px;margin-top:10px}
+table.m th,table.m td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+table.m th{font-size:13px;color:var(--mut);font-weight:600}
+.alt{background:var(--panel)}
+@media(max-width:900px){.room{grid-template-columns:1fr}.reel{flex-direction:row;overflow-x:auto;padding-bottom:4px}.reel button{min-width:200px}.under,.arch{grid-template-columns:1fr}}
+@media(max-width:600px){.stage{font-size:12px}.ctl{margin-left:0}table.m{font-size:13px}table.m th,table.m td{padding:6px 4px}}
+</style>
+
+<section class="band"><div class="wrap">
+  <h1>Forge in use: eight scenes</h1>
+  <p class="lede">The report page failed because it showed everything at once. These scenes show Forge on the surfaces people already use, one thing at the moment it matters. Press play on a scene. At rest, each one shows its last frame.</p>
+  <div class="room">
+    <div class="reel" id="reel" role="tablist" aria-label="Scenes"></div>
+    <div class="screen">
+      <div class="bar"><h2 id="sTitle"></h2><span class="surf" id="sSurf"></span>
+        <div class="ctl"><button class="play" id="play">▶ Play</button><button id="next" aria-label="Next scene">Next scene</button></div></div>
+      <div class="stage" id="stage" aria-live="polite"></div>
+      <div class="cap"><span class="n" id="capN"></span><div><div class="t" id="capT"></div><div class="dots" id="dots"></div></div></div>
+      <div class="under">
+        <div class="box"><h3>What this scene reads from Forge</h3><ul id="iface"></ul></div>
+        <div class="box"><h3>Is it worth it?</h3><div id="why"></div></div>
+      </div>
+    </div>
+  </div>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+  <h2>The scoped interface behind every scene</h2>
+  <p>No scene reads a pack, a rule file or Forge's state directly. They all use the same small surface: <b>documents</b> to read, one <b>event stream</b> for what happens in a session, and a few <b>actions</b> that write the same way <code>forge apply</code> does. A client knows these and nothing else. It can be a statusline script, a Claude Code mod, a PR bot, an editor extension or someone else's tool.</p>
+  <div class="arch">
+    <div class="col"><h3><span class="k-doc">Documents</span> (versioned JSON)</h3><ul>
+      <li><code>status</code>: counts by state, named states, fixable, moves, notes</li>
+      <li><code>item &lt;id&gt;</code>: one rule, pack, setup or move, with its checklist</li>
+      <li><code>path &lt;file&gt;</code>: what applies to one file, and what Forge owns in it</li>
+      <li><code>plan</code>: what apply would do, with an inputs hash</li>
+      <li><code>compare &lt;a&gt; &lt;b&gt;</code>: two plans or two Forge versions</li></ul></div>
+    <div class="col mid"><h3><span class="k-ev">Events</span> (person audience only)</h3><ul>
+      <li><code>deny</code>, <code>ask</code> (with evidence), <code>verdict</code></li>
+      <li><code>stop-blocked</code>, <code>stop-cleared</code></li>
+      <li><code>note</code> (missing tool, not enforced, failure)</li>
+      <li><code>move-checked</code></li></ul>
+      <p style="font-size:14px;margin-top:8px" class="lede">The hooks append, and clients read. No event ever goes to an agent channel, and the stream is local and short-lived.</p></div>
+    <div class="col"><h3><span class="k-act">Actions</span> (same writes as apply)</h3><ul>
+      <li><code>decide &lt;id&gt; project|personal|off --reason</code></li>
+      <li><code>accept &lt;setup&gt;</code>, <code>decline &lt;setup&gt; --reason</code></li>
+      <li><code>apply --plan &lt;hash&gt;</code>: exactly the plan the person reviewed</li></ul></div>
+  </div>
+  <div class="scroll"><table class="m">
+    <thead><tr><th>Scene</th><th>Client</th><th>Documents</th><th>Events</th><th>Actions</th><th>Exists today?</th></tr></thead>
+    <tbody id="mtx"></tbody>
+  </table></div>
+  <p style="margin-top:14px">Most of it exists as JSON already: <code>status --json</code>, <code>explain --json</code>, <code>diff --json</code>, <code>check --json</code>. Three things are new, and each waits for your go: the event stream (the hooks only keep current-turn state today), <code>path</code> and <code>compare</code> as documents, and <code>apply --plan</code>. Treating these as a versioned contract is what lets every client stay outside the engine.</p>
+</div></section>
+
+<script>
+{
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let token=0;
+const stage=document.getElementById('stage');
+const mk=(p,html,cls)=>{const d=document.createElement('div');if(cls)d.className=cls;d.innerHTML=html;p.appendChild(d);return d;};
+function A(fast,tk){
+  const live=()=>tk===token;
+  const sleep=ms=>fast?Promise.resolve():new Promise(r=>setTimeout(r,reduce?Math.min(ms,250):ms));
+  return {fast,sleep,live,
+    add:async(p,html,cls,ms=420)=>{if(!fast&&!live())return null;const d=mk(p,html,(cls||'')+(fast?'':' fade'));await sleep(ms);return d;},
+    type:async(p,pre,text,cls)=>{const d=mk(p,pre,cls||'l');if(fast||reduce){d.innerHTML=pre+text;return d;}d.classList.add('cur');for(let i=1;i<=text.length;i++){if(!live())return d;d.innerHTML=pre+text.slice(0,i);await sleep(28);}d.classList.remove('cur');await sleep(300);return d;}
+  };
+}
+const term=(title)=>{stage.innerHTML=`<div class="hd"><i></i><i></i><i></i><span>${title}</span></div><div class="term" id="tm"></div>`;return document.getElementById('tm');};
+const ccWin=(sl)=>{stage.innerHTML=`<div class="cc"><div class="hd"><i></i><i></i><i></i><span>claude · ~/acme-api</span></div><div class="tx" id="tx"></div><div id="dock"></div><div class="prompt" id="pr">&gt; </div><div class="sl" id="sl">${sl}</div></div>`;return {tx:document.getElementById('tx'),dock:document.getElementById('dock'),sl:document.getElementById('sl')};};
+const SLcalm='<span>opus · acme-api</span><span class="f">forge</span><span class="g">●</span>';
+
+const S=[
+{id:'apply',t:'A guided first apply',sub:'terminal · minute 1',surf:'Terminal',
+ iface:[['doc','plan'],['doc','item &lt;pack&gt; (sample findings)'],['act','decide · accept · apply --plan']],
+ why:'<span class="verdict">Core.</span> It turns the most loaded moment (12 packs, 700 rules) into four labelled steps, each saying what it will touch and what comes next. The person never wonders what is happening or what to press.',
+ rest:'Four steps, each says what it touches; it ends on the one thing to do next.',
+ caps:['You run forge apply. Forge first says what it found, and that nothing is written yet.','Step 1: per pack, samples from your own repo, and what “later” really means.','Step 2: a change to your file, shown as a diff. w explains why before you answer.','Steps 3 and 4: the commit check, then the tools it downloads.','The end says what was written, what to commit, and the one thing to do next.'],
+ run:async a=>{const t=term('zsh · ~/acme-api');
+  await a.type(t,'<span class="d">$ </span>','forge apply');
+  await a.add(t,'Found <span class="w">14 packs</span> in 3 units: python · django <span class="d">(api/)</span> · pytest · ruff · pydantic · alembic <span class="d">(worker/)</span>…');
+  await a.add(t,'<span class="d">Nothing is written until the last step. 4 steps.</span>','l',900);
+  await a.add(t,' ');
+  await a.add(t,'<span class="o">Step 1 of 4 · Who do these rules bind?</span>');
+  await a.add(t,'python/django · 14 rules · on this repo today: <span class="y">6 would report</span>, 8 quiet');
+  await a.add(t,'  no-raw-sql    <span class="y">2</span>  api/report.py:88  cursor.execute(f"select … {q}")',null,250);
+  await a.add(t,'  csrf-exempt   <span class="y">1</span>  api/hooks/stripe.py:12',null,250);
+  await a.add(t,'<span class="d">“later” means they bind everyone now and stay listed as undecided</span>',null,700);
+  await a.type(t,'[p]roject  [e]ach person  [o]ff  [c]hoose per rule  › ','p');
+  await a.add(t,'<span class="g">✓</span> 11 more packs decided the same way <span class="d">(press c to see each)</span>','l',900);
+  await a.add(t,' ');
+  await a.add(t,'<span class="o">Step 2 of 4 · Changes to your files</span> <span class="d">(1 of 2)</span>');
+  await a.add(t,'pyproject.toml   <span class="d">so ruff runs with the settings of the rules you chose</span>');
+  await a.add(t,'  [tool.ruff]\n<span class="g">+ extend = ".forge/tools/ruff.toml"</span>\n  line-length = 100');
+  await a.type(t,'Apply? [y]es [n]o [w]hy  › ','w');
+  await a.add(t,'<span class="d">  23 of your rules run through ruff here; without this line ruff never sees their settings</span>','l',1100);
+  await a.type(t,'Apply? [y]es [n]o [w]hy  › ','y');
+  await a.add(t,'<span class="g">✓</span> pytest coverage setup: <span class="y">waits for pytest-cov in your test dependencies</span>','l',900);
+  await a.add(t,' ');
+  await a.add(t,'<span class="o">Step 3 of 4 · Check commits too?</span> <span class="d">same rules, at git commit</span>');
+  await a.type(t,'[y/n] › ','y');
+  await a.add(t,'<span class="o">Step 4 of 4 · Tools</span>  ruff 0.8.4 <span class="g">✓</span>  ty 0.0.5 <span class="g">✓</span> <span class="d">(pinned, checksummed)</span>','l',800);
+  await a.add(t,' ');
+  await a.add(t,'<span class="g">Done.</span> 22 changes. Commit: <span class="w">pyproject.toml forge.yaml forge.lock .claude/</span>');
+  await a.add(t,'<span class="b">Next:</span> start Claude Code here. <span class="d">forge status shows the 41 rules not enforced yet and why.</span>');
+ },marks:[0,4,12,19,23]},
+{id:'session',t:'A session, Forge mostly silent',sub:'Claude Code · hour 1',surf:'Claude Code',
+ iface:[['ev','note · stop-blocked · stop-cleared'],['doc','status (for the statusline)']],
+ why:'<span class="verdict">Core.</span> The statusline is the cheapest surface there is, and only the person sees it. The note row tells the person what the agent must never hear. Success says nothing.',
+ rest:'Silent when fine; one dot turns into ✗1 while a rule blocks, and back.',
+ caps:['A normal request. The statusline shows one calm dot.','The person, and only the person, gets a note: a tool missing on this machine.','Claude says it is done. Forge blocks the stop: a rule is broken in the change.','Claude reads the finding and fixes it. The dot comes back. Nothing more is said.'],
+ run:async a=>{const w=ccWin(SLcalm);
+  await a.type(w.tx,'','add an endpoint that exports orders as CSV','you');
+  await a.add(w.tx,'I\'ll add a view in api/orders/views.py and a route.','cl');
+  await a.add(w.tx,'<b>Edit</b> api/orders/views.py  <span class="d">+24</span>','tool',800);
+  await a.add(w.tx,'mypy is not on this machine: 6 type rules are skipped here. <span class="b">forge doctor</span>','mod',1200);
+  await a.add(w.tx,'<b>Edit</b> api/urls.py  <span class="d">+1</span>','tool');
+  await a.add(w.tx,'Done: the export is at /orders/export.csv.','cl',700);
+  await a.add(w.tx,'api/orders/views.py:41 SQL built from an f-string; pass the values as parameters','agent-in',300);
+  if(a.live()||a.fast)w.sl.innerHTML='<span>opus · acme-api</span><span class="f">forge</span><span class="r">✗1</span><span>stop: 1 finding</span>';
+  await a.sleep(1200);
+  await a.add(w.tx,'<b>Edit</b> api/orders/views.py  <span class="d">~2</span> <span class="d">cursor.execute(sql, [since])</span>','tool',800);
+  await a.add(w.tx,'Fixed: the query now takes parameters.','cl',400);
+  if(a.live()||a.fast)w.sl.innerHTML=SLcalm;
+ },marks:[0,3,5,8]},
+{id:'ask',t:'An ask that brings its evidence',sub:'Claude Code · permission prompt',surf:'Claude Code',
+ iface:[['ev','ask (policy, concern, parsed command, earlier verdict)'],['act','none: Claude Code\'s own dialog decides']],
+ why:'<span class="verdict">Strong.</span> Permission prompts are where people approve blindly. Ten lines of evidence (what the command really does, on which database) make the answer an informed one. The statusline is hidden right here, which is why this has to live next to the dialog.',
+ rest:'Above the permission dialog: what the command does here, and why Forge asks.',
+ caps:['Claude wants to roll back a migration.','Forge\'s policy asks. Above the dialog, it shows what the command does here.','The person answers no. Claude takes another way.'],
+ run:async a=>{const w=ccWin(SLcalm);
+  await a.type(w.tx,'','the orders migration is wrong, undo it and redo it','you');
+  await a.add(w.tx,'I\'ll roll back the last migration first.','cl');
+  await a.add(w.tx,'<b>Bash</b> alembic downgrade -1','tool',700);
+  const e=await a.add(w.dock,'<b>forge asks · python/alembic/no-downgrade-on-shared</b>\nalembic downgrade -1  → rolls back <b>1 migration</b> (a1f3 add_orders_index)\non DATABASE_URL from .env  → <b>db.staging.internal</b>, a shared database\nAsked twice before in this repo: both denied.','evi',300);
+  if(e)e.style.whiteSpace='pre-wrap';
+  const p=await a.add(w.dock,'<div class="q">Run this command?</div><div class="opt">1. Yes</div><div class="opt sel">› 2. No, and tell Claude what to do instead</div>','perm',1500);
+  if(p&&(a.fast||a.live())){p.innerHTML='<div class="q">Run this command?</div><div class="opt sel">answered: No · “write a new migration instead”</div>';p.style.borderColor='#3a3633';}
+  await a.add(w.tx,'<span class="d">(denied: “write a new migration instead”)</span>','res',400);
+  await a.add(w.tx,'Understood. I\'ll write a new migration that fixes the index, without downgrading.','cl');
+  await a.add(w.tx,'<b>Bash</b> alembic revision -m "fix orders index"','tool');
+ },marks:[0,3,5]},
+{id:'move',t:'Taking a move: black → ruff format',sub:'Claude Code · day 3',surf:'Claude Code',
+ iface:[['doc','item &lt;move&gt; (guide for the person)'],['ev','move-checked'],['doc','compare plan-before plan-after']],
+ why:'<span class="verdict">Core.</span> This is your “upgrade the project” idea made concrete. The agent already gets the guide on demand (05.107). Forge adds what no migration tool does: it checks the result against the plan and points out the one project value that changed.',
+ rest:'Claude did the move; Forge checked it and flagged the one value a human should look at.',
+ caps:['The person asks for the move. Claude pulls the guide on demand.','Claude moves the settings and drops black.','At the end of the turn, Forge compares the plan before and after.','The person sees the check, including the one value that changed, and what the next apply will propose.'],
+ run:async a=>{const w=ccWin(SLcalm);
+  await a.type(w.tx,'','move us from black to ruff format','you');
+  await a.add(w.tx,'<b>Bash</b> claude-forge use migrate-ruff <span class="d">→ guide: ruff formatter, black compatibility</span>','tool',900);
+  await a.add(w.tx,'<b>Edit</b> pyproject.toml  <span class="d">[tool.black] → [tool.ruff.format]</span>','tool');
+  await a.add(w.tx,'<b>Edit</b> requirements-dev.txt  <span class="d">− black==24.10.0</span>','tool');
+  await a.add(w.tx,'<b>Bash</b> ruff format .  <span class="d">3 files reformatted</span>','tool');
+  await a.add(w.tx,'Done: ruff now formats the project; black is gone.','cl',900);
+  const c=await a.add(w.tx,'move black → ruff format checked\n  <span class="g">✓</span> black no longer a dependency     <span class="g">✓</span> python/black rules inactive\n  <span class="g">✓</span> ruff format enforced, +2 rules\n  <span class="y">!</span> line-length 88 → 100 changed in pyproject.toml  <span class="d">(a project value: review it)</span>\n  next <span class="b">forge apply</span> proposes 1 setup the move opened','mod',300);
+  if(c)c.style.whiteSpace='pre-wrap';
+ },marks:[0,2,5,6]},
+{id:'pr',t:'The pull request tells the team',sub:'GitHub · review',surf:'PR & CI',
+ iface:[['doc','check result (by changed line / changed file)'],['doc','compare base head (decisions, rules)']],
+ why:'<span class="verdict">Core.</span> Today, decisions such as “turn this rule off” slip through review as a YAML diff. The comment makes the decision and its reason the thing reviewed, and the comment updates itself when the code is fixed.',
+ rest:'One comment, edited in place: findings on changed lines, and the decisions this PR makes.',
+ caps:['A PR opens. Forge\'s CI step posts one comment.','It shows findings on the lines this PR touched, then the decisions it changes, with reasons.','A new push fixes the finding. The same comment is edited, not repeated.'],
+ run:async a=>{stage.innerHTML='<div class="pr" id="pr"><div class="ti">Export orders as CSV #42</div><div class="sub">sam wants to merge 3 commits into main</div></div>';const p=document.getElementById('pr');
+  const cm=await a.add(p,'<div class="ch">forge-check commented</div><div class="cb" id="cb"><h4>Forge</h4></div>','cm',700);if(!cm)return;const cb=cm.querySelector('#cb');
+  const f=await a.add(cb,'<table><tr><td><span class="pill pr-r">on a changed line</span></td><td><code>api/orders/views.py:41</code> SQL built from an f-string <span style="color:#59636e">python/django/no-raw-sql</span></td></tr><tr><td><span class="pill" style="background:#eff1f3">same file</span></td><td>2 older findings in files you touched <span style="color:#59636e">(not blocking)</span></td></tr></table>','',1100);
+  await a.add(cb,'<h4 style="margin-top:12px">Decisions in this PR</h4><table><tr><td><span class="pill pr-v">off</span></td><td><code>python/pytest/no-mock-increase</code>: “we mock the payment gateway on purpose”</td></tr><tr><td><span class="pill pr-g">+2 rules</span></td><td>black → ruff format</td></tr></table>','',1400);
+  await a.add(p,'<div class="ev">● sam pushed 1 commit: use query parameters</div>','',900);
+  if(f&&(a.live()||a.fast)){f.innerHTML='<table><tr><td><span class="pill pr-g">0 on changed lines</span></td><td><span class="gone">api/orders/views.py:41 SQL built from an f-string</span> fixed</td></tr></table>';cm.querySelector('.ch').textContent='forge-check commented (edited)';}
+ },marks:[0,2,4]},
+{id:'editor',t:'A config file that explains itself',sub:'editor · pyproject.toml',surf:'Editor',
+ iface:[['doc','path pyproject.toml'],['doc','item &lt;move&gt;']],
+ why:'<span class="verdict">Strong.</span> It meets the person exactly where they would edit Forge\'s line by hand and break it. It must be editor-only: a language server registered in Claude Code would push its text to the agent.',
+ rest:'The file says which line is Forge\'s, what it enables, and which tool Forge prefers.',
+ caps:['A plain pyproject.toml.','A lens above [tool.ruff]: what the rules get from this file, and what this ruff release cannot do.','Hovering the marked line says who wrote it and how it goes away.','Above [tool.black], the move Forge prefers.'],
+ run:async a=>{stage.innerHTML='<div class="hd"><i></i><i></i><i></i><span>pyproject.toml</span></div><div class="ed" id="ed"></div>';const e=document.getElementById('ed');
+  const L=[['c','# acme-api'],['k','[project]'],['','name = <span class="s">"acme-api"</span>'],['',''],['lens1',''],['k','[tool.ruff]'],['own','extend = <span class="s">".forge/tools/ruff.toml"</span>'],['','line-length = <span class="n">100</span>'],['',''],['lens2',''],['k','[tool.black]'],['','target-version = [<span class="s">"py311"</span>]']];
+  let n=0;const rows={};L.forEach(([k,c])=>{if(k.startsWith('lens')){rows[k]=[mk(e,'','ln'),mk(e,'','gt'),mk(e,'','cd lens')];return;}n++;mk(e,String(n),'ln');const g=mk(e,'','gt');mk(e,c,'cd '+(k==='k'?'k':k==='c'?'c':''));if(k==='own')rows.own=g;});
+  await a.sleep(900);
+  if(a.live()||a.fast){rows.lens1[2].innerHTML='forge · 23 rules use this table · 128 of 140 codes on · <span style="color:#fbbf24">12 need ruff 0.8 (you have 0.6.2)</span> · <a>details</a>';rows.lens1[2].classList.add('fade');}
+  await a.sleep(1400);
+  if(a.live()||a.fast){rows.own.classList.add('own');const h=mk(e,'<b>Written by Forge</b> for python/tools/ruff, accepted 12 Dec.\nIt brings in the settings of the 23 rules your team chose.\nEdit it and forge status reports drift; forge remove takes out this line and nothing else.','hov fade');h.style.whiteSpace='pre-wrap';h.style.top='150px';}
+  await a.sleep(2000);
+  if(a.live()||a.fast){const h=e.querySelector('.hov');if(h)h.remove();rows.lens2[2].innerHTML='forge · Forge prefers <b style="color:#fb923c">ruff format</b> over black · +2 rules · <a>move guide</a> · <a>stay (with a reason)</a>';rows.lens2[2].classList.add('fade');}
+ },marks:[0,1,2,3]},
+{id:'upgrade',t:'Reviewing a Forge upgrade',sub:'terminal · month 1',surf:'Terminal',
+ iface:[['doc','compare forge-0.10 forge-0.11'],['act','decide (per new rule)']],
+ why:'<span class="verdict">Core, and a governance fix.</span> Today a pack-level decision binds rules a new version adds, without asking anyone (07.10). This screen makes an upgrade a reviewed change: what is new, and what it finds on your code today.',
+ rest:'An upgrade shows its new rules with today\'s findings, before anything binds.',
+ caps:['A new Forge is out. The upgrade starts with what changes for this repo.','Each new rule comes with what it finds on your code today.','You decide them like any others. Only then is the lock moved.'],
+ run:async a=>{const t=term('zsh · ~/acme-api');
+  await a.type(t,'<span class="d">$ </span>','forge apply --upgrade');
+  await a.add(t,'forge <span class="w">0.10.2 → 0.11.0</span> for this repo: <span class="g">4 new rules</span>, 1 changed, 1 removed');
+  await a.add(t,'<span class="d">python/django is decided “project”; without a review, the 4 new rules would bind everyone now.</span>','l',1000);
+  await a.add(t,' ');
+  await a.add(t,'  <span class="g">new</span>     python/django/no-sync-in-async-view   <span class="y">3 findings today</span>  api/orders/views.py:12 …',null,350);
+  await a.add(t,'  <span class="g">new</span>     python/django/no-unbounded-queryset   <span class="y">7 findings today</span>',null,350);
+  await a.add(t,'  <span class="g">new</span>     python/django/secret-key-from-env     <span class="g">0 findings</span>',null,350);
+  await a.add(t,'  <span class="g">new</span>     python/django/no-print-in-views       <span class="g">0 findings</span>',null,350);
+  await a.add(t,'  <span class="y">changed</span> python/pytest/no-conditional-assert   <span class="y">+1</span> <span class="d">(now also in fixtures)</span>',null,350);
+  await a.add(t,'  <span class="r">removed</span> python/black/format <span class="d">(black left your project)</span>','l',900);
+  await a.add(t,' ');
+  await a.type(t,'Decide the new rules: [p]roject all  [c]hoose  [l]ater (undecided, binding)  › ','c');
+  await a.add(t,'  no-unbounded-queryset  7 findings  › <span class="o">personal</span> <span class="d">(try it first)</span>',null,500);
+  await a.add(t,'  the other 3            › <span class="o">project</span>','l',700);
+  await a.add(t,'<span class="g">Done.</span> forge.lock now pins 0.11.0. Commit: <span class="w">forge.yaml forge.lock</span>');
+ },marks:[0,3,11]},
+{id:'progress',t:'Toward the recommended setup',sub:'report · over five weeks',surf:'Report',
+ iface:[['doc','status (named states)'],['doc','history of forge.lock / forge.yaml']],
+ why:'<span class="verdict">Core: this is your achievements idea.</span> Each line is a condition Forge checks, dated when it first held. Declining with a reason counts as done. There are no points, nothing to game, and it is the same on every clone.',
+ rest:'Six named states; each ticks itself when Forge sees it hold, dated, declines included.',
+ caps:['The project on day one: one of six states holds.','Week 1: every rule decided, the commit check on.','Weeks 2 and 3: audits satisfied, and moves taken or declined, with reasons.','Week 5: the recommended setup. Nothing left but staying there.'],
+ run:async a=>{stage.innerHTML='<div class="prog" id="pg"><h4>acme-api · the recommended setup</h4><div class="when" id="wh">1 Dec</div><div id="rows"></div><div class="tlx" id="tlx"></div></div>';
+  const R=[['Every rule decided','18 undecided','1 Dec → 3 Dec'],['Commit check on','not installed','3 Dec'],['CI runs forge','.github/workflows/ci.yml','1 Dec'],['Every audit satisfied','ruff include declined','10 Dec'],['No setup open or waiting','pytest-cov missing','12 Dec'],['Every move taken or declined','5 open','5 Jan: 3 taken, 1 declined (mypy: “stubs not ready”), ruff 0.8 done']];
+  const rows=document.getElementById('rows'),wh=document.getElementById('wh'),tl=document.getElementById('tlx');
+  const els=R.map((r,i)=>mk(rows,`<i>○</i><span>${r[0]}</span><small></small><span class="why">${r[1]}</span>`,'row'));
+  const W=['1 Dec','3 Dec','10 Dec','12 Dec','5 Jan'];tl.innerHTML=W.map((w,i)=>`${i?'<span></span>':''}<b>${w}</b>`).join('');
+  const tick=(i,d)=>{const e=els[i];e.classList.add('done');if(!a.fast)e.classList.add('flash');e.querySelector('i').textContent='✓';e.querySelector('small').textContent=d;const q=R[i][2],k=q.indexOf(': ');e.querySelector('.why').textContent=k>0?q.slice(k+2):'';};
+  const step=(k)=>{wh.textContent=W[k];tl.querySelectorAll('span').forEach((s,j)=>s.classList.toggle('on',j<k));};
+  tick(2,'1 Dec');await a.sleep(1300);
+  if(!a.fast&&!a.live())return;step(1);tick(0,'3 Dec');await a.sleep(500);tick(1,'3 Dec');await a.sleep(1300);
+  if(!a.fast&&!a.live())return;step(2);tick(3,'10 Dec');await a.sleep(1100);
+  if(!a.fast&&!a.live())return;step(3);tick(4,'12 Dec');await a.sleep(1300);
+  if(!a.fast&&!a.live())return;step(4);tick(5,'5 Jan');await a.sleep(400);
+  if(a.fast||a.live())wh.textContent='5 Jan · all six hold';
+ },marks:[0,1,2,3]}
+];
+const mtxRows=[['A guided first apply','forge apply (terminal)','plan, item','—','decide, accept, apply --plan','plan as JSON: yes (diff --json); apply --plan: new'],['A session','statusline script, mod','status','note, stop-blocked, stop-cleared','—','events: new (hooks keep only the current turn)'],['An ask with evidence','Claude Code mod','—','ask','—','events: new; evidence data: yes (command models)'],['Taking a move','mod, terminal','item, compare','move-checked','—','moves: yes (05.107); compare: new'],['The pull request','CI step + sticky comment','check result, compare','—','—','check --json: yes; compare: new'],['Config file explains itself','editor extension / LSP','path, item','—','decide (stay)','path: new (explain by path)'],['Reviewing an upgrade','forge apply --upgrade','compare (versions)','—','decide','compare across versions: new'],['Recommended setup','report, statusline, PR','status, git history','—','—','named states: new section; history: yes (git)']];
+document.getElementById('mtx').innerHTML=mtxRows.map(r=>`<tr>${r.map((c,i)=>`<td>${i===0?'<b>'+c+'</b>':c}</td>`).join('')}</tr>`).join('');
+const reel=document.getElementById('reel');
+reel.innerHTML=S.map((s,i)=>`<button role="tab" data-i="${i}" aria-selected="false"><i>${i+1}</i><b>${s.t}</b><small>${s.sub}</small></button>`).join('');
+let cur=0,playing=false;
+const K={doc:'k-doc',ev:'k-ev',act:'k-act'},KL={doc:'document',ev:'events',act:'actions'};
+const setCap=(n,t,k,tot)=>{document.getElementById('capN').textContent=n;document.getElementById('capT').textContent=t;document.getElementById('dots').innerHTML=Array.from({length:tot},(_,j)=>`<span class="${j<=k?'on':''}"></span>`).join('');};
+async function show(i,play){cur=i;const s=S[i];const tk=++token;playing=!!play;
+ reel.querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-selected',j===i));
+ document.getElementById('sTitle').textContent=s.t;document.getElementById('sSurf').textContent=s.surf;
+ document.getElementById('iface').innerHTML=s.iface.map(([k,v])=>`<li><span class="${K[k]}">${KL[k]}</span> ${v}</li>`).join('');
+ document.getElementById('why').innerHTML=s.why;
+ const pb=document.getElementById('play');pb.textContent=play?'↺ Restart':'▶ Play';
+ if(!play){await s.run(A(true,tk));setCap('At rest',s.rest,s.caps.length-1,s.caps.length);return;}
+ const a=A(false,tk);let step=0;setCap('1 / '+s.caps.length,s.caps[0],0,s.caps.length);
+ let count=0;const orig=a.add,origT=a.type;
+ const bump=()=>{count++;const k=s.marks.filter(m=>m<=count-1).length-1;if(k>step&&tk===token){step=k;setCap((k+1)+' / '+s.caps.length,s.caps[k],k,s.caps.length);}};
+ a.add=async(...x)=>{bump();return orig(...x);};a.type=async(...x)=>{bump();return origT(...x);};
+ const sl=a.sleep;a.sleep=async ms=>{bump();return sl(ms);};
+ await s.run(a);
+ if(tk===token){setCap((s.caps.length)+' / '+s.caps.length,s.caps[s.caps.length-1],s.caps.length-1,s.caps.length);pb.textContent='▶ Play again';playing=false;}
+}
+reel.addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(+b.dataset.i,true);});
+document.getElementById('play').onclick=()=>show(cur,true);
+document.getElementById('next').onclick=()=>show((cur+1)%S.length,true);
+show(0,false);
+}
+</script>
