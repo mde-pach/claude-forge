@@ -87,17 +87,15 @@ holds pack settings. `.forge/personal/forge.yaml` holds one person's own decisio
 
 ### Asking for decisions
 
-- **07.25** At project level with a terminal, `forge apply` asks about the undecided rules a pack at a time, a child
-  pack before its parent: `forge: <pack>: <n> rules undecided. Enforce them? [p]roject / [e]ach person / [o]ff /
-  [c]hoose per rule / [w]hat are they`; `o` asks for the reason, `c` asks the same per rule (without `w`).
-- **07.26** Each answer is recorded in `forge.yaml`'s `decisions` (the file is created when absent); an `e` answer is recorded as `personal` there and also taken in the personal file.
+- **07.25** At project level with a terminal, `forge apply` asks who the undecided rules bind in its tour's Rules
+  stage (10.80): a pack at a time, a parent before its children, each pack and each of its rules answered `Project`,
+  `Me` (each person) or `Off` (with a reason).
+- **07.26** Each answer is recorded in `forge.yaml`'s `decisions` (the file is created when absent); a `Me` answer is recorded as `personal` there and also taken in the personal file.
   Apply then plans again with the new decisions.
 - **07.27** When `decisions` cannot be edited in place (a flow-style mapping), the entries are printed for the person
   to add, and nothing is written.
 - **07.28** With `--yes`, `--dry-run`, or no terminal, nothing is asked and undecided items stay undecided.
 
-- **07.38** At a terminal, 07.25's pack question also takes `w`: it prints why the pack is active (its reasons, as
-  the `packs` section gives them) and each undecided rule as `  <id>: <description>`, then asks again.
 ### Accept
 
 - **07.29** An accept entry names `rule` (a rule id, never a pack id), `reason` (required, non-empty), and `file`, `text`

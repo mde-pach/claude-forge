@@ -3,6 +3,7 @@
 //!
 //! - [`Out`]: stdout (reports) and stderr (the person's lines, each `forge: …`, 11.13).
 //! - [`Prompt`]: questions to the person at a terminal (decisions, consent, setups, the selector's key).
+//! - [`Tour`]: apply's questions at a terminal, asked on the whole terminal (10.79–10.84).
 
 use forge_core::output::Note;
 
@@ -76,6 +77,105 @@ pub trait Prompt: Sync {
 
     /// Asks `question`. Called only when [`Prompt::terminal`] is [`Terminal::Attended`].
     fn ask(&self, question: &Question<'_>) -> Reply;
+
+    /// Opens apply's tour on the whole terminal (10.79); it ends when dropped, and the lines told meanwhile are
+    /// printed then. Called only when [`Prompt::terminal`] is [`Terminal::Attended`].
+    fn tour(&self) -> Box<dyn Tour + '_>;
+}
+
+/// Who an answer binds (10.80).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Bind {
+    /// The project: every session here.
+    Project,
+    /// Each person who takes it (`personal`).
+    Me,
+    /// Nobody, for this reason.
+    Off(String),
+}
+
+/// A pack of the Rules stage (10.80).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TourPack {
+    /// Its id (empty for the project layer's items).
+    pub id: String,
+    /// The index of its parent among the stage's packs (a parent comes before its children).
+    pub parent: Option<usize>,
+    /// The pack's description.
+    pub description: String,
+    /// Why it is active.
+    pub why: Vec<String>,
+    /// Its decision before the tour; `None` when undecided.
+    pub answer: Option<Bind>,
+    /// Its active rules and policies.
+    pub rules: Vec<TourRule>,
+}
+
+/// A rule of a [`TourPack`] (10.81).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TourRule {
+    /// Its id.
+    pub id: String,
+    /// Its description.
+    pub description: String,
+    /// The decision of its own entry; `None` when it follows its pack.
+    pub own: Option<Bind>,
+    /// New since the last apply (10.77).
+    pub new: bool,
+}
+
+/// The Rules stage's answers, index for index with its packs (10.82).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RulesAnswers {
+    /// Each pack's own answer; `None` when it follows its parent.
+    pub packs: Vec<Option<Bind>>,
+    /// Each rule's own answer; `None` when it follows its pack.
+    pub rules: Vec<Vec<Option<Bind>>>,
+}
+
+/// A step of the Your files stage (10.83).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FileStep {
+    /// Its title.
+    pub title: String,
+    /// What it does, in a sentence.
+    pub what: String,
+    /// What it changes: file lines, diff lines, commands.
+    pub body: Vec<String>,
+    /// How it is answered.
+    pub kind: StepKind,
+}
+
+/// How a [`FileStep`] is answered.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StepKind {
+    /// `Write them` or `Cancel` (10.7, 10.8).
+    Write,
+    /// `Accept` or `Skip`.
+    Proposal,
+    /// `Accept` or `Skip`, a skip asking its reason (05.77).
+    Setup,
+}
+
+/// A [`FileStep`]'s answer.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum StepAnswer {
+    /// Write them, or accept.
+    Yes,
+    /// Cancel or skip; a setup's reason.
+    No(Option<String>),
+}
+
+/// Apply's tour (10.79): stages asked in turn on the whole terminal. `None` from a stage: the person ended apply.
+pub trait Tour {
+    /// The Rules stage (10.80–10.82).
+    fn rules(&mut self, packs: &[TourPack]) -> Option<RulesAnswers>;
+
+    /// The Your files stage, these steps after those of earlier calls (10.83).
+    fn files(&mut self, steps: &[FileStep]) -> Option<Vec<StepAnswer>>;
+
+    /// The Tools stage: these tools are installing (10.84).
+    fn tools(&mut self, names: &[String]);
 }
 
 /// No terminal: nobody is ever asked.
@@ -90,4 +190,23 @@ impl Prompt for NoTerminal {
     fn ask(&self, _: &Question<'_>) -> Reply {
         Reply::No
     }
+
+    fn tour(&self) -> Box<dyn Tour + '_> {
+        Box::new(NoTour)
+    }
+}
+
+/// No terminal: every stage ends apply.
+struct NoTour;
+
+impl Tour for NoTour {
+    fn rules(&mut self, _: &[TourPack]) -> Option<RulesAnswers> {
+        None
+    }
+
+    fn files(&mut self, _: &[FileStep]) -> Option<Vec<StepAnswer>> {
+        None
+    }
+
+    fn tools(&mut self, _: &[String]) {}
 }

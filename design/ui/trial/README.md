@@ -9,10 +9,13 @@ and a yes needed before `deploy`).
 
        sh ~/project/claude-forge/.claude/worktrees/forge-ui/design/ui/trial/install.sh
 
-2. Set it up in the project, and answer its questions (`p` makes a pack's rules apply to everyone, `w` says what they are):
+2. Set it up in the project:
 
        cd ~/project/forge-ui-demo
        forge apply
+
+   Forge takes the terminal for a short tour: `↑ ↓` move through the steps, `← →` choose, `space` opens a pack's
+   rules, `enter` confirms, `tab` accepts the rest, `esc` quits.
 
 3. Work with Claude:
 

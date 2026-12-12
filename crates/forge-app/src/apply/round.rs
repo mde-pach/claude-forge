@@ -6,12 +6,13 @@ use forge_apply::setup::{Command, SetupProposal, accept};
 use forge_apply::{Audience, Change, ChangeSet, Consent, Proposal};
 use forge_core::ids::SetupId;
 
+use super::tour::{Stands, file_steps};
 use super::{ApplyFlags, DecidedEntry, Round, Totals, print_notes, provision, say_drift};
 use crate::analysis::Analysis;
 use crate::context::Context;
 use crate::exit::{AppError, Exit};
 use crate::forge_yaml::{DECLINED, Entry};
-use crate::port::{Question, Reply, Terminal};
+use crate::port::{Question, Reply, StepAnswer, Terminal, Tour};
 use crate::project::Target;
 use crate::writing::{Outcome, confirm, diff_text, notice_lines, write_changes};
 
@@ -22,6 +23,18 @@ struct Answers {
     declined: Vec<DecidedEntry>,
     /// A confirmation was needed without a terminal (11.31): the round ends with 1.
     unanswered: bool,
+    /// The tour's answers for this round (10.83); `None` without the tour.
+    toured: Option<Toured>,
+}
+
+/// The Your files stage's answers of one round.
+#[derive(Default)]
+struct Toured {
+    /// Cancel was chosen at Forge's files (10.8).
+    cancelled: bool,
+    proposals: BTreeMap<Proposal, bool>,
+    /// Each setup answered, with a skip's reason.
+    setups: BTreeMap<String, Result<(), String>>,
 }
 
 impl Answers {
@@ -55,6 +68,16 @@ impl Answers {
 
     /// Whether the person accepts the proposal of change `c`: the commit check or an include setup.
     fn proposal(&mut self, ctx: &Context<'_>, flags: ApplyFlags, a: &Analysis<'_, '_, '_>, c: &Change) -> bool {
+        if let (Some(t), Consent::Proposal(p)) = (&self.toured, &c.consent) {
+            let yes = flags.pre_commit && matches!(p, Proposal::GitHook | Proposal::Block)
+                || t.proposals.get(p).copied().unwrap_or(false);
+            // A skipped include is its setup declined (05.77).
+            if let (false, Proposal::Include(setup)) = (yes, p) {
+                let entry = Entry::Off(setup.to_string(), DECLINED.to_owned());
+                self.declined.push(DecidedEntry { entry, personal_too: false });
+            }
+            return yes;
+        }
         match &c.consent {
             // The commit check: `--yes` accepts git's hook, never a hook manager's block.
             Consent::Proposal(p @ (Proposal::GitHook | Proposal::Block)) => {
@@ -114,7 +137,7 @@ fn command_line(Command { unit, tool, op }: &Command) -> String {
 }
 
 /// A setup's proposal as shown before it is asked: its changes as a diff, then its commands.
-fn shown(p: &SetupProposal) -> String {
+pub(super) fn shown(p: &SetupProposal) -> String {
     let diffs = p
         .changes
         .iter()
@@ -130,12 +153,12 @@ fn write(
     flags: ApplyFlags,
     a: &Analysis<'_, '_, '_>,
     cs: &ChangeSet,
-    totals: &mut Totals,
+    (totals, toured): (&mut Totals, bool),
 ) -> Result<Option<Exit>, AppError> {
     if cs.is_up_to_date() {
         return Ok(None);
     }
-    if let Some(exit) = confirm(ctx, cs, flags.yes, "Write forge's entries to")? {
+    if let Some(exit) = confirm(ctx, cs, flags.yes || toured, "Write forge's entries to")? {
         return Ok(Some(exit));
     }
     Ok(match write_changes(ctx, &a.loaded.bases, cs, flags.force)? {
@@ -157,11 +180,27 @@ fn setups(
 ) -> Result<bool, AppError> {
     let mut accepted_any = false;
     for p in a.setups.iter().filter(|_| flags.target != Target::User) {
-        if flags.asks(ctx) {
-            ctx.out.print(&shown(p))?;
-        }
-        let what = p.what.join(", ");
-        if answers.setup(ctx, flags, (&p.setup, &p.title, &what), &format!("{}?", p.question())) != Some(true) {
+        let id = p.setup.to_string();
+        let accepted = if let Some(t) = &answers.toured {
+            // 10.83: the tour's answer, this round's or an earlier one's.
+            match t.setups.get(&id) {
+                Some(Ok(())) => true,
+                Some(Err(reason)) => {
+                    let entry = Entry::Off(id.clone(), reason.clone());
+                    answers.declined.push(DecidedEntry { entry, personal_too: false });
+                    false
+                }
+                None => totals.setup_answers.get(&id).copied().unwrap_or(false),
+            }
+        } else {
+            if flags.asks(ctx) {
+                ctx.out.print(&shown(p))?;
+            }
+            let what = p.what.join(", ");
+            answers.setup(ctx, flags, (&p.setup, &p.title, &what), &format!("{}?", p.question())) == Some(true)
+        };
+        totals.setup_answers.entry(id).or_insert(accepted);
+        if !accepted {
             continue;
         }
         match accept(p, &a.loaded.bases, a.runner) {
@@ -181,7 +220,7 @@ pub(super) fn round(
     flags: ApplyFlags,
     a: Analysis<'_, '_, '_>,
     first: bool,
-    totals: &mut Totals,
+    (totals, mut tour): (&mut Totals, Option<&mut (dyn Tour + '_)>),
 ) -> Result<Round, AppError> {
     let mut answers = Answers::default();
     if flags.dry_run {
@@ -194,16 +233,42 @@ pub(super) fn round(
         let report = crate::status::report_of(&a, crate::status::HookNotes::Leave, &crate::audit::run(&a));
         totals.not_enforced = report.not_enforced();
     }
-    let asks_here =
-        a.prepared.changes.changes().iter().any(|c| matches!(c.consent, Consent::Proposal(_) | Consent::Confirm))
-            || !a.setups.is_empty();
-    if asks_here {
-        totals.stage(ctx, flags, super::ask::YOUR_FILES);
+    if let Some(t) = tour.as_deref_mut() {
+        let steps = file_steps(&a, &a.prepared.changes, flags.pre_commit, &totals.setup_answers);
+        let mut toured = Toured::default();
+        if !steps.is_empty() {
+            let shown: Vec<_> = steps.iter().map(|(s, _)| s.clone()).collect();
+            let Some(replies) = t.files(&shown) else {
+                return Ok(Round::Cancelled);
+            };
+            for ((_, stands), reply) in steps.into_iter().zip(replies) {
+                let yes = reply == StepAnswer::Yes;
+                match stands {
+                    Stands::Write => toured.cancelled = !yes,
+                    Stands::Proposal(p) => {
+                        toured.proposals.insert(p, yes);
+                    }
+                    Stands::Setup(id) => {
+                        let answer = match reply {
+                            StepAnswer::Yes => Ok(()),
+                            StepAnswer::No(reason) => {
+                                Err(reason.filter(|r| !r.trim().is_empty()).unwrap_or_else(|| DECLINED.to_owned()))
+                            }
+                        };
+                        toured.setups.insert(id, answer);
+                    }
+                }
+            }
+        }
+        if toured.cancelled {
+            return Ok(Round::Cancelled);
+        }
+        answers.toured = Some(toured);
     }
     let cs = answers.consented(ctx, flags, &a);
     if first && cs.is_up_to_date() && a.setups.is_empty() {
         say_drift(ctx, &cs);
-        provision(ctx, flags, &a, totals);
+        provision(ctx, &a, tour);
         print_notes(ctx, &a);
         if !answers.unanswered {
             ctx.out.tell("up to date");
@@ -211,7 +276,8 @@ pub(super) fn round(
         let exit = Exit::no_when(answers.unanswered);
         return Ok(answers.ended(exit));
     }
-    if let Some(exit) = write(ctx, flags, &a, &cs, totals)? {
+    let toured = answers.toured.is_some();
+    if let Some(exit) = write(ctx, flags, &a, &cs, (totals, toured))? {
         return Ok(answers.ended(exit));
     }
     say_drift(ctx, &cs);
@@ -233,7 +299,7 @@ pub(super) fn round(
     if accepted_any && exit == Exit::Done {
         return Ok(Round::Again { declined: answers.declined });
     }
-    provision(ctx, flags, &a, totals);
+    provision(ctx, &a, tour);
     print_notes(ctx, &a);
     Ok(answers.ended(exit))
 }

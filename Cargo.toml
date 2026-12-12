@@ -36,6 +36,7 @@ jsonschema = { version = "0.60", default-features = false }
 nodejs-semver = "7"
 percent-encoding = { version = "2.3", default-features = false, features = ["std"] }
 portable-pty = "0.9"
+ratatui = { version = "0.30", default-features = false, features = ["crossterm"] }
 proptest = { version = "1.12", default-features = false, features = ["std"] }
 rayon = "1.12"
 regex = "1.11"
@@ -52,6 +53,7 @@ tempfile = { version = "3.27", default-features = false }
 thiserror = "2"
 toml = "0.9"
 toml_edit = { version = "0.25", features = ["serde"] }
+vt100 = "0.18"
 tree-sitter = "0.27"
 tree-sitter-bash = "0.25"
 ureq = { version = "3.5", default-features = false, features = ["rustls", "platform-verifier"] }

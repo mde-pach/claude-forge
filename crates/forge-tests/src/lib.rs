@@ -58,7 +58,7 @@ pub use run::{Forge, Run};
 pub use selector::Selector;
 pub use serve::Served;
 pub use session::{Cycle, HookResponse, Session, ToolCall, contexts};
-pub use terminal::Terminal;
+pub use terminal::{Key, Terminal};
 pub use yaml::Doc;
 
 /// `base` with the members of `fields` set on it (both JSON objects).

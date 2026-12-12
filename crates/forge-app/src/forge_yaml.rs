@@ -24,6 +24,13 @@ pub(crate) enum Entry {
 }
 
 impl Entry {
+    /// The id it decides.
+    fn id(&self) -> &str {
+        match self {
+            Entry::Project(id) | Entry::Personal(id) | Entry::Off(id, _) => id,
+        }
+    }
+
     /// The entry as one line of a block mapping (no indent).
     pub(crate) fn line(&self) -> String {
         match self {
@@ -87,7 +94,29 @@ fn edit(text: Option<&str>, entries: &[Entry]) -> Result<String, Vec<String>> {
     }
     let pad = " ".repeat(indent.unwrap_or(2));
     let mut out: Vec<String> = all[..end].iter().map(|s| (*s).to_owned()).collect();
-    out.extend(lines.iter().map(|l| format!("{pad}{l}")));
+    // 10.82: an entry whose id the mapping holds replaces it.
+    let mut added = Vec::new();
+    for (entry, line) in entries.iter().zip(&lines) {
+        let key = format!("{}:", entry.id());
+        let held = out[at + 1..]
+            .iter()
+            .position(|l| l.len() - l.trim_start().len() == pad.len() && l.trim_start().starts_with(&key));
+        match held {
+            Some(i) => {
+                let first = at + 1 + i;
+                out[first] = format!("{pad}{line}");
+                // A held entry written over several lines loses its deeper ones.
+                while out
+                    .get(first + 1)
+                    .is_some_and(|l| !l.trim().is_empty() && l.len() - l.trim_start().len() > pad.len())
+                {
+                    out.remove(first + 1);
+                }
+            }
+            None => added.push(format!("{pad}{line}")),
+        }
+    }
+    out.extend(added);
     out.extend(all[end..].iter().map(|s| (*s).to_owned()));
     let mut joined = out.join("\n");
     joined.push('\n');

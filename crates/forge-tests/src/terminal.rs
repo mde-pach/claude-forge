@@ -115,6 +115,49 @@ impl Terminal {
         self
     }
 
+    /// What the terminal shows now: its 50 × 200 cells as text, a row a line (the tour's screen while it has the
+    /// terminal, 10.79).
+    pub fn screen(&self) -> String {
+        let (rows, cols) =
+            (std::num::NonZeroU16::MIN.saturating_add(49), std::num::NonZeroU16::MIN.saturating_add(199));
+        let mut parser = vt100::Parser::new(rows, cols, 0);
+        parser.process(text_of(&self.output).as_bytes());
+        parser.screen().contents()
+    }
+
+    /// Waits (at most [`EXPECT_SECS`]) until the screen shows `text`. Panics with the screen when it does not.
+    #[track_caller]
+    pub fn expect_screen(&mut self, text: &str) -> &mut Self {
+        let mut gone = false;
+        let found = poll(Duration::from_secs(EXPECT_SECS), || {
+            if self.screen().contains(text) {
+                return true;
+            }
+            gone = !self.running() && self.readers.iter().all(JoinHandle::is_finished);
+            gone
+        }) && !gone;
+        if !found {
+            panic!(
+                "`{}`: {text:?} is not on the screen ({})\n--- screen\n{}",
+                self.shown,
+                if gone { "the process ended" } else { "timed out" },
+                self.screen()
+            );
+        }
+        self
+    }
+
+    /// Presses `keys`, one at a time: [`Key`]s for the tour (10.79).
+    #[track_caller]
+    pub fn press(&mut self, keys: &[Key]) -> &mut Self {
+        for k in keys {
+            self.send(k.bytes());
+            // One read per key: a terminal app reads an escape sequence whole only when it arrives alone.
+            std::thread::sleep(Duration::from_millis(40));
+        }
+        self
+    }
+
     /// Types `text` as is (no Enter).
     #[track_caller]
     pub fn send(&mut self, text: &str) -> &mut Self {
@@ -179,6 +222,34 @@ impl Drop for Terminal {
         if self.running() {
             let _ = self.child.kill();
             let _ = self.child.wait();
+        }
+    }
+}
+
+/// A key of the tour (10.79).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Key {
+    Up,
+    Down,
+    Left,
+    Right,
+    Enter,
+    Space,
+    Tab,
+    Esc,
+}
+
+impl Key {
+    fn bytes(self) -> &'static str {
+        match self {
+            Key::Up => "\x1b[A",
+            Key::Down => "\x1b[B",
+            Key::Right => "\x1b[C",
+            Key::Left => "\x1b[D",
+            Key::Enter => "\r",
+            Key::Space => " ",
+            Key::Tab => "\t",
+            Key::Esc => "\x1b",
         }
     }
 }

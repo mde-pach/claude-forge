@@ -50,20 +50,14 @@ chapter 06.
 - **10.74** An apply that wrote changes or accepted setups ends with one line, `forge: applied <n> change(s)`, where
   `<n>` counts the change set's changes written; when accepted setups changed project files, the line goes on with
   `; to commit: <file>, <file>…`, those files repository-relative, sorted, each once.
-- **10.75** At a terminal, apply names each of its stages before the stage's first question or line, as
-  `forge: ▸ <stage>` on a line of its own: `Who the rules bind` (07.25), `Rules new since the last apply` (10.77),
-  `Changes to your files` (the consent of 10.7, the proposals of 10.40 and the setups of 05.70), `Tools` (06.98).
-  A stage with nothing to ask or say is not named. Without a terminal, stages are not named.
 - **10.76** At a terminal, an apply that wrote changes or accepted setups ends, after 10.74's line, with one line
   `forge: next: sessions started from now on use these rules`, and, when active rules are not enforced here,
   `; <n> are not enforced here (forge status says why)`.
 - **10.77** A rule new since the last apply is an active rule or policy whose id the record's `rules` table does not
-  hold, whose deciding entry is a pack's (07.10), and that is not undecided. With a record holding a `rules`
-  table, apply lists these before writing anything: `forge: <n> rules new since the last apply, bound by their
+  hold, whose deciding entry is a pack's (07.10), and that is not undecided. At a terminal they are marked `new` in
+  the tour (10.81); otherwise, with a record holding a `rules` table, apply lists them before writing anything: `forge: <n> rules new since the last apply, bound by their
   pack's decision:` and one line each, `  <id> (<pack>: <decision>): <description>`.
-- **10.78** At a terminal, apply then asks `forge: Keep their pack's decision? [y]es / [c]hoose per rule`; `c`
-  asks 07.25's question for each rule, and each answer is recorded under the rule's own id (07.26). Without a
-  terminal, with `--yes` or `--dry-run`, nothing is asked and the pack's decision binds them. The list ends with
+- **10.78** Listed, they are not asked about: the pack's decision binds them, and the list ends with
   `forge: forge check --all --rules <ids> shows what they find`.
 - **10.3** The desired state depends only on the repository, the decisions, and this machine's facts; two runs
   on the same inputs give the same change set.
@@ -226,6 +220,33 @@ chapter 06.
   <problems>`.
 - **10.57** The record is complete for remove: `forge remove` reads only the record and the actual state, never
   the packs.
+
+### At a terminal: the tour
+
+- **10.79** At project level, with a terminal and without `--yes` or `--dry-run`, apply asks its questions in a tour
+  that takes the whole terminal (the alternate screen) until apply ends; the lines apply prints meanwhile (11.13)
+  are printed after it, in order. The tour shows a progress bar, a sidebar listing every step of its stages with
+  each answer, and the step in focus. `↑`/`↓` move through the sidebar (the answered steps and the next one);
+  `←`/`→` choose an answer; `Enter` confirms it and moves to the next unanswered step; `Tab` answers every
+  remaining step of the stage with its default; `Esc` or `Ctrl-C` ends apply: what the earlier stages recorded or
+  wrote stays, nothing more is, apply prints `forge: cancelled; nothing written` and exits 1.
+- **10.80** The Rules stage opens when an active rule or policy is undecided (07.12) or new since the last apply
+  (10.77). Its steps are the packs of the active rules and policies and the packs enclosing them, a parent before
+  its children; each shows the pack's description, why it is active (as the `packs` section gives it), its number of
+  rules, and the answers `Project (default)`, `Me` and `Off`. A pack decided by its own entry or an enclosing pack's
+  is answered with that decision; another is unanswered, its default its parent's answer, else `Project`. `Off`
+  asks the reason in place (empty: `off at forge apply`).
+- **10.81** `Space` on a pack lists its rules under it in the sidebar, and again hides them. A rule shows its
+  description, `forge explain <id>`, `new` when new since the last apply (10.77), and its answer as its dot's
+  colour (green `Project`, blue `Me`, red `Off`); a rule follows its pack until `←`/`→` answer it alone.
+- **10.82** When the Rules stage ends, its answers are recorded (07.26): a pack's answer when it differs from its
+  decision before the tour (an unanswered pack's included) and from its parent's answer; a rule's when it differs
+  from its pack's. An entry whose id `decisions` already holds replaces it. Apply then plans again.
+- **10.83** The Your files stage's steps are, in order: Forge's files needing consent (10.7), each listed as new or
+  changed, answered `Write them` or `Cancel` (10.8); the commit check (10.40) and each include (05.72), answered
+  `Accept` or `Skip`; each setup (05.70), with its diff and commands, answered `Accept` or `Skip`, `Skip` asking the
+  reason in place (05.77). A setup proposed again in a later round (05.80) keeps its answer.
+- **10.84** While the tools of 06.98 install, the tour's Tools stage names them.
 
 ### `forge diff` and `--dry-run`
 

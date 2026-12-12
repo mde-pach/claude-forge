@@ -1,6 +1,6 @@
 //! The personal file, `accept`, roles and pack settings.
 
-use forge_tests::{Value, json};
+use forge_tests::{Key, Value, json};
 
 use super::*;
 
@@ -61,29 +61,30 @@ fn s07_24_status_lists_the_items_this_person_takes() {
     assert!(personal.contains(RULE) && personal.contains("taken"), "{personal}");
 }
 
-/// 07.25's question for `pack` with `n` undecided rules.
-fn pack_question(pack: &str, n: usize) -> String {
-    format!(
-        "forge: {pack}: {n} rules undecided. Enforce them? [p]roject / [e]ach person / [o]ff / [c]hoose per rule / [w]hat are they"
-    )
-}
-
-/// `forge apply` at a terminal in the committed [`project`].
+/// `forge apply` at a terminal in the committed [`project`], its tour on the screen (10.79).
 fn apply_at_terminal(p: &Project) -> forge_tests::Terminal {
     p.commit("init");
-    p.forge_cmd().arg("apply").terminal()
+    let mut t = p.forge_cmd().arg("apply").terminal();
+    t.expect_screen("Who should these rules bind?");
+    t
+}
+
+/// Ends the tour: every remaining step of the Your files stage with its default, then the end of apply.
+fn finish(mut t: forge_tests::Terminal) -> Run {
+    t.expect_screen("YOUR FILES").press(&[Key::Tab]);
+    t.finish()
 }
 
 #[test]
-fn s07_25_a_apply_asks_a_pack_at_a_time_the_child_before_its_parent() {
+fn s07_25_a_apply_asks_a_pack_at_a_time_the_parent_before_its_children() {
     let p = project();
     p.forge_yaml(bundled_off());
     let mut t = apply_at_terminal(&p);
 
-    t.answer(&pack_question("t/child", 1), "p");
-    t.answer(&pack_question("t", 1), "o");
-    t.answer("Why off?", "not used here");
-    let run = t.answer_each("[y/N]", "y");
+    t.expect_screen(" t ").press(&[Key::Enter]);
+    t.expect_screen(" t › child ").press(&[Key::Right, Key::Right, Key::Enter]);
+    t.expect_screen("Why off?").send("not used here").press(&[Key::Enter]);
+    let run = finish(t);
 
     run.success();
     let status = p.status_json();
@@ -93,38 +94,20 @@ fn s07_25_a_apply_asks_a_pack_at_a_time_the_child_before_its_parent() {
 }
 
 #[test]
-fn s07_25_b_choose_per_rule_asks_each_rule() {
+fn s07_25_b_a_rule_is_answered_alone() {
     let p = project();
     p.forge_yaml(bundled_off());
     let mut t = apply_at_terminal(&p);
 
-    t.answer(&pack_question("t/child", 1), "c");
-    t.answer(&format!("{CHILD}: Enforce it? [p]roject / [e]ach person / [o]ff"), "p");
-    t.answer(&pack_question("t", 1), "c");
-    t.answer(&format!("{RULE}: Enforce it? [p]roject / [e]ach person / [o]ff"), "o");
-    t.answer("Why off?", "");
-    let run = t.answer_each("[y/N]", "y");
+    // t's rules, then its one rule off; the focus comes back to t.
+    t.press(&[Key::Space]).expect_screen("no-todo").press(&[Key::Down, Key::Right, Key::Right, Key::Enter]);
+    t.expect_screen("Why off?").press(&[Key::Enter]);
+    t.expect_screen("Who should these rules bind?").press(&[Key::Enter, Key::Enter]);
+    let run = finish(t);
 
     run.success();
-    p.assert_file_has("forge.yaml", CHILD).assert_file_has("forge.yaml", RULE);
-}
-
-#[test]
-fn s07_38_w_says_why_the_pack_is_active_and_what_its_rules_are() {
-    let p = project();
-    p.forge_yaml(bundled_off());
-    let mut t = apply_at_terminal(&p);
-
-    t.answer(&pack_question("t/child", 1), "w");
-    t.expect("forge: t/child is active: ");
-    t.expect(&format!("  {CHILD}: No TODO is left in the text files."));
-    // Then the same question again.
-    t.answer(&pack_question("t/child", 1), "p");
-    t.answer(&pack_question("t", 1), "p");
-    let run = t.answer_each("[y/N]", "y");
-
-    run.success();
-    p.assert_file_has("forge.yaml", &format!("{CHILD}: project"));
+    p.assert_file_has("forge.yaml", &format!("{RULE}: {{off: \"off at forge apply\"}}"))
+        .assert_file_has("forge.yaml", "  t: project");
 }
 
 #[test]
@@ -133,15 +116,15 @@ fn s07_26_answers_are_recorded_and_each_person_is_taken_in_the_personal_file() {
     p.forge_yaml(bundled_off());
     let mut t = apply_at_terminal(&p);
 
-    t.answer(&pack_question("t/child", 1), "e");
-    t.answer(&pack_question("t", 1), "p");
-    let run = t.answer_each("[y/N]", "y");
+    t.press(&[Key::Enter]);
+    t.expect_screen(" t › child ").press(&[Key::Right, Key::Enter]);
+    let run = finish(t);
 
     run.success();
     p.assert_file_has("forge.yaml", "decisions")
-        .assert_file_has("forge.yaml", &format!("{CHILD}: personal"))
-        .assert_file_has("forge.yaml", &format!("{RULE}: project"))
-        .assert_file_has(".forge/personal/forge.yaml", &format!("{CHILD}: personal"));
+        .assert_file_has("forge.yaml", "  t/child: personal")
+        .assert_file_has("forge.yaml", "  t: project")
+        .assert_file_has(".forge/personal/forge.yaml", "t/child: personal");
     // Apply planned again with the new decisions: nothing is left undecided.
     let status = p.status_json();
     section_lacks(&status, "undecided", RULE);
@@ -156,10 +139,10 @@ fn s07_27_a_flow_style_decisions_mapping_is_printed_not_edited() {
     p.forge_yaml(file);
     let mut t = apply_at_terminal(&p);
 
-    t.answer(&pack_question("t", 1), "p");
-    let run = t.answer_each("[y/N]", "y");
+    t.press(&[Key::Enter]);
+    let run = finish(t);
 
-    assert!(run.stdout.contains(&format!("{RULE}: project")), "the entry is not printed:\n{run:?}");
+    assert!(run.stdout.contains("t: project"), "the entry is not printed:\n{run:?}");
     p.assert_file_eq("forge.yaml", file);
 }
 

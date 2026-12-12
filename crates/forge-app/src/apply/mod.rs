@@ -3,20 +3,21 @@
 
 mod ask;
 mod round;
+mod tour;
 
 use forge_apply::ChangeSet;
 use forge_core::output::{Note, NoteKind};
 use forge_core::world::env::Switch;
 use forge_tools::provision::NetPolicy;
 
-use self::ask::{ask_decisions, claude_code_refusal, review_new_rules, selector_consent, upgrade_refusal};
+use self::ask::{claude_code_refusal, review_new_rules, selector_consent, upgrade_refusal};
 use self::round::round;
 use crate::analysis::{Analysis, analyse};
 use crate::context::Context;
 use crate::exit::{AppError, Exit};
 use crate::forge_yaml::{Entry, Recorded, record};
 use crate::hook::NoteStore;
-use crate::port::Terminal;
+use crate::port::{Terminal, Tour};
 use crate::project::{Loaded, PERSONAL_FILE, PROJECT_FILE, Target};
 
 /// At most this many plan-write-setup rounds in one apply (05.80).
@@ -58,8 +59,10 @@ pub fn apply(ctx: &Context<'_>, flags: ApplyFlags) -> Result<Exit, AppError> {
     if flags.target == Target::User && !flags.dry_run {
         selector_consent(ctx, flags)?;
     }
-    let mut asked_decisions = false;
-    let reviewed_new = std::cell::Cell::new(false);
+    // 10.79: at project level with a terminal, the questions are the tour's.
+    let mut tour: Option<Box<dyn Tour + '_>> =
+        (flags.target != Target::User && flags.asks(ctx)).then(|| ctx.prompt.tour());
+    let mut rules_asked = false;
     let mut first = true;
     let mut exit = Exit::Done;
     let mut totals = Totals::default();
@@ -67,26 +70,34 @@ pub fn apply(ctx: &Context<'_>, flags: ApplyFlags) -> Result<Exit, AppError> {
         let loaded = Loaded::load(ctx, flags.target)?;
         loaded.refuse_unknown_ids()?;
         let round = analyse(ctx, &loaded, NetPolicy::Allowed, |a| {
-            if !asked_decisions && flags.target != Target::User && flags.asks(ctx) {
-                let entries = ask_decisions(ctx, a.plan);
-                if !entries.is_empty() {
-                    return Ok(Round::Decided(entries));
+            let recorded = a.prepared.changes.record_before().meta.as_ref().map(|m| &m.rules);
+            if !rules_asked && flags.target != Target::User && !flags.dry_run {
+                rules_asked = true;
+                match tour.as_deref_mut() {
+                    Some(t) => {
+                        if let Some(packs) = tour::rules_stage(a.plan, recorded) {
+                            let Some(answers) = t.rules(&packs) else {
+                                return Ok(Round::Cancelled);
+                            };
+                            let entries = tour::entries(&packs, &answers);
+                            if !entries.is_empty() {
+                                return Ok(Round::Decided(entries));
+                            }
+                        }
+                    }
+                    None => review_new_rules(ctx, a.plan, recorded),
                 }
             }
-            if !reviewed_new.get() && flags.target != Target::User && !flags.dry_run {
-                reviewed_new.set(true);
-                let recorded = a.prepared.changes.record_before().meta.as_ref().map(|m| &m.rules);
-                let entries = review_new_rules(ctx, flags.asks(ctx), a.plan, recorded);
-                if !entries.is_empty() {
-                    return Ok(Round::Decided(entries));
-                }
-            }
-            round(ctx, flags, a, first, &mut totals)
+            round(ctx, flags, a, first, (&mut totals, tour.as_deref_mut()))
         })?;
         first = false;
         match round {
+            Round::Cancelled => {
+                ctx.out.tell("cancelled; nothing written");
+                exit = Exit::No;
+                break;
+            }
             Round::Decided(entries) => {
-                asked_decisions = true;
                 record_decisions(ctx, &loaded, &entries)?;
             }
             Round::Ended { exit: e, declined } => {
@@ -100,28 +111,23 @@ pub fn apply(ctx: &Context<'_>, flags: ApplyFlags) -> Result<Exit, AppError> {
         }
     }
     totals.say(ctx, flags);
+    // 10.79: the tour ends; what was told meanwhile is printed now.
+    drop(tour);
     Ok(exit)
 }
 
-/// What every round of one apply wrote, said once at its end (05.76), and the stages already named (10.75).
+/// What every round of one apply wrote, said once at its end (05.76), and the setups the tour answered (10.83).
 #[derive(Debug, Default)]
 struct Totals {
     written: usize,
     to_commit: Vec<String>,
-    named: Vec<&'static str>,
+    /// Each setup the tour answered, by id: accepted or not.
+    setup_answers: std::collections::BTreeMap<String, bool>,
     /// Active rules not enforced here, as the last round planned them (10.76).
     not_enforced: usize,
 }
 
 impl Totals {
-    /// Names a stage once, at a terminal (10.75).
-    fn stage(&mut self, ctx: &Context<'_>, flags: ApplyFlags, name: &'static str) {
-        if flags.asks(ctx) && !self.named.contains(&name) {
-            self.named.push(name);
-            ctx.out.tell(&ask::stage(name));
-        }
-    }
-
     fn say(mut self, ctx: &Context<'_>, flags: ApplyFlags) {
         self.to_commit.sort();
         self.to_commit.dedup();
@@ -146,6 +152,8 @@ impl Totals {
 
 /// What one round ended with.
 enum Round {
+    /// The person ended apply in the tour (10.79).
+    Cancelled,
     /// The person decided: record and plan again (07.26).
     Decided(Vec<DecidedEntry>),
     /// Done; with the setups declined.
@@ -189,7 +197,7 @@ fn say_drift(ctx: &Context<'_>, cs: &ChangeSet) {
 }
 
 /// 06.98, 06.99: installs the pins of every tool an active rule calls and of the tools its MCP servers run on.
-fn provision(ctx: &Context<'_>, flags: ApplyFlags, a: &Analysis<'_, '_, '_>, totals: &mut Totals) {
+fn provision(ctx: &Context<'_>, a: &Analysis<'_, '_, '_>, tour: Option<&mut (dyn Tour + '_)>) {
     if ctx.world.env.downloads() == Switch::Off {
         ctx.out.note(&Note::new(
             NoteKind::Machine,
@@ -199,10 +207,14 @@ fn provision(ctx: &Context<'_>, flags: ApplyFlags, a: &Analysis<'_, '_, '_>, tot
     }
     let rules = a.plan.rules().filter(|r| r.is_active()).flat_map(|r| r.rule.enforce.iter().flat_map(|e| e.tools()));
     let tools: Vec<_> = rules.chain(&a.server_pins).collect();
-    let report = a.resolver.provisioner().ensure_all(tools);
-    if report.installed_line().is_some() || !report.failures.is_empty() {
-        totals.stage(ctx, flags, ask::TOOLS);
+    if let Some(t) = tour {
+        // 10.84.
+        let mut names: Vec<String> = tools.iter().map(|t| t.to_string()).collect();
+        names.sort();
+        names.dedup();
+        t.tools(&names);
     }
+    let report = a.resolver.provisioner().ensure_all(tools);
     if let Some(line) = report.installed_line() {
         ctx.out.tell(&line);
     }

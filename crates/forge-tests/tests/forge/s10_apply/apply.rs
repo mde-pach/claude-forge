@@ -4,7 +4,7 @@ use std::collections::BTreeSet;
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 
-use forge_tests::{Pack, Project};
+use forge_tests::{Key, Pack, Project};
 
 use super::*;
 
@@ -128,11 +128,12 @@ fn s10_8_answering_no_cancels_and_writes_nothing() {
     p.forge_yaml(format!("{}decisions:\n  acme: project\n", bundled_off())).commit("decide");
     let before = tree(p.root(), &[".git"]);
 
-    // No to every question: the commit check's proposal (10.40) comes before the consent to write.
-    let run = p.forge_cmd().arg("apply").terminal().answer_each("[y/N]", "n");
+    // The tour's first step is the consent to write (10.83): its files are listed first; Cancel.
+    let mut t = p.forge_cmd().arg("apply").terminal();
+    t.expect_screen(".claude/settings.json").press(&[Key::Right, Key::Enter]);
+    let run = t.finish();
 
     run.exit(1).stdout_has("forge: cancelled; nothing written");
-    assert!(run.stdout.contains(".claude/settings.json"), "no diff shown first:\n{}", run.stdout);
     assert!(tree(p.root(), &[".git"]) == before, "apply wrote something");
     p.assert_absent("forge.lock");
 }
@@ -240,35 +241,19 @@ fn s10_14_apply_deletes_the_directories_it_emptied() {
 }
 
 /// `fresh()` with forge.yaml leaving `acme` undecided (bundled packs off), committed.
-fn undecided() -> Project {
+pub(super) fn undecided() -> Project {
     let p = fresh();
     p.forge_yaml(bundled_off()).commit("bundled off");
     p
 }
 
 #[test]
-fn s10_75_at_a_terminal_apply_names_its_stages() {
-    let p = undecided();
-    let mut t = p.forge_cmd().arg("apply").terminal();
-    t.expect("forge: ▸ Who the rules bind");
-    t.answer("rules undecided. Enforce them?", "p");
-    t.expect("forge: ▸ Changes to your files");
-    let run = t.answer_each("[y/N]", "y");
-    run.success();
-
-    // Without a terminal, no stage is named.
-    let p = undecided();
-    let run = p.forge(["apply", "--yes"]);
-    run.success();
-    assert!(!run.stdout.contains('▸') && !run.stderr.contains('▸'), "{run:?}");
-}
-
-#[test]
 fn s10_76_at_a_terminal_apply_ends_with_what_comes_next() {
     let p = undecided();
     let mut t = p.forge_cmd().arg("apply").terminal();
-    t.answer("rules undecided. Enforce them?", "p");
-    let run = t.answer_each("[y/N]", "y");
+    t.expect_screen("Who should these rules bind?").press(&[Key::Tab]);
+    t.expect_screen("YOUR FILES").press(&[Key::Tab]);
+    let run = t.finish();
     run.success().stdout_has("forge: next: sessions started from now on use these rules");
 
     let p = undecided();
@@ -278,7 +263,7 @@ fn s10_76_at_a_terminal_apply_ends_with_what_comes_next() {
 }
 
 /// `fresh()` applied with `acme` decided `project` by its pack entry, then a rule added to `acme`.
-fn with_a_new_rule() -> Project {
+pub(super) fn with_a_new_rule() -> Project {
     let p = fresh();
     p.forge_yaml(format!("{}decisions:\n  acme: project\n", bundled_off())).commit("decide");
     p.forge(["apply", "--yes"]).success();
@@ -307,14 +292,9 @@ fn s10_77_rules_new_since_the_last_apply_are_listed() {
 }
 
 #[test]
-fn s10_78_at_a_terminal_each_new_rule_can_be_decided() {
+fn s10_78_listed_new_rules_are_not_asked_about() {
     let p = with_a_new_rule();
-    let mut t = p.forge_cmd().arg("apply").terminal();
-    t.expect("forge: ▸ Rules new since the last apply");
-    t.answer("forge: Keep their pack's decision? [y]es / [c]hoose per rule", "c");
-    t.answer("acme/no-fixme: Enforce it? [p]roject / [e]ach person / [o]ff", "o");
-    t.answer("Why off?", "FIXME is how we plan");
-    let run = t.answer_each("[y/N]", "y");
-    run.success();
-    p.assert_file_has("forge.yaml", "acme/no-fixme").assert_file_has("forge.yaml", "FIXME is how we plan");
+    let run = p.forge(["apply", "--yes"]);
+    run.success().stderr_has("forge: forge check --all --rules acme/no-fixme shows what they find");
+    p.assert_file_lacks("forge.yaml", "acme/no-fixme");
 }

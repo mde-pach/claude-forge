@@ -12,6 +12,7 @@ mod entries;
 mod record;
 mod remove;
 mod tools;
+mod tour;
 
 use forge_tests::{Pack, Project};
 

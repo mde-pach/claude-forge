@@ -27,6 +27,7 @@ forge-guard.workspace = true
 forge-launcher.workspace = true
 forge-packs.workspace = true
 forge-sdk.workspace = true
+ratatui.workspace = true
 serde_json.workspace = true
 
 [target.'cfg(unix)'.dependencies]

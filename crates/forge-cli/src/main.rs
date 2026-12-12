@@ -7,6 +7,7 @@ mod cli;
 mod code;
 mod internal;
 mod terminal;
+mod tour;
 
 use std::ffi::OsString;
 use std::io::{IsTerminal, Read, Write};
