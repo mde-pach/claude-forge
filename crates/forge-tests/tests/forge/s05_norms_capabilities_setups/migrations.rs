@@ -416,3 +416,26 @@ fn s05_107_j_a_move_keyed_on_a_detected_fact_or_a_file_line_reaches_only_the_pro
     use_guide(&files, "migrate-tfsec-to-trivy").success().stdout_has("tfsec-to-trivy-migration-guide");
     use_guide(&files, "migrate-laravel-12").exit(1).stderr_has("No capability named");
 }
+
+#[test]
+fn s05_107_k_status_lists_each_move_open_or_declined() {
+    let p = Project::new();
+    let mut old = tool("old-lint");
+    old["preferred"] = json!({"tool": "gg", "guide": "Replace old with gg.", "sources": ["https://example.org/gg"]});
+    p.pack(&Pack::new("t").tool("old", old).tool("gg", tool("gg-lint")).norm("t holds."));
+    p.file("package.json", &package_json(&[("old-lint", "1.0.0")]));
+    p.apply();
+
+    let status = p.status_json();
+    assert_eq!(
+        status["moves"],
+        json!([{"id": "t/migrate-old-to-gg", "from": "old", "to": "gg", "state": "open"}]),
+        "{status}"
+    );
+    p.forge(["status"]).success().stdout_has("Moves:\n  old → gg (claude-forge use migrate-old-to-gg)");
+
+    p.forge_yaml("decisions:\n  t/migrate-old-to-gg: {off: \"we stay on old\"}\n");
+    let status = p.status_json();
+    assert_eq!(status["moves"][0]["state"], "declined", "{status}");
+    assert_eq!(status["moves"][0]["why"], "we stay on old", "{status}");
+}
