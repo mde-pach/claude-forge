@@ -1,8 +1,65 @@
 description: Apollo Server and Apollo Client (CSRF prevention, error responses, imports, client lifetime).
 when:
-  dep: {ecosystem: npm, name: ['@apollo/server', '@apollo/client']}
+  # the legacy apollo-server packages (v2/v3, EOL) too: their CSRF and stack trace options are the same, and they
+  # get the move to @apollo/server
+  dep: {ecosystem: npm, name: ['@apollo/server', '@apollo/client', apollo-server, apollo-server-express, apollo-server-koa, apollo-server-fastify, apollo-server-hapi, apollo-server-lambda, apollo-server-micro, apollo-server-cloud-functions, apollo-server-azure-functions]}
 norms:
   - text: |
       Apollo Server: `csrfPrevention` stays on (no `csrfPrevention: false`), and `includeStacktraceInErrorResponses` is never set to a literal `true`.
     when:
       dep: {ecosystem: npm, name: '@apollo/server', version: '*'}
+migrations:
+  - name: apollo-server-from-3
+    from: Apollo Server 3 (apollo-server, apollo-server-*)
+    to: Apollo Server 6 (@apollo/server)
+    when:
+      dep: {ecosystem: npm, name: [apollo-server, apollo-server-express, apollo-server-koa, apollo-server-fastify, apollo-server-hapi, apollo-server-lambda, apollo-server-micro, apollo-server-cloud-functions, apollo-server-azure-functions]}
+    guide: |
+      The `apollo-server` and `apollo-server-<framework>` packages are end of life; `@apollo/server` replaces them,
+      with an integration package per framework (`startStandaloneServer`, `@as-integrations/express5`, …).
+      - Upgrade `graphql` to 17.1 and `@apollo/server` together (Node 22.18): 3 does not run on graphql 17, 6 runs on
+        nothing older.
+      - The context function moves from the constructor to the integration; the app sets up body parsing and CORS.
+      - Plugins come from deep imports (`@apollo/server/plugin/...`); `dataSources`, `modules`, `mocks`, `debug`,
+        `formatResponse` and `executor` constructor options are removed (the guide gives each replacement).
+      - `@apollo/server` is ESM only; `@cacheControl` needs an explicit `scope`.
+    sources: ["https://www.apollographql.com/docs/apollo-server/migration-from-v3"]
+  - name: apollo-server-5
+    from: Apollo Server 4
+    to: Apollo Server 5
+    when:
+      dep: {ecosystem: npm, name: '@apollo/server', version: "<5.0.0"}
+    guide: |
+      Apollo Server 4 is end of life; 5 needs Node 20 and graphql 16.11 (then continue to 6).
+      - The Express integration is a separate package: `@as-integrations/express4` or `@as-integrations/express5`.
+      - Plugins make HTTP requests with Node's built-in `fetch` (proxy settings move to Node's own).
+      - Variable coercion errors answer 400; the landing page plugins' `precomputedNonce` option is removed.
+    sources: ["https://www.apollographql.com/docs/apollo-server/migration-from-v4"]
+  - name: apollo-server-6
+    from: Apollo Server 5
+    to: Apollo Server 6
+    when:
+      dep: {ecosystem: npm, name: '@apollo/server', version: ">=5.0.0 <6.0.0"}
+    guide: |
+      Apollo Server 6 runs on GraphQL.js 17 (17.1 or later, a peer dependency) and Node 22.18; read GraphQL.js's
+      v16-to-v17 guide first: the schema rules v17 adds fail at startup.
+      - Upgrade the integration package to v2 (`@as-integrations/express5` …) with it.
+      - `@apollo/server` is ESM only: TypeScript uses `module: nodenext` (or `node20`, or `bundler` resolution);
+        Jest needs Node 24.9 and Jest 30.5 to `require()` it.
+      - GraphQL.js 17: the positional `GraphQLError` constructor is gone (options object); `formatError` and
+        `printError` are removed; resolver args are null-prototype objects (no `args.hasOwnProperty`).
+    sources: ["https://www.apollographql.com/docs/apollo-server/migration", "https://www.graphql-js.org/upgrade-guides/v16-v17/"]
+  - name: apollo-client-4
+    from: Apollo Client 3
+    to: Apollo Client 4
+    when:
+      dep: {ecosystem: npm, name: '@apollo/client', version: "<4.0.0"}
+    guide: |
+      Update to the latest 3.14 and fix its deprecation warnings, then `npm install @apollo/client@latest graphql rxjs`
+      (`rxjs` is a new peer dependency) and run the codemod once per parser:
+      `npx @apollo/client-codemod-migrate-3-to-4 --parser ts --extensions ts src` and the same with `tsx`.
+      - React hooks are imported from `@apollo/client/react`.
+      - The client takes an explicit link (`new HttpLink({ uri })`), not `uri`/`headers`/`credentials`.
+      - `ApolloError` is replaced by `CombinedGraphQLErrors` and related classes; `useLazyQuery` is rewritten and the
+        hooks lose `onCompleted`/`onError`.
+    sources: ["https://www.apollographql.com/docs/react/migrating/apollo-client-4-migration"]
