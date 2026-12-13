@@ -1,0 +1,24 @@
+description: Python imports are sorted with the project's isort (isort --check-only; a changed file is written with isort).
+scope: {language: python}
+enforce:
+  - run:
+      phase: format
+      whole: {tool: isort, op: format-check, args: [.]}
+      files: {tool: isort, op: format-files}
+      format_stdin: {tool: isort, op: format}
+tests:
+  match:
+    - files:
+        pyproject.toml: "[tool.isort]\nprofile = \"black\"\n"
+        app.py: "import sys\nimport os\n\nprint(os, sys)\n"
+    # the project's settings are the ones applied: with force_single_line, a combined import is out of order
+    - files:
+        pyproject.toml: "[tool.isort]\nforce_single_line = true\n"
+        app.py: "from os import path, sep\n\nprint(path, sep)\n"
+  no_match:
+    - files:
+        pyproject.toml: "[tool.isort]\nprofile = \"black\"\n"
+        app.py: "import os\nimport sys\n\nprint(os, sys)\n"
+    - files:
+        pyproject.toml: "[tool.isort]\nforce_single_line = true\n"
+        app.py: "from os import path\nfrom os import sep\n\nprint(path, sep)\n"

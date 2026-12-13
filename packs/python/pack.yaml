@@ -34,20 +34,6 @@ norms:
 # forge.yaml's `python:` section (§5.1): how the types engine takes the installed packages
 # without typing (§15.2).
 migrations:
-  - name: isort-to-ruff
-    from: isort
-    to: ruff's import sorting (I)
-    when:
-      any:
-        - dep: {ecosystem: pypi, name: isort}
-        - content: {files: [.pre-commit-config.yaml], pattern: 'repo:\s*https://github\.com/(pycqa|PyCQA)/isort(\.git)?\s*$'}
-    guide: |
-      ruff's I rules sort imports near-equivalently to isort with `profile = "black"`; the official FAQ lists
-      the few differences (aliased imports, inline comments).
-      - Settings: `[tool.isort] known_first_party` becomes `[tool.ruff.lint.isort] known-first-party`, and so
-        on for the keys ruff supports; select I under `[tool.ruff.lint] extend-select`.
-      - Swap isort for ruff in the dev dependencies, pre-commit and CI together, then remove [tool.isort].
-    sources: ["https://docs.astral.sh/ruff/faq/"]
   - name: pyupgrade-to-ruff
     from: pyupgrade
     to: ruff's UP rules

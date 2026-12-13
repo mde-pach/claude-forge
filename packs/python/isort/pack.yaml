@@ -1,0 +1,17 @@
+description: isort sorts the project's Python imports (isort --check-only).
+# Where the project sorts imports with isort: its settings ([tool.isort] in pyproject.toml, .isort.cfg, an [isort]
+# or [tool:isort] section of setup.cfg or tox.ini), its pre-commit hook, or a declared isort. Ruff's import sorting
+# stays Forge's recommendation (the tool's `preferred` move), never run over the project's isort.
+when:
+  any:
+    - key: {file: pyproject.toml, at: tool.isort}
+    - files: [.isort.cfg]
+    - content: {files: [setup.cfg, tox.ini], pattern: '^\[(tool:)?isort\]\s*$'}
+    - content: {files: [.pre-commit-config.yaml], pattern: 'repo:\s*https://github\.com/(pycqa|PyCQA)/isort(\.git)?\s*$'}
+    - dep: {ecosystem: pypi, name: isort}
+norms:
+  - tools: [isort]
+    text: |
+      Python imports are sorted with isort, with the project's isort settings, each time a file is edited.
+    when:
+      rules: [python/isort/format]

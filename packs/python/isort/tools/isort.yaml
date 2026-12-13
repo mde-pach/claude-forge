@@ -1,0 +1,53 @@
+# isort, the project's own (§16), else Forge's pin. What changed between its releases, for what Forge asks of it
+# (`--check-only`, `--quiet`, `--filename` with `-`):
+#
+# - 5.7.0 is the oldest covered: `--filename <path> -` (stdin's code sorted on stdout, the settings and sections
+#   found for that path) is 5.7.0 and later, before it a usage error; 5.0.x does not start at all (it imports
+#   distutils, and its vendored toml needs a toml package it does not declare). From 5.1.0 to 9.0.2 (verified 5.1.0, 5.5.0, 5.10.1, 5.13.2, 6.0.1, 7.0.0, 9.0.2
+#   on Python 3.11 and 3.12) an unsorted file is `ERROR: <absolute path> Imports are incorrectly sorted and/or
+#   formatted.` on stderr (exit 1), a file it cannot parse `ERROR: isort was told to sort imports within code that
+#   contains syntax errors: <why>` (exit 1), and `isort <files>` rewrites them in place.
+# - An unknown option is argparse's usage error: `isort: error: unrecognized arguments: ...` on stderr, exit 2.
+
+description: isort, the project's own
+source:
+  - {project: {declared: true}}
+  - pinned
+packages: {pypi: isort}
+preferred:
+  tool: ruff
+  guide: |
+    ruff's I rules sort imports near-equivalently to isort with `profile = "black"`; the official FAQ lists the few
+    differences (aliased imports, inline comments).
+    - Settings: `[tool.isort] known_first_party` becomes `[tool.ruff.lint.isort] known-first-party`, and so on for
+      the keys ruff supports; select I under `[tool.ruff.lint] extend-select`.
+    - Swap isort for ruff in the dev dependencies, pre-commit and CI together, then remove [tool.isort].
+  sources:
+    - "https://docs.astral.sh/ruff/faq/"
+versions:
+  verified: "9.0.2"
+  ranges:
+    - from: "5.7.0"
+      source: "isort 5.7.0 (`--filename` for stdin); verified 5.10.1, 5.13.2, 6.0.1, 7.0.0, 9.0.2"
+      ops:
+        "format-files": [--quiet, '{files}']
+        "format-check": [--check-only, --quiet]
+        "format": [--quiet, --filename, '{file}', '-']
+operations:
+  "format-files": {rest: true, files: many}
+  "format-check": {rest: true}
+  "format": {files: one, stdin: true, formats: true}
+usage: {exit: [2], pattern: "^isort: error: "}
+errors: {stream: stderr, lines: '^ERROR: isort was told'}
+needs: [{ecosystem: pypi, name: python, from: "3.0.0"}]
+diagnostics:
+  lines:
+    - {pattern: '^ERROR: (?P<path>.+?) Imports are incorrectly sorted and/or formatted\.$', message: "This file's imports are not sorted as isort sorts them."}
+    - {pattern: '^ERROR: isort was told to sort imports within code that contains syntax errors: (?P<message>.*)$'}
+provision:
+  version: "9.0.2"
+  package:
+    from: pypi
+    name: "isort"
+  # on the agent's PATH where the project declares isort (06.101); Forge's pin stands in when its environment has none
+  path: [isort]
