@@ -1,0 +1,53 @@
+# check-jsonschema, Forge's own pinned JSON Schema checker (§16.2 pinned tools): one range, the pin
+# (its `provision`), proven on 0.40.0 through uvx. It reads JSON, YAML and TOML. `parse` checks
+# that files read, against the empty schema Forge writes; `schema <name>` checks files against
+# one of its vendored schemas (`--builtin-schema <name>`: vendor.dependabot, vendor.github-workflows…),
+# offline. Text output: `  Failed to parse <path>` then `    <Error>: <message>: line <n> column
+# <m> (char <c>)`; a schema error `  <path>::<json path>: <message>`. Exit: 0 clean, 1 a file that
+# does not parse or validate.
+
+description: check-jsonschema, Forge's own pinned JSON Schema checker
+source:
+  - pinned
+packages: {pypi: "check-jsonschema"}
+versions:
+  verified: "0.40.0"
+  ranges:
+    - from: "0.40.0"
+      source: "check-jsonschema 0.40.0: https://github.com/python-jsonschema/check-jsonschema/releases/tag/0.40.0; https://check-jsonschema.readthedocs.io/en/stable/usage.html; check-jsonschema --help"
+      ops:
+        "parse": [--schemafile, '{schema}', --traceback-mode, short, --color, never, '{files}']
+        "schema": [--builtin-schema, '{1}', --traceback-mode, short, --color, never, '{files}']
+operations:
+  "parse": {files: many}
+  "schema": {params: 1, files: many}
+usage: {exit: [2], pattern: "^Usage: check-jsonschema"}
+errors: {stream: stdout}
+read:
+  parse:
+    files: scope
+    writes:
+      schema: {file: any.schema.json, text: "{}\n"}
+    exit: {ok: [0], found: [1]}
+    lines:
+      - {pattern: '^\s+Failed to parse (?P<path>.+)$', role: start}
+      - {pattern: '^\s+\w+Error: (?P<message>.+?): line (?P<line>[0-9]+) column (?P<column>[0-9]+) \(char [0-9]+\)$', role: adds}
+      - {pattern: '^\s+\w+Error: (?P<message>.+?) \(at line (?P<line>[0-9]+), column (?P<column>[0-9]+)\)$', role: adds}
+      - {pattern: '^\s+\w+Error: (?P<message>.+)$', role: adds}
+      - {pattern: '^\s+(?P<path>[^\s:]+)::(?P<code>\S+): (?P<message>.+)$', says: "{code}: {message}"}
+  schema:
+    files: scope
+    exit: {ok: [0], found: [1]}
+    lines:
+      - {pattern: '^\s+Failed to parse (?P<path>.+)$', role: start}
+      - {pattern: '^\s+\w+Error: (?P<message>.+?): line (?P<line>[0-9]+) column (?P<column>[0-9]+) \(char [0-9]+\)$', role: adds}
+      - {pattern: '^\s+\w+Error: (?P<message>.+?) \(at line (?P<line>[0-9]+), column (?P<column>[0-9]+)\)$', role: adds}
+      - {pattern: '^\s+\w+Error: (?P<message>.+)$', role: adds}
+      - {pattern: '^\s+(?P<path>[^\s:]+)::(?P<code>\S+): (?P<message>.+)$', says: "{code}: {message}"}
+
+# Forge's pinned copy (§17): where it is downloaded from.
+provision:
+  version: "0.40.0"
+  package:
+    from: pypi
+    name: "check-jsonschema"

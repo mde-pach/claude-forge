@@ -1,0 +1,11 @@
+description: "dependabot.yml follows Dependabot's schema (check-jsonschema's vendored vendor.dependabot)."
+scope: {files: [".github/dependabot.yml", ".github/dependabot.yaml"]}
+enforce:
+  - run:
+      phase: lint
+      whole: {tool: check-jsonschema, op: schema, args: [vendor.dependabot]}
+tests:
+  match:
+    - files: {.github/dependabot.yml: "version: 2\nupdates:\n  - package-ecosystem: pip\n    directory: /\n"}
+  no_match:
+    - files: {.github/dependabot.yml: "version: 2\nupdates:\n  - package-ecosystem: pip\n    directory: /\n    schedule:\n      interval: weekly\n"}

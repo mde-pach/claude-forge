@@ -1,0 +1,13 @@
+description: "JSON files read as JSON."
+# JSON with comments (TypeScript's and editors' configs) is read by its own tools
+scope: {files: ["**/*.json", "!**/tsconfig*.json", "!**/jsconfig*.json", "!.vscode/**", "!.devcontainer/**", "!**/.devcontainer.json"]}
+enforce:
+  - run:
+      phase: lint
+      whole: {tool: check-jsonschema, op: parse}
+tests:
+  match:
+    - files: {data/app.json: "{\"name\": \"app\",}\n"}
+  no_match:
+    - files: {data/app.json: "{\"name\": \"app\"}\n"}
+    - files: {tsconfig.json: "{\n  // comments are allowed here\n  \"compilerOptions\": {},\n}\n"}

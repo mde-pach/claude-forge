@@ -1,0 +1,14 @@
+description: "YAML files read as YAML: no syntax error and no key twice in a mapping."
+# templated YAML (Helm charts' templates/) is not YAML until it is rendered
+scope: {files: ["**/*.yaml", "**/*.yml", "!**/templates/**"]}
+enforce:
+  - run:
+      phase: lint
+      whole: {tool: yamllint, op: lint}
+tests:
+  match:
+    - files: {config.yaml: "name: app\nname: other\n"}
+    - files: {deploy/values.yml: "image:\n  tag: [1.2\n"}
+  no_match:
+    - files: {config.yaml: "name: app\nitems:\n  - a\n  - b\n"}
+    - files: {chart/templates/deployment.yaml: "name: {{ .Values.name }}\n  bad: [\n"}

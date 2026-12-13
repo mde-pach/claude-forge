@@ -1,0 +1,38 @@
+# taplo, Forge's own pinned TOML toolkit (§16.2 pinned tools): one range, the pin (its
+# `provision`, the taplo wheel on PyPI), proven on 0.9.3 through uvx. The toml/valid rule calls
+# `forge_do taplo check`: `check --no-schema --colors never <files>` (`check` is `lint`'s alias;
+# without schemas it checks syntax and conflicting keys, offline). Each problem is two lines on
+# stderr: `error: <message>`, then ` ┌─ <path>:<line>:<column>`. Exit: 0 clean, 1 an invalid file.
+
+description: taplo, Forge's own pinned TOML checker
+source:
+  - pinned
+packages: {pypi: "taplo"}
+versions:
+  verified: "0.9.3"
+  ranges:
+    - from: "0.9.3"
+      source: "taplo 0.9.3: https://pypi.org/project/taplo/0.9.3/; https://taplo.tamasfe.dev/cli/usage/validation.html; taplo lint --help"
+      ops:
+        "check": [check, --no-schema, --colors, never, '{files}']
+operations:
+  "check": {rest: true, files: many}
+usage: {exit: [2], pattern: "^error: (Found argument|unexpected argument)"}
+errors: {stream: stderr}
+read:
+  check:
+    files: scope
+    exit: {ok: [0], found: [1]}
+    lines:
+      - {pattern: '^error: (?P<message>.+)$', role: start}
+      - {pattern: '^\s*┌─ (?P<path>.+):(?P<line>[0-9]+):(?P<column>[0-9]+)$', role: adds}
+
+# Forge's pinned copy (§17): where it is downloaded from.
+provision:
+  # on the agent's PATH only where the project uses it itself (06.101): a project that configures taplo
+  expose:
+    when: {files: [.taplo.toml, taplo.toml]}
+  version: "0.9.3"
+  package:
+    from: pypi
+    name: "taplo"

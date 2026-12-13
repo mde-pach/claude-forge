@@ -1,0 +1,3 @@
+description: JSON files, checked to read as JSON.
+when:
+  files: ["**/*.json"]

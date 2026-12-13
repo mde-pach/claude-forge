@@ -1,0 +1,39 @@
+# yamllint, Forge's own pinned YAML checker (§16.2 pinned tools): one range, the pin (its
+# `provision`), proven on 1.38.0 through uvx. The yaml/valid rule calls `forge_do yamllint lint`:
+# `-f parsable -c <config> <files>`, the config switching on only key-duplicates (a config without
+# `extends` enables only the rules it lists; syntax errors are always reported). Exit: 0 clean,
+# 1 an error found, 2 a warning only (not configured here).
+
+description: yamllint, Forge's own pinned YAML checker
+source:
+  - pinned
+packages: {pypi: "yamllint"}
+versions:
+  verified: "1.38.0"
+  ranges:
+    - from: "1.38.0"
+      source: "yamllint 1.38.0: https://github.com/adrienverge/yamllint/releases/tag/v1.38.0; https://yamllint.readthedocs.io/en/stable/configuration.html; yamllint --help"
+      ops:
+        "lint": [-f, parsable, -c, '{config}', '{files}']
+operations:
+  "lint": {rest: true, files: many}
+usage: {exit: [2], pattern: "^usage: yamllint"}
+errors: {stream: stderr}
+read:
+  lint:
+    files: scope
+    writes:
+      config: {file: yamllint.yaml, text: "rules:\n  key-duplicates: enable\n"}
+    exit: {ok: [0], found: [1]}
+    lines:
+      - pattern: '^(?P<path>[^:]+):(?P<line>[0-9]+):(?P<column>[0-9]+): \[(?:error|warning)\] (?P<message>.*) \((?P<code>[a-z-]+)\)$'
+
+# Forge's pinned copy (§17): where it is downloaded from.
+provision:
+  # on the agent's PATH only where the project uses it itself (06.101): a project that configures yamllint
+  expose:
+    when: {files: [.yamllint, .yamllint.yaml, .yamllint.yml]}
+  version: "1.38.0"
+  package:
+    from: pypi
+    name: "yamllint"

@@ -1,0 +1,12 @@
+description: "TOML files read as TOML: no syntax error and no key defined twice."
+scope: {files: ["**/*.toml"]}
+enforce:
+  - run:
+      phase: lint
+      whole: {tool: taplo, op: check}
+tests:
+  match:
+    - files: {config.toml: "name = \"app\"\nname = \"other\"\n"}
+    - files: {conf/app.toml: "[server\nport = 1\n"}
+  no_match:
+    - files: {config.toml: "name = \"app\"\n\n[server]\nport = 1\n"}

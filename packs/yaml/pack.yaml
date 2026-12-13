@@ -1,0 +1,3 @@
+description: YAML files, checked to read as YAML.
+when:
+  files: ["**/*.yaml", "**/*.yml"]
