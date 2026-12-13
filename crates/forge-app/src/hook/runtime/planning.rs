@@ -260,4 +260,9 @@ impl forge_model::ToolConfigs for ToolsConfigured<'_> {
         }
         configured
     }
+
+    fn project_configures(&self, tool: &forge_core::ids::ToolId, unit_dir: &str) -> bool {
+        // what setups ask (05.68): a session proposes none, so nothing is recorded for its plan's check
+        self.specs.get(tool).is_some_and(|s| forge_tools::config::location(s, self.root, unit_dir).is_some())
+    }
 }

@@ -4,14 +4,9 @@ when:
   all:
     - rules:
         - python/lint
+    # no ruff config applies here, the unit's own or one above it: a member under a root [tool.ruff] gets none
     - not:
-        any:
-          - files:
-              - ruff.toml
-              - .ruff.toml
-          - key:
-              file: pyproject.toml
-              at: tool.ruff
+        configured: [ruff]
 actions:
   - template: {file: ruff.toml, template: ruff.toml}
     what: create ruff.toml with Forge's starting settings

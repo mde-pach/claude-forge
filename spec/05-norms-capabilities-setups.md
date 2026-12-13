@@ -318,7 +318,8 @@ setup is decided `off` in `forge.yaml` with the person's reason.
 
 - **05.66** A setup is proposed only at project level, by `forge apply`, in the setup stage.
 - **05.67** A setup is open in a unit when its pack is active there, its decision is not `off`, its
-  `when` holds in that unit (judged per unit, like every item), and at least one of its actions has
+  `when` holds in that unit (judged per unit, like every item; holding at the root does not open it in
+  the other units, since it writes their files), and at least one of its actions has
   something to do there; an action with nothing to do is left out of the
   proposal.
 - **05.68** A rule a person decided `personal` counts as not active in a setup's `when`.

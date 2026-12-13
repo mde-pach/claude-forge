@@ -14,7 +14,7 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::Value;
 
-use crate::ids::{EcosystemId, FactName, PackId, RoleName, RuleId, SourceName};
+use crate::ids::{EcosystemId, FactName, PackId, RoleName, RuleId, SourceName, ToolId};
 use crate::model::values::{DataFormat, Globs, KeyPath, Pattern, Places};
 
 /// When a condition or a fact is judged (spec 03).
@@ -274,6 +274,8 @@ pub enum Atom {
     Roles(Vec<RoleName>),
     /// One of the rules is active in the unit and decided `project` or undecided (setup sites only).
     Rules(Vec<RuleId>),
+    /// The project configures one of the tools for the unit (06.56, setup and norm sites only).
+    Configured(Vec<ToolId>),
     /// The environment variable is set, not empty, and matches (run time).
     Env {
         /// The variable.
@@ -317,6 +319,7 @@ impl Atom {
             Atom::Packs(_) => AtomKind::Packs,
             Atom::Roles(_) => AtomKind::Roles,
             Atom::Rules(_) => AtomKind::Rules,
+            Atom::Configured(_) => AtomKind::Configured,
             Atom::Env { .. } => AtomKind::Env,
             Atom::LocalFile { .. } => AtomKind::LocalFile,
         }
@@ -351,6 +354,8 @@ pub enum AtomKind {
     Roles,
     /// `rules`.
     Rules,
+    /// `configured`.
+    Configured,
     /// `env` (run).
     Env,
     /// `local_file` (run).
@@ -436,7 +441,7 @@ impl Site {
     /// Whether an atom of this kind may be written here (the Sites table; time is checked apart).
     pub fn allows(self, kind: AtomKind) -> bool {
         match kind {
-            AtomKind::Rules => matches!(self, Site::Norm | Site::Setup | Site::SetupAction),
+            AtomKind::Rules | AtomKind::Configured => matches!(self, Site::Norm | Site::Setup | Site::SetupAction),
             AtomKind::Packs | AtomKind::Roles => !matches!(self, Site::Signal | Site::Environment | Site::Library),
             AtomKind::Facts => self != Site::Library,
             _ => true,

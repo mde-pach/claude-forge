@@ -208,6 +208,7 @@ Combinators: `all: [Condition]`, `any: [Condition]`, `not: Condition`. A mapping
 | `packs` | list of pack id | plan | One of the packs is active in the unit. |
 | `roles` | list of role | plan | One of the roles matches a file of the unit. |
 | `rules` | list of rule id | plan | One of the rules is active in the unit and decided `project` or undecided (05.68); allowed only in a norm's, a setup's and a setup action's `when`. |
+| `configured` | list of tool id | plan | The project configures one of the tools for the unit: a config location of it (06.56) is found in the unit's directory or one above it; Forge's own layer does not count. Allowed only where `rules` is. |
 | `env` | `{var, matches?: regex}` | run | The variable is set, not empty, and its value matches. |
 | `local_file` | `{file, pattern?: regex}` | run | The file exists on this machine (git may ignore it) and a line matches. |
 

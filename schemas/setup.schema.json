@@ -216,6 +216,16 @@
           },
           "description": "One of the rules is active in the unit and decided `project` or undecided (norm and setup sites only)."
         },
+        "configured": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "description": "The project configures one of the tools for the unit: in its directory or one above it (06.56; norm and\nsetup sites only)."
+        },
         "env": {
           "anyOf": [
             {

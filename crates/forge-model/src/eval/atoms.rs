@@ -80,6 +80,9 @@ impl<'a, 'c> Judge<'a, 'c> {
             Atom::Packs(packs) => active_in(packs, |p| self.state.packs.get(p).is_some_and(|w| w.contains(unit))),
             Atom::Roles(roles) => self.roles(roles, unit),
             Atom::Rules(rules) => active_in(rules, |r| self.state.rules.get(r).is_some_and(|w| w.contains(unit))),
+            Atom::Configured(tools) => {
+                active_in(tools, |t| self.state.configured.get(t).is_some_and(|units| units.contains(&unit)))
+            }
             Atom::Env { var, matches } => machine.map_or(DEFERRED, |m| env(m, var, matches.as_ref())),
             Atom::LocalFile { file, pattern, places } => {
                 machine.map_or(DEFERRED, |m| self.local_file(m, file, pattern.as_ref(), self.places(places, unit)))

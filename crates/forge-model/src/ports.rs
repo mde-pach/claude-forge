@@ -120,6 +120,9 @@ impl RepoMemory for MemoryFile {
 pub trait ToolConfigs {
     /// Whether `tool` counts as configured for the unit at `unit_dir` (repository-relative, `""` at the root).
     fn configured(&self, tool: &forge_core::ids::ToolId, unit_dir: &str) -> bool;
+    /// Whether the project configures `tool` for the unit at `unit_dir`: a config location of it is found there or
+    /// in a directory above (06.56), Forge's own layer aside.
+    fn project_configures(&self, tool: &forge_core::ids::ToolId, unit_dir: &str) -> bool;
 }
 
 /// A plan built without the tool table (examples, the user level): every tool counts as configured.
@@ -128,6 +131,10 @@ pub struct EveryToolConfigured;
 
 impl ToolConfigs for EveryToolConfigured {
     fn configured(&self, _: &forge_core::ids::ToolId, _: &str) -> bool {
+        true
+    }
+
+    fn project_configures(&self, _: &forge_core::ids::ToolId, _: &str) -> bool {
         true
     }
 }

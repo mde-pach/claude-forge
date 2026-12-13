@@ -5,7 +5,7 @@
 
 mod scope;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use forge_core::ids::ToolId;
 use forge_packs::ids::{CapabilityId, CatalogueId, Decidable, PackId, RoleName, RuleId, SetupId};
@@ -79,6 +79,12 @@ impl<'c> Placement<'c> {
             Placement::Active { at, .. } => Some(at),
             Placement::Inactive(_) => None,
         }
+    }
+
+    /// Whether its own condition is not false in `unit` (it has none, or it holds or is unknown there), whatever
+    /// holding at the root carries elsewhere (03.3).
+    pub fn holds_in(&self, unit: UnitId) -> bool {
+        self.verdict(unit).is_none_or(|v| v.truth != Truth::False)
     }
 
     /// The verdict of its condition in a unit, when it has a condition.
@@ -378,7 +384,8 @@ impl<'f, 'c> Plan<'f, 'c> {
     ) -> Plan<'f, 'c> {
         let catalog = facts.catalog();
         let activation = Activation::compute(facts, decisions.project(), level);
-        let mut state = PlanState { packs: activation.active().clone(), rules: BTreeMap::new() };
+        let configured = configured_tools(facts, tools);
+        let mut state = PlanState { packs: activation.active().clone(), rules: BTreeMap::new(), configured };
         let placer = Placer { facts, activation: &activation, tools };
 
         // Rules and policies are one kind for `replaces` (02.22).
@@ -766,6 +773,31 @@ impl<'c> Placer<'_, 'c> {
 
 /// `placement` without the units where one of `tools` is outside its span (06.158); inactive, with the first miss,
 /// when none is left.
+/// For each tool a `configured` atom of a norm or setup names, the units the project configures it for (06.56).
+fn configured_tools<'c>(facts: &ProjectFacts<'c>, tools: &dyn ToolConfigs) -> BTreeMap<ToolId, BTreeSet<UnitId>> {
+    let catalog = facts.catalog();
+    let conditions = catalog
+        .setups()
+        .flat_map(|s| std::iter::once(&s.when).chain(s.actions.iter().map(|a| &a.when)))
+        .chain(catalog.packs().flat_map(|p| p.norms.iter().map(|n| &n.when)));
+    let named: BTreeSet<&ToolId> = conditions
+        .flat_map(|c| c.atoms())
+        .filter_map(|a| match a {
+            forge_packs::model::condition::Atom::Configured(tools) => Some(tools.iter()),
+            _ => None,
+        })
+        .flatten()
+        .collect();
+    let units = facts.units();
+    named
+        .into_iter()
+        .map(|t| {
+            let at = units.all().iter().filter(|u| tools.project_configures(t, u.dir())).map(|u| u.id()).collect();
+            (t.clone(), at)
+        })
+        .collect()
+}
+
 /// 04.132: an `unformatted` rule's scope in a unit leaves out the files of each formatter rule (one with a `format`
 /// run in effect there) active in that unit.
 fn leave_formatted<'c>(rules: &mut BTreeMap<RuleId, PlannedRule<'c>>) {

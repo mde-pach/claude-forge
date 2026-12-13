@@ -6,7 +6,9 @@
 mod atoms;
 
 use std::cell::RefCell;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
+
+use forge_core::ids::ToolId;
 use std::fmt;
 
 use forge_packs::ids::{FactName, PackId, RoleName, RuleId};
@@ -240,9 +242,12 @@ pub struct PlanState {
     pub packs: BTreeMap<PackId, Where>,
     /// Each rule active and binding the project, with its units.
     pub rules: BTreeMap<RuleId, Where>,
+    /// Each tool a `configured` atom names, with the units the project configures it for (06.56).
+    pub configured: BTreeMap<ToolId, BTreeSet<UnitId>>,
 }
 
-static NO_STATE: PlanState = PlanState { packs: BTreeMap::new(), rules: BTreeMap::new() };
+static NO_STATE: PlanState =
+    PlanState { packs: BTreeMap::new(), rules: BTreeMap::new(), configured: BTreeMap::new() };
 
 /// Judges conditions: the project facts, the moment, and the plan state known so far. Build one with
 /// [`ProjectFacts::judge`] (facts and activation), or [`crate::Plan::judge`] / [`crate::Plan::judge_at_run`].

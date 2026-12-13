@@ -115,6 +115,46 @@ fn s05_67_a_setup_is_open_where_it_holds_and_shows_only_actions_with_something_t
 }
 
 #[test]
+fn s05_67_c_a_setup_holding_at_the_root_writes_only_in_the_units_where_it_holds() {
+    let p = Project::new();
+    p.pack(&units_pack());
+    p.pack(&Pack::new("acme").setup(
+        "conf",
+        json!({"title": "Conf", "when": {"files": ["conf.toml"]},
+               "actions": [{"toml": {"file": "conf.toml", "table": "acme", "keys": {"extra": "on"}}, "what": "add acme.extra"}]}),
+    ));
+    unit(&p, "web");
+    p.file("conf.toml", "[acme]\n").commit("init");
+
+    p.apply();
+
+    // the root's conf.toml opened it at the root, not in web/, which has none to edit
+    p.assert_file_has("conf.toml", "extra = \"on\"");
+    p.assert_absent("web/conf.toml");
+}
+
+#[test]
+fn s05_67_d_a_setup_for_a_tool_the_project_configures_above_the_unit_is_not_open_there() {
+    let p = Project::new();
+    p.pack(&units_pack());
+    let mut gg = forge_tests::gg::gg();
+    gg["config"] = json!({"locations": [{"file": "gg.toml"}]});
+    p.pack(&Pack::new("acme").tool("gg", gg).setup(
+        "gg-config",
+        json!({"title": "gg", "when": {"not": {"configured": ["gg"]}},
+               "actions": [{"template": {"file": "gg.toml", "template": "gg.toml"}, "what": "create gg.toml"}]}),
+    ).file("setups/gg-config/gg.toml", "forge = true\n"));
+    unit(&p, "web");
+    p.file("gg.toml", "root = true\n").commit("init");
+
+    p.apply();
+
+    // web/ reads the root's gg.toml from above: a file of its own would shadow it
+    p.assert_absent("web/gg.toml");
+    assert_eq!(p.read("gg.toml"), "root = true\n");
+}
+
+#[test]
 fn s05_68_a_personal_rule_counts_as_not_active_in_a_setup_when() {
     let p = Project::new();
     p.file("app.txt", "x\n");

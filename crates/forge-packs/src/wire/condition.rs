@@ -44,6 +44,9 @@ pub(crate) struct Condition {
     pub(crate) roles: Option<Vec<String>>,
     /// One of the rules is active in the unit and decided `project` or undecided (norm and setup sites only).
     pub(crate) rules: Option<Vec<String>>,
+    /// The project configures one of the tools for the unit: in its directory or one above it (06.56; norm and
+    /// setup sites only).
+    pub(crate) configured: Option<Vec<String>>,
     /// The environment variable is set, not empty, and matches (run time).
     pub(crate) env: Option<EnvAtom>,
     /// The file exists on this machine and a line matches (run time).

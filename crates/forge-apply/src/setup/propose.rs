@@ -314,7 +314,8 @@ fn proposals(
         let mut proposing =
             Proposing { overlay, what: Vec::new(), whys: Vec::new(), commands: Vec::new(), waiting: Vec::new() };
         let before = notes.len();
-        for unit in at.units(plan.facts().units()) {
+        // 05.69: only where its own `when` holds; holding at the root does not carry it to the other units
+        for unit in at.units(plan.facts().units()).filter(|u| planned.placement.holds_in(*u)) {
             notes.extend(proposing.unit(plan, setup, unit, runner).err());
         }
         if notes.len() > before {

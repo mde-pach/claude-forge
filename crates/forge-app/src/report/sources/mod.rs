@@ -85,6 +85,7 @@ pub(crate) fn atom_text(atom: &Atom) -> String {
         Atom::Packs(p) => list(p),
         Atom::Roles(r) => list(r),
         Atom::Rules(r) => list(r),
+        Atom::Configured(t) => list(t),
         Atom::Env { var, matches } => match matches {
             Some(m) => format!("{var} /{m}/"),
             None => var.clone(),

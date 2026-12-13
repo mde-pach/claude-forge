@@ -351,4 +351,8 @@ impl forge_model::ToolConfigs for ToolsConfigured<'_> {
     fn configured(&self, tool: &forge_core::ids::ToolId, unit_dir: &str) -> bool {
         self.specs.get(tool).is_none_or(|s| forge_tools::config::configured(s, self.root, unit_dir))
     }
+
+    fn project_configures(&self, tool: &forge_core::ids::ToolId, unit_dir: &str) -> bool {
+        self.specs.get(tool).is_some_and(|s| forge_tools::config::location(s, self.root, unit_dir).is_some())
+    }
 }
