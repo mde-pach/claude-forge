@@ -70,7 +70,7 @@
 ### Dependencies
 
 - **03.24** A unit's dependencies are read from its dependency sources in rank order; within a file the last declaration of a name wins; across sources the first stays, unless the later source has `replaces: true`.
-- **03.25** A version is resolved from the project root's locks in rank order, the first lock holding the package winning; without one, it is the lowest version the declaration allows.
+- **03.25** A version is resolved from the project root's locks in rank order, the first lock holding the package winning. Without one, a dependency is the range its declaration allows, in every ecosystem and for the language too (`requires-python`, Python classifiers from the lowest to the highest named): a `dep` condition's version range holds only where every version the declaration allows is in it (`mypy>=1.10` is not in `<2.0.0`; `mypy>=1.10,<2` is), and an exact declaration is its version. Where a version is shown, it is the lock's, the exact one, or the declared range.
 - **03.26** A version that cannot be read (`workspace:*`, a URL) satisfies every range.
 - **03.27** Package names are compared as the ecosystem's `names` code normalises them.
 - **03.28** A manifest of a `strict` source that does not parse at the root unit is an error for every command that plans.

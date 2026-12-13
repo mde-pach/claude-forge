@@ -44,6 +44,27 @@ impl std::fmt::Display for DepVersion {
     }
 }
 
+impl Dependency {
+    /// Whether it is certainly in `range` (03.25): its locked or exact version is; a declared range is when every
+    /// version it allows is; an unreadable version is in every range (03.26).
+    pub fn within(&self, range: &VersionRange) -> bool {
+        match &self.declared {
+            Some(declared) => declared.within(range),
+            None => self.version.satisfies(range),
+        }
+    }
+
+    /// Whether it may be in `range` (06.158): some version its declared range allows is, else as [`within`].
+    ///
+    /// [`within`]: Dependency::within
+    pub fn may_be(&self, range: &VersionRange) -> bool {
+        match &self.declared {
+            Some(declared) => declared.allows_any(range),
+            None => self.version.satisfies(range),
+        }
+    }
+}
+
 /// Where a version came from.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum VersionSource {

@@ -148,6 +148,48 @@ fn s05_107_e_a_mypy_project_type_checks_with_its_mypy_and_is_pointed_to_ty() {
 }
 
 #[test]
+fn s05_107_l_a_declared_range_is_on_an_old_release_only_where_it_allows_nothing_newer() {
+    // mypy's tool file moves 1.0.0 to before 2.0.0 to 2.0.0; no lock: the declaration decides (03.25)
+    let project = |mypy: &str| {
+        let p = Project::new();
+        p.file(
+            "pyproject.toml",
+            &format!(
+                "[project]\nname = \"app\"\nversion = \"0.1.0\"\n\n[dependency-groups]\ndev = [\"{mypy}\"]\n\n[tool.mypy]\nstrict = true\n"
+            ),
+        );
+        p.file("app.py", "x: int = 1\n");
+        p.apply();
+        p
+    };
+    let norms = ".claude/rules/forge-python-mypy.md";
+    let on_1 = "This project uses mypy 1.0.0 to before 2.0.0";
+
+    // it allows mypy 2: nothing says it is on mypy 1
+    project("mypy>=1.10").assert_file_lacks(norms, on_1);
+    // it keeps to mypy 1, or pins a mypy 1 release
+    project("mypy>=1.10,<2").assert_file_has(norms, on_1);
+    project("mypy==1.16.1").assert_file_has(norms, on_1);
+}
+
+#[test]
+fn s05_107_m_the_language_range_is_read_as_a_whole_like_any_dependency() {
+    // python-eol holds for a Python before 3.11; requires-python is a range like any other (03.25)
+    let project = |requires: &str| {
+        let p = Project::new();
+        p.file(
+            "pyproject.toml",
+            &format!("[project]\nname = \"app\"\nversion = \"0.1.0\"\nrequires-python = \"{requires}\"\n"),
+        );
+        p.file("app.py", "x: int = 1\n");
+        p
+    };
+
+    project(">=3.8,<3.11").forge(["status"]).success().stdout_has("(claude-forge use migrate-python-eol)");
+    project(">=3.8").forge(["status"]).success().stdout_lacks("(claude-forge use migrate-python-eol)");
+}
+
+#[test]
 fn s05_107_f_a_prisma_release_candidate_of_the_next_major_gets_no_prisma_7_norm_and_prisma_6_gets_the_move() {
     // npm's `latest` for prisma is a Prisma 8 release candidate: a version range admits it unless capped (`<8.0.0-0`)
     let rc = Project::new();

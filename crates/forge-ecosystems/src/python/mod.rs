@@ -65,18 +65,27 @@ fn requirements_file(input: &FormInput<'_>) -> Vec<Declared> {
     input.value.as_str().map(requirements_lines).unwrap_or_default().into_iter().map(declared).collect()
 }
 
-/// The language as a dependency (06.158): `python`, at the lowest version the project says it runs on.
+/// The language as a dependency (06.158): `python`, the versions the project says it runs on.
 const LANGUAGE: &str = "python";
 
 /// Form `python-requires`: a PEP 440 specifier of the Python the project runs on (`requires-python`,
-/// `python_requires`), as the dependency `python` at its lowest version.
+/// `python_requires`), as the dependency `python` in that range.
 fn python_requires(input: &FormInput<'_>) -> Vec<Declared> {
     let Some(spec) = input.value.as_str() else { return Vec::new() };
-    vec![Declared { name: LANGUAGE.to_owned(), version: requirements::pep440_lowest(spec), range: None }]
+    vec![language(spec)]
+}
+
+/// The dependency `python` a PEP 440 specifier declares: its lowest version and its range.
+fn language(spec: &str) -> Declared {
+    Declared {
+        name: LANGUAGE.to_owned(),
+        version: requirements::pep440_lowest(spec),
+        range: requirements::pep440_range(spec),
+    }
 }
 
 /// Form `python-classifiers`: trove classifiers (a list, or one per line), as the dependency `python` at the lowest
-/// `Programming Language :: Python :: <version>` they name; nothing without one.
+/// `Programming Language :: Python :: <version>` they name, in the range up to the highest; nothing without one.
 fn python_classifiers(input: &FormInput<'_>) -> Vec<Declared> {
     let lines: Vec<&str> = match input.value {
         Value::Array(a) => a.iter().filter_map(Value::as_str).collect(),
@@ -96,21 +105,29 @@ fn setup_py_python(input: &FormInput<'_>) -> Vec<Declared> {
     });
     let Some(text) = input.value.as_str() else { return Vec::new() };
     if let Some(c) = REQUIRES.captures(text) {
-        return vec![Declared { name: LANGUAGE.to_owned(), version: requirements::pep440_lowest(&c[1]), range: None }];
+        return vec![language(&c[1])];
     }
     lowest_named(CLASSIFIER.captures_iter(text).filter_map(|c| c.get(1)).map(|m| m.as_str()))
 }
 
-/// The lowest of `versions` (`2.7`, `3`; anything else skipped) as the dependency `python`.
+/// `versions` (`2.7`, `3`; anything else skipped) as the dependency `python`: at the lowest, in the range from it
+/// to the highest's last release (`3.6` → before `3.7.0`, `3` → before `4.0.0`).
 fn lowest_named<'a>(versions: impl Iterator<Item = &'a str>) -> Vec<Declared> {
-    let lowest = versions
+    let named: Vec<(&str, forge_core::version::Version)> = versions
         .filter(|v| v.starts_with(|c: char| c.is_ascii_digit()))
-        .filter_map(forge_core::version::Version::coerce)
-        .min();
-    lowest
-        .map(|v| Declared { name: LANGUAGE.to_owned(), version: DepVersion::coerce(&v.to_string()), range: None })
-        .into_iter()
-        .collect()
+        .filter_map(|v| Some((v, forge_core::version::Version::coerce(v)?)))
+        .collect();
+    let (Some((_, low)), Some((text, high))) =
+        (named.iter().min_by(|a, b| a.1.cmp(&b.1)), named.iter().max_by(|a, b| a.1.cmp(&b.1)))
+    else {
+        return Vec::new();
+    };
+    let below = match text.split('.').count() {
+        1 => format!("{}.0.0", high.major() + 1),
+        _ => format!("{}.{}.0", high.major(), high.minor() + 1),
+    };
+    let range = forge_core::version::VersionRange::parse(&format!(">={low} <{below}")).ok();
+    vec![Declared { name: LANGUAGE.to_owned(), version: DepVersion::coerce(&low.to_string()), range }]
 }
 
 /// Form `constraints`: name → a Poetry or Pipenv constraint.

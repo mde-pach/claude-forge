@@ -135,8 +135,8 @@ pub enum NotInEffect<'c> {
 pub struct SpanMiss<'c> {
     /// The tool, or the dependency a tool needs (`needed_by`).
     pub tool: &'c str,
-    /// The unit's version of it.
-    pub version: forge_core::version::Version,
+    /// The unit's version of it, as its lock or declaration gives it (`5.0.0`, `<5.7.0`).
+    pub version: String,
     /// The first version the tool file covers.
     pub from: &'c forge_core::version::Version,
     /// The first version past what it covers; `None`: every later one.
@@ -783,12 +783,12 @@ fn within_spans<'c>(facts: &ProjectFacts<'c>, placement: &mut Placement<'c>, too
 fn outside_span<'c>(facts: &ProjectFacts<'c>, tool: &'c ToolId, unit: UnitId) -> Option<SpanMiss<'c>> {
     let catalog = facts.catalog();
     let spec = catalog.tool(tool)?;
-    // the tools it needs (a language) first: below their floor, it does not apply at all
+    // the tools it needs (a language) first: where it can be none from their floor on, it does not apply at all
     let needed = spec.needs.iter().find_map(|n| {
-        let version = dep_version(facts, unit, &n.ecosystem, &n.name)?;
-        (version < n.from).then(|| SpanMiss {
+        let dep = dep_of(facts, unit, &n.ecosystem, &n.name)?;
+        (!dep.may_be(&from_on(&n.from, None)?)).then(|| SpanMiss {
             tool: &n.name,
-            version,
+            version: shown(dep),
             from: &n.from,
             to: None,
             needed_by: Some(&spec.id),
@@ -800,14 +800,11 @@ fn outside_span<'c>(facts: &ProjectFacts<'c>, tool: &'c ToolId, unit: UnitId) ->
     }
     let spans = &spec.versions.as_ref()?.spans;
     let (first, last) = (spans.first()?, spans.last()?);
-    let version = unit_version(facts, spec, unit)?;
-    let covered = version >= first.from && last.to.as_ref().is_none_or(|to| version < *to);
-    // a declared range no lock resolves is inside when it allows a version of the span: it installs the newest
-    let allowed = declared_allows(facts, spec, unit, &first.from, last.to.as_ref());
-    let covered = covered || allowed;
-    (!covered).then(|| SpanMiss {
+    let span = from_on(&first.from, last.to.as_ref())?;
+    let dep = tool_dep(facts, spec, unit)?;
+    (!dep.may_be(&span)).then(|| SpanMiss {
         tool: tool.as_str(),
-        version,
+        version: shown(dep),
         from: &first.from,
         to: last.to.as_ref(),
         needed_by: None,
@@ -832,20 +829,19 @@ fn within_codes<'c>(
         let mut found = None;
         for check in checks.iter().flatten() {
             let spec = catalog.tool(&check.tool)?;
-            let version = unit_version(facts, spec, unit)?;
+            let dep = tool_dep(facts, spec, unit)?;
             let too_new: Vec<(&'c str, &'c forge_core::version::Version)> = check
                 .codes
                 .iter()
                 .map(|c| {
                     let since = spec.codes.since.get(c)?;
-                    let older = version < *since && !declared_allows(facts, spec, unit, since, None);
-                    older.then_some((c.as_str(), since))
+                    (!dep.may_be(&from_on(since, None)?)).then_some((c.as_str(), since))
                 })
                 .collect::<Option<_>>()?;
             let (_, from) = *too_new.first()?;
             found = Some(SpanMiss {
                 tool: spec.id.as_str(),
-                version,
+                version: shown(dep),
                 from,
                 to: None,
                 needed_by: None,
@@ -863,44 +859,38 @@ fn within_codes<'c>(
     }
 }
 
-/// Whether the unit's dependency on `tool`'s package, no lock resolving it, declares a range that allows a version
-/// from `from` (to before `to`): it installs the newest it allows (06.158).
-fn declared_allows(
-    facts: &ProjectFacts<'_>,
+/// The unit's dependency on one of `tool`'s packages; `None` when it has none.
+fn tool_dep<'f>(
+    facts: &'f ProjectFacts<'_>,
     tool: &forge_packs::model::support::Tool,
     unit: UnitId,
+) -> Option<&'f crate::deps::Dependency> {
+    tool.packages.iter().find_map(|(eco, name)| dep_of(facts, unit, eco, name))
+}
+
+/// A unit's dependency `name` of `ecosystem`; `None` without one.
+fn dep_of<'f>(
+    facts: &'f ProjectFacts<'_>,
+    unit: UnitId,
+    ecosystem: &forge_packs::ids::EcosystemId,
+    name: &str,
+) -> Option<&'f crate::deps::Dependency> {
+    facts.deps(unit).of(ecosystem)?.get(&facts.normalise(ecosystem, name))
+}
+
+/// The releases from `from` (to before `to`), as a range.
+fn from_on(
     from: &forge_core::version::Version,
     to: Option<&forge_core::version::Version>,
-) -> bool {
+) -> Option<forge_core::version::VersionRange> {
     let text = match to {
         Some(to) => format!(">={from} <{to}"),
         None => format!(">={from}"),
     };
-    let Ok(span) = forge_core::version::VersionRange::parse(&text) else { return false };
-    tool.packages.iter().any(|(eco, name)| {
-        let dep = facts.deps(unit).of(eco).and_then(|d| d.get(&facts.normalise(eco, name)));
-        dep.and_then(|d| d.declared.as_ref()).is_some_and(|r| r.allows_any(&span))
-    })
+    forge_core::version::VersionRange::parse(&text).ok()
 }
 
-/// The version a unit's dependency on `tool`'s package resolves to (03.25); `None` without one, or unreadable.
-fn unit_version(
-    facts: &ProjectFacts<'_>,
-    tool: &forge_packs::model::support::Tool,
-    unit: UnitId,
-) -> Option<forge_core::version::Version> {
-    tool.packages.iter().find_map(|(eco, name)| dep_version(facts, unit, eco, name))
-}
-
-/// The version a unit's dependency `name` of `ecosystem` resolves to; `None` without one, or unreadable.
-fn dep_version(
-    facts: &ProjectFacts<'_>,
-    unit: UnitId,
-    ecosystem: &forge_packs::ids::EcosystemId,
-    name: &str,
-) -> Option<forge_core::version::Version> {
-    match &facts.deps(unit).of(ecosystem)?.get(&facts.normalise(ecosystem, name))?.version {
-        crate::deps::DepVersion::Known(v) => Some(v.clone()),
-        crate::deps::DepVersion::Unreadable => None,
-    }
+/// A dependency's version as a span reason names it: its declared range, else its version.
+fn shown(dep: &crate::deps::Dependency) -> String {
+    dep.declared.as_ref().map_or_else(|| dep.version.to_string(), ToString::to_string)
 }

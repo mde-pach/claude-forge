@@ -313,8 +313,9 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 - **06.158** A tool's **span** is what its ranges cover, from the first range's `from` to the last's `to` (open: every
   later version). A unit's version of a tool, at plan time, is the version its dependency on the tool's package
   (`packages`) resolves to (03.25); a unit that does not depend on it, or whose version cannot be read, is inside.
-  A dependency no lock resolves is inside when its declared range allows a version of the span: `isort>=5` installs
-  the newest isort, so it is inside a span from 5.7.0 although its lowest version is 5.0.0.
+  A dependency no lock resolves is inside when its declared range allows a version of the span (`isort>=5` is inside
+  a span from 5.7.0), and below a `needs` floor only where it allows no version from it (`requires-python >=3.8` is
+  not below 3.0.0).
   Every rule that runs the tool or names it (`tools`), its fix with it, every norm that names it (`tools`), and
   every setup that adds or runs it (`add`, `operation`), is inactive in the units outside the span; inactive everywhere, its reason is `the project's <tool> is <version>;
   Forge covers <from> and later` (`… <from> to before <to>`). A tool's `needs` widen it: where a unit's version of a
@@ -378,7 +379,7 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   a config naming it; `forge apply` and `forge status` say once per tool `<tool> <version>: <n> of Forge's codes need
   a newer <tool>, left out of its config: <code> ≥ <since>, …`. A rule whose every enforcement is a tool's codes, all
   newer than a unit's version of the tool (its dependency on the tool's package; a declared range that allows
-  `<since>` or later has the code, as 06.158 reads a range), is inactive there with the reason
+  `<since>` or later may have the code, as 06.158 reads a range), is inactive there with the reason
   `the project's <tool> is <version>; <code> needs <tool> <since> or later` (06.158).
 - **06.53** An audit that is refused with `code-too-new` is `unavailable` with the `code-too-new` text alone: neither
   `forge apply` nor `forge status` shows a configuration snippet for it (no text of the tool's settings, such as the

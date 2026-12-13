@@ -118,6 +118,12 @@ impl VersionRange {
         self.range.min_version().map(Version)
     }
 
+    /// Whether every version in the range is in `other`; conservative where `other` is a union (`1.x || 3.x`): a
+    /// range covered only by the union's parts together counts as not within.
+    pub fn within(&self, other: &VersionRange) -> bool {
+        self.range.difference(&other.range).is_none()
+    }
+
     /// Whether some version is in both ranges.
     pub fn allows_any(&self, other: &VersionRange) -> bool {
         self.range.allows_any(&other.range)

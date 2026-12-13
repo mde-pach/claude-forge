@@ -294,12 +294,20 @@ fn s06_158_c_a_tool_that_needs_a_newer_language_than_the_project_s_is_set_aside(
         p
     };
 
-    let old = project("[project]\nname = \"app\"\nversion = \"1\"\nrequires-python = \">=2.7\"\n");
+    let old = project("[project]\nname = \"app\"\nversion = \"1\"\nrequires-python = \">=2.7,<3\"\n");
     old.check_all().success().no_finding("t/no-todo");
-    old.forge(["status"]).stdout_has("the project's python is 2.7.0; Forge's gg needs 3.0.0 and later");
+    old.forge(["status"]).stdout_has("the project's python is >=2.7.0 <3.0.0; Forge's gg needs 3.0.0 and later");
 
+    // classifiers name 2.7 and 3.6: the range reaches Python 3, so gg applies (03.25); 2.7 alone does not
     let classifiers = "[project]\nname = \"app\"\nversion = \"1\"\nclassifiers = [\"Programming Language :: Python :: 2.7\", \"Programming Language :: Python :: 3.6\"]\n";
-    project(classifiers).check_all().no_finding("t/no-todo");
+    project(classifiers).check_all().has_finding("t/no-todo");
+    let python_2 =
+        "[project]\nname = \"app\"\nversion = \"1\"\nclassifiers = [\"Programming Language :: Python :: 2.7\"]\n";
+    project(python_2).check_all().no_finding("t/no-todo");
+    // a requires-python that allows Python 3 too is not below gg's floor
+    project("[project]\nname = \"app\"\nversion = \"1\"\nrequires-python = \">=2.7\"\n")
+        .check_all()
+        .has_finding("t/no-todo");
 
     project("[project]\nname = \"app\"\nversion = \"1\"\nrequires-python = \">=3.10\"\n")
         .check_all()

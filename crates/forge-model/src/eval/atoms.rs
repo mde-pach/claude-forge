@@ -116,7 +116,7 @@ impl<'a, 'c> Judge<'a, 'c> {
     /// The first of the dependencies named in the places that is in `range`, else the first named.
     fn dep(&self, of: &DepOf, names: &[String], range: Option<&VersionRange>, places: Vec<UnitId>) -> (Truth, Seen) {
         let found: Vec<&Dependency> = places.into_iter().flat_map(|u| self.named(of, names, u)).collect();
-        let in_range = found.iter().find(|d| range.is_none_or(|r| d.version.satisfies(r)));
+        let in_range = found.iter().find(|d| range.is_none_or(|r| d.within(r)));
         match in_range.or(found.first()) {
             None => (Truth::False, Seen::NoDependency),
             Some(d) => {
