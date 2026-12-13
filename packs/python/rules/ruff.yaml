@@ -15,6 +15,19 @@ enforce:
               - ARG001
             "**/views/*.py":
               - ARG001
+            # a test takes the pytest fixtures it requests by name, used or only for their effect (ruff cannot tell)
+            "**/tests/**":
+              - ARG001
+              - ARG002
+            "**/test_*.py":
+              - ARG001
+              - ARG002
+            "**/*_test.py":
+              - ARG001
+              - ARG002
+            "**/conftest.py":
+              - ARG001
+              - ARG002
 tests:
   match:
     - files:
