@@ -196,23 +196,40 @@ fn python_app() -> Project {
     p
 }
 
-/// A virtual environment at `.venv` with the project installed in it, editable.
-fn install_in_venv(p: &Project) {
-    p.uv(["venv", "--quiet", "--python", "3.12", ".venv"]).run().success();
-    p.uv(["pip", "install", "--quiet", "--python", ".venv", "-e", "."]).run().success();
+/// A virtual environment at `dir` with the project installed in it, editable.
+fn install_in_venv(p: &Project, dir: &str) {
+    make_venv(p, dir);
+    p.uv(["pip", "install", "--quiet", "--python", dir, "-e", "."]).run().success();
+}
+
+/// An empty virtual environment at `dir`.
+fn make_venv(p: &Project, dir: &str) {
+    p.uv(["venv", "--quiet", "--python", "3.12", dir]).run().success();
+}
+
+/// What `line` prints in the agent's shell: `CLAUDE_ENV_FILE` run first, as Claude Code runs it before each command.
+fn in_shell(p: &Project, line: &str) -> String {
+    let run = p
+        .program("sh")
+        .arg("-c")
+        .arg(format!(". \"$CLAUDE_ENV_FILE\"; {line}"))
+        .from_agent()
+        .env("CLAUDE_ENV_FILE", p.env_file().display().to_string())
+        .run();
+    run.success().stdout.trim().to_owned()
 }
 
 #[test]
 fn s09_114_a_the_projects_environment_is_activated_in_the_shell() {
     let p = python_app();
-    install_in_venv(&p);
+    install_in_venv(&p, ".venv");
 
     let context = p.session().session_start("startup").context().unwrap_or_default();
 
-    let env = fs::read_to_string(p.env_file()).unwrap_or_default();
-    assert!(env.lines().any(|l| l.starts_with("export PATH=") && l.ends_with("/.venv/bin:$PATH")), "{env}");
-    assert!(env.lines().any(|l| l.starts_with("export VIRTUAL_ENV='") && l.ends_with("/.venv'")), "{env}");
     assert!(context.contains("The project's environment `.venv` is activated in the shell"), "{context}");
+    let venv = p.path(".venv");
+    assert_eq!(in_shell(&p, "echo \"$VIRTUAL_ENV\""), venv.display().to_string());
+    assert_eq!(in_shell(&p, "command -v python"), venv.join("bin/python").display().to_string());
 }
 
 #[test]
@@ -221,29 +238,34 @@ fn s09_114_b_without_an_environment_the_agent_asks_before_making_one() {
 
     let context = p.session().session_start("startup").context().unwrap_or_default();
 
-    let env = fs::read_to_string(p.env_file()).unwrap_or_default();
-    assert!(!env.contains("VIRTUAL_ENV"), "{env}");
+    assert_eq!(in_shell(&p, "echo \"$VIRTUAL_ENV\""), "");
     assert!(
-        context.contains("No environment with this project's PyPI packages installed was found: ask the user"),
+        context.contains(
+            "No environment with this project's PyPI packages installed was found: ask the user before creating one \
+             or installing into one. Once one holds the project, the shell activates it before the next command."
+        ),
         "{context}"
     );
 }
 
 #[test]
-fn s09_115_an_environment_made_during_the_session_is_activated_after_the_command() {
+fn s09_115_an_environment_made_during_the_session_is_activated_before_the_next_command_whatever_its_name() {
     let p = python_app();
-    let s = p.session();
-    s.session_start("startup");
-    install_in_venv(&p);
+    p.session().session_start("startup");
+    let venv = p.path("env-a");
 
-    let cycle = s.bash_through("true");
-
-    let env = fs::read_to_string(p.env_file()).unwrap_or_default();
-    assert!(env.lines().any(|l| l.starts_with("export VIRTUAL_ENV='") && l.ends_with("/.venv'")), "{env}");
-    let told = cycle.post.context().unwrap_or_default();
-    assert!(told.contains("The project's environment `.venv` is activated in the shell"), "{told}");
-    // once activated, a later command does not activate it again
-    s.bash_through("true");
-    let again = fs::read_to_string(p.env_file()).unwrap_or_default();
-    assert_eq!(again.matches("VIRTUAL_ENV").count(), 1, "{again}");
+    // an environment the project is not installed in yet is not it
+    make_venv(&p, "env-a");
+    assert_eq!(in_shell(&p, "echo \"$VIRTUAL_ENV\""), "");
+    // installed: the next command runs in it, under whatever name it was given
+    p.uv(["pip", "install", "--quiet", "--python", "env-a", "-e", "."]).run().success();
+    assert_eq!(in_shell(&p, "echo \"$VIRTUAL_ENV\""), venv.display().to_string());
+    assert_eq!(in_shell(&p, "command -v python"), venv.join("bin/python").display().to_string());
+    // the shell's own variable naming it changes nothing: once, not twice, on PATH
+    let path = in_shell(&p, "export VIRTUAL_ENV=\"$VIRTUAL_ENV\"; . \"$CLAUDE_ENV_FILE\"; echo \"$PATH\"");
+    assert_eq!(path.matches("env-a/bin").count(), 1, "{path}");
+    // removed: the next command no longer runs in it
+    fs::remove_dir_all(&venv).expect("test setup");
+    let gone = in_shell(&p, "echo \"$VIRTUAL_ENV|$PATH\"");
+    assert!(!gone.contains("env-a"), "{gone}");
 }

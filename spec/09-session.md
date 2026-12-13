@@ -157,18 +157,25 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
   session line (11.42) after the launcher's note, if any. Reading the notes for it clears none of them. Without a
   launcher note and without such notes, SessionStart gives no message.
 - **09.114** For each ecosystem whose environment can be activated (03.71), the root unit's environment of it is
-  activated in the agent's shell: `export PATH=<root>/<bin>:$PATH` and `export <var>='<root>'` are appended to
-  `CLAUDE_ENV_FILE`, and the context says ``The project's environment `<place>` is activated in the shell (PATH
-  and <var>).`` (`<place>` relative to the repository root when inside it). The agent runs the project's commands (`pytest`,
-  `python manage.py`) as a developer does in an activated environment. When the root unit uses the ecosystem and
-  none of its environments is found (03.70), the context says `No environment with this project's <label>
-  packages installed was found: ask the user before creating one or installing into one.` (`<label>` the
-  ecosystem's label). An environment found that cannot
-  be activated (a manager's `launch`, a conda prefix) gives no line.
-- **09.115** While a session has no activated environment of an ecosystem 09.114 reported missing, after each Bash
-  command the hook looks again; once one is found, its lines of 09.114 are appended to the `CLAUDE_ENV_FILE` that
-  SessionStart was given, so the next command runs in it (an environment the person, or the agent once allowed,
-  just created).
+  activated in the agent's shell, and the context says ``The project's environment `<place>` is activated in the
+  shell (PATH and <var>).`` (`<place>` relative to the repository root when inside it). The agent runs the
+  project's commands (`pytest`, `python manage.py`) as a developer does in an activated environment. When the root
+  unit uses the ecosystem and none of its environments is found (03.70), the context says `No environment with this
+  project's <label> packages installed was found: ask the user before creating one or installing into one. Once one
+  holds the project, the shell activates it before the next command.` (`<label>` the ecosystem's label; the last
+  sentence only with `CLAUDE_ENV_FILE`). An environment found that cannot be activated (a manager's `launch`, a
+  conda prefix) gives no line. Without `CLAUDE_ENV_FILE`, the lines are `export PATH=<root>/<bin>:$PATH` and
+  `export <var>='<root>'` (09.28).
+- **09.115** With `CLAUDE_ENV_FILE`, SessionStart appends `eval "$('<forge>' activate 2>/dev/null)"`, which Claude
+  Code runs before each Bash command, when the root unit uses an ecosystem that can be activated. `forge activate`
+  (hidden) prints the lines that give the shell the environments found now: `export PATH='…'` with their `bin`
+  first and the directories it activated before taken out, `export <var>='<root>'`, and `unset <var>` for one it
+  activated before that is gone and the variable still names. It keeps what it found with what finding it read (the
+  directories a way lists or looks in, the paths tried, their package directories, the variables; 03.67) and the
+  session plan's key, in `<state>/<repo-id>/activation.json`; while their identities (size and modification time)
+  and the key are unchanged it plans nothing, else it finds the environments again. A variable naming an
+  environment it activated counts as unset. So an environment made during the session, whatever its name, is
+  activated before the first command after the project is installed in it, and one removed is deactivated.
 - **09.31** The hook removes this session's Bash snapshots older than the sweep budget and other sessions' stores
   untouched for longer than the session sweep budget.
 

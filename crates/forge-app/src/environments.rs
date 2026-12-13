@@ -5,7 +5,8 @@
 //!
 //! [`FactsUnits`]: crate::wiring::FactsUnits
 
-use std::collections::BTreeMap;
+use std::cell::RefCell;
+use std::collections::{BTreeMap, BTreeSet};
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -38,6 +39,18 @@ pub(crate) struct Finder<'a, 'c> {
     pub(crate) registry: &'a Registry,
     pub(crate) kept: &'a VersionCache,
     pub(crate) root: &'a Path,
+    /// What the lookups read.
+    pub(crate) read: RefCell<Read>,
+}
+
+/// What finding environments read (09.115): a change to one of these paths, or to one of these variables, can
+/// change what is found; nothing else can, but a manager's answer kept by its own inputs (03.68).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct Read {
+    /// The directories listed or looked in, the environments tried and their package directories.
+    pub(crate) paths: BTreeSet<PathBuf>,
+    /// The variables read.
+    pub(crate) vars: BTreeSet<String>,
 }
 
 impl Finder<'_, '_> {
@@ -173,7 +186,9 @@ impl Finder<'_, '_> {
         let Some(probed) = self.probe(eco, path) else {
             return false;
         };
-        let dirs: Vec<FileView> = probed.values.get("packages").into_iter().flatten().map(FileView::new).collect();
+        let packages: Vec<&String> = probed.values.get("packages").into_iter().flatten().collect();
+        self.read.borrow_mut().paths.extend(packages.iter().map(PathBuf::from));
+        let dirs: Vec<FileView> = packages.into_iter().map(FileView::new).collect();
         let held = (code.holding)(&dirs);
         let real = |p: &Path| std::fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf());
         let dir = real(&self.root.join(self.facts.units().get(unit).dir()));
@@ -186,6 +201,19 @@ impl Finder<'_, '_> {
 
     /// The paths a way finds, in order, with how each was found.
     fn way(&self, unit: UnitId, way: &Way) -> Vec<(PathBuf, String)> {
+        let found = self.way_read(unit, way);
+        let mut read = self.read.borrow_mut();
+        match way {
+            Way::Var { name } => {
+                read.vars.insert(name.clone());
+            }
+            _ => read.paths.extend(self.up(unit)),
+        }
+        read.paths.extend(found.iter().map(|(p, _)| p.clone()));
+        found
+    }
+
+    fn way_read(&self, unit: UnitId, way: &Way) -> Vec<(PathBuf, String)> {
         let holding =
             |p: &Path, holds: &Option<String>| p.is_dir() && holds.as_ref().is_none_or(|h| p.join(h).is_file());
         match way {

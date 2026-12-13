@@ -123,10 +123,10 @@ fn flagged(spec: &Tool, resolved: &ResolvedTool, word: &str) -> Option<(String, 
 
 /// The identities (path, size, modification time) of `kept`: each path, and for a glob (a wildcard in its last
 /// segment) its directory and the files it matches; an absent path counts as absent.
-pub(crate) fn identities<S: AsRef<str>>(kept: &[S]) -> String {
+pub fn identities<S: AsRef<str>>(kept: &[S]) -> String {
     let id = |p: &Path| {
         std::fs::metadata(p)
-            .map(|m| format!("{}:{}:{}", p.display(), m.size(), m.mtime()))
+            .map(|m| format!("{}:{}:{}.{}", p.display(), m.size(), m.mtime(), m.mtime_nsec()))
             .unwrap_or_else(|_| format!("{}:-", p.display()))
     };
     let mut out = Vec::new();

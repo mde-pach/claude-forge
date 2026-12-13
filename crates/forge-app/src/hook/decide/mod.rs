@@ -111,40 +111,34 @@ pub(crate) trait Ports {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct Activations {
     /// Each environment activated.
-    pub active: Vec<Activated>,
+    pub active: Vec<crate::activate::Activated>,
     /// The ecosystems the root unit uses, with an activatable environment, and none found: id and label.
     pub missing: Vec<(String, String)>,
-}
-
-/// One environment activated (09.114).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct Activated {
-    /// Its ecosystem.
-    pub ecosystem: String,
-    /// Where it is, from the repository root when inside it.
-    pub place: String,
-    /// The variable naming it.
-    pub var: String,
-    /// Its export lines.
-    pub exports: Vec<String>,
+    /// The line that activates them again before each command (09.115); none without an activatable ecosystem.
+    pub each_command: Option<String>,
 }
 
 impl Activations {
-    /// The export lines and the context lines.
-    pub(crate) fn lines(&self) -> (Vec<String>, Vec<String>) {
-        let mut exports = Vec::new();
+    /// The export lines and the context lines; `given`: a `CLAUDE_ENV_FILE` runs the line of 09.115 before each
+    /// command.
+    pub(crate) fn lines(&self, given: bool) -> (Vec<String>, Vec<String>) {
+        let exports = match (&self.each_command, given) {
+            (Some(line), true) => vec![line.clone()],
+            _ => self.active.iter().flat_map(crate::activate::Activated::exports).collect(),
+        };
         let mut told = Vec::new();
         for a in &self.active {
-            exports.extend(a.exports.iter().cloned());
             told.push(format!(
                 "The project's environment `{}` is activated in the shell (PATH and {}).",
                 a.place, a.var
             ));
         }
+        let later =
+            if given { " Once one holds the project, the shell activates it before the next command." } else { "" };
         for (_, label) in &self.missing {
             told.push(format!(
                 "No environment with this project's {label} packages installed was found: ask the user before \
-                 creating one or installing into one."
+                 creating one or installing into one.{later}"
             ));
         }
         (exports, told)
@@ -338,10 +332,6 @@ pub(crate) enum Effect {
     NormsTold(Vec<String>),
     /// Replace the rules told as not enforced (09.63).
     NotEnforced(BTreeMap<String, String>),
-    /// Wait for these ecosystems' environments, in this session's `CLAUDE_ENV_FILE` (09.115).
-    Await(Vec<String>),
-    /// Append the export lines to the awaited env file and wait only for the ecosystems left (09.115).
-    Activate(Vec<String>, Vec<String>),
     /// Append to the capability log.
     CapabilityLog(Vec<LogEntry>),
     /// Record a note.

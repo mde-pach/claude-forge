@@ -62,6 +62,9 @@ pub(crate) enum Command {
     /// Runs the agent's own call of a tool's executable, as Forge's launcher on the session's PATH does (06.102).
     #[command(hide = true)]
     Exec(ExecArgs),
+    /// The shell lines that activate the project's environments (09.115), run before each of the agent's commands.
+    #[command(hide = true)]
+    Activate,
 }
 
 /// `forge exec <tool> <name> [args…]`.

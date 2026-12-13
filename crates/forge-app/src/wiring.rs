@@ -132,6 +132,8 @@ pub struct FactsUnits {
     units: Vec<FactsUnit>,
     /// The units (by directory) where an ecosystem they use has no environment (03.70).
     missing: Vec<(String, String)>,
+    /// What finding their environments read (09.115).
+    read: crate::environments::Read,
 }
 
 impl FactsUnits {
@@ -147,9 +149,11 @@ impl FactsUnits {
     ) -> FactsUnits {
         let judge = plan.judge_at_run(machine);
         let (world, registry) = (ctx.world, ctx.registry);
-        let finder = Finder { facts: plan.facts(), judge: &judge, world, registry, kept, root };
+        let finder =
+            Finder { facts: plan.facts(), judge: &judge, world, registry, kept, root, read: Default::default() };
         let (environments, missing) = finder.all();
         let mut units = FactsUnits::build(plan.facts(), &judge, root, environments);
+        units.read = finder.read.into_inner();
         let units_of = plan.facts().units();
         units.missing =
             missing.into_iter().map(|(u, eco)| (units_of.get(u).dir().to_owned(), eco.to_string())).collect();
@@ -179,7 +183,7 @@ impl FactsUnits {
                 installed: installed.clone(),
             })
             .collect();
-        FactsUnits { units, missing: Vec::new() }
+        FactsUnits { units, missing: Vec::new(), read: Default::default() }
     }
 
     /// What `forge status` says of the units' environments (03.70): per unit and ecosystem, where it is and the way
@@ -211,6 +215,11 @@ impl FactsUnits {
     pub(crate) fn at_root(&self) -> (&[EnvironmentRecord], Vec<&str>) {
         let missing = self.missing.iter().filter(|(d, _)| d.is_empty()).map(|(_, eco)| eco.as_str()).collect();
         (&self.at("").environments, missing)
+    }
+
+    /// What finding the environments read (09.115).
+    pub(crate) fn read(&self) -> &crate::environments::Read {
+        &self.read
     }
 
     /// The environments of the unit at `dir` (03.70).

@@ -62,11 +62,8 @@ fn session_env(ctx: &Ctx<'_>, plan: &SessionPlan, effects: &mut Vec<Effect>) -> 
         ctx.ports.launch_dirs(&plan.exposed).iter().map(|d| format!("export PATH={}:$PATH", d.display())).collect();
     // 09.114: the project's environment activated, after the launchers so its own tools come first
     let activations = ctx.ports.activations();
-    let (activated, said) = activations.lines();
+    let (activated, said) = activations.lines(ctx.fixed.settings.env_file == EnvFile::Given);
     exports.extend(activated);
-    if !activations.missing.is_empty() && ctx.fixed.settings.env_file == EnvFile::Given {
-        effects.push(Effect::Await(activations.missing.iter().map(|(id, _)| id.clone()).collect()));
-    }
     let said = (!said.is_empty()).then(|| said.join("\n"));
     // 09.27: a personal layer is a variable when the tool reads one, else the option the agent passes.
     let mut options = Vec::new();

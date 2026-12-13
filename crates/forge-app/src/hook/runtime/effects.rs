@@ -10,7 +10,6 @@ use forge_core::output::Note;
 use super::{Live, types};
 use crate::hook::decide::{Effect, ReviewChange};
 use crate::hook::error::HookError;
-use crate::hook::store::Awaiting;
 
 /// Performs effects; the notes they make are returned for recording.
 pub(crate) fn perform(live: &Live<'_>, effects: Vec<Effect>) -> Vec<Note> {
@@ -50,16 +49,6 @@ fn perform_one(live: &Live<'_>, effect: Effect, notes: &mut Vec<Note>) -> Result
         Effect::Told(memory) => store.set_told(&memory)?,
         Effect::NormsTold(told) => store.add_norms_told(&told)?,
         Effect::NotEnforced(told) => store.set_not_enforced(&told)?,
-        Effect::Await(ecosystems) => {
-            if let Some(file) = world.env.claude_env_file() {
-                store.set_awaiting(&Awaiting { file, ecosystems })?;
-            }
-        }
-        Effect::Activate(lines, ecosystems) => {
-            let file = live.state.awaiting.file.clone();
-            append(&file, &lines)?;
-            store.set_awaiting(&Awaiting { file, ecosystems })?;
-        }
         Effect::CapabilityLog(entries) => {
             if let Some(p) = &scope.project {
                 CapabilityLog::new(&world.home, &p.repo).append(&entries).map_err(|e| {

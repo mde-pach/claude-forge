@@ -89,17 +89,6 @@ pub(crate) struct SessionState {
     pub norms_told: BTreeSet<String>,
     /// The rules the agent was last told are not enforced, with why (09.63).
     pub not_enforced: BTreeMap<String, String>,
-    /// The ecosystems whose environment the session waits for, and the env file to activate it in (09.115).
-    pub awaiting: Awaiting,
-}
-
-/// The environments a session waits for (09.115): none when `ecosystems` is empty.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub(crate) struct Awaiting {
-    /// The `CLAUDE_ENV_FILE` SessionStart was given.
-    pub file: PathBuf,
-    /// The ecosystems with no environment found yet.
-    pub ecosystems: Vec<String>,
 }
 
 /// One item of the store and its file.
@@ -117,7 +106,6 @@ enum Item {
     #[strum(serialize = "norms")]
     NormsTold,
     NotEnforced,
-    Awaiting,
 }
 
 /// The exclusive lock on a session's store, released when dropped.
@@ -244,7 +232,6 @@ impl SessionStore {
             mirror: mirror.into_iter().collect(),
             norms_told: self.read(Item::NormsTold)?,
             not_enforced: self.read(Item::NotEnforced)?,
-            awaiting: self.read(Item::Awaiting)?,
         })
     }
 
@@ -282,11 +269,6 @@ impl SessionStore {
     /// Replaces the rules told as not enforced.
     pub(crate) fn set_not_enforced(&self, told: &BTreeMap<String, String>) -> Result<(), HookError> {
         self.write(Item::NotEnforced, told)
-    }
-
-    /// Replaces the environments the session waits for.
-    pub(crate) fn set_awaiting(&self, awaiting: &Awaiting) -> Result<(), HookError> {
-        self.write(Item::Awaiting, awaiting)
     }
 
     /// Remembers norm updates as told.

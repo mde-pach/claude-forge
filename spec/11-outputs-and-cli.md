@@ -133,7 +133,7 @@ report of `forge check`, the exit codes, and every command and flag.
 
 ### Refusal to the agent
 
-- **11.30** Run from an agent's command (`CLAUDECODE` set, non-empty), every command except `exec`, `hook`, `statusline`,
+- **11.30** Run from an agent's command (`CLAUDECODE` set, non-empty), every command except `activate`, `exec`, `hook`, `statusline`,
   `internal`, `serve`, `types`, `use`, `pack validate`, `pack test` and `pack dump` prints `forge: This project's checks run by
   themselves after each edit and when you stop; they are not run by hand.` on stderr (11.13) and exits 2, before doing
   anything else.
@@ -200,6 +200,7 @@ report of `forge check`, the exit codes, and every command and flag.
 | `forge hook [--user] <event>` | Hidden. Answers one Claude Code hook call, at project level or (`--user`) user level: input on stdin, response on stdout. | 09 |
 | `forge internal <function>` | Hidden. Runs an engine function or pack extension for an enforcement, typed JSON in and out. | 04 |
 | `forge exec <tool> <name> [<words>]` | Hidden. The agent's own call of a tool's executable `name`, as its launcher on the session's `PATH` runs it (06.102). | 06 |
+| `forge activate` | Hidden. The shell lines that give the agent's shell the project's environments found now, run before each Bash command (09.115). | 09 |
 | `forge serve types [<unit>]` | Hidden. Runs a unit's type service (06.124); no `<unit>` is the repository root. `forge serve` is the one command that starts every supervised server. | 06 |
 | `forge serve lsp <language>` | Hidden. An LSP client's stdio relay to the server the root unit's type service runs for the language (06.133). | 06 |
 | `forge serve mcp <server>` | Hidden. A bundled tool's MCP server for Claude Code, as `.mcp.json` names it (06.138). | 06 |

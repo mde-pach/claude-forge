@@ -64,7 +64,7 @@ fn launched(ctx: &Context<'_>, tool: &str, name: &str, args: &[String]) -> Optio
 }
 
 /// The key of the session plan the hooks keep for the repository (09.18): launches are kept for it.
-fn plan_key(world: &World, repo: &RepoId) -> String {
+pub(crate) fn plan_key(world: &World, repo: &RepoId) -> String {
     let file = world.home.plan_cache_dir(Some(repo)).join("project.json");
     let plan: serde_json::Value = read_json(&file).unwrap_or_default();
     plan.get("key").and_then(serde_json::Value::as_str).unwrap_or_default().to_owned()

@@ -38,8 +38,8 @@ use crate::hook::budgets::Budgets;
 use crate::hook::cache::runs_test_edits;
 use crate::hook::cache::{Exposed, SessionPlan};
 use crate::hook::decide::{
-    Activated, Activations, CatalogueAnswer, Fresh, Internal, Outside, OutsideArea, Ports, TestEdits, TestText,
-    TurnView, TypeAnswer,
+    Activations, CatalogueAnswer, Fresh, Internal, Outside, OutsideArea, Ports, TestEdits, TestText, TurnView,
+    TypeAnswer,
 };
 use crate::hook::error::HookError;
 use crate::hook::event::{EditChange, Envelope, ToolUseId};
@@ -497,32 +497,10 @@ impl Ports for Live<'_> {
         let tools = crate::wiring::ToolBase::new(world, catalog, project.repo.clone());
         let machine = crate::wiring::machine(world, root);
         let units = crate::wiring::FactsUnits::of(plan, root, &machine, &self.planning.ctx, tools.kept());
-        let ecosystem =
-            |id: &str| catalog.ecosystems().ecosystems.iter().find(|(e, _)| e.as_str() == id).map(|(_, e)| e);
-        let activate = |id: &str| ecosystem(id)?.environment.as_ref()?.activate.clone();
-        let (found, missing) = units.at_root();
-        let mut out = Activations::default();
-        for r in found {
-            let (Some(a), Some(env), Some(bin)) = (activate(&r.ecosystem), &r.root, &r.bin) else { continue };
-            if !env.join(&a.holds).is_file() {
-                continue;
-            }
-            out.active.push(Activated {
-                ecosystem: r.ecosystem.clone(),
-                place: env.strip_prefix(root).unwrap_or(env).display().to_string(),
-                exports: vec![
-                    format!("export PATH={}:$PATH", bin.display()),
-                    format!("export {}='{}'", a.var, env.display()),
-                ],
-                var: a.var,
-            });
-        }
-        out.missing = missing
-            .into_iter()
-            .filter(|id| activate(id).is_some())
-            .map(|id| (id.to_owned(), ecosystem(id).map_or_else(|| id.to_owned(), |e| e.label.clone())))
-            .collect();
-        out
+        let (active, missing) = crate::activate::of(catalog, root, &units);
+        let each_command =
+            (!active.is_empty() || !missing.is_empty()).then(|| crate::activate::each_command(self.planning.ctx.exe));
+        Activations { active, missing, each_command }
     }
 
     fn launch_dirs(&self, tools: &[Exposed]) -> Vec<PathBuf> {

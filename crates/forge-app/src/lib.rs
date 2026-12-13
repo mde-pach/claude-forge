@@ -21,6 +21,7 @@
 //! [`check::refuse_agent`] is 11.30's refusal, for the commands it covers.
 #![warn(missing_docs)]
 
+pub mod activate;
 mod analysis;
 pub mod apply;
 mod audit;
