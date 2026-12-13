@@ -285,6 +285,10 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   `{report}` when it has a `report`, and `{scratch}`, `{cache}` and `{dir}`. A `{{`…`}}` span is literal text (a
   Go template's action), never a placeholder. A template that uses a placeholder its operation does not declare, or
   that leaves out a declared parameter, file or base, is refused when the file loads, naming the placeholder.
+- **06.160** An operation's template fixes the form of what it prints: a machine format, or the flags that override
+  every presentation setting the project's config can make (mypy's `--no-pretty`, `--hide-column-numbers`, …), so
+  its reader reads the same output whatever the project configures. A served operation's lines are read by the same
+  reader as its command line's, levels included (06.155).
 - **06.148** An operation declared with `formats: true` also declares `stdin: true` and `files: one`, and a tool
   declares at most one; otherwise the tool file is refused when it loads. Run with bytes on stdin and the path they
   are written at as `{file}`, from the directory of the unit it was resolved in, it prints the bytes as the tool formats them. Exit 0 with output is the formatted bytes; any

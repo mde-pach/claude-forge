@@ -1,5 +1,10 @@
 # mypy, the project's own, else Forge's pin. What Forge asks of it (`mypy --python-executable <env> .`):
 #
+# - The output is read the same whatever the project's presentation settings: each op passes their
+#   inverses (`--no-pretty`, `--hide-error-context`, `--hide-column-numbers`, `--hide-error-end`,
+#   `--show-error-codes`, `--hide-absolute-path`, `--no-color-output`), which override the config
+#   file (verified 1.0.0 and 2.4.1 against `pretty`, `show_column_numbers`, `show_error_end`,
+#   `show_error_context`, `hide_error_codes`).
 # - 1.0.0 is the oldest covered: error codes are shown by default from 0.990, and the line format
 #   `<path>:<line>: error: <message>  [<code>]`, the summary `Found <n> errors in <m> files (checked
 #   <k> source files)` / `Success: no issues found in <k> source files` and exit 1 on errors are
@@ -35,7 +40,7 @@ versions:
       to: "2.0.0"
       source: "mypy 1.0.0 (error codes shown by default since 0.990); verified 1.0.0, 1.5.1"
       ops:
-        "typecheck": ['{environment.interpreter:--python-executable}', '.']
+        "typecheck": [--no-pretty, --hide-error-context, --hide-column-numbers, --hide-error-end, --show-error-codes, --hide-absolute-path, --no-color-output, '{environment.interpreter:--python-executable}', '.']
       migration:
         guide: |
           mypy 2.0 changes defaults; expect new errors on the first run.
@@ -50,7 +55,7 @@ versions:
     - from: "2.0.0"
       source: "mypy 2.0.0 (defaults changed, output format unchanged); verified 2.4.1"
       ops:
-        "typecheck": ['{environment.interpreter:--python-executable}', '.']
+        "typecheck": [--no-pretty, --hide-error-context, --hide-column-numbers, --hide-error-end, --show-error-codes, --hide-absolute-path, --no-color-output, '{environment.interpreter:--python-executable}', '.']
 operations:
   "typecheck": {rest: true}
 usage: {exit: [2], pattern: "^mypy: error: "}

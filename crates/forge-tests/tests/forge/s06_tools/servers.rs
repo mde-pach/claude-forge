@@ -266,6 +266,37 @@ fn s06_155_a_the_service_answers_every_files_diagnostics_with_files_read_as_othe
     assert!(of(&answers[1]).is_empty(), "the files are as they are again after: {answers:#?}");
 }
 
+#[test]
+fn s06_155_c_the_server_and_the_command_line_give_the_same_findings_levels_included() {
+    let p = served_project(&[(
+        "a.py",
+        "x: int = \"one\"\n\ndef f() -> int:\n    return \"s\"\n\ndef g() -> None:\n    unused = 1\n",
+    )]);
+    p.file("pyproject.toml", "[project]\nname = \"app\"\nversion = \"0\"\n\n[tool.ty.rules]\ninvalid-explicit-return = \"warn\"\n")
+        .commit("a warning");
+    let found = |run: &forge_tests::Run| {
+        let mut out: Vec<String> = run
+            .findings_of("t/types")
+            .iter()
+            .map(|f| format!("{} {} {} {}", f["path"], f["line"], f["code"], f["severity"]))
+            .collect();
+        out.sort();
+        out
+    };
+
+    let served = p.check_all();
+    p.env("FORGE_SERVERS", "off");
+    let command_line = p.check_all();
+
+    // an error is an error, a warning advice, the server's hints no finding: as the command line reads them
+    assert_eq!(
+        found(&served),
+        ["\"a.py\" 1 \"invalid-assignment\" \"error\"", "\"a.py\" 4 \"invalid-explicit-return\" \"advice\""],
+        "{served:?}"
+    );
+    assert_eq!(found(&served), found(&command_line), "{command_line:?}");
+}
+
 /// A Python project whose rule runs ruff's `lint` (`ruff check`), which ruff server serves file by file (06.155) in
 /// its own slot beside ty's (06.157), with `rules` beside it; `a.py` and `b.py` committed clean, and Forge's layers
 /// applied.

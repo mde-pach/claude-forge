@@ -36,6 +36,15 @@ operations:
       fails: [error, warning]
   "typecheck-gitlab": {rest: true}
 usage: {exit: [2], pattern: "^For more information, try .--help."}
+# one reader for the command line and the server's answer (written in the same form): a diagnostic's
+# level is read, so warnings are advice and info (the server's hints) is no finding, as the CLI shows them
+read:
+  typecheck:
+    files: none
+    exit: {ok: [0], found: [1]}
+    lines:
+      - pattern: '^(?P<path>[^\s:][^:]*):(?P<line>[0-9]+):(?P<column>[0-9]+): (?P<level>error|warning|info)\[(?P<code>[a-z0-9-]+)\] (?P<message>.*)$'
+    severity: {error: [error], advice: [warning]}
 errors: {stream: stderr}
 # it parses Python 3 only: a Python 2 project is outside it (06.158)
 needs: [{ecosystem: pypi, name: python, from: "3.0.0"}]

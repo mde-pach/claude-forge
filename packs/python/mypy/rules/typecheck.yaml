@@ -6,5 +6,9 @@ enforce:
       phase: typecheck
       whole: {tool: mypy, op: typecheck}
 tests:
-  match: [files: {example.py: "x: int = \"one\"\n"}]
+  match:
+    - files: {example.py: "x: int = \"one\"\n"}
+    # the project's presentation settings do not change what Forge reads: it passes their inverses
+    - head: {pyproject.toml: "[project]\nname = \"x\"\nversion = \"0\"\n\n[tool.mypy]\npretty = true\nshow_column_numbers = true\nshow_error_end = true\nshow_error_context = true\nhide_error_codes = true\n"}
+      files: {example.py: "def f() -> None:\n    x: int = \"one\"\n"}
   no_match: [files: {example.py: "x: int = 1\n"}]

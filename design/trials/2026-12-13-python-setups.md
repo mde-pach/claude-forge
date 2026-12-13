@@ -87,7 +87,7 @@ Order: small and independent first, then the apply chain, then the engine items.
 | 8 | apply: one overlay per round | done |
 | 15 | apply: create only when needed, never rewrite | done: per-unit `when`; `configured` atom (a setup writing the root's and a member's config in one proposal still writes both) |
 | 7 | data-file linter packs; apply validates writes; YAML edit by parser | done: yaml/toml/json packs (yamllint, taplo, check-jsonschema), dependabot schema; setup writes are valid by construction (toml_edit, serde_json, YAML re-read) |
-| 4 | forced output; served parity with levels | todo |
+| 4 | forced output; served parity with levels | done: mypy forces plain output; ty reads levels on both paths (parity test); zizmor already forces its format, its "rejects flags" on click not reproduced |
 | 14 | shared runs in the tool runner | todo |
 | 2 | workspace declarations | todo |
 | 5 | environment sync setups; no type check without env; notes per cause | todo |
