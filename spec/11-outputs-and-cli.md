@@ -247,7 +247,7 @@ In this order, as text heading and JSON key:
 | `undecided` | `Undecided:` | item ids |
 | `personal` | `Personal:` | items left to each person, each with `taken` |
 | `off` | `Off:` and `<id>: <reason>` | item ids with reasons |
-| `not_applicable` | `Not applicable here:` and `<id>: <why>` | active rules whose run-time condition does not hold here, with the condition's reason |
+| `not_applicable` | `Not applicable here:` and `<id>: <why>` | active rules whose run-time condition does not hold here, with the condition's reason; the rules of active packs set aside because the project's version of a tool is outside Forge's span, with 06.158's reason |
 | `capabilities` | `Capabilities (<selector state>):` and one line per capability | `selector` (`on` or why not), each active capability's `id`, `delivery`, `selected`, `decided`, `loaded`; inactive ones with `why` |
 | `catalogues` | `Catalogues:` and `<id> (<reach>): <n> entries` | each active catalogue's `id`, `reach`, `entries` (05.105) |
 | `moves` | `Moves:` and `<from> → <to> (claude-forge use <name>)`, or `<from> → <to>: declined: <reason>` | each move whose capability is active (open) or decided `off` (declined) |

@@ -237,6 +237,34 @@ fn s06_158_a_rule_about_a_tool_the_project_has_outside_its_span_is_set_aside() {
 
     let covered = project("1.2.0");
     covered.check_all().has_finding("t/no-todo");
+
+    // a range that allows a covered version installs the newest: inside, although its lowest is 0.5.0
+    project(">=0.5.0").check_all().has_finding("t/no-todo");
+    project("<1.0.0").check_all().success().no_finding("t/no-todo");
+}
+
+#[test]
+fn s06_158_f_status_names_a_packs_rule_set_aside_by_its_tools_span() {
+    // Forge's isort covers 5.7.0 and later; the project pins isort 5.0.0
+    let project = |isort: &str| {
+        let p = Project::new();
+        p.file(
+            "pyproject.toml",
+            &format!(
+                "[project]\nname = \"app\"\nversion = \"1\"\n\n[project.optional-dependencies]\ndev = [\"{isort}\"]\n\n[tool.isort]\nprofile = \"black\"\n"
+            ),
+        );
+        p.file("app.py", "import os\n\nprint(os)\n");
+        p
+    };
+
+    let pinned = project("isort==5.0.0").forge(["status"]);
+    pinned.success().stdout_has("python/isort/format: the project's isort is 5.0.0; Forge covers 5.7.0 and later");
+
+    // a range that allows 5.7.0 or later installs it
+    for inside in ["isort>=5", "isort~=5.0", "isort>=5,<10"] {
+        project(inside).forge(["status"]).success().stdout_lacks("python/isort/format: the project's isort");
+    }
 }
 
 #[test]

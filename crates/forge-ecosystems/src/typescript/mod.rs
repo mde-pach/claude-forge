@@ -7,6 +7,7 @@ mod types;
 
 use std::sync::LazyLock;
 
+use forge_core::version::VersionRange;
 use forge_sdk::Registry;
 use forge_sdk::ecosystem::{
     Declared, FormInput, InstallLayout, Locked, NamesCode, Unreadable, Unwritable, WriteDepsInput, WrittenFile,
@@ -44,7 +45,11 @@ fn ranges(input: &FormInput<'_>) -> Vec<Declared> {
         .into_iter()
         .flatten()
         .filter_map(|(name, spec)| {
-            spec.as_str().map(|range| Declared { name: name.clone(), version: DepVersion::npm_lowest(range) })
+            spec.as_str().map(|range| Declared {
+                name: name.clone(),
+                version: DepVersion::npm_lowest(range),
+                range: VersionRange::parse(range).ok(),
+            })
         })
         .collect()
 }
@@ -58,7 +63,7 @@ fn pin(input: &FormInput<'_>) -> Vec<Declared> {
                 DepVersion::Unknown => DepVersion::coerce(&written),
                 known => known,
             };
-            Declared { name, version }
+            Declared { name, version, range: None }
         })
         .into_iter()
         .collect()

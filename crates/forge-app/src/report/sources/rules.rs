@@ -219,8 +219,8 @@ impl<'c> Sources<'_, '_, 'c> {
         out
     }
 
-    /// The project's rules and policies not active, and the active rules whose condition left to the run does not
-    /// hold on this machine, each with why.
+    /// The project's rules and policies not active, the packs' rules set aside by a tool's span (06.158), and the
+    /// active rules whose condition left to the run does not hold on this machine, each with why.
     pub(super) fn not_applicable(&self) -> Vec<WhyLine> {
         let Some(root) = &self.loaded.root else {
             return Vec::new();
@@ -251,6 +251,12 @@ impl<'c> Sources<'_, '_, 'c> {
             Some(WhyLine { id, why })
         });
         let mut out: Vec<WhyLine> = inactive.collect();
+        // a pack's rule set aside because the project's version of a tool is outside Forge's span (06.158)
+        for r in self.plan.rules().filter(|r| r.rule.provenance.file.origin() != Origin::Project) {
+            if let Placement::Inactive(Inactivity::OutsideSpan(m)) = &r.placement {
+                out.push(WhyLine { id: r.rule.id.to_string(), why: m.to_string() });
+            }
+        }
         for r in self.plan.rules().filter(|r| r.is_active()) {
             let deferred = r.units.iter().filter(|ru| matches!(ru.gate, Gate::Deferred(_)));
             if let Some(v) = deferred.map(|ru| judge.eval(&r.rule.when, ru.unit)).find(|v| !v.holds()) {

@@ -203,6 +203,8 @@ pub struct FormEntry {
     pub name: String,
     /// Its version.
     pub version: Declared,
+    /// The range it declares, when it declares one (06.158).
+    pub range: Option<forge_core::version::VersionRange>,
 }
 
 /// One package a lock resolves.

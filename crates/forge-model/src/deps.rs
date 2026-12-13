@@ -64,6 +64,8 @@ pub struct Dependency {
     pub version: DepVersion,
     /// Where the version came from.
     pub resolved_by: VersionSource,
+    /// The range the manifest declares, while no lock resolves it (06.158).
+    pub declared: Option<VersionRange>,
     /// The manifest that declares it (repository path).
     pub file: String,
 }
@@ -150,6 +152,7 @@ impl DepReader<'_> {
         let dep = |d: Declaration| Dependency {
             name: d.name,
             written: d.written,
+            declared: d.range.clone(),
             version: lowest(&d.version),
             resolved_by: VersionSource::Declaration,
             file: file.clone(),
@@ -221,6 +224,7 @@ fn resolved(mut dep: Dependency, locked: Option<&BTreeMap<String, (String, Strin
     if let Some((lock, version)) = locked.and_then(|m| m.get(&dep.name)) {
         dep.version = Version::coerce(version).map_or(DepVersion::Unreadable, DepVersion::Known);
         dep.resolved_by = VersionSource::Lock(lock.clone());
+        dep.declared = None;
     }
     dep
 }
@@ -244,6 +248,8 @@ pub struct Declaration {
     pub version: Declared,
     /// The shape of the entry it was read from (a `pin` names the package manager, which no lock resolves).
     pub shape: FormShape,
+    /// The range it declares, when it declares one (06.158).
+    pub range: Option<VersionRange>,
 }
 
 /// Whether `name`, a path relative to its unit, is one of the source's manifests: a glob matched against it, a
@@ -277,11 +283,12 @@ pub fn declarations(
             };
             match code.read_form(&read.form, input) {
                 Ok(entries) => out.extend(entries.into_iter().filter(|e| !read.skip.contains(&e.name)).map(
-                    |FormEntry { name: written, version }| Declaration {
+                    |FormEntry { name: written, version, range }| Declaration {
                         name: normalise(eco, code, &source.ecosystem, &written),
                         written,
                         version,
                         shape: read.shape,
+                        range,
                     },
                 )),
                 Err(e) => errors.push(e.message),

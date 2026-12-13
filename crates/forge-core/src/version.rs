@@ -118,9 +118,28 @@ impl VersionRange {
         self.range.min_version().map(Version)
     }
 
+    /// Whether some version is in both ranges.
+    pub fn allows_any(&self, other: &VersionRange) -> bool {
+        self.range.allows_any(&other.range)
+    }
+
     /// The range as written.
     pub fn as_str(&self) -> &str {
         &self.text
+    }
+}
+
+/// A range is written as its text.
+impl serde::Serialize for VersionRange {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        s.serialize_str(&self.text)
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for VersionRange {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let text = String::deserialize(d)?;
+        VersionRange::parse(&text).map_err(serde::de::Error::custom)
     }
 }
 

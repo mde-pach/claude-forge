@@ -50,8 +50,8 @@ fn pep503(name: &str) -> String {
 }
 
 fn declared(r: Requirement) -> Declared {
-    let version = r.lowest();
-    Declared { name: r.name, version }
+    let (version, range) = (r.lowest(), requirements::pep440_range(&r.specifier));
+    Declared { name: r.name, version, range }
 }
 
 /// Form `requirements`: a list of PEP 508 requirement strings.
@@ -72,7 +72,7 @@ const LANGUAGE: &str = "python";
 /// `python_requires`), as the dependency `python` at its lowest version.
 fn python_requires(input: &FormInput<'_>) -> Vec<Declared> {
     let Some(spec) = input.value.as_str() else { return Vec::new() };
-    vec![Declared { name: LANGUAGE.to_owned(), version: requirements::pep440_lowest(spec) }]
+    vec![Declared { name: LANGUAGE.to_owned(), version: requirements::pep440_lowest(spec), range: None }]
 }
 
 /// Form `python-classifiers`: trove classifiers (a list, or one per line), as the dependency `python` at the lowest
@@ -96,7 +96,7 @@ fn setup_py_python(input: &FormInput<'_>) -> Vec<Declared> {
     });
     let Some(text) = input.value.as_str() else { return Vec::new() };
     if let Some(c) = REQUIRES.captures(text) {
-        return vec![Declared { name: LANGUAGE.to_owned(), version: requirements::pep440_lowest(&c[1]) }];
+        return vec![Declared { name: LANGUAGE.to_owned(), version: requirements::pep440_lowest(&c[1]), range: None }];
     }
     lowest_named(CLASSIFIER.captures_iter(text).filter_map(|c| c.get(1)).map(|m| m.as_str()))
 }
@@ -108,7 +108,7 @@ fn lowest_named<'a>(versions: impl Iterator<Item = &'a str>) -> Vec<Declared> {
         .filter_map(forge_core::version::Version::coerce)
         .min();
     lowest
-        .map(|v| Declared { name: LANGUAGE.to_owned(), version: DepVersion::coerce(&v.to_string()) })
+        .map(|v| Declared { name: LANGUAGE.to_owned(), version: DepVersion::coerce(&v.to_string()), range: None })
         .into_iter()
         .collect()
 }
@@ -120,8 +120,22 @@ fn constraints(input: &FormInput<'_>) -> Vec<Declared> {
         .as_object()
         .into_iter()
         .flatten()
-        .map(|(name, spec)| Declared { name: name.clone(), version: table_spec(spec) })
+        .map(|(name, spec)| Declared {
+            name: name.clone(),
+            version: table_spec(spec),
+            range: table_constraint(spec).and_then(requirements::poetry_range),
+        })
         .collect()
+}
+
+/// A Poetry or Pipenv dependency value's constraint string: the string, a table's `version`, a list's first.
+fn table_constraint(spec: &Value) -> Option<&str> {
+    match spec {
+        Value::String(s) => Some(s),
+        Value::Object(o) => o.get("version").and_then(Value::as_str),
+        Value::Array(a) => a.first().and_then(table_constraint),
+        _ => None,
+    }
 }
 
 /// A Poetry or Pipenv dependency value: a constraint string, or a table with `version` (a list of tables, for

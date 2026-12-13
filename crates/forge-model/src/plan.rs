@@ -802,6 +802,9 @@ fn outside_span<'c>(facts: &ProjectFacts<'c>, tool: &'c ToolId, unit: UnitId) ->
     let (first, last) = (spans.first()?, spans.last()?);
     let version = unit_version(facts, spec, unit)?;
     let covered = version >= first.from && last.to.as_ref().is_none_or(|to| version < *to);
+    // a declared range no lock resolves is inside when it allows a version of the span: it installs the newest
+    let allowed = declared_allows(facts, spec, unit, &first.from, last.to.as_ref());
+    let covered = covered || allowed;
     (!covered).then(|| SpanMiss {
         tool: tool.as_str(),
         version,
@@ -833,7 +836,11 @@ fn within_codes<'c>(
             let too_new: Vec<(&'c str, &'c forge_core::version::Version)> = check
                 .codes
                 .iter()
-                .map(|c| spec.codes.since.get(c).filter(|s| version < **s).map(|s| (c.as_str(), s)))
+                .map(|c| {
+                    let since = spec.codes.since.get(c)?;
+                    let older = version < *since && !declared_allows(facts, spec, unit, since, None);
+                    older.then_some((c.as_str(), since))
+                })
                 .collect::<Option<_>>()?;
             let (_, from) = *too_new.first()?;
             found = Some(SpanMiss {
@@ -854,6 +861,26 @@ fn within_codes<'c>(
         Some(left) => *at = left,
         None => *placement = Placement::Inactive(Inactivity::OutsideSpan(first.clone())),
     }
+}
+
+/// Whether the unit's dependency on `tool`'s package, no lock resolving it, declares a range that allows a version
+/// from `from` (to before `to`): it installs the newest it allows (06.158).
+fn declared_allows(
+    facts: &ProjectFacts<'_>,
+    tool: &forge_packs::model::support::Tool,
+    unit: UnitId,
+    from: &forge_core::version::Version,
+    to: Option<&forge_core::version::Version>,
+) -> bool {
+    let text = match to {
+        Some(to) => format!(">={from} <{to}"),
+        None => format!(">={from}"),
+    };
+    let Ok(span) = forge_core::version::VersionRange::parse(&text) else { return false };
+    tool.packages.iter().any(|(eco, name)| {
+        let dep = facts.deps(unit).of(eco).and_then(|d| d.get(&facts.normalise(eco, name)));
+        dep.and_then(|d| d.declared.as_ref()).is_some_and(|r| r.allows_any(&span))
+    })
 }
 
 /// The version a unit's dependency on `tool`'s package resolves to (03.25); `None` without one, or unreadable.

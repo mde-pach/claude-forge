@@ -195,6 +195,13 @@ fn s06_52_c_a_rule_whose_codes_are_all_newer_than_the_projects_release_is_inacti
     );
 
     p.forge(["status"]).success().stdout_has("the project's ruff is 0.6.2; S307 needs ruff 99.0.0 or later");
+
+    // a range that allows a release with the code installs the newest: the rule stays
+    p.file(
+        "pyproject.toml",
+        "[project]\nname = \"app\"\nversion = \"0.1.0\"\n\n[dependency-groups]\ndev = [\"ruff>=0.6.2\"]\n",
+    );
+    p.forge(["status"]).success().stdout_lacks("S307 needs ruff 99.0.0 or later");
 }
 
 #[test]

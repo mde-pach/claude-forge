@@ -28,6 +28,9 @@ pub struct Declared {
     pub name: String,
     /// The lowest version the declaration admits.
     pub version: DepVersion,
+    /// The range it declares, in npm's syntax (`>=5.0.0`, `>=1.4.0 <2.0.0`); `None` for an exact version or one it
+    /// cannot read. Forge reads a tool's span against it (06.158).
+    pub range: Option<forge_core::version::VersionRange>,
 }
 
 /// A `form`'s code: the dependencies one entry declares, in order (the last of a name wins within a file, 03.24).
@@ -229,7 +232,7 @@ impl forge_model::EcosystemCode for crate::Registry {
         };
         Ok(code(&FormInput { value })
             .into_iter()
-            .map(|d| FormEntry { version: declared(&d.version), name: d.name })
+            .map(|d| FormEntry { version: declared(&d.version), name: d.name, range: d.range })
             .collect())
     }
 
