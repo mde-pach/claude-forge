@@ -25,7 +25,7 @@ use crate::change::{After, Change, Edit};
 use crate::place::{ArtifactPath, Bases};
 use crate::write::perform_all;
 use edit::{file_edit, lacking};
-pub use propose::propose;
+pub use propose::{propose, propose_again};
 
 /// What the caller runs for setups: tool operations and pack extensions, through forge-tools and forge-sdk with the
 /// World.

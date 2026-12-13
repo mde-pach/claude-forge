@@ -180,6 +180,19 @@ fn setups(
 ) -> Result<bool, AppError> {
     let mut accepted_any = false;
     for p in a.setups.iter().filter(|_| flags.target != Target::User) {
+        // 05.74: a setup accepted before this one changed files it edits: it is proposed again on them as they are
+        let fresh;
+        let p = if accepted_any && is_stale(a, p) {
+            match a.propose_again(&p.setup) {
+                Some(again) => {
+                    fresh = again;
+                    &fresh
+                }
+                None => continue,
+            }
+        } else {
+            p
+        };
         let id = p.setup.to_string();
         let accepted = if let Some(t) = &answers.toured {
             // 10.83: the tour's answer, this round's or an earlier one's.
@@ -212,6 +225,11 @@ fn setups(
         }
     }
     Ok(accepted_any)
+}
+
+/// Whether a proposal was made on files that have changed since.
+fn is_stale(a: &Analysis<'_, '_, '_>, p: &SetupProposal) -> bool {
+    p.changes.iter().any(|c| std::fs::read_to_string(a.loaded.bases.abs(&c.path)).ok() != c.before)
 }
 
 /// One round: the change set's proposals, consent, the write, the setups, provisioning, the notes.
@@ -287,10 +305,7 @@ pub(super) fn round(
     totals.to_commit.extend(cs.changes().iter().filter(|c| c.audience == Audience::Shared).map(|c| c.path.to_string()));
     // A setup proposed on the files as they were before this round's write (a config the include just created) is
     // proposed again from the new state; an accepted setup plans again too (05.80).
-    let stale = a
-        .setups
-        .iter()
-        .any(|p| p.changes.iter().any(|c| std::fs::read_to_string(a.loaded.bases.abs(&c.path)).ok() != c.before));
+    let stale = a.setups.iter().any(|p| is_stale(&a, p));
     if stale && !cs.is_up_to_date() {
         return Ok(Round::Again { declined: answers.declined });
     }

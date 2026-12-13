@@ -334,7 +334,8 @@ setup is decided `off` in `forge.yaml` with the person's reason.
 - **05.73** `forge status` lists each open setup in its `setups` section as `<id>: <what>`, or
   `Setups: complete` (chapter 11).
 - **05.74** An accepted setup's actions run in order; each edit is made on the file as it is when the
-  action runs.
+  action runs. A setup whose files a setup accepted before it in the same round changed is proposed
+  again on them as they are, before it is asked.
 - **05.75** An action that fails stops its setup, puts back every file the setup's actions changed
   (including manifests and locks its tool operations may change), and prints
   `forge: <title>: <failed text> (<error>)`.

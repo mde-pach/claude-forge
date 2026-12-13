@@ -5,7 +5,8 @@ use std::sync::Mutex;
 
 use forge_apply::Actual;
 use forge_apply::desired::formatters;
-use forge_apply::setup::{SetupProposal, propose};
+use forge_apply::setup::{SetupProposal, propose, propose_again};
+use forge_core::ids::SetupId;
 use forge_core::ids::ToolId;
 use forge_model::Plan;
 use forge_tools::format::Formatters;
@@ -43,6 +44,15 @@ pub(crate) struct Analysis<'a, 'f, 'c> {
     pub(crate) setup_notes: Vec<String>,
     /// What runs the setups' actions.
     pub(crate) runner: &'a AppSetupRunner<'a, 'f, 'c>,
+    /// What formats the files setups write.
+    format: &'a Formatters<'a, 'a>,
+}
+
+impl Analysis<'_, '_, '_> {
+    /// `setup` proposed again on the files as they are now, after an accepted setup changed them (05.74).
+    pub(crate) fn propose_again(&self, setup: &SetupId) -> Option<SetupProposal> {
+        propose_again(self.plan, setup, &Actual::new(self.loaded.bases.clone()), self.runner, self.format)
+    }
 }
 
 /// Reads `loaded` under the network policy `net` (through [`checking`], the one way a level is read) and hands the
@@ -95,6 +105,7 @@ pub(crate) fn analyse<R>(
             setups,
             setup_notes,
             runner: &runner,
+            format: &format,
         })
     })?
 }

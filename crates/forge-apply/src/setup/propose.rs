@@ -2,6 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use forge_core::ids::SetupId;
 use forge_model::{Plan, ProjectFacts, UnitId};
 use forge_packs::ids::ActionId;
 use forge_packs::model::items::{NeedRole, Setup, SetupAction, SetupStep};
@@ -269,7 +270,7 @@ fn waiting(setup: &Setup, packages: &[DevPackage]) -> String {
 }
 
 /// The open setups of a project plan, in `order` then id (05.69), each computed on the repository as it is: after
-/// accepting one, the caller proposes again from the new state.
+/// accepting one, the caller proposes again from the new state ([`propose_again`]).
 /// Each written file is as `format` leaves it (10.13).
 pub fn propose(
     plan: &Plan<'_, '_>,
@@ -277,9 +278,32 @@ pub fn propose(
     runner: &dyn SetupRunner,
     format: &dyn Format,
 ) -> (Vec<SetupProposal>, Vec<String>) {
+    proposals(plan, actual, runner, format, None)
+}
+
+/// `setup` proposed again on the repository as it is now (05.74: an accepted setup before it changed its files);
+/// `None` when it has nothing left to do or cannot be proposed.
+pub fn propose_again(
+    plan: &Plan<'_, '_>,
+    setup: &SetupId,
+    actual: &Actual,
+    runner: &dyn SetupRunner,
+    format: &dyn Format,
+) -> Option<SetupProposal> {
+    proposals(plan, actual, runner, format, Some(setup)).0.pop()
+}
+
+fn proposals(
+    plan: &Plan<'_, '_>,
+    actual: &Actual,
+    runner: &dyn SetupRunner,
+    format: &dyn Format,
+    only: Option<&SetupId>,
+) -> (Vec<SetupProposal>, Vec<String>) {
     let mut out = Vec::new();
     let mut notes = Vec::new();
-    let mut setups: Vec<_> = plan.setups().filter(|s| s.binding.proposes()).collect();
+    let mut setups: Vec<_> =
+        plan.setups().filter(|s| s.binding.proposes() && only.is_none_or(|id| *id == s.setup.id)).collect();
     setups.sort_by(|a, b| (a.setup.order, &a.setup.id).cmp(&(b.setup.order, &b.setup.id)));
     for planned in setups {
         let Some(at) = planned.placement.at() else {

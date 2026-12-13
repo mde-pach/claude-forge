@@ -220,6 +220,29 @@ fn s05_74_actions_run_in_order_each_on_the_file_as_it_is() {
 }
 
 #[test]
+fn s05_74_b_setups_that_edit_one_file_each_edit_it_as_the_one_before_left_it() {
+    let p = Project::new();
+    let mut pack = Pack::new("acme");
+    // four setups, more than the rounds of one apply (05.80): each is proposed on the file as the one before left it
+    for key in ["one", "two", "three", "four"] {
+        pack = pack.setup(
+            key,
+            json!({"title": key, "actions": [{"toml": {"file": "conf.toml", "table": "acme", "keys": {key: "on"}}, "what": format!("add acme.{key}")}]}),
+        );
+    }
+    p.pack(&pack);
+    p.file("conf.toml", "[acme]\nlevel = \"high\"\n").commit("init");
+
+    let run = p.forge(["apply", "--yes"]);
+
+    run.success();
+    assert!(!format!("{}{}", run.stdout, run.stderr).contains("changed while forge was writing"), "{run:?}");
+    for key in ["level = \"high\"", "one = \"on\"", "two = \"on\"", "three = \"on\"", "four = \"on\""] {
+        p.assert_file_has("conf.toml", key);
+    }
+}
+
+#[test]
 fn s05_75_a_failing_action_puts_back_every_file_of_its_setup() {
     let p = Project::new();
     p.pack(

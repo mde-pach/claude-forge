@@ -84,7 +84,7 @@ Order: small and independent first, then the apply chain, then the engine items.
 | 6 | paths joined once | done |
 | 12 | full report silent for before/after rules | done |
 | 17 | editorconfig: formatter-owned files, IndentSize | done |
-| 8 | apply: one overlay per round | todo |
+| 8 | apply: one overlay per round | done |
 | 15 | apply: create only when needed, never rewrite | todo |
 | 7 | data-file linter packs; apply validates writes; YAML edit by parser | todo |
 | 4 | forced output; served parity with levels | todo |
