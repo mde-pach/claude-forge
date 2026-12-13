@@ -178,7 +178,7 @@ impl<'c> Check<'_, '_, 'c> {
                 let apart: Vec<String> = units.iter().filter(|d| under(&top, d) && !dirs.contains(d)).cloned().collect();
                 let Work::Run { check, .. } = planned[jobs[a]].job.work else { continue };
                 let files_only = !apart.is_empty() && check.files.is_some() && !crate::policy::traits(check.phase).alone;
-                if group.len() == 1 && !files_only {
+                if group.len() == 1 && apart.is_empty() {
                     continue;
                 }
                 let mut leader = planned[jobs[a]].job.unit.clone();
@@ -243,7 +243,8 @@ impl<'c> Check<'_, '_, 'c> {
 fn runs_as(exec: &Exec<'_>, job: &Job<'_>) -> Option<String> {
     let Work::Run { check, .. } = job.work else { return None };
     let Action::Tool { tool, op, args } = &check.whole else { return None };
-    let resolved = exec.tools.resolve(&job.unit.dir, tool).ok()?;
+    // what the resolution says beside the tool (06.20) changes nothing it runs
+    let resolved = forge_tools::ResolvedTool { notes: Vec::new(), ..exec.tools.resolve(&job.unit.dir, tool).ok()? };
     let config = exec.tools.spec(tool).and_then(|s| forge_tools::config::location(s, exec.repo, &job.unit.dir));
     Some(format!("{op} {args:?}\0{}\0{config:?}", serde_json::to_string(&resolved).ok()?))
 }
