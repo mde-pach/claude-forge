@@ -188,7 +188,8 @@ impl One<'_> {
             .filter(|a| a.rerun)
             .map(|a| Keyed { keys: hits.iter().map(|h| attribution_key(&a.key, h)).collect(), no_base: a.no_base });
         Ended::Read(Readout {
-            findings: hits.iter().map(|h| self.finding(h)).collect(),
+            // the reader made the paths the repository's (06.77)
+            findings: hits.iter().map(|h| self.finding(h, false)).collect(),
             status: out.code().unwrap_or(-1),
             output: out.both(),
             attribution: Attribution::ByFile,
@@ -201,7 +202,7 @@ impl One<'_> {
     fn plain(&self, out: &ToolOutput) -> Ended {
         let output = out.both();
         let hits = read_plain(&self.bound.spec().diagnostics, &output);
-        let findings: Vec<Finding> = hits.iter().filter(|h| self.keeps(h)).map(|h| self.finding(h)).collect();
+        let findings: Vec<Finding> = hits.iter().filter(|h| self.keeps(h)).map(|h| self.finding(h, true)).collect();
         // Diagnostics left out by their codes account for the failure: it is read, not unread (08.47).
         let read = if findings.len() < hits.len() { Reading::Decided } else { Reading::Plain };
         let status = out.code().unwrap_or(-1);
@@ -225,11 +226,12 @@ impl One<'_> {
         self.job.codes.keeps(h.code.as_deref()) && self.bound.keeps(h.code.as_deref())
     }
 
-    /// A hit as the rule's finding: its path the repository's, its code as the tool's version spells it.
-    fn finding(&self, hit: &Hit) -> Finding {
+    /// A hit as the rule's finding: its code as the tool's version spells it; with `map`, its path made the
+    /// repository's (a plain diagnostic's, which no reader mapped).
+    fn finding(&self, hit: &Hit, map: bool) -> Finding {
         let (exec, job, tool) = (self.exec, self.job, &self.bound.resolved().tool);
         let mut f = hit.finding(job.rule.id.clone());
-        if let Some(loc) = &mut f.location {
+        if let Some(loc) = f.location.as_mut().filter(|_| map) {
             loc.path = repo_path(exec, job, &loc.path);
         }
         if let (Some(code), Some(spec)) = (&f.code, exec.tools.spec(tool))

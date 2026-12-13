@@ -490,8 +490,9 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   or `{at, join, except, quoted, lookup}`; a number or a boolean is read as its text. Then `lines` patterns match
   each item's `on` text. No document of that shape: `could not read <tool>'s output: <why>` (06.110's form).
 - **06.77** Paths in findings are made relative to the repository: Forge's copy, base and scratch directories are removed,
-  then the repository root, then `./`. A finding that has a path but no line is about the whole file. A JSON finding
-  without a line has no line.
+  then the repository root, then `./`; a path left relative is relative to the directory the tool ran in. This is done
+  once, where the output is read: a path from a unit's run is never joined to the unit again. A finding that has a path
+  but no line is about the whole file. A JSON finding without a line has no line.
 - **06.78** A summary line (`diagnostics.summary`) is dropped from the findings and is never appended to another finding.
   A run that printed only summary lines keeps them as one finding.
 - **06.79** `severity` maps a finding's level to `error` (it blocks), `advice` (it never blocks; 08 says when it is

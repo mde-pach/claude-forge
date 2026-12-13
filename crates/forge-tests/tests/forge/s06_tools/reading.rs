@@ -209,6 +209,33 @@ fn s06_77_paths_are_made_relative_to_the_repository() {
     );
 }
 
+#[test]
+fn s06_77_b_paths_a_tool_prints_in_a_member_unit_are_made_relative_to_the_repository_once() {
+    let p = Project::new();
+    // run from the member's directory: a path relative to it, one with `./`, one absolute
+    let script = r#"cd "./$GIT_PREFIX" && [ -f gg.toml ] && printf 'app.txt:1:relative\n./other.txt:2:dotted\n%s/third.txt:3:absolute\n' "$(pwd -P)""#;
+    let mut tool = gg_out(script, Some(out_reader()));
+    // its own config makes the member run on its own (08.67)
+    tool["config"] = json!({"locations": [{"file": "gg.toml"}]});
+    p.pack(&Pack::new("t").tool("gg", tool).rule("no-todo", run_rule("gg", "out")));
+    p.file("pyproject.toml", "[project]\nname = \"root\"\nversion = \"0\"\n");
+    p.file("pkgs/b/pyproject.toml", "[project]\nname = \"b\"\nversion = \"0\"\n").file("pkgs/b/gg.toml", "\n");
+    for f in ["app.txt", "other.txt", "third.txt"] {
+        p.file(&format!("pkgs/b/{f}"), "a\nb\nc\n");
+    }
+
+    let run = p.check_all();
+
+    let mut found = finding_tuples(&run, RULE);
+    found.sort();
+    let at = |path: &str, line, message: &str| (path.to_owned(), line, message.to_owned());
+    assert_eq!(
+        found,
+        vec![at("pkgs/b/app.txt", 1, "relative"), at("pkgs/b/other.txt", 2, "dotted"), at("pkgs/b/third.txt", 3, "absolute")],
+        "{run:?}"
+    );
+}
+
 /// gg with `out` running `script` and no reader, its diagnostics forms `diagnostics`, called by a lint rule.
 fn unread_project(script: &str, diagnostics: Value) -> Project {
     let p = Project::new();

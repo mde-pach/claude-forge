@@ -1,0 +1,107 @@
+# Python setups trial, 2026-12-13: decisions and build ledger
+
+Binary: `forge/ui` at 9d0de746, plus 115dd929 for the re-runs. Each project was cloned from GitHub and reset to its
+commit, keeping its own environment. Then, one project at a time: `status`, `apply --yes`, `status`,
+`check --all --json`, under a 3 GB watchdog, with `FORGE_DEBUG` counting every process Forge started.
+
+The review page with each issue's walk-through: https://claude.ai/artifact/JKPH88MVEH41AowsttGuGn (v9).
+The owner accepted every recommendation on it (2026-12-13): "if it's recommended to fix go, if it's to drop drop".
+Each item is built spec first, tested with a synthetic project (never the real repository), committed locally.
+Only the new or changed tests run while working; the full suite runs once at the end.
+
+## The setups covered
+
+| Project | Manager / build | Layout | Environment | Units | Also |
+|---|---|---|---|---|---|
+| requests | setuptools | src | `.venv` | 1 | no type checker declared |
+| httpx | hatchling | flat | `venv/` (gitignored) | 1 | mypy in requirements.txt, Dependabot |
+| cleo | poetry | src | none | 1 | mypy `pretty = true`, ty declared |
+| marko | pdm | flat | none | 1 | flake8 + black + isort, no ruff |
+| bakerydemo | requirements | Django/Wagtail | `.venv` | 1 + npm | Docker, compose |
+| django-htmx-modal-form | pipenv | Django 3.2 | outside the repo (`pipenv --venv`) | 1 | |
+| fastapi-fresh | uv | `backend/` unit | none | root + backend + bun frontend | compose |
+| full-stack-fastapi-template | uv | same | root `.venv` | same | |
+| click | flit, uv.lock | src | none | root + 10 `examples/*` | mypy `pretty = true` |
+| requests 2.20 | Pipfile | py2-era | none | 1 | |
+| geopandas | setuptools | flat | none | 1 | large repo |
+| langchain | uv, no workspace | 23 libs under `libs/` | none | 23 | each lib has its own config |
+| pydantic-ai | uv workspace | root + 8 members | root `.venv` | 9 | |
+
+## Decided items
+
+1. **Files a tool reads.** No exclusion list in Forge. Tools read what git tracks: each tool file says how (natively,
+   a flag such as mypy `--exclude-gitignore`, or Forge hands the file list). Generated and vendored files are marked
+   with `linguist-generated` / `linguist-vendored` in `.gitattributes`; apply proposes the marks; Forge marks its own
+   files (`forge.lock`, `.forge/`).
+2. **Workspace declarations.** A member's declarations are its own plus its workspace root's. A tool installed in the
+   unit's environment is the project's tool, wherever it is declared.
+3. **Type servers.** Identity = tool + version + environment; a unit declaring another version gets its own server.
+   Units share one server only when the tool file declares per-folder settings (tested per range); otherwise the
+   settings join the identity. A server opens only its units' folders, never the repository root.
+4. **Output.** Each operation declares the output it is read in (machine format, or flags overriding the project's
+   presentation settings) and Forge always passes it. Served diagnostics become findings through the same typed
+   values as the command line, levels included (covers 18: ty hints counted as errors).
+5. **Environment sync.** Each manager's pack declares "sync from the lock" (`uv sync --frozen`, `poetry sync`,
+   `pdm sync`, `pipenv sync --dev`, `npm ci`, `pnpm install --frozen-lockfile`, `yarn install --immutable`,
+   `bun install --frozen-lockfile`); apply proposes it as a setup. No lock: a note only. A unit with no environment
+   gets no type check, only the note. A machine note says its real cause and is written once per cause, listing the
+   rules it affects (covers 10: "no JavaScript runtime" said for a missing node_modules, 8 times).
+6. **Paths.** A reader's output is repository-relative once; nothing re-maps it (the `pkgs/b/pkgs/b` double join).
+7. **Data-file linters.** Packs: yamllint (YAML), taplo (TOML), biome (JSON), check-jsonschema (known schemas:
+   dependabot, workflows…); actionlint and zizmor stay for workflows. apply validates its writes with them before
+   keeping them; its YAML edit locates list items with a parser, not by lines.
+8. **apply rounds.** Setups are proposed one after another on one in-memory copy for the whole round; each file is
+   written once, checked only against the round's starting snapshot.
+9. **Type questions (with 19).** Ask only where the answer can be yes (files whose imports reach the package), waits
+   that follow the server's progress, abandoned questions cancelled (`$/cancelRequest`), a probe name for an
+   expression's type, the server's own reason in "not checked". Settled by experiment, with scaling tests.
+   Evidence: geopandas, `python/sqlalchemy/session-context` asked 13,806 matches in 82 files; 20 s wait; the next
+   rules timed out behind it.
+11. **Tools die with Forge.** The crate `ur-taking-me-with-you` (Linux PDEATHSIG, macOS pipe, Windows job object).
+12. **Full report.** Things that are fine are not reported: a before/after rule (`no-increase`) reports nothing in
+    the full report (08.28's "listed as advice" goes).
+13. **No type checker.** None runs; a setup proposes one. The recommendation comes from the most specific active
+    pack, with its reason (Django: mypy + django-stubs); conflicting recommendations are all shown.
+14. **Shared runs in the tool runner.** 08.67's sharing moves from job planning into the one tool runner, so every
+    caller (rule, extension such as condor, base run) shares identical runs; the rule-level code goes away. Shell
+    scripts that start tools go through `forge_do` to be covered.
+15. **apply never overwrites.** Create a file only when the feature needs it and nothing doing its job applies (judged
+    by the tool's own config lookup, parents included); only add, never rewrite a value; remove only when removing is
+    the action; a setup writes only in units where its condition held (no more `pyproject.toml`/`ruff.toml` in
+    TypeScript folders, no `ruff.toml` shadowing a parent's `[tool.ruff]`).
+17. **editorconfig.** `git/editorconfig` skips files a formatter owns (its description already says so); Forge's
+    editorconfig-checker config sets `Disable.IndentSize` unless the project runs the checker itself
+    (`.editorconfig-checker.json`, `.ecrc`).
+
+Dropped: 16 (own-package bans, shared TID251 attribution: an edge case, packs can be turned off), 20.
+
+## Build ledger
+
+Order: small and independent first, then the apply chain, then the engine items. Status: todo / doing / done (commit).
+
+| # | Item | Status |
+|---|---|---|
+| 6 | paths joined once | done |
+| 12 | full report silent for before/after rules | todo |
+| 17 | editorconfig: formatter-owned files, IndentSize | todo |
+| 8 | apply: one overlay per round | todo |
+| 15 | apply: create only when needed, never rewrite | todo |
+| 7 | data-file linter packs; apply validates writes; YAML edit by parser | todo |
+| 4 | forced output; served parity with levels | todo |
+| 14 | shared runs in the tool runner | todo |
+| 2 | workspace declarations | todo |
+| 5 | environment sync setups; no type check without env; notes per cause | todo |
+| 13 | no checker: none runs; recommendation by most specific pack | todo |
+| 1 | git-tracked reading; linguist marks | todo |
+| 3 | type servers per identity, units' folders only | todo |
+| 9 | type question scaling (experiment, scaling tests) | todo |
+| 11 | ur-taking-me-with-you | todo |
+
+## Seen, cause not investigated
+
+- langchain apply: `uv lock` could not resolve (`python >= 3.15`); should Forge run `uv lock` where there was no lock?
+- fastapi-fresh: `backend (npm): no environment found` for a Python-only folder (probably the root bun workspace).
+- pydantic-ai: `status` reported the type service "started again" after apply.
+- FastAPI template: a test run's import failure read as 7 findings "in <module>".
+- marko: Forge's ANN codes give 660 findings on an unannotated codebase.
+- S105 on Django's `SECRET_KEY`.

@@ -257,7 +257,8 @@ fn s08_67_b_a_unit_that_runs_apart_is_left_out_of_the_shared_run() {
     assert_eq!(runs_from(&p, &log), vec!["pkgs/b".to_owned()], "{run:?}");
     let at = |path: &str| run.findings_of(RULE).iter().filter(|f| f["path"] == path).count();
     // pkgs/b's own run reports its note once: the shared run left it out
-    assert_eq!((at("note.txt"), at("pkgs/a/note.txt"), run.findings_of(RULE).len()), (1, 1, 3), "{run:?}");
+    assert_eq!((at("note.txt"), at("pkgs/a/note.txt"), at("pkgs/b/note.txt")), (1, 1, 1), "{run:?}");
+    assert_eq!(run.findings_of(RULE).len(), 3, "{run:?}");
 }
 
 // ----- rule runs -----
