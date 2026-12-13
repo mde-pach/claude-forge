@@ -1,4 +1,4 @@
-//! The type service (spec 06, "The type service"): one per unit, on its socket, keeping the servers of the
+//! The type service (spec 06, "The type service"): one per set of units with the same servers, on its socket, keeping the servers of the
 //! languages it is configured for running and answering code questions through each language's `type-service`
 //! code (pack code on the SDK).
 //!

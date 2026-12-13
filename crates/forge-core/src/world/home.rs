@@ -215,6 +215,11 @@ impl Home {
         self.cache.join("types").join(format!("{repo}-{unit}.sock"))
     }
 
+    /// `types/<repo-id>-<key>.sock`: the socket of the type service with the fingerprint `key` (06.124).
+    pub fn types_service_socket(&self, repo: &RepoId, key: &str) -> PathBuf {
+        self.cache.join("types").join(format!("{repo}-{key}.sock"))
+    }
+
     /// `servers/<tool>/home/`: the home a tool's server keeps its own settings and state in.
     pub fn server_home(&self, tool: &ToolId) -> PathBuf {
         self.cache.join("servers").join(tool.as_str()).join("home")

@@ -147,7 +147,7 @@ its typed error).
 
 **Server.** A long-lived process that runs a tool on Forge's behalf, started by the hidden command
 `forge serve` (chapter 11). A tool's `serve` section declares its servers. There are two **server kinds**:
-- `types`: the **type service**, one per unit, which runs the tools' language servers: it answers code questions
+- `types`: the **type service**, one per set of units with the same servers (06.124), which runs the tools' language servers: it answers code questions
   (chapter 04), the operations they serve, and the LSP clients relayed to them (`serve.lsp`).
 - `mcp`: an MCP server that each session of the project gets (Serena).
 
@@ -671,6 +671,7 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   the invocation's network policy. A server that cannot be resolved stays `failed` with the unavailable reason's note.
 - **06.121** A server's fingerprint covers Forge's version, the tool file that declares the server (so its server
   section), the resolved executables and versions, and the configuration that the pack extension computed (chapter 02).
+  A type service's does not name its unit (06.124).
 - **06.122** Servers write their logs to `<state>/<repo-id>/<server>.log`. They write nothing in the repository.
 - **06.123** Launch candidates are tried in order. A candidate's file may hold globs (`node_modules/@typescript/*/lib/tsc`,
   the dialect of spec 03, hidden names included), each matching within one name: the first existing match, in name order, is the file. A `tool` candidate is available when its tool resolves (and its `file`
@@ -680,15 +681,23 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 
 #### The type service
 
-- **06.124** There is at most one type service per unit, started by `forge serve types`, on the socket
+- **06.124** Units whose type services would run the same servers share one: the same commands, versions, rendered
+  configuration and initialization, layers and relays (its fingerprint, 06.121, which does not name the unit). The
+  members of a workspace with one environment share one service; packages with environments of their own have one
+  each. `forge serve types <unit>` prepares the unit's service: when one with its fingerprint answers on
+  `<cache>/types/<repo-id>-<fingerprint>.sock` (`<fingerprint>`: its first 16 hex digits), it links the unit's
+  address to it and exits; otherwise it serves on that socket and links the unit's address. A unit's address is
   `<cache>/types/<repo-id>-<unit id>.sock` (`<unit id>`: the first 8 hex digits of the sha256 of the unit's
-  repository-relative directory). A socket path longer than 103 bytes is replaced by `$TMPDIR/forge-<16 hex>.sock`.
+  repository-relative directory); every client of the unit connects there. A socket path longer than 103 bytes is
+  replaced by `$TMPDIR/forge-<16 hex>.sock`.
 - **06.125** The type service starts the servers of the languages it is configured for as soon as it starts. A language's
   server is the first entry of `serve.types.servers` whose `version` range holds for the project's package major
   version.
 - **06.126** `forge check` and the Stop hook start a unit's type service when no service answers and an active rule asks a code
   question (chapter 04) or calls an operation a server serves (06.155). SessionStart starts it, detached, in the same
-  cases. After an edit, the type service is only queried, never started.
+  cases. After an edit, the type service is only queried, never started. `forge check` registers with each service
+  it starts or uses as a session of its own (`check-<pid>`) and leaves when it ends, so a service no session uses
+  stops with the check (06.129).
 - **06.127** The type service answers one JSON object per line on each connection, and a connection may carry several
   requests. An unreadable request gets `{"error": "unreadable request: …"}`. Requests are listed in the Formats
   section.
@@ -730,9 +739,9 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 
 - **06.133** `forge serve lsp <language>` relays its stdin and stdout, as an LSP client's, to the root unit's type
   service, which it starts (06.115) when none answers. The service relays the client to the server of the tool whose
-  `serve.lsp.languages` holds `<language>`: the `serve.types` server `serve.lsp.server` names. The root unit's service
-  runs the servers of the languages the project's MCP servers are given (06.141), and starts one that no rule of the
-  unit asks only when a client is relayed to it. A `serve.lsp.server` that is not a server of the tool's
+  `serve.lsp.languages` holds `<language>`: the `serve.types` server `serve.lsp.server` names. Every unit's service
+  can run the servers of the languages the project's MCP servers are given (06.141), so units with the same servers
+  still share one (06.124); it starts one that no rule of the unit asks only when a client is relayed to it. A `serve.lsp.server` that is not a server of the tool's
   `serve.types` is refused at load.
 - **06.134** A client's `initialize` starts the server when it does not run, and gets the server's `initialize` answer;
   the server was initialized by the service, with its entry's `capabilities`, `initialization` and settings. A

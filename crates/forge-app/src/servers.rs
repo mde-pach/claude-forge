@@ -85,7 +85,8 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
 
     /// Starts the type service of each of `units` when none answers (06.126), as `forge check` does; what starting
     /// said, for the person.
-    pub(crate) fn ensure_types(&self, units: &[String]) -> Vec<Note> {
+    /// `holder`: the session that registers with each (06.126: a check's own).
+    pub(crate) fn ensure_types(&self, units: &[String], holder: Option<&str>) -> Vec<Note> {
         let starter = Starter::of(self.world, self.forge);
         let mut notes = Vec::new();
         let mut table = ToolTable::new();
@@ -95,9 +96,16 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
                 .types(&mut table, unit)
                 .and_then(|config| {
                     let place = Place::of(&self.world.home, self.root, &name, &self.world.env.tmpdir())?;
-                    client::ensure(&config, &place, &starter)
+                    let shared = ServerName::shared(unit, &config.fingerprint);
+                    let shared = Place::of(&self.world.home, self.root, &shared, &self.world.env.tmpdir())?;
+                    client::ensure(&config, &place, &shared, &starter)
                 })
-                .map(|(_, n): (TypesClient, Vec<Note>)| n);
+                .map(|(client, n): (TypesClient, Vec<Note>)| {
+                    if let Some(session) = holder {
+                        let _ = client.register(session);
+                    }
+                    n
+                });
             match started {
                 Ok(n) => notes.extend(n),
                 Err(ServiceError::Disabled) => {}
@@ -105,6 +113,17 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
             }
         }
         notes
+    }
+
+    /// Leaves each of `units`' type services as `holder`: the last session to leave one stops it (06.129).
+    pub(crate) fn release_types(&self, units: &[String], holder: &str) {
+        for unit in units {
+            let name = ServerName::Types { unit: unit.clone() };
+            let Ok(place) = Place::of(&self.world.home, self.root, &name, &self.world.env.tmpdir()) else { continue };
+            if let Some(socket) = &place.socket {
+                let _ = TypesClient::new(socket, forge_services::policy::WAITS).unregister(holder);
+            }
+        }
     }
 
     /// Hands `f` how tools resolve in the unit `id` at `dir`: the run's table, the resolver, the unit's installed
@@ -151,7 +170,7 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
                 root: self.root,
                 unit,
                 tools,
-                relayed: if id == UnitId::ROOT { self.relayed() } else { Vec::new() },
+                relayed: self.relayed(),
                 registry: self.registry,
                 resolution,
                 environment_files: self.environment_files(&dir),
@@ -161,8 +180,8 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
         })
     }
 
-    /// The tools whose `serve.lsp` serves a language the project's MCP servers are given (06.141): the root unit's
-    /// type service relays their clients (06.133).
+    /// The tools whose `serve.lsp` serves a language the project's MCP servers are given (06.141): every unit's type
+    /// service can relay their clients, so units with the same servers still share one (06.133, 06.124).
     fn relayed(&self) -> Vec<&'f Tool> {
         let catalog = self.facts().catalog();
         let mut tools: Vec<&Tool> = Vec::new();

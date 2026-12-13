@@ -94,6 +94,81 @@ fn s06_124_b_the_socket_is_in_tmpdir_when_the_cache_path_is_too_long() {
     assert!(sock.starts_with(p.tmp()), "{}", sock.display());
 }
 
+/// The type services' sockets: the units' addresses (links) and the services' own, in the cache or, for a path
+/// too long, in the test's temporary directory (06.124).
+fn type_sockets(p: &Project) -> (Vec<PathBuf>, Vec<PathBuf>) {
+    let prefix = format!("{}-", p.repo_id());
+    let in_cache = fs::read_dir(p.cache_root().join("types")).into_iter().flatten().flatten().map(|e| e.path());
+    let in_tmp = fs::read_dir(p.tmp()).into_iter().flatten().flatten().map(|e| e.path());
+    let mut all: Vec<PathBuf> = in_cache
+        .filter(|f| f.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.starts_with(&prefix)))
+        .chain(in_tmp.filter(|f| f.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.starts_with("forge-"))))
+        .filter(|f| f.extension().is_some_and(|x| x == "sock"))
+        .collect();
+    all.sort();
+    all.into_iter().partition(|f| f.is_symlink())
+}
+
+/// A uv workspace of the root and two members, whose active rule asks the type service.
+fn workspace_project() -> Project {
+    let p = typed_project();
+    p.file(
+        "pyproject.toml",
+        "[project]\nname = \"app\"\nversion = \"0\"\n\n[tool.uv.workspace]\nmembers = [\"pkgs/a\", \"pkgs/b\"]\n",
+    );
+    for m in ["a", "b"] {
+        p.file(&format!("pkgs/{m}/pyproject.toml"), &format!("[project]\nname = \"{m}\"\nversion = \"0\"\n"));
+        p.file(&format!("pkgs/{m}/{m}.py"), "y = 'b'.upper()\n");
+    }
+    p.commit("workspace");
+    p.apply();
+    p
+}
+
+#[test]
+fn s06_124_c_the_members_of_a_workspace_with_one_environment_share_one_type_service() {
+    let p = workspace_project();
+
+    p.session().session_start("startup");
+
+    let (addresses, services) = type_sockets(&p);
+    assert_eq!(addresses.len(), 3, "the root's and each member's address: {addresses:?}");
+    assert_eq!(services.len(), 1, "one service: {services:?}");
+    for a in &addresses {
+        assert_eq!(fs::read_link(a).ok().as_ref(), Some(&services[0]), "{} leads to the service", a.display());
+    }
+    let answers = ask_socket(&addresses[1], &[r#"{"op":"ping"}"#]);
+    assert!(answers[0].to_string().contains("pid"), "{answers:#?}");
+}
+
+#[test]
+fn s06_126_b_a_check_leaves_no_type_service_running_that_no_session_uses() {
+    let p = workspace_project();
+
+    p.check_all();
+
+    let (addresses, services) = type_sockets(&p);
+    let answering = |s: &PathBuf| std::os::unix::net::UnixStream::connect(s).is_ok();
+    // the service stops once the check leaves; its socket goes with it
+    let deadline = std::time::Instant::now() + Duration::from_secs(30);
+    while services.iter().chain(&addresses).any(answering) && std::time::Instant::now() < deadline {
+        std::thread::sleep(Duration::from_millis(200));
+    }
+    assert!(!services.iter().chain(&addresses).any(answering), "{addresses:?} {services:?}");
+}
+
+#[test]
+fn s06_126_c_a_check_leaves_running_a_type_service_a_session_uses() {
+    let p = workspace_project();
+    p.session().session_start("startup");
+
+    p.check_all();
+
+    let (addresses, _) = type_sockets(&p);
+    let answers = ask_socket(&addresses[0], &[r#"{"op":"ping"}"#]);
+    assert!(answers[0].to_string().contains("pid"), "{answers:#?}");
+}
+
 #[test]
 fn s06_127_the_type_service_answers_one_json_line_per_request() {
     let p = typed_project();

@@ -91,7 +91,10 @@ impl Project {
                 .find(|path| path.file_name().and_then(|n| n.to_str()).is_some_and(test))
         };
         let re = regex::Regex::new(r"^forge-[0-9a-f]{16}\.sock$").unwrap_or_else(|e| panic!("{e}"));
-        named(self.cache_root().join("types"), &|n| n.starts_with(&prefix) && n.ends_with(".sock"))
+        // a unit's address (8 hex digits) first, else the service's own socket (06.124)
+        let address = regex::Regex::new(&format!(r"^{prefix}[0-9a-f]{{8}}\.sock$")).unwrap_or_else(|e| panic!("{e}"));
+        named(self.cache_root().join("types"), &|n| address.is_match(n))
+            .or_else(|| named(self.cache_root().join("types"), &|n| n.starts_with(&prefix) && n.ends_with(".sock")))
             .or_else(|| named(self.tmp(), &|n| re.is_match(n)))
     }
 

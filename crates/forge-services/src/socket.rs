@@ -27,6 +27,20 @@ pub fn address(path: &Path, tmpdir: &Path) -> PathBuf {
     tmpdir.join(format!("forge-{}.sock", hex(&digest[..8])))
 }
 
+/// Makes `at` a link to the socket `to` (06.124), replacing what is there; nothing when it already is one.
+pub fn link(at: &Path, to: &Path) -> std::io::Result<()> {
+    if std::fs::read_link(at).is_ok_and(|t| t == to) {
+        return Ok(());
+    }
+    if let Some(dir) = at.parent() {
+        std::fs::create_dir_all(dir)?;
+    }
+    let tmp = at.with_extension(format!("link-{}", std::process::id()));
+    let _ = std::fs::remove_file(&tmp);
+    std::os::unix::fs::symlink(to, &tmp)?;
+    std::fs::rename(&tmp, at)
+}
+
 /// The identity of the socket file (device, inode); `None` when it is gone.
 fn identity(path: &Path) -> Option<(u64, u64)> {
     std::fs::symlink_metadata(path).ok().map(|m| (m.dev(), m.ino()))

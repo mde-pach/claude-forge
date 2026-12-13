@@ -23,6 +23,13 @@ pub enum ServerName {
         /// The unit's repository-relative directory (`""`: the root).
         unit: String,
     },
+    /// The type service units with the same servers share (06.124): started for `unit`, named by its fingerprint.
+    TypesShared {
+        /// The unit that starts it.
+        unit: String,
+        /// The first 16 hex digits of its fingerprint.
+        fingerprint: String,
+    },
     /// The MCP server a tool's `serve.mcp.server` names.
     Mcp {
         /// The server.
@@ -35,6 +42,14 @@ pub fn unit_id(unit: &str) -> String {
     hex(&Sha256::digest(unit.as_bytes())[..4])
 }
 
+impl ServerName {
+    /// The type service `unit` shares with every unit whose service has `fingerprint` (06.124).
+    pub fn shared(unit: &str, fingerprint: &Fingerprint) -> ServerName {
+        let fingerprint = fingerprint.as_str().chars().take(16).collect();
+        ServerName::TypesShared { unit: unit.to_owned(), fingerprint }
+    }
+}
+
 /// What the state files of every type service start with.
 pub const TYPES_STEM: &str = "types-";
 
@@ -43,6 +58,7 @@ impl ServerName {
     pub fn stem(&self) -> String {
         match self {
             ServerName::Types { unit } => format!("{TYPES_STEM}{}", unit_id(unit)),
+            ServerName::TypesShared { fingerprint, .. } => format!("{TYPES_STEM}{fingerprint}"),
             ServerName::Mcp { server } => format!("mcp-{server}"),
         }
     }
@@ -50,7 +66,7 @@ impl ServerName {
     /// The arguments of the Forge command that runs this server itself: `serve types <unit>`, `serve mcp <server>`.
     pub fn serve_args(&self) -> Vec<String> {
         match self {
-            ServerName::Types { unit } => {
+            ServerName::Types { unit } | ServerName::TypesShared { unit, .. } => {
                 let mut args = vec!["serve".to_owned(), "types".to_owned()];
                 if !unit.is_empty() {
                     args.push(unit.clone());
@@ -95,6 +111,7 @@ impl Place {
         let state = home.repo_state_dir(&repo);
         let socket = match name {
             ServerName::Types { unit } => Some(home.types_socket(&repo, unit)),
+            ServerName::TypesShared { fingerprint, .. } => Some(home.types_service_socket(&repo, fingerprint)),
             ServerName::Mcp { .. } => None,
         };
         Ok(Place {

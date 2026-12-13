@@ -210,13 +210,21 @@ pub fn label(unit: &str) -> String {
 /// a stale one does (06.126: `forge check`, the Stop hook, SessionStart); then its client, and what starting it
 /// said for the person. After an edit the service is only asked ([`TypesClient::new`] on the place's socket), never
 /// started.
+///
+/// The service is the one units with the same servers share (06.124, `shared`); the unit's address (`place`) is
+/// linked to it.
 pub fn ensure(
     config: &super::config::TypesConfig,
     place: &crate::server::Place,
+    shared: &crate::server::Place,
     starter: &crate::start::Starter<'_>,
 ) -> Result<(TypesClient, Vec<Note>), crate::error::ServiceError> {
-    let name = crate::server::ServerName::Types { unit: config.unit.clone() };
-    let running = starter.ensure(&name, place, &label(&config.unit), &config.fingerprint)?;
+    let name = crate::server::ServerName::shared(&config.unit, &config.fingerprint);
+    let running = starter.ensure(&name, shared, &label(&config.unit), &config.fingerprint)?;
+    if let Some(at) = &place.socket {
+        crate::socket::link(at, &running.socket)
+            .map_err(|e| crate::error::ServiceError::Bind { path: at.clone(), why: e.to_string() })?;
+    }
     Ok((TypesClient::new(&running.socket, *starter.waits), running.notes))
 }
 

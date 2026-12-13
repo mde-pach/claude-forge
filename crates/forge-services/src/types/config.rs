@@ -246,7 +246,8 @@ pub fn prepare(mut input: TypesInput<'_, '_>) -> Result<TypesConfig, PrepareErro
         covered.insert(slot.clone(), json!({"server": fp, "lazy": lazy}));
         languages.insert(slot, language);
     }
-    let fingerprint = Fingerprint::of(&json!({"unit": input.unit, "languages": covered, "relays": relays}));
+    // not the unit: units whose servers are the same share one service (06.124)
+    let fingerprint = Fingerprint::of(&json!({"languages": covered, "relays": relays}));
     Ok(TypesConfig {
         root: input.root.to_path_buf(),
         unit: input.unit.to_owned(),

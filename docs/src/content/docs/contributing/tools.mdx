@@ -242,7 +242,7 @@ missing pin is downloaded at `forge apply`, `forge check`, Stop, or in the backg
 
 `serve` declares long-lived processes, started by Forge and shared by every session of the repository:
 
-- `types`: the **type service**, one per unit, which answers the code questions of `ast-grep` `where` tests and the type
+- `types`: the **type service**, one per set of units that run the same servers (a workspace sharing one environment has one), which answers the code questions of `ast-grep` `where` tests and the type
   check after an edit (`forge types <op>` asks it one question by hand).
 - `lsp`: the languages an MCP server's language support (Serena's) gets one of the type service's servers for:
   `forge serve lsp <language>` relays it to that server, the very process Forge's own checks ask, with the same

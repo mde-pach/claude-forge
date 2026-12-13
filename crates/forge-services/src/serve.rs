@@ -101,14 +101,33 @@ pub fn serve(target: &ServeTarget, prepare: &mut dyn Prepare, sw: ServeWorld<'_>
     match target {
         ServeTarget::Types { unit } => {
             let config = prepare.types(unit)?;
-            let place = sw.place(&ServerName::Types { unit: unit.clone() })?;
+            let place = sw.place(&ServerName::shared(unit, &config.fingerprint))?;
+            let (Some(address), Some(socket)) =
+                (sw.place(&ServerName::Types { unit: unit.clone() })?.socket, place.socket.clone())
+            else {
+                return Err(ServiceError::Unknown("the type service's socket".to_owned()));
+            };
+            // the unit's address leads to the service it shares (06.124); one that answers already serves it
+            crate::socket::link(&address, &socket)
+                .map_err(|e| ServiceError::Bind { path: address.clone(), why: e.to_string() })?;
+            let fingerprint = config.fingerprint.clone();
+            let answers = |s: &std::path::Path| {
+                crate::control::ping(s, crate::policy::WAITS.ping).is_ok_and(|h| h.fingerprint == fingerprint)
+            };
+            if answers(&socket) {
+                return Ok(());
+            }
             let world = ServiceWorld {
                 ports: Ports::of(sw.world, sw.tools),
                 clock: &sw.world.clock,
                 supervision: &SUPERVISION,
                 waits: &WAITS,
             };
-            service::serve(config, &place, world)
+            match service::serve(config, &place, world) {
+                // another unit's start won the socket: the same service
+                Err(ServiceError::AlreadyServing(_)) if answers(&socket) => Ok(()),
+                served => served,
+            }
         }
         ServeTarget::LspProxy { language } => {
             let config = prepare.types("")?;
@@ -116,7 +135,8 @@ pub fn serve(target: &ServeTarget, prepare: &mut dyn Prepare, sw: ServeWorld<'_>
                 return Err(ServiceError::Unknown(language.to_string()));
             }
             let place = sw.place(&ServerName::Types { unit: String::new() })?;
-            let (client, notes) = crate::types::client::ensure(&config, &place, &sw.starter())?;
+            let shared = sw.place(&ServerName::shared("", &config.fingerprint))?;
+            let (client, notes) = crate::types::client::ensure(&config, &place, &shared, &sw.starter())?;
             notes.into_iter().for_each(|n| (sw.notes)(n));
             crate::types::client::relay(&client, language.as_str())
         }
