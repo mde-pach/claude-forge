@@ -33,6 +33,9 @@ pub enum Request {
     Register {
         /// The session.
         session: String,
+        /// Whether it uses it only while this connection stays open (a check's, 06.126): it leaves when it closes.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        held: bool,
     },
     /// A session left (06.129).
     Unregister {

@@ -141,6 +141,13 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
 
 - **08.25** A rule active in several units runs in each, from the unit's directory with its files relative to it; the
   paths of its candidates are made repository-relative.
+- **08.67** A rule's `whole` tool operation in a unit and in units under it is one run when it would run the same there:
+  the same resolved tool and environment (06.150) and the same config location (06.56). The run goes from the top
+  unit's directory; each unit takes the findings in its own files (the deepest unit holding the file), and a finding
+  naming no file is the top unit's. A unit under it that runs apart (another tool, environment or config, or the rule
+  not active there) is left out of the run: when the enforcement has a `files` action and its phase does not rewrite
+  (08.24), the run is given the files of its units instead of running `whole`; otherwise it runs `whole`, and the
+  findings in the unit apart are dropped (04.74).
 - **08.26** In an after-edit scratch run, a `lint` run enforcement runs only when its tool has codes in a scratch
   rule's `tool` enforcement, and only those codes' diagnostics are candidates; where the project does not configure
   the tool, it runs with Forge's configuration built from the scratch rules alone (chapter 06).
@@ -194,8 +201,8 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
 - **08.37** Putting edits back never overwrites a file changed during the run; a patch that does not apply is kept, the
   run ends `not-run`, and its message says `git apply .git/forge-unstaged.patch`; a patch left by an earlier run makes
   the next commit run end `not-run` the same way.
-- **08.38** An interrupt (INT, HUP, TERM) during a commit run stops every action's process group at once, puts the
-  edits back and ends `not-run`.
+- **08.38** An interrupt (INT, HUP, TERM) during a run stops every action's process group at once and ends the run
+  `not-run`; a commit run puts the edits back first. A type service the run held is left (06.126).
 - **08.39** A fix is applied as chapter 04 says (04.78–04.81), in its rule's phase, before the rule's `run`
   enforcements; in an after-edit run, fixes apply after the `format` step and before the `lint` step.
 

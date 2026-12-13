@@ -67,6 +67,10 @@ impl From<CallError> for TypesError {
     }
 }
 
+/// A session's hold on a type service: the open connection that registered it.
+#[derive(Debug)]
+pub struct Held(#[allow(dead_code, reason = "held open: closing it leaves the service")] std::os::unix::net::UnixStream);
+
 /// Whether the service keeps running after a session left.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Leaving {
@@ -124,8 +128,16 @@ impl TypesClient {
 
     /// Registers a session.
     pub fn register(&self, session: &str) -> Result<Status, TypesError> {
-        let r = self.checked(&Request::Register { session: session.to_owned() })?;
+        let r = self.checked(&Request::Register { session: session.to_owned(), held: false })?;
         r.status.ok_or_else(|| TypesError::Unreadable("no status".to_owned()))
+    }
+
+    /// Registers a session for as long as the returned connection lives (06.126): dropping it, or the process
+    /// ending however it ends, leaves the service, and the last session to leave stops it (06.129).
+    pub fn hold(&self, session: &str) -> Result<Held, TypesError> {
+        let req = Request::Register { session: session.to_owned(), held: true };
+        let (stream, _): (_, Response) = socket::opened(&self.socket, &req, self.waits.ping)?;
+        Ok(Held(stream))
     }
 
     /// Unregisters a session (06.129).

@@ -91,14 +91,13 @@ pub fn check(ctx: &Context<'_>, flags: &CheckFlags) -> Result<Exit, AppError> {
         Scope::All => Request::FullReport,
     };
     let mut result = checking(ctx, &loaded, NetPolicy::Allowed, |c| {
-        // 06.126: the type services of the units whose rules ask them, started when none answers.
         // 06.126: the type services of the units whose rules ask them, started when none answers, held by this
         // check as a session of its own and left when it ends
         let typed = c.plan.type_units(|id| only.as_ref().is_none_or(|o| o.contains(id)));
         let holder = format!("check-{}", std::process::id());
-        let started = c.servers().ensure_types(&typed, Some(&holder));
+        let (started, held) = c.servers().ensure_types(&typed, Some(&holder));
         let mut result = c.run(&request, only.as_ref()).unwrap_or_else(|e| RunResult::not_run(request.trigger(), &e));
-        c.servers().release_types(&typed, &holder);
+        drop(held);
         result.output.notes.extend(started);
         result
     })?;
@@ -214,7 +213,7 @@ impl<'a, 'f, 'c> Checker<'a, 'f, 'c> {
 
     /// Starts the type services of `units` that none answers (06.126); what starting them noted.
     pub(crate) fn start_types(&self, units: &[String]) -> Vec<Note> {
-        self.servers().ensure_types(units, None)
+        self.servers().ensure_types(units, None).0
     }
 
     /// One run on `request` of the active rules, or of `only` (active or not), outside a session.

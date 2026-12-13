@@ -1,7 +1,7 @@
 //! The steps of a run in order (08.19–08.21): each step's jobs, fixes and rewriting actions alone, the rest
 //! concurrently; a step that blocks stops the run where the policy says so.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::time::{Duration, Instant};
 
@@ -15,8 +15,8 @@ use super::base::{BaseTreeCell, mapped_are_the_changes, only_the_runs};
 use super::{Check, Planned, Seat};
 use crate::change::{Change, Coverage};
 use crate::error::CheckError;
-use crate::exec::{self, ActionMode, Done, Exec, Job, Reads, Work};
-use crate::outcome::{Ran, RuleRun};
+use crate::exec::{self, ActionMode, Done, Exec, Job, Reads, SharedRun, Work};
+use crate::outcome::{Part, Ran, RuleRun};
 use crate::policy::{AfterFailure, RunPolicy, RunStatus, Step, StepTime};
 use crate::settle::{Dispositions, RunCandidates, Settlement};
 
@@ -108,6 +108,7 @@ impl<'c> Check<'_, '_, 'c> {
                 || (exec.policy.rewrites == crate::policy::Rewrites::Restored
                     && matches!(j.work, Work::Run { mode: ActionMode::Files, .. }))
         };
+        self.share_runs(exec, planned, indices);
         // 06.72: of the jobs calling one tool operation in one unit, the first in rule-id order reports `once` findings.
         let mut callers: BTreeSet<(String, String)> = BTreeSet::new();
         for &i in indices {
@@ -144,6 +145,65 @@ impl<'c> Check<'_, '_, 'c> {
         }
     }
 
+    /// 08.67: a rule's whole tool runs in a unit and the units under it are one run when they would run the same
+    /// command (the same resolved tool, environment and config location); a run with units under it that run
+    /// apart is given its units' own files where its `files` action only reads them.
+    fn share_runs(&self, exec: &Exec<'_>, planned: &mut [Planned<'c>], indices: &[usize]) {
+        let units: Vec<String> = self.facts().units().all().iter().map(|u| u.dir().to_owned()).collect();
+        let under = |top: &str, d: &str| d != top && (top.is_empty() || d.starts_with(&format!("{top}/")));
+        let mut by_rule: BTreeMap<(RuleId, Part), Vec<usize>> = BTreeMap::new();
+        for &i in indices {
+            let job = &planned[i].job;
+            if let Work::Run { check, mode: ActionMode::Whole, .. } = job.work
+                && matches!(check.whole, Action::Tool { .. })
+            {
+                by_rule.entry((job.rule.id.clone(), job.part)).or_default().push(i);
+            }
+        }
+        for (_, mut jobs) in by_rule {
+            jobs.sort_by_key(|i| planned[*i].job.unit.dir.len());
+            let same: Vec<Option<String>> = jobs.iter().map(|i| runs_as(exec, &planned[*i].job)).collect();
+            let mut taken = vec![false; jobs.len()];
+            for a in 0..jobs.len() {
+                let top = planned[jobs[a]].job.unit.dir.clone();
+                if taken[a] || same[a].is_none() {
+                    continue;
+                }
+                let group: Vec<usize> = (a..jobs.len())
+                    .filter(|b| {
+                        *b == a || (!taken[*b] && same[*b] == same[a] && under(&top, &planned[jobs[*b]].job.unit.dir))
+                    })
+                    .collect();
+                let dirs: Vec<String> = group.iter().map(|b| planned[jobs[*b]].job.unit.dir.clone()).collect();
+                let apart: Vec<String> = units.iter().filter(|d| under(&top, d) && !dirs.contains(d)).cloned().collect();
+                let Work::Run { check, .. } = planned[jobs[a]].job.work else { continue };
+                let files_only = !apart.is_empty() && check.files.is_some() && !crate::policy::traits(check.phase).alone;
+                if group.len() == 1 && !files_only {
+                    continue;
+                }
+                let mut leader = planned[jobs[a]].job.unit.clone();
+                let mut files = Vec::new();
+                for &b in &group {
+                    taken[b] = true;
+                    let job = &planned[jobs[b]].job;
+                    for (eco, deps) in &job.unit.dependencies {
+                        let mine = leader.dependencies.entry(eco.clone()).or_default();
+                        for (n, v) in deps {
+                            mine.entry(n.clone()).or_insert_with(|| v.clone());
+                        }
+                    }
+                    if files_only {
+                        files.extend(job.files.iter().cloned());
+                    }
+                }
+                let shared = SharedRun { dir: top, units: dirs, apart, leader, files };
+                for &b in &group {
+                    planned[jobs[b]].job.shared = Some(shared.clone());
+                }
+            }
+        }
+    }
+
     /// Settles candidates (08.50): the one place that says what blocks, for a step's stop (08.20) as for the result.
     pub(super) fn settle(&self, policy: &RunPolicy, runs: Vec<RunCandidates>) -> Settlement {
         let facts = self.facts();
@@ -176,6 +236,16 @@ impl<'c> Check<'_, '_, 'c> {
             .collect();
         self.settle(policy, runs).status() == RunStatus::Fail
     }
+}
+
+/// What a whole tool run would run in its job's unit: the resolved tool (its environment with it) and the config
+/// location it reads there (06.56); `None` when it cannot be resolved there.
+fn runs_as(exec: &Exec<'_>, job: &Job<'_>) -> Option<String> {
+    let Work::Run { check, .. } = job.work else { return None };
+    let Action::Tool { tool, op, args } = &check.whole else { return None };
+    let resolved = exec.tools.resolve(&job.unit.dir, tool).ok()?;
+    let config = exec.tools.spec(tool).and_then(|s| forge_tools::config::location(s, exec.repo, &job.unit.dir));
+    Some(format!("{op} {args:?}\0{}\0{config:?}", serde_json::to_string(&resolved).ok()?))
 }
 
 /// What a step's jobs rewrote is the change's from then on (08.34).

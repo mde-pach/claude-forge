@@ -74,15 +74,26 @@ pub(crate) struct Exec<'a> {
 /// The operations whose reader is `shared`, each run once per run for the same invocation (06.72): every
 /// enforcement that reads it gets the same output.
 #[derive(Debug, Default)]
-pub(crate) struct SharedRuns(
-    std::sync::Mutex<BTreeMap<String, std::sync::Arc<std::sync::OnceLock<forge_tools::OpOutcome>>>>,
-);
+pub(crate) struct SharedRuns {
+    outcomes: std::sync::Mutex<BTreeMap<String, std::sync::Arc<std::sync::OnceLock<forge_tools::OpOutcome>>>>,
+    /// The tool runs several units share (08.67), each performed once.
+    performed: std::sync::Mutex<BTreeMap<String, std::sync::Arc<std::sync::OnceLock<action::Performed>>>>,
+}
 
 impl SharedRuns {
     /// The outcome of the invocation `key`: run by `run` the first time it is asked for, then the same.
     pub(crate) fn outcome(&self, key: String, run: impl FnOnce() -> forge_tools::OpOutcome) -> forge_tools::OpOutcome {
         let cell = {
-            let mut map = self.0.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+            let mut map = self.outcomes.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+            std::sync::Arc::clone(map.entry(key).or_default())
+        };
+        cell.get_or_init(run).clone()
+    }
+
+    /// The shared tool run `key` (08.67): performed by `run` the first time it is asked for, then the same.
+    pub(crate) fn performed(&self, key: String, run: impl FnOnce() -> action::Performed) -> action::Performed {
+        let cell = {
+            let mut map = self.performed.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
             std::sync::Arc::clone(map.entry(key).or_default())
         };
         cell.get_or_init(run).clone()
@@ -253,6 +264,33 @@ pub(crate) struct Job<'c> {
     pub(crate) codes: Codes,
     /// Whether it reports its reader's `once` findings.
     pub(crate) reads: Reads,
+    /// The run it shares with the same rule's jobs in other units (08.67): one run from their common directory.
+    pub(crate) shared: Option<SharedRun>,
+}
+
+/// One tool run that the jobs of several units share (08.67): they would run the same there, so one run from `dir`
+/// judges them all; each job keeps the findings in its own unit's files, and those of the units apart are no one's.
+#[derive(Debug, Clone)]
+pub(crate) struct SharedRun {
+    /// Where it runs, repository-relative (`""`: the root).
+    pub(crate) dir: String,
+    /// The units it judges, repository-relative.
+    pub(crate) units: Vec<String>,
+    /// The units under `dir` it does not judge: they run on their own.
+    pub(crate) apart: Vec<String>,
+    /// The unit it runs as: the one at `dir`, with every judged unit's dependencies (08.45).
+    pub(crate) leader: UnitData,
+    /// The files it is given when units under `dir` run apart: the judged units' own (08.67); empty: none.
+    pub(crate) files: Vec<String>,
+}
+
+impl SharedRun {
+    /// The unit a repository path is in: the deepest of the run's units holding it.
+    pub(crate) fn owner(&self, path: &str) -> Option<&str> {
+        let under = |u: &&String| u.is_empty() || path == u.as_str() || path.starts_with(&format!("{u}/"));
+        let deepest = self.units.iter().chain(&self.apart).filter(under).max_by_key(|u| u.len())?;
+        self.units.contains(deepest).then_some(deepest.as_str())
+    }
 }
 
 /// Which diagnostics of a `run` job's tool are candidates (08.26).

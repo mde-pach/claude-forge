@@ -332,6 +332,7 @@ impl<'c> UnitJobs<'_, 'c> {
                 files: job.files,
                 codes: self.codes.clone(),
                 reads: Reads::First,
+                shared: None,
             },
             done,
             unit: self.ru.unit,

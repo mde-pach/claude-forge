@@ -103,6 +103,15 @@ impl Bound {
 
 /// Sends one request as a JSON line on a new connection to `addr` and reads one JSON line back, within `wait`.
 pub fn call<Q: Serialize, A: DeserializeOwned>(addr: &Path, request: &Q, wait: Duration) -> Result<A, CallError> {
+    opened(addr, request, wait).map(|(_, answer)| answer)
+}
+
+/// One request and its answer, the connection kept open: what it asked lasts while the caller holds it.
+pub fn opened<Q: Serialize, A: DeserializeOwned>(
+    addr: &Path,
+    request: &Q,
+    wait: Duration,
+) -> Result<(UnixStream, A), CallError> {
     let stream = UnixStream::connect(addr).map_err(|e| CallError::NotRunning(e.to_string()))?;
     let _ = stream.set_read_timeout(Some(wait));
     let _ = stream.set_write_timeout(Some(wait));
@@ -114,7 +123,11 @@ pub fn call<Q: Serialize, A: DeserializeOwned>(addr: &Path, request: &Q, wait: D
     let mut answer = String::new();
     match reader.read_line(&mut answer) {
         Ok(0) => Err(CallError::Closed),
-        Ok(_) => serde_json::from_str(&answer).map_err(|e| CallError::Unreadable(e.to_string())),
+        Ok(_) => {
+            let answer = serde_json::from_str(&answer).map_err(|e| CallError::Unreadable(e.to_string()))?;
+            drop(reader);
+            Ok((stream, answer))
+        }
         Err(e) if matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut) => Err(CallError::Timeout),
         Err(e) => Err(CallError::NotRunning(e.to_string())),
     }

@@ -19,7 +19,11 @@ pub(crate) fn excerpt(output: &str, lines: usize) -> String {
 
 /// Runs one action of a `run` enforcement and reads what it means (08.41–08.47).
 pub(crate) fn run_check(exec: &Exec<'_>, job: &Job<'_>, check: &RunCheck, mode: ActionMode, voice: Voice) -> Done {
-    let action = mode.action(check);
+    // a shared run given its units' files (08.67) runs the `files` action on them
+    let action = match &job.shared {
+        Some(s) if !s.files.is_empty() => check.files_action(),
+        _ => mode.action(check),
+    };
     // A whole tool operation or shell judges the unit itself; a function or extension is given the run's files
     // either way (08 Formats, action request `files`).
     let files: &[String] = match (mode, action) {

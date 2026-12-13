@@ -63,9 +63,14 @@ fn serve(conn: UnixStream, shared: &Shared, jobs: &Sender<Job>) {
     };
     let mut reader = BufReader::new(conn);
     let mut line = String::new();
+    // the session this connection holds (06.126): it leaves when the connection closes
+    let mut held: Option<String> = None;
     loop {
         line.clear();
         if reader.read_line(&mut line).map_or(true, |n| n == 0) {
+            if let Some(session) = held {
+                answer(Request::Unregister { session }, shared, jobs);
+            }
             return;
         }
         if line.trim().is_empty() {
@@ -73,7 +78,12 @@ fn serve(conn: UnixStream, shared: &Shared, jobs: &Sender<Job>) {
         }
         let response = match serde_json::from_str::<Request>(&line) {
             Ok(Request::Relay { language }) => return relay(reader, out, language, shared, jobs),
-            Ok(q) => answer(q, shared, jobs),
+            Ok(q) => {
+                if let Request::Register { session, held: true } = &q {
+                    held = Some(session.clone());
+                }
+                answer(q, shared, jobs)
+            }
             Err(e) => Response::failed(Failure::Unreadable, format!("unreadable request: {e}")),
         };
         if write_line(&mut out, &json!(response)).is_err() {
@@ -116,7 +126,7 @@ fn answer(req: Request, shared: &Shared, jobs: &Sender<Job>) -> Response {
     let stopping = shared.stopping.load(Ordering::SeqCst);
     match req {
         Request::Ping => Response { status: shared.status(), stopping, ..Response::default() },
-        Request::Register { session } => {
+        Request::Register { session, .. } => {
             if let Ok(mut s) = shared.sessions.lock() {
                 s.insert(session);
             }

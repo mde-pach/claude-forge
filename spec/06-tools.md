@@ -696,7 +696,8 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 - **06.126** `forge check` and the Stop hook start a unit's type service when no service answers and an active rule asks a code
   question (chapter 04) or calls an operation a server serves (06.155). SessionStart starts it, detached, in the same
   cases. After an edit, the type service is only queried, never started. `forge check` registers with each service
-  it starts or uses as a session of its own (`check-<pid>`) and leaves when it ends, so a service no session uses
+  it starts or uses as a session of its own (`check-<pid>`), held by the connection that registered it: when the
+  connection closes, however the check ends (killed included), the session leaves, so a service no session uses
   stops with the check (06.129).
 - **06.127** The type service answers one JSON object per line on each connection, and a connection may carry several
   requests. An unreadable request gets `{"error": "unreadable request: …"}`. Requests are listed in the Formats
@@ -968,7 +969,7 @@ is refused at load (06.38).
 | `op` | Fields | Answer |
 |---|---|---|
 | `ping` | | `status`: pid, root, `unit` (repository-relative), fingerprint, running servers with versions, failed languages and why, loading languages, session count, notes (06.118) |
-| `register`, `unregister` | `session` | `status`; `stopping: true` when the last session left |
+| `register`, `unregister` | `session`; `register` also `held: true` (the session leaves when this connection closes, 06.126) | `status`; `stopping: true` when the last session left |
 | `changed` | `paths` | nothing (06.128) |
 | `types` | `lang`, `matches` | `verdicts`: `holds` \| `fails` \| `unchecked`, with `why` |
 | `diagnostics` | `lang`, `files` (path, base copy), `warnings` | `diagnostics` that the change added |

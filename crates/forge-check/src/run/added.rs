@@ -53,6 +53,7 @@ impl<'c> Check<'_, '_, 'c> {
                         files: vec![path.to_owned()],
                         codes: Codes::Every,
                         reads: Reads::First,
+                shared: None,
                     };
                     filters.push((job, *action));
                 }

@@ -183,6 +183,83 @@ fn s08_25_a_rule_runs_in_each_unit_and_its_paths_are_repository_relative() {
     run.has_finding_at(RULE, "note.txt").has_finding_at(RULE, "pkg/note.txt");
 }
 
+/// A project of three Python units (the root, `pkgs/a`, `pkgs/b`), each with a TODO, and the rule `t/no-todo` whose
+/// `whole` is gg's `out`: it greps TODO under its directory (absolute paths) and writes that directory to `runs.log`, one line a run.
+/// `apart`: `gg.toml` in `pkgs/b`, a config location of gg's (06.56) the other units do not read; the rule then
+/// also has gg's `lint` as its `files` action.
+fn units_project(apart: bool) -> (Project, std::path::PathBuf) {
+    let p = Project::new();
+    let log = p.sandbox().join("runs.log");
+    let script = format!("cd \"./$GIT_PREFIX\" && pwd >> {} && grep -rn --include=*.txt TODO \"$PWD\"", log.display());
+    let reader = json!({"exit": {"ok": [1], "found": [0]}, "lines": [{"pattern": "^(?P<path>[^:]+):(?P<line>[0-9]+):(?P<message>.*)$"}]});
+    let mut tool = gg_out(&script, Some(reader));
+    tool["config"] = json!({"locations": [{"file": "gg.toml"}]});
+    let mut run = json!({"phase": "lint", "whole": {"tool": "gg", "op": "out"}});
+    if apart {
+        run["files"] = json!({"tool": "gg", "op": "lint"});
+    }
+    p.pack(&Pack::new("t").tool("gg", tool).rule(
+        "no-todo",
+        json!({
+            "description": SAYS,
+            "scope": {"files": ["**/*.txt"]},
+            "enforce": [{"run": run}],
+            "tests": {"match": [file_case("a.txt", "TODO\n")]}
+        }),
+    ));
+    for dir in ["", "pkgs/a/", "pkgs/b/"] {
+        p.file(&format!("{dir}pyproject.toml"), "[project]\nname = \"x\"\nversion = \"0\"\n");
+        p.file(&format!("{dir}note.txt"), "TODO\n");
+    }
+    if apart {
+        p.file("pkgs/b/gg.toml", "\n");
+    }
+    p.commit("init");
+    (p, log)
+}
+
+/// The directories the logged runs went from, repository-relative.
+fn runs_from(p: &Project, log: &std::path::Path) -> Vec<String> {
+    let root = fs::canonicalize(p.root()).unwrap_or_else(|_| p.root().to_path_buf());
+    let mut dirs: Vec<String> = fs::read_to_string(log)
+        .unwrap_or_default()
+        .lines()
+        .map(|l| {
+            let at = fs::canonicalize(l).unwrap_or_else(|_| l.into());
+            at.strip_prefix(&root).map(|r| r.to_string_lossy().into_owned()).unwrap_or_else(|_| l.to_owned())
+        })
+        .collect();
+    dirs.sort();
+    dirs
+}
+
+#[test]
+fn s08_67_a_units_that_would_run_the_same_share_one_run_and_each_keeps_its_findings() {
+    let (p, log) = units_project(false);
+
+    let run = p.check_all();
+
+    assert_eq!(runs_from(&p, &log), vec![String::new()], "one run, from the root: {run:?}");
+    run.has_finding_at(RULE, "note.txt")
+        .has_finding_at(RULE, "pkgs/a/note.txt")
+        .has_finding_at(RULE, "pkgs/b/note.txt");
+    let at = |path: &str| run.findings_of(RULE).iter().filter(|f| f["path"] == path).count();
+    assert_eq!((at("note.txt"), at("pkgs/a/note.txt"), at("pkgs/b/note.txt")), (1, 1, 1), "{run:?}");
+}
+
+#[test]
+fn s08_67_b_a_unit_that_runs_apart_is_left_out_of_the_shared_run() {
+    let (p, log) = units_project(true);
+
+    let run = p.check_all();
+
+    // the root and pkgs/a are one run of the `files` action, given their own files; pkgs/b runs its `whole` alone
+    assert_eq!(runs_from(&p, &log), vec!["pkgs/b".to_owned()], "{run:?}");
+    let at = |path: &str| run.findings_of(RULE).iter().filter(|f| f["path"] == path).count();
+    // pkgs/b's own run reports its note once: the shared run left it out
+    assert_eq!((at("note.txt"), at("pkgs/a/note.txt"), run.findings_of(RULE).len()), (1, 1, 3), "{run:?}");
+}
+
 // ----- rule runs -----
 
 #[test]
@@ -405,6 +482,28 @@ fn s08_38_an_interrupt_stops_the_actions_puts_the_edits_back_and_ends_not_run(
         .parse()
         .unwrap_or_else(|e| panic!("the action wrote no process id: {e}"));
     assert!(wait_until(10, || !process_alive(pid)), "SIG{}: the action's process {pid} still runs", signal.name());
+}
+
+#[test]
+fn s08_38_b_an_interrupted_full_report_stops_its_actions_and_ends_not_run() {
+    use forge_tests::files::wait_until;
+    use forge_tests::process::process_alive;
+
+    let p = Project::new();
+    let started = p.sandbox().join("started");
+    let writing = p.sandbox().join("started.tmp");
+    let action = format!("echo $$ > {w} && mv {w} {s} && exec sleep 300", w = writing.display(), s = started.display());
+    p.pack(&Pack::new("t").rule("slow", shell_rule("lint", &or_broken(&action))));
+    p.file("app.txt", "x\n").commit("init");
+
+    let mut running = p.forge_cmd().args(["check", "--all", "--json"]).spawn();
+    running.wait_for_file(&started, 120).signal(forge_tests::Signal::Int);
+    let run = running.finish_within(std::time::Duration::from_secs(60));
+
+    run.exit(2);
+    assert!(run.stdout.trim().is_empty() || run.json()["status"] == "not-run", "{run:?}");
+    let pid: u32 = fs::read_to_string(&started).unwrap_or_default().trim().parse().unwrap_or_default();
+    assert!(wait_until(10, || !process_alive(pid)), "the action's process {pid} still runs");
 }
 
 #[test]

@@ -158,6 +158,34 @@ fn s06_126_b_a_check_leaves_no_type_service_running_that_no_session_uses() {
 }
 
 #[test]
+fn s06_126_d_a_killed_check_leaves_no_type_service_running_that_no_session_uses() {
+    let p = typed_project();
+    let started = p.sandbox().join("started");
+    let writing = p.sandbox().join("started.tmp");
+    // a rule whose action says it started, then waits: the check is killed meanwhile
+    let action = format!("echo $$ > {w} && mv {w} {s} && exec sleep 300", w = writing.display(), s = started.display());
+    p.pack(&Pack::new("slow").rule("waits", forge_tests::gg::shell_rule("lint", &forge_tests::gg::or_broken(&action))));
+    p.apply();
+
+    let mut running = p.forge_cmd().args(["check", "--all", "--json"]).spawn();
+    running.wait_for_file(&started, 120);
+    let (addresses, services) = type_sockets(&p);
+    assert!(!services.is_empty(), "the check started its type service: {addresses:?}");
+    running.signal(forge_tests::Signal::Kill);
+    let _ = running.finish_within(Duration::from_secs(30));
+
+    let answering = |s: &PathBuf| std::os::unix::net::UnixStream::connect(s).is_ok();
+    let deadline = std::time::Instant::now() + Duration::from_secs(30);
+    while services.iter().any(answering) && std::time::Instant::now() < deadline {
+        std::thread::sleep(Duration::from_millis(200));
+    }
+    assert!(!services.iter().any(answering), "{services:?}");
+    let pid: u32 = fs::read_to_string(&started).unwrap_or_default().trim().parse().unwrap_or_default();
+    // SIGKILL leaves Forge no moment to stop its action: the test stops it
+    forge_tests::process::send_signal(pid, forge_tests::Signal::Kill);
+}
+
+#[test]
 fn s06_126_c_a_check_leaves_running_a_type_service_a_session_uses() {
     let p = workspace_project();
     p.session().session_start("startup");

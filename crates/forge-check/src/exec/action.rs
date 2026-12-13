@@ -22,7 +22,7 @@ pub(crate) use self::check::{attribute_by_key, excerpt, run_check};
 pub(crate) use self::fix::fix;
 
 /// How an action ended, before the run decides what its output means.
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub(crate) enum Ended {
     /// It ran: findings read from its output (or answered), and its exit status.
     Read(Readout),
@@ -63,7 +63,7 @@ impl Ended {
 }
 
 /// What an action that ran gave.
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub(crate) struct Readout {
     /// The findings, repository-relative.
     pub(crate) findings: Vec<Finding>,
@@ -96,7 +96,7 @@ pub(crate) enum Reading {
 }
 
 /// One performed action: how it ended, the command line it ran (for messages) and its notes.
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub(crate) struct Performed {
     pub(crate) ended: Ended,
     pub(crate) command: String,
@@ -119,12 +119,51 @@ pub(crate) fn perform(exec: &Exec<'_>, job: &Job<'_>, action: &Action, files: &[
     match action {
         Action::Tool { tool, op, args } => {
             let call = forge_tools::OpCall { tool: tool.clone(), op: op.clone(), args: args.clone() };
-            tool::tool_op(exec, job, &call, budget)
+            match &job.shared {
+                Some(shared) => shared_tool_op(exec, job, shared, &call, budget),
+                None => tool::tool_op(exec, job, &call, budget),
+            }
         }
         Action::Shell { script, tools } => shell::run(exec, job, shell::Script { text: script, tools }, budget),
         Action::Function { function, with } => code::function(exec, job, function, with, files),
         Action::Extension { code, with } => code::extension(exec, job, code, with, files),
     }
+}
+
+/// A tool run shared by several units (08.67): run once, from the shared directory, as its unit's job; each unit
+/// keeps the findings in its own files, and a finding naming no file stays with the unit it ran from.
+fn shared_tool_op(
+    exec: &Exec<'_>,
+    job: &Job<'_>,
+    shared: &crate::exec::SharedRun,
+    call: &forge_tools::OpCall,
+    budget: Budget<'_>,
+) -> Performed {
+    let key = format!("{}\0{:?}\0{}", job.rule.id, job.part, shared.dir);
+    let all = exec.shared.performed(key, || {
+        let leader = Job { unit: shared.leader.clone(), shared: None, ..job.clone() };
+        tool::tool_op(exec, &leader, call, Budget { files: &shared.files, ..budget })
+    });
+    let mut own = all;
+    if let Ended::Read(r) = &mut own.ended {
+        let had = !r.findings.is_empty();
+        let mine = |f: &Finding| match &f.location {
+            Some(l) => shared.owner(&l.path) == Some(job.unit.dir.as_str()),
+            None => job.unit.dir == shared.dir,
+        };
+        let keep: Vec<bool> = r.findings.iter().map(mine).collect();
+        let mut it = keep.iter();
+        r.findings.retain(|_| *it.next().unwrap_or(&false));
+        if let Some(k) = r.keyed.as_mut() {
+            let mut it = keep.iter();
+            k.keys.retain(|_| *it.next().unwrap_or(&false));
+        }
+        // its failing exit was the other units' findings: this unit's part passed
+        if had && r.findings.is_empty() {
+            r.status = 0;
+        }
+    }
+    own
 }
 
 fn failure(job: &Job<'_>, text: String) -> Note {

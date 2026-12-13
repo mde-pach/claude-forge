@@ -171,15 +171,15 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
         let run_id = format!("{}-{}", std::process::id(), self.world.clock.since_epoch().as_nanos());
         let scratch = Scratch::create(self.repo_state, &run_id)?;
         let staged = policy.judged == crate::policy::Judged::StagedIndex;
-        let guard = staged.then(|| forge_core::world::interrupt::Guard::start(self.world));
+        let guard = forge_core::world::interrupt::Guard::start(self.world);
         let unstaged = if staged { Some(Unstaged::set_aside(self.git)?) } else { None };
         let result = self.judge(request, &policy, &root, scratch.path());
-        let interrupted = guard.is_some() && forge_core::world::interrupt::requested();
+        let interrupted = forge_core::world::interrupt::requested();
         let restored = unstaged.map_or(Ok(()), |u| u.restore(self.git));
         drop(guard);
         if interrupted {
             restored?;
-            return Err(CheckError::Interrupted);
+            return Err(CheckError::Interrupted { put_back: staged });
         }
         let mut result = result?;
         if let Err(e) = restored {

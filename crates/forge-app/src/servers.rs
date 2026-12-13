@@ -85,10 +85,11 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
 
     /// Starts the type service of each of `units` when none answers (06.126), as `forge check` does; what starting
     /// said, for the person.
-    /// `holder`: the session that registers with each (06.126: a check's own).
-    pub(crate) fn ensure_types(&self, units: &[String], holder: Option<&str>) -> Vec<Note> {
+    /// `holder`: the session that holds each while the returned holds live (06.126: a check's own).
+    pub(crate) fn ensure_types(&self, units: &[String], holder: Option<&str>) -> (Vec<Note>, Vec<client::Held>) {
         let starter = Starter::of(self.world, self.forge);
         let mut notes = Vec::new();
+        let mut holds = Vec::new();
         let mut table = ToolTable::new();
         for unit in units {
             let name = ServerName::Types { unit: unit.clone() };
@@ -102,7 +103,7 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
                 })
                 .map(|(client, n): (TypesClient, Vec<Note>)| {
                     if let Some(session) = holder {
-                        let _ = client.register(session);
+                        holds.extend(client.hold(session).ok());
                     }
                     n
                 });
@@ -112,18 +113,7 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
                 Err(e) => notes.push(Note::new(forge_core::output::NoteKind::Machine, e.to_string())),
             }
         }
-        notes
-    }
-
-    /// Leaves each of `units`' type services as `holder`: the last session to leave one stops it (06.129).
-    pub(crate) fn release_types(&self, units: &[String], holder: &str) {
-        for unit in units {
-            let name = ServerName::Types { unit: unit.clone() };
-            let Ok(place) = Place::of(&self.world.home, self.root, &name, &self.world.env.tmpdir()) else { continue };
-            if let Some(socket) = &place.socket {
-                let _ = TypesClient::new(socket, forge_services::policy::WAITS).unregister(holder);
-            }
-        }
+        (notes, holds)
     }
 
     /// Hands `f` how tools resolve in the unit `id` at `dir`: the run's table, the resolver, the unit's installed

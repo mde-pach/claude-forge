@@ -1,4 +1,4 @@
-//! The signals port: INT, HUP and TERM. A commit run (08.38) holds them with a [`Guard`]: a signal stops every
+//! The signals port: INT, HUP and TERM. A check run (08.38) holds them with a [`Guard`]: a signal stops every
 //! action's process group at once and the run ends `not-run`. A long command that starts detached servers
 //! (`forge pack test`) holds them with a [`Hold`]: its cleanup runs, then the process ends as the signal would have
 //! ended it.
@@ -58,7 +58,13 @@ pub fn requested() -> bool {
 pub struct Guard {
     done: Arc<AtomicBool>,
     watcher: Option<std::thread::JoinHandle<()>>,
+    /// Whether it holds the signals: a guard taken inside another (a check run within `forge pack test`) leaves
+    /// them to the outer one, whose watcher stops the same process groups.
+    holds: bool,
 }
+
+/// Whether a guard holds the signals.
+static HELD: AtomicBool = AtomicBool::new(false);
 
 /// What a [`Hold`] does when a signal comes, before the process ends.
 pub type Cleanup = Box<dyn FnOnce() + Send>;
@@ -86,8 +92,11 @@ impl Guard {
     fn watch(world: &World, cleanup: Option<Cleanup>) -> Guard {
         let done = Arc::new(AtomicBool::new(false));
         let Some(flags) = flags() else {
-            return Guard { done, watcher: None };
+            return Guard { done, watcher: None, holds: false };
         };
+        if HELD.swap(true, Ordering::SeqCst) {
+            return Guard { done, watcher: None, holds: false };
+        }
         flags.interrupted.store(false, Ordering::SeqCst);
         flags.idle.store(false, Ordering::SeqCst);
         let proc = world.proc.clone();
@@ -110,7 +119,7 @@ impl Guard {
                 std::thread::sleep(POLL);
             }
         });
-        Guard { done, watcher: Some(watcher) }
+        Guard { done, watcher: Some(watcher), holds: true }
     }
 }
 
@@ -120,8 +129,11 @@ impl Drop for Guard {
         if let Some(w) = self.watcher.take() {
             let _ = w.join();
         }
-        if let Some(flags) = flags() {
+        if self.holds
+            && let Some(flags) = flags()
+        {
             flags.idle.store(true, Ordering::SeqCst);
+            HELD.store(false, Ordering::SeqCst);
         }
     }
 }
