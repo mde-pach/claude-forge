@@ -165,8 +165,10 @@ fn s05_107_l_a_declared_range_is_on_an_old_release_only_where_it_allows_nothing_
     let norms = ".claude/rules/forge-python-mypy.md";
     let on_1 = "This project uses mypy 1.0.0 to before 2.0.0";
 
-    // it allows mypy 2: nothing says it is on mypy 1
-    project("mypy>=1.10").assert_file_lacks(norms, on_1);
+    // it allows mypy 2: nothing says it is on mypy 1, and status names the range it declares
+    let open = project("mypy>=1.10");
+    open.assert_file_lacks(norms, on_1);
+    open.forge(["status"]).success().stdout_has("not active (dep mypy >=1.0.0 <2.0.0: mypy >=1.10.0)");
     // it keeps to mypy 1, or pins a mypy 1 release
     project("mypy>=1.10,<2").assert_file_has(norms, on_1);
     project("mypy==1.16.1").assert_file_has(norms, on_1);

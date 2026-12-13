@@ -54,6 +54,11 @@ impl Dependency {
         }
     }
 
+    /// Its version as a reason names it: the declared range no lock resolves, else its version (03.25).
+    pub fn shown(&self) -> String {
+        self.declared.as_ref().map_or_else(|| self.version.to_string(), ToString::to_string)
+    }
+
     /// Whether it may be in `range` (06.158): some version its declared range allows is, else as [`within`].
     ///
     /// [`within`]: Dependency::within

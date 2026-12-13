@@ -15,7 +15,6 @@ use forge_packs::model::ecosystem::SignalValue;
 use forge_packs::model::values::{Place, Places};
 use serde_json::Value;
 
-use crate::deps::DepVersion;
 use crate::facts::{FactCause, FactOrigin, FactValue, ProjectFacts};
 use crate::ports::Machine;
 use crate::units::{UnitId, Where};
@@ -133,8 +132,8 @@ pub enum Seen {
     Dependency {
         /// The name, normalised.
         name: String,
-        /// Its version.
-        version: DepVersion,
+        /// Its version: the lock's or the exact one, else the declared range (03.25).
+        version: String,
     },
     /// None of the names is a dependency.
     NoDependency,

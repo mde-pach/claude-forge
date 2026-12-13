@@ -119,9 +119,7 @@ impl<'a, 'c> Judge<'a, 'c> {
         let in_range = found.iter().find(|d| range.is_none_or(|r| d.within(r)));
         match in_range.or(found.first()) {
             None => (Truth::False, Seen::NoDependency),
-            Some(d) => {
-                (Truth::of(in_range.is_some()), Seen::Dependency { name: d.name.clone(), version: d.version.clone() })
-            }
+            Some(d) => (Truth::of(in_range.is_some()), Seen::Dependency { name: d.name.clone(), version: d.shown() }),
         }
     }
 

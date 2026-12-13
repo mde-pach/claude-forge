@@ -788,7 +788,7 @@ fn outside_span<'c>(facts: &ProjectFacts<'c>, tool: &'c ToolId, unit: UnitId) ->
         let dep = dep_of(facts, unit, &n.ecosystem, &n.name)?;
         (!dep.may_be(&from_on(&n.from, None)?)).then(|| SpanMiss {
             tool: &n.name,
-            version: shown(dep),
+            version: dep.shown(),
             from: &n.from,
             to: None,
             needed_by: Some(&spec.id),
@@ -804,7 +804,7 @@ fn outside_span<'c>(facts: &ProjectFacts<'c>, tool: &'c ToolId, unit: UnitId) ->
     let dep = tool_dep(facts, spec, unit)?;
     (!dep.may_be(&span)).then(|| SpanMiss {
         tool: tool.as_str(),
-        version: shown(dep),
+        version: dep.shown(),
         from: &first.from,
         to: last.to.as_ref(),
         needed_by: None,
@@ -841,7 +841,7 @@ fn within_codes<'c>(
             let (_, from) = *too_new.first()?;
             found = Some(SpanMiss {
                 tool: spec.id.as_str(),
-                version: shown(dep),
+                version: dep.shown(),
                 from,
                 to: None,
                 needed_by: None,
@@ -888,9 +888,4 @@ fn from_on(
         None => format!(">={from}"),
     };
     forge_core::version::VersionRange::parse(&text).ok()
-}
-
-/// A dependency's version as a span reason names it: its declared range, else its version.
-fn shown(dep: &crate::deps::Dependency) -> String {
-    dep.declared.as_ref().map_or_else(|| dep.version.to_string(), ToString::to_string)
 }
