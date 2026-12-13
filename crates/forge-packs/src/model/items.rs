@@ -160,6 +160,8 @@ pub struct Scope {
     pub files: ScopeFiles,
     /// Whether scratch files count.
     pub scratch: Scratch,
+    /// Only the files no formatter rule active in the unit judges (`unformatted: true`, 04.132).
+    pub unformatted: bool,
 }
 
 /// What a pattern enforcement counts (spec 04).

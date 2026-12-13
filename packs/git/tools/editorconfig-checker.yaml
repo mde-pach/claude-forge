@@ -24,7 +24,9 @@ read:
     when:
       files: [.editorconfig]
     writes:
-      config: {file: editorconfig-checker.json, text: "{}\n"}
+      # IndentSize off: it flags every left padding that is not a multiple of indent_size, which nested lists and
+      # wrapped prose do on purpose; the indent style (tabs or spaces) is still checked
+      config: {file: editorconfig-checker.json, text: "{\"Disable\": {\"IndentSize\": true}}\n"}
     exit: {ok: [0], found: [1]}
     lines:
       - pattern: '^(?P<path>[^\s:]+):(?P<line>[0-9]+):(?P<column>[0-9]+): (?:error: )?(?P<message>.*)$'

@@ -126,7 +126,8 @@ fn scope(s: Option<&wr::Scope>, file: &FileRef, ctx: &mut Ctx<'_>) -> Scope {
         None => ScopeFiles::All,
     };
     let scratch = if s.and_then(|s| s.scratch).is_some() { Scratch::Included } else { Scratch::Repository };
-    Scope { language, files, scratch }
+    let unformatted = s.and_then(|s| s.unformatted).is_some();
+    Scope { language, files, scratch, unformatted }
 }
 
 /// One enforcement, by its kind.

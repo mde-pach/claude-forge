@@ -144,6 +144,26 @@ fn s04_9_scratch_files_are_judged_only_with_scope_scratch() {
 }
 
 #[test]
+fn s04_132_an_unformatted_scope_leaves_out_the_files_a_formatter_judges() {
+    let p = Project::new();
+    let mut everything = grep_rule_in("Unformatted MARK found.", "MARK", &["/**"], "MARK\n");
+    everything["scope"]["unformatted"] = json!(true);
+    let formatter = json!({
+        "description": "Code files are formatted.",
+        "scope": {"files": ["**/*.code"]},
+        "enforce": [{"run": {"phase": "format", "whole": {"shell": "! grep -l 'x=1' {files}"}}}],
+        "tests": {"match": [{"files": {"a.code": "x=1\n"}}]}
+    });
+    p.pack(&Pack::new("acme").rule("everything", everything).rule("formatter", formatter));
+    p.file("notes.txt", "MARK\n").file("src/main.code", "MARK\n");
+
+    let run = p.check();
+
+    // the formatter owns src/main.code: what it keeps is not the rule's to judge
+    assert_eq!(run.finding_paths("acme/everything"), ["notes.txt"]);
+}
+
+#[test]
 fn s04_10_a_finding_out_of_scope_is_dropped() {
     let p = Project::new();
     let mut rule = rule_with(

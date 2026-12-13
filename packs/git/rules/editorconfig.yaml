@@ -1,5 +1,5 @@
 description: "When the repository has an .editorconfig, changed files that no formatter of this setup formats respect it."
-scope: {files: ["/**"]}
+scope: {files: ["/**"], unformatted: true}
 enforce:
   - run:
       phase: lint

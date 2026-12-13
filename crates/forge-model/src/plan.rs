@@ -11,7 +11,7 @@ use forge_core::ids::ToolId;
 use forge_packs::ids::{CapabilityId, CatalogueId, Decidable, PackId, RoleName, RuleId, SetupId};
 use forge_packs::model::condition::{Condition, Plan as PlanTime, Run, Time};
 use forge_packs::model::items::{
-    Action, Capability, Catalogue, Enforcement, Level, Norm, Pack, Policy, Rule, Setup, ToolOff,
+    Action, Capability, Catalogue, Enforcement, Level, Norm, Pack, Phase, Policy, Rule, Setup, ToolOff,
 };
 use forge_packs::model::{Owner, Provenance};
 pub use scope::{ScopePath, UnitScope};
@@ -408,6 +408,9 @@ impl<'f, 'c> Plan<'f, 'c> {
             if r.binding.audience() != Audience::Nobody {
                 r.units = placer.rule_units(r);
             }
+        }
+        leave_formatted(&mut rules);
+        for r in rules.values() {
             if let Some(at) = r.placement.at()
                 && r.binding.binds_project()
             {
@@ -763,6 +766,23 @@ impl<'c> Placer<'_, 'c> {
 
 /// `placement` without the units where one of `tools` is outside its span (06.158); inactive, with the first miss,
 /// when none is left.
+/// 04.132: an `unformatted` rule's scope in a unit leaves out the files of each formatter rule (one with a `format`
+/// run in effect there) active in that unit.
+fn leave_formatted<'c>(rules: &mut BTreeMap<RuleId, PlannedRule<'c>>) {
+    let formats = |ru: &RuleInUnit<'c>| {
+        ru.enforcements.iter().any(|h| {
+            h.in_effect() && matches!(h.enforcement, Enforcement::Run(r) if r.phase == Phase::Format)
+        })
+    };
+    let mut formatters: BTreeMap<UnitId, Vec<UnitScope<'c>>> = BTreeMap::new();
+    for ru in rules.values().flat_map(|r| &r.units).filter(|ru| formats(ru)) {
+        formatters.entry(ru.unit).or_default().push(ru.scope.clone());
+    }
+    for ru in rules.values_mut().filter(|r| r.rule.scope.unformatted).flat_map(|r| r.units.iter_mut()) {
+        ru.scope.leave_formatted(formatters.get(&ru.unit).cloned().unwrap_or_default());
+    }
+}
+
 fn within_spans<'c>(facts: &ProjectFacts<'c>, placement: &mut Placement<'c>, tools: &[&'c ToolId]) {
     let Placement::Active { at, .. } = placement else { return };
     let missed: Vec<(UnitId, SpanMiss<'c>)> = at

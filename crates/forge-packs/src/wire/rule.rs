@@ -49,6 +49,8 @@ pub(crate) struct Scope {
     /// Globs and `@role`s, relative to each unit; `/glob` anchored at the repository root; `!` excludes.
     pub(crate) files: Option<Vec<String>>,
     pub(crate) scratch: Option<True>,
+    /// Only the files no formatter rule active in the unit judges.
+    pub(crate) unformatted: Option<True>,
 }
 
 /// One enforcement: a map with exactly one kind key.

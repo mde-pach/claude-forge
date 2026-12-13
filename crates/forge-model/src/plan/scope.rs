@@ -89,6 +89,8 @@ pub struct UnitScope<'c> {
     language: Option<&'c Language>,
     entries: Option<Vec<ScopeEntry<'c>>>,
     scratch: Scratch,
+    /// With `unformatted`, the scopes of the formatter rules active in the unit: their files are out (04.132).
+    formatted: Vec<UnitScope<'c>>,
 }
 
 impl<'c> UnitScope<'c> {
@@ -98,7 +100,12 @@ impl<'c> UnitScope<'c> {
             ScopeFiles::All => None,
             ScopeFiles::Matching(patterns) => Some(patterns.entries().iter().map(|p| ScopeEntry::of(p, dir)).collect()),
         };
-        UnitScope { unit, dir: dir.to_owned(), language, entries, scratch: scope.scratch }
+        UnitScope { unit, dir: dir.to_owned(), language, entries, scratch: scope.scratch, formatted: Vec::new() }
+    }
+
+    /// Leaves out the files these formatter scopes hold (04.132).
+    pub(crate) fn leave_formatted(&mut self, formatters: Vec<UnitScope<'c>>) {
+        self.formatted = formatters;
     }
 
     /// `scope` in `unit` (a catalogue's, 05.95; a rule's are compiled by the plan).
@@ -140,6 +147,7 @@ impl<'c> UnitScope<'c> {
             entries.iter().any(|e| e.polarity() == polarity && e.matches(facts, path, outside))
         };
         self.entries.as_ref().is_none_or(|e| hit(e, Polarity::Include) && !hit(e, Polarity::Exclude))
+            && !self.formatted.iter().any(|f| f.contains(facts, if outside { ScopePath::Outside(path) } else { ScopePath::Repository(path) }))
     }
 
     /// Its patterns as repository globs (`!` before an exclusion), roles expanded to their effective patterns and

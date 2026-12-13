@@ -75,6 +75,8 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 - **04.8** A `scope.files` glob starting with `/` is anchored at the repository root and never matches a file outside
   the repository; a glob not anchored matches a file outside the repository by its absolute path.
 - **04.9** A rule judges scratch files (chapter 09) only with `scope.scratch: true`.
+- **04.132** With `scope.unformatted: true`, a rule judges only the files that no formatter rule (one with a `format`
+  run in effect) active in the same unit judges: what a formatter owns is the formatter's to keep.
 - **04.10** A finding about a file out of the rule's scope is dropped (chapter 08, disposition `out-of-scope`).
 
 #### When

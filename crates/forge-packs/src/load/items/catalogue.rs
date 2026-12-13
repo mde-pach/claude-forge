@@ -58,7 +58,7 @@ pub(super) fn catalogue(
         id,
         provenance: f.provenance(),
         description: w.description,
-        scope: Scope { language, files, scratch: Scratch::Repository },
+        scope: Scope { language, files, scratch: Scratch::Repository, unformatted: false },
         entry: EntryRule { rule, name: w.entry.name },
         reach: w.reach,
         when,
