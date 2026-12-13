@@ -64,6 +64,11 @@ tests:
         app/views.py: "from django.views.generic import ListView\n\nfrom app.models import Book\n\n\nclass BookList(ListView):\n    model = Book\n"
         app/urls.py: "from app.views import BookList\n\nurlpatterns = [BookList.as_view()]\n"
       files: {app/views.py: "from django.views.generic import ListView\n\nfrom app.models import Book\n\n\nclass BookList(ListView):\n    model = Book\n\n    def get_queryset(self):\n        return Book.objects\n"}
+    # a new Django model nothing names: Django reaches it through its app registry (ORM, migrations, admin)
+    - head:
+        app/models.py: "from django.db import models\n\n\nclass Book(models.Model):\n    title = models.CharField(max_length=100)\n"
+        app/views.py: "from app.models import Book\n\nprint(Book)\n"
+      files: {app/models.py: "from django.db import models\n\n\nclass Book(models.Model):\n    title = models.CharField(max_length=100)\n\n\nclass Payment(models.Model):\n    amount = models.PositiveIntegerField()\n"}
     # a new public setting is advice at Stop, not a failure
     - head:
         app/settings.py: "DEBUG = False\n"

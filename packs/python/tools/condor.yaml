@@ -1,8 +1,9 @@
 # condor, Forge's own pinned dead-code finder for Python (§16.2 pinned tools; PyPI `cndr`): one
-# range, the pin, proven on 0.4.0 (as 0.3.1, 0.3.0 and 0.2.0 before it) (`condor --help`, `--format json`: same JSON
+# range, the pin, proven on 0.5.0 (as 0.4.0, 0.3.1, 0.3.0 and 0.2.0 before it) (`condor --help`, `--format json`: same JSON
 # fields, kinds, confidences and exit codes; 0.3.0 keeps log lines off stdout with --format; 0.3.1 scans the files
 # git tracks even where .gitignore ignores them; 0.4.0 adds `--shadow-file SOURCE SHADOW`, which the base run uses
-# to read the tree as it was without a copy). Forge's invocation
+# to read the tree as it was without a copy; 0.5.0's Django plugin counts models, settings and URLconf
+# names as used). Forge's invocation
 # (forge_condor): `--format json [--shadow-file <file> <base copy>]... [--exclude <patterns>] [.]` from the unit's
 # root, so the
 # project's [tool.condor] / [tool.vulture] (paths, exclude, ignore_names, min_confidence,
@@ -16,10 +17,10 @@ source:
   - pinned
 packages: {pypi: "cndr"}
 versions:
-  verified: "0.4.0"
+  verified: "0.5.0"
   ranges:
     - from: "0.4.0"
-      source: "condor 0.4.0 (same JSON, kinds and exit codes as 0.2.0; --shadow-file): condor --help; https://mde-pach.github.io/condor/ (exit codes); CHANGELOG.md"
+      source: "condor 0.4.0 (same JSON, kinds and exit codes as 0.2.0; --shadow-file), verified 0.5.0: condor --help; https://mde-pach.github.io/condor/ (exit codes); CHANGELOG.md"
       ops:
         "dead-code": [--format, json]
 operations:
@@ -30,7 +31,7 @@ provision:
   # on the agent's PATH only where the project uses it itself (06.101): a project that configures condor or vulture
   expose:
     when: {any: [{key: {file: pyproject.toml, at: tool.condor}}, {key: {file: pyproject.toml, at: tool.vulture}}]}
-  version: "0.4.0"
+  version: "0.5.0"
   package:
     from: pypi
     name: "cndr"
