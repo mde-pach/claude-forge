@@ -130,14 +130,14 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
   follows. `<branch>` is the branch's name, `(detached at <7 hex>)` on a detached HEAD, `(no commits yet)` in a
   repository with no commit. Then, with commits, the line `Last commits:` and one line per commit, indented two
   spaces, `<short hash> <subject>`.
-- **09.25** The SessionStart context holds repository facts only, besides the lines of 09.27–09.28: no pack, rule,
-  tool or Forge state.
+- **09.25** The SessionStart context holds repository facts only, besides the lines of 09.27–09.28 and 09.114: no
+  pack, rule, tool or Forge state.
 - **09.26** For each tool the session plan exposes (06.101), its launchers are written and one
   `export PATH=<launcher dir>:$PATH` line is appended to `CLAUDE_ENV_FILE`.
 - **09.27** For each personal layer (chapter 06) of a tool that reads its config path from a variable, one
   `export <variable>='<path>'` line is appended to `CLAUDE_ENV_FILE`; for the other tools, the context tells the
   agent the option Forge passes (`run ruff with --config .forge/personal/tools/ruff.toml`).
-- **09.28** Without `CLAUDE_ENV_FILE`, the variables of 09.26 and 09.27 are given in the context instead.
+- **09.28** Without `CLAUDE_ENV_FILE`, the variables of 09.26, 09.27 and 09.114 are given in the context instead.
 - **09.29** A rule needs a unit's type service when, in that unit, an enforcement of it in effect asks a code
   question (an `ast-grep` `where`, chapter 04) or is a `typecheck` run of a language a type-service tool serves
   (03 `types`; the type check after an edit asks that service, 09.66). For each unit with an active rule that needs
@@ -156,6 +156,19 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
 - **09.113** When the notes file holds notes other than `not-applicable`, the SessionStart message holds the
   session line (11.42) after the launcher's note, if any. Reading the notes for it clears none of them. Without a
   launcher note and without such notes, SessionStart gives no message.
+- **09.114** For each ecosystem whose environment can be activated (03.71), the root unit's environment of it is
+  activated in the agent's shell: `export PATH=<root>/<bin>:$PATH` and `export <var>='<root>'` are appended to
+  `CLAUDE_ENV_FILE`, and the context says ``The project's environment `<place>` is activated in the shell (PATH
+  and <var>).`` (`<place>` relative to the repository root when inside it). The agent runs the project's commands (`pytest`,
+  `python manage.py`) as a developer does in an activated environment. When the root unit uses the ecosystem and
+  none of its environments is found (03.70), the context says `No environment with this project's <label>
+  packages installed was found: ask the user before creating one or installing into one.` (`<label>` the
+  ecosystem's label). An environment found that cannot
+  be activated (a manager's `launch`, a conda prefix) gives no line.
+- **09.115** While a session has no activated environment of an ecosystem 09.114 reported missing, after each Bash
+  command the hook looks again; once one is found, its lines of 09.114 are appended to the `CLAUDE_ENV_FILE` that
+  SessionStart was given, so the next command runs in it (an environment the person, or the agent once allowed,
+  just created).
 - **09.31** The hook removes this session's Bash snapshots older than the sweep budget and other sessions' stores
   untouched for longer than the session sweep budget.
 

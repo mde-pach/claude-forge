@@ -46,6 +46,20 @@ pub struct Environment {
     pub probe: Option<String>,
     /// How a base tree copy takes it (08.44).
     pub base: Base,
+    /// How it is activated in the agent's shell (03.71); never, without.
+    #[serde(default)]
+    pub activate: Option<Activate>,
+}
+
+/// An environment's activation (03.71): its root's `bin` first on `PATH` and `var` naming the root, for a root
+/// holding the file `holds`.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Activate {
+    /// The variable naming the activated root (`VIRTUAL_ENV`).
+    pub var: String,
+    /// The file a root holds when it can be activated (`pyvenv.cfg`).
+    pub holds: String,
 }
 
 impl Environment {

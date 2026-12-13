@@ -184,3 +184,66 @@ fn s09_113_the_session_start_message_holds_the_session_line() {
     // Reading clears nothing: the next session shows it again.
     p.session().session_start("startup").has_message("Forge: t/r1: skipped: g1 is not installed");
 }
+
+/// A Python project (`app`, setup.py) whose dependencies are not installed anywhere yet.
+fn python_app() -> Project {
+    let p = Project::new();
+    p.file("setup.py", "from setuptools import setup\n\nsetup(name=\"app\", py_modules=[\"app\"])\n");
+    p.file("app.py", "def total(xs: list[int]) -> int:\n    return sum(xs)\n");
+    p.file(".gitignore", ".venv/\n");
+    p.commit("init");
+    p.apply();
+    p
+}
+
+/// A virtual environment at `.venv` with the project installed in it, editable.
+fn install_in_venv(p: &Project) {
+    p.uv(["venv", "--quiet", "--python", "3.12", ".venv"]).run().success();
+    p.uv(["pip", "install", "--quiet", "--python", ".venv", "-e", "."]).run().success();
+}
+
+#[test]
+fn s09_114_a_the_projects_environment_is_activated_in_the_shell() {
+    let p = python_app();
+    install_in_venv(&p);
+
+    let context = p.session().session_start("startup").context().unwrap_or_default();
+
+    let env = fs::read_to_string(p.env_file()).unwrap_or_default();
+    assert!(env.lines().any(|l| l.starts_with("export PATH=") && l.ends_with("/.venv/bin:$PATH")), "{env}");
+    assert!(env.lines().any(|l| l.starts_with("export VIRTUAL_ENV='") && l.ends_with("/.venv'")), "{env}");
+    assert!(context.contains("The project's environment `.venv` is activated in the shell"), "{context}");
+}
+
+#[test]
+fn s09_114_b_without_an_environment_the_agent_asks_before_making_one() {
+    let p = python_app();
+
+    let context = p.session().session_start("startup").context().unwrap_or_default();
+
+    let env = fs::read_to_string(p.env_file()).unwrap_or_default();
+    assert!(!env.contains("VIRTUAL_ENV"), "{env}");
+    assert!(
+        context.contains("No environment with this project's PyPI packages installed was found: ask the user"),
+        "{context}"
+    );
+}
+
+#[test]
+fn s09_115_an_environment_made_during_the_session_is_activated_after_the_command() {
+    let p = python_app();
+    let s = p.session();
+    s.session_start("startup");
+    install_in_venv(&p);
+
+    let cycle = s.bash_through("true");
+
+    let env = fs::read_to_string(p.env_file()).unwrap_or_default();
+    assert!(env.lines().any(|l| l.starts_with("export VIRTUAL_ENV='") && l.ends_with("/.venv'")), "{env}");
+    let told = cycle.post.context().unwrap_or_default();
+    assert!(told.contains("The project's environment `.venv` is activated in the shell"), "{told}");
+    // once activated, a later command does not activate it again
+    s.bash_through("true");
+    let again = fs::read_to_string(p.env_file()).unwrap_or_default();
+    assert_eq!(again.matches("VIRTUAL_ENV").count(), 1, "{again}");
+}

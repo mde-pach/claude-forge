@@ -17,6 +17,11 @@ five commits — and nothing about packs or rules. It also puts Forge's launcher
 (through Claude Code's environment file), so Claude's own calls of those tools run them as Forge's rules do, and, for each unit whose rules ask code questions, starts or joins that unit's type
 service.
 
+It also activates the project's Python virtual environment in Claude's shell, whatever made it (venv, uv, Poetry, PDM,
+Pipenv), the way `source .venv/bin/activate` does: Claude runs `pytest` or `python manage.py` as you would. Forge takes
+only an environment the project is installed in. When there is none, Claude is told to ask you before creating one or
+installing into one; once you have made it, the next command Claude runs is already in it.
+
 Claude reads the norms of the active packs from `.claude/rules/forge-*.md`, which Claude Code loads by itself. The first
 norms file starts with a defaults line: when you ask for something different, Claude does what you ask and points out
 the conflict.

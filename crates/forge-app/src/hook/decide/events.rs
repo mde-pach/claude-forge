@@ -60,6 +60,14 @@ fn git_facts(s: &RepoSummary, b: &Budgets) -> String {
 fn session_env(ctx: &Ctx<'_>, plan: &SessionPlan, effects: &mut Vec<Effect>) -> Option<String> {
     let mut exports: Vec<String> =
         ctx.ports.launch_dirs(&plan.exposed).iter().map(|d| format!("export PATH={}:$PATH", d.display())).collect();
+    // 09.114: the project's environment activated, after the launchers so its own tools come first
+    let activations = ctx.ports.activations();
+    let (activated, said) = activations.lines();
+    exports.extend(activated);
+    if !activations.missing.is_empty() && ctx.fixed.settings.env_file == EnvFile::Given {
+        effects.push(Effect::Await(activations.missing.iter().map(|(id, _)| id.clone()).collect()));
+    }
+    let said = (!said.is_empty()).then(|| said.join("\n"));
     // 09.27: a personal layer is a variable when the tool reads one, else the option the agent passes.
     let mut options = Vec::new();
     for layer in ctx.ports.personal_layers() {
@@ -68,7 +76,7 @@ fn session_env(ctx: &Ctx<'_>, plan: &SessionPlan, effects: &mut Vec<Effect>) -> 
             PersonalLayer::Option(tool, arg, path) => options.push(format!("run {tool} with {arg} {path}")),
         }
     }
-    let options = (!options.is_empty()).then(|| options.join("\n"));
+    let options = join([said, (!options.is_empty()).then(|| options.join("\n"))]);
     let told = match ctx.fixed.settings.env_file {
         _ if exports.is_empty() => options,
         EnvFile::Given => {

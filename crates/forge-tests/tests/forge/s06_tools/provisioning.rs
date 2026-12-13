@@ -362,10 +362,22 @@ fn s06_101_a_a_pinned_tool_the_project_declares_is_on_the_sessions_path() {
 
     p.session().session_start("startup");
 
-    // ty, which the project declares; uv, by its `expose.when` (a pyproject project)
+    // ty, which the project declares; not uv, which a project that chose no package manager never gets
     assert!(launched(&p, "ty"), "{}", fs::read_to_string(p.env_file()).unwrap_or_default());
-    assert!(launched(&p, "uv"), "{}", fs::read_to_string(p.env_file()).unwrap_or_default());
+    assert!(!launched(&p, "uv"), "{}", fs::read_to_string(p.env_file()).unwrap_or_default());
     assert!(p.cache_root().join("launch/ty/ty").is_file(), "ty's launcher is named as its executable");
+}
+
+#[test]
+fn s06_101_d_uv_is_on_the_sessions_path_only_where_the_project_chose_it() {
+    // uv's `expose.when`: the project's package manager is uv
+    let p = ty_declared_project();
+    p.file("pyproject.toml", "[project]\nname = \"app\"\nversion = \"0\"\n\n[tool.uv]\npackage = false\n");
+    p.apply();
+
+    p.session().session_start("startup");
+
+    assert!(launched(&p, "uv"), "{}", fs::read_to_string(p.env_file()).unwrap_or_default());
 }
 
 #[test]

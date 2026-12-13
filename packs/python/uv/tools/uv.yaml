@@ -93,6 +93,8 @@ provision:
     unset: [VIRTUAL_ENV, UV_PYTHON, UV_SYSTEM_PYTHON, UV_PYTHON_PREFERENCE]
     bin: "bin/{binary}"
     runtime: {name: python, version: "3.12"}
+  # on the agent's PATH only where the project chose uv: elsewhere a `uv run` would lock and sync
+  # the project with a package manager it never chose (03.71 activates its own environment)
   expose:
     when:
-      facts: {python.pm: [uv, pyproject, none]}
+      facts: {python.pm: [uv]}

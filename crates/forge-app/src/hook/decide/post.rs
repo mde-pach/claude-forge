@@ -189,6 +189,13 @@ pub(super) fn post_tool(ctx: &Ctx<'_>, call: &Call, ended: Ended) -> Decision {
             effects.push(Effect::CapabilityLog(loads));
         }
     }
+    let caps = match (&call.tool, awaited(ctx)) {
+        (Tool::Shell { .. }, Some((lines, told, left))) => {
+            effects.push(Effect::Activate(lines, left));
+            join([caps, Some(told)])
+        }
+        _ => caps,
+    };
     if let Tool::Edit { path: Some(p), .. } = &call.tool
         && repo_path(ctx, &project.root, p).is_none()
     {
@@ -227,6 +234,24 @@ pub(super) fn post_tool(ctx: &Ctx<'_>, call: &Call, ended: Ended) -> Decision {
     };
     let (response, more) = give(ctx, call, &files, &run, caps);
     Decision::of(response).with(effects).with(more)
+}
+
+/// An environment the session waited for, found now (09.115): its export lines, what the agent is told, and the
+/// ecosystems still awaited.
+fn awaited(ctx: &Ctx<'_>) -> Option<(Vec<String>, String, Vec<String>)> {
+    let waiting = &ctx.state.awaiting.ecosystems;
+    if waiting.is_empty() {
+        return None;
+    }
+    let mut found = ctx.ports.activations();
+    found.active.retain(|a| waiting.contains(&a.ecosystem));
+    found.missing.clear();
+    if found.active.is_empty() {
+        return None;
+    }
+    let left = waiting.iter().filter(|w| found.active.iter().all(|a| &a.ecosystem != *w)).cloned().collect();
+    let (lines, told) = found.lines();
+    Some((lines, told.join("\n"), left))
 }
 
 /// What each formatter rewrote, one line per formatter: "`a.py` and `b.py` were formatted with ruff."

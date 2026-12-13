@@ -30,22 +30,24 @@ ecosystems:
     environment:
       # where no package manager says otherwise (03.66): the active virtual environment, any
       # virtual environment in the project (a folder holding pyvenv.cfg, PEP 405, whatever its
-      # name), an activated conda environment, then the python3 on PATH (a container's or CI's
-      # Python). Each counts only where the project, or a package it declares, is installed in
-      # it: an unrelated activated environment, a stale venv beside the current one, or a
-      # machine's python3 without the project's packages (a macOS shim) is passed over.
+      # name), then an activated conda environment. Each counts only where the project, or a
+      # package it declares, is installed in it: an unrelated activated environment or a stale
+      # venv beside the current one is passed over. A global Python (the system's, pyenv's, a
+      # container image's) is never the project's environment, even with its packages installed:
+      # a project runs in its own environment.
       find:
         - var: {name: VIRTUAL_ENV}
         - dir: {path: "*", holds: pyvenv.cfg}
         - var: {name: CONDA_PREFIX}
-        - ask:
-            run: [python3, -I, -S, -c, "import sys; print(sys.executable)"]
-            inputs: {vars: [PATH]}
       holds_project: true
       bin: bin
       # asks the interpreter its prefix, package directories and version
       probe: python-sysconfig
       base: {as: link, prepare: python-paths}
+      # a virtual environment (PEP 405, whatever made it: venv, virtualenv, uv, Poetry, PDM,
+      # Pipenv) is activated in the agent's shell the way `source bin/activate` does; a conda
+      # prefix never is
+      activate: {var: VIRTUAL_ENV, holds: pyvenv.cfg}
     # an example project's install, with Forge's uv and the Python uv manages at the runtime's
     # version above: never a system one older than the case's packages need, nor one newer than
     # their wheels (resolution 225)

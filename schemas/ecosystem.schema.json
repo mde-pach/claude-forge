@@ -258,6 +258,17 @@
         "base": {
           "$ref": "#/$defs/Base",
           "description": "How a base tree copy takes it (08.44)."
+        },
+        "activate": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Activate"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How it is activated in the agent's shell (03.71); never, without."
         }
       },
       "required": [
@@ -444,6 +455,25 @@
         }
       ],
       "description": "How a base tree copy takes an environment (`as`)."
+    },
+    "Activate": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "var": {
+          "type": "string",
+          "description": "The variable naming the activated root (`VIRTUAL_ENV`)."
+        },
+        "holds": {
+          "type": "string",
+          "description": "The file a root holds when it can be activated (`pyvenv.cfg`)."
+        }
+      },
+      "required": [
+        "var",
+        "holds"
+      ],
+      "description": "An environment's activation (03.71): its root's `bin` first on `PATH` and `var` naming the root, for a root\nholding the file `holds`."
     },
     "Install": {
       "type": "object",

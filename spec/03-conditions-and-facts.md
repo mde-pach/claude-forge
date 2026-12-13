@@ -146,6 +146,10 @@
   resolution (06.17), the type service's settings (06.121), installed versions (08.45), base copies (08.44), tool
   templates (`{environment.<value>}`, 06.39) and providers (06.150). `forge status` names, per unit and ecosystem,
   where it is and the way that found it, or `no environment found`.
+- **03.71** An `environment` with `activate: {var, holds}` can be activated in the agent's shell (09.114): an
+  environment found whose root holds the file `holds` (`pyvenv.cfg`), with its `bin` directory. Activating it puts
+  `<root>/<bin>` first on `PATH` and sets `var` (`VIRTUAL_ENV`) to its root. Any other environment found (a conda
+  prefix) is never activated.
 
 ### `ecosystem.yaml`
 
@@ -261,7 +265,7 @@ Ecosystem:
 | `install` | `{run: [string], into: path}` | no | What installs a test project's dependencies (`run`, its first word a tool Forge pins) and the directory it makes the environment in (04.83). |
 
 Environment: `find` (list of Way: the ecosystem's own lookup, 03.66), `holds_project` (boolean, default false:
-03.67), `bin` (its executables' directory under the root), `probe` (a `probe` code name, 03.69), `base: {as: link | packages, prepare: <prepare code name>}`.
+03.67), `bin` (its executables' directory under the root), `probe` (a `probe` code name, 03.69), `activate: {var, holds}` (03.71), `base: {as: link | packages, prepare: <prepare code name>}`.
 
 Way (one key): `var: {name}`, `dir: {path, holds?: file name}`, `file: {path}`,
 `ask: {run: [string], inputs?: {files?: [path], machine?: [path], vars?: [name]}}` (a `machine` path may start

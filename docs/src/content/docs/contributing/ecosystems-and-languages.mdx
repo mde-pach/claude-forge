@@ -103,10 +103,7 @@ environment:
   find:
     - var: {name: VIRTUAL_ENV}
     - dir: {path: "*", holds: pyvenv.cfg}   # any virtual environment in the project (PEP 405)
-    - var: {name: CONDA_PREFIX}
-    - ask:                                  # the python3 on PATH: a container's or CI's Python
-        run: [python3, -I, -S, -c, "import sys; print(sys.executable)"]
-        inputs: {vars: [PATH]}
+    - var: {name: CONDA_PREFIX}             # never a global Python: a project runs in its own environment
   holds_project: true
   bin: bin
   probe: python-sysconfig

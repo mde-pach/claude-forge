@@ -207,6 +207,12 @@ impl FactsUnits {
         lines
     }
 
+    /// The root unit's environments, and the ecosystems it uses where none was found (03.70).
+    pub(crate) fn at_root(&self) -> (&[EnvironmentRecord], Vec<&str>) {
+        let missing = self.missing.iter().filter(|(d, _)| d.is_empty()).map(|(_, eco)| eco.as_str()).collect();
+        (&self.at("").environments, missing)
+    }
+
     /// The environments of the unit at `dir` (03.70).
     pub(crate) fn environments(&self, dir: &str) -> &[EnvironmentRecord] {
         &self.at(dir).environments
