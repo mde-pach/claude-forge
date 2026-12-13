@@ -15,7 +15,8 @@ fn python(pyproject: Option<&str>) -> Project {
             p.file("pyproject.toml", text);
         }
         None => {
-            p.file("requirements.txt", "requests==2.32.5\n");
+            // the project uses ruff (06.61): its config is created
+            p.file("requirements.txt", "requests==2.32.5\nruff==0.8.0\n");
         }
     }
     p.file("shop.py", "def total(xs: list[int]) -> int:\n    return sum(xs)\n");

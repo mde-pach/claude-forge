@@ -41,7 +41,8 @@ fn s10_61_apply_then_remove_leaves_every_file_as_it_was() {
 #[test]
 fn s10_62_an_include_is_taken_out_or_its_created_config_deleted() {
     let p = Project::new();
-    p.file("requirements.txt", "requests==2.32.5\n").file("shop.py", "print(1)\n").commit("init");
+    // the project uses ruff (06.61): its config is created
+    p.file("requirements.txt", "requests==2.32.5\nruff==0.8.0\n").file("shop.py", "print(1)\n").commit("init");
     p.apply();
     let created: Vec<String> = record_table(&p.path("forge.lock"), "includes")
         .into_iter()

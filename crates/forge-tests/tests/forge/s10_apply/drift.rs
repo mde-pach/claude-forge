@@ -84,7 +84,8 @@ fn s10_49_a_changed_or_unmarked_block_is_block_modified() {
 #[test]
 fn s10_50_include_missing_and_owned_keys_drift() {
     let p = Project::new();
-    p.file("pyproject.toml", "[project]\nname = \"shop\"\nversion = \"0\"\n\n[tool.ruff]\nline-length = 100\n");
+    // the project configures ruff and ty: Forge includes its layer and writes its owned keys there (06.61)
+    p.file("pyproject.toml", "[project]\nname = \"shop\"\nversion = \"0\"\n\n[tool.ruff]\nline-length = 100\n\n[tool.ty]\n");
     p.file("shop.py", "def total(xs: list[int]) -> int:\n    return sum(xs)\n");
     p.commit("init");
     p.apply();
