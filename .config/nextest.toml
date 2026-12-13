@@ -4,6 +4,9 @@
 [test-groups]
 # The pack cases' trials wait for one background `pack test` run: a few slots for them, the rest for the behaviours.
 packs = { max-threads = 4 }
+# The session launchers (06.101, 06.102) are one shared directory whose scripts name the Forge of the session that
+# wrote them last, a link in that test's sandbox: the tests that write and run them take turns.
+launchers = { max-threads = 1 }
 
 [profile.default]
 retries = 0
@@ -18,6 +21,10 @@ leak-timeout = "500ms"
 filter = "binary(packs)"
 test-group = "packs"
 slow-timeout = { period = "60s", terminate-after = 20 }
+
+[[profile.default.overrides]]
+filter = "test(/s06_10[12]_/)"
+test-group = "launchers"
 
 # Provisioning (06.84–06.100): real downloads from GitHub and PyPI.
 [[profile.default.overrides]]

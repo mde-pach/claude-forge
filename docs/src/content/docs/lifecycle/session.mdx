@@ -13,7 +13,7 @@ The full list of entries, with their matchers and timeouts, is in [chapter 09](.
 ## Session start
 
 The `session-start` hook gives Claude at most 20 lines of repository facts — the branch, the changed files, the last
-five commits — and nothing about packs or rules. It also puts Forge's launchers of the tools the plan exposes on Claude's PATH
+five commits — and nothing about packs or rules. It also puts Forge's launchers of the tools the project uses itself on Claude's PATH
 (through Claude Code's environment file), so Claude's own calls of those tools run them as Forge's rules do, and, for each unit whose rules ask code questions, starts or joins that unit's type
 service.
 

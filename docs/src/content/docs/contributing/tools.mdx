@@ -229,8 +229,10 @@ download, Forge's own included: `~/.config/forge/downloads.yaml` with `mirror: h
 Forge fetch `https://<host>/<path>` as `<mirror>/<host>/<path>` (the layout `wget -x` writes), still checked against
 its sha256. Package pins come from the installer's own index settings (`UV_DEFAULT_INDEX`, Bun's registry).
 
-`path` lists the tool's executables. Where an active rule runs a tool (or a pin's `expose.when` holds), a session puts
-Forge's launcher of each executable on Claude's PATH: Claude's own `ty check` then runs the copy Forge's rules run in
+`path` lists the tool's executables. Where the project uses a pinned tool itself (a unit declares its package, or the
+pin's `expose.when` holds: the project's package manager, the tool's config file), a session puts Forge's launcher of
+each executable on Claude's PATH; a tool only Forge's rules run (Forge's ruff in a project formatted with black) is
+never there, so Claude does not take it for the project's. With a launcher, Claude's own `ty check` runs the copy Forge's rules run in
 that unit (the project's declared one, else the pin), with the words its operation's template fills from the
 environment and provided values (`--python`, `--extra-search-path`), unless Claude passed that flag itself. Nothing
 in the tool file is written for this: it follows from `source`, the templates and `provided`. Hooks on the per-edit and per-command path never download: a

@@ -34,6 +34,9 @@ read:
 
 # Forge's pinned copy (§17): where it is downloaded from and what it is checked against.
 provision:
+  # on the agent's PATH only where the project uses it itself (06.101): a project that configures tflint
+  expose:
+    when: {files: ["**/.tflint.hcl"]}
   version: "0.66.0"
   release:
     url: "https://github.com/terraform-linters/tflint/releases/download/v{version}/"

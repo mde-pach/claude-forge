@@ -33,6 +33,9 @@ source:
   - path
   - pinned
 provision:
+  # on the agent's PATH only where the project uses it itself (06.101): the project's package manager
+  expose:
+    when: {facts: {js.pm: yarn}}
   version: 4.18.1
   package:
     from: npm

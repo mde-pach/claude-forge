@@ -62,7 +62,8 @@ fn s09_25_the_start_context_holds_repository_facts_only() {
 
 #[test]
 fn s09_26_each_exposed_tool_dir_is_added_to_the_path_in_the_env_file() {
-    let p = forge_tests::fixtures::python_shop(&[]);
+    // the project configures ruff: its launcher is on the agent's PATH (06.101)
+    let p = forge_tests::fixtures::python_shop(&[("ruff.toml", "line-length = 100\n")]);
     p.session().session_start("startup");
     let env = fs::read_to_string(p.env_file()).unwrap_or_default();
     let prefix = format!("export PATH={}/launch/", p.cache_root().display());

@@ -76,12 +76,14 @@ diagnostics:
   # unresolved-import until 0.0.96, import-not-found from 0.0.97
   unresolved: {pattern: '\[(?:unresolved-import|import-not-found)\] Cannot resolve imported module `(?P<module>[^`]+)`', ecosystem: pypi, relative: "^\\."}
 provision:
+  # on the agent's PATH only where the project uses it itself (06.101): a project that configures ty (a declared ty counts by its package)
+  expose:
+    when: {any: [{files: [ty.toml]}, {key: {file: pyproject.toml, at: tool.ty}}]}
   version: "1.4.0"
   package:
     from: pypi
     name: "ty"
-  # on the agent's PATH in a session where an active check runs it (§8.2): Forge's ty, where the
-  # project declares none of its own
+  # on the agent's PATH where the project declares ty (06.101); Forge's pin stands in when its environment has none
   path: [ty]
 serve:
   types:

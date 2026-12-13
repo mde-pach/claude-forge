@@ -70,6 +70,5 @@ provision:
   package:
     from: pypi
     name: "mypy"
-  # on the agent's PATH in a session where an active check runs it (§8.2): Forge's mypy, where the
-  # project declares none of its own
+  # on the agent's PATH where the project declares mypy (06.101); Forge's pin stands in when its environment has none
   path: [mypy]

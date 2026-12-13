@@ -38,6 +38,9 @@ read:
 # Forge's pinned copy (§17): the hadolint-bin wheel, whose binary must be the upstream release's
 # (https://github.com/hadolint/hadolint/releases/tag/v2.15.1).
 provision:
+  # on the agent's PATH only where the project uses it itself (06.101): a project that configures hadolint
+  expose:
+    when: {files: [.hadolint.yaml, .hadolint.yml]}
   version: "2.15.1"
   package:
     from: pypi

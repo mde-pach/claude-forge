@@ -31,6 +31,9 @@ read:
 
 # Forge's pinned copy (§17): where it is downloaded from and what it is checked against.
 provision:
+  # on the agent's PATH only where the project uses it itself (06.101): a project that configures editorconfig-checker
+  expose:
+    when: {files: [.editorconfig-checker.json, .ecrc]}
   version: "4.0.2"
   release:
     url: "https://github.com/editorconfig-checker/editorconfig-checker/releases/download/v{version}/"

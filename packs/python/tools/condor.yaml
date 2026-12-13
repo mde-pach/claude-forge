@@ -27,6 +27,9 @@ operations:
 usage: {exit: [2], pattern: "^condor: error: "}
 errors: {stream: stderr, lines: '^Error: '}
 provision:
+  # on the agent's PATH only where the project uses it itself (06.101): a project that configures condor or vulture
+  expose:
+    when: {any: [{key: {file: pyproject.toml, at: tool.condor}}, {key: {file: pyproject.toml, at: tool.vulture}}]}
   version: "0.4.0"
   package:
     from: pypi

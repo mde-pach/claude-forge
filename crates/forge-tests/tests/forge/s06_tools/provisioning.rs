@@ -27,6 +27,16 @@ fn ty_project() -> Project {
     p
 }
 
+/// [`ty_project`] declaring ty among its development dependencies: the project uses ty itself.
+fn ty_declared_project() -> Project {
+    let p = ty_project();
+    p.file(
+        "pyproject.toml",
+        "[project]\nname = \"app\"\nversion = \"0\"\n\n[project.optional-dependencies]\ndev = [\"ty\"]\n",
+    );
+    p
+}
+
 /// A project whose pack `t` lints Dockerfiles with hadolint (a PyPI package Forge installs with uv).
 fn hadolint_project() -> Project {
     let p = Project::new();
@@ -346,16 +356,39 @@ fn launched(p: &Project, tool: &str) -> bool {
 }
 
 #[test]
-fn s06_101_a_tool_an_active_rule_calls_is_on_the_sessions_path() {
+fn s06_101_a_a_pinned_tool_the_project_declares_is_on_the_sessions_path() {
+    let p = ty_declared_project();
+    p.apply();
+
+    p.session().session_start("startup");
+
+    // ty, which the project declares; uv, by its `expose.when` (a pyproject project)
+    assert!(launched(&p, "ty"), "{}", fs::read_to_string(p.env_file()).unwrap_or_default());
+    assert!(launched(&p, "uv"), "{}", fs::read_to_string(p.env_file()).unwrap_or_default());
+    assert!(p.cache_root().join("launch/ty/ty").is_file(), "ty's launcher is named as its executable");
+}
+
+#[test]
+fn s06_101_b_a_pinned_tool_only_forges_rules_run_is_not_on_the_sessions_path() {
+    // a rule runs ty, but the project neither declares nor configures it
     let p = ty_project();
     p.apply();
 
     p.session().session_start("startup");
 
-    // ty, which a rule calls; uv, by its `expose.when` (a pyproject project)
+    assert!(!launched(&p, "ty"), "{}", fs::read_to_string(p.env_file()).unwrap_or_default());
+}
+
+#[test]
+fn s06_101_c_a_pinned_tool_the_project_configures_is_on_the_sessions_path() {
+    // ty's `expose.when`: the project has its config file
+    let p = ty_project();
+    p.file("ty.toml", "[rules]\n");
+    p.apply();
+
+    p.session().session_start("startup");
+
     assert!(launched(&p, "ty"), "{}", fs::read_to_string(p.env_file()).unwrap_or_default());
-    assert!(launched(&p, "uv"), "{}", fs::read_to_string(p.env_file()).unwrap_or_default());
-    assert!(p.cache_root().join("launch/ty/ty").is_file(), "ty's launcher is named as its executable");
 }
 
 #[test]
@@ -377,6 +410,8 @@ fn editable_project() -> Project {
          [tool.setuptools]\npackages = [\"mylib\"]\npackage-dir = {\"mylib\" = \"code\"}\n",
     );
     p.file("code/__init__.py", "thing = 1\n");
+    // the project configures ty: its launcher is on the agent's PATH (06.101)
+    p.file("ty.toml", "[rules]\n");
     p.file("app.py", "import six\nfrom mylib import thing\n\nsix.ensure_text(str(thing))\n");
     p.uv(["sync", "--quiet", "--python", "3.12"]).run().success();
     p
@@ -410,7 +445,7 @@ fn s06_102_c_a_flag_the_agent_passes_stays_as_written() {
 
 #[test]
 fn s06_102_d_a_call_forge_cannot_run_runs_the_next_on_path_as_given() {
-    let p = ty_project();
+    let p = ty_declared_project();
     p.apply();
     let s = p.session();
     s.session_start("startup");

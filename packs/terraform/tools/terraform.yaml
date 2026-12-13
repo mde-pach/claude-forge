@@ -65,6 +65,9 @@ read:
       - {pattern: '^  on (?P<path>\S+) line (?P<line>[0-9]+)', role: adds}
       - {pattern: '^Warning: ', role: end}
 provision:
+  # on the agent's PATH only where the project uses it itself (06.101): a project with Terraform files
+  expose:
+    when: {files: ["**/*.tf", "**/*.tofu"]}
   version: 1.17.0
   release:
     url: https://releases.hashicorp.com/terraform/{version}/

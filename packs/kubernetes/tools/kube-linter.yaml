@@ -38,6 +38,9 @@ read:
 
 # Forge's pinned copy (§17): where it is downloaded from and what it is checked against.
 provision:
+  # on the agent's PATH only where the project uses it itself (06.101): a project that configures kube-linter
+  expose:
+    when: {files: [.kube-linter.yaml, .kube-linter.yml]}
   version: "0.8.3"
   release:
     url: "https://github.com/stackrox/kube-linter/releases/download/v{version}/"

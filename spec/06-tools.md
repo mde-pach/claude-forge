@@ -562,8 +562,12 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 - **06.100** A pin's `provision.path` executables are linked into `<cache>/path/<tool>/` when the pin is installed;
   anything else at that path (a link, a file) is replaced by the directory. `<cache>/path/` contains nothing else: any
   other entry is removed.
-- **06.101** A tool is exposed to a session (chapter 09) when an active rule calls one of its operations in the session's
-  repository, or when it has a pin whose `provision.expose.when` condition holds at the root. Its launcher directory
+- **06.101** A tool is exposed to a session (chapter 09) only where the project uses it itself. A tool without a pin
+  (the project's or the machine's, such as its interpreter) is exposed when an active rule calls one of its
+  operations in the session's repository. A pinned tool is exposed when a unit declares one of its `packages` as a
+  dependency, or when its pin's `provision.expose.when` condition holds at the root (the project's own use: its
+  package manager, its config file); a tool that only Forge's rules run (Forge's ruff in a project formatted with
+  black, a scanner the project does not configure) is never on the agent's `PATH`. Its launcher directory
   holds one launcher for each of its executables: its pin's `provision.path`, else its `path_names`, else its id. The
   session's `PATH` gets one launcher directory for each exposed tool, in tool id order, before the inherited `PATH`,
   and no empty entry.

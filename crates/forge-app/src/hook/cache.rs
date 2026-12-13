@@ -238,17 +238,27 @@ impl SessionPlan {
             .filter(|e| e.in_effect())
             .flat_map(|e| e.enforcement.tools())
             .collect();
-        // 06.101: a tool an active rule calls, or whose pin's `expose.when` holds at the root. The catalog lists
-        // tools in id order.
+        // 06.101: only a tool the project uses itself. One without a pin when an active rule calls it; a pinned one
+        // where a unit declares its package or its pin's `expose.when` holds at the root, never where only Forge's
+        // rules run it. The catalog lists tools in id order.
+        let declared = |t: &forge_packs::model::support::Tool| {
+            facts
+                .units()
+                .all()
+                .iter()
+                .any(|u| t.packages.iter().any(|(eco, pkg)| facts.depends_on(u.id(), eco.as_str(), pkg)))
+        };
         let exposed = catalog
             .tools()
-            .filter(|t| {
-                called.contains(&t.id)
-                    || t.sources.iter().any(|s| matches!(s, SourceSpec::Pinned))
-                        && t.provision
+            .filter(|t| match t.sources.iter().any(|s| matches!(s, SourceSpec::Pinned)) {
+                false => called.contains(&t.id),
+                true => {
+                    declared(t)
+                        || t.provision
                             .as_ref()
                             .and_then(|p| p.expose.as_ref())
                             .is_some_and(|c| judge.eval(c, UnitId::ROOT).holds())
+                }
             })
             .map(|t| Exposed { tool: t.id.to_string(), names: forge_tools::resolve::executables(t) })
             .collect();

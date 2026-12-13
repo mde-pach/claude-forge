@@ -24,6 +24,9 @@ operations:
 usage: {exit: [2], pattern: "^For more information, try .--help."}
 errors: {stream: stderr, lines: '^(error|Error)'}
 provision:
+  # on the agent's PATH only where the project uses it itself (06.101): a project that configures ast-grep
+  expose:
+    when: {files: [sgconfig.yml]}
   version: "0.45.3"
   package:
     from: pypi
