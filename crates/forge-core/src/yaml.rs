@@ -101,6 +101,64 @@ pub fn parse_lenient(text: &str) -> Result<Vec<Value>, YamlError> {
     parse(text, true)
 }
 
+/// Where one item of a block list sits in the text: its first and last lines (from 0), and the column of its first
+/// key when it is a mapping.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ListItem {
+    /// The line its content starts on.
+    pub first: usize,
+    /// The last line holding its content.
+    pub last: usize,
+    /// The column of its first key, when it is a mapping.
+    pub column: Option<usize>,
+}
+
+/// The items of the list at the top-level key `key`, in order, located by the parser (nested lists, comments and
+/// block scalars inside an item are the item's); `None` when the text is not YAML or `key` holds no list.
+pub fn top_list_items(text: &str, key: &str) -> Option<Vec<ListItem>> {
+    let mut depth = 0usize;
+    // at depth 1 (the top mapping), whether the next scalar is a key, and whether the last key was `key`
+    let (mut at_key, mut wanted) = (true, false);
+    let mut in_list = false;
+    let mut items: Vec<ListItem> = Vec::new();
+    for item in Parser::new_from_str(text) {
+        let (event, span) = item.ok()?;
+        let (start, end) = (span.start.line().saturating_sub(1), span.end.line().saturating_sub(1));
+        // a block scalar ends at the start of the line after its content
+        let end = if span.end.col() == 0 && end > start { end - 1 } else { end };
+        let opens = matches!(event, Event::SequenceStart(..) | Event::MappingStart(..));
+        let closes = matches!(event, Event::SequenceEnd | Event::MappingEnd);
+        if in_list {
+            if closes && depth == 2 {
+                return Some(items);
+            }
+            if depth == 2 && (opens || matches!(event, Event::Scalar(..) | Event::Alias(_))) {
+                let column = matches!(event, Event::MappingStart(..)).then(|| span.start.col());
+                items.push(ListItem { first: start, last: end.max(start), column });
+            } else if let Some(it) = items.last_mut().filter(|_| !closes) {
+                it.last = it.last.max(end);
+            }
+        } else if depth == 1 && matches!(event, Event::SequenceStart(..)) && wanted {
+            in_list = true;
+        } else if depth == 1 && !closes {
+            match &event {
+                Event::Scalar(v, ..) if at_key => {
+                    wanted = v == key;
+                    at_key = false;
+                }
+                // a value: the next scalar here is a key
+                _ => at_key = true,
+            }
+        }
+        if opens {
+            depth += 1;
+        } else if closes {
+            depth = depth.saturating_sub(1);
+        }
+    }
+    None
+}
+
 fn parse(text: &str, lenient: bool) -> Result<Vec<Value>, YamlError> {
     let mut b = Builder {
         stack: Vec::new(),

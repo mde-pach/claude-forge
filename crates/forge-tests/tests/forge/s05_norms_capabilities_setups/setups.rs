@@ -574,6 +574,30 @@ fn s05_92_a_yaml_action_adds_a_key_to_list_items_or_the_top_level() {
 }
 
 #[test]
+fn s05_92_b_a_yaml_list_item_with_nested_lists_and_block_text_gets_the_key_once_in_the_item() {
+    let p = Project::new();
+    p.pack(&Pack::new("acme").setup(
+        "yaml",
+        json!({"title": "YAML", "actions": [
+            {"yaml": {"file": "deps.yaml", "list": "updates", "key": "cooldown", "value": 7}, "what": "give each update a cooldown"},
+        ]}),
+    ));
+    // the shape of a dependabot file: items holding lists, a block scalar, comments, an indentless list
+    let text = "version: 2\nupdates:\n- package-ecosystem: pip\n  ignore:\n    - dependency-name: a\n    - dependency-name: b\n  note: |\n    two\n    lines\n\n  # trailing comment\n- package-ecosystem: npm\n  labels: [x, y]\nafter: 1\n";
+    p.file("deps.yaml", text).commit("init");
+
+    p.apply();
+
+    let out = p.read("deps.yaml");
+    // once in each item, after the item's last line, at its keys' column; the nested list and text untouched
+    assert_eq!(out.matches("cooldown: 7").count(), 2, "{out}");
+    assert!(out.contains("    - dependency-name: a\n    - dependency-name: b\n  note: |\n    two\n    lines\n"), "{out}");
+    let pip = &out[..out.find("- package-ecosystem: npm").expect("npm item")];
+    assert!(pip.rfind("\n  cooldown: 7\n") > pip.find("    lines\n"), "{out}");
+    assert!(out.ends_with("- package-ecosystem: npm\n  labels: [x, y]\n  cooldown: 7\nafter: 1\n"), "{out}");
+}
+
+#[test]
 fn s05_93_an_ignore_action_per_role_edits_one_file_per_role_file() {
     let p = Project::new();
     p.pack(

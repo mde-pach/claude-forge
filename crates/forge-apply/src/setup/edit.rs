@@ -65,17 +65,9 @@ fn yaml_doc(text: &str) -> Option<Value> {
     if text.trim().is_empty() { Some(Value::Null) } else { forge_core::yaml::parse_strict(text).ok() }
 }
 
-/// The lines of the items of the top-level `list` starting at `start`, up to the next top-level key.
-fn item_lines(lines: &[String], start: usize) -> Vec<usize> {
-    let in_list = |l: &String| {
-        let t = l.trim_start();
-        t.is_empty() || l.starts_with(' ') || t.starts_with("- ") || t.starts_with('#')
-    };
-    let items = lines.iter().enumerate().skip(start + 1).take_while(|(_, l)| in_list(l));
-    items.filter(|(_, l)| l.trim_start().starts_with("- ")).map(|(i, _)| i).collect()
-}
-
-/// Adds `key: value` at the top level when absent, or to each item of the top-level `list` lacking it (05.92).
+/// Adds `key: value` at the top level when absent, or to each item of the top-level `list` lacking it (05.92): after
+/// the item's last line, at its first key's column, the items located by the parser. `None` when the text is not
+/// YAML, `list` is not a list of mappings there, or the result would not hold the key in each item.
 fn yaml_add(text: Option<&str>, list: Option<&str>, key: &str, value: &str) -> Option<String> {
     let text = text.unwrap_or_default();
     let doc = yaml_doc(text)?;
@@ -88,14 +80,17 @@ fn yaml_add(text: Option<&str>, list: Option<&str>, key: &str, value: &str) -> O
         return Some(lines.join("\n") + "\n");
     };
     let items = doc.get(list).and_then(Value::as_array)?;
-    let start = lines.iter().position(|l| l.trim_end() == format!("{list}:"))?;
-    for (n, at) in item_lines(&lines, start).into_iter().enumerate().rev() {
-        if items.get(n).is_some_and(|it| it.get(key).is_none()) {
-            let indent = lines[at].len() - lines[at].trim_start().len() + 2;
-            lines.insert(at + 1, format!("{}{key}: {value}", " ".repeat(indent)));
+    let located = forge_core::yaml::top_list_items(text, list)?;
+    for (item, at) in items.iter().zip(&located).rev() {
+        if item.get(key).is_none() {
+            lines.insert(at.last + 1, format!("{}{key}: {value}", " ".repeat(at.column?)));
         }
     }
-    Some(lines.join("\n") + "\n")
+    let out = lines.join("\n") + "\n";
+    // the write is checked before it is kept: every item now holds the key
+    let edited = yaml_doc(&out)?;
+    let all = edited.get(list).and_then(Value::as_array)?;
+    (all.len() == items.len() && all.iter().all(|i| i.get(key).is_some())).then_some(out)
 }
 
 /// Adds the keys a section lacks (`""`: the keys before the first header), at its end (05 `ini`).

@@ -377,7 +377,9 @@ setup is decided `off` in `forge.yaml` with the person's reason.
 - **05.90** Where an include setup is declined, the tool's audit (chapter 06) is unsatisfied for the
   rules that need the include, and `forge status` says so with a `config` note naming the setup.
 - **05.91** Setups never run in hooks.
-- **05.92** A `yaml` action with `list` adds `key` to each item of that top-level list that lacks it; without `list`,
+- **05.92** A `yaml` action with `list` adds `key` to each item of that top-level list that lacks it, after the
+  item's last line at its keys' column, the items located by the YAML parser (lists, text and comments inside an item
+  are the item's); the edit is kept only when the file then reads back with the key in every item. Without `list`,
   it adds the top-level key (path `/<key>`) when the file lacks it, creating the file when absent.
 - **05.93** An `ignore` action edits one ignore file for each file of its `per.role` in the unit:
   the first of the `file` templates (`{path}`: the role file's path; `{dir}`: its directory with a trailing `/`,
