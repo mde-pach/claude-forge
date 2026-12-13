@@ -77,7 +77,6 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
 | errors | block | become advice | block | block | block | block | block |
 | advice | once per turn | once per turn | once per turn | once per turn | shown, never blocks | not reported | listed |
 | base-relative enforcements | judged | judged | judged | judged | judged | judged | not applicable |
-| ratchet `no-increase` matches | — | — | — | — | — | — | listed as advice |
 | findings only in unchanged files | dropped, with a note | dropped | dropped | compared with a base run | compared | compared | all count |
 | `base: branch` enforcements | the run's base | the run's base | the run's base | branch-start | branch-start | the run's base | none |
 | cap per rule run | 15 | 15 | 15 | 15 | 15 | 15 | none |
@@ -155,10 +154,10 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
 ### Rule runs
 
 - **08.27** A rule run is `not-due` when 08.22 does not make it due; it says nothing.
-- **08.28** In the full report, a base-relative enforcement is `not-applicable`, except a `no-increase` pattern, whose
-  matches are listed as advice (08.6); a rule whose every enforcement is not applicable is listed with the note `not
-  applicable to the whole project: it holds what a change does, against what was there before` (kind
-  `not-applicable`).
+- **08.28** In the full report, a base-relative enforcement (a `no-increase` or `no-decrease` pattern among them) is
+  `not-applicable`: what the project already has is not a finding. A rule whose every enforcement is not applicable is
+  listed with the note `not applicable to the whole project: it holds what a change does, against what was there
+  before` (kind `not-applicable`).
 - **08.29** A rule run is `skipped`, never failing, with its note, when: its tool is unavailable (the reason's note,
   06.29); its rule's machine-fact `when` does not hold (04.12); the budget ran out (`not
   checked: the run's time budget ran out after <n>s, before this check finished`); its action could not start (`not

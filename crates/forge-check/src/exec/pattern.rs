@@ -161,9 +161,9 @@ pub(crate) fn grep(exec: &Exec<'_>, job: &Job<'_>, g: &Grep) -> Done {
     })
 }
 
-/// The driver both pattern kinds share: `forbid` (or a ratchet listed as advice with no change) gives a finding per
-/// match in the job's files; a ratchet with no change is not applicable; with a change it compares the per-file
-/// counts before and after (04.24, 04.25, 04.30). `scan` gives each match's line and message.
+/// The driver both pattern kinds share: `forbid` gives a finding per match in the job's files; a ratchet with no
+/// change is not applicable (08.28); with a change it compares the per-file counts before and after (04.24, 04.25,
+/// 04.30). `scan` gives each match's line and message.
 pub(crate) fn run(
     exec: &Exec<'_>,
     job: &Job<'_>,
@@ -174,10 +174,8 @@ pub(crate) fn run(
         std::fs::read(path).ok().filter(|b| !super::is_binary(b)).map(|b| String::from_utf8_lossy(&b).into_owned())
     };
     let severity = super::rule_severity(job.rule);
-    let listed = exec.policy.ratchet_matches == crate::policy::RatchetMatches::ListedAsAdvice;
-    match (mode, exec.coverage.change(), listed) {
-        (PatternMode::Forbid, _, _) | (PatternMode::NoIncrease, None, true) => {
-            let severity = if mode == PatternMode::Forbid { severity } else { Severity::Advice };
+    match (mode, exec.coverage.change()) {
+        (PatternMode::Forbid, _) => {
             let at = |f: &String, (line, m): (u32, String)| super::finding_at(&job.rule.id, severity, f, Some(line), m);
             let texts = job.files.iter().filter_map(|f| Some((f, read(&exec.root.join(f))?)));
             let findings = texts.flat_map(|(f, text)| scan(&text).into_iter().map(move |hit| at(f, hit))).collect();
@@ -185,8 +183,8 @@ pub(crate) fn run(
                 super::candidates(findings, |f| exec.origin_by_file(f.location.as_ref().map(|l| l.path.as_str())));
             Done::of(RuleRun::Ran(if found.is_empty() { Ran::Clean } else { Ran::Found(found) }))
         }
-        (PatternMode::NoIncrease | PatternMode::NoDecrease, None, _) => Done::of(RuleRun::NotApplicable),
-        (mode, Some(change), _) => {
+        (PatternMode::NoIncrease | PatternMode::NoDecrease, None) => Done::of(RuleRun::NotApplicable),
+        (mode, Some(change)) => {
             let count = |t: Option<String>| t.map_or(0, |t| scan(&t).len());
             let per_file = job
                 .files

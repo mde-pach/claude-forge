@@ -237,7 +237,7 @@ fn s08_6_i_advice_in_the_commit_check_is_shown_and_never_blocks() {
 }
 
 #[test]
-fn s08_6_j_the_full_report_lists_no_increase_matches_as_advice() {
+fn s08_6_j_the_full_report_lists_no_no_increase_match() {
     let p = one_rule(json!({
         "description": SAYS,
         "scope": {"files": ["**/*.txt"]},
@@ -251,8 +251,10 @@ fn s08_6_j_the_full_report_lists_no_increase_matches_as_advice() {
 
     let run = p.check_all();
 
+    // what the project already has is not a finding: the rule holds what a change does (08.28)
     run.success();
-    assert_eq!(run.findings_of(RULE)[0]["severity"], "advice", "{run:?}");
+    assert!(run.findings_of(RULE).is_empty(), "{run:?}");
+    assert!(run.notes().iter().any(|n| n["rule"] == RULE && n["kind"] == "not-applicable"), "{run:?}");
 }
 
 #[test]

@@ -82,7 +82,7 @@ Order: small and independent first, then the apply chain, then the engine items.
 | # | Item | Status |
 |---|---|---|
 | 6 | paths joined once | done |
-| 12 | full report silent for before/after rules | todo |
+| 12 | full report silent for before/after rules | done |
 | 17 | editorconfig: formatter-owned files, IndentSize | todo |
 | 8 | apply: one overlay per round | todo |
 | 15 | apply: create only when needed, never rewrite | todo |

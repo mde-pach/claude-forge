@@ -123,15 +123,6 @@ pub enum Relative {
     NotApplicable,
 }
 
-/// What a ratchet `no-increase` match is in a run with no base (08.6).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum RatchetMatches {
-    /// Not judged on its own.
-    Unlisted,
-    /// Each match is listed as advice.
-    ListedAsAdvice,
-}
-
 /// What becomes of findings that name only unchanged files (08.43).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Elsewhere {
@@ -221,8 +212,6 @@ pub struct RunPolicy {
     pub advice: AdviceShown,
     /// Base-relative enforcements.
     pub relative: Relative,
-    /// Ratchet `no-increase` matches without a base.
-    pub ratchet_matches: RatchetMatches,
     /// Findings only in unchanged files.
     pub elsewhere: Elsewhere,
     /// What a `base: branch` enforcement compares with.
@@ -314,7 +303,6 @@ impl TriggerPolicy for Trigger {
                 errors,
                 advice: AdviceShown::OncePerTurn,
                 relative: Relative::Judged,
-                ratchet_matches: RatchetMatches::Unlisted,
                 elsewhere,
                 branch_base: BranchBase::RunBase,
                 cap: CAP,
@@ -338,7 +326,6 @@ impl TriggerPolicy for Trigger {
             errors: Weight::Blocks,
             advice,
             relative: Relative::Judged,
-            ratchet_matches: RatchetMatches::Unlisted,
             elsewhere: Elsewhere::ComparedWithBase,
             branch_base,
             cap: CAP,
@@ -367,7 +354,6 @@ impl TriggerPolicy for Trigger {
                 advice_rules: AdviceRules::Run,
                 advice: AdviceShown::Listed,
                 relative: Relative::NotApplicable,
-                ratchet_matches: RatchetMatches::ListedAsAdvice,
                 elsewhere: Elsewhere::AllCount,
                 cap: Cap::Unlimited,
                 budget: REPORT_BUDGET,
