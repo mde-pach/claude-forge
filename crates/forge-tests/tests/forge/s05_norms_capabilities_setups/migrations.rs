@@ -119,12 +119,13 @@ fn s05_107_d_an_eslint_8_project_is_pointed_to_the_current_eslint_and_its_flat_c
         .success()
         .stdout_has("@eslint/migrate-config")
         .stdout_has("- https://eslint.org/docs/latest/use/configure/migration-guide");
-    // ESLint 9's own rules are outside eslint's span here (06.158): not among the active rules
+    // ESLint 9's own rules are outside eslint's span here (06.158): not active, and status says why
     p.forge(["status"])
         .success()
         .stdout_has("typescript/eslint/ts-version (undecided)")
-        .stdout_lacks("typescript/eslint/flat-config-only")
-        .stdout_lacks("typescript/eslint/no-eslint-env");
+        .stdout_lacks("typescript/eslint/flat-config-only (undecided)")
+        .stdout_has("typescript/eslint/flat-config-only: the project's eslint is 8.57.0; Forge covers 9.0.0 and later")
+        .stdout_has("typescript/eslint/no-eslint-env: the project's eslint is 8.57.0; Forge covers 9.0.0 and later");
 }
 
 #[test]
