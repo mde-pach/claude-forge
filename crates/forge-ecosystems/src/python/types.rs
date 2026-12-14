@@ -146,7 +146,7 @@ impl Language for Python {
         if !unchecked.is_empty() {
             // where binding in place is not Python (a comprehension's iterable, an annotation): a probe name
             let base = base_errors.unwrap_or_default();
-            for (n, locs) in probed(s, path, &text, &ranges, &unchecked, &base)? {
+            for (n, locs) in probed(s, (path, &text), &ranges, &unchecked, &base)? {
                 results.insert(n, locs);
                 unchecked.remove(&n);
             }
@@ -169,6 +169,9 @@ impl Language for Python {
     }
 }
 
+/// Where the syntax errors are, and each range's type definitions.
+type Answered = (Vec<usize>, HashMap<usize, Vec<Loc>>);
+
 /// Shows `shown` and asks the type definition of each `active` binding: the syntax errors of `shown` and what each
 /// binding's type is defined by. Code that is not an expression (a parameter's or a keyword argument's name) makes
 /// the binding unparsable: its type cannot be asked (asked with the types, in one go).
@@ -177,7 +180,7 @@ fn ask_types(
     path: &Path,
     shown: &Overlay,
     active: &[usize],
-) -> Result<(Vec<usize>, HashMap<usize, Vec<Loc>>), ServerError> {
+) -> Result<Answered, ServerError> {
     s.server.show(path, &shown.text);
     let syntax = s.server.syntax_errors(path);
     let waits: Vec<_> = active
@@ -199,8 +202,7 @@ fn ask_types(
 /// syntax error beyond the file's own (`base`) falls in; each alone when the errors fall in none.
 fn probed(
     s: &mut TypeService<Python>,
-    path: &Path,
-    text: &str,
+    (path, text): (&Path, &str),
     ranges: &[(usize, usize)],
     ns: &HashSet<usize>,
     base: &[usize],

@@ -218,15 +218,9 @@ impl Proposing<'_> {
 
     /// Runs a setup's actions in one unit, each once its `when` holds and the actions it comes `after` made something;
     /// the failing action's note, if one fails.
-    fn unit<'c>(
-        &mut self,
-        plan: &Plan<'_, 'c>,
-        judge: &Judge<'_, 'c>,
-        setup: &'c Setup,
-        unit: UnitId,
-        runner: &dyn SetupRunner,
-    ) -> Result<(), String> {
-        let facts = plan.facts();
+    fn unit<'c>(&mut self, by: &Proposer<'_, '_, 'c>, setup: &'c Setup, unit: UnitId) -> Result<(), String> {
+        let (judge, runner) = (by.judge, by.runner);
+        let facts = by.plan.facts();
         let dir = facts.units().get(unit).dir().to_owned();
         let unit_files = |role: &str| role_files(facts, unit, role);
         let mut made: BTreeSet<&ActionId> = BTreeSet::new();
@@ -273,40 +267,33 @@ fn waiting(setup: &Setup, packages: &[DevPackage]) -> String {
     )
 }
 
+/// What proposing setups reads: the project plan, the judge of its `when`s, what runs their actions and what formats
+/// the files they write (10.13).
+pub struct Proposer<'a, 'p, 'c> {
+    /// The project plan.
+    pub plan: &'a Plan<'p, 'c>,
+    /// The judge of setups' and actions' `when`.
+    pub judge: &'a Judge<'p, 'c>,
+    /// What runs the actions.
+    pub runner: &'a dyn SetupRunner,
+    /// What formats the written files.
+    pub format: &'a dyn Format,
+}
+
 /// The open setups of a project plan, in `order` then id (05.69), each computed on the repository as it is: after
 /// accepting one, the caller proposes again from the new state ([`propose_again`]).
-/// Each written file is as `format` leaves it (10.13).
-pub fn propose<'c>(
-    plan: &Plan<'_, 'c>,
-    judge: &Judge<'_, 'c>,
-    actual: &Actual,
-    runner: &dyn SetupRunner,
-    format: &dyn Format,
-) -> (Vec<SetupProposal>, Vec<String>) {
-    proposals(plan, judge, actual, runner, format, None)
+pub fn propose(by: &Proposer<'_, '_, '_>, actual: &Actual) -> (Vec<SetupProposal>, Vec<String>) {
+    proposals(by, actual, None)
 }
 
 /// `setup` proposed again on the repository as it is now (05.74: an accepted setup before it changed its files);
 /// `None` when it has nothing left to do or cannot be proposed.
-pub fn propose_again<'c>(
-    plan: &Plan<'_, 'c>,
-    judge: &Judge<'_, 'c>,
-    setup: &SetupId,
-    actual: &Actual,
-    runner: &dyn SetupRunner,
-    format: &dyn Format,
-) -> Option<SetupProposal> {
-    proposals(plan, judge, actual, runner, format, Some(setup)).0.pop()
+pub fn propose_again(by: &Proposer<'_, '_, '_>, setup: &SetupId, actual: &Actual) -> Option<SetupProposal> {
+    proposals(by, actual, Some(setup)).0.pop()
 }
 
-fn proposals<'c>(
-    plan: &Plan<'_, 'c>,
-    judge: &Judge<'_, 'c>,
-    actual: &Actual,
-    runner: &dyn SetupRunner,
-    format: &dyn Format,
-    only: Option<&SetupId>,
-) -> (Vec<SetupProposal>, Vec<String>) {
+fn proposals(by: &Proposer<'_, '_, '_>, actual: &Actual, only: Option<&SetupId>) -> (Vec<SetupProposal>, Vec<String>) {
+    let (plan, judge, format) = (by.plan, by.judge, by.format);
     let mut out = Vec::new();
     let mut notes = Vec::new();
     let mut setups: Vec<_> =
@@ -325,7 +312,7 @@ fn proposals<'c>(
         // its run atoms (an environment found, 03) judged on this machine
         let holds = |u: &UnitId| planned.placement.holds_in(*u) && judge.eval(&setup.when, *u).holds();
         for unit in at.units(plan.facts().units()).filter(holds) {
-            notes.extend(proposing.unit(plan, judge, setup, unit, runner).err());
+            notes.extend(proposing.unit(by, setup, unit).err());
         }
         if notes.len() > before {
             continue;

@@ -5,7 +5,7 @@ use std::sync::Mutex;
 
 use forge_apply::Actual;
 use forge_apply::desired::formatters;
-use forge_apply::setup::{SetupProposal, propose, propose_again};
+use forge_apply::setup::{Proposer, SetupProposal, propose, propose_again};
 use forge_core::ids::SetupId;
 use forge_core::ids::ToolId;
 use forge_model::Plan;
@@ -54,7 +54,8 @@ impl Analysis<'_, '_, '_> {
     /// `setup` proposed again on the files as they are now, after an accepted setup changed them (05.74).
     pub(crate) fn propose_again(&self, setup: &SetupId) -> Option<SetupProposal> {
         let judge = self.plan.judge_at_run(self.machine);
-        propose_again(self.plan, &judge, setup, &Actual::new(self.loaded.bases.clone()), self.runner, self.format)
+        let by = Proposer { plan: self.plan, judge: &judge, runner: self.runner, format: self.format };
+        propose_again(&by, setup, &Actual::new(self.loaded.bases.clone()))
     }
 }
 
@@ -96,7 +97,8 @@ pub(crate) fn analyse<R>(
             table: Mutex::new(ToolTable::new()),
         };
         let judge = plan.judge_at_run(c.machine);
-        let (setups, setup_notes) = propose(plan, &judge, &Actual::new(loaded.bases.clone()), &runner, &format);
+        let by = Proposer { plan, judge: &judge, runner: &runner, format: &format };
+        let (setups, setup_notes) = propose(&by, &Actual::new(loaded.bases.clone()));
         f(Analysis {
             ctx,
             loaded,
