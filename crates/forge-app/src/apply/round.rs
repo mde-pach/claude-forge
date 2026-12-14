@@ -300,7 +300,9 @@ pub(super) fn round(
     }
     say_drift(ctx, &cs);
     for line in notice_lines(&cs) {
-        ctx.out.tell(&line);
+        if totals.told.insert(line.clone()) {
+            ctx.out.tell(&line);
+        }
     }
     totals.to_commit.extend(cs.changes().iter().filter(|c| c.audience == Audience::Shared).map(|c| c.path.to_string()));
     // A setup proposed on the files as they were before this round's write (a config the include just created) is

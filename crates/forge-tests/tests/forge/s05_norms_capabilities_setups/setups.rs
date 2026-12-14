@@ -517,6 +517,24 @@ fn s05_87_an_include_setup_adds_the_include_to_the_tools_config() {
 }
 
 #[test]
+fn s05_87_b_an_include_forge_cannot_write_is_said_once_however_many_rounds_apply_takes() {
+    // ruff.toml does not parse: the include is the person's to add; the setups apply accepts plan again (05.80)
+    let p = Project::new();
+    p.file(
+        "pyproject.toml",
+        "[project]\nname = \"shop\"\nversion = \"0.1.0\"\n\n[dependency-groups]\ndev = [\"ruff>=0.6\"]\n",
+    )
+    .file("ruff.toml", "line-length = \n")
+    .file("app.py", "x = 1\n")
+    .commit("init");
+
+    let run = p.forge(["apply", "--yes"]);
+
+    let said = format!("{}{}", run.stdout, run.stderr).matches("add ruff's include by hand").count();
+    assert_eq!(said, 1, "{}{}", run.stdout, run.stderr);
+}
+
+#[test]
 fn s05_89_remove_takes_out_the_include_line_and_nothing_else() {
     let p = ruff_project();
     p.apply();

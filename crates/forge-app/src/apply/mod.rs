@@ -125,6 +125,8 @@ struct Totals {
     setup_answers: std::collections::BTreeMap<String, bool>,
     /// Active rules not enforced here, as the last round planned them (10.76).
     not_enforced: usize,
+    /// What a round left to the person, said once however many rounds find it (05.80).
+    told: std::collections::BTreeSet<String>,
 }
 
 impl Totals {
