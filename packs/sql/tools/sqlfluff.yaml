@@ -1,7 +1,7 @@
 # sqlfluff, the project's own (§16). What changed between its releases, for what Forge asks of it
 # (sql/sqlfluff, `forge_do sqlfluff lint [files]`: `sqlfluff lint --format
-# github-annotation-native --nocolor <files>`, read as: exit 0 clean, 1 violations, anything
-# else "could not run"):
+# github-annotation-native --nocolor <files>`, a whole run given the rule's .sql files, read as:
+# exit 0 clean, 1 violations, anything else "could not run"):
 #
 # - 0.13.0 added the format (CHANGELOG.md 0.13.0: "Add native Github-actions output" #3107).
 #   But until 1.3.0 a run with violations exits 65, which the check reports as "could not
@@ -48,6 +48,8 @@ usage: {exit: [2], pattern: "^Try .[^ ]+ [a-z-]+ (-h|--help). for help"}
 errors: {stream: stderr, lines: '^(\w+Error|User Error): '}
 read:
   lint:
+    # the rule's .sql files, never a walk of the directory: sqlfluff reads .sqlfluffignore, not .gitignore
+    files: scope
     names: ["*.sql"]
     when:
       any:

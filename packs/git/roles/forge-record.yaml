@@ -1,0 +1,3 @@
+description: "Forge's record of the project (forge.lock), written by forge apply: no rule judges it"
+files: ["forge.lock"]
+marks: [excluded]

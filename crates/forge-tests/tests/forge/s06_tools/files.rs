@@ -87,3 +87,28 @@ fn s06_8_b_a_project_command_model_adds_a_command() {
 
     answer.denies("rm is not used here");
 }
+
+#[test]
+fn s06_161_a_whole_run_reads_what_git_lists_never_what_it_ignores() {
+    // build/ is ignored: mypy (by its flag) and flake8 (given the rule's files) report app.py and nothing under it
+    let p = Project::new();
+    p.file(
+        "pyproject.toml",
+        "[project]\nname = \"app\"\nversion = \"0\"\nrequires-python = \">=3.12\"\ndependencies = []\n\n\
+         [dependency-groups]\ndev = [\"mypy\", \"flake8\"]\n\n[tool.mypy]\n\n\
+         [tool.uv]\nexclude-newer = \"7 days\"\nrequired-version = \">=0.9.17\"\n",
+    );
+    let bad = "import os\n\nx: int = \"one\"\n";
+    p.file(".gitignore", "build/\n").file("app.py", bad).file("build/gen.py", bad);
+    p.uv(["lock", "--quiet"]).run().success();
+    p.commit("init");
+    p.apply();
+    p.commit("apply");
+
+    let report = p.check_all();
+    for rule in ["python/mypy/typecheck", "python/flake8/lint"] {
+        let paths = report.finding_paths(rule);
+        assert!(paths.contains(&"app.py".to_owned()), "{rule} ran: {paths:?}\n{}", report.stdout);
+        assert!(!paths.iter().any(|f| f.starts_with("build/")), "{rule} read build/: {paths:?}");
+    }
+}

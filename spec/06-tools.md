@@ -290,6 +290,10 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   every presentation setting the project's config can make (mypy's `--no-pretty`, `--hide-column-numbers`, …), so
   its reader reads the same output whatever the project configures. A served operation's lines are read by the same
   reader as its command line's, levels included (06.155).
+- **06.161** An operation run over a whole unit reads the files git lists there (03.14), never what git ignores (a
+  virtual environment, build output): the tool skips ignored paths itself (ruff, ty, black), its template passes the
+  flag that makes it (mypy's `--exclude-gitignore`, isort's `--skip-gitignore`), or its reader takes the rule's files
+  (`files: scope`: flake8, sqlfluff). Forge keeps no list of directories to leave out.
 - **06.148** An operation declared with `formats: true` also declares `stdin: true` and `files: one`, and a tool
   declares at most one; otherwise the tool file is refused when it loads. Run with bytes on stdin and the path they
   are written at as `{file}`, from the directory of the unit it was resolved in, it prints the bytes as the tool formats them. Exit 0 with output is the formatted bytes; any

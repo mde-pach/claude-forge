@@ -7,6 +7,9 @@
 #   on Python 3.11 and 3.12) an unsorted file is `ERROR: <absolute path> Imports are incorrectly sorted and/or
 #   formatted.` on stderr (exit 1), a file it cannot parse `ERROR: isort was told to sort imports within code that
 #   contains syntax errors: <why>` (exit 1), and `isort <files>` rewrites them in place.
+# - `format-check` walks `.` with `--skip-gitignore`, so what .gitignore ignores (a venv, build output) is not
+#   read; 5.9.0 passes every walked path to one `git check-ignore` command line, which overflows on a large tree
+#   (fixed in 5.9.1), so it walks without the flag.
 # - An unknown option is argparse's usage error: `isort: error: unrecognized arguments: ...` on stderr, exit 2.
 
 description: isort, the project's own
@@ -28,10 +31,24 @@ versions:
   verified: "9.0.2"
   ranges:
     - from: "5.7.0"
-      source: "isort 5.7.0 (`--filename` for stdin); verified 5.10.1, 5.13.2, 6.0.1, 7.0.0, 9.0.2"
+      to: "5.9.0"
+      source: "isort 5.7.0 (`--filename` for stdin); CHANGELOG.md 5.2.0: `--skip-gitignore` (#960)"
+      ops:
+        "format-files": [--quiet, '{files}']
+        "format-check": [--check-only, --quiet, --skip-gitignore]
+        "format": [--quiet, --filename, '{file}', '-']
+    - from: "5.9.0"
+      to: "5.9.1"
+      source: "isort CHANGELOG.md 5.9.1: Fixed #1758, projects with many files and skip_gitignore set can lead to a command-line overload"
       ops:
         "format-files": [--quiet, '{files}']
         "format-check": [--check-only, --quiet]
+        "format": [--quiet, --filename, '{file}', '-']
+    - from: "5.9.1"
+      source: "isort CHANGELOG.md 5.9.1 (#1758, `git check-ignore --stdin`); 5.11.0 (#1895, skip-gitignore keeps what `git ls-files` and `git ls-files --others --exclude-standard` list); verified 5.10.1, 5.13.2, 6.0.1, 7.0.0, 9.0.2"
+      ops:
+        "format-files": [--quiet, '{files}']
+        "format-check": [--check-only, --quiet, --skip-gitignore]
         "format": [--quiet, --filename, '{file}', '-']
 operations:
   "format-files": {rest: true, files: many}
