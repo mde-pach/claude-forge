@@ -17,6 +17,7 @@ use forge_model::{Decisions, Plan};
 use forge_packs::ids::PackId;
 use forge_tools::ToolResolver;
 use forge_tools::provision::NetPolicy;
+use forge_tools::runner::ToolRunner;
 use serde_json::{Value, json};
 
 use crate::context::Context;
@@ -161,7 +162,7 @@ pub(crate) fn ready<R>(
     f: impl FnOnce(&Checker<'_, '_, '_>) -> R,
 ) -> R {
     let world = ctx.world;
-    let tools = ToolBase::new(world, level.plan.facts().catalog(), level.repo.clone());
+    let tools = ToolBase::new(world, level.plan.facts().catalog(), (level.repo.clone(), level.root));
     let resolver = tools.resolver(net);
     let here = machine(world, level.root);
     let units = FactsUnits::of(level.plan, level.root, &here, ctx, tools.kept());
@@ -229,7 +230,7 @@ impl<'a, 'f, 'c> Checker<'a, 'f, 'c> {
         request: &Request,
         only: Option<&BTreeSet<RuleId>>,
     ) -> Result<RunResult, CheckError> {
-        self.running(request, only, (&ApprovedTests::new(), &AdviceLedger::new()), false)
+        self.running(request, only, (&ApprovedTests::new(), &AdviceLedger::new()), self.resolver.runner().unserved())
     }
 
     /// One run on `request`, given the test edits approved and the advice shown this turn (a session's, 09).
@@ -240,7 +241,7 @@ impl<'a, 'f, 'c> Checker<'a, 'f, 'c> {
         approved: &ApprovedTests,
         ledger: &AdviceLedger,
     ) -> Result<RunResult, CheckError> {
-        self.running(request, only, (approved, ledger), true)
+        self.running(request, only, (approved, ledger), self.resolver.runner())
     }
 
     fn running(
@@ -248,10 +249,10 @@ impl<'a, 'f, 'c> Checker<'a, 'f, 'c> {
         request: &Request,
         only: Option<&BTreeSet<RuleId>>,
         (approved, ledger): (&ApprovedTests, &AdviceLedger),
-        served: bool,
+        runner: ToolRunner<'_>,
     ) -> Result<RunResult, CheckError> {
         let world = self.ctx.world;
-        let bench = ToolBench::new(self.resolver, self.units, self.root);
+        let bench = ToolBench::new(self.resolver, runner, self.units, self.root);
         let functions = Engine::new(self.plan.facts().catalog(), self.ctx.registry, approved);
         let git = world.git.repo(self.root);
         let repo_state = world.home.repo_state_dir(self.repo);
@@ -268,7 +269,6 @@ impl<'a, 'f, 'c> Checker<'a, 'f, 'c> {
             repo_state: &repo_state,
             only,
             ledger,
-            served,
         }
         .run(request)
     }

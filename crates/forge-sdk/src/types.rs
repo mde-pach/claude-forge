@@ -360,6 +360,26 @@ pub struct ServedFile {
     pub items: Vec<Value>,
 }
 
+/// The repository's running servers, as every tool run reaches them (06.155): a run of an operation one of them
+/// answers is asked of it. Asked only, never started.
+pub trait Servers: Send + Sync + std::fmt::Debug {
+    /// The repository, absolute: asked files are named relative to it.
+    fn root(&self) -> &Path;
+
+    /// Whether the running service has the unit at `unit` (repository-relative) prepared.
+    fn serving(&self, unit: &str) -> bool;
+
+    /// `asked` of the server `by` in `slot` of the unit's running service, within `within`; `None` when it does
+    /// not answer.
+    fn served(
+        &self,
+        unit: &str,
+        server: (&str, &str),
+        asked: Asked,
+        within: std::time::Duration,
+    ) -> Option<Vec<ServedFile>>;
+}
+
 /// How a server is started: what the type service resolved for it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ServerLaunch {

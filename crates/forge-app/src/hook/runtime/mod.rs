@@ -494,7 +494,7 @@ impl Ports for Live<'_> {
         let world = self.planning.world;
         let root = project.root.as_path();
         let catalog = plan.facts().catalog();
-        let tools = crate::wiring::ToolBase::new(world, catalog, project.repo.clone());
+        let tools = crate::wiring::ToolBase::new(world, catalog, (project.repo.clone(), root));
         let machine = crate::wiring::machine(world, root);
         let units = crate::wiring::FactsUnits::of(plan, root, &machine, &self.planning.ctx, tools.kept());
         let (active, missing) = crate::activate::of(catalog, root, &units);

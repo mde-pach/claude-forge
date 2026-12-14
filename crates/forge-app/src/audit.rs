@@ -173,6 +173,7 @@ impl Auditor<'_, '_> {
                 files: written.files.clone(),
                 stdin: written.stdin.clone(),
                 cwd: Some(cwd.clone()),
+                unit: Some(dir.clone()),
                 ..OpInputs::default()
             };
             prepared.push((expect, case, written, case_bound, inputs));
@@ -198,6 +199,7 @@ impl Auditor<'_, '_> {
             OpOutcome::Ran(out) => out,
             OpOutcome::Usage(u) => return Err(AuditStatus::Unavailable(u.to_string())),
             OpOutcome::Failed(f) => return Err(AuditStatus::Skipped(f.to_string())),
+            OpOutcome::Unserved(why) => return Err(AuditStatus::Skipped(why)),
         };
         let ctx = ReadContext {
             tool: &t.tool,
@@ -240,6 +242,7 @@ impl Auditor<'_, '_> {
         let inputs = OpInputs {
             files: vec![empty.to_string_lossy().into_owned()],
             cwd: Some(cwd.to_path_buf()),
+            unit: Some(dir.to_owned()),
             ..OpInputs::default()
         };
         let outcome = bound.run(&self.resolver.runner(), &inputs);

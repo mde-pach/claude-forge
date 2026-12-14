@@ -82,11 +82,12 @@ impl Format for Formatters<'_, '_> {
             files: vec![file.to_owned()],
             stdin: Some(bytes.to_vec()),
             cwd: Some(c.dir.clone()),
+            unit: Some(c.unit.clone()),
             ..OpInputs::default()
         };
         match bound.run(&self.runner, &inputs) {
             OpOutcome::Ran(out) if out.code() == Some(0) && !out.stdout.is_empty() => out.stdout.into_bytes(),
-            OpOutcome::Ran(_) | OpOutcome::Usage(_) | OpOutcome::Failed(_) => unchanged(),
+            OpOutcome::Ran(_) | OpOutcome::Usage(_) | OpOutcome::Failed(_) | OpOutcome::Unserved(_) => unchanged(),
         }
     }
 }

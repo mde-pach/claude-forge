@@ -59,11 +59,8 @@ impl RuleCases<'_> {
         head: &mut BTreeMap<String, String>,
         files: &mut BTreeMap<String, String>,
     ) -> Result<Vec<Installed>, String> {
-        let base = ToolBase::of_specs(
-            self.ctx.world,
-            self.specs.clone(),
-            forge_core::world::home::RepoId::of_root(self.scratch).map_err(|e| e.to_string())?,
-        );
+        let repo = forge_core::world::home::RepoId::of_root(self.scratch).map_err(|e| e.to_string())?;
+        let base = ToolBase::of_specs(self.ctx.world, self.specs.clone(), (repo, self.scratch));
         let resolver = &base.resolver(NetPolicy::Allowed);
         let mut by_ecosystem: Vec<(&EcosystemId, Vec<TestPackage>)> = Vec::new();
         for (ecosystem, package) in packages {

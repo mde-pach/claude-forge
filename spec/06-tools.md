@@ -361,7 +361,7 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 
 - **06.43** Every process run of a tool, whether it comes from an enforcement, a reader, an audit, a server or a pack
   extension, goes through one runner. The runner constructs the same environment and applies the same rules for usage
-  errors and exit statuses everywhere.
+  errors and exit statuses everywhere. A run of an operation a running server answers is asked of it there (06.155).
 - **06.44** An invocation runs with `NO_COLOR=1`. Its environment also sets the variables in the tool's `env`.
   Nothing else in the environment differs from what Forge read at startup, except the search path
   (06.23).
@@ -746,8 +746,10 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   imported where Forge type-checks this code (<no environment of it was found | it is not installed in its
   environment>)`, never answered `fails` for a type the server cannot see.
 - **06.155** An operation declared with `served` is answered by a server of the tool's `serve.types` (`by`, by name)
-  instead of its command line, when it runs from the unit's directory with no arguments, its reader takes no copies,
-  and the type service runs that server for the unit; otherwise its command line runs. `ask` is the LSP method:
+  instead of its command line, whatever runs it (a rule, the base of a change, a formatter, pack code, apply, a
+  provided value, an audit: each run goes through the one runner, 06.43), when it is given no arguments, the files it
+  is given are the repository's, its reader takes no copies, and the running type service has that server for the
+  unit; otherwise its command line runs. `ask` is the LSP method:
   `workspace/diagnostic` asks every file's diagnostics, for a run given no files; `textDocument/diagnostic` asks each
   file's, for a run given files, or for a run given none whose
   `served.files` names an operation of the tool: its output lines are the files (from the run's directory, or

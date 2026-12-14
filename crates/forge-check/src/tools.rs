@@ -47,6 +47,7 @@ pub trait UnitViews: Sync {
 /// The port over a resolver and the run's tool table.
 pub struct ToolBench<'w> {
     resolver: &'w ToolResolver<'w>,
+    runner: ToolRunner<'w>,
     units: &'w dyn UnitViews,
     root: &'w Path,
     table: Mutex<ToolTable>,
@@ -59,9 +60,15 @@ impl std::fmt::Debug for ToolBench<'_> {
 }
 
 impl<'w> ToolBench<'w> {
-    /// A bench over `resolver` (built under the run policy's download cell) and the repository's units.
-    pub fn new(resolver: &'w ToolResolver<'w>, units: &'w dyn UnitViews, root: &'w Path) -> ToolBench<'w> {
-        ToolBench { resolver, units, root, table: Mutex::new(ToolTable::new()) }
+    /// A bench over `resolver` (built under the run policy's download cell) and the repository's units, running
+    /// tools through `runner` (the resolver's, or it asking no server).
+    pub fn new(
+        resolver: &'w ToolResolver<'w>,
+        runner: ToolRunner<'w>,
+        units: &'w dyn UnitViews,
+        root: &'w Path,
+    ) -> ToolBench<'w> {
+        ToolBench { resolver, runner, units, root, table: Mutex::new(ToolTable::new()) }
     }
 
     fn table(&self) -> std::sync::MutexGuard<'_, ToolTable> {
@@ -83,7 +90,7 @@ impl Tools for ToolBench<'_> {
     }
 
     fn runner(&self) -> ToolRunner<'_> {
-        self.resolver.runner()
+        self.runner
     }
 
     fn spec(&self, tool: &ToolId) -> Option<&Tool> {

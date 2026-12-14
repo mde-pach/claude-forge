@@ -108,11 +108,14 @@ impl PackTools<'_> {
             stdin: None,
             cwd: Some(run_dir),
             timeout: None,
+            unit: Some(req.unit.clone()),
+            overlay: None,
         };
         let out = match bound.run(&self.runner, &inputs) {
             OpOutcome::Ran(out) => out,
             OpOutcome::Usage(u) => return Ok(skipped(&u.note())),
             OpOutcome::Failed(f) => return Ok(skipped(&f.note())),
+            OpOutcome::Unserved(why) => return Ok(skipped(&Note::new(NoteKind::NotEnforced, why))),
         };
         let Some(reader) = reader else {
             let reason = bound.spec().failure(&out.stdout, &out.stderr);

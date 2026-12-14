@@ -11,6 +11,7 @@ use forge_core::world::proc::{ExitStatus, Invocation, Proc};
 
 use crate::output::ToolOutput;
 use forge_packs::model::support::Tool;
+use forge_sdk::types::Servers;
 
 /// The directories executables are looked up in (06.23): Forge's exposed PATH directories, then the `PATH` Forge
 /// read at startup. Forge never changes its own environment; children get this as their `PATH`.
@@ -85,17 +86,30 @@ impl RunFailure {
     }
 }
 
-/// Builds and runs every tool process.
+/// Builds and runs every tool process, and asks the repository's running servers the operations they answer
+/// (06.155).
 #[derive(Debug, Clone, Copy)]
 pub struct ToolRunner<'w> {
     proc: &'w Proc,
     search: &'w SearchPath,
+    servers: Option<&'w dyn Servers>,
 }
 
 impl<'w> ToolRunner<'w> {
-    /// A runner over the Proc port, giving children `search` as their `PATH`.
-    pub fn new(proc: &'w Proc, search: &'w SearchPath) -> ToolRunner<'w> {
-        ToolRunner { proc, search }
+    /// A runner over the Proc port, giving children `search` as their `PATH`, asking `servers` what they answer.
+    pub fn new(proc: &'w Proc, search: &'w SearchPath, servers: Option<&'w dyn Servers>) -> ToolRunner<'w> {
+        ToolRunner { proc, search, servers }
+    }
+
+    /// The running servers it asks.
+    pub fn servers(&self) -> Option<&'w dyn Servers> {
+        self.servers
+    }
+
+    /// The same runner asking no server: every operation runs its command line (a pack test judging a served
+    /// operation both ways, 06.155).
+    pub fn unserved(self) -> ToolRunner<'w> {
+        ToolRunner { servers: None, ..self }
     }
 
     /// The search path.

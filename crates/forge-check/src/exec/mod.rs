@@ -63,7 +63,7 @@ pub(crate) struct Exec<'a> {
     /// When the run's budget ends.
     pub(crate) deadline: Instant,
     /// The run's type services (a rule's `where`, 04.27).
-    pub(crate) types: &'a crate::types::RunTypes<'a>,
+    pub(crate) types: &'a crate::types::RunTypes,
     /// The outputs of shared readers' operations, run once per run (06.72).
     pub(crate) shared: &'a SharedRuns,
     /// At a base its server is asked at (06.156): the files read as their base texts. A served operation is then

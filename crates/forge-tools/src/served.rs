@@ -2,14 +2,67 @@
 //! operation's reader reads them as it reads that output, and the exit the command line would have given.
 
 use std::path::Path;
+use std::time::Duration;
 
 use forge_core::template;
 use forge_core::world::proc::ExitStatus;
+use forge_packs::ids::OpName;
 use forge_packs::model::support::Served;
-use forge_sdk::types::ServedFile;
+use forge_sdk::types::{Asked, ServedFile};
 use serde_json::Value;
 
+use crate::ops::{BoundOp, OpInputs, OpOutcome};
 use crate::output::ToolOutput;
+use crate::runner::ToolRunner;
+
+/// How long a server may take when the run gives no timeout.
+const ASK_LIMIT: Duration = Duration::from_secs(60);
+
+/// What the running server answering `bound`'s operation gives in place of its command line (06.155): asked in
+/// the unit `inputs` names, of the files given (relative to the run's directory, or absolute in the repository),
+/// or of the whole project, or of the files its `files` operation names. `None`: no server answers it here.
+pub(crate) fn ask(bound: &BoundOp, runner: &ToolRunner<'_>, inputs: &OpInputs) -> Option<ToolOutput> {
+    let served = bound.decl().served.as_ref()?;
+    let servers = runner.servers()?;
+    let (unit, cwd) = (inputs.unit.as_deref()?, inputs.cwd.as_deref()?);
+    if !bound.args().is_empty() {
+        return None;
+    }
+    let spec = bound.spec();
+    let types = spec.serve.as_ref()?.types.as_ref()?;
+    let root = servers.root();
+    // a file outside the repository (a copy Forge made) is not the server's to read
+    let in_repo = |f: &str| cwd.join(f).strip_prefix(root).ok().map(|r| r.to_string_lossy().into_owned());
+    let files: Vec<String> = match (served.ask.per_file(), inputs.files.is_empty()) {
+        (false, true) => Vec::new(),
+        (false, false) => return None,
+        (true, false) => inputs.files.iter().map(|f| in_repo(f)).collect::<Option<_>>()?,
+        (true, true) => listed(bound, runner, served.files.as_deref()?, inputs)?
+            .iter()
+            .map(|f| in_repo(f))
+            .collect::<Option<_>>()?,
+    };
+    // the files of its language only: the others are not the server's to read
+    let watched =
+        |p: &str| Path::new(p).extension().and_then(|e| e.to_str()).is_some_and(|e| types.watch.iter().any(|w| w == e));
+    let overlay = inputs.overlay.iter().flatten().filter(|o| watched(&o.path)).cloned().collect();
+    let asked = Asked { ask: Some(served.ask), files, overlay };
+    let within = inputs.timeout.unwrap_or(ASK_LIMIT);
+    let answer = servers.served(unit, (&spec.server_slot()?, &served.by), asked, within)?;
+    Some(output(served, &answer, cwd))
+}
+
+/// The files the tool's operation `op` names, one per line of its output (from the run's directory, or absolute);
+/// `None` when it does not run.
+fn listed(bound: &BoundOp, runner: &ToolRunner<'_>, op: &str, inputs: &OpInputs) -> Option<Vec<String>> {
+    let lister = bound.sibling(&OpName::parse(op).ok()?).ok()?;
+    let at =
+        OpInputs { cwd: inputs.cwd.clone(), timeout: inputs.timeout, unit: inputs.unit.clone(), ..OpInputs::default() };
+    let OpOutcome::Ran(out) = lister.run(runner, &at) else {
+        return None;
+    };
+    Some(out.stdout.lines().map(str::trim).filter(|l| !l.is_empty()).map(str::to_owned).collect())
+}
 
 /// The output of `served` for `files`, as a run from `run_dir` (absolute) prints it: the diagnostics of the files under
 /// it, one line each in path then position order, or the JSON list of the files; exit 1 when one is at a level of

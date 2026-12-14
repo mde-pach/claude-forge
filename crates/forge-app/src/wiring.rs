@@ -21,6 +21,7 @@ use forge_sdk::Registry;
 use forge_sdk::sandbox::{SandboxRequest, SandboxValue};
 use forge_sdk::tools::NoTools;
 use forge_sdk::{Ports, data::DataSet};
+use forge_services::types::running::Running;
 use forge_tools::provision::{NetPolicy, ProvisionWorld, Provisioner};
 use forge_tools::resolve::ResolverParts;
 use forge_tools::runner::{SearchPath, ToolRunner};
@@ -281,23 +282,25 @@ pub(crate) struct ToolBase<'w> {
     search: SearchPath,
     repo: RepoId,
     world: &'w World,
+    /// The repository's running servers, which every tool run asks first (06.155).
+    servers: Running,
 }
 
 impl<'w> ToolBase<'w> {
-    /// The catalog's tools, for `repo`.
-    pub(crate) fn new(world: &'w World, catalog: &Catalog, repo: RepoId) -> ToolBase<'w> {
-        ToolBase::of_specs(world, ToolSpecs::from_catalog(catalog), repo)
+    /// The catalog's tools, for `repo` at `root`.
+    pub(crate) fn new(world: &'w World, catalog: &Catalog, (repo, root): (RepoId, &Path)) -> ToolBase<'w> {
+        ToolBase::of_specs(world, ToolSpecs::from_catalog(catalog), (repo, root))
     }
 
-    /// [`ToolBase::new`] from specs already made, for `repo`.
-    pub(crate) fn of_specs(world: &'w World, specs: ToolSpecs, repo: RepoId) -> ToolBase<'w> {
+    /// [`ToolBase::new`] from specs already made, for `repo` at `root`.
+    pub(crate) fn of_specs(world: &'w World, specs: ToolSpecs, (repo, root): (RepoId, &Path)) -> ToolBase<'w> {
         let exposed = provisioner(world, &specs, &repo, NetPolicy::Allowed).path_dirs(specs.iter().map(|s| &s.id));
         // Forge's launchers (06.102) are never what a tool resolves to: they run Forge.
         let launchers = world.home.launch_root();
         let inherited = world.env.path_dirs().into_iter().filter(|d| !d.starts_with(&launchers)).collect();
         let search = SearchPath::new(exposed, inherited);
         let versions = VersionCache::new(&world.home);
-        ToolBase { specs, versions, search, repo, world }
+        ToolBase { specs, versions, search, repo, world, servers: Running::new(world, root) }
     }
 
     /// The cross-run cache of versions and other kept answers.
@@ -311,7 +314,7 @@ impl<'w> ToolBase<'w> {
         ToolResolver::new(ResolverParts {
             specs: &self.specs,
             provisioner: provisioner(self.world, &self.specs, &self.repo, net),
-            runner: ToolRunner::new(&self.world.proc, &self.search),
+            runner: ToolRunner::new(&self.world.proc, &self.search, Some(&self.servers)),
             versions: &self.versions,
             platform: Platform::current(),
         })

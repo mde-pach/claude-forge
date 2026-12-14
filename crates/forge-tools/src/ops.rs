@@ -128,6 +128,12 @@ pub struct OpInputs {
     pub cwd: Option<PathBuf>,
     /// The timeout, from the run's policy.
     pub timeout: Option<Duration>,
+    /// The unit it runs for (repository-relative): a running server answering the operation is asked in it
+    /// (06.155).
+    pub unit: Option<String>,
+    /// Files read as other texts (06.156): only a server can be shown them, so with them the command line never
+    /// runs.
+    pub overlay: Option<Vec<forge_sdk::types::Overlaid>>,
 }
 
 /// A usage error: the tool says its command line is wrong, so the tool file does not fit the installed release
@@ -161,6 +167,8 @@ pub enum OpOutcome {
     Usage(UsageError),
     /// The tool gave no output to read.
     Failed(RunFailure),
+    /// It was given other texts for files and no server answered it: the command line cannot read them (06.156).
+    Unserved(String),
 }
 
 /// An operation call bound to the resolved tool and the template of its range: ready to run.
@@ -312,8 +320,21 @@ impl BoundOp {
         inv
     }
 
-    /// Runs the call and reads a usage error out of its output (06.47, 06.48).
+    /// Runs the call: the one way any caller runs a tool operation (06.43, 06.155). A running server that answers
+    /// the operation is asked; otherwise its command line runs, and a usage error is read out of its output
+    /// (06.47, 06.48).
     pub fn run(&self, runner: &ToolRunner<'_>, inputs: &OpInputs) -> OpOutcome {
+        if let Some(out) = crate::served::ask(self, runner, inputs) {
+            return OpOutcome::Ran(out);
+        }
+        if inputs.overlay.is_some() {
+            return OpOutcome::Unserved("its server did not answer".to_owned());
+        }
+        self.command(runner, inputs)
+    }
+
+    /// The call's command line, run.
+    pub(crate) fn command(&self, runner: &ToolRunner<'_>, inputs: &OpInputs) -> OpOutcome {
         let inv = self.invocation(runner, inputs);
         match runner.run(&self.resolved.tool, &inv) {
             Ok(out) => match self.usage_error(&out, inputs) {
@@ -367,6 +388,18 @@ pub fn bind_resolved(specs: &ToolSpecs, resolved: ResolvedTool, call: &OpCall) -
         .get(&resolved.tool)
         .cloned()
         .ok_or_else(|| Refusal::Unavailable(Unavailable::NoTool { tool: resolved.tool.clone() }))?;
+    bind_spec(spec, resolved, call)
+}
+
+impl BoundOp {
+    /// Another operation of the same resolved tool, bound.
+    pub(crate) fn sibling(&self, op: &OpName) -> Result<BoundOp, Refusal> {
+        let call = OpCall { tool: self.resolved.tool.clone(), op: op.clone(), args: Vec::new() };
+        bind_spec(self.spec.clone(), self.resolved.clone(), &call)
+    }
+}
+
+fn bind_spec(spec: Arc<Tool>, resolved: ResolvedTool, call: &OpCall) -> Result<BoundOp, Refusal> {
     let decl = spec
         .operations
         .get(&call.op)

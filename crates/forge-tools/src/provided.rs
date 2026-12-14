@@ -49,7 +49,12 @@ pub(crate) fn items(
         }
     };
     let dir = unit.root().join(unit.dir());
-    let inputs = OpInputs { cwd: Some(dir.clone()), timeout: Some(LIMIT), ..OpInputs::default() };
+    let inputs = OpInputs {
+        cwd: Some(dir.clone()),
+        timeout: Some(LIMIT),
+        unit: Some(unit.dir().to_owned()),
+        ..OpInputs::default()
+    };
     let argv: Vec<String> = bound.resolved().argv.iter().cloned().chain(bound.words(&inputs)).collect();
     // a relative glob is the unit directory's
     let globs: Vec<String> = kept(provided, values).map(|g| dir.join(g).to_string_lossy().into_owned()).collect();
@@ -68,6 +73,10 @@ pub(crate) fn items(
             }
             OpOutcome::Usage(u) => {
                 notes.push(gave_nothing(&u.to_string()));
+                return Vec::new();
+            }
+            OpOutcome::Unserved(why) => {
+                notes.push(gave_nothing(&why));
                 return Vec::new();
             }
             OpOutcome::Failed(f) => {

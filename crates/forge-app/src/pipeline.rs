@@ -253,12 +253,13 @@ impl AppSetupRunner<'_, '_, '_> {
         let bound = bind(&mut table, self.resolver, self.units.at(dir), &call).map_err(|r| r.to_string())?;
         drop(table);
         let root = self.loaded.base();
-        let inputs = OpInputs { cwd: Some(root.join(dir)), ..OpInputs::default() };
+        let inputs = OpInputs { cwd: Some(root.join(dir)), unit: Some(dir.to_owned()), ..OpInputs::default() };
         match bound.run(&self.resolver.runner(), &inputs) {
             OpOutcome::Ran(out) if out.status.success() => Ok(()),
             OpOutcome::Ran(out) => Err(bound.spec().failure(&out.stdout, &out.stderr)),
             OpOutcome::Usage(u) => Err(u.to_string()),
             OpOutcome::Failed(f) => Err(f.to_string()),
+            OpOutcome::Unserved(why) => Err(why),
         }
     }
 }

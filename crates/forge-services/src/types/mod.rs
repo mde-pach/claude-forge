@@ -11,6 +11,7 @@
 pub mod client;
 pub mod config;
 mod diag;
+pub mod running;
 pub mod service;
 
 use std::collections::BTreeMap;
