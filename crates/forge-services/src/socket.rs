@@ -128,7 +128,9 @@ pub fn call_while<Q: Serialize, A: DeserializeOwned>(
             Ok(0) => return Err(CallError::Closed),
             Ok(_) => return serde_json::from_str(&answer).map_err(|e| CallError::Unreadable(e.to_string())),
             Err(e) if matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut) && more() => {}
-            Err(e) if matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut) => return Err(CallError::Timeout),
+            Err(e) if matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut) => {
+                return Err(CallError::Timeout);
+            }
             Err(e) => return Err(CallError::NotRunning(e.to_string())),
         }
     }

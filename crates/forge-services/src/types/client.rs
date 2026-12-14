@@ -70,7 +70,9 @@ impl From<CallError> for TypesError {
 
 /// A session's hold on a type service: the open connection that registered it.
 #[derive(Debug)]
-pub struct Held(#[allow(dead_code, reason = "held open: closing it leaves the service")] std::os::unix::net::UnixStream);
+pub struct Held(
+    #[allow(dead_code, reason = "held open: closing it leaves the service")] std::os::unix::net::UnixStream,
+);
 
 /// Whether the service keeps running after a session left.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

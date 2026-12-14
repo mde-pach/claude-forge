@@ -64,7 +64,11 @@ fn s06_123_b_a_type_server_whose_package_is_not_installed_says_so_once_for_its_r
         .filter(|t| t.contains("type service is not available"))
         .collect();
     assert_eq!(typed.len(), 1, "{notes:#?}");
-    assert!(typed[0].contains("node_modules/typescript") && typed[0].contains("checked: t/no-lower, t/no-upper"), "{}", typed[0]);
+    assert!(
+        typed[0].contains("node_modules/typescript") && typed[0].contains("checked: t/no-lower, t/no-upper"),
+        "{}",
+        typed[0]
+    );
     assert!(!notes.iter().any(|n| n["text"].as_str().is_some_and(|t| t.contains("JavaScript runtime"))), "{notes:#?}");
 }
 
@@ -307,8 +311,11 @@ fn s06_155_c_the_server_and_the_command_line_give_the_same_findings_levels_inclu
         "a.py",
         "x: int = \"one\"\n\ndef f() -> int:\n    return \"s\"\n\ndef g() -> None:\n    unused = 1\n",
     )]);
-    p.file("pyproject.toml", "[project]\nname = \"app\"\nversion = \"0\"\n\n[tool.ty.rules]\ninvalid-explicit-return = \"warn\"\n")
-        .commit("a warning");
+    p.file(
+        "pyproject.toml",
+        "[project]\nname = \"app\"\nversion = \"0\"\n\n[tool.ty.rules]\ninvalid-explicit-return = \"warn\"\n",
+    )
+    .commit("a warning");
     let found = |run: &forge_tests::Run| {
         let mut out: Vec<String> = run
             .findings_of("t/types")
@@ -532,7 +539,8 @@ fn s06_162_a_a_question_its_asker_left_stops_before_its_next_file_and_the_next_q
         json!({"file": file, "rule": "t/no-str-upper", "line": n + 1,
                "bindings": {"S": {"start": start, "end": start + 3, "text": "'a'"}}, "where": {"S": {"type": {"name": "str"}}}})
     };
-    let ask = |matches: Vec<serde_json::Value>| json!({"op": "types", "lang": "python", "matches": matches}).to_string();
+    let ask =
+        |matches: Vec<serde_json::Value>| json!({"op": "types", "lang": "python", "matches": matches}).to_string();
     let answered = || ask_socket(&sock, &[r#"{"op": "ping"}"#])[0]["status"]["answered"].as_u64().unwrap_or_default();
     assert_eq!(ask_socket(&sock, &[&ask(vec![one("m0.py", 0)])])[0]["verdicts"][0]["verdict"], "holds");
     let before = answered();
@@ -582,4 +590,129 @@ fn s06_163_a_an_expression_python_cannot_bind_in_place_is_asked_through_a_probe_
     assert!(!run.stdout.contains("not an expression"), "{}", run.stdout);
     let lines: Vec<u64> = run.findings_of("t/no-box").iter().filter_map(|f| f["line"].as_u64()).collect();
     assert_eq!(lines, [10, 13, 16], "{}", run.stdout);
+}
+
+#[test]
+fn s06_164_a_a_file_that_cannot_see_a_package_is_not_asked_its_types_and_costs_next_to_nothing() {
+    // forgelib-b requires forgelib-a; the project's files see forgelib_a's Engine through forgelib_b (a requirement)
+    // or through a project module importing it, and the rest of its files cannot see it at all
+    let p = Project::new();
+    p.file(".gitignore", ".venv/\n");
+    let lib = |name: &str, deps: &str, code: &str| {
+        p.file(
+            &format!("libs/{name}/pyproject.toml"),
+            &format!(
+                "[project]\nname = \"{name}\"\nversion = \"1\"\ndependencies = [{deps}]\n\n[build-system]\n\
+                 requires = [\"setuptools>=64\"]\nbuild-backend = \"setuptools.build_meta\"\n"
+            ),
+        );
+        p.file(&format!("libs/{name}/{}/__init__.py", name.replace('-', "_")), code);
+    };
+    lib("forgelib-a", "", "class Engine: ...\n");
+    lib(
+        "forgelib-b",
+        "\"forgelib-a\"",
+        "from forgelib_a import Engine\n\n\ndef make() -> Engine:\n    return Engine()\n",
+    );
+    p.file(
+        "pyproject.toml",
+        "[project]\nname = \"app\"\nversion = \"0\"\nrequires-python = \">=3.12\"\n\
+         dependencies = [\"forgelib-a\", \"forgelib-b\"]\n\n[tool.uv.sources]\n\
+         forgelib-a = { path = \"libs/forgelib-a\", editable = false }\n\
+         forgelib-b = { path = \"libs/forgelib-b\", editable = false }\n",
+    );
+    p.file("via_dep.py", "import forgelib_b\n\nx = forgelib_b.make()\n");
+    p.file("shop/__init__.py", "");
+    p.file("shop/helper.py", "from forgelib_a import Engine\n\n\ndef get() -> Engine:\n    return Engine()\n");
+    p.file("via_project.py", "from shop import helper\n\nx = helper.get()\n");
+    // the same 200 files twice: those that cannot see forgelib_a, and those that can through forgelib_b
+    const BLIND: &str = "import json\n";
+    const SEEING: &str = "import forgelib_b\n";
+    let body = "x = str(1)\n".repeat(100);
+    for i in 0..200 {
+        p.file(&format!("blind/m{i}.py"), &format!("{BLIND}{body}"));
+        p.file(&format!("seeing/m{i}.py"), &format!("{SEEING}{body}"));
+    }
+    p.uv(["sync", "--quiet", "--python", "3.12"]).run().success();
+    p.commit("init");
+    let mut serve = p.serve(["types"]);
+    let sock = serve.types_socket();
+    let engine = json!({"E": {"type": {"package": "forgelib_a", "name": "Engine"}}});
+    let at = |file: &str, line: usize, text: &str| {
+        let body = fs::read_to_string(p.path(file)).expect("the file is there");
+        let start = body.find(text).expect("the expression is there");
+        json!({"file": file, "rule": "t/no-engine", "line": line,
+               "bindings": {"E": {"start": start, "end": start + text.len(), "text": text}}, "where": engine})
+    };
+    let many = |dir: &str, head: &str| -> Vec<serde_json::Value> {
+        let head = head.len();
+        (0..200)
+            .flat_map(|i| (0..100).map(move |n| (i, n)))
+            .map(|(i, n)| {
+                let start = head + n * "x = str(1)\n".len() + 4;
+                json!({"file": format!("{dir}/m{i}.py"), "rule": "t/no-engine", "line": n + 2,
+                       "bindings": {"E": {"start": start, "end": start + 6, "text": "str(1)"}}, "where": engine})
+            })
+            .collect()
+    };
+    let ask = |matches: Vec<serde_json::Value>| {
+        let q = json!({"op": "types", "lang": "python", "matches": matches}).to_string();
+        let t = std::time::Instant::now();
+        let answer = ask_socket(&sock, &[&q]).remove(0);
+        (answer, t.elapsed())
+    };
+
+    let (seen, _) = ask(vec![at("via_dep.py", 3, "forgelib_b.make()"), at("via_project.py", 3, "helper.get()")]);
+    let (_, seeing) = ask(many("seeing", SEEING));
+    let (blind_answer, blind) = ask(many("blind", BLIND));
+    serve.stop();
+
+    let verdicts: Vec<&str> =
+        seen["verdicts"].as_array().into_iter().flatten().filter_map(|v| v["verdict"].as_str()).collect();
+    assert_eq!(verdicts, ["holds", "holds"], "{seen}");
+    let blind_verdicts = blind_answer["verdicts"].as_array().cloned().unwrap_or_default();
+    assert_eq!(blind_verdicts.len(), 20_000, "{blind_answer}");
+    assert!(blind_verdicts.iter().all(|v| v["verdict"] == "fails"), "{blind_answer}");
+    // each file that can see the package is asked; one that cannot is answered from its imports
+    assert!(blind * 3 < seeing, "the files that cannot see forgelib_a took {blind:?}, those that can {seeing:?}");
+}
+
+#[test]
+fn s06_163_b_many_expressions_bound_nowhere_in_place_cost_a_few_round_trips_not_one_each() {
+    // 300 comprehension iterables in one file against 300 plain calls: the syntax errors their in-place bindings
+    // add say which they are, in one round trip, not one each
+    let p = Project::new();
+    p.file("pyproject.toml", "[project]\nname = \"app\"\nversion = \"0\"\n");
+    let head =
+        "class Box:\n    def __iter__(self):\n        return iter([1])\n\n\ndef make() -> Box:\n    return Box()\n\n\n";
+    let lines = |line: &str| format!("{head}{}", line.repeat(300));
+    p.file("plain.py", &lines("x = make()\n"));
+    p.file("iterated.py", &lines("x = [a for a in make()]\n"));
+    p.commit("init");
+    let mut serve = p.serve(["types"]);
+    let sock = serve.types_socket();
+    let ask = |file: &str, line: &str| {
+        let at = line.find("make()").expect("a call");
+        let matches: Vec<serde_json::Value> = (0..300)
+            .map(|n| {
+                let start = head.len() + n * line.len() + at;
+                json!({"file": file, "rule": "t/no-box", "line": n + 10,
+                       "bindings": {"C": {"start": start, "end": start + 6, "text": "make()"}},
+                       "where": {"C": {"type": {"name": "Box"}}}})
+            })
+            .collect();
+        let q = json!({"op": "types", "lang": "python", "matches": matches}).to_string();
+        let t = std::time::Instant::now();
+        let answer = ask_socket(&sock, &[&q]).remove(0);
+        (answer, t.elapsed())
+    };
+
+    let (_, plain) = ask("plain.py", "x = make()\n");
+    let (answer, iterated) = ask("iterated.py", "x = [a for a in make()]\n");
+    serve.stop();
+
+    let verdicts = answer["verdicts"].as_array().cloned().unwrap_or_default();
+    assert_eq!(verdicts.len(), 300, "{answer}");
+    assert!(verdicts.iter().all(|v| v["verdict"] == "holds"), "{answer}");
+    assert!(iterated < plain * 4, "300 comprehension iterables took {iterated:?}, 300 plain calls {plain:?}");
 }

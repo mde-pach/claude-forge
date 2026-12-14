@@ -74,10 +74,9 @@ impl Skip {
                 note(NoteKind::ForgeFailure, format!("not checked: the check could not start ({why})"))
             }
             Skip::DoesNotCompile(why) => note(NoteKind::ForgeFailure, format!("not checked: {why}")),
-            Skip::NeedsTypeService(why) => note(
-                NoteKind::NotEnforced,
-                format!("not enforced: the type service is not available ({why})"),
-            ),
+            Skip::NeedsTypeService(why) => {
+                note(NoteKind::NotEnforced, format!("not enforced: the type service is not available ({why})"))
+            }
             Skip::ByAction(why) => note(NoteKind::NotEnforced, format!("skipped: {why}")),
             Skip::Unserved(why) => note(NoteKind::ForgeFailure, format!("not checked at the base: {why}")),
         }

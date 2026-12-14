@@ -147,7 +147,9 @@ impl<'c> UnitScope<'c> {
             entries.iter().any(|e| e.polarity() == polarity && e.matches(facts, path, outside))
         };
         self.entries.as_ref().is_none_or(|e| hit(e, Polarity::Include) && !hit(e, Polarity::Exclude))
-            && !self.formatted.iter().any(|f| f.contains(facts, if outside { ScopePath::Outside(path) } else { ScopePath::Repository(path) }))
+            && !self.formatted.iter().any(|f| {
+                f.contains(facts, if outside { ScopePath::Outside(path) } else { ScopePath::Repository(path) })
+            })
     }
 
     /// Its patterns as repository globs (`!` before an exclusion), roles expanded to their effective patterns and

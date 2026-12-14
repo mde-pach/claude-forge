@@ -529,6 +529,7 @@ fn types_by_file(
     gone: &AtomicBool,
 ) -> Response {
     let sep = s.module_separator();
+    s.asking();
     let mut files: Vec<&str> = Vec::new();
     for m in matches {
         if !files.contains(&m.file.as_str()) {

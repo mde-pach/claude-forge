@@ -7,8 +7,8 @@ use std::path::{Path, PathBuf};
 
 use forge_core::file_uri::path_of;
 use forge_sdk::types::{
-    Ask, Asked, Decl, DiagFile, FileDiagnostics, Findings, Found, Known, Match, ServedAsk, ServedFile, ServerError,
-    TypeServer,
+    Ask, Asked, Decl, DiagFile, FileDiagnostics, Findings, Found, Known, Match, Question, ServedAsk, ServedFile,
+    ServerError, TypeServer,
 };
 
 use crate::lsp::{Loc, Locations, Protocol, index_of, last_word, position, read_text, same_file};
@@ -31,6 +31,12 @@ pub(crate) trait Language: Send + Sized + 'static {
     fn decl(s: &TypeService<Self>, file: &Path, body: &str, loc: &Loc, module: bool) -> Decl;
     /// Whether byte `i` of `text` is inside an import statement.
     fn in_import(text: &str, i: usize) -> bool;
+    /// A `types` question begins: what it keeps of files may be stale.
+    fn asking(&mut self) {}
+    /// Whether `file` can see a type of one of `packages` (06.164); unsure is yes.
+    fn reaches(&mut self, _file: &Path, _packages: &[String]) -> bool {
+        true
+    }
     /// Whether the name ending at byte `end` of `text` is called: the servers then add the declaration of the
     /// signature it is called with after its own.
     fn called(_text: &str, _end: usize) -> bool {
@@ -278,6 +284,10 @@ impl<L: Language> TypeServer for TypeService<L> {
         self.server.stop();
     }
 
+    fn asking(&mut self) {
+        self.lang.asking();
+    }
+
     fn changed(&mut self, file: &Path) {
         if self.server.is_open(file) {
             if file.exists() {
@@ -291,10 +301,19 @@ impl<L: Language> TypeServer for TypeService<L> {
     fn find(&mut self, matches: &[Match]) -> Result<Findings, ServerError> {
         let mut by_file: Vec<(&str, [Vec<Item>; 3])> = Vec::new();
         let questions = matches.iter().enumerate().flat_map(|(n, m)| m.questions.iter().map(move |q| (n, m, q)));
+        let mut found = HashMap::new();
         for (n, m, (var, question)) in questions {
             let Some(b) = m.bindings.get(var) else {
                 continue;
             };
+            // a question only about packages the file cannot see holds nowhere in it: not asked (06.164)
+            if let Some(packages) = packages_of(question) {
+                let file = self.root.join(&m.file);
+                if !self.lang.reaches(&file, &packages) {
+                    found.insert((n, var.clone()), Found::Decls { decls: Vec::new(), known: Known::Known });
+                    continue;
+                }
+            }
             let i = by_file.iter().position(|f| f.0 == m.file).unwrap_or_else(|| {
                 by_file.push((&m.file, Default::default()));
                 by_file.len() - 1
@@ -306,7 +325,6 @@ impl<L: Language> TypeServer for TypeService<L> {
             };
             by_file[i].1[k].push((n, var.clone(), b.start, b.end));
         }
-        let mut found = HashMap::new();
         for (f, [types, declared, deprecated]) in by_file {
             let file = self.root.join(f);
             if !types.is_empty() || !declared.is_empty() {
@@ -360,4 +378,17 @@ impl<L: Language> TypeServer for TypeService<L> {
     fn warm(&mut self, file: &Path) {
         L::warm(self, file);
     }
+}
+
+/// The packages a `type` or `declared` question is only about: every spec names some; `None` otherwise.
+fn packages_of(question: &Question) -> Option<Vec<String>> {
+    let specs = match question {
+        Question::Type(s) | Question::Declared(s) => s.as_slice(),
+        Question::Deprecated(_) => return None,
+    };
+    let mut out = Vec::new();
+    for s in specs {
+        out.extend(s.package.as_ref()?.as_slice().iter().cloned());
+    }
+    (!out.is_empty()).then_some(out)
 }

@@ -292,6 +292,8 @@ pub trait TypeServer: Send {
     fn stop(&mut self);
     /// A file changed on disk (06.128).
     fn changed(&mut self, path: &Path);
+    /// A `types` request begins, asked file by file with `find` (06.162): files may have changed since the last.
+    fn asking(&mut self) {}
     /// What each metavariable of `matches` is: the `types` request.
     fn find(&mut self, matches: &[Match]) -> Result<Findings, ServerError>;
     /// Each file's diagnostics now and with its base text: the `diagnostics` request.

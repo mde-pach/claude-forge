@@ -246,8 +246,7 @@ pub struct PlanState {
     pub configured: BTreeMap<ToolId, BTreeSet<UnitId>>,
 }
 
-static NO_STATE: PlanState =
-    PlanState { packs: BTreeMap::new(), rules: BTreeMap::new(), configured: BTreeMap::new() };
+static NO_STATE: PlanState = PlanState { packs: BTreeMap::new(), rules: BTreeMap::new(), configured: BTreeMap::new() };
 
 /// Judges conditions: the project facts, the moment, and the plan state known so far. Build one with
 /// [`ProjectFacts::judge`] (facts and activation), or [`crate::Plan::judge`] / [`crate::Plan::judge_at_run`].

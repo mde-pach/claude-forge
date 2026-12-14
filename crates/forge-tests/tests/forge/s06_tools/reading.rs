@@ -231,7 +231,11 @@ fn s06_77_b_paths_a_tool_prints_in_a_member_unit_are_made_relative_to_the_reposi
     let at = |path: &str, line, message: &str| (path.to_owned(), line, message.to_owned());
     assert_eq!(
         found,
-        vec![at("pkgs/b/app.txt", 1, "relative"), at("pkgs/b/other.txt", 2, "dotted"), at("pkgs/b/third.txt", 3, "absolute")],
+        vec![
+            at("pkgs/b/app.txt", 1, "relative"),
+            at("pkgs/b/other.txt", 2, "dotted"),
+            at("pkgs/b/third.txt", 3, "absolute")
+        ],
         "{run:?}"
     );
 }

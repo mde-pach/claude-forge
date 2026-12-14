@@ -13,6 +13,7 @@ use forge_sdk::types::{Decl, Findings, LanguageClients, ServerError, ServerLaunc
 use serde_json::{Value, json};
 
 use super::imports::{import_spans, line_end};
+use super::reach::Reach;
 use crate::lsp::{Loc, Lsp, Pos, Protocol, as_array, index_of, next_word, position, read_text};
 use crate::type_server::{Item, Language, Overlay, TypeService, overlay, push_new, slots};
 
@@ -26,11 +27,21 @@ fn start(
 ) -> Result<Box<dyn TypeServer>, ServerError> {
     let syntax = |d: &Value| d.get("code").and_then(Value::as_str) == Some("invalid-syntax");
     let lsp = Lsp::start(launch, clients, syntax)?;
-    Ok(Box::new(TypeService::new(&launch.root, Box::new(lsp), Python, Vec::new())))
+    // the project's modules resolve from its folder (its `src` layout too), the repository, and the folders
+    // editable installs serve; the installed distributions from the environment's interpreter
+    let env = &launch.settings["ty"]["configuration"]["environment"];
+    let at = |p: &str| if Path::new(p).is_absolute() { Path::new(p).to_path_buf() } else { launch.root.join(p) };
+    let mut roots = vec![launch.folder.clone(), launch.folder.join("src"), launch.root.clone()];
+    roots.extend(env["extra-paths"].as_array().into_iter().flatten().filter_map(Value::as_str).map(at));
+    let python = env["python"].as_str().filter(|p| !p.is_empty()).map(at);
+    let lang = Python { reach: Reach::new(python.as_deref(), roots) };
+    Ok(Box::new(TypeService::new(&launch.root, Box::new(lsp), lang, Vec::new())))
 }
 
-/// `ty server`'s language.
-struct Python;
+/// `ty server`'s language: what it keeps is which files can see which packages (06.164).
+struct Python {
+    reach: Reach,
+}
 
 impl Language for Python {
     type Server = Lsp;
@@ -51,6 +62,14 @@ impl Language for Python {
 
     fn in_import(text: &str, i: usize) -> bool {
         import_spans(text).iter().any(|&(a, b)| a <= i && i < b)
+    }
+
+    fn asking(&mut self) {
+        self.reach.asking();
+    }
+
+    fn reaches(&mut self, file: &Path, packages: &[String]) -> bool {
+        self.reach.reaches(file, packages)
     }
 
     /// Each expression is bound to a fresh name, in memory only, and the type definition of that name is asked;
@@ -80,7 +99,7 @@ impl Language for Python {
             by_name.insert(n, w()?.into_iter().map(|l| l.0).collect());
         }
         let mut unchecked: HashSet<usize> = HashSet::new();
-        let mut base_errors: Option<usize> = None;
+        let mut base_errors: Option<Vec<usize>> = None;
         let rest = || (0..ranges.len()).filter(|n| !named_at.contains_key(n));
         let results = loop {
             let active: Vec<usize> = rest().filter(|n| !unchecked.contains(n)).collect();
@@ -89,17 +108,28 @@ impl Language for Python {
             }
             let shown = bind(&text, &ranges, |n| active.contains(&n));
             let (errors, results) = ask_types(s, path, &shown, &active)?;
-            if errors == 0 {
+            if errors.is_empty() {
                 break results;
             }
-            let base = match base_errors {
-                Some(b) => b,
-                None => *base_errors.insert(errors_of(s, path, &text)?),
+            let base = match &base_errors {
+                Some(b) => b.clone(),
+                None => base_errors.insert(errors_of(s, path, &text)?).clone(),
             };
-            let unparsable = if errors > base {
-                unparsable(s, path, &active, base, |n| bind(&text, &ranges, |m| m == n).text)?
-            } else {
+            // a binding an error falls in (one of the file's own excepted), else each alone
+            let within =
+                |n: usize, at: usize| shown.opens[n].zip(shown.closes[n]).is_some_and(|(o, c)| o <= at && at < c + 2);
+            let blamed: Vec<usize> = active
+                .iter()
+                .copied()
+                .filter(|&n| errors.iter().any(|&e| within(n, e)))
+                .filter(|&n| !base.iter().any(|&e| ranges[n].0 <= e && e < ranges[n].1))
+                .collect();
+            let unparsable = if errors.len() <= base.len() {
                 Vec::new()
+            } else if blamed.is_empty() {
+                unparsable(s, path, &active, base.len(), |n| bind(&text, &ranges, |m| m == n).text)?
+            } else {
+                blamed
             };
             if unparsable.is_empty() {
                 // the errors are not one binding's: answer with what was found
@@ -115,8 +145,8 @@ impl Language for Python {
         results.extend(by_name);
         if !unchecked.is_empty() {
             // where binding in place is not Python (a comprehension's iterable, an annotation): a probe name
-            let base = base_errors.unwrap_or(0);
-            for (n, locs) in probed(s, path, &text, &ranges, &unchecked, base)? {
+            let base = base_errors.unwrap_or_default();
+            for (n, locs) in probed(s, path, &text, &ranges, &unchecked, &base)? {
                 results.insert(n, locs);
                 unchecked.remove(&n);
             }
@@ -147,7 +177,7 @@ fn ask_types(
     path: &Path,
     shown: &Overlay,
     active: &[usize],
-) -> Result<(usize, HashMap<usize, Vec<Loc>>), ServerError> {
+) -> Result<(Vec<usize>, HashMap<usize, Vec<Loc>>), ServerError> {
     s.server.show(path, &shown.text);
     let syntax = s.server.syntax_errors(path);
     let waits: Vec<_> = active
@@ -155,7 +185,7 @@ fn ask_types(
         .filter_map(|&n| Some((n, shown.opens[n]?)))
         .map(|(n, open)| (n, s.server.locations("typeDefinition", path, position(&shown.text, open + 3))))
         .collect();
-    let errors = syntax()?.len();
+    let errors: Vec<usize> = syntax()?.into_iter().map(|p| index_of(&shown.text, p)).collect();
     let mut results = HashMap::new();
     for (n, w) in waits {
         results.insert(n, w()?.into_iter().map(|l| l.0).collect());
@@ -165,43 +195,55 @@ fn ask_types(
 
 /// The types of the `ns` expressions bound in place could not be asked of, each bound instead to a probe name on a
 /// line of its own just before its statement (`__forge_h<n> = (<expr>)`, above its decorators, at its indentation),
-/// as the enclosing scope evaluates a comprehension's first iterable and an annotation: those whose probe adds no
-/// syntax error to the file's `base`, all at once, else each alone.
+/// as the enclosing scope evaluates a comprehension's first iterable and an annotation: all at once, less those a
+/// syntax error beyond the file's own (`base`) falls in; each alone when the errors fall in none.
 fn probed(
     s: &mut TypeService<Python>,
     path: &Path,
     text: &str,
     ranges: &[(usize, usize)],
     ns: &HashSet<usize>,
-    base: usize,
+    base: &[usize],
 ) -> Result<Vec<(usize, Vec<Loc>)>, ServerError> {
     let mut ns: Vec<usize> = ns.iter().copied().collect();
     ns.sort_unstable();
-    let ask = |s: &mut TypeService<Python>, ns: &[usize]| -> Result<Option<Vec<(usize, Vec<Loc>)>>, ServerError> {
-        let (shown, at) = probe(text, ranges, ns);
+    // (whether it adds no syntax error, the probes an error falls in, the answers)
+    type Asked = (bool, HashSet<usize>, Vec<(usize, Vec<Loc>)>);
+    let ask = |s: &mut TypeService<Python>, ns: &[usize]| -> Result<Asked, ServerError> {
+        let (shown, probes) = probe(text, ranges, ns);
         s.server.show(path, &shown);
         let syntax = s.server.syntax_errors(path);
         let waits: Vec<_> =
-            at.iter().map(|&(n, i)| (n, s.server.locations("typeDefinition", path, position(&shown, i)))).collect();
-        let fine = syntax()?.len() <= base;
+            probes.iter().map(|p| (p.0, s.server.locations("typeDefinition", path, position(&shown, p.1)))).collect();
+        let errors: Vec<usize> = syntax()?.into_iter().map(|p| index_of(&shown, p)).collect();
         let mut out = Vec::new();
         for (n, w) in waits {
             out.push((n, w()?.into_iter().map(|l| l.0).collect()));
         }
-        Ok(fine.then_some(out))
+        let blamed = probes.iter().filter(|p| errors.iter().any(|&e| p.2 <= e && e < p.3)).map(|p| p.0).collect();
+        Ok((errors.len() <= base.len(), blamed, out))
     };
-    if let Some(all) = ask(s, &ns)? {
-        return Ok(all);
+    while !ns.is_empty() {
+        let (fine, blamed, out) = ask(s, &ns)?;
+        if fine {
+            return Ok(out);
+        }
+        if blamed.is_empty() {
+            let mut out = Vec::new();
+            for n in ns {
+                let (fine, _, one) = ask(s, &[n])?;
+                out.extend(one.into_iter().filter(|_| fine));
+            }
+            return Ok(out);
+        }
+        ns.retain(|n| !blamed.contains(n));
     }
-    let mut out = Vec::new();
-    for n in ns {
-        out.extend(ask(s, &[n])?.into_iter().flatten());
-    }
-    Ok(out)
+    Ok(Vec::new())
 }
 
-/// `text` with each of `ns`'s expressions bound to a probe name before its statement, and where each name is.
-fn probe(text: &str, ranges: &[(usize, usize)], ns: &[usize]) -> (String, Vec<(usize, usize)>) {
+/// `text` with each of `ns`'s expressions bound to a probe name before its statement, and each probe's
+/// (n, where its name is, where its line starts, where it ends).
+fn probe(text: &str, ranges: &[(usize, usize)], ns: &[usize]) -> (String, Vec<(usize, usize, usize, usize)>) {
     let b = text.as_bytes();
     let mut starts = Vec::new();
     let mut i = 0;
@@ -210,7 +252,7 @@ fn probe(text: &str, ranges: &[(usize, usize)], ns: &[usize]) -> (String, Vec<(u
         i = line_end(b, i, false) + 1;
     }
     let indent = |at: usize| text[at..].len() - text[at..].trim_start_matches([' ', '\t']).len();
-    let mut inserts: Vec<(usize, usize, String)> = ns
+    let mut inserts: Vec<(usize, usize, usize, String)> = ns
         .iter()
         .map(|&n| {
             let (a, e) = ranges[n];
@@ -219,30 +261,26 @@ fn probe(text: &str, ranges: &[(usize, usize)], ns: &[usize]) -> (String, Vec<(u
                 k -= 1;
             }
             let at = starts.get(k).copied().unwrap_or(0);
-            let pad = &text[at..at + indent(at)];
-            (at, n, format!("{pad}__forge_h{n} = ({})\n", &text[a..e]))
+            let pad = indent(at);
+            (at, n, pad, format!("{}__forge_h{n} = ({})\n", &text[at..at + pad], &text[a..e]))
         })
         .collect();
     inserts.sort();
-    let (mut out, mut names, mut last) = (String::new(), Vec::new(), 0);
-    for (at, n, line) in inserts {
+    let (mut out, mut probes, mut last) = (String::new(), Vec::new(), 0);
+    for (at, n, pad, line) in inserts {
         out.push_str(&text[last..at]);
-        names.push((n, out.len() + indent_of(&line)));
+        probes.push((n, out.len() + pad, out.len(), out.len() + line.len()));
         out.push_str(&line);
         last = at;
     }
     out.push_str(&text[last..]);
-    (out, names)
+    (out, probes)
 }
 
-fn indent_of(line: &str) -> usize {
-    line.len() - line.trim_start_matches([' ', '\t']).len()
-}
-
-/// The number of syntax errors of `text` shown as `path`.
-fn errors_of(s: &mut TypeService<Python>, path: &Path, text: &str) -> Result<usize, ServerError> {
+/// Where the syntax errors of `text` shown as `path` are.
+fn errors_of(s: &mut TypeService<Python>, path: &Path, text: &str) -> Result<Vec<usize>, ServerError> {
     s.server.show(path, text);
-    Ok(s.server.syntax_errors(path)()?.len())
+    Ok(s.server.syntax_errors(path)()?.into_iter().map(|p| index_of(text, p)).collect())
 }
 
 /// The `active` ranges whose binding alone (the text `alone` gives) has more syntax errors than the file's `base`.
@@ -255,7 +293,7 @@ fn unparsable(
 ) -> Result<Vec<usize>, ServerError> {
     let mut out = Vec::new();
     for &n in active {
-        if errors_of(s, path, &alone(n))? > base {
+        if errors_of(s, path, &alone(n))?.len() > base {
             out.push(n);
         }
     }

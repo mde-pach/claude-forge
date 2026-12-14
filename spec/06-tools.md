@@ -728,7 +728,13 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 - **06.163** A code question asks the type of the expression a metavariable binds where the expression is. Where the
   language allows no binding there (Python: a comprehension's first iterable, an annotation), the expression is
   bound to a probe name on a line of its own just before its statement, which the enclosing scope evaluates alike;
-  only a match whose expression can be bound in neither place is `unchecked`.
+  only a match whose expression can be bound in neither place is `unchecked`. Which bindings fail is read from
+  where the syntax errors they add are, at once, never by asking each alone unless an error falls in none.
+- **06.164** A file is asked a `type` or `declared` question whose specs all name packages only when it can see one
+  of them: it imports the package, a project module that can (followed through its imports), or a module of an
+  installed distribution that is or requires (`Requires-Dist`, transitively) one providing it. A file that cannot
+  is answered `fails` without its server; a package no installed distribution provides, an environment Forge cannot
+  find, or a file it cannot read is asked.
 - **06.155** An operation declared with `served` is answered by a server of the tool's `serve.types` (`by`, by name)
   instead of its command line, when it runs from the unit's directory with no arguments, its reader takes no copies,
   and the unit's type service runs that server; otherwise its command line runs. `ask` is the LSP method:

@@ -7,6 +7,7 @@ mod environment;
 mod imports;
 mod modules;
 mod probe;
+mod reach;
 mod requirements;
 mod types;
 

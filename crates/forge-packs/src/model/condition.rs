@@ -436,9 +436,13 @@ impl Site {
             | Site::Environment
             | Site::Setup
             | Site::SetupAction => EvalTime::Run,
-            Site::Pack | Site::Norm | Site::Capability | Site::Catalogue | Site::Policy | Site::Expose | Site::Library => {
-                EvalTime::Plan
-            }
+            Site::Pack
+            | Site::Norm
+            | Site::Capability
+            | Site::Catalogue
+            | Site::Policy
+            | Site::Expose
+            | Site::Library => EvalTime::Plan,
         }
     }
 

@@ -139,11 +139,16 @@ fn s05_67_d_a_setup_for_a_tool_the_project_configures_above_the_unit_is_not_open
     p.pack(&units_pack());
     let mut gg = forge_tests::gg::gg();
     gg["config"] = json!({"locations": [{"file": "gg.toml"}]});
-    p.pack(&Pack::new("acme").tool("gg", gg).setup(
-        "gg-config",
-        json!({"title": "gg", "when": {"not": {"configured": ["gg"]}},
+    p.pack(
+        &Pack::new("acme")
+            .tool("gg", gg)
+            .setup(
+                "gg-config",
+                json!({"title": "gg", "when": {"not": {"configured": ["gg"]}},
                "actions": [{"template": {"file": "gg.toml", "template": "gg.toml"}, "what": "create gg.toml"}]}),
-    ).file("setups/gg-config/gg.toml", "forge = true\n"));
+            )
+            .file("setups/gg-config/gg.toml", "forge = true\n"),
+    );
     unit(&p, "web");
     p.file("gg.toml", "root = true\n").commit("init");
 
@@ -591,7 +596,10 @@ fn s05_92_b_a_yaml_list_item_with_nested_lists_and_block_text_gets_the_key_once_
     let out = p.read("deps.yaml");
     // once in each item, after the item's last line, at its keys' column; the nested list and text untouched
     assert_eq!(out.matches("cooldown: 7").count(), 2, "{out}");
-    assert!(out.contains("    - dependency-name: a\n    - dependency-name: b\n  note: |\n    two\n    lines\n"), "{out}");
+    assert!(
+        out.contains("    - dependency-name: a\n    - dependency-name: b\n  note: |\n    two\n    lines\n"),
+        "{out}"
+    );
     let pip = &out[..out.find("- package-ecosystem: npm").expect("npm item")];
     assert!(pip.rfind("\n  cooldown: 7\n") > pip.find("    lines\n"), "{out}");
     assert!(out.ends_with("- package-ecosystem: npm\n  labels: [x, y]\n  cooldown: 7\nafter: 1\n"), "{out}");

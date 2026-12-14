@@ -49,7 +49,8 @@ pub(super) fn setup(id: SetupId, (f, w): (&Found, ws::SetupFile), env: &Env<'_>,
         let ecosystem = ctx.resolve(&n.ecosystem, file, "/needs/ecosystem".into())?;
         Some(crate::model::items::Needs { ecosystem, role: n.role })
     });
-    if needs.is_none() && actions.iter().any(|a| matches!(a.step, SetupStep::AddTool(_) | SetupStep::AddPackage { .. })) {
+    if needs.is_none() && actions.iter().any(|a| matches!(a.step, SetupStep::AddTool(_) | SetupStep::AddPackage { .. }))
+    {
         ctx.issues.error(
             file,
             "/needs",
@@ -117,7 +118,9 @@ fn setup_step(a: &ws::Action, p: &str, (here, f): (&Here<'_>, &Found), ctx: &mut
     }
     if let Some(add) = &a.add {
         return match (&add.tool, &add.package, &add.version) {
-            (Some(tool), None, None) => ctx.resolve::<ToolId>(tool, file, format!("{p}/add/tool")).map(SetupStep::AddTool),
+            (Some(tool), None, None) => {
+                ctx.resolve::<ToolId>(tool, file, format!("{p}/add/tool")).map(SetupStep::AddTool)
+            }
             (None, Some(name), version) => {
                 Some(SetupStep::AddPackage { name: name.clone(), version: version.clone().unwrap_or_default() })
             }

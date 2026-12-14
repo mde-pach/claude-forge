@@ -803,9 +803,9 @@ fn configured_tools<'c>(facts: &ProjectFacts<'c>, tools: &dyn ToolConfigs) -> BT
 /// run in effect there) active in that unit.
 fn leave_formatted<'c>(rules: &mut BTreeMap<RuleId, PlannedRule<'c>>) {
     let formats = |ru: &RuleInUnit<'c>| {
-        ru.enforcements.iter().any(|h| {
-            h.in_effect() && matches!(h.enforcement, Enforcement::Run(r) if r.phase == Phase::Format)
-        })
+        ru.enforcements
+            .iter()
+            .any(|h| h.in_effect() && matches!(h.enforcement, Enforcement::Run(r) if r.phase == Phase::Format))
     };
     let mut formatters: BTreeMap<UnitId, Vec<UnitScope<'c>>> = BTreeMap::new();
     for ru in rules.values().flat_map(|r| &r.units).filter(|ru| formats(ru)) {

@@ -94,7 +94,9 @@ fn of_tool(tool: &Tool, tools: &BTreeMap<ToolId, Tool>, issues: &mut Issues) -> 
     let mut i = 0;
     while i < old.len() {
         let first = &old[i];
-        while i + 1 < old.len() && old[i + 1].migration == first.migration && old[i].to.as_ref() == Some(&old[i + 1].from)
+        while i + 1 < old.len()
+            && old[i + 1].migration == first.migration
+            && old[i].to.as_ref() == Some(&old[i + 1].from)
         {
             i += 1;
         }
