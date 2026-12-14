@@ -138,16 +138,15 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
   `export <variable>='<path>'` line is appended to `CLAUDE_ENV_FILE`; for the other tools, the context tells the
   agent the option Forge passes (`run ruff with --config .forge/personal/tools/ruff.toml`).
 - **09.28** Without `CLAUDE_ENV_FILE`, the variables of 09.26, 09.27 and 09.114 are given in the context instead.
-- **09.29** A rule needs a unit's type service when, in that unit, an enforcement of it in effect asks a code
+- **09.29** A rule needs the type service in a unit when, in that unit, an enforcement of it in effect asks a code
   question (an `ast-grep` `where`, chapter 04) or is a `typecheck` run of a language a type-service tool serves
-  (03 `types`; the type check after an edit asks that service, 09.66). For each unit with an active rule that needs
-  it, the hook registers the session with the unit's type service. When none answers, it takes the service's start
-  lock (06.115; a start in progress is waited for, never doubled), starts it detached (`forge serve types <unit>`)
-  unless one answers by then, and registers the session as soon as it answers, within the type-service start
-  budget: a service started at SessionStart is registered in that same SessionStart. One that does not answer
-  within the budget leaves the `machine` note `The type service of <unit> did not answer within <n> s of the
-  session's start, so the session is not registered with it; the next session start registers it.` (`The type
-  service did not answer …` for the root unit).
+  (03 `types`; the type check after an edit asks that service, 09.66). When some unit has an active rule that needs
+  it, the hook registers the session with the type service and loads each such unit (06.124). When none answers, it
+  takes the service's start lock (06.115; a start in progress is waited for, never doubled), starts it detached
+  (`forge serve types`) unless one answers by then, and registers the session as soon as it answers, within the
+  type-service start budget: a service started at SessionStart is registered in that same SessionStart. One that
+  does not answer within the budget leaves the `machine` note `The type service did not answer within <n> s of the
+  session's start, so the session is not registered with it; the next session start registers it.`
   `FORGE_SERVERS=off` never starts one (06.119).
 - **09.30** When the version launcher ran this Forge instead of the version the record pins, the person receives,
   as the SessionStart message, the launcher's note (12.26–12.29) with exactly its text, also outside a project
@@ -284,7 +283,7 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
   files its `post-tool` collected, waited for within the post-tool wait budget), collected as 09.57 and 09.58 say,
   each once, are type checked when an active rule's `typecheck` run judges them with the tool that serves their language's types (a
   run of another type checker, such as mypy where ty serves the types, gives no after-edit check): the hook asks
-  the type service of each file's unit, with the language the tool serves (`serve.types.language`), for the
+  the type service for each file's unit, with the language the tool serves (`serve.types.language`), for the
   errors the edit added against the file's text at the turn's base (HEAD before the first prompt; a file the base
   did not have: all its errors), within the type question budget. When there are any, it exits 2 with
   `The edited files have type errors:` then at most the after-edit lines budget of lines

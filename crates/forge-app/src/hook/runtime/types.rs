@@ -32,10 +32,8 @@ const HOOK_WAITS: Waits = Waits { ping: Duration::from_millis(300), question: Du
 /// The directory, under the session store, holding the base copies one type check compares with.
 const COPIES: &str = "types";
 
-/// A unit's type service: its name, its place, its client.
+/// The type service, for one unit: its place and the unit's client.
 struct Service {
-    unit: String,
-    name: ServerName,
     place: Place,
     client: TypesClient,
 }
@@ -43,42 +41,51 @@ struct Service {
 impl Service {
     fn of(live: &Live<'_>, project: &Project, unit: &str, waits: Waits) -> Option<Service> {
         let world = live.planning.world;
-        let name = ServerName::Types { unit: unit.to_owned() };
-        let place = Place::of(&world.home, &project.root, &name, &world.env.tmpdir()).ok()?;
-        let client = TypesClient::new(place.socket.as_ref()?, waits);
-        Some(Service { unit: unit.to_owned(), name, place, client })
+        let place = Place::of(&world.home, &project.root, &ServerName::Types, &world.env.tmpdir()).ok()?;
+        let client = TypesClient::new(place.socket.as_ref()?, unit, waits);
+        Some(Service { place, client })
     }
 }
 
-/// Tells each unit's type service what `effect` says.
+/// Tells the type service what `effect` says: the session registered and its units loaded, files changed, the
+/// session gone.
 pub(super) fn tell(live: &Live<'_>, effect: &TypesEffect, notes: &mut Vec<Note>) {
     let Some(project) = &live.planning.scope.project else {
         return;
     };
-    let units = match effect {
-        TypesEffect::Start(units) => units.clone(),
-        TypesEffect::Changed(_) | TypesEffect::Unregister => {
-            live.planning.session().map(|s| s.type_units.clone()).unwrap_or_default()
-        }
-    };
     let session = live.env.session.as_str();
-    for unit in units {
-        let Some(service) = Service::of(live, project, &unit, HOOK_WAITS) else {
-            continue;
-        };
-        match effect {
-            TypesEffect::Start(_) => notes.extend(start(live, &service, session)),
-            TypesEffect::Changed(paths) => {
+    match effect {
+        TypesEffect::Start(units) => {
+            for unit in units {
+                let Some(service) = Service::of(live, project, unit, HOOK_WAITS) else {
+                    continue;
+                };
+                let note = start(live, &service, session);
+                let started = note.is_none();
+                notes.extend(note);
+                if !started {
+                    return;
+                }
+                // the service prepares the unit, and starts its servers (06.124, 06.125)
+                let _ = service.client.load(None);
+            }
+        }
+        TypesEffect::Changed(paths) => {
+            let used = live.planning.session().is_ok_and(|s| !s.type_units.is_empty());
+            if let Some(service) = Service::of(live, project, "", HOOK_WAITS).filter(|_| used) {
                 let _ = service.client.changed(paths);
             }
-            TypesEffect::Unregister => {
+        }
+        TypesEffect::Unregister => {
+            let used = live.planning.session().is_ok_and(|s| !s.type_units.is_empty());
+            if let Some(service) = Service::of(live, project, "", HOOK_WAITS).filter(|_| used) {
                 let _ = service.client.unregister(session);
             }
         }
     }
 }
 
-/// Registers the session with a unit's type service (09.29). One that does not answer is started detached under
+/// Registers the session with the type service (09.29). One that does not answer is started detached under
 /// its start lock (a start in progress is waited for, never doubled), then waited for within the SessionStart
 /// budget and registered with; `FORGE_SERVERS=off` never starts one.
 fn start(live: &Live<'_>, service: &Service, session: &str) -> Option<Note> {
@@ -89,12 +96,9 @@ fn start(live: &Live<'_>, service: &Service, session: &str) -> Option<Note> {
     let until = std::time::Instant::now() + live.budgets.types_start;
     let lock = StartLock::take(&service.place.lock, until, &HOOK_WAITS).ok();
     if lock.is_some() && service.client.ping().is_err() {
-        let inv = Invocation::new(live.planning.ctx.exe).args(service.name.serve_args()).cwd(&service.place.root);
+        let inv = Invocation::new(live.planning.ctx.exe).args(ServerName::Types.serve_args()).cwd(&service.place.root);
         if let Err(e) = world.proc.spawn_detached(&inv) {
-            return Some(Note::new(
-                NoteKind::Machine,
-                format!("{} could not be started: {e}", label_of(&service.unit)),
-            ));
+            return Some(Note::new(NoteKind::Machine, format!("{} could not be started: {e}", label_of())));
         }
     }
     while std::time::Instant::now() < until {
@@ -109,16 +113,16 @@ fn start(live: &Live<'_>, service: &Service, session: &str) -> Option<Note> {
             NoteKind::Machine,
             format!(
                 "{} did not answer within {} s of the session's start, so the session is not registered with it; the next session start registers it.",
-                label_of(&service.unit),
+                label_of(),
                 live.budgets.types_start.as_secs()
             ),
         )
     })
 }
 
-/// How a note starts with a unit's service: `The type service of <unit>`.
-fn label_of(unit: &str) -> String {
-    let text = label(unit);
+/// How a note starts with the service: `The type service`.
+fn label_of() -> String {
+    let text = label();
     let mut chars = text.chars();
     chars.next().map_or_else(String::new, |c| c.to_uppercase().chain(chars).collect())
 }

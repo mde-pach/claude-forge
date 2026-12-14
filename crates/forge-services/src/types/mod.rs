@@ -1,8 +1,8 @@
-//! The type service (spec 06, "The type service"): one per set of units with the same servers, on its socket, keeping the servers of the
-//! languages it is configured for running and answering code questions through each language's `type-service`
-//! code (pack code on the SDK).
+//! The type service (spec 06, "The type service"): one per repository, on its socket, keeping each unit's servers
+//! running (one instance per server and folder, shared by the units that run it alike) and answering code questions
+//! through each language's `type-service` code (pack code on the SDK).
 //!
-//! - [`config`]: what a unit's service runs with, prepared the same way by its starters and by the service itself,
+//! - [`config`]: what a unit's servers run with, prepared the same way by its starters and by the service itself,
 //!   so they agree on its fingerprint.
 //! - [`service`]: the server (`forge serve types`).
 //! - [`client`]: the questions others ask it (forge-check, forge-hooks, `forge types`), with typed errors.
@@ -23,12 +23,30 @@ use crate::server::Fingerprint;
 
 pub use diag::added;
 
+/// A request for a unit (06 Formats, 06.124): `unit` absent is the root, except that a `ping` without one asks the
+/// service's own status.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Addressed {
+    /// The unit, repository-relative.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unit: Option<String>,
+    /// The request.
+    #[serde(flatten)]
+    pub request: Request,
+}
+
 /// A request (06 Formats).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "op", rename_all = "kebab-case")]
 pub enum Request {
     /// Health and status.
     Ping,
+    /// The unit prepared, again when its fingerprint is another than `fingerprint` (06.124).
+    Load {
+        /// The fingerprint its starter prepared it with; absent: prepared only when it is not yet.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        fingerprint: Option<Fingerprint>,
+    },
     /// A session uses the service.
     Register {
         /// The session.

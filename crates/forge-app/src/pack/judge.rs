@@ -82,16 +82,20 @@ fn tool_configs(loaded: &Loaded<'_>, rule: &RuleId, world: &World) -> Result<Fil
 }
 
 impl RuleCases<'_> {
-    pub(super) fn types_socket(&self, dir: &Path, unit: &str) -> Option<PathBuf> {
-        let name = ServerName::Types { unit: unit.to_owned() };
-        Place::of(&self.ctx.world.home, dir, &name, &self.ctx.world.env.tmpdir()).ok()?.socket
+    /// The socket of the type service of the repository at `dir`, once a case of it asked the service.
+    pub(super) fn types_socket(&self, dir: &Path, shared: &Shared<'_>) -> Option<PathBuf> {
+        if shared.typed.is_empty() {
+            return None;
+        }
+        Place::of(&self.ctx.world.home, dir, &ServerName::Types, &self.ctx.world.env.tmpdir()).ok()?.socket
     }
 
-    /// Waits until the repository's type services load no project, at most [`TYPES_LOADED_WAIT`].
+    /// Waits until the repository's type service loads no project, at most [`TYPES_LOADED_WAIT`].
     fn wait_loaded(&self, shared: &Shared<'_>) {
         let until = std::time::Instant::now() + TYPES_LOADED_WAIT;
-        for socket in shared.typed.iter().filter_map(|unit| self.types_socket(shared.dir, unit)) {
-            let client = TypesClient::new(&socket, WAITS);
+        let Some(socket) = self.types_socket(shared.dir, shared) else { return };
+        for unit in &shared.typed {
+            let client = TypesClient::new(&socket, unit, WAITS);
             while std::time::Instant::now() < until && client.ping().is_ok_and(|status| !status.loading.is_empty()) {
                 std::thread::sleep(Duration::from_millis(500));
             }
@@ -132,8 +136,8 @@ impl RuleCases<'_> {
             now.iter().filter(|(p, t)| shared.previous.get(*p) != Some(*t)).map(|(p, _)| p.clone()).collect();
         changed.extend(shared.previous.keys().filter(|p| !now.contains_key(*p)).cloned());
         shared.previous = now;
-        for socket in shared.typed.iter().filter_map(|unit| self.types_socket(shared.dir, unit)) {
-            let _ = TypesClient::new(&socket, WAITS).changed(&changed);
+        if let Some(socket) = self.types_socket(shared.dir, shared) {
+            let _ = TypesClient::new(&socket, "", WAITS).changed(&changed);
         }
     }
 
@@ -166,8 +170,8 @@ impl RuleCases<'_> {
         checking(self.ctx, &loaded, NetPolicy::Allowed, |c| self.run_case(c, case, shared, &request)).map_err(err)?
     }
 
-    /// The case's run: the type services the rule asks started as `forge check` starts them (06.126: one per unit,
-    /// kept for the next cases of this repository), then the rule alone run.
+    /// The case's run: the type service started and the units the rule asks it for loaded, as `forge check` does
+    /// (06.126; kept for the next cases of this repository), then the rule alone run.
     fn run_case(
         &self,
         c: &Checker<'_, '_, '_>,
@@ -182,7 +186,7 @@ impl RuleCases<'_> {
         let typed = c.plan.type_units(|id| *id == rule.id);
         shared.typed.extend(typed.iter().cloned());
         // Known before it starts: an interrupt while it starts waits for it, then stops it.
-        let sockets: Vec<PathBuf> = typed.iter().filter_map(|unit| self.types_socket(shared.dir, unit)).collect();
+        let sockets: Vec<PathBuf> = self.types_socket(shared.dir, shared).into_iter().collect();
         let started =
             self.started.starting(sockets, || c.start_types(&typed)).ok_or_else(|| "interrupted".to_owned())?;
         let only = BTreeSet::from([rule.id.clone()]);

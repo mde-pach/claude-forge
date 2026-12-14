@@ -44,7 +44,7 @@ impl<'a> RunTypes<'a> {
         let mut waits = WAITS;
         waits.question = waits.question.min(left);
         waits.ping = waits.ping.min(left);
-        TypesClient::new(&socket, waits).types(lang, matches, left)
+        TypesClient::new(&socket, unit, waits).types(lang, matches, left)
     }
 
     /// Every file's diagnostics from the server `by` of `lang` in the unit's running service, `overlay`'s files read as
@@ -63,26 +63,28 @@ impl<'a> RunTypes<'a> {
         let mut waits = WAITS;
         waits.question = waits.question.min(left);
         waits.ping = waits.ping.min(left);
-        TypesClient::new(&socket, waits).served(slot, by, asked)
+        TypesClient::new(&socket, unit, waits).served(slot, by, asked)
     }
 
-    /// Whether the unit's running service answers served operations.
+    /// Whether the running service has the unit prepared, to answer its served operations.
     pub(crate) fn serving(&self, unit: &str) -> bool {
         self.serves && self.socket(unit).is_ok()
     }
 
-    /// The socket of the unit's running service; looked up once per run.
+    /// The socket of the running service with the unit prepared; looked up once per run.
     fn socket(&self, unit: &str) -> Result<std::path::PathBuf, TypesError> {
         let mut units = self.units.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         units.entry(unit.to_owned()).or_insert_with(|| self.look_up(unit)).clone()
     }
 
     fn look_up(&self, unit: &str) -> Result<std::path::PathBuf, TypesError> {
-        let name = ServerName::Types { unit: unit.to_owned() };
-        let place = Place::of(&self.world.home, self.root, &name, &self.world.env.tmpdir())
+        let place = Place::of(&self.world.home, self.root, &ServerName::Types, &self.world.env.tmpdir())
             .map_err(|e| TypesError::NotRunning(e.to_string()))?;
         let socket = place.socket.ok_or_else(|| TypesError::NotRunning("no socket".to_owned()))?;
-        TypesClient::new(&socket, WAITS).ping()?;
+        let status = TypesClient::new(&socket, unit, WAITS).ping()?;
+        if status.fingerprint == forge_services::server::Fingerprint::default() {
+            return Err(TypesError::NotRunning(format!("{unit} is not prepared")));
+        }
         Ok(socket)
     }
 }

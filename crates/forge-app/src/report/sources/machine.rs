@@ -171,14 +171,11 @@ impl Sources<'_, '_, '_> {
         let world = self.ctx.world;
         let facts = self.plan.facts();
         let starter = Starter::of(world, self.ctx.exe);
-        // The type services a check or a session starts (06.126).
-        let mut names: Vec<(ServerName, String)> = self
-            .plan
-            .type_units(|_| true)
-            .into_iter()
-            .map(|dir| (forge_services::types::client::label(&dir), ServerName::Types { unit: dir }))
-            .map(|(label, name)| (name, label))
-            .collect();
+        // The type service a check or a session starts (06.126).
+        let mut names: Vec<(ServerName, String)> = Vec::new();
+        if !self.plan.type_units(|_| true).is_empty() {
+            names.push((ServerName::Types, forge_services::types::client::label()));
+        }
         // The MCP servers of the tools the plan resolves (06.119).
         let used: BTreeSet<&forge_core::ids::ToolId> = self.table.iter().map(|(t, _, _)| t).collect();
         let mut mcp = BTreeSet::new();

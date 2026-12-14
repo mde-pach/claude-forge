@@ -2989,6 +2989,10 @@
           "description": "Its arguments after the candidate.",
           "default": []
         },
+        "root": {
+          "$ref": "#/$defs/ServerRoot",
+          "description": "The folder it opens (06.124): its unit's, or the repository's for a server that finds each file's\nconfiguration itself, so the units share it."
+        },
         "protocol": {
           "type": [
             "string",
@@ -3229,6 +3233,21 @@
       "required": [
         "script"
       ]
+    },
+    "ServerRoot": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "unit",
+          "description": "The unit's: its project root's directory when it runs in that project's environments, else its own."
+        },
+        {
+          "type": "string",
+          "const": "repository",
+          "description": "The repository's: every unit shares the server."
+        }
+      ],
+      "description": "The folder a type service's server opens (06.124)."
     },
     "ServerPath": {
       "type": "object",

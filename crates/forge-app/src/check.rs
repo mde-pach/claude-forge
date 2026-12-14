@@ -90,8 +90,8 @@ pub fn check(ctx: &Context<'_>, flags: &CheckFlags) -> Result<Exit, AppError> {
         Scope::All => Request::FullReport,
     };
     let mut result = checking(ctx, &loaded, NetPolicy::Allowed, |c| {
-        // 06.126: the type services of the units whose rules ask them, started when none answers, held by this
-        // check as a session of its own and left when it ends
+        // 06.126: the type service, started when none answers, with the units whose rules ask it loaded, held by
+        // this check as a session of its own and left when it ends
         let typed = c.plan.type_units(|id| only.as_ref().is_none_or(|o| o.contains(id)));
         let holder = format!("check-{}", std::process::id());
         let (started, held) = c.servers().ensure_types(&typed, Some(&holder));

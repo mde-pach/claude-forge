@@ -201,10 +201,10 @@ report of `forge check`, the exit codes, and every command and flag.
 | `forge internal <function>` | Hidden. Runs an engine function or pack extension for an enforcement, typed JSON in and out. | 04 |
 | `forge exec <tool> <name> [<words>]` | Hidden. The agent's own call of a tool's executable `name`, as its launcher on the session's `PATH` runs it (06.102). | 06 |
 | `forge activate` | Hidden. The shell lines that give the agent's shell the project's environments found now, run before each Bash command (09.115). | 09 |
-| `forge serve types [<unit>]` | Hidden. Runs a unit's type service (06.124); no `<unit>` is the repository root. `forge serve` is the one command that starts every supervised server. | 06 |
-| `forge serve lsp <language>` | Hidden. An LSP client's stdio relay to the server the root unit's type service runs for the language (06.133). | 06 |
+| `forge serve types` | Hidden. Runs the repository's type service (06.124). `forge serve` is the one command that starts every supervised server. | 06 |
+| `forge serve lsp <language>` | Hidden. An LSP client's stdio relay to the server the type service runs for the language in the root unit (06.133). | 06 |
 | `forge serve mcp <server>` | Hidden. A bundled tool's MCP server for Claude Code, as `.mcp.json` names it (06.138). | 06 |
-| `forge types <op>` | Hidden. Asks the unit's running type service one question (06 Formats, "Type service requests"), JSON in and out. | 06 |
+| `forge types <op>` | Hidden. Asks the running type service one question for the unit (06 Formats, "Type service requests"), JSON in and out. | 06 |
 
 Every command takes `--help`; `forge --version` prints the running version (11.15).
 

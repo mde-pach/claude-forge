@@ -14,11 +14,10 @@ use crate::project::repository;
 pub fn types(ctx: &Context<'_>, unit: &str, op: &str, fields: Option<&[u8]>) -> Result<Exit, AppError> {
     let world = ctx.world;
     let root = repository(world)?;
-    let name = ServerName::Types { unit: unit.to_owned() };
-    let place =
-        Place::of(&world.home, &root, &name, &world.env.tmpdir()).map_err(|e| AppError::Other(e.to_string()))?;
-    let socket = place.socket.ok_or_else(|| AppError::Other(format!("{} has no socket", label(unit))))?;
-    let client = TypesClient::new(&socket, WAITS);
+    let place = Place::of(&world.home, &root, &ServerName::Types, &world.env.tmpdir())
+        .map_err(|e| AppError::Other(e.to_string()))?;
+    let socket = place.socket.ok_or_else(|| AppError::Other(format!("{} has no socket", label())))?;
+    let client = TypesClient::new(&socket, unit, WAITS);
     let answer = question(&client, op, fields).map_err(|e| AppError::Other(e.to_string()))?;
     ctx.out.print(&format!("{answer}\n"))?;
     Ok(Exit::Done)

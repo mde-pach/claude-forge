@@ -1,4 +1,4 @@
-//! Asking a unit's type service: what forge-check, forge-hooks and `forge types` use. Every answer is typed; a
+//! Asking the type service for a unit: what forge-check, forge-hooks and `forge types` use. Every answer is typed; a
 //! failure is a [`TypesError`], never text to re-parse (ARCHITECTURE.md design rule 7).
 
 use std::io::{BufRead, BufReader, Read, Write};
@@ -11,9 +11,10 @@ use forge_sdk::types::{Asked, DiagFile, Diagnostic, Match, ServedFile, Verdict};
 use serde::Deserialize;
 use serde_json::Value;
 
-use super::{Failure, Request, Response, Status};
+use super::{Addressed, Failure, Request, Response, Status};
 use crate::error::{CallError, ServiceError};
 use crate::policy::Waits;
+use crate::server::Fingerprint;
 use crate::socket;
 
 /// Why the type service gave no answer.
@@ -83,18 +84,23 @@ pub enum Leaving {
     Stops,
 }
 
-/// A client of one unit's type service.
+/// A client of the type service, for one unit (06.124).
 #[derive(Debug, Clone)]
 pub struct TypesClient {
     socket: PathBuf,
+    unit: String,
     waits: Waits,
 }
 
 impl TypesClient {
-    /// The client of the service on `socket` (a [`crate::server::Place`]'s, or what [`crate::start::Starter::ensure`]
-    /// returned).
-    pub fn new(socket: &Path, waits: Waits) -> TypesClient {
-        TypesClient { socket: socket.to_path_buf(), waits }
+    /// The client for `unit` (repository-relative) of the service on `socket` (a [`crate::server::Place`]'s, or what
+    /// [`crate::start::Starter::ensure`] returned).
+    pub fn new(socket: &Path, unit: &str, waits: Waits) -> TypesClient {
+        TypesClient { socket: socket.to_path_buf(), unit: unit.to_owned(), waits }
+    }
+
+    fn addressed(&self, req: &Request) -> Addressed {
+        Addressed { unit: Some(self.unit.clone()), request: req.clone() }
     }
 
     /// One request and its raw answer: `forge types <op>`.
@@ -106,9 +112,9 @@ impl TypesClient {
             | Request::Changed { .. }
             | Request::Relay { .. } => self.waits.ping,
             Request::Types { .. } | Request::Diagnostics { .. } | Request::Served { .. } => self.waits.question,
-            Request::Restart | Request::Stop => self.waits.question,
+            Request::Load { .. } | Request::Restart | Request::Stop => self.waits.question,
         };
-        Ok(socket::call(&self.socket, req, wait)?)
+        Ok(socket::call(&self.socket, &self.addressed(req), wait)?)
     }
 
     fn checked(&self, req: &Request) -> Result<Response, TypesError> {
@@ -127,7 +133,14 @@ impl TypesClient {
         }
     }
 
-    /// Its status.
+    /// The unit prepared, again when the service prepared it with another fingerprint than `fingerprint` (06.124);
+    /// its status.
+    pub fn load(&self, fingerprint: Option<&Fingerprint>) -> Result<Status, TypesError> {
+        let r = self.checked(&Request::Load { fingerprint: fingerprint.cloned() })?;
+        r.status.ok_or_else(|| TypesError::Unreadable("no status".to_owned()))
+    }
+
+    /// The unit's status; a unit the service has not prepared has no fingerprint and no servers.
     pub fn ping(&self) -> Result<Status, TypesError> {
         self.checked(&Request::Ping)?.status.ok_or_else(|| TypesError::Unreadable("no status".to_owned()))
     }
@@ -142,7 +155,7 @@ impl TypesClient {
     /// ending however it ends, leaves the service, and the last session to leave stops it (06.129).
     pub fn hold(&self, session: &str) -> Result<Held, TypesError> {
         let req = Request::Register { session: session.to_owned(), held: true };
-        let (stream, _): (_, Response) = socket::opened(&self.socket, &req, self.waits.ping)?;
+        let (stream, _): (_, Response) = socket::opened(&self.socket, &self.addressed(&req), self.waits.ping)?;
         Ok(Held(stream))
     }
 
@@ -169,7 +182,7 @@ impl TypesClient {
             seen = now;
             more
         };
-        let asked = socket::call_while(&self.socket, &req, self.waits.question.min(left), progressed);
+        let asked = socket::call_while(&self.socket, &self.addressed(&req), self.waits.question.min(left), progressed);
         let answer = match asked.map_err(TypesError::from).and_then(Self::failure) {
             Err(TypesError::Timeout) if self.ping().is_ok_and(|s| s.loading.iter().any(|l| l == lang)) => {
                 Err(TypesError::Loading)
@@ -235,31 +248,29 @@ pub fn question(client: &TypesClient, op: &str, fields: Option<&[u8]>) -> Result
     serde_json::to_value(&r).map_err(|e| TypesError::Unreadable(e.to_string()))
 }
 
-/// How notes name a unit's type service.
-pub fn label(unit: &str) -> String {
-    if unit.is_empty() { "the type service".to_owned() } else { format!("the type service of {unit}") }
+/// How notes name the type service.
+pub fn label() -> String {
+    "the type service".to_owned()
 }
 
-/// Makes sure the unit's type service runs with `config`'s fingerprint, starting it detached when none answers or
-/// a stale one does (06.126: `forge check`, the Stop hook, SessionStart); then its client, and what starting it
-/// said for the person. After an edit the service is only asked ([`TypesClient::new`] on the place's socket), never
-/// started.
-///
-/// The service is the one units with the same servers share (06.124, `shared`); the unit's address (`place`) is
-/// linked to it.
+/// Makes sure the repository's type service runs, starting it detached when none answers or a stale one does
+/// (06.126: `forge check`, the Stop hook, SessionStart), and that it has `config`'s unit prepared with its
+/// fingerprint (06.124); then the unit's client, and what starting it said for the person. After an edit the service
+/// is only asked, never started.
 pub fn ensure(
     config: &super::config::TypesConfig,
     place: &crate::server::Place,
-    shared: &crate::server::Place,
     starter: &crate::start::Starter<'_>,
 ) -> Result<(TypesClient, Vec<Note>), crate::error::ServiceError> {
-    let name = crate::server::ServerName::shared(&config.unit, &config.fingerprint);
-    let running = starter.ensure(&name, shared, &label(&config.unit), &config.fingerprint)?;
-    if let Some(at) = &place.socket {
-        crate::socket::link(at, &running.socket)
-            .map_err(|e| crate::error::ServiceError::Bind { path: at.clone(), why: e.to_string() })?;
-    }
-    Ok((TypesClient::new(&running.socket, *starter.waits), running.notes))
+    let running = starter.ensure(
+        &crate::server::ServerName::Types,
+        place,
+        &label(),
+        &super::service::fingerprint(&config.root),
+    )?;
+    let client = TypesClient::new(&running.socket, &config.unit, *starter.waits);
+    client.load(Some(&config.fingerprint)).map_err(|e| crate::error::ServiceError::Unavailable(e.to_string()))?;
+    Ok((client, running.notes))
 }
 
 /// `forge serve lsp <language>` (06.133): this process's stdin and stdout relayed, as an LSP client's, to the server
@@ -268,8 +279,8 @@ pub fn relay(client: &TypesClient, language: &str) -> Result<(), ServiceError> {
     let unavailable = |e: std::io::Error| ServiceError::Unavailable(format!("the type service does not answer: {e}"));
     let stream = UnixStream::connect(&client.socket).map_err(unavailable)?;
     let mut to_service = stream.try_clone().map_err(unavailable)?;
-    crate::rpc::write_line(&mut to_service, &serde_json::json!(Request::Relay { language: language.to_owned() }))
-        .map_err(unavailable)?;
+    let req = client.addressed(&Request::Relay { language: language.to_owned() });
+    crate::rpc::write_line(&mut to_service, &serde_json::json!(req)).map_err(unavailable)?;
     let mut from_service = BufReader::new(stream);
     let mut line = String::new();
     from_service.read_line(&mut line).map_err(unavailable)?;

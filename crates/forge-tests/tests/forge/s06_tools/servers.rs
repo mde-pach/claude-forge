@@ -117,7 +117,7 @@ fn s06_124_a_the_socket_is_below_the_cache_when_its_path_fits() {
     let cache = short.path().canonicalize().expect("test setup");
     let sock = socket_with_cache(&p, &cache);
     let name = sock.file_name().expect("test setup").to_string_lossy().into_owned();
-    let re = regex::Regex::new(&format!(r"^{}-[0-9a-f]{{8}}\.sock$", p.repo_id())).expect("test setup");
+    let re = regex::Regex::new(&format!(r"^{}\.sock$", p.repo_id())).expect("test setup");
     assert!(sock.starts_with(cache.join("forge/types")), "{}", sock.display());
     assert!(re.is_match(&name), "{name}");
     assert!(sock.display().to_string().len() <= 103, "{}", sock.display());
@@ -133,19 +133,25 @@ fn s06_124_b_the_socket_is_in_tmpdir_when_the_cache_path_is_too_long() {
     assert!(sock.starts_with(p.tmp()), "{}", sock.display());
 }
 
-/// The type services' sockets: the units' addresses (links) and the services' own, in the cache or, for a path
-/// too long, in the test's temporary directory (06.124).
-fn type_sockets(p: &Project) -> (Vec<PathBuf>, Vec<PathBuf>) {
-    let prefix = format!("{}-", p.repo_id());
+/// The repository's type service sockets, in the cache or, for a path too long, in the test's temporary directory
+/// (06.124).
+fn type_sockets(p: &Project) -> Vec<PathBuf> {
+    let own = format!("{}.sock", p.repo_id());
     let in_cache = fs::read_dir(p.cache_root().join("types")).into_iter().flatten().flatten().map(|e| e.path());
     let in_tmp = fs::read_dir(p.tmp()).into_iter().flatten().flatten().map(|e| e.path());
     let mut all: Vec<PathBuf> = in_cache
-        .filter(|f| f.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.starts_with(&prefix)))
+        .filter(|f| f.file_name().and_then(|n| n.to_str()) == Some(own.as_str()))
         .chain(in_tmp.filter(|f| f.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.starts_with("forge-"))))
         .filter(|f| f.extension().is_some_and(|x| x == "sock"))
         .collect();
     all.sort();
-    all.into_iter().partition(|f| f.is_symlink())
+    all
+}
+
+/// The servers the type service runs (its `ping` without a unit), by slot and, beside the root's, folder.
+fn running_servers(sock: &std::path::Path) -> Vec<String> {
+    let status = ask_socket(sock, &[r#"{"op":"ping"}"#]).remove(0);
+    status["status"]["servers"].as_object().map(|m| m.keys().cloned().collect()).unwrap_or_default()
 }
 
 /// A uv workspace of the root and two members, whose active rule asks the type service.
@@ -165,19 +171,45 @@ fn workspace_project() -> Project {
 }
 
 #[test]
-fn s06_124_c_the_members_of_a_workspace_with_one_environment_share_one_type_service() {
+fn s06_124_c_the_members_of_a_workspace_with_one_environment_share_one_server() {
     let p = workspace_project();
 
     p.session().session_start("startup");
 
-    let (addresses, services) = type_sockets(&p);
-    assert_eq!(addresses.len(), 3, "the root's and each member's address: {addresses:?}");
-    assert_eq!(services.len(), 1, "one service: {services:?}");
-    for a in &addresses {
-        assert_eq!(fs::read_link(a).ok().as_ref(), Some(&services[0]), "{} leads to the service", a.display());
+    let sockets = type_sockets(&p);
+    assert_eq!(sockets.len(), 1, "one service for the repository: {sockets:?}");
+    // the root and both members run ty in the workspace's one environment: one instance, on the root's folder
+    let mut servers = Vec::new();
+    forge_tests::files::wait_until(30, || {
+        servers = running_servers(&sockets[0]);
+        !servers.is_empty()
+    });
+    let tys: Vec<&String> = servers.iter().filter(|s| s.starts_with("python")).collect();
+    assert_eq!(tys, ["python"], "{servers:?}");
+}
+
+#[test]
+fn s06_124_e_projects_of_their_own_each_run_ty_and_the_repository_runs_one_ruff() {
+    // two projects with environments of their own: ty runs once for each, on its folder; ruff, which finds each
+    // file's configuration itself, runs once for the repository (`root: repository`)
+    let p = typed_project();
+    for unit in ["a", "b"] {
+        p.file(&format!("{unit}/pyproject.toml"), &format!("[project]\nname = \"{unit}\"\nversion = \"0\"\n"));
+        p.file(&format!("{unit}/app.py"), "x = 'a'.upper()\n");
     }
-    let answers = ask_socket(&addresses[1], &[r#"{"op":"ping"}"#]);
-    assert!(answers[0].to_string().contains("pid"), "{answers:#?}");
+    p.commit("two projects");
+    p.apply();
+
+    p.session().session_start("startup");
+
+    let sockets = type_sockets(&p);
+    assert_eq!(sockets.len(), 1, "one service for the repository: {sockets:?}");
+    let mut servers = Vec::new();
+    forge_tests::files::wait_until(60, || {
+        servers = running_servers(&sockets[0]);
+        servers.iter().filter(|s| s.starts_with("python")).count() == 3 && servers.iter().any(|s| s == "ruff")
+    });
+    assert_eq!(servers, ["python", "python (a)", "python (b)", "ruff"], "{servers:?}");
 }
 
 #[test]
@@ -186,14 +218,14 @@ fn s06_126_b_a_check_leaves_no_type_service_running_that_no_session_uses() {
 
     p.check_all();
 
-    let (addresses, services) = type_sockets(&p);
+    let services = type_sockets(&p);
     let answering = |s: &PathBuf| std::os::unix::net::UnixStream::connect(s).is_ok();
     // the service stops once the check leaves; its socket goes with it
     let deadline = std::time::Instant::now() + Duration::from_secs(30);
-    while services.iter().chain(&addresses).any(answering) && std::time::Instant::now() < deadline {
+    while services.iter().any(answering) && std::time::Instant::now() < deadline {
         std::thread::sleep(Duration::from_millis(200));
     }
-    assert!(!services.iter().chain(&addresses).any(answering), "{addresses:?} {services:?}");
+    assert!(!services.iter().any(answering), "{services:?}");
 }
 
 #[test]
@@ -208,8 +240,8 @@ fn s06_126_d_a_killed_check_leaves_no_type_service_running_that_no_session_uses(
 
     let mut running = p.forge_cmd().args(["check", "--all", "--json"]).spawn();
     running.wait_for_file(&started, 120);
-    let (addresses, services) = type_sockets(&p);
-    assert!(!services.is_empty(), "the check started its type service: {addresses:?}");
+    let services = type_sockets(&p);
+    assert!(!services.is_empty(), "the check started its type service");
     running.signal(forge_tests::Signal::Kill);
     let _ = running.finish_within(Duration::from_secs(30));
 
@@ -231,8 +263,8 @@ fn s06_126_c_a_check_leaves_running_a_type_service_a_session_uses() {
 
     p.check_all();
 
-    let (addresses, _) = type_sockets(&p);
-    let answers = ask_socket(&addresses[0], &[r#"{"op":"ping"}"#]);
+    let services = type_sockets(&p);
+    let answers = ask_socket(&services[0], &[r#"{"op":"ping"}"#]);
     assert!(answers[0].to_string().contains("pid"), "{answers:#?}");
 }
 
@@ -483,7 +515,7 @@ fn s06_133_b_an_lsp_client_starts_the_root_unit_s_type_service_when_none_answers
 
 #[test]
 fn s06_124_d_a_projects_servers_open_its_folder_not_the_repository() {
-    // two projects side by side: a's service opens a/, so its ty indexes a's one file, not b's too
+    // two projects side by side: a's ty opens a/, so it indexes a's one file, not b's too; b's likewise
     let p = Project::new();
     p.pack(&Pack::new("t").rule(
         "no-str-upper",
@@ -500,8 +532,9 @@ fn s06_124_d_a_projects_servers_open_its_folder_not_the_repository() {
     }
     p.commit("init");
 
-    let mut serve = p.serve(["types", "a"]);
-    serve.types_socket();
+    let mut serve = p.serve(["types"]);
+    let sock = serve.types_socket();
+    ask_socket(&sock, &[r#"{"op":"load","unit":"a"}"#]);
     let logs = p.state_root().join(p.repo_id());
     let mut log = String::new();
     let indexed = forge_tests::files::wait_until(30, || {
@@ -509,15 +542,15 @@ fn s06_124_d_a_projects_servers_open_its_folder_not_the_repository() {
             .into_iter()
             .flatten()
             .flatten()
-            .filter(|e| e.file_name().to_string_lossy().starts_with("types-"))
+            .filter(|e| e.file_name().to_string_lossy().starts_with("types"))
             .map(|e| fs::read_to_string(e.path()).unwrap_or_default())
             .collect();
-        log.contains("Indexed ")
+        log.matches("Indexed ").count() == 2
     });
     serve.stop();
 
-    assert!(indexed, "ty indexed nothing:\n{log}");
-    assert!(log.contains("Indexed 1 file(s)"), "ty opened more than a/:\n{log}");
+    assert!(indexed, "ty did not index both projects:\n{log}");
+    assert_eq!(log.matches("Indexed 1 file(s)").count(), 2, "a ty opened more than its project:\n{log}");
 }
 
 #[test]
@@ -755,4 +788,33 @@ fn s06_163_b_many_expressions_bound_nowhere_in_place_cost_a_few_round_trips_not_
     assert_eq!(verdicts.len(), 300, "{answer}");
     assert!(verdicts.iter().all(|v| v["verdict"] == "holds"), "{answer}");
     assert!(iterated < plain * 4, "300 comprehension iterables took {iterated:?}, 300 plain calls {plain:?}");
+}
+
+#[test]
+fn s06_124_f_the_repositorys_one_ruff_reads_each_projects_own_configuration() {
+    // a's ruff configuration selects the unused import; b's ignores it: the one ruff the service runs for the
+    // repository judges each file by its own project's configuration, as each project's command line does
+    let p = Project::new();
+    for (unit, ignore) in [("a", ""), ("b", "ignore = [\"F401\"]\n")] {
+        p.file(
+            &format!("{unit}/pyproject.toml"),
+            &format!("[project]\nname = \"{unit}\"\nversion = \"0\"\n\n[tool.ruff.lint]\n{ignore}"),
+        );
+        p.file(&format!("{unit}/app.py"), "x = 1\n");
+    }
+    p.commit("two projects");
+    p.apply();
+    p.commit("forge");
+    p.session().session_start("startup");
+    let sock = p.types_socket().expect("the session started the type service");
+    forge_tests::files::wait_until(60, || running_servers(&sock).iter().any(|s| s == "ruff"));
+    for unit in ["a", "b"] {
+        p.file(&format!("{unit}/app.py"), "import os\n\nx = 1\n").stage(&[&format!("{unit}/app.py")]);
+    }
+
+    let run = p.check_changed();
+
+    assert_eq!(run.finding_paths("python/lint"), ["a/app.py"], "{run:?}");
+    let log = fs::read_to_string(p.repo_state().join("types.log")).unwrap_or_default();
+    assert!(log.contains("ruff served by ruff server"), "ruff was not asked through its server:\n{log}");
 }

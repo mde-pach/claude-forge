@@ -50,7 +50,7 @@ impl Served<'_> {
         self.running.exited_within(wait)
     }
 
-    /// Waits up to [`START_SECS`] for the root unit's type service socket (06.124) to accept a connection.
+    /// Waits up to [`START_SECS`] for the type service socket (06.124) to accept a connection.
     #[track_caller]
     pub fn types_socket(&mut self) -> PathBuf {
         let project = self.project;

@@ -11,7 +11,7 @@ use forge_core::glob::Globs;
 use forge_core::ids::ToolId;
 use forge_core::version::Version;
 use forge_packs::model::support::Tool;
-use forge_packs::model::tool_serve::{TypesServe, TypesServer};
+use forge_packs::model::tool_serve::{ServerRoot, TypesServe, TypesServer};
 use forge_sdk::Registry;
 use forge_sdk::kind::TypeService;
 use forge_sdk::types::TypeServiceCode;
@@ -53,6 +53,11 @@ pub struct Language {
     pub watch: Vec<String>,
     /// Whether it starts only when an LSP client is relayed to it (06.133): no rule of the unit asks it.
     pub lazy: bool,
+    /// The folder its server opens, repository-relative: the unit's (its [`TypesConfig::folder`]), or the
+    /// repository's for a server entry with `root: repository` (06.124).
+    pub folder: String,
+    /// Its instance: units whose language has the same key share one server (06.124).
+    pub key: Fingerprint,
 }
 
 /// A unit's type service configuration.
@@ -183,6 +188,8 @@ fn language(
         preload: types.preload,
         watch: types.watch.clone(),
         lazy: false,
+        folder: String::new(),
+        key: Fingerprint::default(),
     };
     (language, covered)
 }
@@ -253,10 +260,13 @@ pub fn prepare(mut input: TypesInput<'_, '_>) -> Result<TypesConfig, PrepareErro
         let (mut language, fp) = language(tool, types, code, &mut input);
         language.lazy = lazy;
         let slot = tool.server_slot().unwrap_or_else(|| types.language.clone());
-        covered.insert(slot.clone(), json!({"server": fp, "lazy": lazy}));
+        let repository = language.launch.as_ref().is_ok_and(|l| l.server.root == ServerRoot::Repository);
+        language.folder = if repository { String::new() } else { input.folder.clone() };
+        language.key = Fingerprint::of(&json!({"slot": slot, "server": fp, "folder": language.folder}));
+        covered.insert(slot.clone(), json!({"server": fp, "lazy": lazy, "folder": language.folder}));
         languages.insert(slot, language);
     }
-    // not the unit: units whose servers are the same and open the same folder share one service (06.124)
+    // not the unit: what its servers run with and where (06.121)
     let fingerprint = Fingerprint::of(&json!({"languages": covered, "relays": relays, "folder": input.folder}));
     Ok(TypesConfig {
         root: input.root.to_path_buf(),
@@ -268,4 +278,22 @@ pub fn prepare(mut input: TypesInput<'_, '_>) -> Result<TypesConfig, PrepareErro
         files: input.files,
         fingerprint,
     })
+}
+
+impl TypesConfig {
+    /// What the instance of its language in `slot` runs with: that language alone, opening its own folder, with the
+    /// LSP languages relayed to it (06.124, 06.133).
+    pub fn instance(&self, slot: &str) -> Option<TypesConfig> {
+        let language = self.languages.get(slot)?.clone();
+        Some(TypesConfig {
+            root: self.root.clone(),
+            unit: self.unit.clone(),
+            folder: language.folder.clone(),
+            fingerprint: language.key.clone(),
+            relays: self.relays.iter().filter(|(_, s)| *s == slot).map(|(l, s)| (l.clone(), s.clone())).collect(),
+            languages: BTreeMap::from([(slot.to_owned(), language)]),
+            environment: Globs::default(),
+            files: self.files.clone(),
+        })
+    }
 }

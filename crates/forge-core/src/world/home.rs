@@ -207,17 +207,10 @@ impl Home {
         self.launch_root().join(tool.as_str())
     }
 
-    /// `types/<repo-id>-<unit id>.sock`: the socket of one unit's type service (spec 06), where `<unit id>` is
-    /// the first 8 hex digits of the sha256 of the unit's repository-relative directory (`""` for the root).
-    /// Whether the path is too long for a socket (and its `$TMPDIR` replacement) is the type service's decision.
-    pub fn types_socket(&self, repo: &RepoId, unit_dir: &str) -> PathBuf {
-        let unit = hex(&Sha256::digest(unit_dir.as_bytes())[..4]);
-        self.cache.join("types").join(format!("{repo}-{unit}.sock"))
-    }
-
-    /// `types/<repo-id>-<key>.sock`: the socket of the type service with the fingerprint `key` (06.124).
-    pub fn types_service_socket(&self, repo: &RepoId, key: &str) -> PathBuf {
-        self.cache.join("types").join(format!("{repo}-{key}.sock"))
+    /// `types/<repo-id>.sock`: the socket of the repository's type service (spec 06). Whether the path is too long
+    /// for a socket (and its `$TMPDIR` replacement) is the type service's decision.
+    pub fn types_socket(&self, repo: &RepoId) -> PathBuf {
+        self.cache.join("types").join(format!("{repo}.sock"))
     }
 
     /// `servers/<tool>/home/`: the home a tool's server keeps its own settings and state in.

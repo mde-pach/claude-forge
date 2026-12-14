@@ -1,15 +1,16 @@
-//! `forge serve types`: the unit's type service (06.124–06.132).
+//! `forge serve types`: the repository's type service (06.124–06.132).
 //!
 //! The socket is accepted on one thread and each connection served on its own; `ping`, `register` and
-//! `unregister` are answered there at once. Questions go to this thread, which owns the language servers (one
-//! slot per language, each under its own [`Supervisor`]) and answers them in order; with nothing to do it loads
-//! the projects of the languages that preload, and checks that it is not idle or orphaned.
+//! `unregister` are answered there at once. The rest goes to the host's thread ([`host`]), which prepares the units
+//! and hands each question to the instance of the server it is for: one thread per instance, which owns its
+//! language server (under its own [`Supervisor`]) and answers its questions in order; with nothing to do it loads
+//! the project of a language that preloads.
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
-use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender};
 use std::time::{Duration, Instant};
 
 use forge_core::output::Note;
@@ -18,22 +19,22 @@ use forge_sdk::Ports;
 use forge_sdk::types::{ServerError, ServerLaunch, TypeServer, verdicts};
 
 use super::config::TypesConfig;
-use super::{Failure, Request, Response, Status, added};
-use crate::error::ServiceError;
+use super::{Failure, Request, Response, added};
 use crate::lifecycle::{Event, Refusal, Runtime, State, Supervisor};
 use crate::policy::{Supervision, Waits};
 use crate::rpc::{ClientWorld, Clients};
-use crate::server::{Log, Place};
-use crate::socket::Bound;
-use crate::start::save_ended;
-use connections::{Shared, accept};
+use crate::server::Log;
+use connections::{InstanceState, Shared};
 use relay::{Out, Relays};
 
 mod connections;
 mod docs;
+mod host;
 mod relay;
 
-/// What the service needs from the World.
+pub use host::{HostWorld, Prepared, fingerprint, serve};
+
+/// What an instance needs from the World.
 #[derive(Debug, Clone, Copy)]
 pub struct ServiceWorld<'a> {
     /// The ports the languages' code may use.
@@ -46,6 +47,7 @@ pub struct ServiceWorld<'a> {
     pub waits: &'a Waits,
 }
 
+/// What the host hands an instance.
 enum Job {
     /// A request, its answer's channel, and whether its asker stopped waiting (06.162).
     Ask(Request, Sender<Response>, Arc<AtomicBool>),
@@ -55,58 +57,8 @@ enum Job {
     Relay(u64, serde_json::Value),
     /// It left.
     RelayGone(u64),
-    /// The last session left.
-    LastSessionLeft,
-}
-
-/// Serves `config` on its socket until it is stopped, the last session leaves, it is idle, or its repository or
-/// socket is gone. Fails when another service answers on the socket (06.116).
-pub fn serve(config: TypesConfig, place: &Place, world: ServiceWorld<'_>) -> Result<(), ServiceError> {
-    let addr = place.socket.clone().ok_or_else(|| ServiceError::Unknown("the type service's socket".to_owned()))?;
-    let (listener, bound) = Bound::bind(&addr)?;
-    let mut log = Log::open(&place.log);
-    log.line(&format!("serving {} ({}) on {}", config.root.display(), config.unit, addr.display()));
-    let shared = Arc::new(Shared {
-        status: Mutex::new(Status {
-            pid: std::process::id(),
-            root: config.root.clone(),
-            unit: config.unit.clone(),
-            fingerprint: config.fingerprint.clone(),
-            servers: BTreeMap::new(),
-            failed: BTreeMap::new(),
-            loading: Vec::new(),
-            sessions: 0,
-            answered: 0,
-            notes: Vec::new(),
-        }),
-        sessions: Mutex::default(),
-        last: Mutex::new(Instant::now()),
-        clients: AtomicUsize::new(0),
-        stopping: AtomicBool::new(false),
-        answered: std::sync::atomic::AtomicU64::new(0),
-    });
-    let (jobs, rx) = mpsc::channel::<Job>();
-    {
-        let shared = shared.clone();
-        std::thread::spawn(move || accept(&listener, &shared, &jobs));
-    }
-    let mut service = Service {
-        config,
-        shared: shared.clone(),
-        world,
-        slots: BTreeMap::new(),
-        preload: VecDeque::new(),
-        relays: Relays::default(),
-        log,
-        log_path: place.log.clone(),
-    };
-    service.run(&rx, &bound);
-    shared.stopping.store(true, Ordering::SeqCst);
-    service.stop_all();
-    bound.release();
-    save_ended(place, &super::client::label(&service.config.unit));
-    service.log.line("stopped");
-    Ok(())
+    /// The type environment of a unit it serves changed: its server starts again (06.128).
+    Reset,
 }
 
 /// One language's server and its lifecycle.
@@ -125,9 +77,11 @@ impl Slot {
     }
 }
 
+/// One instance: a server and the units' questions to it (06.124).
 struct Service<'w> {
     config: TypesConfig,
     shared: Arc<Shared>,
+    state: Arc<InstanceState>,
     world: ServiceWorld<'w>,
     slots: BTreeMap<String, Slot>,
     preload: VecDeque<(String, PathBuf)>,
@@ -141,39 +95,30 @@ impl Service<'_> {
         self.world.clock.since_epoch()
     }
 
-    /// Runs until the service ends.
-    fn run(&mut self, rx: &Receiver<Job>, bound: &Bound) {
+    /// Runs until the host stops it (its channel closes, or a `stop`).
+    fn run(&mut self, rx: &Receiver<Job>) {
         // The configured languages start at once, so the first question finds them ready (06.125).
         self.start_all();
-        let mut checked = Instant::now();
         loop {
             let wait = if self.preload.is_empty() { self.world.supervision.orphan_check } else { Duration::ZERO };
-            let go_on = match rx.recv_timeout(wait) {
-                Ok(job) => self.on_job(job),
-                Err(RecvTimeoutError::Timeout) => {
-                    self.preload_one();
-                    true
+            match rx.recv_timeout(wait) {
+                Ok(job) => {
+                    if !self.on_job(job) {
+                        return;
+                    }
                 }
-                Err(RecvTimeoutError::Disconnected) => false,
-            };
-            if !go_on || !self.check(&mut checked, bound) {
-                return;
+                Err(RecvTimeoutError::Timeout) => self.preload_one(),
+                Err(RecvTimeoutError::Disconnected) => return,
             }
         }
     }
 
-    /// Handles one job; `false` when the service ends.
+    /// Handles one job; `false` when the instance ends.
     fn on_job(&mut self, job: Job) -> bool {
         match job {
             Job::Ask(Request::Stop, tx, _) => {
-                self.log.line("asked to stop");
-                self.shared.stopping.store(true, Ordering::SeqCst);
                 self.stop_all();
                 let _ = tx.send(Response { stopping: true, ..Response::default() });
-                false
-            }
-            Job::LastSessionLeft => {
-                self.log.line("the last session left");
                 false
             }
             Job::Ask(req, tx, gone) => {
@@ -201,24 +146,13 @@ impl Service<'_> {
                 self.relay_gone(client);
                 true
             }
+            Job::Reset => {
+                self.log.line("the type environment changed: restarting the servers");
+                self.stop_all();
+                self.start_all();
+                true
+            }
         }
-    }
-
-    /// What is checked after each job and each wait: the idle time, the repository and the socket (every
-    /// `orphan_check`, from `checked`); `false` when the service ends.
-    fn check(&mut self, checked: &mut Instant, bound: &Bound) -> bool {
-        let supervision = self.world.supervision;
-        let idle = self.shared.clients.load(Ordering::SeqCst) == 0
-            && self.shared.last.lock().is_ok_and(|l| l.elapsed() >= supervision.idle_stop);
-        if idle {
-            self.log.line("idle: stopping");
-            return false;
-        }
-        let kept = bound.kept(&self.config.root, checked, supervision.orphan_check);
-        if !kept {
-            self.log.line("the repository or the socket is gone: stopping");
-        }
-        kept
     }
 
     /// Starts every configured language's server but those only relayed clients use, unless one is relayed to.
@@ -236,7 +170,7 @@ impl Service<'_> {
     }
 
     fn publish(&self) {
-        let Ok(mut s) = self.shared.status.lock() else {
+        let Ok(mut s) = self.state.view.lock() else {
             return;
         };
         let slots = || self.slots.iter().map(|(lang, slot)| (lang.clone(), slot));
@@ -249,7 +183,7 @@ impl Service<'_> {
 
     fn note(&mut self, text: String) {
         self.log.line(&text);
-        if let Ok(mut s) = self.shared.status.lock() {
+        if let Ok(mut s) = self.state.view.lock() {
             s.notes.push(text);
         }
     }
@@ -405,10 +339,10 @@ impl Service<'_> {
                 Response::default()
             }
             Request::Types { lang, matches } => {
-                let shared = self.shared.clone();
+                let state = self.state.clone();
                 match self.server(&lang) {
                     Err(e) => self.unavailable(&lang, e),
-                    Ok(s) => types_by_file(s, &matches, &shared.answered, gone),
+                    Ok(s) => types_by_file(s, &matches, &state.answered, gone),
                 }
             }
             Request::Diagnostics { lang, files, warnings } => match self.server(&lang) {
@@ -428,6 +362,7 @@ impl Service<'_> {
                     .map_or_else(server_failure, |files| Response { served: Some(files), ..Response::default() }),
             },
             Request::Ping
+            | Request::Load { .. }
             | Request::Register { .. }
             | Request::Unregister { .. }
             | Request::Stop

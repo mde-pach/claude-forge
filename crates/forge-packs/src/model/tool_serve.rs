@@ -260,6 +260,17 @@ impl Majors {
     }
 }
 
+/// The folder a type service's server opens (06.124).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(rename_all = "kebab-case")]
+pub enum ServerRoot {
+    /// The unit's: its project root's directory when it runs in that project's environments, else its own.
+    #[default]
+    Unit,
+    /// The repository's: every unit shares the server.
+    Repository,
+}
+
 /// One server of a type service.
 #[derive(Debug, Clone, PartialEq, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -277,6 +288,10 @@ pub struct TypesServer {
     /// Its arguments after the candidate.
     #[serde(default)]
     pub args: Vec<String>,
+    /// The folder it opens (06.124): its unit's, or the repository's for a server that finds each file's
+    /// configuration itself, so the units share it.
+    #[serde(default)]
+    pub root: ServerRoot,
     /// The protocol, for a `type-service` code that speaks several; absent: the code's own default.
     pub protocol: Option<String>,
     /// Its language ids, by file extension.

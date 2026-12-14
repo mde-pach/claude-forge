@@ -23,8 +23,9 @@ use forge_services::launch::Resolution;
 use forge_services::mcp::{self, McpConfig, McpInput};
 use forge_services::server::{Place, ServerName};
 use forge_services::start::Starter;
-use forge_services::types::client::{self, TypesClient};
+use forge_services::types::client;
 use forge_services::types::config::{self as types_config, TypesConfig, TypesInput};
+use forge_services::types::service::Prepared;
 use forge_services::{Prepare, ServeTarget, ServeWorld, ServiceError};
 use forge_tools::provision::PinSource;
 use forge_tools::unit::UnitView;
@@ -36,20 +37,55 @@ use crate::exit::{AppError, Exit};
 use crate::project::{Loaded, Target};
 use crate::wiring::FactsUnits;
 
-/// `forge serve <words>` (hidden): runs the server the words name, prepared from the project's plan, until it
-/// ends.
+/// `forge serve <words>` (hidden): runs the server the words name until it ends. What it runs with is prepared from
+/// the project each time the server asks, so it keeps no catalog or plan while it runs.
 pub fn serve(ctx: &Context<'_>, words: &[String]) -> Result<Exit, AppError> {
     let target = ServeTarget::parse(words)?;
-    let loaded = Loaded::load(ctx, Target::Project(SettingsTarget::Shared))?;
-    // 06.138: an MCP server's pin is installed first, under `allowed` (the checker's policy).
-    crate::check::checking(ctx, &loaded, forge_tools::provision::NetPolicy::Allowed, |c| {
-        let servers = c.servers();
-        let mut prepared = Prepared { servers: &servers, table: ToolTable::new() };
-        let notes = |n: Note| ctx.out.note(&n);
-        let sw = ServeWorld { world: ctx.world, tools: &NoTools, forge: ctx.exe, root: c.root, notes: &notes };
-        forge_services::serve(&target, &mut prepared, sw)
-    })??;
+    let root = crate::project::repository(ctx.world)?;
+    let notes = |n: Note| ctx.out.note(&n);
+    let sw = ServeWorld { world: ctx.world, tools: &NoTools, forge: ctx.exe, root: &root, notes: &notes };
+    forge_services::serve(&target, &mut FromProject { ctx }, sw)?;
     Ok(Exit::Done)
+}
+
+/// What servers run with, read from the project as it is when asked.
+struct FromProject<'a, 'b> {
+    ctx: &'a Context<'b>,
+}
+
+impl FromProject<'_, '_> {
+    /// `f` on the project's servers, prepared from its plan; 06.138: an MCP server's pin is installed first, under
+    /// `allowed` (the checker's policy).
+    fn with<R>(
+        &self,
+        f: impl FnOnce(&ProjectServers<'_, '_, '_>) -> Result<R, ServiceError>,
+    ) -> Result<R, ServiceError> {
+        let unavailable = |e: AppError| ServiceError::Unavailable(e.to_string());
+        let loaded = Loaded::load(self.ctx, Target::Project(SettingsTarget::Shared)).map_err(unavailable)?;
+        crate::check::checking(self.ctx, &loaded, forge_tools::provision::NetPolicy::Allowed, |c| f(&c.servers()))
+            .map_err(unavailable)?
+    }
+}
+
+impl Prepare for FromProject<'_, '_> {
+    fn types(&mut self, units: &[String]) -> Result<Prepared, ServiceError> {
+        self.with(|servers| {
+            let mut all = servers.plan.type_units(|_| true);
+            all.extend(units.iter().filter(|u| !all.contains(u)).cloned().collect::<Vec<_>>());
+            let mut table = ToolTable::new();
+            Ok(all
+                .into_iter()
+                .map(|unit| {
+                    let config = servers.types(&mut table, &unit).map_err(|e| e.to_string());
+                    (unit, config)
+                })
+                .collect())
+        })
+    }
+
+    fn mcp(&mut self, server: &PathComponent) -> Result<McpConfig, ServiceError> {
+        self.with(|servers| servers.mcp(&mut ToolTable::new(), server))
+    }
 }
 
 /// What a project's servers are prepared from: its plan, its units and the invocation's tool resolver.
@@ -63,58 +99,36 @@ pub(crate) struct ProjectServers<'a, 'f, 'c> {
     pub(crate) forge: &'a Path,
 }
 
-/// [`ProjectServers`] as forge-services' `Prepare`, with the tool table of the one server it runs.
-struct Prepared<'s, 'a, 'f, 'c> {
-    servers: &'s ProjectServers<'a, 'f, 'c>,
-    table: ToolTable,
-}
-
-impl Prepare for Prepared<'_, '_, '_, '_> {
-    fn types(&mut self, unit: &str) -> Result<TypesConfig, ServiceError> {
-        self.servers.types(&mut self.table, unit)
-    }
-
-    fn mcp(&mut self, server: &PathComponent) -> Result<McpConfig, ServiceError> {
-        self.servers.mcp(&mut self.table, server)
-    }
-}
-
 impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
     fn facts(&self) -> &'f ProjectFacts<'c> {
         self.plan.facts()
     }
 
-    /// Starts the type service of each of `units` when none answers (06.126), as `forge check` does; what starting
-    /// said, for the person.
-    /// `holder`: the session that holds each while the returned holds live (06.126: a check's own).
-    pub(crate) fn ensure_types(&self, units: &[String], holder: Option<&str>) -> (Vec<Note>, Vec<client::Held>) {
+    /// Starts the type service when none answers and loads each of `units` (06.126), as `forge check` does; what
+    /// starting said, for the person.
+    /// `holder`: the session that holds the service while the returned hold lives (06.126: a check's own).
+    pub(crate) fn ensure_types(&self, units: &[String], holder: Option<&str>) -> (Vec<Note>, Option<client::Held>) {
         let starter = Starter::of(self.world, self.forge);
-        let mut notes = Vec::new();
-        let mut holds = Vec::new();
+        let mut notes: Vec<Note> = Vec::new();
+        let mut hold = None;
         let mut table = ToolTable::new();
         for unit in units {
-            let name = ServerName::Types { unit: unit.clone() };
-            let started = self
-                .types(&mut table, unit)
-                .and_then(|config| {
-                    let place = Place::of(&self.world.home, self.root, &name, &self.world.env.tmpdir())?;
-                    let shared = ServerName::shared(unit, &config.fingerprint);
-                    let shared = Place::of(&self.world.home, self.root, &shared, &self.world.env.tmpdir())?;
-                    client::ensure(&config, &place, &shared, &starter)
-                })
-                .map(|(client, n): (TypesClient, Vec<Note>)| {
-                    if let Some(session) = holder {
-                        holds.extend(client.hold(session).ok());
-                    }
-                    n
-                });
+            let started = self.types(&mut table, unit).and_then(|config| {
+                let place = Place::of(&self.world.home, self.root, &ServerName::Types, &self.world.env.tmpdir())?;
+                client::ensure(&config, &place, &starter)
+            });
             match started {
-                Ok(n) => notes.extend(n),
+                Ok((client, n)) => {
+                    if let (None, Some(session)) = (&hold, holder) {
+                        hold = client.hold(session).ok();
+                    }
+                    notes.extend(n.into_iter().filter(|n| !notes.contains(n)).collect::<Vec<_>>());
+                }
                 Err(ServiceError::Disabled) => {}
                 Err(e) => notes.push(Note::new(forge_core::output::NoteKind::Machine, e.to_string())),
             }
         }
-        (notes, holds)
+        (notes, hold)
     }
 
     /// Hands `f` how tools resolve in the unit `id` at `dir`: the run's table, the resolver, the unit's installed

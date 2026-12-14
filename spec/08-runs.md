@@ -168,7 +168,7 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
   checked: the check could not start (<why>)`); its pattern does not compile; the type service cannot answer its
   `where`: one note per reason for the rules it skips (`not enforced: the type service is not available (<why>); the
   rules whose matches need it are not checked: <rule>, <rule>…`, about no item). A run only asks the
-  unit's type service (`forge check` and the Stop hook start it first, 06.126), each question within the time the
+  type service for the unit (`forge check` and the Stop hook start it first, 06.126), each question within the time the
   budget has left; a match the service answers `unchecked` is dropped with the `not-enforced` note `not checked:
   <why>`.
 - **08.30** A `ran` rule run is exactly one of: `clean` (nothing to report); `only-warnings` (an action read without a

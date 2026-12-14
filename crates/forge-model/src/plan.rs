@@ -523,14 +523,19 @@ impl<'f, 'c> Plan<'f, 'c> {
         self.rules.values()
     }
 
-    /// The directories of the units where a rule `only` keeps ask their type service (06.126), sorted: what a check
-    /// or a session starts.
+    /// The directories of the units where a rule `only` keeps asks the type service (06.126), sorted: what a check
+    /// or a session loads. A unit with no file the rule judges asks it nothing.
     pub fn type_units(&self, only: impl Fn(&RuleId) -> bool) -> Vec<String> {
+        let judges = |u: &&RuleInUnit<'c>| {
+            let unit = self.facts.units().get(u.unit);
+            unit.files().iter().any(|f| u.scope.contains(self.facts, ScopePath::Repository(&unit.path_of(f))))
+        };
         let mut out: Vec<String> = self
             .rules()
             .filter(|r| only(&r.rule.id))
             .flat_map(|r| r.units.iter())
             .filter(|u| !u.type_tools(self.facts.catalog()).is_empty())
+            .filter(judges)
             .map(|u| self.facts.units().get(u.unit).dir().to_owned())
             .collect();
         out.sort();

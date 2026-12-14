@@ -192,7 +192,7 @@ repository pins, the per-user cache, state and config roots, and how an install 
 | `tools/<tool>/.<version>.lock` | The lock of one tool release's install. |
 | `tools/.shared/<tool>/` | An installer tool's shared cache and runtimes, used by the tools it installs. |
 | `path/<tool>/` | One tool's PATH directory (06.100). |
-| `types/<repo-id>-<unit id>.sock` | The socket of a unit's type service (06.124). |
+| `types/<repo-id>.sock` | The socket of the repository's type service (06.124). |
 | `servers/<tool>/home/` | The home a tool's server keeps its own settings and state in (06.138). |
 | `test-projects/<hash>/` | The projects `forge pack test` installs for test cases that need dependencies, once per set of manifests. |
 

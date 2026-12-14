@@ -78,24 +78,20 @@ impl Project {
         self.sandbox().join("config/forge")
     }
 
-    /// A type service socket of this repository where 06.124 puts it, when one exists: `<cache>/types/<repo-id>-<unit
-    /// id>.sock`, else (a path longer than 103 bytes) `$TMPDIR/forge-<16 hex>.sock`.
+    /// The type service socket of this repository where 06.124 puts it, when one exists: `<cache>/types/<repo-id>.sock`,
+    /// else (a path longer than 103 bytes) `$TMPDIR/forge-<16 hex>.sock`.
     pub fn types_socket(&self) -> Option<PathBuf> {
-        let prefix = format!("{}-", self.repo_id());
-        let named = |dir: PathBuf, test: &dyn Fn(&str) -> bool| {
-            fs::read_dir(dir)
-                .into_iter()
-                .flatten()
-                .flatten()
-                .map(|e| e.path())
-                .find(|path| path.file_name().and_then(|n| n.to_str()).is_some_and(test))
-        };
+        let own = self.cache_root().join("types").join(format!("{}.sock", self.repo_id()));
+        if own.exists() {
+            return Some(own);
+        }
         let re = regex::Regex::new(r"^forge-[0-9a-f]{16}\.sock$").unwrap_or_else(|e| panic!("{e}"));
-        // a unit's address (8 hex digits) first, else the service's own socket (06.124)
-        let address = regex::Regex::new(&format!(r"^{prefix}[0-9a-f]{{8}}\.sock$")).unwrap_or_else(|e| panic!("{e}"));
-        named(self.cache_root().join("types"), &|n| address.is_match(n))
-            .or_else(|| named(self.cache_root().join("types"), &|n| n.starts_with(&prefix) && n.ends_with(".sock")))
-            .or_else(|| named(self.tmp(), &|n| re.is_match(n)))
+        fs::read_dir(self.tmp())
+            .into_iter()
+            .flatten()
+            .flatten()
+            .map(|e| e.path())
+            .find(|path| path.file_name().and_then(|n| n.to_str()).is_some_and(|n| re.is_match(n)))
     }
 
     // ----- a cold cache -----

@@ -290,6 +290,8 @@ serve:
         run:
           - {tool: ruff}
         args: [server]
+        # it finds each file's configuration itself: one server for the repository (06.124)
+        root: repository
         languages: {"*": python}
         capabilities: {diagnostic: {}}
         # what `ruff check` gets on its command line: Forge's layer of its configuration

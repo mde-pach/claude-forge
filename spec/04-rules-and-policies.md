@@ -355,7 +355,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   rule that calls an operation a server serves (06.155) is run again with every operation's command line, and passes
   only when both runs find the same. The cases of one
   language and one set of declared packages share a repository: each case's files are written, run and removed in
-  turn, and one type service per unit serves them all (started once, told which files changed, never restarted
+  turn, and one type service serves them all (started once, told which files changed, never restarted
   between cases); a group of more than 32 cases is split evenly over several such repositories. The repositories run
   on a pool of workers, one per core, the largest first. A case with its own `forge.yaml` or packs runs in a
   repository of its own.

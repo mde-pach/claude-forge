@@ -124,8 +124,8 @@ impl RuleCases<'_> {
             let (item, expect) = (case.rule.id.to_string(), case.expect);
             send(CaseLine { item, case: case.index, expect, passed, detail, ms });
         }
-        // The repository's type services go with it.
-        for socket in shared.typed.iter().filter_map(|unit| self.types_socket(dir, unit)) {
+        // The repository's type service goes with it.
+        if let Some(socket) = self.types_socket(dir, &shared) {
             self.started.stop(&socket);
         }
         if let Ok(repo) = forge_core::world::home::RepoId::of_root(dir) {

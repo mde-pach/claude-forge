@@ -157,7 +157,7 @@ impl Started {
         if let Ok(mut s) = self.sockets.lock() {
             s.remove(socket);
         }
-        let _ = TypesClient::new(socket, WAITS).stop();
+        let _ = TypesClient::new(socket, "", WAITS).stop();
     }
 
     /// No service starts any more; those running are stopped.
@@ -167,7 +167,7 @@ impl Started {
         }
         let all = self.sockets.lock().map(|mut s| std::mem::take(&mut *s)).unwrap_or_default();
         for socket in all {
-            let _ = TypesClient::new(&socket, WAITS).stop();
+            let _ = TypesClient::new(&socket, "", WAITS).stop();
         }
     }
 }

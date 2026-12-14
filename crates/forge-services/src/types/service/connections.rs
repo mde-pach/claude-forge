@@ -1,10 +1,11 @@
 //! The service's socket: each connection served on a thread of its own, where `ping`, `register` and `unregister`
-//! are answered at once and the rest is handed to the service; a `relay` request makes the connection an LSP
-//! client's, whose messages the service relays (06.133).
+//! are answered at once and the rest is handed to the host; a `relay` request makes the connection an LSP client's,
+//! whose messages the host relays to its server's instance (06.133).
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::io::{BufRead, BufReader};
 use std::os::unix::net::{UnixListener, UnixStream};
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::mpsc::{self, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex};
@@ -12,19 +13,70 @@ use std::time::{Duration, Instant};
 
 use serde_json::json;
 
-use super::Job;
+use super::relay::Out;
 use crate::rpc::{read_frame, write_line};
-use crate::types::{Failure, Request, Response, Status};
+use crate::server::Fingerprint;
+use crate::types::{Addressed, Failure, Request, Response, Status};
 
-/// What the connections share with the service.
+/// What the connections hand the host.
+pub(super) enum HostJob {
+    /// A request for a unit (`None`: the root), its answer's channel, and whether its asker stopped waiting (06.162).
+    Ask(Option<String>, Request, Sender<Response>, Arc<AtomicBool>),
+    /// An LSP client of a unit asks to be relayed to the server of a language (06.133).
+    RelayOpen(u64, Option<String>, String, Out, Sender<Response>),
+    /// One of its messages.
+    Relay(u64, serde_json::Value),
+    /// It left.
+    RelayGone(u64),
+    /// The last session left.
+    LastSessionLeft,
+}
+
+/// What an instance says of its server (06.118).
+#[derive(Debug, Default)]
+pub(super) struct View {
+    /// Its server running: name and version, by slot.
+    pub(super) servers: BTreeMap<String, String>,
+    /// Its server failed or gave up, with why, by slot.
+    pub(super) failed: BTreeMap<String, String>,
+    /// Its slot while its project loads.
+    pub(super) loading: Vec<String>,
+    /// What its supervision said.
+    pub(super) notes: Vec<String>,
+}
+
+/// An instance's state, as the connections read it.
+#[derive(Debug, Default)]
+pub(super) struct InstanceState {
+    /// The folder its server opens, repository-relative.
+    pub(super) folder: String,
+    /// What it says of its server.
+    pub(super) view: Mutex<View>,
+    /// Files whose code questions it answered (06.162).
+    pub(super) answered: AtomicU64,
+}
+
+/// A unit as the host prepared it: its fingerprint and its instances.
+#[derive(Debug, Default, Clone)]
+pub(super) struct UnitView {
+    pub(super) fingerprint: Fingerprint,
+    pub(super) instances: Vec<Arc<InstanceState>>,
+}
+
+/// What the connections share with the host.
 pub(super) struct Shared {
-    pub(super) status: Mutex<Status>,
+    pub(super) pid: u32,
+    pub(super) root: PathBuf,
+    /// The service's own fingerprint (06.121).
+    pub(super) fingerprint: Fingerprint,
+    /// The units prepared.
+    pub(super) units: Mutex<BTreeMap<String, UnitView>>,
+    /// Every running instance.
+    pub(super) instances: Mutex<Vec<Arc<InstanceState>>>,
     pub(super) sessions: Mutex<BTreeSet<String>>,
     pub(super) last: Mutex<Instant>,
     pub(super) clients: AtomicUsize,
     pub(super) stopping: AtomicBool,
-    /// Files whose code questions were answered (06.162).
-    pub(super) answered: AtomicU64,
 }
 
 impl Shared {
@@ -34,16 +86,46 @@ impl Shared {
         }
     }
 
-    pub(super) fn status(&self) -> Option<Status> {
-        let mut s = self.status.lock().ok()?.clone();
-        s.sessions = self.sessions.lock().map(|s| s.len()).unwrap_or(0);
-        s.answered = self.answered.load(Ordering::SeqCst);
+    /// The status of `unit`'s servers; for no unit, the service's own with all its servers.
+    pub(super) fn status(&self, unit: Option<&str>) -> Option<Status> {
+        let (fingerprint, instances, all) = match unit {
+            None => (self.fingerprint.clone(), self.instances.lock().ok()?.clone(), true),
+            Some(u) => {
+                let view = self.units.lock().ok()?.get(u).cloned().unwrap_or_default();
+                (view.fingerprint, view.instances, false)
+            }
+        };
+        let mut s = Status {
+            pid: self.pid,
+            root: self.root.clone(),
+            unit: unit.unwrap_or_default().to_owned(),
+            fingerprint,
+            servers: BTreeMap::new(),
+            failed: BTreeMap::new(),
+            loading: Vec::new(),
+            sessions: self.sessions.lock().map(|s| s.len()).unwrap_or(0),
+            answered: 0,
+            notes: Vec::new(),
+        };
+        for instance in &instances {
+            // the service's own status names each instance by its slot and, beside the root's, its folder
+            let named = |slot: &String| match all && !instance.folder.is_empty() {
+                true => format!("{slot} ({})", instance.folder),
+                false => slot.clone(),
+            };
+            s.answered += instance.answered.load(Ordering::SeqCst);
+            let Ok(view) = instance.view.lock() else { continue };
+            s.servers.extend(view.servers.iter().map(|(k, v)| (named(k), v.clone())));
+            s.failed.extend(view.failed.iter().map(|(k, v)| (named(k), v.clone())));
+            s.loading.extend(view.loading.iter().map(named));
+            s.notes.extend(view.notes.iter().filter(|n| !s.notes.contains(n)).cloned().collect::<Vec<_>>());
+        }
         Some(s)
     }
 }
 
 /// Serves each connection on a thread of its own, until the service stops.
-pub(super) fn accept(listener: &UnixListener, shared: &Arc<Shared>, jobs: &Sender<Job>) {
+pub(super) fn accept(listener: &UnixListener, shared: &Arc<Shared>, jobs: &Sender<HostJob>) {
     for conn in listener.incoming() {
         if shared.stopping.load(Ordering::SeqCst) {
             return;
@@ -60,7 +142,7 @@ pub(super) fn accept(listener: &UnixListener, shared: &Arc<Shared>, jobs: &Sende
 }
 
 /// Answers one JSON request per line, until the connection closes or a `relay` request makes it an LSP client's.
-fn serve(conn: UnixStream, shared: &Shared, jobs: &Sender<Job>) {
+fn serve(conn: UnixStream, shared: &Shared, jobs: &Sender<HostJob>) {
     let Ok(mut out) = conn.try_clone() else {
         return;
     };
@@ -72,20 +154,22 @@ fn serve(conn: UnixStream, shared: &Shared, jobs: &Sender<Job>) {
         line.clear();
         if reader.read_line(&mut line).map_or(true, |n| n == 0) {
             if let Some(session) = held {
-                answer(Request::Unregister { session }, shared, jobs, None);
+                answer(None, Request::Unregister { session }, shared, jobs, None);
             }
             return;
         }
         if line.trim().is_empty() {
             continue;
         }
-        let response = match serde_json::from_str::<Request>(&line) {
-            Ok(Request::Relay { language }) => return relay(reader, out, language, shared, jobs),
-            Ok(q) => {
-                if let Request::Register { session, held: true } = &q {
+        let response = match serde_json::from_str::<Addressed>(&line) {
+            Ok(Addressed { unit, request: Request::Relay { language } }) => {
+                return relay(reader, out, (unit, language), shared, jobs);
+            }
+            Ok(Addressed { unit, request }) => {
+                if let Request::Register { session, held: true } = &request {
                     held = Some(session.clone());
                 }
-                answer(q, shared, jobs, Some(&out))
+                answer(unit, request, shared, jobs, Some(&out))
             }
             Err(e) => Response::failed(Failure::Unreadable, format!("unreadable request: {e}")),
         };
@@ -97,12 +181,18 @@ fn serve(conn: UnixStream, shared: &Shared, jobs: &Sender<Job>) {
 
 /// An LSP client relayed to its language's server (06.133): once the service takes it, its messages go to the
 /// service until it closes.
-fn relay(mut reader: BufReader<UnixStream>, out: UnixStream, language: String, shared: &Shared, jobs: &Sender<Job>) {
+fn relay(
+    mut reader: BufReader<UnixStream>,
+    out: UnixStream,
+    (unit, language): (Option<String>, String),
+    shared: &Shared,
+    jobs: &Sender<HostJob>,
+) {
     static NEXT: AtomicU64 = AtomicU64::new(0);
     let client = NEXT.fetch_add(1, Ordering::SeqCst) + 1;
     let out = Arc::new(Mutex::new(out));
     let (tx, rx) = mpsc::channel();
-    if jobs.send(Job::RelayOpen(client, language, out.clone(), tx)).is_err() {
+    if jobs.send(HostJob::RelayOpen(client, unit, language, out.clone(), tx)).is_err() {
         return;
     }
     let Ok(response) = rx.recv() else {
@@ -111,16 +201,16 @@ fn relay(mut reader: BufReader<UnixStream>, out: UnixStream, language: String, s
     let taken = response.error.is_none();
     let written = out.lock().is_ok_and(|mut o| write_line(&mut *o, &json!(response)).is_ok());
     if !taken || !written {
-        let _ = jobs.send(Job::RelayGone(client));
+        let _ = jobs.send(HostJob::RelayGone(client));
         return;
     }
     while let Ok(Some(msg)) = read_frame(&mut reader) {
         shared.touch();
-        if jobs.send(Job::Relay(client, msg)).is_err() {
+        if jobs.send(HostJob::Relay(client, msg)).is_err() {
             return;
         }
     }
-    let _ = jobs.send(Job::RelayGone(client));
+    let _ = jobs.send(HostJob::RelayGone(client));
 }
 
 /// Whether the client of `conn` closed it: its asker stopped waiting.
@@ -132,31 +222,37 @@ fn closed(conn: &UnixStream) -> bool {
 
 /// Answers on the connection's thread what needs no server; hands the rest to the service, telling it when the
 /// asker on `conn` stops waiting (06.162).
-fn answer(req: Request, shared: &Shared, jobs: &Sender<Job>, conn: Option<&UnixStream>) -> Response {
+fn answer(
+    unit: Option<String>,
+    req: Request,
+    shared: &Shared,
+    jobs: &Sender<HostJob>,
+    conn: Option<&UnixStream>,
+) -> Response {
     shared.touch();
     let stopping = shared.stopping.load(Ordering::SeqCst);
     match req {
-        Request::Ping => Response { status: shared.status(), stopping, ..Response::default() },
+        Request::Ping => Response { status: shared.status(unit.as_deref()), stopping, ..Response::default() },
         Request::Register { session, .. } => {
             if let Ok(mut s) = shared.sessions.lock() {
                 s.insert(session);
             }
-            Response { status: shared.status(), stopping, ..Response::default() }
+            Response { status: shared.status(None), stopping, ..Response::default() }
         }
         Request::Unregister { session } => {
             let last = shared.sessions.lock().is_ok_and(|mut s| s.remove(&session) && s.is_empty());
             if last {
                 shared.stopping.store(true, Ordering::SeqCst);
-                let _ = jobs.send(Job::LastSessionLeft);
+                let _ = jobs.send(HostJob::LastSessionLeft);
             }
-            Response { status: shared.status(), stopping: last || stopping, ..Response::default() }
+            Response { status: shared.status(None), stopping: last || stopping, ..Response::default() }
         }
         req => {
             let stopped =
                 || Response { stopping: true, ..Response::failed(Failure::Stopping, "the type service is stopping") };
             let (tx, rx) = mpsc::channel();
             let gone = Arc::new(AtomicBool::new(false));
-            if jobs.send(Job::Ask(req, tx, gone.clone())).is_err() {
+            if jobs.send(HostJob::Ask(unit, req, tx, gone.clone())).is_err() {
                 return stopped();
             }
             loop {
