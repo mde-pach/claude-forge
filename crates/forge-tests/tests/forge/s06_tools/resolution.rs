@@ -99,7 +99,7 @@ fn declared_gg(rest: &[forge_tests::Value]) -> forge_tests::Value {
 const DECLARES_GG: &str = "[project]\nname = \"app\"\nversion = \"0\"\ndependencies = [\"gg\"]\n";
 
 #[test]
-fn s06_20_a_a_declared_project_entry_yields_nothing_where_the_unit_does_not_declare_the_tool() {
+fn s06_20_a_a_tool_installed_in_the_units_environment_is_the_projects_declared_or_not() {
     let p = with_tool(declared_gg(&[]));
     venv_with_gg(&p);
 
@@ -108,8 +108,7 @@ fn s06_20_a_a_declared_project_entry_yields_nothing_where_the_unit_does_not_decl
     let declared = p.check_all();
 
     // The bundled python pack is active too, and its type check fails on the made-up .venv: only `t` is judged.
-    undeclared.no_finding(RULE);
-    assert_note_starts(&undeclared, "missing-tool", "skipped: gg is not installed");
+    undeclared.exit(1).has_finding_at(RULE, "app.txt");
     declared.exit(1).has_finding_at(RULE, "app.txt");
 }
 
@@ -130,6 +129,33 @@ fn s06_20_b_a_declared_tool_its_environment_lacks_runs_from_the_next_entry_with_
         &run,
         "machine",
         "the project declares gg but its environment (.venv) does not have it; Forge's gg ",
+    );
+}
+
+#[test]
+fn s06_20_c_a_workspace_member_declares_what_its_project_root_declares() {
+    let p = with_tool(declared_gg(&[json!("path")]));
+    // the root declares gg, and its environment has it
+    venv_with_gg(&p);
+    p.file(
+        "pyproject.toml",
+        "[project]\nname = \"app\"\nversion = \"0\"\n\n[dependency-groups]\ndev = [\"gg\"]\n\n[tool.uv.workspace]\nmembers = [\"pkgs/a\"]\n",
+    );
+    // the member declares nothing; its own environment has the member installed, not gg
+    p.file("pkgs/a/pyproject.toml", "[project]\nname = \"a\"\nversion = \"0\"\n");
+    p.file("pkgs/a/setup.py", "from setuptools import setup\n\nsetup(name=\"a\", py_modules=[])\n");
+    p.file("pkgs/a/app.txt", "x\nTODO here\n");
+    p.uv(["venv", "--quiet", "--python", "3.12", "pkgs/a/.venv"]).run().success();
+    p.uv(["pip", "install", "--quiet", "--no-deps", "--python", "pkgs/a/.venv", "-e", "pkgs/a"]).run().success();
+    on_path(&p, "extra-bin", "gg", &real_git());
+
+    let run = p.check_all();
+
+    run.exit(1).has_finding_at(RULE, "pkgs/a/app.txt");
+    assert_note_starts(
+        &run,
+        "machine",
+        "the project declares gg but its environment (pkgs/a/.venv) does not have it; Forge's gg ",
     );
 }
 

@@ -260,9 +260,12 @@ fn substitutes_hold<'c>(facts: &ProjectFacts<'c>, judge: &Judge<'_, 'c>, unit: U
 
 /// The tools one of whose packages the unit declares, in any group (06.18, 06.20).
 fn declared(facts: &ProjectFacts<'_>, unit: UnitId) -> BTreeSet<String> {
+    // a workspace member's declarations are its own and its project root's (06.20)
+    let units = [unit, facts.units().get(unit).project_root()];
     let declares = |tool: &&Tool| {
         tool.packages.iter().any(|(ecosystem, package)| {
-            facts.deps(unit).of(ecosystem).is_some_and(|deps| deps.contains_key(&facts.normalise(ecosystem, package)))
+            let name = facts.normalise(ecosystem, package);
+            units.iter().any(|u| facts.deps(*u).of(ecosystem).is_some_and(|deps| deps.contains_key(&name)))
         })
     };
     facts.catalog().tools().filter(declares).map(|t| t.id.to_string()).collect()

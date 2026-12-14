@@ -473,14 +473,10 @@ impl<'w> ToolResolver<'w> {
         let mut pin_missing = None;
         for source in &spec.sources {
             let searched = match source {
-                SourceSpec::Project { declared: true, .. } if !unit.declares(spec) => {
-                    looked.push(Provenance::Repo);
-                    None
-                }
                 SourceSpec::Project { declared, runtime } => {
                     looked.push(Provenance::Repo);
                     let found = self.in_environment(unit, spec, runtime.as_deref(), nested);
-                    if found.is_none() && *declared {
+                    if found.is_none() && *declared && unit.declares(spec) {
                         *declared_missing = Some(Self::declared_missing(unit, spec));
                     }
                     found.map(Search::Found)

@@ -217,9 +217,10 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   the search path (06.23) when it runs, not when it resolves.
 - **06.19** A `project` entry yields only what 06.17 and 06.18 give. A tool with the source `[project]` and only a
   machine copy available resolves to `not-installed`.
-- **06.20** A `project` entry with `declared: true` yields nothing in a unit that does not declare the tool's package
-  in any group. When it yields nothing in a unit that declares it and a later entry resolves the tool, the
-  resolution carries the note (kind `machine`) `the project declares <tool> but <its environment (<where>) does not
+- **06.20** A tool installed in the unit's environment is the project's, whether or not a manifest declares it. A
+  unit declares a tool when its manifest or, for a workspace member, its project root's (03) names the tool's
+  package in any group. When a `project` entry with `declared: true` yields nothing in a unit that declares the tool
+  and a later entry resolves it, the resolution carries the note (kind `machine`) `the project declares <tool> but <its environment (<where>) does not
   have it | no environment of it was found>; Forge's <tool> <version> runs instead`, given once per run with the
   first finding or note of a rule that runs the tool in the unit.
 - **06.21** A tool whose `project` source names a `runtime` (`node`) is never launched (06.18) by an entry whose
@@ -811,7 +812,7 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 
 | Entry | Option | Meaning |
 |---|---|---|
-| `project` | `declared: true` | Yields nothing where the unit does not declare the tool's package (06.20). |
+| `project` | `declared: true` | Where the unit declares the tool's package and its environment lacks it, the note of 06.20. |
 | `project` | `runtime` | The runtime the tool runs on: never launched by an entry of another (06.21). |
 | `path` | `path_names` | Executable names to look for. Default: the id. |
 

@@ -83,7 +83,7 @@ pub enum RoleAnchor {
 pub enum SourceSpec {
     /// The project's environments.
     Project {
-        /// Whether it counts only where the unit declares the tool's package (06.20).
+        /// Whether, where the unit declares the tool's package and finds nothing here, the resolution says so (06.20).
         declared: bool,
         /// The runtime that launches it (`node`), if any.
         runtime: Option<String>,
