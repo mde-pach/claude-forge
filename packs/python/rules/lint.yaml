@@ -27,5 +27,10 @@ fix:
   apply: {tool: ruff, op: fix}
   reports: true
 tests:
-  match: [files: {example.py: "import os\n"}]
+  match:
+    - files: {example.py: "import os\n"}
+    # a project config that turns ruff's fixes on: a check reads, it never fixes (06.160)
+    - files:
+        pyproject.toml: "[project]\nname = \"app\"\nversion = \"0.1.0\"\n\n[tool.ruff]\nfix = true\n"
+        example.py: "import os\n"
   no_match: [files: {example.py: "X = 1\n"}]

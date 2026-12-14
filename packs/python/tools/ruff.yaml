@@ -35,8 +35,8 @@ versions:
         "format-files": [format, '{files}']
         "format-check": [format, --check]
         "format": [format, --stdin-filename, '{file}', '-']
-        "lint": [check, --output-format, text, '{files}']
-        "lint-json": [check, --output-format, json]
+        "lint": [check, --no-fix, --output-format, text, '{files}']
+        "lint-json": [check, --no-fix, --output-format, json]
         "lint-json-stdin": [check, --no-cache, --no-fix, --output-format, json, --stdin-filename, '{file}', '-']
         "rules": [rule, --all, --output-format, json]
         "settings": [check, --show-settings, '{args}']
@@ -49,12 +49,12 @@ versions:
         "format-files": [format, '{files}']
         "format-check": [format, --check]
         "format": [format, --stdin-filename, '{file}', '-']
-        "lint": [check, --output-format, concise, '{files}']
-        "lint-json": [check, --output-format, json]
+        "lint": [check, --no-fix, --output-format, concise, '{files}']
+        "lint-json": [check, --no-fix, --output-format, json]
         "lint-json-stdin": [check, --no-cache, --no-fix, --output-format, json, --stdin-filename, '{file}', '-']
         "rules": [rule, --all, --output-format, json]
         "settings": [check, --show-settings, '{args}']
-        "settings-warnings": [check, --exit-zero, --no-cache]
+        "settings-warnings": [check, --no-fix, --exit-zero, --no-cache]
     - from: "0.16.0"
       source: "ruff format --check on 0.15.0 and 0.16.0 (the formatter's diagnostics output)"
       ops:
@@ -62,12 +62,12 @@ versions:
         "format-files": [format, '{files}']
         "format-check": [format, --check, --output-format, concise]
         "format": [format, --stdin-filename, '{file}', '-']
-        "lint": [check, --output-format, concise, '{files}']
-        "lint-json": [check, --output-format, json]
+        "lint": [check, --no-fix, --output-format, concise, '{files}']
+        "lint-json": [check, --no-fix, --output-format, json]
         "lint-json-stdin": [check, --no-cache, --no-fix, --output-format, json, --stdin-filename, '{file}', '-']
         "rules": [rule, --all, --output-format, json]
         "settings": [check, --show-settings, '{args}']
-        "settings-warnings": [check, --exit-zero, --no-cache]
+        "settings-warnings": [check, --no-fix, --exit-zero, --no-cache]
 operations:
   "fix": {rest: true, files: many}
   "format-files": {rest: true, files: many}
