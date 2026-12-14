@@ -311,6 +311,7 @@ impl Service<'_> {
         };
         let launch = ServerLaunch {
             root: self.config.root.clone(),
+            folder: self.config.root.join(&self.config.folder),
             unit: self.config.unit.clone(),
             command: launched.command,
             server: launched.server,

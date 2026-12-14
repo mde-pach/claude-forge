@@ -27,6 +27,7 @@ use forge_services::types::client::{self, TypesClient};
 use forge_services::types::config::{self as types_config, TypesConfig, TypesInput};
 use forge_services::{Prepare, ServeTarget, ServeWorld, ServiceError};
 use forge_tools::provision::PinSource;
+use forge_tools::unit::UnitView;
 use forge_tools::{ToolResolver, ToolSpecs, ToolTable};
 use serde_json::Value;
 
@@ -155,10 +156,15 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
             }
         }
         let dir = facts.units().get(id).dir().to_owned();
+        // the project root's directory when the unit runs in its environments, else its own (06.124)
+        let project = facts.units().get(facts.units().get(id).project_root()).dir().to_owned();
+        let roots = |d: &str| self.units.at(d).environments().iter().map(|e| e.root.clone()).collect::<Vec<_>>();
+        let folder = if roots(&project) == roots(&dir) { project } else { dir.clone() };
         self.resolving(table, (id, &dir), |resolution| {
             let input = TypesInput {
                 root: self.root,
                 unit,
+                folder,
                 tools,
                 relayed: self.relayed(),
                 registry: self.registry,

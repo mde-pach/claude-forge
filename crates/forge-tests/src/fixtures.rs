@@ -337,15 +337,21 @@ pub fn ty_rule() -> Value {
     })
 }
 
-/// A Python project `shop` (`shop.py`, Python 3.12 or later; ruff and ty run there) with `files` written over it,
-/// committed, applied, and what apply wrote committed.
+/// A Python project `shop` (`shop.py`, Python 3.12 or later; ruff and ty run there: it declares ty, and uv's lock
+/// gives the environment apply creates) with `files` written over it, committed, applied, and what apply wrote
+/// committed.
 pub fn python_shop(files: &[(&str, &str)]) -> Project {
     let p = Project::new();
-    p.file("pyproject.toml", "[project]\nname = \"shop\"\nversion = \"0\"\nrequires-python = \">=3.12\"\n");
+    p.file(
+        "pyproject.toml",
+        "[project]\nname = \"shop\"\nversion = \"0\"\nrequires-python = \">=3.12\"\ndependencies = []\n\n\
+         [dependency-groups]\ndev = [\"ty\"]\n",
+    );
     p.file("shop.py", "def total(xs: list[int]) -> int:\n    return sum(xs)\n");
     for (path, text) in files {
         p.file(path, text);
     }
+    p.uv(["lock", "--quiet"]).run().success();
     p.commit("init");
     p.apply();
     p.commit("apply");

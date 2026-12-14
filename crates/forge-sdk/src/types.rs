@@ -353,6 +353,8 @@ pub struct ServedFile {
 pub struct ServerLaunch {
     /// The repository, absolute.
     pub root: PathBuf,
+    /// The one workspace folder it opens, absolute: its units' directory, never more (06.124).
+    pub folder: PathBuf,
     /// The unit, repository-relative.
     pub unit: String,
     /// The command line of the launch candidate that resolved (06.123).
@@ -418,20 +420,20 @@ pub trait Wire: Send + Sync {
 
 /// LSP's JSON-RPC 2.0. A server's own requests are answered as the hub answers them (06.135): each item of
 /// `workspace/configuration` from `configuration` by its section (none when absent), `workspace/workspaceFolders`
-/// with the root, any other with null.
+/// with the workspace folder, any other with null.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct JsonRpc {
     /// The answers to `workspace/configuration`, by section.
     pub configuration: serde_json::Map<String, Value>,
-    /// The repository: the one workspace folder.
-    pub root: PathBuf,
+    /// The one workspace folder (06.124).
+    pub folder: PathBuf,
 }
 
 impl JsonRpc {
-    /// The workspace folder of the repository.
+    /// The workspace folder.
     pub fn folder(&self) -> Value {
-        let name = self.root.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-        serde_json::json!({"uri": forge_core::file_uri::uri(&self.root), "name": name})
+        let name = self.folder.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+        serde_json::json!({"uri": forge_core::file_uri::uri(&self.folder), "name": name})
     }
 
     /// The result of the server's request `method`.

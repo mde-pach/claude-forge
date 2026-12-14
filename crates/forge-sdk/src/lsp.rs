@@ -34,11 +34,11 @@ impl Lsp {
         let server = &launch.server;
         let name = server.name.clone();
         let configuration = launch.settings.as_object().into_iter().flatten().map(|(k, v)| (k.clone(), v.clone()));
-        let wire = JsonRpc { configuration: configuration.collect(), root: launch.root.clone() };
+        let wire = JsonRpc { configuration: configuration.collect(), folder: launch.folder.clone() };
         let root = uri(&launch.root);
         let mut params = json!({
             "processId": std::process::id(),
-            "rootUri": root,
+            "rootUri": uri(&launch.folder),
             "workspaceFolders": [wire.folder()],
             "capabilities": {
                 "general": {"positionEncodings": ["utf-16"]},

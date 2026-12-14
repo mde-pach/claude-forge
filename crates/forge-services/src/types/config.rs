@@ -60,6 +60,9 @@ pub struct TypesConfig {
     pub root: PathBuf,
     /// The unit, repository-relative.
     pub unit: String,
+    /// The folder its servers open, repository-relative: its project root's directory when it runs in that
+    /// project's environment, else its own (06.124).
+    pub folder: String,
     /// Its servers, by slot: a language's (`serve.types.language`), or a server without code's tool (06.155).
     pub languages: BTreeMap<String, Language>,
     /// The slot each LSP language (`serve.lsp.languages`) is relayed to (06.133).
@@ -78,6 +81,8 @@ pub struct TypesInput<'a, 'w> {
     pub root: &'a Path,
     /// The unit, repository-relative.
     pub unit: &'a str,
+    /// The folder its servers open, repository-relative (06.124).
+    pub folder: String,
     /// The tools whose `serve.types` the unit's active rules ask.
     pub tools: Vec<&'a Tool>,
     /// The tools whose `serve.lsp` languages the project's MCP servers are given (06.141): their clients are
@@ -248,11 +253,12 @@ pub fn prepare(mut input: TypesInput<'_, '_>) -> Result<TypesConfig, PrepareErro
         covered.insert(slot.clone(), json!({"server": fp, "lazy": lazy}));
         languages.insert(slot, language);
     }
-    // not the unit: units whose servers are the same share one service (06.124)
-    let fingerprint = Fingerprint::of(&json!({"languages": covered, "relays": relays}));
+    // not the unit: units whose servers are the same and open the same folder share one service (06.124)
+    let fingerprint = Fingerprint::of(&json!({"languages": covered, "relays": relays, "folder": input.folder}));
     Ok(TypesConfig {
         root: input.root.to_path_buf(),
         unit: input.unit.to_owned(),
+        folder: input.folder,
         languages,
         relays,
         environment: input.environment_files,

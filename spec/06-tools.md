@@ -694,9 +694,11 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 #### The type service
 
 - **06.124** Units whose type services would run the same servers share one: the same commands, versions, rendered
-  configuration and initialization, layers and relays (its fingerprint, 06.121, which does not name the unit). The
-  members of a workspace with one environment share one service; packages with environments of their own have one
-  each. `forge serve types <unit>` prepares the unit's service: when one with its fingerprint answers on
+  configuration and initialization, layers, relays and folder (its fingerprint, 06.121, which does not name the unit).
+  A service's servers open one workspace folder, its `rootUri`: the directory of the unit's project root (spec 03)
+  when the unit runs in that project's environments, else the unit's own; never the repository above it. The
+  members of a workspace with one environment share one service, on the workspace's folder; packages with
+  environments of their own have one each, on their own folders. `forge serve types <unit>` prepares the unit's service: when one with its fingerprint answers on
   `<cache>/types/<repo-id>-<fingerprint>.sock` (`<fingerprint>`: its first 16 hex digits), it links the unit's
   address to it and exits; otherwise it serves on that socket and links the unit's address. A unit's address is
   `<cache>/types/<repo-id>-<unit id>.sock` (`<unit id>`: the first 8 hex digits of the sha256 of the unit's

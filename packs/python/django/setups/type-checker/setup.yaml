@@ -8,6 +8,9 @@ when:
     any:
       - dep: {ecosystem: pypi, name: [ty, mypy, pyright, basedpyright, pyre-check, pytype], in: [unit, project]}
       - packs: [python/mypy]
+      - files: {globs: [ty.toml, pyrightconfig.json], in: [unit, project]}
+      - key: {file: pyproject.toml, at: tool.ty}
+      - key: {file: pyproject.toml, at: tool.pyright}
 needs: {ecosystem: pypi, role: dev}
 actions:
   - add: {tool: mypy}

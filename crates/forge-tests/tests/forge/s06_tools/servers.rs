@@ -473,3 +473,42 @@ fn s06_133_b_an_lsp_client_starts_the_root_unit_s_type_service_when_none_answers
     assert_eq!(init["result"]["serverInfo"]["name"], "ty", "{init}");
     assert!(p.types_socket().is_some(), "the type service was started");
 }
+
+#[test]
+fn s06_124_d_a_projects_servers_open_its_folder_not_the_repository() {
+    // two projects side by side: a's service opens a/, so its ty indexes a's one file, not b's too
+    let p = Project::new();
+    p.pack(&Pack::new("t").rule(
+        "no-str-upper",
+        json!({
+            "description": "No upper() on strings.",
+            "scope": {"language": "python"},
+            "enforce": [{"ast-grep": {"rule": {"pattern": "$S.upper()"}, "where": {"S": {"type": {"name": "str"}}}}}],
+            "tests": {"match": [{"files": {"app.py": "x = 'a'.upper()\n"}}], "no_match": [{"files": {"app.py": "x = 1\n"}}]}
+        }),
+    ));
+    for unit in ["a", "b"] {
+        p.file(&format!("{unit}/pyproject.toml"), &format!("[project]\nname = \"{unit}\"\nversion = \"0\"\n"));
+        p.file(&format!("{unit}/app.py"), "x = 'a'.upper()\n");
+    }
+    p.commit("init");
+
+    let mut serve = p.serve(["types", "a"]);
+    serve.types_socket();
+    let logs = p.state_root().join(p.repo_id());
+    let mut log = String::new();
+    let indexed = forge_tests::files::wait_until(30, || {
+        log = fs::read_dir(&logs)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .filter(|e| e.file_name().to_string_lossy().starts_with("types-"))
+            .map(|e| fs::read_to_string(e.path()).unwrap_or_default())
+            .collect();
+        log.contains("Indexed ")
+    });
+    serve.stop();
+
+    assert!(indexed, "ty indexed nothing:\n{log}");
+    assert!(log.contains("Indexed 1 file(s)"), "ty opened more than a/:\n{log}");
+}

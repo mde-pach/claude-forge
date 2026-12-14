@@ -1,11 +1,14 @@
 description: "The project passes ty, with the project's environment and its [tool.ty] config."
 scope: {language: python}
-# where the project type-checks with ty (python/type-checker proposes it where it declares no type checker),
+# where the project type-checks with ty, declared or configured (python/type-checker proposes it where it declares no type checker),
 # in its environment: without one what the code imports is not there (forge status says so, forge apply
 # proposes the manager's sync from its lock)
 when:
-  dep: {ecosystem: pypi, name: ty, in: [unit, project]}
   environment: pypi
+  any:
+    - dep: {ecosystem: pypi, name: ty, in: [unit, project]}
+    - files: {globs: [ty.toml], in: [unit, project]}
+    - key: {file: pyproject.toml, at: tool.ty}
 enforce:
   - run:
       phase: typecheck
