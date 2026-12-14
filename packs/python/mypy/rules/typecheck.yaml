@@ -1,6 +1,9 @@
 description: "The project passes mypy, with the project's environment and its mypy config."
 scope: {language: python}
 replaces: [python/typecheck, python/ty]
+# no environment, no type check: what the code imports is not there (forge status says so, forge apply
+# proposes the manager's sync from its lock)
+when: {environment: pypi}
 enforce:
   - run:
       phase: typecheck
@@ -12,3 +15,5 @@ tests:
     - head: {pyproject.toml: "[project]\nname = \"x\"\nversion = \"0\"\n\n[tool.mypy]\npretty = true\nshow_column_numbers = true\nshow_error_end = true\nshow_error_context = true\nhide_error_codes = true\n"}
       files: {example.py: "def f() -> None:\n    x: int = \"one\"\n"}
   no_match: [files: {example.py: "x: int = 1\n"}]
+  # an environment to check with
+  deps: [{ecosystem: pypi, name: pytest, version: 9.2.0}]

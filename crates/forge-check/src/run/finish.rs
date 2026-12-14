@@ -10,7 +10,7 @@ use forge_packs::model::items::Phase;
 use super::{Check, Planned, RunResult, Steps};
 use crate::change::Coverage;
 use crate::exec::{Done, Job, Work};
-use crate::outcome::{Candidate, Origin, Part, Ran, RuleRun, RuleRunRecord};
+use crate::outcome::{Candidate, Origin, Part, Ran, RuleRun, RuleRunRecord, Skip};
 use crate::policy::{BaseComparison, Elsewhere, RunPolicy, Trigger, traits};
 use crate::settle::{Disposition, RunCandidates};
 
@@ -29,12 +29,16 @@ impl<'c> Check<'_, '_, 'c> {
         let mut runs = Vec::new();
         let mut rewrote = Vec::new();
         let mut formatted = Vec::new();
+        // 08.29: the type service's absence, said once per reason with the rules it skips
+        let mut untyped: BTreeMap<String, BTreeSet<RuleId>> = BTreeMap::new();
         for Planned { job, done, .. } in planned {
             let Some(mut done) = done else { continue };
             rewrote.extend(done.rewrote.iter().map(|r| r.path.clone()));
             formatted.append(&mut done.formatted);
             attribute(policy, coverage, &job, &mut done);
-            if let RuleRun::Skipped(skip) = &done.run
+            if let RuleRun::Skipped(Skip::NeedsTypeService(why)) = &done.run {
+                untyped.entry(why.clone()).or_default().insert(job.rule.id.clone());
+            } else if let RuleRun::Skipped(skip) = &done.run
                 && let Some(n) = skip.note(&job.rule.id)
             {
                 output.note(n);
@@ -54,6 +58,17 @@ impl<'c> Check<'_, '_, 'c> {
                 run: done.run,
                 notes: done.notes,
             });
+        }
+        for (why, rules) in untyped {
+            let rules: Vec<&str> = rules.iter().map(RuleId::as_str).collect();
+            output.note(Note::new(
+                NoteKind::NotEnforced,
+                format!(
+                    "not enforced: the type service is not available ({why}); the rules whose matches need it are not \
+                     checked: {}",
+                    rules.join(", ")
+                ),
+            ));
         }
         let checked: BTreeSet<RuleId> =
             records.iter().filter(|r| r.run.counts_as_checked()).map(|r| r.rule.clone()).collect();

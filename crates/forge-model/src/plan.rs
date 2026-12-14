@@ -468,7 +468,7 @@ impl<'f, 'c> Plan<'f, 'c> {
             .collect();
         let items: Vec<Item<'c>> = catalog
             .setups()
-            .map(|s| Item::new(Decidable::Setup, &s.id, &s.provenance, When::Plan(&s.when), &s.replaces))
+            .map(|s| Item::new(Decidable::Setup, &s.id, &s.provenance, When::Run(&s.when), &s.replaces))
             .collect();
         let setups = catalog
             .setups()
@@ -609,7 +609,7 @@ struct Item<'c> {
     replaces: Vec<Decidable>,
 }
 
-/// An item's condition: rules and policies are judged at run time, capabilities and setups at plan time.
+/// An item's condition: rules, policies and setups are judged at run time, capabilities at plan time.
 #[derive(Clone, Copy)]
 enum When<'c> {
     Plan(&'c Condition<PlanTime>),
@@ -776,12 +776,13 @@ impl<'c> Placer<'_, 'c> {
 /// For each tool a `configured` atom of a norm or setup names, the units the project configures it for (06.56).
 fn configured_tools<'c>(facts: &ProjectFacts<'c>, tools: &dyn ToolConfigs) -> BTreeMap<ToolId, BTreeSet<UnitId>> {
     let catalog = facts.catalog();
-    let conditions = catalog
+    let setups = catalog
         .setups()
         .flat_map(|s| std::iter::once(&s.when).chain(s.actions.iter().map(|a| &a.when)))
-        .chain(catalog.packs().flat_map(|p| p.norms.iter().map(|n| &n.when)));
-    let named: BTreeSet<&ToolId> = conditions
-        .flat_map(|c| c.atoms())
+        .flat_map(|c| c.atoms());
+    let norms = catalog.packs().flat_map(|p| p.norms.iter().flat_map(|n| n.when.atoms()));
+    let named: BTreeSet<&ToolId> = setups
+        .chain(norms)
         .filter_map(|a| match a {
             forge_packs::model::condition::Atom::Configured(tools) => Some(tools.iter()),
             _ => None,

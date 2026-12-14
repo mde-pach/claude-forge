@@ -1082,8 +1082,8 @@ impl SetupStep {
 pub struct SetupAction {
     /// Its id, if later actions or `keys` enforcements name it.
     pub id: Option<ActionId>,
-    /// Where it applies, at plan time (may name rules).
-    pub when: Condition<Plan>,
+    /// Where it applies (may name rules; its run atoms are judged on this machine when it is proposed).
+    pub when: Condition<Run>,
     /// Actions it runs after.
     pub after: Vec<ActionId>,
     /// One line: what it does.
@@ -1107,8 +1107,8 @@ pub struct Setup {
     pub title: String,
     /// Its order among setups (lower first).
     pub order: i64,
-    /// Where it applies, at plan time (may name rules).
-    pub when: Condition<Plan>,
+    /// Where it applies (may name rules; its run atoms are judged on this machine when it is proposed).
+    pub when: Condition<Run>,
     /// Why it is offered.
     pub why: Option<String>,
     /// Its actions, never empty.

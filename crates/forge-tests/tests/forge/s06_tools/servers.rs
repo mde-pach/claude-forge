@@ -34,6 +34,41 @@ fn typed_project() -> Project {
 }
 
 #[test]
+fn s06_123_b_a_type_server_whose_package_is_not_installed_says_so_once_for_its_rules() {
+    // the lock gives TypeScript's version; nothing is installed here
+    let p = Project::new();
+    let typed = |name: &str| {
+        json!({
+            "description": format!("No {name}() on strings."),
+            "scope": {"language": "typescript"},
+            "enforce": [{"ast-grep": {"rule": {"pattern": format!("$S.{name}()")}, "where": {"S": {"type": {"name": "string"}}}}}],
+            "tests": {"match": [{"files": {"a.ts": format!("export const x = 'a'.{name}();\n")}}], "no_match": [{"files": {"a.ts": "export const x = 1;\n"}}]}
+        })
+    };
+    p.pack(&Pack::new("t").rule("no-upper", typed("toUpperCase")).rule("no-lower", typed("toLowerCase")));
+    p.file("package.json", r#"{"name": "app", "version": "0.0.0", "devDependencies": {"typescript": "7.0.2"}}"#);
+    p.file(
+        "package-lock.json",
+        r#"{"name": "app", "version": "0.0.0", "lockfileVersion": 3, "requires": true, "packages": {"": {"name": "app", "version": "0.0.0", "devDependencies": {"typescript": "7.0.2"}}, "node_modules/typescript": {"version": "7.0.2", "dev": true}}}"#,
+    );
+    p.file("tsconfig.json", r#"{"compilerOptions": {"strict": true, "noEmit": true}}"#);
+    p.file("a.ts", "export const x = 'a'.toUpperCase();\nexport const y = 'a'.toLowerCase();\n");
+    p.commit("init");
+
+    let run = p.check_all();
+
+    let notes = run.notes();
+    let typed: Vec<&str> = notes
+        .iter()
+        .filter_map(|n| n["text"].as_str())
+        .filter(|t| t.contains("type service is not available"))
+        .collect();
+    assert_eq!(typed.len(), 1, "{notes:#?}");
+    assert!(typed[0].contains("node_modules/typescript") && typed[0].contains("checked: t/no-lower, t/no-upper"), "{}", typed[0]);
+    assert!(!notes.iter().any(|n| n["text"].as_str().is_some_and(|t| t.contains("JavaScript runtime"))), "{notes:#?}");
+}
+
+#[test]
 fn s06_119_servers_off_starts_no_server_and_status_says_disabled() {
     let p = typed_project();
     p.env("FORGE_SERVERS", "off");

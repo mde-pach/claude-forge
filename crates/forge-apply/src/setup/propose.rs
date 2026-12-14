@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use forge_core::ids::SetupId;
-use forge_model::{Plan, ProjectFacts, UnitId};
+use forge_model::{Judge, Plan, ProjectFacts, UnitId};
 use forge_packs::ids::ActionId;
 use forge_packs::model::items::{NeedRole, Setup, SetupAction, SetupStep};
 use forge_packs::model::setup::IgnoreEdit;
@@ -218,6 +218,7 @@ impl Proposing<'_> {
     fn unit<'c>(
         &mut self,
         plan: &Plan<'_, 'c>,
+        judge: &Judge<'_, 'c>,
         setup: &'c Setup,
         unit: UnitId,
         runner: &dyn SetupRunner,
@@ -227,7 +228,7 @@ impl Proposing<'_> {
         let unit_files = |role: &str| role_files(facts, unit, role);
         let mut made: BTreeSet<&ActionId> = BTreeSet::new();
         for action in &setup.actions {
-            let when = action.when.is_always() || plan.judge().eval(&action.when, unit).holds();
+            let when = action.when.is_always() || judge.eval(&action.when, unit).holds();
             if !when || !action.after.iter().all(|a| made.contains(a)) {
                 continue;
             }
@@ -272,29 +273,32 @@ fn waiting(setup: &Setup, packages: &[DevPackage]) -> String {
 /// The open setups of a project plan, in `order` then id (05.69), each computed on the repository as it is: after
 /// accepting one, the caller proposes again from the new state ([`propose_again`]).
 /// Each written file is as `format` leaves it (10.13).
-pub fn propose(
-    plan: &Plan<'_, '_>,
+pub fn propose<'c>(
+    plan: &Plan<'_, 'c>,
+    judge: &Judge<'_, 'c>,
     actual: &Actual,
     runner: &dyn SetupRunner,
     format: &dyn Format,
 ) -> (Vec<SetupProposal>, Vec<String>) {
-    proposals(plan, actual, runner, format, None)
+    proposals(plan, judge, actual, runner, format, None)
 }
 
 /// `setup` proposed again on the repository as it is now (05.74: an accepted setup before it changed its files);
 /// `None` when it has nothing left to do or cannot be proposed.
-pub fn propose_again(
-    plan: &Plan<'_, '_>,
+pub fn propose_again<'c>(
+    plan: &Plan<'_, 'c>,
+    judge: &Judge<'_, 'c>,
     setup: &SetupId,
     actual: &Actual,
     runner: &dyn SetupRunner,
     format: &dyn Format,
 ) -> Option<SetupProposal> {
-    proposals(plan, actual, runner, format, Some(setup)).0.pop()
+    proposals(plan, judge, actual, runner, format, Some(setup)).0.pop()
 }
 
-fn proposals(
-    plan: &Plan<'_, '_>,
+fn proposals<'c>(
+    plan: &Plan<'_, 'c>,
+    judge: &Judge<'_, 'c>,
     actual: &Actual,
     runner: &dyn SetupRunner,
     format: &dyn Format,
@@ -315,8 +319,10 @@ fn proposals(
             Proposing { overlay, what: Vec::new(), whys: Vec::new(), commands: Vec::new(), waiting: Vec::new() };
         let before = notes.len();
         // 05.69: only where its own `when` holds; holding at the root does not carry it to the other units
-        for unit in at.units(plan.facts().units()).filter(|u| planned.placement.holds_in(*u)) {
-            notes.extend(proposing.unit(plan, setup, unit, runner).err());
+        // its run atoms (an environment found, 03) judged on this machine
+        let holds = |u: &UnitId| planned.placement.holds_in(*u) && judge.eval(&setup.when, *u).holds();
+        for unit in at.units(plan.facts().units()).filter(holds) {
+            notes.extend(proposing.unit(plan, judge, setup, unit, runner).err());
         }
         if notes.len() > before {
             continue;

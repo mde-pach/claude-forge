@@ -39,6 +39,8 @@ pub(crate) struct Sources<'a, 'f, 'c> {
     pub(crate) audits: &'a crate::audit::Audits,
     /// Each unit's environment (03.70).
     pub(crate) environments: Vec<String>,
+    /// This machine, its units' environments found: what judges run atoms.
+    pub(crate) machine: &'a crate::wiring::WithEnvironments<'a>,
 }
 
 /// A verdict's deciding atoms, in one line (03.11): `<atom>: <what was seen>; …`.
@@ -91,6 +93,7 @@ pub(crate) fn atom_text(atom: &Atom) -> String {
             None => var.clone(),
         },
         Atom::LocalFile { file, .. } => file.clone(),
+        Atom::Environment(e) => e.to_string(),
     };
     format!("{} {arg}", atom.kind().as_str())
 }

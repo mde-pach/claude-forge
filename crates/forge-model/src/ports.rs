@@ -147,6 +147,12 @@ pub trait Machine {
     /// The bytes of a file of the checkout, whether git ignores it or not (`local_file`); `path` is
     /// repository-relative.
     fn read_local(&self, path: &str) -> Option<Vec<u8>>;
+
+    /// Whether the unit at `unit` (repository-relative) has an environment of `ecosystem` here (03.66, the
+    /// `environment` atom); `None` where this machine's environments are not known yet (while they are found).
+    fn environment(&self, _unit: &str, _ecosystem: &str) -> Option<bool> {
+        None
+    }
 }
 
 /// This machine: its environment snapshot and the checkout's directory.

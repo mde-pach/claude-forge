@@ -321,7 +321,8 @@ setup is decided `off` in `forge.yaml` with the person's reason.
   `when` holds in that unit (judged per unit, like every item; holding at the root does not open it in
   the other units, since it writes their files), and at least one of its actions has
   something to do there; an action with nothing to do is left out of the
-  proposal.
+  proposal. A setup's and an action's `when` are judged on this machine when apply proposes them: their run atoms
+  (`environment`, `env`, `local_file`) answer there.
 - **05.68** A rule a person decided `personal` counts as not active in a setup's `when`.
 - **05.69** Open setups are proposed in `order`, then id; each is made from the repository as earlier
   setups left it.

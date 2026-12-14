@@ -37,7 +37,7 @@ pub(super) fn capability(id: CapabilityId, f: &Found, w: wc::CapabilityFile, ctx
 pub(super) fn setup(id: SetupId, (f, w): (&Found, ws::SetupFile), env: &Env<'_>, ctx: &mut Ctx<'_>) -> Option<Setup> {
     let file = &f.file.file;
     let here = Here { owner: &f.owner, file, env };
-    let when = ctx.plan(w.when.as_ref(), file, "/when".into(), Site::Setup);
+    let when = ctx.run(w.when.as_ref(), file, "/when".into(), Site::Setup);
     let mut seen: BTreeSet<ActionId> = BTreeSet::new();
     let actions = w
         .actions
@@ -98,7 +98,7 @@ fn setup_action(
             _ => ctx.issues.error(file, format!("{p}/after/{j}"), format!("no earlier action is named {x}")),
         }
     }
-    let when = ctx.plan(a.when.as_ref(), file, ptr(&p, "when"), Site::SetupAction);
+    let when = ctx.run(a.when.as_ref(), file, ptr(&p, "when"), Site::SetupAction);
     let step = setup_step(a, &p, (here, f), ctx)?;
     Some(SetupAction { id, when, after, what: a.what.clone(), why: a.why.clone(), failed: a.failed.clone(), step })
 }

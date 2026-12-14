@@ -224,6 +224,9 @@ fn node(c: &w::Condition, at: &At<'_>, names: &Names, issues: &mut Issues) -> Op
     add(o, at.sub("configured"), issues, |at, issues| {
         names.all_at(c.configured.as_ref()?, at, issues).map(Atom::Configured)
     });
+    add(o, at.sub("environment"), issues, |at, issues| {
+        names.at(c.environment.as_ref()?, at, issues).map(Atom::Environment)
+    });
     if let Some(e) = &c.env {
         let at = at.sub("env");
         let matches = optional_pattern(e.matches.as_deref(), &at.sub("matches"), issues).ok()?;

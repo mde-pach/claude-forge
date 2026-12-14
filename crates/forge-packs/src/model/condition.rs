@@ -276,6 +276,8 @@ pub enum Atom {
     Rules(Vec<RuleId>),
     /// The project configures one of the tools for the unit (06.56, setup and norm sites only).
     Configured(Vec<ToolId>),
+    /// The unit's environment of that ecosystem is found on this machine (03.66; run time).
+    Environment(EcosystemId),
     /// The environment variable is set, not empty, and matches (run time).
     Env {
         /// The variable.
@@ -298,7 +300,7 @@ impl Atom {
     /// When the atom is judged.
     pub fn time(&self) -> EvalTime {
         match self {
-            Atom::Env { .. } | Atom::LocalFile { .. } => EvalTime::Run,
+            Atom::Env { .. } | Atom::LocalFile { .. } | Atom::Environment(_) => EvalTime::Run,
             Atom::Fact { time, .. } => *time,
             _ => EvalTime::Plan,
         }
@@ -322,6 +324,7 @@ impl Atom {
             Atom::Configured(_) => AtomKind::Configured,
             Atom::Env { .. } => AtomKind::Env,
             Atom::LocalFile { .. } => AtomKind::LocalFile,
+            Atom::Environment(_) => AtomKind::Environment,
         }
     }
 }
@@ -360,6 +363,8 @@ pub enum AtomKind {
     Env,
     /// `local_file` (run).
     LocalFile,
+    /// `environment` (run).
+    Environment,
 }
 
 impl AtomKind {
@@ -423,18 +428,17 @@ impl Site {
     /// When the site's condition is judged.
     pub fn time(self) -> EvalTime {
         match self {
-            Site::Rule | Site::Enforcement | Site::Substitute | Site::Reader | Site::Signal | Site::Environment => {
-                EvalTime::Run
-            }
-            Site::Pack
-            | Site::Norm
-            | Site::Capability
-            | Site::Catalogue
-            | Site::Policy
+            Site::Rule
+            | Site::Enforcement
+            | Site::Substitute
+            | Site::Reader
+            | Site::Signal
+            | Site::Environment
             | Site::Setup
-            | Site::SetupAction
-            | Site::Expose
-            | Site::Library => EvalTime::Plan,
+            | Site::SetupAction => EvalTime::Run,
+            Site::Pack | Site::Norm | Site::Capability | Site::Catalogue | Site::Policy | Site::Expose | Site::Library => {
+                EvalTime::Plan
+            }
         }
     }
 
@@ -444,6 +448,8 @@ impl Site {
             AtomKind::Rules | AtomKind::Configured => matches!(self, Site::Norm | Site::Setup | Site::SetupAction),
             AtomKind::Packs | AtomKind::Roles => !matches!(self, Site::Signal | Site::Environment | Site::Library),
             AtomKind::Facts => self != Site::Library,
+            // what environment entries find: their own `when` and the signals they read cannot ask it
+            AtomKind::Environment => !matches!(self, Site::Signal | Site::Environment | Site::Library),
             _ => true,
         }
     }

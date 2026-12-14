@@ -1,6 +1,7 @@
 # pnpm, the project's package manager, found on PATH (§16). Forge asks two things of it, for
 # `typescript/pnpm/lock-sync`: is pnpm-lock.yaml in sync with the package.json files
-# (`lock-check`), and bring it in sync (`lock`), both without linking node_modules. The pnpm policy checks (allow-builds, catalog, overrides,
+# (`lock-check`), and bring it in sync (`lock`), both without linking node_modules; and `sync`:
+# make node_modules what the lock says, never changing the lock. The pnpm policy checks (allow-builds, catalog, overrides,
 # workspace-protocol, settings-location) read files with Forge's own helpers and never run
 # pnpm. What changed between releases, for that:
 #
@@ -16,6 +17,10 @@
 #   not downloaded. Only pnpm-lock.yaml is updated", `pnpm install --help`; verified on 8.15.1:
 #   an added dependency lands in the lock, no node_modules, no lifecycle script), with
 #   `--ignore-scripts` on every covered release. It is not asked where `lock-check` cannot run.
+# - `sync`: `install --frozen-lockfile` on every covered release (pnpm.io/cli/install,
+#   --frozen-lockfile: "pnpm doesn't generate a lockfile and fails to install if the lockfile is
+#   out of sync with the manifest / an update is needed or no lockfile is present"). It is a real
+#   install (lifecycle scripts run). The 8.6.12 fix above is about `--lockfile-only` with it.
 # - The oldest covered release is 8.0.0 (pnpm 7 and older are end of life and behave as 8.0.0
 #   here). pnpm 8.0.0–8.3.0 cannot reach the registry on Node.js 20+ (ERR_INVALID_THIS, fixed
 #   in 8.3.1, #6424); irrelevant since that range cannot lock-check anyway.
@@ -54,13 +59,16 @@ versions:
       ops:
         "lock": [install, --lockfile-only, --ignore-scripts]
         "lock-check":
+        "sync": [install, --frozen-lockfile]
     - from: "8.6.12"
       source: "pnpm/CHANGELOG.md 8.6.12 (#6913)"
       ops:
         "lock": [install, --lockfile-only, --ignore-scripts]
         "lock-check": [install, --frozen-lockfile, --lockfile-only]
+        "sync": [install, --frozen-lockfile]
 operations:
   "lock": {rest: true}
   "lock-check": {rest: true}
+  "sync": {rest: true}
 usage: {exit: [1, 2], pattern: "(ERROR[^A-Za-z]{1,8}Unknown options?: |^For more information, try .--help.)"}
 errors: {stream: stdout, lines: 'ERR_PNPM_'}

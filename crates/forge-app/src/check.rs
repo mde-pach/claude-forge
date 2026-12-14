@@ -13,7 +13,6 @@ use forge_core::ids::RuleId;
 use forge_core::output::{Finding, Location, Note, NoteKind};
 use forge_core::world::env::Caller;
 use forge_core::world::home::RepoId;
-use forge_model::ports::ThisMachine;
 use forge_model::{Decisions, Plan};
 use forge_packs::ids::PackId;
 use forge_tools::ToolResolver;
@@ -25,7 +24,7 @@ use crate::exit::{AppError, Exit};
 use crate::project::{Loaded, PROJECT_FILE, Target};
 use crate::servers::ProjectServers;
 use crate::status::pretty;
-use crate::wiring::{FactsUnits, ToolBase, machine};
+use crate::wiring::{FactsUnits, ToolBase, WithEnvironments, machine};
 
 /// What `forge check` runs on (`--changed`, `--since`, `--all` exclude each other).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -138,7 +137,8 @@ pub(crate) struct Checker<'a, 'f, 'c> {
     pub(crate) resolver: &'a ToolResolver<'a>,
     /// The units, as forge-tools resolves in them.
     pub(crate) units: &'a FactsUnits,
-    machine: &'a ThisMachine<'a>,
+    /// This machine, its units' environments found.
+    pub(crate) machine: &'a WithEnvironments<'a>,
     /// The level's base: the repository root, or the user level's directory.
     pub(crate) root: &'a Path,
 }
@@ -165,6 +165,7 @@ pub(crate) fn ready<R>(
     let resolver = tools.resolver(net);
     let here = machine(world, level.root);
     let units = FactsUnits::of(level.plan, level.root, &here, ctx, tools.kept());
+    let here = WithEnvironments { here, units: &units };
     let out = f(&Checker {
         ctx,
         plan: level.plan,

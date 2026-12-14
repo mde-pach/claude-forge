@@ -46,12 +46,15 @@ pub(crate) struct Analysis<'a, 'f, 'c> {
     pub(crate) runner: &'a AppSetupRunner<'a, 'f, 'c>,
     /// What formats the files setups write.
     format: &'a Formatters<'a, 'a>,
+    /// This machine, which judges run atoms (the setups', 05.67; the report's).
+    pub(crate) machine: &'a crate::wiring::WithEnvironments<'a>,
 }
 
 impl Analysis<'_, '_, '_> {
     /// `setup` proposed again on the files as they are now, after an accepted setup changed them (05.74).
     pub(crate) fn propose_again(&self, setup: &SetupId) -> Option<SetupProposal> {
-        propose_again(self.plan, setup, &Actual::new(self.loaded.bases.clone()), self.runner, self.format)
+        let judge = self.plan.judge_at_run(self.machine);
+        propose_again(self.plan, &judge, setup, &Actual::new(self.loaded.bases.clone()), self.runner, self.format)
     }
 }
 
@@ -92,7 +95,8 @@ pub(crate) fn analyse<R>(
             registry: ctx.registry,
             table: Mutex::new(ToolTable::new()),
         };
-        let (setups, setup_notes) = propose(plan, &Actual::new(loaded.bases.clone()), &runner, &format);
+        let judge = plan.judge_at_run(c.machine);
+        let (setups, setup_notes) = propose(plan, &judge, &Actual::new(loaded.bases.clone()), &runner, &format);
         f(Analysis {
             ctx,
             loaded,
@@ -106,6 +110,7 @@ pub(crate) fn analyse<R>(
             setup_notes,
             runner: &runner,
             format: &format,
+            machine: c.machine,
         })
     })?
 }

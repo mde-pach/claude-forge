@@ -211,6 +211,7 @@ Combinators: `all: [Condition]`, `any: [Condition]`, `not: Condition`. A mapping
 | `configured` | list of tool id | plan | The project configures one of the tools for the unit: a config location of it (06.56) is found in the unit's directory or one above it; Forge's own layer does not count. Allowed only where `rules` is. |
 | `env` | `{var, matches?: regex}` | run | The variable is set, not empty, and its value matches. |
 | `local_file` | `{file, pattern?: regex}` | run | The file exists on this machine (git may ignore it) and a line matches. |
+| `environment` | ecosystem id | run | The unit's environment of that ecosystem is found on this machine (03.66). Not allowed in a signal's, an environment entry's or a library entry's `when`. |
 
 `files`, `content`, `key`, `dep` and `local_file` take `in: [unit | project]` (default `[unit]`): the places looked in, in order; `unit` is the unit, `project` its project root. `files` takes it in its map form, `files: {globs: [glob], in: [unit | project]}`. `key` reads its file in its `format`, else the format its extension names (`toml`, `json`, `jsonc`, `yaml`, `ini`); a file with neither is refused at load.
 
@@ -222,8 +223,8 @@ Combinators: `all: [Condition]`, `any: [Condition]`, `not: Condition`. A mapping
 | norm `when` | plan | run atoms |
 | capability `when` | plan | run atoms |
 | policy `when` | plan | run atoms |
-| setup `when` | plan | run atoms |
-| setup action `when` (05) | plan | run atoms |
+| setup `when` | run (apply, 05.67) | — |
+| setup action `when` (05) | run (apply, 05.67) | — |
 | `provision.expose.when` (06.101) | plan | run atoms |
 | rule `when` | run | — |
 | enforcement `when` (04.76) | run | — |

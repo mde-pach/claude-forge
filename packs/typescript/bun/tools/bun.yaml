@@ -6,7 +6,8 @@
 # What Forge asks of it: `lock-check` and `lock` (typescript/bun/lock-sync: is bun.lock in sync
 # with the package.json files, and bring it in sync, without installing) and `test-files`
 # (typescript/bun/test: `bun test ./a.test.ts …`, the paths prefixed with ./ so bun takes them
-# as files, not name filters). What changed:
+# as files, not name filters), and `sync` (`bun install --frozen-lockfile`: node_modules made
+# from the lock, the lock never changed). What changed:
 #
 # - `bun install --frozen-lockfile` fails on a stale lock with `error: lockfile had changes,
 #   but lockfile is frozen` (exit 1) from 1.0.0 on, with the binary bun.lockb as with the text
@@ -14,7 +15,7 @@
 #   `--save-text-lockfile`; bun.com/blog/bun-v1.2: "a new text-based lockfile: bun.lock", the
 #   default from 1.2.0, verified): the lock format changes nothing here. But it is a real
 #   install: on a lock in sync it writes node_modules and runs the project's lifecycle scripts,
-#   which a check must not do.
+#   which a check must not do. That real install is `sync`, on every covered release.
 # - 1.1.43 added `--lockfile-only` (bun.com/blog/bun-v1.1.43: "New: `--lockfile-only` option
 #   for bun install", oven-sh/bun#16143): it resolves and writes the lock, and installs nothing.
 #   With `--frozen-lockfile` it fails on a stale lock as above and writes nothing (verified on
@@ -55,6 +56,7 @@ versions:
       ops:
         "lock":
         "lock-check":
+        "sync": [install, --frozen-lockfile]
         "test-files":
         "text-lock":
     - from: "1.0.16"
@@ -63,6 +65,7 @@ versions:
       ops:
         "lock":
         "lock-check":
+        "sync": [install, --frozen-lockfile]
         "test-files": [test]
         "text-lock":
     - from: "1.1.43"
@@ -70,11 +73,13 @@ versions:
       ops:
         "lock": [install, --lockfile-only, --ignore-scripts]
         "lock-check": [install, --frozen-lockfile, --lockfile-only]
+        "sync": [install, --frozen-lockfile]
         "test-files": [test]
         "text-lock": [install, --save-text-lockfile, --frozen-lockfile, --lockfile-only]
 operations:
   "lock": {rest: true}
   "lock-check": {rest: true}
+  "sync": {rest: true}
   "test-files": {rest: true}
   "text-lock": {rest: true}
 usage: {exit: [1], pattern: "^error: bun [a-z]+ has no .* flag"}

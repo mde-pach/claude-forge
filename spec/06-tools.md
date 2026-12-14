@@ -683,7 +683,9 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   the dialect of spec 03, hidden names included), each matching within one name: the first existing match, in name order, is the file. A `tool` candidate is available when its tool resolves (and its `file`
   exists in the install). A `project` candidate is available when its file exists and its `version` condition holds
   on the project's installed package. A `script` candidate is available when the package's file exists and a runtime
-  tool in `runtimes` resolves. When no candidate is available, the server is `failed` with its `missing` text.
+  tool in `runtimes` resolves. When no candidate is available, the server is `failed` with its `missing` text; when
+  the type service's `package` is not installed here (a version the lock gives, no package directory), with the
+  package's `missing` text instead: that, not a runtime, is what is missing.
 
 #### The type service
 

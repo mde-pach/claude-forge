@@ -69,6 +69,7 @@ pub(crate) fn report_of(a: &Analysis<'_, '_, '_>, hooks: HookNotes, audits: &cra
         notes: extra_notes(a, hooks),
         audits,
         environments: a.runner.units.environment_lines(),
+        machine: a.machine,
     })
 }
 

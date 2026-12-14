@@ -336,6 +336,26 @@ pub(crate) fn machine<'a>(world: &'a World, root: &'a Path) -> ThisMachine<'a> {
     ThisMachine::new(&world.env, root)
 }
 
+/// This machine once the units' environments are found: it also answers the `environment` atom (03.66).
+pub(crate) struct WithEnvironments<'a> {
+    pub(crate) here: ThisMachine<'a>,
+    pub(crate) units: &'a FactsUnits,
+}
+
+impl Machine for WithEnvironments<'_> {
+    fn env(&self, var: &str) -> Option<String> {
+        self.here.env(var)
+    }
+
+    fn read_local(&self, path: &str) -> Option<Vec<u8>> {
+        self.here.read_local(path)
+    }
+
+    fn environment(&self, unit: &str, ecosystem: &str) -> Option<bool> {
+        Some(self.units.at(unit).environments.iter().any(|e| e.ecosystem == ecosystem))
+    }
+}
+
 /// The tool table's answer to whether a tool is configured for a unit (06.20, 04.47), as the plan asks it:
 /// a tool forge-tools refuses or does not know counts as configured, so the plan places it and the run reports it.
 pub struct ToolsConfigured<'a> {

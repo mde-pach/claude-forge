@@ -4,7 +4,7 @@
 
 use std::collections::BTreeMap;
 
-use forge_tools::serve::Launchable;
+use forge_tools::serve::{Launchable, NoLaunch};
 use std::path::{Path, PathBuf};
 
 use forge_core::glob::Globs;
@@ -125,10 +125,12 @@ fn language(
         let entry = types
             .server_for(package.installed.as_ref().map(Version::major))
             .ok_or_else(|| declared.map(|p| p.missing.clone()).unwrap_or_default())?;
-        let launchable = input
-            .resolution
-            .choose(&entry.run, &package, &types.runtimes)
-            .map_err(|no| unavailable(no, &entry.missing, package.installed.as_ref()))?;
+        // 06.123: nothing launches where the package is not installed here (its version the lock's): that is the cause
+        let not_here = |no: NoLaunch| match (declared, &package.dir, no) {
+            (Some(p), None, NoLaunch::Missing) => p.missing.clone(),
+            (_, _, no) => unavailable(no, &entry.missing, package.installed.as_ref()),
+        };
+        let launchable = input.resolution.choose(&entry.run, &package, &types.runtimes).map_err(not_here)?;
         // the values its templates may name (06.150, 06.152): its unit's environment's, its provided ones, the files
         // its `paths` name, and Forge's layer of its configuration (06.45), named by the layer's text too, so a new
         // layer is a new server

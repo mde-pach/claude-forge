@@ -4,14 +4,20 @@
 #
 # What Forge asks of it: `lock-check` (python/uv/lock-sync: `uv lock --check`), `build-wheel`
 # (python/library/py-typed: `uv build --wheel --quiet -o <dir>`) and `run-python`
-# (python/library/py-typed: `uv run --no-project --quiet python -I -c <code> <args>`). What
-# changed between releases (astral-sh/uv changelogs/0.x.md):
+# (python/library/py-typed: `uv run --no-project --quiet python -I -c <code> <args>`), and `sync`
+# (`uv sync --frozen`: the project's environment made exactly from uv.lock, the lock never
+# changed). What changed between releases (astral-sh/uv changelogs/0.x.md):
 #
 # - 0.3.0 made the project interface (`uv lock`, `uv run`, uv.lock) stable (changelogs/0.3.x.md
 #   0.3.0: "the interfaces are stable and ready for production-use"); `uv lock --locked` fails
 #   on a stale lock there. 0.2.x had it behind preview with another lock format: 0.3.0 is the
 #   oldest covered release. `uv run --no-project` exists since 0.2.32 ("Add `--no-workspace`
 #   and `--no-project` in lieu of `--isolated`").
+# - `uv sync --frozen` predates 0.3.0 (changelogs/0.2.x.md 0.2.24: "Perform lock in `uv sync` by
+#   default", #4839, which gave `uv sync` `--locked` and `--frozen`: "`uv sync --frozen` will
+#   skip locking and just use `uv.lock`"), so every covered range has it. `uv sync` removes what
+#   the lock does not list by default since 0.2.12 ("Remove extraneous installations in `uv sync`
+#   by default").
 # - 0.4.5 added `uv build` ("Implement `uv build`", #6895): before, `unrecognized subcommand
 #   'build'`. Same release: "Reflect exit code in `uv tool run` and `uv run`": before, `uv run`
 #   exits 1 whatever the child's non-zero status (0.3.0, 0.4.4: child 3 → 1; still a failure,
@@ -45,6 +51,7 @@ versions:
         "lock": [lock, --quiet]
         "lock-check": [lock, --locked]
         "run-python": [run, --no-project, --quiet, python, -I, -c]
+        "sync": [sync, --frozen]
     - from: "0.4.5"
       to: "0.5.8"
       source: "uv changelogs/0.4.x.md 0.4.5 (Implement uv build, #6895; uv run reflects the exit code)"
@@ -53,6 +60,7 @@ versions:
         "lock": [lock, --quiet]
         "lock-check": [lock, --locked]
         "run-python": [run, --no-project, --quiet, python, -I, -c]
+        "sync": [sync, --frozen]
     - from: "0.5.8"
       source: "uv changelogs/0.5.x.md 0.5.8 (--locked/--frozen reframed as --check for uv lock); changelogs/0.8.x.md 0.8.0 (#14167: stale lock exits 1)"
       ops:
@@ -60,11 +68,13 @@ versions:
         "lock": [lock, --quiet]
         "lock-check": [lock, --check]
         "run-python": [run, --no-project, --quiet, python, -I, -c]
+        "sync": [sync, --frozen]
 operations:
   "build-wheel": {rest: true}
   "lock": {rest: true}
   "lock-check": {rest: true}
   "run-python": {rest: true}
+  "sync": {rest: true}
 usage: {exit: [2], pattern: "^For more information, try .--help."}
 errors: {stream: stderr, lines: '^error: '}
 provision:

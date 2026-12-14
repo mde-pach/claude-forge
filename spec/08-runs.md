@@ -166,7 +166,8 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
   06.29); its rule's machine-fact `when` does not hold (04.12); the budget ran out (`not
   checked: the run's time budget ran out after <n>s, before this check finished`); its action could not start (`not
   checked: the check could not start (<why>)`); its pattern does not compile; the type service cannot answer its
-  `where` (`not enforced: its matches need the type service, which is not available (<why>)`). A run only asks the
+  `where`: one note per reason for the rules it skips (`not enforced: the type service is not available (<why>); the
+  rules whose matches need it are not checked: <rule>, <rule>…`, about no item). A run only asks the
   unit's type service (`forge check` and the Stop hook start it first, 06.126), each question within the time the
   budget has left; a match the service answers `unchecked` is dropped with the `not-enforced` note `not checked:
   <why>`.

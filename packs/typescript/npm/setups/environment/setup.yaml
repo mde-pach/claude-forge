@@ -1,0 +1,14 @@
+# The project's environment, made from its lock by npm's sync (which never changes the lock) where this
+# machine has none: the type checks run only in it (python/typecheck, typescript/typecheck), and the project's
+# own tools come from it. A workspace has one lock, at its root. Without a lock nothing is proposed: forge status
+# says no environment was found and which rules do not run.
+title: npm environment
+order: 5
+when:
+  files: {globs: [package-lock.json, npm-shrinkwrap.json], in: [unit, project]}
+  not: {environment: npm}
+actions:
+  - operation: {tool: npm, op: sync}
+    what: create the project's environment from its lock
+    why: the type checks and the project's own tools run in it
+    failed: install the project's dependencies from its lock with npm yourself

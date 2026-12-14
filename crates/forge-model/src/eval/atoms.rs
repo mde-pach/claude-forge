@@ -87,6 +87,10 @@ impl<'a, 'c> Judge<'a, 'c> {
             Atom::LocalFile { file, pattern, places } => {
                 machine.map_or(DEFERRED, |m| self.local_file(m, file, pattern.as_ref(), self.places(places, unit)))
             }
+            Atom::Environment(ecosystem) => {
+                let dir = facts.units().get(unit).dir();
+                machine.and_then(|m| m.environment(dir, ecosystem.as_str())).map_or(DEFERRED, found)
+            }
         }
     }
 

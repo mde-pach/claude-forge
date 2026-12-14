@@ -1,0 +1,36 @@
+# PDM, the project's package manager, found on PATH (§16): the person's own, never one Forge
+# downloads. Forge asks one thing of it, `sync`: make the project's environment what pdm.lock
+# says, never changing the lock. What it relies on (pdm-project/pdm CHANGELOG.md, source 2.29.8):
+#
+# - `pdm sync` ("Install selected locked packages without updating the lockfile", `pdm sync
+#   --help`) has the same words on every covered release. 2.0.0 is the oldest covered release:
+#   2.0.0b1 made PEP 582 opt-in and the virtualenv the default ("Integrate `pdm venv` commands
+#   into the main program. Make PEP 582 an opt-in feature.", #1162), the environment Forge's
+#   lookup asks PDM for (packs/python/pdm/ecosystem.yaml); dev dependencies are selected by
+#   default since 1.5.0 (#391).
+# - The lock: `sync` reads pdm.lock and never writes it (src/pdm/cli/actions.py
+#   `check_lockfile`): no pdm.lock is `[ProjectError]: Lockfile does not exist, nothing to
+#   install` (exit 1, verified 2.29.8); a lock out of date with pyproject.toml is a warning
+#   ("Lockfile doesn't satisfy the project requirements, packages may be outdated") and the
+#   locked packages are installed.
+# - `sync` leaves packages the lock does not list unless given `--clean`.
+# - No `--non-interactive`: the sync path asks no question (no termui.confirm/ask on it in
+#   2.29.8), and 2.17.0 stops prompts outside a terminal anyway (#2934).
+#
+# Usage error: exit 2 and argparse's `pdm sync: error: unrecognized arguments: --x` on stderr
+# (2.29.8). Errors are on stderr as `[<Name>Error]: …`.
+
+description: PDM, the project's package manager, found on PATH
+source:
+  - path
+versions:
+  verified: "2.29.8"
+  ranges:
+    - from: "2.0.0"
+      source: "pdm CHANGELOG.md v2.0.0b1 (#1162: PEP 582 opt-in, virtualenv by default); pdm sync unchanged since"
+      ops:
+        "sync": [sync]
+operations:
+  "sync": {rest: true}
+usage: {exit: [2], pattern: '^pdm [a-z-]+: error: '}
+errors: {stream: stderr, lines: '^\[[A-Za-z]+\]: '}

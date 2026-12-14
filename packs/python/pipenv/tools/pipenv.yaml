@@ -1,0 +1,39 @@
+# Pipenv, the project's package manager, found on PATH (§16): the person's own, never one Forge
+# downloads. Forge asks one thing of it, `sync`: make the project's environment what
+# Pipfile.lock says, default and dev packages ("--dev, -d: Install both develop and default
+# packages", `pipenv sync --help`), never changing the lock. What it relies on (pypa/pipenv
+# HISTORY.txt for releases before 2018.05.18, CHANGELOG.md after):
+#
+# - 10.0.0: "Introduce `pipenv sync` command."
+# - 11.10.2: "Fix regression with `pipenv sync` which caused it to lock if out of sync." Before
+#   it, sync may rewrite Pipfile.lock: 11.10.2 is the oldest covered release.
+# - The lock: sync reads Pipfile.lock and never writes it (pipenv/routines/sync.py: "The lock file
+#   needs to exist because sync won't write to it"; no lock file raises LockfileNotFound; the
+#   Pipfile is not validated against the lock).
+# - `sync` leaves packages the lock does not list (documented, #6723); `pipenv sync
+#   --clean` removes them from 2026.9.0.
+# - No non-interactive flag: Pipenv asks only when stdout is a terminal (environments.py
+#   `SESSION_IS_INTERACTIVE = isatty(sys.stdout)`) for installing a missing Python, and aborts
+#   instead elsewhere; it asks "Recreate existing virtualenv?" whatever the terminal only when
+#   VIRTUAL_ENV is set and the environment's Python differs (utils/virtualenv.py).
+# - 2026.5.0 rewrote the CLI on argparse ("Remove the vendored `click` … The CLI has been
+#   rewritten to use Python's standard-library `argparse`", #6619): a usage error is exit 2
+#   and `pipenv: error: unrecognized arguments: --x` (2026.12.6); before, Click's exit 2 and
+#   `Error: No such option: --x` (2026.4.0), lowercase `no such option` on Click 7.
+#
+# Errors are on stderr.
+
+description: Pipenv, the project's package manager, found on PATH
+source:
+  - path
+versions:
+  verified: "2026.12.6"
+  ranges:
+    - from: "11.10.2"
+      source: "pipenv HISTORY.txt 10.0.0 (Introduce pipenv sync command); 11.10.2 (Fix regression with pipenv sync which caused it to lock if out of sync)"
+      ops:
+        "sync": [sync, --dev]
+operations:
+  "sync": {rest: true}
+usage: {exit: [2], pattern: '^(pipenv: error: unrecognized arguments: |Error: [Nn]o such option: )'}
+errors: {stream: stderr}

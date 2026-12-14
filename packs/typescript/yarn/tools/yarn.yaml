@@ -2,7 +2,8 @@
 # another tool: forge_has_tool treats it as absent, so no range
 # covers 0.x/1.x. Forge asks two things of it, for `typescript/yarn/lock-sync`: is yarn.lock in
 # sync with the package.json files (`lock-check`), and bring it in sync (`lock`), without running
-# the packages' build scripts. The
+# the packages' build scripts; and `sync`: make the install what yarn.lock says, never changing
+# the lock. The
 # scripts-ratchet check reads files (a keys target) and never runs Yarn. What changed between
 # releases, for that (yarnpkg/berry CHANGELOG.md):
 #
@@ -20,6 +21,10 @@
 #   fetch packages that are missing from the lockfile") writes yarn.lock and links nothing, so no
 #   build script runs. Verified with @yarnpkg/cli-dist 3.0.0 and 4.12.0 (an added dependency
 #   lands in the lock, no node_modules, no postinstall); 2.4.2 rejects it (prints the usage).
+# - `sync`: `install --immutable` on every covered release (2.0.0, above; `yarn install --help`:
+#   "Yarn will abort with an error exit code if the lockfile was to be modified"). It is a real
+#   install: build scripts run. Yarn 1's equivalent, `install --frozen-lockfile`, is not here: no
+#   range covers Yarn 1 (see the top).
 # - Nothing since changes the invocation (4.0.0, 4.18.1 verified).
 #
 # Usage error: exit 1 and clipanion's `Unknown Syntax Error: …` (unknown option, which 3.x/4.x
@@ -51,19 +56,23 @@ versions:
       ops:
         "lock":
         "lock-check":
+        "sync": [install, --immutable]
     - from: "2.4.0"
       to: "3.0.0"
       source: "yarnpkg/berry CHANGELOG.md 2.4.0 (new --skip-builds option on yarn install)"
       ops:
         "lock":
         "lock-check": [install, --immutable, --skip-builds]
+        "sync": [install, --immutable]
     - from: "3.0.0"
       source: "yarnpkg/berry CHANGELOG.md 3.0.0 (--skip-builds renamed into --mode=skip-build; --mode=update-lockfile); @yarnpkg/cli-dist 3.0.0 and 4.12.0 binaries"
       ops:
         "lock": [install, --mode=update-lockfile]
         "lock-check": [install, --immutable, --mode=skip-build]
+        "sync": [install, --immutable]
 operations:
   "lock": {rest: true}
   "lock-check": {rest: true}
+  "sync": {rest: true}
 usage: {exit: [1], pattern: "(Unknown Syntax Error|Usage Error)"}
 errors: {stream: stdout, lines: '(Usage Error|YN[0-9]{4}.*Error|Internal Error)'}

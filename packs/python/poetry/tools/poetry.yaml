@@ -1,0 +1,51 @@
+# Poetry, the project's package manager, found on PATH (§16): the person's own, never one Forge
+# downloads. Forge asks one thing of it, `sync`: make the project's environment exactly what
+# poetry.lock says (packages it does not list removed), never changing the lock. What changed
+# between releases, for that (python-poetry/poetry CHANGELOG.md):
+#
+# - 1.0.0 is the oldest covered release: it added `poetry env info` ("Added a `env info` command
+#   to get basic information about the current environment"), which Forge's environment lookup
+#   for Poetry asks (packs/python/poetry/ecosystem.yaml).
+# - Before 1.2.0 `poetry install` installs from the lock but leaves packages the lock does not
+#   list. 1.1.0a2 added `install --remove-untracked` (#2172); it is not used here: 1.2.0
+#   deprecated it in favour of `--sync` ("The `--remove-untracked` option of the `install` command
+#   is now deprecated in favor of the new `--sync` option", #4336).
+# - 1.2.0 (1.2.0a2, #4336): "The `install` command now supports a `--sync` option to synchronize
+#   the environment with the lock file."
+# - 2.0.0: "Add a `poetry sync` command as replacement of `poetry install --sync`" and "Deprecate
+#   `poetry install --sync` in favor of `poetry sync`" (#9801).
+# - The lock: with poetry.lock present, install/sync install from it and never write it; a
+#   pyproject.toml changed since the lock is a warning on 1.x and an error from 2.0.0
+#   ("pyproject.toml changed significantly since poetry.lock was last generated. Run `poetry
+#   lock` to fix the lock file.", src/poetry/installation/installer.py). With no poetry.lock they
+#   resolve and write one (installer.py: not locked → update).
+# - No `--no-interaction`: the install path asks no question (no confirm/ask/choice in
+#   console/commands/install.py, sync.py, installation/installer.py, executor.py on main).
+#
+# Usage error: exit 1 and cleo's `The option "--x" does not exist` (2.5.2) or `The command "x"
+# does not exist.` (1.8.5 `poetry sync`), on stderr. Errors are on stderr with no prefix.
+
+description: Poetry, the project's package manager, found on PATH
+source:
+  - path
+versions:
+  verified: "2.5.2"
+  ranges:
+    - from: "1.0.0"
+      to: "1.2.0"
+      source: "python-poetry CHANGELOG.md 1.0.0 (env info command); 1.2.0a2 (#4336: install --sync is new)"
+      ops:
+        "sync": [install]
+    - from: "1.2.0"
+      to: "2.0.0"
+      source: "python-poetry CHANGELOG.md 1.2.0a2 (#4336: install --sync); 2.0.0 (#9801: poetry sync replaces install --sync)"
+      ops:
+        "sync": [install, --sync]
+    - from: "2.0.0"
+      source: "python-poetry CHANGELOG.md 2.0.0 (#9801: Add a poetry sync command as replacement of poetry install --sync)"
+      ops:
+        "sync": [sync]
+operations:
+  "sync": {rest: true}
+usage: {exit: [1], pattern: '^The (option|command) "[^"]+" does not exist'}
+errors: {stream: stderr}

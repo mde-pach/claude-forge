@@ -51,6 +51,8 @@ pub(crate) struct Condition {
     pub(crate) env: Option<EnvAtom>,
     /// The file exists on this machine and a line matches (run time).
     pub(crate) local_file: Option<LocalFileAtom>,
+    /// The unit's environment of that ecosystem is found on this machine (run time).
+    pub(crate) environment: Option<String>,
 }
 
 impl Condition {

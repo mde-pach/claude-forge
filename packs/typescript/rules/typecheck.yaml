@@ -1,5 +1,8 @@
 description: The project passes tsc.
 scope: {language: typescript}
+# no environment, no type check: what the code imports is not there (forge status says so, forge apply
+# proposes the manager's sync from its lock)
+when: {environment: npm}
 enforce:
   # the running language server answers it when it serves the operation (06.155); otherwise tsc: plain diagnostics (--pretty false); incremental, with the build info in the rule's state directory, never next to the project's tsconfig or its composite build info
   - run:

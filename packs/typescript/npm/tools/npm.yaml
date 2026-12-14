@@ -1,7 +1,8 @@
 # npm, the project's package manager, found on PATH (§16). Forge asks two things of it, for
 # `typescript/npm/lock-sync`: is package-lock.json in sync with the package.json files
 # (`lock-check`), and bring it in sync (`lock`), both without touching node_modules or running
-# scripts. What changed between releases, for that:
+# scripts; and a third, `sync`: make node_modules what the lock says, never changing the lock.
+# What changed between releases, for that:
 #
 # - 8.4.1 made `npm ci` validate the lock file against package.json (CHANGELOG v8.4.1:
 #   "fix(ci): lock file validation", #4363). Before, `npm ci --dry-run` on a stale lock
@@ -29,6 +30,12 @@
 #   valid on every covered release.
 # - The oldest covered release is 8.0.0: npm 8 is the oldest major still shipped with a Node.js
 #   one may meet (Node 16); npm 7 behaves as 8.0.0 here but its Node lines are long dead.
+# - `sync`: `npm ci` creates node_modules exactly from package-lock.json and never writes the lock
+#   or package.json (npm docs, `npm ci`: "It will never write to `package.json` or
+#   `package-lock.json`: installs are essentially frozen"; lib/commands/ci.js reifies with
+#   `save: false`, "npm ci should never modify the lockfile or package.json"). It exists since npm 5.7.0, so every covered release has it; it is a real
+#   install (lifecycle scripts run). From 8.4.1 a lock out of sync with package.json is refused
+#   (#4363 above); before, ci installs what the lock says.
 #
 # Usage error: exit 1 and EUNKNOWNCONFIG (npm 12) or `Unknown command:`. Not EUSAGE: npm
 # reports a stale lock as `npm error code EUSAGE` followed by the command's usage text.
@@ -45,13 +52,16 @@ versions:
       ops:
         "lock": [install, --package-lock-only, --ignore-scripts, --no-audit, --no-fund]
         "lock-check": [ls, --package-lock-only, --all]
+        "sync": [ci]
     - from: "10.5.1"
       source: "release/v10 CHANGELOG v10.5.1 (added check for dry-run, #7274); CHANGELOG 12.0.0-pre.1 (#9276: unknown flags are errors)"
       ops:
         "lock": [install, --package-lock-only, --ignore-scripts, --no-audit, --no-fund]
         "lock-check": [ci, --dry-run, --ignore-scripts, --no-audit, --no-fund]
+        "sync": [ci]
 operations:
   "lock": {rest: true}
   "lock-check": {rest: true}
+  "sync": {rest: true}
 usage: {exit: [1], pattern: "^(npm (error|ERR!) code EUNKNOWNCONFIG|Unknown command: )"}
 errors: {stream: stderr, lines: '^npm (error|ERR!)'}

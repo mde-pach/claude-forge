@@ -12,7 +12,6 @@ use forge_tools::audit::AuditStatus;
 
 use super::{Sources, atom_text, because, seen_atoms};
 use crate::report::{AuditLine, Counts, EnforcementLine, RuleLine, WhyLine};
-use crate::wiring::machine;
 
 impl Counts {
     /// Counts an active rule, enforced here or not.
@@ -168,10 +167,9 @@ impl<'c> Sources<'_, '_, 'c> {
             return None;
         };
         // A machine fact is judged on this machine, as `not_applicable` does, and shows what it saw there.
-        let at_run = self.loaded.root.as_ref().map(|root| {
-            let machine = machine(self.ctx.world, root);
+        let at_run = self.loaded.root.as_ref().map(|_| {
             let mut seen: Vec<(*const Atom, String)> = Vec::new();
-            seen_atoms(&self.plan.judge_at_run(&machine).eval(&r.rule.when, ru.unit), &mut seen);
+            seen_atoms(&self.plan.judge_at_run(self.machine).eval(&r.rule.when, ru.unit), &mut seen);
             seen
         });
         let atoms: Vec<String> = v
@@ -222,11 +220,10 @@ impl<'c> Sources<'_, '_, 'c> {
     /// The project's rules and policies not active, the packs' rules set aside by a tool's span (06.158), and the
     /// active rules whose condition left to the run does not hold on this machine, each with why.
     pub(super) fn not_applicable(&self) -> Vec<WhyLine> {
-        let Some(root) = &self.loaded.root else {
+        if self.loaded.root.is_none() {
             return Vec::new();
-        };
-        let machine = machine(self.ctx.world, root);
-        let judge = self.plan.judge_at_run(&machine);
+        }
+        let judge = self.plan.judge_at_run(self.machine);
         // 02.27: a project item of an inactive pack is not active because its pack is not.
         let project_rules = self
             .plan

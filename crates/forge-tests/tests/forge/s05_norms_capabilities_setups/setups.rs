@@ -621,6 +621,32 @@ fn s05_93_an_ignore_action_per_role_edits_one_file_per_role_file() {
 }
 
 #[test]
+fn s05_67_e_a_setups_run_atoms_are_judged_on_this_machine() {
+    // uv's environment setup holds where the lock has no environment here; the type check needs one (03)
+    let p = Project::new();
+    p.file(
+        "pyproject.toml",
+        "[project]\nname = \"app\"\nversion = \"0\"\nrequires-python = \">=3.12\"\ndependencies = []\n\n[tool.uv]\nexclude-newer = \"7 days\"\nrequired-version = \">=0.9.17\"\n",
+    );
+    p.file("example.py", "x: int = \"one\"\n");
+    p.uv(["lock", "--quiet"]).run().success();
+    p.commit("init");
+
+    let before = p.status_json();
+    let unchecked = p.check_all();
+    p.apply();
+    let after = p.status_json();
+    let checked = p.check_all();
+
+    assert!(before["setups"].to_string().contains("python/uv/environment"), "{:#}", before["setups"]);
+    assert!(before["not_applicable"].to_string().contains("python/typecheck"), "{:#}", before["not_applicable"]);
+    unchecked.no_finding("python/typecheck");
+    assert!(p.root().join(".venv/pyvenv.cfg").exists(), "apply made the environment");
+    assert!(!after["setups"].to_string().contains("python/uv/environment"), "{:#}", after["setups"]);
+    checked.has_finding_at("python/typecheck", "example.py");
+}
+
+#[test]
 fn s05_67_b_a_setup_extension_reads_which_packs_are_active_together() {
     // the Compose stack runs PostgreSQL; the Python code talks to it (python/postgres active), the TypeScript code
     // does not: Testcontainers is offered to the Python tests alone (the docker/compose pack's setups)

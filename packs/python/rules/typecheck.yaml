@@ -1,5 +1,8 @@
 description: "The project passes ty, with the project's environment and its [tool.ty] config."
 scope: {language: python}
+# no environment, no type check: what the code imports is not there (forge status says so, forge apply
+# proposes the manager's sync from its lock)
+when: {environment: pypi}
 enforce:
   - run:
       phase: typecheck
@@ -7,3 +10,5 @@ enforce:
 tests:
   match: [files: {example.py: "x: int = \"one\"\n"}]
   no_match: [files: {example.py: "x: int = 1\n"}]
+  # an environment to check with
+  deps: [{ecosystem: pypi, name: pytest, version: 9.2.0}]
