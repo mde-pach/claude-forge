@@ -291,7 +291,8 @@ impl<'a, 'c> Judge<'a, 'c> {
         for unit in at.units(self.facts.units()) {
             verdicts.push((unit, self.eval(condition, unit)));
         }
-        let spreads = !condition.atoms().iter().any(|a| matches!(a, Atom::Unit(_)));
+        // 03.3: a unit's kind and a fact are the unit's own: the root's do not stand for the other units'
+        let spreads = !condition.atoms().iter().any(|a| matches!(a, Atom::Unit(_) | Atom::Fact { .. }));
         PerUnit { verdicts, spreads }
     }
 

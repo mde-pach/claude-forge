@@ -227,3 +227,26 @@ fn s03_23_b_a_workspace_member_is_held_to_its_project_roots_lock_and_uv_settings
     let run = p.check_changed();
     assert_eq!(run.finding_paths("python/uv/lock-sync"), ["uv.lock"], "{run:?}");
 }
+
+#[test]
+fn s03_3_c_a_project_beside_a_uv_root_keeps_its_own_manager() {
+    // the root is uv's (its uv.lock); examples/demo is a project of its own that uv does not manage: the root's
+    // manager does not stand for it, so it gets neither uv's settings nor a lock
+    let p = Project::new();
+    p.file(
+        "pyproject.toml",
+        "[project]\nname = \"app\"\nversion = \"0\"\nrequires-python = \">=3.12\"\ndependencies = []\n",
+    );
+    p.uv(["lock", "--quiet"]).run().success();
+    let demo = "[project]\nname = \"demo\"\nversion = \"0\"\nrequires-python = \">=3.12\"\ndependencies = []\n";
+    p.file("examples/demo/pyproject.toml", demo);
+    p.commit("init");
+
+    let run = p.check_all();
+    assert_eq!(run.finding_paths("python/uv/exclude-newer"), ["pyproject.toml", "pyproject.toml"], "{run:?}");
+
+    p.apply();
+    p.assert_file_has("pyproject.toml", "exclude-newer = \"7 days\"");
+    p.assert_file_eq("examples/demo/pyproject.toml", demo);
+    p.assert_absent("examples/demo/uv.lock");
+}

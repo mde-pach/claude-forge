@@ -39,7 +39,7 @@
 
 - **03.1** A condition is a mapping of atoms, or `all: [condition]`, `any: [condition]`, `not: condition`; a mapping with several keys holds when each holds.
 - **03.2** An absent `when` holds.
-- **03.3** A condition is evaluated in one unit at a time; an item whose site is judged per unit applies in the units where its condition holds, and holding in the root unit means every unit, except for a condition naming a `unit` atom: it says what kind of unit it holds in, so it applies in exactly the units where it holds.
+- **03.3** A condition is evaluated in one unit at a time; an item whose site is judged per unit applies in the units where its condition holds, and holding in the root unit means every unit, except for a condition naming a `unit` atom (it says what kind of unit it holds in) or a `facts` atom (a fact has its own value in each unit, its signals saying where they look, 03.36): it applies in exactly the units where it holds.
 - **03.4** Truth combines as Kleene logic: `all` is false if a child is false, else unknown if a child is unknown; `any` is true if a child is true, else unknown if a child is unknown; `not` swaps true and false and keeps unknown.
 - **03.5** A run atom judged at plan time is `unknown` and reads nothing from the machine.
 - **03.6** A condition at a plan-time site containing a run atom, or a fact atom naming a machine fact, is rejected at load with the site and the atom named.
