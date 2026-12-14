@@ -313,7 +313,7 @@
                   "type": "string"
                 },
                 "holds": {
-                  "description": "A file it must hold.",
+                  "description": "A file or folder it must hold; a pattern, any entry it matches (hidden ones only written with their `.`).",
                   "type": [
                     "string",
                     "null"

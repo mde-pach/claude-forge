@@ -102,7 +102,7 @@ pub enum Way {
     Dir {
         /// Its path, relative to the unit.
         path: String,
-        /// A file it must hold.
+        /// A file or folder it must hold; a pattern, any entry it matches (hidden ones only written with their `.`).
         holds: Option<String>,
     },
     /// The path written on a file's first line.

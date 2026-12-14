@@ -214,11 +214,10 @@ impl Finder<'_, '_> {
     }
 
     fn way_read(&self, unit: UnitId, way: &Way) -> Vec<(PathBuf, String)> {
-        let holding =
-            |p: &Path, holds: &Option<String>| p.is_dir() && holds.as_ref().is_none_or(|h| p.join(h).is_file());
+        let holding = |p: &Path, holds: &Option<String>| p.is_dir() && holds.as_ref().is_none_or(|h| holds_entry(p, h));
         match way {
             Way::Dir { path, holds } if is_pattern(path) => {
-                // a folder is known by the file it holds, whatever its name: hidden ones (`.venv`) too
+                // a folder is known by what it holds, whatever its name: hidden ones (`.venv`) too
                 let Ok(glob) = Glob::new(path, Dialect { hidden: Hidden::Matched }) else { return Vec::new() };
                 self.up(unit)
                     .into_iter()
@@ -257,7 +256,7 @@ impl Finder<'_, '_> {
                 .up(unit)
                 .into_iter()
                 .map(|d| d.join(path))
-                .find(|p| p.is_dir() && holds.as_ref().is_none_or(|h| p.join(h).is_file()))
+                .find(|p| p.is_dir() && holds.as_ref().is_none_or(|h| holds_entry(p, h)))
                 .map(|p| (p, path.clone())),
             Way::File { path } => self.up(unit).into_iter().find_map(|d| {
                 let text = std::fs::read_to_string(d.join(path)).ok()?;
@@ -365,4 +364,18 @@ impl Finder<'_, '_> {
         }
         Some(probed)
     }
+}
+
+/// Whether `dir` holds the entry `holds` names (03.67): that file or folder, or for a pattern any entry it matches,
+/// a hidden one only where the pattern writes the `.`.
+fn holds_entry(dir: &Path, holds: &str) -> bool {
+    if !is_pattern(holds) {
+        return dir.join(holds).exists();
+    }
+    let Ok(glob) = Glob::new(holds, Dialect::FILES) else { return false };
+    std::fs::read_dir(dir)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .any(|e| e.file_name().to_str().is_some_and(|n| glob.is_match(n)))
 }

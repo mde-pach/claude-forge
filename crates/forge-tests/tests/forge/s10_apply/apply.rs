@@ -232,6 +232,35 @@ fn s10_13_written_json_follows_the_formatter_and_hashes_its_bytes() {
 }
 
 #[test]
+fn s10_13_b_a_workspace_package_s_json_follows_the_formatter_installed_above_it() {
+    // a Bun workspace, hoisted: the package web/ declares Biome, installed once, at the root; web/'s own biome.json
+    // and tsconfig.json are edited, and that Biome formats them as it formats web/'s other files. web/node_modules
+    // holds only Vite's cache: no install, so the root's is web/'s (03.67)
+    let p = Project::new();
+    p.file("package.json", "{\n\t\"name\": \"shop\",\n\t\"workspaces\": [\"web\"]\n}\n");
+    p.file("bunfig.toml", "[install]\nlinker = \"hoisted\"\n");
+    p.file(
+        "web/package.json",
+        "{\n\t\"name\": \"web\",\n\t\"devDependencies\": {\"@biomejs/biome\": \"2.6.9\", \"typescript\": \"5.9.2\"}\n}\n",
+    );
+    p.file("web/tsconfig.json", "{\n\t\"compilerOptions\": {\"strict\": true}\n}\n");
+    p.file("web/biome.json", "{\n\t\"formatter\": {\"indentStyle\": \"tab\"}\n}\n");
+    p.file("web/src/index.ts", "export const x = 1;\n");
+    p.file(".gitignore", "node_modules/\n");
+    p.install_npm_tools();
+    p.file("web/node_modules/.vite/deps/_metadata.json", "{}\n");
+    p.commit("init");
+
+    p.apply();
+
+    for file in ["web/biome.json", "web/tsconfig.json"] {
+        let text = p.read(file);
+        // Biome writes a short array on one line; Forge's own writer puts each item on a line of its own
+        assert!(text.contains("\t\"extends\": [\"../.forge/tools/"), "{file} not formatted by Biome:\n{text}");
+    }
+}
+
+#[test]
 fn s10_14_apply_deletes_the_directories_it_emptied() {
     let p = Project::new();
     p.file("pyproject.toml", "[project]\nname = \"shop\"\nversion = \"0\"\n");

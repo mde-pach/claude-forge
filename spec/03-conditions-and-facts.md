@@ -124,9 +124,10 @@
   `environment.find`, and one with `otherwise: none` (the default) finds no environment.
 - **03.67** A `var` way finds the directory its variable names, in the environment Forge read at startup; a relative
   value is taken against the unit's directory, then each unit's above it, the first existing one. A `dir` way finds
-  the directory `path` in the unit, else in the nearest unit above it, holding `holds` when it names a file; a
-  `path` with `*`, `?` or `[` is a pattern of folder names (hidden ones too), each match tried in name order. A `file`
-  way finds the path written on the first line of the file `path` of the unit or a unit above it (relative to that
+  the directory `path` in the unit, else in the nearest unit above it, holding `holds` when one is named: that file
+  or folder, or for a pattern an entry it matches (a hidden one only where the pattern writes its `.`); a `path`
+  with `*`, `?` or `[` is a pattern of folder names (hidden ones too), each match tried in name order. A `file` way
+  finds the path written on the first line of the file `path` of the unit or a unit above it (relative to that
   file's directory). An `ask` way runs `run` in the unit's directory and finds the path on the first line it prints;
   a failure, an empty output, a missing program or a path that does not exist finds nothing. Where the ecosystem's
   `environment` says `holds_project: true`, a path its own `find` gives is taken only where the unit's project, or a

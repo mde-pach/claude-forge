@@ -162,6 +162,9 @@ fn js_environment(files: &[(&str, &str)]) -> forge_tests::Run {
 const PACKAGE: (&str, &str) =
     ("package.json", "{\"name\": \"a\", \"version\": \"0.0.0\", \"devDependencies\": {\"x\": \"1\"}}\n");
 
+/// PACKAGE's dependency, installed: a node_modules holding a package (a hidden entry alone is a tool's cache).
+const INSTALLED: (&str, &str) = ("node_modules/x/package.json", "{\"name\": \"x\", \"version\": \"1.0.0\"}\n");
+
 #[test]
 fn s03_66_d_yarn_berry_runs_the_projects_tools_unless_it_links_node_modules() {
     let pinned = (
@@ -171,8 +174,7 @@ fn s03_66_d_yarn_berry_runs_the_projects_tools_unless_it_links_node_modules() {
     let lock = ("yarn.lock", "__metadata:\n  version: 8\n");
 
     let pnp = js_environment(&[pinned, lock]);
-    let linked =
-        js_environment(&[pinned, lock, (".yarnrc.yml", "nodeLinker: node-modules\n"), ("node_modules/.bin/.keep", "")]);
+    let linked = js_environment(&[pinned, lock, (".yarnrc.yml", "nodeLinker: node-modules\n"), INSTALLED]);
 
     pnp.stdout_has(". (npm): yarn run {tool} (found by its manager's launch)");
     linked.stdout_has(". (npm): node_modules (found by node_modules)");
@@ -193,7 +195,7 @@ fn s03_66_e_pnpm_s_plug_n_play_linker_runs_the_projects_tools_through_pnpm() {
 fn s03_66_f_npm_without_bin_links_runs_the_projects_tools_through_npm() {
     let lock = ("package-lock.json", "{\"lockfileVersion\": 3, \"packages\": {}}\n");
 
-    let unlinked = js_environment(&[PACKAGE, lock, (".npmrc", "bin-links=false\n"), ("node_modules/.keep", "")]);
+    let unlinked = js_environment(&[PACKAGE, lock, (".npmrc", "bin-links=false\n"), INSTALLED]);
 
     unlinked.stdout_has(". (npm): node_modules, run by npm exec --no -- {tool} (found by node_modules)");
 }
@@ -202,8 +204,8 @@ fn s03_66_f_npm_without_bin_links_runs_the_projects_tools_through_npm() {
 fn s03_66_g_bun_asked_for_its_runtime_runs_the_projects_tools_on_bun() {
     let lock = ("bun.lock", "{\"lockfileVersion\": 1, \"workspaces\": {\"\": {}}, \"packages\": {}}\n");
 
-    let on_bun = js_environment(&[PACKAGE, lock, ("bunfig.toml", "[run]\nbun = true\n"), ("node_modules/.keep", "")]);
-    let on_node = js_environment(&[PACKAGE, lock, ("node_modules/.keep", "")]);
+    let on_bun = js_environment(&[PACKAGE, lock, ("bunfig.toml", "[run]\nbun = true\n"), INSTALLED]);
+    let on_node = js_environment(&[PACKAGE, lock, INSTALLED]);
 
     on_bun.stdout_has(". (npm): node_modules, run by bun run --bun {tool} (found by node_modules)");
     on_node.stdout_has(". (npm): node_modules (found by node_modules)");
