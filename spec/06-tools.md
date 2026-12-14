@@ -725,6 +725,10 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   with more files answered than at the previous one, it waits again, until its run's budget; it gives up only when
   nothing was answered meanwhile. A question its asker stopped waiting for is dropped before its next file, so the
   questions after it are not kept waiting behind it.
+- **06.163** A code question asks the type of the expression a metavariable binds where the expression is. Where the
+  language allows no binding there (Python: a comprehension's first iterable, an annotation), the expression is
+  bound to a probe name on a line of its own just before its statement, which the enclosing scope evaluates alike;
+  only a match whose expression can be bound in neither place is `unchecked`.
 - **06.155** An operation declared with `served` is answered by a server of the tool's `serve.types` (`by`, by name)
   instead of its command line, when it runs from the unit's directory with no arguments, its reader takes no copies,
   and the unit's type service runs that server; otherwise its command line runs. `ask` is the LSP method:

@@ -12,7 +12,7 @@ use forge_sdk::Ports;
 use forge_sdk::types::{Decl, Findings, LanguageClients, ServerError, ServerLaunch, TypeServer, TypeServiceCode};
 use serde_json::{Value, json};
 
-use super::imports::import_spans;
+use super::imports::{import_spans, line_end};
 use crate::lsp::{Loc, Lsp, Pos, Protocol, as_array, index_of, next_word, position, read_text};
 use crate::type_server::{Item, Language, Overlay, TypeService, overlay, push_new, slots};
 
@@ -113,6 +113,15 @@ impl Language for Python {
         }
         let mut results = results;
         results.extend(by_name);
+        if !unchecked.is_empty() {
+            // where binding in place is not Python (a comprehension's iterable, an annotation): a probe name
+            let base = base_errors.unwrap_or(0);
+            for (n, locs) in probed(s, path, &text, &ranges, &unchecked, base)? {
+                results.insert(n, locs);
+                unchecked.remove(&n);
+            }
+            s.server.show(path, &text);
+        }
         let types =
             (0..ranges.len()).map(|n| (!unchecked.contains(&n)).then(|| results.get(&n).cloned().unwrap_or_default()));
         found.extend(s.types_found(wanted, &slot, types.collect())?);
@@ -152,6 +161,82 @@ fn ask_types(
         results.insert(n, w()?.into_iter().map(|l| l.0).collect());
     }
     Ok((errors, results))
+}
+
+/// The types of the `ns` expressions bound in place could not be asked of, each bound instead to a probe name on a
+/// line of its own just before its statement (`__forge_h<n> = (<expr>)`, above its decorators, at its indentation),
+/// as the enclosing scope evaluates a comprehension's first iterable and an annotation: those whose probe adds no
+/// syntax error to the file's `base`, all at once, else each alone.
+fn probed(
+    s: &mut TypeService<Python>,
+    path: &Path,
+    text: &str,
+    ranges: &[(usize, usize)],
+    ns: &HashSet<usize>,
+    base: usize,
+) -> Result<Vec<(usize, Vec<Loc>)>, ServerError> {
+    let mut ns: Vec<usize> = ns.iter().copied().collect();
+    ns.sort_unstable();
+    let ask = |s: &mut TypeService<Python>, ns: &[usize]| -> Result<Option<Vec<(usize, Vec<Loc>)>>, ServerError> {
+        let (shown, at) = probe(text, ranges, ns);
+        s.server.show(path, &shown);
+        let syntax = s.server.syntax_errors(path);
+        let waits: Vec<_> =
+            at.iter().map(|&(n, i)| (n, s.server.locations("typeDefinition", path, position(&shown, i)))).collect();
+        let fine = syntax()?.len() <= base;
+        let mut out = Vec::new();
+        for (n, w) in waits {
+            out.push((n, w()?.into_iter().map(|l| l.0).collect()));
+        }
+        Ok(fine.then_some(out))
+    };
+    if let Some(all) = ask(s, &ns)? {
+        return Ok(all);
+    }
+    let mut out = Vec::new();
+    for n in ns {
+        out.extend(ask(s, &[n])?.into_iter().flatten());
+    }
+    Ok(out)
+}
+
+/// `text` with each of `ns`'s expressions bound to a probe name before its statement, and where each name is.
+fn probe(text: &str, ranges: &[(usize, usize)], ns: &[usize]) -> (String, Vec<(usize, usize)>) {
+    let b = text.as_bytes();
+    let mut starts = Vec::new();
+    let mut i = 0;
+    while i < b.len() {
+        starts.push(i);
+        i = line_end(b, i, false) + 1;
+    }
+    let indent = |at: usize| text[at..].len() - text[at..].trim_start_matches([' ', '\t']).len();
+    let mut inserts: Vec<(usize, usize, String)> = ns
+        .iter()
+        .map(|&n| {
+            let (a, e) = ranges[n];
+            let mut k = starts.partition_point(|&st| st <= a).saturating_sub(1);
+            while k > 0 && text[starts[k - 1] + indent(starts[k - 1])..].starts_with('@') {
+                k -= 1;
+            }
+            let at = starts.get(k).copied().unwrap_or(0);
+            let pad = &text[at..at + indent(at)];
+            (at, n, format!("{pad}__forge_h{n} = ({})\n", &text[a..e]))
+        })
+        .collect();
+    inserts.sort();
+    let (mut out, mut names, mut last) = (String::new(), Vec::new(), 0);
+    for (at, n, line) in inserts {
+        out.push_str(&text[last..at]);
+        names.push((n, out.len() + indent_of(&line)));
+        out.push_str(&line);
+        last = at;
+    }
+    out.push_str(&text[last..]);
+    (out, names)
+}
+
+fn indent_of(line: &str) -> usize {
+    line.len() - line.trim_start_matches([' ', '\t']).len()
 }
 
 /// The number of syntax errors of `text` shown as `path`.

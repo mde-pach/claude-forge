@@ -12,7 +12,7 @@ fn skip_string(b: &[u8], mut j: usize) -> usize {
 
 /// The end of the logical line starting at `i`: its newline outside brackets (or `;` in an import), continuation
 /// lines and comments included.
-fn line_end(b: &[u8], i: usize, is_import: bool) -> usize {
+pub(super) fn line_end(b: &[u8], i: usize, is_import: bool) -> usize {
     let mut depth = 0i32;
     let mut j = i;
     while j < b.len() {

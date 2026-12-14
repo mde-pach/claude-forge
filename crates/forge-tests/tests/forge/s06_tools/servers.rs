@@ -554,3 +554,32 @@ fn s06_162_a_a_question_its_asker_left_stops_before_its_next_file_and_the_next_q
     assert!(t.elapsed() < Duration::from_secs(2), "the next question waited {:?}", t.elapsed());
     serve.stop();
 }
+
+#[test]
+fn s06_163_a_an_expression_python_cannot_bind_in_place_is_asked_through_a_probe_name() {
+    // a comprehension's iterable and an annotation's argument: no assignment expression there; both are Boxes
+    let p = Project::new();
+    p.pack(&Pack::new("t").rule(
+        "no-box",
+        json!({
+            "description": "No Box made.",
+            "scope": {"language": "python"},
+            "enforce": [{"ast-grep": {"rule": {"kind": "call", "pattern": "$C"}, "where": {"C": {"type": {"name": "Box"}}}}}],
+            "tests": {"match": [{"files": {"app.py": "class Box: ...\n\n\nb = Box()\n"}}], "no_match": [{"files": {"app.py": "b = len([])\n"}}]}
+        }),
+    ));
+    p.file("pyproject.toml", "[project]\nname = \"app\"\nversion = \"0\"\n");
+    p.file(
+        "app.py",
+        "from typing import Annotated\n\n\nclass Box:\n    def __iter__(self):\n        return iter([1])\n\n\n\
+         def make() -> Box:\n    return Box()\n\n\nxs = [a for a in make()]\n\n\n\
+         def f(x: Annotated[int, make()]) -> None: ...\n",
+    );
+    p.commit("init");
+
+    let run = p.check_all();
+
+    assert!(!run.stdout.contains("not an expression"), "{}", run.stdout);
+    let lines: Vec<u64> = run.findings_of("t/no-box").iter().filter_map(|f| f["line"].as_u64()).collect();
+    assert_eq!(lines, [10, 13, 16], "{}", run.stdout);
+}
