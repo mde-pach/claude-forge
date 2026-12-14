@@ -34,14 +34,22 @@ fn start(
     let mut roots = vec![launch.folder.clone(), launch.folder.join("src"), launch.root.clone()];
     roots.extend(env["extra-paths"].as_array().into_iter().flatten().filter_map(Value::as_str).map(at));
     let python = env["python"].as_str().filter(|p| !p.is_empty()).map(at);
-    let lang = Python { reach: Reach::new(python.as_deref(), roots) };
+    // what its diagnostics say of a module it cannot import (the tool file's unresolved line, 06.82)
+    let unresolved = launch.unresolved.as_deref().and_then(|p| regex::Regex::new(p).ok());
+    let lang = Python { reach: Reach::new(python.as_deref(), roots), unresolved, imports: HashMap::new() };
     Ok(Box::new(TypeService::new(&launch.root, Box::new(lsp), lang, Vec::new())))
 }
 
-/// `ty server`'s language: what it keeps is which files can see which packages (06.164).
+/// `ty server`'s language: what it keeps is which files can see which packages, and which packages it cannot import
+/// (06.164), for the question being answered.
 struct Python {
     reach: Reach,
+    unresolved: Option<regex::Regex>,
+    imports: HashMap<Vec<String>, Option<String>>,
 }
+
+/// The in-memory module the server is asked to import packages in (06.164), at the repository's root.
+const IMPORT_PROBE: &str = "__forge_import_probe__.py";
 
 impl Language for Python {
     type Server = Lsp;
@@ -66,10 +74,43 @@ impl Language for Python {
 
     fn asking(&mut self) {
         self.reach.asking();
+        self.imports.clear();
     }
 
     fn reaches(&mut self, file: &Path, packages: &[String]) -> bool {
         self.reach.reaches(file, packages)
+    }
+
+    /// A module that imports each of `packages` (dotted names), shown in memory: the server says on each line it
+    /// cannot import what the tool's unresolved line reads.
+    fn unimportable(s: &mut TypeService<Python>, packages: &[String]) -> Result<Option<String>, ServerError> {
+        if let Some(answer) = s.lang.imports.get(packages) {
+            return Ok(answer.clone());
+        }
+        let Some(pattern) = s.lang.unresolved.clone() else {
+            return Ok(None);
+        };
+        let probe = s.root.join(IMPORT_PROBE);
+        let text: String = packages.iter().map(|p| format!("import {p}\n")).collect();
+        s.server.show(&probe, &text);
+        let diagnostics = s.server.diagnostics(&probe, IMPORT_PROBE)?;
+        let unresolved = |(line, package): (u32, &String)| {
+            diagnostics.iter().filter(|d| d.line == line).any(|d| {
+                let said = format!("[{}] {}", d.code.as_deref().unwrap_or(""), d.message);
+                pattern.captures(&said).and_then(|c| c.name("module")).is_some_and(|m| m.as_str() == package)
+            })
+        };
+        let none = (1..).zip(packages).all(unresolved);
+        let answer = none.then(|| {
+            let cause = if s.lang.reach.has_environment() {
+                "it is not installed in its environment"
+            } else {
+                "no environment of it was found"
+            };
+            format!("{} cannot be imported where Forge type-checks this code ({cause})", packages.join(", "))
+        });
+        s.lang.imports.insert(packages.to_vec(), answer.clone());
+        Ok(answer)
     }
 
     /// Each expression is bound to a fresh name, in memory only, and the type definition of that name is asked;

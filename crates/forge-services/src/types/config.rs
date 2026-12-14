@@ -31,6 +31,8 @@ pub struct Launched {
     pub settings: Value,
     /// Its `initialization`, rendered (06.152).
     pub initialization: Value,
+    /// The tool's unresolved-import line (06.82), which says a module cannot be imported (06.164).
+    pub unresolved: Option<String>,
 }
 
 /// One language of a unit's type service.
@@ -164,7 +166,8 @@ fn language(
         let (command, version) = command_of(&launchable, &args);
         let settings = rendered(Value::Object(entry.configuration.clone().into_iter().collect()));
         let initialization = rendered(Value::Object(entry.initialization.clone().into_iter().collect()));
-        Ok((Launched { command, server: entry.clone(), settings, initialization }, (version, layer)))
+        let unresolved = tool.diagnostics.unresolved.as_ref().map(|u| u.pattern.as_str().to_owned());
+        Ok((Launched { command, server: entry.clone(), settings, initialization, unresolved }, (version, layer)))
     })();
     let file = tool.provenance.hash.to_string();
     let covered = match &launch {

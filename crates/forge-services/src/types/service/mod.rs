@@ -320,6 +320,7 @@ impl Service<'_> {
             server: launched.server,
             settings: launched.settings,
             initialization: launched.initialization,
+            unresolved: launched.unresolved,
             log: self.log_path.clone(),
             files: self.config.files.clone(),
         };

@@ -46,6 +46,11 @@ impl Reach {
         Reach { roots, site: python.and_then(site_packages), ..Reach::default() }
     }
 
+    /// Whether the service's environment was found.
+    pub(super) fn has_environment(&self) -> bool {
+        self.site.is_some()
+    }
+
     /// A question begins: files and the environment may have changed since the last.
     pub(super) fn asking(&mut self) {
         self.answers.clear();

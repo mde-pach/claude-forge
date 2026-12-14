@@ -678,6 +678,46 @@ fn s06_164_a_a_file_that_cannot_see_a_package_is_not_asked_its_types_and_costs_n
 }
 
 #[test]
+fn s06_164_b_a_package_the_server_cannot_import_is_not_checked_said_once_never_answered_no() {
+    // no environment: forgelib_a cannot be imported where ty type-checks, so whether make() returns its Engine is
+    // not known; the rule is not checked, said once for its three matches, and finds nothing
+    let p = Project::new();
+    p.pack(&Pack::new("t").rule(
+        "no-engine",
+        json!({
+            "description": "No engine left open.",
+            "scope": {"language": "python"},
+            "enforce": [{"ast-grep": {
+                "rule": {"pattern": "$E.start()"},
+                "where": {"E": {"type": {"package": "forgelib_a", "name": "Engine"}}}
+            }}],
+            "tests": {"match": [{"files": {"app.py": "x = 1\n"}}], "no_match": [{"files": {"app.py": "x = 1\n"}}]}
+        }),
+    ));
+    p.file("pyproject.toml", "[project]\nname = \"app\"\nversion = \"0\"\ndependencies = [\"forgelib-a\"]\n");
+    p.file("app.py", "import forgelib_a\n\nforgelib_a.make().start()\nforgelib_a.make().start()\n");
+    p.file("other.py", "from forgelib_a import make\n\nmake().start()\n");
+    p.commit("init");
+
+    let run = p.check_all();
+
+    assert!(run.findings_of("t/no-engine").is_empty(), "{run:?}");
+    let said: Vec<String> = run
+        .notes()
+        .iter()
+        .filter(|n| n["rule"] == "t/no-engine")
+        .filter_map(|n| n["text"].as_str().map(str::to_owned))
+        .collect();
+    assert_eq!(
+        said,
+        [
+            "not checked: forgelib_a cannot be imported where Forge type-checks this code (no environment of it was found)"
+        ],
+        "{run:?}"
+    );
+}
+
+#[test]
 fn s06_163_b_many_expressions_bound_nowhere_in_place_cost_a_few_round_trips_not_one_each() {
     // 300 comprehension iterables in one file against 300 plain calls: the syntax errors their in-place bindings
     // add say which they are, in one round trip, not one each

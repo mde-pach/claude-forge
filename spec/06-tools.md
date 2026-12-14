@@ -738,8 +738,12 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 - **06.164** A file is asked a `type` or `declared` question whose specs all name packages only when it can see one
   of them: it imports the package, a project module that can (followed through its imports), or a module of an
   installed distribution that is or requires (`Requires-Dist`, transitively) one providing it. A file that cannot
-  is answered `fails` without its server; a package no installed distribution provides, an environment Forge cannot
-  find, or a file it cannot read is asked.
+  is answered `fails` without its server; a package no installed distribution provides (the standard library's), an
+  environment Forge cannot find, or a file it cannot read is asked. A question whose specs all name packages the
+  server cannot import where it type-checks the unit (no environment was found, or none of them is installed in it)
+  is not asked: its matches are `unchecked` (08.29), with one note per reason, `not checked: <package> cannot be
+  imported where Forge type-checks this code (<no environment of it was found | it is not installed in its
+  environment>)`, never answered `fails` for a type the server cannot see.
 - **06.155** An operation declared with `served` is answered by a server of the tool's `serve.types` (`by`, by name)
   instead of its command line, when it runs from the unit's directory with no arguments, its reader takes no copies,
   and the unit's type service runs that server; otherwise its command line runs. `ask` is the LSP method:

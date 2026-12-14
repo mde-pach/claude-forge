@@ -161,6 +161,8 @@ pub enum Found {
     Deprecated(bool),
     /// It is bound to code that is not an expression.
     Unchecked,
+    /// None of the packages its question names can be imported where the server type-checks (06.164): why.
+    Unimportable(String),
 }
 
 /// Whether `spec` holds of `found`: one declaration has the package, module (or a prefix by whole segments joined
@@ -199,6 +201,14 @@ pub fn verdicts(matches: &[Match], found: &Findings, sep: char) -> Vec<Verdict> 
         .iter()
         .enumerate()
         .map(|(n, m)| {
+            // 06.164: a type the server cannot see is not answered `fails`
+            if let Some(Found::Unimportable(why)) = m
+                .questions
+                .keys()
+                .find_map(|v| found.get(&(n, v.clone())).filter(|f| matches!(f, Found::Unimportable(_))))
+            {
+                return Verdict::Unchecked { why: why.clone() };
+            }
             if let Some(var) =
                 m.questions.keys().find(|v| matches!(found.get(&(n, (*v).clone())), Some(Found::Unchecked)))
             {
@@ -367,6 +377,9 @@ pub struct ServerLaunch {
     pub settings: Value,
     /// Its `initialization`, rendered (06.152): its `initializationOptions`.
     pub initialization: Value,
+    /// The tool's unresolved-import line (06.82), its `module` group the module: what its diagnostics say of a module
+    /// it cannot import, read as `[<code>] <message>` (06.164).
+    pub unresolved: Option<String>,
     /// Where it logs.
     pub log: PathBuf,
     /// The unit's files, repository-relative.

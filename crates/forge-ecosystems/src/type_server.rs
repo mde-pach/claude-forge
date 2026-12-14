@@ -37,6 +37,11 @@ pub(crate) trait Language: Send + Sized + 'static {
     fn reaches(&mut self, _file: &Path, _packages: &[String]) -> bool {
         true
     }
+    /// Why the server cannot import any of `packages` where it type-checks (06.164); `None`: it can, or it cannot
+    /// tell.
+    fn unimportable(_s: &mut TypeService<Self>, _packages: &[String]) -> Result<Option<String>, ServerError> {
+        Ok(None)
+    }
     /// Whether the name ending at byte `end` of `text` is called: the servers then add the declaration of the
     /// signature it is called with after its own.
     fn called(_text: &str, _end: usize) -> bool {
@@ -308,6 +313,10 @@ impl<L: Language> TypeServer for TypeService<L> {
             };
             // a question only about packages the file cannot see holds nowhere in it: not asked (06.164)
             if let Some(packages) = packages_of(question) {
+                if let Some(why) = L::unimportable(self, &packages)? {
+                    found.insert((n, var.clone()), Found::Unimportable(why));
+                    continue;
+                }
                 let file = self.root.join(&m.file);
                 if !self.lang.reaches(&file, &packages) {
                     found.insert((n, var.clone()), Found::Decls { decls: Vec::new(), known: Known::Known });

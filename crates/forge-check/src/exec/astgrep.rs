@@ -185,10 +185,14 @@ fn typed(
                 ));
             }
             Verdict::Fails => {}
-            Verdict::Unchecked { why } => notes.push(
-                Note::new(NoteKind::NotEnforced, format!("not checked: {why}"))
-                    .about(NoteSubject::Rule(job.rule.id.clone())),
-            ),
+            // one note per reason (06.164: a package the server cannot import, said once for all its matches)
+            Verdict::Unchecked { why } => {
+                let note = Note::new(NoteKind::NotEnforced, format!("not checked: {why}"))
+                    .about(NoteSubject::Rule(job.rule.id.clone()));
+                if !notes.contains(&note) {
+                    notes.push(note);
+                }
+            }
         }
     }
     let found = super::candidates(findings, |f| exec.origin_by_file(f.location.as_ref().map(|l| l.path.as_str())));
