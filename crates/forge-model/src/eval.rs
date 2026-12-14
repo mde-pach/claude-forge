@@ -414,11 +414,7 @@ impl<'c> PerUnit<'c> {
     pub fn holding(&self) -> Option<Where> {
         let units: std::collections::BTreeSet<UnitId> =
             self.verdicts.iter().filter(|(_, v)| v.truth == Truth::True).map(|(u, _)| *u).collect();
-        if self.spreads {
-            Where::of_units(units)
-        } else {
-            (!units.is_empty()).then_some(Where::Units(units))
-        }
+        if self.spreads { Where::of_units(units) } else { (!units.is_empty()).then_some(Where::Units(units)) }
     }
 
     /// The verdict in one unit.

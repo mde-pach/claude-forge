@@ -236,7 +236,9 @@ fn hit(seen: Option<Seen>, miss: Seen) -> (Truth, Seen) {
 fn unit_is(is: UnitIs, kind: UnitKind) -> bool {
     matches!(
         (is, kind),
-        (UnitIs::Root, UnitKind::Root) | (UnitIs::Project, UnitKind::Project) | (UnitIs::Member, UnitKind::Member { .. })
+        (UnitIs::Root, UnitKind::Root)
+            | (UnitIs::Project, UnitKind::Project)
+            | (UnitIs::Member, UnitKind::Member { .. })
     )
 }
 

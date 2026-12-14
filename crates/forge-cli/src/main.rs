@@ -98,9 +98,15 @@ fn run_in(world: &World, args: &[OsString]) -> u8 {
         .try_get_matches_from(args)
         .and_then(|m| Cli::from_arg_matches(&m));
 
+    // 08.68: the watcher runs as it is, never through the version launcher
+    if parsed.as_ref().is_ok_and(|c| matches!(c.command, Command::Reap)) {
+        forge_core::world::proc::reap(std::io::stdin().lock());
+        return 0;
+    }
     let registry = code::registry();
     let grammars = AstGrammars;
     let exe = world.env.current_exe().map_or_else(|| PathBuf::from(forge_core::PROGRAM), Path::to_path_buf);
+    forge_core::world::proc::watch_groups(exe.clone(), &world.env);
     let ctx = Context {
         world,
         registry: &registry,
@@ -202,6 +208,7 @@ fn command(ctx: &Context<'_>, command: Command, reports: bool) -> u8 {
         Command::Internal(i) => return internal::run(ctx, &i),
         Command::Exec(e) => return forge_app::exec::exec(ctx, &e.tool, &e.name, &e.args),
         Command::Activate => return forge_app::activate::activate(ctx),
+        Command::Reap => return 0,
         Command::Serve(s) => forge_app::servers::serve(ctx, &s.words),
         Command::Apply(a) => forge_app::apply::apply(
             ctx,

@@ -555,6 +555,27 @@ fn s08_38_b_an_interrupted_full_report_stops_its_actions_and_ends_not_run() {
 }
 
 #[test]
+fn s08_68_a_forge_killed_outright_still_stops_the_process_groups_it_started() {
+    use forge_tests::files::wait_until;
+    use forge_tests::process::process_alive;
+
+    let p = Project::new();
+    let started = p.sandbox().join("started");
+    let writing = p.sandbox().join("started.tmp");
+    // The action writes its process id, then becomes a long sleep with that id; Forge gets no chance to stop it.
+    let action = format!("echo $$ > {w} && mv {w} {s} && exec sleep 300", w = writing.display(), s = started.display());
+    p.pack(&Pack::new("t").rule("slow", shell_rule("lint", &or_broken(&action))));
+    p.file("app.txt", "x\n").commit("init");
+
+    let mut running = p.forge_cmd().args(["check", "--all", "--json"]).spawn();
+    running.wait_for_file(&started, 120).signal(forge_tests::Signal::Kill);
+    assert!(running.exited_within(std::time::Duration::from_secs(10)), "Forge outlived SIGKILL");
+
+    let pid: u32 = fs::read_to_string(&started).unwrap_or_default().trim().parse().unwrap_or_default();
+    assert!(wait_until(10, || !process_alive(pid)), "the action's process {pid} outlived the Forge that started it");
+}
+
+#[test]
 fn s08_39_after_an_edit_a_fix_applies_before_the_lint_step() {
     let p = Project::new();
     let mut rule = run_rule("gg", "lint");

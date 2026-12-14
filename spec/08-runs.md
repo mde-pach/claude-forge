@@ -257,6 +257,10 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
 - **08.54** A run's actions share its budget (08.6); Forge's own time is not counted; an action's own `timeout` still
   applies.
 - **08.55** An action's process runs in a process group of its own; when the budget ends it is stopped with its group.
+- **08.68** A Forge process that starts a process group also starts, once, a watcher of its own (Forge's binary,
+  in its own process group), and tells it each group it starts and each whose process ended. When that Forge
+  process ends, however it ends (killed with SIGKILL too), the watcher stops every group still running, then ends.
+  A detached start (a service, 06.114; the version launcher's download, 12.33) is not watched: it outlives its caller.
 
 ### The contract with engine functions and pack extensions
 

@@ -65,6 +65,9 @@ pub(crate) enum Command {
     /// The shell lines that activate the project's environments (09.115), run before each of the agent's commands.
     #[command(hide = true)]
     Activate,
+    /// The watcher of a Forge process's process groups (08.68): kills those still running once that Forge ends.
+    #[command(hide = true)]
+    Reap,
 }
 
 /// `forge exec <tool> <name> [args…]`.
