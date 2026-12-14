@@ -71,12 +71,15 @@ pub struct IniEdit {
     pub keys: IndexMap<String, String>,
 }
 
-/// `ignore`: adds patterns to the ignore file of each file of a role.
+/// `ignore`: adds patterns to the ignore file of each file of a role, else to one file of the unit (05.93).
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct IgnoreEdit {
-    /// One ignore file per file of this role.
-    pub per: IgnorePer,
+    /// Where the ignore file goes (`{path}`, `{dir}` with `per`): the first that exists, else the last.
+    #[schemars(length(min = 1))]
+    pub file: Vec<String>,
+    /// One ignore file per file of this role; absent: one file of the unit.
+    pub per: Option<String>,
     /// The comment line written before the patterns.
     pub header: String,
     /// The patterns.
@@ -85,15 +88,4 @@ pub struct IgnoreEdit {
     /// A file holding a line one of these matches already ignores what the patterns would.
     #[serde(default)]
     pub unless: Vec<Pattern>,
-}
-
-/// A role, with where the ignore file of each of its files goes.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct IgnorePer {
-    /// The role.
-    pub role: String,
-    /// Where the ignore file goes (`{path}`, `{dir}`): the first that exists, else the last.
-    #[schemars(length(min = 1))]
-    pub file: Vec<String>,
 }

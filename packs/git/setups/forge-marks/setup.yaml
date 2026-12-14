@@ -1,0 +1,16 @@
+# Forge's own files are marked generated in .gitattributes (linguist-generated, the attribute GitHub
+# collapses in a pull request's diff and git/generated-files reads): forge apply writes forge.lock and
+# .forge/, nobody edits them by hand. Proposed at the repository's root by the first apply; a line
+# already marking them is the project's.
+title: Forge's files marked generated
+order: 90
+when:
+  unit: root
+actions:
+  - ignore:
+      file: [.gitattributes]
+      header: "# Written by forge apply"
+      patterns: ["/forge.lock linguist-generated", "/.forge/** linguist-generated"]
+      unless: ['(?m)^\s*/?forge\.lock\s.*linguist-generated']
+    what: mark forge.lock and .forge/ generated in {files}
+    why: forge apply writes them; a pull request's diff collapses them, and an edit by hand is flagged

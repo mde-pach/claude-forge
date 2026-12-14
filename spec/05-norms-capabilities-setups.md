@@ -383,9 +383,10 @@ setup is decided `off` in `forge.yaml` with the person's reason.
   item's last line at its keys' column, the items located by the YAML parser (lists, text and comments inside an item
   are the item's); the edit is kept only when the file then reads back with the key in every item. Without `list`,
   it adds the top-level key (path `/<key>`) when the file lacks it, creating the file when absent.
-- **05.93** An `ignore` action edits one ignore file for each file of its `per.role` in the unit:
+- **05.93** An `ignore` action edits one ignore file for each file of its `per` role in the unit:
   the first of the `file` templates (`{path}`: the role file's path; `{dir}`: its directory with a trailing `/`,
-  empty at the root) that names an existing file, else the last one, created.
+  empty at the root) that names an existing file, else the last one, created. Without `per`, it edits one file of
+  the unit: the first of `file` that exists, else the last, created.
 
 ## Formats
 
@@ -534,7 +535,7 @@ Action keys:
 | `json` | `{file, pointer, value}` | Adds the value where the pointer has none. |
 | `yaml` | `{file, list?, key, value}` | Adds the key to each item of the list that lacks it; without `list`, the top-level key (05.92). |
 | `ini` | `{file, section, keys}` | Adds the keys the section lacks; `section: ''` is the keys before the first section header (`.npmrc`'s `key=value` lines). |
-| `ignore` | `{per: {role, file: [template]}, header, patterns, unless?: [regex]}` | Appends the ignore patterns the file lacks under the header, in one file per file of a role (05.93); nothing to do in a file whose text matches one of `unless`. |
+| `ignore` | `{file: [template], per?: role, header, patterns, unless?: [regex]}` | Appends the ignore patterns the file lacks under the header, in one file per file of a role, else in one file of the unit (05.93); nothing to do in a file whose text matches one of `unless`. |
 | `add` | `{tool}` or `{package, version?}` | The tool's package, or that package at that requirement, which the setup waits for until the project declares it (05.82). |
 | `template` | `{file, template}` | Creates the file from the template beside `setup.yaml`. |
 | `operation` | `{tool, op, creates?}` | Runs a tool operation. |

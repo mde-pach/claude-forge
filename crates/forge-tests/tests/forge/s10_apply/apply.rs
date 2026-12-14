@@ -24,12 +24,15 @@ fn recorded_paths(record: &std::path::Path) -> BTreeSet<String> {
 fn s10_1_apply_writes_the_change_set_and_the_record_only() {
     let p = fresh();
     let before = tree(p.root(), &[".git"]);
-    p.apply();
+    let out = p.forge(["apply", "--yes"]).success().output();
     let after = tree(p.root(), &[".git"]);
 
     let mut allowed = recorded_paths(&p.path("forge.lock"));
     allowed.extend(recorded_paths(&p.machine_record()));
     allowed.insert("forge.lock".into());
+    // what the accepted setups changed is the project's, listed to commit and never recorded (05.76)
+    let to_commit = out.lines().find_map(|l| l.split_once("to commit: ")).map(|(_, files)| files.to_owned());
+    allowed.extend(to_commit.iter().flat_map(|f| f.split(", ")).map(str::to_owned));
     for (path, bytes) in &after {
         if before.get(path) != Some(bytes) {
             assert!(

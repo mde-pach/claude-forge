@@ -2,7 +2,7 @@
 
 use std::fs;
 
-use forge_tests::Project;
+use forge_tests::{Project, json};
 
 use super::*;
 
@@ -27,7 +27,10 @@ fn s10_60_remove_takes_out_everything_recorded_then_the_record() {
 #[test]
 fn s10_61_apply_then_remove_leaves_every_file_as_it_was() {
     let p = fresh();
-    p.file(".claude/settings.json", "{\n  \"permissions\": {\"allow\": [\"Bash(ls:*)\"]}\n}\n").commit("settings");
+    p.file(".claude/settings.json", "{\n  \"permissions\": {\"allow\": [\"Bash(ls:*)\"]}\n}\n");
+    // what an accepted setup writes is the project's, which remove leaves (05.78): this one is declined
+    p.forge_yaml(json!({"decisions": {"git/forge-marks": {"off": "declined at forge apply"}}}));
+    p.commit("settings");
     let repo = tree(p.root(), &[".git"]);
     let hooks = tree(&p.path(".git/hooks"), &[]);
     let home = tree(&p.home(), &[]);

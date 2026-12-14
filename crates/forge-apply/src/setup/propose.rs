@@ -106,15 +106,18 @@ impl Doing<'_, '_> {
         self.waiting.extend(self.runner.missing_packages(self.unit, packages));
     }
 
-    /// The ignore file of each file of the role: the first of the names that exists, else the last.
+    /// The ignore file of each file of the role, else the unit's one: the first of the names that exists, else
+    /// the last (05.93).
     fn ignore_files(&self, e: &IgnoreEdit) -> Vec<String> {
+        let first = |names: Vec<String>| names.iter().find(|n| self.overlay.exists(n)).or(names.last()).cloned();
+        let Some(role) = &e.per else {
+            return first(e.file.iter().map(|f| join(self.unit, f)).collect()).into_iter().collect();
+        };
         let name = |path: &String| {
             let dir = path.rsplit_once('/').map_or(String::new(), |(d, _)| format!("{d}/"));
-            let names: Vec<String> =
-                e.per.file.iter().map(|t| t.replace("{path}", path).replace("{dir}", &dir)).collect();
-            names.iter().find(|n| self.overlay.exists(n)).or(names.last()).cloned()
+            first(e.file.iter().map(|t| t.replace("{path}", path).replace("{dir}", &dir)).collect())
         };
-        (self.unit_files)(&e.per.role).iter().filter_map(name).collect()
+        (self.unit_files)(role).iter().filter_map(name).collect()
     }
 
     /// The patterns each ignore file lacks, added (unless a pattern of `unless` matches it).

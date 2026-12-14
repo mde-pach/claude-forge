@@ -6,7 +6,8 @@ title: generated modules marked
 order: 90
 actions:
   - ignore:
-      per: {role: python-generated, file: [.gitattributes]}
+      per: python-generated
+      file: [.gitattributes]
       header: "# Generated from .proto files"
       patterns: ["*_pb2.py linguist-generated", "*_pb2.pyi linguist-generated", "*_pb2_grpc.py linguist-generated", "*_pb2_grpc.pyi linguist-generated"]
       unless: ['(?m)_pb2.*linguist-generated']

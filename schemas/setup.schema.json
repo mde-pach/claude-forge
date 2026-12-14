@@ -876,9 +876,20 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
+        "file": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Where the ignore file goes (`{path}`, `{dir}` with `per`): the first that exists, else the last.",
+          "minItems": 1
+        },
         "per": {
-          "$ref": "#/$defs/IgnorePer",
-          "description": "One ignore file per file of this role."
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "One ignore file per file of this role; absent: one file of the unit."
         },
         "header": {
           "type": "string",
@@ -901,34 +912,11 @@
         }
       },
       "required": [
-        "per",
+        "file",
         "header",
         "patterns"
       ],
-      "description": "`ignore`: adds patterns to the ignore file of each file of a role."
-    },
-    "IgnorePer": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "role": {
-          "type": "string",
-          "description": "The role."
-        },
-        "file": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "Where the ignore file goes (`{path}`, `{dir}`): the first that exists, else the last.",
-          "minItems": 1
-        }
-      },
-      "required": [
-        "role",
-        "file"
-      ],
-      "description": "A role, with where the ignore file of each of its files goes."
+      "description": "`ignore`: adds patterns to the ignore file of each file of a role, else to one file of the unit (05.93)."
     },
     "Add": {
       "type": "object",

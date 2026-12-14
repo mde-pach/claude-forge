@@ -129,7 +129,7 @@ pub fn any_file_role() -> Value {
 /// An `ignore` action adding `pattern` to the root `.gitignore` under `# test`, for the files of [`ANY_FILE`].
 pub fn gitignore(pattern: &str) -> Value {
     json!({
-        "ignore": {"per": {"role": ANY_FILE, "file": [".gitignore"]}, "header": "# test", "patterns": [pattern]},
+        "ignore": {"per": ANY_FILE, "file": [".gitignore"], "header": "# test", "patterns": [pattern]},
         "what": format!("ignore {pattern}"),
     })
 }
