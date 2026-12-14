@@ -1,4 +1,11 @@
 description: "pyproject.toml declares the project in a PEP 621 [project] table with requires-python, not only in tool-specific metadata such as [tool.poetry]."
+# a virtual uv workspace root ([tool.uv.workspace], no [project]) is no project by design: its members are
+# (docs.astral.sh/uv/concepts/projects/workspaces, "virtual root")
+when:
+  not:
+    all:
+      - key: {file: pyproject.toml, at: tool.uv.workspace}
+      - not: {key: {file: pyproject.toml, at: project}}
 scope: {files: [pyproject.toml]}
 enforce:
   - keys:
@@ -11,6 +18,13 @@ tests:
   match:
     - files: {pyproject.toml: "[tool.poetry]\nname = \"app\"\nversion = \"0.1.0\"\n\n[tool.poetry.dependencies]\npython = \"^3.12\"\n"}
     - files: {pyproject.toml: "[project]\nname = \"app\"\nversion = \"0.1.0\"\ndependencies = []\n"}
+    - files: {pyproject.toml: "[project]\nname = \"app\"\nversion = \"0.1.0\"\n\n[tool.uv.workspace]\nmembers = [\"packages/*\"]\n"}
   no_match:
     - files: {pyproject.toml: "[project]\nname = \"app\"\nversion = \"0.1.0\"\nrequires-python = \">=3.12\"\ndependencies = []\n"}
     - files: {pyproject.toml: "[project]\nname = \"app\"\nversion = \"0.1.0\"\nrequires-python = \">=3.12\"\n\n[tool.poetry]\npackage-mode = false\n"}
+    - files:
+        pyproject.toml: "[tool.uv.workspace]\nmembers = [\"packages/*\"]\n"
+        uv.lock: "version = 1\nrevision = 3\nrequires-python = \">=3.12\"\n\n[manifest]\nmembers = [\"a\"]\n\n[[package]]\nname = \"a\"\nversion = \"0.1.0\"\nsource = { editable = \"packages/a\" }\n"
+        scripts/release.py: "print(1)\n"
+        packages/a/pyproject.toml: "[project]\nname = \"a\"\nversion = \"0.1.0\"\nrequires-python = \">=3.12\"\n"
+        packages/a/src/a/__init__.py: "A = 1\n"
