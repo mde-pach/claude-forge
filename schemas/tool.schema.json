@@ -1302,7 +1302,7 @@
             "string",
             "null"
           ],
-          "description": "A diagnostic's line: `{path}` (from the run's directory), `{line}`, `{column}` (from 1), `{level}`, `{code}`,\n`{message}` (its first line). Absent: `json` writes the output.",
+          "description": "A diagnostic's line: `{path}` (from the run's directory), `{line}`, `{column}` (from 1), `{level}`, `{code}`,\n`{message}` (its first line); for `textDocument/formatting`, the line of a file the server would reformat\n(`{path}`). Absent: `json` writes the output, or a formatting operation gives the text (one reading stdin) or\nwrites the files.",
           "default": null
         },
         "json": {
@@ -1321,7 +1321,8 @@
           "additionalProperties": {
             "type": "string"
           },
-          "description": "The `{level}` of each LSP severity (`\"1\"` error to `\"4\"` hint; `\"*\"`: any other)."
+          "description": "The `{level}` of each LSP severity (`\"1\"` error to `\"4\"` hint; `\"*\"`: any other).",
+          "default": {}
         },
         "fails": {
           "type": "array",
@@ -1334,8 +1335,7 @@
       },
       "required": [
         "by",
-        "ask",
-        "levels"
+        "ask"
       ],
       "description": "How a server of the tool answers an operation (06.155): what it is asked, and each diagnostic it gives as a line\nof the command line's output, which the operation's reader reads as it reads that output."
     },
@@ -1343,7 +1343,8 @@
       "type": "string",
       "enum": [
         "workspace/diagnostic",
-        "textDocument/diagnostic"
+        "textDocument/diagnostic",
+        "textDocument/formatting"
       ],
       "description": "What a server is asked for an operation (06.155): an LSP method, whose answer the protocol defines."
     },

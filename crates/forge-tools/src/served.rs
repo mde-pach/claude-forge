@@ -7,7 +7,7 @@ use std::time::Duration;
 use forge_core::template;
 use forge_core::world::proc::ExitStatus;
 use forge_packs::ids::OpName;
-use forge_packs::model::support::Served;
+use forge_packs::model::support::{Served, ServedAsk};
 use forge_sdk::types::{Asked, Overlaid, ServedFile};
 use serde_json::Value;
 
@@ -54,10 +54,31 @@ pub(crate) fn ask(bound: &BoundOp, runner: &ToolRunner<'_>, inputs: &OpInputs) -
         .copies
         .iter()
         .flat_map(|c| files.iter().filter_map(|f| Some(Overlaid { path: f.clone(), text: c.text(&root.join(f))? })));
-    let overlay = inputs.overlay.iter().flatten().cloned().chain(copies).filter(|o| watched(&o.path)).collect();
+    // what an operation reads on stdin is its file's text
+    let stdin = match (&inputs.stdin, files.as_slice()) {
+        (Some(bytes), [file]) if bound.decl().stdin => {
+            if !watched(file) {
+                return None;
+            }
+            Some(Overlaid { path: file.clone(), text: String::from_utf8(bytes.clone()).ok()? })
+        }
+        _ => None,
+    };
+    let overlay = inputs
+        .overlay
+        .iter()
+        .flatten()
+        .cloned()
+        .chain(copies)
+        .chain(stdin.clone())
+        .filter(|o| watched(&o.path))
+        .collect();
     let asked = Asked { ask: Some(served.ask), files: asked_files, overlay };
     let within = inputs.timeout.unwrap_or(ASK_LIMIT);
     let mut answer = servers.served(unit, (&spec.server_slot()?, &served.by), asked, within)?;
+    if served.ask == ServedAsk::Formatting {
+        return formatting(served, &answer, (root, cwd), stdin.map(|o| o.text));
+    }
     if !whole && !served.ask.per_file() {
         let kept = |p: &Path| {
             p.strip_prefix(root)
@@ -68,6 +89,49 @@ pub(crate) fn ask(bound: &BoundOp, runner: &ToolRunner<'_>, inputs: &OpInputs) -
         answer.retain(|f| kept(&f.path));
     }
     Some(output(served, &answer, cwd))
+}
+
+/// What a formatting operation's command line gives, from the server's formatted texts (06.155): the text of the
+/// one file it read on stdin; else with `line`, that line for each file it would reformat (exit 1 when there is one);
+/// else the files written formatted. `None` when a file cannot be written.
+fn formatting(
+    served: &Served,
+    answer: &[ServedFile],
+    (root, cwd): (&Path, &Path),
+    stdin: Option<String>,
+) -> Option<ToolOutput> {
+    let done = |stdout: String, fails: bool| ToolOutput {
+        status: ExitStatus::Exited(i32::from(fails)),
+        stdout,
+        stderr: String::new(),
+    };
+    if let Some(text) = stdin {
+        let formatted = answer.iter().find_map(|f| f.formatted.clone());
+        return Some(done(formatted.unwrap_or(text), false));
+    }
+    let changed = answer.iter().filter_map(|f| Some((f.path.as_path(), f.formatted.as_deref()?)));
+    match &served.line {
+        Some(template) => {
+            let mut lines: Vec<String> = changed
+                .filter_map(|(p, _)| p.strip_prefix(cwd).ok())
+                .map(|rel| {
+                    let path = rel.to_string_lossy().into_owned();
+                    template::render(template, |n| (n == "path").then(|| path.clone())) + "\n"
+                })
+                .collect();
+            lines.sort();
+            let fails = !lines.is_empty();
+            Some(done(lines.concat(), fails))
+        }
+        None => {
+            for (path, text) in changed {
+                // a file outside the repository is not the server's
+                path.strip_prefix(root).ok()?;
+                std::fs::write(path, text).ok()?;
+            }
+            Some(done(String::new(), false))
+        }
+    }
 }
 
 /// `path` with its `.` and `..` resolved as written.

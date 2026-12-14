@@ -758,7 +758,12 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   command line runs on copies. `ask` is the LSP method:
   `workspace/diagnostic` asks every file's diagnostics, kept for the files and folders asked; `textDocument/diagnostic`
   asks each file's: the files asked, and for a folder or the whole project the files `served.files` names (an
-  operation of the tool whose output lines are the files, from the run's directory, or absolute). A file asked one by one is shown to the server as a document as on disk, and stays shown: each ask
+  operation of the tool whose output lines are the files, from the run's directory, or absolute).
+  `textDocument/formatting` asks each such file's text as the server formats it (an operation reading stdin: the file
+  it names, read as that text): such an operation's output is the formatted text; one with `line` prints that line
+  (`{path}`) for each file the server would reformat, in path order, and exits 1 when there is one; one without
+  writes the files the server would reformat, formatted, and prints nothing. A formatting operation with `json` is
+  refused at load. A file asked one by one is shown to the server as a document as on disk, and stays shown: each ask
   re-sends the files whose text changed since. Each diagnostic of a file under the run's directory becomes one line
   of `line`, and the lines, in path then position order, are the output the operation's reader reads: `{path}` from
   the run's directory, `{line}` and `{column}` from 1, `{level}` the word `levels` gives its severity (`*`: any other;
@@ -890,7 +895,7 @@ packages: {pypi: ruff}
 | `stdin` | `false` | Reads its input on stdin. Never read as a usage error. |
 | `base` | `false` | Takes `{base}`. |
 | `formats` | `false` | Formats bytes: the tool is a formatter (06.148). |
-| `served` | none | `by` (a `serve.types` server's name), `ask` (an LSP method: `workspace/diagnostic`, `textDocument/diagnostic`), `files?` (an operation listing a whole run's files, for a file-by-file ask), `json?` (`file`, `diagnostic`: templates of a JSON output, in place of `line`), `line` (a template of `{path}`, `{line}`, `{column}`, `{level}`, `{code}`, `{message}`), `levels` (LSP severity `1`–`4` or `*` → level word), `fails` (levels that make the run exit 1): a server answers it (06.155). |
+| `served` | none | `by` (a `serve.types` server's name), `ask` (an LSP method: `workspace/diagnostic`, `textDocument/diagnostic`, `textDocument/formatting`), `files?` (an operation listing a whole run's files, for a file-by-file ask), `json?` (`file`, `diagnostic`: templates of a JSON output, in place of `line`), `line` (a template of `{path}`, `{line}`, `{column}`, `{level}`, `{code}`, `{message}`; for formatting, of `{path}`, and optional), `levels?` (LSP severity `1`–`4` or `*` → level word), `fails?` (levels that make the run exit 1): a server answers it (06.155). |
 
 Reader placeholders (`{config}` and the other names in `writes`, `{report}`, `{scratch}`, `{cache}`, `{dir}`) are
 declared by the operation's reader and validated against it (06.38). `{state_dir}` is the calling rule's state
@@ -1019,7 +1024,7 @@ is refused at load (06.38).
 | `changed` | `paths` | nothing (06.128) |
 | `types` | `lang`, `matches` | `verdicts`: `holds` \| `fails` \| `unchecked`, with `why` |
 | `diagnostics` | `lang`, `files` (path, base copy), `warnings` | `diagnostics` that the change added |
-| `served` | `slot` (06.157), `by` (the server's name), `asked`: `ask` (the LSP method; absent: `workspace/diagnostic`), `files` (repository-relative or absolute), `overlay` (path, text) | `served`: each file (absolute) with its LSP diagnostics, the overlay's files read as their texts (06.155, 06.156) |
+| `served` | `slot` (06.157), `by` (the server's name), `asked`: `ask` (the LSP method; absent: `workspace/diagnostic`), `files` (repository-relative or absolute), `overlay` (path, text) | `served`: each file (absolute) with its LSP diagnostics, or asked its formatting its formatted text where it differs, the overlay's files read as their texts (06.155, 06.156) |
 | `restart` | | servers stop; the next question starts them |
 | `stop` | | answered once the servers have exited |
 | `relay` | `language` (a `serve.lsp.languages` id) | nothing; then the connection carries `Content-Length` framed LSP messages both ways (06.133) |

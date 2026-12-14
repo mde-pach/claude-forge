@@ -203,13 +203,16 @@ pub struct Served {
     #[serde(default)]
     pub files: Option<String>,
     /// A diagnostic's line: `{path}` (from the run's directory), `{line}`, `{column}` (from 1), `{level}`, `{code}`,
-    /// `{message}` (its first line). Absent: `json` writes the output.
+    /// `{message}` (its first line); for `textDocument/formatting`, the line of a file the server would reformat
+    /// (`{path}`). Absent: `json` writes the output, or a formatting operation gives the text (one reading stdin) or
+    /// writes the files.
     #[serde(default)]
     pub line: Option<String>,
     /// For a command line that prints JSON: the output is a list of one `file` per file asked.
     #[serde(default)]
     pub json: Option<ServedJson>,
     /// The `{level}` of each LSP severity (`"1"` error to `"4"` hint; `"*"`: any other).
+    #[serde(default)]
     pub levels: BTreeMap<String, String>,
     /// The levels a diagnostic of which makes the run exit 1, as the command line does; else it exits 0.
     #[serde(default)]
@@ -238,6 +241,9 @@ pub enum ServedAsk {
     /// Each file's diagnostics asked of it, the file shown as on disk.
     #[serde(rename = "textDocument/diagnostic")]
     DocumentDiagnostic,
+    /// Each file's text as the server formats it.
+    #[serde(rename = "textDocument/formatting")]
+    Formatting,
 }
 
 impl ServedAsk {

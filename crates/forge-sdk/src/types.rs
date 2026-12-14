@@ -357,7 +357,11 @@ pub struct ServedFile {
     /// The file, absolute.
     pub path: PathBuf,
     /// Its diagnostics, as LSP objects (`range`, `severity`, `code`, `message`).
+    #[serde(default)]
     pub items: Vec<Value>,
+    /// Asked its formatting: its text as the server formats it, when that differs from the text it was shown.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub formatted: Option<String>,
 }
 
 /// The repository's running servers, as every tool run reaches them (06.155): a run of an operation one of them

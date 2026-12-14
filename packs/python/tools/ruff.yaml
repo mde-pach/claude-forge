@@ -73,9 +73,20 @@ versions:
         "settings-warnings": [check, --no-fix, --exit-zero, --no-cache]
 operations:
   "fix": {rest: true, files: many}
-  "format-files": {rest: true, files: many}
-  "format-check": {rest: true}
-  "format": {files: one, stdin: true, formats: true}
+  # ruff server formats each file (textDocument/formatting): format-files writes the files, format
+  # gives the text it read on stdin, format-check prints a line for each file it would reformat
+  "format-files":
+    rest: true
+    files: many
+    served: {by: ruff server, ask: textDocument/formatting, files: list-files}
+  "format-check":
+    rest: true
+    served: {by: ruff server, ask: textDocument/formatting, files: list-files, line: "Would reformat: {path}"}
+  "format":
+    files: one
+    stdin: true
+    formats: true
+    served: {by: ruff server, ask: textDocument/formatting}
   # ruff server answers it file by file (a whole run: the files `list-files` names), written as
   # `ruff check --output-format concise` prints them (exit 1 on any)
   "lint":
@@ -266,6 +277,8 @@ diagnostics:
     - '^All checks passed!$'
   lines:
     - {pattern: '^Would reformat: (?P<path>\S+)', message: "This file is not formatted as ruff formats it."}
+    # the same, as 0.16 and later print it with `--output-format concise`: the file, not where in it
+    - {pattern: '^(?P<path>[^\s:][^:]*):[0-9]+:[0-9]+: unformatted: ', message: "This file is not formatted as ruff formats it."}
     - {pattern: '^(?P<path>[^\s:][^:]*):(?P<line>[0-9]+):(?P<column>[0-9]+): (?P<code>[A-Z]+[0-9]+) (?:\[\*\] )?(?P<message>.*)$'}
   # what `--show-fixes` says the fix run fixed: "Fixed 2 errors:", "- a.py:",
   # "    1 × I001 (unsorted-imports)"
@@ -299,7 +312,7 @@ serve:
         # it finds each file's configuration itself: one server for the repository (06.124)
         root: repository
         languages: {"*": python}
-        capabilities: {diagnostic: {}}
+        capabilities: {diagnostic: {}, formatting: {}}
         # what `ruff check` gets on its command line: Forge's layer of its configuration
         # (`--config`, 06.45), which an editor's configuration is in ruff server
         initialization:

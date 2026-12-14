@@ -5,7 +5,7 @@ use std::fs;
 use std::path::PathBuf;
 use std::time::Duration;
 
-use forge_tests::report::finding_tuples;
+use forge_tests::report::{finding_tuples, note_texts};
 use forge_tests::serve::ask_socket;
 use forge_tests::{Pack, Project, json};
 
@@ -480,6 +480,55 @@ fn s06_126_e_a_check_of_a_tool_enforcement_alone_starts_the_server_of_the_run_it
     let lint_runs: Vec<&str> =
         text.lines().filter(|l| l.contains("\"ran\"") && l.contains("\"--no-fix\",\"--output-format\"")).collect();
     assert!(lint_runs.is_empty(), "ruff check ran, no server was started for it: {lint_runs:?}");
+}
+
+#[test]
+fn s06_155_f_formatting_is_asked_of_the_server() {
+    // python/format: the whole run checks every file's formatting (format-check), a commit run formats the staged
+    // files (format-files) and the base copies it compares with (format_stdin); ruff's server formats each text
+    let p = ruff_project(&[]);
+    p.file("b.py", "Y=2\n").commit("unformatted");
+    let log = p.tmp().join("forge-debug.log");
+    p.env("FORGE_DEBUG", &log.display().to_string());
+
+    let all = p.check_all();
+    p.file("b.py", "Y=3\n").file("c.py", "Z = 3\n").stage(&["b.py", "c.py"]);
+    let changed = p.check_changed();
+
+    assert_eq!(all.finding_paths("python/format"), ["b.py"], "{all:?}");
+    assert!(note_texts(&changed, "not-enforced").iter().any(|n| n == "ok: only warnings"), "{changed:?}");
+    let text = fs::read_to_string(&log).unwrap_or_default();
+    let formats: Vec<&str> =
+        text.lines().filter(|l| l.contains("\"ran\"") && l.contains("\"args\":[\"format\"")).collect();
+    assert!(formats.is_empty(), "ruff format ran beside its server: {formats:?}");
+}
+
+#[test]
+fn s06_155_g_a_file_s_formatting_is_its_text_as_the_server_formats_it() {
+    // the server's edits applied give what `ruff format` writes; a formatted file gives no text
+    let p = ruff_project(&[]);
+    p.file("b.py", "x={'é':\"😀\",  'b':1}\ny=   2\n").commit("b");
+    let mut serve = p.serve(["types"]);
+    let sock = serve.types_socket();
+    let ask = r#"{"op":"served","slot":"ruff","by":"ruff server","asked":{"ask":"textDocument/formatting","files":["b.py","a.py"]}}"#;
+
+    let answers = ask_socket(&sock, &[ask]);
+
+    let files = answers[0]["served"].as_array().cloned().unwrap_or_default();
+    let formatted: Vec<(String, Option<&str>)> = files
+        .iter()
+        .map(|f| {
+            (
+                f["path"].as_str().unwrap_or_default().rsplit('/').next().unwrap_or_default().to_owned(),
+                f["formatted"].as_str(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        formatted,
+        [("b.py".to_owned(), Some("x = {\"é\": \"😀\", \"b\": 1}\ny = 2\n")), ("a.py".to_owned(), None)],
+        "{answers:#?}"
+    );
 }
 
 #[test]

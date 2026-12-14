@@ -175,6 +175,7 @@ impl Lsp {
         let answer = synced.and_then(|()| match ask {
             ServedAsk::WorkspaceDiagnostic => self.workspace(),
             ServedAsk::DocumentDiagnostic => self.asked(files),
+            ServedAsk::Formatting => self.formatted(files, overlay),
         });
         for (file, stays) in shown {
             if !stays || self.sync(&file).is_err() {
@@ -193,7 +194,8 @@ impl Lsp {
         Ok(list(&answer["items"])
             .iter()
             .filter_map(|item| {
-                Some(ServedFile { path: path_of(item["uri"].as_str()?), items: list(&item["items"]).to_vec() })
+                let path = path_of(item["uri"].as_str()?);
+                Some(ServedFile { path, items: list(&item["items"]).to_vec(), formatted: None })
             })
             .collect())
     }
@@ -204,8 +206,82 @@ impl Lsp {
             .iter()
             .map(|f| (f, self.request("textDocument/diagnostic", json!({"textDocument": {"uri": uri(f)}}))))
             .collect();
-        pending.into_iter().map(|(f, p)| Ok(ServedFile { path: f.clone(), items: list(&p.wait()?["items"]) })).collect()
+        pending
+            .into_iter()
+            .map(|(f, p)| Ok(ServedFile { path: f.clone(), items: list(&p.wait()?["items"]), formatted: None }))
+            .collect()
     }
+
+    /// Each file's text as the server formats it (`textDocument/formatting`), the requests sent at once: its edits
+    /// applied to the text it was shown (`overlay`'s, else the disk's); given only where the text changes.
+    fn formatted(&self, files: &[PathBuf], overlay: &[(PathBuf, String)]) -> Result<Vec<ServedFile>, ServerError> {
+        let options = json!({"tabSize": 4, "insertSpaces": true});
+        let pending: Vec<_> = files
+            .iter()
+            .map(|f| {
+                (
+                    f,
+                    self.request(
+                        "textDocument/formatting",
+                        json!({"textDocument": {"uri": uri(f)}, "options": options}),
+                    ),
+                )
+            })
+            .collect();
+        pending
+            .into_iter()
+            .map(|(f, p)| {
+                let edits = list(&p.wait()?);
+                let text = match overlay.iter().find(|(o, _)| o == f) {
+                    Some((_, t)) => t.clone(),
+                    None => {
+                        std::fs::read_to_string(f).map_err(|e| ServerError::Failed(format!("{}: {e}", f.display())))?
+                    }
+                };
+                let formatted = edited(&text, &edits).filter(|t| *t != text);
+                Ok(ServedFile { path: f.clone(), items: Vec::new(), formatted })
+            })
+            .collect()
+    }
+}
+
+/// `text` with LSP `edits` applied (positions in UTF-16 code units, as the client negotiates); `None` when an edit
+/// falls outside it.
+fn edited(text: &str, edits: &[Value]) -> Option<String> {
+    // the byte offset of each line's start, then of a position within its line
+    let starts: Vec<usize> = std::iter::once(0).chain(text.match_indices('\n').map(|(i, _)| i + 1)).collect();
+    let offset = |p: &Value| -> Option<usize> {
+        let line = usize::try_from(p["line"].as_u64()?).ok()?;
+        let Some(&start) = starts.get(line) else {
+            // a position past the last line is the text's end
+            return Some(text.len());
+        };
+        let end = starts.get(line + 1).map_or(text.len(), |n| n - 1);
+        let mut units = usize::try_from(p["character"].as_u64()?).ok()?;
+        let mut at = start;
+        for c in text[start..end].chars() {
+            if units == 0 {
+                break;
+            }
+            units = units.saturating_sub(c.len_utf16());
+            at += c.len_utf8();
+        }
+        Some(at)
+    };
+    let mut spans: Vec<(usize, usize, &str)> = edits
+        .iter()
+        .map(|e| Some((offset(&e["range"]["start"])?, offset(&e["range"]["end"])?, e["newText"].as_str()?)))
+        .collect::<Option<_>>()?;
+    // applied from the last, so the earlier offsets hold
+    spans.sort_by(|a, b| b.0.cmp(&a.0));
+    let mut out = text.to_owned();
+    for (from, to, new) in spans {
+        if from > to || to > out.len() {
+            return None;
+        }
+        out.replace_range(from..to, new);
+    }
+    Some(out)
 }
 
 /// A text's hash: what tells a document shown again from one shown as it is.

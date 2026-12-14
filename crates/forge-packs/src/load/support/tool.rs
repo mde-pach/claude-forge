@@ -8,7 +8,9 @@ use crate::issues::{Origin, ptr};
 use crate::load::{Ctx, Found};
 use crate::model::code::kind;
 use crate::model::condition::Site;
-use crate::model::support::{Codes, Errors, Operation, Rename, SourceSpec, Substitute, SubstituteWhen, Tool, Usage};
+use crate::model::support::{
+    Codes, Errors, Operation, Rename, ServedAsk, SourceSpec, Substitute, SubstituteWhen, Tool, Usage,
+};
 use crate::model::tool_provision::{Provision, ProvisionFile};
 use crate::model::tool_reader::WrittenFrom;
 use crate::model::values::Pattern;
@@ -192,9 +194,15 @@ fn check_served(
             let p = format!("/operations/{op}/served/by");
             ctx.issues.error(file, p, format!("{} is not a server of this tool's serve.types", served.by));
         }
-        if served.line.is_some() == served.json.is_some() {
+        let formats = served.ask == ServedAsk::Formatting;
+        if (formats && served.json.is_some()) || (!formats && served.line.is_some() == served.json.is_some()) {
             let p = format!("/operations/{op}/served");
-            ctx.issues.error(file, p, "a served operation's output is written by one of line and json".to_owned());
+            let why = if formats {
+                "a formatting operation's output is its text, its files, or a line per file it would reformat"
+            } else {
+                "a served operation's output is written by one of line and json"
+            };
+            ctx.issues.error(file, p, why.to_owned());
         }
         match &served.files {
             Some(_) if !served.ask.per_file() => {
