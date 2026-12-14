@@ -351,7 +351,8 @@ setup is decided `off` in `forge.yaml` with the person's reason.
   to do again.
 - **05.80** An accepted setup that changes the project facts (a dependency added, a lock created) makes
   apply plan again, write what the new plan adds and propose the setups it opens, at most three rounds
-  in one apply.
+  in one apply. Each round installs the tools its own plan needs (06.98) before planning again, so what one apply
+  installed is said whichever round installed it.
 - **05.81** An edit action adds only what the file lacks: a key, value or item the project set is never
   changed, and the file's formatting and comments outside the edit are kept.
 - **05.82** Forge never installs a package. The packages a setup needs (`add`'s, an extension's) that the unit

@@ -111,9 +111,18 @@ pub fn places(spec: &Tool) -> Vec<forge_sdk::action::ConfigPlace> {
 /// Whether the tool counts as configured for `dir`: the tool has no `config` (06.58), a location is found, or
 /// Forge's layer, which its runs are given there, has been written (06.61).
 pub fn configured(spec: &Tool, root: &Path, dir: &str) -> bool {
-    spec.config.as_ref().is_none_or(|c| c.locations.is_empty())
-        || location(spec, root, dir).is_some()
-        || (forge_runs_layer(spec) && own_layer(spec).is_some_and(|l| root.join(l).is_file()))
+    // 06.159: asked before the release is resolved, the config of any release counts
+    spec.at_each_release().any(|spec| {
+        spec.config.as_ref().is_none_or(|c| c.locations.is_empty())
+            || location(&spec, root, dir).is_some()
+            || (forge_runs_layer(&spec) && own_layer(&spec).is_some_and(|l| root.join(l).is_file()))
+    })
+}
+
+/// Whether the project configures the tool for `dir` (06.56) in the config of any release it describes (06.159),
+/// as the plan asks before the release is resolved.
+pub fn project_configures(spec: &Tool, root: &Path, dir: &str) -> bool {
+    spec.at_each_release().any(|spec| location(&spec, root, dir).is_some())
 }
 
 /// Whether Forge can give its own runs its layer where the project has no config for the tool (06.61): the tool

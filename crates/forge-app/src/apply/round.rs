@@ -305,13 +305,17 @@ pub(super) fn round(
     totals.to_commit.extend(cs.changes().iter().filter(|c| c.audience == Audience::Shared).map(|c| c.path.to_string()));
     // A setup proposed on the files as they were before this round's write (a config the include just created) is
     // proposed again from the new state; an accepted setup plans again too (05.80).
+    // 05.80: a round that plans again installs what its own plan needs first, and says so; the next installs
+    // only what its plan adds (the tour shows the last round's)
     let stale = a.setups.iter().any(|p| is_stale(&a, p));
     if stale && !cs.is_up_to_date() {
+        provision(ctx, &a, None);
         return Ok(Round::Again { declined: answers.declined });
     }
     let accepted_any = setups(ctx, flags, &a, &mut answers, totals)?;
     let exit = if answers.unanswered { Exit::No } else { Exit::no_when(cs.leaves_blocks()) };
     if accepted_any && exit == Exit::Done {
+        provision(ctx, &a, None);
         return Ok(Round::Again { declined: answers.declined });
     }
     provision(ctx, &a, tour);

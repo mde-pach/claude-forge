@@ -343,7 +343,9 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   does not attach to: apply writes neither Forge's layer nor an include for that directory, and warns
   `<tool>: <file> is the config of <tool> before <from>, which Forge does not attach its settings to; nothing is
   written to it`. A config Forge does not know is never taken for no config: a tool file lists the config files of
-  every release it knows of.
+  every release it knows of. Whether the project configures the tool in a directory (06.56, 06.58), asked before
+  the release is resolved, counts the config of any release the tool describes, so a config apply created for the
+  release here keeps counting.
 - **06.42** `forge apply` and `forge status` print one line for each problem with the version of a tool that an active
   rule calls in a unit. The hooks print nothing about this:
   - `<tool>: its version could not be read`

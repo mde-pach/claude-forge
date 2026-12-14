@@ -484,6 +484,15 @@ impl Tool {
         }
     }
 
+    /// The tool as each release it describes sees it (06.159): as its own `config`, then as each range giving one.
+    pub fn at_each_release(&self) -> impl Iterator<Item = std::borrow::Cow<'_, Tool>> {
+        let spans = self.versions.iter().flat_map(|v| v.spans.iter());
+        std::iter::once(std::borrow::Cow::Borrowed(self)).chain(spans.filter_map(|s| {
+            let config = s.config.as_ref()?;
+            Some(std::borrow::Cow::Owned(Tool { config: Some(config.clone()), ..self.clone() }))
+        }))
+    }
+
     /// The config files of the releases before its first range (06.159).
     pub fn before(&self) -> &[crate::model::tool_config::Location] {
         self.versions.as_ref().and_then(|v| v.before.as_ref()).map_or(&[], |b| b.locations.as_slice())

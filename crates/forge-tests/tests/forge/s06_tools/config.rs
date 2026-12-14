@@ -373,6 +373,9 @@ fn s06_159_b_the_config_of_the_range_covering_the_installed_release_is_the_one_w
     });
 
     p.apply();
+    p.assert_file_has("gg2.toml", "extend = \".forge/tools/gg2.toml\"").assert_absent("gg.toml");
 
+    // the config apply created counts as the project's config of gg: a second apply keeps it
+    p.apply();
     p.assert_file_has("gg2.toml", "extend = \".forge/tools/gg2.toml\"").assert_absent("gg.toml");
 }
