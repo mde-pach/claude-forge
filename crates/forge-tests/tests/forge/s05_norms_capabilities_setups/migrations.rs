@@ -139,7 +139,7 @@ fn s05_107_e_a_mypy_project_type_checks_with_its_mypy_and_is_pointed_to_ty() {
 
     p.apply();
 
-    p.forge(["status"]).success().stdout_has("replaced by python/mypy/typecheck");
+    p.forge(["status"]).success().stdout_has("python/mypy/typecheck (undecided), replaces python/typecheck");
     p.assert_file_has(".claude/rules/forge-python-mypy.md", "This project uses mypy; Forge prefers ty.");
     use_guide(&p, "migrate-mypy-to-ty")
         .success()

@@ -88,11 +88,22 @@ fn of_tool(tool: &Tool, tools: &BTreeMap<ToolId, Tool>, issues: &mut Issues) -> 
         let name = format!("{}-before-{}", tool.id, first.from.major());
         push(name, format!("{} before {}", tool.id, first.from), target.clone(), plan(when), guide);
     }
-    for span in &versions.spans[..versions.spans.len() - 1] {
-        let (Some(guide), Some(to)) = (&span.migration, &span.to) else { continue };
-        let when = uses(tool, range(&format!(">={} <{to}", span.from)).as_ref());
-        let name = format!("{}-{}", tool.id, label(&span.from));
-        push(name, format!("{} {} to before {to}", tool.id, span.from), target.clone(), plan(when), guide);
+    // consecutive ranges with the same migration are one release line to move from (05.107): ranges split only
+    // where their flags change keep one move
+    let old = &versions.spans[..versions.spans.len() - 1];
+    let mut i = 0;
+    while i < old.len() {
+        let first = &old[i];
+        while i + 1 < old.len() && old[i + 1].migration == first.migration && old[i].to.as_ref() == Some(&old[i + 1].from)
+        {
+            i += 1;
+        }
+        let last = &old[i];
+        i += 1;
+        let (Some(guide), Some(to)) = (&first.migration, &last.to) else { continue };
+        let when = uses(tool, range(&format!(">={} <{to}", first.from)).as_ref());
+        let name = format!("{}-{}", tool.id, label(&first.from));
+        push(name, format!("{} {} to before {to}", tool.id, first.from), target.clone(), plan(when), guide);
     }
     out
 }

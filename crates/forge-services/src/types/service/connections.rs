@@ -6,9 +6,9 @@ use std::collections::BTreeSet;
 use std::io::{BufRead, BufReader};
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
-use std::sync::mpsc::{self, Sender};
+use std::sync::mpsc::{self, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use serde_json::json;
 
@@ -23,6 +23,8 @@ pub(super) struct Shared {
     pub(super) last: Mutex<Instant>,
     pub(super) clients: AtomicUsize,
     pub(super) stopping: AtomicBool,
+    /// Files whose code questions were answered (06.162).
+    pub(super) answered: AtomicU64,
 }
 
 impl Shared {
@@ -35,6 +37,7 @@ impl Shared {
     pub(super) fn status(&self) -> Option<Status> {
         let mut s = self.status.lock().ok()?.clone();
         s.sessions = self.sessions.lock().map(|s| s.len()).unwrap_or(0);
+        s.answered = self.answered.load(Ordering::SeqCst);
         Some(s)
     }
 }
@@ -69,7 +72,7 @@ fn serve(conn: UnixStream, shared: &Shared, jobs: &Sender<Job>) {
         line.clear();
         if reader.read_line(&mut line).map_or(true, |n| n == 0) {
             if let Some(session) = held {
-                answer(Request::Unregister { session }, shared, jobs);
+                answer(Request::Unregister { session }, shared, jobs, None);
             }
             return;
         }
@@ -82,7 +85,7 @@ fn serve(conn: UnixStream, shared: &Shared, jobs: &Sender<Job>) {
                 if let Request::Register { session, held: true } = &q {
                     held = Some(session.clone());
                 }
-                answer(q, shared, jobs)
+                answer(q, shared, jobs, Some(&out))
             }
             Err(e) => Response::failed(Failure::Unreadable, format!("unreadable request: {e}")),
         };
@@ -120,8 +123,16 @@ fn relay(mut reader: BufReader<UnixStream>, out: UnixStream, language: String, s
     let _ = jobs.send(Job::RelayGone(client));
 }
 
-/// Answers on the connection's thread what needs no server; hands the rest to the service.
-fn answer(req: Request, shared: &Shared, jobs: &Sender<Job>) -> Response {
+/// Whether the client of `conn` closed it: its asker stopped waiting.
+fn closed(conn: &UnixStream) -> bool {
+    use rustix::net::{RecvFlags, recv};
+    let flags = RecvFlags::PEEK | RecvFlags::DONTWAIT;
+    matches!(recv(conn, &mut [0u8; 1], flags), Ok((0, _)))
+}
+
+/// Answers on the connection's thread what needs no server; hands the rest to the service, telling it when the
+/// asker on `conn` stops waiting (06.162).
+fn answer(req: Request, shared: &Shared, jobs: &Sender<Job>, conn: Option<&UnixStream>) -> Response {
     shared.touch();
     let stopping = shared.stopping.load(Ordering::SeqCst);
     match req {
@@ -144,10 +155,21 @@ fn answer(req: Request, shared: &Shared, jobs: &Sender<Job>) -> Response {
             let stopped =
                 || Response { stopping: true, ..Response::failed(Failure::Stopping, "the type service is stopping") };
             let (tx, rx) = mpsc::channel();
-            if jobs.send(Job::Ask(req, tx)).is_err() {
+            let gone = Arc::new(AtomicBool::new(false));
+            if jobs.send(Job::Ask(req, tx, gone.clone())).is_err() {
                 return stopped();
             }
-            rx.recv().unwrap_or_else(|_| stopped())
+            loop {
+                match rx.recv_timeout(Duration::from_millis(200)) {
+                    Ok(r) => return r,
+                    Err(RecvTimeoutError::Disconnected) => return stopped(),
+                    Err(RecvTimeoutError::Timeout) if conn.is_some_and(closed) => {
+                        gone.store(true, Ordering::SeqCst);
+                        return Response::failed(Failure::Failed, "its asker stopped waiting");
+                    }
+                    Err(RecvTimeoutError::Timeout) => {}
+                }
+            }
         }
     }
 }

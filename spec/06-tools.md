@@ -721,6 +721,10 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 - **06.129** SessionEnd unregisters its session. The last session to leave a type service stops it.
 - **06.132** A type service question that times out while its language is loading is `loading`. After an edit this is
   silent. At Stop and in `forge check` it is a note.
+- **06.162** A code question is answered file by file. Its asker waits while the answers progress: when a wait ends
+  with more files answered than at the previous one, it waits again, until its run's budget; it gives up only when
+  nothing was answered meanwhile. A question its asker stopped waiting for is dropped before its next file, so the
+  questions after it are not kept waiting behind it.
 - **06.155** An operation declared with `served` is answered by a server of the tool's `serve.types` (`by`, by name)
   instead of its command line, when it runs from the unit's directory with no arguments, its reader takes no copies,
   and the unit's type service runs that server; otherwise its command line runs. `ask` is the LSP method:

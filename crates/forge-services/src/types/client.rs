@@ -4,6 +4,7 @@
 use std::io::{BufRead, BufReader, Read, Write};
 use std::os::unix::net::UnixStream;
 use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
 
 use forge_core::output::{Note, NoteKind};
 use forge_sdk::types::{Asked, DiagFile, Diagnostic, Match, ServedFile, Verdict};
@@ -109,7 +110,10 @@ impl TypesClient {
     }
 
     fn checked(&self, req: &Request) -> Result<Response, TypesError> {
-        let r = self.ask(req)?;
+        Self::failure(self.ask(req)?)
+    }
+
+    fn failure(r: Response) -> Result<Response, TypesError> {
         let why = || r.error.clone().unwrap_or_default();
         match r.failure {
             None => Ok(r),
@@ -151,10 +155,26 @@ impl TypesClient {
         self.checked(&Request::Changed { paths: paths.to_vec() }).map(|_| ())
     }
 
-    /// The verdict of each match. A timeout while `lang` is loading is [`TypesError::Loading`] (06.132).
-    pub fn types(&self, lang: &str, matches: &[Match]) -> Result<Vec<Verdict>, TypesError> {
+    /// The verdict of each match, waited for while the service's answers progress, within `left` (06.162). A
+    /// timeout while `lang` is loading is [`TypesError::Loading`] (06.132).
+    pub fn types(&self, lang: &str, matches: &[Match], left: Duration) -> Result<Vec<Verdict>, TypesError> {
         let req = Request::Types { lang: lang.to_owned(), matches: matches.to_vec() };
-        let verdicts = self.loading_aware(lang, &req)?.verdicts.unwrap_or_default();
+        let deadline = Instant::now() + left;
+        let mut seen = self.ping().map_or(0, |s| s.answered);
+        let progressed = || {
+            let now = self.ping().map_or(seen, |s| s.answered);
+            let more = now > seen && Instant::now() < deadline;
+            seen = now;
+            more
+        };
+        let asked = socket::call_while(&self.socket, &req, self.waits.question.min(left), progressed);
+        let answer = match asked.map_err(TypesError::from).and_then(Self::failure) {
+            Err(TypesError::Timeout) if self.ping().is_ok_and(|s| s.loading.iter().any(|l| l == lang)) => {
+                Err(TypesError::Loading)
+            }
+            other => other,
+        };
+        let verdicts = answer?.verdicts.unwrap_or_default();
         if verdicts.len() == matches.len() {
             Ok(verdicts)
         } else {

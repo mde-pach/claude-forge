@@ -12,6 +12,7 @@ test = false
 doctest = false
 
 [dependencies]
+rustix.workspace = true
 forge-core.workspace = true
 forge-packs.workspace = true
 forge-sdk.workspace = true

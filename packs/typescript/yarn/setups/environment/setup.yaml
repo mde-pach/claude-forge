@@ -1,10 +1,12 @@
 # The project's environment, made from its lock by yarn's sync (which never changes the lock) where this
 # machine has none: the type checks run only in it (python/typecheck, typescript/typecheck), and the project's
 # own tools come from it. A workspace has one lock, at its root. Without a lock nothing is proposed: forge status
-# says no environment was found and which rules do not run.
+# says no environment was found and which rules do not run. Yarn 1 (classic) is no release yarn's tool file
+# drives: nothing is proposed there (its move to Berry is).
 title: yarn environment
 order: 5
 when:
+  facts: {js.yarn: berry}
   files: {globs: [yarn.lock], in: [unit, project]}
   not: {environment: npm}
 actions:

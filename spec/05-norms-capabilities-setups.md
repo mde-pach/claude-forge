@@ -302,7 +302,7 @@ setup is decided `off` in `forge.yaml` with the person's reason.
 ### Migrations
 
 - **05.107** A move to what Forge prefers is declared where the old thing is described: a tool's `preferred`
-  (another tool for the same job), a range's `migration` (from that range to the tool's last range), the
+  (another tool for the same job), a range's `migration` (from that range to the tool's last range; consecutive ranges with the same `migration`, split where their flags change, are one range to move from), the
   `migration` of a tool's `versions.before` (from the releases before its first range to its last range), and a
   pack's `migrations` (a library's releases, a package manager: `name`, `from`, `to`, `when`). Each gives a `guide`,
   written from the official migration documentation its `sources` name. Where the project is on the old thing (a

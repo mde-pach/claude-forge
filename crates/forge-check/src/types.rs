@@ -44,7 +44,7 @@ impl<'a> RunTypes<'a> {
         let mut waits = WAITS;
         waits.question = waits.question.min(left);
         waits.ping = waits.ping.min(left);
-        TypesClient::new(&socket, waits).types(lang, matches)
+        TypesClient::new(&socket, waits).types(lang, matches, left)
     }
 
     /// Every file's diagnostics from the server `by` of `lang` in the unit's running service, `overlay`'s files read as

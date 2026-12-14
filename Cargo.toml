@@ -41,7 +41,7 @@ proptest = { version = "1.12", default-features = false, features = ["std"] }
 rayon = "1.12"
 regex = "1.11"
 rstest = { version = "0.29", default-features = false }
-rustix = { version = "1.1", default-features = false, features = ["std", "process"] }
+rustix = { version = "1.1", default-features = false, features = ["std", "process", "net"] }
 saphyr-parser = "0.3"
 schemars = { version = "1.2", features = ["indexmap2"] }
 serde = { version = "1", features = ["derive"] }

@@ -121,6 +121,9 @@ pub struct Status {
     pub loading: Vec<String>,
     /// How many sessions are registered.
     pub sessions: usize,
+    /// How many files' code questions it has answered since it started: an asker waits while this grows (06.162).
+    #[serde(default)]
+    pub answered: u64,
     /// What its supervision said for the person since it started (restarts, giving up: 06.118).
     #[serde(default)]
     pub notes: Vec<String>,

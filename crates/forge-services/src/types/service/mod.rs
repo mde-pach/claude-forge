@@ -47,7 +47,8 @@ pub struct ServiceWorld<'a> {
 }
 
 enum Job {
-    Ask(Request, Sender<Response>),
+    /// A request, its answer's channel, and whether its asker stopped waiting (06.162).
+    Ask(Request, Sender<Response>, Arc<AtomicBool>),
     /// An LSP client asks to be relayed to the server of a language (06.133).
     RelayOpen(u64, String, Out, Sender<Response>),
     /// One of its messages.
@@ -75,12 +76,14 @@ pub fn serve(config: TypesConfig, place: &Place, world: ServiceWorld<'_>) -> Res
             failed: BTreeMap::new(),
             loading: Vec::new(),
             sessions: 0,
+            answered: 0,
             notes: Vec::new(),
         }),
         sessions: Mutex::default(),
         last: Mutex::new(Instant::now()),
         clients: AtomicUsize::new(0),
         stopping: AtomicBool::new(false),
+        answered: std::sync::atomic::AtomicU64::new(0),
     });
     let (jobs, rx) = mpsc::channel::<Job>();
     {
@@ -162,7 +165,7 @@ impl Service<'_> {
     /// Handles one job; `false` when the service ends.
     fn on_job(&mut self, job: Job) -> bool {
         match job {
-            Job::Ask(Request::Stop, tx) => {
+            Job::Ask(Request::Stop, tx, _) => {
                 self.log.line("asked to stop");
                 self.shared.stopping.store(true, Ordering::SeqCst);
                 self.stop_all();
@@ -173,8 +176,8 @@ impl Service<'_> {
                 self.log.line("the last session left");
                 false
             }
-            Job::Ask(req, tx) => {
-                let r = self.handle(req);
+            Job::Ask(req, tx, gone) => {
+                let r = self.handle(req, &gone);
                 let _ = tx.send(r);
                 true
             }
@@ -385,7 +388,7 @@ impl Service<'_> {
         }
     }
 
-    fn handle(&mut self, req: Request) -> Response {
+    fn handle(&mut self, req: Request, gone: &AtomicBool) -> Response {
         let t = Instant::now();
         let asked = asked(&req);
         if let Some(a) = &asked {
@@ -400,14 +403,13 @@ impl Service<'_> {
                 self.stop_all();
                 Response::default()
             }
-            Request::Types { lang, matches } => match self.server(&lang) {
-                Err(e) => self.unavailable(&lang, e),
-                Ok(s) => {
-                    let sep = s.module_separator();
-                    let found = s.find(&matches).map(|found| verdicts(&matches, &found, sep));
-                    found.map_or_else(server_failure, |v| Response { verdicts: Some(v), ..Response::default() })
+            Request::Types { lang, matches } => {
+                let shared = self.shared.clone();
+                match self.server(&lang) {
+                    Err(e) => self.unavailable(&lang, e),
+                    Ok(s) => types_by_file(s, &matches, &shared.answered, gone),
                 }
-            },
+            }
             Request::Diagnostics { lang, files, warnings } => match self.server(&lang) {
                 Err(e) => self.unavailable(&lang, e),
                 Ok(s) => s.diagnose(&files).map_or_else(server_failure, |per_file| {
@@ -516,6 +518,41 @@ fn asked(req: &Request) -> Option<String> {
         Request::Served { slot, by, asked } => format!("{slot} served by {by}: {} files", asked.files.len()),
         _ => return None,
     })
+}
+
+/// A `types` request answered file by file (06.162): each file answered counts in `answered`; once its asker
+/// stopped waiting (`gone`), the files left are not asked.
+fn types_by_file(
+    s: &mut Box<dyn TypeServer>,
+    matches: &[forge_sdk::types::Match],
+    answered: &std::sync::atomic::AtomicU64,
+    gone: &AtomicBool,
+) -> Response {
+    let sep = s.module_separator();
+    let mut files: Vec<&str> = Vec::new();
+    for m in matches {
+        if !files.contains(&m.file.as_str()) {
+            files.push(&m.file);
+        }
+    }
+    let mut out: Vec<Option<forge_sdk::types::Verdict>> = vec![None; matches.len()];
+    for file in files {
+        if gone.load(Ordering::SeqCst) {
+            return Response::failed(Failure::Failed, "its asker stopped waiting");
+        }
+        let at: Vec<usize> = (0..matches.len()).filter(|&i| matches[i].file == file).collect();
+        let part: Vec<_> = at.iter().map(|&i| matches[i].clone()).collect();
+        match s.find(&part) {
+            Err(e) => return server_failure(e),
+            Ok(found) => {
+                for (k, v) in verdicts(&part, &found, sep).into_iter().enumerate() {
+                    out[at[k]] = Some(v);
+                }
+            }
+        }
+        answered.fetch_add(1, Ordering::SeqCst);
+    }
+    Response { verdicts: Some(out.into_iter().flatten().collect()), ..Response::default() }
 }
 
 fn server_failure(e: ServerError) -> Response {

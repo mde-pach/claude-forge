@@ -512,3 +512,45 @@ fn s06_124_d_a_projects_servers_open_its_folder_not_the_repository() {
     assert!(indexed, "ty indexed nothing:\n{log}");
     assert!(log.contains("Indexed 1 file(s)"), "ty opened more than a/:\n{log}");
 }
+
+#[test]
+fn s06_162_a_a_question_its_asker_left_stops_before_its_next_file_and_the_next_question_is_answered() {
+    use std::io::Write;
+    use std::os::unix::net::UnixStream;
+
+    let p = typed_project();
+    let line = "x = 'a'.upper()\n";
+    let files = 600;
+    for i in 0..files {
+        p.file(&format!("m{i}.py"), &line.repeat(100));
+    }
+    p.commit("files");
+    let mut serve = p.serve(["types"]);
+    let sock = serve.types_socket();
+    let one = |file: &str, n: usize| {
+        let start = line.len() * n + 4;
+        json!({"file": file, "rule": "t/no-str-upper", "line": n + 1,
+               "bindings": {"S": {"start": start, "end": start + 3, "text": "'a'"}}, "where": {"S": {"type": {"name": "str"}}}})
+    };
+    let ask = |matches: Vec<serde_json::Value>| json!({"op": "types", "lang": "python", "matches": matches}).to_string();
+    let answered = || ask_socket(&sock, &[r#"{"op": "ping"}"#])[0]["status"]["answered"].as_u64().unwrap_or_default();
+    assert_eq!(ask_socket(&sock, &[&ask(vec![one("m0.py", 0)])])[0]["verdicts"][0]["verdict"], "holds");
+    let before = answered();
+
+    // every file's 100 matches asked, and the asker leaves at once
+    let all = (0..files).flat_map(|i| (0..100).map(move |n| (i, n))).map(|(i, n)| one(&format!("m{i}.py"), n));
+    let mut left = UnixStream::connect(&sock).expect("the service accepts a connection");
+    left.write_all(format!("{}\n", ask(all.collect())).as_bytes()).expect("the question is sent");
+    std::thread::sleep(Duration::from_millis(300));
+    drop(left);
+
+    std::thread::sleep(Duration::from_secs(1));
+    let stopped = answered() - before;
+    std::thread::sleep(Duration::from_secs(1));
+    assert_eq!(answered() - before, stopped, "the service kept answering a question nobody waits for");
+    assert!(stopped < files as u64, "every file was answered: {stopped}");
+    let t = std::time::Instant::now();
+    assert_eq!(ask_socket(&sock, &[&ask(vec![one("m1.py", 0)])])[0]["verdicts"][0]["verdict"], "holds");
+    assert!(t.elapsed() < Duration::from_secs(2), "the next question waited {:?}", t.elapsed());
+    serve.stop();
+}

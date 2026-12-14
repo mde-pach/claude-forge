@@ -971,6 +971,7 @@ dependencies = [
  "forge-packs",
  "forge-sdk",
  "forge-tools",
+ "rustix",
  "serde",
  "serde_json",
  "sha2",
