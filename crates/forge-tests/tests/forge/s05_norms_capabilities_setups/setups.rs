@@ -657,6 +657,33 @@ fn s05_93_b_generated_files_and_forges_own_are_marked_generated_by_the_first_app
 }
 
 #[test]
+fn s05_67_f_a_setup_open_in_a_unit_and_one_under_it_is_proposed_in_the_top_one_first() {
+    // no gg.toml anywhere: the setup is open at the root and in web/; the root's is proposed, then web/ is judged
+    // again from what it wrote and, reading the root's gg.toml from above, needs none of its own
+    let p = Project::new();
+    p.pack(&units_pack());
+    let mut gg = forge_tests::gg::gg();
+    gg["config"] = json!({"locations": [{"file": "gg.toml"}]});
+    p.pack(
+        &Pack::new("acme")
+            .tool("gg", gg)
+            .setup(
+                "gg-config",
+                json!({"title": "gg", "when": {"not": {"configured": ["gg"]}},
+               "actions": [{"template": {"file": "gg.toml", "template": "gg.toml"}, "what": "create gg.toml"}]}),
+            )
+            .file("setups/gg-config/gg.toml", "forge = true\n"),
+    );
+    unit(&p, "web");
+    p.commit("init");
+
+    p.apply();
+
+    assert_eq!(p.read("gg.toml"), "forge = true\n");
+    p.assert_absent("web/gg.toml");
+}
+
+#[test]
 fn s05_67_e_a_setups_run_atoms_are_judged_on_this_machine() {
     // uv's environment setup holds where the lock has no environment here; the type check needs one (03)
     let p = Project::new();

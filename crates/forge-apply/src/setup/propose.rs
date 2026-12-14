@@ -314,8 +314,21 @@ fn proposals(by: &Proposer<'_, '_, '_>, actual: &Actual, only: Option<&SetupId>)
         // 05.69: only where its own `when` holds; holding at the root does not carry it to the other units
         // its run atoms (an environment found, 03) judged on this machine
         let holds = |u: &UnitId| planned.placement.holds_in(*u) && judge.eval(&setup.when, *u).holds();
-        for unit in at.units(plan.facts().units()).filter(holds) {
+        let units = plan.facts().units();
+        let mut open: Vec<UnitId> = at.units(units).filter(holds).collect();
+        open.sort_by(|a, b| units.get(*a).dir().cmp(units.get(*b).dir()));
+        // 05.67: a unit under one it made a change in waits for the next round, judged from what that wrote
+        let mut changed: Vec<String> = Vec::new();
+        for unit in open {
+            let dir = units.get(unit).dir();
+            if changed.iter().any(|c| c.is_empty() || dir.starts_with(&format!("{c}/"))) {
+                continue;
+            }
+            let (files, commands) = (proposing.overlay.files.len(), proposing.commands.len());
             notes.extend(proposing.unit(by, setup, unit).err());
+            if proposing.overlay.files.len() > files || proposing.commands.len() > commands {
+                changed.push(dir.to_owned());
+            }
         }
         if notes.len() > before {
             continue;
