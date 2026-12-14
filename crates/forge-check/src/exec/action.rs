@@ -142,9 +142,11 @@ fn shared_run(
 ) -> Performed {
     let key = format!("{}\0{:?}\0{}", job.rule.id, job.part, shared.dir);
     let all = exec.shared.performed(key, || {
-        let files = if matches!(action, Action::Tool { .. }) { &shared.files } else { &shared.judged };
-        let leader = Job { unit: shared.leader.clone(), shared: None, files: files.clone(), ..job.clone() };
-        perform(exec, &leader, action, files, own)
+        // the run judges every unit's files: a reader taking the rule's files gets them all (08.67); a tool is given
+        // them as arguments only where units under it run apart
+        let given = if matches!(action, Action::Tool { .. }) { &shared.files } else { &shared.judged };
+        let leader = Job { unit: shared.leader.clone(), shared: None, files: shared.judged.clone(), ..job.clone() };
+        perform(exec, &leader, action, given, own)
     });
     let mut own = all;
     if let Ended::Read(r) = &mut own.ended {

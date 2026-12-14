@@ -142,7 +142,7 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
   paths of its candidates are made repository-relative.
 - **08.67** A rule's `whole` tool operation in a unit and in units under it is one run when it would run the same there:
   the same resolved tool and environment (06.150) and the same config location (06.56). The run goes from the top
-  unit's directory; each unit takes the findings in its own files (the deepest unit holding the file), and a finding
+  unit's directory, given the scope's files of every unit in it; each unit takes the findings in its own files (the deepest unit holding the file), and a finding
   naming no file is the top unit's. A unit under it that runs apart (another tool, environment or config, or the rule
   not active there) is left out of the run: when the enforcement has a `files` action and its phase does not rewrite
   (08.24), the run is given the files of its units instead of running `whole`; otherwise it runs `whole`, and the

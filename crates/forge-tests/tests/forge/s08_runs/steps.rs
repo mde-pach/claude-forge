@@ -262,6 +262,40 @@ fn s08_67_b_a_unit_that_runs_apart_is_left_out_of_the_shared_run() {
 }
 
 #[test]
+fn s08_67_e_a_shared_run_reading_the_rules_files_is_given_every_units() {
+    // gg's `out` takes the rule's files (`files: scope`) and greps TODO in the ones it is given
+    let p = Project::new();
+    let reader = json!({
+        "files": "scope",
+        "exit": {"ok": [1], "found": [0]},
+        "lines": [{"pattern": "^(?P<path>[^:]+):(?P<line>[0-9]+):(?P<message>.*)$"}]
+    });
+    let mut tool = gg_out("grep -n TODO /dev/null", Some(reader));
+    tool["versions"]["ranges"][0]["ops"]["out"].as_array_mut().map(|a| a.push(json!("{files}")));
+    tool["operations"]["out"] = json!({"files": "many"});
+    p.pack(&Pack::new("t").tool("gg", tool).rule(
+        "no-todo",
+        json!({
+            "description": SAYS,
+            "scope": {"files": ["**/*.txt"]},
+            "enforce": [{"run": {"phase": "lint", "whole": {"tool": "gg", "op": "out"}}}],
+            "tests": {"match": [file_case("a.txt", "TODO\n")]}
+        }),
+    ));
+    for dir in ["", "pkgs/a/", "pkgs/b/"] {
+        p.file(&format!("{dir}pyproject.toml"), "[project]\nname = \"x\"\nversion = \"0\"\n");
+        p.file(&format!("{dir}note.txt"), "TODO\n");
+    }
+    p.commit("init");
+
+    let run = p.check_all();
+
+    let mut paths = run.finding_paths(RULE);
+    paths.sort();
+    assert_eq!(paths, ["note.txt", "pkgs/a/note.txt", "pkgs/b/note.txt"], "{run:?}");
+}
+
+#[test]
 fn s08_67_d_an_extensions_tool_runs_once_for_the_units_that_would_run_it_the_same() {
     // python/no-dead-code is the condor extension: each unit's call runs from the highest unit that runs it the same
     let p = Project::new();

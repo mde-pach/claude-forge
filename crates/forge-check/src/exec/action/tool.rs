@@ -58,7 +58,10 @@ pub(super) fn tool_op(exec: &Exec<'_>, job: &Job<'_>, call: &OpCall, budget: Bud
     let about = |t: &String| Note::new(NoteKind::Machine, t.clone()).about(NoteSubject::Rule(job.rule.id.clone()));
     notes.extend(bound.resolved().notes.iter().map(about));
     let groups = groups(job, reader.map(|r| r.each), &files);
-    if groups.is_empty() || (files.is_empty() && reader.is_some_and(|r| r.each != Each::Run)) {
+    // 06.161: a reader taking the rule's files with none of them has nothing to read; run with none, the tool would
+    // read the whole tree itself or refuse the command
+    let no_files = files.is_empty() && reader.is_some_and(|r| r.each != Each::Run || r.files == FilesFrom::Scope);
+    if groups.is_empty() || no_files {
         return Performed { ended: Ended::NothingToRead, command: String::new(), notes };
     }
     let runs: Vec<(Ended, String)> = groups
