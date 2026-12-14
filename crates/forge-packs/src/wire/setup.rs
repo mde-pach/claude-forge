@@ -62,11 +62,14 @@ pub(crate) struct Action {
     pub(crate) extension: Option<Extension>,
 }
 
-/// A tool to add as a development dependency.
+/// A tool's package, or a package, to add as a dependency (exactly one of `tool` and `package`).
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct Add {
-    pub(crate) tool: String,
+    pub(crate) tool: Option<String>,
+    pub(crate) package: Option<String>,
+    /// The package's version requirement, in its ecosystem's syntax (with `package`).
+    pub(crate) version: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize, JsonSchema)]

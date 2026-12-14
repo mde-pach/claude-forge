@@ -626,7 +626,7 @@ fn s05_67_e_a_setups_run_atoms_are_judged_on_this_machine() {
     let p = Project::new();
     p.file(
         "pyproject.toml",
-        "[project]\nname = \"app\"\nversion = \"0\"\nrequires-python = \">=3.12\"\ndependencies = []\n\n[tool.uv]\nexclude-newer = \"7 days\"\nrequired-version = \">=0.9.17\"\n",
+        "[project]\nname = \"app\"\nversion = \"0\"\nrequires-python = \">=3.12\"\ndependencies = []\n\n[dependency-groups]\ndev = [\"ty\"]\n\n[tool.uv]\nexclude-newer = \"7 days\"\nrequired-version = \">=0.9.17\"\n",
     );
     p.file("example.py", "x: int = \"one\"\n");
     p.uv(["lock", "--quiet"]).run().success();
@@ -644,6 +644,27 @@ fn s05_67_e_a_setups_run_atoms_are_judged_on_this_machine() {
     assert!(p.root().join(".venv/pyvenv.cfg").exists(), "apply made the environment");
     assert!(!after["setups"].to_string().contains("python/uv/environment"), "{:#}", after["setups"]);
     checked.has_finding_at("python/typecheck", "example.py");
+}
+
+#[test]
+fn s05_83_a_setup_recommends_a_type_checker_from_the_most_specific_pack_and_declaring_one_closes_them() {
+    let p = Project::new();
+    p.file("pyproject.toml", "[project]\nname = \"app\"\nversion = \"0\"\ndependencies = [\"django\"]\n");
+    p.file("manage.py", "import django\n");
+    p.commit("init");
+
+    let none = p.status_json();
+    p.file(
+        "pyproject.toml",
+        "[project]\nname = \"app\"\nversion = \"0\"\ndependencies = [\"django\"]\n\n[dependency-groups]\ndev = [\"ty\"]\n",
+    );
+    let declared = p.status_json();
+
+    let text = none.to_string();
+    let (django, python) = (text.find("python/django/type-checker"), text.find("python/type-checker"));
+    assert!(django.is_some() && python.is_some() && django < python, "both, Django's first: {:#}", none["setups"]);
+    assert!(text.contains("django-stubs"), "{:#}", none["setups"]);
+    assert!(!declared.to_string().contains("type-checker"), "{:#}", declared["setups"]);
 }
 
 #[test]

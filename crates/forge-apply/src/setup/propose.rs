@@ -143,6 +143,9 @@ impl Doing<'_, '_> {
                 let package = setup.needs.as_ref().and_then(|n| self.runner.tool_package(&n.ecosystem, tool));
                 self.need(&package.into_iter().collect::<Vec<_>>());
             }
+            SetupStep::AddPackage { name, version } => {
+                self.need(&[DevPackage { name: name.clone(), version: version.clone() }]);
+            }
             SetupStep::Template { file, .. } if self.overlay.exists(&join(unit, file)) => {}
             SetupStep::Template { file, template } => {
                 let content = setup.templates.get(template).ok_or(format!("no template {template}"))?;

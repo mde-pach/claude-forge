@@ -1037,6 +1037,13 @@ pub enum SetupStep {
     Ignore(IgnoreEdit),
     /// Adds a tool as a project dependency.
     AddTool(ToolId),
+    /// Adds a package as a project dependency (05.83).
+    AddPackage {
+        /// The package.
+        name: String,
+        /// Its version requirement in the ecosystem's syntax; empty: any.
+        version: String,
+    },
     /// Writes a template of the setup.
     Template {
         /// The file written.

@@ -901,13 +901,26 @@
       "additionalProperties": false,
       "properties": {
         "tool": {
-          "type": "string"
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "package": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "version": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The package's version requirement, in its ecosystem's syntax (with `package`)."
         }
       },
-      "required": [
-        "tool"
-      ],
-      "description": "A tool to add as a development dependency."
+      "description": "A tool's package, or a package, to add as a dependency (exactly one of `tool` and `package`)."
     },
     "TemplateFile": {
       "type": "object",

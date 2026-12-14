@@ -1,5 +1,7 @@
 description: "The ty checks switched on report as errors: fix what ty says."
 scope: {"language": "python"}
+# where the project type-checks with ty (python/type-checker proposes it where it declares no type checker)
+when: {dep: {ecosystem: pypi, name: ty, in: [unit, project]}}
 enforce:
   # Generic classes are parameterised in annotations (list[str], re.Match[str]), never bare.
   - tool: {tool: ty, codes: [missing-type-argument, deprecated, possibly-missing-submodule, unused-ignore-comment, unused-type-ignore-comment, blanket-ignore-comment, redundant-cast, disjoint-cast, missing-override-decorator, dynamic-function-decorator-return]}
