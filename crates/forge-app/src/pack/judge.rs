@@ -226,12 +226,7 @@ impl RuleCases<'_> {
 /// Whether one of the rule's enforcements calls an operation a server serves (06.155).
 fn served(c: &Checker<'_, '_, '_>, rule: &forge_packs::model::items::Rule) -> bool {
     let catalog = c.plan.facts().catalog();
-    rule.enforce.iter().flat_map(forge_packs::model::items::Enforcement::actions).any(|a| match a {
-        forge_packs::model::items::Action::Tool { tool, op, .. } => {
-            catalog.tool(tool).and_then(|t| t.operations.get(op)).is_some_and(|o| o.served.is_some())
-        }
-        _ => false,
-    })
+    rule.enforce.iter().any(|e| e.served_tools(catalog).next().is_some())
 }
 
 /// The text of the rule's run when it was skipped: the note's own text (it says "skipped: …" or "not enforced: …"),

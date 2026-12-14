@@ -7,6 +7,7 @@ use std::time::Duration;
 
 use forge_core::output::Finding;
 use forge_sdk::action::Attribution;
+use forge_tools::ops::Copies;
 use forge_tools::output::ToolOutput;
 use forge_tools::read::diagnostics::read_plain;
 use forge_tools::read::{Each, Hit, Once, ReadContext, ReadOutcome, Reader, ReportFile};
@@ -45,10 +46,14 @@ impl One<'_> {
             None => job.unit.dir.clone(),
         };
         let given: Vec<String> = files.iter().map(|f| in_sub(job.unit.relative(f))).collect();
-        let (cwd, mirror) = match self.cwd(&run_dir, &given) {
-            Ok(at) => at,
-            Err(why) => return (Ended::Skipped(Skip::CouldNotStart(why)), String::new()),
-        };
+        let cwd = exec.unit_dir(&run_dir);
+        // the reader's copies, laid out under the run's work directory (06 Formats, "Runs")
+        let mirror = self.reader.and_then(|r| r.copies.as_ref()).zip(self.report.parent()).map(|(c, w)| {
+            (
+                w.join("copies"),
+                Copies { texts: c.neutralise.clone(), dir: w.join("copies").join(self.sub.unwrap_or_default()) },
+            )
+        });
         let inputs = OpInputs {
             files: given,
             base: exec.coverage.change().map(|c| c.base_copies.to_string_lossy().into_owned()),
@@ -58,6 +63,7 @@ impl One<'_> {
             timeout: Some(self.timeout.min(exec.deadline.saturating_duration_since(std::time::Instant::now()))),
             unit: Some(job.unit.dir.clone()),
             overlay: exec.overlay.map(<[_]>::to_vec),
+            copies: mirror.as_ref().map(|(_, c)| c.clone()),
         };
         let runner = exec.tools.runner();
         let command = command_line(&job.unit.dir, &self.bound.invocation(&runner, &inputs).display());
@@ -72,7 +78,7 @@ impl One<'_> {
         };
         let ended = match outcome {
             OpOutcome::Ran(out) => match self.reader {
-                Some(r) => self.read(r, &out, files, (&run_dir, mirror)),
+                Some(r) => self.read(r, &out, files, (&run_dir, mirror.map(|(m, _)| m))),
                 None => self.plain(&out),
             },
             OpOutcome::Usage(u) => Ended::Skipped(Skip::Unavailable(u.note())),
@@ -80,22 +86,6 @@ impl One<'_> {
             OpOutcome::Unserved(why) => Ended::Skipped(Skip::Unserved(why)),
         };
         (ended, command)
-    }
-
-    /// The directory it runs from: the run's, or with `copies` one holding only Forge's copies of the files, at
-    /// their paths, with `neutralise`'s texts replaced (06 Formats, "Runs"); and the directory of copies.
-    fn cwd(&self, run_dir: &str, given: &[String]) -> Result<(PathBuf, Option<PathBuf>), String> {
-        let cwd = self.exec.unit_dir(run_dir);
-        let copies = self.reader.and_then(|r| r.copies.as_ref());
-        let (Some(c), Some(mirror)) = (copies, self.report.parent().map(|w| w.join("copies"))) else {
-            return Ok((cwd, None));
-        };
-        let at = mirror.join(self.sub.unwrap_or_default());
-        let _ = std::fs::remove_dir_all(&at);
-        // the tool runs from it even when no file is copied: a missing directory fails its start as "No such file"
-        std::fs::create_dir_all(&at).map_err(|e| format!("{}: {e}", at.display()))?;
-        neutralised(given, &cwd, &at, &c.neutralise)?;
-        Ok((at, Some(mirror)))
     }
 
     /// The reader's reading of the output (`run_dir`: where it ran; `mirror`: the copies'), the hits the rule keeps.
@@ -191,24 +181,6 @@ impl One<'_> {
         }
         f
     }
-}
-
-/// Copies of `files` (relative to `run_dir`) with each text of `texts` replaced, at the same paths under `mirror`;
-/// the copies' paths.
-fn neutralised(
-    files: &[String],
-    run_dir: &Path,
-    mirror: &Path,
-    texts: &BTreeMap<String, String>,
-) -> Result<Vec<String>, String> {
-    let mut out = Vec::new();
-    for f in files {
-        let (src, dst) = (run_dir.join(f), mirror.join(f));
-        let texts = texts.iter().map(|(a, b)| (a.as_str(), b.as_str()));
-        forge_core::fs::copy_replacing(&src, &dst, texts).map_err(|(p, e)| format!("{}: {e}", p.display()))?;
-        out.push(dst.display().to_string());
-    }
-    Ok(out)
 }
 
 /// A finding's attribution key: the reader's template over its fields, never its line (06.83).

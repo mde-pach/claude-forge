@@ -8,7 +8,7 @@ use forge_core::template;
 use forge_core::world::proc::ExitStatus;
 use forge_packs::ids::OpName;
 use forge_packs::model::support::Served;
-use forge_sdk::types::{Asked, ServedFile};
+use forge_sdk::types::{Asked, Overlaid, ServedFile};
 use serde_json::Value;
 
 use crate::ops::{BoundOp, OpInputs, OpOutcome};
@@ -18,38 +18,76 @@ use crate::runner::ToolRunner;
 /// How long a server may take when the run gives no timeout.
 const ASK_LIMIT: Duration = Duration::from_secs(60);
 
-/// What the running server answering `bound`'s operation gives in place of its command line (06.155): asked in
-/// the unit `inputs` names, of the files given (relative to the run's directory, or absolute in the repository),
-/// or of the whole project, or of the files its `files` operation names. `None`: no server answers it here.
+/// What the running server answering `bound`'s operation gives in place of its command line (06.155), asked in
+/// the unit `inputs` names. What it is asked of is what the command line would read: the files given and the paths
+/// among its arguments (from the run's directory; a folder: its files), else the whole project. A whole-project
+/// ask is narrowed to them; a file-by-file ask is given them, a folder's files being those its `files` operation
+/// names. A reader's copies are shown to it as their replaced texts. `None`: no server answers it here.
 pub(crate) fn ask(bound: &BoundOp, runner: &ToolRunner<'_>, inputs: &OpInputs) -> Option<ToolOutput> {
     let served = bound.decl().served.as_ref()?;
     let servers = runner.servers()?;
     let (unit, cwd) = (inputs.unit.as_deref()?, inputs.cwd.as_deref()?);
-    if !bound.args().is_empty() {
-        return None;
-    }
     let spec = bound.spec();
     let types = spec.serve.as_ref()?.types.as_ref()?;
     let root = servers.root();
-    // a file outside the repository (a copy Forge made) is not the server's to read
-    let in_repo = |f: &str| cwd.join(f).strip_prefix(root).ok().map(|r| r.to_string_lossy().into_owned());
-    let files: Vec<String> = match (served.ask.per_file(), inputs.files.is_empty()) {
-        (false, true) => Vec::new(),
-        (false, false) => return None,
-        (true, false) => inputs.files.iter().map(|f| in_repo(f)).collect::<Option<_>>()?,
-        (true, true) => listed(bound, runner, served.files.as_deref()?, inputs)?
-            .iter()
-            .map(|f| in_repo(f))
-            .collect::<Option<_>>()?,
+    // an option is refused at load (06.155): only paths reach here
+    let selected: Vec<&str> = inputs.files.iter().chain(bound.args()).map(String::as_str).collect();
+    let in_repo = |f: &str| normal(&cwd.join(f)).strip_prefix(root).ok().map(|r| r.to_string_lossy().into_owned());
+    let selected: Vec<String> = selected.into_iter().map(in_repo).collect::<Option<_>>()?;
+    let (folders, files): (Vec<String>, Vec<String>) = selected.into_iter().partition(|f| root.join(f).is_dir());
+    let whole = folders.is_empty() && files.is_empty();
+    let asked_files = if served.ask.per_file() {
+        let mut asked = files.clone();
+        if whole || !folders.is_empty() {
+            let named = listed(bound, runner, served.files.as_deref()?, inputs)?;
+            let named = named.iter().map(|f| in_repo(f)).collect::<Option<Vec<_>>>()?;
+            asked.extend(named.into_iter().filter(|f| whole || under(f, &folders)));
+        }
+        asked
+    } else {
+        Vec::new()
     };
     // the files of its language only: the others are not the server's to read
     let watched =
         |p: &str| Path::new(p).extension().and_then(|e| e.to_str()).is_some_and(|e| types.watch.iter().any(|w| w == e));
-    let overlay = inputs.overlay.iter().flatten().filter(|o| watched(&o.path)).cloned().collect();
-    let asked = Asked { ask: Some(served.ask), files, overlay };
+    let copies = inputs
+        .copies
+        .iter()
+        .flat_map(|c| files.iter().filter_map(|f| Some(Overlaid { path: f.clone(), text: c.text(&root.join(f))? })));
+    let overlay = inputs.overlay.iter().flatten().cloned().chain(copies).filter(|o| watched(&o.path)).collect();
+    let asked = Asked { ask: Some(served.ask), files: asked_files, overlay };
     let within = inputs.timeout.unwrap_or(ASK_LIMIT);
-    let answer = servers.served(unit, (&spec.server_slot()?, &served.by), asked, within)?;
+    let mut answer = servers.served(unit, (&spec.server_slot()?, &served.by), asked, within)?;
+    if !whole && !served.ask.per_file() {
+        let kept = |p: &Path| {
+            p.strip_prefix(root)
+                .ok()
+                .map(|r| r.to_string_lossy().into_owned())
+                .is_some_and(|r| files.contains(&r) || under(&r, &folders))
+        };
+        answer.retain(|f| kept(&f.path));
+    }
     Some(output(served, &answer, cwd))
+}
+
+/// `path` with its `.` and `..` resolved as written.
+fn normal(path: &Path) -> std::path::PathBuf {
+    let mut out = std::path::PathBuf::new();
+    for c in path.components() {
+        match c {
+            std::path::Component::CurDir => {}
+            std::path::Component::ParentDir => {
+                out.pop();
+            }
+            c => out.push(c),
+        }
+    }
+    out
+}
+
+/// Whether `file` is in one of `folders` (repository-relative; `""`: the repository).
+fn under(file: &str, folders: &[String]) -> bool {
+    folders.iter().any(|d| d.is_empty() || file.starts_with(&format!("{d}/")))
 }
 
 /// The files the tool's operation `op` names, one per line of its output (from the run's directory, or absolute);

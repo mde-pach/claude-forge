@@ -382,7 +382,8 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 - **06.51** An operation named in a shell enforcement's command as `{op:<tool>/<op>}` (04.73) is expanded to its
   resolved command line, shell-quoted, with no argument; the shell runs it as its own child, so the tool's stdout,
   stderr and exit status reach the shell command unchanged. The operation's reader is never applied there: the shell
-  command's output is read as 04.74 says.
+  command's output is read as 04.74 says. An operation declared `served` cannot be named there (refused at load): a
+  shell runs a command line, which never asks the server (06.155).
 
 ### Codes
 
@@ -714,7 +715,8 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   server is the first entry of `serve.types.servers` whose `version` range holds for the project's package major
   version.
 - **06.126** `forge check` and the Stop hook start the type service when none answers, and `load` each unit with a file
-  where an active rule asks a code question (chapter 04) or calls an operation a server serves (06.155). SessionStart does
+  where an active rule asks a code question (chapter 04) or runs an operation a server serves (06.155), the run a
+  `tool` enforcement is lent included (04.43). SessionStart does
   so, detached, in the same cases. After an edit, the type service is only queried, never started. `forge check`
   registers with the service as a session of its own (`check-<pid>`), held by the connection that registered it:
   when the connection closes, however the check ends (killed included), the session leaves, so a service no session
@@ -747,13 +749,16 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   environment>)`, never answered `fails` for a type the server cannot see.
 - **06.155** An operation declared with `served` is answered by a server of the tool's `serve.types` (`by`, by name)
   instead of its command line, whatever runs it (a rule, the base of a change, a formatter, pack code, apply, a
-  provided value, an audit: each run goes through the one runner, 06.43), when it is given no arguments, the files it
-  is given are the repository's, its reader takes no copies, and the running type service has that server for the
-  unit; otherwise its command line runs. `ask` is the LSP method:
-  `workspace/diagnostic` asks every file's diagnostics, for a run given no files; `textDocument/diagnostic` asks each
-  file's, for a run given files, or for a run given none whose
-  `served.files` names an operation of the tool: its output lines are the files (from the run's directory, or
-  absolute). A file asked one by one is shown to the server as a document as on disk, and stays shown: each ask
+  provided value, an audit: each run goes through the one runner, 06.43), when the files it is given are the
+  repository's and the running type service has that server for the unit; otherwise its command line runs. It is
+  asked of what the command line would read: the files given and the paths among its arguments, from the run's
+  directory (a folder: its files; none: the whole project). A served operation takes no option, which no request
+  carries (refused at load: a setting is the tool's configuration), and a shell command cannot name it (06.51). The
+  files of a reader's `copies.neutralise` are shown to the server as their texts with the replacements; only the
+  command line runs on copies. `ask` is the LSP method:
+  `workspace/diagnostic` asks every file's diagnostics, kept for the files and folders asked; `textDocument/diagnostic`
+  asks each file's: the files asked, and for a folder or the whole project the files `served.files` names (an
+  operation of the tool whose output lines are the files, from the run's directory, or absolute). A file asked one by one is shown to the server as a document as on disk, and stays shown: each ask
   re-sends the files whose text changed since. Each diagnostic of a file under the run's directory becomes one line
   of `line`, and the lines, in path then position order, are the output the operation's reader reads: `{path}` from
   the run's directory, `{line}` and `{column}` from 1, `{level}` the word `levels` gives its severity (`*`: any other;

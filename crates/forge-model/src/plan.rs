@@ -239,14 +239,7 @@ impl<'c> RuleInUnit<'c> {
     pub fn type_tools(&self, catalog: &'c forge_packs::Catalog) -> Vec<&'c ToolId> {
         let language = self.scope.language().and_then(|l| l.types.as_ref()).map(|(t, _)| t);
         let served =
-            self.enforcements.iter().filter(|e| e.in_effect()).flat_map(|e| e.enforcement.actions()).filter_map(|a| {
-                match a {
-                    Action::Tool { tool, op, .. } => {
-                        catalog.tool(tool).and_then(|t| t.operations.get(op)?.served.as_ref()).map(|_| tool)
-                    }
-                    _ => None,
-                }
-            });
+            self.enforcements.iter().filter(|e| e.in_effect()).flat_map(|e| e.enforcement.served_tools(catalog));
         let mut out: Vec<&ToolId> = language.filter(|_| self.asks_types()).into_iter().chain(served).collect();
         out.dedup();
         out

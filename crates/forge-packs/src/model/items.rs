@@ -479,6 +479,22 @@ impl Enforcement {
         self.run().into_iter().flat_map(RunCheck::actions)
     }
 
+    /// The tools of `catalog` whose server answers an operation it runs (06.155): its actions' served operations,
+    /// and a `tool` enforcement's tool when one of its operations is served (it runs the run a rule lends it, 04.43).
+    pub fn served_tools<'e>(&'e self, catalog: &'e crate::Catalog) -> impl Iterator<Item = &'e ToolId> {
+        let served = move |tool: &ToolId, op: Option<&OpName>| {
+            catalog.tool(tool).is_some_and(|t| match op {
+                Some(op) => t.operations.get(op).is_some_and(|o| o.served.is_some()),
+                None => t.operations.values().any(|o| o.served.is_some()),
+            })
+        };
+        let actions = self.actions().filter_map(move |a| match a {
+            Action::Tool { tool, op, .. } if served(tool, Some(op)) => Some(tool),
+            _ => None,
+        });
+        self.tool_check().map(|t| &t.tool).filter(move |t| served(t, None)).into_iter().chain(actions)
+    }
+
     /// The tools it calls an operation of (06.101): a `tool` enforcement's tool, its actions' tools.
     pub fn tools(&self) -> Vec<&ToolId> {
         self.tool_check().map(|t| &t.tool).into_iter().chain(self.actions().flat_map(Action::tools)).collect()

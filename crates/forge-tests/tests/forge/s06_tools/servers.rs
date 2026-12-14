@@ -372,18 +372,22 @@ fn s06_155_c_the_server_and_the_command_line_give_the_same_findings_levels_inclu
     assert_eq!(found(&served), found(&command_line), "{command_line:?}");
 }
 
-/// A Python project whose rule runs ruff's `lint` (`ruff check`), which ruff server serves file by file (06.155) in
-/// its own slot beside ty's (06.157), with `rules` beside it; `a.py` and `b.py` committed clean, and Forge's layers
-/// applied.
-fn ruff_project(rules: &[(&str, serde_json::Value)]) -> Project {
-    let lint = json!({
+/// A rule running ruff's `lint` on the whole project (`ruff check .`) or on the files given.
+fn ruff_lint_rule() -> serde_json::Value {
+    json!({
         "description": "The files pass ruff.",
         "scope": {"files": ["**/*.py"]},
         "enforce": [{"run": {"phase": "lint", "whole": {"tool": "ruff", "op": "lint", "args": ["."]},
             "files": {"tool": "ruff", "op": "lint"}}}],
         "tests": {"match": [{"files": {"x.py": "import os\n"}}]},
-    });
-    let mut pack = Pack::new("t").rule("lint", lint);
+    })
+}
+
+/// A Python project whose rule runs ruff's `lint` (`ruff check`), which ruff server serves file by file (06.155) in
+/// its own slot beside ty's (06.157), with `rules` beside it; `a.py` and `b.py` committed clean, and Forge's layers
+/// applied.
+fn ruff_project(rules: &[(&str, serde_json::Value)]) -> Project {
+    let mut pack = Pack::new("t").rule("lint", ruff_lint_rule());
     for (name, rule) in rules {
         pack = pack.rule(name, rule.clone());
     }
@@ -406,6 +410,76 @@ fn s06_155_b_a_run_given_files_asks_its_server_of_those_files_beside_the_type_ch
     let found: Vec<(String, u64, String)> = finding_tuples(&run, "t/lint");
     assert_eq!(found.iter().map(|f| f.0.as_str()).collect::<Vec<_>>(), ["b.py"], "{run:?}");
     assert!(found[0].2.contains("`sys` imported but unused"), "{run:?}");
+}
+
+#[test]
+fn s06_155_d_a_whole_run_given_its_folder_asks_its_server_of_the_files_the_tool_names() {
+    // the rule's whole run is `ruff check .`: the path selects the files, the server answers them
+    let p = ruff_project(&[]);
+    p.file("a.py", "import os\n").commit("unused import");
+    let log = p.tmp().join("forge-debug.log");
+    p.env("FORGE_DEBUG", &log.display().to_string());
+
+    let run = p.check_all();
+
+    let found = finding_tuples(&run, "t/lint");
+    assert_eq!(found.iter().map(|f| f.0.as_str()).collect::<Vec<_>>(), ["a.py"], "{run:?}");
+    assert!(found[0].2.contains("`os` imported but unused"), "{run:?}");
+    let text = fs::read_to_string(&log).unwrap_or_default();
+    let lint_runs: Vec<&str> =
+        text.lines().filter(|l| l.contains("\"ran\"") && l.contains("\"--no-fix\",\"--output-format\"")).collect();
+    assert!(lint_runs.is_empty(), "ruff check ran beside its server: {lint_runs:?}");
+}
+
+#[test]
+fn s06_155_e_an_option_given_to_an_operation_its_server_answers_is_refused_at_load() {
+    let p = Project::new();
+    let lint = json!({
+        "description": "The files pass ruff.",
+        "scope": {"files": ["**/*.py"]},
+        "enforce": [{"run": {"phase": "lint", "whole": {"tool": "ruff", "op": "lint", "args": [".", "--select", "F"]}}}],
+        "tests": {"match": [{"files": {"x.py": "import os\n"}}]},
+    });
+    p.pack(&Pack::new("t").rule("lint", lint));
+
+    let issue = p.assert_refused_at("t/rules/lint.yaml", "/enforce/0/run/whole/args/1");
+
+    assert!(issue["message"].as_str().is_some_and(|m| m.contains("takes no option (--select)")), "{issue:?}");
+}
+
+#[test]
+fn s06_51_a_a_shell_command_naming_an_operation_its_server_answers_is_refused_at_load() {
+    let p = Project::new();
+    let lint = json!({
+        "description": "The files pass ruff.",
+        "scope": {"files": ["**/*.py"]},
+        "enforce": [{"run": {"phase": "lint", "whole": {"shell": "{op:ruff/lint} .", "tools": ["ruff"]}}}],
+        "tests": {"match": [{"files": {"x.py": "import os\n"}}]},
+    });
+    p.pack(&Pack::new("t").rule("lint", lint));
+
+    let issue = p.assert_refused_at("t/rules/lint.yaml", "/enforce/0/run/whole/shell");
+
+    assert!(issue["message"].as_str().is_some_and(|m| m.contains("{op:ruff/lint}")), "{issue:?}");
+}
+
+#[test]
+fn s06_126_e_a_check_of_a_tool_enforcement_alone_starts_the_server_of_the_run_it_is_lent() {
+    // t/ruff switches S307 on and runs the ruff run t/lint lends it (04.43): checked alone, its unit's service starts
+    // and ruff's server answers it
+    let p = ruff_project(&[("ruff", super::support::ruff_rule(&["S307"], json!({})))]);
+    p.file("calc.py", "def run(text):\n    return eval(text)\n").commit("calc");
+    let log = p.tmp().join("forge-debug.log");
+    p.env("FORGE_DEBUG", &log.display().to_string());
+
+    let run = p.forge(["check", "--all", "--json", "--rules", "t/ruff"]);
+
+    let found = finding_tuples(&run, "t/ruff");
+    assert_eq!(found.iter().map(|f| (f.0.as_str(), f.1)).collect::<Vec<_>>(), [("calc.py", 2)], "{run:?}");
+    let text = fs::read_to_string(&log).unwrap_or_default();
+    let lint_runs: Vec<&str> =
+        text.lines().filter(|l| l.contains("\"ran\"") && l.contains("\"--no-fix\",\"--output-format\"")).collect();
+    assert!(lint_runs.is_empty(), "ruff check ran, no server was started for it: {lint_runs:?}");
 }
 
 #[test]

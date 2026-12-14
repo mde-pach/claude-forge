@@ -14,7 +14,7 @@ use forge_sdk::action::{self as sdk, ActionRequest};
 use forge_sdk::error::Slot;
 use forge_sdk::tools::{Passed, RunDir, ToolAnswer, ToolCall, ToolFinding, Tools};
 
-use crate::ops::{BoundOp, OpCall, OpInputs, OpOutcome, bind_resolved};
+use crate::ops::{BoundOp, Copies, OpCall, OpInputs, OpOutcome, bind_resolved};
 use crate::read::{ArgsFrom, ReadContext, ReadOutcome, Reader, ReportFile, WrittenFrom};
 use crate::resolve::ResolvedTool;
 use crate::runner::ToolRunner;
@@ -81,15 +81,15 @@ impl PackTools<'_> {
             RunDir::Own(p) => (p.clone(), p.clone(), None),
         };
         let mut placeholders = BTreeMap::from([("scratch".to_owned(), work.display().to_string())]);
-        let mut files = call.files.clone();
         let copies = work.join("copies");
+        let mut neutralise = None;
         if let Some(r) = &reader {
             if let Some(why) = write_files(req, r, call, &work, &mut placeholders)? {
                 return Ok(skipped(&Note::new(NoteKind::ForgeFailure, why)));
             }
             if let Some(c) = r.copies.as_ref().filter(|c| !c.neutralise.is_empty()) {
-                let mirror = copies.join(read_dir.unwrap_or_default());
-                files = neutralised(&files, &run_dir, &mirror, &c.neutralise)?;
+                let dir = copies.join(read_dir.unwrap_or_default());
+                neutralise = Some(Copies { texts: c.neutralise.clone(), dir });
             }
             match &r.report {
                 ReportFile::Output => {}
@@ -102,7 +102,7 @@ impl PackTools<'_> {
             }
         }
         let inputs = OpInputs {
-            files: files.clone(),
+            files: call.files.clone(),
             base: call.base.as_ref().map(|b| b.display().to_string()),
             reader: placeholders.clone(),
             stdin: None,
@@ -110,6 +110,7 @@ impl PackTools<'_> {
             timeout: None,
             unit: Some(req.unit.clone()),
             overlay: None,
+            copies: neutralise,
         };
         let out = match bound.run(&self.runner, &inputs) {
             OpOutcome::Ran(out) => out,
@@ -208,29 +209,6 @@ fn kept_codes(req: &ActionRequest, r: &Reader) -> Result<Option<Vec<String>>, Sd
     };
     let v = data_entry(req, entry)?;
     Ok(Some(v.as_array().into_iter().flatten().filter_map(|c| c.as_str().map(str::to_owned)).collect()))
-}
-
-/// Copies of `files` with the reader's texts neutralised, laid out under `mirror` at their path (an absolute one by
-/// its name); the copies' paths.
-fn neutralised(
-    files: &[String],
-    run_dir: &Path,
-    mirror: &Path,
-    texts: &BTreeMap<String, String>,
-) -> Result<Vec<String>, SdkError> {
-    let mut out = Vec::new();
-    for f in files {
-        let p = Path::new(f);
-        let (src, dst) = if p.is_absolute() {
-            (p.to_path_buf(), mirror.join(p.file_name().unwrap_or_default()))
-        } else {
-            (run_dir.join(p), mirror.join(p))
-        };
-        let texts = texts.iter().map(|(a, b)| (a.as_str(), b.as_str()));
-        forge_core::fs::copy_replacing(&src, &dst, texts).map_err(|(path, source)| SdkError::Io { path, source })?;
-        out.push(dst.display().to_string());
-    }
-    Ok(out)
 }
 
 fn make_dir(dir: &Path) -> Result<(), SdkError> {

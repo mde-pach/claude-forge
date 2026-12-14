@@ -134,6 +134,45 @@ pub struct OpInputs {
     /// Files read as other texts (06.156): only a server can be shown them, so with them the command line never
     /// runs.
     pub overlay: Option<Vec<forge_sdk::types::Overlaid>>,
+    /// The reader's copies (`copies.neutralise`): the files given, read with texts replaced.
+    pub copies: Option<Copies>,
+}
+
+/// The files of a run read with some texts replaced (a reader's `copies.neutralise`): a server answering the
+/// operation is shown them so (06.155); its command line runs from `dir`, which holds a copy of each at its path.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Copies {
+    /// Each text and what replaces it.
+    pub texts: BTreeMap<String, String>,
+    /// Where the copies are written, for the command line.
+    pub dir: PathBuf,
+}
+
+impl Copies {
+    /// The text of `file` with the replacements; `None` when it cannot be read.
+    pub(crate) fn text(&self, file: &std::path::Path) -> Option<String> {
+        let text = std::fs::read_to_string(file).ok()?;
+        Some(self.texts.iter().fold(text, |t, (from, to)| t.replace(from.as_str(), to)))
+    }
+
+    /// `inputs` run on copies: each given file written under `dir` (at its path, an absolute one by its name) with
+    /// the replacements, and the run made from `dir` (even when no file is given: the tool starts there).
+    fn made(&self, inputs: &OpInputs) -> Result<OpInputs, String> {
+        // an earlier run's copies are not this run's
+        let _ = std::fs::remove_dir_all(&self.dir);
+        std::fs::create_dir_all(&self.dir).map_err(|e| format!("{}: {e}", self.dir.display()))?;
+        let from = inputs.cwd.clone().unwrap_or_default();
+        let mut files = Vec::new();
+        for f in &inputs.files {
+            let p = std::path::Path::new(f);
+            let at = if p.is_absolute() { PathBuf::from(p.file_name().unwrap_or_default()) } else { p.to_path_buf() };
+            let texts = self.texts.iter().map(|(a, b)| (a.as_str(), b.as_str()));
+            forge_core::fs::copy_replacing(&from.join(p), &self.dir.join(&at), texts)
+                .map_err(|(p, e)| format!("{}: {e}", p.display()))?;
+            files.push(at.to_string_lossy().into_owned());
+        }
+        Ok(OpInputs { files, cwd: Some(self.dir.clone()), copies: None, ..inputs.clone() })
+    }
 }
 
 /// A usage error: the tool says its command line is wrong, so the tool file does not fit the installed release
@@ -330,7 +369,13 @@ impl BoundOp {
         if inputs.overlay.is_some() {
             return OpOutcome::Unserved("its server did not answer".to_owned());
         }
-        self.command(runner, inputs)
+        match inputs.copies.as_ref().map(|c| c.made(inputs)) {
+            None => self.command(runner, inputs),
+            Some(Ok(on_copies)) => self.command(runner, &on_copies),
+            Some(Err(error)) => {
+                OpOutcome::Failed(RunFailure::CouldNotStart { tool: self.resolved.tool.clone(), error })
+            }
+        }
     }
 
     /// The call's command line, run.

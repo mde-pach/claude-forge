@@ -39,6 +39,7 @@ versions:
         "lint-json": [check, --no-fix, --output-format, json]
         "lint-json-stdin": [check, --no-cache, --no-fix, --output-format, json, --stdin-filename, '{file}', '-']
         "rules": [rule, --all, --output-format, json]
+        "list-files": [check, --show-files]
         "settings": [check, --show-settings, '{args}']
         "settings-warnings":
     - from: "0.2.0"
@@ -53,6 +54,7 @@ versions:
         "lint-json": [check, --no-fix, --output-format, json]
         "lint-json-stdin": [check, --no-cache, --no-fix, --output-format, json, --stdin-filename, '{file}', '-']
         "rules": [rule, --all, --output-format, json]
+        "list-files": [check, --show-files]
         "settings": [check, --show-settings, '{args}']
         "settings-warnings": [check, --no-fix, --exit-zero, --no-cache]
     - from: "0.16.0"
@@ -66,6 +68,7 @@ versions:
         "lint-json": [check, --no-fix, --output-format, json]
         "lint-json-stdin": [check, --no-cache, --no-fix, --output-format, json, --stdin-filename, '{file}', '-']
         "rules": [rule, --all, --output-format, json]
+        "list-files": [check, --show-files]
         "settings": [check, --show-settings, '{args}']
         "settings-warnings": [check, --no-fix, --exit-zero, --no-cache]
 operations:
@@ -73,20 +76,23 @@ operations:
   "format-files": {rest: true, files: many}
   "format-check": {rest: true}
   "format": {files: one, stdin: true, formats: true}
-  # ruff server answers it file by file, written as `ruff check --output-format concise` prints
-  # them (exit 1 on any)
+  # ruff server answers it file by file (a whole run: the files `list-files` names), written as
+  # `ruff check --output-format concise` prints them (exit 1 on any)
   "lint":
     rest: true
     files: many
     served:
       by: ruff server
       ask: textDocument/diagnostic
+      files: list-files
       line: "{path}:{line}:{column}: {code} {message}"
       levels: {"*": error}
       fails: [error]
   "lint-json": {rest: true}
   "lint-json-stdin": {files: one, stdin: true}
   "rules": {rest: true}
+  # the files `ruff check` reads, one absolute path per line
+  "list-files": {}
   "settings": {rest: true}
   "settings-warnings": {rest: true}
 usage: {exit: [2], pattern: "^For more information, try .--help."}

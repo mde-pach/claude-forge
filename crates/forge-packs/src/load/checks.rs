@@ -37,9 +37,19 @@ pub(crate) fn rule(w: &wr::RuleFile, s: &Subject<'_>, ctx: &mut Ctx<'_>) {
             wr::Enforcement::Run(r) => {
                 let p = ptr(&p, "run");
                 files_action(r, &p, s, ctx);
+                let actions =
+                    [("whole", Some(&r.whole)), ("files", r.files.as_ref()), ("format_stdin", r.format_stdin.as_ref())];
+                for (field, action) in actions {
+                    if let Some(a) = action {
+                        served_ops(a, &ptr(&p, field), s, ctx);
+                    }
+                }
             }
             wr::Enforcement::Files(f) => companion(f, &ptr(&p, "files"), s.file, ctx),
         }
+    }
+    if let Some(fix) = &w.fix {
+        served_ops(&fix.apply, "/fix/apply", s, ctx);
     }
     branch_and_fix(w, s.file, ctx);
     reports(w, s.file, ctx);
@@ -238,6 +248,41 @@ fn files_action(r: &wr::Run, p: &str, s: &Subject<'_>, ctx: &mut Ctx<'_>) {
             ptr(p, "files"),
             "a files action receives files: an operation taking files, a function or extension, or a shell holding {files} (04.69)",
         );
+    }
+}
+
+/// 06.155: an operation a server answers is given no option, which no server request carries (a path selects files),
+/// and a shell command names none: it would paste a command line, which never asks the server (06.51).
+fn served_ops(action: &wr::Action, p: &str, s: &Subject<'_>, ctx: &mut Ctx<'_>) {
+    let served = |tool: &str, op: &str| {
+        ToolId::parse(tool)
+            .ok()
+            .and_then(|id| s.tools.get(&id))
+            .and_then(|t| t.operations.iter().find(|(n, _)| n.as_str() == op))
+            .is_some_and(|(_, o)| o.served.is_some())
+    };
+    match action {
+        wr::Action::Tool(t) if served(&t.tool, &t.op) => {
+            for (i, arg) in t.args.iter().flatten().enumerate().filter(|(_, a)| a.starts_with('-')) {
+                ctx.issues.error(
+                    s.file,
+                    ptr(&ptr(p, "args"), i),
+                    format!("{} {} is answered by its server, which takes no option ({arg}): a setting is the tool's configuration (06.155)", t.tool, t.op),
+                );
+            }
+        }
+        wr::Action::Shell(sh) => {
+            for named in placeholders(&sh.shell).into_iter().filter_map(|n| n.strip_prefix("op:")) {
+                if named.split_once('/').is_some_and(|(tool, op)| served(tool, op)) {
+                    ctx.issues.error(
+                        s.file,
+                        ptr(p, "shell"),
+                        format!("{{op:{named}}} is answered by its server, which a shell command cannot ask: run it as a tool action (06.51)"),
+                    );
+                }
+            }
+        }
+        wr::Action::Tool(_) | wr::Action::Function(_) | wr::Action::Extension(_) => {}
     }
 }
 
