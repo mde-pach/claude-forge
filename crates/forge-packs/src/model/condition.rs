@@ -15,7 +15,7 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use crate::ids::{EcosystemId, FactName, PackId, RoleName, RuleId, SourceName, ToolId};
-use crate::model::values::{DataFormat, Globs, KeyPath, Pattern, Places};
+use crate::model::values::{DataFormat, Globs, KeyPath, Pattern, Places, UnitIs};
 
 /// When a condition or a fact is judged (spec 03).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -278,6 +278,8 @@ pub enum Atom {
     Configured(Vec<ToolId>),
     /// The unit's environment of that ecosystem is found on this machine (03.66; run time).
     Environment(EcosystemId),
+    /// The unit is one of these kinds (03.3: a condition naming it is not spread from the root).
+    Unit(Vec<UnitIs>),
     /// The environment variable is set, not empty, and matches (run time).
     Env {
         /// The variable.
@@ -325,6 +327,7 @@ impl Atom {
             Atom::Env { .. } => AtomKind::Env,
             Atom::LocalFile { .. } => AtomKind::LocalFile,
             Atom::Environment(_) => AtomKind::Environment,
+            Atom::Unit(_) => AtomKind::Unit,
         }
     }
 }
@@ -365,6 +368,8 @@ pub enum AtomKind {
     LocalFile,
     /// `environment` (run).
     Environment,
+    /// `unit`.
+    Unit,
 }
 
 impl AtomKind {

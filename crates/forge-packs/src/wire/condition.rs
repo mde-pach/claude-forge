@@ -7,7 +7,7 @@ use serde_json::Value;
 
 use super::{OneOrMany, True};
 pub(crate) use crate::model::condition::ValueKind;
-pub(crate) use crate::model::values::Place;
+pub(crate) use crate::model::values::{Place, UnitIs};
 
 /// A condition: a mapping of atoms and combinators, holding when each of its keys holds.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
@@ -53,6 +53,8 @@ pub(crate) struct Condition {
     pub(crate) local_file: Option<LocalFileAtom>,
     /// The unit's environment of that ecosystem is found on this machine (run time).
     pub(crate) environment: Option<String>,
+    /// The unit is one of these kinds: the root, its own project root, a member of another's workspace.
+    pub(crate) unit: Option<OneOrMany<UnitIs>>,
 }
 
 impl Condition {

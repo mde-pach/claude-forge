@@ -7,7 +7,7 @@ use forge_core::version::VersionRange;
 use forge_packs::ids::RoleName;
 use forge_packs::model::condition::{Atom, DepOf, EvalTime, KeyAtom, KeyTest};
 use forge_packs::model::support::RoleMarker;
-use forge_packs::model::values::{Globs, Pattern, Places, Polarity};
+use forge_packs::model::values::{Globs, Pattern, Places, Polarity, UnitIs};
 use serde_json::Value;
 
 use super::{EnvSeen, Judge, KeyFound, Moment, Seen, Truth};
@@ -17,7 +17,7 @@ use crate::doc;
 use crate::facts::FactValue;
 use crate::files::join;
 use crate::ports::Machine;
-use crate::units::UnitId;
+use crate::units::{UnitId, UnitKind};
 
 impl<'a, 'c> Judge<'a, 'c> {
     /// The first file of `unit` that `globs` match (include and no exclude, reach and `dir/` rules), as a
@@ -87,6 +87,7 @@ impl<'a, 'c> Judge<'a, 'c> {
             Atom::LocalFile { file, pattern, places } => {
                 machine.map_or(DEFERRED, |m| self.local_file(m, file, pattern.as_ref(), self.places(places, unit)))
             }
+            Atom::Unit(kinds) => found(kinds.iter().any(|k| unit_is(*k, facts.units().get(unit).kind()))),
             Atom::Environment(ecosystem) => {
                 let dir = facts.units().get(unit).dir();
                 machine.and_then(|m| m.environment(dir, ecosystem.as_str())).map_or(DEFERRED, found)
@@ -231,6 +232,14 @@ fn hit(seen: Option<Seen>, miss: Seen) -> (Truth, Seen) {
 }
 
 /// Whether something was found.
+/// Whether a unit of `kind` is `is`.
+fn unit_is(is: UnitIs, kind: UnitKind) -> bool {
+    matches!(
+        (is, kind),
+        (UnitIs::Root, UnitKind::Root) | (UnitIs::Project, UnitKind::Project) | (UnitIs::Member, UnitKind::Member { .. })
+    )
+}
+
 fn found(holds: bool) -> (Truth, Seen) {
     (Truth::of(holds), Seen::Found(holds))
 }

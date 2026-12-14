@@ -1,8 +1,11 @@
 description: uv.lock matches pyproject.toml; a stale lock is updated with uv lock.
+# a workspace member's lock is its project root's (03.23): judged there, with the members' manifests
+when:
+  not: {unit: member}
 enforce:
   # Forge keeps the lock in sync (lock-sync relocks a stale one), after the lint phase's
   # new-dependency checks
-  - run: {phase: codegen, whole: {function: lock-sync, with: {tool: uv}}, when_changed: [pyproject.toml, uv.lock]}
+  - run: {phase: codegen, whole: {function: lock-sync, with: {tool: uv}}, when_changed: ["**/pyproject.toml", uv.lock]}
 tests:
   match:
     - head:

@@ -94,6 +94,7 @@ pub(crate) fn atom_text(atom: &Atom) -> String {
         },
         Atom::LocalFile { file, .. } => file.clone(),
         Atom::Environment(e) => e.to_string(),
+        Atom::Unit(k) => list(k),
     };
     format!("{} {arg}", atom.kind().as_str())
 }

@@ -285,13 +285,14 @@ impl<'a, 'c> Judge<'a, 'c> {
     }
 
     /// Evaluates `condition` in every unit of `at`, the root first: the units where it holds (03.3: holding in the
-    /// root unit is every unit) and each unit's verdict.
+    /// root unit is every unit, unless it names a `unit` atom) and each unit's verdict.
     pub fn eval_units<T: Time>(&self, condition: &'c Condition<T>, at: &Where) -> PerUnit<'c> {
         let mut verdicts = Vec::new();
         for unit in at.units(self.facts.units()) {
             verdicts.push((unit, self.eval(condition, unit)));
         }
-        PerUnit { verdicts }
+        let spreads = !condition.atoms().iter().any(|a| matches!(a, Atom::Unit(_)));
+        PerUnit { verdicts, spreads }
     }
 
     fn node(&self, node: &'c Node, unit: UnitId) -> Verdict<'c> {
@@ -388,6 +389,8 @@ impl<'a, 'c> Judge<'a, 'c> {
 #[derive(Debug, Clone)]
 pub struct PerUnit<'c> {
     verdicts: Vec<(UnitId, Verdict<'c>)>,
+    /// Holding at the root means every unit (03.3): false for a condition naming a `unit` atom.
+    spreads: bool,
 }
 
 impl<'c> PerUnit<'c> {
@@ -399,7 +402,7 @@ impl<'c> PerUnit<'c> {
     /// The units where it is not false (true, or unknown at plan time, 03.9): every unit when it holds at the root
     /// (03.3).
     pub fn not_false(&self) -> Option<Where> {
-        if self.of(UnitId::ROOT).is_some_and(|v| v.truth == Truth::True) {
+        if self.spreads && self.of(UnitId::ROOT).is_some_and(|v| v.truth == Truth::True) {
             return Some(Where::Everywhere);
         }
         let units: std::collections::BTreeSet<UnitId> =
@@ -409,7 +412,13 @@ impl<'c> PerUnit<'c> {
 
     /// The units where it holds, as a [`Where`] (03.3).
     pub fn holding(&self) -> Option<Where> {
-        Where::of_units(self.verdicts.iter().filter(|(_, v)| v.truth == Truth::True).map(|(u, _)| *u).collect())
+        let units: std::collections::BTreeSet<UnitId> =
+            self.verdicts.iter().filter(|(_, v)| v.truth == Truth::True).map(|(u, _)| *u).collect();
+        if self.spreads {
+            Where::of_units(units)
+        } else {
+            (!units.is_empty()).then_some(Where::Units(units))
+        }
     }
 
     /// The verdict in one unit.

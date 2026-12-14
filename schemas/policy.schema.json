@@ -284,6 +284,17 @@
             "null"
           ],
           "description": "The unit's environment of that ecosystem is found on this machine (run time)."
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OneOrMany3"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The unit is one of these kinds: the root, its own project root, a member of another's workspace."
         }
       },
       "description": "A condition: a mapping of atoms and combinators, holding when each of its keys holds.",
@@ -561,6 +572,29 @@
         "file"
       ]
     },
+    "OneOrMany3": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/UnitIs"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/UnitIs"
+          }
+        }
+      ],
+      "description": "One value or a list of them."
+    },
+    "UnitIs": {
+      "type": "string",
+      "enum": [
+        "root",
+        "project",
+        "member"
+      ],
+      "description": "What kind of unit a `unit` atom holds in (spec 03 Definitions)."
+    },
     "Permission": {
       "type": "object",
       "additionalProperties": false,
@@ -619,7 +653,7 @@
         "command": {
           "anyOf": [
             {
-              "$ref": "#/$defs/OneOrMany3"
+              "$ref": "#/$defs/OneOrMany4"
             },
             {
               "type": "null"
@@ -651,7 +685,7 @@
         "decision"
       ]
     },
-    "OneOrMany3": {
+    "OneOrMany4": {
       "anyOf": [
         {
           "$ref": "#/$defs/CommandMatcher"

@@ -189,3 +189,36 @@ fn s03_21_b_the_bundled_ecosystems_skip_test_data_directories() {
 
     assert_eq!(p.check().finding_paths("probe/marker"), ["packages/web/a.txt"]);
 }
+
+#[test]
+fn s03_23_b_a_workspace_member_is_held_to_its_project_roots_lock_and_uv_settings() {
+    // a uv workspace: one lock and uv's settings at its root (uv ignores a member's)
+    let p = Project::new();
+    p.file(
+        "pyproject.toml",
+        "[project]\nname = \"ws\"\nversion = \"0\"\nrequires-python = \">=3.12\"\ndependencies = []\n\n[tool.uv.workspace]\nmembers = [\"pkgs/*\"]\n",
+    );
+    let member = |deps: &str| {
+        format!("[project]\nname = \"a\"\nversion = \"0\"\nrequires-python = \">=3.12\"\ndependencies = [{deps}]\n\n[tool.uv.sources]\nb = {{ workspace = true }}\n")
+    };
+    p.file("pkgs/a/pyproject.toml", &member(""));
+    p.file("pkgs/b/pyproject.toml", "[project]\nname = \"b\"\nversion = \"0\"\nrequires-python = \">=3.12\"\ndependencies = []\n");
+    p.uv(["lock", "--quiet"]).run().success();
+    p.commit("init");
+
+    let run = p.check_all();
+    // exclude-newer and required-version, at the root only
+    assert_eq!(run.finding_paths("python/uv/exclude-newer"), ["pyproject.toml", "pyproject.toml"]);
+    run.no_finding("python/uv/lock-sync");
+
+    p.apply();
+    p.assert_file_has("pyproject.toml", "exclude-newer = \"7 days\"");
+    p.assert_file_eq("pkgs/a/pyproject.toml", &member(""));
+    p.assert_absent("pkgs/a/uv.lock").assert_absent("pkgs/b/uv.lock");
+    p.commit("forge");
+
+    // a member's new dependency is judged against the root's lock
+    p.file("pkgs/a/pyproject.toml", &member("\"b\"")).stage(&["pkgs/a/pyproject.toml"]);
+    let run = p.check_changed();
+    assert_eq!(run.finding_paths("python/uv/lock-sync"), ["uv.lock"], "{run:?}");
+}

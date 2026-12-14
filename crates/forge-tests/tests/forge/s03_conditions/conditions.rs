@@ -53,6 +53,42 @@ fn s03_3_a_condition_is_judged_per_unit() {
 }
 
 #[test]
+fn s03_3_b_a_condition_naming_the_unit_kind_applies_only_in_the_units_it_holds_in() {
+    let rules = || {
+        Pack::new("acme")
+            .rule("member", marker_when(json!({"unit": "member"})))
+            .rule("not-member", marker_when(json!({"not": {"unit": "member"}})))
+            .rule("root", marker_when(json!({"unit": ["root"]})))
+            .rule("project", marker_when(json!({"unit": "project"})))
+    };
+    // a root whose declaration names libs/one: the root, and a member
+    let ws = Project::new();
+    ws.pack(&Pack::new("ws").ecosystem(json!({"workspaces": {
+        "packages": ["unit.toml"],
+        "members": [{"file": "ws.json", "format": "jsonc", "key": "members"}],
+    }})));
+    ws.pack(&rules());
+    ws.file("ws.json", r#"{"members": ["libs/*"]}"#).file("libs/one/unit.toml", "");
+    ws.file("a.txt", "MARK\n").file("libs/one/a.txt", "MARK\n");
+    let run = ws.check();
+    assert_eq!(run.finding_paths("acme/member"), ["libs/one/a.txt"]);
+    // holding at the root does not mean every unit here (03.3)
+    assert_eq!(run.finding_paths("acme/not-member"), ["a.txt"]);
+    assert_eq!(run.finding_paths("acme/root"), ["a.txt"]);
+    run.no_finding("acme/project");
+
+    // no declaration: each package is its own project root
+    let projects = Project::new();
+    projects.pack(&units_pack()).pack(&rules());
+    unit(&projects, "api");
+    projects.file("a.txt", "MARK\n").file("api/a.txt", "MARK\n");
+    let run = projects.check();
+    assert_eq!(run.finding_paths("acme/project"), ["api/a.txt"]);
+    assert_eq!(run.finding_paths("acme/not-member"), ["a.txt", "api/a.txt"]);
+    run.no_finding("acme/member");
+}
+
+#[test]
 fn s03_4_truth_combines_as_kleene_logic() {
     let p = Project::new();
     let env = json!({"env": {"var": "ACME_X"}});

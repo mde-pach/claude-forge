@@ -1,6 +1,8 @@
 description: "yarn.lock matches the package.json files; a stale lock is updated with yarn install --mode=update-lockfile, Yarn 3 and later (checked with yarn install --immutable --mode=skip-build, Yarn 2.4 and later; it fails instead of changing the lock file)."
+# a workspace member's lock is its project root's (03.23): judged there, with the members' manifests
 when:
   facts: {js.yarn: berry}
+  not: {unit: member}
 enforce:
   # Forge keeps the lock in sync (forge_lock relocks a stale one; §10.5), after the lint
   # stage's new-dependency checks

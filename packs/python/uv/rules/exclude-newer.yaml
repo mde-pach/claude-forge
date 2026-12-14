@@ -1,4 +1,7 @@
 description: uv resolves only versions published at least 3 days ago ([tool.uv] exclude-newer set to a relative duration such as "7 days") and requires uv >= 0.9.17, which understands relative values.
+# uv reads its settings at the workspace root only, ignoring a member's
+when:
+  not: {unit: member}
 enforce:
   - keys:
       files:

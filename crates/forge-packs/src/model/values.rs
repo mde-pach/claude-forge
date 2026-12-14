@@ -145,6 +145,29 @@ impl FilePatterns {
     }
 }
 
+/// What kind of unit a `unit` atom holds in (spec 03 Definitions).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+#[schemars(transform = crate::wire::words)]
+pub enum UnitIs {
+    /// The root unit.
+    Root,
+    /// A workspace package that is its own project root.
+    Project,
+    /// A workspace package a project root's declaration names.
+    Member,
+}
+
+impl std::fmt::Display for UnitIs {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            UnitIs::Root => "root",
+            UnitIs::Project => "project",
+            UnitIs::Member => "member",
+        })
+    }
+}
+
 /// Where an atom or a pin is looked for (spec 03: `in: [unit | project]`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]

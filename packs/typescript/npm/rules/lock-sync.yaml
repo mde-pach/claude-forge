@@ -1,4 +1,7 @@
 description: "package-lock.json matches the package.json files; a stale lock is updated with npm install --package-lock-only --ignore-scripts (checked with npm ci --dry-run --ignore-scripts from npm 10.5.1, which leaves node_modules alone; before, npm ls --package-lock-only --all, since an earlier ci --dry-run deletes node_modules)."
+# a workspace member's lock is its project root's (03.23): judged there, with the members' manifests
+when:
+  not: {unit: member}
 enforce:
   # Forge keeps the lock in sync (forge_lock relocks a stale one; §10.5), after the lint
   # stage's new-dependency checks
