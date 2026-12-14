@@ -115,14 +115,14 @@ pub(crate) fn perform(exec: &Exec<'_>, job: &Job<'_>, action: &Action, files: &[
         Ok(t) => t,
         Err(skip) => return Performed::ended(Ended::Skipped(skip)),
     };
+    if let Some(shared) = &job.shared {
+        return shared_run(exec, job, shared, action, own);
+    }
     let budget = Budget { files, timeout, own };
     match action {
         Action::Tool { tool, op, args } => {
             let call = forge_tools::OpCall { tool: tool.clone(), op: op.clone(), args: args.clone() };
-            match &job.shared {
-                Some(shared) => shared_tool_op(exec, job, shared, &call, budget),
-                None => tool::tool_op(exec, job, &call, budget),
-            }
+            tool::tool_op(exec, job, &call, budget)
         }
         Action::Shell { script, tools } => shell::run(exec, job, shell::Script { text: script, tools }, budget),
         Action::Function { function, with } => code::function(exec, job, function, with, files),
@@ -130,19 +130,21 @@ pub(crate) fn perform(exec: &Exec<'_>, job: &Job<'_>, action: &Action, files: &[
     }
 }
 
-/// A tool run shared by several units (08.67): run once, from the shared directory, as its unit's job; each unit
-/// keeps the findings in its own files, and a finding naming no file stays with the unit it ran from.
-fn shared_tool_op(
+/// A tool or extension run shared by several units (08.67): run once, from the shared directory, as its unit's
+/// job; each unit keeps the findings in its own files, and a finding naming no file stays with the unit it ran
+/// from.
+fn shared_run(
     exec: &Exec<'_>,
     job: &Job<'_>,
     shared: &crate::exec::SharedRun,
-    call: &forge_tools::OpCall,
-    budget: Budget<'_>,
+    action: &Action,
+    own: Duration,
 ) -> Performed {
     let key = format!("{}\0{:?}\0{}", job.rule.id, job.part, shared.dir);
     let all = exec.shared.performed(key, || {
-        let leader = Job { unit: shared.leader.clone(), shared: None, ..job.clone() };
-        tool::tool_op(exec, &leader, call, Budget { files: &shared.files, ..budget })
+        let files = if matches!(action, Action::Tool { .. }) { &shared.files } else { &shared.judged };
+        let leader = Job { unit: shared.leader.clone(), shared: None, files: files.clone(), ..job.clone() };
+        perform(exec, &leader, action, files, own)
     });
     let mut own = all;
     if let Ended::Read(r) = &mut own.ended {

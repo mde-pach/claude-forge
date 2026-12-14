@@ -261,6 +261,42 @@ fn s08_67_b_a_unit_that_runs_apart_is_left_out_of_the_shared_run() {
     assert_eq!(run.findings_of(RULE).len(), 3, "{run:?}");
 }
 
+#[test]
+fn s08_67_d_an_extensions_tool_runs_once_for_the_units_that_would_run_it_the_same() {
+    // python/no-dead-code is the condor extension: each unit's call runs from the highest unit that runs it the same
+    let p = Project::new();
+    let log = p.tmp().join("forge-debug.log");
+    p.env("FORGE_DEBUG", &log.display().to_string());
+    for dir in ["", "pkgs/a/", "pkgs/b/"] {
+        p.file(&format!("{dir}pyproject.toml"), "[project]\nname = \"x\"\nversion = \"0\"\n");
+        p.file(&format!("{dir}app.py"), "def main():\n    return 1\n\n\ndef _helper():\n    return 2\n\n\nmain()\n");
+    }
+    p.commit("init");
+
+    let run = p.check_all();
+
+    let text = fs::read_to_string(&log).unwrap_or_default();
+    let condor = text.lines().filter(|l| l.contains("\"ran\"") && l.contains("condor")).count();
+    assert_eq!(condor, 1, "{text}");
+    let mut paths = run.finding_paths("python/no-dead-code");
+    paths.sort();
+    assert_eq!(paths, ["app.py", "pkgs/a/app.py", "pkgs/b/app.py"], "{run:?}");
+
+    // a change in two units: one run of the tree as it is, one of it as it was
+    fs::remove_file(&log).ok();
+    for dir in ["pkgs/a/", "pkgs/b/"] {
+        p.file(&format!("{dir}app.py"), "def main():\n    return 1\n\n\ndef _other():\n    return 3\n\n\nmain()\n");
+    }
+    let run = p.stage_all().check_changed();
+
+    let text = fs::read_to_string(&log).unwrap_or_default();
+    let condor = text.lines().filter(|l| l.contains("\"ran\"") && l.contains("condor")).count();
+    assert_eq!(condor, 2, "{text}");
+    let mut paths = run.finding_paths("python/no-dead-code");
+    paths.sort();
+    assert_eq!(paths, ["pkgs/a/app.py", "pkgs/b/app.py"], "{run:?}");
+}
+
 // ----- rule runs -----
 
 #[test]

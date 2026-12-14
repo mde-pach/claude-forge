@@ -146,7 +146,11 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
   naming no file is the top unit's. A unit under it that runs apart (another tool, environment or config, or the rule
   not active there) is left out of the run: when the enforcement has a `files` action and its phase does not rewrite
   (08.24), the run is given the files of its units instead of running `whole`; otherwise it runs `whole`, and the
-  findings in the unit apart are dropped (04.74).
+  findings in the unit apart are dropped (04.74). A `whole` extension that declares tools is shared the same way
+  when the same `with` would run its declared tools the same in each unit: it is called once, as the top unit, given
+  the files of every unit it judges and seeing their listings and roles as the top unit's, and its tool runs (a run
+  on the tree as it was at the base included) are that one call's. A `whole` shell action, which says something of
+  its own unit, runs in each.
 - **08.26** In an after-edit scratch run, a `lint` run enforcement runs only when its tool has codes in a scratch
   rule's `tool` enforcement, and only those codes' diagnostics are candidates; where the project does not configure
   the tool, it runs with Forge's configuration built from the scratch rules alone (chapter 06).

@@ -88,7 +88,7 @@ Order: small and independent first, then the apply chain, then the engine items.
 | 15 | apply: create only when needed, never rewrite | done: per-unit `when`; `configured` atom (a setup writing the root's and a member's config in one proposal still writes both) |
 | 7 | data-file linter packs; apply validates writes; YAML edit by parser | done: yaml/toml/json packs (yamllint, taplo, check-jsonschema), dependabot schema; setup writes are valid by construction (toml_edit, serde_json, YAML re-read) |
 | 4 | forced output; served parity with levels | done: mypy forces plain output; ty reads levels on both paths (parity test); zizmor already forces its format, its "rejects flags" on click not reproduced |
-| 14 | shared runs in the tool runner | todo |
+| 14 | shared runs in the tool runner | done: job-level, not in the runner. A tool call's arguments can name its unit (condor anchors `--exclude` at the unit's absolute path; `--shadow-file` paths are unit-relative), so calls from different units never have the same identity, and re-rooting one would change what its paths mean. Instead 08.67 now shares a `whole` extension that declares tools like a `whole` tool op: called once as the top unit, given every judged unit's files, listing and roles, findings cut by owner; its base run is that call's. Test s08_67_d: 3 units, 1 condor run in the full report, 2 (now + base) for a change in two members (3 before in the full report). Shell actions stay per unit: they check the unit itself (py-typed, migration present) |
 | 2 | workspace declarations | todo |
 | 5 | environment sync setups; no type check without env; notes per cause | todo |
 | 13 | no checker: none runs; recommendation by most specific pack | todo |

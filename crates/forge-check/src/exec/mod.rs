@@ -280,8 +280,10 @@ pub(crate) struct SharedRun {
     pub(crate) apart: Vec<String>,
     /// The unit it runs as: the one at `dir`, with every judged unit's dependencies (08.45).
     pub(crate) leader: UnitData,
-    /// The files it is given when units under `dir` run apart: the judged units' own (08.67); empty: none.
+    /// The files a tool run is given when units under `dir` run apart: the judged units' own (08.67); empty: none.
     pub(crate) files: Vec<String>,
+    /// The files of every judged unit, which an extension's run is given.
+    pub(crate) judged: Vec<String>,
 }
 
 impl SharedRun {

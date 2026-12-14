@@ -145,9 +145,9 @@ impl<'c> Check<'_, '_, 'c> {
         }
     }
 
-    /// 08.67: a rule's whole tool runs in a unit and the units under it are one run when they would run the same
-    /// command (the same resolved tool, environment and config location); a run with units under it that run
-    /// apart is given its units' own files where its `files` action only reads them.
+    /// 08.67: a rule's whole tool or extension runs in a unit and the units under it are one run when they would
+    /// run the same (the same resolved tools, environments and config locations); a tool run with units under it
+    /// that run apart is given its units' own files where its `files` action only reads them.
     fn share_runs(&self, exec: &Exec<'_>, planned: &mut [Planned<'c>], indices: &[usize]) {
         let units: Vec<String> = self.facts().units().all().iter().map(|u| u.dir().to_owned()).collect();
         let under = |top: &str, d: &str| d != top && (top.is_empty() || d.starts_with(&format!("{top}/")));
@@ -155,7 +155,7 @@ impl<'c> Check<'_, '_, 'c> {
         for &i in indices {
             let job = &planned[i].job;
             if let Work::Run { check, mode: ActionMode::Whole, .. } = job.work
-                && matches!(check.whole, Action::Tool { .. })
+                && matches!(check.whole, Action::Tool { .. } | Action::Extension { .. })
             {
                 by_rule.entry((job.rule.id.clone(), job.part)).or_default().push(i);
             }
@@ -177,13 +177,16 @@ impl<'c> Check<'_, '_, 'c> {
                 let dirs: Vec<String> = group.iter().map(|b| planned[jobs[*b]].job.unit.dir.clone()).collect();
                 let apart: Vec<String> = units.iter().filter(|d| under(&top, d) && !dirs.contains(d)).cloned().collect();
                 let Work::Run { check, .. } = planned[jobs[a]].job.work else { continue };
-                let files_only = !apart.is_empty() && check.files.is_some() && !crate::policy::traits(check.phase).alone;
+                let files_only = !apart.is_empty()
+                    && matches!(check.whole, Action::Tool { .. })
+                    && check.files.is_some()
+                    && !crate::policy::traits(check.phase).alone;
                 if group.len() == 1 && apart.is_empty() {
                     continue;
                 }
                 let mut leader = planned[jobs[a]].job.unit.clone();
-                let mut files = Vec::new();
-                for &b in &group {
+                let (mut files, mut judged) = (Vec::new(), Vec::new());
+                for &b in &group[1..] {
                     taken[b] = true;
                     let job = &planned[jobs[b]].job;
                     for (eco, deps) in &job.unit.dependencies {
@@ -192,11 +195,23 @@ impl<'c> Check<'_, '_, 'c> {
                             mine.entry(n.clone()).or_insert_with(|| v.clone());
                         }
                     }
+                    // an extension run as the leader sees each judged unit's files and roles as its own
+                    for (role, fs) in &job.unit.roles {
+                        leader.roles.entry(role.clone()).or_default().extend(fs.iter().cloned());
+                    }
+                    let below = job.unit.dir.strip_prefix(&top).unwrap_or(&job.unit.dir).trim_start_matches('/');
+                    leader.listing.extend(job.unit.listing.iter().map(|f| format!("{below}/{f}")));
+                }
+                taken[group[0]] = true;
+                for &b in &group {
+                    let job = &planned[jobs[b]].job;
+                    judged.extend(job.files.iter().cloned());
                     if files_only {
                         files.extend(job.files.iter().cloned());
                     }
                 }
-                let shared = SharedRun { dir: top, units: dirs, apart, leader, files };
+                leader.listing.sort();
+                let shared = SharedRun { dir: top, units: dirs, apart, leader, files, judged };
                 for &b in &group {
                     planned[jobs[b]].job.shared = Some(shared.clone());
                 }
@@ -242,11 +257,23 @@ impl<'c> Check<'_, '_, 'c> {
 /// location it reads there (06.56); `None` when it cannot be resolved there.
 fn runs_as(exec: &Exec<'_>, job: &Job<'_>) -> Option<String> {
     let Work::Run { check, .. } = job.work else { return None };
-    let Action::Tool { tool, op, args } = &check.whole else { return None };
-    // what the resolution says beside the tool (06.20) changes nothing it runs
-    let resolved = forge_tools::ResolvedTool { notes: Vec::new(), ..exec.tools.resolve(&job.unit.dir, tool).ok()? };
-    let config = exec.tools.spec(tool).and_then(|s| forge_tools::config::location(s, exec.repo, &job.unit.dir));
-    Some(format!("{op} {args:?}\0{}\0{config:?}", serde_json::to_string(&resolved).ok()?))
+    let tool_there = |tool: &forge_core::ids::ToolId| {
+        // what the resolution says beside the tool (06.20) changes nothing it runs
+        let resolved =
+            forge_tools::ResolvedTool { notes: Vec::new(), ..exec.tools.resolve(&job.unit.dir, tool).ok()? };
+        let config = exec.tools.spec(tool).and_then(|s| forge_tools::config::location(s, exec.repo, &job.unit.dir));
+        Some(format!("{}\0{config:?}", serde_json::to_string(&resolved).ok()?))
+    };
+    match &check.whole {
+        Action::Tool { tool, op, args } => Some(format!("{op} {args:?}\0{}", tool_there(tool)?)),
+        // an extension: each tool its code entry declares, as it would run here
+        Action::Extension { code, with } => {
+            let entry = exec.catalog.code_entry(forge_packs::CodeKind::Check, code.name())?;
+            let tools: Option<Vec<String>> = entry.tools.iter().map(tool_there).collect();
+            Some(format!("{} {with:?}\0{:?}", code.name(), tools?)).filter(|_| !entry.tools.is_empty())
+        }
+        _ => None,
+    }
 }
 
 /// What a step's jobs rewrote is the change's from then on (08.34).
