@@ -179,10 +179,11 @@ fn s06_124_c_the_members_of_a_workspace_with_one_environment_share_one_server() 
     let sockets = type_sockets(&p);
     assert_eq!(sockets.len(), 1, "one service for the repository: {sockets:?}");
     // the root and both members run ty in the workspace's one environment: one instance, on the root's folder
+    // the instances start side by side: ruff's may be up before ty's
     let mut servers = Vec::new();
     forge_tests::files::wait_until(30, || {
         servers = running_servers(&sockets[0]);
-        !servers.is_empty()
+        servers.iter().any(|s| s.starts_with("python"))
     });
     let tys: Vec<&String> = servers.iter().filter(|s| s.starts_with("python")).collect();
     assert_eq!(tys, ["python"], "{servers:?}");
