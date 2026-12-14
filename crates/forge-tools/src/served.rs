@@ -206,9 +206,12 @@ pub fn output(served: &Served, files: &[ServedFile], run_dir: &Path) -> ToolOutp
         (None, Some(json)) => {
             let files = by_file.iter().map(|(path, ds)| {
                 let diagnostics: Vec<Value> = ds.iter().map(|v| filled(&json.diagnostic, &|n| v.get(n), &[])).collect();
-                filled(&json.file, &|n| (n == "path").then(|| path.clone()), &diagnostics)
+                match &json.file {
+                    Some(file) => vec![filled(file, &|n| (n == "path").then(|| path.clone()), &diagnostics)],
+                    None => diagnostics,
+                }
             });
-            Value::Array(files.collect()).to_string()
+            Value::Array(files.flatten().collect()).to_string()
         }
         (None, None) => String::new(),
     };

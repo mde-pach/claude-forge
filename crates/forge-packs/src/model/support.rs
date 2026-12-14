@@ -225,8 +225,9 @@ pub struct Served {
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ServedJson {
-    /// One file's object.
-    pub file: serde_json::Value,
+    /// One file's object; absent, the output is the list of every file's diagnostics.
+    #[serde(default)]
+    pub file: Option<serde_json::Value>,
     /// One diagnostic's object.
     pub diagnostic: serde_json::Value,
 }

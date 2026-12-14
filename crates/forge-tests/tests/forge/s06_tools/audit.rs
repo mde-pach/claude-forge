@@ -166,3 +166,22 @@ fn s06_113_an_unsatisfied_audit_counts_under_the_tools_reason() {
 
     run.success().stdout_has("ruff codes not selected");
 }
+
+#[test]
+fn s06_110_b_an_audit_asks_the_running_server_its_cases() {
+    // a session keeps ruff's server running, prepared by a check; the audit's cases are asked of it, no
+    // `ruff check` reads them on stdin
+    let p = audited(matching(), "line-length = 100\n");
+    p.apply();
+    p.session().session_start("startup");
+    p.check_all();
+    let log = p.tmp().join("forge-debug.log");
+    p.env("FORGE_DEBUG", &log.display().to_string());
+
+    let status = p.status_json();
+
+    section_has(&status, "audits", "satisfied");
+    let text = std::fs::read_to_string(&log).unwrap_or_default();
+    let cases: Vec<&str> = text.lines().filter(|l| l.contains("\"ran\"") && l.contains("--stdin-filename")).collect();
+    assert!(cases.is_empty(), "ruff check read a case beside its server: {cases:?}");
+}

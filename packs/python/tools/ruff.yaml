@@ -100,7 +100,18 @@ operations:
       levels: {"*": error}
       fails: [error]
   "lint-json": {rest: true}
-  "lint-json-stdin": {files: one, stdin: true}
+  # an audit's question (06.107): ruff server answers it for the text read on stdin, written as
+  # `ruff check --output-format json` prints its diagnostics (exit 1 on any)
+  "lint-json-stdin":
+    files: one
+    stdin: true
+    served:
+      by: ruff server
+      ask: textDocument/diagnostic
+      json:
+        diagnostic: {code: "{code}", message: "{message}", filename: "{path}", location: {row: "{line}", column: "{column}"}}
+      levels: {"*": error}
+      fails: [error]
   "rules": {rest: true}
   # the files `ruff check` reads, one absolute path per line
   "list-files": {}
