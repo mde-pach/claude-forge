@@ -190,7 +190,7 @@ jobs:
           path: wheels
           merge-multiple: true
       - run: printf "%s\n" wheels/*.whl
-      - uses: pypa/gh-action-pypi-publish@dc37677b2e1c63e2034f94d8a5b11f265b73ba33 # v1.14.2
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
         with:
           packages-dir: wheels/
 
@@ -217,7 +217,7 @@ jobs:
           path: dist
           merge-multiple: true
       # Node 24 ships npm 11, which publishes with OIDC trusted publishing (no token).
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
           registry-url: https://registry.npmjs.org
