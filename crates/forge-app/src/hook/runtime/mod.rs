@@ -591,15 +591,16 @@ impl Ports for Live<'_> {
     }
 
     fn activations(&self) -> Activations {
-        let (Some(project), Ok(plan)) = (self.scope.project.as_ref(), self.stages.plan()) else {
+        let (Some(project), Ok(plan), Ok(tools)) =
+            (self.scope.project.as_ref(), self.stages.plan(), self.stages.tools())
+        else {
             return Activations::default();
         };
         let world = self.world;
         let root = project.root.as_path();
         let catalog = plan.facts().catalog();
-        let tools = crate::wiring::ToolBase::new(world, catalog, (project.repo.clone(), root));
         let machine = crate::wiring::machine(world, root);
-        let units = crate::wiring::FactsUnits::of(plan, root, &machine, &self.ctx, tools.kept());
+        let units = crate::wiring::FactsUnits::of(plan, root, &machine, &self.ctx, tools.versions());
         let (active, missing) = crate::activate::of(catalog, root, &units);
         let each_command =
             (!active.is_empty() || !missing.is_empty()).then(|| crate::activate::each_command(self.ctx.exe));

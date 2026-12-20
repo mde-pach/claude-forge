@@ -3,7 +3,6 @@
 //! Forge's failure.
 
 use std::collections::BTreeMap;
-use std::path::Path;
 use std::sync::OnceLock;
 
 use fancy_regex::Regex;
@@ -234,14 +233,8 @@ pub(crate) fn tool_path(exec: &Exec<'_>, job: &Job<'_>, tools: &[ToolId]) -> Res
     let bin = exec.scratch.join("bin").join(job.unit.dir.replace('/', "-"));
     for t in tools {
         let resolved = exec.tools.resolve(&job.unit.dir, t).map_err(|u| Skip::Unavailable(u.note()))?;
-        launcher(&bin.join(t.as_str()), &resolved.argv).map_err(|e| Skip::CouldNotStart(e.to_string()))?;
+        forge_core::shell::write_launcher(&bin.join(t.as_str()), &resolved.argv)
+            .map_err(|e| Skip::CouldNotStart(e.to_string()))?;
     }
     Ok(format!("{}:{search}", bin.display()))
-}
-
-/// A launcher script running `argv` with the caller's arguments: written whole, so a run reading it at once sees
-/// the old one or the new one.
-fn launcher(path: &Path, argv: &[String]) -> Result<(), forge_core::fs::WriteError> {
-    let text = format!("#!/bin/sh\nexec {} \"$@\"\n", forge_core::shell::join(argv));
-    forge_core::fs::write_atomic(path, text.as_bytes(), forge_core::fs::Mode::PrivateExecutable)
 }

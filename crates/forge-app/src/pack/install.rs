@@ -3,7 +3,6 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
-use std::time::Duration;
 
 use forge_core::fs::{Lock, Mode, private_dir, write_atomic};
 use forge_core::hash::Sha256Hex;
@@ -12,15 +11,10 @@ use forge_core::release;
 use forge_project::packs::ids::EcosystemId;
 use forge_project::packs::model::ecosystem::Ecosystem;
 use forge_sdk::ecosystem::{TestPackage, WriteDepsInput, WrittenFile};
-use forge_tools::provision::{MARKER, NetPolicy};
-use forge_tools::resolve::ToolResolver;
+use forge_tools::provision::{INSTALL_TIMEOUT, MARKER};
 
 use super::files::write_files;
 use super::{Installed, RuleCases};
-use crate::wiring::ToolBase;
-
-/// How long installing a case project's packages may take.
-const INSTALL_TIMEOUT: Duration = Duration::from_secs(600);
 
 /// The hex digits of a test project's hash in its directory name.
 const TEST_PROJECT_HASH_LEN: usize = 16;
@@ -58,9 +52,6 @@ impl RuleCases<'_> {
         head: &mut BTreeMap<String, String>,
         files: &mut BTreeMap<String, String>,
     ) -> Result<Vec<Installed>, String> {
-        let repo = forge_core::world::home::RepoId::of_root(self.scratch).map_err(|e| e.to_string())?;
-        let base = ToolBase::of_specs(self.ctx.world, self.specs.clone(), (repo, self.scratch));
-        let resolver = &base.resolver(NetPolicy::Allowed);
         let mut by_ecosystem: Vec<(&EcosystemId, Vec<TestPackage>)> = Vec::new();
         for (ecosystem, package) in packages {
             match by_ecosystem.iter_mut().find(|(e, _)| *e == ecosystem) {
@@ -94,7 +85,7 @@ impl RuleCases<'_> {
                 *changed = w.text;
             }
             if reads.contains(id) {
-                out.push(self.install(id, eco, &call(&BTreeMap::new())?, resolver)?);
+                out.push(self.install(id, eco, &call(&BTreeMap::new())?)?);
             }
         }
         Ok(out)
@@ -102,13 +93,7 @@ impl RuleCases<'_> {
 
     /// Installs the packages `manifests` declare with the ecosystem's `install` (its first word a tool, run as
     /// Forge's pin of it), once per set of manifests: `test-projects/<hash>/` under the cache root (spec 12).
-    fn install(
-        &self,
-        id: &EcosystemId,
-        eco: &Ecosystem,
-        manifests: &[WrittenFile],
-        resolver: &ToolResolver<'_>,
-    ) -> Result<Installed, String> {
+    fn install(&self, id: &EcosystemId, eco: &Ecosystem, manifests: &[WrittenFile]) -> Result<Installed, String> {
         let Some((words, env_dir)) = eco.install.as_ref().map(|i| (&i.run, i.into.as_str())) else {
             return Err(format!(
                 "the ecosystem {id} gives no install and environment: the case's tests.deps cannot be installed"
@@ -138,15 +123,15 @@ impl RuleCases<'_> {
                 write_files(&project, &BTreeMap::from([(m.path.clone(), m.text.clone())])).map_err(io)?;
             }
             let tool = ToolId::parse(tool).map_err(|e| e.to_string())?;
-            let spec = resolver.specs().get(&tool).ok_or_else(|| format!("Forge has no tool {tool}"))?;
+            let spec = self.tools.specs().get(&tool).ok_or_else(|| format!("Forge has no tool {tool}"))?;
             let pin = spec
                 .provision
                 .as_ref()
                 .ok_or_else(|| format!("Forge pins no {tool} to install the case's tests.deps"))?;
-            let exe = resolver.provisioner().ensure(pin).map_err(|e| format!("{tool}: {e}"))?;
+            let exe = self.tools.provisioner().ensure(pin).map_err(|e| format!("{tool}: {e}"))?;
             let argv: Vec<String> =
                 std::iter::once(exe.to_string_lossy().into_owned()).chain(args.iter().cloned()).collect();
-            let runner = resolver.runner();
+            let runner = self.tools.runner();
             let inv = runner.invocation(spec, &argv).cwd(&project).timeout(INSTALL_TIMEOUT);
             let out = runner.run(&tool, &inv).map_err(|e| e.to_string())?;
             if out.code() != Some(0) {

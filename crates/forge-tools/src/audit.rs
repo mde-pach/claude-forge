@@ -8,7 +8,8 @@ pub use forge_packs::model::tool_audit::{
     Applies, Audit, AuditReport, AuditSkip, CodeAt, Effective, EffectiveText, Example, Sources,
 };
 
-use crate::ops::Refusal;
+use crate::ops::{OpOutcome, Refusal};
+use crate::output::ToolOutput;
 use crate::read::Hit;
 use crate::resolve::Unavailable;
 
@@ -36,16 +37,6 @@ pub enum AuditStatus {
 }
 
 impl AuditStatus {
-    /// The status line (`unsatisfied: …`).
-    pub fn line(&self) -> String {
-        match self {
-            AuditStatus::Satisfied => "satisfied".to_owned(),
-            AuditStatus::Unsatisfied(t) | AuditStatus::Skipped(t) | AuditStatus::Unavailable(t) => {
-                format!("{}: {t}", <&str>::from(self))
-            }
-        }
-    }
-
     /// The status when the tool is unavailable (06.106).
     pub fn of_unavailable(u: &Unavailable) -> AuditStatus {
         AuditStatus::Skipped(u.to_string())
@@ -59,12 +50,20 @@ impl AuditStatus {
         }
     }
 
-    /// Output that cannot be read (06.110).
+    /// Output that cannot be read (06.110): its first line.
     pub fn unreadable(tool: &ToolId, output: &str) -> AuditStatus {
-        // the first lines: a tool's first line alone is often a banner ("Oops! Something went wrong!")
-        let lines: Vec<&str> = output.lines().map(str::trim).filter(|l| !l.is_empty()).take(3).collect();
-        let first = if lines.is_empty() { "no output".to_owned() } else { lines.join(" / ") };
+        let first = output.lines().map(str::trim).find(|l| !l.is_empty()).unwrap_or("it printed nothing");
         AuditStatus::Skipped(format!("could not read {tool}'s output: {first}"))
+    }
+
+    /// An audit run's output, or its status when the run gave none to read (06.106, 06.107): a usage error says
+    /// the tool file does not fit the installed release (`unavailable`); a run that could not start, was killed or
+    /// ran past its time is `skipped`.
+    pub fn of_outcome(outcome: OpOutcome) -> Result<ToolOutput, AuditStatus> {
+        match outcome {
+            OpOutcome::Usage(u) => Err(AuditStatus::Unavailable(u.to_string())),
+            other => other.output().map_err(|note| AuditStatus::Skipped(note.text)),
+        }
     }
 }
 

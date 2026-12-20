@@ -10,18 +10,19 @@ use forge_packs::ids::OpName;
 use forge_packs::model::support::{Each, Provided, Tool};
 
 use crate::launch::KeptBy;
-use crate::ops::{OpCall, OpInputs, OpOutcome, bind_resolved};
-use crate::resolve::ToolResolver;
+use crate::ops::{OpCall, OpInputs, bind_resolved};
+use crate::resolve::ToolTable;
 use crate::unit::UnitView;
 
-/// How long a provider may take: it may build what it answers from on its first run, and a hook waits for it.
+/// How long a provider may take (06.165): it may build what it answers from on its first run, and a hook waits for it.
 const LIMIT: Duration = Duration::from_secs(60);
 
 /// The items of `provided` for `spec` in `unit`, given the values already known (its environment's); a provider
 /// that is unavailable or fails gives none, with a note in `notes`. One whose arguments name a value the unit has
-/// not (no environment) is not run and gives none, silently.
+/// not (no environment) is not run and gives none, silently. The provider resolves through the table, like any
+/// other tool (06.11).
 pub(crate) fn items(
-    resolver: &ToolResolver<'_>,
+    table: &ToolTable<'_>,
     unit: &dyn UnitView,
     (spec, provided): (&Tool, &Provided),
     values: &BTreeMap<String, Vec<String>>,
@@ -35,14 +36,14 @@ pub(crate) fn items(
     let (Ok(tool), Ok(op)) = (ToolId::parse(&provided.from.tool), OpName::parse(&provided.from.op)) else {
         return Vec::new();
     };
-    let resolved = match resolver.resolve(unit, &tool) {
+    let resolved = match table.resolve(unit, &tool) {
         Ok(r) => r,
         Err(u) => {
             notes.push(gave_nothing(&u.to_string()));
             return Vec::new();
         }
     };
-    let bound = match bind_resolved(resolver.specs(), resolved, &OpCall { tool, op, args }) {
+    let bound = match bind_resolved(table.specs(), resolved, &OpCall { tool, op, args }) {
         Ok(b) => b,
         Err(r) => {
             notes.push(gave_nothing(&r.to_string()));
@@ -50,39 +51,27 @@ pub(crate) fn items(
         }
     };
     let dir = unit.root().join(unit.dir());
-    let inputs = OpInputs {
-        cwd: Some(dir.clone()),
-        timeout: Some(LIMIT),
-        unit: Some(unit.dir().to_owned()),
-        ..OpInputs::default()
-    };
+    let inputs =
+        OpInputs { cwd: Some(dir.clone()), timeout: LIMIT, unit: Some(unit.dir().to_owned()), ..OpInputs::default() };
     let argv: Vec<String> = bound.resolved().argv.iter().cloned().chain(bound.words(&inputs)).collect();
     // a relative glob is the unit directory's
     let globs: Vec<KeptBy> =
         kept(provided, values).map(|pattern| KeptBy::Glob { base: dir.clone(), pattern }).collect();
     let key = format!("provided|{}|{}|{}", dir.display(), argv.join(" "), crate::launch::identities(&globs));
-    let text = match resolver.versions().answer(&key) {
+    let text = match table.versions().answer(&key) {
         Some(text) => text,
-        None => match bound.run(&resolver.runner(), &inputs) {
-            OpOutcome::Ran(out) if out.code() == Some(0) => {
-                resolver.versions().keep(&key, &out.stdout);
+        None => match bound.run(&table.runner(), &inputs).output() {
+            Ok(out) if out.code() == Some(0) => {
+                table.versions().keep(&key, &out.stdout);
                 out.stdout
             }
-            OpOutcome::Ran(out) => {
-                let line = out.both().lines().rev().find(|l| !l.trim().is_empty()).unwrap_or("").trim().to_owned();
-                notes.push(gave_nothing(&format!("exit {}: {line}", out.code().unwrap_or(-1))));
+            Ok(out) => {
+                let why = bound.spec().failure(&out.stdout, &out.stderr);
+                notes.push(gave_nothing(&format!("exit {}: {why}", out.code().unwrap_or(-1))));
                 return Vec::new();
             }
-            OpOutcome::Usage(u) => {
-                notes.push(gave_nothing(&u.to_string()));
-                return Vec::new();
-            }
-            OpOutcome::Unserved(why) => {
-                notes.push(gave_nothing(&why));
-                return Vec::new();
-            }
-            OpOutcome::Failed(f) => {
-                notes.push(gave_nothing(&f.to_string()));
+            Err(note) => {
+                notes.push(gave_nothing(&note.text));
                 return Vec::new();
             }
         },

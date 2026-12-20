@@ -1,4 +1,4 @@
-//! Resolving what a server runs: launch candidates through the tool table, under the invocation's network policy
+//! Resolving what a server runs: launch candidates through the tool table, under the invocation's downloads
 //! (06.120, 06.123). forge-tools decides which candidate is available; this turns it into a command line, or into
 //! the note that says why there is none.
 
@@ -8,15 +8,13 @@ use forge_core::ids::ToolId;
 use forge_core::platform::Platform;
 use forge_core::version::Version;
 use forge_tools::serve::{Candidate, LaunchContext, Launchable, NoLaunch, choose};
-use forge_tools::{ToolResolver, ToolTable, UnitView};
+use forge_tools::{ToolTable, UnitView};
 use serde_json::{Value, json};
 
 /// How tools and the project's packages are found while a server's configuration is prepared.
 pub struct Resolution<'a, 'w> {
-    /// The run's tool table.
-    pub table: &'a mut ToolTable,
-    /// The resolver (under the invocation's network policy).
-    pub resolver: &'a ToolResolver<'w>,
+    /// The Project's tool table.
+    pub table: &'a ToolTable<'w>,
     /// The unit.
     pub unit: &'a dyn UnitView,
     /// The machine.
@@ -45,8 +43,7 @@ impl Resolution<'_, '_> {
         runtimes: &[ToolId],
     ) -> Result<Launchable, NoLaunch> {
         let mut cx = LaunchContext {
-            table: &mut *self.table,
-            resolver: self.resolver,
+            table: self.table,
             unit: self.unit,
             platform: self.platform,
             package_dir: package.dir.as_deref(),

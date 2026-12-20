@@ -13,7 +13,7 @@ use crate::project::{PROJECT, repository};
 /// `fields` (a JSON object, or nothing); prints the answer as JSON. Exit 2 when no service answers.
 pub fn types(ctx: &Context<'_>, unit: &str, op: &str, fields: Option<&[u8]>) -> Result<Exit, AppError> {
     let world = ctx.world;
-    let project = crate::project::project(ctx, PROJECT)?;
+    let project = crate::project::project(ctx, PROJECT, crate::project::HOT_PATH)?;
     let place = Place::of(&world.home, &repository(&project)?.root, &ServerName::Types, &world.env.tmpdir())
         .map_err(|e| AppError::Other(e.to_string()))?;
     let socket = place.socket.ok_or_else(|| AppError::Other(format!("{} has no socket", label())))?;

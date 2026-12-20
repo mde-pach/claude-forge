@@ -13,7 +13,7 @@ use forge_tools::launch::KeptBy;
 use serde::{Deserialize, Serialize};
 
 use crate::context::Context;
-use crate::project::{PROJECT, within};
+use crate::project::{HOT_PATH, PROJECT, within};
 use crate::wiring::FactsUnits;
 
 /// One environment activated (09.114).
@@ -104,7 +104,7 @@ impl Kept {
 /// Prints the shell lines that activate the root unit's environments in the agent's shell; always succeeds.
 pub fn activate(ctx: &Context<'_>) -> u8 {
     let world = ctx.world;
-    let Ok(project) = crate::project::project(ctx, PROJECT) else { return 0 };
+    let Ok(project) = crate::project::project(ctx, PROJECT, HOT_PATH) else { return 0 };
     let Some(Repository { root, id: repo }) = project.repository() else { return 0 };
     let file = forge_core::state::StateFile::<Option<Kept>>::new(&world.home, world.home.activation(repo));
     let plan = crate::exec::plan_key(world, repo);
@@ -131,7 +131,7 @@ pub fn activate(ctx: &Context<'_>) -> u8 {
 fn look(ctx: &Context<'_>, project: &Project<'_>, root: &Path, plan: String) -> Kept {
     let mut kept = Kept { plan, ..Kept::default() };
     let found = within(ctx, project, PROJECT, |o| {
-        crate::check::checking(ctx, o, crate::status::READ_ONLY, |c| {
+        crate::check::checking(ctx, o, |c| {
             let (active, _) = of(c.plan.facts().catalog(), root, c.units);
             (active, c.units.read().clone())
         })

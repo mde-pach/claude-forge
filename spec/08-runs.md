@@ -55,6 +55,11 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
 - **08.5** Never part of a change or of the whole project: the files 03.52 leaves out (under a `.forge/`, `.claude/`
   or `.git/` directory at any depth), and the files of each role marked `excluded` (chapter 03); paths are read
   NUL-separated, so any file name is taken as it is.
+- **08.69** Every command and hook runs under one trigger, whose run policy decides what it may do even when it starts
+  no run (its `tool downloads` cell, 06.96): `forge check` under the trigger of 08.1; the Stop hook under `turn-end`;
+  `forge apply`, `forge pack test` and `forge serve` under `full-report`; every other command and hook (`forge status`,
+  `forge explain`, `forge diff`, `forge exec`, `forge activate`, PostToolUse, SessionStart, …) under `after-edit`, the
+  agent's hot path.
 
 ### The run policy
 
@@ -62,6 +67,7 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
 
 | | after-edit repo | after-edit outside | after-edit scratch | turn-end | commit | pull-request | full-report |
 |---|---|---|---|---|---|---|---|
+| started by (08.69) | a file tool's change; every command and hook not named below | a change outside the repository | a change in the scratchpad | the Stop hook | `forge check --changed` | `forge check --since` | `forge check --all`, `forge apply`, `forge pack test`, `forge serve` |
 | change | the edited files | the edited files | the edited files | the turn's | the staged index | the branch | none: whole |
 | test edits (04.72) | judged | not judged | not judged | judged | not judged | not judged | not judged |
 | base | turn, else head, else none | the previous copy (chapter 09), else none | the previous copy, else none | turn, else head | head | merge-base | none |

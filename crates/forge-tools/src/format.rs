@@ -8,7 +8,7 @@ use std::path::PathBuf;
 use forge_packs::ids::OpName;
 use forge_packs::model::support::Tool;
 
-use crate::ops::{OpCall, OpInputs, OpOutcome, bind_resolved};
+use crate::ops::{OpCall, OpInputs, bind_resolved};
 use crate::resolve::ResolvedTool;
 use crate::runner::ToolRunner;
 use crate::spec::ToolSpecs;
@@ -85,9 +85,9 @@ impl Format for Formatters<'_, '_> {
             unit: Some(c.unit.clone()),
             ..OpInputs::default()
         };
-        match bound.run(&self.runner, &inputs) {
-            OpOutcome::Ran(out) if out.code() == Some(0) && !out.stdout.is_empty() => out.stdout.into_bytes(),
-            OpOutcome::Ran(_) | OpOutcome::Usage(_) | OpOutcome::Failed(_) | OpOutcome::Unserved(_) => unchanged(),
+        match bound.run(&self.runner, &inputs).output() {
+            Ok(out) if out.code() == Some(0) && !out.stdout.is_empty() => out.stdout.into_bytes(),
+            Ok(_) | Err(_) => unchanged(),
         }
     }
 }

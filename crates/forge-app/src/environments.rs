@@ -25,7 +25,7 @@ use forge_sdk::{Ports, Registry};
 use forge_tools::unit::EnvironmentRecord;
 use forge_tools::versions::{Identity, VersionCache};
 
-/// How long a manager may take to say where its environment is.
+/// How long a manager may take to say where its environment is (06.165).
 const ASK_LIMIT: Duration = Duration::from_secs(20);
 
 /// Each unit's environments.

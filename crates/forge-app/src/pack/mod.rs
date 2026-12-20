@@ -16,7 +16,7 @@ use std::sync::{Arc, Mutex};
 use forge_project::Project;
 use forge_project::packs::model::items::Rule;
 use forge_project::packs::{Catalog, Issue, IssueLevel};
-use forge_tools::ToolSpecs;
+use forge_tools::ToolTable;
 use forge_tools::audit::Expect;
 use serde_json::{Value, json};
 
@@ -115,8 +115,8 @@ struct RuleCases<'a> {
     scratch: &'a Path,
     /// The type services started so far.
     started: Arc<Started>,
-    /// The catalog's tool specs, made once for every case's installs.
-    specs: ToolSpecs,
+    /// The pack tool's tool table: every case's installs go through it.
+    tools: &'a ToolTable<'a>,
 }
 
 /// The type services one `forge pack test` started, by socket. Each is stopped when its repository's cases end; what

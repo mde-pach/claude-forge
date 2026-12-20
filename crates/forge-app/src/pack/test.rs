@@ -4,10 +4,11 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use forge_guard::CommandModels;
+use forge_project::packs::Catalog;
 use forge_project::packs::model::items::Rule;
 use forge_services::policy::WAITS;
 use forge_services::types::client::TypesClient;
-use forge_tools::ToolSpecs;
+use forge_tools::ToolTable;
 use forge_tools::audit::Expect;
 use rayon::iter::{ParallelBridge as _, ParallelIterator as _};
 use serde_json::{Value, json};
@@ -44,9 +45,19 @@ fn named(ids: &[String], id: &str) -> bool {
 /// `forge pack test [<id>…] [--json]`: every case of every loaded rule, policy and catalogue (or of the named packs and items);
 /// each failing case printed; exit 1 iff a case fails (02.62–02.67).
 pub fn test(ctx: &Context<'_>, ids: &[String], json: bool) -> Result<Exit, AppError> {
-    let world = ctx.world;
     let project = pack_project(ctx)?;
-    let catalog = project.catalog()?;
+    project.with(|stages| tested(ctx, (ids, json), stages.catalog()?, stages.tools()?))
+}
+
+/// The cases of `catalog`, installing what they declare through the pack tool's table (`forge pack test` is
+/// full-report, 08.69).
+fn tested(
+    ctx: &Context<'_>,
+    (ids, json): (&[String], bool),
+    catalog: &Catalog,
+    tools: &ToolTable<'_>,
+) -> Result<Exit, AppError> {
+    let world = ctx.world;
     if let Some(id) = ids.iter().find(|id| catalog.decidable(id).ok().flatten().is_none()) {
         return Err(AppError::UnknownId(id.clone()));
     }
@@ -67,13 +78,7 @@ pub fn test(ctx: &Context<'_>, ids: &[String], json: bool) -> Result<Exit, AppEr
             let _ = std::fs::remove_dir_all(&scratch);
         })
     });
-    let rules = RuleCases {
-        ctx,
-        catalog,
-        scratch: &scratch,
-        started: Arc::clone(&started),
-        specs: ToolSpecs::from_catalog(catalog),
-    };
+    let rules = RuleCases { ctx, catalog, scratch: &scratch, started: Arc::clone(&started), tools };
     let named_rules: Vec<&Rule> = catalog.rules().filter(|r| named(ids, r.id.as_str())).collect();
     rules.run(&named_rules, &mut |l| tally.emit(ctx, &l));
     let models = CommandModels::from_catalog(catalog).map_err(|e| AppError::Other(e.to_string()))?;

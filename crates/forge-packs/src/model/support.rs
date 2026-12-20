@@ -516,6 +516,11 @@ impl Tool {
         self.versions.as_ref().map(|v| &v.verified)
     }
 
+    /// Whether its sources take Forge's pin (a `pinned` entry, 06.24): the one answer to "is it pinned".
+    pub fn is_pinned(&self) -> bool {
+        self.provision.is_some() && self.sources.iter().any(|s| matches!(s, SourceSpec::Pinned))
+    }
+
     /// Whether Forge drives it (it has `versions`), or only finds and reports it.
     pub fn is_driven(&self) -> bool {
         self.versions.is_some()

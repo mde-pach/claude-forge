@@ -73,7 +73,7 @@ impl Skip {
             }
             Skip::DoesNotCompile(why) => not_checked(NoteKind::ForgeFailure, why).about(rule),
             Skip::NeedsTypeService(why) => untyped(why, [rule]),
-            Skip::Unserved(why) => note(NoteKind::ForgeFailure, format!("not checked at the base: {why}")),
+            Skip::Unserved(why) => forge_tools::ops::unserved_note(why).about(rule),
         }
     }
 

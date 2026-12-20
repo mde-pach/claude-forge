@@ -28,7 +28,7 @@ use forge_services::types::service::Prepared;
 use forge_services::{Prepare, ServeTarget, ServeWorld, ServiceError};
 use forge_tools::provision::PinSource;
 use forge_tools::unit::UnitView;
-use forge_tools::{ToolResolver, ToolSpecs, ToolTable};
+use forge_tools::{ToolSpecs, ToolTable};
 use serde_json::Value;
 
 use crate::context::Context;
@@ -40,7 +40,7 @@ use crate::wiring::FactsUnits;
 /// the project each time the server asks, so it keeps no catalog or plan while it runs.
 pub fn serve(ctx: &Context<'_>, words: &[String]) -> Result<Exit, AppError> {
     let target = ServeTarget::parse(words)?;
-    let project = crate::project::project(ctx, PROJECT)?;
+    let project = crate::project::project(ctx, PROJECT, crate::project::WAITED)?;
     let root = &crate::project::repository(&project)?.root;
     let notes = |n: Note| ctx.out.note(&n);
     let sw = ServeWorld { world: ctx.world, tools: &NoTools, forge: ctx.exe, root, notes: &notes };
@@ -55,14 +55,14 @@ struct FromProject<'a, 'b> {
 
 impl FromProject<'_, '_> {
     /// `f` on the project's servers, prepared from its plan; 06.138: an MCP server's pin is installed first, under
-    /// `allowed` (the checker's policy).
+    /// `forge serve`'s trigger (full-report, 08.69).
     fn with<R>(
         &self,
         f: impl FnOnce(&ProjectServers<'_, '_, '_>) -> Result<R, ServiceError>,
     ) -> Result<R, ServiceError> {
         let unavailable = |e: AppError| ServiceError::Unavailable(e.to_string());
-        opened(self.ctx, PROJECT, |o| {
-            crate::check::checking(self.ctx, o, forge_tools::provision::NetPolicy::Allowed, |c| f(&c.servers()))
+        opened(self.ctx, (PROJECT, crate::project::WAITED), |o| {
+            crate::check::checking(self.ctx, o, |c| f(&c.servers()))
         })
         .map_err(unavailable)?
     }
@@ -73,11 +73,10 @@ impl Prepare for FromProject<'_, '_> {
         self.with(|servers| {
             let mut all = servers.plan.type_units(|_| true);
             all.extend(units.iter().filter(|u| !all.contains(u)).cloned().collect::<Vec<_>>());
-            let mut table = ToolTable::new();
             Ok(all
                 .into_iter()
                 .map(|unit| {
-                    let config = servers.types(&mut table, &unit).map_err(|e| e.to_string());
+                    let config = servers.types(&unit).map_err(|e| e.to_string());
                     (unit, config)
                 })
                 .collect())
@@ -85,17 +84,17 @@ impl Prepare for FromProject<'_, '_> {
     }
 
     fn mcp(&mut self, server: &PathComponent) -> Result<McpConfig, ServiceError> {
-        self.with(|servers| servers.mcp(&mut ToolTable::new(), server))
+        self.with(|servers| servers.mcp(server))
     }
 }
 
-/// What a project's servers are prepared from: its plan, its units and the invocation's tool resolver.
+/// What a project's servers are prepared from: its plan, its units and the Project's tool table.
 pub(crate) struct ProjectServers<'a, 'f, 'c> {
     pub(crate) world: &'a World,
     pub(crate) registry: &'a Registry,
     pub(crate) plan: &'a Plan<'f, 'c>,
     pub(crate) root: &'a Path,
-    pub(crate) resolver: &'a ToolResolver<'a>,
+    pub(crate) tools: &'a ToolTable<'a>,
     pub(crate) units: &'a FactsUnits,
     pub(crate) forge: &'a Path,
 }
@@ -112,9 +111,8 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
         let starter = Starter::of(self.world, self.forge);
         let mut notes: Vec<Note> = Vec::new();
         let mut hold = None;
-        let mut table = ToolTable::new();
         for unit in units {
-            let started = self.types(&mut table, unit).and_then(|config| {
+            let started = self.types(unit).and_then(|config| {
                 let place = Place::of(&self.world.home, self.root, &ServerName::Types, &self.world.env.tmpdir())?;
                 client::ensure(&config, &place, &starter)
             });
@@ -132,11 +130,10 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
         (notes, hold)
     }
 
-    /// Hands `f` how tools resolve in the unit `id` at `dir`: the run's table, the resolver, the unit's installed
+    /// Hands `f` how tools resolve in the unit `id` at `dir`: the Project's tool table, the unit's installed
     /// packages (06.18, 06.24).
     fn resolving<R>(
         &self,
-        table: &mut ToolTable,
         (id, dir): (UnitId, &str),
         f: impl FnOnce(Resolution<'_, '_>) -> Result<R, ServiceError>,
     ) -> Result<R, ServiceError> {
@@ -145,8 +142,7 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
         let platform = Platform::current()
             .ok_or_else(|| ServiceError::Unavailable("this platform is not supported".to_owned()))?;
         f(Resolution {
-            table,
-            resolver: self.resolver,
+            table: self.tools,
             unit: self.units.at(dir),
             platform,
             installed: &installed,
@@ -156,7 +152,7 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
 
     /// A unit's type service: the tools whose `serve.types` its active rules ask, the packages their questions
     /// need, its environment and the files that restart it (06.125, 06.128).
-    pub(crate) fn types(&self, table: &mut ToolTable, unit: &str) -> Result<TypesConfig, ServiceError> {
+    pub(crate) fn types(&self, unit: &str) -> Result<TypesConfig, ServiceError> {
         let facts = self.facts();
         let catalog = facts.catalog();
         let id = self.facts().units().of_path(unit);
@@ -175,7 +171,7 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
         let project = facts.units().get(facts.units().get(id).project_root()).dir().to_owned();
         let roots = |d: &str| self.units.at(d).environments().iter().map(|e| e.root.clone()).collect::<Vec<_>>();
         let folder = if roots(&project) == roots(&dir) { project } else { dir.clone() };
-        self.resolving(table, (id, &dir), |resolution| {
+        self.resolving((id, &dir), |resolution| {
             let input = TypesInput {
                 root: self.root,
                 unit,
@@ -210,11 +206,11 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
     }
 
     /// An MCP server (06.138), with the languages that hold in the project (06.141).
-    fn mcp(&self, table: &mut ToolTable, server: &PathComponent) -> Result<McpConfig, ServiceError> {
+    fn mcp(&self, server: &PathComponent) -> Result<McpConfig, ServiceError> {
         let tool = mcp::tool_for(self.facts().catalog().tools(), server.as_str())
             .ok_or_else(|| ServiceError::Unknown(server.to_string()))?;
         let holding: BTreeSet<String> = mcp::mcp_of(tool).map(|m| self.holding(m)).into_iter().flatten().collect();
-        self.resolving(table, (UnitId::ROOT, ""), |resolution| {
+        self.resolving((UnitId::ROOT, ""), |resolution| {
             mcp::prepare(McpInput {
                 root: self.root,
                 tool,

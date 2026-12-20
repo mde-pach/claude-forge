@@ -13,7 +13,7 @@ use forge_project::model::{ConditionInputs, FactValue, Plan, RepoFiles, Trace, U
 use forge_project::packs::Catalog;
 use forge_project::packs::model::code::Builtin;
 use forge_project::packs::model::items::{Action, Enforcement};
-use forge_project::packs::model::support::{RoleMarker, SourceSpec};
+use forge_project::packs::model::support::RoleMarker;
 use forge_project::{Project, ToolAnswer};
 use serde::{Deserialize, Serialize};
 
@@ -232,7 +232,7 @@ impl SessionPlan {
         };
         let exposed = catalog
             .tools()
-            .filter(|t| match t.sources.iter().any(|s| matches!(s, SourceSpec::Pinned)) {
+            .filter(|t| match t.is_pinned() {
                 false => called.contains(&t.id),
                 true => {
                     declared(t)

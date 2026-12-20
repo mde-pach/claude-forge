@@ -66,6 +66,15 @@ impl EventName {
     pub(crate) fn locks_while_deciding(self) -> bool {
         !matches!(self, EventName::PostTool | EventName::PostToolTypes | EventName::Stop | EventName::SessionStart)
     }
+
+    /// The trigger the hook runs under (08.69): the Stop hook's turn-end check, every other hook on the agent's hot
+    /// path (after-edit).
+    pub(crate) fn trigger(self) -> forge_check::Trigger {
+        match self {
+            EventName::Stop => forge_check::Trigger::TurnEnd,
+            _ => crate::project::HOT_PATH,
+        }
+    }
 }
 
 /// A tool call's id (`tool_use_id`), safe as a file name.

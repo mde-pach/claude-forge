@@ -13,10 +13,8 @@ use forge_project::model::{Placement, Plan};
 use forge_services::policy::WAITS;
 use forge_services::server::{Place, ServerName};
 use forge_services::types::client::TypesClient;
-use forge_tools::ToolSpecs;
 use forge_tools::audit::Expect;
 use forge_tools::config::IncludeEdit;
-use forge_tools::provision::NetPolicy;
 
 use super::files::write_files;
 use super::install::link_environments;
@@ -59,8 +57,8 @@ fn commit(git: &GitRepo, amend: bool) -> Result<(), String> {
 /// 06.59–06.64); what it wrote, by path.
 fn tool_configs(o: &Opened<'_>, rule: &RuleId) -> Result<Files, String> {
     let plan = o.stages.plan().map_err(|e| e.to_string())?;
-    let specs = ToolSpecs::from_catalog(o.stages.catalog().map_err(|e| e.to_string())?);
-    let desired = forge_apply::desired::tool_configs(plan, rule, &specs, &forge_apply::Actual::new(o.bases.clone()))
+    let specs = o.stages.tools().map_err(|e| e.to_string())?.specs();
+    let desired = forge_apply::desired::tool_configs(plan, rule, specs, &forge_apply::Actual::new(o.bases.clone()))
         .map_err(|e| e.to_string())?;
     let mut written: Files = desired
         .files
@@ -179,7 +177,7 @@ impl RuleCases<'_> {
         let turn =
             TurnStart { head: Some(String::from_utf8_lossy(&head).trim().to_owned()), uncommitted: BTreeMap::new() };
         let request = Request::TurnEnd { turn: Some(turn) };
-        checking(self.ctx, o, NetPolicy::Allowed, |c| self.run_case(c, case, shared, &request)).map_err(err)?
+        checking(self.ctx, o, |c| self.run_case(c, case, shared, &request)).map_err(err)?
     }
 
     /// The case's run: the type service started and the units the rule asks it for loaded, as `forge check` does

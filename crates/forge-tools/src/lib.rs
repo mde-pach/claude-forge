@@ -1,10 +1,11 @@
 //! Layer 4 of Forge: every external program runs through it.
 //!
 //! - [`spec`]: the Catalog's tools by id ([`spec::ToolSpecs`]); their sections are typed in forge-packs `model`.
-//! - [`resolve`]: a tool resolved once per process and unit into a [`resolve::ToolTable`] (project, pinned cache,
-//!   path; substitutes), with typed [`resolve::Unavailable`] reasons.
-//! - [`provision`]: Forge's pins, checksum-verified downloads and installer packages under a lock, PATH
-//!   directories.
+//! - [`resolve`]: the one [`resolve::ToolTable`] of a Project: specs, search path, version cache, provisioning, and
+//!   each tool resolved once per process and unit (project, pinned cache, path; substitutes), with typed
+//!   [`resolve::Unavailable`] reasons.
+//! - [`provision`]: Forge's pins, checksum-verified downloads and installer packages under a lock, under the
+//!   invocation's downloads; PATH directories.
 //! - [`ops`]: an operation call bound to the resolved tool ([`ops::bind`]) and run through the one
 //!   [`runner::ToolRunner`].
 //! - [`read`]: readers turning a run's output into findings; diagnostics forms.
@@ -16,7 +17,8 @@
 //! - [`serve`]: launch candidates for forge-services.
 //! - [`sdk`]: the SDK's tool port ([`sdk::PackTools`]): pack code's operation calls, run and read here.
 //!
-//! Nothing here holds a global cache: the table, the version cache and the provisioner are values.
+//! Nothing here holds a global cache: the table, with its version cache and provisioner, is a value forge-project
+//! builds once per Project.
 
 #![warn(missing_docs)]
 
@@ -39,6 +41,6 @@ pub mod unit;
 pub mod versions;
 
 pub use ops::{BoundOp, OpCall, OpInputs, OpOutcome, Refusal, bind};
-pub use resolve::{Provenance, Resolution, ResolvedTool, ToolResolver, ToolTable, Unavailable};
+pub use resolve::{Provenance, Resolution, Resolutions, ResolvedTool, TableParts, ToolTable, Unavailable};
 pub use spec::ToolSpecs;
 pub use unit::UnitView;
