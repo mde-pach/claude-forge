@@ -1,0 +1,48 @@
+description: "No marshmallow 3 API that 4.0 removed: Schema.context / Field.context and Schema(context=...) (pass context with marshmallow.experimental.context.Context or a contextvars.ContextVar), default= / missing= on a field (use dump_default= / load_default=; any other unknown keyword is a TypeError too: put metadata in metadata={...}), pass_many= on pre_load / post_load / pre_dump / post_dump / validates_schema (use pass_collection=), the marshmallow.utils date helpers (from_iso_datetime, from_iso_date, from_iso_time, isoformat, to_iso_date, to_iso_time, from_rfc, rfcformat, get_fixed_timezone: use datetime's fromisoformat / isoformat and email.utils), and marshmallow.base."
+# marshmallow CHANGELOG.rst 4.0.0; 4.0.0's Field.__init__ is keyword-only with no **kwargs, its decorators take
+# pass_collection, and its utils.py has none of the helpers (3.26.1's has them)
+scope: {language: python}
+when:
+  dep: {ecosystem: pypi, name: marshmallow, version: '>=4.0.0'}
+enforce:
+  - tool:
+      tool: ruff
+      codes: [TID251]
+      settings:
+        lint:
+          flake8-tidy-imports:
+            banned-api:
+              marshmallow.utils.from_iso_datetime:
+                msg: removed in marshmallow 4; use datetime.datetime.fromisoformat
+              marshmallow.utils.from_iso_date:
+                msg: removed in marshmallow 4; use datetime.date.fromisoformat
+              marshmallow.utils.from_iso_time:
+                msg: removed in marshmallow 4; use datetime.time.fromisoformat
+              marshmallow.utils.isoformat:
+                msg: removed in marshmallow 4; use the value's isoformat()
+              marshmallow.utils.to_iso_date:
+                msg: removed in marshmallow 4; use the value's isoformat()
+              marshmallow.utils.to_iso_time:
+                msg: removed in marshmallow 4; use the value's isoformat()
+              marshmallow.utils.from_rfc:
+                msg: removed in marshmallow 4; use email.utils.parsedate_to_datetime
+              marshmallow.utils.rfcformat:
+                msg: removed in marshmallow 4; use email.utils.format_datetime
+              marshmallow.utils.get_fixed_timezone:
+                msg: removed in marshmallow 4; use datetime.timezone(datetime.timedelta(minutes=...))
+              marshmallow.utils.pprint:
+                msg: removed in marshmallow 4; use pprint.pprint
+              marshmallow.base:
+                msg: removed in marshmallow 4; use marshmallow.Schema and marshmallow.fields.Field
+tests:
+  match:
+    - files:
+        example.py: "from marshmallow.utils import from_iso_datetime\n\nwhen = from_iso_datetime(\"2026-01-01T00:00:00\")\n"
+  no_match:
+    - files:
+        example.py: "from marshmallow import Schema, fields, post_load\n\n\nclass UserSchema(Schema):\n    role = fields.String(load_default=\"member\", metadata={\"doc\": \"role\"})\n\n    @post_load(pass_collection=True)\n    def wrap(self, data, many, **kwargs):\n        return data\n"
+    - files:
+        example.py: "import dataclasses\n\n\n@dataclasses.dataclass\nclass User:\n    role: str = dataclasses.field(default=\"member\")\n"
+    - files:
+        example.py: "from marshmallow import Schema, fields, post_dump\nfrom marshmallow.experimental.context import Context\n\n\nclass UserSchema(Schema):\n    name = fields.String()\n\n    @post_dump\n    def add_viewer(self, data, **kwargs):\n        data[\"viewer\"] = Context[dict].get()[\"viewer\"]\n        return data\n\n\nwith Context({\"viewer\": \"ada\"}):\n    out = UserSchema().dump({\"name\": \"x\"})\n"
+  deps: [{ecosystem: pypi, name: marshmallow, version: 4.4.0}]

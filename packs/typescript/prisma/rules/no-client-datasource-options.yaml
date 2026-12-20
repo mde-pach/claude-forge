@@ -1,0 +1,28 @@
+description: "new PrismaClient() takes no datasources or datasourceUrl in Prisma 7 (\"Unknown property … provided to PrismaClient constructor\"): pass a driver adapter, new PrismaClient({ adapter: new PrismaPg({ connectionString }) }), or accelerateUrl for Prisma Accelerate."
+scope: {language: typescript}
+enforce:
+  - ast-grep:
+      rule:
+        kind: new_expression
+        all:
+          - has: {field: constructor, regex: "^PrismaClient$"}
+          - has:
+              field: arguments
+              has:
+                kind: object
+                any:
+                  - has: {kind: pair, has: {field: key, regex: "^[\"']?(datasources|datasourceUrl)[\"']?$"}}
+                  - has: {kind: shorthand_property_identifier, regex: "^(datasources|datasourceUrl)$"}
+when:
+  dep: {ecosystem: npm, name: prisma, version: '>=7.0.0'}
+tests:
+  match:
+    - files:
+        example.ts: "import { PrismaClient } from \"./generated/prisma/client\";\n\nexport const prisma = new PrismaClient({ datasourceUrl: process.env.DATABASE_URL });\n"
+    - files:
+        example.ts: "import { PrismaClient } from \"./generated/prisma/client\";\n\nexport const prisma = new PrismaClient({\n  datasources: { db: { url: process.env.DATABASE_URL } },\n});\n"
+  no_match:
+    - files:
+        example.ts: "import { PrismaPg } from \"@prisma/adapter-pg\";\nimport { PrismaClient } from \"./generated/prisma/client\";\n\nconst adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });\nexport const prisma = new PrismaClient({ adapter, log: [\"query\"] });\n"
+  deps: [{ecosystem: npm, name: prisma, version: 7.0.0}]
+tools: [prisma]

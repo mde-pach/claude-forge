@@ -1,0 +1,49 @@
+description: "No Django name that 4.0 removed: django.conf.urls.url (use django.urls.path or re_path), ugettext / ugettext_lazy / ugettext_noop / ungettext / ungettext_lazy (use gettext, gettext_lazy, gettext_noop, ngettext, ngettext_lazy), force_text / smart_text (use force_str, smart_str), urlquote / urlquote_plus / urlunquote / urlunquote_plus (use urllib.parse.quote, quote_plus, unquote, unquote_plus)."
+# docs.djangoproject.com/en/stable/releases/4.0/ "Features removed in 4.0"; none of them is in Django 6.0's wheel
+scope: {language: python}
+when:
+  dep: {ecosystem: pypi, name: django, version: '>=4.0.0'}
+enforce:
+  - tool:
+      tool: ruff
+      codes: [TID251]
+      settings:
+        lint:
+          flake8-tidy-imports:
+            banned-api:
+              django.conf.urls.url:
+                msg: removed in Django 4.0; use django.urls.path() or re_path()
+              django.utils.translation.ugettext:
+                msg: removed in Django 4.0; use django.utils.translation.gettext
+              django.utils.translation.ugettext_lazy:
+                msg: removed in Django 4.0; use django.utils.translation.gettext_lazy
+              django.utils.translation.ugettext_noop:
+                msg: removed in Django 4.0; use django.utils.translation.gettext_noop
+              django.utils.translation.ungettext:
+                msg: removed in Django 4.0; use django.utils.translation.ngettext
+              django.utils.translation.ungettext_lazy:
+                msg: removed in Django 4.0; use django.utils.translation.ngettext_lazy
+              django.utils.encoding.force_text:
+                msg: removed in Django 4.0; use django.utils.encoding.force_str
+              django.utils.encoding.smart_text:
+                msg: removed in Django 4.0; use django.utils.encoding.smart_str
+              django.utils.http.urlquote:
+                msg: removed in Django 4.0; use urllib.parse.quote
+              django.utils.http.urlquote_plus:
+                msg: removed in Django 4.0; use urllib.parse.quote_plus
+              django.utils.http.urlunquote:
+                msg: removed in Django 4.0; use urllib.parse.unquote
+              django.utils.http.urlunquote_plus:
+                msg: removed in Django 4.0; use urllib.parse.unquote_plus
+tests:
+  match:
+    - files:
+        example.py: "from django.utils.translation import ugettext_lazy as _\n\nTITLE = _(\"Orders\")\n"
+    - files:
+        example.py: "from django.conf.urls import url\n\nfrom shop import views\n\nurlpatterns = [url(r\"^orders/$\", views.orders)]\n"
+    - files:
+        example.py: "from django.utils.encoding import force_text\n\nlabel = force_text(b\"ok\")\n"
+  no_match:
+    - files:
+        example.py: "from django.urls import path\nfrom django.utils.encoding import force_str\nfrom django.utils.translation import gettext_lazy as _\n\nfrom shop import views\n\nTITLE = _(\"Orders\")\nlabel = force_str(b\"ok\")\nurlpatterns = [path(\"orders/\", views.orders)]\n"
+  deps: [{ecosystem: pypi, name: django, version: "6.1.2"}]

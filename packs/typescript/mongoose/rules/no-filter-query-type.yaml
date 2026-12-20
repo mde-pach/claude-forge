@@ -1,0 +1,22 @@
+description: "Mongoose 9 renamed the FilterQuery type to QueryFilter: import { QueryFilter } from \"mongoose\"."
+scope: {language: typescript}
+enforce:
+  - ast-grep:
+      rule:
+        any:
+          - kind: import_specifier
+            has: {field: name, regex: "^FilterQuery$"}
+            inside: {stopBy: end, kind: import_statement, has: {field: source, regex: "^[\"']mongoose[\"']$"}}
+          - {kind: nested_type_identifier, regex: "^mongoose\\.FilterQuery$"}
+when:
+  dep: {ecosystem: npm, name: mongoose, version: '>=9.0.0'}
+tests:
+  match:
+    - files:
+        example.ts: "import type { FilterQuery } from \"mongoose\";\n\nexport type UserFilter = FilterQuery<{ email: string }>;\n"
+    - files:
+        example.ts: "import mongoose from \"mongoose\";\n\nexport type UserFilter = mongoose.FilterQuery<{ email: string }>;\n"
+  no_match:
+    - files:
+        example.ts: "import type { QueryFilter } from \"mongoose\";\n\nexport type UserFilter = QueryFilter<{ email: string }>;\n"
+  deps: [{ecosystem: npm, name: mongoose, version: 9.0.0}]

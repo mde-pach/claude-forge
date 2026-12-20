@@ -1,0 +1,64 @@
+description: "No import from a langchain module that langchain 1.0 removed (ModuleNotFoundError / ImportError): the langchain package keeps only agents, chat_models, embeddings, messages, tools and rate_limiters. Prompts, output parsers, documents and callbacks come from langchain_core; text splitters from langchain_text_splitters; models and vector stores from their partner packages (langchain_openai, langchain_anthropic, ...) or langchain_community; agents from langchain.agents.create_agent."
+# langchain 1.0.0's wheel holds only langchain/{agents,chat_models,embeddings,messages,rate_limiters,tools};
+# docs.langchain.com/oss/python/migrate/langchain-v1 "Legacy code moved to langchain-classic"
+scope: {language: python}
+when:
+  dep: {ecosystem: pypi, name: langchain, version: '>=1.0.0'}
+enforce:
+  - tool:
+      tool: ruff
+      codes: [TID251]
+      settings:
+        lint:
+          flake8-tidy-imports:
+            banned-api:
+              langchain.chains:
+                msg: removed in langchain 1.0; compose LCEL runnables (prompt | model | parser) or use langchain.agents.create_agent
+              langchain.memory:
+                msg: removed in langchain 1.0; keep history in the agent's state (LangGraph checkpointer)
+              langchain.prompts:
+                msg: removed in langchain 1.0; use langchain_core.prompts
+              langchain.schema:
+                msg: removed in langchain 1.0; use langchain_core (messages, documents, output_parsers, runnables)
+              langchain.output_parsers:
+                msg: removed in langchain 1.0; use langchain_core.output_parsers
+              langchain.callbacks:
+                msg: removed in langchain 1.0; use langchain_core.callbacks
+              langchain.text_splitter:
+                msg: removed in langchain 1.0; use langchain_text_splitters
+              langchain.llms:
+                msg: removed in langchain 1.0; import the model from its partner package (langchain_openai, ...) or langchain_community
+              langchain.document_loaders:
+                msg: removed in langchain 1.0; use langchain_community.document_loaders
+              langchain.vectorstores:
+                msg: removed in langchain 1.0; import the store from its partner package (langchain_chroma, ...) or langchain_community
+              langchain.retrievers:
+                msg: removed in langchain 1.0; use the vector store's as_retriever() or langchain_community.retrievers
+              langchain.indexes:
+                msg: removed in langchain 1.0; use langchain_core.indexing
+              langchain.hub:
+                msg: removed in langchain 1.0; keep the prompt in the code or load it with the langsmith client
+              langchain.agents.AgentExecutor:
+                msg: removed in langchain 1.0; use langchain.agents.create_agent
+              langchain.agents.initialize_agent:
+                msg: removed in langchain 1.0; use langchain.agents.create_agent
+              langchain.agents.AgentType:
+                msg: removed in langchain 1.0; use langchain.agents.create_agent
+              langchain.chat_models.ChatOpenAI:
+                msg: removed in langchain 1.0; use langchain_openai.ChatOpenAI or langchain.chat_models.init_chat_model
+              langchain.embeddings.OpenAIEmbeddings:
+                msg: removed in langchain 1.0; use langchain_openai.OpenAIEmbeddings or langchain.embeddings.init_embeddings
+tests:
+  match:
+    - files:
+        example.py: "from langchain.prompts import ChatPromptTemplate\n\nprompt = ChatPromptTemplate.from_messages([(\"user\", \"{question}\")])\n"
+    - files:
+        example.py: "from langchain.chains import LLMChain\n\nchain = LLMChain\n"
+    - files:
+        example.py: "from langchain.text_splitter import RecursiveCharacterTextSplitter\n\nsplitter = RecursiveCharacterTextSplitter(chunk_size=500)\n"
+    - files:
+        example.py: "from langchain.agents import AgentExecutor\n\nrunner = AgentExecutor\n"
+  no_match:
+    - files:
+        example.py: "from langchain.agents import create_agent\nfrom langchain.chat_models import init_chat_model\nfrom langchain_core.prompts import ChatPromptTemplate\nfrom langchain_text_splitters import RecursiveCharacterTextSplitter\n\nprompt = ChatPromptTemplate.from_messages([(\"user\", \"{question}\")])\nsplitter = RecursiveCharacterTextSplitter(chunk_size=500)\nmodel = init_chat_model(\"anthropic:claude-opus-5-5\")\nagent = create_agent(model, tools=[])\n"
+  deps: [{ecosystem: pypi, name: langchain, version: 1.6.0}]

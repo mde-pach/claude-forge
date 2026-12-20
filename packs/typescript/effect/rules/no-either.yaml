@@ -1,0 +1,22 @@
+description: "Effect 4 has no Either module: use Result from effect (Either is Result.Result, Either.right is Result.succeed, Either.left is Result.fail)."
+scope: {language: typescript}
+enforce:
+  - ast-grep:
+      rule:
+        any:
+          - kind: import_specifier
+            has: {field: name, regex: "^Either$"}
+            inside: {stopBy: end, kind: import_statement, has: {field: source, regex: "^[\"']effect[\"']$"}}
+          - {kind: import_statement, has: {field: source, regex: "^[\"']effect/Either[\"']$"}}
+when:
+  dep: {ecosystem: npm, name: effect, version: '>=4.0.0'}
+tests:
+  match:
+    - files:
+        example.ts: "import { Either } from \"effect\";\n\nexport const ok = Either.right(1);\n"
+    - files:
+        example.ts: "import * as Either from \"effect/Either\";\n\nexport const ko = Either.left(\"no\");\n"
+  no_match:
+    - files:
+        example.ts: "import { Result } from \"effect\";\n\nexport const ok = Result.succeed(1);\n"
+  deps: [{ecosystem: npm, name: effect, version: 4.2.1}]

@@ -1,0 +1,30 @@
+description: "No MCP Python SDK 1 name that mcp 2 removed (ImportError): McpError is MCPError (from mcp import MCPError; it takes code and message directly), and streamablehttp_client is removed: use streamable_http_client from mcp.client.streamable_http."
+# py.sdk.modelcontextprotocol.io/v2/migration/ "McpError renamed to MCPError", "streamablehttp_client removed";
+# the 2.0.0 and 2.3.0 wheels define neither name
+scope: {language: python}
+when:
+  dep: {ecosystem: pypi, name: mcp, version: '>=2.0.0'}
+enforce:
+  - tool:
+      tool: ruff
+      codes: [TID251]
+      settings:
+        lint:
+          flake8-tidy-imports:
+            banned-api:
+              mcp.McpError:
+                msg: renamed in mcp 2; use mcp.MCPError
+              mcp.shared.exceptions.McpError:
+                msg: renamed in mcp 2; use mcp.shared.exceptions.MCPError
+              mcp.client.streamable_http.streamablehttp_client:
+                msg: removed in mcp 2; use mcp.client.streamable_http.streamable_http_client
+tests:
+  match:
+    - files:
+        example.py: "from mcp.shared.exceptions import McpError\n\n\ndef code(error: McpError) -> int:\n    return error.error.code\n"
+    - files:
+        example.py: "from mcp.client.streamable_http import streamablehttp_client\n\nclient = streamablehttp_client(\"http://localhost:8000/mcp\")\n"
+  no_match:
+    - files:
+        example.py: "from mcp import MCPError\nfrom mcp.client.streamable_http import streamable_http_client\n\nclient = streamable_http_client(\"http://localhost:8000/mcp\")\n\n\ndef code(error: MCPError) -> int:\n    return error.code\n"
+  deps: [{ecosystem: pypi, name: mcp, version: 2.3.0}]

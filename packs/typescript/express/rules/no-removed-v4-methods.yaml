@@ -1,0 +1,33 @@
+description: "No Express 4 methods that Express 5 removed (calling one throws a TypeError): app.del() is app.delete(); req.param(name) is req.params / req.body / req.query; app.param(fn) is gone (app.param(name, fn) stays); res.sendfile() is res.sendFile(); req.acceptsCharset / acceptsEncoding / acceptsLanguage are the plural acceptsCharsets / acceptsEncodings / acceptsLanguages."
+scope: {language: typescript}
+enforce:
+  - ast-grep:
+      rule:
+        kind: call_expression
+        all:
+          - has: {field: function, kind: member_expression, has: {field: object, pattern: $O}}
+          - any:
+              - has: {field: function, has: {field: property, regex: "^(del|sendfile|acceptsCharset|acceptsEncoding|acceptsLanguage)$"}}
+              # req.param(name) and app.param(fn): the one-argument forms; app.param(name, fn) is still Express 5
+              - all:
+                  - has: {field: function, has: {field: property, regex: "^param$"}}
+                  - has: {field: arguments, not: {has: {nthChild: 2}}}
+    # an Express app or router, request or response
+      where:
+        O: {type: {package: express-serve-static-core, name: [Express, Application, Router, IRouter, Request, Response]}}
+when:
+  dep: {ecosystem: npm, name: express, version: '>=5.0.0'}
+tests:
+  match:
+    - files:
+        example.ts: "import express from \"express\";\n\nconst app = express();\napp.del(\"/user/:id\", (req, res) => {\n  res.sendStatus(204);\n});\n"
+    - files:
+        example.ts: "import type { Request, Response } from \"express\";\n\nexport function show(req: Request, res: Response) {\n  res.json({ id: req.param(\"id\") });\n}\n"
+    - files:
+        example.ts: "import type { Request, Response } from \"express\";\n\nexport function bundle(req: Request, res: Response) {\n  if (req.acceptsEncoding(\"br\")) res.sendfile(\"/srv/app.js.br\");\n}\n"
+  no_match:
+    - files:
+        example.ts: "import express from \"express\";\n\nconst app = express();\napp.param(\"id\", (req, res, next, id) => next());\napp.delete(\"/user/:id\", (req, res) => {\n  if (req.acceptsEncodings(\"br\")) res.sendFile(\"/srv/app.js.br\");\n  else res.json({ id: req.params.id });\n});\n"
+    - files:
+        example.ts: "const store = { del: (k: string) => k, param: (k: string) => k };\nstore.del(\"a\");\nstore.param(\"b\");\n"
+  deps: [{ecosystem: npm, name: "@types/express", version: "5.0.6"}, {ecosystem: npm, name: express, version: 5.0.0}]

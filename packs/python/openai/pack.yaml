@@ -1,0 +1,22 @@
+description: The OpenAI Python SDK (the 1.0 client interface; the move off the 0.x module-level API).
+when:
+  dep: {ecosystem: pypi, name: openai}
+migrations:
+  - name: openai-python-1
+    from: openai 0.x (module-level openai.ChatCompletion, openai.Completion, openai.error)
+    to: openai 1.x and later (an OpenAI / AsyncOpenAI client)
+    when:
+      dep: {ecosystem: pypi, name: openai, version: "<1.0.0"}
+    guide: |
+      openai 1.0 replaced the module-level API with a client object; `openai migrate` (in openai 1.x) rewrites
+      most call sites automatically.
+      - Create a client: `client = OpenAI()` (reads OPENAI_API_KEY), or `AsyncOpenAI()` for async code; the
+        module-level `openai.api_key` / `openai.api_base` settings become client arguments.
+      - `openai.ChatCompletion.create(...)` is `client.chat.completions.create(...)`; `openai.Completion.create` is
+        `client.completions.create`; `openai.Embedding.create` is `client.embeddings.create`.
+      - Responses are typed models: `response.choices[0].message.content`, not dict indexing; `.model_dump()`
+        gives a dict.
+      - `openai.error.*` exceptions are top-level: `openai.APIError`, `openai.RateLimitError`, ...
+      Pin the 1.x release, run the tests, then remove any `openai<1` constraint.
+    sources:
+      - https://github.com/openai/openai-python/discussions/742

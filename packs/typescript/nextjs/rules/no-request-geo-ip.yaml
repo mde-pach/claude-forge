@@ -1,0 +1,25 @@
+description: "No request.geo or request.ip on a NextRequest: Next.js 15 removed both, because the hosting provider supplies them (on Vercel, geolocation() and ipAddress() from @vercel/functions)."
+scope: {language: typescript}
+enforce:
+  - ast-grep:
+      rule:
+        kind: member_expression
+        all:
+          - has: {field: object, pattern: $R}
+          - has: {field: property, regex: "^(geo|ip)$"}
+      where:
+        R: {type: {package: next, name: NextRequest}}
+when:
+  dep: {ecosystem: npm, name: next, version: '>=15.0.0'}
+tests:
+  match:
+    - files:
+        middleware.ts: "import { NextResponse, type NextRequest } from \"next/server\";\n\nexport function middleware(request: NextRequest) {\n  const country = request.geo?.country ?? \"US\";\n  return NextResponse.next({ headers: { \"x-country\": country } });\n}\n"
+    - files:
+        example.ts: "import type { NextRequest } from \"next/server\";\n\nexport function GET(req: NextRequest) {\n  return Response.json({ ip: req.ip });\n}\n"
+  no_match:
+    - files:
+        example.ts: "import type { NextRequest } from \"next/server\";\n\nexport function GET(req: NextRequest) {\n  return Response.json({ ip: req.headers.get(\"x-forwarded-for\") });\n}\n"
+    - files:
+        example.ts: "const ctx = { geo: \"eu\", ip: \"127.0.0.1\" };\nexport const where = `${ctx.geo} ${ctx.ip}`;\n"
+  deps: [{ecosystem: npm, name: next, version: 15.0.0}]

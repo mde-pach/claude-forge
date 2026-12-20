@@ -1,0 +1,19 @@
+description: "Vite 8 (Rolldown) does not support the object form of output.manualChunks ({ vendor: [\"react\"] }): use Rolldown's codeSplitting option (build.rolldownOptions.output.codeSplitting), or the deprecated function form while migrating."
+scope: {language: typescript, files: ["**/vite.config.*"]}
+enforce:
+  - ast-grep:
+      rule:
+        kind: pair
+        all:
+          - has: {field: key, regex: "^[\"']?manualChunks[\"']?$"}
+          - has: {field: value, kind: object}
+when:
+  dep: {ecosystem: npm, name: vite, version: '>=8.0.0'}
+tests:
+  match:
+    - files:
+        vite.config.ts: "import { defineConfig } from \"vite\";\n\nexport default defineConfig({\n  build: { rollupOptions: { output: { manualChunks: { vendor: [\"react\", \"react-dom\"] } } } },\n});\n"
+  no_match:
+    - files:
+        vite.config.ts: "import { defineConfig } from \"vite\";\n\nexport default defineConfig({\n  build: { rolldownOptions: { output: { manualChunks: (id: string) => (id.includes(\"node_modules\") ? \"vendor\" : undefined) } } },\n});\n"
+  deps: [{ecosystem: npm, name: vite, version: 8.0.0}]

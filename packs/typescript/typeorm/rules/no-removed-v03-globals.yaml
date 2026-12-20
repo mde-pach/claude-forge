@@ -1,0 +1,26 @@
+description: "No TypeORM 0.3 globals or aliases that TypeORM 1 removed: Connection / ConnectionOptions are DataSource / DataSourceOptions; createConnection, getConnection, getManager, getRepository, getTreeRepository, getMongoRepository, createQueryBuilder and the other globals are methods on your DataSource (dataSource.getRepository(User)); @EntityRepository, AbstractRepository and getCustomRepository are Repository.extend() or a class extending Repository."
+scope: {language: typescript}
+tools: [typeorm]
+enforce:
+  - ast-grep:
+      rule:
+        any: [kind: import_specifier, kind: export_specifier]
+        has: {field: name, regex: "^(Connection|ConnectionOptions|BaseConnectionOptions|ConnectionManager|createConnection|createConnections|getConnection|getConnectionManager|getConnectionOptions|getManager|getSqljsManager|getRepository|getTreeRepository|getMongoRepository|getMongoManager|createQueryBuilder|getCustomRepository|EntityRepository|AbstractRepository)$"}
+        inside:
+          stopBy: end
+          any: [kind: import_statement, kind: export_statement]
+          has: {field: source, regex: "^[\"']typeorm[\"']$"}
+when:
+  dep: {ecosystem: npm, name: typeorm, version: '>=1.0.0'}
+tests:
+  match:
+    - files:
+        example.ts: "import { getRepository } from \"typeorm\";\n\nexport const users = () => getRepository(\"User\").find();\n"
+    - files:
+        example.ts: "import { type ConnectionOptions, createConnection } from \"typeorm\";\n\nexport const connect = (options: ConnectionOptions) => createConnection(options);\n"
+  no_match:
+    - files:
+        example.ts: "import { DataSource } from \"typeorm\";\n\nexport const dataSource = new DataSource({ type: \"postgres\", url: process.env.DATABASE_URL });\nexport const users = () => dataSource.getRepository(\"User\").find();\n"
+    - files:
+        example.ts: "import { getRepository } from \"./db\";\n\nexport const users = () => getRepository(\"User\");\n"
+  deps: [{ecosystem: npm, name: typeorm, version: 1.0.0}]

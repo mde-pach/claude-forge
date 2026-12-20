@@ -1,0 +1,26 @@
+description: "Hono 5 apps have no mount() or fire(): app.mount(path, handler) is app.all(`${path}/*`, mount(handler)) with mount from hono/mount, and app.fire() is fire() from @hono/service-worker."
+scope: {language: typescript}
+enforce:
+  - ast-grep:
+      rule:
+        kind: call_expression
+        has:
+          field: function
+          kind: member_expression
+          all:
+            - has: {field: object, pattern: $A}
+            - has: {field: property, regex: "^(mount|fire)$"}
+      where:
+        A: {type: {package: hono, name: Hono}}
+when:
+  dep: {ecosystem: npm, name: hono, version: '>=5.0.0'}
+tests:
+  match:
+    - files:
+        example.ts: "import { Hono } from \"hono\";\n\nconst app = new Hono();\napp.mount(\"/legacy\", (req: Request) => new Response(\"ok\"));\nexport default app;\n"
+  no_match:
+    - files:
+        example.ts: "import { Hono } from \"hono\";\nimport { mount } from \"hono/mount\";\n\nconst app = new Hono();\napp.all(\"/legacy/*\", mount((req: Request) => new Response(\"ok\")));\nexport default app;\n"
+    - files:
+        example.ts: "const fs = { mount: (p: string) => p };\nexport const m = fs.mount(\"/data\");\n"
+  deps: [{ecosystem: npm, name: hono, version: 5.0.0}]

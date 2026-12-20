@@ -1,0 +1,26 @@
+description: "No SQLAlchemy 1.x API that 2.0 removed: Engine.execute(), Engine.scalar(), Engine.has_table() and Engine.table_names() (connectionless execution: use with engine.connect() as conn: conn.execute(...), or inspect(engine).has_table() / get_table_names()), select([...]) with a list (pass the columns positionally: select(a, b)), and MetaData(bind=...) (bound metadata: pass the engine or connection to create_all(), reflect(), execute())."
+# docs.sqlalchemy.org/en/20/changelog/migration_20.html: "major APIs that are no longer present include: Bound
+# MetaData and connectionless execution ... List / keyword arguments to select()". 2.0.0's Engine class has none of
+# these methods and MetaData.__init__ takes no bind.
+scope: {language: python}
+when:
+  dep: {ecosystem: pypi, name: sqlalchemy, version: '>=2.0.0'}
+enforce:
+  - ast-grep:
+      rule: {pattern: "$E.$M($$$)"}
+      constraints:
+        M: {regex: "^(execute|scalar|has_table|table_names)$"}
+      where:
+        E: {type: {package: sqlalchemy, name: Engine}}
+tests:
+  match:
+    - files:
+        example.py: "from sqlalchemy import create_engine, text\n\nengine = create_engine(\"sqlite://\")\nrows = engine.execute(text(\"SELECT 1\")).fetchall()\n"
+  no_match:
+    - files:
+        example.py: "from sqlalchemy import Column, Integer, MetaData, Table, create_engine, select\n\nengine = create_engine(\"sqlite://\")\nmetadata = MetaData()\nusers = Table(\"users\", metadata, Column(\"id\", Integer, primary_key=True))\nmetadata.create_all(engine)\nwith engine.connect() as conn:\n    rows = conn.execute(select(users.c.id)).fetchall()\n"
+    - files:
+        example.py: "class Engine:\n    def execute(self, sql: str) -> str:\n        return sql\n\n\nresult = Engine().execute(\"run\")\n"
+    - files:
+        example.py: "def select(items: list[int]) -> int:\n    return items[0]\n\n\nfirst = select([1, 2])\n"
+  deps: [{ecosystem: pypi, name: sqlalchemy, version: 2.0.59}]

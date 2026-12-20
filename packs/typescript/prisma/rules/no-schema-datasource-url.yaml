@@ -1,0 +1,18 @@
+description: "The Prisma 7 schema's datasource block has no url, directUrl or shadowDatabaseUrl (prisma fails: \"no longer supported in schema files\"): set the URL in prisma.config.ts (datasource.url) and pass a driver adapter (or accelerateUrl) to new PrismaClient()."
+scope: {files: ["**/*.prisma"]}
+enforce:
+  - grep:
+      pattern: "^\\s*(url|directUrl|shadowDatabaseUrl)\\s*="
+when:
+  dep: {ecosystem: npm, name: prisma, version: '>=7.0.0'}
+tests:
+  match:
+    - files:
+        prisma/schema.prisma: "datasource db {\n  provider = \"postgresql\"\n  url      = env(\"DATABASE_URL\")\n}\n"
+    - files:
+        prisma/schema.prisma: "datasource db {\n  provider  = \"postgresql\"\n  directUrl = env(\"DIRECT_URL\")\n}\n"
+  no_match:
+    - files:
+        prisma/schema.prisma: "datasource db {\n  provider = \"postgresql\"\n}\n\nmodel Link {\n  id  Int    @id\n  url String\n}\n"
+  deps: [{ecosystem: npm, name: prisma, version: 7.0.0}]
+tools: [prisma]

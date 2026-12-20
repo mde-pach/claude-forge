@@ -1,0 +1,38 @@
+description: "No legacy Text Completions API: anthropic 1.0 removed client.completions, the Completion types and the HUMAN_PROMPT / AI_PROMPT constants. Use client.messages.create() with a messages list."
+# anthropic 1.0 MIGRATION.md, "Removed: the legacy Text Completions API" (1.0.0 has no resources/completions.py and
+# no HUMAN_PROMPT, AI_PROMPT or Completion)
+scope: {language: python}
+when:
+  dep: {ecosystem: pypi, name: anthropic, version: '>=1.0.0'}
+enforce:
+  - tool:
+      tool: ruff
+      codes: [TID251]
+      settings:
+        lint:
+          flake8-tidy-imports:
+            banned-api:
+              anthropic.HUMAN_PROMPT:
+                msg: removed in anthropic 1.0 with Text Completions; use client.messages.create() with a messages list
+              anthropic.AI_PROMPT:
+                msg: removed in anthropic 1.0 with Text Completions; use client.messages.create() with a messages list
+              anthropic.types.Completion:
+                msg: removed in anthropic 1.0 with Text Completions; use anthropic.types.Message
+              anthropic.types.CompletionCreateParams:
+                msg: removed in anthropic 1.0 with Text Completions; use anthropic.types.MessageCreateParams
+  - ast-grep:
+      rule: {pattern: "$C.completions"}
+      where:
+        C: {type: {package: anthropic, name: [Anthropic, AsyncAnthropic]}}
+tests:
+  match:
+    - files:
+        example.py: "from anthropic import AI_PROMPT, HUMAN_PROMPT\n\nprompt = f\"{HUMAN_PROMPT} Hi{AI_PROMPT}\"\n"
+    - files:
+        example.py: "from anthropic import Anthropic\n\nclient = Anthropic()\nreply = client.completions.create(model=\"claude-2.1\", max_tokens_to_sample=256, prompt=\"Hi\")\n"
+  no_match:
+    - files:
+        example.py: "from anthropic import Anthropic\n\nclient = Anthropic()\nreply = client.messages.create(\n    model=\"claude-opus-5-5\",\n    max_tokens=256,\n    messages=[{\"role\": \"user\", \"content\": \"Hi\"}],\n)\n"
+    - files:
+        example.py: "class Client:\n    completions: list[str] = []\n\n\nitems = Client().completions\n"
+  deps: [{ecosystem: pypi, name: anthropic, version: 2.20.0}]

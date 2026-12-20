@@ -1,0 +1,27 @@
+description: "Mongoose 9 pre middleware gets no next(): the hook's first parameter is now an options object, so calling next() throws. Make the hook an async function, or return a promise."
+scope: {language: typescript}
+enforce:
+  - ast-grep:
+      rule:
+        kind: call_expression
+        all:
+          - has: {field: function, kind: member_expression, all: [has: {field: object, pattern: $S}, has: {field: property, regex: "^pre$"}]}
+          - has:
+              field: arguments
+              has:
+                any: [kind: function_expression, kind: arrow_function]
+                has: {field: parameters, has: {any: [kind: required_parameter, kind: optional_parameter], has: {field: pattern, regex: "^next$"}}}
+      where:
+        S: {type: {package: mongoose, name: Schema}}
+when:
+  dep: {ecosystem: npm, name: mongoose, version: '>=9.0.0'}
+tests:
+  match:
+    - files:
+        example.ts: "import { Schema } from \"mongoose\";\n\nexport const userSchema = new Schema({ email: String });\nuserSchema.pre(\"save\", function (next) {\n  this.set(\"email\", String(this.get(\"email\")).toLowerCase());\n  next();\n});\n"
+  no_match:
+    - files:
+        example.ts: "import { Schema } from \"mongoose\";\n\nexport const userSchema = new Schema({ email: String });\nuserSchema.pre(\"save\", async function () {\n  this.set(\"email\", String(this.get(\"email\")).toLowerCase());\n});\n"
+    - files:
+        example.ts: "const hooks = { pre: (name: string, fn: (next: () => void) => void) => fn(() => name) };\nhooks.pre(\"save\", function (next) {\n  next();\n});\n"
+  deps: [{ecosystem: npm, name: mongoose, version: 9.0.0}]

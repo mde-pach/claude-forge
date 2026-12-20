@@ -1,0 +1,19 @@
+description: "Hono 5 no longer bundles the runtime adapters: import hono/bun, hono/aws-lambda, hono/cloudflare-workers, hono/deno, hono/lambda-edge, hono/netlify, hono/service-worker and hono/vercel from @hono/bun, @hono/aws-lambda, … (installed separately). hono/cloudflare-pages is removed (run Hono on Workers with static assets)."
+scope: {language: typescript}
+enforce:
+  - ast-grep:
+      rule:
+        any: [kind: import_statement, kind: export_statement]
+        has: {field: source, regex: "^[\"']hono/(aws-lambda|bun|cloudflare-workers|cloudflare-pages|deno|lambda-edge|netlify|service-worker|vercel)(/.*)?[\"']$"}
+when:
+  dep: {ecosystem: npm, name: hono, version: '>=5.0.0'}
+tests:
+  match:
+    - files:
+        example.ts: "import { serveStatic } from \"hono/bun\";\n\nexport { serveStatic };\n"
+    - files:
+        example.ts: "import { handle } from \"hono/aws-lambda\";\nimport { Hono } from \"hono\";\n\nexport const handler = handle(new Hono());\n"
+  no_match:
+    - files:
+        example.ts: "import { serveStatic } from \"@hono/bun\";\nimport { env, getRuntimeKey } from \"hono/adapter\";\n\nexport { env, getRuntimeKey, serveStatic };\n"
+  deps: [{ecosystem: npm, name: hono, version: 5.0.0}]
