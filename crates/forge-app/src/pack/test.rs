@@ -45,7 +45,8 @@ fn named(ids: &[String], id: &str) -> bool {
 /// `forge pack test [<id>…] [--json]`: every case of every loaded rule, policy and catalogue (or of the named packs and items);
 /// each failing case printed; exit 1 iff a case fails (02.62–02.67).
 pub fn test(ctx: &Context<'_>, ids: &[String], json: bool) -> Result<Exit, AppError> {
-    let project = pack_project(ctx)?;
+    // 08.69: `forge pack test` installs what its cases need
+    let project = pack_project(ctx, forge_check::Trigger::FullReport)?;
     project.with(|stages| tested(ctx, (ids, json), stages.catalog()?, stages.tools()?))
 }
 

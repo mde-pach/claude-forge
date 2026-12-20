@@ -13,6 +13,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
+use forge_check::Trigger;
 use forge_project::Project;
 use forge_project::packs::model::items::Rule;
 use forge_project::packs::{Catalog, Issue, IssueLevel};
@@ -23,12 +24,13 @@ use serde_json::{Value, json};
 pub use self::test::test;
 use crate::context::Context;
 use crate::exit::{AppError, Exit};
+use crate::project::HOT_PATH;
 use crate::status::pretty;
 
-/// The Project of a pack command (02.58, 02.62, 11.38): the bundled packs, and the repository's when inside one,
-/// the bundled files checked as the project's are.
-fn pack_project<'c>(ctx: &Context<'c>) -> Result<Project<'c>, AppError> {
-    Ok(Project::pack_tool(ctx.world, ctx.inventory(), true)?)
+/// The Project of a pack command (02.58, 02.62, 11.38) under `trigger` (08.69): the bundled packs, and the
+/// repository's when inside one, the bundled files checked as the project's are.
+fn pack_project<'c>(ctx: &Context<'c>, trigger: Trigger) -> Result<Project<'c>, AppError> {
+    Ok(Project::pack_tool(ctx.world, ctx.inventory(), true, trigger)?)
 }
 
 fn issue_json(i: &Issue) -> Value {
@@ -39,7 +41,7 @@ fn issue_json(i: &Issue) -> Value {
 pub fn validate(ctx: &Context<'_>, dir: Option<&Path>, json: bool) -> Result<Exit, AppError> {
     let project = match dir {
         Some(dir) => Project::packs_dir(ctx.world, ctx.inventory(), dir),
-        None => pack_project(ctx)?,
+        None => pack_project(ctx, HOT_PATH)?,
     };
     let issues = project.load_issues()?;
     let failed = issues.iter().any(|i| i.level == IssueLevel::Error);
@@ -65,7 +67,7 @@ fn file_json(root: Option<&Path>, p: &forge_project::packs::model::Provenance) -
 /// `forge pack dump`: the loaded packs as one JSON object, each pack with its manifest and every item of every
 /// kind (11.38).
 pub fn dump(ctx: &Context<'_>) -> Result<Exit, AppError> {
-    let project = pack_project(ctx)?;
+    let project = pack_project(ctx, HOT_PATH)?;
     let catalog = project.catalog()?;
     let root = project.root();
     let mut packs = serde_json::Map::new();

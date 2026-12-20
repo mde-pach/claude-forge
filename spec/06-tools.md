@@ -216,8 +216,9 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 - **06.18** When the unit's environment entry has a `launch`, a `project` entry yields that launch (`{tool}`: the
   tool's first `path_names`), with provenance `launcher`, for a tool installed in the project, or, when the
   environment has no `bin` directory (Yarn's Plug'n'Play), for a tool whose package (`packages.<ecosystem>`) the unit
-  declares, in any group. A first word that is a Forge tool (`bun`) runs from that tool's resolution in the unit, else
-  its pin (06.24), else the entry yields nothing. Any other first word is looked up on
+  declares, in any group. A first word that is a Forge tool (`bun`) runs from that tool's resolution in the unit (the
+  one of 06.11), else its pin (06.24) when its sources do not name it, else the entry yields nothing. A launcher that
+  leads back to the tool it launches is refused at load (06.151). Any other first word is looked up on
   the search path (06.23) when it runs, not when it resolves.
 - **06.19** A `project` entry yields only what 06.17 and 06.18 give. A tool with the source `[project]` and only a
   machine copy available resolves to `not-installed`.
@@ -317,7 +318,11 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   `kept_by` globs match (filled as 06.150; a relative glob is the unit directory's; each segment matches the names on
   this machine, hidden ones too, in name order) and run again only when one of them
   changed. A provider that is unavailable, fails or takes more than 60 seconds gives no item, with the note (kind
-  `machine`) `<tool>: <provider> gave nothing (<why>); <tool> runs without it`, once per run.
+  `machine`) `<tool>: <provider> gave nothing (<why>); <tool> runs without it`, once per run. A tool that leads
+  back to itself through the providers of its provided values and the launchers of its environments (06.18),
+  followed (its own provider included), is a load issue, bundled and project tool files alike: one check over both
+  relations, whose issue is `invalid tool: <tool> leads back to itself: <tool> provides <value> from <tool>, <tool> is launched
+  (<ecosystem> <manager>) by <tool>, …`.
 - **06.152** A server entry's `configuration` answers the server's `workspace/configuration`, by section, and its
   `initialization` is its `initializationOptions`. Their strings may name the values of 06.150
   (`{environment.<value>}`, `{<provided>}`) and `{personal_layer}`, the personal layer an invocation of the tool in the
@@ -389,7 +394,9 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 - **06.165** Outside a rule run (whose times are chapter 08's), a tool process is stopped after: 30 s for a version
   query (06.12), 20 s for a manager asked where a unit's environment is (03), 60 s for a `provided` value (06.151), 15 minutes for an
   installer (06.89) or a pack test case's install (04.83), and 300 s for every other run (an audit, a setup's
-  operation, a formatter, pack code's call, a served operation's answer).
+  operation, a formatter, pack code's call outside a rule run, a served operation's answer). In a rule run, pack
+  code's call is stopped when its action's time left ends (spec 08 Formats, "Action request"). A server's start is
+  waited for the start wait of 06.117, and stopped after it as 06.50 says.
 - **06.51** An operation named in a shell enforcement's command as `{op:<tool>/<op>}` (04.73) is expanded to its
   resolved command line, shell-quoted, with no argument; the shell runs it as its own child, so the tool's stdout,
   stderr and exit status reach the shell command unchanged. The operation's reader is never applied there: the shell
@@ -720,24 +727,31 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   have one each. Units whose server runs the same command, version, rendered configuration and initialization, layer
   and folder share its instance. The service runs a unit with the configuration a starter hands it in `load` (its
   servers, their configuration and environment, and the files that restart them, 06.128), prepared from the project
-  by that starter: the service never reads the project. A `load` whose configuration has another fingerprint than
-  the unit's (its rules, tools or environment changed) replaces it and restarts the unit's servers; a request naming
-  a unit no `load` handed is answered `<unit> is not loaded`. An instance no unit uses any more stops.
-- **06.125** The type service starts a unit's servers as soon as the unit is loaded. A language's
+  by that starter: the service never reads the project, so a changed configuration reaches it only through the next
+  starter's `load`. A `load` whose configuration has another fingerprint than the unit's (its rules, tools or
+  environment changed) replaces it: an instance the unit runs differently now starts, and an instance no unit uses any
+  more stops; an instance that runs the same is kept. A request naming a unit no `load` handed is answered
+  `<unit> is not loaded` (failure `not-loaded`).
+- **06.125** The type service starts a unit's servers as soon as the unit is loaded, a server it had started only for
+  relayed clients (06.133) included once a loaded unit asks it. A language's
   server is the first entry of `serve.types.servers` whose `version` range holds for the project's package major
   version.
-- **06.126** `forge check` and the Stop hook start the type service when none answers, and `load` each unit with a file
-  where an active rule asks a code question (chapter 04) or runs an operation a server serves (06.155), the run a
-  `tool` enforcement is lent included (04.43). SessionStart does
-  so, detached, in the same cases. After an edit, the type service is only queried, never started. `forge check`
+- **06.126** Every starter of the type service (`forge check`, `forge pack test`, `forge serve lsp`, and the one
+  SessionStart and the Stop hook launch detached, 09.29) starts it when none answers and `load`s every unit of the plan
+  with a file where an active rule asks a code question (chapter 04) or runs an operation a server serves (06.155),
+  the run a `tool` enforcement is lent included (04.43), never only some of them: a service restarted after it idled
+  or crashed runs every such unit again at its next starter. A plan with no such unit starts no type service at
+  `forge check`, `forge pack test`, SessionStart or Stop (only `forge serve lsp` starts it then, 06.133). After an
+  edit, the type service is only queried, never started. `forge check`
   registers with the service as a session of its own (`check-<pid>`), held by the connection that registered it:
   when the connection closes, however the check ends (killed included), the session leaves, so a service no session
   uses stops with the check (06.129).
 - **06.127** The type service answers one JSON object per line on each connection, and a connection may carry several
   requests. An unreadable request gets `{"error": "unreadable request: …"}`. Requests are listed in the Formats
   section.
-- **06.128** A changed file of a role marked `type_environment` (03.51) of a unit restarts that unit's servers. A
-  changed source file is only re-sent to them.
+- **06.128** A changed file of a role marked `type_environment` (03.51) of a unit restarts that unit's servers, with
+  the configuration its last `load` handed (a configuration the change alters reaches the service at the next
+  starter's `load`, 06.124). A changed source file is only re-sent to them.
 - **06.129** SessionEnd unregisters its session. The last session to leave the type service stops it.
 - **06.132** A type service question that times out while its language is loading is `loading`. After an edit this is
   silent. At Stop and in `forge check` it is a note.
@@ -1033,7 +1047,7 @@ is refused at load (06.38).
 | `op` | Fields | Answer |
 |---|---|---|
 | `ping` | | `status`: pid, root, `unit` (repository-relative), fingerprint, running servers with versions, failed languages and why, loading languages, session count, notes (06.118); without `unit`, the service's own fingerprint and all its servers |
-| `load` | `config`: the unit's configuration, as its starter prepared it | `status` of the unit, replaced and its servers restarted when its fingerprint was another (06.124) |
+| `load` | `config`: the unit's configuration, as its starter prepared it | `status` of the unit, replaced when its fingerprint was another (06.124) |
 | `register`, `unregister` | `session`; `register` also `held: true` (the session leaves when this connection closes, 06.126) | `status`; `stopping: true` when the last session left |
 | `changed` | `paths` | nothing (06.128) |
 | `types` | `lang`, `matches` | `verdicts`: `holds` \| `fails` \| `unchecked`, with `why` |
@@ -1045,7 +1059,7 @@ is refused at load (06.38).
 
 Every request may name its `unit` (06.124; absent: the root). An answer that fails has `error` (for the person) and `failure`, its kind: `unreadable` (06.127), `loading`
 (06.132), `failed` (the language's server failed or did not start), `unknown-language` (the service is not configured
-for it), `stopping`.
+for it), `not-loaded` (no starter handed the service the unit, 06.124: the next starter loads it), `stopping`.
 
 ### `commands/<cmd>.yaml`
 

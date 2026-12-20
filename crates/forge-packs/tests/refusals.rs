@@ -1325,6 +1325,46 @@ mod s06_tools_files {
         p.assert_refused_at("commands/mytool.yaml", "/managed_by");
     }
     #[test]
+    fn s06_151_a_provider_that_is_the_tool_itself_or_leads_back_to_it_is_refused() {
+        let provided = |from: &str| json!({"v": {"from": {"tool": from, "op": "lint", "args": []}, "each": "line"}});
+        let own = Project::new();
+        let mut gg_own = gg();
+        gg_own["provided"] = provided("gg");
+        own.pack(&Pack::new("t").tool("gg", gg_own));
+        own.assert_refused("tools/gg.yaml", "invalid tool: gg leads back to itself: gg provides v from gg");
+
+        let cycle = Project::new();
+        let (mut one, mut two) = (gg(), gg());
+        one["provided"] = provided("hh");
+        two["provided"] = provided("gg");
+        cycle.pack(&Pack::new("t").tool("gg", one).tool("hh", two));
+        cycle.assert_refused(
+            "tools/gg.yaml",
+            "invalid tool: gg leads back to itself: gg provides v from hh, hh provides v from gg",
+        );
+    }
+    #[test]
+    fn s06_18_b_a_launcher_that_leads_back_to_the_tool_it_launches_is_refused() {
+        // hh, a project tool of acmeeco, is launched by gg, and gg's provided value comes from hh: resolving hh
+        // resolves gg, which runs hh
+        let p = Project::new();
+        let mut launcher = gg();
+        launcher["provided"] = json!({"v": {"from": {"tool": "hh", "op": "lint", "args": []}, "each": "line"}});
+        let mut launched = gg();
+        launched["source"] = json!(["project"]);
+        launched["packages"] = json!({"acmeeco": "hh"});
+        p.pack(&Pack::new("t").tool("gg", launcher).tool("hh", launched).ecosystem(json!({
+            "ecosystems": {"acmeeco": {"description": "Test packages.", "manager": "acme.pm"}},
+            "facts": {"acme.pm": {"description": "The package manager.", "otherwise": "none"}},
+            "environments": [{"ecosystem": "acmeeco", "manager": "acmepm", "launch": ["gg", "run", "{tool}"]}],
+        })));
+
+        p.assert_refused(
+            "tools/hh.yaml",
+            "invalid tool: hh leads back to itself: hh is launched (acmeeco acmepm) by gg, gg provides v from hh",
+        );
+    }
+    #[test]
     fn s06_148_a_formatting_operation_not_reading_stdin_is_refused() {
         let p = Project::new();
         let mut tool = gg();

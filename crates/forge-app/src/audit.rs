@@ -232,9 +232,8 @@ impl Auditor<'_, '_> {
         };
         let outcome = bound.run(&self.tools.runner(), &inputs);
         let _ = std::fs::remove_file(&empty);
-        let OpOutcome::Ran(out) = outcome else {
-            return None;
-        };
+        // an operation that gave no output says nothing of the config (the one mapping outside a rule run)
+        let out = outcome.output().ok()?;
         let on = codes_in_text(text, &out.both());
         t.codes.iter().find(|c| !on.contains(c)).map(|c| not_on(c, &t.tool))
     }

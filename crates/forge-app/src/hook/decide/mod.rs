@@ -287,8 +287,9 @@ pub(crate) enum ReviewChange {
 /// What the type service is told (09.29, 09.39, 09.102).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum TypesEffect {
-    /// Register the session with these units' services, starting them detached when none answers.
-    Start(Vec<String>),
+    /// Launch the one starter detached: it starts the service when none answers, registers the session and loads
+    /// every type unit of the plan (09.29).
+    Start,
     /// Tell the running services these files changed.
     Changed(Vec<String>),
     /// Unregister the session.

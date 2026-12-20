@@ -522,3 +522,38 @@ fn s06_103_c_status_names_a_pin_that_differs() {
 
     run.success().stdout_lacks("Tool pins: as this Forge pins them").stdout_has("0.0.1");
 }
+
+/// A Helm chart: `bad` fails `helm lint` (no chart version), so its run never renders nor validates.
+fn helm_project(bad: bool) -> Project {
+    let p = Project::new();
+    let version = if bad { "" } else { "version: 0.1.0\n" };
+    p.file("charts/web/Chart.yaml", &format!("apiVersion: v2\nname: web\n{version}"));
+    p.file("charts/web/values.yaml", "replicas: 1\n");
+    p.file(
+        "charts/web/templates/config.yaml",
+        "apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: {{ .Release.Name }}\ndata:\n  replicas: \"{{ .Values.replicas }}\"\n",
+    );
+    p
+}
+
+#[test]
+fn s06_96_f_pack_code_is_told_downloads_are_forbidden_under_forge_no_download() {
+    // forge check's trigger allows downloads (08.69); FORGE_NO_DOWNLOAD forbids them whatever the trigger, and the
+    // action request says so: the helm extension then leaves kubeconform's schema downloads out, with its note
+    let helm = |bad| move || helm_project(bad);
+    installed_pin("helm", &bundled_pin("helm"), "helm", helm(true));
+    installed_pin("kubeconform", &bundled_pin("kubeconform"), "kubeconform", helm(true));
+    let p = helm_project(false);
+
+    let run = p
+        .forge_cmd()
+        .args(["check", "--all", "--rules", "kubernetes/helm/lint", "--json"])
+        .env("FORGE_NO_DOWNLOAD", "1")
+        .run();
+
+    let notes = run.notes();
+    assert!(
+        notes.iter().any(|n| n["text"].as_str().is_some_and(|t| t.contains("this run downloads nothing"))),
+        "{run:?}"
+    );
+}

@@ -30,7 +30,7 @@ pub(crate) struct Analysis<'a, 'f, 'c> {
     /// The Project's tool table.
     pub(crate) tools: &'a ToolTable<'a>,
     /// The plan's tools (its rules' and formatters'), resolved through the table.
-    pub(crate) table: &'a Resolutions,
+    pub(crate) table: &'a Resolutions<'a>,
     /// The desired state, the record and the change set.
     pub(crate) prepared: Prepared,
     /// The tools the project's MCP servers run on (06.99).
@@ -69,7 +69,7 @@ pub(crate) fn analyse<'s, R>(
             Target::Project(_) => formatters(plan, tools.specs()),
             Target::User => Vec::new(),
         };
-        let covering = coverings(plan, &actives, &mut table, tools, units);
+        let covering = coverings(plan, &actives, &mut table, units);
         let format = Formatters::new(tools.specs(), tools.runner(), covering);
         let side = MachineSide::read(ctx, opened, plan, c.servers().mcp_servers(tools.specs()))?;
         let server_pins = c.servers().mcp_pins();

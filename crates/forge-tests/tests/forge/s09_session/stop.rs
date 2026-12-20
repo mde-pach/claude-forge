@@ -180,3 +180,37 @@ fn s09_79_a_commit_made_in_the_turn_is_part_of_its_change() {
     p.file("a.txt", "TODO\n").commit("add a");
     s.stop().blocks(&format!("a.txt:1 {TODO_MSG}"));
 }
+
+#[test]
+fn s09_29_b_stop_loads_every_type_unit_so_a_members_where_question_is_answered() {
+    // two projects side by side, each a unit of its own; the service runs with neither loaded, as after it idled
+    // or crashed and a starter restarted it: Stop launches the starter, which loads every type unit of the plan
+    let p = Project::new();
+    p.pack(&Pack::new("t").rule(
+        "no-str-upper",
+        forge_tests::json!({
+            "description": "No upper() on strings.",
+            "scope": {"language": "python"},
+            "enforce": [{"ast-grep": {"rule": {"pattern": "$S.upper()"}, "where": {"S": {"type": {"name": "str"}}}}}],
+            "tests": {"match": [{"files": {"app.py": "x = 'a'.upper()\n"}}], "no_match": [{"files": {"app.py": "x = 1\n"}}]}
+        }),
+    ));
+    for unit in ["a", "b"] {
+        p.file(&format!("{unit}/pyproject.toml"), &format!("[project]\nname = \"{unit}\"\nversion = \"0\"\n"));
+        p.file(&format!("{unit}/app.py"), "x = 1\n");
+    }
+    p.commit("init");
+    p.apply();
+    p.commit("apply");
+    let mut serve = p.serve(["types"]);
+    serve.types_socket();
+    let s = p.session();
+    s.prompt("upper-case b");
+    p.file("b/app.py", "x = 'b'.upper()\n");
+
+    let r = s.stop();
+    s.session_end("other");
+    serve.stop();
+
+    r.blocks("No upper() on strings");
+}

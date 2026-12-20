@@ -17,10 +17,7 @@ use forge_sdk::Built;
 use crate::error::ProjectError;
 use crate::inputs::{Inputs, Listing, PERSONAL_FILE, PROJECT_FILE, Packs, Repository, UnknownId};
 use crate::runtime::Runtime;
-use crate::stages::{Cells, Stages, ToolAnswer};
-
-/// The trigger a pack tool runs under (08.69): `forge pack test` installs what its cases need.
-const PACK_TOOL: Trigger = Trigger::FullReport;
+use crate::stages::{Cells, Stages};
 
 /// `.forge/` directories that are Forge's outputs, not inputs of the stages.
 const OUTPUT_DIRS: &[&str] = &["tools", "personal"];
@@ -88,17 +85,26 @@ impl<'w> Project<'w> {
         Ok(Project::loading(world, code, (inputs, trigger), Packs::Level(BundledChecks::Trusted)))
     }
 
-    /// A pack tool's (`forge pack validate | test | dump`, `forge internal`): the repository's packs inside one, the
-    /// bundled packs alone outside, under `full-report` (08.69: `forge pack test`). `checked`: the bundled files are
-    /// checked as the project's are (the pack tools that report load issues); otherwise they are trusted (02.57).
-    pub fn pack_tool(world: &'w World, code: Built<'w>, checked: bool) -> Result<Project<'w>, ProjectError> {
+    /// A pack tool's (`forge pack validate | test | dump`, `forge internal`, `forge explain` outside a repository):
+    /// the repository's packs inside one, the bundled packs alone outside, under `trigger` (08.69: `full-report` for
+    /// `forge pack test`, which installs what its cases need; `after-edit` for the others). `checked`: the bundled
+    /// files are checked as the project's are (the pack tools that report load issues); otherwise they are trusted
+    /// (02.57).
+    pub fn pack_tool(
+        world: &'w World,
+        code: Built<'w>,
+        checked: bool,
+        trigger: Trigger,
+    ) -> Result<Project<'w>, ProjectError> {
         let checks = if checked { BundledChecks::Full } else { BundledChecks::Trusted };
-        Ok(Project::loading(world, code, (Inputs::pack_tool(world)?, PACK_TOOL), Packs::Level(checks)))
+        Ok(Project::loading(world, code, (Inputs::pack_tool(world)?, trigger), Packs::Level(checks)))
     }
 
-    /// `<dir>` as a packs directory beside the bundled packs (`forge pack validate <dir>`, 02.59).
+    /// `<dir>` as a packs directory beside the bundled packs (`forge pack validate <dir>`, 02.59), under `after-edit`
+    /// (08.69: a command not named there).
     pub fn packs_dir(world: &'w World, code: Built<'w>, dir: &Path) -> Project<'w> {
-        Project::loading(world, code, (Inputs::none(), PACK_TOOL), Packs::Dir(dir.to_path_buf()))
+        let trigger = Trigger::AfterEdit { area: forge_check::Area::Repo };
+        Project::loading(world, code, (Inputs::none(), trigger), Packs::Dir(dir.to_path_buf()))
     }
 
     /// A hook's: the level of its call, with the repository its scope resolved at project level (09 "Project of a
@@ -113,18 +119,20 @@ impl<'w> Project<'w> {
         Project::loading(world, code, (inputs, trigger), Packs::Level(BundledChecks::Trusted))
     }
 
-    /// A pack test case's git repository at `dir` (04.84), over the test's catalog.
+    /// A pack test case's git repository at `dir` (04.84), over the test's catalog, under `full-report` (08.69:
+    /// `forge pack test`).
     pub fn case(
         world: &'w World,
         code: Built<'w>,
         catalog: &'w Catalog,
         dir: &Path,
     ) -> Result<Project<'w>, ProjectError> {
-        Ok(Project::of(world, code, (Inputs::case(dir, Listing::Git)?, PACK_TOOL), CatalogCell::Lent(catalog)))
+        let inputs = Inputs::case(dir, Listing::Git)?;
+        Ok(Project::of(world, code, (inputs, Trigger::FullReport), CatalogCell::Lent(catalog)))
     }
 
     /// A pack test case's directory at `dir` holding the files `written` and nothing else (a policy's or a
-    /// catalogue's case, 04.126, 05.106), over the test's catalog.
+    /// catalogue's case, 04.126, 05.106), over the test's catalog, under `full-report` (08.69: `forge pack test`).
     pub fn written_case(
         world: &'w World,
         code: Built<'w>,
@@ -133,7 +141,7 @@ impl<'w> Project<'w> {
         written: Vec<String>,
     ) -> Result<Project<'w>, ProjectError> {
         let inputs = Inputs::case(dir, Listing::Written(written))?;
-        Ok(Project::of(world, code, (inputs, PACK_TOOL), CatalogCell::Lent(catalog)))
+        Ok(Project::of(world, code, (inputs, Trigger::FullReport), CatalogCell::Lent(catalog)))
     }
 
     /// The level.
@@ -266,17 +274,6 @@ impl<'w> Project<'w> {
     pub fn with<'e, R>(&'e self, f: impl for<'s> FnOnce(&'s Stages<'s, 'e>) -> R) -> R {
         let cells = Cells::default();
         f(&Stages::new(self, &cells))
-    }
-
-    /// Whether the tool table still answers as it did when a plan was built from these inputs (09.20).
-    pub fn tools_same(&self, answers: &[ToolAnswer]) -> bool {
-        let Some(root) = self.root() else { return true };
-        self.catalog().is_ok_and(|catalog| {
-            answers.iter().all(|a| {
-                forge_core::ids::ToolId::parse(&a.tool)
-                    .is_ok_and(|t| forge_tools::resolve::configured(catalog.tool(&t), root, &a.unit) == a.configured)
-            })
-        })
     }
 
     /// The fingerprint of what the stages are built from (09.20): this Forge's version, `forge.yaml`, the personal

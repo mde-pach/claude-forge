@@ -27,6 +27,7 @@ use crate::servers::ProjectServers;
 use crate::status::pretty;
 use crate::wiring::{FactsUnits, WithEnvironments, machine};
 use forge_project::{PROJECT_FILE, Runtime};
+use forge_services::types::client::Holder;
 
 /// What `forge check` runs on (`--changed`, `--since`, `--all` exclude each other).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -93,11 +94,10 @@ pub fn check(ctx: &Context<'_>, flags: &CheckFlags) -> Result<Exit, AppError> {
             ),
         };
         let result = checking(ctx, o, |c| {
-            // 06.126: the type service, started when none answers, with the units whose rules ask it loaded, held by
-            // this check as a session of its own and left when it ends
-            let typed = c.plan.type_units(|id| only.as_ref().is_none_or(|o| o.contains(id)));
+            // 06.126: the type service, started when none answers, with the plan's type units loaded, held by this
+            // check as a session of its own and left when it ends
             let holder = format!("check-{}", std::process::id());
-            let (started, held) = c.servers().ensure_types(&typed, Some(&holder));
+            let (started, held) = c.servers().ensure_types(Some(Holder::Held(&holder)));
             let mut result =
                 c.run(&request, only.as_ref()).unwrap_or_else(|e| RunResult::not_run(request.trigger(), &e));
             drop(held);
@@ -224,9 +224,9 @@ impl<'a, 'f, 'c> Checker<'a, 'f, 'c> {
         }
     }
 
-    /// Starts the type services of `units` that none answers (06.126); what starting them noted.
-    pub(crate) fn start_types(&self, units: &[String]) -> Vec<Note> {
-        self.servers().ensure_types(units, None).0
+    /// Starts the type service when none answers, with the plan's type units loaded (06.126); what starting noted.
+    pub(crate) fn start_types(&self) -> Vec<Note> {
+        self.servers().ensure_types(None).0
     }
 
     /// One run on `request` of the active rules, or of `only` (active or not), outside a session.

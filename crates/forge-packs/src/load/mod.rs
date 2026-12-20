@@ -265,7 +265,7 @@ pub(crate) fn load(inputs: &Inputs, inventory: &dyn Inventory) -> Result<Catalog
     code::check_code_entries(&mut ctx);
     let ecosystems = eco::compile(eco_wire, &mut ctx);
     let roles = support::compile_roles(roles_found, &mut ctx);
-    let tools = support::compile_tools(tools_found, &mut ctx);
+    let tools = support::compile_tools(tools_found, &ecosystems.environments, &mut ctx);
     for pack in packs.values() {
         for (i, norm) in pack.norms.iter().enumerate() {
             let named: Vec<&ToolId> = norm.tools.iter().collect();

@@ -22,14 +22,14 @@ everywhere else (`clippy.toml`), and forge-app depends on neither forge-packs no
   - `Project::command(world, code, level, trigger)`: at project level the repository of the working directory
     (`CLAUDE_PROJECT_DIR`, else the working directory, up to its git root; 11.36, 12.7, 12.20), at user level the
     bundled packs alone.
-  - `Project::pack_tool(world, code, checked)`: `forge pack validate | test | dump` and `forge internal`: the
-    repository's packs inside one, the bundled packs alone outside (02.58); `checked` checks the bundled files as the
-    project's (02.57).
+  - `Project::pack_tool(world, code, checked, trigger)`: `forge pack validate | test | dump`, `forge internal` and
+    `forge explain` outside a repository: the repository's packs inside one, the bundled packs alone outside (02.58);
+    `checked` checks the bundled files as the project's (02.57).
   - `Project::packs_dir(world, code, dir)`: `forge pack validate <dir>` (02.59).
   - `Project::hook(world, code, (level, trigger), repository)`: the level of a hook call, with the repository its
     scope resolved (09 "Project of a call").
-  - Every Project runs under a trigger (08.69): a command's and a hook's is given; the pack tools' and the cases' is
-    `full-report`.
+  - Every Project runs under a trigger (08.69): a command's, a hook's and a pack tool's is given (`full-report` for
+    `forge pack test` alone); `packs_dir`'s is `after-edit`, the cases' `full-report`.
   - `Project::case` / `Project::written_case`: a pack test case's repository over the test's catalog (04.84); a
     written case (a policy's or a catalogue's, 04.126, 05.106) lists the files it wrote and reads no configuration:
     its files are what it is about.
@@ -43,12 +43,13 @@ everywhere else (`clippy.toml`), and forge-app depends on neither forge-packs no
   (06.11), and records the tool table's answers the plan asked
   (`tool_answers()`, `ToolAnswer`).
 - `project.runtime(forge)`: the repository's servers (`Runtime`): where each lives (`place`, `types_socket`), the one
-  Starter (`start_types(configs, holder)`: started when none answers, each unit loaded with the configuration handed
-  in, 06.124, 06.126), `types_client` (ask, never start), `status` (`forge status`), `serve_types` and `run_mcp`
+  Starter (`start_types(configs, holder)`: started when none answers, the holder registered, each unit loaded with
+  the configuration handed in, 06.124, 06.126), `types_answer(units, waits)` (a hook's wait for the starter it
+  launched, 09.29), `types_client` (ask, never start), `status` (`forge status`), `serve_types` and `run_mcp`
   (`forge serve types | mcp`). The ToolTable's served port is this runtime's `Running`. `Place::of`, `Starter::of`,
   `Running::new`, `service::serve` and `mcp::run` are clippy `disallowed_methods` everywhere else.
-- The hook cache's checks: `fingerprint(also, files)` over what the stages are built from, and `tools_same(answers)`
-  (09.20).
+- The hook cache's checks: `fingerprint(also, files)` over what the stages are built from, and the stages'
+  `tools_same(answers)`, asked of the one tool table (09.20).
 - `ProjectError`: why a Project or a stage failed, cloned so a stage fails the same way for every asker. A command
   prints it (`forge: <error>`, exit 2); a hook records it as a note, a refused `forge.yaml` or personal file as a
   `config` note (07.3, 09.22).

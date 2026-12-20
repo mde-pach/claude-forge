@@ -15,7 +15,7 @@ use crate::exit::AppError;
 pub fn function(ctx: &Context<'_>, function: &str, request: &[u8]) -> Result<Vec<u8>, AppError> {
     let request: ActionRequest =
         serde_json::from_slice(request).map_err(|e| AppError::Other(format!("unreadable request: {e}")))?;
-    let project = Project::pack_tool(ctx.world, ctx.inventory(), false)?;
+    let project = Project::pack_tool(ctx.world, ctx.inventory(), false, crate::project::HOT_PATH)?;
     let approved = ApprovedTests::new();
     let ports = Ports::of(ctx.world, &NoTools);
     let response = Engine::new(project.catalog()?, ctx.registry, &approved).call(function, &request, &ports);

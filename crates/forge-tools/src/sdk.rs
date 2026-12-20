@@ -5,6 +5,7 @@
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
 
 use forge_core::ids::ToolId;
 use forge_core::output::{Note, NoteKind};
@@ -26,16 +27,20 @@ pub struct PackTools<'w> {
     specs: &'w ToolSpecs,
     runner: ToolRunner<'w>,
     resolved: BTreeMap<ToolId, ResolvedTool>,
+    /// When the call began: its request's time left counts from here.
+    started: Instant,
 }
 
 impl<'w> PackTools<'w> {
-    /// The port over `specs` and `runner`, for the tools `resolved` (by the id the code entry names).
+    /// The port over `specs` and `runner`, for the tools `resolved` (by the id the code entry names), made when the
+    /// call begins.
     pub fn new(
         specs: &'w ToolSpecs,
         runner: ToolRunner<'w>,
         resolved: impl IntoIterator<Item = ResolvedTool>,
     ) -> PackTools<'w> {
-        PackTools { specs, runner, resolved: resolved.into_iter().map(|r| (r.requested.clone(), r)).collect() }
+        let resolved = resolved.into_iter().map(|r| (r.requested.clone(), r)).collect();
+        PackTools { specs, runner, resolved, started: Instant::now() }
     }
 }
 
@@ -103,7 +108,8 @@ impl PackTools<'_> {
             reader: placeholders.clone(),
             stdin: None,
             cwd: Some(run_dir),
-            timeout: crate::ops::OUTSIDE_RUN_TIMEOUT,
+            // the action's time left (08.54): a call is stopped when the action's would be
+            timeout: Duration::from_millis(req.timeout_ms).saturating_sub(self.started.elapsed()),
             unit: Some(req.unit.clone()),
             overlay: None,
             copies: neutralise,

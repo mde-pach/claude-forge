@@ -230,6 +230,34 @@ fn s06_126_b_a_check_leaves_no_type_service_running_that_no_session_uses() {
 }
 
 #[test]
+fn s06_126_f_a_check_with_no_typed_rule_starts_no_type_service() {
+    // a project of text files whose one rule runs a shell check that says it started, then waits for `go`: no unit
+    // has a rule that needs the type service, so none runs while the check does
+    let p = Project::new();
+    let (started, go) = (p.sandbox().join("started"), p.sandbox().join("go"));
+    let action = format!(
+        "touch {s}; i=0; while [ ! -e {g} ] && [ $i -lt 600 ]; do sleep 0.1; i=$((i+1)); done",
+        s = started.display(),
+        g = go.display()
+    );
+    p.pack(&Pack::new("t").rule("waits", forge_tests::gg::shell_rule("lint", &forge_tests::gg::or_broken(&action))));
+    p.file("a.txt", "ok\n");
+    p.commit("init");
+
+    let mut running = p.forge_cmd().args(["check", "--all", "--json"]).spawn();
+    running.wait_for_file(&started, 120);
+    let sockets = type_sockets(&p);
+    // every Forge process of this test runs from its own bin directory
+    let services = format!("{}/claude-forge serve", p.sandbox_bin().display());
+    let serving = std::process::Command::new("pgrep").args(["-f", &services]).output().map(|o| o.stdout);
+    fs::write(&go, "").unwrap_or_else(|e| panic!("{e}"));
+    let _ = running.finish_within(Duration::from_secs(60));
+
+    assert_eq!(sockets, Vec::<PathBuf>::new());
+    assert_eq!(String::from_utf8_lossy(&serving.unwrap_or_default()).trim(), "", "a type service ran");
+}
+
+#[test]
 fn s06_126_d_a_killed_check_leaves_no_type_service_running_that_no_session_uses() {
     let p = typed_project();
     let started = p.sandbox().join("started");
