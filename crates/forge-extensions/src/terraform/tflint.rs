@@ -117,7 +117,7 @@ fn lock_texts(call: &Call<'_>, dirs: &BTreeSet<&str>) -> Result<Vec<String>, Ext
     let mut out = Vec::new();
     for d in dirs {
         for at in ancestors(d) {
-            let lock = join(at, LOCK);
+            let Some(lock) = join(at, LOCK) else { break };
             if !seen.insert(lock.clone()) {
                 break;
             }

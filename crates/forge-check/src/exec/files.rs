@@ -44,19 +44,13 @@ impl<'a> Tree<'a> {
             change,
             changed: change.map(|c| c.changed.iter().filter_map(rel).collect()).unwrap_or_default(),
             scope: job.files.iter().filter_map(rel).collect(),
-            roles: job.unit.roles.iter().map(|(n, fs)| (n.clone(), fs.iter().filter_map(rel).collect())).collect(),
+            roles: job.unit.roles.iter().map(|(n, fs)| (n.clone(), fs.iter().cloned().collect())).collect(),
         }
     }
 
     /// A repository path relative to the unit `dir`; `None` outside it (or outside the repository).
     fn rel_of(dir: &str, path: &str) -> Option<String> {
-        if path.starts_with('/') {
-            return None;
-        }
-        if dir.is_empty() {
-            return Some(path.to_owned());
-        }
-        path.strip_prefix(&format!("{dir}/")).map(str::to_owned)
+        forge_core::relpath::within(dir, path).filter(|r| !r.starts_with('/')).map(str::to_owned)
     }
 
     /// A unit-relative path as the repository's.
@@ -132,9 +126,9 @@ impl<'a> Tree<'a> {
         !self.job.unit.unnamed.contains(name)
     }
 
-    /// A role's files in the unit.
-    pub(super) fn role(&self, name: &str) -> BTreeSet<String> {
-        self.roles.get(name).cloned().unwrap_or_default()
+    /// Whether `rel` is one of the role's files in the unit.
+    pub(super) fn in_role(&self, name: &str, rel: &str) -> bool {
+        self.roles.get(name).is_some_and(|fs| fs.contains(rel))
     }
 
     /// The entries of a data name.

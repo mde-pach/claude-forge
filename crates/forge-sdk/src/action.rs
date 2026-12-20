@@ -149,10 +149,7 @@ impl Change {
     /// The change as the unit at `dir` reads it: every path relative to it (one outside it as it is), the base
     /// copies of the unit's directory.
     pub fn in_unit(&self, dir: &str) -> Change {
-        let rel = |p: &String| match p.strip_prefix(&format!("{dir}/")) {
-            Some(r) if !dir.is_empty() && !p.starts_with('/') => r.to_owned(),
-            _ => p.clone(),
-        };
+        let rel = |p: &String| forge_core::relpath::within(dir, p).map_or_else(|| p.clone(), str::to_owned);
         let mut changed: Vec<String> = self.changed.iter().map(rel).collect();
         changed.sort();
         Change {

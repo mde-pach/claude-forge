@@ -15,6 +15,8 @@ use forge_packs::{Catalog, ProjectConfig};
 use crate::deps::{DepReader, FactNote, UnitDeps};
 use crate::error::FactsError;
 use crate::eval::{Judge, Moment, PlanState, Truth, Verdict};
+use forge_core::relpath::within;
+
 use crate::files::RepoFiles;
 use crate::ports::{EcosystemCode, ReadFile};
 use crate::roles::{RoleIndex, Roles};
@@ -205,9 +207,11 @@ impl<'c> ProjectFacts<'c> {
         self.index.members(role).iter().map(|at| self.files.paths()[*at].as_str())
     }
 
-    /// The repository files of `role` in `unit` (the deepest unit holding each), sorted.
+    /// The files of `role` in `unit` (the deepest unit holding each), relative to the unit's directory: the form
+    /// pack code is given them in (spec 08 Formats, "Action request"); sorted.
     pub fn role_files_in(&self, role: &RoleName, unit: UnitId) -> impl Iterator<Item = &str> {
-        self.role_files(role).filter(move |p| self.units.of_path(p) == unit)
+        let dir = self.units.get(unit).dir();
+        self.role_files(role).filter(move |p| self.units.of_path(p) == unit).filter_map(move |p| within(dir, p))
     }
 
     /// The position of a repository file in [`RepoFiles::paths`].

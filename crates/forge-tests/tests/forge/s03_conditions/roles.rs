@@ -96,6 +96,36 @@ fn s03_43_effective_patterns_are_files_parts_add_or_set() {
     assert_eq!(p.check().finding_paths("acme/in-umbrella"), ["d/x.txt"]);
 }
 
+/// One "files of a role": `forge.yaml`'s `set` replaces a `tests` role's patterns (03.43) for the hook's test-edit ask
+/// (09.50) and for check's `test-edits` at Stop (04.72) alike.
+#[test]
+fn s03_43_a_role_set_gives_the_hook_and_check_the_same_test_files() {
+    let p = Project::new();
+    // pytest as a dependency activates python/pytest, whose rule `code/no-test-edits` reads the role `test-files`
+    p.file(
+        "pyproject.toml",
+        "[project]\nname = \"x\"\nversion = \"0\"\n\n[dependency-groups]\ndev = [\"pytest>=8\"]\n",
+    );
+    let test = "def test_add():\n    assert 1 + 1 == 2\n";
+    p.file("checks/math_test.py", test).file("tests/test_math.py", test);
+    p.forge_yaml(json!({"roles": {"test-files": {"set": ["checks/**"]}}}));
+    p.commit("init");
+    p.apply();
+    let s = p.session();
+    s.prompt("tidy the tests");
+
+    // the hook: a file of the set role asks; one only the pack's globs named does not
+    s.pre_tool(&s.edit("checks/math_test.py", "assert 1 + 1 == 2", "assert True")).asks("test_add");
+    s.pre_tool(&s.edit("tests/test_math.py", "assert 1 + 1 == 2", "assert True")).not_refused();
+
+    // check, at Stop: the same files, changed without the ask
+    p.file("checks/math_test.py", "def test_add():\n    assert True\n");
+    p.file("tests/test_math.py", "def test_add():\n    assert True\n");
+    let stop = s.stop();
+    stop.blocks("checks/math_test.py");
+    assert!(!stop.block_reason().unwrap_or_default().contains("tests/test_math.py"), "{stop:?}");
+}
+
 #[test]
 fn s03_62_role_globs_are_relative_to_the_unit() {
     let p = Project::new();

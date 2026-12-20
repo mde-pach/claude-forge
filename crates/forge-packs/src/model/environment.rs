@@ -69,15 +69,10 @@ impl Environment {
     /// holds packages hoisted from the unit.
     pub fn default_dir(&self) -> Option<&str> {
         self.find.iter().find_map(|w| match w {
-            Way::Dir { path, .. } if !is_pattern(path) => Some(path.as_str()),
+            Way::Dir { path, .. } if !forge_core::glob::has_wildcard(path) => Some(path.as_str()),
             _ => None,
         })
     }
-}
-
-/// Whether a `dir` way's path is a pattern of folder names (`*`, `?`, `[`).
-pub fn is_pattern(path: &str) -> bool {
-    path.contains(['*', '?', '['])
 }
 
 /// What installs a rule test project's packages (04.83).

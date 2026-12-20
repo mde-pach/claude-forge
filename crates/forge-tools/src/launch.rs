@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 use std::os::unix::fs::MetadataExt;
 use std::path::Path;
 
-use forge_core::glob::{Dialect, Glob};
+use forge_core::glob::{expand, has_wildcard};
 use forge_packs::model::support::Tool;
 use serde::{Deserialize, Serialize};
 
@@ -121,8 +121,9 @@ fn flagged(spec: &Tool, resolved: &ResolvedTool, word: &str) -> Option<(String, 
     Some((flag.to_owned(), items.iter().flat_map(|i| [flag.to_owned(), i.clone()]).collect()))
 }
 
-/// The identities (path, size, modification time) of `kept`: each path, and for a glob (a wildcard in its last
-/// segment) its directory and the files it matches; an absent path counts as absent.
+/// The identities (path, size, modification time) of `kept` (absolute paths): each path, an absent one counted as
+/// absent, and for a glob the files on this machine it matches ([`forge_core::glob::expand`], hidden names too, as
+/// launch candidates are matched, 06.123).
 pub fn identities<S: AsRef<str>>(kept: &[S]) -> String {
     let id = |p: &Path| {
         std::fs::metadata(p)
@@ -130,23 +131,13 @@ pub fn identities<S: AsRef<str>>(kept: &[S]) -> String {
             .unwrap_or_else(|_| format!("{}:-", p.display()))
     };
     let mut out = Vec::new();
-    for k in kept {
-        let path = Path::new(k.as_ref());
-        let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
-        let (Some(dir), true) = (path.parent(), name.contains(['*', '?', '['])) else {
-            out.push(id(path));
-            continue;
-        };
-        out.push(id(dir));
-        let Ok(glob) = Glob::new(name, Dialect::FILES) else { continue };
-        let mut names: Vec<_> = std::fs::read_dir(dir).into_iter().flatten().flatten().map(|e| e.path()).collect();
-        names.sort();
-        out.extend(
-            names
-                .iter()
-                .filter(|p| p.file_name().and_then(|n| n.to_str()).is_some_and(|n| glob.is_match(n)))
-                .map(|p| id(p)),
-        );
+    for k in kept.iter().map(AsRef::as_ref) {
+        if has_wildcard(k) {
+            out.push(format!("{k}:"));
+            out.extend(expand(Path::new("/"), k).iter().map(|p| id(p)));
+        } else {
+            out.push(id(Path::new(k)));
+        }
     }
     out.join(",")
 }
@@ -170,10 +161,6 @@ impl Launches {
 
     /// The directory of the unit holding `rel` (repository-relative): the deepest unit directory it is in.
     pub fn unit_of(&self, rel: &str) -> &str {
-        self.units
-            .iter()
-            .filter(|d| d.is_empty() || rel == d.as_str() || rel.starts_with(&format!("{d}/")))
-            .max_by_key(|d| d.len())
-            .map_or("", String::as_str)
+        forge_core::relpath::deepest(&self.units, rel).map_or("", String::as_str)
     }
 }

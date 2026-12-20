@@ -3,8 +3,8 @@
 
 use std::collections::BTreeSet;
 
-use forge_check::catalogue::dir_of;
 use forge_core::output::{Note, NoteKind};
+use forge_core::relpath::dir_of;
 
 use super::Live;
 use crate::catalogue::{Here, active, given_text};

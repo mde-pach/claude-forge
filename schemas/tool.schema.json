@@ -2031,8 +2031,7 @@
           "items": {
             "type": "string"
           },
-          "description": "File names (`top`, `cannot`).",
-          "default": []
+          "description": "File names (`top`, `cannot`)."
         },
         "each": {
           "$ref": "#/$defs/ReaderEach",
@@ -3497,8 +3496,7 @@
           "items": {
             "type": "string"
           },
-          "description": "Root files whose presence makes it hold.",
-          "default": []
+          "description": "Root files whose presence makes it hold."
         },
         "exts": {
           "type": "array",

@@ -8,7 +8,7 @@ use schemars::{JsonSchema, Schema, SchemaGenerator};
 use serde::{Deserialize, Deserializer};
 
 use crate::model::items::{BaseRef, Phase};
-use crate::model::values::{Pattern, Template, True};
+use crate::model::values::{FilePatterns, Pattern, Template, True};
 
 /// A `files` enforcement: `says`, `phase`, `base` and exactly one form.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
@@ -36,6 +36,41 @@ pub enum FilesForm {
     Forbidden(Forbidden),
     /// A new name needs related files.
     Related(Related),
+}
+
+impl FilesCheck {
+    /// Every file-pattern list it writes, with its JSON pointer in the enforcement: the loader refuses a role
+    /// none of them may name that is not loaded.
+    pub fn patterns(&self) -> Vec<(String, &FilePatterns)> {
+        fn set<'a>(out: &mut Vec<(String, &'a FilePatterns)>, at: String, s: &'a FileSet) {
+            out.extend(s.set.files.as_ref().map(|f| (format!("{at}/files"), f)));
+            for (i, any) in s.any.iter().flatten().enumerate() {
+                set(out, format!("{at}/any/{i}"), any);
+            }
+        }
+        let mut out = Vec::new();
+        match &self.form {
+            FilesForm::Pair(p) => {
+                p.changed.iter().for_each(|s| set(&mut out, "/pair/changed".into(), s));
+                for (field, sets) in [("needs", &p.needs), ("if", &p.if_)] {
+                    for (i, s) in sets.iter().flatten().enumerate() {
+                        set(&mut out, format!("/pair/{field}/{i}"), s);
+                    }
+                }
+            }
+            FilesForm::Immutable(s) => out.extend(s.files.as_ref().map(|f| ("/immutable/files".to_owned(), f))),
+            FilesForm::Forbidden(f) => {
+                out.extend(f.files.as_ref().map(|x| ("/forbidden/files".to_owned(), x)));
+                out.extend(f.depends_on.as_ref().map(|x| ("/forbidden/depends_on".to_owned(), x)));
+            }
+            FilesForm::Related(r) => {
+                out.extend(r.files.as_ref().map(|x| ("/related/files".to_owned(), x)));
+                out.extend(r.named.as_ref().map(|x| ("/related/named".to_owned(), x)));
+                out.extend(r.related.files.as_ref().map(|x| ("/related/related/files".to_owned(), x)));
+            }
+        }
+        out
+    }
 }
 
 impl FilesForm {
@@ -296,7 +331,7 @@ impl Block {
 pub struct Selection {
     /// Globs and `@role`s, unit-relative (`/glob` anchored at the root, `!` excludes, `{dir}` a group's
     /// directory); absent: the rule's files.
-    pub files: Option<Vec<String>>,
+    pub files: Option<FilePatterns>,
     /// Name globs the files also match.
     pub matching: Option<Matching>,
     /// A content test the files pass.
@@ -381,7 +416,7 @@ pub struct Companion {
 #[serde(deny_unknown_fields)]
 pub struct Forbidden {
     /// Globs and `@role`s; absent: the rule's files.
-    pub files: Option<Vec<String>>,
+    pub files: Option<FilePatterns>,
     /// A content test.
     pub content: Option<Content>,
     /// A git attribute (`name` or `name=value`) the files have; `!` before it: they do not have it.
@@ -395,7 +430,7 @@ pub struct Forbidden {
     /// Where a finding is placed; absent: at the file.
     pub at: Option<Placement>,
     /// Files whose change asks the set's files below their directory.
-    pub depends_on: Option<Vec<String>>,
+    pub depends_on: Option<FilePatterns>,
 }
 
 /// A copy's name and its original's.
@@ -425,9 +460,9 @@ pub enum Placement {
 #[serde(deny_unknown_fields)]
 pub struct Related {
     /// Globs and `@role`s; absent: the rule's files.
-    pub files: Option<Vec<String>>,
+    pub files: Option<FilePatterns>,
     /// Name globs.
-    pub named: Option<Vec<String>>,
+    pub named: Option<FilePatterns>,
     /// How names are read.
     pub names: Names,
     /// The related files.
@@ -474,7 +509,7 @@ pub struct RelatedFiles {
     /// Path templates.
     pub templates: Option<Vec<String>>,
     /// Globs of the files `same` compares.
-    pub files: Option<Vec<String>>,
+    pub files: Option<FilePatterns>,
     /// A template whose value the related files share.
     pub same: Option<String>,
 }

@@ -4,7 +4,7 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use forge_core::glob::{Dialect, Globs};
+use forge_core::glob::Glob;
 use forge_core::ids::ToolId;
 use forge_core::output::{Finding, Note, NoteKind};
 use forge_tools::OpCall;
@@ -187,15 +187,13 @@ fn reader_files(job: &Job<'_>, reader: Option<&Reader>, given: &[String]) -> (Ve
         }
     };
     let name = |f: &str| f.rsplit('/').next().unwrap_or(f).to_owned();
-    let globs = |pats: &[String]| Globs::new(pats, Dialect::FILES).unwrap_or_default();
-    let names = globs(&r.names);
-    let cannot: Vec<(Globs, &str)> = r.cannot.iter().map(|c| (globs(&c.names), c.says.as_str())).collect();
+    let any = |globs: &[Glob], f: &str| globs.iter().any(|g| g.is_match(&name(f)));
     let mut notes = Vec::new();
     let files = pool
         .into_iter()
-        .filter(|f| r.names.is_empty() || names.is_match(&name(f)))
+        .filter(|f| r.names.is_empty() || any(&r.names, f))
         .filter(|f| {
-            let Some((_, says)) = cannot.iter().find(|(g, _)| g.is_match(&name(f))) else {
+            let Some(says) = r.cannot.iter().find(|c| any(&c.names, f)).map(|c| &c.says) else {
                 return true;
             };
             let text = forge_core::template::fill(says, &[("file", &job.unit.relative(f))]);

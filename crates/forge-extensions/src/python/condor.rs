@@ -211,7 +211,7 @@ fn is_source(f: &str) -> bool {
 /// copy, or from an empty file when the base has none (an added file), as `--shadow-file` arguments.
 fn shadows(call: &Call<'_>, change: &Change, skip: &[String]) -> Result<Vec<String>, ExtError> {
     let empty = call.req.tmp.join("condor-empty");
-    let skipped = |f: &str| skip.iter().any(|d| f.starts_with(&format!("{d}/")));
+    let skipped = |f: &str| skip.iter().any(|d| forge_core::relpath::under(d, f));
     // a changed file still there is the unit's when the unit lists it; a deleted one is taken as the base had it
     let ours = |f: &String| !change.existing.contains(f) || call.req.listing.contains(f);
     let mut out = Vec::new();

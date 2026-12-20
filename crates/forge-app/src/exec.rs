@@ -80,7 +80,7 @@ fn make(ctx: &Context<'_>, tool: &str, rel: &str) -> Option<(Vec<String>, String
     crate::check::checking(ctx, &loaded, NetPolicy::Allowed, |c| {
         let units = c.plan.facts().units();
         let dirs: Vec<String> = units.all().iter().map(|u| u.dir().to_owned()).collect();
-        let dir = units.get(units.owning(rel)).dir().to_owned();
+        let dir = units.get(units.of_path(rel)).dir().to_owned();
         let unit = c.units.at(&dir);
         let resolved = ToolTable::new().resolve(c.resolver, unit, &id).clone().ok()?;
         let spec = c.resolver.specs().get(&resolved.tool)?;

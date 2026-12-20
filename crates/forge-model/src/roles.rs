@@ -11,7 +11,7 @@ mod source;
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use forge_core::glob::{Dialect, Glob};
+use forge_core::glob::{Dialect, Glob, list_matches};
 use forge_packs::ids::RoleName;
 use forge_packs::model::project::RoleChange;
 use forge_packs::model::support::{RoleAnchor, RoleMarker};
@@ -53,12 +53,11 @@ pub struct RolePattern {
     /// Whether it adds or removes.
     pub polarity: Polarity,
     /// The glob, without its `!`.
-    pub glob: String,
+    pub glob: Glob,
     /// What the glob is relative to (03.62): the role's `in` for its own globs, else the repository root.
     pub anchor: RoleAnchor,
     /// Where it comes from.
     pub source: PatternSource,
-    compiled: Glob,
 }
 
 /// A role as this repository has it.
@@ -94,22 +93,16 @@ impl EffectiveRole {
     /// Whether the repository path `path` is one of its files: a unit-relative glob is matched against the path
     /// within the deepest unit holding it (03.62).
     pub fn matches(&self, files: &RepoFiles, units: &Units, path: &str) -> bool {
-        let unit = units.get(units.of_path(path));
-        let dir = unit.dir();
-        let within = if dir.is_empty() { path } else { &path[dir.len() + 1..] };
-        let hit = |p: Polarity| {
-            self.patterns.iter().any(|r| {
-                r.polarity == p
-                    && match r.anchor {
-                        RoleAnchor::Repository => r.compiled.is_match(path) && files.reaches(&r.glob, path),
-                        RoleAnchor::Unit if dir.is_empty() => r.compiled.is_match(path) && files.reaches(&r.glob, path),
-                        RoleAnchor::Unit => {
-                            r.compiled.is_match(within) && files.reaches(&format!("{dir}/{}", r.glob), path)
-                        }
-                    }
-            })
-        };
-        hit(Polarity::Include) && !hit(Polarity::Exclude)
+        let dir = units.get(units.of_path(path)).dir();
+        let within = forge_core::relpath::within(dir, path).unwrap_or(path);
+        list_matches(
+            &self.patterns,
+            |r| r.polarity,
+            |r| match r.anchor {
+                RoleAnchor::Repository => files.hits(&r.glob, "", path),
+                RoleAnchor::Unit => files.hits(&r.glob, dir, within),
+            },
+        )
     }
 }
 
@@ -196,8 +189,8 @@ impl Roles {
                         None => (Polarity::Include, g),
                     };
                     // A pattern a tool's config gave may not compile: it is said under the role (03.47).
-                    let compiled = Glob::new(&glob, Dialect::FILES).map_err(|e| notes.push(e.to_string())).ok()?;
-                    Some(RolePattern { polarity, glob, anchor, source, compiled })
+                    let glob = Glob::new(&glob, Dialect::FILES).map_err(|e| notes.push(e.to_string())).ok()?;
+                    Some(RolePattern { polarity, glob, anchor, source })
                 })
                 .collect();
             roles.insert(

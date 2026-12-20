@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 
-use forge_core::glob::{Dialect, Glob};
+use forge_core::glob::Glob;
 use forge_core::keypath::Segments;
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -165,7 +165,8 @@ pub struct Effective {
 #[schemars(rename = "AppliesSources")]
 pub struct Sources {
     /// Globs of the sources.
-    pub files: Vec<String>,
+    #[schemars(with = "Vec<String>")]
+    pub files: Vec<Glob>,
     /// Top-level files that rule it out.
     pub without: Vec<String>,
 }
@@ -189,11 +190,9 @@ impl Applies {
     /// `sources` are, or the unit depends on its package (`depends(ecosystem, package)`).
     pub fn applies(&self, files: &[String], depends: impl Fn(&str, &str) -> bool) -> bool {
         let top = |name: &str| files.iter().any(|f| f == name);
-        let globbed = |g: &str| Glob::new(g, Dialect::FILES).is_ok_and(|g| files.iter().any(|f| g.is_match(f)));
-        let sources = self
-            .sources
-            .as_ref()
-            .is_some_and(|s| s.files.iter().any(|g| globbed(g)) && !s.without.iter().any(|f| top(f)));
+        let globbed = |g: &Glob| files.iter().any(|f| g.is_match(f));
+        let sources =
+            self.sources.as_ref().is_some_and(|s| s.files.iter().any(globbed) && !s.without.iter().any(|f| top(f)));
         self.files.iter().any(|f| top(f)) || sources || self.deps.iter().any(|(eco, pkg)| depends(eco, pkg))
     }
 }

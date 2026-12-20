@@ -94,7 +94,9 @@
 ### Languages
 
 - **03.39** A file is of every language whose `files` globs match its name; a wildcard matches a hidden name too
-  (`*.yml` takes `.gitlab-ci.yml`).
+  (`*.yml` takes `.gitlab-ci.yml`). Where one of its languages serves (its `test-blocks`, 03.63), the most specific
+  that has it is taken: the one whose `parses` lists the file's extension, then the one with fewer `files` globs, then
+  by name (`a.tsx` is `tsx` before `typescript`).
 - **03.40** A file is parsed with the grammar of the language whose `parses` lists its extension.
 - **03.41** A language's `grammar` names a grammar the running Forge is built with; another is rejected.
 - **03.42** A language names at most one tool serving its types (chapter 06).
@@ -127,7 +129,7 @@
   value is taken against the unit's directory, then each unit's above it, the first existing one. A `dir` way finds
   the directory `path` in the unit, else in the nearest unit above it, holding `holds` when one is named: that file
   or folder, or for a pattern an entry it matches (a hidden one only where the pattern writes its `.`); a `path`
-  with `*`, `?` or `[` is a pattern of folder names (hidden ones too), each match tried in name order. A `file` way
+  with `*`, `?`, `[` or `{` is a pattern of folder names (hidden ones too), each match tried in name order. A `file` way
   finds the path written on the first line of the file `path` of the unit or a unit above it (relative to that
   file's directory). An `ask` way runs `run` in the unit's directory and finds the path on the first line it prints;
   a failure, an empty output, a missing program or a path that does not exist finds nothing. Where the ecosystem's
@@ -353,7 +355,9 @@ Value: `key` (a key path, chapter 04 Formats; a wildcard path gives the list of 
 
 Step: `{capture: regex}` (each match's first group, else the whole match, is an item; an item with no match is dropped), `{replace: [regex, text]}` (every match replaced; `$1` names a group), `{keep: regex}` (an item that does not match is invalid).
 
-Glob syntax everywhere: `**` spans directories, `*` and `?` one segment, `[0-9]` and `[!x]` one character, `{a,b}` alternatives, a leading `!` excludes.
+Glob syntax everywhere: `**` spans directories, `*` and `?` one segment, `[0-9]` and `[!x]` one character, `{a,b}` alternatives, a leading `!` excludes. A text holding `*`, `?`, `[` or `{` is a pattern; any other is a literal path. A glob ending in `/` matches a directory holding the file. A list of globs (and `@role`s where a list takes them) matches a path when one entry without `!` matches it and no `!` entry does, whatever their order. A glob that does not compile, or an `@role` naming no loaded role, is a load issue wherever it is written. A glob of repository files never matches a hidden name (a segment starting with `.`) through a wildcard: only a pattern writing the `.` does (03.15); globs of names (03.39) and of this machine's paths (03.67, 06.123, 06.151) match hidden names too.
+
+Repository paths: a path relative to a directory is joined to it with its `./` and empty segments dropped and `..` taken, never ending in `/`; an absolute path, or one leaving the repository, is no repository path. A directory holds every path at or below it (the repository root holds every path), and a path equal to a unit's directory is of that unit: a path's unit is the deepest unit at or above it.
 
 ### Engine data (`data/locks.yaml`, `data/comments.yaml`, `data/config-formats.yaml`, `data/hook-managers.yaml`, `data/test-blocks.yaml`)
 

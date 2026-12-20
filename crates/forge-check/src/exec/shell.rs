@@ -174,7 +174,7 @@ fn value(exec: &Exec<'_>, job: &Job<'_>, name: &str, files: &[String]) -> Result
         n => {
             if let Some(role) = n.strip_prefix("role:") {
                 let files = unit.roles.get(role).cloned().unwrap_or_default();
-                Some(quote(&files.iter().map(|f| unit.relative(f)).collect::<Vec<_>>().join("\n")))
+                Some(quote(&files.join("\n")))
             } else if let Some(fact) = n.strip_prefix("fact:") {
                 Some(quote(unit.facts.get(fact).map_or("", String::as_str)))
             } else if let Some(key) = n.strip_prefix("setting.") {

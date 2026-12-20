@@ -2,14 +2,13 @@
 //! fields"): command matchers, call matchers and behaviours, read once with their patterns compiled. How a matcher
 //! holds on a parsed command line is the guard's (forge-guard reads lines).
 
-use forge_core::glob::{Dialect, Globs};
-use forge_core::ids::RoleName;
 use indexmap::IndexMap;
 use regex::Regex;
 use schemars::JsonSchema;
 use serde::Deserialize;
 
 use super::items::Decision;
+use super::values::FilePatterns;
 use crate::wire::{OneOrMany, True};
 
 /// A name or value with `*` wildcards, matched whole.
@@ -212,32 +211,6 @@ impl TryFrom<MatcherFile> for CommandMatcher {
     }
 }
 
-/// The files part of a call matcher: globs and roles (04.123).
-#[derive(Debug, Clone)]
-pub struct Files {
-    /// The globs.
-    pub globs: Globs,
-    /// The roles (`@role`).
-    pub roles: Vec<RoleName>,
-}
-
-impl TryFrom<Vec<String>> for Files {
-    type Error = String;
-
-    fn try_from(list: Vec<String>) -> Result<Files, String> {
-        let mut globs = Vec::new();
-        let mut roles = Vec::new();
-        for (i, f) in list.iter().enumerate() {
-            match f.strip_prefix('@') {
-                Some(r) => roles.push(RoleName::parse(r).map_err(|e| format!("files/{i}: {e}"))?),
-                None => globs.push(f.as_str()),
-            }
-        }
-        let globs = Globs::new(&globs, Dialect::FILES).map_err(|e| format!("files: {e}"))?;
-        Ok(Files { globs, roles })
-    }
-}
-
 /// What a call matcher names.
 #[derive(Debug, Clone)]
 pub enum CallTarget {
@@ -254,8 +227,8 @@ pub enum CallTarget {
 pub struct CallMatcher {
     /// What it names.
     pub target: CallTarget,
-    /// The files the call names.
-    pub files: Option<Files>,
+    /// The files the call names (04.123).
+    pub files: Option<FilePatterns>,
 }
 
 /// `{tool}` or `{command}`, with optional `files`.
@@ -264,7 +237,7 @@ pub struct CallMatcher {
 struct CallFile {
     tool: Option<String>,
     command: Option<CommandMatcher>,
-    files: Option<Vec<String>>,
+    files: Option<FilePatterns>,
 }
 
 impl TryFrom<CallFile> for CallMatcher {
@@ -276,7 +249,7 @@ impl TryFrom<CallFile> for CallMatcher {
             (None, Some(c)) => CallTarget::Command(Box::new(c)),
             _ => return Err("a call matcher gives `tool` or `command`".into()),
         };
-        Ok(CallMatcher { target, files: w.files.map(Files::try_from).transpose()? })
+        Ok(CallMatcher { target, files: w.files })
     }
 }
 
@@ -329,6 +302,25 @@ pub struct Behaviour {
     pub reason: Option<String>,
     /// How long it stays quiet after deciding; `None`: never.
     pub quiet: Option<Quiet>,
+    /// Its kind is its `decides`, read as one kind (it has no `count`).
+    decides_counted: bool,
+}
+
+impl Behaviour {
+    /// Every call matcher's `files`, with its JSON pointer in the behaviour.
+    pub fn files(&self) -> impl Iterator<Item = (String, &FilePatterns)> {
+        let decides_counted = self.decides_counted;
+        let kinds = self.kinds.iter().enumerate().flat_map(move |(k, kind)| {
+            kind.calls.iter().enumerate().map(move |(i, m)| match decides_counted {
+                true => (format!("/behaviour/decides/{i}/files"), m),
+                false => (format!("/behaviour/count/{k}/calls/{i}/files"), m),
+            })
+        });
+        let reset = self.reset.iter().enumerate().map(|(i, m)| (format!("/behaviour/reset/{i}/files"), m));
+        let decides =
+            self.decides.iter().flatten().enumerate().map(|(i, m)| (format!("/behaviour/decides/{i}/files"), m));
+        kinds.chain(reset).chain(decides).filter_map(|(at, m)| Some((at, m.files.as_ref()?)))
+    }
 }
 
 #[derive(Deserialize, JsonSchema)]
@@ -364,10 +356,10 @@ enum QuietSession {
 
 impl From<BehaviourFile> for Behaviour {
     fn from(w: BehaviourFile) -> Behaviour {
-        let (kinds, decides) = match (w.count.filter(|k| !k.is_empty()), w.decides) {
-            (Some(kinds), decides) => (kinds, decides),
-            (None, Some(calls)) => (vec![Kind { name: "decides".into(), limit: Some(1), calls }], None),
-            (None, None) => (Vec::new(), None),
+        let (kinds, decides, decides_counted) = match (w.count.filter(|k| !k.is_empty()), w.decides) {
+            (Some(kinds), decides) => (kinds, decides, false),
+            (None, Some(calls)) => (vec![Kind { name: "decides".into(), limit: Some(1), calls }], None, true),
+            (None, None) => (Vec::new(), None, false),
         };
         Behaviour {
             kinds,
@@ -381,6 +373,7 @@ impl From<BehaviourFile> for Behaviour {
                 QuietFile::Seconds(s) => Quiet::Seconds(s),
                 QuietFile::Session(QuietSession::Session) => Quiet::Session,
             }),
+            decides_counted,
         }
     }
 }

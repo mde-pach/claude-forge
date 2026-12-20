@@ -5,6 +5,7 @@ use std::collections::BTreeSet;
 
 use ast_grep_config::RuleConfig;
 use ast_grep_language::SupportLang;
+use forge_core::relpath::{dir_of, under};
 use forge_packs::model::items::{Catalogue, Reach};
 
 use crate::exec::astgrep::{compile, grammar, hits};
@@ -63,11 +64,6 @@ impl EntryReader {
     }
 }
 
-/// The directory of a repository path (`""` at the root).
-pub fn dir_of(path: &str) -> &str {
-    path.rsplit_once('/').map_or("", |(d, _)| d)
-}
-
 fn segments(dir: &str) -> Vec<&str> {
     dir.split('/').filter(|s| !s.is_empty()).collect()
 }
@@ -77,10 +73,7 @@ fn segments(dir: &str) -> Vec<&str> {
 pub fn in_reach(reach: Reach, from: &str, path: &str) -> bool {
     match reach {
         Reach::Project => true,
-        Reach::Inherited => {
-            let (from, dir) = (segments(from), segments(dir_of(path)));
-            dir.len() <= from.len() && from.starts_with(&dir)
-        }
+        Reach::Inherited => under(dir_of(path), from),
     }
 }
 

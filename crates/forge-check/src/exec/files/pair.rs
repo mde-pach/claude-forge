@@ -5,7 +5,9 @@ use std::collections::BTreeMap;
 use forge_core::template::fill;
 use forge_packs::model::files::{Companion, FileSet, Group, Pair, Report, Selection};
 
-use super::sets::{Globs, Sel, dir_of, few, join, key_value};
+use forge_packs::model::values::{FilePattern, FilePatterns};
+
+use super::sets::{Globs, Sel, dir_of, few, join, key_value, path_of};
 use super::{Said, Tree};
 
 /// A group missing a need: its directory, its changed files, the value a need's key has now.
@@ -50,7 +52,7 @@ pub(super) fn pair(tree: &Tree<'_>, p: &Pair, says: &str) -> Result<Vec<Said>, S
 /// Whether a need is a set whose roles hold no files here: the pair then asserts nothing (04.58).
 fn unheld_role(tree: &Tree<'_>, needs: &[FileSet]) -> Result<bool, String> {
     for n in needs.iter().filter(|n| n.any.is_none() && n.key.is_none()) {
-        if !Sel::new(tree, &n.set, Some(""))?.holds_any() {
+        if !Sel::new(tree, &n.set, Some(""))?.holds_any(tree) {
             return Ok(true);
         }
     }
@@ -93,8 +95,9 @@ fn need(tree: &Tree<'_>, n: &FileSet, dir: Option<&str>) -> Result<(bool, Option
         return Ok((false, None));
     }
     if let Some(key) = &n.key {
-        let first = n.set.files.as_ref().and_then(|f| f.first()).cloned().unwrap_or_default();
-        let file = join("", &fill(&first, &[("dir", dir.unwrap_or_default())]));
+        let first = n.set.files.as_ref().and_then(|f| f.entries().first()).map(FilePattern::written);
+        let file = path_of(&first.unwrap_or_default(), &[("dir", dir.unwrap_or_default())])
+            .ok_or("a key's file names no repository path")?;
         let now = key_value(tree.now(&file).as_deref(), &file, key);
         let Some(was) = key_value(tree.base(&file).as_deref(), &file, key) else {
             return Ok((true, now));
@@ -112,7 +115,7 @@ fn need(tree: &Tree<'_>, n: &FileSet, dir: Option<&str>) -> Result<(bool, Option
 fn group_of(tree: &Tree<'_>, g: &Group, file: &str) -> Option<String> {
     let mut d = dir_of(file).to_owned();
     let found = loop {
-        if tree.exists(&join(&d, &g.nearest)) {
+        if join(&d, &g.nearest).is_some_and(|f| tree.exists(&f)) {
             break d;
         }
         if d.is_empty() {
@@ -121,7 +124,7 @@ fn group_of(tree: &Tree<'_>, g: &Group, file: &str) -> Option<String> {
         d = dir_of(&d).to_owned();
     };
     if let Some(u) = &g.unless
-        && tree.now(&join(&found, &g.nearest)).is_some_and(|t| u.is_match(&t))
+        && join(&found, &g.nearest).and_then(|f| tree.now(&f)).is_some_and(|t| u.is_match(&t))
     {
         return None;
     }
@@ -176,7 +179,7 @@ fn template_glob(t: &str) -> String {
 /// A pair of each file of `changed` and its companion (04.59).
 fn companion(tree: &Tree<'_>, side: &Selection, c: &Companion, says: &str) -> Result<Vec<Said>, String> {
     let sel = Sel::new(tree, side, None)?;
-    let globs = Globs::new(tree, &c.first.iter().map(|t| template_glob(t)).collect::<Vec<_>>())?;
+    let globs = Globs::new(&FilePatterns::parse(&c.first.iter().map(|t| template_glob(t)).collect::<Vec<_>>())?, None)?;
     // Every file of the set when a companion may have changed, else the changed ones.
     let every = tree.changed().iter().any(|f| globs.has(tree, f));
     let files: Vec<String> = if every {
@@ -187,7 +190,7 @@ fn companion(tree: &Tree<'_>, side: &Selection, c: &Companion, says: &str) -> Re
     let mut out = Vec::new();
     for f in files {
         let cands: Vec<String> =
-            c.first.iter().map(|t| join("", &fill(t, &[("file", &f), ("dir", dir_of(&f))]))).collect();
+            c.first.iter().filter_map(|t| path_of(t, &[("file", &f), ("dir", dir_of(&f))])).collect();
         let chosen = cands.iter().position(|x| tree.exists(x));
         // The change touched the pair: the file, its companion, or one that came before it.
         let upto = chosen.map_or(cands.len(), |i| i + 1);

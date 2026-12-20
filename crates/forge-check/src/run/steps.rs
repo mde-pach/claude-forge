@@ -6,6 +6,7 @@ use std::path::Path;
 use std::time::{Duration, Instant};
 
 use forge_core::ids::RuleId;
+use forge_core::relpath::join;
 use forge_model::ScopePath;
 use forge_packs::model::items::Action;
 use rayon::iter::{IntoParallelRefIterator as _, ParallelIterator as _};
@@ -146,7 +147,7 @@ impl<'c> Check<'_, '_, 'c> {
     /// that run apart is given its units' own files where its `files` action only reads them.
     fn share_runs(&self, exec: &Exec<'_>, planned: &mut [Planned<'c>], indices: &[usize]) {
         let units: Vec<String> = self.facts().units().all().iter().map(|u| u.dir().to_owned()).collect();
-        let under = |top: &str, d: &str| d != top && (top.is_empty() || d.starts_with(&format!("{top}/")));
+        let under = |top: &str, d: &str| d != top && forge_core::relpath::under(top, d);
         let mut by_rule: BTreeMap<(RuleId, Part), Vec<usize>> = BTreeMap::new();
         for &i in indices {
             let job = &planned[i].job;
@@ -193,11 +194,12 @@ impl<'c> Check<'_, '_, 'c> {
                         }
                     }
                     // an extension run as the leader sees each judged unit's files and roles as its own
+                    let below = forge_core::relpath::within(&top, &job.unit.dir).unwrap_or_default();
+                    let rebased = |fs: &[String]| fs.iter().filter_map(|f| join(below, f)).collect::<Vec<_>>();
                     for (role, fs) in &job.unit.roles {
-                        leader.roles.entry(role.clone()).or_default().extend(fs.iter().cloned());
+                        leader.roles.entry(role.clone()).or_default().extend(rebased(fs));
                     }
-                    let below = job.unit.dir.strip_prefix(&top).unwrap_or(&job.unit.dir).trim_start_matches('/');
-                    leader.listing.extend(job.unit.listing.iter().map(|f| format!("{below}/{f}")));
+                    leader.listing.extend(rebased(&job.unit.listing));
                 }
                 taken[group[0]] = true;
                 for &b in &group {

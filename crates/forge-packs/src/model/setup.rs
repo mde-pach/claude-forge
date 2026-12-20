@@ -69,7 +69,8 @@ pub struct IgnoreEdit {
     #[schemars(length(min = 1))]
     pub file: Vec<String>,
     /// One ignore file per file of this role; absent: one file of the unit.
-    pub per: Option<String>,
+    #[schemars(with = "Option<String>")]
+    pub per: Option<crate::ids::RoleName>,
     /// The comment line written before the patterns.
     pub header: String,
     /// The patterns.

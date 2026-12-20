@@ -54,7 +54,7 @@ pub(crate) fn check(call: &Call<'_>) -> Answer {
     let mut manifests = Vec::new();
     for d in dirs {
         for e in call.unit().entries(d)? {
-            let path = join(d, &e.name);
+            let Some(path) = join(d, &e.name) else { continue };
             if e.kind == EntryKind::File && is_manifest(call, &charts, &path)? {
                 manifests.push(path);
             }

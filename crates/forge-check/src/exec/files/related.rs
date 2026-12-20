@@ -5,7 +5,9 @@ use std::collections::BTreeSet;
 
 use forge_packs::model::files::{Related, RelatedRule};
 
-use super::sets::{Comments, Globs, dir_of, join, name_of};
+use forge_packs::model::values::FilePatterns;
+
+use super::sets::{Comments, Globs, dir_of, join, name_of, path_of};
 use super::{Said, Tree};
 
 /// The file name without its last extension.
@@ -20,7 +22,7 @@ fn module_of(tree: &Tree<'_>, path: &str, markers: &[String]) -> String {
     let mut d = dir_of(path).to_owned();
     let mut m = stem_of(path).to_owned();
     let mut top = String::new();
-    while !d.is_empty() && markers.iter().any(|k| tree.exists(&format!("{d}/{k}"))) {
+    while !d.is_empty() && markers.iter().filter_map(|k| join(&d, k)).any(|k| tree.exists(&k)) {
         if !top.is_empty() {
             m = format!("{top}/{m}");
         }
@@ -31,13 +33,12 @@ fn module_of(tree: &Tree<'_>, path: &str, markers: &[String]) -> String {
 }
 
 /// A template filled from `path`: `{file}`, `{dir}`, `{name}`, `{stem}`, `{module}`; empty segments collapsed.
-fn template(tree: &Tree<'_>, t: &str, path: &str, markers: &[String]) -> String {
+fn template(tree: &Tree<'_>, t: &str, path: &str, markers: &[String]) -> Option<String> {
     let module = if t.contains("{module}") { module_of(tree, path, markers) } else { String::new() };
-    let filled = forge_core::template::fill(
+    path_of(
         t,
         &[("file", path), ("dir", dir_of(path)), ("name", name_of(path)), ("stem", stem_of(path)), ("module", &module)],
-    );
-    join("", &filled)
+    )
 }
 
 /// Whether `name` is a word of `text` (not next to a letter, a digit or `_`).
@@ -55,9 +56,9 @@ pub(super) fn related(tree: &Tree<'_>, t: &Related, says: &str) -> Result<Vec<Sa
         tree,
         t,
         says,
-        files: Globs::new(tree, t.files.as_deref().unwrap_or_default())?,
-        named: Globs::new(tree, t.named.as_deref().unwrap_or_default())?,
-        same: Globs::new(tree, t.related.files.as_deref().unwrap_or_default())?,
+        files: t.files.as_ref().map(|f| Globs::new(f, None)).transpose()?,
+        named: t.named.as_ref().map(|f| Globs::new(f, None)).transpose()?,
+        same: Globs::new(t.related.files.as_ref().unwrap_or(&FilePatterns::default()), None)?,
         comments: if t.comments.is_some() { Comments::of(tree) } else { Comments::default() },
         project: tree.project(),
     };
@@ -83,8 +84,8 @@ struct Check<'r, 'a> {
     tree: &'r Tree<'a>,
     t: &'r Related,
     says: &'r str,
-    files: Globs,
-    named: Globs,
+    files: Option<Globs>,
+    named: Option<Globs>,
     /// The files `same` compares.
     same: Globs,
     comments: Comments<'a>,
@@ -92,14 +93,17 @@ struct Check<'r, 'a> {
 }
 
 impl Check<'_, '_> {
-    fn template(&self, template_: &str, path: &str) -> String {
+    fn template(&self, template_: &str, path: &str) -> Option<String> {
         template(self.tree, template_, path, self.t.package.as_deref().unwrap_or_default())
     }
 
     /// Whether the check judges a file: one of its `files` (else in scope) whose name is one of `named`.
     fn in_set(&self, f: &str) -> bool {
-        let by_files = if self.t.files.is_some() { self.files.has(self.tree, f) } else { self.tree.in_scope(f) };
-        let by_name = self.t.named.as_deref().is_none_or(<[String]>::is_empty) || self.named.has(self.tree, name_of(f));
+        let by_files = match &self.files {
+            Some(files) => files.has(self.tree, f),
+            None => self.tree.in_scope(f),
+        };
+        let by_name = self.named.as_ref().is_none_or(|n| n.has(self.tree, name_of(f)));
         by_files && by_name
     }
 
@@ -111,16 +115,22 @@ impl Check<'_, '_> {
     /// A file's related files: the project's files with the same key, or its templates filled.
     fn related_of(&self, f: &str) -> Vec<String> {
         let Some(key) = &self.t.related.same else {
-            return self.t.related.templates.iter().flatten().map(|x| self.template(x, f)).collect();
+            return self.t.related.templates.iter().flatten().filter_map(|x| self.template(x, f)).collect();
         };
-        let mine = self.template(key, f);
-        let same = |x: &&String| self.same.has(self.tree, x) && x.as_str() != f && self.template(key, x) == mine;
+        let Some(mine) = self.template(key, f) else {
+            return Vec::new();
+        };
+        let same = |x: &&String| {
+            self.same.has(self.tree, x) && x.as_str() != f && self.template(key, x).as_ref() == Some(&mine)
+        };
         self.project.iter().filter(same).cloned().collect()
     }
 
     /// The file's mention (`m` filled) in one of its related files: each name is reported when none has it.
     fn mention(&self, f: &str, m: &str, related: &[String], names: Vec<(String, u32)>) -> Vec<Said> {
-        let mine = self.template(m, f);
+        let Some(mine) = self.template(m, f) else {
+            return Vec::new();
+        };
         let Some(first) = related.first().filter(|first| self.established(f, m, first)) else {
             return Vec::new();
         };
@@ -147,7 +157,8 @@ impl Check<'_, '_> {
         };
         let declares = |g: &String| self.tree.now(g).is_some_and(|x| !self.t.names.names(&x, None).is_empty());
         let sibling = |g: &&String| *g != f && dir_of(g) == dir_of(f) && self.in_set(g);
-        self.project.iter().filter(sibling).any(|g| has_word(&text, &self.template(m, g)) && declares(g))
+        let named = |g: &String| self.template(m, g).is_some_and(|t| has_word(&text, &t));
+        self.project.iter().filter(sibling).any(|g| named(g) && declares(g))
     }
 
     /// Every name in each related file there: one finding per file that lacks some.
@@ -189,13 +200,9 @@ pub(crate) fn files_via(
             continue;
         };
         for t in &rule.related {
-            let filled = join(
-                "",
-                &forge_core::template::fill(
-                    t,
-                    &[("file", rel.as_str()), ("dir", dir_of(&rel)), ("name", name_of(&rel)), ("stem", stem_of(&rel))],
-                ),
-            );
+            let vars =
+                [("file", rel.as_str()), ("dir", dir_of(&rel)), ("name", name_of(&rel)), ("stem", stem_of(&rel))];
+            let Some(filled) = path_of(t, &vars) else { continue };
             if forge_core::glob::has_wildcard(&filled) {
                 if let Ok(g) = Glob::new(&filled, Dialect::FILES) {
                     out.extend(unit.listing.iter().filter(|p| g.is_match(p)).map(|p| unit.repo_path(p)));

@@ -11,13 +11,13 @@ use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use forge_core::glob::{Dialect, Glob, Hidden};
+use forge_core::glob::{Dialect, Glob, expand, has_wildcard};
 use forge_core::world::World;
 use forge_core::world::proc::Invocation;
 use forge_model::{FactValue, Judge, ProjectFacts, Truth, UnitId};
 use forge_packs::ids::EcosystemId;
 use forge_packs::model::ecosystem::{Ecosystem, EnvEntry};
-use forge_packs::model::environment::{AskInputs, Otherwise, Way, is_pattern};
+use forge_packs::model::environment::{AskInputs, Otherwise, Way};
 use forge_sdk::ecosystem::{ProbeInput, Probed};
 use forge_sdk::files::FileView;
 use forge_sdk::tools::NoTools;
@@ -216,22 +216,15 @@ impl Finder<'_, '_> {
     fn way_read(&self, unit: UnitId, way: &Way) -> Vec<(PathBuf, String)> {
         let holding = |p: &Path, holds: &Option<String>| p.is_dir() && holds.as_ref().is_none_or(|h| holds_entry(p, h));
         match way {
-            Way::Dir { path, holds } if is_pattern(path) => {
+            Way::Dir { path, holds } if has_wildcard(path) => {
                 // a folder is known by what it holds, whatever its name: hidden ones (`.venv`) too
-                let Ok(glob) = Glob::new(path, Dialect { hidden: Hidden::Matched }) else { return Vec::new() };
+                let named = |p: PathBuf| {
+                    let name = p.file_name()?.to_string_lossy().into_owned();
+                    Some((p, name))
+                };
                 self.up(unit)
                     .into_iter()
-                    .flat_map(|d| {
-                        let mut names: Vec<String> = std::fs::read_dir(&d)
-                            .into_iter()
-                            .flatten()
-                            .flatten()
-                            .filter_map(|e| e.file_name().into_string().ok())
-                            .filter(|n| glob.is_match(n))
-                            .collect();
-                        names.sort();
-                        names.into_iter().map(move |n| (d.join(&n), n))
-                    })
+                    .flat_map(|d| expand(&d, path).into_iter().filter_map(named))
                     .filter(|(p, _)| holding(p, holds))
                     .collect()
             }
@@ -369,7 +362,7 @@ impl Finder<'_, '_> {
 /// Whether `dir` holds the entry `holds` names (03.67): that file or folder, or for a pattern any entry it matches,
 /// a hidden one only where the pattern writes the `.`.
 fn holds_entry(dir: &Path, holds: &str) -> bool {
-    if !is_pattern(holds) {
+    if !has_wildcard(holds) {
         return dir.join(holds).exists();
     }
     let Ok(glob) = Glob::new(holds, Dialect::FILES) else { return false };

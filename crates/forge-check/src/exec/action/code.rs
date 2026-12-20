@@ -109,11 +109,7 @@ fn request(
             data.insert(name.clone(), Value::Object(d.entries.clone().into_iter().collect()));
         }
     }
-    let roles = declared
-        .roles
-        .iter()
-        .filter_map(|r| unit.roles.get(r).map(|fs| (r.clone(), fs.iter().map(|f| unit.relative(f)).collect())))
-        .collect();
+    let roles = declared.roles.iter().filter_map(|r| unit.roles.get(r).map(|fs| (r.clone(), fs.clone()))).collect();
     let tools = declared
         .tools
         .iter()

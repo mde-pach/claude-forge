@@ -43,7 +43,8 @@ impl Keys {
 #[serde(deny_unknown_fields)]
 pub struct KeysFile {
     /// The glob or path.
-    pub file: String,
+    #[schemars(with = "String")]
+    pub file: forge_core::glob::Glob,
     /// Its format; absent: the `config-formats` data's.
     pub format: Option<DataFormat>,
     /// The table holding the settings, a key path (an INI file's section is its one name).

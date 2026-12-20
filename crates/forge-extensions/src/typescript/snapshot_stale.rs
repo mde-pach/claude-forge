@@ -92,7 +92,7 @@ fn importers<'s>(
     Ok(regex!(r#"(?:from|require\(|import\()\s*["'](\.[^"']*)["']"#)
         .captures_iter(&text)
         .filter_map(|c| {
-            let s = stem(&forge_core::relpath::normalize_rel(&join(dir, &c[1]))?);
+            let s = stem(&join(dir, &c[1])?);
             by_stem.get(&s).or_else(|| by_stem.get(&format!("{s}/index"))).copied()
         })
         .collect())

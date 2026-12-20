@@ -1,13 +1,13 @@
 //! What the forms share (04.57, 04.64): file sets (globs, `@role`, `!`, narrowed by `matching` and `content`), what
 //! counts as a change of a file (`compare`), blocks of lines, path templates and the texts' placeholders.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
-use forge_core::glob::{Dialect, Glob};
+use forge_core::glob::Polarity;
 use forge_core::keypath::KeyPath;
 use forge_packs::model::data::EngineData;
 use forge_packs::model::files::{BlockEnd, Compare, Content, Matching, Selection};
-use forge_packs::model::values::DataFormat;
+use forge_packs::model::values::{Anchor, DataFormat, FilePattern, FilePatterns};
 use serde_json::Value;
 
 use super::Tree;
@@ -19,61 +19,56 @@ pub(super) fn name_of(p: &str) -> &str {
     p.rsplit_once('/').map_or(p, |(_, n)| n)
 }
 
-/// One entry of a glob list.
-#[derive(Debug)]
-enum Entry {
-    /// A glob over unit-relative paths.
-    Glob(Glob),
-    /// A glob anchored at the repository root (`/…`), over repository paths.
-    Anchored(Glob),
-    /// A role's files here, unit-relative, and whether its patterns name anything here.
-    Role(BTreeSet<String>, bool),
+/// A path template filled with `vars`, as a unit-relative path: an empty value is no segment (`{dir}/x` at the
+/// unit's top is `x`); `None` when it names no path in the repository.
+pub(super) fn path_of(template: &str, vars: &[(&str, &str)]) -> Option<String> {
+    template.split('/').try_fold(String::new(), |at, seg| join(&at, &forge_core::template::fill(seg, vars)))
 }
 
-/// A list of globs, `@role`s and `!` exclusions, over the unit's paths.
+/// A file-pattern list judged in the unit (04.7, 04.57): a glob over unit-relative paths, a `/` glob over
+/// repository paths, a role by its files here.
 #[derive(Debug, Default)]
-pub(super) struct Globs {
-    include: Vec<Entry>,
-    exclude: Vec<Entry>,
-}
+pub(super) struct Globs(FilePatterns);
 
 impl Globs {
-    pub(super) fn new(tree: &Tree<'_>, patterns: &[String]) -> Result<Globs, String> {
-        let mut out = Globs::default();
-        for p in patterns {
-            let (exclude, p) = match p.strip_prefix('!') {
-                Some(x) => (true, x),
-                None => (false, p.as_str()),
-            };
-            let entry = if let Some(role) = p.strip_prefix('@') {
-                Entry::Role(tree.role(role), tree.role_named(role))
-            } else if let Some(anchored) = p.strip_prefix('/') {
-                Entry::Anchored(Glob::new(anchored, Dialect::FILES).map_err(|e| e.to_string())?)
-            } else {
-                Entry::Glob(Glob::new(p, Dialect::FILES).map_err(|e| e.to_string())?)
-            };
-            if exclude { out.exclude.push(entry) } else { out.include.push(entry) }
-        }
-        Ok(out)
-    }
-
-    fn hit(entry: &Entry, tree: &Tree<'_>, path: &str) -> bool {
-        match entry {
-            Entry::Glob(g) => g.is_match(path),
-            Entry::Anchored(g) => g.is_match(&tree.repo(path)),
-            Entry::Role(files, _) => files.contains(path),
-        }
+    /// `patterns`, `{dir}` filled with a group's directory (`dir`).
+    pub(super) fn new(patterns: &FilePatterns, dir: Option<&str>) -> Result<Globs, String> {
+        let Some(d) = dir else {
+            return Ok(Globs(patterns.clone()));
+        };
+        let filled = patterns
+            .entries()
+            .iter()
+            .map(|e| match e {
+                FilePattern::Glob { polarity, anchor, glob } => {
+                    let bang = if *polarity == Polarity::Exclude { "!" } else { "" };
+                    let slash = if *anchor == Anchor::Repository { "/" } else { "" };
+                    let path = path_of(glob.as_str(), &[("dir", d)])
+                        .ok_or_else(|| format!("{} names no repository path in {d}", e.written()))?;
+                    Ok(format!("{bang}{slash}{path}"))
+                }
+                FilePattern::Role { .. } => Ok(e.written()),
+            })
+            .collect::<Result<Vec<String>, String>>()?;
+        FilePatterns::parse(&filled).map(Globs)
     }
 
     /// Whether an including entry can hold something here: a role whose patterns name nothing here holds nothing
     /// (04.58); one that names files that do not exist yet can.
-    pub(super) fn holds_any(&self) -> bool {
-        self.include.iter().any(|e| !matches!(e, Entry::Role(_, false)))
+    pub(super) fn holds_any(&self, tree: &Tree<'_>) -> bool {
+        self.0.entries().iter().any(|e| match e {
+            FilePattern::Glob { polarity, .. } => *polarity == Polarity::Include,
+            FilePattern::Role { polarity, role } => *polarity == Polarity::Include && tree.role_named(role.as_str()),
+        })
     }
 
-    /// Whether `path` (unit-relative) matches an entry and no `!` entry.
+    /// Whether `path` (unit-relative) matches the list.
     pub(super) fn has(&self, tree: &Tree<'_>, path: &str) -> bool {
-        self.include.iter().any(|e| Self::hit(e, tree, path)) && !self.exclude.iter().any(|e| Self::hit(e, tree, path))
+        self.0.is_match(|e| match e {
+            FilePattern::Glob { anchor: Anchor::Unit, glob, .. } => glob.is_match(path),
+            FilePattern::Glob { anchor: Anchor::Repository, glob, .. } => glob.is_match(&tree.repo(path)),
+            FilePattern::Role { role, .. } => tree.in_role(role.as_str(), path),
+        })
     }
 }
 
@@ -178,27 +173,22 @@ impl<'a> Sel<'a> {
         Ok(Sel {
             matching: s.matching.as_ref(),
             compare: s.compare.as_ref().map(|c| Lines::new(tree, c)),
-            ..Sel::of(tree, s.files.as_deref(), s.content.as_ref(), dir)?
+            ..Sel::of(s.files.as_ref(), s.content.as_ref(), dir)?
         })
     }
 
     /// A set of `files` (absent: the rule's files) and a content test.
     pub(super) fn of(
-        tree: &Tree<'_>,
-        files: Option<&[String]>,
+        files: Option<&FilePatterns>,
         content: Option<&'a Content>,
         dir: Option<&str>,
     ) -> Result<Sel<'a>, String> {
-        let files: Option<Vec<String>> = files.map(|fs| match dir {
-            Some(d) => fs.iter().map(|f| join("", &forge_core::template::fill(f, &[("dir", d)]))).collect(),
-            None => fs.to_vec(),
-        });
-        Ok(Sel { globs: files.map(|f| Globs::new(tree, &f)).transpose()?, matching: None, content, compare: None })
+        Ok(Sel { globs: files.map(|f| Globs::new(f, dir)).transpose()?, matching: None, content, compare: None })
     }
 
     /// Whether its globs hold anything here.
-    pub(super) fn holds_any(&self) -> bool {
-        self.globs.as_ref().is_some_and(Globs::holds_any)
+    pub(super) fn holds_any(&self, tree: &Tree<'_>) -> bool {
+        self.globs.as_ref().is_some_and(|g| g.holds_any(tree))
     }
 
     /// Whether `path` is in the set's globs (`in_scope` when it names none) and `matching`.

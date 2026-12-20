@@ -1,6 +1,7 @@
 //! The launch candidates of a tool's `serve` section (06.120, 06.123): one way each to obtain a file or command a
 //! server needs, checked when the tool file is loaded. The same types are the file's schema and the model.
 
+use forge_core::glob::Glob;
 use forge_core::ids::ToolId;
 use forge_core::version::Version;
 use indexmap::IndexMap;
@@ -418,7 +419,8 @@ pub struct McpLanguage {
     pub pack: Option<String>,
     /// Root files whose presence makes it hold.
     #[serde(default)]
-    pub files: Vec<String>,
+    #[schemars(with = "Vec<String>")]
+    pub files: Vec<Glob>,
     /// Its file extensions.
     pub exts: Vec<String>,
     /// A condition on the project's package.

@@ -182,7 +182,7 @@ fn lock_of<'l>(ranked: &[&'l Lock], manifest: &str, m: &Moments<'_>) -> Option<(
     let dir = dir_of(manifest);
     ranked.iter().filter(|l| l.manifest == name).find_map(|l| {
         l.files.iter().find_map(|file| {
-            let near = if dir.is_empty() { file.clone() } else { format!("{dir}/{file}") };
+            let near = forge_core::relpath::join(dir, file)?;
             [near, file.clone()].into_iter().find(|p| m.exists(p)).map(|p| (p, *l))
         })
     })

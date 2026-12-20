@@ -2,7 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use forge_core::glob::{Dialect, Glob};
+use forge_core::glob::Glob;
 use forge_core::keypath::Segments;
 use forge_packs::model::keys::{KeySet, KeysFile};
 use forge_packs::model::values::DataFormat;
@@ -16,7 +16,7 @@ use crate::change::Coverage;
 /// and whether it holds for `pick: first` without its table.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct Place {
-    pub(super) file: String,
+    pub(super) file: Glob,
     pub(super) format: Option<DataFormat>,
     pub(super) table: Option<Segments>,
     pub(super) always: bool,
@@ -29,14 +29,11 @@ impl Place {
 
     /// A path rather than a glob.
     pub(super) fn literal(&self) -> bool {
-        !forge_core::glob::has_wildcard(&self.file)
+        self.file.is_literal()
     }
 
     pub(super) fn matches(&self, unit_relative: &str) -> bool {
-        if self.literal() {
-            return self.file == unit_relative;
-        }
-        Glob::new(&self.file, Dialect::FILES).is_ok_and(|g| g.is_match(unit_relative))
+        self.file.is_match(unit_relative)
     }
 
     /// What `{table}` says: `tool.ruff.`, an INI file's `[pytest] ` (its section, the table's one key), or nothing.
@@ -95,7 +92,7 @@ impl Tree<'_> {
     }
 
     fn in_unit(&self, path: &str) -> bool {
-        self.job.unit.dir.is_empty() || path.starts_with(&format!("{}/", self.job.unit.dir))
+        forge_core::relpath::under(&self.job.unit.dir, path)
     }
 
     /// The format a file's name implies: the config-formats data by its name, else by `*.<extension>` (03.59).
@@ -135,24 +132,18 @@ impl Tree<'_> {
         if set.workspaces.is_none() {
             return self.enclosing_document(side, &set.file).into_iter().collect();
         }
-        let in_package = |d: &String| if d.is_empty() { set.file.clone() } else { format!("{d}/{}", set.file) };
-        self.job.unit.project.iter().map(in_package).filter_map(|f| self.document_at(side, &f)).collect()
+        let in_package = |d: &String| forge_core::relpath::join(d, &set.file);
+        self.job.unit.project.iter().filter_map(in_package).filter_map(|f| self.document_at(side, &f)).collect()
     }
 
     /// A file (unit-relative) parsed on `side` from the nearest directory holding it: the unit's own, else each
     /// directory above it up to the repository root (an `in-set` set read in a workspace member, from its project).
     fn enclosing_document(&self, side: Side, unit_relative: &str) -> Option<Value> {
-        let mut dir = self.job.unit.dir.clone();
-        loop {
-            let path = if dir.is_empty() { unit_relative.to_owned() } else { format!("{dir}/{unit_relative}") };
-            if let Some(text) = self.read(side, &path) {
-                return self.format_of(&path)?.parse(&text).ok();
-            }
-            if dir.is_empty() {
-                return None;
-            }
-            dir = dir.rsplit_once('/').map_or(String::new(), |(d, _)| d.to_owned());
-        }
+        forge_core::relpath::ancestors(&self.job.unit.dir).find_map(|dir| {
+            let path = forge_core::relpath::join(dir, unit_relative)?;
+            let text = self.read(side, &path)?;
+            Some(self.format_of(&path)?.parse(&text).ok())
+        })?
     }
 }
 

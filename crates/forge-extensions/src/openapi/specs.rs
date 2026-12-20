@@ -177,6 +177,6 @@ fn refs(dir: &str, text: &str) -> Vec<String> {
         .captures_iter(text)
         .map(|c| c[1].to_owned())
         .filter(|r| !r.contains("://"))
-        .filter_map(|r| forge_core::relpath::normalize_rel(&join(dir, &r)))
+        .filter_map(|r| join(dir, &r))
         .collect()
 }

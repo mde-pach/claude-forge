@@ -8,7 +8,9 @@ use forge_core::glob::{Dialect, Glob};
 use forge_packs::model::ecosystem::EcosystemIndex;
 
 use crate::error::FactsError;
-use crate::files::{RepoFiles, join};
+use forge_core::relpath::{ancestors, dir_of, join, under, within};
+
+use crate::files::RepoFiles;
 use forge_packs::model::workspace::Members;
 
 /// A unit, by its index in [`Units`]; the root is always the first.
@@ -79,8 +81,8 @@ impl Unit {
         &self.files
     }
 
-    /// The repository path of one of its files.
-    pub fn path_of(&self, rel: &str) -> String {
+    /// The repository path of a path relative to its directory (`None`: absolute, or above the repository).
+    pub fn path_of(&self, rel: &str) -> Option<String> {
         join(&self.dir, rel)
     }
 }
@@ -114,13 +116,12 @@ impl Units {
         &self.units[0]
     }
 
-    /// The deepest unit holding the repository path `path`.
+    /// The unit holding the repository path `path`: the deepest whose directory is at or above it (a unit's own
+    /// directory is that unit; every path is under the root).
     pub fn of_path(&self, path: &str) -> UnitId {
-        self.units
-            .iter()
-            .filter(|u| !u.dir.is_empty() && path.strip_prefix(u.dir.as_str()).is_some_and(|r| r.starts_with('/')))
-            .max_by_key(|u| u.dir.len())
-            .map_or(UnitId::ROOT, |u| u.id)
+        forge_core::relpath::deepest(self.units.iter().map(|u| u.dir.as_str()), path)
+            .and_then(|dir| self.of_dir(dir))
+            .unwrap_or(UnitId::ROOT)
     }
 
     /// The unit of a directory, if one is.
@@ -128,15 +129,10 @@ impl Units {
         self.units.iter().find(|u| u.dir == dir).map(|u| u.id)
     }
 
-    /// The unit of a directory, else the root.
-    pub fn owning(&self, dir: &str) -> UnitId {
-        self.of_dir(dir).unwrap_or(UnitId::ROOT)
-    }
-
     /// The unit holding `id`'s directory, one level up; `None` at the root.
     pub fn parent(&self, id: UnitId) -> Option<UnitId> {
         let dir = self.get(id).dir();
-        (!dir.is_empty()).then(|| self.of_path(dir))
+        (!dir.is_empty()).then(|| self.of_path(forge_core::relpath::dir_of(dir)))
     }
 
     /// The units of a repository with no package: the root alone, holding every file.
@@ -185,10 +181,10 @@ fn unit_dirs(eco: &EcosystemIndex, files: &RepoFiles) -> Result<Vec<(String, Opt
     let mut found: Vec<(String, Option<String>)> = Vec::new();
     for dir in candidates {
         let manifest = manifests.contains(dir);
-        let root = ancestors(dir).find(|a| roots.contains_key(*a)).unwrap_or("").to_owned();
-        let below = if root.is_empty() { dir } else { dir.strip_prefix(&format!("{root}/")).unwrap_or(dir) };
+        let root = ancestors(dir_of(dir)).find(|a| roots.contains_key(*a)).unwrap_or("").to_owned();
+        let below = within(&root, dir).unwrap_or(dir);
         // A declared directory without a manifest is a member only where no member above it was found.
-        let inside_member = || found.iter().any(|(d, r)| r.is_some() && dir.starts_with(&format!("{d}/")));
+        let inside_member = || found.iter().any(|(d, r)| r.is_some() && under(d, dir));
         match &roots[&root] {
             Some(decl) if decl.names(below) && (manifest || !inside_member()) => {
                 found.push((dir.to_owned(), Some(root)));
@@ -210,11 +206,10 @@ fn unit_dirs(eco: &EcosystemIndex, files: &RepoFiles) -> Result<Vec<(String, Opt
 /// project of its own, and a directory a declaration names is a member whether or not it holds a manifest (03.19).
 fn candidates<'f>(eco: &EcosystemIndex, files: &'f RepoFiles) -> (BTreeSet<&'f str>, Vec<&'f str>) {
     let skipped = |dir: &str| {
-        let mut prefix = String::new();
         !is_safe(dir)
-            || dir.split('/').any(|seg| {
-                prefix = join(&prefix, seg);
-                eco.workspace_skip.iter().any(|s| s == seg) || seg.starts_with('.') || files.is_vendored(&prefix)
+            || ancestors(dir).filter(|d| !d.is_empty()).any(|d| {
+                let seg = d.rsplit('/').next().unwrap_or(d);
+                eco.workspace_skip.iter().any(|s| s == seg) || seg.starts_with('.') || files.is_vendored(d)
             })
     };
     let mut manifests: BTreeSet<&str> = BTreeSet::new();
@@ -225,7 +220,7 @@ fn candidates<'f>(eco: &EcosystemIndex, files: &'f RepoFiles) -> (BTreeSet<&'f s
         {
             manifests.insert(dir);
         }
-        candidates.extend(ancestors(f).take_while(|a| !a.is_empty()));
+        candidates.extend(ancestors(dir_of(f)).take_while(|a| !a.is_empty()));
     }
     let mut ordered: Vec<&str> = candidates.into_iter().filter(|d| !skipped(d)).collect();
     ordered.sort_by_key(|d| (d.matches('/').count(), *d));
@@ -235,11 +230,6 @@ fn candidates<'f>(eco: &EcosystemIndex, files: &'f RepoFiles) -> (BTreeSet<&'f s
 fn is_safe(dir: &str) -> bool {
     !dir.is_empty()
         && dir.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'@' | b'+' | b'/' | b'-'))
-}
-
-/// The directories above `dir`, nearest first, then the root (`""`).
-fn ancestors(dir: &str) -> impl Iterator<Item = &str> {
-    dir.match_indices('/').map(|(i, _)| &dir[..i]).rev().chain(std::iter::once(""))
 }
 
 /// A project root's declared packages: globs relative to it, less its exclusions.
@@ -263,7 +253,8 @@ fn declared(members: &[Members], files: &RepoFiles, base: &str) -> Result<Option
     let mut exclude = Vec::new();
     let clean = |g: &str| g.trim_start_matches("./").trim_end_matches('/').to_owned();
     for m in members {
-        let Some(text) = files.text(&join(base, &m.file)) else {
+        let Some(file) = join(base, &m.file) else { continue };
+        let Some(text) = files.text(&file) else {
             continue;
         };
         let Ok(value) = m.format.parse(&text) else {
@@ -280,7 +271,7 @@ fn declared(members: &[Members], files: &RepoFiles, base: &str) -> Result<Option
                 None => (&mut include, clean(&g)),
             };
             let glob = Glob::new(&text, Dialect::FILES)
-                .map_err(|e| FactsError::Manifest { file: join(base, &m.file), message: e.to_string() })?;
+                .map_err(|e| FactsError::Manifest { file: file.clone(), message: e.to_string() })?;
             list.push(glob);
         }
     }

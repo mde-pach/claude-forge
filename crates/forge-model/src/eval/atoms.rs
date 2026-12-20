@@ -15,9 +15,10 @@ use crate::LineAnswer;
 use crate::deps::Dependency;
 use crate::doc;
 use crate::facts::FactValue;
-use crate::files::join;
 use crate::ports::Machine;
 use crate::units::{UnitId, UnitKind};
+use forge_core::glob::list_matches;
+use forge_core::relpath::join;
 
 impl<'a, 'c> Judge<'a, 'c> {
     /// The first file of `unit` that `globs` match (include and no exclude, reach and `dir/` rules), as a
@@ -25,9 +26,7 @@ impl<'a, 'c> Judge<'a, 'c> {
     fn first_file(&self, globs: &Globs, unit: UnitId, extra: &dyn Fn(&str) -> bool) -> Option<String> {
         let files = self.facts.files();
         let u = self.facts.units().get(unit);
-        let hit = |rel: &str, polarity: Polarity| {
-            globs.entries().iter().any(|e| e.polarity == polarity && files.hits(&e.glob, u.dir(), rel))
-        };
+        let hits = |rel: &str| list_matches(globs.entries(), |e| e.polarity, |e| files.hits(&e.glob, u.dir(), rel));
         let literal = globs
             .entries()
             .iter()
@@ -37,14 +36,10 @@ impl<'a, 'c> Judge<'a, 'c> {
             return globs
                 .entries()
                 .iter()
-                .map(|e| u.path_of(e.glob.as_str()))
+                .filter_map(|e| u.path_of(e.glob.as_str()))
                 .find(|p| files.contains(p) && self.facts.units().of_path(p) == unit && extra(p));
         }
-        u.files()
-            .iter()
-            .filter(|rel| hit(rel, Polarity::Include) && !hit(rel, Polarity::Exclude))
-            .map(|rel| u.path_of(rel))
-            .find(|p| extra(p))
+        u.files().iter().filter(|rel| hits(rel)).filter_map(|rel| u.path_of(rel)).find(|p| extra(p))
     }
 
     pub(super) fn atom(&self, atom: &'c Atom, unit: UnitId) -> (Truth, Seen) {
@@ -150,7 +145,7 @@ impl<'a, 'c> Judge<'a, 'c> {
     fn roles(&self, roles: &[RoleName], unit: UnitId) -> (Truth, Seen) {
         let facts = self.facts;
         let role_file = roles.iter().find_map(|name| {
-            let path = facts.role_files_in(name, unit).next()?.to_owned();
+            let path = facts.units().get(unit).path_of(facts.role_files_in(name, unit).next()?)?;
             Some(Seen::RoleFile { role: name.clone(), path })
         });
         hit(role_file, Seen::NoRoleFile)
@@ -166,7 +161,7 @@ impl<'a, 'c> Judge<'a, 'c> {
     ) -> (Truth, Seen) {
         let mut seen = Seen::NoFile;
         for u in places {
-            let path = join(self.facts.units().get(u).dir(), file);
+            let Some(path) = join(self.facts.units().get(u).dir(), file) else { continue };
             let Some(bytes) = machine.read_local(&path) else {
                 continue;
             };
@@ -184,7 +179,7 @@ impl<'a, 'c> Judge<'a, 'c> {
     fn key(&self, key: &KeyAtom, unit: UnitId) -> (Truth, Seen) {
         let mut first: Option<Seen> = None;
         for u in self.places(&key.places, unit) {
-            let path = join(self.facts.units().get(u).dir(), &key.file);
+            let Some(path) = join(self.facts.units().get(u).dir(), &key.file) else { continue };
             let Some(text) = self.facts.files().text(&path) else {
                 continue;
             };

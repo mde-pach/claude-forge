@@ -113,6 +113,11 @@ fn setup_step(a: &ws::Action, p: &str, (here, f): (&Here<'_>, &Found), ctx: &mut
         .or_else(|| a.ini.clone().map(SetupStep::Ini))
         .or_else(|| a.ignore.clone().map(SetupStep::Ignore))
         .or_else(|| a.delete.clone().map(SetupStep::Delete));
+    if let Some(SetupStep::Ignore(i)) = &edit
+        && let Some(role) = i.per.as_ref().filter(|r| !ctx.names.roles.contains(*r))
+    {
+        ctx.issues.error(file, ptr(p, "ignore/per"), format!("no role {role} is loaded"));
+    }
     if edit.is_some() {
         return edit;
     }

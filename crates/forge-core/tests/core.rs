@@ -2,7 +2,7 @@
 //! and editors (JSON(C), TOML, YAML, INI) and the line diff. The behaviour suite (crates/forge-tests) checks each
 //! through the binary once; these tables check the reading itself.
 
-use forge_core::glob::{Dialect, Glob, Globs, Hidden};
+use forge_core::glob::{Dialect, Glob, Globs};
 use forge_core::ini::{Ini, IniError};
 use forge_core::json_edit::JsonDoc;
 use forge_core::keypath::{self, KeyPath, Segments};
@@ -233,27 +233,118 @@ fn glob_files_dialect_misses(#[case] glob: &str, #[case] path: &str) {
     assert!(!Glob::new(glob, Dialect::FILES).expect("a glob").is_match(path), "{glob} on {path}");
 }
 
+/// Names and this machine's paths (03.39, 03.67, 06.123): a wildcard matches a hidden name too.
 #[test]
-fn glob_hidden_matched_reaches_hidden_segments() {
-    let d = Dialect { hidden: Hidden::Matched };
-    assert!(Glob::new("**/*.yml", d).expect("a glob").is_match(".github/ci.yml"));
+fn glob_names_dialect_matches_hidden_names() {
+    assert!(Glob::new("**/*.yml", Dialect::NAMES).expect("a glob").is_match(".github/ci.yml"));
+    assert!(Glob::new("*.yml", Dialect::NAMES).expect("a glob").is_match(".gitlab-ci.yml"));
+    assert!(!Glob::new("*.yml", Dialect::FILES).expect("a glob").is_match(".gitlab-ci.yml"));
 }
 
+/// Spec 03 Formats: a glob ending in `/` matches a directory holding the file, at every site, anchored or not.
 #[test]
-fn glob_anchored_and_directory_globs() {
+fn glob_ending_in_slash_matches_a_directory_holding_the_file() {
     let g = Glob::new("*.py", Dialect::FILES).expect("a glob").anchored("pkg");
     assert!(g.is_match("pkg/a.py") && !g.is_match("a.py") && !g.is_match("pkg/x/a.py"));
     assert_eq!(g.as_str(), "pkg/*.py");
     let dir = Glob::new("build/", Dialect::FILES).expect("a glob");
-    assert!(dir.matches_dir_of("build/out/a.o") && !dir.matches_dir_of("src/build.rs"));
+    assert!(dir.is_match("build/out/a.o") && !dir.is_match("src/build.rs") && !dir.is_match("build"));
+    assert!(Glob::new("**/gen/", Dialect::FILES).expect("a glob").is_match("src/gen/x/a.py"));
+    assert!(dir.anchored("pkg").is_match("pkg/build/a.o") && !dir.anchored("pkg").is_match("build/a.o"));
+    assert!(Globs::new(&["dist/"], Dialect::FILES).expect("globs").is_match("dist/app.js"));
 }
 
+/// The one match rule (03 Formats, 04.7): some including entry and no `!` entry, whatever the order.
+#[rstest]
+#[case::exclusion_after(&["**/*.py", "!tests/**"], "tests/test_a.py", false)]
+#[case::exclusion_first(&["!tests/**", "**/*.py"], "tests/test_a.py", false)]
+#[case::include_after_exclusion(&["!a/*", "a/b"], "a/b", false)]
+#[case::literal_after_exclusion(&["src/**", "!src/gen/**", "src/gen/keep.cfg"], "src/gen/keep.cfg", false)]
+#[case::included(&["**/*.py", "!tests/**"], "src/a.py", true)]
+#[case::not_included(&["**/*.py", "!tests/**"], "src/a.rs", false)]
+#[case::exclusions_only(&["!ci.yml"], "other.yml", false)]
+#[case::empty(&[], "a", false)]
+fn globs_match_rule_is_order_independent(#[case] list: &[&str], #[case] path: &str, #[case] want: bool) {
+    assert_eq!(Globs::new(list, Dialect::FILES).expect("globs").is_match(path), want, "{list:?} on {path}");
+}
+
+/// One question decides whether a text is a glob: brace sets are glob syntax (03 Formats).
+#[rstest]
+#[case::star("*.py", true)]
+#[case::question("a?", true)]
+#[case::class("v[0-9]", true)]
+#[case::braces("{.venv,venv}", true)]
+#[case::braces_in_path("cfg/{a,b}.yml", true)]
+#[case::literal(".venv", false)]
+#[case::literal_path("node_modules/.bin/tsc", false)]
+fn glob_has_wildcard_is_the_one_pattern_test(#[case] text: &str, #[case] want: bool) {
+    assert_eq!(forge_core::glob::has_wildcard(text), want, "{text}");
+}
+
+/// A glob of this machine's paths: each segment a glob of one name, hidden names included, matches in name order.
 #[test]
-fn globs_exclusions_apply_after_inclusions() {
-    let g = Globs::new(&["**/*.py", "!tests/**"], Dialect::FILES).expect("globs");
-    assert!(g.is_match("src/a.py"));
-    assert!(!g.is_match("tests/test_a.py"));
-    assert!(!g.is_match("src/a.rs"));
+fn glob_expand_matches_segments_in_name_order_hidden_names_included() {
+    let dir = tempfile::tempdir().expect("a directory");
+    for f in [".bin/b", ".bin/a", "lib/x/tsc", "lib/y/tsc", "lib/z/other"] {
+        let path = dir.path().join(f);
+        std::fs::create_dir_all(path.parent().expect("a parent")).expect("a directory");
+        std::fs::write(&path, "").expect("a file");
+    }
+    let names = |pattern: &str| -> Vec<String> {
+        forge_core::glob::expand(dir.path(), pattern)
+            .iter()
+            .map(|p| p.strip_prefix(dir.path()).expect("under").to_string_lossy().into_owned())
+            .collect()
+    };
+    assert_eq!(names("*/*"), [".bin/a", ".bin/b", "lib/x", "lib/y", "lib/z"]);
+    assert_eq!(names("lib/*/tsc"), ["lib/x/tsc", "lib/y/tsc"]);
+    assert_eq!(names("lib/{x,z}/tsc"), ["lib/x/tsc"]);
+    assert_eq!(names("./lib/x/tsc"), ["lib/x/tsc"]);
+    assert!(names("lib/none").is_empty());
+}
+
+// ----- repository paths -----
+
+/// One join: `./` and empty segments dropped, `..` taken, never a trailing `/`; an absolute `rel` or one leaving
+/// the repository is no repository path.
+#[rstest]
+#[case::plain("pkg", "src/a.py", Some("pkg/src/a.py"))]
+#[case::empty_rel("pkg", "", Some("pkg"))]
+#[case::root_dir("", "uv.lock", Some("uv.lock"))]
+#[case::dot_rel("", "./uv.lock", Some("uv.lock"))]
+#[case::dot_in_dir("pkg", "./ruff.toml", Some("pkg/ruff.toml"))]
+#[case::double_slash("pkg/", "/x", None)]
+#[case::absolute("pkg", "/abs/x", None)]
+#[case::parent("pkg/a", "../b", Some("pkg/b"))]
+#[case::above_the_repository("pkg", "../../x", None)]
+#[case::both_empty("", "", Some(""))]
+fn relpath_join_is_one_repository_path(#[case] dir: &str, #[case] rel: &str, #[case] want: Option<&str>) {
+    assert_eq!(forge_core::relpath::join(dir, rel).as_deref(), want, "({dir:?}, {rel:?})");
+}
+
+/// At or under: `""` holds every path, a directory holds itself, a name sharing a prefix is not under it.
+#[rstest]
+#[case::root_holds_all("", "a/b", true)]
+#[case::itself("pkg", "pkg", true)]
+#[case::below("pkg", "pkg/a.py", true)]
+#[case::prefix_only("pkg", "pkg2/a.py", false)]
+#[case::above("pkg/a", "pkg", false)]
+fn relpath_under_is_at_or_below(#[case] dir: &str, #[case] path: &str, #[case] want: bool) {
+    assert_eq!(forge_core::relpath::under(dir, path), want, "({dir:?}, {path:?})");
+    assert_eq!(forge_core::relpath::within(dir, path).is_some(), want);
+}
+
+/// The unit holding a path: the deepest directory at or above it; a unit's own directory is that unit.
+#[rstest]
+#[case::root("a.py", "")]
+#[case::member("packages/a/x.py", "packages/a")]
+#[case::member_dir_itself("packages/a", "packages/a")]
+#[case::below_member("packages/a/src/deep", "packages/a")]
+#[case::nested("packages/a/inner/x", "packages/a/inner")]
+#[case::sibling_prefix("packages/ab/x", "")]
+fn relpath_deepest_is_the_unit_holding_a_path(#[case] path: &str, #[case] want: &str) {
+    let units = ["", "packages/a", "packages/a/inner"];
+    assert_eq!(forge_core::relpath::deepest(&units, path).copied(), Some(want), "{path}");
 }
 
 #[test]

@@ -4,6 +4,7 @@
 
 use std::collections::BTreeMap;
 
+use forge_core::glob::Glob;
 use forge_core::keypath::KeyPath;
 use forge_core::output::Severity;
 use indexmap::IndexMap;
@@ -258,7 +259,8 @@ impl From<ReportWord> for ReportFile {
 #[serde(deny_unknown_fields)]
 pub struct Cannot {
     /// The file names.
-    pub names: Vec<String>,
+    #[schemars(with = "Vec<String>")]
+    pub names: Vec<Glob>,
     /// The note.
     pub says: String,
 }
@@ -577,7 +579,8 @@ pub struct Reader {
     pub role: Option<String>,
     /// File names (`top`, `cannot`).
     #[serde(default)]
-    pub names: Vec<String>,
+    #[schemars(with = "Vec<String>")]
+    pub names: Vec<Glob>,
     /// How often it runs.
     #[serde(default)]
     pub each: Each,
