@@ -407,6 +407,11 @@ impl PlanCache {
         PlanCache { file: forge_core::state::StateFile::new(home, home.session_plan(repo)) }
     }
 
+    /// The key of the cached plan (09.18), whatever its freshness; empty when there is none.
+    pub(crate) fn key(&self) -> String {
+        self.file.read().map(|p| p.key).unwrap_or_default()
+    }
+
     /// The cached plan when every answer it was built from is the same (09.18, 09.20): the fingerprint; the files
     /// its conditions' globs match among those `listed` (read only then); what it read of them (its trace, files
     /// whose identity changed read again); and the tool table's answers (`tools_same`).
@@ -421,7 +426,7 @@ impl PlanCache {
             return None;
         }
         let files = listed()?;
-        let now = ConditionInputs::from_globs(cached.condition_globs.iter().cloned())
+        let now = ConditionInputs::from_globs(cached.condition_globs.iter().cloned())?
             .matching(files.paths().iter().map(String::as_str));
         let same = now.iter().eq(cached.condition_files.iter()) && files.still(&cached.trace);
         drop(files);

@@ -270,14 +270,14 @@ impl<'c> Check<'_, '_, 'c> {
     }
 }
 
-/// Whether `path` (repository-relative) matches a `when_changed` or `config_files` list in `unit` (the one match
-/// rule, 04.7): a unit glob meets the path within the unit (a path outside it as written), a `/` glob the
-/// repository path, a role its files.
+/// Whether `path` matches a `when_changed` or `config_files` list in `unit` (the one match rule, 04.7): a unit glob
+/// meets a repository path within the unit (never one of another unit's directory above it) and a path outside the
+/// repository by its absolute path (04.8), a `/` glob the repository path, a role its files.
 fn matches_patterns(facts: &ProjectFacts<'_>, patterns: &FilePatterns, unit_dir: &str, path: &str) -> bool {
-    let rel = forge_core::relpath::within(unit_dir, path).unwrap_or(path);
+    let rel = if path.starts_with('/') { Some(path) } else { forge_core::relpath::within(unit_dir, path) };
     patterns.is_match(|e| match e {
         FilePattern::Glob { anchor: Anchor::Repository, glob, .. } => glob.is_match(path),
-        FilePattern::Glob { anchor: Anchor::Unit, glob, .. } => glob.is_match(rel),
+        FilePattern::Glob { anchor: Anchor::Unit, glob, .. } => rel.is_some_and(|r| glob.is_match(r)),
         FilePattern::Role { role, .. } => facts.has_role(path, role),
     })
 }

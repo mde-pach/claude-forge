@@ -1,13 +1,16 @@
 //! The starter side of a socket server (the type service): make sure the server with the wanted
 //! fingerprint answers, starting it detached through `forge serve …` when it does not (06.114–06.116).
 //!
-//! The socket is the truth; the server's supervision record (`<state>/<repo-id>/<server>.supervision.json`) keeps
-//! what starters need between processes: a recent failure (retried after the wait), the restarts within the window,
-//! a server that gave up. A starter changes it under its lock, held while it starts the server: that lock serialises
-//! the server's starters (06.115). A server records itself `absent` when it stops on its own.
+//! The socket is the truth: a starter first asks the socket, and a server answering with the wanted fingerprint is
+//! used as it is. Only a start takes the server's supervision record (`<state>/<repo-id>/<server>.supervision.json`),
+//! which keeps what starters need between processes: a recent failure (retried after the wait), the restarts within
+//! the window, a server that gave up. A starter changes it under its lock, held while it starts the server: that lock
+//! serialises the server's starters (06.115). Everything a holder does is bounded by one deadline, the start wait
+//! from when it took the lock, and a waiter waits that long and a margin, so it gets the lock and checks again. A
+//! server records itself `absent` when it stops on its own.
 
 use std::path::{Path, PathBuf};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use forge_core::fs::LockError;
 use forge_core::output::Note;
@@ -60,10 +63,10 @@ pub struct ServerStatus {
     pub notes: Vec<Note>,
 }
 
-/// A server's supervision record (absent: a server never started), its changes waiting up to the start wait: a
-/// starter holds its lock while it starts the server (06.115).
+/// A server's supervision record (absent: a server never started), its changes waiting as long as a starter may
+/// hold its lock (06.115).
 pub fn record(home: &Home, place: &Place, supervision: &Supervision) -> StateFile<Option<Supervisor>> {
-    StateFile::new(home, place.record.clone()).waiting(supervision.start_wait)
+    StateFile::new(home, place.record.clone()).waiting(supervision.lock_wait())
 }
 
 /// Records that the server answering with `fingerprint` ended on its own (stopped, idle, orphaned): `absent`, its
@@ -85,10 +88,17 @@ struct Starting<'s, 'a> {
     place: &'s Place,
     socket: &'s Path,
     fingerprint: &'s Fingerprint,
+    /// The deadline of all it does under the record's lock: the start wait from when it took the lock.
+    until: Instant,
     notes: Vec<Note>,
 }
 
 impl Starting<'_, '_> {
+    /// `wait`, or less when the deadline is nearer.
+    fn within(&self, wait: Duration) -> Duration {
+        wait.min(self.until.saturating_duration_since(Instant::now()))
+    }
+
     /// Steps the record's supervisor for what the socket answers now, performing its effects: `Err` when a start
     /// was refused.
     fn drive(&mut self, sup: &mut Supervisor) -> Result<(), Refusal> {
@@ -98,7 +108,7 @@ impl Starting<'_, '_> {
             sup.step(Event::SwitchedOff, now(), starter.supervision);
             return Err(Refusal::Disabled);
         }
-        let event = match control::ping(self.socket, starter.waits.ping) {
+        let event = match control::ping(self.socket, self.within(starter.waits.ping)) {
             Ok(health) => {
                 sup.step(Event::Answering(health.fingerprint), now(), starter.supervision);
                 Event::Wanted(self.fingerprint.clone())
@@ -113,17 +123,40 @@ impl Starting<'_, '_> {
 }
 
 impl Runtime for Starting<'_, '_> {
+    /// Starts the server, its record's lock held (06.115), and waits until the start's deadline for its ready check:
+    /// the event that ends `starting`.
     fn spawn(&mut self) -> Option<Event> {
-        Some(self.starter.spawn(self.name, self.place, self.socket, self.fingerprint))
+        let starter = self.starter;
+        let inv = Invocation::new(starter.forge).args(self.name.serve_args()).cwd(&self.place.root);
+        if let Err(e) = starter.proc.spawn_detached(&inv) {
+            return Some(Event::StartFailed(e.to_string()));
+        }
+        loop {
+            let left = self.until.saturating_duration_since(Instant::now());
+            if left.is_zero() {
+                break;
+            }
+            if let Ok(h) = control::ping(self.socket, starter.waits.ping.min(left))
+                && h.fingerprint == *self.fingerprint
+            {
+                return Some(Event::ReadyCheckPassed(h.fingerprint));
+            }
+            std::thread::sleep(starter.waits.poll);
+        }
+        Some(Event::StartFailed(format!(
+            "not ready within {} s; see {}",
+            starter.supervision.start_wait.as_secs(),
+            self.place.log.display()
+        )))
     }
 
     fn stop(&mut self) {
         let w = self.starter.waits;
-        let _ = control::stop(self.socket, w.question, w.socket_gone, w.poll);
+        let _ = control::stop(self.socket, self.within(w.question), self.within(w.socket_gone), w.poll);
     }
 
     fn note(&mut self, note: Note) {
-        self.notes.push(note);
+        forge_core::output::record(&mut self.notes, note);
     }
 }
 
@@ -141,7 +174,8 @@ impl<'a> Starter<'a> {
         }
     }
 
-    /// Makes sure `name` answers on its socket with `fingerprint`, starting it (or replacing a stale one) when needed.
+    /// Makes sure `name` answers on its socket with `fingerprint`, starting it (or replacing a stale one) when needed:
+    /// a server that answers with it is used without the record's lock; only a start takes it (06.115).
     pub fn ensure(
         &self,
         name: &ServerName,
@@ -150,10 +184,17 @@ impl<'a> Starter<'a> {
         fingerprint: &Fingerprint,
     ) -> Result<Running, ServiceError> {
         let socket = place.socket.clone().ok_or_else(|| ServiceError::Unknown(name.to_string()))?;
+        if self.servers == Switch::On
+            && control::ping(&socket, self.waits.ping).is_ok_and(|h| h.fingerprint == *fingerprint)
+        {
+            return Ok(Running { socket, notes: Vec::new() });
+        }
         let (sup, result, notes) = record(self.home, place, self.supervision)
             .update(|rec| {
+                let until = Instant::now() + self.supervision.start_wait;
                 let mut sup = rec.take().unwrap_or_else(|| Supervisor::new(label));
-                let mut run = Starting { starter: self, name, place, socket: &socket, fingerprint, notes: Vec::new() };
+                let mut run =
+                    Starting { starter: self, name, place, socket: &socket, fingerprint, until, notes: Vec::new() };
                 let result = run.drive(&mut sup);
                 *rec = Some(sup.clone());
                 (sup, result, run.notes)
@@ -174,35 +215,6 @@ impl<'a> Starter<'a> {
                 log: place.log.clone(),
             }),
         }
-    }
-
-    /// Starts the server, its record's lock held (06.115), and waits for its ready check: the event that ends
-    /// `starting`.
-    fn spawn(&self, name: &ServerName, place: &Place, socket: &Path, fingerprint: &Fingerprint) -> Event {
-        let until = Instant::now() + self.supervision.start_wait;
-        // Another starter may have started it while this one waited for the lock.
-        if let Ok(h) = control::ping(socket, self.waits.ping)
-            && h.fingerprint == *fingerprint
-        {
-            return Event::ReadyCheckPassed(h.fingerprint);
-        }
-        let inv = Invocation::new(self.forge).args(name.serve_args()).cwd(&place.root);
-        if let Err(e) = self.proc.spawn_detached(&inv) {
-            return Event::StartFailed(e.to_string());
-        }
-        while Instant::now() < until {
-            if let Ok(h) = control::ping(socket, self.waits.ping)
-                && h.fingerprint == *fingerprint
-            {
-                return Event::ReadyCheckPassed(h.fingerprint);
-            }
-            std::thread::sleep(self.waits.poll);
-        }
-        Event::StartFailed(format!(
-            "not ready within {} s; see {}",
-            self.supervision.start_wait.as_secs(),
-            place.log.display()
-        ))
     }
 
     /// The state `forge status` reports for a server (06.119: `disabled` when servers are off).

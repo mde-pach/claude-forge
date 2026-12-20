@@ -4,7 +4,8 @@
 use std::io;
 use std::path::{Path, PathBuf};
 
-use forge_core::fs::{Mode, write_atomic};
+use forge_core::fs::{Lock, Mode, write_atomic};
+use forge_core::state::STATE_WAIT;
 
 use crate::artifact::FileMode;
 use crate::change::{After, Change, ChangeSet};
@@ -113,24 +114,37 @@ fn prune_forge_dirs(bases: &Bases, deleted: &ArtifactPath) {
 /// Forge's directory in a repository.
 const FORGE_DIR: &str = ".forge";
 
-fn write_record(cs: &ChangeSet, bases: &Bases, record: &Record) -> Result<(), WriteError> {
-    let (shared, machine) = record.render(cs.level());
-    // the shared record is the repository's file; the machine record is Forge's own, under its state root
-    let mut stores = vec![(bases.shared_record(), shared, Mode::Keep)];
-    if let Some(p) = bases.machine_record() {
-        stores.push((p.to_path_buf(), machine, Mode::Private));
-    }
-    for (path, text, mode) in stores {
-        if current(&path).ok().flatten() == text {
-            continue;
-        }
+fn write_record(cs: &ChangeSet, bases: &Bases, record: &Record, done: &[&Change]) -> Result<(), WriteError> {
+    // The shared record is the repository's file.
+    let path = bases.shared_record();
+    let text = record.render(cs.level()).0;
+    if current(&path).ok().flatten() != text {
         let res = match text {
-            Some(t) => write_atomic(&path, t.as_bytes(), mode).map_err(|e| e.source),
+            Some(t) => write_atomic(&path, t.as_bytes(), Mode::Keep).map_err(|e| e.source),
             None => gone(std::fs::remove_file(&path)),
         };
         res.map_err(|source| WriteError::Record { path: path.clone(), source })?;
     }
+    if let Some(p) = bases.machine_record() {
+        write_machine_record(cs, bases, p, done)
+            .map_err(|source| WriteError::Record { path: p.to_path_buf(), source })?;
+    }
     Ok(())
+}
+
+/// The machine record is Forge's own state file (12.44): this write's record changes are made under its lock, on
+/// the record as it is then, so another apply's entries written since this one read it are kept. A record that
+/// cannot be read is an error, never emptied.
+fn write_machine_record(cs: &ChangeSet, bases: &Bases, path: &Path, done: &[&Change]) -> io::Result<()> {
+    let _lock = Lock::of(path, STATE_WAIT).map_err(io::Error::other)?;
+    let mut items = Record::machine_now(path, bases).map_err(io::Error::other)?;
+    let before = Record::render_machine(&items);
+    cs.record_ops_on(&mut items, done.iter().copied());
+    match Record::render_machine(&items) {
+        text if text == before => Ok(()),
+        Some(t) => write_atomic(path, t.as_bytes(), Mode::Private).map_err(|e| e.source),
+        None => gone(std::fs::remove_file(path)),
+    }
 }
 
 /// Performs changes in order, each checked against the file as the diff read it; stops at the first failure.
@@ -175,7 +189,7 @@ pub fn write(cs: &ChangeSet, bases: &Bases, force: Force) -> Result<Written, Wri
     }
     let (done, failure) = perform_all(cs.changes().iter(), bases);
     let record = cs.record_with(done.iter().copied());
-    write_record(cs, bases, &record)?;
+    write_record(cs, bases, &record, &done)?;
     match failure {
         Some(e) => Err(e),
         None => Ok(Written { changes: done.len(), record }),

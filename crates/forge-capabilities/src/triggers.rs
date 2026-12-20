@@ -120,13 +120,33 @@ pub struct TriggerMemory {
     once: BTreeMap<TriggerId, BTreeSet<String>>,
 }
 
+impl TriggerMemory {
+    fn keep(&mut self, trigger: &TriggerId, key: String, text: String) {
+        self.kept.entry(trigger.clone()).or_default().insert(key, text);
+    }
+
+    fn mark(&mut self, trigger: &TriggerId, value: String) {
+        self.once.entry(trigger.clone()).or_default().insert(value);
+    }
+
+    /// Adds what `more` keeps and marks, its texts replacing earlier ones of the same key.
+    pub fn add(&mut self, more: &TriggerMemory) {
+        for (trigger, texts) in &more.kept {
+            self.kept.entry(trigger.clone()).or_default().extend(texts.iter().map(|(k, v)| (k.clone(), v.clone())));
+        }
+        for (trigger, values) in &more.once {
+            self.once.entry(trigger.clone()).or_default().extend(values.iter().cloned());
+        }
+    }
+}
+
 /// What a hook call fired.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Fired {
     /// The requests made, in trigger order.
     pub requests: Vec<Request>,
-    /// The memory after the call; equal to the one given when nothing was kept or marked.
-    pub memory: TriggerMemory,
+    /// What the call kept and marked: empty when nothing was.
+    pub added: TriggerMemory,
 }
 
 /// The file's shape.
@@ -182,14 +202,15 @@ impl Triggers {
     /// message is none (05.22); a `once` value already fired for fires nothing (05.24, 05.25).
     pub fn fire(&self, call: &HookCall<'_>, memory: &TriggerMemory) -> Fired {
         let mut memory = memory.clone();
+        let mut added = TriggerMemory::default();
         let mut requests = Vec::new();
         for t in self.list.iter().filter(|t| t.listens_to(call)) {
-            let texts = t.items(call.input).into_iter().filter_map(|item| t.fire_on(item, &mut memory));
+            let texts = t.items(call.input).into_iter().filter_map(|item| t.fire_on(item, &mut memory, &mut added));
             if let Some(text) = paragraphs(texts) {
                 requests.push(Request { trigger: t.id.clone(), text });
             }
         }
-        Fired { requests, memory }
+        Fired { requests, added }
     }
 }
 
@@ -215,7 +236,7 @@ impl Trigger {
     }
 
     /// What it does on one item: a keeping trigger keeps its text, a requesting one gives its request text.
-    fn fire_on(&self, item: &Value, memory: &mut TriggerMemory) -> Option<String> {
+    fn fire_on(&self, item: &Value, memory: &mut TriggerMemory, added: &mut TriggerMemory) -> Option<String> {
         if !self.holds_on(item) {
             return None;
         }
@@ -225,13 +246,15 @@ impl Trigger {
         }
         if let Some(Keep { key, text }) = &self.keep {
             if let (Some(k), Some(v)) = (text_at(key, item), paragraphs(text.iter().filter_map(|p| text_at(p, item)))) {
-                memory.kept.entry(self.id.clone()).or_default().insert(k, v);
+                added.keep(&self.id, k.clone(), v.clone());
+                memory.keep(&self.id, k, v);
             }
             return None;
         }
         let text = self.request_text(item, memory).filter(|text| !is_claude_code_message(text))?;
         if let Some(v) = once {
-            memory.once.entry(self.id.clone()).or_default().insert(v);
+            added.mark(&self.id, v.clone());
+            memory.mark(&self.id, v);
         }
         Some(text)
     }

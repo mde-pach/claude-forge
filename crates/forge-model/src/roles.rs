@@ -11,7 +11,7 @@ mod source;
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use forge_core::glob::{Dialect, Glob, list_matches};
+use forge_core::glob::{Dialect, Glob, GlobEntry, list_matches};
 use forge_packs::ids::RoleName;
 use forge_packs::model::project::RoleChange;
 use forge_packs::model::support::{RoleAnchor, RoleMarker};
@@ -184,12 +184,9 @@ impl Roles {
                 .into_iter()
                 .filter(|(g, _, anchor)| seen.insert((g.clone(), *anchor)))
                 .filter_map(|(g, source, anchor)| {
-                    let (polarity, glob) = match g.strip_prefix('!') {
-                        Some(rest) => (Polarity::Exclude, rest.to_owned()),
-                        None => (Polarity::Include, g),
-                    };
                     // A pattern a tool's config gave may not compile: it is said under the role (03.47).
-                    let glob = Glob::new(&glob, Dialect::FILES).map_err(|e| notes.push(e.to_string())).ok()?;
+                    let GlobEntry { polarity, glob } =
+                        GlobEntry::parse(&g, Dialect::FILES).map_err(|e| notes.push(e.to_string())).ok()?;
                     Some(RolePattern { polarity, glob, anchor, source })
                 })
                 .collect();

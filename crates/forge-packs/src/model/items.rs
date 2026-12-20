@@ -3,6 +3,7 @@
 use std::collections::BTreeMap;
 use std::time::Duration;
 
+use forge_core::keypath::Segments;
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{Map, Value};
@@ -66,6 +67,11 @@ impl Shape {
     /// The shape as a JSON Schema.
     pub fn schema(&self) -> &Value {
         &self.0
+    }
+
+    /// Whether it declares `key`: each segment a property of the object above it.
+    pub fn declares(&self, key: &Segments) -> bool {
+        key.segments().iter().try_fold(&self.0, |at, name| at.get("properties")?.get(name)).is_some()
     }
 }
 
@@ -326,6 +332,8 @@ pub enum Action {
         script: String,
         /// The tools it runs (put on its PATH).
         tools: Vec<ToolId>,
+        /// Its `{setting.<key>}` placeholders' keys, read at load, by the key as written (04.73).
+        settings: BTreeMap<String, Segments>,
     },
 }
 

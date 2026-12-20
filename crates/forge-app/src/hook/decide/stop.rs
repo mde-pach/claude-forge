@@ -35,6 +35,6 @@ pub(super) fn stop(ctx: &Ctx<'_>, continuing: Continuing) -> Decision {
         }
         None => Response::NoOpinion,
     };
-    effects.push(Effect::SetTurn(step.turn));
+    effects.push(Effect::Turn(step.change));
     Decision::of(response).with(effects)
 }

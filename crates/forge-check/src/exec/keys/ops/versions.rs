@@ -10,12 +10,6 @@ use forge_core::keypath::{KeyPath, Match, text};
 
 use super::{Assertion, Failing, Hit, Loaded, all_matches};
 
-/// The lowest version a range allows (`>=11.10`, `^4.1.0`, `11.12.0`; `*` and `<5` → `0.0.0`); `None` when it is no
-/// range (`latest`, `workspace:*`, a git source).
-fn lowest(range: &str) -> Option<Version> {
-    VersionRange::parse(range.trim()).ok()?.lowest()
-}
-
 /// `version-at-least`: a value allowing below `version` (`want`: the parameter, or the setup's value).
 pub(crate) fn version_at_least(
     a: &Assertion<'_>,
@@ -39,9 +33,9 @@ pub(crate) fn version_at_least(
         at.extend(m.keys.iter().rev().map(|k| (k.clone(), false)));
         values.push(v);
     }
-    let below = |v: &String| lowest(v).is_some_and(|lo| lo < *want);
+    let below = |v: &String| VersionRange::lowest_of(v).is_some_and(|lo| lo < *want);
     let pins = if p.required {
-        let old = values.iter().any(|v| lowest(v).is_none() || below(v));
+        let old = values.iter().any(|v| VersionRange::lowest_of(v).is_none() || below(v));
         (values.is_empty() || old).then(|| if values.is_empty() { "nothing".to_owned() } else { values.join(", ") })
     } else {
         let old: Vec<&str> = values.iter().filter(|v| below(v)).map(String::as_str).collect();
@@ -111,7 +105,9 @@ pub(crate) fn same_major(
         };
         let spec = text(&o.value);
         let other = o.keys.last().cloned().unwrap_or_default();
-        let (Some(x), Some(y)) = (lowest(&have).map(|v| v.major()), lowest(&spec).map(|v| v.major())) else {
+        let (Some(x), Some(y)) =
+            (VersionRange::lowest_of(&have).map(|v| v.major()), VersionRange::lowest_of(&spec).map(|v| v.major()))
+        else {
             notes.push(Note::new(
                 NoteKind::NotEnforced,
                 format!(
@@ -143,7 +139,7 @@ fn among(a: &Assertion<'_>, doc: &Value, l: &Loaded) -> Vec<Failing> {
         .into_iter()
         .filter_map(|(_, m)| {
             let v = text(&m.value);
-            lowest(&v).map(|x| (m, v, x.major()))
+            VersionRange::lowest_of(&v).map(|x| (m, v, x.major()))
         })
         .collect();
     let Some((first, value, major)) = ranged.first() else {

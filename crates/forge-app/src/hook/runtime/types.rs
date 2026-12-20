@@ -58,10 +58,8 @@ pub(super) fn tell(live: &Live<'_>, effect: &TypesEffect, notes: &mut Vec<Note>)
                 let Some(service) = Service::of(live, project, unit, HOOK_WAITS) else {
                     continue;
                 };
-                let note = start(live, &service, session);
-                let started = note.is_none();
-                notes.extend(note);
-                if !started {
+                if let Some(note) = start(live, &service, session) {
+                    forge_core::output::record(notes, note);
                     return;
                 }
                 // the service prepares the unit, and starts its servers (06.124, 06.125)
@@ -83,40 +81,38 @@ pub(super) fn tell(live: &Live<'_>, effect: &TypesEffect, notes: &mut Vec<Note>)
     }
 }
 
-/// Registers the session with the type service (09.29). One that does not answer is started detached under
-/// its starters' lock (a start in progress is waited for, never doubled), then waited for within the SessionStart
-/// budget and registered with; `FORGE_SERVERS=off` never starts one.
+/// Registers the session with the type service (09.29). When none answers, the one starter is launched detached
+/// (`forge serve start types`: the service's own start wait, under its supervision record's lock, a start in
+/// progress waited for, never doubled), and the session is registered as soon as the service answers within the
+/// SessionStart budget, which bounds this wait only, never the start; `FORGE_SERVERS=off` never starts one. The note
+/// that the session is not registered.
 fn start(live: &Live<'_>, service: &Service, session: &str) -> Option<Note> {
     let world = live.planning.world;
     if world.env.servers() == Switch::Off || service.client.register(session).is_ok() {
         return None;
     }
-    let until = std::time::Instant::now() + live.budgets.types_start;
-    // the lock of the service's supervision record, which every starter holds while it starts it (06.115)
-    let lock = forge_core::fs::Lock::of(&service.place.record, live.budgets.types_start).ok();
-    if lock.is_some() && service.client.ping().is_err() {
-        let inv = Invocation::new(live.planning.ctx.exe).args(ServerName::Types.serve_args()).cwd(&service.place.root);
-        if let Err(e) = world.proc.spawn_detached(&inv) {
-            return Some(Note::new(NoteKind::Machine, format!("{} could not be started: {e}", label_of())));
-        }
+    let inv = Invocation::new(live.planning.ctx.exe).args(ServerName::start_types_args()).cwd(&service.place.root);
+    if let Err(e) = world.proc.spawn_detached(&inv) {
+        return Some(Note::new(NoteKind::Machine, format!("{} could not be started: {e}", label_of())));
     }
-    while std::time::Instant::now() < until {
+    let until = std::time::Instant::now() + live.budgets.types_start;
+    loop {
         if service.client.register(session).is_ok() {
             return None;
         }
+        if std::time::Instant::now() >= until {
+            break;
+        }
         std::thread::sleep(HOOK_WAITS.poll);
     }
-    drop(lock);
-    service.client.register(session).err().map(|_| {
-        Note::new(
-            NoteKind::Machine,
-            format!(
-                "{} did not answer within {} s of the session's start, so the session is not registered with it; the next session start registers it.",
-                label_of(),
-                live.budgets.types_start.as_secs()
-            ),
-        )
-    })
+    Some(Note::new(
+        NoteKind::Machine,
+        format!(
+            "{} did not answer within {} s of the session's start, so the session is not registered with it; the next session start registers it.",
+            label_of(),
+            live.budgets.types_start.as_secs()
+        ),
+    ))
 }
 
 /// How a note starts with the service: `The type service`.

@@ -21,13 +21,27 @@ pub struct Installed {
     pub version: String,
 }
 
+/// What an installed manifest says of a package (06.15).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ManifestSays {
+    /// It is another package's (or does not parse, so names none).
+    Other,
+    /// It is the package's, at this version.
+    Version(Version),
+    /// It is the package's, its version unreadable.
+    Unreadable,
+}
+
 impl Installed {
-    /// The version an installed manifest's text gives (`1.2` → `1.2.0`), when the manifest names the package
-    /// `name` (06.15); `None` when it does not, or its version cannot be read.
-    pub fn version(&self, text: &str, name: &str) -> Option<Version> {
-        let doc = self.format.parse(text).ok()?;
+    /// What an installed manifest's text says of the package `name` (06.15): another package's, or the package's
+    /// with its version (`1.2` → `1.2.0`) or with one that cannot be read.
+    pub fn read(&self, text: &str, name: &str) -> ManifestSays {
+        let Ok(doc) = self.format.parse(text) else { return ManifestSays::Other };
         let at = |key: &str| doc.get(key).and_then(serde_json::Value::as_str);
-        (at(&self.name) == Some(name)).then(|| at(&self.version)).flatten().and_then(Version::read)
+        if at(&self.name) != Some(name) {
+            return ManifestSays::Other;
+        }
+        at(&self.version).and_then(Version::read).map_or(ManifestSays::Unreadable, ManifestSays::Version)
     }
 }
 
@@ -163,4 +177,28 @@ pub struct Base {
     pub as_: BaseAs,
     /// The `prepare` code that readies a linked one (resolved on the ecosystem as `prepare`).
     pub prepare: Option<String>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_installed_manifest_is_another_packages_or_the_packages_with_or_without_a_version() {
+        let installed = Installed {
+            manifest: "package.json".into(),
+            format: DataFormat::Json,
+            name: "name".into(),
+            version: "version".into(),
+        };
+        let says = |text: &str| installed.read(text, "typescript");
+        assert_eq!(says(r#"{"name": "app", "version": "1.0.0"}"#), ManifestSays::Other);
+        assert_eq!(says("not json"), ManifestSays::Other);
+        assert_eq!(
+            says(r#"{"name": "typescript", "version": "5.4"}"#),
+            ManifestSays::Version(Version::read("5.4.0").expect("a version"))
+        );
+        assert_eq!(says(r#"{"name": "typescript", "version": "next"}"#), ManifestSays::Unreadable);
+        assert_eq!(says(r#"{"name": "typescript"}"#), ManifestSays::Unreadable);
+    }
 }

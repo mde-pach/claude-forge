@@ -42,17 +42,21 @@ pub(crate) enum HookNotes {
 /// The notes a report shows beyond the plan's: recorded by hooks (as `hooks` says), ids that name nothing, setups
 /// that could not be judged.
 fn extra_notes(a: &Analysis<'_, '_, '_>, hooks: HookNotes) -> Vec<Note> {
-    let mut notes: Vec<Note> = a.ctx.launcher.cloned().into_iter().collect();
     let store = NoteStore::of(&a.ctx.world.home, Some(&a.loaded.repo));
-    match hooks {
-        HookNotes::Take => notes.extend(store.take()),
-        HookNotes::Read => notes.extend(store.read()),
-        HookNotes::Leave => {}
+    let hooks = match hooks {
+        HookNotes::Take => store.taken(),
+        HookNotes::Read => store.read(),
+        HookNotes::Leave => Vec::new(),
+    };
+    let config = a.loaded.unknown_ids().into_iter().chain(a.setup_notes.iter().cloned());
+    let all = (a.ctx.launcher.cloned().into_iter())
+        .chain(hooks)
+        .chain(config.map(|t| Note::new(NoteKind::Config, t)))
+        .chain(crate::pipeline::os_notes(a.plan));
+    let mut notes = Vec::new();
+    for n in all {
+        forge_core::output::record(&mut notes, n);
     }
-    let config = a.loaded.unknown_ids().into_iter();
-    notes.extend(config.map(|t| Note::new(NoteKind::Config, t)));
-    notes.extend(a.setup_notes.iter().map(|t| Note::new(NoteKind::Config, t.clone())));
-    notes.extend(crate::pipeline::os_notes(a.plan));
     notes
 }
 

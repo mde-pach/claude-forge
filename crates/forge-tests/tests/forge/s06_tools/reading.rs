@@ -240,6 +240,24 @@ fn s06_77_b_paths_a_tool_prints_in_a_member_unit_are_made_relative_to_the_reposi
     );
 }
 
+#[test]
+fn s06_77_c_a_path_is_one_repository_path_and_one_outside_stays_as_printed() {
+    let p = out_project(r#"printf './docs/../other.txt:2:climbed\n/elsewhere/x.txt:1:outside\n'"#, Some(out_reader()));
+
+    let run = p.check_all();
+
+    let mut found = finding_tuples(&run, RULE);
+    found.sort();
+    assert_eq!(
+        found,
+        vec![
+            ("/elsewhere/x.txt".to_string(), 1, "outside".to_string()),
+            ("other.txt".to_string(), 2, "climbed".to_string())
+        ],
+        "{run:?}"
+    );
+}
+
 /// gg with `out` running `script` and no reader, its diagnostics forms `diagnostics`, called by a lint rule.
 fn unread_project(script: &str, diagnostics: Value) -> Project {
     let p = Project::new();

@@ -14,7 +14,6 @@ mod tree;
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use forge_core::glob::{Dialect, Glob};
 use forge_core::keypath::Segments;
 use forge_core::output::{Finding, Location, Note, Severity};
 use forge_packs::model::items::SetupStep;
@@ -79,10 +78,7 @@ pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>, keys: &Keys) -> Done {
         let own;
         let files: &[(String, Place)] = match &k.file {
             Some(f) => {
-                own = Glob::new(f, Dialect::FILES)
-                    .map(|file| (tree.repo(f), Place { file, format: None, table: None, always: true }))
-                    .into_iter()
-                    .collect::<Vec<_>>();
+                own = [(tree.repo(f.as_str()), Place { file: f.clone(), format: None, table: None, always: true })];
                 &own
             }
             None => &files,
@@ -131,21 +127,18 @@ fn config_places(exec: &Exec<'_>, tool: &forge_core::ids::ToolId, pick: Pick) ->
     config
         .locations
         .iter()
-        .filter_map(|l| {
-            let file = match pick {
-                Pick::First => l.file.clone(),
-                Pick::Each => format!("**/{}", l.file),
-            };
-            Some(Place {
-                file: Glob::new(&file, Dialect::FILES).ok()?,
-                format: None,
-                table: match &l.within {
-                    Within::File => None,
-                    Within::Table(t) => Some(t.clone()),
-                    Within::Section(s) => Some(Segments::new([s])),
-                },
-                always: l.always || l.ends_search,
-            })
+        .map(|l| Place {
+            file: match pick {
+                Pick::First => l.here.clone(),
+                Pick::Each => l.anywhere.clone(),
+            },
+            format: None,
+            table: match &l.within {
+                Within::File => None,
+                Within::Table(t) => Some(t.clone()),
+                Within::Section(s) => Some(Segments::new([s])),
+            },
+            always: l.always || l.ends_search,
         })
         .collect()
 }

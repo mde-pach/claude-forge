@@ -30,6 +30,7 @@ use crate::Context;
 use forge_core::world::env::Forced;
 
 pub use crate::hook::budgets::{Budgets, TextCap};
+pub(crate) use crate::hook::cache::PlanCache;
 pub use crate::hook::decide::{EnvFile, Rewake, Settings, Terminal};
 pub use crate::hook::error::HookError;
 pub use crate::hook::event::EventName;

@@ -42,6 +42,7 @@ pub use eval::{EnvSeen, Judge, KeyFound, Moment, PerUnit, PlanState, Reason, See
 pub use facts::{FactCause, FactOrigin, FactValue, ProjectFacts};
 pub use files::{RepoFiles, is_forges_own};
 pub use inputs::ConditionInputs;
+pub use memory::KeptMemory;
 pub use memory::{Identity, LineAnswer, Trace};
 pub use plan::{
     Effect, EnforcementHere, Gate, Held, Inactivity, NotInEffect, Placement, Plan, PlannedCapability, PlannedCatalogue,

@@ -75,8 +75,8 @@ pub(crate) struct KeptRoles {
 }
 
 /// What is kept.
-#[derive(Debug, Default, Serialize, Deserialize)]
-struct Kept {
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct KeptMemory {
     version: String,
     /// When it was written: the memory file's modification time, by the clock that stamps the files.
     #[serde(skip)]
@@ -94,7 +94,7 @@ enum Now {
 /// The memory of one command: what was kept, checked file by file as it is asked.
 pub(crate) struct Memory {
     port: Box<dyn RepoMemory>,
-    kept: Kept,
+    kept: KeptMemory,
     checked: HashMap<String, Now>,
     changed: bool,
 }
@@ -108,9 +108,8 @@ impl std::fmt::Debug for Memory {
 impl Memory {
     /// What `port` kept, when this Forge kept it.
     pub(crate) fn recall(port: Box<dyn RepoMemory>) -> Memory {
-        let kept = port
-            .recall()
-            .and_then(|(b, written_ns)| Some(Kept { written_ns, ..serde_json::from_slice::<Kept>(&b).ok()? }))
+        let (kept, written_ns) = port.recall();
+        let kept = Some(KeptMemory { written_ns, ..kept })
             .filter(|k| k.version == forge_core::FORGE_VERSION)
             .unwrap_or_default();
         Memory { port, kept, checked: HashMap::new(), changed: false }
@@ -189,15 +188,13 @@ impl Memory {
     }
 
     /// Writes what changed, the files no longer listed dropped.
-    pub(crate) fn write(&mut self, listed: &dyn Fn(&str) -> bool) -> Result<(), forge_core::fs::WriteError> {
+    pub(crate) fn write(&mut self, listed: &dyn Fn(&str) -> bool) -> Result<(), forge_core::state::StateError> {
         if !self.changed {
             return Ok(());
         }
         self.kept.files.retain(|p, _| listed(p));
         self.kept.version = forge_core::FORGE_VERSION.to_owned();
-        if let Ok(bytes) = serde_json::to_vec(&self.kept) {
-            self.port.keep(&bytes)?;
-        }
+        self.port.keep(&self.kept)?;
         self.changed = false;
         Ok(())
     }

@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use forge_capabilities::HookCall;
+use forge_capabilities::{HookCall, MemoryChange};
 use forge_core::output::{Note, NoteKind};
 use forge_core::relpath::{normalize_lexically, relative_to};
 use forge_core::text::paragraphs;
@@ -15,7 +15,7 @@ use crate::hook::event::{Call, Prompt, StartSource, ToolUseId};
 use crate::hook::response::Response;
 use crate::hook::scope::{Applied, Level, Project};
 use crate::hook::snapshot::RepoSummary;
-use crate::hook::turn::{PromptStep, on_person_prompt};
+use crate::hook::turn::{PromptStep, TurnChange, on_person_prompt};
 
 /// The project of a project-level entry, when it was applied (09.7, 09.21).
 pub(super) fn applied_project<'a>(ctx: &Ctx<'a>) -> Option<&'a Project> {
@@ -145,7 +145,7 @@ pub(super) fn prompt(ctx: &Ctx<'_>, prompt: &Prompt) -> Decision {
     let mut effects = Vec::new();
     let mut memory = ctx.state.told.clone();
     match on_person_prompt(ctx.state.turn.clone(), text, ctx.fixed.budgets, || ctx.ports.snapshot()) {
-        PromptStep::Continued(turn) => effects.push(Effect::SetTurn(turn)),
+        PromptStep::Continued(change) => effects.push(Effect::Turn(change)),
         PromptStep::Opened { turn, replaced } => {
             if let Some(old) = replaced.filter(|o| turn.base().is_none_or(|b| b.id != o.id)) {
                 effects.push(Effect::DropBase(old.id));
@@ -153,12 +153,12 @@ pub(super) fn prompt(ctx: &Ctx<'_>, prompt: &Prompt) -> Decision {
             if let Some(base) = turn.base().filter(|b| !b.uncommitted.is_empty()) {
                 effects.push(Effect::Types(TypesEffect::Changed(base.uncommitted.keys().cloned().collect())));
             }
-            effects.push(Effect::SetTurn(turn));
+            effects.push(Effect::Turn(TurnChange::New(turn)));
             effects.push(Effect::ClearMirror);
-            memory = memory.turn_opened();
-            effects.push(Effect::Told(memory.clone()));
+            memory = MemoryChange::turn_opened().applied(&memory);
+            effects.push(Effect::Told(MemoryChange::turn_opened()));
         }
-        PromptStep::NoSnapshot(turn, note) => effects.extend([Effect::SetTurn(turn), Effect::Note(note)]),
+        PromptStep::NoSnapshot(turn, note) => effects.extend([Effect::Turn(TurnChange::New(turn)), Effect::Note(note)]),
     }
     let (context, more) = capability_effects(ctx.ports.trigger(&hook_call(ctx, None), &memory));
     Decision::of(Response::context(context)).with(effects).with(more)

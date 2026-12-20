@@ -361,8 +361,8 @@ pub struct KeyAssert {
     pub says: Template,
     /// The key paths its `{entry.<path>}` placeholders read, by their text.
     pub entry_paths: BTreeMap<String, KeyPath>,
-    /// The one file it reads, instead of the enforcement's.
-    pub file: Option<String>,
+    /// The one file it reads, instead of the enforcement's: a glob compiled at load.
+    pub file: Option<forge_core::glob::Glob>,
     /// A precondition on the document.
     pub if_: Option<KeyIf>,
     /// How the entries of a value are read.
@@ -492,7 +492,11 @@ impl TryFrom<Assert> for KeyAssert {
             check,
             says: a.says,
             entry_paths,
-            file: a.file,
+            file: a
+                .file
+                .map(|f| forge_core::glob::Glob::new(&f, forge_core::glob::Dialect::FILES))
+                .transpose()
+                .map_err(|e| fail(e.to_string()))?,
             if_: a.if_,
             entries: EntryRead {
                 split,

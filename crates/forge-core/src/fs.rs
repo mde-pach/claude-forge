@@ -49,10 +49,15 @@ const PRIVATE_DIR: u32 = 0o700;
 /// The mode of a file Forge writes there.
 const PRIVATE_FILE: u32 = 0o600;
 
-/// Creates `dir` and its missing parents, each readable by the user only (`0700`); existing ones are left as they
-/// are.
+/// Creates `dir` and its missing parents, each readable by the user only (`0700`), and makes `dir` itself `0700`
+/// when it already existed: what Forge keeps there is the user's alone.
 pub fn private_dir(dir: &Path) -> Result<(), WriteError> {
-    fs::DirBuilder::new().recursive(true).mode(PRIVATE_DIR).create(dir).map_err(WriteError::at(dir))
+    fs::DirBuilder::new().recursive(true).mode(PRIVATE_DIR).create(dir).map_err(WriteError::at(dir))?;
+    let meta = fs::metadata(dir).map_err(WriteError::at(dir))?;
+    if meta.permissions().mode() & 0o777 != PRIVATE_DIR {
+        fs::set_permissions(dir, fs::Permissions::from_mode(PRIVATE_DIR)).map_err(WriteError::at(dir))?;
+    }
+    Ok(())
 }
 
 /// Writes `bytes` to `path` atomically with `mode`, creating its directory.

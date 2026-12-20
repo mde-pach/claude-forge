@@ -16,7 +16,11 @@
 
 use std::path::PathBuf;
 
+use forge_core::state::{StateError, StateFile};
 use forge_core::version::{DepVersion, VersionRange};
+use forge_core::world::home::Home;
+
+use crate::memory::KeptMemory;
 use forge_core::world::env::Env;
 use forge_packs::CodeRef;
 use forge_packs::model::code::kind;
@@ -73,39 +77,42 @@ impl ReadFile for WorkTree {
     }
 }
 
-/// Where what Forge observed of the repository's files is kept between commands (03.64, 03.65): the bytes of the
-/// last memory, written whole.
+/// Where what Forge observed of the repository's files is kept between commands (03.64, 03.65): the last memory,
+/// written whole.
 pub trait RepoMemory: Send + Sync {
-    /// What was kept last, if anything, with when it was written (nanoseconds since the epoch, by the clock that
-    /// stamps the repository's files).
-    fn recall(&self) -> Option<(Vec<u8>, u64)>;
-    /// Keeps `bytes` in place of what was kept. A failure costs the next command a read, never a wrong answer.
-    fn keep(&self, bytes: &[u8]) -> Result<(), forge_core::fs::WriteError>;
+    /// What was kept last (empty when nothing was, or it does not read), with when it was written (nanoseconds since
+    /// the epoch, by the clock that stamps the repository's files; 0 when nothing was kept).
+    fn recall(&self) -> (KeptMemory, u64);
+    /// Keeps `kept` in place of what was kept. A failure costs the next command a read, never a wrong answer.
+    fn keep(&self, kept: &KeptMemory) -> Result<(), StateError>;
 }
 
-/// The memory kept in a file of Forge's state.
+/// The memory kept in a state file of Forge's (12.44).
 #[derive(Debug, Clone)]
 pub struct MemoryFile {
-    path: PathBuf,
+    file: StateFile<KeptMemory>,
 }
 
 impl MemoryFile {
-    /// The memory kept at `path`.
-    pub fn new(path: impl Into<PathBuf>) -> MemoryFile {
-        MemoryFile { path: path.into() }
+    /// The memory kept at `path`, a state file of `home`.
+    pub fn new(home: &Home, path: PathBuf) -> MemoryFile {
+        MemoryFile { file: StateFile::new(home, path) }
     }
 }
 
 impl RepoMemory for MemoryFile {
-    fn recall(&self) -> Option<(Vec<u8>, u64)> {
-        let bytes = std::fs::read(&self.path).ok()?;
-        let modified = std::fs::metadata(&self.path).and_then(|m| m.modified()).ok()?;
-        let ns = modified.duration_since(std::time::UNIX_EPOCH).ok()?.as_nanos();
-        Some((bytes, u64::try_from(ns).unwrap_or(u64::MAX)))
+    fn recall(&self) -> (KeptMemory, u64) {
+        let kept = self.file.read();
+        let written = std::fs::metadata(self.file.path())
+            .and_then(|m| m.modified())
+            .ok()
+            .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+            .map_or(0, |d| u64::try_from(d.as_nanos()).unwrap_or(u64::MAX));
+        (kept, written)
     }
 
-    fn keep(&self, bytes: &[u8]) -> Result<(), forge_core::fs::WriteError> {
-        forge_core::fs::write_atomic(&self.path, bytes, forge_core::fs::Mode::Private)
+    fn keep(&self, kept: &KeptMemory) -> Result<(), StateError> {
+        self.file.write(kept)
     }
 }
 

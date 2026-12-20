@@ -66,12 +66,20 @@ impl<T: Serialize + DeserializeOwned + Default> StateFile<T> {
 
     /// The value: the default when the file is absent or does not read.
     pub fn read(&self) -> T {
+        self.load().0
+    }
+
+    /// The value, and whether the file holds it as it is (absent, or read): `false` when it did not read.
+    fn load(&self) -> (T, bool) {
         let bytes = match std::fs::read(&self.path) {
             Ok(b) => b,
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return T::default(),
-            Err(e) => return self.unreadable(&e),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return (T::default(), true),
+            Err(e) => return (self.unreadable(&e), false),
         };
-        serde_json::from_slice(&bytes).unwrap_or_else(|e| self.unreadable(&e))
+        match serde_json::from_slice(&bytes) {
+            Ok(v) => (v, true),
+            Err(e) => (self.unreadable(&e), false),
+        }
     }
 
     fn unreadable(&self, why: &dyn std::fmt::Display) -> T {
@@ -92,13 +100,26 @@ impl<T: Serialize + DeserializeOwned + Default> StateFile<T> {
         self.put(value)
     }
 
-    /// Changes the value as it is now, under the file's lock: re-read, `change`, written back; `change`'s answer.
+    /// Changes the value as it is now, under the file's lock: re-read, `change`, written back when it changed the
+    /// value (or the file did not read); `change`'s answer.
     pub fn update<R>(&self, change: impl FnOnce(&mut T) -> R) -> Result<R, StateError> {
         let _lock = Lock::of(&self.path, self.wait)?;
-        let mut value = self.read();
+        let (mut value, as_read) = self.load();
+        let before = serde_json::to_vec(&value).ok();
         let answer = change(&mut value);
-        self.put(&value)?;
+        if !as_read || serde_json::to_vec(&value).ok() != before {
+            self.put(&value)?;
+        }
         Ok(answer)
+    }
+
+    /// Removes the file and its lock file, for a file nothing uses after (one call's): a process waiting on the lock
+    /// then would hold a lock nobody else sees.
+    pub fn remove(&self) {
+        let lock = Lock::of(&self.path, self.wait);
+        let _ = std::fs::remove_file(&self.path);
+        let _ = std::fs::remove_file(Lock::file_of(&self.path));
+        drop(lock);
     }
 
     /// The value, the file removed, under its lock.

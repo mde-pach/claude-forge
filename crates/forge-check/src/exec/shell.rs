@@ -2,11 +2,13 @@
 //! values only through placeholders, expanded and shell-quoted; exit 0 passes, 1 reports, 77 skips, anything else is
 //! Forge's failure.
 
-use std::path::{Path, PathBuf};
+use std::collections::BTreeMap;
+use std::path::Path;
 use std::sync::OnceLock;
 
 use fancy_regex::Regex;
 use forge_core::ids::ToolId;
+use forge_core::keypath::Segments;
 use forge_core::output::{Finding, Location, Position, Severity};
 use forge_core::shell::quote;
 use forge_core::world::proc::{ExitStatus, Invocation};
@@ -20,6 +22,8 @@ use crate::outcome::Skip;
 pub(crate) struct Script<'a> {
     pub(crate) text: &'a str,
     pub(crate) tools: &'a [ToolId],
+    /// Its `{setting.<key>}` keys, read at load.
+    pub(crate) settings: &'a BTreeMap<String, Segments>,
 }
 
 /// The exit status that skips the enforcement for this run (04.130).
@@ -30,7 +34,7 @@ const FOUND_STATUS: i32 = 1;
 /// Runs a shell action.
 pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>, script: Script<'_>, budget: Budget<'_>) -> Performed {
     let Budget { files, timeout, own } = budget;
-    let text = match expand(exec, job, script.text, files) {
+    let text = match expand(exec, job, &script, files) {
         Ok(t) => t,
         Err(skip) => {
             return Performed { ended: Ended::Skipped(skip), command: String::new(), notes: Vec::new() };
@@ -125,7 +129,7 @@ fn lines(job: &Job<'_>, text: &str, is_file: impl Fn(&str) -> bool) -> Vec<Findi
         if let Some(c) = whole_file.filter(|c| c.name("path").is_some_and(|m| is_file(m.as_str()))) {
             let path = c.name("path").map_or("", |m| m.as_str());
             let message = c.name("message").map_or("", |m| m.as_str()).trim().to_owned();
-            let location = Location { path: job.unit.repo_path(path.trim_start_matches("./")), position: None };
+            let location = Location { path: job.unit.repo_path(path), position: None };
             out.push(Finding::new(job.rule.id.clone(), Severity::Error, message).at(location));
             continue;
         }
@@ -136,10 +140,7 @@ fn lines(job: &Job<'_>, text: &str, is_file: impl Fn(&str) -> bool) -> Vec<Findi
                 let column = c.name("column").and_then(|m| m.as_str().parse().ok());
                 let message = c.name("message").map_or("", |m| m.as_str()).trim();
                 let message = if message.is_empty() { job.rule.description.clone() } else { message.to_owned() };
-                let location = Location {
-                    path: job.unit.repo_path(path.trim_start_matches("./")),
-                    position: Some(Position { line, column }),
-                };
+                let location = Location { path: job.unit.repo_path(path), position: Some(Position { line, column }) };
                 out.push(Finding::new(job.rule.id.clone(), Severity::Error, message).at(location));
             }
             None => match out.last_mut() {
@@ -155,15 +156,21 @@ fn lines(job: &Job<'_>, text: &str, is_file: impl Fn(&str) -> bool) -> Vec<Findi
 }
 
 /// The script with its placeholders expanded and quoted (04.73).
-pub(crate) fn expand(exec: &Exec<'_>, job: &Job<'_>, text: &str, files: &[String]) -> Result<String, Skip> {
-    forge_core::template::try_render(text, |name| value(exec, job, name, files))
+pub(crate) fn expand(exec: &Exec<'_>, job: &Job<'_>, script: &Script<'_>, files: &[String]) -> Result<String, Skip> {
+    forge_core::template::try_render(script.text, |name| value(exec, job, script, name, files))
 }
 
 fn quoted_list(items: impl IntoIterator<Item = String>) -> String {
     items.into_iter().map(|i| quote(&i)).collect::<Vec<_>>().join(" ")
 }
 
-fn value(exec: &Exec<'_>, job: &Job<'_>, name: &str, files: &[String]) -> Result<Option<String>, Skip> {
+fn value(
+    exec: &Exec<'_>,
+    job: &Job<'_>,
+    script: &Script<'_>,
+    name: &str,
+    files: &[String],
+) -> Result<Option<String>, Skip> {
     let unit = &job.unit;
     Ok(match name {
         "files" => Some(quoted_list(files.iter().map(|f| unit.relative(f)))),
@@ -177,8 +184,7 @@ fn value(exec: &Exec<'_>, job: &Job<'_>, name: &str, files: &[String]) -> Result
                 Some(quote(&files.join("\n")))
             } else if let Some(fact) = n.strip_prefix("fact:") {
                 Some(quote(unit.facts.get(fact).map_or("", String::as_str)))
-            } else if let Some(key) = n.strip_prefix("setting.") {
-                let key = forge_core::keypath::Segments::parse(key).map_err(Skip::DoesNotCompile)?;
+            } else if let Some(key) = n.strip_prefix("setting.").and_then(|k| script.settings.get(k)) {
                 let v = unit.settings.as_ref().and_then(|s| key.get(s));
                 Some(quote(&match v {
                     Some(serde_json::Value::String(s)) => s.clone(),
@@ -226,7 +232,6 @@ pub(crate) fn tool_path(exec: &Exec<'_>, job: &Job<'_>, tools: &[ToolId]) -> Res
         return Ok(search);
     }
     let bin = exec.scratch.join("bin").join(job.unit.dir.replace('/', "-"));
-    std::fs::create_dir_all(&bin).map_err(|e| Skip::CouldNotStart(format!("{}: {e}", bin.display())))?;
     for t in tools {
         let resolved = exec.tools.resolve(&job.unit.dir, t).map_err(|u| Skip::Unavailable(u.note()))?;
         launcher(&bin.join(t.as_str()), &resolved.argv).map_err(|e| Skip::CouldNotStart(e.to_string()))?;
@@ -234,14 +239,9 @@ pub(crate) fn tool_path(exec: &Exec<'_>, job: &Job<'_>, tools: &[ToolId]) -> Res
     Ok(format!("{}:{search}", bin.display()))
 }
 
-/// A launcher script running `argv` with the caller's arguments.
-fn launcher(path: &Path, argv: &[String]) -> std::io::Result<PathBuf> {
+/// A launcher script running `argv` with the caller's arguments: written whole, so a run reading it at once sees
+/// the old one or the new one.
+fn launcher(path: &Path, argv: &[String]) -> Result<(), forge_core::fs::WriteError> {
     let text = format!("#!/bin/sh\nexec {} \"$@\"\n", forge_core::shell::join(argv));
-    std::fs::write(path, text)?;
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o755))?;
-    }
-    Ok(path.to_path_buf())
+    forge_core::fs::write_atomic(path, text.as_bytes(), forge_core::fs::Mode::PrivateExecutable)
 }

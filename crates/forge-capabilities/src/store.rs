@@ -5,8 +5,9 @@ use std::fmt;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use forge_core::fs::{Mode, write_atomic};
+use forge_core::fs::{Lock, Mode, write_atomic};
 use forge_core::hash::Sha256Hex;
+use forge_core::state::STATE_WAIT;
 use forge_core::world::home::Home;
 
 use crate::error::StoreError;
@@ -106,8 +107,9 @@ impl SelectorStore {
     }
 }
 
-/// Writes `text` at `path`, privately.
+/// Writes `text` at `path`, privately, under its lock (12.44).
 fn write(path: &Path, text: &str) -> Result<(), StoreError> {
+    let _lock = Lock::of(path, STATE_WAIT)?;
     write_atomic(path, text.as_bytes(), Mode::Private).map_err(|e| StoreError::Write { path: e.path, source: e.source })
 }
 

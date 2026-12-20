@@ -19,7 +19,10 @@ use forge_sdk::ecosystem::{
     Declared, FormInput, Locked, NamesCode, Unreadable, Unwritable, WriteDepsInput, WrittenFile,
 };
 use forge_sdk::kind;
-use forge_sdk::version::{DepVersion, Version, VersionRange, pep440_lowest, pep440_range, poetry_lowest, poetry_range};
+use forge_sdk::version::{
+    DepVersion, Version, VersionRange, pep440_dep, pep440_lowest, pep440_range, pep440_version, poetry_lowest,
+    poetry_range,
+};
 use regex::Regex;
 use serde_json::Value;
 
@@ -113,7 +116,7 @@ fn setup_py_python(input: &FormInput<'_>) -> Vec<Declared> {
 fn lowest_named<'a>(versions: impl Iterator<Item = &'a str>) -> Vec<Declared> {
     let named: Vec<(&str, Version)> = versions
         .filter(|v| v.starts_with(|c: char| c.is_ascii_digit()))
-        .filter_map(|v| Some((v, Version::read(v)?)))
+        .filter_map(|v| Some((v, pep440_version(v)?)))
         .collect();
     let (Some((_, low)), Some((text, high))) =
         (named.iter().min_by(|a, b| a.1.cmp(&b.1)), named.iter().max_by(|a, b| a.1.cmp(&b.1)))
@@ -121,8 +124,8 @@ fn lowest_named<'a>(versions: impl Iterator<Item = &'a str>) -> Vec<Declared> {
         return Vec::new();
     };
     let below = match text.split('.').count() {
-        1 => Version::read(&(high.major() + 1).to_string()),
-        _ => Version::read(&format!("{}.{}", high.major(), high.minor() + 1)),
+        1 => pep440_version(&(high.major() + 1).to_string()),
+        _ => pep440_version(&format!("{}.{}", high.major(), high.minor() + 1)),
     };
     let range = Some(VersionRange::span(Some(low), below.as_ref()));
     vec![Declared { name: LANGUAGE.to_owned(), version: DepVersion::Known(low.clone()), range }]
@@ -173,10 +176,7 @@ fn toml_packages(text: &str) -> Result<Vec<Locked>, Unreadable> {
         .into_iter()
         .flatten()
         .filter_map(|p| {
-            Some(Locked {
-                name: p.get("name")?.as_str()?.to_owned(),
-                version: DepVersion::read(p.get("version")?.as_str()?),
-            })
+            Some(Locked { name: p.get("name")?.as_str()?.to_owned(), version: pep440_dep(p.get("version")?.as_str()?) })
         })
         .collect())
 }
@@ -188,7 +188,7 @@ fn pipfile_lock(text: &str) -> Result<Vec<Locked>, Unreadable> {
     for section in ["default", "develop"] {
         for (name, p) in v.get(section).and_then(Value::as_object).into_iter().flatten() {
             if let Some(ver) = p.get("version").and_then(Value::as_str) {
-                out.push(Locked { name: name.clone(), version: DepVersion::read(ver.trim_start_matches('=')) });
+                out.push(Locked { name: name.clone(), version: pep440_dep(ver.trim_start_matches('=')) });
             }
         }
     }
@@ -231,7 +231,7 @@ mod tests {
 
     #[test]
     fn the_language_is_read_from_requires_python_classifiers_and_setup_py() {
-        let v = |s: &str| vec![format!("python={:?}", DepVersion::read(s))];
+        let v = |s: &str| vec![format!("python={:?}", pep440_dep(s))];
         assert_eq!(python(python_requires, json!(">=2.7, !=3.0.*")), v("2.7"));
         let classifiers = json!(["Programming Language :: Python :: 3.6", "Programming Language :: Python :: 2.7"]);
         assert_eq!(python(python_classifiers, classifiers), v("2.7"));
@@ -242,5 +242,35 @@ mod tests {
         let setup = "classifiers=[\"Programming Language :: Python :: 3\", 'Programming Language :: Python :: 2.6']";
         assert_eq!(python(setup_py_python, json!(setup)), v("2.6"));
         assert!(python(setup_py_python, json!("setup(name='a')")).is_empty());
+    }
+
+    #[test]
+    fn pep440_versions_keep_their_pre_releases_in_pep_440_order() {
+        let read = |s: &str| pep440_version(s).map(|v| v.to_string());
+        assert_eq!(read("2.0.0rc1").as_deref(), Some("2.0.0-rc.1"));
+        assert_eq!(read("1.0a2").as_deref(), Some("1.0.0-alpha.2"));
+        assert_eq!(read("1.0.0-beta.1").as_deref(), Some("1.0.0-beta.1"));
+        assert_eq!(read("1.0.dev3").as_deref(), Some("1.0.0-0.dev.3"));
+        assert_eq!(read("0.6.0.post1").as_deref(), Some("0.6.0"));
+        assert_eq!(read("1.2+local.1").as_deref(), Some("1.2.0"));
+        assert_eq!(read("1!2.0"), None);
+        let order: Vec<Version> =
+            ["1.0.dev1", "1.0a1", "1.0b1", "1.0rc1", "1.0"].iter().filter_map(|s| pep440_version(s)).collect();
+        assert!(order.len() == 5 && order.is_sorted(), "{order:?}");
+        let range = VersionRange::parse(">=2.0.0").expect("a range");
+        assert!(!pep440_dep("2.0.0rc1").satisfies(&range));
+    }
+
+    #[test]
+    fn a_pep440_specifiers_lowest_is_its_ranges_else_its_pin() {
+        let lowest = |s: &str| pep440_lowest(s).to_string();
+        assert_eq!(lowest("<5"), "0.0.0");
+        assert_eq!(lowest(">=0.110,<1"), "0.110.0");
+        assert_eq!(lowest("==1.2.3"), "1.2.3");
+        assert_eq!(lowest("==1.*"), "1.0.0");
+        assert_eq!(lowest(">=2.0.0rc1"), "2.0.0-rc.1");
+        let above = pep440_version("1.0").expect("a version");
+        assert!(matches!(pep440_lowest(">1.0"), DepVersion::Known(v) if v > above));
+        assert_eq!(pep440_lowest(""), DepVersion::Unreadable);
     }
 }

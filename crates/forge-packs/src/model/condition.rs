@@ -16,6 +16,7 @@ use serde_json::Value;
 
 use crate::ids::{EcosystemId, FactName, PackId, RoleName, RuleId, SourceName, ToolId};
 use crate::model::values::{DataFormat, Globs, Pattern, Places, UnitIs};
+use forge_core::glob::Glob;
 use forge_core::keypath::KeyPath;
 
 /// When a condition or a fact is judged (spec 03).
@@ -201,6 +202,8 @@ pub enum KeyTest {
 pub struct KeyAtom {
     /// The file, relative to each place.
     pub file: String,
+    /// The file as a glob, compiled at load: what the plan's inputs match it by (09.20).
+    pub file_glob: Box<Glob>,
     /// How it parses, from its extension.
     pub format: DataFormat,
     /// The key path; empty: the file parses.

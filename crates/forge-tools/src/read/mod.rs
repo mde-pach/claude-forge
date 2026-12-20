@@ -236,16 +236,11 @@ impl ReadContext<'_> {
     }
 
     /// A path as the repository's (06.77): relative to it; relative to the run's directory when the tool printed
-    /// it relative to that.
+    /// it relative to that. A path that names no repository path (outside it) stays as the tool printed it.
     fn repo_path(&self, prefixes: &[(String, bool)], raw: &str) -> String {
         let in_repo = prefixes.iter().any(|(p, repo)| *repo && raw.starts_with(p.as_str()));
-        let mut q = self.clean(prefixes, raw);
-        while let Some(r) = q.strip_prefix("./") {
-            q = r.to_owned();
-        }
-        match self.dir.filter(|d| !d.is_empty() && !in_repo && !Path::new(&q).is_absolute()) {
-            Some(d) => format!("{d}/{q}"),
-            None => q,
-        }
+        let q = self.clean(prefixes, raw);
+        let dir = if in_repo { "" } else { self.dir.unwrap_or_default() };
+        forge_core::relpath::join(dir, &q).unwrap_or(q)
     }
 }

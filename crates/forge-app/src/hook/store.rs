@@ -7,7 +7,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-use forge_capabilities::CapabilityMemory;
+use forge_capabilities::{CapabilityMemory, MemoryChange};
 use forge_core::fs::{Lock, Mode, write_atomic};
 use forge_core::ids::RuleId;
 use forge_core::state::{STATE_WAIT, StateFile};
@@ -187,11 +187,6 @@ impl SessionStore {
         }
     }
 
-    /// Replaces the turn.
-    pub(crate) fn set_turn(&self, turn: &Turn) -> Result<(), HookError> {
-        self.write(Item::Turn, turn)
-    }
-
     /// Changes the turn as it is now.
     pub(crate) fn update_turn(&self, change: impl FnOnce(Turn) -> Turn) -> Result<(), HookError> {
         self.update(Item::Turn, |t: &mut Turn| *t = change(std::mem::take(t)))
@@ -217,9 +212,16 @@ impl SessionStore {
         })
     }
 
-    /// Replaces the rules told as not enforced.
-    pub(crate) fn set_not_enforced(&self, told: &BTreeMap<String, String>) -> Result<(), HookError> {
-        self.write(Item::NotEnforced, told)
+    /// Changes the rules told as not enforced: a rule with why joins, one without leaves.
+    pub(crate) fn change_not_enforced(&self, changes: &BTreeMap<String, Option<String>>) -> Result<(), HookError> {
+        self.update(Item::NotEnforced, |told: &mut BTreeMap<String, String>| {
+            for (rule, why) in changes {
+                match why {
+                    Some(why) => told.insert(rule.clone(), why.clone()),
+                    None => told.remove(rule),
+                };
+            }
+        })
     }
 
     /// Remembers norm updates as told.
@@ -229,9 +231,9 @@ impl SessionStore {
         })
     }
 
-    /// Replaces the capability memory.
-    pub(crate) fn set_told(&self, told: &CapabilityMemory) -> Result<(), HookError> {
-        self.write(Item::Told, told)
+    /// Changes the capability memory.
+    pub(crate) fn change_told(&self, change: &MemoryChange) -> Result<(), HookError> {
+        self.update(Item::Told, |told: &mut CapabilityMemory| change.apply(told))
     }
 
     /// Records one behaviour state of one agent.
@@ -310,7 +312,7 @@ impl SessionStore {
 
     /// Forgets a call's Bash snapshot.
     pub(crate) fn drop_bash(&self, id: &ToolUseId) {
-        let _ = std::fs::remove_file(self.bash_meta(id).path());
+        self.bash_meta(id).remove();
         let _ = std::fs::remove_file(self.bash_dir().join(format!("{}.index", id.as_str())));
     }
 }

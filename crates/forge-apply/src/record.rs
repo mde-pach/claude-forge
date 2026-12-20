@@ -435,6 +435,18 @@ impl Record {
         Ok((record, stores))
     }
 
+    /// The machine record at `path` as it is now: its artifacts (a missing record has none).
+    pub(crate) fn machine_now(path: &Path, bases: &Bases) -> Result<BTreeSet<(Audience, Recorded)>, RecordError> {
+        let items = read_store(path, bases, Audience::Machine)?.map(|(_, items)| items).unwrap_or_default();
+        Ok(items.into_iter().map(|r| (Audience::Machine, r)).collect())
+    }
+
+    /// The machine record's text holding the machine artifacts of `items`; `None` when there is none.
+    pub(crate) fn render_machine(items: &BTreeSet<(Audience, Recorded)>) -> Option<String> {
+        let machine: Vec<&Recorded> = items.iter().filter(|(a, _)| *a == Audience::Machine).map(|(_, r)| r).collect();
+        render_store(None, &machine)
+    }
+
     /// The Forge version the shared record pins, if any.
     pub fn applied_with(&self) -> Option<&ReleaseVersion> {
         self.meta.as_ref().map(|m| &m.forge)

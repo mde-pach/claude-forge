@@ -132,10 +132,8 @@ pub(crate) fn record(path: &Path, entries: &[Entry]) -> Result<Recorded, AppErro
         read_optional(path).map_err(|e| AppError::io(path, e))?.map(|b| String::from_utf8_lossy(&b).into_owned());
     match edit(before.as_deref(), entries) {
         Ok(text) => {
-            if let Some(dir) = path.parent() {
-                std::fs::create_dir_all(dir).map_err(|e| AppError::io(dir, e))?;
-            }
-            std::fs::write(path, text).map_err(|e| AppError::io(path, e))?;
+            forge_core::fs::write_atomic(path, text.as_bytes(), forge_core::fs::Mode::Keep)
+                .map_err(|e| AppError::io(&e.path, e.source))?;
             Ok(Recorded::Written)
         }
         Err(lines) => Ok(Recorded::ByHand(lines)),

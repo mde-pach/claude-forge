@@ -5,7 +5,7 @@
 
 use std::collections::BTreeMap;
 use std::os::unix::fs::MetadataExt;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use forge_core::glob::{expand, has_wildcard};
 use forge_packs::model::support::Tool;
@@ -24,9 +24,24 @@ pub struct Launch {
     /// Each operation's leading words and value words.
     pub ops: Vec<LaunchOp>,
     /// The paths and globs whose identities keep it.
-    pub kept_by: Vec<String>,
+    pub kept_by: Vec<KeptBy>,
     /// Their identities when it was made.
     pub identities: String,
+}
+
+/// What a kept answer was made from: a path, or what a glob matches under a directory; only the glob's own text
+/// is a pattern, the directory (a home, a unit) is a path whatever it holds.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum KeptBy {
+    /// A path, absent or present.
+    Path(PathBuf),
+    /// The files `pattern` matches under `base` ([`forge_core::glob::expand`]).
+    Glob {
+        /// The directory a relative pattern is under.
+        base: PathBuf,
+        /// The pattern.
+        pattern: String,
+    },
 }
 
 /// One operation of a [`Launch`].
@@ -58,12 +73,15 @@ impl Launch {
             [.., last] => last.clone(),
             [] => String::new(),
         };
-        let mut kept_by = vec![exe.to_string_lossy().into_owned(), unit.root().join(unit.dir()).display().to_string()];
-        for env in environments_of(unit, spec) {
-            kept_by.extend(env.root.iter().chain(&env.bin).map(|p| p.display().to_string()));
-        }
         let dir = unit.root().join(unit.dir());
-        kept_by.extend(crate::provided::kept_globs(spec, &resolved.values).map(|g| dir.join(g).display().to_string()));
+        let mut kept_by = vec![KeptBy::Path(exe.to_path_buf()), KeptBy::Path(dir.clone())];
+        for env in environments_of(unit, spec) {
+            kept_by.extend(env.root.iter().chain(&env.bin).cloned().map(KeptBy::Path));
+        }
+        kept_by.extend(
+            crate::provided::kept_globs(spec, &resolved.values)
+                .map(|pattern| KeptBy::Glob { base: dir.clone(), pattern }),
+        );
         let identities = identities(&kept_by);
         Launch { argv: resolved.argv.clone(), name, ops, kept_by, identities }
     }
@@ -121,22 +139,24 @@ fn flagged(spec: &Tool, resolved: &ResolvedTool, word: &str) -> Option<(String, 
     Some((flag.to_owned(), items.iter().flat_map(|i| [flag.to_owned(), i.clone()]).collect()))
 }
 
-/// The identities (path, size, modification time) of `kept` (absolute paths): each path, an absent one counted as
-/// absent, and for a glob the files on this machine it matches ([`forge_core::glob::expand`], hidden names too, as
-/// launch candidates are matched, 06.123).
-pub fn identities<S: AsRef<str>>(kept: &[S]) -> String {
+/// The identities (path, size, modification time) of `kept`: each path, an absent one counted as absent, and for a
+/// glob the files on this machine it matches ([`forge_core::glob::expand`], hidden names too, as launch candidates are
+/// matched, 06.123).
+pub fn identities(kept: &[KeptBy]) -> String {
     let id = |p: &Path| {
         std::fs::metadata(p)
             .map(|m| format!("{}:{}:{}.{}", p.display(), m.size(), m.mtime(), m.mtime_nsec()))
             .unwrap_or_else(|_| format!("{}:-", p.display()))
     };
     let mut out = Vec::new();
-    for k in kept.iter().map(AsRef::as_ref) {
-        if has_wildcard(k) {
-            out.push(format!("{k}:"));
-            out.extend(expand(Path::new("/"), k).iter().map(|p| id(p)));
-        } else {
-            out.push(id(Path::new(k)));
+    for k in kept {
+        match k {
+            KeptBy::Glob { base, pattern } if has_wildcard(pattern) => {
+                out.push(format!("{}|{pattern}:", base.display()));
+                out.extend(expand(base, pattern).iter().map(|p| id(p)));
+            }
+            KeptBy::Glob { base, pattern } => out.push(id(&base.join(pattern))),
+            KeptBy::Path(p) => out.push(id(p)),
         }
     }
     out.join(",")

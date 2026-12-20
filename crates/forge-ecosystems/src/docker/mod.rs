@@ -89,12 +89,11 @@ fn candidates(data: &DockerSocket, ports: &Ports<'_>) -> Vec<(PathBuf, String)> 
             },
             None => PathBuf::new(),
         };
-        let full = base.join(path);
-        let written = full.to_string_lossy().into_owned();
-        if has_wildcard(&written) {
-            out.extend(expand(Path::new(""), &written).into_iter().map(|p| (p, c.runtime.clone())));
+        // only the candidate's own path is a pattern: the variable's directory is a path whatever it holds
+        if has_wildcard(path) {
+            out.extend(expand(&base, path).into_iter().map(|p| (p, c.runtime.clone())));
         } else {
-            out.push((full, c.runtime.clone()));
+            out.push((base.join(path), c.runtime.clone()));
         }
     }
     out

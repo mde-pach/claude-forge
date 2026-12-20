@@ -361,7 +361,7 @@ fn s09_68_unattended_sdk_sessions_and_the_typecheck_switch() {
 }
 
 #[test]
-fn s09_107_concurrent_hooks_never_lose_each_others_updates() {
+fn s09_107_a_concurrent_hooks_never_lose_each_others_updates() {
     let p = ready(&[todo_pack()]);
     let s = p.session();
     s.prompt("write files");
@@ -380,6 +380,42 @@ fn s09_107_concurrent_hooks_never_lose_each_others_updates() {
     for i in 0..6 {
         batch.has_context(&format!("f{i}.txt:1"));
     }
+}
+
+/// A rule of `files` that cannot be checked while `broken` exists (exit 3, 08.33).
+fn breaks_on(files: &str) -> String {
+    format!(
+        r#"
+description: Text files are checked.
+scope: {{files: {files}}}
+enforce:
+  - run:
+      phase: lint
+      whole: {{shell: "if [ -f broken ]; then echo 'config unreadable' >&2; exit 3; fi"}}
+tests:
+  match: [{{files: {{c.txt: "x\n"}}}}]
+"#
+    )
+}
+
+#[test]
+fn s09_107_b_two_after_edit_runs_at_once_keep_both_rules_told_as_not_enforced() {
+    let pack = Pack::new("acme").rule("left", breaks_on(r#"["a.txt", "c.txt"]"#));
+    let p = ready(&[pack.rule("right", breaks_on(r#"["b.txt", "c.txt"]"#))]);
+    p.file("broken", "").commit("broken");
+    let s = p.session();
+    s.prompt("write");
+    let (a, b) = (s.write("a.txt", "one\n"), s.write("b.txt", "two\n"));
+    for (c, rel) in [(&a, "a.txt"), (&b, "b.txt")] {
+        s.pre_tool(c);
+        p.file(rel, "x\n");
+    }
+    for r in s.post_tools_at_once(&[(&a, json!({"type": "create"})), (&b, json!({"type": "create"}))]) {
+        r.has_context("Forge is not checking these rules now");
+    }
+    s.batch_end(&[&a, &b]);
+    // Both runs' rules are remembered: a run judging neither again changes nothing the agent was told.
+    s.write_through("c.txt", "three\n").post.context_lacks("Forge is not checking");
 }
 
 /// A project of `n` files in the proportions of a real one: Python packages (two thirds), their docs, YAML configs

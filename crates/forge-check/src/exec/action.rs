@@ -12,6 +12,7 @@ use std::path::Path;
 use std::time::Duration;
 
 use forge_core::output::{Finding, Note, NoteKind};
+use forge_core::relpath::relative_to;
 use forge_packs::model::items::Action;
 use forge_sdk::action::Attribution;
 
@@ -124,7 +125,9 @@ pub(crate) fn perform(exec: &Exec<'_>, job: &Job<'_>, action: &Action, files: &[
             let call = forge_tools::OpCall { tool: tool.clone(), op: op.clone(), args: args.clone() };
             tool::tool_op(exec, job, &call, budget)
         }
-        Action::Shell { script, tools } => shell::run(exec, job, shell::Script { text: script, tools }, budget),
+        Action::Shell { script, tools, settings } => {
+            shell::run(exec, job, shell::Script { text: script, tools, settings }, budget)
+        }
         Action::Function { function, with } => code::function(exec, job, function, with, files),
         Action::Extension { code, with } => code::extension(exec, job, code, with, files),
     }
@@ -177,16 +180,14 @@ pub(crate) fn failure(job: &Job<'_>, text: String) -> Note {
 }
 
 /// A path a tool printed, as the repository's: absolute ones under the tree made relative, relative ones joined to
-/// the unit (08.25).
+/// the unit (08.25); one outside the repository stays as printed (06.77).
 fn repo_path(exec: &Exec<'_>, job: &Job<'_>, path: &str) -> String {
     let p = Path::new(path);
     if p.is_absolute() {
-        for root in [exec.root, exec.repo] {
-            if let Ok(rel) = p.strip_prefix(root) {
-                return rel.to_string_lossy().into_owned();
-            }
-        }
-        return path.to_owned();
+        return [exec.root, exec.repo]
+            .into_iter()
+            .find_map(|root| relative_to(root, p))
+            .unwrap_or_else(|| path.to_owned());
     }
     job.unit.repo_path(path)
 }

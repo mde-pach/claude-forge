@@ -6,7 +6,7 @@ use forge_core::hash::Sha256Hex;
 use crate::artifact::BlockForm;
 
 /// The line opening a block.
-pub const BEGIN: &str = "# forge: begin (forge remove deletes this block)";
+pub const BEGIN: &str = "# forge: begin (claude-forge remove deletes this block)";
 /// The line closing a block.
 pub const END: &str = "# forge: end";
 

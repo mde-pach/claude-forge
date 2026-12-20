@@ -581,8 +581,10 @@ service reports as unknown matches no spec.
 | `setup` | `{setup, action}` |
 | `assert` | `[{key, op \| present, says, file?, …op parameters, …entry parameters}]`; `key` a key path, or a list of them whose matches are asserted together; `present: required \| forbidden` (04.128) |
 
-Key path: dot-separated names (quoted when holding a dot or another character of this syntax), `*`, `/regex/`,
-`{a,b}`, each optionally `[k=v]` or `[k=*]`; `a|b` the first path present; `.` the whole value. A name met on a list
+Key path: dot-separated names, `*`, `/regex/`, `{a,b}`, each optionally `[k=v]` or `[k=*]`; `a|b` the first path
+present; `.` the whole value. A name is quoted (`tool."ruff.lint"`) when it is empty, has a space at either end, or
+holds any of `. | * " / [ ] { } , =` or `\`; inside the quotes `\"` is `"` and `\\` is `\`. Forge writes a key
+path this way, so what it writes reads back as the same key. A name met on a list
 reads each item's; `*` on a list is each item. Where one key is meant (a `table`, a setup's `table`), a key path is
 names only. A TOML inline table is a table. Captures are `{1}`, `{2}`… in `says`.
 Entry parameters: `split` (`words`, `lines`, a separator), `value_flags`, `each`, `allowed`, `patterns`, `matching`,
@@ -605,8 +607,8 @@ other is a load error.
 | `in-set` | an entry of `set` whose value `allowed` does not match | `set`, `allowed` |
 
 The version operations read values as 03.25 reads versions and ranges (npm syntax): a range allows from its lowest
-(`*` and `<5` from `0.0.0`), a partial version is its first release (`22` is `22.0.0`), a value that is neither is no
-version.
+(`*` and `<5` from `0.0.0`), a partial version is its first release (`22` is `22.0.0`) except in `satisfies`, where it
+names its line, and a value that is neither is no version.
 
 `says` placeholders: `{key}`, `{table}`, `{file}`, `{1}`…, `{entry}`, `{entry.<path>}`, `{before}`, `{after}`,
 `{value}`, `{want}`, `{duration}`, `{pins}`, `{range}`, `{range_key}`, `{name}`, `{major}`, `{with}`,

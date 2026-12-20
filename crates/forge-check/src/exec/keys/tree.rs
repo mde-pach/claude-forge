@@ -36,11 +36,12 @@ impl Place {
         self.file.is_match(unit_relative)
     }
 
-    /// What `{table}` says: `tool.ruff.`, an INI file's `[pytest] ` (its section, the table's one key), or nothing.
+    /// What `{table}` says: `tool.ruff.`, an INI file's `[pytest] ` (its section, the table's one key: 04.50 refuses
+    /// more at load), or nothing.
     pub(super) fn shown(&self, format: DataFormat) -> String {
         match (&self.table, format) {
             (None, _) => String::new(),
-            (Some(t), DataFormat::Ini) => format!("[{}] ", t.segments().concat()),
+            (Some(t), DataFormat::Ini) => format!("[{}] ", t.segments().first().map_or("", String::as_str)),
             (Some(t), _) => format!("{t}."),
         }
     }

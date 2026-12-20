@@ -39,6 +39,17 @@ pub struct Waits {
     pub poll: Duration,
 }
 
+impl Supervision {
+    /// How long a starter waits for a server's supervision record lock (06.115): the longest a starter holds it
+    /// (all it does under it is bounded by the start wait from when it took it) and the margin for writing the record.
+    pub fn lock_wait(&self) -> Duration {
+        self.start_wait + RECORD_MARGIN
+    }
+}
+
+/// What a starter may take beyond its start wait to write the supervision record and release its lock.
+const RECORD_MARGIN: Duration = Duration::from_secs(5);
+
 /// The one supervision table (06.117).
 pub const SUPERVISION: Supervision = Supervision {
     start_wait: Duration::from_secs(60),

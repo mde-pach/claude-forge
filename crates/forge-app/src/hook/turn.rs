@@ -241,13 +241,50 @@ impl Turn {
         }
         self
     }
+
+    /// The turn as it is now with `change` made (09.107): a prompt or a stop changes only what it decided, so an
+    /// update made since it read the turn is kept.
+    pub(crate) fn changed(self, change: &TurnChange) -> Turn {
+        match (change, self) {
+            (TurnChange::New(turn), _) => turn.clone(),
+            (TurnChange::Prompt(text), Turn::Open(mut d)) => {
+                d.request.push(text.clone());
+                Turn::Open(d)
+            }
+            (TurnChange::Prompt(_), other) => other,
+            (TurnChange::Stopped { stops, .. }, Turn::None { .. }) => Turn::None { stops: stops.clone() },
+            (TurnChange::Stopped { stops, advice, open }, Turn::Open(mut d) | Turn::Ended(mut d)) => {
+                d.stops = stops.clone();
+                d.advice.extend(advice);
+                if *open { Turn::Open(d) } else { Turn::Ended(d) }
+            }
+        }
+    }
+}
+
+/// What a prompt or a stop changes of the turn, made on the turn as it is then.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum TurnChange {
+    /// The open turn's request gets this prompt (09.34).
+    Prompt(String),
+    /// A new turn, or none (09.33, 09.36).
+    New(Turn),
+    /// A stop's outcome: its stop record, the advice its run showed, and whether the turn stays open (09.69–09.77).
+    Stopped {
+        /// The stop record.
+        stops: StopRecord,
+        /// The advice the run showed.
+        advice: AdviceLedger,
+        /// Whether the stop blocked.
+        open: bool,
+    },
 }
 
 /// What a person's prompt did to the turn.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum PromptStep {
-    /// The open turn continues; the prompt was appended (09.34).
-    Continued(Turn),
+    /// The open turn continues with the prompt (09.34).
+    Continued(TurnChange),
     /// A new turn opened (09.33); the earlier base, if any, can go.
     Opened {
         /// The new turn.
@@ -271,10 +308,7 @@ pub(crate) fn on_person_prompt(
     snapshot: impl FnOnce() -> Result<TurnBase, HookError>,
 ) -> PromptStep {
     match turn {
-        Turn::Open(mut d) => {
-            d.request.push(keep_prompt(text, budgets));
-            PromptStep::Continued(Turn::Open(d))
-        }
+        Turn::Open(_) => PromptStep::Continued(TurnChange::Prompt(keep_prompt(text, budgets))),
         other => match snapshot() {
             Ok(base) => PromptStep::Opened {
                 replaced: other.base().cloned(),
@@ -330,8 +364,8 @@ pub(crate) struct RunSummary {
 pub(crate) struct StopStep {
     /// Block with this text, or let through.
     pub block: Option<String>,
-    /// The turn afterwards.
-    pub turn: Turn,
+    /// What it changes of the turn.
+    pub change: TurnChange,
     /// Notes for the person.
     pub notes: Vec<Note>,
 }
@@ -387,7 +421,8 @@ pub(crate) fn on_stop(
             None => None,
         }
     };
-    let mut advice = data.as_ref().map(|d| d.advice.clone()).unwrap_or_default();
+    let advice = data.as_ref().map(|d| d.advice.clone()).unwrap_or_default();
+    let mut shown = AdviceLedger::new();
     stops.last = LastStop::Clear;
     let block = match settled {
         Some(note) => {
@@ -404,7 +439,7 @@ pub(crate) fn on_stop(
             }
             Ok(r) => {
                 notes.extend(r.notes.iter().cloned());
-                advice.extend(&r.advice);
+                shown.extend(&r.advice);
                 let text = input.budgets.stop_text.apply(&r.text);
                 match r.verdict {
                     RunVerdict::Fails => {
@@ -427,13 +462,6 @@ pub(crate) fn on_stop(
         stops.blocks += 1;
         stops.last = LastStop::Blocked;
     }
-    let turn = match data {
-        None => Turn::None { stops },
-        Some(mut d) => {
-            d.stops = stops;
-            d.advice = advice;
-            if block.is_some() { Turn::Open(d) } else { Turn::Ended(d) }
-        }
-    };
-    StopStep { block, turn, notes }
+    let change = TurnChange::Stopped { stops, advice: shown, open: block.is_some() };
+    StopStep { block, change, notes }
 }

@@ -163,7 +163,8 @@ pub fn accept(p: &SetupProposal, bases: &Bases, runner: &dyn SetupRunner) -> Res
 }
 
 /// The file a setup action's edit writes in a unit (`toml`, `json`, `yaml` and `ini` actions), repository-relative;
-/// `None` for an action that edits no single file, or an unknown action.
+/// `None` for an action that edits no single file, an unknown action, or a file its unit's path would put above the
+/// repository's root.
 pub fn action_file(setup: &Setup, action: &ActionId, unit: &str) -> Option<String> {
     let step = &setup.actions.iter().find(|a| a.id.as_ref() == Some(action))?.step;
     step.file().and_then(|f| forge_core::relpath::join(unit, f))

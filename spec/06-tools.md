@@ -511,7 +511,8 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   or `{at, join, except, quoted, lookup}`; a number or a boolean is read as its text. Then `lines` patterns match
   each item's `on` text. No document of that shape: `could not read <tool>'s output: <why>` (06.110's form).
 - **06.77** Paths in findings are made relative to the repository: Forge's copy, base and scratch directories are removed,
-  then the repository root, then `./`; a path left relative is relative to the directory the tool ran in. This is done
+  then the repository root, then `./`; a path left relative is relative to the directory the tool ran in. A path that
+  names no file of the repository (absolute elsewhere, or above its root) stays as the tool printed it. This is done
   once, where the output is read: a path from a unit's run is never joined to the unit again. A finding that has a path
   but no line is about the whole file. A JSON finding without a line has no line.
 - **06.78** A summary line (`diagnostics.summary`) is dropped from the findings and is never appended to another finding.
@@ -666,8 +667,11 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 
 - **06.115** Starters of the same server are serialised by the lock of its supervision record
   (`<state>/<repo-id>/.<server>.supervision.json.lock`, chapter 12), held while the starter changes the record and
-  starts the server. The system releases it when its holder exits, so a dead starter never holds it. A starter that gets the lock checks again whether another starter started the server in the
-  meantime.
+  starts the server. The system releases it when its holder exits, so a dead starter never holds it. A server that
+  already answers with the wanted fingerprint is used without taking the lock. A holder does everything under the lock
+  (its ping, stopping a stale server, the start and its ready check) within one start wait from when it took it, and
+  a starter waits for the lock that long and a margin, so it gets the lock and checks again whether another starter
+  started the server in the meantime.
 - **06.116** A server answering on a socket with another fingerprint is stopped, and a new one is started. A second
   server on a socket where one already answers refuses to start.
 - **06.117** Supervision numbers are policy, one table for every server kind:

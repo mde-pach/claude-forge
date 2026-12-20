@@ -288,6 +288,7 @@ pub(crate) fn load(inputs: &Inputs, inventory: &dyn Inventory) -> Result<Catalog
         },
         &tools,
         grammars,
+        packs.values().filter_map(|p| Some((p.id.clone(), p.settings.clone()?))).collect(),
         &mut ctx,
     );
     let mut catalog_items = catalog_items;

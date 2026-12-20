@@ -9,6 +9,7 @@ use forge_core::template;
 use forge_packs::ids::OpName;
 use forge_packs::model::support::{Each, Provided, Tool};
 
+use crate::launch::KeptBy;
 use crate::ops::{OpCall, OpInputs, OpOutcome, bind_resolved};
 use crate::resolve::ToolResolver;
 use crate::unit::UnitView;
@@ -57,7 +58,8 @@ pub(crate) fn items(
     };
     let argv: Vec<String> = bound.resolved().argv.iter().cloned().chain(bound.words(&inputs)).collect();
     // a relative glob is the unit directory's
-    let globs: Vec<String> = kept(provided, values).map(|g| dir.join(g).to_string_lossy().into_owned()).collect();
+    let globs: Vec<KeptBy> =
+        kept(provided, values).map(|pattern| KeptBy::Glob { base: dir.clone(), pattern }).collect();
     let key = format!("provided|{}|{}|{}", dir.display(), argv.join(" "), crate::launch::identities(&globs));
     let text = match resolver.versions().answer(&key) {
         Some(text) => text,

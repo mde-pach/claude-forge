@@ -37,7 +37,9 @@ pub use gates::{ActiveCapability, Capabilities};
 pub use log::{CapabilityLog, Counts, LogEntry};
 pub use select::{DEFAULT_THRESHOLD, Decision, Verdict};
 pub use selector::{CapabilitySelector, ModelSelector, SelectorAnswer, SelectorCall};
-pub use session::{CapabilityEffect, CapabilityMemory, SelectorHere, TriggerOutcome, TriggerScope, at_trigger, loads};
+pub use session::{
+    CapabilityEffect, CapabilityMemory, MemoryChange, SelectorHere, TriggerOutcome, TriggerScope, at_trigger, loads,
+};
 pub use store::{OffReason, SelectorKey, SelectorState, SelectorStore};
 pub use triggers::{HookCall, Triggers};
 pub use use_cmd::{NotAvailable, use_capability};
