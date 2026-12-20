@@ -1,70 +1,94 @@
-//! Dependency versions as pack code reads them from manifests and locks: a version, or the lowest a semver range
-//! admits. A version that cannot be read is [`DepVersion::Unknown`], which satisfies every range (spec 03.26). Each
-//! ecosystem's own notations (PEP 440, Poetry) are its pack code's.
+//! What a declaration's version specifier allows, one reader per notation: npm ranges, PEP 440 specifiers, Poetry
+//! and Pipenv constraints. Each gives the lowest version the specifier allows (a dependency's version without a
+//! lock, 03.25) and, where it is a range, the range in npm's syntax (06.158). Versions themselves are forge-core's.
 
-use std::fmt;
+pub use forge_core::version::{DepVersion, Version, VersionRange};
 
-use forge_core::version::{Prerelease, Version, VersionRange};
-use serde::{Deserialize, Deserializer, Serialize, Serializer};
-
-/// A dependency's version: the one a lock resolves, else the lowest its declaration admits.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub enum DepVersion {
-    /// A version, as semver.
-    Known(Version),
-    /// No version can be read (`workspace:*`, a URL, a bare name): it satisfies every range (03.26).
-    Unknown,
+/// The lowest version an npm range allows (`^15.1.0` → `15.1.0`, `*` → `0.0.0`); unreadable when it is no range
+/// (`workspace:*`, a URL).
+pub fn npm_lowest(range: &str) -> DepVersion {
+    VersionRange::parse(range).ok().and_then(|r| r.lowest()).into()
 }
 
-impl DepVersion {
-    /// `text` as an exact semver version (`1.2.3-rc.1`), else its first `N[.N[.N]]` (`v1.2` → `1.2.0`), else
-    /// unknown.
-    pub fn coerce(text: &str) -> DepVersion {
-        Version::parse(text.trim())
-            .ok()
-            .or_else(|| Version::coerce(text))
-            .map_or(DepVersion::Unknown, DepVersion::Known)
-    }
+/// The clauses of a PEP 440 specifier, its markers left out: (operator, version text).
+fn pep440_clauses(spec: &str) -> Option<Vec<(&'static str, &str)>> {
+    let spec = spec.split(';').next().unwrap_or_default().trim().trim_start_matches('(').trim_end_matches(')');
+    spec.split(',')
+        .map(str::trim)
+        .filter(|c| !c.is_empty())
+        .map(|clause| {
+            let op = ["~=", "===", "==", "!=", ">=", "<=", ">", "<"].into_iter().find(|op| clause.starts_with(op))?;
+            Some((op, clause[op.len()..].trim()))
+        })
+        .collect()
+}
 
-    /// The lowest version an npm range admits (`^15.1.0` → `15.1.0`); unknown when it is not a range.
-    pub fn npm_lowest(range: &str) -> DepVersion {
-        VersionRange::parse(range).ok().and_then(|r| r.lowest()).map_or(DepVersion::Unknown, DepVersion::Known)
-    }
+/// The version a PEP 440 specifier pins or starts from (its first `==`, `===`, `>=` or `~=`): `>=0.110,<1` →
+/// `0.110.0`; unreadable without one.
+pub fn pep440_lowest(spec: &str) -> DepVersion {
+    pep440_clauses(spec)
+        .and_then(|cs| cs.into_iter().find(|(op, _)| matches!(*op, "==" | "===" | ">=" | "~=")))
+        .map_or(DepVersion::Unreadable, |(_, v)| DepVersion::read(v))
+}
 
-    /// Whether the version is in `range`, pre-releases compared loosely; an unknown version is in every range.
-    pub fn satisfies(&self, range: &VersionRange) -> bool {
-        match self {
-            DepVersion::Known(v) => range.contains(v, Prerelease::Included),
-            DepVersion::Unknown => true,
+/// A PEP 440 specifier as a range in npm's syntax (`>=5` → `>=5.0.0`, `~=1.4` → `>=1.4.0 <2.0.0`, `>=1,<2` →
+/// `>=1.0.0 <2.0.0`), `!=` clauses dropped; `None` for an exact pin (`==`, `===`), a wildcard, or what it cannot
+/// read.
+pub fn pep440_range(spec: &str) -> Option<VersionRange> {
+    let mut parts = Vec::new();
+    for (op, text) in pep440_clauses(spec)? {
+        if text.contains('*') || op == "==" || op == "===" {
+            return None;
         }
+        if op == "!=" {
+            continue;
+        }
+        let version = Version::read(text)?;
+        match op {
+            "~=" => {
+                let upper = if text.split('.').count() <= 2 {
+                    format!("{}.0.0", version.major() + 1)
+                } else {
+                    format!("{}.{}.0", version.major(), version.minor() + 1)
+                };
+                parts.push(format!(">={version} <{upper}"));
+            }
+            _ => parts.push(format!("{op}{version}")),
+        }
+    }
+    if parts.is_empty() {
+        return None;
+    }
+    VersionRange::parse(&parts.join(" ")).ok()
+}
+
+/// Whether a Poetry or Pipenv constraint is written as npm writes a range (`*`, `^2.0`, `~1.4`, not PEP 440's
+/// `~=`).
+fn npm_like(constraint: &str) -> bool {
+    constraint == "*" || ((constraint.starts_with('^') || constraint.starts_with('~')) && !constraint.starts_with("~="))
+}
+
+/// A Poetry or Pipenv constraint as a range in npm's syntax: `*`, `^` and `~` as npm reads them, PEP 440
+/// specifiers as [`pep440_range`] reads them; `None` for an exact version, or what it cannot read.
+pub fn poetry_range(constraint: &str) -> Option<VersionRange> {
+    let s = constraint.trim();
+    if npm_like(s) {
+        VersionRange::parse(s).ok()
+    } else if s.is_empty() || s.starts_with(|c: char| c.is_ascii_digit()) {
+        None
+    } else {
+        pep440_range(s)
     }
 }
 
-impl fmt::Display for DepVersion {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            DepVersion::Known(v) => v.fmt(f),
-            DepVersion::Unknown => f.write_str("unknown"),
-        }
-    }
-}
-
-/// As JSON: the version's text, or `null` when unknown.
-impl Serialize for DepVersion {
-    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
-        match self {
-            DepVersion::Known(v) => s.serialize_some(&v.to_string()),
-            DepVersion::Unknown => s.serialize_none(),
-        }
-    }
-}
-
-impl<'de> Deserialize<'de> for DepVersion {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<DepVersion, D::Error> {
-        let text: Option<String> = Option::deserialize(d)?;
-        match text {
-            Some(t) => Version::parse(&t).map(DepVersion::Known).map_err(serde::de::Error::custom),
-            None => Ok(DepVersion::Unknown),
-        }
+/// The lowest version a Poetry or Pipenv constraint allows (`*` → `0.0.0`, `^2.0`, `~1.4`, `>=1,<2`, `1.2.3`).
+pub fn poetry_lowest(constraint: &str) -> DepVersion {
+    let s = constraint.trim();
+    if npm_like(s) {
+        npm_lowest(s)
+    } else if s.starts_with(|c: char| c.is_ascii_digit()) {
+        DepVersion::read(s)
+    } else {
+        pep440_lowest(s)
     }
 }

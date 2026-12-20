@@ -207,13 +207,6 @@ pub type WriteDepsFn = fn(&WriteDepsInput<'_>) -> Result<Vec<WrittenFile>, Unwri
 // forge-model's ecosystem port (resolution 163): the project facts call the registry's `form`, `lock-reader` and
 // `names` code through it, with no adapter in between.
 
-fn declared(v: &DepVersion) -> forge_model::ports::Declared {
-    match v {
-        DepVersion::Known(v) => forge_model::ports::Declared::Exact(v.clone()),
-        DepVersion::Unknown => forge_model::ports::Declared::Unreadable,
-    }
-}
-
 impl forge_model::EcosystemCode for crate::Registry {
     fn read_form(
         &self,
@@ -232,7 +225,7 @@ impl forge_model::EcosystemCode for crate::Registry {
         };
         Ok(code(&FormInput { value })
             .into_iter()
-            .map(|d| FormEntry { version: declared(&d.version), name: d.name, range: d.range })
+            .map(|d| FormEntry { version: d.version, name: d.name, range: d.range })
             .collect())
     }
 
@@ -244,13 +237,7 @@ impl forge_model::EcosystemCode for crate::Registry {
         let failure = |message: String| forge_model::ports::CodeFailure { message };
         let code = self.get(reader).map_err(|e| failure(e.to_string()))?;
         let locked = code(text).map_err(|e| failure(e.to_string()))?;
-        Ok(locked
-            .into_iter()
-            .filter_map(|l| match l.version {
-                DepVersion::Known(v) => Some(forge_model::ports::Locked { name: l.name, version: v.to_string() }),
-                DepVersion::Unknown => None,
-            })
-            .collect())
+        Ok(locked.into_iter().map(|l| forge_model::ports::Locked { name: l.name, version: l.version }).collect())
     }
 
     fn normalise(&self, names: &forge_packs::CodeRef<forge_packs::model::code::kind::Names>, name: &str) -> String {

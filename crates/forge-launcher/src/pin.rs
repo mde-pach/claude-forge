@@ -1,19 +1,14 @@
-//! The one field of the shared record the launcher reads: `forge = "<version>"`, the lock's first key (spec 12.21).
-//!
-//! This is deliberately not `forge-apply`'s record reader: the launcher runs before every hook, so it reads the
-//! lines up to the first key and stops, and it must keep working whatever the rest of the record becomes.
+//! The Forge version the repository's `forge.lock` pins (spec 12.20, 12.21), read with forge-core's one reader of
+//! the lock's `forge` key.
 
-use std::fs::File;
-use std::io::{self, BufRead, BufReader};
+use std::io;
 use std::path::{Path, PathBuf};
 
-use forge_core::ids::{IdError, ReleaseVersion};
+use forge_core::ids::ReleaseVersion;
+use forge_core::version::{PinError, lock_pin};
 
 /// The shared record's file name.
 const LOCK_FILE: &str = "forge.lock";
-
-/// The pinned key.
-const PIN_KEY: &str = "forge";
 
 /// Why the lock's pin cannot be read (spec 12.29).
 #[derive(Debug, thiserror::Error)]
@@ -27,22 +22,14 @@ pub enum LockError {
         #[source]
         source: io::Error,
     },
-    /// The first key is not `forge = "<version>"`.
-    #[error("{}: line {line}: the first key must be forge = \"<version>\"", path.display())]
-    NoPin {
+    /// It pins no exact version.
+    #[error("{}: {source}", path.display())]
+    Pin {
         /// The lock.
         path: PathBuf,
-        /// The 1-based line of the offending text (one past the end when the file has no key).
-        line: usize,
-    },
-    /// `forge` holds a version that is not exact.
-    #[error("{}: forge = {source}", path.display())]
-    NotExact {
-        /// The lock.
-        path: PathBuf,
-        /// The value.
+        /// Why.
         #[source]
-        source: IdError,
+        source: PinError,
     },
 }
 
@@ -85,29 +72,8 @@ fn find_lock(start: &Path) -> Option<PathBuf> {
     None
 }
 
-/// Reads the pin of the lock at `path`: blank and comment lines, then `forge = "<version>"`.
+/// Reads the pin of the lock at `path`.
 fn read_pin(path: &Path) -> Result<ReleaseVersion, LockError> {
-    let io_err = |source| LockError::Io { path: path.to_path_buf(), source };
-    let reader = BufReader::new(File::open(path).map_err(io_err)?);
-    let mut line_no = 0;
-    for line in reader.lines() {
-        let line = line.map_err(io_err)?;
-        line_no += 1;
-        let text = line.strip_prefix('\u{feff}').unwrap_or(&line).trim();
-        if text.is_empty() || text.starts_with('#') {
-            continue;
-        }
-        let value = pin_value(text).ok_or_else(|| LockError::NoPin { path: path.to_path_buf(), line: line_no })?;
-        return ReleaseVersion::parse(value).map_err(|source| LockError::NotExact { path: path.to_path_buf(), source });
-    }
-    Err(LockError::NoPin { path: path.to_path_buf(), line: line_no + 1 })
-}
-
-/// The string of `forge = "<v>"` or `forge = '<v>'`, with an optional trailing comment.
-fn pin_value(line: &str) -> Option<&str> {
-    let rest = line.strip_prefix(PIN_KEY)?.trim_start().strip_prefix('=')?.trim_start();
-    let quote = rest.chars().next().filter(|q| matches!(q, '"' | '\''))?;
-    let (value, after) = rest[1..].split_once(quote)?;
-    let after = after.trim_start();
-    (after.is_empty() || after.starts_with('#')).then_some(value)
+    let text = std::fs::read_to_string(path).map_err(|source| LockError::Io { path: path.to_path_buf(), source })?;
+    lock_pin(&text).map_err(|source| LockError::Pin { path: path.to_path_buf(), source })
 }

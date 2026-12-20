@@ -349,7 +349,7 @@ created = false
 path = ".serena/cache"
 ```
 
-- `forge` is the first key, an exact version `MAJOR.MINOR.PATCH[-pre][+build]`.
+- `forge` is the first key, an exact version `MAJOR.MINOR.PATCH[-pre][+build]`; it is read as TOML, like the rest (12.21).
 - Hashes are lowercase hex sha256 of the exact bytes written.
 - Paths are relative to the level's base, `/`-separated.
 - A key path (`path` of `entries` and `includes`) is the list of its segments, never a dotted string: a segment may

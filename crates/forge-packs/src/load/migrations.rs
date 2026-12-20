@@ -44,10 +44,6 @@ fn plan(node: Node) -> Condition<Plan> {
     Condition::try_from_node(node).unwrap_or_else(|_| Condition::always())
 }
 
-fn range(text: &str) -> Option<VersionRange> {
-    VersionRange::parse(text).ok()
-}
-
 /// The moves a tool file declares: to its `preferred` tool, and from its older releases to its last range.
 fn of_tool(tool: &Tool, tools: &BTreeMap<ToolId, Tool>, issues: &mut Issues) -> Vec<Move> {
     let Some(pack) = tool.provenance.owner.pack().cloned() else { return Vec::new() };
@@ -84,7 +80,7 @@ fn of_tool(tool: &Tool, tools: &BTreeMap<ToolId, Tool>, issues: &mut Issues) -> 
     if let (Some(before), Some(first)) = (&versions.before, versions.spans.first())
         && let Some(guide) = &before.migration
     {
-        let when = uses(tool, range(&format!("<{}", first.from)).as_ref());
+        let when = uses(tool, Some(&VersionRange::span(None, Some(&first.from))));
         let name = format!("{}-before-{}", tool.id, first.from.major());
         push(name, format!("{} before {}", tool.id, first.from), target.clone(), plan(when), guide);
     }
@@ -103,7 +99,7 @@ fn of_tool(tool: &Tool, tools: &BTreeMap<ToolId, Tool>, issues: &mut Issues) -> 
         let last = &old[i];
         i += 1;
         let (Some(guide), Some(to)) = (&first.migration, &last.to) else { continue };
-        let when = uses(tool, range(&format!(">={} <{to}", first.from)).as_ref());
+        let when = uses(tool, Some(&VersionRange::span(Some(&first.from), Some(to))));
         let name = format!("{}-{}", tool.id, label(&first.from));
         push(name, format!("{} {} to before {to}", tool.id, first.from), target.clone(), plan(when), guide);
     }

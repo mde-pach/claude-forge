@@ -235,7 +235,7 @@ pub(crate) fn build(s: Sources<'_, '_, '_>) -> Report {
             version: FORGE_VERSION.to_owned(),
             level: if project { "project" } else { "user" },
             base: s.loaded.base().display().to_string(),
-            applied_with: record.applied_with().map(str::to_owned),
+            applied_with: record.applied_with().map(ToString::to_string),
         })),
         Some(Section::Counts(counts)),
         project.then(|| Section::Progress(progress(&undecided, &moves, &setups, &audits, &commit_check))),

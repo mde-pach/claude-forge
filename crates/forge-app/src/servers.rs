@@ -11,7 +11,7 @@ use forge_core::output::Note;
 use forge_core::platform::Platform;
 use forge_core::version::Version;
 use forge_core::world::World;
-use forge_model::{DepVersion, Plan, ProjectFacts, UnitId};
+use forge_model::{Plan, ProjectFacts, UnitId};
 use forge_packs::ids::{EcosystemId, PackId};
 use forge_packs::model::ecosystem::Ecosystem;
 use forge_packs::model::support::{RoleMarker, Tool};
@@ -361,24 +361,13 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
             .find(|p| p.join(&installed.manifest).is_file())
     }
 
-    /// The installed version of a package: its installed manifest's, else the version the unit's dependencies give.
+    /// The installed version of a package: its installed manifest's (06.15); `None` when it is not installed or its
+    /// version cannot be read.
     fn installed(&self, unit: UnitId, eco: &str, name: &str) -> Option<Version> {
-        let facts = self.facts();
-        let dir = facts.units().get(unit).dir().to_owned();
-        if let (Some(installed), Some(at)) =
-            (self.ecosystem(eco).and_then(|e| e.installed.as_ref()), self.package_dir(&dir, eco, name))
-        {
-            let read = std::fs::read_to_string(at.join(&installed.manifest)).ok();
-            if let Some(v) = read.and_then(|t| installed.version(&t, name)).and_then(|v| Version::coerce(&v)) {
-                return Some(v);
-            }
-        }
-        let id = EcosystemId::parse(eco).ok()?;
-        let dep = facts.deps(unit).of(&id)?.get(&facts.normalise(&id, name))?;
-        match &dep.version {
-            DepVersion::Known(v) => Some(v.clone()),
-            DepVersion::Unreadable => None,
-        }
+        let dir = self.facts().units().get(unit).dir().to_owned();
+        let installed = self.ecosystem(eco)?.installed.as_ref()?;
+        let text = std::fs::read_to_string(self.package_dir(&dir, eco, name)?.join(&installed.manifest)).ok()?;
+        installed.version(&text, name)
     }
 }
 

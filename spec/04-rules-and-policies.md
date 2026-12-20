@@ -600,9 +600,13 @@ other is a load error.
 | `at-least` | a duration below `at_least` (`cooldown` or a duration), or unset | `at_least`, `unit`, `durations` |
 | `version-at-least` | a value allowing below `version` | `version`, `pattern`, `required` |
 | `contains-any` | a list holding none of `values` | `values` |
-| `satisfies` | a version outside the ranges at `of` | `of: {file, key}` |
+| `satisfies` | a version outside the ranges at `of`; a partial version names its line as a version manager reads it (`22` is any 22.x, `v` ignored), and holds when a release of the line is in the range | `of: {file, key}` |
 | `same-major` | ranges whose lowest majors differ | `with` |
 | `in-set` | an entry of `set` whose value `allowed` does not match | `set`, `allowed` |
+
+The version operations read values as 03.25 reads versions and ranges (npm syntax): a range allows from its lowest
+(`*` and `<5` from `0.0.0`), a partial version is its first release (`22` is `22.0.0`), a value that is neither is no
+version.
 
 `says` placeholders: `{key}`, `{table}`, `{file}`, `{1}`…, `{entry}`, `{entry.<path>}`, `{before}`, `{after}`,
 `{value}`, `{want}`, `{duration}`, `{pins}`, `{range}`, `{range_key}`, `{name}`, `{major}`, `{with}`,

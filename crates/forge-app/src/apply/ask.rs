@@ -19,18 +19,6 @@ use crate::exit::{AppError, Exit};
 use crate::port::{Question, Reply, Terminal};
 use crate::project::Target;
 
-/// The first `<major>.<minor>.<patch>` of `text` (12.6).
-fn first_version(text: &str) -> Option<Version> {
-    text.split(|c: char| !(c.is_ascii_digit() || c == '.'))
-        .filter_map(|word| {
-            let parts: Vec<&str> = word.trim_matches('.').split('.').collect();
-            (parts.len() >= 3 && parts[..3].iter().all(|p| !p.is_empty()))
-                .then(|| Version::parse(&parts[..3].join(".")).ok())
-                .flatten()
-        })
-        .next()
-}
-
 /// 12.6: a Claude Code older than this Forge needs is refused before anything is planned or written.
 pub(super) fn claude_code_refusal(ctx: &Context<'_>) -> Result<(), AppError> {
     let world = ctx.world;
@@ -46,7 +34,7 @@ pub(super) fn claude_code_refusal(ctx: &Context<'_>) -> Result<(), AppError> {
         .run(&Invocation::new(&claude).arg("--version"))
         .ok()
         .filter(|o| o.status.success())
-        .and_then(|o| first_version(&o.stdout_text()));
+        .and_then(|o| Version::first_in(&o.stdout_text()));
     match found {
         Some(v) if v < minimum => {
             Err(AppError::Other(format!("Claude Code {v} is too old; forge needs claude >= {CLAUDE_CODE_MIN}")))

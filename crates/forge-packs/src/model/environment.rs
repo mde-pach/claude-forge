@@ -1,6 +1,7 @@
 //! An ecosystem's installed packages and environment (spec 03 Formats, `ecosystems.<id>.installed` and
 //! `.environment`): the file format and the model are one type.
 
+use forge_core::version::Version;
 use schemars::JsonSchema;
 use serde::Deserialize;
 
@@ -21,11 +22,12 @@ pub struct Installed {
 }
 
 impl Installed {
-    /// The version an installed manifest's text gives, when the manifest names the package `name` (06.15).
-    pub fn version(&self, text: &str, name: &str) -> Option<String> {
+    /// The version an installed manifest's text gives (`1.2` → `1.2.0`), when the manifest names the package
+    /// `name` (06.15); `None` when it does not, or its version cannot be read.
+    pub fn version(&self, text: &str, name: &str) -> Option<Version> {
         let doc = self.format.parse(text).ok()?;
         let at = |key: &str| doc.get(key).and_then(serde_json::Value::as_str);
-        (at(&self.name) == Some(name)).then(|| at(&self.version)).flatten().map(str::to_owned)
+        (at(&self.name) == Some(name)).then(|| at(&self.version)).flatten().and_then(Version::read)
     }
 }
 

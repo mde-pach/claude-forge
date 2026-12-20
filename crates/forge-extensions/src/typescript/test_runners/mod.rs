@@ -11,9 +11,8 @@
 use std::collections::BTreeMap;
 
 use forge_core::keypath::Segments;
-use forge_core::version::VersionRange;
 use forge_sdk::setup::{DevPackage, FileEdit, SetupResponse};
-use forge_sdk::version::DepVersion;
+use forge_sdk::version::{DepVersion, VersionRange, npm_lowest};
 use serde::Deserialize;
 use serde_json::Value;
 
@@ -207,14 +206,11 @@ fn version(setup: &Setup<'_>, eco: &str, name: &str) -> Result<DepVersion, ExtEr
     let installed = setup
         .read(&format!("node_modules/{name}/package.json"))?
         .and_then(|t| forge_core::jsonc::parse(&t).ok())
-        .and_then(|v| v.get("version").and_then(Value::as_str).map(DepVersion::coerce));
+        .and_then(|v| v.get("version").and_then(Value::as_str).map(DepVersion::read));
     if let Some(v) = installed {
         return Ok(v);
     }
-    Ok(setup
-        .dependencies(eco)
-        .find(|(n, _)| *n == name)
-        .map_or(DepVersion::Unknown, |(_, v)| DepVersion::npm_lowest(v)))
+    Ok(setup.dependencies(eco).find(|(n, _)| *n == name).map_or(DepVersion::Unreadable, |(_, v)| npm_lowest(v)))
 }
 
 /// Whether `have` is in the range `range` (the value's own).

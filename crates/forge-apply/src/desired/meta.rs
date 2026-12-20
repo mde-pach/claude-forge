@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use forge_core::FORGE_VERSION;
 use forge_core::hash::Sha256Hex;
-use forge_core::ids::{RoleName, ToolId};
+use forge_core::ids::{ReleaseVersion, RoleName, ToolId};
 use forge_model::{Audience as Binds, Plan, ProjectFacts};
 use forge_packs::model::items::ScopeFiles;
 use forge_packs::model::values::Polarity;
@@ -57,7 +57,7 @@ pub(super) fn meta(plan: &Plan<'_, '_>, tools: &ToolSpecs) -> Meta {
         fp.push_str(&format!("role {role} {}\n", globs.join(" ")));
     }
     Meta {
-        forge: FORGE_VERSION.to_owned(),
+        forge: ReleaseVersion::parse(FORGE_VERSION).expect("this build's version is exact"),
         claude_code_min: CLAUDE_CODE_MIN.to_owned(),
         plan: Sha256Hex::of_bytes(fp.as_bytes()).to_string(),
         rules,

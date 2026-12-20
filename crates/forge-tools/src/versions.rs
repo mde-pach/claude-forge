@@ -145,12 +145,3 @@ impl VersionCache {
         }
     }
 }
-
-/// The first `x.y` or `x.y.z` in `text` (spec 06 "Version"): a missing number counts as 0.
-pub fn version_in(text: &str) -> Option<Version> {
-    static RE: OnceLock<Option<regex::Regex>> = OnceLock::new();
-    let re = RE.get_or_init(|| regex::Regex::new(r"(\d+)\.(\d+)(?:\.(\d+))?").ok()).as_ref()?;
-    let c = re.captures(text)?;
-    let n = |i: usize| c.get(i).map_or("0", |m| m.as_str());
-    Version::parse(&format!("{}.{}.{}", n(1), n(2), n(3))).ok()
-}

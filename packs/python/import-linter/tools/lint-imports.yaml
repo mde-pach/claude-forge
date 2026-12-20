@@ -23,9 +23,9 @@ source:
   - project
 packages: {pypi: "import-linter"}
 versions:
-  verified: "2.16"
+  verified: "2.16.0"
   ranges:
-    - from: "2.11"
+    - from: "2.11.0"
       source: "import-linter docs/release_notes.md 2.11 (--version); verified 2.11 and 2.16"
       ops:
         "lint": [--no-cache]

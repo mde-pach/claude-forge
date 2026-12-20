@@ -8,6 +8,7 @@ mod scope;
 use std::collections::{BTreeMap, BTreeSet};
 
 use forge_core::ids::ToolId;
+use forge_core::version::VersionRange;
 use forge_packs::ids::{CapabilityId, CatalogueId, Decidable, PackId, RoleName, RuleId, SetupId};
 use forge_packs::model::condition::{Condition, Plan as PlanTime, Run, Time};
 use forge_packs::model::items::{
@@ -837,7 +838,7 @@ fn outside_span<'c>(facts: &ProjectFacts<'c>, tool: &'c ToolId, unit: UnitId) ->
     // the tools it needs (a language) first: where it can be none from their floor on, it does not apply at all
     let needed = spec.needs.iter().find_map(|n| {
         let dep = dep_of(facts, unit, &n.ecosystem, &n.name)?;
-        (!dep.may_be(&from_on(&n.from, None)?)).then(|| SpanMiss {
+        (!dep.may_be(&VersionRange::span(Some(&n.from), None))).then(|| SpanMiss {
             tool: &n.name,
             version: dep.shown(),
             from: &n.from,
@@ -851,7 +852,7 @@ fn outside_span<'c>(facts: &ProjectFacts<'c>, tool: &'c ToolId, unit: UnitId) ->
     }
     let spans = &spec.versions.as_ref()?.spans;
     let (first, last) = (spans.first()?, spans.last()?);
-    let span = from_on(&first.from, last.to.as_ref())?;
+    let span = VersionRange::span(Some(&first.from), last.to.as_ref());
     let dep = tool_dep(facts, spec, unit)?;
     (!dep.may_be(&span)).then(|| SpanMiss {
         tool: tool.as_str(),
@@ -886,7 +887,7 @@ fn within_codes<'c>(
                 .iter()
                 .map(|c| {
                     let since = spec.codes.since.get(c)?;
-                    (!dep.may_be(&from_on(since, None)?)).then_some((c.as_str(), since))
+                    (!dep.may_be(&VersionRange::span(Some(since), None))).then_some((c.as_str(), since))
                 })
                 .collect::<Option<_>>()?;
             let (_, from) = *too_new.first()?;
@@ -927,16 +928,4 @@ fn dep_of<'f>(
     name: &str,
 ) -> Option<&'f crate::deps::Dependency> {
     facts.deps(unit).of(ecosystem)?.get(&facts.normalise(ecosystem, name))
-}
-
-/// The releases from `from` (to before `to`), as a range.
-fn from_on(
-    from: &forge_core::version::Version,
-    to: Option<&forge_core::version::Version>,
-) -> Option<forge_core::version::VersionRange> {
-    let text = match to {
-        Some(to) => format!(">={from} <{to}"),
-        None => format!(">={from}"),
-    };
-    forge_core::version::VersionRange::parse(&text).ok()
 }

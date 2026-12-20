@@ -16,7 +16,7 @@
 
 use std::path::PathBuf;
 
-use forge_core::version::{Version, VersionRange};
+use forge_core::version::{DepVersion, VersionRange};
 use forge_core::world::env::Env;
 use forge_packs::CodeRef;
 use forge_packs::model::code::kind;
@@ -188,36 +188,15 @@ pub enum FormInput<'a> {
     Text(&'a str),
 }
 
-/// The version a declaration gives, as the ecosystem's code reads its specifier.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Declared {
-    /// A range; with no lock, the dependency's version is the lowest it allows (03.25).
-    Range(VersionRange),
-    /// One exact version.
-    Exact(Version),
-    /// A specifier that names no version (`workspace:*`, a URL, a path): it satisfies every range (03.26).
-    Unreadable,
-}
-
-impl std::fmt::Display for Declared {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Declared::Range(r) => r.fmt(f),
-            Declared::Exact(v) => v.fmt(f),
-            Declared::Unreadable => f.write_str("an unreadable version"),
-        }
-    }
-}
-
 /// A dependency a `form` read.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FormEntry {
     /// The package name as written.
     pub name: String,
-    /// Its version.
-    pub version: Declared,
+    /// The lowest version it allows (03.25).
+    pub version: DepVersion,
     /// The range it declares, when it declares one (06.158).
-    pub range: Option<forge_core::version::VersionRange>,
+    pub range: Option<VersionRange>,
 }
 
 /// One package a lock resolves.
@@ -225,8 +204,8 @@ pub struct FormEntry {
 pub struct Locked {
     /// The package name as the lock writes it.
     pub name: String,
-    /// The resolved version as the lock writes it.
-    pub version: String,
+    /// The version it resolves.
+    pub version: DepVersion,
 }
 
 /// Pack code that failed on its input: the manifest or lock is not what it reads.

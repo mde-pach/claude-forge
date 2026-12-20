@@ -81,8 +81,9 @@ repository pins, the per-user cache, state and config roots, and how an install 
 - **12.20** Before any command (11.35), the binary finds the repository from `CLAUDE_PROJECT_DIR`, else the working
   directory: the nearest directory holding `forge.lock`, else the nearest holding `forge.yaml`, stopping at the git
   root. Outside a Forge repository the launcher does nothing.
-- **12.21** The launcher reads only the lock's first key, `forge = "<version>"`, an exact version
-  (`MAJOR.MINOR.PATCH[-pre][+build]`).
+- **12.21** The launcher reads the lock as TOML and takes its `forge` key, wherever it is and however it is quoted:
+  an exact version (`MAJOR.MINOR.PATCH[-pre][+build]`). A lock that is not TOML, has no `forge` or pins no exact
+  version is unreadable (12.29).
 - **12.22** When the lock pins the running version, or pins none, the command runs in this process.
 - **12.23** Otherwise the launcher replaces itself with `<cache>/bin/forge-<version>`, passing arguments, stdio and
   environment, and sets `FORGE_LAUNCHED_VERSION=<version>` on it.

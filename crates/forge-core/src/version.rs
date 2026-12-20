@@ -1,11 +1,13 @@
-//! Versions as Forge compares them: semver versions and npm-syntax semver ranges (a pack's `version` ranges, tool
-//! release ranges, Forge's own pins). Any version text is first *coerced* to semver (`v1.2` → `1.2.0`).
-//!
-//! What an ecosystem's own specifiers mean (PEP 440, Poetry constraints) is that ecosystem's pack code, which turns
-//! each into the version it admits first; it is not decided here.
+//! Versions as Forge reads and compares them (spec 03.25, 03.26, 06 "Version" and "Version range"): one semver
+//! [`Version`], read strictly from pack data and Forge's own files and leniently from what a project or a tool
+//! writes; one npm-syntax [`VersionRange`]; a dependency's [`DepVersion`]; and the version `forge.lock` pins.
 
-use std::cmp::Ordering;
 use std::fmt;
+use std::sync::LazyLock;
+
+use regex::Regex;
+
+use crate::ids::{IdError, ReleaseVersion};
 
 /// Text that is not a version or a range.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -18,37 +20,50 @@ pub enum VersionError {
     Range(String),
 }
 
-/// A semver version.
+/// A semver version: `MAJOR.MINOR.PATCH`, its pre-release kept, its build ignored. Ordered as semver orders
+/// versions: a pre-release sorts below its release.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Version(nodejs_semver::Version);
 
+/// Semver 2.0.0's own grammar (semver.org).
+static STRICT: LazyLock<Regex> = LazyLock::new(|| {
+    let id = r"(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*)";
+    Regex::new(&format!(
+        r"^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-{id}(?:\.{id})*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$"
+    ))
+    .expect("a valid regex")
+});
+
+/// `v1.2`, `22`, `1.2.3-rc.1`, `0.6.0.post1`: the numbers (two or three of them optional), then a pre-release.
+static LENIENT: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"^v?(\d{1,16})(?:\.(\d{1,16}))?(?:\.(\d{1,16}))?(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?")
+        .expect("a valid regex")
+});
+
+/// The first `x.y` of a tool's output (06 "Version").
+static IN_OUTPUT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\d+\.\d+").expect("a valid regex"));
+
 impl Version {
-    /// Parses an exact semver version (`1.2.3`, `1.2.3-rc.1+b5`).
+    /// Reads pack data or a file Forge writes: an exact semver version (`1.2.3`, `1.2.3-rc.1`), nothing else.
     pub fn parse(s: &str) -> Result<Version, VersionError> {
-        nodejs_semver::Version::parse(s).map(Version).map_err(|_| VersionError::Version(s.to_owned()))
+        let exact = STRICT.is_match(s).then(|| nodejs_semver::Version::parse(s).ok()).flatten();
+        exact.map(Version).ok_or_else(|| VersionError::Version(s.to_owned()))
     }
 
-    /// The first `N[.N[.N]]` in `text` as a version (`v1.2` → `1.2.0`, `ruff 0.4.1` → `0.4.1`), `None` without a
-    /// number; pre-release and build parts are dropped (node-semver's `coerce`).
-    pub fn coerce(text: &str) -> Option<Version> {
-        let b = text.as_bytes();
-        let start = b.iter().position(u8::is_ascii_digit)?;
-        let mut parts: Vec<u64> = Vec::with_capacity(3);
-        let mut i = start;
-        while parts.len() < 3 {
-            let from = i;
-            while i < b.len() && b[i].is_ascii_digit() && i - from < 16 {
-                i += 1;
-            }
-            parts.push(text[from..i].parse().ok()?);
-            if parts.len() < 3 && i + 1 < b.len() && b[i] == b'.' && b[i + 1].is_ascii_digit() {
-                i += 1;
-            } else {
-                break;
-            }
-        }
-        parts.resize(3, 0);
-        Version::parse(&format!("{}.{}.{}", parts[0], parts[1], parts[2])).ok()
+    /// Reads what a project or a tool writes (a manifest, a lock): an optional leading `v`, missing numbers as 0
+    /// (`22` → `22.0.0`), the pre-release kept, what follows dropped (`0.6.0.post1` → `0.6.0`); `None` when it
+    /// does not start with a number (`workspace:*`, `^1.2`, a URL).
+    pub fn read(text: &str) -> Option<Version> {
+        let c = LENIENT.captures(text.trim())?;
+        let n = |i: usize| c.get(i).map_or("0", |m| m.as_str());
+        let release = format!("{}.{}.{}", n(1), n(2), n(3));
+        let pre = c.get(4).and_then(|p| nodejs_semver::Version::parse(format!("{release}-{}", p.as_str())).ok());
+        pre.or_else(|| nodejs_semver::Version::parse(&release).ok()).map(Version)
+    }
+
+    /// The version a tool reports: the first `x.y` or `x.y.z` of its output, read as [`Version::read`] reads it.
+    pub fn first_in(output: &str) -> Option<Version> {
+        Version::read(&output[IN_OUTPUT.find(output)?.start()..])
     }
 
     /// The major number.
@@ -59,6 +74,11 @@ impl Version {
     /// The minor number.
     pub fn minor(&self) -> u64 {
         self.0.minor()
+    }
+
+    /// Whether it is a pre-release (`2.0.0-rc.1`).
+    pub fn is_prerelease(&self) -> bool {
+        self.0.is_prerelease()
     }
 }
 
@@ -82,15 +102,6 @@ impl fmt::Display for Version {
     }
 }
 
-/// Whether a range admits pre-release versions outside its own pre-release tuples.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Prerelease {
-    /// `4.0.0-beta.1` is in `>=4.0.0-0` and in `>=3` (a declared dependency's version, compared loosely).
-    Included,
-    /// Strict semver: `4.0.0-beta.1` is not in `>=3`.
-    Excluded,
-}
-
 /// A semver range in npm's syntax (`^1.2`, `>=5 <7`, `1.x || 2.x`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct VersionRange {
@@ -105,15 +116,25 @@ impl VersionRange {
         Ok(VersionRange { text: s.to_owned(), range })
     }
 
-    /// Whether `version` is in the range.
-    pub fn contains(&self, version: &Version, prerelease: Prerelease) -> bool {
-        match prerelease {
-            Prerelease::Included => self.range.satisfies_with_prerelease(&version.0, true),
-            Prerelease::Excluded => self.range.satisfies(&version.0),
-        }
+    /// The releases from `from` (every one without it) to before `to` (every later one without it).
+    pub fn span(from: Option<&Version>, to: Option<&Version>) -> VersionRange {
+        let text = match (from, to) {
+            (Some(from), Some(to)) => format!(">={from} <{to}"),
+            (Some(from), None) => format!(">={from}"),
+            (None, Some(to)) => format!("<{to}"),
+            (None, None) => "*".to_owned(),
+        };
+        VersionRange::parse(&text).expect("versions make a range")
     }
 
-    /// The lowest version the range admits (`^14.2.1` → `14.2.1`, `*` → `0.0.0`).
+    /// Whether `version` is in the range, by semver order: `1.0.0-rc.1` is in `>=0.9`, `2.0.0-rc.1` is not in
+    /// `>=2.0.0`.
+    pub fn contains(&self, version: &Version) -> bool {
+        self.range.satisfies_with_prerelease(&version.0, true)
+    }
+
+    /// The lowest version the range allows (`^14.2.1` → `14.2.1`; `*` and `<5` → `0.0.0`); `None` when it allows
+    /// none.
     pub fn lowest(&self) -> Option<Version> {
         self.range.min_version().map(Version)
     }
@@ -155,16 +176,81 @@ impl fmt::Display for VersionRange {
     }
 }
 
-/// Compares two dotted version texts on their first three numbers (`1.10.0` > `1.9.3`), a missing or non-numeric
-/// part counting as 0; for versions that are not semver.
-pub fn compare_dotted(a: &str, b: &str) -> Ordering {
-    let parts = |s: &str| -> [u64; 3] {
-        let mut out = [0; 3];
-        for (slot, p) in out.iter_mut().zip(s.split('.')) {
-            let digits: String = p.chars().take_while(char::is_ascii_digit).collect();
-            *slot = digits.parse().unwrap_or(0);
+/// A dependency's version (03.25, 03.26): the one a lock resolves, else the lowest its declaration allows.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum DepVersion {
+    /// A version.
+    Known(Version),
+    /// It cannot be read (`workspace:*`, a URL): it satisfies every range.
+    Unreadable,
+}
+
+impl DepVersion {
+    /// A version a manifest or a lock writes, read as [`Version::read`] reads it.
+    pub fn read(text: &str) -> DepVersion {
+        Version::read(text).map_or(DepVersion::Unreadable, DepVersion::Known)
+    }
+
+    /// Whether it is in `range`; an unreadable version is in every range.
+    pub fn satisfies(&self, range: &VersionRange) -> bool {
+        match self {
+            DepVersion::Known(v) => range.contains(v),
+            DepVersion::Unreadable => true,
         }
-        out
-    };
-    parts(a).cmp(&parts(b))
+    }
+}
+
+impl From<Option<Version>> for DepVersion {
+    fn from(v: Option<Version>) -> DepVersion {
+        v.map_or(DepVersion::Unreadable, DepVersion::Known)
+    }
+}
+
+impl fmt::Display for DepVersion {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            DepVersion::Known(v) => v.fmt(f),
+            DepVersion::Unreadable => f.write_str("an unreadable version"),
+        }
+    }
+}
+
+/// As JSON: the version's text, or `null` when it cannot be read.
+impl serde::Serialize for DepVersion {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        match self {
+            DepVersion::Known(v) => s.serialize_some(v),
+            DepVersion::Unreadable => s.serialize_none(),
+        }
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for DepVersion {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<DepVersion, D::Error> {
+        Option::<Version>::deserialize(d).map(DepVersion::from)
+    }
+}
+
+/// Why `forge.lock` pins no version (12.29).
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum PinError {
+    /// It is not TOML, or its `forge` is not a string.
+    #[error("{0}")]
+    Toml(String),
+    /// It has no `forge` key.
+    #[error("no forge = \"<version>\" key")]
+    Missing,
+    /// `forge` holds a version that is not exact.
+    #[error("forge = {0}")]
+    NotExact(#[source] IdError),
+}
+
+/// The version a `forge.lock`'s text pins: its `forge` key, the lock read as TOML (12.21).
+pub fn lock_pin(lock: &str) -> Result<ReleaseVersion, PinError> {
+    #[derive(serde::Deserialize)]
+    struct Lock {
+        forge: Option<String>,
+    }
+    let lock: Lock = toml::from_str(lock).map_err(|e| PinError::Toml(e.message().to_owned()))?;
+    ReleaseVersion::parse(&lock.forge.ok_or(PinError::Missing)?).map_err(PinError::NotExact)
 }
