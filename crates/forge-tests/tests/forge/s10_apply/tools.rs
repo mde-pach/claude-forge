@@ -58,7 +58,11 @@ fn s10_31_the_projects_config_includes_forges() {
 fn s10_32_a_server_is_added_to_mcp_json_and_allowed() {
     let p = served();
     p.apply();
-    assert!(json_at(&p, ".mcp.json")["mcpServers"]["serena"].is_object());
+    let entry = &json_at(&p, ".mcp.json")["mcpServers"]["serena"];
+    let line = entry["args"][1].as_str().unwrap_or_default();
+    let forge = "command -v claude-forge >/dev/null 2>&1 && exec claude-forge serve mcp serena; exec uvx --python ";
+    assert!(line.starts_with(forge), "{entry}");
+    assert!(line.contains(" --from serena-agent=="), "the pin is named: {entry}");
     let s = settings(&p);
     assert!(strings_at(&s, "enabledMcpjsonServers").contains(&"serena".to_string()));
     assert!(strings_at(&s, "permissions.allow").contains(&"mcp__serena".to_string()));

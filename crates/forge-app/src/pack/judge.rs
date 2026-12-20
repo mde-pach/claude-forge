@@ -11,7 +11,6 @@ use forge_core::world::git::GitRepo;
 use forge_project::Project;
 use forge_project::model::{Placement, Plan};
 use forge_services::policy::WAITS;
-use forge_services::server::{Place, ServerName};
 use forge_services::types::client::TypesClient;
 use forge_tools::audit::Expect;
 use forge_tools::config::IncludeEdit;
@@ -76,18 +75,15 @@ fn tool_configs(o: &Opened<'_>, rule: &RuleId) -> Result<Files, String> {
 }
 
 impl RuleCases<'_> {
-    /// The socket of the type service of the repository at `dir`, once a case of it asked the service.
-    pub(super) fn types_socket(&self, dir: &Path, shared: &Shared<'_>) -> Option<PathBuf> {
-        if shared.typed.is_empty() {
-            return None;
-        }
-        Place::of(&self.ctx.world.home, dir, &ServerName::Types, &self.ctx.world.env.tmpdir()).ok()?.socket
+    /// The socket of the type service of the cases' repository, once a case of it asked the service.
+    pub(super) fn types_socket(&self, shared: &Shared<'_>) -> Option<PathBuf> {
+        shared.socket.clone().filter(|_| !shared.typed.is_empty())
     }
 
     /// Waits until the repository's type service loads no project, at most [`TYPES_LOADED_WAIT`].
     fn wait_loaded(&self, shared: &Shared<'_>) {
         let until = std::time::Instant::now() + TYPES_LOADED_WAIT;
-        let Some(socket) = self.types_socket(shared.dir, shared) else { return };
+        let Some(socket) = self.types_socket(shared) else { return };
         for unit in &shared.typed {
             let client = TypesClient::new(&socket, unit, WAITS);
             while std::time::Instant::now() < until && client.ping().is_ok_and(|status| !status.loading.is_empty()) {
@@ -130,7 +126,7 @@ impl RuleCases<'_> {
             now.iter().filter(|(p, t)| shared.previous.get(*p) != Some(*t)).map(|(p, _)| p.clone()).collect();
         changed.extend(shared.previous.keys().filter(|p| !now.contains_key(*p)).cloned());
         shared.previous = now;
-        if let Some(socket) = self.types_socket(shared.dir, shared) {
+        if let Some(socket) = self.types_socket(shared) {
             let _ = TypesClient::new(&socket, "", WAITS).changed(&changed);
         }
     }
@@ -149,6 +145,7 @@ impl RuleCases<'_> {
         let (committed, files) = self.commit_head(&git, case, dir)?;
         let ctx = self.ctx;
         let project = Project::case(ctx.world, ctx.inventory(), self.catalog, dir).map_err(|e| e.to_string())?;
+        shared.socket = project.runtime(ctx.exe).types_socket();
         project.with(|stages| {
             let o = Opened::of(ctx.world, PROJECT, *stages).map_err(err)?;
             self.judge_in(&o, case, shared, (committed, files))
@@ -196,7 +193,7 @@ impl RuleCases<'_> {
         let typed = c.plan.type_units(|id| *id == rule.id);
         shared.typed.extend(typed.iter().cloned());
         // Known before it starts: an interrupt while it starts waits for it, then stops it.
-        let sockets: Vec<PathBuf> = self.types_socket(shared.dir, shared).into_iter().collect();
+        let sockets: Vec<PathBuf> = self.types_socket(shared).into_iter().collect();
         let started =
             self.started.starting(sockets, || c.start_types(&typed)).ok_or_else(|| "interrupted".to_owned())?;
         let only = BTreeSet::from([rule.id.clone()]);

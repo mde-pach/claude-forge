@@ -1,5 +1,8 @@
-//! An operation a server answers (06.155): its diagnostics written as the lines of the command line's output, so the
-//! operation's reader reads them as it reads that output, and the exit the command line would have given.
+//! The served port (06.155): the repository's running servers as every tool run, and every code question of a run,
+//! reaches them. forge-services implements it over the running type service and forge-project hands it to the
+//! Project's tool table; nothing reaches a server another way. Then an operation a server answers: its diagnostics
+//! written as the lines of the command line's output, so the operation's reader reads them as it reads that output,
+//! and the exit the command line would have given.
 
 use forge_core::relpath::under;
 use std::path::Path;
@@ -8,12 +11,44 @@ use forge_core::template;
 use forge_core::world::proc::ExitStatus;
 use forge_packs::ids::OpName;
 use forge_packs::model::support::{Served, ServedAsk};
-use forge_sdk::types::{Asked, Overlaid, ServedFile};
+use forge_sdk::types::{Asked, Match, Overlaid, ServedFile, Verdict};
 use serde_json::Value;
 
 use crate::ops::{BoundOp, OpInputs};
 use crate::output::ToolOutput;
 use crate::runner::ToolRunner;
+
+/// Why the running servers gave no answer to a code question, for the person (`the type service is not running: …`).
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[error("{0}")]
+pub struct NoAnswer(pub String);
+
+/// The repository's running servers, as every tool run and every code question reaches them (06.155, 04.27):
+/// asked only, never started (06.126: whoever needs them started them first).
+pub trait Servers: Send + Sync + std::fmt::Debug {
+    /// The repository, absolute: asked files are named relative to it.
+    fn root(&self) -> &Path;
+
+    /// `asked` of the server `by` in `slot` of the unit's running service, within `within`; `None` when it does
+    /// not answer.
+    fn served(
+        &self,
+        unit: &str,
+        server: (&str, &str),
+        asked: Asked,
+        within: std::time::Duration,
+    ) -> Option<Vec<ServedFile>>;
+
+    /// The verdict of each of `matches` (a rule's `where`, 04.27) from the server of `lang` in the unit's running
+    /// service, waited for while its answers progress within `within` (06.162).
+    fn verdicts(
+        &self,
+        unit: &str,
+        lang: &str,
+        matches: &[Match],
+        within: std::time::Duration,
+    ) -> Result<Vec<Verdict>, NoAnswer>;
+}
 
 /// What the running server answering `bound`'s operation gives in place of its command line (06.155), asked in
 /// the unit `inputs` names. What it is asked of is what the command line would read: the files given and the paths

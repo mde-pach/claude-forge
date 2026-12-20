@@ -226,9 +226,4 @@ impl Supervisor {
         let note = Note::new(NoteKind::Machine, format!("{} stopped ({why}) and was started again", self.label));
         (State::Starting, vec![Effect::Spawn, Effect::Note(note)])
     }
-
-    /// How notes name the server.
-    pub fn label(&self) -> &str {
-        &self.label
-    }
 }

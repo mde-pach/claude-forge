@@ -1,8 +1,8 @@
 //! `forge serve types`: the repository's type service (06.124–06.132).
 //!
 //! The socket is accepted on one thread and each connection served on its own; `ping`, `register` and
-//! `unregister` are answered there at once. The rest goes to the host's thread ([`host`]), which prepares the units
-//! and hands each question to the instance of the server it is for: one thread per instance, which owns its
+//! `unregister` are answered there at once. The rest goes to the host's thread ([`host`]), which runs the units
+//! their starters load and hands each question to the instance of the server it is for: one thread per instance, which owns its
 //! language server (under its own [`Supervisor`]) and answers its questions in order; with nothing to do it loads
 //! the project of a language that preloads.
 
@@ -15,11 +15,13 @@ use std::time::{Duration, Instant};
 
 use forge_core::output::Note;
 use forge_core::world::clock::Clock;
-use forge_sdk::Ports;
+use forge_sdk::kind::TypeService;
 use forge_sdk::types::{ServerError, ServerLaunch, TypeServer, verdicts};
+use forge_sdk::{Ports, Registry};
 
 use super::config::TypesConfig;
 use super::{Failure, Request, Response, added};
+use crate::error::ServiceError;
 use crate::lifecycle::{Event, Refusal, Runtime, State, Supervisor};
 use crate::policy::{Supervision, Waits};
 use crate::rpc::{ClientWorld, Clients};
@@ -32,13 +34,15 @@ mod docs;
 mod host;
 mod relay;
 
-pub use host::{HostWorld, Prepared, fingerprint, serve};
+pub use host::{HostWorld, fingerprint, serve};
 
 /// What an instance needs from the World.
 #[derive(Debug, Clone, Copy)]
 pub struct ServiceWorld<'a> {
     /// The ports the languages' code may use.
     pub ports: Ports<'a>,
+    /// The languages' `type-service` code, by name.
+    pub registry: &'a Registry,
     /// The clock.
     pub clock: &'a Clock,
     /// The supervision table.
@@ -196,14 +200,15 @@ impl Service<'_> {
         let label = language.label.clone();
         let refused = self.supervise(lang, &label);
         self.publish();
-        if let Some(why) = refused {
-            return Err(format!("{label} did not start: {why}"));
+        if let Some(refusal) = refused {
+            return Err(ServiceError::refused(refusal, &label).to_string());
         }
         match self.slots.get_mut(lang) {
             Some(Slot { server: Some(s), .. }) => Ok(s),
-            Some(slot) => Err(match slot.failure() {
-                Some(why) => format!("{label} did not start: {why}"),
-                None => format!("{label} is {}", slot.supervisor.state),
+            Some(slot) => Err(match &slot.supervisor.state {
+                State::GaveUp { why } => ServiceError::GaveUp { label, why: why.clone() }.to_string(),
+                State::Failed { why, .. } => ServiceError::Failed { label, why: why.clone() }.to_string(),
+                state => format!("{label} is {state}"),
             }),
             None => Err(format!("{label} has no slot")),
         }
@@ -211,7 +216,7 @@ impl Service<'_> {
 
     /// Steps `lang`'s supervisor when its server is not running (it exited, or never started), performing its
     /// effects; why it refused, when it did.
-    fn supervise(&mut self, lang: &str, label: &str) -> Option<String> {
+    fn supervise(&mut self, lang: &str, label: &str) -> Option<Refusal> {
         let slot = self
             .slots
             .entry(lang.to_owned())
@@ -231,10 +236,7 @@ impl Service<'_> {
         if let Some(slot) = self.slots.get_mut(lang) {
             slot.supervisor = supervisor;
         }
-        result.err().map(|r| match r {
-            Refusal::Disabled => "servers are switched off".to_owned(),
-            Refusal::GaveUp(why) | Refusal::Failed(why) => why,
-        })
+        result.err()
     }
 
     /// Starts `lang`'s server through its code: the event that ends `starting`.
@@ -258,7 +260,14 @@ impl Service<'_> {
             log: self.log_path.clone(),
             files: self.config.files.clone(),
         };
-        let (code, preload) = (language.code, language.preload);
+        let code = match &language.code {
+            Some(name) => match self.world.registry.named::<TypeService>(name) {
+                Ok(code) => Some(code),
+                Err(e) => return Event::StartFailed(e.to_string()),
+            },
+            None => None,
+        };
+        let preload = language.preload;
         let t = Instant::now();
         let clients = Clients(ClientWorld {
             proc: self.world.ports.proc,
@@ -272,7 +281,7 @@ impl Service<'_> {
         let server = match started {
             Ok(server) => server,
             Err(e) => {
-                self.log.line(&format!("{lang} did not start: {e}"));
+                self.log.line(&e.to_string());
                 return Event::StartFailed(e.to_string());
             }
         };
@@ -396,12 +405,6 @@ impl Service<'_> {
     /// Files changed (06.128): one of the `type_environment` roles restarts the servers; a source file is re-sent
     /// to the servers whose `watch` takes its extension.
     fn changed(&mut self, paths: &[String]) {
-        if paths.iter().any(|p| self.config.environment.is_match(p)) {
-            self.log.line("the type environment changed: restarting the servers");
-            self.stop_all();
-            self.start_all();
-            return;
-        }
         let root = self.config.root.clone();
         for (lang, slot) in &mut self.slots {
             let Some(server) = slot.server.as_mut() else {

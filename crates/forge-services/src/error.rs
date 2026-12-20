@@ -43,7 +43,7 @@ pub enum ServiceError {
     #[error("another process is still starting {0}")]
     Locked(String),
     /// The server did not pass its ready check within the start wait.
-    #[error("{label} was not ready within {secs} s; see {log}")]
+    #[error("{label} was {}", not_ready(*.secs, .log))]
     NotReady {
         /// The server.
         label: String,
@@ -55,14 +55,6 @@ pub enum ServiceError {
     /// A process could not be run.
     #[error(transparent)]
     Proc(#[from] ProcError),
-    /// The repository root could not be read.
-    #[error("{root}: {why}")]
-    Repository {
-        /// The root.
-        root: PathBuf,
-        /// Why.
-        why: String,
-    },
     /// A name that cannot be a file name.
     #[error("{0}")]
     Name(String),
@@ -80,6 +72,11 @@ pub enum ServiceError {
         /// Why.
         why: String,
     },
+}
+
+/// Why a start failed when the server did not pass its ready check within the start wait of `secs`.
+pub(crate) fn not_ready(secs: u64, log: &std::path::Path) -> String {
+    format!("not ready within {secs} s; see {}", log.display())
 }
 
 impl ServiceError {

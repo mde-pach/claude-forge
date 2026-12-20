@@ -30,10 +30,11 @@ deny = [
   ] },
   { crate = "forge-ecosystems", wrappers = ["forge-cli", "forge-packs"] },
   { crate = "forge-extensions", wrappers = ["forge-cli", "forge-packs"] },
-  # check -> tools and services -> tools are same-layer edges (the runtime becomes check -> services -> tools, step R).
+  # check -> tools and services -> tools are same-layer edges: forge-tools holds the served port (06.155), which
+  # forge-services implements and forge-project hands to a check; forge-check never reaches a server otherwise.
   { crate = "forge-tools", wrappers = ["forge-services", "forge-check", "forge-apply", "forge-project", "forge-app"] },
-  # check -> services: forge-check asks the type service itself (goes, step R).
-  { crate = "forge-services", wrappers = ["forge-check", "forge-project", "forge-app"] },
+  # services are started and reached through forge-project's runtime; forge-app runs what `forge serve` names.
+  { crate = "forge-services", wrappers = ["forge-project", "forge-app"] },
   { crate = "forge-check", wrappers = ["forge-project", "forge-app", "forge-cli", "forge-packs"] },
   { crate = "forge-capabilities", wrappers = ["forge-app"] },
   { crate = "forge-apply", wrappers = ["forge-app", "forge-cli"] },

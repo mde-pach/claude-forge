@@ -718,10 +718,12 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   root (spec 03) when the unit runs in that project's environments, else the unit's own, never a directory above it:
   the members of a workspace with one environment share one instance, and packages with environments of their own
   have one each. Units whose server runs the same command, version, rendered configuration and initialization, layer
-  and folder share its instance. The service prepares a unit when a request first names it, and prepares the units
-  again when a `load` names a fingerprint other than the unit's (its rules, tools or environment changed); an
-  instance no unit uses any more stops.
-- **06.125** The type service starts a unit's servers as soon as it prepares the unit. A language's
+  and folder share its instance. The service runs a unit with the configuration a starter hands it in `load` (its
+  servers, their configuration and environment, and the files that restart them, 06.128), prepared from the project
+  by that starter: the service never reads the project. A `load` whose configuration has another fingerprint than
+  the unit's (its rules, tools or environment changed) replaces it and restarts the unit's servers; a request naming
+  a unit no `load` handed is answered `<unit> is not loaded`. An instance no unit uses any more stops.
+- **06.125** The type service starts a unit's servers as soon as the unit is loaded. A language's
   server is the first entry of `serve.types.servers` whose `version` range holds for the project's package major
   version.
 - **06.126** `forge check` and the Stop hook start the type service when none answers, and `load` each unit with a file
@@ -824,7 +826,7 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   pinned executable, its `start.args`, and its home directory `<cache>/servers/<tool>/home/` named by
   `home.variable`. It installs the pin first: `forge serve` runs under `full-report`, whose downloads are `allowed`
   (06.96).
-- **06.139** Before it starts the server, `forge serve mcp` writes the server's settings file in its home (`home.settings`). It
+- **06.139** Before each start of the server, `forge serve mcp` writes the server's settings file in its home (`home.settings`). It
   keeps the rest of the file as the server wrote it. For each language whose `provider` is Forge's, it sets the
   entry's command to `forge serve lsp <language>`.
 - **06.140** `forge serve mcp` passes lines through between Claude Code and the server. When the server exits during
@@ -1031,7 +1033,7 @@ is refused at load (06.38).
 | `op` | Fields | Answer |
 |---|---|---|
 | `ping` | | `status`: pid, root, `unit` (repository-relative), fingerprint, running servers with versions, failed languages and why, loading languages, session count, notes (06.118); without `unit`, the service's own fingerprint and all its servers |
-| `load` | `fingerprint` (absent: prepare the unit only when it is not yet) | `status` of the unit, prepared again when its fingerprint was another (06.124) |
+| `load` | `config`: the unit's configuration, as its starter prepared it | `status` of the unit, replaced and its servers restarted when its fingerprint was another (06.124) |
 | `register`, `unregister` | `session`; `register` also `held: true` (the session leaves when this connection closes, 06.126) | `status`; `stopping: true` when the last session left |
 | `changed` | `paths` | nothing (06.128) |
 | `types` | `lang`, `matches` | `verdicts`: `holds` \| `fails` \| `unchecked`, with `why` |

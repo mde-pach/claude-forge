@@ -23,7 +23,7 @@ pub struct Served<'p> {
 }
 
 impl Project {
-    /// Starts `claude-forge serve <args>` in the background (e.g. `["types"]`, `["lsp", "python", "--hub"]`).
+    /// Starts `claude-forge serve <args>` in the background (e.g. `["types"]`, `["mcp", "serena"]`).
     pub fn serve<I, S>(&self, args: I) -> Served<'_>
     where
         I: IntoIterator<Item = S>,
@@ -60,6 +60,18 @@ impl Served<'_> {
             found.is_some()
         });
         found.unwrap_or_else(|| panic!("no type service socket"))
+    }
+
+    /// Waits for the type service's socket like [`Served::types_socket`], then has the one starter (`forge serve
+    /// start types`, 09.29) load the units whose rules need it: the service runs a unit only with the configuration
+    /// a starter hands it (06.124). The socket.
+    #[track_caller]
+    pub fn loaded(&mut self) -> PathBuf {
+        let socket = self.types_socket();
+        let project = self.project;
+        let dir = project.root().display().to_string();
+        project.forge_cmd().args(["serve", "start", "types"]).env("CLAUDE_PROJECT_DIR", dir).run().success();
+        socket
     }
 
     /// Stops the server (SIGTERM, then SIGKILL after 10 s) and returns what it did.

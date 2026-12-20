@@ -166,7 +166,10 @@ fn typed(
     let Some(left) = exec.remaining() else {
         return Done::skipped(Skip::BudgetSpent(exec.policy.budget));
     };
-    let verdicts = match exec.types.verdicts(&job.unit.dir, types, &asked, left) {
+    let Some(servers) = exec.servers else {
+        return Done::skipped(Skip::NeedsTypeService("no repository runs a type service here".to_owned()));
+    };
+    let verdicts = match servers.verdicts(&job.unit.dir, types, &asked, left) {
         Ok(v) => v,
         Err(e) => return Done::skipped(Skip::NeedsTypeService(e.to_string())),
     };

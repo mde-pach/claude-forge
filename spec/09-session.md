@@ -141,10 +141,10 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
 - **09.29** A rule needs the type service in a unit when, in that unit, an enforcement of it in effect asks a code
   question (an `ast-grep` `where`, chapter 04) or is a `typecheck` run of a language a type-service tool serves
   (03 `types`; the type check after an edit asks that service, 09.66). When some unit has an active rule that needs
-  it, the hook registers the session with the type service and loads each such unit (06.124). When none answers, it
-  launches the one starter detached (`forge serve start types`, 06.115: the service's own start wait, under the
-  start lock, a start in progress waited for, never doubled) and registers the session as soon as the service
-  answers within the type-service start budget: a service started at SessionStart is registered in that same
+  it, the hook launches the one starter detached (`forge serve start types`, 06.115: it starts the service when none
+  answers, with the service's own start wait, under the start lock, a start in progress waited for, never doubled,
+  and loads each such unit with the configuration it prepares, 06.124) and registers the session as soon as the
+  service answers within the type-service start budget: a service started at SessionStart is registered in that same
   SessionStart. The budget bounds only the hook's wait, never the start: a service slower than it goes on starting
   and is used once it answers. One that
   does not answer within the budget leaves the `machine` note `The type service did not answer within <n> s of the

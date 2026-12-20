@@ -10,8 +10,8 @@ use forge_core::output::{Note, NoteKind};
 use forge_core::world::proc::{ExitStatus, Invocation, Proc};
 
 use crate::output::ToolOutput;
+use crate::served::Servers;
 use forge_packs::model::support::Tool;
-use forge_sdk::types::Servers;
 
 /// The directories executables are looked up in (06.23): Forge's exposed PATH directories, then the `PATH` Forge
 /// read at startup. Forge never changes its own environment; children get this as their `PATH`.

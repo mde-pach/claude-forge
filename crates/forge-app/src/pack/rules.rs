@@ -113,7 +113,8 @@ impl RuleCases<'_> {
     /// The cases of one repository, in sequence: each case's files written, run and removed; the type services
     /// they started stopped at the end, and the repository removed.
     fn run_group(&self, dir: &Path, group: Vec<Prepared<'_>>, send: &dyn Fn(CaseLine)) {
-        let mut shared = Shared { dir, previous: BTreeMap::new(), typed: Default::default(), ready: false };
+        let mut shared =
+            Shared { dir, previous: BTreeMap::new(), typed: Default::default(), socket: None, ready: false };
         for case in group {
             if self.started.closed() {
                 break;
@@ -125,7 +126,7 @@ impl RuleCases<'_> {
             send(CaseLine { item, case: case.index, expect, passed, detail, ms });
         }
         // The repository's type service goes with it.
-        if let Some(socket) = self.types_socket(dir, &shared) {
+        if let Some(socket) = self.types_socket(&shared) {
             self.started.stop(&socket);
         }
         if let Ok(repo) = forge_core::world::home::RepoId::of_root(dir) {

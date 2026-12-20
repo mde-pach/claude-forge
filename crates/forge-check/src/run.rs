@@ -36,6 +36,7 @@ use crate::scratch::Scratch;
 use crate::settle::{AdviceLedger, Settlement};
 use crate::tools::Tools;
 use crate::writes::Unstaged;
+use forge_tools::served::Servers;
 
 /// Everything a run reads: the plan and decisions it judges with, and the ports it acts through.
 pub struct Check<'a, 'f, 'c> {
@@ -47,6 +48,8 @@ pub struct Check<'a, 'f, 'c> {
     pub settings: &'a BTreeMap<PackId, Value>,
     /// The tools the actions run.
     pub tools: &'a dyn Tools,
+    /// The repository's running servers (the tools' served port, 06.155): what a rule's `where` asks (04.27).
+    pub servers: Option<&'a dyn Servers>,
     /// The pack code compiled into this Forge (the ecosystems' code reads manifests at two moments, 04.79).
     pub registry: &'a Registry,
     /// The engine functions.
@@ -132,7 +135,6 @@ struct Seat<'e> {
     policy: &'e RunPolicy,
     trigger: Trigger,
     deadline: std::time::Instant,
-    types: &'e crate::types::RunTypes,
     shared: &'e SharedRuns,
 }
 
@@ -205,7 +207,7 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
             scratch: seat.scratch,
             repo_id: self.repo,
             deadline: seat.deadline,
-            types: seat.types,
+            servers: self.servers,
             shared: seat.shared,
             overlay: None,
         }
@@ -225,9 +227,8 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
         let branch = self.branch_coverage(policy, &ground, &coverage)?;
         let mut planned = self.prepare(policy, &coverage, branch.as_ref().and_then(|b| b.as_ref().ok()));
         let deadline = std::time::Instant::now() + policy.budget;
-        let types = crate::types::RunTypes::new(self.world, root);
         let shared = SharedRuns::default();
-        let seat = Seat { root, scratch, policy, trigger: request.trigger(), deadline, types: &types, shared: &shared };
+        let seat = Seat { root, scratch, policy, trigger: request.trigger(), deadline, shared: &shared };
         if let Coverage::Change(change) = &mut coverage {
             let whole = Coverage::Change(change.clone());
             let formatted = self.formatted_added(&self.exec(&seat, &whole), change);

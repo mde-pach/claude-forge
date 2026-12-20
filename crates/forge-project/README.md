@@ -42,6 +42,11 @@ everywhere else (`clippy.toml`), and forge-app depends on neither forge-packs no
   share that frame and never outlive the Project), `tools()`: the ToolTable every user of a tool in the scope asks
   (06.11), and records the tool table's answers the plan asked
   (`tool_answers()`, `ToolAnswer`).
+- `project.runtime(forge)`: the repository's servers (`Runtime`): where each lives (`place`, `types_socket`), the one
+  Starter (`start_types(configs, holder)`: started when none answers, each unit loaded with the configuration handed
+  in, 06.124, 06.126), `types_client` (ask, never start), `status` (`forge status`), `serve_types` and `run_mcp`
+  (`forge serve types | mcp`). The ToolTable's served port is this runtime's `Running`. `Place::of`, `Starter::of`,
+  `Running::new`, `service::serve` and `mcp::run` are clippy `disallowed_methods` everywhere else.
 - The hook cache's checks: `fingerprint(also, files)` over what the stages are built from, and `tools_same(answers)`
   (09.20).
 - `ProjectError`: why a Project or a stage failed, cloned so a stage fails the same way for every asker. A command

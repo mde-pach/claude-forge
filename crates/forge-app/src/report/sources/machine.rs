@@ -7,8 +7,7 @@ use forge_capabilities::{Capabilities, CapabilityLog, SelectorConfig, SelectorSt
 use forge_core::world::env::Switch;
 use forge_project::model::{Inactivity, Placement, ProjectSays};
 use forge_project::packs::model::values::Polarity;
-use forge_services::server::{Place, ServerName};
-use forge_services::start::Starter;
+use forge_services::server::ServerName;
 
 use super::Sources;
 use crate::catalogue::{Here, active};
@@ -158,12 +157,11 @@ impl Sources<'_, '_, '_> {
     }
 
     pub(super) fn servers(&self) -> Vec<ServerLine> {
-        let Some(root) = self.opened.root() else {
+        if self.opened.root().is_none() {
             return Vec::new();
-        };
-        let world = self.ctx.world;
+        }
         let facts = self.plan.facts();
-        let starter = Starter::of(world, self.ctx.exe);
+        let runtime = self.opened.stages.project().runtime(self.ctx.exe);
         // The type service a check or a session starts (06.126).
         let mut names: Vec<(ServerName, String)> = Vec::new();
         if !self.plan.type_units(|_| true).is_empty() {
@@ -182,10 +180,9 @@ impl Sources<'_, '_, '_> {
         }
         let mut out = Vec::new();
         for (name, label) in names {
-            let Ok(place) = Place::of(&world.home, root, &name, &world.env.tmpdir()) else {
+            let Some(status) = runtime.status(&name, &label) else {
                 continue;
             };
-            let status = starter.status(&place, &label);
             let state = status.state;
             let why = match &state {
                 forge_services::lifecycle::State::Failed { why, .. }

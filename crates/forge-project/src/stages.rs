@@ -13,7 +13,6 @@ use forge_model::ports::WorkTree;
 use forge_model::{Decisions, EveryToolConfigured, MemoryFile, Plan, ProjectFacts, RepoFiles, ToolConfigs};
 use forge_packs::Catalog;
 use forge_packs::model::items::Level;
-use forge_services::types::running::Running;
 use forge_tools::{TableParts, ToolSpecs, ToolTable};
 use serde::{Deserialize, Serialize};
 
@@ -176,9 +175,8 @@ impl<'s, 'e> Stages<'s, 'e> {
             let world = self.project.world;
             let specs = ToolSpecs::from_catalog(self.catalog()?);
             let base = self.project.base();
-            let servers = base
-                .as_ref()
-                .map(|(root, _)| Box::new(Running::new(world, root)) as Box<dyn forge_sdk::types::Servers>);
+            let servers = crate::runtime::running(world, self.project.repository())
+                .map(|r| Box::new(r) as Box<dyn forge_tools::served::Servers>);
             let downloads = match world.env.downloads() {
                 Switch::Off => Downloads::Forbidden,
                 Switch::On => self.project.trigger().policy().downloads,

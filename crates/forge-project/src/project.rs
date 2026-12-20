@@ -16,6 +16,7 @@ use forge_sdk::Built;
 
 use crate::error::ProjectError;
 use crate::inputs::{Inputs, Listing, PERSONAL_FILE, PROJECT_FILE, Packs, Repository, UnknownId};
+use crate::runtime::Runtime;
 use crate::stages::{Cells, Stages, ToolAnswer};
 
 /// The trigger a pack tool runs under (08.69): `forge pack test` installs what its cases need.
@@ -148,6 +149,11 @@ impl<'w> Project<'w> {
     /// The repository, its root and id; `None` at user level and outside a repository.
     pub fn repository(&self) -> Option<&Repository> {
         self.inputs.repository.as_ref()
+    }
+
+    /// The repository's servers as this Project places, starts and reaches them (`forge` runs `forge serve …`).
+    pub fn runtime<'p>(&'p self, forge: &'p Path) -> Runtime<'p> {
+        Runtime::new(self.world, forge, self.repository())
     }
 
     /// The level's base and the id of its state: the repository's root and id; at user level Claude Code's

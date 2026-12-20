@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 
 use forge_core::file_uri::uri;
 use forge_sdk::types::{
-    DiagSeverity, Diagnostic, Incoming, LanguageClients, LanguageConnection, ServerError, ServerLaunch, TypesServer,
+    DiagSeverity, Diagnostic, Incoming, LanguageClients, LanguageConnection, ServerEntry, ServerError, ServerLaunch,
     Wire,
 };
 use serde_json::{Value, json};
@@ -44,7 +44,7 @@ pub(super) struct TsServer {
     conn: Box<dyn LanguageConnection>,
     name: String,
     root: PathBuf,
-    server: TypesServer,
+    server: ServerEntry,
     /// What it was last shown, by file: its next change is the span that differs.
     shown: HashMap<PathBuf, String>,
 }
@@ -67,10 +67,10 @@ impl TsServer {
     pub(super) fn start(launch: &ServerLaunch, clients: &dyn LanguageClients) -> Result<TsServer, ServerError> {
         let server = &launch.server;
         let mut name = server.name.split(' ').next().unwrap_or("").to_owned();
-        let did_not_start = |e: ServerError| ServerError::Failed(format!("{name} did not start: {e}"));
-        let conn = clients.start(launch, Box::new(TsserverFraming)).map_err(did_not_start)?;
+        // why it did not start is said once, by the type service, which names the server
+        let conn = clients.start(launch, Box::new(TsserverFraming))?;
         let configure = server.configure.clone().unwrap_or_else(|| json!({}));
-        conn.request("configure", configure).wait().map_err(did_not_start)?;
+        conn.request("configure", configure).wait()?;
         if let Ok(status) = conn.request("status", json!({})).wait()
             && let Some(v) = status["version"].as_str()
         {

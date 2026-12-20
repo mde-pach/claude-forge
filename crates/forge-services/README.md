@@ -3,7 +3,8 @@
 Layer 4 of Forge: supervised long-running servers (spec 06, "Servers"). There are two kinds: the **type service**
 (one per repository, running one instance of each server per folder, shared by the units that run it alike), and
 **MCP servers** (one per session); an LSP client is relayed into the type service. They all
-follow **one lifecycle** (06.114) and are all started by `forge serve <server>`. The crate holds no tool,
+follow **one lifecycle** (06.114), are all started by the one `Starter` (reached only through forge-project's
+`Runtime`), and run with the configuration their starter hands them: no server reads the project. The crate holds no tool,
 language or server name. Everything it runs comes from a tool's `serve` section, through the Catalog and
 forge-tools.
 
@@ -20,16 +21,16 @@ forge-tools.
 | `child` | `Child`, the one supervised relay every kind sits on: started over forge-core's `Proc::spawn_piped`, stderr copied to the server's log or inherited, its messages (`Framing::{Frame, Line}`) read on a thread of their own, its `Input` written in its framing, `end` (input closed, grace, then kill the group). |
 | `rpc` | The language-server client. `Content-Length` framing, and `Connection` over a `Child`: pipelined requests, server requests answered, all in the SDK `Wire` the language's code gives (LSP's `JsonRpc`, tsserver's in the typescript pack). It is the SDK's `LanguageConnection`; `Clients` is the SDK's `LanguageClients` port (resolution 116), which the type service hands each language's `start`. |
 | `launch` | `Resolution`: forge-tools' `choose` over launch candidates, turned into a command line or into the note's text (06.120, 06.123). |
-| `types` | The type service. `config::prepare` builds a unit's `TypesConfig` and its fingerprint (the unit's files ride along for the languages' code, outside the fingerprint), each language with its instance key and folder; both starters and the service use it. `service::serve` runs `forge serve types`: the host prepares the units through the composition root's closure (the project read again each time), runs each instance on a thread of its own, and routes every request by its `unit`. `client::TypesClient` handles ping, register/unregister, changed, types, diagnostics, check, restart and stop, and returns typed `TypesError`s with notes. `client::ensure` is used by forge-check, the Stop hook and SessionStart. `client::question` backs `forge types <op>`. The wire is `Request`/`Response`/`Status` from 06 Formats. |
-| `mcp` | `prepare` (pinned executable, `start.args` with `{project}`, home variable, the settings Forge owns), `settings_text` (06.139), and `run` (line pass-through, restart and handshake replay through `Supervisor::drive`, errors for calls in flight, stops with the session). |
-| `serve` | `ServeTarget::parse` (the words after `serve`), the `Prepare` trait the composition root implements, and `serve`. |
+| `types` | The type service. `config::prepare` builds a unit's `TypesConfig` and its fingerprint (the unit's files ride along for the languages' code, outside the fingerprint), each language with its instance key and folder; only starters call it, and hand the result in `load` (06.124). `service::serve` runs `forge serve types`: the host keeps the units loaded by its starters (a `load` with another fingerprint replaces the unit and restarts its servers; a request naming a unit never loaded fails `<unit> is not loaded`), runs each instance on a thread of its own, and routes every request by its `unit`. `client::TypesClient` handles ping, register/unregister, changed, types, diagnostics, check, load and stop; its `TypesError` wraps the socket's `CallError`. `client::start` is the type service's one start (the Starter, then `load` of each configuration, then the hold). `running::Running` implements forge-tools' served port (`served::Servers`) on the running service, never starting it. `client::question` backs `forge types <op>`. The wire is `Request`/`Response`/`Status` from 06 Formats. |
+| `mcp` | `prepare` (pinned executable, `start.args` with `{project}`, home variable, the settings Forge owns), `entry` (the `.mcp.json` launch command, 10.32: the one place it is written), `settings_text` (06.139, written before each start), and `run` (line pass-through, restart and handshake replay through `Supervisor::drive`, `SwitchedOff` when servers are off, errors for calls in flight, stops with the session). |
+| `serve` | `ServeTarget::parse` (the words after `serve`). |
 
 ## Using it
 
-- forge-cli runs `forge serve <words>` as `ServeTarget::parse(words)`, then `serve(&target, &mut prepare, ServeWorld { world, tools, forge, root, notes })`. `Prepare` reads the project each time it is asked, so a server keeps no catalog or plan while it runs.
-- forge-check and the Stop hook call `types::client::ensure(&config, &place, &starter)`, which returns a `TypesClient` and notes. After an edit they call `TypesClient::new(place.socket, WAITS)` and only ask, never start.
-- forge-hooks' SessionEnd calls `TypesClient::unregister(session)`, which returns `Leaving::{Stays, Stops}`.
-- forge-app calls `Starter::status(&place, label)` for `forge status`.
+- forge-project's `Runtime` is the only caller of `Place::of`, `Starter::of`, `Running::new`, `service::serve` and `mcp::run` (clippy `disallowed_methods`): it places each server, starts the type service (`start_types`, with the configurations forge-app prepares), runs `forge serve types` and `forge serve mcp`, and puts a `Running` in the ToolTable as its served port.
+- forge-check asks the type service only through that port (forge-tools' `served::Servers`); it does not depend on this crate.
+- After an edit the hook asks the running service through `Runtime::types_client` and never starts it; SessionEnd calls `TypesClient::unregister(session)`.
+- forge-app's `forge status` reads `Runtime::status(name, label)`.
 
 ## Needs from other crates (not done here: the crate edits only itself)
 

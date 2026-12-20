@@ -24,6 +24,12 @@ disallowed-methods = [
   { path = "forge_model::Plan::build", reason = "ask forge_project::Stages for the plan" },
   { path = "forge_tools::ToolSpecs::from_catalog", reason = "ask forge_project::Stages for the tool table's specs" },
   { path = "forge_tools::ToolTable::new", reason = "ask forge_project::Stages for the tool table" },
+  # Every server is placed, started and reached through forge-project's runtime (ARCHITECTURE.md invariant 9).
+  { path = "forge_services::server::Place::of", reason = "ask forge_project::Runtime for a server's place" },
+  { path = "forge_services::start::Starter::of", reason = "start servers through forge_project::Runtime" },
+  { path = "forge_services::types::running::Running::new", reason = "ask forge_project::Stages for the tool table, which holds the served port" },
+  { path = "forge_services::types::service::serve", reason = "`forge serve types` runs through forge_project::Runtime::serve_types" },
+  { path = "forge_services::mcp::run", reason = "`forge serve mcp` runs through forge_project::Runtime::run_mcp" },
 ]
 too-many-arguments-threshold = 5
 max-fn-params-bools = 1

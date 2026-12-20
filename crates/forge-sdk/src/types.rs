@@ -6,7 +6,7 @@
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 
-pub use forge_packs::model::tool_serve::TypesServer;
+use forge_packs::model::tool_serve::TypesServer;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -364,24 +364,36 @@ pub struct ServedFile {
     pub formatted: Option<String>,
 }
 
-/// The repository's running servers, as every tool run reaches them (06.155): a run of an operation one of them
-/// answers is asked of it. Asked only, never started.
-pub trait Servers: Send + Sync + std::fmt::Debug {
-    /// The repository, absolute: asked files are named relative to it.
-    fn root(&self) -> &Path;
+/// A type-service server as it runs (06.124): what its tool file's entry says that the running server reads, once
+/// its launch resolved. Its starter hands it to the service, which never reads a tool file.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ServerEntry {
+    /// Its name (`ty server`).
+    pub name: String,
+    /// The protocol, for a `type-service` code that speaks several; absent: the code's own default.
+    pub protocol: Option<String>,
+    /// Its language ids, by file extension (`*`: any other).
+    pub languages: BTreeMap<String, String>,
+    /// The text-document capabilities it is initialized with.
+    pub capabilities: Option<Value>,
+    /// What it is configured with once started.
+    pub configure: Option<Value>,
+    /// Its diagnostic codes that mean a deprecated symbol.
+    pub deprecated: Vec<i64>,
+}
 
-    /// Whether the running service has the unit at `unit` (repository-relative) prepared.
-    fn serving(&self, unit: &str) -> bool;
-
-    /// `asked` of the server `by` in `slot` of the unit's running service, within `within`; `None` when it does
-    /// not answer.
-    fn served(
-        &self,
-        unit: &str,
-        server: (&str, &str),
-        asked: Asked,
-        within: std::time::Duration,
-    ) -> Option<Vec<ServedFile>>;
+impl ServerEntry {
+    /// What a tool file's server entry says that its running server reads.
+    pub fn of(server: &TypesServer) -> ServerEntry {
+        ServerEntry {
+            name: server.name.clone(),
+            protocol: server.protocol.clone(),
+            languages: server.languages.iter().map(|(k, v)| (k.clone(), v.clone())).collect(),
+            capabilities: server.capabilities.clone(),
+            configure: server.configure.clone(),
+            deprecated: server.deprecated.clone(),
+        }
+    }
 }
 
 /// How a server is started: what the type service resolved for it.
@@ -395,8 +407,8 @@ pub struct ServerLaunch {
     pub unit: String,
     /// The command line of the launch candidate that resolved (06.123).
     pub command: Vec<String>,
-    /// The server entry (its protocol and settings), as the tool file gives it.
-    pub server: TypesServer,
+    /// The server entry (its protocol, languages, capabilities).
+    pub server: ServerEntry,
     /// Its `configuration`, rendered (06.152): its answers to `workspace/configuration`, by section.
     pub settings: Value,
     /// Its `initialization`, rendered (06.152): its `initializationOptions`.

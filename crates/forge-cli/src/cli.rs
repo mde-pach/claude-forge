@@ -53,7 +53,7 @@ pub(crate) enum Command {
     #[command(hide = true)]
     #[command(subcommand)]
     Internal(Internal),
-    /// Runs a supervised server: `types [<unit>]`, `lsp <language> [--hub]`, `mcp <server>`.
+    /// Runs a supervised server: `types`, `start types`, `lsp <language>`, `mcp <server>`.
     #[command(hide = true)]
     Serve(ServeArgs),
     /// Asks the unit's running type service one question, JSON in and out.
@@ -251,7 +251,7 @@ pub(crate) enum Internal {
 /// `forge serve <server>`.
 #[derive(Debug, Args)]
 pub(crate) struct ServeArgs {
-    /// `types [<unit>]`, `lsp <language> [--hub]` or `mcp <server>`.
+    /// `types`, `start types`, `lsp <language>` or `mcp <server>`.
     #[arg(required = true, trailing_var_arg = true, allow_hyphen_values = true)]
     pub(crate) words: Vec<String>,
 }

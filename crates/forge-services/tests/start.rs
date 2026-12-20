@@ -8,6 +8,7 @@ use std::time::{Duration, Instant};
 
 use forge_core::world::World;
 use forge_core::world::env::Env;
+use forge_core::world::home::RepoId;
 use forge_services::control;
 use forge_services::lifecycle::State;
 use forge_services::server::{Place, ServerName};
@@ -50,6 +51,7 @@ while True:
 }
 
 #[test]
+#[expect(clippy::disallowed_methods, reason = "the one starter's own test places and makes it, as forge-project does")]
 fn s09_29_b_a_start_slower_than_the_callers_wait_is_not_failed_and_is_used_once_it_answers() {
     let dir = tempfile::tempdir().expect("tempdir");
     let root = dir.path().join("repo");
@@ -60,7 +62,8 @@ fn s09_29_b_a_start_slower_than_the_callers_wait_is_not_failed_and_is_used_once_
         ("TMPDIR".into(), dir.path().join("tmp").into_os_string()),
     ];
     let world = World::new(Env::from_vars(vars, Some(root.clone()))).expect("a world");
-    let place = Place::of(&world.home, &root, &ServerName::Types, &world.env.tmpdir()).expect("a place");
+    let repo = RepoId::of_root(&root).expect("a repository id");
+    let place = Place::of(&world.home, (&root, &repo), &ServerName::Types, &world.env.tmpdir()).expect("a place");
     let socket = place.socket.clone().expect("a socket");
     let wanted = fingerprint(&root);
     let forge = dir.path().join("forge");
