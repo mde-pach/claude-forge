@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 
 use forge_core::hash::Sha256Hex;
 use forge_core::world::World;
+use forge_core::world::home::RepoId;
 use forge_packs::model::items::Level;
 use forge_packs::source::{FileTree, Inputs as Load};
 use forge_packs::{BundledChecks, Catalog, Issue, PersonalConfig, ProjectConfig};
@@ -14,7 +15,7 @@ use forge_sdk::Built;
 use forge_tools::ToolSpecs;
 
 use crate::error::ProjectError;
-use crate::inputs::{Inputs, Listing, PERSONAL_FILE, PROJECT_FILE, Packs, UnknownId};
+use crate::inputs::{Inputs, Listing, PERSONAL_FILE, PROJECT_FILE, Packs, Repository, UnknownId};
 use crate::stages::{Cells, Stages, ToolAnswer, configured};
 
 /// `.forge/` directories that are Forge's outputs, not inputs of the stages.
@@ -26,7 +27,8 @@ enum CatalogCell<'w> {
     Lent(&'w Catalog),
 }
 
-/// `forge.yaml` and the personal file, read against the catalog (defaults when absent and without a root).
+/// `forge.yaml` and the personal file, read against the catalog (defaults when absent, without a root, and for a
+/// written case).
 struct Configs {
     config: ProjectConfig,
     personal: PersonalConfig,
@@ -82,15 +84,10 @@ impl<'w> Project<'w> {
         Project::loading(world, code, Inputs::none(), Packs::Dir(dir.to_path_buf()))
     }
 
-    /// A hook's: the project of its call at project level (09 "Project of a call", resolved by the hook's scope),
-    /// else the user level's.
-    pub fn hook(
-        world: &'w World,
-        code: Built<'w>,
-        level: Level,
-        root: Option<&Path>,
-    ) -> Result<Project<'w>, ProjectError> {
-        Ok(Project::loading(world, code, Inputs::hook(level, root)?, Packs::Level(BundledChecks::Trusted)))
+    /// A hook's: the level of its call, with the repository its scope resolved at project level (09 "Project of a
+    /// call").
+    pub fn hook(world: &'w World, code: Built<'w>, level: Level, repository: Option<(&Path, &RepoId)>) -> Project<'w> {
+        Project::loading(world, code, Inputs::hook(level, repository), Packs::Level(BundledChecks::Trusted))
     }
 
     /// A pack test case's git repository at `dir` (04.84), over the test's catalog.
@@ -115,11 +112,6 @@ impl<'w> Project<'w> {
         Ok(Project::of(world, code, Inputs::case(dir, Listing::Written(written))?, CatalogCell::Lent(catalog)))
     }
 
-    /// What it is built from.
-    pub fn inputs(&self) -> &Inputs {
-        &self.inputs
-    }
-
     /// The level.
     pub(crate) fn level(&self) -> Level {
         self.inputs.level
@@ -128,6 +120,11 @@ impl<'w> Project<'w> {
     /// The repository root; `None` at user level and outside a repository.
     pub fn root(&self) -> Option<&Path> {
         self.inputs.root()
+    }
+
+    /// The repository, its root and id; `None` at user level and outside a repository.
+    pub fn repository(&self) -> Option<&Repository> {
+        self.inputs.repository.as_ref()
     }
 
     /// The packs: the bundled ones and the project's (or a packs directory), loaded once. Every load issue fails
@@ -168,7 +165,8 @@ impl<'w> Project<'w> {
     fn configs(&self) -> Result<&Configs, ProjectError> {
         let read = || {
             let catalog = self.catalog()?;
-            let Some(root) = self.root() else {
+            // a written case's files are what it is about, never its configuration (04.126, 05.106)
+            let (Some(root), Listing::Git) = (self.root(), &self.inputs.listing) else {
                 return Ok(Configs {
                     config: ProjectConfig::default(),
                     personal: PersonalConfig::default(),
@@ -189,7 +187,7 @@ impl<'w> Project<'w> {
         self.configs.get_or_init(read).as_ref().map_err(Clone::clone)
     }
 
-    /// `forge.yaml` (the default when absent, and without a root).
+    /// `forge.yaml` (the default when absent, without a root, and for a written case).
     pub fn config(&self) -> Result<&ProjectConfig, ProjectError> {
         self.configs().map(|c| &c.config)
     }

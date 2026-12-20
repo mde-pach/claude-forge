@@ -19,7 +19,7 @@ use crate::forge_yaml::Entry;
 use crate::status::pretty;
 
 /// The case project's `forge.yaml`: the case's own (when it has one), with the rule's pack and the packs its
-/// conditions name outside a `not` added (04.84) and the rule decided `project`. Written as JSON, which is YAML.
+/// conditions name outside a `not` added (04.84) and the rule decided `project`.
 pub(super) fn case_config(rule: &Rule, own: Option<&str>) -> Result<String, String> {
     let mut config = match own {
         Some(text) => forge_core::yaml::parse_strict(text).map_err(|e| format!("{PROJECT_FILE}: {e}"))?,
@@ -41,9 +41,22 @@ pub(super) fn case_config(rule: &Rule, own: Option<&str>) -> Result<String, Stri
             list.push(Value::String(p));
         }
     }
-    crate::forge_yaml::record_in(&mut config, &[Entry::Project(rule.id.to_string())])
-        .map_err(|e| format!("{PROJECT_FILE}: {e}"))?;
-    Ok(format!("{config}\n"))
+    // Block YAML, each value as JSON (which is YAML) and the decisions an entry a line, so that the one writer of
+    // decisions adds the rule's (10.82).
+    let held = obj.remove("decisions");
+    let mut text: String =
+        obj.iter().map(|(key, value)| format!("{}: {value}\n", Value::String(key.clone()))).collect();
+    match held {
+        Some(Value::Object(decisions)) => {
+            text.push_str("decisions:\n");
+            text.extend(decisions.iter().map(|(id, value)| format!("  {id}: {value}\n")));
+        }
+        // 07.2: an empty value is read as absent
+        Some(Value::Null) | None => {}
+        Some(other) => text.push_str(&format!("decisions: {other}\n")),
+    }
+    crate::forge_yaml::record(Some(&text), &[Entry::Project(rule.id.to_string())])
+        .map_err(|_| format!("{PROJECT_FILE}: decisions is not a mapping"))
 }
 
 /// The values a type-service tool's test project files are filled with.

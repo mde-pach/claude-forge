@@ -1,4 +1,4 @@
-//! `forge pack validate | test | dump` (02.58–02.67, 11.38) and the published schemas.
+//! `forge pack validate | test | dump` (02.58–02.67, 11.38).
 
 mod catalogue;
 mod files;

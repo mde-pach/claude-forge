@@ -194,7 +194,7 @@ pub(super) fn file_steps(
             && !(pre_commit && matches!(p, Proposal::GitHook | Proposal::Block))
         {
             let title = match p {
-                Proposal::Include(s) => a.opened.catalog.setup(s).map(|s| s.title.as_str()),
+                Proposal::Include(s) => a.plan.facts().catalog().setup(s).map(|s| s.title.as_str()),
                 _ => None,
             };
             steps.push((proposal_step(p, &c.path.to_string(), title), Stands::Proposal(p.clone())));

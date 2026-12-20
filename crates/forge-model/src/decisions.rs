@@ -10,8 +10,6 @@ use forge_packs::model::Owner;
 use forge_packs::model::project::{Accept, Decision};
 use forge_packs::{PersonalConfig, ProjectConfig};
 
-use crate::error::DecisionError;
-
 /// What the project's `forge.yaml` says of an item (07.9–07.12).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ProjectSays {
@@ -89,15 +87,9 @@ pub struct Decisions<'a> {
 
 impl<'a> Decisions<'a> {
     /// The decisions of `forge.yaml` (`ProjectConfig::default()` when there is none, 07.1) and of this person's
-    /// file (`PersonalConfig::default()` when there is none, as in CI). A setup's own entry of `personal` is refused
-    /// (07.19).
-    pub fn new(project: &'a ProjectConfig, personal: &'a PersonalConfig) -> Result<Decisions<'a>, DecisionError> {
-        for (id, decision) in &project.decisions {
-            if let (Decidable::Setup(setup), Decision::Personal) = (id, decision) {
-                return Err(DecisionError::PersonalSetup(setup.clone()));
-            }
-        }
-        Ok(Decisions { project, personal })
+    /// file (`PersonalConfig::default()` when there is none, as in CI).
+    pub fn new(project: &'a ProjectConfig, personal: &'a PersonalConfig) -> Decisions<'a> {
+        Decisions { project, personal }
     }
 
     /// No decisions: the user level (07.5), where every active item binds the person.

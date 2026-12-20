@@ -296,7 +296,7 @@ setup is decided `off` in `forge.yaml` with the person's reason.
 - **05.105** `forge status` lists each active catalogue with its reach and the number of its entries in the
   repository.
 - **05.106** A catalogue has at least one test case; one without is refused at load. A case
-  `{files, at, lists}` (its `files` written as a guard case's are, 04.126) passes when the names of the entries in
+  `{files, at, lists}` (its `files` written as a guard case's are and, as theirs, never its configuration, 04.126) passes when the names of the entries in
   reach of `at`, in order, are `lists`.
   `forge pack test` runs every case.
 

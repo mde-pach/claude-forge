@@ -36,9 +36,6 @@ pub enum ProjectError {
     /// Ids of `forge.yaml` or the personal file that name nothing loaded (07.13).
     #[error("{}", lines(.0))]
     UnknownIds(Vec<UnknownId>),
-    /// The decisions cannot hold together (07.20).
-    #[error("{0}")]
-    Decisions(String),
     /// git could not list the repository's files (09.22).
     #[error("{0}")]
     Listing(String),

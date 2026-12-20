@@ -14,10 +14,10 @@ use forge_core::output::{Note, NoteKind};
 use forge_core::platform::{Os as PlatformOs, Platform};
 use forge_core::world::World;
 use forge_project::model::{Decisions, FactValue, Plan, ProjectSays, UnitId};
-use forge_project::packs::CodeRef;
 use forge_project::packs::ids::{Decidable, EcosystemId, OpName};
 use forge_project::packs::model::code::kind;
 use forge_project::packs::model::items::{Level, Os};
+use forge_project::packs::{CodeRef, ProjectConfig};
 use forge_sdk::action::UnitRequest;
 use forge_sdk::setup::{DevPackage, SetupRequest, SetupResponse};
 use forge_sdk::tools::NoTools;
@@ -244,6 +244,8 @@ pub(crate) fn tool_table(plan: &Plan<'_, '_>, resolver: &ToolResolver<'_>, units
 pub(crate) struct AppSetupRunner<'a, 'f, 'c> {
     pub(crate) plan: &'a Plan<'f, 'c>,
     pub(crate) opened: &'a Opened<'c>,
+    /// `forge.yaml`, whose pack settings setups read.
+    pub(crate) config: &'c ProjectConfig,
     pub(crate) resolver: &'a ToolResolver<'a>,
     pub(crate) units: &'a FactsUnits,
     pub(crate) world: &'a World,
@@ -336,7 +338,7 @@ impl SetupRunner for AppSetupRunner<'_, '_, '_> {
                 (eco.as_str().to_owned(), deps.iter().map(|(n, d)| (n.clone(), d.version.to_string())).collect())
             })
             .collect();
-        let settings = self.opened.config.settings.get(code.pack()).cloned().unwrap_or(Value::Null);
+        let settings = self.config.settings.get(code.pack()).cloned().unwrap_or(Value::Null);
         let active_rules =
             self.plan.rules().filter(|r| r.units.iter().any(|u| u.unit == id)).map(|r| r.rule.id.clone()).collect();
         let active_packs = self

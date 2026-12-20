@@ -1,14 +1,14 @@
 //! Layer 5 of Forge: the Project, the one place the stages are assembled (ARCHITECTURE.md, invariant 9).
 //!
-//! A [`Project`] holds what its stages are built from ([`Inputs`]: the level, the repository root and id, the
-//! packs, `forge.yaml` and the personal file) and the catalog, loaded once. [`Project::with`] opens the scope the
+//! A [`Project`] holds what its stages are built from (the level, the [`Repository`], the packs, `forge.yaml` and
+//! the personal file) and the catalog, loaded once. [`Project::with`] opens the scope the
 //! other stages live in: the [`Stages`] it hands the use case build the decisions, the project facts and the plan at
 //! most once (the plan borrows the facts and the catalog, so they share that scope). Each caller opens its Project
 //! one way, by a named constructor: a command, a pack tool, a hook, a pack test case.
 //!
 //! The use cases above see the stages' types through [`packs`] and [`model`], never their builders:
-//! `Catalog::load`, `ProjectFacts::gather`, `Plan::build`, `Decisions::new` and the readers of `forge.yaml` are
-//! called only here (clippy `disallowed_methods`, `clippy.toml`).
+//! `Catalog::load`, `ProjectFacts::gather`/`user_level`, `Plan::build`, `Decisions::new`/`none` and the readers of
+//! `forge.yaml` are called only here (clippy `disallowed_methods`, `clippy.toml`).
 #![warn(missing_docs)]
 
 mod error;
@@ -17,30 +17,82 @@ mod project;
 mod stages;
 
 pub use error::ProjectError;
-pub use inputs::{Inputs, PERSONAL_FILE, PROJECT_FILE, UnknownId, repository};
+pub use inputs::{PERSONAL_FILE, PROJECT_FILE, Repository, UnknownId};
 pub use project::Project;
 pub use stages::{Stages, ToolAnswer};
 
-/// The packs' types (forge-packs), as the use cases read them.
+/// The packs' types (forge-packs) the use cases read, by name.
 pub mod packs {
-    pub use forge_packs::{
-        Atom, Catalog, CodeKind, CodeRef, Condition, EvalTime, FileRef, Issue, IssueLevel, Issues, Node, Origin,
-        PersonalConfig, ProjectConfig, Run, Site, ids, issues, model,
-    };
+    pub use forge_packs::{Catalog, CodeKind, CodeRef, Issue, IssueLevel, Origin, ProjectConfig};
+
+    /// Ids.
+    pub mod ids {
+        pub use forge_packs::ids::{ActionId, CodeName, Decidable, EcosystemId, FactName, OpName, PackId, RoleName};
+    }
+
+    /// The items and what they are made of.
+    pub mod model {
+        pub use forge_packs::model::{Owner, Provenance};
+
+        /// Pack code.
+        pub mod code {
+            pub use forge_packs::model::code::Builtin;
+
+            /// The code kinds as types.
+            pub mod kind {
+                pub use forge_packs::model::code::kind::{SandboxValue, SetupAction};
+            }
+        }
+
+        /// Conditions.
+        pub mod condition {
+            pub use forge_packs::model::condition::{Atom, Condition, Run};
+        }
+
+        /// Ecosystems.
+        pub mod ecosystem {
+            pub use forge_packs::model::ecosystem::{Ecosystem, EnvEntry};
+        }
+
+        /// Environments.
+        pub mod environment {
+            pub use forge_packs::model::environment::{
+                AskInputs, Environment, Installed, ManifestSays, Otherwise, Way,
+            };
+        }
+
+        /// Rules, policies, setups, catalogues and their parts.
+        pub mod items {
+            pub use forge_packs::model::items::{
+                Action, Catalogue, CatalogueCase, Enforcement, FileTool, Level, Os, Phase, Policy, PolicyCase, Rule,
+                RuleCase, Setup, ToolCheck, type_tools,
+            };
+        }
+
+        /// Roles, tools and sources.
+        pub mod support {
+            pub use forge_packs::model::support::{RoleAnchor, RoleMarker, SourceSpec, SubstituteWhen, Tool};
+        }
+
+        /// What a tool serves.
+        pub mod tool_serve {
+            pub use forge_packs::model::tool_serve::{McpServe, TestFile};
+        }
+
+        /// Values.
+        pub mod values {
+            pub use forge_packs::model::values::Polarity;
+        }
+    }
 }
 
-/// The project facts', the activation's, the decisions' and the plan's types (forge-model), as the use cases read
-/// them.
+/// The project facts', the decisions' and the plan's types (forge-model) the use cases read, by name.
 pub mod model {
     pub use forge_model::{
-        Accepts, Activation, Audience, Binding, Cause, ConditionInputs, Decisions, Declaration, Dependency,
-        EcosystemCode, Effect, EffectiveRole, EnforcementHere, EnvSeen, FactCause, FactNote, FactOrigin, FactValue,
-        FactsError, Gate, Held, Identity, Inactive, Inactivity, Judge, KeptMemory, KeyFound, LineAnswer, Machine,
-        Moment, NotInEffect, PackState, PatternSource, PerUnit, PersonSays, Placement, Plan, PlanState,
-        PlannedCapability, PlannedCatalogue, PlannedNorm, PlannedPolicy, PlannedRule, PlannedSetup, PlannedToolOff,
-        ProjectFacts, ProjectSays, ReadFile, Reason, Replacement, RepoFiles, RolePattern, Roles, RuleInUnit, ScopePath,
-        Seen, SwitchedOff, ToolConfigs, Trace, Truth, Unit, UnitDeps, UnitId, UnitKind, UnitScope, Units, Verdict,
-        VersionSource, Where, is_forges_own,
+        Audience, Binding, Cause, ConditionInputs, Decisions, Effect, EnforcementHere, FactValue, Gate, Inactive,
+        Inactivity, Judge, NotInEffect, PackState, PerUnit, PersonSays, Placement, Plan, PlannedPolicy, PlannedRule,
+        ProjectFacts, ProjectSays, Reason, RepoFiles, ScopePath, Trace, Truth, UnitId, UnitScope, Units, Verdict,
+        Where, is_forges_own,
     };
 
     /// What run atoms read from this machine.

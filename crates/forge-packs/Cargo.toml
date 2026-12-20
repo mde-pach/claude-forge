@@ -24,6 +24,17 @@ serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
 
+# The load refusals (tests/refusals.rs) load with the code this Forge is built with, composed as forge-cli composes
+# it. Each of these crates depends on forge-packs, so none can become a dependency of it.
+[dev-dependencies]
+forge-check.workspace = true
+forge-ecosystems.workspace = true
+forge-extensions.workspace = true
+forge-guard.workspace = true
+forge-sdk.workspace = true
+forge-tests = { path = "../forge-tests" }
+rstest.workspace = true
+
 [build-dependencies]
 saphyr-parser.workspace = true
 serde_json.workspace = true

@@ -34,11 +34,5 @@ serde_json.workspace = true
 # log (11.39).
 rustix = { workspace = true, features = ["termios", "time"] }
 
-[dev-dependencies]
-# The refusal fixtures are checked against the loader itself (tests/refusals.rs).
-forge-packs.workspace = true
-forge-tests = { path = "../forge-tests" }
-rstest.workspace = true
-
 [lints]
 workspace = true

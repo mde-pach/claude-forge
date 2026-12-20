@@ -75,7 +75,7 @@ allowed dependents) and `cargo deny check bans` enforces them in CI.
    tool names, hook JSON and transcript are known only in forge-app's `host` module.
 8. No compatibility code. No unit tests or doctests in library crates: behaviour is tested through the binary.
 9. A Project's stages are assembled in `forge-project` alone: `Catalog::load`, `ProjectConfig::parse`,
-   `PersonalConfig::parse`, `Decisions::new`, `ProjectFacts::gather`/`user_level` and `Plan::build` are called
+   `PersonalConfig::parse`, `Decisions::new`/`none`, `ProjectFacts::gather`/`user_level` and `Plan::build` are called
    there once each (clippy `disallowed_methods`, `clippy.toml`), and every command, hook and pack tool opens a
    `Project` (`deny.toml`: forge-app depends on neither forge-packs nor forge-model).
 

@@ -47,10 +47,11 @@ pub(super) fn upgrade_refusal(ctx: &Context<'_>, flags: ApplyFlags) -> Result<Op
     if !flags.upgrade || flags.target == Target::User {
         return Ok(None);
     }
-    let root = forge_project::repository(ctx.world)?;
-    let (LockState::Pins(pinned), Ok(installed)) =
-        (read_lock_state(&root), forge_core::ids::ReleaseVersion::parse(FORGE_VERSION))
-    else {
+    let project = crate::project::project(ctx, flags.target)?;
+    let (LockState::Pins(pinned), Ok(installed)) = (
+        read_lock_state(&crate::project::repository(&project)?.root),
+        forge_core::ids::ReleaseVersion::parse(FORGE_VERSION),
+    ) else {
         return Ok(None);
     };
     if pinned.version().cmp(installed.version()) == Ordering::Greater {

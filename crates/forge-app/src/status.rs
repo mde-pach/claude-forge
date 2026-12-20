@@ -42,14 +42,15 @@ pub(crate) enum HookNotes {
 
 /// The notes a report shows beyond the plan's: recorded by hooks (as `hooks` says), ids that name nothing, setups
 /// that could not be judged.
-fn extra_notes(a: &Analysis<'_, '_, '_>, hooks: HookNotes) -> Vec<Note> {
+fn extra_notes(a: &Analysis<'_, '_, '_>, hooks: HookNotes) -> Result<Vec<Note>, AppError> {
     let store = NoteStore::of(&a.ctx.world.home, Some(&a.opened.repo));
     let hooks = match hooks {
         HookNotes::Take => store.taken(),
         HookNotes::Read => store.read(),
         HookNotes::Leave => Vec::new(),
     };
-    let config = a.opened.unknown_ids.iter().map(ToString::to_string).chain(a.setup_notes.iter().cloned());
+    let unknown = a.opened.stages.project().unknown_ids()?;
+    let config = unknown.iter().map(ToString::to_string).chain(a.setup_notes.iter().cloned());
     let all = (a.ctx.launcher.cloned().into_iter())
         .chain(hooks)
         .chain(config.map(|t| Note::new(NoteKind::Config, t)))
@@ -58,12 +59,16 @@ fn extra_notes(a: &Analysis<'_, '_, '_>, hooks: HookNotes) -> Vec<Note> {
     for n in all {
         forge_core::output::record(&mut notes, n);
     }
-    notes
+    Ok(notes)
 }
 
 /// The report of one analysed level.
-pub(crate) fn report_of(a: &Analysis<'_, '_, '_>, hooks: HookNotes, audits: &crate::audit::Audits) -> Report {
-    build(Sources {
+pub(crate) fn report_of(
+    a: &Analysis<'_, '_, '_>,
+    hooks: HookNotes,
+    audits: &crate::audit::Audits,
+) -> Result<Report, AppError> {
+    Ok(build(Sources {
         ctx: a.ctx,
         opened: a.opened,
         plan: a.plan,
@@ -72,11 +77,11 @@ pub(crate) fn report_of(a: &Analysis<'_, '_, '_>, hooks: HookNotes, audits: &cra
         table: a.table,
         specs: &a.tools.specs,
         setups: &a.setups,
-        notes: extra_notes(a, hooks),
+        notes: extra_notes(a, hooks)?,
         audits,
         environments: a.runner.units.environment_lines(),
         machine: a.machine,
-    })
+    }))
 }
 
 fn print_report(ctx: &Context<'_>, report: &Report, render: Render) -> Result<(), AppError> {
@@ -95,9 +100,8 @@ pub(crate) fn pretty(v: &serde_json::Value) -> String {
 /// notes hooks recorded are printed, and cleared when printed as text (11.9).
 pub fn status(ctx: &Context<'_>, target: Target, render: Render) -> Result<Exit, AppError> {
     let hooks = if render == Render::Text { HookNotes::Take } else { HookNotes::Read };
-    let report =
-        opened(ctx, target, |o| analyse(ctx, o, READ_ONLY, |a| Ok(report_of(&a, hooks, &crate::audit::run(&a)))))?
-            .for_status();
+    let report = opened(ctx, target, |o| analyse(ctx, o, READ_ONLY, |a| report_of(&a, hooks, &crate::audit::run(&a))))?
+        .for_status();
     print_report(ctx, &report, render)?;
     Ok(Exit::Done)
 }
@@ -110,7 +114,7 @@ pub fn diff(ctx: &Context<'_>, target: Target, render: Render) -> Result<Exit, A
         analyse(ctx, o, READ_ONLY, |a| {
             let cs = &a.prepared.changes;
             let differs = !cs.changes().is_empty() || !cs.drift().is_empty();
-            Ok((report_of(&a, HookNotes::Leave, &crate::audit::Audits::new()).diff(), diff_text(cs), differs))
+            Ok((report_of(&a, HookNotes::Leave, &crate::audit::Audits::new())?.diff(), diff_text(cs), differs))
         })
     })?;
     match render {
@@ -148,9 +152,9 @@ pub fn explain(ctx: &Context<'_>, target: Target, id: &str, render: Render) -> R
     };
     project.with(|stages| {
         let o = &Opened::of(ctx.world, target, *stages)?;
-        let p = provenance(o.catalog, id).ok_or_else(|| AppError::UnknownId(id.to_owned()))?;
+        let p = provenance(o.stages.catalog()?, id).ok_or_else(|| AppError::UnknownId(id.to_owned()))?;
         let text = p.file.read(o.root()).unwrap_or_default();
-        let report = analyse(ctx, o, READ_ONLY, |a| Ok(report_of(&a, HookNotes::Leave, &crate::audit::run(&a))))?
+        let report = analyse(ctx, o, READ_ONLY, |a| report_of(&a, HookNotes::Leave, &crate::audit::run(&a)))?
             .about(id, ctx.launcher);
         print_file(ctx, p, &text, Some(&report), render)
     })?;

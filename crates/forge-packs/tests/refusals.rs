@@ -13,7 +13,7 @@ use forge_tests::Pack;
 use forge_tests::yaml::Doc;
 use serde_json::{Value, json};
 
-/// The code compiled into this Forge, composed as the binary composes it (src/code.rs).
+/// The code compiled into this Forge, composed as the binary composes it (crates/forge-cli/src/code.rs).
 static REGISTRY: LazyLock<Registry> = LazyLock::new(|| {
     let mut registry = Registry::new();
     forge_ecosystems::register(&mut registry);

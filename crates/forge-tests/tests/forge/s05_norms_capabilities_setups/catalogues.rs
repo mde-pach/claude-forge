@@ -313,3 +313,19 @@ fn s05_106_a_catalogues_cases_list_its_entries() {
     let run = p.forge(["pack", "validate"]);
     assert_ne!(run.code, 0, "{run:?}");
 }
+
+#[test]
+fn s05_106_b_a_cases_forge_yaml_is_one_of_its_files_never_its_configuration() {
+    let p = Project::new();
+    let mut cat = shared("inherited");
+    cat["tests"] = json!([
+        {"files": {"forge.yaml": "bogus: 1\n", "shared.py": "def a():\n    pass\n"}, "at": "shared.py", "lists": ["a"]},
+    ]);
+    p.pack(&Pack::new("acme").catalogue("shared", cat));
+
+    let run = p.pack_test(&["acme/shared"]);
+
+    let lines = run.json_lines();
+    let outcome = lines.iter().find(|l| l["case"] == 0).map(|l| l["outcome"].clone());
+    assert_eq!(outcome, Some(json!("pass")), "{run:?}");
+}

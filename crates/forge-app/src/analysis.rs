@@ -80,7 +80,7 @@ pub(crate) fn analyse<'s, R>(
         let format = Formatters::new(&tools.specs, resolver.runner(), covering);
         let side = MachineSide::read(ctx, opened, plan, c.servers().mcp_servers(&tools.specs))?;
         let server_pins = c.servers().mcp_pins();
-        let sandbox = RegistrySandbox { registry: ctx.registry, catalog: opened.catalog, world };
+        let sandbox = RegistrySandbox { registry: ctx.registry, catalog: opened.stages.catalog()?, world };
         // 06.54: the release each tool resolves to at the root, so codes are written under the names it uses.
         let versions = table
             .iter()
@@ -92,6 +92,7 @@ pub(crate) fn analyse<'s, R>(
         let runner = AppSetupRunner {
             plan,
             opened,
+            config: opened.stages.project().config()?,
             resolver,
             units,
             world,

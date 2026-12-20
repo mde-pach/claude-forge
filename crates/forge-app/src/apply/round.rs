@@ -89,7 +89,8 @@ impl Answers {
             }
             Consent::Proposal(Proposal::Include(setup)) => {
                 let what = format!("add forge's include to {}", c.path);
-                let title = a.opened.catalog.setup(setup).map_or_else(|| setup.to_string(), |s| s.title.clone());
+                let title =
+                    a.plan.facts().catalog().setup(setup).map_or_else(|| setup.to_string(), |s| s.title.clone());
                 let question = format!("Add forge's include to {}?", c.path);
                 let answer = self.setup(ctx, flags, (setup, &title, &what), &question);
                 self.unanswered |= answer.is_none();
@@ -248,7 +249,7 @@ pub(super) fn round(
     }
     if flags.asks(ctx) {
         // 10.76: the report's own count, audits as this apply's plan judges them.
-        let report = crate::status::report_of(&a, crate::status::HookNotes::Leave, &crate::audit::run(&a));
+        let report = crate::status::report_of(&a, crate::status::HookNotes::Leave, &crate::audit::run(&a))?;
         totals.not_enforced = report.not_enforced();
     }
     if let Some(t) = tour.as_deref_mut() {
