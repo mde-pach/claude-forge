@@ -8,22 +8,19 @@ use forge_guard::{
     Act, Answer, BehaviourCounts, BehaviourState, CommandModels, Context as GuardContext, Guard, Moment, Permissions,
     Surroundings, ToolCall, TurnChanges,
 };
-use forge_model::ports::WorkTree;
-use forge_model::{FactValue, ProjectFacts, RepoFiles};
-use forge_packs::ids::{FactName, RoleName};
-use forge_packs::model::items::{FileTool, Policy, PolicyCase};
-use forge_packs::{Catalog, ProjectConfig};
-use forge_sdk::Registry;
+use forge_project::model::{FactValue, ProjectFacts};
+use forge_project::packs::Catalog;
+use forge_project::packs::ids::{FactName, RoleName};
+use forge_project::packs::model::items::{FileTool, Policy, PolicyCase};
 use forge_tools::audit::Expect;
 
-use super::files::write_files;
+use super::files::case_project;
 use super::{CaseLine, RuleCases};
 use crate::context::Context;
 
 /// A temporary repository's facts, as a guard reads its surroundings.
 struct CaseSurroundings<'a, 'c> {
     facts: &'a ProjectFacts<'c>,
-    root: &'a Path,
 }
 
 impl Surroundings for CaseSurroundings<'_, '_> {
@@ -43,7 +40,7 @@ impl Surroundings for CaseSurroundings<'_, '_> {
     }
 
     fn role_is_empty(&self, role: &RoleName) -> bool {
-        self.facts.role_is_empty(role) || !self.root.exists()
+        self.facts.role_is_empty(role)
     }
 }
 
@@ -106,23 +103,11 @@ fn calls_of(case: &PolicyCase) -> (Vec<CaseCall>, BTreeMap<String, String>) {
     }
 }
 
-/// Writes a case's files under `dir`; each is executable, as a case's file stands for a program as well as a
-/// source (04.126).
-fn write_case(dir: &Path, files: &BTreeMap<String, String>) -> Result<(), String> {
-    use std::os::unix::fs::PermissionsExt as _;
-    std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
-    write_files(dir, files).map_err(|e| e.to_string())?;
-    for rel in files.keys() {
-        std::fs::set_permissions(dir.join(rel), std::fs::Permissions::from_mode(0o755)).map_err(|e| e.to_string())?;
-    }
-    Ok(())
-}
-
 /// What a policy's cases run with.
 struct PolicyRun<'a> {
+    ctx: &'a Context<'a>,
     guard: &'a Guard,
     catalog: &'a Catalog,
-    code: &'a Registry,
     home: Option<PathBuf>,
 }
 
@@ -130,18 +115,21 @@ impl PolicyRun<'_> {
     /// Whether the policy decides the case's last call, its calls made in turn from `dir` holding its files.
     fn decides(&self, dir: &Path, case: &PolicyCase) -> Result<bool, String> {
         let (calls, files) = calls_of(case);
-        write_case(dir, &files)?;
-        let paths: Vec<String> = files.keys().cloned().collect();
-        let repo = RepoFiles::new(paths, Box::new(WorkTree::new(dir)));
-        let facts = ProjectFacts::gather(self.catalog, &ProjectConfig::default(), self.code, repo)
-            .map_err(|e| e.to_string())?;
-        let world = CaseSurroundings { facts: &facts, root: dir };
+        let project = case_project(self.ctx, self.catalog, dir, &files)?;
+        project.with(|stages| {
+            let facts = stages.facts().map_err(|e| e.to_string())?;
+            Ok(self.decided(dir, &calls, &CaseSurroundings { facts }))
+        })
+    }
+
+    /// Whether the policy decides the last of `calls`, made in turn from `dir` in `world`.
+    fn decided(&self, dir: &Path, calls: &[CaseCall], world: &CaseSurroundings<'_, '_>) -> bool {
         let home = self.home.as_deref();
-        let gctx = GuardContext { root: dir, cwd: dir, home, world: &world };
+        let gctx = GuardContext { root: dir, cwd: dir, home, world };
         let mut states = BTreeMap::new();
         let mut now = Moment(1_000_000);
         let mut decided = false;
-        for call in &calls {
+        for call in calls {
             now = now.after(call.after);
             let line = call.text.as_ref().map(|t| self.guard.parse(t, dir, home));
             let act = match (&line, &call.path, call.tool.parse::<FileTool>().ok()) {
@@ -154,7 +142,7 @@ impl PolicyRun<'_> {
             decided = d.answer != Answer::NoOpinion;
             now = now.after(1);
         }
-        Ok(decided)
+        decided
     }
 }
 
@@ -171,7 +159,7 @@ pub(super) fn policy_cases(
         Ok(g) => g,
         Err(e) => return vec![CaseLine::failed(item, 0, Expect::Match, e.to_string())],
     };
-    let run = PolicyRun { guard: &guard, catalog: rc.catalog, code: ctx.registry, home: ctx.world.env.home_dir() };
+    let run = PolicyRun { ctx, guard: &guard, catalog: rc.catalog, home: ctx.world.env.home_dir() };
     let matching = policy.tests.matching.iter().enumerate().map(|(i, c)| (Expect::Match, i, c));
     let not = policy.tests.not_matching.iter().enumerate().map(|(i, c)| (Expect::NoMatch, i, c));
     matching

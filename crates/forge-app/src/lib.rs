@@ -12,11 +12,12 @@
 //! | `forge diff` | [`status::diff`] |
 //! | `forge check` (and the pre-commit check) | [`check::check`] |
 //! | `forge use <name>` | [`capability::use_named`] |
-//! | `forge pack validate / test / dump` | [`pack::validate`], [`pack::test`], [`pack::dump`] ([`pack::schemas`]) |
+//! | `forge pack validate / test / dump` | [`pack::validate`], [`pack::test`], [`pack::dump`] |
 //! | `forge types <op>` | [`types::types`] |
 //! | `forge serve <server>` | [`servers::serve`] |
 //! | `forge self update` | [`self_update::self_update`] |
 //! | `forge hook <event>` | [`hook::run`] |
+//! | `forge internal <function>` | [`internal::function`] |
 //!
 //! [`check::refuse_agent`] is 11.30's refusal, for the commands it covers.
 #![warn(missing_docs)]
@@ -35,6 +36,7 @@ pub mod exit;
 mod forge_yaml;
 pub mod hook;
 mod host;
+pub mod internal;
 pub mod pack;
 mod pipeline;
 pub mod port;

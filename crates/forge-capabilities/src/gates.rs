@@ -38,20 +38,14 @@ impl<'c> Capabilities<'c> {
     /// The plan's active capabilities (05.15): active somewhere, and binding someone in this session (decided
     /// `off`, or `personal` and not taken, is not active).
     pub fn gather(plan: &Plan<'_, 'c>) -> Capabilities<'c> {
-        let mut caps: Vec<&'c Capability> = plan
+        let caps: Vec<&'c Capability> = plan
             .capabilities()
             .filter(|p| p.placement.at().is_some() && p.binding.audience() != Audience::Nobody)
             .map(|p| p.capability)
             .collect();
-        // Pack-id order (05.50): the owning pack, then the id; project-layer items first.
-        caps.sort_by(|a, b| (a.id.pack(), &a.id).cmp(&(b.id.pack(), &b.id)));
-        let active = caps
-            .iter()
-            .map(|c| {
-                let unique = caps.iter().filter(|o| o.id.last() == c.id.last()).count() == 1;
-                let name = if unique { c.id.last().to_owned() } else { c.id.as_str().to_owned() };
-                ActiveCapability { capability: c, name }
-            })
+        let active = forge_core::ids::agent_named(caps, |c| c.id.as_str())
+            .into_iter()
+            .map(|(capability, name)| ActiveCapability { capability, name })
             .collect();
         Capabilities { active }
     }

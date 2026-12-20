@@ -89,7 +89,7 @@ impl Answers {
             }
             Consent::Proposal(Proposal::Include(setup)) => {
                 let what = format!("add forge's include to {}", c.path);
-                let title = a.loaded.catalog.setup(setup).map_or_else(|| setup.to_string(), |s| s.title.clone());
+                let title = a.opened.catalog.setup(setup).map_or_else(|| setup.to_string(), |s| s.title.clone());
                 let question = format!("Add forge's include to {}?", c.path);
                 let answer = self.setup(ctx, flags, (setup, &title, &what), &question);
                 self.unanswered |= answer.is_none();
@@ -161,7 +161,7 @@ fn write(
     if let Some(exit) = confirm(ctx, cs, flags.yes || toured, "Write forge's entries to")? {
         return Ok(Some(exit));
     }
-    Ok(match write_changes(ctx, &a.loaded.bases, cs, flags.force)? {
+    Ok(match write_changes(ctx, &a.opened.bases, cs, flags.force)? {
         Outcome::Written(w) => {
             totals.written += w.changes;
             None
@@ -216,7 +216,7 @@ fn setups(
         if !accepted {
             continue;
         }
-        match accept(p, &a.loaded.bases, a.runner) {
+        match accept(p, &a.opened.bases, a.runner) {
             Ok(files) => {
                 accepted_any = true;
                 totals.to_commit.extend(files.iter().map(ToString::to_string));
@@ -229,7 +229,7 @@ fn setups(
 
 /// Whether a proposal was made on files that have changed since.
 fn is_stale(a: &Analysis<'_, '_, '_>, p: &SetupProposal) -> bool {
-    p.changes.iter().any(|c| std::fs::read_to_string(a.loaded.bases.abs(&c.path)).ok() != c.before)
+    p.changes.iter().any(|c| std::fs::read_to_string(a.opened.bases.abs(&c.path)).ok() != c.before)
 }
 
 /// One round: the change set's proposals, consent, the write, the setups, provisioning, the notes.

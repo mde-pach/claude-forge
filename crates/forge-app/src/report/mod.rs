@@ -384,7 +384,7 @@ impl Section {
     /// launcher's note (11.8). `None`: the section is not about items, or has no entry about this one.
     fn about(&self, item: &str, is: impl Fn(&str) -> bool, launcher: Option<&Note>) -> Option<Section> {
         let s = match self {
-            Section::Packs(v) => Section::Packs(keep(v, |p| is(p.id()) || item.starts_with(&format!("{}/", p.id())))),
+            Section::Packs(v) => Section::Packs(keep(v, |p| is(p.id()) || forge_core::ids::within(item, p.id()))),
             Section::Rules(v) => Section::Rules(keep(v, |x| is(&x.id))),
             Section::Undecided(v) => Section::Undecided(keep(v, |x| is(x))),
             Section::Personal(v) => Section::Personal(keep(v, |x| is(&x.id))),
@@ -465,8 +465,7 @@ impl Report {
     /// Only the entries about `item` (a pack, rule, policy, capability or setup id), sections without one left out:
     /// `forge explain` (11.21). A pack's entries include its items'; the version launcher's note stays (11.8).
     pub fn about(&self, item: &str, launcher: Option<&Note>) -> Report {
-        let pack_prefix = format!("{item}/");
-        let is = |id: &str| id == item || id.starts_with(&pack_prefix);
+        let is = |id: &str| forge_core::ids::within(id, item);
         Report(self.0.iter().filter_map(|s| s.about(item, is, launcher)).collect())
     }
 }

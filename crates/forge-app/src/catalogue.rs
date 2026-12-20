@@ -6,8 +6,8 @@ use std::collections::BTreeSet;
 
 use forge_check::catalogue::{Entry, EntryReader, in_reach, order};
 use forge_core::relpath::dir_of;
-use forge_model::{Audience, Plan, ProjectFacts, ScopePath, UnitId, UnitScope};
-use forge_packs::model::items::Catalogue;
+use forge_project::model::{Audience, Plan, ProjectFacts, ScopePath, UnitId, UnitScope};
+use forge_project::packs::model::items::Catalogue;
 
 /// An active catalogue (05.94) and the name the agent uses for it (05.100).
 pub(crate) struct ActiveCatalogue<'c> {
@@ -15,18 +15,16 @@ pub(crate) struct ActiveCatalogue<'c> {
     pub(crate) name: String,
 }
 
-/// The plan's active catalogues, by id.
+/// The plan's active catalogues, in pack-id order, with their names (05.100).
 pub(crate) fn active<'c>(plan: &Plan<'_, 'c>) -> Vec<ActiveCatalogue<'c>> {
     let cats: Vec<&'c Catalogue> = plan
         .catalogues()
         .filter(|p| p.placement.at().is_some() && p.binding.audience() != Audience::Nobody)
         .map(|p| p.catalogue)
         .collect();
-    cats.iter()
-        .map(|c| {
-            let unique = cats.iter().filter(|o| o.id.last() == c.id.last()).count() == 1;
-            ActiveCatalogue { catalogue: c, name: if unique { c.id.last() } else { c.id.as_str() }.to_owned() }
-        })
+    forge_core::ids::agent_named(cats, |c| c.id.as_str())
+        .into_iter()
+        .map(|(catalogue, name)| ActiveCatalogue { catalogue, name })
         .collect()
 }
 
@@ -145,7 +143,7 @@ pub(crate) fn given_text(
     let names: Vec<&str> = added.iter().map(|e| e.name.as_str()).collect();
     let mut lines = vec![format!(
         "{path} adds {}. {} Already in reach of this file:",
-        names.join(", "),
+        forge_core::text::and_list(&names),
         cat.catalogue.description.trim_end()
     )];
     lines.extend(others.iter().take(cap).map(|e| e.line_text()));

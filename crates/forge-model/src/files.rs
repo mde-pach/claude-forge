@@ -9,8 +9,9 @@ use forge_core::hash::Sha256Hex;
 use forge_core::relpath::{join, under};
 use forge_packs::model::values::Pattern;
 
+use crate::memory::RepoMemory;
 use crate::memory::{KeptRoles, LineAnswer, Memory, Trace};
-use crate::ports::{ReadFile, RepoMemory};
+use crate::ports::ReadFile;
 
 /// The directories whose files are Forge's, git's or Claude Code's own, never the project's (03.52).
 const NEVER_SOURCES: [&str; 3] = [".forge", ".git", ".claude"];

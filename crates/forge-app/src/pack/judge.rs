@@ -1,6 +1,5 @@
 //! A rule case judged as `forge check` judges a change (04.84), and its verdict.
 
-use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -8,9 +7,9 @@ use std::time::Duration;
 use forge_apply::Audience;
 use forge_check::{Disposition, Request, RuleRun, RunResult, Skip, TurnStart};
 use forge_core::ids::RuleId;
-use forge_core::world::World;
 use forge_core::world::git::GitRepo;
-use forge_model::{Inactivity, Placement, Plan};
+use forge_project::Project;
+use forge_project::model::{Placement, Plan};
 use forge_services::policy::WAITS;
 use forge_services::server::{Place, ServerName};
 use forge_services::types::client::TypesClient;
@@ -25,7 +24,9 @@ use super::project::case_config;
 use super::{Prepared, RuleCases, Shared};
 use crate::check::{Checker, checking};
 use crate::exit::AppError;
-use crate::project::{Loaded, PROJECT_FILE, Target};
+use crate::project::{Opened, PROJECT};
+use crate::report::sources::inactivity;
+use forge_project::PROJECT_FILE;
 
 /// How long a case waits for its repository's type services to finish loading after they could not answer.
 const TYPES_LOADED_WAIT: Duration = Duration::from_secs(180);
@@ -39,10 +40,7 @@ fn inactive(plan: &Plan<'_, '_>, id: &RuleId) -> Option<String> {
     };
     match &r.placement {
         Placement::Active { .. } => None,
-        Placement::Inactive(Inactivity::PackInactive(p)) => Some(format!("its pack {p} is not active")),
-        Placement::Inactive(Inactivity::Condition(_)) => Some("its pack's condition holds in no unit".to_owned()),
-        Placement::Inactive(Inactivity::Replaced(_)) => Some("items replacing it cover every unit".to_owned()),
-        Placement::Inactive(Inactivity::OutsideSpan(m)) => Some(m.to_string()),
+        Placement::Inactive(why) => Some(inactivity(why)),
     }
 }
 
@@ -59,13 +57,11 @@ fn commit(git: &GitRepo, amend: bool) -> Result<(), String> {
 
 /// Writes the tool configs `forge apply` would write in the case project (Forge's layers and the includes,
 /// 06.59–06.64); what it wrote, by path.
-fn tool_configs(loaded: &Loaded<'_>, rule: &RuleId, world: &World) -> Result<Files, String> {
-    let facts = loaded.facts(world).map_err(|e| e.to_string())?;
-    let plan = loaded.plan(&facts).map_err(|e| e.to_string())?;
-    let specs = ToolSpecs::from_catalog(&loaded.catalog);
-    let desired =
-        forge_apply::desired::tool_configs(&plan, rule, &specs, &forge_apply::Actual::new(loaded.bases.clone()))
-            .map_err(|e| e.to_string())?;
+fn tool_configs(o: &Opened<'_>, rule: &RuleId) -> Result<Files, String> {
+    let plan = o.stages.plan().map_err(|e| e.to_string())?;
+    let specs = ToolSpecs::from_catalog(o.catalog);
+    let desired = forge_apply::desired::tool_configs(plan, rule, &specs, &forge_apply::Actual::new(o.bases.clone()))
+        .map_err(|e| e.to_string())?;
     let mut written: Files = desired
         .files
         .into_iter()
@@ -77,7 +73,7 @@ fn tool_configs(loaded: &Loaded<'_>, rule: &RuleId, world: &World) -> Result<Fil
             written.insert(i.file.rel().to_owned(), t);
         }
     }
-    write_files(loaded.base(), &written).map_err(|e| e.to_string())?;
+    write_files(o.base(), &written).map_err(|e| e.to_string())?;
     Ok(written)
 }
 
@@ -153,10 +149,26 @@ impl RuleCases<'_> {
             shared.ready = true;
         }
         let (committed, files) = self.commit_head(&git, case, dir)?;
-        let project = Target::Project(forge_apply::desired::SettingsTarget::Shared);
-        let loaded = Loaded::project(self.ctx, project, dir.to_path_buf(), Cow::Borrowed(self.catalog)).map_err(err)?;
+        let ctx = self.ctx;
+        let project = Project::case(ctx.world, ctx.inventory(), self.catalog, dir).map_err(|e| e.to_string())?;
+        project.with(|stages| {
+            let o = Opened::of(ctx.world, PROJECT, *stages).map_err(err)?;
+            self.judge_in(&o, case, shared, (committed, files))
+        })
+    }
+
+    /// The case judged in its project `o`, its head and change written.
+    fn judge_in(
+        &self,
+        o: &Opened<'_>,
+        case: &Prepared<'_>,
+        shared: &mut Shared<'_>,
+        (committed, files): (Files, Files),
+    ) -> Result<(bool, String), String> {
+        let err = |e: AppError| e.to_string();
+        let git = self.ctx.world.git.repo(o.base());
         // 04.84: the tool configs `forge apply` writes, committed with the head.
-        let configs = tool_configs(&loaded, &case.rule.id, self.ctx.world)?;
+        let configs = tool_configs(o, &case.rule.id)?;
         let add: Vec<&str> = configs.keys().filter(|p| !files.contains_key(*p)).map(String::as_str).collect();
         if !add.is_empty() {
             git.run(&[&["add", "--"][..], &add[..]].concat()).map_err(|e| e.to_string())?;
@@ -167,7 +179,7 @@ impl RuleCases<'_> {
         let turn =
             TurnStart { head: Some(String::from_utf8_lossy(&head).trim().to_owned()), uncommitted: BTreeMap::new() };
         let request = Request::TurnEnd { turn: Some(turn) };
-        checking(self.ctx, &loaded, NetPolicy::Allowed, |c| self.run_case(c, case, shared, &request)).map_err(err)?
+        checking(self.ctx, o, NetPolicy::Allowed, |c| self.run_case(c, case, shared, &request)).map_err(err)?
     }
 
     /// The case's run: the type service started and the units the rule asks it for loaded, as `forge check` does
@@ -224,7 +236,7 @@ impl RuleCases<'_> {
 }
 
 /// Whether one of the rule's enforcements calls an operation a server serves (06.155).
-fn served(c: &Checker<'_, '_, '_>, rule: &forge_packs::model::items::Rule) -> bool {
+fn served(c: &Checker<'_, '_, '_>, rule: &forge_project::packs::model::items::Rule) -> bool {
     let catalog = c.plan.facts().catalog();
     rule.enforce.iter().any(|e| e.served_tools(catalog).next().is_some())
 }

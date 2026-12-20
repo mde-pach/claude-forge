@@ -462,9 +462,14 @@ impl Decision {
     }
 }
 
-/// A failure becomes a `forge-failure` note and no opinion (09.108).
+/// A failure becomes a `forge-failure` note and no opinion (09.108); a refused `forge.yaml` or personal file, its
+/// `config` note (07.3, 09.22).
 pub(crate) fn failed(e: &HookError, what: &str) -> Effect {
-    Effect::Note(Note::new(forge_core::output::NoteKind::ForgeFailure, format!("{what}: {e}")))
+    use forge_core::output::NoteKind;
+    Effect::Note(match e {
+        HookError::Project(forge_project::ProjectError::Refused(_)) => Note::new(NoteKind::Config, e.to_string()),
+        _ => Note::new(NoteKind::ForgeFailure, format!("{what}: {e}")),
+    })
 }
 
 /// Capability effects as session effects.

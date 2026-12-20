@@ -13,9 +13,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
-use forge_core::world::World;
-use forge_packs::model::items::Rule;
-use forge_packs::{Catalog, Inputs, Issue, IssueLevel};
+use forge_project::Project;
+use forge_project::packs::model::items::Rule;
+use forge_project::packs::{Catalog, Issue, IssueLevel};
 use forge_tools::ToolSpecs;
 use forge_tools::audit::Expect;
 use serde_json::{Value, json};
@@ -23,19 +23,12 @@ use serde_json::{Value, json};
 pub use self::test::test;
 use crate::context::Context;
 use crate::exit::{AppError, Exit};
-use crate::project::{inputs_with_dir, repository};
 use crate::status::pretty;
 
-/// The packs a pack command loads: the bundled ones, and the repository's when inside one.
-fn inputs(world: &World, dir: Option<&Path>) -> Result<(Inputs, Option<PathBuf>), AppError> {
-    if let Some(d) = dir {
-        return Ok((inputs_with_dir(d)?, None));
-    }
-    match repository(world) {
-        Ok(root) => Ok((Inputs::with_project(&root).map_err(|e| AppError::io(root.join(".forge"), e))?, Some(root))),
-        Err(AppError::NotInRepository | AppError::NoGit) => Ok((Inputs::bundled_only(), None)),
-        Err(e) => Err(e),
-    }
+/// The Project of a pack command (02.58, 02.62, 11.38): the bundled packs, and the repository's when inside one,
+/// the bundled files checked as the project's are.
+fn pack_project<'c>(ctx: &Context<'c>) -> Result<Project<'c>, AppError> {
+    Ok(Project::pack_tool(ctx.world, ctx.inventory(), true)?)
 }
 
 fn issue_json(i: &Issue) -> Value {
@@ -44,11 +37,11 @@ fn issue_json(i: &Issue) -> Value {
 
 /// `forge pack validate [<dir>] [--json]`: every load issue and warning; exit 1 iff a load issue exists (02.58).
 pub fn validate(ctx: &Context<'_>, dir: Option<&Path>, json: bool) -> Result<Exit, AppError> {
-    let (inputs, _) = inputs(ctx.world, dir)?;
-    let issues: Vec<Issue> = match Catalog::load(&inputs, &ctx.inventory()) {
-        Ok(c) => c.warnings().iter().cloned().collect(),
-        Err(issues) => issues.into_vec(),
+    let project = match dir {
+        Some(dir) => Project::packs_dir(ctx.world, ctx.inventory(), dir),
+        None => pack_project(ctx)?,
     };
+    let issues = project.load_issues()?;
     let failed = issues.iter().any(|i| i.level == IssueLevel::Error);
     let mut out = String::new();
     for i in &issues {
@@ -63,12 +56,7 @@ pub fn validate(ctx: &Context<'_>, dir: Option<&Path>, json: bool) -> Result<Exi
     Ok(Exit::no_when(failed))
 }
 
-/// `forge pack schemas`: the published JSON Schemas, as `(path, schema)` (02 Formats).
-pub fn schemas() -> Vec<(String, Value)> {
-    forge_packs::schemas()
-}
-
-fn file_json(root: Option<&Path>, p: &forge_packs::model::Provenance) -> Value {
+fn file_json(root: Option<&Path>, p: &forge_project::packs::model::Provenance) -> Value {
     let text = p.file.read(root).unwrap_or_default();
     let value = forge_core::yaml::parse_strict(&text).unwrap_or(Value::Null);
     json!({"file": p.file.shown(), "value": value})
@@ -77,13 +65,13 @@ fn file_json(root: Option<&Path>, p: &forge_packs::model::Provenance) -> Value {
 /// `forge pack dump`: the loaded packs as one JSON object, each pack with its manifest and every item of every
 /// kind (11.38).
 pub fn dump(ctx: &Context<'_>) -> Result<Exit, AppError> {
-    let (inputs, root) = inputs(ctx.world, None)?;
-    let catalog = Catalog::load(&inputs, &ctx.inventory()).map_err(|i| AppError::Packs(i.into_vec()))?;
-    let root = root.as_deref();
+    let project = pack_project(ctx)?;
+    let catalog = project.catalog()?;
+    let root = project.root();
     let mut packs = serde_json::Map::new();
     for pack in catalog.packs() {
-        let mine = |owner: &forge_packs::model::Owner| owner.pack() == Some(&pack.id);
-        let of = |items: Vec<(&str, &forge_packs::model::Provenance)>| -> Value {
+        let mine = |owner: &forge_project::packs::model::Owner| owner.pack() == Some(&pack.id);
+        let of = |items: Vec<(&str, &forge_project::packs::model::Provenance)>| -> Value {
             Value::Object(
                 items
                     .into_iter()

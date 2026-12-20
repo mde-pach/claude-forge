@@ -1,0 +1,24 @@
+[package]
+name = "forge-project"
+description = "Layer 5 of Forge: the Project. The one place the stages are assembled: its inputs (the repository, its level, forge.yaml, the personal file, the packs), then the catalog, the project facts and the plan, each built at most once."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+test = false
+doctest = false
+
+[dependencies]
+forge-core.workspace = true
+forge-model.workspace = true
+forge-packs.workspace = true
+forge-sdk.workspace = true
+forge-tools.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+
+[lints]
+workspace = true

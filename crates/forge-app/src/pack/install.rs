@@ -9,10 +9,10 @@ use forge_core::fs::{Lock, Mode, private_dir, write_atomic};
 use forge_core::hash::Sha256Hex;
 use forge_core::ids::{PathComponent, ToolId};
 use forge_core::release;
-use forge_packs::ids::EcosystemId;
-use forge_packs::model::ecosystem::Ecosystem;
+use forge_project::packs::ids::EcosystemId;
+use forge_project::packs::model::ecosystem::Ecosystem;
 use forge_sdk::ecosystem::{TestPackage, WriteDepsInput, WrittenFile};
-use forge_tools::provision::NetPolicy;
+use forge_tools::provision::{MARKER, NetPolicy};
 use forge_tools::resolve::ToolResolver;
 
 use super::files::write_files;
@@ -24,9 +24,6 @@ const INSTALL_TIMEOUT: Duration = Duration::from_secs(600);
 
 /// The hex digits of a test project's hash in its directory name.
 const TEST_PROJECT_HASH_LEN: usize = 16;
-
-/// Written last into a test project: it holds the install's key, and its presence means the install completed.
-const INSTALLED_MARKER: &str = ".forge-installed";
 
 /// Links each installed environment into the case repository (a case that writes that directory itself keeps
 /// its own), left out of git's listing through `.git/info/exclude`.
@@ -129,7 +126,8 @@ impl RuleCases<'_> {
         let hash = Sha256Hex::of_bytes(key.as_bytes());
         let name = PathComponent::parse(&hash.as_str()[..TEST_PROJECT_HASH_LEN]).map_err(|e| e.to_string())?;
         let project = self.ctx.world.home.test_project_dir(&name);
-        let marker = project.join(INSTALLED_MARKER);
+        // 06.91: the package install's marker, written last; the directory's name is the install's key.
+        let marker = project.join(MARKER);
         // Another case, or another `forge pack test`, installing the same packages is waited for.
         let _lock = Lock::of(&project, release::INSTALL_WAIT).map_err(|e| e.to_string())?;
         if !marker.is_file() {

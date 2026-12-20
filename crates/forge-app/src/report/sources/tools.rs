@@ -3,8 +3,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use forge_packs::model::items::Action;
-use forge_packs::model::support::Tool;
+use forge_project::packs::model::items::Action;
+use forge_project::packs::model::support::Tool;
 use forge_tools::Unavailable;
 use forge_tools::ops::{OpCall, bind_resolved};
 

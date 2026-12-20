@@ -103,3 +103,28 @@ fn s09_22_a_plan_that_fails_answers_no_opinion() {
     p.remove(".forge/packs/acme/rules/broken.yaml");
     p.assert_note("forge-failure");
 }
+
+#[test]
+fn s09_22_b_the_note_names_every_load_issue_a_command_prints() {
+    let p = ready(&[acme()]);
+    p.file(".forge/packs/acme/rules/broken.yaml", "description: [unclosed\n");
+    p.file(".forge/packs/acme/rules/also-broken.yaml", "description: [unclosed too\n");
+    let check = p.forge(["check"]);
+    check.exit(2);
+    let issues: Vec<&str> = check
+        .stderr
+        .lines()
+        .map(|l| l.trim_start_matches("forge: "))
+        .filter(|l| l.starts_with(".forge/packs/acme/rules/"))
+        .collect();
+    assert!(issues.len() >= 2, "every load issue is printed\n{check:?}");
+    let s = p.session();
+    s.pre_tool(&s.bash("ls")).no_opinion();
+    p.remove(".forge/packs/acme/rules/broken.yaml");
+    p.remove(".forge/packs/acme/rules/also-broken.yaml");
+    let notes: Vec<String> =
+        p.take_notes_of("forge-failure").iter().map(|n| n["text"].as_str().unwrap_or_default().to_string()).collect();
+    for issue in issues {
+        assert!(notes.iter().any(|n| n.contains(issue)), "the hook's note lacks {issue:?}: {notes:#?}");
+    }
+}

@@ -14,10 +14,10 @@ use std::time::Duration;
 use forge_core::glob::{Dialect, Glob, expand, has_wildcard};
 use forge_core::world::World;
 use forge_core::world::proc::Invocation;
-use forge_model::{FactValue, Judge, ProjectFacts, Truth, UnitId};
-use forge_packs::ids::EcosystemId;
-use forge_packs::model::ecosystem::{Ecosystem, EnvEntry};
-use forge_packs::model::environment::{AskInputs, Otherwise, Way};
+use forge_project::model::{FactValue, Judge, ProjectFacts, Truth, UnitId};
+use forge_project::packs::ids::EcosystemId;
+use forge_project::packs::model::ecosystem::{Ecosystem, EnvEntry};
+use forge_project::packs::model::environment::{AskInputs, Otherwise, Way};
 use forge_sdk::ecosystem::{ProbeInput, Probed};
 use forge_sdk::files::FileView;
 use forge_sdk::tools::NoTools;
@@ -109,7 +109,7 @@ impl Finder<'_, '_> {
         &self,
         unit: UnitId,
         eco: &Ecosystem,
-        env: &forge_packs::model::environment::Environment,
+        env: &forge_project::packs::model::environment::Environment,
         manager: Option<&str>,
     ) -> Option<EnvironmentRecord> {
         let entry = manager.and_then(|m| self.entry(unit, eco, m));

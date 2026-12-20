@@ -8,9 +8,9 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use forge_core::ids::{RuleId, ToolId};
-use forge_model::{ProjectFacts, UnitId};
-use forge_packs::ids::OpName;
-use forge_packs::model::items::{Rule, RuleCase, ToolCheck};
+use forge_project::model::{ProjectFacts, UnitId};
+use forge_project::packs::ids::OpName;
+use forge_project::packs::model::items::{Rule, RuleCase, ToolCheck};
 use forge_tools::audit::{Audit, AuditStatus, Example, Expect, Expected, TestRun, codes_in_text, judge, not_on};
 use forge_tools::ops::{BoundOp, OpCall, OpInputs, OpOutcome, bind, code_on_release};
 use forge_tools::read::{Hit, Locating, ReadContext, read_items};
@@ -27,13 +27,13 @@ pub(crate) type Audits = BTreeMap<(RuleId, ToolId), AuditStatus>;
 /// Runs the audits of `a`'s plan (project level only, 06.104).
 pub(crate) fn run(a: &Analysis<'_, '_, '_>) -> Audits {
     let mut out = Audits::new();
-    if a.loaded.root.is_none() {
+    if a.opened.root().is_none() {
         return out;
     }
     let facts = a.plan.facts();
     let auditor = Auditor {
         facts,
-        root: a.loaded.base(),
+        root: a.opened.base(),
         resolver: a.resolver,
         units: a.runner.units,
         table: Mutex::new(ToolTable::new()),
@@ -46,7 +46,7 @@ pub(crate) fn run(a: &Analysis<'_, '_, '_>) -> Audits {
             let units: Vec<UnitId> = r
                 .units
                 .iter()
-                .filter(|u| u.enforcements.get(i).is_some_and(forge_model::EnforcementHere::in_effect))
+                .filter(|u| u.enforcements.get(i).is_some_and(forge_project::model::EnforcementHere::in_effect))
                 .map(|u| u.unit)
                 .collect();
             audited.push((r.rule, t, units));

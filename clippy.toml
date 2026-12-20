@@ -12,6 +12,15 @@ disallowed-methods = [
   { path = "std::env::current_dir", reason = "the working directory is part of the World, read once" },
   { path = "std::env::home_dir", reason = "use forge-core's Home" },
   { path = "std::env::current_exe", reason = "read once, in forge-core's Env port" },
+  # The stages of a Project are assembled in forge-project alone (ARCHITECTURE.md invariant 9): each builder is
+  # called there once, with `#[expect(clippy::disallowed_methods)]`.
+  { path = "forge_packs::Catalog::load", reason = "open a forge_project::Project and ask it for the catalog" },
+  { path = "forge_packs::ProjectConfig::parse", reason = "forge.yaml is read by forge_project::Project" },
+  { path = "forge_packs::PersonalConfig::parse", reason = "the personal file is read by forge_project::Project" },
+  { path = "forge_model::Decisions::new", reason = "ask forge_project::Stages for the decisions" },
+  { path = "forge_model::ProjectFacts::gather", reason = "ask forge_project::Stages for the facts" },
+  { path = "forge_model::ProjectFacts::user_level", reason = "ask forge_project::Stages for the facts" },
+  { path = "forge_model::Plan::build", reason = "ask forge_project::Stages for the plan" },
 ]
 too-many-arguments-threshold = 5
 max-fn-params-bools = 1

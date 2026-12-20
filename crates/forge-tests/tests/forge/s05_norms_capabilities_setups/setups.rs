@@ -597,6 +597,26 @@ fn s05_90_a_declined_include_setup_leaves_the_audit_unsatisfied_with_a_config_no
 }
 
 #[test]
+fn s05_90_b_an_include_setup_its_pack_declines_is_never_proposed() {
+    // 07.10: the include setup of `python`'s ruff is decided by `python`'s entry, though a Django rule needs it.
+    let p = Project::new();
+    p.file(
+        "pyproject.toml",
+        "[project]\nname = \"shop\"\nversion = \"0.1.0\"\ndependencies = [\"django>=4\"]\n\n[dependency-groups]\ndev = [\"ruff>=0.6\"]\n",
+    )
+    .file("ruff.toml", "line-length = 100\n")
+    .file("app.py", "x = 1\n")
+    .commit("init");
+    p.forge_yaml(json!({"decisions": {"python": {"off": "legacy"}, "python/django": "project"}}));
+    p.apply();
+
+    assert_eq!(p.read("ruff.toml"), "line-length = 100\n", "the declined include was written");
+    let report = p.status_json();
+    let notes = report["notes"].as_array().cloned().unwrap_or_default();
+    assert!(notes.iter().any(|n| n["kind"] == "config" && n.to_string().contains(RUFF_INCLUDE)), "{report:#}");
+}
+
+#[test]
 fn s05_91_setups_never_run_in_hooks() {
     let p = Project::new();
     let mut setup = ignore_setup("Acme", "build/");

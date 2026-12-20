@@ -6,23 +6,18 @@
 //! answers.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
-use forge_apply::place::SHARED_RECORD;
-use forge_core::hash::Sha256Hex;
 use forge_core::ids::ToolId;
-use forge_model::{ConditionInputs, FactValue, Plan, RepoFiles, Trace, UnitId, Where};
-use forge_packs::Catalog;
-use forge_packs::model::code::Builtin;
-use forge_packs::model::items::{Action, Enforcement};
-use forge_packs::model::support::{RoleMarker, SourceSpec};
+use forge_project::model::{ConditionInputs, FactValue, Plan, RepoFiles, Trace, UnitId, Where};
+use forge_project::packs::Catalog;
+use forge_project::packs::model::code::Builtin;
+use forge_project::packs::model::items::{Action, Enforcement};
+use forge_project::packs::model::support::{RoleMarker, SourceSpec};
+use forge_project::{Project, ToolAnswer};
 use serde::{Deserialize, Serialize};
 
 use crate::hook::error::HookError;
-use crate::project::{PERSONAL_FILE, PROJECT_FILE};
-
-/// `.forge/` directories that are Forge's outputs, not inputs of the plan.
-const OUTPUT_DIRS: &[&str] = &["tools", "personal"];
 
 /// Where an item is active.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -106,17 +101,6 @@ pub(crate) enum ServerTool<'a> {
     Refused(&'a str),
     /// Anything else.
     Other,
-}
-
-/// The tool table's answer to whether a tool is configured for a unit, as the plan asked it.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub(crate) struct ToolAnswer {
-    /// The tool.
-    pub tool: String,
-    /// The unit's directory.
-    pub unit: String,
-    /// The answer.
-    pub configured: bool,
 }
 
 /// What the hooks read of a session plan.
@@ -203,7 +187,7 @@ impl SessionPlan {
         let facts = plan.facts();
         let policies = plan
             .policies()
-            .filter(|p| p.binding.audience() != forge_model::Audience::Nobody)
+            .filter(|p| p.binding.audience() != forge_project::model::Audience::Nobody)
             .filter_map(|p| {
                 p.placement.at().map(|w| ActivePolicy { id: p.policy.id.to_string(), at: Placed::of(w, plan) })
             })
@@ -216,7 +200,8 @@ impl SessionPlan {
                 FactValue::Unknown => None,
             })
             .collect();
-        let binding = |r: &&forge_model::PlannedRule<'_>| r.binding.audience() != forge_model::Audience::Nobody;
+        let binding =
+            |r: &&forge_project::model::PlannedRule<'_>| r.binding.audience() != forge_project::model::Audience::Nobody;
         let type_units = plan.type_units(|_| true);
         let test_edits = plan
             .rules()
@@ -238,7 +223,7 @@ impl SessionPlan {
         // 06.101: only a tool the project uses itself. One without a pin when an active rule calls it; a pinned one
         // where a unit declares its package or its pin's `expose.when` holds at the root, never where only Forge's
         // rules run it. The catalog lists tools in id order.
-        let declared = |t: &forge_packs::model::support::Tool| {
+        let declared = |t: &forge_project::packs::model::support::Tool| {
             facts
                 .units()
                 .all()
@@ -311,85 +296,10 @@ pub(crate) fn runs_test_edits(e: &Enforcement) -> bool {
 }
 
 /// The server part of a tool's `serve` section (spec 06 Formats, `serve.mcp`).
-fn server_of(tool: String, mcp: &forge_packs::model::tool_serve::McpServe) -> Server {
+fn server_of(tool: String, mcp: &forge_project::packs::model::tool_serve::McpServe) -> Server {
     let tools = mcp.tools.clone().unwrap_or_default();
     let refused = tools.refused.into_iter().map(|r| Refusal { tools: r.tools, says: r.says }).collect();
     Server { tool, server: mcp.server.clone(), read: tools.read, edit: tools.edit, refused, paths: mcp.paths.clone() }
-}
-
-/// The inputs of a session plan, by level.
-#[derive(Debug, Clone)]
-pub(crate) enum Inputs<'a> {
-    /// A project: its root and the machine record.
-    Project {
-        /// The root.
-        root: &'a Path,
-        /// The machine record.
-        machine_record: &'a Path,
-    },
-    /// The user level: its record.
-    User {
-        /// The user record.
-        record: &'a Path,
-    },
-}
-
-fn add_file(text: &mut String, shown: &str, path: &Path) {
-    let digest =
-        std::fs::read(path).map_or_else(|_| "absent".to_owned(), |b| Sha256Hex::of_bytes(&b).as_str().to_owned());
-    text.push_str(&format!("{shown}\t{digest}\n"));
-}
-
-fn add_tree(text: &mut String, root: &Path, dir: &Path) {
-    let Ok(rd) = std::fs::read_dir(dir) else {
-        return;
-    };
-    let mut entries: Vec<PathBuf> = rd.flatten().map(|e| e.path()).collect();
-    entries.sort();
-    for p in entries {
-        let shown = p.strip_prefix(root).unwrap_or(&p).to_string_lossy().into_owned();
-        if p.is_dir() {
-            add_tree(text, root, &p);
-        } else {
-            add_file(text, &shown, &p);
-        }
-    }
-}
-
-/// The fingerprint of a session plan's inputs, with `files` the packaging files and the files its conditions
-/// matched when it was built.
-pub(crate) fn fingerprint(inputs: &Inputs<'_>, files: &BTreeSet<&String>) -> String {
-    let mut text = format!("forge {}\n", forge_core::FORGE_VERSION);
-    match inputs {
-        Inputs::Project { root, machine_record } => {
-            add_file(&mut text, SHARED_RECORD, &root.join(SHARED_RECORD));
-            add_file(&mut text, "machine record", machine_record);
-            add_file(&mut text, PROJECT_FILE, &root.join(PROJECT_FILE));
-            add_file(&mut text, PERSONAL_FILE, &root.join(PERSONAL_FILE));
-            let forge = root.join(".forge");
-            if let Ok(rd) = std::fs::read_dir(&forge) {
-                let mut dirs: Vec<PathBuf> = rd
-                    .flatten()
-                    .map(|e| e.path())
-                    .filter(|p| p.file_name().is_none_or(|n| !OUTPUT_DIRS.iter().any(|o| n == *o)))
-                    .collect();
-                dirs.sort();
-                for d in dirs {
-                    if d.is_dir() {
-                        add_tree(&mut text, root, &d);
-                    } else {
-                        let shown = d.strip_prefix(root).unwrap_or(&d).to_string_lossy().into_owned();
-                        add_file(&mut text, &shown, &d);
-                    }
-                }
-            }
-            for p in files {
-                add_file(&mut text, p, &root.join(p));
-            }
-        }
-        Inputs::User { record } => add_file(&mut text, "user record", record),
-    }
-    Sha256Hex::of_bytes(text.as_bytes()).as_str().to_owned()
 }
 
 /// The cache file of a level.
@@ -412,17 +322,18 @@ impl PlanCache {
         self.file.read().map(|p| p.key).unwrap_or_default()
     }
 
-    /// The cached plan when every answer it was built from is the same (09.18, 09.20): the fingerprint; the files
-    /// its conditions' globs match among those `listed` (read only then); what it read of them (its trace, files
-    /// whose identity changed read again); and the tool table's answers (`tools_same`).
+    /// The cached plan when every answer it was built from is the same (09.18, 09.20): the fingerprint of
+    /// `project` with the level's `records`; the files its conditions' globs match among those `listed` (read only
+    /// then); what it read of them (its trace, files whose identity changed read again); and the tool table's
+    /// answers.
     pub(crate) fn fresh(
         &self,
-        inputs: &Inputs<'_>,
+        project: &Project<'_>,
+        records: &[(&str, &Path)],
         listed: impl FnOnce() -> Option<RepoFiles>,
-        tools_same: impl FnOnce(&[ToolAnswer]) -> bool,
     ) -> Option<SessionPlan> {
         let cached = self.file.read()?;
-        if cached.key != fingerprint(inputs, &cached.files()) {
+        if cached.key != project.fingerprint(records, &cached.files()) {
             return None;
         }
         let files = listed()?;
@@ -430,12 +341,17 @@ impl PlanCache {
             .matching(files.paths().iter().map(String::as_str));
         let same = now.iter().eq(cached.condition_files.iter()) && files.still(&cached.trace);
         drop(files);
-        (same && tools_same(&cached.tool_configs)).then_some(cached)
+        (same && project.tools_same(&cached.tool_configs)).then_some(cached)
     }
 
     /// Stores `plan` with its fingerprint.
-    pub(crate) fn store(&self, inputs: &Inputs<'_>, mut plan: SessionPlan) -> Result<SessionPlan, HookError> {
-        plan.key = fingerprint(inputs, &plan.files());
+    pub(crate) fn store(
+        &self,
+        project: &Project<'_>,
+        records: &[(&str, &Path)],
+        mut plan: SessionPlan,
+    ) -> Result<SessionPlan, HookError> {
+        plan.key = project.fingerprint(records, &plan.files());
         self.file.write(&Some(plan.clone()))?;
         Ok(plan)
     }

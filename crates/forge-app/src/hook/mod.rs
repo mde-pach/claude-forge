@@ -43,8 +43,8 @@ use crate::hook::decide::{Ctx, Fixed, decide};
 use crate::hook::event::{Actor, AgentKind, Envelope};
 use crate::hook::response::Response;
 use crate::hook::review::Attendance;
+use crate::hook::runtime::Kept;
 use crate::hook::runtime::Live;
-use crate::hook::runtime::planning::{Cells, Planning};
 use crate::hook::scope::{Applied, Scope};
 
 /// The entrypoint of `claude -p`, which runs an asynchronous hook in the foreground unless its input is streamed
@@ -127,24 +127,37 @@ fn answer(ctx: Context<'_>, scope: &Scope, envelope: &Envelope, fixed: &Fixed<'_
         }
     }
     let state = if stateful { scope.store.load() } else { store::SessionState::default() };
-    let cells = Cells::default();
-    let planning = Planning::new(ctx, scope, &cells);
-    let live = Live::new(&planning, envelope, &state, fixed.budgets);
-    let reviewer = match &envelope.actor {
-        Actor::Subagent { id, kind: AgentKind::Reviewer } => {
-            state.reviewers.contains(id) || state.reviews.iter().any(|r| r.agent() == Some(id))
-        }
-        Actor::Subagent { kind: AgentKind::Other, .. } | Actor::Main => false,
+    let root = match scope.level {
+        Level::Project => scope.project.as_ref().map(|p| p.root.as_path()),
+        Level::User => None,
     };
-    let ctx = Ctx { env: envelope, scope, state: &state, ports: &live, fixed, reviewer };
-    let decision = decide(&ctx);
-    if !decision.effects.is_empty() && lock.is_none() && stateful {
-        lock = scope.store.lock().ok();
-    }
-    notes.extend(runtime::perform(&live, decision.effects));
-    drop(lock);
-    if let Some(plan) = planning.read_session() {
-        notes.extend(plan.config_notes.iter().map(|t| Note::new(NoteKind::Config, t.clone())));
-    }
-    (decision.response, notes)
+    let project = match forge_project::Project::hook(ctx.world, ctx.inventory(), scope.level, root) {
+        Ok(project) => project,
+        Err(e) => {
+            notes.push(Note::new(NoteKind::ForgeFailure, format!("The project could not be read: {e}")));
+            return (Response::NoOpinion, notes);
+        }
+    };
+    let kept = Kept::default();
+    let response = project.with(|stages| {
+        let live = Live::new(ctx, scope, *stages, &kept, (envelope, &state, fixed.budgets));
+        let reviewer = match &envelope.actor {
+            Actor::Subagent { id, kind: AgentKind::Reviewer } => {
+                state.reviewers.contains(id) || state.reviews.iter().any(|r| r.agent() == Some(id))
+            }
+            Actor::Subagent { kind: AgentKind::Other, .. } | Actor::Main => false,
+        };
+        let ctx = Ctx { env: envelope, scope, state: &state, ports: &live, fixed, reviewer };
+        let decision = decide(&ctx);
+        if !decision.effects.is_empty() && lock.is_none() && stateful {
+            lock = scope.store.lock().ok();
+        }
+        notes.extend(runtime::perform(&live, decision.effects));
+        drop(lock);
+        if let Some(plan) = live.read_session() {
+            notes.extend(plan.config_notes.iter().map(|t| Note::new(NoteKind::Config, t.clone())));
+        }
+        decision.response
+    });
+    (response, notes)
 }

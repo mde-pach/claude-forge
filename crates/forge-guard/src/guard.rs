@@ -222,7 +222,7 @@ impl Guard {
                 if let (Some(g), false) = (adding, call.adds.is_empty()) {
                     let text = g.reason.clone().unwrap_or_else(|| p.description.clone());
                     let names: Vec<&str> = call.adds.iter().map(String::as_str).collect();
-                    let detail = format!("it adds {}", decider::list(&names));
+                    let detail = format!("it adds {}", forge_core::text::and_list(&names));
                     return Some((want, Reason { text, detail: Some(detail) }));
                 }
                 continue;

@@ -16,8 +16,8 @@ use forge_sdk::version::{DepVersion, VersionRange, npm_lowest};
 use serde::Deserialize;
 use serde_json::Value;
 
-use crate::support::text::and_list;
 use crate::support::{ExtError, Setup};
+use forge_core::text::and_list;
 
 mod edit;
 

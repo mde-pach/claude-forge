@@ -54,6 +54,7 @@ impl Load {
     }
 
     /// Whether the load failed, and its load issues as `forge pack validate --json` prints them.
+    #[expect(clippy::disallowed_methods, reason = "the refusal fixtures are checked against the loader itself")]
     fn issues(&self) -> (bool, Vec<Value>) {
         let inputs = Inputs {
             bundled: FileTree::bundled(),

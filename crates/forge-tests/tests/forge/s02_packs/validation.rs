@@ -102,6 +102,20 @@ fn s02_58_validate_exits_1_only_on_a_load_issue() {
 }
 
 #[test]
+fn s02_58_b_outside_a_repository_the_pack_commands_read_the_bundled_packs() {
+    let p = Project::without_git();
+    let mut rule = marker_rule();
+    rule["name"] = json!("x");
+    p.pack(&Pack::new("acme").rule("marker", rule));
+
+    p.pack_validate().success().stdout_empty();
+    let dump = p.forge(["pack", "dump"]);
+    dump.success();
+    let packs = dump.json()["packs"].clone();
+    assert!(packs.get("python").is_some() && packs.get("acme").is_none(), "{dump:?}");
+}
+
+#[test]
 fn s02_59_validate_a_packs_directory() {
     let p = Project::new();
     let mut rule = marker_rule();

@@ -63,6 +63,10 @@ impl ReadFile for Files {
 }
 
 /// The truth of `when` (a pack's condition) in the root unit of a repository holding `files`.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "a test of the model alone builds its own catalog and facts from a pack in memory"
+)]
 fn truth(when: Value, files: &[(&str, &str)]) -> Truth {
     let pack = json!({"description": "The condition under test.", "when": when});
     let inputs = Inputs {

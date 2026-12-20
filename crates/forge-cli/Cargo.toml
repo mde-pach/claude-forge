@@ -1,6 +1,6 @@
 [package]
 name = "forge-cli"
-description = "Layer 6 of Forge: the command line and the composition root. Builds the World and the registries, parses the command line, and hands each command to its use case."
+description = "Layer 7 of Forge: the command line and the composition root. Builds the World and the registries, parses the command line, and hands each command to its use case."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -25,7 +25,6 @@ forge-ecosystems.workspace = true
 forge-extensions.workspace = true
 forge-guard.workspace = true
 forge-launcher.workspace = true
-forge-packs.workspace = true
 forge-sdk.workspace = true
 ratatui.workspace = true
 serde_json.workspace = true
@@ -36,6 +35,8 @@ serde_json.workspace = true
 rustix = { workspace = true, features = ["termios", "time"] }
 
 [dev-dependencies]
+# The refusal fixtures are checked against the loader itself (tests/refusals.rs).
+forge-packs.workspace = true
 forge-tests = { path = "../forge-tests" }
 rstest.workspace = true
 

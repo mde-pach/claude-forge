@@ -2,19 +2,20 @@
 //! item, or as the change set's diffs.
 
 use forge_core::output::{Note, NoteKind};
-use forge_packs::Catalog;
-use forge_packs::ids::Decidable;
-use forge_packs::model::Provenance;
+use forge_project::packs::Catalog;
+use forge_project::packs::ids::Decidable;
+use forge_project::packs::model::Provenance;
 use forge_tools::provision::{NetPolicy, Offline};
 
 use crate::analysis::{Analysis, analyse};
 use crate::context::Context;
 use crate::exit::{AppError, Exit};
 use crate::hook::NoteStore;
-use crate::project::{Loaded, Target, catalog};
+use crate::project::{Opened, Target, opened};
 use crate::report::Report;
 use crate::report::sources::{Sources, build};
 use crate::writing::diff_text;
+use forge_project::{Project, ProjectError};
 
 /// How a report is printed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -42,13 +43,13 @@ pub(crate) enum HookNotes {
 /// The notes a report shows beyond the plan's: recorded by hooks (as `hooks` says), ids that name nothing, setups
 /// that could not be judged.
 fn extra_notes(a: &Analysis<'_, '_, '_>, hooks: HookNotes) -> Vec<Note> {
-    let store = NoteStore::of(&a.ctx.world.home, Some(&a.loaded.repo));
+    let store = NoteStore::of(&a.ctx.world.home, Some(&a.opened.repo));
     let hooks = match hooks {
         HookNotes::Take => store.taken(),
         HookNotes::Read => store.read(),
         HookNotes::Leave => Vec::new(),
     };
-    let config = a.loaded.unknown_ids().into_iter().chain(a.setup_notes.iter().cloned());
+    let config = a.opened.unknown_ids.iter().map(ToString::to_string).chain(a.setup_notes.iter().cloned());
     let all = (a.ctx.launcher.cloned().into_iter())
         .chain(hooks)
         .chain(config.map(|t| Note::new(NoteKind::Config, t)))
@@ -64,8 +65,9 @@ fn extra_notes(a: &Analysis<'_, '_, '_>, hooks: HookNotes) -> Vec<Note> {
 pub(crate) fn report_of(a: &Analysis<'_, '_, '_>, hooks: HookNotes, audits: &crate::audit::Audits) -> Report {
     build(Sources {
         ctx: a.ctx,
-        loaded: a.loaded,
+        opened: a.opened,
         plan: a.plan,
+        decisions: a.decisions,
         prepared: &a.prepared,
         table: a.table,
         specs: &a.tools.specs,
@@ -92,9 +94,10 @@ pub(crate) fn pretty(v: &serde_json::Value) -> String {
 /// `forge status`: every section of the level's report (11.19); exit 0 whenever the report is built (11.20). The
 /// notes hooks recorded are printed, and cleared when printed as text (11.9).
 pub fn status(ctx: &Context<'_>, target: Target, render: Render) -> Result<Exit, AppError> {
-    let loaded = Loaded::load(ctx, target)?;
     let hooks = if render == Render::Text { HookNotes::Take } else { HookNotes::Read };
-    let report = analyse(ctx, &loaded, READ_ONLY, |a| Ok(report_of(&a, hooks, &crate::audit::run(&a))))?.for_status();
+    let report =
+        opened(ctx, target, |o| analyse(ctx, o, READ_ONLY, |a| Ok(report_of(&a, hooks, &crate::audit::run(&a)))))?
+            .for_status();
     print_report(ctx, &report, render)?;
     Ok(Exit::Done)
 }
@@ -102,12 +105,13 @@ pub fn status(ctx: &Context<'_>, target: Target, render: Render) -> Result<Exit,
 /// `forge diff`: the `changes` and `drift` sections (11.23); exit 1 when there is either (11.24). Writes nothing.
 /// Ids in `forge.yaml` that name nothing stop it (07.13).
 pub fn diff(ctx: &Context<'_>, target: Target, render: Render) -> Result<Exit, AppError> {
-    let loaded = Loaded::load(ctx, target)?;
-    loaded.refuse_unknown_ids()?;
-    let (report, text, differs) = analyse(ctx, &loaded, READ_ONLY, |a| {
-        let cs = &a.prepared.changes;
-        let differs = !cs.changes().is_empty() || !cs.drift().is_empty();
-        Ok((report_of(&a, HookNotes::Leave, &crate::audit::Audits::new()).diff(), diff_text(cs), differs))
+    let (report, text, differs) = opened(ctx, target, |o| {
+        o.stages.project().refuse_unknown_ids()?;
+        analyse(ctx, o, READ_ONLY, |a| {
+            let cs = &a.prepared.changes;
+            let differs = !cs.changes().is_empty() || !cs.drift().is_empty();
+            Ok((report_of(&a, HookNotes::Leave, &crate::audit::Audits::new()).diff(), diff_text(cs), differs))
+        })
     })?;
     match render {
         Render::Text => ctx.out.print(&text)?,
@@ -125,28 +129,31 @@ fn provenance<'c>(catalog: &'c Catalog, id: &str) -> Option<&'c Provenance> {
         }
         Decidable::Capability(c) => catalog.capability(&c).map(|c| &c.provenance),
         Decidable::Catalogue(c) => catalog.catalogue(&c).map(|c| &c.provenance),
-        Decidable::Setup(s) => catalog.setup(&s).map(|s| &s.provenance),
+        Decidable::Setup(s) => catalog.setup_provenance(&s),
     }
 }
 
 /// `forge explain <id>`: the item's file, then every section's entries about it (11.21). An id that names nothing
 /// is `unknown id <id>`, exit 2; outside a git repository, a bundled item's file alone (11.22).
 pub fn explain(ctx: &Context<'_>, target: Target, id: &str, render: Render) -> Result<Exit, AppError> {
-    let loaded = match Loaded::load(ctx, target) {
-        Err(AppError::NotInRepository) => {
-            let bundled = catalog(ctx, None)?;
-            let p = provenance(&bundled, id).ok_or_else(|| AppError::UnknownId(id.to_owned()))?;
+    let project = match crate::project::project(ctx, target) {
+        Err(AppError::Project(ProjectError::NotInRepository)) => {
+            let bundled = Project::pack_tool(ctx.world, ctx.inventory(), false)?;
+            let p = provenance(bundled.catalog()?, id).ok_or_else(|| AppError::UnknownId(id.to_owned()))?;
             let text = p.file.read(None).unwrap_or_default();
             print_file(ctx, p, &text, None, render)?;
             return Ok(Exit::Done);
         }
         other => other?,
     };
-    let p = provenance(&loaded.catalog, id).ok_or_else(|| AppError::UnknownId(id.to_owned()))?;
-    let text = p.file.read(loaded.root.as_deref()).unwrap_or_default();
-    let report = analyse(ctx, &loaded, READ_ONLY, |a| Ok(report_of(&a, HookNotes::Leave, &crate::audit::run(&a))))?
-        .about(id, ctx.launcher);
-    print_file(ctx, p, &text, Some(&report), render)?;
+    project.with(|stages| {
+        let o = &Opened::of(ctx.world, target, *stages)?;
+        let p = provenance(o.catalog, id).ok_or_else(|| AppError::UnknownId(id.to_owned()))?;
+        let text = p.file.read(o.root()).unwrap_or_default();
+        let report = analyse(ctx, o, READ_ONLY, |a| Ok(report_of(&a, HookNotes::Leave, &crate::audit::run(&a))))?
+            .about(id, ctx.launcher);
+        print_file(ctx, p, &text, Some(&report), render)
+    })?;
     Ok(Exit::Done)
 }
 

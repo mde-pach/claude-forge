@@ -5,7 +5,7 @@
 use std::path::Path;
 
 use crate::exit::AppError;
-use crate::project::read_optional;
+use forge_core::fs::read_optional;
 
 /// The decisions key.
 const DECISIONS: &str = "decisions";
@@ -34,11 +34,33 @@ impl Entry {
     /// The entry as one line of a block mapping (no indent).
     pub(crate) fn line(&self) -> String {
         match self {
-            Entry::Project(id) => format!("{id}: project"),
-            Entry::Personal(id) => format!("{id}: personal"),
+            Entry::Project(id) | Entry::Personal(id) => format!("{id}: {}", self.value().as_str().unwrap_or_default()),
             Entry::Off(id, reason) => format!("{id}: {{off: {}}}", serde_json::to_string(reason).unwrap_or_default()),
         }
     }
+}
+
+impl Entry {
+    /// The entry's value, as `forge.yaml` holds it.
+    fn value(&self) -> serde_json::Value {
+        match self {
+            Entry::Project(_) => "project".into(),
+            Entry::Personal(_) => "personal".into(),
+            Entry::Off(_, reason) => serde_json::json!({ "off": reason }),
+        }
+    }
+}
+
+/// Records `entries` in a `forge.yaml` Forge writes itself (a pack test case's, 04.84), as its JSON value: an entry
+/// whose id the mapping holds replaces it (10.82).
+pub(crate) fn record_in(config: &mut serde_json::Value, entries: &[Entry]) -> Result<(), String> {
+    let obj = config.as_object_mut().ok_or("not a mapping")?;
+    let decisions = obj.entry(DECISIONS).or_insert_with(|| serde_json::json!({}));
+    let decisions = decisions.as_object_mut().ok_or("decisions is not a mapping")?;
+    for e in entries {
+        decisions.insert(e.id().to_owned(), e.value());
+    }
+    Ok(())
 }
 
 /// What recording did.

@@ -1,9 +1,14 @@
-//! A case repository's files: written, and what the previous case left removed.
+//! A case repository's files: written, and what the previous case left removed; a policy's or a catalogue's case
+//! project.
 
 use std::collections::BTreeMap;
 use std::path::Path;
 
+use forge_project::Project;
+use forge_project::packs::Catalog;
+
 use super::{Prepared, RuleCases};
+use crate::context::Context;
 
 /// Writes `files` under `dir` (repository-relative paths).
 pub(super) fn write_files(dir: &Path, files: &BTreeMap<String, String>) -> std::io::Result<()> {
@@ -21,6 +26,24 @@ pub(super) fn write_files(dir: &Path, files: &BTreeMap<String, String>) -> std::
     Ok(())
 }
 
+/// A policy's or a catalogue's case (04.126, 05.106): its files written under `dir`, each executable (a case's file
+/// stands for a program as well as a source), and the project of that directory over the test's catalog.
+pub(super) fn case_project<'c>(
+    ctx: &Context<'c>,
+    catalog: &'c Catalog,
+    dir: &Path,
+    files: &BTreeMap<String, String>,
+) -> Result<Project<'c>, String> {
+    use std::os::unix::fs::PermissionsExt as _;
+    std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    write_files(dir, files).map_err(|e| e.to_string())?;
+    for rel in files.keys() {
+        std::fs::set_permissions(dir.join(rel), std::fs::Permissions::from_mode(0o755)).map_err(|e| e.to_string())?;
+    }
+    let written = files.keys().cloned().collect();
+    Project::written_case(ctx.world, ctx.inventory(), catalog, dir, written).map_err(|e| e.to_string())
+}
+
 /// Removes what `dir` (at `rel` in the repository) holds but `next` does not write with the same text, and the
 /// directories left empty; the top-level names `keep` names stay. Whether `dir` is left empty.
 fn prune(dir: &Path, rel: &str, next: &BTreeMap<String, String>, keep: &dyn Fn(&str) -> bool) -> std::io::Result<bool> {
@@ -28,7 +51,7 @@ fn prune(dir: &Path, rel: &str, next: &BTreeMap<String, String>, keep: &dyn Fn(&
     for entry in std::fs::read_dir(dir)? {
         let entry = entry?;
         let name = entry.file_name().to_string_lossy().into_owned();
-        let path = if rel.is_empty() { name.clone() } else { format!("{rel}/{name}") };
+        let path = forge_core::relpath::join(rel, &name).unwrap_or_else(|| name.clone());
         if rel.is_empty() && keep(&name) {
             empty = false;
             continue;

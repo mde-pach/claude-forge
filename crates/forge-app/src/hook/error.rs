@@ -29,15 +29,10 @@ pub enum HookError {
     /// A process could not run.
     #[error(transparent)]
     Proc(#[from] forge_core::world::proc::ProcError),
-    /// The packs did not load.
-    #[error("the packs do not load: {0}")]
-    Packs(String),
-    /// `forge.yaml` or the personal file is refused.
-    #[error("{0}")]
-    Config(String),
-    /// The project facts could not be gathered.
+    /// The Project or one of its stages could not be made: the packs do not load, `forge.yaml` or the personal file
+    /// is refused, git cannot list the files (09.22), as every command says it.
     #[error(transparent)]
-    Facts(#[from] forge_model::FactsError),
+    Project(#[from] forge_project::ProjectError),
     /// The guard could not be built.
     #[error(transparent)]
     Guard(#[from] forge_guard::GuardError),
@@ -55,7 +50,7 @@ pub enum HookError {
     /// The snapshot went past its budget.
     #[error("the snapshot took longer than {0:?}")]
     SnapshotBudget(std::time::Duration),
-    /// The plan could not be made (the first failure, kept for every later asker in the process).
+    /// A value of the session could not be made (the first failure, kept for every later asker in the process).
     #[error("{0}")]
     Plan(String),
     /// No session plan here (no project, or no record).

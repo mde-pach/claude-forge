@@ -1,13 +1,10 @@
 //! A catalogue's cases (05.106): the case's files written to a directory, the entries in reach of `at` listed.
 
 use forge_core::relpath::dir_of;
-use forge_model::ports::WorkTree;
-use forge_model::{ProjectFacts, RepoFiles};
-use forge_packs::ProjectConfig;
-use forge_packs::model::items::{Catalogue, CatalogueCase};
+use forge_project::packs::model::items::{Catalogue, CatalogueCase};
 use forge_tools::audit::Expect;
 
-use super::files::write_files;
+use super::files::case_project;
 use super::{CaseLine, RuleCases};
 use crate::catalogue::Here;
 use crate::context::Context;
@@ -20,16 +17,15 @@ fn names(
     case: &CatalogueCase,
     dir: &std::path::Path,
 ) -> Result<Vec<String>, String> {
-    std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
-    write_files(dir, &case.files).map_err(|e| e.to_string())?;
-    let repo = RepoFiles::new(case.files.keys().cloned().collect(), Box::new(WorkTree::new(dir)));
-    let facts =
-        ProjectFacts::gather(rc.catalog, &ProjectConfig::default(), ctx.registry, repo).map_err(|e| e.to_string())?;
-    let here = Here { facts: &facts, active: &|_| true };
-    // `at` names a file (its directory is the reach's), or a directory when it ends with `/`.
-    let from = case.at.strip_suffix('/').unwrap_or_else(|| dir_of(&case.at));
-    let read = |p: &str| std::fs::read_to_string(dir.join(p)).ok();
-    Ok(here.listing(catalogue, from, &[], &read)?.into_iter().map(|e| e.name).collect())
+    let project = case_project(ctx, rc.catalog, dir, &case.files)?;
+    project.with(|stages| {
+        let facts = stages.facts().map_err(|e| e.to_string())?;
+        let here = Here { facts, active: &|_| true };
+        // `at` names a file (its directory is the reach's), or a directory when it ends with `/`.
+        let from = case.at.strip_suffix('/').unwrap_or_else(|| dir_of(&case.at));
+        let read = |p: &str| std::fs::read_to_string(dir.join(p)).ok();
+        Ok(here.listing(catalogue, from, &[], &read)?.into_iter().map(|e| e.name).collect())
+    })
 }
 
 /// Every case of `catalogue`: it passes when the names listed are the case's `lists` (05.106).

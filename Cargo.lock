@@ -748,8 +748,7 @@ dependencies = [
  "forge-core",
  "forge-guard",
  "forge-launcher",
- "forge-model",
- "forge-packs",
+ "forge-project",
  "forge-sdk",
  "forge-services",
  "forge-tools",
@@ -947,6 +946,19 @@ dependencies = [
  "serde",
  "serde_json",
  "strum",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "forge-project"
+version = "0.7.0-dev"
+dependencies = [
+ "forge-core",
+ "forge-model",
+ "forge-packs",
+ "forge-sdk",
+ "forge-tools",
+ "serde",
  "thiserror 2.0.21",
 ]
 

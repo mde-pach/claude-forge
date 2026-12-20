@@ -12,8 +12,8 @@ use forge_sdk::setup::{DevPackage, SetupResponse};
 use serde::Deserialize;
 
 use super::services::{ComposeService, DATA, Data, Settings};
-use crate::support::text::and_list;
 use crate::support::{ExtError, Setup};
+use forge_core::text::and_list;
 
 /// The action's value.
 #[derive(Debug, Clone, Deserialize)]

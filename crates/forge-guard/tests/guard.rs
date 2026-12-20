@@ -117,6 +117,7 @@ impl Acme {
 
     /// The guard of the bundled command models, this pack's models and this pack's policies (every permission). A
     /// policy without tests gets placeholder ones: they are judged by `forge pack test`, not here.
+    #[expect(clippy::disallowed_methods, reason = "a test of the guard alone loads its test pack from memory")]
     fn guard(&self) -> Guard {
         let mut files = vec![("packs/acme/pack.yaml".to_owned(), b"description: The acme test pack.\n".to_vec())];
         for (name, doc) in &self.policies {

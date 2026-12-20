@@ -9,11 +9,14 @@ use forge_apply::setup::SetupProposal;
 use forge_apply::{Audience as ApplyAudience, ChangeSet, Record};
 use forge_core::FORGE_VERSION;
 use forge_core::output::Note;
-use forge_model::{Binding, Cause, Inactive, PackState, PersonSays, Plan, ProjectSays, Reason, Truth, Verdict};
-use forge_packs::Origin;
-use forge_packs::ids::Decidable;
-use forge_packs::model::condition::Atom;
-use forge_packs::model::items::Level;
+use forge_project::model::{
+    Binding, Cause, Decisions, Inactive, Inactivity, PackState, PerUnit, PersonSays, Plan, ProjectSays, Reason, Truth,
+    Verdict,
+};
+use forge_project::packs::Origin;
+use forge_project::packs::ids::Decidable;
+use forge_project::packs::model::condition::Atom;
+use forge_project::packs::model::items::Level;
 use forge_tools::{ToolSpecs, ToolTable};
 
 use super::unified::unified;
@@ -23,13 +26,15 @@ use super::{
 };
 use crate::context::Context;
 use crate::pipeline::Prepared;
-use crate::project::Loaded;
+use crate::project::Opened;
 
 /// What a report is read from.
 pub(crate) struct Sources<'a, 'f, 'c> {
     pub(crate) ctx: &'a Context<'a>,
-    pub(crate) loaded: &'a Loaded<'a>,
+    pub(crate) opened: &'a Opened<'c>,
     pub(crate) plan: &'a Plan<'f, 'c>,
+    /// The decisions the plan was built with.
+    pub(crate) decisions: &'a Decisions<'c>,
     pub(crate) prepared: &'a Prepared,
     pub(crate) table: &'a ToolTable,
     pub(crate) specs: &'a ToolSpecs,
@@ -44,6 +49,23 @@ pub(crate) struct Sources<'a, 'f, 'c> {
 }
 
 /// A verdict's deciding atoms, in one line (03.11): `<atom>: <what was seen>; …`.
+/// Why an item is inactive, in one line: the one text of each [`Inactivity`] (03.11: a condition's failing branch).
+pub(crate) fn inactivity(why: &Inactivity<'_>) -> String {
+    match why {
+        Inactivity::PackInactive(pack) => format!("pack {pack} is not active"),
+        Inactivity::Condition(per_unit) => fails(per_unit),
+        Inactivity::Replaced(by) => {
+            format!("replaced by {}", by.iter().map(|r| r.by.to_string()).collect::<Vec<_>>().join(", "))
+        }
+        Inactivity::OutsideSpan(miss) => miss.to_string(),
+    }
+}
+
+/// Why a condition holds in no unit: the failing branch of its first.
+pub(crate) fn fails(per_unit: &PerUnit<'_>) -> String {
+    per_unit.first().map_or_else(|| "its condition does not hold".to_owned(), because)
+}
+
 pub(crate) fn because(v: &Verdict<'_>) -> String {
     let parts: Vec<String> = v
         .deciding()
@@ -127,9 +149,7 @@ impl<'c> Sources<'_, '_, 'c> {
                         Inactive::Removed => "removed in forge.yaml".to_owned(),
                         Inactive::UnderRemoved(p) => format!("{p} is removed in forge.yaml"),
                         Inactive::ParentInactive(p) => format!("{p} is not active"),
-                        Inactive::Condition(per_unit) => {
-                            per_unit.first().map_or_else(|| "its condition does not hold".to_owned(), because)
-                        }
+                        Inactive::Condition(per_unit) => fails(per_unit),
                     };
                     let explain_only = !project && !parent_active && id.parent().is_none();
                     if !project && !parent_active && !explain_only {
@@ -234,7 +254,7 @@ pub(crate) fn build(s: Sources<'_, '_, '_>) -> Report {
         Some(Section::Forge(ForgeLine {
             version: FORGE_VERSION.to_owned(),
             level: if project { "project" } else { "user" },
-            base: s.loaded.base().display().to_string(),
+            base: s.opened.base().display().to_string(),
             applied_with: record.applied_with().map(ToString::to_string),
         })),
         Some(Section::Counts(counts)),
@@ -284,7 +304,7 @@ fn progress(
 }
 
 /// Why an active pack is active, as the `packs` section says it (also apply's `w`, 07.38).
-pub(crate) fn active_reasons(units: &forge_model::Units, cause: &Cause) -> Vec<String> {
+pub(crate) fn active_reasons(units: &forge_project::model::Units, cause: &Cause) -> Vec<String> {
     match cause {
         Cause::Added => vec!["added in forge.yaml".to_owned()],
         Cause::AncestorOfAdded(child) => vec![format!("{child} is added in forge.yaml")],

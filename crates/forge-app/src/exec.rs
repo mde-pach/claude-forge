@@ -7,7 +7,6 @@
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
-use forge_apply::desired::SettingsTarget;
 use forge_core::fs::{Mode, is_executable, write_atomic};
 use forge_core::ids::ToolId;
 use forge_core::state::StateFile;
@@ -19,7 +18,7 @@ use forge_tools::launch::{Launch, Launches};
 use forge_tools::provision::NetPolicy;
 
 use crate::context::Context;
-use crate::project::{Loaded, Target};
+use crate::project::{PROJECT, opened};
 
 /// Runs the agent's call of `name` (an executable of `tool`) with `args`; returns only when nothing could run it,
 /// with the exit code to end with.
@@ -40,7 +39,7 @@ pub fn exec(ctx: &Context<'_>, tool: &str, name: &str, args: &[String]) -> u8 {
 /// The argv Forge runs the call with, from the kept launch while it holds, else from a launch made now.
 fn launched(ctx: &Context<'_>, tool: &str, name: &str, args: &[String]) -> Option<Vec<String>> {
     let world = ctx.world;
-    let root = crate::project::repository(world).ok()?;
+    let root = forge_project::repository(world).ok()?;
     let repo = RepoId::of_root(&root).ok()?;
     let file = StateFile::<Launches>::new(&world.home, world.home.launches(&repo));
     let plan = plan_key(world, &repo);
@@ -75,16 +74,17 @@ pub(crate) fn plan_key(world: &World, repo: &RepoId) -> String {
 /// and the launch; `None` when there is no project or the tool does not resolve there.
 fn make(ctx: &Context<'_>, tool: &str, rel: &str) -> Option<(Vec<String>, String, Launch)> {
     let id = ToolId::parse(tool).ok()?;
-    let loaded = Loaded::load(ctx, Target::Project(SettingsTarget::Shared)).ok()?;
-    crate::check::checking(ctx, &loaded, NetPolicy::Allowed, |c| {
-        let units = c.plan.facts().units();
-        let dirs: Vec<String> = units.all().iter().map(|u| u.dir().to_owned()).collect();
-        let dir = units.get(units.of_path(rel)).dir().to_owned();
-        let unit = c.units.at(&dir);
-        let resolved = ToolTable::new().resolve(c.resolver, unit, &id).clone().ok()?;
-        let spec = c.resolver.specs().get(&resolved.tool)?;
-        let launch = Launch::of(spec, &resolved, unit);
-        Some((dirs, dir, launch))
+    opened(ctx, PROJECT, |o| {
+        crate::check::checking(ctx, o, NetPolicy::Allowed, |c| {
+            let units = c.plan.facts().units();
+            let dirs: Vec<String> = units.all().iter().map(|u| u.dir().to_owned()).collect();
+            let dir = units.get(units.of_path(rel)).dir().to_owned();
+            let unit = c.units.at(&dir);
+            let resolved = ToolTable::new().resolve(c.resolver, unit, &id).clone().ok()?;
+            let spec = c.resolver.specs().get(&resolved.tool)?;
+            let launch = Launch::of(spec, &resolved, unit);
+            Some((dirs, dir, launch))
+        })
     })
     .ok()?
 }

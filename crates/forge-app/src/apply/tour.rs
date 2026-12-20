@@ -5,8 +5,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use forge_apply::setup::SetupProposal;
 use forge_apply::{ChangeSet, Consent, Proposal};
-use forge_model::{PackState, Plan, ProjectSays};
-use forge_packs::ids::Decidable;
+use forge_project::model::{PackState, Plan, ProjectSays};
+use forge_project::packs::ids::Decidable;
 
 use super::DecidedEntry;
 use crate::analysis::Analysis;
@@ -194,7 +194,7 @@ pub(super) fn file_steps(
             && !(pre_commit && matches!(p, Proposal::GitHook | Proposal::Block))
         {
             let title = match p {
-                Proposal::Include(s) => a.loaded.catalog.setup(s).map(|s| s.title.as_str()),
+                Proposal::Include(s) => a.opened.catalog.setup(s).map(|s| s.title.as_str()),
                 _ => None,
             };
             steps.push((proposal_step(p, &c.path.to_string(), title), Stands::Proposal(p.clone())));

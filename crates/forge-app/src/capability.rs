@@ -8,7 +8,8 @@ use forge_capabilities::{Capabilities, use_capability};
 use crate::catalogue;
 use crate::context::Context;
 use crate::exit::{AppError, Exit};
-use crate::project::{Loaded, Target};
+use crate::project::PROJECT;
+use forge_project::{ProjectError, Stages};
 
 /// The repository-relative directory `path` (relative to the working directory; the working directory without
 /// one) names: itself, or a file's directory. `None` outside the repository.
@@ -25,9 +26,9 @@ fn reach_dir(ctx: &Context<'_>, root: &Path, path: Option<&str>) -> Option<Strin
 /// `claude-forge use <name> [<path>]`: the capability's text, or the catalogue's listing, on stdout, exit 0; else
 /// `No capability named "<name>" is available here.`, exit 1, outside a project included (05.59).
 pub fn use_named(ctx: &Context<'_>, name: &str, path: Option<&str>) -> Result<Exit, AppError> {
-    let text = match Loaded::load(ctx, Target::Project(forge_apply::desired::SettingsTarget::Shared)) {
-        Ok(loaded) => named_text(ctx, &loaded, name, path)?,
-        Err(AppError::NotInRepository) => None,
+    let text = match crate::project::project(ctx, PROJECT) {
+        Ok(project) => project.with(|stages| named_text(ctx, stages, name, path))?,
+        Err(AppError::Project(ProjectError::NotInRepository)) => None,
         Err(e) => return Err(e),
     };
     match text {
@@ -44,23 +45,27 @@ pub fn use_named(ctx: &Context<'_>, name: &str, path: Option<&str>) -> Result<Ex
 
 /// What `use <name> [<path>]` prints: the capability's text, or the catalogue's entries in reach of `path`;
 /// `None` when neither is available here.
-fn named_text(ctx: &Context<'_>, loaded: &Loaded, name: &str, path: Option<&str>) -> Result<Option<String>, AppError> {
-    let facts = loaded.facts(ctx.world)?;
-    let plan = loaded.plan(&facts)?;
-    if let Ok(text) = use_capability(&Capabilities::gather(&plan), name) {
+fn named_text(
+    ctx: &Context<'_>,
+    stages: &Stages<'_, '_>,
+    name: &str,
+    path: Option<&str>,
+) -> Result<Option<String>, AppError> {
+    let (facts, plan) = (stages.facts()?, stages.plan()?);
+    if let Ok(text) = use_capability(&Capabilities::gather(plan), name) {
         return Ok(Some(text));
     }
-    let active = catalogue::active(&plan);
+    let active = catalogue::active(plan);
     let cat = active.iter().find(|c| c.name == name || c.catalogue.id.as_str() == name);
-    let (Some(root), Some(cat)) = (loaded.root.as_deref(), cat) else {
+    let (Some(root), Some(cat)) = (stages.project().root(), cat) else {
         return Ok(None);
     };
     let Some(dir) = reach_dir(ctx, root, path) else {
         return Ok(None);
     };
     let read = |p: &str| std::fs::read_to_string(root.join(p)).ok();
-    let active = catalogue::Here::active_in(&plan, cat.catalogue);
-    let here = catalogue::Here { facts: &facts, active: &active };
+    let active = catalogue::Here::active_in(plan, cat.catalogue);
+    let here = catalogue::Here { facts, active: &active };
     let entries = here.listing(cat.catalogue, &dir, &[], &read).map_err(AppError::Other)?;
     Ok(Some(catalogue::use_text(cat, &entries)))
 }

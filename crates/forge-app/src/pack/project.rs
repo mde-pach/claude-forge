@@ -4,16 +4,18 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use forge_core::ids::ToolId;
-use forge_packs::ids::EcosystemId;
-use forge_packs::model::condition::Atom;
-use forge_packs::model::items::{Action, Rule};
-use forge_packs::model::support::SourceSpec;
-use forge_packs::model::tool_serve::TestFile;
+use forge_project::packs::ids::EcosystemId;
+use forge_project::packs::model::condition::Atom;
+use forge_project::packs::model::items::{Action, Enforcement, Rule, type_tools};
+use forge_project::packs::model::support::SourceSpec;
+use forge_project::packs::model::tool_serve::TestFile;
 use forge_sdk::ecosystem::TestPackage;
 use serde_json::{Value, json};
 
+use forge_project::PROJECT_FILE;
+
 use super::RuleCases;
-use crate::project::PROJECT_FILE;
+use crate::forge_yaml::Entry;
 use crate::status::pretty;
 
 /// The case project's `forge.yaml`: the case's own (when it has one), with the rule's pack and the packs its
@@ -39,9 +41,8 @@ pub(super) fn case_config(rule: &Rule, own: Option<&str>) -> Result<String, Stri
             list.push(Value::String(p));
         }
     }
-    let decisions = obj.entry("decisions").or_insert_with(|| json!({}));
-    let decisions = decisions.as_object_mut().ok_or_else(|| format!("{PROJECT_FILE}: decisions is not a mapping"))?;
-    decisions.entry(rule.id.to_string()).or_insert_with(|| json!("project"));
+    crate::forge_yaml::record_in(&mut config, &[Entry::Project(rule.id.to_string())])
+        .map_err(|e| format!("{PROJECT_FILE}: {e}"))?;
     Ok(format!("{config}\n"))
 }
 
@@ -54,7 +55,7 @@ struct Fill {
 
 impl Fill {
     fn text(&self, t: &str) -> String {
-        t.replace("{requirements}", &self.requirements)
+        forge_core::template::fill(t, &[("requirements", &self.requirements)])
     }
 
     fn json(&self, v: &Value) -> Value {
@@ -116,10 +117,11 @@ impl RuleCases<'_> {
         out
     }
 
-    /// A rule that asks its language's type service runs in the project its type-service tool's `serve.types.tests`
-    /// describes (06 Formats): its `defaults` join the case's packages (of `package.ecosystem`), and each of its
-    /// `files` the case does not write is written in the head, `{dependencies}`, `{types}` and `{requirements}`
-    /// filled from those packages. The type service's ecosystem, when the rule asks it.
+    /// A rule that needs a type service (its language's, or a served operation's tool's: 06.126, 06.155) runs in the
+    /// project its type-service tool's `serve.types.tests` describes (06 Formats): its `defaults` join the case's
+    /// packages (of `package.ecosystem`), and each of its `files` the case does not write is written in the head,
+    /// `{dependencies}`, `{types}` and `{requirements}` filled from those packages. The type service's ecosystem,
+    /// when the rule needs one.
     pub(super) fn type_project(
         &self,
         rule: &Rule,
@@ -127,12 +129,12 @@ impl RuleCases<'_> {
         head: &mut BTreeMap<String, String>,
         files: &BTreeMap<String, String>,
     ) -> Result<Option<EcosystemId>, String> {
-        let asks = rule.enforce.iter().any(|e| e.asks_types(true));
         let language = rule.scope.language.as_ref().and_then(|l| self.catalog.ecosystems().languages.get(l));
-        let Some((tool, _)) = language.and_then(|l| l.types.as_ref()).filter(|_| asks) else {
-            return Ok(None);
-        };
-        let Some(types) = self.catalog.tool(tool).and_then(|t| t.serve.as_ref()?.types.as_ref()) else {
+        let enforcements: Vec<&Enforcement> = rule.enforce.iter().collect();
+        let Some(types) = type_tools(language, &enforcements, self.catalog)
+            .into_iter()
+            .find_map(|tool| self.catalog.tool(tool).and_then(|t| t.serve.as_ref()?.types.as_ref()))
+        else {
             return Ok(None);
         };
         let ecosystem = types
@@ -162,7 +164,7 @@ impl RuleCases<'_> {
                 .collect(),
             requirements: mine
                 .iter()
-                .map(|p| requirement.replace("{name}", &p.name).replace("{version}", &p.version))
+                .map(|p| forge_core::template::fill(requirement, &[("name", &p.name), ("version", &p.version)]))
                 .collect::<Vec<_>>()
                 .join(", "),
         };

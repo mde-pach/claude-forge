@@ -1,10 +1,10 @@
 //! The setup edits of 04.54, made before a run asserts, and the run itself.
 
 use forge_apply::setup::{ActionWritten, action_file, write_action};
-use forge_model::{Plan, ProjectFacts};
-use forge_packs::Catalog;
-use forge_packs::ids::ActionId;
-use forge_packs::model::items::Setup;
+use forge_project::model::{Plan, ProjectFacts};
+use forge_project::packs::Catalog;
+use forge_project::packs::ids::ActionId;
+use forge_project::packs::model::items::Setup;
 
 use super::Live;
 use super::checks::{self, Asked, RunAsk};
@@ -37,16 +37,14 @@ fn named_actions<'c>(
 
 impl Live<'_> {
     pub(super) fn run(&self, asked: Asked<'_>, turn: TurnView<'_>) -> Result<RunSummary, HookError> {
-        let store = &self.planning.scope.store;
+        let store = &self.scope.store;
         let written = match asked {
             Asked::AfterEdit(files) => self.setup_edits(Some(files), turn.base)?,
             Asked::TurnEnd => self.setup_edits(None, turn.base)?,
             Asked::Outside(_) => Vec::new(),
         };
-        let mut summary = checks::run(
-            self.planning,
-            &RunAsk { asked, turn, bases: &store.bases_dir(), mirror: &store.mirror_dir() },
-        )?;
+        let mut summary =
+            checks::run(self, &RunAsk { asked, turn, bases: &store.bases_dir(), mirror: &store.mirror_dir() })?;
         for w in written.iter().rev() {
             let advice = w.advice();
             summary.by_file.entry(w.file.clone()).or_default().insert(0, advice.clone());
@@ -60,8 +58,8 @@ impl Live<'_> {
     /// those files) gets that action's edit, written by forge-apply's one writer.
     fn setup_edits(&self, only: Option<&[String]>, base: Option<&TurnBase>) -> Result<Vec<ActionWritten>, HookError> {
         let project = self.project()?;
-        let wanted = named_actions(self.planning.plan()?, self.planning.facts()?, self.planning.catalog()?);
-        let world = self.planning.world;
+        let wanted = named_actions(self.stages.plan()?, self.stages.facts()?, self.stages.catalog()?);
+        let world = self.world;
         let (false, Some(claude)) = (wanted.is_empty(), world.env.claude_config_dir()) else {
             return Ok(Vec::new());
         };

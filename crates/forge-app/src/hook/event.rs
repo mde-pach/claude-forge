@@ -4,7 +4,7 @@
 use std::path::PathBuf;
 
 use forge_core::ids::SessionId;
-use forge_packs::model::items::FileTool;
+use forge_project::packs::model::items::FileTool;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use strum::EnumProperty as _;

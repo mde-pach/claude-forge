@@ -9,15 +9,15 @@ use forge_apply::desired::{ActiveFormatter, HooksDir, Inputs, SandboxValues, Ser
 use forge_apply::setup::SetupRunner;
 use forge_apply::{Actual, Built, ChangeSet, Record, build, diff};
 use forge_capabilities::Triggers;
-use forge_core::ids::ToolId;
+use forge_core::ids::{SetupId, ToolId};
 use forge_core::output::{Note, NoteKind};
 use forge_core::platform::{Os as PlatformOs, Platform};
 use forge_core::world::World;
-use forge_model::{FactValue, Plan, UnitId};
-use forge_packs::CodeRef;
-use forge_packs::ids::{EcosystemId, OpName};
-use forge_packs::model::code::kind;
-use forge_packs::model::items::{Level, Os};
+use forge_project::model::{Decisions, FactValue, Plan, ProjectSays, UnitId};
+use forge_project::packs::CodeRef;
+use forge_project::packs::ids::{Decidable, EcosystemId, OpName};
+use forge_project::packs::model::code::kind;
+use forge_project::packs::model::items::{Level, Os};
 use forge_sdk::action::UnitRequest;
 use forge_sdk::setup::{DevPackage, SetupRequest, SetupResponse};
 use forge_sdk::tools::NoTools;
@@ -30,7 +30,7 @@ use serde_json::Value;
 
 use crate::context::Context;
 use crate::exit::AppError;
-use crate::project::{Loaded, claude_dir};
+use crate::project::{Opened, claude_dir};
 use crate::wiring::{FactsUnits, declared_data};
 
 /// What this machine adds to a level's desired state: servers, triggers, the person's plugins and home, the
@@ -53,7 +53,7 @@ impl MachineSide {
     /// Reads this machine's side of `plan`'s desired state.
     pub(crate) fn read(
         ctx: &Context<'_>,
-        loaded: &Loaded<'_>,
+        opened: &Opened<'_>,
         plan: &Plan<'_, '_>,
         servers: Vec<Server>,
     ) -> Result<MachineSide, AppError> {
@@ -61,7 +61,7 @@ impl MachineSide {
         let triggers = Triggers::embedded().map_err(|e| AppError::Other(e.to_string()))?.entries();
         let servers = if plan.level() == Level::Project { servers } else { Vec::new() };
         let tools: Vec<_> = servers.iter().map(|s| s.tools.clone()).collect();
-        let hooks_dir = match &loaded.root {
+        let hooks_dir = match opened.root() {
             Some(root) => hooks_dir(world, root),
             None => HooksDir::Outside,
         };
@@ -162,20 +162,29 @@ pub(crate) struct Prepared {
     pub(crate) changes: ChangeSet,
 }
 
+/// Whether the setup (a setup file's, or a tool's include setup) is decided `off` (05.90: its include is never
+/// proposed nor written; 07.19: listed as declined), by its own entry or an enclosing pack's (07.10).
+pub(crate) fn setup_off(plan: &Plan<'_, '_>, decisions: &Decisions<'_>, setup: &SetupId) -> bool {
+    plan.facts().catalog().setup_provenance(setup).is_some_and(|p| {
+        let binding = decisions.binding(&Decidable::Setup(setup.clone()), &p.owner);
+        matches!(binding.project, ProjectSays::Off { .. })
+    })
+}
+
 /// Diffs `plan`'s desired state against the disk and the record.
 pub(crate) fn prepare(
-    plan: &Plan<'_, '_>,
-    loaded: &Loaded<'_>,
+    (plan, decisions): (&Plan<'_, '_>, &Decisions<'_>),
+    opened: &Opened<'_>,
     inputs: &Inputs<'_>,
     format: &dyn Format,
 ) -> Result<Prepared, AppError> {
-    let actual = Actual::new(loaded.bases.clone());
+    let actual = Actual::new(opened.bases.clone());
     let built = build(plan, &actual, inputs).map_err(|e| AppError::Desired(e.to_string()))?;
-    let (record, _) = Record::read(&loaded.bases)?;
+    let (record, _) = Record::read(&opened.bases)?;
     let changes = diff(&built.desired, &actual, &record, format).map_err(|e| AppError::Desired(e.to_string()))?;
     // 05.90: an include setup decided `off` is not open; its include is never proposed nor written.
     let changes = changes.retain(|c| match &c.consent {
-        forge_apply::Consent::Proposal(forge_apply::Proposal::Include(setup)) => !loaded.setup_off(setup),
+        forge_apply::Consent::Proposal(forge_apply::Proposal::Include(setup)) => !setup_off(plan, decisions, setup),
         _ => true,
     });
     Ok(Prepared { built, changes })
@@ -234,7 +243,7 @@ pub(crate) fn tool_table(plan: &Plan<'_, '_>, resolver: &ToolResolver<'_>, units
 /// What setups run, through forge-tools and forge-sdk with the World.
 pub(crate) struct AppSetupRunner<'a, 'f, 'c> {
     pub(crate) plan: &'a Plan<'f, 'c>,
-    pub(crate) loaded: &'a Loaded<'a>,
+    pub(crate) opened: &'a Opened<'c>,
     pub(crate) resolver: &'a ToolResolver<'a>,
     pub(crate) units: &'a FactsUnits,
     pub(crate) world: &'a World,
@@ -252,7 +261,7 @@ impl AppSetupRunner<'_, '_, '_> {
         let mut table = self.table.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         let bound = bind(&mut table, self.resolver, self.units.at(dir), &call).map_err(|r| r.to_string())?;
         drop(table);
-        let root = self.loaded.base();
+        let root = self.opened.base();
         let inputs = OpInputs { cwd: Some(root.join(dir)), unit: Some(dir.to_owned()), ..OpInputs::default() };
         match bound.run(&self.resolver.runner(), &inputs) {
             OpOutcome::Ran(out) if out.status.success() => Ok(()),
@@ -327,7 +336,7 @@ impl SetupRunner for AppSetupRunner<'_, '_, '_> {
                 (eco.as_str().to_owned(), deps.iter().map(|(n, d)| (n.clone(), d.version.to_string())).collect())
             })
             .collect();
-        let settings = self.loaded.config.settings.get(code.pack()).cloned().unwrap_or(Value::Null);
+        let settings = self.opened.config.settings.get(code.pack()).cloned().unwrap_or(Value::Null);
         let active_rules =
             self.plan.rules().filter(|r| r.units.iter().any(|u| u.unit == id)).map(|r| r.rule.id.clone()).collect();
         let active_packs = self
@@ -340,7 +349,7 @@ impl SetupRunner for AppSetupRunner<'_, '_, '_> {
             .collect();
         let request = SetupRequest {
             at: UnitRequest {
-                root: self.loaded.base().to_path_buf(),
+                root: self.opened.base().to_path_buf(),
                 unit: unit.to_owned(),
                 roles,
                 facts: facts_map,
