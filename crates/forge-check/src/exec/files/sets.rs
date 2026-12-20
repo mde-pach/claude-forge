@@ -36,20 +36,18 @@ impl Globs {
         let Some(d) = dir else {
             return Ok(Globs(patterns.clone()));
         };
-        let filled = patterns
+        let filled: Vec<String> = patterns
             .entries()
             .iter()
             .map(|e| match e {
                 FilePattern::Glob { polarity, anchor, glob } => {
                     let bang = if *polarity == Polarity::Exclude { "!" } else { "" };
                     let slash = if *anchor == Anchor::Repository { "/" } else { "" };
-                    let path = path_of(glob.as_str(), &[("dir", d)])
-                        .ok_or_else(|| format!("{} names no repository path in {d}", e.written()))?;
-                    Ok(format!("{bang}{slash}{path}"))
+                    format!("{bang}{slash}{}", forge_core::template::fill_glob(glob.as_str(), &[("dir", d)]))
                 }
-                FilePattern::Role { .. } => Ok(e.written()),
+                FilePattern::Role { .. } => e.written(),
             })
-            .collect::<Result<Vec<String>, String>>()?;
+            .collect();
         FilePatterns::parse(&filled).map(Globs)
     }
 

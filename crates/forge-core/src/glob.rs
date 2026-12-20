@@ -98,9 +98,11 @@ impl Glob {
         let matcher = if has_wildcard(pattern) {
             let chars: Vec<char> = pattern.chars().collect();
             let error = |reason: String| GlobError { pattern: pattern.to_owned(), reason };
-            let plain = Compiler { dialect: Dialect { hidden: Hidden::Matched }, guards: false }.source(&chars, true);
+            let plain = Compiler { dialect: Dialect { hidden: Hidden::Matched }, guards: false }
+                .source(&chars, true)
+                .map_err(error)?;
             let plain = regex::Regex::new(&format!("^{plain}$")).map_err(|e| error(e.to_string()))?;
-            let guarded = Compiler { dialect, guards: true }.source(&chars, true);
+            let guarded = Compiler { dialect, guards: true }.source(&chars, true).map_err(error)?;
             let guarded = if guarded.contains(GUARD) {
                 Some(fancy_regex::Regex::new(&format!("^{guarded}$")).map_err(|e| error(e.to_string()))?)
             } else {
@@ -264,6 +266,16 @@ pub struct GlobEntry {
     pub glob: Glob,
 }
 
+impl GlobEntry {
+    /// One written entry of a list: `!glob` excludes, any other includes.
+    pub fn parse(text: &str, dialect: Dialect) -> Result<GlobEntry, GlobError> {
+        Ok(match text.strip_prefix('!') {
+            Some(x) => GlobEntry { polarity: Polarity::Exclude, glob: Glob::new(x, dialect)? },
+            None => GlobEntry { polarity: Polarity::Include, glob: Glob::new(text, dialect)? },
+        })
+    }
+}
+
 /// A list of globs where `!glob` entries exclude: a path matches when it matches an including entry and no
 /// excluding one. The patterns stay readable, for an evaluator that gives a trailing `/` its directory meaning.
 #[derive(Debug, Clone, Default)]
@@ -274,16 +286,7 @@ pub struct Globs {
 impl Globs {
     /// Compiles every pattern in `dialect`.
     pub fn new<S: AsRef<str>>(patterns: &[S], dialect: Dialect) -> Result<Globs, GlobError> {
-        let entries = patterns
-            .iter()
-            .map(|p| {
-                let p = p.as_ref();
-                Ok(match p.strip_prefix('!') {
-                    Some(x) => GlobEntry { polarity: Polarity::Exclude, glob: Glob::new(x, dialect)? },
-                    None => GlobEntry { polarity: Polarity::Include, glob: Glob::new(p, dialect)? },
-                })
-            })
-            .collect::<Result<_, GlobError>>()?;
+        let entries = patterns.iter().map(|p| GlobEntry::parse(p.as_ref(), dialect)).collect::<Result<_, _>>()?;
         Ok(Globs { entries })
     }
 
@@ -336,16 +339,17 @@ impl Compiler {
         format!("{}[^/]*", self.guard(true))
     }
 
-    /// Regex source for `g`; `seg_start` says whether `g` starts at the beginning of a path segment.
-    fn source(&self, g: &[char], mut seg_start: bool) -> String {
+    /// Regex source for `g`; `seg_start` says whether `g` starts at the beginning of a path segment. A `[` or `{`
+    /// that is not closed is an error: the text is a pattern (it has a wildcard), and not a valid one.
+    fn source(&self, g: &[char], mut seg_start: bool) -> Result<String, String> {
         let mut out = String::new();
         let mut i = 0;
         while i < g.len() {
             let (regex, len, next_seg_start) = match g[i] {
                 '*' => self.stars(g, i, seg_start),
                 '?' => (format!("{}[^/]", self.guard(seg_start)), 1, false),
-                '[' => self.class(g, i, seg_start).unwrap_or_else(|| literal('[')),
-                '{' => self.alternatives(g, i, seg_start).unwrap_or_else(|| literal('{')),
+                '[' => self.class(g, i, seg_start).ok_or("a `[` that is not closed")?,
+                '{' => self.alternatives(g, i, seg_start)?.ok_or("a `{` that is not closed")?,
                 '/' => ("/".to_owned(), 1, true),
                 other => literal(other),
             };
@@ -353,7 +357,7 @@ impl Compiler {
             i += len;
             seg_start = next_seg_start;
         }
-        out
+        Ok(out)
     }
 
     /// The run of `*` at `i`: `**/` is zero or more directories, `**` any run crossing `/` (a segment it enters
@@ -387,7 +391,7 @@ impl Compiler {
 
     /// The `{a,b}` alternatives at `i` (nested braces kept whole), or `None` when it is not closed. The text after
     /// starts a segment when every alternative ends with `/`.
-    fn alternatives(&self, g: &[char], i: usize, seg_start: bool) -> Option<Piece> {
+    fn alternatives(&self, g: &[char], i: usize, seg_start: bool) -> Result<Option<Piece>, String> {
         let mut alts = Vec::new();
         let mut depth = 0;
         let mut start = i + 1;
@@ -397,9 +401,10 @@ impl Compiler {
                 '}' if depth > 0 => depth -= 1,
                 '}' => {
                     alts.push(&g[start..k]);
-                    let parts: Vec<String> = alts.iter().map(|a| self.source(a, seg_start)).collect();
+                    let parts: Vec<String> =
+                        alts.iter().map(|a| self.source(a, seg_start)).collect::<Result<_, _>>()?;
                     let next_seg_start = alts.iter().all(|a| a.last() == Some(&'/'));
-                    return Some((format!("(?:{})", parts.join("|")), k + 1 - i, next_seg_start));
+                    return Ok(Some((format!("(?:{})", parts.join("|")), k + 1 - i, next_seg_start)));
                 }
                 ',' if depth == 0 => {
                     alts.push(&g[start..k]);
@@ -408,7 +413,7 @@ impl Compiler {
                 _ => {}
             }
         }
-        None
+        Ok(None)
     }
 }
 

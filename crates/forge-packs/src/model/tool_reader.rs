@@ -5,7 +5,7 @@
 use std::collections::BTreeMap;
 
 use forge_core::glob::Glob;
-use forge_core::keypath::KeyPath;
+use forge_core::keypath::{KeyPath, Segments};
 use forge_core::output::Severity;
 use indexmap::IndexMap;
 use schemars::JsonSchema;
@@ -401,10 +401,7 @@ impl TryFrom<JsonReadFile> for JsonRead {
 
     fn try_from(j: JsonReadFile) -> Result<JsonRead, String> {
         // a field read at its own name: the one key it names
-        let own = |name: &str| -> Result<FieldPath, String> {
-            let path = KeyPath::parse(&format!("\"{name}\""))?;
-            Ok(FieldPath { in_holder: false, path })
-        };
+        let own = |name: &str| FieldPath { in_holder: false, path: KeyPath::from(&Segments::new([name])) };
         let fields = j
             .fields
             .into_iter()
@@ -418,7 +415,7 @@ impl TryFrom<JsonReadFile> for JsonRead {
                             (Some(q), _, _) => Source::Quoted(q),
                             (None, Some(l), _) => Source::Lookup(l),
                             (None, None, Some(a)) => Source::At(a.into_vec()),
-                            (None, None, None) => Source::At(vec![own(&name)?]),
+                            (None, None, None) => Source::At(vec![own(&name)]),
                         },
                         join: f.join,
                         except: f.except,

@@ -90,6 +90,9 @@ pub enum StoreError {
         #[source]
         source: std::io::Error,
     },
+    /// Another Forge process held the file's lock past the wait (12.44).
+    #[error(transparent)]
+    Lock(#[from] forge_core::fs::LockError),
 }
 
 /// Why one selector call gave no answer (05.43–05.45). Never reaches the agent; never retried (05.46).

@@ -133,7 +133,9 @@ impl<'a> Planning<'a> {
             kept(&self.cells.listing, || Ok(self.world.git.repo(root).ls_files(Listed::TrackedAndUntracked, &[])?))?;
         let files = RepoFiles::new(paths.clone(), Box::new(WorkTree::new(root)));
         Ok(match &self.scope.project {
-            Some(p) => files.with_memory(Box::new(MemoryFile::new(self.world.home.memory_file(&p.repo)))),
+            Some(p) => {
+                files.with_memory(Box::new(MemoryFile::new(&self.world.home, self.world.home.memory_file(&p.repo))))
+            }
             None => files,
         })
     }

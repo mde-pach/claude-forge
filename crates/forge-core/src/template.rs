@@ -84,6 +84,16 @@ pub fn fill(template: &str, vars: &[(&str, &str)]) -> String {
     render(template, |n| vars.iter().find(|(k, _)| *k == n).map(|(_, v)| (*v).to_owned()))
 }
 
+/// A glob template filled with `vars`, as glob text: an empty value is no path segment (`{dir}/**` with `dir` empty
+/// is `**`), and the template's leading and trailing `/` are kept (a trailing `/` is a directory glob's).
+pub fn fill_glob(template: &str, vars: &[(&str, &str)]) -> String {
+    let filled = fill(template, vars);
+    let body = filled.split('/').filter(|s| !s.is_empty()).collect::<Vec<_>>().join("/");
+    let lead = if template.starts_with('/') { "/" } else { "" };
+    let trail = if template.ends_with('/') && !body.is_empty() { "/" } else { "" };
+    format!("{lead}{body}{trail}")
+}
+
 /// `template` with each line holding `{name}` repeated once per value, each copy with its value in place; the
 /// other lines once.
 pub fn per_value(template: &str, name: &str, values: &[String]) -> String {

@@ -183,7 +183,8 @@ impl UnitData {
         relpath::within(&self.dir, path).map_or_else(|| path.to_owned(), str::to_owned)
     }
 
-    /// A unit-relative path as the repository's; an absolute path stays as it is (08.25).
+    /// A unit-relative path as the repository's (08.25); one that names no repository path (absolute, or above the
+    /// root) stays as printed (06.77).
     pub(crate) fn repo_path(&self, path: &str) -> String {
         relpath::join(&self.dir, path).unwrap_or_else(|| path.to_owned())
     }

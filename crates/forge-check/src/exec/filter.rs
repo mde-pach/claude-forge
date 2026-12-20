@@ -30,8 +30,8 @@ pub(crate) fn format_copy(exec: &Exec<'_>, job: &Job<'_>, action: &Action, path:
             }
             out
         }
-        Action::Shell { script, tools, .. } => {
-            let line = shell::expand(exec, job, script, &files).ok()?;
+        Action::Shell { script, tools, settings } => {
+            let line = shell::expand(exec, job, &shell::Script { text: script, tools, settings }, &files).ok()?;
             let path_var = shell::tool_path(exec, job, tools).ok()?;
             let inv = Invocation::new("sh")
                 .arg("-c")

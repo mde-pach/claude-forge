@@ -28,8 +28,22 @@ use forge_core::keypath::Segments;
 pub use formatters::{ActiveFormatter, formatters};
 pub use tools::ToolConfigError;
 
-/// The Claude Code version this Forge needs (the record's `claude_code_min`).
-pub const CLAUDE_CODE_MIN: &str = "2.1.295";
+/// The Claude Code version this Forge needs (the record's `claude_code_min`), as written.
+const CLAUDE_CODE_MIN_TEXT: &str = "2.1.295";
+
+/// The Claude Code version this Forge needs, parsed once (12.6).
+pub static CLAUDE_CODE_MIN: std::sync::LazyLock<forge_core::version::Version> = std::sync::LazyLock::new(|| {
+    forge_core::version::Version::parse(CLAUDE_CODE_MIN_TEXT)
+        .expect("CLAUDE_CODE_MIN_TEXT is a semver version: a typo here is caught by its unit test")
+});
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn claude_code_min_is_a_version() {
+        assert_eq!(super::CLAUDE_CODE_MIN.to_string(), super::CLAUDE_CODE_MIN_TEXT);
+    }
+}
 
 /// Where a project's shared settings entries go (10.20).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

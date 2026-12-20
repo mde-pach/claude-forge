@@ -10,6 +10,7 @@ use forge_apply::desired::SettingsTarget;
 use forge_core::world::World;
 use forge_core::world::home::RepoId;
 use forge_packs::Catalog;
+use forge_tools::launch::KeptBy;
 use serde::{Deserialize, Serialize};
 
 use crate::context::Context;
@@ -96,7 +97,8 @@ impl Kept {
             format!("{v}={}", if own { "" } else { value })
         });
         let vars: Vec<String> = vars.collect();
-        format!("{}|{}", forge_tools::launch::identities(&self.paths), vars.join(","))
+        let paths: Vec<KeptBy> = self.paths.iter().map(|p| KeptBy::Path(p.into())).collect();
+        format!("{}|{}", forge_tools::launch::identities(&paths), vars.join(","))
     }
 }
 

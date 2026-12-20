@@ -46,6 +46,16 @@ fn template_per_value_repeats_the_lines_holding_the_name() {
     assert_eq!(got, "head\n- x\n- y\ntail\n");
 }
 
+#[rstest]
+#[case::empty_dir_is_no_segment("{dir}/**", "", "**")]
+#[case::directory_glob_keeps_its_slash("{dir}/", "pkg", "pkg/")]
+#[case::directory_glob_at_the_top("{dir}/build/", "", "build/")]
+#[case::anchored("/{dir}/*.py", "a/b", "/a/b/*.py")]
+#[case::value_with_slashes("{dir}/**/*.md", "a/b", "a/b/**/*.md")]
+fn template_fill_glob_keeps_glob_text(#[case] t: &str, #[case] dir: &str, #[case] want: &str) {
+    assert_eq!(template::fill_glob(t, &[("dir", dir)]), want);
+}
+
 #[test]
 fn template_try_render_stops_at_the_first_error() {
     let got = template::try_render("{a}{b}", |n| if n == "b" { Err(n.to_owned()) } else { Ok(Some("1".into())) });
@@ -160,14 +170,16 @@ fn segments_parse_one_key(#[case] text: &str, #[case] want: Option<&[&str]>) {
     );
 }
 
-#[rstest]
-#[case::plain(&["tool", "ruff"], "tool.ruff")]
-#[case::dot(&["enabledPlugins", "a.b@x"], "enabledPlugins.\"a.b@x\"")]
-#[case::star(&["a", "*"], "a.\"*\"")]
-fn segments_display_reads_back(#[case] segs: &[&str], #[case] want: &str) {
-    let k = Segments::new(segs.iter().copied());
-    assert_eq!(k.to_string(), want);
-    assert_eq!(Segments::parse(want).expect("a key path"), k);
+proptest! {
+    /// A literal key path printed reads back as itself (spec 04 Formats "Key path"), whatever its names hold, and
+    /// the key path built from it reaches the same key.
+    #[test]
+    fn segments_display_reads_back(segs in prop::collection::vec(r#"[ a-z.|*"/\\\[\]{},=~@-]{0,6}"#, 1..4)) {
+        let k = Segments::new(segs.clone());
+        let text = k.to_string();
+        prop_assert_eq!(Segments::parse(&text), Ok(k.clone()), "{}", text);
+        prop_assert_eq!(KeyPath::from(&k).literal(), Some(k));
+    }
 }
 
 #[rstest]
@@ -209,8 +221,6 @@ fn keypath_reads_each_item_of_a_list() {
 #[case::alternatives("*.{js,ts}", "a.ts")]
 #[case::nested_alternatives("{src/{a,b},lib}/x", "src/b/x")]
 #[case::literal("README.md", "README.md")]
-#[case::unclosed_class_is_literal("a[b", "a[b")]
-#[case::unclosed_brace_is_literal("a{b", "a{b")]
 #[case::s03_16_hidden_named(".github/**/*.yml", ".github/workflows/ci.yml")]
 #[case::negated_class_other("a[!x]b", "ayb")]
 #[case::hidden_named_then_wildcard(".github/*.yml", ".github/ci.yml")]
@@ -224,7 +234,7 @@ fn glob_files_dialect_matches(#[case] glob: &str, #[case] path: &str) {
 #[case::negated_class("v[!0-9].txt", "v7.txt")]
 #[case::negated_class_not_slash("a[!x]b", "a/b")]
 #[case::class_not_slash("a[/]b", "a/b")]
-#[case::s03_16_hidden_class("[.a]env", ".env")]
+#[case::s03_15_a_class_is_a_wildcard_so_misses_a_hidden_name("[.a]env", ".env")]
 #[case::s03_16_hidden_under_double_star("src/**", "src/.cache/a")]
 #[case::literal_other("README.md", "src/README.md")]
 #[case::s03_16_hidden_skipped("**/*.yml", ".github/ci.yml")]
@@ -279,6 +289,26 @@ fn globs_match_rule_is_order_independent(#[case] list: &[&str], #[case] path: &s
 #[case::literal_path("node_modules/.bin/tsc", false)]
 fn glob_has_wildcard_is_the_one_pattern_test(#[case] text: &str, #[case] want: bool) {
     assert_eq!(forge_core::glob::has_wildcard(text), want, "{text}");
+}
+
+/// A text with a wildcard is a pattern (03 Formats): `[` or `{` left open does not compile, it is never read as
+/// the literal name.
+#[rstest]
+#[case::unclosed_class("a[b")]
+#[case::unclosed_brace("a{b")]
+#[case::unclosed_inside_alternatives("{a,b[c}")]
+fn glob_an_unclosed_class_or_brace_does_not_compile(#[case] glob: &str) {
+    assert!(Glob::new(glob, Dialect::FILES).is_err(), "{glob}");
+}
+
+/// Only the pattern is a glob: the directory it is expanded under is a path, whatever it holds (`HOME=/Users/a[1]`).
+#[test]
+fn glob_expand_reads_its_base_as_a_path() {
+    let dir = tempfile::tempdir().expect("a directory");
+    let home = dir.path().join("a[1]");
+    std::fs::create_dir_all(home.join(".docker/run")).expect("a directory");
+    std::fs::write(home.join(".docker/run/docker.sock"), "").expect("a file");
+    assert_eq!(forge_core::glob::expand(&home, ".docker/*/docker.sock"), [home.join(".docker/run/docker.sock")]);
 }
 
 /// A glob of this machine's paths: each segment a glob of one name, hidden names included, matches in name order.
@@ -865,6 +895,40 @@ mod state {
         assert!(began.elapsed() >= Duration::from_millis(100), "the wait was not waited");
         drop(held);
         f.update(|m| m.insert("x".to_owned(), 1)).expect("free again");
+    }
+
+    #[test]
+    fn s06_115_an_update_that_changes_nothing_writes_nothing() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let home = home(dir.path());
+        let f = file(&home);
+        f.write(&BTreeMap::from([("x".to_owned(), 1)])).expect("written");
+        let inode = |p: &std::path::Path| std::os::unix::fs::MetadataExt::ino(&std::fs::metadata(p).expect("meta"));
+        let before = inode(f.path());
+        f.update(|m| m.insert("x".to_owned(), 1)).expect("updated");
+        assert_eq!(inode(f.path()), before, "an unchanged value was written again");
+        f.update(|m| m.insert("x".to_owned(), 2)).expect("updated");
+        assert_ne!(inode(f.path()), before, "a changed value was not written");
+    }
+
+    #[test]
+    fn s12_44_a_private_directory_that_existed_is_made_private() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let open = dir.path().join("open");
+        std::fs::create_dir(&open).expect("a directory");
+        std::fs::set_permissions(&open, std::os::unix::fs::PermissionsExt::from_mode(0o755)).expect("mode");
+        fs::private_dir(&open).expect("made private");
+        assert_eq!(mode(&open), 0o700);
+    }
+
+    #[test]
+    fn s12_44_a_removed_state_file_leaves_no_lock_file() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let home = home(dir.path());
+        let f = file(&home);
+        f.write(&BTreeMap::from([("x".to_owned(), 1)])).expect("written");
+        f.remove();
+        assert!(!f.path().exists() && !Lock::file_of(f.path()).exists());
     }
 
     #[test]

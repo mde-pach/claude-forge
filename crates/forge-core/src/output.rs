@@ -326,8 +326,13 @@ impl NoteKind {
 /// Adds `note` to `notes`, newest last; an earlier note with the same identity goes (11.10): a note recorded a
 /// hundred times is there once.
 pub fn record(notes: &mut Vec<Note>, note: Note) {
-    notes.retain(|n| n.identity() != note.identity());
-    notes.push(note);
+    record_with(notes, note, |n| n);
+}
+
+/// Adds `item` to `items` by the same rule, each item's note read by `note` (a note kept with when it was recorded).
+pub fn record_with<T>(items: &mut Vec<T>, item: T, note: impl Fn(&T) -> &Note) {
+    items.retain(|i| note(i).identity() != note(&item).identity());
+    items.push(item);
 }
 
 /// The note's line (spec 11): `<about>: <text>`, or the text alone for a note about no item. Its next step is a line

@@ -13,7 +13,7 @@ mod stop;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
-use forge_capabilities::{CapabilityMemory, HookCall, LogEntry, TriggerOutcome};
+use forge_capabilities::{CapabilityMemory, HookCall, LogEntry, MemoryChange, TriggerOutcome};
 use forge_check::{AdviceLedger, ApprovedTests, TestEdit};
 use forge_core::ids::RuleId;
 use forge_core::output::Note;
@@ -29,7 +29,7 @@ use crate::hook::review::{AskKey, Attendance, Review};
 use crate::hook::scope::Scope;
 use crate::hook::snapshot::{RepoSummary, Status};
 use crate::hook::store::{BashSnap, Held, Mirrored, SessionState};
-use crate::hook::turn::{RunSummary, Turn, TurnBase};
+use crate::hook::turn::{RunSummary, TurnBase, TurnChange};
 use forge_apply::desired::norms::Written;
 
 /// What decision code asks of the world: each a narrow question, answered by the runtime.
@@ -318,20 +318,21 @@ pub(crate) struct CatalogueAnswer {
 /// What the runtime performs after a decision.
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) enum Effect {
-    /// Replace the turn.
-    SetTurn(Turn),
+    /// Change the turn as it is then.
+    Turn(TurnChange),
     /// Add advice shown to the current turn's ledger.
     Advice(AdviceLedger),
     /// Remember catalogues as given in the current turn (05.102).
     Catalogues(Vec<String>),
     /// Remove a turn base's copies.
     DropBase(String),
-    /// Replace the capability memory.
-    Told(CapabilityMemory),
+    /// Change the capability memory as it is then.
+    Told(MemoryChange),
     /// Remember norm updates as told (05.11–05.13).
     NormsTold(Vec<String>),
-    /// Replace the rules told as not enforced (09.63).
-    NotEnforced(BTreeMap<String, String>),
+    /// Change the rules told as not enforced (09.63): each rule judged leaves the list (`None`), each not judged
+    /// joins it with why.
+    NotEnforced(BTreeMap<String, Option<String>>),
     /// Append to the capability log.
     CapabilityLog(Vec<LogEntry>),
     /// Record a note.

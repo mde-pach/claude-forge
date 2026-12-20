@@ -14,7 +14,7 @@ use crate::model::condition::{Condition, EvalTime, Run};
 use crate::model::files::{FilesCheck, FilesForm};
 use crate::model::items::{BaseRef, PatternMode, Phase};
 use crate::model::support::{OpFiles, Tool};
-use crate::model::values::placeholders;
+use crate::model::values::{DataFormat, placeholders};
 use crate::wire::rule as wr;
 
 /// The rule being checked: its file, its tools and its compiled `when`.
@@ -218,19 +218,26 @@ fn leaf_paths(map: &Map<String, Value>, at: &mut Vec<String>, out: &mut Vec<Vec<
 /// extension.
 fn keys_formats(k: &wr::Keys, p: &str, file: &FileRef, ctx: &mut Ctx<'_>) {
     let formats = &ctx.engine.config_formats;
-    let known = |place: &str| {
+    let format_of = |place: &str| {
         let name = place.rsplit('/').next().unwrap_or(place);
-        formats.contains_key(name)
-            || name.rsplit_once('.').is_some_and(|(_, ext)| formats.contains_key(&format!("*.{ext}")))
+        let ext = name.rsplit_once('.').map(|(_, ext)| format!("*.{ext}"));
+        formats.get(name).or_else(|| ext.and_then(|e| formats.get(&e))).copied()
     };
-    let formatless =
-        k.files.iter().flatten().enumerate().filter(|(_, f)| f.format.is_none() && !known(f.file.as_str()));
-    for (j, f) in formatless {
-        let m = format!(
-            "{} has no format: give format, or a config-formats entry for its name or extension (03.59)",
-            f.file
-        );
-        ctx.issues.error(file, format!("{p}/files/{j}"), m);
+    for (j, f) in k.files.iter().flatten().enumerate() {
+        let Some(format) = f.format.or_else(|| format_of(f.file.as_str())) else {
+            let m = format!(
+                "{} has no format: give format, or a config-formats entry for its name or extension (03.59)",
+                f.file
+            );
+            ctx.issues.error(file, format!("{p}/files/{j}"), m);
+            continue;
+        };
+        // 04.50: an INI file's section is one name.
+        if format == DataFormat::Ini && f.table.as_ref().is_some_and(|t| t.segments().len() > 1) {
+            let table = f.table.as_ref().map(ToString::to_string).unwrap_or_default();
+            let m = format!("{} is an INI file: its table is one section's name, not {table} (04.50)", f.file);
+            ctx.issues.error(file, format!("{p}/files/{j}/table"), m);
+        }
     }
 }
 

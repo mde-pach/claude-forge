@@ -140,7 +140,7 @@ fn not_enforced(told: &BTreeMap<String, String>, run: &RunSummary) -> (Option<St
         let each: Vec<String> = now.iter().map(|(rule, why)| format!("{rule} ({why})")).collect();
         format!("Forge is not checking these rules now: {}.", each.join("; "))
     };
-    (Some(line), Some(Effect::NotEnforced(now)))
+    (Some(line), Some(Effect::NotEnforced(run.enforced.clone())))
 }
 
 /// A file an edit tool wrote outside the repository, judged with the project's rules against its mirrored copy

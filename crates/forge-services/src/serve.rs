@@ -24,6 +24,9 @@ use crate::types::service::{self, HostWorld, Prepared};
 pub enum ServeTarget {
     /// `forge serve types`: the repository's type service (06.124).
     Types,
+    /// `forge serve start types`: starts the type service as every starter does (06.115) and exits once it answers
+    /// or the start ends; what a hook launches detached, so that its own wait never bounds the start (09.29).
+    StartTypes,
     /// `forge serve lsp <language>`: a client's stdio relay to the type service, for the root unit (06.133).
     LspProxy {
         /// The language.
@@ -42,9 +45,13 @@ impl ServeTarget {
         let name = |w: &String| PathComponent::parse(w).map_err(|e| ServiceError::Name(e.to_string()));
         match words {
             [kind] if kind == "types" => Ok(ServeTarget::Types),
+            [start, kind] if start == "start" && kind == "types" => Ok(ServeTarget::StartTypes),
             [kind, language] if kind == "lsp" => Ok(ServeTarget::LspProxy { language: name(language)? }),
             [kind, server] if kind == "mcp" => Ok(ServeTarget::Mcp { server: name(server)? }),
-            _ => Err(ServiceError::Name("usage: forge serve types | lsp <language> | mcp <server>".to_owned())),
+            _ => Err(ServiceError::Name(format!(
+                "usage: {} serve types | start types | lsp <language> | mcp <server>",
+                forge_core::PROGRAM
+            ))),
         }
     }
 }
@@ -96,6 +103,12 @@ pub fn serve(target: &ServeTarget, prepare: &mut dyn Prepare, sw: ServeWorld<'_>
             let world = HostWorld { world: sw.world, tools: sw.tools, supervision: &SUPERVISION, waits: &WAITS };
             let mut types = |units: &[String]| prepare.types(units).map_err(|e| e.to_string());
             service::serve(sw.root, &place, world, &mut types)
+        }
+        ServeTarget::StartTypes => {
+            let place = sw.place(&ServerName::Types)?;
+            let running = sw.starter().ensure(&ServerName::Types, &place, &label(), &service::fingerprint(sw.root))?;
+            running.notes.into_iter().for_each(|n| (sw.notes)(n));
+            Ok(())
         }
         ServeTarget::LspProxy { language } => {
             let place = sw.place(&ServerName::Types)?;

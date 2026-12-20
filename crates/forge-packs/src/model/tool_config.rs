@@ -3,6 +3,7 @@
 
 use std::collections::BTreeMap;
 
+use forge_core::glob::{Dialect, Glob};
 use forge_core::keypath::Segments;
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -88,11 +89,15 @@ struct LocationFile {
 
 /// A place where the project configures the tool.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
-#[serde(from = "LocationFile")]
+#[serde(try_from = "LocationFile")]
 #[schemars(with = "LocationFile")]
 pub struct Location {
     /// The file name.
     pub file: String,
+    /// The file in the unit's own directory, as a glob compiled at load (a `keys` enforcement's `pick: first`).
+    pub here: Glob,
+    /// The file in any directory of the unit, as a glob compiled at load (`**/<file>`).
+    pub anywhere: Glob,
     /// The part of it.
     pub within: Within,
     /// Whether it counts whenever the file exists, its table or section missing (`always`).
@@ -101,14 +106,18 @@ pub struct Location {
     pub ends_search: bool,
 }
 
-impl From<LocationFile> for Location {
-    fn from(l: LocationFile) -> Location {
+impl TryFrom<LocationFile> for Location {
+    type Error = forge_core::glob::GlobError;
+
+    fn try_from(l: LocationFile) -> Result<Location, Self::Error> {
         let within = match (l.table, l.section) {
             (Some(t), _) => Within::Table(t),
             (None, Some(s)) => Within::Section(s),
             (None, None) => Within::File,
         };
-        Location { file: l.file, within, always: l.always, ends_search: l.ends_search }
+        let here = Glob::new(&l.file, Dialect::FILES)?;
+        let anywhere = Glob::new(&format!("**/{}", l.file), Dialect::FILES)?;
+        Ok(Location { file: l.file, here, anywhere, within, always: l.always, ends_search: l.ends_search })
     }
 }
 

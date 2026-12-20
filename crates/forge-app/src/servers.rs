@@ -362,7 +362,10 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
         let dir = self.facts().units().get(unit).dir().to_owned();
         let installed = self.ecosystem(eco)?.installed.as_ref()?;
         let text = std::fs::read_to_string(self.package_dir(&dir, eco, name)?.join(&installed.manifest)).ok()?;
-        installed.version(&text, name)
+        match installed.read(&text, name) {
+            forge_packs::model::environment::ManifestSays::Version(v) => Some(v),
+            _ => None,
+        }
     }
 }
 

@@ -232,7 +232,7 @@ fn provision(ctx: &Context<'_>, a: &Analysis<'_, '_, '_>, tour: Option<&mut (dyn
 
 /// The notes of this apply: those hooks recorded (taken, 11.9), the desired state's warnings, the setups'.
 fn print_notes(ctx: &Context<'_>, a: &Analysis<'_, '_, '_>) {
-    for n in NoteStore::of(&ctx.world.home, Some(&a.loaded.repo)).take() {
+    for n in NoteStore::of(&ctx.world.home, Some(&a.loaded.repo)).taken() {
         ctx.out.note(&n);
     }
     for w in a.prepared.built.warnings.iter().chain(&a.setup_notes) {

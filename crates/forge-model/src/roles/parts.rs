@@ -135,8 +135,8 @@ fn vars_of(template: &str, known: &dyn Fn(&str) -> bool) -> Vec<String> {
     out
 }
 
-/// A template with its values put in: one pattern per combination of items (the first value outermost); an
-/// empty path segment collapses (`{dir}/**` with `dir` empty is `**`).
+/// A template with its values put in: one pattern per combination of items (the first value outermost), filled as
+/// glob text (`{dir}/**` with `dir` empty is `**`; a trailing `/` stays).
 fn fill(template: &str, values: &Read) -> Vec<String> {
     let vars = vars_of(template, &|n| values.contains_key(n));
     if vars.is_empty() {
@@ -149,12 +149,8 @@ fn fill(template: &str, values: &Read) -> Vec<String> {
             .flat_map(|c| values[v].iter().map(|x| c.iter().copied().chain([(v.as_str(), x.as_str())]).collect()))
             .collect();
     }
-    let collapse = |p: String| {
-        let (bang, rest) = p.strip_prefix('!').map_or(("", p.as_str()), |r| ("!", r));
-        let segs: Vec<&str> = rest.split('/').filter(|s| !s.is_empty()).collect();
-        format!("{bang}{}", segs.join("/"))
-    };
-    combos.into_iter().map(|c| collapse(forge_core::template::fill(template, &c))).collect()
+    let (bang, glob) = template.strip_prefix('!').map_or(("", template), |r| ("!", r));
+    combos.into_iter().map(|c| format!("{bang}{}", forge_core::template::fill_glob(glob, &c))).collect()
 }
 
 /// What a part (or its `each`) reads from a source: its values, the values it needs, its templates.

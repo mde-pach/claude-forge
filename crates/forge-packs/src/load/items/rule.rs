@@ -1,10 +1,15 @@
 //! A rule file (spec 04): its scope, actions, enforcements, fix and tests.
 
+use std::collections::BTreeMap;
+
+use forge_core::keypath::Segments;
+
 use super::enforce::{ast_grep, grep, keys, run_check, tool_check};
 use super::{Env, Here, SetupRef, patterns};
 use crate::ids::{EcosystemId, OpName, RuleId, ToolId};
 use crate::issues::{FileRef, ptr};
 use crate::load::{Ctx, Found};
+use crate::model::Owner;
 use crate::model::code::kind;
 use crate::model::condition::Site;
 use crate::model::items::{Action, Enforcement, Fix, Rule, RuleCase, RuleTests, Scope, ScopeFiles, Scratch, TestDep};
@@ -35,9 +40,40 @@ pub(super) fn action(a: &wr::Action, here: &Here<'_>, pointer: String, ctx: &mut
             for (i, t) in s.tools.iter().flatten().enumerate() {
                 tools.push(ctx.resolve::<ToolId>(t, file, ptr(&ptr(&pointer, "tools"), i))?);
             }
-            Some(Action::Shell { script: s.shell.clone(), tools })
+            let settings = setting_keys(&s.shell, here, &ptr(&pointer, "shell"), ctx)?;
+            Some(Action::Shell { script: s.shell.clone(), tools, settings })
         }
     }
+}
+
+/// The keys of a shell command's `{setting.<key>}` placeholders, each one its pack's `settings` Shape declares
+/// (04.73); `None` when one is not.
+fn setting_keys(script: &str, here: &Here<'_>, pointer: &str, ctx: &mut Ctx<'_>) -> Option<BTreeMap<String, Segments>> {
+    let shape = match here.owner {
+        Owner::Pack(id) => here.env.settings.get(id),
+        Owner::Project => None,
+    };
+    let mut out = BTreeMap::new();
+    let mut ok = true;
+    for written in forge_core::template::placeholders(script).into_iter().filter_map(|n| n.strip_prefix("setting.")) {
+        let declared = Segments::parse(written).map_err(|e| format!("{{setting.{written}}}: {e}")).and_then(|key| {
+            if shape.is_some_and(|s| s.declares(&key)) {
+                Ok(key)
+            } else {
+                Err(format!("{{setting.{written}}} names a key the pack's settings do not declare (04.73)"))
+            }
+        });
+        match declared {
+            Ok(key) => {
+                out.insert(written.to_owned(), key);
+            }
+            Err(why) => {
+                ctx.issues.error(here.file, pointer, why);
+                ok = false;
+            }
+        }
+    }
+    ok.then_some(out)
 }
 
 /// An operation of a tool, declared, taking `args` arguments.
@@ -177,7 +213,7 @@ fn literal_path(scope: &Scope) -> Option<String> {
     match p.entries() {
         [FilePattern::Glob { polarity: Polarity::Include, glob, .. }] => {
             let g = glob.as_str();
-            (!g.is_empty() && !g.ends_with('/') && !forge_core::glob::has_wildcard(g)).then(|| g.to_owned())
+            (glob.is_literal() && !g.is_empty() && !g.ends_with('/')).then(|| g.to_owned())
         }
         _ => None,
     }

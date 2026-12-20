@@ -51,8 +51,9 @@ impl Version {
     }
 
     /// Reads what a project or a tool writes (a manifest, a lock): an optional leading `v`, missing numbers as 0
-    /// (`22` → `22.0.0`), the pre-release kept, what follows dropped (`0.6.0.post1` → `0.6.0`); `None` when it
-    /// does not start with a number (`workspace:*`, `^1.2`, a URL).
+    /// (`22` → `22.0.0`), the pre-release kept, what follows dropped (`1.2.3+build` → `1.2.3`); `None` when it
+    /// does not start with a number (`workspace:*`, `^1.2`, a URL). Python's notation has its own reader
+    /// (forge-sdk's `pep440_version`).
     pub fn read(text: &str) -> Option<Version> {
         let c = LENIENT.captures(text.trim())?;
         let n = |i: usize| c.get(i).map_or("0", |m| m.as_str());
@@ -137,6 +138,12 @@ impl VersionRange {
     /// none.
     pub fn lowest(&self) -> Option<Version> {
         self.range.min_version().map(Version)
+    }
+
+    /// The lowest version the range written `text` allows (`>=11.10`, `^4.1.0`, `11.12.0`; `*` and `<5` →
+    /// `0.0.0`); `None` when it is no range (`latest`, `workspace:*`, a git source) or allows none.
+    pub fn lowest_of(text: &str) -> Option<Version> {
+        VersionRange::parse(text.trim()).ok()?.lowest()
     }
 
     /// Whether every version in the range is in `other`; conservative where `other` is a union (`1.x || 3.x`): a

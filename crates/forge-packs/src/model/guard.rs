@@ -268,6 +268,11 @@ pub struct Kind {
     /// The calls it counts.
     #[schemars(length(min = 1))]
     pub calls: Vec<CallMatcher>,
+    /// Where its calls were read in the behaviour (`/behaviour/count/<k>/calls`, or `/behaviour/decides` for the
+    /// kind a behaviour without `count` reads its `decides` as).
+    #[serde(skip)]
+    #[schemars(skip)]
+    pub calls_at: String,
 }
 
 /// How long a behaviour stays quiet after deciding.
@@ -302,20 +307,15 @@ pub struct Behaviour {
     pub reason: Option<String>,
     /// How long it stays quiet after deciding; `None`: never.
     pub quiet: Option<Quiet>,
-    /// Its kind is its `decides`, read as one kind (it has no `count`).
-    decides_counted: bool,
 }
 
 impl Behaviour {
     /// Every call matcher's `files`, with its JSON pointer in the behaviour.
     pub fn files(&self) -> impl Iterator<Item = (String, &FilePatterns)> {
-        let decides_counted = self.decides_counted;
-        let kinds = self.kinds.iter().enumerate().flat_map(move |(k, kind)| {
-            kind.calls.iter().enumerate().map(move |(i, m)| match decides_counted {
-                true => (format!("/behaviour/decides/{i}/files"), m),
-                false => (format!("/behaviour/count/{k}/calls/{i}/files"), m),
-            })
-        });
+        let kinds = self
+            .kinds
+            .iter()
+            .flat_map(|kind| kind.calls.iter().enumerate().map(|(i, m)| (format!("{}/{i}/files", kind.calls_at), m)));
         let reset = self.reset.iter().enumerate().map(|(i, m)| (format!("/behaviour/reset/{i}/files"), m));
         let decides =
             self.decides.iter().flatten().enumerate().map(|(i, m)| (format!("/behaviour/decides/{i}/files"), m));
@@ -356,10 +356,16 @@ enum QuietSession {
 
 impl From<BehaviourFile> for Behaviour {
     fn from(w: BehaviourFile) -> Behaviour {
-        let (kinds, decides, decides_counted) = match (w.count.filter(|k| !k.is_empty()), w.decides) {
-            (Some(kinds), decides) => (kinds, decides, false),
-            (None, Some(calls)) => (vec![Kind { name: "decides".into(), limit: Some(1), calls }], None, true),
-            (None, None) => (Vec::new(), None, false),
+        let (kinds, decides) = match (w.count.filter(|k| !k.is_empty()), w.decides) {
+            (Some(kinds), decides) => {
+                let at = |(k, kind): (usize, Kind)| Kind { calls_at: format!("/behaviour/count/{k}/calls"), ..kind };
+                (kinds.into_iter().enumerate().map(at).collect(), decides)
+            }
+            (None, Some(calls)) => {
+                let calls_at = "/behaviour/decides".to_owned();
+                (vec![Kind { name: "decides".into(), limit: Some(1), calls, calls_at }], None)
+            }
+            (None, None) => (Vec::new(), None),
         };
         Behaviour {
             kinds,
@@ -373,7 +379,6 @@ impl From<BehaviourFile> for Behaviour {
                 QuietFile::Seconds(s) => Quiet::Seconds(s),
                 QuietFile::Session(QuietSession::Session) => Quiet::Session,
             }),
-            decides_counted,
         }
     }
 }

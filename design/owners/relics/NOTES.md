@@ -25,3 +25,6 @@
 - F5: forge-model inputs.rs:66 `ConditionInputs::from_globs` drops a glob that does not compile (`filter_map(.ok())`); the globs come from conditions already validated at load, but the type is String all the way (step for conditions).
 - F5: forge-check exec/files/related.rs:206-207 compiles each filled `related` template per file and skips one that does not compile; a template is pack data whose fill can make it invalid (`[` in a file name), so the skip is unsaid (step for runs).
 - F5: forge-guard decider/discard.rs:44 cuts a git pathspec at its first `*`, `?` or `[` (git's own glob dialect, no braces): a second "is a pattern" kept because git, not Forge, reads the text (step G).
+- F-review: forge-check exec/shell.rs `{op:...}` placeholders of a shell action are parsed at run time (`template::placeholders` on the script per run), while `{setting.<key>}` are now parsed at load: one script, two parse times (step for runs).
+- F-review: forge-check exec/files/pair.rs:99 uses a glob's written text (`as_str()`) as a key file's path: a literal glob read back as a path instead of a path kept beside it (step for runs).
+- F-review: forge-core state `StateFile::remove` deletes a lock file; a process already waiting on the old inode then holds a lock no newcomer sees: fine for one-call files (Bash snapshots), not for shared state (step for state).

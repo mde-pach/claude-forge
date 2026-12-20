@@ -6,7 +6,8 @@
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
 
-use crate::fs::{Mode, is_executable, write_atomic};
+use crate::fs::is_executable;
+use crate::state::StateFile;
 use crate::world::env::Env;
 use crate::world::home::Home;
 use crate::world::proc::{ExitStatus, Invocation, Proc, ProcError};
@@ -39,7 +40,7 @@ pub enum GitError {
 struct Inner {
     proc: Proc,
     path_git: Option<PathBuf>,
-    fact: PathBuf,
+    fact: StateFile<Option<PathBuf>>,
     exe: OnceLock<Option<PathBuf>>,
 }
 
@@ -54,7 +55,7 @@ impl Git {
         Git(Arc::new(Inner {
             proc: proc.clone(),
             path_git: env.find_executable("git"),
-            fact: home.git_exe(),
+            fact: StateFile::new(home, home.git_exe()),
             exe: OnceLock::new(),
         }))
     }
@@ -70,10 +71,8 @@ impl Git {
         if !(cfg!(target_os = "macos") && git == Path::new("/usr/bin/git")) {
             return Some(git);
         }
-        if let Ok(p) = std::fs::read_to_string(&self.0.fact)
-            && is_executable(Path::new(p.trim()))
-        {
-            return Some(PathBuf::from(p.trim()));
+        if let Some(p) = self.0.fact.read().filter(|p| is_executable(p)) {
+            return Some(p);
         }
         let real =
             self.0.proc.run(&Invocation::new(&git).arg("--exec-path")).ok().filter(|o| o.status.success()).and_then(
@@ -87,7 +86,7 @@ impl Git {
         match real {
             Some(r) => {
                 // A cache: failing to write it only costs the lookup next time.
-                let _ = write_atomic(&self.0.fact, r.as_os_str().as_encoded_bytes(), Mode::Private);
+                let _ = self.0.fact.write(&Some(r.clone()));
                 Some(r)
             }
             None => Some(git),

@@ -43,15 +43,50 @@ impl CapabilityMemory {
         &self.offered
     }
 
-    /// The memory once a turn opens: the turn's capabilities are forgotten (09.37).
-    pub fn turn_opened(&self) -> CapabilityMemory {
-        CapabilityMemory { turn: Vec::new(), ..self.clone() }
-    }
-
     /// What SessionStart gives again after a compaction: the capabilities given in the current turn, as the agent
     /// read them (05.54); `None` when none was.
     pub fn after_compaction(&self) -> Option<String> {
         forge_core::text::paragraphs(&self.turn)
+    }
+}
+
+/// What a hook call changes of the session's capability memory, made on the memory as it is then so a change
+/// another hook process made since this one read it is kept (09.107): what it adds, and whether a turn opened.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct MemoryChange {
+    opened: bool,
+    given: BTreeSet<CapabilityId>,
+    turn: Vec<String>,
+    offered: Vec<String>,
+    triggers: TriggerMemory,
+}
+
+impl MemoryChange {
+    /// A turn opened: the turn's capabilities are forgotten (09.37).
+    pub fn turn_opened() -> MemoryChange {
+        MemoryChange { opened: true, ..MemoryChange::default() }
+    }
+
+    /// Makes the change on `memory`.
+    pub fn apply(&self, memory: &mut CapabilityMemory) {
+        if self.opened {
+            memory.turn.clear();
+        }
+        memory.given.extend(self.given.iter().cloned());
+        memory.turn.extend(self.turn.iter().cloned());
+        memory.offered.extend(self.offered.iter().cloned());
+        memory.triggers.add(&self.triggers);
+    }
+
+    /// `memory` with the change made.
+    pub fn applied(&self, memory: &CapabilityMemory) -> CapabilityMemory {
+        let mut out = memory.clone();
+        self.apply(&mut out);
+        out
+    }
+
+    fn is_empty(&self) -> bool {
+        *self == MemoryChange::default()
     }
 }
 
@@ -97,8 +132,8 @@ pub struct TriggerScope<'a, 'c> {
 /// What the runtime does after a trigger.
 #[derive(Debug, Clone, PartialEq)]
 pub enum CapabilityEffect {
-    /// Store the session's capability memory.
-    Remember(CapabilityMemory),
+    /// Change the session's capability memory.
+    Remember(MemoryChange),
     /// Append to the capability log.
     Log(Vec<LogEntry>),
     /// Record a note for the person.
@@ -123,12 +158,12 @@ pub fn at_trigger(
 ) -> TriggerOutcome {
     let mut outcome = TriggerOutcome::default();
     let fired = scope.triggers.fire(call, &memory.triggers);
-    let mut next = CapabilityMemory { triggers: fired.memory, ..memory.clone() };
+    let mut change = MemoryChange { triggers: fired.added, ..MemoryChange::default() };
     let request = forge_core::text::paragraphs(fired.requests.iter().map(|r| r.text.as_str())).unwrap_or_default();
     let candidates = scope.capabilities.candidates(&memory.given);
     let selector = match scope.selector {
         SelectorHere::On(s) if !request.is_empty() && !candidates.is_empty() => s,
-        _ => return remember(outcome, memory, next),
+        _ => return remember(outcome, change),
     };
 
     let digest = Digest::of(&request, last_turn(), &scope.places, &scope.limits);
@@ -138,7 +173,7 @@ pub fn at_trigger(
         Ok(a) => a,
         Err(e) => {
             outcome.effects.push(CapabilityEffect::Note(e.note()));
-            return remember(outcome, memory, next);
+            return remember(outcome, change);
         }
     };
     let decisions = decide(&caps, &answer);
@@ -153,18 +188,18 @@ pub fn at_trigger(
 
     let delivery = deliver(&selected, &memory.given, scope.budget);
     outcome.effects.extend(delivery.notes().into_iter().map(CapabilityEffect::Note));
-    next.given.extend(delivery.given.iter().cloned());
-    next.offered.extend(delivery.lines.iter().cloned());
+    change.given.extend(delivery.given.iter().cloned());
+    change.offered.extend(delivery.lines.iter().cloned());
     if !delivery.text.is_empty() {
-        next.turn.push(delivery.text.clone());
+        change.turn.push(delivery.text.clone());
         outcome.context = Some(delivery.text);
     }
-    remember(outcome, memory, next)
+    remember(outcome, change)
 }
 
-fn remember(mut outcome: TriggerOutcome, before: &CapabilityMemory, after: CapabilityMemory) -> TriggerOutcome {
-    if &after != before {
-        outcome.effects.push(CapabilityEffect::Remember(after));
+fn remember(mut outcome: TriggerOutcome, change: MemoryChange) -> TriggerOutcome {
+    if !change.is_empty() {
+        outcome.effects.push(CapabilityEffect::Remember(change));
     }
     outcome
 }

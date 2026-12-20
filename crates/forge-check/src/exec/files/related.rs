@@ -202,12 +202,13 @@ pub(crate) fn files_via(
         for t in &rule.related {
             let vars =
                 [("file", rel.as_str()), ("dir", dir_of(&rel)), ("name", name_of(&rel)), ("stem", stem_of(&rel))];
-            let Some(filled) = path_of(t, &vars) else { continue };
-            if forge_core::glob::has_wildcard(&filled) {
-                if let Ok(g) = Glob::new(&filled, Dialect::FILES) {
+            if forge_core::glob::has_wildcard(&forge_core::template::fill(t, &vars)) {
+                if let Ok(g) = Glob::new(&forge_core::template::fill_glob(t, &vars), Dialect::FILES) {
                     out.extend(unit.listing.iter().filter(|p| g.is_match(p)).map(|p| unit.repo_path(p)));
                 }
-            } else if root.join(unit.repo_path(&filled)).is_file() {
+            } else if let Some(filled) = path_of(t, &vars)
+                && root.join(unit.repo_path(&filled)).is_file()
+            {
                 out.insert(unit.repo_path(&filled));
             }
         }

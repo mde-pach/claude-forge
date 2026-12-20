@@ -27,15 +27,15 @@ fn perform_one(live: &Live<'_>, effect: Effect, notes: &mut Vec<Note>) -> Result
     let store = &scope.store;
     let secs = live.now.as_secs();
     match effect {
-        Effect::SetTurn(turn) => store.set_turn(&turn)?,
+        Effect::Turn(change) => store.update_turn(|t| t.changed(&change))?,
         Effect::Advice(ledger) => store.update_turn(|t| t.with_advice(&ledger))?,
         Effect::Catalogues(ids) => store.update_turn(|t| t.with_catalogues(&ids))?,
         Effect::DropBase(id) => {
             let _ = std::fs::remove_dir_all(store.bases_dir().join(id));
         }
-        Effect::Told(memory) => store.set_told(&memory)?,
+        Effect::Told(change) => store.change_told(&change)?,
         Effect::NormsTold(told) => store.add_norms_told(&told)?,
-        Effect::NotEnforced(told) => store.set_not_enforced(&told)?,
+        Effect::NotEnforced(changes) => store.change_not_enforced(&changes)?,
         Effect::CapabilityLog(entries) => {
             if let Some(p) = &scope.project {
                 CapabilityLog::new(&world.home, &p.repo).append(&entries).map_err(|e| {

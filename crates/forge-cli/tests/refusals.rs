@@ -883,6 +883,25 @@ mod s04_rules_rules_files_run {
         p.assert_refused_at("acme/rules/ext.yaml", "/enforce/0/run/whole");
     }
     #[test]
+    fn s04_73_b_a_setting_placeholder_names_a_key_the_packs_settings_declare() {
+        let shell = |script: &str| {
+            rule_with("Reads a setting.", json!({"run": {"phase": "lint", "whole": {"shell": script}}}), "x\n")
+        };
+        let pack = || {
+            Pack::new("acme")
+                .field("settings", json!({"properties": {"lint": {"properties": {"level": {"type": "string"}}}}}))
+        };
+        Project::new().pack(&pack().rule("lint", shell("echo {setting.lint.level}"))).assert_loads();
+
+        let p = Project::new();
+        p.pack(&pack().rule("lint", shell("echo {setting.lint.other}")));
+        p.assert_refused_at("acme/rules/lint.yaml", "/enforce/0/run/whole/shell");
+
+        let p = Project::new();
+        p.pack(&Pack::new("acme").rule("lint", shell("echo {setting.level}")));
+        p.assert_refused_at("acme/rules/lint.yaml", "/enforce/0/run/whole/shell");
+    }
+    #[test]
     fn s04_72_a_function_names_an_engine_function() {
         let p = Project::new();
         p.pack(&Pack::new("acme").rule(
@@ -1143,6 +1162,40 @@ mod s04_rules_rules_tool_keys {
             ruff_rule(json!({"tool": "ruff", "codes": ["S307"], "settings": {"lint": {"extend-select": ["S102"]}}})),
         ));
         p.assert_refused_at("acme/rules/no-eval.yaml", "/enforce/0/tool/settings");
+    }
+    #[test]
+    fn s04_50_b_an_assertions_file_is_a_glob_that_compiles() {
+        let rule = |file: &str| {
+            json!({
+                "description": "Named.",
+                "enforce": [{"keys": {
+                    "files": [{"file": "package.json"}],
+                    "assert": [{"key": "name", "present": "required", "says": "unnamed", "file": file}]
+                }}],
+                "tests": {"match": [{"files": {"package.json": "{}\n"}}]},
+            })
+        };
+        Project::new().pack(&Pack::new("acme").rule("named", rule("pkg/package.json"))).assert_loads();
+        let p = Project::new();
+        p.pack(&Pack::new("acme").rule("named", rule("pkg/a[b")));
+        p.assert_refused_saying("invalid glob");
+    }
+    #[test]
+    fn s04_50_c_an_ini_files_table_is_one_section() {
+        let rule = |table: &str| {
+            json!({
+                "description": "Strict.",
+                "enforce": [{"keys": {
+                    "files": [{"file": "setup.cfg", "format": "ini", "table": table}],
+                    "assert": [{"key": "strict", "present": "required", "says": "not strict"}]
+                }}],
+                "tests": {"match": [{"files": {"setup.cfg": "[mypy]\n"}}]},
+            })
+        };
+        Project::new().pack(&Pack::new("acme").rule("strict", rule("mypy"))).assert_loads();
+        let p = Project::new();
+        p.pack(&Pack::new("acme").rule("strict", rule("tool.mypy")));
+        p.assert_refused_at("acme/rules/strict.yaml", "/enforce/0/keys/files/0/table");
     }
     #[test]
     fn s04_127_options_go_with_codes_of_tools_that_place_them() {

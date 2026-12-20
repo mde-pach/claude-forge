@@ -22,9 +22,7 @@ use crate::project::Target;
 /// 12.6: a Claude Code older than this Forge needs is refused before anything is planned or written.
 pub(super) fn claude_code_refusal(ctx: &Context<'_>) -> Result<(), AppError> {
     let world = ctx.world;
-    let Ok(minimum) = Version::parse(CLAUDE_CODE_MIN) else {
-        return Ok(());
-    };
+    let minimum = &*CLAUDE_CODE_MIN;
     let Some(claude) = world.env.path_dirs().into_iter().map(|d| d.join("claude")).find(|p| p.is_file()) else {
         // No `claude` on the search path: 12.6 refuses it, but nothing to compare here yet; see the crate README.
         return Ok(());
@@ -36,11 +34,11 @@ pub(super) fn claude_code_refusal(ctx: &Context<'_>) -> Result<(), AppError> {
         .filter(|o| o.status.success())
         .and_then(|o| Version::first_in(&o.stdout_text()));
     match found {
-        Some(v) if v < minimum => {
-            Err(AppError::Other(format!("Claude Code {v} is too old; forge needs claude >= {CLAUDE_CODE_MIN}")))
+        Some(v) if v < *minimum => {
+            Err(AppError::Other(format!("Claude Code {v} is too old; forge needs claude >= {minimum}")))
         }
         Some(_) => Ok(()),
-        None => Err(AppError::Other(format!("Claude Code not found; forge needs claude >= {CLAUDE_CODE_MIN}"))),
+        None => Err(AppError::Other(format!("Claude Code not found; forge needs claude >= {minimum}"))),
     }
 }
 

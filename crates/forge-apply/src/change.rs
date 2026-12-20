@@ -320,11 +320,20 @@ impl ChangeSet {
 
     pub(crate) fn record_with<'a>(&'a self, done: impl Iterator<Item = &'a Change>) -> Record {
         let mut items = self.before.items.clone();
-        apply_ops(&mut items, &self.settle);
-        for c in done {
-            apply_ops(&mut items, &c.record);
-        }
+        self.record_ops_on(&mut items, done);
         Record { meta: if items.is_empty() { None } else { self.meta.clone() }, items }
+    }
+
+    /// Makes on `items` the record changes of the settled artifacts and of the changes `done`.
+    pub(crate) fn record_ops_on<'a>(
+        &'a self,
+        items: &mut BTreeSet<(Audience, Recorded)>,
+        done: impl Iterator<Item = &'a Change>,
+    ) {
+        apply_ops(items, &self.settle);
+        for c in done {
+            apply_ops(items, &c.record);
+        }
     }
 
     /// Whether the record's bytes change.

@@ -58,7 +58,7 @@ pub(super) fn meta(plan: &Plan<'_, '_>, tools: &ToolSpecs) -> Meta {
     }
     Meta {
         forge: ReleaseVersion::parse(FORGE_VERSION).expect("this build's version is exact"),
-        claude_code_min: CLAUDE_CODE_MIN.to_owned(),
+        claude_code_min: CLAUDE_CODE_MIN.to_string(),
         plan: Sha256Hex::of_bytes(fp.as_bytes()).to_string(),
         rules,
         capabilities,

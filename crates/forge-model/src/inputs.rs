@@ -2,7 +2,7 @@
 //! and `key` atom of a pack's or an item's `when`, and the repository files they matched when the plan was built.
 //! A session plan cache keys on them, so a file that newly matches rebuilds the plan.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use forge_core::glob::{Dialect, Glob};
 use forge_packs::Catalog;
@@ -21,7 +21,7 @@ pub struct ConditionInputs {
 impl ConditionInputs {
     /// The globs of the catalog's conditions, and the repository files they match.
     pub(crate) fn of(catalog: &Catalog, files: &RepoFiles) -> ConditionInputs {
-        let mut written: BTreeSet<String> = BTreeSet::new();
+        let mut written: BTreeMap<String, Glob> = BTreeMap::new();
         let mut add = |atoms: Vec<&Atom>| {
             for atom in atoms {
                 match atom {
@@ -31,11 +31,11 @@ impl ConditionInputs {
                                 .entries()
                                 .iter()
                                 .filter(|e| e.polarity == Polarity::Include)
-                                .map(|e| e.glob.as_str().to_owned()),
+                                .map(|e| (e.glob.as_str().to_owned(), e.glob.clone())),
                         );
                     }
                     Atom::Key(k) => {
-                        written.insert(k.file.clone());
+                        written.insert(k.file.clone(), (*k.file_glob).clone());
                     }
                     _ => {}
                 }
@@ -59,15 +59,15 @@ impl ConditionInputs {
         for s in catalog.setups() {
             add(s.when.atoms());
         }
-        ConditionInputs::from_globs(written).with_matches(files.paths().iter().map(String::as_str))
+        ConditionInputs { globs: written.into_values().collect(), matched: BTreeSet::new() }
+            .with_matches(files.paths().iter().map(String::as_str))
     }
 
-    /// The inputs of these globs (as [`ConditionInputs::globs`] gave them), with no file matched yet.
-    pub fn from_globs(globs: impl IntoIterator<Item = String>) -> ConditionInputs {
-        ConditionInputs {
-            globs: globs.into_iter().filter_map(|g| Glob::new(&g, Dialect::FILES).ok()).collect(),
-            matched: BTreeSet::new(),
-        }
+    /// The inputs of these globs (as [`ConditionInputs::globs`] gave them, kept in Forge's state), with no file
+    /// matched yet; `None` when one does not compile: what kept them does not read.
+    pub fn from_globs(globs: impl IntoIterator<Item = String>) -> Option<ConditionInputs> {
+        let globs = globs.into_iter().map(|g| Glob::new(&g, Dialect::FILES).ok()).collect::<Option<_>>()?;
+        Some(ConditionInputs { globs, matched: BTreeSet::new() })
     }
 
     fn with_matches<'p>(mut self, paths: impl Iterator<Item = &'p str>) -> ConditionInputs {

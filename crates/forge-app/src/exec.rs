@@ -68,8 +68,7 @@ fn launched(ctx: &Context<'_>, tool: &str, name: &str, args: &[String]) -> Optio
 
 /// The key of the session plan the hooks keep for the repository (09.18): launches are kept for it.
 pub(crate) fn plan_key(world: &World, repo: &RepoId) -> String {
-    let plan = StateFile::<serde_json::Value>::new(&world.home, world.home.session_plan(Some(repo))).read();
-    plan.get("key").and_then(serde_json::Value::as_str).unwrap_or_default().to_owned()
+    crate::hook::PlanCache::of(&world.home, Some(repo)).key()
 }
 
 /// The launch of `tool` in the unit holding `rel`, made from the project's plan: the units' directories, that unit's,

@@ -99,10 +99,10 @@ pub fn check(ctx: &Context<'_>, flags: &CheckFlags) -> Result<Exit, AppError> {
         let (started, held) = c.servers().ensure_types(&typed, Some(&holder));
         let mut result = c.run(&request, only.as_ref()).unwrap_or_else(|e| RunResult::not_run(request.trigger(), &e));
         drop(held);
-        result.output.notes.extend(started);
+        started.into_iter().for_each(|n| result.output.note(n));
         result
     })?;
-    result.output.notes.extend(ctx.launcher.cloned());
+    ctx.launcher.cloned().into_iter().for_each(|n| result.output.note(n));
     let text = if flags.json {
         format!("{}\n", pretty(&json_report(&result)))
     } else {

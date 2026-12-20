@@ -13,7 +13,7 @@ use forge_model::ports::{Machine, ThisMachine};
 use forge_model::{Judge, Plan, ProjectFacts, Truth, UnitId};
 use forge_packs::model::code::kind;
 use forge_packs::model::condition::{Condition, Run};
-use forge_packs::model::environment::Installed;
+use forge_packs::model::environment::{Installed, ManifestSays};
 use forge_packs::model::support::SubstituteWhen;
 use forge_packs::model::support::Tool;
 use forge_packs::{Catalog, CodeRef};
@@ -109,7 +109,7 @@ impl UnitView for FactsUnit {
     }
 
     /// 06.15: walking up from the executable's real path, the first directory holding an ecosystem's manifest
-    /// whose name is the tool's package gives the version.
+    /// whose name is the tool's package decides: its version, or none when it cannot be read.
     fn manifest_version(&self, tool: &Tool, real_exe: &Path) -> Option<Version> {
         let wanted: Vec<(&Installed, &String)> =
             tool.packages.iter().filter_map(|(eco, pkg)| self.installed.get(eco.as_str()).map(|i| (i, pkg))).collect();
@@ -118,8 +118,10 @@ impl UnitView for FactsUnit {
                 let Ok(text) = std::fs::read_to_string(dir.join(&i.manifest)) else {
                     continue;
                 };
-                if let Some(v) = i.version(&text, pkg) {
-                    return Some(v);
+                match i.read(&text, pkg) {
+                    ManifestSays::Other => {}
+                    ManifestSays::Version(v) => return Some(v),
+                    ManifestSays::Unreadable => return None,
                 }
             }
         }

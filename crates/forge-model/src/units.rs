@@ -4,7 +4,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
-use forge_core::glob::{Dialect, Glob};
+use forge_core::glob::{Dialect, GlobEntry, Globs};
 use forge_packs::model::ecosystem::EcosystemIndex;
 
 use crate::error::FactsError;
@@ -232,25 +232,22 @@ fn is_safe(dir: &str) -> bool {
         && dir.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'@' | b'+' | b'/' | b'-'))
 }
 
-/// A project root's declared packages: globs relative to it, less its exclusions.
+/// A project root's declared packages: globs of directories relative to it, `!` (or an `exclude` key's) entries
+/// removing, by the one list rule.
 #[derive(Debug)]
 struct Declared {
-    include: Vec<Glob>,
-    exclude: Vec<Glob>,
+    members: Globs,
 }
 
 impl Declared {
     fn names(&self, dir: &str) -> bool {
-        let slash = format!("{dir}/");
-        self.include.iter().any(|g| g.is_match(dir))
-            && !self.exclude.iter().any(|g| g.is_match(dir) || g.is_match(&slash))
+        self.members.is_match(dir)
     }
 }
 
 /// The workspace `base` declares, if it declares one.
 fn declared(members: &[Members], files: &RepoFiles, base: &str) -> Result<Option<Declared>, FactsError> {
-    let mut include = Vec::new();
-    let mut exclude = Vec::new();
+    let mut entries = Vec::new();
     let clean = |g: &str| g.trim_start_matches("./").trim_end_matches('/').to_owned();
     for m in members {
         let Some(file) = join(base, &m.file) else { continue };
@@ -265,17 +262,16 @@ fn declared(members: &[Members], files: &RepoFiles, base: &str) -> Result<Option
             _ => m.default.clone().unwrap_or_default(),
         };
         for g in globs {
-            let (list, text) = match g.strip_prefix('!') {
-                Some(rest) => (&mut exclude, clean(rest)),
-                None if m.exclude => (&mut exclude, clean(&g)),
-                None => (&mut include, clean(&g)),
-            };
-            let glob = Glob::new(&text, Dialect::FILES)
+            // a member names a directory: its trailing `/` is not a directory glob's
+            let (excluded, body) = g.strip_prefix('!').map_or((m.exclude, g.as_str()), |rest| (true, rest));
+            let written = format!("{}{}", if excluded { "!" } else { "" }, clean(body));
+            let entry = GlobEntry::parse(&written, Dialect::FILES)
                 .map_err(|e| FactsError::Manifest { file: file.clone(), message: e.to_string() })?;
-            list.push(glob);
+            entries.push(entry);
         }
     }
-    Ok((!include.is_empty()).then_some(Declared { include, exclude }))
+    let members = Globs::from_entries(entries);
+    Ok((!members.is_empty()).then_some(Declared { members }))
 }
 
 /// Where something applies (spec 03.3): every unit (it holds in the root unit, or is placed everywhere), or some

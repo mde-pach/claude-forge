@@ -13,6 +13,7 @@ use crate::load::globs;
 use crate::model::condition::{Atom, Condition, DepOf, EvalTime, KeyAtom, KeyTest, Node, Plan, Run, Site};
 use crate::model::values::{DataFormat, Globs, Pattern, Places};
 use crate::wire::condition as w;
+use forge_core::glob::{Dialect, Glob};
 use forge_core::keypath::KeyPath;
 
 /// A fact as conditions see it.
@@ -338,5 +339,15 @@ fn key_atom(k: &w::KeyAtom, at: &At<'_>, issues: &mut Issues) -> Option<KeyAtom>
         tests.push(KeyTest::ItemMatches(pattern(m, &at.sub("matches"), issues)?));
     }
     let key = KeyPath::parse(&k.at).map_err(|e| issues.error(at.file, ptr(&at.pointer, "at"), e)).ok()?;
-    Some(KeyAtom { file, format, at: key, tests, places: Places::new(k.places.as_ref()) })
+    let file_glob = Glob::new(&file, Dialect::FILES)
+        .map_err(|e| issues.error(at.file, ptr(&at.pointer, "file"), e.to_string()))
+        .ok()?;
+    Some(KeyAtom {
+        file,
+        file_glob: Box::new(file_glob),
+        format,
+        at: key,
+        tests,
+        places: Places::new(k.places.as_ref()),
+    })
 }

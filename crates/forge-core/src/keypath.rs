@@ -182,6 +182,16 @@ impl KeyPath {
     }
 }
 
+impl From<&Segments> for KeyPath {
+    /// The path naming exactly `segments`' key.
+    fn from(segments: &Segments) -> KeyPath {
+        let text = segments.to_string();
+        let segs = segments.0.iter().map(|n| Seg { sel: Sel::Name(n.clone()), filter: None }).collect();
+        let parts = segments.0.iter().map(|n| Segments::new([n.as_str()]).to_string()).collect();
+        KeyPath { text: text.clone(), alts: vec![Alt { text, segs, parts }] }
+    }
+}
+
 impl Default for KeyPath {
     /// `.`: the whole value.
     fn default() -> KeyPath {
@@ -288,18 +298,29 @@ impl Segments {
 }
 
 impl fmt::Display for Segments {
-    /// As a key path, read back by [`Segments::parse`]: joined by `.`, a segment that would not read back as
-    /// itself (one holding a dot) quoted.
+    /// As a key path, read back by [`Segments::parse`]: joined by `.`, a segment the key-path language would not
+    /// read as a plain name quoted, its `"` and `\` escaped.
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         for (i, s) in self.0.iter().enumerate() {
             if i > 0 {
                 f.write_str(".")?;
             }
-            let plain = KeyPath::parse(s).ok().and_then(|p| p.literal()).is_some_and(|p| p.0 == [s.as_str()]);
-            if plain { f.write_str(s)? } else { write!(f, "\"{s}\"")? }
+            if needs_quotes(s) {
+                write!(f, "\"{}\"", s.replace('\\', "\\\\").replace('"', "\\\""))?;
+            } else {
+                f.write_str(s)?;
+            }
         }
         Ok(())
     }
+}
+
+/// Whether a name must be quoted to be read as itself: it is empty, has space at an end (segments are trimmed), or
+/// holds a character the language gives a meaning (spec 04 Formats "Key path").
+fn needs_quotes(name: &str) -> bool {
+    name.is_empty()
+        || name.trim() != name
+        || name.chars().any(|c| matches!(c, '.' | '|' | '*' | '"' | '/' | '[' | ']' | '{' | '}' | ',' | '=' | '\\'))
 }
 
 /// Written as a key path's text.
@@ -337,14 +358,16 @@ fn unescape(segment: &str) -> Option<String> {
     Some(out)
 }
 
-/// `s` split on `sep` outside quotes, braces, brackets and regexes.
+/// `s` split on `sep` outside quotes (where `\` escapes the next character), braces, brackets and regexes.
 fn split_top(s: &str, sep: char) -> Vec<&str> {
     let mut out = Vec::new();
     let (mut start, mut depth) = (0, 0i32);
-    let (mut quote, mut slash) = (false, false);
+    let (mut quote, mut slash, mut escaped) = (false, false, false);
     let mut prev = ' ';
     for (i, c) in s.char_indices() {
         match c {
+            _ if escaped => escaped = false,
+            '\\' if quote => escaped = true,
             '"' if !slash => quote = !quote,
             '/' if !quote && prev != '\\' && (slash || at_segment_start(s, i)) => slash = !slash,
             '{' | '[' if !quote && !slash => depth += 1,
@@ -387,14 +410,31 @@ fn seg(part: &str) -> Result<Seg, String> {
         Sel::Re(Regex::new(re).map_err(|e| format!("/{re}/: {e}"))?)
     } else if let Some(inner) = enclosed('{', '}') {
         Sel::Set(inner.split(',').map(|n| n.trim().trim_matches('"').to_owned()).collect())
-    } else if let Some(name) = enclosed('"', '"') {
-        Sel::Name(name.to_owned())
+    } else if body.starts_with('"') {
+        Sel::Name(unquote(body).ok_or_else(|| format!("{body} is not one quoted name"))?)
     } else if body.is_empty() {
         return Err("an empty segment".into());
     } else {
         Sel::Name(body.to_owned())
     };
     Ok(Seg { sel, filter })
+}
+
+/// A quoted name's text: `"…"` whole, `\"` and `\\` read as `"` and `\`; `None` when `quoted` is not one quoted
+/// name.
+fn unquote(quoted: &str) -> Option<String> {
+    let mut chars = quoted.strip_prefix('"')?.chars();
+    let mut out = String::new();
+    loop {
+        match chars.next()? {
+            '"' => return chars.next().is_none().then_some(out),
+            '\\' => match chars.next()? {
+                c @ ('"' | '\\') => out.push(c),
+                _ => return None,
+            },
+            c => out.push(c),
+        }
+    }
 }
 
 fn walk(doc: &Value, segs: &[Seg]) -> Vec<Match> {

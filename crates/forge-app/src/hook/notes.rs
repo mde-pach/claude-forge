@@ -3,8 +3,8 @@
 //! (`<state>/<repo-id>/notes/hooks.json`) and one for the user level (`<state>/user/notes/hooks.json`), in the format of spec 09 Formats, "Notes file".
 //! This module is its only reader and writer.
 
-use forge_core::output::Note;
-use forge_core::state::StateFile;
+use forge_core::output::{Note, NoteKind, record_with};
+use forge_core::state::{StateError, StateFile};
 use forge_core::world::home::{Home, RepoId};
 use serde::{Deserialize, Serialize};
 
@@ -31,11 +31,16 @@ impl NoteStore {
         NoteStore { file: StateFile::new(home, home.notes_file(repo)) }
     }
 
-    /// The notes, oldest first, and the file removed (`forge status`, `forge apply`: read and cleared, 11.9). A file
-    /// that cannot be removed is left: its notes are told again next time.
-    pub fn take(&self) -> Vec<Note> {
-        let recorded = self.file.take().unwrap_or_else(|_| self.file.read());
-        recorded.into_iter().map(|r| r.note).collect()
+    /// The notes, oldest first, and the file removed (`forge status`, `forge apply`: read and cleared, 11.9).
+    pub fn take(&self) -> Result<Vec<Note>, StateError> {
+        Ok(self.file.take()?.into_iter().map(|r| r.note).collect())
+    }
+
+    /// What `take` gives: the notes, or, when the file could not be taken, the `forge-failure` note saying so.
+    pub fn taken(&self) -> Vec<Note> {
+        self.take().unwrap_or_else(|e| {
+            vec![Note::new(NoteKind::ForgeFailure, format!("The notes hooks recorded could not be taken: {e}"))]
+        })
     }
 
     /// The notes, oldest first, the file left as it is (a JSON report, the session line, the statusline: 11.9).
@@ -51,8 +56,7 @@ impl NoteStore {
         }
         self.file.update(|all| {
             for n in notes {
-                all.retain(|r| r.note.identity() != n.identity());
-                all.push(Recorded { at, note: n.clone() });
+                record_with(all, Recorded { at, note: n.clone() }, |r| &r.note);
             }
             let extra = all.len().saturating_sub(keep);
             all.drain(..extra);

@@ -51,7 +51,9 @@ impl Bound {
             return Err(ServiceError::AlreadyServing(path.to_path_buf()));
         }
         let bind_error = |why: String| ServiceError::Bind { path: path.to_path_buf(), why };
-        if let Some(dir) = path.parent() {
+        // a missing directory is Forge's own, made private; an existing one may be the shared temporary directory
+        // (06.124), left as it is
+        if let Some(dir) = path.parent().filter(|d| !d.is_dir()) {
             forge_core::fs::private_dir(dir).map_err(|e| bind_error(e.to_string()))?;
         }
         match std::fs::remove_file(path) {
